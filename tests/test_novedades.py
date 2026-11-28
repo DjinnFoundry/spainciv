@@ -113,5 +113,254 @@ class AirportChangeTest(unittest.TestCase):
             self.assertIsNone(passengers_before(a))
 
 
+def weeks(last: str, n: int) -> list[str]:
+    from datetime import date, timedelta
+
+    end = date.fromisoformat(last)
+    return [(end - timedelta(weeks=n - 1 - k)).isoformat() for k in range(n)]
+
+
+NAMES = ["Álava", "Albacete", "Madrid"]
+INDEX = {"01": 0, "02": 1, "28": 2}
+
+
+class KindsTest(unittest.TestCase):
+    """Each kind on small made-up data, in both languages."""
+
+    def test_reservoirs_compare_the_week_before_and_a_year_earlier(self):
+        from pipeline.build.spain_novedades import embalses
+
+        dates = weeks("2026-11-24", 53)
+        flat = lambda v: [v] * 51
+        doc = {"dates": dates, "basins": [
+            {"name": "Duero", "cells": [1, 2], "actual": flat(400) + [500, 520], "capacity": [1000] * 53},
+            {"name": "Tajo", "cells": [3], "actual": flat(300) + [600, 590], "capacity": [1000] * 53},
+            {"name": "Segura", "cells": [4], "actual": flat(None) + [None, None], "capacity": [100] * 53}]}
+        it = embalses(doc)
+        self.assertEqual((it["id"], it["date"], it["previous_date"]), ("embalses-2026-11-24", "2026-11-24", "2026-11-17"))
+        self.assertEqual(it["title"]["es"], "Embalses peninsulares: 55,5 % la semana del 24-11-2026, 0,5 puntos más que la anterior")
+        self.assertEqual(it["title"]["en"], "Peninsular reservoirs: 55.5% in the week of 24 November 2026, 0.5 points up from the week before")
+        texts = [l["text"]["es"] for l in it["lines"]]
+        self.assertEqual(texts, ["Hace un año, 35,0 % (semana del 25-11-2025)",
+                                 "1110 de 2000 hm³; la semana anterior, 1100 hm³ (55,0 %)",
+                                 "Más subió: Duero, +2,0 puntos (52,0 %)", "Más bajó: Tajo, −1,0 punto (59,0 %)"])
+        self.assertEqual([l.get("cells") for l in it["lines"][2:]], [[1, 2], [3]])
+        self.assertEqual((it["open"], it["tag"], it["values"]["now_hm3"]), ({"lens": "embalses", "semana": "2026-11-24"}, "provisional", 1110))
+
+    def test_reservoirs_say_the_same_when_the_change_rounds_to_zero_and_need_two_weeks(self):
+        from pipeline.build.spain_novedades import embalses
+
+        doc = {"dates": weeks("2026-11-24", 2), "basins": [{"name": "Duero", "cells": [], "actual": [5000, 5002],
+                                                            "capacity": [10000, 10000]}]}
+        it = embalses(doc)
+        self.assertTrue(it["title"]["es"].endswith("50,0 % la semana del 24-11-2026, igual que la anterior"), it["title"]["es"])
+        self.assertTrue(it["title"]["en"].endswith("the same as the week before"))
+        self.assertEqual(len(it["lines"]), 1)  # no year ago in the file, no basin moved at one decimal
+        self.assertIsNone(embalses({"dates": ["2026-11-24"], "basins": doc["basins"]}))
+        self.assertIsNone(embalses({"dates": ["2026-11-10", "2026-11-24"], "basins": doc["basins"]}))  # not a week apart
+        self.assertIsNone(embalses(None))
+
+    def test_tourist_dwellings_rank_provinces_by_absolute_change(self):
+        from pipeline.build.spain_novedades import viviendas_turisticas
+
+        src = {"period": "2026-05", "nation": {"dwellings": 900.0}, "provinces": {"01": 276.0, "02": 100.0, "28": 524.0},
+               "previous": {"period": "2025-05", "nation": {"dwellings": 1000.0},
+                            "provinces": {"01": 368.0, "02": 90.0, "28": 542.0}}}
+        it = viviendas_turisticas(src, INDEX, NAMES)
+        self.assertEqual((it["id"], it["date"], it["previous_date"]), ("viviendas_turisticas-2026-05", "2026-05-31", "2025-05-31"))
+        self.assertEqual(it["title"]["es"], "Viviendas turísticas: 900 en mayo de 2026, un 10,0 % menos que en mayo de 2025 (1000)")
+        self.assertEqual(it["title"]["en"], "Tourist dwellings: 900 in May 2026, down 10.0% from May 2025 (1,000)")
+        self.assertEqual([l["text"]["es"] for l in it["lines"]],
+                         ["Más bajaron: Álava (−92, −25,0 %), Madrid (−18, −3,3 %)", "Más subieron: Albacete (+10, +11,1 %)"])
+        self.assertEqual([l["states"] for l in it["lines"]], [[0, 2], [1]])
+        self.assertEqual((it["lens"], it["tag"], it["period"]["es"]), ("tourist_homes", "experimental", "Mayo de 2026 frente a mayo de 2025"))
+        self.assertIsNone(viviendas_turisticas({**src, "previous": None}, INDEX, NAMES))
+
+    def test_appraised_value_ranks_provinces_by_percent_and_names_the_lowest(self):
+        from pipeline.build.spain_novedades import valor_tasado
+
+        src = {"year": 2026, "quarter": 2, "spain": 2355.0, "provinces": {"01": 1100.0, "02": 1100.0, "28": 1010.0},
+               "previous": {"year": 2025, "quarter": 2, "spain": 2093.5, "provinces": {"01": 1000.0, "02": 1000.0, "28": 1000.0}}}
+        it = valor_tasado(src, INDEX, NAMES)
+        self.assertEqual((it["id"], it["date"], it["previous_date"]), ("valor_tasado-2026T2", "2026-06-30", "2025-06-30"))
+        self.assertEqual(it["title"]["es"], "Vivienda libre tasada: 2355,0 €/m² en el 2.º trimestre de 2026, un 12,5 % más que "
+                                            "un año antes (2093,5)")
+        self.assertEqual(it["period"]["en"], "Q2 2026 against Q2 2025")
+        # a tie (Álava, Albacete) goes by name; the lowest is already among the three, so no line for it
+        self.assertEqual([l["text"]["es"] for l in it["lines"]], ["Más subieron: Albacete (+10,0 %), Álava (+10,0 %), Madrid (+1,0 %)"])
+        self.assertIsNone(valor_tasado({**src, "previous": None}, INDEX, NAMES))
+
+    def test_padron_counts_municipalities_that_lost_and_places_the_extremes(self):
+        from pipeline.build.spain_novedades import padron
+
+        pop = lambda a, b: {"pop": {"2025": a, "2024": b}}
+        src = {"year": 2025, "nation": {"2025": 1000, "2024": 990},
+               "municipalities": {"01001": pop(90, 100), "02001": pop(50, 40), "28079": pop(300, 290), "28001": pop(None, None)},
+               "provinces": {"01": pop(90, 100), "02": pop(50, 40), "28": pop(300, 290)}}
+        world = {"owner": [0, 1, 2, 2, -1], "county": [0, 1, 2, 2, -1], "counties": ["01001", "02001", "28079"]}
+        names = {"01001": "Uno", "02001": "Dos", "28079": "Madrid"}
+        it = padron(src, INDEX, NAMES, world, names, {"01001": 0, "28079": 3})
+        self.assertEqual(it["title"]["es"], "1 de los 3 municipios con cifra en los dos años perdieron población entre el 1 de "
+                                            "enero de 2024 y el de 2025")
+        self.assertEqual([l["text"]["es"] for l in it["lines"]],
+                         ["España: 1000, 10 más (+1,0 %)", "Provincias que perdieron: Álava (−10)", "Más ganó: Dos (+10)",
+                          "Más perdió: Uno (−10)"])
+        self.assertEqual(it["lines"][3]["cells"], [0])
+        self.assertNotIn("cells", it["lines"][2])  # no capital hex for 02001
+        self.assertEqual((it["cells"], it["lens"], it["id"], it["date"]), ([0], "density", "padron-2025", "2025-01-01"))
+        self.assertIsNone(padron({**src, "nation": {"2025": 1000}}, INDEX, NAMES, world, names, {}))
+
+    def test_gdp_is_nominal_and_names_the_next_year_when_the_table_has_it(self):
+        from pipeline.build.spain_novedades import pib
+
+        src = {"year": 2024, "nation_series": {"2025": 1.69e12, "2024": 1.6e12, "2023": 1.5e12},
+               "series": {"01": {"2024": 110, "2023": 100}, "02": {"2024": 99, "2023": 100}, "28": {"2024": 120, "2023": 100}}}
+        it = pib(src, INDEX, NAMES)
+        self.assertIn("a precios corrientes, sin descontar la inflación: España, 1,60 billones de € (+6,7 % sobre 2023)",
+                      it["title"]["es"])
+        self.assertIn("€1.60 trillion (+6.7% on 2023)", it["title"]["en"])
+        self.assertEqual([l["text"]["es"] for l in it["lines"]],
+                         ["Más subieron: Madrid (+20,0 %), Álava (+10,0 %), Albacete (−1,0 %)",
+                          "La tabla 80109 ya da España en 2025: 1,69 billones de € (+5,6 %)"])
+        self.assertIsNone(pib({**src, "nation_series": {"2024": 1.6e12}}, INDEX, NAMES))
+
+    def test_broadband_moves_in_points(self):
+        from pipeline.build.spain_novedades import banda_ancha
+
+        src = {"year": 2025, "nation": 0.9792, "provinces": {"01": 0.99, "02": 0.95, "28": 0.999},
+               "previous": {"year": 2024, "nation": 0.9613, "provinces": {"01": 0.98, "02": 0.96, "28": 0.97}}}
+        it = banda_ancha(src, INDEX, NAMES)
+        self.assertEqual(it["title"]["es"], "Cobertura a 100 Mbps: 97,9 % de los hogares en junio de 2025, 1,8 puntos más que en "
+                                            "junio de 2024")
+        self.assertEqual([l["text"]["en"] for l in it["lines"]],
+                         ["Rose most: Madrid (+2.9 points), Álava (+1.0 point), Albacete (−1.0 point)"])
+        self.assertIsNone(banda_ancha({**src, "previous": None}, INDEX, NAMES))
+
+    def test_airports_and_ports_list_the_largest_gains_and_falls(self):
+        from pipeline.build.spain_novedades import aeropuertos, puertos
+
+        infra = {"airports": [{"name": "A", "year": 2025, "enplanements": 110, "enplanements_prev": 100, "cell": 1},
+                              {"name": "B", "year": 2025, "enplanements": 50, "enplanements_prev": 60, "cell": 2},
+                              {"name": "C", "year": 2025, "enplanements": 7, "enplanements_prev": 7, "cell": 3}],
+                 "ports": [{"id": "x", "cell": 5}, {"id": "y", "cell": 6}]}
+        it = aeropuertos(infra)
+        self.assertEqual(it["title"]["es"], "Aeropuertos de Aena: 167 pasajeros en 2025, igual que en 2024 (167)")
+        self.assertEqual([(l["text"]["es"], l["cells"]) for l in it["lines"]], [("Más ganaron: A (+10)", [1]),
+                                                                              ("Más perdieron: B (−10)", [2])])
+        self.assertEqual(it["values"], {"now": 167, "before": 167, "unit": "count"})
+        self.assertIsNone(aeropuertos({"airports": [{**infra["airports"][0], "enplanements_prev": None}]}))
+        src = {"year": 2025, "total": {"2025": 990, "2024": 1000},
+               "ports": [{"id": "x", "name": "X", "tonnes": 500, "tonnes_prev": 520}, {"id": "y", "name": "Y", "tonnes": 490,
+                                                                                        "tonnes_prev": 480}]}
+        it = puertos(src, infra)
+        self.assertEqual(it["title"]["en"], "Puertos del Estado: 990 t in 2025, down 1.0% from 2024 (1,000)")
+        self.assertEqual([l["text"]["es"] for l in it["lines"]], ["Más ganaron: Y (+10 t)", "Más perdieron: X (−20 t)"])
+        self.assertIsNone(puertos({**src, "total": {"2025": 990}}, infra))
+
+    def test_fires_compare_the_year_before_and_the_mean_of_the_others(self):
+        from pipeline.build.spain_novedades import incendios
+        from pipeline.core.hexgrid import HexGrid
+
+        grid = HexGrid(radius=10.0, cols=4, rows=4)
+        ring = lambda x: [[x, 5.0], [x + 1, 5.0], [x + 1, 6.0], [x, 5.0]]
+        fire = lambda y, ha, prov="Zamora", m=8: {"year": y, "month": m, "area_ha": ha, "province": prov, "rings": [ring(5.0)]}
+        src = {"years": [2022, 2024], "fires": [fire(2022, 100), fire(2023, 300), fire(2024, 800), fire(2024, 50, "León", 7)]}
+        it = incendios(src, grid, lambda lon, lat: (lon, lat), [0] * grid.size)
+        self.assertEqual(it["title"]["es"], "Incendios de 2024: 850 ha en 2 perímetros del EFFIS, 4,2 veces la media de "
+                                            "2022-2023 (200 ha)")
+        self.assertEqual([l["text"]["es"] for l in it["lines"]], ["2023: 300 ha", "Zamora, agosto: 800 ha", "León, julio: 50 ha"])
+        self.assertEqual(it["lines"][1]["places"], ["Zamora"])
+        self.assertTrue(it["cells"])
+        self.assertIsNone(incendios({"years": [2024, 2024], "fires": []}, grid, None, []))
+
+
+class FeedTest(unittest.TestCase):
+    def test_newest_data_first_then_by_id_and_none_left_out(self):
+        from pipeline.build.spain_novedades import feed
+
+        items = [{"id": "b-2025", "date": "2025-12-31"}, None, {"id": "a-2025", "date": "2025-12-31"},
+                 {"id": "c-2026", "date": "2026-11-24"}]
+        self.assertEqual([i["id"] for i in feed(items)], ["c-2026", "a-2025", "b-2025"])
+
+    def test_signs_and_units_at_the_decimals_shown(self):
+        from pipeline.build.spain_novedades import points, signed, signed_pct
+
+        self.assertEqual(signed(-5124), {"es": "−5124", "en": "−5,124"})
+        self.assertEqual(signed(12000), {"es": "+12.000", "en": "+12,000"})
+        self.assertEqual(signed(0.04, 1), {"es": "0,0", "en": "0.0"})
+        self.assertEqual(signed_pct(-0.7), {"es": "−0,7 %", "en": "−0.7%"})
+        self.assertEqual(points(1.04), {"es": "+1,0 punto", "en": "+1.0 point"})
+
+
+def fixture_web(tmp: str, items: list[dict] | None) -> Path:
+    import json
+
+    web = Path(tmp)
+    files = {
+        "sources.json": [{"id": "boletin_hidrologico"}, {"id": "ine_padron"}, {"id": "aena_airports"}],
+        "world.json": {"owner": [0, 0, -1, 1], "states": [{"fips": "01"}, {"fips": "02"}]},
+        "lenses.json": {"lenses": [{"id": "density"}]},
+        "embalses.json": {"dates": ["2026-11-17", "2026-11-24"], "basins": [{"actual": [10, 12]}, {"actual": [5, None]}]},
+        "nation.json": {"nation": {"population": 1000}},
+        "infrastructure.json": {"airports": [{"enplanements": 70}, {"enplanements": 30}]},
+    }
+    if items is not None:
+        files["novedades.json"] = {"items": items}
+    for name, doc in files.items():
+        (web / name).write_text(json.dumps(doc))
+    return web
+
+
+def fixture_items() -> list[dict]:
+    return [
+        {"id": "embalses-2026-11-24", "kind": "embalses", "source": "boletin_hidrologico", "date": "2026-11-24",
+         "previous_date": "2026-11-17", "lines": [{"text": "x", "cells": [0, 1]}], "open": {"lens": "embalses"},
+         "values": {"now_hm3": 12, "before_hm3": 15}},
+        {"id": "aeropuertos-2025", "kind": "aeropuertos", "source": "aena_airports", "date": "2025-12-31",
+         "previous_date": "2024-12-31", "lines": [], "cells": [3], "values": {"now": 100}},
+        {"id": "padron-2025", "kind": "padron", "source": "ine_padron", "date": "2025-01-01", "previous_date": "2024-01-01",
+         "lines": [{"text": "y", "states": [1]}], "lens": "density", "values": {"now": 1000}},
+    ]
+
+
+class CheckTest(unittest.TestCase):
+    def run_check(self, items):
+        from pipeline.build.spain_novedades import check
+
+        with tempfile.TemporaryDirectory() as tmp:
+            return check(fixture_web(tmp, items))
+
+    def test_a_good_feed_passes_and_notes_the_kinds_without_an_item(self):
+        out = self.run_check(fixture_items())
+        self.assertEqual([lv for lv, _ in out], ["PASS", "NOTE"], out)
+        self.assertIn("valor_tasado", out[1][1])
+
+    def test_missing_file_is_a_note(self):
+        self.assertEqual([lv for lv, _ in self.run_check(None)], ["NOTE"])
+
+    def test_failures(self):
+        import copy
+
+        cases = {
+            "not in sources.json": lambda it: it[0].update(source="nope"),
+            "not sorted": lambda it: it.reverse(),
+            "duplicate ids": lambda it: it[2].update(id=it[0]["id"]),
+            "not ISO": lambda it: it[1].update(date="31-12-2025"),
+            "off the land": lambda it: it[0]["lines"][0]["cells"].append(2),
+            "states index": lambda it: it[2]["lines"][0].update(states=[2]),
+            "not in lenses.json": lambda it: it[2].update(lens="nope"),
+            "with no nope.json": lambda it: it[0].update(open={"lens": "nope"}),
+            "before_hm3 is not": lambda it: it[0]["values"].update(before_hm3=14),
+            "padron: Spain": lambda it: it[2]["values"].update(now=999),
+            "aeropuertos:": lambda it: it[1]["values"].update(now=99),
+        }
+        for what, change in cases.items():
+            items = copy.deepcopy(fixture_items())
+            change(items)
+            out = self.run_check(items)
+            self.assertEqual(out[0][0], "FAIL", what)
+            self.assertIn(what, out[0][1])
+
+
 if __name__ == "__main__":
     unittest.main()

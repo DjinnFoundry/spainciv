@@ -1,0 +1,597 @@
+"""What's new in the data (novedades.json): what changed in the latest release of each source that publishes on a
+schedule, against the release before it that the publisher compares it with (DECISIONS E196, E197).
+
+Every source here keeps that previous period in the file the build already reads (DECISIONS F75), so the feed is the
+difference between two periods of one download, never between two of our builds: a rebuild from the cache gives the
+same bytes, and there is no build date in the file.
+
+* **Comparisons** are the publisher's own: the week before (reservoirs), the same month or quarter a year earlier
+  (tourist dwellings, appraised value), the year before (everything yearly). A source without its previous period gives
+  no item, and check() says so.
+* **Rankings**: counts by absolute change, with the % beside it, so a province of a few hundred dwellings does not lead;
+  prices and shares by their change in % or points. Ties go by name.
+* **Wording**: fixed templates. A change that rounds to zero at the decimals shown says "igual que" / "the same as".
+  Numbers go in through Text.format, so each language writes its own.
+* **Ids and dates**: `<kind>-<period>`; `date` is the end of the period the data describe (a week's Tuesday, the last
+  day of a month or quarter, 1 January for the Padrón, 31 December for a year). The feed is newest first.
+
+Each kind is one function of the loaded data that returns an item or None.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from calendar import monthrange
+from collections import Counter
+from datetime import date, timedelta
+from pathlib import Path
+
+from ..core.hexgrid import HexGrid
+from ..core.lang import Num, Text, num
+from ..core.store import load_interim, load_web, write_web
+from ..countries import active
+from .spain_daily import burnt_cells
+from .spain_fiesta import municipality_cells
+from .texts_es import MONTHS
+
+FILE = "novedades"
+REQUIRES = ["_world", "siane", "ine_padron", "ine_viviendas_turisticas", "mivau_valor_tasado", "effis_incendios",
+            "ine_pib", "cobertura_banda_ancha", "puertos_estado", "world.json", "states.json", "nation.json",
+            "embalses.json", "infrastructure.json", "lenses.json"]
+PRODUCES = [f"{FILE}.json"]
+COUNTRIES = ("es",)
+
+KINDS = ["embalses", "viviendas_turisticas", "valor_tasado", "padron", "incendios", "banda_ancha", "aeropuertos",
+         "puertos", "pib"]
+SOURCE = {"embalses": "boletin_hidrologico", "viviendas_turisticas": "ine_viviendas_turisticas",
+          "valor_tasado": "mivau_valor_tasado", "padron": "ine_padron", "incendios": "effis_incendios",
+          "banda_ancha": "cobertura_banda_ancha", "aeropuertos": "aena_airports", "puertos": "puertos_estado",
+          "pib": "ine_pib"}
+TOP = 3  # names in a "most" line
+EN_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+             "November", "December"]
+MINUS = "−"
+
+
+# --- words and numbers ------------------------------------------------------------------------------------------
+
+class Phrase(Text):
+    """A template in both languages whose format() writes a plain int as it is, so a year reads 2025 in English too
+    (Text.format would write 2,025); a number to write as a number goes in as Num."""
+
+    def format(self, **values) -> Text:
+        return Text.format(self, **{k: str(v) if type(v) is int else v for k, v in values.items()})
+
+
+def tr(es: str, en: str) -> Phrase:
+    return Phrase(es=es, en=en)
+
+
+def sign(x: float, decimals: int = 0) -> str:
+    """'+' or '−' for x as shown at `decimals`, '' when it rounds to zero."""
+    r = round(x, decimals)
+    return "" if r == 0 else "+" if r > 0 else MINUS
+
+
+def signed(x: float, decimals: int = 0) -> Text:
+    """x with its sign, as each language writes the number: '+4,8' / '+4.8', '−5124', '0'."""
+    return Text(**{lang: sign(x, decimals) + num(abs(round(x, decimals)), decimals, lang) for lang in ("es", "en")})
+
+
+def pct_of(x: float, decimals: int = 1) -> Text:
+    """x per cent: '58,6 %' / '58.6%'."""
+    return Text(es=f"{num(x, decimals, 'es')} %", en=f"{num(x, decimals, 'en')}%")
+
+
+def signed_pct(x: float, decimals: int = 1) -> Text:
+    """A signed change in per cent: '+10,7 %' / '+10.7%'."""
+    return signed(x, decimals).map(lambda s, lang: s + (" %" if lang == "es" else "%"))
+
+
+def points(x: float, decimals: int = 1) -> Text:
+    """A signed change in percentage points: '+1,6 puntos' / '+1.6 points'."""
+    one = round(abs(x), decimals) == 1
+    return signed(x, decimals).map(lambda s, lang: f"{s} {'punto' if one else 'puntos'}" if lang == "es"
+                                   else f"{s} {'point' if one else 'points'}")
+
+
+def change(x: float, decimals: int, more: Text, less: Text, same: Text, **values) -> Text:
+    """`more`, `less` or `same` as x rounds at `decimals`, filled with {d} = |x| and `values`."""
+    r = round(x, decimals)
+    text = more if r > 0 else less if r < 0 else same
+    return text.format(d=Num(abs(r), decimals), **values)
+
+
+def pct_change(now: float, before: float, vs: Text) -> Text:
+    """'un 10,7 % menos que {vs}' / 'down 10.7% from {vs}', the change of now over before in %."""
+    return change(100 * (now / before - 1), 1, tr("un {d} % más que {vs}", "up {d}% from {vs}"),
+                  tr("un {d} % menos que {vs}", "down {d}% from {vs}"), tr("igual que {vs}", "the same as {vs}"), vs=vs)
+
+
+def pp_change(now: float, before: float, vs: Text) -> Text:
+    """'1,6 puntos más que {vs}' / '1.6 points up from {vs}', the change in percentage points."""
+    d = now - before
+    unit = tr("punto", "point") if round(abs(d), 1) == 1 else tr("puntos", "points")
+    return change(d, 1, tr("{d} {unit} más que {vs}", "{d} {unit} up from {vs}"),
+                  tr("{d} {unit} menos que {vs}", "{d} {unit} down from {vs}"), tr("igual que {vs}", "the same as {vs}"),
+                  vs=vs, unit=unit)
+
+
+def names_list(parts: list[Text | str]) -> Text:
+    """Parts joined with commas, in each language."""
+    return Text(**{lang: ", ".join(p[lang] if isinstance(p, Text) else p for p in parts) for lang in ("es", "en")})
+
+
+def day(iso: str) -> Text:
+    """'2026-11-24' → '24-11-2026' / '24 November 2026'."""
+    d = date.fromisoformat(iso)
+    return tr(f"{d.day:02d}-{d.month:02d}-{d.year}", f"{d.day} {EN_MONTHS[d.month - 1]} {d.year}")
+
+
+def month_year(year: int, month: int) -> Text:
+    return tr(f"{MONTHS[month - 1]} de {year}", f"{EN_MONTHS[month - 1]} {year}")
+
+
+def capital(t: Text) -> Text:
+    return t.map(lambda s, _: s[:1].upper() + s[1:])
+
+
+def quarter_name(year: int, q: int) -> Text:
+    return tr(f"{q}.º trimestre de {year}", f"Q{q} {year}")
+
+
+def month_end(year: int, month: int) -> str:
+    return date(year, month, monthrange(year, month)[1]).isoformat()
+
+
+def ranked(changes: dict, key, n: int = TOP, reverse: bool = True) -> list:
+    """The n entries of {name: value} with the highest key(value) (lowest with reverse=False), ties by name."""
+    return sorted(changes, key=lambda k: ((-key(changes[k])) if reverse else key(changes[k]), k))[:n]
+
+
+def item(kind: str, date_: str, previous: str, period: Text, title: Text, lines: list[dict], values: dict,
+         period_id: str, **extra) -> dict:
+    """A feed item (docs/DATA_CONTRACTS.md, novedades.json); `extra` adds cells, states, lens, open, tag."""
+    out = {"id": f"{kind}-{period_id}", "kind": kind, "source": SOURCE[kind], "date": date_, "previous_date": previous,
+           "period": period, "title": title, "lines": lines}
+    out.update({k: v for k, v in extra.items() if v not in (None, [], {})})
+    out["values"] = values
+    return out
+
+
+def line(text: Text, places: list[str] | None = None, cells: list[int] | None = None,
+         states: list[int] | None = None) -> dict:
+    """A detail line: its text and where a click flies (hexes or provinces). `places` are the proper names the line
+    speaks of (a basin, a municipality, an airport), as their source writes them."""
+    out = {"text": text}
+    if places:
+        out["places"] = places
+    if cells:
+        out["cells"] = sorted(set(cells))
+    if states:
+        out["states"] = sorted(set(states))
+    return out
+
+
+# --- the kinds --------------------------------------------------------------------------------------------------
+
+def embalses(doc: dict | None) -> dict | None:
+    """The peninsula's reservoirs in the last week against the week before (Σ basins, as the lens), a year before
+    (the week 52 weeks earlier), and the basins that rose and fell the most in points."""
+    if not doc or len(doc.get("dates", [])) < 2:
+        return None
+    dates, basins = doc["dates"], doc["basins"]
+    i, j = len(dates) - 1, len(dates) - 2
+    if date.fromisoformat(dates[i]) - date.fromisoformat(dates[j]) != timedelta(days=7):
+        return None
+
+    def spain(k):
+        rows = [(b["actual"][k], b["capacity"][k]) for b in basins if b["actual"][k] is not None]
+        actual, cap = sum(a for a, _ in rows), sum(c for _, c in rows)
+        return actual, cap, 100 * actual / cap if cap else None
+
+    def basin_pct(b, k):
+        a, c = b["actual"][k], b["capacity"][k]
+        return 100 * a / c if a is not None and c else None
+
+    now, before = spain(i), spain(j)
+    if now[2] is None or before[2] is None:
+        return None
+    year_ago = (date.fromisoformat(dates[i]) - timedelta(weeks=52)).isoformat()
+    lines = []
+    if year_ago in dates and (ago := spain(dates.index(year_ago)))[2] is not None:
+        lines.append(line(tr("Hace un año, {p} (semana del {d})", "A year earlier, {p} (week of {d})").format(
+            p=pct_of(ago[2]), d=day(year_ago))))
+    lines.append(line(tr("{a} de {c} hm³; la semana anterior, {b} hm³ ({p})",
+                         "{a} of {c} hm³; the week before, {b} hm³ ({p})").format(
+        a=Num(now[0]), c=Num(now[1]), b=Num(before[0]), p=pct_of(before[2]))))
+    deltas = {b["name"]: (basin_pct(b, i) - basin_pct(b, j), basin_pct(b, i), b) for b in basins
+              if basin_pct(b, i) is not None and basin_pct(b, j) is not None}
+    for word, rev in ((tr("Más subió", "Rose most"), True), (tr("Más bajó", "Fell most"), False)):
+        top = ranked(deltas, lambda v: round(v[0], 1), 1, rev)
+        if top and (d := deltas[top[0]])[0] * (1 if rev else -1) > 0 and round(d[0], 1):
+            lines.append(line(tr("{w}: {n}, {d} ({p})", "{w}: {n}, {d} ({p})").format(
+                w=word, n=top[0], d=points(d[0]), p=pct_of(d[1])), places=[top[0]], cells=d[2]["cells"]))
+    return item(
+        "embalses", dates[i], dates[j],
+        tr("Semana del {a} frente a la del {b}", "Week of {a} against the week of {b}").format(a=day(dates[i]), b=day(dates[j])),
+        tr("Embalses peninsulares: {p} la semana del {d}, {c}", "Peninsular reservoirs: {p} in the week of {d}, {c}").format(
+            p=pct_of(now[2]), d=day(dates[i]), c=pp_change(now[2], before[2], tr("la anterior", "the week before"))),
+        lines, {"now": now[2], "before": before[2], "unit": "pct", "now_hm3": now[0], "before_hm3": before[0]},
+        dates[i], open={"lens": "embalses", "semana": dates[i]}, tag="provisional")
+
+
+def by_province(values: dict[str, float | None], index: dict[str, int]) -> dict[int, float]:
+    """{world.json state index: value} of {INE province code: value}, without the missing ones."""
+    return {index[p]: v for p, v in values.items() if v is not None and p in index}
+
+
+def province_line(word: Text, entries: list[tuple[int, Text]], names: list[str]) -> dict:
+    """'Más bajaron: Madrid (−5124, −27,6 %), …' with the provinces highlighted."""
+    parts = [Text(es=f"{names[k]} ({t['es']})", en=f"{names[k]} ({t['en']})") for k, t in entries]
+    return line(tr("{w}: {l}", "{w}: {l}").format(w=word, l=names_list(parts)), states=[k for k, _ in entries])
+
+
+def count_movers(now: dict[int, float], before: dict[int, float], names: list[str]) -> list[dict]:
+    """Two lines, the provinces with the largest absolute falls and rises of a count, each with its % change."""
+    d = {k: now[k] - before[k] for k in now if before.get(k)}
+    shown = lambda k: Text(**{lang: f"{signed(d[k])[lang]}, {signed_pct(100 * d[k] / before[k])[lang]}"
+                              for lang in ("es", "en")})
+    lines = []
+    for word, rev in ((tr("Más bajaron", "Largest falls"), False), (tr("Más subieron", "Largest rises"), True)):
+        keys = [k for k in sorted(d, key=lambda k: (-d[k] if rev else d[k], names[k])) if (d[k] > 0) == rev and d[k]]
+        if keys:
+            lines.append(province_line(word, [(k, shown(k)) for k in keys[:TOP]], names))
+    return lines
+
+
+def viviendas_turisticas(src: dict, index: dict[str, int], names: list[str]) -> dict | None:
+    """INE's tourist dwellings in the latest period against the same month a year earlier."""
+    prev = src.get("previous")
+    if not prev or not prev["nation"].get("dwellings") or not src.get("provinces"):
+        return None
+    (y, m), (py, pm) = (map(int, src["period"].split("-")), map(int, prev["period"].split("-")))
+    now, before = src["nation"]["dwellings"], prev["nation"]["dwellings"]
+    lines = count_movers(by_province(src["provinces"], index), by_province(prev["provinces"], index), names)
+    vs = tr("en {p}", "{p}").format(p=month_year(py, pm))
+    return item(
+        "viviendas_turisticas", month_end(y, m), month_end(py, pm),
+        tr("{a} frente a {b}", "{a} against {b}").format(a=capital(month_year(y, m)), b=month_year(py, pm)),
+        tr("Viviendas turísticas: {n} en {p}, {c} ({b})", "Tourist dwellings: {n} in {p}, {c} ({b})").format(
+            n=Num(now), p=month_year(y, m), c=pct_change(now, before, vs), b=Num(before)),
+        lines, {"now": now, "before": before, "unit": "count"}, src["period"], lens="tourist_homes", tag="experimental")
+
+
+def price_movers(changes: dict[int, float], names: list[str], fmt=signed_pct) -> list[dict]:
+    """The provinces whose price or share rose most, and the one that rose least (or fell most)."""
+    if not changes:
+        return []
+    top = ranked({names[k]: v for k, v in changes.items()}, lambda v: round(v, 1))
+    k_of = {names[k]: k for k in changes}
+    lines = [province_line(tr("Más subieron", "Rose most"), [(k_of[n], fmt(changes[k_of[n]])) for n in top], names)]
+    low = ranked({names[k]: v for k, v in changes.items()}, lambda v: round(v, 1), 1, reverse=False)[0]
+    if low not in top:
+        v = round(changes[k_of[low]], 1)
+        word = tr("Menos subió", "Rose least") if v > 0 else tr("Más bajó", "Fell most") if v < 0 else tr("Igual", "Unchanged")
+        lines.append(province_line(word, [(k_of[low], fmt(changes[k_of[low]]))], names))
+    return lines
+
+
+def valor_tasado(src: dict, index: dict[str, int], names: list[str]) -> dict | None:
+    """The Ministry's appraised value of free-market housing in the latest quarter against the same quarter a year
+    earlier, Spain and the provinces in %."""
+    prev = src.get("previous")
+    if not prev or prev.get("spain") is None:
+        return None
+    y, q = src["year"], src["quarter"]
+    now, before = by_province(src["provinces"], index), by_province(prev["provinces"], index)
+    changes = {k: 100 * (now[k] / before[k] - 1) for k in now if before.get(k)}
+    euros = lambda x: tr("{x} €/m²", "€{x}/m²").format(x=Num(x, 1))
+    return item(
+        "valor_tasado", month_end(y, 3 * q), month_end(y - 1, 3 * q),
+        tr("{a} frente al de {b}", "{a} against Q{q} {b}").format(a=capital(quarter_name(y, q)), b=y - 1, q=q),
+        tr("Vivienda libre tasada: {v} en el {p}, {c} ({b})", "Appraised free-market housing: {v} in {p}, {c} ({b})").format(
+            v=euros(src["spain"]), p=quarter_name(y, q),
+            c=pct_change(src["spain"], prev["spain"], tr("un año antes", "a year earlier")), b=Num(prev["spain"], 1)),
+        price_movers(changes, names), {"now": src["spain"], "before": prev["spain"], "unit": "eur_m2"}, f"{y}T{q}",
+        lens="home")
+
+
+def padron(src: dict, index: dict[str, int], names: list[str], world: dict, muni_names: dict[str, str],
+           capitals: dict[str, int]) -> dict | None:
+    """The Padrón of 1 January of the latest year against the year before: how many municipalities lost population,
+    Spain, the provinces that lost, and the municipalities that gained and lost the most."""
+    y = src["year"]
+    now_k, before_k = str(y), str(y - 1)
+    nation = src["nation"]
+    if nation.get(before_k) is None or nation.get(now_k) is None:
+        return None
+    munis = {g: (m["pop"][now_k], m["pop"][before_k]) for g, m in src["municipalities"].items()
+             if m["pop"].get(now_k) is not None and m["pop"].get(before_k) is not None}
+    new = sum(1 for m in src["municipalities"].values() if m["pop"].get(now_k) is not None) - len(munis)
+    lost = {g for g, (a, b) in munis.items() if a < b}
+    now, before = nation[now_k], nation[before_k]
+    lines = [line(tr("España: {n}, {c}", "Spain: {n}, {c}").format(n=Num(now), c=change(
+        now - before, 0, tr("{d} más ({p})", "{d} more ({p})"), tr("{d} menos ({p})", "{d} fewer ({p})"),
+        tr("igual que un año antes", "the same as a year earlier"), p=signed_pct(100 * (now / before - 1)))))]
+    prov = {index[p]: v["pop"][now_k] - v["pop"][before_k] for p, v in src["provinces"].items()
+            if p in index and v["pop"].get(now_k) is not None and v["pop"].get(before_k) is not None}
+    losers = sorted((k for k, d in prov.items() if d < 0), key=lambda k: (prov[k], names[k]))
+    if losers:
+        lines.append(province_line(tr("Provincias que perdieron", "Provinces that lost"),
+                                   [(k, signed(prov[k])) for k in losers], names))
+    else:
+        lines.append(line(tr("Ninguna provincia perdió población", "No province lost population")))
+    gains = {g: a - b for g, (a, b) in munis.items()}
+    for word, rev in ((tr("Más ganó", "Gained most"), True), (tr("Más perdió", "Lost most"), False)):
+        g = sorted(gains, key=lambda g: ((-gains[g]) if rev else gains[g], g))[0]
+        if (gains[g] > 0) == rev and gains[g]:
+            lines.append(line(tr("{w}: {n} ({d})", "{w}: {n} ({d})").format(w=word, n=muni_names[g], d=signed(gains[g])),
+                              places=[muni_names[g]], cells=[capitals[g]] if g in capitals else None))
+    if new:
+        lines.append(line(tr("{n} municipios nuevos no tienen cifra de {y} y no cuentan",
+                             "{n} new municipalities have no {y} figure and are left out").format(n=new, y=y - 1)
+                          if new > 1 else tr("1 municipio nuevo no tiene cifra de {y} y no cuenta",
+                                             "1 new municipality has no {y} figure and is left out").format(y=y - 1)))
+    geoids = world["counties"]
+    cells = [c for c, k in enumerate(world["county"]) if world["owner"][c] >= 0 and k >= 0 and geoids[k] in lost]
+    return item(
+        "padron", f"{y}-01-01", f"{y - 1}-01-01",
+        tr("1 de enero de {a} frente a 1 de enero de {b}", "1 January {a} against 1 January {b}").format(a=y, b=y - 1),
+        tr("{n} de los {t} municipios con cifra en los dos años perdieron población entre el 1 de enero de {b} y el de {a}",
+           "{n} of the {t} municipalities with a figure in both years lost population between 1 January {b} and 1 "
+           "January {a}").format(n=Num(len(lost)), t=Num(len(munis)), a=y, b=y - 1),
+        lines, {"now": now, "before": before, "unit": "count", "lost": len(lost), "compared": len(munis)}, str(y),
+        lens="density", cells=cells)
+
+
+def incendios(src: dict, grid: HexGrid, proj, owner: list[int]) -> dict | None:
+    """EFFIS's burnt area in the last year against the year before and the mean of the other years in the file, and
+    the largest perimeters of the last year."""
+    first, last = src["years"]
+    if last - 1 < first:
+        return None
+    area, count = Counter(), Counter()
+    for f in src["fires"]:
+        area[f["year"]] += f["area_ha"]
+        count[f["year"]] += 1
+    others = [area[y] for y in range(first, last)]
+    mean = sum(others) / len(others)
+    fires = [f for f in src["fires"] if f["year"] == last]
+    land = lambda cells: [c for c in cells if 0 <= c < grid.size and owner[c] >= 0]
+    lines = [line(tr("{y}: {a} ha", "{y}: {a} ha").format(y=last - 1, a=Num(round(area[last - 1]))))]
+    for f in sorted(fires, key=lambda f: (-f["area_ha"], f["month"], f["province"] or ""))[:TOP]:
+        lines.append(line(tr("{p}, {m}: {a} ha", "{p}, {m}: {a} ha").format(
+            p=f["province"] or tr("sin provincia", "no province"), m=tr(MONTHS[f["month"] - 1], EN_MONTHS[f["month"] - 1]),
+            a=Num(round(f["area_ha"]))), places=[f["province"]] if f["province"] else None, cells=land(burnt_cells([f], proj, grid))))
+    return item(
+        "incendios", f"{last}-12-31", f"{last - 1}-12-31",
+        tr("{a} frente a {b} y a la media de {f}-{b}", "{a} against {b} and the {f}-{b} mean").format(a=last, b=last - 1, f=first),
+        tr("Incendios de {y}: {a} ha en {n} perímetros del EFFIS, {r} veces la media de {f}-{b} ({m} ha)",
+           "Wildfires of {y}: {a} ha in {n} EFFIS perimeters, {r} times the {f}-{b} mean ({m} ha)").format(
+            y=last, a=Num(round(area[last])), n=Num(count[last]), r=Num(area[last] / mean, 1), f=first, b=last - 1,
+            m=Num(round(mean))),
+        lines, {"now": area[last], "before": area[last - 1], "mean": mean, "unit": "ha"}, str(last), lens="wildfires",
+        cells=land(burnt_cells(fires, proj, grid)))
+
+
+def banda_ancha(src: dict, index: dict[str, int], names: list[str]) -> dict | None:
+    """Households a network reaches at 100 Mbps in June of the latest year against June of the year before, Spain and
+    the provinces in points."""
+    prev = src.get("previous")
+    if not prev or prev.get("nation") is None or src.get("nation") is None:
+        return None
+    y = src["year"]
+    now, before = 100 * src["nation"], 100 * prev["nation"]
+    p_now, p_before = by_province(src.get("provinces") or {}, index), by_province(prev.get("provinces") or {}, index)
+    changes = {k: 100 * (p_now[k] - p_before[k]) for k in p_now if k in p_before}
+    june = lambda yy: tr(f"junio de {yy}", f"June {yy}")
+    return item(
+        "banda_ancha", f"{y}-06-30", f"{y - 1}-06-30",
+        tr("Junio de {a} frente a junio de {b}", "June {a} against June {b}").format(a=y, b=y - 1),
+        tr("Cobertura a 100 Mbps: {p} de los hogares en {m}, {c}", "Coverage at 100 Mbps: {p} of households in {m}, {c}").format(
+            p=pct_of(now), m=june(y), c=pp_change(now, before, tr("en {m}", "{m}").format(m=june(y - 1)))),
+        price_movers(changes, names, points), {"now": now, "before": before, "unit": "pp"}, str(y), lens="broadband")
+
+
+def movers(entries: list[tuple[str, float, float, int | None]], unit: Text | None = None) -> list[dict]:
+    """The three largest absolute gains and falls of (name, now, before, cell), one line each with their hexes."""
+    lines = []
+    d = {name: (now - before, cell) for name, now, before, cell in entries}
+    for word, rev in ((tr("Más ganaron", "Largest gains"), True), (tr("Más perdieron", "Largest falls"), False)):
+        keys = [k for k in ranked(d, lambda v: round(v[0]), len(d), rev) if (round(d[k][0]) > 0) == rev and round(d[k][0])][:TOP]
+        if not keys:
+            continue
+        parts = [Text(**{lang: f"{k} ({signed(d[k][0])[lang]}{(' ' + unit[lang]) if unit else ''})" for lang in ("es", "en")})
+                 for k in keys]
+        lines.append(line(tr("{w}: {l}", "{w}: {l}").format(w=word, l=names_list(parts)), places=keys,
+                          cells=[d[k][1] for k in keys if d[k][1] is not None]))
+    return lines
+
+
+def aeropuertos(infra: dict) -> dict | None:
+    """AENA's passengers in the latest year against the year before (from its own % change, spain_infrastructure); the
+    change counts the airports with both years, the total every airport."""
+    airports = infra.get("airports") or []
+    pairs = [a for a in airports if a.get("enplanements") is not None and a.get("enplanements_prev") is not None]
+    if not pairs:
+        return None
+    y = airports[0]["year"]
+    now = sum(a["enplanements"] or 0 for a in airports)
+    both, before = sum(a["enplanements"] for a in pairs), sum(a["enplanements_prev"] for a in pairs)
+    lines = movers([(a["name"], a["enplanements"], a["enplanements_prev"], a.get("cell")) for a in pairs])
+    if (n := len(airports) - len(pairs)):
+        lines.append(line(tr("{n} sin cifra de {y} no cuentan en la variación",
+                             "{n} without a {y} figure are left out of the change").format(n=n, y=y - 1)))
+    return item(
+        "aeropuertos", f"{y}-12-31", f"{y - 1}-12-31",
+        tr("{a} frente a {b}", "{a} against {b}").format(a=y, b=y - 1),
+        tr("Aeropuertos de Aena: {n} pasajeros en {y}, {c} ({b})", "Aena airports: {n} passengers in {y}, {c} ({b})").format(
+            n=Num(now), y=y, c=pct_change(both, before, tr("en {y}", "{y}").format(y=y - 1)), b=Num(before)),
+        lines, {"now": now, "before": before, "unit": "count"}, str(y),
+        cells=[a["cell"] for a in airports if a.get("cell") is not None])
+
+
+def puertos(src: dict, infra: dict) -> dict | None:
+    """Puertos del Estado's freight in the latest year against the year before, the TOTAL row and each Port
+    Authority's cumulative of December."""
+    y = src["year"]
+    total = src.get("total") or {}
+    if str(y - 1) not in total:
+        return None
+    cell = {p["id"]: p.get("cell") for p in infra.get("ports") or []}
+    now, before = total[str(y)], total[str(y - 1)]
+    entries = [(p["name"], p["tonnes"], p["tonnes_prev"], cell.get(p["id"])) for p in src["ports"]
+               if p.get("tonnes_prev") is not None]
+    return item(
+        "puertos", f"{y}-12-31", f"{y - 1}-12-31",
+        tr("{a} frente a {b}", "{a} against {b}").format(a=y, b=y - 1),
+        tr("Puertos del Estado: {n} t en {y}, {c} ({b})", "Puertos del Estado: {n} t in {y}, {c} ({b})").format(
+            n=Num(now), y=y, c=pct_change(now, before, tr("en {y}", "{y}").format(y=y - 1)), b=Num(before)),
+        movers(entries, tr("t", "t")), {"now": now, "before": before, "unit": "t"}, str(y),
+        cells=[c for c in cell.values() if c is not None])
+
+
+def trillions(x: float) -> Text:
+    return tr("{x} billones de €", "€{x} trillion").format(x=Num(x / 1e12, 2))
+
+
+def pib(src: dict, index: dict[str, int], names: list[str]) -> dict | None:
+    """INE's GDP at current prices, Spain and the provinces, in the latest year with every province against the year
+    before; and Spain's next year when the table already has it."""
+    y = src["year"]
+    series = src.get("nation_series") or {}
+    now, before = series.get(str(y)), series.get(str(y - 1))
+    if now is None or before is None:
+        return None
+    changes = {index[p]: 100 * (s[str(y)] / s[str(y - 1)] - 1) for p, s in src["series"].items()
+               if p in index and s.get(str(y)) and s.get(str(y - 1))}
+    lines = price_movers(changes, names)
+    if (ahead := series.get(str(y + 1))) is not None:
+        lines.append(line(tr("La tabla 80109 ya da España en {y}: {v} ({c})", "Table 80109 already gives Spain in {y}: {v} ({c})").format(
+            y=y + 1, v=trillions(ahead), c=signed_pct(100 * (ahead / now - 1)))))
+    return item(
+        "pib", f"{y}-12-31", f"{y - 1}-12-31",
+        tr("{a} frente a {b}", "{a} against {b}").format(a=y, b=y - 1),
+        tr("PIB por provincia en {y}, a precios corrientes, sin descontar la inflación: España, {v} ({c} sobre {b})",
+           "GDP by province in {y}, at current prices, inflation not taken out: Spain, {v} ({c} on {b})").format(
+            y=y, v=trillions(now), c=signed_pct(100 * (now / before - 1)), b=y - 1),
+        lines, {"now": now, "before": before, "unit": "eur"}, str(y))
+
+
+# --- the feed ---------------------------------------------------------------------------------------------------
+
+def feed(items: list[dict | None]) -> list[dict]:
+    """The items there are, newest data first, then by id."""
+    return sorted((i for i in items if i), key=lambda i: (-date.fromisoformat(i["date"]).toordinal(), i["id"]))
+
+
+def build() -> None:
+    world = load_interim("_world")
+    grid, proj, owner = HexGrid(**world["grid"]), active().world_projection(world), world["owner"]
+    web_world = load_web("world.json")
+    names = [s["name"] for s in web_world["states"]]
+    index = {s["fips"]: k for k, s in enumerate(web_world["states"])}
+    muni_names = {c["geoid"]: c["name"] for c in web_world["counties"]}
+    capitals = municipality_cells(grid, owner, proj, load_interim("siane")["municipalities"])
+    infra = load_web("infrastructure.json")
+    items = {
+        "embalses": embalses(load_web("embalses.json", optional=True)),
+        "viviendas_turisticas": viviendas_turisticas(load_interim("ine_viviendas_turisticas"), index, names),
+        "valor_tasado": valor_tasado(load_interim("mivau_valor_tasado"), index, names),
+        "padron": padron(load_interim("ine_padron"), index, names, world, muni_names, capitals),
+        "incendios": incendios(load_interim("effis_incendios"), grid, proj, owner),
+        "banda_ancha": banda_ancha(load_interim("cobertura_banda_ancha"), index, names),
+        "aeropuertos": aeropuertos(infra),
+        "puertos": puertos(load_interim("puertos_estado"), infra),
+        "pib": pib(load_interim("ine_pib"), index, names),
+    }
+    skipped = [k for k, v in items.items() if v is None]
+    out = feed(list(items.values()))
+    write_web(f"{FILE}.json", {"items": out})
+    print(f"    {len(out)} items" + (f"; no previous period for {', '.join(skipped)}" if skipped else ""))
+
+
+# --- check ------------------------------------------------------------------------------------------------------
+
+ISO = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def _is_iso(s) -> bool:
+    try:
+        return bool(ISO.fullmatch(s)) and date.fromisoformat(s).isoformat() == s
+    except (TypeError, ValueError):
+        return False
+
+
+def check(web_dir) -> list[tuple[str, str]]:
+    """novedades.json against the files it speaks of: its sources, lenses, hexes and provinces exist; ids are unique
+    and the items newest first; the reservoirs headline is the Σ of embalses.json's last two weeks, the Padrón's Spain
+    nation.json's population, the airports' total Σ infrastructure.json's passengers. NOTE without the file."""
+    web_dir = Path(web_dir)
+    path = web_dir / f"{FILE}.json"
+    if not path.exists():
+        return [("NOTE", f"{FILE}.json: not built (Spain only)")]
+    read = lambda name: json.loads((web_dir / name).read_text(encoding="utf-8")) if (web_dir / name).exists() else None
+    items = read(f"{FILE}.json").get("items", [])
+    sources = {s["id"] for s in read("sources.json") or []}
+    world = read("world.json") or {}
+    owner = world.get("owner") or []
+    n_states = len(world.get("states") or [])
+    lenses = {l["id"] for l in (read("lenses.json") or {}).get("lenses", [])}
+    bad: list[str] = []
+    ids = [i.get("id") for i in items]
+    if dup := sorted(k for k, n in Counter(ids).items() if n > 1):
+        bad.append(f"duplicate ids {dup}")
+    dates = [i.get("date") for i in items]
+    if not all(_is_iso(d) for d in dates):
+        bad.append(f"dates not ISO: {[d for d in dates if not _is_iso(d)]}")
+    elif dates != sorted(dates, reverse=True):
+        bad.append("items not sorted by date, newest first")
+    for it in items:
+        what = it.get("id")
+        if it.get("source") not in sources:
+            bad.append(f"{what}: source {it.get('source')!r} not in sources.json")
+        if it.get("previous_date") is not None and not _is_iso(it["previous_date"]):
+            bad.append(f"{what}: previous_date not ISO")
+        for place in [it, *it.get("lines", [])]:
+            off = [c for c in place.get("cells", []) if not (isinstance(c, int) and 0 <= c < len(owner) and owner[c] >= 0)]
+            if off:
+                bad.append(f"{what}: {len(off)} cells off the land of world.json ({off[:3]})")
+            if any(not (isinstance(s, int) and 0 <= s < n_states) for s in place.get("states", [])):
+                bad.append(f"{what}: a states index outside world.json states")
+        if it.get("lens") and it["lens"] not in lenses:
+            bad.append(f"{what}: lens {it['lens']!r} not in lenses.json")
+        if (o := it.get("open")) and not (web_dir / f"{o.get('lens')}.json").exists():
+            bad.append(f"{what}: opens {o.get('lens')!r} with no {o.get('lens')}.json")
+    by_kind = {it.get("kind"): it for it in items}
+    bad += cross_checks(by_kind, read)
+    if bad:
+        return [("FAIL", f"{FILE}.json: " + "; ".join(bad))]
+    per = Counter(it.get("kind") for it in items)
+    out = [("PASS", f"{FILE}.json: {len(items)} items ({', '.join(f'{k} {per[k]}' for k in KINDS if per[k])}), "
+                    f"newest {dates[0] if dates else '-'}, cross-checked with embalses, nation and infrastructure")]
+    if missing := [k for k in KINDS if not per[k]]:
+        out.append(("NOTE", f"{FILE}.json: no item for {', '.join(missing)} (no previous period in its source)"))
+    return out
+
+
+def cross_checks(by_kind: dict, read) -> list[str]:
+    bad = []
+    if (it := by_kind.get("embalses")) and (doc := read("embalses.json")):
+        i = doc["dates"].index(it["date"]) if it["date"] in doc["dates"] else None
+        if i is None or doc["dates"][-1] != it["date"] or i < 1 or doc["dates"][i - 1] != it["previous_date"]:
+            bad.append("embalses: its weeks are not the last two of embalses.json")
+        else:
+            for k, key in ((i, "now_hm3"), (i - 1, "before_hm3")):
+                if sum(b["actual"][k] or 0 for b in doc["basins"]) != it["values"][key]:
+                    bad.append(f"embalses: {key} is not Σ basins of {doc['dates'][k]}")
+    if (it := by_kind.get("padron")) and (nat := read("nation.json")):
+        if nat["nation"].get("population") != it["values"]["now"]:
+            bad.append(f"padron: Spain {it['values']['now']}, nation.json {nat['nation'].get('population')}")
+    if (it := by_kind.get("aeropuertos")) and (infra := read("infrastructure.json")):
+        total = sum(a.get("enplanements") or 0 for a in infra.get("airports", []))
+        if total != it["values"]["now"]:
+            bad.append(f"aeropuertos: {it['values']['now']} passengers, infrastructure.json {total}")
+    return bad
