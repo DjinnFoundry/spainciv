@@ -103,6 +103,15 @@ class AirportChangeTest(unittest.TestCase):
         for blank in ("---", "", None):
             self.assertIsNone(fraction(blank))
 
+    def test_passengers_the_year_before_from_the_change(self):
+        from pipeline.build.spain_infrastructure import passengers_before
+
+        self.assertEqual(passengers_before({"passengers": 68178927, "passengers_change": 0.029938804236429469}), 66197066)
+        self.assertEqual(passengers_before({"passengers": 1010, "passengers_change": 1.095435684647303}), 482)
+        for a in ({"passengers": 10, "passengers_change": None}, {"passengers": 0, "passengers_change": -1.0},
+                  {"passengers": None, "passengers_change": 0.1}):
+            self.assertIsNone(passengers_before(a))
+
 
 if __name__ == "__main__":
     unittest.main()
