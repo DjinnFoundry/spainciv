@@ -197,9 +197,8 @@ class KindsTest(unittest.TestCase):
         src = {"year": 2025, "nation": {"2025": 1000, "2024": 990},
                "municipalities": {"01001": pop(90, 100), "02001": pop(50, 40), "28079": pop(300, 290), "28001": pop(None, None)},
                "provinces": {"01": pop(90, 100), "02": pop(50, 40), "28": pop(300, 290)}}
-        world = {"owner": [0, 1, 2, 2, -1], "county": [0, 1, 2, 2, -1], "counties": ["01001", "02001", "28079"]}
         names = {"01001": "Uno", "02001": "Dos", "28079": "Madrid"}
-        it = padron(src, INDEX, NAMES, world, names, {"01001": 0, "28079": 3})
+        it = padron(src, INDEX, NAMES, names, {"01001": 0, "28079": 3})
         self.assertEqual(it["title"]["es"], "1 de los 3 municipios con cifra en los dos años perdieron población entre el 1 de "
                                             "enero de 2024 y el de 2025")
         self.assertEqual([l["text"]["es"] for l in it["lines"]],
@@ -207,8 +206,9 @@ class KindsTest(unittest.TestCase):
                           "Más perdió: Uno (−10)"])
         self.assertEqual(it["lines"][3]["cells"], [0])
         self.assertNotIn("cells", it["lines"][2])  # no capital hex for 02001
-        self.assertEqual((it["cells"], it["lens"], it["id"], it["date"]), ([0], "density", "padron-2025", "2025-01-01"))
-        self.assertIsNone(padron({**src, "nation": {"2025": 1000}}, INDEX, NAMES, world, names, {}))
+        self.assertEqual((it["states"], it["lens"], it["id"], it["date"]), ([0], "density", "padron-2025", "2025-01-01"))
+        self.assertNotIn("cells", it)
+        self.assertIsNone(padron({**src, "nation": {"2025": 1000}}, INDEX, NAMES, names, {}))
 
     def test_gdp_is_nominal_and_names_the_next_year_when_the_table_has_it(self):
         from pipeline.build.spain_novedades import pib
@@ -270,7 +270,8 @@ class KindsTest(unittest.TestCase):
                                             "2022-2023 (200 ha)")
         self.assertEqual([l["text"]["es"] for l in it["lines"]], ["2023: 300 ha", "Zamora, agosto: 800 ha", "León, julio: 50 ha"])
         self.assertEqual(it["lines"][1]["places"], ["Zamora"])
-        self.assertTrue(it["cells"])
+        self.assertTrue(it["lines"][1]["cells"])
+        self.assertNotIn("cells", it)
         self.assertIsNone(incendios({"years": [2024, 2024], "fires": []}, grid, None, []))
 
 

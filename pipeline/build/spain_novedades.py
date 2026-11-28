@@ -298,10 +298,12 @@ def valor_tasado(src: dict, index: dict[str, int], names: list[str]) -> dict | N
         lens="home")
 
 
-def padron(src: dict, index: dict[str, int], names: list[str], world: dict, muni_names: dict[str, str],
+def padron(src: dict, index: dict[str, int], names: list[str], muni_names: dict[str, str],
            capitals: dict[str, int]) -> dict | None:
     """The Padrón of 1 January of the latest year against the year before: how many municipalities lost population,
-    Spain, the provinces that lost, and the municipalities that gained and lost the most."""
+    Spain, the provinces that lost, and the municipalities that gained and lost the most. The headline's place is the
+    provinces that lost: the hexes of the municipalities that lost (some 2800) took far over a frame's 3 ms to outline
+    with the CPU slowed ×4 (DECISIONS E196)."""
     y = src["year"]
     now_k, before_k = str(y), str(y - 1)
     nation = src["nation"]
@@ -334,8 +336,6 @@ def padron(src: dict, index: dict[str, int], names: list[str], world: dict, muni
                              "{n} new municipalities have no {y} figure and are left out").format(n=new, y=y - 1)
                           if new > 1 else tr("1 municipio nuevo no tiene cifra de {y} y no cuenta",
                                              "1 new municipality has no {y} figure and is left out").format(y=y - 1)))
-    geoids = world["counties"]
-    cells = [c for c, k in enumerate(world["county"]) if world["owner"][c] >= 0 and k >= 0 and geoids[k] in lost]
     return item(
         "padron", f"{y}-01-01", f"{y - 1}-01-01",
         tr("1 de enero de {a} frente a 1 de enero de {b}", "1 January {a} against 1 January {b}").format(a=y, b=y - 1),
@@ -343,12 +343,13 @@ def padron(src: dict, index: dict[str, int], names: list[str], world: dict, muni
            "{n} of the {t} municipalities with a figure in both years lost population between 1 January {b} and 1 "
            "January {a}").format(n=Num(len(lost)), t=Num(len(munis)), a=y, b=y - 1),
         lines, {"now": now, "before": before, "unit": "count", "lost": len(lost), "compared": len(munis)}, str(y),
-        lens="density", cells=cells)
+        lens="density", states=losers)
 
 
 def incendios(src: dict, grid: HexGrid, proj, owner: list[int]) -> dict | None:
     """EFFIS's burnt area in the last year against the year before and the mean of the other years in the file, and
-    the largest perimeters of the last year."""
+    the largest perimeters of the last year. The headline has no hexes of its own: the wildfires lens colours the burnt
+    land, and outlining the year's some 800 scattered hexes cost a frame several times what a few provinces do."""
     first, last = src["years"]
     if last - 1 < first:
         return None
@@ -372,8 +373,7 @@ def incendios(src: dict, grid: HexGrid, proj, owner: list[int]) -> dict | None:
            "Wildfires of {y}: {a} ha in {n} EFFIS perimeters, {r} times the {f}-{b} mean ({m} ha)").format(
             y=last, a=Num(round(area[last])), n=Num(count[last]), r=Num(area[last] / mean, 1), f=first, b=last - 1,
             m=Num(round(mean))),
-        lines, {"now": area[last], "before": area[last - 1], "mean": mean, "unit": "ha"}, str(last), lens="wildfires",
-        cells=land(burnt_cells(fires, proj, grid)))
+        lines, {"now": area[last], "before": area[last - 1], "mean": mean, "unit": "ha"}, str(last), lens="wildfires")
 
 
 def banda_ancha(src: dict, index: dict[str, int], names: list[str]) -> dict | None:
@@ -500,7 +500,7 @@ def build() -> None:
         "embalses": embalses(load_web("embalses.json", optional=True)),
         "viviendas_turisticas": viviendas_turisticas(load_interim("ine_viviendas_turisticas"), index, names),
         "valor_tasado": valor_tasado(load_interim("mivau_valor_tasado"), index, names),
-        "padron": padron(load_interim("ine_padron"), index, names, world, muni_names, capitals),
+        "padron": padron(load_interim("ine_padron"), index, names, muni_names, capitals),
         "incendios": incendios(load_interim("effis_incendios"), grid, proj, owner),
         "banda_ancha": banda_ancha(load_interim("cobertura_banda_ancha"), index, names),
         "aeropuertos": aeropuertos(infra),
