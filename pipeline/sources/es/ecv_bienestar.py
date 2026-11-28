@@ -111,7 +111,7 @@ class IneEcvBienestar(Source):
         "sample (people, households) and a standard error worked out here, with households as clusters (the file has "
         "no strata or census sections, so it is a lower bound); the shares they give must match the tables to 0.1 "
         "points.",
-        used_for=["Life satisfaction lens", "Trust in others lens"],
+        used_for=["Life satisfaction lens", "Trust in others lens", "Unciv: the wellbeing trait"],
     )
 
     def _table_file(self, table: int) -> str:

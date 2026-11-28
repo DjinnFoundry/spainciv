@@ -12,6 +12,9 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   95 % calculado con los microdatos, la muestra, si la comunidad está por encima o por debajo de España más allá del
   margen y la serie desde 2021. Ceuta y Melilla quedan en blanco: con unas 450 personas, su margen pasa de 8 puntos.
   Nueva fuente `ine_ecv_bienestar` en el Almanaque (E121, F50).
+- Unciv: Navarra, Illes Balears, Euskadi y Aragón, por encima de España en satisfacción con la vida más allá del margen
+  de la encuesta, tienen +1 de felicidad en cada ciudad. La página de jugar dice que la proporción es dato y la
+  felicidad convención (E122).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en

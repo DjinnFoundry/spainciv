@@ -263,5 +263,54 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(sw.check(Path("/nonexistent")), [])
 
 
+class UncivTraitTest(unittest.TestCase):
+    """The wellbeing trait of the Unciv mod (spain_unciv.wellbeing, unciv.WELLBEING_UNIQUE; DECISIONS E122)."""
+
+    def test_only_nations_above_spain_beyond_the_threshold_get_it(self):
+        from pipeline.build import spain_unciv
+
+        w = spain_unciv.wellbeing(fake_data())
+        self.assertEqual(w["above"], ["15"])  # Navarra; La Rioja is just inside the threshold
+        self.assertEqual(set(w["communities"]), set(spain_unciv.COMMUNITY_NATIONS))  # no Ceuta or Melilla
+        self.assertEqual(w["communities"]["17"]["compare"], sw.SAME)
+        self.assertEqual((w["spain"], w["year"], w["table"]), (0.7, 2025, 74726))
+        data = fake_data()
+        data["measures"]["life_satisfaction"]["communities"]["01"] = community(0.6, 0.01)  # far below: no penalty
+        self.assertEqual(spain_unciv.wellbeing(data)["above"], ["15"])
+
+    def test_the_built_mod_gives_the_unique_to_those_nations_and_says_so_in_spanish(self):
+        from pipeline import play
+        from pipeline.build import unciv
+
+        es = countries.COUNTRIES["es"]
+        summary = json.loads((es.web_data_dir / "unciv.json").read_text(encoding="utf-8"))["summary"]
+        z = zipfile.ZipFile(io.BytesIO(play.files(es)[play.MOD_ZIP]()))
+        folder = summary["mod"]["name"]
+        nations = json.loads(z.read(f"{folder}/jsons/Nations.json"))
+        spanish = z.read(f"{folder}/jsons/translations/Spanish.properties").decode("utf-8")
+        unique = unciv.WELLBEING_UNIQUE.format(n=unciv.WELLBEING_HAPPINESS)
+        self.assertEqual(unique, "[+1 Happiness] [in all cities]")
+        above = {summary["wellbeing"]["communities"][c]["name"] for c in summary["wellbeing"]["above"]}
+        self.assertEqual({j["name"] for j in nations if unique in j.get("uniques", [])}, above)
+        self.assertEqual({n["name"] for n in summary["nations"] if "wellbeing" in n}, above)
+        self.assertTrue(above)
+        for n in summary["nations"]:
+            if "wellbeing" in n:
+                self.assertGreater(n["wellbeing"]["share"], n["wellbeing"]["spain"])
+                en, es_ = (play.nation_texts(summary, n, lang) for lang in ("en", "es"))
+                self.assertIn("a game convention", en["intro"])
+                self.assertIn("una convención del juego", es_["intro"])
+                self.assertIn(f"{en['unique_name']} = {es_['unique_name']}\n", spanish)
+                self.assertIn(f"{en['intro']} = {es_['intro']}\n", spanish)
+        self.assertIn("y de bienestar", spanish)
+        for lang, row in (("es", "<tr><td>Bienestar</td>"), ("en", "<tr><td>Wellbeing</td>")):
+            html = play.files(es)[play.PAGES[lang]]().decode("utf-8")
+            self.assertIn(row, html)
+            self.assertIn(play.wellbeing_list(summary, lang).split(" (")[0], html)
+        readme = z.read(f"{folder}/README.md").decode("utf-8")
+        self.assertIn(play.wellbeing_list(summary, "es"), readme)
+        self.assertIn(play.wellbeing_list(summary, "en"), readme)
+
+
 if __name__ == "__main__":
     unittest.main()

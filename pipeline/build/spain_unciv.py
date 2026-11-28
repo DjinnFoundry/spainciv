@@ -24,7 +24,9 @@ Ceuta and Melilla as city-states, each starting at the municipality where its go
 its municipalities by population (Padrón), its government's seat first; its start bias, the terrain over-represented
 in its land on this map; its unique, a bonus on the resource it holds most of relative to its size; its colours and
 icon, its flag's (spain_flags). The community with the highest oldest-old index (85+ ÷ 65+, INE census) also grows
-faster (longevity(), unciv.LONGEVITY_UNIQUE), a game convention. The map also keeps the starting locations of the bare
+faster (longevity(), unciv.LONGEVITY_UNIQUE), a game convention. The communities whose residents rate their life 7 to
+10 more often than Spain's beyond the survey's margin (spain_wellbeing.compare, INE ECV) get one more happiness in
+every city (wellbeing(), unciv.WELLBEING_UNIQUE), also a convention; none is singled out for being below. The map also keeps the starting locations of the bare
 map (starts()): Spain in Madrid and "Any Civ" in the largest urban areas, which is what the base ruleset alone can use.
 """
 
@@ -42,12 +44,13 @@ from ..sources.es.provinces import COMMUNITY_OF
 from . import spain_flags, unciv
 from . import spain_unciv_fire as fire
 from .spain_longevity import OLD_FROM, OLDEST_FROM, census_is_provisional, oldest_old_index
+from . import spain_wellbeing
 from .world import LAND
 from .spain_wonders import municipality_finder
 
 REQUIRES = ["world.json", "cities.json", "resources.json", "lenses.json", "_world", "calidad_diferenciada",
             "igme_minas", "siane", "natural_earth_es", "ine_censo_agrario", "ine_padron", "effis_incendios",
-            "ine_censo_edad", "ine_esperanza_vida"]
+            "ine_censo_edad", "ine_esperanza_vida", *spain_wellbeing.SOURCES]
 PRODUCES = ["unciv.json"]
 COUNTRIES = ("es",)
 
@@ -392,6 +395,18 @@ def longevity(ages_payload: dict, at65: dict) -> dict:
                         "year": at65["year"]}}
 
 
+def wellbeing(data: dict) -> dict:
+    """The wellbeing trait (E122): life satisfaction (the ECV's share of residents aged 16 and over who rate their life
+    7 to 10, the figure of the map's lens) of every major nation, with its margin and how it compares with Spain's, and
+    `above`, the nations above Spain beyond the margin, who get the trait."""
+    m = data["measures"]["life_satisfaction"]
+    comms = {c: {"name": COMMUNITY_NATIONS[c][0], "share": v["share"], "margin": v["margin"],
+                 "compare": spain_wellbeing.compare(v, m["nation"])}
+             for c, v in m["communities"].items() if c in COMMUNITY_NATIONS}
+    return {"year": data["year"], "table": m["table"], "spain": m["nation"]["share"], "communities": comms,
+            "above": [c for c, v in comms.items() if v["compare"] == spain_wellbeing.ABOVE]}
+
+
 def nations(world: dict, grid: unciv.Grid, fine: HexGrid, tiles, padron: dict, names: dict[str, str],
             seat_xy: dict[str, tuple[float, float]]) -> list[dict]:
     """The communities and the autonomous cities as nations of the mod, with what the mod and its page say of each
@@ -506,6 +521,12 @@ def build() -> None:
     for n in nation_list:
         if n["code"] == longest["code"]:
             n["longevity"] = {k: longest[k] for k in ("index", "spain", "year", "provisional")}
+    happiest = wellbeing(load_interim(spain_wellbeing.SOURCE))
+    for n in nation_list:
+        if n["code"] in happiest["above"]:
+            c = happiest["communities"][n["code"]]
+            n["wellbeing"] = {"share": c["share"], "margin": c["margin"], "spain": happiest["spain"],
+                              "year": happiest["year"]}
     nation_starts = [(n.pop("start"), n["name"], "Normal" if n["city_state"] else "Human") for n in nation_list]
     doc = unciv.tile_map(grid, tiles, MAP_NAME, DESCRIPTION.format(km=TILE_KM, starts=STARTS_TEXT), nation_starts, MOD_NAME)
     bare = unciv.tile_map(grid, tiles, MAP_NAME, DESCRIPTION.format(km=TILE_KM, starts=BARE_STARTS_TEXT),
@@ -526,6 +547,7 @@ def build() -> None:
         "start_gap_tiles": START_GAP,
         "starts": [{"nation": nation, "usage": usage, "city": city} for _, nation, usage, city in start_list],
         "nations": nation_list, "padron_year": padron_year(padron), "longevity": longest,
+        "wellbeing": happiest,
         "fire_season": fire.season(load_interim("effis_incendios"), tiles, fine, proj),
     }
     write_web("unciv.json", {"summary": summary, "map": doc,

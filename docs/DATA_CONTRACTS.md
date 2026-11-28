@@ -1045,6 +1045,10 @@ Not loaded by the map: `pipeline/play.py` makes the Unciv downloads and pages fr
 or not), `Land` (any other). The bands, brigade costs and the penalty are not stored: the module's constants and the
 weights give them when the mod is packaged. The numbers above are those of the current cache.
 
+`summary.wellbeing` (DECISIONS E122): `{"year": 2025, "table": 74726, "spain": 0.716, "communities": {code: {"name",
+"share", "margin", "compare"}}, "above": [codes]}` for the 17 major nations; a nation in `above` also has
+`"wellbeing": {"share", "margin", "spain", "year"}` and the unique `[+1 Happiness] [in all cities]`.
+
 ## sources.json
 
 A list of `{id, title, publisher, homepage, license, description, used_for, vintage, files: [{file, url, retrieved, sha256, bytes}]}`.

@@ -629,7 +629,8 @@ SOURCES = {
         "elevación y las dos respuestas) dan la muestra de cada comunidad y un error típico calculado aquí, con los "
         "hogares como conglomerados; el fichero no trae estratos ni secciones censales, así que es un mínimo. Las "
         "proporciones de los microdatos deben coincidir con las tablas a 0,1 puntos.",
-        "used_for": ["Lente de satisfacción con la vida", "Lente de confianza en los demás"],
+        "used_for": ["Lente de satisfacción con la vida", "Lente de confianza en los demás",
+                     "Unciv: el rasgo de bienestar"],
     },
     "ine_esperanza_vida": {
         "title": "Esperanza de vida al nacer y a los 65 años por provincia, municipio y comunidad autónoma "
