@@ -3,28 +3,8 @@
 // ascending). A basin's figure for a week is Σ water stored ÷ Σ capacity of its reservoirs that reported that week,
 // as the pipeline summed them; Spain's is the same sum over the basins.
 
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
-
-/** Is v a real calendar day written YYYY-MM-DD ("1995-11-07"; not "1995-02-30")? */
-export function isoDay(v) {
-  const s = String(v ?? "");
-  return ISO.test(s) && !Number.isNaN(Date.parse(s + "T00:00:00Z")) && new Date(s + "T00:00:00Z").toISOString().slice(0, 10) === s;
-}
-
-/** The week of a URL value ("1995-11-07"): that Boletín Tuesday, or the latest one before a date between two;
- *  null for anything that is not a date or falls before the first week. */
-export function parseWeek(v, dates) {
-  const s = String(v ?? "");
-  if (!isoDay(s)) return null;
-  let lo = 0, hi = dates.length - 1;
-  if (!dates.length || s < dates[0]) return null;
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1;
-    if (dates[mid] <= s) lo = mid;
-    else hi = mid - 1;
-  }
-  return lo;
-}
+// The week of a URL value and the same week another year are shared with the COVID-19 panel (../week.js).
+export { isoDay, parseWeek, sameWeekIn, sameWeekNextYear } from "../week.js";
 
 /** A share 0–1, or null where nothing reported (or the capacity is 0). */
 const share = (a, c) => (a == null || !c ? null : a / c);
@@ -55,27 +35,6 @@ export function extremes(basins) {
   }
   return { min, max };
 }
-
-const day = (iso) => Date.parse(iso + "T00:00:00Z");
-
-/** The week of `year` nearest the same day of the year as week i (the earlier one on a tie), or null when `year` has
- *  no week within half a week of it (before the first, after the last). */
-export function sameWeekIn(dates, i, year) {
-  const d = new Date(day(dates[i]));
-  const m = d.getUTCMonth(), dd = d.getUTCDate();
-  const target = Date.UTC(year, m, m === 1 && dd === 29 ? 28 : dd);
-  const k = parseWeek(new Date(target).toISOString().slice(0, 10), dates);
-  let best = null, gap = Infinity;
-  for (const j of [k, k == null ? 0 : k + 1]) {
-    if (j == null || j < 0 || j >= dates.length) continue;
-    const g = Math.abs(day(dates[j]) - target);
-    if (g < gap) { gap = g; best = j; }
-  }
-  return gap <= 3.5 * 86400e3 ? best : null;
-}
-
-/** The same week a year after week i, or null past the last week. */
-export const sameWeekNextYear = (dates, i) => sameWeekIn(dates, i, new Date(day(dates[i])).getUTCFullYear() + 1);
 
 /** The lens values of week i on a grid of n hexes: each basin's fill on its hexes, null elsewhere. */
 export function hexValues(basins, i, n) {

@@ -16,6 +16,7 @@ import { t } from "../../i18n.js";
 import { esc, int, pct } from "../../format.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import * as S from "./series.js";
+import { bindWeekControls, syncPlayButton, syncWeekControls, weekControls, weekPainter, weekPlayer } from "../week.js";
 
 const LENS = "embalses";
 const MODE = "embalses";
@@ -23,7 +24,6 @@ const LAYER = "reservoirs";
 const HASH_KEY = "semana", PICK_KEY = "embalse";
 const FILE = "embalses", WEEKS_FILE = "embalses_semanas";
 const PLAY_MS = 800; // a year a step while "year by year" plays
-const PAINT_GAP_MS = 120; // while the slider drags, the map repaints at most this often
 const FLY_SCALE = 1.2; // css px per km at most when a basin flies into view
 // Empty to full: dry earth to water, lightness rising all the way (DECISIONS E91).
 const RAMP = ["#593215", "#774e23", "#82734b", "#689693", "#6ab0ca", "#8ac7ea", "#bbe0fc"];
@@ -53,13 +53,11 @@ export function install(app) {
   let dock = null, mark = null, token = 0;
   let order = []; // reservoirs drawn largest first
   let rings = []; // the week's rings: [{k, x, y, r, arc}], in drawing order
-  let paintTimer = 0, paintRaf = 0, lastPaint = 0, play = null;
 
   const latest = () => doc.dates.length - 1;
 
   // --- the lens and the rings --------------------------------------------------------------------------------------
-  function paint() {
-    lastPaint = performance.now();
+  function draw() {
     const names = doc.basins.map((b) => t("embalses.hexTip", {
       basin: b.name, actual: hm3(b.actual[week]), capacity: hm3(b.capacity[week]), week: weekText(week),
     }));
@@ -78,14 +76,9 @@ export function install(app) {
     else app.requestDraw();
   }
 
-  // Dock text and chart cursor follow the slider at once; the map at most every PAINT_GAP_MS, once a frame.
-  function schedulePaint(final = false) {
-    clearTimeout(paintTimer);
-    cancelAnimationFrame(paintRaf);
-    if (final) return paint();
-    const wait = Math.max(0, PAINT_GAP_MS - (performance.now() - lastPaint));
-    paintTimer = setTimeout(() => (paintRaf = requestAnimationFrame(paint)), wait);
-  }
+  // Dock text and chart cursor follow the slider at once; the map at most every PAINT_GAP_MS, once a frame (../week.js).
+  const painter = weekPainter(draw);
+  const paint = painter.now;
 
   const ringLayer = {
     id: LAYER, z: 65,
@@ -170,8 +163,7 @@ export function install(app) {
     close() {
       token++;
       stop();
-      clearTimeout(paintTimer);
-      cancelAnimationFrame(paintRaf);
+      painter.cancel();
       if (mark && app.state.highlight === mark) app.setHighlight(null);
       mark = null;
       picked = wanted = wantedPick = null;
@@ -229,7 +221,7 @@ export function install(app) {
       update();
       app.hash.update();
     }
-    schedulePaint(final);
+    painter.schedule(final);
   }
 
   // A week or a reservoir in a link opens the lens, unless the link names another lens; anything invalid is
@@ -268,41 +260,24 @@ export function install(app) {
   // --- year by year ---------------------------------------------------------------------------------------------
   // The same week of each year, PLAY_MS a step, from the week's own year to the latest (from 1988 when the week is
   // in the last year); any input stops it where it is, and it never starts alone.
-  const stopOnInput = (e) => {
-    if (e.target?.closest?.("[data-play]")) return;
-    stop();
-  };
+  const player = weekPlayer({ ms: PLAY_MS, step: (i) => setWeek(i, { keepPlay: true }), sync: () => syncPlay() });
   function start() {
     if (!doc) return;
     const anchor = week, first = +doc.dates[0].slice(0, 4), last = +doc.dates[latest()].slice(0, 4);
     const here = +doc.dates[week].slice(0, 4);
     let year = week === latest() || here >= last ? first : here; // from the week's own year, or from 1988 at the end
-    const step = () => {
-      let i = null;
-      while (i == null && year <= last) i = S.sameWeekIn(doc.dates, anchor, year++);
-      if (i == null) return stop();
-      setWeek(i, { keepPlay: true });
-      if (year > last) return stop();
-      play.timer = setTimeout(step, PLAY_MS);
-    };
-    play = { timer: 0 };
-    for (const ev of ["pointerdown", "keydown", "wheel"]) addEventListener(ev, stopOnInput, { capture: true });
-    needWeeks().then(() => play && step());
-    syncPlay();
+    player.start({
+      next() {
+        let i = null;
+        while (i == null && year <= last) i = S.sameWeekIn(doc.dates, anchor, year++);
+        return i;
+      },
+      last: () => year > last,
+      ready: needWeeks(),
+    });
   }
-  function stop() {
-    if (!play) return;
-    clearTimeout(play.timer);
-    play = null;
-    for (const ev of ["pointerdown", "keydown", "wheel"]) removeEventListener(ev, stopOnInput, { capture: true });
-    syncPlay();
-  }
-  function syncPlay() {
-    const b = dock?.querySelector("[data-play]");
-    if (!b) return;
-    b.setAttribute("aria-pressed", String(!!play));
-    b.textContent = play ? `■ ${t("embalses.stop")}` : `▶ ${t("embalses.play")}`;
-  }
+  const stop = player.stop;
+  const syncPlay = () => syncPlayButton(dock, player.on, { play: t("embalses.play"), stop: t("embalses.stop") });
 
   // --- a basin, a reservoir -------------------------------------------------------------------------------------
   function highlightBasin(k, fly = false) {
@@ -332,62 +307,35 @@ export function install(app) {
   function build() {
     if (!dock) return;
     const first = +doc.dates[0].slice(0, 4), last = +doc.dates[latest()].slice(0, 4);
-    const years = Array.from({ length: last - first + 1 }, (_, k) => first + k)
-      .map((y) => `<option value="${y}">${y}</option>`).join("");
+    const labels = { slider: t("embalses.slider"), prev: t("embalses.prev"), next: t("embalses.next"), year: t("embalses.year"),
+      playTitle: t("embalses.playTitle", { first, last }) };
     dock.innerHTML = `
-      <div class="em-top">${panelHead(t("embalses.title", { date: fmtDate(doc.dates[week]) }), t("embalses.close"))}
-      <p class="em-prov muted">${esc(t("embalses.provisional"))}</p>
+      <div class="wk-top">${panelHead(t("embalses.title", { date: fmtDate(doc.dates[week]) }), t("embalses.close"))}
+      <p class="wk-sub muted">${esc(t("embalses.provisional"))}</p>
       <div class="em-time">
-        <input type="range" class="em-slider" min="0" max="${latest()}" step="1" aria-label="${esc(t("embalses.slider"))}">
-        <div class="em-steps">
-          <button type="button" class="icon-btn" data-step="-1" aria-label="${esc(t("embalses.prev"))}" title="${esc(t("embalses.prev"))}">◀</button>
-          <button type="button" class="icon-btn" data-step="1" aria-label="${esc(t("embalses.next"))}" title="${esc(t("embalses.next"))}">▶</button>
-          <label class="em-year"><span class="sr-only">${esc(t("embalses.year"))}</span><select data-year aria-label="${esc(t("embalses.year"))}">${years}</select></label>
-          <button type="button" class="em-btn" data-play aria-pressed="false" title="${esc(t("embalses.playTitle", { first, last }))}"></button>
-        </div>
-        <div class="em-jumps">
-          <button type="button" class="em-btn" data-jump="min">${esc(t("embalses.min"))}</button>
-          <button type="button" class="em-btn" data-jump="max">${esc(t("embalses.max"))}</button>
-          <button type="button" class="em-btn" data-jump="latest">${esc(t("embalses.latest"))}</button>
+        ${weekControls(labels, doc.dates)}
+        <div class="wk-jumps">
+          <button type="button" class="wk-btn" data-jump="min">${esc(t("embalses.min"))}</button>
+          <button type="button" class="wk-btn" data-jump="max">${esc(t("embalses.max"))}</button>
+          <button type="button" class="wk-btn" data-jump="latest">${esc(t("embalses.latest"))}</button>
         </div>
       </div></div>
       ${panelKey()}
-      <p class="em-big"><span class="em-where muted">${esc(t("embalses.spain"))}</span> <b data-pct></b> <span data-amount></span></p>
-      <figure class="em-chart">${chartSvg()}<figcaption class="muted">${esc(t("embalses.chart"))}</figcaption></figure>
+      <p class="wk-big"><span class="wk-where muted">${esc(t("embalses.spain"))}</span> <b data-pct></b> <span data-amount></span></p>
+      <figure class="wk-chart">${chartSvg()}<figcaption class="muted">${esc(t("embalses.chart"))}</figcaption></figure>
       <section class="em-res" data-res hidden></section>
       <p class="em-count" data-count></p>
-      <h3 class="em-h3">${esc(t("embalses.basins"))}</h3>
-      <ol class="em-basins" data-basins></ol>
-      <p class="em-note muted" data-note></p>`;
+      <h3 class="wk-h3">${esc(t("embalses.basins"))}</h3>
+      <ol class="wk-list" data-basins></ol>
+      <p class="wk-note muted" data-note></p>`;
     panel.updateKey(lens, t("embalses.key"));
-    const slider = dock.querySelector(".em-slider");
-    slider.oninput = () => setWeek(+slider.value, { final: false });
-    slider.onchange = () => setWeek(+slider.value);
-    slider.onkeydown = (e) => {
-      const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
-      let i = null;
-      if (step) i = week + step;
-      else if (e.key === "PageUp" || e.key === "PageDown") {
-        const y = +doc.dates[week].slice(0, 4) + (e.key === "PageUp" ? 1 : -1);
-        i = S.sameWeekIn(doc.dates, week, y) ?? (e.key === "PageUp" ? latest() : 0);
-      } else if (e.key === "Home") i = 0;
-      else if (e.key === "End") i = latest();
-      else return;
-      e.preventDefault();
-      setWeek(Math.max(0, Math.min(latest(), i)));
-    };
-    dock.querySelectorAll("[data-step]").forEach((b) => (b.onclick = () => setWeek(Math.max(0, Math.min(latest(), week + +b.dataset.step)))));
-    dock.querySelector("[data-year]").onchange = (e) => {
-      const y = +e.target.value;
-      setWeek(S.sameWeekIn(doc.dates, week, y) ?? (y <= first ? 0 : latest()));
-    };
+    bindWeekControls(dock, { dates: doc.dates, week: () => week, setWeek, toggle: () => (player.on ? stop() : start()) });
     dock.querySelectorAll("[data-jump]").forEach((b) => (b.onclick = () => {
       const j = b.dataset.jump;
       setWeek(j === "latest" ? latest() : doc.extremes[j]);
     }));
-    dock.querySelector("[data-play]").onclick = () => (play ? stop() : start());
     syncPlay();
-    const svg = dock.querySelector(".em-chart svg");
+    const svg = dock.querySelector(".wk-chart svg");
     svg.onclick = (e) => {
       const box = svg.getBoundingClientRect();
       const x = ((e.clientX - box.left) / box.width) * CHART.w;
@@ -413,17 +361,17 @@ export function install(app) {
   const cx = (i) => CHART.left + (i / Math.max(1, latest())) * (CHART.w - CHART.left - CHART.right);
   const cy = (p) => CHART.top + (1 - p) * (CHART.h - CHART.top - CHART.bottom);
   function chartSvg() {
-    const grid = [0.25, 0.5, 0.75].map((p) => `<line class="em-grid" x1="${CHART.left}" x2="${CHART.w - CHART.right}" y1="${cy(p)}" y2="${cy(p)}"/>
-      <text class="em-axis" x="${CHART.left - 4}" y="${cy(p) + 3}" text-anchor="end">${esc(pct(p, 0))}</text>`).join("");
+    const grid = [0.25, 0.5, 0.75].map((p) => `<line class="wk-grid" x1="${CHART.left}" x2="${CHART.w - CHART.right}" y1="${cy(p)}" y2="${cy(p)}"/>
+      <text class="wk-axis" x="${CHART.left - 4}" y="${cy(p) + 3}" text-anchor="end">${esc(pct(p, 0))}</text>`).join("");
     const d = doc.line.map((p, i) => (p == null ? "" : `${i && doc.line[i - 1] != null ? "L" : "M"}${cx(i).toFixed(1)},${cy(p).toFixed(1)}`)).join("");
     const decades = [];
     for (let i = 0; i < doc.dates.length; i++) {
       const y = +doc.dates[i].slice(0, 4);
       if (y % 10 === 0 && (i === 0 || +doc.dates[i - 1].slice(0, 4) !== y)) decades.push([i, y]);
     }
-    const ticks = decades.map(([i, y]) => `<text class="em-axis" x="${cx(i)}" y="${CHART.h - 4}" text-anchor="middle">${y}</text>`).join("");
+    const ticks = decades.map(([i, y]) => `<text class="wk-axis" x="${cx(i)}" y="${CHART.h - 4}" text-anchor="middle">${y}</text>`).join("");
     return `<svg viewBox="0 0 ${CHART.w} ${CHART.h}" role="img" aria-label="${esc(t("embalses.chart"))}">${grid}${ticks}
-      <path class="em-line" d="${d}"/><line class="em-cursor" data-cursor y1="${CHART.top}" y2="${CHART.h - CHART.bottom}"/>
+      <path class="em-line" d="${d}"/><line class="wk-cursor" data-cursor y1="${CHART.top}" y2="${CHART.h - CHART.bottom}"/>
       <circle class="em-dot" data-dot r="3.5"/><path class="em-res-line" data-res-line d=""/></svg>`;
   }
 
@@ -432,10 +380,7 @@ export function install(app) {
     const q = (sel) => dock.querySelector(sel);
     const date = fmtDate(doc.dates[week]);
     q(".lens-panel-head h2").textContent = t("embalses.title", { date });
-    const slider = q(".em-slider");
-    slider.value = String(week);
-    slider.setAttribute("aria-valuetext", weekText(week));
-    q("[data-year]").value = doc.dates[week].slice(0, 4);
+    syncWeekControls(dock, week, doc.dates, weekText(week));
     const nat = S.national(doc.basins, week);
     q("[data-pct]").textContent = nat.pct == null ? "–" : pct(nat.pct, 1);
     q("[data-amount]").textContent = t("embalses.amount", { actual: hm3(nat.actual), capacity: hm3(nat.capacity) });
@@ -452,10 +397,10 @@ export function install(app) {
     q("[data-basins]").innerHTML = S.basinsByDryness(doc.basins, week).map((k) => {
       const b = doc.basins[k], p = S.basinPct(b, week);
       const label = t("embalses.basin", { actual: hm3(b.actual[week]), capacity: hm3(b.capacity[week]) });
-      return `<li><button type="button" class="em-basin" data-k="${k}" title="${esc(t("embalses.basinShow"))}">
-        <span class="em-bname">${esc(b.name)}</span><span class="em-bpct">${p == null ? "–" : esc(pct(p, 0))}</span>
-        <span class="em-bar"><i style="width:${p == null ? 0 : Math.round(Math.min(1, p) * 100)}%"></i></span>
-        <span class="em-bamt muted">${esc(label)}</span></button></li>`;
+      return `<li><button type="button" class="wk-row" data-k="${k}" title="${esc(t("embalses.basinShow"))}">
+        <span class="wk-name">${esc(b.name)}</span><span class="wk-val">${p == null ? "–" : esc(pct(p, 0))}</span>
+        <span class="wk-bar em-bar"><i style="width:${p == null ? 0 : Math.round(Math.min(1, p) * 100)}%"></i></span>
+        <span class="wk-amt muted">${esc(label)}</span></button></li>`;
     }).join("");
     renderNote(now);
     renderReservoir();
@@ -501,7 +446,7 @@ export function install(app) {
     } else {
       now = weeksText();
     }
-    el.innerHTML = `<h3 class="em-h3">${esc(r.name)} <span class="muted">· ${esc(doc.basins[r.basin].name)}</span>
+    el.innerHTML = `<h3 class="wk-h3">${esc(r.name)} <span class="muted">· ${esc(doc.basins[r.basin].name)}</span>
         <button type="button" class="icon-btn em-res-close" data-unpick aria-label="${esc(t("embalses.res.close"))}">✕</button></h3>
       <p>${esc(now)}</p>
       <p class="muted">${esc(t(`embalses.use.${r.use}`))}${r.placed === "wikidata" ? ` · ${esc(t("embalses.tip.wikidata"))}` : ""}</p>
