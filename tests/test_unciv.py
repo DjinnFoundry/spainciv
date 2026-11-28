@@ -22,6 +22,7 @@ from pipeline.build import spain_unciv_fire as fire
 from pipeline.core.paths import ROOT
 from pipeline.build.world import COAST, LAKE, LAND, OCEAN
 from pipeline.core.hexgrid import HexGrid
+from pipeline.sources.es import censo_agrario
 
 ES = countries.COUNTRIES["es"]
 
@@ -426,6 +427,12 @@ class DesignationsTest(unittest.TestCase):
         self.assertIn("Cerdo ibérico", unciv.MOD_RESOURCES)
 
 
+def stock(name: str, **heads) -> dict:
+    """A comarca of the interim ine_censo_agrario.json with these heads per species (0 for the rest)."""
+    return {"name": name, "livestock": {sp: {"holdings": int(heads.get(sp, 0) > 0), "heads": heads.get(sp, 0), "ugt": 0}
+                                        for sp in censo_agrario.SPECIES.values()}}
+
+
 class HorseTest(unittest.TestCase):
     def test_only_comarcas_dense_enough(self):
         # Two comarcas of two municipalities' hexes each: A with 10 head on 2 hexes, B with 1 head on 2 hexes.
@@ -434,7 +441,7 @@ class HorseTest(unittest.TestCase):
         world["county"] = [-1] * len(world["owner"])
         world["county"][:2], world["county"][2:4] = [0, 0], [1, 1]
         census = {"comarca_of": {"01001": "0101", "01002": "0102"},
-                  "comarcas": {"0101": {"name": "A", "heads": 10}, "0102": {"name": "B", "heads": 1}}}
+                  "comarcas": {"0101": stock("A", equinos=10), "0102": stock("B", equinos=1)}}
         fine = HexGrid(**world["grid"])
         grid = unciv.Grid.covering(fine, 25.0)
         areas = spain_unciv.horse_areas(world, grid, fine, census)  # Spain: 11 head on 4 hexes, 2.75 a hex

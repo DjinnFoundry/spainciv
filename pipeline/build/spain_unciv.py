@@ -189,10 +189,14 @@ def area_weights(grid: unciv.Grid, fine_centers, labels: list[list[int] | None],
     return out
 
 
-def horse_areas(world: dict, grid: unciv.Grid, fine: HexGrid, census: dict) -> dict[str, Counter]:
-    """The comarcas with HORSE_DENSITY times Spain's equines per km² or more → Counter of Unciv tile → their fine hexes.
-    A comarca's area is its fine land hexes (each municipality's hexes belong to its comarca)."""
-    comarca_of, heads = census["comarca_of"], {c: v["heads"] for c, v in census["comarcas"].items() if v["heads"]}
+def dense_areas(world: dict, grid: unciv.Grid, fine: HexGrid, census: dict, species: str, factor: float
+                ) -> dict[str, Counter]:
+    """The comarcas with `factor` times Spain's heads of `species` per km² or more (Censo Agrario 2020) → Counter of
+    Unciv tile → their fine hexes, densest first. A comarca's area is its fine land hexes (each municipality's hexes
+    belong to its comarca); a comarca INE hides (Ceuta, Melilla) counts as none."""
+    comarca_of = census["comarca_of"]
+    heads = {c: v["livestock"][species]["heads"] for c, v in census["comarcas"].items()
+             if v["livestock"] and v["livestock"][species]["heads"]}
     geoids = [c["geoid"] for c in world["counties"]]
     cells: dict[str, list[int]] = defaultdict(list)
     for c, county in enumerate(world["county"]):
@@ -200,9 +204,14 @@ def horse_areas(world: dict, grid: unciv.Grid, fine: HexGrid, census: dict) -> d
             cells[comarca].append(c)
     spain = sum(heads.values()) / sum(len(v) for v in cells.values())
     density = {c: heads[c] / len(cells[c]) for c in heads if cells.get(c)}
-    dense = sorted((c for c, d in density.items() if d >= HORSE_DENSITY * spain), key=lambda c: (-density[c], c))
+    dense = sorted((c for c, d in density.items() if d >= factor * spain), key=lambda c: (-density[c], c))
     tile_of = lambda cell: grid.locate(*fine.center(*fine.col_row(cell)))
     return {c: Counter(t for t in map(tile_of, cells[c]) if t >= 0) for c in dense}
+
+
+def horse_areas(world: dict, grid: unciv.Grid, fine: HexGrid, census: dict) -> dict[str, Counter]:
+    """The comarcas with HORSE_DENSITY times Spain's equines per km² or more (dense_areas)."""
+    return dense_areas(world, grid, fine, census, "equinos", HORSE_DENSITY)
 
 
 def place_points(resource: str, points: list[tuple[float, float]], grid: unciv.Grid, tiles) -> tuple[int, int]:
