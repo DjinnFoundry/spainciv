@@ -28,6 +28,7 @@ from ..core.lang import Text, pct, tr
 from ..core.store import load_interim
 from ..sources.es.ine_daily import province_of
 from .lenses import COUNTY_LENSES, DISASTERS_RAMP, FAITH_RAMP, _spread
+from .spain_national import national
 
 SOURCES = [
     "cobertura_banda_ancha", "ine_censo_lugar_trabajo", "ine_matrimonios", "effis_incendios",
@@ -83,6 +84,7 @@ def broadband_lens(data: dict, geoids: list[str], weights: list) -> dict:
             "subscribing households. {spread}",
         ).format(year=str(data["year"]), spain=share_text(data.get("nation")), spread=SPREAD),
         "values": _spread(weights, by_municipality(geoids, data["municipalities"].get), 4),
+        **national(data.get("nation"), "source", 4),
     }
 
 
@@ -113,6 +115,7 @@ def commuters_lens(data: dict, geoids: list[str], weights: list) -> dict:
         ).format(year=str(data["year"]), spain=share_text(works_elsewhere(data["nation"])),
                  listed=listed(len(data["municipalities"])), spread=SPREAD),
         "values": _spread(weights, by_municipality(geoids, listed_or_rest(data, works_elsewhere)), 4),
+        **national(works_elsewhere(data["nation"]), "source", 4),
     }
 
 
@@ -138,6 +141,7 @@ def weddings_lens(data: dict, geoids: list[str], weights: list) -> dict:
         ).format(year=str(data["year"]), spain=share_text(religious_share(data["nation"])),
                  listed=listed(len(data["municipalities"])), spread=SPREAD),
         "values": _spread(weights, by_municipality(geoids, listed_or_rest(data, religious_share)), 4),
+        **national(religious_share(data["nation"]), "source", 4),
     }
 
 

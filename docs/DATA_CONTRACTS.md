@@ -234,10 +234,18 @@ Produced by `pipeline/build/lenses.py`.
     "source": "acs_5yr", "description": "...",
     "values": [number|null],       // per cell; null on non-US cells
     "note": "...",                 // optional: a short caveat the legend always shows (e.g. what a count does not measure)
-    "national": 3.66               // optional: the country's value of the measure (Spain's centenarians per 10,000)
+    "national": 3.66,              // optional: the country's value of the measure, in the lens's units
+    "national_basis": "source"     // optional (default "source"): how it was arrived at, "source|residents|hexes"
   }]
 }
 ```
+
+**The country's own figure** (optional, Spain only; DECISIONS E196): `national` is the country's value in the lens's
+units, which the comparative legend marks on the histogram (`web/js/ext/compare`), and `national_basis` says how it was
+arrived at: `source`, the source's national row or the country's total over its total; `residents`, the mean per
+resident of the municipalities with a figure, weighted as the lens weights them; `hexes`, the plain mean of the land
+hexes. Count lenses and categorical lenses have none. `check` fails a `national` that is not a finite number, and a
+`national_basis` that is not one of the three or sits on a lens without `national`.
 
 **Categorical lenses** (`"format": "category"`): each value is an integer index into `categories` (or null);
 `"categories": [{"id": "catholic", "name": "Catholic", "color": "#…", "description"?: "…"}]` (≥ 2), `ramp` = the
@@ -320,6 +328,14 @@ places: the numbers stay in the Spanish file. Its `check(web_dir)` fails a perso
 or main categories differ from the file, a `timeline` of the wrong shape (`until`, `max_life`, `approximate`, `longer` whole numbers, `left_out` one whole
 number per reason), a `life` that is not two integers in order up to `until`, and `timeline` counts that do not
 match the people; NOTEs count those shown alive today past 100 and the lives longer than `max_life`.
+
+**`habitantes.json`** (Spain, `pipeline/build/spain_habitantes.py`, written by `spain.py`; loaded by the comparative
+legend the first time someone picks "por habitante"; DECISIONS E197): `{"vintage": "INE Padrón, 1 de enero de 2025",
+"source": "ine_padron", "people": [int|null per cell]}`, the residents of each land hex as `spread_population` shares
+the Padrón among the hexes (the population lens's own), rounded; 0 on a land hex no municipality reaches, null off
+Spanish land. About 130 kB, 15 kB gzipped. `check` fails a list of the wrong length, a value that is not a whole number
+of 0 or more, a land cell that is null, a cell off land that has residents, or a total more than 0.5 % off nation.json's
+Padrón population.
 
 **`fiestas.json`** (Spain, `pipeline/build/spain_fiesta.py`; read by the fiesta calendar, `web/js/ext/fiestas`, when it first
 opens): `{"vintage",
@@ -1169,6 +1185,13 @@ when renaming a field in those files.
 (the advisors' do). `app.addLens(lens, {after: id})` also puts one in the lens picker, after that lens of lenses.json, so
 `#lens=<its id>` opens it once added (throws on a taken id). After replacing the active lens's `values` (a new array),
 `names`, `labels` or texts, `app.refreshLens()` paints it again, legend and minimap included, keeping the band.
+`app.lensDock.setCompare(partial)` lays comparisons over the continuous legend (the `compare` extension uses it; nothing
+shows until it is called): `weights` (per cell, or null: the histogram counts what each hex weighs instead of one per
+hex), `marks` (`[{id: "here", cell} | {id: "nation", v}]`: a tick at that hex's value, read from the lens when the
+legend draws, or at a value), `subset` (`{cells, label}`: those hexes' bars drawn as an outline, scaled to their own
+maximum) and `slot(el, lens)` (called after each legend render with a `.lg-cmp` box under the scale, created only while
+a slot is set). Keys merge; a new lens clears `marks` and `subset` and keeps `weights`. `lensBins(lens, owner, {weights,
+cells})` (ui/lenses.js) is the histogram itself: `{counts, n, max}` over 40 bins.
 Such a lens can hold minutes: `format: "clock"` shows them as a time of day ("22:01") and `format: "duration"` as hours
 and minutes ("15 h 24 min"), in the tooltip, the legend's ticks and the Almanac; `note` is a line under the legend's
 title. Optional for such a lens: `heading`, the name of what it shows now, for the legend's title and the tooltip

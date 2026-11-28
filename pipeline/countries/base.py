@@ -37,6 +37,9 @@ class Page:
     links: tuple[tuple[str, str], ...] = ()
     game: bool = False  # the daily game "Adivina el hexágono" (web/js/ext/game) in the top bar
     sunset: bool = False  # the sun lens "Sol y reloj" (web/js/ext/sun): the country's clocks are in web/js/ext/sun/solar.js
+    # The comparative legend (web/js/ext/compare): the hovered hex, the country's own figure (lens `national`), the
+    # histogram by residents (data/habitantes.json) and a selected region against the country.
+    compare: bool = False
     # The fog of war "España por descubrir" (web/js/ext/explore) in the map layers menu, and the groups of regions its
     # progress panel counts by: ((name, (region code, ...)), ...). None: no fog; (): fog without groups.
     explore: tuple[tuple[str, tuple[str, ...]], ...] | None = None

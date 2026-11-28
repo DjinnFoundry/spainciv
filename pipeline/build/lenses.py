@@ -276,6 +276,13 @@ def _gaz_centre(gaz: dict, geoid: str):
     return (g["lon"], g["lat"], g["name"]) if g else None
 
 
+def land_km2(grid: HexGrid, samples: list[int]) -> float:
+    """The land a hex counts for density: its area times the share of its samples that hit a unit (all of it when none
+    does, so a hex whose samples all miss still counts its centre)."""
+    hex_area = 1.5 * math.sqrt(3) * grid.radius**2
+    return hex_area * (sum(1 for x in samples if x >= 0) or 1) / len(samples)
+
+
 def spread_population(world: dict, proj, pops: list, centre_of) -> tuple[list, list, list]:
     """Spread each unit's population over its hexes: (people, weights, density) per cell.
 
@@ -287,7 +294,6 @@ def spread_population(world: dict, proj, pops: list, centre_of) -> tuple[list, l
     grid = HexGrid(**world["grid"])
     owner = world["owner"]
     samples = world["county_samples"]
-    hex_area = 1.5 * math.sqrt(3) * grid.radius**2
     state_index = {fips: i for i, fips in enumerate(world["states"])}
     total_hits = Counter(k for s in samples for k in s if k >= 0)
 
@@ -321,11 +327,10 @@ def spread_population(world: dict, proj, pops: list, centre_of) -> tuple[list, l
             continue
         parts = [(k, pops[k] * hits / total_hits[k]) for k, hits in Counter(x for x in s if x >= 0).items() if pops[k] is not None]
         parts += [(k, pops[k]) for k in small_by_cell.get(i, [])]
-        land = sum(1 for x in s if x >= 0) or 1  # a hex whose samples all miss counties still counts its centre
         weights[i] = parts
         if parts:
             people[i] = sum(p for _, p in parts)
-            density[i] = round(people[i] / (hex_area * land / len(s)), 2)
+            density[i] = round(people[i] / land_km2(grid, s), 2)
 
     total_counties = sum(p for p in pops if p is not None)
     total_hexes = sum(p for p in people if p)

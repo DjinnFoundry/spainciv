@@ -31,6 +31,7 @@ from ..sources.es.provinces import PROVINCES, display_name
 from .lenses import AMENITIES_RAMP, _spread
 from .spain_daily import SPREAD, by_municipality, share_text
 from .spain_fiesta import hex_totals, shrunk_rate
+from .spain_national import national
 
 SOURCES = ["ine_censo_edad", "ine_esperanza_vida"]
 PER = 10_000  # centenarians per 10,000 residents
@@ -125,6 +126,7 @@ def life_lens(measure: str, data: dict, geoids: list[str], weights: list, munis:
         "source": "ine_esperanza_vida",
         "values": _spread(weights, by_municipality(geoids, lambda g: value.get(unit_of(own, g))), meta["digits"]),
     }
+    lens |= national(src["nation"]["both"], "source", 2)  # INE's two decimals, finer than the hexes
     if measure == "birth":
         return {**lens, "description": meta["description"].format(**fields)}
     spain = src["nation"]
@@ -360,11 +362,11 @@ def lenses(world: dict, weights: list, grid: HexGrid, density: list, munis: dict
              "does not come first for ten people over 85. INE publishes every municipality, with no cell hidden.",
          ).format(when=when, spain=share_text(spain_index, 1), o85=ages_from(nation, OLDEST_FROM),
                   o65=ages_from(nation, OLD_FROM), prior=OLDEST_PRIOR),
-         "values": oldest_old},
+         "values": oldest_old, **national(spain_index, "source", DIGITS["oldest_old"])},
         {"id": "centenarians", "group": "longevity", "name": tr("Centenarios", "Centenarians"),
          "icon": "l-centenarians", "emoji": "💯", "unit": tr("por 10.000 habitantes", "per 10,000 inhabitants"),
          "format": "float", "decimals": DIGITS["centenarians"], "scale": "linear", "higher_is": "neutral",
-         "national": round(spain_rate * PER, 2), "touch_details": True,
+         **national(spain_rate * PER, "source", 2), "touch_details": True,
          "ramp": ["#14202a", "#1f4157", "#2f6f7d", "#58a08a", "#a8cf8e", "#f4f1a8"], "source": "ine_censo_edad",
          "note": tr("Son pocos: cada hexágono cuenta con {prior} residentes más a la tasa de España para que una aldea "
                     "con un centenario no pase por la primera.",

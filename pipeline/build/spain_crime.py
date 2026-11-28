@@ -21,6 +21,7 @@ from ..sources.es.ine_daily import province_of, rest_of_provinces
 from ..sources.es.provinces import PROVINCES, display_name
 from .lenses import DISASTERS_RAMP, _spread
 from .spain_daily import SPREAD, by_municipality, listed_or_rest
+from .spain_national import national
 from .spain_food import island
 
 SOURCES = ["balance_criminalidad"]
@@ -236,7 +237,8 @@ def lenses(crime: dict, padron: dict, municipalities: list[dict], geoids: list[s
              "conventional crime, which is not a type. {spread}",
          ).format(source=source, year=str(year), spain=Num(spain[TOTAL], 1), abroad=crime["abroad"][TOTAL], how=how,
                   spread=SPREAD),
-         "values": spread(TOTAL, 1), "names": [breakdown(n, c) for n, c in named], "labels": hexes["labels"]},
+         "values": spread(TOTAL, 1), "names": [breakdown(n, c) for n, c in named], "labels": hexes["labels"],
+         **national(spain[TOTAL], "source", 2)},
         {"id": "crime_type", "group": "hazards", "name": tr("Delito que más destaca", "Standout offence"),
          "icon": "l-crime-type", "emoji": "🔎",
          "unit": tr("tipo de delito más por encima de la tasa de España", "offence type furthest above Spain's rate"),

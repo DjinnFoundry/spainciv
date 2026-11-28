@@ -84,15 +84,8 @@ class BuilderChecksTest(unittest.TestCase):
         self.assertEqual(bad, [])
 
 
-class CategoricalLensTest(unittest.TestCase):
-    def lens(self):
-        return {"id": "faith_tradition", "group": "people", "name": "Largest tradition", "icon": "l-faith", "emoji": "*",
-                "unit": "", "format": "category", "scale": "linear", "domain": [0, 2],
-                "ramp": ["#aa0000", "#00aa00", "#0000aa"],
-                "categories": [{"id": "a", "name": "A", "color": "#aa0000"}, {"id": "b", "name": "B", "color": "#00aa00"},
-                               {"id": "c", "name": "C", "color": "#0000aa"}],
-                "note": "Counts congregations' adherents, not residents' beliefs.",
-                "higher_is": "neutral", "source": "acs_5yr", "description": "d", "values": [0, 1, None, 2, None, None]}
+class LensCheck:
+    """Runs pipeline.check on the test dataset with one more lens."""
 
     def run_lens(self, lens):
         web, interim = dataset()
@@ -103,6 +96,17 @@ class CategoricalLensTest(unittest.TestCase):
 
     def fails(self, rep):
         return [m for lv, m in rep.lines if lv == "FAIL"]
+
+
+class CategoricalLensTest(LensCheck, unittest.TestCase):
+    def lens(self):
+        return {"id": "faith_tradition", "group": "people", "name": "Largest tradition", "icon": "l-faith", "emoji": "*",
+                "unit": "", "format": "category", "scale": "linear", "domain": [0, 2],
+                "ramp": ["#aa0000", "#00aa00", "#0000aa"],
+                "categories": [{"id": "a", "name": "A", "color": "#aa0000"}, {"id": "b", "name": "B", "color": "#00aa00"},
+                               {"id": "c", "name": "C", "color": "#0000aa"}],
+                "note": "Counts congregations' adherents, not residents' beliefs.",
+                "higher_is": "neutral", "source": "acs_5yr", "description": "d", "values": [0, 1, None, 2, None, None]}
 
     def test_valid_categorical_lens_passes(self):
         self.assertEqual(self.fails(self.run_lens(self.lens())), [])
@@ -125,6 +129,32 @@ class CategoricalLensTest(unittest.TestCase):
         lens = self.lens()
         lens.update(format="float")
         self.assertTrue(any("only for format" in m for m in self.fails(self.run_lens(lens))))
+
+
+class NationalLensTest(LensCheck, unittest.TestCase):
+    """A lens's own figure for the country (national, national_basis; DECISIONS E196)."""
+
+    def lens(self):
+        return {"id": "share", "group": "people", "name": "Share", "icon": "l-x", "emoji": "*", "unit": "", "format": "pct",
+                "scale": "linear", "domain": [0, 1], "ramp": ["#000000", "#ffffff"], "higher_is": "neutral",
+                "source": "acs_5yr", "description": "d", "values": [0.1, 0.2, None, 0.3, None, None],
+                "national": 0.2, "national_basis": "residents"}
+
+    def test_valid_national_passes(self):
+        self.assertEqual(self.fails(self.run_lens(self.lens())), [])
+
+    def test_national_violations(self):
+        cases = {
+            "not finite": lambda l: l.update(national=float("nan")),
+            "not a number": lambda l: l.update(national="20 %"),
+            "unknown basis": lambda l: l.update(national_basis="people"),
+            "basis without national": lambda l: l.pop("national"),
+        }
+        for what, change in cases.items():
+            lens = self.lens()
+            change(lens)
+            with self.subTest(what=what):
+                self.assertTrue([m for m in self.fails(self.run_lens(lens)) if "national" in m], what)
 
 
 if __name__ == "__main__":

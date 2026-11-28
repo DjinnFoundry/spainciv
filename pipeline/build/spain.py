@@ -46,8 +46,9 @@ from ..sources.es.names import title_es
 from ..sources.es.provinces import COMMUNITIES, COMMUNITY_OF, community_name
 from .cities import add_ranks, footprints, free_cell, nearest_land
 from .growth import BASELINE_YEAR, rate
-from .lenses import COUNTY_LENSES, GROUPS, land_lenses, set_domains, spread_population
-from . import spain_crime, spain_daily, spain_longevity
+from .lenses import COUNTY_LENSES, GROUPS, land_km2, land_lenses, set_domains, spread_population
+from . import spain_crime, spain_daily, spain_habitantes, spain_longevity
+from .spain_national import hexes_mean, national, residents_mean
 from .spain_people import REQUIRES as PEOPLE_REQUIRES, people_lenses
 from .spain_fiesta import FIESTA_FILE, FIESTA_REQUIRES, fiesta_lenses
 from . import spain_beaches, spain_fauna, spain_personajes
@@ -63,7 +64,7 @@ REQUIRES = ["_world", "siane", "audes", "ine_padron", "ine_pib", "ine_adrh", "in
             "ine_imasd", "serpavi", "wikidata_es", "calidad_diferenciada", "pleiades_iberia", "lenguas_es",
             "gastronomia_es"] + spain_beaches.REQUIRES + spain_daily.SOURCES + spain_longevity.SOURCES + spain_crime.SOURCES + spain_fauna.SOURCES + PEOPLE_REQUIRES + FIESTA_REQUIRES + spain_personajes.REQUIRES
 PRODUCES = ["cities.json", "nation.json", "states.json", "lenses.json", f"{spain_personajes.FILE}.json",
-            f"{FIESTA_FILE}.json"]
+            f"{FIESTA_FILE}.json", f"{spain_habitantes.FILE}.json"]
 COUNTRIES = ("es",)
 
 SERIES_FROM = 2020  # pop_series spans the same years as the US map's (the full Padrón series is in the interim)
@@ -347,7 +348,8 @@ def income_lens(adrh_p: dict, geoids: list[str], weights: list) -> dict:
     """Mean net income per person (INE ADRH), population-weighted over each hex's municipalities; null where none of
     the hex's municipalities has a figure (INE leaves out the smallest for confidentiality)."""
     adrh = adrh_p["data"]
-    per_person = [(adrh["municipalities"].get(g) or {}).get("net_per_person") for g in geoids]
+    by_code = {g: m.get("net_per_person") for g, m in adrh["municipalities"].items()}
+    per_person = [by_code.get(g) for g in geoids]
     values = []
     for parts in weights:
         vals = [(per_person[k], p) for k, p in parts if per_person[k] is not None]
@@ -365,7 +367,7 @@ def income_lens(adrh_p: dict, geoids: list[str], weights: list) -> dict:
             "Mean net income per person of each hex's municipalities, weighted by population (INE Household Income "
             "Distribution Atlas, {year}: tax records matched to the Padrón). It is a mean per person, not the US map's "
             "median per household.").format(year=str(adrh["year"])),
-        "values": values,
+        "values": values, **national(residents_mean(by_code, geoids, weights), "residents", 0),
     }
 
 
@@ -578,6 +580,14 @@ def dishes_lens(dishes: list[dict], world: dict) -> dict:
     }
 
 
+def spain_density(world: dict, grid: HexGrid, people: list) -> float | None:
+    """Spain's residents per km² of land as the population lens counts them: the people on the hexes ÷ the land of the
+    hexes that have people (lenses.land_km2)."""
+    samples = world["county_samples"]
+    land = sum(land_km2(grid, samples[i]) for i, p in enumerate(people) if p is not None)
+    return sum(p for p in people if p is not None) / land if land else None
+
+
 def build() -> None:
     world = load_interim("_world")
     lau = load_interim("siane")
@@ -690,7 +700,7 @@ def build() -> None:
     wikidata = load_interim("wikidata_es")
     food = load_interim("calidad_diferenciada")
     pops = [muni.get(g, {}).get("pop", {}).get(str(year)) for g in world["counties"]]
-    _, weights, density = spread_population(
+    people, weights, density = spread_population(
         world, proj, pops, lambda k: (*centre[world["counties"][k]], muni.get(world["counties"][k], {}).get("display", ""))
         if world["counties"][k] in centre else None
     )
@@ -705,7 +715,7 @@ def build() -> None:
             "hexágonos en proporción a la parte del municipio que cubre cada uno.",
             "Residents per km² of land. Each municipality's population (INE Padrón, {year}) is shared among its hexes in "
             "proportion to the part of the municipality each one covers.").format(year=str(year)),
-        "values": density,
+        "values": density, **national(spain_density(world, grid, people), "source", 1),
     }, income_lens(adrh_p, world["counties"], weights), *people_lenses(world["counties"], weights),
         heritage_lens(wikidata["bic"], proj, grid, owner), museums_lens(wikidata["museums"], proj, grid, owner),
         food_lens(food["names"], proj, grid, world, lau["municipalities"], food["not_registered"]),
@@ -716,7 +726,8 @@ def build() -> None:
             load_interim("bandera_azul")["beaches"], lau["municipalities"], load_interim("wikidata_playas")["beaches"],
             load_interim("osm_playas")["beaches"]), lau["municipalities"], world, grid, proj),
         *fiesta_lens_list] + [
-        {**lens, **LAND_LENSES[lens["id"]], "unit": LAND_UNIT} for lens in land_lenses(world, "corine")]
+        {**lens, **LAND_LENSES[lens["id"]], "unit": LAND_UNIT, **national(hexes_mean(lens["values"], owner), "hexes", 4)}
+        for lens in land_lenses(world, "corine")]
     lenses += spain_daily.lenses(world, weights, proj, grid)
     lenses += spain_longevity.lenses(world, weights, grid, density,
                                      {code: m["display"] for code, m in padron["municipalities"].items()})
@@ -737,4 +748,5 @@ def build() -> None:
     write_web("lenses.json", {"vintage": vintage(padron_p["vintage"]), "groups": groups, "lenses": lenses})
     write_web(f"{spain_personajes.FILE}.json", people_doc)
     write_web(f"{FIESTA_FILE}.json", fiesta_doc)
+    write_web(f"{spain_habitantes.FILE}.json", spain_habitantes.doc(people, owner, vintage(padron_p["vintage"])))
     print(f"    {len(cities)} cities (AUDES large urban areas), {len(states)} provinces; GDP {gdp_year}, Padrón {year}")

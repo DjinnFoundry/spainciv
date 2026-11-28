@@ -29,6 +29,7 @@ from ..core.store import load_interim
 from ..countries import active
 from ..sources.es.especies import SPECIES
 from ..sources.es.provinces import COMMUNITY_NAMES, COMMUNITY_OF
+from .spain_national import hexes_mean, national
 from .world import hex_lattice
 
 SOURCES = ["bdn_especies", "miteco_censos_fauna"]
@@ -224,8 +225,8 @@ def lenses(world: dict, proj, grid: HexGrid, municipalities: list[dict], laea=No
             raise RuntimeError(f"{name}: {len(unmatched)} of {len(cells)} squares touch no land hex: is the cell lookup "
                                f"still EPSG:3035?")
         values = shares(codes, points, cells, len(owner))
-        out.append(fauna_lens(name, {**sp, "points": points}, data["period"], values, censuses.get(name),
-                              reached(codes, cells)))
+        out.append({**fauna_lens(name, {**sp, "points": points}, data["period"], values, censuses.get(name),
+                                 reached(codes, cells)), **national(hexes_mean(values, owner), "hexes", 4)})
     return out
 
 
