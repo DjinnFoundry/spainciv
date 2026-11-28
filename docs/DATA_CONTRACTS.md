@@ -289,6 +289,25 @@ Their interim files: `bdn_especies.json` = `{"period": [2013, 2018], "grid": "EE
 "communities": [INE community codes], "url", "page": "2"}, "Canis lupus": {…, "unit": "packs", "stable_cells": 1357,
 "cells_period": "2019-2024", "sporadic_cells": 37, "page": "4-6"}}}`.
 
+**Livestock lenses** (Spain, `pipeline/build/spain_livestock.py`, DECISIONS E151, F60), in group `land`, source
+`ine_censo_agrario`, with the same `note` (census day, largest-parcel rule, why comarcas, what UGT measure) and
+`touch_details`. A hex takes the agricultural comarca of its municipality; Ceuta and Melilla, which INE hides, are null
+on both and `null_label` names them. Both carry `names` = one per comarca in code order, "Terra Chá (Lugo): 61,8
+UGT/km²; bovino 86 %" and "Terra Chá (Lugo): bovino 86 % de las UGT"; `livestock` holds the `labels` and
+`livestock_main` reads them through `labels_from`.
+
+| id | format | unit | higher_is | notes |
+|---|---|---|---|---|
+| `livestock` | `float`, `decimals` 1, `log` | UGT por km² / livestock units (LU) per km² | `neutral` | the comarca's UGT (six species) ÷ (its hexes × 1.5·√3·r²); `national` = all the UGT shown ÷ those comarcas' hexes (32.7); `check` fails a negative or non-number value and a Σ value × hex area more than 0.1 % away from the census's UGT |
+| `livestock_main` | `category` | species with the most LU in the comarca | `neutral` | 6 categories (`bovino`, `ovino`, `caprino`, `porcino`, `aves`, `conejas`), domain `[0, 5]`, a tie to the first; null with no UGT; `hide_empty`; `check` fails an index out of range and a hex whose category is not its comarca's |
+
+Its interim file: `ine_censo_agrario.json` = `{"comarca_of": {INE municipality code: comarca code}, "comarcas":
+{"0401": {"name": "Los Vélez", "livestock": {"bovino"|"ovino"|"caprino"|"porcino"|"aves"|"conejas"|"colmenas"|"equinos":
+{"holdings": int, "heads": int, "ugt": int}}}, "5101": {"name": "Ceuta", "livestock": null}}}` (vintage "Censo Agrario
+2020 (INE)"). `process()` fails if a comarca of `comarca_of` has no rows, a comarca lacks a species or is hidden only in
+part, there are fewer than 300 comarcas, or the comarcas of a species and measure add up to more than one unit per
+comarca away from the "Total Nacional" row.
+
 **Spain's longevity lenses** (group `longevity`, right after `life`; `pipeline/build/spain_longevity.py`, DECISIONS
 E107–E108). The census counts (`ine_censo_edad`, INE table 65034) are pooled per hex before dividing: each municipality
 adds its count × the share of its census residents the hex holds. Life expectancy is the municipality's own for INE's
@@ -990,6 +1009,10 @@ over 1991-2020 by spainciv), `omm_normales_es` (the WMO 1991-2020 normals of AEM
 Not loaded by the map: `pipeline/play.py` makes the Unciv downloads and pages from it (docs/SPAIN.md, "Unciv").
 `{summary, map}`: `map` is the Unciv `TileMap` JSON, `summary` what is on it (`grid`, `terrain`, `resources`,
 `starts`…). Written with `write_web`, so its texts go in Spanish and `unciv.en.json` holds the English.
+
+`summary.horse_density` and `summary.cattle_density` are the census cut-offs (DECISIONS E61, E152),
+`horse_comarcas` and `cattle_comarcas` the comarcas that pass them, `cattle_comarca_tiles` the cattle tiles those
+comarcas got after the beef PGIs.
 
 `summary.fire_season` (`pipeline/build/spain_unciv_fire.py`, DECISIONS E95):
 
