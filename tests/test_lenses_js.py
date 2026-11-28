@@ -116,7 +116,8 @@ class LensesJsTest(unittest.TestCase):
         """, PRELUDE + SPAIN)
         ids = [i for i, _ in got]
         for lens in ("density", "lynx", "fiestas_mes", "atardecer", "clima_temp", "clima_lluvia", "clima_heladas", "clima_sol",
-                     "embalses", "rail_madrid", "great_people_year", "great_people_year_kind"):
+                     "embalses", "rail_madrid", "great_people_year", "great_people_year_kind", "land_value",
+                     "ponencia_age", "rural_value"):
             self.assertIn(lens, ids)
         self.assertEqual([i for i, ok in got if not ok], [])
 

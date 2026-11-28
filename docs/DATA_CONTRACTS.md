@@ -305,6 +305,19 @@ shows (`DIGITS`: 0.173 is "17,3 %"), so a tooltip and the zones never disagree. 
 
 Icons `l-oldest-old`, `l-centenarians`, `l-life-65` and `g-longevity` (the zones lens takes it through `ALIASES`).
 
+**Spain's Catastro lenses** (`pipeline/build/spain_land.py`, DECISIONS E136; source `catastro_municipios`, F55). A
+ratio is pooled per hex before dividing: each municipality adds its numerator and its denominator × p ÷ its population
+(the share of its residents the hex holds). The age is not averaged: the hex takes the municipality with most residents
+in it that has a single ponencia. Null on the foral hexes (Álava, Gipuzkoa, Bizkaia, Navarra), with `null_label`; the
+build fails on any other null land hex the lens does not explain. `icon` is null: the quick row shows the emoji.
+Descriptions name the edition and the 31 December reference date.
+
+| id | group | format | unit | scale | notes |
+|---|---|---|---|---|---|
+| `land_value` | `prosperity` | `eur` | cadastral value of urban land, €/m² | `log` | Σ V_SUELO ÷ Σ SUPERF_URB; home's ramp; `note`: a tax value dated by the ponencia |
+| `ponencia_age` | `prosperity` | `years`, `decimals` 0 | years since the last ponencia de valores | `linear` | AREF − ULT_REVISION of the largest-p municipality; null also on the two merged Galician municipalities |
+| `rural_value` | `land` | `eur` | cadastral value of rustic land, €/ha | `log` | Σ rustic value ÷ Σ rustic ha; a value of 0 is null |
+
 **`personajes.json`** (Spain, `pipeline/build/spain_personajes.py`; the `names_from` file of `great_people` and
 `great_people_kind`, and the timeline's people): `{"vintage", "categories": [{id, name, color}] (the categorical lens's),
 "timeline": {"until": 2026, "max_life": 122, "approximate": 113, "longer": 31, "left_out": {"no_birth", "no_death",
@@ -985,6 +998,37 @@ over 1991-2020 by spainciv), `omm_normales_es` (the WMO 1991-2020 normals of AEM
 * `check` fails on a station off its province or over 15 km from its hex, warns on a province whose grid means are off
   AEMET's normal, and lists the five largest station-vs-hex gaps in mean temperature (on the Canaries a hex runs up the
   slopes, up to 4 °C colder than the coastal station).
+### suelo.json (lazy, Spain)
+
+Built by `pipeline/build/spain_land.py` (`COUNTRIES = ("es",)`) from `catastro_municipios` (F55) and
+`mivau_precio_suelo` (F56). Loaded by the Prosperity advisor's "Suelo" section (`web/js/ext/advisors/views/
+prosperityLand.js`) when the advisor opens; a map without the file (the US) never asks for it. About 20 kB.
+
+```jsonc
+{
+  "year": 2026,                                   // the Catastro edition; figures as of 31 December of the year before
+  "vintages": {"catastro": Text, "mivau": Text},
+  "catastro": {
+    "nation": Totals,
+    "provinces": {"28": Totals, "31": null, …}   // all 52 INE codes; null exactly for the foral provinces
+  },
+  "mivau": {
+    "latest": [2026, 2],                          // the last quarter with a national price
+    "nation": Price, "provinces": {"20": Price, "51": null, …}  // Ceuta and Melilla null (one shared row, no figure)
+  },
+  "foral": ["01", "20", "31", "48"]
+}
+// Totals: {"municipalities", "units", "value" (€), "land_share" (V_SUELO ÷ V_CATASTRAL), "land_m2" (€/m² of urban land),
+//          "residential_mean" (€ per residential property, over municipalities that publish it),
+//          "rustic_ha_value" (€/ha), "median_revision" (median ponencia year over municipalities)}
+// Price:  {"price4" (€/m², mean of the last 4 quarters' prices, null with fewer than 3), "quarters", "sales4",
+//          "latest_price"}
+```
+
+* The MIVAU price is the Ministry's published estimate, never recomputed from value ÷ area.
+* `check` (`spain_land.check`) fails when a lens is missing, `land_value` or `rural_value` is ≤ 0, `ponencia_age` is
+  outside 0–60, or a province is null without being foral.
+
 ## unciv.json (Spain)
 
 Not loaded by the map: `pipeline/play.py` makes the Unciv downloads and pages from it (docs/SPAIN.md, "Unciv").
