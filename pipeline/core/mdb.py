@@ -1,4 +1,5 @@
-"""Tables of a Microsoft Access 2000–2003 database (Jet 4, .mdb), read with the standard library only.
+"""Tables of a Microsoft Access database, read with the standard library only: Access 2000–2003 (Jet 4, .mdb) and
+Access 2007 (ACE 12, .accdb), whose pages are laid out the same way.
 
 Enough of the format to read plain tables of numbers, dates and short texts, page by page with seeks (the file is
 never read whole):
@@ -9,8 +10,11 @@ never read whole):
   each: type, number, offset among the variable-length columns, precision and scale, flags, offset among the fixed
   ones, length) and their names (UCS-2).
 * A table's rows live on data pages (type 0x01) that name its TDEF page; they are found by scanning every page's
-  header once. A row slot flagged 0x4000 is a deleted row and is skipped; one flagged 0x8000 points to a row moved to
-  another page, which this reader does not follow, so meeting one in a table raises.
+  header once. A row slot flagged 0x4000 is a deleted row and is skipped. A slot flagged 0x8000 (mdbtools' "lookup"
+  flag) is read in place, as mdbtools does: in the Ministerio de Hacienda's ACE 12 files these are whole catalog rows
+  (tb_economica_cons, among others, is named by one). A flagged slot too short to hold a row (a 4-byte pointer to
+  another page) raises instead of being misread. `rows(..., complete=True)` checks that a table gave back as many
+  rows as its definition records, so a row this reader skipped or misplaced cannot pass unnoticed.
 * Values: bool (in the null bitmap), byte, int16, int32, float, double, datetime (days since 1899-12-30), text (UCS-2,
   or the compressed form that starts 0xFF 0xFE, where a 0x00 byte toggles between one byte and two bytes a
   character) and numeric (a sign byte, then four little-endian 32-bit words, the most significant first, scaled by
@@ -32,7 +36,9 @@ from typing import Iterator
 PAGE = 4096
 EPOCH = datetime(1899, 12, 30)
 CATALOG_PAGE = 2
-DELETED, OVERFLOW, OFFSET = 0x4000, 0x8000, 0x1FFF
+DELETED, FLAGGED, OFFSET = 0x4000, 0x8000, 0x1FFF
+# The versions read (header text, version byte at 0x14); ACE 14 and later (Access 2010+) may change the format.
+VERSIONS = {(b"Standard Jet DB", 1): "Jet 4", (b"Standard ACE DB", 2): "ACE 12"}
 BOOL, BYTE, INT, LONG, MONEY, FLOAT, DOUBLE, DATETIME, BINARY, TEXT, OLE, MEMO, GUID, NUMERIC = (
     1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16)
 _FIXED = {BYTE: "<B", INT: "<h", LONG: "<i", FLOAT: "<f", DOUBLE: "<d"}
@@ -42,7 +48,7 @@ TYPE_NAMES = {BOOL: "bool", BYTE: "byte", INT: "int16", LONG: "int32", MONEY: "m
 
 
 class MdbError(ValueError):
-    """The file is not a Jet 4 database, or holds something this reader does not read."""
+    """The file is not a Jet 4 or ACE 12 database, or holds something this reader does not read."""
 
 
 @dataclass(frozen=True)
@@ -127,15 +133,18 @@ def row(b: bytes, cols: list[Column]) -> dict:
 
 
 class Jet4:
-    """An open .mdb file: Jet4(path).tables(), .columns(name), .row_count(name), .rows(name), .data_pages(tdef page)."""
+    """An open .mdb or .accdb file: Jet4(path).tables(), .columns(name), .row_count(name), .rows(name),
+    .data_pages(tdef page); `version` is "Jet 4" or "ACE 12"."""
 
     def __init__(self, path: str | Path):
         self.path = Path(path)
         self.f = open(self.path, "rb")
         head = self.page(0)
-        if head[4:19] != b"Standard Jet DB" or head[0x14] != 1:
+        self.version = VERSIONS.get((head[4:19], head[0x14]))
+        if self.version is None:
             self.f.close()
-            raise MdbError(f"{self.path.name}: not a Jet 4 (Access 2000–2003) database")
+            raise MdbError(f"{self.path.name}: not a Jet 4 (Access 2000–2003) or ACE 12 (Access 2007) database "
+                           f"(header {head[4:19]!r}, version {head[0x14]})")
         self.f.seek(0, 2)
         self.pages = self.f.tell() // PAGE
         self._owners: dict[int, list[int]] | None = None
@@ -211,8 +220,8 @@ class Jet4:
                 slot = struct.unpack_from("<H", p, 14 + 2 * r)[0]
                 start = slot & OFFSET
                 if not slot & DELETED:
-                    if slot & OVERFLOW:
-                        raise MdbError(f"{self.path.name}: page {n} row {r} has moved to another page (not read)")
+                    if slot & FLAGGED and end - start <= 4:
+                        raise MdbError(f"{self.path.name}: page {n} row {r} points to another page (not read)")
                     yield row(p[start:end], cols)
                 end = start
 
@@ -236,7 +245,16 @@ class Jet4:
         """The row count the table's definition records."""
         return self._tdef(self._page_of(name))[0]
 
-    def rows(self, name: str, columns: list[str] | None = None) -> Iterator[dict]:
+    def rows(self, name: str, columns: list[str] | None = None, complete: bool = False) -> Iterator[dict]:
         """The table's rows, as {column name: value} (of `columns`, or all of them), in page order. Only the columns
-        asked for are decoded, so a table with a memo column can still be read without it."""
-        return self._rows(self._page_of(name), columns)
+        asked for are decoded, so a table with a memo column can still be read without it. With `complete`, reading
+        past the last row raises unless the rows read are as many as the table's definition records."""
+        pg = self._page_of(name)
+        return self._counted(name, pg, columns) if complete else self._rows(pg, columns)
+
+    def _counted(self, name: str, pg: int, columns: list[str] | None) -> Iterator[dict]:
+        n = 0
+        for n, r in enumerate(self._rows(pg, columns), 1):
+            yield r
+        if n != (expected := self._tdef(pg)[0]):
+            raise MdbError(f"{self.path.name}: table {name!r} gave {n} rows, its definition records {expected}")
