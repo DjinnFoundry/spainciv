@@ -101,6 +101,7 @@ Spanish source gets its Almanac entry in `texts_es.SOURCES`; a new builder text 
 | `bdn_especies` | MITECO, Banco de Datos de la Naturaleza: Habitats Directive art. 17 and Birds Directive art. 12 reports 2013-2018, species on the EEA 10 km grid (ETRS89-LAEA); only the .dbf is read, from the zip | Public-sector information, reuse citing the source (Ley 37/2007) | Wildlife lenses (lynx, brown bear, wolf, Spanish imperial eagle, bearded vulture): share of each hex inside the reported squares |
 | `miteco_censos_fauna` | MITECO: Iberian lynx census 2025 and wolf census 2021-2024, with the wolf's 2019-2024 distribution (PDF; figures transcribed in `censos_fauna.py`, pinned by SHA256) | Public-sector information, reuse citing the source (Ley 37/2007) | The census sentence of the lynx and wolf lenses |
 | `ine_censo_agrario` | INE Censo Agrario 2020, tables 51175 (equine heads by agricultural comarca) and 75479 (each municipality's comarca) | CC BY 4.0, citing INE | Horses of the Unciv map: the comarcas with at least 4 times Spain's equines per km² |
+| `ine_censo_cultivos` | INE Censo Agrario 2020, tables 51128 (hectares of each crop by agricultural comarca) and 51131 (irrigable area by comarca) | CC BY 4.0, citing INE | Crops and Irrigation lenses, the land advisor's crops, Wheat and Cotton of the Unciv map |
 
 Each source's exact files, URLs and checksums are in `sources.json` (the Almanac).
 

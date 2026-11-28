@@ -289,6 +289,13 @@ Their interim files: `bdn_especies.json` = `{"period": [2013, 2018], "grid": "EE
 "communities": [INE community codes], "url", "page": "2"}, "Canis lupus": {…, "unit": "packs", "stable_cells": 1357,
 "cells_period": "2019-2024", "sporadic_cells": 37, "page": "4-6"}}}`.
 
+**Crops and irrigation interim** (Spain, `pipeline/sources/es/censo_cultivos.py`, DECISIONS F60):
+`ine_censo_cultivos.json` = `{"vintage": "Censo Agrario 2020 (INE)", "_files": ["51128.csv", "51131.csv"], "labels":
+[INE labels in table order], "nation": {"ha": {label: ha}, "irrigable": ha}, "comarcas": {"0401": {"name": "Los
+Vélez", "ha": {label: ha} | null, "irrigable": ha | null}}}`. A comarca's `ha` keeps only its non-zero labels; `null`
+is a statistical secret (Ceuta and Melilla). The labels are INE's, whole («1.2 Barbechos  (incluye…)» keeps its two
+spaces).
+
 **Spain's longevity lenses** (group `longevity`, right after `life`; `pipeline/build/spain_longevity.py`, DECISIONS
 E107–E108). The census counts (`ine_censo_edad`, INE table 65034) are pooled per hex before dividing: each municipality
 adds its count × the share of its census residents the hex holds. Life expectancy is the municipality's own for INE's
