@@ -300,6 +300,12 @@ de Córdoba): olivar 68 %, cereales 14 %, …», the census shares, or «secreto
 value off land, or a split that misses the anchors (olive leads in most of Jaén's hexes; 20 or more citrus hexes in
 Valencia and Castellón; a rice hex in Sevilla; forage leads in A Coruña).
 
+**Irrigation lens** (Spain, group `land`, DECISIONS E152): `irrigable`, `"format": "pct"`, `"decimals": 0`,
+`"unit_in_value": true`, percentile domain, `"labels_from": "crops"` with its own `names` («Mancha (comarca agraria de
+Ciudad Real): 147.658 ha regables, 39 % de su SAU al aire libre»). A value is the comarca's irrigable area ÷ (its
+«1 SAU al aire libre» − «1.5 Huertos para consumo propio»), 3 decimals, the same on every hex of the comarca; null on
+Ceuta and Melilla (secret) and off land.
+
 **Crops and irrigation interim** (Spain, `pipeline/sources/es/censo_cultivos.py`, DECISIONS F60):
 `ine_censo_cultivos.json` = `{"vintage": "Censo Agrario 2020 (INE)", "_files": ["51128.csv", "51131.csv"], "labels":
 [INE labels in table order], "nation": {"ha": {label: ha}, "irrigable": ha}, "comarcas": {"0401": {"name": "Los

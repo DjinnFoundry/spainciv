@@ -1,4 +1,4 @@
-"""The crops lens: the split of each comarca's hectares over its hexes (pipeline/build/spain_crops.py)."""
+"""The crops and irrigation lenses: the split of each comarca's hectares over its hexes (pipeline/build/spain_crops.py)."""
 
 import unittest
 from collections import Counter
@@ -7,7 +7,7 @@ from pipeline.build import spain_crops as sc
 from pipeline.core.lang import Text, pick
 from pipeline.sources.es import censo_cultivos as cc
 
-ALL_LABELS = sorted({x for g in sc.GROUPS for x in g["add"] + g.get("sub", [])} | {cc.SAU})
+ALL_LABELS = sorted({x for g in sc.GROUPS for x in g["add"] + g.get("sub", [])} | {sc.OPEN_AIR, sc.GARDENS, cc.SAU})
 
 
 def ha_of(**by_group) -> dict[str, float]:
@@ -84,8 +84,12 @@ class AllocationTest(unittest.TestCase):
 
 class TextsTest(unittest.TestCase):
     # 1,000 ha of crops: cereals are 160 − 20 of rice.
-    COMARCA = {"name": "Campiña Alta",
-               "ha": {**ha_of(olive=680, cereal=160, oilseeds=60, rice=20, fallow=50, vineyard=50)}}
+    COMARCA = {"name": "Campiña Alta", "irrigable": 21000.0,
+               "ha": {**ha_of(olive=680, cereal=160, oilseeds=60, rice=20, fallow=50, vineyard=50), sc.OPEN_AIR: 100500, sc.GARDENS: 500}}
+
+    def test_irrigable_share_is_over_the_open_air_farmland_without_kitchen_gardens(self):
+        self.assertEqual(sc.irrigable_share(self.COMARCA), 0.21)
+        self.assertIsNone(sc.irrigable_share({"name": "Ceuta", "ha": None, "irrigable": None}))
 
     def test_the_tooltip_names_the_comarca_its_province_and_its_top_three_crops(self):
         name = sc.crops_name("1408", self.COMARCA)
@@ -93,10 +97,12 @@ class TextsTest(unittest.TestCase):
                                            "girasol y otras oleaginosas 6 %")
         self.assertEqual(pick(name, "en"), "Campiña Alta (agricultural comarca, Córdoba): olive groves 68%, "
                                            "cereals 14%, sunflower and other oilseeds 6%")
-        secret = sc.crops_name("5101", {"name": "Ceuta", "ha": None})
+        self.assertEqual(pick(sc.irrigable_name("1408", self.COMARCA), "es"),
+                         "Campiña Alta (comarca agraria de Córdoba): 21.000 ha regables, 21 % de su SAU al aire libre")
+        secret = sc.crops_name("5101", {"name": "Ceuta", "ha": None, "irrigable": None})
         self.assertEqual(pick(secret, "en"), "Ceuta (agricultural comarca, Ceuta): statistical secret")
-        for text in (name, secret):
-            for word in ("comarca agraria", "secreto", "olivar", "cereales"):
+        for text in (name, secret, sc.irrigable_name("1408", self.COMARCA)):
+            for word in ("comarca agraria", "regables", "secreto", "olivar", "cereales"):
                 self.assertNotIn(word, pick(text, "en"))
 
 
