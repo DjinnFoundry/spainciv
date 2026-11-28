@@ -452,6 +452,49 @@ class HorseTest(unittest.TestCase):
         self.assertEqual(sum(areas["0101"].values()), 2)
 
 
+class CattleTest(unittest.TestCase):
+    def setUp(self):
+        # A with 30 cattle on 2 hexes, B with 2 on 2 hexes and 100 horses (horses do not count as cattle).
+        self.world = fine_world(cols=8, rows=6)
+        self.world["counties"] = [{"geoid": "01001"}, {"geoid": "01002"}]
+        self.world["county"] = [-1] * len(self.world["owner"])
+        self.world["county"][:2], self.world["county"][2:4] = [0, 0], [1, 1]
+        self.census = {"comarca_of": {"01001": "0101", "01002": "0102"},
+                       "comarcas": {"0101": stock("A", bovino=30), "0102": stock("B", bovino=2, equinos=100),
+                                    "5101": {"name": "Ceuta", "livestock": None}}}
+        self.fine = HexGrid(**self.world["grid"])
+        self.grid = unciv.Grid.covering(self.fine, 25.0)
+
+    def test_only_comarcas_dense_enough_in_cattle(self):
+        # Spain: 32 head on 4 hexes, 8 a hex; A has 15 a hex, 1.9 times Spain, under CATTLE_DENSITY.
+        self.assertEqual(list(spain_unciv.cattle_areas(self.world, self.grid, self.fine, self.census)), [])
+        with mock.patch.object(spain_unciv, "CATTLE_DENSITY", 1.8):
+            areas = spain_unciv.cattle_areas(self.world, self.grid, self.fine, self.census)
+        self.assertEqual(list(areas), ["0101"])
+        self.assertEqual(sum(areas["0101"].values()), 2)
+        with mock.patch.object(spain_unciv, "HORSE_DENSITY", 1.8):  # the same comarcas, read for equines: B
+            self.assertEqual(list(spain_unciv.horse_areas(self.world, self.grid, self.fine, self.census)), ["0102"])
+
+    def test_census_areas_come_after_the_designations(self):
+        census = {"Cattle": {"0101": Counter({7: 2}), "0102": Counter({9: 1})}}
+        weights = {0: Counter({1: 5}), 1: Counter({2: 1}), 2: Counter({3: 1})}
+        got = spain_unciv.resource_areas("Cattle", {0: "Cattle", 1: "Cattle", 2: "Wine"}, weights,
+                                         ["Ternera Gallega (IGP)", "Carne de Ávila (IGP)", "Rioja (DOP)"], census)
+        self.assertEqual([name for _, name in got], ["Carne de Ávila (IGP)", "Ternera Gallega (IGP)", None, None])
+        self.assertEqual([area for area, _ in got][2:], [Counter({7: 2}), Counter({9: 1})])  # densest comarca first
+        self.assertEqual(spain_unciv.resource_areas("Sheep", {0: "Cattle"}, weights, ["x"], census), [])
+
+    def test_the_cattle_source_text_has_the_census_numbers(self):
+        summary = {"horse_density": 4.0, "horse_comarcas": 20, "cattle_density": 3.0, "cattle_comarcas": 28,
+                   "cattle_comarca_tiles": 8}
+        self.assertIn("al menos 3 veces la densidad de bovinos de España (Censo Agrario 2020, INE): 8 casillas de 28 "
+                      "comarcas; Unciv solo deja el ganado en pradera", play.resource_texts(summary, "es")["Cattle"][1])
+        self.assertIn("at least 3 times Spain's density of cattle (Censo Agrario 2020, INE): 8 tiles from 28 comarcas",
+                      play.resource_texts(summary, "en")["Cattle"][1])
+        self.assertIn("4 veces la densidad de équidos de España (Censo Agrario 2020, INE): 20 comarcas",
+                      play.resource_texts(summary, "es")["Horses"][1])
+
+
 class ModResourceTest(unittest.TestCase):
     def test_tile_resources_json(self):
         (pig,) = unciv.tile_resources_json()

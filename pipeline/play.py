@@ -337,7 +337,9 @@ def resource_texts(summary: dict, lang: str) -> dict[str, tuple[str, str, str]]:
     """Resource → (its name in `lang`, where it comes from, its word inside a sentence), with the summary's numbers
     filled in."""
     texts = template_json("unciv-resources.json", lang)
-    numbers = {"horse_density": f"{summary['horse_density']:g}", "horse_comarcas": summary["horse_comarcas"]}
+    numbers = {"horse_density": f"{summary['horse_density']:g}", "horse_comarcas": summary["horse_comarcas"],
+               "cattle_density": f"{summary['cattle_density']:g}", "cattle_comarcas": summary["cattle_comarcas"],
+               "cattle_comarca_tiles": summary["cattle_comarca_tiles"]}
     return {r: (name, Template(src).substitute(numbers), word) for r, (name, src, word) in texts.items()}
 
 
