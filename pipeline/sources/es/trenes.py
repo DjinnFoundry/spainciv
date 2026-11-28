@@ -222,9 +222,9 @@ class HorariosTren(Source):
                           "file_date": t.file_date().isoformat(), "url": m.get("url", t.feed.url),
                           "publisher": t.feed.publisher, "license": t.feed.license, "unofficial": t.feed.unofficial})
         monday = day - timedelta(days=day.weekday())
-        dated = ", ".join(f"{_long(t.file_date())} ({t.feed.label})" for t in used)
+        dated = ", ".join(f"{long_date(t.file_date())} ({t.feed.label})" for t in used)
         return {
-            "vintage": f"Timetable of {_long(day)}; files of {dated}",
+            "vintage": f"Timetable of {long_date(day)}; files of {dated}",
             "_files": [t.feed.file for t in used],
             "date": day.isoformat(), "week": [monday.isoformat(), (monday + timedelta(days=6)).isoformat()],
             "share": SHARE, "window": [first.isoformat(), last.isoformat()], "skipped": skipped,
@@ -236,7 +236,7 @@ MONTHS = ("January", "February", "March", "April", "May", "June", "July", "Augus
           "December")
 
 
-def _long(d: date) -> str:
+def long_date(d: date) -> str:
     """date(2026, 12, 9) → '9 December 2026' (the form texts_es.vintage translates)."""
     return f"{d.day} {MONTHS[d.month - 1]} {d.year}"
 
