@@ -40,6 +40,9 @@ lists the public data behind the map.
   famous people by birthplace (Wikidata), with a year control that shows who was alive;
   Fiestas de Interés Turístico, bars per inhabitant (OpenStreetMap), tourist dwellings (INE) and this map's own
   party index.
+- **Government**: life satisfaction and trust in others by autonomous community (INE Living Conditions Survey), each
+  with its sample, its 95 % margin and whether it differs from Spain beyond that margin; Ceuta and Melilla stay blank,
+  their samples too small.
 - **Reservoirs**: the water in each basin week by week since 1988, from the Boletín Hidrológico (MITECO), with a ring
   per reservoir, the series' lowest and highest weeks and a year-by-year play
   ([#lens=embalses](https://spainciv.djinnfoundry.com/#lens=embalses&semana=1995-11-07)).

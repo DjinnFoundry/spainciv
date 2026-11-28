@@ -305,6 +305,43 @@ shows (`DIGITS`: 0.173 is "17,3 %"), so a tooltip and the zones never disagree. 
 
 Icons `l-oldest-old`, `l-centenarians`, `l-life-65` and `g-longevity` (the zones lens takes it through `ALIASES`).
 
+**Spain's wellbeing lenses** (group `government`, the last of Spain's groups; `pipeline/build/spain_wellbeing.py`,
+DECISIONS E121). Each hex carries its autonomous community's figure (owner → province → `COMMUNITY_OF`), the share of
+residents aged 16 and over who answer 7 to 10 out of 10 in INE's Living Conditions Survey; null off Spanish land and
+for a community whose 95 % margin is over `MAX_MARGIN` (0.05: Ceuta and Melilla). Both lenses: `format` `pct`,
+`decimals` 1, `scale` `linear`, `higher_is` `good`, `AMENITIES_RAMP`, `source` `ine_ecv_bienestar`, `national` =
+Spain's published share, `touch_details`, `note` (the margins are a lower bound; two communities differ only beyond
+their margins), `null_label` "Muestra demasiado pequeña"; `names` = the 19 communities in `COMMUNITIES` order ("Navarra:
+80,0 % ± 3,3 · 1619 personas en 790 hogares · por encima de España (71,6 %) · 2021–2025: 78,6 · …", or for an
+uncoloured one "Ceuta: 68,5 % ± 10,6 (473 personas): muestra demasiado pequeña para colorear"); `labels` = [the
+community's index] on every Spanish land hex, Ceuta's and Melilla's included; `survey` = `{year, latest_published,
+communities: {code: {share, margin, compare}}}` (`compare`: `above`, `below` or `same`), what `check` reads.
+
+| id | variable | INE table | Spain 2025 |
+|---|---|---|---|
+| `life_satisfaction` | PW010, life satisfaction | 74726 | 71.6 % |
+| `social_trust` | PW191, trust in most people | 74606 | 50.0 % |
+
+A community is `above` or `below` when its microdata share differs from Spain's by more than 1.96 × √(se_c² + se_ES²),
+else `same`. `check(web_dir)` fails a missing lens, a hex whose value is not its community's (or not null where the
+community is not coloured) and a coloured community with a margin over `MAX_MARGIN`; a NOTE when lenses.json is
+missing and when `latest_published` is newer than `year`.
+
+Its interim file, `ine_ecv_bienestar.json`:
+
+```
+{"year": 2025, "latest_published": 2025,
+ "measures": {"life_satisfaction": {"variable": "PW010", "table": 74726,
+   "nation": {"share": 0.716, "micro_share": 0.71652, "se": 0.00328, "n": 59076, "households": 29205,
+              "series": {"2021": 0.714, …, "2025": 0.716}},
+   "communities": {"01": {"share": 0.686, "micro_share": 0.68537, "n": 6630, "households": 3184, "se": 0.0086,
+                          "margin": 0.01686, "series": {…}}, …}},     // the 19 community codes
+  "social_trust": {…, "variable": "PW191", "table": 74606}}}
+```
+
+`share` and `series` are INE's table (one decimal, as a fraction); `micro_share`, `n`, `households`, `se` and
+`margin` (1.96 × `se`) come from the microdata (`ecv_bienestar.estimate`); `series` runs from 2021.
+
 **`personajes.json`** (Spain, `pipeline/build/spain_personajes.py`; the `names_from` file of `great_people` and
 `great_people_kind`, and the timeline's people): `{"vintage", "categories": [{id, name, color}] (the categorical lens's),
 "timeline": {"until": 2026, "max_life": 122, "approximate": 113, "longer": 31, "left_out": {"no_birth", "no_death",

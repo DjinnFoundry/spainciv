@@ -6,6 +6,12 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- Grupo de lentes **Gobierno** con **Satisfacción con la vida** y **Confianza en los demás**: la proporción de
+  residentes de 16 años o más que puntúan de 7 a 10 su vida (España, 71,6 %) o su confianza en la mayoría de la gente
+  (50,0 %), por comunidad autónoma, de la Encuesta de Condiciones de Vida del INE de 2025. El tooltip da el margen al
+  95 % calculado con los microdatos, la muestra, si la comunidad está por encima o por debajo de España más allá del
+  margen y la serie desde 2021. Ceuta y Melilla quedan en blanco: con unas 450 personas, su margen pasa de 8 puntos.
+  Nueva fuente `ine_ecv_bienestar` en el Almanaque (E121, F50).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en
