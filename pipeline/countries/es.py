@@ -64,9 +64,9 @@ COUNTRY = Country(
         ),
         image_alt=tr("Mapa de hexágonos de España con los rótulos de sus ciudades, al estilo de un juego de estrategia",
                      "Hex map of Spain with its cities labelled, in the style of a strategy game"),
-        data_credit=tr("Datos: INE, IGN, MITECO, MAPA, Vivienda, Transportes, AENA, Puertos del Estado, IGME, AEMET, Renfe, "
+        data_credit=tr("Datos: INE, IGN, MITECO, MAPA, Vivienda, Catastro, Transportes, AENA, Puertos del Estado, IGME, AEMET, Renfe, "
                        "Wikidata, OpenStreetMap",
-                       "Data: INE, IGN, MITECO, MAPA, Vivienda, Transportes, AENA, Puertos del Estado, IGME, AEMET, Renfe, "
+                       "Data: INE, IGN, MITECO, MAPA, Vivienda, Catastro, Transportes, AENA, Puertos del Estado, IGME, AEMET, Renfe, "
                        "Wikidata, OpenStreetMap"),
         # SIANE boundaries are CC BY 4.0: the attribution the IGN asks for stays visible on the map (docs/SPAIN.md).
         # The NAP's licence (Ouigo's timetable, horarios_tren) asks for "Powered by MITRAMS" linked to the ministry.
