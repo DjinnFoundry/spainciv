@@ -1,6 +1,6 @@
 """clima.json: the climate of each month on Spain's hexes, at AEMET's stations and by province (1991-2020).
 
-* **Grid** (temperature, rain, frost): AEMET's daily ROCIO grids averaged by spainciv over 1991-2020 for each point
+* **Grid** (temperature, rain, frost, tropical nights): AEMET's daily ROCIO grids averaged by spainciv over 1991-2020 for each point
   and month (sources/es/aemet_rocio.py). Each point is projected with the map's projection (the Canaries into their
   inset) and a land hex takes the mean of the points inside it; a land hex with none takes the nearest point within
   one grid spacing of its centre, else it has no grid value and the browser shows its province's AEMET normal. The mean
@@ -35,9 +35,9 @@ COUNTRIES = ("es",)
 
 FILE = "clima.json"
 VERSION = 1
-GRID_VARS = ["tmax", "tmin", "prec", "frost"]
+GRID_VARS = ["tmax", "tmin", "prec", "frost", "tropical"]
 STATION_VARS = {"tmed": "tmean", "tmax": "tmax", "tmin": "tmin", "prec": "prec", "frost": "frost_lt0", "sun": "sun"}
-RANGES = {"temp": (-25, 45), "prec": (0, 1000), "frost": (0, 31), "sun": (0, 450)}
+RANGES = {"temp": (-25, 45), "prec": (0, 1000), "frost": (0, 31), "tropical": (0, 31), "sun": (0, 450)}
 GAP_WARN = 0.01  # share of the land hexes without a grid value
 DOMAIN_TAIL = 0.002  # the share of the pooled hex values left beyond each end of a scale
 GAPS_LISTED = 5  # check() names this many of the largest station-vs-hex differences
@@ -65,6 +65,8 @@ RULES = {
                 "Frost days: days with a minimum at or below 0 °C on the grid. The WMO stations count days below "
                 "0 °C; the grid smooths frost in cold valleys, and a station in a city freezes less than the "
                 "countryside of its cell."),
+    "tropical": tr("Noches tropicales: días con la mínima por encima de 20 °C en la rejilla.",
+                   "Tropical nights: days with a minimum above 20 °C on the grid."),
     "sun": tr("Horas de sol: solo en las 76 estaciones que las miden; no se interpolan entre estaciones.",
               "Sunshine hours: only at the 76 stations that measure them; they are not interpolated between stations."),
     "rain": tr("Lluvia: total del mes, con los días fechados como en los ficheros de AEMET (de 07 h a 07 h, por el día "
@@ -105,17 +107,21 @@ def nearest_point(grid: HexGrid, cell: int, by_cell: dict[int, list], regions: d
     return None if best is None else best[1:]
 
 
-def hex_values(regions: dict, members: list, var: str) -> list:
-    """The 12 monthly means of `var` over a hex's points (nulls left out; null when every point is null)."""
+def hex_values(regions: dict, members: list, var: str, digits: int = 1) -> list:
+    """The means of `var` over a hex's points, one per value of a point's list (its 12 months, or 13 with the year;
+    nulls left out; null when every point is null)."""
+    name0, k0 = members[0]
     out = []
-    for m in range(12):
+    for m in range(len(regions[name0][var][k0])):
         vals = [regions[name][var][k][m] for name, k in members if regions[name][var][k][m] is not None]
-        out.append(round(sum(vals) / len(vals), 1) if vals else None)
+        out.append(round(sum(vals) / len(vals), digits) if vals else None)
     return out
 
 
-def grid_layer(regions: dict, proj, grid: HexGrid, owner: list[int]) -> tuple[list[int], list[int], dict]:
-    """(cells, points per cell (0: the nearest point), {var: [12][len(cells)]})."""
+def hex_members(regions: dict, proj, grid: HexGrid, owner: list[int]) -> tuple[list[int], list[int], list[list]]:
+    """(land cells with a grid value, points per cell (0: the nearest point), each cell's [(region, k)] points): a
+    land hex takes the points inside it, else the nearest point within one grid spacing of its centre, else none.
+    Shared by clima.json and clima_futuro.json (spain_clima_futuro.py), whose model grid is ROCIO's."""
     inside, points = place_points(regions, proj, grid, owner)
     by_cell: dict[int, list] = {}
     for p in points:
@@ -130,7 +136,12 @@ def grid_layer(regions: dict, proj, grid: HexGrid, owner: list[int]) -> tuple[li
             held.append((c, len(inside[c]), inside[c]))
         elif (near := nearest_point(grid, c, by_cell, regions)) is not None:
             held.append((c, 0, [near]))
-    cells, counts, members = [h[0] for h in held], [h[1] for h in held], [h[2] for h in held]
+    return [h[0] for h in held], [h[1] for h in held], [h[2] for h in held]
+
+
+def grid_layer(regions: dict, proj, grid: HexGrid, owner: list[int]) -> tuple[list[int], list[int], dict]:
+    """(cells, points per cell (0: the nearest point), {var: [12][len(cells)]})."""
+    cells, counts, members = hex_members(regions, proj, grid, owner)
     per_hex = {v: [hex_values(regions, ms, v) for ms in members] for v in GRID_VARS}
     return cells, counts, {v: [[h[m] for h in per_hex[v]] for m in range(12)] for v in GRID_VARS}
 
@@ -160,6 +171,7 @@ def domains(grid_vals: dict, stations: list[dict]) -> dict:
     sun = [x for s in stations if s["sun"] for x in s["sun"]]
     return {"temp": [math.floor(t0), math.ceil(t1)], "prec": percentile_domain(flat("prec"), True, DOMAIN_TAIL),
             "frost": [0, percentile_domain(flat("frost"), False, DOMAIN_TAIL)[1]],
+            "tropical": [0, percentile_domain(flat("tropical"), False, DOMAIN_TAIL)[1]],
             "sun": [math.floor(min(sun)), math.ceil(max(sun))]}
 
 
@@ -209,6 +221,7 @@ def shape_errors(doc: dict, size: int) -> list[str]:
         g = doc["grid"]
         errs += _range_errors("grid.tmax", g["tmax"], *RANGES["temp"]) + _range_errors("grid.tmin", g["tmin"], *RANGES["temp"])
         errs += _range_errors("grid.prec", g["prec"], *RANGES["prec"]) + _range_errors("grid.frost", g["frost"], *RANGES["frost"])
+        errs += _range_errors("grid.tropical", g["tropical"], *RANGES["tropical"])
         if any(a is not None and b is not None and b > a for m in range(12) for a, b in zip(g["tmax"][m], g["tmin"][m])):
             errs.append("grid: a minimum above its maximum")
     for code, p in doc.get("provinces", {}).items():
@@ -229,7 +242,7 @@ def shape_errors(doc: dict, size: int) -> list[str]:
         if not (isinstance(lo, (int, float)) and isinstance(hi, (int, float)) and lo < hi):
             errs.append(f"domains.{k}: {lo}..{hi}")
     if sorted(doc.get("domains", {})) != sorted(RANGES):
-        errs.append("domains: not temp, prec, frost and sun")
+        errs.append("domains: not temp, prec, frost, tropical and sun")
     if not isinstance(doc.get("provinces_period"), str):
         errs.append("provinces_period: missing")
     return errs

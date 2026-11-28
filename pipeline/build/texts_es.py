@@ -705,10 +705,10 @@ SOURCES = {
         "license": _AEMET,
         "description": "Las rejillas diarias de AEMET de temperatura máxima y mínima (ROCIO_IBEB v1) y precipitación "
         "(v2), cada 0,05° en la península y Baleares, y ROCIO+_CAN cada 0,025° en Canarias, promediadas por spainciv en "
-        "cada punto y mes de 1991 a 2020: media de las máximas y de las mínimas, lluvia media del mes y días de media con "
-        "la mínima a 0 °C o menos. Método: Nota técnica 24 de AEMET (Peral, Navascués y Ramos, 2017) y Amblar y otros "
+        "cada punto y mes de 1991 a 2020: media de las máximas y de las mínimas, lluvia media del mes, días de media con "
+        "la mínima a 0 °C o menos y días de media con la mínima por encima de 20 °C. Método: Nota técnica 24 de AEMET (Peral, Navascués y Ramos, 2017) y Amblar y otros "
         "(2020).",
-        "used_for": ["Clima del mes (temperatura, lluvia, días de helada)"],
+        "used_for": ["Clima del mes (temperatura, lluvia, días de helada, noches tropicales)"],
     },
     "omm_normales_es": {
         "title": "Normales climatológicas estándar de la OMM 1991-2020, España (AEMET, vía la NCEI, accession 0253808 "
