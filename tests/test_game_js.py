@@ -250,6 +250,24 @@ class CluesTest(unittest.TestCase):
             self.assertLess(got["guadixRate"], 1.5 * got["national"])
             self.assertTrue(got["everyOver"], lang)
 
+    def test_clue_2_names_the_main_crop_and_fits_the_hexes_of_that_crop(self):
+        for lang in ("es", "en"):
+            got = run("""
+                const L = lenses.get('crops');
+                const fact = (c) => P.buildClues(g, c)[1].facts.find((f) => f.label === L.name) || null;
+                const guadix = P.dailyCell(pool, 1), f = fact(guadix);
+                const bare = pool.find((c) => L.values[c] == null);
+                out({ value: f && f.value, num: f && f.num, crop: L.categories[L.values[guadix]].name,
+                      fits: g.land.filter((c) => f.same(c)).length,
+                      same: g.land.filter((c) => L.values[c] === L.values[guadix]).length,
+                      bare: bare != null && fact(bare) });
+            """, lang)
+            self.assertEqual(got["value"], got["crop"], lang)
+            self.assertEqual(got["value"], "Frutos secos" if lang == "es" else "Nut trees")  # Guadix's almonds
+            self.assertFalse(got["num"], lang)  # a category: it narrows the map
+            self.assertEqual(got["fits"], got["same"], lang)
+            self.assertIs(got["bare"], None, lang)  # "Hardly any crops" says nothing a reader can look for
+
     def test_every_fact_fits_its_own_answer(self):
         """The measure below counts the hexes a clue fits; the answer must always be one of them."""
         got = run("""
@@ -277,7 +295,9 @@ class CluesTest(unittest.TestCase):
 class GuessabilityTest(unittest.TestCase):
     """How many land hexes of Spain still fit the clues after each one, over the first year of puzzles (P.candidates):
     a category or a name must match, a count must be there; numbers do not narrow (a reader cannot search the map for
-    "42.8 years"). The playtest's day 1 under the old clues fitted 1,143 hexes until clue 4 and 11 after the last."""
+    "42.8 years"). The playtest's day 1 under the old clues fitted 1,143 hexes until clue 4 and 11 after the last; with
+    the main crop in clue 2 (E153), day 1 fits 46 hexes after clue 2 instead of 109, and the year's median 7 instead
+    of 12."""
 
     def test_each_clue_narrows_and_a_named_thing_settles_it_by_clue_3(self):
         got = run("""

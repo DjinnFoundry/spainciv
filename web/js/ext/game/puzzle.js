@@ -404,8 +404,8 @@ export const CLUES = [
       fact(t("game.f.elev"), `${int(elev[cell])} m`, (c) => Math.abs(elev[c] - elev[cell]) <= Math.max(50, 0.1 * Math.abs(elev[cell])), true),
     ];
   }],
-  // The land and who lives there: relief, a great river, the language, the people of antiquity, how many, how
-  // well off and, where they stand out, how many centenarians.
+  // The land and who lives there: relief, a great river, the language, the people of antiquity, the main crop, how
+  // many, how well off and, where they stand out, how many centenarians.
   ["people", (g, cell, own) => {
     const { w } = g, r = g.river(cell);
     const river = (c) => { const x = g.river(c); return x && `${x.name}|${x.by}`; };
@@ -414,6 +414,7 @@ export const CLUES = [
       r && fact(t("game.f.river"), t(`game.river.${r.by}`, { river: own(r.name) }), sameBy(river, cell)),
       lensFact(g.lenses.get("languages"), cell, (s) => own(g.mask(s))), // a category can name a place ("Euskera: zona mixta de Navarra")
       lensFact(g.lenses.get("peoples"), cell, own),
+      lensFact(g.lenses.get("crops"), cell),
       lensFact(g.lenses.get("density"), cell),
       lensFact(g.lenses.get("income"), cell),
       centenariansFact(g.lenses.get("centenarians"), cell),
