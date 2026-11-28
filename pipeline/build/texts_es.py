@@ -173,7 +173,8 @@ _VINTAGE_WORDS = [("(population ", "(población "), ("1 arc-minute", "1 minuto d
                   (" (final)", " (datos definitivos)"), (" (provisional)", " (datos provisionales)"),
                   ("(2017 areas)", "(zonas de 2017)"), ("; visitors ", "; visitantes "),
                   (", students ", ", matriculados "), ("(Canary Islands)", "(Canarias)"),
-                  ("(AEMET CSVs of ", "(CSV de AEMET del "), ("Timetable of ", "Horario del "), ("; files of ", "; ficheros del ")]
+                  ("(AEMET CSVs of ", "(CSV de AEMET del "), ("Timetable of ", "Horario del "), ("; files of ", "; ficheros del "),
+                  (", consolidated ", ", consolidados a ")]
 
 
 # The few vintages a Spanish source writes in Spanish, and their English.
@@ -232,6 +233,26 @@ SOURCES = {
         "capas del mapa del propio Boletín (ArcGIS Online, cuenta BolHidro_miteco), que usan los nombres de la base de "
         "datos.",
         "used_for": ["Lente de embalses: agua embalsada por cuenca y por embalse, semana a semana desde 1988"],
+    },
+    "isciii_covid": {
+        "title": "Casos, hospitalizaciones y defunciones de COVID-19 notificados a la RENAVE, por provincia de "
+        "residencia y día (ficheros definitivos, consolidados a 5 de julio de 2023)",
+        "publisher": "Centro Nacional de Epidemiología (ISCIII), Red Nacional de Vigilancia Epidemiológica (RENAVE); "
+        "publicado en datos.gob.es por el Ministerio de Sanidad",
+        "license": "Información del sector público, reutilizable para usos comerciales y no comerciales citando «RENAVE, "
+        "Centro Nacional de Epidemiología (ISCIII)» y la fecha de consolidación, 5 de julio de 2023, sin desnaturalizar "
+        "los datos (Ley 37/2007, RD 1495/2011; avisos legales de datos.gob.es y del Ministerio de Sanidad); ni el "
+        "Ministerio ni el ISCIII avalan este mapa",
+        "description": "Las notificaciones individuales de COVID-19 a la RENAVE a través de SiViEs, según la estrategia "
+        "de vigilancia vigente en cada momento, sumadas por provincia de residencia, sexo, grupo de edad y día. El ISCIII "
+        "las da como la información definitiva de la pandemia notificada a la RENAVE, consolidada a 5 de julio de 2023, "
+        "con la extracción hecha el 3 de noviembre de 2023. Un caso se data por su diagnóstico, un ingreso por la fecha "
+        "de hospitalización y una defunción por la fecha de defunción, cada uno con las fechas de reserva que da el "
+        "fichero de metadatos. Desde el 28 de marzo de 2022 solo se notifican los casos de 60 años o más; los ingresos y "
+        "las defunciones siguen para todas las edades hasta el 5 de julio de 2023. La web del ISCIII está en "
+        "mantenimiento, así que los ficheros salen de las copias del Internet Archive con el mismo SHA256.",
+        "used_for": ["Lentes de COVID-19: casos notificados, hospitalizaciones y defunciones notificadas por 100.000 "
+                     "habitantes y provincia, semana a semana"],
     },
     "corine": {
         "title": "CORINE Land Cover 2018 (a través del WMS de ocupación del suelo de la IDEE)",

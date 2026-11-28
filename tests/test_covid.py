@@ -1,0 +1,182 @@
+"""COVID-19 by province, week by week: cleaning the RENAVE files (pipeline/sources/es/covid.py) and the fetch's fall
+back to the pinned archive copy."""
+
+import contextlib
+import hashlib
+import io
+import shutil
+import tempfile
+import unittest
+import urllib.error
+from datetime import date
+from pathlib import Path
+from unittest import mock
+
+from pipeline.core.paths import ROOT
+from pipeline.sources.es import covid as C
+
+FIXTURES = ROOT / "tests" / "fixtures" / "covid"
+
+
+def lines(name: str):
+    return (FIXTURES / name).read_text(encoding="utf-8").splitlines(keepends=True)
+
+
+def quiet():
+    return contextlib.redirect_stdout(io.StringIO())
+
+
+@contextlib.contextmanager
+def raw(files: dict[str, str]):
+    """A raw folder holding fixtures under the source's real file names, with every pinned SHA256 matching."""
+    with tempfile.TemporaryDirectory() as d:
+        for real, fixture in files.items():
+            shutil.copy(FIXTURES / fixture, Path(d) / real)
+        (Path(d) / C.METADATA.name).write_bytes(b"%PDF")
+        pinned = {f.name: f.sha256 for f in C.FILES}
+        with mock.patch.object(C.IsciiiCovid, "raw_dir", new_callable=mock.PropertyMock, return_value=Path(d)), \
+                mock.patch.object(C, "sha256", side_effect=lambda p: pinned[Path(p).name]):
+            yield Path(d)
+
+
+def processed(after: str = "after.csv") -> dict:
+    with raw({C.ALL_AGES.name: "all_ages.csv", C.AFTER.name: after}), quiet():
+        return C.IsciiiCovid().process()
+
+
+class CleaningTest(unittest.TestCase):
+    def test_daily_sums_sex_and_age_away(self):
+        days, first, last = C.daily(lines("all_ages.csv"), C.ALL_AGES)
+        self.assertEqual((first, last), (date(2020, 1, 5), date(2022, 3, 27)))
+        self.assertEqual(days[("03", date(2020, 1, 6))], {"cases": 3, "hosp": 1, "icu": 0, "deaths": 0})
+        self.assertEqual(days[("42", date(2020, 1, 13))], {"cases": 5, "hosp": 1, "icu": 1, "deaths": 1})
+        self.assertEqual(days[("NC", date(2020, 1, 13))], {"cases": 4, "hosp": 0, "icu": 0, "deaths": 0})
+        after, first, _ = C.daily(lines("after.csv"), C.AFTER)
+        self.assertEqual(first, date(2022, 3, 28))
+        self.assertNotIn("cases", after[("03", date(2022, 3, 28))])  # the second file has no cases
+
+    def test_what_the_cleaning_rejects(self):
+        head = ",".join(C.ALL_AGES.header) + "\n"
+        bad = {
+            "a 200 maintenance page": lines("bad_header.csv"),
+            "a decimal count": lines("bad_number.csv"),
+            "an unknown province": [head, "XX,H,0-9,2020-01-06,1,0,0,0\n"],
+            "an unknown sex": [head, "A,X,0-9,2020-01-06,1,0,0,0\n"],
+            "an unknown age group": [head, "A,H,80-89,2020-01-06,1,0,0,0\n"],
+            "a date not ISO": [head, "A,H,0-9,06/01/2020,1,0,0,0\n"],
+            "a compact date": [head, "A,H,0-9,20200106,1,0,0,0\n"],
+            "an impossible date": [head, "A,H,0-9,2020-02-30,1,0,0,0\n"],
+            "a negative count": [head, "A,H,0-9,2020-01-06,-1,0,0,0\n"],
+            "an empty count": [head, "A,H,0-9,2020-01-06,,0,0,0\n"],
+            "a short row": [head, "A,H,0-9,2020-01-06,1,0,0\n"],
+            "no rows": [head],
+            "the other file's header": lines("after.csv"),
+        }
+        for what, rows in bad.items():
+            with self.subTest(what), self.assertRaises(ValueError):
+                C.daily(rows, C.ALL_AGES)
+
+    def test_complete_weeks(self):
+        weeks = C.complete_weeks(date(2020, 1, 1), date(2023, 7, 5))
+        self.assertEqual((len(weeks), weeks[0], weeks[-1]), (182, date(2020, 1, 6), date(2023, 6, 26)))
+        self.assertEqual(C.complete_weeks(date(2020, 1, 6), date(2020, 1, 12)), [date(2020, 1, 6)])
+        self.assertEqual(C.complete_weeks(date(2020, 1, 6), date(2020, 1, 11)), [])
+
+    def test_process_weeks_drops_and_unknown(self):
+        out = processed()
+        w, cu = out["weeks"], out["cases_until"]
+        self.assertEqual((len(w), w[0], w[cu], w[cu + 1], w[-1]), (182, "2020-01-06", "2022-03-21", "2022-03-28", "2023-06-26"))
+        a, so, nc = out["provinces"]["03"], out["provinces"]["42"], out["unknown"]
+        self.assertEqual(len(out["provinces"]), 52)
+        self.assertEqual((a["cases"][0], a["hosp"][0], a["deaths"][0]), (5, 1, 1))  # Monday 6 and Sunday 12 January
+        self.assertEqual((so["cases"][1], nc["cases"][1]), (5, 4))
+        self.assertEqual((a["cases"][cu], a["hosp"][cu], a["hosp"][cu + 1], a["deaths"][cu + 1]), (7, 1, 2, 1))
+        self.assertEqual(nc["deaths"][-1], 1)  # Sunday 2 July 2023 closes the last complete week
+        for s in [*out["provinces"].values(), nc]:  # cases null exactly after the last all-ages week
+            self.assertEqual([k for k, v in enumerate(s["cases"]) if v is None], list(range(cu + 1, 182)))
+            self.assertNotIn(None, s["hosp"] + s["deaths"])
+        self.assertEqual(out["dropped"]["before"], {"days": ["2020-01-05", "2020-01-05"], "cases": 1, "hosp": 2, "icu": 1,
+                                                    "deaths": 0})
+        self.assertEqual(out["dropped"]["after"], {"days": ["2023-07-03", "2023-07-05"], "cases": 0, "hosp": 4, "icu": 0,
+                                                   "deaths": 2})
+        self.assertEqual(out["totals"][C.ALL_AGES.name]["unknown"], {"cases": 4, "hosp": 0, "icu": 0, "deaths": 0})
+        self.assertEqual(out["totals"][C.AFTER.name]["provinces"], {"cases": 0, "hosp": 6, "icu": 1, "deaths": 3})
+        self.assertEqual((out["consolidated"], out["extracted"]), ("2023-07-05", "2023-11-03"))
+        self.assertEqual(sorted(out["_files"]), sorted(f.name for f in C.FILES))
+
+    def test_the_two_files_must_meet_without_a_gap(self):
+        with self.assertRaisesRegex(ValueError, "no gap and no overlap"):
+            processed("gap.csv")
+        with self.assertRaisesRegex(ValueError, "no gap and no overlap"):  # overlap: both files hold 27 March 2022
+            processed("overlap.csv")
+
+    def test_process_refuses_a_changed_file(self):
+        with raw({C.ALL_AGES.name: "all_ages.csv", C.AFTER.name: "after.csv"}):
+            with mock.patch.object(C, "sha256", return_value="0" * 64), self.assertRaisesRegex(RuntimeError, "has changed"):
+                C.IsciiiCovid().process()
+
+
+class FetchTest(unittest.TestCase):
+    """The ISCIII first, then the pinned Internet Archive copy; the SHA256 must match either way."""
+
+    BODY = b"provincia_iso\n"
+    FILE = C.File("x.csv", hashlib.sha256(BODY).hexdigest(), len(BODY), "20240101000000")
+
+    def run_fetch(self, serve, cached: bytes | None = None):
+        """`serve(url)` → bytes written, or an exception raised. Returns (urls asked, discards, result or error)."""
+        asked, discarded = [], []
+        with tempfile.TemporaryDirectory() as d:
+            src = C.IsciiiCovid()
+            if cached is not None:
+                (Path(d) / self.FILE.name).write_bytes(cached)
+
+            def download(url, rel, **kw):
+                asked.append(url)
+                got = serve(url)
+                if isinstance(got, Exception):
+                    raise got
+                (Path(d) / rel).write_bytes(got)
+                return Path(d) / rel
+
+            with mock.patch.object(C.IsciiiCovid, "raw_dir", new_callable=mock.PropertyMock, return_value=Path(d)), \
+                    mock.patch.object(C.IsciiiCovid, "download", side_effect=download), \
+                    mock.patch.object(C.IsciiiCovid, "discard", side_effect=lambda rel: (discarded.append(rel),
+                                                                                         (Path(d) / rel).unlink(missing_ok=True))), \
+                    mock.patch.object(C, "FILES", (self.FILE,)), quiet():
+                try:
+                    src.fetch()
+                    result = (Path(d) / self.FILE.name).read_bytes()
+                except RuntimeError as e:
+                    result = e
+        return asked, discarded, result
+
+    def test_a_503_falls_back_to_the_archive(self):
+        down = urllib.error.HTTPError(self.FILE.url, 503, "Service Unavailable", {}, None)
+        asked, _, got = self.run_fetch(lambda url: down if url == self.FILE.url else self.BODY)
+        self.assertEqual(asked, [self.FILE.url, self.FILE.archive])
+        self.assertEqual(got, self.BODY)
+        self.assertEqual(self.FILE.archive, "https://web.archive.org/web/20240101000000id_/https://cnecovid.isciii.es/covid19/resources/x.csv")
+
+    def test_other_bytes_from_the_isciii_fall_back_to_the_archive(self):
+        asked, discarded, got = self.run_fetch(lambda url: b"other" if url == self.FILE.url else self.BODY)
+        self.assertEqual((asked, discarded, got), ([self.FILE.url, self.FILE.archive], ["x.csv"], self.BODY))
+
+    def test_an_empty_archive_answer_is_retried_and_a_wrong_one_fails(self):
+        answers = iter([b"", self.BODY])
+        asked, _, got = self.run_fetch(lambda url: C.UnexpectedContentError("html") if url == self.FILE.url else next(answers))
+        self.assertEqual((asked.count(self.FILE.archive), got), (2, self.BODY))
+        asked, discarded, got = self.run_fetch(lambda url: b"other")
+        self.assertIsInstance(got, RuntimeError)
+        self.assertEqual(discarded, ["x.csv"] * (1 + C.ARCHIVE_TRIES))
+        self.assertIn("re-check", str(got))
+        self.assertEqual(asked.count(self.FILE.archive), C.ARCHIVE_TRIES)
+
+    def test_a_good_cached_file_is_kept_and_a_bad_one_fetched_again(self):
+        asked, _, got = self.run_fetch(lambda url: AssertionError("no download"), cached=self.BODY)
+        self.assertEqual((asked, got), ([], self.BODY))
+        asked, _, got = self.run_fetch(lambda url: self.BODY, cached=b"stale")
+        self.assertEqual((asked, got), ([self.FILE.url], self.BODY))
+
+
+if __name__ == "__main__":
+    unittest.main()
