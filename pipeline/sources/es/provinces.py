@@ -6,6 +6,8 @@ the ISO 3166-2:ES subdivision codes are the short labels the map uses where a fu
 official ones (co-official spellings as INE publishes them).
 """
 
+import unicodedata
+
 from ...core.lang import tr
 
 PROVINCES = {
@@ -59,6 +61,11 @@ COMMUNITY_SHORT_NAMES = {
     **COMMUNITY_NAMES, "04": tr("Baleares", "Balearics"), "05": tr("Canarias", "Canaries"),
     "10": tr("C. Valenciana", "Valencia region"), "13": tr("Madrid", "Madrid"), "14": tr("Murcia", "Murcia"),
 }
+
+
+def fold_name(text: str) -> str:
+    """A name without accents and in lower case, to match the spellings of different publishers."""
+    return unicodedata.normalize("NFD", text).encode("ascii", "ignore").decode().lower()
 
 
 def display_name(name: str) -> str:

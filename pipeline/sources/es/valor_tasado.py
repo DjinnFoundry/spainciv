@@ -11,27 +11,22 @@ from __future__ import annotations
 
 import csv
 import io
-import unicodedata
 
 from ...core.source import Source, SourceInfo
-from .provinces import COMMUNITIES, PROVINCES
+from .provinces import COMMUNITIES, PROVINCES, fold_name
 
 URL = "https://cdn.mivau.gob.es/portal-web-mivau/Datos_MIVAU/CSV/VDP006_01.csv"
 FILE = "VDP006_01.csv"
 
 
-def fold(text: str) -> str:
-    return unicodedata.normalize("NFD", text).encode("ascii", "ignore").decode().lower()
-
-
-COMMUNITY_BY_NAME = {fold(name): code for code, (name, _) in COMMUNITIES.items()}
+COMMUNITY_BY_NAME = {fold_name(name): code for code, (name, _) in COMMUNITIES.items()}
 
 
 def province_of(row: dict) -> str | None:
     """The INE province code a row stands for: a province row's own, or a single-province community's province."""
     if row["Provincia"] != "Total CCAA":
         return row["CPRO"].zfill(2) if row["CPRO"].isdigit() else None
-    code = row["CODAUTO"].zfill(2) if row["CODAUTO"] else COMMUNITY_BY_NAME.get(fold(row["Comunidad_Autónoma"]))
+    code = row["CODAUTO"].zfill(2) if row["CODAUTO"] else COMMUNITY_BY_NAME.get(fold_name(row["Comunidad_Autónoma"]))
     provinces = COMMUNITIES[code][1] if code in COMMUNITIES else []
     return provinces[0] if len(provinces) == 1 else None
 
