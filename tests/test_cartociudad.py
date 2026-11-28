@@ -1,0 +1,68 @@
+"""The CartoCiudad cache (pipeline/sources/es/cartociudad.py): trimmed answers, resuming from partial JSON lines and
+the pairs still to route."""
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from pipeline.sources.es import cartociudad as cc
+from pipeline.sources.es import health_places as hp
+
+
+class TrimTest(unittest.TestCase):
+    def test_route_found_is_a_string_and_time_is_milliseconds(self):
+        body = json.dumps({"found": "true", "distance": "43688.18", "time": "1958619", "geom": "o}lcG…",
+                           "instructionsData": "{…}"})
+        self.assertEqual(cc.trim_route((-2.03, 42.67), (-1.64, 42.81), body),
+                         {"o": [-2.03, 42.67], "d": [-1.64, 42.81], "found": True, "m": 43688, "s": 1959})
+
+    def test_route_not_found(self):
+        rec = cc.trim_route((1.43, 38.71), (1.43, 38.91), json.dumps({"found": "false"}))
+        self.assertEqual(rec, {"o": [1.43, 38.71], "d": [1.43, 38.91], "found": False})
+
+    def test_empty_geocoder_body(self):
+        self.assertIsNone(cc.trim_geocode("", "find"))
+        self.assertIsNone(cc.trim_geocode("  \n", "find_id"))
+        self.assertEqual(cc.trim_geocode("", "candidates"), [])
+
+    def test_geocoder_fields_kept(self):
+        body = json.dumps({"id": "a", "type": "portal", "muniCode": "31097", "lat": 42.68, "lng": -2.04, "address": "x",
+                           "geom": "POINT(…)"})
+        self.assertEqual(cc.trim_geocode(body, "find"),
+                         {"type": "portal", "muniCode": "31097", "lat": 42.68, "lng": -2.04, "id": "a"})
+        self.assertEqual(cc.trim_geocode("[" + body + "]", "candidates")[0]["muniCode"], "31097")
+
+    def test_urls(self):
+        self.assertIn("find?q=Calle+Mayor+1%2C+Soria", cc.geocode_url("find|Calle Mayor 1, Soria"))
+        self.assertIn("candidates?q=", cc.geocode_url("candidates|x"))
+        self.assertTrue(cc.geocode_url("find_id|77|callejero").endswith("find?id=77&type=callejero"))
+        self.assertTrue(cc.route_url((-2.03, 42.67), (-1.64, 42.81)).endswith(
+            "orig=42.67,-2.03&dest=42.81,-1.64&vehicle=CAR&locale=es"))
+
+
+class ResumeTest(unittest.TestCase):
+    def test_partial_jsonl_and_pending_pairs(self):
+        o = (0.0, 0.0)
+        h_sites = [(0.1, 0.0), (0.2, 0.0), (0.3, 0.0), (0.4, 0.0)]
+        p_sites = [(0.05, 0.0)]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "01.jsonl"
+            done = [cc.trim_route(o, h_sites[0], json.dumps({"found": "true", "distance": "12000", "time": "600000"})),
+                    cc.trim_route(o, h_sites[1], json.dumps({"found": "false"}))]
+            path.write_text("".join(json.dumps(r) + "\n" for r in done) + '{"o": [0.0, 0.0], "d": [0.3')  # cut line
+            lines = cc.read_jsonl(path)
+            self.assertEqual(len(lines), 2)
+            routes = cc.routes_of(lines)
+            self.assertEqual(routes[hp.pair(o, h_sites[0])], (12000, 600))
+            self.assertIsNone(routes[hp.pair(o, h_sites[1])])
+            pending = cc.pending_routes({"01001": o}, h_sites, p_sites, routes)
+            self.assertEqual(pending, {hp.pair(o, h_sites[2]): "01001", hp.pair(o, p_sites[0]): "01001"})
+
+    def test_geocoded_of(self):
+        lines = [{"k": "find|a", "a": None}, {"k": "candidates|a", "a": [], "err": 500}]
+        self.assertEqual(cc.geocoded_of(lines), {"find|a": None, "candidates|a": []})
+
+
+if __name__ == "__main__":
+    unittest.main()
