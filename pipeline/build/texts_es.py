@@ -231,7 +231,8 @@ SOURCES = {
         "de Aforos. La posición de los embalses de la última semana y el contorno de las 16 cuencas salen de las dos "
         "capas del mapa del propio Boletín (ArcGIS Online, cuenta BolHidro_miteco), que usan los nombres de la base de "
         "datos.",
-        "used_for": ["Lente de embalses: agua embalsada por cuenca y por embalse, semana a semana desde 1988"],
+        "used_for": ["Lente de embalses: agua embalsada por cuenca y por embalse, semana a semana desde 1988",
+                     "Novedades"],
     },
     "corine": {
         "title": "CORINE Land Cover 2018 (a través del WMS de ocupación del suelo de la IDEE)",
@@ -380,7 +381,8 @@ SOURCES = {
         "license": _INE_LICENCE,
         "description": "Residentes de cada municipio a 1 de enero de cada año desde 1996, de la revisión anual del Padrón "
         "municipal. Las provincias y España son la suma de sus municipios.",
-        "used_for": ["Población", "Tamaño de las ciudades", "Crecimiento de la población", "Lente de densidad"],
+        "used_for": ["Población", "Tamaño de las ciudades", "Crecimiento de la población", "Lente de densidad",
+                     "Novedades"],
     },
     "ine_pib": {
         "title": "PIB a precios de mercado por provincia, precios corrientes (Contabilidad Regional de España), tabla 80109",
@@ -390,7 +392,7 @@ SOURCES = {
         "Cantabria, Murcia, Navarra, La Rioja, Illes Balears, Ceuta y Melilla) solo aparecen como comunidad y se usan "
         "como su provincia. El total de España cuenta además la extrarregio (embajadas, bases en el extranjero), que no "
         "tiene ninguna provincia.",
-        "used_for": ["Oro (PIB) de las provincias y de España"],
+        "used_for": ["Oro (PIB) de las provincias y de España", "Novedades"],
     },
     "natural_earth_es": {
         "title": "Natural Earth 1:10m (países, lagos, ríos) alrededor de España",
@@ -457,7 +459,7 @@ SOURCES = {
         "license": "Estadísticas de AENA: reproducción sujeta al aviso legal de Aena; OurAirports: dominio público",
         "description": "Pasajeros (llegadas más salidas), operaciones y mercancías de los aeropuertos y helipuertos de la "
         "red de AENA en 2025. Cada uno se sitúa con OurAirports, emparejado por las palabras de su nombre.",
-        "used_for": ["Aeropuertos del mapa"],
+        "used_for": ["Aeropuertos del mapa", "Novedades"],
     },
     "eptmc": {
         "title": "Encuesta Permanente de Transporte de Mercancías por Carretera (EPTMC 2025): toneladas por comunidad "
@@ -477,7 +479,7 @@ SOURCES = {
         "license": "Zonas de servicio: CC BY 4.0 (datos.gob.es); estadísticas de tráfico: aviso legal de Puertos del Estado",
         "description": "Tráfico total de mercancías en toneladas de cada una de las 28 Autoridades Portuarias en 2025 "
         "(acumulado a diciembre), situado en la zona de servicio terrestre de su puerto más grande.",
-        "used_for": ["Puertos del mapa"],
+        "used_for": ["Puertos del mapa", "Novedades"],
     },
     "siiu_universidades": {
         "title": "Estudiantes universitarios por centro y municipio de cada centro (SIIU, curso 2024-2025)",
@@ -596,7 +598,7 @@ SOURCES = {
         "tasadoras hacen cada trimestre, por provincia. Las comunidades de una sola provincia (Madrid, Asturias, Navarra, "
         "Murcia, Cantabria, La Rioja, Baleares) vienen como fila de comunidad. La serie municipal solo se publica en un "
         "XLS que hoy no se puede descargar, así que todo hexágono lleva el valor de su provincia.",
-        "used_for": ["Lente de valor de la vivienda (€/m², por provincia)"],
+        "used_for": ["Lente de valor de la vivienda (€/m², por provincia)", "Novedades"],
     },
     "cobertura_banda_ancha": {
         "title": "Cobertura de banda ancha en España 2021-2025 por municipio, provincia, comunidad autónoma y España",
@@ -605,7 +607,7 @@ SOURCES = {
         "y por velocidad en condiciones de máxima demanda, en junio de cada año, a partir de la cobertura que los "
         "operadores declaran al ministerio, situada por parcela catastral (hogares del Censo 2021 del INE). El mapa toma "
         "la cobertura de 100 Mbps o más de cada municipio. Mide hasta dónde llega una red, no quién la contrata.",
-        "used_for": ["Lente de banda ancha"],
+        "used_for": ["Lente de banda ancha", "Novedades"],
     },
     "ine_censo_lugar_trabajo": {
         "title": "Censo anual de población: ocupados por lugar de trabajo (tablas 69968 y 69987)",
@@ -651,7 +653,7 @@ SOURCES = {
         "últimas temporadas completas en cada hexágono: la superficie de cada incendio se reparte entre los hexágonos "
         "que cubre su perímetro. La estadística oficial española (EGIF, del Ministerio para la Transición Ecológica) "
         "cuenta todos los incendios, también los pequeños, pero no tiene descarga por municipio.",
-        "used_for": ["Lente de incendios", "Temporada de incendios en Unciv"],
+        "used_for": ["Lente de incendios", "Temporada de incendios en Unciv", "Novedades"],
     },
     "balance_criminalidad": {
         "title": "Balance de Criminalidad, cuarto trimestre (enero a diciembre): infracciones penales conocidas por "
@@ -753,7 +755,7 @@ SOURCES = {
         "description": "Viviendas que se anuncian como alquiler turístico en las grandes plataformas en línea, casadas "
         "con el Catastro, y sus plazas, por municipio, de la estadística experimental del INE sobre viviendas "
         "turísticas. Se usa el último periodo publicado; las de los municipios suman el total nacional.",
-        "used_for": ["Lente de viviendas turísticas", "Índice de fiesta"],
+        "used_for": ["Lente de viviendas turísticas", "Índice de fiesta", "Novedades"],
     },
     "osm_bares": {
         "title": "Bares y pubs de España (OpenStreetMap, amenity=bar y amenity=pub)",

@@ -13,22 +13,35 @@ import re
 
 from ...core.source import Source, SourceInfo
 from ...core.xlsx import sheets
+from .provinces import PROVINCES
 
 URL = ("https://digital.gob.es/content/dam/portal-mtdfp/avance-digital/telecomunicacion-e-infraestructuras-digitales/"
        "areas_interes/banda-ancha/cobertura/documents/Cobertura_BA_Espa%C3%B1a_2021-2025_MUN_PROV_CCAA_Nacional_datosgob_DEF.xlsx")
 FILE = "Cobertura_BA_Espana_2021-2025.xlsx"
-SHEETS = {"municipalities": "Municipio_%hogar", "nation": "Nacional_%hogar"}
+SHEETS = {"municipalities": "Municipio_%hogar", "provinces": "Provincia_%hogar", "nation": "Nacional_%hogar"}
+PROVINCE_BY_NAME = {name: code for code, (_, name) in PROVINCES.items()}  # the sheet writes INE's names
 SPEED = "100Mbps"  # the map's threshold: "banda ancha ultrarrápida", 100 Mbps or more under peak demand
 COLUMN = re.compile(r"Cob\. (\d+[MG]bps).*\(junio (\d{4})\)", re.S)
 
 
+def columns(header: list[str | None], speed: str = SPEED) -> dict[int, int]:
+    """{year: column index} of the June columns of the coverage at `speed`."""
+    return {int(m.group(2)): k for k, h in enumerate(header) if h and (m := COLUMN.match(h)) and m.group(1) == speed}
+
+
 def latest_column(header: list[str | None], speed: str = SPEED) -> tuple[int, int]:
     """(column index, year) of the newest June column of the coverage at `speed`."""
-    found = [(int(m.group(2)), k) for k, h in enumerate(header) if h and (m := COLUMN.match(h)) and m.group(1) == speed]
+    found = columns(header, speed)
     if not found:
         raise RuntimeError(f"{FILE}: no 'Cob. {speed} … (junio <year>)' column")
-    year, col = max(found)
-    return col, year
+    year = max(found)
+    return found[year], year
+
+
+def june(rows: list[list[str | None]], key_col: int, year: int) -> dict[str, float]:
+    """coverage() of the sheet's June `year` column at SPEED, {} when the sheet has no such column."""
+    col = columns(rows[0]).get(year)
+    return {} if col is None else coverage(rows, key_col, col)
 
 
 def coverage(rows: list[list[str | None]], key_col: int, col: int) -> dict[str, float]:
@@ -54,7 +67,7 @@ class CoberturaBandaAncha(Source):
         "peak-demand conditions, in June of each year, from the coverage the operators report to the ministry, "
         "georeferenced to Cadastre parcels (households: INE 2021 census). The map uses coverage at 100 Mbps or more "
         "for every municipality. It measures where a network reaches, not who subscribes.",
-        used_for=["Broadband lens"],
+        used_for=["Broadband lens", "What's new"],
     )
 
     def fetch(self, force=False):
@@ -67,13 +80,19 @@ class CoberturaBandaAncha(Source):
         out = coverage(munis, munis[0].index("CMUN"), col)
         if len(out) < 8000:
             raise RuntimeError(f"{FILE}: coverage for only {len(out)} municipalities")
-        nation = book[SHEETS["nation"]]
-        ncol, nyear = latest_column(nation[0])
+        nation, provinces = book[SHEETS["nation"]], book[SHEETS["provinces"]]
+        prov_col = provinces[0].index("Provincia")
+        by_code = lambda values: {PROVINCE_BY_NAME[n]: v for n, v in sorted(values.items())}
+        prev_nation = june(nation, 0, year - 1).get("España")
         return {
             "vintage": f"Cobertura de banda ancha (Ministerio para la Transformación Digital), junio de {year}",
             "_files": [FILE],
             "year": year,
             "speed": SPEED,
             "municipalities": dict(sorted(out.items())),
-            "nation": coverage(nation, 0, ncol).get("España") if nyear == year else None,
+            "nation": june(nation, 0, year).get("España"),
+            "provinces": dict(sorted(by_code(june(provinces, prov_col, year)).items())),
+            "previous": None if prev_nation is None else {
+                "year": year - 1, "nation": prev_nation,
+                "provinces": dict(sorted(by_code(june(provinces, prov_col, year - 1)).items()))},
         }

@@ -74,7 +74,7 @@ class InePadron(IneTable):
         license=LICENSE,
         description="Residents of every municipality on 1 January of each year since 1996, from the yearly revision of "
         "the municipal registers (Padrón). Provinces and Spain are the sums of their municipalities.",
-        used_for=["Population", "City size", "Population growth", "Density lens"],
+        used_for=["Population", "City size", "Population growth", "Density lens", "What's new"],
     )
     TABLE = 29005
 
@@ -123,7 +123,7 @@ class InePib(IneTable):
         "Murcia, Navarra, La Rioja, the Balearic Islands, Ceuta and Melilla) appear only as communities and are used as "
         "their province. Spain's total also counts the extra-regional territory (embassies, bases abroad), which no "
         "province has.",
-        used_for=["Gold yield (GDP) of provinces and Spain"],
+        used_for=["Gold yield (GDP) of provinces and Spain", "What's new"],
     )
     TABLE = 80109
 
@@ -159,6 +159,7 @@ class InePib(IneTable):
             "provinces": {code: p[year] for code, p in sorted(provinces.items())},
             "nation": nation.get(year),
             "series": {code: p for code, p in sorted(provinces.items())},
+            "nation_series": dict(sorted(nation.items(), reverse=True)),
         }
 
 
