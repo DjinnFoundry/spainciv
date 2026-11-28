@@ -1,9 +1,11 @@
-"""COVID-19 by province, week by week: cleaning the RENAVE files (pipeline/sources/es/covid.py) and the fetch's fall
-back to the pinned archive copy."""
+"""COVID-19 by province, week by week: cleaning the RENAVE files (pipeline/sources/es/covid.py), the fetch's fall back to
+the pinned archive copy, the builder (pipeline/build/spain_covid.py) and its check, and the facts DECISIONS E182 quotes,
+pinned on Spain's covid.json."""
 
 import contextlib
 import hashlib
 import io
+import json
 import shutil
 import tempfile
 import unittest
@@ -12,10 +14,12 @@ from datetime import date
 from pathlib import Path
 from unittest import mock
 
+from pipeline.build import spain_covid as B
 from pipeline.core.paths import ROOT
 from pipeline.sources.es import covid as C
 
 FIXTURES = ROOT / "tests" / "fixtures" / "covid"
+SPAIN = ROOT / "sites" / "es" / "data" / "covid.json"
 
 
 def lines(name: str):
@@ -176,6 +180,114 @@ class FetchTest(unittest.TestCase):
         self.assertEqual((asked, got), ([], self.BODY))
         asked, _, got = self.run_fetch(lambda url: self.BODY, cached=b"stale")
         self.assertEqual((asked, got), ([self.FILE.url], self.BODY))
+
+
+def fixture_doc() -> dict:
+    """covid.json built from the fixtures, with a Padrón of 100,000 people in every province."""
+    src = processed()
+    padron = {"provinces": {code: {"pop": {y: 100_000 for y in B.YEARS}} for code in src["provinces"]},
+              "nation": {y: 5_200_000 for y in B.YEARS}}
+    written = {}
+    with mock.patch.object(B, "load_interim", side_effect=lambda n: {"isciii_covid": src, "ine_padron": padron}[n]), \
+            mock.patch.object(B, "write_web", side_effect=lambda f, doc: written.setdefault(f, doc)), quiet():
+        B.build()
+    return written["covid.json"], src
+
+
+class BuildTest(unittest.TestCase):
+    def test_nice_up(self):
+        self.assertEqual([B.nice_up(x) for x in (3958.7, 184.4, 57.3, 50, 1, 0.011, 7)], [5000, 200, 100, 50, 1, 0.02, 10])
+
+    def test_the_file_holds_counts_denominators_rules_and_domains(self):
+        doc, src = fixture_doc()
+        self.assertEqual((doc["source"], doc["consolidated"], doc["extracted"]), ("isciii_covid", "2023-07-05", "2023-11-03"))
+        self.assertEqual(doc["weeks"], src["weeks"])
+        self.assertEqual(doc["pop"]["2021"]["03"], 100_000)
+        self.assertEqual(doc["pop"]["2023"]["ES"], 5_200_000)
+        self.assertEqual(doc["provinces"]["03"]["cases"][0], 5)
+        self.assertEqual(set(doc["provinces"]["03"]), {"cases", "hosp", "deaths"})  # no ICU
+        # A: 7 cases the week of 21 March 2022 = 7 per 100,000 → 10; 2 admissions; 2 deaths (SO, 13 January 2020).
+        self.assertEqual(doc["domains"], {"cases": [0.01, 10.0], "hosp": [0.002, 2.0], "deaths": [0.001, 1.0]})
+        self.assertEqual([r["date"] for r in doc["rules"]], ["2020-05-11", "2022-03-28"])
+        self.assertEqual(set(doc["rules"][1]["text"]), {"es", "en"})
+
+    def test_a_padron_that_does_not_add_up_fails(self):
+        padron = {"provinces": {code: {"pop": {y: 1 for y in B.YEARS}} for code in C.PROVINCES},
+                  "nation": {y: 53 for y in B.YEARS}}
+        with self.assertRaisesRegex(ValueError, "add up"):
+            B.populations(padron)
+
+
+class CheckTest(unittest.TestCase):
+    def check(self, doc, src, country="es"):
+        with tempfile.TemporaryDirectory() as d:
+            if doc is not None:
+                (Path(d) / "covid.json").write_text(json.dumps(doc))
+            with mock.patch.object(B, "load_interim", side_effect=lambda n: src if src else (_ for _ in ()).throw(FileNotFoundError())), \
+                    mock.patch("pipeline.countries.active", return_value=mock.Mock(id=country)):
+                return B.check(d)
+
+    def test_pass_note_and_fail(self):
+        doc, src = fixture_doc()
+        doc = json.loads(json.dumps(doc))  # as the browser reads it
+        self.assertEqual([lv for lv, _ in self.check(doc, src)], ["PASS"])
+        self.assertEqual([lv for lv, _ in self.check(doc, None)], ["NOTE", "PASS"])
+        self.assertEqual(self.check(None, src), [("NOTE", "covid.json: not built")])
+        self.assertEqual(self.check(None, src, "us"), [])
+        broken = json.loads(json.dumps(doc))
+        broken["provinces"]["03"]["hosp"][5] += 1
+        self.assertIn("hosp: ", self.check(broken, src)[-1][1])
+        broken = json.loads(json.dumps(doc))
+        broken["provinces"]["42"]["cases"][doc["cases_until"] + 1] = 0
+        self.assertIn("null exactly after", self.check(broken, src)[-1][1])
+        broken = json.loads(json.dumps(doc))
+        broken["weeks"][3] = "2020-01-28"
+        self.assertIn("182 Mondays", self.check(broken, src)[-1][1])
+        broken = json.loads(json.dumps(doc))
+        del broken["provinces"]["52"]
+        self.assertIn("the 52", self.check(broken, src)[-1][1])
+
+
+@unittest.skipUnless(SPAIN.exists(), "Spain's covid.json is not built")
+class SpainTest(unittest.TestCase):
+    """The facts DECISIONS E182 quotes, on the file the site serves."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.doc = json.loads(SPAIN.read_text())
+
+    def test_shape(self):
+        d = self.doc
+        self.assertEqual((len(d["weeks"]), d["weeks"][0], d["weeks"][-1]), (182, "2020-01-06", "2023-06-26"))
+        self.assertEqual((d["cases_until"], d["weeks"][d["cases_until"]]), (115, "2022-03-21"))
+        self.assertEqual(len(d["provinces"]), 52)
+        self.assertEqual(sorted(d["pop"]), list(B.YEARS))
+
+    def test_sums_are_the_source_minus_the_dropped_days(self):
+        def total(m):
+            return sum(v or 0 for p in [*self.doc["provinces"].values(), self.doc["unknown"]] for v in p[m])
+
+        self.assertEqual(total("cases"), 11_545_625 + 39_953)
+        self.assertEqual(total("hosp"), 516_624 + 3_341 + 161_209 + 873 - 102 - 167)
+        self.assertEqual(total("deaths"), 103_727 + 429 + 17_829 + 26 - 14)
+        self.assertEqual(sum(self.doc["unknown"]["cases"][: self.doc["cases_until"] + 1]), 39_953)
+
+    def test_peaks_maxima_domains_and_the_14_day_incidence(self):
+        d, pop = self.doc, self.doc["pop"]
+        peak = {}
+        for m in B.MEASURES:
+            nat = B.national(d, m)
+            k = max((i for i, v in enumerate(nat) if v is not None), key=lambda i: nat[i])
+            peak[m] = (d["weeks"][k], nat[k])
+        self.assertEqual(peak["cases"], ("2022-01-10", 956_560))
+        self.assertEqual(peak["deaths"], ("2020-03-30", 5_841))
+        tops = {m: B.top_province_week(d, pop, m) for m in B.MEASURES}
+        self.assertEqual({m: (code, monday, round(r, 1)) for m, (r, code, monday) in tops.items()},
+                         {"cases": ("31", "2021-12-27", 3958.7), "hosp": ("40", "2020-03-23", 184.4),
+                          "deaths": ("40", "2020-03-30", 57.3)})
+        self.assertEqual(d["domains"], {"cases": [5.0, 5000.0], "hosp": [0.2, 200.0], "deaths": [0.1, 100.0]})
+        # Spain = provinces + no province: 3,895 per 100,000 (3,888 counting the provinces only).
+        self.assertEqual(round(B.incidence_14(d, pop, d["weeks"].index("2022-01-10"))), 3895)
 
 
 if __name__ == "__main__":
