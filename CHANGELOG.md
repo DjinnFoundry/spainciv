@@ -6,6 +6,11 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- Lente **Cultivos** (Territorio): el cultivo con más hectáreas de cada hexágono, en trece grupos, del Censo Agrario
+  2020 del INE por comarca agraria. Las hectáreas de cada comarca se reparten entre sus hexágonos según CORINE 2018:
+  el olivar en olivares, el viñedo en viñedos, los frutales en frutales, el arroz en arrozales y los herbáceos en
+  tierras de labor. Jaén sale entera de olivar, A Coruña de forrajes y la huerta valenciana de cítricos. El tooltip
+  da la comarca y sus tres cultivos mayores según el censo; la nota dice que el reparto es un modelo (E151, F60).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en

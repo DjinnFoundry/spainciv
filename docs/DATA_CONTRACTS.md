@@ -289,6 +289,17 @@ Their interim files: `bdn_especies.json` = `{"period": [2013, 2018], "grid": "EE
 "communities": [INE community codes], "url", "page": "2"}, "Canis lupus": {…, "unit": "packs", "stable_cells": 1357,
 "cells_period": "2019-2024", "sporadic_cells": 37, "page": "4-6"}}}`.
 
+**Crops lens** (Spain, group `land`, `pipeline/build/spain_crops.py`, DECISIONS E151): `crops`, categorical
+(`"domain": [0, 12]`, `"source": "ine_censo_cultivos"`, `"also_sources": ["corine"]`, `hide_empty`, `touch_details`,
+a `note` saying the split is modelled, and `null_label` «Casi sin cultivos» for a hex whose crops are under 5 % of its
+land). Its 13 `categories` (`spain_crops.GROUPS`) carry `ha`, Spain's hectares of the group in the census, rounded. A
+value is the index of the group with the most hectares in the hex after each comarca's hectares are shared among its
+hexes by CORINE points; `names` has one entry per agricultural comarca (in code order: «Campiña Alta (comarca agraria
+de Córdoba): olivar 68 %, cereales 14 %, …», the census shares, or «secreto estadístico»), and `labels[cell]` =
+`[the hex's comarca]` on every land hex with one. `check(web_dir)` fails a missing lens, an index out of range, a
+value off land, or a split that misses the anchors (olive leads in most of Jaén's hexes; 20 or more citrus hexes in
+Valencia and Castellón; a rice hex in Sevilla; forage leads in A Coruña).
+
 **Crops and irrigation interim** (Spain, `pipeline/sources/es/censo_cultivos.py`, DECISIONS F60):
 `ine_censo_cultivos.json` = `{"vintage": "Censo Agrario 2020 (INE)", "_files": ["51128.csv", "51131.csv"], "labels":
 [INE labels in table order], "nation": {"ha": {label: ha}, "irrigable": ha}, "comarcas": {"0401": {"name": "Los
