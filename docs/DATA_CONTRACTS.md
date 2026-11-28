@@ -985,6 +985,35 @@ over 1991-2020 by spainciv), `omm_normales_es` (the WMO 1991-2020 normals of AEM
 * `check` fails on a station off its province or over 15 km from its hex, warns on a province whose grid means are off
   AEMET's normal, and lists the five largest station-vs-hex gaps in mean temperature (on the Canaries a hex runs up the
   slopes, up to 4 °C colder than the coastal station).
+### proyecciones.json (lazy, Spain)
+
+Built by `pipeline/build/spain_proyecciones.py` (`COUNTRIES = ("es",)`) from `ine_proyecciones` (INE, Proyecciones de
+Población 2026-2076, published 17 June 2026) and the Padrón year of `ine_padron`. Loaded by the projections panel
+(`web/js/ext/proyecciones`) when it first opens. About 32 kB.
+
+```jsonc
+{
+  "vintage": Text, "edition": [2026, 2076], "published": "2026-06-17",
+  "base_note": Text,            // the projection starts from INE's provisional 1-1-2026 population, not the Padrón
+  "years": [2026, …, 2041],     // the years INE projects by province
+  "provinces": [{"fips": "15", "total": [int × years], "spain_born": [int × years], "abroad": [int × years],
+                 "old65": [share × years]}, …],   // world.json `states` order: province k is the hexes whose owner is k
+  "nation": {"total", "spain_born", "abroad", "old65"},  // Spain, same shape
+  "national": {"years": [2026, …, 2076],
+               "scenarios": [{"id": "central", "total": [int × national years]}, …],  // the 8 INE scenarios, central first
+               "immigration": [int × 50], "emigration": [int × 50]}               // the central scenario's flows, 2026-2075
+}
+```
+
+* A projection is INE's scenario if current demographic trends hold, not a forecast; INE projects nothing below the
+  province, so the lenses give every hex its province's value.
+* INE publishes decimals so its tables add up; populations are rounded to whole people and shares to 4 digits, so the
+  provinces add up to Spain within one person each.
+* Scenario ids: `central`, `fertility_high`, `fertility_low`, `migration_high`, `migration_low`, `both_high`,
+  `both_low`, `migration_zero`. INE publishes them for Spain only.
+* `check` fails on a series of the wrong length, a share outside [0, 1] or provinces that do not add up to Spain, and
+  warns when a province's 2026 base is more than 5 % off its Padrón population in states.json (a wrong code would be).
+
 ## unciv.json (Spain)
 
 Not loaded by the map: `pipeline/play.py` makes the Unciv downloads and pages from it (docs/SPAIN.md, "Unciv").
