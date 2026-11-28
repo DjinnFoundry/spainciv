@@ -6,6 +6,15 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- Lentes **Población proyectada** y **Mayores de 65 proyectados** (grupo Población, detrás de Nacidos en el
+  extranjero), de las Proyecciones de Población 2026-2076 del INE (17 de junio de 2026): el cambio de población de cada
+  provincia desde 2026 y su proporción de 65 años o más, año a año hasta 2041. El panel avisa de que es el escenario
+  del INE si siguen las tendencias actuales y no una previsión, da España ese año, las cinco provincias que más crecen
+  y las cinco que más pierden (Guadalajara +18,9 %, Zamora -8,1 % en 2041) y los ocho escenarios del INE para España
+  hasta 2076: con saldo migratorio nulo serían 46,8 millones en 2041 en vez de 53,8. Cada hexágono toma el valor de su
+  provincia, porque el INE no proyecta municipios. El enlace guarda el año (`#lens=proyeccion_poblacion&horizonte=2035`).
+  Nueva fuente `ine_proyecciones` en el Almanaque. En castellano e inglés; el mapa de EE. UU. no la tiene (E196, A60,
+  F75).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en
