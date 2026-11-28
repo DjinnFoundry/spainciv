@@ -123,20 +123,20 @@ SEXES = {"Ambos sexos": "both", "Hombres": "men", "Mujeres": "women"}
 class IneEsperanzaVida(IneTables):
     info = SourceInfo(
         id="ine_esperanza_vida",
-        title="Life expectancy at birth and at 65 by province, municipality and autonomous community (Indicadores "
-        "Demográficos Básicos, tables 1485, 30687, 1486, 30688, 1415 and 1449)",
+        title="Life expectancy at birth and at 65 for Spain and by province, municipality and autonomous community "
+        "(Indicadores Demográficos Básicos, tables 1414, 1485, 30687, 1486, 30688, 1415 and 1449)",
         publisher="Instituto Nacional de Estadística (INE)",
         homepage="https://www.ine.es/jaxiT3/Tabla.htm?t=30688",
         license=LICENSE,
-        description="Life expectancy at birth, both sexes, for every province (table 1485) and for the municipalities "
-        "INE computes it for (about 150 large ones, table 30687); life expectancy at 65, both sexes, men and women, for "
+        description="Life expectancy at birth, both sexes, for Spain (table 1414), every province (table 1485) and the "
+        "municipalities INE computes it for (about 150 large ones, table 30687); life expectancy at 65, both sexes, men and women, for "
         "every province (table 1486), the same municipalities (table 30688), Spain (table 1415) and the autonomous "
         "communities (table 1449). INE works them out from deaths (Movimiento Natural de la Población) and "
         "population. The map takes the latest year all the tables share.",
         used_for=["Life expectancy lens", "Life expectancy at 65 lens", "Longevity zones", "Unciv: the longevity trait"],
     )
-    TABLES = {"provinces": 1485, "municipalities": 30687, "provinces_65": 1486, "municipalities_65": 30688,
-              "nation_65": 1415, "communities_65": 1449}
+    TABLES = {"nation": 1414, "provinces": 1485, "municipalities": 30687, "provinces_65": 1486,
+              "municipalities_65": 30688, "nation_65": 1415, "communities_65": 1449}
 
     def by_year(self, key: str, size: int | None, geo_col: int = 0, sex_col: int = 1) -> dict[str, dict[str, dict]]:
         """year → code → {"both", "men", "women"} of a table: places whose INE code has `size` digits (None: the
@@ -177,10 +177,14 @@ class IneEsperanzaVida(IneTables):
         if at65["year"] != int(year):
             raise RuntimeError(f"{self.id}: life expectancy at birth is of {year} and at 65 of {at65['year']}; the "
                                "vintage names one year")
+        nation = self.by_year("nation", None).get(year, {}).get("nation", {})
+        if "both" not in nation:
+            raise RuntimeError(f"{self.id}: table 1414 has no life expectancy at birth for Spain in {year}")
         return {
             "vintage": f"INE Indicadores Demográficos Básicos, {year}",
             "_files": self.files(),
             "year": int(year),
+            "nation": {"both": nation["both"]},
             "provinces": dict(sorted(prov[year].items())),
             "municipalities": dict(sorted(muni[year].items())),
             "at65": at65,

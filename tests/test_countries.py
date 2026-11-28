@@ -1427,11 +1427,22 @@ class SpainDailyLensesTest(unittest.TestCase):
         out = self.process(IneEsperanzaVida(), {"1485.csv": prov, "30687.csv": muni, **self.at65_files()})
         self.assertEqual(out["year"], 2024, "2025 has provinces but no municipalities")
         self.assertEqual((out["provinces"]["28"], out["municipalities"]), (84.5, {"28079": 85.3}))
+        self.assertEqual(out["nation"], {"both": 84.01}, "Spain at birth, table 1414, of the same year")
+
+    def test_life_expectancy_needs_spain_at_birth_of_the_same_year(self):
+        from pipeline.sources.es.ine_daily import IneEsperanzaVida
+
+        prov = "﻿Provincias;Sexo;Periodo;Total\n" + "".join(f"{code} P;Ambos sexos;2024;83,5\n" for code in PROVINCES)
+        muni = "﻿Municipios;Sexo;Periodo;Total\n28079 Madrid;Ambos sexos;2024;85,3\n"
+        files = {"1485.csv": prov, "30687.csv": muni, **self.at65_files()}
+        files["1414.csv"] = "﻿Totales Territoriales;Sexo;Periodo;Total\nTotal Nacional;Ambos sexos;2025;84,05\n"
+        with self.assertRaisesRegex(RuntimeError, "table 1414 has no life expectancy at birth for Spain in 2024"):
+            self.process(IneEsperanzaVida(), files)
 
     @staticmethod
     def at65_files(drop: str | None = None) -> dict[str, str]:
         """Tables 1486, 30688, 1415 and 1449 with 2024 complete; 2025 has provinces, Spain and communities but no
-        municipality. `drop` leaves one province out of 2024."""
+        municipality. `drop` leaves one province out of 2024. With them, table 1414 (Spain at birth, 2024 and 2025)."""
         from pipeline.sources.es.provinces import COMMUNITIES
 
         sexes = (("Ambos sexos", "21,5"), ("Hombres", "19,5"), ("Mujeres", "23,5"))
@@ -1444,7 +1455,9 @@ class SpainDailyLensesTest(unittest.TestCase):
             f"Total Nacional;{sex};{y};{v}\n" for y in (2024, 2025) for sex, v in sexes)
         comms = "﻿Sexo;Comunidades y Ciudades Autónomas;Periodo;Total\n" + "".join(
             f"{sex};{code} C;{y};{v}\n" for code in COMMUNITIES for y in (2024, 2025) for sex, v in sexes)
-        return {"1486.csv": prov, "30688.csv": muni, "1415.csv": nation, "1449.csv": comms}
+        birth = "﻿Totales Territoriales;Sexo;Periodo;Total\nTotal Nacional;Ambos sexos;2025;84,05\n" \
+                "Total Nacional;Ambos sexos;2024;84,01\nTotal Nacional;Hombres;2024;81,4\n"
+        return {"1486.csv": prov, "30688.csv": muni, "1415.csv": nation, "1449.csv": comms, "1414.csv": birth}
 
     def test_life_expectancy_at_65_takes_the_latest_shared_year_with_its_sexes(self):
         from pipeline.sources.es.ine_daily import IneEsperanzaVida
