@@ -475,6 +475,7 @@ class EnglishDataTest(unittest.TestCase):
                    r"Bienes? de Interés Cultural|Bandera Azul|Ley(?: Foral)? [\d/]+|Llei [\d/]+|Orden [A-Z]+/[\d/]+|"
                    r"Sistema Integrado de Información Universitaria|Atlas de Distribución de Renta de los Hogares|"
                    r"Indicadores Demográficos Básicos|Movimiento Natural de la Población|Censo anual de población|"
+                   r"Proyecciones de Población|Estadística continua de población|"
                    r"Censos de Población y Viviendas|calidad_diferenciada_zonas|vino de pago|Vinos? de la Tierra|"
                    r"Estadística sobre actividades de I\+D|Relación con la actividad|Grandes Áreas Urbanas|"
                    r"Calidad diferenciada|Estadística de Matrimonios|Balance de Criminalidad|Sistema Estadístico de Criminalidad|"
