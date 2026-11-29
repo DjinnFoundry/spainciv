@@ -715,7 +715,7 @@ def build() -> None:
             "hexágonos en proporción a la parte del municipio que cubre cada uno.",
             "Residents per km² of land. Each municipality's population (INE Padrón, {year}) is shared among its hexes in "
             "proportion to the part of the municipality each one covers.").format(year=str(year)),
-        "values": density, **national(spain_density(world, grid, people), "source", 1),
+        "values": density, **national(spain_density(world, grid, people), "hexes_land", 1),
     }, income_lens(adrh_p, world["counties"], weights), *people_lenses(world["counties"], weights),
         heritage_lens(wikidata["bic"], proj, grid, owner), museums_lens(wikidata["museums"], proj, grid, owner),
         food_lens(food["names"], proj, grid, world, lau["municipalities"], food["not_registered"]),

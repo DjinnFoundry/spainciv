@@ -13,7 +13,7 @@ WEB = ROOT / "sites" / "es" / "data"
 INTERIM = ROOT / "data" / "interim" / "es"
 
 BASIS = {
-    "density": "source", "income": "residents", "poverty": "residents", "age": "residents", "foreign_born": "source",
+    "density": "hexes_land", "income": "residents", "poverty": "residents", "age": "residents", "foreign_born": "source",
     "bachelors": "source", "homeownership": "residents", "home": "source", "broadband": "source",
     "commuters": "source", "religious_weddings": "source", "life_expectancy": "source", "life_expectancy_65": "source",
     "oldest_old": "source", "centenarians": "source", "crime": "source", "tourist_homes": "source", "bars": "source",

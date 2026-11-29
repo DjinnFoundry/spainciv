@@ -4,7 +4,9 @@ The legend marks it on the histogram and names it under the ramp (web/js/ext/com
 lens's own source and vintage, in the lens's units:
 
 * `source`: Spain's figure as a whole: the source's national row, or Spain's total over Spain's total (residents born
-  abroad ÷ residents, offences ÷ Padrón residents, people on the hexes ÷ their land).
+  abroad ÷ residents, offences ÷ Padrón residents).
+* `hexes_land`: the people on the hexes ÷ the land of those hexes (density). That land is the hex grid's, not Spain's
+  published area, so the figure is not the Padrón total over that area, and the legend says how it was made.
 * `residents`: the mean per resident of the municipalities with a figure, each weighted by the residents the lens
   itself weights it by (lenses.spread_population). ADRH has no national row, so this is how income, poverty and age
   get one; it is not INE's survey figure for Spain.

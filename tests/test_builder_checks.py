@@ -142,6 +142,7 @@ class NationalLensTest(LensCheck, unittest.TestCase):
 
     def test_valid_national_passes(self):
         self.assertEqual(self.fails(self.run_lens(self.lens())), [])
+        self.assertEqual(self.fails(self.run_lens({**self.lens(), "national_basis": "hexes_land", "national_unit": "u"})), [])
 
     def test_national_violations(self):
         cases = {
@@ -149,6 +150,8 @@ class NationalLensTest(LensCheck, unittest.TestCase):
             "not a number": lambda l: l.update(national="20 %"),
             "unknown basis": lambda l: l.update(national_basis="people"),
             "basis without national": lambda l: l.pop("national"),
+            "unit not a string": lambda l: l.update(national_unit=3),
+            "unit without national": lambda l: (l.pop("national"), l.pop("national_basis"), l.update(national_unit="x")),
         }
         for what, change in cases.items():
             lens = self.lens()
