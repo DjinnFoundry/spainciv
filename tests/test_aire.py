@@ -82,7 +82,7 @@ class BuildTest(unittest.TestCase):
                                             "eu2030": {"no2": 20, "pm25": 10}})
         self.assertEqual(set(doc["rules"]), {"hex", "nearest", "who", "eu", "o3", "method"})
         self.assertEqual(set(doc["lenses"]), {"aire_no2", "aire_pm25", "aire_o3"})
-        self.assertEqual(doc["lenses"]["aire_no2"]["note"]["en"], "2025 annual mean at 1 MITECO stations. A hex without a "
+        self.assertEqual(doc["lenses"]["aire_no2"]["note"]["en"], "2025 annual mean at MITECO's stations. A hex without a "
                                                                   "station is not clean air: nothing is measured there.")
         self.assertIn("40 km", doc["rules"]["nearest"]["es"])
         self.assertEqual((doc["nearest_km"], doc["baseline_capture"]), (40, 75.0))

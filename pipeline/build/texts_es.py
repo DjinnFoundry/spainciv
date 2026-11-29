@@ -239,8 +239,8 @@ SOURCES = {
         "title": "Evaluación de la calidad del aire en España 2025 y 2019: NO₂, PM2,5 y ozono por estación",
         "publisher": "Ministerio para la Transición Ecológica y el Reto Demográfico (MITECO), Subdirección General de "
         "Calidad del Aire y Medio Ambiente Industrial",
-        "license": "Información del sector público, reutilizable citando la fuente (Ley 37/2007, RD 1495/2011 art. 7; "
-        "aviso legal del MITECO); el MITECO no avala este mapa",
+        "license": "Información del sector público, reutilizable citando la fuente y conservando la fecha de "
+        "actualización (Ley 37/2007, RD 1495/2011 art. 7; aviso legal del MITECO); el MITECO no avala este mapa",
         "description": "La evaluación oficial anual de la calidad del aire en España según la Directiva 2008/50/CE y el "
         "RD 102/2011, con los datos que las comunidades autónomas envían al MITECO: para cada zona, contaminante y valor "
         "legislado, el valor de cada punto de muestreo y cómo se midió, y los metadatos de las estaciones (posición, "

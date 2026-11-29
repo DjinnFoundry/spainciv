@@ -221,8 +221,8 @@ class CalidadAire(Source):
         publisher="Ministerio para la Transición Ecológica y el Reto Demográfico (MITECO), Subdirección General de "
         "Calidad del Aire y Medio Ambiente Industrial",
         homepage=PAGE,
-        license="Public-sector information, reuse citing the source (Ley 37/2007, RD 1495/2011 art. 7; MITECO legal "
-        "notice); MITECO does not endorse this map",
+        license="Public-sector information, reusable citing the source and keeping its update date (Ley 37/2007, "
+        "RD 1495/2011 art. 7; MITECO legal notice); MITECO does not endorse this map",
         description="Spain's official yearly evaluation of air quality under Directive 2008/50/EC and RD 102/2011, "
         "which the regions report to MITECO: for each zone, pollutant and legislated value, the figure of every "
         "sampling point and how it was measured, with the station metadata (position, municipality, type and area). "

@@ -79,18 +79,19 @@ RULES = {
 }
 
 
-def lens_notes(year: int, counts: dict[str, int]) -> dict:
-    """The legend note of each lens: what it shows, how many stations, and that a hex without one is not clean."""
+def lens_notes(year: int) -> dict:
+    """The legend note of each lens: what it shows and that a hex without a station is not clean. How many stations
+    are on the map depends on the panel's type filter, so the panel's summary counts them, not the note."""
     blank = tr(" Un hexágono sin estación no está limpio: allí no se mide.",
                " A hex without a station is not clean air: nothing is measured there.")
     what = {
-        "no2": tr("Media anual de {year} en {n} estaciones del MITECO.", "{year} annual mean at {n} MITECO stations."),
-        "pm25": tr("Media anual de {year} en {n} estaciones del MITECO, sin descontar el polvo sahariano.",
-                   "{year} annual mean at {n} MITECO stations, Saharan dust not discounted."),
-        "o3": tr("Días de {year} sobre 120 µg/m³ (máxima de 8 horas) en {n} estaciones del MITECO.",
-                 "Days of {year} above 120 µg/m³ (8-hour maximum) at {n} MITECO stations."),
+        "no2": tr("Media anual de {year} en las estaciones del MITECO.", "{year} annual mean at MITECO's stations."),
+        "pm25": tr("Media anual de {year} en las estaciones del MITECO, sin descontar el polvo sahariano.",
+                   "{year} annual mean at MITECO's stations, Saharan dust not discounted."),
+        "o3": tr("Días de {year} sobre 120 µg/m³ (máxima de 8 horas) en las estaciones del MITECO.",
+                 "Days of {year} above 120 µg/m³ (8-hour maximum) at MITECO's stations."),
     }
-    return {f"aire_{k}": {"note": what[k].format(year=str(year), n=counts[k]) + blank} for k in POLLUTANTS}
+    return {f"aire_{k}": {"note": what[k].format(year=str(year)) + blank} for k in POLLUTANTS}
 
 
 def place(stations: dict[str, dict], proj, grid: HexGrid, owner: list[int], provinces: list[str]) -> tuple[dict, list]:
@@ -134,7 +135,7 @@ def build() -> None:
           f"({len({s['cell'] for s in stations if s['no2']})} hexes), PM2.5 {counts['pm25']}, O3 {counts['o3']}")
     write_web(FILE, {
         "version": VERSION, "year": src["year"], "baseline": src["baseline"], "vintage": vintage(payload["vintage"]),
-        "sources": [SOURCE], "rules": RULES, "lenses": lens_notes(src["year"], counts), "nearest_km": NEAREST_KM,
+        "sources": [SOURCE], "rules": RULES, "lenses": lens_notes(src["year"]), "nearest_km": NEAREST_KM,
         "baseline_capture": BASELINE_CAPTURE, "stations": stations,
         "reference": {"who": WHO, "eu": EU, "eu2030": EU2030}})
 
