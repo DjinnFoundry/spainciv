@@ -250,15 +250,17 @@ the tooltip list what a hex holds, up to 8 (Spain's museums, castles, fiestas). 
 lenses.json says `"names_from": "<file>"` instead: the map loads `data/<file>.json` the first time such a lens opens and
 builds `names`/`labels` from its `people: [{name, note?, cell}]`, in file order (names read "name (note)"); every lens
 naming from the same file shares them, and the search box adds its people (by name and by `place`) once it is first
-focused. A lens that lists the same places per hex as another lens says `"labels_from": "<lens id>"` and carries
-only its own `names`, in that lens's order; the map copies the other lens's `labels` when it loads (Spain's
-`crime_type` from `crime`). Without `names` of its own it shows that lens's names too (Spain's `irpf_share` from
-`irpf`; `municipal_taxes` and `municipal_debt` from `municipal_spending`, one line per municipality for all three). `null_label` (optional) is what the tooltip says for a null value instead of "No data" (Spain's main-category
+focused. A lens whose names are lines about places says `"places_from": "<file>"`: the file is `{names, labels}`,
+taken as they are when the lens first opens, shared by every lens citing it, and never read by the search box
+(Spain's public finance lenses, `hacienda_irpf` and `hacienda_municipios`). A lens that lists the same places per hex
+as another lens says `"labels_from": "<lens id>"` and carries only its own `names`, in that lens's order; the map
+copies the other lens's `labels` when it loads (Spain's `crime_type` from `crime`). `null_label` (optional) is what the tooltip says for a null value instead of "No data" (Spain's main-category
 lens: "Nadie", nobody born there). `hide_empty` (optional, categorical lenses) leaves out of the legend the categories no
 hex has (the timeline's trades of a year).
 
 **Value display** (optional keys, any lens; absent = as before): `decimals` fixes the decimals of a `pct` value
-(otherwise 1 under 10 %, 0 above), a `float` value and a `years` value (otherwise 1); a `years` lens whose `unit` is
+(otherwise 1 under 10 %, 0 above), a `float` value and a `years` value (otherwise 1), and `decimals: 0` writes a
+`usd` or `eur` value in whole units, never abbreviated ("1049 €", not "1 mil €"); a `years` lens whose `unit` is
 longer than "years" prints its legend ticks as the number alone, the unit on its own line; `unit_in_value: true` writes the `unit` after a `pct` value in the tooltip, not on
 the legend's ticks; `bounded: true` says the domain is the value's natural range, so the legend's end ticks and band
 hint carry no ≤/≥.
@@ -307,16 +309,20 @@ shows (`DIGITS`: 0.173 is "17,3 %"), so a tooltip and the zones never disagree. 
 Icons `l-oldest-old`, `l-centenarians`, `l-life-65` and `g-longevity` (the zones lens takes it through `ALIASES`).
 
 **Spain's public finance lenses** (group `hacienda`, right after `prosperity`; `pipeline/build/spain_hacienda.py`,
-DECISIONS E136–E140). Every lens is `higher_is: neutral`, spread like the income lens (the population-weighted mean of
-the hex's municipalities with a figure) with a percentile domain. Every text is bilingual.
+DECISIONS E136–E140, A46). Every lens is `higher_is: neutral`, spread like the income lens (the population-weighted
+mean of the hex's municipalities with a figure) with a percentile domain; the `eur` ones have `decimals: 0`. Every
+text is bilingual. lenses.json carries only their values: the tooltip lines are in `hacienda_irpf.json` (`irpf`,
+`irpf_share`) and `hacienda_municipios.json` (the three municipal lenses), `{names, labels}` as in a lens
+(`places_from`). `spain_hacienda.check` fails a file without one label per hex, a label that is not an index into
+`names`, a hex with a value and no line, and lenses.json or lenses.en.json over 575 or 75 kB gzipped.
 
 | id | format | unit | null | notes |
 |---|---|---|---|---|
-| `irpf` | `eur` | income tax due per return | foral provinces (`null_label`) | AEAT cuota resultante de la autoliquidación ÷ returns, tax year 2024; `names`/`labels`: the 2,912 listed municipalities by code, then the province groups of municipalities of up to 1,000 inhabitants ("Zarzalejo: 4218 €/decl., 13,7 % de la renta bruta, 949 decl.") |
-| `irpf_share` | `pct`, `decimals` 1 | income tax due ÷ declared gross income | as `irpf` | values at 3 decimals; `labels_from` `irpf`, no `names` of its own (shows `irpf`'s) |
-| `municipal_spending` | `eur` | non-financial spending per inhabitant | no 2024 liquidation (`null_label`) | CONPREL consolidated chapters 1–7, net recognised obligations ÷ Padrón of 1-1-2024; `names`/`labels`: every municipality of the map by code, one line for the three municipal lenses ("Zarzalejo (1946 hab.), €/hab.: gasto …, impuestos …, deuda …"; the residents are the Padrón's of 1-1-2025) |
-| `municipal_taxes` | `eur` | taxes, fees and other income per inhabitant | as `municipal_spending` | income chapters 1–3, net recognised rights, negatives as published; `labels_from` `municipal_spending` |
-| `municipal_debt` | `eur` | outstanding debt per inhabitant | never (zero is no debt) | deuda viva (Excessive Deficit Procedure) at 31-12-2025 ÷ Padrón of 1-1-2025; `labels_from` `municipal_spending` |
+| `irpf` | `eur` | income tax due per return | foral provinces (`null_label`) | AEAT cuota resultante de la autoliquidación ÷ returns, tax year 2024; `places_from` `hacienda_irpf`: the 2,912 listed municipalities by code, then the province groups of municipalities of up to 1,000 inhabitants ("Zarzalejo: 4218 €/decl., 13,7 % de la renta bruta, 949 decl.") |
+| `irpf_share` | `pct`, `decimals` 1 | income tax due ÷ declared gross income | as `irpf` | values at 3 decimals; `places_from` `hacienda_irpf` |
+| `municipal_spending` | `eur` | non-financial spending per inhabitant | no 2024 liquidation (`null_label`) | CONPREL consolidated chapters 1–7, net recognised obligations ÷ Padrón of 1-1-2024; `places_from` `hacienda_municipios`: every municipality of the map by code ("Zarzalejo, €/hab.: gasto …, impuestos …, deuda … (1946 hab. en 2025)": the debt's residents, Padrón of 1-1-2025, next to it) |
+| `municipal_taxes` | `eur` | taxes, fees and other income per inhabitant | as `municipal_spending` | income chapters 1–3, net recognised rights, negatives as published; `places_from` `hacienda_municipios` |
+| `municipal_debt` | `eur` | outstanding debt per inhabitant | never (zero is no debt) | deuda viva (Excessive Deficit Procedure) at 31-12-2025 ÷ Padrón of 1-1-2025; `places_from` `hacienda_municipios` |
 
 Icons `l-irpf`, `l-irpf-share`, `l-town-spending`, `l-town-taxes`, `l-town-debt`.
 
@@ -1021,6 +1027,10 @@ file in its page settings (`data`) never asks for it, so the US advisor is uncha
            "provinces": {"pp": {"debt", "residents", "per_capita"}}}
 }
 ```
+
+The advisor shows Spain's `areas` and, after a click on a province's row, that province's. `hacienda_irpf.json` and
+`hacienda_municipios.json` (same builder, lazy, about 66 and 172 kB gzipped plus their English overlays) are the
+`places_from` files of the five lenses: `{"names": [line, …], "labels": [per hex: [indices into names] | null]}`.
 
 * `spending` and `taxes` add up the municipalities with a 2024 liquidation; per inhabitant is ÷ `residents_reporting`
   (their Padrón of 1-1-2024), and `residents_reporting` ÷ `residents` is the share of the province covered. These are
