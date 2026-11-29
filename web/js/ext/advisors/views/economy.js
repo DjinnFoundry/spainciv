@@ -10,6 +10,7 @@ import { icon } from "../../../ui/icon.js";
 import { hasIcon } from "../../../icons.js";
 import { t } from "../../../i18n.js";
 import { country } from "../../../app/country.js";
+import { mountHacienda } from "./hacienda.js";
 
 export const METRO_MIN = 250000;
 const short = (s) => String(s || "").replace(/\s*\(.*\)\s*$/, "");
@@ -224,6 +225,7 @@ export function mount(ctx) {
     t("adv.eco.c2", { gdpVintage: esc(nation.gdp_vintage || "BEA"), vintage: esc(nation.vintage || "ACS") }),
     t("adv.eco.c3"),
   ]));
+  mountHacienda(ctx); // Spain's public finance, once data/hacienda.json loads; nothing where the map has none
 
   return {
     onMapHover(h) {
