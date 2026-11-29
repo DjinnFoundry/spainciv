@@ -13,7 +13,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   El consejero de Prosperidad gana una sección «Suelo» con el valor catastral urbano de España (2,43 billones de euros
   en 40,2 millones de inmuebles; el 49 % es suelo) y las provincias por valor catastral o por precio del suelo vendido
   del Ministerio de Vivienda, que cubre también las forales. Fuentes nuevas `catastro_municipios` y
-  `mivau_precio_suelo` en el Almanaque (E136, E137, F55, F56).
+  `mivau_precio_suelo` en el Almanaque (E145, E146, F90, F91).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en

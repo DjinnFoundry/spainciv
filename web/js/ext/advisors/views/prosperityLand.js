@@ -1,4 +1,4 @@
-// Prosperity advisor, "Land" section (Spain; suelo.json from pipeline/build/spain_land.py, DECISIONS E136–E137): the
+// Prosperity advisor, "Land" section (Spain; suelo.json from pipeline/build/spain_land.py, DECISIONS E145–E146): the
 // Catastro's urban cadastral value for Spain and by province, against the Ministry's price of urban land sold, which
 // also covers the four foral provinces the Catastro leaves out. Nothing shows on a map without suelo.json.
 import { esc, fin } from "../core/util.js";

@@ -1,4 +1,4 @@
-"""Land and property value from the Catastro (DECISIONS E136–E137, F55–F56).
+"""Land and property value from the Catastro (DECISIONS E145–E146, F90–F91).
 
 * **Lenses** (`lenses()`, called by spain.py): the cadastral value of urban land per m² of urban land
   (`land_value`), the years since each municipality's last valuation (`ponencia_age`) and the cadastral value

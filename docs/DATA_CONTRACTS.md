@@ -307,7 +307,7 @@ shows (`DIGITS`: 0.173 is "17,3 %"), so a tooltip and the zones never disagree. 
 
 Icons `l-oldest-old`, `l-centenarians`, `l-life-65` and `g-longevity` (the zones lens takes it through `ALIASES`).
 
-**Spain's Catastro lenses** (`pipeline/build/spain_land.py`, DECISIONS E136; source `catastro_municipios`, F55). A
+**Spain's Catastro lenses** (`pipeline/build/spain_land.py`, DECISIONS E145; source `catastro_municipios`, F90). A
 ratio is pooled per hex before dividing: each municipality adds its numerator and its denominator × p ÷ its population
 (the share of its residents the hex holds). The age is not averaged: the hex takes the municipality with most residents
 in it that has a single ponencia. Null on the foral hexes (Álava, Gipuzkoa, Bizkaia, Navarra), with `null_label`; the
@@ -1003,8 +1003,8 @@ over 1991-2020 by spainciv), `omm_normales_es` (the WMO 1991-2020 normals of AEM
 
 ### suelo.json (lazy, Spain)
 
-Built by `pipeline/build/spain_land.py` (`COUNTRIES = ("es",)`) from `catastro_municipios` (F55) and
-`mivau_precio_suelo` (F56). Loaded by the Prosperity advisor's "Suelo" section (`web/js/ext/advisors/views/
+Built by `pipeline/build/spain_land.py` (`COUNTRIES = ("es",)`) from `catastro_municipios` (F90) and
+`mivau_precio_suelo` (F91). Loaded by the Prosperity advisor's "Suelo" section (`web/js/ext/advisors/views/
 prosperityLand.js`) when the advisor opens; a map without the file (the US) never asks for it. It holds only what the
 section reads, about 3 kB. The sources' vintages and the MIVAU update date come from sources.json.
 

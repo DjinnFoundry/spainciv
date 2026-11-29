@@ -1,5 +1,5 @@
 """The Catastro and MIVAU land sources (pipeline/sources/es/catastro.py, precio_suelo.py) on hand-made rows, and the
-pooling, age and guard rules of pipeline/build/spain_land.py (DECISIONS E136, F55–F56)."""
+pooling, age and guard rules of pipeline/build/spain_land.py (DECISIONS E145, F90–F91)."""
 
 import json
 import tempfile
