@@ -169,6 +169,13 @@ MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agost
 _EN_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
               "November", "December"]
 _DATE = re.compile(r"\b(\d{1,2}) (" + "|".join(_EN_MONTHS) + r") (\d{4})\b")
+
+
+def month_year(year: int, month: int) -> Text:
+    """«julio de 2023» / «July 2023»."""
+    return tr(f"{MONTHS[month - 1]} de {year}", f"{_EN_MONTHS[month - 1]} {year}")
+
+
 _VINTAGE_WORDS = [("(population ", "(población "), ("1 arc-minute", "1 minuto de arco"), (", edition ", ", edición "),
                   (" (final)", " (datos definitivos)"), (" (provisional)", " (datos provisionales)"),
                   ("(2017 areas)", "(zonas de 2017)"), ("; visitors ", "; visitantes "),
@@ -397,7 +404,8 @@ SOURCES = {
         "description": "Qué municipios se fusionaron, se integraron en otro o se segregaron de otro, según el registro "
         "del INE de las alteraciones de los municipios entre censos desde 1842 (una página por código de municipio, "
         "para los códigos que una elección tiene y otra no) y sus listas anuales de municipios creados y desaparecidos "
-        "desde 2021, con su fecha de efectos. Solo sirve para llevar los votos de una elección a los municipios de hoy.",
+        "desde 2021, con su fecha de efectos, y de 2000. Solo sirve para llevar los votos de una elección a los "
+        "municipios de hoy.",
         "used_for": ["Lentes de elecciones: los resultados de los municipios que han cambiado desde entonces, en el "
                      "mapa de hoy"],
     },

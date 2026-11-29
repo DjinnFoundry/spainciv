@@ -2,21 +2,23 @@
 //
 //   lenses "elecciones" (the list with most votes), "participacion" (turnout) and "fragmentacion" (effective number
 //     of parties), group Gobierno, from lenses.json with the latest election's values; their tooltip adds the hex's
-//     three most voted lists with their share of the valid vote
+//     three most voted lists with their share of the valid vote, each named by the list that ran there ("PSC (PSOE)")
 //   mode "elecciones" (app/lensPanel.js: opens and closes with any of the three): the left dock with the election
-//     picker, previous / next, play (one election a step, PLAY_MS), the official-data badge, Spain's turnout with and
-//     without the residents abroad, the five most voted lists nationally, the file's coverage and the source line; on
-//     phones the lens's colour key (the sheet covers the legend)
+//     picker, previous / next, play (one election a step, PLAY_MS), the official-data badge, Spain's figure for the
+//     lens on screen, the file's national row with the residents abroad, the five most voted lists nationally, the
+//     file's coverage and the source line; on phones the lens's colour key (the sheet covers the legend)
 //   URL hash: #lens=elecciones&eleccion=1982-10 (the month tells the two 2019 elections apart); no key or an unknown
 //     one = the latest
-// elecciones.json (the panel's data) loads the first time a lens opens; elecciones_votos.json (every election's
-// per-hex values and tooltip lists) right after, in the background. A switch replaces the lenses' `values` and
-// repaints with refreshLens() only, so A18 and A26 stay intact; closing the panel puts the latest election back, which
-// is what the lens picker and the daily game read. The rules live in model.js.
+// elecciones.json (the panel's data and the latest election's tooltip lists) loads the first time a lens opens;
+// elecciones_votos.json (the other elections) only when one of them is asked for, or play starts. Until it is there the
+// map and the panel stay on the election shown and the panel says it is loading; if it fails, the panel says so and
+// keeps the latest. A switch replaces the lenses' `values` and repaints with refreshLens() only, so A18 and A26 stay
+// intact; closing the panel puts the latest election back, which is what the lens picker and the daily game read. The
+// rules live in model.js.
 import { country } from "../../app/country.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
-import { esc, int, pct } from "../../format.js";
+import { esc, fixed, int, pct } from "../../format.js";
 import * as M from "./model.js";
 
 const MODE = "elecciones";
@@ -28,13 +30,14 @@ const NAMES_SHOWN = 3; // municipalities named in the coverage line before "and 
 export function install(app) {
   const lenses = Object.keys(M.FIELDS).map((id) => app.lensById.get(id));
   if (!country().data?.includes(FILE) || lenses.some((l) => !l)) return;
-  const byId = Object.fromEntries(lenses.map((l) => [l.id, l]));
   const base = Object.fromEntries(lenses.map((l) => [l.id, l.values])); // the latest election, from lenses.json
   const names = Object.fromEntries(lenses.map((l) => [l.id, l.name]));
   // What changes with the election besides the values; the latest's are lenses.json's.
   const baseOf = Object.fromEntries(lenses.map((l) => [l.id, { heading: l.heading, note: l.note, national: l.national }]));
   const NATIONAL = { participacion: "turnout_cer", fragmentacion: "fragmentation" }; // the national figure of each lens
   const ours = (l) => lenses.includes(l);
+  const fromHash = () => ours(app.lensById.get(app.hash.value("lens")));
+  const land = M.landIndex(app.w.raw.owner);
 
   const fmt = (iso, opts) => new Intl.DateTimeFormat(country().locale, { ...opts, timeZone: "UTC" }).format(new Date(iso + "T00:00:00Z"));
   const month = (iso) => fmt(iso, { month: "long", year: "numeric" });
@@ -42,42 +45,51 @@ export function install(app) {
 
   let doc = null, votes = null, votesLoad = null, votesFailed = false;
   let k = null; // the election on screen (index in doc.elections)
+  let pending = null; // an election asked for while its values load
   let wanted = null; // an election the URL named before the data arrived
   let play = null, token = 0, el = {};
 
   const latest = () => doc.elections.length - 1;
   const ids = () => doc.elections.map((e) => e.id);
+  const loading = () => !!votesLoad && !votes && !votesFailed;
 
   // --- the lenses --------------------------------------------------------------------------------------------------
   const tip = (i) => {
-    const e = votes?.elections?.[k], meta = doc?.elections?.[k];
-    const shown = e && M.tipLists(e.top[i], meta.lists);
+    const meta = doc?.elections?.[k];
+    if (!meta) return null;
+    const top = k === latest() ? meta.top : votes?.elections?.[k]?.top;
+    const shown = M.tipLists(top, land[i], doc.tooltip_lists, meta.lists, doc.parties);
     if (!shown) return null;
-    return t("elecciones.tip", { lists: shown.map((x) => `${x.siglas} ${pct(x.share, 1)}`).join(" · ") });
+    return t("elecciones.tip", { lists: shown.map((x) => `${x.label} ${pct(x.share, 1)}`).join(" · ") });
   };
   lenses.forEach((l) => (l.tip = tip));
 
-  /** Show election `to`; the lenses repaint when its values are there (the latest always are). */
+  /** Show election `to`: at once when its values are there (the latest always are); else the panel says it is loading
+   *  and the election follows when elecciones_votos.json arrives. */
   function setElection(to, { keepPlay = false, hash = true } = {}) {
     if (!doc || to == null || to < 0 || to > latest()) return;
     if (!keepPlay) stop();
-    k = to;
-    if (k !== latest()) needVotes();
-    paint();
+    if (M.valuesFor(to, latest(), base, votes, land)) {
+      pending = null;
+      k = to;
+      paint();
+    } else if (!votesFailed) {
+      pending = to;
+      needVotes();
+    }
     render();
     if (hash) app.hash.update();
   }
 
   function paint() {
-    const values = M.valuesFor(k, latest(), base, votes);
-    if (!values) return; // the per-hex file is loading: needVotes() paints when it arrives
+    const values = M.valuesFor(k, latest(), base, votes, land);
     const e = doc.elections[k], when = month(e.date), last = k === latest();
     for (const l of lenses) {
       const b = baseOf[l.id];
       l.values = values[l.id];
       l.heading = last ? b.heading : t("elecciones.heading", { name: names[l.id], month: when });
       if (NATIONAL[l.id]) l.national = last ? b.national : e.national[NATIONAL[l.id]];
-      if (l.id === "participacion") l.note = last ? b.note : t("elecciones.noteCera", { month: when, pct: pct(e.national.turnout, 1) });
+      if (l.id === "participacion") l.note = last ? b.note : e.note;
       l.election_date = e.date;
     }
     if (ours(app.state.lens)) app.refreshLens();
@@ -85,12 +97,12 @@ export function install(app) {
 
   function needVotes() {
     votesLoad ??= app.loadData(VOTES_FILE).catch(() => null).then((d) => {
-      if (d?.elections?.length === doc.elections.length) votes = d;
+      if (d?.elections?.length === doc.elections.length - 1) votes = d;
       else votesFailed = true;
-      if (panel.dock) {
-        paint();
-        render();
-      }
+      const to = pending;
+      pending = null;
+      if (votes && to != null) setElection(to, { keepPlay: true, hash: false });
+      else render();
       return votes;
     });
     return votesLoad;
@@ -110,14 +122,14 @@ export function install(app) {
       token++;
       stop();
       el = {};
-      wanted = null;
+      wanted = pending = null;
       if (doc && k !== latest()) {
         k = latest();
         paint(); // the latest again: the picker and the game read the lenses as lenses.json has them
       }
     },
   });
-  app.on("lens", (l) => { if (ours(l)) render(); }); // the phone key follows the lens
+  app.on("lens", (l) => { if (ours(l)) render(); }); // Spain's figure and the phone key follow the lens
   // The lenses come from lenses.json, so a link's lens may be on before this install: open the panel for it.
   queueMicrotask(() => { if (ours(app.state.lens) && app.mode !== MODE) app.setMode(MODE); });
 
@@ -126,19 +138,29 @@ export function install(app) {
     if (my !== token) return;
     if (!data?.elections?.length) return message(panel.dock, "elecciones.loadError");
     doc = data;
+    k ??= latest();
     const w = wanted != null ? M.parseElection(wanted, ids()) : null;
     wanted = null;
-    k = w ?? k ?? latest();
     build();
-    needVotes();
-    setElection(k, { hash: true });
+    setElection(w ?? k, { hash: true });
   }
 
-  // A link with an election opens the panel unless it names another lens; without the key, the lens key decides.
+  // A link with an election opens the panel unless it names another lens; without the key, the lens key decides, and
+  // one of ours means the latest election (Back from "#lens=elecciones&eleccion=1982-10" to "#lens=elecciones").
   app.hash.register(HASH_KEY, {
-    get: () => (!panel.dock ? null : doc && k != null ? (k === latest() ? null : doc.elections[k].id) : wanted),
+    get: () => {
+      if (!panel.dock) return null;
+      if (!doc || k == null) return wanted;
+      const shown = pending ?? k;
+      return shown === latest() ? null : doc.elections[shown].id;
+    },
     set(v) {
-      if (v == null || !/^\d{4}-\d{2}$/.test(v)) return;
+      if (v == null) {
+        wanted = null;
+        if (doc && panel.dock && fromHash()) setElection(latest(), { hash: false });
+        return;
+      }
+      if (!/^\d{4}-\d{2}$/.test(v)) return;
       const l = app.hash.value("lens");
       if (l != null && !ours(app.lensById.get(l))) return;
       if (!doc) {
@@ -158,7 +180,7 @@ export function install(app) {
     if (!e.target?.closest?.("[data-play]")) stop();
   };
   function start() {
-    if (!doc || play) return;
+    if (!doc || play || votesFailed) return;
     const order = M.playOrder(doc.elections.length, k);
     play = { timer: 0 };
     for (const ev of ["pointerdown", "keydown", "wheel"]) addEventListener(ev, stopOnInput, { capture: true });
@@ -170,8 +192,8 @@ export function install(app) {
       if (!order.length) return stop();
       play.timer = setTimeout(step, PLAY_MS);
     };
-    needVotes().then(() => play && step());
     render();
+    needVotes().then((v) => (v ? play && step() : stop()));
   }
   function stop() {
     if (!play) return;
@@ -195,17 +217,19 @@ export function install(app) {
         <button type="button" class="icon-btn" data-step="1" aria-label="${esc(t("elecciones.next"))}" title="${esc(t("elecciones.next"))}">▶</button>
         <button type="button" class="em-btn" data-play aria-pressed="false" title="${esc(t("elecciones.playTitle"))}"></button>
       </div>
+      <p class="em-status" data-status role="status" aria-live="polite"></p>
       ${panelKey()}
-      <p class="em-big"><span class="em-where muted">${esc(t("elecciones.turnout"))}</span> <b data-turnout></b></p>
-      <p class="muted" data-turnout-all></p>
+      <p class="em-big"><span class="em-where muted" data-figure-label></span> <b data-figure></b></p>
+      <p class="muted" data-national></p>
       <h3 class="em-h3">${esc(t("elecciones.top"))}</h3>
       <ol class="dk-list" data-top></ol>
       <p class="em-note muted" data-coverage></p>
       <p class="em-note muted" data-source></p>`;
     const q = (s) => dock.querySelector(s);
     el = { title: q(".lens-panel-head h2"), badge: q("[data-badge]"), pick: q("[data-pick]"), play: q("[data-play]"),
-      prev: q('[data-step="-1"]'), next: q('[data-step="1"]'), turnout: q("[data-turnout]"), all: q("[data-turnout-all]"),
-      top: q("[data-top]"), coverage: q("[data-coverage]"), source: q("[data-source]") };
+      prev: q('[data-step="-1"]'), next: q('[data-step="1"]'), status: q("[data-status]"), label: q("[data-figure-label]"),
+      figure: q("[data-figure]"), national: q("[data-national]"), top: q("[data-top]"), coverage: q("[data-coverage]"),
+      source: q("[data-source]") };
     el.pick.onchange = () => setElection(+el.pick.value);
     el.prev.onclick = () => setElection(k - 1);
     el.next.onclick = () => setElection(k + 1);
@@ -214,25 +238,32 @@ export function install(app) {
 
   function render() {
     if (!doc || !el.pick || k == null) return;
-    const e = doc.elections[k], nat = e.national;
+    const e = doc.elections[k], nat = e.national, waiting = pending != null || (play && loading());
     el.title.textContent = t("elecciones.title", { month: month(e.date) });
-    el.pick.value = String(k);
-    el.prev.disabled = k <= 0;
-    el.next.disabled = k >= latest();
+    el.pick.value = String(pending ?? k);
+    el.pick.disabled = votesFailed;
+    el.prev.disabled = waiting || votesFailed || k <= 0;
+    el.next.disabled = waiting || votesFailed || k >= latest();
+    el.play.disabled = votesFailed || (waiting && !play);
     el.play.setAttribute("aria-pressed", String(!!play));
     el.play.textContent = play ? `■ ${t("elecciones.stop")}` : `▶ ${t("elecciones.play")}`;
+    el.status.textContent = votesFailed ? t("elecciones.loadVotesError", { month: month(e.date) })
+      : waiting ? t("elecciones.loadingMap", { month: month(doc.elections[pending ?? k].date) }) : "";
+    el.status.classList.toggle("em-error", votesFailed);
     el.badge.textContent = `${day(e.date)} · ${t(e.official ? "elecciones.official" : "elecciones.unofficial")}`;
-    el.turnout.textContent = pct(nat.turnout_cer, 1);
-    el.all.textContent = t("elecciones.turnoutAll", { pct: pct(nat.turnout, 1), census: int(nat.census), voters: int(nat.voters) });
+    const frag = app.state.lens?.id === "fragmentacion";
+    el.label.textContent = t(frag ? "elecciones.fragmentation" : "elecciones.turnout");
+    el.figure.textContent = frag ? t("elecciones.parties", { n: fixed(nat.fragmentation, 1) }) : pct(nat.turnout_cer, 1);
+    el.national.textContent = t(nat.cera_consistent ? "elecciones.turnoutAll" : "elecciones.turnoutFile",
+      { pct: pct(nat.turnout, 1), census: int(nat.census), voters: int(nat.voters) });
     el.top.innerHTML = nat.top.map((x) => {
       const l = e.lists[x.list], party = l.party == null ? null : doc.parties[l.party];
       const swatch = party ? `<i class="el-swatch" style="background:${esc(party.color)}"></i>` : "";
-      return `<li class="dk-item"><span class="dk-name">${swatch}${esc(l.siglas)} <span class="el-share">${esc(pct(x.share, 1))}</span></span>
+      return `<li class="dk-item"><span class="dk-name" title="${esc(l.siglas)}">${swatch}${esc(M.listLabel(e.lists, x.list, doc.parties))} <span class="el-share">${esc(pct(x.share, 1))}</span></span>
         <span class="dk-where">${esc(l.name)} · ${esc(t("elecciones.votes", { votes: int(x.votes) }))}</span></li>`;
     }).join("");
     el.coverage.textContent = coverageText(M.coverage(e.coverage));
-    el.source.textContent = t("elecciones.source", { file: e.file, updated: day(new Date(e.last_modified).toISOString().slice(0, 10)) })
-      + (votesFailed ? ` ${t("elecciones.loadVotesError")}` : "");
+    el.source.textContent = t("elecciones.source", { file: e.file, updated: day(new Date(e.last_modified).toISOString().slice(0, 10)) });
     const l = app.state.lens;
     if (ours(l)) panel.updateKey(l, t(`elecciones.key.${l.id}`));
   }
@@ -249,7 +280,7 @@ export function install(app) {
     } else if (c.merged.length) parts.push(t("elecciones.cov.merged", { count: int(c.merged.length) }));
     if (c.noResult.length) parts.push(t("elecciones.cov.noResult", { n: c.noResult.length, count: int(c.noResult.length), names: listNames(c.noResult.map((x) => x.name)) }));
     if (c.overCensus.length) parts.push(t("elecciones.cov.overCensus", { n: c.overCensus.length, count: int(c.overCensus.length), names: listNames(c.overCensus.map((x) => x.name)) }));
-    if (c.leftOut.length) parts.push(t("elecciones.cov.leftOut", { names: listNames(c.leftOut.map((x) => x.name)), census: int(c.leftCensus) }));
+    if (c.leftOut.length) parts.push(t("elecciones.cov.leftOut", { names: listNames(c.leftOut.map((x) => t("elecciones.cov.leftOne", { name: x.name, census: int(x.census) }))) }));
     return parts.join(" · ");
   }
 }
