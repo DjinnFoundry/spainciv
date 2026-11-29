@@ -85,8 +85,11 @@ export function monthState(app) {
       const m = parseMonth(v);
       if (m == null) return; // without the key the lens key decides
       ms.set(m);
+      // The lens as the URL has it now: by the time every extension is in, the hash may have been written again
+      // without a lens that was not added yet.
+      const lens = app.hash.value("lens");
       whenInstalled(() => {
-        const p = pickPage(pages, app.hash.value("lens"));
+        const p = pickPage(pages, lens);
         if (p && !p.active()) p.open();
       });
     },
@@ -99,19 +102,21 @@ export function monthState(app) {
  *   month       the month shown as picked
  *   locale      for the month names
  *   label(m)    each button's accessible name and title (the month's name by default)
- *   bar(m)      the height of the month's bar, 0..1, or null for none
+ *   bar(m)      the height of the month's bar, 0..1 of the room above the name, or null for none
+ *   tone(m)     a class for the month's bar ("down": a fall, drawn in another colour), or null
  *   onPick(m)   a month was picked
  * A page that re-renders its panel on onPick may replace `host`: the focus then goes to the new strip in host's parent.
  */
-export function monthStrip(host, { month, locale, label = (m) => monthName(m, locale), bar = () => null, onPick }) {
+export function monthStrip(host, { month, locale, label = (m) => monthName(m, locale), bar = () => null, tone = () => null, onPick }) {
   const scope = host.parentElement;
   host.classList.add("ms-strip");
   host.setAttribute("role", "radiogroup");
   host.classList.toggle("ms-bare", Array.from({ length: 12 }, (_, k) => bar(k + 1)).every((h) => h == null)); // no bars: short buttons
   host.innerHTML = Array.from({ length: 12 }, (_, k) => {
-    const m = k + 1, on = m === month, h = bar(m), name = esc(label(m));
+    const m = k + 1, on = m === month, h = bar(m), name = esc(label(m)), cls = h == null ? null : tone(m);
+    const pct = h == null ? 0 : Math.round(Math.max(0, Math.min(1, h)) * 100);
     return `<button type="button" class="ms-month${on ? " on" : ""}" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}"
-      data-m="${m}" aria-label="${name}" title="${name}">${h == null ? "" : `<i style="height:${Math.round(Math.max(0, Math.min(1, h)) * 100)}%"></i>`}<span>${esc(monthName(m, locale, "short").replace(/\.$/, ""))}</span></button>`;
+      data-m="${m}" aria-label="${name}" title="${name}">${h == null ? "" : `<b class="ms-bar"><i${cls ? ` class="${esc(cls)}"` : ""} style="height:${pct}%"></i></b>`}<span>${esc(monthName(m, locale, "short").replace(/\.$/, ""))}</span></button>`;
   }).join("");
   host.onclick = (e) => {
     const b = e.target.closest("[data-m]");

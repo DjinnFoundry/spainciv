@@ -284,11 +284,15 @@ button.dk-item:hover, .dk-item[aria-current] { background: rgba(90,74,36,.3); }
   background: none; border: 1px solid transparent; border-radius: 4px; color: var(--ink-dim); font: inherit; font-size: 11px; cursor: pointer;
 }
 .ms-bare .ms-month { height: 30px; }
-.ms-month i { display: block; width: 60%; min-height: 2px; background: rgba(201,164,92,.45); border-radius: 2px 2px 0 0; }
+/* the bar's room is what the name leaves, so a bar's height is its share of that room */
+.ms-bar { flex: 1 1 0; min-height: 0; width: 60%; display: flex; flex-direction: column; justify-content: flex-end; }
+.ms-month i { display: block; width: 100%; min-height: 2px; background: rgba(201,164,92,.45); border-radius: 2px 2px 0 0; }
+.ms-month i.down { background: rgba(196,98,64,.6); }
 .ms-month span { text-transform: capitalize; }
 .ms-month:hover { color: var(--ink); border-color: var(--line); }
 .ms-month.on { color: var(--gold-bright); border-color: var(--gold); background: rgba(90,74,36,.35); }
 .ms-month.on i { background: var(--gold-bright); }
+.ms-month.on i.down { background: #e2825c; }
 .ms-links { margin: 14px 0 0; }
 .ms-link { padding: 0; background: none; border: none; color: var(--gold-bright); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .ms-link:hover { color: var(--ink); }

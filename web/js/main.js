@@ -609,7 +609,11 @@ async function main() {
     requestAnimationFrame(() => { minimapQueued = false; minimap.rebuild(); });
   };
 
+  // A link's lens that no lens has yet: an extension may add it (and open it) once it installs, so the URL keeps it
+  // until then. Any lens change forgets it.
+  let linkedLens = null;
   function setLens(lens) {
+    linkedLens = null;
     const changed = lens !== state.lens;
     state.lens = lens;
     state.band = null;
@@ -743,7 +747,7 @@ async function main() {
           state: stateHashRef && stateHashRef.idx === state.selectedState ? stateHashRef.raw : w.raw.states[state.selectedState]?.fips,
         } : {};
       return {
-        lens: state.lens?.id || null,
+        lens: state.lens?.id || linkedLens,
         ...sel,
         // at = [x km, y km, log2(scale / home-fit scale)]; during a flight, where it will land.
         at: userMoved ? (cam.flight ? [cam.flight.x1, cam.flight.y1, Math.log2(cam.flight.s1 / fitScale())]
@@ -753,6 +757,7 @@ async function main() {
     apply(p, { initial }) {
       const lens = p.lens ? lensById.get(p.lens) || null : null;
       if (lens !== state.lens || state.band) setLens(lens);
+      linkedLens = !lens && p.lens ? p.lens : null; // after setLens, which forgets it
       if (lens) dock.remember(lens.id);
       const city = p.city ? cities.find((c) => c.id === p.city) : null;
       const sIdx = p.state ? stateFromHash(p.state) : -1;
@@ -1432,8 +1437,14 @@ async function main() {
   const kickEager = () => { if (!eagerKicked) { eagerKicked = true; EAGER_DATA.forEach((n) => loadData(n)); } };
   requestAnimationFrame(() => setTimeout(kickEager, 0));
   setTimeout(kickEager, 400);
-  // Extensions load after the first frame is on its way; a missing extension folder is fine.
-  installExtensions(app);
+  // Extensions load after the first frame is on its way; a missing extension folder is fine. A link's lens that none
+  // of them added is dropped from the URL then.
+  installExtensions(app).then(() => {
+    if (linkedLens && !lensById.has(linkedLens)) {
+      linkedLens = null;
+      url.schedule();
+    }
+  });
 }
 
 main().catch((err) => {
