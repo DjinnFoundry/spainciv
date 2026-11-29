@@ -56,6 +56,7 @@ CONTROL_SCENARIO, CONTROL_PERIOD, CONTROL_DOMAIN, CONTROL_FILTERS = "ssp245", "m
 CONTROL = {"tmean": "tmean_anom", "tasmax": "tasmax_anom", "pr": "pr_relanom", "tasminNb0": "tasminNb0_anom",
            "tasminNa20": "tasminNa20_anom"}
 MAGIC = b"CDF\x01"
+GRID_TOL = 1e-5  # degrees: a thousandth of the Canaries' 0.025° spacing
 
 
 @dataclass(frozen=True)
@@ -161,6 +162,13 @@ def read_export(raw: bytes, var: str) -> tuple[list[float], list[float], list[fl
     return [x for _ in lat for x in lon], [y for y in lat for _ in lon], list(nc.read(var))
 
 
+def same_grid(a: tuple[list[float], list[float]], b: tuple[list[float], list[float]]) -> bool:
+    """Two files' (lon, lat) point lists are the same grid. The temperature and the rain files of a domain write the
+    same coordinates with different float noise (27.525000000000006 and 27.525 in the Canaries), so they are compared
+    to a thousandth of the spacing."""
+    return all(len(x) == len(y) and all(abs(p - q) < GRID_TOL for p, q in zip(x, y)) for x, y in zip(a, b))
+
+
 def _r(x: float) -> float | None:
     return None if math.isnan(x) else round(x, 2)
 
@@ -213,7 +221,7 @@ class AdapteccaCmip6(Source):
                 if coords is None:
                     coords = (lon, lat)
                     first[domain] = open_nc((self.raw_dir / r.path).read_bytes()).attrs
-                elif (lon, lat) != coords:
+                elif not same_grid((lon, lat), coords):
                     raise ValueError(f"{r.path}: another grid than the domain's first file")
                 grids[r] = vals
             n = len(coords[0])

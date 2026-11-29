@@ -110,6 +110,13 @@ class ExportTest(unittest.TestCase):
         self.assertEqual((lon[3], lat[3]), (-4.0, 36.05))
         self.assertAlmostEqual(vals[3], 13.0, 5)
 
+    def test_float_noise_is_the_same_grid_and_a_shift_is_not(self):
+        # The Canaries' rain files write 27.525 where the temperature files write 27.525000000000006.
+        a = ([-18.29999999999999, -18.275], [27.525000000000006, 27.525000000000006])
+        self.assertTrue(A.same_grid(a, ([-18.3, -18.275], [27.525, 27.525])))
+        self.assertFalse(A.same_grid(a, ([-18.3, -18.25], [27.525, 27.525])))
+        self.assertFalse(A.same_grid(a, ([-18.3], [27.525])))
+
     def test_an_xml_error_or_another_variable_is_refused(self):
         with self.assertRaisesRegex(ValueError, "not a netCDF"):
             A.read_export(b'<?xml version="1.0"?><ServiceExceptionReport/>', "tmean")
