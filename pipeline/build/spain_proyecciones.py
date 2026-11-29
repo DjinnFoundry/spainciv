@@ -51,9 +51,9 @@ def document(src: dict, source_vintage: str, states: list[str], padron_year: int
         "published": src["published"],
         "base_note": tr(
             f"La proyección parte de la población provisional del INE a 1 de enero de {first} (Estadística continua de "
-            f"población), no del Padrón a 1 de enero de {padron_year} que muestra el resto del mapa.",
+            f"población), no del Padrón a 1 de enero de {padron_year} del que salen la población y la densidad del mapa.",
             f"The projection starts from INE's provisional population on 1 January {first} (Estadística continua de "
-            f"población), not the 1 January {padron_year} Padrón the rest of the map shows."),
+            f"población), not the 1 January {padron_year} Padrón behind the map's population and density."),
         "years": src["years"],
         "provinces": [{"fips": code, **place(src["provinces"][code])} for code in states],
         "nation": place(src["nation"]),

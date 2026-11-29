@@ -157,7 +157,7 @@ class BuildTest(unittest.TestCase):
         self.assertEqual([s["id"] for s in doc["national"]["scenarios"]], list(P.SCENARIOS.values()))
         self.assertEqual(doc["vintage"], {"es": "INE Proyecciones de Población 2026-2076 (17 de junio de 2026)",
                                           "en": "INE Proyecciones de Población 2026-2076 (17 June 2026)"})
-        self.assertIn("1 de enero de 2025", doc["base_note"]["es"])
+        self.assertIn("1 de enero de 2025 del que salen la población y la densidad del mapa", doc["base_note"]["es"])
         self.assertIn("1 January 2026", doc["base_note"]["en"])
 
     def test_the_builder_serves_only_spain(self):
