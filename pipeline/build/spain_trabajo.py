@@ -1,5 +1,5 @@
 """Spain's labour market and wages: four lenses in the Prosperity group, and the month files of the two monthly ones
-for web/js/ext/trabajo (DECISIONS E136-E139).
+for web/js/ext/trabajo (DECISIONS E141-E144).
 
 * **Registered unemployment** (`registered_unemployment`): SEPE's job seekers registered as unemployed at the end of
   each month (sources/es/sepe_paro.py) per 100 residents aged 15–64 on 1 January of that year. A proxy: SEPE counts
@@ -11,7 +11,7 @@ for web/js/ext/trabajo (DECISIONS E136-E139).
   a `>=N` total counts N, the least the Social Security publishes.
 * **Residents aged 15–64**: the Padrón by five-year group (table 33570) until 2020, the Annual Population Census (table
   65034) from 2021 (`CENSUS_FROM`). A month takes its year's 1 January.
-* **Codes** (E139, sources/es/data/municipios_cambios.csv): each month the source's codes are joined into units: a code
+* **Codes** (E144, sources/es/data/municipios_cambios.csv): each month the source's codes are joined into units: a code
   that is a map municipality, an old code with the map municipalities it became (a merger adds its old units), and a
   parent with a municipality segregated from it while that one has no row of its own (nor an old code recoded to it)
   or no residents of its own in that year's denominators.

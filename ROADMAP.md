@@ -34,7 +34,7 @@ Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por 
   `especies.py`: los códigos de cuadrícula son los mismos. Se ve la falta en el lobo (552 cuadrículas en el mapa;
   la distribución de 2019-2024 del censo tiene 1.357 de presencia estable) y en el lince, que el censo de 2025 ya cuenta
   en la Región de Murcia, Castilla y León y la Comunidad de Madrid.
-- Trabajo (E136–E139): el salario medio es provincial y no hay dato en Álava, Gipuzkoa, Bizkaia y Navarra, que la AEAT
+- Trabajo (E141–E144): el salario medio es provincial y no hay dato en Álava, Gipuzkoa, Bizkaia y Navarra, que la AEAT
   no cubre; no existe un salario medio municipal abierto. Desde 2022 el SEPE no publica los municipios con menos de 5
   parados y la Seguridad Social escribe «>=N» en los totales con casillas ocultas. El denominador pasa del Padrón al
   censo en 2021 (-0,03 % en España). Ocho municipios pequeños (Arratzu, Anadón, Rezmondo…) no salen en los

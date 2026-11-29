@@ -446,7 +446,7 @@ class IneImasd(Source):
         }
 
 
-WORKING_AGES = range(15, 65, 5)  # the five-year groups 15–19 … 60–64: residents aged 15 to 64 (DECISIONS E136)
+WORKING_AGES = range(15, 65, 5)  # the five-year groups 15–19 … 60–64: residents aged 15 to 64 (DECISIONS E141)
 
 
 def working_age_label(start: int) -> str:

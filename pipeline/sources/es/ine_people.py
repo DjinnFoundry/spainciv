@@ -111,7 +111,7 @@ class IneCensoEdad(CensoSecciones):
     worked out here must be INE's, to its two decimals.
 
     Also `working_age`: the residents aged 15–64 (groups 15–19 … 60–64) of every municipality, province and Spain in
-    every census year, the denominator of the monthly labour lenses from 2021 (DECISIONS E136). Those groups stay out
+    every census year, the denominator of the monthly labour lenses from 2021 (DECISIONS E141). Those groups stay out
     of the per-place counts, which keep the latest year's 65+ groups and total as before."""
 
     info = SourceInfo(

@@ -1,5 +1,5 @@
 // Registered unemployment and Social Security affiliations month by month since January 2006, on a map whose data
-// has trabajo.json (Spain; pipeline/build/spain_trabajo.py, DECISIONS E136-E138).
+// has trabajo.json (Spain; pipeline/build/spain_trabajo.py, DECISIONS E141-E143).
 //
 //   lenses "registered_unemployment" and "affiliates" come from lenses.json with the latest month; this extension
 //     swaps their values, heading (the legend's title and the tooltip name the month), national and period for the

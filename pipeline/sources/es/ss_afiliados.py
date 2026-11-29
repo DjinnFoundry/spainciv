@@ -19,7 +19,7 @@
 * **Provinces and Spain** are the sums of their municipalities' totals (lower bounds included), the figure the map's
   hexes add up. The PROVINCIAL rows do not always equal their municipalities plus the unassigned ones (Ceuta and
   Melilla are off by one to a few hundred in many months), so they only bound the sum: a province whose municipalities
-  add up to more than its PROVINCIAL row fails. `published` keeps the NACIONAL row (DECISIONS E136).
+  add up to more than its PROVINCIAL row fails. `published` keeps the NACIONAL row (DECISIONS E141).
 """
 
 from __future__ import annotations

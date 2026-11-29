@@ -354,7 +354,7 @@ Boletín map's week differs from its total by more than 0.5 hm³ or lies more th
 off is a NOTE, compared when the dates hold it), a placed point lies more than 2 km outside its basin, the dates are
 not Tuesdays a week apart, or a reservoir's `first`/`last` disagree with its values.
 
-**Spain's labour lenses** (group `prosperity`, after `home`; `pipeline/build/spain_trabajo.py`, DECISIONS E136–E139).
+**Spain's labour lenses** (group `prosperity`, after `home`; `pipeline/build/spain_trabajo.py`, DECISIONS E141–E144).
 The monthly two carry the latest month; their `domain` is fixed over every month (the 2nd–98th percentile of all the
 months' hex values) and written into the description, `period` is that month ("2026-10"), `national` Spain's rate
 then and `heading` the name with the month ("Paro registrado · octubre de 2026"), which the legend and the tooltip

@@ -10,10 +10,10 @@
   month's page): a sheet per province, `PARO <PROVINCIA>`, the municipality code in the first column and its total
   under `TOTAL`. That workbook leaves a zero blank (the same municipalities have 0 in the CSV the month before and the
   month after); its national sum is the published 3,888,137.
-* Since 2022 a figure under 5 is published as `<5`: it stays null, with its flag in `suppressed` (DECISIONS E136).
+* Since 2022 a figure under 5 is published as `<5`: it stays null, with its flag in `suppressed` (DECISIONS E141).
 
 The codes are the ones SEPE uses, which keep some municipalities that have since merged (Cesuras and Oza dos Ríos,
-Cerdedo and Cotobade): the builder maps them with pipeline/sources/es/data/municipios_cambios.csv (E139).
+Cerdedo and Cotobade): the builder maps them with pipeline/sources/es/data/municipios_cambios.csv (E144).
 """
 
 from __future__ import annotations

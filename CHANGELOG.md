@@ -14,8 +14,8 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   misma escala; la leyenda y el tooltip dicen el mes que pinta el mapa, el enlace guarda el mes (`periodo=2013-02`) y
   la escala de color es la misma en todos los meses. **Peso del salario**: la parte de la renta
   bruta que llega en salarios (ADRH del INE, 2024). **Salario medio** por provincia de residencia (AEAT, 2025; sin los
-  territorios forales). El consejero de Prosperidad enlaza las dos lentes mensuales desde su sección de paro (E136–E139,
-  A44, F55–F59).
+  territorios forales). El consejero de Prosperidad enlaza las dos lentes mensuales desde su sección de paro (E141–E144,
+  A47, F85–F89).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en
