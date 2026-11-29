@@ -26,7 +26,7 @@ from collections import Counter
 from pathlib import Path
 
 from ..core.geo import lonlat_scale, ring_area
-from ..core.lang import Text, tr
+from ..core.lang import Num, Text, tr
 from ..core.store import interim_dir, load_interim, web_dir as store_web_dir
 from ..sources.es import health_places as hp
 from ..sources.es.names import title_es
@@ -40,10 +40,7 @@ LENS_IDS = ("hospital", "urgent_care")
 CUTS = {"hospital": (30, 60), "urgent_care": (15, 30)}  # minutes: conventions of the map
 MAX_MIN = 300  # check: no municipality of Spain is five hours from a hospital by road
 FASTEST_KMH = 130  # check: no route beats the straight line at the motorway limit
-DETOUR_MIN = 0.98  # check: a route is at least this share of the straight line…
-SNAP_M = 500  # …less this, the router's walk from each point to its nearest road
 SNAP_S = 60  # check: and at FASTEST_KMH less this many seconds
-OUTSIDE_KM = 1.0  # check: no destination lies further than this outside its municipality
 KTH_WARN = 0.05  # check: WARN when more municipalities than this find their best at the K-th candidate
 ALL_DAY = " · 24 h"
 
@@ -53,8 +50,9 @@ class MissingRoutes(RuntimeError):
 
 
 def routes_index(rows: list[list]) -> dict[tuple, tuple | None]:
-    """{pair key: (metres, seconds), or None when the router found no road} from the interim's rows."""
-    return {hp.pair(r[:2], r[2:4]): (None if r[4] is None else (r[4], r[5])) for r in rows}
+    """{pair key: (metres, seconds), or None when the router found no road or the route stopped short} from the
+    interim's rows."""
+    return {(k := hp.pair(r[:2], r[2:4])): hp.route_value(k, r[4], r[5]) for r in rows}
 
 
 def municipal_best(origins: dict[str, tuple], places: list[tuple], routes: dict, k: int) -> dict[str, tuple | None]:
@@ -125,25 +123,28 @@ def cut_text(minutes_: int) -> str:
     return f"{minutes_} min" if minutes_ < 60 else f"{minutes_ // 60} h"
 
 
-def note(th: dict, year: int, extra: Text | str = "") -> Text:
+def note(th: dict, year: int, kmh: float | None, extra: Text | str = "") -> Text:
     a, b = (cut_text(m) for m in th["minutes"])
     sa, sb = (share_text(s) for s in th["share"])
     return tr(
         "El {sa} de los residentes (Padrón {year}, {na} personas) vive a más de {a} en coche y el {sb} ({nb}) a más "
         "de {b}. Los umbrales son del mapa. Son tiempos sin tráfico según el servicio de rutas de CartoCiudad (IGN), "
-        "no medidos, y cada municipio cuenta desde su capital. {extra}",
+        "no medidos, y cada municipio cuenta desde su capital; la mitad de esas rutas va a menos de {kmh} km/h de "
+        "media. {extra}",
         "{sa} of residents (Padrón {year}, {na} people) live more than {a} away by car and {sb} ({nb}) more than {b}. "
         "The thresholds are the map's. Times are without traffic as estimated by the CartoCiudad routing service "
-        "(IGN), not measured, and each municipality counts from its capital. {extra}",
-    ).format(sa=sa, sb=sb, a=a, b=b, na=th["people"][0], nb=th["people"][1], year=str(year), extra=extra).map(
-        lambda s, _: s.strip())
+        "(IGN), not measured, and each municipality counts from its capital; half of those routes average under "
+        "{kmh} km/h. {extra}",
+    ).format(sa=sa, sb=sb, a=a, b=b, na=th["people"][0], nb=th["people"][1], year=str(year), kmh=Num(kmh or 0, 0),
+             extra=extra).map(lambda s, _: s.strip())
 
 
 def lens_record(lens_id: str, values: list, names: list[str], labels: list, th: dict, stats: dict, text: dict) -> dict:
     return {
         "id": lens_id, "group": "life", "format": "duration", "scale": "linear", "higher_is": "bad", "ramp": RAMP,
         "unit": tr("minutos en coche", "minutes by car"), "touch_details": True, **text,
-        "null_label": tr("Sin ruta por carretera hasta un hospital", "No road route to a hospital"),
+        "null_label": tr("El servicio de rutas no encuentra camino hasta un hospital",
+                         "The routing service finds no way to a hospital"),
         "values": values, "names": names, "labels": labels, "thresholds": th, "stats": stats,
     }
 
@@ -166,15 +167,15 @@ def assemble(geoids: list[str], weights: list, munis: hp.Municipalities, pops: d
 
     hosp_min = {c: (minutes(b[0]) if b else None) for c, b in hb.items()}
     hosp_label = {c: b[2] for c, b in hb.items() if b}
-    urg_min, urg_label = {}, {}
+    urg_min, urg_label, urg_best = {}, {}, {}
     for c in origins:
-        options = [(minutes(b[0]), 0, b[2]) for b in (hb[c],) if b] + [(minutes(b[0]), 1, b[2]) for b in (pb[c],) if b]
+        options = [(minutes(b[0]), kind, b) for kind, b in ((0, hb[c]), (1, pb[c])) if b]
         if not options:
-            urg_min[c] = None
+            urg_min[c] = urg_best[c] = None
             continue
-        m, kind, i = min(options, key=lambda o: (o[0], -o[1]))  # a tie goes to the urgent care point
-        urg_min[c] = m
-        urg_label[c] = i if kind == 0 else len(h_names) + i
+        m, kind, b = min(options, key=lambda o: (o[0], -o[1]))  # a tie goes to the urgent care point
+        urg_min[c], urg_best[c] = m, b
+        urg_label[c] = b[2] if kind == 0 else len(h_names) + b[2]
 
     def stats(best: dict, k: int, placed: list[dict], values: dict) -> dict:
         no_route = sorted(munis.name[c] for c, v in values.items() if v is None)
@@ -208,7 +209,7 @@ def assemble(geoids: list[str], weights: list, munis: hp.Municipalities, pops: d
                 "without traffic. Each hospital is at its OpenStreetMap position, at its address as the CartoCiudad "
                 "geocoder finds it or, when neither finds it in its municipality, at the municipality's capital. "
                 "{spread}").format(n=len(hospitals), year=str(CNH_YEAR), k=hp.K_HOSPITAL, spread=SPREAD),
-            "note": note(th_h, year),
+            "note": note(th_h, year, median_kmh(hb)),
         })
 
     all_names = h_names + p_names
@@ -217,7 +218,7 @@ def assemble(geoids: list[str], weights: list, munis: hp.Municipalities, pops: d
     all_day = sum(1 for p in points if p["all_day"])
     urgent = lens_record(
         "urgent_care", hex_minutes(weights, geoids, urg_min), names, hex_labels(weights, geoids, label_of), th_u,
-        stats(pb, hp.K_URGENT, points, urg_min), {
+        {**stats(pb, hp.K_URGENT, points, urg_min), "median_kmh": median_kmh(urg_best)}, {
             "name": tr("Urgencias", "Urgent care"),
             "heading": tr("Urgencias más cercanas", "Nearest urgent care"),
             "icon": "l-urgent-care", "emoji": "🚑", "source": "sanidad_urgencias",
@@ -231,19 +232,20 @@ def assemble(geoids: list[str], weights: list, munis: hp.Municipalities, pops: d
                 "cada punto está en su dirección según el geocodificador de CartoCiudad o, si no la encuentra en su "
                 "municipio, en la capital del municipio. {spread}",
                 "Minutes by car from each municipality's capital to the nearest urgent care: one of the {n} "
-                "out-of-hours urgent care points of the Ministerio de Sanidad's catalogue (PAC, SUAP, CAC, SAR, "
+                "out-of-hours urgent care points of the Ministry of Health's catalogue (PAC, SUAP, CAC, SAR, "
                 "CUAP…; without the Saturday-morning ones) or a public general hospital of the Hospital lens, "
                 "whichever is closer. Time of the fastest road route to the {k} nearest points in a straight line, "
                 "as estimated by the CartoCiudad routing service (IGN), without traffic; each point is at its address "
                 "as the CartoCiudad geocoder finds it or, when it does not find it in its municipality, at the "
                 "municipality's capital. {spread}").format(n=len(points), k=hp.K_URGENT, spread=SPREAD),
-            "note": note(th_u, year, tr(
+            "note": note(th_u, year, median_kmh(urg_best), tr(
                 "La mayoría de estos puntos abre solo por la tarde, de noche y en fin de semana: {a} de {n} dicen "
                 "24 horas, y llevan «24 h» en su nombre.",
                 "Most of these points open only evenings, nights and weekends: {a} of {n} say 24 hours, and carry "
                 "«24 h» in their name.").format(a=all_day, n=len(points))),
         })
-    urgent["null_label"] = tr("Sin ruta por carretera hasta urgencias", "No road route to urgent care")
+    urgent["null_label"] = tr("El servicio de rutas no encuentra camino hasta urgencias",
+                              "The routing service finds no way to urgent care")
     return [hospital, urgent]
 
 
@@ -323,20 +325,28 @@ def check_lenses(by_id: dict) -> list[tuple[str, str]]:
     return out
 
 
-def check_routes(rows: list[list]) -> list[tuple[str, str]]:
-    """Routes no shorter than the straight line and no faster than FASTEST_KMH along it (less the snapping slack)."""
-    short, fast = [], []
+def check_routes(rows: list[list], routes: dict) -> list[tuple[str, str]]:
+    """Routes no faster than FASTEST_KMH along the straight line (less the snapping slack); the ones shorter than it
+    stopped short of their destination and must count as not found (`routes`, as the lenses read them)."""
+    short, used, fast = [], [], []
     for r in rows:
         if r[4] is None:
             continue
-        km = hp.straight_km((r[0], r[1], r[2], r[3]))
-        if r[4] < km * 1000 * DETOUR_MIN - SNAP_M:
+        key = hp.pair(r[:2], r[2:4])
+        km = hp.straight_km(key)
+        if hp.stops_short(key, r[4]):
             short.append(f"{r[:4]} {r[4]} m for {km:.1f} km")
-        if r[5] < km / FASTEST_KMH * 3600 - SNAP_S:
+            if routes.get(key) is not None:
+                used.append(short[-1])
+        elif r[5] < km / FASTEST_KMH * 3600 - SNAP_S:
             fast.append(f"{r[:4]} {r[5]} s for {km:.1f} km")
     out = []
     if short:
-        out.append(("FAIL", f"cartociudad_salud: {len(short)} routes shorter than the straight line, e.g. {short[:2]}"))
+        out.append(("NOTE", f"cartociudad_salud: {len(short)} routes stopped short of their destination (shorter than "
+                            f"the straight line), counted as not found: {short[:3]}"))
+    if used:
+        out.append(("FAIL", f"cartociudad_salud: {len(used)} routes shorter than the straight line are read as found, "
+                            f"e.g. {used[:2]}"))
     if fast:
         out.append(("FAIL", f"cartociudad_salud: {len(fast)} routes faster than {FASTEST_KMH} km/h in a straight line, "
                             f"e.g. {fast[:2]}"))
@@ -345,8 +355,8 @@ def check_routes(rows: list[list]) -> list[tuple[str, str]]:
 
 def check_places(munis: hp.Municipalities, placed: list[dict]) -> list[tuple[str, str]]:
     far = [f"{d.get('name') or d.get('centre')} ({d['municipality']}, {d['placed']})" for d in placed
-           if munis.outside_km(d["municipality"], d["lonlat"]) > OUTSIDE_KM]
-    return [("FAIL", f"{len(far)} destinations more than {OUTSIDE_KM:g} km outside their municipality: {far[:4]}")] \
+           if munis.outside_km(d["municipality"], d["lonlat"]) > hp.OUTSIDE_KM]
+    return [("FAIL", f"{len(far)} destinations more than {hp.OUTSIDE_KM:g} km outside their municipality: {far[:4]}")] \
         if far else []
 
 
@@ -365,8 +375,9 @@ def check(web_dir) -> list[tuple[str, str]]:
     own = Path(web_dir).resolve() == store_web_dir().resolve()
     if own and all((interim_dir() / f"{n}.json").exists() for n in SOURCES):
         munis = hp.Municipalities(load_interim("siane")["municipalities"])
-        hospitals, points, _, _ = destinations(munis)
-        out += check_routes(load_interim("cartociudad_salud")["routes"]) + check_places(munis, hospitals + points)
+        hospitals, points, routes, _ = destinations(munis)
+        out += check_routes(load_interim("cartociudad_salud")["routes"], routes) + check_places(munis,
+                                                                                             hospitals + points)
     else:
         out.append(("NOTE", "coverage lenses: interims not at hand, routes and destinations not checked"))
     if not any(lv == "FAIL" for lv, _ in out):

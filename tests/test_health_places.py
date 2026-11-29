@@ -60,6 +60,15 @@ def answer(muni="42173", lon=-2.46, lat=41.76, kind="portal", cid="x"):
     return {"type": kind, "muniCode": muni, "lat": lat, "lng": lon, "id": cid}
 
 
+class RouteValueTest(unittest.TestCase):
+    def test_short_routes_and_no_route_read_as_none(self):
+        k = hp.pair((0.0, 40.0), (0.0, 40.1))  # 11.1 km in a straight line
+        self.assertEqual(hp.route_value(k, 14000, 900), (14000, 900))
+        self.assertEqual(hp.route_value(k, 10500, 700), (10500, 700))  # within the snapping slack
+        self.assertIsNone(hp.route_value(k, 9000, 600))  # stopped short
+        self.assertIsNone(hp.route_value(k, None, None))
+
+
 class PlacingTest(unittest.TestCase):
     q = hp.query("Paseo Santa Bárbara S/N -", "Soria")
 
@@ -69,6 +78,20 @@ class PlacingTest(unittest.TestCase):
         placed, pending = hp.place_hospitals([hospital()], osm, {}, MUNIS)
         self.assertEqual((placed[0]["lonlat"], placed[0]["placed"]), ([-2.47, 41.72], "osm"))
         self.assertEqual(pending, set())
+
+    def test_osm_in_a_municipality_the_name_names(self):
+        # "Hospital Palma del Rio" is coded in Córdoba by the CNH: it moves to the municipality its name names
+        osm = [{"id": "way/3", "names": ["Hospital de Otro"], "lonlat": [-2.36, 41.72]}]
+        placed, pending = hp.place_hospitals([hospital(name="Hospital Comarcal de Otro")], osm, {}, MUNIS)
+        self.assertEqual((placed[0]["lonlat"], placed[0]["placed"], placed[0]["municipality"],
+                          placed[0]["cnh_municipality"], pending), ([-2.36, 41.72], "osm_named", "42001", "42173", set()))
+
+    def test_osm_elsewhere_not_named_is_not_taken(self):
+        osm = [{"id": "way/2", "names": ["Hospital Santa Bárbara"], "lonlat": [-2.36, 41.72]}]  # in Otro
+        placed, pending = hp.place_hospitals([hospital()], osm, {}, MUNIS)
+        self.assertEqual((placed[0]["placed"], placed[0]["municipality"]), ("capital", "42173"))
+        self.assertNotIn("cnh_municipality", placed[0])
+        self.assertEqual(pending, {hp.key("find", self.q)})
 
     def test_osm_name_too_different_goes_to_the_geocoder(self):
         osm = [{"id": "way/1", "names": ["Clínica del Carmen"], "lonlat": [-2.47, 41.72]}]
@@ -80,6 +103,12 @@ class PlacingTest(unittest.TestCase):
         geo = {hp.key("find", self.q): answer()}
         placed, pending = hp.place_hospitals([hospital()], [], geo, MUNIS)
         self.assertEqual((placed[0]["lonlat"], placed[0]["placed"], pending), ([-2.46, 41.76], "address", set()))
+
+    def test_answer_outside_its_own_outline_is_rejected(self):
+        # the geocoder labels a street 15 km away with the code it was asked for (Plaza de Fortuny, Viso del Marqués)
+        geo = {hp.key("find", self.q): answer(lon=-2.2, lat=41.75), hp.key("candidates", self.q): []}
+        placed, pending = hp.place_hospitals([hospital()], [], geo, MUNIS)
+        self.assertEqual((placed[0]["placed"], pending), ("capital", set()))
 
     def test_answer_in_another_municipality_is_rejected(self):
         geo = {hp.key("find", self.q): answer(muni="31157"), hp.key("candidates", self.q): [answer(muni="31157")]}

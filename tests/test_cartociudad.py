@@ -47,7 +47,7 @@ class TrimTest(unittest.TestCase):
 class ResumeTest(unittest.TestCase):
     def test_partial_jsonl_and_pending_pairs(self):
         o = (0.0, 0.0)
-        h_sites = [(0.1, 0.0), (0.2, 0.0), (0.3, 0.0), (0.4, 0.0)]
+        h_sites = [(0.1 * (n + 1), 0.0) for n in range(hp.K_HOSPITAL + 1)]  # one more than a batch
         p_sites = [(0.05, 0.0)]
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "01.jsonl"
@@ -60,7 +60,9 @@ class ResumeTest(unittest.TestCase):
             self.assertEqual(routes[hp.pair(o, h_sites[0])], (12000, 600))
             self.assertIsNone(routes[hp.pair(o, h_sites[1])])
             pending = cc.pending_routes({"01001": o}, h_sites, p_sites, routes)
-            self.assertEqual(pending, {hp.pair(o, h_sites[2]): "01001", hp.pair(o, p_sites[0]): "01001"})
+            # the rest of the first batch of hospitals (the first two are cached) and the point
+            want = {hp.pair(o, h): "01001" for h in h_sites[2:hp.K_HOSPITAL]} | {hp.pair(o, p_sites[0]): "01001"}
+            self.assertEqual(pending, want)
 
     def test_geocoded_of(self):
         lines = [{"k": "find|a", "a": None}, {"k": "candidates|a", "a": [], "err": 500}]

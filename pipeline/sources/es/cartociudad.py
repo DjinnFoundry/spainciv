@@ -96,8 +96,9 @@ def geocoded_of(lines: list[dict]) -> dict:
 
 
 def routes_of(lines: list[dict]) -> dict[tuple, tuple | None]:
-    """{pair key: (metres, seconds) or None when no road route}."""
-    return {hp.pair(r["o"], r["d"]): ((r["m"], r["s"]) if r["found"] else None) for r in lines}
+    """{pair key: (metres, seconds) or None when no road route or it stopped short} (health_places.route_value)."""
+    return {(k := hp.pair(r["o"], r["d"])): hp.route_value(k, r.get("m") if r["found"] else None, r.get("s"))
+            for r in lines}
 
 
 def geocode_url(request_key: str) -> str:

@@ -72,6 +72,10 @@ class AssembleTest(unittest.TestCase):
                          {"minutes": [30, 60], "share": [0.75, 0.0], "people": [300, 0], "residents": 400})
         self.assertEqual(self.urgent["thresholds"]["people"], [0, 0])
         self.assertIn("El 75,0 % de los residentes (Padrón 2025, 300 personas)", self.hospital["note"])
+        # median of 36 km/h (A, 3 km in 5 min) and 45 km/h (B, 30 km in 40 min)
+        self.assertIn("la mitad de esas rutas va a menos de 40 km/h de media", self.hospital["note"])
+        # urgent care: A goes to the hospital (5 min < 20), B to its point (2 km in 3 min, 40 km/h)
+        self.assertEqual(self.urgent["stats"]["median_kmh"], 38.0)
 
     def test_stats(self):
         s = self.hospital["stats"]
@@ -119,11 +123,25 @@ class CheckTest(unittest.TestCase):
 
     def test_routes(self):
         ok = [[-2.45, 41.75, -2.46, 41.76, 3000, 300]]
-        self.assertEqual(sh.check_routes(ok + [[0, 0, 1, 1, None, None]]), [])
+        rows = ok + [[0, 0, 1, 1, None, None]]
+        self.assertEqual(sh.check_routes(rows, sh.routes_index(rows)), [])
         too_fast = [[-2.45, 41.75, -1.45, 41.75, 90000, 1800]]  # 83 km in 30 min: 166 km/h
-        self.assertEqual([lv for lv, _ in sh.check_routes(too_fast)], ["FAIL"])
+        self.assertEqual([lv for lv, _ in sh.check_routes(too_fast, sh.routes_index(too_fast))], ["FAIL"])
+
+    def test_a_route_shorter_than_the_line_stopped_short(self):
         too_short = [[-2.45, 41.75, -1.45, 41.75, 50000, 5000]]  # 50 km of road for 83 km in a line
-        self.assertEqual([lv for lv, _ in sh.check_routes(too_short)], ["FAIL"])
+        routes = sh.routes_index(too_short)
+        self.assertIsNone(routes[hp.pair((-2.45, 41.75), (-1.45, 41.75))])  # read as not found…
+        self.assertEqual([lv for lv, _ in sh.check_routes(too_short, routes)], ["NOTE"])  # …and only noted
+        read_as_found = {hp.pair((-2.45, 41.75), (-1.45, 41.75)): (50000, 5000)}
+        self.assertIn("FAIL", [lv for lv, _ in sh.check_routes(too_short, read_as_found)])
+
+    def test_a_short_route_sends_the_municipality_to_its_next_candidate(self):
+        routes = dict(ROUTES)
+        routes[hp.pair(B, P1)] = None  # as if B's route to its point had stopped short
+        hospital, urgent = (pick_all(l, "es") for l in sh.assemble(GEOIDS, WEIGHTS, MUNIS, POPS, 2025, HOSPITALS,
+                                                                     POINTS, routes, 0))
+        self.assertEqual(urgent["values"][0], hospital["values"][0])  # B now goes to the hospital too
 
     def test_places_outside_their_municipality(self):
         far = [{**HOSPITALS[0], "lonlat": [-2.0, 41.75]}]

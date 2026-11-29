@@ -7,10 +7,15 @@ always agree on the destinations and the pairs.
   NGO or mutual-insurer hospitals whose concierto makes them part of the public network (RUP, substitute concierto).
 * **Urgent care points** (E167): every CatDUE point but the Saturday-morning ones (GS).
 * **Placing** (E168): a hospital goes to (1) an OpenStreetMap hospital in the same SIANE municipality whose name shares
-  at least JACCARD of its distinctive words, else (2) the CartoCiudad geocoder's best answer for "address,
-  municipality", when it is in that municipality and of a kind in GEO_TYPES, else (3) its first candidate in that
-  municipality (looked up by id when the candidate has no point), else (4) the municipality's capital. Urgent care
-  points start at (2). The geocoder ignores its own filters, so every answer is checked against the INE code.
+  at least JACCARD of its distinctive words, else (1b) one in another municipality of the same province whose name
+  shares as much and whose municipality the CNH name itself names ("Hospital Palma del Rio", coded in Córdoba; the
+  hospital then counts in that municipality and keeps the CNH's as `cnh_municipality`), else (2) the CartoCiudad
+  geocoder's best answer for "address, municipality", when it is in that municipality and of a kind in GEO_TYPES,
+  else (3) its first candidate in that municipality (looked up by id when the candidate has no point), else (4) the
+  municipality's capital. Urgent care points start at (2). The geocoder ignores its own filters, so every answer is
+  checked against the INE code and against the municipality's outline (within OUTSIDE_KM).
+* **Routes** that come back shorter than their straight line stopped at a road short of the destination: they count
+  as not found (`route_value`), like the pairs with no road at all.
 * **Candidates**: a municipality is routed from its SIANE capital to the K destination sites nearest in a straight
   line; if none of them is reachable by road (another island), to the next K, up to MAX_CANDIDATES.
 """
@@ -26,14 +31,17 @@ from ...core.geo import Shape, ShapeIndex, flat_km, lonlat_scale
 
 GEO_TYPES = ("portal", "callejero", "toponimo")  # geocoder answers precise enough to place a building
 JACCARD = 0.5  # share of distinctive name words an OSM hospital must share with the CNH's
-K_HOSPITAL = 3  # nearest hospitals routed per municipality
+K_HOSPITAL = 4  # nearest hospitals routed per municipality
 K_URGENT = 3  # nearest urgent care points routed per municipality
 MAX_CANDIDATES = 9  # batches of K up to this many before a municipality is left without a route
 PUBLIC_DEPENDENCIES = range(1, 9)  # INGESA, regional health services, other public bodies, Diputación, municipality…
 PUBLIC_AGREEMENTS = {"Red de utilización pública (RUP)", "Concierto sustitutorio"}
 GENERAL = "C11"  # CNH class: general hospitals
 SATURDAY = "GS"  # CatDUE «guardias de sábado»: Saturday mornings only
-METHODS = ("osm", "address", "street", "capital")
+METHODS = ("osm", "osm_named", "address", "street", "capital")
+OUTSIDE_KM = 1.0  # a geocoder answer further than this outside its municipality's outline is not taken
+DETOUR_MIN = 0.98  # a route is at least this share of the straight line…
+SNAP_M = 500  # …less this, the router's walk from each point to its nearest road; a shorter one stopped short
 # Words that say what a place is, not which one: left out of the name match.
 GENERIC = {
     "hospital", "hospitalario", "hospitalaria", "hospitales", "clinica", "clinic", "clinico", "universitario",
@@ -108,19 +116,22 @@ def key(ep: str, q: str) -> str:
     return f"{ep}|{q}"
 
 
-def _point(answer: dict | None, code: str) -> tuple[float, float] | None:
+def _point(answer: dict | None, code: str, munis: Municipalities) -> tuple[float, float] | None:
+    """An answer's point when it is precise, says it is in `code` and lies within OUTSIDE_KM of its outline (the
+    geocoder can label a street of another town with the code it was asked for)."""
     if answer and answer.get("muniCode") == code and answer.get("type") in GEO_TYPES and answer.get("lat"):
-        return (round(answer["lng"], 5), round(answer["lat"], 5))
+        p = (round(answer["lng"], 5), round(answer["lat"], 5))
+        return p if munis.outside_km(code, p) <= OUTSIDE_KM else None
     return None
 
 
-def geocode(q: str, code: str, geocoded: dict) -> tuple[tuple | None, str | None, str | None]:
+def geocode(q: str, code: str, geocoded: dict, munis: Municipalities) -> tuple[tuple | None, str | None, str | None]:
     """Steps (2) and (3) for one query in municipality `code`: (lon/lat, method, None) when placed, (None, None,
     request key) when an answer is still to be fetched, (None, None, None) when the geocoder has nothing usable."""
     k = key("find", q)
     if k not in geocoded:
         return None, None, k
-    if p := _point(geocoded[k], code):
+    if p := _point(geocoded[k], code, munis):
         return p, "address", None
     k = key("candidates", q)
     if k not in geocoded:
@@ -128,25 +139,28 @@ def geocode(q: str, code: str, geocoded: dict) -> tuple[tuple | None, str | None
     cand = next((c for c in geocoded[k] or [] if c.get("muniCode") == code and c.get("type") in GEO_TYPES), None)
     if cand is None:
         return None, None, None
-    if p := _point(cand, code):
+    if p := _point(cand, code, munis):
         return p, "street", None
     k = key("find_id", f"{cand['id']}|{cand['type']}")
     if k not in geocoded:
         return None, None, k
-    p = _point(geocoded[k], code)
+    p = _point(geocoded[k], code, munis)
     return (p, "street", None) if p else (None, None, None)
 
 
 def _place(dests: Iterable[tuple[dict, str, str, tuple | None]], geocoded: dict, munis: Municipalities):
-    """[(dest, code, query, osm lon/lat or None)] → (placed [{**dest, lonlat, placed}], pending request keys)."""
+    """[(dest, code, query, (osm lon/lat, method, municipality) or None)] → (placed [{**dest, lonlat, placed}],
+    pending request keys)."""
     out, pending = [], set()
     for d, code, q, osm in dests:
         if code not in munis.centre:
             continue  # a municipality SIANE does not have (merged or new): nothing to place it in
         if osm:
-            p, how, wait = osm, "osm", None
+            (p, how, where), wait = osm, None
+            if where != code:
+                d = {**d, "municipality": where, "cnh_municipality": code}
         else:
-            p, how, wait = geocode(q, code, geocoded)
+            p, how, wait = geocode(q, code, geocoded, munis)
         if wait:
             pending.add(wait)
         if p is None:
@@ -155,15 +169,28 @@ def _place(dests: Iterable[tuple[dict, str, str, tuple | None]], geocoded: dict,
     return out, pending
 
 
-def osm_match(h: dict, osm_in: dict[str, list[dict]]) -> tuple | None:
-    """The position of the OSM hospital of h's municipality whose names best share h's distinctive words (≥ JACCARD)."""
-    mine = name_tokens(h["name"])
+def _best_osm(mine: set[str], osm: Iterable[dict]) -> dict | None:
+    """The OSM hospital whose names best share the distinctive words `mine` (≥ JACCARD; a tie keeps the first)."""
     best, score = None, JACCARD
-    for o in osm_in.get(h["municipality"], []):
+    for o in osm:
         s = max(jaccard(mine, name_tokens(n)) for n in o["names"])
         if s >= score and (best is None or s > score):
             best, score = o, s
-    return tuple(best["lonlat"]) if best else None
+    return best
+
+
+def osm_match(h: dict, osm_in: dict[str, list[dict]], munis: Municipalities) -> tuple | None:
+    """(lon/lat, method, municipality) of h's OSM hospital: one of its own municipality (step 1), else one of another
+    municipality of its province that h's name names (step 1b: the CNH code is wrong or older than SIANE). None if
+    neither matches."""
+    mine, code = name_tokens(h["name"]), h["municipality"]
+    if best := _best_osm(mine, osm_in.get(code, [])):
+        return tuple(best["lonlat"]), "osm", code
+    named = [c for c in osm_in if c[:2] == code[:2] and c != code and name_tokens(munis.name[c]) <= mine
+             and name_tokens(munis.name[c])]
+    if best := _best_osm(mine, (dict(o, at=c) for c in sorted(named) for o in osm_in[c])):
+        return tuple(best["lonlat"]), "osm_named", best["at"]
+    return None
 
 
 def osm_by_municipality(osm: list[dict], munis: Municipalities) -> dict[str, list[dict]]:
@@ -178,7 +205,7 @@ def place_hospitals(hospitals: list[dict], osm: list[dict], geocoded: dict, muni
     """The public general hospitals, placed (steps 1–4). Returns (placed, pending geocoder requests)."""
     osm_in = osm_by_municipality(osm, munis)
     return _place(((h, h["municipality"], query(h["address"], munis.name.get(h["municipality"], "")),
-                    osm_match(h, osm_in)) for h in public_hospitals(hospitals)), geocoded, munis)
+                    osm_match(h, osm_in, munis)) for h in public_hospitals(hospitals)), geocoded, munis)
 
 
 def place_points(points: list[dict], geocoded: dict, munis: Municipalities):
@@ -237,6 +264,18 @@ def best_route(origin, ranked: list[int], places: list[tuple], routes: dict, k: 
 
 def straight_km(route_key: tuple) -> float:
     return flat_km(route_key[:2], route_key[2:])
+
+
+def stops_short(route_key: tuple, metres: float) -> bool:
+    """A route shorter than its straight line (less the snapping slack) ended at a road short of its destination (a
+    point the router's network does not reach, Playa Blanca in Yaiza)."""
+    return metres < straight_km(route_key) * 1000 * DETOUR_MIN - SNAP_M
+
+
+def route_value(route_key: tuple, metres: float | None, seconds: float | None) -> tuple | None:
+    """A cached route as best_route reads it: (metres, seconds), or None when the router found no road or the route
+    stopped short."""
+    return None if metres is None or stops_short(route_key, metres) else (metres, seconds)
 
 
 def implied_kmh(metres: float, seconds: float) -> float:
