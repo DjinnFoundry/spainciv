@@ -291,22 +291,24 @@ Their interim files: `bdn_especies.json` = `{"period": [2013, 2018], "grid": "EE
 
 **Livestock lenses** (Spain, `pipeline/build/spain_livestock.py`, DECISIONS E151, F60), in group `land`, source
 `ine_censo_agrario`, with the same `note` (census day, largest-parcel rule, why comarcas, what UGT measure) and
-`touch_details`. A hex takes the agricultural comarca of its municipality; Ceuta and Melilla, which INE hides, are null
-on both and `null_label` names them. Both carry `names` = one per comarca in code order, "Terra Chá (Lugo): 61,8
-UGT/km²; bovino 86 %" and "Terra Chá (Lugo): bovino 86 % de las UGT"; `livestock` holds the `labels` and
-`livestock_main` reads them through `labels_from`.
+`touch_details`. A hex takes the agricultural comarca of its municipality, which only decides its colour; Ceuta and
+Melilla, which INE hides, and a comarca with no UGT are null on both and `null_label` names them. Both carry `names` =
+one per comarca in code order, "Comarca agraria de Terra Chá (Lugo): bovino 86 %" and "Comarca agraria de Terra Chá
+(Lugo): bovino 86 % de las UGT" (English "Terra Chá agricultural comarca (Lugo): …"; just the place where the value is
+null, and no province where it has the comarca's name); `livestock` holds the `labels` and `livestock_main` reads them
+through `labels_from`.
 
 | id | format | unit | higher_is | notes |
 |---|---|---|---|---|
-| `livestock` | `float`, `decimals` 1, `log` | UGT por km² / livestock units (LU) per km² | `neutral` | the comarca's UGT (six species) ÷ (its hexes × 1.5·√3·r²); `national` = all the UGT shown ÷ those comarcas' hexes (32.7); `check` fails a negative or non-number value and a Σ value × hex area more than 0.1 % away from the census's UGT |
+| `livestock` | `float`, `decimals` 1, `log` | unidades ganaderas (UGT) por km² / livestock units (LU) per km² | `neutral` | the comarca's UGT (six species) ÷ its area (`comarca_areas`: the SIANE polygons of its municipalities in the map's equal-area km); `national` = all the UGT shown ÷ the area of the comarcas with figures (32.9); `check` fails a negative or non-number value, a comarca with more than one value, and a Σ comarca value × comarca area more than 0.1 % away from the census's UGT |
 | `livestock_main` | `category` | species with the most LU in the comarca | `neutral` | 6 categories (`bovino`, `ovino`, `caprino`, `porcino`, `aves`, `conejas`), domain `[0, 5]`, a tie to the first; null with no UGT; `hide_empty`; `check` fails an index out of range and a hex whose category is not its comarca's |
 
 Its interim file: `ine_censo_agrario.json` = `{"comarca_of": {INE municipality code: comarca code}, "comarcas":
 {"0401": {"name": "Los Vélez", "livestock": {"bovino"|"ovino"|"caprino"|"porcino"|"aves"|"conejas"|"colmenas"|"equinos":
 {"holdings": int, "heads": int, "ugt": int}}}, "5101": {"name": "Ceuta", "livestock": null}}}` (vintage "Censo Agrario
 2020 (INE)"). `process()` fails if a comarca of `comarca_of` has no rows, a comarca lacks a species or is hidden only in
-part, there are fewer than 300 comarcas, or the comarcas of a species and measure add up to more than one unit per
-comarca away from the "Total Nacional" row.
+part, there are fewer than 300 comarcas, or the comarcas of a species and measure add up to more than 0.1 % of the "Total
+Nacional" row plus 20 units away from it (and never more than one unit per comarca).
 
 **Spain's longevity lenses** (group `longevity`, right after `life`; `pipeline/build/spain_longevity.py`, DECISIONS
 E107–E108). The census counts (`ine_censo_edad`, INE table 65034) are pooled per hex before dividing: each municipality
@@ -1011,8 +1013,8 @@ Not loaded by the map: `pipeline/play.py` makes the Unciv downloads and pages fr
 `starts`…). Written with `write_web`, so its texts go in Spanish and `unciv.en.json` holds the English.
 
 `summary.horse_density` and `summary.cattle_density` are the census cut-offs (DECISIONS E61, E152),
-`horse_comarcas` and `cattle_comarcas` the comarcas that pass them, `cattle_comarca_tiles` the cattle tiles those
-comarcas got after the beef PGIs.
+`horse_comarcas` and `cattle_comarcas` the comarcas that pass them (heads per km² of the comarca), `cattle_comarca_tiles`
+the cattle tiles those comarcas got, placed after every other resource on the tiles still free.
 
 `summary.fire_season` (`pipeline/build/spain_unciv_fire.py`, DECISIONS E95):
 

@@ -7,13 +7,14 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 
 ### Añadido
 - Lentes **Ganadería** y **Ganado principal** en Territorio, del Censo Agrario 2020 del INE por comarca agraria. La
-  primera da las unidades ganaderas (UGT) por km² (España, 32,7; arriba, Urgel, Segriá y Osona); la segunda, la
-  especie con más UGT: porcino en 2.495 hexágonos, bovino en 1.979, ovino en 759. El tooltip nombra la comarca y da
-  qué parte de las UGT es de esa especie. Por comarca y no por municipio porque el INE oculta un cuarto de los
+  primera da las unidades ganaderas (UGT) por km² de la comarca (España, 32,9; arriba, Urgel, Segriá y Osona); la
+  segunda, la especie con más UGT: porcino en 2.495 hexágonos, bovino en 1.979, ovino en 759. El tooltip nombra la
+  comarca y da qué parte de las UGT es de esa especie. Por comarca y no por municipio porque el INE oculta un cuarto de los
   municipios. Ceuta y Melilla salen sin dato, como las publica el INE (E151, F60).
 - Unciv: el ganado va también a las comarcas con al menos 3 veces la densidad de bovinos de España, y el mapa pasa de
-  5 a 13 casillas de ganado, en Salamanca y la dehesa extremeña. El norte sigue sin ganado: Unciv solo lo deja en
-  pradera (E152).
+  5 a 15 casillas de ganado, en Salamanca y la dehesa extremeña. El norte sigue sin ganado: Unciv solo lo deja en
+  pradera. Las comarcas del censo (caballos y ganado) se colocan después de los demás recursos y miden su densidad
+  sobre la superficie de la comarca (E152).
 - «Adivina el hexágono»: la pista 2 dice el ganado principal de la comarca (E153).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
