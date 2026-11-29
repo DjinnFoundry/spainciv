@@ -284,6 +284,15 @@ const RAW = {
       T('M9.9 7h4.2c-.5.9-1.2 1.6-2.1 2.4-.9-.8-1.6-1.5-2.1-2.4Z'),
     ],
   },
+  'l-pop-projection': {
+    bg: '#2f4a6b',
+    paths: [
+      // a person and a trend line that goes on past today (the projected population, ext/proyecciones)
+      ...PERSON_A,
+      S('M13.6 19.2l2.6-3.4', 1.8), TS('M16.2 15.8l2.2 1.4 3.2-6.6', 1.8),
+      F('M22.4 8.2l.4 4.1-3.4-1.6Z'),
+    ],
+  },
   'l-foreign-born': {
     bg: '#245d7a',
     paths: [

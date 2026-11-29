@@ -427,9 +427,11 @@ body.sn-open #minimap-wrap, body.sn-open .minimap-toggle { display: none; }
 .pj-time { display: flex; align-items: center; gap: 6px; }
 .pj-time .tl-slider { flex: 1; min-width: 0; margin: 0; }
 .pj-spain { margin: 0; }
+.pj-place { margin: 8px 0 0; }
 .pj-shade { fill: rgba(201,164,92,.12); }
 .pj-line { fill: none; stroke-width: 1; opacity: .75; }
 .pj-fertility, .pj-both { stroke: #9a8f7a; }
+.pj-line.pj-fertility, .pj-line.pj-both { opacity: .45; } /* behind the migration ones, which the table lists */
 .pj-migration { stroke: #6ab0ca; }
 .pj-migration_zero { stroke-dasharray: 3 2; }
 .pj-line.pj-central { stroke: var(--gold-bright); stroke-width: 2.2; opacity: 1; }

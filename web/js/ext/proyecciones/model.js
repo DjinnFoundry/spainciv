@@ -33,20 +33,27 @@ const round = (x) => Math.round(x * 1e6) / 1e6;
 /** The colour domain of a measure, the same in every year: ±the largest change of any province in any year
  *  (symmetric, so no change sits in the middle of the diverging ramp), or [lowest, highest] share aged 65+. */
 export function fixedDomain(doc, measure) {
-  const all = doc.provinces.flatMap((p) => doc.years.map((_, yi) => measureOf(p, yi, measure)));
+  const [lo, hi] = range(doc, measure);
   if (measure === "change") {
-    const m = up(Math.max(...all.map(Math.abs)));
+    const m = up(Math.max(-lo, hi));
     return [round(-m), round(m)];
   }
-  return [round(down(Math.min(...all))), round(up(Math.max(...all)))];
+  return [round(down(lo)), round(up(hi))];
 }
 
-/** The `n` provinces that grow most in year index yi and the `n` that shrink most (that grow least, when fewer than n
- *  shrink), as province indices; ties go by name. `shrinking` counts the provinces that lose people. */
-export function ranking(doc, yi, n, names) {
+/** [lowest, highest] value of a measure over every province and year. */
+export function range(doc, measure) {
+  const all = doc.provinces.flatMap((p) => doc.years.map((_, yi) => measureOf(p, yi, measure)));
+  return [Math.min(...all), Math.max(...all)];
+}
+
+/** The `n` provinces highest and the `n` lowest on a measure in year index yi, as province indices; ties go by name.
+ *  For "change", the ones that grow most and shrink most (that grow least, when fewer than n shrink), and `shrinking`
+ *  counts the provinces that lose people; for "old65", the highest and lowest shares aged 65+. */
+export function ranking(doc, yi, n, names, measure = "change") {
   const ks = doc.provinces.map((_, k) => k);
-  const by = (sign) => (a, b) => sign * (change(doc.provinces[b], yi) - change(doc.provinces[a], yi))
-    || names[a].localeCompare(names[b]);
+  const v = (k) => measureOf(doc.provinces[k], yi, measure);
+  const by = (sign) => (a, b) => sign * (v(b) - v(a)) || names[a].localeCompare(names[b]);
   const grow = [...ks].sort(by(1)).slice(0, n);
   const shrink = [...ks].sort(by(-1)).slice(0, n);
   return { grow, shrink, shrinking: ks.filter((k) => change(doc.provinces[k], yi) < 0).length };
@@ -55,18 +62,19 @@ export function ranking(doc, yi, n, names) {
 /** A signed whole number: "+8.738", "−7.390". */
 export const signedInt = (n) => `${n < 0 ? "−" : "+"}${int(Math.abs(n))}`;
 
-/** The tooltip line of a place (province index k, or "nation") in year index yi, for a measure. */
-export function tipLine(doc, k, yi, measure, name) {
+/** What a place (province index k, or "nation") has in year index yi, for a measure: the tooltip's text after the
+ *  name, and the dock's line of the province picked on the map. */
+export function tipBody(doc, k, yi, measure) {
   const p = k === "nation" ? doc.nation : doc.provinces[k];
   const y0 = doc.years[0], y = doc.years[yi];
-  let body;
   if (measure === "old65") {
-    body = yi === 0 ? t("proy.tip.oldBase", { share: pct(p.old65[0], 1), from: y0 })
+    return yi === 0 ? t("proy.tip.oldBase", { share: pct(p.old65[0], 1), from: y0 })
       : t("proy.tip.old", { from: y0, to: y, a: pct(p.old65[0], 1), b: pct(p.old65[yi], 1) });
-  } else {
-    body = yi === 0 ? t("proy.tip.popBase", { pop: int(p.total[0]), from: y0 })
-      : t("proy.tip.pop", { a: int(p.total[0]), b: int(p.total[yi]), from: y0, to: y, change: signedPct(change(p, yi), 1),
-        spain: signedInt(p.spain_born[yi] - p.spain_born[0]), abroad: signedInt(p.abroad[yi] - p.abroad[0]) });
   }
-  return t("proy.tip", { name, body });
+  return yi === 0 ? t("proy.tip.popBase", { pop: int(p.total[0]), from: y0 })
+    : t("proy.tip.pop", { a: int(p.total[0]), b: int(p.total[yi]), from: y0, to: y, change: signedPct(change(p, yi), 1),
+      spain: signedInt(p.spain_born[yi] - p.spain_born[0]), abroad: signedInt(p.abroad[yi] - p.abroad[0]) });
 }
+
+/** The tooltip line of a place in year index yi, for a measure: its name, tipBody() and the caveat. */
+export const tipLine = (doc, k, yi, measure, name) => t("proy.tip", { name, body: tipBody(doc, k, yi, measure) });

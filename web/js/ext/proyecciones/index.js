@@ -1,13 +1,15 @@
 // INE's population projections by province, on a map whose data has proyecciones.json (Spain; DECISIONS E196, A60).
 //
 //   lenses "proyeccion_poblacion" (each hex takes its province's change in population from the first year to the
-//     chosen one, on the advisors' diverging growth ramp) and "proyeccion_mayores" (its province's share aged 65+, on
-//     the ramp of the mean-age lens), after foreign_born in the picker; their names carry the year; each domain is
-//     fixed over every province and year, so a colour is the same number in every year
+//     chosen one, signed, on the advisors' diverging growth ramp) and "proyeccion_mayores" (its province's share aged
+//     65+, on the ramp of the mean-age lens), after foreign_born in the picker; the picker shows their plain names, the
+//     legend and the tooltip their headings with the year; each domain is fixed over every province and year, so a
+//     colour is the same number in every year
 //   mode "proyecciones" (app/lensPanel.js: opens and closes with either lens): the left dock with INE's caveat, the
 //     year (slider, ‹ ›; PageUp / PageDown step five years), the view switch, on phones the lens's colour key, Spain in
-//     that year, the provinces that grow and shrink most (hover rings them, a click flies to them), Spain's eight INE
-//     scenarios to the edition's last year and the migration INE assumes
+//     that year, the province picked on the map (a tap on a phone shows it here instead of the province panel), the
+//     provinces highest and lowest on the view's measure (hover rings them, a click flies to them), Spain's eight INE
+//     scenarios to the edition's last year and the migration INE assumes in the central one
 //   URL hash: #lens=proyeccion_poblacion&horizonte=2035; no horizonte (or one that is not a year) = the last
 //     provincial year, a year outside the provincial years is clamped to them
 // proyecciones.json loads the first time the panel opens. A year change repaints with refreshLens() only (A18 and A26
@@ -44,8 +46,8 @@ export function install(app) {
   const empty = () => new Array(owner.length).fill(null);
   const common = { group: after.group, format: "pct", decimals: 1, scale: "linear", higher_is: "neutral",
     source: "ine_proyecciones", values: empty() };
-  const popLens = { ...common, id: POP, name: t("proy.pop.name"), icon: "l-people", emoji: "📈", unit: t("proy.pop.unit"),
-    domain: [-0.1, 0.1], ramp: GROWTH_RAMP, description: t("proy.pop.desc") };
+  const popLens = { ...common, id: POP, name: t("proy.pop.name"), icon: "l-pop-projection", emoji: "📈", unit: t("proy.pop.unit"),
+    format: "signed_pct", domain: [-0.1, 0.1], ramp: GROWTH_RAMP, description: t("proy.pop.desc") };
   const oldLens = { ...common, id: OLD, name: t("proy.old.name"), icon: age.icon, emoji: "🧓", unit: t("proy.old.unit"),
     domain: [0, 1], ramp: age.ramp, description: t("proy.old.desc") };
   app.addLens(popLens, { after: after.id });
@@ -58,6 +60,7 @@ export function install(app) {
   let painted = null; // the year index the lenses hold
   let committed = null; // the year in the URL, set by a manual change (null = the last provincial year)
   let el = {}, mark = null, token = 0;
+  let place = null; // the province picked on the map, shown in the dock (null = none)
   let paintTimer = 0, paintRaf = 0, lastPaint = 0;
 
   const last = () => years.length - 1;
@@ -75,7 +78,7 @@ export function install(app) {
       Object.assign(lens, {
         values: M.hexValues(owner, doc.provinces, yi, m), labels,
         names: names.map((name, k) => M.tipLine(doc, k, yi, m, name)),
-        name: t(lens === popLens ? "proy.pop.nameYear" : "proy.old.nameYear", { year }),
+        heading: t(lens === popLens ? "proy.pop.heading" : "proy.old.heading", { from: years[0], year }),
       });
     }
     if (refresh && ours(app.state.lens)) app.refreshLens();
@@ -99,7 +102,6 @@ export function install(app) {
 
   const panel = lensPanel(app, [popLens, oldLens], {
     mode: MODE, label: t("proy.title.plain"),
-    pick: () => fromHash() ?? popLens, // a link's lens, when its year opens the panel before lensPanel applies the lens
     open(dock) {
       message(dock, "proy.loading");
       load(++token);
@@ -110,14 +112,26 @@ export function install(app) {
       cancelAnimationFrame(paintRaf);
       unmark();
       el = {};
+      place = null;
       committed = null; // opened again from the picker, the projection starts at the last provincial year
       if (doc && yi !== last()) {
         yi = last();
-        paint(false); // the picker names the lenses with the year they will open at; the lens is leaving, no repaint
+        paint(false); // the headings get the year the lenses will open at; the lens is leaving, no repaint
       }
     },
   });
-  app.on("lens", (l) => { if (ours(l)) updateView(); });
+  app.on("lens", (l) => { if (ours(l)) render(); });
+
+  // A click on a province (not a city) shows its line in the dock; on a phone the tap is ours, as the province panel
+  // would cover the dock and has no projection.
+  app.on("mapclick", (ev) => {
+    if (app.mode !== MODE || !doc || ev.state == null || ev.city || ev.layer) return false;
+    place = ev.state;
+    renderPlace();
+    if (ev.pointerType === "mouse") return false;
+    el.place?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+    return true;
+  });
 
   async function load(my) {
     const data = doc || await app.loadData(FILE).catch(() => null);
@@ -128,6 +142,8 @@ export function install(app) {
       years = doc.years;
       popLens.domain = M.fixedDomain(doc, "change");
       oldLens.domain = M.fixedDomain(doc, "old65");
+      const [loss, gain] = M.range(doc, "change");
+      if (-loss < gain) popLens.description = `${t("proy.pop.desc")} ${t("proy.pop.descPale", { loss: pct(-loss, 1), gain: pct(gain, 1) })}`;
     }
     yi = committed == null ? last() : indexOf(committed);
     committed = committed == null ? null : years[yi];
@@ -199,6 +215,7 @@ export function install(app) {
       <h3 class="tl-h3">${esc(t("proy.spain"))}</h3>
       <p class="pj-spain"></p>
       <p class="muted pj-start" hidden>${esc(t("proy.start", { from: years[0] }))}</p>
+      <p class="pj-place"></p>
       ${list("pj-grow")}
       ${list("pj-shrink")}
       <h3 class="tl-h3">${esc(t("proy.migration"))}</h3>
@@ -214,7 +231,7 @@ export function install(app) {
     const q = (s) => dock.querySelector(s);
     el = { title: q(".lens-panel-head h2"), y: q(".pj-y"), slider: q(".tl-slider"), prev: q(".tl-prev"), next: q(".tl-next"),
       spain: q(".pj-spain"), start: q(".pj-start"), growH: q(".pj-grow-h"), grow: q(".pj-grow"), shrinkH: q(".pj-shrink-h"),
-      shrink: q(".pj-shrink"), cursor: q(".pj-cursor"), scen: q(".pj-scen"), flows: q(".pj-flows") };
+      shrink: q(".pj-shrink"), place: q(".pj-place"), cursor: q(".pj-cursor"), scen: q(".pj-scen"), flows: q(".pj-flows") };
     el.slider.oninput = () => setYear(+el.slider.value, { final: false });
     el.slider.onchange = () => setYear(+el.slider.value, { commit: true });
     el.slider.onkeydown = (e) => {
@@ -243,12 +260,22 @@ export function install(app) {
     }
   }
 
-  const item = (k) => {
+  const item = (old) => (k) => {
     const p = doc.provinces[k];
+    const row = old ? t(yi ? "proy.rowOld" : "proy.rowOld0", { a: pct(p.old65[0], 1), b: pct(p.old65[yi], 1), from: years[0] })
+      : t("proy.row", { change: signedPct(M.change(p, yi), 1), a: int(p.total[0]), b: int(p.total[yi]) });
     return `<li><button type="button" class="dk-item" data-k="${k}" title="${esc(t("proy.show"))}">
       <b class="dk-name">${esc(names[k])}</b>
-      <span class="dk-when">${esc(t("proy.row", { change: signedPct(M.change(p, yi), 1), a: int(p.total[0]), b: int(p.total[yi]) }))}</span></button></li>`;
+      <span class="dk-when">${esc(row)}</span></button></li>`;
   };
+
+  // The picked province on the active lens's measure, or how to pick one.
+  function renderPlace() {
+    if (!el.place) return;
+    el.place.classList.toggle("muted", place == null);
+    el.place.innerHTML = place == null ? esc(t(app.isMobile?.() ? "proy.place.how.touch" : "proy.place.how"))
+      : `<b>${esc(names[place])}</b>: ${esc(M.tipBody(doc, place, yi, measure(app.state.lens)))}`;
+  }
 
   function render() {
     if (!panel.dock || !doc || !el.slider) return;
@@ -265,16 +292,19 @@ export function install(app) {
       da: M.signedInt(n.abroad[yi] - n.abroad[0]), share: pct(n.old65[yi], 1), base: pct(n.old65[0], 1) };
     el.spain.innerHTML = ["proy.spainTotal", "proy.spainBorn", "proy.spainOld"]
       .map((key) => `<span>${esc(t(first ? `${key}0` : key, vars))}</span>`).join("<br>");
-    el.start.hidden = !first;
-    for (const x of [el.growH, el.grow, el.shrinkH, el.shrink]) x.hidden = first;
-    if (!first) {
-      const r = M.ranking(doc, yi, TOP, names);
-      el.growH.textContent = t("proy.grow", { year });
-      el.shrinkH.textContent = r.shrinking >= TOP ? t("proy.shrink", { year })
+    // The lists rank the view's measure: the change since the first year (none in it), or the share aged 65+.
+    const old = app.state.lens === oldLens, noLists = first && !old;
+    el.start.hidden = !noLists;
+    for (const x of [el.growH, el.grow, el.shrinkH, el.shrink]) x.hidden = noLists;
+    if (!noLists) {
+      const r = M.ranking(doc, yi, TOP, names, old ? "old65" : "change");
+      el.growH.textContent = t(old ? "proy.oldHigh" : "proy.grow", { year });
+      el.shrinkH.textContent = old ? t("proy.oldLow", { year }) : r.shrinking >= TOP ? t("proy.shrink", { year })
         : t("proy.growLeast", { year, n: r.shrinking, count: int(r.shrinking) });
-      el.grow.innerHTML = r.grow.map(item).join("");
-      el.shrink.innerHTML = r.shrink.map(item).join("");
+      el.grow.innerHTML = r.grow.map(item(old)).join("");
+      el.shrink.innerHTML = r.shrink.map(item(old)).join("");
     }
+    renderPlace();
     const x = cx(year).toFixed(1);
     el.cursor.setAttribute("x1", x);
     el.cursor.setAttribute("x2", x);
