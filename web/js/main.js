@@ -21,6 +21,7 @@ import { initShare } from "./app/share.js";
 import { setCountry, applyCountryChrome, country } from "./app/country.js";
 import { loadData } from "./app/data.js";
 import { flyToCells } from "./app/flyToCells.js";
+import { linkedLens } from "./app/linkedLens.js";
 import { initHelp } from "./app/help.js";
 import { t, translatePage } from "./i18n.js";
 
@@ -734,13 +735,7 @@ async function main() {
     return w.raw.states.findIndex((st, i) => (states?.[i]?.name || st.name || "").toLowerCase() === name);
   }
   let stateHashRef = null; // {idx, raw}: the form of the #state value the current selection came from
-  // Until the extensions have installed, a link's lens that one of them adds stays in the URL: a write made meanwhile
-  // (the camera, the language key) would drop it before the extension reads it.
-  let extensionsReady = false;
-  const linkedLens = () => {
-    const id = extensionsReady ? null : url.value("lens");
-    return id && !lensById.has(id) ? id : null;
-  };
+  let extensionsReady = false; // until then, a link's lens that an extension adds stays in the URL (app/linkedLens.js)
   const url = createHashState({
     // A flight is not "busy": read() reports its destination. Pans and wheel zooms are, until they settle.
     busy: () => cam.moving && !cam.flight && !held.size,
@@ -750,7 +745,7 @@ async function main() {
           state: stateHashRef && stateHashRef.idx === state.selectedState ? stateHashRef.raw : w.raw.states[state.selectedState]?.fips,
         } : {};
       return {
-        lens: state.lens?.id || linkedLens(),
+        lens: state.lens?.id || linkedLens(url.value("lens"), lensById, extensionsReady),
         ...sel,
         // at = [x km, y km, log2(scale / home-fit scale)]; during a flight, where it will land.
         at: userMoved ? (cam.flight ? [cam.flight.x1, cam.flight.y1, Math.log2(cam.flight.s1 / fitScale())]

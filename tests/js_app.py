@@ -1,7 +1,9 @@
 """A stand-in for main.js's app on Spain's data, to drive a lens-panel extension (web/js/ext/<name>/index.js) in node:
 the real hash state, modes and events of app/api.js, Spain's lenses, a dock whose elements are plain objects, and a
 browser history that Back walks. In the script, `go(hash)` loads the page at a link and installs the extension;
-`paste(hash)` puts another link in the address bar; `back()` is the Back button; `settle()` lets the microtasks, the
+`go(hash, {writeFirst: true})` also writes the hash before
+the extension installs, as lang/'s app.hash.soon() can on a slow load (DECISIONS A61); `paste(hash)` puts another link
+in the address bar; `back()` is the Back button; `settle()` lets the microtasks, the
 timers and the URL write run. `app.loadData(name)` reads sites/es/data/<name>.json."""
 
 import json
@@ -43,12 +45,13 @@ const node = () => {
            on: [], addEventListener(type, f) { this.on.push(f); }, removeEventListener(type, f) { this.on = this.on.filter((g) => g !== f); } };
 };
 const { createEmitter, createHashState, createModes } = await import('./web/js/app/api.js');
+const { linkedLens } = await import('./web/js/app/linkedLens.js');
 const lenses = read('lenses').lenses;
 const lensById = new Map(lenses.map((l) => [l.id, l]));
 const state = { lens: null, highlight: null };
 const app = createEmitter();
 const modes = createModes(app);
-let dock = null;
+let dock = null, ready = false;
 function setLens(ref) {
   const lens = ref == null ? null : typeof ref === 'string' ? lensById.get(ref) || null : ref;
   if (lens === state.lens) return;
@@ -57,7 +60,7 @@ function setLens(ref) {
   app.emit('lens', lens);
 }
 const url = createHashState({
-  read: () => ({ lens: state.lens?.id || null }),
+  read: () => ({ lens: state.lens?.id || linkedLens(url.value('lens'), lensById, ready) }),
   apply(p) { setLens(p.lens ? lensById.get(p.lens) || null : null); },
 });
 let refreshed = 0;
@@ -74,7 +77,13 @@ Object.assign(app, {
 Object.defineProperty(app, 'mode', { get: () => modes.mode });
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const settle = async () => { await tick(); await tick(); url.flush(); };
-const go = async (hash) => { location.hash = hash; stack[at] = hash; url.applyCurrent(true); (await import(EXTENSION)).install(app); await settle(); };
+const go = async (hash, { writeFirst = false } = {}) => {
+  location.hash = hash; stack[at] = hash; url.applyCurrent(true);
+  if (writeFirst) url.flush();
+  (await import(EXTENSION)).install(app);
+  ready = true;
+  await settle();
+};
 const paste = async (hash) => { stack.splice(++at, Infinity, hash); location.hash = hash; listeners.hashchange.forEach((f) => f()); await settle(); };
 const back = async () => { location.hash = stack[--at]; listeners.popstate.forEach((f) => f()); await settle(); };
 const out = (x) => console.log(JSON.stringify(x));
