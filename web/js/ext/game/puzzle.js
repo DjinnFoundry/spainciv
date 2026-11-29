@@ -9,7 +9,7 @@
 // hex repeats until the pool runs out. Rebuilding the data may change the pool, and so the hexes of the days to come;
 // a saved game remembers its hex and starts afresh when today's is another.
 import { t } from "../../i18n.js";
-import { int, dollars, fixed } from "../../format.js";
+import { int, dollars, fixed, pct } from "../../format.js";
 import { formatLensValue } from "../../ui/lenses.js";
 
 export const EPOCH = Date.UTC(2026, 10, 27); // day 1
@@ -23,6 +23,7 @@ export const MIN_KINDS = 2; // a hex enters the pool with distinctive things of 
 export const MIN_FIRST = 20; // the first clue (area and sea) fits at least this many land hexes: it never gives the answer
 export const RIVER_KM = 400; // the rivers a clue names: at least this long across Spain's land on the map
 export const STANDOUT = 1.5; // clue 2 says "many centenarians" from this many times Spain's rate (the lens's `national`)
+export const TURNOUT_GAP = 0.1; // clue 2 gives the hex's turnout at the latest general election this far from Spain's
 const SEED = 431; // day 1, the launch day, is Guadix (Granada); re-picked when the pool changed with the readable clues
 
 /** The puzzle number of a date's local calendar day: 1 on 27 November 2026. */
@@ -357,6 +358,15 @@ function centenariansFact(lens, cell) {
     (c) => Math.abs((lens.values[c] ?? NaN) - v) <= 0.1 * v, true);
 }
 
+// The turnout at the latest general election (the lens as lenses.json has it) where the hex is TURNOUT_GAP or more
+// from Spain's, above or below; a number, so it does not narrow the map (`num`). No list or party is ever a clue.
+function turnoutFact(lens, cell) {
+  const v = lens?.values?.[cell], spain = lens?.national;
+  if (v == null || spain == null || !lens.election_date || Math.abs(v - spain) < TURNOUT_GAP) return null;
+  return fact(t("game.f.turnout", { year: lens.election_date.slice(0, 4) }), t("game.v.turnout", { pct: pct(v, 0), spain: pct(spain, 0) }),
+    (c) => Math.abs((lens.values[c] ?? NaN) - v) <= 0.1 * v, true);
+}
+
 // A named thing of the hex as a clue: its label by source ("Una fiesta"), its name with the place names hidden.
 const thingFact = (g, x, own) => x && fact(t(`game.k.${x.src}`), own(x.show), (c) => g.has(x.src, c, x.key));
 
@@ -405,7 +415,7 @@ export const CLUES = [
     ];
   }],
   // The land and who lives there: relief, a great river, the language, the people of antiquity, how many, how
-  // well off and, where they stand out, how many centenarians.
+  // well off and, where they stand out, how many centenarians and how many voted.
   ["people", (g, cell, own) => {
     const { w } = g, r = g.river(cell);
     const river = (c) => { const x = g.river(c); return x && `${x.name}|${x.by}`; };
@@ -417,6 +427,7 @@ export const CLUES = [
       lensFact(g.lenses.get("density"), cell),
       lensFact(g.lenses.get("income"), cell),
       centenariansFact(g.lenses.get("centenarians"), cell),
+      turnoutFact(g.lenses.get("participacion"), cell),
     ];
   }],
   // Its most distinctive named thing and what the heritage lenses count there (only what there is).

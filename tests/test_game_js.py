@@ -225,6 +225,33 @@ class CluesTest(unittest.TestCase):
             self.assertRegex(near, r"50 km")
             self.assertNotIn("Granada", near + named)
 
+    def test_turnout_is_a_number_in_clue_2_where_the_hex_is_far_from_spain(self):
+        for lang in ("es", "en"):
+            got = run("""
+                const { t } = await import('./web/js/i18n.js');
+                const L = lenses.get('participacion'), year = L.election_date.slice(0, 4);
+                const label = t('game.f.turnout', { year });
+                const fact = (c) => P.buildClues(g, c)[1].facts.find((f) => f.label === label) || null;
+                const far = (c) => L.values[c] != null && Math.abs(L.values[c] - L.national) >= P.TURNOUT_GAP;
+                const above = pool.find((c) => far(c) && L.values[c] > L.national), below = pool.find((c) => far(c) && L.values[c] < L.national);
+                const near = pool.find((c) => L.values[c] != null && !far(c));
+                const f = fact(above);
+                out({ label, national: L.national, year, value: f && f.value, num: f && f.num, rate: L.values[above],
+                      below: !!fact(below), near: fact(near),
+                      everyFar: pool.every((c) => !!fact(c) === far(c)),
+                      noParty: pool.slice(0, 200).every((c) => P.buildClues(g, c).every((k) => k.facts.every((x) => !/PSOE|PP|VOX|Bildu/.test(x.value)))) });
+            """, lang)
+            self.assertEqual(got["year"], "2023")
+            self.assertEqual(got["label"], "Participación en las generales de 2023" if lang == "es"
+                             else "Turnout at the 2023 general election")
+            self.assertAlmostEqual(got["national"], 0.7041, places=4)  # CER, the municipal rows' own total
+            self.assertTrue(got["num"], lang)  # a number: it does not narrow the map
+            self.assertTrue(got["below"] and got["everyFar"], lang)
+            self.assertIsNone(got["near"], lang)
+            pct = round(got["rate"] * 100)
+            self.assertEqual(got["value"], f"{pct}\u00a0% (España 70\u00a0%)" if lang == "es" else f"{pct}% (Spain 70%)")
+            self.assertTrue(got["noParty"], lang)
+
     def test_many_centenarians_is_a_number_in_clue_2_where_the_hex_stands_out(self):
         for lang in ("es", "en"):
             got = run("""
