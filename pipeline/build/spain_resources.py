@@ -45,13 +45,34 @@ UNIT = re.compile(r"\s+(\d+|[IVX]+|Phase)$")  # 'Almaraz 1' and 'Almaraz 2' are 
 # writes the kind first, in Spanish ('Parque eólico Las Majas'), and the regions by their Spanish names.
 PLANT_KINDS = [(re.compile(r"^(.+?) Wind(?: Farm)?\b(?: Spain)?"), "Parque eólico {}"),
                (re.compile(r"^(.+?) (?:Thermosolar|Csp Solar) Farm\b(?: Spain)?"), "Central termosolar {}"),
-               (re.compile(r"^(.+?)(?: Solar)? Solar (?:Farm|Park|Photovoltaic)\b(?: Spain)?"), "Planta solar {}")]
-EXONYMS = {"Castile La Mancha": "Castilla-La Mancha", "Castile Leon": "Castilla y León", "Andalusia": "Andalucía",
-           "Aragon": "Aragón", "Seville": "Sevilla",
-           # GEM's regional names of small solar plants, which the renewable capacity lens lists (Costa Noroeste is
-           # the comarca of Cádiz where its two plants are)
-           "Autonomous Community Of The Basque Country": "País Vasco", "Community Of Madrid": "Comunidad de Madrid",
-           "Bay Of Cadiz": "Bahía de Cádiz", "Northwest Coast": "Costa Noroeste"}
+               (re.compile(r"^(.+?)(?: Solar)? Solar (?:Farm|Park|Photovoltaic)\b(?: Spain)?"), "Planta solar {}"),
+               (re.compile(r"^(.+?) Mill (.+)$"), "Fábrica de {} en {}"), (re.compile(r"^(.+?) Mill$"), "Fábrica de {}")]
+# Spanish forms of the source's names, replaced as whole words before title_es. Order matters: a longer name goes
+# before a shorter one it contains.
+EXONYMS = {
+    # GEM's regional names of small solar plants, in English or in two languages at once (the Spanish form is kept)
+    "Autonomous Community Of The Basque Country": "País Vasco", "Community Of Madrid": "Comunidad de Madrid",
+    "Valencian Community": "Comunitat Valenciana", "Upper Emporda": "Alt Empordà", "Bay Of Cadiz": "Bahía de Cádiz",
+    "Northwest Coast": "Costa Noroeste",  # the comarca of Cádiz where its two plants are
+    "Bajo Aragon Caspe Baix Arago Casp": "Bajo Aragón-Caspe", "Mequinenza Mequinensa": "Mequinenza",
+    "Bajo Cinca Baix Cinca": "Bajo Cinca", "Bajo Guadalentin": "Bajo Guadalentín",
+    "Hoya De Huesca Plana De Uesca": "Hoya de Huesca", "Montana Alavesa Arabako Mendialdea": "Montaña Alavesa",
+    "Arabako Errioxa Rioja Alavesa": "Rioja Alavesa", "Arabako Lautada Llanada Alavesa": "Llanada Alavesa",
+    "Ananako Kuadrilla Cuadrilla De Anana": "Cuadrilla de Añana", "Erriberagoiena Ribera Alta": "Ribera Alta",
+    "Estellerriko Erribera Ribera Estellesa": "Ribera Estellesa", "Estellerria Tierra Estella": "Tierra Estella",
+    "Erribera Ribera": "Ribera", "Erdialdea Zona Media": "Zona Media",
+    "Irunerria Comarca De Pamplona": "Comarca de Pamplona", "Zangozerria Comarca De Sanguesa": "Comarca de Sangüesa",
+    "El Baix Segura La Vega Baja": "Vega Baja del Segura", "Area Metropolitana": "Área Metropolitana",
+    "Castile La Mancha": "Castilla-La Mancha", "Castile Leon": "Castilla y León", "Andalusia": "Andalucía",
+    "Aragon": "Aragón", "Seville": "Sevilla",
+    # the hydro plants of 100 MW or more whose powerplantmatching name lost its accents or its word order
+    "Jose Maria Oriol": "José María Oriol", "Azutan": "Azután", "Portas Las": "Las Portas", "Riba Roja": "Riba-roja",
+    "Silvon": "Silvón", "Arbon": "Arbón",
+}
+# A Roman numeral that numbers a plant of a series ('Andalusia Solar Clxxvii', 'Extremadura Solar Cvii'): the last
+# word, after a word of the plant's kind.
+SERIES = re.compile(r"(\b(?:Solar|eólico|termosolar)\s+)(M{0,4}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3}))$",
+                    re.IGNORECASE)
 TYPE_OF = {"coal": "coal_plant", "gas": "gas_plant", "oil": "oil_plant"}
 MINE_SRC = "igme_minas"
 MINE_RULE = tr(
@@ -140,13 +161,18 @@ def plant_name(name: str) -> Text:
 
     es = name
     for pattern, form in PLANT_KINDS:
-        es, n = pattern.subn(lambda m: form.format(m.group(1)), es, count=1)
+        es, n = pattern.subn(lambda m: form.format(*m.groups()), es, count=1)
         if n:
             break
     es = tidy(es)
     for en, local in EXONYMS.items():
         es = re.sub(rf"\b{en}\b", local, es)
-    return tr(title_es(es), title_es(tidy(name)))
+    return tr(roman(title_es(es)), roman(title_es(tidy(name))))
+
+
+def roman(name: str) -> str:
+    """'Andalucía Solar Clxxvii' → 'Andalucía Solar CLXXVII'."""
+    return SERIES.sub(lambda m: m.group(1) + m.group(2).upper() if m.group(2) else m.group(0), name)
 
 
 def site(type_id: str, group: list[tuple[dict, float, float]], cell: int) -> dict:
@@ -198,25 +224,30 @@ def mine_site(m: dict, place: Placer, find) -> dict:
             "detail": detail}
 
 
-def build() -> None:
-    world = load_interim("_world")
-    payload = load_interim_payload("power_plants_es")
-    place = Placer(world)
+def plant_sites(plants: list[dict], place) -> list[tuple[str, int, list[tuple[dict, float, float]]]]:
+    """(type, cell, [(plant, x, y)]) of each power site on the map: a wind, solar or battery hex from CLUSTER_MIN MW,
+    the plants of another type from their PLANT_MIN. spain_renewables uses it to know which plants a site names."""
     groups: dict[tuple[str, int], list] = defaultdict(list)
-    for p in payload["data"]["plants"]:
+    for p in plants:
         x, y, cell = place(p["lon"], p["lat"], rings=OFFSHORE_RINGS if p["offshore"] else 1)
         if cell >= 0 and type_of(p["fuel"]) in RANK:
             groups[(type_of(p["fuel"]), cell)].append((p, x, y))
-    items = []
+    out = []
     for (t, cell), group in groups.items():
         fuel = group[0][0]["fuel"]
         if fuel in CLUSTER_MIN:
             if sum(p["mw"] for p, _, _ in group) >= CLUSTER_MIN[fuel]:
-                items.append(site(t, group, cell))
-        else:
-            big = [g for g in group if g[0]["mw"] >= minimum(fuel)]
-            if big:
-                items.append(site(t, big, cell))
+                out.append((t, cell, group))
+        elif big := [g for g in group if g[0]["mw"] >= minimum(fuel)]:
+            out.append((t, cell, big))
+    return out
+
+
+def build() -> None:
+    world = load_interim("_world")
+    payload = load_interim_payload("power_plants_es")
+    place = Placer(world)
+    items = [site(t, group, cell) for t, cell, group in plant_sites(payload["data"]["plants"], place)]
     find = municipality_finder(load_interim("siane")["municipalities"])
     items += [mine_site(m, place, find) for m in load_interim("igme_minas")["mines"]]
     items.sort(key=lambda it: (RANK[it["type"]], -(it["value"] or 0)))

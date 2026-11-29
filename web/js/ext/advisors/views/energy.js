@@ -6,7 +6,7 @@ import { createTable } from "../core/table.js";
 import { section, tiles, chips, sourcesHtml } from "../core/view.js";
 import { frameBox, focusPoint } from "../core/frame.js";
 import { glyph } from "../../../ui/icon.js";
-import { t, usOr } from "../../../i18n.js";
+import { lang, t, usOr } from "../../../i18n.js";
 import { country } from "../../../app/country.js";
 
 const GROUPS = [
@@ -21,17 +21,50 @@ const groupLabel = (g) => t(`adv.energy.g.${g.id}`);
 export const RENEW_LENSES = ["wind_speed", "solar_ghi", "renewables_mw"];
 
 /** Per province (owner index): the hex mean of wind and irradiation and the Σ MW of the installed lens, from the
- *  lenses' hex values. `mw` is null when a land hex of the province has no installed figure (the Canary Islands). */
+ *  lenses' hex values (a hex without a plant is null). `mw` is null for the lens's `partial_states`, whose total the
+ *  sources cannot give (the Canary Islands). */
 export function renewablesByProvince([wind, sun, power], owner, provinces) {
-  const acc = Array.from({ length: provinces }, () => ({ w: 0, nw: 0, s: 0, ns: 0, mw: 0, gap: false }));
+  const acc = Array.from({ length: provinces }, () => ({ w: 0, nw: 0, s: 0, ns: 0, mw: 0 }));
   for (let i = 0; i < owner.length; i++) {
     const a = acc[owner[i]];
     if (!a) continue;
     if (wind.values[i] != null) { a.w += wind.values[i]; a.nw++; }
     if (sun.values[i] != null) { a.s += sun.values[i]; a.ns++; }
-    if (power.values[i] == null) a.gap = true; else a.mw += power.values[i];
+    if (power.values[i] != null) a.mw += power.values[i];
   }
-  return acc.map((a) => ({ wind: a.nw ? a.w / a.nw : null, sun: a.ns ? a.s / a.ns : null, mw: a.gap ? null : a.mw }));
+  const partial = new Set(power.partial_states || []);
+  return acc.map((a, k) => ({ wind: a.nw ? a.w / a.nw : null, sun: a.ns ? a.s / a.ns : null, mw: partial.has(k) ? null : a.mw }));
+}
+
+/** The section "Wind, sun and capacity by province", only where the map has all three energy lenses: their list, or
+ *  null with `el` untouched (the US map). */
+export function renewSection(el, { app, states, link, region }) {
+  const renew = RENEW_LENSES.map((id) => app.lensById?.get(id));
+  if (!renew.every(Boolean)) return null;
+  const rBody = section(el, { title: t("adv.energy.renew.title"), kicker: t("adv.energy.renew.kicker"), note: esc(t("adv.energy.renew.note")) });
+  const per = renewablesByProvince(renew, app.w.raw.owner, states.length);
+  const rows = states.map((s, i) => ({ key: s.abbr, name: s.name, idx: i, ...per[i] }));
+  createTable(rBody, {
+    caption: t("adv.energy.renew.caption"),
+    rank: true,
+    columns: [
+      { key: "name", label: region, align: "l", width: "minmax(0,1.5fr)", value: (r) => r.name },
+      { key: "wind", label: t("adv.energy.renew.wind"), title: t("adv.energy.renew.windTitle"), value: (r) => r.wind, text: (r) => (fin(r.wind) ? `${fixed(r.wind, 1)} m/s` : "–") },
+      { key: "sun", label: t("adv.energy.renew.sun"), title: t("adv.energy.renew.sunTitle"), value: (r) => r.sun, text: (r) => (fin(r.sun) ? int(Math.round(r.sun)) : "–") },
+      { key: "mw", label: t("adv.energy.renew.mw"), title: t("adv.energy.renew.mwTitle"), value: (r) => r.mw, text: (r) => (fin(r.mw) ? mw(r.mw) : "–") },
+    ],
+    rows,
+    sort: { key: "mw", dir: "desc" },
+    maxHeight: 320,
+    onHover: (r) => link.hover(r ? { states: new Set([r.idx]), dimOthers: true, label: r.name } : null),
+    onClick: (r) => {
+      const b = app.highlightBounds({ states: new Set([r.idx]) });
+      if (b) frameBox(app, b, { pad: 30, maxScale: 2.6 });
+    },
+  });
+  const blank = rows.filter((r) => r.mw == null).map((r) => r.name);
+  if (blank.length) rBody.insertAdjacentHTML("beforeend", `<p class="adv-note">${esc(t("adv.energy.renew.partial", { list: new Intl.ListFormat(lang(), { type: "conjunction" }).format(blank), label: renew[2].partial_label || "" }))}</p>`);
+  return renew;
 }
 const nSites = (n) => t("adv.energy.nSites", { n, count: int(n) });
 
@@ -192,30 +225,7 @@ export function mount(ctx) {
   if (noPower.length) sBody.insertAdjacentHTML("beforeend", `<p class="adv-note">${t("adv.energy.noPower", { list: esc(noPower.join(", ")) })}</p>`);
 
   // --- wind, sun and installed renewables by province (Spain's energy lenses) ------------------------------------
-  const renew = RENEW_LENSES.map((id) => app.lensById?.get(id));
-  if (renew.every(Boolean)) {
-    const rBody = section(el, { title: t("adv.energy.renew.title"), kicker: t("adv.energy.renew.kicker"), note: esc(t("adv.energy.renew.note")) });
-    const per = renewablesByProvince(renew, app.w.raw.owner, states.length);
-    createTable(rBody, {
-      caption: t("adv.energy.renew.caption"),
-      rank: true,
-      columns: [
-        { key: "name", label: region, align: "l", width: "minmax(0,1.5fr)", value: (r) => r.name },
-        { key: "wind", label: t("adv.energy.renew.wind"), title: t("adv.energy.renew.windTitle"), value: (r) => r.wind, text: (r) => (fin(r.wind) ? `${fixed(r.wind, 1)} m/s` : "–") },
-        { key: "sun", label: t("adv.energy.renew.sun"), title: t("adv.energy.renew.sunTitle"), value: (r) => r.sun, text: (r) => (fin(r.sun) ? int(Math.round(r.sun)) : "–") },
-        { key: "mw", label: t("adv.energy.renew.mw"), title: t("adv.energy.renew.mwTitle"), value: (r) => r.mw, text: (r) => (fin(r.mw) ? mw(r.mw) : "–") },
-      ],
-      rows: states.map((s, i) => ({ key: s.abbr, name: s.name, idx: i, ...per[i] })),
-      sort: { key: "mw", dir: "desc" },
-      maxHeight: 320,
-      onHover: (r) => link.hover(r ? { states: new Set([r.idx]), dimOthers: true, label: r.name } : null),
-      onClick: (r) => {
-        const b = app.highlightBounds({ states: new Set([r.idx]) });
-        if (b) frameBox(app, b, { pad: 30, maxScale: 2.6 });
-      },
-    });
-    rBody.insertAdjacentHTML("beforeend", `<p class="adv-note">${esc(t("adv.energy.renew.canarias", { label: renew[2].null_label || "" }))}</p>`);
-  }
+  const renew = renewSection(el, { app, states, link, region }) || [];
 
   // --- explainer ------------------------------------------------------------------------------------------------
   const eBody = section(el, { title: t("adv.energy.explain.title"), note: t("adv.energy.explain.note") });
@@ -229,7 +239,7 @@ export function mount(ctx) {
       <p>${esc(ty.description)}</p><span class="src">${t("adv.energy.source", { src: esc(src ? `${src.title} (${src.vintage || src.publisher})` : ty.source) })}</span></div></div>`;
   }).join("")}`).join("");
 
-  el.insertAdjacentHTML("beforeend", sourcesHtml(data, [...types.map((ty) => ty.source), ...renew.filter(Boolean).map((l) => l.source)], [
+  el.insertAdjacentHTML("beforeend", sourcesHtml(data, [...types.map((ty) => ty.source), ...renew.map((l) => l.source)], [
     usOr("adv.energy.c.threshold"), usOr("adv.energy.c.capacity"), usOr("adv.energy.c.mines"), usOr("adv.energy.c.owner"),
   ]));
 

@@ -928,11 +928,11 @@ class SpainPowerTest(unittest.TestCase):
                        ("Llevant Solar Solar Farm", "Planta solar Llevant"), ("Mula Solar Photovoltaic", "Planta solar Mula"),
                        ("Alcala De Guadaira Solar Park (+4)", "Planta solar Alcala de Guadaira (+4)"),
                        ("Guzman Thermosolar Farm", "Central termosolar Guzman"), ("Aste Csp Solar Farm", "Central termosolar Aste"),
-                       ("Castile La Mancha Solar Xxxiii", "Castilla-La Mancha Solar Xxxiii"), ("Alcudia Phase", "Alcudia"),
+                       ("Castile La Mancha Solar Xxxiii", "Castilla-La Mancha Solar XXXIII"), ("Alcudia Phase", "Alcudia"),
                        ("Bajo Aragon Solar", "Bajo Aragón Solar"), ("Almaraz", "Almaraz")]:
             self.assertEqual(plant_name(en)["es"], es)
         for source, en in [("La Cabana Wind Farm Spain", "La Cabana Wind Farm"), ("Alcudia Phase", "Alcudia"),
-                           ("Castile La Mancha Solar Xxxiii", "Castile La Mancha Solar Xxxiii"),
+                           ("Castile La Mancha Solar Xxxiii", "Castile La Mancha Solar XXXIII"),
                            ("Alcala De Guadaira Solar Park (+4)", "Alcala de Guadaira Solar Park (+4)")]:
             self.assertEqual(plant_name(source)["en"], en)
 

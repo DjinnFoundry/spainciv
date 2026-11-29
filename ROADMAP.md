@@ -35,9 +35,11 @@ Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por 
   `especies.py`: los códigos de cuadrícula son los mismos. Se ve la falta en el lobo (552 cuadrículas en el mapa;
   la distribución de 2019-2024 del censo tiene 1.357 de presencia estable) y en el lince, que el censo de 2025 ya cuenta
   en la Región de Murcia, Castilla y León y la Comunidad de Madrid.
-- Lentes de energía (E151, F60–F62): la potencia renovable de Canarias no está en ninguna fuente abierta con su
-  potencia por central (powerplantmatching no tiene ninguna; OpenStreetMap da unos 64 MW de los 1.173 de Red
-  Eléctrica), así que sus hexágonos salen sin dato. Ceuta y Melilla toman el viento del atlas a resolución completa,
+- Lentes de energía (E151, F60–F63): la potencia renovable de Canarias no está en ninguna fuente abierta con su
+  potencia por central (powerplantmatching solo trae dos parques, mal situados; con OpenStreetMap la lista da 72 MW de
+  los 1173 de Red Eléctrica), así que el consejero deja las dos provincias sin total. Tres montones de centrales en
+  un centroide (junto a Zaragoza, Lubián y Tarifa) esperan una posición con fuente. Falta que David confirme las
+  condiciones del Global Wind Atlas (F60). Ceuta y Melilla toman el viento del atlas a resolución completa,
   en parte del fichero de Marruecos; dos de los 17 puntos de tierra de Ceuta y uno de los 12 de Melilla siguen
   sin valor. El Atlas Eólico del IDAE
   (`atlaseolico.idae.es`) no resolvía en DNS el 2026-11-28, y `potencia-instalada` de REData devolvía 500 en todas

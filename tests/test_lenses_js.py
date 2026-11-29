@@ -42,6 +42,10 @@ class LensesJsTest(unittest.TestCase):
         got = self.run_js("[1, 0].map((d) => [23, 23.1, 6].map((v) => m.formatLensValue({format: 'float', unit: '°C', decimals: d}, v)))"
                           ".concat([[23, 6].map((v) => m.formatLensValue({format: 'float', unit: '°C'}, v))])")
         self.assertEqual(got, [["23.0 °C", "23.1 °C", "6.0 °C"], ["23 °C", "23 °C", "6 °C"], ["23 °C", "6.0 °C"]])
+        # `whole_from`: no decimals from that value up (the renewable capacity's "957 MW" next to "4.5 MW"), ticks too.
+        mw = "{format: 'float', unit: 'MW', decimals: 1, whole_from: 10, domain: [1, 320], scale: 'log'}"
+        got = self.run_js(f"[957, 9.96, 4.5].map((v) => m.formatLensValue({mw}, v)).concat([m.formatLensTick({mw}, 1, 4)])")
+        self.assertEqual(got, ["957 MW", "10.0 MW", "4.5 MW", "≥ 320 MW"])
 
     def test_time_lenses_show_clock_times_and_durations(self):
         # A browser-built lens holds minutes (the sun lens): times of day on the legend's ticks, durations in hours.

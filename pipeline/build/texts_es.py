@@ -493,8 +493,10 @@ SOURCES = {
         "license": "Datos de powerplantmatching: CC BY 4.0; OpenStreetMap: ODbL 1.0",
         "description": "Todas las centrales que powerplantmatching recoge en España (una fusión de ENTSO-E, GEM, OPSD, "
         "JRC y otros registros), con su combustible, potencia, ubicación y años de entrada y de cierre, fijado a un "
-        "commit. No tiene ninguna central en Canarias, así que esas salen de los objetos power=plant de OpenStreetMap "
-        "que declaran su potencia.",
+        "commit. En Canarias solo tiene dos parques eólicos, los dos situados en Granada: el de El Hierro se deja fuera "
+        "(OpenStreetMap lo da como Gorona del Viento) y el de Montaña de Arinaga se lleva a Agüimes. Un complejo solar "
+        "que sale dos veces (Cifuentes-Trillo, 626 MW) cuenta una. Las demás centrales de Canarias salen de los objetos "
+        "power=plant de OpenStreetMap que declaran su potencia.",
         "used_for": ["Centrales del mapa (recursos)", "Lente de potencia renovable"],
     },
     "global_wind_atlas": {

@@ -137,26 +137,50 @@ class LensesTest(unittest.TestCase):
         self.assertEqual([p["name"] for p in off], ["Lejos"])
         self.assertIn(("Mar", sr.OFFSHORE_RINGS), calls)  # an offshore plant reaches OFFSHORE_RINGS rings at once
         self.assertEqual([c for c in calls if c[0] == "Lejos"], [("Lejos", 1), ("Lejos", sr.OFFSHORE_RINGS)])
-        out = sr.installed(placed, owner=[0, 0, 0, 1, 1, -1], provinces=["50", "35"])
-        self.assertEqual(out["values"], [306.0, 80.0, 5.0, None, None, None])  # 48 + 258; 50 + 30; then Canary hexes
+        sited = {(id(placed[1][0]), 0)}  # the solar plant is a map site on its own
+        out = sr.installed(placed, owner=[0, 0, 0, 1, 1, -1], provinces=["50", "35"], sited=sited)
+        self.assertEqual(out["values"], [306, 80, 5.0, None, None, None])  # 48 + 258; 50 + 30; then hexes with none
         self.assertEqual([[out["names"][k]["es"] for k in ks] for ks in out["labels"][:3]],
-                         [["Planta solar Gasset (solar, 258 MW)", "Parque eólico Las Majas (eólica, 48 MW)"],
-                          ["Biomasa X (biomasa, 50 MW)", "Embalse (hidráulica, 30 MW)"], ["Mar (eólica, 5 MW)"]])
-        self.assertEqual(out["names"][0]["en"], "Las Majas Wind Farm (wind, 48 MW)")
+                         [["Planta solar Gasset (258 MW)", "Parque eólico Las Majas (48 MW)"],
+                          ["Biomasa X (50 MW)", "Embalse (hidráulica, 30 MW)"], ["Mar (eólica, 5 MW)"]])
+        self.assertEqual(out["names"][0]["en"], "Las Majas Wind Farm (48 MW)")
+        self.assertEqual((out["sited"], out["partial_states"]), ([1], [1]))
         self.assertEqual(sr.by_fuel(placed), {"biomass": (1, 50.0), "hydro": (1, 30.0), "solar": (1, 258.0),
                                               "wind": (2, 53.0)})
 
-    def test_canary_hex_null_only_without_a_plant(self):
-        placed = [(plant("Granadilla", "wind", 12.5, source="osm"), 1)]
-        out = sr.installed(placed, owner=[0, 0, 1], provinces=["38", "28"])
-        self.assertEqual(out["values"], [None, 12.5, 0])
+    def test_a_hex_without_a_plant_is_null_and_the_canary_provinces_are_partial(self):
+        placed = [(plant("Granadilla", "wind", 12.5, source="osm"), 1), (plant("Mini", "solar", 4.04), 2),
+                  (plant("Mini 2", "solar", 0.5), 2)]
+        out = sr.installed(placed, owner=[0, 0, 1, 1], provinces=["38", "28"])
+        self.assertEqual(out["values"], [None, 13, 4.5, None])  # whole MW from 10 MW, 0.1 MW below
+        self.assertEqual(out["partial_states"], [0])
+        self.assertEqual((sr.mw_value(24.49), sr.mw_value(24.4999999999), sr.mw_value(9.96), sr.mw_value(0.04)), (24, 25, 10, 0.0))
+
+    def test_plant_line_names_the_fuel_only_when_the_name_does_not(self):
+        lines = [sr.plant_line(plant(n, f, mw)) for n, f, mw in [
+            ("Las Majas Wind Farm", "wind", 48), ("Belesar", "hydro", 225), ("Central hidroeléctrica El Mulato", "hydro", 0.8),
+            ("Andalusia Solar Clxxvii", "solar", 6.8)]]
+        self.assertEqual([l["es"] for l in lines], ["Parque eólico Las Majas (48 MW)", "Belesar (hidráulica, 225 MW)",
+                                                    "Central hidroeléctrica El Mulato (0,8 MW)",
+                                                    "Andalucía Solar CLXXVII (6,8 MW)"])
+        self.assertEqual([l["en"] for l in lines], ["Las Majas Wind Farm (48 MW)", "Belesar (hydro, 225 MW)",
+                                                    "Central hidroeléctrica El Mulato (hydro, 0.8 MW)",
+                                                    "Andalusia Solar CLXXVII (6.8 MW)"])
+
+    def test_sited_plants_are_the_lone_plants_of_a_map_site(self):
+        big, small, a, b = (plant("Big Hydro", "hydro", 300), plant("Small Hydro", "hydro", 30),
+                            plant("A Wind Farm", "wind", 100), plant("B Wind Farm", "wind", 100))
+        sites = [("hydro", 0, [(big, 0, 0)]), ("wind", 1, [(a, 0, 0), (b, 0, 0)])]  # spain_resources.plant_sites
+        with mock.patch.object(sr, "plant_sites", lambda ps, place: sites):
+            self.assertEqual(sr.sited_plants([big, small, a, b], None), {(id(big), 0)})
 
     def test_lens_contract(self):
         gwa = {"height_m": 100}
         pvgis = {"period": [2005, 2023]}
         data = {"values": [1.0], "names": ["x"], "labels": [[0]]}
         totals = {f: (1, 1000.0) for f in sr.RENEWABLE}
-        lenses = [sr.wind_lens(gwa, [5.0]), sr.solar_lens(pvgis, [1800]), sr.power_lens(data, totals)]
+        data |= {"sited": [], "partial_states": [1]}
+        lenses = [sr.wind_lens(gwa, [5.0]), sr.solar_lens(pvgis, [1800]), sr.power_lens(data, totals, 7000, 72)]
         self.assertEqual([l["id"] for l in lenses], list(sr.LENSES))
         for l in lenses:
             self.assertEqual((l["group"], bool(l["note"]), bool(l["emoji"])), ("energy", True, True))
@@ -167,8 +191,14 @@ class LensesTest(unittest.TestCase):
         self.assertEqual((sun["format"], sun["scale"], "decimals" in sun), ("int", "linear", False))
         self.assertEqual((power["format"], power["scale"], power["higher_is"], power["touch_details"]),
                          ("float", "log", "neutral", True))
-        self.assertIn("1173", power["null_label"]["es"])
+        self.assertEqual((power["decimals"], power["whole_from"]), (1, 10))
+        self.assertEqual(power["null_label"]["es"], "Ninguna central renovable en la lista")
+        self.assertIn("1173 MW", power["note"]["es"])
+        self.assertIn("1173 MW", power["partial_label"]["es"])
         self.assertIn("33,3 GW", power["description"]["es"])  # REE: 22.1 % of 150.8 GW
+        self.assertIn("17,0 GW hidráulicos", power["description"]["es"])  # REE: 11.3 % of 150.8 GW
+        self.assertIn("16,0 GW más que la lista", power["description"]["es"])  # 17.0 − 1.0
+        self.assertIn("unos 3,6 GW", power["description"]["es"])  # 7.0 GW of the list's pumped storage − REE's 3.4
         self.assertIn(str(sr.CLUSTER_MIN["wind"]), power["description"]["en"])
         self.assertTrue(wind["null_label"])
 
@@ -180,19 +210,19 @@ class CheckTest(unittest.TestCase):
     STATES = ["50", "35"]
     PLANTS = [plant("Las Majas", "wind", 48), plant("Solar", "solar", 10), plant("Ciclo", "gas", 400)]
 
-    def lenses(self, **over):
+    def lenses(self, partial=(1,), **over):
         values = {"wind_speed": [7.1, 6.0, 5.5, 8.0, None], "solar_ghi": [1700, 1720, 1690, 2100, None],
-                  "renewables_mw": [48.0, 10.0, 0, None, None]}
+                  "renewables_mw": [48, 10, None, None, None]}
         values.update(over)
         return [{"id": k, "group": "energy", "format": sr.LENSES[k]["format"], "note": "n", "values": v}
-                for k, v in values.items()]
+                | ({"partial_states": list(partial)} if k == "renewables_mw" else {}) for k, v in values.items()]
 
-    def run_check(self, lenses, plants=None):
+    def run_check(self, lenses, plants=None, cells=None):
         world = {"owner": self.OWNER, "states": self.STATES, "county": [0, 0, 0, 1, -1], "counties": ["50297", "35016"]}
         interims = {"_world": world, "power_plants_es": {"plants": plants or self.PLANTS},
                     "siane": {"municipalities": [{"geoid": "50297", "name": "Zaragoza"},
                                                  {"geoid": "35016", "name": "Las Palmas"}]}}
-        cells = {"Las Majas": 0, "Solar": 1}
+        cells = cells or {"Las Majas": 0, "Solar": 1}
         with tempfile.TemporaryDirectory() as d:
             Path(d, "lenses.json").write_text(json.dumps({"lenses": lenses}))
             with mock.patch.object(sr, "load_interim", interims.__getitem__), \
@@ -209,7 +239,7 @@ class CheckTest(unittest.TestCase):
 
     def test_pass_with_its_notes(self):
         out = self.run_check(self.lenses())
-        self.assertEqual(self.levels(out), ["PASS", "NOTE", "NOTE", "NOTE", "NOTE"], out)
+        self.assertEqual(self.levels(out), ["PASS", "NOTE", "NOTE", "NOTE", "NOTE", "NOTE", "NOTE"], out)
         self.assertIn("windiest hexes Las Palmas 8.0, Zaragoza 7.1", out[1][1])
         self.assertIn("with installed capacity 0, without 1", out[4][1])
 
@@ -219,8 +249,9 @@ class CheckTest(unittest.TestCase):
             "wind outside": self.lenses(wind_speed=[7.1, 16.0, 5.5, 8.0, None]),
             "irradiation outside": self.lenses(solar_ghi=[1700, 900, 1690, 2100, None]),
             "without irradiation": self.lenses(solar_ghi=[1700, None, 1690, 2100, None]),
-            "≠ Σ placed plants": self.lenses(renewables_mw=[48.0, 12.0, 0, None, None]),
-            "outside the Canary Islands": self.lenses(renewables_mw=[48.0, 10.0, None, None, None]),
+            "not the sum of their placed plants": self.lenses(renewables_mw=[48, 12, None, None, None]),
+            "null without one": self.lenses(renewables_mw=[48, 10, 0, None, None]),
+            "partial_states": self.lenses(partial=()),
             "format": [{**l, "format": "int"} if l["id"] == "wind_speed" else l for l in self.lenses()],
         }
         for msg, lenses in cases.items():
@@ -230,6 +261,30 @@ class CheckTest(unittest.TestCase):
                 self.assertTrue(any(msg in m for _, m in out), out)
         out = self.run_check(self.lenses(), plants=self.PLANTS + [plant("Perdida", "solar", 3)])
         self.assertTrue(any("off the map" in m for _, m in out), out)
+
+    def test_a_plant_named_after_a_canary_place_must_be_on_the_islands(self):
+        plants = [plant("Las Majas", "wind", 48), plant("Montaña De Arinaga Wind Farm", "wind", 10)]
+        out = self.run_check(self.lenses(renewables_mw=[48, 10, None, None, None]), plants=plants,
+                             cells={"Las Majas": 0, "Montaña De Arinaga Wind Farm": 1})
+        self.assertEqual(self.levels(out)[0], "FAIL", out)
+        self.assertTrue(any("Canary place" in m and "Arinaga" in m for _, m in out), out)
+        out = self.run_check(self.lenses(renewables_mw=[48, None, None, 10, None]), plants=plants,
+                             cells={"Las Majas": 0, "Montaña De Arinaga Wind Farm": 3})
+        self.assertEqual(self.levels(out)[0], "PASS", out)
+
+    def test_review_notes_find_near_duplicates_and_stacks(self):
+        trillo = [plant("Cifuentes Trillo Solar Farm", "solar", 626, -2.6312, 40.709),
+                  plant("Trillo Node Solar Farm", "solar", 626, -2.5909, 40.7048),
+                  plant("Far Solar Farm", "solar", 626, -1.0, 40.7), plant("Wind Trillo", "wind", 626, -2.6, 40.7)]
+        self.assertEqual([(a["name"], b["name"]) for a, b in sr.near_duplicates(trillo)],
+                         [("Cifuentes Trillo Solar Farm", "Trillo Node Solar Farm")])
+        centroid = [plant(n, "wind", mw, -0.7839, 41.6517) for n, mw in (("San Roque", 30), ("Montanes", 40),
+                                                                           ("Odon De Buen", 20))]
+        self.assertEqual(sr.stacks(centroid + trillo), [centroid])
+        self.assertEqual(sr.stacks(centroid[:2] + trillo), [])
+        notes = sr.review_notes(centroid + trillo)
+        self.assertIn("1 pairs", notes[0][1])
+        self.assertIn("San Roque, Montanes, Odon De Buen 90 MW", notes[1][1])
 
     def test_too_many_hexes_without_wind(self):
         with mock.patch.object(sr, "MAX_NULL_WIND", 0):
@@ -256,6 +311,91 @@ class PowerAndResourcesTest(unittest.TestCase):
         self.assertEqual(plant_name("Community Of Madrid Solar")["es"], "Comunidad de Madrid Solar")
         self.assertEqual(plant_name("Northwest Coast Solar")["es"], "Costa Noroeste Solar")
         self.assertEqual(plant_name("Northwest Coast Solar")["en"], "Northwest Coast Solar")
+        cases = {"Valencian Community Solar Lxix": "Comunitat Valenciana Solar LXIX", "Upper Emporda Solar": "Alt Empordà Solar",
+                 "Bajo Guadalentin Solar Xv": "Bajo Guadalentín Solar XV",
+                 "Bajo Aragon Caspe Baix Arago Casp Solar": "Bajo Aragón-Caspe Solar",
+                 "Mequinenza Mequinensa Bajo Cinca Baix Cinca Solar": "Mequinenza Bajo Cinca Solar",
+                 "Saica Mill Zaragoza": "Fábrica de Saica en Zaragoza", "Jose Maria Oriol": "José María Oriol",
+                 "Extremadura Solar Cvii": "Extremadura Solar CVII", "Almaraz II": "Almaraz II", "Vic Solar": "Vic Solar"}
+        self.assertEqual({k: plant_name(k)["es"] for k in cases}, cases)
+
+    def test_no_english_region_word_in_the_spanish_lens(self):
+        import re
+
+        lens = next(l for l in json.loads((ROOT / "sites" / "es" / "data" / "lenses.json").read_text())["lenses"]
+                    if l["id"] == "renewables_mw")
+        english = re.compile(r"\b(Community|Upper|Lower|Coast|Bay|Of|Mill)\b")
+        roman = re.compile(r"\b(?=[ivxlcdm]*[IVXLCDM])[IVXLCDM][ivxlcdm]+\b")
+        self.assertEqual([n for n in lens["names"] if english.search(n) or roman.search(n)], [])
+
+    def test_power_plant_fixes(self):
+        from pipeline.sources.es import power
+
+        rows = [plant("Trillo Node Solar Farm", "solar", 626), plant("Montana De Arinaga Wind Farm", "wind", 19),
+                plant("El Hierro Hidroeolico Wind Farm", "wind", 12), plant("Keep", "solar", 1)]
+        out = power.apply_fixes(rows, power.PPM_FIXES, lambda p: p["name"])
+        self.assertEqual([(p["name"], p["lon"], p["lat"]) for p in out],
+                         [("Montaña De Arinaga Wind Farm", -15.4461, 27.90658), ("Keep", 0.0, 0.0)])
+        with self.assertRaisesRegex(ValueError, "match no plant.*Trillo Node"):
+            power.apply_fixes(rows[1:], power.PPM_FIXES, lambda p: p["name"])
+        self.assertEqual(power.osm_fuel({"plant:source": "hydro", "plant:method": "water-pumped-storage"}), "pumped_storage")
+        self.assertEqual(power.osm_fuel({"plant:source": "hydro", "plant:storage": "yes"}), "pumped_storage")
+        self.assertEqual(power.osm_fuel({"plant:source": "wind;solar"}), "wind")
+        self.assertEqual(power.osm_name({"type": "relation", "id": 1, "tags": {"name": "parque eólico Punta Teno"}}),
+                         "Parque eólico Punta Teno")
+        self.assertEqual(power.osm_name({"type": "way", "id": 7, "tags": {}}), "OSM way 7")
+
+    def test_the_interim_has_the_fixes(self):
+        path = ROOT / "data" / "interim" / "es" / "power_plants_es.json"
+        if not path.exists():
+            self.skipTest("no interim")
+        plants = json.loads(path.read_text())["data"]["plants"]
+        names = {p["name"] for p in sr.renewable_plants(plants)}
+        self.assertFalse(names & {"Trillo Node Solar Farm", "El Hierro Hidroeolico Wind Farm", "Central hidroeléctrica"})
+        self.assertIn("Montaña De Arinaga Wind Farm", names)
+        gorona = [p["fuel"] for p in plants if p["name"] == "Central hidroeléctrica" and p["source"] == "osm"]
+        self.assertEqual(gorona, ["pumped_storage"])  # Gorona del Viento's hydro, left out of the lens
+
+
+class WindAtlasFetchTest(unittest.TestCase):
+    """global_wind_atlas.fetch downloads only with GWA_DOWNLOAD=1; a file put there by hand must be the pinned one."""
+
+    def run_fetch(self, files, env, pins):
+        from pipeline.core import fetch
+        from pipeline.sources.es import global_wind_atlas as gwa
+
+        with tempfile.TemporaryDirectory() as d:
+            raw = Path(d) / gwa.GlobalWindAtlas.info.id
+            raw.mkdir()
+            for name in files:
+                shutil.copy(TIFF / "strips.tif", raw / name)
+            with mock.patch.object(fetch, "RAW", Path(d)), mock.patch.dict("os.environ", env, clear=False), \
+                    mock.patch.object(gwa.GlobalWindAtlas, "raw_dir", new_callable=mock.PropertyMock, return_value=raw), \
+                    mock.patch.object(gwa.GlobalWindAtlas, "download") as download, \
+                    mock.patch.object(gwa, "SHA256", pins):
+                gwa.GlobalWindAtlas().fetch()
+                return download, fetch.read_manifest(gwa.GlobalWindAtlas.info.id)
+
+    def test_by_hand_or_with_the_flag(self):
+        import hashlib
+        from pipeline.sources.es import global_wind_atlas as gwa
+
+        sha = hashlib.sha256((TIFF / "strips.tif").read_bytes()).hexdigest()
+        pins = {iso: sha for iso in gwa.FILES}
+        with mock.patch.dict("os.environ", {}, clear=False):
+            import os
+            os.environ.pop(gwa.DOWNLOAD_ENV, None)
+            with self.assertRaisesRegex(FileNotFoundError, "by hand"):
+                self.run_fetch([], {}, pins)
+            download, manifest = self.run_fetch(gwa.FILES.values(), {}, pins)
+        download.assert_not_called()
+        entry = manifest[gwa.FILES["ESP"]]
+        self.assertEqual((entry["sha256"], entry["url"]), (sha, gwa.CDN.format(file=gwa.FILES["ESP"])))
+        self.assertIn("by hand", entry["note"])
+        with self.assertRaisesRegex(ValueError, "not the pinned"):
+            self.run_fetch(gwa.FILES.values(), {}, {iso: "0" * 64 for iso in gwa.FILES})
+        download, _ = self.run_fetch([], {gwa.DOWNLOAD_ENV: "1"}, pins)
+        self.assertEqual(download.call_count, 2)
 
 
 @unittest.skipUnless(NODE, "node is not installed")
@@ -263,7 +403,7 @@ class AdvisorJsTest(unittest.TestCase):
     def test_sums_by_province(self):
         js = ROOT / "web" / "js" / "ext" / "advisors" / "views" / "energy.js"
         lenses = [{"values": [6.0, 8.0, None, 5.0, 1.0]}, {"values": [1700, 1800, 1750, None, 9]},
-                  {"values": [10.0, 0, 5.5, None, 3.0]}]
+                  {"values": [10.0, None, 5.5, None, 3.0], "partial_states": [1]}]
         script = (f"import({json.dumps(js.as_uri())}).then((m) => console.log(JSON.stringify("
                   f"[m.RENEW_LENSES, m.renewablesByProvince({json.dumps(lenses)}, [0, 0, 0, 1, -1], 2)])));")
         out = subprocess.run([NODE, "--input-type=module", "-e", script], capture_output=True, text=True, check=True,
@@ -271,6 +411,18 @@ class AdvisorJsTest(unittest.TestCase):
         ids, rows = json.loads(out.stdout)
         self.assertEqual(ids, list(sr.LENSES))
         self.assertEqual(rows, [{"wind": 7.0, "sun": 1750, "mw": 15.5}, {"wind": 5.0, "sun": None, "mw": None}])
+
+    def test_no_section_without_the_energy_lenses(self):
+        """The US map (or a Spain without the lenses): renewSection returns null and never touches the element."""
+        js = ROOT / "web" / "js" / "ext" / "advisors" / "views" / "energy.js"
+        script = (f"import({json.dumps(js.as_uri())}).then((m) => {{"
+                  "const el = new Proxy({}, { get(_, k) { throw new Error('touched ' + String(k)); } });"
+                  "const out = [new Map(), new Map([['wind_speed', {}], ['solar_ghi', {}]]), undefined].map((lensById) =>"
+                  " m.renewSection(el, { app: { lensById }, states: [], link: {}, region: 'x' }));"
+                  "console.log(JSON.stringify(out)); });")
+        out = subprocess.run([NODE, "--input-type=module", "-e", script], capture_output=True, text=True, check=True,
+                             cwd=ROOT)
+        self.assertEqual(json.loads(out.stdout), [None, None, None])
 
 
 if __name__ == "__main__":

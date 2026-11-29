@@ -34,8 +34,9 @@ export function formatLensValue(lens, v) {
     case "clock": return clock(v);
     case "duration": return formatDuration(v);
     case "years": return t("core.lens.years", { n: fixed(v, lens.decimals ?? 1) });
-    // A lens with `decimals` writes every value with that many (the climate's "23,0 °C" next to "23,1 °C").
-    case "float": return (lens.decimals != null ? fixed(v, lens.decimals) : v < 10 ? fixed(v, 1) : compact(v)) + (lens.unit ? " " + lens.unit : "");
+    // A lens with `decimals` writes every value with that many (the climate's "23,0 °C" next to "23,1 °C"), or none
+    // from `whole_from` up (the renewable capacity's "957 MW" next to "4,5 MW").
+    case "float": return (lens.decimals != null ? fixed(v, Math.abs(v) >= (lens.whole_from ?? Infinity) ? 0 : lens.decimals) : v < 10 ? fixed(v, 1) : compact(v)) + (lens.unit ? " " + lens.unit : "");
   }
   if (lens.unit?.includes("$") || lens.unit?.includes("€")) return money(v);
   return (v < 10 ? fixed(v, 1) : compact(v)) + (perKm2(lens) ? t("core.lens.perKm2") : "");

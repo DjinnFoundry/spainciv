@@ -252,12 +252,15 @@ builds `names`/`labels` from its `people: [{name, note?, cell}]`, in file order 
 naming from the same file shares them, and the search box adds its people (by name and by `place`) once it is first
 focused. A lens that lists the same places per hex as another lens says `"labels_from": "<lens id>"` and carries
 only its own `names`, in that lens's order; the map copies the other lens's `labels` when it loads (Spain's
-`crime_type` from `crime`). `null_label` (optional) is what the tooltip says for a null value instead of "No data" (Spain's main-category
+`crime_type` from `crime`). `sited` (optional, a list of indices into `names`): the names that a resource site of the
+same hex already shows on its own line; the tooltip leaves them out of the lens's list while it shows the resources
+(Spain's `renewables_mw`, so a 957 MW dam is not named twice). `null_label` (optional) is what the tooltip says for a null value instead of "No data" (Spain's main-category
 lens: "Nadie", nobody born there). `hide_empty` (optional, categorical lenses) leaves out of the legend the categories no
 hex has (the timeline's trades of a year).
 
 **Value display** (optional keys, any lens; absent = as before): `decimals` fixes the decimals of a `pct` value
-(otherwise 1 under 10 %, 0 above), a `float` value and a `years` value (otherwise 1); a `years` lens whose `unit` is
+(otherwise 1 under 10 %, 0 above), a `float` value and a `years` value (otherwise 1); `whole_from`, with `decimals`
+on a `float` lens, drops the decimals from that value up ("957 MW" next to "4,5 MW"); a `years` lens whose `unit` is
 longer than "years" prints its legend ticks as the number alone, the unit on its own line; `unit_in_value: true` writes the `unit` after a `pct` value in the tooltip, not on
 the legend's ticks; `bounded: true` says the domain is the value's natural range, so the legend's end ticks and band
 hint carry no ≤/≥.
@@ -290,23 +293,25 @@ Their interim files: `bdn_especies.json` = `{"period": [2013, 2018], "grid": "EE
 "cells_period": "2019-2024", "sporadic_cells": 37, "page": "4-6"}}}`.
 
 **Spain's energy lenses** (group `energy`, right after `fauna`; `pipeline/build/spain_renewables.py`, DECISIONS
-E151, F60–F62). Wind and irradiation are the mean of the raster pixel under each of the hex's 1 km lattice points
+E151, F60–F63, A49). Wind and irradiation are the mean of the raster pixel under each of the hex's 1 km lattice points
 (`spain_lattice.land_points`, the 84 points fauna uses, with their real lon/lat) that fall inside a SIANE municipality,
 so sea points never count; a point takes the first window of the interim that has a value there. Every text is
 bilingual; the ramps go dark to light in one hue with monotone lightness (ΔL ≥ 0.06, the dataviz validator).
 
 | id | format | unit | scale | higher_is | notes |
 |---|---|---|---|---|---|
-| `wind_speed` | `float`, `decimals` 1 | m/s de media a 100 m | linear, 2–98 % domain | `good` | source `global_wind_atlas`; stored to 0.01; `null_label` (land the atlas does not model; none today); `note`: a modelled mean at hub height that does not leave out protected or built-up land |
+| `wind_speed` | `float`, `decimals` 1 | m/s de media a 100 m | linear, 2–98 % domain | `good` | source `global_wind_atlas`; stored to 0.1, as shown; `null_label` (land the atlas does not model; none today); `note`: a modelled mean at hub height that does not leave out protected or built-up land |
 | `solar_ghi` | `int` | kWh/m² al año en horizontal | linear, 2–98 % | `good` | source `pvgis_irradiacion`; `note`: satellite (SARAH-3) 2005–2023, not station sunshine hours (those are in the month's climate lens) |
-| `renewables_mw` | `float`, `decimals` 1 | MW renovables instalados | log | `neutral` | source `power_plants_es`; Σ MW (to 0.1) of the plants in service with fuel `wind`, `solar`, `hydro` (no pumped storage) or `biomass`, placed with `resources.Placer` and `spain_resources.OFFSHORE_RINGS`; 0 on a land hex without one; null on a Canary hex (province 35 or 38) without an OpenStreetMap plant; `names` = «Parque eólico Las Majas (eólica, 48 MW)» (`plant_name`), `labels` = each hex's plants by MW, largest first; `touch_details`; `null_label` cites REE's 1,173 MW for the Canary Islands; the description gives the totals by technology and REE's 2025 wind figure |
+| `renewables_mw` | `float`, `decimals` 1, `whole_from` 10 | MW renovables instalados | log | `neutral` | source `power_plants_es`; Σ MW of the plants in service with fuel `wind`, `solar`, `hydro` (no pumped storage) or `biomass`, placed with `resources.Placer` and `spain_resources.OFFSHORE_RINGS`, whole from 10 MW and to 0.1 below, halves up (`mw_value`); null (grey) on a land hex without one; `names` = «Parque eólico Las Majas (48 MW)», «Belesar (hidráulica, 225 MW)» (`plant_name`; the fuel only when the name does not say it), `labels` = each hex's plants by MW, largest first; `sited` = the plants a map site of `resources.json` names alone (`spain_resources.plant_sites`); `partial_states` = owner indices of the provinces whose total the sources cannot give (Las Palmas, Santa Cruz de Tenerife), with `partial_label` saying why, which the energy advisor shows instead of a total; `touch_details`; `null_label` says no plant is on the list; the `note` and `partial_label` cite REE's 1173 MW for the Canary Islands; the description gives the totals by technology and REE's 2025 wind, photovoltaic and hydro figures |
 
 `check(web_dir)` fails a missing lens or one with another group or format or no note; wind outside 1.5–15 m/s or
-irradiation outside 1,000–2,400 kWh/m²; more than 10 land hexes without wind or any without irradiation; Σ
-`renewables_mw` more than 1 MW away from Σ MW of the placed renewable plants; a renewable plant off the map; a null
-installed value outside the Canary Islands. Its NOTEs: the five windiest and sunniest hexes with their municipality,
-the totals by technology, the Canary hexes with and without a value, and a wind atlas file whose sha256 is not the
-pinned one.
+irradiation outside 1,000–2,400 kWh/m²; more than 10 land hexes without wind or any without irradiation; a land hex
+whose `renewables_mw` is not `mw_value` of its placed renewable plants (null without one); a renewable plant off the
+map; `partial_states` other than the Canary provinces; a plant whose name holds a Canary place (Hierro Hidroeolico,
+Arinaga, Tenerife, Lanzarote, Fuerteventura, Gomera, Gran Canaria) placed outside them. Its NOTEs: the five windiest
+and sunniest hexes with their municipality, the totals by technology, the Canary hexes with and without a value, the
+pairs of the same fuel within 0.5 MW and 5 km of each other (likely duplicates to review), the points holding three
+or more plants with different names (geocoder centroids), and a wind atlas file whose sha256 is not the pinned one.
 
 Their interim files share one shape (`pipeline/sources/es/rasters.py`): `{"vintage", "level": image read (0 = full),
 "step": degrees per pixel of the main read, "full_step": the file's own, "windows": [{"name", "lon0": west edge,
@@ -316,8 +321,10 @@ full resolution (0.0025°) from Spain's file and then Morocco's, then the penins
 -9.4…4.4, lat 35.1…43.9) and the Canary Islands (lon -18.2…-13.3, lat 27.6…29.5) from the 0.01° overview, values to
 0.01 m/s (about 6.5 MB). `pvgis_irradiacion.json` adds `"period": [2005, 2023], "radiation_db": "PVGIS-SARAH3"` and
 has the two large windows at 0.05°, whole kWh/m² (about 0.3 MB). `power_plants_es.json` plants may now have `"fuel":
-"biomass"` (powerplantmatching's Solid Biomass); `spain_resources` ignores it (not in `RANK`), so `resources.json`
-and the provinces' `energy` do not change.
+"biomass"` (powerplantmatching's Solid Biomass); `spain_resources` ignores it (not in `RANK`). `power.PPM_FIXES`
+and `OSM_FIXES` correct rows by hand, each with its source (F63): the El Hierro wind farm geocoded to Granada and the
+second Trillo row are dropped, Montaña de Arinaga is moved to Agüimes, El Mulato gets its name; an OSM hydro plant
+tagged as pumped storage (Gorona del Viento's) has fuel `pumped_storage`; an OSM name starts with a capital.
 
 **Spain's longevity lenses** (group `longevity`, right after `life`; `pipeline/build/spain_longevity.py`, DECISIONS
 E107–E108). The census counts (`ine_censo_edad`, INE table 65034) are pooled per hex before dividing: each municipality
