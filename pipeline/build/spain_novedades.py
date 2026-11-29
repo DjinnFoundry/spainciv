@@ -28,12 +28,12 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from ..core.hexgrid import HexGrid
-from ..core.lang import Num, Text, num
+from ..core.lang import Num, Text, join_texts, num, pct
 from ..core.store import load_interim, load_web, write_web
 from ..countries import active
 from .spain_daily import burnt_cells
 from .spain_fiesta import municipality_cells
-from .texts_es import MONTHS
+from .texts_es import EN_MONTHS, MONTHS, date_text
 
 FILE = "novedades"
 REQUIRES = ["_world", "siane", "ine_padron", "ine_viviendas_turisticas", "mivau_valor_tasado", "effis_incendios",
@@ -49,8 +49,6 @@ SOURCE = {"embalses": "boletin_hidrologico", "viviendas_turisticas": "ine_vivien
           "banda_ancha": "cobertura_banda_ancha", "aeropuertos": "aena_airports", "puertos": "puertos_estado",
           "pib": "ine_pib"}
 TOP = 3  # names in a "most" line
-EN_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
-             "November", "December"]
 MINUS = "−"
 
 
@@ -81,7 +79,7 @@ def signed(x: float, decimals: int = 0) -> Text:
 
 def pct_of(x: float, decimals: int = 1) -> Text:
     """x per cent: '58,6 %' / '58.6%'."""
-    return Text(es=f"{num(x, decimals, 'es')} %", en=f"{num(x, decimals, 'en')}%")
+    return Text(**{lang: pct(x / 100, decimals, lang) for lang in ("es", "en")})
 
 
 def signed_pct(x: float, decimals: int = 1) -> Text:
@@ -118,15 +116,9 @@ def pp_change(now: float, before: float, vs: Text) -> Text:
                   vs=vs, unit=unit)
 
 
-def names_list(parts: list[Text | str]) -> Text:
-    """Parts joined with commas, in each language."""
-    return Text(**{lang: ", ".join(p[lang] if isinstance(p, Text) else p for p in parts) for lang in ("es", "en")})
-
-
 def day(iso: str) -> Text:
-    """'2026-11-24' → '24-11-2026' / '24 November 2026'."""
-    d = date.fromisoformat(iso)
-    return tr(f"{d.day:02d}-{d.month:02d}-{d.year}", f"{d.day} {EN_MONTHS[d.month - 1]} {d.year}")
+    """'2026-11-24' → '24 de noviembre de 2026' / '24 November 2026', as the reservoirs panel writes it."""
+    return date_text(date.fromisoformat(iso))
 
 
 def month_year(year: int, month: int) -> Text:
@@ -230,7 +222,7 @@ def by_province(values: dict[str, float | None], index: dict[str, int]) -> dict[
 def province_line(word: Text, entries: list[tuple[int, Text]], names: list[str]) -> dict:
     """'Más bajaron: Madrid (−5124, −27,6 %), …' with the provinces highlighted."""
     parts = [Text(es=f"{names[k]} ({t['es']})", en=f"{names[k]} ({t['en']})") for k, t in entries]
-    return line(tr("{w}: {l}", "{w}: {l}").format(w=word, l=names_list(parts)), states=[k for k, _ in entries])
+    return line(tr("{w}: {l}", "{w}: {l}").format(w=word, l=join_texts(parts)), states=[k for k, _ in entries])
 
 
 def count_movers(now: dict[int, float], before: dict[int, float], names: list[str]) -> list[dict]:
@@ -264,17 +256,24 @@ def viviendas_turisticas(src: dict, index: dict[str, int], names: list[str]) -> 
 
 
 def price_movers(changes: dict[int, float], names: list[str], fmt=signed_pct) -> list[dict]:
-    """The provinces whose price or share rose most, and the one that rose least (or fell most)."""
+    """The provinces whose price or share rose most (only those that rose at the decimal shown), and the one that rose
+    least or fell most; with none that rose, the ones that fell most. Ties go by name."""
     if not changes:
         return []
-    top = ranked({names[k]: v for k, v in changes.items()}, lambda v: round(v, 1))
+    by_name = {names[k]: round(v, 1) for k, v in changes.items()}
     k_of = {names[k]: k for k in changes}
-    lines = [province_line(tr("Más subieron", "Rose most"), [(k_of[n], fmt(changes[k_of[n]])) for n in top], names)]
-    low = ranked({names[k]: v for k, v in changes.items()}, lambda v: round(v, 1), 1, reverse=False)[0]
-    if low not in top:
-        v = round(changes[k_of[low]], 1)
+    shown = lambda ns: [(k_of[n], fmt(changes[k_of[n]])) for n in ns]
+    rose = [n for n in ranked(by_name, lambda v: v, len(by_name)) if by_name[n] > 0][:TOP]
+    if not rose:
+        fell = [n for n in ranked(by_name, lambda v: v, len(by_name), reverse=False) if by_name[n] < 0][:TOP]
+        return [province_line(tr("Más bajaron", "Largest falls"), shown(fell), names)] if fell else [
+            line(tr("Ninguna provincia cambió a un decimal", "No province changed at one decimal"))]
+    lines = [province_line(tr("Más subieron", "Rose most"), shown(rose), names)]
+    low = ranked(by_name, lambda v: v, 1, reverse=False)[0]
+    if low not in rose:
+        v = by_name[low]
         word = tr("Menos subió", "Rose least") if v > 0 else tr("Más bajó", "Fell most") if v < 0 else tr("Igual", "Unchanged")
-        lines.append(province_line(word, [(k_of[low], fmt(changes[k_of[low]]))], names))
+        lines.append(province_line(word, shown([low]), names))
     return lines
 
 
@@ -293,7 +292,7 @@ def valor_tasado(src: dict, index: dict[str, int], names: list[str]) -> dict | N
         tr("{a} frente al de {b}", "{a} against Q{q} {b}").format(a=capital(quarter_name(y, q)), b=y - 1, q=q),
         tr("Vivienda libre tasada: {v} en el {p}, {c} ({b})", "Appraised free-market housing: {v} in {p}, {c} ({b})").format(
             v=euros(src["spain"]), p=quarter_name(y, q),
-            c=pct_change(src["spain"], prev["spain"], tr("un año antes", "a year earlier")), b=Num(prev["spain"], 1)),
+            c=pct_change(src["spain"], prev["spain"], tr("un año antes", "a year earlier")), b=euros(prev["spain"])),
         price_movers(changes, names), {"now": src["spain"], "before": prev["spain"], "unit": "eur_m2"}, f"{y}T{q}",
         lens="home")
 
@@ -326,9 +325,10 @@ def padron(src: dict, index: dict[str, int], names: list[str], muni_names: dict[
     else:
         lines.append(line(tr("Ninguna provincia perdió población", "No province lost population")))
     gains = {g: a - b for g, (a, b) in munis.items()}
-    for word, rev in ((tr("Más ganó", "Gained most"), True), (tr("Más perdió", "Lost most"), False)):
-        g = sorted(gains, key=lambda g: ((-gains[g]) if rev else gains[g], g))[0]
-        if (gains[g] > 0) == rev and gains[g]:
+    for word, rev in ((tr("Municipio que más ganó", "Municipality that gained most"), True),
+                      (tr("Municipio que más perdió", "Municipality that lost most"), False)):
+        g = min(gains, key=lambda g: ((-gains[g]) if rev else gains[g], g), default=None)
+        if g is not None and (gains[g] > 0) == rev and gains[g]:
             lines.append(line(tr("{w}: {n} ({d})", "{w}: {n} ({d})").format(w=word, n=muni_names[g], d=signed(gains[g])),
                               places=[muni_names[g]], cells=[capitals[g]] if g in capitals else None))
     if new:
@@ -347,9 +347,11 @@ def padron(src: dict, index: dict[str, int], names: list[str], muni_names: dict[
 
 
 def incendios(src: dict, grid: HexGrid, proj, owner: list[int]) -> dict | None:
-    """EFFIS's burnt area in the last year against the year before and the mean of the other years in the file, and
-    the largest perimeters of the last year. The headline has no hexes of its own: the wildfires lens colours the burnt
-    land, and outlining the year's some 800 scattered hexes cost a frame several times what a few provinces do."""
+    """EFFIS's burnt area in the last complete season the file keeps against the year before and the mean of the other
+    years, and the largest perimeters of that season, one fire each. EFFIS has no release calendar: the item is the
+    last whole year, not a new release. The headline has no hexes of its own: the wildfires lens colours the burnt
+    land, and outlining the year's some 800 scattered hexes cost a frame several times what a few provinces do. With no
+    area in the other years there is no mean, and the headline leaves it out."""
     first, last = src["years"]
     if last - 1 < first:
         return None
@@ -363,16 +365,22 @@ def incendios(src: dict, grid: HexGrid, proj, owner: list[int]) -> dict | None:
     land = lambda cells: [c for c in cells if 0 <= c < grid.size and owner[c] >= 0]
     lines = [line(tr("{y}: {a} ha", "{y}: {a} ha").format(y=last - 1, a=Num(round(area[last - 1]))))]
     for f in sorted(fires, key=lambda f: (-f["area_ha"], f["month"], f["province"] or ""))[:TOP]:
-        lines.append(line(tr("{p}, {m}: {a} ha", "{p}, {m}: {a} ha").format(
-            p=f["province"] or tr("sin provincia", "no province"), m=tr(MONTHS[f["month"] - 1], EN_MONTHS[f["month"] - 1]),
-            a=Num(round(f["area_ha"]))), places=[f["province"]] if f["province"] else None, cells=land(burnt_cells([f], proj, grid))))
+        m = tr(MONTHS[f["month"] - 1], EN_MONTHS[f["month"] - 1])
+        text = (tr("Incendio de {m} en {p}: {a} ha", "Fire of {m} in {p}: {a} ha") if f["province"]
+                else tr("Incendio de {m}, sin provincia: {a} ha", "Fire of {m}, no province: {a} ha"))
+        lines.append(line(text.format(m=m, p=f["province"] or "", a=Num(round(f["area_ha"]))),
+                          places=[f["province"]] if f["province"] else None, cells=land(burnt_cells([f], proj, grid))))
+    perimeters = tr("perímetro", "perimeter") if count[last] == 1 else tr("perímetros", "perimeters")
+    head = tr("Incendios de {y}: {a} ha en {n} {w} del EFFIS", "Wildfires of {y}: {a} ha in {n} EFFIS {w}")
+    if mean:
+        head = tr("Incendios de {y}: {a} ha en {n} {w} del EFFIS, {r} veces la media de {f}-{b} ({m} ha)",
+                  "Wildfires of {y}: {a} ha in {n} EFFIS {w}, {r} times the {f}-{b} mean ({m} ha)")
     return item(
         "incendios", f"{last}-12-31", f"{last - 1}-12-31",
-        tr("{a} frente a {b} y a la media de {f}-{b}", "{a} against {b} and the {f}-{b} mean").format(a=last, b=last - 1, f=first),
-        tr("Incendios de {y}: {a} ha en {n} perímetros del EFFIS, {r} veces la media de {f}-{b} ({m} ha)",
-           "Wildfires of {y}: {a} ha in {n} EFFIS perimeters, {r} times the {f}-{b} mean ({m} ha)").format(
-            y=last, a=Num(round(area[last])), n=Num(count[last]), r=Num(area[last] / mean, 1), f=first, b=last - 1,
-            m=Num(round(mean))),
+        (tr("{a} frente a {b} y a la media de {f}-{b}", "{a} against {b} and the {f}-{b} mean") if mean
+         else tr("{a} frente a {b}", "{a} against {b}")).format(a=last, b=last - 1, f=first),
+        head.format(y=last, a=Num(round(area[last])), n=Num(count[last]), w=perimeters,
+                    r=Num(area[last] / mean, 1) if mean else "", f=first, b=last - 1, m=Num(round(mean))),
         lines, {"now": area[last], "before": area[last - 1], "mean": mean, "unit": "ha"}, str(last), lens="wildfires")
 
 
@@ -405,7 +413,7 @@ def movers(entries: list[tuple[str, float, float, int | None]], unit: Text | Non
             continue
         parts = [Text(**{lang: f"{k} ({signed(d[k][0])[lang]}{(' ' + unit[lang]) if unit else ''})" for lang in ("es", "en")})
                  for k in keys]
-        lines.append(line(tr("{w}: {l}", "{w}: {l}").format(w=word, l=names_list(parts)), places=keys,
+        lines.append(line(tr("{w}: {l}", "{w}: {l}").format(w=word, l=join_texts(parts)), places=keys,
                           cells=[d[k][1] for k in keys if d[k][1] is not None]))
     return lines
 
@@ -457,27 +465,36 @@ def trillions(x: float) -> Text:
     return tr("{x} billones de €", "€{x} trillion").format(x=Num(x / 1e12, 2))
 
 
+STAGES = {"Avance": tr("avance", "advance estimate"), "Provisional": tr("provisional", "provisional"),
+          "Definitivo": tr("definitivo", "final")}  # INE's estimate stages (T3_TipoDato), as each language says them
+
+
 def pib(src: dict, index: dict[str, int], names: list[str]) -> dict | None:
     """INE's GDP at current prices, Spain and the provinces, in the latest year with every province against the year
-    before; and Spain's next year when the table already has it."""
+    before, each year with INE's estimate stage; and Spain's next year when the table already has it and INE says
+    which stage it is (without the stage, no line). A latest year that is not final is tagged provisional."""
     y = src["year"]
-    series = src.get("nation_series") or {}
+    series, status = src.get("nation_series") or {}, src.get("status") or {}
     now, before = series.get(str(y)), series.get(str(y - 1))
     if now is None or before is None:
         return None
+    stage = lambda yy: STAGES.get(status.get(str(yy)))
+    year = lambda yy: tr("{y} ({s})", "{y} ({s})").format(y=yy, s=stage(yy)) if stage(yy) else tr(str(yy), str(yy))
     changes = {index[p]: 100 * (s[str(y)] / s[str(y - 1)] - 1) for p, s in src["series"].items()
                if p in index and s.get(str(y)) and s.get(str(y - 1))}
     lines = price_movers(changes, names)
-    if (ahead := series.get(str(y + 1))) is not None:
+    if (ahead := series.get(str(y + 1))) is not None and stage(y + 1):
         lines.append(line(tr("La tabla 80109 ya da España en {y}: {v} ({c})", "Table 80109 already gives Spain in {y}: {v} ({c})").format(
-            y=y + 1, v=trillions(ahead), c=signed_pct(100 * (ahead / now - 1)))))
+            y=year(y + 1), v=trillions(ahead), c=signed_pct(100 * (ahead / now - 1)))))
     return item(
         "pib", f"{y}-12-31", f"{y - 1}-12-31",
-        tr("{a} frente a {b}", "{a} against {b}").format(a=y, b=y - 1),
+        tr("{a} frente a {b}", "{a} against {b}").format(a=year(y), b=year(y - 1)),
         tr("PIB por provincia en {y}, a precios corrientes, sin descontar la inflación: España, {v} ({c} sobre {b})",
            "GDP by province in {y}, at current prices, inflation not taken out: Spain, {v} ({c} on {b})").format(
-            y=y, v=trillions(now), c=signed_pct(100 * (now / before - 1)), b=y - 1),
-        lines, {"now": now, "before": before, "unit": "eur"}, str(y))
+            y=year(y), v=trillions(now), c=signed_pct(100 * (now / before - 1)), b=y - 1),
+        lines, {"now": now, "before": before, "unit": "eur", "stage": status.get(str(y)),
+                "previous_stage": status.get(str(y - 1))}, str(y),
+        tag="provisional" if status.get(str(y)) not in (None, "Definitivo") else None)
 
 
 # --- the feed ---------------------------------------------------------------------------------------------------

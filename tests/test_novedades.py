@@ -71,6 +71,9 @@ class PreviousPeriodSourcesTest(unittest.TestCase):
         self.assertEqual(broadband.june(sheet, 1, 2025), {"Madrid": 0.95})
         self.assertEqual(broadband.june(sheet, 1, 2023), {})
         self.assertEqual(broadband.PROVINCE_BY_NAME["Coruña, A"], "15")
+        self.assertEqual(broadband.by_code({"Madrid": 0.9}), {"28": 0.9})
+        with self.assertRaisesRegex(RuntimeError, "unknown province names .*'Gerona'"):
+            broadband.by_code({"Madrid": 0.9, "Gerona": 0.8})
 
     def test_ports_read_the_total_row_and_the_year_before(self):
         from pipeline.sources.es.transport import PORTS_YEAR, port_traffic
@@ -92,6 +95,17 @@ class PreviousPeriodSourcesTest(unittest.TestCase):
         text = "Provincias;Medida;Periodo;Total\n" + "\n".join(lines) + "\n"
         out = process(InePib(), {"80109.csv": text})
         self.assertEqual(out["nation_series"], {"2025": 1690012000000.0, "2024": 1598588000000.0})
+        self.assertEqual((out["status"], out["_files"]), ({}, ["80109.csv"]))  # no status file: no stages
+        import json
+
+        point = lambda y, s: {"Anyo": y, "T3_TipoDato": s, "Valor": 1.0}
+        status = [{"Nombre": "Total Nacional. Estructura Porcentual. Producto interior bruto. ", "Data": [point(2025, "X")]},
+                  {"Nombre": "Total Nacional. Dato base. Producto interior bruto a precios de mercado. Precios corrientes. ",
+                   "Data": [point(2025, "Avance"), point(2024, "Provisional"), point(2023, "Definitivo")]},
+                  {"Nombre": "Almería. Dato base. Producto interior bruto. ", "Data": [point(2025, "Y")]}]
+        out = process(InePib(), {"80109.csv": text, "80109_estado.json": json.dumps(status)})
+        self.assertEqual(out["status"], {"2025": "Avance", "2024": "Provisional", "2023": "Definitivo"})
+        self.assertEqual(out["_files"], ["80109.csv", "80109_estado.json"])
 
 
 class AirportChangeTest(unittest.TestCase):
@@ -138,10 +152,11 @@ class KindsTest(unittest.TestCase):
             {"name": "Segura", "cells": [4], "actual": flat(None) + [None, None], "capacity": [100] * 53}]}
         it = embalses(doc)
         self.assertEqual((it["id"], it["date"], it["previous_date"]), ("embalses-2026-11-24", "2026-11-24", "2026-11-17"))
-        self.assertEqual(it["title"]["es"], "Embalses peninsulares: 55,5 % la semana del 24-11-2026, 0,5 puntos más que la anterior")
+        self.assertEqual(it["title"]["es"], "Embalses peninsulares: 55,5 % la semana del 24 de noviembre de 2026, 0,5 puntos más que "
+                                            "la anterior")
         self.assertEqual(it["title"]["en"], "Peninsular reservoirs: 55.5% in the week of 24 November 2026, 0.5 points up from the week before")
         texts = [l["text"]["es"] for l in it["lines"]]
-        self.assertEqual(texts, ["Hace un año, 35,0 % (semana del 25-11-2025)",
+        self.assertEqual(texts, ["Hace un año, 35,0 % (semana del 25 de noviembre de 2025)",
                                  "1110 de 2000 hm³; la semana anterior, 1100 hm³ (55,0 %)",
                                  "Más subió: Duero, +2,0 puntos (52,0 %)", "Más bajó: Tajo, −1,0 punto (59,0 %)"])
         self.assertEqual([l.get("cells") for l in it["lines"][2:]], [[1, 2], [3]])
@@ -153,7 +168,7 @@ class KindsTest(unittest.TestCase):
         doc = {"dates": weeks("2026-11-24", 2), "basins": [{"name": "Duero", "cells": [], "actual": [5000, 5002],
                                                             "capacity": [10000, 10000]}]}
         it = embalses(doc)
-        self.assertTrue(it["title"]["es"].endswith("50,0 % la semana del 24-11-2026, igual que la anterior"), it["title"]["es"])
+        self.assertTrue(it["title"]["es"].endswith("50,0 % la semana del 24 de noviembre de 2026, igual que la anterior"), it["title"]["es"])
         self.assertTrue(it["title"]["en"].endswith("the same as the week before"))
         self.assertEqual(len(it["lines"]), 1)  # no year ago in the file, no basin moved at one decimal
         self.assertIsNone(embalses({"dates": ["2026-11-24"], "basins": doc["basins"]}))
@@ -184,8 +199,9 @@ class KindsTest(unittest.TestCase):
         it = valor_tasado(src, INDEX, NAMES)
         self.assertEqual((it["id"], it["date"], it["previous_date"]), ("valor_tasado-2026T2", "2026-06-30", "2025-06-30"))
         self.assertEqual(it["title"]["es"], "Vivienda libre tasada: 2355,0 €/m² en el 2.º trimestre de 2026, un 12,5 % más que "
-                                            "un año antes (2093,5)")
+                                            "un año antes (2093,5 €/m²)")
         self.assertEqual(it["period"]["en"], "Q2 2026 against Q2 2025")
+        self.assertTrue(it["title"]["en"].endswith("up 12.5% from a year earlier (€2,093.5/m²)"), it["title"]["en"])
         # a tie (Álava, Albacete) goes by name; the lowest is already among the three, so no line for it
         self.assertEqual([l["text"]["es"] for l in it["lines"]], ["Más subieron: Albacete (+10,0 %), Álava (+10,0 %), Madrid (+1,0 %)"])
         self.assertIsNone(valor_tasado({**src, "previous": None}, INDEX, NAMES))
@@ -202,26 +218,44 @@ class KindsTest(unittest.TestCase):
         self.assertEqual(it["title"]["es"], "1 de los 3 municipios con cifra en los dos años perdieron población entre el 1 de "
                                             "enero de 2024 y el de 2025")
         self.assertEqual([l["text"]["es"] for l in it["lines"]],
-                         ["España: 1000, 10 más (+1,0 %)", "Provincias que perdieron: Álava (−10)", "Más ganó: Dos (+10)",
-                          "Más perdió: Uno (−10)"])
+                         ["España: 1000, 10 más (+1,0 %)", "Provincias que perdieron: Álava (−10)",
+                          "Municipio que más ganó: Dos (+10)", "Municipio que más perdió: Uno (−10)"])
+        # the extremes are municipalities, said so: a "Cádiz" there is not read as the province
+        self.assertEqual([l["text"]["en"] for l in it["lines"][2:]],
+                         ["Municipality that gained most: Dos (+10)", "Municipality that lost most: Uno (−10)"])
         self.assertEqual(it["lines"][3]["cells"], [0])
         self.assertNotIn("cells", it["lines"][2])  # no capital hex for 02001
         self.assertEqual((it["states"], it["lens"], it["id"], it["date"]), ([0], "density", "padron-2025", "2025-01-01"))
         self.assertNotIn("cells", it)
         self.assertIsNone(padron({**src, "nation": {"2025": 1000}}, INDEX, NAMES, names, {}))
+        # no municipality with both years: no extremes, and no crash
+        none = padron({**src, "municipalities": {"28001": pop(None, None)}}, INDEX, NAMES, names, {})
+        self.assertFalse([l for l in none["lines"] if "Municipio" in l["text"]["es"]])
 
     def test_gdp_is_nominal_and_names_the_next_year_when_the_table_has_it(self):
         from pipeline.build.spain_novedades import pib
 
         src = {"year": 2024, "nation_series": {"2025": 1.69e12, "2024": 1.6e12, "2023": 1.5e12},
+               "status": {"2025": "Avance", "2024": "Provisional", "2023": "Definitivo"},
                "series": {"01": {"2024": 110, "2023": 100}, "02": {"2024": 99, "2023": 100}, "28": {"2024": 120, "2023": 100}}}
         it = pib(src, INDEX, NAMES)
-        self.assertIn("a precios corrientes, sin descontar la inflación: España, 1,60 billones de € (+6,7 % sobre 2023)",
-                      it["title"]["es"])
+        self.assertEqual(it["title"]["es"], "PIB por provincia en 2024 (provisional), a precios corrientes, sin descontar la "
+                                            "inflación: España, 1,60 billones de € (+6,7 % sobre 2023)")
         self.assertIn("€1.60 trillion (+6.7% on 2023)", it["title"]["en"])
+        self.assertEqual(it["period"], {"es": "2024 (provisional) frente a 2023 (definitivo)",
+                                        "en": "2024 (provisional) against 2023 (final)"})
         self.assertEqual([l["text"]["es"] for l in it["lines"]],
-                         ["Más subieron: Madrid (+20,0 %), Álava (+10,0 %), Albacete (−1,0 %)",
-                          "La tabla 80109 ya da España en 2025: 1,69 billones de € (+5,6 %)"])
+                         ["Más subieron: Madrid (+20,0 %), Álava (+10,0 %)", "Más bajó: Albacete (−1,0 %)",
+                          "La tabla 80109 ya da España en 2025 (avance): 1,69 billones de € (+5,6 %)"])
+        self.assertEqual(it["lines"][2]["text"]["en"], "Table 80109 already gives Spain in 2025 (advance estimate): "
+                                                       "€1.69 trillion (+5.6%)")
+        self.assertEqual((it["tag"], it["values"]["stage"], it["values"]["previous_stage"]),
+                         ("provisional", "Provisional", "Definitivo"))
+        # without INE's stage of the next year, no line for it; a final latest year has no tag
+        bare = pib({**src, "status": {"2024": "Definitivo"}}, INDEX, NAMES)
+        self.assertEqual(len(bare["lines"]), 2)
+        self.assertNotIn("tag", bare)
+        self.assertEqual(bare["period"]["es"], "2024 (definitivo) frente a 2023")
         self.assertIsNone(pib({**src, "nation_series": {"2024": 1.6e12}}, INDEX, NAMES))
 
     def test_broadband_moves_in_points(self):
@@ -233,7 +267,7 @@ class KindsTest(unittest.TestCase):
         self.assertEqual(it["title"]["es"], "Cobertura a 100 Mbps: 97,9 % de los hogares en junio de 2025, 1,8 puntos más que en "
                                             "junio de 2024")
         self.assertEqual([l["text"]["en"] for l in it["lines"]],
-                         ["Rose most: Madrid (+2.9 points), Álava (+1.0 point), Albacete (−1.0 point)"])
+                         ["Rose most: Madrid (+2.9 points), Álava (+1.0 point)", "Fell most: Albacete (−1.0 point)"])
         self.assertIsNone(banda_ancha({**src, "previous": None}, INDEX, NAMES))
 
     def test_airports_and_ports_list_the_largest_gains_and_falls(self):
@@ -268,11 +302,52 @@ class KindsTest(unittest.TestCase):
         it = incendios(src, grid, lambda lon, lat: (lon, lat), [0] * grid.size)
         self.assertEqual(it["title"]["es"], "Incendios de 2024: 850 ha en 2 perímetros del EFFIS, 4,2 veces la media de "
                                             "2022-2023 (200 ha)")
-        self.assertEqual([l["text"]["es"] for l in it["lines"]], ["2023: 300 ha", "Zamora, agosto: 800 ha", "León, julio: 50 ha"])
+        self.assertEqual([l["text"]["es"] for l in it["lines"]],
+                         ["2023: 300 ha", "Incendio de agosto en Zamora: 800 ha", "Incendio de julio en León: 50 ha"])
+        self.assertEqual(it["lines"][1]["text"]["en"], "Fire of August in Zamora: 800 ha")
         self.assertEqual(it["lines"][1]["places"], ["Zamora"])
         self.assertTrue(it["lines"][1]["cells"])
         self.assertNotIn("cells", it)
         self.assertIsNone(incendios({"years": [2024, 2024], "fires": []}, grid, None, []))
+        # no area in the earlier years: no mean to compare with, and no division by zero
+        calm = incendios({"years": [2023, 2024], "fires": [fire(2024, 80, None)]}, grid, lambda lon, lat: (lon, lat),
+                         [0] * grid.size)
+        self.assertEqual(calm["title"]["es"], "Incendios de 2024: 80 ha en 1 perímetro del EFFIS")
+        self.assertEqual(calm["period"]["es"], "2024 frente a 2023")
+        self.assertEqual(calm["lines"][1]["text"]["es"], "Incendio de agosto, sin provincia: 80 ha")
+
+
+class PriceMoversTest(unittest.TestCase):
+    """A 'rose most' line lists only provinces that rose at the decimal shown (a downturn year must not print falls
+    under it)."""
+
+    NAMES = ["A", "B", "C", "D", "E"]
+
+    def texts(self, changes, fmt=None):
+        from pipeline.build.spain_novedades import price_movers
+
+        lines = price_movers(changes, self.NAMES, *([fmt] if fmt else []))
+        return [l["text"]["es"] for l in lines], [l["text"]["en"] for l in lines], [l.get("states") for l in lines]
+
+    def test_all_falls_list_the_largest_falls(self):
+        es, en, states = self.texts({0: -1, 1: -2, 2: -3, 3: -4, 4: -5})
+        self.assertEqual(es, ["Más bajaron: E (−5,0 %), D (−4,0 %), C (−3,0 %)"])
+        self.assertEqual(en, ["Largest falls: E (−5.0%), D (−4.0%), C (−3.0%)"])
+        self.assertEqual(states, [[2, 3, 4]])
+
+    def test_a_mix_lists_only_the_rises_and_the_largest_fall(self):
+        from pipeline.build.spain_novedades import points
+
+        es, en, _ = self.texts({0: 2, 1: -2, 2: -3, 3: 0.01, 4: -5}, points)
+        self.assertEqual(es, ["Más subieron: A (+2,0 puntos)", "Más bajó: E (−5,0 puntos)"])
+        self.assertEqual(en, ["Rose most: A (+2.0 points)", "Fell most: E (−5.0 points)"])
+        es, _, _ = self.texts({0: 2, 1: 1, 2: 0.5, 3: 0.2, 4: 0.1})
+        self.assertEqual(es, ["Más subieron: A (+2,0 %), B (+1,0 %), C (+0,5 %)", "Menos subió: E (+0,1 %)"])
+
+    def test_no_change_at_one_decimal_says_so(self):
+        es, en, _ = self.texts({0: 0.01, 1: -0.04})
+        self.assertEqual((es, en), (["Ninguna provincia cambió a un decimal"], ["No province changed at one decimal"]))
+        self.assertEqual(self.texts({}), ([], [], []))
 
 
 class FeedTest(unittest.TestCase):

@@ -166,9 +166,16 @@ BADGE_TEXT = {"es": {"capital": "Capital", "seat": "Sede de gobierno",
 
 MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre",
           "diciembre"]
-_EN_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+EN_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
               "November", "December"]
-_DATE = re.compile(r"\b(\d{1,2}) (" + "|".join(_EN_MONTHS) + r") (\d{4})\b")
+
+
+def date_text(d) -> Text:
+    """A date as each language writes it: '2 de julio de 2026' / '2 July 2026'."""
+    return tr(f"{d.day} de {MONTHS[d.month - 1]} de {d.year}", f"{d.day} {EN_MONTHS[d.month - 1]} {d.year}")
+
+
+_DATE = re.compile(r"\b(\d{1,2}) (" + "|".join(EN_MONTHS) + r") (\d{4})\b")
 _VINTAGE_WORDS = [("(population ", "(población "), ("1 arc-minute", "1 minuto de arco"), (", edition ", ", edición "),
                   (" (final)", " (datos definitivos)"), (" (provisional)", " (datos provisionales)"),
                   ("(2017 areas)", "(zonas de 2017)"), ("; visitors ", "; visitantes "),
@@ -191,10 +198,10 @@ def vintage(text: str | None) -> Text | str | None:
     vintage stays as it is."""
     if not text:
         return text
-    es = _DATE.sub(lambda m: f"{m.group(1)} de {MONTHS[_EN_MONTHS.index(m.group(2))]} de {m.group(3)}", text)
+    es = _DATE.sub(lambda m: f"{m.group(1)} de {MONTHS[EN_MONTHS.index(m.group(2))]} de {m.group(3)}", text)
     for en_word, es_word in _VINTAGE_WORDS:
         es = es.replace(en_word, es_word)
-    en = _ES_DATE.sub(lambda m: " ".join(filter(None, [m.group(1), _EN_MONTHS[MONTHS.index(m.group(2))], m.group(3)])), text)
+    en = _ES_DATE.sub(lambda m: " ".join(filter(None, [m.group(1), EN_MONTHS[MONTHS.index(m.group(2))], m.group(3)])), text)
     en = _ES_QUARTER.sub(lambda m: f"Q{m.group(1)} {m.group(2)}", en)
     for es_word, en_word in _VINTAGE_WORDS_ES:
         en = en.replace(es_word, en_word)

@@ -44,6 +44,13 @@ def june(rows: list[list[str | None]], key_col: int, year: int) -> dict[str, flo
     return {} if col is None else coverage(rows, key_col, col)
 
 
+def by_code(values: dict[str, float]) -> dict[str, float]:
+    """{INE province code: value} of the sheet's {province name: value}; a name INE does not use is an error."""
+    if unknown := sorted(set(values) - set(PROVINCE_BY_NAME)):
+        raise RuntimeError(f"{FILE}: unknown province names in {SHEETS['provinces']}: {unknown}")
+    return {PROVINCE_BY_NAME[n]: v for n, v in sorted(values.items())}
+
+
 def coverage(rows: list[list[str | None]], key_col: int, col: int) -> dict[str, float]:
     """{key: share of households covered, rounded to 4 decimals} for the rows that have both."""
     out = {}
@@ -82,7 +89,6 @@ class CoberturaBandaAncha(Source):
             raise RuntimeError(f"{FILE}: coverage for only {len(out)} municipalities")
         nation, provinces = book[SHEETS["nation"]], book[SHEETS["provinces"]]
         prov_col = provinces[0].index("Provincia")
-        by_code = lambda values: {PROVINCE_BY_NAME[n]: v for n, v in sorted(values.items())}
         prev_nation = june(nation, 0, year - 1).get("España")
         return {
             "vintage": f"Cobertura de banda ancha (Ministerio para la Transformación Digital), junio de {year}",
