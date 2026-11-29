@@ -31,6 +31,13 @@ def airport_name(name: str) -> str:
     return re.sub(r"\s*/\s*Helipuerto$", " (helipuerto)", title_es(re.sub(r"\s*\(\*+\)", "", name)))
 
 
+def fraction(text) -> float | None:
+    """AENA's '% Inc 2025 /s 2024' cell, a fraction ('2.99E-2' → 0.0299); None for its '---' (no traffic a year
+    earlier) or an empty cell."""
+    t = str(text or "").strip()
+    return float(t) if re.fullmatch(r"-?[\d.]+(?:[Ee][+-]?\d+)?", t) else None
+
+
 def words(text: str) -> set[str]:
     t = unicodedata.normalize("NFD", (text or "").lower())
     t = "".join(ch for ch in t if unicodedata.category(ch) != "Mn")
@@ -46,7 +53,7 @@ class AenaAirports(Source):
         license="AENA statistics: reproduction subject to Aena's legal notice; OurAirports: public domain",
         description=f"Passengers (arrivals plus departures), aircraft operations and cargo of the 47 airports and heliports "
         f"of the AENA network in {AENA_YEAR}. Each is placed with OurAirports, matched by the words of its name.",
-        used_for=["Airports on the map"],
+        used_for=["Airports on the map", "What's new"],
     )
 
     def fetch(self, force=False):
@@ -64,6 +71,8 @@ class AenaAirports(Source):
                     break  # the Spanish network ends here; Aena's Brazilian airports follow
                 if name and len(r) > col + 1 and r[col + 1]:
                     traffic.setdefault(name.strip(), {})[key] = round(float(r[col + 1]))
+                    if key == "passengers":
+                        traffic[name.strip()]["passengers_change"] = fraction(r[col + 2] if len(r) > col + 2 else None)
         oa = [r for r in csv.DictReader(io.StringIO((self.raw_dir / OA_FILE).read_text(encoding="utf-8")))
               if r["iso_country"] == "ES" and r["type"] in OA_TYPES and (r["icao_code"] or r["gps_code"])]
         by_name = {r["name"]: r for r in oa}
@@ -98,6 +107,25 @@ WFS = ("https://geoserver.puertos.es/geoserver/puertos/wfs?SERVICE=WFS&VERSION=2
 WFS_FILE = "zonas_servicio_puertos.geojson"
 
 
+def port_traffic(sheet: list[list]) -> tuple[dict[str, tuple[int, int | None]], dict[str, int]]:
+    """The sheet "Total tráfico": ({Port Authority: (tonnes of PORTS_YEAR, of the year before)}, {year: tonnes of the
+    TOTAL row}). The columns are December of the year before and of PORTS_YEAR, then the cumulative "Acumulado desde
+    Enero" of both (so the December cumulative is the year)."""
+    is_num = lambda v: v is not None and re.fullmatch(r"[\d.Ee+-]+", str(v).strip())
+    traffic, total = {}, {}
+    for r in sheet:
+        if len(r) > 4 and r[0] and is_num(r[4]):
+            prev = round(float(r[3])) if is_num(r[3]) else None
+            name = r[0].strip()
+            if name.upper() == "TOTAL":
+                total = {str(PORTS_YEAR): round(float(r[4]))}
+                if prev is not None:
+                    total[str(PORTS_YEAR - 1)] = prev
+            else:
+                traffic[name] = (round(float(r[4])), prev)
+    return traffic, total
+
+
 class PuertosEstado(Source):
     info = SourceInfo(
         id="puertos_estado",
@@ -107,7 +135,7 @@ class PuertosEstado(Source):
         license="Service areas: CC BY 4.0 (datos.gob.es); traffic statistics: Puertos del Estado's legal notice",
         description=f"Total freight traffic in tonnes of each of the 28 Port Authorities in {PORTS_YEAR} (December "
         "cumulative), placed at the land service area of their largest port.",
-        used_for=["Ports on the map"],
+        used_for=["Ports on the map", "What's new"],
     )
 
     def fetch(self, force=False):
@@ -115,13 +143,7 @@ class PuertosEstado(Source):
         self.download(WFS, WFS_FILE, force=force)
 
     def process(self):
-        sheet = sheets(self.raw_dir / PORTS_FILE)["Total tráfico"]
-        traffic = {}
-        for r in sheet:
-            if len(r) > 4 and r[0] and r[4] and re.fullmatch(r"[\d.Ee+-]+", str(r[4]).strip()):
-                name = r[0].strip()
-                if name.upper() != "TOTAL":
-                    traffic[name] = round(float(r[4]))
+        traffic, total = port_traffic(sheets(self.raw_dir / PORTS_FILE)["Total tráfico"])
         areas: dict[str, list] = {}
         for f in load_geojson(self.raw_dir / WFS_FILE):
             p = f["properties"]
@@ -129,12 +151,12 @@ class PuertosEstado(Source):
                 for ring in geojson_rings(f["geometry"]):
                     areas.setdefault(p["ap"].strip(), []).append((abs(ring_area(ring)), ring, (p.get("pig") or "").replace("\xad", "")))
         ports = []
-        for ap, tonnes in sorted(traffic.items(), key=lambda kv: -kv[1]):
+        for ap, (tonnes, tonnes_prev) in sorted(traffic.items(), key=lambda kv: -kv[1][0]):
             if ap not in areas:
                 raise RuntimeError(f"no service area for Port Authority {ap!r}")
             _, ring, pig = max(areas[ap], key=lambda t: t[0])
             lon, lat = ring_centroid(ring)
             ports.append({"id": re.sub(r"[^a-z0-9]+", "-", ap.lower()), "name": ap, "main_port": pig, "tonnes": tonnes,
-                          "lon": round(lon, 5), "lat": round(lat, 5)})
+                          "tonnes_prev": tonnes_prev, "lon": round(lon, 5), "lat": round(lat, 5)})
         return {"vintage": f"Puertos del Estado {PORTS_YEAR}", "_files": [PORTS_FILE, WFS_FILE], "year": PORTS_YEAR,
-                "ports": ports}
+                "ports": ports, "total": total}

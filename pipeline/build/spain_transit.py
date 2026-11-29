@@ -40,7 +40,7 @@ from ..countries import active
 from .cities import nearest_land, ring_search
 from .infrastructure import line_links
 from .lenses import percentile_domain
-from .texts_es import MONTHS
+from .texts_es import EN_MONTHS, MONTHS, date_text
 
 REQUIRES = ["_world", "siane", "horarios_tren", "osm_ferrocarril", "world.json"]
 PRODUCES = ["transit.json"]
@@ -75,8 +75,6 @@ OPERATOR_FEEDS = {"ouigo": "Ouigo", "iryo": "Iryo"}  # feeds whose legs are name
 RAMP = ["#f6f9cf", "#c2e39f", "#74c49f", "#2f979c", "#1f5f86", "#1b2f57"]  # short (light) to long (dark)
 _WEEKDAYS = {"es": ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"],
              "en": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]}
-_EN_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
-              "November", "December"]
 
 
 # ------------------------------------------------------------------ dates
@@ -85,15 +83,15 @@ _EN_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "A
 def day_text(d: date) -> Text:
     """'miércoles 9 de diciembre de 2026' / 'Wednesday 9 December 2026'."""
     return tr(f"{_WEEKDAYS['es'][d.weekday()]} {d.day} de {MONTHS[d.month - 1]} de {d.year}",
-              f"{_WEEKDAYS['en'][d.weekday()]} {d.day} {_EN_MONTHS[d.month - 1]} {d.year}")
+              f"{_WEEKDAYS['en'][d.weekday()]} {d.day} {EN_MONTHS[d.month - 1]} {d.year}")
 
 
 def week_text(a: date, b: date) -> Text:
     """'del 7 al 13' / '7 to 13 December' (the month on both ends when the week spans two)."""
     if a.month == b.month:
-        return tr(f"del {a.day} al {b.day}", f"{a.day} to {b.day} {_EN_MONTHS[b.month - 1]}")
+        return tr(f"del {a.day} al {b.day}", f"{a.day} to {b.day} {EN_MONTHS[b.month - 1]}")
     return tr(f"del {a.day} de {MONTHS[a.month - 1]} al {b.day} de {MONTHS[b.month - 1]}",
-              f"{a.day} {_EN_MONTHS[a.month - 1]} to {b.day} {_EN_MONTHS[b.month - 1]}")
+              f"{a.day} {EN_MONTHS[a.month - 1]} to {b.day} {EN_MONTHS[b.month - 1]}")
 
 
 # ------------------------------------------------------------------ stations
@@ -419,11 +417,6 @@ def hs_ghosts(links: dict, served: dict, ghost: list[tuple[int, int]]) -> int:
 
 
 # ------------------------------------------------------------------ texts
-
-
-def date_text(d: date) -> Text:
-    """'2 de julio de 2026' / '2 July 2026'."""
-    return tr(f"{d.day} de {MONTHS[d.month - 1]} de {d.year}", f"{d.day} {_EN_MONTHS[d.month - 1]} {d.year}")
 
 
 FEED_LABELS = {"renfe_av_ld": "Renfe AV/LD", "renfe_cercanias": "Renfe Cercanías", "ouigo": "Ouigo", "iryo": "Iryo",

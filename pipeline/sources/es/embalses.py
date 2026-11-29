@@ -216,7 +216,7 @@ class BoletinHidrologico(Source):
         "are only in the yearly 'Anuario de Aforos'. The positions of the reservoirs of the latest week and the outlines of the "
         "16 basins come from the two layers of the Boletín's own map (ArcGIS Online, account BolHidro_miteco), whose "
         "names are those of the database.",
-        used_for=["Reservoirs lens: water stored by basin and reservoir, week by week since 1988"],
+        used_for=["Reservoirs lens: water stored by basin and reservoir, week by week since 1988", "What's new"],
     )
 
     def _arcgis(self, layer: str, params: dict, file: str, force: bool) -> None:

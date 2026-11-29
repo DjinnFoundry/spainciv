@@ -9,12 +9,14 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import re
 
 from ...core.source import Source, SourceInfo
 from .provinces import COMMUNITIES, PROVINCES, display_name
 
 CSV = "https://www.ine.es/jaxiT3/files/t/csv_bdsc/{table}.csv"
+TEMPUS = "https://servicios.ine.es/wstempus/js/ES/DATOS_TABLA/{table}?nult={n}&tip=A"  # JSON API: values and status
 TPX_CSV = "https://www.ine.es/jaxi/files/tpx/es/csv_bdsc/{table}.csv"  # the "tpx" tables of the yearly results
 LICENSE = ("CC BY 4.0 (INE legal notice): commercial and non-commercial reuse, citing the source as \"Elaboración "
            "propia con datos del INE\"; INE does not endorse this map")
@@ -74,7 +76,7 @@ class InePadron(IneTable):
         license=LICENSE,
         description="Residents of every municipality on 1 January of each year since 1996, from the yearly revision of "
         "the municipal registers (Padrón). Provinces and Spain are the sums of their municipalities.",
-        used_for=["Population", "City size", "Population growth", "Density lens"],
+        used_for=["Population", "City size", "Population growth", "Density lens", "What's new"],
     )
     TABLE = 29005
 
@@ -122,10 +124,28 @@ class InePib(IneTable):
         "provinces (thousands of euros in the table). The single-province communities (Madrid, Asturias, Cantabria, "
         "Murcia, Navarra, La Rioja, the Balearic Islands, Ceuta and Melilla) appear only as communities and are used as "
         "their province. Spain's total also counts the extra-regional territory (embassies, bases abroad), which no "
-        "province has.",
-        used_for=["Gold yield (GDP) of provinces and Spain"],
+        "province has. The estimate stage of each recent year (Avance, Provisional, Definitivo) comes from INE's JSON "
+        "API for the same table.",
+        used_for=["Gold yield (GDP) of provinces and Spain", "What's new"],
     )
     TABLE = 80109
+    STATUS_YEARS = 5  # the newest years whose estimate stage is read; older ones are long final
+    NATION_SERIES = "Total Nacional. Dato base."
+
+    def _status_file(self) -> str:
+        return f"{self.TABLE}_estado.json"
+
+    def fetch(self, force=False):
+        super().fetch(force)
+        self.download(TEMPUS.format(table=self.TABLE, n=self.STATUS_YEARS), self._status_file(), force=force)
+
+    def status(self) -> dict[str, str]:
+        """{year: INE's estimate stage} of Spain's GDP ("Avance", "Provisional", "Definitivo"), {} without the file."""
+        path = self.raw_dir / self._status_file()
+        if not path.exists():
+            return {}
+        series = [s for s in json.loads(path.read_text(encoding="utf-8")) if s.get("Nombre", "").startswith(self.NATION_SERIES)]
+        return {str(d["Anyo"]): d["T3_TipoDato"] for s in series[:1] for d in s.get("Data", []) if d.get("T3_TipoDato")}
 
     def process(self):
         provinces: dict[str, dict[str, float | None]] = {}
@@ -151,14 +171,17 @@ class InePib(IneTable):
             raise RuntimeError(f"table {self.TABLE}: no GDP for provinces {missing}")
         years = sorted({y for p in provinces.values() for y, v in p.items() if v is not None})
         year = max(y for y in years if all(p.get(y) is not None for p in provinces.values()))
+        status = self.status()
         return {
             "vintage": f"INE Contabilidad Regional de España, {year}",
-            "_files": [self._file()],
+            "_files": [self._file()] + ([self._status_file()] if status else []),
             "year": int(year),
             "unit": "eur",
             "provinces": {code: p[year] for code, p in sorted(provinces.items())},
             "nation": nation.get(year),
             "series": {code: p for code, p in sorted(provinces.items())},
+            "nation_series": dict(sorted(nation.items(), reverse=True)),
+            "status": dict(sorted(status.items(), reverse=True)),
         }
 
 

@@ -433,6 +433,7 @@ class EnglishDataTest(unittest.TestCase):
         ("embalses.json", ".reservoirs[].name"), ("embalses.json", ".reservoirs[].boletin_name"),
         ("embalses.json", ".basins[].name"),
         ("clima.json", ".stations[].name"),  # AEMET's weather stations as AEMET (or the WMO header) names them
+        ("novedades.json", ".items[].lines[].places[]"),  # the basins, airports, ports, places a news line names
         # stations and train lines as the timetables write them; the stop pairs check() lists by those names
         ("transit.json", ".stations[].name"), ("transit.json", ".stations[].best.to"),
         ("transit.json", ".stations[].best.legs[][]"), ("transit.json", ".matching.unmatched_pairs[][]"),

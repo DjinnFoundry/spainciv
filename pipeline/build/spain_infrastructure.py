@@ -6,8 +6,9 @@ dropped.
 
 Airports: the AENA network, each in the FAA hub class its share of Spain's passengers would give it (large ≥ 1%, medium
 ≥ 0.25%, small ≥ 0.05%, the rest nonhub), so the map draws them on the US scale. Passengers count arrivals plus
-departures (the US file counts boardings). Ports: the 28 Port Authorities, at their largest port's service area. Cargo
-and tonnage are converted to the contract's units (pounds, short tons).
+departures (the US file counts boardings); the year before's come from AENA's own % change. Ports: the 28 Port
+Authorities, at their largest port's service area. Cargo and tonnage are converted to the contract's units (pounds,
+short tons).
 """
 
 from __future__ import annotations
@@ -78,6 +79,15 @@ def hub_class(passengers: int, total: int) -> str:
     return next((h for h, floor in HUB_SHARES if share >= floor), "N")
 
 
+def passengers_before(airport: dict) -> int | None:
+    """The airport's passengers of the year before, from AENA's own change (DECISIONS E202): passengers ÷ (1 + change),
+    rounded. None without a change (AENA's '---', no traffic a year earlier) or for a change of -100 %."""
+    p, change = airport.get("passengers"), airport.get("passengers_change")
+    if p is None or change is None or change <= -1:
+        return None
+    return round(p / (1 + change))
+
+
 def build() -> None:
     world = load_interim("_world")
     grid, proj, owner = HexGrid(**world["grid"]), active().world_projection(world), world["owner"]
@@ -93,7 +103,7 @@ def build() -> None:
     total = sum(a.get("passengers") or 0 for a in aena_p["data"]["airports"])
     airports = [{
         "id": a["id"], "name": a["name"], "city": None, "hub": hub_class(a.get("passengers") or 0, total),
-        "enplanements": a.get("passengers"), "enplanements_prev": None,
+        "enplanements": a.get("passengers"), "enplanements_prev": passengers_before(a),
         "cargo_lbs": round(a["cargo_kg"] * KG_TO_LB) if a.get("cargo_kg") else None, "year": aena_p["data"]["year"],
         **placer.place(a["lon"], a["lat"], unique=False),
     } for a in aena_p["data"]["airports"]]

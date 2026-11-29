@@ -46,6 +46,10 @@ lists the public data behind the map.
 - **Population projections**: INE's projection of every province's population and of its share aged 65 and over, year
   by year to 2041, with Spain's eight migration and fertility scenarios to 2076. A scenario if current trends hold,
   not a forecast ([#lens=proyeccion_poblacion](https://spainciv.djinnfoundry.com/#lens=proyeccion_poblacion&horizonte=2041)).
+- **What's new**: a top-bar list of what changed in the latest release of nine sources (reservoirs, tourist
+  dwellings, appraised value, Padrón, burnt area, broadband, airports, ports, GDP) against the release before it,
+  worked out when the map is built. Clicking an item or one of its lines outlines the places it names and flies to
+  them, with the item's lens on where there is one.
 - **Wildlife**: where the Iberian lynx, brown bear, wolf, Spanish imperial eagle and bearded vulture were reported in
   2013-2018 (MITECO's 10 km grids for the EU Habitats and Birds Directive reports), with the latest lynx and wolf
   censuses beside them.

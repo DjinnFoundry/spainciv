@@ -11,6 +11,7 @@ import shutil
 import subprocess
 
 from pipeline.core.paths import ROOT
+from tests.node_browser import BROWSER
 
 NODE = shutil.which("node")
 
@@ -20,38 +21,14 @@ const read = (n) => JSON.parse(readFileSync(`sites/es/data/${n}.json`, 'utf8'));
 const world = read('world');
 const { setCountry } = await import('./web/js/app/country.js');
 setCountry({ country: { ...world.country, lang: 'es', locale: 'es-ES', data: DATA } }, null);
-const listeners = {};
-const stack = [''];
-let at = 0;
-Object.assign(globalThis, {
-  window: globalThis,
-  addEventListener: (type, fn) => (listeners[type] ||= []).push(fn),
-  location: { pathname: '/', search: '', hash: '' },
-  history: {
-    pushState(_, __, url) { stack.splice(++at, Infinity, url.replace(/^[^#]*/, '')); location.hash = stack[at]; },
-    replaceState(_, __, url) { stack[at] = url.replace(/^[^#]*/, ''); location.hash = stack[at]; },
-  },
-  document: { hidden: false, addEventListener() {}, removeEventListener() {} },
-  requestAnimationFrame: (f) => setTimeout(f, 0),
-  cancelAnimationFrame: clearTimeout,
-});
-const node = () => {
-  const kids = new Map(), classes = new Set(), attrs = {};
-  return { classes, attrs, style: {}, hidden: false, innerHTML: '', textContent: '',
-           classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), contains: (c) => classes.has(c),
-                        toggle: (c, on = !classes.has(c)) => (on ? classes.add(c) : classes.delete(c), on) },
-           setAttribute: (k, v) => (attrs[k] = String(v)), removeAttribute: (k) => delete attrs[k], querySelectorAll: () => [],
-           querySelector: (s) => (kids.has(s) || kids.set(s, node()), kids.get(s)),
-           on: [], addEventListener(type, f) { this.on.push(f); }, removeEventListener(type, f) { this.on = this.on.filter((g) => g !== f); } };
-};
+""" + BROWSER + """
 const { createEmitter, createHashState, createModes } = await import('./web/js/app/api.js');
-const { linkedLens } = await import('./web/js/app/linkedLens.js');
 const lenses = read('lenses').lenses;
 const lensById = new Map(lenses.map((l) => [l.id, l]));
 const state = { lens: null, highlight: null };
 const app = createEmitter();
 const modes = createModes(app);
-let dock = null, ready = false;
+let dock = null;
 function setLens(ref) {
   const lens = ref == null ? null : typeof ref === 'string' ? lensById.get(ref) || null : ref;
   if (lens === state.lens) return;
@@ -60,7 +37,8 @@ function setLens(ref) {
   app.emit('lens', lens);
 }
 const url = createHashState({
-  read: () => ({ lens: state.lens?.id || linkedLens(url.value('lens'), lensById, ready) }),
+  knows: (id) => lensById.has(id),
+  read: () => ({ lens: state.lens?.id || null }),
   apply(p) { setLens(p.lens ? lensById.get(p.lens) || null : null); },
 });
 let refreshed = 0;
@@ -81,7 +59,7 @@ const go = async (hash, { writeFirst = false } = {}) => {
   location.hash = hash; stack[at] = hash; url.applyCurrent(true);
   if (writeFirst) url.flush();
   (await import(EXTENSION)).install(app);
-  ready = true;
+  url.settle();
   await settle();
 };
 const paste = async (hash) => { stack.splice(++at, Infinity, hash); location.hash = hash; listeners.hashchange.forEach((f) => f()); await settle(); };

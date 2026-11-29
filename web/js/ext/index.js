@@ -13,10 +13,11 @@
 // transit/: the lens of hours to Madrid by train, its track and its stations, for a country whose data has transit.json.
 // timeline/: who of the great people was alive in a year, for a country whose data has personajes.json.
 // proyecciones/: INE's population projections by province and year, for a country whose data has proyecciones.json.
+// novedades/: what changed in the data, for a country whose data has novedades.json.
 // migration/: the migration lenses (within Spain, from abroad, between provinces), for a country whose data has migration.json.
 const MODULES = ["./cityView/index.js", "./advisors/index.js", "./layers/index.js", "./lang/index.js", "./game/index.js", "./fiestas/index.js",
   "./sun/index.js", "./clima/index.js", "./explore/index.js", "./embalses/index.js", "./transit/index.js", "./timeline/index.js",
-  "./migration/index.js", "./proyecciones/index.js"];
+  "./migration/index.js", "./proyecciones/index.js", "./novedades/index.js"];
 
 export async function installExtensions(app, list = MODULES) {
   const loads = list.map((spec) => import(spec).then((m) => ({ m }), (err) => ({ err })));

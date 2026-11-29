@@ -36,15 +36,24 @@ def province_of(row: dict) -> str | None:
     return provinces[0] if len(provinces) == 1 else None
 
 
+def quarter(free: list[dict], year: int, q: int) -> dict:
+    """{"year", "quarter", "provinces", "spain"} of one quarter's free-market rows (provinces without a value left out,
+    Spain None when the national row has none)."""
+    now = [r for r in free if (int(r["Año"]), int(r["Trimestre"])) == (year, q)]
+    provinces = {p: float(r["Valor"]) for r in now if (p := province_of(r))}
+    spain = next((float(r["Valor"]) for r in now if r["Comunidad_Autónoma"] == "Total nacional"), None)
+    return {"year": year, "quarter": q, "provinces": dict(sorted(provinces.items())), "spain": spain}
+
+
 def latest(rows: list[dict]) -> dict:
-    """The last quarter with a free-market value for every province: {"year", "quarter", "provinces", "spain"}."""
+    """The last quarter with a free-market value for every province: {"year", "quarter", "provinces", "spain",
+    "previous"}, `previous` the same quarter a year earlier (None when the file has no value for it)."""
     free = [r for r in rows if r["Régimen"] == "Libre" and r["Valor"]]
-    for year, quarter in sorted({(int(r["Año"]), int(r["Trimestre"])) for r in free}, reverse=True):
-        now = [r for r in free if (int(r["Año"]), int(r["Trimestre"])) == (year, quarter)]
-        provinces = {p: float(r["Valor"]) for r in now if (p := province_of(r))}
-        if set(provinces) == set(PROVINCES):
-            spain = next(float(r["Valor"]) for r in now if r["Comunidad_Autónoma"] == "Total nacional")
-            return {"year": year, "quarter": quarter, "provinces": dict(sorted(provinces.items())), "spain": spain}
+    for year, q in sorted({(int(r["Año"]), int(r["Trimestre"])) for r in free}, reverse=True):
+        now = quarter(free, year, q)
+        if set(now["provinces"]) == set(PROVINCES):
+            before = quarter(free, year - 1, q)
+            return {**now, "previous": before if before["spain"] is not None else None}
     raise RuntimeError(f"{FILE}: no quarter has a value for all {len(PROVINCES)} provinces")
 
 
@@ -58,7 +67,7 @@ class ValorTasado(Source):
         description="Mean appraised value of free-market dwellings, € per m² of built area, from the appraisals that "
         "appraisal companies report each quarter, by province. A province's value covers all of it; no municipal "
         "figure is read.",
-        used_for=["Home value lens (€/m², by province)"],
+        used_for=["Home value lens (€/m², by province)", "What's new"],
     )
 
     def fetch(self, force=False):

@@ -354,6 +354,38 @@ Boletín map's week differs from its total by more than 0.5 hm³ or lies more th
 off is a NOTE, compared when the dates hold it), a placed point lies more than 2 km outside its basin, the dates are
 not Tuesdays a week apart, or a reservoir's `first`/`last` disagree with its values.
 
+**`novedades.json`** (Spain, `pipeline/build/spain_novedades.py`; loaded by `web/js/ext/novedades` after the first frame,
+for the button's dot): what changed in the latest release of nine sources against the release before it that the
+publisher compares it with (DECISIONS E200), newest data first.
+
+```jsonc
+{"items": [{
+  "id": "embalses-2026-11-24", "kind": "embalses", "source": "boletin_hidrologico",   // a sources.json id
+  "date": "2026-11-24", "previous_date": "2026-11-17",   // the end of the period the data describe, and of the one compared
+  "period": Text, "title": Text,
+  "lines": [{"text": Text, "places"?: [proper names it speaks of], "cells"?: [hex], "states"?: [world.json state index]}],
+  "cells"?: [hex], "states"?: [state index],             // the headline's place
+  "lens"?: "home",                                        // a lenses.json id coloured on click
+  "open"?: {"lens": "embalses", "semana": "2026-11-24"}, // hash params of a lens with its own panel
+  "tag"?: "provisional" | "experimental",
+  "values": {"now": 58.55, "before": 57.0, "unit": "pct|pp|count|eur_m2|ha|eur|t", …}
+}]}
+```
+
+`kind` is one of `embalses`, `viviendas_turisticas`, `valor_tasado`, `padron`, `incendios`, `banda_ancha`,
+`aeropuertos`, `puertos`, `pib`, at most one item each; a source without its previous period has none. `id` is
+`<kind>-<period>` (`valor_tasado-2026T2`, `padron-2025`). `date` is a week's Tuesday, the last day of a month or quarter,
+1 January for the Padrón or 31 December for a year; there is no build date, so a rebuild from the cache writes the same
+bytes. The `.en.json` overlay holds the English `period`, `title` and `lines[].text`. `values` holds the headline's
+numbers unrounded for check() and the tests (the reservoirs add `now_hm3` and `before_hm3`, the Padrón `lost` and
+`compared`, the fires `mean`, the GDP INE's `stage` and `previous_stage`, "Avance", "Provisional" or "Definitivo");
+the browser does not print them. The source title and download date on each card come
+from `sources.json`. `check(web_dir)` is a NOTE without the file and fails on a `source` missing from `sources.json`, a
+duplicate id, items not newest first, a `date` that is not ISO, a hex off the land of `world.json` or a state index
+outside its states, a `lens` missing from `lenses.json`, an `open.lens` without its data file, and when the reservoirs'
+hm³ are not the Σ of the basins in the last two weeks of `embalses.json`, the Padrón's Spain is not `nation.json`'s
+population, or the airports' total is not the Σ of `infrastructure.json`'s passengers; it NOTEs the kinds with no item.
+
 **`hides_layers`** (optional, a lens built in the browser): the ids of the static layers that hide while the lens is open
 (`["rail"]` for the train lens, which draws its own network). No US lens sets it.
 
@@ -1140,6 +1172,17 @@ code) and `flujo` (`llegan`, `salen` or `saldo`), e.g. `#lens=migration_flows&pr
 open a map click chooses the province; the rules without canvas are in `ext/migration/model.js`).
 `app/flyToCells.js` is the helper the fiesta calendar, the timeline and a lens's `fly_to` list use: highlight some hexes and fit them in
 the view.
+that is not a year, opens at `timeline.until`; the year rules are in `ext/timeline/lifespan.js`) and `novedades`
+(what changed in the data, only where the data has `novedades.json`: top-bar button `btn-novedades` with a dot while
+the build has items this browser has not opened, mode `novedades` in the left dock, hash key `novedades`: `1` opens the
+feed, an item id opens it on that item, e.g. `#novedades=padron-2025`; a click on an item or line flies to its
+`cells`/`states` and puts on its `lens`, an item's `open` sets those hash keys, `#lens=embalses&semana=2026-11-24`
+(from its headline and its button), and a headline with neither is plain text. It keeps `<product>.novedades` in
+`localStorage`, `{seen: [item ids]}`, only ids the file still has; a first visit stores the ids there are and shows no
+dot or badge, and without storage there is no dot. The rules without DOM are in `ext/novedades/model.js`).
+`app/flyToCells.js` is the helper the fiesta calendar, the timeline, What's new and a lens's `fly_to` list use:
+`flyToMark(app, {cells, states}, scale, fitOptions)` highlights hexes or provinces and fits them in the view, and
+`flyToCells(app, cells, scale)` does it for hexes.
 The calendar and the climate share one month (`ext/month.js`, hash key
 `mes`): a link with `mes` opens the page whose lens it carries, and `mes` alone opens the calendar. Moving between the
 two keeps the month; closing the last one open puts it back to this month, so a page opened again shows what the URL,

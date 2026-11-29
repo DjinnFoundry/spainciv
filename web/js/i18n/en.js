@@ -13,5 +13,6 @@ import transit from "./en/transit.js";
 import timeline from "./en/timeline.js";
 import migration from "./en/migration.js";
 import proyecciones from "./en/proyecciones.js";
+import novedades from "./en/novedades.js";
 
-export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...transit, ...timeline, ...migration, ...proyecciones };
+export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...transit, ...timeline, ...migration, ...proyecciones, ...novedades };
