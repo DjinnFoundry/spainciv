@@ -9,7 +9,9 @@ an exact file.
 Downloads are retried (RETRIES attempts, exponential backoff) on network errors,
 timeouts, HTTP 5xx and HTTP 429 (waiting at least the server's Retry-After, up to MAX_WAIT); a failed attempt never leaves a partial file behind.
 download_prefix() is the same for big sorted text files of which only one block
-of lines is needed; discard() forgets a cached file that turned out to be bad.
+of lines is needed; discard() forgets a cached file that turned out to be bad;
+adopt() records a file put there by hand (checked against a pinned SHA-256), for a
+publisher whose server only answers a real browser.
 
 OFFLINE (set by `python -m pipeline ... --offline`) means "use only what is
 cached": download() of a missing file and url_exists() raise OfflineError.
@@ -160,17 +162,52 @@ def _download_with(
             print(f"      attempt {n} failed ({exc}); retrying in {wait:g}s")
             time.sleep(wait)
     tmp.replace(dest)
+    _record(source_id, rel_path, url, sha, size, datetime.now(timezone.utc), extra)
+    print(f"      {size / 1e6:.1f} MB")
+    return dest
 
+
+def _record(source_id: str, rel_path: str, url: str, sha: str, size: int, retrieved: datetime,
+            extra: dict | None = None) -> None:
+    """Write the manifest entry of a raw file (the one place download(), download_prefix() and adopt() write it)."""
     manifest = read_manifest(source_id)
     manifest[rel_path] = {
         "url": url,
         "sha256": sha,
         "bytes": size,
-        "retrieved": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "retrieved": retrieved.isoformat(timespec="seconds"),
         **(extra or {}),
     }
     atomic_write_text(manifest_path(source_id), json.dumps(manifest, indent=2, sort_keys=True))
-    print(f"      {size / 1e6:.1f} MB")
+
+
+def sha256_of(path: Path) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        while chunk := f.read(1 << 20):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def adopt(source_id: str, url: str, rel_path: str, *, sha256: str, last_modified: str | None = None,
+          note: str = "") -> Path:
+    """Record a raw file that was put in data/raw/<source_id>/<rel_path> by hand (a publisher whose server only answers
+    a real browser): its bytes must hash to the pinned `sha256`, else ValueError and no entry. The manifest entry is
+    a download's (url, sha256, bytes; `retrieved` = the file's modification time) plus the publisher's
+    `last_modified` and a `note` on how it was fetched. An entry already there for the same hash is left as it is.
+    Works under --offline: nothing is downloaded."""
+    dest = RAW / source_id / rel_path
+    if not dest.exists():
+        raise FileNotFoundError(f"{source_id}/{rel_path} is not in {dest.parent}")
+    sha = sha256_of(dest)
+    if sha != sha256:
+        raise ValueError(f"{source_id}/{rel_path}: SHA-256 {sha} is not the pinned {sha256}; the publisher may have "
+                         f"revised the file: compare it, then update the pinned hash and Last-Modified")
+    if read_manifest(source_id).get(rel_path, {}).get("sha256") == sha:
+        return dest
+    extra = {k: v for k, v in (("last_modified", last_modified), ("note", note)) if v}
+    _record(source_id, rel_path, url, sha, dest.stat().st_size,
+            datetime.fromtimestamp(dest.stat().st_mtime, timezone.utc), extra)
     return dest
 
 
