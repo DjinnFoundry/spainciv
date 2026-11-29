@@ -15,7 +15,7 @@ Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por 
 - **Economía:** recaudación e impuestos por municipio (AEAT, Hacienda); mercado de trabajo y salarios (EPA, AEAT);
   valor del suelo (Catastro).
 - **Recursos:** cultivos (MAPA); ganadería (censo agrario); potencial renovable (viento y sol, IDAE).
-- **Logística:** tráfico (intensidad media diaria, Ministerio y DGT); cobertura de servicios (distancia al hospital).
+- **Logística:** tráfico (intensidad media diaria, Ministerio y DGT).
 - **Entorno:** contaminación (NO₂, EEA); clima futuro (AdapteCCa); avisos de AEMET; contagio (gripe o COVID por
   provincia).
 - **Información:** proyecciones de población del INE; feed de avisos; histogramas comparativos.
@@ -29,6 +29,17 @@ Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por 
   La banda ancha es cobertura, no contratación.
 - Minas: la lista por mina más reciente del IGME es la de 2019; La Parrilla (wolframio, desde 2020) y Alquife (hierro,
   2021) no salen. Cuatro de las 25 están en el centro de su municipio (sin yacimiento del BDMIN que case).
+- Hospital y Urgencias (E166–E168): cada municipio cuenta desde su capital, así que los de muchos núcleos (parroquias
+  gallegas, Lorca, Cáceres) salen más cerca de lo que están; con las entidades del Nomenclátor (unas 60.000) serían
+  unas siete veces más rutas. Los puntos de urgencias abren casi todos solo fuera del horario de los centros de salud.
+  El servicio de rutas no tiene transbordadores: un municipio de una isla sin hospital propio se quedaría sin valor (hoy
+  no hay ninguno). Tampoco sale de 12 municipios de la península con carretera (Berrocalejo, El Gordo, Tresviso,
+  Gistaín…), que se quedan sin valor, ni de Llívia, que solo llega por Francia. Sus tiempos son largos (de Carmona al
+  Virgen Macarena, 34 km con 19,6 por la A-4, 63 min) y no se corrigen: la nota da la velocidad mediana. Los
+  centros de atención primaria (CatCentrosAP, 13.053) no entran: doblarían las rutas y muchos consultorios abren unas
+  horas a la semana. Un 20 % de los puntos de urgencias está en la capital de su municipio porque el geocodificador no
+  encuentra su dirección. Contraste pendiente con «Hospital Accessibility in Spain» (Mendeley, DOI
+  10.17632/gt4wzxsyn8.2, CC BY 4.0), cuyos ficheros daban 404 el 28-11-2026.
 - Cada fuente nueva de España necesita su ficha en `texts_es.SOURCES`, o sale en inglés en el Almanaque.
 - Lentes de fauna (E94, F38): son las cuadrículas de 2013-2018. España mandó a la UE las de 2019-2024 en julio de 2025,
   pero el MITECO aún no las publica (comprobado el 2026-11-27). Cuando salgan, cambiar las URL y el periodo de

@@ -6,6 +6,14 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- Lentes **Hospital** y **Urgencias**, en Vida diaria: minutos en coche desde la capital de cada municipio hasta el
+  hospital general público más cercano (321 del Catálogo Nacional de Hospitales 2025, los de un organismo público o con
+  concierto de red de utilización pública) y hasta las urgencias más cercanas (esos hospitales o uno de los 1.966
+  puntos de atención urgente extrahospitalaria del ministerio). Las rutas son del servicio de CartoCiudad (IGN), sin
+  tráfico; los hospitales están en su posición de OpenStreetMap o en su dirección según el geocodificador de
+  CartoCiudad. La nota de cada lente da la parte de los residentes a más de 30 min y de 1 h del hospital (13,7 % y
+  3,0 %), y a más de 15 y 30 min de urgencias (3,4 % y 0,4 %); el tooltip nombra el destino que tienen más cerca la mayoría de los vecinos del hexágono
+  (E166–E168, A52, F65–F68).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en
