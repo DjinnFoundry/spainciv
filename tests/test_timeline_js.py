@@ -9,6 +9,7 @@ import unittest
 
 from pipeline.build.spain_personajes import date_text
 from pipeline.core.paths import ROOT
+from tests.node_browser import BROWSER
 
 NODE = shutil.which("node")
 
@@ -144,30 +145,7 @@ const read = (n) => JSON.parse(readFileSync(`sites/es/data/${n}.json`, 'utf8'));
 const world = read('world');
 const { setCountry } = await import('./web/js/app/country.js');
 setCountry({ country: { ...world.country, lang: 'es', locale: 'es-ES', data: ['personajes'] } }, null);
-const listeners = {};
-const stack = [''];
-let at = 0;
-Object.assign(globalThis, {
-  window: globalThis,
-  addEventListener: (type, fn) => (listeners[type] ||= []).push(fn),
-  location: { pathname: '/', search: '', hash: '' },
-  history: {
-    pushState(_, __, url) { stack.splice(++at, Infinity, url.replace(/^[^#]*/, '')); location.hash = stack[at]; },
-    replaceState(_, __, url) { stack[at] = url.replace(/^[^#]*/, ''); location.hash = stack[at]; },
-  },
-  document: { hidden: false, addEventListener() {}, removeEventListener() {} },
-  requestAnimationFrame: (f) => setTimeout(f, 0),
-  cancelAnimationFrame: clearTimeout,
-});
-const node = () => {
-  const kids = new Map(), classes = new Set(), attrs = {};
-  return { classes, attrs, style: {}, hidden: false, innerHTML: '', textContent: '',
-           classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), contains: (c) => classes.has(c),
-                        toggle: (c, on = !classes.has(c)) => (on ? classes.add(c) : classes.delete(c), on) },
-           setAttribute: (k, v) => (attrs[k] = String(v)), removeAttribute: (k) => delete attrs[k], querySelectorAll: () => [],
-           querySelector: (s) => (kids.has(s) || kids.set(s, node()), kids.get(s)),
-           on: [], addEventListener(type, f) { this.on.push(f); }, removeEventListener(type, f) { this.on = this.on.filter((g) => g !== f); } };
-};
+""" + BROWSER + """
 const { createEmitter, createHashState, createModes } = await import('./web/js/app/api.js');
 const lenses = read('lenses').lenses;
 const lensById = new Map(lenses.map((l) => [l.id, l]));

@@ -4,11 +4,14 @@
 //   top-bar button "btn-novedades", with a dot while the feed has items this browser has not opened
 //   mode "novedades": the left dock (a bottom sheet on phones) with one card per item, newest data first; a click on
 //     a headline or a line flies to its hexes or provinces and puts on the item's lens, and an item whose lens has
-//     its own panel (the reservoirs) has a button that opens it there (Back comes back to the feed)
+//     its own panel (the reservoirs) opens it there from its headline and its button (Back comes back to the feed);
+//     a headline with nowhere to go is plain text
 //   URL hash: #novedades (the feed), #novedades=padron-2025 (the feed on that item, which Share then shares)
 // novedades.json loads after the first frame, since the dot needs its ids. The seen list is kept in localStorage,
-// `<product>.novedades` = {seen: [ids]}; without storage there is no dot. The rules without DOM live in model.js.
+// `<product>.novedades` = {seen: [ids]}; a first visit stores the ids there are and shows no dot or badge, and without
+// storage there is no dot. The rules without DOM live in model.js.
 import { country } from "../../app/country.js";
+import { flyToMark } from "../../app/flyToCells.js";
 import { panelHead } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
 import { esc } from "../../format.js";
@@ -18,6 +21,7 @@ const MODE = "novedades";
 const HASH_KEY = "novedades";
 const FILE = "novedades";
 const FLY_SCALE = 2.4; // css px per km at most when an item's hexes fly into view
+const FEW = 3, FEW_SCALE = 5; // a line of FEW hexes or fewer (an airport, a municipality) flies in closer, to see its ring
 const ICON = `<svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 2H4.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 
 const storeKey = () => `${country().product}.novedades`;
@@ -48,7 +52,7 @@ export function install(app) {
 
   function updateDot() {
     if (!btn || !items) return;
-    const seen = M.readSeen(storage(), storeKey());
+    const seen = M.firstVisit(storage(), storeKey(), items, M.readSeen(storage(), storeKey()));
     const on = M.showDot(items, seen);
     btn.querySelector(".nv-dot").hidden = !on;
     const n = M.newIds(items, seen.seen).length;
@@ -77,7 +81,7 @@ export function install(app) {
       }
       wanted = want.id;
       if (app.mode !== MODE) app.setMode(MODE);
-      else if (items) choose(M.pick(items, wanted));
+      else if (items && wanted !== selected) choose(M.pick(items, wanted)); // Back to the same item: no new flight
     },
   });
 
@@ -95,7 +99,7 @@ export function install(app) {
           return;
         }
         const seen = M.readSeen(storage(), storeKey());
-        fresh = new Set(M.newIds(list, seen.seen));
+        fresh = new Set(M.freshIds(list, seen));
         M.writeSeen(storage(), storeKey(), M.seenAfterOpening(list));
         updateDot();
         render();
@@ -138,10 +142,8 @@ export function install(app) {
     if (mark && app.state.highlight === mark) app.setHighlight(null);
     mark = null;
     if (highlight) {
-      mark = highlight;
-      app.setHighlight(mark);
-      const b = app.highlightBounds(mark);
-      if (b) app.fitBounds(b.x0, b.y0, b.x1, b.y1, { maxScale: Math.max(app.cam.scale, FLY_SCALE) });
+      const few = !highlight.states.size && highlight.cells.size <= FEW;
+      mark = flyToMark(app, highlight, few ? FEW_SCALE : FLY_SCALE, { padTop: 24 + creditsBelowTopBar() });
     }
     const k = items.indexOf(it);
     dock.querySelectorAll(".nv-card[aria-current]").forEach((c) => c.removeAttribute("aria-current"));
@@ -149,6 +151,13 @@ export function install(app) {
     el?.setAttribute("aria-current", "true");
     el?.scrollIntoView?.({ block: "nearest" });
     app.hash.update();
+  }
+
+  /** css px of the credits band that phones put just under the top bar, where the map's visible area still starts;
+   *  0 where the band sits at the bottom (desktop) or there is none. */
+  function creditsBelowTopBar() {
+    const r = globalThis.document?.querySelector?.(".map-credits")?.getBoundingClientRect?.();
+    return r?.height && r.top < app.cam.h / 2 ? Math.round(r.height) : 0;
   }
 
   // --- the dock ---------------------------------------------------------------------------------------------------
@@ -168,7 +177,14 @@ export function install(app) {
 
   function card(it, k) {
     const clickable = (a) => a.highlight || a.lens;
-    const head = `<b class="nv-title">${esc(it.title)}</b>`;
+    const lensName = it.open ? app.lensById.get(it.open.lens)?.name : null;
+    const openText = lensName ? esc(t("novedades.open", { lens: lensName })) : "";
+    const title = `<b class="nv-title">${esc(it.title)}</b>`;
+    const head = clickable(M.action(it))
+      ? `<button type="button" class="nv-head" data-item="${k}" title="${esc(t("novedades.show"))}">${title}</button>`
+      : lensName
+        ? `<button type="button" class="nv-head" data-open="${k}" title="${openText}">${title}</button>`
+        : `<div class="nv-head">${title}</div>`;
     const lines = it.lines.map((l, j) => {
       const text = esc(l.text);
       return clickable(M.action(it, l))
@@ -176,11 +192,10 @@ export function install(app) {
         : `<li><span class="nv-line">${text}</span></li>`;
     }).join("");
     const tag = it.tag ? `<span class="nv-tag">${esc(t(`novedades.${it.tag}`))}</span>` : "";
-    const lensName = it.open ? app.lensById.get(it.open.lens)?.name : null;
-    const open = lensName ? `<button type="button" class="btn nv-open" data-open="${k}">${esc(t("novedades.open", { lens: lensName }))}</button>` : "";
+    const open = lensName ? `<button type="button" class="btn nv-open" data-open="${k}">${openText}</button>` : "";
     return `<li class="nv-card" data-k="${k}">
       <div class="nv-meta"><span class="nv-period">${esc(it.period)}</span>${fresh.has(it.id) ? `<span class="nv-new">${esc(t("novedades.new"))}</span>` : ""}${tag}</div>
-      <button type="button" class="nv-head" data-item="${k}"${clickable(M.action(it)) ? ` title="${esc(t("novedades.show"))}"` : ""}>${head}</button>
+      ${head}
       ${lines ? `<ul class="nv-lines">${lines}</ul>` : ""}
       ${sourceLine(it)}${open}
     </li>`;
@@ -194,7 +209,7 @@ export function install(app) {
       <p class="nv-intro">${esc(t("novedades.intro"))}</p>
       <ol class="nv-list">${items.map(card).join("")}</ol>
       <details class="nv-how"><summary>${esc(t("novedades.how"))}</summary>
-        <ul>${kinds.map((k) => `<li>${esc(t(`novedades.how.${k}`))}</li>`).join("")}<li>${esc(t("novedades.how.dates"))}</li></ul>
+        <ul>${kinds.map((k) => `<li>${esc(t(`novedades.how.${k}`))}</li>`).join("")}<li>${esc(t("novedades.how.lens"))}</li><li>${esc(t("novedades.how.dates"))}</li></ul>
       </details>`;
   }
 }

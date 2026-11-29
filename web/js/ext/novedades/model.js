@@ -13,22 +13,24 @@ export function parseHash(v) {
 /** The item of `id` in the feed, or null. */
 export const pick = (items, id) => (id == null ? null : items.find((it) => it.id === id) ?? null);
 
-/** The seen list stored under `key`: {ok, seen}. ok is false when the storage cannot be read (blocked, absent), so
- *  there is no dot that could never be cleared; an unreadable value counts as nothing seen. */
+/** The seen list stored under `key`: {ok, first, seen}. ok is false when the storage cannot be read (blocked,
+ *  absent), so there is no dot that could never be cleared. first is true when there is no list to read (a first
+ *  visit, or a value that is not one): nothing is new to that visitor, so the feed records what it has and shows no
+ *  dot and no badges (`firstVisit`). */
 export function readSeen(storage, key) {
   let raw;
   try {
-    if (!storage) return { ok: false, seen: [] };
+    if (!storage) return { ok: false, first: false, seen: [] };
     raw = storage.getItem(key);
   } catch {
-    return { ok: false, seen: [] };
+    return { ok: false, first: false, seen: [] };
   }
   try {
     const v = JSON.parse(raw || "null");
-    const seen = Array.isArray(v?.seen) ? v.seen.filter((x) => typeof x === "string") : [];
-    return { ok: true, seen };
+    if (!Array.isArray(v?.seen)) return { ok: true, first: true, seen: [] };
+    return { ok: true, first: false, seen: v.seen.filter((x) => typeof x === "string") };
   } catch {
-    return { ok: true, seen: [] };
+    return { ok: true, first: true, seen: [] };
   }
 }
 
@@ -48,8 +50,19 @@ export const newIds = (items, seen) => {
   return items.map((it) => it.id).filter((id) => !s.has(id));
 };
 
-/** Whether the button shows its dot: the storage works and some item is new. */
-export const showDot = (items, { ok, seen }) => ok && newIds(items, seen).length > 0;
+/** Whether the button shows its dot: the storage works, the visitor has a seen list and some item is not in it. */
+export const showDot = (items, { ok, first, seen }) => ok && !first && newIds(items, seen).length > 0;
+
+/** The ids to badge as new when the feed opens: none on a first visit or without storage, else those not seen. */
+export const freshIds = (items, { ok, first, seen }) => (ok && !first ? newIds(items, seen) : []);
+
+/** On a first visit, store every id the feed has as seen, so only ids a later build adds count as new. Returns the
+ *  seen state to use from then on. */
+export function firstVisit(storage, key, items, read) {
+  if (!read.ok || !read.first) return read;
+  const seen = seenAfterOpening(items);
+  return writeSeen(storage, key, seen) ? { ok: true, first: false, seen } : read;
+}
 
 /** The list to store once the feed has been opened: every item it has now, so ids of items gone drop out and the
  *  list never grows. */

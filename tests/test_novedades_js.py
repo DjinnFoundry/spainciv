@@ -1,5 +1,6 @@
-"""What's new in the browser (web/js/ext/novedades/model.js): the URL value, the dot and the stored seen list, and what
-a click on an item or a line does, on made-up items and on Spain's novedades.json. Run with node; skipped without it."""
+"""What's new in the browser: model.js (the URL value, the dot and the stored seen list, and what a click on an item or a
+line does, on made-up items and on Spain's novedades.json) and index.js driven on a stand-in for main.js's app. Run with
+node; skipped without it."""
 
 import json
 import shutil
@@ -7,6 +8,7 @@ import subprocess
 import unittest
 
 from pipeline.core.paths import ROOT
+from tests.node_browser import BROWSER
 
 NODE = shutil.which("node")
 
@@ -59,15 +61,37 @@ class SeenTest(unittest.TestCase):
                   absent: M.readSeen(null, 'k'), corrupt: M.readSeen(store('{not json'), 'k'),
                   odd: M.readSeen(store(JSON.stringify({ seen: [1, 'a', null] })), 'k') });
         """)
-        self.assertEqual(got["read"], {"ok": True, "seen": ["padron-2025", "gone-2020"]})
+        self.assertEqual(got["read"], {"ok": True, "first": False, "seen": ["padron-2025", "gone-2020"]})
         self.assertEqual(got["fresh"], ["embalses-2026-11-24", "pib-2024"])
         self.assertTrue(got["dot"])
-        self.assertTrue(got["empty"])
-        self.assertEqual(got["blocked"], {"ok": False, "seen": []})
+        self.assertFalse(got["empty"])  # a first visit: nothing is new to this visitor
+        self.assertEqual(got["blocked"], {"ok": False, "first": False, "seen": []})
         self.assertFalse(got["blockedDot"])
-        self.assertEqual(got["absent"], {"ok": False, "seen": []})
-        self.assertEqual(got["corrupt"], {"ok": True, "seen": []})  # a broken value counts as nothing seen
-        self.assertEqual(got["odd"], {"ok": True, "seen": ["a"]})
+        self.assertEqual(got["absent"], {"ok": False, "first": False, "seen": []})
+        self.assertEqual(got["corrupt"], {"ok": True, "first": True, "seen": []})  # a broken value counts as a first visit
+        self.assertEqual(got["odd"], {"ok": True, "first": False, "seen": ["a"]})
+
+    def test_a_first_visit_records_the_feed_and_only_a_later_id_is_new(self):
+        got = run("""
+            const s = store();
+            const first = M.readSeen(s, 'k');
+            const after = M.firstVisit(s, 'k', items, first);
+            const again = M.readSeen(s, 'k');
+            const later = [...items, { id: 'pib-2025', lines: [] }];
+            out({ badges: M.freshIds(items, first), dot: M.showDot(items, first), after, again,
+                  laterDot: M.showDot(later, again), laterBadges: M.freshIds(later, again),
+                  kept: M.firstVisit(s, 'k', later, again) === again,
+                  refused: M.firstVisit(blocked, 'k', items, { ok: true, first: true, seen: [] }),
+                  noStore: M.freshIds(items, M.readSeen(null, 'k')) });
+        """)
+        ids = ["embalses-2026-11-24", "padron-2025", "pib-2024"]
+        self.assertEqual((got["badges"], got["dot"]), ([], False))
+        self.assertEqual(got["after"], {"ok": True, "first": False, "seen": ids})
+        self.assertEqual(got["again"], got["after"])
+        self.assertEqual((got["laterDot"], got["laterBadges"]), (True, ["pib-2025"]))
+        self.assertTrue(got["kept"])
+        self.assertEqual(got["refused"], {"ok": True, "first": True, "seen": []})  # could not store: still no dot
+        self.assertEqual(got["noStore"], [])
 
     def test_opening_stores_only_the_ids_there_are_so_the_list_never_grows(self):
         got = run("""
@@ -118,6 +142,128 @@ class ActionTest(unittest.TestCase):
         """)
         self.assertTrue(got)
         self.assertEqual([i for i, ok in got if not ok], [])
+
+
+# The extension itself (web/js/ext/novedades/index.js) on a stand-in for main.js's app: the real hash state and modes of
+# app/api.js, Spain's novedades.json and lenses, a top button and a dock whose elements are plain objects, and a
+# localStorage in memory, and the reservoirs lens that its own extension adds. `click(k, part)` clicks card k's headline (part null), line j (a number) or its open button
+# ("open") as the dock's HTML has them; `fits` records each app.fitBounds() call's options.
+APP = """
+import { readFileSync } from 'node:fs';
+const read = (n) => JSON.parse(readFileSync(`sites/es/data/${n}.json`, 'utf8'));
+const world = read('world');
+const { setCountry } = await import('./web/js/app/country.js');
+setCountry({ country: { ...world.country, lang: 'es', locale: 'es-ES', data: ['novedades'] } }, null);
+""" + BROWSER + """
+const mem = new Map(globalThis.SEEN ? [['spainciv.novedades', globalThis.SEEN]] : []);
+Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)) } });
+const { createEmitter, createHashState, createModes } = await import('./web/js/app/api.js');
+const feed = read('novedades');
+const lensById = new Map(read('lenses').lenses.map((l) => [l.id, l]));
+lensById.set('embalses', { id: 'embalses', name: 'Embalses' });  // the reservoirs extension's lens, added at run time
+const state = { lens: null, highlight: null };
+const app = createEmitter();
+const modes = createModes(app);
+const fits = [];
+let dock = null, btn = null;
+function setLens(ref) {
+  const lens = ref == null ? null : typeof ref === 'string' ? lensById.get(ref) || null : ref;
+  if (lens === state.lens) return;
+  state.lens = lens;
+  url.schedule();
+  app.emit('lens', lens);
+}
+const url = createHashState({ read: () => ({ lens: state.lens?.id || null }), apply(p) { setLens(p.lens ? lensById.get(p.lens) || null : null); } });
+Object.assign(app, {
+  registerMode: modes.registerMode, setMode: modes.setMode, lensById, state, setLens, clearSelection() {},
+  hash: { register: url.register, update: url.schedule, value: url.value },
+  setHighlight(h) { state.highlight = h; }, cam: { scale: 1, h: 844 },
+  highlightBounds: (m) => (m.cells.size || m.states.size ? { x0: 0, y0: 0, x1: 1, y1: 1 } : null),
+  fitBounds(x0, y0, x1, y1, o) { fits.push(o); }, data: { sources: read('sources') }, loadData: async () => feed,
+  ui: { dock: () => (dock = node()), undock() { dock = null; }, addTopButton: () => (btn = node()) },
+});
+Object.defineProperty(app, 'mode', { get: () => modes.mode });
+const tick = () => new Promise((r) => setTimeout(r, 0));
+const settle = async () => { await tick(); await tick(); url.flush(); };
+const go = async (hash) => { location.hash = hash; stack[at] = hash; url.applyCurrent(true); (await import('./web/js/ext/novedades/index.js')).install(app); await settle(); };
+const paste = async (hash) => { stack.splice(++at, Infinity, hash); location.hash = hash; listeners.hashchange.forEach((f) => f()); await settle(); };
+const back = async () => { location.hash = stack[--at]; listeners.popstate.forEach((f) => f()); await settle(); };
+const card = (k) => dock.innerHTML.split('<li class="nv-card"').find((c) => c.startsWith(` data-k="${k}"`));
+const kOf = (id) => feed.items.findIndex((it) => it.id === id);
+const head = (k) => card(k).match(/<(button|div)[^>]*class="nv-head"[^>]*>/)[0];
+async function click(k, part = null) {
+  const tag = part === 'open' ? card(k).match(/<button[^>]*data-open="[^>]*>/)[0]
+    : part == null ? head(k) : card(k).match(new RegExp(`<button[^>]*data-line="${part}"[^>]*>`))[0];
+  const attrs = Object.fromEntries([...tag.matchAll(/data-(\\w+)="([^"]*)"/g)].map(([, a, v]) => [a, v]));
+  const before = location.hash;
+  dock.on[0]({ target: { closest: () => ({ hasAttribute: (a) => a.slice(5) in attrs, dataset: attrs }) } });
+  if (location.hash !== before) { stack.splice(++at, Infinity, location.hash); listeners.hashchange.forEach((f) => f()); }
+  await settle();
+}
+const shown = () => ({ hash: location.hash, mode: app.mode, lens: state.lens?.id ?? null,
+                       states: [...(state.highlight?.states ?? [])], cells: [...(state.highlight?.cells ?? [])], fits: fits.length });
+const out = (x) => console.log(JSON.stringify(x));
+"""
+
+
+def drive(body: str, seen: list[str] | None = None):
+    pre = "" if seen is None else f"globalThis.SEEN = {json.dumps(json.dumps({'seen': seen}))};"
+    res = subprocess.run([NODE, "--input-type=module", "-e", pre + APP + body], cwd=ROOT, capture_output=True, text=True)
+    if res.returncode:
+        raise AssertionError(res.stderr)
+    return json.loads(res.stdout)
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class FeedPanelTest(unittest.TestCase):
+    def test_clicks_put_on_the_item_lens_take_off_only_the_feed_s_own_and_open_the_reservoirs(self):
+        got = drive("""
+            await go('#novedades=1');
+            const opened = shown();
+            await click(kOf('padron-2025'));
+            const padron = { ...shown(), fit: fits.at(-1) };
+            await click(kOf('aeropuertos-2025'), 1);
+            const airports = { ...shown(), fit: fits.at(-1) };
+            await paste('#novedades=valor_tasado-2026T2');
+            const pasted = shown();
+            // the pasted link got its lens in an entry of its own: Back lands on the same item, which does not fly again
+            await back();
+            const same = shown();
+            await back();
+            const backed = shown();
+            const heads = { embalses: head(kOf('embalses-2026-11-24')), pib: head(kOf('pib-2024')) };
+            await click(kOf('embalses-2026-11-24'), 'open');
+            out({ opened, padron, airports, pasted, backed, same, heads, open: shown() });
+        """)
+        self.assertEqual((got["opened"]["mode"], got["opened"]["hash"], got["opened"]["fits"]), ("novedades", "#novedades=1", 0))
+        p = got["padron"]
+        self.assertEqual((p["hash"], p["lens"], p["states"]), ("#lens=density&novedades=padron-2025", "density", [6, 25, 49, 15]))
+        self.assertEqual(p["fit"], {"padTop": 24, "maxScale": 2.4})
+        a = got["airports"]
+        # the line's three airports: the feed's density lens comes off, and three hexes fly in closer
+        self.assertEqual((a["hash"], a["lens"], a["states"], len(a["cells"])), ("#novedades=aeropuertos-2025", None, [], 3))
+        self.assertEqual(a["fit"]["maxScale"], 5)
+        self.assertEqual((got["pasted"]["lens"], got["pasted"]["hash"]), ("home", "#lens=home&novedades=valor_tasado-2026T2"))
+        self.assertEqual((got["same"]["hash"], got["same"]["fits"]), ("#novedades=valor_tasado-2026T2", got["pasted"]["fits"]))
+        self.assertEqual((got["backed"]["hash"], got["backed"]["lens"], got["backed"]["fits"]),
+                         ("#novedades=aeropuertos-2025", None, got["pasted"]["fits"] + 1))
+        self.assertIn('data-open="', got["heads"]["embalses"])  # the headline opens the reservoirs panel
+        self.assertTrue(got["heads"]["pib"].startswith("<div"))  # nowhere to go: plain text, not a dead button
+        self.assertEqual((got["open"]["hash"], got["open"]["lens"], got["open"]["mode"]),
+                         ("#lens=embalses&semana=2026-11-24", "embalses", None))
+
+    def test_a_first_visit_has_no_dot_and_no_badges_and_a_later_build_badges_only_its_new_ids(self):
+        body = """
+            await go('');
+            const dotHidden = btn.querySelector('.nv-dot').hidden;
+            await paste('#novedades=1');
+            out({ dotHidden, badges: (dock.innerHTML.match(/class="nv-new"/g) || []).length, stored: JSON.parse(mem.get('spainciv.novedades')).seen.length });
+        """
+        first = drive(body)
+        self.assertEqual(first, {"dotHidden": True, "badges": 0, "stored": 9})
+        ids = [it["id"] for it in json.loads((ROOT / "sites/es/data/novedades.json").read_text())["items"]]
+        later = drive(body, seen=ids[1:])
+        self.assertEqual(later, {"dotHidden": False, "badges": 1, "stored": 9})
 
 
 if __name__ == "__main__":
