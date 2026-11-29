@@ -48,6 +48,7 @@ from .cities import add_ranks, footprints, free_cell, nearest_land
 from .growth import BASELINE_YEAR, rate
 from .lenses import COUNTY_LENSES, GROUPS, land_lenses, set_domains, spread_population
 from . import spain_crime, spain_daily, spain_longevity
+from . import spain_hacienda
 from .spain_people import REQUIRES as PEOPLE_REQUIRES, people_lenses
 from .spain_fiesta import FIESTA_FILE, FIESTA_REQUIRES, fiesta_lenses
 from . import spain_beaches, spain_fauna, spain_personajes
@@ -61,9 +62,9 @@ from .yields import YIELDS
 
 REQUIRES = ["_world", "siane", "audes", "ine_padron", "ine_pib", "ine_adrh", "ine_censo_ocupados", "ine_censo_actividad",
             "ine_imasd", "serpavi", "wikidata_es", "calidad_diferenciada", "pleiades_iberia", "lenguas_es",
-            "gastronomia_es"] + spain_beaches.REQUIRES + spain_daily.SOURCES + spain_longevity.SOURCES + spain_crime.SOURCES + spain_fauna.SOURCES + PEOPLE_REQUIRES + FIESTA_REQUIRES + spain_personajes.REQUIRES
+            "gastronomia_es"] + spain_beaches.REQUIRES + spain_daily.SOURCES + spain_longevity.SOURCES + spain_crime.SOURCES + spain_hacienda.SOURCES + spain_fauna.SOURCES + PEOPLE_REQUIRES + FIESTA_REQUIRES + spain_personajes.REQUIRES
 PRODUCES = ["cities.json", "nation.json", "states.json", "lenses.json", f"{spain_personajes.FILE}.json",
-            f"{FIESTA_FILE}.json"]
+            f"{FIESTA_FILE}.json", f"{spain_hacienda.FILE}.json"]
 COUNTRIES = ("es",)
 
 SERIES_FROM = 2020  # pop_series spans the same years as the US map's (the full Padrón series is in the interim)
@@ -722,11 +723,13 @@ def build() -> None:
                                      {code: m["display"] for code, m in padron["municipalities"].items()})
     lenses += spain_crime.lenses(load_interim("balance_criminalidad"), padron, lau["municipalities"], world["counties"],
                                  weights)
+    lenses += spain_hacienda.lenses(padron, world["counties"], weights)
     lenses += spain_fauna.lenses(world, proj, grid, lau["municipalities"])
     great, people_doc = spain_personajes.great_people(world, proj, grid, lau["municipalities"])
     lenses += great
     set_domains(lenses, DOMAIN_NOTE)
     us_groups = localized(GROUPS, {k: {"name": v} for k, v in LENS_GROUPS.items()})
+    us_groups.insert(next(k for k, g in enumerate(us_groups) if g["id"] == "prosperity") + 1, spain_hacienda.GROUP)
     after_life = next(k for k, g in enumerate(us_groups) if g["id"] == "life") + 1
     groups = [g for g in us_groups[:after_life] + [LONGEVITY_GROUP] + us_groups[after_life:] + ES_GROUPS
               if any(l["group"] == g["id"] for l in lenses)]
@@ -737,4 +740,5 @@ def build() -> None:
     write_web("lenses.json", {"vintage": vintage(padron_p["vintage"]), "groups": groups, "lenses": lenses})
     write_web(f"{spain_personajes.FILE}.json", people_doc)
     write_web(f"{FIESTA_FILE}.json", fiesta_doc)
+    write_web(f"{spain_hacienda.FILE}.json", spain_hacienda.hacienda_doc(padron, world["counties"]))
     print(f"    {len(cities)} cities (AUDES large urban areas), {len(states)} provinces; GDP {gdp_year}, Padrón {year}")

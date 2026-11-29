@@ -872,6 +872,53 @@ const RAW = {
       D('M6.2 11.2h11', 1),
     ],
   },
+  'l-irpf': {
+    bg: '#2f5a6b',
+    paths: [
+      // a tax return: a sheet with a folded corner, lines and a euro sign
+      F('M5.4 2.2h9.4l4.8 4.8v14.8H5.4Z'),
+      T('M14.8 2.2v4.8h4.8Z'),
+      D('M8 7.6h4.6M8 10.6h8M8 13.6h8', 1.2),
+      D('M15.6 16.6a2.6 2.6 0 1 0 0 3.4M11.4 17.6h3M11.4 19h3', 1.1),
+    ],
+  },
+  'l-irpf-share': {
+    bg: '#4b3a6b',
+    paths: [
+      // a pie with a slice taken out: the share of income that goes in tax
+      F('M11 3.2a8.8 8.8 0 1 0 8.8 8.8H11Z'),
+      T('M13 1.4a8.8 8.8 0 0 1 8.8 8.8H13Z'),
+    ],
+  },
+  'l-town-spending': {
+    bg: '#6b4a2f',
+    paths: [
+      // a town hall: pediment, columns and steps
+      F('M12 2 21.4 7.4H2.6Z' + rrect(2.6, 19.4, 18.8, 2.4, 0.4)),
+      F(rrect(4.4, 9.2, 2.4, 9, 0.4) + rrect(9.2, 9.2, 2.4, 9, 0.4) + rrect(13.9, 9.2, 2.4, 9, 0.4) +
+        rrect(18.2, 9.2, 1.4, 9, 0.4)),
+      T(rrect(3.4, 7.8, 17.2, 1.2, 0.3)),
+    ],
+  },
+  'l-town-taxes': {
+    bg: '#2f6b4a',
+    paths: [
+      // a stack of coins with a euro sign
+      T(ellipse(12, 18.6, 7.6, 2.6) + ellipse(12, 15, 7.6, 2.6)),
+      F(circle(12, 9, 6.6)),
+      D('M14.4 6.4a3.2 3.2 0 1 0 0 5.2M8.6 8.2h4M8.6 9.8h4', 1.3),
+    ],
+  },
+  'l-town-debt': {
+    bg: '#3d4f7c',
+    paths: [
+      // a ledger with a downward arrow: what is owed
+      F(rrect(4.2, 2.4, 13.4, 19.2, 1.4)),
+      T(rrect(17.6, 4.4, 2.6, 15.2, 0.8)),
+      D('M7.4 6.6h7.2M7.4 9.4h7.2', 1.2),
+      D('M11 12v6.2M8.4 15.8 11 18.4l2.6-2.6', 1.4),
+    ],
+  },
   'l-crime': {
     bg: '#5a4a6a',
     paths: [

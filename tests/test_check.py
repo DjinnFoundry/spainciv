@@ -178,6 +178,10 @@ class CheckTest(unittest.TestCase):
                 w["lenses.json"]["lenses"][0].update(names=["A", "B"], labels=[[0], [1], None, None, None, None]),
                 w["lenses.json"]["lenses"].append(
                     {**w["lenses.json"]["lenses"][0], "id": "named", "names": ["A"], "labels_from": "density"})),
+            "labels_from with no names on either lens": lambda w: (
+                w["lenses.json"]["lenses"][0].update(labels=[[0], [1], None, None, None, None]),
+                w["lenses.json"]["lenses"].append(
+                    {**w["lenses.json"]["lenses"][0], "id": "named", "labels_from": "density"})),
             "city in unknown state": lambda w: w["cities.json"][0].__setitem__("states", ["ZZ"]),
             "metro not a bool": lambda w: w["cities.json"][0].__setitem__("metro", "yes"),
             "capital not a bool": lambda w: w["cities.json"][1].__setitem__("capital", 0),
@@ -245,6 +249,14 @@ class CheckTest(unittest.TestCase):
         web, interim = dataset()
         for s in web["states.json"]:
             s["community"] = {"code": "01", "name": "Andalucía"}
+        self.assertEqual(self.levels(self.run_check(web, interim), "FAIL"), [])
+
+    def test_labels_from_without_names_shares_the_other_lens_names(self):
+        web, interim = dataset()
+        lenses = web["lenses.json"]["lenses"]
+        lenses[0].update(names=["A", "B"], labels=[[0], [1], None, None, None, None])
+        lenses.append({**{k: v for k, v in lenses[0].items() if k not in ("names", "labels")}, "id": "named",
+                       "labels_from": "density"})
         self.assertEqual(self.levels(self.run_check(web, interim), "FAIL"), [])
 
     def test_published_zero_is_a_note(self):

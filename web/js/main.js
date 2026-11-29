@@ -71,8 +71,14 @@ async function main() {
   };
   const states = Array.isArray(statesData) ? statesData : null;
   const lensById = new Map(lensFile.lenses.map((l) => [l.id, l]));
-  // A lens with `labels_from` lists the same places per hex as that lens, so lenses.json carries them once.
-  for (const l of lensFile.lenses) if (l.labels_from) l.labels = lensById.get(l.labels_from)?.labels ?? null;
+  // A lens with `labels_from` lists the same places per hex as that lens, so lenses.json carries them once; without
+  // names of its own it also shows that lens's lines for them.
+  for (const l of lensFile.lenses) {
+    if (!l.labels_from) continue;
+    const from = lensById.get(l.labels_from);
+    l.labels = from?.labels ?? null;
+    l.names ??= from?.names;
+  }
   // The data file that names the people of the people lenses (lenses.json names_from), if this map has one.
   const peopleFile = lensFile.lenses.find((l) => l.names_from)?.names_from ?? null;
   const cityById = new Map(cities.map((c) => [c.id, c]));
