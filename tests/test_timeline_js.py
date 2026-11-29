@@ -195,6 +195,12 @@ class TimelineLinkTest(unittest.TestCase):
         self.assertEqual((got["next"]["year"], got["next"]["hash"]), ("200 a. C.", "#lens=great_people_year&anio=-200"))
         self.assertEqual(got["zero"]["year"], "2026")  # there is no year 0: the download year
 
+    def test_a_link_to_the_trades_view_opens_on_it(self):
+        # The link's lens is set before anio opens the panel, and the panel keeps it instead of its first lens.
+        got = drive("await go('#lens=great_people_year_kind&anio=1520'); out(shown());")
+        self.assertEqual((got["mode"], got["lens"], got["year"]), ("timeline", "Oficios en 1520", "1520"))
+        self.assertEqual(got["hash"], "#lens=great_people_year_kind&anio=1520")
+
     def test_a_year_without_the_lens_opens_the_timeline_and_no_year_without_it_does_nothing(self):
         got = drive("""
             await go('#anio=1520');
