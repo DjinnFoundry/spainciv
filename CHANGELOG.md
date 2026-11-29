@@ -10,9 +10,11 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   todos los vehículos o de los pesados, del tramo más cargado de cada hexágono, en la Red de Carreteras del Estado
   (Mapa de Tráfico del Ministerio de Transportes) y en la red principal de Navarra (IDENA). Mientras están abiertas,
   la red aforada sustituye a las carreteras de Natural Earth, en cuatro grosores; el tooltip dice cada tramo, sus
-  vehículos, la parte de pesados y la estación de aforo (permanente, o de cobertura con 2 días de aforo al año). El
-  País Vasco, Baleares y Canarias quedan fuera y la lente lo dice. El Maestre del Comercio suma un bloque de camiones
-  en la red del Estado junto a las toneladas de la EPTMC (E166, E167, A52, F65, F66).
+  vehículos, la parte de pesados y la estación de aforo (permanente, de peaje con los datos de la concesionaria, o de
+  cobertura con 2 días de aforo al año y los pesados estimados). Un tramo cuya parte de pesados triplica la de las
+  estaciones vecinas lo señala, como el de la A-7 en Málaga (50 % frente al 9 % y el 4 %). El País Vasco, Baleares y
+  Canarias quedan fuera y la lente lo dice. El Maestre del Comercio suma un bloque de vehículos pesados en la red del
+  Estado junto a las toneladas de la EPTMC (E166, E167, A52, F65, F66).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en
@@ -181,6 +183,9 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ### Corregido
 - Un enlace a **Horas a Madrid en tren** (`#lens=rail_madrid`) abierto en una pestaña nueva caía en Terreno y
   perdía la lente del hash; ahora la abre, y lo mismo las lentes de tráfico (A53).
+- Los antetítulos de rutas, puertos y aeropuertos del Maestre del Comercio y el de bases del Maestre de la Guerra, y
+  la fecha bajo su cifra de gasto, escapaban dos veces el texto de la fuente: un apóstrofo o un «&» salían como
+  «&#39;» o «&amp;».
 - Barra rápida: cuando la fila solo cabe con iconos, una lente sin icono propio («Personajes vivos en 2026»,
   «Lince ibérico») enseña su emoji en vez de un botón vacío (A36).
 - Los municipios cuyo artículo lleva apóstrofo ya no salen con un espacio de más: «L'Hospitalet de Llobregat», no

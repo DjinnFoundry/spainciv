@@ -400,35 +400,37 @@ link beside served high-speed track of the same line); it notes the coverage, th
 file ends less than 7 days after the day, and the file size.
 
 **`traffic.json`** (Spain, `pipeline/build/spain_traffic.py`; loaded by `web/js/ext/traffic` the first time either
-traffic lens opens and by the commerce advisor; 895 kB, 200 kB gzipped; DECISIONS E166, E167):
+traffic lens opens and by the commerce advisor; 878 kB, 194 kB gzipped; DECISIONS E166, E167):
 
 ```jsonc
 {"version": 1, "year": 2024, "vintage": "Mapa de Tráfico 2024 (Ministerio de Transportes) y aforos de Navarra 2024",
  "sources": ["mapa_trafico", "aforos_navarra"], "updated": {"mapa_trafico": "2025-12-09", "aforos_navarra": "2025-07-15"},
- "rules": {"network": "…", "imd": "…", "cells": "…", "links": "…"},
- "classes": ["Autopista con peaje bonificado", …, "Autovías (red foral de Navarra)", …],   // index = a stretch's class
  "provinces": ["A Coruña", …],
- "segments": [["A-7", 29, 966.7, 968.5, 1.8, 4, 59656, 29823, "MA-49-2", 2, 0]],
-   // [road, province index, pk from, pk to, km, class, IMD | null, heavy IMD | null, station code | null,
+ "segments": [["A-7", 29, 966.7, 968.5, 1.8, 59656, 29823, "MA-49-2", 2, 0]],
+   // [road, province index, pk from, pk to, km, IMD | null, heavy IMD | null, station code | null,
    //  station type 0–5 | null (the code's last digit, Criterios técnicos §4.2), source 0 the State's map / 1 Navarra]
+ "odd_heavy": [[3526, 5716, 5474]],   // [stretch, one of the station before, one of the station after] (E166 5b)
  "links": [[a, b, busiest stretch, stretch with the most heavy vehicles]],   // a < b, neighbours, one land end at least
  "cells": [[stretch, …] | null],   // per cell, busiest first: the stretches that mark the hex
  "lenses": {"road_traffic": {"format": "int", "scale": "log", "domain": [760, 120000], "ramp": ["#…"],
                              "higher_is": "neutral", "unit": "…", "description": "…", "note": "…",
                              "null_label": "…", "out_label": "…", "values": [int | null]},   // per cell, the highest IMD
             "road_trucks": {…the same keys, heavy vehicles…}},
- "out_cells": [cell, …],   // land cells of the País Vasco, Baleares and Canarias with no value (out_label)
- "totals": {"km": 26523.7, "veh_km": 1.409e11, "heavy_veh_km": 2.04e10, "segments": 7259, "null_segments": 13,
-            "navarra": 103, "navarra_km": 637.9}}   // km, vehicle-km and counts of the state network (src 0)
+ "out_cells": [cell, …],   // land cells of the País Vasco, Baleares and Canarias (out_label after any stretch)
+ "totals": {"network_km": 26524.524, "km": 26523.7, "veh_km": 1.409e11, "heavy_veh_km": 2.04e10, "segments": 7259, "null_segments": 13,
+            "navarra": 103, "navarra_km": 637.9}}   // the Ministry's length; km, vehicle-km and counts of the state network (src 0)
 ```
 
 A stretch with no count (13, in Ceuta, Melilla and two of the A-7) is null, never 0, and draws as a dashed grey link.
-`veh_km` is Σ IMD × km × 366. Road and province names are written as the Ministry and IDENA write them (E72). The
-rules, class names and lens texts are `Text` (overlay `traffic.en.json`). `check` fails a link that is not between
+`veh_km` is Σ IMD × km × 366. `odd_heavy` lists every stretch of a station whose heavy share is more than 3 times that
+of the stations on either side on the same road and source, by pk; the number stays as the source gives it. Road and
+province names are written as the Ministry and IDENA write them (E72). The lens texts are `Text` (overlay
+`traffic.en.json`). `check` fails a link that is not between
 neighbours or has a foreign end, a `cells` or `values` array of another length than the grid, a stretch index out of
 range, a hex whose value is not the highest of its stretches, a stretch whose heavy count is above its total or whose
-counts are not both null or both whole, a negative km, and a state network more than 1 % away from the Ministry's
-26,525 km; it notes the coverage, the stretches without a count and the file size.
+counts are not both null or both whole, a negative km, an `odd_heavy` that is not the rule's, a `network_km` other than
+the Ministry's and a state network more than 1 % away from it; it notes the coverage, the stretches without a count,
+the odd heavy shares and the file size.
 
 **County lenses from the Religion Census, CDC PLACES, FEMA and ACS veterans** (ids are a contract with the frontend, which may link to them):
 
