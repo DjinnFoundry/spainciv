@@ -7,9 +7,11 @@ today's municipalities.
   (Salcedo)"). Only the codes the elections need are asked for: every code some election has and another lacks
   (pipeline/sources/es/infoelectoral.py's ZIPs, which must be fetched first), and every code a change sends votes to
   that no election has, until none is left; a pause of PAUSE seconds between requests.
-* **Modificaciones en los municipios** (INE's yearly pages `YEARLY`, codmun21…codmun26): the municipalities created
+* **Modificaciones en los municipios** (INE's yearly pages `YEARLY`, codmun01 and codmun21…codmun26): the municipalities created
   and gone since the 2021 census, with the date of effect (2024: 48916 Usansolo split from 48036 Galdakao,
-  22/12/2023).
+  22/12/2023). Also the page of 2001 (changes from 1 January 2000 to 1 January 2001, without dates of effect): it
+  records 06902 Pueblonuevo del Guadiana splitting from 06015 Badajoz, which Pueblonuevo's intercensal page leaves
+  out (its block of changes is empty), so the elections of 1977-2000 count it with Badajoz.
 
 A sentence the parser does not know fails the process, so a new kind of change is read on purpose, never skipped.
 Sentences of the 1970 census and earlier are not read: those changes predate every election (FIRST_CENSUS).
@@ -30,8 +32,11 @@ from ...core.source import Source, SourceInfo
 from . import infoelectoral
 
 INTERCENSAL = "https://www.ine.es/intercensal/intercensal.do?search=3&codigoProvincia={prov}&codigoMunicipio={muni}"
-YEARLY_URL = "https://www.ine.es/daco/daco42/codmun/codmun{yy}/{yy}codmunmod.htm"
-YEARLY = tuple(range(21, 27))  # the changes from 1 January 2020 to 1 January 2026 (after the 2021 census)
+YEARLY_URL = "https://www.ine.es/daco/daco42/codmun/codmun{yy:02d}/{yy:02d}codmunmod.htm"
+# The changes from 1 January 2020 to 1 January 2026 (after the 2021 census), and from 1 January 2000 to 1 January 2001
+# (Pueblonuevo del Guadiana, missing from INE's intercensal pages). Pages of other years are not read: the
+# intercensal pages have their changes, and their formats differ (codmun04 gives the parent without its code).
+YEARLY = (1,) + tuple(range(21, 27))
 HOMEPAGE = "https://www.ine.es/intercensal/"
 PAUSE = 1.0  # seconds between two requests to INE
 # The census years the intercensal pages compare ("Entre el Censo de 1981 y el anterior" = between 1970 and 1981).
@@ -152,32 +157,33 @@ def ddmmyyyy(text: str) -> str:
 
 def yearly_events(page: str, url: str = "") -> list[dict]:
     """The created and gone municipalities of one of INE's yearly pages: splits {code, kind: split, from: [code],
-    effective} and disappearances {code, kind: absorbed, into: [code], effective}. Codes are written "48 916 1" (with
-    the check digit); rows of other tables (name changes) are not read."""
+    effective} and disappearances {code, kind: absorbed, into: [code], effective}. Codes are written "48 916 1", or
+    "06 9022" on the 2001 page (with the check digit); rows of other tables (name changes) are not read. A page without
+    dates of effect (2001's) gives each change the page's period instead: between_dates [from, to], ISO."""
+    period = re.search(r"entre el (\d\d-\d\d-\d{4}) y el (\d\d-\d\d-\d{4})", page)
     start = page.find("contieneHtml")
     body = page[start:page.find('id="footer"', start)] if start >= 0 else page
     section, out = None, []
-    for row in re.findall(r"<tr[^>]*>(.*?)</tr>", body, re.S):
-        cells = [clean(c) for c in re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)]
+    for row in re.findall(r"<tr[^>]*>(.*?)</tr>", body, re.S | re.I):  # the 2001 page writes <TR> and <TD>
+        cells = [clean(c) for c in re.findall(r"<td[^>]*>(.*?)</td>", row, re.S | re.I)]
         cells = [c for c in cells if c]
         if len(cells) == 1:
             label = cells[0].lower()
             section = ("created" if "creados" in label else "gone" if "desaparecidos" in label
                        else None if "denominaci" in label else section)
             continue
-        if section is None or not cells or cells[0] == "Provincia":
+        if section is None or not cells or cells[0] == "Provincia" or set(cells) == {"_"}:  # "_": an empty table
             continue
-        own = re.fullmatch(r"(\d\d) (\d{3}) \d", cells[1])
-        other = re.match(r"(\d\d) (\d{3}) \d\b", cells[3]) if len(cells) > 3 else None
-        if not own or not other:
+        own = re.fullmatch(r"(\d\d) (\d{3}) ?\d", cells[1])
+        other = re.match(r"(\d\d) (\d{3}) ?\d\b", cells[3]) if len(cells) > 3 else None
+        dated = re.fullmatch(r"\d{1,2}/\d{1,2}/\d{4}", cells[-1])
+        if not own or not other or not (dated or period):
             raise ValueError(f"ine_alteraciones: a row of {url} reads {cells}")
         code, peer = own.group(1) + own.group(2), other.group(1) + other.group(2)
-        if section == "created":
-            out.append({"code": code, "kind": "split", "from": [peer], "effective": ddmmyyyy(cells[-1]),
-                        "between_censuses": None, "url": url})
-        else:
-            out.append({"code": code, "kind": "absorbed", "into": [peer], "effective": ddmmyyyy(cells[-1]),
-                        "between_censuses": None, "url": url})
+        when = ({"effective": ddmmyyyy(cells[-1])} if dated else
+                {"effective": None, "between_dates": [ddmmyyyy(d.replace("-", "/")) for d in period.groups()]})
+        kind = {"kind": "split", "from": [peer]} if section == "created" else {"kind": "absorbed", "into": [peer]}
+        out.append({"code": code, **kind, **when, "between_censuses": None, "url": url})
     return out
 
 
@@ -215,16 +221,19 @@ class IneAlteraciones(Source):
         description="Which municipalities merged, were absorbed into another or split off from another, from INE's "
         "record of municipality changes between the censuses since 1842 (one page per municipality code, for the codes "
         "an election has and another lacks) and its yearly lists of municipalities created and gone since 2021, with "
-        "their date of effect. Used only to carry an election's votes to today's municipalities.",
+        "their date of effect, and in 2000. Used only to carry an election's votes to today's municipalities.",
         used_for=["Election lenses: the results of municipalities that have changed since, on today's map"],
     )
 
     def page_path(self, code: str) -> str:
         return f"intercensal/{code}.html"
 
+    def yearly_path(self, yy: int) -> str:
+        return f"codmun/{yy:02d}codmunmod.htm"
+
     def fetch(self, force: bool = False) -> None:
         for yy in YEARLY:
-            self.download(YEARLY_URL.format(yy=yy), f"codmun/{yy}codmunmod.htm", force=force)
+            self.download(YEARLY_URL.format(yy=yy), self.yearly_path(yy), force=force)
         later = set()
         for yy in YEARLY:
             later |= {e["code"] for e in yearly_events(self._yearly(yy))}
@@ -250,13 +259,13 @@ class IneAlteraciones(Source):
         return (self.raw_dir / self.page_path(code)).read_bytes().decode("utf-8", "replace")
 
     def _yearly(self, yy: int) -> str:
-        return (self.raw_dir / f"codmun/{yy}codmunmod.htm").read_bytes().decode("latin-1")
+        return (self.raw_dir / self.yearly_path(yy)).read_bytes().decode("latin-1")
 
     def process(self) -> dict:
         manifest = read_manifest(self.id)
         events, mirrors, files = [], 0, []
         for yy in YEARLY:
-            rel = f"codmun/{yy}codmunmod.htm"
+            rel = self.yearly_path(yy)
             events += yearly_events(self._yearly(yy), manifest[rel]["url"])
             files.append(rel)
         pages = sorted(k for k in manifest if k.startswith("intercensal/"))
@@ -279,4 +288,4 @@ class IneAlteraciones(Source):
               f"{mirrors} sentences of the other side of a change")
         retrieved = max(manifest[f]["retrieved"][:10] for f in files)
         day = date.fromisoformat(retrieved)
-        return {"vintage": f"INE, 1842-20{YEARLY[-1]}; files of {day.day} {day:%B %Y}", "_files": files, "events": out}
+        return {"vintage": f"INE, 1842-20{YEARLY[-1]:02d}; files of {day.day} {day:%B %Y}", "_files": files, "events": out}

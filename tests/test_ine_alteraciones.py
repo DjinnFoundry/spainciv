@@ -28,6 +28,19 @@ YEARLY = """<div id="contieneHtml"><table>
  <tr><td>Navarra</td><td>Atetz</td><td>31 040 3</td><td>Atez/Atetz</td><td>23/06/2023</td></tr>
 </table></div><div id="footer"></div>"""
 
+# The 2001 page as INE has it: the period in the heading, no dates of effect, codes "06 9022", tags in capitals, "_"
+# in an empty table.
+YEARLY_2001 = """<p>/ Modificaciones registradas entre el 01-01-2000 y el 01-01-2001 </p><div id="contieneHtml"><table>
+ <tr><td colspan="4">Relaci&oacute;n de municipios creados</td></tr>
+ <tr><td>Provincia</td><td>C&oacute;digo</td><td>Denominaci&oacute;n</td><td>Municipio del que se segrega&nbsp;</td></tr>
+ <TR><TD>Badajoz</TD><TD>06 9022</TD><TD>Pueblonuevo del Guadiana</TD><TD>06 0153 Badajoz</TD></TR>
+ <tr><td colspan="4">Relaci&oacute;n de municipios desaparecidos</td></tr>
+ <tr><td>Provincia</td><td>C&oacute;digo</td><td>Denominaci&oacute;n</td><td>Municipio al que se incorpora&nbsp;</td></tr>
+ <tr><td>_</td><td>_</td><td>_</td><td>_</td></tr>
+ <tr><td colspan="4">Cambio de denominaci&oacute;n de los municipios</td></tr>
+ <tr><td>Alicante/Alacant</td><td>Benigembla</td><td>03</td><td>0298</td><td>Benichembla</td></tr>
+</table></div><div id="footer"></div>"""
+
 
 class IntercensalTest(unittest.TestCase):
     def test_the_phrasings(self):
@@ -161,6 +174,13 @@ class YearlyTest(unittest.TestCase):
              "url": "u"},
             {"code": "32013", "kind": "absorbed", "into": ["32900"], "effective": "2016-03-05", "between_censuses": None,
              "url": "u"}])
+
+    def test_the_2001_page_dates_a_change_by_its_period(self):
+        self.assertEqual(A.yearly_events(YEARLY_2001, "u"), [
+            {"code": "06902", "kind": "split", "from": ["06015"], "effective": None,
+             "between_dates": ["2000-01-01", "2001-01-01"], "between_censuses": None, "url": "u"}])
+        with self.assertRaisesRegex(ValueError, "reads"):  # neither a date of effect nor a period
+            A.yearly_events(YEARLY_2001.replace("entre el 01-01-2000", "desde"))
 
     def test_a_row_it_cannot_read_fails(self):
         with self.assertRaisesRegex(ValueError, "reads"):
