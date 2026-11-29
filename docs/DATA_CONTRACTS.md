@@ -253,7 +253,8 @@ naming from the same file shares them, and the search box adds its people (by na
 focused. A lens that lists the same places per hex as another lens says `"labels_from": "<lens id>"` and carries
 only its own `names`, in that lens's order; the map copies the other lens's `labels` when it loads (Spain's
 `crime_type` from `crime`). `null_label` (optional) is what the tooltip says for a null value instead of "No data" (Spain's main-category
-lens: "Nadie", nobody born there). `hide_empty` (optional, categorical lenses) leaves out of the legend the categories no
+lens: "Nadie", nobody born there); `no_data` (optional, a list of cells) are the hexes whose null still reads "No data"
+(Spain's crops lens: Ceuta and Melilla, a statistical secret, are not "Casi sin cultivos"). `hide_empty` (optional, categorical lenses) leaves out of the legend the categories no
 hex has (the timeline's trades of a year).
 
 **Value display** (optional keys, any lens; absent = as before): `decimals` fixes the decimals of a `pct` value
@@ -292,19 +293,20 @@ Their interim files: `bdn_especies.json` = `{"period": [2013, 2018], "grid": "EE
 **Crops lens** (Spain, group `land`, `pipeline/build/spain_crops.py`, DECISIONS E151): `crops`, categorical
 (`"domain": [0, 12]`, `"source": "ine_censo_cultivos"`, `"also_sources": ["corine"]`, `hide_empty`, `touch_details`,
 a `note` saying the split is modelled, and `null_label` «Casi sin cultivos» for a hex whose crops are under 5 % of its
-land). Its 13 `categories` (`spain_crops.GROUPS`) carry `ha`, Spain's hectares of the group in the census, rounded (the land advisor's share bar, A48).
+land, with `no_data` on the hexes of a secret comarca). Its 13 `categories` (`spain_crops.GROUPS`) carry `ha`, Spain's hectares of the group in the census, rounded (the land advisor's share bar, A48).
 A value is the index of the group with the most hectares in the hex after each comarca's hectares are shared among its
 hexes by CORINE points; `names` has one entry per agricultural comarca (in code order: «Campiña Alta (comarca agraria
-de Córdoba): olivar 68 %, cereales 14 %, …», the census shares, or «secreto estadístico»), and `labels[cell]` =
+de Córdoba): olivar 88 %, cereales 4 %, viñedo 3 %», the census shares, or «secreto estadístico»), and `labels[cell]` =
 `[the hex's comarca]` on every land hex with one. `check(web_dir)` fails a missing lens, an index out of range, a
 value off land, or a split that misses the anchors (olive leads in most of Jaén's hexes; 20 or more citrus hexes in
 Valencia and Castellón; a rice hex in Sevilla; forage leads in A Coruña).
 
 **Irrigation lens** (Spain, group `land`, DECISIONS E152): `irrigable`, `"format": "pct"`, `"decimals": 0`,
 `"unit_in_value": true`, percentile domain, `"labels_from": "crops"` with its own `names` («Mancha (comarca agraria de
-Ciudad Real): 147.658 ha regables, 39 % de su SAU al aire libre»). A value is the comarca's irrigable area ÷ (its
-«1 SAU al aire libre» − «1.5 Huertos para consumo propio»), 3 decimals, the same on every hex of the comarca; null on
-Ceuta and Melilla (secret) and off land.
+Ciudad Real): 147.658 ha regables, 39 % de su SAU al aire libre; además, 86 ha de invernadero, fuera de la cifra»;
+the greenhouse clause only where the comarca has «2 SAU en invernadero»). A value is the comarca's irrigable area ÷
+(its «1 SAU al aire libre» − «1.5 Huertos para consumo propio») in whole percents, half up (0.19), so the name's % is
+always round(value × 100); the same on every hex of the comarca; null on Ceuta and Melilla (secret) and off land.
 
 **Crops and irrigation interim** (Spain, `pipeline/sources/es/censo_cultivos.py`, DECISIONS F60):
 `ine_censo_cultivos.json` = `{"vintage": "Censo Agrario 2020 (INE)", "_files": ["51128.csv", "51131.csv"], "labels":

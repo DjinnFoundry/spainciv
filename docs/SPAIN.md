@@ -110,8 +110,9 @@ hectares. The census gives hectares per agricultural comarca, not per field, so 
 shared among its hexes by the CORINE 2018 points of the land-cover classes that can hold that group (olive groves,
 vineyards, orchards, rice fields, arable land, agricultural mosaics); the lens note says the split is modelled, and the
 tooltip gives the comarca's own census shares. The Irrigation lens (E152) gives each comarca's irrigable share of its
-open-air cropland, the same figure on every hex of the comarca. The land advisor's "Cultivos de España" section (A48)
-draws the census hectares of each group, and the daily game's second clue names the hex's crop (E153).
+open-air farmland, pasture included, the same figure on every hex of the comarca; the census does not ask about
+irrigation under greenhouse, so the tooltip gives a comarca's greenhouse hectares apart. The land advisor's "Cultivos de España" section (A48)
+draws the census hectares of each group, and the daily game's second clue names the hex's crop on the map, the modelled one (E153).
 
 ## Publishing
 

@@ -10,7 +10,9 @@ and CORINE Land Cover 2018 (sources/es/corine.py).
   order), or none when what it gets is under MIN_SHARE of its land. Every hex is labelled with its comarca, whose
   tooltip gives the census shares, not the modelled split.
 * **Irrigation** (`irrigable`): the comarca's irrigable area ÷ its open-air SAU without kitchen gardens, the land the
-  census asks about irrigation for (methodology §5.17). Every hex of a comarca carries the comarca's figure.
+  census asks about irrigation for (methodology §5.17), in whole percents so the hex and the comarca line of the
+  tooltip read the same. Every hex of a comarca carries the comarca's figure. Greenhouses are outside both terms; the
+  tooltip gives their hectares apart, because the greenhouse comarcas (Campo Dalías, Níjar) would otherwise read dry.
 
 A hex's comarca is that of the municipality holding most of it (world["county"]), through the census's own list of the
 municipalities of each comarca (ine_censo_agrario, table 75479). A holding counts in the municipality where most of its
@@ -22,6 +24,7 @@ E152, F60.
 from __future__ import annotations
 
 import json
+import math
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -45,6 +48,7 @@ TOP = 3  # crops named in a comarca's tooltip
 
 OPEN_AIR = "1 SAU al aire libre"
 GARDENS = "1.5 Huertos para consumo propio"
+GREENHOUSE = "2 SAU en invernadero o abrigo alto accesible"
 
 HERBACEOUS = {211, 212, 241, 242, 243}
 ORCHARD = {222, 241, 242, 243}
@@ -84,7 +88,7 @@ GROUPS = [
      "description": tr("Hortalizas, melones y fresas al aire libre, y todo lo que crece en invernadero.",
                        "Vegetables, melons and strawberries in the open, and everything grown under glass or plastic."),
      "add": ["1.1.6 Hortalizas, melones y fresas (excluidas semillas y plántulas)",
-             "2 SAU en invernadero o abrigo alto accesible"], "clc": HERBACEOUS},
+             GREENHOUSE], "clc": HERBACEOUS},
     {"id": "olive", "name": tr("Olivar", "Olive groves"), "color": "#6f7f2e",
      "description": tr("Olivar de aceituna de almazara y de mesa.", "Olive groves, for oil and for the table."),
      "add": ["1.3.7 Olivar"], "clc": {223, 241, 242, 243}},
@@ -113,7 +117,8 @@ NOTE = tr("Reparto modelado: el censo da las hectáreas de cada comarca agraria 
           "can hold them.")
 IRRIGABLE_NOTE = tr("Por comarca agraria: todos los hexágonos de una comarca llevan su cifra.",
                     "By agricultural comarca: every hex of a comarca carries its figure.")
-RAMP_IRRIGABLE = ["#0b1626", "#12324f", "#1b5379", "#2d77a3", "#53a0c9", "#9fd0ea"]
+# From pale sand (dry farmland, still read as land) to deep blue: most comarcas are under 10 %.
+RAMP_IRRIGABLE = ["#efe3c2", "#cfe0cf", "#93c6d6", "#4f9cc8", "#2667a8", "#123a7a"]
 
 
 def lower_first(t: Text) -> Text:
@@ -128,7 +133,7 @@ def pct_text(x: float) -> Text:
 def check_labels(labels: list[str]) -> None:
     """Every INE label GROUPS names, and those of the irrigation denominator, must be in the census table."""
     known = set(labels)
-    named = {x for g in GROUPS for x in g["add"] + g.get("sub", [])} | {OPEN_AIR, GARDENS, SAU}
+    named = {x for g in GROUPS for x in g["add"] + g.get("sub", [])} | {OPEN_AIR, GARDENS, GREENHOUSE, SAU}
     missing = sorted(named - known)
     if missing:
         raise RuntimeError(f"spain_crops: INE labels not in the Censo Agrario table: {missing}")
@@ -141,12 +146,13 @@ def group_ha(ha: dict[str, float]) -> list[float]:
 
 
 def irrigable_share(comarca: dict) -> float | None:
-    """Irrigable ÷ (open-air SAU − kitchen gardens), 3 decimals; None for a secret comarca or one with no such land."""
+    """Irrigable ÷ (open-air SAU − kitchen gardens) in whole percents, half up (0.185 → 0.19, as the browser writes
+    it), so the hex's value and the comarca's line say the same; None for a secret comarca or one with no such land."""
     ha, irrigable = comarca.get("ha"), comarca.get("irrigable")
     if not ha or irrigable is None:
         return None
     land = (ha.get(OPEN_AIR) or 0) - (ha.get(GARDENS) or 0)
-    return round(min(1.0, irrigable / land), 3) if land > 0 else None
+    return math.floor(round(min(1.0, irrigable / land) * 100, 6) + 0.5) / 100 if land > 0 else None
 
 
 def clc_lookup(corine: dict, laea=None):
@@ -238,9 +244,14 @@ def irrigable_name(code: str, comarca: dict) -> Text:
     share = irrigable_share(comarca)
     if share is None:
         return head + tr(": secreto estadístico", ": statistical secret")
-    return head + tr(": {ha} ha regables, {share} de su SAU al aire libre",
+    text = head + tr(": {ha} ha regables, {share} de su SAU al aire libre",
                      ": {ha} ha irrigable, {share} of its open-air farmland").format(
         ha=round(comarca["irrigable"]), share=pct_text(share))
+    greenhouse = round(comarca["ha"].get(GREENHOUSE) or 0)
+    if greenhouse:
+        text += tr("; además, {ha} ha de invernadero, fuera de la cifra",
+                   "; plus {ha} ha under greenhouse, not in the figure").format(ha=greenhouse)
+    return text
 
 
 def lenses(world: dict, proj, grid: HexGrid, laea=None) -> list[dict]:
@@ -303,6 +314,8 @@ def lenses(world: dict, proj, grid: HexGrid, laea=None) -> list[dict]:
         "scale": "linear", "domain": [0, len(GROUPS) - 1], "ramp": [g["color"] for g in GROUPS], "higher_is": "neutral",
         "source": "ine_censo_cultivos", "also_sources": ["corine"], "categories": categories, "hide_empty": True,
         "null_label": NULL_LABEL, "touch_details": True, "note": NOTE, "description": description,
+        # The hexes of a secret comarca (Ceuta, Melilla) read "No data", not "Hardly any crops".
+        "no_data": sorted(c for c, comarca in of_hex.items() if comarca in comarcas and not comarcas[comarca]["ha"]),
         "values": values, "names": [crops_name(c, comarcas[c]) for c in codes], "labels": labels,
     }
     spain_share = census["nation"]["irrigable"] / (census["nation"]["ha"][OPEN_AIR] - census["nation"]["ha"][GARDENS])
@@ -315,11 +328,15 @@ def lenses(world: dict, proj, grid: HexGrid, laea=None) -> list[dict]:
             "La parte de la superficie agrícola al aire libre de la comarca agraria (sin los huertos para consumo "
             "propio) que es regable: la que la explotación podría regar con el agua y los equipos de que dispone "
             "normalmente, se riegue o no esa campaña (Censo Agrario 2020 del INE). Todos los hexágonos de una comarca "
-            "llevan su cifra; en España, el {spain}. Ceuta y Melilla son secreto estadístico.",
+            "llevan su cifra; en España, el {spain}. El censo pregunta el riego solo de la tierra al aire libre, así que "
+            "los invernaderos (el Poniente almeriense, Níjar, Huelva) no están en la cifra: el tooltip da sus hectáreas "
+            "aparte. Ceuta y Melilla son secreto estadístico.",
             "The share of the agricultural comarca's open-air farmland (without kitchen gardens) that is irrigable: "
             "land the holding could irrigate with the water and equipment it normally has, whether or not it was "
             "irrigated that season (INE's Censo Agrario 2020). Every hex of a comarca carries its figure; Spain: "
-            "{spain}. Ceuta and Melilla are statistical secrets.",
+            "{spain}. The census asks about irrigation only for open-air land, so greenhouses (western Almería, Níjar, "
+            "Huelva) are not in the figure: the tooltip gives their hectares apart. Ceuta and Melilla are statistical "
+            "secrets.",
         ).format(spain=pct_text(spain_share)),
         "values": irrigable, "names": [irrigable_name(c, comarcas[c]) for c in codes], "labels_from": "crops",
     }
@@ -350,6 +367,8 @@ def check(web_dir) -> list[tuple[str, str]]:
             bad.append(f"lens {lens['id']}: values off land")
     if any(v is not None and not (isinstance(v, int) and 0 <= v < len(ids)) for v in crops["values"]):
         bad.append("lens crops: an index out of range")
+    if bad:  # the anchors below read the values as indices
+        return [("FAIL", f"crops: {m}") for m in bad]
 
     def province(code):
         return [crops["values"][c] for c, o in enumerate(owner) if o >= 0 and fips[o] in code

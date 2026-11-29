@@ -1,7 +1,12 @@
 """The crops and irrigation lenses: the split of each comarca's hectares over its hexes (pipeline/build/spain_crops.py)."""
 
+import json
+import tempfile
 import unittest
 from collections import Counter
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 from pipeline.build import spain_crops as sc
 from pipeline.core.lang import Text, pick
@@ -104,6 +109,127 @@ class TextsTest(unittest.TestCase):
         for text in (name, secret, sc.irrigable_name("1408", self.COMARCA)):
             for word in ("comarca agraria", "regables", "secreto", "olivar", "cereales"):
                 self.assertNotIn(word, pick(text, "en"))
+
+    def test_the_share_is_a_whole_percent_rounded_half_up_as_the_browser_writes_it(self):
+        def share(irrigable):
+            return sc.irrigable_share({"ha": {sc.OPEN_AIR: 100000}, "irrigable": irrigable})
+        self.assertEqual([share(18500), share(18499), share(400), share(100)], [0.19, 0.18, 0.0, 0.0])
+        # Guadix: 13,856 ha on 76,400 is 18.14 %; the hex and the comarca line both say 18 %.
+        guadix = {"name": "Guadix", "irrigable": 13856.0, "ha": {sc.OPEN_AIR: 76400}}
+        self.assertEqual(round(sc.irrigable_share(guadix) * 100), 18)
+        self.assertIn("18 % de su SAU", pick(sc.irrigable_name("1806", guadix), "es"))
+
+    def test_greenhouse_hectares_are_named_apart_and_left_out_of_the_share(self):
+        dalias = {"name": "Campo Dalias", "irrigable": 670.0,
+                  "ha": {sc.OPEN_AIR: 10003, sc.GARDENS: 0, sc.GREENHOUSE: 20184}}
+        self.assertEqual(sc.irrigable_share(dalias), 0.07)
+        self.assertEqual(pick(sc.irrigable_name("0405", dalias), "es"),
+                         "Campo Dalias (comarca agraria de Almería): 670 ha regables, 7 % de su SAU al aire libre; "
+                         "además, 20.184 ha de invernadero, fuera de la cifra")
+        self.assertTrue(pick(sc.irrigable_name("0405", dalias), "en").endswith(
+            "; plus 20,184 ha under greenhouse, not in the figure"))
+
+
+def group_index(gid: str) -> int:
+    return [g["id"] for g in sc.GROUPS].index(gid)
+
+
+class LensesTest(unittest.TestCase):
+    """lenses() on a world of six cells: two of a Jaén comarca, one of another, a sea cell and two of Ceuta (secret)."""
+
+    WORLD = {"owner": [0, 0, 0, -1, 1, 1], "county": [0, 0, 1, -1, 2, 2], "counties": ["23001", "23002", "51001"]}
+    CENSUS = {
+        "labels": ALL_LABELS,
+        "nation": {"ha": {cc.SAU: 20000, sc.OPEN_AIR: 15500, sc.GARDENS: 0, "1.3.7 Olivar": 3000,
+                          "1.1.1 Cereales para grano": 2500, sc.GREENHOUSE: 300}, "irrigable": 2350},
+        "comarcas": {
+            "2302": {"name": "Campiña", "irrigable": 500.0,
+                     "ha": {"1.1.1 Cereales para grano": 2000, sc.GREENHOUSE: 300, sc.OPEN_AIR: 5000}},
+            "2301": {"name": "Sierra Mágina", "irrigable": 1850.0,
+                     "ha": {"1.3.7 Olivar": 3000, "1.1.1 Cereales para grano": 500, sc.OPEN_AIR: 10000}},
+            "5101": {"name": "Ceuta", "ha": None, "irrigable": None},
+        },
+    }
+    AGRARIO = {"comarca_of": {"23001": "2301", "23002": "2302", "51001": "5101"}}
+    POINTS = {0: Counter({223: 40, 211: 44}), 1: Counter({223: 40, 211: 44}), 2: Counter({211: 84}),
+              4: Counter({111: 84}), 5: Counter({111: 84})}
+
+    def build(self):
+        interims = {"ine_censo_cultivos": self.CENSUS, "ine_censo_agrario": self.AGRARIO, "corine": {}}
+        with mock.patch.object(sc, "load_interim", side_effect=interims.__getitem__), \
+                mock.patch.object(sc, "clc_lookup"), mock.patch.object(sc, "class_points", return_value=self.POINTS), \
+                mock.patch("builtins.print"):
+            return sc.lenses(self.WORLD, None, None)
+
+    def test_values_labels_and_names_follow_the_comarcas_in_code_order(self):
+        crops, irrigation = self.build()
+        self.assertEqual(crops["values"], [group_index("olive"), group_index("olive"), group_index("cereal"),
+                                           None, None, None])
+        self.assertEqual(crops["labels"], [[0], [0], [1], None, [2], [2]])
+        self.assertEqual([pick(n, "es").split(" (")[0] for n in crops["names"]], ["Sierra Mágina", "Campiña", "Ceuta"])
+        self.assertEqual(crops["no_data"], [4, 5])  # Ceuta reads "No data", not "Hardly any crops"
+        self.assertEqual([c["ha"] for c in crops["categories"]][group_index("olive")], 3000)
+        self.assertEqual(irrigation["values"], [0.19, 0.19, 0.1, None, None, None])
+        self.assertEqual(irrigation["labels_from"], "crops")
+        self.assertNotIn("labels", irrigation)
+        self.assertEqual(len(irrigation["names"]), 3)
+        self.assertIn("300 ha de invernadero", pick(irrigation["names"][1], "es"))
+        self.assertIn("secreto estadístico", pick(irrigation["names"][2], "es"))
+
+    def test_every_comarca_line_says_the_percent_its_hexes_show(self):
+        crops, irrigation = self.build()
+        for cell, v in enumerate(irrigation["values"]):
+            if v is not None:
+                name = pick(irrigation["names"][crops["labels"][cell][0]], "es")
+                self.assertIn(f": {round(v * 100)} % ", name.replace("ha regables, ", ": "))
+
+
+class CheckTest(unittest.TestCase):
+    """check() on a tiny map: two Jaén hexes, 20 of Valencia, one of Sevilla, one of A Coruña and a sea cell."""
+
+    FIPS = ["23", "46", "41", "15"]
+
+    def web(self, crops_values=None, drop=None, irrigable_values=None):
+        owner = [0, 0] + [1] * 20 + [2, 3, -1]
+        ids = [g["id"] for g in sc.GROUPS]
+        values = crops_values or ([ids.index("olive")] * 2 + [ids.index("citrus")] * 20
+                                  + [ids.index("rice"), ids.index("forage"), None])
+        lenses = [{"id": "crops", "categories": [{"id": i} for i in ids], "values": values},
+                  {"id": "irrigable", "values": irrigable_values or [0.2] * 24 + [None]}]
+        d = Path(tempfile.mkdtemp())
+        (d / "lenses.json").write_text(json.dumps({"lenses": [l for l in lenses if l["id"] != drop]}))
+        (d / "world.json").write_text(json.dumps({"owner": owner, "states": [{"fips": f} for f in self.FIPS]}))
+        return d
+
+    def check(self, web):
+        with mock.patch.object(sc, "active", return_value=SimpleNamespace(id="es")):
+            return sc.check(web)
+
+    def test_a_split_that_meets_the_anchors_passes(self):
+        got = self.check(self.web())
+        self.assertEqual([k for k, _ in got], ["PASS"])
+        self.assertIn("olive leads in 2 of Jaén's 2 hexes, 20 citrus hexes", got[0][1])
+
+    def test_each_guard_fails(self):
+        ids = [g["id"] for g in sc.GROUPS]
+        good = [ids.index("olive")] * 2 + [ids.index("citrus")] * 20 + [ids.index("rice"), ids.index("forage"), None]
+        cases = {
+            "lens irrigable missing": self.web(drop="irrigable"),
+            "lens crops: values off land": self.web(crops_values=good[:-1] + [0]),
+            "lens irrigable: values off land": self.web(irrigable_values=[0.2] * 25),
+            "lens crops: an index out of range": self.web(crops_values=good[:-2] + [len(ids), None]),
+            "olive leads in 0 of Jaén's 2 hexes": self.web(crops_values=[0, 0] + good[2:]),
+            "only 19 citrus hexes": self.web(crops_values=good[:2] + [0] + good[3:]),
+            "no rice hex in Sevilla": self.web(crops_values=good[:22] + [0] + good[23:]),
+            "forage does not lead in A Coruña": self.web(crops_values=good[:23] + [0, None]),
+        }
+        for message, web in cases.items():
+            got = self.check(web)
+            self.assertTrue(any(k == "FAIL" and message in m for k, m in got), (message, got))
+
+    def test_another_country_has_nothing_to_check(self):
+        with mock.patch.object(sc, "active", return_value=SimpleNamespace(id="us")):
+            self.assertEqual(sc.check("/nonexistent"), [])
 
 
 if __name__ == "__main__":

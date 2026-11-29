@@ -23,8 +23,9 @@ export function formatDuration(minutes) {
 /** A lens's scale is a time of day or a duration: its numbers are minutes, shown as such (legend, tooltip, Almanac). */
 export const isTimeLens = (lens) => lens.format === "clock" || lens.format === "duration";
 
-export function formatLensValue(lens, v) {
-  if (v == null || !Number.isFinite(v)) return lens.null_label ?? t("core.lens.noData");
+// `cell` (optional): a hex listed in the lens's `no_data` reads "No data" even when the lens has a `null_label`.
+export function formatLensValue(lens, v, cell = -1) {
+  if (v == null || !Number.isFinite(v)) return (lens.no_data?.includes(cell) ? null : lens.null_label) ?? t("core.lens.noData");
   switch (lens.format) {
     case "category": return lens.categories?.[Math.round(v)]?.name ?? t("core.lens.noData");
     case "usd": case "eur": return money(v);
