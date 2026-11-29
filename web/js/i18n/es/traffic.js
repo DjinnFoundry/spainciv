@@ -27,7 +27,6 @@ export default {
   "adv.com.traffic.kmValue": "{km} km",
   "adv.com.traffic.kmSub": "{n} tramos",
   "adv.com.traffic.vehKm": "Vehículos-km en {year}",
-  "adv.com.traffic.vehKmValue": "{v} mil millones",
   "adv.com.traffic.vehKmSub": "IMD × longitud × 366 días",
   "adv.com.traffic.heavy": "De vehículos pesados",
   "adv.com.traffic.heavySub": "de más de 6 m",
