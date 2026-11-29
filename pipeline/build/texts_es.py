@@ -375,6 +375,32 @@ SOURCES = {
         "protegidos por secreto estadístico y quedan vacíos.",
         "used_for": ["Rendimiento de ciencia (personal en I+D) de las provincias, las ciudades y España"],
     },
+    "infoelectoral": {
+        "title": "Resultados de las elecciones al Congreso por municipio, 1977-2023 (16 elecciones generales)",
+        "license": "Condiciones generales de reutilización de la información del sector público (Ley 37/2007; aviso "
+        "legal de datos.gob.es, al que remite el de infoelectoral): reutilización citando «Origen de los datos: "
+        "Ministerio del Interior» y la fecha de la última actualización, sin desnaturalizar su sentido; el Ministerio "
+        "no avala este mapa",
+        "description": "La base de datos de resultados del Ministerio: en cada elección general, una fila por municipio "
+        "con su censo, sus votantes, los votos en blanco y nulos y los votos de cada candidatura, y los totales "
+        "nacionales, que cuentan además a los residentes en el extranjero (CERA), cuyo voto el Ministerio no reparte por "
+        "municipios. Los ficheros hasta 1996 llevan la marca de datos no oficiales (datos del escrutinio del "
+        "Ministerio); desde 2000, oficiales. infoelectoral.interior.gob.es pone a los programas tras un reto de "
+        "Cloudflare, así que los ZIP se descargaron con un navegador y se comprueban contra su SHA-256 fijado. Origen "
+        "de los datos: Ministerio del Interior.",
+        "used_for": ["Lentes de la candidatura más votada, la participación y la fragmentación del voto, elección a "
+                     "elección", "Pista de participación del juego diario"],
+    },
+    "ine_alteraciones": {
+        "title": "Alteraciones de los municipios en los Censos de Población desde 1842, y los cambios anuales desde 2021",
+        "license": _INE_LICENCE,
+        "description": "Qué municipios se fusionaron, se integraron en otro o se segregaron de otro, según el registro "
+        "del INE de las alteraciones de los municipios entre censos desde 1842 (una página por código de municipio, "
+        "para los códigos que una elección tiene y otra no) y sus listas anuales de municipios creados y desaparecidos "
+        "desde 2021, con su fecha de efectos. Solo sirve para llevar los votos de una elección a los municipios de hoy.",
+        "used_for": ["Lentes de elecciones: los resultados de los municipios que han cambiado desde entonces, en el "
+                     "mapa de hoy"],
+    },
     "ine_padron": {
         "title": "Cifras oficiales de población de los municipios (revisión del Padrón municipal), tabla 29005",
         "license": _INE_LICENCE,
