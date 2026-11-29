@@ -1,0 +1,114 @@
+{
+ "text_l1.zst": {
+  "input": "text",
+  "args": [
+   "-1"
+  ],
+  "sha256": "6a39bb1bf198410d0e93e577a7099bda8f16d6a0023f40daf100f1addcb095bc",
+  "size": 60000
+ },
+ "text_l3.zst": {
+  "input": "text",
+  "args": [
+   "-3"
+  ],
+  "sha256": "6a39bb1bf198410d0e93e577a7099bda8f16d6a0023f40daf100f1addcb095bc",
+  "size": 60000
+ },
+ "text_l9.zst": {
+  "input": "text",
+  "args": [
+   "-9"
+  ],
+  "sha256": "6a39bb1bf198410d0e93e577a7099bda8f16d6a0023f40daf100f1addcb095bc",
+  "size": 60000
+ },
+ "text_l19.zst": {
+  "input": "text",
+  "args": [
+   "-19"
+  ],
+  "sha256": "6a39bb1bf198410d0e93e577a7099bda8f16d6a0023f40daf100f1addcb095bc",
+  "size": 60000
+ },
+ "text_big_l3.zst": {
+  "input": "text_big",
+  "args": [
+   "-3"
+  ],
+  "sha256": "3501cef9813c6955f6ec512bcc76519ae58657c4f4de5ebf0cd7aea5daba35d1",
+  "size": 300000
+ },
+ "text_big_l19_nocheck.zst": {
+  "input": "text_big",
+  "args": [
+   "-19",
+   "--no-check"
+  ],
+  "sha256": "3501cef9813c6955f6ec512bcc76519ae58657c4f4de5ebf0cd7aea5daba35d1",
+  "size": 300000
+ },
+ "random_l3.zst": {
+  "input": "random",
+  "args": [
+   "-3"
+  ],
+  "sha256": "08f08ab4678a06bf47b5a2b379c42a2909a6b91ad03775135a3ca38b0324a970",
+  "size": 20000
+ },
+ "runs_l3.zst": {
+  "input": "runs",
+  "args": [
+   "-3"
+  ],
+  "sha256": "022902a44c4ff641412dfd82d8f0b465e2771f13cfcc05ae77d284871380b231",
+  "size": 394240
+ },
+ "floats_l3.zst": {
+  "input": "floats",
+  "args": [
+   "-3"
+  ],
+  "sha256": "511ec2805c193afa6dc21b1f7e4c801d4f2c0f6ee024d851f981615355084075",
+  "size": 61440
+ },
+ "short_l3.zst": {
+  "input": "short",
+  "args": [
+   "-3"
+  ],
+  "sha256": "d3c3330218f60777cec67b073dace47840034faa1b01b2ef299f460c9c75a24b",
+  "size": 300
+ },
+ "one_literal_l19.zst": {
+  "input": "one_literal",
+  "args": [
+   "-19"
+  ],
+  "sha256": "ffb29c3829291abc06a7c96c3b96af7e673ed229014a6edc0246942a4a9b8199",
+  "size": 43000
+ },
+ "floats_l19_nocheck.zst": {
+  "input": "floats",
+  "args": [
+   "-19",
+   "--no-check"
+  ],
+  "sha256": "511ec2805c193afa6dc21b1f7e4c801d4f2c0f6ee024d851f981615355084075",
+  "size": 61440
+ },
+ "skippable.zst": {
+  "input": "text",
+  "args": [
+   "skippable frame first"
+  ],
+  "sha256": "6a39bb1bf198410d0e93e577a7099bda8f16d6a0023f40daf100f1addcb095bc",
+  "size": 60000
+ },
+ "dictionary.zst": {
+  "refused": "dictionary"
+ },
+ "truncated.zst": {
+  "refused": "truncated"
+ }
+}
