@@ -12,6 +12,16 @@ const SHORT = { forest: "adv.landShort.forest", crop: "adv.landShort.crop", past
 
 const LENS_OF = { forest: "forest", crop: "farmland", pasture: "farmland", developed: "developed" };
 
+/** A crops lens (Spain's `crops`) as the advisor shows it: one part per group with hectares, the largest first, and
+ *  the hexes each group leads in (by category index). */
+export function cropShares(lens) {
+  const cells = new Map(lens.categories.map((_, k) => [k, []]));
+  lens.values.forEach((v, c) => { if (v != null) cells.get(v)?.push(c); });
+  const parts = lens.categories.flatMap((c, k) => (c.ha > 0 ? [{ key: String(k), label: c.name, value: c.ha, color: c.color }] : []))
+    .sort((a, b) => b.value - a.value);
+  return { parts, cells };
+}
+
 export function mount(ctx) {
   const { app, data, el, link } = ctx;
   const w = app.w;
@@ -70,6 +80,7 @@ export function mount(ctx) {
   }
   cBody.appendChild(lensRow);
   function pin(k) {
+    if (k) crops?.pin(null);
     pinned = k;
     sb.setSelected(k);
     link.base(k ? domHighlight(k) : null, { frame: true });
@@ -84,6 +95,9 @@ export function mount(ctx) {
     const l = e.target.closest("[data-lens]")?.dataset.lens;
     if (l) app.setLens(l);
   });
+
+  // --- crops (only where there is a crops lens: Spain) -----------------------------------------------------------
+  const crops = cropsSection(ctx, () => pinned && pin(null));
 
   // --- per state ------------------------------------------------------------------------------------------------
   const sBody = section(el, { title: t("adv.land.states.title"), note: t("adv.land.states.note") });
@@ -178,10 +192,51 @@ export function mount(ctx) {
         for (const k of LAND_KEYS) { const v = P[k]?.[h.cell] || 0; if (v > bv) { bv = v; best = k; } }
         sb.setHot(best);
       } else sb.setHot(null);
+      crops?.setHot(h.cell);
     },
     onEscape() {
       if (pinned) { pin(null); return true; }
-      return false;
+      return crops?.pin(null) ?? false;
     },
   };
+}
+
+// The census's cropland by group, the hexes each group leads in and the buttons of the crops and irrigation lenses.
+// `unpinCover` lets go of the cover pinned above, so one pin lights the map at a time.
+function cropsSection({ app, el, link }, unpinCover) {
+  const lens = app.lensById?.get("crops");
+  if (!lens) return null;
+  const { parts, cells } = cropShares(lens);
+  const total = parts.reduce((a, p) => a + p.value, 0);
+  const body = section(el, { title: t("adv.land.crops.title"), kicker: t("adv.land.crops.kicker"), note: t("adv.land.crops.note") });
+  const lit = (k) => ({ cells: new Set(cells.get(+k)), dimOthers: true, color: lens.categories[k].color });
+  let pinned = null;
+  const sb = shareBar(body, {
+    parts: parts.map((p) => ({ ...p, text: `${int(p.value)} ha` })),
+    onHover: (p) => link.hover(p ? { ...lit(p.key), color: "#fff3c4" } : null),
+    onClick: (p) => pin(pinned === p.key ? null : p.key),
+  });
+  const info = document.createElement("div");
+  info.className = "adv-brushinfo";
+  const row = document.createElement("div");
+  row.className = "adv-row";
+  for (const [id, label] of [["crops", t("adv.land.crops.lens")], ["irrigable", t("adv.land.irrigable.lens")]]) {
+    const b = lensButton(app, id, label);
+    if (b) row.appendChild(b);
+  }
+  body.append(info, row);
+  info.addEventListener("click", (e) => { if (e.target.closest("[data-clear]")) pin(null); });
+  function pin(k) {
+    const was = pinned;
+    if (k) unpinCover();
+    pinned = k;
+    sb.setSelected(k);
+    if (k || was) link.base(k ? lit(k) : null, { frame: true });
+    if (!k) { info.innerHTML = ""; return was != null; }
+    const c = lens.categories[k], n = cells.get(+k).length;
+    info.innerHTML = `${t("adv.land.crops.pinned", { crop: esc(c.name), ha: int(c.ha), share: pct(c.ha / total, 0), n: int(n) })}
+      ${frameBtn()}<button type="button" class="adv-mini" data-clear>${t("adv.clear")}</button>`;
+    return true;
+  }
+  return { pin, setHot: (cell) => { const v = cell >= 0 ? lens.values[cell] : null; sb.setHot(v == null ? null : String(v)); } };
 }

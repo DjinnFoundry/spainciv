@@ -14,6 +14,9 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - Lente **Regadío** (Territorio): la parte regable de la tierra de cultivo al aire libre de cada comarca agraria (Censo
   Agrario 2020). España, 14,7 %; la huerta valenciana pasa del 85 %. Cada hexágono lleva la cifra de su comarca, y la
   leyenda lo dice (E152).
+- Consejero de la tierra: sección **Cultivos de España**, solo en el mapa de España. Una barra con las hectáreas de
+  cada grupo según el censo (cereales, 6,2 millones; olivar, 2,5); al pasar por un grupo se iluminan los hexágonos
+  donde encabeza, y dos botones abren las lentes de cultivos y de regadío (A48).
 - «Adivina el hexágono»: la pista 2 dice el cultivo principal del hexágono («Cultivos: Frutos secos» en Guadix). Los
   días ya fijados no cambian (E153).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
