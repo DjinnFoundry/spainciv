@@ -11,6 +11,10 @@ Zstandard tiles, so the test needs neither the tool nor GDAL:
   of the 2 × 2 under it.
 * `strips.tif` and `strips_deflate.tif`: like PVGIS. Classic TIFF, 12 × 10 float64 pixels of 0.5° from 20° W, 30° N,
   three rows per strip (the last strip shorter), uncompressed and deflate, −9999 in row 4, GDAL_NODATA "-9999".
+* `point.tif`: `strips.tif` with a GeoKeyDirectory saying RasterPixelIsPoint (the tiepoint is a pixel's centre).
+* `overview_nodata.tif`: `strips.tif` and a 6 × 5 overview of the top-left pixel of each 2 × 2, with no GDAL_NODATA
+  of its own (its row 2 is −9999, from row 4 of the full image).
+* `sparse.tif`: `strips.tif` with its second strip (rows 3 to 5) sparse: offset and byte count 0.
 * `mm.tif` (big-endian) and `lzw.tif` (compression 5): refused.
 
 Pixel (col, row) of the full images is `value(col, row)`. Only rerun this on purpose.
@@ -59,20 +63,21 @@ def ifd_bytes(entries: dict, at: int, big: bool, next_at: int) -> tuple[bytes, b
 
 
 def write(path: Path, big: bool, images: list[tuple[dict, list[bytes]]]) -> None:
-    """images: (tags without the block offsets, blocks); the block offsets go in tag 324 (tiles) or 273 (strips)."""
+    """images: (tags without the block offsets, blocks); the block offsets go in tag 324 (tiles) or 273 (strips). A block
+    of None is sparse: offset and byte count 0."""
     data = bytearray(b"II" + (struct.pack("<HHHQ", 43, 8, 0, 0) if big else struct.pack("<HI", 42, 0)))
     first_ptr = 8 if big else 4
     prev_next = None
     for tags, blocks in images:
         offsets = []
         for b in blocks:
-            offsets.append(len(data))
-            data += b
+            offsets.append(len(data) if b is not None else 0)
+            data += b or b""
         if len(data) % 2:
             data += b"\0"
         tiled = 322 in tags
         typ = LONG8 if big else LONG
-        tags = {**tags, (324 if tiled else 273): (typ, offsets), (325 if tiled else 279): (typ, [len(b) for b in blocks])}
+        tags = {**tags, (324 if tiled else 273): (typ, offsets), (325 if tiled else 279): (typ, [len(b or b"") for b in blocks])}
         at = len(data)
         ifd, extra = ifd_bytes(tags, at, big, 0)
         if prev_next is None:
@@ -126,17 +131,41 @@ def big_tif() -> None:
     write(DIR / "big.tif", True, [(full, tiles(w, h, tile, big_value)), (ov, tiles(w // 2, h // 2, tile, mean))])
 
 
-def strips_tif(name: str, compression: int) -> None:
-    w, h, rows = 12, 10, 3
-    pix = lambda c, r: -9999.0 if r == 4 else value(c, r)
-    strips = []
+def strip_pixel(c: int, r: int) -> float:
+    return -9999.0 if r == 4 else value(c, r)
+
+
+def strips_of(w: int, h: int, rows: int, pix, compression: int = 1) -> list[bytes]:
+    out = []
     for y in range(0, h, rows):
         raw = struct.pack(f"<{w * min(rows, h - y)}d", *(pix(c, r) for r in range(y, min(y + rows, h)) for c in range(w)))
-        strips.append(zlib.compress(raw) if compression == 8 else raw)
-    tags = {256: (SHORT, [w]), 257: (SHORT, [h]), 258: (SHORT, [64]), 259: (SHORT, [compression]), 262: (SHORT, [1]),
-            277: (SHORT, [1]), 278: (SHORT, [rows]), 339: (SHORT, [3]), 33550: (DOUBLE, [0.5, 0.5, 0.0]),
-            33922: (DOUBLE, [0, 0, 0, -20.0, 30.0, 0]), 42113: (ASCII, "-9999")}
-    write(DIR / name, False, [(tags, strips)])
+        out.append(zlib.compress(raw) if compression == 8 else raw)
+    return out
+
+
+def strip_tags(w: int, h: int, rows: int, compression: int = 1) -> dict:
+    return {256: (SHORT, [w]), 257: (SHORT, [h]), 258: (SHORT, [64]), 259: (SHORT, [compression]), 262: (SHORT, [1]),
+            277: (SHORT, [1]), 278: (SHORT, [rows]), 339: (SHORT, [3])}
+
+
+GEO = {33550: (DOUBLE, [0.5, 0.5, 0.0]), 33922: (DOUBLE, [0, 0, 0, -20.0, 30.0, 0]), 42113: (ASCII, "-9999")}
+
+
+def strips_tif(name: str, compression: int) -> None:
+    write(DIR / name, False, [({**strip_tags(12, 10, 3, compression), **GEO}, strips_of(12, 10, 3, strip_pixel, compression))])
+
+
+def edge_case_tifs() -> None:
+    """point.tif, overview_nodata.tif and sparse.tif."""
+    full = {**strip_tags(12, 10, 3), **GEO}
+    # GeoKeyDirectory: version 1.1.0 with 1 key, GTRasterTypeGeoKey (1025) = RasterPixelIsPoint (2)
+    write(DIR / "point.tif", False, [({**full, 34735: (SHORT, [1, 1, 0, 1, 1025, 0, 1, 2])},
+                                      strips_of(12, 10, 3, strip_pixel))])
+    overview = {**strip_tags(6, 5, 5), 254: (LONG, [1])}
+    write(DIR / "overview_nodata.tif", False, [(full, strips_of(12, 10, 3, strip_pixel)),
+                                               (overview, strips_of(6, 5, 5, lambda c, r: strip_pixel(2 * c, 2 * r)))])
+    blocks = strips_of(12, 10, 3, strip_pixel)
+    write(DIR / "sparse.tif", False, [(full, [blocks[0], None, *blocks[2:]])])
 
 
 def main() -> None:
@@ -144,6 +173,7 @@ def main() -> None:
     big_tif()
     strips_tif("strips.tif", 1)
     strips_tif("strips_deflate.tif", 8)
+    edge_case_tifs()
     lzw = bytearray((DIR / "strips.tif").read_bytes())
     (DIR / "mm.tif").write_bytes(b"MM" + bytes(lzw[2:]))
     # the same file with compression 5 (LZW): patch tag 259's inline value

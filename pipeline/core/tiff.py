@@ -10,7 +10,11 @@ Enough of the format for the open climate and energy rasters the pipeline reads 
   together);
 * one sample per pixel, unsigned or signed integers of 8, 16 or 32 bits and IEEE floats of 32 or 64 bits;
 * GDAL_NODATA (tag 42113), ModelPixelScale (33550) and ModelTiepoint (33922). An overview has no geotags of its own:
-  it covers the full image's extent, so its pixel size is the full one times width ÷ overview width (GDAL's rule).
+  it covers the full image's extent, so its pixel size is the full one times width ÷ overview width (GDAL's rule),
+  and an overview without GDAL_NODATA takes the full image's;
+* GTRasterTypeGeoKey (1025, in the GeoKeyDirectory, 34735): with RasterPixelIsPoint the tiepoint is the centre of
+  its pixel, so the edges are half a pixel further out (what GDAL does);
+* sparse blocks (offset or byte count 0, GDAL's SPARSE_OK): all nodata, or 0 when the file has none (GDAL's rule).
 
 Big-endian files ("MM") are refused, as are other compressions, predictors and sample layouts: ValueError. Nodata
 pixels and NaN come back as None.
@@ -55,6 +59,7 @@ class Image:
     nodata: float | None
     scale: tuple[float, float] | None
     tiepoint: tuple[float, ...] | None
+    pixel_is_point: bool = False
 
     @property
     def across(self) -> int:
@@ -142,13 +147,27 @@ def _image(tags: dict[int, tuple]) -> Image:
         nodata = float(text) if text else None
     return Image(width, height, SAMPLES[(fmt, bits)], bits // 8, compression, predictor, bw, bh, list(offsets),
                  list(counts), tiled, nodata, tags[33550][:2] if 33550 in tags else None,
-                 tags[33922] if 33922 in tags else None)
+                 tags[33922] if 33922 in tags else None, _geokey(tags, 1025) == 2)
+
+
+def _geokey(tags: dict[int, tuple], key: int) -> int | None:
+    """A short GeoKey's value from the GeoKeyDirectory (header of 4 shorts, then key, location, count, value)."""
+    keys = tags.get(34735, ())
+    for k in range(4, len(keys) - 3, 4):
+        if keys[k] == key and keys[k + 1] == 0:
+            return keys[k + 3]
+    return None
 
 
 def levels(path: Path) -> list[Image]:
-    """The full image and its overviews, largest first (mask IFDs left out)."""
+    """The full image and its overviews, largest first (mask IFDs left out); an overview without its own nodata
+    takes the full image's."""
     with open(path, "rb") as f:
-        return [_image(t) for t in _ifds(f) if not t.get(254, (0,))[0] & 4]
+        images = [_image(t) for t in _ifds(f) if not t.get(254, (0,))[0] & 4]
+    for img in images[1:]:
+        if img.nodata is None:
+            img.nodata = images[0].nodata
+    return images
 
 
 def geotransform(images: list[Image], level: int) -> tuple[float, float, float, float]:
@@ -158,6 +177,8 @@ def geotransform(images: list[Image], level: int) -> tuple[float, float, float, 
         raise ValueError("TIFF: no ModelPixelScale or ModelTiepoint")
     i, j, _, x, y, _ = full.tiepoint[:6]
     sx, sy = full.scale
+    if full.pixel_is_point:
+        i, j = i + 0.5, j + 0.5
     west, north = x - i * sx, y + j * sy
     img = images[level]
     return west, north, sx * full.width / img.width, sy * full.height / img.height
@@ -222,10 +243,12 @@ def read_window(path: Path, level: int, west: float, south: float, east: float, 
             cols = range(c0 // img.block_w, (c1 - 1) // img.block_w + 1) if img.tiled else range(1)
             for bc in cols:
                 k = br * img.across + bc if img.tiled else br
-                f.seek(img.offsets[k])
-                raw = f.read(img.counts[k])
                 rows = img.block_h if img.tiled else min(img.block_h, img.height - br * img.block_h)
-                block = _decode(img, raw, rows)
+                if not img.offsets[k] or not img.counts[k]:  # sparse
+                    block = [nodata if nodata is not None else 0] * (rows * img.block_w)
+                else:
+                    f.seek(img.offsets[k])
+                    block = _decode(img, f.read(img.counts[k]), rows)
                 y0, x0 = br * img.block_h, bc * img.block_w
                 for y in range(max(r0, y0), min(r1, y0 + rows)):
                     xs, xe = max(c0, x0), min(c1, x0 + img.block_w)

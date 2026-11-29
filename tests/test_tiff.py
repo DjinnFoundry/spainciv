@@ -1,6 +1,6 @@
 """pipeline/core/tiff.py on the GeoTIFFs of tests/fixtures/tiff (tests/make_tiff_fixture.py): BigTIFF tiles with
 Zstandard and predictor 3 and their overview, classic strips uncompressed and deflate, nodata and NaN, windows across
-block edges, and the files it refuses."""
+block edges, PixelIsPoint, an overview without its own nodata, sparse strips, and the files it refuses."""
 
 import sys
 import unittest
@@ -63,6 +63,25 @@ class TiffTest(unittest.TestCase):
                 self.assertEqual((got["lon0"], got["lat0"], got["width"], got["height"]), (-19.0, 29.5, 5, 7))
                 self.assertEqual(got["values"], expected(value, 2, 1, 5, 7, bad=lambda v: False)[:15]
                                  + [None] * 5 + expected(value, 2, 5, 5, 3, bad=lambda v: False))
+
+    def test_pixel_is_point_moves_the_edges_half_a_pixel_out(self):
+        self.assertEqual(tiff.geotransform(tiff.levels(DIR / "strips.tif"), 0), (-20.0, 30.0, 0.5, 0.5))
+        self.assertEqual(tiff.geotransform(tiff.levels(DIR / "point.tif"), 0), (-20.25, 30.25, 0.5, 0.5))
+        got = tiff.read_window(DIR / "point.tif", 0, -20.25, 29.0, -19.3, 30.25)  # columns 0..1, rows 0..2
+        self.assertEqual((got["lon0"], got["lat0"], got["width"], got["height"]), (-20.25, 30.25, 2, 3))
+
+    def test_an_overview_without_nodata_takes_the_full_images(self):
+        images = tiff.levels(DIR / "overview_nodata.tif")
+        self.assertEqual([(i.width, i.nodata) for i in images], [(12, -9999.0), (6, -9999.0)])
+        got = tiff.read_window(DIR / "overview_nodata.tif", 1, -20.0, 25.0, -14.0, 30.0)
+        self.assertEqual(got["values"][12:18], [None] * 6)  # row 2 of the overview is row 4 of the full image
+        self.assertEqual(got["values"][:2], [0.5, 2.5])
+
+    def test_a_sparse_strip_is_nodata(self):
+        got = tiff.read_window(DIR / "sparse.tif", 0, -20.0, 25.0, -14.0, 30.0)
+        full = tiff.read_window(DIR / "strips.tif", 0, -20.0, 25.0, -14.0, 30.0)
+        self.assertEqual(got["values"][3 * 12:6 * 12], [None] * 36)
+        self.assertEqual(got["values"][:36] + got["values"][72:], full["values"][:36] + full["values"][72:])
 
     def test_a_window_outside_the_raster_is_refused(self):
         with self.assertRaisesRegex(ValueError, "outside"):
