@@ -27,6 +27,7 @@ Format as documented by the mdbtools project (HACKING.md).
 from __future__ import annotations
 
 import struct
+import zipfile
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -258,3 +259,21 @@ class Jet4:
             yield r
         if n != (expected := self._tdef(pg)[0]):
             raise MdbError(f"{self.path.name}: table {name!r} gave {n} rows, its definition records {expected}")
+
+
+def from_zip(zip_path: Path, dest: Path, key: str) -> Jet4:
+    """The one database (.mdb or .accdb) of a zip, extracted to `dest` the first time and again whenever `key` (the
+    zip's sha256 from the manifest) changes; a stamp file next to it remembers the key."""
+    stamp = dest.with_name(dest.name + ".sha256")
+    if not dest.exists() or not stamp.exists() or stamp.read_text().strip() != key:
+        with zipfile.ZipFile(zip_path) as z:
+            names = [n for n in z.namelist() if n.lower().endswith((".mdb", ".accdb"))]
+            if len(names) != 1:
+                raise MdbError(f"{zip_path.name}: {len(names)} database members, expected one")
+            tmp = dest.with_name(dest.name + ".part")
+            with z.open(names[0]) as src, open(tmp, "wb") as dst:
+                while chunk := src.read(1 << 20):
+                    dst.write(chunk)
+            tmp.replace(dest)
+        stamp.write_text(key)
+    return Jet4(dest)

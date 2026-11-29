@@ -14,6 +14,7 @@ from pathlib import Path
 from unittest import mock
 
 from pipeline.build import spain_embalses as B
+from pipeline.core import mdb
 from pipeline.core.geo import Shape, lonlat_scale
 from pipeline.core.hexgrid import HexGrid
 from pipeline.sources.es import embalses as E
@@ -294,7 +295,7 @@ class ProcessTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as d, \
                 mock.patch.object(E.BoletinHidrologico, "raw_dir", new_callable=mock.PropertyMock, return_value=Path(d)), \
-                mock.patch.object(E, "Jet4", side_effect=lambda path: Path(path).read_bytes()), \
+                mock.patch.object(mdb, "Jet4", side_effect=lambda path: Path(path).read_bytes()), \
                 mock.patch.object(E, "read_manifest") as manifest:
             src = E.BoletinHidrologico()
             manifest.return_value = {E.ZIP_FILE: {"sha256": "a"}}
@@ -307,7 +308,7 @@ class ProcessTest(unittest.TestCase):
             self.assertEqual((Path(d) / f"{E.MDB_FILE}.sha256").read_text(), "b")
             zipped(Path(d), {"a.mdb": b"1", "b.MDB": b"2"})
             manifest.return_value = {E.ZIP_FILE: {"sha256": "c"}}
-            with self.assertRaisesRegex(ValueError, "2 .mdb members"):
+            with self.assertRaisesRegex(ValueError, "2 database members"):
                 src.mdb()
 
 
