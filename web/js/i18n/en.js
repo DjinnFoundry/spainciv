@@ -10,6 +10,7 @@ import explore from "./en/explore.js";
 import clima from "./en/clima.js";
 import embalses from "./en/embalses.js";
 import transit from "./en/transit.js";
+import traffic from "./en/traffic.js";
 import timeline from "./en/timeline.js";
 
-export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...transit, ...timeline };
+export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...transit, ...traffic, ...timeline };

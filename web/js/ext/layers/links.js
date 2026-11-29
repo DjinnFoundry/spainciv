@@ -3,6 +3,8 @@
 import { showHtmlTooltip } from "../../ui/tooltip.js";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/** Lines grow with the zoom (hex radius in css px), within limits. */
+export const zoomFactor = (Rpx) => clamp(Rpx / 8, 0.7, 2);
 
 /** Distance from (px, py) to the segment a–b. */
 export function segDist(px, py, ax, ay, bx, by) {

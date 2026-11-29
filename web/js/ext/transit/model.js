@@ -4,7 +4,7 @@ import { t } from "../../i18n.js";
 import { esc, int } from "../../format.js";
 import { country } from "../../app/country.js";
 import { formatDuration } from "../../ui/lenses.js";
-import { linkIndex as sharedIndex, hitLink as sharedHit } from "../layers/links.js";
+import { linkIndex as sharedIndex, hitLink as sharedHit, zoomFactor } from "../layers/links.js";
 
 // Passenger trains a day on a link: 1–9, 10–49, 50 or more (DECISIONS E101).
 export const BANDS = [10, 50];
@@ -20,8 +20,6 @@ export function lineClasses(doc) {
 }
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-/** Lines and dots grow with the zoom (hex radius in css px), within limits. */
-export const zoomFactor = (Rpx) => clamp(Rpx / 8, 0.7, 2);
 /** Served line width in css px by band. */
 export const lineWidth = (b, Rpx) => [1, 1.8, 2.8][b] * zoomFactor(Rpx);
 /** A station's dot radius in css px: the area follows its trains of the day. */
