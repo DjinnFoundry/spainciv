@@ -259,7 +259,8 @@ hex has (the timeline's trades of a year).
 **Value display** (optional keys, any lens; absent = as before): `decimals` fixes the decimals of a `pct` value
 (otherwise 1 under 10 %, 0 above), a `float` value and a `years` value (otherwise 1); a `years` lens whose `unit` is
 longer than "years" prints its legend ticks as the number alone, the unit on its own line; `unit_in_value: true` writes the `unit` after a `pct` value in the tooltip, not on
-the legend's ticks; `bounded: true` says the domain is the value's natural range, so the legend's end ticks and band
+the legend's ticks (an `int` lens's ticks also go without it); `max_decimals` writes a `float` value with the decimals
+it has, up to that many ("32", "9,4", "0,29"); `unit_one` is an `int` lens's unit after exactly 1 ("1 día"); `bounded: true` says the domain is the value's natural range, so the legend's end ticks and band
 hint carry no ≤/≥.
 
 **Reaching a lens's details** (optional keys, any lens; the US sets none): `also_sources`, more ids of sources.json
@@ -1073,7 +1074,8 @@ the groups its progress panel counts by; the explored set, its storage and the r
 static layer `reservoirs`, hash keys `semana` and `embalse` (a reservoir's `name`), e.g.
 `#lens=embalses&semana=1995-11-07&embalse=Alcántara`; the series rules are in `ext/embalses/series.js`),
 `aire` (air pollution at the measuring stations, only where the data has `aire.json`: lenses `aire_no2`, `aire_pm25`,
-`aire_o3`, mode `aire`, static layer `air_stations` (z 65), hash key `tipo` (`fondo`, `trafico`, `industrial`; all
+`aire_o3`, mode `aire`, static layer `air_stations` (z 69; `over_banners` from a hex radius of 14 px, with the overlay
+`air_stations_over` at z 110 that then draws the marks under a banner over it), hash key `tipo` (`fondo`, `trafico`, `industrial`; all
 stations when absent), e.g. `#lens=aire_no2&tipo=fondo`; the station rules are in `ext/aire/stations.js`),
 `clima` (the climate of the month, only where the data has `clima.json`: lenses `clima_temp`, `clima_lluvia`,
 `clima_heladas`, `clima_sol`, mode `clima`, e.g. `#lens=clima_temp&mes=1`; the values are in `ext/clima/season.js`, the
@@ -1114,6 +1116,8 @@ const off = app.registerStaticLayer({
   hit(xKm, yKm, Rpx) { return item | null; },   // optional hover / click test, pointer in world km
   tooltip(item) { return "<b>html</b>" | {text: "plain"} | null; },  // optional; a string is HTML: escape data yourself
   click(item, ev) { return true; },             // optional; true consumes the click (see below)
+  over_banners: true,          // optional (may be a getter, e.g. by zoom); its hit wins over a city banner too: draw
+                               // those marks over the banners (an overlay at z 100+)
   warm(ctx, vp, w, o) {},      // optional; paint sprites for vp's zoom in idle time (stamps may land anywhere)
   snapshot: true,              // default true: drawn into share images too
 });
@@ -1141,8 +1145,11 @@ every frame over the cached map, by z: below 0 they cover the map itself and the
 `setHighlight` marks go over them (the fog of war, z −10); from 0 to 99 they go over those marks and under the city
 banners (the game's guesses, z 40); from 100 they go over the banners (the advisors' beacon, z 120).
 
-**Hover and click.** The hover tooltip asks the layers (highest z first, only those drawn at the current zoom) after the
-city banners: the first non-null `hit()` wins and its `tooltip(item)` is shown (the cell tooltip otherwise). The
+**Hover and click.** The hover tooltip and the click ask the same question (`pointerTarget`, `app/api.js`): a city banner
+wins, unless a layer with `over_banners` has an item there; otherwise the layers are asked (highest z first, only those
+drawn at the current zoom): the first non-null `hit()` wins and its `tooltip(item)` is shown (the cell tooltip
+otherwise). A layer whose `click` is `tapShows(tip)` (`ui/tooltip.js`) shows that tooltip on a touch or pen tap and
+takes the click; a mouse click goes on. The
 `"hover"` event payload is `{cell, city, resource, x, y, layer, item}` (`layer` = id or null). A click builds
 `ev = {cell, city, resource, state, x, y, pointerType, layer, item}`; outside a mode the layer's `click(item, ev)` goes
 first (true consumes it), then the `"mapclick"` handlers, then the default (select city/state). While a mode is active

@@ -78,6 +78,9 @@ Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por 
   interpolados de 1 km de la EEA (GeoTIFF, CC BY 4.0; `sdi.eea.europa.eu` no respondía desde aquí el 28-11-2026, y el
   pipeline no lee GeoTIFF) o el reanálisis europeo de CAMS (clave de ADS, formato sin comprobar): David decide si entra
   uno y cuál. Faltan el PM10, el SO₂ y el benceno, que la misma evaluación trae.
+  Con un panel a la izquierda en el escritorio (1440 px), el minimapa tapa el recuadro de Canarias: 37 de sus 45
+  estaciones de NO₂ quedan debajo. Pasa con todos los paneles de la izquierda (fiestas, clima, embalses), así que el
+  arreglo es del encuadre común, no de esta lente.
 - Tren a Madrid (E101): el horario es de un día fijo y hay que reconstruirlo cada mes (el fichero de Cercanías
   cubre un mes). Sin clave del NAP, Ouigo sale de la copia de Mobility Database, que acaba el 12 de diciembre de 2026
   (`check` lo avisa), y el fichero propio de Renfe Feve no entra: cuentan los trenes de Feve del fichero AV/LD de
