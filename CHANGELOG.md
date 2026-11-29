@@ -6,6 +6,18 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **Clima futuro** en Clima del mes: una fila de horizontes (observado 1991-2020, 2011-2040, 2041-2070, 2071-2100)
+  y, con un horizonte, otra de escenarios (SSP1-2.6, SSP2-4.5, SSP3-7.0 y SSP5-8.5, con las palabras de AdapteCCa).
+  Cada hexágono enseña el cambio del mes frente a 1971-2000 en la media de 11 modelos CMIP6 regionalizados
+  (Escenarios-PNACC 2024, visor AdapteCCa): temperatura en °C, lluvia en %, heladas y noches tropicales en días, con
+  una escala por variable para todos los meses, escenarios y horizontes. Se rayan los hexágonos donde menos del 80 %
+  de los modelos coincide en el signo. El tooltip da el valor de los modelos en 1971-2000 y en el futuro, la máxima,
+  el rango de los 11 modelos en el año y lo observado en 1991-2020; el panel da el cambio de España por meses y, en
+  vez del diagrama de Walter-Lieth, la tabla de la provincia con los tres horizontes y los cuatro escenarios. Las
+  horas de sol no tienen proyección. Enlace: `#lens=clima_temp&mes=7&horizonte=2041-2070&escenario=ssp245`
+  (E181, A56, F70).
+- Lente **Noches tropicales** en Clima del mes: los días con la mínima por encima de 20 °C en la rejilla ROCIO,
+  de media de 1991 a 2020 (E182).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en
