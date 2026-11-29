@@ -1,8 +1,10 @@
 """Spain's energy lenses: the two raster sources (global_wind_atlas.py, pvgis_irradiacion.py) on the TIFF fixtures,
-the 1 km land lattice (spain_lattice.py), the lenses and check of spain_renewables.py and biomass in power_plants_es."""
+the 1 km land lattice (spain_lattice.py), the lenses and check of spain_renewables.py, biomass in power_plants_es, and
+the energy advisor's sums by province (web/js/ext/advisors/views/energy.js)."""
 
 import json
 import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -11,7 +13,9 @@ from unittest import mock
 from pipeline import countries
 from pipeline.build import spain_renewables as sr
 
+ROOT = Path(__file__).resolve().parents[1]
 TIFF = Path(__file__).parent / "fixtures" / "tiff"
+NODE = shutil.which("node")
 
 
 def window(lon0, lat0, step, width, values):
@@ -252,6 +256,21 @@ class PowerAndResourcesTest(unittest.TestCase):
         self.assertEqual(plant_name("Community Of Madrid Solar")["es"], "Comunidad de Madrid Solar")
         self.assertEqual(plant_name("Northwest Coast Solar")["es"], "Costa Noroeste Solar")
         self.assertEqual(plant_name("Northwest Coast Solar")["en"], "Northwest Coast Solar")
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class AdvisorJsTest(unittest.TestCase):
+    def test_sums_by_province(self):
+        js = ROOT / "web" / "js" / "ext" / "advisors" / "views" / "energy.js"
+        lenses = [{"values": [6.0, 8.0, None, 5.0, 1.0]}, {"values": [1700, 1800, 1750, None, 9]},
+                  {"values": [10.0, 0, 5.5, None, 3.0]}]
+        script = (f"import({json.dumps(js.as_uri())}).then((m) => console.log(JSON.stringify("
+                  f"[m.RENEW_LENSES, m.renewablesByProvince({json.dumps(lenses)}, [0, 0, 0, 1, -1], 2)])));")
+        out = subprocess.run([NODE, "--input-type=module", "-e", script], capture_output=True, text=True, check=True,
+                             cwd=ROOT)
+        ids, rows = json.loads(out.stdout)
+        self.assertEqual(ids, list(sr.LENSES))
+        self.assertEqual(rows, [{"wind": 7.0, "sun": 1750, "mw": 15.5}, {"wind": 5.0, "sun": None, "mw": None}])
 
 
 if __name__ == "__main__":
