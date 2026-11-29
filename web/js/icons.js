@@ -44,6 +44,28 @@ function rot(pts, cx, cy, deg) {
   return pts.map(([x, y]) => [cx + x * c - y * s, cy + x * s + y * c]);
 }
 
+/** A euro sign as one closed outline (to fill, or to cut out of a filled shape): a C of radius R and stroke w open to
+ *  the right, crossed by two bars of height h, `gap` apart, that stick out `out` to its left and reach its centre. */
+function euro(cx, cy, R, w, { h = 1.8, gap = 1.4, out = 1.8 } = {}) {
+  const r = R - w, open = 50, step = 10;
+  const at = (rad, deg) => [cx + rad * Math.cos((deg * Math.PI) / 180), cy - rad * Math.sin((deg * Math.PI) / 180)];
+  const arc = (rad, from, to) => {
+    const pts = [], n = Math.max(1, Math.ceil(Math.abs(to - from) / step));
+    for (let k = 0; k <= n; k++) pts.push(at(rad, from + ((to - from) * k) / n));
+    return pts;
+  };
+  const deg = (rad, dy) => 180 - (Math.asin(dy / rad) * 180) / Math.PI; // the left of the circle at cy - dy
+  const top = gap / 2 + h, low = gap / 2;
+  return poly([
+    ...arc(R, open, deg(R, top)), [cx - R - out, cy - top], [cx - R - out, cy - low],
+    ...arc(R, deg(R, low), deg(R, -low)), [cx - R - out, cy + low], [cx - R - out, cy + top],
+    ...arc(R, deg(R, -top), 360 - open),
+    ...arc(r, 360 - open, deg(r, -top)), [cx, cy + top], [cx, cy + low],
+    ...arc(r, deg(r, -low), deg(r, low)), [cx, cy - low], [cx, cy - top],
+    ...arc(r, deg(r, top), open),
+  ]);
+}
+
 /** Rounded rectangle. */
 function rrect(x, y, w, h, r) {
   return `M${f(x + r)} ${f(y)}H${f(x + w - r)}a${r} ${r} 0 0 1 ${r} ${r}V${f(y + h - r)}a${r} ${r} 0 0 1 ${-r} ${r}H${f(x + r)}a${r} ${r} 0 0 1 ${-r} ${-r}V${f(y + r)}a${r} ${r} 0 0 1 ${r} ${-r}Z`;
@@ -875,11 +897,10 @@ const RAW = {
   'l-irpf': {
     bg: '#2f5a6b',
     paths: [
-      // a tax return: a sheet with a folded corner, lines and a euro sign
-      F('M5.4 2.2h9.4l4.8 4.8v14.8H5.4Z'),
-      T('M14.8 2.2v4.8h4.8Z'),
-      D('M8 7.6h4.6M8 10.6h8M8 13.6h8', 1.2),
-      D('M15.6 16.6a2.6 2.6 0 1 0 0 3.4M11.4 17.6h3M11.4 19h3', 1.1),
+      // a tax return: a sheet with a folded corner and a large euro sign cut out of it (readable at 14 px)
+      F('M4.4 2h10.2l5 5v15H4.4Z' + euro(12.8, 14.2, 5.6, 2.1, { h: 1.6, gap: 1.2, out: 1.6 })),
+      T('M14.6 2v5h5Z'),
+      D('M7 5.4h5', 1.2),
     ],
   },
   'l-irpf-share': {
@@ -903,20 +924,18 @@ const RAW = {
   'l-town-taxes': {
     bg: '#2f6b4a',
     paths: [
-      // a stack of coins with a euro sign
-      T(ellipse(12, 18.6, 7.6, 2.6) + ellipse(12, 15, 7.6, 2.6)),
-      F(circle(12, 9, 6.6)),
-      D('M14.4 6.4a3.2 3.2 0 1 0 0 5.2M8.6 8.2h4M8.6 9.8h4', 1.3),
+      // a stack of coins and a large coin with a euro sign cut out of it
+      T(ellipse(12, 18.8, 8, 2.8) + ellipse(12, 15.4, 8, 2.8)),
+      F(circle(12, 9.4, 7.6) + euro(12.9, 9.4, 4.8, 1.8, { h: 1.4, gap: 1.1, out: 1.5 })),
     ],
   },
   'l-town-debt': {
     bg: '#3d4f7c',
     paths: [
-      // a ledger with a downward arrow: what is owed
-      F(rrect(4.2, 2.4, 13.4, 19.2, 1.4)),
-      T(rrect(17.6, 4.4, 2.6, 15.2, 0.8)),
-      D('M7.4 6.6h7.2M7.4 9.4h7.2', 1.2),
-      D('M11 12v6.2M8.4 15.8 11 18.4l2.6-2.6', 1.4),
+      // a ledger with a large downward arrow cut out of it: what is owed
+      F(rrect(3.6, 2.2, 14.4, 19.6, 1.4) + poly([[8.9, 4.6], [12.7, 4.6], [12.7, 11.8], [16, 11.8], [10.8, 19.2],
+        [5.6, 11.8], [8.9, 11.8]])),
+      T(rrect(18, 4.2, 2.6, 15.6, 0.8)),
     ],
   },
   'l-crime': {

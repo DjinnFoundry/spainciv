@@ -75,6 +75,35 @@ class HaciendaSectionTest(unittest.TestCase):
         self.assertEqual((alava["per_return"], alava["spending"], alava["covered"]), (None, None, 0))
         self.assertGreater(alava["debt"], 0)
 
+    def test_dates_numbers_and_the_two_table_views(self):
+        got = run("""
+            const H = await import('./web/js/ext/advisors/views/hacienda.js');
+            const views = (lang, locale) => {
+              setCountry({ country: { id: 'es', lang, locale, currency: 'EUR' } }, null);
+              return H.tableViews('Provincia');
+            };
+            setCountry({ country: { id: 'es', lang: 'es', locale: 'es-ES', currency: 'EUR' } }, null);
+            const es = H.dayText('2025-12-31');
+            setCountry({ country: { id: 'es', lang: 'en', locale: 'en-GB', currency: 'EUR' } }, null);
+            const en = H.dayText('2025-12-31');
+            const v = views('es', 'es-ES');
+            const doc = file('hacienda');
+            out({ es, en,
+                  views: Object.fromEntries(Object.entries(v).map(([k, cols]) => [k, cols.map((c) => c.key)])),
+                  hidden: Object.values(v).flat().filter((c) => c.hideBelow).map((c) => c.key),
+                  spain: H.areaRows(doc.budgets.spain).map((r) => r.key),
+                  toledo: H.areaRows(doc.budgets.provinces['45']).length,
+                  alava: H.areaRows(doc.budgets.provinces['01']) });
+        """)
+        self.assertEqual((got["es"], got["en"]), ("31 de diciembre de 2025", "31 December 2025"))
+        # every column shows at the dock's width: the shares have a view of their own instead of hiding below 560 px
+        self.assertEqual(got["views"], {"euros": ["name", "per_return", "spending", "taxes", "debt"],
+                                        "shares": ["name", "share", "covered"]})
+        self.assertEqual(got["hidden"], [])
+        self.assertEqual(sorted(got["spain"]), ["0", "1", "2", "3", "4", "9"])
+        self.assertEqual(got["toledo"], 6)  # each province has its own split, which a row click shows
+        self.assertEqual(got["alava"], [])  # no Álava town hall sent its liquidation
+
 
 if __name__ == "__main__":
     unittest.main()
