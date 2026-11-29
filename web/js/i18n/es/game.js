@@ -49,7 +49,7 @@ export default {
   "game.v.inCity": "A menos de {km} km de {city}",
   "game.v.fromCity": "A unos {km} km al {dir} de {city}",
   "game.v.centenarians": "{rate} por 10.000 ({times} veces España)",
-  "game.v.turnout": "{pct} (España {spain})",
+  "game.v.turnout": "{pct} (España, residentes en España: {spain})",
   "game.dir.n": "norte",
   "game.dir.ne": "noreste",
   "game.dir.e": "este",

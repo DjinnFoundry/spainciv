@@ -249,7 +249,8 @@ class CluesTest(unittest.TestCase):
             self.assertTrue(got["below"] and got["everyFar"], lang)
             self.assertIsNone(got["near"], lang)
             pct = round(got["rate"] * 100)
-            self.assertEqual(got["value"], f"{pct}\u00a0% (España 70\u00a0%)" if lang == "es" else f"{pct}% (Spain 70%)")
+            self.assertEqual(got["value"], f"{pct}\u00a0% (España, residentes en España: 70\u00a0%)" if lang == "es"
+                             else f"{pct}% (Spain, residents in Spain: 70%)")
             self.assertTrue(got["noParty"], lang)
 
     def test_many_centenarians_is_a_number_in_clue_2_where_the_hex_stands_out(self):
