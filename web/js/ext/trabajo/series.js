@@ -64,3 +64,25 @@ export function monthText(month, locale) {
   const [y, m] = month.split("-").map(Number);
   return new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, 1)));
 }
+
+/** Counts per month ÷ the residents aged 15–64 of each month's year ({"2013": n}), per 100; null where either is
+ *  missing. Spain's (doc.residents.nation) or a province's (doc.residents.provinces[code]). */
+export function rates(counts, residents, months) {
+  return counts.map((v, i) => {
+    const r = residents?.[months[i].slice(0, 4)];
+    return v == null || !r ? null : (100 * v) / r;
+  });
+}
+
+/** A chart axis on round numbers: {lo, hi, ticks} with ticks every 1, 2, 2.5 or 5 × a power of ten, about `n` steps
+ *  from lo (0 when `zero`, else the step below the least value) to the step above the greatest. */
+export function niceAxis(values, zero, n = 3) {
+  const vs = values.filter((v) => v != null);
+  const max = Math.max(...vs), min = zero ? 0 : Math.min(...vs);
+  const raw = (max - min || Math.abs(max) || 1) / n, mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((f) => f * mag).find((s) => s >= raw * 0.999);
+  const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step || step;
+  const ticks = [];
+  for (let k = 0; lo + k * step <= hi + step / 1e6; k++) ticks.push(+(lo + k * step).toPrecision(12));
+  return { lo, hi, ticks };
+}

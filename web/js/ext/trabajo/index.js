@@ -2,14 +2,21 @@
 // has trabajo.json (Spain; pipeline/build/spain_trabajo.py, DECISIONS E136-E138).
 //
 //   lenses "registered_unemployment" and "affiliates" come from lenses.json with the latest month; this extension
-//     swaps their values for the chosen month. The colour scale is the same in every month (trabajo.json `domain`).
-//   mode "trabajo" (app/lensPanel.js: opens and closes with either lens): the left dock with the month slider, steps
-//     of a month and of a year, a play that goes a year at a time on the same month (so the seasons do not drive the
-//     change), Spain's count for the month against the same month a year earlier, Spain's line, a clicked hex's
-//     province's line, and on phones the lens's colour key (the sheet covers the legend)
-//   URL hash: #lens=registered_unemployment&periodo=2013-02 (`mes` is the month of the year of ext/month.js)
-// trabajo.json loads the first time the dock opens; trabajo_<YYYY>.json the first time a month of that year is shown.
-// The month rules live in series.js. The static map cache (A18, A26) is not touched: a month only swaps lens.values.
+//     swaps their values, heading (the legend's title and the tooltip name the month), national and period for the
+//     chosen month, and puts lenses.json's back on close. The colour scale is the same in every month (trabajo.json
+//     `domain`).
+//   mode "trabajo" (app/lensPanel.js: opens and closes with either lens, also from a link that names one): the left
+//     dock with the month slider, steps of a month and of a year, a play that goes a year at a time on the same month
+//     (so the seasons do not drive the change), Spain's rate and count for the month against the same month a year
+//     earlier, Spain's line and a clicked hex's province's line, both per 100 residents aged 15–64 on one axis, and on
+//     phones the lens's colour key (the sheet covers the legend). On a phone a tap on a hex only picks the province:
+//     the city sheet would cover the dock.
+//   URL hash: #lens=registered_unemployment&periodo=2013-02 (`mes` is the month of the year of ext/month.js); one of
+//     the lenses without `periodo` is the latest month
+// trabajo.json loads the first time the dock opens; trabajo_<YYYY>.json the first time a month of that year is shown
+// (the dock says so and is aria-busy meanwhile; a play waits for it and fetches the next year ahead; a failed file is
+// tried again the next time). The month rules live in series.js. The static map cache (A18, A26) is not touched: a
+// month only swaps lens.values.
 import { country } from "../../app/country.js";
 import { t } from "../../i18n.js";
 import { esc, int, signedPct } from "../../format.js";
@@ -20,51 +27,82 @@ const FILE = "trabajo";
 const MODE = "trabajo";
 const LENSES = ["registered_unemployment", "affiliates"];
 const HASH_KEY = "periodo";
-const PLAY_MS = 900; // a year a step while it plays
+const PLAY_MS = 900; // a year a step while it plays (after the year's file is in)
 const PAINT_GAP_MS = 120; // while the slider drags, the map repaints at most this often
-const CHART = { w: 328, h: 120, top: 8, bottom: 18, left: 40, right: 6 };
+const CHART = { w: 328, h: 120, top: 8, bottom: 18, left: 34, right: 6 };
+const MONTH_KEYS = ["values", "heading", "national", "period"]; // what a month changes on a lens
+const FROM_ZERO = new Set(["registered_unemployment"]); // the chart's axis from 0; the affiliations sit far from it
 
 export function install(app) {
   if (!country().data?.includes(FILE)) return;
   const lenses = LENSES.map((id) => app.lensById.get(id)).filter(Boolean);
   if (lenses.length !== LENSES.length) return;
   const n = app.w.grid.size;
-  const latestValues = new Map(lenses.map((l) => [l, l.values])); // lenses.json's: the latest month
+  const latestOf = new Map(lenses.map((l) => [l, Object.fromEntries(MONTH_KEYS.map((k) => [k, l[k]]))])); // lenses.json's
   const locale = country().locale;
 
   let doc = null, docLoad = null; // trabajo.json, its load
-  const years = new Map(); // year → promise of its file (null when it failed)
+  const years = new Map(); // year file → promise of it (dropped when it fails, so the next try loads it again)
+  const loaded = new Set(); // the year files in
   let month = null, wanted = null; // the month shown; a month the URL asked for before the data arrived
   let province = null; // the province of a clicked hex (INE code)
   let dock = null, token = 0, play = null, paintTimer = 0, paintRaf = 0, lastPaint = 0;
+  let axis = null, drawnFor = null, keyFor = null; // the chart's axis, the lens and province it and the key were drawn for
 
   const latest = () => doc.months.length - 1;
   const active = () => lenses.find((l) => l === app.state.lens) ?? null;
   const fmtMonth = (i) => S.monthText(doc.months[i], locale);
+  const ours = (id) => LENSES.includes(id);
 
   // --- the month files and the lens values ----------------------------------------------------------------------
   function loadYear(i) {
     const name = S.yearFile(doc.months[i]);
-    if (!years.has(name)) years.set(name, app.loadData(name).catch(() => null));
+    if (!years.has(name)) {
+      years.set(name, app.loadData(name).then((f) => (loaded.add(name), f), () => (years.delete(name), null)));
+    }
     return years.get(name);
   }
 
+  function restore() {
+    for (const l of lenses) Object.assign(l, latestOf.get(l));
+  }
+
+  function setBusy(year) {
+    if (!dock) return;
+    if (year) dock.setAttribute("aria-busy", "true");
+    else dock.removeAttribute("aria-busy");
+    const note = dock.querySelector("[data-note]");
+    if (note) note.textContent = year ? t("trabajo.loadingYear", { year }) : "";
+  }
+
+  // The map, the legend and the tooltip change together, once the month's values are in. Resolves false when the
+  // year's file failed, true otherwise (also when the month moved on meanwhile).
   async function paint() {
     lastPaint = performance.now();
     const my = month;
     if (my === latest()) {
-      for (const l of lenses) l.values = latestValues.get(l);
+      restore();
     } else {
+      const name = S.yearFile(doc.months[my]), year = doc.months[my].slice(0, 4);
+      if (!loaded.has(name)) setBusy(year);
       const file = await loadYear(my);
-      if (my !== month || !dock) return; // moved on meanwhile
+      if (my !== month || !dock) return true; // moved on meanwhile
+      setBusy(null);
       if (!file) {
-        dock.querySelector("[data-note]").textContent = t("trabajo.loadYearError", { year: doc.months[my].slice(0, 4) });
-        return;
+        dock.querySelector("[data-note]").textContent = t("trabajo.loadYearError", { year });
+        return false;
       }
       const k = file.months.indexOf(doc.months[my]);
-      for (const l of lenses) l.values = S.hexValues(doc.cells, S.decode(l.id, file[l.id][k]), n);
+      for (const l of lenses) {
+        l.values = S.hexValues(doc.cells, S.decode(l.id, file[l.id][k]), n);
+        l.heading = `${l.name} · ${fmtMonth(my)}`;
+        l.national = doc.series[l.id].national[my];
+        l.period = doc.months[my];
+      }
     }
+    setBusy(null);
     if (active()) app.refreshLens();
+    return true;
   }
 
   // Dock text follows the slider at once; the map at most every PAINT_GAP_MS, once a frame.
@@ -74,17 +112,18 @@ export function install(app) {
     if (final) return paint();
     const wait = Math.max(0, PAINT_GAP_MS - (performance.now() - lastPaint));
     paintTimer = setTimeout(() => (paintRaf = requestAnimationFrame(paint)), wait);
+    return Promise.resolve(true);
   }
 
   function setMonth(i, { final = true, keepPlay = false } = {}) {
-    if (!doc || i == null || i < 0 || i > latest()) return;
+    if (!doc || i == null || i < 0 || i > latest()) return Promise.resolve(true);
     if (!keepPlay) stop();
     if (i !== month) {
       month = i;
       update();
       app.hash.update();
     }
-    schedulePaint(final);
+    return schedulePaint(final);
   }
 
   // --- the panel ----------------------------------------------------------------------------------------------------
@@ -100,8 +139,8 @@ export function install(app) {
       stop();
       clearTimeout(paintTimer);
       cancelAnimationFrame(paintRaf);
-      for (const l of lenses) l.values = latestValues.get(l);
-      month = wanted = province = null;
+      restore();
+      month = wanted = province = drawnFor = keyFor = null;
       dock = null;
     },
   });
@@ -130,29 +169,29 @@ export function install(app) {
   });
 
   // A month in a link opens the panel, unless the link names another lens; before the data arrives only the form of
-  // the value can be checked (S.isMonth), after it the month must be in the series (else the latest).
+  // the value can be checked (S.isMonth), after it the month must be in the series (else the latest). One of the
+  // lenses without a month (a link, or Back to an entry without one) is the latest month.
   app.hash.register(HASH_KEY, {
     get: () => (!panel.dock ? null : doc && month != null ? (month === latest() ? null : doc.months[month]) : wanted),
     set(v) {
-      if (v == null || !S.isMonth(v)) return;
       const l = app.hash.value("lens");
-      if (l != null && !LENSES.includes(l)) return;
-      if (!doc) {
-        wanted = v;
-        if (app.mode !== MODE) app.setMode(MODE);
-        return;
-      }
+      const asked = S.isMonth(v) ? v : null;
+      if (l != null ? !ours(l) : asked == null) return;
+      if (!doc) wanted = asked;
       if (app.mode !== MODE) app.setMode(MODE);
-      setMonth(S.parsePeriod(v, doc.months));
+      if (doc) setMonth(asked == null ? latest() : S.parsePeriod(asked, doc.months));
     },
   });
 
-  // A click on a hex (the map's own selection goes on) shows its province's line in the dock.
+  // A click on a hex shows its province's line in the dock. The map's own selection goes on, but on a phone, where
+  // the city sheet would cover the dock: there the tap only picks the province.
   app.on("mapclick", (ev) => {
     if (app.mode !== MODE || ev.state == null) return false;
     province = app.w.raw.states[ev.state]?.fips ?? null;
     renderProvince();
-    return false;
+    if (!app.isMobile()) return false;
+    dock?.querySelector("[data-prov]").scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+    return true;
   });
 
   // --- play: a year at a time on the same month ----------------------------------------------------------------------
@@ -164,13 +203,16 @@ export function install(app) {
     if (!doc) return;
     const steps = S.playFrom(month, doc.months.length);
     let k = 0;
-    const step = () => {
-      if (!play) return;
-      setMonth(steps[k++], { keepPlay: true });
-      if (k >= steps.length) return stop();
-      play.timer = setTimeout(step, PLAY_MS);
+    const me = { timer: 0 };
+    const step = async () => {
+      if (play !== me) return;
+      const ok = await setMonth(steps[k++], { keepPlay: true });
+      if (play !== me) return;
+      if (!ok || k >= steps.length) return stop();
+      loadYear(steps[k]); // the next year's file, ahead
+      me.timer = setTimeout(step, PLAY_MS);
     };
-    play = { timer: 0 };
+    play = me;
     for (const ev of ["pointerdown", "keydown", "wheel"]) addEventListener(ev, stopOnInput, { capture: true });
     step();
     syncPlay();
@@ -192,6 +234,8 @@ export function install(app) {
   // --- the dock --------------------------------------------------------------------------------------------------
   const lensOn = () => active() ?? lenses[0];
   const series = () => doc.series[lensOn().id];
+  const fmtRate = (v, lens) => v == null ? "–"
+    : v.toLocaleString(locale, { minimumFractionDigits: lens.decimals ?? 0, maximumFractionDigits: lens.decimals ?? 0 });
 
   function build() {
     if (!dock) return;
@@ -212,9 +256,11 @@ export function install(app) {
       ${panelKey()}
       <p class="em-big"><span class="em-where muted">${esc(t("trabajo.spain"))}</span> <b data-rate></b> <span data-count></span></p>
       <p class="muted" data-yoy></p>
+      <p class="muted em-note" data-published></p>
       <figure class="em-chart">${chartSvg()}<figcaption class="muted" data-caption></figcaption></figure>
       <section class="em-res" data-prov hidden></section>
-      <p class="em-note muted" data-note></p>
+      <p class="muted em-note" data-prov-hint>${esc(t("trabajo.prov.hint"))}</p>
+      <p class="em-note muted" data-note aria-live="polite"></p>
       <p class="em-note muted" data-notes></p>`;
     const slider = dock.querySelector(".em-slider");
     slider.oninput = () => setMonth(+slider.value, { final: false });
@@ -240,11 +286,14 @@ export function install(app) {
     };
   }
 
-  // Spain's counts (and a province's, scaled to Spain's axis on its own: each line is drawn on its own maximum).
+  // Spain's rate per 100 residents aged 15–64 and a province's, on one axis of round numbers: from 0 for the
+  // unemployment, from the step below the least value for the affiliations (said under the chart).
   const cx = (i) => CHART.left + (i / Math.max(1, latest())) * (CHART.w - CHART.left - CHART.right);
-  const cy = (v, max) => CHART.top + (1 - v / max) * (CHART.h - CHART.top - CHART.bottom);
-  const path = (values, max) => values.map((v, i) => (v == null ? "" : `${i && values[i - 1] != null ? "L" : "M"}${cx(i).toFixed(1)},${cy(v, max).toFixed(1)}`)).join("");
-  const top = (values) => Math.max(1, ...values.filter((v) => v != null)) * 1.05;
+  const cy = (v) => CHART.top + (1 - (v - axis.lo) / (axis.hi - axis.lo)) * (CHART.h - CHART.top - CHART.bottom);
+  const path = (values) => values.map((v, i) => (v == null ? "" : `${i && values[i - 1] != null ? "L" : "M"}${cx(i).toFixed(1)},${cy(v).toFixed(1)}`)).join("");
+  const spainRates = () => S.rates(series().nation, doc.residents.nation, doc.months);
+  const provinceRates = () => province && series().provinces[province]
+    ? S.rates(series().provinces[province], doc.residents.provinces[province], doc.months) : null;
 
   function chartSvg() {
     return `<svg viewBox="0 0 ${CHART.w} ${CHART.h}" role="img" aria-label="${esc(t("trabajo.chart"))}">
@@ -253,18 +302,23 @@ export function install(app) {
   }
 
   function drawChart() {
-    const s = series(), max = top(s.nation);
+    const lens = lensOn(), spain = spainRates(), prov = provinceRates();
+    const key = `${lens.id}|${prov ? province : ""}`;
+    if (drawnFor === key) return;
+    drawnFor = key;
+    axis = S.niceAxis([...spain, ...(prov ?? [])], FROM_ZERO.has(lens.id));
     const q = (sel) => dock.querySelector(sel);
-    const ticks = [0.5, 1].map((p) => `<line class="em-grid" x1="${CHART.left}" x2="${CHART.w - CHART.right}" y1="${cy(p * max / 1.05, max)}" y2="${cy(p * max / 1.05, max)}"/>
-      <text class="em-axis" x="${CHART.left - 4}" y="${cy(p * max / 1.05, max) + 3}" text-anchor="end">${esc(compactCount(p * max / 1.05))}</text>`);
-    const decades = [];
-    doc.months.forEach((m, i) => { if (m.endsWith("-01") && +m.slice(0, 4) % 5 === 0) decades.push(`<text class="em-axis" x="${cx(i)}" y="${CHART.h - 4}" text-anchor="middle">${m.slice(0, 4)}</text>`); });
-    q("[data-grid]").innerHTML = ticks.join("") + decades.join("");
-    q("[data-line]").setAttribute("d", path(s.nation, max));
+    const ticks = axis.ticks.map((v) => `<line class="em-grid" x1="${CHART.left}" x2="${CHART.w - CHART.right}" y1="${cy(v)}" y2="${cy(v)}"/>
+      <text class="em-axis" x="${CHART.left - 4}" y="${cy(v) + 3}" text-anchor="end">${esc(v.toLocaleString(locale))}</text>`);
+    const fives = [];
+    doc.months.forEach((m, i) => { if (m.endsWith("-01") && +m.slice(0, 4) % 5 === 0) fives.push(`<text class="em-axis" x="${cx(i)}" y="${CHART.h - 4}" text-anchor="middle">${m.slice(0, 4)}</text>`); });
+    q("[data-grid]").innerHTML = ticks.join("") + fives.join("");
+    q("[data-line]").setAttribute("d", path(spain));
+    q("[data-prov-line]").setAttribute("d", prov ? path(prov) : "");
+    q("[data-caption]").textContent = t(`trabajo.chart.${lens.id}`)
+      + (axis.lo ? " " + t("trabajo.chart.base", { v: axis.lo.toLocaleString(locale) }) : "");
   }
-  const compactCount = (v) => (v >= 1e6 ? `${(v / 1e6).toLocaleString(locale, { maximumFractionDigits: 1 })} M` : int(Math.round(v / 1e3)) + " k");
 
-  let drawnFor = null; // the lens the chart was drawn for
   function update() {
     if (!dock || !doc || !dock.querySelector("[data-rate]")) return;
     const q = (sel) => dock.querySelector(sel);
@@ -273,28 +327,29 @@ export function install(app) {
     const slider = q(".em-slider");
     slider.value = String(month);
     slider.setAttribute("aria-valuetext", fmtMonth(month));
-    if (drawnFor !== lens) {
-      drawChart();
-      drawnFor = lens;
+    if (keyFor !== lens) {
+      keyFor = lens;
       panel.updateKey(lens, lens.unit);
-      q("[data-caption]").textContent = t(`trabajo.chart.${lens.id}`);
     }
-    const rate = s.national[month];
-    q("[data-rate]").textContent = rate == null ? "–" : rate.toLocaleString(locale, { minimumFractionDigits: lens.decimals ?? 0, maximumFractionDigits: lens.decimals ?? 0 });
+    q("[data-rate]").textContent = fmtRate(s.national[month], lens);
     q("[data-count]").textContent = t(`trabajo.count.${lens.id}`, { n: int(s.nation[month]) });
     const y = S.yearOnYear(s.nation, month);
     q("[data-yoy]").textContent = y ? t("trabajo.yoy", { month: fmtMonth(month - 12), n: int(y.before), diff: `${y.diff >= 0 ? "+" : "−"}${int(Math.abs(y.diff))}`, share: signedPct(y.share) })
       : t("trabajo.noYoy");
-    const max = top(s.nation);
-    const cur = q("[data-cursor]");
-    cur.setAttribute("x1", cx(month));
-    cur.setAttribute("x2", cx(month));
-    const dot = q("[data-dot]");
-    dot.setAttribute("cx", cx(month));
-    dot.setAttribute("cy", s.nation[month] == null ? -10 : cy(s.nation[month], max));
-    q("[data-note]").textContent = "";
+    const total = lens.id === "affiliates" ? doc.published?.affiliates?.[month] : null;
+    q("[data-published]").textContent = total ? t("trabajo.published", { total: int(total), gap: int(total - s.nation[month]) }) : "";
+    q("[data-published]").hidden = !total;
     q("[data-notes]").textContent = notes(lens);
     renderProvince();
+  }
+
+  // The month on the chart, on the axis drawChart() last set (a province can change it).
+  function drawCursor() {
+    const cur = dock.querySelector("[data-cursor]"), dot = dock.querySelector("[data-dot]"), r = spainRates()[month];
+    cur.setAttribute("x1", cx(month));
+    cur.setAttribute("x2", cx(month));
+    dot.setAttribute("cx", cx(month));
+    dot.setAttribute("cy", r == null ? -10 : cy(r));
   }
 
   function notes(lens) {
@@ -308,20 +363,21 @@ export function install(app) {
 
   function renderProvince() {
     if (!dock || !doc) return;
-    const el = dock.querySelector("[data-prov]"), line = dock.querySelector("[data-prov-line]");
-    const counts = province ? series().provinces[province] : null;
+    const el = dock.querySelector("[data-prov]");
+    const lens = lensOn(), counts = province ? series().provinces[province] : null;
+    drawChart();
+    drawCursor();
+    dock.querySelector("[data-prov-hint]").hidden = !!counts;
     if (!counts) {
       el.hidden = true;
-      line.setAttribute("d", "");
       return;
     }
     const name = app.w.raw.states.find((st) => st.fips === province)?.name ?? province;
-    const y = S.yearOnYear(counts, month);
+    const y = S.yearOnYear(counts, month), rate = provinceRates()[month];
     el.hidden = false;
-    line.setAttribute("d", path(counts, top(counts)));
     el.innerHTML = `<h3 class="em-h3">${esc(name)}
         <button type="button" class="icon-btn em-res-close" data-unprov aria-label="${esc(t("trabajo.prov.close"))}">✕</button></h3>
-      <p>${esc(t(`trabajo.prov.${lensOn().id}`, { n: int(counts[month]) }))}</p>
+      <p><b>${esc(fmtRate(rate, lens))}</b> ${esc(t(`trabajo.count.${lens.id}`, { n: int(counts[month]) }))}</p>
       <p class="muted">${esc(y ? t("trabajo.yoyShort", { diff: `${y.diff >= 0 ? "+" : "−"}${int(Math.abs(y.diff))}`, share: signedPct(y.share) }) : t("trabajo.noYoy"))}</p>
       <p class="muted em-legend"><i class="em-key em-key-res"></i>${esc(t("trabajo.prov.line"))}</p>`;
     el.querySelector("[data-unprov]").onclick = () => {
