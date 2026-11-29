@@ -12,8 +12,7 @@ decisiones que salgan van a `DECISIONS.md`.
 Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por mecánica, siete familias en paralelo:
 
 - **Gobierno:** elecciones por municipio (Ministerio del Interior); satisfacción ciudadana (CIS por comunidad).
-- **Economía:** recaudación e impuestos por municipio (AEAT, Hacienda); mercado de trabajo y salarios (EPA, AEAT);
-  valor del suelo (Catastro).
+- **Economía:** mercado de trabajo y salarios (EPA, AEAT); valor del suelo (Catastro).
 - **Recursos:** cultivos (MAPA); ganadería (censo agrario); potencial renovable (viento y sol, IDAE).
 - **Logística:** tráfico (intensidad media diaria, Ministerio y DGT); cobertura de servicios (distancia al hospital).
 - **Entorno:** contaminación (NO₂, EEA); clima futuro (AdapteCCa); avisos de AEMET; contagio (gripe o COVID por
@@ -29,6 +28,10 @@ Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por 
   La banda ancha es cobertura, no contratación.
 - Minas: la lista por mina más reciente del IGME es la de 2019; La Parrilla (wolframio, desde 2020) y Alquife (hierro,
   2021) no salen. Cuatro de las 25 están en el centro de su municipio (sin yacimiento del BDMIN que case).
+- Hacienda pública (E137, E138): el IRPF queda en blanco en el País Vasco y Navarra (haciendas forales, fuera de la
+  estadística de la AEAT) y los municipios de 1.000 habitantes o menos llevan la cifra de su grupo provincial. Faltan
+  los ayuntamientos sin liquidación de 2024 en Hacienda (1.277, entre ellos los 51 de Álava y 234 de los 272 de
+  Navarra). La liquidación de 2025 solo es un avance; cuando sea definitiva, subir `conprel.YEAR`.
 - Cada fuente nueva de España necesita su ficha en `texts_es.SOURCES`, o sale en inglés en el Almanaque.
 - Lentes de fauna (E94, F38): son las cuadrículas de 2013-2018. España mandó a la UE las de 2019-2024 en julio de 2025,
   pero el MITECO aún no las publica (comprobado el 2026-11-27). Cuando salgan, cambiar las URL y el periodo de

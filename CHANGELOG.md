@@ -6,6 +6,19 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- Grupo de lentes **Hacienda pública**, detrás de Prosperidad, con cinco lentes por municipio. **IRPF por
+  declaración** (cuota resultante de la autoliquidación del ejercicio 2024 ÷ declaraciones; España, 5.395 €) e **IRPF
+  sobre la renta bruta** (16,2 %), de la estadística por municipios de la AEAT: los 2.912 municipios de más de 1.000
+  habitantes con su cifra y los demás con la del grupo de su provincia; el País Vasco y Navarra quedan en blanco con el
+  motivo escrito, porque allí el impuesto lo gestionan las haciendas forales. **Gasto del ayuntamiento** e **Impuestos
+  y tasas locales** por habitante, de las liquidaciones de 2024 de Hacienda (CONPREL), para los 6.855 ayuntamientos que
+  la enviaron; y **Deuda del ayuntamiento** por habitante a 31 de diciembre de 2025, de los 8.132 (España, 330 €). El
+  tooltip da una línea por municipio con sus habitantes junto a cada cifra por habitante. El consejero de Economía
+  suma un apartado «Hacienda»: fichas de España, tabla por provincia con la parte de los habitantes que cubren las
+  liquidaciones, y el gasto por áreas (E136–E140, F55–F57). lenses.json crece 1,92 MB (307 kB comprimido) y
+  lenses.en.json 0,96 MB (220 kB); `hacienda.json` pesa 20 kB y solo se pide al abrir el consejero.
+- `core/mdb.py` lee bases de Access 2007 (.accdb) y comprueba que lee todas las filas de cada tabla; `core/fetch`
+  descarga muchos ficheros por una sola conexión, para la sede de la AEAT (A44, A45).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en

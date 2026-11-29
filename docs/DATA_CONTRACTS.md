@@ -252,7 +252,8 @@ builds `names`/`labels` from its `people: [{name, note?, cell}]`, in file order 
 naming from the same file shares them, and the search box adds its people (by name and by `place`) once it is first
 focused. A lens that lists the same places per hex as another lens says `"labels_from": "<lens id>"` and carries
 only its own `names`, in that lens's order; the map copies the other lens's `labels` when it loads (Spain's
-`crime_type` from `crime`). `null_label` (optional) is what the tooltip says for a null value instead of "No data" (Spain's main-category
+`crime_type` from `crime`). Without `names` of its own it shows that lens's names too (Spain's `irpf_share` from
+`irpf`; `municipal_taxes` and `municipal_debt` from `municipal_spending`, one line per municipality for all three). `null_label` (optional) is what the tooltip says for a null value instead of "No data" (Spain's main-category
 lens: "Nadie", nobody born there). `hide_empty` (optional, categorical lenses) leaves out of the legend the categories no
 hex has (the timeline's trades of a year).
 
@@ -304,6 +305,20 @@ shows (`DIGITS`: 0.173 is "17,3 %"), so a tooltip and the zones never disagree. 
 | `longevity_zones` | `category` | | `neutral` | 4 categories (none, one, two, all three), domain `[0, 3]`; `thresholds` `{oldest_old, centenarians, life_expectancy_65}` (the population-weighted 75th percentiles of the stored values); `names` = the zones ("Zona de Ourense: 67 hexágonos, 290.397 residentes", "1 hexágono" for one), `labels` = the zone of a zone hex, else null; `fly_to` = the 6 zones with most residents; `also_sources` `["ine_esperanza_vida"]`; `touch_details`; `check` fails a hex whose count is not how many of its values reach the thresholds, a hex with all three outside a zone (or the reverse), or no zone |
 
 Icons `l-oldest-old`, `l-centenarians`, `l-life-65` and `g-longevity` (the zones lens takes it through `ALIASES`).
+
+**Spain's public finance lenses** (group `hacienda`, right after `prosperity`; `pipeline/build/spain_hacienda.py`,
+DECISIONS E136–E140). Every lens is `higher_is: neutral`, spread like the income lens (the population-weighted mean of
+the hex's municipalities with a figure) with a percentile domain. Every text is bilingual.
+
+| id | format | unit | null | notes |
+|---|---|---|---|---|
+| `irpf` | `eur` | income tax due per return | foral provinces (`null_label`) | AEAT cuota resultante de la autoliquidación ÷ returns, tax year 2024; `names`/`labels`: the 2,912 listed municipalities by code, then the province groups of municipalities of up to 1,000 inhabitants ("Zarzalejo: 4218 €/decl., 13,7 % de la renta bruta, 949 decl.") |
+| `irpf_share` | `pct`, `decimals` 1 | income tax due ÷ declared gross income | as `irpf` | values at 3 decimals; `labels_from` `irpf`, no `names` of its own (shows `irpf`'s) |
+| `municipal_spending` | `eur` | non-financial spending per inhabitant | no 2024 liquidation (`null_label`) | CONPREL consolidated chapters 1–7, net recognised obligations ÷ Padrón of 1-1-2024; `names`/`labels`: every municipality of the map by code, one line for the three municipal lenses ("Zarzalejo (1946 hab.), €/hab.: gasto …, impuestos …, deuda …"; the residents are the Padrón's of 1-1-2025) |
+| `municipal_taxes` | `eur` | taxes, fees and other income per inhabitant | as `municipal_spending` | income chapters 1–3, net recognised rights, negatives as published; `labels_from` `municipal_spending` |
+| `municipal_debt` | `eur` | outstanding debt per inhabitant | never (zero is no debt) | deuda viva (Excessive Deficit Procedure) at 31-12-2025 ÷ Padrón of 1-1-2025; `labels_from` `municipal_spending` |
+
+Icons `l-irpf`, `l-irpf-share`, `l-town-spending`, `l-town-taxes`, `l-town-debt`.
 
 **`personajes.json`** (Spain, `pipeline/build/spain_personajes.py`; the `names_from` file of `great_people` and
 `great_people_kind`, and the timeline's people): `{"vintage", "categories": [{id, name, color}] (the categorical lens's),
@@ -985,6 +1000,34 @@ over 1991-2020 by spainciv), `omm_normales_es` (the WMO 1991-2020 normals of AEM
 * `check` fails on a station off its province or over 15 km from its hex, warns on a province whose grid means are off
   AEMET's normal, and lists the five largest station-vs-hex gaps in mean temperature (on the Canaries a hex runs up the
   slopes, up to 4 °C colder than the coastal station).
+### hacienda.json (lazy, Spain)
+
+Built by `pipeline/build/spain_hacienda.py` (`hacienda_doc`, written by spain.py) and loaded by the Economy advisor's
+«Hacienda» section (`web/js/ext/advisors/views/hacienda.js`) when the advisor opens; a map that does not list the
+file in its page settings (`data`) never asks for it, so the US advisor is unchanged. About 20 kB, no texts (its
+`.en.json` overlay is empty). Amounts in euros, shares 0–1, provinces by INE code (all 52).
+
+```jsonc
+{
+  "irpf": {"year": 2024, "updated": "2026-10-09", "source": "aeat_irpf_municipios",
+           "spain": {"declarations", "tax", "gross_income", "per_return", "share"},  // common regime, non-residents in
+           "provinces": {"28": {…the same…}, "01": null, "20": null, "31": null, "48": null}},  // foral: not covered
+  "budgets": {"year": 2024, "updated": "2025-12-16", "source": "conprel_liquidaciones",
+              "spain": {"spending", "taxes", "residents_reporting", "residents", "reporting", "municipalities",
+                        "areas": {"0": share, "1", "2", "3", "4", "9"}},  // areas of spending, shares of chapters 1-7
+              "provinces": {"pp": {…the same…}}},
+  "debt": {"date": "2025-12-31", "updated": "2026-06-30", "source": "deuda_viva_ayuntamientos",
+           "spain": {"debt", "residents", "per_capita", "unassigned"},  // unassigned: the reconciliation with the BdE
+           "provinces": {"pp": {"debt", "residents", "per_capita"}}}
+}
+```
+
+* `spending` and `taxes` add up the municipalities with a 2024 liquidation; per inhabitant is ÷ `residents_reporting`
+  (their Padrón of 1-1-2024), and `residents_reporting` ÷ `residents` is the share of the province covered. These are
+  not the ministry's national tables, which raise the reporting entities to the whole population.
+* `municipalities` counts the map's municipalities (SIANE), `reporting` those with a liquidation.
+* `debt.residents` is the Padrón of 1-1-2025 of every municipality.
+
 ## unciv.json (Spain)
 
 Not loaded by the map: `pipeline/play.py` makes the Unciv downloads and pages from it (docs/SPAIN.md, "Unciv").
