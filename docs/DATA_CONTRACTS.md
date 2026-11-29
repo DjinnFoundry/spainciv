@@ -354,6 +354,36 @@ Boletín map's week differs from its total by more than 0.5 hm³ or lies more th
 off is a NOTE, compared when the dates hold it), a placed point lies more than 2 km outside its basin, the dates are
 not Tuesdays a week apart, or a reservoir's `first`/`last` disagree with its values.
 
+**Spain's labour lenses** (group `prosperity`, after `home`; `pipeline/build/spain_trabajo.py`, DECISIONS E136–E139).
+The monthly two carry the latest month; their `domain` is fixed over every month (the 2nd–98th percentile of all the
+months' hex values) and written into the description, `period` is that month ("2026-10") and `national` Spain's rate
+then. A hex pools its municipalities before dividing (counts and residents aged 15–64 × the share of each one's
+residents it holds), and a municipality without a rate is left out of both sums.
+
+| id | format | unit | higher_is | notes |
+|---|---|---|---|---|
+| `registered_unemployment` | `float`, `decimals` 1 | registered unemployed per 100 residents aged 15–64 | `bad` | SEPE; icon `unemployment`; `null_label`: under 5, not published; `national`, `period` |
+| `affiliates` | `float`, `decimals` 0 | Social Security affiliations per 100 residents aged 15–64 | `good` | a `>=N` total counts N; employees where the employer's account is, so it passes 100; `national`, `period` |
+| `wage_share` | `float`, `decimals` 1 | % of residents' gross income | `neutral` | ADRH 30825: Σ wages ÷ Σ gross income of the hex's municipalities (Padrón × gross income per person × share); `also_sources` `["ine_adrh"]`; `null_label`: under 100 residents |
+| `wage` | `eur` | mean annual wage per wage earner, € | `good` | AEAT by province of residence, each municipality its province's; `null_label`: the foral territories |
+
+**`trabajo.json`** (Spain, written by `spain.py` from `spain_trabajo.lenses`; loaded by `web/js/ext/trabajo` the first
+time its panel opens): `{"vintage": {lens: text}, "months": ["2006-01", …, "2026-10"] (every month, no gap), "years":
+[2006, …], "cells": [land hex indices] (the order of every row of the year files), "denominator_break": "2021-01" (the
+Padrón's residents aged 15–64 before, the census's from then), "suppressed_from": the first month with SEPE's «<5»,
+"lower_bound_from": the first with a Social Security «>=N», "domain": {lens: [lo, hi]}, "series": {lens: {"nation":
+[count per month], "provinces": {INE code: [count per month]}, "national": [rate per month]}}, "published":
+{"affiliates": [the Social Security's NACIONAL row per month, with the affiliations of no municipality]},
+"uncovered": {lens: [map municipalities without a figure in the last month, other than hidden ones]}}`. Counts are the
+sums of the source's municipalities, so from `suppressed_from` Spain's paro misses at most 4 per hidden municipality.
+
+**`trabajo_YYYY.json`** (one per year, loaded the first time a month of that year is shown): `{"months": ["YYYY-01",
+…], "registered_unemployment": [[rate × 10 as an integer | null per cell] per month], "affiliates": [[rate | null per
+cell] per month]}`. All `.en.json` overlays are `{}` but `trabajo.en.json`'s vintages. `check(web_dir)` fails when a
+year file is missing or not months × cells, the months of the year files are not `trabajo.json`'s, a monthly lens is
+not the last month (values, `domain`, `period`) or Spain's counts are not the sum of the provinces'; a NOTE lists the
+`uncovered` municipalities.
+
 **`hides_layers`** (optional, a lens built in the browser): the ids of the static layers that hide while the lens is open
 (`["rail"]` for the train lens, which draws its own network). No US lens sets it.
 
@@ -1060,11 +1090,15 @@ static layer `reservoirs`, hash keys `semana` and `embalse` (a reservoir's `name
 Walter-Lieth diagram in `ext/clima/walter.js`) and `transit` (hours to Madrid by train, only where the data has
 `transit.json`: lens `rail_madrid` with `hides_layers: ["rail"]`, static layers `transit-lines` (z 56) and
 `transit-stations` (z 69, above the landmark layers so its dots win the hit), both with a `click` that shows the
-tooltip on a touch or pen tap, e.g. `#lens=rail_madrid`; the rules without canvas are in `ext/transit/model.js`) and `timeline` (great people
+tooltip on a touch or pen tap, e.g. `#lens=rail_madrid`; the rules without canvas are in `ext/transit/model.js`), `timeline` (great people
 through time, only where the data has `personajes.json` and both great people lenses: lenses `great_people_year` and
 `great_people_year_kind`, overlay `timeline-dots`, mode `timeline`, hash key `anio` with the year as people write it,
 a minus for BC and no year 0, e.g. `#lens=great_people_year&anio=1000` or `anio=-201` (201 BC); no `anio`, or one
-that is not a year, opens at `timeline.until`; the year rules are in `ext/timeline/lifespan.js`).
+that is not a year, opens at `timeline.until`; the year rules are in `ext/timeline/lifespan.js`) and `trabajo`
+(registered unemployment and affiliations month by month, only where the data has `trabajo.json`: the lenses
+`registered_unemployment` and `affiliates` of lenses.json, mode `trabajo`, hash key `periodo` with the month as
+`YYYY-MM`, e.g. `#lens=registered_unemployment&periodo=2013-02`, left out on the latest month; a value that is not a
+month of the series opens the latest; the month rules are in `ext/trabajo/series.js`).
 `app/flyToCells.js` is the helper the fiesta calendar, the timeline and a lens's `fly_to` list use: highlight some hexes and fit them in
 the view.
 The calendar and the climate share one month (`ext/month.js`, hash key

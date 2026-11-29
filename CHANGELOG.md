@@ -6,6 +6,14 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- Cuatro lentes de **trabajo** en Prosperidad. **Paro registrado** y **Afiliaciones**, mes a mes de enero de 2006 a
+  octubre de 2026, por cada 100 residentes de 15 a 64 años (SEPE y Seguridad Social; residentes del Padrón y, desde
+  2021, del censo). Al abrirlas sale un panel con el mes, pasos de un mes y de un año, «Año a año» en el mismo mes, la
+  cifra de España frente al mismo mes del año anterior, su línea y la de la provincia pulsada; el enlace guarda el mes
+  (`periodo=2013-02`) y la escala de color es la misma en todos los meses. **Peso del salario**: la parte de la renta
+  bruta que llega en salarios (ADRH del INE, 2024). **Salario medio** por provincia de residencia (AEAT, 2025; sin los
+  territorios forales). El consejero de Prosperidad enlaza las dos lentes mensuales desde su sección de paro (E136–E139,
+  A44, F55–F59).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en
