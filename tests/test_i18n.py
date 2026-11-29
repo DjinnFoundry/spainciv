@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import unittest
 
+from pipeline.build.spain_clima_futuro import FILE as CLIMA_FUTURO, COMBOS as CLIMA_COMBOS
 from pipeline.core.lang import Text
 from pipeline.core.paths import ROOT
 from pipeline.core.store import read_web
@@ -323,7 +324,8 @@ class SpanishDataTest(unittest.TestCase):
              "map", "natural_wonders",  # unciv.json: the Unciv map and wonder, in the game's own (English) identifiers
              "bare", "start_bias", "resource", "seat"}  # the bare map like the map; a nation's Unciv terrain, resource, seat
     # (file, key) whose values are codes in that file only: unciv.json's fire-season tile classes, Unciv's filters.
-    FILE_CODES = {("unciv.json", "class")}
+    # unciv.json's classes, and the future climate's agreement hatch (base64 bitsets, where "of" or "and" turn up)
+    FILE_CODES = {("unciv.json", "class")} | {(f"{CLIMA_FUTURO}_{c}.json", "hatch") for c in CLIMA_COMBOS}
     CODE_VALUES = {"workers", "usd", "eur"}  # nation.json yields[].unit
     # (file, key) whose values are people's names as Wikidata writes them: some have only an English label ("Mark of
     # Toledo") and some surnames are English words ("Eva Forest").

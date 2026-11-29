@@ -68,6 +68,12 @@ class ComputeTest(unittest.TestCase):
         self.assertAlmostEqual(ch["prec"][0][6], 10.0)  # (2.2 + 4.4) / 2 against (2 + 4) / 2
         self.assertAlmostEqual(ch["prec"][1][NT - 1], 50.0)
 
+    def test_a_nearly_dry_reference_has_no_rain_percentage(self):
+        self.assertIsNone(F.change(0.04, 0.004, "rel"))  # "+900 %" of almost nothing
+        self.assertIsNone(F.change(0.3, F.DRY_MM_DAY - 0.01, "rel"))
+        self.assertAlmostEqual(F.change(0.15, F.DRY_MM_DAY, "rel"), 50.0)
+        self.assertAlmostEqual(F.change(0.04, 0.004, "abs"), 0.036)  # temperatures and days are not touched
+
     def test_spain_takes_the_ratio_of_the_hex_means_for_rain(self):
         sp = self.r["spain"]["ssp245_medium_future"]
         self.assertAlmostEqual(sp["prec"]["change"][0], 20.0)  # (3.3 + 1.5) / 2 against (3 + 1) / 2, not (10 + 50) / 2

@@ -7,7 +7,7 @@ Spain's climate on the hexes, for the future mode of "Clima del mes" (web/js/ext
   it, else the nearest point within one grid spacing, else no value.
 * **Change**: future minus reference of the hex means (the models' own 1971-2000, never the observed 1991-2020); for
   rain, 100 · (future − reference) / reference of the hex's mean rain, AdapteCCa's relative anomaly applied to the hex
-  mean. Twelve months and the year.
+  mean, none where the reference has under 0.1 mm a day (DRY_MM_DAY, a convention). Twelve months and the year.
 * **Agreement**: a hex is hatched when at least half of its points carry AdapteCCa's "no agreement" (fewer than 80 %
   of the models agree on the sign of the change; IPCC AR6 Atlas, simple method).
 * **Range**: for each model, its hex-mean annual change computed the same way; the lowest and highest of the 11.
@@ -57,6 +57,10 @@ CHANGE_SCALE = {v: 1 if VARS[v]["change"] == "rel" else VARS[v]["scale"] for v i
 # Plausible bounds of a change (months; the year of frost and tropical nights adds up to 366 days), a unit check.
 CHANGE_RANGE = {"temp": (-3, 12), "tmax": (-3, 14), "prec": (-100, 400), "frost": (-366, 31), "tropical": (-31, 366)}
 REF_RANGE = {"temp": (-15, 35), "tmax": (-10, 45), "prec": (0, 30), "frost": (0, 366), "tropical": (0, 366)}
+# Rain under 0.1 mm a day (about 3 mm in the month) in 1971-2000 gets no % change: a summer month of the Canaries or
+# the south-east goes from 0.004 to 0.04 mm a day, "+900 %", which says nothing. A spainciv convention; it leaves out
+# 0.6 % of the hex-months.
+DRY_MM_DAY = 0.1
 CONTROL_FAIL, CONTROL_WARN = 0.05, 1.0  # °C or days (absolute change); percentage points (rain)
 SIZE_LIMIT = 2_000_000  # bytes of a combination file
 
@@ -88,6 +92,10 @@ RULES = {
                 "The models count the days with a minimum below 0 °C; the observed grid, the days at 0 °C or less."),
     "tropical": tr("Noches tropicales: días con la mínima por encima de 20 °C.",
                    "Tropical nights: days with a minimum above 20 °C."),
+    "dry": tr("Un mes que en 1971-2000 tenía menos de 0,1 mm al día (unos 3 mm en el mes) no lleva cambio en %: de casi "
+              "nada a casi nada, el porcentaje no dice nada. Es una convención de spainciv.",
+              "A month with under 0.1 mm a day in 1971-2000 (about 3 mm in the month) gets no % change: from almost "
+              "nothing to almost nothing, a percentage says nothing. It is a spainciv convention."),
 }
 
 
@@ -101,11 +109,12 @@ def series_means(regions: dict, members: list[list], pick) -> list[list]:
 
 
 def change(fut: float | None, ref: float | None, kind: str) -> float | None:
-    """future − reference, or for rain 100 · (future − reference) / reference (null on a dry reference)."""
+    """future − reference, or for rain 100 · (future − reference) / reference, null on a nearly dry reference (under
+    DRY_MM_DAY)."""
     if fut is None or ref is None:
         return None
     if kind == "rel":
-        return None if ref <= 0 else 100 * (fut - ref) / ref
+        return None if ref < DRY_MM_DAY else 100 * (fut - ref) / ref
     return fut - ref
 
 
@@ -256,7 +265,7 @@ def build() -> None:
     proj = active().world_projection(world)
     grid = HexGrid(**world["grid"])
     owner = world["owner"]
-    fips = [s["fips"] for s in world["states"]]
+    fips = world["states"]  # the province (INE code) of each owner index
     province_of = [fips[o] if o >= 0 else None for o in owner]
     r = compute(src, proj, grid, owner, province_of)
     cells = r["cells"]
