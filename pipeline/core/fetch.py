@@ -30,6 +30,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Callable
 
@@ -83,6 +84,11 @@ def url_exists(url: str, timeout: int = 30) -> bool:
         except (urllib.error.URLError, TimeoutError, ConnectionError):
             pass
     return False
+
+
+def http_date(last_modified: str) -> str:
+    """A manifest's Last-Modified as a date: 'Fri, 09 Oct 2026 13:33:43 GMT' → '2026-10-09'."""
+    return parsedate_to_datetime(last_modified).date().isoformat()
 
 
 def manifest_path(source_id: str) -> Path:

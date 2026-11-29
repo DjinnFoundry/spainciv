@@ -482,6 +482,9 @@ class EnglishDataTest(unittest.TestCase):
                    r"Sistema Estatal de Referencia del Precio del Alquiler de Vivienda|datos\.gob\.es|Sierra de Guadarrama|"
                    r"Banco de Datos de la Naturaleza|Inventario Español del Patrimonio Natural y de la Biodiversidad|"
                    r"Inventario Español de Especies Terrestres|"
+                   r"Estadística de los declarantes del IRPF por municipios|Deuda viva de las Entidades Locales|"
+                   r"liquidaciones de los presupuestos de las entidades locales|Banco de España|"
+                   r"Inventario de Entes del Sector Público Local|"
                    # the two names the Ministry maps that the EU register no longer has (DECISIONS E64)
                    r"Aceite de la Comunitat Valenciana|Carne Morucha de Salamanca)\b",
                    re.I),
