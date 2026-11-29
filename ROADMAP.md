@@ -18,7 +18,7 @@ Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por 
 - **Logística:** tráfico (intensidad media diaria, Ministerio y DGT); cobertura de servicios (distancia al hospital).
 - **Entorno:** contaminación (NO₂, EEA); clima futuro (AdapteCCa); avisos de AEMET; contagio (gripe o COVID por
   provincia).
-- **Información:** proyecciones de población del INE; feed de avisos; histogramas comparativos.
+- **Información:** proyecciones de población del INE; histogramas comparativos.
 - **Población:** flujos migratorios entre provincias (INE), que completan la inmigración por atractivo.
 
 ## Huecos conocidos

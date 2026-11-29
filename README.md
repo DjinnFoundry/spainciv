@@ -43,6 +43,9 @@ lists the public data behind the map.
 - **Reservoirs**: the water in each basin week by week since 1988, from the Boletín Hidrológico (MITECO), with a ring
   per reservoir, the series' lowest and highest weeks and a year-by-year play
   ([#lens=embalses](https://spainciv.djinnfoundry.com/#lens=embalses&semana=1995-11-07)).
+- **What's new**: a top-bar list of what changed in the latest release of nine sources (reservoirs, tourist
+  dwellings, appraised value, Padrón, burnt area, broadband, airports, ports, GDP) against the release before it,
+  worked out when the map is built, with a link to each item's place on the map.
 - **Wildlife**: where the Iberian lynx, brown bear, wolf, Spanish imperial eagle and bearded vulture were reported in
   2013-2018 (MITECO's 10 km grids for the EU Habitats and Birds Directive reports), with the latest lynx and wolf
   censuses beside them.
