@@ -60,7 +60,8 @@ const DEBOUNCE_MS = 350;
  * Lens, selection and extension-key changes push a history entry (so Back undoes them); camera moves replace it.
  *
  * opts: {read() → {lens, city, state, at}, apply(core, {initial}), busy() → true while the camera animates}
- * Returns {schedule(), soon(), flush(), applyCurrent(initial), register(key, {get, set}) → unregister, value(key)}.
+ * Returns {schedule(), soon(), flush(), applyCurrent(initial), register(key, {get, set}) → unregister, value(key),
+ *   release()}.
  *   get() → string | null   the key's current value (null = leave it out of the hash)
  *   set(value | null)       apply a value from the URL (on load, Back/Forward, a pasted link); null = absent.
  *   A key registered after the page loaded gets set(value) once, right away (in a microtask), if the current
@@ -98,12 +99,16 @@ export function createHashState(opts) {
   const sig = (core, ex) => `${core.lens || ""}|${core.city || ""}|${core.state || ""}|${ex.map((e) => e.join("=")).join("&")}`;
   const hashSig = (hash) => sig(parseHash(hash), extensionEntries(hash));
   let entrySig = hashSig(location.hash);
+  // The link's lens while read() has none: an extension may add it later, so it stays in the hash (as an extension's
+  // key does) until release(): the extensions have loaded, or a lens was chosen.
+  let linkedLens = parseHash(location.hash).lens;
 
   function write(force = false) {
     timer = 0;
     if (applying) return;
     if (!force && opts.busy?.()) return schedule(); // wait for the camera to settle
-    const core = opts.read();
+    const read = opts.read();
+    const core = read.lens || !linkedLens ? read : { ...read, lens: linkedLens };
     const ex = readExtras();
     const hash = format(core, ex);
     if (hash === location.hash || (!hash && !location.hash)) {
@@ -193,6 +198,12 @@ export function createHashState(opts) {
     },
     /** The key's value in the current location hash (string or null). */
     value: (key) => params(location.hash).get(key),
+    /** Stop keeping the link's lens in the hash when read() has none (see linkedLens). */
+    release() {
+      if (!linkedLens) return;
+      linkedLens = null;
+      schedule();
+    },
   };
 }
 

@@ -322,6 +322,37 @@ class ShareLinkJsTest(unittest.TestCase):
         """], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_a_linked_lens_an_extension_adds_later_stays_until_release(self):
+        # A lens built by an extension (#lens=aire_o3) is unknown while the extensions load: a hash write then must
+        # keep it, and drop it only once they have loaded without it or another lens is chosen.
+        result = subprocess.run([NODE, "--input-type=module", "-e", """
+            import assert from 'node:assert/strict';
+            import { createHashState } from './web/js/app/api.js';
+
+            globalThis.window = { addEventListener() {} };
+            globalThis.location = new URL('https://example.com/#lens=aire_o3');
+            const write = (_s, _t, href) => { location.href = new URL(href, location.href); };
+            globalThis.history = { pushState: write, replaceState: write };
+            let lens = null;
+            const url = createHashState({ read: () => ({ lens }) });
+            url.flush();
+            assert.equal(url.value('lens'), 'aire_o3');  // not on the map yet: kept
+            lens = 'aire_o3';
+            url.flush();
+            assert.equal(url.value('lens'), 'aire_o3');
+            lens = null;  // the user closes it before the extensions have loaded
+            url.release();
+            url.flush();
+            assert.equal(url.value('lens'), null);
+
+            location.href = 'https://example.com/#lens=nope';
+            const other = createHashState({ read: () => ({ lens: null }) });
+            other.release();  // the extensions loaded and none added it
+            other.flush();
+            assert.equal(other.value('lens'), null);
+        """], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

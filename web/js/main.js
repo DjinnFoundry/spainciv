@@ -1432,8 +1432,10 @@ async function main() {
   const kickEager = () => { if (!eagerKicked) { eagerKicked = true; EAGER_DATA.forEach((n) => loadData(n)); } };
   requestAnimationFrame(() => setTimeout(kickEager, 0));
   setTimeout(kickEager, 400);
-  // Extensions load after the first frame is on its way; a missing extension folder is fine.
-  installExtensions(app);
+  // Extensions load after the first frame is on its way; a missing extension folder is fine. Until they have, the
+  // hash keeps a linked lens one of them may add (#lens=aire_o3).
+  events.on("lens", () => url.release());
+  installExtensions(app).finally(() => url.release());
 }
 
 main().catch((err) => {
