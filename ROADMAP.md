@@ -15,7 +15,9 @@ Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por 
 - **Economía:** recaudación e impuestos por municipio (AEAT, Hacienda); mercado de trabajo y salarios (EPA, AEAT);
   valor del suelo (Catastro).
 - **Recursos:** cultivos (MAPA); ganadería (censo agrario); potencial renovable (viento y sol, IDAE).
-- **Logística:** tráfico (intensidad media diaria, Ministerio y DGT); cobertura de servicios (distancia al hospital).
+- **Logística:** cobertura de servicios (distancia al hospital). El tráfico está hecho (E166); faltan las redes
+  autonómicas y forales sin capa por tramos de 2024 (País Vasco, Baleares, Canarias) y, si un día se quiere, las
+  redes regionales que ya se miraron (Comunitat Valenciana, Madrid, Catalunya, Diputació de Barcelona; E167).
 - **Entorno:** contaminación (NO₂, EEA); clima futuro (AdapteCCa); avisos de AEMET; contagio (gripe o COVID por
   provincia).
 - **Información:** proyecciones de población del INE; feed de avisos; histogramas comparativos.

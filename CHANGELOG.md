@@ -6,6 +6,13 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- Lentes **Tráfico** y **Camiones** (detrás de Horas a Madrid en tren): la intensidad media diaria de 2024, de
+  todos los vehículos o de los pesados, del tramo más cargado de cada hexágono, en la Red de Carreteras del Estado
+  (Mapa de Tráfico del Ministerio de Transportes) y en la red principal de Navarra (IDENA). Mientras están abiertas,
+  la red aforada sustituye a las carreteras de Natural Earth, en cuatro grosores; el tooltip dice cada tramo, sus
+  vehículos, la parte de pesados y la estación de aforo (permanente, o de cobertura con 2 días de aforo al año). El
+  País Vasco, Baleares y Canarias quedan fuera y la lente lo dice. El Maestre del Comercio suma un bloque de camiones
+  en la red del Estado junto a las toneladas de la EPTMC (E166, E167, A52, F65, F66).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en

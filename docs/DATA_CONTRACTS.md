@@ -355,7 +355,8 @@ off is a NOTE, compared when the dates hold it), a placed point lies more than 2
 not Tuesdays a week apart, or a reservoir's `first`/`last` disagree with its values.
 
 **`hides_layers`** (optional, a lens built in the browser): the ids of the static layers that hide while the lens is open
-(`["rail"]` for the train lens, which draws its own network). No US lens sets it.
+(`["rail"]` for the train lens and `["roads"]` for the two road traffic lenses, which draw their own network). No US
+lens sets it.
 
 **`transit.json`** (Spain, `pipeline/build/spain_transit.py`; loaded by `web/js/ext/transit` the first time the lens
 `rail_madrid` opens; 744 kB, 86 kB gzipped, on the timetable of 9 December 2026):
@@ -397,6 +398,37 @@ or `station` array of another length than the grid, a cell whose station and val
 the straight line at 350 km/h, a station with no train to board outside Madrid, and any `hs_ghost` (a high-speed ghost
 link beside served high-speed track of the same line); it notes the coverage, the unmatched stop pairs, a feed whose
 file ends less than 7 days after the day, and the file size.
+
+**`traffic.json`** (Spain, `pipeline/build/spain_traffic.py`; loaded by `web/js/ext/traffic` the first time either
+traffic lens opens and by the commerce advisor; 895 kB, 200 kB gzipped; DECISIONS E166, E167):
+
+```jsonc
+{"version": 1, "year": 2024, "vintage": "Mapa de Tráfico 2024 (Ministerio de Transportes) y aforos de Navarra 2024",
+ "sources": ["mapa_trafico", "aforos_navarra"], "updated": {"mapa_trafico": "2025-12-09", "aforos_navarra": "2025-07-15"},
+ "rules": {"network": "…", "imd": "…", "cells": "…", "links": "…"},
+ "classes": ["Autopista con peaje bonificado", …, "Autovías (red foral de Navarra)", …],   // index = a stretch's class
+ "provinces": ["A Coruña", …],
+ "segments": [["A-7", 29, 966.7, 968.5, 1.8, 4, 59656, 29823, "MA-49-2", 2, 0]],
+   // [road, province index, pk from, pk to, km, class, IMD | null, heavy IMD | null, station code | null,
+   //  station type 0–5 | null (the code's last digit, Criterios técnicos §4.2), source 0 the State's map / 1 Navarra]
+ "links": [[a, b, busiest stretch, stretch with the most heavy vehicles]],   // a < b, neighbours, one land end at least
+ "cells": [[stretch, …] | null],   // per cell, busiest first: the stretches that mark the hex
+ "lenses": {"road_traffic": {"format": "int", "scale": "log", "domain": [760, 120000], "ramp": ["#…"],
+                             "higher_is": "neutral", "unit": "…", "description": "…", "note": "…",
+                             "null_label": "…", "out_label": "…", "values": [int | null]},   // per cell, the highest IMD
+            "road_trucks": {…the same keys, heavy vehicles…}},
+ "out_cells": [cell, …],   // land cells of the País Vasco, Baleares and Canarias with no value (out_label)
+ "totals": {"km": 26523.7, "veh_km": 1.409e11, "heavy_veh_km": 2.04e10, "segments": 7259, "null_segments": 13,
+            "navarra": 103, "navarra_km": 637.9}}   // km, vehicle-km and counts of the state network (src 0)
+```
+
+A stretch with no count (13, in Ceuta, Melilla and two of the A-7) is null, never 0, and draws as a dashed grey link.
+`veh_km` is Σ IMD × km × 366. Road and province names are written as the Ministry and IDENA write them (E72). The
+rules, class names and lens texts are `Text` (overlay `traffic.en.json`). `check` fails a link that is not between
+neighbours or has a foreign end, a `cells` or `values` array of another length than the grid, a stretch index out of
+range, a hex whose value is not the highest of its stretches, a stretch whose heavy count is above its total or whose
+counts are not both null or both whole, a negative km, and a state network more than 1 % away from the Ministry's
+26,525 km; it notes the coverage, the stretches without a count and the file size.
 
 **County lenses from the Religion Census, CDC PLACES, FEMA and ACS veterans** (ids are a contract with the frontend, which may link to them):
 
@@ -1060,7 +1092,11 @@ static layer `reservoirs`, hash keys `semana` and `embalse` (a reservoir's `name
 Walter-Lieth diagram in `ext/clima/walter.js`) and `transit` (hours to Madrid by train, only where the data has
 `transit.json`: lens `rail_madrid` with `hides_layers: ["rail"]`, static layers `transit-lines` (z 56) and
 `transit-stations` (z 69, above the landmark layers so its dots win the hit), both with a `click` that shows the
-tooltip on a touch or pen tap, e.g. `#lens=rail_madrid`; the rules without canvas are in `ext/transit/model.js`) and `timeline` (great people
+tooltip on a touch or pen tap, e.g. `#lens=rail_madrid`; the rules without canvas are in `ext/transit/model.js`),
+`traffic` (road traffic, only where the data has `traffic.json`: lenses `road_traffic` and `road_trucks` with
+`hides_layers: ["roads"]` and a `tip(cell)` that lists the hex's stretches, static layer `traffic-lines` (z 55, the slot
+of the roads it hides) with a tap `click`, e.g. `#lens=road_trucks`; the rules without canvas are in
+`ext/traffic/model.js`; both network layers share the link index, hit and tap of `ext/layers/links.js`) and `timeline` (great people
 through time, only where the data has `personajes.json` and both great people lenses: lenses `great_people_year` and
 `great_people_year_kind`, overlay `timeline-dots`, mode `timeline`, hash key `anio` with the year as people write it,
 a minus for BC and no year 0, e.g. `#lens=great_people_year&anio=1000` or `anio=-201` (201 BC); no `anio`, or one
