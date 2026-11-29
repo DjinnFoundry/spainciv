@@ -4,11 +4,13 @@
 //     highest of theirs (2025 annual mean of NO2 or PM2.5, or the days of 2025 with ozone over 120 µg/m³); every other
 //     hex stays without a value, as nothing is measured there. A hex's tooltip lists its stations, or names the
 //     nearest one within aire.json's nearest_km in the same frame (the Canaries are in an inset)
-//   static layer "air_stations" (z 65, only with these lenses): every station at its own position in the lens's
-//     colour, its shape its type (circle background, square traffic, triangle industrial), with its own tooltip
+//   static layer "air_stations" (z 69, only with these lenses): every station at its own position in the lens's
+//     colour, its shape its type (circle background, square traffic, triangle industrial), with its own tooltip,
+//     which a tap on a touch screen shows too; above the site icons and, from the region view in, over the city banners
+//     (over_banners), where the overlay "air_stations_over" draws again the marks a banner covers
 //   mode "aire" (app/lensPanel.js, over the three lenses): the pollutant tabs, the station-type chips, the colour key
 //     on phones, the counts against the WHO and EU values, the change since the baseline year, the ten highest
-//     stations (a click flies to one) and the rules
+//     stations (a click flies to one and shows its figures under the list) and the rules
 //   URL hash: #lens=aire_no2&tipo=fondo (tipo: todas, fondo, trafico, industrial; todas is left out)
 // aire.json loads the first time a lens opens. The lens values and the marks are rebuilt only when the pollutant or
 // the type changes; the rules live in stations.js.
@@ -16,8 +18,9 @@ import { country } from "../../app/country.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
 import { css, parseHex, rampColor } from "../../color.js";
-import { esc, fixed, int, plain } from "../../format.js";
+import { esc, fixed, int, plain, trimmed } from "../../format.js";
 import { formatLensValue } from "../../ui/lenses.js";
+import { tapShows } from "../../ui/tooltip.js";
 import { lensScale } from "../../world.js";
 import * as S from "./stations.js";
 
@@ -27,14 +30,18 @@ const LAYER = "air_stations";
 const HASH_KEY = "tipo";
 const LENS_ID = { no2: "aire_no2", pm25: "aire_pm25", o3: "aire_o3" };
 const EMOJI = { no2: "💨", pm25: "🌫️", o3: "☀️" };
-// Fixed domains whose five legend ticks fall on the reference values (E183): NO2 10 WHO, 20 EU 2030, 40 EU today;
-// PM2.5 5 WHO, 10 EU 2030; ozone 25 days, the EU target.
-const DOMAIN = { no2: [0, 40], pm25: [0, 20], o3: [0, 100] };
-// Rising lightness, green up to the first tick (the WHO guideline, or the EU's 25 ozone days), then yellow to orange.
-const RAMP = ["#183a30", "#3d7a4c", "#b5ab3c", "#f5c27a", "#ffe4c2"]; // CIELAB L* 22, 46, 69, 82, 92
-const MARK_PX = 9; // a station's mark, css px across, at any zoom
+// Fixed domains with the reference values on the legend ticks that stay when a panel is open (the first, middle and
+// last of five, as the phone's colour key; E183): the middle one is the WHO guideline (NO2 10, PM2.5 5) or the EU's
+// 25 ozone days, the last the EU limit from 2030 (NO2 20, PM2.5 10) or twice the 25 days.
+const DOMAIN = { no2: [0, 20], pm25: [0, 10], o3: [0, 50] };
+// Rising lightness: greens below the middle stop, which sits on the reference value, yellow there, orange above.
+const RAMP = ["#2c5a45", "#4f8a55", "#c9b544", "#f5c27a", "#ffe4c2"]; // CIELAB L* 35, 52, 73, 82, 92
+const MARK_PX = 10; // a station's mark, css px across, at any zoom
 const HEX_LISTED = 3; // a hex's tooltip lists this many of its stations
-const FLY_SCALE = 3; // css px per km when a station of the top ten flies into view
+const OVER_BANNERS_Z = 110; // the overlay that draws the marks a city banner covers, over the banners (z 100+)
+// From this hex radius (css px, the region view in) the marks win over the city banners; further out a banner covers
+// a whole city's stations and its name and figures matter more than the marks under it.
+const OVER_BANNERS_RPX = 14;
 
 export function install(app) {
   if (!country().data?.includes(FILE)) return;
@@ -43,11 +50,13 @@ export function install(app) {
   const anchor = app.lensById.get("embalses") ?? app.lensById.get("wildfires");
   const provinceOf = (i) => (i >= 0 && w.raw.owner[i] >= 0 ? w.raw.states[w.raw.owner[i]].fips : null);
 
+  // NO2 and PM2.5 as MITECO writes them ("32", "9,4", "0,29"); ozone days with "1 día", the ticks bare.
   const lenses = new Map(S.POLLUTANTS.map((p) => [p, {
     id: LENS_ID[p], group: anchor?.group ?? "hazards", name: t(`aire.lens.${p}`), emoji: EMOJI[p],
-    format: p === "o3" ? "int" : "float", decimals: p === "o3" ? undefined : 1, scale: "linear", domain: DOMAIN[p],
-    higher_is: "bad", unit: p === "o3" ? t("aire.unit.days") : "µg/m³", source: "miteco_calidad_aire",
-    description: t(`aire.desc.${p}`), ramp: RAMP, values: new Array(n).fill(null), null_label: t("aire.none"),
+    ...(p === "o3" ? { format: "int", unit: t("aire.unit.days"), unit_one: t("aire.unit.day"), unit_in_value: true }
+      : { format: "float", max_decimals: 2, unit: "µg/m³" }),
+    scale: "linear", domain: DOMAIN[p], higher_is: "bad", source: "miteco_calidad_aire", touch_details: true,
+    description: t(`aire.desc.${p}`), ramp: RAMP, values: new Array(n).fill(null), null_label: t("aire.loading"),
   }]));
   let after = anchor?.id;
   for (const lens of lenses.values()) {
@@ -58,7 +67,7 @@ export function install(app) {
 
   let doc = null; // aire.json once loaded
   let pollutant = "no2", filter = "todas", wanted = null; // wanted: a type the URL named before the data arrived
-  let visible = []; // the stations of the type that measure the pollutant
+  let visible = []; // the stations of the type that measure the pollutant, lowest first (drawn so, highest on top)
   let picked = null, mark = null, token = 0;
 
   const value = (s, p = pollutant) => formatLensValue(lenses.get(p), S.valueOf(s, p));
@@ -70,9 +79,9 @@ export function install(app) {
   function paint() {
     for (const [p, lens] of lenses) {
       const mine = S.shown(doc.stations, filter, p), byCell = S.byCell(mine, p);
-      Object.assign(lens, { values: S.hexValues(mine, p, n), note: doc.lenses[lens.id]?.note,
+      Object.assign(lens, { values: S.hexValues(mine, p, n), note: doc.lenses[lens.id]?.note, null_label: t("aire.none"),
                             tip: (i) => hexTip(i, p, mine, byCell) });
-      if (p === pollutant) visible = mine;
+      if (p === pollutant) visible = S.ascending(mine, p);
       if (app.state.lens === lens) app.refreshLens();
     }
     app.requestDraw?.();
@@ -106,32 +115,36 @@ export function install(app) {
       ctx.closePath();
     } else ctx.arc(x, y, r, 0, 2 * Math.PI);
   }
+  // The marks of `list` (lowest first, so the highest of a crowded city stays on top) at s css px per km.
+  function marks(ctx, list, s) {
+    const r = MARK_PX / 2 / s, lens = lenses.get(pollutant), scale = lensScale(lens), stops = lens.ramp.map(parseHex);
+    for (const st of list) {
+      shape(ctx, st.kind, st.x, st.y, r);
+      ctx.fillStyle = css(rampColor(stops, scale(S.valueOf(st, pollutant))));
+      ctx.fill();
+      ctx.lineWidth = 1.4 / s;
+      ctx.strokeStyle = "rgba(10,12,14,.85)";
+      ctx.stroke();
+      if (st === picked) {
+        shape(ctx, st.kind, st.x, st.y, r + 3 / s);
+        ctx.lineWidth = 1.6 / s;
+        ctx.strokeStyle = "#ecd08e";
+        ctx.stroke();
+      }
+    }
+  }
+  const overBanners = () => w.grid.R * (app.cam?.scale ?? 0) >= OVER_BANNERS_RPX;
   app.registerStaticLayer({
-    id: LAYER, z: 65,
+    id: LAYER, z: 69, // above the site icons (65-68), as the train stations (A34)
+    get over_banners() { return overBanners(); },
     visible: () => !!doc && lensOn(),
     sig: () => `${pollutant}:${filter}:${picked?.eoi ?? ""}`,
     draw(ctx, vp, _w, o) {
-      const s = vp.s, R = w.grid.R, r = MARK_PX / 2 / s, pad = 2 * r;
+      const R = w.grid.R, pad = MARK_PX / vp.s;
       const { r0, r1, c0, c1 } = o.range;
       const x0 = (c0 - 1) * Math.sqrt(3) * R - pad, x1 = (c1 + 2) * Math.sqrt(3) * R + pad;
       const y0 = (r0 - 1) * 1.5 * R - pad, y1 = (r1 + 1) * 1.5 * R + pad;
-      const lens = lenses.get(pollutant), scale = lensScale(lens), stops = lens.ramp.map(parseHex);
-      // Lowest first, so the highest of a crowded city stays on top.
-      for (const st of [...visible].sort((a, b) => S.valueOf(a, pollutant) - S.valueOf(b, pollutant))) {
-        if (st.x < x0 || st.x > x1 || st.y < y0 || st.y > y1) continue;
-        shape(ctx, st.kind, st.x, st.y, r);
-        ctx.fillStyle = css(rampColor(stops, scale(S.valueOf(st, pollutant))));
-        ctx.fill();
-        ctx.lineWidth = 1.4 / s;
-        ctx.strokeStyle = "rgba(10,12,14,.85)";
-        ctx.stroke();
-        if (st === picked) {
-          shape(ctx, st.kind, st.x, st.y, r + 3 / s);
-          ctx.lineWidth = 1.6 / s;
-          ctx.strokeStyle = "#ecd08e";
-          ctx.stroke();
-        }
-      }
+      marks(ctx, visible.filter((st) => st.x >= x0 && st.x <= x1 && st.y >= y0 && st.y <= y1), vp.s);
     },
     hit(x, y, Rpx) {
       const r = (MARK_PX / 2 + 2) * (w.grid.R / Rpx);
@@ -143,6 +156,16 @@ export function install(app) {
       return best;
     },
     tooltip: (st) => stationTip(st),
+    click: tapShows((st) => stationTip(st)),
+  });
+  // The city banners are drawn every frame over the cached map: the marks under one are drawn again over it, so the
+  // station the hover gives there (over_banners) is the one on screen. A handful of marks, only in the big cities.
+  app.registerOverlay?.({
+    id: `${LAYER}_over`, z: OVER_BANNERS_Z, space: "world",
+    draw(ctx, cam) {
+      if (!doc || !lensOn() || !overBanners()) return;
+      marks(ctx, visible.filter((st) => app.hitCity(...cam.toScreen(st.x, st.y))), cam.scale);
+    },
   });
 
   function stationTip(st) {
@@ -153,11 +176,11 @@ export function install(app) {
     if (who != null) lines.push(esc(t("aire.tip.who", { x: fixed(who, 1) })));
     if (p === "o3") {
       lines.push(esc(e.legal == null ? t("aire.tip.legalNone")
-        : t("aire.tip.legal", { legal: int(e.legal), years: e.legal_years.join(", ") })));
+        : t("aire.tip.legal", { n: e.legal, legal: int(e.legal), years: e.legal_years.join(", ") })));
     } else if (e.v2019 != null) {
       const d = e.v - e.v2019;
       lines.push(esc(t("aire.tip.since", { baseline: doc.baseline, before: formatLensValue(lens, e.v2019),
-        change: `${d >= 0 ? "+" : "−"}${fixed(Math.abs(d), 1)}` })));
+        change: `${d >= 0 ? "+" : "−"}${trimmed(Math.abs(d), 2)}` })));
     }
     const how = [t(`aire.method.${e.method}`), e.capture != null ? t("aire.tip.capture", { pct: plain(Math.round(e.capture)) }) : ""];
     lines.push(`<span class="muted">${esc(how.filter(Boolean).join(" · "))}</span>`);
@@ -202,7 +225,7 @@ export function install(app) {
     pollutant = p;
     unpick();
     if (doc) {
-      visible = S.shown(doc.stations, filter, p);
+      visible = S.ascending(S.shown(doc.stations, filter, p), p);
       update();
     }
   });
@@ -210,6 +233,8 @@ export function install(app) {
   function unpick() {
     if (mark && app.state.highlight === mark) app.setHighlight(null);
     mark = picked = null;
+    const card = panel.dock?.querySelector("[data-pick]");
+    if (card) card.innerHTML = "";
   }
 
   function setFilter(f) {
@@ -223,13 +248,19 @@ export function install(app) {
     app.hash.update();
   }
 
-  // A type in a link opens the lenses, unless the link names another lens.
+  // A type in a link opens the lenses, unless the link names another lens. No type is all of them: Back to an entry
+  // without one shows every station again.
   app.hash.register(HASH_KEY, {
     get() {
       const f = !panel.dock ? null : doc ? filter : wanted ?? filter; // the link's, while loading
       return f === "todas" ? null : f;
     },
     set(v) {
+      if (v == null) {
+        wanted = null;
+        if (doc) setFilter("todas");
+        return;
+      }
       const f = S.parseFilter(v);
       if (!f) return;
       const l = app.hash.value("lens");
@@ -240,12 +271,16 @@ export function install(app) {
     },
   });
 
+  // A station of the top ten: ringed, flown to as close as the map goes, and its figures under the list.
   function show(st) {
+    unpick();
     picked = st;
     mark = { cells: new Set([st.cell]) };
     app.setHighlight(mark);
     const R = w.grid.R * 3;
-    app.fitBounds(st.x - R, st.y - R, st.x + R, st.y + R, { maxScale: Math.max(app.cam?.scale ?? 1, FLY_SCALE) });
+    app.fitBounds(st.x - R, st.y - R, st.x + R, st.y + R);
+    const card = panel.dock?.querySelector("[data-pick]");
+    if (card) card.innerHTML = stationTip(st);
     app.requestDraw?.();
   }
 
@@ -262,6 +297,7 @@ export function install(app) {
       <p class="ai-change" data-change></p>
       <h3 class="em-h3">${esc(t("aire.top"))}</h3>
       <ol class="em-basins" data-top></ol>
+      <p class="ai-pick" data-pick aria-live="polite"></p>
       <h3 class="em-h3">${esc(t("aire.rules"))}</h3>
       <p class="muted ai-rules" data-rules></p>
       <p class="muted ai-credit">${esc(t("aire.credit", { vintage: doc.vintage }))}</p>`;
@@ -300,7 +336,7 @@ export function install(app) {
     dock.querySelector("[data-change]").textContent = p === "o3" ? t("aire.change.o3")
       : !ch ? t("aire.change.none", { baseline: doc.baseline })
       : t("aire.change", { n: ch.n, baseline: doc.baseline, year: doc.year, capture: plain(doc.baseline_capture),
-                           before: fixed(ch.before, 1), after: fixed(ch.after, 1) });
+                           before: trimmed(ch.before, 2), after: trimmed(ch.after, 2) });
     dock.querySelector("[data-top]").innerHTML = S.top(visible, p).map((s) => `<li><button type="button" class="em-basin" data-eoi="${esc(s.eoi)}" title="${esc(t("aire.topShow"))}">
         <span class="em-bname">${esc(s.name)}</span><span class="em-bpct">${esc(value(s))}</span>
         <span class="em-bamt muted">${esc(s.municipality)} · ${esc(kindText(s))}</span></button></li>`).join("");

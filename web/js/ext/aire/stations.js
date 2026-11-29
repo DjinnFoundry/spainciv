@@ -13,6 +13,9 @@ export const valueOf = (s, p) => (p === "o3" ? s.o3?.days : s[p]?.v) ?? null;
 export const shown = (stations, filter, p) =>
   stations.filter((s) => (filter === "todas" || s.kind === filter) && valueOf(s, p) != null);
 
+/** A copy of the stations, lowest value of the pollutant first (the order the map draws them in). */
+export const ascending = (stations, p) => [...stations].sort((a, b) => valueOf(a, p) - valueOf(b, p));
+
 /** A filter from the URL: one of FILTERS, else null. */
 export const parseFilter = (v) => (FILTERS.includes(v) ? v : null);
 
