@@ -1,6 +1,6 @@
 // Lens dock: a quick row (Terrain + the 3 most recent lenses), a grouped lens picker, and a rich legend with a
 // histogram of hex values whose ramp can be hovered or dragged to highlight a band of values on the map.
-import { clock, compact, esc, fixed, money, pct, plain } from "../format.js";
+import { clock, compact, dollars, esc, fixed, money, pct, plain } from "../format.js";
 import { t } from "../i18n.js";
 import { lensScale } from "../world.js";
 import { rampColor, parseHex } from "../color.js";
@@ -27,7 +27,8 @@ export function formatLensValue(lens, v) {
   if (v == null || !Number.isFinite(v)) return lens.null_label ?? t("core.lens.noData");
   switch (lens.format) {
     case "category": return lens.categories?.[Math.round(v)]?.name ?? t("core.lens.noData");
-    case "usd": case "eur": return money(v);
+    // `decimals: 0`: whole units, never abbreviated ("1049 €", not "1 mil €").
+    case "usd": case "eur": return lens.decimals === 0 ? dollars(v) : money(v);
     case "pct": return pct(v, lens.decimals ?? (v < 0.1 ? 1 : 0)) + (lens.unit_in_value && lens.unit ? " " + lens.unit : "");
     case "int": return intish(v) + (perKm2(lens) ? t("core.lens.perKm2") : lens.unit ? " " + lens.unit : "");
     case "minutes": return t("core.lens.minutes", { n: fixed(v, 0) });
@@ -49,7 +50,12 @@ const durationTick = (v) => (v < 60 ? formatDuration(v) : t("core.lens.hours", {
 
 // A lens with `names_from` names its hexes from that data file, loaded the first time the lens opens (main.js):
 // {people: [{name, note?, cell}]}, most famous first. names[k] = "name (note)"; labels[cell] = the people born there.
+// A lens with `places_from` does the same from a file that already has the lens's {names, labels} (Spain's public
+// finance lines), which the search box does not read.
+export const namesFile = (lens) => lens?.names_from ?? lens?.places_from ?? null;
+
 export function namesFrom(doc, n) {
+  if (Array.isArray(doc?.names)) return { names: doc.names, labels: doc.labels };
   const names = [];
   const labels = new Array(n);
   (doc?.people || []).forEach((p, k) => {

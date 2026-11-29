@@ -82,7 +82,7 @@ class DeudaVivaAyuntamientos(Source):
               f"{sum(1 for v in data['municipalities'].values() if v == 0)} with no debt; total "
               f"{data['total'] / 1e9:.3f} bn € ({data['reconciliation'] / 1e6:.1f} M€ not assigned)")
         return {
-            "vintage": "Ministerio de Hacienda, deuda viva de las entidades locales, 31 December " + DATE[:4],
+            "vintage": "Hacienda, outstanding debt, 31 December " + DATE[:4],  # short: the advisor prints it unbroken
             "_files": self.files(),
             "date": DATE,
             "updated": http_date(modified) if modified else None,

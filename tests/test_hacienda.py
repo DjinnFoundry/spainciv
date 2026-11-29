@@ -6,8 +6,10 @@ each keeps its source URL and Last-Modified). The rest is made up here, with num
 
 from __future__ import annotations
 
+import json
 import tempfile
 import unittest
+import unittest.mock
 import zipfile
 from decimal import Decimal
 from pathlib import Path
@@ -269,23 +271,34 @@ class Lines(unittest.TestCase):
         self.assertEqual(pick(H.small_name("28"), "es"), "Madrid, municipios de hasta 1.000 hab.")
         self.assertEqual(pick(H.small_name("15"), "en"), "A Coruña, municipalities of up to 1,000")
 
-    def test_municipal_line(self):
+    def test_municipal_line_puts_the_debts_residents_next_to_it(self):
         b = {"chapters": {"G1": 1_000_000.0, "I1": 300_000.0}, "areas": {}}
-        self.assertEqual(pick(H.municipal_line("Zarzalejo", b, 1900, 190_000.0, 1946, 2024), "es"),
-                         "Zarzalejo (1946 hab.), €/hab.: gasto 526, impuestos 158, deuda 98")
-        self.assertEqual(pick(H.municipal_line("Amurrio", None, None, 0.0, 10364, 2024), "en"),
-                         "Amurrio (10,364 inh.), € per inh.: no 2024 liquidation, no debt")
+        self.assertEqual(pick(H.municipal_line("Zarzalejo", b, 1900, 190_000.0, 1946, 2024, 2025), "es"),
+                         "Zarzalejo, €/hab.: gasto 526, impuestos 158, deuda 98 (1946 hab. en 2025)")
+        self.assertEqual(pick(H.municipal_line("Amurrio", None, None, 0.0, 10364, 2024, 2025), "en"),
+                         "Amurrio, € per inh.: no 2024 liquidation, no debt (10,364 inh. in 2025)")
+        self.assertEqual(pick(H.municipal_line("X", b, 1900, None, None, 2024, 2025), "es"),
+                         "X, €/hab.: gasto 526, impuestos 158, deuda sin dato")
 
 
 class Lenses(unittest.TestCase):
     def test_irpf_spread_and_null_in_foral_hexes(self):
-        irpf, share = H.irpf_lenses(irpf_doc(), NAMES, GEOIDS, WEIGHTS)
+        (irpf, share), places = H.irpf_lenses(irpf_doc(), NAMES, GEOIDS, WEIGHTS)
         # hex 1: Zarzalejo (4218,4) and the small group (1000), weighted 1:3
         self.assertEqual(irpf["values"], [4218, round((4218.4446 + 3 * 1000) / 4), None, 3000, None])
-        self.assertEqual(irpf["labels"], [[1], [2, 1], None, [0], None])  # keys: 28079, 28183, then the group of 28
-        self.assertEqual([pick(n, "es").split(":")[0] for n in irpf["names"]],
+        self.assertEqual(places["labels"], [[1], [2, 1], None, [0], None])  # keys: 28079, 28183, then the group of 28
+        self.assertEqual([pick(n, "es").split(":")[0] for n in places["names"]],
                          ["Madrid", "Zarzalejo", "Madrid, municipios de hasta 1.000 hab."])
-        self.assertEqual((share["labels_from"], "names" in share, "labels" in share), ("irpf", False, False))
+        # lenses.json carries values only: the lines come from their own file, the same for both lenses
+        for lens in (irpf, share):
+            self.assertEqual((lens["places_from"], "names" in lens, "labels" in lens), (H.PLACES["irpf"], False, False))
+        self.assertEqual((irpf["format"], irpf["decimals"]), ("eur", 0))
+        es, en = pick(irpf["description"], "es"), pick(irpf["description"], "en")
+        self.assertIn("El territorio de régimen fiscal común (sin el País Vasco ni Navarra), con los no residentes: "
+                      "5395 €", es)
+        self.assertIn("common tax regime (without the Basque Country and Navarre), non-residents included: €5,395", en)
+        self.assertNotIn("España, con", es)
+        self.assertIn("con la renta exenta", pick(share["description"], "es"))
         self.assertEqual(share["values"][0], 0.137)
         self.assertTrue(all(l["higher_is"] == "neutral" and l["group"] == "hacienda" for l in (irpf, share)))
         self.assertIn("haciendas forales", pick(irpf["null_label"], "es"))
@@ -297,28 +310,100 @@ class Lenses(unittest.TestCase):
         debt = {"date": "2025-12-31", "updated": "2026-06-30", "reconciliation": 1000.0,
                 "municipalities": {"28183": 20_000.0, "28001": 0.0, "01001": 500.0, "28079": 1_000_000.0}}
         pops = {"28183": 100, "28001": 300, "01001": 50, "28079": 1000}
-        spending, taxes, owed = H.municipal_lenses(conprel, debt, NAMES, pops, pops, GEOIDS, WEIGHTS)
+        (spending, taxes, owed), places = H.municipal_lenses(conprel, debt, NAMES, pops, pops, GEOIDS, WEIGHTS)
         self.assertEqual(spending["values"], [2000, 2000, None, 3000, None])  # hex 1: only Zarzalejo reports
         self.assertEqual(taxes["values"], [1000, 1000, None, 1000, None])
         self.assertEqual(owed["values"], [200, 50, 10, 1000, None])  # (200 * 100 + 0 * 300) / 400
-        self.assertEqual(len(spending["names"]), len(GEOIDS))
-        self.assertEqual(spending["labels"], [[3], [1, 3], [0], [2], None])  # keys: 01001 28001 28079 28183
-        self.assertEqual(pick(spending["names"][0], "es"), "Alegría-Dulantzi (50 hab.), €/hab.: sin liquidación de "
-                                                           "2024, deuda 10")
-        for lens in (taxes, owed):
-            self.assertEqual((lens["labels_from"], "names" in lens), ("municipal_spending", False))
+        self.assertEqual(len(places["names"]), len(GEOIDS))
+        self.assertEqual(places["labels"], [[3], [1, 3], [0], [2], None])  # keys: 01001 28001 28079 28183
+        self.assertEqual(pick(places["names"][0], "es"), "Alegría-Dulantzi, €/hab.: sin liquidación de 2024, deuda 10 "
+                                                         "(50 hab. en 2025)")
+        for lens in (spending, taxes, owed):
+            self.assertEqual((lens["places_from"], "names" in lens, "labels" in lens),
+                             (H.PLACES["municipal"], False, False))
+        desc = pick(spending["description"], "es")
+        self.assertIn("queda en blanco solo si no tiene ninguno", desc)
+        self.assertIn("de España y de cada provincia", desc)
         self.assertIn("2024", pick(spending["null_label"], "es"))
 
+    def check_irpf(self, group: dict, pops: dict, listed=("28183", "28079")):
+        """check_irpf on GEOIDS: Zarzalejo and Madrid listed, La Acebeda (28001) in Madrid's group, Álava foral."""
+        doc = irpf_doc() | {"rest_of_province": {"28": group}}
+        doc["municipalities"] = {c: {**doc["municipalities"][c], "inhabitants": pops[c]} for c in listed}
+        H.check_irpf(doc, pops, GEOIDS)
+
     def test_check_irpf_catches_a_page_under_a_wrong_code(self):
-        H.check_irpf(irpf_doc() | {"municipalities": {"28183": ZARZALEJO}}, {"28183": 1946}, GEOIDS)
+        pops = {"28183": 1946, "28079": 1000, "28001": 300}
+        self.check_irpf(counts(10, 0, 0, inhabitants=300), pops)
         with self.assertRaisesRegex(RuntimeError, "Padrón of 2025"):
             H.check_irpf(irpf_doc() | {"municipalities": {"28183": ZARZALEJO}}, {"28183": 1131}, GEOIDS)
         with self.assertRaisesRegex(RuntimeError, "not on the map"):
             H.check_irpf(irpf_doc() | {"municipalities": {"99999": ZARZALEJO}}, {"99999": 1946}, GEOIDS)
 
+    def test_check_irpf_wants_the_group_to_be_the_unlisted_municipalities(self):
+        pops = {"28183": 1946, "28079": 1000, "28001": 300}
+        # a municipality over 1,000 without its own page would silently take the group's figure
+        with self.assertRaisesRegex(RuntimeError, "over 1000 inhabitants in 2025 with no page"):
+            self.check_irpf(counts(10, 0, 0, inhabitants=1200), pops | {"28001": 1200})
+        # the group may leave out a few tiny municipalities (GROUP_GAP), not more
+        self.check_irpf(counts(10, 0, 0, inhabitants=300 - H.GROUP_GAP["inhabitants"], municipalities=0), pops)
+        with self.assertRaisesRegex(RuntimeError, "short by"):
+            self.check_irpf(counts(10, 0, 0, inhabitants=200), pops)
+        with self.assertRaisesRegex(RuntimeError, "short by"):  # nor count more than the map has
+            self.check_irpf(counts(10, 0, 0, inhabitants=300, municipalities=2), pops)
+
     def test_coverage(self):
         cov = H.coverage({"28183": {}}, GEOIDS)
         self.assertEqual(cov, {"01": (0, 1), "28": (1, 3)})
+
+    def test_coverage_text_names_the_lowest_shares_and_the_other_foral_provinces_apart(self):
+        # Gipuzkoa and Bizkaia have more coverage than Toledo, Ciudad Real and La Rioja: they go in their own clause
+        cov = {"01": (0, 51), "20": (80, 88), "31": (38, 272), "48": (105, 113), "16": (138, 238), "19": (175, 288),
+               "45": (136, 204), "13": (75, 102), "26": (130, 174), "02": (66, 87), "28": (170, 179)}
+        es = pick(H.coverage_text(cov), "es")
+        self.assertEqual(es, "Las provincias con menos: Araba/Álava 0 de 51, Navarra 38 de 272, Cuenca 138 de 238, "
+                             "Guadalajara 175 de 288, Toledo 136 de 204, Ciudad Real 75 de 102; en los demás "
+                             "territorios forales: Gipuzkoa 80 de 88, Bizkaia 105 de 113.")
+        # with every foral province among the lowest there is no second clause
+        low = {"01": (0, 51), "20": (1, 88), "31": (1, 272), "48": (1, 113), "28": (170, 179)}
+        self.assertNotIn("forales", pick(H.coverage_text(low), "es"))
+
+
+class Check(unittest.TestCase):
+    """spain_hacienda.check: the places_from files against their lenses, and the first-load budget of lenses.json."""
+
+    def run_check(self, places: dict | None, values=(1, None, 2)) -> list[tuple[str, str]]:
+        with tempfile.TemporaryDirectory() as d:
+            web = Path(d)
+            (web / "world.json").write_text(json.dumps({"owner": [0, -1, 0]}))
+            lenses = [{"id": "irpf", "places_from": H.PLACES["irpf"], "values": list(values)},
+                      {"id": "density", "values": [1, None, 1]}]
+            (web / "lenses.json").write_text(json.dumps({"lenses": lenses}))
+            if places is not None:
+                (web / f"{H.PLACES['irpf']}.json").write_text(json.dumps(places))
+            return H.check(web)
+
+    def levels(self, out) -> list[str]:
+        return [level for level, _ in out]
+
+    def test_a_good_file_passes_and_a_map_without_these_lenses_has_nothing_to_check(self):
+        out = self.run_check({"names": ["A", "B"], "labels": [[0], None, [1, 0]]})
+        self.assertEqual(self.levels(out), ["PASS", "PASS"])  # the file, and lenses.json's budget
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "lenses.json").write_text(json.dumps({"lenses": [{"id": "income", "values": []}]}))
+            self.assertEqual(H.check(d), [])
+
+    def test_a_missing_or_wrong_file_fails(self):
+        self.assertIn("missing", self.run_check(None)[0][1])
+        self.assertIn("one label per hex", self.run_check({"names": ["A"], "labels": [[0]]})[0][1])
+        self.assertIn("not indices", self.run_check({"names": ["A"], "labels": [[0], None, [3]]})[0][1])
+        self.assertIn("no line", self.run_check({"names": ["A"], "labels": [[0], None, None]})[0][1])
+
+    def test_lenses_json_over_its_budget_fails(self):
+        with unittest.mock.patch.dict(H.LENSES_GZIP_BUDGET, {"lenses.json": 10}):
+            out = self.run_check({"names": ["A"], "labels": [[0], None, [0]]})
+        self.assertEqual(out[-1][0], "FAIL")
+        self.assertIn("budget", out[-1][1])
 
 
 class AdvisorFigures(unittest.TestCase):

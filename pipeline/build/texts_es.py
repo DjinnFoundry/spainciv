@@ -173,7 +173,8 @@ _VINTAGE_WORDS = [("(population ", "(población "), ("1 arc-minute", "1 minuto d
                   (" (final)", " (datos definitivos)"), (" (provisional)", " (datos provisionales)"),
                   ("(2017 areas)", "(zonas de 2017)"), ("; visitors ", "; visitantes "),
                   (", students ", ", matriculados "), ("(Canary Islands)", "(Canarias)"),
-                  ("(AEMET CSVs of ", "(CSV de AEMET del "), ("Timetable of ", "Horario del "), ("; files of ", "; ficheros del ")]
+                  ("(AEMET CSVs of ", "(CSV de AEMET del "), ("Timetable of ", "Horario del "), ("; files of ", "; ficheros del "),
+                  ("income tax by municipality", "IRPF por municipios"), ("outstanding debt", "deuda viva")]
 
 
 # The few vintages a Spanish source writes in Spanish, and their English.

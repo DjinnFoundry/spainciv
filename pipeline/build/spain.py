@@ -64,7 +64,7 @@ REQUIRES = ["_world", "siane", "audes", "ine_padron", "ine_pib", "ine_adrh", "in
             "ine_imasd", "serpavi", "wikidata_es", "calidad_diferenciada", "pleiades_iberia", "lenguas_es",
             "gastronomia_es"] + spain_beaches.REQUIRES + spain_daily.SOURCES + spain_longevity.SOURCES + spain_crime.SOURCES + spain_hacienda.SOURCES + spain_fauna.SOURCES + PEOPLE_REQUIRES + FIESTA_REQUIRES + spain_personajes.REQUIRES
 PRODUCES = ["cities.json", "nation.json", "states.json", "lenses.json", f"{spain_personajes.FILE}.json",
-            f"{FIESTA_FILE}.json", f"{spain_hacienda.FILE}.json"]
+            f"{FIESTA_FILE}.json", *(f"{f}.json" for f in spain_hacienda.FILES)]
 COUNTRIES = ("es",)
 
 SERIES_FROM = 2020  # pop_series spans the same years as the US map's (the full Padrón series is in the interim)
@@ -723,7 +723,8 @@ def build() -> None:
                                      {code: m["display"] for code, m in padron["municipalities"].items()})
     lenses += spain_crime.lenses(load_interim("balance_criminalidad"), padron, lau["municipalities"], world["counties"],
                                  weights)
-    lenses += spain_hacienda.lenses(padron, world["counties"], weights)
+    hacienda_lenses, hacienda_files = spain_hacienda.build(padron, world["counties"], weights)
+    lenses += hacienda_lenses
     lenses += spain_fauna.lenses(world, proj, grid, lau["municipalities"])
     great, people_doc = spain_personajes.great_people(world, proj, grid, lau["municipalities"])
     lenses += great
@@ -740,5 +741,6 @@ def build() -> None:
     write_web("lenses.json", {"vintage": vintage(padron_p["vintage"]), "groups": groups, "lenses": lenses})
     write_web(f"{spain_personajes.FILE}.json", people_doc)
     write_web(f"{FIESTA_FILE}.json", fiesta_doc)
-    write_web(f"{spain_hacienda.FILE}.json", spain_hacienda.hacienda_doc(padron, world["counties"]))
+    for name, doc in hacienda_files.items():
+        write_web(f"{name}.json", doc)
     print(f"    {len(cities)} cities (AUDES large urban areas), {len(states)} provinces; GDP {gdp_year}, Padrón {year}")

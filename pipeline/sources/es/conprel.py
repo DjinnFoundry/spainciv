@@ -142,7 +142,7 @@ class ConprelLiquidaciones(Source):
         print(f"    in state E: {sorted(c for c, b in budgets.items() if b['state'] == 'E')}")
         print("    by province: " + ", ".join(f"{p} {n}" for p, n in sorted(by_province.items())))
         return {
-            "vintage": f"Ministerio de Hacienda, CONPREL {YEAR}",
+            "vintage": f"Hacienda, CONPREL {YEAR}",
             "_files": self.files(),
             "year": YEAR,
             "updated": self.updated(),

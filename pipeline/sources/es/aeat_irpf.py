@@ -261,7 +261,7 @@ class AeatIrpfMunicipios(Source):
               f"ones, {len(data['provinces'])} provinces; {len(secret)} with the tax under secrecy {secret[:10]}; "
               f"pages modified {dates[0] if dates else '?'} to {dates[-1] if dates else '?'}")
         return {
-            "vintage": f"AEAT, Estadística de los declarantes del IRPF por municipios {YEAR}",
+            "vintage": f"AEAT, income tax by municipality, {YEAR}",  # short: the advisor prints it unbroken
             "_files": sorted({self._rel(HOME), *(self._rel(p.name) for p in cited)}),
             "updated": dates[-1] if dates else None,
             **data,

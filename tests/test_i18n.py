@@ -321,7 +321,8 @@ class SpanishDataTest(unittest.TestCase):
              "district", "category", "unit_type", "qid", "ramp", "kinds", "industries", "site_url", "product", "lang",
              "locale", "currency", "measure",  # trade.json: "tons"
              "map", "natural_wonders",  # unciv.json: the Unciv map and wonder, in the game's own (English) identifiers
-             "bare", "start_bias", "resource", "seat"}  # the bare map like the map; a nation's Unciv terrain, resource, seat
+             "bare", "start_bias", "resource", "seat",  # the bare map like the map; a nation's Unciv terrain, resource, seat
+             "places_from"}  # a lens's data file of tooltip lines (hacienda_municipios)
     # (file, key) whose values are codes in that file only: unciv.json's fire-season tile classes, Unciv's filters.
     FILE_CODES = {("unciv.json", "class")}
     CODE_VALUES = {"workers", "usd", "eur"}  # nation.json yields[].unit
@@ -445,6 +446,9 @@ class EnglishDataTest(unittest.TestCase):
         ("resources.json", ".items[].detail"): [re.compile(r"(?<=including ).+?(?= \()"), re.compile(r"^[^;]+; [^;]+;")],
         ("military.json", ".components[].name"): [re.compile(r"\([^()]+\)$")],  # the branch's official Spanish name
         ("unciv.json", ".summary.nations[].leader"): [re.compile(r"Junta de Comunidades")],  # Castilla-La Mancha's institution
+        # the public finance lenses' tooltip lines open with the municipality's name as the Padrón writes it
+        ("hacienda_irpf.json", ".names[]"): [re.compile(r"^.+?(?=: )")],
+        ("hacienda_municipios.json", ".names[]"): [re.compile(r"^.+?(?=, € per inh\.)")],
     }
     # An id made from a name ("base-aerea-de-zaragoza-ea", military.json), never shown.
     SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)+$")
