@@ -488,6 +488,7 @@ class EnglishDataTest(unittest.TestCase):
                    r"Aceite de la Comunitat Valenciana|Carne Morucha de Salamanca)\b",
                    re.I),
         re.compile(r"\bMAPA\b"),  # the Ministry of Agriculture's acronym (and "mapa", the word, stays a Spanish word)
+        re.compile(r"https?://\S+"),  # an address quoted in a text (AdapteCCa's documentation is doc/datos.pdf)
     ]
 
     @classmethod

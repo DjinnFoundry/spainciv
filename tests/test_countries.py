@@ -72,6 +72,25 @@ class RegistryTest(unittest.TestCase):
         self.assertIn("siane", es)
         self.assertFalse(us & es, "a source id belongs to one country")
 
+    def test_the_published_almanac_lists_every_source_with_its_current_texts(self):
+        """sites/<c>/data/sources.json (build/catalog.py) has every source of the registry, in its order, with the
+        title, description and uses the code gives now: a new source or a new text needs a rebuild of the catalog."""
+        from pipeline.build import catalog
+        from pipeline.core import lang
+        from pipeline.core.store import read_web
+
+        for c in ("us", "es"):
+            with countries.using(c):
+                langs = countries.active().langs
+                local = catalog.LOCAL.get(c, lambda e: e)
+                published = read_web(countries.active().web_data_dir, "sources.json", langs)
+                self.assertEqual([e["id"] for e in published], [s.id for s in sources_for(c)], c)
+                for s, entry in zip(sources_for(c), published):
+                    want = local({**s.info.to_dict(), "vintage": None, "files": []})
+                    for key in ("title", "description", "used_for", "license"):
+                        got, exp = (lang.split(x, langs)[0] if len(langs) > 1 else x for x in (entry[key], want[key]))
+                        self.assertEqual(got, exp, f"{c} {s.id} {key}")
+
     def test_cli_selects_country(self):
         before = (cli.BUILDERS, cli.BY_ID, cli.SOURCES)
         try:
