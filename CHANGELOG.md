@@ -14,6 +14,10 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - Lente **Regadío** (Territorio): la parte regable de la tierra de cultivo al aire libre de cada comarca agraria (Censo
   Agrario 2020). España, 14,7 %; la huerta valenciana pasa del 85 %. Cada hexágono lleva la cifra de su comarca, y la
   leyenda lo dice (E152).
+- Unciv: **trigo** y **algodón**, recursos del juego base, en las comarcas agrarias que más hectáreas siembran de
+  cada uno por km² (al menos 4 veces la media de España, como los caballos). El trigo va a 18 casillas de Castilla, La
+  Rioja, Navarra, Cataluña y las campiñas de Sevilla y Cádiz; el algodón solo cabe en pradera o llanura inundable y
+  queda en una, la marisma del Guadalquivir. Las ventajas de las comunidades no cambian (E154).
 - Consejero de la tierra: sección **Cultivos de España**, solo en el mapa de España. Una barra con las hectáreas de
   cada grupo según el censo (cereales, 6,2 millones; olivar, 2,5); al pasar por un grupo se iluminan los hexágonos
   donde encabeza, y dos botones abren las lentes de cultivos y de regadío (A48).

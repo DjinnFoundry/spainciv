@@ -147,8 +147,8 @@ of 2026), Castilla y León, has a second unique, "[+10]% growth [in all cities]"
 game convention (E110), and the page says both.
 
 The page, the README, the resource names and the nations' texts in Spanish and English are templates in
-`pipeline/templates/` (A17, A28). The rules and the reasons are DECISIONS.md E51, E60–E62, E87, E88, E95, E110, A15,
-A17, A28, A32, F17, F29, F40 and F44. The map was checked in Unciv 5.0.1 (the jar of the GitHub release, run with
+`pipeline/templates/` (A17, A28). The rules and the reasons are DECISIONS.md E51, E60–E62, E87, E88, E95, E110, E154,
+A15, A17, A28, A32, F17, F29, F40 and F44. The map was checked in Unciv 5.0.1 (the jar of the GitHub release, run with
 `java -jar`): the mod installed through "Download mod from URL", the map in the editor with every resource kept
 (`docs/images/es-unciv-editor.jpg`), the 19 nations in the nation picker, and a 45-turn game with Galicia against the
 other 16 communities, each at its capital or beside it and Spain left without a starting location

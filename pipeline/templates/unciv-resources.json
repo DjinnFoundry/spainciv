@@ -16,11 +16,13 @@
     "Cerdo ibérico": ["Cerdo ibérico", "las cuatro DOP de jamón ibérico: Jabugo, Guijuelo, Dehesa de Extremadura y Los Pedroches (recurso propio del mod)", "cerdo ibérico"],
     "Citrus": ["Cítricos", "las IGP Cítricos Valencianos y Clementinas de las Tierras del Ebro", "cítricos"],
     "Spices": ["Especias", "las DOP Azafrán de La Mancha, Pimentón de la Vera y Pimentón de Murcia", "especias"],
+    "Cotton": ["Algodón", "las comarcas agrarias con al menos $cotton_density veces la densidad de algodón de España (Censo Agrario 2020, INE): $cotton_comarcas comarcas", "algodón"],
     "Cattle": ["Ganado", "las IGP de carne de vacuno (Ternera Gallega, Ternera Asturiana, Carne de Ávila y otras)", "ganado"],
     "Sheep": ["Ovejas", "las IGP de cordero (Cordero Manchego, Lechazo de Castilla y León, Ternasco de Aragón y otras)", "ovejas"],
     "Fish": ["Peces", "las IGP y DOP de pescado y marisco (Mejillón de Galicia, Caballa de Andalucía, Mojama de Barbate y otras)", "peces"],
     "Stone": ["Piedra", "las canteras de roca ornamental: granito, caliza, pizarra, arenisca y cuarcita (IGME, 2019)", "piedra"],
-    "Bananas": ["Plátanos", "la IGP Plátano de Canarias", "plátanos"]
+    "Bananas": ["Plátanos", "la IGP Plátano de Canarias", "plátanos"],
+    "Wheat": ["Trigo", "las comarcas agrarias con al menos $wheat_density veces la densidad de trigo de España (Censo Agrario 2020, INE): $wheat_comarcas comarcas", "trigo"]
   },
   "en": {
     "Iron": ["Iron", "IGME's BDMIN large and medium iron deposits and the iron-oxide workings of 2019", "iron"],
@@ -38,10 +40,12 @@
     "Cerdo ibérico": ["Cerdo ibérico (Iberian pig)", "the four Iberian ham PDOs: Jabugo, Guijuelo, Dehesa de Extremadura and Los Pedroches (this mod's own resource)", "Iberian pig"],
     "Citrus": ["Citrus", "the PGIs Cítricos Valencianos and Clementinas de las Tierras del Ebro", "citrus"],
     "Spices": ["Spices", "the PDOs Azafrán de La Mancha (saffron), Pimentón de la Vera and Pimentón de Murcia (paprika)", "spice"],
+    "Cotton": ["Cotton", "the agricultural comarcas with at least $cotton_density times Spain's density of cotton fields (Censo Agrario 2020, INE): $cotton_comarcas comarcas", "cotton"],
     "Cattle": ["Cattle", "the beef PGIs (Ternera Gallega, Ternera Asturiana, Carne de Ávila and others)", "cattle"],
     "Sheep": ["Sheep", "the lamb PGIs (Cordero Manchego, Lechazo de Castilla y León, Ternasco de Aragón and others)", "sheep"],
     "Fish": ["Fish", "the fish and shellfish PGIs and PDOs (Mejillón de Galicia, Caballa de Andalucía, Mojama de Barbate and others)", "fish"],
     "Stone": ["Stone", "ornamental-rock quarries: granite, limestone, slate, sandstone and quartzite (IGME, 2019)", "stone"],
-    "Bananas": ["Bananas", "the PGI Plátano de Canarias", "banana"]
+    "Bananas": ["Bananas", "the PGI Plátano de Canarias", "banana"],
+    "Wheat": ["Wheat", "the agricultural comarcas with at least $wheat_density times Spain's density of wheat fields (Censo Agrario 2020, INE): $wheat_comarcas comarcas", "wheat"]
   }
 }
