@@ -1,0 +1,258 @@
+"""Spain's energy lenses: the two raster sources (global_wind_atlas.py, pvgis_irradiacion.py) on the TIFF fixtures,
+the 1 km land lattice (spain_lattice.py), the lenses and check of spain_renewables.py and biomass in power_plants_es."""
+
+import json
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from pipeline import countries
+from pipeline.build import spain_renewables as sr
+
+TIFF = Path(__file__).parent / "fixtures" / "tiff"
+
+
+def window(lon0, lat0, step, width, values):
+    return {"name": "w", "lon0": lon0, "lat0": lat0, "dlon": step, "dlat": step, "width": width,
+            "height": len(values) // width, "values": values}
+
+
+def plant(name, fuel, mw, lon=0.0, lat=0.0, offshore=False, source="ppm"):
+    return {"name": name, "fuel": fuel, "mw": mw, "lon": lon, "lat": lat, "year": 2020, "offshore": offshore,
+            "source": source}
+
+
+class SourcesTest(unittest.TestCase):
+    """`process` of both raster sources on the fixtures: the interim shape of docs/DATA_CONTRACTS.md."""
+
+    def run_source(self, module, cls, files, patches):
+        with tempfile.TemporaryDirectory() as d:
+            for name, src in files.items():
+                shutil.copy(TIFF / src, Path(d, name))
+            with mock.patch.object(cls, "raw_dir", new_callable=mock.PropertyMock, return_value=Path(d)), \
+                    mock.patch.multiple(module, **patches):
+                return cls().process()
+
+    def test_wind_atlas_interim(self):
+        from pipeline.sources.es import global_wind_atlas as gwa
+
+        box = {"spain": (-9.0, 42.0, -5.0, 44.6)}
+        with mock.patch("builtins.print"):
+            out = self.run_source(gwa, gwa.GlobalWindAtlas, {f: "big.tif" for f in gwa.FILES.values()},
+                                  {"READS": [("ESP", 0, {"ceuta": (-9.0, 44.0, -8.5, 44.5)}), ("ESP", 1, box)],
+                                   "read_manifest": lambda _id: {}})
+        self.assertEqual({k: out[k] for k in ("vintage", "level", "step", "full_step", "height_m")},
+                         {"vintage": gwa.VINTAGE, "level": gwa.LEVEL, "step": 0.5, "full_step": 0.0025, "height_m": 100})
+        names = [w["name"] for w in out["windows"]]
+        self.assertEqual(names, ["ceuta (ESP, level 0)", "spain (ESP, level 1)"])
+        w = out["windows"][1]
+        self.assertEqual({k: w[k] for k in ("lon0", "lat0", "dlon", "dlat", "width", "height")},
+                         {"lon0": -9.0, "lat0": 45.0, "dlon": 0.5, "dlat": 0.5, "width": 8, "height": 6})
+        self.assertTrue(all(v is None or round(v, 2) == v for v in w["values"]))  # rounded to 0.01 m/s
+
+    def test_pvgis_interim(self):
+        from pipeline.sources.es import pvgis_irradiacion as pv
+
+        out = self.run_source(pv, pv.PvgisIrradiacion, {pv.FILE: "strips.tif"},
+                              {"WINDOWS": {"peninsula": (-18.9, 26.4, -16.6, 29.4)}})
+        self.assertEqual({k: out[k] for k in ("period", "radiation_db", "step", "level")},
+                         {"period": [2005, 2023], "radiation_db": "PVGIS-SARAH3", "step": 0.5, "level": 0})
+        w = out["windows"][0]
+        self.assertEqual((w["name"], w["width"], w["height"]), ("peninsula", 5, 7))
+        self.assertEqual(w["values"][:3], [102, 104, 104])  # 102.5 → 102, 103.5 → 104: whole kWh/m², Python's round
+        self.assertEqual(w["values"][15:20], [None] * 5)  # −9999 is null
+
+
+class LatticeTest(unittest.TestCase):
+    """spain_lattice.land_points on a row of four hexes (the last at sea) under one municipality that stops halfway."""
+
+    class Identity:
+        def __call__(self, lon, lat):
+            return lon, lat
+
+        def inverse(self, x, y):
+            return x + 1000, y  # stands in for the Canary inset's shift: points carry the real lon/lat
+
+    def test_points_carry_their_real_position_and_municipality(self):
+        from pipeline.build.spain_lattice import land_points
+        from pipeline.core.hexgrid import HexGrid
+
+        grid = HexGrid(radius=countries.COUNTRIES["es"].hex_radius_km, cols=4, rows=1)
+        edge = grid.center(1, 0)[0]
+        munis = [{"rings": [[[-100, -100], [edge, -100], [edge, 100], [-100, 100]]]}]
+        pts = land_points([0, 0, 0, -1], self.Identity(), grid, munis)
+        self.assertEqual(sorted(pts), [0, 1, 2])  # the sea hex has none
+        self.assertEqual({len(p) for p in pts.values()}, {84})
+        self.assertTrue(all(k == 0 for _, _, k in pts[0]))
+        self.assertTrue(all(k == -1 for _, _, k in pts[2]))
+        self.assertTrue(0 < sum(k == 0 for _, _, k in pts[1]) < 84)
+        cx = grid.center(0, 0)[0]
+        self.assertTrue(all(abs(lon - 1000 - cx) < 6 for lon, _, _ in pts[0]))
+
+
+class LensesTest(unittest.TestCase):
+    def test_lattice_mean_counts_land_points_with_a_value_only(self):
+        win = window(0.0, 1.0, 0.5, 2, [4.0, 6.0, None, 10.0])  # 2 × 2 pixels of 0.5°
+        points = {0: [(0.1, 0.9, 0), (0.6, 0.9, 0), (0.1, 0.4, 0), (0.6, 0.4, -1)],  # NaN pixel and a sea point
+                  1: [(0.1, 0.4, 0), (5.0, 5.0, 0)],  # a null pixel and a point off the raster
+                  2: [(0.6, 0.9, 3)]}
+        self.assertEqual(sr.lattice_mean(points, [win], 4, 2), [5.0, None, 6.0, None])
+        self.assertEqual(sr.lattice_mean({0: [(0.1, 0.9, 0), (0.6, 0.9, 0)], 1: [(0.1, 0.9, 0), (0.1, 0.9, 0),
+                                                                                  (0.6, 0.9, 0)]}, [win], 2, 0),
+                         [5, 5])  # whole numbers; 14 / 3 = 4.67 → 5
+
+    def test_the_first_window_with_a_value_wins(self):
+        fine = window(0.0, 1.0, 0.5, 2, [None, 7.0, None, None])
+        coarse = window(0.0, 1.0, 1.0, 1, [3.0])
+        at = sr.sampler([fine, coarse])
+        self.assertEqual((at(0.6, 0.9), at(0.1, 0.9), at(1.5, 0.5)), (7.0, 3.0, None))
+
+    def test_installed_sums_renewables_with_biomass_and_offshore(self):
+        plants = [plant("Las Majas Wind Farm", "wind", 48), plant("Gasset Solar Farm", "solar", 258),
+                  plant("Biomasa X", "biomass", 50), plant("Embalse", "hydro", 30), plant("Bombeo", "pumped_storage", 900),
+                  plant("Bateria", "battery", 20), plant("Ciclo", "gas", 400), plant("Mar", "wind", 5, offshore=True),
+                  plant("Lejos", "solar", 1)]
+        cells = {"Las Majas Wind Farm": 0, "Gasset Solar Farm": 0, "Biomasa X": 1, "Embalse": 1, "Mar": 2}
+        renew = sr.renewable_plants(plants)
+        self.assertEqual([p["name"] for p in renew],
+                         ["Las Majas Wind Farm", "Gasset Solar Farm", "Biomasa X", "Embalse", "Mar", "Lejos"])
+        calls = []
+
+        def by_name(p):
+            def f(lon, lat, rings=1):
+                calls.append((p["name"], rings))
+                return 0, 0, cells.get(p["name"], -1)
+            return f
+        placed, off = [], []
+        for p in renew:
+            got, gone = sr.place_plants([p], by_name(p))
+            placed += got
+            off += gone
+        self.assertEqual([p["name"] for p in off], ["Lejos"])
+        self.assertIn(("Mar", sr.OFFSHORE_RINGS), calls)  # an offshore plant reaches OFFSHORE_RINGS rings at once
+        self.assertEqual([c for c in calls if c[0] == "Lejos"], [("Lejos", 1), ("Lejos", sr.OFFSHORE_RINGS)])
+        out = sr.installed(placed, owner=[0, 0, 0, 1, 1, -1], provinces=["50", "35"])
+        self.assertEqual(out["values"], [306.0, 80.0, 5.0, None, None, None])  # 48 + 258; 50 + 30; then Canary hexes
+        self.assertEqual([[out["names"][k]["es"] for k in ks] for ks in out["labels"][:3]],
+                         [["Planta solar Gasset (solar, 258 MW)", "Parque eólico Las Majas (eólica, 48 MW)"],
+                          ["Biomasa X (biomasa, 50 MW)", "Embalse (hidráulica, 30 MW)"], ["Mar (eólica, 5 MW)"]])
+        self.assertEqual(out["names"][0]["en"], "Las Majas Wind Farm (wind, 48 MW)")
+        self.assertEqual(sr.by_fuel(placed), {"biomass": (1, 50.0), "hydro": (1, 30.0), "solar": (1, 258.0),
+                                              "wind": (2, 53.0)})
+
+    def test_canary_hex_null_only_without_a_plant(self):
+        placed = [(plant("Granadilla", "wind", 12.5, source="osm"), 1)]
+        out = sr.installed(placed, owner=[0, 0, 1], provinces=["38", "28"])
+        self.assertEqual(out["values"], [None, 12.5, 0])
+
+    def test_lens_contract(self):
+        gwa = {"height_m": 100}
+        pvgis = {"period": [2005, 2023]}
+        data = {"values": [1.0], "names": ["x"], "labels": [[0]]}
+        totals = {f: (1, 1000.0) for f in sr.RENEWABLE}
+        lenses = [sr.wind_lens(gwa, [5.0]), sr.solar_lens(pvgis, [1800]), sr.power_lens(data, totals)]
+        self.assertEqual([l["id"] for l in lenses], list(sr.LENSES))
+        for l in lenses:
+            self.assertEqual((l["group"], bool(l["note"]), bool(l["emoji"])), ("energy", True, True))
+            for k in ("name", "unit", "description", "note"):
+                self.assertEqual(set(l[k]), {"es", "en"}, (l["id"], k))
+        wind, sun, power = lenses
+        self.assertEqual((wind["format"], wind["decimals"], wind["scale"], wind["higher_is"]), ("float", 1, "linear", "good"))
+        self.assertEqual((sun["format"], sun["scale"], "decimals" in sun), ("int", "linear", False))
+        self.assertEqual((power["format"], power["scale"], power["higher_is"], power["touch_details"]),
+                         ("float", "log", "neutral", True))
+        self.assertIn("1173", power["null_label"]["es"])
+        self.assertIn("33,3 GW", power["description"]["es"])  # REE: 22.1 % of 150.8 GW
+        self.assertIn(str(sr.CLUSTER_MIN["wind"]), power["description"]["en"])
+        self.assertTrue(wind["null_label"])
+
+
+class CheckTest(unittest.TestCase):
+    """spain_renewables.check on a toy map: three land hexes of Zaragoza, one of Las Palmas, one sea hex."""
+
+    OWNER = [0, 0, 0, 1, -1]
+    STATES = ["50", "35"]
+    PLANTS = [plant("Las Majas", "wind", 48), plant("Solar", "solar", 10), plant("Ciclo", "gas", 400)]
+
+    def lenses(self, **over):
+        values = {"wind_speed": [7.1, 6.0, 5.5, 8.0, None], "solar_ghi": [1700, 1720, 1690, 2100, None],
+                  "renewables_mw": [48.0, 10.0, 0, None, None]}
+        values.update(over)
+        return [{"id": k, "group": "energy", "format": sr.LENSES[k]["format"], "note": "n", "values": v}
+                for k, v in values.items()]
+
+    def run_check(self, lenses, plants=None):
+        world = {"owner": self.OWNER, "states": self.STATES, "county": [0, 0, 0, 1, -1], "counties": ["50297", "35016"]}
+        interims = {"_world": world, "power_plants_es": {"plants": plants or self.PLANTS},
+                    "siane": {"municipalities": [{"geoid": "50297", "name": "Zaragoza"},
+                                                 {"geoid": "35016", "name": "Las Palmas"}]}}
+        cells = {"Las Majas": 0, "Solar": 1}
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "lenses.json").write_text(json.dumps({"lenses": lenses}))
+            with mock.patch.object(sr, "load_interim", interims.__getitem__), \
+                    mock.patch.object(sr, "Placer", lambda w: lambda lon, lat, rings=1: (0, 0, -1)), \
+                    mock.patch.object(sr, "place_plants", lambda ps, place: (
+                        [(p, cells[p["name"]]) for p in ps if p["name"] in cells],
+                        [p for p in ps if p["name"] not in cells])), \
+                    mock.patch.object(sr, "pinned_files", lambda: []), \
+                    mock.patch.object(sr, "active", lambda: countries.COUNTRIES["es"]):
+                return sr.check(d)
+
+    def levels(self, out):
+        return [level for level, _ in out]
+
+    def test_pass_with_its_notes(self):
+        out = self.run_check(self.lenses())
+        self.assertEqual(self.levels(out), ["PASS", "NOTE", "NOTE", "NOTE", "NOTE"], out)
+        self.assertIn("windiest hexes Las Palmas 8.0, Zaragoza 7.1", out[1][1])
+        self.assertIn("with installed capacity 0, without 1", out[4][1])
+
+    def test_fail_cases(self):
+        cases = {
+            "lens solar_ghi missing": [l for l in self.lenses() if l["id"] != "solar_ghi"],
+            "wind outside": self.lenses(wind_speed=[7.1, 16.0, 5.5, 8.0, None]),
+            "irradiation outside": self.lenses(solar_ghi=[1700, 900, 1690, 2100, None]),
+            "without irradiation": self.lenses(solar_ghi=[1700, None, 1690, 2100, None]),
+            "≠ Σ placed plants": self.lenses(renewables_mw=[48.0, 12.0, 0, None, None]),
+            "outside the Canary Islands": self.lenses(renewables_mw=[48.0, 10.0, None, None, None]),
+            "format": [{**l, "format": "int"} if l["id"] == "wind_speed" else l for l in self.lenses()],
+        }
+        for msg, lenses in cases.items():
+            with self.subTest(msg):
+                out = self.run_check(lenses)
+                self.assertEqual(self.levels(out)[0], "FAIL", out)
+                self.assertTrue(any(msg in m for _, m in out), out)
+        out = self.run_check(self.lenses(), plants=self.PLANTS + [plant("Perdida", "solar", 3)])
+        self.assertTrue(any("off the map" in m for _, m in out), out)
+
+    def test_too_many_hexes_without_wind(self):
+        with mock.patch.object(sr, "MAX_NULL_WIND", 0):
+            out = self.run_check(self.lenses(wind_speed=[7.1, None, 5.5, 8.0, None]))
+        self.assertTrue(any("without wind" in m for _, m in out), out)
+
+    def test_us_map_has_no_energy_check(self):
+        with mock.patch.object(sr, "active", lambda: countries.COUNTRIES["us"]):
+            self.assertEqual(sr.check("/nowhere"), [])
+
+
+class PowerAndResourcesTest(unittest.TestCase):
+    def test_solid_biomass_is_kept_and_the_map_does_not_show_it(self):
+        from pipeline.build.spain_resources import RANK, type_of
+        from pipeline.sources.es.power import ppm_fuel
+
+        self.assertEqual(ppm_fuel({"Fueltype": "Solid Biomass", "Technology": "Steam Turbine"}), "biomass")
+        self.assertEqual(ppm_fuel({"Fueltype": "Hydro", "Technology": "Pumped Storage"}), "pumped_storage")
+        self.assertNotIn(type_of("biomass"), RANK)  # resources.json and the provinces' energy stay as they were
+
+    def test_regional_plant_names_in_spanish(self):
+        from pipeline.build.spain_resources import plant_name
+
+        self.assertEqual(plant_name("Community Of Madrid Solar")["es"], "Comunidad de Madrid Solar")
+        self.assertEqual(plant_name("Northwest Coast Solar")["es"], "Costa Noroeste Solar")
+        self.assertEqual(plant_name("Northwest Coast Solar")["en"], "Northwest Coast Solar")
+
+
+if __name__ == "__main__":
+    unittest.main()

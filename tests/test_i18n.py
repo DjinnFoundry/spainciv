@@ -342,6 +342,10 @@ class SpanishDataTest(unittest.TestCase):
         "National Centers for Environmental Information",  # the NOAA office that publishes ETOPO
         "Institute for the Study of the Ancient World",  # Pleiades' publisher (NYU)
         "power=plant",  # the OpenStreetMap tag
+        # the wind atlas, the DTU department that makes it, and the article and journal its credit asks to cite
+        "The Global Wind Atlas", "Global Wind Atlas", "DTU Wind and Energy Systems",
+        "Bulletin of the American Meteorological Society",
+        "North Kinesis Enerji",  # the Turkish company a wind farm in powerplantmatching is named after
         "Powered by MITRAMS",  # the credit the NAP's licence asks for, word for word
         "Alma Mater Museum",  # the museum of the Archdiocese of Zaragoza is called so
         # Museums that Wikidata names only in English (or in English before Catalan, Galician or Basque, the label

@@ -22,13 +22,14 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from ..core.geo import LambertAzimuthalEllipsoid, Shape, ShapeIndex
+from ..core.geo import LambertAzimuthalEllipsoid
 from ..core.hexgrid import HexGrid
 from ..core.lang import Text, and_list, nor_list, tr
 from ..core.store import load_interim
 from ..countries import active
 from ..sources.es.especies import SPECIES
 from ..sources.es.provinces import COMMUNITY_NAMES, COMMUNITY_OF
+from .spain_lattice import STEP_KM, land_points
 from .world import hex_lattice
 
 SOURCES = ["bdn_especies", "miteco_censos_fauna"]
@@ -81,27 +82,21 @@ def cell_code(x: float, y: float) -> str:
     return f"10kmE{int(x // 10000)}N{int(y // 10000)}"
 
 
-def cell_codes(owner: list[int], proj, grid: HexGrid, municipalities: list[dict], laea=None
-               ) -> tuple[dict[int, Counter], int]:
+def cell_codes(owner: list[int], proj, grid: HexGrid, municipalities: list[dict], laea=None,
+               points: dict[int, list[tuple[float, float, int]]] | None = None) -> tuple[dict[int, Counter], int]:
     """For each land hex, how many of its lattice points (1 km apart) fall in each (EEA 10 km square, community of the
-    municipality the point is in, None outside every municipality); and the number of points per hex."""
+    municipality the point is in, None outside every municipality); and the number of points per hex. `points` are
+    spain_lattice.land_points, computed here when not given."""
     laea = laea or LambertAzimuthalEllipsoid()
-    index = ShapeIndex([Shape([[proj(lon, lat) for lon, lat in r] for r in m["rings"]]) for m in municipalities],
-                       cell_km=20)
+    points = land_points(owner, proj, grid, municipalities) if points is None else points
     community = [COMMUNITY_OF.get(m["state_fips"]) for m in municipalities]
-    lattice = hex_lattice(grid.radius, 1.0)
     out = {}
-    for i, o in enumerate(owner):
-        if o < 0:
-            continue
-        cx, cy = grid.center(*grid.col_row(i))
+    for i, pts in points.items():
         counts: Counter = Counter()
-        for ox, oy in lattice:
-            x, y = cx + ox, cy + oy
-            k = index.locate(x, y)
-            counts[cell_code(*laea(*proj.inverse(x, y))), community[k] if k >= 0 else None] += 1
+        for lon, lat, k in pts:
+            counts[cell_code(*laea(lon, lat)), community[k] if k >= 0 else None] += 1
         out[i] = counts
-    return out, len(lattice)
+    return out, len(hex_lattice(grid.radius, STEP_KM))
 
 
 def shares(codes: dict[int, Counter], points: int, cells: set[str], size: int) -> list[float | None]:
@@ -203,14 +198,15 @@ def fauna_lens(name: str, sp: dict, period: list[int], values: list, census: dic
     }
 
 
-def lenses(world: dict, proj, grid: HexGrid, municipalities: list[dict], laea=None) -> list[dict]:
+def lenses(world: dict, proj, grid: HexGrid, municipalities: list[dict], laea=None, points=None) -> list[dict]:
     """One lens per species, in the order of LENSES. Fails if a species has more than MAX_UNMATCHED of its squares on
     no land hex (a projection or grid mismatch, not border squares abroad). `municipalities` (siane) give each point
-    its community; `laea` replaces EPSG:3035 in tests."""
+    its community; `laea` replaces EPSG:3035 in tests; `points` are spain_lattice.land_points when the caller has
+    them."""
     same_species(LENSES, SPECIES)
     data, censuses = load_interim("bdn_especies"), load_interim("miteco_censos_fauna")["censuses"]
     owner = world["owner"]
-    codes, points = cell_codes(owner, proj, grid, municipalities, laea)
+    codes, per_hex = cell_codes(owner, proj, grid, municipalities, laea, points)
     seen = {code for counts in codes.values() for code, _ in counts}
     out = []
     for name in LENSES:
@@ -223,8 +219,8 @@ def lenses(world: dict, proj, grid: HexGrid, municipalities: list[dict], laea=No
         if len(unmatched) > MAX_UNMATCHED * len(cells):
             raise RuntimeError(f"{name}: {len(unmatched)} of {len(cells)} squares touch no land hex: is the cell lookup "
                                f"still EPSG:3035?")
-        values = shares(codes, points, cells, len(owner))
-        out.append(fauna_lens(name, {**sp, "points": points}, data["period"], values, censuses.get(name),
+        values = shares(codes, per_hex, cells, len(owner))
+        out.append(fauna_lens(name, {**sp, "points": per_hex}, data["period"], values, censuses.get(name),
                               reached(codes, cells)))
     return out
 
