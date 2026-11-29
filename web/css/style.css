@@ -299,6 +299,33 @@ button.dk-item:hover, .dk-item[aria-current] { background: rgba(90,74,36,.3); }
 .fc-group h3 i { width: 11px; height: 11px; border-radius: 2px; flex: none; }
 .fc-undated { margin: 14px 0 0; font-size: 12px; }
 
+/* ---------- what's new in the data (ext/novedades), in the left dock ---------- */
+.nv-btn { position: relative; }
+.nv-dot { position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: #e0873a; box-shadow: 0 0 0 1.5px var(--panel); }
+.nv-dock { padding: 12px 16px 18px; font-size: 13px; line-height: 1.4; }
+.nv-intro { margin: 6px 0 10px; font-size: 12px; color: var(--ink-dim); }
+.nv-list { list-style: none; margin: 0; padding: 0; }
+.nv-card { border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px 8px; margin-bottom: 8px; background: var(--panel-2); }
+.nv-card[aria-current] { border-color: var(--gold-bright); }
+.nv-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-bottom: 4px; font-size: 11px; }
+.nv-period { color: var(--ink-dim); }
+.nv-new, .nv-tag { padding: 0 6px; border-radius: 8px; border: 1px solid rgba(201,164,92,.5); }
+.nv-new { color: #1a1408; background: var(--gold-bright); border-color: var(--gold-bright); }
+.nv-tag { color: var(--ink-dim); }
+.nv-head, .nv-line { display: block; width: 100%; padding: 2px 4px; margin: 0 -4px; background: none; border: none; border-radius: 3px; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; }
+button.nv-head, button.nv-line { cursor: pointer; }
+button.nv-head:hover, button.nv-line:hover { background: rgba(90,74,36,.3); }
+.nv-title { font-family: var(--serif); font-size: 14px; font-weight: normal; color: var(--gold-bright); }
+.nv-lines { list-style: none; margin: 4px 0 0; padding: 0; font-size: 12px; }
+.nv-lines .nv-line { padding-left: 14px; text-indent: -10px; }
+.nv-lines .nv-line::before { content: "· "; color: var(--ink-dim); }
+.nv-src { margin: 6px 0 0; font-size: 11px; color: var(--ink-dim); overflow-wrap: anywhere; }
+.nv-open { margin-top: 6px; }
+.nv-how { margin: 12px 0 0; font-size: 12px; color: var(--ink-dim); }
+.nv-how summary { cursor: pointer; color: var(--gold-bright); }
+.nv-how ul { margin: 6px 0 0; padding-left: 16px; }
+@media (max-width: 700px) { .nv-dock { padding-top: 18px; } }
+
 /* ---------- a lens panel's colour key (app/lensPanel.js panelKey): phones only, where the sheet covers the legend ---------- */
 .pk-key { margin: 12px 0 0; }
 .pk-cap { display: block; margin-bottom: 3px; font-size: 11px; color: var(--ink-dim); } /* the label of the key */
