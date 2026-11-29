@@ -305,6 +305,44 @@ shows (`DIGITS`: 0.173 is "17,3 %"), so a tooltip and the zones never disagree. 
 
 Icons `l-oldest-old`, `l-centenarians`, `l-life-65` and `g-longevity` (the zones lens takes it through `ALIASES`).
 
+**Spain's election lenses** (group `government`, last of Spain's groups; `pipeline/build/spain_elecciones.py`,
+DECISIONS E121–E123). One Congreso election at a time: `lenses.json` holds the **latest** election's values and the
+selector (`web/js/ext/elecciones`) swaps them. Each municipality's votes, census and voters are spread over its hexes
+with the Padrón weights of `spread_population`, after the municipalities that changed since the election are joined to
+today's (`ine_alteraciones`). All three have `source: "infoelectoral"`, `also_sources: ["ine_alteraciones"]`,
+`touch_details`, `election_date` (the ISO date of the election the values are of), `null_label` (the Ministry's file
+has no data for the hex's municipalities) and a `heading` "… · generales de julio de 2023".
+
+| id | format | unit | higher_is | notes |
+|---|---|---|---|---|
+| `elecciones` | `category` | list with most votes | `neutral` | argmax of the lists' summed votes, lists counted with their national head (file 03); `categories` = every party of `pipeline/sources/es/data/partidos.csv` that leads some hex in some election, in the CSV's order, then `empate` (an exact tie, grey); `hide_empty`; `note`: the colours are a convention (Wikipedia's party colour table) |
+| `participacion` | `pct`, `decimals` 1 | voters ÷ census, residents in Spain | `neutral` | Σ (list + blank + null votes) ÷ Σ census at the count, CER only; `national` = Spain's CER turnout (0.7041 in 2023); `note`: with CERA (66.6 %); fixed `domain` (2nd–98th percentile of every election's hexes pooled) and `scale_text` |
+| `fragmentacion` | `float`, `decimals` 1 | effective parties | `neutral` | Laakso–Taagepera 1 ÷ Σ pᵢ² over the lists' votes; `national` from file 08's national rows; fixed `domain` and `scale_text` like `participacion` |
+
+Icons `l-ballot`, `l-turnout`, `l-fragment` and `g-government`.
+
+**`elecciones.json`** (Spain, same builder; loaded by `web/js/ext/elecciones` the first time one of the three lenses
+opens): `{"vintage": "2023-07-23", "parties": [{id, name, color, description}] (= the categories of `elecciones`, same
+order; `name` the siglas as the Ministry writes them, `description` the full name of the latest list with them),
+"domains": {"participacion": [lo, hi], "fragmentacion": [lo, hi]}, "elections": [{"id": "2023-07", "date": "2023-07-23",
+"kind": "congreso", "official": true (the file's own S/N flag), "file": "02202307_MUNI.zip", "last_modified" (the
+server's, the update date the licence asks to give), "lists": [{siglas, name, party: index into parties | null}] (one per
+national head with votes, most voted nationally first), "national": {census_cer, voters_cer, turnout_cer (Σ of the
+municipal rows), census, voters, turnout (file 07's national row, with CERA), fragmentation, top: [{list, votes, share
+(of lists + blank)}] (file 08, the 5 with most votes)}, "coverage": {municipalities, units, merged: [{into, name, codes,
+names}], left_out: [{code, name, census}], no_result: [{code, name}], mismatch: {municipalities, votes} (file 06 against
+file 05), over_census: [{code, name, census, voters}] (rows with more voters than census, kept as the file has them)}}]}`,
+oldest first; the last is the lenses' election.
+
+**`elecciones_votos.json`** (Spain, same builder; loaded in the background right after `elecciones.json`):
+`{"vintage", "elections": [{"id", "winner": [category index | null per cell], "turnout": [0–1+, 3 dp | null],
+"fragmentation": [2 dp | null], "top": [[[list index, share of the valid vote], … up to 3] | null per cell]}]}`, in the
+order of `elecciones.json`. Both files' `.en.json` overlays carry the tie's English name and nothing else. `check`
+fails when the latest election is not the lenses' values, a per-cell array has another length, a value is out of range,
+an election leaves more than 0.5 % of its census off the map, a hex is over 100 % turnout without a municipality with
+more voters than census, or an official file's municipal voters pass its national row (a NOTE for the files flagged not
+official, 1977–1996); it lists what each election leaves out in a NOTE.
+
 **`personajes.json`** (Spain, `pipeline/build/spain_personajes.py`; the `names_from` file of `great_people` and
 `great_people_kind`, and the timeline's people): `{"vintage", "categories": [{id, name, color}] (the categorical lens's),
 "timeline": {"until": 2026, "max_life": 122, "approximate": 113, "longer": 31, "left_out": {"no_birth", "no_death",
@@ -1064,7 +1102,10 @@ tooltip on a touch or pen tap, e.g. `#lens=rail_madrid`; the rules without canva
 through time, only where the data has `personajes.json` and both great people lenses: lenses `great_people_year` and
 `great_people_year_kind`, overlay `timeline-dots`, mode `timeline`, hash key `anio` with the year as people write it,
 a minus for BC and no year 0, e.g. `#lens=great_people_year&anio=1000` or `anio=-201` (201 BC); no `anio`, or one
-that is not a year, opens at `timeline.until`; the year rules are in `ext/timeline/lifespan.js`).
+that is not a year, opens at `timeline.until`; the year rules are in `ext/timeline/lifespan.js`) and `elecciones` (the
+general elections, only where the data has `elecciones.json` and the three election lenses: mode `elecciones`, hash key
+`eleccion` with the election's month, e.g. `#lens=elecciones&eleccion=1982-10`; no key, or one that is not an election,
+opens the latest, and closing the panel puts the latest back; the rules are in `ext/elecciones/model.js`).
 `app/flyToCells.js` is the helper the fiesta calendar, the timeline and a lens's `fly_to` list use: highlight some hexes and fit them in
 the view.
 The calendar and the climate share one month (`ext/month.js`, hash key

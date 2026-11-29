@@ -6,6 +6,17 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- Grupo de lentes **Gobierno** con las elecciones generales al Congreso de 1977 a 2023, una a una: la **candidatura
+  más votada** en cada hexágono, la **participación** de los residentes en España (2023: 70,4 %; con los del
+  extranjero, 66,6 %) y la **fragmentación del voto** en partidos efectivos (España, 4,1 en 2023). El panel elige la
+  elección, pasa de una a otra o las recorre una a una, y da las cinco candidaturas con más votos, si los datos son
+  oficiales (desde 2000) y qué municipios del fichero no llegan al mapa. Los resultados son los del Ministerio del
+  Interior por municipio, repartidos entre los hexágonos como la población y llevados a los municipios de hoy con los
+  cambios de municipio del INE. Los colores de las listas son una convención, de la tabla de Wikipedia. Los ficheros
+  del Ministerio se descargaron con un navegador (su servidor no deja pasar a los programas) y quedan fijados por su
+  SHA-256 (E121-E123, A40, F50, F51).
+- «Adivina el hexágono»: la pista 2 da la participación en las últimas generales cuando el hexágono se aleja 10
+  puntos o más de la de España. Los días ya fijados no cambian (E124).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en

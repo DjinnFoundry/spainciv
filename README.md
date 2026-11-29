@@ -40,6 +40,10 @@ lists the public data behind the map.
   famous people by birthplace (Wikidata), with a year control that shows who was alive;
   Fiestas de Interés Turístico, bars per inhabitant (OpenStreetMap), tourist dwellings (INE) and this map's own
   party index.
+- **Elections**: the list with most votes, turnout and vote fragmentation (effective number of parties) in every
+  Congreso general election from 1977 to 2023, by municipality from the Ministerio del Interior and spread over the
+  hexes like the population, with an election selector and a one-by-one play
+  ([#lens=elecciones&eleccion=1982-10](https://spainciv.djinnfoundry.com/#lens=elecciones&eleccion=1982-10)).
 - **Reservoirs**: the water in each basin week by week since 1988, from the Boletín Hidrológico (MITECO), with a ring
   per reservoir, the series' lowest and highest weeks and a year-by-year play
   ([#lens=embalses](https://spainciv.djinnfoundry.com/#lens=embalses&semana=1995-11-07)).

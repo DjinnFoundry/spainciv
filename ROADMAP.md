@@ -11,7 +11,11 @@ decisiones que salgan van a `DECISIONS.md`.
 
 Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por mecánica, siete familias en paralelo:
 
-- **Gobierno:** elecciones por municipio (Ministerio del Interior); satisfacción ciudadana (CIS por comunidad).
+- **Gobierno:** satisfacción ciudadana (CIS por comunidad). Elecciones: hechas las generales al Congreso
+  (E121-E124); quedan las europeas de 2024 (mismo formato, una sola circunscripción), la decisión de David sobre
+  1977-1982 (E123), el voto de los residentes en el extranjero, que el Ministerio no reparte por municipios, los 114
+  municipios que faltan en el fichero de 1982, los ficheros anteriores a 2000 marcados como no oficiales y un cruce de
+  municipios que no tiene en cuenta las transferencias de término entre municipios que siguen existiendo.
 - **Economía:** recaudación e impuestos por municipio (AEAT, Hacienda); mercado de trabajo y salarios (EPA, AEAT);
   valor del suelo (Catastro).
 - **Recursos:** cultivos (MAPA); ganadería (censo agrario); potencial renovable (viento y sol, IDAE).
