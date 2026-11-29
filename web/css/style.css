@@ -818,3 +818,5 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
   .yr-total > b { font-size: 30px; }
   .yr-row { padding: 7px 8px; }
 }
+/* the air lenses' panel (web/js/ext/aire): three pollutant tabs on one row */
+.ai-tabs { grid-template-columns: repeat(3, 1fr); }
