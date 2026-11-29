@@ -47,7 +47,11 @@ PLANT_KINDS = [(re.compile(r"^(.+?) Wind(?: Farm)?\b(?: Spain)?"), "Parque eóli
                (re.compile(r"^(.+?) (?:Thermosolar|Csp Solar) Farm\b(?: Spain)?"), "Central termosolar {}"),
                (re.compile(r"^(.+?)(?: Solar)? Solar (?:Farm|Park|Photovoltaic)\b(?: Spain)?"), "Planta solar {}")]
 EXONYMS = {"Castile La Mancha": "Castilla-La Mancha", "Castile Leon": "Castilla y León", "Andalusia": "Andalucía",
-           "Aragon": "Aragón", "Seville": "Sevilla"}
+           "Aragon": "Aragón", "Seville": "Sevilla",
+           # GEM's regional names of small solar plants, which the renewable capacity lens lists (Costa Noroeste is
+           # the comarca of Cádiz where its two plants are)
+           "Autonomous Community Of The Basque Country": "País Vasco", "Community Of Madrid": "Comunidad de Madrid",
+           "Bay Of Cadiz": "Bahía de Cádiz", "Northwest Coast": "Costa Noroeste"}
 TYPE_OF = {"coal": "coal_plant", "gas": "gas_plant", "oil": "oil_plant"}
 MINE_SRC = "igme_minas"
 MINE_RULE = tr(

@@ -495,7 +495,33 @@ SOURCES = {
         "JRC y otros registros), con su combustible, potencia, ubicación y años de entrada y de cierre, fijado a un "
         "commit. No tiene ninguna central en Canarias, así que esas salen de los objetos power=plant de OpenStreetMap "
         "que declaran su potencia.",
-        "used_for": ["Centrales del mapa (recursos)"],
+        "used_for": ["Centrales del mapa (recursos)", "Lente de potencia renovable"],
+    },
+    "global_wind_atlas": {
+        "title": "Global Wind Atlas 4.0: velocidad media del viento a 100 m, España (y el fichero de Marruecos para Ceuta "
+        "y Melilla)",
+        "publisher": "DTU Wind and Energy Systems (Universidad Técnica de Dinamarca), con el Grupo Banco Mundial (ESMAP)",
+        "license": "CC BY 4.0",
+        "description": "Velocidad media del viento modelada a 100 m del suelo, en m/s, del fichero del atlas para España "
+        "(0,0025°, unos 250 m), con el fichero para Marruecos en las partes de Ceuta y Melilla que el de España deja "
+        "vacías. El mapa lee la vista de 1 km que trae el fichero (Ceuta y Melilla, a resolución completa) y la "
+        "promedia en la tierra de cada hexágono. Es un modelo de la media "
+        "a largo plazo a la altura del buje: no descuenta zonas protegidas ni suelo urbano. Crédito, como piden las "
+        "condiciones de uso del atlas: datos obtenidos del Global Wind Atlas versión 4.0, una aplicación web gratuita "
+        "que desarrolla, posee y opera la Universidad Técnica de Dinamarca (DTU), publicada con el Grupo Banco Mundial, "
+        "con datos de Vortex y financiación del Energy Sector Management Assistance Program (ESMAP); referencia: Davis "
+        "y otros, The Global Wind Atlas, Bulletin of the American Meteorological Society 104 (8), E1507-E1525, 2023, "
+        "doi:10.1175/BAMS-D-21-0075.1.",
+        "used_for": ["Lente de viento", "Consejero de energía: viento, sol y potencia por provincia"],
+    },
+    "pvgis_irradiacion": {
+        "title": "PVGIS 5.3: irradiación solar anual media sobre un plano horizontal, 2005-2023 (PVGIS-SARAH3)",
+        "publisher": "Comisión Europea, Centro Común de Investigación (PVGIS © Unión Europea, 2001-2026)",
+        "license": "CC BY 4.0 (DOI 10.2905/JRC.A6GJ5R0)",
+        "description": "Irradiación global horizontal media de un año, en kWh/m², calculada por PVGIS con la serie de "
+        "satélite SARAH-3 de 2005-2023, en una rejilla de 0,05° (unos 5 km), solo en tierra. Es irradiancia de "
+        "satélite, no horas de sol de estación. El mapa la promedia en la tierra de cada hexágono.",
+        "used_for": ["Lente de irradiación solar", "Consejero de energía: viento, sol y potencia por provincia"],
     },
     "igme_minas": {
         "title": "Minas activas en 2019 (Estadística Minera de España, IGME), situadas con los yacimientos del BDMIN",

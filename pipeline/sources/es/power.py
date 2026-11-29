@@ -14,9 +14,10 @@ PPM_COMMIT = "2889ad9d1754a7ee4368b9282d7af835bf572ca2"
 PPM_URL = f"https://raw.githubusercontent.com/PyPSA/powerplantmatching/{PPM_COMMIT}/powerplants.csv"
 PPM_FILE = "powerplants.csv"
 YEAR = 2026  # a unit with DateOut in or before this year is retired; one with DateIn after it is not built yet
-# powerplantmatching (Fueltype, Technology) → our fuel. Anything else (biomass, waste, heat or hydrogen storage) is left out.
+# powerplantmatching (Fueltype, Technology) → our fuel. Anything else (waste, heat or hydrogen storage) is left out.
+# Biomass is kept for the renewable capacity lens; the map's resources (spain_resources.RANK) do not show it.
 PPM_FUEL = {"Nuclear": "nuclear", "Hard Coal": "coal", "Lignite": "coal", "Natural Gas": "gas", "Oil": "oil",
-            "Wind": "wind", "Solar": "solar", "Battery": "battery"}
+            "Wind": "wind", "Solar": "solar", "Battery": "battery", "Solid Biomass": "biomass"}
 OVERPASS = "https://overpass-api.de/api/interpreter?data="
 CANARIES_BBOX = (27.5, -18.3, 29.5, -13.3)  # south, west, north, east
 OSM_QUERY = (f'[out:json][timeout:90];nwr["power"="plant"]({",".join(map(str, CANARIES_BBOX))});out center tags;')
@@ -56,7 +57,7 @@ class PowerPlantsEs(Source):
         "registers), with its fuel, capacity, location and commissioning and retirement years, pinned to commit "
         f"{PPM_COMMIT[:9]}. It has no plant on the Canary Islands, so those come from OpenStreetMap's power=plant "
         "objects that state their capacity.",
-        used_for=["Power plants on the map (resources)"],
+        used_for=["Power plants on the map (resources)", "Renewable capacity lens"],
     )
 
     def fetch(self, force=False):
