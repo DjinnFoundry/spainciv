@@ -115,7 +115,7 @@ class LensesJsTest(unittest.TestCase):
               return [l.id, /<svg[^>]*>[\s\S]*<path/.test(g) || /class="emoji"[^>]*>(?!•<)[^<]+</.test(g)]; }));
         """, PRELUDE + SPAIN)
         ids = [i for i, _ in got]
-        for lens in ("density", "lynx", "fiestas_mes", "atardecer", "clima_temp", "clima_lluvia", "clima_heladas", "clima_sol",
+        for lens in ("density", "lynx", "fiestas_mes", "atardecer", "clima_temp", "clima_lluvia", "clima_heladas", "clima_noches", "clima_sol",
                      "embalses", "rail_madrid", "great_people_year", "great_people_year_kind"):
             self.assertIn(lens, ids)
         self.assertEqual([i for i, ok in got if not ok], [])

@@ -316,6 +316,25 @@ button.dk-item:hover, .dk-item[aria-current] { background: rgba(90,74,36,.3); }
 }
 .cl-tab:hover { color: var(--ink); }
 .cl-tab.on { color: var(--gold-bright); border-color: var(--gold); background: rgba(90,74,36,.35); }
+.cl-tab:disabled { opacity: .45; cursor: not-allowed; }
+/* the future mode's horizon and scenario rows, and the province's table of projections */
+.cl-horizon, .cl-scen { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; }
+.cl-scen[hidden] { display: none; }
+.cl-opt {
+  flex: 1 1 auto; padding: 4px 6px; background: none; border: 1px solid var(--line); border-radius: 4px; color: var(--ink-dim);
+  font: inherit; font-size: 12px; cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.cl-opt:hover { color: var(--ink); }
+.cl-opt.on { color: var(--gold-bright); border-color: var(--gold); background: rgba(90,74,36,.35); }
+.cl-hatch { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 12px; }
+.cl-hatch[hidden] { display: none; }
+.cl-ftable { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.cl-ftable caption { text-align: left; color: var(--ink-dim); padding-bottom: 3px; }
+.cl-ftable th, .cl-ftable td { padding: 2px 4px; text-align: right; border-bottom: 1px solid rgba(201,164,92,.12); vertical-align: top; }
+.cl-ftable th[scope="row"] { text-align: left; color: var(--ink-dim); font-weight: normal; }
+.cl-ftable thead th { color: var(--ink-dim); font-weight: normal; }
+.cl-ftable td small { display: block; color: var(--ink-dim); font-size: 10.5px; }
+.cl-ftable td.on { color: var(--gold-bright); background: rgba(90,74,36,.35); }
 .cl-sum { margin: 0 0 6px; color: var(--gold-bright); }
 .cl-rule { margin: 0 0 10px; font-size: 12px; }
 .cl-chart h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 14px 0 2px; font-family: var(--serif); font-size: 15px; font-weight: normal; color: var(--gold-bright); }

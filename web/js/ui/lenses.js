@@ -34,11 +34,22 @@ export function formatLensValue(lens, v) {
     case "clock": return clock(v);
     case "duration": return formatDuration(v);
     case "years": return t("core.lens.years", { n: fixed(v, lens.decimals ?? 1) });
-    // A lens with `decimals` writes every value with that many (the climate's "23,0 °C" next to "23,1 °C").
-    case "float": return (lens.decimals != null ? fixed(v, lens.decimals) : v < 10 ? fixed(v, 1) : compact(v)) + (lens.unit ? " " + lens.unit : "");
+    // A lens with `decimals` writes every value with that many (the climate's "23,0 °C" next to "23,1 °C"); a `signed`
+    // one (a change) writes "+" before a positive value and "−" before a negative one ("+2,6 °C", "−12 %").
+    case "float": {
+      const d = lens.decimals != null ? lens.decimals : null;
+      const body = lens.signed ? signed(v, d ?? 1) : d != null ? fixed(v, d) : v < 10 ? fixed(v, 1) : compact(v);
+      return body + (lens.unit ? " " + lens.unit : "");
+    }
   }
   if (lens.unit?.includes("$") || lens.unit?.includes("€")) return money(v);
   return (v < 10 ? fixed(v, 1) : compact(v)) + (perKm2(lens) ? t("core.lens.perKm2") : "");
+}
+
+// A change with its sign: "+2,6", "−0,4", and "0,0" without one when it rounds to zero.
+function signed(v, d) {
+  const body = fixed(Math.abs(v), d);
+  return (Number(Math.abs(v).toFixed(d)) === 0 ? "" : v > 0 ? "+" : "−") + body;
 }
 
 // A legend tick of a duration lens: whole and half hours ("2 h", "2,5 h"), minutes under an hour. Only when the five

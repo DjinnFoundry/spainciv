@@ -1,25 +1,28 @@
 // The climate of a month on the map, from clima.json (docs/DATA_CONTRACTS.md): each hex's value for a variable and a
 // month, and where that value comes from. No DOM, so tests/test_clima_js.py runs it in node.
 //
-// The four variables and where a land hex takes its value:
+// The five variables and where a land hex takes its value:
 //   temp   mean temperature, (tmax + tmin) / 2 of the hex's ROCIO grid means; a hex without them takes its province's
 //          AEMET normal (tmed)
 //   prec   the month's rain, the same way (the province's normal prec otherwise)
 //   frost  days with a minimum of 0 °C or less, on the grid only: no province figure exists, so no grid, no value
+//   tropical  days with a minimum above 20 °C (tropical nights), on the grid only, like frost; no station counts them
 //   sun    sunshine hours at the WMO stations that measure them, on the station's hex; every other hex has none and
 //          names its nearest station with sunshine instead (sunshine is never spread between stations)
 // Every hex also lists the stations on it with their own WMO normal for the variable.
 
-export const VARIABLES = ["temp", "prec", "frost", "sun"];
-export const LENS_ID = { temp: "clima_temp", prec: "clima_lluvia", frost: "clima_heladas", sun: "clima_sol" };
+export const VARIABLES = ["temp", "prec", "frost", "tropical", "sun"];
+export const LENS_ID = { temp: "clima_temp", prec: "clima_lluvia", frost: "clima_heladas", tropical: "clima_noches", sun: "clima_sol" };
+const GRID_ONLY = ["frost", "tropical"]; // no province figure: a hex without grid has no value
 // Colours keep the map's habit, dark for little and light for much; the temperature ramp diverges from blue to red.
 export const RAMPS = {
   temp: ["#2b3f8f", "#4f7fc4", "#9cc3df", "#f1ead2", "#efa565", "#d0533a", "#8e1d27"],
   prec: ["#1c1a1f", "#26344f", "#2d5684", "#3d82b3", "#73b3d6", "#c6e6f2"],
   frost: ["#15122a", "#2d2a63", "#4f4a9a", "#7d76c4", "#b3abe2", "#ece8ff"],
+  tropical: ["#1d1020", "#4a1c3c", "#7f2c4a", "#b8494a", "#e3804f", "#f9c78a"],
   sun: ["#231a08", "#5a3f0e", "#94681a", "#cf9a2b", "#f0cf5a", "#fff3a8"],
 };
-export const SCALE = { temp: "linear", prec: "log", frost: "linear", sun: "linear" };
+export const SCALE = { temp: "linear", prec: "log", frost: "linear", tropical: "linear", sun: "linear" };
 const STATION_VAR = { temp: "tmed", prec: "prec", frost: "frost", sun: "sun" };
 const EARTH_KM = 6371.0088;
 
@@ -98,7 +101,7 @@ export function layer(model, variable, month) {
     if (v != null) {
       values[i] = v;
       source[i] = "grid";
-    } else if (variable !== "frost" && doc.provinces[code]) {
+    } else if (!GRID_ONLY.includes(variable) && doc.provinces[code]) {
       values[i] = doc.provinces[code][variable === "temp" ? "tmed" : "prec"][m];
       source[i] = "province";
     }
@@ -114,7 +117,7 @@ export function layer(model, variable, month) {
       if (source[i] === "grid") [out.max, out.min] = [g.tmax[m][k], g.tmin[m][k]];
       else if (source[i] === "province") [out.max, out.min] = [p.tmax[m], p.tmin[m]];
     }
-    out.stations = (onCell.get(i) || []).map((s) => ({ name: s.name, alt: s.alt, value: s[STATION_VAR[variable]]?.[m] ?? null }));
+    out.stations = STATION_VAR[variable] ? (onCell.get(i) || []).map((s) => ({ name: s.name, alt: s.alt, value: s[STATION_VAR[variable]]?.[m] ?? null })) : [];
     if (variable === "sun" && values[i] == null) {
       const s = model.nearestSun(i);
       out.nearest = s && { name: s.name, value: s.sun[m], annual: annualSun(s) };
@@ -161,8 +164,15 @@ export function stationExtremes(doc, variable, month) {
   return { top, bottom: vals.reduce((a, b) => (b.value < a.value ? b : a)) };
 }
 
+/** The mean of a grid variable over the land hexes with a value in a month (spainciv's, for tropical nights, which
+ *  have no AEMET figure for Spain). */
+export function landMean(doc, variable, month) {
+  const row = doc.grid[variable][month - 1].filter((v) => v != null);
+  return row.length ? row.reduce((a, b) => a + b, 0) / row.length : null;
+}
+
 /** The month strip's bars: AEMET's normal for "España peninsular", 0..1 of the year's highest, for temperature and
- *  rain; null for frost and sunshine (no peninsular figure). */
+ *  rain; null for frost, tropical nights and sunshine (no peninsular figure). */
 export function stripBars(doc, variable) {
   const row = { temp: doc.peninsular.tmed, prec: doc.peninsular.prec }[variable];
   if (!row) return null;
