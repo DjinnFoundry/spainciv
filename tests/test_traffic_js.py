@@ -27,24 +27,32 @@ def run(body: str, lang: str = "es"):
     return json.loads(res.stdout)
 
 
-# A traffic.json in small: cells 0–3 in a row; Ceuta's uncounted stretch in cell 3; a Navarra stretch in cell 2.
+# A traffic.json in small: cells 0–3 in a row; Ceuta's uncounted stretch in cell 3; a Navarra stretch in cell 2, which
+# is also a cell of the provinces with no state roads (out_cells), as Álava's hexes the A-1 of Burgos crosses. The A-7
+# stretch 0 is MA-49-2 of the Ministry's layer, odd_heavy between stretches 7 and 8; Navarra's AP-15 (9) carries more
+# heavy vehicles than any state road.
 DOC = {
     "provinces": ["Barcelona", "Ceuta", "Madrid", "Málaga", "Navarra"],
     "segments": [
-        ["A-7", 3, 966, 968, 2.0, 0, 59656, 29823, "MA-200-3", 3, 0],
-        ["M-50", 2, 0, 2.5, 2.5, 0, 129870, 36360, "M-60-0", 0, 0],
-        ["N-1", 2, 12.4, 13, 0.6, 1, 4000, 400, "M-10-2", 2, 0],
-        ["N-352", 1, 1.5, 3, 1.5, 1, None, None, "CE-341-0", 0, 0],
-        ["A-15", 4, 24, 26, 1.886, 2, 16627, 966, "ETD-108", 1, 1],
-        ["AP-7", 0, 120, 130, 10.0, 0, 90000, 29854, "B-12-4", 4, 0],
-        ["M-50", 2, 10, 12, 2.0, 0, 60000, 9000, "M-61-1", 1, 0],
+        ["A-7", 3, 966.7, 968.5, 1.8, 59656, 29823, "MA-49-2", 2, 0],
+        ["M-50", 2, 0, 2.5, 2.5, 129870, 36360, "M-60-0", 0, 0],
+        ["N-1", 2, 12.4, 13, 0.6, 4000, 400, "M-10-3", 3, 0],
+        ["N-352", 1, 1.5, 3, 1.5, None, None, "CE-341-0", 0, 0],
+        ["A-15", 4, 24, 26, 1.886, 16627, 966, "ETD-108", 1, 1],
+        ["AP-7", 0, 120, 130, 10.0, 90000, 29854, "B-12-4", 4, 0],
+        ["M-50", 2, 10, 12, 2.0, 60000, 9000, "M-61-1", 1, 0],
+        ["A-7", 3, 961.1, 966.7, 5.6, 35905, 3325, "MA-303-2", 2, 0],
+        ["A-7", 3, 970.45, 973.7, 3.25, 78416, 3404, "MA-48-2", 2, 0],
+        ["AP-15", 4, 0, 5, 5.0, 60000, 40000, "NA-1", 0, 1],
     ],
+    "odd_heavy": [[0, 7, 8]],
     "links": [[0, 1, 1, 1], [1, 2, 0, 1], [2, 3, 3, 3]],
     "cells": [[1], [1, 0, 2], [4, 0], [3], None],
-    "out_cells": [4],
+    "out_cells": [2, 4],
     "lenses": {"road_traffic": {"values": [129870, 129870, 59656, None, None], "out_label": "País Vasco, Baleares y Canarias"},
                "road_trucks": {"values": [36360, 36360, 29823, None, None], "out_label": "País Vasco, Baleares y Canarias"}},
-    "totals": {"km": 26523.7, "veh_km": 1.409e11, "heavy_veh_km": 2.04e10},
+    "totals": {"network_km": 26524.524, "km": 26523.7, "veh_km": 1.409e11, "heavy_veh_km": 2.04e10, "segments": 7259},
+    "vintage": "Traffic Map 2024 (Ministry of Transport) and Navarre's 2024 counts", "year": 2024,
 }
 
 
@@ -66,24 +74,35 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(got["trucks"], [[0, 1, 3], [1, 2, 3], [2, 3, "n"]])
 
     def test_stretch_texts(self):
-        got = run("out([0, 3, 4, 5].map((k) => M.segText(DOC, k)));")
-        self.assertEqual(got[0], "A-7 (Málaga, pk 966–968): 59.656 vehículos al día, 50\u00a0% pesados · estación de "
-                                 "cobertura (2 días de aforo al año)")
+        got = run("out([0, 3, 4, 5, 2].map((k) => M.segText(DOC, k)));")
+        # an odd_heavy stretch: the number as the source gives it, with its neighbours' shares
+        self.assertEqual(got[0], "A-7 (Málaga, pk 966,7–968,5): 59.656 vehículos al día, 50\u00a0% pesados (así lo da la "
+                                 "fuente, frente al 9\u00a0% y el 4\u00a0% de las estaciones vecinas) · estación secundaria "
+                                 "(12 días de aforo al año)")
         self.assertEqual(got[1], "N-352 (Ceuta, pk 1,5–3): sin aforo en 2024")
         self.assertEqual(got[2], "A-15 (Navarra, pk 24–26): 16.627 vehículos al día, 6\u00a0% pesados · estación primaria "
                                  "de Navarra")
-        self.assertEqual(got[3], "AP-7 (Barcelona, pk 120–130): 90.000 vehículos al día, 33\u00a0% pesados · estación de "
-                                 "autopista de peaje (365 días de aforo al año)")
-        en = run("out([0, 4].map((k) => M.segText(DOC, k)));", "en")
-        self.assertEqual(en[0], "A-7 (Málaga, km 966–968): 59,656 vehicles a day, 50% heavy · coverage station "
-                                "(2 days of counting a year)")
+        self.assertEqual(got[3], "AP-7 (Barcelona, pk 120–130): 90.000 vehículos al día, 33\u00a0% pesados · estación "
+                                 "virtual de peaje (datos diarios de la concesionaria)")
+        self.assertEqual(got[4], "N-1 (Madrid, pk 12,4–13): 4000 vehículos al día, 10\u00a0% pesados · estación de "
+                                 "cobertura (2 días de aforo al año; pesados estimados con la composición de una estación "
+                                 "fija afín)")
+        en = run("out([0, 4, 2, 5].map((k) => M.segText(DOC, k)));", "en")
+        self.assertEqual(en[0], "A-7 (Málaga, km 966.7–968.5): 59,656 vehicles a day, 50% heavy (as the source gives it, "
+                                "against 9% and 4% at the neighbouring stations) · secondary station (12 days of counting "
+                                "a year)")
         self.assertEqual(en[1], "A-15 (Navarra, km 24–26): 16,627 vehicles a day, 6% heavy · primary station of Navarre")
+        self.assertEqual(en[2], "N-1 (Madrid, km 12.4–13): 4,000 vehicles a day, 10% heavy · coverage station (2 days of "
+                                "counting a year; heavy share borrowed from a similar fixed station)")
+        self.assertEqual(en[3], "AP-7 (Barcelona, km 120–130): 90,000 vehicles a day, 33% heavy · virtual toll station "
+                                "(the concession company's daily figures)")
 
     def test_hex_tips_busiest_first_four_at_most(self):
         got = run("""
             const doc = { ...DOC, cells: [[0, 1, 2, 4, 5, 6], ...DOC.cells.slice(1)] };
             out({ many: M.cellTip(doc, 0, 'road_traffic'), trucks: M.cellTip(DOC, 1, 'road_trucks').map((s) => s.split(' (')[0]),
-                  none: M.cellTip(DOC, 3, 'road_traffic'), out: M.cellTip(DOC, 4, 'road_traffic'), empty: M.cellTip(DOC, 9, 'road_traffic') });
+                  none: M.cellTip(DOC, 3, 'road_traffic'), out: M.cellTip(DOC, 4, 'road_traffic'), empty: M.cellTip(DOC, 9, 'road_traffic'),
+                  crossed: M.cellTip(DOC, 2, 'road_traffic').map((s) => s.split(' (')[0]) });
         """)
         self.assertEqual(len(got["many"]), 5)
         self.assertEqual([s.split(" (")[0] for s in got["many"][:4]], ["M-50", "AP-7", "M-50", "A-7"])
@@ -92,6 +111,8 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(got["none"], ["N-352 (Ceuta, pk 1,5–3): sin aforo en 2024"])
         self.assertEqual(got["out"], ["País Vasco, Baleares y Canarias"])
         self.assertEqual(got["empty"], [])
+        # a hex of the provinces with no state roads that a neighbouring province's road crosses: both
+        self.assertEqual(got["crossed"], ["A-7", "A-15", "País Vasco, Baleares y Canarias"])
 
     def test_line_tips_match_the_hex_tips(self):
         got = run("""
@@ -125,12 +146,44 @@ class ModelTest(unittest.TestCase):
         """)
         self.assertEqual(got["values"], [129870, 129870, 59656, None, None])
         self.assertEqual(got["tip"], 3)
-        # one row per road: its stretch with the most heavy vehicles
+        # one row per road of the state network: its stretch with the most heavy vehicles, not an odd_heavy one (the
+        # A-7's MA-49-2), and not Navarra's AP-15 though it has the most
         self.assertEqual([[r["road"], r["prov"], r["heavy"], r["seg"]] for r in got["top"]],
-                         [["M-50", "Madrid", 36360, 1], ["AP-7", "Barcelona", 29854, 5], ["A-7", "Málaga", 29823, 0]])
+                         [["M-50", "Madrid", 36360, 1], ["AP-7", "Barcelona", 29854, 5], ["A-7", "Málaga", 3404, 8]])
         self.assertAlmostEqual(got["top"][0]["share"], 36360 / 129870)
         self.assertEqual(got["cells"], [1, 2])
         self.assertAlmostEqual(got["tot"]["heavyShare"], 2.04e10 / 1.409e11)
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class AdvisorTest(unittest.TestCase):
+    """The commerce advisor's block (web/js/ext/advisors/views/commerceTraffic.js) on a DOM that keeps its HTML."""
+
+    def mount(self, lang):
+        return run("""
+            const node = () => ({ innerHTML: '', kids: [], className: '', appendChild(c) { this.kids.push(c); return c; },
+                                  insertAdjacentHTML(_, h) { this.innerHTML += h; }, setAttribute() {}, addEventListener() {},
+                                  querySelector() { return (this.body ||= node()); } });
+            globalThis.document = { createElement: node };
+            const { mountTraffic } = await import('./web/js/ext/advisors/views/commerceTraffic.js');
+            const el = node();
+            const app = { loadData: async () => DOC, w: { grid: { R: 5 } } };
+            const sources = await mountTraffic({ app, el, link: { hover() {} } });
+            const sec = el.kids[0];
+            out({ head: sec.innerHTML, body: sec.body.innerHTML + sec.body.kids.map((k) => k.innerHTML).join('') });
+        """, lang)
+
+    def test_the_kicker_is_escaped_once_and_the_tile_has_the_ministrys_km(self):
+        got = self.mount("en")
+        self.assertIn('<div class="adv-kicker">Traffic Map 2024 (Ministry of Transport) and Navarre&#39;s 2024 counts</div>',
+                      got["head"])
+        self.assertIn("<h3>Heavy vehicles on the state network</h3>", got["head"])
+        self.assertIn("<b title=\"26,525 km\">26,525 km</b>", got["body"])
+        self.assertIn("7,259 stretches", got["body"])
+        es = self.mount("es")
+        self.assertIn("<h3>Vehículos pesados en la red del Estado</h3>", es["head"])
+        self.assertIn("26.525 km", es["body"])
+        self.assertNotIn("AP-15", es["body"])  # Navarra's network is not the State's
 
 
 @unittest.skipUnless(NODE, "node is not installed")

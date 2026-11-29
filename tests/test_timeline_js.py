@@ -179,6 +179,7 @@ function setLens(ref) {
   const lens = ref == null ? null : typeof ref === 'string' ? lensById.get(ref) || null : ref;
   if (lens === state.lens) return;
   state.lens = lens;
+  url.releaseLens(); // as main.js: a lens set forgets the first link's lens the page did not have yet
   url.schedule();
   app.emit('lens', lens);
 }

@@ -4,10 +4,7 @@ Gobierno de Navarra's counts, both for 2024 (DECISIONS F65, F66).
 **mapa_trafico.** The "Descargar capas" button of the Ministry's viewer (mapadetrafico.transportes.gob.es) returns a
 zip of shapefiles: the stretches of the state network with their IMD (intensidad media diaria: vehicles on an average
 day) in total, light (under 6 m) and heavy (over 6 m), and the counting stations. The stretches are PolylineZ in ETRS89
-/ UTM 30N with a UTF-8 table. The viewer's CSV export of the same stretches names the classes of road that the table
-gives as codes (id_clase 1001–1008): each code takes the name most of its stretches carry in the CSV. The two disagree
-on 7 stretches (a "Convencional" code on 5 the CSV calls "Multicarril", an "Autopista libre" one on 2 it calls "Autovía");
-a code whose other names pass CLASS_TOLERANCE of its stretches stops the process, as a renumbered list of codes would.
+/ UTM 30N with a UTF-8 table.
 
 The server answers only a browser's User-Agent with a Referer from its viewer (403 otherwise, HEAD too), and serves
 the year in the `Report-Year` request header: fetch pins YEAR and process refuses a zip whose layer is not named for
@@ -22,17 +19,17 @@ has the counts of the foral network by stretch, for 2024 and 2025 in one layer (
 kept, and only the network that plays the State's role elsewhere (NETWORK: autopistas, autovías, vías desdobladas,
 carreteras de altas prestaciones and the red de interés general, the codes of IDENA's road axis layer
 INFRAE_Lin_CtraEje); the regional (ICF) and local (L) roads are dropped, as other provinces' are not in the state map.
-The 2025 rows hold the pk in LONGITUD, so the length is GEOM_LONG (metres) for all.
+The 2025 rows hold the pk in LONGITUD, so the length is GEOM_LONG (metres) for all. The layer does not say what a heavy
+vehicle (IMDPESADOS) is, nor does its WFS schema: Navarra's heavy vehicles are as Navarra counts them, and the texts
+do not give them the Ministry's 6 m.
 """
 
 from __future__ import annotations
 
-import csv
-import io
 import json
 import re
 import zipfile
-from collections import Counter, defaultdict
+from collections import Counter
 from datetime import date
 
 from ...core import dbf, shp
@@ -46,11 +43,9 @@ from .trenes import long_date
 YEAR = 2024
 VIEWER = "https://mapadetrafico.transportes.gob.es/"
 ZIP_URL = VIEWER + "api/stations/DownloadZipFile"
-CSV_URL = VIEWER + "api/general/RoadSections/ExportCSV"
-ZIP_FILE, CSV_FILE = "Capas.zip", "tramos.csv"
+ZIP_FILE = "Capas.zip"
 HEADERS = {**BROWSER, "Referer": VIEWER, "Report-Year": str(YEAR)}
 CRITERIA = VIEWER + f"api/General/Report/{YEAR}/Criterios.pdf"
-CLASS_TOLERANCE = 0.05  # a class code may carry another name in the CSV on at most this share of its stretches
 SIMPLIFY_M = 50  # metres, far finer than a 10 km hex
 SIMPLIFY_DEG = 0.0005  # ~50 m, for lon/lat lines
 STATION_TYPES = range(6)  # 0–5, the last digit of a station code (Criterios técnicos, §4.2)
@@ -71,46 +66,6 @@ CATEGORIES = {"Permanente": 0, "Permenente": 0, "Primaria": 1, "Secundaria": 2, 
 
 class TrafficError(ValueError):
     """A file does not read as expected: a year, a field or a class has changed."""
-
-
-def number(text: str) -> float:
-    """A number of the viewer's CSV, decimal comma ("16,8" → 16.8)."""
-    return float(text.strip().replace(".", "").replace(",", ".")) if "," in text else float(text)
-
-
-def parse_csv(text: str) -> list[dict]:
-    """The viewer's CSV export: {road, prov, pk: [a, b], kind}, one per stretch."""
-    rows = list(csv.reader(io.StringIO(text.lstrip("﻿")), delimiter=";"))
-    want = ["Carretera", "Provincia", "Tipo de vía", "Pk Inicial", "Pk Final"]
-    if not rows or rows[0][:5] != want:
-        raise TrafficError(f"{CSV_FILE}: header {rows[0][:5] if rows else None}, {want} expected")
-    return [{"road": r[0], "prov": r[1], "kind": r[2], "pk": [number(r[3]), number(r[4])]} for r in rows[1:] if r]
-
-
-def _key(road: str, prov: str, a: float, b: float) -> tuple:
-    return road, prov, round(a, 3), round(b, 3)
-
-
-def class_names(records: list[dict], csv_rows: list[dict]) -> tuple[dict[int, str], int]:
-    """{id_clase: name} from the CSV stretches the table's stretches match on (road, province, pk), each code the name
-    most of its stretches carry, and the number of stretches whose CSV name is another."""
-    kind = {_key(r["road"], r["prov"], *r["pk"]): r["kind"] for r in csv_rows}
-    seen: dict[int, Counter] = defaultdict(Counter)
-    for r in records:
-        k = kind.get(_key(r["carretera"], r["provincia"], r["pk_inicio"], r["pk_fin"]))
-        if k is not None:
-            seen[r["id_clase"]][k] += 1
-    names, other = {}, 0
-    for code, c in sorted(seen.items()):
-        name, n = c.most_common(1)[0]
-        rest = sum(c.values()) - n
-        if rest > CLASS_TOLERANCE * sum(c.values()):
-            raise TrafficError(f"class {code} has two names in the CSV: {dict(c)}")
-        names[code], other = name, other + rest
-    missing = sorted({r["id_clase"] for r in records} - set(names))
-    if missing:
-        raise TrafficError(f"classes {missing} match no stretch of the CSV")
-    return names, other
 
 
 def station_type(code: str | None) -> int | None:
@@ -147,11 +102,10 @@ def _line(parts, to_lonlat, tol) -> list[list[list[float]]]:
     return out
 
 
-def rce_segments(records: list[dict], lines: list, names: dict[int, str]) -> tuple[list[dict], list[str], dict]:
-    """The state stretches: (segments, class names, counts) from the table rows and their UTM lines."""
+def rce_segments(records: list[dict], lines: list) -> tuple[list[dict], dict]:
+    """The state stretches: (segments, counts) from the table rows and their UTM lines."""
     if len(records) != len(lines):
         raise TrafficError(f"{len(records)} rows and {len(lines)} lines")
-    classes = sorted(set(names.values()))
     segs, tally = [], Counter()
     for r, parts in zip(records, lines):
         imd = count(r["imd_total"])
@@ -166,15 +120,13 @@ def rce_segments(records: list[dict], lines: list, names: dict[int, str]) -> tup
         tally["no_line"] += not line
         code = r["esta1"] or None
         segs.append({"road": r["carretera"], "prov": r["provincia"], "pk": [r["pk_inicio"], r["pk_fin"]],
-                     "km": round(km, 3), "cls": classes.index(names[r["id_clase"]]), "imd": imd,
-                     "heavy": heavy, "station": code, "stype": station_type(code),
+                     "km": round(km, 3), "imd": imd, "heavy": heavy, "station": code, "stype": station_type(code),
                      "src": 0, "line": line})
-    return segs, classes, dict(tally)
+    return segs, dict(tally)
 
 
-def navarra_segments(features: list[dict], year: int = YEAR) -> tuple[list[dict], list[str], dict]:
-    """Navarra's stretches of `year` on NETWORK: (segments, class names, counts of what was left out)."""
-    classes = [NETWORK[k] for k in NETWORK]
+def navarra_segments(features: list[dict], year: int = YEAR) -> tuple[list[dict], dict]:
+    """Navarra's stretches of `year` on NETWORK: (segments, counts of what was left out)."""
     segs, tally = [], Counter()
     for f in features:
         p = f["properties"]
@@ -198,11 +150,10 @@ def navarra_segments(features: list[dict], year: int = YEAR) -> tuple[list[dict]
         g = f["geometry"] or {}
         parts = g.get("coordinates", []) if g.get("type") == "MultiLineString" else [g.get("coordinates", [])]
         segs.append({"road": p["CARRETERA"], "prov": "Navarra", "pk": [p["PKORIGEN"], p["PKFINAL"]],
-                     "km": round(p["GEOM_LONG"] / 1000, 3), "cls": classes.index(NETWORK[p["TIPO"]]), "imd": imd,
-                     "heavy": heavy, "station": p["ESTACION"],
+                     "km": round(p["GEOM_LONG"] / 1000, 3), "imd": imd, "heavy": heavy, "station": p["ESTACION"],
                      "stype": CATEGORIES[p["CATEGORIA"]], "src": 1,
                      "line": _line([[tuple(q[:2]) for q in part] for part in parts], lambda x, y: (x, y), SIMPLIFY_DEG)})
-    return segs, classes, dict(tally)
+    return segs, dict(tally)
 
 
 def _iso(dmy: str) -> str:
@@ -221,15 +172,14 @@ class MapaTrafico(Source):
         description=f"The layers of the Ministry's {YEAR} traffic map viewer: the 7,259 stretches of the Red de "
         "Carreteras del Estado (26,525 km, 53% of Spain's road traffic and 65.5% of its heavy traffic, the Ministry "
         "says) with their average daily traffic (IMD) in total, light (under 6 m) and heavy vehicles (over 6 m) and "
-        "the counting station each is estimated from: permanent stations count every day, coverage stations two days "
-        "a year. The viewer's CSV export names the classes of road. The Basque Country, the Balearic and Canary Islands "
-        "and Navarra (but the AP-68) have no state roads.",
+        "the counting station whose figure each takes: permanent stations count every day, coverage stations two days "
+        "a year. The Basque Country, the Balearic and Canary Islands and Navarra (except the AP-68) have no state "
+        "roads.",
         used_for=["Road traffic and Heavy vehicles lenses", "Commerce advisor: heavy vehicles on the state network"],
     )
 
     def fetch(self, force=False):
         self.download(ZIP_URL, ZIP_FILE, force=force, headers=HEADERS, expect_binary=True)
-        self.download(CSV_URL, CSV_FILE, force=force, headers=HEADERS)
 
     def process(self):
         with zipfile.ZipFile(self.raw_dir / ZIP_FILE) as z:
@@ -237,7 +187,7 @@ class MapaTrafico(Source):
             base = next((n[:-4] for n in names if n.endswith(".shp") and f"IMD{YEAR}" in n), None)
             if base is None:
                 raise TrafficError(f"{ZIP_FILE}: no layer named for IMD{YEAR} in {names} (Report-Year header?)")
-            fields = ["carretera", "provincia", "pk_inicio", "pk_fin", "longitud", "id_clase", "esta1", "imd_total",
+            fields = ["carretera", "provincia", "pk_inicio", "pk_fin", "longitud", "esta1", "imd_total",
                       "imd_pesado", "imd_ligero"]
             with z.open(base + ".dbf") as f:
                 records = list(dbf.records(f, fields))
@@ -249,17 +199,14 @@ class MapaTrafico(Source):
                 with z.open(station_file) as f:
                     stations = {r["CLAVE"] for r in dbf.records(f, ["CLAVE"])}
             updated = date(*z.getinfo(base + ".shp").date_time[:3]).isoformat()
-        rows = parse_csv((self.raw_dir / CSV_FILE).read_text(encoding="utf-8"))
-        cls, other = class_names(records, rows)
-        segs, classes, tally = rce_segments(records, lines, cls)
+        segs, tally = rce_segments(records, lines)
         unknown = sum(1 for s in segs if s["station"] and s["station"] not in stations)
         km = sum(s["km"] for s in segs)
         print(f"    {len(segs)} stretches, {km:,.1f} km; {tally.get('null', 0)} without a count, "
               f"{tally.get('negative', 0)} negative lengths, {tally.get('no_line', 0)} without a line (null shapes); "
-              f"{other} stretches whose CSV class differs from their code's; {unknown} station codes not in "
-              f"{station_file}")
-        return {"vintage": f"Mapa de Tráfico {YEAR} ({long_date(date.fromisoformat(updated))})", "_files": [ZIP_FILE, CSV_FILE],
-                "year": YEAR, "updated": updated, "attribution": ATTRIBUTION, "classes": classes, "segments": segs}
+              f"{unknown} station codes not in {station_file}")
+        return {"vintage": f"Mapa de Tráfico {YEAR} ({long_date(date.fromisoformat(updated))})", "_files": [ZIP_FILE],
+                "year": YEAR, "updated": updated, "attribution": ATTRIBUTION, "segments": segs}
 
 
 class AforosNavarra(Source):
@@ -270,7 +217,8 @@ class AforosNavarra(Source):
         homepage="https://idena.navarra.es/",
         license=f"CC BY 4.0 («{NAVARRA_ATTRIBUTION}.»)",
         description=f"The stretches of Navarre's roads with their average daily traffic (IMD) in total, heavy and light "
-        f"vehicles and their counting station, from IDENA's WFS layer {IDENA_LAYER}. The layer holds 2024 and 2025: "
+        f"vehicles (as Navarre counts them: the layer does not define a heavy vehicle) and their counting station, "
+        f"from IDENA's WFS layer {IDENA_LAYER}. The layer holds 2024 and 2025: "
         f"only {YEAR} is kept, the year of the state map, and only the motorways, dual carriageways and roads of "
         "general interest, the network the State runs in other provinces; regional and local roads are left out.",
         used_for=["Road traffic and Heavy vehicles lenses: Navarre"],
@@ -284,7 +232,7 @@ class AforosNavarra(Source):
         feats = doc["features"]
         if doc.get("numberMatched") not in (None, len(feats)):
             raise TrafficError(f"{IDENA_FILE}: {len(feats)} features of {doc['numberMatched']}")
-        segs, classes, tally = navarra_segments(feats)
+        segs, tally = navarra_segments(feats)
         kept = [f["properties"] for f in feats if str(f["properties"].get("FECHADATE") or "").startswith(str(YEAR))]
         updated = max(_iso(p["BEGINLIFE"]) for p in kept) if kept else None
         print(f"    {len(segs)} stretches of {YEAR} kept ({sum(s['km'] for s in segs):,.1f} km); left out: "
@@ -292,4 +240,4 @@ class AforosNavarra(Source):
               "off the total by rounding")
         when = f" ({long_date(date.fromisoformat(updated))})" if updated else ""
         return {"vintage": f"IDENA {YEAR}{when}", "_files": [IDENA_FILE], "year": YEAR, "updated": updated,
-                "attribution": NAVARRA_ATTRIBUTION, "classes": classes, "segments": segs}
+                "attribution": NAVARRA_ATTRIBUTION, "segments": segs}

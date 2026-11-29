@@ -20,8 +20,8 @@ const LENSES = [
   { id: "road_trucks", name: "traffic.trucks.name", emoji: "🚚" },
 ];
 const CLASSES = [...M.BANDS, M.NONE];
-// The same rule as the train lens's track: no casings below this hex radius (css px), so the whole of Spain stays
-// under 3 ms a layer (DECISIONS A18).
+// The same rule as the train lens's track: no casings below this hex radius (css px). The whole of Spain takes 0.1 ms of
+// script a repaint, as the track does (A34's measure); with its rasterising, 16 ms against the track's 10 (E166).
 const DETAIL_RPX = 14;
 // The z of the roads layer this one replaces while a traffic lens is open (ext/layers/layers.js).
 export const LINES_Z = 55;

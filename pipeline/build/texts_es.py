@@ -830,18 +830,18 @@ SOURCES = {
         "Carreteras del Estado (26.525 km, que llevan el 53 % del tráfico por carretera de España y el 65,5 % del "
         "pesado, según el Ministerio) con su intensidad media diaria (IMD) total, de ligeros (menos de 6 m) y de "
         "pesados (más de 6 m) y la estación de aforo de la que sale cada uno: las permanentes cuentan todos los días, "
-        "las de cobertura dos días al año. La exportación CSV del visor da el nombre de cada clase de vía. El País "
-        "Vasco, Baleares, Canarias y Navarra (salvo la AP-68) no tienen carreteras del Estado.",
+        "las de cobertura dos días al año. El País Vasco, Baleares, Canarias y Navarra (salvo la AP-68) no tienen "
+        "carreteras del Estado.",
         "used_for": ["Lentes de tráfico y de camiones", "Maestre del Comercio: camiones en la red del Estado"],
     },
     "aforos_navarra": {
         "title": "Mapa de intensidades medias diarias de tráfico de la red de carreteras de Navarra (2024-2025)",
         "license": "CC BY 4.0 («Información geográfica propiedad del Gobierno de Navarra.»)",
         "description": "Los tramos de las carreteras de Navarra con su intensidad media diaria (IMD) total, de pesados "
-        "y de ligeros y su estación de aforo, de la capa WFS IDENA:INFRAE_Lin_AforoTrafico_DT de IDENA. La capa trae "
-        "2024 y 2025: se toma solo 2024, el año del mapa del Estado, y solo las autopistas, autovías, vías "
-        "desdobladas, carreteras de altas prestaciones y de interés general, la red que el Estado lleva en otras "
-        "provincias; las carreteras de interés de la Comunidad Foral y las locales quedan fuera.",
+        "(tal como los cuenta Navarra: la capa no define qué es un vehículo pesado) y de ligeros y su estación de "
+        "aforo, de la capa WFS IDENA:INFRAE_Lin_AforoTrafico_DT de IDENA. La capa trae 2024 y 2025: se toma solo "
+        "2024, el año del mapa del Estado, y solo las autopistas, autovías, vías desdobladas, carreteras de altas "
+        "prestaciones y de interés general, la red que el Estado lleva en otras provincias; las carreteras de interés de la Comunidad Foral y las locales quedan fuera.",
         "used_for": ["Lentes de tráfico y de camiones: Navarra"],
     },
     "osm_ferrocarril": {

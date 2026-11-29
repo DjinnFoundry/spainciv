@@ -12,14 +12,18 @@ roads, on hexes and hex links (DECISIONS E166, E167).
   autovía and a side road is no road's traffic. Hexes with no stretch are null.
 * **Links**: each link keeps the stretch with the highest total IMD and the one with the most heavy vehicles, which
   the browser draws in four width bands; a link with only uncounted stretches is drawn as "no count".
-* **Totals** (the commerce advisor): the state network's km and vehicle-km of 2024, Σ IMD × km × DAYS, the same
-  arithmetic as the viewer's own vehicle-km.
+* **Odd heavy shares** (`odd_heavy`): a station whose heavy share is more than ODD_HEAVY times that of the stations on
+  either side of it on the same road, as the A-7's MA-49-2 in Málaga (50 % against 9 % and 4 %). The number stays as
+  the source gives it; the tooltip says so and the commerce advisor's list leaves the stretch out.
+* **Totals** (the commerce advisor): the state network's length as the Ministry gives it, and its km and vehicle-km
+  of 2024, Σ IMD × km × DAYS: our sum, of the form the Ministry uses for its accident rates (longitud × IMD × 365,
+  Criterios técnicos §5.7) with the 366 days of 2024.
 """
 
 from __future__ import annotations
 
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from ..core.hexgrid import HexGrid
@@ -47,42 +51,44 @@ RAMP_TOTAL = ["#fcfdbf", "#fdb67e", "#f6705c", "#c63c73", "#7c2382", "#2c115f"]
 RAMP_HEAVY = ["#f7f4d9", "#e8d38e", "#cf9e4a", "#a8662a", "#713b1c", "#3d1f10"]
 SOURCES = ["mapa_trafico", "aforos_navarra"]
 COAST_RINGS = 1  # a stretch whose hexes are all sea or abroad marks the nearest Spanish land hex this close
-
-# The classes of road as the sources name them, in English.
-CLASS_EN = {
-    "Autopista de peaje": "Toll motorway",
-    "Autovía": "Autovía (toll-free dual carriageway)",
-    "Convencional": "Single carriageway road",
-    "Multicarril": "Multi-lane road",
-    "Autopista libre": "Toll-free motorway",
-    "Autopista libre de peaje para movimientos internos": "Motorway toll-free for internal trips",
-    "Autopista con peaje bonificado": "Motorway with discounted tolls",
-    "Autopistas": "Motorway",
-    "Autovías": "Autovía (toll-free dual carriageway)",
-    "Vías desdobladas": "Dualled road",
-    "Carreteras de altas prestaciones": "High-capacity road",
-    "Interés General": "Road of general interest",
-}
-
-
-def class_text(name: str, src: int) -> Text:
-    """A class name in both languages; Navarra's say they are the foral network's."""
-    if src == 0:
-        return tr(name, CLASS_EN[name])
-    return tr(f"{name} (red foral de Navarra)", f"{CLASS_EN[name]} (Navarre's network)")
+ODD_HEAVY = 3  # a station's heavy share above this many times both neighbours' is flagged (DECISIONS E166)
+# The columns of a stretch in traffic.json (docs/DATA_CONTRACTS.md; web/js/ext/traffic/model.js reads the same).
+ROAD, PROV, PK_A, PK_B, KM, IMD, HEAVY, STATION, STYPE, SRC = range(10)
 
 
 # ------------------------------------------------------------------ stretches
 
 
-def merge(rce: dict, nav: dict) -> tuple[list[dict], list[str], int]:
-    """The state stretches then Navarra's, with one list of class names; Navarra's stretches of a road that the state
-    map has in Navarra are dropped (their count)."""
+def merge(rce: dict, nav: dict) -> tuple[list[dict], int]:
+    """The state stretches then Navarra's; Navarra's stretches of a road that the state map has in Navarra are dropped
+    (their count)."""
     state_roads = {s["road"] for s in rce["segments"] if s["prov"] == "Navarra"}
-    off = len(rce["classes"])
     kept = [s for s in nav["segments"] if s["road"] not in state_roads]
-    segs = list(rce["segments"]) + [{**s, "cls": s["cls"] + off} for s in kept]
-    return segs, list(rce["classes"]) + list(nav["classes"]), len(nav["segments"]) - len(kept)
+    return list(rce["segments"]) + kept, len(nav["segments"]) - len(kept)
+
+
+def odd_heavy(rows: list[list]) -> list[list[int]]:
+    """[stretch, a stretch of the station before, one of the station after] for each counted stretch whose station's
+    heavy share is more than ODD_HEAVY times that of the stations on either side of it on the same road and network,
+    in pk order. Stretches in a row with the same station are one station."""
+    by_road = defaultdict(list)
+    for k, s in enumerate(rows):
+        if s[IMD] is not None:
+            by_road[(s[ROAD], s[SRC])].append(k)
+    out = []
+    for ks in by_road.values():
+        ks.sort(key=lambda k: (min(rows[k][PK_A], rows[k][PK_B]), k))
+        runs = []
+        for k in ks:
+            if runs and rows[runs[-1][-1]][STATION] == rows[k][STATION]:
+                runs[-1].append(k)
+            else:
+                runs.append([k])
+        share = lambda run: rows[run[0]][HEAVY] / rows[run[0]][IMD]
+        for before, run, after in zip(runs, runs[1:], runs[2:]):
+            if share(run) > ODD_HEAVY * max(share(before), share(after)):
+                out += [[k, before[-1], after[0]] for k in run]
+    return sorted(out)
 
 
 def stretch_cells(grid: HexGrid, proj, owner: list[int], line: list) -> tuple[list[int], list[tuple[int, int]]]:
@@ -119,12 +125,13 @@ def _rank(v):
 
 def layers(grid: HexGrid, proj, owner: list[int], segs: list[dict]) -> dict:
     """Per cell: the stretches busiest first, the highest total and heavy IMD; per link: [a, b, the stretch with the
-    highest total, the one with the most heavy vehicles]."""
+    highest total, the one with the most heavy vehicles]; and the stretches that mark no cell."""
     by_cell, by_link = defaultdict(list), defaultdict(list)
-    placed = 0
+    unplaced = []
     for k, s in enumerate(segs):
         cells, links = stretch_cells(grid, proj, owner, s["line"])
-        placed += bool(cells)
+        if not cells:
+            unplaced.append(k)
         for c in cells:
             by_cell[c].append(k)
         for ab in links:
@@ -139,19 +146,21 @@ def layers(grid: HexGrid, proj, owner: list[int], segs: list[dict]) -> dict:
         total[c], heavy[c] = (max(vals) if vals else None), (max(hv) if hv else None)
     best = lambda ks, key: max(ks, key=lambda k: (_rank(segs[k][key]), -k))
     out_links = [[a, b, best(ks, "imd"), best(ks, "heavy")] for (a, b), ks in sorted(by_link.items())]
-    return {"cells": cells, "total": total, "heavy": heavy, "links": out_links, "placed": placed}
+    return {"cells": cells, "total": total, "heavy": heavy, "links": out_links, "unplaced": unplaced}
 
 
-def out_cells(owner: list[int], states: list[str], valued: set[int]) -> list[int]:
-    """Land cells of the provinces with no state roads (OUT_PROVINCES) that have no value of their own."""
-    return [i for i, o in enumerate(owner) if o >= 0 and states[o] in OUT_PROVINCES and i not in valued]
+def out_cells(owner: list[int], states: list[str]) -> list[int]:
+    """Land cells of the provinces with no state roads (OUT_PROVINCES): their tooltip says so, after the stretches of
+    a neighbouring province that may cross them."""
+    return [i for i, o in enumerate(owner) if o >= 0 and states[o] in OUT_PROVINCES]
 
 
 def totals(segs: list[dict]) -> dict:
-    """The state network's km, vehicle-km and heavy vehicle-km in YEAR (Σ IMD × km × DAYS), and the counts."""
+    """The state network's length (the Ministry's), the km of its stretches, its vehicle-km and heavy vehicle-km in
+    YEAR (Σ IMD × km × DAYS), and the counts."""
     state = [s for s in segs if s["src"] == 0]
     counted = [s for s in state if s["imd"] is not None]
-    return {"km": round(sum(s["km"] for s in state), 1),
+    return {"network_km": STATE_KM, "km": round(sum(s["km"] for s in state), 1),
             "veh_km": sum(s["imd"] * s["km"] * DAYS for s in counted),
             "heavy_veh_km": sum((s["heavy"] or 0) * s["km"] * DAYS for s in counted),
             "segments": len(state), "null_segments": len(state) - len(counted),
@@ -161,66 +170,53 @@ def totals(segs: list[dict]) -> dict:
 # ------------------------------------------------------------------ texts
 
 
-def texts(dropped: int, placed: int, n: int, updated: dict) -> dict:
-    net = tr(
-        f"La Red de Carreteras del Estado (Mapa de Tráfico {YEAR} del Ministerio de Transportes) y, en "
-        "Navarra, cuyas carreteras son forales, sus autopistas, autovías, vías desdobladas, carreteras de altas "
-        "prestaciones y de interés general (Gobierno de Navarra), la red que hace allí el papel de la del Estado; se "
-        "quitan {dropped} tramos navarros de la AP-68, que ya está en el mapa del Estado. El País Vasco, Baleares y "
-        f"Canarias no tienen carreteras del Estado ni aforos abiertos por tramo de {YEAR}, y quedan fuera.",
-        f"The Red de Carreteras del Estado (the Ministry of Transport's {YEAR} Traffic Map) and, in "
-        "Navarre, whose roads are its own, its motorways, autovías, dualled roads, high-capacity roads and roads of "
-        "general interest (Gobierno de Navarra), the network that plays the State's role there; {dropped} Navarre "
-        "stretches of the AP-68, already on the state map, are left out. The Basque Country, the Balearic and Canary "
-        f"Islands have no state roads and no open stretch counts for {YEAR}, and are left out.",
-    ).format(dropped=dropped)
-    rules = {
-        "network": net,
-        "imd": tr(
-            "IMD: los vehículos que pasan por un tramo en un día medio del año, sumando los dos sentidos; pesados, los "
-            "de más de 6 m. Cada tramo toma la cifra de su estación de aforo: las permanentes cuentan todos los días, "
-            "las de cobertura dos días al año y el resto se estima con una permanente afín (Criterios técnicos del "
-            "Mapa de Tráfico, §4).",
-            "IMD (average daily traffic): the vehicles that pass a stretch on an average day of the year, both "
-            "directions together; heavy vehicles are those over 6 m. Each stretch takes the figure of its counting "
-            "station: permanent stations count every day, coverage stations two days a year, and the rest are "
-            "estimated from a similar permanent one (Criterios técnicos del Mapa de Tráfico, §4)."),
-        "cells": tr(
-            f"Cada tramo se muestrea cada {SAMPLE_KM:g} km y se ajusta a enlaces entre hexágonos, como las carreteras "
-            "del mapa; marca los hexágonos de tierra de sus enlaces, o, si es más corto que un enlace, el hexágono en "
-            "que cae. Un hexágono toma la IMD más alta de sus tramos, no la media.",
-            f"Each stretch is sampled every {SAMPLE_KM:g} km and snapped to links between hexes, like the map's "
-            "roads; it marks the land hexes of its links, or, when shorter than a link, the hex it falls in. A hex "
-            "takes the highest IMD of its stretches, not the mean."),
-        "links": tr(
-            "Cada enlace se dibuja con el tramo más cargado que pasa por él, en cuatro grosores; los enlaces con "
-            "solo tramos sin aforo van en gris discontinuo.",
-            "Each link is drawn with the busiest stretch on it, in four widths; links with only uncounted stretches "
-            "are dashed grey."),
-    }
-    attribution = tr(
-        "«Origen de los datos: Ministerio de Transportes y Movilidad Sostenible» (capas con fecha {mt}). «Información "
-        "geográfica propiedad del Gobierno de Navarra» (CC BY 4.0, {nav}).",
-        "«Origen de los datos: Ministerio de Transportes y Movilidad Sostenible» (layers dated {mt}). «Información "
-        "geográfica propiedad del Gobierno de Navarra» (CC BY 4.0, {nav}).",
-    ).format(mt=updated["mapa_trafico"], nav=updated["aforos_navarra"])
-    share = tr(
-        "La red del Estado mide {km} km de los {all} km de carreteras de España y lleva el {share} % del tráfico y el "
-        f"{{heavy}} % del tráfico pesado (cifras del Ministerio para {YEAR}): un hexágono sin color puede tener "
-        "carreteras autonómicas o locales, que no están aquí.",
-        "The state network is {km} km of Spain's {all} km of roads and carries {share}% of its traffic and {heavy}% "
-        f"of its heavy traffic (the Ministry's figures for {YEAR}): a hex without colour can still have regional or "
-        "local roads, which are not here.",
+def unplaced_text(segs: list[dict], unplaced: list[int]) -> Text | None:
+    """The stretches with no line, by road: «28 tramos, todos de la A-43 (171 km), no traen trazado…»."""
+    if not unplaced:
+        return None
+    roads = Counter(segs[k]["road"] for k in unplaced)
+    km = defaultdict(float)
+    for k in unplaced:
+        km[segs[k]["road"]] += segs[k]["km"]
+    n = len(unplaced)
+    if len(roads) == 1:
+        (road, _), = roads.items()
+        return tr(f"{n} tramos, todos de la {road} ({round(km[road])} km), no traen trazado en la capa del Ministerio y "
+                  "no se dibujan.",
+                  f"{n} stretches, all of the {road} ({round(km[road])} km), have no line in the Ministry's layer and are "
+                  "not drawn.")
+    listed = ", ".join(f"{r} ({c})" for r, c in roads.most_common())
+    return tr(f"{n} tramos no traen trazado en la capa del Ministerio y no se dibujan: {listed}.",
+              f"{n} stretches have no line in the Ministry's layer and are not drawn: {listed}.")
+
+
+def texts(unplaced: Text | None) -> dict:
+    imd = tr(
+        f"IMD: vehículos de un día medio de {YEAR}, en los dos sentidos; pesados, los de más de 6 m (en Navarra, los "
+        "que ella cuenta como tales). Las estaciones permanentes cuentan todos los días y las de peaje dan los datos "
+        "diarios de la concesionaria; las semipermanentes, primarias y secundarias cuentan parte del año y se "
+        "completan con una permanente afín; las de cobertura cuentan 2 días y sus pesados se estiman con una estación "
+        "fija afín (Criterios técnicos del Mapa de Tráfico, §4 y §5.2).",
+        f"IMD: vehicles on an average day of {YEAR}, both directions; heavy vehicles are those over 6 m (in "
+        "Navarre, those it counts as such). Permanent stations count every day and toll stations give the concession "
+        "company's daily figures; semi-permanent, primary and secondary stations count part of the year and are "
+        "completed from a similar permanent one; coverage stations count 2 days and their heavy share is borrowed "
+        "from a similar fixed station (Criterios técnicos del Mapa de Tráfico, §4 and §5.2).")
+    note = tr(
+        "Cada hexágono toma su tramo más cargado, no la media. Las líneas van en cuatro grosores, con cortes en 5.000, "
+        "20.000 y 50.000 vehículos al día (1.000, 3.000 y 8.000 pesados); a trazos grises, los tramos sin aforo. La "
+        "red del Estado ({km} de los {all} km de carreteras) lleva el {share} % del tráfico y el {heavy} % del pesado "
+        f"(Ministerio, {YEAR}): un hexágono sin color puede tener carreteras autonómicas o locales. En Navarra, su red "
+        "foral principal. Fuera: País Vasco, Baleares y Canarias, sin carreteras del Estado ni aforos abiertos por "
+        "tramo.",
+        "Each hex takes its busiest stretch, not the mean. The lines come in four widths, with cuts at 5,000, 20,000 "
+        "and 50,000 vehicles a day (1,000, 3,000 and 8,000 heavy ones); dashed grey, stretches without a count. The "
+        "state network ({km} of Spain's {all} km of roads) carries {share}% of the traffic and {heavy}% of the heavy "
+        f"traffic (the Ministry, {YEAR}): a hex without colour may have regional or local roads. In Navarre, its "
+        "main foral network. Left out: the Basque Country, the Balearic and Canary Islands, with no state roads and "
+        "no open stretch counts.",
     ).format(km=round(STATE_KM), all=ALL_ROADS_KM, share=STATE_SHARE, heavy=STATE_HEAVY_SHARE)
-    placed_note = tr(
-        " {n} tramos no traen trazado en la capa del Ministerio y no se dibujan.",
-        " {n} stretches have no line in the Ministry's layer and are not drawn.",
-    ).format(n=n - placed) if n > placed else ""
-    note = rules["imd"] + " " + tr(
-        "El mapa toma el tramo más cargado de cada hexágono, no la media: la media de una autovía y una carretera "
-        "secundaria no es el tráfico de ninguna de las dos. ",
-        "The map takes the busiest stretch of each hex, not the mean: a mean of an autovía and a side road is "
-        "neither road's traffic. ") + share + placed_note + " " + net + " " + attribution
+    note = imd + " " + note + (" " + unplaced if unplaced else "")
     common = {"null_label": tr("Sin carretera aforada de las redes incluidas", "No counted road of the networks included"),
               "out_label": tr("País Vasco, Baleares y Canarias: sin carreteras del Estado ni aforos abiertos por tramo",
                               "Basque Country, Balearic and Canary Islands: no state roads and no open stretch counts"),
@@ -229,23 +225,23 @@ def texts(dropped: int, placed: int, n: int, updated: dict) -> dict:
         "road_traffic": {
             "unit": tr("vehículos al día", "vehicles a day"),
             "description": tr(
-                f"Intensidad media diaria (IMD) de {YEAR} del tramo más cargado de la red del Estado, o de la red "
-                "principal de Navarra, que cruza cada hexágono: los vehículos de un día medio del año.",
-                f"Average daily traffic (IMD) in {YEAR} of the busiest stretch of the state network, or of Navarre's "
-                "main network, that crosses each hex: the vehicles of an average day of the year."),
+                f"Vehículos al día en {YEAR} (IMD) en el tramo más cargado de cada hexágono, en la red del Estado o "
+                "en la red principal de Navarra.",
+                f"Vehicles a day in {YEAR} (IMD) on each hex's busiest stretch, on the state network or Navarre's "
+                "main network."),
             **common},
         "road_trucks": {
             "unit": tr("vehículos pesados al día", "heavy vehicles a day"),
             "description": tr(
-                f"Vehículos pesados (de más de 6 m: camiones, autobuses) de un día medio de {YEAR} en el tramo con más "
-                "pesados de la red del Estado, o de la red principal de Navarra, que cruza cada hexágono.",
-                f"Heavy vehicles (over 6 m: lorries, buses) on an average day of {YEAR} on the stretch with the most "
-                "of them of the state network, or of Navarre's main network, that crosses each hex."),
+                f"Vehículos pesados al día en {YEAR} en el tramo con más pesados de cada hexágono, en la red del "
+                "Estado o en la red principal de Navarra.",
+                f"Heavy vehicles a day in {YEAR} on each hex's stretch with the most of them, on the state network "
+                "or Navarre's main network."),
             **common},
     }
     vintage = tr(f"Mapa de Tráfico {YEAR} (Ministerio de Transportes) y aforos de Navarra {YEAR}",
                  f"Traffic Map {YEAR} (Ministry of Transport) and Navarre's {YEAR} counts")
-    return {"rules": rules, "lenses": lenses, "vintage": vintage}
+    return {"lenses": lenses, "vintage": vintage}
 
 
 # ------------------------------------------------------------------ build
@@ -256,15 +252,15 @@ def build() -> None:
     grid, owner = HexGrid(**world["grid"]), world["owner"]
     proj = active().world_projection(world)
     rce, nav = load_interim("mapa_trafico"), load_interim("aforos_navarra")
-    segs, classes, dropped = merge(rce, nav)
+    segs, dropped = merge(rce, nav)
     lay = layers(grid, proj, owner, segs)
     tot = totals(segs)
     updated = {"mapa_trafico": rce["updated"], "aforos_navarra": nav["updated"]}
-    tx = texts(dropped, lay["placed"], len(segs), updated)
+    tx = texts(unplaced_text(segs, lay["unplaced"]))
     provinces = sorted({s["prov"] for s in segs})
-    src_of_class = {k: (0 if k < len(rce["classes"]) else 1) for k in range(len(classes))}
-    rows = [[s["road"], provinces.index(s["prov"]), s["pk"][0], s["pk"][1], s["km"], s["cls"], s["imd"], s["heavy"],
+    rows = [[s["road"], provinces.index(s["prov"]), s["pk"][0], s["pk"][1], s["km"], s["imd"], s["heavy"],
              s["station"], s["stype"], s["src"]] for s in segs]
+    odd = odd_heavy(rows)
     valued = {i for i, v in enumerate(lay["total"]) if v is not None}
     land_vals = lambda vals: [v for i, v in enumerate(vals) if owner[i] >= 0]
     lenses = {}
@@ -273,20 +269,19 @@ def build() -> None:
                        "ramp": ramp, "higher_is": "neutral", **tx["lenses"][lid], "values": lay[key]}
     doc = {
         "version": 1, "year": YEAR, "vintage": tx["vintage"], "sources": SOURCES, "updated": updated,
-        "rules": tx["rules"],
-        "classes": [class_text(c, src_of_class[k]) for k, c in enumerate(classes)],
         "provinces": provinces,
         "segments": rows,
+        "odd_heavy": odd,
         "links": lay["links"],
         "cells": lay["cells"],
         "lenses": lenses,
-        "out_cells": out_cells(owner, world["states"], valued),
+        "out_cells": out_cells(owner, world["states"]),
         "totals": tot,
     }
     write_web("traffic.json", doc)
     land = sum(1 for o in owner if o >= 0)
     print(f"    {len(segs)} stretches ({tot['segments']} state, {tot['navarra']} Navarra after dropping {dropped}), "
-          f"{lay['placed']} placed; {len(lay['links'])} links; {len(valued)}/{land} land hexes with a value; "
+          f"{len(segs) - len(lay['unplaced'])} placed; {len(odd)} with an odd heavy share; {len(lay['links'])} links; {len(valued)}/{land} land hexes with a value; "
           f"state network {tot['km']:,.1f} km, {tot['veh_km'] / 1e9:,.1f} bn vehicle-km, "
           f"{tot['heavy_veh_km'] / tot['veh_km']:.1%} heavy")
 
@@ -320,14 +315,16 @@ def check(web_dir: Path) -> list[tuple[str, str]]:
         return out
 
     is_int = lambda v, least: isinstance(v, int) and not isinstance(v, bool) and v >= least
-    bad = [k for k, s in enumerate(segs) if not ((s[6] is None and s[7] is None) or (is_int(s[6], 1) and is_int(s[7], 0)))]
+    bad = [k for k, s in enumerate(segs)
+           if not ((s[IMD] is None and s[HEAVY] is None) or (is_int(s[IMD], 1) and is_int(s[HEAVY], 0)))]
     if bad:
         out.append(("FAIL", f"traffic.json: {len(bad)} stretches whose IMD is not a positive count with a heavy count "
-                            f"of 0 or more, or null with null, e.g. {segs[bad[0]][:8]}"))
-    over = [k for k, s in enumerate(segs) if isinstance(s[6], int) and isinstance(s[7], int) and s[7] > s[6]]
+                            f"of 0 or more, or null with null, e.g. {segs[bad[0]][:STATION]}"))
+        return out
+    over = [k for k, s in enumerate(segs) if s[IMD] is not None and s[HEAVY] > s[IMD]]
     if over:
         out.append(("FAIL", f"traffic.json: {len(over)} stretches with more heavy vehicles than vehicles"))
-    neg = [k for k, s in enumerate(segs) if not (isinstance(s[4], (int, float)) and s[4] >= 0)]
+    neg = [k for k, s in enumerate(segs) if not (isinstance(s[KM], (int, float)) and s[KM] >= 0)]
     if neg:
         out.append(("FAIL", f"traffic.json: {len(neg)} stretches with a negative length"))
 
@@ -351,7 +348,7 @@ def check(web_dir: Path) -> list[tuple[str, str]]:
     if off:
         out.append(("FAIL", f"traffic.json: {len(off)} cells with a stretch index out of range, e.g. cell {off[0]}"))
     else:
-        for lid, col in (("road_traffic", 6), ("road_trucks", 7)):
+        for lid, col in (("road_traffic", IMD), ("road_trucks", HEAVY)):
             vals = lenses[lid]["values"]
             wrong = []
             for i, v in enumerate(vals):
@@ -362,17 +359,33 @@ def check(web_dir: Path) -> list[tuple[str, str]]:
             if wrong:
                 out.append(("FAIL", f"traffic.json {lid}: {len(wrong)} hexes whose value is not the highest of their "
                                     f"stretches on land, e.g. cell {wrong[0]}"))
+    odd = odd_heavy(segs)
+    if doc.get("odd_heavy") != odd:
+        out.append(("FAIL", f"traffic.json odd_heavy is not the stretches whose station's heavy share is over "
+                            f"{ODD_HEAVY}× both neighbours' ({len(odd)} expected)"))
     km = doc["totals"].get("km") or 0
     if abs(km - STATE_KM) > STATE_KM_TOLERANCE * STATE_KM:
         out.append(("FAIL", f"traffic.json: the state stretches add up to {km:,.1f} km, the Ministry's network is "
                             f"{STATE_KM:,.1f} km"))
+    if doc["totals"].get("network_km") != STATE_KM:
+        out.append(("FAIL", f"traffic.json totals.network_km is not the Ministry's {STATE_KM} km"))
     if not any(lv == "FAIL" for lv, _ in out):
         out.append(("PASS", f"traffic.json: {ns} stretches, {len(doc['links'])} links, {km:,.1f} km of state network"))
     land = sum(1 for o in owner if o >= 0)
     covered = sum(1 for v in lenses["road_traffic"]["values"] if v is not None)
     out.append(("NOTE", f"traffic.json: {covered} of {land} land hexes ({covered / land:.0%}) with a counted road"))
-    nulls = [s for s in segs if s[6] is None]
+    nulls = [s for s in segs if s[IMD] is None]
+    prov = lambda s: doc["provinces"][s[PROV]] if doc.get("provinces") else s[PROV]
     out.append(("NOTE", f"traffic.json: {len(nulls)} stretches without a count, e.g. "
-                        f"{[(s[0], doc.get('provinces', [None] * 99)[s[1]] if doc.get('provinces') else s[1]) for s in nulls[:4]]}"))
+                        f"{[(s[ROAD], prov(s)) for s in nulls[:4]]}"))
+    stations = {}
+    for k, before, after in odd:
+        s, b, a = segs[k], segs[before], segs[after]
+        stations[s[STATION]] = (f"{s[ROAD]} {s[STATION]} {s[HEAVY] / s[IMD]:.0%} against {b[HEAVY] / b[IMD]:.0%} and "
+                                f"{a[HEAVY] / a[IMD]:.0%}")
+    if stations:
+        out.append(("NOTE", f"traffic.json: {len(stations)} stations whose heavy share is over {ODD_HEAVY}× both "
+                            f"neighbours' on their road (flagged, kept as the source gives them): "
+                            f"{'; '.join(stations.values())}"))
     out.append(("NOTE", f"traffic.json is {path.stat().st_size / 1e3:.0f} kB (loaded when a traffic lens opens)"))
     return out
