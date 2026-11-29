@@ -6,18 +6,30 @@ LEVEL (0.01°, about 1 km, the file's own resampling) over the two windows of ra
 core/zstd.py. The file has values over land and sea (the EEZ) and NaN outside Spain (Portugal, France, Morocco), and
 at 1 km the pixels along that edge are NaN too, so Ceuta and Melilla, all coast and border, keep almost no value (one of Ceuta's 17 land lattice points, none of Melilla's 12). Their two small windows are read at full resolution
 instead, first from Spain's file and then from the atlas's file for Morocco, which covers Melilla's land and part of
-Ceuta's from the same atlas version: values at 15 of Ceuta's points and 11 of Melilla's. Rules: DECISIONS.md F60, A48.
+Ceuta's from the same atlas version: values at 15 of Ceuta's points and 11 of Melilla's.
+
+The atlas's Terms of Use forbid reaching the application with robots, so `fetch` downloads only with GWA_DOWNLOAD=1
+in the environment. Otherwise the two files are downloaded by hand from the atlas's download page and put in
+data/raw/global_wind_atlas/; `fetch` then records them in the manifest and refuses a file whose sha256 is not the
+pinned one. Rules: DECISIONS.md F60, A48.
 """
 
 from __future__ import annotations
 
+import os
 import time
 
-from ...core.fetch import read_manifest
+from ...core.fetch import read_manifest, register
 from ...core.source import Source, SourceInfo
 from .rasters import WINDOWS, windows
 
 API = "https://globalwindatlas.info/api/gis/country/{iso}/wind-speed/100"  # a 302 to the CDN file
+CDN = "https://gwa.cdn.nazkamapps.com/country_tifs_v4/{file}"
+DOWNLOAD_ENV = "GWA_DOWNLOAD"
+BY_HAND = ("{file} is missing. The Global Wind Atlas's Terms of Use forbid automated access, so download it by hand: "
+           "https://globalwindatlas.info/en/download/gis-files → {country} → Wind Speed, 100 m, and put it in {dir}. "
+           "Or set {env}=1 to download it (DECISIONS.md F60).")
+COUNTRY = {"ESP": "Spain", "MAR": "Morocco"}
 FILES = {"ESP": "ESP_wind-speed_100m.tif", "MAR": "MAR_wind-speed_100m.tif"}
 LEVEL = 2  # 0 = 0.0025°, 1 = 0.005°, 2 = 0.01°
 ENCLAVES = {"ceuta": (-5.40, 35.85, -5.27, 35.93), "melilla": (-2.99, 35.25, -2.90, 35.33)}  # west, south, east, north
@@ -51,8 +63,21 @@ class GlobalWindAtlas(Source):
     )
 
     def fetch(self, force=False):
+        allowed = os.environ.get(DOWNLOAD_ENV) == "1"
+        manifest = read_manifest(self.id)
         for iso, file in FILES.items():
-            self.download(API.format(iso=iso), file, force=force, expect_binary=True)
+            path = self.raw_dir / file
+            if allowed and (force or not path.exists()):
+                self.download(API.format(iso=iso), file, force=force, expect_binary=True)
+                continue
+            if not path.exists():
+                raise FileNotFoundError(BY_HAND.format(file=file, country=COUNTRY[iso], dir=self.raw_dir,
+                                                       env=DOWNLOAD_ENV))
+            entry = manifest.get(file) or register(self.id, file, CDN.format(file=file),
+                                                   "downloaded by hand from the atlas's download page")
+            if entry["sha256"] != SHA256[iso]:
+                raise ValueError(f"{file}: sha256 {entry['sha256']} is not the pinned {SHA256[iso]}; if the atlas "
+                                 "replaced the file, check it and update global_wind_atlas.SHA256")
 
     def process(self):
         manifest = read_manifest(self.id)

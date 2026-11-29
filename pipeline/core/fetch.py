@@ -269,6 +269,21 @@ def download_prefix(
     )
 
 
+def register(source_id: str, rel_path: str, url: str, note: str) -> dict:
+    """Record a file placed by hand in data/raw/<source_id>/ in the manifest, with its sha256, size and where it
+    came from (`url`, `note`). Returns the entry."""
+    path = RAW / source_id / rel_path
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            digest.update(chunk)
+    manifest = read_manifest(source_id)
+    manifest[rel_path] = {"url": url, "sha256": digest.hexdigest(), "bytes": path.stat().st_size, "note": note,
+                          "retrieved": datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).isoformat(timespec="seconds")}
+    atomic_write_text(manifest_path(source_id), json.dumps(manifest, indent=2, sort_keys=True))
+    return manifest[rel_path]
+
+
 def discard(source_id: str, rel_path: str) -> None:
     """Delete a bad cached download and its manifest entry, so the next fetch retries it."""
     (RAW / source_id / rel_path).unlink(missing_ok=True)
