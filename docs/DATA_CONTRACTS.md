@@ -985,6 +985,47 @@ over 1991-2020 by spainciv), `omm_normales_es` (the WMO 1991-2020 normals of AEM
 * `check` fails on a station off its province or over 15 km from its hex, warns on a province whose grid means are off
   AEMET's normal, and lists the five largest station-vs-hex gaps in mean temperature (on the Canaries a hex runs up the
   slopes, up to 4 °C colder than the coastal station).
+### migration.json (lazy, Spain)
+
+Built by `pipeline/build/spain_migration.py` (`COUNTRIES = ("es",)`) from `ine_migraciones` (INE's Estadística de
+Migraciones y Cambios de Residencia, tables 69742, 69767 and 69764), `ine_padron` and `siane`. Loaded by
+`web/js/ext/migration` the first time its panel opens. About 570 kB, 64 kB gzipped. The English overlay
+(`migration.en.json`) carries the lens texts.
+
+```jsonc
+{
+  "version": 1, "year": 2024,               // the latest year in all three tables
+  "vintage": Text, "sources": ["ine_migraciones", "ine_padron", "siane"],
+  "min_residents": 5000,                     // a municipality with this many on 1 January `year` is its own unit
+  "provinces": [{"fips": "28", "in": 100342, "out": 113335,   // world.states order; moves from and to other provinces
+                 "residents": 7069373,                         // mean Padrón of 1 January year and year + 1
+                 "internal": {"total": -12993, "spanish": -3148, "foreign": -9845},   // 69764, with other provinces
+                 "abroad": {"total": 113964, "spanish": 5141, "foreign": 108823}}],   // 69764, with other countries
+  "flows": [[int × 52] × 52],               // flows[i][j] = moves from province i to province j, diagonal 0
+  "units": [{"code": "42173" | null, "name": "Soria" | null, "province": "42",   // code null = the rest of the province
+             "internal": -224, "abroad": 685, "residents": 40888}],             // 69767; signed sums for a rest
+  "cell_units": [[int, …] | null],          // per cell: up to 3 unit indices, the most residents first
+  "lenses": {
+    "migration_internal": {"unit": Text, "description": Text, "note": Text, "domain": [-m, m], "ramp": [7 colours],
+                           "values": [number | null]},   // per cell, 1 decimal, per 1,000 residents; null off land only
+    "migration_abroad": {…},                // the same keys, the same domain and ramp
+    "migration_flows": {"description": Text, "note": Text}   // its values are built in the browser
+  }
+}
+```
+
+* A unit's rate is its balance × 1,000 ÷ its residents; every municipality takes its unit's rate, and a hex the
+  population-weighted mean of its municipalities' rates with the density lens's weights (`spain.population_weights`).
+* A municipality's `internal` balance is with every other Spanish municipality, its own province's too; a province's
+  `internal` is with the other provinces only. Summed over a province, the municipal balances give the province's
+  (`process` checks it).
+* `domain` is ±the 98th percentile of |value| over both lenses' land hexes, rounded up (`lenses.nice`), so the two
+  lenses compare on one scale.
+* `check` fails on a matrix that is not 52 × 52, a negative flow or a non-zero diagonal; a row or column sum ≠ `out` or
+  `in`; `in − out ≠ internal.total`; interior balances that do not add up to 0; Spanish + foreign ≠ total; a values
+  array whose length is not the grid's, a null on land or a value at sea; an asymmetric domain; a `cell_units` index
+  out of range; and a hex held by one unit whose value is not that unit's rate. It reports the file size.
+
 ## unciv.json (Spain)
 
 Not loaded by the map: `pipeline/play.py` makes the Unciv downloads and pages from it (docs/SPAIN.md, "Unciv").
@@ -1064,7 +1105,11 @@ tooltip on a touch or pen tap, e.g. `#lens=rail_madrid`; the rules without canva
 through time, only where the data has `personajes.json` and both great people lenses: lenses `great_people_year` and
 `great_people_year_kind`, overlay `timeline-dots`, mode `timeline`, hash key `anio` with the year as people write it,
 a minus for BC and no year 0, e.g. `#lens=great_people_year&anio=1000` or `anio=-201` (201 BC); no `anio`, or one
-that is not a year, opens at `timeline.until`; the year rules are in `ext/timeline/lifespan.js`).
+that is not a year, opens at `timeline.until`; the year rules are in `ext/timeline/lifespan.js`) and `migration`
+(migration, only where the data has `migration.json`: lenses `migration_internal`, `migration_abroad` and
+`migration_flows`, mode `migracion`, static layer `migration-arcs` (z 85, no hit), hash keys `prov` (an INE province
+code) and `flujo` (`llegan`, `salen` or `saldo`), e.g. `#lens=migration_flows&prov=42&flujo=salen`; while the mode is
+open a map click chooses the province; the rules without canvas are in `ext/migration/model.js`).
 `app/flyToCells.js` is the helper the fiesta calendar, the timeline and a lens's `fly_to` list use: highlight some hexes and fit them in
 the view.
 The calendar and the climate share one month (`ext/month.js`, hash key

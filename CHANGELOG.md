@@ -6,6 +6,17 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- Panel **Migraciones** (grupo Población, detrás de Nacidos en el extranjero), con tres pestañas del último año de la
+  Estadística de Migraciones y Cambios de Residencia del INE (2024). **Migración interior**: llegadas menos salidas
+  con otros municipios de España por 1.000 habitantes; ganan el anillo de Madrid, los alrededores de Valencia, Toledo
+  y Guadalajara, pierden Soria, Jaén y Cuenca. **Migración exterior**: lo mismo con el extranjero, en la misma escala
+  (±18 por 1.000), para ver que España crece por fuera (+12,8 por 1.000) y dentro solo se reparte. Los municipios de
+  5.000 habitantes o más llevan su saldo y los demás de cada provincia van juntos. **Entre provincias**: se elige una
+  provincia (Madrid al abrir; un clic en el mapa, la lista o el desplegable) y las demás se pintan por cuántos
+  llegaron de cada una, cuántos se fueron o el saldo, con arcos a sus ocho mayores. El tooltip da las dos direcciones
+  («De Toledo a Madrid: 14.136 · de Madrid a Toledo: 19.343»), y el panel, el resumen y el reparto por nacionalidad.
+  Enlace: `#lens=migration_flows&prov=42&flujo=salen`. Nueva fuente `ine_migraciones` en el Almanaque. No entra en el
+  juego diario ni en Unciv (E211, E212, E213, F80, A64).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en

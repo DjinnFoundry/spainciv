@@ -19,7 +19,7 @@ Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por 
 - **Entorno:** contaminación (NO₂, EEA); clima futuro (AdapteCCa); avisos de AEMET; contagio (gripe o COVID por
   provincia).
 - **Información:** proyecciones de población del INE; feed de avisos; histogramas comparativos.
-- **Población:** flujos migratorios entre provincias (INE), que completan la inmigración por atractivo.
+- **Población:** flujos migratorios entre provincias (INE): hecho, panel Migraciones (E211, E212).
 
 ## Huecos conocidos
 
