@@ -14,17 +14,17 @@ const MODES = ["catastro", "mivau"];
 const perM2 = (v) => (fin(v) ? t("adv.pros.land.perM2", { v: money(v) }) : "–");
 
 /** Bar rows of the provinces for one measure: "catastro" (urban land €/m², null in the foral provinces) or "mivau"
- *  (mean price of land sold over the last four quarters, with the sales). Highest first; those without a figure last,
- *  with a dash and the reason. `states` is states.json (fips, name). */
+ *  (median price of land sold over the last four quarters, with the sales). Highest first; those without a figure
+ *  last, unranked, with a dash and the reason. `states` is states.json (fips, name). */
 export function provinceRows(suelo, states, mode = "catastro") {
   const foral = new Set(suelo?.foral || []);
   const rows = (states || []).map((s, ref) => {
     const p = mode === "mivau" ? suelo?.mivau?.provinces?.[s.fips] : suelo?.catastro?.provinces?.[s.fips];
     const value = mode === "mivau" ? p?.price4 : p?.land_m2;
     const sub = mode === "mivau"
-      ? (p ? t("adv.pros.land.sales", { n: int(p.sales4) }) : "")
+      ? (p ? t("adv.pros.land.sales", { n: int(p.sales4) }) : t("adv.pros.land.noPrice"))
       : (foral.has(s.fips) ? t("adv.pros.land.foral") : "");
-    return { key: s.fips, label: s.name, ref, value: fin(value) ? value : null, text: perM2(value), sub };
+    return { key: s.fips, label: s.name, ref, value: fin(value) ? value : null, unranked: !fin(value), text: perM2(value), sub };
   });
   return rows.sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity) || a.label.localeCompare(b.label));
 }
@@ -50,7 +50,7 @@ export async function mountLand(ctx) {
   body.appendChild(ctl);
   let mode = MODES[0];
   segmented(ctl, { label: t("adv.pros.land.measure"), value: mode, options: MODES.map((m) => ({ value: m, label: t(`adv.pros.land.${m}`) })), onChange: (v) => { mode = v; draw(); } });
-  for (const [id, key] of [["land_value", "adv.pros.land.landLens"], ["ponencia_age", "adv.pros.land.ageLens"]]) {
+  for (const [id, key] of [["land_value", "adv.pros.land.landLens"], ["ponencia_age", "adv.pros.land.ageLens"], ["rural_value", "adv.pros.land.ruralLens"]]) {
     const b = lensButton(app, id, t(key));
     if (b) ctl.appendChild(b);
   }

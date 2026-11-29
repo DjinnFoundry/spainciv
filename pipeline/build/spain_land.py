@@ -1,15 +1,15 @@
 """Land and property value from the Catastro (DECISIONS E136–E137, F55–F56).
 
 * **Lenses** (`lenses()`, called by spain.py): the cadastral value of urban land per m² of urban land
-  (`land_value`), the years since each municipality's last ponencia de valores (`ponencia_age`) and the cadastral value
+  (`land_value`), the years since each municipality's last valuation (`ponencia_age`) and the cadastral value
   of rustic land per hectare (`rural_value`). A ratio is pooled over the hex's municipalities before dividing: each
   municipality adds its numerator and its denominator times the share of its residents the hex holds (p ÷ its
   population), and the hex value is Σ numerator ÷ Σ denominator. The age is a property of a municipality, so a hex
   takes the age of the municipality with most of its residents in it (the next one when that one has no single
   ponencia, as a merged municipality), not a mean.
 * **suelo.json** (`build()`), for the Prosperity advisor: the Catastro pooled per province and for Spain, and the
-  Ministry's price of urban land sold per province (the mean of the last four quarters), which also covers the four
-  foral provinces the Catastro leaves out.
+  Ministry's price of urban land sold per province (the median of the last four quarters), which also covers the four
+  foral provinces the Catastro leaves out. It holds only what the advisor reads.
 
 The four foral territories keep their own cadastres: their hexes are null with `null_label`. The build fails when a
 code drifts (a Catastro code that is neither in SIANE nor a known merger, or a common-regime municipality without a
@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from statistics import median
 
 from ..core.lang import tr
 from ..core.store import load_interim, load_interim_payload, write_web
@@ -28,7 +27,6 @@ from ..countries import active
 from ..sources.es.catastro import FORAL_PROVINCES, MERGED
 from ..sources.es.provinces import PROVINCES
 from .lenses import COUNTY_LENSES
-from .texts_es import vintage
 
 SOURCES = ["catastro_municipios"]  # what spain.py needs for the lenses
 REQUIRES = ["_world", "siane", "ine_padron", "catastro_municipios", "mivau_precio_suelo"]
@@ -41,7 +39,7 @@ FORAL = tr("Catastro foral, sin dato", "Foral cadastre, no data")
 FORAL_NOTE = tr(
     " Álava, Gipuzkoa, Bizkaia y Navarra llevan su propio catastro y no están en la estadística de la Dirección "
     "General del Catastro: sus hexágonos no tienen dato.",
-    " Álava, Gipuzkoa, Bizkaia and Navarre keep their own cadastres and are not in the Dirección General del "
+    " Álava, Gipuzkoa, Bizkaia and Navarra keep their own cadastres and are not in the Dirección General del "
     "Catastro's statistics: their hexes have no figure.")
 POOLING = tr(
     " Un hexágono suma {what} de sus municipios, cada uno por la parte de sus residentes que cae en él, y divide.",
@@ -68,7 +66,7 @@ def ratio(rec: dict | None, num: str, den: str, scale: float = 1) -> tuple[float
     return rec[num] * scale, rec[den]
 
 
-def pooled(parts_of: list, geoids: list[str], pops: list, weights: list, digits: int = 0) -> list:
+def pooled(parts_of: list, pops: list, weights: list, digits: int = 0) -> list:
     """Σ numerator ÷ Σ denominator over each hex's municipalities, each weighted by the share of its residents the
     hex holds; `parts_of[k]` is municipality k's (numerator, denominator) or None (it is then left out)."""
     out = []
@@ -125,12 +123,13 @@ def lenses(world: dict, weights: list, geoids: list[str], pops: list) -> list[di
     foral = [is_foral(g) for g in geoids]
 
     urban = [ratio(r, "land_value", "urban_m2") for r in recs]
-    land = pooled(urban, geoids, pops, weights)
+    land = pooled(urban, pops, weights)
     check_nulls("land_value", land, weights, owner, lambda k: foral[k])
     t = cat_totals(munis.values())
+    spain_ha = rustic_per_ha(munis.values())
 
     rustic = [ratio(r, "rustic_value", "rustic_ha") for r in recs]
-    rural = pooled(rustic, geoids, pops, weights)
+    rural = pooled(rustic, pops, weights)
     no_rustic = sorted(g for g, r in zip(geoids, recs) if r and ratio(r, "rustic_value", "rustic_ha") is None)
     check_nulls("rural_value", rural, weights, owner, lambda k: foral[k] or rustic[k] is None)
 
@@ -148,7 +147,7 @@ def lenses(world: dict, weights: list, geoids: list[str], pops: list) -> list[di
     return [
         {"id": "land_value", **common, "name": tr("Valor del suelo", "Land value"), "emoji": "📐",
          "unit": tr("valor catastral del suelo urbano, €/m²", "cadastral value of urban land, €/m²"),
-         "format": "eur", "scale": "log", "ramp": home["ramp"],
+         "format": "eur", "per": "m²", "scale": "log", "ramp": home["ramp"],
          "note": tr("Valor fiscal, fechado por la ponencia de cada municipio: ábrelo junto a «Antigüedad del valor "
                     "catastral».",
                     "A tax value, dated by each municipality's ponencia: open it next to 'Age of the cadastral "
@@ -168,48 +167,55 @@ def lenses(world: dict, weights: list, geoids: list[str], pops: list) -> list[di
                                               "the land value and the urban area"))),
          "values": land},
         {"id": "ponencia_age", **common, "name": tr("Antigüedad del valor catastral", "Age of the cadastral valuation"),
-         "emoji": "🗓️", "unit": tr("años desde la última ponencia de valores", "years since the last ponencia de valores"),
+         "emoji": "🗓️", "unit": tr("años desde la última valoración catastral", "years since the last cadastral valuation"),
          "format": "years", "decimals": 0, "scale": "linear",
          "null_label": tr("Sin un año: catastro foral o municipio fusionado",
                           "No single year: foral cadastre or merged municipality"),
          "ramp": ["#0f2a1d", "#2c5d3a", "#6b8f3c", "#c6a74a", "#e07b3c", "#f4d6c0"],
          "description": tr(
-             "Años desde la última ponencia de valores del municipio, la revisión que fija sus valores catastrales: "
-             "{year} menos el año de la ponencia (Dirección General del Catastro, estadística municipal {year}). "
-             "{old} municipios tienen una ponencia de 1990 o anterior y {fresh} se revisaron en {year}; entre "
-             "ponencias, los valores solo se mueven con los coeficientes anuales. Un año es de un municipio, no se "
+             "Años desde la última valoración colectiva del municipio, la que fija sus valores catastrales con una "
+             "ponencia de valores: {year} menos el «año de la última valoración», el año en que entraron en vigor "
+             "los valores (campo ULT_REVISION, DetalleCampos.pdf; Dirección General del Catastro, estadística "
+             "municipal {year}). {old} municipios tienen valores de 1990 o anteriores y {fresh} tienen valores "
+             "nuevos desde {year}, de ponencias aprobadas antes; entre valoraciones, los valores solo se mueven con "
+             "los coeficientes anuales. Un año es de un municipio, no se "
              "promedia: el hexágono lleva el del municipio con más residentes en él. Los dos municipios gallegos "
              "fusionados (Oza-Cesuras, Cerdedo-Cotobade) siguen con dos ponencias y no tienen un año.{foral}",
-             "Years since the municipality's last ponencia de valores, the revision that sets its cadastral values: "
-             "{year} minus the year of the ponencia (Dirección General del Catastro, municipal statistics {year}). "
-             "{old} municipalities have a ponencia from 1990 or earlier and {fresh} were revalued in {year}; between "
-             "ponencias, values move only with the annual coefficients. A year belongs to a municipality and is not "
+             "Years since the municipality's last general valuation, which sets its cadastral values through a "
+             "ponencia de valores: {year} minus the 'year of the last valuation', the year the values took effect "
+             "(field ULT_REVISION, DetalleCampos.pdf; Dirección General del Catastro, municipal statistics {year}). "
+             "{old} municipalities have values from 1990 or earlier and {fresh} have new values from {year}, from "
+             "ponencias approved earlier; between valuations, values move only with the annual coefficients. A year belongs to a municipality and is not "
              "averaged: the hex carries that of the municipality with most residents in it. The two merged Galician "
              "municipalities (Oza-Cesuras, Cerdedo-Cotobade) still have two ponencias and no single year.{foral}",
          ).format(year=str(year), old=old, fresh=fresh, foral=FORAL_NOTE),
          "values": age},
         {"id": "rural_value", **common, "group": "land", "name": tr("Valor de la tierra rústica", "Rustic land value"),
          "emoji": "🌾", "unit": tr("valor catastral del suelo rústico, €/ha", "cadastral value of rustic land, €/ha"),
-         "format": "eur", "scale": "log",
-         "null_label": tr("Sin dato: catastro foral o sin valor rústico", "No data: foral cadastre or no rustic value"),
+         "format": "eur", "per": "ha", "scale": "log",
          "ramp": ["#141d05", "#2f4510", "#557019", "#84a02a", "#b8cf55", "#eef7b8"],
          "description": tr(
              "Valor catastral de los bienes rústicos por hectárea: Σ valor ÷ Σ superficie rústica (Dirección General "
              "del Catastro, estadística municipal {year}, {when}; en España, {spain} €/ha). No es un precio de venta: "
              "la ley aún no aplica a lo rústico la valoración general, y su valor capitaliza al 3 % las bases de la "
              "Contribución Territorial Rústica de 1989, calculadas con tipos por cultivo y aprovechamiento y "
-             "actualizadas con los coeficientes anuales (disposición transitoria segunda del Texto Refundido de la Ley "
-             "del Catastro). Por eso destacan la huerta, los invernaderos y los viñedos. Los municipios pequeños junto "
-             "a una ciudad salen muy altos sobre poca superficie rústica. Sin dato también donde el Catastro no da "
-             "valor rústico ({none}).{pool}{foral}",
+             "actualizadas con los coeficientes anuales (apartado 1 de la disposición transitoria segunda del Texto "
+             "Refundido de la Ley del Catastro). El apartado 2, en la redacción de la Ley 13/2015, valora de otra "
+             "forma el suelo rústico clasificado como urbanizable en un sector delimitado sin ordenación detallada: "
+             "con los módulos de valor del suelo urbano × 0,60 × el coeficiente de mercado de 0,5. Eso puede "
+             "explicar que los municipios junto a una ciudad salgan tan altos sobre poca superficie rústica "
+             "(Montmeló, Premià de Mar, Mislata). {none} municipios sin valor rústico se dejan fuera de la suma de su hexágono.{pool}{foral}",
              "Cadastral value of rustic property per hectare: Σ value ÷ Σ rustic area (Dirección General del "
              "Catastro, municipal statistics {year}, {when}; Spain: {spain} €/ha). It is not a sale price: the law "
              "does not yet apply the general valuation to rustic land, and its value capitalises at 3% the 1989 bases "
              "of the Contribución Territorial Rústica, computed with rates by crop and use and updated by the annual "
-             "coefficients (second transitional provision of the Consolidated Cadastre Act). That is why market "
-             "gardens, greenhouses and vineyards stand out. Small municipalities next to a city come out very high on "
-             "little rustic area. No figure also where the Catastro gives no rustic value ({none}).{pool}{foral}",
-         ).format(year=str(year), when=when, spain=round(t["rustic_ha_value"]), none=len(no_rustic),
+             "coefficients (paragraph 1 of the second transitional provision of the Consolidated Cadastre Act). "
+             "Paragraph 2, as worded by Ley 13/2015, values rustic land classified as urbanizable in a delimited "
+             "sector without detailed planning another way: with the urban land value modules × 0.60 × the market "
+             "coefficient of 0.5. That can explain why municipalities next to a city come out so high on little rustic "
+             "area (Montmeló, Premià de Mar, Mislata). {none} municipalities without a rustic value are left out of their "
+             "hex's sum.{pool}{foral}",
+         ).format(year=str(year), when=when, spain=round(spain_ha), none=len(no_rustic),
                   foral=FORAL_NOTE, pool=POOLING.format(what=tr("el valor y la superficie rústicos",
                                                                 "the rustic value and area"))),
          "values": rural},
@@ -217,49 +223,43 @@ def lenses(world: dict, weights: list, geoids: list[str], pops: list) -> list[di
 
 
 def cat_totals(recs) -> dict:
-    """Catastro totals of a set of municipalities: urban value, land share, land €/m², units, residential mean value,
-    rustic €/ha, median ponencia year (over municipalities) and how many there are."""
+    """Catastro totals of a set of municipalities: urban cadastral value (€), urban properties, the land's share of the
+    value and the land's value per m² of urban land."""
     recs = list(recs)
 
     def s(f):
         return sum(r[f] or 0 for r in recs)
 
-    res = [r for r in recs if r["residential_value"] is not None and r["residential_units"]]
-    revisions = [r["revision"] for r in recs if r["revision"]]
+    value, m2 = s("value"), s("urban_m2")
+    return {"units": int(s("units")), "value": round(value),
+            "land_share": round(s("land_value") / value, 4) if value else None,
+            "land_m2": round(s("land_value") / m2, 2) if m2 else None}
+
+
+def rustic_per_ha(recs) -> float | None:
+    """Σ rustic value ÷ Σ rustic ha over the municipalities that have both."""
     rustic = [r for r in recs if r["rustic_value"] and r["rustic_ha"]]
-    value, m2, ha = s("value"), s("urban_m2"), sum(r["rustic_ha"] for r in rustic)
-    return {
-        "municipalities": len(recs), "units": int(s("units")), "value": round(value),
-        "land_share": round(s("land_value") / value, 4) if value else None,
-        "land_m2": round(s("land_value") / m2, 2) if m2 else None,
-        "residential_mean": round(sum(r["residential_value"] for r in res) / sum(r["residential_units"] for r in res))
-        if res else None,
-        "rustic_ha_value": round(sum(r["rustic_value"] for r in rustic) / ha, 2) if ha else None,
-        "median_revision": round(median(revisions)) if revisions else None,
-    }
-
-
-def mivau_block(m: dict | None) -> dict | None:
-    if m is None:
-        return None
-    last = m["series"][-1] if m["series"] else None
-    return {"price4": m["price4"], "quarters": m["quarters"], "sales4": m["sales4"],
-            "latest_price": last[2] if last else None}
+    ha = sum(r["rustic_ha"] for r in rustic)
+    return sum(r["rustic_value"] for r in rustic) / ha if ha else None
 
 
 def suelo_doc(cat_payload: dict, mivau_payload: dict) -> dict:
+    """What the advisor's Suelo section reads: Spain's totals and each province's land €/m² (null for the foral ones),
+    and each province's MIVAU price and sales (null for Ceuta and Melilla)."""
     cat, mivau = cat_payload["data"], mivau_payload["data"]
     munis = cat["municipalities"]
     by_prov: dict[str, list] = {}
     for code, r in munis.items():
         by_prov.setdefault(code[:2], []).append(r)
+    mivau_provs = mivau["provinces"]
     return {
         "year": cat["year"],
-        "vintages": {"catastro": vintage(cat_payload["vintage"]), "mivau": vintage(mivau_payload["vintage"])},
         "catastro": {"nation": cat_totals(munis.values()),
-                     "provinces": {p: cat_totals(by_prov[p]) if p in by_prov else None for p in sorted(PROVINCES)}},
-        "mivau": {"latest": mivau["latest"], "nation": mivau_block(mivau["nation"]),
-                  "provinces": {p: mivau_block(mivau["provinces"].get(p)) for p in sorted(PROVINCES)}},
+                     "provinces": {p: {"land_m2": cat_totals(by_prov[p])["land_m2"]} if p in by_prov else None
+                                   for p in sorted(PROVINCES)}},
+        "mivau": {"latest": mivau["latest"],
+                  "provinces": {p: {"price4": m["price4"], "sales4": m["sales4"]} if (m := mivau_provs.get(p)) else None
+                                for p in sorted(PROVINCES)}},
         "foral": list(FORAL_PROVINCES),
     }
 
@@ -269,7 +269,7 @@ def build() -> None:
     check_codes(load_interim("catastro_municipios"), load_interim("_world")["counties"])
     write_web(f"{FILE}.json", doc)
     n = doc["catastro"]["nation"]
-    print(f"    suelo.json: {n['municipalities']} municipalities, {n['land_m2']} €/m² of urban land; "
+    print(f"    suelo.json: {n['units']} urban properties, {n['land_m2']} €/m² of urban land; "
           f"MIVAU {doc['mivau']['latest']}")
 
 
@@ -291,7 +291,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     if not path.exists():
         return out + [("NOTE", f"{FILE}.json not built (run: build spain_land --deps)")]
     doc = json.loads(path.read_text())
-    keys = {"year", "vintages", "catastro", "mivau", "foral"}
+    keys = {"year", "catastro", "mivau", "foral"}
     if not keys <= doc.keys():
         return out + [("FAIL", f"{FILE}.json lacks {sorted(keys - doc.keys())}")]
     provs = doc["catastro"]["provinces"]

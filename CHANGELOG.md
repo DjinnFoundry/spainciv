@@ -7,8 +7,8 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 
 ### Añadido
 - **Valor del suelo** del Catastro en tres lentes: el valor catastral del suelo urbano por m² (Prosperidad; España,
-  114 €/m²), la **antigüedad del valor catastral**, años desde la última ponencia de valores (2.062 municipios con
-  ponencia de 1990 o anterior), y el **valor de la tierra rústica** por hectárea (Territorio). Son valores fiscales, no
+  114 €/m²), la **antigüedad del valor catastral**, años desde la última valoración (2062 municipios con
+  valores de 1990 o anteriores), y el **valor de la tierra rústica** por hectárea (Territorio). Son valores fiscales, no
   precios, y las descripciones lo dicen. Álava, Gipuzkoa, Bizkaia y Navarra quedan sin dato: llevan su propio catastro.
   El consejero de Prosperidad gana una sección «Suelo» con el valor catastral urbano de España (2,43 billones de euros
   en 40,2 millones de inmuebles; el 49 % es suelo) y las provincias por valor catastral o por precio del suelo vendido

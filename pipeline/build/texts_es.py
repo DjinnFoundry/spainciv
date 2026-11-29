@@ -183,7 +183,7 @@ _ES_QUARTER = re.compile(r"\b(\d)\.º trimestre de (\d{4})\b")
 _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("pliegos de condiciones", "product specifications"),
                      ("Cobertura de banda ancha", "Broadband coverage"), ("viviendas turísticas", "tourist dwellings"),
                      ("valor tasado", "appraised value"), ("estadística municipal", "municipal statistics"),
-                     ("precios de suelo", "land prices")]
+                     ("precios de suelo", "land prices"), ("actualizado el", "updated")]
 
 
 def vintage(text: str | None) -> Text | str | None:
@@ -595,7 +595,7 @@ SOURCES = {
         "publisher": "Dirección General del Catastro (Ministerio de Hacienda)",
         "license": "Se autoriza la reproducción total o parcial de los contenidos del Portal, siempre que se cite "
         "expresamente su origen (Catastro, aviso legal)",
-        "description": "Por municipio de régimen común: año de la última ponencia de valores, inmuebles urbanos, valor "
+        "description": "Por municipio de régimen común: año de la última valoración, inmuebles urbanos, valor "
         "catastral (suelo y construcción), superficie de suelo urbano, y superficie y valor rústicos, a 31 de diciembre "
         "del año anterior. Los territorios forales (Álava, Gipuzkoa, Bizkaia, Navarra) llevan su propio catastro y no "
         "están. Oza-Cesuras y Cerdedo-Cotobade, fusionados, vienen aún con los códigos de sus municipios de antes y se "

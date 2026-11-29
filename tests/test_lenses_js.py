@@ -61,6 +61,15 @@ class LensesJsTest(unittest.TestCase):
                           f"m.formatLensValue({plain}, 0.07), m.formatLensTick({plain}, 1, 4)]")
         self.assertEqual(got, ["100% of the hex", "7% of the hex", "0%", "100%", "7.0%", "≥ 100%"])
 
+    def test_a_money_lens_with_per_writes_its_unit_in_the_value_and_the_ticks(self):
+        # Spain's land lenses (spain_land.py) sit side by side with different units: the tooltip says "€315/m²",
+        # "€1,682/ha"; the ticks keep the number alone, as five "€/ha" overprint. A lens without `per` is as before.
+        land = "{format: 'usd', per: 'm²', scale: 'log', domain: [4, 210]}"
+        home = "{format: 'usd', scale: 'log', domain: [4, 210]}"
+        got = self.run_js(f"[m.formatLensValue({land}, 315), m.formatLensTick({land}, 1, 4), "
+                          f"m.formatLensValue({home}, 315), m.formatLensTick({home}, 1, 4)]")
+        self.assertEqual(got, ["$315/m²", "≥ $210", "$315", "≥ $210"])
+
     def test_a_lens_built_in_the_browser_never_takes_the_lens_files_vintage(self):
         # The file's lenses with a source sources.json lacks show the file's vintage; a lens added later (app.addLens
         # splices it into the same list) shows only its source, dated or not.

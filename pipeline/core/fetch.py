@@ -27,6 +27,7 @@ import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Callable
 
@@ -89,6 +90,15 @@ def manifest_path(source_id: str) -> Path:
 def read_manifest(source_id: str) -> dict:
     p = manifest_path(source_id)
     return json.loads(p.read_text()) if p.exists() else {}
+
+
+def last_modified_day(entry: dict) -> str | None:
+    """A manifest entry's Last-Modified as an ISO date ("2026-11-16"), or None when the server sent none. Ministries
+    that license reuse under Ley 37/2007 ask for the date of the last update next to the source."""
+    try:
+        return parsedate_to_datetime(entry["last_modified"]).date().isoformat()
+    except (KeyError, TypeError, ValueError):
+        return None
 
 
 def _context(cafile: Path | None) -> ssl.SSLContext | None:

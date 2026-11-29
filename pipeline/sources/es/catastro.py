@@ -2,7 +2,7 @@
 
 The Catastro publishes, once a year, one workbook for urban property and one for rustic property with a row per
 municipality of the common regime, keyed by its INE code, as of 31 December of the year before (AREF). The urban one
-gives the year of the municipality's last ponencia de valores (ULT_REVISION), its urban properties (UURBANAS), their
+gives the year of the municipality's last valuation, the year its values took effect (ULT_REVISION), its urban properties (UURBANAS), their
 cadastral value (V_CATASTRAL = V_SUELO + V_CONSTRUCCION, in euros), the urban land area (SUPERF_URB, m²), the urban
 parcels and, by use, properties and value (UU_x, V_CAT_x; V_CAT_x is blank when a use has fewer than 3 properties).
 The rustic one gives the rustic area (SUPERFICIE_HA_RUS, ha) and its cadastral value (VALOR_MILES_RUS, thousands of
@@ -28,7 +28,7 @@ URL = "https://www.catastro.hacienda.gob.es/documentos/estadisticas/{kind}{year}
 PAGE = "https://www.catastro.hacienda.gob.es/es-ES/estadisticas_7.html"
 KINDS = ("URBANA", "RUSTICA")
 
-# New INE code → the old codes the Catastro still lists it under (both mergers of 2013 in Galicia).
+# New INE code → the old codes the Catastro still lists it under (Oza-Cesuras, 2013, and Cerdedo-Cotobade, 2016).
 MERGED = {"15902": ("15026", "15063"), "36902": ("36011", "36012")}
 FORAL_PROVINCES = ("01", "20", "31", "48")  # Álava, Gipuzkoa, Navarra, Bizkaia
 
@@ -104,7 +104,7 @@ class CatastroMunicipios(Source):
         homepage=PAGE,
         license="Reproduction of the Portal's contents permitted, in whole or in part, citing its origin expressly "
         "(Catastro, aviso legal)",
-        description="Per municipality of the common regime: year of the last ponencia de valores, urban properties, "
+        description="Per municipality of the common regime: year of the last valuation, urban properties, "
         "cadastral value (land and buildings), urban land area, and rustic area and value, as of 31 December of the "
         "year before. The foral territories (Álava, Gipuzkoa, Bizkaia, Navarra) keep their own cadastres and are not "
         "included.",

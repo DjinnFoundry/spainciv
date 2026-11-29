@@ -37,17 +37,17 @@ def run(body: str, data: list[str] | None = None):
 @unittest.skipUnless(NODE, "node is not installed")
 class LandJsTest(unittest.TestCase):
     def test_catastro_rows_sort_and_dash_the_foral_provinces(self):
-        rows = run("return m.provinceRows(suelo, states).map((r) => [r.key, r.value, r.text, r.sub !== '']);")
-        # highest first, a tie by name, the foral province last with a dash and its reason
-        self.assertEqual(rows, [["08", 500, "€500/m²", False], ["05", 300, "€300/m²", False],
-                                ["28", 300, "€300/m²", False], ["31", None, "–", True]])
+        rows = run("return m.provinceRows(suelo, states).map((r) => [r.key, r.value, r.text, r.sub !== '', r.unranked]);")
+        # highest first, a tie by name, the foral province last, unranked, with a dash and its reason
+        self.assertEqual(rows, [["08", 500, "€500/m²", False, False], ["05", 300, "€300/m²", False, False],
+                                ["28", 300, "€300/m²", False, False], ["31", None, "–", True, True]])
 
     def test_mivau_rows_cover_the_foral_provinces_and_carry_the_sales(self):
         rows = run("return m.provinceRows(suelo, states, 'mivau').map((r) => [r.key, r.value, r.text, r.sub]);")
         self.assertEqual([r[:3] for r in rows], [["28", 380, "€380/m²"], ["31", 170, "€170/m²"],
                                                  ["05", None, "–"], ["08", None, "–"]])
         self.assertIn("1,834", rows[0][3])
-        self.assertEqual(rows[3][3], "")  # no MIVAU row at all
+        self.assertEqual(rows[3][3], "no published price")  # no MIVAU row at all (Ceuta, Melilla)
 
     def test_a_map_without_the_file_never_loads_it(self):
         got = run("""const asked = [];

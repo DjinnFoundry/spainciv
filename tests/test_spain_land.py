@@ -1,7 +1,11 @@
 """The Catastro and MIVAU land sources (pipeline/sources/es/catastro.py, precio_suelo.py) on hand-made rows, and the
 pooling, age and guard rules of pipeline/build/spain_land.py (DECISIONS E136, F55–F56)."""
 
+import json
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
 from pipeline.build import spain_land as sl
 from pipeline.sources.es import catastro as cat
@@ -131,7 +135,7 @@ class PrecioSueloTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "28"):
             ps.parse(mivau_sheet(rows), mivau_sheet(rows))
 
-    def test_price4_needs_three_of_the_last_four_quarters(self):
+    def test_price4_is_the_median_of_three_or_four_of_the_last_four_quarters(self):
         keys = [(2025, 1), (2025, 2), (2025, 3), (2025, 4), (2026, 1)]
 
         def p4(values):
@@ -142,6 +146,37 @@ class PrecioSueloTest(unittest.TestCase):
         self.assertIsNone(p4([9, None, None, 3, 4])["price4"])
         self.assertEqual(p4([9, None, None, 3, 4])["quarters"], 2)
 
+    def test_one_jumpy_quarter_does_not_carry_price4(self):
+        # Gipuzkoa's four quarters to 2026 Q2: the mean would be 303.22
+        keys = [(2025, 3), (2025, 4), (2026, 1), (2026, 2)]
+        out = ps.summary(dict(zip(keys, [172.85, 153.28, 160.56, 726.19])), {k: 11 for k in keys}, (2026, 2))
+        self.assertEqual((out["price4"], out["sales4"]), (166.7, 44))
+
+    def test_a_blank_quarter_header_keeps_its_column(self):
+        sheet = mivau_sheet({})
+        quarters = sheet[12]
+        quarters[5] = None  # 2025's fourth quarter, as 2023 Q4 in the real sales table
+        self.assertEqual([(c, y, q) for c, y, q in ps.columns(sheet)][3], (5, 2025, 4))
+        self.assertEqual(len(ps.columns(sheet)), 6)
+
+    def test_a_short_earlier_year_or_a_misplaced_header_raises(self):
+        sheet = mivau_sheet({})
+        sheet[10] = [None, None, "Año 2025", None, None, "Año 2026", None, None, "Variación  Trimestral"]
+        with self.assertRaisesRegex(RuntimeError, "2025 has 3"):
+            ps.columns(sheet)
+        sheet = mivau_sheet({})
+        sheet[12][4] = "2º"
+        with self.assertRaisesRegex(RuntimeError, "place 3"):
+            ps.columns(sheet)
+
+    def test_tables_with_different_quarters_raise(self):
+        rows = {"TOTAL NACIONAL": ["1"] * 6, **province_rows()}
+        short = mivau_sheet(rows)
+        short[10] = short[10][:7] + [None, "Variación  Trimestral"]
+        short[12] = short[12][:7] + [None, "1º"]
+        with self.assertRaisesRegex(RuntimeError, "different quarters"):
+            ps.parse(mivau_sheet(rows), short)
+
 
 class PoolingTest(unittest.TestCase):
     geoids = ["28001", "28002", "31001"]
@@ -150,11 +185,11 @@ class PoolingTest(unittest.TestCase):
     def test_a_hex_divides_its_pooled_sums(self):
         parts = [(10.0, 2.0), (30.0, 1.0), None]
         # hex 0 holds half of 28001 (500 of 1000) and all of 28002: (5 + 30) ÷ (1 + 1) = 17.5
-        self.assertEqual(sl.pooled(parts, self.geoids, self.pops, [[(0, 500), (1, 100)]], 1), [17.5])
+        self.assertEqual(sl.pooled(parts, self.pops, [[(0, 500), (1, 100)]], 1), [17.5])
 
     def test_a_foral_part_is_left_out_and_an_all_foral_hex_is_null(self):
         parts = [(10.0, 2.0), (30.0, 1.0), None]
-        self.assertEqual(sl.pooled(parts, self.geoids, self.pops, [[(0, 1000), (2, 50)], [(2, 50)]], 1), [5.0, None])
+        self.assertEqual(sl.pooled(parts, self.pops, [[(0, 1000), (2, 50)], [(2, 50)]], 1), [5.0, None])
 
     def test_the_age_is_that_of_the_part_with_most_residents(self):
         ages = [10, 30, None]
@@ -184,12 +219,77 @@ class GuardTest(unittest.TestCase):
             sl.check_nulls("x", [None, None, None], weights, owner, lambda k: k == 1)
 
     def test_totals_pool_the_municipalities(self):
-        recs = [dict(cat.parse(*every_province())["28001"]), {**cat.parse(*every_province())["28001"],
-                                                               "residential_value": None, "revision": 1990}]
-        t = sl.cat_totals(recs)
-        self.assertEqual((t["land_m2"], t["land_share"], t["units"], t["residential_mean"]), (100, 0.3333, 200, 20000))
-        self.assertEqual(t["median_revision"], 2000)
+        rec = cat.parse(*every_province())["28001"]
+        t = sl.cat_totals([rec, {**rec, "units": 50}])
+        self.assertEqual(t, {"units": 150, "value": 6_000_000, "land_share": 0.3333, "land_m2": 100})
+        self.assertEqual(sl.rustic_per_ha([rec, {**rec, "rustic_value": 0}]), 500)
 
+
+def payloads():
+    """A Catastro with Madrid (two municipalities) and Ávila, and a MIVAU price for Madrid, Navarra and Ceuta."""
+    recs = cat.parse(*every_province([urban_row("28002", V_SUELO="3000000.0")], [rustic_row("28002")]))
+    munis = {k: recs[k] for k in ("28001", "28002", "05001")}
+    price = {"price4": 380.5, "sales4": 1834, "quarters": 4, "series": [[2026, 2, 400, 500]]}
+    mivau = {"latest": [2026, 2], "nation": price, "updated": "2026-10-09",
+             "provinces": {"28": price, "31": {**price, "price4": 170, "sales4": 40}, "51": None}}
+    return {"data": {"year": 2026, "municipalities": munis}, "vintage": "x"}, {"data": mivau, "vintage": "y"}
+
+
+class SueloDocTest(unittest.TestCase):
+    def test_the_doc_holds_what_the_advisor_reads_and_null_where_there_is_no_figure(self):
+        doc = sl.suelo_doc(*payloads())
+        self.assertEqual(set(doc), {"year", "catastro", "mivau", "foral"})
+        self.assertEqual(set(doc["catastro"]["nation"]), {"units", "value", "land_share", "land_m2"})
+        provs = doc["catastro"]["provinces"]
+        self.assertEqual(provs["28"], {"land_m2": 200})  # (1 + 3) M€ ÷ 20,000 m²
+        self.assertIsNone(provs["31"])  # foral: no Catastro row
+        self.assertEqual(len(provs), 52)
+        mivau = doc["mivau"]["provinces"]
+        self.assertEqual(mivau["31"], {"price4": 170, "sales4": 40})  # the foral province has a price
+        self.assertIsNone(mivau["51"])
+        self.assertIsNone(mivau["05"])  # no row at all
+        self.assertEqual(doc["mivau"]["latest"], [2026, 2])
+
+
+class CheckTest(unittest.TestCase):
+    def write(self, lenses, doc):
+        d = Path(tempfile.mkdtemp())
+        (d / "lenses.json").write_text(json.dumps({"lenses": lenses}))
+        if doc is not None:
+            (d / "suelo.json").write_text(json.dumps(doc))
+        return d
+
+    def lenses(self, age=10):
+        return [{"id": "land_value", "values": [100, None]}, {"id": "rural_value", "values": [1500]},
+                {"id": "ponencia_age", "values": [age, 0]}]
+
+    def run_check(self, d):
+        with mock.patch.object(sl, "active", return_value=mock.Mock(id="es")):
+            return sl.check(d)
+
+    def doc(self):
+        provs = {p: None if p in cat.FORAL_PROVINCES else {"land_m2": 100} for p in PROVINCES}
+        return {"year": 2026, "catastro": {"nation": {"land_m2": 114}, "provinces": provs},
+                "mivau": {"latest": [2026, 2], "provinces": {"28": {"price4": 380, "sales4": 9}}},
+                "foral": list(cat.FORAL_PROVINCES)}
+
+    def test_a_good_web_dir_passes(self):
+        out = self.run_check(self.write(self.lenses(), self.doc()))
+        self.assertEqual([s for s, _ in out], ["PASS"] * 4, out)
+
+    def test_an_age_out_of_range_and_a_wrong_null_fail(self):
+        doc = self.doc()
+        doc["catastro"]["provinces"]["28"] = None
+        out = self.run_check(self.write(self.lenses(age=sl.AGE_MAX + 1), doc))
+        self.assertEqual([s for s, _ in out], ["PASS", "PASS", "FAIL", "FAIL"], out)
+
+    def test_a_missing_lens_fails_and_a_missing_doc_is_a_note(self):
+        self.assertEqual(self.run_check(self.write(self.lenses()[:2], None))[0][0], "FAIL")
+        self.assertEqual(self.run_check(self.write(self.lenses(), None))[-1][0], "NOTE")
+
+    def test_another_country_checks_nothing(self):
+        with mock.patch.object(sl, "active", return_value=mock.Mock(id="us")):
+            self.assertEqual(sl.check("/nonexistent"), [])
 
 if __name__ == "__main__":
     unittest.main()

@@ -50,7 +50,8 @@ const markHot = (root, key, cls = "hot") => {
 
 /**
  * rows: [{key, label, sub, value, text, color, icon (html), tone: "good"|"bad"}]
- * opts: {diverging, max, onHover(row), onClick(row), selected (key), rank (show 1., 2., …), compact,
+ * opts: {diverging, max, onHover(row), onClick(row), selected (key), rank (show 1., 2., …; not on a row with
+ *        `unranked`, which goes after the ranked ones), compact,
  *        wrap (the label wraps and the sub gets its own line, for subs too long to cut)}
  */
 export function barList(host, opts) {
@@ -66,7 +67,7 @@ export function barList(host, opts) {
     const style = opts.diverging ? `${neg ? "right:50%" : "left:50%"};width:${wv.toFixed(2)}%` : `width:${wv.toFixed(2)}%`;
     const color = r.color ? `background:${esc(r.color)}` : "";
     return `<button type="button" role="listitem" class="adv-bar${r.key === opts.selected ? " sel" : ""}" data-key="${esc(r.key)}" title="${esc([r.full || r.label, r.sub, r.text].filter(Boolean).join(" · "))}">
-      ${opts.rank ? `<span class="rk">${i + 1}</span>` : ""}${r.icon ? `<span class="ic" aria-hidden="true">${r.icon}</span>` : ""}
+      ${opts.rank ? `<span class="rk">${r.unranked ? "" : i + 1}</span>` : ""}${r.icon ? `<span class="ic" aria-hidden="true">${r.icon}</span>` : ""}
       <span class="lb">${esc(r.label)}${r.sub ? ` <span class="sub">${esc(r.sub)}</span>` : ""}</span>
       <span class="vl${r.tone ? " " + r.tone : ""}">${esc(r.text ?? "")}</span>
       <span class="tr"><i class="${neg ? "neg" : ""}${r.tone ? " " + r.tone : ""}" style="${style};${color}"></i></span></button>`;

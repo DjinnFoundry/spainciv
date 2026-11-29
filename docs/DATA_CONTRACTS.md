@@ -259,7 +259,9 @@ hex has (the timeline's trades of a year).
 **Value display** (optional keys, any lens; absent = as before): `decimals` fixes the decimals of a `pct` value
 (otherwise 1 under 10 %, 0 above), a `float` value and a `years` value (otherwise 1); a `years` lens whose `unit` is
 longer than "years" prints its legend ticks as the number alone, the unit on its own line; `unit_in_value: true` writes the `unit` after a `pct` value in the tooltip, not on
-the legend's ticks; `bounded: true` says the domain is the value's natural range, so the legend's end ticks and band
+the legend's ticks; `per` (a `usd` or `eur` lens) writes the money value per that unit in the tooltip
+("315 €/m²" with `"per": "m²"`, Spain's land lenses), while the ticks keep the number alone (five "€/ha" would overprint;
+the unit line says it); `bounded: true` says the domain is the value's natural range, so the legend's end ticks and band
 hint carry no ≤/≥.
 
 **Reaching a lens's details** (optional keys, any lens; the US sets none): `also_sources`, more ids of sources.json
@@ -315,7 +317,7 @@ Descriptions name the edition and the 31 December reference date.
 | id | group | format | unit | scale | notes |
 |---|---|---|---|---|---|
 | `land_value` | `prosperity` | `eur` | cadastral value of urban land, €/m² | `log` | Σ V_SUELO ÷ Σ SUPERF_URB; home's ramp; `note`: a tax value dated by the ponencia |
-| `ponencia_age` | `prosperity` | `years`, `decimals` 0 | years since the last ponencia de valores | `linear` | AREF − ULT_REVISION of the largest-p municipality; null also on the two merged Galician municipalities |
+| `ponencia_age` | `prosperity` | `years`, `decimals` 0 | years since the last cadastral valuation | `linear` | AREF − ULT_REVISION («año de la última valoración», the year the values took effect; DetalleCampos.pdf) of the largest-p municipality; null also on the two merged Galician municipalities |
 | `rural_value` | `land` | `eur` | cadastral value of rustic land, €/ha | `log` | Σ rustic value ÷ Σ rustic ha; a value of 0 is null |
 
 **`personajes.json`** (Spain, `pipeline/build/spain_personajes.py`; the `names_from` file of `great_people` and
@@ -998,31 +1000,28 @@ over 1991-2020 by spainciv), `omm_normales_es` (the WMO 1991-2020 normals of AEM
 * `check` fails on a station off its province or over 15 km from its hex, warns on a province whose grid means are off
   AEMET's normal, and lists the five largest station-vs-hex gaps in mean temperature (on the Canaries a hex runs up the
   slopes, up to 4 °C colder than the coastal station).
+
 ### suelo.json (lazy, Spain)
 
 Built by `pipeline/build/spain_land.py` (`COUNTRIES = ("es",)`) from `catastro_municipios` (F55) and
 `mivau_precio_suelo` (F56). Loaded by the Prosperity advisor's "Suelo" section (`web/js/ext/advisors/views/
-prosperityLand.js`) when the advisor opens; a map without the file (the US) never asks for it. About 20 kB.
+prosperityLand.js`) when the advisor opens; a map without the file (the US) never asks for it. It holds only what the
+section reads, about 3 kB. The sources' vintages and the MIVAU update date come from sources.json.
 
 ```jsonc
 {
   "year": 2026,                                   // the Catastro edition; figures as of 31 December of the year before
-  "vintages": {"catastro": Text, "mivau": Text},
   "catastro": {
-    "nation": Totals,
-    "provinces": {"28": Totals, "31": null, …}   // all 52 INE codes; null exactly for the foral provinces
+    "nation": {"units", "value" (€), "land_share" (V_SUELO ÷ V_CATASTRAL), "land_m2" (€/m² of urban land)},
+    "provinces": {"28": {"land_m2"}, "31": null, …}  // all 52 INE codes; null exactly for the foral provinces
   },
   "mivau": {
     "latest": [2026, 2],                          // the last quarter with a national price
-    "nation": Price, "provinces": {"20": Price, "51": null, …}  // Ceuta and Melilla null (one shared row, no figure)
+    "provinces": {"20": {"price4", "sales4"}, "51": null, …}  // Ceuta and Melilla null (one shared row, no figure)
   },
   "foral": ["01", "20", "31", "48"]
 }
-// Totals: {"municipalities", "units", "value" (€), "land_share" (V_SUELO ÷ V_CATASTRAL), "land_m2" (€/m² of urban land),
-//          "residential_mean" (€ per residential property, over municipalities that publish it),
-//          "rustic_ha_value" (€/ha), "median_revision" (median ponencia year over municipalities)}
-// Price:  {"price4" (€/m², mean of the last 4 quarters' prices, null with fewer than 3), "quarters", "sales4",
-//          "latest_price"}
+// price4: €/m², the median of the last 4 quarters' prices, null with fewer than 3; sales4: their sales.
 ```
 
 * The MIVAU price is the Ministry's published estimate, never recomputed from value ÷ area.
