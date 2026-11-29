@@ -154,8 +154,8 @@ main code { overflow-wrap: anywhere; }
   is a deposit, not a working mine, so the large and medium deposits of IGME's BDMIN count even if they are no longer
   worked (the coal of León, Palencia or Asturias, the uranium of Salamanca or Jaén). Products go to the tile with the
   largest area of their designation of origin, and horses and cattle to the comarcas with the most equines or the
-  most cattle per km². Unciv only allows each resource on certain terrains (coal on plains, grassland, hills or forest; uranium on forest, tundra or
-  marsh); if its tile does not qualify, it goes to a neighbouring one that does, and if none does it is left out.
+  most cattle per km², last and only on the tiles still free. Unciv only allows each resource on certain terrains
+  (coal on plains, grassland, hills or forest; uranium on forest, tundra or marsh); if its tile does not qualify, it goes to a neighbouring one that does, and if none does it is left out.
   Uranium and aluminum, which fit very few terrains, look up to two tiles further, so their tile can be up to about
   50 km from the deposit. There is one per tile, and several deposits of the same thing close together give one. The
   amounts of the strategic resources are those of a large Unciv deposit.</p>
@@ -163,7 +163,8 @@ main code { overflow-wrap: anywhere; }
     <tr><th>Resource</th><th class=n>Tiles</th><th>Where it comes from</th></tr>
     $resource_rows
   </table>
-  <p>Left without a tile: $not_placed. Nearly all the stone quarries fall on plains, where Unciv puts no stone, and
+  <p>Left without a tile: $not_placed. For horses and cattle this also counts the census comarcas that found no
+  free tile. Nearly all the stone quarries fall on plains, where Unciv puts no stone, and
   nearly all the uranium on plains of Salamanca and Sierra Morena with no forest, tundra or marsh within 50 km. These
   designations found no free tile that takes them: $designations.</p>
   <p>The Iberian pig is a luxury resource of this mod's own: Unciv has no pigs. It goes on grassland, plains or hills,

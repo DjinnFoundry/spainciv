@@ -435,26 +435,27 @@ def stock(name: str, **heads) -> dict:
 
 class HorseTest(unittest.TestCase):
     def test_only_comarcas_dense_enough(self):
-        # Two comarcas of two municipalities' hexes each: A with 10 head on 2 hexes, B with 1 head on 2 hexes.
+        # Two comarcas of two municipalities' hexes each: A with 10 head on 100 km², B with 1 head on 100 km².
         world = fine_world(cols=8, rows=6)
         world["counties"] = [{"geoid": "01001"}, {"geoid": "01002"}]
         world["county"] = [-1] * len(world["owner"])
         world["county"][:2], world["county"][2:4] = [0, 0], [1, 1]
         census = {"comarca_of": {"01001": "0101", "01002": "0102"},
                   "comarcas": {"0101": stock("A", equinos=10), "0102": stock("B", equinos=1)}}
+        areas = {"0101": 100.0, "0102": 100.0}
         fine = HexGrid(**world["grid"])
         grid = unciv.Grid.covering(fine, 25.0)
-        areas = spain_unciv.horse_areas(world, grid, fine, census)  # Spain: 11 head on 4 hexes, 2.75 a hex
-        self.assertEqual(list(areas), [])  # A has 5 a hex: 1.8 times Spain, under HORSE_DENSITY
-        with mock.patch.object(spain_unciv, "HORSE_DENSITY", 1.5):  # A has 5 a hex, 1.8 times Spain
-            areas = spain_unciv.horse_areas(world, grid, fine, census)
-        self.assertEqual(list(areas), ["0101"])
-        self.assertEqual(sum(areas["0101"].values()), 2)
+        got = spain_unciv.horse_areas(world, grid, fine, census, areas)  # Spain: 11 head on 200 km²
+        self.assertEqual(list(got), [])  # A has 0.1 a km²: 1.8 times Spain, under HORSE_DENSITY
+        with mock.patch.object(spain_unciv, "HORSE_DENSITY", 1.5):
+            got = spain_unciv.horse_areas(world, grid, fine, census, areas)
+        self.assertEqual(list(got), ["0101"])
+        self.assertEqual(sum(got["0101"].values()), 2)
 
 
 class CattleTest(unittest.TestCase):
     def setUp(self):
-        # A with 30 cattle on 2 hexes, B with 2 on 2 hexes and 100 horses (horses do not count as cattle).
+        # A with 30 cattle, B with 2 and 100 horses (horses do not count as cattle); each has two hexes.
         self.world = fine_world(cols=8, rows=6)
         self.world["counties"] = [{"geoid": "01001"}, {"geoid": "01002"}]
         self.world["county"] = [-1] * len(self.world["owner"])
@@ -462,35 +463,59 @@ class CattleTest(unittest.TestCase):
         self.census = {"comarca_of": {"01001": "0101", "01002": "0102"},
                        "comarcas": {"0101": stock("A", bovino=30), "0102": stock("B", bovino=2, equinos=100),
                                     "5101": {"name": "Ceuta", "livestock": None}}}
+        self.areas = {"0101": 100.0, "0102": 100.0, "5101": 20.0}
         self.fine = HexGrid(**self.world["grid"])
         self.grid = unciv.Grid.covering(self.fine, 25.0)
 
-    def test_only_comarcas_dense_enough_in_cattle(self):
-        # Spain: 32 head on 4 hexes, 8 a hex; A has 15 a hex, 1.9 times Spain, under CATTLE_DENSITY.
-        self.assertEqual(list(spain_unciv.cattle_areas(self.world, self.grid, self.fine, self.census)), [])
-        with mock.patch.object(spain_unciv, "CATTLE_DENSITY", 1.8):
-            areas = spain_unciv.cattle_areas(self.world, self.grid, self.fine, self.census)
-        self.assertEqual(list(areas), ["0101"])
-        self.assertEqual(sum(areas["0101"].values()), 2)
-        with mock.patch.object(spain_unciv, "HORSE_DENSITY", 1.8):  # the same comarcas, read for equines: B
-            self.assertEqual(list(spain_unciv.horse_areas(self.world, self.grid, self.fine, self.census)), ["0102"])
+    def cattle(self, areas=None):
+        return spain_unciv.cattle_areas(self.world, self.grid, self.fine, self.census, areas or self.areas)
 
-    def test_census_areas_come_after_the_designations(self):
-        census = {"Cattle": {"0101": Counter({7: 2}), "0102": Counter({9: 1})}}
+    def test_only_comarcas_dense_enough_in_cattle(self):
+        # Spain: 32 head on 220 km²; A has 0.3 a km², 2.1 times Spain, under CATTLE_DENSITY.
+        self.assertEqual(list(self.cattle()), [])
+        with mock.patch.object(spain_unciv, "CATTLE_DENSITY", 2.0):
+            got = self.cattle()
+        self.assertEqual(list(got), ["0101"])
+        self.assertEqual(sum(got["0101"].values()), 2)
+        with mock.patch.object(spain_unciv, "HORSE_DENSITY", 1.8):  # the same comarcas, read for equines: B
+            self.assertEqual(list(spain_unciv.horse_areas(self.world, self.grid, self.fine, self.census, self.areas)),
+                             ["0102"])
+
+    def test_the_density_is_over_the_comarcas_area_not_its_hexes(self):
+        # The same two hexes each, but A really has 30 km² and B 300: A is 6.6 times Spain, B 0.04.
+        areas = {"0101": 30.0, "0102": 300.0, "5101": 20.0}
+        self.assertEqual(list(self.cattle(areas)), ["0101"])
+        areas = {"0101": 1000.0, "0102": 10.0, "5101": 20.0}  # B now has 0.2 a km² against Spain's 0.03
+        self.assertEqual(list(self.cattle(areas)), ["0102"])
+
+    def test_designations_smaller_first(self):
         weights = {0: Counter({1: 5}), 1: Counter({2: 1}), 2: Counter({3: 1})}
         got = spain_unciv.resource_areas("Cattle", {0: "Cattle", 1: "Cattle", 2: "Wine"}, weights,
-                                         ["Ternera Gallega (IGP)", "Carne de Ávila (IGP)", "Rioja (DOP)"], census)
-        self.assertEqual([name for _, name in got], ["Carne de Ávila (IGP)", "Ternera Gallega (IGP)", None, None])
-        self.assertEqual([area for area, _ in got][2:], [Counter({7: 2}), Counter({9: 1})])  # densest comarca first
-        self.assertEqual(spain_unciv.resource_areas("Sheep", {0: "Cattle"}, weights, ["x"], census), [])
+                                         ["Ternera Gallega (IGP)", "Carne de Ávila (IGP)", "Rioja (DOP)"])
+        self.assertEqual([name for _, name in got], ["Carne de Ávila (IGP)", "Ternera Gallega (IGP)"])
+        self.assertEqual(spain_unciv.resource_areas("Sheep", {0: "Cattle"}, weights, ["x"]), [])
+
+    def test_census_areas_only_take_free_tiles(self):
+        # A comarca whose best tile already holds Stone (a located quarry) goes to its next tile; one with no free
+        # grassland gets none. Densest first: the first comarca takes the tile both want.
+        grid = unciv.Grid(25.0, 6, 5, (100.0, 100.0))
+        tiles = [unciv.Tile(base="Grassland") for _ in grid.tiles]
+        tiles[3].resource = "Stone"
+        tiles[9].base = "Plains"
+        census = {"Cattle": {"0101": Counter({3: 5, 4: 1}), "0102": Counter({4: 3}), "0103": Counter({9: 2})},
+                  "Horses": {"0201": Counter({7: 1})}}
+        placed, unplaced = spain_unciv.place_census_areas(census, grid, tiles)
+        self.assertEqual((tiles[3].resource, tiles[4].resource, tiles[7].resource), ("Stone", "Cattle", "Horses"))
+        self.assertEqual((placed, unplaced), (Counter({"Cattle": 1, "Horses": 1}), Counter({"Cattle": 2})))
 
     def test_the_cattle_source_text_has_the_census_numbers(self):
         summary = {"horse_density": 4.0, "horse_comarcas": 20, "cattle_density": 3.0, "cattle_comarcas": 28,
                    "cattle_comarca_tiles": 8}
-        self.assertIn("al menos 3 veces la densidad de bovinos de España (Censo Agrario 2020, INE): 8 casillas de 28 "
-                      "comarcas; Unciv solo deja el ganado en pradera", play.resource_texts(summary, "es")["Cattle"][1])
-        self.assertIn("at least 3 times Spain's density of cattle (Censo Agrario 2020, INE): 8 tiles from 28 comarcas",
-                      play.resource_texts(summary, "en")["Cattle"][1])
+        self.assertIn("al menos 3 veces la densidad de bovinos de España (Censo Agrario 2020, INE): 28 comarcas pasan "
+                      "el corte y 8 tienen pradera libre y llevan casilla; Unciv solo deja el ganado en pradera",
+                      play.resource_texts(summary, "es")["Cattle"][1])
+        self.assertIn("at least 3 times Spain's density of cattle (Censo Agrario 2020, INE): 28 comarcas pass the "
+                      "cut-off and 8 have free grassland and get a tile", play.resource_texts(summary, "en")["Cattle"][1])
         self.assertIn("4 veces la densidad de équidos de España (Censo Agrario 2020, INE): 20 comarcas",
                       play.resource_texts(summary, "es")["Horses"][1])
 
