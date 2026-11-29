@@ -737,6 +737,7 @@ async function main() {
   const url = createHashState({
     // A flight is not "busy": read() reports its destination. Pans and wheel zooms are, until they settle.
     busy: () => cam.moving && !cam.flight && !held.size,
+    knows: (id) => lensById.has(id),
     read() {
       const sel = state.selectedCity ? { city: state.selectedCity.id }
         : state.selectedState != null ? {
@@ -1433,6 +1434,7 @@ async function main() {
   requestAnimationFrame(() => setTimeout(kickEager, 0));
   setTimeout(kickEager, 400);
   // Extensions load after the first frame is on its way; a missing extension folder is fine.
+  events.on("extensions", url.settle);
   installExtensions(app);
 }
 

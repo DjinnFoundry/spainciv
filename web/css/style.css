@@ -346,6 +346,12 @@ button.dk-item:hover, .dk-item[aria-current] { background: rgba(90,74,36,.3); }
 }
 .mg-row:hover { border-color: var(--gold); background: rgba(90,74,36,.35); }
 .mg-row b { color: var(--gold-bright); font-weight: normal; font-variant-numeric: tabular-nums; }
+.mg-unit { margin: 3px 0 0; font-size: 11px; }
+.mg-retry { margin: 4px 0 0; }
+/* The unit under the phone key and the lens note are the legend's on a wider screen, where the legend is visible. */
+@media (min-width: 701px) { .mg-unit, .mg-note { display: none; } }
+/* The minimap sits over the Canaries' inset: it gives way while the flows join a Canarian province. */
+body.mg-inset #minimap-wrap, body.mg-inset .minimap-toggle { display: none; }
 
 /* ---------- the sun lens (ext/sun) ---------- */
 .sn-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 10px 0; }

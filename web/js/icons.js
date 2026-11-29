@@ -293,6 +293,16 @@ const RAW = {
       S('M2.8 12h18.4M4.4 7h15.2M4.4 17h15.2', 1.6),
     ],
   },
+  // moves both ways between two places (the migration lenses)
+  'l-migration': {
+    bg: '#2f6a5f',
+    paths: [
+      TS('M21 15.6H8', 2.2),
+      T('M9.2 11.2L3 15.6l6.2 4.4Z'),
+      S('M3 8.4h13', 2.2),
+      F('M14.8 4L21 8.4l-6.2 4.4Z'),
+    ],
+  },
   'l-degrees': {
     bg: '#2a3f7a',
     paths: [

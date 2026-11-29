@@ -115,13 +115,36 @@ class ModelTest(unittest.TestCase):
                                      "extranjero: españoles +38, extranjeros +1356.")
 
     def test_tooltips_and_summary_in_english(self):
-        got = run("out([M.flowTip(doc, 2, 0, 'saldo', names), M.summary(doc, 0, names), M.cellTip(doc, 1, 'internal', names, prov)]);",
-                  "en")
+        got = run("""
+            const { t } = await import('./web/js/i18n.js');
+            out([M.flowTip(doc, 2, 0, 'saldo', names), M.summary(doc, 0, names), M.cellTip(doc, 1, 'internal', names, prov),
+                 M.summary(doc, 1, names, 'abroad'), M.cellTip(doc, 1, 'abroad', names, prov),
+                 ['internal', 'abroad', 'flows'].map((k) => t(`migration.lens.${k}`))]);
+        """, "en")
         self.assertEqual(got[0], ["From Toledo to Madrid: 14,136 · from Madrid to Toledo: 19,343 · net for Madrid: −5,207"])
         self.assertEqual(got[1], "100,342 people came to Madrid from other provinces and 113,335 left: net −12,993 "
-                                 "(−1.8 per 1,000). With abroad, +113,964 (+16.1 per 1,000).")
+                                 "(−1.8 per 1,000). With other countries, net +113,964 (+16.1 per 1,000).")
         self.assertEqual(got[2][0], "Rest of Soria (municipalities under 5,000 inhabitants): −540 people with other "
-                                    "Spanish municipalities (−11.0 per 1,000) · with abroad +600")
+                                    "Spanish municipalities (−11.0 per 1,000) · with other countries +600")
+        # the abroad tab's summary starts with the net with other countries, the number that tab is about
+        self.assertEqual(got[3], "Soria's net migration with other countries: +1,394 (+15.5 per 1,000). With other "
+                                 "provinces, 4,000 people came and 4,589 left: net −589 (−6.5 per 1,000).")
+        self.assertEqual(got[4][-1], "Province of Soria with other countries: +1,394 (+15.5 per 1,000); Spanish "
+                                     "nationals +38, foreigners +1,356")
+        # the rate lenses show a net, not arrivals
+        self.assertEqual(got[5], ["Net migration within Spain", "Net migration abroad", "Between provinces"])
+
+    def test_count_ramps_run_from_light_to_dark_and_never_reach_white(self):
+        got = run("""
+            const lum = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16)).reduce((a, b) => a + b);
+            out({ rate: M.RAMPS.rate, saldo: M.RAMPS.saldo === M.RAMPS.rate,
+                  counts: ['llegan', 'salen'].map((d) => M.RAMPS[d].map(lum)) });
+        """)
+        self.assertTrue(got["saldo"])
+        self.assertEqual(got["rate"][3], "#f5f5f5")  # the rates' 0
+        for lums in got["counts"]:
+            self.assertEqual(lums, sorted(lums, reverse=True))  # light = few, dark = many
+            self.assertLess(lums[0], 0xf5 * 3 - 30)  # the light end is not the rates' near-white 0
 
     def test_arcs_run_the_way_people_moved(self):
         got = run("""
@@ -145,10 +168,11 @@ class ModelTest(unittest.TestCase):
 
 @unittest.skipUnless(NODE, "node is not installed")
 class PanelTest(unittest.TestCase):
-    def open(self, link: str, then: str = ""):
+    def open(self, link: str, then: str = "", before: str = ""):
         return run_panel(f"""
             setCountry({{ country: {{ ...world.country, lang: 'es', locale: 'es-ES', data: ['migration'] }} }}, null);
             const app = spainApp({json.dumps(link)});
+            {before}
             const states = file('states');
             app.data.states = states;
             let hl = 'none';
@@ -184,12 +208,20 @@ class PanelTest(unittest.TestCase):
     def test_a_click_picks_the_province_and_takes_the_click(self):
         got = self.open("#lens=migration_flows&prov=28&flujo=saldo", then="""
             const took = app.emit('mapclick', { cell: cellOf('45'), city: null, state: idx('45') });
-            const city = app.emit('mapclick', { cell: cellOf('42'), city: { id: 'x' }, state: idx('42') });
-            if (!took || city) throw new Error(`mapclick took ${took}, on a city ${city}`);
+            if (!took) throw new Error('the click on a province was not taken');
         """)
         self.assertEqual((got["prov"], got["flujo"], got["scale"]), ("45", "saldo", "linear"))
         self.assertEqual(got["domain"][0], -got["domain"][1])
         self.assertEqual(got["heading"], "Saldo de Toledo con cada provincia, 2024")
+
+    def test_a_click_on_a_city_label_picks_its_province(self):
+        # the labels cover much of the map on a phone: a click on Sevilla's label chooses the province of Sevilla
+        got = self.open("#lens=migration_flows", then="""
+            const sevilla = cities.find((c) => c.name === 'Sevilla');
+            const took = app.emit('mapclick', { cell: -1, city: sevilla, state: null });
+            if (!took) throw new Error('the click on a city label was not taken');
+        """, before="const cities = file('cities');")
+        self.assertEqual(got["prov"], "41")
 
     def test_a_bad_link_falls_back_to_madrid(self):
         got = self.open("#lens=migration_flows&prov=99&flujo=nada")
@@ -204,23 +236,122 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(internal["painted"], internal["land"])
         self.assertEqual(internal["heading"], "Migración interior, 2024")
         self.assertRegex(internal["toledo"][-1], r"^Provincia de Toledo con otras provincias: ")
+        self.assertTrue(abroad["sum"].startswith("Saldo de Madrid con el extranjero: +"), abroad["sum"])
 
-    def test_the_language_key_waits_for_every_extension(self):
-        # ext/lang writes #lang= into the URL; written before the last extension installs, the URL would lose a link's
-        # lens that only that extension adds (the app's hash writer reports the lenses it knows)
+    def test_the_rate_values_and_ticks_carry_their_sign(self):
+        got = self.open("#lens=migration_internal", then="""
+            const { formatLensValue, formatLensTick } = await import('./web/js/ui/lenses.js');
+            const L = lens(), flows = app.lensById.get('migration_flows');
+            out({ first: [formatLensValue(L, -5.4), formatLensValue(L, 15.5), formatLensValue(L, 0.04)],
+                  ticks: [formatLensTick(L, 0, 0), formatLensTick(L, 0.5, 2), formatLensTick(L, 1, 4)],
+                  flows: [flows.signed, formatLensValue({ ...flows, signed: true }, -5207)], plain: formatLensValue({ ...L, signed: false }, -5.4) });
+            process.exit(0);
+        """)
+        self.assertEqual(got["first"], ["−5,4 personas por 1.000 habitantes", "+15,5 personas por 1.000 habitantes",
+                                        "0,0 personas por 1.000 habitantes"])
+        self.assertEqual(got["ticks"], ["≤ −18,0", "0", "≥ +18,0"])
+        self.assertEqual(got["flows"], [False, "−5,2\u00a0mil personas"])  # the counts carry a sign only on the net
+        self.assertEqual(got["plain"], "-5,4 personas por 1.000 habitantes")
+
+    def test_the_lenses_show_their_ramps_before_the_data(self):
         got = run_panel("""
-            setCountry({ country: { ...world.country, lang: 'es', locale: 'es-ES', langs: { es: {}, en: {} } } }, null);
-            Object.assign(globalThis.document, { querySelector: () => null, createElement: () => fakeEl() });
-            const app = spainApp('#lens=migration_abroad');
-            const writes = [];
-            app.hash.soon = () => writes.push(app.extensions ? 'after' : 'before');
-            (await import('./web/js/ext/lang/index.js')).install(app);
-            await tick();
-            app.extensions = []; app.emit('extensions', []);
-            out(writes);
+            setCountry({ country: { ...world.country, lang: 'es', locale: 'es-ES', data: ['migration'] } }, null);
+            const app = spainApp('');
+            app.loadData = () => new Promise(() => {});
+            app.lensById.set('foreign_born', { id: 'foreign_born', group: 'people' });
+            (await import('./web/js/ext/migration/index.js')).install(app);
+            const { RAMPS } = await import('./web/js/ext/migration/model.js');
+            out(['migration_internal', 'migration_abroad', 'migration_flows'].map((id) => {
+              const l = app.lensById.get(id);
+              return [l.icon, l.domain, l.ramp === (id === 'migration_flows' ? RAMPS.llegan : RAMPS.rate)];
+            }));
         """, PRELUDE + SPAIN)
-        self.assertEqual(got, ["after"])
+        self.assertEqual(got, [["l-migration", None, True]] * 3)
 
+    def test_a_failed_load_says_so_and_retries(self):
+        # one network blip: the panel shows its title, close button, the error and a retry button; the retry, and a
+        # panel opened again, load the data
+        got = self.open("#lens=migration_flows", before="""
+            let calls = 0;
+            const logged = [];
+            const realError = console.error;
+            console.error = (...a) => { logged.push(String(a[0])); realError(...a); };
+            app.loadData = async (n) => { if (n === 'migration' && calls++ < 2) throw new Error('blip'); return file(n); };
+        """, then="""
+            const failed = { html: app.dockEl.innerHTML, desc: lens().description, domain: lens().domain };
+            app.setMode(null);
+            app.setLens(app.lensById.get('migration_flows'));   // opened again: second attempt, fails too
+            await tick(); await tick();
+            const again = app.dockEl.innerHTML;
+            app.dockEl.querySelector('.mg-retry').onclick();     // the retry: third attempt, loads
+            const during = app.dockEl.innerHTML;
+            await tick(); await tick();
+            if (!lens().domain) throw new Error('the retry did not paint the lens');
+            errors.push(...[failed.html, again, during].map((h, k) => [k, /data-close/.test(h), /mg-retry/.test(h),
+              /No se han podido cargar/.test(h), /Cargando/.test(h)].join()));
+            errors.push(failed.desc, String(failed.domain), String(calls), logged.filter((m) => m.startsWith('migration:')).length);
+        """)
+        self.assertEqual(got["errors"], ["0,true,true,true,false", "1,true,true,true,false", "2,true,false,false,true",
+                                         "No se han podido cargar las migraciones.", "null", "3", 2])
+        self.assertEqual(got["lens"], "migration_flows")
+        self.assertTrue(got["sum"].startswith("A Madrid llegaron "))
+
+    def test_the_canaries_hide_the_minimap_while_in_play(self):
+        got = self.open("#lens=migration_flows&prov=35", before="""
+            const body = [];
+            globalThis.document.body.classList.toggle = (c, on) => body.push([c, on]);
+            globalThis.document.body.classList.remove = (c) => body.push([c, false]);
+        """, then="""
+            errors.push(JSON.stringify(body.at(-1)));
+            app.emit('mapclick', { cell: cellOf('42'), city: null, state: idx('42') });  // Soria: its top 8 are peninsular
+            errors.push(JSON.stringify(body.at(-1)));
+        """)
+        self.assertEqual(got["errors"], ['["mg-inset",true]', '["mg-inset",false]'])
+
+    def test_a_link_to_an_extension_lens_survives_an_early_write(self):
+        # A camera or extension write before the migration extension installs (it is the last one) must not drop the
+        # link's lens, which the app does not know yet; once it installs, the lens opens from the URL.
+        got = run_panel("""
+            setCountry({ country: { ...world.country, lang: 'es', locale: 'es-ES', data: ['migration'] } }, null);
+            const { createHashState } = await import('./web/js/app/api.js');
+            globalThis.window = { addEventListener() {} };
+            globalThis.location = new URL('https://example.com/#lens=migration_abroad&lang=es');
+            const go = (_s, _t, href) => { location.href = new URL(href, location.href).href; };
+            globalThis.history = { pushState: go, replaceState: go };
+            const app = spainApp('');
+            Object.assign(app, { invalidate() {}, setHighlight() {} });
+            app.data.states = file('states');
+            app.lensById.set('foreign_born', { id: 'foreign_born', group: 'people' });
+            const url = createHashState({ read: () => ({ lens: app.state.lens?.id ?? null }), apply() {},
+                                          knows: (id) => app.lensById.has(id) });
+            app.hash = { register: url.register, update: url.schedule, soon: url.soon, flush: url.flush, value: url.value };
+            app.on('extensions', url.settle);
+            url.flush();                                    // the early write
+            const early = location.hash;
+            (await import('./web/js/ext/migration/index.js')).install(app);
+            await tick(); await tick(); await tick();
+            const opened = [app.mode, app.state.lens?.id ?? null];
+            url.flush();
+            const after = location.hash;
+            app.emit('extensions', []);
+            app.setLens(null);
+            url.flush();
+            const closed = location.hash;
+            // a link to a lens nobody adds: kept until the extensions are in, dropped after
+            location.href = 'https://example.com/#lens=nadie';
+            const url2 = createHashState({ read: () => ({ lens: null }), apply() {}, knows: () => false });
+            url2.flush();
+            const unknownEarly = location.hash;
+            url2.settle();
+            url2.flush();
+            out({ early, opened, after, closed, unknownEarly, unknownLate: location.hash });
+        """, PRELUDE + SPAIN)
+        self.assertEqual(got["early"], "#lens=migration_abroad&lang=es")
+        self.assertEqual(got["opened"], ["migracion", "migration_abroad"])
+        self.assertEqual(got["after"], "#lens=migration_abroad&lang=es")
+        self.assertEqual(got["closed"], "#lang=es")
+        self.assertEqual(got["unknownEarly"], "#lens=nadie")
+        self.assertEqual(got["unknownLate"], "")
 
 if __name__ == "__main__":
     unittest.main()

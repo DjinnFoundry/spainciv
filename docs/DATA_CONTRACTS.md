@@ -994,7 +994,7 @@ Migraciones y Cambios de Residencia, tables 69742, 69767 and 69764), `ine_padron
 
 ```jsonc
 {
-  "version": 1, "year": 2024,               // the latest year in all three tables
+  "version": 2, "year": 2024,               // the latest year in all three tables; 2 dropped the lenses' ramp
   "vintage": Text, "sources": ["ine_migraciones", "ine_padron", "siane"],
   "min_residents": 5000,                     // a municipality with this many on 1 January `year` is its own unit
   "provinces": [{"fips": "28", "in": 100342, "out": 113335,   // world.states order; moves from and to other provinces
@@ -1006,9 +1006,9 @@ Migraciones y Cambios de Residencia, tables 69742, 69767 and 69764), `ine_padron
              "internal": -224, "abroad": 685, "residents": 40888}],             // 69767; signed sums for a rest
   "cell_units": [[int, …] | null],          // per cell: up to 3 unit indices, the most residents first
   "lenses": {
-    "migration_internal": {"unit": Text, "description": Text, "note": Text, "domain": [-m, m], "ramp": [7 colours],
+    "migration_internal": {"unit": Text, "description": Text, "note": Text, "domain": [-m, m],
                            "values": [number | null]},   // per cell, 1 decimal, per 1,000 residents; null off land only
-    "migration_abroad": {…},                // the same keys, the same domain and ramp
+    "migration_abroad": {…},                // the same keys and domain; both ramps are model.js RAMPS.rate
     "migration_flows": {"description": Text, "note": Text}   // its values are built in the browser
   }
 }
@@ -1221,7 +1221,8 @@ title. Optional for such a lens: `heading`, the name of what it shows now, for t
 the pointer, instead of `names`/`labels` built for every hex; `scale_text`, the Almanac's line about its scale when its domain changes with
 the user's choices; `decimals`, for `format: "float"`, writes every value with that many decimals ("23,0 °C" next to
 "23,1 °C"; without it a value of 10 or more drops them); `click_hint`, the tooltip's last line in place of "Click to open
-<province>" when the lens's panel takes the click; `domain: null` while its values are not in yet (the legend shows its
+<province>" when the lens's panel takes the click; `signed: true`, for `format: "int"` or `"float"`, writes a balance
+with its sign ("+5,4", "−5,4" with U+2212) in the tooltip and the legend's ticks; `domain: null` while its values are not in yet (the legend shows its
 name and description only, and the map paints its land as no data). Its `source` is an id of sources.json, and the
 legend never gives it the lenses.json `vintage`.
 A lens that opens a panel in the left dock with it (the calendar, the sun lens, the reservoirs, the climate, the

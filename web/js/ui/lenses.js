@@ -23,19 +23,28 @@ export function formatDuration(minutes) {
 /** A lens's scale is a time of day or a duration: its numbers are minutes, shown as such (legend, tooltip, Almanac). */
 export const isTimeLens = (lens) => lens.format === "clock" || lens.format === "duration";
 
+// A lens with `signed` (a balance: the migration lenses) writes "+5,4" and "−5,4" (U+2212), and a value that rounds to
+// zero without a sign. Only the "int" and "float" formats read it.
+const signedNum = (lens, v, f) => {
+  if (!lens.signed) return f(v);
+  const s = f(Math.abs(v));
+  return /[1-9]/.test(s) ? (v < 0 ? "−" : "+") + s : s;
+};
+
 export function formatLensValue(lens, v) {
   if (v == null || !Number.isFinite(v)) return lens.null_label ?? t("core.lens.noData");
   switch (lens.format) {
     case "category": return lens.categories?.[Math.round(v)]?.name ?? t("core.lens.noData");
     case "usd": case "eur": return money(v);
     case "pct": return pct(v, lens.decimals ?? (v < 0.1 ? 1 : 0)) + (lens.unit_in_value && lens.unit ? " " + lens.unit : "");
-    case "int": return intish(v) + (perKm2(lens) ? t("core.lens.perKm2") : lens.unit ? " " + lens.unit : "");
+    case "int": return signedNum(lens, v, intish) + (perKm2(lens) ? t("core.lens.perKm2") : lens.unit ? " " + lens.unit : "");
     case "minutes": return t("core.lens.minutes", { n: fixed(v, 0) });
     case "clock": return clock(v);
     case "duration": return formatDuration(v);
     case "years": return t("core.lens.years", { n: fixed(v, lens.decimals ?? 1) });
     // A lens with `decimals` writes every value with that many (the climate's "23,0 °C" next to "23,1 °C").
-    case "float": return (lens.decimals != null ? fixed(v, lens.decimals) : v < 10 ? fixed(v, 1) : compact(v)) + (lens.unit ? " " + lens.unit : "");
+    case "float": return signedNum(lens, v, (x) => (lens.decimals != null ? fixed(x, lens.decimals) : x < 10 ? fixed(x, 1) : compact(x)))
+      + (lens.unit ? " " + lens.unit : "");
   }
   if (lens.unit?.includes("$") || lens.unit?.includes("€")) return money(v);
   return (v < 10 ? fixed(v, 1) : compact(v)) + (perKm2(lens) ? t("core.lens.perKm2") : "");

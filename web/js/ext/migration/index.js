@@ -6,13 +6,16 @@
 //   mode "migracion" (opens and closes with any of the three): the left dock with the three tabs, the direction
 //     switch, a select of the 52 provinces, the chosen province's summary and nationality split, its five largest
 //     partners as buttons, the colour key on phones, the rule and the credit
-//   while the mode is open a click on a province chooses it (it does not open the province panel); on the flow lens
+//   while the mode is open a click on a province, or on a city's label, chooses that province (it does not open the
+//     province or city panel); on the flow lens
 //     the chosen province is outlined, its own hexes read «Provincia elegida», and the static layer "migration-arcs"
 //     joins it to its eight largest partners with arrows the way people moved
 //   URL hash: #lens=migration_flows&prov=42&flujo=salen (prov an INE code, flujo llegan|salen|saldo; anything else
 //     reads as Madrid and llegan)
-// migration.json loads the first time the panel opens; until then the lenses have no domain. A new choice repaints
-// the lens and the arcs once; nothing moves (A18/A26).
+// migration.json loads the first time the panel opens; until then the lenses have their ramps but no domain, and the
+// panel says it is loading. A failed load says so, with a retry button; the next open or lens choice retries too. A new
+// choice repaints the lens and the arcs once; nothing moves (A18/A26). While the flow lens joins the chosen province to
+// a Canarian one (or is one), the minimap gives way to the Canaries' inset, as for the sun lens.
 import { country } from "../../app/country.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
@@ -43,9 +46,10 @@ export function install(app) {
   const prov = new Map(codes.map((c, i) => [c, i]));
 
   const lenses = new Map(KINDS.map((k) => [k, {
-    id: ID[k], group: app.lensById.get(AFTER)?.group ?? GROUP, name: t(`migration.lens.${k}`), emoji: "🧳",
-    format: k === "flows" ? "int" : "float", decimals: k === "flows" ? undefined : 1, scale: "linear", domain: null,
-    higher_is: "neutral", unit: "", source: "ine_migraciones", description: t("migration.loading"), ramp: ["#8a8a8a", "#8a8a8a"],
+    id: ID[k], group: app.lensById.get(AFTER)?.group ?? GROUP, name: t(`migration.lens.${k}`), icon: "l-migration",
+    emoji: "🔀", format: k === "flows" ? "int" : "float", decimals: k === "flows" ? undefined : 1, signed: k !== "flows",
+    scale: "linear", domain: null, higher_is: "neutral", unit: "", source: "ine_migraciones",
+    description: t("migration.loading"), ramp: k === "flows" ? M.RAMPS.llegan : M.RAMPS.rate,
     values: new Array(n).fill(null), click_hint: t(k === "flows" ? "migration.click.flows" : "migration.click.rates"),
   }]));
   let after = AFTER;
@@ -56,7 +60,7 @@ export function install(app) {
   const kindOf = (l) => KINDS.find((k) => lenses.get(k) === l) ?? null;
   const flowLens = lenses.get("flows");
 
-  let doc = null, loading = null, built = false;
+  let doc = null, loading = null, failed = false, built = false;
   let kind = "internal";
   let { prov: chosenCode, dir } = M.parseHash({}, codes);
   const chosen = () => prov.get(chosenCode);
@@ -68,7 +72,7 @@ export function install(app) {
     for (const k of ["internal", "abroad"]) {
       const lens = lenses.get(k), L = doc.lenses[ID[k]];
       Object.assign(lens, {
-        values: L.values, domain: L.domain, ramp: L.ramp, unit: L.unit, description: L.description, note: L.note,
+        values: L.values, domain: L.domain, unit: L.unit, description: L.description, note: L.note,
         heading: t(`migration.heading.${k}`, { year: doc.year }),
         tip: (i) => M.cellTip(doc, i, k, names, prov, owner[i]),
       });
@@ -79,8 +83,7 @@ export function install(app) {
     const c = chosen();
     const { scale, domain } = M.flowDomain(doc, c, dir);
     Object.assign(flowLens, {
-      values: M.flowValues(doc, owner, c, dir), scale, domain,
-      ramp: dir === "saldo" ? doc.lenses[ID.internal].ramp : M.RAMPS[dir],
+      values: M.flowValues(doc, owner, c, dir), scale, domain, ramp: M.RAMPS[dir], signed: dir === "saldo",
       unit: t("migration.unit.people"), description: doc.lenses[ID.flows].description, note: doc.lenses[ID.flows].note,
       heading: t(`migration.heading.flows.${dir}`, { name: names[c], year: doc.year }),
       null_label: t("migration.chosen"),
@@ -93,7 +96,8 @@ export function install(app) {
     arcs = M.arcs(doc, c, dir, anchor);
   }
 
-  function syncHighlight() {
+  /** The chosen province's outline on the flow lens, and the minimap out of the Canaries' way when they are in play. */
+  function syncMap() {
     const want = app.state.lens === flowLens && doc;
     if (want) {
       highlight = { states: new Set([chosen()]) };
@@ -102,25 +106,60 @@ export function install(app) {
       if (app.state.highlight === highlight) app.setHighlight(null);
       highlight = null;
     }
+    const inset = want && (M.INSET.has(chosenCode) || arcs.some((a) => M.INSET.has(codes[a.p])));
+    document.body.classList.toggle("mg-inset", !!inset);
+  }
+
+  const setDescriptions = (text) => {
+    for (const lens of lenses.values()) lens.description = text;
+    if (kindOf(app.state.lens)) app.refreshLens();
+  };
+
+  function ready(d) {
+    doc = d;
+    paintRates();
+    paintFlows();
+    if (panel.dock) build(panel.dock);
+    if (kindOf(app.state.lens)) app.refreshLens();
+    syncMap();
+    app.invalidate();
+  }
+
+  // A failed load is forgotten, so the retry button, the next open or the next lens choice loads again.
+  function fail(err) {
+    console.error("migration: migration.json could not be loaded", err);
+    loading = null;
+    failed = true;
+    setDescriptions(t("migration.loadError"));
+    if (panel.dock) placeholder(panel.dock);
   }
 
   function load() {
-    loading ??= app.loadData("migration").catch(() => null).then((d) => {
-      if (!d?.lenses || !d.flows) {
-        for (const lens of lenses.values()) lens.description = t("migration.loadError");
-        if (panel.dock) panel.dock.innerHTML = `<p class="muted">${esc(t("migration.loadError"))}</p>`;
-        if (kindOf(app.state.lens)) app.refreshLens();
-        return;
-      }
-      doc = d;
-      paintRates();
-      paintFlows();
-      if (panel.dock) build(panel.dock);
-      if (kindOf(app.state.lens)) app.refreshLens();
-      syncHighlight();
-      app.invalidate();
-    });
+    if (doc) return Promise.resolve();
+    if (!loading) {
+      if (failed) setDescriptions(t("migration.loading"));
+      loading = app.loadData("migration").then((d) => {
+        if (!d?.lenses || !d.flows) throw new Error("no lenses or flows");
+        return d;
+      }).then(ready, fail);
+    }
     return loading;
+  }
+
+  /** The dock before the data is in: the title and close button, and «loading» or the error with a retry button. */
+  function placeholder(dock) {
+    built = false;
+    const error = failed && !loading;
+    dock.innerHTML = `
+      ${panelHead(t("migration.mode"), t("migration.close"))}
+      <p class="muted mg-state" role="status">${esc(t(error ? "migration.loadError" : "migration.loading"))}</p>
+      ${error ? `<button type="button" class="chip mg-retry">${esc(t("migration.retry"))}</button>` : ""}`;
+    if (error) {
+      dock.querySelector(".mg-retry").onclick = () => {
+        load();
+        if (!doc) placeholder(dock);
+      };
+    }
   }
 
   /** A new province or direction: the flow lens and the arcs again, the panel, the URL. */
@@ -131,7 +170,7 @@ export function install(app) {
     if (doc) {
       paintFlows();
       if (app.state.lens === flowLens) app.refreshLens();
-      syncHighlight();
+      syncMap();
       update();
     }
     app.hash.update();
@@ -141,12 +180,13 @@ export function install(app) {
     mode: MODE, label: t("migration.mode"), pick: () => lenses.get(kind),
     open(dock) {
       built = false;
-      if (doc) build(dock);
-      else dock.innerHTML = `<p class="muted">${esc(t("migration.loading"))}</p>`;
       load();
+      if (doc) build(dock);
+      else placeholder(dock);
     },
     close() {
       built = false;
+      document.body.classList.remove("mg-inset");
     },
   });
 
@@ -157,7 +197,7 @@ export function install(app) {
       load();
       update();
     }
-    syncHighlight();
+    syncMap();
   });
 
   const flowOn = () => app.state.lens === flowLens;
@@ -170,9 +210,12 @@ export function install(app) {
     set: (v) => v != null && choose(chosenCode, M.parseHash({ prov: chosenCode, flujo: v }, codes).dir),
   });
 
+  // A city's label chooses the province of the hex it stands on: the labels cover much of the map on a phone.
   app.on("mapclick", (ev) => {
-    if (app.mode !== MODE || !doc || ev.city || ev.state == null || ev.state < 0) return false;
-    choose(codes[ev.state]);
+    if (app.mode !== MODE || !doc) return false;
+    const p = ev.city ? owner[ev.city.cell] : ev.state;
+    if (p == null || p < 0) return false;
+    choose(codes[p]);
     return true;
   });
 
@@ -222,11 +265,13 @@ export function install(app) {
       <div class="cl-tabs mg-dirs" role="group" aria-label="${esc(t("migration.dirs"))}">${dirs}</div>
       <label class="mg-pick">${esc(t("migration.pick"))} <select>${options}</select></label>
       ${panelKey()}
+      <p class="muted mg-unit"></p>
       <p class="cl-sum mg-sum"></p>
       <p class="mg-nat muted"></p>
       <h3 class="mg-top-h"></h3>
       <div class="mg-top"></div>
       <p class="cl-rule muted mg-rule"></p>
+      <p class="cl-rule muted mg-note"></p>
       <p class="cl-credit muted">${esc(t("migration.credit", { year: doc.year }))}</p>`;
     built = true;
     dock.querySelector(".mg-tabs").onclick = (e) => {
@@ -270,13 +315,16 @@ export function install(app) {
     });
     dock.querySelector(".mg-pick select").value = chosenCode;
     panel.updateKey(lens, lens.heading ?? lens.name);
-    dock.querySelector(".mg-sum").textContent = M.summary(doc, c, names);
+    dock.querySelector(".mg-unit").textContent = lens.unit;
+    dock.querySelector(".mg-sum").textContent = M.summary(doc, c, names, kind);
     dock.querySelector(".mg-nat").textContent = M.nationality(doc, c);
     const top = flows ? M.topPartners(doc, c, dir) : [];
     dock.querySelector(".mg-top-h").textContent = flows ? t(`migration.top.${dir}`, { name: names[c] }) : "";
     dock.querySelector(".mg-top-h").hidden = !flows;
     dock.querySelector(".mg-top").innerHTML = top.map(({ p, value }) =>
       `<button type="button" class="mg-row" data-p="${p}"><span>${esc(names[p])}</span><b>${esc(dir === "saldo" ? M.signed(value) : int(value))}</b></button>`).join("");
-    dock.querySelector(".mg-rule").textContent = [lens.description, lens.note].filter(Boolean).join(" ");
+    // The note is in the legend; on a phone the sheet covers the legend, so there the panel shows it (CSS).
+    dock.querySelector(".mg-rule").textContent = lens.description;
+    dock.querySelector(".mg-note").textContent = lens.note ?? "";
   }
 }

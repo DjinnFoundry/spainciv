@@ -34,7 +34,7 @@ PRODUCES = ["migration.json"]
 COUNTRIES = ("es",)
 
 FILE = "migration.json"
-VERSION = 1
+VERSION = 2
 PER = 1000
 # A municipality carries its own balance from this many residents (our cut-off). From one year to the next the
 # interior balance of a municipality of about 5,000 residents changes by a median of 5.6 per 1,000, one of about
@@ -42,8 +42,8 @@ PER = 1000
 MIN_RESIDENTS = 5000
 CELL_UNITS = 3  # units a hex's tooltip lists, the most residents first
 DOMAIN_TAIL = 0.02  # the share of |rate| over both lenses' land hexes beyond the scale's ends
-# ColorBrewer BrBG, 7 classes: brown = the place lost people, teal = it gained; 0 on the middle stop.
-RAMP = ["#8c510a", "#d8b365", "#f6e8c3", "#f5f5f5", "#c7eae5", "#5ab4ac", "#01665e"]
+# The lenses' colours are the browser's (web/js/ext/migration/model.js RAMPS), so the picker shows them before this file
+# loads; the descriptions below name them: brown = the place lost people, teal = it gained.
 RATES = ("internal", "abroad")
 LENS_ID = {"internal": "migration_internal", "abroad": "migration_abroad"}
 SOURCES = ["ine_migraciones", "ine_padron", "siane"]
@@ -167,13 +167,13 @@ def texts(year: int, n_own: int, share: float, m: float, spain: dict) -> dict:
                 "Personas que cambiaron su residencia de una provincia a otra en {year}, según el INE (Estadística de "
                 "Migraciones y Cambios de Residencia): {total} en toda España. Elige una provincia (un clic en el "
                 "mapa o la lista): las demás se pintan por cuántos llegaron de cada una, cuántos se fueron a cada una "
-                "o el saldo, y los arcos la unen con sus ocho mayores. Llegan de y Se van a, en escala logarítmica; "
-                "Saldo, de marrón (la elegida perdió gente con esa provincia) a verde azulado (la ganó).",
+                "o el saldo, y los arcos la unen con sus ocho mayores. Llegan de y Se van a, en escala logarítmica, "
+                "del color claro (pocos) al oscuro (muchos); Saldo, de marrón (la elegida perdió gente con esa provincia) a verde azulado (la ganó).",
                 "People who moved their residence from one province to another in {year}, according to INE "
                 "(Estadística de Migraciones y Cambios de Residencia): {total} across Spain. Pick a province (a "
                 "click on the map or the list): the others are coloured by how many came from each, how many went "
-                "to each, or the net, and arcs join it to its eight largest. Came from and Went to, on a log scale; "
-                "Net, from brown (the chosen province lost people to that one) to teal (it gained).",
+                "to each, or the net, and arcs join it to its eight largest. Came from and Went to, on a log scale "
+                "from light (few) to dark (many); Net, from brown (the chosen province lost people to that one) to teal (it gained).",
             ).format(year=str(year), total=spain["moves"]),
             "note": tr("Solo las mudanzas entre provincias: las de dentro de una provincia y las del extranjero no "
                        "salen en estos arcos.", "Moves between provinces only: those within a province and those "
@@ -221,7 +221,7 @@ def build() -> None:
     spain = {"abroad": sum(p["abroad"]["total"] for p in provinces), "residents": sum(prov_res.values()),
              "moves": sum(map(sum, flows))}
     tx = texts(year, len(own), sum(u["residents"] for u in own) / total_res, domain[1], spain)
-    lenses = {LENS_ID[k]: {"unit": tx["unit"], **tx[k], "domain": domain, "ramp": RAMP, "values": values[k]}
+    lenses = {LENS_ID[k]: {"unit": tx["unit"], **tx[k], "domain": domain, "values": values[k]}
               for k in RATES}
     lenses["migration_flows"] = tx["flows"]
     doc = {

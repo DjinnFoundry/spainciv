@@ -8,12 +8,19 @@ export const DIRS = ["llegan", "salen", "saldo"];
 export const DEFAULT_PROV = "28"; // Madrid, as the train lens counts to Madrid
 export const ARCS = 8; // partners joined by an arc
 export const TOP = 5; // partners listed in the panel
-// Sequential ramps for counts (dark = few, light = many): teal for arrivals, brown for departures, the two ends of the
-// rates' ColorBrewer BrBG; the net takes the rates' own diverging ramp.
+// The ramps. The rates: ColorBrewer BrBG, 7 classes, brown = the place lost people, teal = it gained, 0 on the middle
+// stop (migration.json's descriptions name the colours). The counts, sequential from light = few to dark = many, never
+// white, which on the rates reads as 0: teal for arrivals, brown for departures, from the same BrBG. The net takes the
+// rates' ramp.
+const RATE = ["#8c510a", "#d8b365", "#f6e8c3", "#f5f5f5", "#c7eae5", "#5ab4ac", "#01665e"];
 export const RAMPS = {
-  llegan: ["#062e2a", "#01665e", "#35978f", "#80cdc1", "#d8f0eb"],
-  salen: ["#331c03", "#8c510a", "#bf812d", "#dfc27d", "#f6ecd2"],
+  rate: RATE,
+  llegan: ["#c7eae5", "#80cdc1", "#35978f", "#01665e", "#062e2a"],
+  salen: ["#f6e8c3", "#dfc27d", "#bf812d", "#8c510a", "#331c03"],
+  saldo: RATE,
 };
+// Canarias (Las Palmas, Santa Cruz de Tenerife): drawn in the inset that the minimap covers.
+export const INSET = new Set(["35", "38"]);
 const PER = 1000;
 
 /** The flow between province p and the chosen one in a direction: the people who came from p (llegan), who went to p
@@ -116,10 +123,10 @@ export function flowTip(doc, p, chosen, dir, names) {
 }
 
 /** The panel's summary of a province: arrivals and departures between provinces, the net and its rate, and the net
- * with abroad. */
-export function summary(doc, p, names) {
+ * with other countries; on the abroad tab (kind "abroad") the net with other countries comes first. */
+export function summary(doc, p, names, kind = "internal") {
   const pr = doc.provinces[p];
-  return t("migration.summary", {
+  return t(kind === "abroad" ? "migration.summary.abroad" : "migration.summary", {
     name: names[p], inn: int(pr.in), out: int(pr.out), net: signed(pr.internal.total),
     rate: signedRate(rateOf(pr.internal.total, pr.residents)), abroad: signed(pr.abroad.total),
     abroadRate: signedRate(rateOf(pr.abroad.total, pr.residents)),
