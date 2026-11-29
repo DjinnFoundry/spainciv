@@ -43,16 +43,22 @@ const SYMBOL = { USD: "$", EUR: "€" };
 /** The country's currency symbol (world.json country.currency). */
 export const currency = () => SYMBOL[country().currency] ?? country().currency + " ";
 /** True when the locale writes the currency symbol before the amount ("€12K", en-IE), not after it ("12 mil €"). */
+const firstBy = new Map(); // locale + currency → symbolFirst's answer, worked out once
 const symbolFirst = () => {
-  const parts = nf({ style: "currency", currency: country().currency || "USD" }).formatToParts(1).map((p) => p.type);
-  return parts.indexOf("currency") < parts.indexOf("integer");
+  const cur = country().currency || "USD", key = locale() + cur;
+  if (!firstBy.has(key)) {
+    const parts = nf({ style: "currency", currency: cur }).formatToParts(1).map((p) => p.type);
+    firstBy.set(key, parts.indexOf("currency") < parts.indexOf("integer"));
+  }
+  return firstBy.get(key);
 };
 /** A formatted amount with the currency symbol where the locale puts it: "$12K" (en-US), "€12K" (en-IE), "12 mil €" (es-ES). */
 export const withCurrency = (s) => (original() || symbolFirst() ? currency() + s : `${s}\u00a0${currency().trim()}`);
 /** True for a money unit or format: "usd" (the original data) or "eur". */
 export const isMoney = (unit) => unit === "usd" || unit === "eur";
 export const money = (n) => (n == null ? "–" : withCurrency(compact(n)));
-export const dollars = (n) => (n == null ? "–" : withCurrency(Math.round(n).toLocaleString(locale())));
+// A whole amount, through the cached formatter (toLocaleString builds a new one per call, too slow for a hover).
+export const dollars = (n) => (n == null ? "–" : withCurrency(nf({}).format(Math.round(n))));
 /** "22:01" for minutes after midnight (rounded to the minute; the 24-hour clock in every language of the site). */
 export function clock(minutes) {
   const m = ((Math.round(minutes) % 1440) + 1440) % 1440;

@@ -587,6 +587,25 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 .lg-cat:hover { border-color: var(--gold); }
 .lg-cats.filtered .lg-cat:not(.on) { opacity: .45; }
 .lg-cat.on { border-color: var(--gold-bright); color: var(--gold-bright); }
+/* The comparative legend (lensDock.setCompare; ext/compare): ticks over the histogram and ramp at the hovered hex's
+   value and at the country's own figure, the hovered hex's swatch, and the caption lines with the hex/resident switch. */
+.lg-marks { position: absolute; left: 0; right: 0; top: 2px; bottom: 0; pointer-events: none; }
+.lg-mark { position: absolute; top: 0; bottom: 0; width: 0; margin-left: -.5px; border-left: 1px solid rgba(255,255,255,.9);
+  box-shadow: 0 0 2px rgba(0,0,0,.8); }
+.lg-mark.nation { border-left: 1.5px dashed var(--gold-bright); box-shadow: none; }
+.lg-mark::after { content: attr(data-label); position: absolute; top: -1px; left: 2px; color: var(--gold-bright); font-size: 9px;
+  line-height: 1; letter-spacing: .04em; white-space: nowrap; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+.lg-mark.flip::after { left: auto; right: 3px; }
+.lg-cat.here { border-color: #fff; box-shadow: 0 0 0 1px rgba(255,255,255,.6); }
+.lg-cmp { margin-top: 4px; color: var(--ink); font-size: 10.5px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.lg-cmp-row { display: flex; align-items: center; gap: 6px; }
+.lg-cmp-row > span { flex: 1; min-width: 0; }
+.lg-cmp .nat { color: var(--gold-bright); }
+.lg-cmp .sub { color: var(--gold-bright); }
+.lg-cmp-toggle { flex: none; align-self: flex-start; min-height: 22px; padding: 1px 7px; cursor: pointer; font: inherit;
+  color: var(--ink-dim); background: rgba(0,0,0,.22); border: 1px solid rgba(201,164,92,.3); border-radius: 3px; }
+.lg-cmp-toggle[aria-pressed="true"] { color: var(--gold-bright); border-color: var(--gold); background: rgba(90,74,36,.45); }
+.lg-cmp-toggle:hover, .lg-cmp-toggle:focus-visible { border-color: var(--gold); }
 
 /* Map layers menu (app.ui.addMapToggle): one dock button, a small menu of switches above the dock. */
 .map-layers-btn { position: relative; }
@@ -614,8 +633,9 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
   body.dock-open #legend:not(.expanded) { width: 230px; padding: 5px 8px 4px; }
   body.dock-open #legend:not(.expanded) .lg-ic { width: 20px; height: 20px; }
   body.dock-open #legend:not(.expanded) .title { font-size: 13px; }
-  body.dock-open #legend:not(.expanded) :is(.desc, .lg-hist, .lg-meta, .lg-hint) { display: none; }
+  body.dock-open #legend:not(.expanded) :is(.desc, .lg-hist, .lg-meta, .lg-hint, .lg-cmp) { display: none; }
   body.dock-open #legend:not(.expanded) .band-mark { top: -3px; }
+  body.dock-open #legend:not(.expanded) .lg-mark::after { display: none; } /* the ticks stay on the ramp, unlabelled */
   body.dock-open #legend:not(.expanded) .ticks span:nth-child(2n) { display: none; }
   body.dock-open #legend:not(.expanded) .lg-unit { display: block; }
 }
@@ -768,6 +788,7 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
   .legend { width: auto; margin: 0 8px; }
   .legend .desc { display: none; }
   .legend.touch-details.expanded .desc { display: block; max-height: 40vh; overflow-y: auto; -webkit-line-clamp: unset; }
+  .lg-cmp-toggle { min-height: 32px; padding: 2px 10px; }
   .lens-picker { width: auto; margin: 0 8px; max-height: 60vh; }
   .lp-body { grid-template-columns: 1fr; }
 

@@ -20,5 +20,16 @@ class QuickRowIconsTest(unittest.TestCase):
         self.assertEqual([s for s in hiding if ":not(.emoji)" not in s], [])
 
 
+
+class CompactLegendTest(unittest.TestCase):
+    def test_the_compact_legend_hides_the_comparison_lines(self):
+        # With the dock open the legend shrinks to its ramp (body.dock-open #legend:not(.expanded)); the comparative
+        # lines (ext/compare's .lg-cmp) go with the histogram, and the ticks lose their labels.
+        body = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
+        hidden = [sel for sel, decl in re.findall(r"([^{}]+)\{([^{}]*)\}", body)
+                  if "body.dock-open #legend:not(.expanded)" in sel and re.search(r"display:\s*none", decl)]
+        self.assertTrue(any(re.search(r":is\([^)]*\.lg-cmp\b", s) and ".lg-hist" in s for s in hidden), hidden)
+        self.assertTrue(any(".lg-mark::after" in s for s in hidden), hidden)
+
 if __name__ == "__main__":
     unittest.main()

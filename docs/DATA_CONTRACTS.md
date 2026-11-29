@@ -1185,10 +1185,11 @@ when renaming a field in those files.
 (the advisors' do). `app.addLens(lens, {after: id})` also puts one in the lens picker, after that lens of lenses.json, so
 `#lens=<its id>` opens it once added (throws on a taken id). After replacing the active lens's `values` (a new array),
 `names`, `labels` or texts, `app.refreshLens()` paints it again, legend and minimap included, keeping the band.
-`app.lensDock.setCompare(partial)` lays comparisons over the continuous legend (the `compare` extension uses it; nothing
+`app.lensDock.setCompare(partial)` lays comparisons over the legend (the `compare` extension uses it; nothing
 shows until it is called): `weights` (per cell, or null: the histogram counts what each hex weighs instead of one per
-hex), `marks` (`[{id: "here", cell} | {id: "nation", v}]`: a tick at that hex's value, read from the lens when the
-legend draws, or at a value), `subset` (`{cells, label}`: those hexes' bars drawn as an outline, scaled to their own
+hex), `marks` (`[{id: "here", cell} | {id: "nation", v, label}]`: a tick at that hex's value, read from the lens when
+the legend draws, or at a value; on a categorical legend a `here` mark outlines the hex's swatch, `.lg-cat.here`),
+`subset` (`{cells, label}`: those hexes' bars drawn as an outline, scaled to their own
 maximum) and `slot(el, lens)` (called after each legend render with a `.lg-cmp` box under the scale, created only while
 a slot is set). Keys merge; a new lens clears `marks` and `subset` and keeps `weights`. `lensBins(lens, owner, {weights,
 cells})` (ui/lenses.js) is the histogram itself: `{counts, n, max}` over 40 bins.

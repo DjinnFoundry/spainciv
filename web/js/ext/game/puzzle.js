@@ -9,8 +9,8 @@
 // hex repeats until the pool runs out. Rebuilding the data may change the pool, and so the hexes of the days to come;
 // a saved game remembers its hex and starts afresh when today's is another.
 import { t } from "../../i18n.js";
-import { int, dollars, fixed } from "../../format.js";
-import { formatLensValue } from "../../ui/lenses.js";
+import { int, fixed } from "../../format.js";
+import { exactLensValue, formatLensValue } from "../../ui/lenses.js";
 
 export const EPOCH = Date.UTC(2026, 10, 27); // day 1
 export const MAX_GUESSES = 6;
@@ -343,9 +343,7 @@ function lensFact(lens, cell, mask = (s) => s) {
   const v = lens?.values?.[cell];
   if (v == null) return null;
   if (lens.format === "category") return fact(lens.name, mask(formatLensValue(lens, v)), (c) => lens.values[c] === v);
-  const perM2 = /\/\s*m²$/.test(lens.unit || "") ? "/m²" : "";
-  const value = lens.format === "eur" || lens.format === "usd" ? dollars(v) + perM2 : formatLensValue(lens, v);
-  return fact(lens.name, value, (c) => Math.abs((lens.values[c] ?? NaN) - v) <= 0.1 * Math.abs(v), true);
+  return fact(lens.name, exactLensValue(lens, v), (c) => Math.abs((lens.values[c] ?? NaN) - v) <= 0.1 * Math.abs(v), true);
 }
 
 // "Muchos centenarios": the centenarians lens where the hex has STANDOUT times Spain's rate or more, with how many

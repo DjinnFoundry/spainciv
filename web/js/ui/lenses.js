@@ -1,6 +1,6 @@
 // Lens dock: a quick row (Terrain + the 3 most recent lenses), a grouped lens picker, and a rich legend with a
 // histogram of hex values whose ramp can be hovered or dragged to highlight a band of values on the map.
-import { clock, compact, esc, fixed, money, pct, plain } from "../format.js";
+import { clock, compact, dollars, esc, fixed, money, pct, plain } from "../format.js";
 import { t } from "../i18n.js";
 import { lensScale } from "../world.js";
 import { rampColor, parseHex } from "../color.js";
@@ -39,6 +39,13 @@ export function formatLensValue(lens, v) {
   }
   if (lens.unit?.includes("$") || lens.unit?.includes("€")) return money(v);
   return (v < 10 ? fixed(v, 1) : compact(v)) + (perKm2(lens) ? t("core.lens.perKm2") : "");
+}
+
+/** A lens value as formatLensValue writes it, except money in full ("12.512 €", "1.830 €/m²"), not "12,5 mil €": the
+ *  daily game's clues and the comparative legend's lines, where one figure is read on its own. */
+export function exactLensValue(lens, v) {
+  if (v == null || !(lens.format === "eur" || lens.format === "usd")) return formatLensValue(lens, v);
+  return dollars(v) + (/\/\s*m²$/.test(lens.unit || "") ? "/m²" : "");
 }
 
 // A legend tick of a duration lens: whole and half hours ("2 h", "2,5 h"), minutes under an hour. Only when the five
@@ -109,6 +116,35 @@ export const categoryColor = (lens, k) => lens.categories[k].color || lens.ramp?
 /** The categories the legend shows: all of them, or with `hide_empty` only those some hex has. */
 export const shownCategories = (lens, counts) => lens.categories.flatMap((_, k) => (!lens.hide_empty || counts[k] > 0 ? [k] : []));
 
+/**
+ * The legend's histogram of a continuous lens: BINS bins along its ramp (values beyond the domain go to the end bins),
+ * over the land hexes (owner >= 0) with a value, or over `cells` only. Each hex counts 1, or `weights[cell]` (its
+ * residents, say). {counts, n (what was counted), max (the largest bin, at least 1)}.
+ */
+export function lensBins(lens, owner, { weights = null, cells = null } = {}) {
+  const counts = new Array(BINS).fill(0);
+  const t = lensScale(lens);
+  let n = 0;
+  const add = (i) => {
+    const v = lens.values[i];
+    if (v == null || owner[i] < 0) return;
+    const tv = t(v);
+    if (!Number.isFinite(tv)) return;
+    const wt = weights ? weights[i] || 0 : 1;
+    counts[Math.max(0, Math.min(BINS - 1, Math.floor(tv * BINS)))] += wt;
+    n += wt;
+  };
+  if (cells) for (const i of cells) add(i);
+  else for (let i = 0; i < lens.values.length; i++) add(i);
+  return { counts, n, max: Math.max(1, ...counts) };
+}
+
+/** Where value v sits along a lens's ramp, 0..1, clamped: {t, side: -1 below the domain, 1 above, 0 inside}. */
+export function rampPosition(lens, v) {
+  const t = lensScale(lens)(v);
+  return { t: Math.max(0, Math.min(1, t)), side: t < 0 ? -1 : t > 1 ? 1 : 0 };
+}
+
 const TERRAIN = { id: null, icon: "terrain", emoji: "🗺️", get name() { return t("core.lens.terrain"); } };
 const RECENT_KEY = "civusa.recentLenses";
 const DEFAULT_RECENT = ["density", "income", "bachelors"];
@@ -162,6 +198,8 @@ export function initLensDock(opts) {
   recent = recent.slice(0, 3);
   let restoreFocus = null;
   const histCache = new Map();
+  // Comparisons laid over the legend (setCompare; the compare extension): nothing until something sets them.
+  const cmp = { weights: null, marks: [], subset: null, slot: null };
 
   // ---- quick row + picker -------------------------------------------------------------------------------------
   // CSS gradient stops: a smooth ramp, or hard-edged blocks for a categorical lens.
@@ -266,28 +304,19 @@ export function initLensDock(opts) {
   // ---- legend ---------------------------------------------------------------------------------------------------
   // Cached per lens while its values array stays the same (a lens whose values are replaced, such as the fiesta
   // calendar's month, is counted again).
-  const cached = (key, lens, make) => {
+  // Also per weights and subset: `dep` is what else the data was made from (compared by identity).
+  const cached = (key, lens, make, dep = null) => {
     const c = histCache.get(key);
-    if (c?.values === lens.values) return c.data;
+    if (c?.values === lens.values && c.dep === dep) return c.data;
     const data = make();
-    histCache.set(key, { values: lens.values, data });
+    histCache.set(key, { values: lens.values, dep, data });
     return data;
   };
-  const histogram = (lens) => cached(lens.id, lens, () => {
-    const counts = new Array(BINS).fill(0);
-    const t = lensScale(lens);
-    const owner = w.raw.owner;
-    let n = 0;
-    for (let i = 0; i < lens.values.length; i++) {
-      const v = lens.values[i];
-      if (v == null || owner[i] < 0) continue;
-      const tv = t(v);
-      if (!Number.isFinite(tv)) continue;
-      counts[Math.max(0, Math.min(BINS - 1, Math.floor(tv * BINS)))]++;
-      n++;
-    }
-    return { counts, n, max: Math.max(1, ...counts) };
-  });
+  const histogram = (lens) => (cmp.weights
+    ? cached(`w:${lens.id}`, lens, () => lensBins(lens, w.raw.owner, { weights: cmp.weights }), cmp.weights)
+    : cached(lens.id, lens, () => lensBins(lens, w.raw.owner)));
+  const subsetBins = (lens) => cached(`s:${lens.id}:${cmp.weights ? "w" : "h"}`, lens, () =>
+    lensBins(lens, w.raw.owner, { weights: cmp.weights, cells: cmp.subset.cells }), cmp.subset.cells);
 
   const sourceLine = lensSourceLine(lensFile, sources);
 
@@ -338,6 +367,7 @@ export function initLensDock(opts) {
       ${noteHtml(l)}
       <div class="lg-cats" role="group" aria-label="${esc(t("core.lens.categories", { name: l.name }))}">${sw}</div>
       ${flyHtml(l)}
+      ${cmpHtml()}
       <div class="lg-meta"><span class="src">${sourceLine(l)}</span></div>
       <div class="lg-hint" aria-live="polite">${t("core.lens.catHint")}</div>`;
     legend.querySelector(".lg-close").onclick = () => opts.onPick(null);
@@ -357,6 +387,7 @@ export function initLensDock(opts) {
       const nb = catBand(l, +b.dataset.k);
       setBand(same(nb, band) ? null : nb);
     };
+    afterLegend();
   }
 
   function showCategoricalBand() {
@@ -402,9 +433,11 @@ export function initLensDock(opts) {
         aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
         <canvas class="lg-hist" aria-hidden="true"></canvas>
         <div class="ramp" style="background:linear-gradient(90deg, ${l.ramp.map(esc).join(",")})"><div class="band-mark" hidden></div></div>
+        <div class="lg-marks" aria-hidden="true"></div>
       </div>
       <div class="ticks">${ticks}</div>
       ${l.unit ? `<div class="lg-unit">${esc(l.unit)}</div>` : ""}
+      ${cmpHtml()}
       <div class="lg-meta">${hib}<span class="src">${l.unit ? esc(l.unit) + " · " : ""}${sourceLine(l)}</span></div>
       <div class="lg-hint" aria-live="polite">${t("core.lens.scaleHint")}</div>`;
     legend.querySelector(".lg-close").onclick = () => opts.onPick(null);
@@ -416,6 +449,64 @@ export function initLensDock(opts) {
     };
     wireScale(legend.querySelector(".lg-scale"));
     drawHist();
+    afterLegend();
+  }
+
+  // ---- comparisons (setCompare) ---------------------------------------------------------------------------------
+  const cmpHtml = () => (cmp.slot ? `<div class="lg-cmp"></div>` : "");
+  // After a legend render: the slot fills its box and the marks take their places.
+  function afterLegend() {
+    const el = legend.querySelector(".lg-cmp");
+    if (el && cmp.slot && active) cmp.slot(el, active);
+    placeMarks();
+  }
+
+  // The ticks over the histogram and ramp (continuous lenses), or the hovered hex's swatch (categorical ones). A "here"
+  // mark reads its hex's value now, so a lens whose values were replaced (refreshLens) never shows a stale one.
+  function placeMarks() {
+    if (!active) return;
+    const valueOf = (m) => (m.id === "here" ? (m.cell >= 0 ? active.values[m.cell] : null) : m.v);
+    if (isCategorical(active)) {
+      const here = cmp.marks.find((m) => m.id === "here");
+      const k = here ? valueOf(here) : null;
+      legend.querySelectorAll(".lg-cat").forEach((b) => b.classList.toggle("here", k != null && +b.dataset.k === Math.round(k)));
+      return;
+    }
+    const box = legend.querySelector(".lg-marks");
+    if (!box || !active.domain) return;
+    const byId = new Map([...box.children].map((el) => [el.dataset.id, el]));
+    for (const m of cmp.marks) {
+      const v = valueOf(m);
+      let el = byId.get(m.id);
+      byId.delete(m.id);
+      if (v == null || !Number.isFinite(v)) {
+        if (el) el.hidden = true;
+        continue;
+      }
+      if (!el) {
+        el = document.createElement("div");
+        el.className = `lg-mark ${m.id}`;
+        el.dataset.id = m.id;
+        box.appendChild(el);
+      }
+      const { t: at, side } = rampPosition(active, v);
+      el.hidden = false;
+      el.style.left = at * 100 + "%";
+      el.classList.toggle("flip", at > 0.8); // the label goes left of a tick near the right end
+      // A value beyond the domain sits at the end of the ramp, with ≤ / ≥ as the end ticks have (CSS shows the label).
+      const label = m.label ? (side < 0 && !active.bounded ? "≤ " : side > 0 && !active.bounded ? "≥ " : "") + m.label : "";
+      if (el.dataset.label !== label) el.dataset.label = label;
+    }
+    for (const el of byId.values()) el.remove();
+  }
+
+  /** Merge comparison settings (see docs/DATA_CONTRACTS.md, extension API): weights, marks, subset, slot. */
+  function setCompare(partial = {}) {
+    const redraw = "weights" in partial || "subset" in partial;
+    Object.assign(cmp, partial);
+    if ("slot" in partial) return renderLegend();
+    if (redraw) drawHist();
+    if ("marks" in partial) placeMarks();
   }
 
   function drawHist() {
@@ -444,6 +535,31 @@ export function initLensDock(opts) {
     }
     ctx.fillStyle = "rgba(201,164,92,.45)";
     ctx.fillRect(0, cssH - 1, cssW, 1);
+    if (cmp.subset) drawOutline(ctx, subsetBins(active), bw, cssH);
+  }
+
+  // A subset's bars (a province) as a gold outline over the whole's, scaled to its own largest bin, so the two
+  // shapes are what is compared.
+  function drawOutline(ctx, s, bw, cssH) {
+    ctx.beginPath();
+    let open = false;
+    for (let b = 0; b < BINS; b++) {
+      const c = s.counts[b];
+      if (!c) {
+        if (open) ctx.lineTo(b * bw, cssH - 0.5);
+        open = false;
+        continue;
+      }
+      const y = cssH - Math.max(1.5, Math.sqrt(c / s.max) * (cssH - 2));
+      if (!open) ctx.moveTo(b * bw, cssH - 0.5);
+      ctx.lineTo(b * bw, y);
+      ctx.lineTo((b + 1) * bw, y);
+      open = true;
+    }
+    if (open) ctx.lineTo(BINS * bw, cssH - 0.5);
+    ctx.strokeStyle = "rgba(255,226,140,.95)";
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
   }
 
   function showBand() {
@@ -546,6 +662,8 @@ export function initLensDock(opts) {
   return {
     // Called by main whenever the lens changes (band is reset by main at the same time).
     render(lens, b = null) {
+      // A new lens drops the marks and the subset of the old one; the weights (by hex or by resident) stay.
+      if (lens !== active) Object.assign(cmp, { marks: [], subset: null });
       active = lens;
       band = b;
       renderQuick();
@@ -566,6 +684,7 @@ export function initLensDock(opts) {
     },
     openPicker,
     closePicker,
+    setCompare,
     clearBand() { setBand(null); },
     get pickerOpen() { return !picker.hidden; },
     get band() { return band; },
