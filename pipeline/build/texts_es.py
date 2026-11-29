@@ -520,9 +520,9 @@ SOURCES = {
         "license": _INE_LICENCE,
         "description": "Las explotaciones, cabezas y unidades ganaderas (UGT) de bovino, ovino, caprino, porcino, aves, "
         "conejas madres, colmenas y équidos de las explotaciones agrarias el 30 de septiembre de 2020, por comarca "
-        "agraria del INE, y los municipios de cada comarca. Cada explotación cuenta en su parcela más grande. Las "
-        "colmenas y los équidos no tienen coeficiente de UGT, y las explotaciones que solo tienen équidos no están en el "
-        "censo. El INE oculta las cifras de Ceuta y Melilla. El censo equino del Ministerio de Agricultura (REGA) solo "
+        "agraria del INE, y los municipios de cada comarca. Cada explotación cuenta en su parcela más grande. La "
+        "tabla 51175 del INE no da UGT a los équidos ni a las colmenas (las publica a 0), y las explotaciones que solo "
+        "tienen équidos no están en el censo. El INE oculta las cifras de Ceuta y Melilla. El censo equino del Ministerio de Agricultura (REGA) solo "
         "se publica por comunidad autónoma.",
         "used_for": ["Lentes de ganadería", "Caballos y ganado del mapa de Unciv"],
     },
