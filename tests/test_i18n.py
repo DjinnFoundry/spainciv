@@ -129,7 +129,7 @@ class TablesTest(unittest.TestCase):
         (r"\bcount(y|ies)\b", r"condado"),
         (r"\bU\.S\.|\bUS\b|United States|\bAmerican", r"EE\. ?UU\.|Estados Unidos|estadounidense"),
         (r"\bdollars?\b|\$", r"dólar|\$"),
-        (r"\bstates?\b|\bState\b", r"\bestados?\b"),
+        (r"\bstates?\b|\bState\b", r"\b[eE]stados?\b"),  # "la red del Estado" is the state network
         (r"\bmetros?\b|\bmetropolitan\b|\bmicropolitan\b|\bmicros?\b", r"metropolitan|\bmicro"),
         (r"\bACS\b|\bCensus Bureau\b|\bCensus population estimates\b|\bB\d{5}\b", r"\bACS\b"),
         (r"\bBEA\b", r"\bBEA\b"), (r"\bBLS\b|\bQCEW\b", r"\bBLS\b|\bQCEW\b"), (r"\bOMB\b", r"\bOMB\b"),
@@ -481,7 +481,8 @@ class EnglishDataTest(unittest.TestCase):
                    r"Portal Estadístico de Criminalidad|Policía (?:Nacional|Foral de Navarra)|Convenio de Cooperación para la Defensa|"
                    r"Sistema Estatal de Referencia del Precio del Alquiler de Vivienda|datos\.gob\.es|Sierra de Guadarrama|"
                    r"Banco de Datos de la Naturaleza|Inventario Español del Patrimonio Natural y de la Biodiversidad|"
-                   r"Inventario Español de Especies Terrestres|"
+                   r"Inventario Español de Especies Terrestres|Red de Carreteras del Estado|Gobierno de Navarra|"
+                   r"(?:Criterios técnicos del )?Mapa de Tráfico|"
                    # the two names the Ministry maps that the EU register no longer has (DECISIONS E64)
                    r"Aceite de la Comunitat Valenciana|Carne Morucha de Salamanca)\b",
                    re.I),

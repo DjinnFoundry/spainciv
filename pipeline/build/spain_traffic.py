@@ -161,19 +161,19 @@ def totals(segs: list[dict]) -> dict:
 # ------------------------------------------------------------------ texts
 
 
-def texts(tot: dict, dropped: int, placed: int, n: int, updated: dict) -> dict:
+def texts(dropped: int, placed: int, n: int, updated: dict) -> dict:
     net = tr(
-        f"La Red de Carreteras del Estado ({{km}} km, Mapa de Tráfico {YEAR} del Ministerio de Transportes) y, en "
+        f"La Red de Carreteras del Estado (Mapa de Tráfico {YEAR} del Ministerio de Transportes) y, en "
         "Navarra, cuyas carreteras son forales, sus autopistas, autovías, vías desdobladas, carreteras de altas "
         "prestaciones y de interés general (Gobierno de Navarra), la red que hace allí el papel de la del Estado; se "
         "quitan {dropped} tramos navarros de la AP-68, que ya está en el mapa del Estado. El País Vasco, Baleares y "
-        "Canarias no tienen carreteras del Estado ni aforos abiertos por tramo de {year}, y quedan fuera.",
-        f"The Red de Carreteras del Estado ({{km}} km, the Ministry of Transport's {YEAR} Traffic Map) and, in "
+        f"Canarias no tienen carreteras del Estado ni aforos abiertos por tramo de {YEAR}, y quedan fuera.",
+        f"The Red de Carreteras del Estado (the Ministry of Transport's {YEAR} Traffic Map) and, in "
         "Navarre, whose roads are its own, its motorways, autovías, dualled roads, high-capacity roads and roads of "
         "general interest (Gobierno de Navarra), the network that plays the State's role there; {dropped} Navarre "
         "stretches of the AP-68, already on the state map, are left out. The Basque Country, the Balearic and Canary "
-        "Islands have no state roads and no open stretch counts for {year}, and are left out.",
-    ).format(km=round(tot["km"]), dropped=dropped, year=YEAR)
+        f"Islands have no state roads and no open stretch counts for {YEAR}, and are left out.",
+    ).format(dropped=dropped)
     rules = {
         "network": net,
         "imd": tr(
@@ -199,19 +199,19 @@ def texts(tot: dict, dropped: int, placed: int, n: int, updated: dict) -> dict:
             "are dashed grey."),
     }
     attribution = tr(
-        "Origen de los datos: Ministerio de Transportes y Movilidad Sostenible (capas del {mt}). Información "
-        "geográfica propiedad del Gobierno de Navarra (CC BY 4.0, {nav}).",
-        "Origen de los datos: Ministerio de Transportes y Movilidad Sostenible (layers of {mt}). Información "
-        "geográfica propiedad del Gobierno de Navarra (CC BY 4.0, {nav}).",
+        "«Origen de los datos: Ministerio de Transportes y Movilidad Sostenible» (capas con fecha {mt}). «Información "
+        "geográfica propiedad del Gobierno de Navarra» (CC BY 4.0, {nav}).",
+        "«Origen de los datos: Ministerio de Transportes y Movilidad Sostenible» (layers dated {mt}). «Información "
+        "geográfica propiedad del Gobierno de Navarra» (CC BY 4.0, {nav}).",
     ).format(mt=updated["mapa_trafico"], nav=updated["aforos_navarra"])
     share = tr(
         "La red del Estado mide {km} km de los {all} km de carreteras de España y lleva el {share} % del tráfico y el "
-        "{heavy} % del tráfico pesado (cifras del Ministerio para {year}): un hexágono sin color puede tener "
+        f"{{heavy}} % del tráfico pesado (cifras del Ministerio para {YEAR}): un hexágono sin color puede tener "
         "carreteras autonómicas o locales, que no están aquí.",
         "The state network is {km} km of Spain's {all} km of roads and carries {share}% of its traffic and {heavy}% "
-        "of its heavy traffic (the Ministry's figures for {year}): a hex without colour can still have regional or "
+        f"of its heavy traffic (the Ministry's figures for {YEAR}): a hex without colour can still have regional or "
         "local roads, which are not here.",
-    ).format(km=round(STATE_KM), all=ALL_ROADS_KM, share=STATE_SHARE, heavy=STATE_HEAVY_SHARE, year=YEAR)
+    ).format(km=round(STATE_KM), all=ALL_ROADS_KM, share=STATE_SHARE, heavy=STATE_HEAVY_SHARE)
     placed_note = tr(
         " {n} tramos no traen trazado en la capa del Ministerio y no se dibujan.",
         " {n} stretches have no line in the Ministry's layer and are not drawn.",
@@ -260,7 +260,7 @@ def build() -> None:
     lay = layers(grid, proj, owner, segs)
     tot = totals(segs)
     updated = {"mapa_trafico": rce["updated"], "aforos_navarra": nav["updated"]}
-    tx = texts(tot, dropped, lay["placed"], len(segs), updated)
+    tx = texts(dropped, lay["placed"], len(segs), updated)
     provinces = sorted({s["prov"] for s in segs})
     src_of_class = {k: (0 if k < len(rce["classes"]) else 1) for k in range(len(classes))}
     rows = [[s["road"], provinces.index(s["prov"]), s["pk"][0], s["pk"][1], s["km"], s["cls"], s["imd"], s["heavy"],
