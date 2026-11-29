@@ -999,6 +999,44 @@ const RAW = {
       D(circle(12, 11.4, 4.2), 1.2), D('M12 8.6v2.8l2 1.4', 1.4),
     ],
   },
+  'g-government': {
+    bg: '#4a4a5e',
+    paths: [
+      // a domed parliament: dome, pediment, four columns, steps
+      F('M8 7.6a4 4 0 0 1 8 0Z'), D('M12 3.6V1.6', 1.4),
+      F(poly([[12, 7.4], [21.6, 11.2], [2.4, 11.2]])),
+      T('M4 12.2h2.6v6.6H4Z' + 'M8.6 12.2h2.6v6.6H8.6Z' + 'M12.8 12.2h2.6v6.6h-2.6Z' + 'M17.4 12.2H20v6.6h-2.6Z'),
+      F(rrect(2, 19.4, 20, 3, 0.6)),
+    ],
+  },
+  'l-ballot': {
+    bg: '#3e4a6e',
+    paths: [
+      // a ballot going into the slot of a box
+      F('M7.6 2.2h8.8v9.4H7.6Z'), D('M9.4 5h5.2M9.4 7.4h3.6', 1.1),
+      T(rrect(2.6, 9.6, 18.8, 3, 0.8)),
+      F('M3.6 12.6h16.8v8.8a.8.8 0 0 1-.8.8H4.4a.8.8 0 0 1-.8-.8Z'), D('M9 16.4h6', 1.2),
+    ],
+  },
+  'l-turnout': {
+    bg: '#2e5a6b',
+    paths: [
+      // people in a queue, the first at the box
+      T(circle(4.6, 8.4, 2) + 'M1.4 19.6v-2.8a3.2 3.2 0 0 1 6.4 0v2.8Z'),
+      F(circle(10.8, 6.6, 2.4) + 'M7.2 19.6v-3.6a3.6 3.6 0 0 1 7.2 0v3.6Z'),
+      F('M16 11.4h6.2v10.2H16Z'), D('M17.6 13.2h3', 1.2),
+    ],
+  },
+  'l-fragment': {
+    bg: '#5a3e6b',
+    paths: [
+      // a disc split into unequal slices
+      F('M12 12V1.8A10.2 10.2 0 0 1 21.6 15.4Z'),
+      T('M12 12l9.6 3.4A10.2 10.2 0 0 1 6 20.2Z'),
+      F('M12 12L6 20.2A10.2 10.2 0 0 1 3.4 6.6Z'),
+      T('M12 12L3.4 6.6A10.2 10.2 0 0 1 12 1.8Z'),
+    ],
+  },
   'g-hazards': {
     bg: '#5a4a6a',
     paths: [

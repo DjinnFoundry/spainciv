@@ -818,3 +818,7 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
   .yr-total > b { font-size: 30px; }
   .yr-row { padding: 7px 8px; }
 }
+
+/* ---------- the general elections (ext/elecciones) ---------- */
+.el-swatch { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: baseline; }
+.el-share { font-weight: normal; font-variant-numeric: tabular-nums; }
