@@ -13,6 +13,9 @@ export const SCENARIOS = ["ssp126", "ssp245", "ssp370", "ssp585"];
 export const DEFAULT_SCENARIO = "ssp245"; // a convention for the first pick, not a likelihood
 export const PROJECTED = ["temp", "prec", "frost", "tropical"]; // AdapteCCa has no sunshine projection
 const YEAR = 12; // index of the annual value
+// Days of each month, to give the models' rain (mm a day) as the month's total in mm, the unit of the observed grid.
+// February's 28.25 is a convention (one leap year in four).
+export const MONTH_DAYS = [31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 // The lens of a projected variable in future mode shows the change with these decimals.
 export const DECIMALS = { temp: 1, prec: 0, frost: 1, tropical: 1 };
 // Colour ramps of the change: temperature yellow to dark red (AdapteCCa's anomYlRd), rain brown to green around 0,
@@ -81,8 +84,8 @@ export function addCombo(model, file) {
 /**
  * One month (1–12) of a projected variable for a pick {scenario, period}: values[i] (the change, null off the model
  * grid), domain (one for every month and combination), hatched(i) and facts(i) for the tooltip:
- *   {change, ref, fut: the models' 1971-2000 and future values (rain in mm/day), tmax: the change of the maximum
- *    (temperature only), min, max: the 11 models' annual change, hatched}
+ *   {change, ref, fut: the models' 1971-2000 and future values (rain as the month's total in mm), tmax: the change
+ *    of the mean daily maximum (temperature only), min, max: the 11 models' annual change, hatched}
  */
 export function futureLayer(model, variable, month, pick) {
   if (!PROJECTED.includes(variable)) throw new Error(`clima: no projection of ${variable}`);
@@ -96,8 +99,10 @@ export function futureLayer(model, variable, month, pick) {
   function facts(i) {
     const k = index[i];
     if (k < 0 || row[k] == null) return null;
-    const r = ref[variable][m][k], c = row[k];
-    const fut = r == null ? null : doc.vars[variable].change === "rel" ? r * (1 + c / 100) : r + c;
+    const rel = doc.vars[variable].change === "rel";
+    const raw = ref[variable][m][k], c = row[k];
+    const r = raw == null ? null : raw * (rel ? MONTH_DAYS[m] : 1);
+    const fut = r == null ? null : rel ? r * (1 + c / 100) : r + c;
     return {
       change: c, ref: r, fut, tmax: variable === "temp" ? combo.change.tmax[m][k] : null,
       min: combo.range[variable].min[k], max: combo.range[variable].max[k], hatched: flags[k] === 1,
@@ -108,7 +113,8 @@ export function futureLayer(model, variable, month, pick) {
 
 /**
  * The tooltip's lines under the change (facts from futureLayer). say(key, params) is i18n's t; fmt = {change(v): a
- * change in the lens's signed form, model(v): a model value in its unit, tmax(v): a signed change of the maximum};
+ * change in the lens's signed form, model(v): a model value in the observed lens's unit, tmax(v): a signed change of
+ * the mean daily maximum};
  * observed: the hex's ROCIO 1991-2020 value, formatted, or null; models: how many.
  */
 export function futureTipLines(f, { say, fmt, observed = null, models = 11, variable }) {
@@ -124,13 +130,15 @@ export function futureTipLines(f, { say, fmt, observed = null, models = 11, vari
   return lines;
 }
 
-/** Spain's change by month for a pick (the land hexes' mean), and the 11 models' annual range: {months, min, max}. */
+/** Spain's change by month for a pick (the mean of every land hex, the islands included), and the 11 models' annual
+ *  range: {months, min, max}. */
 export function spainChange(model, pick, variable) {
   const s = model.doc.spain[comboKey(pick.scenario, pick.period)][variable];
   return { months: s.change.slice(0, YEAR), year: s.change[YEAR], min: s.min, max: s.max };
 }
 
-/** The month strip's bars: each month's |change| for Spain as 0..1 of the largest. */
+/** The month strip's bars: each month's |change| for Spain as 0..1 of the largest (from 0, so a bar's length is the
+ *  size of the change; the strip colours a fall apart). */
 export function spainBars(model, pick, variable) {
   const { months } = spainChange(model, pick, variable);
   const top = Math.max(...months.map((v) => Math.abs(v ?? 0)));

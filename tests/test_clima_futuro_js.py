@@ -61,7 +61,8 @@ class FutureTest(unittest.TestCase):
         self.assertIsNone(got["f0"])
         self.assertEqual(got["hatch"], [False, False, True, False])
         self.assertEqual(got["rain"], [None, -10, 5, None, 0, 0])  # whole %
-        self.assertAlmostEqual(got["r1"]["fut"], 2.1 * 0.9)  # mm/day: the reference times (1 + change / 100)
+        self.assertAlmostEqual(got["r1"]["ref"], 2.1 * 31)  # July's total in mm: mm a day × 31
+        self.assertAlmostEqual(got["r1"]["fut"], 2.1 * 31 * 0.9)  # the reference times (1 + change / 100)
         self.assertTrue(got["r1"]["hatched"])
         self.assertIsNone(got["r4"]["tmax"])
 
@@ -166,9 +167,9 @@ class FuturePanelTest(unittest.TestCase):
         self.assertEqual(got["domain"][0], 0)
         self.assertEqual(got["tip"][0], "frente a 1971-2000 (media de 11 modelos)")
         self.assertRegex(got["tip"][1], r"^Modelos: \d+,\d °C en 1971-2000 → \d+,\d °C$")
-        self.assertRegex(got["tip"][2], r"^Máxima: \+\d,\d °C$")
-        self.assertRegex(got["sum"], r"^España, julio de 2041-2070 con SSP2-4.5: \+\d,\d °C de media; en el año, los 11 "
-                                     r"modelos dan de \+\d,\d °C a \+\d,\d °C\.$")
+        self.assertRegex(got["tip"][2], r"^Temperatura máxima media: \+\d,\d °C$")
+        self.assertRegex(got["sum"], r"^España \(península e islas\), julio de 2041-2070 con SSP2-4.5: \+\d,\d °C de "
+                                     r"media\. En el conjunto del año, los 11 modelos van de \+\d,\d °C a \+\d,\d °C\.$")
         self.assertIn("Escenarios-PNACC 2024", got["credit"])
         self.assertEqual(got["loads"][-2:], ["clima_futuro", "clima_futuro_ssp245_medium_future"])
         self.assertTrue(got["hatch"])
@@ -199,6 +200,88 @@ class FuturePanelTest(unittest.TestCase):
         self.assertEqual(got["hot"], [1, {"horizonte": "2071-2100", "escenario": "ssp585"}])
         self.assertEqual(got["back"], [1, {"horizonte": None, "escenario": None}, False, "°C", "Temperatura media en julio"])
         self.assertEqual(got["invalidated"], 0)
+        self.assertEqual(got["errors"], [])
+
+    def test_the_rain_tooltip_gives_the_models_and_the_observed_in_the_same_unit(self):
+        got = run("""
+            const app = await opened('#lens=clima_lluvia&mes=7&horizonte=2041-2070&escenario=ssp245');
+            const lens = app.state.lens;
+            const tips = lens.values.map((v, i) => (v == null ? null : lens.tip(i))).filter((t) => t && t.length > 3);
+            out({ tip: tips.find((t) => t.some((l) => l.startsWith('Observado'))), errors });
+        """, PRELUDE + SPAIN + DRIVE)
+        models = next(l for l in got["tip"] if l.startswith("Modelos"))
+        observed = next(l for l in got["tip"] if l.startswith("Observado"))
+        self.assertRegex(models, r"^Modelos: \d+,\d mm en 1971-2000 → \d+,\d mm$")  # July's totals, not mm a day
+        self.assertRegex(observed, r"^Observado 1991-2020 \(rejilla ROCIO de AEMET\): \d+,\d mm$")
+        self.assertEqual(got["errors"], [])
+
+    def test_a_pick_that_loads_marks_its_button_and_says_so_until_it_lands(self):
+        got = run("""
+            const app = await opened('#lens=clima_temp&mes=7');
+            const held = [];
+            const load = app.loadData;
+            app.loadData = (n) => (n.startsWith('clima_futuro') ? new Promise((r) => held.push(() => r(load(n)))) : load(n));
+            const busy = (attr) => app.dockEl.querySelectorAll(`[data-${attr}]`).filter((b) => b.attrs['aria-busy'] === 'true')
+              .map((b) => b.dataset.h ?? b.dataset.s);
+            const sum = () => app.dockEl.querySelector('.cl-sum').textContent;
+            click(app, '.cl-horizon', 'h', 'far_future');
+            await settle();
+            const loading = { h: busy('h'), s: busy('s'), sum: sum(), heading: app.state.lens.heading, keys: keys(app) };
+            while (held.length) { held.shift()(); await settle(); }
+            const landed = { h: busy('h'), s: busy('s'), sum: sum(), heading: app.state.lens.heading };
+            click(app, '.cl-scen', 's', 'ssp585');
+            await settle();
+            const scen = { h: busy('h'), s: busy('s'), sum: sum() };
+            while (held.length) { held.shift()(); await settle(); }
+            click(app, '.cl-scen', 's', 'ssp245'); // already loaded: no mark
+            const cached = { h: busy('h'), s: busy('s') };
+            await settle();
+            out({ loading, landed, scen, cached, after: [busy('h'), busy('s')], errors });
+        """, PRELUDE + SPAIN + DRIVE)
+        self.assertEqual(got["loading"]["h"], ["far_future"])
+        self.assertEqual(got["loading"]["s"], [])
+        self.assertEqual(got["loading"]["sum"], "Cargando las proyecciones…")
+        self.assertEqual(got["loading"]["heading"], "Temperatura media en julio")  # the observed map stays meanwhile
+        self.assertEqual(got["loading"]["keys"], {"horizonte": "2071-2100", "escenario": "ssp245"})  # a write keeps it
+        self.assertEqual((got["landed"]["h"], got["landed"]["s"]), ([], []))
+        self.assertTrue(got["landed"]["sum"].startswith("España (península e islas), julio de 2071-2100"))
+        self.assertEqual((got["scen"]["h"], got["scen"]["s"], got["scen"]["sum"]), ([], ["ssp585"], "Cargando las proyecciones…"))
+        self.assertEqual(got["cached"], {"h": [], "s": []})
+        self.assertEqual(got["after"], [[], []])
+        self.assertEqual(got["errors"], [])
+
+    def test_the_link_keys_stay_in_the_url_while_the_climate_loads(self):
+        got = run("""
+            const app = spainApp('#lens=clima_temp&mes=7&horizonte=2041-2070&escenario=ssp585');
+            let release;
+            const gate = new Promise((r) => (release = r));
+            app.loadData = async (n) => (n === 'clima' ? gate.then(() => file(n)) : file(n));
+            for (const x of ['fiestas', 'clima']) (await import(`./web/js/ext/${x}/index.js`)).install(app);
+            await tick(); app.extensions = []; app.emit('extensions', []);
+            await settle();
+            const before = [app.mode, keys(app)];
+            release();
+            await settle();
+            out({ before, after: keys(app), heading: app.state.lens.heading, errors });
+        """, PRELUDE + SPAIN + DRIVE)
+        self.assertEqual(got["before"], ["clima", {"horizonte": "2041-2070", "escenario": "ssp585"}])
+        self.assertEqual(got["after"], {"horizonte": "2041-2070", "escenario": "ssp585"})
+        self.assertEqual(got["heading"], "Temperatura media · julio · 2041-2070 · SSP5-8.5")
+        self.assertEqual(got["errors"], [])
+
+    def test_a_pick_that_fails_clears_its_mark_and_says_so(self):
+        got = run("""
+            const app = await opened('#lens=clima_temp&mes=7');
+            const load = app.loadData;
+            app.loadData = (n) => (n.startsWith('clima_futuro_') ? Promise.reject(new Error('offline')) : load(n));
+            click(app, '.cl-horizon', 'h', 'near_future');
+            await settle();
+            out({ busy: app.dockEl.querySelectorAll('[data-h]').map((b) => b.attrs['aria-busy']),
+                  sum: app.dockEl.querySelector('.cl-sum').textContent, keys: keys(app), errors });
+        """, PRELUDE + SPAIN + DRIVE)
+        self.assertEqual(set(got["busy"]), {"false"})
+        self.assertEqual(got["sum"], "No se han podido cargar las proyecciones.")
+        self.assertEqual(got["keys"], {"horizonte": None, "escenario": None})
         self.assertEqual(got["errors"], [])
 
     def test_a_scenario_clicked_while_a_horizon_loads_keeps_that_horizon(self):

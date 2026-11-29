@@ -323,6 +323,8 @@ button.dk-item:hover, .dk-item[aria-current] { background: rgba(90,74,36,.3); }
 .cl-tab:disabled { opacity: .45; cursor: not-allowed; }
 /* the future mode's horizon and scenario rows, and the province's table of projections */
 .cl-horizon, .cl-scen { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; }
+.cl-horizon { display: grid; grid-template-columns: repeat(4, 1fr); } /* the four on one row, the observed one too */
+.cl-horizon .cl-opt { padding: 4px 2px; white-space: nowrap; }
 .cl-scen[hidden] { display: none; }
 .cl-opt {
   flex: 1 1 auto; padding: 4px 6px; background: none; border: 1px solid var(--line); border-radius: 4px; color: var(--ink-dim);
@@ -330,6 +332,7 @@ button.dk-item:hover, .dk-item[aria-current] { background: rgba(90,74,36,.3); }
 }
 .cl-opt:hover { color: var(--ink); }
 .cl-opt.on { color: var(--gold-bright); border-color: var(--gold); background: rgba(90,74,36,.35); }
+.cl-opt.pending { opacity: .6; border-style: dashed; cursor: progress; } /* its projections are loading */
 .cl-hatch { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 12px; }
 .cl-hatch[hidden] { display: none; }
 .cl-ftable { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }

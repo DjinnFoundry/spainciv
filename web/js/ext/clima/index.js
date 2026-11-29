@@ -122,14 +122,13 @@ export function install(app) {
     const L = F.futureLayer(future, v, m, pick);
     const doc = future.doc, models = doc.models;
     const obs = S.layer(model, v, m);
+    const plain = observed.get(v);
     const tmax = { format: "float", decimals: 1, signed: true, unit: t("clima.unit.temp") };
-    const modelUnit = v === "prec" ? t("clima.futuro.unit.mmday") : t(`clima.unit.${v}`);
     const fmt = {
       change: (x) => formatLensValue(lens, x),
-      model: (x) => formatLensValue({ format: "float", decimals: v === "prec" ? 2 : 1, unit: modelUnit }, x),
+      model: (x) => formatLensValue({ format: "float", decimals: 1, unit: plain.unit }, x), // as the observed line
       tmax: (x) => formatLensValue(tmax, x),
     };
-    const plain = observed.get(v);
     Object.assign(lens, {
       values: L.values, domain: L.domain, ramp: F.RAMPS[v], scale: "linear", decimals: F.DECIMALS[v], signed: true,
       unit: v === "prec" ? t("clima.futuro.unit.prec") : plain.unit, source: "adaptecca_cmip6",
@@ -224,20 +223,38 @@ export function install(app) {
     F.addCombo(future, file);
   }
 
+  // While a pick's files load: the button that asked for it (the horizon, or the scenario of the horizon on screen)
+  // is marked busy and the summary says so; update() or a failure clears it.
+  function pending(p) {
+    const dock = built && panel.dock;
+    if (!dock) return;
+    const busy = (b, on) => {
+      b.setAttribute("aria-busy", String(on));
+      b.classList.toggle("pending", on);
+    };
+    const sameHorizon = !!p && p.period === pick?.period;
+    dock.querySelectorAll("[data-h]").forEach((b) => busy(b, !!p && !sameHorizon && b.dataset.h === p.period));
+    dock.querySelectorAll("[data-s]").forEach((b) => busy(b, sameHorizon && b.dataset.s === p.scenario));
+    if (p) dock.querySelector(".cl-sum").textContent = t("clima.futuro.loading");
+  }
+
   // Show the observed climate (null) or a scenario and horizon: loads what it needs, then repaints once.
   async function setPick(p) {
     const my = ++pickToken;
     target = p;
     if (p) {
       scenario = p.scenario;
+      if (!future?.combos.has(F.comboKey(p.scenario, p.period))) pending(p);
       try {
         await loadFuture();
         await loadCombo(p);
       } catch {
         if (my !== pickToken) return;
         target = pick; // the pick on screen stays
+        pending(null);
         const sum = panel.dock?.querySelector(".cl-sum");
         if (sum) sum.textContent = t("clima.futuro.loadError");
+        app.hash.update(); // the URL names the pick on screen again
         return;
       }
     }
@@ -270,7 +287,9 @@ export function install(app) {
   if (hasFuture) {
     for (const key of ["horizonte", "escenario"]) {
       app.hash.register(key, {
-        get: () => (app.mode === MODE ? F.hashKeys(pick, variable)[key] : null),
+        // While clima.json or a pick's files load, the URL keeps what was asked for (the link's keys, the pick on its
+        // way), so a write meanwhile does not drop it.
+        get: () => (app.mode !== MODE ? null : built ? F.hashKeys(target, variable)[key] : wanted[key]),
         set(v) {
           wanted[key] = v ?? null;
           queueApply();
@@ -373,7 +392,7 @@ export function install(app) {
     const tabs = S.VARIABLES.map((v) => `<button type="button" class="cl-tab" role="tab" data-v="${v}">${esc(lenses.get(v).name)}</button>`).join("");
     const horizons = hasFuture ? `
       <div class="cl-horizon" role="radiogroup" aria-label="${esc(t("clima.futuro.horizon"))}">
-        <button type="button" class="cl-opt" role="radio" data-h="">${esc(t("clima.futuro.observed"))}</button>
+        <button type="button" class="cl-opt" role="radio" data-h="" title="${esc(t("clima.futuro.observed.title"))}">${esc(t("clima.futuro.observed"))}</button>
         ${F.HORIZONS.map((p) => `<button type="button" class="cl-opt" role="radio" data-h="${p}">${esc(F.HORIZON_YEARS[p])}</button>`).join("")}
       </div>
       <div class="cl-scen" role="radiogroup" aria-label="${esc(t("clima.futuro.scenario"))}" hidden>
@@ -460,10 +479,11 @@ export function install(app) {
     const { month } = ms, doc = model.doc, lens = lenses.get(variable);
     const ahead = !!pick && projected(variable);
     dock.querySelector(".lens-panel-head h2").textContent = month === currentMonth() ? t("clima.title.now") : t("clima.title", { month: monthName(month) });
-    let bar, label;
+    let bar, label, tone;
     if (ahead) {
       const bars = F.spainBars(future, pick, variable), s = F.spainChange(future, pick, variable);
       bar = (m) => bars[m - 1];
+      tone = (m) => (s.months[m - 1] < 0 ? "down" : null); // a fall (less rain, fewer frosts) in another colour
       label = (m) => t("clima.futuro.bar", { month: monthName(m), value: formatLensValue(lens, s.months[m - 1]) });
     } else {
       const bars = S.stripBars(doc, variable);
@@ -471,7 +491,7 @@ export function install(app) {
       bar = bars ? (m) => bars[m - 1] : undefined;
       label = row ? (m) => t("clima.month.bar", { month: monthName(m), value: formatLensValue(lens, row[m - 1]) }) : undefined;
     }
-    monthStrip(dock.querySelector(".ms-strip"), { month, locale: locale(), bar, onPick: (m) => ms.set(m), label });
+    monthStrip(dock.querySelector(".ms-strip"), { month, locale: locale(), bar, tone, onPick: (m) => ms.set(m), label });
     dock.querySelectorAll(".cl-tab").forEach((b) => {
       const on = b.dataset.v === variable;
       const off = !!pick && !projected(b.dataset.v);
@@ -483,14 +503,13 @@ export function install(app) {
       else b.removeAttribute("title");
     });
     if (hasFuture) {
-      dock.querySelectorAll(".cl-horizon [data-h]").forEach((b) => {
+      dock.querySelectorAll("[data-h]").forEach((b) => {
         const on = (b.dataset.h || null) === (pick?.period ?? null);
         b.classList.toggle("on", on);
         b.setAttribute("aria-checked", String(on));
       });
-      const scen = dock.querySelector(".cl-scen");
-      scen.hidden = !pick;
-      scen.querySelectorAll("[data-s]").forEach((b) => {
+      dock.querySelector(".cl-scen").hidden = !pick;
+      dock.querySelectorAll("[data-s]").forEach((b) => {
         const on = b.dataset.s === pick?.scenario;
         b.classList.toggle("on", on);
         b.setAttribute("aria-checked", String(on));
@@ -499,6 +518,7 @@ export function install(app) {
     }
     panel.updateKey(lens, lens.heading); // the key's caption, as the legend's title
     dock.querySelector(".cl-sum").textContent = summary(lens, month);
+    if (hasFuture) pending(target !== pick ? target : null); // a pick still loading keeps its mark
     dock.querySelector(".cl-rule").textContent = ahead
       ? ["model", "change", "reference", "agreement", ...FUTURE_RULES[variable]].map((k) => future.doc.rules[k]).join(" ")
       : RULES[variable].map((k) => doc.rules[k]).join(" ");
