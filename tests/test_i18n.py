@@ -323,7 +323,8 @@ class SpanishDataTest(unittest.TestCase):
              "map", "natural_wonders",  # unciv.json: the Unciv map and wonder, in the game's own (English) identifiers
              "bare", "start_bias", "resource", "seat"}  # the bare map like the map; a nation's Unciv terrain, resource, seat
     # (file, key) whose values are codes in that file only: unciv.json's fire-season tile classes, Unciv's filters.
-    FILE_CODES = {("unciv.json", "class")}
+    # aire.json: a station's area, rural subarea and method, which the browser names (web/js/i18n/*/aire.js).
+    FILE_CODES = {("unciv.json", "class"), ("aire.json", "area"), ("aire.json", "rural"), ("aire.json", "method")}
     CODE_VALUES = {"workers", "usd", "eur"}  # nation.json yields[].unit
     # (file, key) whose values are people's names as Wikidata writes them: some have only an English label ("Mark of
     # Toledo") and some surnames are English words ("Eva Forest").
@@ -433,6 +434,8 @@ class EnglishDataTest(unittest.TestCase):
         ("embalses.json", ".reservoirs[].name"), ("embalses.json", ".reservoirs[].boletin_name"),
         ("embalses.json", ".basins[].name"),
         ("clima.json", ".stations[].name"),  # AEMET's weather stations as AEMET (or the WMO header) names them
+        # MITECO's air quality stations and their municipalities as its station metadata writes them ("BARRIOS (LOS)")
+        ("aire.json", ".stations[].name"), ("aire.json", ".stations[].municipality"),
         # stations and train lines as the timetables write them; the stop pairs check() lists by those names
         ("transit.json", ".stations[].name"), ("transit.json", ".stations[].best.to"),
         ("transit.json", ".stations[].best.legs[][]"), ("transit.json", ".matching.unmatched_pairs[][]"),
@@ -453,7 +456,8 @@ class EnglishDataTest(unittest.TestCase):
     # The lens whose categories are proper names: the ancient peoples, in Latin or Greek as Pleiades writes them.
     NAME_CATEGORIES = {"peoples"}
     # In a name the map writes a kind after (“Queso de la Serena (DOP · provincia)”), that kind is the map's own text.
-    NAMED_SUFFIX = re.compile(r"\(([^()]*·[^()]*)\)\s*$")
+    # The map's dot has spaces round it; a Catalan l·l inside a word ("GAVÀ (PARC DEL MIL·LENI)") is the name's own.
+    NAMED_SUFFIX = re.compile(r"\(([^()]* · [^()]*)\)\s*$")
     SPANISH = set("""de del los las con por para que una unos unas sus según más también desde hasta entre cada como
         municipio municipios provincia provincias hexágono hexágonos habitantes población ocupados datos año años mapa
         renta alquiler paro proporción mediana superficie visitantes matriculados toneladas pasajeros mercancías
