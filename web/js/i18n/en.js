@@ -11,5 +11,6 @@ import clima from "./en/clima.js";
 import embalses from "./en/embalses.js";
 import transit from "./en/transit.js";
 import timeline from "./en/timeline.js";
+import trabajo from "./en/trabajo.js";
 
-export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...transit, ...timeline };
+export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...transit, ...timeline, ...trabajo };
