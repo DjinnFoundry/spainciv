@@ -17,9 +17,10 @@ de [$product]($url): costa, relieve, ríos, cubierta del suelo y recursos de dat
   nombres de ciudad y una ventaja sobre el recurso que más tiene. Elige la tuya en la bandera de tu jugador.
 - $longevity_name, la comunidad con mayor proporción de vecinos de 85 años o más entre los de 65 o más (Censo anual
   de población del INE), crece además un $growth % más rápido: es una convención del juego.
-- En $wellbeing_es, los residentes de 16 años o más puntúan su vida de 7 a 10 más a menudo que en el conjunto de
-  España ($wellbeing_spain_es), con una diferencia mayor que el margen de la encuesta (Encuesta de Condiciones de Vida
-  del INE, $wellbeing_year). Esas comunidades tienen +$happiness de felicidad en cada ciudad, otra convención del juego.
+- Las comunidades cuyos residentes de 16 años o más puntúan su vida de 7 a 10 más a menudo que los del resto de
+  España, con una diferencia mayor que el margen de la encuesta (Encuesta de Condiciones de Vida del INE,
+  $wellbeing_year; España, $wellbeing_spain_es), tienen +$happiness de felicidad en cada ciudad, otra convención del
+  juego: $wellbeing_es.
 - Al elegir el mapa «$map_name» en una partida nueva, Unciv activa este mod por sí solo.
 
 | Civilización | Empieza en | Ventaja | Tendencia de inicio |
@@ -59,9 +60,9 @@ Spain as a map for [Unciv](https://github.com/yairm210/Unciv), the open-source C
   names and an advantage on the resource it holds most of. Pick yours on your player's flag.
 - $longevity_name, the community with the largest share of residents aged 85 and over among those 65 and over (INE
   Annual Population Census), also grows $growth% faster: a game convention.
-- In $wellbeing_en, residents aged 16 and over rate their life 7 to 10 more often than in Spain as a whole
-  ($wellbeing_spain_en), by a gap larger than the survey's margin (INE Living Conditions Survey, $wellbeing_year).
-  Those communities get +$happiness happiness in every city, another game convention.
+- The communities whose residents aged 16 and over rate their life 7 to 10 more often than those of the rest of
+  Spain, by a gap larger than the survey's margin (INE Living Conditions Survey, $wellbeing_year; Spain:
+  $wellbeing_spain_en), get +$happiness happiness in every city, another game convention: $wellbeing_en.
 - When you pick the map «$map_name» for a new game, Unciv turns this mod on by itself.
 
 | Civilization | Starts in | Advantage | Start bias |

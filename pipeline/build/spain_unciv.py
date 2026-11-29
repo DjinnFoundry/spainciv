@@ -25,7 +25,7 @@ its municipalities by population (Padrón), its government's seat first; its sta
 in its land on this map; its unique, a bonus on the resource it holds most of relative to its size; its colours and
 icon, its flag's (spain_flags). The community with the highest oldest-old index (85+ ÷ 65+, INE census) also grows
 faster (longevity(), unciv.LONGEVITY_UNIQUE), a game convention. The communities whose residents rate their life 7 to
-10 more often than Spain's beyond the survey's margin (spain_wellbeing.compare, INE ECV) get one more happiness in
+10 more often than the rest of Spain's beyond the survey's margin (spain_wellbeing.compare, INE ECV) get one more happiness in
 every city (wellbeing(), unciv.WELLBEING_UNIQUE), also a convention; none is singled out for being below. The map also keeps the starting locations of the bare
 map (starts()): Spain in Madrid and "Any Civ" in the largest urban areas, which is what the base ruleset alone can use.
 """
@@ -401,7 +401,7 @@ def wellbeing(data: dict) -> dict:
     `above`, the nations above Spain beyond the margin, who get the trait."""
     m = data["measures"]["life_satisfaction"]
     comms = {c: {"name": COMMUNITY_NATIONS[c][0], "share": v["share"], "margin": v["margin"],
-                 "compare": spain_wellbeing.compare(v, m["nation"])}
+                 "compare": spain_wellbeing.compare(v)}
              for c, v in m["communities"].items() if c in COMMUNITY_NATIONS}
     return {"year": data["year"], "table": m["table"], "spain": m["nation"]["share"], "communities": comms,
             "above": [c for c, v in comms.items() if v["compare"] == spain_wellbeing.ABOVE]}

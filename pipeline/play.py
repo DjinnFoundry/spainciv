@@ -38,6 +38,7 @@ from .core.lang import and_list, num, pct, pick
 from .core.png import encode
 from .core.raster import Canvas, circle
 from .countries import Country
+from .sources.es.provinces import COMMUNITY_NAMES
 
 TEMPLATES = ROOT / "pipeline" / "templates"
 PAGES = {"es": "jugar.html", "en": "play.html"}  # the page in each language
@@ -255,10 +256,13 @@ def wellbeing_fields(wellbeing: dict, lang: str) -> dict[str, str]:
 
 
 def wellbeing_list(summary: dict, lang: str) -> str:
-    """The nations with the wellbeing trait, the highest share first, each with its share: "Navarra (80,0 %), …"."""
+    """The communities with the wellbeing trait, the highest share first, each by its name in `lang` with its share
+    ("Navarra (80,0 %), Illes Balears (79,6 %)…" / "Navarre (80.0%), …"), or that there is none this year."""
     w = summary["wellbeing"]
     above = sorted(w["above"], key=lambda c: (-w["communities"][c]["share"], c))
-    return and_list([f"{w['communities'][c]['name']} ({pct(w['communities'][c]['share'], 1, lang)})"
+    if not above:
+        return {"es": "ninguna este año", "en": "none this year"}[lang]
+    return and_list([f"{pick(COMMUNITY_NAMES[c], lang)} ({pct(w['communities'][c]['share'], 1, lang)})"
                      for c in above])[lang]
 
 

@@ -4,13 +4,16 @@ Two lenses in the group "government": the share of residents aged 16 and over wh
 (`life_satisfaction`) and their trust in most people (`social_trust`) 7 to 10 out of 10. The survey samples each
 autonomous community on its own and speaks for nothing smaller, so a hex takes its community's figure (hex → province →
 community) and the map follows community borders. The figure is INE's published one; the microdata give its sample
-and a 95 % margin (Z standard errors, households as clusters, a lower bound: ecv_bienestar.estimate).
+and a 95 % margin (Z standard errors, households as clusters, times the square root of the design effect INE's own
+errors give: ecv_bienestar.estimate, ecv_bienestar.design_effect).
 
-Our conventions, said on the map:
-* a community is coloured only with a margin of MAX_MARGIN or less (the 17 communities; Ceuta and Melilla, with some
-  450 people each, stay blank and keep their figure in the tooltip);
-* it is above or below Spain when the gap exceeds Z × √(se_c² + se_ES²), both from the microdata (`compare`); below
-  that the tooltip says there is no clear difference.
+The map colours the verdict, not the share: a community is above or below Spain when its gap with the rest of Spain
+exceeds Z × √(se_c² + se_rest²), the community and the rest being independent samples (`compare`), and otherwise
+"no clear difference". Colouring the share would spread gaps the survey cannot tell apart over a whole ramp. The share,
+its margin and its series are in the tooltip.
+
+Our convention, said on the map: a community is coloured only with a margin of MAX_MARGIN or less (the 17
+communities; Ceuta and Melilla, with some 450 people each, stay blank and keep their figure in the tooltip).
 
 The builder is spain.py, which calls `lenses()`; SOURCES go into its REQUIRES.
 """
@@ -26,15 +29,26 @@ from ..core.store import load_interim
 from ..countries import active
 from ..sources.es.ecv_bienestar import CUT, Z
 from ..sources.es.provinces import COMMUNITIES, COMMUNITY_NAMES, COMMUNITY_OF
-from .lenses import AMENITIES_RAMP
 from .spain_daily import share_text
 
 SOURCES = ["ine_ecv_bienestar"]
 SOURCE = SOURCES[0]
-GROUP = "government"
-GOVERNMENT_GROUP = {"id": GROUP, "name": tr("Gobierno", "Government")}
-MAX_MARGIN = 0.05  # a community is coloured only with a 95 % margin of 5 points or less (our convention)
+GROUP = "government"  # spain.ES_GROUPS
+# A community is coloured only with a 95 % margin of 6 points or less (our convention): the 17 communities, whose
+# margins run up to 5.6, and not Ceuta and Melilla, near 10 or more.
+MAX_MARGIN = 0.06
 ABOVE, BELOW, SAME = "above", "below", "same"
+# The lens's categories, in the order of their values (0, 1, 2); colours safe for the common colour-vision deficits.
+CATEGORIES = [
+    (BELOW, tr("Por debajo de España", "Below Spain"), "#d0703c"),
+    (SAME, tr("Sin diferencia clara", "No clear difference"), "#9e9a8e"),
+    (ABOVE, tr("Por encima de España", "Above Spain"), "#3f8fc4"),
+]
+CATEGORY = {k: i for i, (k, _, _) in enumerate(CATEGORIES)}
+# What each calibration variable of ecv_bienestar.CALIBRATION_VARIABLES is, for the description.
+CALIBRATION_NAMES = {"HY020": tr("la renta disponible media de los hogares", "the mean disposable income of households"),
+                     "PY010G": tr("la renta media de los asalariados por su trabajo",
+                                  "the mean cash income of employees")}
 
 LENSES = {
     "life_satisfaction": {
@@ -47,14 +61,16 @@ LENSES = {
         "name": tr("Confianza en los demás", "Trust in others"), "icon": "l-social-trust", "emoji": "🤝",
         "unit": tr("de 16 años o más que puntúan de 7 a 10 su confianza en la mayoría de la gente",
                    "aged 16+ who rate their trust in most people 7 to 10"),
-        "question": tr("cuánto confía en la mayoría de la gente", "how much they trust most people"),
+        "question": tr("cuánto confían en la mayoría de la gente", "how much they trust most people"),
     },
 }
 
-NOTE = tr("Encuesta: los márgenes son al 95 % y cuentan los hogares, no las secciones censales de la muestra, así que el "
-          "margen real es algo mayor. Dos comunidades solo se distinguen si su diferencia supera sus márgenes.",
-          "A survey: the margins are at 95% and count households, not the census sections of the sample, so the real "
-          "margin is somewhat larger. Two communities differ only if the gap exceeds their margins.")
+NOTE = tr("Encuesta, márgenes al 95 %. Una comunidad está por encima o por debajo de España solo si su diferencia con el "
+          "resto de España supera el margen de ambas cifras combinado. El color no ordena las comunidades de un mismo "
+          "grupo: sus diferencias no se pueden leer.",
+          "A survey, margins at 95%. A community is above or below Spain only if its gap with the rest of Spain exceeds "
+          "the combined margin of both figures. The colour does not rank the communities of one group: their "
+          "differences cannot be read.")
 NULL_LABEL = tr("Muestra demasiado pequeña", "Sample too small")
 VERDICT = {
     ABOVE: tr("por encima de España ({spain})", "above Spain ({spain})"),
@@ -63,11 +79,14 @@ VERDICT = {
 }
 
 
-def compare(c: dict, nation: dict) -> str:
-    """ABOVE or BELOW when a community's microdata share differs from Spain's by more than Z × √(se_c² + se_ES²),
-    else SAME."""
-    gap = c["micro_share"] - nation["micro_share"]
-    if abs(gap) <= Z * math.hypot(c["se"], nation["se"]):
+def compare(c: dict) -> str:
+    """ABOVE or BELOW when a community's microdata share differs from the rest of Spain's (`c["rest"]`) by more than
+    Z × √(se_c² + se_rest²), else SAME. Spain contains the community, so testing against Spain would need their
+    covariance; the rest is an independent sample (INE draws one per community), and Spain is above the community
+    exactly when the rest is."""
+    rest = c["rest"]
+    gap = c["micro_share"] - rest["micro_share"]
+    if abs(gap) <= Z * math.hypot(c["se"], rest["se"]):
         return SAME
     return ABOVE if gap > 0 else BELOW
 
@@ -95,36 +114,49 @@ def line(code: str, c: dict, nation: dict) -> Text:
               "{name}: {share} ± {margin} · {n} people in {households} households · {verdict} · {first}–{last}: "
               + series).format(
         name=name, share=share, margin=margin, n=c["n"], households=c["households"],
-        verdict=VERDICT[compare(c, nation)].format(spain=share_text(nation["share"], 1)), first=years[0],
+        verdict=VERDICT[compare(c)].format(spain=share_text(nation["share"], 1)), first=years[0],
         last=years[-1], **{f"y{k}": points(c["series"][y]) for k, y in enumerate(years)})
 
 
-def description(key: str, m: dict, year: int) -> Text:
+def description(key: str, m: dict, data: dict) -> Text:
     comms = m["communities"]
     shown = [c for c in comms.values() if coloured(c)]
     blank = [COMMUNITY_NAMES[k] for k, c in comms.items() if not coloured(c)]
+    deff = data["design_effect"]
     out = tr(
-        "Proporción de residentes de 16 años o más que responden de {cut} a 10, en una escala de 0 a 10, a {question} (Encuesta de Condiciones "
-        "de Vida del INE, {year}, tabla {table}; España, {spain}). El INE diseña una muestra independiente para cada "
-        "comunidad autónoma y la encuesta no llega más abajo, así que cada hexágono lleva la cifra de su comunidad. "
-        "Las comunidades coloreadas tienen de {n_lo} a {n_hi} encuestados y un margen al 95 % de {m_lo} a {m_hi} "
-        "puntos, calculado por nosotros con los microdatos (1,96 errores típicos, con los hogares como conglomerados). "
-        "Una comunidad está por encima o por debajo de España cuando la diferencia supera 1,96 × √(ec² + eE²), los "
-        "errores típicos de la comunidad y de España. Solo se colorea con un margen de {max} puntos o menos, una "
-        "convención nuestra{blank}. Los cambios entre años menores "
-        "que el margen son ruido.",
-        "Share of residents aged 16 and over who answer {cut} to 10, on a scale of 0 to 10, to {question} (INE Living Conditions Survey, "
-        "{year}, table {table}; Spain: {spain}). INE draws a separate sample for each autonomous community and the "
-        "survey goes no lower, so every hex carries its community's figure. The coloured communities have {n_lo} to "
-        "{n_hi} respondents and a 95% margin of {m_lo} to {m_hi} points, worked out by us from the microdata (1.96 "
-        "standard errors, households as clusters). A community is above or below Spain when the gap exceeds "
-        "1.96 × √(sc² + sE²), the standard errors of the community and of Spain. It is coloured only with a margin "
-        "of {max} points or less, our convention{blank}. Changes "
-        "between years smaller than the margin are noise.")
-    return out.format(cut=CUT, question=LENSES[key]["question"], year=str(year), table=str(m["table"]),
+        "Proporción de residentes de 16 años o más que responden de {cut} a 10, en una escala de 0 a 10, a {question} "
+        "(Encuesta de Condiciones de Vida del INE, {year}, tabla {table}; España, {spain}). El INE diseña una muestra "
+        "independiente para cada comunidad autónoma y la encuesta no llega más abajo, así que cada hexágono lleva la "
+        "cifra de su comunidad. El color dice si la comunidad está por encima o por debajo de España o si no hay "
+        "diferencia clara, no cuánto: la proporción, su margen y su serie salen en el recuadro. Las comunidades "
+        "coloreadas tienen de {n_lo} a {n_hi} encuestados y un margen al 95 % de {m_lo} a {m_hi} puntos, calculado "
+        "por nosotros con los microdatos: {z} errores típicos, con los hogares como conglomerados y multiplicados por "
+        "{root}, la raíz del efecto de diseño ({deff}). El fichero público no trae los estratos ni las secciones "
+        "censales de la muestra; el efecto de diseño es el cociente, al cuadrado, entre el error típico que el INE "
+        "da a Eurostat para {basis} de España en {cal_year}, con el diseño completo, y el que nos sale con los "
+        "hogares. Una comunidad está por encima o por debajo de España cuando su diferencia con el "
+        "resto de España supera {z} × √(ec² + er²), los errores típicos de la comunidad y del resto; el resto y la "
+        "comunidad son muestras independientes. Solo se colorea con un margen de {max} puntos o menos, una "
+        "convención nuestra{blank}. Los cambios entre años menores que el margen son ruido.",
+        "Share of residents aged 16 and over who answer {cut} to 10, on a scale of 0 to 10, to {question} (INE "
+        "Living Conditions Survey, {year}, table {table}; Spain: {spain}). INE draws a separate sample for each "
+        "autonomous community and the survey goes no lower, so every hex carries its community's figure. The colour "
+        "says whether the community is above or below Spain or shows no clear difference, not by how much: the "
+        "share, its margin and its series are in the tooltip. The coloured communities have {n_lo} to {n_hi} "
+        "respondents and a 95% margin of {m_lo} to {m_hi} points, worked out by us from the microdata: {z} standard "
+        "errors, households as clusters, multiplied by {root}, the square root of the design effect ({deff}). The "
+        "public file has no strata or census sections of the sample; the design effect is the squared ratio of the "
+        "standard error INE gives Eurostat for {basis} of Spain in {cal_year}, with the full design, to the one we "
+        "get with households. A community is above or below Spain when its gap with the rest "
+        "of Spain exceeds {z} × √(sc² + sr²), the standard errors of the community and of the rest; the rest and the "
+        "community are independent samples. It is coloured only with a margin of {max} points or less, our "
+        "convention{blank}. Changes between years smaller than the margin are noise.")
+    return out.format(cut=CUT, question=LENSES[key]["question"], year=str(data["year"]), table=str(m["table"]),
                       spain=share_text(m["nation"]["share"], 1), n_lo=min(c["n"] for c in shown),
                       n_hi=max(c["n"] for c in shown), m_lo=points(min(c["margin"] for c in shown)),
-                      m_hi=points(max(c["margin"] for c in shown)), max=Num(MAX_MARGIN * 100, 0),
+                      m_hi=points(max(c["margin"] for c in shown)), max=Num(MAX_MARGIN * 100, 0), z=Num(Z, 2),
+                      root=Num(math.sqrt(deff["deff"]), 2), deff=Num(deff["deff"], 2), cal_year=str(deff["year"]),
+                      basis=CALIBRATION_NAMES[max(deff["variables"], key=lambda v: deff["variables"][v]["deff"])],
                       blank=tr(": {names} quedan en blanco y su cifra sale en el recuadro",
                                ": {names} stay blank and their figure is in the tooltip").format(names=and_list(blank))
                       if blank else "")
@@ -144,19 +176,27 @@ def lens(key: str, data: dict, world: dict) -> dict:
     index = {c: i for i, c in enumerate(codes)}
     of_cell = cell_communities(world)
     meta = LENSES[key]
+    verdict = {c: compare(comms[c]) for c in codes}
     return {
         "id": key, "group": GROUP, "name": meta["name"], "icon": meta["icon"], "emoji": meta["emoji"],
-        "unit": meta["unit"], "format": "pct", "decimals": 1, "scale": "linear", "higher_is": "good",
-        "ramp": AMENITIES_RAMP, "source": SOURCE, "national": nation["share"], "touch_details": True,
-        "note": NOTE, "null_label": NULL_LABEL, "description": description(key, m, data["year"]),
-        "values": [comms[c]["share"] if c and coloured(comms[c]) else None for c in of_cell],
+        "unit": meta["unit"], "format": "category", "scale": "linear", "higher_is": "neutral",
+        "categories": [{"id": k, "name": n, "color": color} for k, n, color in CATEGORIES],
+        "ramp": [color for _, _, color in CATEGORIES], "domain": [0, len(CATEGORIES) - 1],
+        "source": SOURCE, "touch_details": True,
+        "note": NOTE, "null_label": NULL_LABEL, "description": description(key, m, data),
+        "values": [category(comms[c], verdict[c]) if c else None for c in of_cell],
         "names": [line(c, comms[c], nation) for c in codes],
         "labels": [[index[c]] if c else None for c in of_cell],
         # What check() needs from the survey, so it reads the map's own file.
         "survey": {"year": data["year"], "latest_published": data["latest_published"],
                    "communities": {c: {"share": comms[c]["share"], "margin": comms[c]["margin"],
-                                       "compare": compare(comms[c], nation)} for c in codes}},
+                                       "compare": verdict[c]} for c in codes}},
     }
+
+
+def category(c: dict, verdict: str) -> int | None:
+    """A coloured community's value on the map: the index of its verdict in CATEGORIES."""
+    return CATEGORY[verdict] if coloured(c) else None
 
 
 def lenses(world: dict, data: dict | None = None) -> list[dict]:
@@ -166,8 +206,8 @@ def lenses(world: dict, data: dict | None = None) -> list[dict]:
 
 
 def check(web_dir) -> list[tuple[str, str]]:
-    """Spain's map has both lenses; every hex carries its community's figure, or null where the community is not
-    coloured; no coloured community has a margin over MAX_MARGIN. A NOTE when INE has published a newer year than the
+    """Spain's map has both lenses, each with its survey block; every hex carries its community's verdict, or null where
+    the community is not coloured; no coloured community has a margin over MAX_MARGIN. A NOTE when INE has published a newer year than the
     one the map shows. Nothing to check on another country's map."""
     if active().id != "es":
         return []
@@ -182,16 +222,19 @@ def check(web_dir) -> list[tuple[str, str]]:
         if lens_ is None:
             bad.append(f"lens {key} missing")
             continue
-        survey = lens_["survey"]
+        survey = lens_.get("survey")
+        if survey is None:
+            bad.append(f"{key}: survey block missing")
+            continue
         comms = survey["communities"]
         shown = {c for v, c in zip(lens_["values"], of_cell) if c and v is not None}
         wide = sorted(c for c in shown if comms[c]["margin"] > MAX_MARGIN)
         if wide:
             bad.append(f"{key}: communities {wide} coloured with a margin over {MAX_MARGIN}")
         off = [i for i, (v, c) in enumerate(zip(lens_["values"], of_cell))
-               if v != (comms[c]["share"] if c and coloured(comms[c]) else None)]
+               if v != (category(comms[c], comms[c]["compare"]) if c else None)]
         if off:
-            bad.append(f"{key}: {len(off)} hexes whose value is not their community's ({off[:5]})")
+            bad.append(f"{key}: {len(off)} hexes whose value is not their community's verdict ({off[:5]})")
         if survey["latest_published"] > survey["year"]:
             out.append(("NOTE", f"{key}: INE has published {survey['latest_published']}; the map shows "
                                 f"{survey['year']} (ecv_bienestar.YEAR)"))

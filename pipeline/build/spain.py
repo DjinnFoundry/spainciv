@@ -375,7 +375,8 @@ ES_GROUPS = [{"id": "fauna", "name": tr("Fauna", "Wildlife")},
              {"id": "heritage", "name": tr("Patrimonio", "Heritage")},
              {"id": "great_people", "name": tr("Grandes personajes", "Great people")},
              {"id": "food", "name": tr("Comida, bebida y fiestas", "Food, drink and fiestas")},
-             spain_wellbeing.GOVERNMENT_GROUP]
+             # The family of mechanics about government and how people live under it (spain_wellbeing, E121).
+             {"id": "government", "name": tr("Gobierno", "Government")}]
 
 
 def heritage_lens(points: list, proj, grid: HexGrid, owner: list[int]) -> dict:
