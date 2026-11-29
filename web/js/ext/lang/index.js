@@ -11,7 +11,9 @@ export function install(app) {
   const others = Object.keys(c.langs || {}).filter((l) => l !== c.lang);
   if (!others.length) return;
   app.hash.register("lang", { get: () => country().lang, set: (v) => v && switchLang(v) });
-  app.hash.soon?.();
+  // The key goes into the URL once every extension is in: a write before that would drop the lens of a link to a lens
+  // an extension adds (#lens=migration_abroad), which the app does not know until that extension installs.
+  app.on("extensions", () => app.hash.soon?.());
   const host = document.querySelector("#topbar .tb-buttons");
   for (const lang of others) {
     const b = document.createElement("button");
