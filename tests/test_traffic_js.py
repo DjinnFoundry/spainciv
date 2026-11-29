@@ -198,5 +198,122 @@ class LayersTest(unittest.TestCase):
         self.assertEqual(got, [])
 
 
+# The page as main.js starts it, in small: a URL hash (createHashState, with the history of a browser), the lenses of
+# lenses.json, setLens as main.js has it, and the train, traffic and timeline extensions installed in the order of
+# ext/index.js. `link(hash)` opens the page on that hash: setLens(null) and the first apply, then the debounced write
+# fires before the extensions are in (the cold load of a visible tab), then they install. traffic.json resolves when
+# the test says so (`arrive()`).
+LINK = """
+import { readFileSync } from 'node:fs';
+const read = (n) => JSON.parse(readFileSync(`sites/es/data/${n}.json`, 'utf8'));
+const world = read('world');
+const { setCountry } = await import('./web/js/app/country.js');
+setCountry({ country: { ...world.country, lang: 'es', locale: 'es-ES', data: ['transit', 'traffic', 'personajes'] } }, null);
+const listeners = {};
+Object.assign(globalThis, {
+  window: globalThis,
+  addEventListener: (type, fn) => (listeners[type] ||= []).push(fn),
+  location: { pathname: '/', search: '', hash: '' },
+  history: { pushState(_, __, url) { location.hash = url.replace(/^[^#]*/, ''); }, replaceState(_, __, url) { location.hash = url.replace(/^[^#]*/, ''); } },
+  document: { hidden: false, addEventListener() {}, removeEventListener() {} },
+  requestAnimationFrame: (f) => setTimeout(f, 0), cancelAnimationFrame: clearTimeout,
+});
+const node = () => {
+  const kids = new Map(), classes = new Set();
+  return { classes, style: {}, hidden: false, innerHTML: '', textContent: '', setAttribute() {}, removeAttribute() {},
+           classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), contains: (c) => classes.has(c), toggle() {} },
+           querySelectorAll: () => [], querySelector: (s) => (kids.has(s) || kids.set(s, node()), kids.get(s)),
+           addEventListener() {}, removeEventListener() {} };
+};
+const { createEmitter, createHashState, createModes } = await import('./web/js/app/api.js');
+const lensById = new Map(read('lenses').lenses.map((l) => [l.id, l]));
+const state = { lens: null };
+const app = createEmitter();
+const modes = createModes(app);
+function setLens(lens) {
+  const changed = lens !== state.lens;
+  state.lens = lens;
+  url.releaseLens();
+  url.schedule();
+  if (changed) app.emit('lens', lens);
+}
+const url = createHashState({
+  read: () => ({ lens: state.lens?.id || null }),
+  apply(p) { const lens = p.lens ? lensById.get(p.lens) || null : null; if (lens !== state.lens) setLens(lens); },
+});
+let arrive;
+const traffic = new Promise((r) => (arrive = () => r(read('traffic'))));
+Object.assign(app, {
+  registerMode: modes.registerMode, setMode: modes.setMode, lensById, state, setLens,
+  hash: { register: url.register, update: url.schedule, value: url.value },
+  w: { grid: { size: world.owner.length, R: world.grid.radius }, raw: { owner: world.owner } },
+  addLens(lens) { lensById.set(lens.id, lens); }, refreshLens() {}, invalidate() {}, registerStaticLayer() {},
+  registerOverlay: () => () => {}, setHighlight() {}, highlightBounds: () => null,
+  loadData: async (n) => (n === 'traffic' ? traffic : n === 'personajes' ? read('personajes') : null),
+  ui: { dock: () => node(), undock() {} },
+});
+Object.defineProperty(app, 'mode', { get: () => modes.mode });
+const tick = () => new Promise((r) => setTimeout(r, 0));
+async function link(hash) {
+  location.hash = hash;
+  setLens(null);
+  url.applyCurrent(true);
+  url.flush();
+  const kept = location.hash;
+  for (const ext of ['transit', 'traffic', 'timeline']) (await import(`./web/js/ext/${ext}/index.js`)).install(app);
+  await tick(); await tick();
+  return kept;
+}
+const out = (x) => console.log(JSON.stringify(x));
+"""
+
+
+def drive(body: str):
+    res = subprocess.run([NODE, "--input-type=module", "-e", LINK + body], cwd=ROOT, capture_output=True, text=True)
+    if res.returncode:
+        raise AssertionError(res.stderr)
+    return json.loads(res.stdout)
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class LinkTest(unittest.TestCase):
+    def test_a_link_to_the_traffic_lens_opens_it_on_a_cold_load(self):
+        got = drive("""
+            const kept = await link('#lens=road_traffic');
+            const installed = state.lens?.id;
+            arrive();
+            await tick(); await tick();
+            url.releaseLens();
+            url.flush();
+            out({ kept, installed, loaded: state.lens?.id, values: state.lens?.values.some((v) => v != null),
+                  hash: location.hash, mode: app.mode });
+        """)
+        self.assertEqual(got["kept"], "#lens=road_traffic")  # the early write keeps the lens no lens has yet
+        self.assertEqual(got["installed"], "road_traffic")
+        self.assertEqual(got["loaded"], "road_traffic")
+        self.assertTrue(got["values"])
+        self.assertEqual(got["hash"], "#lens=road_traffic")
+        self.assertIsNone(got["mode"])  # the timeline's panel stays shut
+
+    def test_a_link_to_the_train_lens_too(self):
+        got = drive("const kept = await link('#lens=rail_madrid'); url.releaseLens(); url.flush(); "
+                    "out({ kept, lens: state.lens?.id, hash: location.hash });")
+        self.assertEqual(got, {"kept": "#lens=rail_madrid", "lens": "rail_madrid", "hash": "#lens=rail_madrid"})
+
+    def test_a_lens_no_extension_adds_leaves_the_hash_once_they_are_in(self):
+        got = drive("const kept = await link('#lens=nope'); url.releaseLens(); url.flush(); "
+                    "out({ kept, lens: state.lens?.id ?? null, hash: location.hash });")
+        self.assertEqual(got, {"kept": "#lens=nope", "lens": None, "hash": ""})
+
+    def test_a_core_lens_link_and_a_pick_before_the_extensions(self):
+        got = drive("""
+            const kept = await link('#lens=income');
+            setLens(null);
+            url.flush();
+            out({ kept, hash: location.hash });
+        """)
+        self.assertEqual(got, {"kept": "#lens=income", "hash": ""})
+
+
 if __name__ == "__main__":
     unittest.main()

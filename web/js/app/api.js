@@ -60,17 +60,21 @@ const DEBOUNCE_MS = 350;
  * Lens, selection and extension-key changes push a history entry (so Back undoes them); camera moves replace it.
  *
  * opts: {read() → {lens, city, state, at}, apply(core, {initial}), busy() → true while the camera animates}
- * Returns {schedule(), soon(), flush(), applyCurrent(initial), register(key, {get, set}) → unregister, value(key)}.
+ * Returns {schedule(), soon(), flush(), applyCurrent(initial), register(key, {get, set}) → unregister, value(key),
+ *          releaseLens()}.
  *   get() → string | null   the key's current value (null = leave it out of the hash)
  *   set(value | null)       apply a value from the URL (on load, Back/Forward, a pasted link); null = absent.
  *   A key registered after the page loaded gets set(value) once, right away (in a microtask), if the current
  *   hash has it.
+ * A link's lens that the page does not have on the first apply (an extension adds it later) stays in the hash that
+ * writes make until releaseLens(): the page calls it when a lens is set and once its extensions are installed.
  */
 export function createHashState(opts) {
   const extras = new Map(); // key -> {get, set}
   let timer = 0;
   let lastWritten = location.hash;
   let applying = false;
+  let heldLens = null;
 
   const params = (hash) => new URLSearchParams(String(hash || "").replace(/^#/, ""));
   const extensionEntries = (hash) => [...params(hash)].filter(([key]) => !CORE_KEYS.has(key));
@@ -104,6 +108,7 @@ export function createHashState(opts) {
     if (applying) return;
     if (!force && opts.busy?.()) return schedule(); // wait for the camera to settle
     const core = opts.read();
+    if (heldLens && !core.lens) core.lens = heldLens;
     const ex = readExtras();
     const hash = format(core, ex);
     if (hash === location.hash || (!hash && !location.hash)) {
@@ -136,10 +141,11 @@ export function createHashState(opts) {
   }
 
   function applyCurrent(initial = false) {
-    const p = params(location.hash);
+    const p = params(location.hash), core = parseHash(location.hash);
     applying = true;
     try {
-      opts.apply(parseHash(location.hash), { initial });
+      opts.apply(core, { initial });
+      heldLens = initial && core.lens && opts.read().lens !== core.lens ? core.lens : null;
       for (const [key, h] of extras) setExtra(key, h, p.get(key));
     } finally {
       applying = false;
@@ -193,6 +199,10 @@ export function createHashState(opts) {
     },
     /** The key's value in the current location hash (string or null). */
     value: (key) => params(location.hash).get(key),
+    /** Stop keeping the first link's unknown lens in the hash (see above). */
+    releaseLens() {
+      heldLens = null;
+    },
   };
 }
 

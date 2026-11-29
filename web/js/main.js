@@ -620,6 +620,7 @@ async function main() {
     rebuildMinimap();
     describeCanvas();
     requestDraw();
+    url.releaseLens();
     url.schedule();
     if (changed) events.emit("lens", lens);
   }
@@ -1432,8 +1433,9 @@ async function main() {
   const kickEager = () => { if (!eagerKicked) { eagerKicked = true; EAGER_DATA.forEach((n) => loadData(n)); } };
   requestAnimationFrame(() => setTimeout(kickEager, 0));
   setTimeout(kickEager, 400);
-  // Extensions load after the first frame is on its way; a missing extension folder is fine.
-  installExtensions(app);
+  // Extensions load after the first frame is on its way; a missing extension folder is fine. Until they are in, a
+  // link's lens that one of them adds stays in the hash (app/api.js createHashState).
+  installExtensions(app).then(() => url.releaseLens());
 }
 
 main().catch((err) => {
