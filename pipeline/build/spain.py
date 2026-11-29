@@ -578,6 +578,19 @@ def dishes_lens(dishes: list[dict], world: dict) -> dict:
     }
 
 
+def population_weights(world: dict, proj, lau: dict, padron: dict) -> tuple[list, list, list]:
+    """(Padrón residents of every municipality of the map in the Padrón year, aligned with world["counties"]; the
+    weights every municipal lens spreads with; the density lens's values): lenses.spread_population of the Padrón."""
+    muni, year = padron["municipalities"], padron["year"]
+    centre = {m["geoid"]: m["centre"] for m in lau["municipalities"]}
+    pops = [muni.get(g, {}).get("pop", {}).get(str(year)) for g in world["counties"]]
+    _, weights, density = spread_population(
+        world, proj, pops, lambda k: (*centre[world["counties"][k]], muni.get(world["counties"][k], {}).get("display", ""))
+        if world["counties"][k] in centre else None
+    )
+    return pops, weights, density
+
+
 def build() -> None:
     world = load_interim("_world")
     lau = load_interim("siane")
@@ -689,11 +702,7 @@ def build() -> None:
     # --- lenses ------------------------------------------------------------------------------------------------
     wikidata = load_interim("wikidata_es")
     food = load_interim("calidad_diferenciada")
-    pops = [muni.get(g, {}).get("pop", {}).get(str(year)) for g in world["counties"]]
-    _, weights, density = spread_population(
-        world, proj, pops, lambda k: (*centre[world["counties"][k]], muni.get(world["counties"][k], {}).get("display", ""))
-        if world["counties"][k] in centre else None
-    )
+    pops, weights, density = population_weights(world, proj, lau, padron)
     fiesta_lens_list, fiesta_doc = fiesta_lenses(world, proj, grid, lau["municipalities"], pops, weights, year)
     lenses = [{
         "id": "density", "group": "people", "name": tr("Población", "Population"), "icon": "l-people", "emoji": "👥",
