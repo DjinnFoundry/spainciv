@@ -173,17 +173,23 @@ class CartoCiudadSalud(Source):
                 f.write(json.dumps(rec, ensure_ascii=False, separators=(",", ":")) + "\n")
                 f.flush()
 
-    def _record(self, rel: str, url: str, started: str) -> None:
-        """The manifest entry of a JSONL file: its hash and size now, when it was first and last written."""
+    def _record(self, rel: str, url: str) -> None:
+        """The manifest entry of a JSONL file: its hash and size now, when it was first and last written. Unchanged
+        files keep their entry; a file a killed fetch never recorded dates its first line from the file's creation."""
         path = self.raw_dir / rel
         if not path.exists():
             return
         body = path.read_bytes()
+        sha = hashlib.sha256(body).hexdigest()
         manifest = core_fetch.read_manifest(self.id)
         old = manifest.get(rel, {})
+        if old.get("sha256") == sha:
+            return
+        st = path.stat()
+        born = datetime.fromtimestamp(getattr(st, "st_birthtime", st.st_mtime), timezone.utc)
         manifest[rel] = {
-            "url": url, "sha256": hashlib.sha256(body).hexdigest(), "bytes": len(body),
-            "first_retrieved": old.get("first_retrieved", started),
+            "url": url, "sha256": sha, "bytes": len(body),
+            "first_retrieved": old.get("first_retrieved", born.isoformat(timespec="seconds")),
             "retrieved": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "partial": "trimmed answers, one JSON line per request (cartociudad.py)",
         }
@@ -226,7 +232,6 @@ class CartoCiudadSalud(Source):
 
     def fetch(self, force=False):
         munis, hospitals, points, osm = self._inputs()
-        started = datetime.now(timezone.utc).isoformat(timespec="seconds")
         geo_path = self.raw_dir / GEOCODER_FILE
         if force:
             for p in [geo_path, *(self.raw_dir / ROUTES_DIR).glob("*.jsonl")]:
@@ -257,7 +262,7 @@ class CartoCiudadSalud(Source):
         try:
             self._rounds(geocode_pending, geocode, "geocoder")
         finally:
-            self._record(GEOCODER_FILE, GEOCODER, started)
+            self._record(GEOCODER_FILE, GEOCODER)
 
         geocoded = geocoded_of(read_jsonl(geo_path))
         h_sites = hp.sites(hp.place_hospitals(hospitals, osm, geocoded, munis)[0])[0]
@@ -265,7 +270,6 @@ class CartoCiudadSalud(Source):
         origins = {c: munis.centre[c] for c in munis.codes}
 
         # 3: route until every municipality has its answer
-        touched: set[str] = set()
 
         def route_pending() -> list[tuple]:
             todo = pending_routes(origins, h_sites, p_sites, routes_of(self._route_lines()))
@@ -281,15 +285,14 @@ class CartoCiudadSalud(Source):
                 print(f"      ! route {o} → {d}: {exc}")
                 return False
             self._append(self.raw_dir / rel, rec)
-            with self._lock:
-                touched.add(rel)
             return True
 
         try:
             self._rounds(route_pending, route, "router")
         finally:
-            for rel in sorted(touched):
-                self._record(rel, ROUTER, started)
+            # every routes file, also those a killed fetch wrote and never recorded
+            for path in sorted((self.raw_dir / ROUTES_DIR).glob("*.jsonl")):
+                self._record(str(path.relative_to(self.raw_dir)), ROUTER)
 
     def _route_lines(self) -> list[dict]:
         return [r for p in sorted((self.raw_dir / ROUTES_DIR).glob("*.jsonl")) for r in read_jsonl(p)]

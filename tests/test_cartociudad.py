@@ -5,7 +5,10 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
+from pipeline.core import fetch as core_fetch
+from pipeline.core import source as core_source
 from pipeline.sources.es import cartociudad as cc
 from pipeline.sources.es import health_places as hp
 
@@ -62,6 +65,28 @@ class ResumeTest(unittest.TestCase):
     def test_geocoded_of(self):
         lines = [{"k": "find|a", "a": None}, {"k": "candidates|a", "a": [], "err": 500}]
         self.assertEqual(cc.geocoded_of(lines), {"find|a": None, "candidates|a": []})
+
+
+class ManifestTest(unittest.TestCase):
+    """A fetch killed before it records its files leaves routes files out of the manifest: the next one records them."""
+
+    def test_records_unrecorded_and_keeps_unchanged(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(core_fetch, "RAW", Path(tmp)), \
+                mock.patch.object(core_source, "RAW", Path(tmp)):
+            src = cc.CartoCiudadSalud()
+            routes = src.raw_dir / cc.ROUTES_DIR
+            routes.mkdir(parents=True)
+            (routes / "01.jsonl").write_text('{"o":[0,0],"d":[1,1],"found":false}\n')
+            src._record("routes/01.jsonl", cc.ROUTER)
+            first = core_fetch.read_manifest(src.id)["routes/01.jsonl"]
+            self.assertEqual(first["bytes"], 36)
+            src._record("routes/01.jsonl", cc.ROUTER)  # unchanged: same entry, same retrieved
+            self.assertEqual(core_fetch.read_manifest(src.id)["routes/01.jsonl"], first)
+            with open(routes / "01.jsonl", "a") as f:
+                f.write('{"o":[0,0],"d":[2,2],"found":false}\n')
+            src._record("routes/01.jsonl", cc.ROUTER)
+            now = core_fetch.read_manifest(src.id)["routes/01.jsonl"]
+            self.assertEqual((now["bytes"], now["first_retrieved"]), (72, first["first_retrieved"]))
 
 
 if __name__ == "__main__":
