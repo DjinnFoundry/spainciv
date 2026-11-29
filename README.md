@@ -43,6 +43,9 @@ lists the public data behind the map.
 - **Reservoirs**: the water in each basin week by week since 1988, from the Boletín Hidrológico (MITECO), with a ring
   per reservoir, the series' lowest and highest weeks and a year-by-year play
   ([#lens=embalses](https://spainciv.djinnfoundry.com/#lens=embalses&semana=1995-11-07)).
+- **Population projections**: INE's projection of every province's population and of its share aged 65 and over, year
+  by year to 2041, with Spain's eight migration and fertility scenarios to 2076. A scenario if current trends hold,
+  not a forecast ([#lens=proyeccion_poblacion](https://spainciv.djinnfoundry.com/#lens=proyeccion_poblacion&horizonte=2041)).
 - **Wildlife**: where the Iberian lynx, brown bear, wolf, Spanish imperial eagle and bearded vulture were reported in
   2013-2018 (MITECO's 10 km grids for the EU Habitats and Birds Directive reports), with the latest lynx and wolf
   censuses beside them.

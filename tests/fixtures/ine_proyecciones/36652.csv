@@ -1,0 +1,73 @@
+﻿Escenario;Sexo;Edad;Periodo;Total
+Central;Total;Todas las edades;2028;558.451,101406
+Central;Total;Todas las edades;2027;552.288,36481
+Central;Total;Todas las edades;2026;547.804
+Central;Total;0 años;2028;3.642,71423
+Central;Total;0 años;2027;3.595,956765
+Central;Total;0 años;2026;3.572,75973
+Central;Hombres;Todas las edades;2028;274.178,044571
+Central;Hombres;Todas las edades;2027;271.580,527146
+Central;Hombres;Todas las edades;2026;268.905,355916
+Fecundidad alta;Total;Todas las edades;2028;558.548,616102
+Fecundidad alta;Total;Todas las edades;2027;553.223,306557
+Fecundidad alta;Total;Todas las edades;2026;547.804
+Fecundidad alta;Total;0 años;2028;3.718,793325
+Fecundidad alta;Total;0 años;2027;3.617,031858
+Fecundidad alta;Total;0 años;2026;3.572,75973
+Fecundidad alta;Hombres;Todas las edades;2028;274.228,194016
+Fecundidad alta;Hombres;Todas las edades;2027;271.591,40672
+Fecundidad alta;Hombres;Todas las edades;2026;268.905,355916
+Fecundidad baja;Total;Todas las edades;2028;558.334,049838
+Fecundidad baja;Total;Todas las edades;2027;553.171,025078
+Fecundidad baja;Total;Todas las edades;2026;547.804
+Fecundidad baja;Total;0 años;2028;3.557,100722
+Fecundidad baja;Total;0 años;2027;3.564,948507
+Fecundidad baja;Total;0 años;2026;3.572,75973
+Fecundidad baja;Hombres;Todas las edades;2028;274.117,847864
+Fecundidad baja;Hombres;Todas las edades;2027;271.564,519775
+Fecundidad baja;Hombres;Todas las edades;2026;268.905,355916
+Saldo migratorio alto;Total;Todas las edades;2028;558.541,786869
+Saldo migratorio alto;Total;Todas las edades;2027;553.214,759309
+Saldo migratorio alto;Total;Todas las edades;2026;547.804
+Saldo migratorio alto;Total;0 años;2028;3.643,529618
+Saldo migratorio alto;Total;0 años;2027;3.596,065219
+Saldo migratorio alto;Total;0 años;2026;3.572,75973
+Saldo migratorio alto;Hombres;Todas las edades;2028;274.225,723713
+Saldo migratorio alto;Hombres;Todas las edades;2027;271.587,16846
+Saldo migratorio alto;Hombres;Todas las edades;2026;268.905,355916
+Saldo migratorio bajo;Total;Todas las edades;2028;558.360,415988
+Saldo migratorio bajo;Total;Todas las edades;2027;553.189,56543
+Saldo migratorio bajo;Total;Todas las edades;2026;547.804
+Saldo migratorio bajo;Total;0 años;2028;3.641,898887
+Saldo migratorio bajo;Total;0 años;2027;3.595,848606
+Saldo migratorio bajo;Total;0 años;2026;3.572,75973
+Saldo migratorio bajo;Hombres;Todas las edades;2028;274.130,366202
+Saldo migratorio bajo;Hombres;Todas las edades;2027;271.573,898153
+Saldo migratorio bajo;Hombres;Todas las edades;2026;268.905,355916
+Fecundidad y saldo migratorio altos;Total;Todas las edades;2028;558.639,312319
+Fecundidad y saldo migratorio altos;Total;Todas las edades;2027;553.235,914953
+Fecundidad y saldo migratorio altos;Total;Todas las edades;2026;547.804
+Fecundidad y saldo migratorio altos;Total;0 años;2028;3.719,620523
+Fecundidad y saldo migratorio altos;Total;0 años;2027;3.617,140774
+Fecundidad y saldo migratorio altos;Total;0 años;2026;3.572,75973
+Fecundidad y saldo migratorio altos;Hombres;Todas las edades;2028;274.275,878689
+Fecundidad y saldo migratorio altos;Hombres;Todas las edades;2027;271.598,048233
+Fecundidad y saldo migratorio altos;Hombres;Todas las edades;2026;268.905,355916
+Fecundidad y saldo migratorio bajos;Total;Todas las edades;2028;558.243,37658
+Fecundidad y saldo migratorio bajos;Total;Todas las edades;2027;553.158,439741
+Fecundidad y saldo migratorio bajos;Total;Todas las edades;2026;547.804
+Fecundidad y saldo migratorio bajos;Total;0 años;2028;3.556,298626
+Fecundidad y saldo migratorio bajos;Total;0 años;2027;3.564,840991
+Fecundidad y saldo migratorio bajos;Total;0 años;2026;3.572,75973
+Fecundidad y saldo migratorio bajos;Hombres;Todas las edades;2028;274.070,17575
+Fecundidad y saldo migratorio bajos;Hombres;Todas las edades;2027;271.557,891057
+Fecundidad y saldo migratorio bajos;Hombres;Todas las edades;2026;268.905,355916
+Saldo migratorio nulo;Total;Todas las edades;2028;544.818,595664
+Saldo migratorio nulo;Total;Todas las edades;2027;546.359,620217
+Saldo migratorio nulo;Total;Todas las edades;2026;547.804
+Saldo migratorio nulo;Total;0 años;2028;3.468,054213
+Saldo migratorio nulo;Total;0 años;2027;3.521,090551
+Saldo migratorio nulo;Total;0 años;2026;3.572,75973
+Saldo migratorio nulo;Hombres;Todas las edades;2028;267.469,216901
+Saldo migratorio nulo;Hombres;Todas las edades;2027;268.213,723204
+Saldo migratorio nulo;Hombres;Todas las edades;2026;268.905,355916

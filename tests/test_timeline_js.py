@@ -3,14 +3,13 @@ JavaScript twins of the builder (pipeline/build/spain_personajes.py: dominant, r
 against the Python output. Run with node; skipped without it."""
 
 import json
-import shutil
 import subprocess
 import unittest
 
 from pipeline.build.spain_personajes import date_text
 from pipeline.core.paths import ROOT
+from tests.js_app import NODE, app_script, run as run_app
 
-NODE = shutil.which("node")
 
 PRELUDE = """
 import { readFileSync } from 'node:fs';
@@ -134,74 +133,9 @@ class YearStepsTest(unittest.TestCase):
         self.assertEqual(got["ord"], [ordinal(n) for n in (1, 2, 3, 4, 11, 12, 13, 21, 22, 101, 111, 112)])
 
 
-# The extension itself (web/js/ext/timeline/index.js) on a stand-in for main.js's app: the real hash state, modes and
-# events of app/api.js, Spain's lenses and people, a dock whose elements are plain objects, and a browser history
-# that Back walks. `go(hash)` loads the page at a link; `paste(hash)` puts another link in the address bar;
-# `back()` is the Back button.
-APP = """
-import { readFileSync } from 'node:fs';
-const read = (n) => JSON.parse(readFileSync(`sites/es/data/${n}.json`, 'utf8'));
-const world = read('world');
-const { setCountry } = await import('./web/js/app/country.js');
-setCountry({ country: { ...world.country, lang: 'es', locale: 'es-ES', data: ['personajes'] } }, null);
-const listeners = {};
-const stack = [''];
-let at = 0;
-Object.assign(globalThis, {
-  window: globalThis,
-  addEventListener: (type, fn) => (listeners[type] ||= []).push(fn),
-  location: { pathname: '/', search: '', hash: '' },
-  history: {
-    pushState(_, __, url) { stack.splice(++at, Infinity, url.replace(/^[^#]*/, '')); location.hash = stack[at]; },
-    replaceState(_, __, url) { stack[at] = url.replace(/^[^#]*/, ''); location.hash = stack[at]; },
-  },
-  document: { hidden: false, addEventListener() {}, removeEventListener() {} },
-  requestAnimationFrame: (f) => setTimeout(f, 0),
-  cancelAnimationFrame: clearTimeout,
-});
-const node = () => {
-  const kids = new Map(), classes = new Set(), attrs = {};
-  return { classes, attrs, style: {}, hidden: false, innerHTML: '', textContent: '',
-           classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), contains: (c) => classes.has(c),
-                        toggle: (c, on = !classes.has(c)) => (on ? classes.add(c) : classes.delete(c), on) },
-           setAttribute: (k, v) => (attrs[k] = String(v)), removeAttribute: (k) => delete attrs[k], querySelectorAll: () => [],
-           querySelector: (s) => (kids.has(s) || kids.set(s, node()), kids.get(s)),
-           on: [], addEventListener(type, f) { this.on.push(f); }, removeEventListener(type, f) { this.on = this.on.filter((g) => g !== f); } };
-};
-const { createEmitter, createHashState, createModes } = await import('./web/js/app/api.js');
-const lenses = read('lenses').lenses;
-const lensById = new Map(lenses.map((l) => [l.id, l]));
-const state = { lens: null, highlight: null };
-const app = createEmitter();
-const modes = createModes(app);
-let dock = null;
-function setLens(ref) {
-  const lens = ref == null ? null : typeof ref === 'string' ? lensById.get(ref) || null : ref;
-  if (lens === state.lens) return;
-  state.lens = lens;
-  url.schedule();
-  app.emit('lens', lens);
-}
-const url = createHashState({
-  read: () => ({ lens: state.lens?.id || null }),
-  apply(p) { setLens(p.lens ? lensById.get(p.lens) || null : null); },
-});
+# The extension itself (web/js/ext/timeline/index.js) on the stand-in app of tests/js_app.py, with Spain's people.
+APP = app_script("timeline", ["personajes"]) + """
 const people = read('personajes');
-Object.assign(app, {
-  registerMode: modes.registerMode, setMode: modes.setMode, lensById, state, setLens,
-  hash: { register: url.register, update: url.schedule, value: url.value },
-  w: { raw: { owner: world.owner } },
-  addLens(lens) { lensById.set(lens.id, lens); },
-  refreshLens() {}, registerOverlay: () => () => {}, setHighlight(h) { state.highlight = h; }, highlightBounds: () => null,
-  loadData: async () => people,
-  ui: { dock: () => (dock = node()), undock() { dock = null; } },
-});
-Object.defineProperty(app, 'mode', { get: () => modes.mode });
-const tick = () => new Promise((r) => setTimeout(r, 0));
-const settle = async () => { await tick(); await tick(); url.flush(); };
-const go = async (hash) => { location.hash = hash; stack[at] = hash; url.applyCurrent(true); (await import('./web/js/ext/timeline/index.js')).install(app); await settle(); };
-const paste = async (hash) => { stack.splice(++at, Infinity, hash); location.hash = hash; listeners.hashchange.forEach((f) => f()); await settle(); };
-const back = async () => { location.hash = stack[--at]; listeners.popstate.forEach((f) => f()); await settle(); };
 const shown = () => ({ hash: location.hash, entries: stack.length, mode: app.mode, year: dock?.querySelector('.tl-y').textContent ?? null,
                        lens: state.lens?.name ?? null });
 // The phone colour key (app/lensPanel.js panelKey) as the dock holds it: caption, ticks or swatches, ramp and label.
@@ -214,15 +148,11 @@ const key = () => {
 };
 const present = (id) => { const l = lensById.get(id); return [...new Set(l.values.filter((v, c) => v != null && world.owner[c] >= 0))].sort((a, b) => a - b)
   .map((k) => [l.categories[k].name, l.categories[k].color]); };
-const out = (x) => console.log(JSON.stringify(x));
 """
 
 
 def drive(body: str):
-    res = subprocess.run([NODE, "--input-type=module", "-e", APP + body], cwd=ROOT, capture_output=True, text=True)
-    if res.returncode:
-        raise AssertionError(res.stderr)
-    return json.loads(res.stdout)
+    return run_app(APP + body)
 
 
 @unittest.skipUnless(NODE, "node is not installed")
@@ -264,6 +194,12 @@ class TimelineLinkTest(unittest.TestCase):
         self.assertEqual((got["bc"]["year"], got["bc"]["mode"]), ("201 a. C.", "timeline"))
         self.assertEqual((got["next"]["year"], got["next"]["hash"]), ("200 a. C.", "#lens=great_people_year&anio=-200"))
         self.assertEqual(got["zero"]["year"], "2026")  # there is no year 0: the download year
+
+    def test_a_link_to_the_trades_view_opens_on_it(self):
+        # The link's lens is set before anio opens the panel, and the panel keeps it instead of its first lens.
+        got = drive("await go('#lens=great_people_year_kind&anio=1520'); out(shown());")
+        self.assertEqual((got["mode"], got["lens"], got["year"]), ("timeline", "Oficios en 1520", "1520"))
+        self.assertEqual(got["hash"], "#lens=great_people_year_kind&anio=1520")
 
     def test_a_year_without_the_lens_opens_the_timeline_and_no_year_without_it_does_nothing(self):
         got = drive("""

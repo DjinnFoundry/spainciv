@@ -20,6 +20,16 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   Toledo a Madrid: 14.136 · de Madrid a Toledo: 19.343»), y el panel, el resumen y el reparto por nacionalidad.
   Enlace: `#lens=migration_flows&prov=42&flujo=salen`. Nueva fuente `ine_migraciones` en el Almanaque. No entra en el
   juego diario ni en Unciv (E211, E212, E213, F80, A64).
+- Lentes **Población proyectada** y **Mayores de 65 proyectados** (grupo Población, detrás de Nacidos en el
+  extranjero), de las Proyecciones de Población 2026-2076 del INE (17 de junio de 2026): el cambio de población de cada
+  provincia desde 2026 y su proporción de 65 años o más, año a año hasta 2041. El panel avisa de que es el escenario
+  del INE si siguen las tendencias actuales y no una previsión, da España ese año, la provincia que se toque en el
+  mapa, las cinco provincias que más crecen y las cinco que más pierden (Guadalajara +18,9 %, Zamora −8,1 % en 2041), o
+  en la vista de mayores las cinco con más y con menos mayores de 65, y los ocho escenarios del INE para España
+  hasta 2076: con saldo migratorio nulo serían 46,8 millones en 2041 en vez de 53,8. Cada hexágono toma el valor de su
+  provincia, porque el INE no proyecta municipios. El enlace guarda el año (`#lens=proyeccion_poblacion&horizonte=2035`).
+  Nueva fuente `ine_proyecciones` en el Almanaque. En castellano e inglés; el mapa de EE. UU. no la tiene (E196, A60,
+  F75).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en
@@ -186,6 +196,10 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - Paro, renta de los hogares, alquiler y alquiler ÷ renta en las áreas urbanas, las provincias y España, con la comparación con España en cada panel. Paro: parados ÷ población activa del Censo anual del INE (2024). Renta: renta neta media por hogar del Atlas de Distribución de Renta de los Hogares (2024), rotulada como media. Alquiler: mediana mensual del SERPAVI del Ministerio de Vivienda (2024). Madrid: 8,0 %, 52.548 €, 844 € al mes; España: 11,5 %, 40.591 €, 620 €. El valor de la vivienda y el oro de las ciudades siguen vacíos por falta de fuente municipal (E9, E49).
 
 ### Corregido
+- Un enlace a una lente que añade una extensión (Horas a Madrid en tren, Población proyectada…) ya no la pierde
+  cuando la página tarda en cargar: la URL se reescribía antes de que la extensión existiera y se quedaba sin lente,
+  o, con `horizonte`, abría Población proyectada en vez de Mayores de 65 proyectados. En el mapa de EE. UU. solo cambia
+  la carga: un enlace a una lente de los consejeros se queda en la URL hasta que se instalan las extensiones (A61).
 - Barra rápida: cuando la fila solo cabe con iconos, una lente sin icono propio («Personajes vivos en 2026»,
   «Lince ibérico») enseña su emoji en vez de un botón vacío (A36).
 - Los municipios cuyo artículo lleva apóstrofo ya no salen con un espacio de más: «L'Hospitalet de Llobregat», no

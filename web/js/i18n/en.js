@@ -12,5 +12,6 @@ import embalses from "./en/embalses.js";
 import transit from "./en/transit.js";
 import timeline from "./en/timeline.js";
 import migration from "./en/migration.js";
+import proyecciones from "./en/proyecciones.js";
 
-export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...transit, ...timeline, ...migration };
+export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...transit, ...timeline, ...migration, ...proyecciones };

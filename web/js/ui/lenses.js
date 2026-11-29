@@ -1,6 +1,6 @@
 // Lens dock: a quick row (Terrain + the 3 most recent lenses), a grouped lens picker, and a rich legend with a
 // histogram of hex values whose ramp can be hovered or dragged to highlight a band of values on the map.
-import { clock, compact, esc, fixed, money, pct, plain } from "../format.js";
+import { clock, compact, esc, fixed, money, pct, plain, signedPct } from "../format.js";
 import { t } from "../i18n.js";
 import { lensScale } from "../world.js";
 import { rampColor, parseHex } from "../color.js";
@@ -37,6 +37,8 @@ export function formatLensValue(lens, v) {
     case "category": return lens.categories?.[Math.round(v)]?.name ?? t("core.lens.noData");
     case "usd": case "eur": return money(v);
     case "pct": return pct(v, lens.decimals ?? (v < 0.1 ? 1 : 0)) + (lens.unit_in_value && lens.unit ? " " + lens.unit : "");
+    // A change, with its sign ("+14,5 %", "−8,1 %"); no change is "0,0 %", which a legend tick shortens to "0 %".
+    case "signed_pct": return Math.abs(v) < 1e-9 ? pct(0, lens.decimals ?? 1) : signedPct(v, lens.decimals ?? 1);
     case "int": return signedNum(lens, v, intish) + (perKm2(lens) ? t("core.lens.perKm2") : lens.unit ? " " + lens.unit : "");
     case "minutes": return t("core.lens.minutes", { n: fixed(v, 0) });
     case "clock": return clock(v);

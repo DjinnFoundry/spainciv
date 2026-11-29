@@ -61,6 +61,13 @@ class LensesJsTest(unittest.TestCase):
                           f"m.formatLensValue({plain}, 0.07), m.formatLensTick({plain}, 1, 4)]")
         self.assertEqual(got, ["100% of the hex", "7% of the hex", "0%", "100%", "7.0%", "≥ 100%"])
 
+    def test_a_signed_change_carries_its_sign_and_zero_has_none(self):
+        # The projected population lens (ext/proyecciones): a change since the first year, on a symmetric scale.
+        lens = "{format: 'signed_pct', decimals: 1, domain: [-0.19, 0.19]}"
+        got = self.run_js(f"[m.formatLensValue({lens}, 0.145), m.formatLensValue({lens}, -0.081), m.formatLensValue({lens}, 0), "
+                          f"m.formatLensTick({lens}, 0, 0), m.formatLensTick({lens}, 0.5, 2), m.formatLensTick({lens}, 1, 4)]")
+        self.assertEqual(got, ["+14.5%", "\u22128.1%", "0.0%", "\u2264 \u221219.0%", "0%", "\u2265 +19.0%"])
+
     def test_a_lens_built_in_the_browser_never_takes_the_lens_files_vintage(self):
         # The file's lenses with a source sources.json lacks show the file's vintage; a lens added later (app.addLens
         # splices it into the same list) shows only its source, dated or not.

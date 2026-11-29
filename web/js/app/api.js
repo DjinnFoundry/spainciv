@@ -13,6 +13,7 @@ import { icon } from "../ui/icon.js";
 import { t } from "../i18n.js";
 import { hasIcon } from "../icons.js";
 import { esc } from "../format.js";
+import { linkedLens } from "./linkedLens.js";
 
 // --- events ------------------------------------------------------------------------------------------------------
 
@@ -110,10 +111,7 @@ export function createHashState(opts) {
     if (applying) return;
     if (!force && opts.busy?.()) return schedule(); // wait for the camera to settle
     const core = opts.read();
-    if (!settled && !core.lens) {
-      const linked = parseHash(location.hash).lens;
-      if (linked && !opts.knows(linked)) core.lens = linked;
-    }
+    if (!core.lens) core.lens = linkedLens(parseHash(location.hash).lens, { has: opts.knows }, settled);
     const ex = readExtras();
     const hash = format(core, ex);
     if (hash === location.hash || (!hash && !location.hash)) {

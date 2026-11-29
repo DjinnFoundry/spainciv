@@ -382,6 +382,20 @@ SOURCES = {
         "municipal. Las provincias y España son la suma de sus municipios.",
         "used_for": ["Población", "Tamaño de las ciudades", "Crecimiento de la población", "Lente de densidad"],
     },
+    "ine_proyecciones": {
+        "title": "Proyecciones de Población 2026-2076: provincias 2026-2041 y España 2026-2076, tablas 36725, 36752, "
+        "36642, 36652, 36649 y 36651",
+        "license": _INE_LICENCE,
+        "description": "La proyección de la población residente que el INE publicó el 17 de junio de 2026: un escenario "
+        "de lo que pasaría si se mantuvieran las tendencias demográficas actuales (fecundidad, mortalidad, migraciones), "
+        "no una previsión. Parte de la población provisional del INE a 1 de enero de 2026. De cada provincia y de "
+        "España, 2026-2041: la población nacida en España y en el extranjero (tabla 36725) y la proporción de 65 años o "
+        "más (tabla 36752). Solo de España, 2026-2076: la población (tabla 36642), ocho escenarios de sensibilidad de "
+        "fecundidad y migración (tabla 36652) y las inmigraciones desde el extranjero y las emigraciones al extranjero "
+        "que supone el escenario central (tablas 36649 y 36651). El INE no proyecta nada por debajo de la provincia.",
+        "used_for": ["Lente de población proyectada", "Lente de mayores de 65 proyectados",
+                     "Escenarios de migración del panel de proyecciones"],
+    },
     "ine_pib": {
         "title": "PIB a precios de mercado por provincia, precios corrientes (Contabilidad Regional de España), tabla 80109",
         "license": _INE_LICENCE,
