@@ -85,7 +85,7 @@ export async function mount(ctx) {
     for (const list of routeCells.values()) list.sort((a, b) => size(b) - size(a));
     const vMax = Math.max(1, ...routes.map(size));
 
-    const rBody = section(el, { title: t("adv.com.routes"), kicker: esc(trade.vintage || ""), note: `${esc(trade.rule || "")}` });
+    const rBody = section(el, { title: t("adv.com.routes"), kicker: trade.vintage || "", note: `${esc(trade.rule || "")}` });
     // Mode mix of the routes, value-weighted (a file with one mode, Spain's road survey, has no mix to show).
     const modeTot = {};
     for (const r of routes) for (const [m, s] of Object.entries(r.modes || {})) modeTot[m] = (modeTot[m] || 0) + (s || 0) * size(r);
@@ -348,7 +348,7 @@ export async function mount(ctx) {
     // the data does (the US ports; Spain's have a total only).
     const ports = (infra.ports || []).map((p) => ({ ...p, key: `p${p.id}`, tons: shownTons(p.tons), domestic: shownTons(p.domestic), imports: shownTons(p.imports), exports: shownTons(p.exports) }));
     const split = ports.some((p) => p.domestic != null || p.imports != null || p.exports != null);
-    const pBody = section(el, { title: t("adv.com.ports"), kicker: esc(v.ports || ""), note: split ? t("adv.com.portsNote", { rule: esc(infra.rules?.ports || "") }) : esc(infra.rules?.ports || "") });
+    const pBody = section(el, { title: t("adv.com.ports"), kicker: v.ports || "", note: split ? t("adv.com.portsNote", { rule: esc(infra.rules?.ports || "") }) : esc(infra.rules?.ports || "") });
     const PK = [{ key: "domestic", label: t("adv.com.domestic"), color: "#8fcbb8" }, { key: "imports", label: t("adv.com.imports"), color: "#4f9ad6" }, { key: "exports", label: t("adv.com.exports"), color: "#d9a457" }];
     const portHover = (p) => {
       link.hover(p ? { cells: new Set(p.cell != null ? [p.cell] : []), label: p.name } : null);
@@ -364,7 +364,7 @@ export async function mount(ctx) {
     });
     if (ports.length) pBody.insertAdjacentHTML("beforeend", (split ? swatchLegend(PK) : "") + `<p class="adv-note">${t("adv.com.top15", { n: int(ports.length) })}</p>`);
 
-    const aBody = section(el, { title: t("adv.com.airports"), kicker: esc(v.airports || ""), note: esc(infra.rules?.airports || "") });
+    const aBody = section(el, { title: t("adv.com.airports"), kicker: v.airports || "", note: esc(infra.rules?.airports || "") });
     const airports = (infra.airports || []).map((a) => ({ ...a, key: `a${a.id}`, cargo: shownWeight(a.cargo_lbs) }));
     let aMode = "pax";
     const aHost = mk("div");
