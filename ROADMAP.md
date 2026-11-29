@@ -14,7 +14,7 @@ Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por 
 - **Gobierno:** elecciones por municipio (Ministerio del Interior); satisfacción ciudadana (CIS por comunidad).
 - **Economía:** recaudación e impuestos por municipio (AEAT, Hacienda); mercado de trabajo y salarios (EPA, AEAT);
   valor del suelo (Catastro).
-- **Recursos:** cultivos (MAPA); ganadería (censo agrario); potencial renovable (viento y sol, IDAE).
+- **Recursos:** cultivos (MAPA); ganadería (censo agrario).
 - **Logística:** tráfico (intensidad media diaria, Ministerio y DGT); cobertura de servicios (distancia al hospital).
 - **Entorno:** contaminación (NO₂, EEA); clima futuro (AdapteCCa); avisos de AEMET; contagio (gripe o COVID por
   provincia).
@@ -35,6 +35,13 @@ Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por 
   `especies.py`: los códigos de cuadrícula son los mismos. Se ve la falta en el lobo (552 cuadrículas en el mapa;
   la distribución de 2019-2024 del censo tiene 1.357 de presencia estable) y en el lince, que el censo de 2025 ya cuenta
   en la Región de Murcia, Castilla y León y la Comunidad de Madrid.
+- Lentes de energía (E151, F60–F62): la potencia renovable de Canarias no está en ninguna fuente abierta con su
+  potencia por central (powerplantmatching no tiene ninguna; OpenStreetMap da unos 64 MW de los 1.173 de Red
+  Eléctrica), así que sus hexágonos salen sin dato. Ceuta y Melilla toman el viento del atlas a resolución completa,
+  en parte del fichero de Marruecos; dos de los 17 puntos de tierra de Ceuta y uno de los 12 de Melilla siguen
+  sin valor. El Atlas Eólico del IDAE
+  (`atlaseolico.idae.es`) no resolvía en DNS el 2026-11-28, y `potencia-instalada` de REData devolvía 500 en todas
+  las variantes probadas: si vuelven, comparar con ellos. La potencia no tiene autoconsumo.
 - El oro de las ciudades queda vacío: no hay PIB municipal oficial, y la renta o las bases del IRPF no lo sustituyen (E9).
 - Valor de la vivienda: la lente es provincial (E49); el valor tasado municipal (más de 25.000 habitantes) solo está en un XLS binario de un servidor que responde 503. Si vuelve, la lente puede bajar a municipio.
 - Lentes de personas: la edad es la media (no hay mediana municipal), los estudios superiores cuentan desde los 15 años (E39) y la vivienda en propiedad es del Censo de 2021, sin los 1.357 municipios de secciones confidenciales (E39).

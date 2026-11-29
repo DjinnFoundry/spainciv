@@ -289,6 +289,36 @@ Their interim files: `bdn_especies.json` = `{"period": [2013, 2018], "grid": "EE
 "communities": [INE community codes], "url", "page": "2"}, "Canis lupus": {…, "unit": "packs", "stable_cells": 1357,
 "cells_period": "2019-2024", "sporadic_cells": 37, "page": "4-6"}}}`.
 
+**Spain's energy lenses** (group `energy`, right after `fauna`; `pipeline/build/spain_renewables.py`, DECISIONS
+E151, F60–F62). Wind and irradiation are the mean of the raster pixel under each of the hex's 1 km lattice points
+(`spain_lattice.land_points`, the 84 points fauna uses, with their real lon/lat) that fall inside a SIANE municipality,
+so sea points never count; a point takes the first window of the interim that has a value there. Every text is
+bilingual; the ramps go dark to light in one hue with monotone lightness (ΔL ≥ 0.06, the dataviz validator).
+
+| id | format | unit | scale | higher_is | notes |
+|---|---|---|---|---|---|
+| `wind_speed` | `float`, `decimals` 1 | m/s de media a 100 m | linear, 2–98 % domain | `good` | source `global_wind_atlas`; stored to 0.01; `null_label` (land the atlas does not model; none today); `note`: a modelled mean at hub height that does not leave out protected or built-up land |
+| `solar_ghi` | `int` | kWh/m² al año en horizontal | linear, 2–98 % | `good` | source `pvgis_irradiacion`; `note`: satellite (SARAH-3) 2005–2023, not station sunshine hours (those are in the month's climate lens) |
+| `renewables_mw` | `float`, `decimals` 1 | MW renovables instalados | log | `neutral` | source `power_plants_es`; Σ MW (to 0.1) of the plants in service with fuel `wind`, `solar`, `hydro` (no pumped storage) or `biomass`, placed with `resources.Placer` and `spain_resources.OFFSHORE_RINGS`; 0 on a land hex without one; null on a Canary hex (province 35 or 38) without an OpenStreetMap plant; `names` = «Parque eólico Las Majas (eólica, 48 MW)» (`plant_name`), `labels` = each hex's plants by MW, largest first; `touch_details`; `null_label` cites REE's 1,173 MW for the Canary Islands; the description gives the totals by technology and REE's 2025 wind figure |
+
+`check(web_dir)` fails a missing lens or one with another group or format or no note; wind outside 1.5–15 m/s or
+irradiation outside 1,000–2,400 kWh/m²; more than 10 land hexes without wind or any without irradiation; Σ
+`renewables_mw` more than 1 MW away from Σ MW of the placed renewable plants; a renewable plant off the map; a null
+installed value outside the Canary Islands. Its NOTEs: the five windiest and sunniest hexes with their municipality,
+the totals by technology, the Canary hexes with and without a value, and a wind atlas file whose sha256 is not the
+pinned one.
+
+Their interim files share one shape (`pipeline/sources/es/rasters.py`): `{"vintage", "level": image read (0 = full),
+"step": degrees per pixel of the main read, "full_step": the file's own, "windows": [{"name", "lon0": west edge,
+"lat0": north edge, "dlon", "dlat", "width", "height", "values": row-major from the north, null for nodata and
+NaN}]}`. `global_wind_atlas.json` adds `"height_m": 100` and has six windows in lookup order: Ceuta and Melilla at
+full resolution (0.0025°) from Spain's file and then Morocco's, then the peninsula with the Balearic Islands (lon
+-9.4…4.4, lat 35.1…43.9) and the Canary Islands (lon -18.2…-13.3, lat 27.6…29.5) from the 0.01° overview, values to
+0.01 m/s (about 6.5 MB). `pvgis_irradiacion.json` adds `"period": [2005, 2023], "radiation_db": "PVGIS-SARAH3"` and
+has the two large windows at 0.05°, whole kWh/m² (about 0.3 MB). `power_plants_es.json` plants may now have `"fuel":
+"biomass"` (powerplantmatching's Solid Biomass); `spain_resources` ignores it (not in `RANK`), so `resources.json`
+and the provinces' `energy` do not change.
+
 **Spain's longevity lenses** (group `longevity`, right after `life`; `pipeline/build/spain_longevity.py`, DECISIONS
 E107–E108). The census counts (`ine_censo_edad`, INE table 65034) are pooled per hex before dividing: each municipality
 adds its count × the share of its census residents the hex holds. Life expectancy is the municipality's own for INE's

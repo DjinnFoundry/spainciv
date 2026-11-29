@@ -6,6 +6,16 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- Grupo de lentes **Energía**, detrás de Fauna. **Viento**: la velocidad media a 100 m del Global Wind Atlas 4.0,
+  media de su vista de 1 km en la tierra de cada hexágono (el mar no cuenta); de 2,4 m/s a casi 10 en Fuerteventura,
+  unos 4,5 en Madrid y Sevilla y más de 8 en el valle del Ebro. **Irradiación solar**: los kWh/m² del año en
+  horizontal de PVGIS 5.3 (satélite SARAH-3, 2005-2023), de unos 1.140 a 2.180 en las cumbres de Tenerife.
+  **Potencia renovable**: los MW eólicos, solares, hidráulicos sin bombeo y de biomasa en servicio en cada hexágono
+  según powerplantmatching, 87 GW en 2.869 centrales; el tooltip las nombra de la mayor a la menor y en el móvil sale
+  con un toque. Canarias queda sin dato fuera de las centrales de OpenStreetMap, y la leyenda lo dice con la cifra de
+  Red Eléctrica (1.173 MW). El consejero de energía tiene una tabla nueva, «Viento, sol y potencia por provincia», que
+  lleva el mapa a la provincia pulsada. Fuentes nuevas `global_wind_atlas` y `pvgis_irradiacion` en el Almanaque; el
+  pipeline lee ya GeoTIFF y Zstandard sin instalar nada (E151, E152, F60–F62, A48).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en
