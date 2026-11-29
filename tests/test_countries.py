@@ -631,9 +631,11 @@ class SpainPeopleTest(unittest.TestCase):
         interims = {
             "ine_adrh_indicadores": {"years": {"mean_age": 2024, "poverty": 2024}, "mean_age": {"28079": 44.0, "42173": 48.0},
                                      "poverty": {"28079": 0.2}},
-            "ine_censo_nacimiento": {"year": 2026, "municipalities": {"28079": {"total": 100, "abroad": 30},
-                                                                        "42173": {"total": 100, "abroad": 10}}},
-            "ine_censo_formacion": {"year": 2024, "municipalities": {"28079": {"total": 100, "higher": 50}}},
+            "ine_censo_nacimiento": {"year": 2026, "nation": {"total": 1000, "abroad": 203},
+                                     "municipalities": {"28079": {"total": 100, "abroad": 30},
+                                                        "42173": {"total": 100, "abroad": 10}}},
+            "ine_censo_formacion": {"year": 2024, "nation": {"total": 1000, "higher": 336},
+                                    "municipalities": {"28079": {"total": 100, "higher": 50}}},
             "ine_censo2021_indicadores": {"year": 2021, "municipalities": {"28079": {"owned": 7, "rented": 2, "other": 1}}},
             "mivau_valor_tasado": {"year": 2026, "quarter": 2, "spain": 2355.0, "provinces": {"28": 4000.0, "42": 1200.0}},
         }
@@ -648,6 +650,13 @@ class SpainPeopleTest(unittest.TestCase):
             shared = [k for k in spain_people.SHARED if not (lid == "home" and k == "format")]  # euros, not dollars
             self.assertEqual({k: lens[k] for k in shared}, {k: us[k] for k in shared})
         self.assertEqual(lenses["home"]["format"], "eur")
+        # Spain's figure (DECISIONS E204): the source's own where it has one, else the mean per resident of the
+        # municipalities with a figure (Madrid's 300 residents at 44; Soria's 100 + 50 at 48).
+        nat = {lid: (lens.get("national"), lens.get("national_basis")) for lid, lens in lenses.items()}
+        self.assertEqual(nat["foreign_born"], (0.203, "source"))
+        self.assertEqual(nat["bachelors"], (0.336, "source"))
+        self.assertEqual(nat["home"], (2355.0, "source"))
+        self.assertEqual(nat["age"], (round((44.0 * 300 + 48.0 * 150) / 450, 1), "residents"))
         self.assertEqual(lenses["home"]["values"], [3300.0, 1200.0, None, None])  # every municipality, its province's
         self.assertEqual(lenses["age"]["values"], [45.0, 48.0, None, None])
         self.assertEqual(lenses["foreign_born"]["values"], [0.25, 0.1, None, None])
@@ -1427,11 +1436,22 @@ class SpainDailyLensesTest(unittest.TestCase):
         out = self.process(IneEsperanzaVida(), {"1485.csv": prov, "30687.csv": muni, **self.at65_files()})
         self.assertEqual(out["year"], 2024, "2025 has provinces but no municipalities")
         self.assertEqual((out["provinces"]["28"], out["municipalities"]), (84.5, {"28079": 85.3}))
+        self.assertEqual(out["nation"], {"both": 84.01}, "Spain at birth, table 1414, of the same year")
+
+    def test_life_expectancy_needs_spain_at_birth_of_the_same_year(self):
+        from pipeline.sources.es.ine_daily import IneEsperanzaVida
+
+        prov = "﻿Provincias;Sexo;Periodo;Total\n" + "".join(f"{code} P;Ambos sexos;2024;83,5\n" for code in PROVINCES)
+        muni = "﻿Municipios;Sexo;Periodo;Total\n28079 Madrid;Ambos sexos;2024;85,3\n"
+        files = {"1485.csv": prov, "30687.csv": muni, **self.at65_files()}
+        files["1414.csv"] = "﻿Totales Territoriales;Sexo;Periodo;Total\nTotal Nacional;Ambos sexos;2025;84,05\n"
+        with self.assertRaisesRegex(RuntimeError, "table 1414 has no life expectancy at birth for Spain in 2024"):
+            self.process(IneEsperanzaVida(), files)
 
     @staticmethod
     def at65_files(drop: str | None = None) -> dict[str, str]:
         """Tables 1486, 30688, 1415 and 1449 with 2024 complete; 2025 has provinces, Spain and communities but no
-        municipality. `drop` leaves one province out of 2024."""
+        municipality. `drop` leaves one province out of 2024. With them, table 1414 (Spain at birth, 2024 and 2025)."""
         from pipeline.sources.es.provinces import COMMUNITIES
 
         sexes = (("Ambos sexos", "21,5"), ("Hombres", "19,5"), ("Mujeres", "23,5"))
@@ -1444,7 +1464,9 @@ class SpainDailyLensesTest(unittest.TestCase):
             f"Total Nacional;{sex};{y};{v}\n" for y in (2024, 2025) for sex, v in sexes)
         comms = "﻿Sexo;Comunidades y Ciudades Autónomas;Periodo;Total\n" + "".join(
             f"{sex};{code} C;{y};{v}\n" for code in COMMUNITIES for y in (2024, 2025) for sex, v in sexes)
-        return {"1486.csv": prov, "30688.csv": muni, "1415.csv": nation, "1449.csv": comms}
+        birth = "﻿Totales Territoriales;Sexo;Periodo;Total\nTotal Nacional;Ambos sexos;2025;84,05\n" \
+                "Total Nacional;Ambos sexos;2024;84,01\nTotal Nacional;Hombres;2024;81,4\n"
+        return {"1486.csv": prov, "30688.csv": muni, "1415.csv": nation, "1449.csv": comms, "1414.csv": birth}
 
     def test_life_expectancy_at_65_takes_the_latest_shared_year_with_its_sexes(self):
         from pipeline.sources.es.ine_daily import IneEsperanzaVida
@@ -1752,7 +1774,7 @@ class SpainLongevityTest(unittest.TestCase):
 
         geoids = ["28079", "28065", "08019"]
         weights = [[(0, 300.0), (1, 100.0)], [(2, 10.0)], []]
-        life = {"year": 2024, "municipalities": {"28079": 85.0}, "provinces": {"28": 84.0, "08": 83.5},
+        life = {"year": 2024, "nation": {"both": 84.01}, "municipalities": {"28079": 85.0}, "provinces": {"28": 84.0, "08": 83.5},
                 "at65": {"year": 2024, "nation": {"both": 21.87, "men": 19.87, "women": 23.64},
                          "municipalities": {"28079": {"both": 23.0, "men": 21.0, "women": 24.5}},
                          "provinces": {"28": {"both": 22.0, "men": 20.0, "women": 23.5},
@@ -1760,6 +1782,7 @@ class SpainLongevityTest(unittest.TestCase):
         names = {"28079": "Madrid"}
         birth = sl.life_lens("birth", life, geoids, weights, names)
         self.assertEqual((birth["id"], birth["group"], birth["values"]), ("life_expectancy", "longevity", [84.75, 83.5, None]))
+        self.assertEqual((birth["national"], birth["national_basis"]), (84.01, "source"))  # INE table 1414
         at65 = sl.life_lens("65", life, geoids, weights, names)
         self.assertEqual(at65["values"], [22.8, 21.0, None])  # one decimal, as the map shows it
         self.assertEqual([[at65["names"][k]["es"] for k in at65["labels"][c]] for c in (0, 1)],

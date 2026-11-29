@@ -45,6 +45,17 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   construcción, y el mapa de EE. UU. no la tiene (E200, E201, E203, A62, F76).
 - Aeropuertos: los pasajeros de 2024 salen del % de variación que publica Aena para cada aeropuerto, así que el
   tooltip («+3,0 % frente a 2024») y la columna del consejero de comercio ya tienen cifra en España (E202).
+- **Leyenda comparativa** (solo España). Al pasar el ratón por un hexágono, una marca sobre el histograma y la línea
+  «Este hexágono: 16.159 € · por encima del 78 % de los hexágonos» (redondeado hacia abajo; en los extremos, «el valor
+  más alto» o «el valor más bajo»), con «(un 18 % tiene lo mismo)» cuando muchos empatan, como los ceros de las lentes
+  de recuentos («Museos en este hexágono: 0 · el valor más bajo (un 83 % tiene lo mismo)»). Una marca dorada «ES» y la
+  línea «España: 15.954 € (media por habitante de los municipios con dato)» en las 26 lentes con cifra de España, que
+  sale de la fuente de cada lente (esperanza de vida al nacer: tabla 1414 del INE, 84,01 años en 2024). El botón «Por
+  habitante» cuenta personas en vez de hexágonos en el histograma y en los porcentajes, con los residentes del Padrón de
+  2025 que ya reparte la lente de población. Con una provincia elegida, también desde un enlace, sus barras van en
+  contorno sobre las de España. En las lentes de categorías se marca la del hexágono y lo que pesa («Solo castellano ·
+  78 % de los hexágonos»). En el móvil no hay pase del ratón y la ficha de la provincia tapa la leyenda: la línea del
+  hexágono y el contorno son solo de escritorio. El mapa de EE. UU. no cambia (E204, E205, A63, A68, F77).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en

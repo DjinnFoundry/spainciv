@@ -204,7 +204,7 @@ def build() -> None:
     if set(states) != set(PROVINCES):
         raise RuntimeError("world.states are not the 52 provinces")
     proj = active().world_projection(world)
-    _, weights, _ = population_weights(world, proj, lau, padron)
+    _, _, weights, _ = population_weights(world, proj, lau, padron)
     units, index = units_of(mig, padron, {m["geoid"]: m["name"] for m in lau["municipalities"]}, year)
     by_code = [index.get(g) for g in geoids]
     values = {k: _spread(weights, [None if u is None else rate(units[u], k) for u in by_code], 1) for k in RATES}

@@ -1,0 +1,139 @@
+"""Spain's own figure per lens (pipeline/build/spain_national.py, DECISIONS E204) and habitantes.json (E205)."""
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from pipeline.build import spain_habitantes
+from pipeline.build.spain_national import hexes_mean, national, residents_mean, unit_residents
+
+ROOT = Path(__file__).resolve().parent.parent
+WEB = ROOT / "sites" / "es" / "data"
+INTERIM = ROOT / "data" / "interim" / "es"
+
+BASIS = {
+    "density": "hexes_land", "income": "residents", "poverty": "residents", "age": "residents", "foreign_born": "source",
+    "bachelors": "source", "homeownership": "residents", "home": "source", "broadband": "source",
+    "commuters": "source", "religious_weddings": "source", "life_expectancy": "source", "life_expectancy_65": "source",
+    "oldest_old": "source", "centenarians": "source", "crime": "source", "tourist_homes": "source", "bars": "source",
+    **dict.fromkeys(("forest", "farmland", "developed", "lynx", "bear", "wolf", "imperial_eagle", "bearded_vulture"),
+                    "hexes"),
+}
+# A mean per hex of a count depends on the hex's size; the party index is not 1 for Spain by definition.
+WITHOUT = ("heritage", "museums", "food", "dishes", "beaches", "fiestas", "castles", "bullrings", "great_people",
+           "wildfires", "party")
+
+
+def interim(name: str) -> dict:
+    return json.loads((INTERIM / f"{name}.json").read_text(encoding="utf-8"))["data"]
+
+
+class HelpersTest(unittest.TestCase):
+    def test_national_rounds_and_names_its_basis(self):
+        self.assertEqual(national(0.123456, "source", 4), {"national": 0.1235, "national_basis": "source"})
+        self.assertEqual(national(None, "hexes", 2), {})
+        self.assertEqual(national(float("nan"), "hexes", 2), {})
+        with self.assertRaises(ValueError):
+            national(1.0, "people", 2)
+
+    def test_residents_mean_weights_each_municipality_by_its_residents_on_the_hexes(self):
+        geoids = ["A", "B", "C"]
+        weights = [[(0, 100.0), (1, 50.0)], [(1, 50.0)], [(2, 300.0)], []]
+        self.assertEqual(unit_residents(weights), {0: 100.0, 1: 100.0, 2: 300.0})
+        # C has no figure and does not count: (10 × 100 + 20 × 100) ÷ 200
+        self.assertEqual(residents_mean({"A": 10, "B": 20, "C": None}, geoids, weights), 15)
+        self.assertIsNone(residents_mean({}, geoids, weights))
+
+    def test_hexes_mean_is_the_plain_mean_of_the_land_hexes_with_a_value(self):
+        self.assertEqual(hexes_mean([0.2, None, 0.4, 0.9], [0, 0, 1, -1]), 0.30000000000000004)
+        self.assertIsNone(hexes_mean([None, 5], [0, -1]))
+
+
+@unittest.skipUnless((WEB / "lenses.json").exists(), "Spain's data is not built")
+class SpainLensesTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        doc = json.loads((WEB / "lenses.json").read_text(encoding="utf-8"))
+        cls.lenses = {l["id"]: l for l in doc["lenses"]}
+
+    def test_every_lens_of_the_table_has_its_basis(self):
+        for lid, basis in BASIS.items():
+            with self.subTest(lens=lid):
+                self.assertEqual(self.lenses[lid].get("national_basis"), basis)
+                self.assertIsInstance(self.lenses[lid]["national"], (int, float))
+
+    def test_count_lenses_categories_and_the_party_index_have_none(self):
+        for lid in WITHOUT:
+            self.assertNotIn("national", self.lenses[lid], lid)
+        for lid, lens in self.lenses.items():
+            if lens["format"] == "category":
+                self.assertNotIn("national", lens, lid)
+        self.assertEqual(set(BASIS) | set(WITHOUT) | {l for l, x in self.lenses.items() if x["format"] == "category"},
+                         set(self.lenses), "every lens is in the table or deliberately left out")
+
+    @unittest.skipUnless(INTERIM.exists(), "no interim data")
+    def test_source_figures_are_the_sources_national_rows(self):
+        birth, school = interim("ine_censo_nacimiento")["nation"], interim("ine_censo_formacion")["nation"]
+        self.assertEqual(self.lenses["foreign_born"]["national"], round(birth["abroad"] / birth["total"], 4))
+        self.assertEqual(self.lenses["bachelors"]["national"], round(school["higher"] / school["total"], 4))
+        self.assertEqual(self.lenses["home"]["national"], interim("mivau_valor_tasado")["spain"])
+        self.assertEqual(self.lenses["broadband"]["national"], interim("cobertura_banda_ancha")["nation"])
+        life = interim("ine_esperanza_vida")
+        self.assertEqual(self.lenses["life_expectancy"]["national"], life["nation"]["both"])
+        self.assertEqual(self.lenses["life_expectancy_65"]["national"], life["at65"]["nation"]["both"])
+        ages = interim("ine_censo_edad")["nation"]
+        self.assertEqual(self.lenses["centenarians"]["national"], round(ages["100"] / ages["total"] * 10_000, 2))
+        padron = interim("ine_padron")
+        homes = interim("ine_viviendas_turisticas")["nation"]["dwellings"]
+        self.assertAlmostEqual(self.lenses["tourist_homes"]["national"],
+                               homes * 1000 / padron["nation"][str(padron["year"])], places=2)
+
+    def test_figures_read_as_spain_does(self):
+        """The figures DECISIONS E204 quotes, as a guard against a wrong unit or a basis gone astray."""
+        expected = {"income": 15954, "poverty": 0.2025, "age": 44.0, "foreign_born": 0.2032, "bachelors": 0.3362,
+                    "home": 2355, "broadband": 0.9792, "commuters": 0.5733, "religious_weddings": 0.1614,
+                    "life_expectancy": 84.01, "life_expectancy_65": 21.87, "oldest_old": 0.156, "centenarians": 3.66}
+        for lid, v in expected.items():
+            self.assertAlmostEqual(self.lenses[lid]["national"], v, delta=abs(v) * 0.05, msg=lid)
+
+
+class HabitantesTest(unittest.TestCase):
+    owner = [0, 0, -1, 1]
+
+    def test_doc_rounds_people_and_nulls_off_land(self):
+        doc = spain_habitantes.doc([10.4, None, 3.0, 89.6], self.owner, "INE Padrón")
+        self.assertEqual(doc, {"vintage": "INE Padrón", "source": "ine_padron", "people": [10, 0, None, 90]})
+        self.assertEqual(spain_habitantes.problems(doc, self.owner, 100), [])
+
+    def test_problems(self):
+        cases = {
+            "length": ([1, 2, None], 3),
+            "negative": ([-1, 50, None, 51], 100),
+            "fraction": ([1.5, 50, None, 48], 100),
+            "land null": ([None, 50, None, 50], 100),
+            "off land": ([10, 40, 5, 45], 100),
+            "total": ([10, 10, None, 10], 100),
+        }
+        for what, (people, total) in cases.items():
+            with self.subTest(what=what):
+                self.assertTrue(spain_habitantes.problems({"people": people}, self.owner, total), what)
+
+    def test_check_reads_the_web_files_and_skips_a_map_without_them(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            web = Path(tmp)
+            self.assertEqual(spain_habitantes.check(web), [])
+            (web / "world.json").write_text(json.dumps({"owner": self.owner}))
+            (web / "nation.json").write_text(json.dumps({"nation": {"population": 100}}))
+            (web / "habitantes.json").write_text(json.dumps({"people": [10, 40, None, 50]}))
+            self.assertEqual([lv for lv, _ in spain_habitantes.check(web)], ["PASS"])
+            (web / "habitantes.json").write_text(json.dumps({"people": [10, 40, None, 30]}))
+            self.assertEqual([lv for lv, _ in spain_habitantes.check(web)], ["FAIL"])
+
+    @unittest.skipUnless((WEB / "habitantes.json").exists(), "Spain's data is not built")
+    def test_spain_file_passes(self):
+        self.assertEqual([lv for lv, _ in spain_habitantes.check(WEB)], ["PASS"])
+
+
+if __name__ == "__main__":
+    unittest.main()

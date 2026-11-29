@@ -50,6 +50,7 @@ YIELD_KEYS = ["food", "production", "gold", "science", "culture"]
 LENS_FORMATS = {"int", "usd", "eur", "pct", "float", "minutes", "years", "category"}
 LENS_SCALES = {"log", "linear"}
 HIGHER_IS = {"good", "bad", "neutral"}
+NATIONAL_BASES = ("source", "residents", "hexes", "hexes_land")  # a lens's national_basis (docs/DATA_CONTRACTS.md, DECISIONS E204)
 RESOURCE_CATEGORIES = {"energy", "mineral", "agri"}
 COLOR = re.compile(r"^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?([0-9a-fA-F]{2})?$")
 ECON_NUMBERS = ["population", "employed", "median_income", "median_rent", "home_value", "unemployment", "rent_burden", "gdp"]
@@ -550,6 +551,13 @@ def check_lenses(r: Report, doc, ctx: dict | None, source_ids: set | None) -> No
             r.fail(f"{what}: fly_to must list indices into names, on a lens with names and labels")
         if "note" in lens and not (lens["note"] is None or isinstance(lens["note"], str)):
             r.fail(f"{what}: note must be a string or null")
+        # The country's own figure (DECISIONS E204): a finite number, and how it was arrived at.
+        if "national" in lens and not is_num(lens["national"]):
+            r.fail(f"{what}: national must be a finite number, got {lens['national']!r}")
+        if "national_basis" in lens and ("national" not in lens or lens["national_basis"] not in NATIONAL_BASES):
+            r.fail(f"{what}: national_basis must be one of {list(NATIONAL_BASES)}, on a lens with national")
+        if "national_unit" in lens and ("national" not in lens or not isinstance(lens["national_unit"], str)):
+            r.fail(f"{what}: national_unit must be a string, on a lens with national")
         if lens["format"] == "category":
             _check_categories(r, what, lens)
         elif "categories" in lens:

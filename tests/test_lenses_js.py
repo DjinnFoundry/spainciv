@@ -142,6 +142,56 @@ class LensesJsTest(unittest.TestCase):
         self.assertEqual(got["hidden"], [0, 1])
         self.assertEqual(got["colors"], ["#111", "#0b0", "#888"])
 
+    def test_lens_bins_count_land_hexes_by_weight_or_subset_and_clamp_the_ends(self):
+        # 40 bins on [0, 40]: one bin per unit. Sea (owner < 0) and null are left out; beyond the domain goes to the
+        # end bins; weights count each hex's weight, cells only those hexes.
+        got = self.run_js("""(() => {
+          const lens = {domain: [0, 40], values: [0.5, 0.7, 39.9, -5, 99, null, 10.2, 3]};
+          const owner = [0, 0, 0, 1, 1, 1, 2, -1];
+          const pick = (b) => ({n: b.n, max: b.max, nz: b.counts.flatMap((c, k) => (c ? [[k, c]] : []))});
+          const log = {domain: [1, 100], scale: 'log', values: [0, 10, 100]};
+          return {plain: pick(m.lensBins(lens, owner)),
+                  weighted: pick(m.lensBins(lens, owner, {weights: [10, 1, 0, 2, 5, 7, 3, 100]})),
+                  subset: pick(m.lensBins(lens, owner, {cells: [0, 6, 7]})),
+                  none: pick(m.lensBins(lens, owner, {cells: []})),
+                  log: pick(m.lensBins(log, [0, 0, 0]))};
+        })()""")
+        self.assertEqual(got["plain"], {"n": 6, "max": 3, "nz": [[0, 3], [10, 1], [39, 2]]})
+        self.assertEqual(got["weighted"], {"n": 21, "max": 13, "nz": [[0, 13], [10, 3], [39, 5]]})
+        self.assertEqual(got["subset"], {"n": 2, "max": 1, "nz": [[0, 1], [10, 1]]})
+        self.assertEqual(got["none"], {"n": 0, "max": 1, "nz": []})
+        # A log lens's 0 is not dropped: it lies far below the domain and goes to the first bin, as it always did.
+        self.assertEqual(got["log"], {"n": 3, "max": 1, "nz": [[0, 1], [20, 1], [39, 1]]})
+
+    def test_lens_bins_count_spains_lenses_as_the_legend_always_did(self):
+        # The legend's histogram before lensBins was a closure in initLensDock; this is that loop, kept as the reference.
+        got = run_panel("""
+          const L = await import('./web/js/ui/lenses.js');
+          const { lensScale } = await import('./web/js/world.js');
+          const old = (lens) => {
+            const counts = new Array(40).fill(0), t = lensScale(lens);
+            let n = 0;
+            for (let i = 0; i < lens.values.length; i++) {
+              const v = lens.values[i];
+              if (v == null || w.raw.owner[i] < 0) continue;
+              const tv = t(v);
+              if (!Number.isFinite(tv)) continue;
+              counts[Math.max(0, Math.min(39, Math.floor(tv * 40)))]++;
+              n++;
+            }
+            return { counts, n, max: Math.max(1, ...counts) };
+          };
+          const cont = lensFile.lenses.filter((l) => l.domain && !L.isCategorical(l) && Array.isArray(l.values));
+          out({ checked: cont.length,
+                differ: cont.filter((l) => JSON.stringify(L.lensBins(l, w.raw.owner)) !== JSON.stringify(old(l))).map((l) => l.id) });
+        """, PRELUDE + SPAIN)
+        self.assertGreater(got["checked"], 20)
+        self.assertEqual(got["differ"], [])
+
+    def test_ramp_position_clamps_and_says_which_side(self):
+        got = self.run_js("[5, -1, 12].map((v) => m.rampPosition({domain: [0, 10]}, v))")
+        self.assertEqual(got, [{"t": 0.5, "side": 0}, {"t": 0, "side": -1}, {"t": 1, "side": 1}])
+
     def test_a_quick_chip_without_an_svg_has_its_emoji_and_its_name_in_the_title(self):
         # When the row would not fit only the glyph shows (style.css .icons): the chip keeps the emoji glyph() writes
         # and a title, from which the browser names an icon-only button.

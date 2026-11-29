@@ -33,6 +33,7 @@ from ..core.store import load_interim, load_interim_payload
 from ..sources.es.fiestas import split_year
 from .cities import nearest_land
 from .spain_named import named_counts, shore_cell
+from .spain_national import national
 
 FIESTA_REQUIRES = ["fiestas_interes_turistico", "fiestas_autonomicas", "ine_viviendas_turisticas", "osm_bares"]
 FIESTA_FILE = "fiestas"  # the calendar: every fiesta with its dates (fiestas.json)
@@ -256,6 +257,7 @@ def fiesta_lenses(world: dict, proj, grid: HexGrid, municipalities: list[dict], 
           f"{len(codes)} bars ({outside} outside every municipal outline); tourist dwellings {homes['period']}")
 
     period = f"{homes['period'][5:]}/{homes['period'][:4]}"
+    residents = sum(p for p in pops if p)  # Spain's Padrón: its municipalities added up
     calendar = fiesta_calendar(fiestas, cells, f"{state['vintage']}; {regional['vintage']}")
     return [
         {"id": "tourist_homes", "group": "life", "name": tr("Viviendas turísticas", "Tourist dwellings"),
@@ -272,7 +274,7 @@ def fiesta_lenses(world: dict, proj, grid: HexGrid, municipalities: list[dict], 
              "platforms and matches to the Cadastre (experimental statistic, {period}), over the Padrón residents "
              "({year}). In a hex, the population-weighted mean of its municipalities.",
          ).format(n=homes["nation"]["dwellings"], period=period, year=str(padron_year)),
-         "values": per_inhabitant(home_totals)},
+         "values": per_inhabitant(home_totals), **national(homes["nation"]["dwellings"] * PER / residents, "source", 2)},
         fiestas_lens(fiestas, cells, owner),
         {"id": "bars", "group": "food", "name": tr("Bares", "Bars"), "icon": "l-bars", "emoji": "🍺",
          "unit": tr("bares y pubs por 1.000 habitantes", "bars and pubs per 1,000 inhabitants"), "format": "float",
@@ -288,7 +290,7 @@ def fiesta_lenses(world: dict, proj, grid: HexGrid, municipalities: list[dict], 
              "municipalities. Volunteers map them and coverage is very uneven: cities and tourist coasts are far "
              "better mapped than villages, where a zero can be an unmapped bar.",
          ).format(n=len(codes)),
-         "values": per_inhabitant(bar_totals)},
+         "values": per_inhabitant(bar_totals), **national(len(codes) * PER / residents, "source", 2)},
         {"id": "party", "group": "food", "name": tr("Índice de fiesta", "Party index"), "icon": "l-party", "emoji": "💃",
          "unit": tr("veces lo habitual en España", "times Spain's usual"), "format": "float", "scale": "log",
          "higher_is": "neutral", "domain": [1, 4], "ramp": ["#1a1030", "#47206a", "#8a2c8c", "#d0477a", "#f6894f", "#ffd86b"],

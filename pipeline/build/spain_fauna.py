@@ -29,6 +29,7 @@ from ..core.store import load_interim
 from ..countries import active
 from ..sources.es.especies import SPECIES
 from ..sources.es.provinces import COMMUNITY_NAMES, COMMUNITY_OF
+from .spain_national import hexes_mean, national
 from .world import hex_lattice
 
 SOURCES = ["bdn_especies", "miteco_censos_fauna"]
@@ -62,6 +63,8 @@ ARTICLES = {"art17": tr("art. 17 de la Directiva de Hábitats", "Habitats Direct
             "art12": tr("art. 12 de la Directiva de Aves, área de cría", "Birds Directive, Art. 12, breeding range")}
 CENSUS_UNITS = {"individuals": tr("ejemplares", "individuals"), "packs": tr("manadas", "packs")}
 UNIT = tr("del hexágono en cuadrículas con la especie", "of the hex in squares where it was reported")
+# Spain's figure (the mean of the hexes) is a share of the land, not of one hex.
+NATIONAL_UNIT = tr("del territorio en cuadrículas con la especie", "of the land in squares where it was reported")
 SCALE_TEXT = tr("Escala fija de 0 a 100 %", "Fixed scale from 0 to 100%")
 NOTE = tr("Cuadrículas de 10 km notificadas a la UE para {first}-{last} ({article}).{census} Una cuadrícula vacía no "
           "prueba que la especie no esté.",
@@ -224,8 +227,8 @@ def lenses(world: dict, proj, grid: HexGrid, municipalities: list[dict], laea=No
             raise RuntimeError(f"{name}: {len(unmatched)} of {len(cells)} squares touch no land hex: is the cell lookup "
                                f"still EPSG:3035?")
         values = shares(codes, points, cells, len(owner))
-        out.append(fauna_lens(name, {**sp, "points": points}, data["period"], values, censuses.get(name),
-                              reached(codes, cells)))
+        out.append({**fauna_lens(name, {**sp, "points": points}, data["period"], values, censuses.get(name),
+                                 reached(codes, cells)), **national(hexes_mean(values, owner), "hexes", 4), "national_unit": NATIONAL_UNIT})
     return out
 
 

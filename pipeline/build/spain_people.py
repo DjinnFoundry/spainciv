@@ -22,6 +22,7 @@ from __future__ import annotations
 from ..core.lang import tr
 from ..core.store import load_interim_payload
 from .lenses import COUNTY_LENSES, _spread
+from .spain_national import national, residents_mean
 
 REQUIRES = ["ine_adrh_indicadores", "ine_censo_nacimiento", "ine_censo_formacion", "ine_censo2021_indicadores",
             "mivau_valor_tasado"]
@@ -41,12 +42,15 @@ def tenure_share(rec: dict | None) -> float | None:
 
 
 def municipal_lens(lens_id: str, by_code: dict[str, float | None], geoids: list[str], weights: list, digits: int,
-                   **texts) -> dict:
+                   spain: float | None = None, **texts) -> dict:
     """A lens with the US lens `lens_id`'s look and Spain's `texts` (name, unit, source, description): the municipal
-    values `by_code` (INE code → value) averaged over each hex's municipalities, weighted by population."""
+    values `by_code` (INE code → value) averaged over each hex's municipalities, weighted by population. Spain's
+    figure is `spain`, the source's own (spain_national); without it, the mean per resident of the municipalities."""
     meta = COUNTY_LENSES[lens_id][1]
+    spain_keys = national(spain, "source", digits) if spain is not None \
+        else national(residents_mean(by_code, geoids, weights), "residents", digits)
     return {"id": lens_id, **{k: meta[k] for k in SHARED}, **texts,
-            "values": _spread(weights, [by_code.get(g) for g in geoids], digits)}
+            "values": _spread(weights, [by_code.get(g) for g in geoids], digits), **spain_keys}
 
 
 def people_lenses(geoids: list[str], weights: list) -> list[dict]:
@@ -89,6 +93,7 @@ def people_lenses(geoids: list[str], weights: list) -> list[dict]:
             ).format(year=str(adrh_year["mean_age"]))),
         municipal_lens(
             "foreign_born", {c: share(r, "abroad") for c, r in birth["municipalities"].items()}, geoids, weights, 4,
+            spain=share(birth["nation"], "abroad"),
             name=tr("Nacidos en el extranjero", "Born abroad"), source="ine_censo_nacimiento",
             unit=tr("residentes nacidos fuera de España", "residents born outside Spain"),
             description=tr(
@@ -102,6 +107,7 @@ def people_lenses(geoids: list[str], weights: list) -> list[dict]:
             ).format(year=str(birth["year"]))),
         municipal_lens(
             "bachelors", {c: share(r, "higher") for c, r in school["municipalities"].items()}, geoids, weights, 4,
+            spain=share(school["nation"], "higher"),
             name=tr("Estudios superiores", "Higher education"), source="ine_censo_formacion",
             unit=tr("población de 15 años o más con estudios superiores", "population aged 15+ with higher education"),
             description=tr(
@@ -132,7 +138,7 @@ def people_lenses(geoids: list[str], weights: list) -> list[dict]:
                 "municipalities have no figure: INE does not publish their sections (statistical confidentiality).",
             ).format(year=str(census["year"]))),
         {**municipal_lens(
-            "home", {g: value["provinces"].get(g[:2]) for g in geoids}, geoids, weights, 0,
+            "home", {g: value["provinces"].get(g[:2]) for g in geoids}, geoids, weights, 0, spain=value["spain"],
             name=tr("Valor de la vivienda", "Home value"), source="mivau_valor_tasado",
             unit=tr("valor tasado de la vivienda libre, €/m²", "appraised value of free-market housing, €/m²"),
             description=tr(

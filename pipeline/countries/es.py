@@ -77,6 +77,7 @@ COUNTRY = Country(
         based_on=tr("Basado en {usaciv}, de Andrej Karpathy (MIT)", "Based on {usaciv} by Andrej Karpathy (MIT)"),
         game=True,
         sunset=True,
+        compare=True,
         # The fog of war counts what is explored by autonomous community (their provinces are the map's regions).
         explore=tuple((COMMUNITY_NAMES[code], tuple(provs)) for code, (_, provs) in COMMUNITIES.items()),
     ),

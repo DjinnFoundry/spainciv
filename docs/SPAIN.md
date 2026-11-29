@@ -38,6 +38,20 @@ is left in the Spanish data and no Spanish one in the English view, and that the
 the United States. A new interface string goes into `es`, `en` and, if its English is about the US, `en-ES`; a new
 Spanish source gets its Almanac entry in `texts_es.SOURCES`; a new builder text is a `tr()`.
 
+## Legend
+
+Spain's lens legend compares (`web/js/ext/compare`, on because `Page.compare` is set; DECISIONS A63). Hovering a hex
+puts a tick on the histogram at its value and a line under it: its value and the share of hexes strictly below it,
+rounded down («el valor más alto» or «el valor más bajo» at the ends, the number of hexes below under 1 %), plus the
+share with the same value when that is 10 % or more. A lens with Spain's own figure (`national`, E204) has a dashed
+«ES» tick and a line saying how the figure was made: the source's own, the mean per resident of the municipalities
+with a figure, the mean of the hexes, or the residents of the hexes over their land. «Por habitante» counts residents
+instead of hexes (`habitantes.json`, loaded on first use; E205) and is remembered per browser once the file is in. A
+selected province, from a click or a link, draws its bars as an outline over Spain's, scaled to its own tallest bar;
+Ceuta and Melilla (one hex each) get only the line. On a categorical lens the hovered hex's swatch is outlined and
+the line gives its category's share. Phones have no hover, and a selected province's sheet covers the legend, so on a
+phone the legend shows Spain's line and the button only: the hover line and the province outline are desktop-only.
+
 ## Sources
 
 | Source id | Publisher | Licence | Used for |
@@ -95,7 +109,7 @@ Spanish source gets its Almanac entry in `texts_es.SOURCES`; a new builder text 
 | `serpavi` | Ministerio de Vivienda, SERPAVI 2011-2024 (rents declared in IRPF, XLSX) | Public-sector information, reuse citing the source (Ley 37/2007) | Monthly rent: median rent of the whole dwelling, flats and houses and an area's municipalities combined as a lease-weighted mean of medians; rent ÷ income |
 | `cobertura_banda_ancha` | Ministerio para la Transformación Digital: broadband coverage 2021-2025 by municipality (XLSX) | Public-sector information, reuse citing the source (Ley 37/2007) | Broadband lens: households covered at 100 Mbps or more under peak demand, June 2025 (coverage, not subscriptions) |
 | `ine_censo_lugar_trabajo` | INE tables 69968 and 69987 (Annual Population Census, employed by place of work: Spain, provinces, 151 main cities) | CC BY 4.0, citing INE | Commuting lens: employed who work in another municipality ÷ employed with a known workplace; other municipalities take the rest of their province |
-| `ine_esperanza_vida` | INE tables 1485 and 30687 (life expectancy at birth: provinces, 155 municipalities), 1486 and 30688 (at 65, both sexes, men and women: the same), 1415 (at 65, Spain) and 1449 (at 65, autonomous communities) | CC BY 4.0, citing INE | Life expectancy lenses at birth and at 65 (2024, the latest year every table shares, communities included); municipalities without their own figure take their province's; the communities (their latest year, 2025) only on the Unciv page |
+| `ine_esperanza_vida` | INE tables 1485 and 30687 (life expectancy at birth: provinces, 155 municipalities), 1414 (at birth, Spain), 1486 and 30688 (at 65, both sexes, men and women: the same), 1415 (at 65, Spain) and 1449 (at 65, autonomous communities) | CC BY 4.0, citing INE | Life expectancy lenses at birth and at 65 (2024, the latest year every table shares, communities included); municipalities without their own figure take their province's; the communities (their latest year, 2025) only on the Unciv page |
 | `ine_censo_edad` | INE table 65034 (Annual Population Census, population by sex and five-year age group, 1 January 2026, provisional), read in a stream (about 2 GB with census sections), checked against table 1488 (share of the population over each age, by province) | CC BY 4.0, citing INE | Longevity lenses (E107, E108): oldest old (85+ ÷ 65+) and centenarians per 10,000, each smoothed towards Spain's figure, longevity zones; the Unciv longevity trait (E110) |
 | `ine_matrimonios` | INE tables 77172 and 37645 (MNP marriages by form of celebration: provinces, 150 main municipalities) | CC BY 4.0, citing INE | Religious weddings lens: religious ÷ all marriages (2025), by residence; other municipalities take the rest of their province |
 | `effis_incendios` | EC JRC, EFFIS (Copernicus EMS) burnt-area perimeters 2016-2025, WFS, with each fire's start month (`FIREDATE`) | CC BY 4.0 | Wildfires lens: hectares burnt per hex, each fire's area shared among the hexes it covers; the Unciv fire season: the fires of 500 ha or more per tile class |

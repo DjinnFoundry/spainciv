@@ -110,7 +110,8 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(h.config, {"lang": "es", "site_url": es.site_url, "data_credit": page.data_credit, "notices": list(page.notices),
                                     "explore": groups(page), "play": "jugar.html", "langs": {"es": "es-ES", "en": "en-IE"}, "texts": {"en": english},
                                     "data": sorted(p.stem for p in es.web_data_dir.glob("*.json") if "." not in p.stem),
-                                    "game": True, "sunset": True})
+                                    "game": True, "sunset": True, "compare": True})
+        self.assertIn("habitantes", h.config["data"])  # the comparative legend's residents, loaded lazily
         self.assertIn("lenses", h.config["data"])
         self.assertNotIn("lenses.en", h.config["data"])
         self.assertIn("trade", h.config["data"])  # Spain's trade routes (EPTMC), so the Map menu offers them
@@ -131,6 +132,7 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(Head(html).config["data_credit"], "</script>x")
         self.assertNotIn("game", Head(html).config)  # the daily game, the sun lens and the fog of war are the page's choice
         self.assertNotIn("sunset", Head(html).config)
+        self.assertNotIn("compare", Head(html).config)
         self.assertNotIn("explore", Head(html).config)
 
     def test_a_changed_template_fails_loudly(self):
