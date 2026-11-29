@@ -235,7 +235,8 @@ Produced by `pipeline/build/lenses.py`.
     "values": [number|null],       // per cell; null on non-US cells
     "note": "...",                 // optional: a short caveat the legend always shows (e.g. what a count does not measure)
     "national": 3.66,              // optional: the country's value of the measure, in the lens's units
-    "national_basis": "source"     // optional (default "source"): how it was arrived at, "source|residents|hexes"
+    "national_basis": "source",    // optional (default "source"): how it was arrived at, "source|residents|hexes|hexes_land"
+    "national_unit": "..."         // optional: the unit of `national` when the lens's unit speaks of one hex
   }]
 }
 ```
@@ -244,8 +245,11 @@ Produced by `pipeline/build/lenses.py`.
 units, which the comparative legend marks on the histogram (`web/js/ext/compare`), and `national_basis` says how it was
 arrived at: `source`, the source's national row or the country's total over its total; `residents`, the mean per
 resident of the municipalities with a figure, weighted as the lens weights them; `hexes`, the plain mean of the land
-hexes. Count lenses and categorical lenses have none. `check` fails a `national` that is not a finite number, and a
-`national_basis` that is not one of the three or sits on a lens without `national`.
+hexes; `hexes_land`, the people on the hexes over the land of those hexes (density: the grid's land, not the country's
+published area). `national_unit` replaces the lens's `unit` next to that figure where the unit speaks of one hex (the
+wildlife lenses: "del territorio" for "del hexágono"). Count lenses and categorical lenses have none. `check` fails a
+`national` that is not a finite number, a `national_basis` that is not one of the four or sits on a lens without
+`national`, and a `national_unit` that is not a string or sits on a lens without `national`.
 
 **Categorical lenses** (`"format": "category"`): each value is an integer index into `categories` (or null);
 `"categories": [{"id": "catholic", "name": "Catholic", "color": "#…", "description"?: "…"}]` (≥ 2), `ramp` = the
@@ -1189,9 +1193,9 @@ when renaming a field in those files.
 shows until it is called): `weights` (per cell, or null: the histogram counts what each hex weighs instead of one per
 hex), `marks` (`[{id: "here", cell} | {id: "nation", v, label}]`: a tick at that hex's value, read from the lens when
 the legend draws, or at a value; on a categorical legend a `here` mark outlines the hex's swatch, `.lg-cat.here`),
-`subset` (`{cells, label}`: those hexes' bars drawn as an outline, scaled to their own
-maximum) and `slot(el, lens)` (called after each legend render with a `.lg-cmp` box under the scale, created only while
-a slot is set). Keys merge; a new lens clears `marks` and `subset` and keeps `weights`. `lensBins(lens, owner, {weights,
+`subset` (`{cells}`: those hexes' bars drawn as an outline, scaled to their own maximum) and `slot(el, lens)` (called
+after each legend render with a `.lg-cmp` box under the scale; that box and the marks' layer `.lg-marks` exist only while
+a slot is set, so a page without the extension has the legend it always had). Keys merge; a new lens clears `marks` and `subset` and keeps `weights`. `lensBins(lens, owner, {weights,
 cells})` (ui/lenses.js) is the histogram itself: `{counts, n, max}` over 40 bins.
 Such a lens can hold minutes: `format: "clock"` shows them as a time of day ("22:01") and `format: "duration"` as hours
 and minutes ("15 h 24 min"), in the tooltip, the legend's ticks and the Almanac; `note` is a line under the legend's
