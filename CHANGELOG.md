@@ -56,6 +56,22 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   contorno sobre las de España. En las lentes de categorías se marca la del hexágono y lo que pesa («Solo castellano ·
   78 % de los hexágonos»). En el móvil no hay pase del ratón y la ficha de la provincia tapa la leyenda: la línea del
   hexágono y el contorno son solo de escritorio. El mapa de EE. UU. no cambia (E204, E205, A63, A68, F77).
+- Grupo de lentes **Hacienda pública**, detrás de Prosperidad, con cinco lentes por municipio. **IRPF por
+  declaración** (cuota resultante de la autoliquidación del ejercicio 2024 ÷ declaraciones; territorio de régimen
+  fiscal común, sin el País Vasco ni Navarra y con los no residentes, 5.395 €) e **IRPF sobre la renta bruta**
+  (16,2 %), de la estadística por municipios de la AEAT: los 2.912 municipios de más de 1.000
+  habitantes con su cifra y los demás con la del grupo de su provincia; el País Vasco y Navarra quedan en blanco con el
+  motivo escrito, porque allí el impuesto lo gestionan las haciendas forales. **Gasto del ayuntamiento** e **Impuestos
+  y tasas locales** por habitante, de las liquidaciones de 2024 de Hacienda (CONPREL), para los 6.855 ayuntamientos que
+  la enviaron; y **Deuda del ayuntamiento** por habitante a 31 de diciembre de 2025, de los 8.132 (España, 330 €). El
+  tooltip da una línea por municipio, en euros enteros. El consejero de Economía suma un apartado «Hacienda», después
+  de las fuentes del PIB: fichas de España, tabla por provincia en euros o en porcentaje (IRPF sobre la renta bruta y
+  parte de los habitantes que cubren las liquidaciones) y el gasto por áreas de España o de la provincia pulsada
+  (E136–E140, F55–F57). lenses.json crece 0,69 MB (63 kB comprimido) y lenses.en.json 50 kB (2 kB): las líneas del
+  tooltip van en `hacienda_irpf.json` (66 kB comprimido) y `hacienda_municipios.json` (172 kB), que se piden al abrir
+  una de estas lentes (A46), y `hacienda.json` (20 kB) al abrir el consejero.
+- `core/mdb.py` lee bases de Access 2007 (.accdb) y comprueba que lee todas las filas de cada tabla; `core/fetch`
+  descarga muchos ficheros por una sola conexión, para la sede de la AEAT (A44, A45).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en

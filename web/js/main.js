@@ -4,7 +4,7 @@ import * as mapRender from "./render/map.js";
 import { drawBanners } from "./render/banners.js";
 import { renderTopbar } from "./ui/topbar.js";
 import { showCellTooltip, showCityTooltip, showHtmlTooltip, hideTooltip } from "./ui/tooltip.js";
-import { initLensDock, formatLensValue, lensValueAt, namesFrom } from "./ui/lenses.js";
+import { initLensDock, formatLensValue, lensValueAt, namesFile, namesFrom } from "./ui/lenses.js";
 import { openCityPanel, closeCityPanel } from "./ui/cityPanel.js";
 import { openStatePanel } from "./ui/statePanel.js";
 import { installSheetSwipe } from "./ui/infoPanel.js";
@@ -624,13 +624,15 @@ async function main() {
     if (changed) events.emit("lens", lens);
   }
 
-  // The names of a names_from lens arrive with its data file; every lens naming from the same file shares them.
+  // The names of a names_from or places_from lens arrive with its data file; every lens naming from the same file
+  // shares them.
   function loadNames(lens) {
-    if (!lens?.names_from || lens.names) return;
-    loadData(lens.names_from).then((doc) => {
+    const file = namesFile(lens);
+    if (!file || lens.names) return;
+    loadData(file).then((doc) => {
       if (!doc) return;
       const named = namesFrom(doc, w.grid.size);
-      for (const l of lensFile.lenses) if (l.names_from === lens.names_from) Object.assign(l, named);
+      for (const l of lensFile.lenses) if (namesFile(l) === file) Object.assign(l, named);
     });
   }
 

@@ -21,12 +21,11 @@ from __future__ import annotations
 import json
 import re
 import urllib.parse
-import zipfile
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 from ...core.fetch import read_manifest
-from ...core.mdb import Jet4
+from ...core.mdb import from_zip
 from ...core.source import Source, SourceInfo
 
 BOLETIN = "https://www.miteco.gob.es/es/agua/temas/evaluacion-de-los-recursos-hidricos/boletin-hidrologico.html"
@@ -241,20 +240,7 @@ class BoletinHidrologico(Source):
 
     def mdb(self):
         """The database, extracted from the cached zip the first time (and again whenever the zip changes)."""
-        sha = read_manifest(self.id)[ZIP_FILE]["sha256"]
-        mdb, stamp = self.raw_dir / MDB_FILE, self.raw_dir / f"{MDB_FILE}.sha256"
-        if not mdb.exists() or not stamp.exists() or stamp.read_text().strip() != sha:
-            with zipfile.ZipFile(self.raw_dir / ZIP_FILE) as z:
-                names = [n for n in z.namelist() if n.lower().endswith(".mdb")]
-                if len(names) != 1:
-                    raise ValueError(f"{ZIP_FILE}: {len(names)} .mdb members, expected one")
-                tmp = mdb.with_name(mdb.name + ".part")
-                with z.open(names[0]) as src, open(tmp, "wb") as dst:
-                    while chunk := src.read(1 << 20):
-                        dst.write(chunk)
-                tmp.replace(mdb)
-            stamp.write_text(sha)
-        return Jet4(mdb)
+        return from_zip(self.raw_dir / ZIP_FILE, self.raw_dir / MDB_FILE, read_manifest(self.id)[ZIP_FILE]["sha256"])
 
     def process(self):
         with self.mdb() as db:

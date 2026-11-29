@@ -322,7 +322,8 @@ class SpanishDataTest(unittest.TestCase):
              "national_basis",  # lenses.json: source | residents | hexes | hexes_land (DECISIONS E204)
              "locale", "currency", "measure",  # trade.json: "tons"
              "map", "natural_wonders",  # unciv.json: the Unciv map and wonder, in the game's own (English) identifiers
-             "bare", "start_bias", "resource", "seat"}  # the bare map like the map; a nation's Unciv terrain, resource, seat
+             "bare", "start_bias", "resource", "seat",  # the bare map like the map; a nation's Unciv terrain, resource, seat
+             "places_from"}  # a lens's data file of tooltip lines (hacienda_municipios)
     # (file, key) whose values are codes in that file only: unciv.json's fire-season tile classes, Unciv's filters.
     FILE_CODES = {("unciv.json", "class")}
     CODE_VALUES = {"workers", "usd", "eur"}  # nation.json yields[].unit
@@ -448,6 +449,9 @@ class EnglishDataTest(unittest.TestCase):
         ("resources.json", ".items[].detail"): [re.compile(r"(?<=including ).+?(?= \()"), re.compile(r"^[^;]+; [^;]+;")],
         ("military.json", ".components[].name"): [re.compile(r"\([^()]+\)$")],  # the branch's official Spanish name
         ("unciv.json", ".summary.nations[].leader"): [re.compile(r"Junta de Comunidades")],  # Castilla-La Mancha's institution
+        # the public finance lenses' tooltip lines open with the municipality's name as the Padrón writes it
+        ("hacienda_irpf.json", ".names[]"): [re.compile(r"^.+?(?=: )")],
+        ("hacienda_municipios.json", ".names[]"): [re.compile(r"^.+?(?=, € per inh\.)")],
     }
     # An id made from a name ("base-aerea-de-zaragoza-ea", military.json), never shown.
     SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)+$")
@@ -486,6 +490,9 @@ class EnglishDataTest(unittest.TestCase):
                    r"Sistema Estatal de Referencia del Precio del Alquiler de Vivienda|datos\.gob\.es|Sierra de Guadarrama|"
                    r"Banco de Datos de la Naturaleza|Inventario Español del Patrimonio Natural y de la Biodiversidad|"
                    r"Inventario Español de Especies Terrestres|"
+                   r"Estadística de los declarantes del IRPF por municipios|Deuda viva de las Entidades Locales|"
+                   r"liquidaciones de los presupuestos de las entidades locales|Banco de España|"
+                   r"Inventario de Entes del Sector Público Local|"
                    # the two names the Ministry maps that the EU register no longer has (DECISIONS E64)
                    r"Aceite de la Comunitat Valenciana|Carne Morucha de Salamanca)\b",
                    re.I),

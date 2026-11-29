@@ -180,7 +180,8 @@ _VINTAGE_WORDS = [("(population ", "(población "), ("1 arc-minute", "1 minuto d
                   (" (final)", " (datos definitivos)"), (" (provisional)", " (datos provisionales)"),
                   ("(2017 areas)", "(zonas de 2017)"), ("; visitors ", "; visitantes "),
                   (", students ", ", matriculados "), ("(Canary Islands)", "(Canarias)"),
-                  ("(AEMET CSVs of ", "(CSV de AEMET del "), ("Timetable of ", "Horario del "), ("; files of ", "; ficheros del ")]
+                  ("(AEMET CSVs of ", "(CSV de AEMET del "), ("Timetable of ", "Horario del "), ("; files of ", "; ficheros del "),
+                  ("income tax by municipality", "IRPF por municipios"), ("outstanding debt", "deuda viva")]
 
 
 # The few vintages a Spanish source writes in Spanish, and their English.
@@ -874,6 +875,45 @@ SOURCES = {
         "y «mul», y el código INE del municipio en que están. Lo editan voluntarios: unas costas están mucho mejor "
         "cubiertas que otras.",
         "used_for": ["Lente de Bandera Azul: la posición de cada playa"],
+    },
+    "aeat_irpf_municipios": {
+        "title": "Estadística de los declarantes del IRPF por municipios 2024: declaraciones, renta bruta y cuota del "
+        "impuesto por municipio",
+        "license": "Reutilización de la información de la AEAT en la modalidad general, sin condiciones específicas (Real "
+        "Decreto 1495/2011, art. 8.1): citar a la AEAT, conservar la fecha de actualización, no desnaturalizar los "
+        "datos y no sugerir que la AEAT avala este mapa",
+        "description": "Las declaraciones del IRPF del ejercicio 2024 en el territorio de régimen fiscal común (todas las "
+        "provincias salvo las del País Vasco y Navarra, con Ceuta y Melilla): número de declaraciones y de titulares, "
+        "habitantes, renta bruta y cuota resultante de la autoliquidación (parte estatal y autonómica juntas), de "
+        "España, cada provincia, cada municipio de más de 1.000 habitantes y, por provincia, el grupo de los menores. "
+        "Las celdas bajo secreto estadístico se dejan fuera.",
+        "used_for": ["Lente de IRPF por declaración", "Lente de IRPF sobre la renta bruta",
+                     "Consejero de Economía, apartado de Hacienda"],
+    },
+    "conprel_liquidaciones": {
+        "title": "CONPREL, liquidaciones de los presupuestos de las entidades locales 2024: gasto e ingreso "
+        "consolidados de cada ayuntamiento que rindió cuentas",
+        "license": "Información del sector público, reutilizable citando «Origen de los datos: Ministerio de Hacienda» "
+        "y la fecha de actualización (Ley 37/2007; aviso legal de hacienda.gob.es)",
+        "description": "El presupuesto liquidado de 2024 de cada entidad local que envió sus cuentas al ministerio, "
+        "consolidado (el ayuntamiento con sus organismos autónomos): obligaciones reconocidas (gasto) y derechos "
+        "reconocidos (ingreso) netos por capítulo económico, y gasto por área (deuda pública, servicios públicos "
+        "básicos, protección y promoción social, bienes públicos de carácter preferente, actuaciones de carácter "
+        "económico y de carácter general). Son sumas de las entidades que informan; las tablas nacionales del "
+        "ministerio las elevan a toda la población y dan más.",
+        "used_for": ["Lente de gasto del ayuntamiento", "Lente de impuestos y tasas locales",
+                     "Consejero de Economía, apartado de Hacienda"],
+    },
+    "deuda_viva_ayuntamientos": {
+        "title": "Deuda viva de las Entidades Locales: la de cada ayuntamiento a 31 de diciembre de 2025",
+        "license": "Información del sector público, reutilizable citando «Origen de los datos: Ministerio de Hacienda» "
+        "y la fecha de actualización (Ley 37/2007; aviso legal de hacienda.gob.es)",
+        "description": "La deuda viva de cada ayuntamiento (también los del País Vasco y Navarra) a fin de año, en "
+        "términos del Protocolo de Déficit Excesivo, con los datos de la Central de Información de Riesgos del Banco "
+        "de España cruzados con el Inventario de Entes del Sector Público Local; quedan fuera los entes dependientes "
+        "clasificados como sociedades no financieras. Una diferencia de conciliación con el Banco de España se da "
+        "aparte.",
+        "used_for": ["Lente de deuda del ayuntamiento", "Consejero de Economía, apartado de Hacienda"],
     },
 }
 

@@ -299,5 +299,91 @@ class FetchTest(unittest.TestCase):
         self.assertFalse(fetch._retryable(KeyboardInterrupt()))
 
 
+class KeptAliveHandler(Handler):
+    """Handler over HTTP/1.1, counting the connections it is opened on (Handler answers HTTP/1.0: one per request)."""
+    protocol_version = "HTTP/1.1"
+    connections = 0
+
+    def setup(self):
+        KeptAliveHandler.connections += 1
+        super().setup()
+
+
+class DownloadManyTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), KeptAliveHandler)
+        cls.base = f"http://127.0.0.1:{cls.server.server_address[1]}"
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def setUp(self):
+        Handler.hits.clear()
+        KeptAliveHandler.connections = 0
+        self.tmp = tempfile.TemporaryDirectory()
+        self.raw = Path(self.tmp.name)
+        for p in (mock.patch.object(fetch, "RAW", self.raw), mock.patch.object(fetch, "BACKOFF", 0.0),
+                  mock.patch.object(fetch, "OFFLINE", False), mock.patch("builtins.print")):
+            p.start()
+            self.addCleanup(p.stop)
+        self.addCleanup(self.tmp.cleanup)
+
+    def _many(self, items, **kw):
+        return fetch.download_many("src", [(self.base + path, rel) for path, rel in items], timeout=5, **kw)
+
+    def test_one_connection_for_the_batch_and_the_manifest_of_download(self):
+        paths = self._many([("/ok", "a/1.csv"), ("/dated", "a/2.csv"), ("/ok", "b.csv")])
+        self.assertEqual(paths, [self.raw / "src" / r for r in ("a/1.csv", "a/2.csv", "b.csv")])
+        self.assertTrue(all(p.read_bytes() == BODY for p in paths))
+        self.assertEqual(KeptAliveHandler.connections, 1)
+        m = fetch.read_manifest("src")
+        self.assertEqual(sorted(m), ["a/1.csv", "a/2.csv", "b.csv"])
+        self.assertEqual(m["a/1.csv"]["sha256"], hashlib.sha256(BODY).hexdigest())
+        self.assertEqual(m["a/1.csv"]["bytes"], len(BODY))
+        self.assertEqual(m["a/1.csv"]["url"], self.base + "/ok")
+        self.assertEqual(m["a/2.csv"]["last_modified"], "Mon, 16 Nov 2026 11:05:08 GMT")
+        self.assertNotIn("last_modified", m["b.csv"])
+
+    def test_cached_files_are_skipped_and_force_refetches(self):
+        self._many([("/ok", "a.csv")])
+        self._many([("/ok", "a.csv"), ("/ok", "b.csv")])
+        self.assertEqual(Handler.hits["/ok"], 2)
+        self._many([("/ok", "a.csv")], force=True)
+        self.assertEqual(Handler.hits["/ok"], 3)
+
+    def test_transient_errors_and_dropped_connections_are_retried(self):
+        self._many([("/flaky", "f.csv"), ("/short-once", "s.csv"), ("/busy", "b.csv")])
+        self.assertEqual((Handler.hits["/flaky"], Handler.hits["/short-once"]), (3, 2))
+        self.assertEqual((self.raw / "src" / "s.csv").read_bytes(), BODY)
+
+    def test_a_4xx_raises_and_keeps_what_was_fetched(self):
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            self._many([("/ok", "a.csv"), ("/missing", "m.csv")])
+        cm.exception.close()
+        self.assertEqual(Handler.hits["/missing"], 1)
+        self.assertEqual(sorted(fetch.read_manifest("src")), ["a.csv"])  # flushed although the batch failed
+        self.assertFalse((self.raw / "src" / "m.csv").exists())
+
+    def test_gives_up_after_retries(self):
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            self._many([("/down", "d.csv")])
+        cm.exception.close()
+        self.assertEqual(Handler.hits["/down"], fetch.RETRIES)
+        self.assertEqual(list((self.raw / "src").glob("*.part")), [])
+
+    def test_offline_and_one_server_per_batch(self):
+        self._many([("/ok", "a.csv")])
+        with mock.patch.object(fetch, "OFFLINE", True):
+            self.assertEqual(self._many([("/ok", "a.csv")]), [self.raw / "src" / "a.csv"])
+            with self.assertRaises(fetch.OfflineError):
+                self._many([("/ok", "b.csv")])
+        with self.assertRaises(ValueError):
+            fetch.download_many("src", [(self.base + "/ok", "x"), ("https://example.org/ok", "y")])
+
+
 if __name__ == "__main__":
     unittest.main()

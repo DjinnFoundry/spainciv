@@ -35,7 +35,8 @@ export function formatLensValue(lens, v) {
   if (v == null || !Number.isFinite(v)) return lens.null_label ?? t("core.lens.noData");
   switch (lens.format) {
     case "category": return lens.categories?.[Math.round(v)]?.name ?? t("core.lens.noData");
-    case "usd": case "eur": return money(v);
+    // `decimals: 0`: whole units, never abbreviated ("1049 €", not "1 mil €").
+    case "usd": case "eur": return lens.decimals === 0 ? dollars(v) : money(v);
     case "pct": return pct(v, lens.decimals ?? (v < 0.1 ? 1 : 0)) + (lens.unit_in_value && lens.unit ? " " + lens.unit : "");
     // A change, with its sign ("+14,5 %", "−8,1 %"); no change is "0,0 %", which a legend tick shortens to "0 %".
     case "signed_pct": return Math.abs(v) < 1e-9 ? pct(0, lens.decimals ?? 1) : signedPct(v, lens.decimals ?? 1);
@@ -67,7 +68,12 @@ const durationTick = (v) => (v < 60 ? formatDuration(v) : t("core.lens.hours", {
 
 // A lens with `names_from` names its hexes from that data file, loaded the first time the lens opens (main.js):
 // {people: [{name, note?, cell}]}, most famous first. names[k] = "name (note)"; labels[cell] = the people born there.
+// A lens with `places_from` does the same from a file that already has the lens's {names, labels} (Spain's public
+// finance lines), which the search box does not read.
+export const namesFile = (lens) => lens?.names_from ?? lens?.places_from ?? null;
+
 export function namesFrom(doc, n) {
+  if (Array.isArray(doc?.names)) return { names: doc.names, labels: doc.labels };
   const names = [];
   const labels = new Array(n);
   (doc?.people || []).forEach((p, k) => {

@@ -32,6 +32,22 @@ class LensesJsTest(unittest.TestCase):
                                         "Sin nota"])
         self.assertEqual(got["labels"], [[2], None, [0, 1], None])
 
+    def test_places_from_takes_the_files_names_and_labels_as_they_are(self):
+        # Spain's public finance lenses: the file already holds the lens's {names, labels}; a names_from lens names
+        # from its people file, and a lens with neither (every US lens) loads nothing.
+        doc = {"names": ["Zarzalejo: 4218 €/decl.", "Madrid: 6000 €/decl."], "labels": [[1, 0], None, [0]]}
+        got = self.run_js(f"[m.namesFrom({json.dumps(doc)}, 3), m.namesFile({{places_from: 'hacienda_irpf'}}), "
+                          "m.namesFile({names_from: 'personajes'}), m.namesFile({id: 'income', format: 'usd'}), "
+                          "m.namesFile(null)]")
+        self.assertEqual(got, [doc, "hacienda_irpf", "personajes", None, None])
+
+    def test_a_money_lens_with_no_decimals_writes_whole_units(self):
+        # "1 mil €" over tooltip lines of 1042 and 1141 € reads as a different number; `decimals: 0` keeps it whole.
+        got = self.run_js("[m.formatLensValue({format: 'usd', decimals: 0}, 1049.4), "
+                          "m.formatLensValue({format: 'usd'}, 1049.4)]")
+        self.assertEqual(got[0], "$1,049")
+        self.assertNotEqual(got[1], got[0])
+
     def test_a_lens_can_name_its_empty_hexes(self):
         got = self.run_js("[m.formatLensValue({format: 'category', null_label: 'Nadie'}, null), "
                           "m.formatLensValue({format: 'category', categories: [{name: 'A'}]}, 0)]")

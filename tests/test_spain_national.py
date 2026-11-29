@@ -17,12 +17,15 @@ BASIS = {
     "bachelors": "source", "homeownership": "residents", "home": "source", "broadband": "source",
     "commuters": "source", "religious_weddings": "source", "life_expectancy": "source", "life_expectancy_65": "source",
     "oldest_old": "source", "centenarians": "source", "crime": "source", "tourist_homes": "source", "bars": "source",
+    "municipal_spending": "source", "municipal_taxes": "source", "municipal_debt": "source",
     **dict.fromkeys(("forest", "farmland", "developed", "lynx", "bear", "wolf", "imperial_eagle", "bearded_vulture"),
                     "hexes"),
 }
 # A mean per hex of a count depends on the hex's size; the party index is not 1 for Spain by definition.
 WITHOUT = ("heritage", "museums", "food", "dishes", "beaches", "fiestas", "castles", "bullrings", "great_people",
-           "wildfires", "party")
+           "wildfires", "party",
+           # The AEAT's IRPF statistics cover the common tax regime only: no figure for the whole of Spain.
+           "irpf", "irpf_share")
 
 
 def interim(name: str) -> dict:
@@ -82,6 +85,8 @@ class SpainLensesTest(unittest.TestCase):
         life = interim("ine_esperanza_vida")
         self.assertEqual(self.lenses["life_expectancy"]["national"], life["nation"]["both"])
         self.assertEqual(self.lenses["life_expectancy_65"]["national"], life["at65"]["nation"]["both"])
+        debt = json.loads((ROOT / "sites/es/data/hacienda.json").read_text())["debt"]["spain"]
+        self.assertEqual(self.lenses["municipal_debt"]["national"], round(debt["debt"] / debt["residents"]))
         ages = interim("ine_censo_edad")["nation"]
         self.assertEqual(self.lenses["centenarians"]["national"], round(ages["100"] / ages["total"] * 10_000, 2))
         padron = interim("ine_padron")

@@ -9,7 +9,9 @@ an exact file.
 Downloads are retried (RETRIES attempts, exponential backoff) on network errors,
 timeouts, HTTP 5xx and HTTP 429 (waiting at least the server's Retry-After, up to MAX_WAIT); a failed attempt never leaves a partial file behind.
 download_prefix() is the same for big sorted text files of which only one block
-of lines is needed; discard() forgets a cached file that turned out to be bad.
+of lines is needed; download_many() fetches many files of one server over a single
+kept-alive connection (for a server slow to connect to); discard() forgets a cached
+file that turned out to be bad.
 
 OFFLINE (set by `python -m pipeline ... --offline`) means "use only what is
 cached": download() of a missing file and url_exists() raise OfflineError.
@@ -25,8 +27,10 @@ import json
 import ssl
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Callable
 
@@ -80,6 +84,11 @@ def url_exists(url: str, timeout: int = 30) -> bool:
         except (urllib.error.URLError, TimeoutError, ConnectionError):
             pass
     return False
+
+
+def http_date(last_modified: str) -> str:
+    """A manifest's Last-Modified as a date: 'Fri, 09 Oct 2026 13:33:43 GMT' → '2026-10-09'."""
+    return parsedate_to_datetime(last_modified).date().isoformat()
 
 
 def manifest_path(source_id: str) -> Path:
@@ -160,18 +169,24 @@ def _download_with(
             print(f"      attempt {n} failed ({exc}); retrying in {wait:g}s")
             time.sleep(wait)
     tmp.replace(dest)
-
-    manifest = read_manifest(source_id)
-    manifest[rel_path] = {
-        "url": url,
-        "sha256": sha,
-        "bytes": size,
-        "retrieved": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        **(extra or {}),
-    }
-    atomic_write_text(manifest_path(source_id), json.dumps(manifest, indent=2, sort_keys=True))
+    _record(source_id, {rel_path: _entry(url, sha, size, extra)})
     print(f"      {size / 1e6:.1f} MB")
     return dest
+
+
+def _entry(url: str, sha: str, size: int, extra: dict | None = None) -> dict:
+    """A manifest entry: where a file came from, its digest and size, when it was retrieved (and `extra`)."""
+    return {"url": url, "sha256": sha, "bytes": size,
+            "retrieved": datetime.now(timezone.utc).isoformat(timespec="seconds"), **(extra or {})}
+
+
+def _record(source_id: str, entries: dict[str, dict]) -> None:
+    """Add manifest entries (by relative path) to data/raw/<source_id>/manifest.json, atomically."""
+    if not entries:
+        return
+    manifest = read_manifest(source_id)
+    manifest.update(entries)
+    atomic_write_text(manifest_path(source_id), json.dumps(manifest, indent=2, sort_keys=True))
 
 
 def download(
@@ -263,6 +278,106 @@ def download_prefix(
     return _download_with(
         source_id, url, rel_path, attempt, force=force, note=f" (rows {prefix}* only)", extra=extra
     )
+
+
+class _KeptAlive:
+    """One HTTP(S) connection to a host, reopened when the server drops it."""
+
+    def __init__(self, scheme: str, host: str, timeout: int):
+        self.cls = http.client.HTTPSConnection if scheme == "https" else http.client.HTTPConnection
+        self.host, self.timeout, self.conn = host, timeout, None
+
+    def get(self, path: str, headers: dict) -> tuple[int, bytes, http.client.HTTPMessage]:
+        if self.conn is None:
+            self.conn = self.cls(self.host, timeout=self.timeout)
+        try:
+            self.conn.request("GET", path, headers=headers)
+            resp = self.conn.getresponse()
+            body = resp.read()  # raises IncompleteRead on a body cut short
+        except BaseException:
+            self.close()
+            raise
+        if resp.will_close:
+            self.close()
+        return resp.status, body, resp.headers
+
+    def close(self) -> None:
+        if self.conn is not None:
+            self.conn.close()
+            self.conn = None
+
+
+def download_many(
+    source_id: str,
+    items: list[tuple[str, str]],
+    *,
+    force: bool = False,
+    timeout: int = 120,
+    headers: dict | None = None,
+    delay: float = 0.0,
+    flush_every: int = 100,
+) -> list[Path]:
+    """download() of many (url, rel_path) pairs of one server over a single kept-alive connection.
+
+    For a server where each new connection is slow (the AEAT's sede takes about 20 s to accept one; a request on an
+    open connection takes a few hundredths): download() opens a connection per file. Files are fetched in order,
+    `delay` seconds apart; cached ones are skipped. Each file gets the same manifest entry as download() (with the
+    server's Last-Modified), written every `flush_every` files and when the batch ends or fails, so an interrupted
+    batch resumes where it stopped. HTTP 5xx, 429 and dropped connections are retried (RETRIES attempts, the
+    connection reopened); any other status raises urllib.error.HTTPError. Returns the paths, in the order of `items`.
+    """
+    if not items:
+        return []
+    hosts = {(u.scheme, u.netloc) for u in (urllib.parse.urlsplit(url) for url, _ in items)}
+    if len(hosts) != 1:
+        raise ValueError(f"download_many: one server per batch, got {sorted(hosts)}")
+    (scheme, host), = hosts
+    paths = [RAW / source_id / rel for _, rel in items]
+    todo = [(url, rel, dest) for (url, rel), dest in zip(items, paths) if force or not dest.exists()]
+    if todo and OFFLINE:
+        raise OfflineError(f"--offline: {len(todo)} files of {source_id} are not cached (first {todo[0][0]})")
+    if todo:
+        print(f"    ↓ {len(todo)} files from {scheme}://{host} over one connection")
+    conn = _KeptAlive(scheme, host, timeout)
+    pending: dict[str, dict] = {}
+    req_headers = {"User-Agent": USER_AGENT, "Connection": "keep-alive", **(headers or {})}
+    try:
+        for k, (url, rel, dest) in enumerate(todo):
+            u = urllib.parse.urlsplit(url)
+            path = u.path + (f"?{u.query}" if u.query else "")
+            for n in range(1, RETRIES + 1):
+                wait = BACKOFF * 2 ** (n - 1)
+                try:
+                    status, body, resp_headers = conn.get(path, req_headers)
+                except (OSError, http.client.HTTPException) as exc:  # dropped, reset, timed out, TLS
+                    if n == RETRIES:
+                        raise
+                    problem = exc
+                else:
+                    if status == 200:
+                        break
+                    error = urllib.error.HTTPError(url, status, f"HTTP {status}", resp_headers, None)
+                    if not _retryable(error) or n == RETRIES:
+                        raise error
+                    problem, wait = f"HTTP {status}", max(wait, retry_after(error))
+                print(f"      {rel}: attempt {n} failed ({problem}); retrying in {wait:g}s")
+                time.sleep(wait)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            tmp = dest.with_name(dest.name + ".part")
+            tmp.write_bytes(body)
+            tmp.replace(dest)
+            extra = {"last_modified": resp_headers["Last-Modified"]} if resp_headers.get("Last-Modified") else {}
+            pending[rel] = _entry(url, hashlib.sha256(body).hexdigest(), len(body), extra)
+            if len(pending) >= flush_every:
+                _record(source_id, pending)
+                pending.clear()
+                print(f"      {k + 1} of {len(todo)}")
+            if delay:
+                time.sleep(delay)
+    finally:
+        conn.close()
+        _record(source_id, pending)
+    return paths
 
 
 def discard(source_id: str, rel_path: str) -> None:

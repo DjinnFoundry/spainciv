@@ -1,5 +1,6 @@
-"""The standard-library Jet 4 reader (pipeline/core/mdb.py): on real pages of the Boletín Hidrológico's BD-Embalses
-(tests/fixtures/bd_embalses_pages.mdb.bz2, made by tests/make_mdb_fixture.py) and on rows built byte by byte."""
+"""The standard-library Access reader (pipeline/core/mdb.py): on real pages of the Boletín Hidrológico's BD-Embalses
+(Jet 4, tests/fixtures/bd_embalses_pages.mdb.bz2) and of the Ministerio de Hacienda's CONPREL liquidations (ACE 12,
+tests/fixtures/conprel_pages.accdb.bz2), both made by tests/make_mdb_fixture.py, and on rows built byte by byte."""
 
 import bz2
 import struct
@@ -13,7 +14,24 @@ from pipeline.core import mdb
 from pipeline.core.mdb import Column, Jet4, MdbError
 
 FIXTURE = Path(__file__).parent / "fixtures" / "bd_embalses_pages.mdb.bz2"
+ACE_FIXTURE = Path(__file__).parent / "fixtures" / "conprel_pages.accdb.bz2"
 TABLE = "T_Datos Embalses 1988-2026"
+
+
+def open_fixture(case: unittest.TestCase, fixture: Path, name: str) -> Jet4:
+    tmp = tempfile.TemporaryDirectory()
+    case.addClassCleanup(tmp.cleanup)
+    path = Path(tmp.name) / name
+    path.write_bytes(bz2.decompress(fixture.read_bytes()))
+    db = Jet4(path)
+    case.addClassCleanup(db.close)
+    return db
+
+
+def with_header(page0: bytes, text: bytes, version: int) -> bytes:
+    p = bytearray(page0)
+    p[4:19], p[0x14] = text, version
+    return bytes(p)
 
 
 def var_row(fixed: bytes, values: list[bytes], present: list[bool]) -> bytes:
@@ -36,15 +54,7 @@ def var_row(fixed: bytes, values: list[bytes], present: list[bool]) -> bytes:
 class FixtureTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.TemporaryDirectory()
-        path = Path(cls.tmp.name) / "bd.mdb"
-        path.write_bytes(bz2.decompress(FIXTURE.read_bytes()))
-        cls.db = Jet4(path)
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.db.close()
-        cls.tmp.cleanup()
+        cls.db = open_fixture(cls, FIXTURE, "bd.mdb")
 
     def test_tables_from_the_catalog_skip_system_ones(self):
         self.assertEqual(self.db.tables(), {"f_00AC97467C54401282090C3276B2DB3E_Data": 18, TABLE: 17200})
@@ -97,6 +107,65 @@ class FixtureTest(unittest.TestCase):
             f.flush()
             with self.assertRaises(MdbError):
                 Jet4(f.name)
+
+    def test_version_and_a_partial_table_fails_the_complete_read(self):
+        self.assertEqual(self.db.version, "Jet 4")
+        self.assertEqual(len(list(self.db.rows(TABLE))), 78)
+        with self.assertRaisesRegex(MdbError, "gave 78 rows, its definition records 725717"):
+            list(self.db.rows(TABLE, ["FECHA"], complete=True))
+
+
+class AceFixtureTest(unittest.TestCase):
+    """Access 2007 (ACE 12) pages: the catalog's second data page holds slots flagged 0x8000, read in place."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.db = open_fixture(cls, ACE_FIXTURE, "liq.accdb")
+
+    def test_header_and_tables_named_by_flagged_slots(self):
+        self.assertEqual(self.db.version, "ACE 12")
+        tables = self.db.tables()
+        self.assertEqual(tables["tb_CCAA"], 95)
+        # tb_economica_cons and tb_funcional_cons are named by slots flagged 0x8000 on the catalog's second page
+        self.assertEqual((tables["tb_economica_cons"], tables["tb_funcional_cons"]), (42680, 92887))
+        self.assertEqual(len(tables), 12)
+        p = self.db.page(1)  # the catalog page the fixture moved down from 77309
+        slots = [struct.unpack_from("<H", p, 14 + 2 * r)[0] for r in range(struct.unpack_from("<H", p, 12)[0])]
+        self.assertEqual(sum(bool(s & mdb.FLAGGED) for s in slots), 5)
+
+    def test_a_whole_table_reads_completely(self):
+        rows = list(self.db.rows("tb_CCAA", complete=True))
+        self.assertEqual(len(rows), 19)
+        self.assertEqual((rows[0]["CCAA"], rows[0]["Nombre"].strip()), ("01", "Andalucía"))
+        self.assertEqual(rows[-1]["Nombre"].strip(), "Melilla")
+
+    def test_a_table_with_missing_pages_fails_the_complete_read(self):
+        part = list(self.db.rows("tb_cuentasEconomica"))
+        self.assertEqual(part[0], {"tipreig": "G", "cdcta": "1     ", "nombre": part[0]["nombre"]})
+        self.assertTrue(part[0]["nombre"].startswith("CAP. I GASTOS DE PERSONAL"))
+        with self.assertRaisesRegex(MdbError, f"gave {len(part)} rows, its definition records 702"):
+            list(self.db.rows("tb_cuentasEconomica", complete=True))
+
+    def test_other_versions_raise(self):
+        page0 = self.db.page(0)
+        for text, version in ((b"Standard ACE DB", 3), (b"Standard Jet DB", 0), (b"Standard Jet DB", 2)):
+            with tempfile.NamedTemporaryFile(suffix=".accdb") as f, self.subTest(text=text, version=version):
+                f.write(with_header(page0, text, version) + b"\0" * mdb.PAGE * 2)
+                f.flush()
+                with self.assertRaisesRegex(MdbError, f"version {version}"):
+                    Jet4(f.name)
+
+    def test_a_flagged_slot_too_short_for_a_row_raises(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "short.accdb"
+            data = bytearray(bz2.decompress(ACE_FIXTURE.read_bytes()))
+            page = 1 * mdb.PAGE  # the catalog page with flagged slots: make its first slot a 4-byte pointer
+            first = struct.unpack_from("<H", data, page + 14)[0] & mdb.OFFSET
+            struct.pack_into("<H", data, page + 14, (mdb.PAGE - 4) | mdb.FLAGGED)
+            self.assertLess(first, mdb.PAGE - 4)
+            path.write_bytes(bytes(data))
+            with Jet4(path) as db, self.assertRaisesRegex(MdbError, "points to another page"):
+                db.tables()
 
 
 class ValuesTest(unittest.TestCase):
