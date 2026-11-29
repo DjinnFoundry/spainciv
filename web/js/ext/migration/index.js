@@ -70,7 +70,7 @@ export function install(app) {
       Object.assign(lens, {
         values: L.values, domain: L.domain, ramp: L.ramp, unit: L.unit, description: L.description, note: L.note,
         heading: t(`migration.heading.${k}`, { year: doc.year }),
-        tip: (i) => M.cellTip(doc, i, k, names, prov),
+        tip: (i) => M.cellTip(doc, i, k, names, prov, owner[i]),
       });
     }
   }

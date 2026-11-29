@@ -82,9 +82,10 @@ export function provinceLine(doc, p, kind, names) {
   });
 }
 
-/** The extra tooltip lines of a hex on a rate lens (kind internal | abroad): each unit the hex holds, then its
- * province's line. `prov` maps an INE province code to its index in doc.provinces. */
-export function cellTip(doc, i, kind, names, prov) {
+/** The extra tooltip lines of a hex on a rate lens (kind internal | abroad): each unit the hex holds, then the line
+ * of the province that owns the hex (`owner`, an index of doc.provinces; without it, the first unit's). `prov` maps
+ * an INE province code to its index in doc.provinces. */
+export function cellTip(doc, i, kind, names, prov, owner = null) {
   const us = doc.cell_units[i];
   if (!us?.length) return [];
   const other = kind === "internal" ? "abroad" : "internal";
@@ -96,7 +97,7 @@ export function cellTip(doc, i, kind, names, prov) {
       other: signed(u[other]),
     });
   });
-  const p = prov.get(doc.units[us[0]].province);
+  const p = owner != null && owner >= 0 ? owner : prov.get(doc.units[us[0]].province);
   if (p != null) lines.push(provinceLine(doc, p, kind, names));
   return lines;
 }

@@ -101,6 +101,10 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(got["abroad"][-1], "Provincia de Soria con el extranjero: +1394 (+15,5 por 1.000); españoles "
                                             "+38, extranjeros +1356")
         self.assertEqual(got["sea"], [])
+        # A border hex of Toledo whose largest unit is Soria's: the province line is the hex's own province.
+        border = run("out(M.cellTip(doc, 1, 'internal', names, prov, 2));")
+        self.assertEqual(border[-1], "Provincia de Toledo con otras provincias: +3801 (+5,1 por 1.000); españoles +2774, "
+                                     "extranjeros +1027")
         self.assertEqual(got["flow"], ["De Toledo a Madrid: 14.136 · de Madrid a Toledo: 19.343 · saldo para Madrid: −5207",
                                        "El 14,1\u00a0% de los que llegaron a Madrid de otras provincias"])
         self.assertEqual(got["out"][1], "El 17,1\u00a0% de los que se fueron de Madrid a otras provincias")
