@@ -120,5 +120,31 @@ class PlayTest(unittest.TestCase):
         self.assertEqual(got, {"before": 0, "kept": True, "stopped": True, "still": True, "ran": True})
 
 
+@unittest.skipUnless(NODE, "node is not installed")
+class HashTest(unittest.TestCase):
+    def test_one_semana_key_for_every_page(self):
+        got = run("""
+            let hash = '#lens=b&semana=2020-03-23';
+            const keys = new Map();
+            const app = { hash: { register: (k, h) => keys.set(k, h), value: (k) => new URLSearchParams(hash.slice(1)).get(k) } };
+            const a = { v: null, seen: [] }, b = { v: null, seen: [] };
+            W.weekHash(app).page({ get: () => a.v, set: (v) => a.seen.push(v) });
+            W.weekHash(app).page({ get: () => b.v, set: (v) => b.seen.push(v) });
+            await sleep(0);
+            const late = [...b.seen];
+            keys.get('semana').set('2021-01-04');
+            const none = keys.get('semana').get();
+            b.v = '2020-03-23';
+            const fromB = keys.get('semana').get();
+            a.v = '1995-11-07';
+            out({ registered: [...keys.keys()], late, a: a.seen, b: b.seen, none, fromB, first: keys.get('semana').get() });""")
+        self.assertEqual(got["registered"], ["semana"])  # one key, whatever the number of pages
+        self.assertEqual(got["late"], ["2020-03-23"])  # a page added after the URL was read gets its value
+        self.assertEqual(got["a"], ["2021-01-04"])  # the first page gets the link's value from register() (stubbed here)
+        self.assertEqual(got["b"], ["2020-03-23", "2021-01-04"])
+        self.assertIsNone(got["none"])
+        self.assertEqual((got["fromB"], got["first"]), ("2020-03-23", "1995-11-07"))  # the first page with a week writes it
+
+
 if __name__ == "__main__":
     unittest.main()

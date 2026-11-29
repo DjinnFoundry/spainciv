@@ -421,6 +421,18 @@ body.sn-open #minimap-wrap, body.sn-open .minimap-toggle { display: none; }
 .em-key { display: inline-block; width: 14px; height: 2px; margin-right: 6px; vertical-align: middle; }
 .em-key-res { background: var(--gold-bright); }
 
+/* COVID-19 by province (ext/covid): the measures are clima's tabs (.cl-tab) */
+.cv-tabs { grid-template-columns: repeat(3, 1fr); }
+.cv-caveat { margin: 0 0 8px; font-size: 12px; color: var(--ink); }
+.cv-ia { margin: 0 0 4px; font-size: 12px; }
+.cv-line { fill: none; stroke: #c6a8e3; stroke-width: 1.5; }
+.cv-dot { fill: #c6a8e3; stroke: #2b1d45; stroke-width: 1.5; }
+.cv-rule { stroke: var(--ink-dim); stroke-width: 1; stroke-dasharray: 2 2; }
+.cv-bar i { background: #b08ad6; }
+.cv-list { margin: 0; padding-left: 16px; }
+.cv-list li { margin: 0 0 4px; }
+.cv-notes a { color: var(--gold-bright); }
+
 /* ---------- great people through time (ext/timeline) ---------- */
 .tl-year { margin: 8px 0 6px; color: var(--ink-dim); }
 .tl-year b { font-family: var(--serif); font-size: 30px; font-weight: normal; color: var(--gold-bright); font-variant-numeric: tabular-nums; }

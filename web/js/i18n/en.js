@@ -9,8 +9,9 @@ import sun from "./en/sun.js";
 import explore from "./en/explore.js";
 import clima from "./en/clima.js";
 import embalses from "./en/embalses.js";
+import covid from "./en/covid.js";
 import transit from "./en/transit.js";
 import timeline from "./en/timeline.js";
 import migration from "./en/migration.js";
 
-export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...transit, ...timeline, ...migration };
+export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...covid, ...transit, ...timeline, ...migration };

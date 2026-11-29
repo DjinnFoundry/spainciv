@@ -11,9 +11,13 @@
 //   weekPlayer({ms, sync})                   a play button's stepper: any input stops it, and it never starts alone
 //   weekControls(labels, dates), bindWeekControls(host, …), syncWeekControls(host, …)   the slider, ◀ ▶, the year
 //                                            select and the play button
+//   weekHash(app).page({get, set})           the URL key `semana`, one per app, shared by the panels that show a week:
+//                                            the first page with a week writes it, and every page reads a link's value
+//                                            (each decides from the link's lens whether it is its own)
 import { esc } from "../format.js";
 
 export const PAINT_GAP_MS = 120; // while the slider drags, the map repaints at most this often
+export const HASH_KEY = "semana";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_MS = 86400e3;
@@ -198,4 +202,31 @@ export function syncPlayButton(host, on, { play, stop }) {
   if (!b) return;
   b.setAttribute("aria-pressed", String(on));
   b.textContent = on ? `■ ${stop}` : `▶ ${play}`;
+}
+
+const hashes = new WeakMap();
+
+/** The app's `semana` key (see the header). A page added after the key was read from the URL gets the value too. */
+export function weekHash(app) {
+  if (hashes.has(app)) return hashes.get(app);
+  const pages = [];
+  app.hash.register(HASH_KEY, {
+    get() {
+      for (const p of pages) {
+        const v = p.get();
+        if (v != null) return v;
+      }
+      return null;
+    },
+    set: (v) => pages.forEach((p) => p.set(v)),
+  });
+  const wh = {
+    page(p) {
+      pages.push(p);
+      const v = pages.length > 1 ? app.hash.value(HASH_KEY) : null; // the first page gets it from register()
+      if (v != null) queueMicrotask(() => p.set(v));
+    },
+  };
+  hashes.set(app, wh);
+  return wh;
 }

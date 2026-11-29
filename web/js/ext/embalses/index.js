@@ -16,12 +16,12 @@ import { t } from "../../i18n.js";
 import { esc, int, pct } from "../../format.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import * as S from "./series.js";
-import { bindWeekControls, syncPlayButton, syncWeekControls, weekControls, weekPainter, weekPlayer } from "../week.js";
+import { bindWeekControls, syncPlayButton, syncWeekControls, weekControls, weekHash, weekPainter, weekPlayer } from "../week.js";
 
 const LENS = "embalses";
 const MODE = "embalses";
 const LAYER = "reservoirs";
-const HASH_KEY = "semana", PICK_KEY = "embalse";
+const PICK_KEY = "embalse"; // the week is ../week.js's `semana`
 const FILE = "embalses", WEEKS_FILE = "embalses_semanas";
 const PLAY_MS = 800; // a year a step while "year by year" plays
 const FLY_SCALE = 1.2; // css px per km at most when a basin flies into view
@@ -232,7 +232,7 @@ export function install(app) {
     if (app.mode !== MODE) app.setMode(MODE);
     return true;
   };
-  app.hash.register(HASH_KEY, {
+  weekHash(app).page({
     get: () => (!panel.dock ? null : doc && week != null ? doc.dates[week] : wanted), // the link's, while loading
     set(v) {
       if (v == null || !S.isoDay(v)) return; // without the key the lens key decides (no lens = no reservoirs)
