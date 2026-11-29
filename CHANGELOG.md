@@ -9,12 +9,15 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - Panel **Migraciones** (grupo Población, detrás de Nacidos en el extranjero), con tres pestañas del último año de la
   Estadística de Migraciones y Cambios de Residencia del INE (2024). **Migración interior**: llegadas menos salidas
   con otros municipios de España por 1.000 habitantes; ganan el anillo de Madrid, los alrededores de Valencia, Toledo
-  y Guadalajara, pierden Soria, Jaén y Cuenca. **Migración exterior**: lo mismo con el extranjero, en la misma escala
-  (±18 por 1.000), para ver que España crece por fuera (+12,8 por 1.000) y dentro solo se reparte. Los municipios de
-  5.000 habitantes o más llevan su saldo y los demás de cada provincia van juntos. **Entre provincias**: se elige una
-  provincia (Madrid al abrir; un clic en el mapa, la lista o el desplegable) y las demás se pintan por cuántos
-  llegaron de cada una, cuántos se fueron o el saldo, con arcos a sus ocho mayores. El tooltip da las dos direcciones
-  («De Toledo a Madrid: 14.136 · de Madrid a Toledo: 19.343»), y el panel, el resumen y el reparto por nacionalidad.
+  y Guadalajara. En el mapa, las tasas más bajas son las de los municipios de menos de 5.000 habitantes de Soria
+  (−11,0 por 1.000), de Jaén (−5,2) y de Cádiz (−4,4); por provincias, con las demás provincias pierden más Melilla
+  (−9,6), Soria (−6,5), Jaén (−3,9) y Cuenca (−3,2). **Migración exterior**: lo mismo con el extranjero, en la misma
+  escala (±18 por 1.000), para ver que España crece por fuera (+12,8 por 1.000) y dentro solo se reparte. Los
+  municipios de 5.000 habitantes o más llevan su saldo y los demás de cada provincia van juntos. **Entre provincias**:
+  se elige una provincia (Madrid al abrir; un clic en el mapa, la lista o el desplegable) y las demás se pintan por
+  cuántos llegaron de cada una, cuántos se fueron (del color claro, pocos, al oscuro, muchos) o el saldo, con arcos a
+  sus ocho mayores; un clic en el nombre de una ciudad elige su provincia. El tooltip da las dos direcciones («De
+  Toledo a Madrid: 14.136 · de Madrid a Toledo: 19.343»), y el panel, el resumen y el reparto por nacionalidad.
   Enlace: `#lens=migration_flows&prov=42&flujo=salen`. Nueva fuente `ine_migraciones` en el Almanaque. No entra en el
   juego diario ni en Unciv (E211, E212, E213, F80, A64).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
