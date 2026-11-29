@@ -353,6 +353,67 @@ class ShareLinkJsTest(unittest.TestCase):
         """], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_main_holds_a_linked_lens_until_the_extensions_have_installed(self):
+        # main.js: holdLinkedLens(url, events.on, installExtensions(app)). An extension adds its lens in install() and
+        # selects it in a microtask, as lensPanel does; hash writes before and after must keep #lens=<id>, and a link to
+        # a lens no extension adds is dropped once they have installed.
+        main = (ROOT / "web/js/main.js").read_text()
+        self.assertIn("holdLinkedLens(url, events.on, installExtensions(app));", main)
+        result = subprocess.run([NODE, "--input-type=module", "-e", """
+            import assert from 'node:assert/strict';
+            const { createEmitter, createHashState, holdLinkedLens } = await import('./web/js/app/api.js');
+            const { installExtensions } = await import('./web/js/ext/index.js');
+
+            globalThis.window = { addEventListener() {} };
+            const write = (_s, _t, href) => { location.href = new URL(href, location.href); };
+            globalThis.history = { pushState: write, replaceState: write };
+            const ext = 'data:text/javascript,' + encodeURIComponent(`export function install(app) {
+              const lens = { id: 'ext_lens' };
+              app.lensById.set(lens.id, lens);
+              if (location.hash.includes('lens=ext_lens')) queueMicrotask(() => app.setLens(lens));
+            }`);
+            const tick = () => new Promise((r) => setTimeout(r, 0));
+
+            async function load(link) {
+              globalThis.location = new URL('https://example.com/' + link);
+              const app = { ...createEmitter(), state: { lens: null }, lensById: new Map() };
+              app.setLens = (l) => { app.state.lens = l; app.emit('lens', l); };
+              const url = createHashState({ read: () => ({ lens: app.state.lens?.id ?? null }) });
+              url.flush();  // the first view, written before the extensions have loaded
+              const before = url.value('lens');
+              await holdLinkedLens(url, app.on, installExtensions(app, [ext]));
+              await tick();
+              url.flush();
+              return [before, url.value('lens'), app.state.lens?.id ?? null];
+            }
+            assert.deepEqual(await load('#lens=ext_lens'), ['ext_lens', 'ext_lens', 'ext_lens']);
+            assert.deepEqual(await load('#lens=nope'), ['nope', null, null]);
+        """], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_hover_and_click_pick_a_banner_or_a_layer_item_alike(self):
+        # pointerTarget (app/api.js), what main.js's hover and click are on: a layer's item beats the city tile under
+        # it; a city banner beats a layer's item unless that layer has over_banners (the air stations, E181).
+        main = (ROOT / "web/js/main.js").read_text()
+        self.assertEqual(main.count("= hitTop(mx, my);"), 2)  # hover and click
+        result = subprocess.run([NODE, "--input-type=module", "-e", """
+            import assert from 'node:assert/strict';
+            const { pointerTarget } = await import('./web/js/app/api.js');
+            const site = { id: 'wonders' }, air = { id: 'air_stations', over_banners: true };
+            const layers = [air, site];  // highest z first, as main.js asks them
+            const target = (banner, under) => pointerTarget(() => banner, (mx, my, only) => {
+              const l = layers.find((x) => under.includes(x) && (!only || only(x)));
+              return l ? { layer: l, item: l.id } : null;
+            }, 0, 0);
+            const madrid = { id: 'madrid' };
+            assert.deepEqual(target(null, [site]), { banner: null, lh: { layer: site, item: 'wonders' } });
+            assert.deepEqual(target(null, []), { banner: null, lh: null });
+            assert.deepEqual(target(madrid, [site]), { banner: madrid, lh: null });
+            assert.deepEqual(target(madrid, [air, site]), { banner: null, lh: { layer: air, item: 'air_stations' } });
+            assert.deepEqual(target(madrid, []), { banner: madrid, lh: null });
+        """], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

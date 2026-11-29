@@ -71,6 +71,13 @@ export function showHtmlTooltip(mx, my, content) {
   show(mx, my, html);
 }
 
+/** A static layer's click: on a touch or pen tap, the tooltip a mouse would get on hover, and the click is taken. */
+export const tapShows = (tip, show = showHtmlTooltip) => (item, ev) => {
+  if (ev.pointerType === "mouse") return false;
+  show(ev.x, ev.y, tip(item));
+  return true;
+};
+
 export function showCityTooltip(mx, my, city) {
   show(mx, my, `<b>${esc(city.full)}</b><br><span class="muted">${t("core.tip.openCity")}</span>`);
 }
