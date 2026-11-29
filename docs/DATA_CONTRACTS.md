@@ -1004,15 +1004,15 @@ pick of a horizon (`clima_futuro.json`, about 1.3 MB) and then one scenario-hori
   "scenarios": ["ssp126", "ssp245", "ssp370", "ssp585"], "models": 11,
   "rules": {"model": Text, "change": Text, "reference": Text, "agreement": Text, "range": Text, "frost": Text,
             "tropical": Text, "dry": Text},                     // quoted by the panel and the Almanac
-  "vars": {"temp": {"source": "tmean", "unit": "°C", "scale": 10, "change": "abs"},
-           "tmax": {"source": "tasmax", …}, "prec": {"source": "pr", "unit": "mm/día", "scale": 100, "change": "rel"},
-           "frost": {"source": "tasminNb0", …}, "tropical": {"source": "tasminNa20", …}},
+  "vars": {"temp": {"scale": 10, "change": "abs"}, "tmax": {"scale": 10, "change": "abs"},
+           "prec": {"scale": 1000, "change": "rel"},       // rain in mm a day: a dry month has a few thousandths
+           "frost": {"scale": 10, "change": "abs"}, "tropical": {"scale": 10, "change": "abs"}},
   "cells": [int],                                  // land hexes with a model value, ascending
   "ref": {var: [[int|null × len(cells)] × 13]},    // the models' 1971-2000 value × scale; index 12 = the year
   "domains": {"temp": [lo, hi], "prec": [-a, a], "frost": [lo, 0], "tropical": [0, hi]},   // of the change
   "spain": {"ssp245_medium_future": {var: {"change": [13 numbers], "min": n, "max": n}}, …},  // min/max: the year
   "provinces": {"09": {"ssp245_medium_future": {var: {"change": n, "min": n, "max": n}}, …}, …},  // annual, 52 codes
-  "control": {"tmean_anom_Jul": {"max_diff": n, "hexes": n, "unit": "°C" | "días" | "pp"}, …}
+  "control": {"tmean_anom_Jul": {"max_diff": n, "hexes": n, "unit": "°C" | "days" | "pp"}, …}
 }
 // clima_futuro_ssp245_medium_future.json
 {
@@ -1026,9 +1026,11 @@ pick of a horizon (`clima_futuro.json`, about 1.3 MB) and then one scenario-hori
 * A hex takes the points of the model grid the way clima.json takes ROCIO's (`spain_clima.hex_members`).
 * `change`: future minus reference of the hex means, both from the same models (never against the observed
   1991-2020); rain is 100 · (future − reference) / reference of the hex's mean rain, null where that reference is under
-  0.1 mm a day (`DRY_MM_DAY`, a spainciv convention: 0.6 % of the hex-months, summer in the Canaries and the south-east,
-  where 0.004 → 0.04 mm a day would read "+900 %"). The browser gets the models' future
-  value as ref + change (rain: ref · (1 + change / 100)) and labels it as the models' value.
+  0.1 mm a day (`DRY_MM_DAY`, a spainciv convention: 0.63 % of the hex-months, summer in the Canaries and the
+  south-east, where the change runs from -100 % to +417 %, the largest from 0.018 to 0.095 mm a day). The interim keeps
+  rain with 4 decimals so those months are not rounded to 0.00 or 0.01. The browser gets the models' future value as
+  ref + change (rain: ref · (1 + change / 100)) and labels it as the models' value; the tooltip gives rain as the
+  month's total in mm (mm a day × the month's days, February 28.25, a convention), the unit of the observed line under it.
 * `hatch`: a hex is set when at least half of its points carry AdapteCCa's "no agreement" (fewer than 80 % of the
   models agree on the sign of the change; IPCC AR6 Atlas, simple method).
 * `range` and the `min`/`max` of `spain` and `provinces`: each model's annual change computed like the ensemble's, then

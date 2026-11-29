@@ -160,7 +160,7 @@ class FetchProcessTest(unittest.TestCase):
             self.src.fetch()
         out = self.src.process()
         self.assertEqual(len(out["_files"]), len(self.reqs) + 1)
-        self.assertEqual(out["vintage"], "Escenarios-PNACC 2024 · visor v2.0 (2026-11-12)")
+        self.assertEqual(out["vintage"], "Escenarios-PNACC 2024 · visor AdapteCCa v2.0 (2026-11-12)")
         self.assertEqual(out["members"]["pr"], MODELS["pr"])
         spain = out["regions"]["spain"]
         # Point 5 is off the grid everywhere and left out; point 4 is kept (a value in one file) with nulls elsewhere.
@@ -177,6 +177,11 @@ class FetchProcessTest(unittest.TestCase):
                                                           for tf in A.CONTROL_FILTERS))
         self.assertNotIn("control", out["regions"]["canarias"])
         self.assertEqual(out["regions"]["canarias"]["spacing_km"], 2.78)
+
+    def test_rain_keeps_four_decimals_and_the_rest_two(self):
+        # 0.0041 mm a day is a dry August in the south-east: two decimals would store it as 0.0
+        self.assertEqual((A._r(0.00412, "pr"), A._r(0.00412, "tmean"), A._r(21.456, "tasminNa20")), (0.0041, 0.0, 21.46))
+        self.assertIsNone(A._r(NAN, "pr"))
 
 
 if __name__ == "__main__":

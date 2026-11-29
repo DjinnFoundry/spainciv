@@ -44,22 +44,25 @@ COUNTRIES = ("es",)
 
 YEAR = len(TIME_FILTERS) - 1  # index of the annual value
 MONTHS = range(YEAR)
-# spainciv's variable → its AdapteCCa source, unit, integer scale of the model values, kind of change
+# spainciv's variable → its AdapteCCa source, unit (for check's lines), integer scale of the model values, kind of
+# change. Rain is in mm a day with three decimals: a dry month has a few thousandths.
 VARS = {
     "temp": {"source": "tmean", "unit": "°C", "scale": 10, "change": "abs"},
     "tmax": {"source": "tasmax", "unit": "°C", "scale": 10, "change": "abs"},
-    "prec": {"source": "pr", "unit": "mm/día", "scale": 100, "change": "rel"},
-    "frost": {"source": "tasminNb0", "unit": "días", "scale": 10, "change": "abs"},
-    "tropical": {"source": "tasminNa20", "unit": "días", "scale": 10, "change": "abs"},
+    "prec": {"source": "pr", "unit": "mm/day", "scale": 1000, "change": "rel"},
+    "frost": {"source": "tasminNb0", "unit": "days", "scale": 10, "change": "abs"},
+    "tropical": {"source": "tasminNa20", "unit": "days", "scale": 10, "change": "abs"},
 }
+PUBLISHED_VARS = {v: {"scale": m["scale"], "change": m["change"]} for v, m in VARS.items()}  # what the page reads
 MAP_VARS = ["temp", "prec", "frost", "tropical"]  # on the map: hatching, model range, domains
 CHANGE_SCALE = {v: 1 if VARS[v]["change"] == "rel" else VARS[v]["scale"] for v in VARS}
 # Plausible bounds of a change (months; the year of frost and tropical nights adds up to 366 days), a unit check.
 CHANGE_RANGE = {"temp": (-3, 12), "tmax": (-3, 14), "prec": (-100, 400), "frost": (-366, 31), "tropical": (-31, 366)}
 REF_RANGE = {"temp": (-15, 35), "tmax": (-10, 45), "prec": (0, 30), "frost": (0, 366), "tropical": (0, 366)}
-# Rain under 0.1 mm a day (about 3 mm in the month) in 1971-2000 gets no % change: a summer month of the Canaries or
-# the south-east goes from 0.004 to 0.04 mm a day, "+900 %", which says nothing. A spainciv convention; it leaves out
-# 0.6 % of the hex-months.
+# Rain under 0.1 mm a day (about 3 mm in the month) in 1971-2000 gets no % change. Under it the hex changes run from
+# -100 % to +417 % (August, SSP1-2.6, 2071-2100: 0.018 to 0.095 mm a day, 0.6 to 2.9 mm in the month), which
+# say nothing; at 0.1 and over they stay between -92 % and +51 %. A spainciv convention; it leaves out 0.63 % of the
+# hex-months (445 of 70,115), summer in the Canaries and the south-east.
 DRY_MM_DAY = 0.1
 CONTROL_FAIL, CONTROL_WARN = 0.05, 1.0  # °C or days (absolute change); percentage points (rain)
 SIZE_LIMIT = 2_000_000  # bytes of a combination file
@@ -273,10 +276,10 @@ def build() -> None:
     rnd = lambda x, d=2: None if x is None else round(x, d)  # noqa: E731
     pool = {v: [x for c in COMBOS for row in r["change"][c][v] for x in row[:YEAR]] for v in MAP_VARS}
     write_web(f"{FILE}.json", {
-        "version": VERSION, "vintage": payload["vintage"].replace("visor", "visor AdapteCCa"),
+        "version": VERSION, "vintage": payload["vintage"],
         "sources": ["adaptecca_cmip6", "aemet_rocio"], "reference": src["reference"],
         "horizons": dict(PERIODS), "scenarios": list(SCENARIOS), "models": len(src["members"]["tmean"]),
-        "rules": RULES, "vars": VARS, "cells": cells,
+        "rules": RULES, "vars": PUBLISHED_VARS, "cells": cells,
         "ref": {v: [[encode(h[m], VARS[v]["scale"]) for h in r["ref"][v]] for m in range(len(TIME_FILTERS))]
                 for v in VARS},
         "domains": {v: domain(v, pool[v]) for v in MAP_VARS},

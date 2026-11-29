@@ -169,8 +169,13 @@ def same_grid(a: tuple[list[float], list[float]], b: tuple[list[float], list[flo
     return all(len(x) == len(y) and all(abs(p - q) < GRID_TOL for p, q in zip(x, y)) for x, y in zip(a, b))
 
 
-def _r(x: float) -> float | None:
-    return None if math.isnan(x) else round(x, 2)
+# Decimals kept in the interim: rain (mm a day) needs four, since a dry summer month of the south-east or the Canaries
+# has 0.004 mm a day and two decimals would turn its changes into steps of 25 % or more; °C and days keep two.
+DECIMALS = {"pr": 4}
+
+
+def _r(x: float, var: str = "") -> float | None:
+    return None if math.isnan(x) else round(x, DECIMALS.get(var, 2))
 
 
 class AdapteccaCmip6(Source):
@@ -229,7 +234,7 @@ class AdapteccaCmip6(Source):
 
             def series(var, scenario, period, member=ENSEMBLE):
                 rows = [grids[Request(var, scenario, period, member, tf, domain)] for tf in TIME_FILTERS]
-                return [[_r(row[i]) for row in rows] for i in keep]
+                return [[_r(row[i], var) for row in rows] for i in keep]
 
             def hatch(var, scenario, period):
                 rows = [grids[Request(var + HATCH, scenario, period, None, tf, domain)] for tf in TIME_FILTERS]
@@ -238,7 +243,7 @@ class AdapteccaCmip6(Source):
 
             def year(var, scenario, period, member):
                 row = grids[Request(var, scenario, period, member, "year", domain)]
-                return [_r(row[i]) for i in keep]
+                return [_r(row[i], var) for i in keep]
 
             region = {
                 "lon": [round(coords[0][i], 4) for i in keep], "lat": [round(coords[1][i], 4) for i in keep],
@@ -260,7 +265,8 @@ class AdapteccaCmip6(Source):
             print(f"    {domain}: {len(keep)} grid points from {len(mine)} files")
         attrs = first["spain"]
         return {
-            "vintage": f"Escenarios-PNACC 2024 · visor {attrs.get('product_version')} ({str(attrs.get('date_created'))[:10]})",
+            "vintage": f"Escenarios-PNACC 2024 · visor AdapteCCa {attrs.get('product_version')} "
+                       f"({str(attrs.get('date_created'))[:10]})",
             "product_version": attrs.get("product_version"), "date_created": attrs.get("date_created"),
             "license": attrs.get("license"),
             "scenarios": SCENARIOS, "periods": PERIODS, "reference": REFERENCE_YEARS,

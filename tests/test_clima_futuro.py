@@ -69,7 +69,7 @@ class ComputeTest(unittest.TestCase):
         self.assertAlmostEqual(ch["prec"][1][NT - 1], 50.0)
 
     def test_a_nearly_dry_reference_has_no_rain_percentage(self):
-        self.assertIsNone(F.change(0.04, 0.004, "rel"))  # "+900 %" of almost nothing
+        self.assertIsNone(F.change(0.0947, 0.0183, "rel"))  # +417 %: 0.6 to 2.9 mm in an August (a real hex)
         self.assertIsNone(F.change(0.3, F.DRY_MM_DAY - 0.01, "rel"))
         self.assertAlmostEqual(F.change(0.15, F.DRY_MM_DAY, "rel"), 50.0)
         self.assertAlmostEqual(F.change(0.04, 0.004, "abs"), 0.036)  # temperatures and days are not touched
@@ -207,6 +207,11 @@ class BuiltFilesTest(unittest.TestCase):
         doc = json.loads((web / f"{F.FILE}.json").read_text())
         self.assertEqual(doc["models"], 11)
         self.assertEqual(len(doc["provinces"]), 52)
+        self.assertEqual(doc["vars"], F.PUBLISHED_VARS)  # no untranslated unit: the page has its own
+        self.assertTrue(doc["vintage"].startswith("Escenarios-PNACC 2024 · visor AdapteCCa "), doc["vintage"])
+        en = json.loads((web / f"{F.FILE}.en.json").read_text())
+        self.assertNotIn("vars", en)
+        self.assertNotIn("vintage", en)
         for c in F.COMBOS:
             p = web / f"{F.FILE}_{c}.json"
             self.assertLess(p.stat().st_size, F.SIZE_LIMIT, p.name)
