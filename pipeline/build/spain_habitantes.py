@@ -1,5 +1,5 @@
 """habitantes.json: the residents of each land hex of Spain, the weights of the legend's "por habitante" histogram
-(web/js/ext/compare, DECISIONS E197).
+(web/js/ext/compare, DECISIONS E205).
 
 They are the `people` lenses.spread_population already works out for the population lens: each municipality's Padrón
 residents shared among its hexes by the part of it each one covers, rounded to whole people. A land hex no

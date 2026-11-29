@@ -1,4 +1,4 @@
-"""Spain's own figure for a lens, `national`, and how it was arrived at, `national_basis` (DECISIONS E196).
+"""Spain's own figure for a lens, `national`, and how it was arrived at, `national_basis` (DECISIONS E204).
 
 The legend marks it on the histogram and names it under the ramp (web/js/ext/compare). Each figure comes from the
 lens's own source and vintage, in the lens's units:

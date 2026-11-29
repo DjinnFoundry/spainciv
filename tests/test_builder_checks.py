@@ -132,7 +132,7 @@ class CategoricalLensTest(LensCheck, unittest.TestCase):
 
 
 class NationalLensTest(LensCheck, unittest.TestCase):
-    """A lens's own figure for the country (national, national_basis; DECISIONS E196)."""
+    """A lens's own figure for the country (national, national_basis; DECISIONS E204)."""
 
     def lens(self):
         return {"id": "share", "group": "people", "name": "Share", "icon": "l-x", "emoji": "*", "unit": "", "format": "pct",

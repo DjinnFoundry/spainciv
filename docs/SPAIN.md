@@ -40,13 +40,13 @@ Spanish source gets its Almanac entry in `texts_es.SOURCES`; a new builder text 
 
 ## Legend
 
-Spain's lens legend compares (`web/js/ext/compare`, on because `Page.compare` is set; DECISIONS A60). Hovering a hex
+Spain's lens legend compares (`web/js/ext/compare`, on because `Page.compare` is set; DECISIONS A63). Hovering a hex
 puts a tick on the histogram at its value and a line under it: its value and the share of hexes strictly below it,
 rounded down («el valor más alto» or «el valor más bajo» at the ends, the number of hexes below under 1 %), plus the
-share with the same value when that is 10 % or more. A lens with Spain's own figure (`national`, E196) has a dashed
+share with the same value when that is 10 % or more. A lens with Spain's own figure (`national`, E204) has a dashed
 «ES» tick and a line saying how the figure was made: the source's own, the mean per resident of the municipalities
 with a figure, the mean of the hexes, or the residents of the hexes over their land. «Por habitante» counts residents
-instead of hexes (`habitantes.json`, loaded on first use; E197) and is remembered per browser once the file is in. A
+instead of hexes (`habitantes.json`, loaded on first use; E205) and is remembered per browser once the file is in. A
 selected province, from a click or a link, draws its bars as an outline over Spain's, scaled to its own tallest bar;
 Ceuta and Melilla (one hex each) get only the line. On a categorical lens the hovered hex's swatch is outlined and
 the line gives its category's share. Phones have no hover, and a selected province's sheet covers the legend, so on a

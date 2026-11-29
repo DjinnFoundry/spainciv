@@ -16,7 +16,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   2025 que ya reparte la lente de población. Con una provincia elegida, también desde un enlace, sus barras van en
   contorno sobre las de España. En las lentes de categorías se marca la del hexágono y lo que pesa («Solo castellano ·
   78 % de los hexágonos»). En el móvil no hay pase del ratón y la ficha de la provincia tapa la leyenda: la línea del
-  hexágono y el contorno son solo de escritorio. El mapa de EE. UU. no cambia (E196, E197, A60, A61, F75).
+  hexágono y el contorno son solo de escritorio. El mapa de EE. UU. no cambia (E204, E205, A63, A68, F77).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en

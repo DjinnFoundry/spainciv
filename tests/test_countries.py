@@ -650,7 +650,7 @@ class SpainPeopleTest(unittest.TestCase):
             shared = [k for k in spain_people.SHARED if not (lid == "home" and k == "format")]  # euros, not dollars
             self.assertEqual({k: lens[k] for k in shared}, {k: us[k] for k in shared})
         self.assertEqual(lenses["home"]["format"], "eur")
-        # Spain's figure (DECISIONS E196): the source's own where it has one, else the mean per resident of the
+        # Spain's figure (DECISIONS E204): the source's own where it has one, else the mean per resident of the
         # municipalities with a figure (Madrid's 300 residents at 44; Soria's 100 + 50 at 48).
         nat = {lid: (lens.get("national"), lens.get("national_basis")) for lid, lens in lenses.items()}
         self.assertEqual(nat["foreign_born"], (0.203, "source"))

@@ -1,4 +1,4 @@
-"""Spain's own figure per lens (pipeline/build/spain_national.py, DECISIONS E196) and habitantes.json (E197)."""
+"""Spain's own figure per lens (pipeline/build/spain_national.py, DECISIONS E204) and habitantes.json (E205)."""
 
 import json
 import tempfile
@@ -90,7 +90,7 @@ class SpainLensesTest(unittest.TestCase):
                                homes * 1000 / padron["nation"][str(padron["year"])], places=2)
 
     def test_figures_read_as_spain_does(self):
-        """The figures DECISIONS E196 quotes, as a guard against a wrong unit or a basis gone astray."""
+        """The figures DECISIONS E204 quotes, as a guard against a wrong unit or a basis gone astray."""
         expected = {"income": 15954, "poverty": 0.2025, "age": 44.0, "foreign_born": 0.2032, "bachelors": 0.3362,
                     "home": 2355, "broadband": 0.9792, "commuters": 0.5733, "religious_weddings": 0.1614,
                     "life_expectancy": 84.01, "life_expectancy_65": 21.87, "oldest_old": 0.156, "centenarians": 3.66}

@@ -241,7 +241,7 @@ Produced by `pipeline/build/lenses.py`.
 }
 ```
 
-**The country's own figure** (optional, Spain only; DECISIONS E196): `national` is the country's value in the lens's
+**The country's own figure** (optional, Spain only; DECISIONS E204): `national` is the country's value in the lens's
 units, which the comparative legend marks on the histogram (`web/js/ext/compare`), and `national_basis` says how it was
 arrived at: `source`, the source's national row or the country's total over its total; `residents`, the mean per
 resident of the municipalities with a figure, weighted as the lens weights them; `hexes`, the plain mean of the land
@@ -334,7 +334,7 @@ number per reason), a `life` that is not two integers in order up to `until`, an
 match the people; NOTEs count those shown alive today past 100 and the lives longer than `max_life`.
 
 **`habitantes.json`** (Spain, `pipeline/build/spain_habitantes.py`, written by `spain.py`; loaded by the comparative
-legend the first time someone picks "por habitante"; DECISIONS E197): `{"vintage": "INE Padrón, 1 de enero de 2025",
+legend the first time someone picks "por habitante"; DECISIONS E205): `{"vintage": "INE Padrón, 1 de enero de 2025",
 "source": "ine_padron", "people": [int|null per cell]}`, the residents of each land hex as `spread_population` shares
 the Padrón among the hexes (the population lens's own), rounded; 0 on a land hex no municipality reaches, null off
 Spanish land. About 130 kB, 15 kB gzipped. `check` fails a list of the wrong length, a value that is not a whole number

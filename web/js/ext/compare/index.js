@@ -7,13 +7,13 @@
 //     10 % or more); a count lens says "Museos en este hexágono: 1"; on a categorical lens its swatch is outlined and
 //     the line gives its category's share
 //   Spain: a dashed gold tick "ES" at the lens's `national` and the line "España: 15.954 € (media por habitante de los
-//     municipios con dato)", the words after it from `national_basis` (DECISIONS E196)
+//     municipios con dato)", the words after it from `national_basis` (DECISIONS E204)
 //   by resident: a switch that counts the histogram, the ranks and the shares by the residents of each hex instead of
-//     by hexes (data/habitantes.json, loaded the first time; E197); the choice is kept per viewer in localStorage once
+//     by hexes (data/habitantes.json, loaded the first time; E205); the choice is kept per viewer in localStorage once
 //     the file is in
 //   a selected province (from a click or a link): its hexes' bars as an outline over Spain's, scaled to its own
 //     largest bar, when it has at least MIN_OUTLINE hexes
-// Nothing here repaints the map: a hover moves one tick and rewrites one line (DECISIONS A60, A61).
+// Nothing here repaints the map: a hover moves one tick and rewrites one line (DECISIONS A63, A68).
 import { country } from "../../app/country.js";
 import { t } from "../../i18n.js";
 import { esc, pct, plain } from "../../format.js";
@@ -192,7 +192,7 @@ export function install(app) {
     fill();
   }
 
-  // Sort the lens's values when it opens, so the first hover is as cheap as the others (A61).
+  // Sort the lens's values when it opens, so the first hover is as cheap as the others (A68).
   function warm(l = lens()) {
     if (!l?.values) return;
     if (!isCategorical(l)) return void M.sortedFor(l, owner, weights());
