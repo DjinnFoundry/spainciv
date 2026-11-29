@@ -13,10 +13,13 @@ for web/js/ext/trabajo (DECISIONS E136-E139).
   65034) from 2021 (`CENSUS_FROM`). A month takes its year's 1 January.
 * **Codes** (E139, sources/es/data/municipios_cambios.csv): each month the source's codes are joined into units: a code
   that is a map municipality, an old code with the map municipalities it became (a merger adds its old units), and a
-  parent with a municipality segregated from it while that one has no row of its own. A unit's rate is its counts ÷
+  parent with a municipality segregated from it while that one has no row of its own (nor an old code recoded to it)
+  or no residents of its own in that year's denominators.
+  A unit's rate is its counts ÷
   its residents aged 15–64 (every code of the unit in that year's Padrón or census) and goes to every map municipality
   in it. A unit with a hidden part (`<5`) has no rate. A code that is neither a map municipality nor in the table and
-  has figures fails the build; a map municipality without a unit has no rate, and `uncovered` lists it.
+  has figures fails the build; a map municipality without a unit has no rate, and `uncovered` lists it with the first
+  and last month it had none.
 * **Hexes**: Σ counts ÷ Σ residents aged 15–64 over each hex's share of its municipalities' residents (spain_fiesta's
   hex_totals, E107), so a municipality without a rate is left out of both sums. The colour scale (`domain`) is fixed
   over every month, so a colour reads the same in any month.
@@ -56,10 +59,9 @@ CENSUS_FROM = 2021  # the first year of residents aged 15–64 from the census (
 PER = 100
 PARO_SCALE = 10  # the month files keep the unemployment rate × 10 as integers (one decimal)
 MONTHLY = {"registered_unemployment": ("sepe_paro", 1), "affiliates": ("ss_afiliados_municipios", 0)}  # lens → (source, decimals)
-FORAL = frozenset({"01", "20", "31", "48"})  # no AEAT figure: Álava, Gipuzkoa, Navarra, Bizkaia
 RAMPS = {
     "registered_unemployment": ["#123a2c", "#2f6b46", "#8c9a4a", "#d0a347", "#e0723b", "#b8323a"],
-    "affiliates": ["#1d1830", "#33306a", "#3f5f9b", "#4f93b5", "#7fc4c4", "#d6f0d8"],
+    "affiliates": ["#2c2a5a", "#3d4f9a", "#3f86b8", "#4fb3b8", "#9bd8b0", "#eef5c8"],
     "wage_share": ["#2a1b3d", "#55306b", "#8a4f86", "#c27a8e", "#e8b29a", "#fbe7c6"],
     "wage": ["#3a1c0b", "#7a4413", "#b8781f", "#e3b23c", "#f6e27f", "#fffbe0"],
 }
@@ -109,6 +111,7 @@ def month_units(rows: dict[str, int | None], hidden: set[str], changes: list[Cha
         parent[find(a)] = find(b)
 
     dropped = {c.codigo for c in changes if c.tipo == "sin_destino"}
+    own = set(rows) | {d for c in changes if c.tipo == "recodificacion" and c.codigo in rows for d in c.destino}
     known = map_codes | {c.codigo for c in changes}
     unknown = sorted(c for c, v in rows.items() if c not in known and (v or c in hidden))
     if unknown:
@@ -120,7 +123,9 @@ def month_units(rows: dict[str, int | None], hidden: set[str], changes: list[Cha
         if c.tipo == "sin_destino" or c.codigo not in rows:
             continue
         if c.tipo == "segregacion":
-            if c.destino[0] not in rows:  # the new municipality has no row of its own yet
+            # the new municipality has no row of its own yet, or no residents of its own that year (SEPE lists some
+            # under their new code before they existed; their residents are still the parent's)
+            if c.destino[0] not in own or c.destino[0] not in denom:
                 union(c.destino[0], c.codigo)
         else:
             for d in c.destino:
@@ -185,8 +190,8 @@ def year_denominator(denom: dict[int, dict[str, int]], year: int) -> dict[str, i
 def monthly(source: dict, changes: list[Change], map_codes: set[str], denom: dict[int, dict[str, int]],
             geoids: list[str], pops: list, weights: list, decimals: int) -> dict:
     """A monthly source → {months, hex: [[value per grid cell] per month], domain, nation and provinces (counts per
-    month, Σ of what the source lists), national (Spain's rate per month), uncovered (map municipalities with no unit
-    in the last month, hidden ones aside)}."""
+    month, Σ of what the source lists), national (Spain's rate per month), uncovered ({map municipality: [first, last
+    month]} it had no unit, hidden ones aside)}."""
     months = source["months"]
     munis, hidden = source["municipalities"], source.get("suppressed", {})
     dropped = {c.codigo for c in changes if c.tipo == "sin_destino"}
@@ -195,7 +200,7 @@ def monthly(source: dict, changes: list[Change], map_codes: set[str], denom: dic
     if late:
         print(f"    NOTE: no residents aged 15–64 for {late}: those months use {max(denom)}'s")
     hexes, national, provinces = [], [], defaultdict(lambda: [0] * len(months))
-    units = {}
+    uncovered: dict[str, list[str]] = {}
     for i, month in enumerate(months):
         shut = {c for c, v in hidden.items() if v[i]}
         rows = {c: v[i] for c, v in munis.items() if v[i] is not None or c in shut}
@@ -206,12 +211,26 @@ def monthly(source: dict, changes: list[Change], map_codes: set[str], denom: dic
             if v is not None and c not in dropped:
                 provinces[c[:2]][i] += v
         national.append(rounded(PER * sum(p[i] for p in provinces.values()) / sum(year.values()), decimals))
+        for m in map_codes - set(units):
+            if not hidden_unit(m, shut, changes):
+                uncovered.setdefault(m, [month, month])[1] = month
     provinces = dict(sorted(provinces.items()))
     nation = [sum(p[i] for p in provinces.values()) for i in range(len(months))]
-    shut = {c for c, v in hidden.items() if v[-1]}
     return {"months": months, "hex": hexes, "domain": percentile_domain([v for row in hexes for v in row], False),
-            "nation": nation, "provinces": provinces, "national": national,
-            "uncovered": sorted(m for m in map_codes - set(units) if not hidden_unit(m, shut, changes))}
+            "nation": nation, "provinces": provinces, "national": national, "uncovered": dict(sorted(uncovered.items()))}
+
+
+def residents(denom: dict[int, dict[str, int]], years: list[int]) -> dict:
+    """The denominators trabajo.json carries, so the panel and check() can work out rates: {nation: {year: residents
+    aged 15–64}, provinces: {province: {year: …}}}, a year after the last published taking the last."""
+    out = {"nation": {}, "provinces": defaultdict(dict)}
+    for y in years:
+        d = year_denominator(denom, y)
+        out["nation"][str(y)] = sum(d.values())
+        for c, n in d.items():
+            out["provinces"][c[:2]][str(y)] = out["provinces"][c[:2]].get(str(y), 0) + n
+    out["provinces"] = dict(sorted(out["provinces"].items()))
+    return out
 
 
 def hidden_unit(code: str, hidden: set[str], changes: list[Change]) -> bool:
@@ -287,78 +306,97 @@ def lenses(world: dict, weights: list, pops: list) -> tuple[list[dict], dict[str
     cells = [c for c, o in enumerate(world["owner"]) if o >= 0]
     files = year_files(series, cells)
     sepe, ss = data["sepe_paro"], data["ss_afiliados_municipios"]
+    years = sorted({int(m[:4]) for m in months})
     doc = {
         "vintage": {"registered_unemployment": vintage(payload["sepe_paro"]["vintage"]),
                     "affiliates": vintage(payload["ss_afiliados_municipios"]["vintage"])},
-        "months": months, "years": sorted({int(m[:4]) for m in months}), "cells": cells,
+        "months": months, "years": years, "cells": cells,
         "denominator_break": f"{CENSUS_FROM}-01", "suppressed_from": sepe["suppressed_from"],
         "lower_bound_from": next((m for i, m in enumerate(months) if any(v[i] for v in ss["lower_bound"].values())), None),
         "domain": {k: s["domain"] for k, s in series.items()},
         "series": {k: {"nation": s["nation"], "provinces": s["provinces"], "national": s["national"]}
                    for k, s in series.items()},
-        "published": {"affiliates": ss["published"]},
+        "residents": residents(denom, years),
+        # Spain's totals as published: the NACIONAL row of every month (with the affiliations of no municipality), and
+        # SEPE's total in the months of sepe_paro.PUBLISHED
+        "published": {"affiliates": ss["published"], "registered_unemployment": sepe["published"]},
         "uncovered": {k: s["uncovered"] for k, s in series.items()},
     }
     sizes = [len(json.dumps(v, separators=(",", ":"))) for v in files.values()]
     print(f"    {len(months)} months {months[0]}…{months[-1]} on {len(cells)} land hexes: {len(files)} year files, "
           f"{sum(sizes) / 1e6:.1f} MB in all, the largest {max(sizes) / 1e6:.2f} MB")
     for k, s in series.items():
+        gaps = [f"{c} {a}…{b}" for c, (a, b) in s["uncovered"].items()]
         print(f"    {k}: domain {s['domain']}, Spain {s['national'][-1]} in {months[-1]}; no unit for "
-              f"{len(s['uncovered'])} map municipalities ({', '.join(s['uncovered'][:12])})")
+              f"{len(gaps)} map municipalities in some month ({', '.join(gaps[:12])})")
 
-    out = [monthly_lens(k, series[k], months, payload) for k in MONTHLY]
+    out = [monthly_lens(k, series[k], months, ss["published"][-1]) for k in MONTHLY]
     out += wage_lenses(data, payload, geoids, pops, weights, world)
     return out, {f"{FILE}.json": doc, **files}
 
 
-def monthly_lens(lens: str, s: dict, months: list[str], payload: dict) -> dict:
+def monthly_lens(lens: str, s: dict, months: list[str], published_last: int) -> dict:
+    """A monthly lens with the last month's values. Its heading names the month (the panel changes it with the month),
+    so the description says none."""
     period = vintage(month_name(months[-1]))  # «octubre de 2026», "October 2026"
     common = {"id": lens, "group": "prosperity", "format": "float", "decimals": MONTHLY[lens][1], "scale": "linear",
               "ramp": RAMPS[lens], "values": s["hex"][-1], "domain": s["domain"], "national": s["national"][-1],
               "period": months[-1], "source": MONTHLY[lens][0]}
     note = _domain_note(months[0], months[-1])
     if lens == "registered_unemployment":
-        return {**common, "name": tr("Paro registrado", "Registered unemployment"), "icon": "unemployment", "emoji": "📉",
-                "higher_is": "bad",
+        name = tr("Paro registrado", "Registered unemployment")
+        return {**common, "name": name, "heading": tr("{n} · {p}", "{n} · {p}").format(n=name, p=period),
+                "icon": "unemployment", "emoji": "📉", "higher_is": "bad",
                 "unit": tr("parados registrados por cada 100 residentes de 15 a 64 años",
                            "registered unemployed per 100 residents aged 15–64"),
                 "null_label": tr("Menos de 5 parados registrados: el SEPE no publica la cifra",
                                  "Fewer than 5 registered unemployed: SEPE does not publish the figure"),
                 "description": tr(
-                    "Demandantes de empleo inscritos como parados en las oficinas públicas de empleo el último día de "
-                    "{period}, por cada 100 residentes de 15 a 64 años (SEPE; residentes del Padrón hasta 2020 y del "
-                    "Censo anual de población desde 2021, a 1 de enero de cada año). Es una aproximación: no es la tasa "
-                    "de paro de la EPA ni la del censo que dan las fichas de ciudades y provincias. El SEPE cuenta a "
-                    "los inscritos de 16 años o más, y el denominador incluye a los de 15 porque el INE publica la "
-                    "población por municipio en grupos de cinco años. Desde 2022 el SEPE no da la cifra de los "
-                    "municipios con menos de 5 parados; esos hexágonos quedan sin color. El panel de la izquierda "
-                    "recorre los meses desde enero de 2006.{note}",
-                    "Job seekers registered as unemployed at the public employment offices on the last day of {period}, "
-                    "per 100 residents aged 15–64 (SEPE; residents from the Padrón until 2020 and from the Annual "
-                    "Population Census from 2021, on 1 January of each year). It is a proxy: neither the EPA "
+                    "Demandantes de empleo inscritos como parados en las oficinas públicas de empleo el último día del "
+                    "mes que dice el título, por cada 100 residentes de 15 a 64 años (SEPE; residentes del Padrón hasta "
+                    "2020 y del Censo anual de población desde 2021, a 1 de enero de cada año). Es una aproximación: no "
+                    "es la tasa de paro de la EPA ni la del censo que dan las fichas de ciudades y provincias. El SEPE "
+                    "cuenta a los inscritos de 16 años o más, y el denominador incluye a los de 15 porque el INE publica "
+                    "la población por municipio en grupos de cinco años. Desde 2022 el SEPE no da la cifra de los "
+                    "municipios con menos de 5 parados; esos hexágonos quedan sin color. El panel de trabajo recorre "
+                    "los meses desde enero de 2006.{note}",
+                    "Job seekers registered as unemployed at the public employment offices on the last day of the month "
+                    "in the title, per 100 residents aged 15–64 (SEPE; residents from the Padrón until 2020 and from the "
+                    "Annual Population Census from 2021, on 1 January of each year). It is a proxy: neither the EPA "
                     "unemployment rate nor the census rate in the city and province panels. SEPE counts registrants "
                     "aged 16 and over, and the denominator includes 15-year-olds because INE publishes the population "
                     "by municipality in five-year groups. Since 2022 SEPE gives no figure for municipalities with fewer "
-                    "than 5 unemployed; those hexes stay uncoloured. The panel on the left steps through the months "
-                    "since January 2006.{note}").format(period=period, note=note)}
-    return {**common, "name": tr("Afiliaciones", "Social Security affiliations"), "icon": "i-professional", "emoji": "💼", "higher_is": "good",
+                    "than 5 unemployed; those hexes stay uncoloured. The labour panel steps through the months since "
+                    "January 2006.{note}").format(note=note)}
+    name = tr("Afiliaciones", "Affiliations")
+    gap = dict(total=Num(published_last, 0), munis=Num(s["nation"][-1], 0), period=period)
+    return {**common, "name": name, "heading": tr("{n} · {p}", "{n} · {p}").format(n=name, p=period),
+            "icon": "i-professional", "emoji": "💼", "higher_is": "good",
             "unit": tr("afiliaciones a la Seguridad Social por cada 100 residentes de 15 a 64 años",
                        "Social Security affiliations per 100 residents aged 15–64"),
+            "null_label": tr("Menos de 5 afiliaciones, o un municipio que la Seguridad Social no lista",
+                             "Fewer than 5 affiliations, or a municipality the Social Security does not list"),
             "description": tr(
-                "Afiliaciones a la Seguridad Social el último día de {period}, todos los regímenes, por cada 100 "
-                "residentes de 15 a 64 años (Seguridad Social; residentes del Padrón hasta 2020 y del Censo anual desde "
-                "2021). Los asalariados cuentan donde está la cuenta de cotización de su empresa y los autónomos donde "
-                "viven, así que los municipios con sedes, polígonos o grandes centros de trabajo pasan de 100. Son "
-                "afiliaciones, no personas: quien tiene dos empleos cuenta dos veces. La Seguridad Social publica «<5» "
-                "en las casillas de menos de 5 y «>=N» en los totales que las suman; el mapa toma ese mínimo N. El "
-                "panel de la izquierda recorre los meses desde enero de 2006.{note}",
-                "Social Security affiliations on the last day of {period}, all schemes, per 100 residents aged 15–64 "
-                "(Seguridad Social; residents from the Padrón until 2020 and from the Annual Census from 2021). "
-                "Employees count where their employer's contribution account is and the self-employed where they "
-                "live, so municipalities with head offices, industrial estates or large workplaces go over 100. They "
-                "are affiliations, not people: someone with two jobs counts twice. The Social Security publishes «<5» "
-                "in cells under 5 and «>=N» in the totals that include them; the map takes that minimum N. The panel "
-                "on the left steps through the months since January 2006.{note}").format(period=period, note=note)}
+                "Afiliaciones a la Seguridad Social el último día del mes que dice el título, todos los regímenes, por "
+                "cada 100 residentes de 15 a 64 años (Seguridad Social; residentes del Padrón hasta 2020 y del Censo "
+                "anual desde 2021). Los asalariados cuentan donde está la cuenta de cotización de su empresa y los "
+                "autónomos donde viven, así que los municipios con sedes, polígonos o grandes centros de trabajo pasan "
+                "de 100. Son afiliaciones, no personas: quien tiene dos empleos cuenta dos veces. La Seguridad Social "
+                "publica «<5» en las casillas de menos de 5 y «>=N» en los totales que las suman; el mapa toma ese "
+                "mínimo N, y un municipio con el total en «<5», o que la Seguridad Social no lista, queda sin color. "
+                "Las afiliaciones que no asigna a ningún municipio (sobre todo cuidadores no profesionales) quedan "
+                "fuera del mapa: en {period} la Seguridad Social da {total} para España y los municipios suman "
+                "{munis}. El panel de trabajo recorre los meses desde enero de 2006.{note}",
+                "Social Security affiliations on the last day of the month in the title, all schemes, per 100 residents "
+                "aged 15–64 (Seguridad Social; residents from the Padrón until 2020 and from the Annual Census from "
+                "2021). Employees count where their employer's contribution account is and the self-employed where "
+                "they live, so municipalities with head offices, industrial estates or large workplaces go over 100. "
+                "They are affiliations, not people: someone with two jobs counts twice. The Social Security publishes "
+                "«<5» in cells under 5 and «>=N» in the totals that include them; the map takes that minimum N, and a "
+                "municipality whose total is «<5», or that the Social Security does not list, stays uncoloured. "
+                "Affiliations it assigns to no municipality (mostly non-professional carers) are left off the map: in "
+                "{period} the Social Security gives {total} for Spain and the municipalities add up to {munis}. The "
+                "labour panel steps through the months since January 2006.{note}").format(note=note, **gap)}
 
 
 def wage_lenses(data: dict, payload: dict, geoids: list[str], pops: list, weights: list, world: dict) -> list[dict]:
@@ -377,21 +415,22 @@ def wage_lenses(data: dict, payload: dict, geoids: list[str], pops: list, weight
         "unit": tr("% de la renta bruta de los residentes", "% of residents' gross income"), "format": "float",
         "decimals": 1, "scale": "linear", "higher_is": "neutral", "ramp": RAMPS["wage_share"], "source": "ine_adrh_fuentes",
         "also_sources": ["ine_adrh"],
-        "null_label": tr("El INE no publica municipios de menos de 100 habitantes",
-                         "INE does not publish municipalities under 100 residents"),
+        "null_label": tr("El INE no publica la cifra de este municipio (pequeño o con secreto estadístico)",
+                         "INE does not publish this municipality's figure (small, or under statistical confidentiality)"),
         "description": tr(
             "Parte de la renta bruta de los residentes que llega en salarios, {year} (Atlas de Distribución de Renta de "
             "los Hogares del INE, tabla 30825: registros tributarios cruzados con el Padrón, la renta contada donde "
             "vive quien la cobra). El resto son pensiones, prestaciones por desempleo, otras prestaciones y otros "
             "ingresos. Un hexágono suma los salarios y la renta bruta de sus municipios: la de cada uno es su "
-            "población por su renta bruta media por persona (tabla 30824). El INE solo lo publica para municipios de "
-            "100 habitantes o más. No es un salario medio: ningún dato abierto da el salario por trabajador de cada "
+            "población por su renta bruta media por persona (tabla 30824). El INE no lo publica para algunos municipios, "
+            "pequeños o con secreto estadístico. No es un salario medio: ningún dato abierto da el salario por trabajador de cada "
             "municipio.",
             "Share of residents' gross income that comes from wages, {year} (INE Household Income Distribution Atlas, "
             "table 30825: tax records matched to the Padrón, income counted where the earner lives). The rest is "
             "pensions, unemployment benefits, other benefits and other income. A hex adds up the wages and gross "
             "income of its municipalities: each one's is its population times its mean gross income per person "
-            "(table 30824). INE publishes it only for municipalities of 100 residents or more. It is not a mean "
+            "(table 30824). INE leaves out some municipalities, small ones or under statistical confidentiality. "
+            "It is not a mean "
             "wage: no open data gives the wage per worker of each municipality.").format(year=str(year)),
         "values": share,
     }, {
@@ -404,12 +443,13 @@ def wage_lenses(data: dict, payload: dict, geoids: list[str], pops: list, weight
             "asalariados de las retenciones que declaran las empresas (modelo 190), según la Agencia Tributaria "
             "(Mercado de trabajo y pensiones en las fuentes tributarias). Cuenta a todo el que cobró un salario en el "
             "año, también por unos meses o a tiempo parcial, así que queda por debajo del de un empleo a jornada "
-            "completa todo el año. España: {nation} €. Cada hexágono lleva el de su provincia. Álava, Gipuzkoa, "
+            "completa todo el año. Territorio fiscal común (sin País Vasco ni Navarra): {nation} €. Cada hexágono lleva el de su provincia. Álava, Gipuzkoa, "
             "Bizkaia y Navarra tienen hacienda propia y la AEAT no las cubre.",
             "Mean annual wage per wage earner in the province where they live, {year}: wages over wage earners in the "
             "withholding returns employers file (modelo 190), from the Agencia Tributaria (Labour market and "
             "pensions in the tax sources). Everyone paid a wage during the year counts, also for a few months "
-            "or part time, so it is below the wage of a full-time job all year. Spain: €{nation}. Each hex takes its "
+            "or part time, so it is below the wage of a full-time job all year. Common tax territory (without the Basque Country and "
+            "Navarre): €{nation}. Each hex takes its "
             "province's. Álava, Gipuzkoa, Bizkaia and Navarra have their own tax treasuries and the AEAT does not "
             "cover them.").format(year=str(aeat["year"]), nation=Num(nation["mean"], 0)),
         "values": wage_values(aeat, geoids, weights),
@@ -420,8 +460,9 @@ def wage_lenses(data: dict, payload: dict, geoids: list[str], pops: list, weight
 
 def check(web_dir) -> list[tuple[str, str]]:
     """trabajo.json against its year files and lenses.json: every year file has its months and a value per cell, the
-    monthly lenses are the last month and share its domain, Spain's counts are the sums of the provinces'; the map
-    municipalities without a figure are listed. Nothing to check on a map without the file."""
+    monthly lenses are the last month and share its domain, SEPE's municipal sum is its published total where it hides
+    nothing, the Social Security's is at most its NACIONAL row, and Spain's rate is its counts ÷ the year's residents
+    aged 15–64; the map municipalities without a figure are listed. Nothing to check on a map without the file."""
     web_dir = Path(web_dir)
     path = web_dir / f"{FILE}.json"
     if not path.exists():
@@ -453,12 +494,26 @@ def check(web_dir) -> list[tuple[str, str]]:
         want = [None if v is None else v / PARO_SCALE if lens == "registered_unemployment" else v for v in row]
         if [l["values"][c] for c in cells] != want or l["domain"] != doc["domain"][lens] or l["period"] != months[-1]:
             bad.append(f"the {lens} lens is not the last month ({months[-1]}) of the year files")
+    sepe = doc["published"]["registered_unemployment"]
+    for m, n in sepe.items():  # before 2022 SEPE hides no municipality: its sum is the published total
+        got_n = doc["series"]["registered_unemployment"]["nation"][months.index(m)]
+        if m < (doc["suppressed_from"] or "9999") and got_n != n:
+            bad.append(f"SEPE's municipalities add up to {got_n:,} in {m}, the published total is {n:,}")
+    if not sepe:
+        bad.append("no published SEPE total to check the municipal sum against")
+    ss = doc["published"]["affiliates"]
+    over = [m for m, a, b in zip(months, doc["series"]["affiliates"]["nation"], ss) if a > b]
+    if over:  # the NACIONAL row adds the affiliations of no municipality to the municipalities'
+        bad.append(f"the Social Security's municipalities add up to more than its NACIONAL row in {over[:6]}")
+    nation_res = doc["residents"]["nation"]
     for lens, s in doc["series"].items():
-        if s["nation"] != [sum(p[i] for p in s["provinces"].values()) for i in range(len(months))]:
-            bad.append(f"{lens}: Spain's counts are not the sum of the provinces'")
+        want = [rounded(PER * n / nation_res[m[:4]], MONTHLY[lens][1]) for m, n in zip(months, s["nation"])]
+        if s["national"] != want:
+            bad.append(f"{lens}: Spain's rate is not its counts ÷ the year's residents aged 15–64")
         if doc.get("uncovered", {}).get(lens):
             out.append(("NOTE", f"{FILE}.json: {lens} has no figure for map municipalities "
-                                f"{', '.join(doc['uncovered'][lens])} (no row and no entry in {CHANGES.name})"))
+                                + ", ".join(f"{c} ({a}…{b})" for c, (a, b) in doc["uncovered"][lens].items())
+                                + f" (no row and no entry in {CHANGES.name})"))
     if bad:
         return out + [("FAIL", f"{FILE}.json: " + "; ".join(bad))]
     return out + [("PASS", f"{FILE}.json: {len(months)} months {months[0]}…{months[-1]} in {len(doc['years'])} year "

@@ -183,6 +183,7 @@ _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("pliegos de condicion
                      ("Cobertura de banda ancha", "Broadband coverage"), ("viviendas turísticas", "tourist dwellings"),
                      ("valor tasado", "appraised value"), ("Paro registrado por municipios", "registered unemployment by municipality"),
                      ("Afiliados por municipio", "affiliates by municipality"),
+                     ("tabla 30825 (fuentes de ingreso)", "table 30825 (income sources)"),
                      ("Mercado de trabajo y pensiones en las fuentes tributarias", "Labour market and pensions in the tax sources")]
 
 
@@ -888,8 +889,8 @@ SOURCES = {
         "license": _INE_LICENCE,
         "description": "De cada municipio, la parte de la renta bruta de sus residentes que llega en salarios, pensiones, "
         "prestaciones por desempleo, otras prestaciones y otros ingresos (en %, de los registros tributarios cruzados "
-        "con el Padrón, la renta contada donde vive quien la cobra). El mapa toma la de los salarios. El INE solo la "
-        "publica para municipios de 100 habitantes o más; los demás quedan sin dato.",
+        "con el Padrón, la renta contada donde vive quien la cobra). El mapa toma la de los salarios. El INE no la "
+        "publica para algunos municipios, pequeños o con secreto estadístico, que quedan sin dato.",
         "used_for": ["Lente de peso del salario"],
     },
     "aeat_mercado_trabajo": {

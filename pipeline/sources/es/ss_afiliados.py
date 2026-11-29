@@ -197,7 +197,7 @@ class SsAfiliadosMunicipios(Source):
         bounds = {c: [cell(p, c, 1) for p in parsed] for c in codes}
         hidden = {c: [cell(p, c, 2) for p in parsed] for c in codes}
         return {
-            "vintage": f"Seguridad Social, Afiliados por municipio, {month_name(months[-1])}",
+            "vintage": f"Seguridad Social, Afiliados por municipio, {month_name(months[0])}–{month_name(months[-1])}",
             "_files": list(INDEX_PAGES) + [file_name(links[mo][0]) for mo in months],
             "months": months,
             "revised": [mo for mo in months if links[mo][1]],

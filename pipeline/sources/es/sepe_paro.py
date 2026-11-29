@@ -38,6 +38,11 @@ HALF_YEARS = {2013: ("primer_semestre", "segundo_semestre")}
 # Months in no file of the dataset: SEPE's monthly statistics by municipality, the page that links the workbook.
 MONTHLY = {"2020-12": "https://www.sepe.es/HomeSepe/que-es-el-sepe/estadisticas/datos-estadisticos/municipios/2020/diciembre.html"}
 MONTHLY_LINK = re.compile(r'href="([^"]+/ESTADISTICA_MUNICIPIOS\.xls)"')
+# Spain's registered unemployment as the ministry published it for a few months, to check the municipal sum against
+# (build check): February 2013, 5,040,222 (inclusion.gob.es, «El paro registrado sube en 59.444 personas en febrero»,
+# 4 March 2013); December 2019, 3,163,605 (lamoncloa.gob.es, notas de prensa de Trabajo, 3 January 2020); December
+# 2020, 3,888,137 (the national sum of ESTADISTICA_MUNICIPIOS.xls, as published for that month).
+PUBLISHED = {"2013-02": 5_040_222, "2019-12": 3_163_605, "2020-12": 3_888_137}
 LICENSE = ("SEPE legal notice (RD 1495/2011 general conditions): commercial and non-commercial reuse, citing «Origen "
            "de los datos: SEPE» and the date of the last update, without distorting the data or implying endorsement")
 
@@ -215,10 +220,11 @@ class SepeParo(Source):
         hidden = {c: [by_month[m].get(c, (None, False))[1] for m in months] for c in codes}
         first = next((m for m in months if any(hide for _, hide in by_month[m].values())), None)
         return {
-            "vintage": f"SEPE, Paro registrado por municipios, {month_name(months[-1])}",
+            "vintage": f"SEPE, Paro registrado por municipios, {month_name(months[0])}–{month_name(months[-1])}",
             "_files": files,
             "months": months,
             "suppressed_from": first,
+            "published": {m: n for m, n in PUBLISHED.items() if m in by_month},  # Spain's total in those months
             # None without its flag in `suppressed`: SEPE gave no row for that municipality that month
             "municipalities": munis,
             "suppressed": {c: v for c, v in hidden.items() if any(v)},

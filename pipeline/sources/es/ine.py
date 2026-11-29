@@ -463,8 +463,8 @@ class IneAdrhFuentes(IneTable):
         license=LICENSE,
         description="For every municipality, the share of its residents' gross income that comes from wages, pensions, "
         "unemployment benefits, other benefits and other income (in %, from the tax records matched to the Padrón, "
-        "income counted where the earner lives). The map takes the wage share. INE publishes it only for "
-        "municipalities of 100 residents or more; the rest stay without data.",
+        "income counted where the earner lives). The map takes the wage share. INE leaves out some municipalities, "
+        "small ones or under statistical confidentiality, which stay without data.",
         used_for=["Wage share lens"],
     )
     TABLE = 30825
@@ -482,7 +482,7 @@ class IneAdrhFuentes(IneTable):
             raise RuntimeError(f"table {self.TABLE}: no {self.WAGES!r} rows")
         year = max(by_year)
         return {
-            "vintage": f"INE Atlas de Distribución de Renta de los Hogares, {year}",
+            "vintage": f"INE Atlas de Distribución de Renta de los Hogares, {year}, tabla 30825 (fuentes de ingreso)",
             "_files": [self._file()],
             "year": int(year),
             "unit": "percent of gross income",

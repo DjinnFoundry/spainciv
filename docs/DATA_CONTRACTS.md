@@ -356,15 +356,17 @@ not Tuesdays a week apart, or a reservoir's `first`/`last` disagree with its val
 
 **Spain's labour lenses** (group `prosperity`, after `home`; `pipeline/build/spain_trabajo.py`, DECISIONS E136–E139).
 The monthly two carry the latest month; their `domain` is fixed over every month (the 2nd–98th percentile of all the
-months' hex values) and written into the description, `period` is that month ("2026-10") and `national` Spain's rate
-then. A hex pools its municipalities before dividing (counts and residents aged 15–64 × the share of each one's
+months' hex values) and written into the description, `period` is that month ("2026-10"), `national` Spain's rate
+then and `heading` the name with the month ("Paro registrado · octubre de 2026"), which the legend and the tooltip
+show; the description speaks of «the month in the title», so the panel changes `values`, `heading`, `national` and
+`period` together. A hex pools its municipalities before dividing (counts and residents aged 15–64 × the share of each one's
 residents it holds), and a municipality without a rate is left out of both sums.
 
 | id | format | unit | higher_is | notes |
 |---|---|---|---|---|
 | `registered_unemployment` | `float`, `decimals` 1 | registered unemployed per 100 residents aged 15–64 | `bad` | SEPE; icon `unemployment`; `null_label`: under 5, not published; `national`, `period` |
-| `affiliates` | `float`, `decimals` 0 | Social Security affiliations per 100 residents aged 15–64 | `good` | a `>=N` total counts N; employees where the employer's account is, so it passes 100; `national`, `period` |
-| `wage_share` | `float`, `decimals` 1 | % of residents' gross income | `neutral` | ADRH 30825: Σ wages ÷ Σ gross income of the hex's municipalities (Padrón × gross income per person × share); `also_sources` `["ine_adrh"]`; `null_label`: under 100 residents |
+| `affiliates` | `float`, `decimals` 0 | Social Security affiliations per 100 residents aged 15–64 | `good` | a `>=N` total counts N; employees where the employer's account is, so it passes 100; `null_label`: under 5, or not listed; the description gives the latest NACIONAL row against the municipalities' sum; `national`, `period` |
+| `wage_share` | `float`, `decimals` 1 | % of residents' gross income | `neutral` | ADRH 30825: Σ wages ÷ Σ gross income of the hex's municipalities (Padrón × gross income per person × share); `also_sources` `["ine_adrh"]`; `null_label`: INE publishes no figure (small, or statistical confidentiality) |
 | `wage` | `eur` | mean annual wage per wage earner, € | `good` | AEAT by province of residence, each municipality its province's; `null_label`: the foral territories |
 
 **`trabajo.json`** (Spain, written by `spain.py` from `spain_trabajo.lenses`; loaded by `web/js/ext/trabajo` the first
@@ -372,17 +374,22 @@ time its panel opens): `{"vintage": {lens: text}, "months": ["2006-01", …, "20
 [2006, …], "cells": [land hex indices] (the order of every row of the year files), "denominator_break": "2021-01" (the
 Padrón's residents aged 15–64 before, the census's from then), "suppressed_from": the first month with SEPE's «<5»,
 "lower_bound_from": the first with a Social Security «>=N», "domain": {lens: [lo, hi]}, "series": {lens: {"nation":
-[count per month], "provinces": {INE code: [count per month]}, "national": [rate per month]}}, "published":
-{"affiliates": [the Social Security's NACIONAL row per month, with the affiliations of no municipality]},
-"uncovered": {lens: [map municipalities without a figure in the last month, other than hidden ones]}}`. Counts are the
-sums of the source's municipalities, so from `suppressed_from` Spain's paro misses at most 4 per hidden municipality.
+[count per month], "provinces": {INE code: [count per month]}, "national": [rate per month]}}, "residents":
+{"nation": {"YYYY": residents aged 15–64}, "provinces": {INE code: {"YYYY": …}}} (each year's denominator, a year
+after the last published taking the last), "published": {"affiliates": [the Social Security's NACIONAL row per month,
+with the affiliations of no municipality], "registered_unemployment": {"YYYY-MM": SEPE's total for Spain, in the
+months of `sepe_paro.PUBLISHED`}}, "uncovered": {lens: {map municipality: [first, last month]} it had no figure,
+hidden ones aside}}`. Counts are the sums of the source's municipalities, so from `suppressed_from` Spain's paro
+misses at most 4 per hidden municipality, and the affiliations miss those of no municipality, which the panel gives
+beside them from `published`.
 
 **`trabajo_YYYY.json`** (one per year, loaded the first time a month of that year is shown): `{"months": ["YYYY-01",
 …], "registered_unemployment": [[rate × 10 as an integer | null per cell] per month], "affiliates": [[rate | null per
 cell] per month]}`. All `.en.json` overlays are `{}` but `trabajo.en.json`'s vintages. `check(web_dir)` fails when a
 year file is missing or not months × cells, the months of the year files are not `trabajo.json`'s, a monthly lens is
-not the last month (values, `domain`, `period`) or Spain's counts are not the sum of the provinces'; a NOTE lists the
-`uncovered` municipalities.
+not the last month (values, `domain`, `period`), SEPE's municipal sum is not its published total in a month before
+`suppressed_from`, the Social Security's is above its NACIONAL row in some month, or `national` is not the counts ÷
+`residents`; a NOTE lists the `uncovered` municipalities with their months.
 
 **`hides_layers`** (optional, a lens built in the browser): the ids of the static layers that hide while the lens is open
 (`["rail"]` for the train lens, which draws its own network). No US lens sets it.
@@ -1097,8 +1104,8 @@ a minus for BC and no year 0, e.g. `#lens=great_people_year&anio=1000` or `anio=
 that is not a year, opens at `timeline.until`; the year rules are in `ext/timeline/lifespan.js`) and `trabajo`
 (registered unemployment and affiliations month by month, only where the data has `trabajo.json`: the lenses
 `registered_unemployment` and `affiliates` of lenses.json, mode `trabajo`, hash key `periodo` with the month as
-`YYYY-MM`, e.g. `#lens=registered_unemployment&periodo=2013-02`, left out on the latest month; a value that is not a
-month of the series opens the latest; the month rules are in `ext/trabajo/series.js`).
+`YYYY-MM`, e.g. `#lens=registered_unemployment&periodo=2013-02`, left out on the latest month; one of the lenses
+without `periodo`, or with a value that is not a month of the series, opens the panel on the latest; the month rules are in `ext/trabajo/series.js`).
 `app/flyToCells.js` is the helper the fiesta calendar, the timeline and a lens's `fly_to` list use: highlight some hexes and fit them in
 the view.
 The calendar and the climate share one month (`ext/month.js`, hash key

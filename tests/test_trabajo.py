@@ -313,6 +313,31 @@ class CrosswalkTest(unittest.TestCase):
         units = T.month_units({"18105": 300, "18065": 50}, set(), changes, self.MAP, denom, pops)  # its own row
         self.assertEqual((units["18105"], units["18065"]), ((300, 3000), (50, 1000)))
 
+    def test_a_segregated_municipality_listed_before_it_existed_counts_with_its_parent(self):
+        # SEPE lists 06903 Guadiana from 2006, but it has residents of its own only from its segregation (2012): until
+        # then its count joins Badajoz's, whose residents include its own.
+        changes = [change("06015", "06903", "segregacion")]
+        pops = {"06015": 150000, "06903": 2500}
+        units = T.month_units({"06015": 9000, "06903": 150}, set(), changes, {"06015", "06903"}, {"06015": 100000},
+                              pops)
+        self.assertAlmostEqual(units["06015"][0] / units["06015"][1], 9150 / 100000)
+        self.assertAlmostEqual(units["06903"][0] / units["06903"][1], 9150 / 100000)
+
+    def test_pueblonuevo_del_guadiana_in_the_social_security_files(self):
+        # The real crosswalk: the Social Security lists Pueblonuevo (06902) as entity 060150013 from January 2011 to
+        # May 2012 and as 06902 from June 2012; before 2011 its affiliations are in Badajoz's (06015).
+        changes = T.changes_for(T.load_changes(), "ss")
+        codes = {"06015", "06902"}
+        denom = {"06015": 100000, "06902": 1440}
+        june_2011 = T.month_units({"06015": 56788, "060150013": 756}, set(), changes, codes, denom, {})
+        self.assertEqual(june_2011, {"06015": (56788, 100000), "06902": (756, 1440)})
+        units = T.month_units({"06015": 56000}, set(), changes, codes, denom, {})  # 2008: one unit for both
+        self.assertEqual(units["06015"][0] + units["06902"][0], 56000)
+        self.assertAlmostEqual(units["06015"][1] + units["06902"][1], 101440)
+        self.assertAlmostEqual(units["06902"][0] / units["06902"][1], 56000 / 101440)
+        self.assertEqual(T.month_units({"06015": 56000, "06902": 778}, set(), changes, codes, denom, {}),
+                         {"06015": (56000, 100000), "06902": (778, 1440)})
+
     def test_suppressed_units_and_codes_without_a_place(self):
         changes = [change("46264", "46131", "antiguo_municipio", "ss"), T.Change("ss", "22091", (), "sin_destino")]
         units = T.month_units({"46131": 100, "46264": None, "22091": 1, "28079": 5}, {"46264"}, changes, self.MAP,
@@ -363,6 +388,35 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(m["national"][0], round(100 * 35 / 400, 1))
         self.assertEqual(m["hex"][2][0], 14.0)
 
+    def test_uncovered_lists_every_month_without_a_unit(self):
+        source = {"months": ["2025-11", "2025-12", "2026-01"],
+                  "municipalities": {"28001": [10, None, 12], "28002": [1, 2, 3], "28003": [None, None, 4]}}
+        denom = {2025: {"28001": 100, "28002": 200, "28003": 100}, 2026: {"28001": 100, "28002": 200, "28003": 100}}
+        m = T.monthly(source, [], set(self.GEOIDS), denom, self.GEOIDS, self.POPS, self.WEIGHTS, decimals=0)
+        self.assertEqual(m["uncovered"], {"28001": ["2025-12", "2025-12"], "28003": ["2025-11", "2025-12"]})
+
+    def test_residents_by_year_for_spain_and_its_provinces(self):
+        denom = {2025: {"28001": 100, "28002": 200, "08001": 50}}
+        self.assertEqual(T.residents(denom, [2025, 2026]),  # 2026 is not published yet: 2025's
+                         {"nation": {"2025": 350, "2026": 350},
+                          "provinces": {"08": {"2025": 50, "2026": 50}, "28": {"2025": 300, "2026": 300}}})
+
+    def test_monthly_lens_texts(self):
+        m = self.series()
+        paro = T.monthly_lens("registered_unemployment", m, m["months"], 1000)
+        aff = T.monthly_lens("affiliates", m, m["months"], 1000)
+        self.assertEqual(paro["heading"]["es"], "Paro registrado · febrero de 2026")
+        self.assertEqual(aff["heading"]["en"], "Affiliations · February 2026")
+        # The month is in the heading, which the panel changes; the description says «the month in the title» (the
+        # affiliations' one dates its example of the affiliations off the map).
+        for lens in (paro, aff):
+            self.assertIn("el último día del mes que dice el título", lens["description"]["es"])
+            self.assertIn("panel de trabajo", lens["description"]["es"])
+            self.assertNotIn("izquierda", lens["description"]["es"])
+        self.assertIn("en febrero de 2026 la Seguridad Social da 1000 para España y los municipios suman 45",
+                      aff["description"]["es"].replace("\u202f", "").replace(".", ""))
+        self.assertIn("no lista", aff["null_label"]["es"])
+
     def test_the_lens_takes_the_last_month_and_the_year_files_align_to_cells(self):
         m = self.series()
         cells = [0, 1, 3]
@@ -405,29 +459,56 @@ class CheckTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(T.check(Path(d)), [])
 
+    def check_files(self, d: Path, **change):
+        doc = {"months": ["2026-01", "2026-02"], "years": [2026], "cells": [0, 2], "suppressed_from": None,
+               "domain": {"registered_unemployment": [0, 20], "affiliates": [0, 100]},
+               "series": {"registered_unemployment": {"nation": [30, 31], "provinces": {"28": [10, 11], "08": [20, 20]},
+                                                      "national": [7.5, 7.8]},
+                          "affiliates": {"nation": [200, 210], "provinces": {"28": [100, 110], "08": [100, 100]},
+                                         "national": [50, 52]}},
+               "residents": {"nation": {"2026": 400}, "provinces": {"08": {"2026": 150}, "28": {"2026": 250}}},
+               "published": {"affiliates": [205, 220], "registered_unemployment": {"2026-02": 31}},
+               "uncovered": {"registered_unemployment": {}, "affiliates": {"48914": ["2006-01", "2026-02"]}}}
+        for k, v in change.items():
+            doc[k] = v
+        year = {"months": ["2026-01", "2026-02"], "registered_unemployment": [[10, None], [125, 30]],
+                "affiliates": [[50, None], [60, 70]]}
+        lenses = {"lenses": [
+            {"id": "registered_unemployment", "values": [12.5, None, 3.0], "domain": [0, 20], "period": "2026-02"},
+            {"id": "affiliates", "values": [60, None, 70], "domain": [0, 100], "period": "2026-02"}]}
+        (d / "trabajo.json").write_text(json.dumps(doc))
+        (d / "trabajo_2026.json").write_text(json.dumps(year))
+        (d / "lenses.json").write_text(json.dumps(lenses))
+        return doc, lenses
+
+    def fails(self, d: Path) -> list[str]:
+        return [msg for lvl, msg in T.check(d) if lvl == "FAIL"]
+
     def test_check_passes_and_catches_a_lens_off_its_last_month(self):
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)
-            doc = {"months": ["2026-01", "2026-02"], "years": [2026], "cells": [0, 2],
-                   "domain": {"registered_unemployment": [0, 20], "affiliates": [0, 100]},
-                   "series": {k: {"nation": [3, 3], "provinces": {"28": [1, 1], "08": [2, 2]}}
-                              for k in ("registered_unemployment", "affiliates")},
-                   "uncovered": {"registered_unemployment": [], "affiliates": ["48914"]}}
-            year = {"months": ["2026-01", "2026-02"], "registered_unemployment": [[10, None], [125, 30]],
-                    "affiliates": [[50, None], [60, 70]]}
-            lenses = {"lenses": [
-                {"id": "registered_unemployment", "values": [12.5, None, 3.0], "domain": [0, 20], "period": "2026-02"},
-                {"id": "affiliates", "values": [60, None, 70], "domain": [0, 100], "period": "2026-02"}]}
-            (d / "trabajo.json").write_text(json.dumps(doc))
-            (d / "trabajo_2026.json").write_text(json.dumps(year))
-            (d / "lenses.json").write_text(json.dumps(lenses))
+            _, lenses = self.check_files(d)
             out = T.check(d)
-            self.assertEqual([lvl for lvl, _ in out if lvl == "FAIL"], [], out)
-            self.assertTrue(any("48914" in msg for _, msg in out))
+            self.assertEqual(self.fails(d), [], out)
+            self.assertTrue(any("48914 (2006-01…2026-02)" in msg for _, msg in out))
             lenses["lenses"][1]["values"][0] = 61
             (d / "lenses.json").write_text(json.dumps(lenses))
-            self.assertTrue(any(lvl == "FAIL" for lvl, _ in T.check(d)))
+            self.assertTrue(self.fails(d))
 
+    def test_check_catches_totals_off_the_published_ones_and_a_rate_off_its_counts(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            self.check_files(d, published={"affiliates": [205, 220], "registered_unemployment": {"2026-02": 32}})
+            self.assertRegex(" ".join(self.fails(d)), "SEPE's municipalities add up to 31 in 2026-02, the published total is 32")
+            self.check_files(d, published={"affiliates": [205, 220], "registered_unemployment": {"2026-02": 32}},
+                             suppressed_from="2026-01")  # SEPE hides some municipalities: its sum may fall short
+            self.assertEqual(self.fails(d), [])
+            self.check_files(d, published={"affiliates": [199, 220], "registered_unemployment": {"2026-02": 31}})
+            self.assertRegex(" ".join(self.fails(d)), r"more than its NACIONAL row in \['2026-01'\]")
+            doc, _ = self.check_files(d)
+            doc["series"]["affiliates"]["national"] = [50, 53]
+            (d / "trabajo.json").write_text(json.dumps(doc))
+            self.assertRegex(" ".join(self.fails(d)), "affiliates: Spain's rate is not its counts")
 
 if __name__ == "__main__":
     unittest.main()
