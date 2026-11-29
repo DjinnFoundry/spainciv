@@ -378,7 +378,8 @@ publisher compares it with (DECISIONS E196), newest data first.
 1 January for the Padrón or 31 December for a year; there is no build date, so a rebuild from the cache writes the same
 bytes. The `.en.json` overlay holds the English `period`, `title` and `lines[].text`. `values` holds the headline's
 numbers unrounded for check() and the tests (the reservoirs add `now_hm3` and `before_hm3`, the Padrón `lost` and
-`compared`, the fires `mean`); the browser does not print them. The source title and download date on each card come
+`compared`, the fires `mean`, the GDP INE's `stage` and `previous_stage`, "Avance", "Provisional" or "Definitivo");
+the browser does not print them. The source title and download date on each card come
 from `sources.json`. `check(web_dir)` is a NOTE without the file and fails on a `source` missing from `sources.json`, a
 duplicate id, items not newest first, a `date` that is not ISO, a hex off the land of `world.json` or a state index
 outside its states, a `lens` missing from `lenses.json`, an `open.lens` without its data file, and when the reservoirs'
@@ -1099,11 +1100,13 @@ that is not a year, opens at `timeline.until`; the year rules are in `ext/timeli
 (what changed in the data, only where the data has `novedades.json`: top-bar button `btn-novedades` with a dot while
 the build has items this browser has not opened, mode `novedades` in the left dock, hash key `novedades`: `1` opens the
 feed, an item id opens it on that item, e.g. `#novedades=padron-2025`; a click on an item or line flies to its
-`cells`/`states` and puts on its `lens`, and an item's `open` sets those hash keys, `#lens=embalses&semana=2026-11-24`.
-It keeps `<product>.novedades` in `localStorage`, `{seen: [item ids]}`, only ids the file still has; without storage
-there is no dot. The rules without DOM are in `ext/novedades/model.js`).
-`app/flyToCells.js` is the helper the fiesta calendar, the timeline and a lens's `fly_to` list use: highlight some hexes and fit them in
-the view.
+`cells`/`states` and puts on its `lens`, an item's `open` sets those hash keys, `#lens=embalses&semana=2026-11-24`
+(from its headline and its button), and a headline with neither is plain text. It keeps `<product>.novedades` in
+`localStorage`, `{seen: [item ids]}`, only ids the file still has; a first visit stores the ids there are and shows no
+dot or badge, and without storage there is no dot. The rules without DOM are in `ext/novedades/model.js`).
+`app/flyToCells.js` is the helper the fiesta calendar, the timeline, What's new and a lens's `fly_to` list use:
+`flyToMark(app, {cells, states}, scale, fitOptions)` highlights hexes or provinces and fits them in the view, and
+`flyToCells(app, cells, scale)` does it for hexes.
 The calendar and the climate share one month (`ext/month.js`, hash key
 `mes`): a link with `mes` opens the page whose lens it carries, and `mes` alone opens the calendar. Moving between the
 two keeps the month; closing the last one open puts it back to this month, so a page opened again shows what the URL,

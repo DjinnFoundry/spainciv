@@ -106,16 +106,20 @@ Each source's exact files, URLs and checksums are in `sources.json` (the Almanac
 
 ## What's new
 
-The «Novedades» / "What's new" button in the top bar lists what changed in the latest release of nine sources that
-publish on a schedule, each against the release its publisher compares it with: the reservoirs' week before, the same
+The «Novedades» / "What's new" button in the top bar lists what changed in the latest release of nine sources, each
+against the release its publisher compares it with (EFFIS has no release calendar: its item is the last complete
+season the map downloads): the reservoirs' week before, the same
 month (tourist dwellings) or quarter (appraised value) a year earlier, and the year before for the Padrón, EFFIS burnt
 area, broadband coverage, Aena passengers, Puertos del Estado freight and provincial GDP. Every source keeps that
 previous period in the file the build already reads, so `pipeline/build/spain_novedades.py` compares two periods of
 one download and never two of our builds; the file has no build date, and a rebuild from the cache gives the same
 bytes. Each item is dated by its data, the card gives the source's download date from `sources.json`, and the feed
 changes only when the map is rebuilt. The sentences are fixed templates (more, less, the same), counts are ranked by
-absolute change and prices and shares by % or points. A click flies to the item's hexes or provinces and puts on its
-lens; `#novedades=padron-2025` links one item. Crime, life expectancy by province, SERPAVI rents and the sources
+absolute change and prices and shares by % or points; GDP years carry INE's estimate stage (E199). A click on a
+headline or a line outlines its hexes or provinces and flies there; the tourist dwellings, appraised value, Padrón,
+wildfire and broadband items also put on their lens, which shows the current level while the outlines mark where it
+changed. The reservoirs headline opens the reservoirs panel on that week, and the GDP headline is plain text (its
+province lines are what links to the map). `#novedades=padron-2025` links one item. Crime, life expectancy by province, SERPAVI rents and the sources
 without a comparable earlier release (the census, CORINE, OSM, Wikidata) are left out (DECISIONS E196, E197, A60).
 Spain's airports now carry the year before's passengers, worked out from Aena's own % change (E198), so the airport
 tooltip and the commerce advisor show the change against 2024.

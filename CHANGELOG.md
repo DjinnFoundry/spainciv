@@ -7,15 +7,18 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 
 ### Añadido
 - **Novedades** en la barra superior: lo que cambió en la última entrega de nueve fuentes frente a la entrega que su
-  editor compara. Embalses frente a la semana anterior (58,6 % la semana del 24-11-2026, 1,6 puntos más); viviendas
+  editor compara. Embalses frente a la semana anterior (58,6 % la semana del 24 de noviembre de 2026, 1,6 puntos más); viviendas
   turísticas frente al mismo mes de un año antes (341.001 en mayo de 2026, un 10,7 % menos); valor tasado frente al
   mismo trimestre (2355,0 €/m², un 12,5 % más); Padrón (3804 de los 8132 municipios con cifra en los dos años
-  perdieron población en 2024); incendios (401.266 ha en 2025, 4,1 veces la media de 2016-2024); cobertura a
-  100 Mbps; pasajeros de Aena; mercancías de Puertos del Estado, y PIB provincial a precios corrientes. Cada tarjeta
-  dice el periodo, la fuente y su fecha de descarga, si los datos son provisionales o experimentales, y lleva al
-  mapa con su lente. Un punto en el botón avisa de lo que este navegador no ha abierto, y `#novedades=<id>` enlaza
-  una novedad. Se calcula al construir el mapa, sin fecha de construcción, y el mapa de EE. UU. no la tiene (E196,
-  E197, A60, F75).
+  perdieron población en 2024); incendios de la última temporada completa del EFFIS (401.266 ha en 2025, 4,1 veces
+  la media de 2016-2024); cobertura a 100 Mbps; pasajeros de Aena; mercancías de Puertos del Estado, y PIB
+  provincial a precios corrientes con la fase de cada estimación del INE (2024 provisional, 2025 avance). Cada
+  tarjeta dice el periodo, la fuente y su fecha de descarga y si los datos son provisionales o experimentales. Un
+  clic en la cabecera o en una línea marca en el mapa los sitios que nombra y vuela hasta ellos; cinco novedades
+  ponen además su lente, que enseña el nivel de ahora, y la de embalses abre su panel en esa semana. Un punto en el
+  botón avisa de las novedades que una construcción posterior añade a lo que este navegador ya vio (en la primera
+  visita no hay punto), y `#novedades=<id>` enlaza una novedad. Se calcula al construir el mapa, sin fecha de
+  construcción, y el mapa de EE. UU. no la tiene (E196, E197, E199, A60, F75).
 - Aeropuertos: los pasajeros de 2024 salen del % de variación que publica Aena para cada aeropuerto, así que el
   tooltip («+3,0 % frente a 2024») y la columna del consejero de comercio ya tienen cifra en España (E198).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
