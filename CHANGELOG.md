@@ -18,9 +18,9 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   ponen además su lente, que enseña el nivel de ahora, y la de embalses abre su panel en esa semana. Un punto en el
   botón avisa de las novedades que una construcción posterior añade a lo que este navegador ya vio (en la primera
   visita no hay punto), y `#novedades=<id>` enlaza una novedad. Se calcula al construir el mapa, sin fecha de
-  construcción, y el mapa de EE. UU. no la tiene (E196, E197, E199, A60, F75).
+  construcción, y el mapa de EE. UU. no la tiene (E200, E201, E203, A62, F76).
 - Aeropuertos: los pasajeros de 2024 salen del % de variación que publica Aena para cada aeropuerto, así que el
-  tooltip («+3,0 % frente a 2024») y la columna del consejero de comercio ya tienen cifra en España (E198).
+  tooltip («+3,0 % frente a 2024») y la columna del consejero de comercio ya tienen cifra en España (E202).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en

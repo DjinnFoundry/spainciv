@@ -1,7 +1,7 @@
 """What's new in the data (novedades.json): what changed in the latest release of each source that publishes on a
-schedule, against the release before it that the publisher compares it with (DECISIONS E196, E197).
+schedule, against the release before it that the publisher compares it with (DECISIONS E200, E201).
 
-Every source here keeps that previous period in the file the build already reads (DECISIONS F75), so the feed is the
+Every source here keeps that previous period in the file the build already reads (DECISIONS F76), so the feed is the
 difference between two periods of one download, never between two of our builds: a rebuild from the cache gives the
 same bytes, and there is no build date in the file.
 
@@ -302,7 +302,7 @@ def padron(src: dict, index: dict[str, int], names: list[str], muni_names: dict[
     """The Padrón of 1 January of the latest year against the year before: how many municipalities lost population,
     Spain, the provinces that lost, and the municipalities that gained and lost the most. The headline's place is the
     provinces that lost: the hexes of the municipalities that lost (some 2800) took far over a frame's 3 ms to outline
-    with the CPU slowed ×4 (DECISIONS E196)."""
+    with the CPU slowed ×4 (DECISIONS E200)."""
     y = src["year"]
     now_k, before_k = str(y), str(y - 1)
     nation = src["nation"]

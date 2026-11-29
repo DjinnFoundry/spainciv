@@ -356,7 +356,7 @@ not Tuesdays a week apart, or a reservoir's `first`/`last` disagree with its val
 
 **`novedades.json`** (Spain, `pipeline/build/spain_novedades.py`; loaded by `web/js/ext/novedades` after the first frame,
 for the button's dot): what changed in the latest release of nine sources against the release before it that the
-publisher compares it with (DECISIONS E196), newest data first.
+publisher compares it with (DECISIONS E200), newest data first.
 
 ```jsonc
 {"items": [{

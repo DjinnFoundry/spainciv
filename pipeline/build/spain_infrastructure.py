@@ -80,7 +80,7 @@ def hub_class(passengers: int, total: int) -> str:
 
 
 def passengers_before(airport: dict) -> int | None:
-    """The airport's passengers of the year before, from AENA's own change (DECISIONS E198): passengers ÷ (1 + change),
+    """The airport's passengers of the year before, from AENA's own change (DECISIONS E202): passengers ÷ (1 + change),
     rounded. None without a change (AENA's '---', no traffic a year earlier) or for a change of -100 %."""
     p, change = airport.get("passengers"), airport.get("passengers_change")
     if p is None or change is None or change <= -1:

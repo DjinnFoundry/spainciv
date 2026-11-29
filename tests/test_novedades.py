@@ -1,5 +1,5 @@
-"""What's new (pipeline/build/spain_novedades.py) and the previous comparable period its sources keep (DECISIONS E196,
-F75): each kind's figures and wording on small made-up data, the order and ids of the feed, its check(), and the
+"""What's new (pipeline/build/spain_novedades.py) and the previous comparable period its sources keep (DECISIONS E200,
+F76): each kind's figures and wording on small made-up data, the order and ids of the feed, its check(), and the
 fields the sources add for it."""
 
 import csv
