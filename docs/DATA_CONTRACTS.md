@@ -316,32 +316,41 @@ has no data for the hex's municipalities) and a `heading` "… · generales de j
 | id | format | unit | higher_is | notes |
 |---|---|---|---|---|
 | `elecciones` | `category` | list with most votes | `neutral` | argmax of the lists' summed votes, lists counted with their national head (file 03); `categories` = every party of `pipeline/sources/es/data/partidos.csv` that leads some hex in some election, in the CSV's order, then `empate` (an exact tie, grey); `hide_empty`; `note`: the colours are a convention (Wikipedia's party colour table) |
-| `participacion` | `pct`, `decimals` 1 | voters ÷ census, residents in Spain | `neutral` | Σ (list + blank + null votes) ÷ Σ census at the count, CER only; `national` = Spain's CER turnout (0.7041 in 2023); `note`: with CERA (66.6 %); fixed `domain` (2nd–98th percentile of every election's hexes pooled) and `scale_text` |
-| `fragmentacion` | `float`, `decimals` 1 | effective parties | `neutral` | Laakso–Taagepera 1 ÷ Σ pᵢ² over the lists' votes; `national` from file 08's national rows; fixed `domain` and `scale_text` like `participacion` |
+| `participacion` | `pct`, `decimals` 1 | voters ÷ census, residents in Spain | `neutral` | Σ (list + blank + null votes) ÷ Σ census at the count, CER only; `national` = Spain's CER turnout (0.7041 in 2023); `note`: the latest election's `note` of `elecciones.json` (with CERA, 66.6 %); fixed `domain` (2nd–98th percentile of every election's hexes pooled) and `scale_text` |
+| `fragmentacion` | `float`, `decimals` 1 | effective parties | `neutral` | Laakso–Taagepera 1 ÷ Σ pᵢ² over the lists' votes; `national` from the summed municipal rows (CER), like the hexes; fixed `domain` and `scale_text` like `participacion` |
 
 Icons `l-ballot`, `l-turnout`, `l-fragment` and `g-government`.
 
 **`elecciones.json`** (Spain, same builder; loaded by `web/js/ext/elecciones` the first time one of the three lenses
-opens): `{"vintage": "2023-07-23", "parties": [{id, name, color, description}] (= the categories of `elecciones`, same
-order; `name` the siglas as the Ministry writes them, `description` the full name of the latest list with them),
+opens): `{"vintage": "2023-07-23", "tooltip_lists": 3, "parties": [{id, name, color, description}] (= the categories
+of `elecciones`, same order; `name` the siglas as the Ministry writes them, `description` the full name of the latest
+list of it that leads a hex, or the names of the different candidacies with those siglas that lead hexes in one
+election),
 "domains": {"participacion": [lo, hi], "fragmentacion": [lo, hi]}, "elections": [{"id": "2023-07", "date": "2023-07-23",
 "kind": "congreso", "official": true (the file's own S/N flag), "file": "02202307_MUNI.zip", "last_modified" (the
-server's, the update date the licence asks to give), "lists": [{siglas, name, party: index into parties | null}] (one per
-national head with votes, most voted nationally first), "national": {census_cer, voters_cer, turnout_cer (Σ of the
-municipal rows), census, voters, turnout (file 07's national row, with CERA), fragmentation, top: [{list, votes, share
-(of lists + blank)}] (file 08, the 5 with most votes)}, "coverage": {municipalities, units, merged: [{into, name, codes,
-names}], left_out: [{code, name, census}], no_result: [{code, name}], mismatch: {municipalities, votes} (file 06 against
-file 05), over_census: [{code, name, census, voters}] (rows with more voters than census, kept as the file has them)}}]}`,
-oldest first; the last is the lenses' election.
+server's, the update date the licence asks to give), "lists": [{siglas, name (without stray quotes or a trailing
+hyphen), party: index into parties | null, head: list index (a list that counts with another, PSC with PSOE)}] (the
+national heads, most voted nationally first, then the other lists with municipal votes), "national": {census_cer,
+voters_cer, turnout_cer, fragmentation (Σ of the municipal rows), census, voters, turnout (file 07's national row, with
+CERA), cera_consistent (the CERA that row implies has a census and a turnout of 0–100 %; false in 1977, 1979, 1982),
+top: [{list, votes, share (of lists + blank)}] (file 08, the 5 with most votes)}, "note" (the participacion lens's note
+for that election), "coverage": {municipalities, units, merged: [{into, name, codes, names}], left_out: [{code, name,
+census}], no_result: [{code, name}], mismatch: {municipalities, votes} (file 06 against file 05), over_census: [{code,
+name, census, voters, cells}] (rows with more voters than census, kept as the file has them, and the hexes their unit
+reaches)} (names: today's INE name when the code exists, else the file's in title case)}]}`, oldest first; the last is
+the lenses' election and also has "top", its tooltip lists packed as in `elecciones_votos.json`.
 
-**`elecciones_votos.json`** (Spain, same builder; loaded in the background right after `elecciones.json`):
-`{"vintage", "elections": [{"id", "winner": [category index | null per cell], "turnout": [0–1+, 3 dp | null],
-"fragmentation": [2 dp | null], "top": [[[list index, share of the valid vote], … up to 3] | null per cell]}]}`, in the
-order of `elecciones.json`. Both files' `.en.json` overlays carry the tie's English name and nothing else. `check`
-fails when the latest election is not the lenses' values, a per-cell array has another length, a value is out of range,
-an election leaves more than 0.5 % of its census off the map, a hex is over 100 % turnout without a municipality with
-more voters than census, or an official file's municipal voters pass its national row (a NOTE for the files flagged not
-official, 1977–1996); it lists what each election leaves out in a NOTE.
+**`elecciones_votos.json`** (Spain, same builder; loaded when another election than the latest is picked or play
+starts): `{"vintage", "elections": [{"id", "winner": [category index | null], "turnout": [0–1+, 3 dp | null],
+"fragmentation": [2 dp | null], "top": [list, share ‰, list, share ‰, list, share ‰ per cell; -1, -1 where there are
+fewer]}]}`, every election but the latest, in the order of `elecciones.json`. Both files store land cells only: the
+cells with an owner in `world.json`, in index order. Both files' `.en.json` overlays carry the tie's English name and nothing else. `check`
+fails when the lenses are not of the latest election, the votes file lacks an election, a per-cell array has another
+length or a value off the land, a value is out of range, two categories leading hexes in one election have colours
+closer than ΔE 10 (CIE76), or 15 within three hexes, an election leaves more than 0.5 % of its census off the map, a hex
+is over 100 % turnout and no row with more voters than census reaches it, or an official file's national row does not
+reconcile with its municipal rows (`cera_consistent`; a NOTE for the files flagged not official, 1977–1996); it lists
+what each election leaves out in a NOTE.
 
 **`personajes.json`** (Spain, `pipeline/build/spain_personajes.py`; the `names_from` file of `great_people` and
 `great_people_kind`, and the timeline's people): `{"vintage", "categories": [{id, name, color}] (the categorical lens's),
