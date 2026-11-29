@@ -433,7 +433,7 @@ export function initLensDock(opts) {
         aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
         <canvas class="lg-hist" aria-hidden="true"></canvas>
         <div class="ramp" style="background:linear-gradient(90deg, ${l.ramp.map(esc).join(",")})"><div class="band-mark" hidden></div></div>
-        <div class="lg-marks" aria-hidden="true"></div>
+        ${cmp.slot ? `<div class="lg-marks" aria-hidden="true"></div>` : ""}
       </div>
       <div class="ticks">${ticks}</div>
       ${l.unit ? `<div class="lg-unit">${esc(l.unit)}</div>` : ""}
@@ -469,7 +469,9 @@ export function initLensDock(opts) {
     if (isCategorical(active)) {
       const here = cmp.marks.find((m) => m.id === "here");
       const k = here ? valueOf(here) : null;
-      legend.querySelectorAll(".lg-cat").forEach((b) => b.classList.toggle("here", k != null && +b.dataset.k === Math.round(k)));
+      // Two lookups, not a pass over every swatch: the ancient peoples lens has a swatch per people.
+      legend.querySelector(".lg-cat.here")?.classList.remove("here");
+      if (k != null && Number.isFinite(k)) legend.querySelector(`.lg-cat[data-k="${Math.round(k)}"]`)?.classList.add("here");
       return;
     }
     const box = legend.querySelector(".lg-marks");
@@ -538,8 +540,8 @@ export function initLensDock(opts) {
     if (cmp.subset) drawOutline(ctx, subsetBins(active), bw, cssH);
   }
 
-  // A subset's bars (a province) as a gold outline over the whole's, scaled to its own largest bin, so the two
-  // shapes are what is compared.
+  // A subset's bars (a province) as an outline over the whole's, scaled to its own largest bin, so the two shapes are
+  // what is compared. Light on a dark casing, so it reads over every ramp (the income ramp's bars are gold).
   function drawOutline(ctx, s, bw, cssH) {
     ctx.beginPath();
     let open = false;
@@ -557,7 +559,11 @@ export function initLensDock(opts) {
       open = true;
     }
     if (open) ctx.lineTo(BINS * bw, cssH - 0.5);
-    ctx.strokeStyle = "rgba(255,226,140,.95)";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "rgba(10,14,20,.85)";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.strokeStyle = "#fff";
     ctx.lineWidth = 1.25;
     ctx.stroke();
   }
