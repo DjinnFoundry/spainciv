@@ -12,7 +12,7 @@ from __future__ import annotations
 import csv
 
 from ...core.source import Source, SourceInfo
-from .ine import CSV, LICENSE, CensoSecciones, number, read_rows, split_geo, stream_rows
+from .ine import CSV, LICENSE, WORKING_AGES, CensoSecciones, number, read_rows, split_geo, stream_rows, working_age_label
 from .provinces import PROVINCES
 
 COMPLETE = 0.9  # a year counts as published when it has at least this share of the best year's municipalities
@@ -108,7 +108,11 @@ def ages_from(counts: dict, start: int) -> int:
 class IneCensoEdad(CensoSecciones):
     """Residents aged 65 and over by five-year group, and every resident, from the census by section (table 65034).
     Table 1488 (share of the population over each age, by province) checks it: the provinces' shares of 85+ and 100+
-    worked out here must be INE's, to its two decimals."""
+    worked out here must be INE's, to its two decimals.
+
+    Also `working_age`: the residents aged 15–64 (groups 15–19 … 60–64) of every municipality, province and Spain in
+    every census year, the denominator of the monthly labour lenses from 2021 (DECISIONS E136). Those groups stay out
+    of the per-place counts, which keep the latest year's 65+ groups and total as before."""
 
     info = SourceInfo(
         id="ine_censo_edad",
@@ -122,13 +126,16 @@ class IneCensoEdad(CensoSecciones):
         "Population Census, which INE builds from the Padrón and other registers. Where people live, not where they "
         "were born: someone in a care home counts in the municipality of the home. INE publishes every municipality, "
         "with no cell hidden. The provinces' shares of residents aged 85 and over and 100 and over are checked against "
-        "INE's own (Indicadores Demográficos Básicos, table 1488).",
-        used_for=["Oldest old lens", "Centenarians lens", "Longevity zones", "Unciv: the longevity trait"],
+        "INE's own (Indicadores Demográficos Básicos, table 1488). For every census year the groups 15–19 to 60–64 "
+        "are also added up: the residents aged 15 to 64 of each municipality.",
+        used_for=["Oldest old lens", "Centenarians lens", "Longevity zones", "Unciv: the longevity trait",
+                  "Registered unemployment and affiliations lenses: residents aged 15–64 from 2021"],
     )
     TABLE = 65034
     CHECK_TABLE = 1488  # share of the population over a given age, by province (Indicadores Demográficos Básicos)
     TOTAL_LABEL = "Todas las edades"
-    CATEGORIES = {**{f"De {a} a {a + 4} años": str(a) for a in range(65, 100, 5)}, "100 y más años": "100"}
+    CATEGORIES = {**{f"De {a} a {a + 4} años": str(a) for a in range(65, 100, 5)}, "100 y más años": "100",
+                  **{working_age_label(a): f"w{a}" for a in WORKING_AGES}}  # "w15": out of the counts (process)
     TOPIC = "Sexo y edad"
     CHECKED = {85: "85 y más años", 100: "100 y más años"}  # the groups from this age up → table 1488's label
     TOLERANCE = 0.01  # percentage points: table 1488 rounds to two decimals
@@ -139,6 +146,12 @@ class IneCensoEdad(CensoSecciones):
 
     def process(self):
         out = super().process()
+        working = {y: {geo: sum(n for k, n in counts.items() if k.startswith("w")) for geo, counts in geos.items()}
+                   for y, geos in sorted(self.by_year.items())}
+        for level in ("provinces", "municipalities"):
+            out[level] = {c: {k: n for k, n in v.items() if not k.startswith("w")} for c, v in out[level].items()}
+        out["nation"] = {k: n for k, n in out["nation"].items() if not k.startswith("w")}
+        out["working_age"] = {y: dict(sorted(geos.items())) for y, geos in working.items()}
         year = str(out["year"])
         published = {}
         for geo, age, period, value in (r[:4] for r in read_rows(self.raw_dir / f"{self.CHECK_TABLE}.csv") if len(r) >= 4):

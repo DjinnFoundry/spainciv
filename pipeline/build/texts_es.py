@@ -181,7 +181,9 @@ _ES_DATE = re.compile(r"\b(?:(\d{1,2}) de )?(" + "|".join(MONTHS) + r") de (\d{4
 _ES_QUARTER = re.compile(r"\b(\d)\.º trimestre de (\d{4})\b")
 _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("pliegos de condiciones", "product specifications"),
                      ("Cobertura de banda ancha", "Broadband coverage"), ("viviendas turísticas", "tourist dwellings"),
-                     ("valor tasado", "appraised value")]
+                     ("valor tasado", "appraised value"), ("Paro registrado por municipios", "registered unemployment by municipality"),
+                     ("Afiliados por municipio", "affiliates by municipality"),
+                     ("Mercado de trabajo y pensiones en las fuentes tributarias", "Labour market and pensions in the tax sources")]
 
 
 def vintage(text: str | None) -> Text | str | None:
@@ -275,8 +277,10 @@ SOURCES = {
         "INE no publica la mediana por hogar de los municipios). En un grupo de municipios, la renta por hogar es la "
         "renta total entre el total de hogares: cada municipio pesa por sus hogares, que son su población (Padrón del "
         "mismo año) por la renta por persona entre la renta por hogar. Pueden faltar municipios pequeños (secreto "
-        "estadístico): se quedan sin datos y no cuentan en los grupos.",
-        "used_for": ["Lente de renta", "Renta de los hogares de áreas urbanas, provincias y España", "Alquiler ÷ renta"],
+        "estadístico): se quedan sin datos y no cuentan en los grupos. La renta bruta media por persona da el peso de "
+        "cada municipio en la lente de peso del salario.",
+        "used_for": ["Lente de renta", "Renta de los hogares de áreas urbanas, provincias y España", "Alquiler ÷ renta",
+                     "Lente de peso del salario: la renta bruta de cada municipio"],
     },
     "ine_censo_actividad": {
         "title": "Censo anual de población: población de 16 años o más por relación con la actividad, tabla 66594",
@@ -319,9 +323,11 @@ SOURCES = {
         "Censo anual de población, que el INE elabora con el Padrón y otros registros. Cuenta dónde vive la gente, no "
         "dónde nació: quien vive en una residencia cuenta en el municipio de la residencia. El INE publica todos los "
         "municipios, sin ninguna casilla oculta. La proporción de residentes de 85 años o más y de 100 o más de cada "
-        "provincia se contrasta con la del propio INE (Indicadores Demográficos Básicos, tabla 1488).",
+        "provincia se contrasta con la del propio INE (Indicadores Demográficos Básicos, tabla 1488). De cada año del "
+        "censo se suman además los grupos de 15–19 a 60–64: los residentes de 15 a 64 años de cada municipio.",
         "used_for": ["Lente de sobreenvejecimiento", "Lente de centenarios", "Zonas de longevidad",
-                     "Unciv: el rasgo de longevidad"],
+                     "Unciv: el rasgo de longevidad",
+                     "Lentes de paro registrado y afiliaciones: residentes de 15 a 64 años desde 2021"],
     },
     "ine_censo_formacion": {
         "title": "Censo anual de población: población de 15 años o más por sexo y nivel de estudios (agrupado), tabla 66592",
@@ -839,6 +845,65 @@ SOURCES = {
         "y «mul», y el código INE del municipio en que están. Lo editan voluntarios: unas costas están mucho mejor "
         "cubiertas que otras.",
         "used_for": ["Lente de Bandera Azul: la posición de cada playa"],
+    },
+    "sepe_paro": {
+        "title": "Paro registrado por municipios, mes a mes desde 2006 (datos abiertos del SEPE)",
+        "license": "Aviso legal del SEPE (condiciones generales del RD 1495/2011): reutilización comercial y no comercial "
+        "citando «Origen de los datos: SEPE» y la fecha de la última actualización, sin desnaturalizar los datos ni "
+        "dar a entender que el SEPE avala este mapa",
+        "description": "Demandantes de empleo inscritos como parados en los servicios públicos de empleo el último día "
+        "de cada mes, por el municipio donde viven, de 16 años o más, desde enero de 2006. Desde 2022 el SEPE publica "
+        "«<5» en los municipios con menos de 5, que el mapa deja sin cifra. Los CSV de cada año, salvo 2013, que sale "
+        "de los dos libros semestrales del mismo conjunto (su CSV se para en abril), y diciembre de 2020, que no está "
+        "en ningún fichero del conjunto y sale de la estadística mensual de municipios del SEPE. El SEPE aún lista "
+        "algunos municipios con el código que tenían antes de fusionarse, y el mapa los suma al municipio de hoy.",
+        "used_for": ["Lente de paro registrado (por cada 100 residentes de 15 a 64 años, mes a mes)"],
+    },
+    "ss_afiliados_municipios": {
+        "title": "Afiliaciones a la Seguridad Social por municipio el último día de cada mes, total de los regímenes",
+        "publisher": "Tesorería General de la Seguridad Social (Ministerio de Inclusión, Seguridad Social y Migraciones)",
+        "license": "Condiciones generales de datos.gob.es (página de reutilización de la Seguridad Social): "
+        "reutilización comercial y no comercial citando «Origen de los datos: Seguridad Social» y la fecha de la "
+        "última actualización, sin dar a entender que la Seguridad Social avala este mapa",
+        "description": "Afiliaciones a la Seguridad Social el último día de cada mes, por municipio, sumados todos los "
+        "regímenes, desde enero de 2006. Los asalariados cuentan en el municipio de la cuenta de cotización de su "
+        "empresa y los autónomos donde viven, así que los municipios con sedes o polígonos tienen más afiliaciones que "
+        "residentes. Son afiliaciones, no personas: quien tiene dos empleos cuenta dos veces. Una cifra de menos de 5 "
+        "se publica como «<5» y un total que incluye alguna como «>=N», lo menos que puede ser, que es lo que toma el "
+        "mapa. La cifra de cada provincia es la suma de sus municipios.",
+        "used_for": ["Lente de afiliaciones (por cada 100 residentes de 15 a 64 años, mes a mes)"],
+    },
+    "ine_padron_edad": {
+        "title": "Padrón: población por sexo, municipios y edad (grupos quinquenales), tabla 33570",
+        "license": _INE_LICENCE,
+        "description": "Residentes de cada municipio a 1 de enero de cada año de 2003 a 2022 por grupos de edad de cinco "
+        "años, de la revisión del Padrón municipal. El mapa suma los grupos de 15–19 a 60–64, de ambos sexos: los "
+        "residentes en edad de trabajar que son el denominador de las lentes de paro registrado y afiliaciones hasta "
+        "2020; desde 2021 los da el Censo anual de población. Cada municipio aparece con el código que tenía ese año.",
+        "used_for": ["Lentes de paro registrado y afiliaciones: residentes de 15 a 64 años, 2006–2020"],
+    },
+    "ine_adrh_fuentes": {
+        "title": "Atlas de Distribución de Renta de los Hogares (ADRH): distribución de la renta bruta por fuente de "
+        "ingresos, tabla 30825",
+        "license": _INE_LICENCE,
+        "description": "De cada municipio, la parte de la renta bruta de sus residentes que llega en salarios, pensiones, "
+        "prestaciones por desempleo, otras prestaciones y otros ingresos (en %, de los registros tributarios cruzados "
+        "con el Padrón, la renta contada donde vive quien la cobra). El mapa toma la de los salarios. El INE solo la "
+        "publica para municipios de 100 habitantes o más; los demás quedan sin dato.",
+        "used_for": ["Lente de peso del salario"],
+    },
+    "aeat_mercado_trabajo": {
+        "title": "Mercado de trabajo y pensiones en las fuentes tributarias, edición de 2025: asalariados, salarios y "
+        "salario medio por provincia",
+        "publisher": "Agencia Estatal de Administración Tributaria (AEAT)",
+        "license": "Reutilización de la AEAT sin condiciones específicas, la modalidad básica del art. 8.1 del RD "
+        "1495/2011 (condiciones de reutilización de la AEAT); se cita a la Agencia Tributaria",
+        "description": "Asalariados, salarios y salario medio anual (salarios entre asalariados) por provincia de "
+        "residencia, de las declaraciones anuales de retenciones de las empresas (modelo 190). Cuenta a todo el que "
+        "cobró un salario en el año, también por unos meses o a tiempo parcial, así que la media queda por debajo de la "
+        "de un empleo a jornada completa. Cubre el territorio fiscal común: Álava, Gipuzkoa, Bizkaia y Navarra, con "
+        "hacienda propia, no tienen cifra.",
+        "used_for": ["Lente de salario medio"],
     },
 }
 

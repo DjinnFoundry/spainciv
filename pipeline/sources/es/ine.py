@@ -173,12 +173,15 @@ class IneAdrh(IneTable):
         "Padrón, for every municipality (and its census districts and sections, which are not used here). The map uses "
         "the mean net income per person of each municipality for the income lens, and the mean net income per household "
         "for the household income of cities, provinces and Spain (INE publishes no median per household by "
-        "municipality), the latest year INE publishes. Small municipalities can be missing (statistical "
-        "confidentiality); they stay without data.",
-        used_for=["Income lens", "Household income of cities, provinces and Spain", "Rent ÷ income"],
+        "municipality), the latest year INE publishes. The mean gross income per person weighs each municipality in "
+        "the wage share lens. Small municipalities can be missing (statistical confidentiality); they stay without "
+        "data.",
+        used_for=["Income lens", "Household income of cities, provinces and Spain", "Rent ÷ income",
+                  "Wage share lens: each municipality's gross income"],
     )
     TABLE = 30824
-    INDICATORS = {"Renta neta media por persona": "net_per_person", "Renta neta media por hogar": "net_per_household"}
+    INDICATORS = {"Renta neta media por persona": "net_per_person", "Renta neta media por hogar": "net_per_household",
+                  "Renta bruta media por persona": "gross_per_person"}
 
     def process(self):
         munis: dict[str, dict[str, dict[str, float]]] = {}
@@ -233,6 +236,7 @@ class CensoSecciones(IneTable):
             by_year.setdefault(row[6].strip(), {}).setdefault(geo, {})[key] = int(v)
         if not by_year:
             raise RuntimeError(f"table {self.TABLE}: no rows for {sorted(keys)}")
+        self.by_year = by_year  # every year, for a subclass that needs more than the latest (IneCensoEdad)
         year = max(by_year)
         geos = by_year[year]
         missing = sorted(set(PROVINCES) - set(geos))
@@ -439,4 +443,96 @@ class IneImasd(Source):
             "year": years[0],
             "nation": nation,
             "communities": dict(sorted(geos.items())),
+        }
+
+
+WORKING_AGES = range(15, 65, 5)  # the five-year groups 15–19 … 60–64: residents aged 15 to 64 (DECISIONS E136)
+
+
+def working_age_label(start: int) -> str:
+    """INE's label of the five-year group from `start`: 15 → 'De 15 a 19 años'."""
+    return f"De {start} a {start + 4} años"
+
+
+class IneAdrhFuentes(IneTable):
+    info = SourceInfo(
+        id="ine_adrh_fuentes",
+        title="Household income distribution atlas (ADRH): distribution of gross income by source, table 30825",
+        publisher="Instituto Nacional de Estadística (INE)",
+        homepage="https://www.ine.es/jaxiT3/Tabla.htm?t=30825",
+        license=LICENSE,
+        description="For every municipality, the share of its residents' gross income that comes from wages, pensions, "
+        "unemployment benefits, other benefits and other income (in %, from the tax records matched to the Padrón, "
+        "income counted where the earner lives). The map takes the wage share. INE publishes it only for "
+        "municipalities of 100 residents or more; the rest stay without data.",
+        used_for=["Wage share lens"],
+    )
+    TABLE = 30825
+    WAGES = "Fuente de ingreso: salario"
+
+    def process(self):
+        by_year: dict[str, dict[str, float]] = {}
+        for row in stream_rows(self.raw_dir / self._file()):  # with every census section: about 400 MB
+            if len(row) < 6 or row[1].strip() or row[2].strip() or row[3].strip() != self.WAGES:
+                continue  # census districts and sections, or another source of income
+            code, v = split_geo(row[0])[0], number(row[5])
+            if code and len(code) == 5 and v is not None:
+                by_year.setdefault(row[4].strip(), {})[code] = v
+        if not by_year:
+            raise RuntimeError(f"table {self.TABLE}: no {self.WAGES!r} rows")
+        year = max(by_year)
+        return {
+            "vintage": f"INE Atlas de Distribución de Renta de los Hogares, {year}",
+            "_files": [self._file()],
+            "year": int(year),
+            "unit": "percent of gross income",
+            "wage_share": dict(sorted(by_year[year].items())),
+        }
+
+
+class InePadronEdad(IneTable):
+    """Residents aged 15–64 of every municipality on 1 January, 2003–2022, from the Padrón by five-year age group: the
+    denominator of the monthly labour lenses before the census series (2021 on, ine_people.IneCensoEdad) starts."""
+
+    info = SourceInfo(
+        id="ine_padron_edad",
+        title="Padrón: population by sex, municipality and age (five-year groups), table 33570",
+        publisher="Instituto Nacional de Estadística (INE)",
+        homepage="https://www.ine.es/jaxiT3/Tabla.htm?t=33570",
+        license=LICENSE,
+        description="Residents of every municipality on 1 January of each year from 2003 to 2022 by five-year age "
+        "group, from the municipal registers (Padrón). The map adds up the groups from 15–19 to 60–64, both sexes, as "
+        "the residents of working age who are the denominator of the registered unemployment and affiliations lenses "
+        "until 2020; from 2021 the Annual Population Census gives them. Municipalities appear under the code they had "
+        "each year.",
+        used_for=["Registered unemployment and affiliations lenses: residents aged 15–64, 2006–2020"],
+    )
+    TABLE = 33570
+    FROM_YEAR = 2006
+
+    def process(self):
+        labels = {working_age_label(a) for a in WORKING_AGES}
+        by_year: dict[str, dict[str, int]] = {}
+        seen: set[str] = set()
+        for row in stream_rows(self.raw_dir / self._file()):  # every municipality and age, about 300 MB
+            if len(row) < 5 or row[0].strip() != "Total":
+                continue
+            age = row[2].strip()
+            seen.add(age)
+            if age not in labels:
+                continue
+            code = split_geo(row[1])[0]
+            year = row[3].strip()[-4:]
+            v = number(row[4])
+            if not code or len(code) != 5 or not year.isdigit() or int(year) < self.FROM_YEAR or v is None:
+                continue
+            m = by_year.setdefault(year, {})
+            m[code] = m.get(code, 0) + int(v)
+        if not labels <= seen:
+            raise RuntimeError(f"table {self.TABLE}: age groups missing {sorted(labels - seen)}")
+        return {
+            "vintage": f"INE Padrón, 1 January {self.FROM_YEAR}–{max(by_year)}",
+            "_files": [self._file()],
+            "ages": [WORKING_AGES[0], WORKING_AGES[-1] + 4],
+            "working_age": {y: dict(sorted(m.items())) for y, m in sorted(by_year.items())},
         }
