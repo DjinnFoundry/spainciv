@@ -16,8 +16,7 @@ Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por 
   valor del suelo (Catastro).
 - **Recursos:** cultivos (MAPA); ganadería (censo agrario); potencial renovable (viento y sol, IDAE).
 - **Logística:** tráfico (intensidad media diaria, Ministerio y DGT); cobertura de servicios (distancia al hospital).
-- **Entorno:** contaminación (NO₂, EEA); avisos de AEMET; contagio (gripe o COVID por provincia). El clima futuro
-  (AdapteCCa) está en la rama `feat/clima-futuro`.
+- **Entorno:** contaminación (NO₂, EEA); avisos de AEMET; contagio (gripe o COVID por provincia).
 - **Información:** proyecciones de población del INE; feed de avisos; histogramas comparativos.
 - **Población:** flujos migratorios entre provincias (INE), que completan la inmigración por atractivo.
 
