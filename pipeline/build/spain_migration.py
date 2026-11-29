@@ -131,7 +131,7 @@ def texts(year: int, n_own: int, share: float, m: float, spain: dict) -> dict:
         "into the rest of the province, which gives its rate to all of them. A hex shows the population-weighted mean "
         "of its municipalities. Both rate lenses use the same scale, from {lo} to +{m} per 1,000: values beyond are "
         "drawn at the end colours.",
-    ).format(year=str(year), next=str(year + 1), n=n_own, min=MIN_RESIDENTS, m=Num(m, 1), lo=Num(-m, 1),
+    ).format(year=str(year), next=str(year + 1), n=n_own, min=MIN_RESIDENTS, m=Num(m, 1), lo=signed(-m, 1),
              share=tr(f"{share * 100:.0f} %", f"{share * 100:.0f}%"))
     small = tr("Un año de un municipio pequeño varía mucho: por eso los de menos de {min} habitantes van juntos.",
                "One year of a small municipality swings a lot: that is why those under {min} inhabitants are pooled.",
