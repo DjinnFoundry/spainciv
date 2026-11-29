@@ -1,7 +1,8 @@
 // Commerce advisor ("Master of Trade"): freight routes between zones (trade.json: FAF5 values between US metros and
 // states, or EPTMC road tonnes between Spain's autonomous communities), the busiest ports and airports and the road and
 // rail network (infrastructure.json). The trade section reads either file through one adapter (`size`, `fmt`, the
-// zone cells); the US text of the FAF file stays in its branches.
+// zone cells); the US text of the FAF file stays in its branches. Spain adds the heavy vehicles on the state road network
+// (commerceTraffic.js, traffic.json).
 import { esc, fin, el as mk, withAlpha } from "../core/util.js";
 import { int, pct, money, count3, signedPct, shownTons, shownWeight } from "../core/fmt.js";
 import { longDate } from "../../../format.js";
@@ -12,6 +13,7 @@ import { section, tiles, segmented, sourcesHtml } from "../core/view.js";
 import { frameBox, focusPoint } from "../core/frame.js";
 import { routeSize } from "../../../render/art/improvements.js";
 import { t } from "../../../i18n.js";
+import { mountTraffic } from "./commerceTraffic.js";
 
 // Route colours by FAF mode (original palette: ochre road, iron rail, blue water, lilac air, sea-green mixed,
 // dark copper pipeline drawn dashed).
@@ -440,7 +442,9 @@ export async function mount(ctx) {
     focusPoint(app, p.x, p.y, Math.min(app.cam.maxScale, Math.max(app.cam.scale, (app.cam.fitScale || 1) * 3)));
   }
 
-  el.insertAdjacentHTML("beforeend", sourcesHtml(data, [...(trade?.sources || []), ...(infra?.sources || [])], [
+  const trafficSources = await mountTraffic(ctx); // Spain: lorries on the state network, beside the freight tonnes
+
+  el.insertAdjacentHTML("beforeend", sourcesHtml(data, [...(trade?.sources || []), ...(infra?.sources || []), ...trafficSources], [
     // Each caveat only where its data is on this map (the US map has them all).
     ...(trade?.sources?.includes("faf5") ? [t("adv.com.c.faf1"), t("adv.com.c.faf2"), t("adv.com.c.faf3")] : []),
     ...(trade?.sources?.includes("eptmc") ? [t("adv.com.c.eptmc1"), t("adv.com.c.eptmc2"), t("adv.com.c.eptmc3"),
