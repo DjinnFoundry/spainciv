@@ -12,7 +12,6 @@ from pathlib import Path
 from unittest import mock
 
 from pipeline.build import spain_livestock as L
-from pipeline.core.hexgrid import HexGrid
 from pipeline.core.lang import pick
 from pipeline.sources.es import censo_agrario as C
 
@@ -118,10 +117,21 @@ def stock(**ugt) -> dict:
     return {sp: {"holdings": 1, "heads": 10 * ugt.get(sp, 0) or 5, "ugt": ugt.get(sp, 0)} for sp in C.SPECIES.values()}
 
 
-def tiny_spain() -> tuple[dict, dict]:
-    """(interim world, interim census): Cantábrica with cattle and pigs on hexes 0-1, Gorbea with as many sheep as
-    goats on hexes 2-3 (two municipalities), Ayala with no UGT on hex 4, Ceuta hidden on hex 5, sea on hex 6. UGT in
-    the thousands, as real comarcas have, so the 1-decimal rounding stays inside check()'s tolerance."""
+def square(geoid: str, km2: float, x0: float = 0.0) -> dict:
+    """A SIANE municipality: one square ring of `km2`, its corners in map km (the tests' projection is the identity)."""
+    side = math.sqrt(km2)
+    return {"geoid": geoid, "rings": [[(x0, 0.0), (x0 + side, 0.0), (x0 + side, side), (x0, side)]]}
+
+
+def identity(x: float, y: float) -> tuple[float, float]:
+    return x, y
+
+
+def tiny_spain() -> tuple[dict, dict, list[dict]]:
+    """(interim world, interim census, SIANE municipalities): Cantábrica with cattle and pigs on hexes 0-1 (173 km² of
+    hexes, 400 km² of land), Gorbea with as many sheep as goats on hexes 2-3 (two municipalities of 50 km²), Ayala with
+    no UGT on hex 4, Ceuta hidden on hex 5, sea on hex 6. UGT in the thousands, as real comarcas have, so the 1-decimal
+    rounding stays inside check()'s tolerance."""
     world = {"grid": {"radius": 10 / math.sqrt(3), "cols": 7, "rows": 1},
              "owner": [0, 0, 0, 0, 0, 1, -1], "county": [0, 0, 1, 2, 3, 4, -1],
              "counties": ["01001", "01002", "01003", "01004", "51001"]}
@@ -130,25 +140,71 @@ def tiny_spain() -> tuple[dict, dict]:
                            "0102": {"name": "Gorbea", "livestock": stock(ovino=5_000, caprino=5_000)},
                            "0103": {"name": "Ayala", "livestock": stock()},
                            "5101": {"name": "Ceuta", "livestock": None}}}
-    return world, census
+    munis = [square("01001", 400), square("01002", 50, 100), square("01003", 50, 200), square("01004", 30, 300),
+             square("51001", 20, 400)]
+    return world, census, munis
 
 
-def build_lenses(world, census) -> dict:
+def build_lenses(world, census, munis) -> dict:
     with mock.patch.object(L, "load_interim", return_value=census):
-        return {lens["id"]: lens for lens in L.lenses(world, HexGrid(**world["grid"]))}
+        return {lens["id"]: lens for lens in L.lenses(world, identity, munis)}
+
+
+class AreaTest(unittest.TestCase):
+    def test_a_comarca_is_the_area_of_its_municipalities(self):
+        _, census, munis = tiny_spain()
+        got = L.comarca_areas(munis, identity, census["comarca_of"])
+        self.assertEqual(set(got), {"0101", "0102", "0103", "5101"})
+        for code, km2 in {"0101": 400, "0102": 100, "0103": 30, "5101": 20}.items():
+            self.assertAlmostEqual(got[code], km2, places=6)
+
+    def test_holes_are_taken_out_and_unknown_municipalities_left_out(self):
+        outer = [(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0)]
+        hole = [(2.0, 2.0), (2.0, 4.0), (4.0, 4.0), (4.0, 2.0)]  # the other way round
+        munis = [{"geoid": "01001", "rings": [outer, hole]}, {"geoid": "48915", "rings": [outer]}]
+        self.assertEqual(L.comarca_areas(munis, identity, {"01001": "0101"}), {"0101": 96.0})
+        flipped = lambda x, y: (x, -y)  # the map's y points down: the sign flips, the area does not
+        self.assertEqual(L.comarca_areas(munis, flipped, {"01001": "0101"}), {"0101": 96.0})
+
+
+class PlaceTest(unittest.TestCase):
+    def test_the_comarca_and_its_province(self):
+        self.assertEqual(L.place("3301", "Llanes"), {"es": "Comarca agraria de Llanes (Asturias)",
+                                                     "en": "Llanes agricultural comarca (Asturias)"})
+        self.assertEqual(L.place("2408", "El Páramo")["es"], "Comarca agraria del Páramo (León)")
+        self.assertEqual(L.place("2408", "El Páramo")["en"], "El Páramo agricultural comarca (León)")
+        self.assertEqual(L.place("5101", "Ceuta"), {"es": "Comarca agraria de Ceuta", "en": "Ceuta agricultural comarca"})
+
+
+class ConsistentTest(unittest.TestCase):
+    def comarcas(self, n: int, rabbits: int) -> dict:
+        """n comarcas with 10 breeding-rabbit holdings each but the first, which has `rabbits`."""
+        def one(k):
+            return {"name": f"C{k}", "livestock": {sp: {"holdings": (rabbits if k == 0 else 10) if sp == "conejas" else 0,
+                                                        "heads": 0, "ugt": 0} for sp in C.SPECIES.values()}}
+        return {f"{k:04d}": one(k) for k in range(n)}
+
+    def test_a_small_species_a_few_percent_off_fails(self):
+        national = {sp: {m: 0 for m in C.MEASURES.values()} for sp in C.SPECIES.values()}
+        national["conejas"]["holdings"] = 3_000  # 300 comarcas of 10
+        C.consistent(self.comarcas(300, 25), national, set())  # 15 over: INE's rounding
+        with self.assertRaisesRegex(RuntimeError, "conejas holdings"):
+            C.consistent(self.comarcas(300, -65), national, set())  # 75 short, 2.5 %: rows lost
+        with self.assertRaisesRegex(RuntimeError, "conejas holdings"):
+            C.consistent(self.comarcas(300, 34), national, set())  # 24 over the bound of 23
 
 
 class LensTest(unittest.TestCase):
     def setUp(self):
-        self.world, self.census = tiny_spain()
-        self.lenses = build_lenses(self.world, self.census)
-        self.area = 1.5 * math.sqrt(3) * self.world["grid"]["radius"] ** 2  # 86.6 km²
+        self.world, self.census, self.munis = tiny_spain()
+        self.lenses = build_lenses(self.world, self.census, self.munis)
+        self.areas = L.comarca_areas(self.munis, identity, self.census["comarca_of"])
 
-    def test_density_is_the_comarcas_ugt_over_its_hexes(self):
+    def test_density_is_the_comarcas_ugt_over_its_area(self):
         lens = self.lenses["livestock"]
-        a, b = round(50_000 / (2 * self.area), 1), round(10_000 / (2 * self.area), 1)
-        self.assertEqual(lens["values"], [a, a, b, b, 0.0, None, None])  # Ceuta hidden, the sea not land
-        self.assertEqual(lens["national"], round(60_000 / (5 * self.area), 1))  # Ceuta's hex counts for nothing
+        # Cantábrica: 50,000 UGT on 400 km², not on its two hexes (173 km², which would give 288.7).
+        self.assertEqual(lens["values"], [125.0, 125.0, 100.0, 100.0, None, None, None])  # Ayala no UGT, Ceuta hidden
+        self.assertEqual(lens["national"], round(60_000 / 530, 1))  # the comarcas with figures, Ayala's 30 km² too
         self.assertEqual((lens["group"], lens["format"], lens["scale"]), ("land", "float", "log"))
         self.assertTrue(lens["note"] and lens["touch_details"])
 
@@ -165,24 +221,30 @@ class LensTest(unittest.TestCase):
         lens, main = self.lenses["livestock"], self.lenses["livestock_main"]
         self.assertEqual(lens["labels"], [[0], [0], [1], [1], [2], [3], None])
         self.assertEqual(len(main["names"]), len(lens["names"]))  # the same comarcas in the same order
-        v = round(50_000 / (2 * self.area), 1)
-        self.assertEqual(pick(lens["names"][0], "es"), f"Cantábrica (Araba/Álava): {str(v).replace('.', ',')} UGT/km²; bovino 60 %")
-        self.assertEqual(v, 288.7)
-        self.assertEqual(pick(lens["names"][0], "en"), f"Cantábrica (Araba/Álava): {v} LU/km²; cattle 60%")
-        self.assertEqual(pick(main["names"][1], "es"), "Gorbea (Araba/Álava): ovino 50 % de las UGT")
-        self.assertEqual(pick(main["names"][1], "en"), "Gorbea (Araba/Álava): sheep 50% of the LU")
-        self.assertEqual(pick(main["names"][2], "en"), "Ayala (Araba/Álava): no livestock in the census")
-        self.assertEqual(pick(lens["names"][3], "es"), "Ceuta (Ceuta): cifras ocultas por el INE")
-        self.assertEqual(pick(lens["null_label"], "es"), "Sin ganado censado; Cifras ocultas por el INE (Ceuta)")
-        self.assertEqual(pick(lens["null_label"], "en"), "No livestock in the census; Figures withheld by INE (Ceuta)")
+        # The lens line already gives the density: the comarca line says which comarca and its main species.
+        self.assertEqual(pick(lens["names"][0], "es"), "Comarca agraria de Cantábrica (Araba/Álava): bovino 60 %")
+        self.assertEqual(pick(lens["names"][0], "en"), "Cantábrica agricultural comarca (Araba/Álava): cattle 60%")
+        self.assertEqual(pick(main["names"][1], "es"), "Comarca agraria de Gorbea (Araba/Álava): ovino 50 % de las UGT")
+        self.assertEqual(pick(main["names"][1], "en"), "Gorbea agricultural comarca (Araba/Álava): sheep 50% of the LU")
+        # Where the null_label says why there is no value, the comarca line is just the place.
+        self.assertEqual(pick(main["names"][2], "en"), "Ayala agricultural comarca (Araba/Álava)")
+        self.assertEqual(pick(lens["names"][3], "es"), "Comarca agraria de Ceuta")
+        self.assertEqual(pick(lens["null_label"], "es"), "Sin ganado censado (Ayala); Cifras ocultas por el INE (Ceuta)")
+        self.assertEqual(pick(lens["null_label"], "en"),
+                         "No livestock in the census (Ayala); Figures withheld by INE (Ceuta)")
+        self.assertEqual(lens["null_label"], main["null_label"])
+
+    def test_the_spanish_unit_spells_out_ugt(self):
+        self.assertEqual(pick(self.lenses["livestock"]["unit"], "es"), "unidades ganaderas (UGT) por km²")
+        self.assertIn("unidades ganaderas (UGT)", pick(self.lenses["livestock"]["note"], "es"))
 
     def test_a_municipality_without_comarca_is_left_out(self):
         self.census["comarca_of"].pop("01003")  # Usansolo: split off in 2022, in no comarca
-        lens = build_lenses(self.world, self.census)["livestock"]
-        self.assertEqual(lens["values"][2:4], [round(10_000 / self.area, 1), None])
+        lens = build_lenses(self.world, self.census, self.munis)["livestock"]
+        self.assertEqual(lens["values"][2:4], [round(10_000 / 50, 1), None])
 
     def test_check_passes_on_good_lenses(self):
-        bad, notes = L.problems(self.lenses, self.world, self.census)
+        bad, notes = L.problems(self.lenses, self.world, self.census, self.areas)
         self.assertEqual(bad, [])
         self.assertIn("4 comarcas", notes[0])
 
@@ -190,7 +252,10 @@ class LensTest(unittest.TestCase):
         def broken(change) -> list[str]:
             lenses = copy.deepcopy(self.lenses)
             change(lenses)
-            return L.problems(lenses, self.world, self.census)[0]
+            return L.problems(lenses, self.world, self.census, self.areas)[0]
+
+        def gorbea(ls, v):
+            ls["livestock"]["values"][2:4] = [v, v]
         cases = {
             "missing": lambda ls: ls.pop("livestock_main"),
             "group": lambda ls: ls["livestock"].update(group="people"),
@@ -199,7 +264,9 @@ class LensTest(unittest.TestCase):
             "non-number": lambda ls: ls["livestock"]["values"].__setitem__(0, "3"),
             "out of range": lambda ls: ls["livestock_main"]["values"].__setitem__(0, 6),
             "disagree": lambda ls: ls["livestock_main"]["values"].__setitem__(2, 2),
-            "Σ density": lambda ls: ls["livestock"]["values"].__setitem__(4, 1.0),  # 87 UGT where Ayala has none
+            "uneven": lambda ls: ls["livestock"]["values"].__setitem__(0, 124.0),
+            "Σ density": lambda ls: gorbea(ls, 120.0),  # 2,000 UGT more than Gorbea has
+            "hex area": lambda ls: gorbea(ls, round(10_000 / (2 * 86.6), 1)),  # the density of its hexes, not its land
         }
         for what, change in cases.items():
             with self.subTest(what):
@@ -210,11 +277,11 @@ class LensTest(unittest.TestCase):
             self.assertEqual(L.check("/nonexistent"), [])
 
     def test_check_reads_lenses_json(self):
+        interim = {"_world": self.world, "ine_censo_agrario": self.census, "siane": {"municipalities": self.munis}}
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "lenses.json").write_text(json.dumps({"lenses": [pick_lens(lens) for lens in self.lenses.values()]}))
-            with mock.patch.object(L, "active", return_value=mock.Mock(id="es")), \
-                    mock.patch.object(L, "load_interim", side_effect=lambda name: {"_world": self.world,
-                                                                                    "ine_censo_agrario": self.census}[name]):
+            with mock.patch.object(L, "active", return_value=mock.Mock(id="es", world_projection=lambda w: identity)), \
+                    mock.patch.object(L, "load_interim", side_effect=interim.__getitem__):
                 got = L.check(d)
         self.assertEqual([level for level, _ in got], ["PASS", "NOTE"])
 
