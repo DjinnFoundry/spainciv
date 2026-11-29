@@ -23,6 +23,7 @@ export default {
   "game.f.initial": "The province starts with",
   "game.f.person": "Born here",
   "game.f.centenarians": "Many centenarians",
+  "game.f.crops": "Crop on the map",
   "game.zone.nw": "North-west of the mainland",
   "game.zone.n": "North of the mainland",
   "game.zone.ne": "North-east of the mainland",

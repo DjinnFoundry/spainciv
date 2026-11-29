@@ -250,18 +250,18 @@ class CluesTest(unittest.TestCase):
             self.assertLess(got["guadixRate"], 1.5 * got["national"])
             self.assertTrue(got["everyOver"], lang)
 
-    def test_clue_2_names_the_main_crop_and_fits_the_hexes_of_that_crop(self):
-        for lang in ("es", "en"):
+    def test_clue_2_names_the_crop_on_the_map_and_fits_the_hexes_of_that_crop(self):
+        for lang, label in (("es", "Cultivo en el mapa"), ("en", "Crop on the map")):  # the modelled split (E153)
             got = run("""
                 const L = lenses.get('crops');
-                const fact = (c) => P.buildClues(g, c)[1].facts.find((f) => f.label === L.name) || null;
+                const fact = (c) => P.buildClues(g, c)[1].facts.find((f) => f.label === LABEL) || null;
                 const guadix = P.dailyCell(pool, 1), f = fact(guadix);
                 const bare = pool.find((c) => L.values[c] == null);
                 out({ value: f && f.value, num: f && f.num, crop: L.categories[L.values[guadix]].name,
                       fits: g.land.filter((c) => f.same(c)).length,
                       same: g.land.filter((c) => L.values[c] === L.values[guadix]).length,
                       bare: bare != null && fact(bare) });
-            """, lang)
+            """.replace("LABEL", json.dumps(label)), lang)
             self.assertEqual(got["value"], got["crop"], lang)
             self.assertEqual(got["value"], "Frutos secos" if lang == "es" else "Nut trees")  # Guadix's almonds
             self.assertFalse(got["num"], lang)  # a category: it narrows the map

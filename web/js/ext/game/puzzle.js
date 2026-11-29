@@ -338,14 +338,15 @@ const fact = (label, value, same, num = false) => {
 };
 const sameBy = (key, cell) => { const k = key(cell); return (c) => key(c) === k; };
 
-// A lens value as the map's tooltip writes it, except money in full ("12.512 €", "1.830 €/m²").
-function lensFact(lens, cell, mask = (s) => s) {
+// A lens value as the map's tooltip writes it, except money in full ("12.512 €", "1.830 €/m²"), under the lens's name
+// or `label`.
+function lensFact(lens, cell, mask = (s) => s, label = lens?.name) {
   const v = lens?.values?.[cell];
   if (v == null) return null;
-  if (lens.format === "category") return fact(lens.name, mask(formatLensValue(lens, v)), (c) => lens.values[c] === v);
+  if (lens.format === "category") return fact(label, mask(formatLensValue(lens, v)), (c) => lens.values[c] === v);
   const perM2 = /\/\s*m²$/.test(lens.unit || "") ? "/m²" : "";
   const value = lens.format === "eur" || lens.format === "usd" ? dollars(v) + perM2 : formatLensValue(lens, v);
-  return fact(lens.name, value, (c) => Math.abs((lens.values[c] ?? NaN) - v) <= 0.1 * Math.abs(v), true);
+  return fact(label, value, (c) => Math.abs((lens.values[c] ?? NaN) - v) <= 0.1 * Math.abs(v), true);
 }
 
 // "Muchos centenarios": the centenarians lens where the hex has STANDOUT times Spain's rate or more, with how many
@@ -414,7 +415,8 @@ export const CLUES = [
       r && fact(t("game.f.river"), t(`game.river.${r.by}`, { river: own(r.name) }), sameBy(river, cell)),
       lensFact(g.lenses.get("languages"), cell, (s) => own(g.mask(s))), // a category can name a place ("Euskera: zona mixta de Navarra")
       lensFact(g.lenses.get("peoples"), cell, own),
-      lensFact(g.lenses.get("crops"), cell),
+      // The crops lens's modelled split, so labelled as the map's crop: it is not the comarca's census leader.
+      lensFact(g.lenses.get("crops"), cell, undefined, t("game.f.crops")),
       lensFact(g.lenses.get("density"), cell),
       lensFact(g.lenses.get("income"), cell),
       centenariansFact(g.lenses.get("centenarians"), cell),
