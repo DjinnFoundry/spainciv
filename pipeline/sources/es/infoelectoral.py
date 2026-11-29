@@ -18,8 +18,8 @@ read here by their two-digit type:
 
 The municipal rows are residents in Spain (CER) only. Σ of file 06 should equal file 05's votes for lists in every
 municipality: a difference beyond MISMATCH_MAX of the votes fails the process, a smaller one is reported (`mismatch`)
-and the per-list votes are file 06's. Votes are summed by the national head (`head`), so a list's votes count with
-the candidacy the Ministry accumulates it with.
+and the per-list votes are file 06's. Each municipality keeps its votes by the list that ran there (PSC in Barcelona); a
+candidacy's `head` names the one it counts with nationally (PSOE), which file 08's national rows are summed by.
 
 The server (infoelectoral.interior.gob.es) puts every scripted client behind a Cloudflare challenge (HTTP 403 "Just a
 moment..."), so `fetch` cannot always download the ZIPs: it tries, and on a 403 stops naming each URL and the path to
@@ -137,7 +137,7 @@ def heads(candidacies: dict[str, dict]) -> dict[str, str]:
 
 def parse(files: dict[str, list[str]], pinned: Pinned | None = None) -> dict:
     """One election from its files (`members`): {id, date, official, candidacies {code: {siglas, name, head}},
-    municipalities {ine5: {name, census_ine, census, voters, blank, null, votes {head: n}}}, mismatch {municipalities,
+    municipalities {ine5: {name, census_ine, census, voters, blank, null, votes {candidacy: n}}}, mismatch {municipalities,
     votes} (file 06 against file 05), national {census_ine,
     census, voters, blank, null, lists, valid, lists_08 (Σ file 08)}, national_top [[head, votes], …] (file 08, most
     votes first)}."""
@@ -179,7 +179,7 @@ def parse(files: dict[str, list[str]], pinned: Pinned | None = None) -> dict:
             raise ValueError(f"infoelectoral: votes for {code} in file 06 without its row in file 05")
         if cand not in candidacies:
             raise ValueError(f"infoelectoral: votes for list {cand} in {code}, not a candidacy of file 03")
-        municipalities[code]["votes"][head_of[cand]] += num(line, 23, 30)
+        municipalities[code]["votes"][cand] += num(line, 23, 30)
     off = [c for c, m in municipalities.items() if sum(m["votes"].values()) != m["lists"]]
     gap = sum(abs(sum(municipalities[c]["votes"].values()) - municipalities[c]["lists"]) for c in off)
     lists_05 = sum(m["lists"] for m in municipalities.values())

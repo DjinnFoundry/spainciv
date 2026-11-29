@@ -61,8 +61,9 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(c["000076"]["head"], "000002")  # PSE-EE (PSOE) counts with PSOE
         self.assertEqual(c["000011"]["head"], "000010")  # SUMAR ANDALUCÍA with SUMAR
         bilbao = self.doc["municipalities"]["48020"]["votes"]
-        self.assertNotIn("000076", bilbao)
-        self.assertEqual(list(bilbao)[:3], ["000002", "000075", "000071"])  # most votes first
+        self.assertIn("000076", bilbao)  # the list that ran there, counted with its head by the build
+        self.assertNotIn("000002", bilbao)
+        self.assertEqual(list(bilbao)[0], "000076")  # most votes first
 
     def test_national_row_has_the_residents_abroad(self):
         n = self.doc["national"]
