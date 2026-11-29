@@ -529,7 +529,7 @@ export default {
   "adv.land.crops.title": "Spain's crops",
   "adv.land.crops.kicker": "Censo Agrario 2020",
   "adv.land.crops.note": "The hectares of each crop group in Spain by INE's agricultural census (the 2019-2020 season), without permanent pasture. Hover a group to light up the hexes where it is the crop with the most hectares; click to keep them lit. Within each comarca, the split among hexes is modelled with CORINE 2018.",
-  "adv.land.crops.pinned": "<b>{crop}</b>: {ha} ha, {share} of Spain's cropland. It is the crop with the most hectares on <b>{n}</b> hexes.",
+  "adv.land.crops.pinned": "<b>{crop}</b>: {ha} ha, {share} of Spain's cropland (fallow included). It is the crop with the most hectares on <b>{n}</b> hexes.",
   "adv.land.crops.lens": "Crops lens",
   "adv.land.irrigable.lens": "Irrigation lens",
   "adv.land.states.title": "The states' make-up",

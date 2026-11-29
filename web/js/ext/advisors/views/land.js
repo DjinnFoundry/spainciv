@@ -176,7 +176,7 @@ export function mount(ctx) {
   }
   drawFood();
 
-  el.insertAdjacentHTML("beforeend", sourcesHtml(data, ["nlcd", "acs_1yr"], [
+  el.insertAdjacentHTML("beforeend", sourcesHtml(data, ["nlcd", "acs_1yr", "ine_censo_cultivos", "corine"], [
     t("adv.land.c1"),
     t("adv.land.c2"),
     t("adv.land.c3"),

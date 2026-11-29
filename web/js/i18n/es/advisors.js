@@ -524,7 +524,7 @@ export default {
   "adv.land.crops.title": "Cultivos de España",
   "adv.land.crops.kicker": "Censo Agrario 2020",
   "adv.land.crops.note": "Las hectáreas de cada grupo de cultivos en España según el censo del INE (campaña 2019-2020), sin los pastos permanentes. Pasa el ratón por un grupo para iluminar los hexágonos donde es el cultivo con más hectáreas; haz clic para dejarlos iluminados. Dentro de cada comarca, el reparto entre hexágonos es un modelo con CORINE 2018.",
-  "adv.land.crops.pinned": "<b>{crop}</b>: {ha} ha, el {share} de lo cultivado en España. Es el cultivo con más hectáreas en <b>{n}</b> hexágonos.",
+  "adv.land.crops.pinned": "<b>{crop}</b>: {ha} ha, el {share} de la tierra de cultivo de España (con el barbecho). Es el cultivo con más hectáreas en <b>{n}</b> hexágonos.",
   "adv.land.crops.lens": "Lente de cultivos",
   "adv.land.irrigable.lens": "Lente de regadío",
   "adv.land.states.title": "De qué está hecha cada provincia",
