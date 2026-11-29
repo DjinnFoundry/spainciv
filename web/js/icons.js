@@ -44,6 +44,13 @@ function rot(pts, cx, cy, deg) {
   return pts.map(([x, y]) => [cx + x * c - y * s, cy + x * s + y * c]);
 }
 
+/** A plus sign centred at (cx, cy): arms of half-length `arm` and half-width `w`. */
+function plus(cx, cy, arm, w) {
+  return poly([[cx - w, cy - arm], [cx + w, cy - arm], [cx + w, cy - w], [cx + arm, cy - w], [cx + arm, cy + w],
+    [cx + w, cy + w], [cx + w, cy + arm], [cx - w, cy + arm], [cx - w, cy + w], [cx - arm, cy + w], [cx - arm, cy - w],
+    [cx - w, cy - w]]);
+}
+
 /** Rounded rectangle. */
 function rrect(x, y, w, h, r) {
   return `M${f(x + r)} ${f(y)}H${f(x + w - r)}a${r} ${r} 0 0 1 ${r} ${r}V${f(y + h - r)}a${r} ${r} 0 0 1 ${-r} ${r}H${f(x + r)}a${r} ${r} 0 0 1 ${-r} ${-r}V${f(y + r)}a${r} ${r} 0 0 1 ${r} ${-r}Z`;
@@ -888,6 +895,23 @@ const RAW = {
       S(circle(10, 10, 6.6), 2.2),
       S('M15 15 21 21', 3.2),
       F(rrect(9, 5.8, 2, 5.4, 1) + circle(10, 13.6, 1.1)),
+    ],
+  },
+  'l-hospital': {
+    bg: '#3a5a6a',
+    paths: [
+      // a hospital block with a cross cut out of its front, and its sign on top
+      T(rrect(8.2, 2.2, 7.6, 4.6, 1)),
+      F(rrect(3.2, 6, 17.6, 15.8, 1.4) + plus(12, 13.6, 4.4, 1.5)),
+    ],
+  },
+  'l-urgent-care': {
+    bg: '#3a5a6a',
+    paths: [
+      // a cross with a clock beside it: care at any hour
+      F(plus(9.6, 10, 7.8, 2.6)),
+      T(circle(16.8, 16.8, 5.6)),
+      D('M16.8 13.4v3.4l2.4 1.6', 1.4),
     ],
   },
   'l-veterans': {
