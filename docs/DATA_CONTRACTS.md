@@ -354,6 +354,23 @@ Boletín map's week differs from its total by more than 0.5 hm³ or lies more th
 off is a NOTE, compared when the dates hold it), a placed point lies more than 2 km outside its basin, the dates are
 not Tuesdays a week apart, or a reservoir's `first`/`last` disagree with its values.
 
+**`aire.json`** (Spain, `pipeline/build/spain_aire.py`; read by the air lenses, `web/js/ext/aire`, the first time one
+opens): `{"version": 1, "year": 2025, "baseline": 2019, "vintage": Text, "sources": ["miteco_calidad_aire"], "rules":
+{"hex", "nearest", "who", "eu", "o3", "method": Text}, "lenses": {"aire_no2" | "aire_pm25" | "aire_o3": {"note": Text}},
+"nearest_km": 40, "baseline_capture": 75, "stations": [{"eoi": "ES1672A", "name", "municipality", "province": INE
+code, "kind": "trafico" | "fondo" | "industrial", "area": "urbana" | "suburbana" | "rural", "rural": "remota" |
+"regional" | "cercana" | null, "x", "y" (map km), "cell", "no2": {"v" (µg/m³), "capture" (% of the year), "method":
+"fija" | "indicativa" | "aleatoria", "v2019": µg/m³ | null} | null, "pm25": {same} | null, "o3": {"days", "legal",
+"legal_years": [years], "capture", "method"} | null}], "reference": {"who": {"no2": 10, "pm25": 5}, "eu": {"no2": 40,
+"pm25": 25, "o3_days": 25}, "eu2030": {"no2": 20, "pm25": 10}}}`. A station is in the file when it has a 2025 value
+of at least one pollutant; `x, y` is its own position and `cell` the hex it counts in (E181). `v2019` is set only when
+the station had at least `baseline_capture` % of data in 2019. Ozone's `days` are the days of the year with a maximum
+daily 8-hour mean above 120 µg/m³; `legal` is the legal 3-year mean of those days over `legal_years`, null when no
+year was valid (E184). `name` and `municipality` are as MITECO writes them. The overlay `aire.en.json` holds the English
+`vintage`, `rules` and notes. `check(web_dir)` fails when a station lies off Spanish land, outside its province or more
+than 15 km from its hex's centre, a value is out of range (NO₂ 0-200, PM2.5 0-100, ozone 0-366), or there are fewer
+stations than the source's minimums; a province without an NO₂ station is a warning.
+
 **`hides_layers`** (optional, a lens built in the browser): the ids of the static layers that hide while the lens is open
 (`["rail"]` for the train lens, which draws its own network). No US lens sets it.
 
@@ -1055,6 +1072,9 @@ the groups its progress panel counts by; the explored set, its storage and the r
 `embalses` (the reservoirs week by week, only where the data has `embalses.json`: lens `embalses`, mode `embalses`,
 static layer `reservoirs`, hash keys `semana` and `embalse` (a reservoir's `name`), e.g.
 `#lens=embalses&semana=1995-11-07&embalse=Alcántara`; the series rules are in `ext/embalses/series.js`),
+`aire` (air pollution at the measuring stations, only where the data has `aire.json`: lenses `aire_no2`, `aire_pm25`,
+`aire_o3`, mode `aire`, static layer `air_stations` (z 65), hash key `tipo` (`fondo`, `trafico`, `industrial`; all
+stations when absent), e.g. `#lens=aire_no2&tipo=fondo`; the station rules are in `ext/aire/stations.js`),
 `clima` (the climate of the month, only where the data has `clima.json`: lenses `clima_temp`, `clima_lluvia`,
 `clima_heladas`, `clima_sol`, mode `clima`, e.g. `#lens=clima_temp&mes=1`; the values are in `ext/clima/season.js`, the
 Walter-Lieth diagram in `ext/clima/walter.js`) and `transit` (hours to Madrid by train, only where the data has

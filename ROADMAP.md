@@ -16,7 +16,7 @@ Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por 
   valor del suelo (Catastro).
 - **Recursos:** cultivos (MAPA); ganadería (censo agrario); potencial renovable (viento y sol, IDAE).
 - **Logística:** tráfico (intensidad media diaria, Ministerio y DGT); cobertura de servicios (distancia al hospital).
-- **Entorno:** contaminación (NO₂, EEA); clima futuro (AdapteCCa); avisos de AEMET; contagio (gripe o COVID por
+- **Entorno:** clima futuro (AdapteCCa); avisos de AEMET; contagio (gripe o COVID por
   provincia).
 - **Información:** proyecciones de población del INE; feed de avisos; histogramas comparativos.
 - **Población:** flujos migratorios entre provincias (INE), que completan la inmigración por atractivo.
@@ -73,6 +73,11 @@ Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por 
   de capacidad y la lente 56.049. Las posiciones de 16 grandes embalses (Alcántara, Buendía, Mequinenza, Almendra,
   Entrepeñas, Iznájar, Cenajo, Yesa, Contreras, Alarcón, Valdecañas, Riaño, Belesar, Sau, Canelles, Ricobayo) y sus hm³
   coinciden con `Embalses_Mapa`; las situadas con Wikidata son verosímiles. Falta contrastar 1995 con una nota de prensa.
+- Contaminación del aire (E181, F71): solo se colorean los 359 hexágonos con estación del MITECO; el resto queda sin
+  valor y la pista nombra la estación más cercana a 40 km o menos. Para cubrir todo el mapa harían falta los mapas
+  interpolados de 1 km de la EEA (GeoTIFF, CC BY 4.0; `sdi.eea.europa.eu` no respondía desde aquí el 28-11-2026, y el
+  pipeline no lee GeoTIFF) o el reanálisis europeo de CAMS (clave de ADS, formato sin comprobar): David decide si entra
+  uno y cuál. Faltan el PM10, el SO₂ y el benceno, que la misma evaluación trae.
 - Tren a Madrid (E101): el horario es de un día fijo y hay que reconstruirlo cada mes (el fichero de Cercanías
   cubre un mes). Sin clave del NAP, Ouigo sale de la copia de Mobility Database, que acaba el 12 de diciembre de 2026
   (`check` lo avisa), y el fichero propio de Renfe Feve no entra: cuentan los trenes de Feve del fichero AV/LD de

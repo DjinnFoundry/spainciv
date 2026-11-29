@@ -6,6 +6,14 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- Lentes de **contaminación del aire** (grupo de riesgos, detrás de Embalses): dióxido de nitrógeno y partículas
+  finas (PM2,5), medias anuales de 2025, y los días de 2025 con ozono por encima de 120 µg/m³, en las 586 estaciones de
+  la evaluación oficial del MITECO. Solo se colorean los 359 hexágonos con estación, con la más alta de las suyas; en
+  los demás la pista nombra la estación más cercana a 40 km o menos. Cada estación se ve en su punto, con la forma de
+  su tipo (fondo, tráfico, industrial). La escala marca la guía de la OMS de 2021 y los límites de la UE de hoy y de
+  2030. El panel filtra por tipo de estación, cuenta cuántas pasan de cada valor (NO₂: 268 de 530 sobre la guía de
+  la OMS, ninguna sobre el límite actual), compara con 2019 (mediana de NO₂ de 15 a 11 µg/m³ en 426 estaciones) y
+  lista las 10 más altas. Enlace: `#lens=aire_no2&tipo=fondo` (E181-E186, A56, F70, F71).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en
@@ -172,6 +180,9 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - Paro, renta de los hogares, alquiler y alquiler ÷ renta en las áreas urbanas, las provincias y España, con la comparación con España en cada panel. Paro: parados ÷ población activa del Censo anual del INE (2024). Renta: renta neta media por hogar del Atlas de Distribución de Renta de los Hogares (2024), rotulada como media. Alquiler: mediana mensual del SERPAVI del Ministerio de Vivienda (2024). Madrid: 8,0 %, 52.548 €, 844 € al mes; España: 11,5 %, 40.591 €, 620 €. El valor de la vivienda y el oro de las ciudades siguen vacíos por falta de fuente municipal (E9, E49).
 
 ### Corregido
+- Un enlace a una lente que añade una extensión (`#lens=aire_o3`, `#lens=clima_temp`) a veces abría el mapa
+  sin lente: el hash se reescribía antes de que la extensión la añadiera. Ahora la lente del enlace se queda hasta que
+  las extensiones se han instalado (A56).
 - Barra rápida: cuando la fila solo cabe con iconos, una lente sin icono propio («Personajes vivos en 2026»,
   «Lince ibérico») enseña su emoji en vez de un botón vacío (A36).
 - Los municipios cuyo artículo lleva apóstrofo ya no salen con un espacio de más: «L'Hospitalet de Llobregat», no
