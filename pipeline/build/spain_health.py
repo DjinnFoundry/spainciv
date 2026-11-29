@@ -21,6 +21,7 @@ lenses.json and, where the interims are at hand, the routes and the destinations
 from __future__ import annotations
 
 import json
+import re
 import statistics
 from collections import Counter
 from pathlib import Path
@@ -73,12 +74,17 @@ def minutes(seconds: float) -> int:
     return round(seconds / 60)
 
 
+def tidy(name: str) -> str:
+    """A catalogue name in title case with its commas set right ("Hospital Santa Barbara ,Complejo…" in the CNH)."""
+    return re.sub(r"\s*,\s*", ", ", " ".join(title_es(name or "").split())).strip(" ,")
+
+
 def hospital_name(h: dict, munis: dict[str, str]) -> str:
-    return f"{title_es(h['name'])} · {munis.get(h['municipality'], h['municipality_name'])}"
+    return f"{tidy(h['name'])} · {munis.get(h['municipality'], h['municipality_name'])}"
 
 
 def point_name(p: dict, munis: dict[str, str]) -> str:
-    centre = title_es(p["centre"]) or title_es(p["service"])
+    centre = tidy(p["centre"]) or tidy(p["service"])
     return f"{p['kind']} {centre} · {munis.get(p['municipality'], p['locality'])}" + (ALL_DAY if p["all_day"] else "")
 
 
@@ -120,7 +126,8 @@ def compact_names(names: list[str], label_of: dict[str, int]) -> tuple[list[str]
 
 
 def cut_text(minutes_: int) -> str:
-    return f"{minutes_} min" if minutes_ < 60 else f"{minutes_ // 60} h"
+    """A threshold, its number and unit held together by a no-break space (a phone's note wrapped "1 / h")."""
+    return f"{minutes_}\u00a0min" if minutes_ < 60 else f"{minutes_ // 60}\u00a0h"
 
 
 def note(th: dict, year: int, kmh: float | None, extra: Text | str = "") -> Text:
@@ -142,7 +149,7 @@ def note(th: dict, year: int, kmh: float | None, extra: Text | str = "") -> Text
 def lens_record(lens_id: str, values: list, names: list[str], labels: list, th: dict, stats: dict, text: dict) -> dict:
     return {
         "id": lens_id, "group": "life", "format": "duration", "scale": "linear", "higher_is": "bad", "ramp": RAMP,
-        "unit": tr("minutos en coche", "minutes by car"), "touch_details": True, **text,
+        "unit": tr("minutos en coche", "minutes by car"), "touch_details": True, "hour_ticks": True, **text,
         "null_label": tr("El servicio de rutas no encuentra camino hasta un hospital",
                          "The routing service finds no way to a hospital"),
         "values": values, "names": names, "labels": labels, "thresholds": th, "stats": stats,

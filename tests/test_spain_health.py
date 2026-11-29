@@ -62,6 +62,11 @@ class AssembleTest(unittest.TestCase):
         self.assertEqual(u["names"][u["labels"][0][0]], "PAC Centro Salud Bosque · Bosque · 24 h")
         self.assertEqual(h["labels"][1:], [None, None])
 
+    def test_catalogue_names_get_their_commas_right(self):
+        self.assertEqual(sh.tidy("Hospital Santa Barbara ,Complejo Asistencial de Soria"),
+                         "Hospital Santa Barbara, Complejo Asistencial de Soria")
+        self.assertEqual(sh.tidy("CENTRO SALUD  BOSQUE"), "Centro Salud Bosque")
+
     def test_urgent_never_above_hospital(self):
         for a, b in zip(self.hospital["values"], self.urgent["values"]):
             if a is not None and b is not None:
@@ -74,6 +79,8 @@ class AssembleTest(unittest.TestCase):
         self.assertIn("El 75,0 % de los residentes (Padrón 2025, 300 personas)", self.hospital["note"])
         # median of 36 km/h (A, 3 km in 5 min) and 45 km/h (B, 30 km in 40 min)
         self.assertIn("la mitad de esas rutas va a menos de 40 km/h de media", self.hospital["note"])
+        self.assertIn("vive a más de 30\u00a0min en coche", self.hospital["note"])  # a cut never wraps apart
+        self.assertIn("a más de 1\u00a0h.", self.hospital["note"])
         # urgent care: A goes to the hospital (5 min < 20), B to its point (2 km in 3 min, 40 km/h)
         self.assertEqual(self.urgent["stats"]["median_kmh"], 38.0)
 

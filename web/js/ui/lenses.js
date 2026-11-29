@@ -43,8 +43,9 @@ export function formatLensValue(lens, v) {
 
 // A legend tick of a duration lens: whole and half hours ("2 h", "2,5 h"), minutes under an hour. Only when the five
 // ticks lie an hour or more apart (the train's 45 min to 7 h): rounding to the half hour would merge closer ones (the
-// sun lens's day length, which spans about an hour across Spain), so those keep their minutes.
-const hourTicks = (lens) => lens.domain[1] - lens.domain[0] >= 4 * 60;
+// sun lens's day length, which spans about an hour across Spain), so those keep their minutes. A lens can ask for them
+// with `hour_ticks` (the hospital lens's 2 min to 1 h 50 min, whose "1 h 23 min" and "1 h 50 min" overprint).
+const hourTicks = (lens) => lens.hour_ticks || lens.domain[1] - lens.domain[0] >= 4 * 60;
 const durationTick = (v) => (v < 60 ? formatDuration(v) : t("core.lens.hours", { n: plain(Math.round(v / 30) / 2) }));
 
 // A lens with `names_from` names its hexes from that data file, loaded the first time the lens opens (main.js):

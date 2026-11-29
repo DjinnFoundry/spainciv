@@ -310,7 +310,8 @@ Icons `l-oldest-old`, `l-centenarians`, `l-life-65` and `g-longevity` (the zones
 nearest destination, the fastest CartoCiudad route among the K nearest in a straight line (the next K when none is
 reachable, up to 9; a route shorter than 0.98 × its straight line less 500 m stopped short and counts as not found); a hex is the population-weighted mean of its municipalities in whole minutes, null where none has
 a route. Both lenses: `format` `duration`, `scale` `linear`, `higher_is` `bad`, `ramp` = `spain_transit.RAMP`, `unit`
-"minutos en coche", `touch_details`, `heading`, `null_label`; `names` = the destinations some municipality has nearest,
+"minutos en coche", `touch_details`, `hour_ticks` (the legend's ticks from an hour on in whole and half hours, as a
+duration lens spanning four hours or more already has them), `heading`, `null_label`; `names` = the destinations some municipality has nearest,
 "Hospital Santa Bárbara · Soria"; `labels[cell]` = `[k]`, the one most of the hex's residents have nearest, or null;
 `thresholds` = `{"minutes": [a, b], "share": [s_a, s_b], "people": [n_a, n_b], "residents": n}` (residents beyond each
 cut ÷ residents with a time, counted by municipality: `share` = `people` ÷ `residents` at 4 decimals); `stats` =
