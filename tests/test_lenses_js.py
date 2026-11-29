@@ -105,18 +105,19 @@ class LensesJsTest(unittest.TestCase):
         # Every lens of Spain, from the file or built in the browser by an extension.
         got = run_panel("""
             setCountry({ country: { ...world.country, lang: 'es', locale: 'es-ES', sunset: true,
-                                    data: ['fiestas', 'clima', 'embalses', 'transit', 'personajes'] } }, null);
+                                    data: ['fiestas', 'clima', 'embalses', 'transit', 'personajes', 'migration'] } }, null);
             const { glyph } = await import('./web/js/ui/icon.js');
             const app = spainApp('');
             Object.assign(app, { registerOverlay: () => () => {}, requestDraw() {}, invalidate() {}, cam: { scale: 1 } });
-            for (const x of ['fiestas', 'sun', 'clima', 'embalses', 'transit', 'timeline']) (await import(`./web/js/ext/${x}/index.js`)).install(app);
+            for (const x of ['fiestas', 'sun', 'clima', 'embalses', 'transit', 'timeline', 'migration']) (await import(`./web/js/ext/${x}/index.js`)).install(app);
             await tick();
             out([...app.lensById.values()].map((l) => { const g = glyph(l, 15);
               return [l.id, /<svg[^>]*>[\s\S]*<path/.test(g) || /class="emoji"[^>]*>(?!•<)[^<]+</.test(g)]; }));
         """, PRELUDE + SPAIN)
         ids = [i for i, _ in got]
         for lens in ("density", "lynx", "fiestas_mes", "atardecer", "clima_temp", "clima_lluvia", "clima_heladas", "clima_sol",
-                     "embalses", "rail_madrid", "great_people_year", "great_people_year_kind"):
+                     "embalses", "rail_madrid", "great_people_year", "great_people_year_kind", "migration_internal",
+                     "migration_abroad", "migration_flows"):
             self.assertIn(lens, ids)
         self.assertEqual([i for i, ok in got if not ok], [])
 

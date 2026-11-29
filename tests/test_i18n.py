@@ -437,6 +437,7 @@ class EnglishDataTest(unittest.TestCase):
         ("transit.json", ".stations[].name"), ("transit.json", ".stations[].best.to"),
         ("transit.json", ".stations[].best.legs[][]"), ("transit.json", ".matching.unmatched_pairs[][]"),
         *(("transit.json", f".cuts[].{k}") for k in ("route", "from", "to")),  # a line cut that day, by its ends
+        ("migration.json", ".units[].name"),  # municipalities as SIANE names them
     }
     # (file, path) → the parts of its strings that are names: an urban area's AUDES name before "urban area"; in a
     # resource's detail, the plant it names ("including … (") and the company and municipality of a mine.
@@ -477,7 +478,7 @@ class EnglishDataTest(unittest.TestCase):
                    r"Indicadores Demográficos Básicos|Movimiento Natural de la Población|Censo anual de población|"
                    r"Censos de Población y Viviendas|calidad_diferenciada_zonas|vino de pago|Vinos? de la Tierra|"
                    r"Estadística sobre actividades de I\+D|Relación con la actividad|Grandes Áreas Urbanas|"
-                   r"Calidad diferenciada|Estadística de Matrimonios|Balance de Criminalidad|Sistema Estadístico de Criminalidad|"
+                   r"Calidad diferenciada|Estadística de Matrimonios|Estadística de Migraciones y Cambios de Residencia|Balance de Criminalidad|Sistema Estadístico de Criminalidad|"
                    r"Portal Estadístico de Criminalidad|Policía (?:Nacional|Foral de Navarra)|Convenio de Cooperación para la Defensa|"
                    r"Sistema Estatal de Referencia del Precio del Alquiler de Vivienda|datos\.gob\.es|Sierra de Guadarrama|"
                    r"Banco de Datos de la Naturaleza|Inventario Español del Patrimonio Natural y de la Biodiversidad|"

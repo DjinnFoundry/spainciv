@@ -332,6 +332,27 @@ button.dk-item:hover, .dk-item[aria-current] { background: rgba(90,74,36,.3); }
 .cl-table thead th { color: var(--ink-dim); font-weight: normal; }
 .cl-credit { margin: 12px 0 0; font-size: 11.5px; }
 
+/* ---------- migration (ext/migration): the clima panel's tabs and texts, three to a row, and the partner list ---------- */
+.mg-tabs, .mg-dirs { grid-template-columns: repeat(3, 1fr); }
+.mg-dirs { margin-top: -4px; }
+.mg-pick { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; color: var(--ink-dim); }
+.mg-pick select { flex: 1; min-width: 0; font: inherit; color: var(--ink); background: rgba(0,0,0,.3); border: 1px solid rgba(201,164,92,.45); border-radius: 4px; padding: 2px 4px; color-scheme: dark; }
+.mg-nat { margin: 0 0 10px; font-size: 12px; }
+.mg-top-h { margin: 12px 0 4px; font-family: var(--serif); font-size: 15px; font-weight: normal; color: var(--gold-bright); }
+.mg-top { display: grid; gap: 2px; margin: 0 0 10px; }
+.mg-row {
+  display: flex; justify-content: space-between; gap: 8px; padding: 3px 6px; background: none; border: 1px solid var(--line); border-radius: 4px;
+  color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+}
+.mg-row:hover { border-color: var(--gold); background: rgba(90,74,36,.35); }
+.mg-row b { color: var(--gold-bright); font-weight: normal; font-variant-numeric: tabular-nums; }
+.mg-unit { margin: 3px 0 0; font-size: 11px; }
+.mg-retry { margin: 4px 0 0; }
+/* The unit under the phone key and the lens note are the legend's on a wider screen, where the legend is visible. */
+@media (min-width: 701px) { .mg-unit, .mg-note { display: none; } }
+/* The minimap sits over the Canaries' inset: it gives way while the flows join a Canarian province. */
+body.mg-inset #minimap-wrap, body.mg-inset .minimap-toggle { display: none; }
+
 /* ---------- the sun lens (ext/sun) ---------- */
 .sn-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 10px 0; }
 .sn-mode {

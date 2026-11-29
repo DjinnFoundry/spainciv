@@ -641,6 +641,18 @@ SOURCES = {
         "de cada provincia es la provincia menos esos municipios.",
         "used_for": ["Lente de bodas religiosas"],
     },
+    "ine_migraciones": {
+        "title": "Estadística de Migraciones y Cambios de Residencia (EMCR): migraciones entre provincias (tabla 69742) y "
+        "saldos migratorios por municipio (69767) y por provincia y nacionalidad (69764)",
+        "license": _INE_LICENCE,
+        "description": "La estadística del INE de migraciones y cambios de residencia, hecha con las altas y bajas por "
+        "cambio de domicilio del Padrón desde 2021: cuántas personas se mudaron de cada provincia a cada otra en un "
+        "año, y el saldo (llegadas menos salidas) de cada municipio y provincia con el resto de España (interior) y con "
+        "otros países (exterior), el de las provincias por nacionalidad española o extranjera. El mapa usa el último "
+        "año de las tres tablas. La Estadística de Migraciones anterior (2008-2021) cuenta de otra manera y no se une "
+        "a esta.",
+        "used_for": ["Lentes de migraciones (interior, exterior y entre provincias)"],
+    },
     "effis_incendios": {
         "title": "Superficies quemadas en España, 2016-2025, del EFFIS (Servicio de Gestión de Emergencias de Copernicus)",
         "publisher": "Comisión Europea, Centro Común de Investigación: Sistema Europeo de Información sobre Incendios "

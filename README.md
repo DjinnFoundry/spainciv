@@ -49,6 +49,10 @@ lists the public data behind the map.
 - **Hours to Madrid by train**: the shortest timetabled journey to Madrid from every hex on one stated weekday, from
   the Renfe, Ouigo and Iryo timetables, with the day's stations, the track with trains and the Adif track without
   passenger trains ([spainciv.djinnfoundry.com/#lens=rail_madrid](https://spainciv.djinnfoundry.com/#lens=rail_madrid)).
+- **Migration**: the balance of moves with the rest of Spain and with other countries per 1,000 residents, on one
+  scale, and the moves between provinces in 2024: pick a province and see where its newcomers came from, where its
+  leavers went and the net, with arcs to its eight largest partners (INE Estadística de Migraciones y Cambios de
+  Residencia; [#lens=migration_flows](https://spainciv.djinnfoundry.com/#lens=migration_flows&prov=42&flujo=salen)).
 - **Wonders**: the 16 National Parks.
 - **Play it**: the same Spain as a map for [Unciv](https://github.com/yairm210/Unciv), the open-source Civilization V
   (desktop and Android), with its real coast, relief, rivers and resources (wine where the wine denominations are,
