@@ -33,8 +33,9 @@ from ...core.fetch import UnexpectedContentError
 from ...core.source import Source, SourceInfo
 from .provinces import PROVINCES
 
-HOMEPAGE = "https://cnecovid.isciii.es/covid19/"
-BASE = HOMEPAGE + "resources/"
+LIVE = "https://cnecovid.isciii.es/covid19/"  # 503 since at least 28 November 2026
+HOMEPAGE = "https://web.archive.org/web/20250102182947/" + LIVE  # the copy the panel links too
+BASE = LIVE + "resources/"
 ARCHIVE = "https://web.archive.org/web/{stamp}id_/" + BASE
 CONSOLIDATED = "2023-07-05"  # "consolidada a 5 de julio de 2023" (Documentación y datos)
 EXTRACTED = "2023-11-03"  # "habiéndose hecho la extracción de datos el 3 de noviembre de 2023"
@@ -48,6 +49,7 @@ MEASURES = ("cases", "hosp", "icu", "deaths")  # icu is counted in the totals an
 COLUMNS = {"num_casos": "cases", "num_hosp": "hosp", "num_uci": "icu", "num_def": "deaths"}
 INE_OF_ISO = {iso: ine for ine, (iso, _) in PROVINCES.items()}
 ARCHIVE_TRIES = 3  # the Internet Archive once answered 0 bytes and the next request worked
+NETWORK = (urllib.error.URLError, ConnectionError, TimeoutError)  # an HTTPError (5xx) is a URLError
 
 
 @dataclass(frozen=True)
@@ -189,10 +191,12 @@ class IsciiiCovid(Source):
         publisher="Centro Nacional de Epidemiología (ISCIII), Red Nacional de Vigilancia Epidemiológica (RENAVE); "
         "listed on datos.gob.es by the Ministerio de Sanidad",
         homepage=HOMEPAGE,
-        license="Public-sector information, reusable for commercial and non-commercial purposes citing \"RENAVE, "
-        "Centro Nacional de Epidemiología (ISCIII)\" and the consolidation date, 5 July 2023, without distorting the "
-        "data (Ley 37/2007, RD 1495/2011; datos.gob.es and Ministerio de Sanidad legal notices); neither the Ministerio "
-        "nor the ISCIII endorses this map",
+        license="Reuse basis under review (DECISIONS F70): the files are not listed on datos.gob.es themselves; the "
+        "dataset there lists the ISCIII COVID-19 page that publishes them, and the datos.gob.es and Ministry of Health "
+        "legal notices allow reuse citing the source and its date without distorting the data (Ley 37/2007, RD "
+        "1495/2011). The isciii.es legal notice forbids reproducing its web content without the ISCIII's express "
+        "authorisation, which conflicts with that. Cited as \"RENAVE, Centro Nacional de Epidemiología (ISCIII)\", "
+        "consolidated 5 July 2023; neither the Ministry nor the ISCIII endorses this map",
         description="The individual COVID-19 notifications made to RENAVE through SiViEs, following the surveillance "
         "strategy in force at each moment, summed by province of residence, sex, age group and day. The ISCIII calls "
         "these files the definitive information of the pandemic notified to RENAVE, consolidated on 5 July 2023 and "
@@ -213,11 +217,15 @@ class IsciiiCovid(Source):
             if sha256(path) == f.sha256:
                 return
             print(f"      {f.name} from the ISCIII has SHA256 {sha256(path)}, not the pinned one: trying the archive")
-        except (urllib.error.URLError, UnexpectedContentError, ConnectionError, TimeoutError) as exc:
+        except (*NETWORK, UnexpectedContentError) as exc:
             print(f"      the ISCIII did not serve {f.name} ({exc}): trying the archive")
         self.discard(f.name)
         for _ in range(ARCHIVE_TRIES):
-            self.download(f.archive, f.name, force=True, expect_binary=True)
+            try:
+                self.download(f.archive, f.name, force=True, expect_binary=True)
+            except NETWORK as exc:
+                print(f"      the archive did not serve {f.name} ({exc}): trying again")
+                continue
             if (got := sha256(path)) == f.sha256:
                 return
             self.discard(f.name)

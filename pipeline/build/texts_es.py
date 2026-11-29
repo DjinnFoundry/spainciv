@@ -239,10 +239,12 @@ SOURCES = {
         "residencia y día (ficheros definitivos, consolidados a 5 de julio de 2023)",
         "publisher": "Centro Nacional de Epidemiología (ISCIII), Red Nacional de Vigilancia Epidemiológica (RENAVE); "
         "publicado en datos.gob.es por el Ministerio de Sanidad",
-        "license": "Información del sector público, reutilizable para usos comerciales y no comerciales citando «RENAVE, "
-        "Centro Nacional de Epidemiología (ISCIII)» y la fecha de consolidación, 5 de julio de 2023, sin desnaturalizar "
-        "los datos (Ley 37/2007, RD 1495/2011; avisos legales de datos.gob.es y del Ministerio de Sanidad); ni el "
-        "Ministerio ni el ISCIII avalan este mapa",
+        "license": "Base de reutilización en revisión (DECISIONS F70): datos.gob.es no lista estos ficheros; el conjunto "
+        "de allí lista la página de COVID-19 del ISCIII que los publica, y los avisos legales de datos.gob.es y del "
+        "Ministerio de Sanidad permiten reutilizar citando la fuente y su fecha, sin desnaturalizar los datos (Ley "
+        "37/2007, RD 1495/2011). El aviso legal de isciii.es prohíbe reproducir el contenido de su web sin autorización "
+        "expresa del ISCIII, en conflicto con lo anterior. Se cita «RENAVE, Centro Nacional de Epidemiología (ISCIII)», "
+        "consolidado a 5 de julio de 2023; ni el Ministerio ni el ISCIII avalan este mapa",
         "description": "Las notificaciones individuales de COVID-19 a la RENAVE a través de SiViEs, según la estrategia "
         "de vigilancia vigente en cada momento, sumadas por provincia de residencia, sexo, grupo de edad y día. El ISCIII "
         "las da como la información definitiva de la pandemia notificada a la RENAVE, consolidada a 5 de julio de 2023, "

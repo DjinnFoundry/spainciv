@@ -175,6 +175,18 @@ class FetchTest(unittest.TestCase):
         self.assertIn("re-check", str(got))
         self.assertEqual(asked.count(self.FILE.archive), C.ARCHIVE_TRIES)
 
+    def test_a_network_error_from_the_archive_is_retried(self):
+        for err in (urllib.error.URLError("reset"), urllib.error.HTTPError("x", 502, "Bad Gateway", {}, None),
+                    TimeoutError("slow"), ConnectionResetError("reset")):
+            with self.subTest(type(err).__name__):
+                answers = iter([err, self.BODY])
+                asked, _, got = self.run_fetch(lambda url: urllib.error.URLError("down") if url == self.FILE.url
+                                               else next(answers))
+                self.assertEqual((asked.count(self.FILE.archive), got), (2, self.BODY))
+        asked, _, got = self.run_fetch(lambda url: TimeoutError("slow"))
+        self.assertIsInstance(got, RuntimeError)
+        self.assertEqual(asked.count(self.FILE.archive), C.ARCHIVE_TRIES)
+
     def test_a_good_cached_file_is_kept_and_a_bad_one_fetched_again(self):
         asked, _, got = self.run_fetch(lambda url: AssertionError("no download"), cached=self.BODY)
         self.assertEqual((asked, got), ([], self.BODY))

@@ -3,7 +3,8 @@
 //
 //   lenses covid_casos, covid_hosp, covid_def in the lens picker (Riesgos / Hazards), after the reservoirs: each land
 //     hex takes its province's weekly cases, hospital admissions or deaths per 100,000 (Padrón of the week's year), on
-//     one fixed log scale per measure; cases end the week of 21 March 2022 and are null after it (null_label says why)
+//     one fixed log scale per measure; cases end the week of 21 March 2022 and are null after it (null_label, set
+//     once covid.json is in, says why: before that every value is null because nothing is loaded)
 //   mode "covid" (app/lensPanel.js: opens and closes with any of the three): the left dock with the week control
 //     (../week.js), the three measures, on phones the lens's colour key, Spain that week (count, rate and, for cases,
 //     the 14-day indicator), Spain's line with the two dated rule changes, the 52 provinces from highest to lowest
@@ -27,9 +28,10 @@ const LENS_ID = { cases: "covid_casos", hosp: "covid_hosp", deaths: "covid_def" 
 const EMOJI = { cases: "🦠", hosp: "🏥", deaths: "🕯️" };
 const PLAY_MS = 400; // a week a step while "week by week" plays
 const FLY_SCALE = 1.2; // css px per km at most when a province flies into view
-// One neutral purple, low to high in rising lightness like the map's other lenses (dark map), no alarm red; checked
-// with the dataviz validator (monotone lightness, ΔL ≥ 0.06, the dark end at 2:1 on the panel), DECISIONS E181.
-const RAMP = ["#6e40a6", "#8455b8", "#9a6ec8", "#b08ad6", "#c6a8e3", "#dcc8ef", "#f1e8fa"];
+// One purple (OKLCH hue 302), no alarm red. Lightness rises evenly from 0.34 to 0.80 and chroma from 0.015 to 0.155:
+// the low end is a dark near-grey, so a zero week or one under the domain's floor (which take it) looks quiet on the
+// dark map, and the most weight goes to the highest rates. No-data grey (#55534d) is lighter than it. DECISIONS E181.
+const RAMP = ["#39363f", "#514663", "#6a558a", "#8565b2", "#9f76d7", "#b88cf6", "#cfa6ff"];
 const CHART = { w: 328, h: 120, top: 14, bottom: 18, left: 34, right: 6 };
 const PAGE = "https://web.archive.org/web/20250102182947/https://cnecovid.isciii.es/covid19/";
 const METADATA = "https://web.archive.org/web/20220729220228id_/https://cnecovid.isciii.es/covid19/resources/"
@@ -52,10 +54,10 @@ export function install(app) {
   const after = app.lensById.get("embalses")?.id ?? app.lensById.get("wildfires")?.id;
   const group = app.lensById.get(after)?.group ?? "hazards";
   const lenses = new Map(S.MEASURES.map((m) => [m, {
-    id: LENS_ID[m], group, name: t(`covid.lens.${m}`), emoji: EMOJI[m], format: "float", decimals: 1, scale: "log",
-    domain: null, higher_is: "neutral", unit: t("covid.unit"), source: "isciii_covid", description: t(`covid.desc.${m}`),
-    scale_text: t("covid.scale"), ramp: RAMP, values: new Array(n).fill(null), heading: t("covid.loading"),
-    ...(m === "cases" ? { null_label: t("covid.none.cases") } : {}),
+    id: LENS_ID[m], group, name: t(`covid.lens.${m}`), emoji: EMOJI[m], format: "float", decimals: 1, round_ticks: true,
+    scale: "log", domain: null, higher_is: "neutral", unit: t("covid.unit"), source: "isciii_covid",
+    description: t(`covid.desc.${m}`), scale_text: t("covid.scale"), ramp: RAMP, values: new Array(n).fill(null),
+    heading: t("covid.loading"),
   }]));
   let prev = after;
   for (const lens of lenses.values()) {
@@ -67,9 +69,11 @@ export function install(app) {
 
   let doc = null, codes = [], cells = null, byCode = new Map(); // covid.json; province codes; hex → province; cells
   let measure = "hosp", week = null, wanted = null, token = 0, mark = null;
-  let dock = null;
+  let dock = null, charted = null; // the measure whose line the chart has drawn
 
   const latest = () => doc.weeks.length - 1;
+  // The last week the measure has: cases stop at cases_until, so their "last week" and "week by week" stop there.
+  const lastOf = (m) => (m === "cases" ? doc.cases_until : latest());
   const weekText = (k) => {
     const from = doc.weeks[k], to = S.weekEnd(doc, k);
     const year = from.slice(0, 4) !== to.slice(0, 4), month = year || from.slice(5, 7) !== to.slice(5, 7);
@@ -77,10 +81,11 @@ export function install(app) {
   };
 
   // --- the lenses -------------------------------------------------------------------------------------------------
+  const heading = () => t("covid.heading", { what: t(`covid.view.${measure}`), week: weekText(week) });
   function draw() {
     const lens = lenses.get(measure);
     S.hexValues(doc, measure, week, cells, codes, lens.values);
-    lens.heading = t("covid.heading", { what: t(`covid.view.${measure}`), week: weekText(week) });
+    lens.heading = heading();
     if (app.state.lens === lens) app.refreshLens();
   }
   const painter = weekPainter(draw);
@@ -134,7 +139,9 @@ export function install(app) {
       cells.forEach((j, i) => j >= 0 && byCode.get(codes[j]).push(i));
       doc.peaks = Object.fromEntries(S.MEASURES.map((m) => [m, S.peak(doc, m)]));
       doc.lines = Object.fromEntries(S.MEASURES.map((m) => [m, S.nationalLine(doc, m)]));
+      doc.tops = Object.fromEntries(S.MEASURES.map((m) => [m, Math.max(...doc.lines[m].filter((v) => v != null))]));
       for (const [m, lens] of lenses) lens.domain = doc.domains[m];
+      lenses.get("cases").null_label = t("covid.none.cases");
     }
     measure = measureOf(app.state.lens) ?? measure;
     const asked = wanted != null ? parseWeek(wanted, doc.weeks, 7) : null;
@@ -182,13 +189,15 @@ export function install(app) {
   });
 
   // --- week by week -----------------------------------------------------------------------------------------------
-  // From the week shown to the last, PLAY_MS a step (from the first when it is already the last); any input stops it.
+  // From the week shown to the measure's last, PLAY_MS a step (from the first when it is there or past it); any input
+  // stops it.
   const player = weekPlayer({ ms: PLAY_MS, step: (k) => setWeek(k, { keepPlay: true }), sync: (on) => syncPlay(on) });
   const syncPlay = (on = player.on) => syncPlayButton(dock, on, { play: t("covid.play"), stop: t("covid.stop") });
   function toggle() {
     if (player.on) return player.stop();
-    let k = week === latest() ? -1 : week;
-    player.start({ next: () => (k < latest() ? ++k : null), last: (j) => j === latest() });
+    const end = lastOf(measure);
+    let k = week >= end ? -1 : week;
+    player.start({ next: () => (k < end ? ++k : null), last: (j) => j === end });
   }
 
   // --- a province -------------------------------------------------------------------------------------------------
@@ -207,10 +216,11 @@ export function install(app) {
   function build() {
     if (!dock) return;
     const labels = { slider: t("covid.slider"), prev: t("covid.prev"), next: t("covid.next"), year: t("covid.year"),
-      playTitle: t("covid.playTitle", { last: fmtDay(doc.weeks[latest()]) }) };
+      playTitle: playTitle() };
     const tabs = S.MEASURES.map((m) => `<button type="button" class="cl-tab" role="tab" data-m="${m}">${esc(t(`covid.view.${m}`))}</button>`).join("");
-    const jumps = [...S.MEASURES.map((m) => [`peak-${m}`, t(`covid.peak.${m}`)]), ["first", t("covid.first")], ["last", t("covid.last")]]
-      .map(([j, label]) => `<button type="button" class="wk-btn" data-jump="${j}">${esc(label)}</button>`).join("");
+    // The peak is the open measure's (its label follows the tab, update()); "last" is the measure's last week.
+    const jumps = [["peak", t(`covid.peak.${measure}`)], ["first", t("covid.first")], ["last", t("covid.last")]]
+      .map(([j, label]) => `<button type="button" class="wk-btn" data-jump="${j}"${j === "first" ? ` title="${esc(t("covid.note.early"))}"` : ""}>${esc(label)}</button>`).join("");
     dock.innerHTML = `
       <div class="wk-top">${panelHead(t("covid.title", { week: weekText(week) }), t("covid.close"))}
       <p class="wk-sub muted">${esc(t("covid.source"))}</p>
@@ -231,7 +241,7 @@ export function install(app) {
     syncPlay();
     dock.querySelectorAll("[data-jump]").forEach((b) => (b.onclick = () => {
       const j = b.dataset.jump;
-      setWeek(j === "first" ? 0 : j === "last" ? latest() : doc.peaks[j.slice(5)]);
+      setWeek(j === "first" ? 0 : j === "last" ? lastOf(measure) : doc.peaks[measure]);
     }));
     const tabsEl = dock.querySelector(".cl-tabs");
     tabsEl.onclick = (e) => {
@@ -261,14 +271,16 @@ export function install(app) {
     const rules = doc.rules.map((r) => `<li>${esc(fmtDay(r.date))}: ${esc(r.text)}</li>`).join("");
     dock.querySelector("[data-notes]").innerHTML = `<ul class="cv-list">
         <li data-date-note></li><li>${esc(t("covid.note.residence"))}</li><li>${esc(t("covid.note.weeks"))}</li>
-        ${rules}<li>${esc(t("covid.note.pop"))}</li><li>${esc(t("covid.note.consolidated"))}</li></ul>
+        <li>${esc(t("covid.note.early"))}</li>${rules}<li>${esc(t("covid.note.pop"))}</li><li>${esc(t("covid.note.consolidated"))}</li></ul>
       <p><a href="${esc(METADATA)}" target="_blank" rel="noopener">${esc(t("covid.link.metadata"))}</a> ·
         <a href="${esc(PAGE)}" target="_blank" rel="noopener">${esc(t("covid.link.page"))}</a></p>`;
+    charted = null;
   }
+  const playTitle = () => t("covid.playTitle", { last: fmtDay(doc.weeks[lastOf(measure)]) });
 
+  const q = (sel) => dock.querySelector(sel);
   const cx = (k) => CHART.left + (k / Math.max(1, latest())) * (CHART.w - CHART.left - CHART.right);
-  const top = (m) => Math.max(...doc.lines[m].filter((v) => v != null));
-  const cy = (v, m) => CHART.top + (1 - v / top(m)) * (CHART.h - CHART.top - CHART.bottom);
+  const cy = (v, m) => CHART.top + (1 - v / doc.tops[m]) * (CHART.h - CHART.top - CHART.bottom);
   const ruleWeek = (iso) => parseWeek(iso, doc.weeks, 7);
 
   function chartSvg() {
@@ -287,19 +299,24 @@ export function install(app) {
       <circle class="cv-dot" data-dot r="3.5"/></svg>`;
   }
 
+  // The measure's line, grid and caption: once per measure (build() clears `charted`); a new week moves only the cursor.
   function drawChart() {
-    const q = (s) => dock.querySelector(s), line = doc.lines[measure], hi = top(measure);
+    const line = doc.lines[measure], hi = doc.tops[measure];
     q("[data-grid]").innerHTML = [0.5, 1].map((p) => `<line class="wk-grid" x1="${CHART.left}" x2="${CHART.w - CHART.right}" y1="${cy(p * hi, measure)}" y2="${cy(p * hi, measure)}"/>
       <text class="wk-axis" x="${CHART.left - 4}" y="${cy(p * hi, measure) + 3}" text-anchor="end">${esc(fixed(p * hi, hi < 20 ? 1 : 0))}</text>`).join("");
     q("[data-line]").setAttribute("d", line.map((v, k) => (v == null ? "" : `${k && line[k - 1] != null ? "L" : "M"}${cx(k).toFixed(1)},${cy(v, measure).toFixed(1)}`)).join(""));
     q(".wk-chart svg").setAttribute("aria-label", t(`covid.chart.${measure}`));
     q("[data-caption]").textContent = [t(`covid.chart.${measure}`),
       ...doc.rules.map((r, j) => t("covid.rule", { k: j + 1, date: fmtDay(r.date), label: r.label }))].join(" ");
+    q('[data-jump="peak"]').textContent = t(`covid.peak.${measure}`);
+    q("[data-play]").title = playTitle();
+    q("[data-date-note]").textContent = t(`covid.note.date.${measure}`);
+    charted = measure;
   }
 
   function update() {
     if (!dock || !doc || !dock.querySelector("[data-provinces]")) return;
-    const q = (s) => dock.querySelector(s), lens = lenses.get(measure);
+    const lens = lenses.get(measure);
     q(".lens-panel-head h2").textContent = t("covid.title", { week: weekText(week) });
     syncWeekControls(dock, week, doc.weeks, weekText(week));
     dock.querySelectorAll(".cl-tab").forEach((b) => {
@@ -308,14 +325,14 @@ export function install(app) {
       b.setAttribute("aria-selected", String(on));
       b.tabIndex = on ? 0 : -1;
     });
-    lens.heading = t("covid.heading", { what: t(`covid.view.${measure}`), week: weekText(week) });
+    lens.heading = heading();
     panel.updateKey(lens, lens.heading);
     const nat = S.figure(doc, measure, week);
     q("[data-rate]").textContent = nat.count == null ? "–" : rateText(nat.rate);
     q("[data-count]").textContent = nat.count == null ? t("covid.notReported") : countText(nat.count);
     const ia = measure === "cases" ? S.incidence14(doc, week) : null;
     q("[data-ia]").textContent = ia == null ? "" : t("covid.ia14.long", { rate: fixed(ia, 1) });
-    drawChart();
+    if (charted !== measure) drawChart();
     const v = doc.lines[measure][week], x = cx(week);
     const cur = q("[data-cursor]");
     cur.setAttribute("x1", x);
@@ -325,7 +342,6 @@ export function install(app) {
     dot.setAttribute("cy", v == null ? -10 : cy(v, measure));
     const u = doc.unknown[measure][week];
     q("[data-unknown]").textContent = u ? t("covid.unknown", { n: u, count: int(u) }) : "";
-    q("[data-date-note]").textContent = t(`covid.note.date.${measure}`);
     renderProvinces();
   }
 

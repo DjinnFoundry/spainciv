@@ -100,6 +100,7 @@ class PanelTest(unittest.TestCase):
                                  loadData: async (n) => (loads.push(n), file(n)) }});
             (await import('./web/js/ext/embalses/index.js')).install(app);
             (await import('./web/js/ext/covid/index.js')).install(app);
+            const pendingLabel = app.lensById.get('covid_casos').null_label ?? null; // nothing is loaded yet
             const settle = async () => {{ for (let i = 0; i < 6; i++) await tick(); }};
             await settle();
             {then}
@@ -112,7 +113,10 @@ class PanelTest(unittest.TestCase):
                    painted: lens?.values?.filter((v) => v != null).length ?? 0, nullLabel: lens?.null_label ?? null,
                    heading: lens?.heading ?? null, domain: lens?.domain ?? null, invalidated: !!app.invalidated,
                    order: [...app.lensById.keys()].filter((id) => /^(embalses|covid_)/.test(id)),
-                   tip: lens?.tip ? lens.tip(w.raw.owner.findIndex((o) => o >= 0 && w.raw.states[o].fips === '42')) : null }});
+                   tip: lens?.tip ? lens.tip(w.raw.owner.findIndex((o) => o >= 0 && w.raw.states[o].fips === '42')) : null,
+                   notes: els.get('[data-notes]')?.innerHTML ?? '', dock: app.dockEl?.innerHTML ?? '',
+                   peakLabel: els.get('[data-jump="peak"]')?.textContent ?? null, playTitle: els.get('[data-play]')?.title ?? null,
+                   desc: lens?.description ?? null, dateNote: els.get('[data-date-note]')?.textContent ?? null, pendingLabel, ...(typeof extra === 'undefined' ? {{}} : extra) }});
         """, PANEL + PANEL_SPAIN)
 
     def test_a_link_opens_the_lens_on_its_week(self):
@@ -161,6 +165,51 @@ class PanelTest(unittest.TestCase):
         got = self.open("#lens=covid_def&semana=2021-01-25", then="app.setLens(app.lensById.get('covid_hosp'));")
         self.assertEqual((got["mode"], got["lens"], got["semana"]), ("covid", "covid_hosp", "2021-01-25"))
         self.assertIn("hospitalizaciones", got["count"])
+
+    def test_the_null_label_waits_for_the_data(self):
+        got = self.open("#lens=covid_casos&semana=2022-05-02")
+        self.assertIsNone(got["pendingLabel"])  # while covid.json loads, every value is null for another reason
+        self.assertIn("60 años o más", got["nullLabel"])
+        self.assertEqual(got["count"], "Casos de todas las edades no notificados desde el 28 de marzo de 2022")
+
+    def test_early_2020_and_dating_notes(self):
+        got = self.open("#lens=covid_hosp&semana=2020-01-06")
+        self.assertIn("puede ser anterior al diagnóstico", got["desc"])
+        self.assertIn("Las semanas de enero de 2020 ya tienen registros", got["notes"])
+        self.assertIn("el primero, el 31 de enero de 2020", got["notes"])
+        self.assertNotIn("fechas de reserva", got["notes"])
+        self.assertNotIn("Padrón de 2022", got["notes"])
+        self.assertIn('data-jump="first" title="Las semanas de enero de 2020', got["dock"])
+        self.assertIn("Una hospitalización es un caso notificado que ingresó en un hospital", got["dateNote"])
+
+    def test_one_peak_button_follows_the_measure_and_cases_end_in_march_2022(self):
+        got = self.open("#lens=covid_casos&semana=2020-03-23", then="""
+            const jump = (j) => app.dockEl.querySelectorAll('[data-jump]').find((b) => b.dataset.jump === j);
+            const before = app.dockEl.querySelectorAll('[data-jump]').map((b) => b.dataset.jump);
+            jump('last').onclick();
+            await settle();
+            const last = app.keys.get('semana').get();
+            app.setLens(app.lensById.get('covid_def'));
+            await settle();
+            jump('peak').onclick();
+            var extra = { before, last };""")
+        self.assertEqual(got["before"], ["peak", "first", "last"])
+        self.assertEqual(got["last"], "2022-03-21")  # cases_until, not 2023-06-26
+        self.assertEqual((got["lens"], got["semana"], got["peakLabel"]), ("covid_def", "2020-03-30", "Pico de defunciones"))
+        self.assertIn("26 de junio de 2023", got["playTitle"])
+
+    def test_legend_ticks_are_whole_from_ten(self):
+        got = run_panel("""
+            setCountry({ country: { ...world.country, lang: 'es', locale: 'es-ES', data: ['covid'] } }, null);
+            const { formatLensTick } = await import('./web/js/ui/lenses.js');
+            const app = spainApp('');
+            Object.assign(app, { registerStaticLayer() {}, requestDraw() {}, invalidate() {}, cam: { scale: 1 } });
+            (await import('./web/js/ext/covid/index.js')).install(app);
+            const doc = file('covid');
+            const ticks = (id, m) => [0, 0.5, 1].map((p, k) => formatLensTick({ ...app.lensById.get(id), domain: doc.domains[m] }, p, [0, 2, 4][k]));
+            out([ticks('covid_casos', 'cases'), ticks('covid_hosp', 'hosp'), ticks('covid_def', 'deaths')]);
+        """, PANEL + PANEL_SPAIN)
+        self.assertEqual(got, [["≤ 5,0", "158", "≥ 5000"], ["≤ 0,2", "6,3", "≥ 200"], ["≤ 0,1", "3,2", "≥ 100"]])
 
     def test_english(self):
         got = self.open("#lens=covid_def&semana=2020-12-28", lang="en")
