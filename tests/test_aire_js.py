@@ -143,7 +143,7 @@ class PanelTest(unittest.TestCase):
                                         f"datos los dos años), la mediana pasó de "
                                         f"{es(statistics.median(e['v2019'] for e in both))} a "
                                         f"{es(statistics.median(e['v'] for e in both))} µg/m³.")
-        self.assertIn(f'<span class="em-bpct">{es(max(no2))} µg/m³</span>', got["top"])  # as MITECO writes it
+        self.assertIn(f'<span class="wk-val">{es(max(no2))} µg/m³</span>', got["top"])  # as MITECO writes it
         self.assertEqual(got["top"].count("<li>"), 10)
         self.assertTrue(got["layer"])
 

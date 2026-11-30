@@ -1,0 +1,5 @@
+provincia_iso,sexo,grupo_edad,fecha,num_hosp,num_uci,num_def
+A,H,60-69,2022-03-28,2,1,1
+NC,M,80+,2023-07-02,0,0,1
+SO,H,70-79,2023-07-03,3,0,2
+A,H,0-9,2023-07-05,1,0,0

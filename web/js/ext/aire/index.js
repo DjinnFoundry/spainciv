@@ -286,19 +286,19 @@ export function install(app) {
 
   function build(dock) {
     const tabs = S.POLLUTANTS.map((p) => `<button type="button" class="cl-tab" role="tab" data-p="${p}">${esc(t(`aire.tab.${p}`))}</button>`).join("");
-    const chips = S.FILTERS.map((f) => `<button type="button" class="em-btn" data-f="${f}" aria-pressed="false">${esc(t(`aire.filter.${f}`))}</button>`).join("");
+    const chips = S.FILTERS.map((f) => `<button type="button" class="wk-btn" data-f="${f}" aria-pressed="false">${esc(t(`aire.filter.${f}`))}</button>`).join("");
     dock.innerHTML = `
       ${panelHead(t("aire.title", { year: doc.year }), t("aire.close"))}
       <div class="cl-tabs ai-tabs" role="tablist" aria-label="${esc(t("aire.pollutants"))}">${tabs}</div>
-      <div class="em-jumps ai-types" role="group" aria-label="${esc(t("aire.types"))}">${chips}</div>
+      <div class="wk-jumps ai-types" role="group" aria-label="${esc(t("aire.types"))}">${chips}</div>
       <p class="muted ai-hint">${esc(t("aire.filterHint"))}</p>
       ${panelKey()}
       <p class="ai-sum" data-sum></p>
       <p class="ai-change" data-change></p>
-      <h3 class="em-h3">${esc(t("aire.top"))}</h3>
-      <ol class="em-basins" data-top></ol>
+      <h3 class="wk-h3">${esc(t("aire.top"))}</h3>
+      <ol class="wk-list" data-top></ol>
       <p class="ai-pick" data-pick aria-live="polite"></p>
-      <h3 class="em-h3">${esc(t("aire.rules"))}</h3>
+      <h3 class="wk-h3">${esc(t("aire.rules"))}</h3>
       <p class="muted ai-rules" data-rules></p>
       <p class="muted ai-credit">${esc(t("aire.credit", { vintage: doc.vintage }))}</p>`;
     dock.querySelector(".cl-tabs").onclick = (e) => {
@@ -337,9 +337,9 @@ export function install(app) {
       : !ch ? t("aire.change.none", { baseline: doc.baseline })
       : t("aire.change", { n: ch.n, baseline: doc.baseline, year: doc.year, capture: plain(doc.baseline_capture),
                            before: trimmed(ch.before, 2), after: trimmed(ch.after, 2) });
-    dock.querySelector("[data-top]").innerHTML = S.top(visible, p).map((s) => `<li><button type="button" class="em-basin" data-eoi="${esc(s.eoi)}" title="${esc(t("aire.topShow"))}">
-        <span class="em-bname">${esc(s.name)}</span><span class="em-bpct">${esc(value(s))}</span>
-        <span class="em-bamt muted">${esc(s.municipality)} · ${esc(kindText(s))}</span></button></li>`).join("");
+    dock.querySelector("[data-top]").innerHTML = S.top(visible, p).map((s) => `<li><button type="button" class="wk-row" data-eoi="${esc(s.eoi)}" title="${esc(t("aire.topShow"))}">
+        <span class="wk-name">${esc(s.name)}</span><span class="wk-val">${esc(value(s))}</span>
+        <span class="wk-amt muted">${esc(s.municipality)} · ${esc(kindText(s))}</span></button></li>`).join("");
     const rules = ["hex", "nearest", ...(p === "o3" ? ["o3"] : ["who", "eu"]), "method"];
     dock.querySelector("[data-rules]").textContent = rules.map((k) => doc.rules[k]).join(" ");
   }

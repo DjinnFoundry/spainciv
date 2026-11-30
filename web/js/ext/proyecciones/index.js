@@ -219,7 +219,7 @@ export function install(app) {
       ${list("pj-grow")}
       ${list("pj-shrink")}
       <h3 class="tl-h3">${esc(t("proy.migration"))}</h3>
-      <figure class="em-chart pj-chart">${chartSvg()}<figcaption class="muted">${esc(t("proy.chart", { from: years[0], to: years[last()], end: doc.edition[1] }))}</figcaption></figure>
+      <figure class="wk-chart pj-chart">${chartSvg()}<figcaption class="muted">${esc(t("proy.chart", { from: years[0], to: years[last()], end: doc.edition[1] }))}</figcaption></figure>
       <p class="pj-legend muted">${legend()}</p>
       <table class="pj-scen"></table>
       <p class="tl-note muted">${esc(t("proy.scenariosNote"))}</p>
@@ -325,16 +325,16 @@ export function install(app) {
 
   function chartSvg() {
     const [lo, hi] = span(), mid = Math.round((lo + hi) / 2);
-    const grid = [lo, mid, hi].map((v) => `<line class="em-grid" x1="${CHART.left}" x2="${CHART.w - CHART.right}" y1="${cy(v * 1e6)}" y2="${cy(v * 1e6)}"/>
-      <text class="em-axis" x="${CHART.left - 4}" y="${cy(v * 1e6) + 3}" text-anchor="end">${esc(t("proy.millions", { n: fixed(v, 0) }))}</text>`).join("");
+    const grid = [lo, mid, hi].map((v) => `<line class="wk-grid" x1="${CHART.left}" x2="${CHART.w - CHART.right}" y1="${cy(v * 1e6)}" y2="${cy(v * 1e6)}"/>
+      <text class="wk-axis" x="${CHART.left - 4}" y="${cy(v * 1e6) + 3}" text-anchor="end">${esc(t("proy.millions", { n: fixed(v, 0) }))}</text>`).join("");
     const ny = nat().years, ticks = [[ny[0], "start"], [years[last()], "middle"], [ny.at(-1), "end"]].map(([y, anchor]) =>
-      `<text class="em-axis" x="${cx(y)}" y="${CHART.h - 4}" text-anchor="${anchor}">${y}</text>`).join("");
+      `<text class="wk-axis" x="${cx(y)}" y="${CHART.h - 4}" text-anchor="${anchor}">${y}</text>`).join("");
     const shade = `<rect class="pj-shade" x="${cx(years[0])}" y="${CHART.top}" width="${cx(years[last()]) - cx(years[0])}" height="${CHART.h - CHART.top - CHART.bottom}"/>`;
     // The central scenario last, on top of the others.
     const lines = [...nat().scenarios].sort((a, b) => (a.id === "central") - (b.id === "central")).map((s) =>
       `<path class="pj-line pj-${s.id.split("_")[0]} pj-${s.id}" d="${s.total.map((v, i) => `${i ? "L" : "M"}${cx(ny[i]).toFixed(1)},${cy(v).toFixed(1)}`).join("")}"><title>${esc(t(`proy.scen.${s.id}`))}</title></path>`).join("");
     return `<svg viewBox="0 0 ${CHART.w} ${CHART.h}" role="img" aria-label="${esc(t("proy.chartLabel", { from: ny[0], to: ny.at(-1) }))}">
-      ${shade}${grid}${ticks}${lines}<line class="em-cursor pj-cursor" y1="${CHART.top}" y2="${CHART.h - CHART.bottom}"/></svg>`;
+      ${shade}${grid}${ticks}${lines}<line class="wk-cursor pj-cursor" y1="${CHART.top}" y2="${CHART.h - CHART.bottom}"/></svg>`;
   }
 
   const legend = () => [["central", "proy.legend.central"], ["migration", "proy.legend.migration"],

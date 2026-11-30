@@ -104,12 +104,14 @@ const perKm2 = (lens) => /\/\s*km²$/.test(lens.unit || "");
 
 // A legend tick: the number alone (a long unit such as "adherents per 100 residents" is printed once on the legend's
 // unit line instead, so five ticks never overprint), "0" rather than "≤ 0.0" when the scale starts at zero, and
-// ≤ / ≥ on the ends because the ramp clamps values beyond its domain.
+// ≤ / ≥ on the ends because the ramp clamps values beyond its domain. A float lens with `round_ticks` writes its
+// ticks from 10 up as whole numbers ("≥ 5000", not "≥ 5000,0") and keeps `decimals` below 10 and in the tooltip.
 export function formatLensTick(lens, t, k = -1) {
   const raw = lensValueAt(lens, t);
   const v = lens.format === "int" && Number.isFinite(raw) ? Math.round(raw) : raw; // a count never reads "4.5"
-  const short = ((lens.format === "int" || lens.format === "float") && lens.unit && lens.unit.length > 4
+  let short = ((lens.format === "int" || lens.format === "float") && lens.unit && lens.unit.length > 4
     && !(lens.format === "int" && perKm2(lens))) || lens.unit_in_value || lens.per ? { ...lens, unit: null, per: null } : lens;
+  if (lens.round_ticks && Math.abs(v) >= 10) short = { ...short, decimals: 0 };
   // A years lens whose unit says more than "years" ("años al nacer") prints that unit on its own line too: the ticks
   // are then the number alone, as "20,0 años21,0 años" would overprint.
   const yearsAlone = lens.format === "years" && lens.unit && lens.unit.length > 5 && Number.isFinite(v);

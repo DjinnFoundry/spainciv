@@ -64,6 +64,10 @@ lists the public data behind the map.
 - **Air pollution**: NO₂ and PM2.5 annual means and the days of ozone above 120 µg/m³ in 2025 at MITECO's measuring
   stations, against the WHO guidelines and the EU limits; only hexes with a station are coloured
   ([#lens=aire_no2](https://spainciv.djinnfoundry.com/#lens=aire_no2&tipo=fondo)).
+- **COVID-19 by province**: weekly reported cases, hospital admissions and deaths per 100,000 from January 2020 to
+  June 2023, from RENAVE's definitive files (ISCIII), with Spain's line, the dates the surveillance rules changed and
+  the provinces from highest to lowest; only what was notified, with no model
+  ([#lens=covid_hosp](https://spainciv.djinnfoundry.com/#lens=covid_hosp&semana=2020-03-23)).
 - **Wildlife**: where the Iberian lynx, brown bear, wolf, Spanish imperial eagle and bearded vulture were reported in
   2013-2018 (MITECO's 10 km grids for the EU Habitats and Birds Directive reports), with the latest lynx and wolf
   censuses beside them.

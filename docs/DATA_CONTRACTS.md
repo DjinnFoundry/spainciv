@@ -1574,6 +1574,35 @@ pick of a horizon (`clima_futuro.json`, about 1.3 MB) and then one scenario-hori
   2041-2070, July and the year); `check` fails above 0.05 °C or days and warns above 1 percentage point of rain.
 * `rules` are bilingual (`clima_futuro.en.json`); the combination files have no texts, so their `.en.json` are `{}`.
 
+### covid.json (lazy, Spain)
+
+Built by `pipeline/build/spain_covid.py` (`COUNTRIES = ("es",)`) from `isciii_covid` (RENAVE's definitive files, CNE,
+ISCIII) and `ine_padron`. Loaded by the COVID-19 lenses (`web/js/ext/covid`) the first time one opens. About 100 kB,
+32 kB gzipped. DECISIONS E237-E239, A75, F98.
+
+```jsonc
+{
+  "source": "isciii_covid", "consolidated": "2023-07-05", "extracted": "2023-11-03",
+  "weeks": ["2020-01-06", …, "2023-06-26"],   // 182 Mondays a week apart; a week runs Monday to Sunday
+  "cases_until": 115,                         // index of the last week with all-ages cases (2022-03-21)
+  "rules": [{"date": "2020-05-11", "label": Text, "text": Text}, {"date": "2022-03-28", "label": Text, "text": Text}],
+  "domains": {"cases": [5, 5000], "hosp": [0.2, 200], "deaths": [0.1, 100]},  // per 100,000, log scale
+  "pop": {"2020": {"01": n, …, "52": n, "ES": n}, …, "2023": {…}},            // Padrón, 1 January
+  "provinces": {"01": {"cases": [int | null × 182], "hosp": [int × 182], "deaths": [int × 182]}, …},  // 52 INE codes
+  "unknown": {"cases": […], "hosp": […], "deaths": […]}                         // records with no province (NC)
+}
+```
+
+* Only counts and denominators are stored. The rate of a week is count ÷ `pop[year of its Monday]` × 100,000, Spain's
+  count is Σ provinces + `unknown`, and the 14-day indicator is (week k + week k-1) ÷ population × 100,000, all computed
+  once in `ext/covid/series.js`.
+* `cases` is null exactly after `cases_until`: from 28 March 2022 only cases aged 60 and over are notified.
+* `domains`: [max ÷ 1000, max], max being the highest province-week rate rounded up on a 1-2-5 step.
+* `rules` are bilingual (`tr`; the English overlay is `covid.en.json`): the two dated changes the panel draws on its line.
+* `check` fails unless there are 182 Mondays a week apart, the 52 provinces, cases null exactly after `cases_until`
+  and every measure's sum equal to the interim totals minus the days dropped outside the complete weeks; a missing
+  file is a NOTE.
+
 ## unciv.json (Spain)
 
 Not loaded by the map: `pipeline/play.py` makes the Unciv downloads and pages from it (docs/SPAIN.md, "Unciv").
@@ -1657,6 +1686,9 @@ static layer `reservoirs`, hash keys `semana` and `embalse` (a reservoir's `name
 `aire_o3`, mode `aire`, static layer `air_stations` (z 69; `over_banners` from a hex radius of 14 px, with the overlay
 `air_stations_over` at z 110 that then draws the marks under a banner over it), hash key `tipo` (`fondo`, `trafico`, `industrial`; all
 stations when absent), e.g. `#lens=aire_no2&tipo=fondo`; the station rules are in `ext/aire/stations.js`),
+`covid` (COVID-19 by province week by week, only where the data has `covid.json`: lenses `covid_casos`, `covid_hosp`,
+`covid_def`, mode `covid`, hash key `semana` shared with `embalses` through `ext/week.js` and read only when the link's
+lens is one of the three, e.g. `#lens=covid_hosp&semana=2020-03-23`; the series rules are in `ext/covid/series.js`),
 `clima` (the climate of the month, only where the data has `clima.json`: lenses `clima_temp`, `clima_lluvia`,
 `clima_heladas`, `clima_noches`, `clima_sol`, mode `clima`, e.g. `#lens=clima_temp&mes=1`; the values are in
 `ext/clima/season.js`, the Walter-Lieth diagram in `ext/clima/walter.js`; where the data also has `clima_futuro.json`,

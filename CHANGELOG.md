@@ -201,6 +201,15 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   provincia», que lleva el mapa a la provincia pulsada. Fuentes nuevas `global_wind_atlas` y `pvgis_irradiacion` en el Almanaque; el
   pipeline lee ya GeoTIFF y Zstandard sin instalar nada. El Global Wind Atlas se baja a mano salvo con
   `GWA_DOWNLOAD=1`, porque sus condiciones de uso no permiten robots (E233, E234, F95, F61–F63, A71, A72).
+- Tres lentes de **COVID-19 por provincia** en el grupo de riesgos, detrás de Embalses: casos notificados,
+  hospitalizaciones y defunciones notificadas por 100.000 habitantes, semana a semana del 6 de enero de 2020 al 26 de
+  junio de 2023, de los ficheros definitivos de la RENAVE (ISCIII), consolidados a 5 de julio de 2023. Los casos
+  acaban la semana del 21 de marzo de 2022: desde el 28 solo se notifican los de 60 años o más. El panel da España en
+  número y por 100.000 (con casos, la incidencia a 14 días), su línea con las dos fechas en que cambió la vigilancia,
+  las provincias de mayor a menor, los registros sin provincia y de qué fecha sale cada cifra. Sin modelo ni
+  estimaciones; no entra en el juego, en Unciv ni en los consejeros. Enlace: `#lens=covid_hosp&semana=2020-03-23`
+  Licencia: el régimen general de reutilización del sector público, con la cita de la RENAVE y la fecha (E237-E239,
+  A75, F98).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en

@@ -210,21 +210,21 @@ export function install(app) {
     const options = doc.elections.map((e, i) => `<option value="${i}">${esc(month(e.date))}</option>`).join("");
     dock.innerHTML = `
       ${panelHead("", t("elecciones.close"))}
-      <p class="em-prov" data-badge></p>
-      <div class="em-steps">
+      <p class="wk-sub" data-badge></p>
+      <div class="wk-steps">
         <button type="button" class="icon-btn" data-step="-1" aria-label="${esc(t("elecciones.prev"))}" title="${esc(t("elecciones.prev"))}">◀</button>
-        <label class="em-year"><span class="sr-only">${esc(t("elecciones.pick"))}</span><select data-pick aria-label="${esc(t("elecciones.pick"))}">${options}</select></label>
+        <label class="wk-year"><span class="sr-only">${esc(t("elecciones.pick"))}</span><select data-pick aria-label="${esc(t("elecciones.pick"))}">${options}</select></label>
         <button type="button" class="icon-btn" data-step="1" aria-label="${esc(t("elecciones.next"))}" title="${esc(t("elecciones.next"))}">▶</button>
-        <button type="button" class="em-btn" data-play aria-pressed="false" title="${esc(t("elecciones.playTitle"))}"></button>
+        <button type="button" class="wk-btn" data-play aria-pressed="false" title="${esc(t("elecciones.playTitle"))}"></button>
       </div>
       <p class="em-status" data-status role="status" aria-live="polite"></p>
       ${panelKey()}
-      <p class="em-big"><span class="em-where muted" data-figure-label></span> <b data-figure></b></p>
+      <p class="wk-big"><span class="wk-where muted" data-figure-label></span> <b data-figure></b></p>
       <p class="muted" data-national></p>
-      <h3 class="em-h3">${esc(t("elecciones.top"))}</h3>
+      <h3 class="wk-h3">${esc(t("elecciones.top"))}</h3>
       <ol class="dk-list" data-top></ol>
-      <p class="em-note muted" data-coverage></p>
-      <p class="em-note muted" data-source></p>`;
+      <p class="wk-note muted" data-coverage></p>
+      <p class="wk-note muted" data-source></p>`;
     const q = (s) => dock.querySelector(s);
     el = { title: q(".lens-panel-head h2"), badge: q("[data-badge]"), pick: q("[data-pick]"), play: q("[data-play]"),
       prev: q('[data-step="-1"]'), next: q('[data-step="1"]'), status: q("[data-status]"), label: q("[data-figure-label]"),

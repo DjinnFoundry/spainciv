@@ -189,7 +189,7 @@ _VINTAGE_WORDS = [("(population ", "(población "), ("1 arc-minute", "1 minuto d
                   ("(AEMET CSVs of ", "(CSV de AEMET del "), ("Timetable of ", "Horario del "), ("; files of ", "; ficheros del "),
                   ("income tax by municipality", "IRPF por municipios"), ("outstanding debt", "deuda viva"),
                   ("Air quality evaluation of Spain ", "Evaluación de la calidad del aire en España "),
-                  (", version ", ", versión ")]
+                  (", version ", ", versión "), (", consolidated ", ", consolidados a ")]
 
 
 # The few vintages a Spanish source writes in Spanish, and their English.
@@ -272,6 +272,26 @@ SOURCES = {
         "NO₂ y PM2,5 de 2019 (el fichero revisado en mayo de 2024) como referencia anterior a la COVID.",
         "used_for": ["Lentes de contaminación del aire (NO₂, PM2,5, días de ozono): hexágonos con estación, marcas de las "
                      "estaciones y panel de calidad del aire"],
+    },
+    "isciii_covid": {
+        "title": "Casos, hospitalizaciones y defunciones de COVID-19 notificados a la RENAVE, por provincia de "
+        "residencia y día (ficheros definitivos, consolidados a 5 de julio de 2023)",
+        "publisher": "Centro Nacional de Epidemiología (ISCIII), Red Nacional de Vigilancia Epidemiológica (RENAVE); "
+        "publicado en datos.gob.es por el Ministerio de Sanidad",
+        "license": "Régimen general de reutilización de la información del sector público (Ley 37/2007, RD 1495/2011), "
+        "por decisión de David (DECISIONS F98): se cita «RENAVE, Centro Nacional de Epidemiología (ISCIII)» y la fecha "
+        "de los datos, consolidados a 5 de julio de 2023, sin desnaturalizarlos; ni el Ministerio de Sanidad ni el ISCIII "
+        "avalan este mapa",
+        "description": "Las notificaciones individuales de COVID-19 a la RENAVE a través de SiViEs, según la estrategia "
+        "de vigilancia vigente en cada momento, sumadas por provincia de residencia, sexo, grupo de edad y día. El ISCIII "
+        "las da como la información definitiva de la pandemia notificada a la RENAVE, consolidada a 5 de julio de 2023, "
+        "con la extracción hecha el 3 de noviembre de 2023. Un caso se data por su diagnóstico, un ingreso por la fecha "
+        "de hospitalización y una defunción por la fecha de defunción, cada uno con las fechas de reserva que da el "
+        "fichero de metadatos. Desde el 28 de marzo de 2022 solo se notifican los casos de 60 años o más; los ingresos y "
+        "las defunciones siguen para todas las edades hasta el 5 de julio de 2023. La web del ISCIII está en "
+        "mantenimiento, así que los ficheros salen de las copias del Internet Archive con el mismo SHA256.",
+        "used_for": ["Lentes de COVID-19: casos notificados, hospitalizaciones y defunciones notificadas por 100.000 "
+                     "habitantes y provincia, semana a semana"],
     },
     "corine": {
         "title": "CORINE Land Cover 2018 (a través del WMS de ocupación del suelo de la IDEE)",

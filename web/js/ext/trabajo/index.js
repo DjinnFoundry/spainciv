@@ -243,26 +243,26 @@ export function install(app) {
     const btn = (attr, step, key, glyph) =>
       `<button type="button" class="icon-btn" ${attr}="${step}" aria-label="${esc(t(key))}" title="${esc(t(key))}">${glyph}</button>`;
     dock.innerHTML = `
-      <div class="em-top">${panelHead(t("trabajo.title", { month: fmtMonth(month) }), t("trabajo.close"))}
+      <div class="wk-top">${panelHead(t("trabajo.title", { month: fmtMonth(month) }), t("trabajo.close"))}
       <div class="em-time">
-        <input type="range" class="em-slider" min="0" max="${latest()}" step="1" aria-label="${esc(t("trabajo.slider"))}">
-        <div class="em-steps">
+        <input type="range" class="wk-slider" min="0" max="${latest()}" step="1" aria-label="${esc(t("trabajo.slider"))}">
+        <div class="wk-steps">
           ${btn("data-year", -1, "trabajo.prevYear", "«")}${btn("data-step", -1, "trabajo.prev", "‹")}
           ${btn("data-step", 1, "trabajo.next", "›")}${btn("data-year", 1, "trabajo.nextYear", "»")}
-          <button type="button" class="em-btn" data-play aria-pressed="false" title="${esc(t("trabajo.playTitle", { first, last }))}"></button>
-          <button type="button" class="em-btn" data-latest>${esc(t("trabajo.latest"))}</button>
+          <button type="button" class="wk-btn" data-play aria-pressed="false" title="${esc(t("trabajo.playTitle", { first, last }))}"></button>
+          <button type="button" class="wk-btn" data-latest>${esc(t("trabajo.latest"))}</button>
         </div>
       </div></div>
       ${panelKey()}
-      <p class="em-big"><span class="em-where muted">${esc(t("trabajo.spain"))}</span> <b data-rate></b> <span data-count></span></p>
+      <p class="wk-big"><span class="wk-where muted">${esc(t("trabajo.spain"))}</span> <b data-rate></b> <span data-count></span></p>
       <p class="muted" data-yoy></p>
-      <p class="muted em-note" data-published></p>
-      <figure class="em-chart">${chartSvg()}<figcaption class="muted" data-caption></figcaption></figure>
+      <p class="muted wk-note" data-published></p>
+      <figure class="wk-chart">${chartSvg()}<figcaption class="muted" data-caption></figcaption></figure>
       <section class="em-res" data-prov hidden></section>
-      <p class="muted em-note" data-prov-hint>${esc(t("trabajo.prov.hint"))}</p>
-      <p class="em-note muted" data-note aria-live="polite"></p>
-      <p class="em-note muted" data-notes></p>`;
-    const slider = dock.querySelector(".em-slider");
+      <p class="muted wk-note" data-prov-hint>${esc(t("trabajo.prov.hint"))}</p>
+      <p class="wk-note muted" data-note aria-live="polite"></p>
+      <p class="wk-note muted" data-notes></p>`;
+    const slider = dock.querySelector(".wk-slider");
     slider.oninput = () => setMonth(+slider.value, { final: false });
     slider.onchange = () => setMonth(+slider.value);
     slider.onkeydown = (e) => {
@@ -278,7 +278,7 @@ export function install(app) {
     dock.querySelector("[data-latest]").onclick = () => setMonth(latest());
     dock.querySelector("[data-play]").onclick = () => (play ? stop() : start());
     syncPlay();
-    const svg = dock.querySelector(".em-chart svg");
+    const svg = dock.querySelector(".wk-chart svg");
     svg.onclick = (e) => {
       const box = svg.getBoundingClientRect();
       const x = ((e.clientX - box.left) / box.width) * CHART.w;
@@ -298,7 +298,7 @@ export function install(app) {
   function chartSvg() {
     return `<svg viewBox="0 0 ${CHART.w} ${CHART.h}" role="img" aria-label="${esc(t("trabajo.chart"))}">
       <g data-grid></g><path class="em-line" data-line d=""/><path class="em-res-line" data-prov-line d=""/>
-      <line class="em-cursor" data-cursor y1="${CHART.top}" y2="${CHART.h - CHART.bottom}"/><circle class="em-dot" data-dot r="3.5"/></svg>`;
+      <line class="wk-cursor" data-cursor y1="${CHART.top}" y2="${CHART.h - CHART.bottom}"/><circle class="em-dot" data-dot r="3.5"/></svg>`;
   }
 
   function drawChart() {
@@ -308,10 +308,10 @@ export function install(app) {
     drawnFor = key;
     axis = S.niceAxis([...spain, ...(prov ?? [])], FROM_ZERO.has(lens.id));
     const q = (sel) => dock.querySelector(sel);
-    const ticks = axis.ticks.map((v) => `<line class="em-grid" x1="${CHART.left}" x2="${CHART.w - CHART.right}" y1="${cy(v)}" y2="${cy(v)}"/>
-      <text class="em-axis" x="${CHART.left - 4}" y="${cy(v) + 3}" text-anchor="end">${esc(v.toLocaleString(locale))}</text>`);
+    const ticks = axis.ticks.map((v) => `<line class="wk-grid" x1="${CHART.left}" x2="${CHART.w - CHART.right}" y1="${cy(v)}" y2="${cy(v)}"/>
+      <text class="wk-axis" x="${CHART.left - 4}" y="${cy(v) + 3}" text-anchor="end">${esc(v.toLocaleString(locale))}</text>`);
     const fives = [];
-    doc.months.forEach((m, i) => { if (m.endsWith("-01") && +m.slice(0, 4) % 5 === 0) fives.push(`<text class="em-axis" x="${cx(i)}" y="${CHART.h - 4}" text-anchor="middle">${m.slice(0, 4)}</text>`); });
+    doc.months.forEach((m, i) => { if (m.endsWith("-01") && +m.slice(0, 4) % 5 === 0) fives.push(`<text class="wk-axis" x="${cx(i)}" y="${CHART.h - 4}" text-anchor="middle">${m.slice(0, 4)}</text>`); });
     q("[data-grid]").innerHTML = ticks.join("") + fives.join("");
     q("[data-line]").setAttribute("d", path(spain));
     q("[data-prov-line]").setAttribute("d", prov ? path(prov) : "");
@@ -324,7 +324,7 @@ export function install(app) {
     const q = (sel) => dock.querySelector(sel);
     const lens = lensOn(), s = series();
     q(".lens-panel-head h2").textContent = t("trabajo.title", { month: fmtMonth(month) });
-    const slider = q(".em-slider");
+    const slider = q(".wk-slider");
     slider.value = String(month);
     slider.setAttribute("aria-valuetext", fmtMonth(month));
     if (keyFor !== lens) {
@@ -375,7 +375,7 @@ export function install(app) {
     const name = app.w.raw.states.find((st) => st.fips === province)?.name ?? province;
     const y = S.yearOnYear(counts, month), rate = provinceRates()[month];
     el.hidden = false;
-    el.innerHTML = `<h3 class="em-h3">${esc(name)}
+    el.innerHTML = `<h3 class="wk-h3">${esc(name)}
         <button type="button" class="icon-btn em-res-close" data-unprov aria-label="${esc(t("trabajo.prov.close"))}">✕</button></h3>
       <p><b>${esc(fmtRate(rate, lens))}</b> ${esc(t(`trabajo.count.${lens.id}`, { n: int(counts[month]) }))}</p>
       <p class="muted">${esc(y ? t("trabajo.yoyShort", { diff: `${y.diff >= 0 ? "+" : "−"}${int(Math.abs(y.diff))}`, share: signedPct(y.share) }) : t("trabajo.noYoy"))}</p>

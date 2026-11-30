@@ -180,7 +180,7 @@ class TrabajoPanelTest(unittest.TestCase):
     def test_a_link_with_a_month_opens_on_it_and_loads_only_its_year(self):
         got = drive("""
             await go('#lens=registered_unemployment&periodo=2013-02');
-            out({ ...shown(), loads, refreshed, slider: q('.em-slider').value });
+            out({ ...shown(), loads, refreshed, slider: q('.wk-slider').value });
         """)
         self.assertEqual((got["mode"], got["lens"], got["hash"]),
                          ("trabajo", "registered_unemployment", "#lens=registered_unemployment&periodo=2013-02"))
