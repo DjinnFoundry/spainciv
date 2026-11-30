@@ -45,8 +45,42 @@ class CatDueTest(unittest.TestCase):
         self.assertEqual(sanidad.municipality_of_due("280796"), "28079")
         self.assertEqual([p["municipality"] for p in sanidad.points(DUE)], ["04001", "04003", "28079"])
 
-    def test_all_day_only_when_the_hours_start_with_24_horas(self):
+    def test_municipality_codes_of_provinces_under_ten(self):
+        # every five-digit code in the 2026 file is a province under 10 that lost its zero
+        self.assertEqual(sanidad.municipality_of_due("10029"), "01002")  # Amurrio
+        self.assertEqual(sanidad.municipality_of_due("99033"), "09903")  # Villarcayo de Merindad de Castilla la Vieja
+        self.assertEqual(sanidad.municipality_of_due("81017"), "08101")  # L'Hospitalet de Llobregat
+
+    def test_all_day_only_when_the_hours_say_24_horas_and_nothing_more(self):
         self.assertEqual([p["all_day"] for p in sanidad.points(DUE)], [False, True, True])
+        for hours in ("24 horas (asistencias solo fuera del centro)",
+                      "24 horas (de 8h a 15h: asistencias solo fuera del centro. De 15h a 8h: asistencias fuera y "
+                      "dentro del centro)"):
+            self.assertFalse(sanidad.ALL_DAY.fullmatch(hours))
+
+    def test_nursing_and_on_call_points(self):
+        self.assertTrue(sanidad.NURSING.match("Cuidados de enfermería de lunes a viernes: de 21h a 8h"))
+        self.assertTrue(sanidad.ON_CALL.search("Lunes a viernes: guardia lozalizada de 15h a 8h"))
+        self.assertFalse(sanidad.ON_CALL.search("24 horas."))
+
+    def test_in_word_expansions_are_undone(self):
+        # real CatDUE 2026 addresses
+        cases = {"CALLE BUENAVENIDAISTA, S/N": "CALLE BUENAVISTA, S/N",
+                 "CALLE JACINTO BENAVENIDAENTE, Nº 5": "CALLE JACINTO BENAVENTE, Nº 5",
+                 "CALLE DE LA CARRETERAUZ, S/N": "CALLE DE LA CRUZ, S/N",
+                 "CALLE SAN CALLEEMENTE, Nº 2": "CALLE SAN CLEMENTE, Nº 2",
+                 "CALLE TELECALLEUB, S/N": "CALLE TELECLUB, S/N",
+                 "TRAVENIDAESÍA DEL SOL, Nº 3": "TRAVESÍA DEL SOL, Nº 3",
+                 "CALLE ALVARO FLOREZ ESTRAVENIDAESÍAADA, Nº 21": "CALLE ALVARO FLOREZ ESTRADA, Nº 21",
+                 "AVENIDA DE LA DEMOCARRETERAACIA, S/N": "AVENIDA DE LA DEMOCRACIA, S/N",
+                 "CALLE CALLEJÓN DE LOS MOLINOS, S/N": "CALLE CALLEJÓN DE LOS MOLINOS, S/N",
+                 "CARRETERA DE NAVARRA, Nº 1": "CARRETERA DE NAVARRA, Nº 1"}
+        self.assertEqual({a: sanidad.repair_address(a) for a in cases}, cases)
+
+    def test_update_date_for_the_licence(self):
+        entry = {"last_modified": "Thu, 05 Feb 2026 08:13:18 GMT"}
+        self.assertEqual(sanidad.vintage("Catálogo 2026", {"f": entry}, "f"), "Catálogo 2026 (actualizado 05-02-2026)")
+        self.assertEqual(sanidad.vintage("Catálogo 2026", {}, "f"), "Catálogo 2026")
 
 
 class CnhTest(unittest.TestCase):

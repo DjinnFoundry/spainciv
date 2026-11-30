@@ -20,7 +20,9 @@ import io
 import re
 import zipfile
 from datetime import date
+from email.utils import parsedate_to_datetime
 
+from ...core.fetch import read_manifest
 from ...core.source import Source, SourceInfo
 from ...core.xlsx import sheets
 
@@ -37,7 +39,15 @@ DUE_FILE = f"{DUE_YEAR}_C-Catalogo_de_disp_urg_txt.zip"
 DUE_URL = f"https://www.sanidad.gob.es/estadEstudios/estadisticas/microdatos/CatDUE/{DUE_FILE}"
 DUE_HOME = "https://www.sanidad.gob.es/estadisticas/microdatos.do"
 DUE_POINTS = "SIAP_DISP_EXTRAS.txt"
-ALL_DAY = re.compile(r"\s*24\s*horas", re.IGNORECASE)  # the hours text of a point open round the clock
+# The hours text of a point open round the clock, and nothing more: "24 horas (de 8h a 15h: asistencias solo fuera del
+# centro…)" is a point that walks out to patients for part of the day.
+ALL_DAY = re.compile(r"\s*24\s*horas\.?\s*", re.IGNORECASE)
+NURSING = re.compile(r"\s*cuidados de enfermer", re.IGNORECASE)  # only nursing care
+ON_CALL = re.compile(r"locali[sz]ad|lozalizad", re.IGNORECASE)  # a doctor on call, not in the centre, part of the time
+# CatDUE's addresses had an abbreviation expansion run inside words: "BUENAVISTA" reads "BUENAVENIDAISTA", "CRUZ"
+# "CARRETERAUZ", "ESTRADA" "ESTRAVENIDAESÍAADA" (TR → TRAVESÍA, then AV → AVENIDA). Undone in the reverse order, only
+# inside a longer word ("CALLEJÓN" is a word).
+EXPANDED = [("AVENIDA", "AV"), ("CALLE(?!J)", "CL"), ("CARRETERA", "CR"), ("TRAVES[IÍ]A", "TR")]
 
 
 def stale(year: int, today: date | None = None) -> bool:
@@ -54,6 +64,31 @@ def municipality_of_due(code: str) -> str:
     """CatDUE's municipality code, written without its leading zero ("40010": Abla, 04001 + check digit 0) → the INE
     code."""
     return code.strip().zfill(6)[:5]
+
+
+def repair_address(s: str) -> str:
+    """A CatDUE address with the in-word expansions undone (EXPANDED)."""
+    def word(m: re.Match) -> str:
+        w = m.group(0)
+        for long, short in EXPANDED:
+            if not re.fullmatch(long, w, re.IGNORECASE):
+                w = re.sub(long, short, w, flags=re.IGNORECASE)
+        return w
+    return re.sub(r"[^\W\d_]+", word, s)
+
+
+def updated(entry: dict) -> str:
+    """A manifest entry's Last-Modified as the licence asks to cite it ("05-02-2026"), or "" when the server sent
+    none."""
+    try:
+        return parsedate_to_datetime(entry["last_modified"]).strftime("%d-%m-%Y")
+    except (KeyError, TypeError, ValueError):
+        return ""
+
+
+def vintage(title: str, manifest: dict, file: str) -> str:
+    when = updated(manifest.get(file, {}))
+    return f"{title} (actualizado {when})" if when else title
 
 
 def _int(v) -> int | None:
@@ -115,7 +150,8 @@ class CnhHospitales(Source):
         rows, via_complex = hospitals(book[DIRECTORY], book[STRUCTURE])
         if len(rows) < 500:
             raise RuntimeError(f"{CNH_FILE}: only {len(rows)} hospitals in «{DIRECTORY}»")
-        return {"vintage": f"Catálogo Nacional de Hospitales {CNH_YEAR} (31-12-{CNH_YEAR - 1})", "_files": [CNH_FILE],
+        title = f"Catálogo Nacional de Hospitales {CNH_YEAR} (31-12-{CNH_YEAR - 1})"
+        return {"vintage": vintage(title, read_manifest(self.id), CNH_FILE), "_files": [CNH_FILE],
                 "year": CNH_YEAR, "via_complex": via_complex, "hospitals": rows}
 
 
@@ -127,9 +163,10 @@ def points(text: str) -> list[dict]:
         if len(r) < 11 or not r[0].strip():
             continue
         pid, service, centre, postcode, locality, _phone, kind, hours, muni, _type, address = (v.strip() for v in r[:11])
-        out.append({"id": pid, "kind": kind, "service": service, "centre": centre, "address": address,
+        out.append({"id": pid, "kind": kind, "service": service, "centre": centre, "address": repair_address(address),
                     "postcode": postcode, "locality": locality, "municipality": municipality_of_due(muni),
-                    "hours": hours, "all_day": bool(ALL_DAY.match(hours))})
+                    "hours": hours, "all_day": bool(ALL_DAY.fullmatch(hours)), "nursing": bool(NURSING.match(hours)),
+                    "on_call": bool(ON_CALL.search(hours))})
     return out
 
 
@@ -155,5 +192,6 @@ class UrgenciasExtrahospitalarias(Source):
             rows = points(z.read(DUE_POINTS).decode("latin-1"))
         if len(rows) < 1000:
             raise RuntimeError(f"{DUE_FILE}: only {len(rows)} points in {DUE_POINTS}")
-        return {"vintage": f"Catálogo de Centros de Atención Urgente Extrahospitalaria {DUE_YEAR}",
+        title = f"Catálogo de Centros de Atención Urgente Extrahospitalaria {DUE_YEAR}"
+        return {"vintage": vintage(title, read_manifest(self.id), DUE_FILE),
                 "_files": [DUE_FILE], "year": DUE_YEAR, "points": rows}
