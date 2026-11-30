@@ -68,6 +68,9 @@ lists the public data behind the map.
   June 2023, from RENAVE's definitive files (ISCIII), with Spain's line, the dates the surveillance rules changed and
   the provinces from highest to lowest; only what was notified, with no model
   ([#lens=covid_hosp](https://spainciv.djinnfoundry.com/#lens=covid_hosp&semana=2020-03-23)).
+- **Weather warnings**: the days each year on which AEMET had an orange or red warning in force for each of its 182
+  warning zones, from June 2018, by phenomenon. A count of warnings issued, each zone with its own thresholds, not of
+  weather that happened ([#lens=avisos](https://spainciv.djinnfoundry.com/#lens=avisos&fenomeno=lluvias)).
 - **Wildlife**: where the Iberian lynx, brown bear, wolf, Spanish imperial eagle and bearded vulture were reported in
   2013-2018 (MITECO's 10 km grids for the EU Habitats and Birds Directive reports), with the latest lynx and wolf
   censuses beside them.

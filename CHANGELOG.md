@@ -6,6 +6,15 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- Lente **Avisos naranja y rojo** (grupo de riesgos, detrás de las del aire): los días de cada año en que AEMET tenía
+  en vigor un aviso naranja o rojo para cada una de sus 182 zonas de avisos, desde el 18 de junio de 2018 hasta el 29
+  de noviembre de 2026, del archivo de avisos CAP de AEMET OpenData. Manda siempre el último boletín, así que un aviso
+  retirado antes de empezar no cuenta. El panel elige año (con «Año a año»), nivel (naranja o rojo, solo rojo) y
+  fenómeno; da las zonas con algún día, los días de zona de España por año, las cinco fechas con más zonas en aviso y
+  las diez zonas con más días, y avisa de que son avisos emitidos con umbrales propios de cada zona y de los cambios
+  del Plan Meteoalerta. Los avisos costeros se pintan en los hexágonos de costa. Enlace:
+  `#lens=avisos&avisos_anio=2024&fenomeno=lluvias&nivel=rojo`. Nueva fuente `aemet_avisos` en el Almanaque. No entra
+  en el juego diario ni en Unciv (E240-E244, A80, A81, F100, F101).
 - Panel **Migraciones** (grupo Población, detrás de Nacidos en el extranjero), con tres pestañas del último año de la
   Estadística de Migraciones y Cambios de Residencia del INE (2024). **Migración interior**: llegadas menos salidas
   con otros municipios de España por 1.000 habitantes; ganan el anillo de Madrid, los alrededores de Valencia, Toledo

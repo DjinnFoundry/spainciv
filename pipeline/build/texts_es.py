@@ -907,6 +907,14 @@ SOURCES = {
         "(2020).",
         "used_for": ["Clima del mes (temperatura, lluvia, días de helada, noches tropicales)"],
     },
+    "aemet_avisos": {
+        "title": "Archivo de avisos Meteoalerta (AEMET OpenData, CAP), desde el 18 de junio de 2018",
+        "license": _AEMET,
+        "description": "Todos los boletines de avisos Meteoalerta que AEMET archiva desde el 18 de junio de 2018, en CAP "
+        "1.2: para cada zona de avisos y fenómeno, el nivel (verde, amarillo, naranja o rojo) y cuándo está en vigor. Son "
+        "avisos emitidos, no fenómenos ocurridos; cada zona tiene sus propios umbrales (Plan Meteoalerta). Fuente: AEMET.",
+        "used_for": ["Lente de avisos naranja y rojo"],
+    },
     "adaptecca_cmip6": {
         "title": "Escenarios-PNACC 2024: proyecciones CMIP6 regionalizadas (visor AdapteCCa)",
         "publisher": "OECC (MITECO), AEMET, IFCA (CSIC-UC); visor de Predictia",
