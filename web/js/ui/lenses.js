@@ -43,10 +43,17 @@ export function formatLensValue(lens, v) {
 
 // A legend tick of a duration lens: whole and half hours ("2 h", "2,5 h"), minutes under an hour. Only when the five
 // ticks lie an hour or more apart (the train's 45 min to 7 h): rounding to the half hour would merge closer ones (the
-// sun lens's day length, which spans about an hour across Spain), so those keep their minutes. A lens can ask for them
-// with `hour_ticks` (the hospital lens's 2 min to 1 h 50 min, whose "1 h 23 min" and "1 h 50 min" overprint).
+// sun lens's day length, which spans about an hour across Spain), so those keep their minutes. A lens can ask for short
+// ticks with `hour_ticks` (the hospital lens, 0 to 2 h): those never round, so a tick off the half hour reads "1 h 23",
+// without "min", and "1 h 23 min" next to "1 h 50 min" cannot overprint.
 const hourTicks = (lens) => lens.hour_ticks || lens.domain[1] - lens.domain[0] >= 4 * 60;
-const durationTick = (v) => (v < 60 ? formatDuration(v) : t("core.lens.hours", { n: plain(Math.round(v / 30) / 2) }));
+const halfHours = (v) => t("core.lens.hours", { n: plain(Math.round(v / 30) / 2) });
+const durationTick = (lens, v) => {
+  if (v < 60) return formatDuration(v);
+  const m = Math.round(v);
+  if (!lens.hour_ticks || m % 30 === 0) return halfHours(m);
+  return t("core.lens.hoursMinutesShort", { h: Math.floor(m / 60), m: String(m % 60).padStart(2, "0") });
+};
 
 // A lens with `names_from` names its hexes from that data file, loaded the first time the lens opens (main.js):
 // {people: [{name, note?, cell}]}, most famous first. names[k] = "name (note)"; labels[cell] = the people born there.
@@ -75,7 +82,7 @@ export function formatLensTick(lens, t, k = -1) {
   // A years lens whose unit says more than "years" ("años al nacer") prints that unit on its own line too: the ticks
   // are then the number alone, as "20,0 años21,0 años" would overprint.
   const yearsAlone = lens.format === "years" && lens.unit && lens.unit.length > 5 && Number.isFinite(v);
-  let s = lens.format === "duration" && Number.isFinite(v) && hourTicks(lens) ? durationTick(v)
+  let s = lens.format === "duration" && Number.isFinite(v) && hourTicks(lens) ? durationTick(lens, v)
     : yearsAlone ? fixed(v, lens.decimals ?? 1) : formatLensValue(short, v);
   const zero = Number.isFinite(v) && Math.abs(v) < 1e-9;
   if (zero) s = s.replace(/^(\$?)0[.,]0+(?!\d)/, (_, d) => d + "0");

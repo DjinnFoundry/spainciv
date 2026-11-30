@@ -98,6 +98,7 @@ export default {
   "core.lens.perKm2": " /km²",
   "core.lens.minutes": "{n} min",
   "core.lens.hoursMinutes": "{h} h {m} min",
+  "core.lens.hoursMinutesShort": "{h} h {m}",
   "core.lens.hours": "{n} h",
   "core.lens.years": "{n} yrs",
   "core.lens.showFull": "Show the full legend",
