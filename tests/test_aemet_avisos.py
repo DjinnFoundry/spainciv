@@ -200,6 +200,23 @@ class FetchTest(unittest.TestCase):
         self.assertEqual(self.calls.count(A.window_url(date(2024, 11, 1), date(2024, 11, 2))), 2)
         self.assertEqual(self.src.read_windows()["2024-11-01"], "tar")
 
+    def test_an_expired_datos_link_is_not_kept_and_the_envelope_is_asked_again(self):
+        sh = "https://opendata.aemet.es/opendata/sh/d2024-11-01"
+        expired = b'{\n  "descripcion" : "datos expirados",\n  "estado" : 404\n}'
+        self.script[sh] = [Response(expired, "application/json", sh)]
+        self.run_fetch()
+        self.assertEqual(self.calls.count(A.window_url(date(2024, 11, 1), date(2024, 11, 2))), 2)
+        self.assertEqual(self.src.read_windows()["2024-11-01"], "tar")
+        self.assertTrue(tarfile.is_tarfile(self.raw / "aemet_avisos" / "archivo" / "2024-11-01.tar"))
+
+    def test_a_cached_file_that_is_not_a_tar_is_fetched_again(self):
+        self.run_fetch()
+        (self.raw / "aemet_avisos" / "archivo" / "2024-10-28.tar").write_bytes(b'{"estado": 404}')
+        self.calls.clear()
+        self.run_fetch()
+        self.assertIn(A.window_url(date(2024, 10, 28), date(2024, 10, 29)), self.calls)
+        self.assertTrue(tarfile.is_tarfile(self.raw / "aemet_avisos" / "archivo" / "2024-10-28.tar"))
+
     def test_a_rejected_key_exits_cleanly_and_keeps_what_was_fetched(self):
         url = A.window_url(date(2024, 11, 1), date(2024, 11, 2))
         self.script[url] = [http_error(url, 401)]

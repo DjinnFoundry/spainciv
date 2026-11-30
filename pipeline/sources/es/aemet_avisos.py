@@ -307,16 +307,21 @@ class AemetAvisos(Source):
     def _tar(self, start: date) -> str:
         return f"archivo/{start.isoformat()}.tar"
 
+    def _good_tar(self, start: date) -> bool:
+        """The window's tar is on disk and is a tar (not, say, AEMET's «datos expirados» JSON)."""
+        p = self.raw_dir / self._tar(start)
+        return p.exists() and tarfile.is_tarfile(p)
+
     def _cached(self, state: dict, start: date) -> bool:
         s = state.get(start.isoformat())
-        return s == "vacia" or (s == "tar" and (self.raw_dir / self._tar(start)).exists())
+        return s == "vacia" or (s == "tar" and self._good_tar(start))
 
     def fetch(self, force=False):
         wins = windows()
         state = {} if force else self.read_windows()
         manifest = fetch.read_manifest(self.id)
         for start, _ in wins:  # a tar downloaded before an interruption flushed ventanas.json
-            if start.isoformat() not in state and self._tar(start) in manifest and (self.raw_dir / self._tar(start)).exists():
+            if start.isoformat() not in state and self._tar(start) in manifest and self._good_tar(start):
                 state[start.isoformat()] = "tar"
         todo = [w for w in wins if not self._cached(state, w[0])]
         meta_missing = force or not (self.raw_dir / META_FILE).exists()
@@ -393,7 +398,15 @@ class AemetAvisos(Source):
                 raise RuntimeError(f"aemet_avisos: {url}: estado {estado} ({env.get('descripcion', '')})")
             try:
                 _pace()
-                self.download(env["datos"], self._tar(start), force=force, expect_binary=True)
+                self.download(env["datos"], self._tar(start), force=force or not self._good_tar(start),
+                              expect_binary=True)
+                if not self._good_tar(start):  # the sh/ link answered 200 with an error, e.g. «datos expirados»
+                    body = (self.raw_dir / self._tar(start)).read_bytes()[:200].decode("latin-1", "replace")
+                    self.discard(self._tar(start))
+                    if n == TRIES:
+                        raise RuntimeError(f"aemet_avisos: {env['datos']}: not a tar ({' '.join(body.split())})")
+                    print(f"      datos is not a tar ({' '.join(body.split())[:80]}); asking again")
+                    continue
                 if want_meta and env.get("metadatos"):
                     _pace()
                     self.download(env["metadatos"], META_FILE, force=force)
@@ -430,7 +443,7 @@ class AemetAvisos(Source):
             s = state.get(start.isoformat())
             if s == "vacia":
                 continue
-            if s != "tar" or not (self.raw_dir / self._tar(start)).exists():
+            if s != "tar" or not self._good_tar(start):
                 missing.append(start.isoformat())
                 continue
             out.append(self._tar(start))
