@@ -55,6 +55,7 @@ from .spain_people import REQUIRES as PEOPLE_REQUIRES, people_lenses
 from .spain_fiesta import FIESTA_FILE, FIESTA_REQUIRES, fiesta_lenses
 from . import spain_beaches, spain_crops, spain_fauna, spain_land, spain_livestock, spain_personajes, spain_trabajo
 from . import spain_elecciones
+from . import spain_lattice, spain_renewables
 from .spain_food import food_lens
 from .spain_named import named_counts, shore_cell
 from .spain_wonders import place_key
@@ -65,11 +66,11 @@ from .yields import YIELDS
 
 REQUIRES = ["_world", "siane", "audes", "ine_padron", "ine_pib", "ine_adrh", "ine_censo_ocupados", "ine_censo_actividad",
             "ine_imasd", "serpavi", "wikidata_es", "calidad_diferenciada", "pleiades_iberia", "lenguas_es",
-            "gastronomia_es"] + spain_beaches.REQUIRES + spain_daily.SOURCES + spain_health.SOURCES + spain_longevity.SOURCES + spain_crime.SOURCES + spain_hacienda.SOURCES + spain_fauna.SOURCES + spain_crops.SOURCES + spain_livestock.SOURCES + PEOPLE_REQUIRES + FIESTA_REQUIRES + spain_personajes.REQUIRES + spain_trabajo.SOURCES + spain_land.SOURCES + spain_elecciones.SOURCES + spain_wellbeing.SOURCES
+            "gastronomia_es"] + spain_beaches.REQUIRES + spain_daily.SOURCES + spain_health.SOURCES + spain_longevity.SOURCES + spain_crime.SOURCES + spain_hacienda.SOURCES + spain_fauna.SOURCES + spain_crops.SOURCES + spain_livestock.SOURCES + spain_renewables.SOURCES + PEOPLE_REQUIRES + FIESTA_REQUIRES + spain_personajes.REQUIRES + spain_trabajo.SOURCES + spain_land.SOURCES + spain_elecciones.SOURCES + spain_wellbeing.SOURCES
 PRODUCES = ["cities.json", "nation.json", "states.json", "lenses.json", f"{spain_personajes.FILE}.json",
             f"{FIESTA_FILE}.json", f"{spain_habitantes.FILE}.json",
             *(f"{f}.json" for f in (*spain_hacienda.FILES, *spain_crops.FILES, *spain_livestock.FILES,
-                                       *spain_health.FILES.values()))
+                                       *spain_health.FILES.values(), spain_renewables.PLACES))
             ] + spain_trabajo.PRODUCES + spain_elecciones.PRODUCES
 COUNTRIES = ("es",)
 
@@ -379,6 +380,7 @@ def income_lens(adrh_p: dict, geoids: list[str], weights: list) -> dict:
 
 LONGEVITY_GROUP = {"id": "longevity", "name": tr("Longevidad", "Longevity")}  # right after Daily life
 ES_GROUPS = [{"id": "fauna", "name": tr("Fauna", "Wildlife")},
+             {"id": "energy", "name": tr("Energía", "Energy")},
              {"id": "heritage", "name": tr("Patrimonio", "Heritage")},
              {"id": "great_people", "name": tr("Grandes personajes", "Great people")},
              {"id": "food", "name": tr("Comida, bebida y fiestas", "Food, drink and fiestas")},
@@ -757,7 +759,10 @@ def build() -> None:
                                  weights)
     hacienda_lenses, hacienda_files = spain_hacienda.build(padron, world["counties"], weights)
     lenses += hacienda_lenses
-    lenses += spain_fauna.lenses(world, proj, grid, lau["municipalities"])
+    points = spain_lattice.land_points(owner, proj, grid, lau["municipalities"])  # shared by fauna and energy
+    lenses += spain_fauna.lenses(world, proj, grid, lau["municipalities"], points=points)
+    energy_lenses, energy_files = spain_renewables.lenses(world, points)
+    lenses += energy_lenses
     lenses += spain_wellbeing.lenses(world)
     crop_lenses, crop_files = spain_crops.lenses(world, proj, grid)
     livestock_lenses, livestock_files = spain_livestock.lenses(world, proj, lau["municipalities"])
@@ -784,7 +789,7 @@ def build() -> None:
     write_web(f"{spain_personajes.FILE}.json", people_doc)
     write_web(f"{FIESTA_FILE}.json", fiesta_doc)
     write_web(f"{spain_habitantes.FILE}.json", spain_habitantes.doc(people, owner, vintage(padron_p["vintage"])))
-    for name, doc in {**hacienda_files, **crop_files, **livestock_files, **health_files}.items():
+    for name, doc in {**hacienda_files, **crop_files, **livestock_files, **health_files, **energy_files}.items():
         write_web(f"{name}.json", doc)
     for name, doc in work_files.items():
         write_web(name, doc)

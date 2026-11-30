@@ -23,6 +23,7 @@ BASIS = {
     "participacion": "source", "fragmentacion": "source",
     "irrigable": "source",  # the Censo Agrario's national row
     "livestock": "source",  # all the census's UGT ÷ the area of the comarcas with figures
+    "wind_speed": "hexes", "solar_ghi": "hexes",
     **dict.fromkeys(("forest", "farmland", "developed", "lynx", "bear", "wolf", "imperial_eagle", "bearded_vulture"),
                     "hexes"),
 }
@@ -34,7 +35,9 @@ WITHOUT = ("heritage", "museums", "food", "dishes", "beaches", "fiestas", "castl
            "irpf", "irpf_share", "wage", "land_value", "ponencia_age", "rural_value",
            # Minutes to the nearest hospital or urgent care: Spain's own figure is the share of residents beyond the
            # map's thresholds (the lens's `thresholds` and note), not a mean of minutes.
-           "hospital", "urgent_care")
+           "hospital", "urgent_care",
+           # MW installed per hex: a sum per hex, which depends on the hex's size
+           "renewables_mw")
 
 
 def interim(name: str) -> dict:

@@ -122,7 +122,8 @@ def _context(cafile: Path | None) -> ssl.SSLContext | None:
 def _fetch_to(url: str, tmp: Path, timeout: int, headers: dict | None, expect_binary: bool, cafile: Path | None = None,
               meta: dict | None = None) -> tuple[str, int]:
     """One download attempt into `tmp`. Returns (sha256 hex, size). `meta` gets the response's Last-Modified
-    (`last_modified`, as the server writes it) when the server sends one.
+    (`last_modified`, as the server writes it) when the server sends one, and the URL a redirect ended at
+    (`final_url`) when it is not `url`.
 
     A body shorter than the declared Content-Length (connection cut mid-transfer)
     raises ConnectionError, so the attempt is retried instead of cached.
@@ -135,8 +136,11 @@ def _fetch_to(url: str, tmp: Path, timeout: int, headers: dict | None, expect_bi
         identity = not resp.headers.get("Content-Encoding")
         if meta is not None:
             meta.pop("last_modified", None)
+            meta.pop("final_url", None)
             if modified := resp.headers.get("Last-Modified"):
                 meta["last_modified"] = modified
+            if resp.geturl() != url:
+                meta["final_url"] = resp.geturl()
         if expect_binary and ctype.startswith("text/html"):
             raise UnexpectedContentError(f"{url} returned an HTML page (Content-Type {ctype!r}), not a data file")
         with open(tmp, "wb") as out:

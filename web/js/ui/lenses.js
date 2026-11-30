@@ -48,9 +48,11 @@ export function formatLensValue(lens, v, cell = -1) {
     case "clock": return clock(v);
     case "duration": return formatDuration(v);
     case "years": return t("core.lens.years", { n: fixed(v, lens.decimals ?? 1) });
-    // A lens with `decimals` writes every value with that many (the climate's "23,0 °C" next to "23,1 °C").
-    // `max_decimals`: as many as the value has, up to that many (a source's "32" and "9,4" stay as written).
-    case "float": return signedNum(lens, v, (x) => (lens.decimals != null ? fixed(x, lens.decimals)
+    // A lens with `decimals` writes every value with that many (the climate's "23,0 °C" next to "23,1 °C"), or none
+    // from `whole_from` up (the renewable capacity's "957 MW" next to "4,5 MW"). `max_decimals`: as many as the value
+    // has, up to that many (a source's "32" and "9,4" stay as written).
+    case "float": return signedNum(lens, v, (x) => (lens.decimals != null
+      ? fixed(x, Math.abs(x) >= (lens.whole_from ?? Infinity) ? 0 : lens.decimals)
       : lens.max_decimals != null ? trimmed(x, lens.max_decimals) : x < 10 ? fixed(x, 1) : compact(x)))
       + (lens.unit ? " " + lens.unit : "");
   }

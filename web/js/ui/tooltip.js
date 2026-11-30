@@ -35,7 +35,9 @@ export function showCellTooltip(mx, my, w, i, lens, showResources = true, tapped
     if (lens) lines.push(`${glyph(lens, 13)} ${esc(lens.heading || lens.name)}: <b>${formatLensValue(lens, lens.values[i], i)}</b>`);
     // A lens's own lines for the hex (lens.tip(i): a string, or a list of them).
     for (const more of [].concat(lens?.tip?.(i) ?? [])) if (more) lines.push(`<span class="muted">${esc(more)}</span>`);
-    const named = lens?.labels?.[i];
+    // `sited`: the names a resource site of this hex already shows on its own line, left out while that line shows.
+    const skip = showResources && lens?.sited && w.resources?.byCell.get(i)?.length ? new Set(lens.sited) : null;
+    const named = skip ? lens.labels?.[i]?.filter((k) => !skip.has(k)) : lens?.labels?.[i];
     if (named?.length) {
       const shown = named.slice(0, LABELS_SHOWN).map((k) => esc(lens.names[k])).join(" · ");
       lines.push(`<span class="muted">${shown}${named.length > LABELS_SHOWN ? ` ${t("core.tip.more", { n: named.length - LABELS_SHOWN })}` : ""}</span>`);

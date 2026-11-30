@@ -62,9 +62,14 @@ def export(r: A.Request) -> bytes:
 
 
 class Response(io.BytesIO):
-    def __init__(self, body: bytes, ctype="application/octet-stream"):
+    """urlopen's answer as core.fetch reads it; served from the URL asked (no redirect)."""
+
+    def __init__(self, body: bytes, ctype="application/octet-stream", url=""):
         super().__init__(body)
-        self.status, self.headers = 200, {"Content-Type": ctype, "Content-Length": str(len(body))}
+        self.status, self.headers, self.url = 200, {"Content-Type": ctype, "Content-Length": str(len(body))}, url
+
+    def geturl(self):
+        return self.url
 
     def __enter__(self):
         return self
@@ -142,10 +147,10 @@ class FetchProcessTest(unittest.TestCase):
         def urlopen(req, timeout=None, context=None):
             url = req.full_url
             if url.endswith("format=json"):
-                return Response(json.dumps(caps()).encode(), "application/json")
+                return Response(json.dumps(caps()).encode(), "application/json", url)
             if url == bad_url:  # some WMS servers answer an error with 200 and an XML body
-                return Response(b'<?xml version="1.0"?><ServiceExceptionReport/>', "application/xml")
-            return Response(export(self.reqs[url]))
+                return Response(b'<?xml version="1.0"?><ServiceExceptionReport/>', "application/xml", url)
+            return Response(export(self.reqs[url]), url=url)
         return mock.patch.object(fetch.urllib.request, "urlopen", side_effect=urlopen)
 
     def test_an_xml_body_is_refused_and_not_cached(self):

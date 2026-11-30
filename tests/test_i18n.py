@@ -349,6 +349,10 @@ class SpanishDataTest(unittest.TestCase):
         "National Centers for Environmental Information",  # the NOAA office that publishes ETOPO
         "Institute for the Study of the Ancient World",  # Pleiades' publisher (NYU)
         "power=plant",  # the OpenStreetMap tag
+        # the wind atlas, the DTU department that makes it, and the article and journal its credit asks to cite
+        "The Global Wind Atlas", "Global Wind Atlas", "DTU Wind and Energy Systems",
+        "Bulletin of the American Meteorological Society",
+        "North Kinesis Enerji",  # the Turkish company a wind farm in powerplantmatching is named after
         "Powered by MITRAMS",  # the credit the NAP's licence asks for, word for word
         "Alma Mater Museum",  # the museum of the Archdiocese of Zaragoza is called so
         # Museums that Wikidata names only in English (or in English before Catalan, Galician or Basque, the label
@@ -429,6 +433,7 @@ class EnglishDataTest(unittest.TestCase):
         ("lenses.json", ".lenses[].names[]"),  # museums, castles, dishes, fiestas, beaches, denominations: see NAMED_SUFFIX
         # the nearest hospital or urgent care point, as the Ministerio de Sanidad's catalogues name it, and its town
         ("hospital_destinos.json", ".names[]"), ("urgencias_destinos.json", ".names[]"),
+        ("centrales_renovables.json", ".names[]"),  # the renewable plants, as powerplantmatching and OSM name them
         # the fiesta calendar, each text as its official source writes it (a date included: "15 de agosto")
         *(("fiestas.json", f".fiestas[].{k}") for k in ("name", "community", "place", "declaration", "when")),
         ("unciv.json", ".summary.starts[].city"), ("unciv.json", ".summary.map_name"),

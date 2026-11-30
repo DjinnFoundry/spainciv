@@ -187,6 +187,20 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   min y de 1 h del hospital (13,7 % y 3,0 %), y a más de 15 y 30 min de urgencias (3,7 % y 0,55 %), y cómo se comparan
   los tiempos con OSRM sobre OpenStreetMap en 50 rutas de muestra (mediana 0,98; 5 pasan de 1,5 veces); el tooltip
   nombra el destino que tienen más cerca la mayoría de los vecinos del hexágono (E235, E236, E168, A73, A74, F96, F97, F67–F69).
+- Grupo de lentes **Energía**, detrás de Fauna. **Viento**: la velocidad media a 100 m del Global Wind Atlas 4.0,
+  media de su vista de 1 km en la tierra de cada hexágono (el mar no cuenta); de 2,4 m/s a casi 10 en Fuerteventura,
+  unos 4,5 en Madrid y Sevilla y más de 8 en el valle del Ebro. **Irradiación solar**: los kWh/m² del año en
+  horizontal de PVGIS 5.3 (satélite SARAH-3, 2005-2023), de unos 1140 a 2180 en las cumbres de Tenerife.
+  **Potencia renovable**: los MW eólicos, solares, hidráulicos sin bombeo y de biomasa en servicio en cada hexágono
+  según powerplantmatching, 86,5 GW en 2866 centrales; en gris, los hexágonos sin ninguna. El tooltip las nombra de la
+  mayor a la menor, sin repetir la que ya nombra el icono del hexágono, y en el móvil sale con un toque. La
+  descripción pone al lado las cifras de Red Eléctrica de 2025: eólica, fotovoltaica e hidráulica (17,0 GW contra
+  10,5, y por qué). En Canarias la lista está muy incompleta (72 MW contra los 1173 de Red Eléctrica) y la leyenda lo
+  dice. Dos parques canarios que powerplantmatching situaba en Granada y el complejo de Trillo, que contaba dos veces,
+  se corrigen a mano con su fuente (F63). El consejero de energía tiene una tabla nueva, «Viento, sol y potencia por
+  provincia», que lleva el mapa a la provincia pulsada. Fuentes nuevas `global_wind_atlas` y `pvgis_irradiacion` en el Almanaque; el
+  pipeline lee ya GeoTIFF y Zstandard sin instalar nada. El Global Wind Atlas se baja a mano salvo con
+  `GWA_DOWNLOAD=1`, porque sus condiciones de uso no permiten robots (E233, E234, F95, F61–F63, A71, A72).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en

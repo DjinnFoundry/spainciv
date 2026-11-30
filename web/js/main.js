@@ -1058,6 +1058,7 @@ async function main() {
   let lastTap = null; // {t, x, y}
   let pendingTap = 0;
   let touchTip = -1; // the hex whose tooltip a tap showed (a lens with touch_details)
+  events.on("lens", () => { if (touchTip >= 0) { touchTip = -1; hideTooltip(); } }); // a tapped tooltip belongs to its lens
 
   function hover(mx, my) {
     const { banner: city, lh } = hitTop(mx, my);

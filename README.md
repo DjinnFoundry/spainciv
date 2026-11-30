@@ -67,6 +67,9 @@ lists the public data behind the map.
 - **Wildlife**: where the Iberian lynx, brown bear, wolf, Spanish imperial eagle and bearded vulture were reported in
   2013-2018 (MITECO's 10 km grids for the EU Habitats and Birds Directive reports), with the latest lynx and wolf
   censuses beside them.
+- **Energy**: mean wind speed at 100 m (Global Wind Atlas 4.0), yearly solar irradiation (PVGIS 5.3, 2005-2023) and
+  the renewable capacity in service in each hex, plant by plant (powerplantmatching), with a table by province in the
+  energy advisor.
 - **Hours to Madrid by train**: the shortest timetabled journey to Madrid from every hex on one stated weekday, from
   the Renfe, Ouigo and Iryo timetables, with the day's stations, the track with trains and the Adif track without
   passenger trains ([spainciv.djinnfoundry.com/#lens=rail_madrid](https://spainciv.djinnfoundry.com/#lens=rail_madrid)).

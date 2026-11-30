@@ -9,10 +9,8 @@ decisiones que salgan van a `DECISIONS.md`.
 
 ## Mecánicas de SimGrammar que faltan (en curso, 2026-11-28)
 
-Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por mecánica, siete familias en paralelo (Población, Información, Economía, Gobierno y Logística ya están en `CHANGELOG.md`, de Entorno la contaminación y el clima futuro, y de Recursos los cultivos y la ganadería):
+Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por mecánica, siete familias en paralelo (Población, Información, Economía, Gobierno, Logística y Recursos ya están en `CHANGELOG.md`, y de Entorno la contaminación y el clima futuro):
 
-- **Recursos:** potencial renovable (viento y sol), en `feat/renovables`, a la espera de que David confirme las
-  condiciones de uso del Global Wind Atlas (F60 de esa rama).
 - **Entorno:** avisos de AEMET (sin clave de la API, y `opendata.aemet.es` no responde desde esta red); contagio (COVID
   por provincia, en `feat/contagio`, a la espera de que David decida la licencia, F70 de esa rama).
 
@@ -62,6 +60,14 @@ Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por 
   parados y la Seguridad Social escribe «>=N» en los totales con casillas ocultas. El denominador pasa del Padrón al
   censo en 2021 (-0,03 % en España). Ocho municipios pequeños (Arratzu, Anadón, Rezmondo…) no salen en los
   ficheros de la Seguridad Social y no tienen afiliaciones.
+- Lentes de energía (E233, F95, F61–F63): la potencia renovable de Canarias no está en ninguna fuente abierta con su
+  potencia por central (powerplantmatching solo trae dos parques, mal situados; con OpenStreetMap la lista da 72 MW de
+  los 1173 de Red Eléctrica), así que el consejero deja las dos provincias sin total. Tres montones de centrales en
+  un centroide (junto a Zaragoza, Lubián y Tarifa) esperan una posición con fuente. Ceuta y Melilla toman el viento del atlas a resolución completa,
+  en parte del fichero de Marruecos; dos de los 17 puntos de tierra de Ceuta y uno de los 12 de Melilla siguen
+  sin valor. El Atlas Eólico del IDAE
+  (`atlaseolico.idae.es`) no resolvía en DNS el 2026-11-28, y `potencia-instalada` de REData devolvía 500 en todas
+  las variantes probadas: si vuelven, comparar con ellos. La potencia no tiene autoconsumo.
 - El oro de las ciudades queda vacío: no hay PIB municipal oficial, y la renta o las bases del IRPF no lo sustituyen (E9).
 - Valor de la vivienda: la lente es provincial (E49); el valor tasado municipal (más de 25.000 habitantes) solo está en un XLS binario de un servidor que responde 503. Si vuelve, la lente puede bajar a municipio.
 - Lentes de personas: la edad es la media (no hay mediana municipal), los estudios superiores cuentan desde los 15 años (E39) y la vivienda en propiedad es del Censo de 2021, sin los 1.357 municipios de secciones confidenciales (E39).

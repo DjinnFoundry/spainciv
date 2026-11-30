@@ -1170,6 +1170,7 @@ const RAW = {
 
 // Aliases: id variants used by data files or other modules.
 export const ALIASES = {
+  'g-energy': 'r-wind',
   'l-longevity': 'g-longevity',
   'l-people': 'pop',
   'l-density': 'pop',

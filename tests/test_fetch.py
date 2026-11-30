@@ -45,6 +45,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(BODY)
             return
+        if path == "/moved":  # like the Global Wind Atlas API: a 302 to the CDN file
+            self.send_response(302)
+            self.send_header("Location", "/ok")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         if path == "/flaky":  # fails twice, then works
             return self._send(503) if n <= 2 else self._send(200, BODY)
         if path == "/busy":  # too many requests once, asking for a 1-second wait
@@ -148,6 +154,13 @@ class FetchTest(unittest.TestCase):
         self.assertEqual(fetch.read_manifest("src")["f.csv"]["last_modified"], "Mon, 16 Nov 2026 11:05:08 GMT")
         self._dl("/ok", rel="g.csv")
         self.assertNotIn("last_modified", fetch.read_manifest("src")["g.csv"])  # no header, no field
+
+    def test_manifest_keeps_the_redirect_target(self):
+        self._dl("/moved")
+        m = fetch.read_manifest("src")["f.csv"]
+        self.assertEqual((m["url"], m["final_url"]), (self.base + "/moved", self.base + "/ok"))
+        self._dl("/ok", rel="g.csv")
+        self.assertNotIn("final_url", fetch.read_manifest("src")["g.csv"])  # no redirect, no field
 
     def test_cached_file_is_not_refetched(self):
         self._dl("/ok")
