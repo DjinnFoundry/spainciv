@@ -17,9 +17,9 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   otro color, y en vez del diagrama de Walter-Lieth sale la tabla de la provincia con los tres horizontes y los
   cuatro escenarios. Mientras se cargan las proyecciones, el botón pulsado y el resumen lo dicen. Las
   horas de sol no tienen proyección. Enlace: `#lens=clima_temp&mes=7&horizonte=2041-2070&escenario=ssp245`
-  (E181, A56, F70).
+  (E228, A69, F93).
 - Lente **Noches tropicales** en Clima del mes: los días con la mínima por encima de 20 °C en la rejilla ROCIO,
-  de media de 1991 a 2020 (E182).
+  de media de 1991 a 2020 (E229).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en
@@ -187,9 +187,9 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 
 ### Corregido
 - Un enlace con mes y lente del clima (`#lens=clima_temp&mes=7`) abría a veces el calendario de fiestas: la página se
-  elegía con la lente de la URL ya reescrita, que aún no la tenía. Ahora cuenta la lente del enlace (A57).
+  elegía con la lente de la URL ya reescrita, que aún no la tenía. Ahora cuenta la lente del enlace (A70).
 - La tira de meses de Fiestas y de Clima del mes: las barras se cortaban a media altura (el nombre del mes les quitaba
-  el sitio) y de 54 % para arriba salían iguales. Ahora cada barra mide su parte del hueco que queda sobre el nombre (A57).
+  el sitio) y de 54 % para arriba salían iguales. Ahora cada barra mide su parte del hueco que queda sobre el nombre (A70).
 - Barra rápida: cuando la fila solo cabe con iconos, una lente sin icono propio («Personajes vivos en 2026»,
   «Lince ibérico») enseña su emoji en vez de un botón vacío (A36).
 - Los municipios cuyo artículo lleva apóstrofo ya no salen con un espacio de más: «L'Hospitalet de Llobregat», no
