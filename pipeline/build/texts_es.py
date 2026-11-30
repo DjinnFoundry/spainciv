@@ -181,7 +181,7 @@ _ES_DATE = re.compile(r"\b(?:(\d{1,2}) de )?(" + "|".join(MONTHS) + r") de (\d{4
 _ES_QUARTER = re.compile(r"\b(\d)\.º trimestre de (\d{4})\b")
 _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("pliegos de condiciones", "product specifications"),
                      ("Cobertura de banda ancha", "Broadband coverage"), ("viviendas turísticas", "tourist dwellings"),
-                     ("valor tasado", "appraised value")]
+                     ("valor tasado", "appraised value"), ("(actualizado ", "(updated ")]
 
 
 def vintage(text: str | None) -> Text | str | None:
@@ -883,6 +883,17 @@ SOURCES = {
         "del IGN (servicio de rutas de CartoCiudad: metros y segundos, sin tráfico). Respuestas recortadas, una línea "
         "por petición. Sin transbordadores.",
         "used_for": ["Lentes de hospital y de urgencias: minutos en coche"],
+    },
+    "osrm_contraste": {
+        "title": "Rutas en coche de OSRM sobre OpenStreetMap para una muestra de las rutas de CartoCiudad",
+        "publisher": "FOSSGIS e.V. (routing.openstreetmap.de, OSRM), colaboradores de OpenStreetMap",
+        "license": "Rutas de OSRM sobre datos de OpenStreetMap, ODbL 1.0 (© colaboradores de OpenStreetMap)",
+        "description": "El mismo origen y destino que una muestra fija de las rutas en coche de CartoCiudad (diez por "
+        "tramo de longitud, y todas las que salen de Carmona), calculados con el perfil de coche de OSRM sobre "
+        "OpenStreetMap: metros y segundos, sin tráfico. Se usa solo para comparar los tiempos de "
+        "CartoCiudad; ningún tiempo del mapa sale de aquí.",
+        "used_for": ["Lentes de hospital y de urgencias: cómo se comparan los tiempos de CartoCiudad con un "
+                     "navegador sobre OpenStreetMap"],
     },
 }
 
