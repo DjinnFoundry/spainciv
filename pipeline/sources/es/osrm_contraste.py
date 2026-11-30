@@ -2,7 +2,7 @@
 times compare (DECISIONS F69). Nothing is corrected with it: the Hospital and Urgent care notes give the median ratio
 of the sample and how many of its routes CartoCiudad makes more than LONG times OSRM's.
 
-`fetch` reads the cartociudad_salud interim (A52). The sample is chosen once: PER_BAND found routes in each band of
+`fetch` reads the cartociudad_salud interim (A73). The sample is chosen once: PER_BAND found routes in each band of
 CartoCiudad length (BANDS_KM), the ones whose pair has the smallest SHA-1, plus every found route from the origins in
 EXAMPLES (Carmona, the case a reviewer checked by hand), which are marked `example` and left out of the ratios. Each
 answer is kept, with CartoCiudad's metres and seconds next to it, as one line of osrm.jsonl; a later fetch only adds

@@ -1,7 +1,7 @@
 """Road times to the nearest public hospital and urgent care point: the CartoCiudad geocoder and router (IGN/CNIG),
-asked once per destination address and once per municipality–destination pair (DECISIONS F67, A52).
+asked once per destination address and once per municipality–destination pair (DECISIONS F67, A73).
 
-`fetch` reads other sources' interims, because what it asks depends on them (A52): the SIANE municipalities (the
+`fetch` reads other sources' interims, because what it asks depends on them (A73): the SIANE municipalities (the
 origins, each municipality's capital), the hospitals (cnh_hospitales, osm_hospitales) and the urgent care points
 (sanidad_urgencias). It knows nothing about hexes. It runs in rounds until nothing is pending:
 

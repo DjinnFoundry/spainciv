@@ -1,4 +1,4 @@
-"""Spain's service coverage lenses (group "life", DECISIONS E166–E168): minutes by car from each municipality's
+"""Spain's service coverage lenses (group "life", DECISIONS E235–E168): minutes by car from each municipality's
 capital to the nearest public general hospital (`hospital`) and to the nearest urgent care, an out-of-hours point or
 one of those hospitals (`urgent_care`), over the IGN road network as the CartoCiudad router estimates it, without
 traffic.

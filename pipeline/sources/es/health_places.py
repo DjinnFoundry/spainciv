@@ -1,12 +1,12 @@
 """Where the public hospitals and the urgent care points are, and which of them each municipality is routed to
-(DECISIONS E166–E168). Pure functions, no Source: the CartoCiudad fetch (cartociudad.py) uses them to know what to
+(DECISIONS E235–E168). Pure functions, no Source: the CartoCiudad fetch (cartociudad.py) uses them to know what to
 ask the geocoder and the router, and the builder (build/spain_health.py) runs them again on the cached answers, so both
 always agree on the destinations, the origins and the pairs.
 
-* **Public network** (E166): general hospitals (CNH class C11) of a public body (dependency codes 1–8), or private,
+* **Public network** (E235): general hospitals (CNH class C11) of a public body (dependency codes 1–8), or private,
   NGO or mutual-insurer hospitals whose concierto makes them part of the public network (RUP, substitute concierto),
   plus the cited PUBLIC_EXCEPTIONS (a regional public hospital the CNH files as private), less the prison hospitals.
-* **Urgent care points** (E167): every CatDUE point but the Saturday-morning ones (GS).
+* **Urgent care points** (E236): every CatDUE point but the Saturday-morning ones (GS).
 * **Placing** (E168): a hospital goes to (1) an OpenStreetMap hospital in the same SIANE municipality whose name shares
   at least JACCARD of its distinctive words, the town's own name left out on both sides (a name that is only its
   town's matches the OSM name that says the same of the hospital, word for word); else (1b) one in another
@@ -48,7 +48,7 @@ MAX_CANDIDATES = 9  # batches of K up to this many before a municipality is left
 PUBLIC_DEPENDENCIES = range(1, 9)  # INGESA, regional health services, other public bodies, Diputación, municipality…
 PUBLIC_AGREEMENTS = {"Red de utilización pública (RUP)", "Concierto sustitutorio"}
 # General hospitals of a regional public network that the CNH files as private without concierto (CNH code → the act
-# that puts it in the network). Each one is checked against the region's own catalogue (E166).
+# that puts it in the network). Each one is checked against the region's own catalogue (E235).
 PUBLIC_EXCEPTIONS = {
     "250156": "Espitau Val d'Aran (Aran Salut): in the SISCAT by Orden SLT/27/2015, de 5 de febrero, DOGC 17-02-2015",
 }

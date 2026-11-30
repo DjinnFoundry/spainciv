@@ -15,7 +15,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   de otro núcleo va a ese núcleo, nunca a la capital. La nota de cada lente da la parte de los residentes a más de 30
   min y de 1 h del hospital (13,7 % y 3,0 %), y a más de 15 y 30 min de urgencias (3,7 % y 0,55 %), y cómo se comparan
   los tiempos con OSRM sobre OpenStreetMap en 50 rutas de muestra (mediana 0,98; 5 pasan de 1,5 veces); el tooltip
-  nombra el destino que tienen más cerca la mayoría de los vecinos del hexágono (E166–E168, A52, A53, F65–F69).
+  nombra el destino que tienen más cerca la mayoría de los vecinos del hexágono (E235–E168, A73, A74, F96–F69).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en

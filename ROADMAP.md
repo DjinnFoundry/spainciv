@@ -29,7 +29,7 @@ Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por 
   La banda ancha es cobertura, no contratación.
 - Minas: la lista por mina más reciente del IGME es la de 2019; La Parrilla (wolframio, desde 2020) y Alquife (hierro,
   2021) no salen. Cuatro de las 25 están en el centro de su municipio (sin yacimiento del BDMIN que case).
-- Hospital y Urgencias (E166–E168): cada municipio cuenta desde su capital, así que los de muchos núcleos (parroquias
+- Hospital y Urgencias (E235–E168): cada municipio cuenta desde su capital, así que los de muchos núcleos (parroquias
   gallegas, Lorca, Cáceres) salen más cerca de lo que están; con las entidades del Nomenclátor (unas 60.000) serían
   unas siete veces más rutas. Los puntos de urgencias abren casi todos solo fuera del horario de los centros de salud.
   El servicio de rutas no tiene transbordadores: un municipio de una isla sin hospital propio se quedaría sin valor (hoy

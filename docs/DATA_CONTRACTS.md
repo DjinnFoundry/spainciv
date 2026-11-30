@@ -306,7 +306,7 @@ shows (`DIGITS`: 0.173 is "17,3 %"), so a tooltip and the zones never disagree. 
 Icons `l-oldest-old`, `l-centenarians`, `l-life-65` and `g-longevity` (the zones lens takes it through `ALIASES`).
 
 **Spain's coverage lenses** (group `life`, right after `commuters`, so after the browser's `rail_madrid` too;
-`pipeline/build/spain_health.py`, DECISIONS E166–E168). Minutes by car from each municipality's SIANE capital to the
+`pipeline/build/spain_health.py`, DECISIONS E235–E168). Minutes by car from each municipality's SIANE capital to the
 nearest destination, the fastest CartoCiudad route among the K nearest in a straight line (the next K when none is
 reachable, up to 9; a route shorter than 0.98 × its straight line less 500 m stopped short and counts as not found); a hex is the population-weighted mean of its municipalities in whole minutes, null where none has
 a route. Both lenses: `format` `duration`, `scale` `linear`, `higher_is` `bad`, `ramp` = `spain_transit.RAMP`, `unit`
@@ -340,7 +340,7 @@ Their interims: `cnh_hospitales.json` = `{"year": 2025, "via_complex": 114, "hos
 "address", "postcode", "municipality" (INE, 5 digits), "municipality_name", "class" ("C11"…), "dependency" (1–8 public,
 20 private, 21 mutual insurer, 22 NGO), "agreement" (the concierto, a complex's resolved; null when the structure
 sheet lacks the hospital), "complex", "beds"}]}`; `sanidad_urgencias.json` = `{"year": 2026, "points": [{"id", "kind"
-(acronym: PAC, SUAP, GS…), "service", "centre", "address" (in-word expansions undone, F66), "postcode", "locality",
+(acronym: PAC, SUAP, GS…), "service", "centre", "address" (in-word expansions undone, F97), "postcode", "locality",
 "municipality", "hours", "all_day", "nursing", "on_call"}]}`;
 A hospital placed by `osm_named` (E168) carries the municipality of its OSM position in `municipality` and the
 catalogue's in `cnh_municipality`. `osm_hospitales.json` = `{"hospitals": [{"id": "way/…", "names": [...], "lonlat"}]}` (named only);

@@ -1,4 +1,4 @@
-"""The Ministerio de Sanidad's catalogues of hospitals and of out-of-hours urgent care points (DECISIONS F65, F66).
+"""The Ministerio de Sanidad's catalogues of hospitals and of out-of-hours urgent care points (DECISIONS F96, F97).
 
 * **Catálogo Nacional de Hospitales** (CNH): every hospital operating on 31 December of the year before the edition,
   with its address, municipality, class (general, specialised, long-stay, mental health…), functional dependency and,
@@ -10,7 +10,7 @@
 Neither has coordinates: sources/es/health_places.py places them and sources/es/cartociudad.py routes to them. The
 ministry's legal notice allows reuse, commercial too, citing the source and the date of the last update
 (https://www.sanidad.gob.es/avisoLegal/home.htm). The CNH's PDF edition carries a stricter non-commercial line; only
-the Excel edition is used (F65).
+the Excel edition is used (F96).
 """
 
 from __future__ import annotations
