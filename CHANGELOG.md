@@ -27,7 +27,8 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   número y por 100.000 (con casos, la incidencia a 14 días), su línea con las dos fechas en que cambió la vigilancia,
   las provincias de mayor a menor, los registros sin provincia y de qué fecha sale cada cifra. Sin modelo ni
   estimaciones; no entra en el juego, en Unciv ni en los consejeros. Enlace: `#lens=covid_hosp&semana=2020-03-23`
-  Pendiente de David: la base de reutilización de los ficheros (E181-E183, A56, F70).
+  Licencia: el régimen general de reutilización del sector público, con la cita de la RENAVE y la fecha (E237-E239,
+  A75, F98).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en

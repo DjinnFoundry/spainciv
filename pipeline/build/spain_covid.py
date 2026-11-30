@@ -3,12 +3,12 @@
 The file holds counts and denominators only: per province (INE code) and for the records with no province (`unknown`),
 the weekly cases, hospital admissions and deaths of pipeline/sources/es/covid.py, and the INE Padrón of 1 January
 2020-2023 of every province and of Spain. The browser divides (web/js/ext/covid/series.js): a week's rate is its count
-÷ the Padrón of its Monday's year × 100,000 (DECISIONS E181, A56).
+÷ the Padrón of its Monday's year × 100,000 (DECISIONS E237, A75).
 
 The build computes only what must be the same every week: each measure's colour domain, [top ÷ 1000, top], where top is
 the highest province-week rate of the series rounded up on a 1-2-5 step (`nice_up`). A lower rate, a zero week
 included, paints the domain's lowest colour: a drawing convention, said in the legend's "≤" tick. It also prints the
-facts DECISIONS E182 quotes (the national peaks, each measure's highest province-week, the 14-day incidence of mid
+facts DECISIONS E238 quotes (the national peaks, each measure's highest province-week, the 14-day incidence of mid
 January 2022), which tests/test_covid.py pins on the written file.
 """
 

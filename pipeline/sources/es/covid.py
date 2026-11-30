@@ -12,7 +12,7 @@ The ISCIII host answers 503 ("Aplicación en mantenimiento") since at least 28 N
 then the Internet Archive copy pinned in FILES; either way the file must have the pinned SHA256, or the fetch fails and
 asks for a re-check (the censos_fauna precedent). The manifest records the URL that served each file.
 
-Cleaning (DECISIONS E182): the header must be the expected one exactly (a 200 HTML page fails here), every number must
+Cleaning (DECISIONS E238): the header must be the expected one exactly (a 200 HTML page fails here), every number must
 read `^\\d+$`, every code must be a province (ISO 3166-2:ES, provinces.py) or NC, every sex and age group one of the
 metadata's, every date an ISO date. The first file must end on 27 March 2022 and the second start on 28 March 2022. Sex and
 age are summed away. Weeks run Monday to Sunday, keyed by the Monday; the complete weeks are kept and the days of the
@@ -45,7 +45,7 @@ ISO_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 SEXES = frozenset({"H", "M", "NC"})
 AGES = frozenset({"0-9", "10-19", "20-29", "30-39", "40-49", "50-59", "60-69", "70-79", "80+", "NC"})
 UNKNOWN = "NC"
-MEASURES = ("cases", "hosp", "icu", "deaths")  # icu is counted in the totals and not shown (DECISIONS E183)
+MEASURES = ("cases", "hosp", "icu", "deaths")  # icu is counted in the totals and not shown (DECISIONS E239)
 COLUMNS = {"num_casos": "cases", "num_hosp": "hosp", "num_uci": "icu", "num_def": "deaths"}
 INE_OF_ISO = {iso: ine for ine, (iso, _) in PROVINCES.items()}
 ARCHIVE_TRIES = 3  # the Internet Archive once answered 0 bytes and the next request worked
@@ -191,12 +191,10 @@ class IsciiiCovid(Source):
         publisher="Centro Nacional de Epidemiología (ISCIII), Red Nacional de Vigilancia Epidemiológica (RENAVE); "
         "listed on datos.gob.es by the Ministerio de Sanidad",
         homepage=HOMEPAGE,
-        license="Reuse basis under review (DECISIONS F70): the files are not listed on datos.gob.es themselves; the "
-        "dataset there lists the ISCIII COVID-19 page that publishes them, and the datos.gob.es and Ministry of Health "
-        "legal notices allow reuse citing the source and its date without distorting the data (Ley 37/2007, RD "
-        "1495/2011). The isciii.es legal notice forbids reproducing its web content without the ISCIII's express "
-        "authorisation, which conflicts with that. Cited as \"RENAVE, Centro Nacional de Epidemiología (ISCIII)\", "
-        "consolidated 5 July 2023; neither the Ministry nor the ISCIII endorses this map",
+        license="Spain's default reuse regime for public-sector information (Ley 37/2007, RD 1495/2011), by David's "
+        "decision (DECISIONS F98): cited as \"RENAVE, Centro Nacional de Epidemiología (ISCIII)\" with the date of "
+        "the data, consolidated on 5 July 2023, without distorting them; neither the Ministry of Health nor the ISCIII "
+        "endorses this map",
         description="The individual COVID-19 notifications made to RENAVE through SiViEs, following the surveillance "
         "strategy in force at each moment, summed by province of residence, sex, age group and day. The ISCIII calls "
         "these files the definitive information of the pandemic notified to RENAVE, consolidated on 5 July 2023 and "

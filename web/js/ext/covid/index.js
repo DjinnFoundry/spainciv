@@ -1,5 +1,5 @@
 // COVID-19 by province, week by week, on a map whose data has covid.json (Spain): what RENAVE was notified, with no
-// model and no estimate (DECISIONS E181-E183).
+// model and no estimate (DECISIONS E237-E239).
 //
 //   lenses covid_casos, covid_hosp, covid_def in the lens picker (Riesgos / Hazards), after the reservoirs: each land
 //     hex takes its province's weekly cases, hospital admissions or deaths per 100,000 (Padrón of the week's year), on
@@ -30,7 +30,7 @@ const PLAY_MS = 400; // a week a step while "week by week" plays
 const FLY_SCALE = 1.2; // css px per km at most when a province flies into view
 // One purple (OKLCH hue 302), no alarm red. Lightness rises evenly from 0.34 to 0.80 and chroma from 0.015 to 0.155:
 // the low end is a dark near-grey, so a zero week or one under the domain's floor (which take it) looks quiet on the
-// dark map, and the most weight goes to the highest rates. No-data grey (#55534d) is lighter than it. DECISIONS E181.
+// dark map, and the most weight goes to the highest rates. No-data grey (#55534d) is lighter than it. DECISIONS E237.
 const RAMP = ["#39363f", "#514663", "#6a558a", "#8565b2", "#9f76d7", "#b88cf6", "#cfa6ff"];
 const CHART = { w: 328, h: 120, top: 14, bottom: 18, left: 34, right: 6 };
 const PAGE = "https://web.archive.org/web/20250102182947/https://cnecovid.isciii.es/covid19/";

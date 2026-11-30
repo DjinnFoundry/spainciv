@@ -1,5 +1,5 @@
 """COVID-19 by province, week by week: cleaning the RENAVE files (pipeline/sources/es/covid.py), the fetch's fall back to
-the pinned archive copy, the builder (pipeline/build/spain_covid.py) and its check, and the facts DECISIONS E182 quotes,
+the pinned archive copy, the builder (pipeline/build/spain_covid.py) and its check, and the facts DECISIONS E238 quotes,
 pinned on Spain's covid.json."""
 
 import contextlib
@@ -262,7 +262,7 @@ class CheckTest(unittest.TestCase):
 
 @unittest.skipUnless(SPAIN.exists(), "Spain's covid.json is not built")
 class SpainTest(unittest.TestCase):
-    """The facts DECISIONS E182 quotes, on the file the site serves."""
+    """The facts DECISIONS E238 quotes, on the file the site serves."""
 
     @classmethod
     def setUpClass(cls):

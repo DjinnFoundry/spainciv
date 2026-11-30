@@ -1030,7 +1030,7 @@ Migraciones y Cambios de Residencia, tables 69742, 69767 and 69764), `ine_padron
 
 Built by `pipeline/build/spain_covid.py` (`COUNTRIES = ("es",)`) from `isciii_covid` (RENAVE's definitive files, CNE,
 ISCIII) and `ine_padron`. Loaded by the COVID-19 lenses (`web/js/ext/covid`) the first time one opens. About 100 kB,
-32 kB gzipped. DECISIONS E181-E183, A56, F70.
+32 kB gzipped. DECISIONS E237-E239, A75, F98.
 
 ```jsonc
 {
