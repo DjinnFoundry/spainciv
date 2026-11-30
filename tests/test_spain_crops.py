@@ -159,7 +159,11 @@ class LensesTest(unittest.TestCase):
         with mock.patch.object(sc, "load_interim", side_effect=interims.__getitem__), \
                 mock.patch.object(sc, "clc_lookup"), mock.patch.object(sc, "class_points", return_value=self.POINTS), \
                 mock.patch("builtins.print"):
-            return sc.lenses(self.WORLD, None, None)
+            lenses, files = sc.lenses(self.WORLD, None, None)
+        for lens in lenses:  # the tooltip lines go in the places_from file; the browser adds them on first open
+            self.assertNotIn("names", lens)
+            self.assertNotIn("labels", lens)
+        return [{**lens, **files[lens["places_from"]]} for lens in lenses]
 
     def test_values_labels_and_names_follow_the_comarcas_in_code_order(self):
         crops, irrigation = self.build()
@@ -170,8 +174,8 @@ class LensesTest(unittest.TestCase):
         self.assertEqual(crops["no_data"], [4, 5])  # Ceuta reads "No data", not "Hardly any crops"
         self.assertEqual([c["ha"] for c in crops["categories"]][group_index("olive")], 3000)
         self.assertEqual(irrigation["values"], [0.19, 0.19, 0.1, None, None, None])
-        self.assertEqual(irrigation["labels_from"], "crops")
-        self.assertNotIn("labels", irrigation)
+        self.assertEqual((crops["places_from"], irrigation["places_from"]), sc.FILES)
+        self.assertEqual(irrigation["labels"], crops["labels"])
         self.assertEqual(len(irrigation["names"]), 3)
         self.assertIn("300 ha de invernadero", pick(irrigation["names"][1], "es"))
         self.assertIn("secreto estadístico", pick(irrigation["names"][2], "es"))

@@ -413,8 +413,9 @@ export const CLUES = [
       fact(t("game.f.elev"), `${int(elev[cell])} m`, (c) => Math.abs(elev[c] - elev[cell]) <= Math.max(50, 0.1 * Math.abs(elev[cell])), true),
     ];
   }],
-  // The land and who lives there: relief, a great river, the language, the people of antiquity, the main crop, how
-  // many, how well off and, where they stand out, how many centenarians and how many voted.
+  // The land and who lives there: relief, a great river, the language, the people of antiquity, the main crop, the
+  // main livestock of its comarca, how many, how well off and, where they stand out, how many centenarians and how
+  // many voted.
   ["people", (g, cell, own) => {
     const { w } = g, r = g.river(cell);
     const river = (c) => { const x = g.river(c); return x && `${x.name}|${x.by}`; };
@@ -425,6 +426,7 @@ export const CLUES = [
       lensFact(g.lenses.get("peoples"), cell, own),
       // The crops lens's modelled split, so labelled as the map's crop: it is not the comarca's census leader.
       lensFact(g.lenses.get("crops"), cell, undefined, t("game.f.crops")),
+      lensFact(g.lenses.get("livestock_main"), cell),
       lensFact(g.lenses.get("density"), cell),
       lensFact(g.lenses.get("income"), cell),
       centenariansFact(g.lenses.get("centenarians"), cell),

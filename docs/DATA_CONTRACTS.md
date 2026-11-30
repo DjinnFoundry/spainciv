@@ -264,15 +264,14 @@ builds `names`/`labels` from its `people: [{name, note?, cell}]`, in file order 
 naming from the same file shares them, and the search box adds its people (by name and by `place`) once it is first
 focused. A lens whose names are lines about places says `"places_from": "<file>"`: the file is `{names, labels}`,
 taken as they are when the lens first opens, shared by every lens citing it, and never read by the search box
-(Spain's public finance lenses, `hacienda_irpf` and `hacienda_municipios`). A lens that lists the same places per hex
-as another lens says `"labels_from": "<lens id>"` and carries only its own `names`, in that lens's order; the map
-copies the other lens's `labels` when it loads (Spain's `crime_type` from `crime`). `null_label` (optional) is what the tooltip says for a null value instead of "No data" (Spain's main-category
-lens: "Nadie", nobody born there). `hide_empty` (optional, categorical lenses) leaves out of the legend the categories no
-focused. A lens that lists the same places per hex as another lens says `"labels_from": "<lens id>"` and carries
-only its own `names`, in that lens's order; the map copies the other lens's `labels` when it loads (Spain's
-`crime_type` from `crime`). `null_label` (optional) is what the tooltip says for a null value instead of "No data" (Spain's main-category
-lens: "Nadie", nobody born there); `no_data` (optional, a list of cells) are the hexes whose null still reads "No data"
-(Spain's crops lens: Ceuta and Melilla, a statistical secret, are not "Casi sin cultivos"). `hide_empty` (optional, categorical lenses) leaves out of the legend the categories no
+(Spain's public finance lenses, `hacienda_irpf` and `hacienda_municipios`; the crops, irrigation and livestock
+lenses, `cultivos_comarcas`, `regadio_comarcas`, `ganaderia_comarcas` and `ganado_principal_comarcas`, one line per
+agricultural comarca). A lens that lists the same places per hex as another lens says `"labels_from": "<lens id>"` and
+carries only its own `names`, in that lens's order; the map copies the other lens's `labels` when it loads (Spain's
+`crime_type` from `crime`). `null_label` (optional) is what the tooltip says for a null value instead of "No data"
+(Spain's main-category lens: "Nadie", nobody born there); `no_data` (optional, a list of cells) are the hexes whose null
+still reads "No data" (Spain's crops lens: Ceuta and Melilla, a statistical secret, are not "Casi sin cultivos").
+`hide_empty` (optional, categorical lenses) leaves out of the legend the categories no
 hex has (the timeline's trades of a year).
 
 **Value display** (optional keys, any lens; absent = as before): `decimals` fixes the decimals of a `pct` value
@@ -318,14 +317,14 @@ Their interim files: `bdn_especies.json` = `{"period": [2013, 2018], "grid": "EE
 a `note` saying the split is modelled, and `null_label` «Casi sin cultivos» for a hex whose crops are under 5 % of its
 land, with `no_data` on the hexes of a secret comarca). Its 13 `categories` (`spain_crops.GROUPS`) carry `ha`, Spain's hectares of the group in the census, rounded (the land advisor's share bar, A48).
 A value is the index of the group with the most hectares in the hex after each comarca's hectares are shared among its
-hexes by CORINE points; `names` has one entry per agricultural comarca (in code order: «Campiña Alta (comarca agraria
-de Córdoba): olivar 88 %, cereales 4 %, viñedo 3 %», the census shares, or «secreto estadístico»), and `labels[cell]` =
-`[the hex's comarca]` on every land hex with one. `check(web_dir)` fails a missing lens, an index out of range, a
+hexes by CORINE points; its `places_from` file `cultivos_comarcas` has `names`, one per agricultural comarca (in code order:
+«Campiña Alta (comarca agraria de Córdoba): olivar 88 %, cereales 4 %, viñedo 3 %», the census shares, or «secreto
+estadístico»), and `labels[cell]` = `[the hex's comarca]` on every land hex with one. `check(web_dir)` fails a missing lens, an index out of range, a
 value off land, or a split that misses the anchors (olive leads in most of Jaén's hexes; 20 or more citrus hexes in
 Valencia and Castellón; a rice hex in Sevilla; forage leads in A Coruña).
 
 **Irrigation lens** (Spain, group `land`, DECISIONS E152): `irrigable`, `"format": "pct"`, `"decimals": 0`,
-`"unit_in_value": true`, percentile domain, `"labels_from": "crops"` with its own `names` («Mancha (comarca agraria de
+`"unit_in_value": true`, percentile domain, `places_from` `regadio_comarcas`: the crops lens's `labels` and its own `names` («Mancha (comarca agraria de
 Ciudad Real): 147.658 ha regables, 39 % de su SAU al aire libre; además, 86 ha de invernadero, fuera de la cifra»;
 the greenhouse clause only where the comarca has «2 SAU en invernadero»). A value is the comarca's irrigable area ÷
 (its «1 SAU al aire libre» − «1.5 Huertos para consumo propio») in whole percents, half up (0.19), so the name's % is
@@ -337,6 +336,26 @@ always round(value × 100); the same on every hex of the comarca; null on Ceuta 
 Vélez", "ha": {label: ha} | null, "irrigable": ha | null}}}`. A comarca's `ha` keeps only its non-zero labels; `null`
 is a statistical secret (Ceuta and Melilla). The labels are INE's, whole («1.2 Barbechos  (incluye…)» keeps its two
 spaces).
+**Livestock lenses** (Spain, `pipeline/build/spain_livestock.py`, DECISIONS E230, F94), in group `land`, source
+`ine_censo_agrario`, with the same `note` (census day, largest-parcel rule, why comarcas, what UGT measure) and
+`touch_details`. A hex takes the agricultural comarca of its municipality, which only decides its colour; Ceuta and
+Melilla, which INE hides, and a comarca with no UGT are null on both and `null_label` names them. Both carry `names` =
+one per comarca in code order, "Comarca agraria de Terra Chá (Lugo): bovino 86 %" and "Comarca agraria de Terra Chá
+(Lugo): bovino 86 % de las UGT" (English "Terra Chá agricultural comarca (Lugo): …"; just the place where the value is
+null, and no province where it has the comarca's name), with the `labels`, in their `places_from` files
+`ganaderia_comarcas` and `ganado_principal_comarcas`.
+
+| id | format | unit | higher_is | notes |
+|---|---|---|---|---|
+| `livestock` | `float`, `decimals` 1, `log` | unidades ganaderas (UGT) por km² / livestock units (LU) per km² | `neutral` | the comarca's UGT (six species) ÷ its area (`comarca_km2`: the SIANE polygons of its municipalities in the map's equal-area km); `national` = all the UGT shown ÷ the area of the comarcas with figures (32.9); `check` fails a negative or non-number value, a comarca with more than one value, and a Σ comarca value × comarca area more than 0.1 % away from the census's UGT |
+| `livestock_main` | `category` | species with the most LU in the comarca | `neutral` | 6 categories (`bovino`, `ovino`, `caprino`, `porcino`, `aves`, `conejas`), domain `[0, 5]`, a tie to the first; null with no UGT; `hide_empty`; `check` fails an index out of range and a hex whose category is not its comarca's |
+
+Its interim file: `ine_censo_agrario.json` = `{"comarca_of": {INE municipality code: comarca code}, "comarcas":
+{"0401": {"name": "Los Vélez", "livestock": {"bovino"|"ovino"|"caprino"|"porcino"|"aves"|"conejas"|"colmenas"|"equinos":
+{"holdings": int, "heads": int, "ugt": int}}}, "5101": {"name": "Ceuta", "livestock": null}}}` (vintage "Censo Agrario
+2020 (INE)"). `process()` fails if a comarca of `comarca_of` has no rows, a comarca lacks a species or is hidden only in
+part, there are fewer than 300 comarcas, or the comarcas of a species and measure add up to more than 0.1 % of the "Total
+Nacional" row plus 20 units away from it (and never more than one unit per comarca).
 
 **Spain's longevity lenses** (group `longevity`, right after `life`; `pipeline/build/spain_longevity.py`, DECISIONS
 E107–E108). The census counts (`ine_censo_edad`, INE table 65034) are pooled per hex before dividing: each municipality
@@ -1435,6 +1454,10 @@ pick of a horizon (`clima_futuro.json`, about 1.3 MB) and then one scenario-hori
 Not loaded by the map: `pipeline/play.py` makes the Unciv downloads and pages from it (docs/SPAIN.md, "Unciv").
 `{summary, map}`: `map` is the Unciv `TileMap` JSON, `summary` what is on it (`grid`, `terrain`, `resources`,
 `starts`…). Written with `write_web`, so its texts go in Spanish and `unciv.en.json` holds the English.
+
+`summary.horse_density` and `summary.cattle_density` are the census cut-offs (DECISIONS E61, E231),
+`horse_comarcas` and `cattle_comarcas` the comarcas that pass them (heads per km² of the comarca), `cattle_comarca_tiles`
+the cattle tiles those comarcas got, placed after every other resource on the tiles still free.
 
 `summary.fire_season` (`pipeline/build/spain_unciv_fire.py`, DECISIONS E95):
 

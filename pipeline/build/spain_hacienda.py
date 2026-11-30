@@ -33,7 +33,7 @@ from ..sources.es.aeat_irpf import FORAL
 from ..sources.es.conprel import AREAS, NON_FINANCIAL
 from ..sources.es.ine_daily import province_of
 from ..sources.es.provinces import PROVINCES, display_name
-from .lenses import _spread
+from .lenses import _spread, places_file
 from .spain_crime import hex_units
 from .spain_daily import SPREAD, by_municipality, listed_or_rest
 from .spain_national import national
@@ -235,11 +235,6 @@ def coverage_text(cov: dict[str, tuple[int, int]]) -> Text:
     return out + "."
 
 
-def places(names: list, labels: list) -> dict:
-    """A places_from file: the tooltip lines and, per hex, the indices of those its municipalities are in."""
-    return {"names": names, "labels": labels}
-
-
 def irpf_lenses(irpf: dict, names: dict[str, str], geoids: list[str], weights: list) -> tuple[list[dict], dict]:
     """The two IRPF lenses and their places_from file."""
     units = _units(irpf["municipalities"], irpf["rest_of_province"])
@@ -310,7 +305,7 @@ def irpf_lenses(irpf: dict, names: dict[str, str], geoids: list[str], weights: l
     ]
     for lens in lenses:
         lens["places_from"] = PLACES["irpf"]
-    return lenses, places([irpf_line(n, c) for n, c in named], hexes["labels"])
+    return lenses, places_file([irpf_line(n, c) for n, c in named], hexes["labels"])
 
 
 def municipal_lenses(conprel: dict, debt: dict, names: dict[str, str], pops_b: dict[str, int],
@@ -435,7 +430,7 @@ def municipal_lenses(conprel: dict, debt: dict, names: dict[str, str], pops_b: d
     for lens in lenses:
         lens["places_from"] = PLACES["municipal"]
         lens |= national(spain[lens["id"]], "source", 0)
-    return lenses, places(lines, hexes["labels"])
+    return lenses, places_file(lines, hexes["labels"])
 
 
 def build(padron: dict, geoids: list[str], weights: list) -> tuple[list[dict], dict[str, dict]]:
@@ -511,13 +506,14 @@ def hacienda_doc(padron: dict, geoids: list[str]) -> dict:
 
 
 def check(web_dir) -> list[tuple[str, str]]:
-    """The places_from files against the lenses that name from them (one line per name, a label per hex, indices in
-    range), and lenses.json within LENSES_GZIP_BUDGET. Nothing to check on a map without these lenses."""
+    """The places_from files (these and every other builder's) against the lenses that name from them (one line per
+    name, a label per hex, indices in range), and lenses.json within LENSES_GZIP_BUDGET. Nothing to check on a map
+    without such lenses."""
     web_dir = Path(web_dir)
     path = web_dir / "lenses.json"
     if not path.exists():
         return []
-    lenses = [l for l in json.loads(path.read_text())["lenses"] if l.get("places_from") in PLACES.values()]
+    lenses = [l for l in json.loads(path.read_text())["lenses"] if l.get("places_from")]
     if not lenses:
         return []
     out = []

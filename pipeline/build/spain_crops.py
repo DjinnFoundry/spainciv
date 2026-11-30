@@ -36,12 +36,16 @@ from ..countries import active
 from ..sources.es.censo_cultivos import SAU
 from ..sources.es.corine import CHAR, CLC, NO_DATA
 from ..sources.es.provinces import PROVINCES, display_name
+from .lenses import places_file
 from .spain_national import national
 from .world import hex_lattice
 from .world_inputs import raster_lookup
 
 SOURCES = ["ine_censo_cultivos", "ine_censo_agrario", "corine"]
 GROUP = "land"
+# The tooltip lines of the crops and irrigation lenses, one per comarca ({names, labels}, places_from): files the map
+# loads when the lens first opens, so lenses.json stays within its budget (spain_hacienda.LENSES_GZIP_BUDGET).
+FILES = ("cultivos_comarcas", "regadio_comarcas")
 MIN_SHARE = 0.05  # a hex whose crop hectares are under this share of its land reads "Hardly any crops"
 HA_PER_POINT = 100  # each lattice point stands for 1 km² = 100 ha
 CONSERVATION = 0.005  # allocated hectares of a comarca may differ from its census hectares by this share at most
@@ -255,8 +259,8 @@ def irrigable_name(code: str, comarca: dict) -> Text:
     return text
 
 
-def lenses(world: dict, proj, grid: HexGrid, laea=None) -> list[dict]:
-    """[crops, irrigable]. `laea` replaces EPSG:3035 in tests."""
+def lenses(world: dict, proj, grid: HexGrid, laea=None) -> tuple[list[dict], dict[str, dict]]:
+    """([crops, irrigable], their places_from files by name: FILES). `laea` replaces EPSG:3035 in tests."""
     census, agrario = load_interim("ine_censo_cultivos"), load_interim("ine_censo_agrario")
     check_labels(census["labels"])
     comarcas = census["comarcas"]
@@ -317,7 +321,7 @@ def lenses(world: dict, proj, grid: HexGrid, laea=None) -> list[dict]:
         "null_label": NULL_LABEL, "touch_details": True, "note": NOTE, "description": description,
         # The hexes of a secret comarca (Ceuta, Melilla) read "No data", not "Hardly any crops".
         "no_data": sorted(c for c, comarca in of_hex.items() if comarca in comarcas and not comarcas[comarca]["ha"]),
-        "values": values, "names": [crops_name(c, comarcas[c]) for c in codes], "labels": labels,
+        "values": values, "places_from": FILES[0],
     }
     spain_share = census["nation"]["irrigable"] / (census["nation"]["ha"][OPEN_AIR] - census["nation"]["ha"][GARDENS])
     irrigation = {
@@ -339,10 +343,12 @@ def lenses(world: dict, proj, grid: HexGrid, laea=None) -> list[dict]:
             "Huelva) are not in the figure: the tooltip gives their hectares apart. Ceuta and Melilla are statistical "
             "secrets.",
         ).format(spain=pct_text(spain_share)),
-        "values": irrigable, "names": [irrigable_name(c, comarcas[c]) for c in codes], "labels_from": "crops",
+        "values": irrigable, "places_from": FILES[1],
         **national(spain_share, "source", 2),  # whole percents, as the comarcas'
     }
-    return [crops, irrigation]
+    return [crops, irrigation], {
+        FILES[0]: places_file([crops_name(c, comarcas[c]) for c in codes], labels),
+        FILES[1]: places_file([irrigable_name(c, comarcas[c]) for c in codes], labels)}
 
 
 # check(): facts any reader can check against the census, by province code (INE).

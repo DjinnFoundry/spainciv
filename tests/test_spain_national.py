@@ -22,6 +22,7 @@ BASIS = {
     # the residents in Spain of the latest general election: the sum of the municipal rows (CERA left out)
     "participacion": "source", "fragmentacion": "source",
     "irrigable": "source",  # the Censo Agrario's national row
+    "livestock": "source",  # all the census's UGT ÷ the area of the comarcas with figures
     **dict.fromkeys(("forest", "farmland", "developed", "lynx", "bear", "wolf", "imperial_eagle", "bearded_vulture"),
                     "hexes"),
 }

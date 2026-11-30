@@ -464,6 +464,11 @@ class EnglishDataTest(unittest.TestCase):
         # the public finance lenses' tooltip lines open with the municipality's name as the Padrón writes it
         ("hacienda_irpf.json", ".names[]"): [re.compile(r"^.+?(?=: )")],
         ("hacienda_municipios.json", ".names[]"): [re.compile(r"^.+?(?=, € per inh\.)")],
+        # the crops, irrigation and livestock lenses' lines open with the agricultural comarca's name as INE writes it
+        **{(f, ".names[]"): [re.compile(r"^.+?(?= \(agricultural comarca)")]
+           for f in ("cultivos_comarcas.json", "regadio_comarcas.json")},
+        **{(f, ".names[]"): [re.compile(r"^.+?(?= agricultural comarca)")]
+           for f in ("ganaderia_comarcas.json", "ganado_principal_comarcas.json")},
     }
     # An id made from a name ("base-aerea-de-zaragoza-ea", military.json), never shown.
     SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)+$")

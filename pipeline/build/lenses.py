@@ -276,6 +276,12 @@ def _gaz_centre(gaz: dict, geoid: str):
     return (g["lon"], g["lat"], g["name"]) if g else None
 
 
+def places_file(names: list, labels: list) -> dict:
+    """A `places_from` data file (web/js/ui/lenses.js namesFrom): a lens's tooltip lines and, per hex, the indices of
+    the lines it shows; the map loads it when the lens first opens, so the lines stay out of lenses.json."""
+    return {"names": names, "labels": labels}
+
+
 def land_km2(grid: HexGrid, samples: list[int]) -> float:
     """The land a hex counts for density: its area times the share of its samples that hit a unit (all of it when none
     does, so a hex whose samples all miss still counts its centre)."""

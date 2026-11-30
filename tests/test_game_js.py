@@ -204,6 +204,7 @@ class CluesTest(unittest.TestCase):
                 out({ ids: clues.map((c) => c.id), titles: clues.map((c) => c.title), facts: clues.map((c) => c.facts.map(({ label, value }) => ({ label, value }))),
                       density: formatLensValue(L('density'), L('density').values[cell]),
                       lang: formatLensValue(L('languages'), L('languages').values[cell]),
+                      stock: { label: L('livestock_main').name, value: formatLensValue(L('livestock_main'), L('livestock_main').values[cell]) },
                       relief: w.tables.relief.find((r) => r.id === w.relief[cell]).name, elev: `${int(world.elev[cell])} m`,
                       initial: w.raw.states[w.raw.owner[cell]].name[0], person: people.find((p) => p.cell === cell),
                       fiesta: t('game.k.fiestas'), zone: t('game.zone.s'), seaLabel: t('game.f.sea'), sea: t('game.sea.100'),
@@ -214,6 +215,10 @@ class CluesTest(unittest.TestCase):
             flat = [f["value"] for clue in got["facts"] for f in clue]
             first = {f["label"]: f["value"] for f in got["facts"][0]}
             self.assertEqual(first[got["seaLabel"]], got["sea"])
+            # Clue 2 names the main livestock of the hex's comarca: Guadix's is poultry.
+            self.assertIn(got["stock"], got["facts"][1], lang)
+            self.assertEqual(got["stock"], {"es": {"label": "Ganado principal", "value": "Aves"},
+                                            "en": {"label": "Main livestock", "value": "Poultry"}}[lang])
             for v in (got["zone"], got["density"], got["lang"], got["relief"], got["elev"], f"«{got['initial']}»"):
                 self.assertIn(v, flat, lang)
             self.assertIn(got["person"]["name"], " ".join(f["value"] for f in got["facts"][5]))  # the most famous native, last

@@ -16,9 +16,12 @@ DESIGNATIONS below):
 * areas: the protected designations whose product is an Unciv resource (wine, citrus, saffron and paprika, beef, lamb,
   fish) or the mod's own Iberian pig (the four Iberian ham DOPs), each on the tile holding most of its area where it
   fits (a sea resource on the coast tile touching most of it); smaller areas first, so the large ones that overlap them
-  take another tile. Horses, wheat and cotton go to the agricultural comarcas densest in equines, in hectares of wheat
-  and in hectares of cotton (comarca_areas), the same way; Unciv lets cotton stand only on grassland and flood plains,
-  so most of its comarcas, on the plains of the Guadalquivir, get no tile.
+  take another tile.
+* census areas (comarca_areas, the agricultural comarcas densest per km² of the comarca's real area, the same way as
+  a designation): Wheat and Cotton by hectares of the crop, in their resource's turn after its designations; Horses
+  and Cattle by heads, after every other resource so they only take the tiles still free (place_census_areas). Unciv
+  lets cattle stand only on Grassland and cotton only on grassland and flood plains, so most of their comarcas (the
+  green north, the plains of the Guadalquivir) get no tile.
 No cheese or other ham: Unciv has no such resource. The map names the mod (MOD_NAME) because of the pig.
 
 Nations (COMMUNITY_NATIONS, CITY_STATES, nations()): the mod adds the 17 autonomous communities as civilizations and
@@ -45,6 +48,7 @@ from ..sources.es.ine_people import ages_from
 from ..sources.es.provinces import COMMUNITY_OF
 from . import spain_flags, unciv
 from . import spain_unciv_fire as fire
+from .spain_livestock import comarca_cells, comarca_km2
 from .spain_longevity import OLD_FROM, OLDEST_FROM, census_is_provisional, oldest_old_index
 from . import spain_wellbeing
 from .world import LAND
@@ -80,8 +84,11 @@ DEPOSITS = {"Hulla": "Coal", "Antracita": "Coal", "Lignito": "Coal", "Carbón": 
 # Resources Unciv allows on so few terrains that most deposits fall on none of them (uranium: forest, tundra, marsh;
 # aluminium: hill, desert, tundra, snow): they look for an allowed tile this many rings out (2 rings: up to ~50 km).
 RINGS = {"Uranium": 2, "Aluminum": 2}
-# Horses: the agricultural comarcas with at least HORSE_DENSITY times Spain's equines per km² (Censo Agrario 2020).
+# Horses and cattle: the agricultural comarcas with at least this many times Spain's equines or cattle per km²
+# (Censo Agrario 2020, over the comarca's area): the map would have 20 cattle tiles at 2 ×, 15 at 3 ×, 9 at 4 ×
+# (DECISIONS E231).
 HORSE_DENSITY = 4.0
+CATTLE_DENSITY = 3.0
 # Wheat and cotton: the agricultural comarcas with at least this many times Spain's hectares of the crop per km² (Censo
 # Agrario 2020, ine_censo_cultivos, its labels as INE writes them), the horses' rule (DECISIONS E154).
 CROP_RESOURCES = {"Wheat": (["1.1.1.1 Trigo blando y escanda", "1.1.1.2 Trigo duro"], 4.0),
@@ -201,29 +208,39 @@ def area_weights(grid: unciv.Grid, fine_centers, labels: list[list[int] | None],
     return out
 
 
-def comarca_areas(world: dict, grid: unciv.Grid, fine: HexGrid, comarca_of: dict[str, str], amounts: dict[str, float],
-                  times: float) -> dict[str, Counter]:
+def comarca_areas(world: dict, grid: unciv.Grid, fine: HexGrid, comarca_of: dict[str, str], km2: dict[str, float],
+                  amounts: dict[str, float], times: float) -> dict[str, Counter]:
     """The comarcas with `times` Spain's `amounts` (heads, hectares) per km² or more → Counter of Unciv tile → their fine
-    hexes, densest first. A comarca's area is its fine land hexes (each municipality's hexes belong to its comarca)."""
-    geoids = [c["geoid"] for c in world["counties"]]
-    cells: dict[str, list[int]] = defaultdict(list)
-    for c, county in enumerate(world["county"]):
-        if county >= 0 and (comarca := comarca_of.get(geoids[county])):
-            cells[comarca].append(c)
-    spain = sum(amounts.values()) / sum(len(v) for v in cells.values())
-    density = {c: v / len(cells[c]) for c, v in amounts.items() if v and cells.get(c)}
+    hexes, densest first. A comarca's area is its real one (`km2`, spain_livestock.comarca_km2); its hexes are its
+    municipalities' (comarca_cells). A comarca INE hides (Ceuta, Melilla) has no amount and counts as none."""
+    cells = comarca_cells([c["geoid"] for c in world["counties"]], world["county"], comarca_of)
+    spain = sum(amounts.values()) / sum(km2.values())
+    density = {c: v / km2[c] for c, v in amounts.items() if v and cells.get(c) and km2.get(c)}
     dense = sorted((c for c, d in density.items() if d >= times * spain), key=lambda c: (-density[c], c))
     tile_of = lambda cell: grid.locate(*fine.center(*fine.col_row(cell)))
     return {c: Counter(t for t in map(tile_of, cells[c]) if t >= 0) for c in dense}
 
 
-def horse_areas(world: dict, grid: unciv.Grid, fine: HexGrid, census: dict) -> dict[str, Counter]:
+def species_areas(world: dict, grid: unciv.Grid, fine: HexGrid, census: dict, km2: dict[str, float], species: str,
+                  times: float) -> dict[str, Counter]:
+    """The comarcas with `times` Spain's heads of `species` per km² or more (Censo Agrario 2020; comarca_areas)."""
+    heads = {c: v["livestock"][species]["heads"] for c, v in census["comarcas"].items() if v["livestock"]}
+    return comarca_areas(world, grid, fine, census["comarca_of"], km2, heads, times)
+
+
+def horse_areas(world: dict, grid: unciv.Grid, fine: HexGrid, census: dict, km2: dict[str, float]
+                ) -> dict[str, Counter]:
     """The comarcas with HORSE_DENSITY times Spain's equines per km² or more (comarca_areas)."""
-    heads = {c: v["heads"] for c, v in census["comarcas"].items() if v["heads"]}
-    return comarca_areas(world, grid, fine, census["comarca_of"], heads, HORSE_DENSITY)
+    return species_areas(world, grid, fine, census, km2, "equinos", HORSE_DENSITY)
 
 
-def crop_areas(world: dict, grid: unciv.Grid, fine: HexGrid, comarca_of: dict[str, str],
+def cattle_areas(world: dict, grid: unciv.Grid, fine: HexGrid, census: dict, km2: dict[str, float]
+                 ) -> dict[str, Counter]:
+    """The comarcas with CATTLE_DENSITY times Spain's cattle per km² or more (comarca_areas)."""
+    return species_areas(world, grid, fine, census, km2, "bovino", CATTLE_DENSITY)
+
+
+def crop_areas(world: dict, grid: unciv.Grid, fine: HexGrid, comarca_of: dict[str, str], km2: dict[str, float],
                crops: dict) -> dict[str, dict[str, Counter]]:
     """Each of CROP_RESOURCES → the comarcas with its times Spain's hectares of its labels per km² (comarca_areas). A
     comarca INE hides (Ceuta, Melilla) counts as none."""
@@ -233,8 +250,30 @@ def crop_areas(world: dict, grid: unciv.Grid, fine: HexGrid, comarca_of: dict[st
         if missing:
             raise RuntimeError(f"spain_unciv: {resource} labels not in the Censo Agrario table: {missing}")
         ha = {c: sum(v["ha"].get(l, 0.0) for l in labels) for c, v in crops["comarcas"].items() if v["ha"]}
-        out[resource] = comarca_areas(world, grid, fine, comarca_of, ha, times)
+        out[resource] = comarca_areas(world, grid, fine, comarca_of, km2, ha, times)
     return out
+
+
+def resource_areas(resource: str, by_designation: dict[int, str], weights: dict[int, Counter], names: list
+                   ) -> list[tuple[Counter, str]]:
+    """The designations `resource` goes to, smaller areas first, each with its name."""
+    designations = sorted((k for k, r in by_designation.items() if r == resource),
+                          key=lambda k: (sum(weights[k].values()), k))
+    return [(weights[k], names[k]) for k in designations]
+
+
+def place_census_areas(census_areas: dict[str, dict[str, Counter]], grid: unciv.Grid, tiles) -> tuple[Counter, Counter]:
+    """Each resource's census comarcas, densest first, on the tiles every point and designation left free: (placed,
+    not placed) by resource. A comarca density is coarser than a located deposit or a mapped designation, so it never
+    takes their tile."""
+    placed, unplaced = Counter(), Counter()
+    for resource, comarcas in census_areas.items():
+        for area in comarcas.values():
+            if area and unciv.place_in(resource, grid, tiles, area) >= 0:
+                placed[resource] += 1
+            else:
+                unplaced[resource] += 1
+    return placed, unplaced
 
 
 def place_points(resource: str, points: list[tuple[float, float]], grid: unciv.Grid, tiles) -> tuple[int, int]:
@@ -522,25 +561,30 @@ def build() -> None:
     by_designation = designation_resources(food["names"], families)
     weights = area_weights(grid, lambda c: fine.center(*fine.col_row(c)), food["labels"], set(by_designation))
     census = load_interim("ine_censo_agrario")
-    # The census areas of a resource, placed after its designations: they take the tiles the designations leave.
-    census_areas = {"Horses": horse_areas(world, grid, fine, census),
-                    **crop_areas(world, grid, fine, census["comarca_of"], load_interim("ine_censo_cultivos"))}
-
+    km2 = comarca_km2(load_interim("siane")["municipalities"], proj, census["comarca_of"])
+    # The crops' comarcas go in their resource's turn, after its designations (cotton, first of the luxuries, gets the
+    # marsh before the wine: E154); the livestock's after every other resource, on the tiles still free (E231).
+    crops = crop_areas(world, grid, fine, census["comarca_of"], km2, load_interim("ine_censo_cultivos"))
+    livestock = {"Horses": horse_areas(world, grid, fine, census, km2),
+                 "Cattle": cattle_areas(world, grid, fine, census, km2)}
     for resource in ORDER:
         done, missed = place_points(resource, points.get(resource, []), grid, tiles)
         placed[resource] += done
         unplaced[resource] += missed
-        designations = [k for k, r in by_designation.items() if r == resource]
-        areas = [(weights[k], food_names[k])  # smaller areas first
-                 for k in sorted(designations, key=lambda k: (sum(weights[k].values()), k))]
-        areas += [(area, None) for area in census_areas.get(resource, {}).values()]
-        for area, name in areas:
+        for area, name in resource_areas(resource, by_designation, weights, food_names):
             if area and unciv.place_in(resource, grid, tiles, area) >= 0:
                 placed[resource] += 1
             else:
                 unplaced[resource] += 1
-                if name:
-                    unplaced_names.append(name)
+                unplaced_names.append(name)
+        if resource in crops:
+            done, missed = place_census_areas({resource: crops[resource]}, grid, tiles)
+            placed.update(done)
+            unplaced.update(missed)
+    census_placed, census_unplaced = place_census_areas(livestock, grid, tiles)
+    placed.update(census_placed)
+    unplaced.update(census_unplaced)
+    census_areas = {**livestock, **crops}
 
     cities = load_web("cities.json")
     start_list = starts(grid, tiles, cities, world["country"]["capital_city"])
@@ -568,6 +612,8 @@ def build() -> None:
         "tile_km": TILE_KM, "horse_comarcas": len(census_areas["Horses"]), "horse_density": HORSE_DENSITY,
         "crop_resources": {r: {"times": times, "comarcas": len(census_areas[r])}
                            for r, (_, times) in CROP_RESOURCES.items()},
+        "cattle_density": CATTLE_DENSITY, "cattle_comarcas": len(census_areas["Cattle"]),
+        "cattle_comarca_tiles": census_placed["Cattle"],
         "grid": {"spacing": grid.spacing, "width": grid.width, "height": grid.height, "centre": list(grid.centre)},
         "tiles": len(tiles), "land_tiles": len(land), "national_land_tiles": sum(1 for t in land if t.national),
         "terrain": dict(sorted(Counter(t.base for t in tiles).items())),

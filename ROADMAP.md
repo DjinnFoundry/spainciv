@@ -9,9 +9,10 @@ decisiones que salgan van a `DECISIONS.md`.
 
 ## Mecánicas de SimGrammar que faltan (en curso, 2026-11-28)
 
-Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por mecánica, siete familias en paralelo (Población, Información, Economía y Gobierno ya están en `CHANGELOG.md`, y de Entorno la contaminación y el clima futuro):
+Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por mecánica, siete familias en paralelo (Población, Información, Economía y Gobierno ya están en `CHANGELOG.md`, de Entorno la contaminación y el clima futuro, y de Recursos los cultivos y la ganadería):
 
-- **Recursos:** cultivos (MAPA); ganadería (censo agrario); potencial renovable (viento y sol, IDAE).
+- **Recursos:** potencial renovable (viento y sol), en `feat/renovables`, a la espera de que David confirme las
+  condiciones de uso del Global Wind Atlas (F60 de esa rama).
 - **Logística:** tráfico (intensidad media diaria, Ministerio y DGT); cobertura de servicios (distancia al hospital).
 - **Entorno:** avisos de AEMET (sin clave de la API, y `opendata.aemet.es` no responde desde esta red); contagio (COVID
   por provincia, en `feat/contagio`, a la espera de que David decida la licencia, F70 de esa rama).

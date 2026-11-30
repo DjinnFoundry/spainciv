@@ -37,6 +37,8 @@ lists the public data behind the map.
   value per m² (by province), religious weddings (Spain has no religion census) and burnt area (EFFIS); public finance:
   income tax per return and as a share of gross income (AEAT), town hall spending, local taxes and debt per inhabitant
   (Ministerio de Hacienda); longevity: life
+  value per m² (by province), religious weddings (Spain has no religion census), burnt area (EFFIS), and livestock
+  units per km² and the main species by agricultural comarca (INE Censo Agrario 2020); longevity: life
   expectancy at birth and at 65, the oldest old (85+ among 65+), centenarians and longevity zones; heritage, museums, castles
   and bullrings (Wikidata), ancient peoples, languages, Blue Flag beaches; food denominations and regional dishes;
   famous people by birthplace (Wikidata), with a year control that shows who was alive;
