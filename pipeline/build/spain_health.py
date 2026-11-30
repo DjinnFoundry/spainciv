@@ -24,6 +24,7 @@ import json
 import re
 import statistics
 from collections import Counter
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..core.geo import lonlat_scale, ring_area
@@ -31,19 +32,24 @@ from ..core.lang import Num, Text, tr
 from ..core.store import interim_dir, load_interim, web_dir as store_web_dir
 from ..sources.es import health_places as hp
 from ..sources.es.names import title_es
+from ..sources.es import osrm_contraste as osrm
 from ..sources.es.sanidad import CNH_YEAR, stale
 from .spain_daily import SPREAD, share_text
 from .spain_longevity import held_units
 from .spain_transit import RAMP
 
-SOURCES = ["cnh_hospitales", "sanidad_urgencias", "osm_hospitales", "cartociudad_salud", "siane"]
+SOURCES = ["cnh_hospitales", "sanidad_urgencias", "osm_hospitales", "cartociudad_salud", "osrm_contraste", "siane"]
 LENS_IDS = ("hospital", "urgent_care")
 CUTS = {"hospital": (30, 60), "urgent_care": (15, 30)}  # minutes: conventions of the map
+# Colour scales fixed at round values (map conventions too): the legend's ticks fall on 0, 30 min, 1 h, 1,5 h, 2 h and
+# on 0, 5, 10, 15, 20 min, and the urgent care map is not stretched over the few far municipalities.
+DOMAINS = {"hospital": [0, 120], "urgent_care": [0, 20]}
 MAX_MIN = 300  # check: no municipality of Spain is five hours from a hospital by road
 FASTEST_KMH = 130  # check: no route beats the straight line at the motorway limit
 SNAP_S = 60  # check: and at FASTEST_KMH less this many seconds
 KTH_WARN = 0.05  # check: WARN when more municipalities than this find their best at the K-th candidate
 ALL_DAY = " · 24 h"
+ABBREVIATIONS = {"dra", "sra", "srta", "ntra", "hnas", "avda", "sto", "sta", "gral", "hosp", "univ", "fdez"}
 
 
 class MissingRoutes(RuntimeError):
@@ -56,17 +62,18 @@ def routes_index(rows: list[list]) -> dict[tuple, tuple | None]:
     return {(k := hp.pair(r[:2], r[2:4])): hp.route_value(k, r[4], r[5]) for r in rows}
 
 
-def municipal_best(origins: dict[str, tuple], places: list[tuple], routes: dict, k: int) -> dict[str, tuple | None]:
-    """{code: (seconds, metres, place, rank) or None} for every origin; raises MissingRoutes when the cache lacks a pair
-    the rules need."""
+def municipal_best(munis: hp.Municipalities, places: list[tuple], routes: dict, k: int,
+                   geocoded: dict) -> dict[str, hp.Best]:
+    """{code: health_places.Best} for every municipality; raises MissingRoutes when the cache lacks a pair or a
+    toponym the rules need."""
     out, missing = {}, 0
-    for code, o in origins.items():
-        best, need = hp.best_route(o, hp.candidates(o, places), places, routes, k)
-        missing += len(need)
+    for code in munis.codes:
+        best = hp.route_from(code, munis, places, routes, k, geocoded)
+        missing += len(best.missing) + bool(best.geocode)
         out[code] = best
     if missing:
-        raise MissingRoutes(f"{missing} routes are not in the cartociudad_salud cache (the destinations changed?): "
-                            "refetch cartociudad_salud, then process it")
+        raise MissingRoutes(f"{missing} routes or toponyms are not in the cartociudad_salud cache (the destinations "
+                            "changed?): refetch cartociudad_salud, then process it")
     return out
 
 
@@ -75,8 +82,12 @@ def minutes(seconds: float) -> int:
 
 
 def tidy(name: str) -> str:
-    """A catalogue name in title case with its commas set right ("Hospital Santa Barbara ,Complejo…" in the CNH)."""
-    return re.sub(r"\s*,\s*", ", ", " ".join(title_es(name or "").split())).strip(" ,")
+    """A catalogue name in title case with its commas set right ("Hospital Santa Barbara ,Complejo…" in the CNH) and
+    its periods made commas or dropped ("Hospital de León. Complejo Asistencial…" → "Hospital de León, Complejo…")."""
+    s = " ".join(title_es(name or "").split())
+    s = re.sub(r"(?<![\w.])([^\W\d_]{3,})\.(?=\s|$)",
+               lambda m: m.group(0) if m.group(1).lower() in ABBREVIATIONS else m.group(1) + ",", s)
+    return re.sub(r"\s*,\s*", ", ", s).strip(" ,")
 
 
 def hospital_name(h: dict, munis: dict[str, str]) -> str:
@@ -130,26 +141,45 @@ def cut_text(minutes_: int) -> str:
     return f"{minutes_}\u00a0min" if minutes_ < 60 else f"{minutes_ // 60}\u00a0h"
 
 
-def note(th: dict, year: int, kmh: float | None, extra: Text | str = "") -> Text:
+def comparison(lines: list[dict], example: tuple | None, example_name: str) -> Text | str:
+    """The note's sentence on how CartoCiudad's times compare with OSRM over OpenStreetMap (osrm_contraste, F69): the
+    sample's median ratio, how many of its routes run more than osrm.LONG times OSRM's, and the example's route when
+    the sample has it; "" without a sample."""
+    r = osrm.ratio(lines)
+    if r.median is None:
+        return ""
+    ex: Text | str = ""
+    hit = osrm.lookup(lines).get(example) if example else None
+    if hit and hit.get("s"):
+        ex = tr(", como la de {o}: {a} min hasta {d}, {b} con OSRM",
+                ", such as {o}'s: {a} min to {d}, {b} with OSRM").format(
+            o=EXAMPLE_ORIGIN, d=example_name, a=minutes(hit["cc"][1]), b=minutes(hit["s"]))
+    return tr(
+        "En {n} rutas de muestra, la mediana de esos tiempos es {m} veces la de OSRM sobre OpenStreetMap, pero {k} "
+        "pasan de 1,5 veces{ex}.",
+        "Over {n} sample routes those times are a median {m} times OSRM's over OpenStreetMap, but {k} are more than "
+        "1.5 times as long{ex}.").format(n=r.routes, m=Num(r.median, 2), k=r.long, ex=ex)
+
+
+def note(th: dict, year: int, compare: Text | str = "", extra: Text | str = "") -> Text:
     a, b = (cut_text(m) for m in th["minutes"])
     sa, sb = (share_text(s) for s in th["share"])
     return tr(
-        "El {sa} de los residentes (Padrón {year}, {na} personas) vive a más de {a} en coche y el {sb} ({nb}) a más "
-        "de {b}. Los umbrales son del mapa. Son tiempos sin tráfico según el servicio de rutas de CartoCiudad (IGN), "
-        "no medidos, y cada municipio cuenta desde su capital; la mitad de esas rutas va a menos de {kmh} km/h de "
-        "media. {extra}",
-        "{sa} of residents (Padrón {year}, {na} people) live more than {a} away by car and {sb} ({nb}) more than {b}. "
-        "The thresholds are the map's. Times are without traffic as estimated by the CartoCiudad routing service "
-        "(IGN), not measured, and each municipality counts from its capital; half of those routes average under "
-        "{kmh} km/h. {extra}",
-    ).format(sa=sa, sb=sb, a=a, b=b, na=th["people"][0], nb=th["people"][1], year=str(year), kmh=Num(kmh or 0, 0),
-             extra=extra).map(lambda s, _: s.strip())
+        "Desde la capital de cada municipio, en coche y sin tráfico: el {sa} de los residentes (Padrón {year}, {na} "
+        "personas) vive a más de {a} y el {sb} ({nb}) a más de {b}. Los umbrales son del mapa. Los tiempos son los del "
+        "servicio de rutas de CartoCiudad (IGN), no medidos. {compare} {extra}",
+        "From each municipality's capital, by car and without traffic: {sa} of residents (Padrón {year}, {na} people) "
+        "live more than {a} away and {sb} ({nb}) more than {b}. The thresholds are the map's. Times are the "
+        "CartoCiudad routing service's (IGN), not measured. {compare} {extra}",
+    ).format(sa=sa, sb=sb, a=a, b=b, na=th["people"][0], nb=th["people"][1], year=str(year), compare=compare,
+             extra=extra).map(lambda s, _: re.sub(r" {2,}", " ", s).strip())
 
 
 def lens_record(lens_id: str, values: list, names: list[str], labels: list, th: dict, stats: dict, text: dict) -> dict:
     return {
         "id": lens_id, "group": "life", "format": "duration", "scale": "linear", "higher_is": "bad", "ramp": RAMP,
-        "unit": tr("minutos en coche", "minutes by car"), "touch_details": True, "hour_ticks": True, **text,
+        "unit": tr("minutos en coche", "minutes by car"), "touch_details": True, "hour_ticks": True,
+        "domain": DOMAINS[lens_id], **text,
         "null_label": tr("El servicio de rutas no encuentra camino hasta un hospital",
                          "The routing service finds no way to a hospital"),
         "values": values, "names": names, "labels": labels, "thresholds": th, "stats": stats,
@@ -161,21 +191,54 @@ def median_kmh(best: dict[str, tuple | None]) -> float | None:
     return round(statistics.median(speeds), 1) if speeds else None
 
 
+@dataclass
+class Destinations:
+    """What the lenses are made of, from the interims (destinations()) or a test."""
+    hospitals: list[dict]  # placed (health_places.place_hospitals)
+    points: list[dict]  # placed (health_places.place_points)
+    routes: dict  # routes_index
+    geocoded: dict  # the geocoder cache, for the toponym origins
+    via_complex: int = 0  # CNH hospitals that took their complex's concierto
+    dropped: list[dict] = field(default_factory=list)  # urgent care points left out (health_places.Placing)
+    compared: list[dict] = field(default_factory=list)  # osrm_contraste routes
+
+
+EXAMPLE_ORIGIN = next(iter(osrm.EXAMPLES.values()))
+EXAMPLE_CODE = next(iter(osrm.EXAMPLES))
+HEX_NAME = tr("El destino que se nombra es el que tiene más cerca la mayoría de los vecinos del hexágono.",
+              "The destination named is the one most of the hex's residents have nearest.")
+
+
+def exceptions_text(hospitals: list[dict]) -> Text:
+    """The sentence on the cited exceptions among `hospitals` (health_places.PUBLIC_EXCEPTIONS, named as written
+    there) and the prison hospitals left out."""
+    names = [hp.PUBLIC_EXCEPTIONS[h["code"]].split(" (")[0] for h in hospitals if h["code"] in hp.PUBLIC_EXCEPTIONS]
+    prison = tr("No cuentan los hospitales penitenciarios.", "Prison hospitals do not count.")
+    if not names:
+        return prison
+    return tr("{n} cuenta aunque el catálogo lo da como privado sin concierto: su comunidad lo tiene en la red "
+              "pública. {p}", "{n} counts although the catalogue files it as private without concierto: its region "
+              "has it in the public network. {p}").format(n=tr(" y ".join(names), " and ".join(names)), p=prison)
+
+
 def assemble(geoids: list[str], weights: list, munis: hp.Municipalities, pops: dict[str, float], year: int,
-             hospitals: list[dict], points: list[dict], routes: dict, via_complex: int) -> list[dict]:
+             d: Destinations) -> list[dict]:
     """The two lenses from the placed destinations and the cached routes."""
+    hospitals, points = d.hospitals, d.points
     h_sites, h_at = hp.sites(hospitals)
     p_sites, p_at = hp.sites(points)
-    origins = {c: munis.centre[c] for c in munis.codes}
-    hb = municipal_best(origins, h_sites, routes, hp.K_HOSPITAL)
-    pb = municipal_best(origins, p_sites, routes, hp.K_URGENT) if p_sites else {c: None for c in origins}
+    hb_full = municipal_best(munis, h_sites, d.routes, hp.K_HOSPITAL, d.geocoded)
+    pb_full = municipal_best(munis, p_sites, d.routes, hp.K_URGENT, d.geocoded) if p_sites else \
+        {c: hp.Best(None, [], None, "capital", munis.centre[c]) for c in munis.codes}
+    hb = {c: b.route for c, b in hb_full.items()}
+    pb = {c: b.route for c, b in pb_full.items()}
     h_names = site_names(hospitals, h_at, lambda h: hospital_name(h, munis.name))
     p_names = site_names(points, p_at, lambda p: point_name(p, munis.name))
 
     hosp_min = {c: (minutes(b[0]) if b else None) for c, b in hb.items()}
     hosp_label = {c: b[2] for c, b in hb.items() if b}
     urg_min, urg_label, urg_best = {}, {}, {}
-    for c in origins:
+    for c in munis.codes:
         options = [(minutes(b[0]), kind, b) for kind, b in ((0, hb[c]), (1, pb[c])) if b]
         if not options:
             urg_min[c] = urg_best[c] = None
@@ -184,103 +247,133 @@ def assemble(geoids: list[str], weights: list, munis: hp.Municipalities, pops: d
         urg_min[c], urg_best[c] = m, b
         urg_label[c] = b[2] if kind == 0 else len(h_names) + b[2]
 
-    def stats(best: dict, k: int, placed: list[dict], values: dict) -> dict:
+    def stats(best: dict, full: dict, k: int, placed: list[dict], values: dict) -> dict:
         no_route = sorted(munis.name[c] for c, v in values.items() if v is None)
-        return {"placed": dict(Counter(d["placed"] for d in placed)), "origins": len(best),
+        return {"placed": dict(Counter(x["placed"] for x in placed)), "origins": len(best),
                 "kth": sum(1 for b in best.values() if b and b[3] == k - 1), "k": k, "no_route": no_route,
+                "toponym": sorted(munis.name[c] for c, b in full.items() if b.origin == "toponym"),
                 "median_kmh": median_kmh(best)}
+
+    ex = hb_full.get(EXAMPLE_CODE)
+    if ex and ex.route:
+        compare = comparison(d.compared, hp.pair(ex.start, h_sites[ex.route[2]]),
+                             tidy(hospitals[h_at[ex.route[2]][0]]["name"]))
+    else:
+        compare = comparison(d.compared, None, "")
 
     names, label_of = compact_names(h_names, hosp_label)
     th_h = shares(hosp_min, pops, CUTS["hospital"])
     hospital = lens_record(
         "hospital", hex_minutes(weights, geoids, hosp_min), names, hex_labels(weights, geoids, label_of), th_h,
-        {**stats(hb, hp.K_HOSPITAL, hospitals, hosp_min), "via_complex": via_complex}, {
+        {**stats(hb, hb_full, hp.K_HOSPITAL, hospitals, hosp_min), "via_complex": d.via_complex}, {
             "name": tr("Hospital", "Hospital"),
             "heading": tr("Hospital público más cercano", "Nearest public hospital"),
             "icon": "l-hospital", "emoji": "🏥", "source": "cnh_hospitales",
-            "also_sources": ["cartociudad_salud", "osm_hospitales"],
+            "also_sources": ["cartociudad_salud", "osm_hospitales", "osrm_contraste"],
             "description": tr(
                 "Minutos en coche desde la capital de cada municipio hasta el hospital general más cercano de la red "
                 "pública: los {n} hospitales generales del Catálogo Nacional de Hospitales {year} que dependen de un "
-                "organismo público o tienen concierto de red de utilización pública o sustitutorio. Los especializados, "
-                "los de media y larga estancia, los psiquiátricos y los privados con concierto parcial no cuentan. "
-                "Tiempo de la ruta por carretera más rápida a los {k} más cercanos en línea recta, según el servicio "
-                "de rutas de CartoCiudad (IGN), sin tráfico. Cada hospital está en su posición de OpenStreetMap, en la "
-                "de su dirección según el geocodificador de CartoCiudad o, si ninguno lo encuentra en su municipio, en "
-                "la capital del municipio. {spread}",
+                "organismo público o tienen concierto de red de utilización pública o sustitutorio. {exceptions} Los "
+                "especializados, los de media y larga estancia, los psiquiátricos y los privados con concierto parcial "
+                "no cuentan. Tiempo de la ruta por carretera más rápida a los {k} más cercanos en línea recta, según "
+                "el servicio de rutas de CartoCiudad (IGN), sin tráfico. Cada hospital está en su posición de "
+                "OpenStreetMap cuando su nombre coincide con el del catálogo en algo más que el nombre del pueblo; si "
+                "el catálogo lo pone en otro municipio que su nombre corrige, en la de OpenStreetMap de ese municipio; "
+                "si no, en la de su dirección según el geocodificador de CartoCiudad o, si ninguno lo encuentra en su "
+                "municipio, en la capital del municipio. Los colores van de 0 a 2 h; más allá, el color del final. "
+                "{spread} {hex}",
                 "Minutes by car from each municipality's capital to the nearest general hospital of the public "
                 "network: the {n} general hospitals of the Catálogo Nacional de Hospitales {year} that a public body "
-                "runs or that have a public-use network or substitute concierto. Specialised, long-stay and mental "
-                "health hospitals, and private ones with a partial concierto, do not count. Time of the fastest road "
-                "route to the {k} nearest in a straight line, as estimated by the CartoCiudad routing service (IGN), "
-                "without traffic. Each hospital is at its OpenStreetMap position, at its address as the CartoCiudad "
-                "geocoder finds it or, when neither finds it in its municipality, at the municipality's capital. "
-                "{spread}").format(n=len(hospitals), year=str(CNH_YEAR), k=hp.K_HOSPITAL, spread=SPREAD),
-            "note": note(th_h, year, median_kmh(hb)),
+                "runs or that have a public-use network or substitute concierto. {exceptions} Specialised, long-stay "
+                "and mental health hospitals, and private ones with a partial concierto, do not count. Time of the "
+                "fastest road route to the {k} nearest in a straight line, as estimated by the CartoCiudad routing "
+                "service (IGN), without traffic. Each hospital is at its OpenStreetMap position when its name matches "
+                "the catalogue's in more than the town's name; when the catalogue puts it in another municipality "
+                "that its name corrects, at the OpenStreetMap one of that municipality; otherwise at its address as "
+                "the CartoCiudad geocoder finds it or, when neither finds it in its municipality, at the "
+                "municipality's capital. Colours run from 0 to 2 h; beyond, the end colour. {spread} {hex}").format(
+                n=len(hospitals), year=str(CNH_YEAR), k=hp.K_HOSPITAL, spread=SPREAD, hex=HEX_NAME,
+                exceptions=exceptions_text(hospitals)),
+            "note": note(th_h, year, compare),
         })
 
     all_names = h_names + p_names
     names, label_of = compact_names(all_names, urg_label)
     th_u = shares(urg_min, pops, CUTS["urgent_care"])
-    all_day = sum(1 for p in points if p["all_day"])
+    count = {f: sum(1 for p in points if p.get(f)) for f in ("all_day", "nursing", "on_call")}
     urgent = lens_record(
         "urgent_care", hex_minutes(weights, geoids, urg_min), names, hex_labels(weights, geoids, label_of), th_u,
-        {**stats(pb, hp.K_URGENT, points, urg_min), "median_kmh": median_kmh(urg_best)}, {
+        {**stats(pb, pb_full, hp.K_URGENT, points, urg_min), "median_kmh": median_kmh(urg_best),
+         "dropped": len(d.dropped), **count}, {
             "name": tr("Urgencias", "Urgent care"),
             "heading": tr("Urgencias más cercanas", "Nearest urgent care"),
             "icon": "l-urgent-care", "emoji": "🚑", "source": "sanidad_urgencias",
-            "also_sources": ["cnh_hospitales", "cartociudad_salud"],
+            "also_sources": ["cnh_hospitales", "cartociudad_salud", "osrm_contraste"],
             "description": tr(
                 "Minutos en coche desde la capital de cada municipio hasta el punto de urgencias más cercano: uno de "
                 "los {n} puntos de atención urgente extrahospitalaria del catálogo del Ministerio de Sanidad (PAC, "
                 "SUAP, CAC, SAR, CUAP…; sin las guardias de sábado, que abren solo esas mañanas) o un hospital general "
-                "público de la lente Hospital, el que esté antes. Tiempo de la ruta por carretera más rápida a los {k} "
-                "puntos más cercanos en línea recta, según el servicio de rutas de CartoCiudad (IGN), sin tráfico; "
-                "cada punto está en su dirección según el geocodificador de CartoCiudad o, si no la encuentra en su "
-                "municipio, en la capital del municipio. {spread}",
+                "público de la lente Hospital, el que esté antes. El catálogo de hospitales no dice cuáles tienen "
+                "servicio de urgencias: aquí se cuenta que todos los generales públicos lo tienen. Tiempo de la ruta "
+                "por carretera más rápida a los {k} puntos más cercanos en línea recta, según el servicio de rutas de "
+                "CartoCiudad (IGN), sin tráfico. Cada punto está en su dirección según el geocodificador de "
+                "CartoCiudad; si no la encuentra, en el núcleo de población que da el catálogo, y en la capital del "
+                "municipio solo cuando ese núcleo es la capital. Un punto de otro núcleo que el geocodificador no "
+                "encuentra queda fuera. Los colores van de 0 a 20 min; más allá, el color del final. {spread} {hex}",
                 "Minutes by car from each municipality's capital to the nearest urgent care: one of the {n} "
                 "out-of-hours urgent care points of the Ministry of Health's catalogue (PAC, SUAP, CAC, SAR, "
                 "CUAP…; without the Saturday-morning ones) or a public general hospital of the Hospital lens, "
-                "whichever is closer. Time of the fastest road route to the {k} nearest points in a straight line, "
-                "as estimated by the CartoCiudad routing service (IGN), without traffic; each point is at its address "
-                "as the CartoCiudad geocoder finds it or, when it does not find it in its municipality, at the "
-                "municipality's capital. {spread}").format(n=len(points), k=hp.K_URGENT, spread=SPREAD),
-            "note": note(th_u, year, median_kmh(urg_best), tr(
-                "La mayoría de estos puntos abre solo por la tarde, de noche y en fin de semana: {a} de {n} dicen "
-                "24 horas, y llevan «24 h» en su nombre.",
-                "Most of these points open only evenings, nights and weekends: {a} of {n} say 24 hours, and carry "
-                "«24 h» in their name.").format(a=all_day, n=len(points))),
+                "whichever is closer. The hospital catalogue does not say which hospitals have an emergency "
+                "department: here every public general hospital is taken to have one. Time of the fastest road route "
+                "to the {k} nearest points in a straight line, as estimated by the CartoCiudad routing service (IGN), "
+                "without traffic. Each point is at its address as the CartoCiudad geocoder finds it; failing that, at "
+                "the population centre the catalogue gives, and at the municipality's capital only when that centre "
+                "is the capital. A point in another centre the geocoder does not find is left out. Colours run from "
+                "0 to 20 min; beyond, the end colour. {spread} {hex}").format(
+                n=len(points), k=hp.K_URGENT, spread=SPREAD, hex=HEX_NAME),
+            "note": note(th_u, year, compare, tr(
+                "La mayoría de estos puntos abre solo por la tarde, de noche y en fin de semana: {a} de {n} abren las "
+                "24 horas y llevan «24 h» en su nombre. {e} dan solo cuidados de enfermería y {c} tienen el médico "
+                "localizado, fuera del centro, parte del horario.{dropped}",
+                "Most of these points open only evenings, nights and weekends: {a} of {n} open round the clock and "
+                "carry «24 h» in their name. {e} give only nursing care and {c} have the doctor on call, away from "
+                "the centre, for part of their hours.{dropped}").format(
+                a=count["all_day"], n=len(points), e=count["nursing"], c=count["on_call"],
+                dropped=tr(" {d} puntos de un núcleo que el geocodificador no encuentra no cuentan.",
+                           " {d} points in a centre the geocoder does not find do not count.").format(d=len(d.dropped))
+                if d.dropped else "")),
         })
     urgent["null_label"] = tr("El servicio de rutas no encuentra camino hasta urgencias",
                               "The routing service finds no way to urgent care")
     return [hospital, urgent]
 
 
-def destinations(munis: hp.Municipalities) -> tuple[list[dict], list[dict], dict, int]:
-    """The placed hospitals and urgent care points, the cached routes and the CNH hospitals that took their complex's
-    concierto, from the interims."""
+def destinations(munis: hp.Municipalities) -> Destinations:
+    """The placed hospitals and urgent care points, the cached routes and geocoder answers, the CNH hospitals that took
+    their complex's concierto and the OSRM comparison, from the interims."""
     cnh = load_interim("cnh_hospitales")
     geo = load_interim("cartociudad_salud")
-    hospitals, _ = hp.place_hospitals(cnh["hospitals"], load_interim("osm_hospitales")["hospitals"], geo["geocoded"],
-                                      munis)
-    points, _ = hp.place_points(load_interim("sanidad_urgencias")["points"], geo["geocoded"], munis)
-    return hospitals, points, routes_index(geo["routes"]), cnh["via_complex"]
+    hospitals = hp.place_hospitals(cnh["hospitals"], load_interim("osm_hospitales")["hospitals"], geo["geocoded"],
+                                   munis)
+    points = hp.place_points(load_interim("sanidad_urgencias")["points"], geo["geocoded"], munis)
+    return Destinations(hospitals.placed, points.placed, routes_index(geo["routes"]), geo["geocoded"],
+                        cnh["via_complex"], points.dropped, load_interim("osrm_contraste")["routes"])
 
 
 def lenses(world: dict, weights: list, municipalities: list[dict], pops: list, year: int) -> list[dict]:
     """The Hospital and Urgent care lenses; `pops` is aligned with world["counties"] (the Padrón of `year`)."""
     munis = hp.Municipalities(municipalities)
     geoids = world["counties"]
-    hospitals, points, routes, via_complex = destinations(munis)
-    out = assemble(geoids, weights, munis, {g: p for g, p in zip(geoids, pops) if p is not None}, year, hospitals,
-                   points, routes, via_complex)
+    d = destinations(munis)
+    out = assemble(geoids, weights, munis, {g: p for g, p in zip(geoids, pops) if p is not None}, year, d)
     for lens in out:
         s = lens["stats"]
         print(f"    {lens['id']}: placed {s['placed']}, best at candidate {s['k']} for {s['kth']} of {s['origins']}, "
-              f"no route {len(s['no_route'])}, median {s['median_kmh']} km/h; beyond {lens['thresholds']['minutes']} "
-              f"min: {lens['thresholds']['people']} of {lens['thresholds']['residents']} residents")
-    big = [f"{munis.name[d['municipality']]} ({d['name'] if 'class' in d else d['centre']})"
-           for d in hospitals + points if d["placed"] == "capital" and area_km2(munis, d["municipality"]) > 100]
+              f"no route {len(s['no_route'])}, from a toponym {len(s['toponym'])}, median {s['median_kmh']} km/h; "
+              f"beyond {lens['thresholds']['minutes']} min: {lens['thresholds']['people']} of "
+              f"{lens['thresholds']['residents']} residents")
+    big = [f"{munis.name[x['municipality']]} ({x['name'] if 'class' in x else x['centre']})"
+           for x in d.hospitals + d.points if x["placed"] == "capital" and area_km2(munis, x["municipality"]) > 100]
     if big:
         print(f"    {len(big)} destinations at the capital of a municipality over 100 km²: {', '.join(big[:20])}"
               f"{' …' if len(big) > 20 else ''}")
@@ -321,8 +414,10 @@ def check_lenses(by_id: dict) -> list[tuple[str, str]]:
                     f"{lid}: {s['kth']} of {s['origins']} municipalities ({kth:.1%}) find their best at candidate "
                     f"{s['k']}{' (raise K)' if kth > KTH_WARN else ''}"))
         out.append(("NOTE", f"{lid}: {len(s['no_route'])} municipalities without a road route"
-                            f"{': ' + ', '.join(s['no_route'][:12]) if s['no_route'] else ''}; median implied speed "
-                            f"{s['median_kmh']} km/h"))
+                            f"{': ' + ', '.join(s['no_route'][:12]) if s['no_route'] else ''}; "
+                            f"{len(s.get('toponym', []))} routed from their toponym"
+                            f"{': ' + ', '.join(s['toponym'][:12]) if s.get('toponym') else ''}; median implied "
+                            f"speed {s['median_kmh']} km/h"))
     h, u = by_id["hospital"]["values"], by_id["urgent_care"]["values"]
     worse = [c for c, (a, b) in enumerate(zip(h, u)) if a is not None and b is not None and b > a]
     if worse:
@@ -361,10 +456,40 @@ def check_routes(rows: list[list], routes: dict) -> list[tuple[str, str]]:
 
 
 def check_places(munis: hp.Municipalities, placed: list[dict]) -> list[tuple[str, str]]:
+    """FAIL a destination more than OUTSIDE_KM outside its municipality; WARN two hospitals of different complexes at
+    one position (an OSM or geocoder answer taken twice), unless both fell back to the capital."""
     far = [f"{d.get('name') or d.get('centre')} ({d['municipality']}, {d['placed']})" for d in placed
            if munis.outside_km(d["municipality"], d["lonlat"]) > hp.OUTSIDE_KM]
-    return [("FAIL", f"{len(far)} destinations more than {hp.OUTSIDE_KM:g} km outside their municipality: {far[:4]}")] \
+    out = [("FAIL", f"{len(far)} destinations more than {hp.OUTSIDE_KM:g} km outside their municipality: {far[:4]}")] \
         if far else []
+    at: dict[tuple, list[dict]] = {}
+    for d in placed:
+        if "class" in d and d["placed"] != "capital":
+            at.setdefault(tuple(d["lonlat"]), []).append(d)
+    shared = [" + ".join(h["name"] for h in hs) for hs in at.values()
+              if len({h.get("complex") or h["code"] for h in hs}) > 1]
+    if shared:
+        out.append(("WARN", f"{len(shared)} positions hold hospitals of different complexes: {shared[:4]}"))
+    return out
+
+
+def check_left_out(munis: hp.Municipalities, d: Destinations, cnh: list[dict]) -> list[tuple[str, str]]:
+    """NOTE the general hospitals outside the public network that sit in a municipality more than CUTS' first
+    urgent care threshold from its public hospital: a reader may ask why they do not count."""
+    best = municipal_best(munis, hp.sites(d.hospitals)[0], d.routes, hp.K_HOSPITAL, d.geocoded)
+    far = [f"{h['name']} ({munis.name[h['municipality']]}, {minutes(b.route[0])} min)" for h in hp.left_out(cnh)
+           if (b := best.get(h["municipality"])) and b.route and minutes(b.route[0]) > CUTS["urgent_care"][0]]
+    return [("NOTE", f"{len(far)} general hospitals outside the public network sit in a municipality more than "
+                     f"{CUTS['urgent_care'][0]} min from a public one: {', '.join(far)}")] if far else []
+
+
+def check_dropped(dropped: list[dict]) -> list[tuple[str, str]]:
+    """NOTE the urgent care points left out: their locality is not the capital and the geocoder does not find it."""
+    if not dropped:
+        return []
+    listed = ", ".join(f"{p['centre']} ({p['locality']})" for p in dropped[:20])
+    return [("NOTE", f"{len(dropped)} urgent care points left out (locality not the capital, not found by the "
+                     f"geocoder): {listed}{' …' if len(dropped) > 20 else ''}")]
 
 
 def check(web_dir) -> list[tuple[str, str]]:
@@ -382,9 +507,10 @@ def check(web_dir) -> list[tuple[str, str]]:
     own = Path(web_dir).resolve() == store_web_dir().resolve()
     if own and all((interim_dir() / f"{n}.json").exists() for n in SOURCES):
         munis = hp.Municipalities(load_interim("siane")["municipalities"])
-        hospitals, points, routes, _ = destinations(munis)
-        out += check_routes(load_interim("cartociudad_salud")["routes"], routes) + check_places(munis,
-                                                                                             hospitals + points)
+        d = destinations(munis)
+        out += check_routes(load_interim("cartociudad_salud")["routes"], d.routes)
+        out += check_places(munis, d.hospitals + d.points) + check_dropped(d.dropped)
+        out += check_left_out(munis, d, load_interim("cnh_hospitales")["hospitals"])
     else:
         out.append(("NOTE", "coverage lenses: interims not at hand, routes and destinations not checked"))
     if not any(lv == "FAIL" for lv, _ in out):
