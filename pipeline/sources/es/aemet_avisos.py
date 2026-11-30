@@ -12,7 +12,9 @@ archive needs no key. The archive is pinned to END; moving it is one line and a 
 
 AEMET allows about 13 requests a minute on this endpoint, the ``sh/`` downloads included, and answers the next with
 HTTP 429 and no Retry-After: the source waits PACE_S between any two requests and WAIT_429_S after a 429.
-archivo/ventanas.json records each window as "tar" or "vacia" (empty), so offline runs know the empty ones.
+archivo/ventanas.json records each window as "tar" or "vacia" (empty), so offline runs know the empty ones. A window
+that ends less than RECENT_DAYS before the fetch and comes back empty is not recorded: AEMET may not have archived it
+yet, so the next fetch asks again and process refuses to run without it.
 """
 
 from __future__ import annotations
@@ -37,7 +39,7 @@ from ...core.source import Source, SourceInfo
 from ...core.store import atomic_write_text
 
 FIRST = date(2018, 6, 18)  # «datos desde 18/06/2018» (AEMET_OpenData_specification.json)
-END = date(2026, 11, 30)  # pinned last day of the archive
+END = date(2026, 11, 29)  # pinned last day of the archive: the last whole day before the fetch of 30-11-2026
 WINDOW_DAYS = 2  # the endpoint refuses longer windows («no puede ser superior a 2 dias»)
 PACE_S = 4.7  # seconds between any two requests (AEMET allows about 13 a minute)
 WAIT_429_S = 61  # AEMET's counter resets within a minute and sends no Retry-After
@@ -49,6 +51,7 @@ WINDOWS_FILE = "archivo/ventanas.json"
 META_FILE = "metadatos.json"
 FLUSH_EVERY = 20
 GAP_HOURS = 30  # AEMET issues at least twice a day: a longer silence between snapshots is a gap in the archive
+RECENT_DAYS = 3  # an empty answer for a window this close to the fetch date may be AEMET's archive lag
 AREA_TOLERANCE = 0.01  # a land zone's polygon area may not change more than 1 % across the archive
 
 CAP = {"c": "urn:oasis:names:tc:emergency:cap:1.2"}
@@ -132,6 +135,10 @@ def polygon(text: str) -> list[list[float]]:
     return out
 
 
+def _today() -> date:
+    return date.today()
+
+
 def area_km2(ring: list[list[float]]) -> float:
     """A lon/lat ring's area in km² (equirectangular at its mean latitude: enough to compare a zone with itself)."""
     import math
@@ -144,8 +151,8 @@ def area_km2(ring: list[list[float]]) -> float:
 
 
 def parse_cap(data: bytes) -> dict:
-    """One CAP file: {level, phen, phen_name, onset, expires, areas: [(zone, name, polygon text)]} from its es-ES info
-    (the first one)."""
+    """One CAP file: {level, phen, phen_name, onset, expires, areas: [(zone, name, [polygon text])]} from its es-ES info
+    (the first one). An area may have several polygons (an exclave, or islands): all are kept."""
     root = ET.fromstring(data)
     info = next((i for i in root.findall("c:info", CAP) if i.findtext("c:language", namespaces=CAP) == "es-ES"),
                 root.find("c:info", CAP))
@@ -157,7 +164,8 @@ def parse_cap(data: bytes) -> dict:
         for g in a.findall("c:geocode", CAP):
             if g.findtext("c:valueName", namespaces=CAP) == "AEMET-Meteoalerta zona":
                 zone = g.findtext("c:value", namespaces=CAP)
-        areas.append((zone, a.findtext("c:areaDesc", namespaces=CAP), a.findtext("c:polygon", namespaces=CAP)))
+        polys = [p.text for p in a.findall("c:polygon", CAP) if p.text and p.text.strip()]
+        areas.append((zone, a.findtext("c:areaDesc", namespaces=CAP), polys))
     return {"level": _param(info, "AEMET-Meteoalerta nivel"), "phen": phen, "phen_name": phen_name,
             "onset": datetime.fromisoformat(info.findtext("c:onset", namespaces=CAP)),
             "expires": datetime.fromisoformat(info.findtext("c:expires", namespaces=CAP)), "areas": areas}
@@ -168,21 +176,18 @@ def _green(name: str) -> bool:
     return "VV" in name.rsplit("_", 1)[-1]
 
 
-def issuances(path) -> list[tuple[datetime, list[tuple[str, bytes | None]]]]:
-    """One window's tar: [(issue time, [(CAP file name, bytes)])], in the tar's order."""
-    out = []
+def issuances(path, known=frozenset()):
+    """One window's tar, one issuance at a time: (issue time, [(CAP file name, bytes)]) in the tar's order. The bytes
+    of a name in `known` are not read (None): a name always holds the same bytes."""
     with tarfile.open(path) as outer:
-        for m in outer.getmembers():
+        for m in outer:
             if not m.isfile():
                 continue
             data = gzip.decompress(outer.extractfile(m).read())
-            caps = []
             with tarfile.open(fileobj=io.BytesIO(data)) as inner:
-                for im in inner.getmembers():
-                    if im.isfile():
-                        caps.append((im.name, inner.extractfile(im).read()))
-            out.append((snapshot_time(m.name), caps))
-    return out
+                caps = [(im.name, None if im.name in known else inner.extractfile(im).read())
+                        for im in inner.getmembers() if im.isfile()]
+            yield snapshot_time(m.name), caps
 
 
 class Archive:
@@ -203,11 +208,14 @@ class Archive:
         green = _green(name)
         cap = parse_cap(data)
         self.parsed += 1
-        for zone, desc, poly in cap["areas"]:
-            if zone and zone not in self.zones and poly:
-                self.zones[zone] = {"name": desc, "coastal": zone.endswith("C"), "polygon": polygon(poly)}
-            if zone and poly and green and not zone.endswith("C"):
-                self.areas.setdefault(zone, []).append(area_km2(polygon(poly)))
+        for zone, desc, polys in cap["areas"]:
+            if not zone or not polys:
+                continue
+            rings = [polygon(p) for p in polys]
+            if zone not in self.zones:
+                self.zones[zone] = {"name": desc, "coastal": zone.endswith("C"), "polygons": rings}
+            if green and not zone.endswith("C"):
+                self.areas.setdefault(zone, []).append(sum(area_km2(r) for r in rings))
         out = None
         if not green and cap["level"] in LEVELS and cap["phen"]:
             self.phen_names.setdefault(cap["phen"], cap["phen_name"])
@@ -256,11 +264,18 @@ def long_day(d: date) -> str:
     return f"{d.day} {calendar.month_name[d.month]} {d.year}"
 
 
-def gaps(times: list[datetime], hours: float = GAP_HOURS) -> list[dict]:
-    """Silences longer than `hours` between consecutive snapshots."""
+def archive_end(end: date) -> datetime:
+    """The end of the archive in UTC: midnight after `end`, mainland time."""
+    return datetime.combine(end + timedelta(days=1), datetime.min.time(), MADRID).astimezone(timezone.utc)
+
+
+def gaps(times: list[datetime], hours: float = GAP_HOURS, end: date | None = None) -> list[dict]:
+    """Silences longer than `hours` between consecutive snapshots, and from the last one to the end of `end` (when
+    given) — an archive that stops early has a gap at its tail."""
     times = sorted(times)
+    marks = times + ([archive_end(end)] if end and times and archive_end(end) > times[-1] else [])
     return [{"from": a.isoformat(), "to": b.isoformat(), "hours": round((b - a).total_seconds() / 3600, 1)}
-            for a, b in zip(times, times[1:]) if (b - a).total_seconds() > hours * 3600]
+            for a, b in zip(marks, marks[1:]) if (b - a).total_seconds() > hours * 3600]
 
 
 class AemetAvisos(Source):
@@ -318,7 +333,11 @@ class AemetAvisos(Source):
         done = 0
         try:
             for start, last in todo:
-                state[start.isoformat()] = self._fetch_window(start, last, key, force, meta_missing)
+                got = self._fetch_window(start, last, key, force, meta_missing)
+                if got == "pendiente":
+                    state.pop(start.isoformat(), None)
+                else:
+                    state[start.isoformat()] = got
                 meta_missing = meta_missing and not (self.raw_dir / META_FILE).exists()
                 done += 1
                 if done % FLUSH_EVERY == 0:
@@ -366,6 +385,9 @@ class AemetAvisos(Source):
             env = self._envelope(url, key)
             estado = env.get("estado")
             if estado == 404:
+                if last >= _today() - timedelta(days=RECENT_DAYS):  # maybe not archived yet: ask again next time
+                    print(f"      {start}: AEMET has nothing yet; not recorded as empty")
+                    return "pendiente"
                 return "vacia"
             if estado != 200 or not env.get("datos"):
                 raise RuntimeError(f"aemet_avisos: {url}: estado {estado} ({env.get('descripcion', '')})")
@@ -422,7 +444,7 @@ class AemetAvisos(Source):
         snapshots: dict[datetime, list[dict]] = {}
         tars = self.tars()
         for k, rel in enumerate(tars):
-            for sent, caps in issuances(self.raw_dir / rel):
+            for sent, caps in issuances(self.raw_dir / rel, archive.cache.keys()):
                 warns = [w for name, data in caps if (w := archive.read(name, data))]
                 snapshots.setdefault(sent, warns)
             if (k + 1) % 100 == 0:
@@ -443,7 +465,7 @@ class AemetAvisos(Source):
             "first_snapshot": times[0].isoformat(), "last_snapshot": times[-1].isoformat(), "end": END.isoformat(),
             "snapshots": len(times),
             "windows": {v: sum(1 for s in state.values() if s == v) for v in ("tar", "vacia")},
-            "gaps": gaps(times),
+            "gaps": gaps(times, end=END),
             "zones": dict(sorted(archive.zones.items())),
             "phenomena": dict(sorted(archive.phen_names.items())),
             "days": {z: {p: {"o": sorted(v["o"]), "r": sorted(v["r"])} for p, v in sorted(ph.items())}

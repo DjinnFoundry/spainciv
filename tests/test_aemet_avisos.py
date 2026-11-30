@@ -21,14 +21,14 @@ UTC = timezone.utc
 # ------------------------------------------------------------------ synthetic CAP archives
 
 def cap_xml(zone: str, level: str, phen: str, onset: str, expires: str, name: str = "Zona",
-            poly: str = "39.5,-0.4 39.6,-0.4 39.6,-0.3 39.5,-0.4") -> bytes:
+            poly: str = "39.5,-0.4 39.6,-0.4 39.6,-0.3 39.5,-0.4", extra: str = "") -> bytes:
     phen_name = {"PR": "Lluvias", "TO": "Tormentas", "VI": "Vientos", "CO": "Costeros"}.get(phen, phen)
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <alert xmlns="urn:oasis:names:tc:emergency:cap:1.2"><msgType>Alert</msgType>
 <info><language>es-ES</language><eventCode><valueName>AEMET-Meteoalerta fenomeno</valueName>
 <value>{phen};{phen_name}</value></eventCode><onset>{onset}</onset><expires>{expires}</expires>
 <parameter><valueName>AEMET-Meteoalerta nivel</valueName><value>{level}</value></parameter>
-<area><areaDesc>{name}</areaDesc><polygon>{poly}</polygon>
+<area><areaDesc>{name}</areaDesc><polygon>{poly}</polygon>{f"<polygon>{extra}</polygon>" if extra else ""}
 <geocode><valueName>AEMET-Meteoalerta zona</valueName><value>{zone}</value></geocode></area></info>
 <info><language>en-GB</language></info></alert>""".encode()
 
@@ -215,6 +215,18 @@ class FetchTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.run_fetch()
 
+    def test_an_empty_answer_for_a_recent_window_is_asked_again(self):
+        self.empty = {"2024-11-01"}
+        with mock.patch.object(A, "_today", return_value=date(2024, 11, 3)):
+            self.run_fetch()
+            self.assertNotIn("2024-11-01", self.src.read_windows())  # maybe not archived yet
+            self.calls.clear()
+            self.run_fetch()
+        self.assertIn(A.window_url(date(2024, 11, 1), date(2024, 11, 2)), self.calls)
+        with mock.patch.object(A, "_today", return_value=date(2024, 11, 30)):
+            self.run_fetch()
+        self.assertEqual(self.src.read_windows()["2024-11-01"], "vacia")
+
     def test_requests_are_paced(self):
         clock = [0.0]
         with mock.patch.object(A.time, "monotonic", side_effect=lambda: clock[0]):
@@ -299,6 +311,12 @@ class CountTest(unittest.TestCase):
         self.assertEqual(len(g), 1)
         self.assertEqual(g[0]["hours"], 36.0)
 
+    def test_an_archive_that_stops_before_its_end_has_a_gap_at_the_tail(self):
+        times = [t("2024-01-01T06:00:00+00:00"), t("2024-01-01T18:00:00+00:00")]
+        self.assertEqual(A.gaps(times, end=date(2024, 1, 1)), [])  # to midnight in Madrid: 5 h
+        tail = A.gaps(times, end=date(2024, 1, 3))
+        self.assertEqual(tail, [{"from": "2024-01-01T18:00:00+00:00", "to": "2024-01-03T23:00:00+00:00", "hours": 53.0}])
+
 
 class ArchiveTest(unittest.TestCase):
     def test_green_files_are_skipped_but_give_polygons_and_each_name_is_parsed_once(self):
@@ -312,10 +330,31 @@ class ArchiveTest(unittest.TestCase):
         w = arc.read("Z_CAP_C_LEMM_20240101_AFAZ774602PRPR.xml", orange)
         self.assertEqual((w["level"], w["phen"], w["zones"]), ("naranja", "PR", ["774602"]))
         self.assertEqual(arc.zones["774602"]["name"], "Litoral norte de Valencia")
-        self.assertEqual(arc.zones["774602"]["polygon"][0], [-0.4, 39.5])
+        self.assertEqual(arc.zones["774602"]["polygons"][0][0], [-0.4, 39.5])
         self.assertEqual(arc.phen_names, {"PR": "Lluvias"})
         arc.read("Z_CAP_C_LEMM_20240101_AFAZ774602PRPR.xml", b"not parsed again")
         self.assertEqual(arc.parsed, 3)
+
+
+    def test_every_polygon_of_an_area_is_kept_and_their_areas_summed(self):
+        arc = A.Archive()
+        one = "40.0,-1.0 40.0,-0.9 40.1,-0.9 40.0,-1.0"
+        two = "40.2,-1.4 40.2,-1.3 40.3,-1.3 40.2,-1.4"  # an exclave, like the Rincón de Ademuz
+        vv = cap_xml("774601", "verde", "", "2024-01-01T00:00:00+01:00", "2024-01-02T00:00:00+01:00", poly=one,
+                     extra=two)
+        arc.read("Z_CAP_C_LEMM_20240101_AFAZ7746VV.xml", vv)
+        rings = arc.zones["774601"]["polygons"]
+        self.assertEqual([r[0] for r in rings], [[-1.0, 40.0], [-1.4, 40.2]])
+        self.assertAlmostEqual(arc.areas["774601"][0], sum(A.area_km2(r) for r in rings))
+
+    def test_issuances_skip_the_bytes_of_known_names(self):
+        caps = [("a.xml", b"<a/>"), ("b.xml", b"<b/>")]
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "w.tar"
+            p.write_bytes(window_tar([("20240101060000", caps), ("20240101180000", caps)]))
+            got = list(A.issuances(p, {"a.xml"}))
+        self.assertEqual([s.hour for s, _ in got], [6, 18])
+        self.assertEqual(got[0][1], [("a.xml", None), ("b.xml", b"<b/>")])
 
 
 class ProcessTest(unittest.TestCase):
@@ -352,7 +391,9 @@ class ProcessTest(unittest.TestCase):
         self.assertEqual(out["days"]["774602"]["PR"]["r"], [date(2024, 10, 29).toordinal()])
         self.assertEqual(out["phenomena"], {"PR": "Lluvias"})
         self.assertEqual(out["_files"], ["archivo/2024-10-28.tar"])
-        self.assertEqual(out["gaps"], [])
+        # the last issuance is 18:00 UTC on the 29th and END is the 31st: the tail is a gap
+        self.assertEqual(out["gaps"], [{"from": "2024-10-29T18:00:00+00:00", "to": "2024-10-31T23:00:00+00:00",
+                                        "hours": 53.0}])
 
     def test_a_window_marked_tar_but_missing_fails(self):
         (self.raw / "aemet_avisos" / "archivo" / "2024-10-28.tar").unlink()
