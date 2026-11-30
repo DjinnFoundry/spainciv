@@ -17,9 +17,10 @@
 // compare/: the comparative legend (the hovered hex, the country's figure, by resident, a province), for a country whose
 //   page settings have `compare`.
 // migration/: the migration lenses (within Spain, from abroad, between provinces), for a country whose data has migration.json.
+// trabajo/: registered unemployment and affiliations month by month, for a country whose data has trabajo.json.
 const MODULES = ["./cityView/index.js", "./advisors/index.js", "./layers/index.js", "./lang/index.js", "./game/index.js", "./fiestas/index.js",
   "./sun/index.js", "./clima/index.js", "./explore/index.js", "./embalses/index.js", "./transit/index.js", "./timeline/index.js",
-  "./migration/index.js", "./proyecciones/index.js", "./novedades/index.js", "./compare/index.js"];
+  "./migration/index.js", "./proyecciones/index.js", "./novedades/index.js", "./compare/index.js", "./trabajo/index.js"];
 
 export async function installExtensions(app, list = MODULES) {
   const loads = list.map((spec) => import(spec).then((m) => ({ m }), (err) => ({ err })));

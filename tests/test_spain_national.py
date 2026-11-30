@@ -18,14 +18,15 @@ BASIS = {
     "commuters": "source", "religious_weddings": "source", "life_expectancy": "source", "life_expectancy_65": "source",
     "oldest_old": "source", "centenarians": "source", "crime": "source", "tourist_homes": "source", "bars": "source",
     "municipal_spending": "source", "municipal_taxes": "source", "municipal_debt": "source",
+    "registered_unemployment": "source", "affiliates": "source", "wage_share": "source",
     **dict.fromkeys(("forest", "farmland", "developed", "lynx", "bear", "wolf", "imperial_eagle", "bearded_vulture"),
                     "hexes"),
 }
 # A mean per hex of a count depends on the hex's size; the party index is not 1 for Spain by definition.
 WITHOUT = ("heritage", "museums", "food", "dishes", "beaches", "fiestas", "castles", "bullrings", "great_people",
            "wildfires", "party",
-           # The AEAT's IRPF statistics cover the common tax regime only: no figure for the whole of Spain.
-           "irpf", "irpf_share")
+           # The AEAT's IRPF and wage statistics cover the common tax regime only: no figure for the whole of Spain.
+           "irpf", "irpf_share", "wage")
 
 
 def interim(name: str) -> dict:

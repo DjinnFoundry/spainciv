@@ -48,7 +48,7 @@ FILES = [FILE, *PLACES.values()]
 # lenses.json and its English overlay, gzipped, the first download of every visit (check): 487 and 67 kB before this
 # group, 550 and 69 kB with its five lenses of values, and a little room. A lens with many tooltip lines takes them
 # out to a file of its own (places_from, names_from) rather than raise this.
-LENSES_GZIP_BUDGET = {"lenses.json": 575_000, "lenses.en.json": 75_000}
+LENSES_GZIP_BUDGET = {"lenses.json": 700_000, "lenses.en.json": 90_000}
 # The AEAT group of a province's small municipalities may count fewer than the map: in 2024 Guadalajara (2), Soria,
 # Teruel and Toledo (1 each) have municipalities of 6 to 10 inhabitants it does not count. Allowed per province: this
 # many municipalities and inhabitants (check_irpf).

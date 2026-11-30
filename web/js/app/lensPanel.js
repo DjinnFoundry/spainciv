@@ -17,7 +17,8 @@
 //   panelKey()                     a colour key for the panel, shown on phones only: there the dock is a bottom
 //                                  sheet that covers the lens legend
 // A link that names one of the lenses (#lens=<id>) opens it: the hash's lens key was read before the extension added
-// the lens. `leaving` keeps the mode's own lens change from re-entering it.
+// the lens, or, for a lens of lenses.json, already made it the active one without a "lens" event the panel could hear.
+// `leaving` keeps the mode's own lens change from re-entering it.
 import { esc } from "../format.js";
 import { categoryColor, categoryCounts, formatLensTick, isCategorical, shownCategories } from "../ui/lenses.js";
 
@@ -92,7 +93,9 @@ export function lensPanel(app, lensOrLenses, { mode, width = 360, label, open, c
   // In a microtask, so the caller has its panel (and its own hash keys registered) before the panel opens.
   queueMicrotask(() => {
     const linked = lenses.find((l) => l.id === app.hash.value("lens"));
-    if (linked) app.setLens(linked);
+    if (!linked) return;
+    if (linked !== app.state.lens) app.setLens(linked);
+    else if (app.mode !== mode) app.setMode(mode);
   });
 
   return {

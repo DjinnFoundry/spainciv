@@ -15,5 +15,6 @@ import migration from "./es/migration.js";
 import proyecciones from "./es/proyecciones.js";
 import novedades from "./es/novedades.js";
 import compare from "./es/compare.js";
+import trabajo from "./es/trabajo.js";
 
-export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...transit, ...timeline, ...migration, ...proyecciones, ...novedades, ...compare };
+export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...transit, ...timeline, ...migration, ...proyecciones, ...novedades, ...compare, ...trabajo };

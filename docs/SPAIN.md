@@ -120,6 +120,16 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `bdn_especies` | MITECO, Banco de Datos de la Naturaleza: Habitats Directive art. 17 and Birds Directive art. 12 reports 2013-2018, species on the EEA 10 km grid (ETRS89-LAEA); only the .dbf is read, from the zip | Public-sector information, reuse citing the source (Ley 37/2007) | Wildlife lenses (lynx, brown bear, wolf, Spanish imperial eagle, bearded vulture): share of each hex inside the reported squares |
 | `miteco_censos_fauna` | MITECO: Iberian lynx census 2025 and wolf census 2021-2024, with the wolf's 2019-2024 distribution (PDF; figures transcribed in `censos_fauna.py`, pinned by SHA256) | Public-sector information, reuse citing the source (Ley 37/2007) | The census sentence of the lynx and wolf lenses |
 | `ine_censo_agrario` | INE Censo Agrario 2020, tables 51175 (equine heads by agricultural comarca) and 75479 (each municipality's comarca) | CC BY 4.0, citing INE | Horses of the Unciv map: the comarcas with at least 4 times Spain's equines per km² |
+| `sepe_paro` | SEPE open data, registered unemployment by municipality: a CSV a year since 2006; 2013 from the dataset's two half-year workbooks (its CSV stops in April), December 2020 from SEPE's monthly statistics by municipality | SEPE legal notice (RD 1495/2011): reuse citing «Origen de los datos: SEPE» and the update date | Registered unemployment lens, month by month (E141, F85) |
+| `ss_afiliados_municipios` | Seguridad Social, affiliations by municipality on the last day of each month since 2006: a workbook a month, found by reading the four index pages | datos.gob.es general conditions: reuse citing «Origen de los datos: Seguridad Social» | Affiliations lens, month by month (E141, F86) |
+| `ine_padron_edad` | INE table 33570 (Padrón by sex, municipality and five-year age group, 1 January 2003–2022), read in a stream (about 700 MB) | CC BY 4.0, citing INE | Residents aged 15–64, the denominator of the two monthly lenses until 2020 (E141, F87); from 2021, `ine_censo_edad` |
+| `ine_adrh_fuentes` | INE ADRH table 30825 (gross income by source, 2015–2024), municipal rows | CC BY 4.0, citing INE | Wage share lens (E142, F88), with the gross income per person of `ine_adrh` |
+| `aeat_mercado_trabajo` | AEAT, Mercado de trabajo y pensiones en las fuentes tributarias, 2025 edition: wage earners, wages and mean wage by province of residence (HTML table) | AEAT reuse without specific conditions (RD 1495/2011 art. 8.1), citing the Agencia Tributaria | Mean wage lens; no figure for the foral territories (E142, F89) |
+
+The two monthly sources gain a month every month: `fetch sepe_paro --country es --force` (the current year's CSV) and
+`fetch ss_afiliados_municipios --country es --force` (the index pages; each new workbook downloads once), then
+`process` both and `build --country es`. Old municipality codes in either source go through
+`pipeline/sources/es/data/municipios_cambios.csv` (E144): a new code with figures stops the build until it has a row.
 
 Each source's exact files, URLs and checksums are in `sources.json` (the Almanac).
 

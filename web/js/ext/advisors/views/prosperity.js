@@ -146,6 +146,15 @@ export function mount(ctx) {
   const uHost = document.createElement("div");
   let uLevel = "states";
   segmented(uBody, { label: t("adv.areas"), value: uLevel, options: [{ value: "states", label: states.label }, { value: "metros", label: t("adv.largeMetros") }], onChange: (v) => { uLevel = v; drawU(); } });
+  // The monthly labour lenses of a map that has them (Spain: web/js/ext/trabajo).
+  const uLenses = [["registered_unemployment", "trabajo.adv.paro"], ["affiliates", "trabajo.adv.affiliates"]]
+    .map(([id, key]) => lensButton(app, id, t(key))).filter(Boolean);
+  if (uLenses.length) {
+    const uCtl = document.createElement("div");
+    uCtl.className = "adv-row";
+    uCtl.append(...uLenses);
+    uBody.appendChild(uCtl);
+  }
   uBody.appendChild(uHost);
   function drawU() {
     uHost.innerHTML = "";
