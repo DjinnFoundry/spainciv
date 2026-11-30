@@ -98,11 +98,13 @@ RESOURCES = {
     "Wine": ("Luxury", {"Grassland", "Plains"}, 0),
     "Citrus": ("Luxury", {"Jungle", "Forest", "Flood plains"}, 0),
     "Spices": ("Luxury", {"Jungle", "Forest", "Marsh"}, 0),
+    "Cotton": ("Luxury", {"Grassland", "Flood plains"}, 0),
     "Cattle": ("Bonus", {"Grassland"}, 0),
     "Sheep": ("Bonus", {"Hill"}, 0),
     "Fish": ("Bonus", {"Coast"}, 0),
     "Stone": ("Bonus", {"Grassland", "Desert", "Tundra"}, 0),
     "Bananas": ("Bonus", {"Jungle"}, 0),
+    "Wheat": ("Bonus", {"Plains", "Flood plains", "Desert"}, 0),
 }
 # Eras.json, in order.
 ERAS = ("Ancient era", "Classical era", "Medieval era", "Renaissance era", "Industrial era", "Modern era", "Atomic era",

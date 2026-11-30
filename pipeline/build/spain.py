@@ -53,7 +53,7 @@ from . import spain_hacienda
 from . import spain_wellbeing
 from .spain_people import REQUIRES as PEOPLE_REQUIRES, people_lenses
 from .spain_fiesta import FIESTA_FILE, FIESTA_REQUIRES, fiesta_lenses
-from . import spain_beaches, spain_fauna, spain_land, spain_personajes, spain_trabajo
+from . import spain_beaches, spain_crops, spain_fauna, spain_land, spain_personajes, spain_trabajo
 from . import spain_elecciones
 from .spain_food import food_lens
 from .spain_named import named_counts, shore_cell
@@ -65,7 +65,7 @@ from .yields import YIELDS
 
 REQUIRES = ["_world", "siane", "audes", "ine_padron", "ine_pib", "ine_adrh", "ine_censo_ocupados", "ine_censo_actividad",
             "ine_imasd", "serpavi", "wikidata_es", "calidad_diferenciada", "pleiades_iberia", "lenguas_es",
-            "gastronomia_es"] + spain_beaches.REQUIRES + spain_daily.SOURCES + spain_longevity.SOURCES + spain_crime.SOURCES + spain_hacienda.SOURCES + spain_fauna.SOURCES + PEOPLE_REQUIRES + FIESTA_REQUIRES + spain_personajes.REQUIRES + spain_trabajo.SOURCES + spain_land.SOURCES + spain_elecciones.SOURCES + spain_wellbeing.SOURCES
+            "gastronomia_es"] + spain_beaches.REQUIRES + spain_daily.SOURCES + spain_longevity.SOURCES + spain_crime.SOURCES + spain_hacienda.SOURCES + spain_fauna.SOURCES + spain_crops.SOURCES + PEOPLE_REQUIRES + FIESTA_REQUIRES + spain_personajes.REQUIRES + spain_trabajo.SOURCES + spain_land.SOURCES + spain_elecciones.SOURCES + spain_wellbeing.SOURCES
 PRODUCES = ["cities.json", "nation.json", "states.json", "lenses.json", f"{spain_personajes.FILE}.json",
             f"{FIESTA_FILE}.json", f"{spain_habitantes.FILE}.json", *(f"{f}.json" for f in spain_hacienda.FILES)] + spain_trabajo.PRODUCES + spain_elecciones.PRODUCES
 COUNTRIES = ("es",)
@@ -753,6 +753,7 @@ def build() -> None:
     lenses += hacienda_lenses
     lenses += spain_fauna.lenses(world, proj, grid, lau["municipalities"])
     lenses += spain_wellbeing.lenses(world)
+    lenses += spain_crops.lenses(world, proj, grid)
     great, people_doc = spain_personajes.great_people(world, proj, grid, lau["municipalities"])
     lenses += great
     work_lenses, work_files = spain_trabajo.lenses(world, weights, pops)

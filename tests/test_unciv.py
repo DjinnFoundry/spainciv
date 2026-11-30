@@ -410,7 +410,8 @@ class DesignationsTest(unittest.TestCase):
 
     def test_every_resource_has_a_place_in_the_order_and_texts_in_both_languages(self):
         used = set(spain_unciv.DESIGNATIONS.values()) | set(spain_unciv.FAMILIES.values()) | set(spain_unciv.SUBSTANCES.values()) \
-            | set(spain_unciv.MINE_TYPES.values()) | set(spain_unciv.DEPOSITS.values()) | {"Horses"}
+            | set(spain_unciv.MINE_TYPES.values()) | set(spain_unciv.DEPOSITS.values()) | {"Horses"} \
+            | set(spain_unciv.CROP_RESOURCES)
         self.assertEqual(used, set(spain_unciv.ORDER))
         self.assertTrue(used <= set(unciv.RESOURCES))
         texts = json.loads((play.TEMPLATES / "unciv-resources.json").read_text(encoding="utf-8"))
@@ -418,6 +419,10 @@ class DesignationsTest(unittest.TestCase):
             self.assertEqual(set(texts[lang]), set(unciv.RESOURCES), lang)
             self.assertTrue(all(len(v) == 3 for v in texts[lang].values()), lang)  # name, source, word in a sentence
         self.assertEqual(texts["en"]["Horses"][2], "horse")  # "the map's 19 horse tiles"
+        for lang in ("es", "en"):  # the crop resources' sources take their numbers from the summary
+            for r in spain_unciv.CROP_RESOURCES:
+                self.assertIn(f"${r.lower()}_density", texts[lang][r][1], (lang, r))
+                self.assertIn(f"${r.lower()}_comarcas", texts[lang][r][1], (lang, r))
         self.assertTrue(set(unciv.REVEALED_BY) <= {r for r, (kind, _, _) in unciv.RESOURCES.items() if kind == "Strategic"})
 
     def test_the_iberian_ham_dops_give_the_mod_pig(self):
@@ -443,6 +448,71 @@ class HorseTest(unittest.TestCase):
             areas = spain_unciv.horse_areas(world, grid, fine, census)
         self.assertEqual(list(areas), ["0101"])
         self.assertEqual(sum(areas["0101"].values()), 2)
+
+
+class CropResourceTest(unittest.TestCase):
+    """Wheat and cotton on the comarcas densest in hectares of the crop (comarca_areas), like the horses."""
+
+    def setUp(self):
+        # Three comarcas of two municipalities' hexes each.
+        self.world = fine_world(cols=8, rows=6)
+        self.world["counties"] = [{"geoid": "01001"}, {"geoid": "01002"}, {"geoid": "01003"}]
+        self.world["county"] = [-1] * len(self.world["owner"])
+        self.world["county"][:2], self.world["county"][2:4], self.world["county"][4:6] = [0, 0], [1, 1], [2, 2]
+        self.comarca_of = {"01001": "0101", "01002": "0102", "01003": "0103"}
+        self.fine = HexGrid(**self.world["grid"])
+        self.grid = unciv.Grid.covering(self.fine, 25.0)
+
+    def crops(self, ha_a: dict, ha_b: dict):
+        labels = ["1.1.1.1 Trigo blando y escanda", "1.1.1.2 Trigo duro", "1.1.5.1.1 Algodón", "1.3.7 Olivar"]
+        return {"labels": labels, "comarcas": {"0101": {"name": "A", "ha": ha_a}, "0102": {"name": "B", "ha": ha_b},
+                                                "0103": {"name": "Ceuta", "ha": None}}}
+
+    def test_wheat_adds_soft_and_durum_and_takes_only_the_dense_comarcas(self):
+        # A: 900 + 300 ha of wheat on 2 hexes; B: 100 ha on 2. Spain: 1,300 ha on 6 hexes (the secret one counts as
+        # land with none), 216.7 a hex; A has 600 a hex, 2.8 times.
+        crops = self.crops({"1.1.1.1 Trigo blando y escanda": 900, "1.1.1.2 Trigo duro": 300, "1.3.7 Olivar": 5000},
+                           {"1.1.1.1 Trigo blando y escanda": 100})
+        with mock.patch.dict(spain_unciv.CROP_RESOURCES, {"Wheat": (spain_unciv.CROP_RESOURCES["Wheat"][0], 2.5)}):
+            areas = spain_unciv.crop_areas(self.world, self.grid, self.fine, self.comarca_of, crops)
+        self.assertEqual(list(areas["Wheat"]), ["0101"])
+        self.assertEqual(sum(areas["Wheat"]["0101"].values()), 2)
+        self.assertEqual(areas["Cotton"], {})  # no cotton anywhere: no comarca, no division by zero
+        areas = spain_unciv.crop_areas(self.world, self.grid, self.fine, self.comarca_of, crops)
+        self.assertEqual(list(areas["Wheat"]), [])  # 2.8 times is under the 4 times of CROP_RESOURCES
+
+    def test_densest_first(self):
+        crops = self.crops({"1.1.5.1.1 Algodón": 10}, {"1.1.5.1.1 Algodón": 20})
+        with mock.patch.dict(spain_unciv.CROP_RESOURCES, {"Cotton": (["1.1.5.1.1 Algodón"], 1.0)}):
+            areas = spain_unciv.crop_areas(self.world, self.grid, self.fine, self.comarca_of, crops)
+        self.assertEqual(list(areas["Cotton"]), ["0102", "0101"])
+
+    def test_a_label_missing_from_the_census_fails(self):
+        crops = self.crops({}, {})
+        crops["labels"].remove("1.1.1.2 Trigo duro")
+        with self.assertRaises(RuntimeError):
+            spain_unciv.crop_areas(self.world, self.grid, self.fine, self.comarca_of, crops)
+
+    def test_the_horses_go_through_the_same_rule(self):
+        census = {"comarca_of": self.comarca_of, "comarcas": {"0101": {"name": "A", "heads": 10},
+                                                              "0102": {"name": "B", "heads": 0},
+                                                              "0103": {"name": "C", "heads": 1}}}
+        heads = {"0101": 10, "0103": 1}
+        with mock.patch.object(spain_unciv, "HORSE_DENSITY", 1.5):
+            self.assertEqual(spain_unciv.horse_areas(self.world, self.grid, self.fine, census),
+                             spain_unciv.comarca_areas(self.world, self.grid, self.fine, self.comarca_of, heads, 1.5))
+
+    def test_the_map_has_wheat_and_cotton_on_their_terrains(self):
+        unciv_json = ES.web_data_dir / "unciv.json"
+        if not unciv_json.exists():
+            self.skipTest("no unciv.json: run the build")
+        summary = json.loads(unciv_json.read_text(encoding="utf-8"))["summary"]
+        for r, (_, times) in spain_unciv.CROP_RESOURCES.items():
+            self.assertEqual(summary["crop_resources"][r]["times"], times)
+            placed = summary["resources"].get(r, 0)
+            self.assertEqual(placed + summary["not_placed"].get(r, 0), summary["crop_resources"][r]["comarcas"], r)
+        self.assertGreater(summary["resources"]["Wheat"], 10)
+        self.assertGreater(summary["resources"]["Cotton"], 0)
 
 
 class ModResourceTest(unittest.TestCase):

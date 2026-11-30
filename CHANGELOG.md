@@ -140,6 +140,24 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   (E228, A69, F93).
 - Lente **Noches tropicales** en Clima del mes: los días con la mínima por encima de 20 °C en la rejilla ROCIO,
   de media de 1991 a 2020 (E229).
+- Lente **Cultivos** (Territorio): el cultivo con más hectáreas de cada hexágono, en trece grupos, del Censo Agrario
+  2020 del INE por comarca agraria. Las hectáreas de cada comarca se reparten entre sus hexágonos según CORINE 2018:
+  el olivar en olivares, el viñedo en viñedos, los frutales en frutales, el arroz en arrozales y los herbáceos en
+  tierras de labor. Jaén sale entera de olivar, A Coruña de forrajes y la huerta valenciana de cítricos. El tooltip
+  da la comarca y sus tres cultivos mayores según el censo; la nota dice que el reparto es un modelo (E151, F60).
+- Lente **Regadío** (Territorio): la parte regable de la superficie agrícola al aire libre (con los pastos) de cada
+  comarca agraria (Censo Agrario 2020). España, 14,7 %; la huerta valenciana pasa del 85 %. Cada hexágono lleva la
+  cifra de su comarca, y la leyenda lo dice. El censo no pregunta el riego de los invernaderos, así que el Poniente
+  almeriense sale con un 7 %: el tooltip añade sus 20.184 ha de invernadero, fuera de la cifra (E152).
+- Unciv: **trigo** y **algodón**, recursos del juego base, en las comarcas agrarias que más hectáreas siembran de
+  cada uno por km² (al menos 4 veces la media de España, como los caballos). El trigo va a 18 casillas de Castilla, La
+  Rioja, Navarra, Cataluña y las campiñas de Sevilla y Cádiz; el algodón solo cabe en pradera o llanura inundable y
+  queda en una, la marisma del Guadalquivir. Las ventajas de las comunidades no cambian (E154).
+- Consejero de la tierra: sección **Cultivos de España**, solo en el mapa de España. Una barra con las hectáreas de
+  cada grupo según el censo (cereales, 6,2 millones; olivar, 2,5); al pasar por un grupo se iluminan los hexágonos
+  donde encabeza, y dos botones abren las lentes de cultivos y de regadío (A48).
+- «Adivina el hexágono»: la pista 2 dice el cultivo del hexágono en el mapa («Cultivo en el mapa: Frutos secos» en
+  Guadix). El hexágono de cada día no cambia; la pista 2 de todos los días gana el cultivo (E153).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en

@@ -21,6 +21,7 @@ BASIS = {
     "registered_unemployment": "source", "affiliates": "source", "wage_share": "source",
     # the residents in Spain of the latest general election: the sum of the municipal rows (CERA left out)
     "participacion": "source", "fragmentacion": "source",
+    "irrigable": "source",  # the Censo Agrario's national row
     **dict.fromkeys(("forest", "farmland", "developed", "lynx", "bear", "wolf", "imperial_eagle", "bearded_vulture"),
                     "hexes"),
 }

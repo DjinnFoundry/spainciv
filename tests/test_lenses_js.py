@@ -53,6 +53,14 @@ class LensesJsTest(unittest.TestCase):
                           "m.formatLensValue({format: 'category', categories: [{name: 'A'}]}, 0)]")
         self.assertEqual(got, ["Nadie", "A"])
 
+    def test_a_hex_listed_in_no_data_reads_no_data_despite_the_null_label(self):
+        lens = "{format: 'category', null_label: 'Casi sin cultivos', no_data: [7]}"
+        got = self.run_js(f"[m.formatLensValue({lens}, null, 7), m.formatLensValue({lens}, null, 3), "
+                          f"m.formatLensValue({lens}, null)]")
+        self.assertEqual(got[1:], ["Casi sin cultivos", "Casi sin cultivos"])
+        self.assertNotEqual(got[0], "Casi sin cultivos")
+        self.assertTrue(got[0])
+
     def test_a_lens_with_decimals_writes_them_all_and_the_default_does_not(self):
         # The climate lenses ask for one decimal ("23,0 °C" next to "23,1 °C"); without `decimals` nothing changes.
         got = self.run_js("[1, 0].map((d) => [23, 23.1, 6].map((v) => m.formatLensValue({format: 'float', unit: '°C', decimals: d}, v)))"
@@ -147,7 +155,7 @@ class LensesJsTest(unittest.TestCase):
               return [l.id, /<svg[^>]*>[\s\S]*<path/.test(g) || /class="emoji"[^>]*>(?!•<)[^<]+</.test(g)]; }));
         """, PRELUDE + SPAIN)
         ids = [i for i, _ in got]
-        for lens in ("density", "lynx", "fiestas_mes", "atardecer", "clima_temp", "clima_lluvia", "clima_heladas", "clima_noches", "clima_sol",
+        for lens in ("density", "lynx", "crops", "irrigable", "fiestas_mes", "atardecer", "clima_temp", "clima_lluvia", "clima_heladas", "clima_noches", "clima_sol",
                      "embalses", "aire_no2", "aire_pm25", "aire_o3", "rail_madrid", "great_people_year", "great_people_year_kind", "migration_internal",
                      "migration_abroad", "migration_flows", "land_value",
                      "ponencia_age", "rural_value", "elecciones", "participacion", "fragmentacion"):

@@ -159,18 +159,19 @@ main code { overflow-wrap: anywhere; }
   <p>Each resource comes from data. Minerals go to the tile of their deposit or their mine: a Civilization resource
   is a deposit, not a working mine, so the large and medium deposits of IGME's BDMIN count even if they are no longer
   worked (the coal of León, Palencia or Asturias, the uranium of Salamanca or Jaén). Products go to the tile with the
-  largest area of their designation of origin, and horses to the comarcas with the most equines per km². Unciv only
-  allows each resource on certain terrains (coal on plains, grassland, hills or forest; uranium on forest, tundra or
-  marsh); if its tile does not qualify, it goes to a neighbouring one that does, and if none does it is left out.
-  Uranium and aluminum, which fit very few terrains, look up to two tiles further, so their tile can be up to about
-  50 km from the deposit. There is one per tile, and several deposits of the same thing close together give one. The
+  largest area of their designation of origin, horses to the comarcas with the most equines per km², and wheat and
+  cotton to those that sow the most hectares of each per km². Unciv only allows each resource on certain terrains (coal
+  on plains, grassland, hills or forest; uranium on forest, tundra or marsh); if its tile does not qualify, it goes to
+  a neighbouring one that does, and if none does it is left out. Uranium and aluminum, which fit very few terrains,
+  look up to two tiles further, so their tile can be up to about 50 km from the deposit. There is one per tile, and several deposits of the same thing close together give one. The
   amounts of the strategic resources are those of a large Unciv deposit.</p>
   <table>
     <tr><th>Resource</th><th class=n>Tiles</th><th>Where it comes from</th></tr>
     $resource_rows
   </table>
-  <p>Left without a tile: $not_placed. Nearly all the stone quarries fall on plains, where Unciv puts no stone, and
-  nearly all the uranium on plains of Salamanca and Sierra Morena with no forest, tundra or marsh within 50 km. These
+  <p>Left without a tile: $not_placed. Nearly all the stone quarries fall on plains, where Unciv puts no stone,
+  nearly all the uranium on plains of Salamanca and Sierra Morena with no forest, tundra or marsh within 50 km, and
+  nearly all the cotton on the plains of the Guadalquivir: Unciv only allows it on grassland and flood plains. These
   designations found no free tile that takes them: $designations.</p>
   <p>The Iberian pig is a luxury resource of this mod's own: Unciv has no pigs. It goes on grassland, plains or hills,
   is improved with a pasture and gives food and gold. It is a luxury and not a bonus resource (like cattle or sheep)

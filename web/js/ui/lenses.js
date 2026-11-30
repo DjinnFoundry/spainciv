@@ -31,8 +31,9 @@ const signedNum = (lens, v, f) => {
   return /[1-9]/.test(s) ? (v < 0 ? "−" : "+") + s : s;
 };
 
-export function formatLensValue(lens, v) {
-  if (v == null || !Number.isFinite(v)) return lens.null_label ?? t("core.lens.noData");
+// `cell` (optional): a hex listed in the lens's `no_data` reads "No data" even when the lens has a `null_label`.
+export function formatLensValue(lens, v, cell = -1) {
+  if (v == null || !Number.isFinite(v)) return (lens.no_data?.includes(cell) ? null : lens.null_label) ?? t("core.lens.noData");
   switch (lens.format) {
     case "category": return lens.categories?.[Math.round(v)]?.name ?? t("core.lens.noData");
     // `decimals: 0`: whole units, never abbreviated ("1049 €", not "1 mil €").

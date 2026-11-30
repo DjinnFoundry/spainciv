@@ -159,6 +159,18 @@ province lines are what links to the map). `#novedades=padron-2025` links one it
 without a comparable earlier release (the census, CORINE, OSM, Wikidata) are left out (DECISIONS E200, E201, A62).
 Spain's airports now carry the year before's passengers, worked out from Aena's own % change (E202), so the airport
 tooltip and the commerce advisor show the change against 2024.
+| `ine_censo_cultivos` | INE Censo Agrario 2020, tables 51128 (hectares of each crop by agricultural comarca) and 51131 (irrigable area by comarca) | CC BY 4.0, citing INE | Crops and Irrigation lenses, the land advisor's crops, Wheat and Cotton of the Unciv map |
+
+Each source's exact files, URLs and checksums are in `sources.json` (the Almanac).
+
+The Crops lens (`pipeline/build/spain_crops.py`, DECISIONS E151) colours each hex by the crop group with the most
+hectares. The census gives hectares per agricultural comarca, not per field, so each comarca's hectares of a group are
+shared among its hexes by the CORINE 2018 points of the land-cover classes that can hold that group (olive groves,
+vineyards, orchards, rice fields, arable land, agricultural mosaics); the lens note says the split is modelled, and the
+tooltip gives the comarca's own census shares. The Irrigation lens (E152) gives each comarca's irrigable share of its
+open-air farmland, pasture included, the same figure on every hex of the comarca; the census does not ask about
+irrigation under greenhouse, so the tooltip gives a comarca's greenhouse hectares apart. The land advisor's "Cultivos de España" section (A48)
+draws the census hectares of each group, and the daily game's second clue names the hex's crop on the map, the modelled one (E153).
 
 ## Publishing
 
@@ -204,8 +216,8 @@ than Spain's beyond the survey's margin (INE ECV 2025: Navarra, Illes Balears, E
 "[+1 Happiness] [in all cities]"; none loses anything for being below (E227).
 
 The page, the README, the resource names and the nations' texts in Spanish and English are templates in
-`pipeline/templates/` (A17, A28). The rules and the reasons are DECISIONS.md E51, E60–E62, E87, E88, E95, E110, A15,
-A17, A28, A32, F17, F29, F40 and F44. The map was checked in Unciv 5.0.1 (the jar of the GitHub release, run with
+`pipeline/templates/` (A17, A28). The rules and the reasons are DECISIONS.md E51, E60–E62, E87, E88, E95, E110, E154,
+A15, A17, A28, A32, F17, F29, F40 and F44. The map was checked in Unciv 5.0.1 (the jar of the GitHub release, run with
 `java -jar`): the mod installed through "Download mod from URL", the map in the editor with every resource kept
 (`docs/images/es-unciv-editor.jpg`), the 19 nations in the nation picker, and a 45-turn game with Galicia against the
 other 16 communities, each at its capital or beside it and Spain left without a starting location

@@ -606,6 +606,17 @@ SOURCES = {
         "el censo. El censo equino del Ministerio de Agricultura (REGA) solo se publica por comunidad autónoma.",
         "used_for": ["Caballos del mapa de Unciv"],
     },
+    "ine_censo_cultivos": {
+        "title": "Censo Agrario 2020: hectáreas de cada cultivo (tabla 51128) y superficie regable (tabla 51131) por "
+        "comarca agraria",
+        "license": _INE_LICENCE,
+        "description": "La superficie agrícola utilizada (SAU) de cada cultivo del censo (cereales, olivar, viñedo, "
+        "cítricos, invernaderos…) y la superficie regable, de España y sus 326 comarcas agrarias, en la campaña de octubre "
+        "de 2019 a septiembre de 2020. Cada explotación cuenta en el municipio donde tiene la mayor parte de sus tierras. "
+        "Ceuta y Melilla son secreto estadístico.",
+        "used_for": ["Lente de cultivos", "Lente de regadío", "Consejero de la tierra",
+                     "Trigo y algodón del mapa de Unciv"],
+    },
     "calidad_diferenciada": {
         "title": "Denominaciones de calidad: el registro de la UE (eAmbrosia) y sus zonas (MAPA y pliegos)",
         "publisher": "Comisión Europea (eAmbrosia, Diario Oficial); Ministerio de Agricultura, Pesca y Alimentación; "

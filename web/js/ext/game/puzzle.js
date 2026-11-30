@@ -339,12 +339,13 @@ const fact = (label, value, same, num = false) => {
 };
 const sameBy = (key, cell) => { const k = key(cell); return (c) => key(c) === k; };
 
-// A lens value as the map's tooltip writes it, except money in full ("12.512 €", "1.830 €/m²").
-function lensFact(lens, cell, mask = (s) => s) {
+// A lens value as the map's tooltip writes it, except money in full ("12.512 €", "1.830 €/m²"), under the lens's name
+// or `label`.
+function lensFact(lens, cell, mask = (s) => s, label = lens?.name) {
   const v = lens?.values?.[cell];
   if (v == null) return null;
-  if (lens.format === "category") return fact(lens.name, mask(formatLensValue(lens, v)), (c) => lens.values[c] === v);
-  return fact(lens.name, exactLensValue(lens, v), (c) => Math.abs((lens.values[c] ?? NaN) - v) <= 0.1 * Math.abs(v), true);
+  if (lens.format === "category") return fact(label, mask(formatLensValue(lens, v)), (c) => lens.values[c] === v);
+  return fact(label, exactLensValue(lens, v), (c) => Math.abs((lens.values[c] ?? NaN) - v) <= 0.1 * Math.abs(v), true);
 }
 
 // "Muchos centenarios": the centenarians lens where the hex has STANDOUT times Spain's rate or more, with how many
@@ -412,8 +413,8 @@ export const CLUES = [
       fact(t("game.f.elev"), `${int(elev[cell])} m`, (c) => Math.abs(elev[c] - elev[cell]) <= Math.max(50, 0.1 * Math.abs(elev[cell])), true),
     ];
   }],
-  // The land and who lives there: relief, a great river, the language, the people of antiquity, how many, how
-  // well off and, where they stand out, how many centenarians and how many voted.
+  // The land and who lives there: relief, a great river, the language, the people of antiquity, the main crop, how
+  // many, how well off and, where they stand out, how many centenarians and how many voted.
   ["people", (g, cell, own) => {
     const { w } = g, r = g.river(cell);
     const river = (c) => { const x = g.river(c); return x && `${x.name}|${x.by}`; };
@@ -422,6 +423,8 @@ export const CLUES = [
       r && fact(t("game.f.river"), t(`game.river.${r.by}`, { river: own(r.name) }), sameBy(river, cell)),
       lensFact(g.lenses.get("languages"), cell, (s) => own(g.mask(s))), // a category can name a place ("Euskera: zona mixta de Navarra")
       lensFact(g.lenses.get("peoples"), cell, own),
+      // The crops lens's modelled split, so labelled as the map's crop: it is not the comarca's census leader.
+      lensFact(g.lenses.get("crops"), cell, undefined, t("game.f.crops")),
       lensFact(g.lenses.get("density"), cell),
       lensFact(g.lenses.get("income"), cell),
       centenariansFact(g.lenses.get("centenarians"), cell),
