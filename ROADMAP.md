@@ -11,7 +11,7 @@ decisiones que salgan van a `DECISIONS.md`.
 
 Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por mecánica, siete familias en paralelo (Población, Información, Economía, Gobierno, Logística y Recursos ya están en `CHANGELOG.md`, y de Entorno la contaminación y el clima futuro):
 
-- **Entorno:** avisos de AEMET (sin clave de la API, y `opendata.aemet.es` no responde desde esta red); contagio (COVID
+- **Entorno:** contagio (COVID
   por provincia, en `feat/contagio`, a la espera de que David decida la licencia, F70 de esa rama).
 
 ## Huecos conocidos
@@ -143,6 +143,9 @@ Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por 
   convenciones del juego nuevas, a explicar en las páginas de jugar; `unciv.without_mod` tendría que quitarlas del
   mapa sin mod y el arnés comprobar que cada maravilla sobrevive al editor. Toca los mismos ficheros que
   `feat/unciv-comunidades` (`spain_unciv.py`, `play.py`, traducciones del mod): mejor después de que esa rama entre.
+- **Avisos de AEMET de hoy**: la lente de avisos cuenta el archivo fijado hasta el 30-11-2026 (A81). Un «parte de
+  hoy» con los avisos en vigor saldría del mismo endpoint de AEMET OpenData (`avisos_cap/ultimoelaborado/area/{area}`), pero
+  necesita la clave en cada publicación y un mapa que se reconstruya a diario.
 
 ## Publicación
 
@@ -152,6 +155,9 @@ Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por 
 
 ## Por decidir (David)
 
+- Avisos de AEMET (E242, E243): si el año por defecto es el último completo (2025, como hoy) o se añade además la
+  media de 2019-2025 al selector; y si los avisos costeros van en su propio grupo sobre los hexágonos de costa (como
+  hoy), se dejan fuera o se suman al «Todos» de la zona terrestre.
 - Nombres de las comunidades en inglés: hoy van como los escribe el INE en los dos idiomas, como en el calendario de
   fiestas; pasar a «Catalonia», «Basque Country»… es un `tr()` en `community_name` (E82).
 - Tren a Madrid (F42): abrir una cuenta en el NAP para la clave (`NAP_API_KEY`), que trae Ouigo oficial y Renfe Feve;

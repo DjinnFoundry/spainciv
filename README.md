@@ -64,6 +64,9 @@ lists the public data behind the map.
 - **Air pollution**: NO₂ and PM2.5 annual means and the days of ozone above 120 µg/m³ in 2025 at MITECO's measuring
   stations, against the WHO guidelines and the EU limits; only hexes with a station are coloured
   ([#lens=aire_no2](https://spainciv.djinnfoundry.com/#lens=aire_no2&tipo=fondo)).
+- **Weather warnings**: the days each year on which AEMET had an orange or red warning in force for each of its 182
+  warning zones, from June 2018, by phenomenon. A count of warnings issued, each zone with its own thresholds, not of
+  weather that happened ([#lens=avisos](https://spainciv.djinnfoundry.com/#lens=avisos&fenomeno=lluvias)).
 - **Wildlife**: where the Iberian lynx, brown bear, wolf, Spanish imperial eagle and bearded vulture were reported in
   2013-2018 (MITECO's 10 km grids for the EU Habitats and Birds Directive reports), with the latest lynx and wolf
   censuses beside them.

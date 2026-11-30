@@ -202,7 +202,7 @@ export function install(app) {
   function build() {
     const dock = panel.dock;
     if (!dock || !doc || !state) return;
-    const years = doc.years.map((y) => `<option value="${y}">${esc(yearLabel(y))}</option>`).join("");
+    const years = doc.years.map((y) => `<option value="${y}">${esc(doc.partial[y] ? t("avisos.partialShort", { year: y }) : String(y))}</option>`).join("");
     const levels = M.LEVELS.map((lv) => `<button type="button" class="em-btn" data-level="${lv}" aria-pressed="false">${esc(t(`avisos.level.${lv}`))}</button>`).join("");
     const groups = M.shownGroups(doc).map((g) => `<button type="button" class="em-btn" data-g="${esc(g)}" aria-pressed="false">${esc(groupName(g))}</button>`).join("");
     dock.innerHTML = `

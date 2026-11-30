@@ -1574,6 +1574,33 @@ pick of a horizon (`clima_futuro.json`, about 1.3 MB) and then one scenario-hori
   2041-2070, July and the year); `check` fails above 0.05 °C or days and warns above 1 percentage point of rain.
 * `rules` are bilingual (`clima_futuro.en.json`); the combination files have no texts, so their `.en.json` are `{}`.
 
+### avisos.json (lazy, Spain)
+
+`pipeline/build/spain_avisos.py`; read by the warnings lens (`web/js/ext/avisos`) the first time it opens:
+`{"version": 1, "sources": ["aemet_avisos"], "vintage": Text, "years": [2018, …, 2026], "partial": {"2018":
+["2018-06-18", "2018-12-31"], "2026": ["2026-01-01", "2026-11-30"]}, "default_year": 2025, "phenomena": [{"id":
+"lluvias", "name": Text, "codes": [{"code": "PR", "name": Text}]}, …], "coastal_group": "costeros", "zones": [{"code":
+"774602", "name", "coastal": bool, "cells": [cell]}], "unplaced": [zone index], "counts": {"todos" | group id: {"YYYY":
+[[orange-or-red days, red days] per zone]}}, "spain": {group: {"YYYY": [days with a painted zone in orange or red, in
+red]}}, "domain": {group: {"o": [lo, hi], "r": [lo, hi]}}, "top_days": {"YYYY": [{"date", "zones_o", "zones_r",
+"zones": [zone index]}]}, "gaps": [{"from", "to", "hours"}], "note": Text, "rules": {"count", "thresholds", "plan",
+"archive", "source": Text}, "retrieved": "YYYY-MM-DD"}`. A zone-day counts when an orange or red warning was in force
+that local day by the latest issuance (E240); a group's days are the union of its phenomena's, `todos` the union of all.
+`zones` are sorted by code: land zones (6 digits) have the hexes whose centre they hold (or the nearest within 10 km);
+a coastal zone (code + `C`) has the hexes of its land twin that touch the sea, and only the group `coastal_group` paints
+the coastal zones, every other group the land zones (E242). `partial` names the years the archive does not cover
+whole; `domain` is the 2nd and 98th percentiles of the complete years pooled (E243). Zone names are AEMET's. The
+overlay `avisos.en.json` holds the English vintage, phenomenon names, note and rules. `check(web_dir)` fails when red
+exceeds orange-or-red or either exceeds the days of the year, `todos` is below a group, the years are not contiguous or
+not those of every count, a land zone has no name, the `aemet_avisos` interim lacks zone 774602's red rain day on
+2024-10-29 (the DANA), or the value of `AEMET_API_KEY` (when set) is in `data/raw/aemet_avisos/*.json` or
+`avisos*.json`; NOTEs list the zones without a hex and the archive's gaps.
+
+The interim `aemet_avisos.json` (`pipeline/sources/es/aemet_avisos.py`): `{"first_snapshot", "last_snapshot" (UTC ISO),
+"end": "2026-11-30", "snapshots": n, "windows": {"tar": n, "vacia": n}, "gaps": [{"from", "to", "hours"}], "zones":
+{code: {"name", "coastal", "polygon": [[lon, lat], …]}}, "phenomena": {code: Spanish name from the CAP files}, "days":
+{code: {phenomenon: {"o": [day ordinals], "r": [day ordinals]}}}}`, the ordinals of Python's `date.toordinal()`.
+
 ## unciv.json (Spain)
 
 Not loaded by the map: `pipeline/play.py` makes the Unciv downloads and pages from it (docs/SPAIN.md, "Unciv").
@@ -1687,6 +1714,10 @@ that is not a year, opens at `timeline.until`; the year rules are in `ext/timeli
 general elections, only where the data has `elecciones.json` and the three election lenses: mode `elecciones`, hash key
 `eleccion` with the election's month, e.g. `#lens=elecciones&eleccion=1982-10`; no key, or one that is not an election,
 opens the latest, and closing the panel puts the latest back; the rules are in `ext/elecciones/model.js`).
+`avisos` (AEMET's orange and red warnings by zone and year, only where the data has `avisos.json`: lens `avisos`
+after `aire_o3` (or `embalses`, or `wildfires`), mode `avisos`, hash keys `avisos_anio`, `fenomeno` and `nivel`, e.g.
+`#lens=avisos&avisos_anio=2024&fenomeno=lluvias&nivel=rojo`, each left out at its default (the file's
+`default_year`, `todos`, `naranja`); a value the file does not have is ignored; the rules are in `ext/avisos/model.js`).
 `app/flyToCells.js` is the helper the fiesta calendar, the timeline and a lens's `fly_to` list use: highlight some hexes and fit them in
 the view.
 that is not a year, opens at `timeline.until`; the year rules are in `ext/timeline/lifespan.js`) and `novedades`
