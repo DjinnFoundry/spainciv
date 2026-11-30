@@ -23,7 +23,7 @@ export function formatDuration(minutes) {
 /** A lens's scale is a time of day or a duration: its numbers are minutes, shown as such (legend, tooltip, Almanac). */
 export const isTimeLens = (lens) => lens.format === "clock" || lens.format === "duration";
 
-// A lens with `signed` (a balance: the migration lenses) writes "+5,4" and "−5,4" (U+2212), and a value that rounds to
+// A lens with `signed` (a balance: the migration lenses; a change: the future climate) writes "+5,4" and "−5,4" (U+2212), and a value that rounds to
 // zero without a sign. Only the "int" and "float" formats read it.
 const signedNum = (lens, v, f) => {
   if (!lens.signed) return f(v);

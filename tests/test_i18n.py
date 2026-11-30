@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import unittest
 
+from pipeline.build.spain_clima_futuro import FILE as CLIMA_FUTURO, COMBOS as CLIMA_COMBOS
 from pipeline.core.lang import Text
 from pipeline.core.paths import ROOT
 from pipeline.core.store import read_web
@@ -325,8 +326,9 @@ class SpanishDataTest(unittest.TestCase):
              "bare", "start_bias", "resource", "seat",  # the bare map like the map; a nation's Unciv terrain, resource, seat
              "places_from"}  # a lens's data file of tooltip lines (hacienda_municipios)
     # (file, key) whose values are codes in that file only: unciv.json's fire-season tile classes, Unciv's filters.
+    # the future climate's agreement hatch (base64 bitsets, where "of" or "and" turn up);
     # aire.json: a station's area, rural subarea and method, which the browser names (web/js/i18n/*/aire.js).
-    FILE_CODES = {("unciv.json", "class"), ("aire.json", "area"), ("aire.json", "rural"), ("aire.json", "method")}
+    FILE_CODES = {("unciv.json", "class"), ("aire.json", "area"), ("aire.json", "rural"), ("aire.json", "method")} | {(f"{CLIMA_FUTURO}_{c}.json", "hatch") for c in CLIMA_COMBOS}
     CODE_VALUES = {"workers", "usd", "eur"}  # nation.json yields[].unit
     # (file, key) whose values are people's names as Wikidata writes them: some have only an English label ("Mark of
     # Toledo") and some surnames are English words ("Eva Forest").
@@ -513,6 +515,7 @@ class EnglishDataTest(unittest.TestCase):
                    r"Aceite de la Comunitat Valenciana|Carne Morucha de Salamanca)\b",
                    re.I),
         re.compile(r"\bMAPA\b"),  # the Ministry of Agriculture's acronym (and "mapa", the word, stays a Spanish word)
+        re.compile(r"https?://\S+"),  # an address quoted in a text (AdapteCCa's documentation is doc/datos.pdf)
     ]
 
     @classmethod

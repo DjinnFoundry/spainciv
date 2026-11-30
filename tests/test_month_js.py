@@ -21,7 +21,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 // An app with a URL hash, the pages' lenses and an `extensions` event the test fires when it says so.
 function makeApp(link) {
   const hash = new URLSearchParams(link.replace(/^#/, ''));
-  const app = { ...createEmitter(), keys: new Map(), writes: 0, extensions: undefined };
+  const app = { ...createEmitter(), keys: new Map(), writes: 0, extensions: undefined, url: hash };
   app.hash = {
     value: (k) => hash.get(k),
     update: () => app.writes++,
@@ -88,6 +88,20 @@ class HashRuleTest(unittest.TestCase):
         """)
         self.assertEqual(got, {"before": [1, 0], "fiestas": 0, "clima": 1, "month": 1, "key": "1", "same": True})
 
+    def test_the_lens_of_the_link_wins_over_a_hash_written_before_the_extensions_are_in(self):
+        # The page writes the URL early (camera, lens apply) and can drop a lens no extension has added yet.
+        got = run("""
+            const app = makeApp('#lens=clima_temp&mes=7&horizonte=2041-2070');
+            const ms = M.monthState(app);
+            const fiestas = page(ms, 'fiestas', ['fiestas_mes'], { fallback: true });
+            const clima = page(ms, 'clima', ['clima_temp']);
+            await tick();
+            app.url.delete('lens'); // the early rewrite
+            app.installed();
+            out([fiestas.opened, clima.opened, ms.month]);
+        """)
+        self.assertEqual(got, [0, 1, 7])
+
     def test_a_month_alone_opens_the_fiesta_calendar_as_it_always_did(self):
         got = run("""
             const app = makeApp('#mes=8');
@@ -115,6 +129,26 @@ class HashRuleTest(unittest.TestCase):
             out({ closed, untouched, opened: fiestas.opened, key: key.get() });
         """)
         self.assertEqual(got, {"closed": None, "untouched": [0, True], "opened": 0, "key": "3"})
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class StripTest(unittest.TestCase):
+    def test_bars_take_their_share_of_the_room_and_a_fall_has_its_own_class(self):
+        got = run("""
+            const host = { classList: { add() {}, toggle() {} }, setAttribute() {}, parentElement: null, innerHTML: '' };
+            const vals = [1.7, 1.9, 2.1, 2.3, 2.5, 2.7, 3.3, 3.1, 2.9, 2.4, 2.0, -1.8];
+            const top = Math.max(...vals.map(Math.abs));
+            M.monthStrip(host, { month: 7, locale: 'es-ES', bar: (m) => Math.abs(vals[m - 1]) / top,
+                                 tone: (m) => (vals[m - 1] < 0 ? 'down' : null), onPick() {} });
+            const heights = [...host.innerHTML.matchAll(/height:(\d+)%/g)].map((x) => +x[1]);
+            out({ heights, bars: (host.innerHTML.match(/class="ms-bar"/g) || []).length,
+                  down: [...host.innerHTML.matchAll(/data-m="(\d+)"[^>]*><b class="ms-bar"><i class="down"/g)].map((x) => +x[1]) });
+        """)
+        self.assertEqual(got["bars"], 12)
+        self.assertEqual(got["heights"][6], 100)
+        self.assertEqual(got["heights"][0], 52)  # 1.7 of 3.3, from 0
+        self.assertGreater(len(set(got["heights"])), 10)  # a 1.7 to 3.3 range does not flatten
+        self.assertEqual(got["down"], [12])
 
 
 @unittest.skipUnless(NODE, "node is not installed")

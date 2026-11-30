@@ -179,6 +179,14 @@ class RocioNormalsTest(unittest.TestCase):
         self.assertEqual(out["tmin"][0][0], 0.0)
         self.assertEqual(out["frost"][0][0], 31.0)  # 0 °C counts as frost
 
+    def test_tropical_nights_count_minimums_strictly_above_twenty(self):
+        out = self.run_years("tmin", lambda d: 20.0 if d.day <= 3 else (20.5 if d.day <= 7 else 15.0))
+        self.assertEqual(out["tropical"][0][0], 4.0)  # 20.0 °C does not count; 20.5 does
+        self.assertEqual(out["tropical"][0][1], 31.0)  # the second point is 10 °C warmer
+        warm = self.run_years("tmin", lambda d: 293.15 if d.day <= 3 else 293.25, offset=-R.KELVIN)
+        self.assertEqual(warm["tropical"][0][0], 28.0)  # in kelvin: 293.15 K is 20 °C
+        self.assertNotIn("tropical", self.run_years("tmax", lambda d: 30.0))
+
     def test_a_missing_day_nulls_that_point_month_only(self):
         from datetime import date
         out = self.run_years("tmax", lambda d: 5.0, missing_at=(date(2020, 3, 10), 0))
@@ -268,13 +276,17 @@ class ClimaBuilderTest(unittest.TestCase):
 
     def test_domains_span_all_months(self):
         grid_vals = {"tmax": [[m + 10.0] * 50 for m in range(12)], "tmin": [[m * 1.0] * 50 for m in range(12)],
-                     "prec": [[m + 1.0] * 50 for m in range(12)], "frost": [[0.0] * 50 for _ in range(12)]}
+                     "prec": [[m + 1.0] * 50 for m in range(12)], "frost": [[0.0] * 50 for _ in range(12)],
+                     "tropical": [[0.0] * 50 for _ in range(12)]}
         grid_vals["frost"][0] = [5.0] * 50
+        grid_vals["tropical"][6] = [12.0] * 50
         d = C.domains(grid_vals, [{"sun": [100.0 + m for m in range(12)]}, {"sun": None}])
         self.assertLessEqual(d["temp"][0], 5.0)
         self.assertGreaterEqual(d["temp"][1], 15.5)  # July's (16 + 5) / 2 … December's (21 + 11) / 2
         self.assertEqual(d["frost"][0], 0)
         self.assertGreaterEqual(d["frost"][1], 5)
+        self.assertEqual(d["tropical"][0], 0)
+        self.assertGreaterEqual(d["tropical"][1], 12)
         self.assertEqual(d["sun"], [100, 111])  # the stations' lowest and highest: 76 values, none clamped
 
 
@@ -286,11 +298,12 @@ def good_doc(owner):
                "alt": 891, "coords": "aemet", "cell": cells[0], "tmed": [3.6] * 12, "tmax": [8.9] * 12,
                "tmin": [-1.6] * 12, "prec": [47.2] * 12, "frost": [16.6] * 12, "sun": [190.0] * 12}
     return {"version": 1, "vintage": "1991-2020", "sources": [], "rules": {}, "cells": cells, "points": [1] * n,
-            "grid": {"tmax": [row(10.0)] * 12, "tmin": [row(2.0)] * 12, "prec": [row(50.0)] * 12, "frost": [row(1.0)] * 12},
+            "grid": {"tmax": [row(10.0)] * 12, "tmin": [row(2.0)] * 12, "prec": [row(50.0)] * 12, "frost": [row(1.0)] * 12,
+                     "tropical": [row(0.0)] * 12},
             "provinces": {f"{c:02d}": {"tmed": [6.0] * 12, "tmax": [10.0] * 12, "tmin": [2.0] * 12, "prec": [50.0] * 12}
                           for c in range(1, 53)},
             "peninsular": {"tmed": [6.0] * 12, "prec": [50.0] * 12}, "stations": [station],
-            "domains": {"temp": [3, 27], "prec": [3, 180], "frost": [0, 21], "sun": [86, 380]},
+            "domains": {"temp": [3, 27], "prec": [3, 180], "frost": [0, 21], "tropical": [0, 25], "sun": [86, 380]},
             "provinces_period": "1991-2020"}
 
 
@@ -405,7 +418,7 @@ class RealClimaTest(unittest.TestCase):
         g, d = doc["grid"], doc["domains"]
         temp = [[None if a is None or b is None else (a + b) / 2 for a, b in zip(g["tmax"][m], g["tmin"][m])]
                 for m in range(12)]
-        for var, rows in (("temp", temp), ("prec", g["prec"]), ("frost", g["frost"])):
+        for var, rows in (("temp", temp), ("prec", g["prec"]), ("frost", g["frost"]), ("tropical", g["tropical"])):
             lo, hi = d[var]
             for m, row in enumerate(rows):
                 vals = [v for v in row if v is not None]

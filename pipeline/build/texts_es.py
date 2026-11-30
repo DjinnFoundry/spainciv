@@ -837,10 +837,24 @@ SOURCES = {
         "license": _AEMET,
         "description": "Las rejillas diarias de AEMET de temperatura máxima y mínima (ROCIO_IBEB v1) y precipitación "
         "(v2), cada 0,05° en la península y Baleares, y ROCIO+_CAN cada 0,025° en Canarias, promediadas por spainciv en "
-        "cada punto y mes de 1991 a 2020: media de las máximas y de las mínimas, lluvia media del mes y días de media con "
-        "la mínima a 0 °C o menos. Método: Nota técnica 24 de AEMET (Peral, Navascués y Ramos, 2017) y Amblar y otros "
+        "cada punto y mes de 1991 a 2020: media de las máximas y de las mínimas, lluvia media del mes, días de media con "
+        "la mínima a 0 °C o menos y días de media con la mínima por encima de 20 °C. Método: Nota técnica 24 de AEMET (Peral, Navascués y Ramos, 2017) y Amblar y otros "
         "(2020).",
-        "used_for": ["Clima del mes (temperatura, lluvia, días de helada)"],
+        "used_for": ["Clima del mes (temperatura, lluvia, días de helada, noches tropicales)"],
+    },
+    "adaptecca_cmip6": {
+        "title": "Escenarios-PNACC 2024: proyecciones CMIP6 regionalizadas (visor AdapteCCa)",
+        "publisher": "OECC (MITECO), AEMET, IFCA (CSIC-UC); visor de Predictia",
+        "license": "CC BY 4.0 (atributo license de cada fichero); aviso legal de AdapteCCa: reutilización citando la "
+        "fuente, sin usar sus marcas",
+        "description": "Climatologías de 11 modelos globales CMIP6 regionalizados a 0,05° (0,025° en Canarias) con ajuste "
+        "de sesgos a la rejilla ROCIO de AEMET: índices de temperatura por AEMET (RegBA), precipitación por el IFCA, "
+        "CSIC-UC (DeepESD-BA). Para 1971-2000 y para 2011-2040, 2041-2070 y 2071-2100 con SSP1-2.6, SSP2-4.5, SSP3-7.0 "
+        "y SSP5-8.5: temperatura media y máxima, precipitación, días con la mínima por debajo de 0 °C y por encima de "
+        "20 °C, por meses y en el año, la media del conjunto y cada modelo; y el rayado de acuerdo entre modelos del "
+        "Atlas del IPCC AR6, método simple (https://doi.org/10.1017/9781009157896.021). Exportadas en netCDF desde el "
+        "WMS del visor. Documentación: https://escenarios.adaptecca.es/doc/datos.pdf.",
+        "used_for": ["Clima futuro en Clima del mes"],
     },
     "omm_normales_es": {
         "title": "Normales climatológicas estándar de la OMM 1991-2020, España (AEMET, vía la NCEI, accession 0253808 "

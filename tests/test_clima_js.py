@@ -25,6 +25,7 @@ const fake = {
   grid: {
     tmax: months((m) => [10 + m, 8 + m, 20 + m]), tmin: months((m) => [m - 4, m - 6, m === 3 ? null : 15]),
     prec: months((m) => [40, 60, 0.5]), frost: months((m) => [m < 3 ? 12 : 0, m < 3 ? 18 : 0, 0]),
+    tropical: months((m) => [0, m === 7 ? 4 : 0, m === 7 ? 22 : null]),
   },
   provinces: { '09': { tmed: months((m) => 2 + m), tmax: months((m) => 8 + m), tmin: months((m) => m - 4), prec: months(() => 55) },
                '52': { tmed: months(() => 17), tmax: months(() => 21), tmin: months(() => 13), prec: months(() => 30) },
@@ -38,7 +39,7 @@ const fake = {
     { name: 'Lanzarote Aeropuerto', alt: 14, lon: -13.6, lat: 28.95, cell: 5, tmed: months(() => 21), tmax: months(() => 0), tmin: months(() => 0),
       prec: months(() => 5), frost: months(() => 0), sun: months(() => 250) },
   ],
-  domains: { temp: [0, 30], prec: [2, 150], frost: [0, 20], sun: [90, 300] },
+  domains: { temp: [0, 30], prec: [2, 150], frost: [0, 20], tropical: [0, 25], sun: [90, 300] },
 };
 const PROVINCE = [null, '09', '09', '09', '52', '35'];
 const LONLAT = [[0, 0], [-3.7, 42.3], [-3.6, 42.4], [-3.0, 42.0], [-2.95, 35.29], [-13.6, 28.9]];
@@ -119,14 +120,26 @@ class SeasonTest(unittest.TestCase):
             out({ domains: S.VARIABLES.map((v) => months((m) => S.layer(model, v, m).domain)),
                   bars: S.VARIABLES.map((v) => S.stripBars(fake, v)) });
         """)
-        for v, per in zip(["temp", "prec", "frost", "sun"], got["domains"]):
+        for v, per in zip(["temp", "prec", "frost", "tropical", "sun"], got["domains"]):
             self.assertEqual(len({tuple(d) for d in per}), 1, v)
-        temp, prec, frost, sun = got["bars"]
+        temp, prec, frost, tropical, sun = got["bars"]
+        self.assertIsNone(tropical)
         self.assertEqual(temp[-1], 1)
         self.assertAlmostEqual(temp[0], 6 / 17)
         self.assertEqual(prec[0], 1)
         self.assertIsNone(frost)
         self.assertIsNone(sun)
+
+    def test_tropical_nights_are_on_the_grid_only_and_name_no_station(self):
+        got = run("""
+            const jul = S.layer(model, 'tropical', 7);
+            out({ values: jul.values, f2: jul.facts(2), mean: S.landMean(fake, 'tropical', 7), id: S.LENS_ID.tropical });
+        """)
+        # Hexes 3 and 4 have no grid and take no province figure (none exists).
+        self.assertEqual(got["values"], [None, 0, 4, None, None, 22])
+        self.assertEqual(got["f2"]["stations"], [])  # Burgos is on hex 2, but no station counts tropical nights
+        self.assertAlmostEqual(got["mean"], 26 / 3)
+        self.assertEqual(got["id"], "clima_noches")
 
     def test_the_tooltip_lines_say_where_the_value_comes_from(self):
         got = run("""

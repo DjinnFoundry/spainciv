@@ -126,6 +126,20 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   11 µg/m³ en 426 estaciones) y lista las 10 más altas; al pulsar una, el mapa vuela a ella y el panel enseña sus
   cifras, con su valor de 2019 (Plaza Elíptica, de 53 a 32 µg/m³). Enlace: `#lens=aire_no2&tipo=fondo` (E181-E186,
   A56, A57, F70, F71).
+- **Clima futuro** en Clima del mes: una fila de horizontes (observado 1991-2020, 2011-2040, 2041-2070, 2071-2100)
+  y, con un horizonte, otra de escenarios (SSP1-2.6, SSP2-4.5, SSP3-7.0 y SSP5-8.5, con las palabras de AdapteCCa).
+  Cada hexágono enseña el cambio del mes frente a 1971-2000 en la media de 11 modelos CMIP6 regionalizados
+  (Escenarios-PNACC 2024, visor AdapteCCa): temperatura en °C, lluvia en %, heladas y noches tropicales en días, con
+  una escala por variable para todos los meses, escenarios y horizontes. Se rayan los hexágonos donde menos del 80 %
+  de los modelos coincide en el signo. El tooltip da el valor de los modelos en 1971-2000 y en el futuro (la lluvia en
+  mm del mes, como lo observado), el cambio de la temperatura máxima media, el rango de los 11 modelos en el año y lo
+  observado en 1991-2020; la tira de meses da el cambio de España (península e islas) mes a mes, con las bajadas en
+  otro color, y en vez del diagrama de Walter-Lieth sale la tabla de la provincia con los tres horizontes y los
+  cuatro escenarios. Mientras se cargan las proyecciones, el botón pulsado y el resumen lo dicen. Las
+  horas de sol no tienen proyección. Enlace: `#lens=clima_temp&mes=7&horizonte=2041-2070&escenario=ssp245`
+  (E228, A69, F93).
+- Lente **Noches tropicales** en Clima del mes: los días con la mínima por encima de 20 °C en la rejilla ROCIO,
+  de media de 1991 a 2020 (E229).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en
@@ -296,6 +310,10 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   cuando la página tarda en cargar: la URL se reescribía antes de que la extensión existiera y se quedaba sin lente,
   o, con `horizonte`, abría Población proyectada en vez de Mayores de 65 proyectados. En el mapa de EE. UU. solo cambia
   la carga: un enlace a una lente de los consejeros se queda en la URL hasta que se instalan las extensiones (A61).
+- Un enlace con mes y lente del clima (`#lens=clima_temp&mes=7`) abría a veces el calendario de fiestas: la página se
+  elegía con la lente de la URL ya reescrita, que aún no la tenía. Ahora cuenta la lente del enlace (A70).
+- La tira de meses de Fiestas y de Clima del mes: las barras se cortaban a media altura (el nombre del mes les quitaba
+  el sitio) y de 54 % para arriba salían iguales. Ahora cada barra mide su parte del hueco que queda sobre el nombre (A70).
 - Barra rápida: cuando la fila solo cabe con iconos, una lente sin icono propio («Personajes vivos en 2026»,
   «Lince ibérico») enseña su emoji en vez de un botón vacío (A36).
 - Los municipios cuyo artículo lleva apóstrofo ya no salen con un espacio de más: «L'Hospitalet de Llobregat», no

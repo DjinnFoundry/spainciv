@@ -1189,16 +1189,16 @@ over 1991-2020 by spainciv), `omm_normales_es` (the WMO 1991-2020 normals of AEM
   "version": 1, "vintage": "1991-2020",  // the ROCIO grid's period
   "provinces_period": "1991-2020",        // the province normals' period (aemet_normales_provincias): the diagram's
   "sources": ["aemet_rocio", "omm_normales_es", "aemet_normales_provincias"],
-  "rules": {"grid": Text, "province": Text, "station": Text, "frost": Text, "sun": Text, "rain": Text},  // quoted by the panel
+  "rules": {"grid": Text, "province": Text, "station": Text, "frost": Text, "tropical": Text, "sun": Text, "rain": Text},
   "cells": [int],                  // land hexes with a grid value, ascending
   "points": [int],                 // per cells[k]: grid points averaged (0 = the nearest point within one grid spacing)
-  "grid": {"tmax": [[number|null × len(cells)] × 12], "tmin": …, "prec": …, "frost": …},  // °C, mm, days; 1 decimal
+  "grid": {"tmax": [[number|null × len(cells)] × 12], "tmin": …, "prec": …, "frost": …, "tropical": …},  // °C, mm, days
   "provinces": {"09": {"tmed": [12], "tmax": [12], "tmin": [12], "prec": [12]}, …},   // AEMET, 52 INE codes
   "peninsular": {"tmed": [12], "prec": [12]},  // AEMET's "ESPAÑA PENINSULAR": the month strip's bars
   "stations": [{"wmo": "08075", "aemet": "2331" | null, "name": "Burgos Aeropuerto", "province": "09", "lon", "lat",
                 "alt", "coords": "aemet" | "wmo", "cell", "tmed": [12], "tmax": [12], "tmin": [12], "prec": [12],
                 "frost": [12], "sun": [12] | null}],
-  "domains": {"temp": [lo, hi], "prec": [lo, hi], "frost": [lo, hi], "sun": [lo, hi]}
+  "domains": {"temp": [lo, hi], "prec": [lo, hi], "frost": [lo, hi], "tropical": [0, hi], "sun": [lo, hi]}
 }
 ```
 
@@ -1207,6 +1207,8 @@ over 1991-2020 by spainciv), `omm_normales_es` (the WMO 1991-2020 normals of AEM
 * A land hex not in `cells`, or null for a month, takes its province's AEMET normal for temperature and rain; frost has no
   province figure. A hex's province is world.json `owner` → states.json `fips`.
 * Frost on the grid is days with a minimum ≤ 0 °C; the stations' `frost` counts days < 0 °C (the WMO's rule).
+* `tropical` (tropical nights) is days with a minimum > 20 °C on the grid, as AdapteCCa's `tasminNa20` counts them. Like
+  frost it has no province figure, and no station counts it.
 * `sun` exists only for the 76 stations that measure it; it is never spread to other hexes.
 * `domains`: the 0.2nd-99.8th percentile of the hex values over all 12 months (temperature rounded outward to whole
   degrees), and the lowest to the highest station value for sunshine, so the twelve months share one colour scale. Under
@@ -1343,6 +1345,60 @@ section reads, about 3 kB. The sources' vintages and the MIVAU update date come 
 * The MIVAU price is the Ministry's published estimate, never recomputed from value ÷ area.
 * `check` (`spain_land.check`) fails when a lens is missing, `land_value` or `rural_value` is ≤ 0, `ponencia_age` is
   outside 0–60, or a province is null without being foral.
+### clima_futuro.json and clima_futuro_<ssp>_<period>.json (lazy, Spain)
+
+Built by `pipeline/build/spain_clima_futuro.py` (`COUNTRIES = ("es",)`) from `adaptecca_cmip6` (Escenarios-PNACC 2024:
+11 CMIP6 models downscaled to ROCIO's grid, from the AdapteCCa viewer). Loaded by the climate of the month on the first
+pick of a horizon (`clima_futuro.json`, about 1.3 MB) and then one scenario-horizon file per pick (12 files, about
+1.4 MB each; `ssp` is `ssp126`, `ssp245`, `ssp370` or `ssp585`, `period` is `near_future`, `medium_future` or
+`far_future`).
+
+```jsonc
+// clima_futuro.json
+{
+  "version": 1, "vintage": "Escenarios-PNACC 2024 · visor AdapteCCa v2.0 (2026-11-12)",
+  "sources": ["adaptecca_cmip6", "aemet_rocio"], "reference": "1971-2000",
+  "horizons": {"near_future": "2011-2040", "medium_future": "2041-2070", "far_future": "2071-2100"},
+  "scenarios": ["ssp126", "ssp245", "ssp370", "ssp585"], "models": 11,
+  "rules": {"model": Text, "change": Text, "reference": Text, "agreement": Text, "range": Text, "frost": Text,
+            "tropical": Text, "dry": Text},                     // quoted by the panel and the Almanac
+  "vars": {"temp": {"scale": 10, "change": "abs"}, "tmax": {"scale": 10, "change": "abs"},
+           "prec": {"scale": 1000, "change": "rel"},       // rain in mm a day: a dry month has a few thousandths
+           "frost": {"scale": 10, "change": "abs"}, "tropical": {"scale": 10, "change": "abs"}},
+  "cells": [int],                                  // land hexes with a model value, ascending
+  "ref": {var: [[int|null × len(cells)] × 13]},    // the models' 1971-2000 value × scale; index 12 = the year
+  "domains": {"temp": [lo, hi], "prec": [-a, a], "frost": [lo, 0], "tropical": [0, hi]},   // of the change
+  "spain": {"ssp245_medium_future": {var: {"change": [13 numbers], "min": n, "max": n}}, …},  // min/max: the year
+  "provinces": {"09": {"ssp245_medium_future": {var: {"change": n, "min": n, "max": n}}, …}, …},  // annual, 52 codes
+  "control": {"tmean_anom_Jul": {"max_diff": n, "hexes": n, "unit": "°C" | "days" | "pp"}, …}
+}
+// clima_futuro_ssp245_medium_future.json
+{
+  "version": 1, "scenario": "ssp245", "period": "medium_future", "years": "2041-2070",
+  "change": {var: [[int|null × len(cells)] × 13]},    // × scale; rain in whole % (scale 1); tmax included
+  "range": {var: {"min": [int|null], "max": [int|null]}},  // the 11 models' annual change, the 4 map variables
+  "hatch": {var: [base64 × 13]}                        // bit k (byte k // 8, lowest bit first) of cells order
+}
+```
+
+* A hex takes the points of the model grid the way clima.json takes ROCIO's (`spain_clima.hex_members`).
+* `change`: future minus reference of the hex means, both from the same models (never against the observed
+  1991-2020); rain is 100 · (future − reference) / reference of the hex's mean rain, null where that reference is under
+  0.1 mm a day (`DRY_MM_DAY`, a spainciv convention: 0.63 % of the hex-months, summer in the Canaries and the
+  south-east, where the change runs from -100 % to +417 %, the largest from 0.018 to 0.095 mm a day). The interim keeps
+  rain with 4 decimals so those months are not rounded to 0.00 or 0.01. The browser gets the models' future value as
+  ref + change (rain: ref · (1 + change / 100)) and labels it as the models' value; the tooltip gives rain as the
+  month's total in mm (mm a day × the month's days, February 28.25, a convention), the unit of the observed line under it.
+* `hatch`: a hex is set when at least half of its points carry AdapteCCa's "no agreement" (fewer than 80 % of the
+  models agree on the sign of the change; IPCC AR6 Atlas, simple method).
+* `range` and the `min`/`max` of `spain` and `provinces`: each model's annual change computed like the ensemble's, then
+  the lowest and highest of the 11.
+* `spain` and `provinces`: the mean over their land hexes (they all have the same area); rain as the ratio of the means.
+* `domains`: the 0.2nd-99.8th percentile of the hex changes over the 12 combinations and the 12 months, anchored at 0 as
+  the variable needs, so every month, scenario and horizon is drawn on one scale.
+* `control`: the largest difference over the hexes between spainciv's change and AdapteCCa's own anomaly layer (SSP2-4.5,
+  2041-2070, July and the year); `check` fails above 0.05 °C or days and warns above 1 percentage point of rain.
+* `rules` are bilingual (`clima_futuro.en.json`); the combination files have no texts, so their `.en.json` are `{}`.
 
 ## unciv.json (Spain)
 
@@ -1424,8 +1480,10 @@ static layer `reservoirs`, hash keys `semana` and `embalse` (a reservoir's `name
 `air_stations_over` at z 110 that then draws the marks under a banner over it), hash key `tipo` (`fondo`, `trafico`, `industrial`; all
 stations when absent), e.g. `#lens=aire_no2&tipo=fondo`; the station rules are in `ext/aire/stations.js`),
 `clima` (the climate of the month, only where the data has `clima.json`: lenses `clima_temp`, `clima_lluvia`,
-`clima_heladas`, `clima_sol`, mode `clima`, e.g. `#lens=clima_temp&mes=1`; the values are in `ext/clima/season.js`, the
-Walter-Lieth diagram in `ext/clima/walter.js`) and `transit` (hours to Madrid by train, only where the data has
+`clima_heladas`, `clima_noches`, `clima_sol`, mode `clima`, e.g. `#lens=clima_temp&mes=1`; the values are in
+`ext/clima/season.js`, the Walter-Lieth diagram in `ext/clima/walter.js`; where the data also has `clima_futuro.json`,
+hash keys `horizonte` and `escenario` and static layer `clima-hatch` (z 87), e.g.
+`#lens=clima_temp&mes=7&horizonte=2041-2070&escenario=ssp245`, with the projection's rules in `ext/clima/future.js`) and `transit` (hours to Madrid by train, only where the data has
 `transit.json`: lens `rail_madrid` with `hides_layers: ["rail"]`, static layers `transit-lines` (z 56) and
 `transit-stations` (z 69, above the landmark layers so its dots win the hit), both with a `click` that shows the
 tooltip on a touch or pen tap, e.g. `#lens=rail_madrid`; the rules without canvas are in `ext/transit/model.js`), `timeline` (great people

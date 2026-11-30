@@ -11,7 +11,9 @@ For each grid point and month, over every day of that month from 1991 to 2020:
 * tmax, tmin: the mean of the daily maximum and minimum (°C);
 * prec: the mean of the 30 monthly totals (mm). A day's precipitation is the 07-07 h total dated by the day it starts
   (the archives' README), and each month sums the days its file dates in it;
-* frost: the mean number of days a month with a minimum at or below 0 °C.
+* frost: the mean number of days a month with a minimum at or below 0 °C;
+* tropical: the mean number of days a month with a minimum strictly above 20 °C (a tropical night, as AdapteCCa's
+  tasminNa20 counts them).
 
 A point-month with a missing day in any year is null, and a point null in every month is left out. These are this
 map's own means of AEMET's daily grids, not AEMET's published normals (the 1 km 1991-2020 normal grids are not
@@ -49,6 +51,7 @@ ARCHIVES = {
 }
 SPACING_KM = {"ibeb": 5.5, "can": 2.8}  # 0.05° and 0.025° of latitude, rounded
 FROST_C = 0.0  # a frost day: minimum at or below this
+TROPICAL_C = 20.0  # a tropical night: minimum strictly above this
 KELVIN = 273.15
 
 
@@ -87,6 +90,7 @@ class Accumulator:
         self.n, self.kind = n, kind
         self.total = [[0.0] * n for _ in range(12)]
         self.frost = [[0] * n for _ in range(12)] if kind == "tmin" else None
+        self.tropical = [[0] * n for _ in range(12)] if kind == "tmin" else None
         self.days = [0] * 12  # days added per month
         self.years = [set() for _ in range(12)]
         self.bad = [set() for _ in range(12)]  # points with a missing day
@@ -106,7 +110,8 @@ class Accumulator:
         self.days[m] += days
         total, bad = self.total[m], self.bad[m]
         frost = self.frost[m] if self.frost is not None else None
-        limit = FROST_C - offset
+        tropical = self.tropical[m] if self.tropical is not None else None
+        limit, warm = FROST_C - offset, TROPICAL_C - offset
         if alive is None:
             alive = range(n)
         elif alive is not self._alive:  # a new block: the points missing throughout it
@@ -121,10 +126,13 @@ class Accumulator:
                 continue
             total[i] += sum(s) + offset * days
             if frost is not None:
-                frost[i] += bisect_right(sorted(s), limit)
+                ordered = sorted(s)
+                frost[i] += bisect_right(ordered, limit)
+                tropical[i] += len(ordered) - bisect_right(ordered, warm)
 
     def result(self) -> dict[str, list[list[float | None]]]:
-        """{name: [12][n]}: tmax/tmin → mean °C; prec → mean monthly total; tmin also frost → mean days a month."""
+        """{name: [12][n]}: tmax/tmin → mean °C; prec → mean monthly total; tmin also frost and tropical → mean days a
+        month."""
         years = FIRST, LAST
         for m in range(12):
             if self.years[m] != set(range(years[0], years[1] + 1)):
@@ -134,9 +142,10 @@ class Accumulator:
         out = {"prec" if self.kind == "prec" else self.kind: [
             [None if i in self.bad[m] else round((t / nyears if self.kind == "prec" else t / self.days[m]), 1)
              for i, t in enumerate(self.total[m])] for m in range(12)]}
-        if self.frost is not None:
-            out["frost"] = [[None if i in self.bad[m] else round(f / nyears, 1) for i, f in enumerate(self.frost[m])]
-                            for m in range(12)]
+        for name, counts in (("frost", self.frost), ("tropical", self.tropical)):
+            if counts is not None:
+                out[name] = [[None if i in self.bad[m] else round(f / nyears, 1) for i, f in enumerate(counts[m])]
+                             for m in range(12)]
         return out
 
 
@@ -220,10 +229,10 @@ class AemetRocio(Source):
         license="AEMET Nota legal: reuse allowed citing AEMET as the author (Ley 37/2007 as amended by Ley 18/2015)",
         description="AEMET's daily grids of maximum and minimum temperature (ROCIO_IBEB v1) and precipitation (v2), "
         "0.05° over the peninsula and the Balearics, and ROCIO+_CAN at 0.025° over the Canary Islands, averaged by "
-        "spainciv for each point and month over 1991-2020: mean maximum and minimum, mean monthly rainfall and mean "
-        "days with a minimum at or below 0 °C. Method: AEMET Nota técnica 24 (Peral, Navascués and Ramos 2017) and "
+        "spainciv for each point and month over 1991-2020: mean maximum and minimum, mean monthly rainfall, mean "
+        "days with a minimum at or below 0 °C and mean days with a minimum above 20 °C. Method: AEMET Nota técnica 24 (Peral, Navascués and Ramos 2017) and "
         "Amblar et al. (2020).",
-        used_for=["Climate this month (temperature, rainfall, frost days)"],
+        used_for=["Climate this month (temperature, rainfall, frost days, tropical nights)"],
     )
 
     def fetch(self, force=False):

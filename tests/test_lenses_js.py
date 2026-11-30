@@ -147,7 +147,7 @@ class LensesJsTest(unittest.TestCase):
               return [l.id, /<svg[^>]*>[\s\S]*<path/.test(g) || /class="emoji"[^>]*>(?!•<)[^<]+</.test(g)]; }));
         """, PRELUDE + SPAIN)
         ids = [i for i, _ in got]
-        for lens in ("density", "lynx", "fiestas_mes", "atardecer", "clima_temp", "clima_lluvia", "clima_heladas", "clima_sol",
+        for lens in ("density", "lynx", "fiestas_mes", "atardecer", "clima_temp", "clima_lluvia", "clima_heladas", "clima_noches", "clima_sol",
                      "embalses", "aire_no2", "aire_pm25", "aire_o3", "rail_madrid", "great_people_year", "great_people_year_kind", "migration_internal",
                      "migration_abroad", "migration_flows", "land_value",
                      "ponencia_age", "rural_value", "elecciones", "participacion", "fragmentacion"):

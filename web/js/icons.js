@@ -1019,6 +1019,14 @@ const RAW = {
       S('M9.4 3.6L12 6.2l2.6-2.6M9.4 20.4L12 17.8l2.6 2.6M3.6 10.6L7 9.6 6.1 6.1M20.4 13.4L17 14.4l.9 3.5M3.6 13.4L7 14.4l-.9 3.5M20.4 10.6L17 9.6l.9-3.5', 1.6),
     ],
   },
+  'l-tropical': {
+    // a crescent moon over a warm night, with a star
+    bg: '#6a2a3a',
+    paths: [
+      F('M14.6 3.2a8.6 8.6 0 1 0 6.2 14.6A7 7 0 0 1 14.6 3.2Z'),
+      D('M18.4 4.4v3M16.9 5.9h3', 1.4),
+    ],
+  },
   'l-sunshine': {
     // the sun and its rays
     bg: '#7a5a1a',
