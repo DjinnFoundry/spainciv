@@ -9,12 +9,9 @@ decisiones que salgan van a `DECISIONS.md`.
 
 ## Mecánicas de SimGrammar que faltan (en curso, 2026-11-28)
 
-Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por mecánica, siete familias en paralelo (Población e Información ya están en `CHANGELOG.md`):
+Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por mecánica, siete familias en paralelo (Población, Información y Economía ya están en `CHANGELOG.md`):
 
-- **Gobierno:** elecciones por municipio (Ministerio del Interior); satisfacción ciudadana (CIS por comunidad).
-- **Economía:** mercado de trabajo y salarios (EPA, AEAT); valor del suelo (Catastro).
-- **Economía:** recaudación e impuestos por municipio (AEAT, Hacienda); valor del suelo (Catastro).
-- **Economía:** recaudación e impuestos por municipio (AEAT, Hacienda); mercado de trabajo y salarios (EPA, AEAT).
+- **Gobierno:** satisfacción ciudadana (CIS por comunidad).
 - **Recursos:** cultivos (MAPA); ganadería (censo agrario); potencial renovable (viento y sol, IDAE).
 - **Logística:** tráfico (intensidad media diaria, Ministerio y DGT); cobertura de servicios (distancia al hospital).
 - **Entorno:** contaminación (NO₂, EEA); clima futuro (AdapteCCa); avisos de AEMET; contagio (gripe o COVID por
@@ -22,6 +19,12 @@ Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por 
 
 ## Huecos conocidos
 
+- Elecciones (E121-E124): solo las generales al Congreso; faltan las europeas de 2024 (mismo formato, una sola
+  circunscripción), la decisión de David sobre 1977-1982 (E123), el voto de los residentes en el extranjero, que el
+  Ministerio no reparte por municipios (y cuya fila nacional no cuadra con los municipios en 1977, 1979 y 1982), los 97
+  municipios de hoy sin resultado en 1982 (95 códigos que faltan en el fichero), los ficheros anteriores a 2000
+  marcados como no oficiales y un cruce de municipios que no tiene en cuenta las transferencias de término entre
+  municipios que siguen existiendo.
 - Lentes diarias (E32, E38): trabajan fuera, esperanza de vida y bodas solo tienen dato propio en unos 150 municipios;
   los demás llevan el resto de su provincia (o la provincia, en la esperanza de vida). Incendios: faltan los
   menores de unas 30 ha que no ve el EFFIS, y no hay lente de inundaciones (sin conjunto oficial abierto por municipio).

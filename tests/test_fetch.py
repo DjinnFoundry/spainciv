@@ -286,6 +286,32 @@ class FetchTest(unittest.TestCase):
         self._dl("/ok", "a.csv")  # re-downloaded
         self.assertEqual(Handler.hits["/ok"], 3)
 
+    def test_adopt_records_a_file_saved_by_hand(self):
+        dest = self.raw / "src" / "hand.zip"
+        dest.parent.mkdir(parents=True)
+        dest.write_bytes(BODY)
+        os.utime(dest, (1795000000, 1795000000))
+        sha = hashlib.sha256(BODY).hexdigest()
+        fetch.adopt("src", "https://example.org/hand.zip", "hand.zip", sha256=sha,
+                    last_modified="Wed, 27 Dec 2023 10:30:01 GMT", note="by hand")
+        m = fetch.read_manifest("src")["hand.zip"]
+        self.assertEqual(m, {"url": "https://example.org/hand.zip", "sha256": sha, "bytes": len(BODY),
+                             "retrieved": "2026-11-18T11:06:40+00:00", "last_modified": "Wed, 27 Dec 2023 10:30:01 GMT",
+                             "note": "by hand"})
+        fetch.adopt("src", "https://example.org/other", "hand.zip", sha256=sha)  # same bytes: the entry stays
+        self.assertEqual(fetch.read_manifest("src")["hand.zip"]["url"], "https://example.org/hand.zip")
+        with mock.patch.object(fetch, "OFFLINE", True):  # nothing to download
+            fetch.adopt("src", "u", "hand.zip", sha256=sha)
+
+    def test_adopt_refuses_other_bytes_and_missing_files(self):
+        with self.assertRaises(FileNotFoundError):
+            fetch.adopt("src", "u", "none.zip", sha256="0" * 64)
+        (self.raw / "src").mkdir()
+        (self.raw / "src" / "x.zip").write_bytes(BODY)
+        with self.assertRaisesRegex(ValueError, "pinned"):
+            fetch.adopt("src", "u", "x.zip", sha256="0" * 64)
+        self.assertEqual(fetch.read_manifest("src"), {})
+
     def test_retryable_classification(self):
         for code, expect in ((503, True), (500, True), (404, False)):
             exc = urllib.error.HTTPError("u", code, "x", {}, None)

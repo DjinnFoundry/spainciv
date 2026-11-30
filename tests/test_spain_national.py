@@ -19,6 +19,8 @@ BASIS = {
     "oldest_old": "source", "centenarians": "source", "crime": "source", "tourist_homes": "source", "bars": "source",
     "municipal_spending": "source", "municipal_taxes": "source", "municipal_debt": "source",
     "registered_unemployment": "source", "affiliates": "source", "wage_share": "source",
+    # the residents in Spain of the latest general election: the sum of the municipal rows (CERA left out)
+    "participacion": "source", "fragmentacion": "source",
     **dict.fromkeys(("forest", "farmland", "developed", "lynx", "bear", "wolf", "imperial_eagle", "bearded_vulture"),
                     "hexes"),
 }

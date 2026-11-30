@@ -137,11 +137,11 @@ class LensesJsTest(unittest.TestCase):
         # Every lens of Spain, from the file or built in the browser by an extension.
         got = run_panel("""
             setCountry({ country: { ...world.country, lang: 'es', locale: 'es-ES', sunset: true,
-                                    data: ['fiestas', 'clima', 'embalses', 'transit', 'personajes', 'migration'] } }, null);
+                                    data: ['fiestas', 'clima', 'embalses', 'transit', 'personajes', 'migration', 'elecciones'] } }, null);
             const { glyph } = await import('./web/js/ui/icon.js');
             const app = spainApp('');
             Object.assign(app, { registerOverlay: () => () => {}, requestDraw() {}, invalidate() {}, cam: { scale: 1 } });
-            for (const x of ['fiestas', 'sun', 'clima', 'embalses', 'transit', 'timeline', 'migration']) (await import(`./web/js/ext/${x}/index.js`)).install(app);
+            for (const x of ['fiestas', 'sun', 'clima', 'embalses', 'transit', 'timeline', 'migration', 'elecciones']) (await import(`./web/js/ext/${x}/index.js`)).install(app);
             await tick();
             out([...app.lensById.values()].map((l) => { const g = glyph(l, 15);
               return [l.id, /<svg[^>]*>[\s\S]*<path/.test(g) || /class="emoji"[^>]*>(?!•<)[^<]+</.test(g)]; }));
@@ -150,9 +150,17 @@ class LensesJsTest(unittest.TestCase):
         for lens in ("density", "lynx", "fiestas_mes", "atardecer", "clima_temp", "clima_lluvia", "clima_heladas", "clima_sol",
                      "embalses", "rail_madrid", "great_people_year", "great_people_year_kind", "migration_internal",
                      "migration_abroad", "migration_flows", "land_value",
-                     "ponencia_age", "rural_value"):
+                     "ponencia_age", "rural_value", "elecciones", "participacion", "fragmentacion"):
             self.assertIn(lens, ids)
         self.assertEqual([i for i, ok in got if not ok], [])
+
+    def test_the_election_lenses_and_their_group_have_svg_icons(self):
+        got = self.run_js("['l-ballot', 'l-turnout', 'l-fragment', 'g-government'].filter((id) => !I.hasIcon(id))")
+        self.assertEqual(got, [])
+        lenses = {l["id"]: l for l in json.loads((ROOT / "sites/es/data/lenses.json").read_text())["lenses"]}
+        self.assertEqual([lenses[i]["icon"] for i in ("elecciones", "participacion", "fragmentacion")],
+                         ["l-ballot", "l-turnout", "l-fragment"])
+        self.assertTrue(all(lenses[i].get("emoji") for i in ("elecciones", "participacion", "fragmentacion")))
 
     def test_category_helpers_match_the_legend_rule(self):
         got = self.run_js("""(() => {

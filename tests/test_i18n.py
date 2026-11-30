@@ -330,7 +330,9 @@ class SpanishDataTest(unittest.TestCase):
     # (file, key) whose values are people's names as Wikidata writes them: some have only an English label ("Mark of
     # Toledo") and some surnames are English words ("Eva Forest").
     PEOPLE = {("personajes.json", "name")}
-    SKIP = FILE_CODES | PEOPLE  # (file, key) left out of the check
+    # (file, key) whose values are siglas of electoral lists as the Ministerio del Interior writes them ("AND", "LB").
+    SIGLAS = {("elecciones.json", "siglas")}
+    SKIP = FILE_CODES | PEOPLE | SIGLAS  # (file, key) left out of the check
     ENGLISH = set("""the of and with from for by is are was not this that its which who people residents workers jobs
         county counties state states share median average farm wind plant plants power station airport airports
         students visitors island islands short tons pounds lb million billion year years unknown phase landmark
@@ -441,6 +443,11 @@ class EnglishDataTest(unittest.TestCase):
         ("transit.json", ".stations[].best.legs[][]"), ("transit.json", ".matching.unmatched_pairs[][]"),
         *(("transit.json", f".cuts[].{k}") for k in ("route", "from", "to")),  # a line cut that day, by its ends
         ("migration.json", ".units[].name"),  # municipalities as SIANE names them
+        # lists and municipalities as the Ministerio del Interior's files write them ("UNION DE CENTRO DEMOCRATICO")
+        ("elecciones.json", ".parties[].name"), ("elecciones.json", ".parties[].description"),
+        *(("elecciones.json", f".elections[].lists[].{k}") for k in ("siglas", "name")),
+        *(("elecciones.json", f".elections[].coverage.{k}[].name") for k in ("merged", "left_out", "no_result", "over_census")),
+        ("elecciones.json", ".elections[].coverage.merged[].names[]"),
     }
     # (file, path) → the parts of its strings that are names: an urban area's AUDES name before "urban area"; in a
     # resource's detail, the plant it names ("including … (") and the company and municipality of a mine.
@@ -457,8 +464,10 @@ class EnglishDataTest(unittest.TestCase):
     SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)+$")
     # What a text quotes is cited as its source writes it (a deposit's name, INE's citation formula, a category title).
     QUOTED = re.compile(r"“[^”]*”|«[^»]*»|\"[^\"]*\"|(?<!\w)'[^']+'(?!\w)")
-    # The lens whose categories are proper names: the ancient peoples, in Latin or Greek as Pleiades writes them.
-    NAME_CATEGORIES = {"peoples"}
+    # The lenses whose categories are proper names: the ancient peoples, in Latin or Greek as Pleiades writes them.
+    NAME_CATEGORIES = {"peoples", "elecciones"}  # and the lists of the election lens, siglas as the Ministry writes them
+    # The lenses whose categories' descriptions are proper names: the lists' full names, as the Ministry writes them.
+    NAME_DESCRIPTIONS = {"elecciones"}
     # In a name the map writes a kind after (“Queso de la Serena (DOP · provincia)”), that kind is the map's own text.
     NAMED_SUFFIX = re.compile(r"\(([^()]*·[^()]*)\)\s*$")
     SPANISH = set("""de del los las con por para que una unos unas sus según más también desde hasta entre cada como
@@ -546,7 +555,8 @@ class EnglishDataTest(unittest.TestCase):
                     walk(v, f"{path}[]", lens)
             elif isinstance(x, str) and not x.startswith("http") and x not in SpanishDataTest.CODE_VALUES \
                     and not self.SLUG.match(x):
-                proper = (name, path) in self.NAME_KEYS or (path.endswith("categories[].name") and lens in self.NAME_CATEGORIES)
+                proper = (name, path) in self.NAME_KEYS or (path.endswith("categories[].name") and lens in self.NAME_CATEGORIES) \
+                    or (path.endswith("categories[].description") and lens in self.NAME_DESCRIPTIONS)
                 if proper:
                     names.add(x)
                     suffix = self.NAMED_SUFFIX.search(x)

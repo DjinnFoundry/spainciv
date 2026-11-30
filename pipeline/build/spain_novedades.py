@@ -33,7 +33,7 @@ from ..core.store import load_interim, load_web, write_web
 from ..countries import active
 from .spain_daily import burnt_cells
 from .spain_fiesta import municipality_cells
-from .texts_es import EN_MONTHS, MONTHS, date_text
+from .texts_es import EN_MONTHS, MONTHS, date_text, month_year
 
 FILE = "novedades"
 REQUIRES = ["_world", "siane", "ine_padron", "ine_viviendas_turisticas", "mivau_valor_tasado", "effis_incendios",
@@ -119,10 +119,6 @@ def pp_change(now: float, before: float, vs: Text) -> Text:
 def day(iso: str) -> Text:
     """'2026-11-24' → '24 de noviembre de 2026' / '24 November 2026', as the reservoirs panel writes it."""
     return date_text(date.fromisoformat(iso))
-
-
-def month_year(year: int, month: int) -> Text:
-    return tr(f"{MONTHS[month - 1]} de {year}", f"{EN_MONTHS[month - 1]} {year}")
 
 
 def capital(t: Text) -> Text:

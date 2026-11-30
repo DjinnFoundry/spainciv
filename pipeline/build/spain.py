@@ -53,6 +53,7 @@ from . import spain_hacienda
 from .spain_people import REQUIRES as PEOPLE_REQUIRES, people_lenses
 from .spain_fiesta import FIESTA_FILE, FIESTA_REQUIRES, fiesta_lenses
 from . import spain_beaches, spain_fauna, spain_land, spain_personajes, spain_trabajo
+from . import spain_elecciones
 from .spain_food import food_lens
 from .spain_named import named_counts, shore_cell
 from .spain_wonders import place_key
@@ -63,9 +64,9 @@ from .yields import YIELDS
 
 REQUIRES = ["_world", "siane", "audes", "ine_padron", "ine_pib", "ine_adrh", "ine_censo_ocupados", "ine_censo_actividad",
             "ine_imasd", "serpavi", "wikidata_es", "calidad_diferenciada", "pleiades_iberia", "lenguas_es",
-            "gastronomia_es"] + spain_beaches.REQUIRES + spain_daily.SOURCES + spain_longevity.SOURCES + spain_crime.SOURCES + spain_hacienda.SOURCES + spain_fauna.SOURCES + PEOPLE_REQUIRES + FIESTA_REQUIRES + spain_personajes.REQUIRES + spain_trabajo.SOURCES + spain_land.SOURCES
+            "gastronomia_es"] + spain_beaches.REQUIRES + spain_daily.SOURCES + spain_longevity.SOURCES + spain_crime.SOURCES + spain_hacienda.SOURCES + spain_fauna.SOURCES + PEOPLE_REQUIRES + FIESTA_REQUIRES + spain_personajes.REQUIRES + spain_trabajo.SOURCES + spain_land.SOURCES + spain_elecciones.SOURCES
 PRODUCES = ["cities.json", "nation.json", "states.json", "lenses.json", f"{spain_personajes.FILE}.json",
-            f"{FIESTA_FILE}.json", f"{spain_habitantes.FILE}.json", *(f"{f}.json" for f in spain_hacienda.FILES)] + spain_trabajo.PRODUCES
+            f"{FIESTA_FILE}.json", f"{spain_habitantes.FILE}.json", *(f"{f}.json" for f in spain_hacienda.FILES)] + spain_trabajo.PRODUCES + spain_elecciones.PRODUCES
 COUNTRIES = ("es",)
 
 SERIES_FROM = 2020  # pop_series spans the same years as the US map's (the full Padrón series is in the interim)
@@ -376,7 +377,8 @@ LONGEVITY_GROUP = {"id": "longevity", "name": tr("Longevidad", "Longevity")}  # 
 ES_GROUPS = [{"id": "fauna", "name": tr("Fauna", "Wildlife")},
              {"id": "heritage", "name": tr("Patrimonio", "Heritage")},
              {"id": "great_people", "name": tr("Grandes personajes", "Great people")},
-             {"id": "food", "name": tr("Comida, bebida y fiestas", "Food, drink and fiestas")}]
+             {"id": "food", "name": tr("Comida, bebida y fiestas", "Food, drink and fiestas")},
+             {"id": "government", "name": tr("Gobierno", "Government")}]
 
 
 def heritage_lens(points: list, proj, grid: HexGrid, owner: list[int]) -> dict:
@@ -752,6 +754,9 @@ def build() -> None:
     work_lenses, work_files = spain_trabajo.lenses(world, weights, pops)
     lenses += work_lenses
     lenses += spain_land.lenses(world, weights, world["counties"], pops)
+    election_lenses, election_doc, election_votes = spain_elecciones.lenses(
+        world, weights, year, {code: m["display"] for code, m in padron["municipalities"].items()})
+    lenses += election_lenses
     set_domains(lenses, DOMAIN_NOTE)
     us_groups = localized(GROUPS, {k: {"name": v} for k, v in LENS_GROUPS.items()})
     us_groups.insert(next(k for k, g in enumerate(us_groups) if g["id"] == "prosperity") + 1, spain_hacienda.GROUP)
@@ -770,4 +775,6 @@ def build() -> None:
         write_web(f"{name}.json", doc)
     for name, doc in work_files.items():
         write_web(name, doc)
+    write_web(f"{spain_elecciones.FILE}.json", election_doc)
+    write_web(f"{spain_elecciones.VOTES_FILE}.json", election_votes)
     print(f"    {len(cities)} cities (AUDES large urban areas), {len(states)} provinces; GDP {gdp_year}, Padrón {year}")

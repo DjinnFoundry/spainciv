@@ -1,0 +1,91 @@
+# The party colours of the elections lens (pipeline/build/spain_elecciones.py, DECISIONS E122): one row per list
+# that leads some hex in some election, in the legend's order. siglas: the spellings the Ministerio del Interior
+# writes (';'-separated); a row joins only spellings that differ by accents, case, spaces, punctuation or a cut-off
+# end. color: Wikipedia's party colour table (Module:Political_party/<letter>, CC BY-SA 4.0) for the entry in
+# `wikipedia` (an alternate name resolves to the entry it points to), read on 28 November 2026; a convention, not
+# a statement about the list. A row without an entry has a colour of this map's own, and fuente says so. Five rows
+# move Wikipedia's colour a little, and fuente gives the original: check (spain_elecciones.close_colours) fails two
+# lists leading hexes in one election whose colours a reader cannot tell apart. nombres: the
+# candidacy names (as the Ministry writes them, ';'-separated) a row takes when the Ministry gives its siglas to
+# different candidacies (PODEMOS-COM: Compromís-Podemos-És el moment in 2015, Compromís-Podemos-EUPV in 2016); empty,
+# every candidacy with those siglas.
+clave,siglas,color,fuente,wikipedia,nombres
+UCD,UCD,#197E36,https://en.wikipedia.org/wiki/Module:Political_party/U,Union of the Democratic Centre (Spain)
+PSOE,PSOE;P.S.O.E.,#EF1C27,https://en.wikipedia.org/wiki/Module:Political_party/S,Spanish Socialist Workers' Party
+PCE,PCE,#971324,https://en.wikipedia.org/wiki/Module:Political_party/C,Communist Party of Spain
+AP,AP,#FFA519,https://en.wikipedia.org/wiki/Module:Political_party/P,People's Alliance (Spain)
+PSP-US,PSP-US,#FF7979,https://en.wikipedia.org/wiki/Module:Political_party/P,Socialist Unity (Spain)
+FDI,FDI,#7F517C,https://en.wikipedia.org/wiki/Module:Political_party/D,Democratic Left Front (Spain)
+CD,CD,#8E9629,https://en.wikipedia.org/wiki/Module:Political_party/D,Democratic Coalition (Spain)
+UN,UN,#383CA8,https://en.wikipedia.org/wiki/Module:Political_party/N,National Union (Spain)
+PTE,PTE,#B51818,https://en.wikipedia.org/wiki/Module:Political_party/P,Party of Labour of Spain
+MC-OIC,MC-OIC,#B0605A,color propio de este mapa: la tabla de colores de Wikipedia no tiene esta candidatura,
+PCT,PCT,#9C4A6E,color propio de este mapa: la tabla de colores de Wikipedia no tiene esta candidatura,
+PCARL,PCARL,#FF454F,https://en.wikipedia.org/wiki/Module:Political_party/C,Carlist Party (1970)
+ARDE,ARDE,#73246B,https://en.wikipedia.org/wiki/Module:Political_party/S,Spanish Democratic Republican Action
+AP-PDP,AP-PDP,#5E9FC4,color propio de este mapa: la tabla de colores de Wikipedia no tiene esta candidatura,
+PS,PS,#D9826B,color propio de este mapa: la tabla de colores de Wikipedia no tiene esta candidatura,
+AEBA,AEBA,#32B2A3,https://en.wikipedia.org/wiki/Module:Political_party/A,Agrarian Bloc Electoral Group
+BNPG,BNPG,#ADCFEF,https://en.wikipedia.org/wiki/Module:Political_party/G,Galician National-Popular Bloc
+CDS,CDS,#1DB083,https://en.wikipedia.org/wiki/Module:Political_party/D (#049456; más claro en este mapa para separarlo de UCD),Democratic and Social Centre (Spain)
+AP-PDP-PL,AP-PDP-PL,#3282A8,https://en.wikipedia.org/wiki/Module:Political_party/P,People's Coalition (Spain)
+PST,PST,#AA1153,https://en.wikipedia.org/wiki/Module:Political_party/W,Workers' Socialist Party (Spain)
+PP,PP;P.P.,#1D84CE,https://en.wikipedia.org/wiki/Module:Political_party/P,People's Party (Spain)
+IU,IU,#732021,https://en.wikipedia.org/wiki/Module:Political_party/U,United Left (Spain)
+PSOE-PROGR.,PSOE-PROGR.,#E8707A,color propio de este mapa: la tabla de colores de Wikipedia no tiene esta candidatura,
+IU-LV,IU-LV,#732021,https://en.wikipedia.org/wiki/Module:Political_party/U,"Plural Left (Spain, 2011)"
+PODEMOS,PODEMOS,#5A205A,https://en.wikipedia.org/wiki/Module:Political_party/P,Podemos (Spanish political party)
+PODEMOS-IU-EQUO,PODEMOS-IU-EQUO,#7B4977,https://en.wikipedia.org/wiki/Module:Political_party/U,Unidos Podemos
+PODEMOS-IU,PODEMOS-IU;PODEMOS-IU-,#7B4977,https://en.wikipedia.org/wiki/Module:Political_party/U,Unidas Podemos
+Cs,Cs;C's,#EB6109,https://en.wikipedia.org/wiki/Module:Political_party/C,Citizens (Spanish political party)
+VOX,VOX,#63BE21,https://en.wikipedia.org/wiki/Module:Political_party/V,Vox (political party)
+SUMAR,SUMAR,#EF4B91,https://en.wikipedia.org/wiki/Module:Political_party/S,Sumar (electoral platform)
+PDPC,PDPC,#FFC400,https://en.wikipedia.org/wiki/Module:Political_party/D,Democratic Pact for Catalonia
+EC-FED,EC-FED,#EFF24C,https://en.wikipedia.org/wiki/Module:Political_party/L,Left of Catalonia–Democratic Electoral Front
+UDC-IDCC,UDC-IDCC,#F86A1B,https://en.wikipedia.org/wiki/Module:Political_party/U (#F8471B; más claro en este mapa para separarlo del PSOE),Union of the Centre and Christian Democracy of Catalonia
+CiU,CiU;CIU,#18307B,https://en.wikipedia.org/wiki/Module:Political_party/C,Convergence and Union
+ERC,ERC,#FFB232,https://en.wikipedia.org/wiki/Module:Political_party/R,Republican Left of Catalonia
+DL,DL,#212765,https://en.wikipedia.org/wiki/Module:Political_party/D,Democracy and Freedom
+ERC-CATSI,ERC-CATSI;ERC-CATSÍ,#FFB232,https://en.wikipedia.org/wiki/Module:Political_party/R,Republican Left of Catalonia–Catalonia Yes
+EN COMÚ,EN COMÚ,#AD275C,https://en.wikipedia.org/wiki/Module:Political_party/E,En Comú Podem
+CDC,CDC,#232D7B,https://en.wikipedia.org/wiki/Module:Political_party/D,Democratic Convergence of Catalonia
+ECP,ECP,#AD275C,https://en.wikipedia.org/wiki/Module:Political_party/E,En Comú Podem
+ERC-SOBIRANISTES,ERC-SOBIRANISTES;ERC-SOBIRAN,#FFB232,https://en.wikipedia.org/wiki/Module:Political_party/R,Republican Left of Catalonia–Sovereigntists
+JxCAT-JUNTS,JxCAT-JUNTS;JxCAT - JUNTS,#ED5975,https://en.wikipedia.org/wiki/Module:Political_party/T,Junts per Catalunya
+PNV,PNV,#4AAE4A,https://en.wikipedia.org/wiki/Module:Political_party/B,Basque Nationalist Party
+UAN,UAN,#99CC00,https://en.wikipedia.org/wiki/Module:Political_party/B,Navarrese Autonomist Union
+MFA,MFA,#7A8F4E,color propio de este mapa: la tabla de colores de Wikipedia no tiene esta candidatura,
+HB,HB,#633000,https://en.wikipedia.org/wiki/Module:Political_party/H,Herri Batasuna
+EAJ-PNV,EAJ-PNV,#4AAE4A,https://en.wikipedia.org/wiki/Module:Political_party/B,Basque Nationalist Party
+EA,EA,#77AC1C,https://en.wikipedia.org/wiki/Module:Political_party/E,Eusko Alkartasuna
+EA-EUE,EA-EUE,#8FC24A,color propio de este mapa: la tabla de colores de Wikipedia no tiene esta candidatura,
+NA-BAI,NA-BAI;Na-Bai,#F75E42,https://en.wikipedia.org/wiki/Module:Political_party/G,Nafarroa Bai
+AMAIUR,AMAIUR,#087178,https://en.wikipedia.org/wiki/Module:Political_party/A,Amaiur
+GBAI,GBAI,#F75E42,https://en.wikipedia.org/wiki/Module:Political_party/G,Geroa Bai
+EH Bildu,EH Bildu,#B5CF18,https://en.wikipedia.org/wiki/Module:Political_party/E,EH Bildu
+NA+,NA+,#819DA3,https://en.wikipedia.org/wiki/Module:Political_party/N,Navarra Suma
+U.P.N.,U.P.N.,#00599B,https://en.wikipedia.org/wiki/Module:Political_party/N,Navarrese People's Union
+AIC,AIC,#000088,https://en.wikipedia.org/wiki/Module:Political_party/C,Canarian Independent Groups
+CC,CC,#FFD700,https://en.wikipedia.org/wiki/Module:Political_party/C,Canarian Coalition
+PIL,PIL,#31B404,https://en.wikipedia.org/wiki/Module:Political_party/L,Lanzarote Independents Party
+CC-PNC,CC-PNC,#E3C640,color propio de este mapa: la tabla de colores de Wikipedia no tiene esta candidatura,
+CCa-PNC,CCa-PNC,#D9B92E,color propio de este mapa: la tabla de colores de Wikipedia no tiene esta candidatura,
+CCa-PNC-NC,CCa-PNC-NC,#BAF73E,https://en.wikipedia.org/wiki/Module:Political_party/C,Canarian Coalition–New Canaries
+CCa,CCa,#FFD700,https://en.wikipedia.org/wiki/Module:Political_party/C,Canarian Coalition
+NC-bc,NC-bc,#639E42,https://en.wikipedia.org/wiki/Module:Political_party/N,New Canaries
+CAIC,CAIC,#FFCC66,https://en.wikipedia.org/wiki/Module:Political_party/A,Centre Independent Aragonese Candidacy
+PAR,PAR,#FFCC66,https://en.wikipedia.org/wiki/Module:Political_party/A,Aragonese Party
+CHA,CHA,#008A21,https://en.wikipedia.org/wiki/Module:Political_party/C,Chunta Aragonesista
+¡TERUEL EXI,¡TERUEL EXI,#037252,https://en.wikipedia.org/wiki/Module:Political_party/T,Teruel Existe
+EXISTE,EXISTE,#037252,https://en.wikipedia.org/wiki/Module:Political_party/A,Aragón Existe
+CG,CG,#002C9C,https://en.wikipedia.org/wiki/Module:Political_party/G,Galician Coalition
+BNG,BNG;B.N.G.,#ADCFEF,https://en.wikipedia.org/wiki/Module:Political_party/G,Galician Nationalist Bloc
+PODEMOS-En,PODEMOS-En,#1450FF,https://en.wikipedia.org/wiki/Module:Political_party/E,En Marea
+PODEMOS-EN MAREA-ANOVA-EU,PODEMOS-EN MAREA-ANOVA-EU,#1450FF,https://en.wikipedia.org/wiki/Module:Political_party/E,En Marea
+UPCA,UPCA,#00B0A0,https://en.wikipedia.org/wiki/Module:Political_party/U,Union for the Progress of Cantabria
+PRC,PRC,#DCD43A,https://en.wikipedia.org/wiki/Module:Political_party/R (#C2CE0C; más claro en este mapa para separarlo de EH Bildu),Regionalist Party of Cantabria
+FAC,FAC,#3A2A8C,https://en.wikipedia.org/wiki/Module:Political_party/A (#10286B; más violeta en este mapa para separarlo de CiU),Asturias Forum
+PODEMOS-COM-2015,PODEMOS-COM,#4E9A7A,color propio de este mapa: la tabla de colores de Wikipedia no tiene esta candidatura,,COMPROMÍS-PODEMOS-ÉS EL MOMENT
+PODEMOS-COM,PODEMOS-COM,#2AAB8C,https://en.wikipedia.org/wiki/Module:Political_party/A,A la valenciana,COMPROMÍS-PODEMOS-EUPV: A LA VALENCIANA
+PSA-PA,PSA-PA,#005931,https://en.wikipedia.org/wiki/Module:Political_party/A,Andalusian Party
+INDEP,INDEP,#8C7BB0,color propio de este mapa: la tabla de colores de Wikipedia no tiene esta candidatura,
