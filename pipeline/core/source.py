@@ -63,6 +63,11 @@ class Source:
         """Forget a bad cached file (and its manifest entry) so the next fetch retries it."""
         fetch.discard(self.id, rel_path)
 
+    def cite(self, files: list[dict]) -> list[dict]:
+        """The raw files the Almanac lists for this source (build/catalog.py): all of them, unless a source with many
+        files of one URL groups them."""
+        return files
+
     def fetch(self, force: bool = False) -> None:
         raise NotImplementedError
 

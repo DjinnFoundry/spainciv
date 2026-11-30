@@ -31,9 +31,9 @@ class TrimTest(unittest.TestCase):
 
     def test_geocoder_fields_kept(self):
         body = json.dumps({"id": "a", "type": "portal", "muniCode": "31097", "lat": 42.68, "lng": -2.04, "address": "x",
-                           "geom": "POINT(…)"})
-        self.assertEqual(cc.trim_geocode(body, "find"),
-                         {"type": "portal", "muniCode": "31097", "lat": 42.68, "lng": -2.04, "id": "a"})
+                           "geom": "POINT(…)", "poblacion": "Estella"})
+        self.assertEqual(cc.trim_geocode(body, "find"), {"type": "portal", "muniCode": "31097", "lat": 42.68,
+                                                         "lng": -2.04, "id": "a", "poblacion": "Estella"})
         self.assertEqual(cc.trim_geocode("[" + body + "]", "candidates")[0]["muniCode"], "31097")
 
     def test_urls(self):
@@ -59,14 +59,35 @@ class ResumeTest(unittest.TestCase):
             routes = cc.routes_of(lines)
             self.assertEqual(routes[hp.pair(o, h_sites[0])], (12000, 600))
             self.assertIsNone(routes[hp.pair(o, h_sites[1])])
-            pending = cc.pending_routes({"01001": o}, h_sites, p_sites, routes)
+            munis = hp.Municipalities([{"geoid": "01001", "name": "Uno", "centre": list(o),
+                                        "rings": [[[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]]]}])
+            pending, geo = cc.pending(munis, h_sites, p_sites, routes, {})
             # the rest of the first batch of hospitals (the first two are cached) and the point
             want = {hp.pair(o, h): "01001" for h in h_sites[2:hp.K_HOSPITAL]} | {hp.pair(o, p_sites[0]): "01001"}
-            self.assertEqual(pending, want)
+            self.assertEqual((pending, geo), (want, set()))
+            # with no road from the capital to its only point, the toponym is asked for
+            routes[hp.pair(o, p_sites[0])] = None
+            self.assertEqual(cc.pending(munis, h_sites, p_sites, routes, {})[1], {hp.key("candidates", "Uno, Uno")})
 
     def test_geocoded_of(self):
         lines = [{"k": "find|a", "a": None}, {"k": "candidates|a", "a": [], "err": 500}]
         self.assertEqual(cc.geocoded_of(lines), {"find|a": None, "candidates|a": []})
+
+
+class CiteTest(unittest.TestCase):
+    def test_route_files_are_one_almanac_entry(self):
+        files = [{"file": "geocoder.jsonl", "url": cc.GEOCODER, "retrieved": "2026-11-28T10:00:00+00:00",
+                  "sha256": "g", "bytes": 10},
+                 {"file": "routes/01.jsonl", "url": cc.ROUTER, "retrieved": "2026-11-28T11:00:00+00:00",
+                  "sha256": "a", "bytes": 100},
+                 {"file": "routes/02.jsonl", "url": cc.ROUTER, "retrieved": "2026-11-29T11:00:00+00:00",
+                  "sha256": "b", "bytes": 50}]
+        got = cc.CartoCiudadSalud().cite(files)
+        self.assertEqual([f["file"] for f in got], ["geocoder.jsonl", "routes/*.jsonl (2)"])
+        self.assertEqual((got[1]["url"], got[1]["bytes"], got[1]["retrieved"]),
+                         (cc.ROUTER, 150, "2026-11-29T11:00:00+00:00"))
+        self.assertEqual(len(got[1]["sha256"]), 64)
+        self.assertEqual(core_source.Source.cite(cc.CartoCiudadSalud(), files), files)  # every other source
 
 
 class ManifestTest(unittest.TestCase):

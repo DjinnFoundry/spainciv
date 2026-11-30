@@ -59,7 +59,7 @@ FETCH_ERRORS = (urllib.error.URLError, TimeoutError, ConnectionError, json.JSOND
 
 def trim_geocode(body: str, ep: str):
     """A geocoder answer, trimmed to what placing uses; None (find) or [] (candidates) for an empty body."""
-    fields = ("type", "muniCode", "lat", "lng", "id")
+    fields = ("type", "muniCode", "lat", "lng", "id", "poblacion")
     if not body.strip():
         return [] if ep == "candidates" else None
     data = json.loads(body)
@@ -115,19 +115,23 @@ def route_url(origin, dest) -> str:
     return f"{ROUTER}?orig={origin[1]},{origin[0]}&dest={dest[1]},{dest[0]}&vehicle=CAR&locale=es"
 
 
-def pending_routes(origins: dict[str, tuple], hospital_sites: list[tuple], point_sites: list[tuple],
-                   routes: dict) -> dict[tuple, str]:
-    """{pair key: origin code} of every pair best_route still needs, for hospitals (K_HOSPITAL) and urgent care
-    points (K_URGENT)."""
+def pending(munis: hp.Municipalities, hospital_sites: list[tuple], point_sites: list[tuple], routes: dict,
+            geocoded: dict) -> tuple[dict[tuple, str], set[str]]:
+    """({pair key: origin code}, {geocoder request}) of everything health_places.route_from still needs, for
+    hospitals (K_HOSPITAL) and urgent care points (K_URGENT): the pairs, and the toponym of a municipality no route
+    leaves."""
     out: dict[tuple, str] = {}
-    for code, o in origins.items():
+    geo: set[str] = set()
+    for code in munis.codes:
         for places, k in ((hospital_sites, hp.K_HOSPITAL), (point_sites, hp.K_URGENT)):
             if not places:
                 continue
-            _, missing = hp.best_route(o, hp.candidates(o, places), places, routes, k)
-            for p in missing:
+            b = hp.route_from(code, munis, places, routes, k, geocoded)
+            for p in b.missing:
                 out.setdefault(p, code)
-    return out
+            if b.geocode:
+                geo.add(b.geocode)
+    return out, geo
 
 
 class CartoCiudadSalud(Source):
@@ -217,19 +221,23 @@ class CartoCiudadSalud(Source):
             raise RuntimeError(f"cartociudad_salud needs the interims of {', '.join(NEEDS)} ({exc})") from exc
         return hp.Municipalities(siane["municipalities"]), cnh["hospitals"], due["points"], osm["hospitals"]
 
-    def _rounds(self, pending, work, label: str) -> None:
+    def _rounds(self, pending, work, label: str) -> int:
         """Fetch what `pending()` lists, round after round (an answer can make new requests pending), until nothing is
-        pending or a round gets no answer at all (left for the next fetch; the builder then says what is missing)."""
+        pending or a round gets no answer at all (left for the next fetch; the builder then says what is missing).
+        Returns how many requests were answered."""
+        answered = 0
         while True:
             todo = pending()
             if not todo or self.offline:
                 if todo:
                     print(f"    --offline: {len(todo)} {label} requests not cached")
-                return
+                return answered
             print(f"    {label}: {len(todo)} requests")
-            if self._run(todo, work, label) == len(todo):
+            failed = self._run(todo, work, label)
+            answered += len(todo) - failed
+            if failed == len(todo):
                 print(f"    ! {label}: no request of this round was answered; {len(todo)} left for the next fetch")
-                return
+                return answered
 
     def fetch(self, force=False):
         munis, hospitals, points, osm = self._inputs()
@@ -238,10 +246,20 @@ class CartoCiudadSalud(Source):
             for p in [geo_path, *(self.raw_dir / ROUTES_DIR).glob("*.jsonl")]:
                 self.discard(str(p.relative_to(self.raw_dir)))
 
-        # 1-2: geocode until every destination is placed
+        def state():
+            geocoded = geocoded_of(read_jsonl(geo_path))
+            sites = [hp.sites(hp.place_hospitals(hospitals, osm, geocoded, munis).placed)[0],
+                     hp.sites(hp.place_points(points, geocoded, munis).placed)[0]]
+            return geocoded, sites
+
+        # 1-2: geocode until every destination is placed; then the toponyms of the origins no route leaves (4)
         def geocode_pending() -> list[str]:
             geocoded = geocoded_of(read_jsonl(geo_path))
-            return sorted(hp.geocode_queries(hospitals, osm, points, geocoded, munis) - geocoded.keys())
+            todo = hp.geocode_queries(hospitals, osm, points, geocoded, munis) - geocoded.keys()
+            if not todo:
+                geocoded, sites = state()
+                todo = pending(munis, *sites, routes_of(self._route_lines()), geocoded)[1] - geocoded.keys()
+            return sorted(todo)
 
         def geocode(k: str) -> bool:
             ep = k.split("|", 1)[0]
@@ -260,20 +278,10 @@ class CartoCiudadSalud(Source):
             self._append(geo_path, rec)
             return True
 
-        try:
-            self._rounds(geocode_pending, geocode, "geocoder")
-        finally:
-            self._record(GEOCODER_FILE, GEOCODER)
-
-        geocoded = geocoded_of(read_jsonl(geo_path))
-        h_sites = hp.sites(hp.place_hospitals(hospitals, osm, geocoded, munis)[0])[0]
-        p_sites = hp.sites(hp.place_points(points, geocoded, munis)[0])[0]
-        origins = {c: munis.centre[c] for c in munis.codes}
-
         # 3: route until every municipality has its answer
-
         def route_pending() -> list[tuple]:
-            todo = pending_routes(origins, h_sites, p_sites, routes_of(self._route_lines()))
+            geocoded, sites = state()
+            todo = pending(munis, *sites, routes_of(self._route_lines()), geocoded)[0]
             return sorted(todo.items(), key=lambda kv: (kv[1], kv[0]))
 
         def route(item) -> bool:
@@ -289,11 +297,27 @@ class CartoCiudadSalud(Source):
             return True
 
         try:
-            self._rounds(route_pending, route, "router")
+            for _ in range(3):  # destinations, routes, toponym origins, their routes
+                answered = self._rounds(geocode_pending, geocode, "geocoder")
+                if not answered + self._rounds(route_pending, route, "router"):
+                    break
         finally:
+            self._record(GEOCODER_FILE, GEOCODER)
             # every routes file, also those a killed fetch wrote and never recorded
             for path in sorted((self.raw_dir / ROUTES_DIR).glob("*.jsonl")):
                 self._record(str(path.relative_to(self.raw_dir)), ROUTER)
+
+    def cite(self, files: list[dict]) -> list[dict]:
+        """The Almanac's file list: the geocoder cache, and the province route files as one entry (their bytes summed,
+        the latest retrieval, a hash of their hashes), since 52 rows of the same URL say nothing more."""
+        routes = [f for f in files if f["file"].startswith(f"{ROUTES_DIR}/")]
+        if not routes:
+            return files
+        joined = hashlib.sha256("".join(f["sha256"] for f in routes).encode()).hexdigest()
+        entry = {"file": f"{ROUTES_DIR}/*.jsonl ({len(routes)})", "url": ROUTER,
+                 "retrieved": max(f["retrieved"] for f in routes), "sha256": joined,
+                 "bytes": sum(f["bytes"] for f in routes)}
+        return [f for f in files if f not in routes] + [entry]
 
     def _route_lines(self) -> list[dict]:
         return [r for p in sorted((self.raw_dir / ROUTES_DIR).glob("*.jsonl")) for r in read_jsonl(p)]
