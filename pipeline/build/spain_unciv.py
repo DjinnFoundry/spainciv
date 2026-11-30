@@ -81,7 +81,7 @@ DEPOSITS = {"Hulla": "Coal", "Antracita": "Coal", "Lignito": "Coal", "Carbón": 
 RINGS = {"Uranium": 2, "Aluminum": 2}
 # Horses and cattle: the agricultural comarcas with at least this many times Spain's equines or cattle per km²
 # (Censo Agrario 2020, over the comarca's area): the map would have 20 cattle tiles at 2 ×, 15 at 3 ×, 9 at 4 ×
-# (DECISIONS E152).
+# (DECISIONS E231).
 HORSE_DENSITY = 4.0
 CATTLE_DENSITY = 3.0
 # Municipalities the 2019 list names as they were called then → their name in SIANE 2026; "SIN DEFINIR" (no

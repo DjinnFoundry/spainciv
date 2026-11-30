@@ -14,7 +14,7 @@ weighs most there, from the INE's Censo Agrario 2020 (pipeline/sources/es/censo_
   `null_label`. INE's table 51175 gives beehives and equines no UGT (it publishes them as 0), so they are left out.
 
 The builder is spain.py, which calls `lenses()`; SOURCES go into its REQUIRES. `check()` is found by pipeline/check.py.
-Rules: DECISIONS.md E151, F60.
+Rules: DECISIONS.md E230, F94.
 """
 
 from __future__ import annotations

@@ -15,7 +15,7 @@ Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por 
 - **Economía:** recaudación e impuestos por municipio (AEAT, Hacienda); mercado de trabajo y salarios (EPA, AEAT);
   valor del suelo (Catastro).
 - **Recursos:** cultivos (MAPA); ganadería (censo agrario; hecha: lentes Ganadería y Ganado principal, ganado de
-  Unciv y pista 2, E151-E153); potencial renovable (viento y sol, IDAE).
+  Unciv y pista 2, E230-E232); potencial renovable (viento y sol, IDAE).
 - **Logística:** tráfico (intensidad media diaria, Ministerio y DGT); cobertura de servicios (distancia al hospital).
 - **Entorno:** contaminación (NO₂, EEA); clima futuro (AdapteCCa); avisos de AEMET; contagio (gripe o COVID por
   provincia).

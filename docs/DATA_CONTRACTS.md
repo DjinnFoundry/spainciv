@@ -289,7 +289,7 @@ Their interim files: `bdn_especies.json` = `{"period": [2013, 2018], "grid": "EE
 "communities": [INE community codes], "url", "page": "2"}, "Canis lupus": {…, "unit": "packs", "stable_cells": 1357,
 "cells_period": "2019-2024", "sporadic_cells": 37, "page": "4-6"}}}`.
 
-**Livestock lenses** (Spain, `pipeline/build/spain_livestock.py`, DECISIONS E151, F60), in group `land`, source
+**Livestock lenses** (Spain, `pipeline/build/spain_livestock.py`, DECISIONS E230, F94), in group `land`, source
 `ine_censo_agrario`, with the same `note` (census day, largest-parcel rule, why comarcas, what UGT measure) and
 `touch_details`. A hex takes the agricultural comarca of its municipality, which only decides its colour; Ceuta and
 Melilla, which INE hides, and a comarca with no UGT are null on both and `null_label` names them. Both carry `names` =
@@ -1012,7 +1012,7 @@ Not loaded by the map: `pipeline/play.py` makes the Unciv downloads and pages fr
 `{summary, map}`: `map` is the Unciv `TileMap` JSON, `summary` what is on it (`grid`, `terrain`, `resources`,
 `starts`…). Written with `write_web`, so its texts go in Spanish and `unciv.en.json` holds the English.
 
-`summary.horse_density` and `summary.cattle_density` are the census cut-offs (DECISIONS E61, E152),
+`summary.horse_density` and `summary.cattle_density` are the census cut-offs (DECISIONS E61, E231),
 `horse_comarcas` and `cattle_comarcas` the comarcas that pass them (heads per km² of the comarca), `cattle_comarca_tiles`
 the cattle tiles those comarcas got, placed after every other resource on the tiles still free.
 
