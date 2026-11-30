@@ -7,7 +7,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 
 ### Añadido
 - Lente **Avisos naranja y rojo** (grupo de riesgos, detrás de las del aire): los días de cada año en que AEMET tenía
-  en vigor un aviso naranja o rojo para cada una de sus 182 zonas de avisos, desde el 18 de junio de 2018 hasta el 30
+  en vigor un aviso naranja o rojo para cada una de sus 182 zonas de avisos, desde el 18 de junio de 2018 hasta el 29
   de noviembre de 2026, del archivo de avisos CAP de AEMET OpenData. Manda siempre el último boletín, así que un aviso
   retirado antes de empezar no cuenta. El panel elige año (con «Año a año»), nivel (naranja o rojo, solo rojo) y
   fenómeno; da las zonas con algún día, los días de zona de España por año, las cinco fechas con más zonas en aviso y

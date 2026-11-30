@@ -1578,27 +1578,30 @@ pick of a horizon (`clima_futuro.json`, about 1.3 MB) and then one scenario-hori
 
 `pipeline/build/spain_avisos.py`; read by the warnings lens (`web/js/ext/avisos`) the first time it opens:
 `{"version": 1, "sources": ["aemet_avisos"], "vintage": Text, "years": [2018, …, 2026], "partial": {"2018":
-["2018-06-18", "2018-12-31"], "2026": ["2026-01-01", "2026-11-30"]}, "default_year": 2025, "phenomena": [{"id":
+["2018-06-18", "2018-12-31"], "2026": ["2026-01-01", "2026-11-29"]}, "default_year": 2025, "phenomena": [{"id":
 "lluvias", "name": Text, "codes": [{"code": "PR", "name": Text}]}, …], "coastal_group": "costeros", "zones": [{"code":
 "774602", "name", "coastal": bool, "cells": [cell]}], "unplaced": [zone index], "counts": {"todos" | group id: {"YYYY":
 [[orange-or-red days, red days] per zone]}}, "spain": {group: {"YYYY": [days with a painted zone in orange or red, in
-red]}}, "domain": {group: {"o": [lo, hi], "r": [lo, hi]}}, "top_days": {"YYYY": [{"date", "zones_o", "zones_r",
-"zones": [zone index]}]}, "gaps": [{"from", "to", "hours"}], "note": Text, "rules": {"count", "thresholds", "plan",
-"archive", "source": Text}, "retrieved": "YYYY-MM-DD"}`. A zone-day counts when an orange or red warning was in force
+red]}}, "domain": {group: {"o": [lo, hi], "r": [lo, hi]}}, "top_days": {group: {"o" | "r": {"YYYY": [{"date",
+"zones_o", "zones_r", "zones": [zone index at that level]}]}}}, "gaps": [{"from", "to", "hours"}], "note": Text, "rules": {"count", "thresholds", "plan",
+"archive", "source", "plan_link": Text, "plan_url"}, "retrieved": "YYYY-MM-DD"}`. A zone-day counts when an orange or red warning was in force
 that local day by the latest issuance (E240); a group's days are the union of its phenomena's, `todos` the union of all.
 `zones` are sorted by code: land zones (6 digits) have the hexes whose centre they hold (or the nearest within 10 km);
-a coastal zone (code + `C`) has the hexes of its land twin that touch the sea, and only the group `coastal_group` paints
-the coastal zones, every other group the land zones (E242). `partial` names the years the archive does not cover
-whole; `domain` is the 2nd and 98th percentiles of the complete years pooled (E243). Zone names are AEMET's. The
+a coastal zone (code + `C`) has the hexes of its land twin that touch a water hex, and only the group `coastal_group`
+(the phenomena AEMET issues for sea zones: CO, RI, GA) paints the coastal zones, every other group the land zones
+(E242). `top_days` ranks, for each group and level, the dates with most of the zones that group paints. `partial` names the years the archive does not cover
+whole; `domain` is the 2nd and 98th percentiles of the complete years pooled (all years when none is complete), its top
+raised to the most days of a zone when it would otherwise be 1 (E243). Zone names are AEMET's. The
 overlay `avisos.en.json` holds the English vintage, phenomenon names, note and rules. `check(web_dir)` fails when red
 exceeds orange-or-red or either exceeds the days of the year, `todos` is below a group, the years are not contiguous or
-not those of every count, a land zone has no name, the `aemet_avisos` interim lacks zone 774602's red rain day on
+not those of every count, a land zone has no name, a key tops at 1 day while some zone has more, a zone has days of a phenomenon no group paints,
+the `aemet_avisos` interim lacks zone 774602's red rain day on
 2024-10-29 (the DANA), or the value of `AEMET_API_KEY` (when set) is in `data/raw/aemet_avisos/*.json` or
 `avisos*.json`; NOTEs list the zones without a hex and the archive's gaps.
 
 The interim `aemet_avisos.json` (`pipeline/sources/es/aemet_avisos.py`): `{"first_snapshot", "last_snapshot" (UTC ISO),
-"end": "2026-11-30", "snapshots": n, "windows": {"tar": n, "vacia": n}, "gaps": [{"from", "to", "hours"}], "zones":
-{code: {"name", "coastal", "polygon": [[lon, lat], …]}}, "phenomena": {code: Spanish name from the CAP files}, "days":
+"end": "2026-11-29", "snapshots": n, "windows": {"tar": n, "vacia": n}, "gaps": [{"from", "to", "hours"}], "zones":
+{code: {"name", "coastal", "polygons": [[[lon, lat], …], …]}}, "phenomena": {code: Spanish name from the CAP files}, "days":
 {code: {phenomenon: {"o": [day ordinals], "r": [day ordinals]}}}}`, the ordinals of Python's `date.toordinal()`.
 
 ## unciv.json (Spain)

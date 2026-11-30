@@ -9,10 +9,10 @@ decisiones que salgan van a `DECISIONS.md`.
 
 ## Mecánicas de SimGrammar que faltan (en curso, 2026-11-28)
 
-Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por mecánica, siete familias en paralelo (Población, Información, Economía, Gobierno, Logística y Recursos ya están en `CHANGELOG.md`, y de Entorno la contaminación y el clima futuro):
+Recuento con la regla de Yohei: 30 presentes y 6 parciales de 199. Una rama por mecánica, siete familias en paralelo (Población, Información, Economía, Gobierno, Logística y Recursos ya están en `CHANGELOG.md`, y de Entorno la contaminación, el clima futuro y los avisos de AEMET):
 
-- **Entorno:** contagio (COVID
-  por provincia, en `feat/contagio`, a la espera de que David decida la licencia, F70 de esa rama).
+- **Entorno:** contagio (COVID por provincia, en `feat/contagio`, a la espera de que David decida la licencia, F70 de
+  esa rama).
 
 ## Huecos conocidos
 
@@ -143,7 +143,7 @@ Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por 
   convenciones del juego nuevas, a explicar en las páginas de jugar; `unciv.without_mod` tendría que quitarlas del
   mapa sin mod y el arnés comprobar que cada maravilla sobrevive al editor. Toca los mismos ficheros que
   `feat/unciv-comunidades` (`spain_unciv.py`, `play.py`, traducciones del mod): mejor después de que esa rama entre.
-- **Avisos de AEMET de hoy**: la lente de avisos cuenta el archivo fijado hasta el 30-11-2026 (A81). Un «parte de
+- **Avisos de AEMET de hoy**: la lente de avisos cuenta el archivo fijado hasta el 29-11-2026 (A81). Un «parte de
   hoy» con los avisos en vigor saldría del mismo endpoint de AEMET OpenData (`avisos_cap/ultimoelaborado/area/{area}`), pero
   necesita la clave en cada publicación y un mapa que se reconstruya a diario.
 
