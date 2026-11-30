@@ -75,6 +75,15 @@ class LensesJsTest(unittest.TestCase):
                           f"m.isTimeLens({clock}), m.isTimeLens({dur}), m.isTimeLens({{format: 'int'}})]")
         self.assertEqual(got, ["22:01", "≤ 20:55", "≥ 22:20", "15 h 27 min", "54 min", "1 h", True, True, False])
 
+    def test_a_duration_lens_can_ask_for_short_exact_hour_ticks(self):
+        # The hospital lens spans less than four hours, but its long minute ticks would overprint. Its short ticks are
+        # exact: a tick off the half hour keeps its minutes ("1 h 23"), never rounded to a value it does not have.
+        odd, even = "{format: 'duration', domain: [2, 110]}", "{format: 'duration', domain: [0, 120]}"
+        got = self.run_js(f"[3, 4].map((k) => [m.formatLensTick({odd}, k / 4, k), "
+                          f"m.formatLensTick({{...{odd}, hour_ticks: true}}, k / 4, k), "
+                          f"m.formatLensTick({{...{even}, hour_ticks: true}}, k / 4, k)])")
+        self.assertEqual(got, [["1 h 23 min", "1 h 23", "1.5 h"], ["≥ 1 h 50 min", "≥ 1 h 50", "≥ 2 h"]])
+
     def test_a_bounded_share_reads_in_whole_percent_and_says_of_what(self):
         # The wildlife lenses (spain_fauna.py): a share from 0 to 1 on its natural range. The tooltip value carries the
         # unit and no false decimals; the legend's ticks drop the unit and the ≤/≥ marks of a clamped scale.

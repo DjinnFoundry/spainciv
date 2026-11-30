@@ -47,7 +47,7 @@ COVER_KEYS = [
 ]
 PCT_KEYS = ["forest", "crop", "pasture", "grass", "shrub", "wetland", "developed"]
 YIELD_KEYS = ["food", "production", "gold", "science", "culture"]
-LENS_FORMATS = {"int", "usd", "eur", "pct", "float", "minutes", "years", "category"}
+LENS_FORMATS = {"int", "usd", "eur", "pct", "float", "minutes", "duration", "years", "category"}
 LENS_SCALES = {"log", "linear"}
 HIGHER_IS = {"good", "bad", "neutral"}
 NATIONAL_BASES = ("source", "residents", "hexes", "hexes_land")  # a lens's national_basis (docs/DATA_CONTRACTS.md, DECISIONS E204)

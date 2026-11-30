@@ -47,7 +47,7 @@ from ..sources.es.provinces import COMMUNITIES, COMMUNITY_OF, community_name
 from .cities import add_ranks, footprints, free_cell, nearest_land
 from .growth import BASELINE_YEAR, rate
 from .lenses import COUNTY_LENSES, GROUPS, land_km2, land_lenses, set_domains, spread_population
-from . import spain_crime, spain_daily, spain_habitantes, spain_longevity
+from . import spain_crime, spain_daily, spain_habitantes, spain_health, spain_longevity
 from .spain_national import hexes_mean, national, residents_mean
 from . import spain_hacienda
 from . import spain_wellbeing
@@ -65,10 +65,11 @@ from .yields import YIELDS
 
 REQUIRES = ["_world", "siane", "audes", "ine_padron", "ine_pib", "ine_adrh", "ine_censo_ocupados", "ine_censo_actividad",
             "ine_imasd", "serpavi", "wikidata_es", "calidad_diferenciada", "pleiades_iberia", "lenguas_es",
-            "gastronomia_es"] + spain_beaches.REQUIRES + spain_daily.SOURCES + spain_longevity.SOURCES + spain_crime.SOURCES + spain_hacienda.SOURCES + spain_fauna.SOURCES + spain_crops.SOURCES + spain_livestock.SOURCES + PEOPLE_REQUIRES + FIESTA_REQUIRES + spain_personajes.REQUIRES + spain_trabajo.SOURCES + spain_land.SOURCES + spain_elecciones.SOURCES + spain_wellbeing.SOURCES
+            "gastronomia_es"] + spain_beaches.REQUIRES + spain_daily.SOURCES + spain_health.SOURCES + spain_longevity.SOURCES + spain_crime.SOURCES + spain_hacienda.SOURCES + spain_fauna.SOURCES + spain_crops.SOURCES + spain_livestock.SOURCES + PEOPLE_REQUIRES + FIESTA_REQUIRES + spain_personajes.REQUIRES + spain_trabajo.SOURCES + spain_land.SOURCES + spain_elecciones.SOURCES + spain_wellbeing.SOURCES
 PRODUCES = ["cities.json", "nation.json", "states.json", "lenses.json", f"{spain_personajes.FILE}.json",
             f"{FIESTA_FILE}.json", f"{spain_habitantes.FILE}.json",
-            *(f"{f}.json" for f in (*spain_hacienda.FILES, *spain_crops.FILES, *spain_livestock.FILES))
+            *(f"{f}.json" for f in (*spain_hacienda.FILES, *spain_crops.FILES, *spain_livestock.FILES,
+                                       *spain_health.FILES.values()))
             ] + spain_trabajo.PRODUCES + spain_elecciones.PRODUCES
 COUNTRIES = ("es",)
 
@@ -747,6 +748,9 @@ def build() -> None:
         {**lens, **LAND_LENSES[lens["id"]], "unit": LAND_UNIT, **national(hexes_mean(lens["values"], owner), "hexes", 4)}
         for lens in land_lenses(world, "corine")]
     lenses += spain_daily.lenses(world, weights, proj, grid)
+    after = next(k for k, lens in enumerate(lenses) if lens["id"] == "commuters") + 1
+    health_lenses, health_files = spain_health.lenses(world, weights, lau["municipalities"], pops, year)
+    lenses[after:after] = health_lenses
     lenses += spain_longevity.lenses(world, weights, grid, density,
                                      {code: m["display"] for code, m in padron["municipalities"].items()})
     lenses += spain_crime.lenses(load_interim("balance_criminalidad"), padron, lau["municipalities"], world["counties"],
@@ -780,7 +784,7 @@ def build() -> None:
     write_web(f"{spain_personajes.FILE}.json", people_doc)
     write_web(f"{FIESTA_FILE}.json", fiesta_doc)
     write_web(f"{spain_habitantes.FILE}.json", spain_habitantes.doc(people, owner, vintage(padron_p["vintage"])))
-    for name, doc in {**hacienda_files, **crop_files, **livestock_files}.items():
+    for name, doc in {**hacienda_files, **crop_files, **livestock_files, **health_files}.items():
         write_web(f"{name}.json", doc)
     for name, doc in work_files.items():
         write_web(name, doc)

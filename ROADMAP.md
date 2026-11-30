@@ -9,11 +9,10 @@ decisiones que salgan van a `DECISIONS.md`.
 
 ## Mecánicas de SimGrammar que faltan (en curso, 2026-11-28)
 
-Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por mecánica, siete familias en paralelo (Población, Información, Economía y Gobierno ya están en `CHANGELOG.md`, de Entorno la contaminación y el clima futuro, de Recursos los cultivos y la ganadería, y de Logística el tráfico):
+Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por mecánica, siete familias en paralelo (Población, Información, Economía, Gobierno y Logística ya están en `CHANGELOG.md`, de Entorno la contaminación y el clima futuro, y de Recursos los cultivos y la ganadería):
 
 - **Recursos:** potencial renovable (viento y sol), en `feat/renovables`, a la espera de que David confirme las
   condiciones de uso del Global Wind Atlas (F60 de esa rama).
-- **Logística:** cobertura de servicios (distancia al hospital).
 - **Entorno:** avisos de AEMET (sin clave de la API, y `opendata.aemet.es` no responde desde esta red); contagio (COVID
   por provincia, en `feat/contagio`, a la espera de que David decida la licencia, F70 de esa rama).
 
@@ -38,6 +37,20 @@ Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por 
   estadística de la AEAT) y los municipios de 1.000 habitantes o menos llevan la cifra de su grupo provincial. Faltan
   los ayuntamientos sin liquidación de 2024 en Hacienda (1.277, entre ellos los 51 de Álava y 234 de los 272 de
   Navarra). La liquidación de 2025 solo es un avance; cuando sea definitiva, subir `conprel.YEAR`.
+- Hospital y Urgencias (E235, E236, E168): cada municipio cuenta desde su capital, así que los de muchos núcleos (parroquias
+  gallegas, Lorca, Cáceres) salen más cerca de lo que están; con las entidades del Nomenclátor (unas 60.000) serían
+  unas siete veces más rutas. Los puntos de urgencias abren casi todos solo fuera del horario de los centros de salud.
+  El servicio de rutas no tiene transbordadores: un municipio de una isla sin hospital propio se quedaría sin valor (hoy
+  no hay ninguno). Tampoco sale de 12 municipios de la península con carretera (Berrocalejo, El Gordo, Tresviso,
+  Gistaín…), ni desde la capital ni desde la entidad de población del mismo nombre, que se quedan sin valor, ni de
+  Llívia, que solo llega por Francia. Contra OSRM sobre OpenStreetMap sus tiempos salen parecidos en la mediana (0,98 en
+  50 rutas de muestra), pero algunas rutas salen el doble (de Carmona a El Tomillar, 63 min frente a 32) y no se
+  corrigen; si David lo prefiere, se puede pasar todo a un enrutador sobre OSM (F69). Los centros de atención primaria
+  (CatCentrosAP, 13.053) no entran: doblarían las rutas y muchos consultorios abren unas horas a la semana. Un 16 % de
+  los puntos de urgencias está en la capital de su municipio porque el geocodificador no encuentra su dirección y el
+  catálogo dice que está en la capital; 10 de otro núcleo que no encuentra quedan fuera. Urgencias sale moteada (cada
+  municipio con punto propio está a 0 min): falta decidir si sigue como lente o pasa al tooltip de Hospital. Contraste pendiente con «Hospital Accessibility in Spain» (Mendeley, DOI
+  10.17632/gt4wzxsyn8.2, CC BY 4.0), cuyos ficheros daban 404 el 28-11-2026.
 - Cada fuente nueva de España necesita su ficha en `texts_es.SOURCES`, o sale en inglés en el Almanaque.
 - Lentes de fauna (E94, F38): son las cuadrículas de 2013-2018. España mandó a la UE las de 2019-2024 en julio de 2025,
   pero el MITECO aún no las publica (comprobado el 2026-11-27). Cuando salgan, cambiar las URL y el periodo de

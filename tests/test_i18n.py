@@ -427,6 +427,8 @@ class EnglishDataTest(unittest.TestCase):
         ("resources.json", ".items[].name"),
         ("wonders.json", ".wonders[].name"), ("wonders.json", ".wonders[].short"), ("wonders.json", ".wonders[].metrics.municipality"),
         ("lenses.json", ".lenses[].names[]"),  # museums, castles, dishes, fiestas, beaches, denominations: see NAMED_SUFFIX
+        # the nearest hospital or urgent care point, as the Ministerio de Sanidad's catalogues name it, and its town
+        ("hospital_destinos.json", ".names[]"), ("urgencias_destinos.json", ".names[]"),
         # the fiesta calendar, each text as its official source writes it (a date included: "15 de agosto")
         *(("fiestas.json", f".fiestas[].{k}") for k in ("name", "community", "place", "declaration", "when")),
         ("unciv.json", ".summary.starts[].city"), ("unciv.json", ".summary.map_name"),
@@ -518,6 +520,7 @@ class EnglishDataTest(unittest.TestCase):
                    r"Estadística de Precios de Suelo|"
                    r"Red de Carreteras del Estado|Gobierno de Navarra|Plan Nacional de Aforos|"
                    r"(?:Criterios técnicos del )?Mapa de Tráfico|"
+                   r"Catálogo Nacional de Hospitales|Catálogo de Centros de Atención Urgente Extrahospitalaria|"
                    # the two names the Ministry maps that the EU register no longer has (DECISIONS E64)
                    r"Aceite de la Comunitat Valenciana|Carne Morucha de Salamanca)\b",
                    re.I),

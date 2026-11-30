@@ -31,7 +31,10 @@ WITHOUT = ("heritage", "museums", "food", "dishes", "beaches", "fiestas", "castl
            "wildfires", "party",
            # The AEAT's IRPF and wage statistics and the Dirección General del Catastro's cover the common tax regime
            # only (not the Basque Country or Navarra): no figure for the whole of Spain.
-           "irpf", "irpf_share", "wage", "land_value", "ponencia_age", "rural_value")
+           "irpf", "irpf_share", "wage", "land_value", "ponencia_age", "rural_value",
+           # Minutes to the nearest hospital or urgent care: Spain's own figure is the share of residents beyond the
+           # map's thresholds (the lens's `thresholds` and note), not a mean of minutes.
+           "hospital", "urgent_care")
 
 
 def interim(name: str) -> dict:

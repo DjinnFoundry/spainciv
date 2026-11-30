@@ -36,6 +36,6 @@ def build() -> None:
             for m in [manifest[name]]
         ]
         vintage = payload.get("vintage")
-        entry = {**s.info.to_dict(), "vintage": vintage, "files": files}
+        entry = {**s.info.to_dict(), "vintage": vintage, "files": s.cite(files)}
         out.append(LOCAL.get(active().id, lambda e: e)(entry))
     write_web("sources.json", out)

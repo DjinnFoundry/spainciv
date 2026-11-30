@@ -202,7 +202,8 @@ _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("pliegos de condicion
                      ("tabla 30825 (fuentes de ingreso)", "table 30825 (income sources)"),
                      ("Mercado de trabajo y pensiones en las fuentes tributarias", "Labour market and pensions in the tax sources"),
                      ("estadística municipal", "municipal statistics"),
-                     ("precios de suelo", "land prices"), ("actualizado el", "updated")]
+                     ("precios de suelo", "land prices"), ("actualizado el", "updated"),
+                     ("(actualizado ", "(updated ")]
 
 
 def vintage(text: str | None) -> Text | str | None:
@@ -227,6 +228,8 @@ _INE_LICENCE = ("CC BY 4.0 (aviso legal del INE): reutilización comercial y no 
 _REUSE = "Información del sector público, reutilizable citando la fuente (Ley 37/2007)"
 _AEMET = ("Nota legal de AEMET: reutilización permitida citando a AEMET como autora (Ley 37/2007, modificada por la "
           "Ley 18/2015); AEMET no avala este mapa")
+_SANIDAD = ("Aviso legal del Ministerio de Sanidad: reutilización permitida, también comercial, citando la fuente y "
+            "la fecha de su última actualización")
 _PINNED = "Los ficheros están fijados en la versión v5.1.2 de natural-earth-vector."
 # The Almanac entry of each Spanish source (sources.json): the fields in Spanish, by source id.
 SOURCES = {
@@ -1121,6 +1124,59 @@ SOURCES = {
         "de un empleo a jornada completa. Cubre el territorio fiscal común: Álava, Gipuzkoa, Bizkaia y Navarra, con "
         "hacienda propia, no tienen cifra.",
         "used_for": ["Lente de salario medio"],
+    },
+    "cnh_hospitales": {
+        "title": "Catálogo Nacional de Hospitales 2025 (hospitales en funcionamiento a 31 de diciembre de 2024)",
+        "publisher": "Ministerio de Sanidad",
+        "license": _SANIDAD,
+        "description": "Todos los hospitales de España con su dirección, municipio, clase (general, especializado, de "
+        "media y larga estancia, de salud mental), camas, dependencia funcional (servicio de salud autonómico, otros "
+        "organismos públicos, privado, mutua, ONG) y concierto con la red pública (ninguno, parcial, red de utilización "
+        "pública o sustitutorio). Sin coordenadas.",
+        "used_for": ["Lentes de hospital y de urgencias: los hospitales generales públicos"],
+    },
+    "sanidad_urgencias": {
+        "title": "Catálogo de Centros de Atención Urgente Extrahospitalaria 2026 (microdatos)",
+        "publisher": "Ministerio de Sanidad",
+        "license": _SANIDAD,
+        "description": "Los puntos de atención urgente de atención primaria fuera de los hospitales de los servicios "
+        "públicos de salud (PAC, SUAP, CAC, SAR, CUAP y otros), con su centro, dirección, municipio, tipo y horario tal "
+        "como lo escribe cada comunidad. La mayoría abre solo por la tarde, de noche y en fin de semana. Sin "
+        "coordenadas.",
+        "used_for": ["Lente de urgencias: los puntos de atención urgente"],
+    },
+    "osm_hospitales": {
+        "title": "Hospitales de España (OpenStreetMap, amenity=hospital)",
+        "publisher": "Colaboradores de OpenStreetMap, a través de la API Overpass",
+        "license": "ODbL 1.0 (© colaboradores de OpenStreetMap)",
+        "description": "Todos los nodos, vías y relaciones de OpenStreetMap en España con amenity=hospital, en su "
+        "posición (el centro de una vía), con sus nombres (name, name:es, name:ca, name:gl, name:eu, name:ast, "
+        "alt_name, official_name, loc_name, old_name), de una sola consulta guardada. Lo mapean voluntarios y no "
+        "enlaza con el catálogo nacional.",
+        "used_for": ["Lente de hospital: dónde está un hospital del catálogo cuando su nombre coincide"],
+    },
+    "cartociudad_salud": {
+        "title": "Geocodificador y rutas en coche de CartoCiudad hasta hospitales y puntos de urgencias",
+        "publisher": "Instituto Geográfico Nacional / CNIG (CartoCiudad)",
+        "license": "Uso libre para cualquier fin legítimo, también comercial (CC BY 4.0 "
+                   "www.scne.es/productos.html#CartoCiudad)",
+        "description": "Dónde está cada hospital público y cada punto de urgencias de los catálogos del Ministerio de "
+        "Sanidad según su dirección (geocodificador de CartoCiudad, cada respuesta comprobada contra el municipio), y "
+        "la ruta en coche desde la capital de cada municipio hasta sus destinos más cercanos por la red de carreteras "
+        "del IGN (servicio de rutas de CartoCiudad: metros y segundos, sin tráfico). Respuestas recortadas, una línea "
+        "por petición. Sin transbordadores.",
+        "used_for": ["Lentes de hospital y de urgencias: minutos en coche"],
+    },
+    "osrm_contraste": {
+        "title": "Rutas en coche de OSRM sobre OpenStreetMap para una muestra de las rutas de CartoCiudad",
+        "publisher": "FOSSGIS e.V. (routing.openstreetmap.de, OSRM), colaboradores de OpenStreetMap",
+        "license": "Rutas de OSRM sobre datos de OpenStreetMap, ODbL 1.0 (© colaboradores de OpenStreetMap)",
+        "description": "El mismo origen y destino que una muestra fija de las rutas en coche de CartoCiudad (diez por "
+        "tramo de longitud, y todas las que salen de Carmona), calculados con el perfil de coche de OSRM sobre "
+        "OpenStreetMap: metros y segundos, sin tráfico. Se usa solo para comparar los tiempos de "
+        "CartoCiudad; ningún tiempo del mapa sale de aquí.",
+        "used_for": ["Lentes de hospital y de urgencias: cómo se comparan los tiempos de CartoCiudad con un "
+                     "navegador sobre OpenStreetMap"],
     },
 }
 
