@@ -11,6 +11,7 @@ from unittest import mock
 from pipeline.build import spain_avisos as B
 from pipeline.core.hexgrid import HexGrid
 from pipeline.core.paths import ROOT
+from pipeline.sources.es.aemet_avisos import END
 
 AVISOS = ROOT / "sites/es/data/avisos.json"
 
@@ -185,7 +186,7 @@ class SpainFileTest(unittest.TestCase):
     def test_the_whole_archive(self):
         doc = self.doc
         self.assertEqual(doc["years"], list(range(2018, 2027)))
-        self.assertEqual(doc["partial"]["2026"], ["2026-01-01", "2026-11-30"])
+        self.assertEqual(doc["partial"]["2026"], ["2026-01-01", END.isoformat()])
         k = next(i for i, z in enumerate(doc["zones"]) if z["code"] == "774602")
         self.assertGreaterEqual(doc["counts"]["lluvias"]["2024"][k][1], 1)  # the DANA's red day
         self.assertEqual(B.check(AVISOS.parent)[-1][0], "PASS")
