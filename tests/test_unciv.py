@@ -912,7 +912,8 @@ class NationsTest(unittest.TestCase):
             if n["city_state"]:
                 continue
             self.assertIn(n["resource"], unciv.RESOURCES)
-            extra = ["[+10]% growth [in all cities]"] if "longevity" in n else []
+            extra = (["[+10]% growth [in all cities]"] if "longevity" in n else []) + (
+                ["[+1 Happiness] [in all cities]"] if "wellbeing" in n else [])
             self.assertEqual(j["uniques"], [unciv.NATION_UNIQUE.format(resource=n["resource"]), *extra])
             self.assertLessEqual(n["resource_tiles"], n["resource_map_tiles"])
             self.assertTrue(n["start_bias"] is None or n["start_bias"] in spain_unciv.BIAS_TERRAINS)

@@ -103,6 +103,17 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   SHA-256 (E121-E123, A40, F50, F51).
 - «Adivina el hexágono»: la pista 2 da la participación en las últimas generales cuando el hexágono se aleja 10
   puntos o más de la de España. Los días ya fijados no cambian (E124).
+- Grupo de lentes **Gobierno** con **Satisfacción con la vida** y **Confianza en los demás**: la proporción de
+  residentes de 16 años o más que puntúan de 7 a 10 su vida (España, 71,6 %) o su confianza en la mayoría de la gente
+  (50,0 %), por comunidad autónoma, de la Encuesta de Condiciones de Vida del INE de 2025. El mapa pinta si la
+  comunidad está por encima o por debajo del resto de España más allá del margen o si no hay diferencia clara; el
+  tooltip da la proporción, el margen al 95 %, la muestra y la serie desde 2021. El margen sale de los microdatos y
+  se ensancha con el efecto de diseño (1,44) que dan los errores del propio INE para la renta (anexo 3 del informe de
+  calidad de la EU-SILC en Eurostat). Ceuta y Melilla quedan en blanco: con unas 450 personas, su margen pasa de 9
+  puntos. Nueva fuente `ine_ecv_bienestar` en el Almanaque (E226, F92).
+- Unciv: Navarra, Illes Balears, Euskadi y Aragón, por encima del resto de España en satisfacción con la vida más allá
+  del margen de la encuesta, tienen +1 de felicidad en cada ciudad. La página de jugar dice que la proporción es dato,
+  el corte nuestro y la felicidad convención (E227).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en

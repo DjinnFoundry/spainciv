@@ -707,6 +707,20 @@ SOURCES = {
         "desplazamiento por municipio.",
         "used_for": ["Lente de los que trabajan fuera de su municipio"],
     },
+    "ine_ecv_bienestar": {
+        "title": "Satisfacción con la vida y confianza en los demás por comunidad autónoma (Encuesta de Condiciones de "
+        "Vida, tablas 74726 y 74606, y microdatos de la ECV)",
+        "license": _INE_LICENCE,
+        "description": "Proporción de residentes de 16 años o más que puntúan de 7 a 10, en una escala de 0 a 10, su "
+        "satisfacción global con su vida (variable PW010 de la ECV, tabla 74726) y su confianza en la mayoría de la "
+        "gente (PW191, tabla 74606), por comunidad autónoma, la serie anual desde 2021. Los microdatos públicos del "
+        "mismo año (datos_2025.zip: el fichero de hogares, con la región NUTS 2, y el de personas, con el factor de "
+        "elevación y las dos respuestas) dan la muestra de cada comunidad y un error típico calculado aquí, con los "
+        "hogares como conglomerados; el fichero no trae estratos ni secciones censales, así que es un mínimo. Las "
+        "proporciones de los microdatos deben coincidir con las tablas a 0,1 puntos.",
+        "used_for": ["Lente de satisfacción con la vida", "Lente de confianza en los demás",
+                     "Unciv: el rasgo de bienestar"],
+    },
     "ine_esperanza_vida": {
         "title": "Esperanza de vida al nacer y a los 65 años por provincia, municipio y comunidad autónoma "
         "(Indicadores Demográficos Básicos, tablas 1485, 30687, 1486, 30688, 1415 y 1449)",

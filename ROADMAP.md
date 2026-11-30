@@ -9,9 +9,8 @@ decisiones que salgan van a `DECISIONS.md`.
 
 ## Mecánicas de SimGrammar que faltan (en curso, 2026-11-28)
 
-Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por mecánica, siete familias en paralelo (Población, Información y Economía ya están en `CHANGELOG.md`):
+Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por mecánica, siete familias en paralelo (Población, Información, Economía y Gobierno ya están en `CHANGELOG.md`):
 
-- **Gobierno:** satisfacción ciudadana (CIS por comunidad).
 - **Recursos:** cultivos (MAPA); ganadería (censo agrario); potencial renovable (viento y sol, IDAE).
 - **Logística:** tráfico (intensidad media diaria, Ministerio y DGT); cobertura de servicios (distancia al hospital).
 - **Entorno:** contaminación (NO₂, EEA); clima futuro (AdapteCCa); avisos de AEMET; contagio (gripe o COVID por

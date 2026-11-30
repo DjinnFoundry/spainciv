@@ -50,6 +50,7 @@ from .lenses import COUNTY_LENSES, GROUPS, land_km2, land_lenses, set_domains, s
 from . import spain_crime, spain_daily, spain_habitantes, spain_longevity
 from .spain_national import hexes_mean, national, residents_mean
 from . import spain_hacienda
+from . import spain_wellbeing
 from .spain_people import REQUIRES as PEOPLE_REQUIRES, people_lenses
 from .spain_fiesta import FIESTA_FILE, FIESTA_REQUIRES, fiesta_lenses
 from . import spain_beaches, spain_fauna, spain_land, spain_personajes, spain_trabajo
@@ -64,7 +65,7 @@ from .yields import YIELDS
 
 REQUIRES = ["_world", "siane", "audes", "ine_padron", "ine_pib", "ine_adrh", "ine_censo_ocupados", "ine_censo_actividad",
             "ine_imasd", "serpavi", "wikidata_es", "calidad_diferenciada", "pleiades_iberia", "lenguas_es",
-            "gastronomia_es"] + spain_beaches.REQUIRES + spain_daily.SOURCES + spain_longevity.SOURCES + spain_crime.SOURCES + spain_hacienda.SOURCES + spain_fauna.SOURCES + PEOPLE_REQUIRES + FIESTA_REQUIRES + spain_personajes.REQUIRES + spain_trabajo.SOURCES + spain_land.SOURCES + spain_elecciones.SOURCES
+            "gastronomia_es"] + spain_beaches.REQUIRES + spain_daily.SOURCES + spain_longevity.SOURCES + spain_crime.SOURCES + spain_hacienda.SOURCES + spain_fauna.SOURCES + PEOPLE_REQUIRES + FIESTA_REQUIRES + spain_personajes.REQUIRES + spain_trabajo.SOURCES + spain_land.SOURCES + spain_elecciones.SOURCES + spain_wellbeing.SOURCES
 PRODUCES = ["cities.json", "nation.json", "states.json", "lenses.json", f"{spain_personajes.FILE}.json",
             f"{FIESTA_FILE}.json", f"{spain_habitantes.FILE}.json", *(f"{f}.json" for f in spain_hacienda.FILES)] + spain_trabajo.PRODUCES + spain_elecciones.PRODUCES
 COUNTRIES = ("es",)
@@ -378,6 +379,8 @@ ES_GROUPS = [{"id": "fauna", "name": tr("Fauna", "Wildlife")},
              {"id": "heritage", "name": tr("Patrimonio", "Heritage")},
              {"id": "great_people", "name": tr("Grandes personajes", "Great people")},
              {"id": "food", "name": tr("Comida, bebida y fiestas", "Food, drink and fiestas")},
+             # The family of mechanics about government and how people live under it (spain_wellbeing, spain_elecciones;
+             # E226, A40).
              {"id": "government", "name": tr("Gobierno", "Government")}]
 
 
@@ -749,6 +752,7 @@ def build() -> None:
     hacienda_lenses, hacienda_files = spain_hacienda.build(padron, world["counties"], weights)
     lenses += hacienda_lenses
     lenses += spain_fauna.lenses(world, proj, grid, lau["municipalities"])
+    lenses += spain_wellbeing.lenses(world)
     great, people_doc = spain_personajes.great_people(world, proj, grid, lau["municipalities"])
     lenses += great
     work_lenses, work_files = spain_trabajo.lenses(world, weights, pops)

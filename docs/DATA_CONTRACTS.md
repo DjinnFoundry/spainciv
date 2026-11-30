@@ -397,6 +397,51 @@ closer than ΔE 10 (CIE76), or 15 within three hexes, an election leaves more th
 is over 100 % turnout and no row with more voters than census reaches it, or an official file's national row does not
 reconcile with its municipal rows (`cera_consistent`; a NOTE for the files flagged not official, 1977–1996); it lists
 what each election leaves out in a NOTE.
+**Spain's wellbeing lenses** (group `government`, the last of Spain's groups; `pipeline/build/spain_wellbeing.py`,
+DECISIONS E226). Each hex carries its autonomous community's verdict (owner → province → `COMMUNITY_OF`): how the
+share of residents aged 16 and over who answer 7 to 10 out of 10 in INE's Living Conditions Survey compares with the
+rest of Spain. Both lenses: `format` `category`, `categories` `below`, `same`, `above` (values 0, 1, 2; `ramp` their
+colours, `domain` [0, 2]), `scale` `linear`, `higher_is` `neutral`, `source` `ine_ecv_bienestar`, `touch_details`,
+`note` (the rule: above or below only beyond the combined margin; no ranking inside a category), `null_label`
+"Muestra demasiado pequeña"; null off Spanish land and for a community whose 95% margin is over `MAX_MARGIN` (0.06:
+Ceuta and Melilla). `names` = the 19 communities in `COMMUNITIES` order ("Navarra: 80,0 % ± 4,0 · 1619 personas en 790
+hogares · por encima de España (71,6 %) · 2021–2025: 78,6 · …", or for an uncoloured one "Ceuta: 68,5 % ± 12,7 (473
+personas): muestra demasiado pequeña para colorear"); `labels` = [the community's index] on every Spanish land hex,
+Ceuta's and Melilla's included; `survey` = `{year, latest_published, communities: {code: {share, margin, compare}}}`
+(`compare`: `above`, `below` or `same`), what `check` reads.
+
+| id | variable | INE table | Spain 2025 |
+|---|---|---|---|
+| `life_satisfaction` | PW010, life satisfaction | 74726 | 71.6% |
+| `social_trust` | PW191, trust in most people | 74606 | 50.0% |
+
+A community is `above` or `below` when its microdata share differs from the rest of Spain's (`rest`) by more than
+`Z` × √(se_c² + se_rest²) (`Z` = 1.96), else `same`. `check(web_dir)` fails a missing lens or `survey` block, a hex whose
+value is not its community's verdict (or not null where the community is not coloured) and a coloured community with
+a margin over `MAX_MARGIN`; a NOTE when lenses.json is missing and when `latest_published` is newer than `year`.
+
+Its interim file, `ine_ecv_bienestar.json`:
+
+```
+{"year": 2025, "latest_published": 2025,
+ "design_effect": {"year": 2024, "deff": 1.4379,
+   "variables": {"HY020": {"mean": 36995.73, "se_ine": 240.05, "se_households": 200.186, "deff": 1.4379},
+                 "PY010G": {"mean": 23779.67, "se_ine": 195.806, "se_households": 165.996, "deff": 1.3914}}},
+ "measures": {"life_satisfaction": {"variable": "PW010", "table": 74726,
+   "nation": {"share": 0.716, "micro_share": 0.71652, "n": 59076, "households": 29205, "se_households": 0.00328,
+              "se": 0.00394, "series": {"2021": 0.714, …, "2025": 0.716}},
+   "communities": {"01": {"share": 0.686, "micro_share": 0.68537, "n": 6630, "households": 3184,
+                          "se_households": 0.00859, "se": 0.0103, "margin": 0.02018,
+                          "rest": {"micro_share": 0.72314, "se": 0.00425}, "series": {…}}, …}},  // 19 codes
+  "social_trust": {…, "variable": "PW191", "table": 74606}}}
+```
+
+`share` and `series` are INE's table (one decimal, as a fraction); `micro_share`, `n`, `households` and
+`se_households` come from the microdata (`ecv_bienestar.estimate`, households as clusters); `se` is `se_households` ×
+√`deff` and `margin` is `Z` × `se`; `rest` is the same estimate for every other community together. `design_effect`
+compares INE's standard errors of two national income means with the full design (Eurostat's Annex 3 of the Spanish
+EU-SILC quality report, its sheet "Cross sectional data_Country") with ours from the microdata of that year
+(`design_effect`, `calibration`); `deff` is the larger. `series` runs from 2021.
 
 **`personajes.json`** (Spain, `pipeline/build/spain_personajes.py`; the `names_from` file of `great_people` and
 `great_people_kind`, and the timeline's people): `{"vintage", "categories": [{id, name, color}] (the categorical lens's),
@@ -1303,6 +1348,11 @@ Not loaded by the map: `pipeline/play.py` makes the Unciv downloads and pages fr
 `classes` count each Spanish land tile once, as Unciv's filters do: `Mountain` (base terrain), `Hill` (feature, wooded
 or not), `Land` (any other). The bands, brigade costs and the penalty are not stored: the module's constants and the
 weights give them when the mod is packaged. The numbers above are those of the current cache.
+
+`summary.wellbeing` (DECISIONS E227): `{"year": 2025, "table": 74726, "spain": 0.716, "communities": {code: {"name",
+"share", "margin", "compare"}}, "above": [codes]}` for the 17 major nations (`compare` against the rest of Spain, as
+the lens); `above` may be empty, and the page and README then say so; a nation in `above` also has
+`"wellbeing": {"share", "margin", "spain", "year"}` and the unique `[+1 Happiness] [in all cities]`.
 
 ## sources.json
 

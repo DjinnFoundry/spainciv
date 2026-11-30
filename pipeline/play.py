@@ -34,10 +34,11 @@ from .build import spain_unciv_fire as fire
 from .core.archive import zip_bytes
 from .core.paths import ROOT
 from .core.store import read_web
-from .core.lang import num, pct, pick
+from .core.lang import and_list, num, pct, pick
 from .core.png import encode
 from .core.raster import Canvas, circle
 from .countries import Country
+from .sources.es.provinces import COMMUNITY_NAMES
 
 TEMPLATES = ROOT / "pipeline" / "templates"
 PAGES = {"es": "jugar.html", "en": "play.html"}  # the page in each language
@@ -238,7 +239,31 @@ def nation_texts(summary: dict, nation: dict, lang: str) -> dict[str, str]:
         out["unique_name"] = sub("longevity_name", unique_name=out["unique_name"])
         out["intro"] += sub("longevity_intro", **lf)
         out["advantage"] += sub("longevity_advantage", **lf)
+    if "wellbeing" in nation:  # the wellbeing trait (unciv.WELLBEING_UNIQUE)
+        wf = wellbeing_fields(nation["wellbeing"], lang)
+        out["unique_name"] = sub("wellbeing_name", unique_name=out["unique_name"])
+        out["intro"] += sub("wellbeing_intro", **wf)
+        out["advantage"] += sub("wellbeing_advantage", **wf)
     return out
+
+
+def wellbeing_fields(wellbeing: dict, lang: str) -> dict[str, str]:
+    """The numbers of the wellbeing trait as `lang` writes them: the community's share of life satisfaction 7 to 10,
+    its margin in points, Spain's share, the survey year and the happiness it gives."""
+    return {"share": pct(wellbeing["share"], 1, lang), "margin": num(wellbeing["margin"] * 100, 1, lang),
+            "spain": pct(wellbeing["spain"], 1, lang), "year": str(wellbeing["year"]),
+            "happiness": str(unciv.WELLBEING_HAPPINESS)}
+
+
+def wellbeing_list(summary: dict, lang: str) -> str:
+    """The communities with the wellbeing trait, the highest share first, each by its name in `lang` with its share
+    ("Navarra (80,0 %), Illes Balears (79,6 %)…" / "Navarre (80.0%), …"), or that there is none this year."""
+    w = summary["wellbeing"]
+    above = sorted(w["above"], key=lambda c: (-w["communities"][c]["share"], c))
+    if not above:
+        return {"es": "ninguna este año", "en": "none this year"}[lang]
+    return and_list([f"{pick(COMMUNITY_NAMES[c], lang)} ({pct(w['communities'][c]['share'], 1, lang)})"
+                     for c in above])[lang]
 
 
 def longevity_fields(longevity: dict, lang: str) -> dict[str, str]:
@@ -255,7 +280,8 @@ def nation_json(summary: dict, nation: dict) -> dict:
         return unciv.nation_json(nation["name"], nation["outer"], nation["inner"], nation["cities"],
                                  city_state_type=nation["type"])
     t = nation_texts(summary, nation, TEXT_LANG)
-    extra = (unciv.LONGEVITY_UNIQUE.format(n=unciv.LONGEVITY_GROWTH),) if "longevity" in nation else ()
+    extra = (((unciv.LONGEVITY_UNIQUE.format(n=unciv.LONGEVITY_GROWTH),) if "longevity" in nation else ())
+             + ((unciv.WELLBEING_UNIQUE.format(n=unciv.WELLBEING_HAPPINESS),) if "wellbeing" in nation else ()))
     return unciv.nation_json(nation["name"], nation["outer"], nation["inner"], nation["cities"], leader=t["leader"],
                              start_bias=nation["start_bias"], unique_name=t["unique_name"], resource=nation["resource"],
                              intro=t["intro"], extra_uniques=extra)
@@ -349,7 +375,8 @@ def common_fields(country: Country, summary: dict, lang: str | None = None) -> d
             "national_land_tiles": s["national_land_tiles"], "release": s["unciv_release"],
             "n_starts": len(s["starts"]) - 1, "map_name": s["map_name"], "padron_year": s["padron_year"],
             "n_nations": n_nations(s), "moved": moved_starts(s), "longevity_name": s["longevity"]["name"],
-            "growth": unciv.LONGEVITY_GROWTH}
+            "growth": unciv.LONGEVITY_GROWTH, "happiness": unciv.WELLBEING_HAPPINESS,
+            "wellbeing_year": s["wellbeing"]["year"], "wellbeing_table": s["wellbeing"]["table"]}
 
 
 FIRE_CLASSES = {  # the fire season's tile classes in each language (Unciv's Spanish: Montaña, Colina)
@@ -413,6 +440,9 @@ def readme(country: Country, summary: dict) -> str:
 
     return fill("unciv-readme.md", rows_es=rows("es"), rows_en=rows("en"), nations_es=nations("es"),
                 nations_en=nations("en"), **fires("es"), **fires("en"), page_en=PAGES["en"],
+                wellbeing_es=wellbeing_list(summary, "es"), wellbeing_en=wellbeing_list(summary, "en"),
+                wellbeing_spain_es=pct(summary["wellbeing"]["spain"], 1, "es"),
+                wellbeing_spain_en=pct(summary["wellbeing"]["spain"], 1, "en"),
                 **common_fields(country, summary))
 
 
@@ -440,6 +470,7 @@ def page_html(country: Country, summary: dict, lang: str | None = None) -> str:
         **{f"longevity_{k}": escape(v) for k, v in longevity_fields(s["longevity"], lang).items()},
         "e65_name": escape(s["longevity"]["e65_top"]["name"]), "e65_year": s["longevity"]["e65_top"]["year"],
         "e65_value": num(s["longevity"]["e65_top"]["value"], 2, lang),
+        "wellbeing_list": escape(wellbeing_list(s, lang)), "wellbeing_spain": pct(s["wellbeing"]["spain"], 1, lang),
         "not_placed": escape(", ".join(f"{texts[r][0].lower()} {n}" for r, n in s["not_placed"].items())),
         "designations": escape(", ".join(pick(d, lang) for d in s["not_placed_designations"])),
         "home": f"./#lang={lang}" if len(country.langs) > 1 else "./",
