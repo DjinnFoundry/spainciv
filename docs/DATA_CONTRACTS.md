@@ -310,38 +310,46 @@ Icons `l-oldest-old`, `l-centenarians`, `l-life-65` and `g-longevity` (the zones
 nearest destination, the fastest CartoCiudad route among the K nearest in a straight line (the next K when none is
 reachable, up to 9; a route shorter than 0.98 × its straight line less 500 m stopped short and counts as not found); a hex is the population-weighted mean of its municipalities in whole minutes, null where none has
 a route. Both lenses: `format` `duration`, `scale` `linear`, `higher_is` `bad`, `ramp` = `spain_transit.RAMP`, `unit`
-"minutos en coche", `touch_details`, `hour_ticks` (the legend's ticks from an hour on in whole and half hours, as a
-duration lens spanning four hours or more already has them), `heading`, `null_label`; `names` = the destinations some municipality has nearest,
+"minutos en coche", `touch_details`, `hour_ticks` (short legend ticks from an hour on: "1,5 h" on the half hour, "1 h
+23" off it, never rounded), a fixed `domain` (`[0, 120]` and `[0, 20]`, so the ticks fall on round values), `heading`,
+`null_label`; `names` = the destinations some municipality has nearest,
 "Hospital Santa Bárbara · Soria"; `labels[cell]` = `[k]`, the one most of the hex's residents have nearest, or null;
 `thresholds` = `{"minutes": [a, b], "share": [s_a, s_b], "people": [n_a, n_b], "residents": n}` (residents beyond each
 cut ÷ residents with a time, counted by municipality: `share` = `people` ÷ `residents` at 4 decimals); `stats` =
 `{"placed": {method: count}, "origins", "k", "kth" (municipalities whose best was the K-th candidate), "no_route":
-[municipality names], "median_kmh"}`, for `check` (the hospital lens adds `via_complex`). `note` gives the shares.
+[municipality names], "toponym": [municipalities routed from their toponym], "median_kmh"}`, for `check` (the
+hospital lens adds `via_complex`; urgent care adds `dropped`, `all_day`, `nursing`, `on_call`). `note` gives the shares
+and the OSRM comparison (`osrm_contraste`, F69).
 
 | id | source | thresholds | notes |
 |---|---|---|---|
-| `hospital` | `cnh_hospitales`; `also_sources` `["cartociudad_salud", "osm_hospitales"]` | 30 and 60 min | public general hospitals (CNH class C11, public body or RUP/substitute concierto), K = 4 |
-| `urgent_care` | `sanidad_urgencias`; `also_sources` `["cnh_hospitales", "cartociudad_salud"]` | 15 and 30 min | min(the municipality's hospital time, its best of the K = 3 nearest CatDUE points but GS); names add " · 24 h" when the catalogue's hours start with "24 horas" |
+| `hospital` | `cnh_hospitales`; `also_sources` `["cartociudad_salud", "osm_hospitales", "osrm_contraste"]` | 30 and 60 min | public general hospitals (CNH class C11, public body or RUP/substitute concierto, plus `PUBLIC_EXCEPTIONS`, less prison hospitals), K = 4 |
+| `urgent_care` | `sanidad_urgencias`; `also_sources` `["cnh_hospitales", "cartociudad_salud", "osrm_contraste"]` | 15 and 30 min | min(the municipality's hospital time, its best of the K = 3 nearest CatDUE points but GS); names add " · 24 h" when the catalogue's hours are "24 horas." and nothing more |
 
 `check` fails a missing lens, a value outside 0..300, a label outside `names`, an `urgent_care` hex above its
 `hospital` hex, or a `share` that is not `people` ÷ `residents`; for the country's own web data, with the interims at
 hand, also a route shorter than its straight line that a lens reads as found, a route faster than 130 km/h along it
-less 60 s, and a destination more than 1 km outside its municipality. NOTEs: placement counts (`osm`, `osm_named`, `address`, `street`, `capital`), the routes that stopped short, the share of municipalities whose
-best was the K-th candidate (WARN above 5 %), the municipalities without a route, the median implied speed, the CNH
-hospitals that took their complex's concierto. Icons `l-hospital` and `l-urgent-care`.
+less 60 s, and a destination more than 1 km outside its municipality; WARN two hospitals of different complexes at one
+position outside the capital. NOTEs: placement counts (`osm`, `osm_named`, `address`, `street`, `locality`,
+`capital`), the routes that stopped short, the share of municipalities whose best was the K-th candidate (WARN above
+5 %), the municipalities without a route and those routed from their toponym, the median implied speed, the CNH
+hospitals that took their complex's concierto, the urgent care points left out (locality not found), and the general
+hospitals outside the public network in a municipality more than 15 min from a public one. Icons `l-hospital` and `l-urgent-care`.
 
 Their interims: `cnh_hospitales.json` = `{"year": 2025, "via_complex": 114, "hospitals": [{"code", "ccn", "name",
 "address", "postcode", "municipality" (INE, 5 digits), "municipality_name", "class" ("C11"…), "dependency" (1–8 public,
 20 private, 21 mutual insurer, 22 NGO), "agreement" (the concierto, a complex's resolved; null when the structure
 sheet lacks the hospital), "complex", "beds"}]}`; `sanidad_urgencias.json` = `{"year": 2026, "points": [{"id", "kind"
-(acronym: PAC, SUAP, GS…), "service", "centre", "address", "postcode", "locality", "municipality", "hours", "all_day"}]}`;
+(acronym: PAC, SUAP, GS…), "service", "centre", "address" (in-word expansions undone, F66), "postcode", "locality",
+"municipality", "hours", "all_day", "nursing", "on_call"}]}`;
 A hospital placed by `osm_named` (E168) carries the municipality of its OSM position in `municipality` and the
 catalogue's in `cnh_municipality`. `osm_hospitales.json` = `{"hospitals": [{"id": "way/…", "names": [...], "lonlat"}]}` (named only);
 `cartociudad_salud.json` = `{"geocoded": {"find|<query>" | "candidates|<query>" | "find_id|<id>|<type>": answer},
 "routes": [[o_lon, o_lat, d_lon, d_lat, metres | null, seconds | null]]}`, an answer being `{type, muniCode, lat, lng,
-id}` or null (a list of them for `candidates`), a null `metres` a pair the router found no road for. Its raw files are
+id, poblacion}` or null (a list of them for `candidates`), a null `metres` a pair the router found no road for. Its raw files are
 `geocoder.jsonl` (`{"k", "a", "err"?}` per request) and `routes/<province of the origin>.jsonl` (`{"o", "d", "found",
-"m", "s"}` per pair).
+"m", "s"}` per pair). `osrm_contraste.json` = `{"routes": [{"o", "d", "cc": [metres, seconds] (CartoCiudad's), "m",
+"s" (OSRM's; absent when OSRM found none), "example"?}]}`, from `osrm.jsonl`, one line per route.
 
 **`personajes.json`** (Spain, `pipeline/build/spain_personajes.py`; the `names_from` file of `great_people` and
 `great_people_kind`, and the timeline's people): `{"vintage", "categories": [{id, name, color}] (the categorical lens's),

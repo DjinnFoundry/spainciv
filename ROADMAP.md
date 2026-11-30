@@ -34,11 +34,14 @@ Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por 
   unas siete veces más rutas. Los puntos de urgencias abren casi todos solo fuera del horario de los centros de salud.
   El servicio de rutas no tiene transbordadores: un municipio de una isla sin hospital propio se quedaría sin valor (hoy
   no hay ninguno). Tampoco sale de 12 municipios de la península con carretera (Berrocalejo, El Gordo, Tresviso,
-  Gistaín…), que se quedan sin valor, ni de Llívia, que solo llega por Francia. Sus tiempos son largos (de Carmona al
-  Virgen Macarena, 34 km con 19,6 por la A-4, 63 min) y no se corrigen: la nota da la velocidad mediana. Los
-  centros de atención primaria (CatCentrosAP, 13.053) no entran: doblarían las rutas y muchos consultorios abren unas
-  horas a la semana. Un 20 % de los puntos de urgencias está en la capital de su municipio porque el geocodificador no
-  encuentra su dirección. Contraste pendiente con «Hospital Accessibility in Spain» (Mendeley, DOI
+  Gistaín…), ni desde la capital ni desde la entidad de población del mismo nombre, que se quedan sin valor, ni de
+  Llívia, que solo llega por Francia. Contra OSRM sobre OpenStreetMap sus tiempos salen parecidos en la mediana (0,98 en
+  50 rutas de muestra), pero algunas rutas salen el doble (de Carmona a El Tomillar, 63 min frente a 32) y no se
+  corrigen; si David lo prefiere, se puede pasar todo a un enrutador sobre OSM (F69). Los centros de atención primaria
+  (CatCentrosAP, 13.053) no entran: doblarían las rutas y muchos consultorios abren unas horas a la semana. Un 16 % de
+  los puntos de urgencias está en la capital de su municipio porque el geocodificador no encuentra su dirección y el
+  catálogo dice que está en la capital; 10 de otro núcleo que no encuentra quedan fuera. Urgencias sale moteada (cada
+  municipio con punto propio está a 0 min): falta decidir si sigue como lente o pasa al tooltip de Hospital. Contraste pendiente con «Hospital Accessibility in Spain» (Mendeley, DOI
   10.17632/gt4wzxsyn8.2, CC BY 4.0), cuyos ficheros daban 404 el 28-11-2026.
 - Cada fuente nueva de España necesita su ficha en `texts_es.SOURCES`, o sale en inglés en el Almanaque.
 - Lentes de fauna (E94, F38): son las cuadrículas de 2013-2018. España mandó a la UE las de 2019-2024 en julio de 2025,
