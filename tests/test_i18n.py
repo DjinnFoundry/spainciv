@@ -493,6 +493,8 @@ class EnglishDataTest(unittest.TestCase):
                    r"Estadística de los declarantes del IRPF por municipios|Deuda viva de las Entidades Locales|"
                    r"liquidaciones de los presupuestos de las entidades locales|Banco de España|"
                    r"Inventario de Entes del Sector Público Local|"
+                   r"Dirección General del Catastro|ponencias? de valores|Contribución Territorial Rústica|"
+                   r"Estadística de Precios de Suelo|"
                    # the two names the Ministry maps that the EU register no longer has (DECISIONS E64)
                    r"Aceite de la Comunitat Valenciana|Carne Morucha de Salamanca)\b",
                    re.I),

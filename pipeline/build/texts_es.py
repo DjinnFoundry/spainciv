@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 
 from ..core.lang import Text, num, pct, tr  # noqa: F401  (num and pct re-exported for the builders: Spanish by default)
+from ..sources.es.catastro import YEAR as CATASTRO_YEAR
 from ..sources.es.censos_fauna import WOLF_PAGE
 from ..sources.es.especies import ART12_PAGE
 
@@ -192,7 +193,9 @@ _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("pliegos de condicion
                      ("valor tasado", "appraised value"), ("Paro registrado por municipios", "registered unemployment by municipality"),
                      ("Afiliados por municipio", "affiliates by municipality"),
                      ("tabla 30825 (fuentes de ingreso)", "table 30825 (income sources)"),
-                     ("Mercado de trabajo y pensiones en las fuentes tributarias", "Labour market and pensions in the tax sources")]
+                     ("Mercado de trabajo y pensiones en las fuentes tributarias", "Labour market and pensions in the tax sources"),
+                     ("estadística municipal", "municipal statistics"),
+                     ("precios de suelo", "land prices"), ("actualizado el", "updated")]
 
 
 def vintage(text: str | None) -> Text | str | None:
@@ -618,6 +621,29 @@ SOURCES = {
         "mediana del conjunto, no es la mediana exacta. España junta así sus provincias. Es la renta que declara el "
         "arrendador; la del mapa de EE. UU. es el alquiler bruto, con suministros, que declara el inquilino.",
         "used_for": ["Alquiler mensual de áreas urbanas, provincias y España", "Alquiler ÷ renta"],
+    },
+    "catastro_municipios": {
+        "title": f"Estadística catastral por municipio, urbana y rústica, {CATASTRO_YEAR} (Dirección General del Catastro)",
+        "publisher": "Dirección General del Catastro (Ministerio de Hacienda)",
+        "license": "Se autoriza la reproducción total o parcial de los contenidos del Portal, siempre que se cite "
+        "expresamente su origen (Catastro, aviso legal)",
+        "description": "Por municipio de régimen común: año de la última valoración, inmuebles urbanos, valor "
+        "catastral (suelo y construcción), superficie de suelo urbano, y superficie y valor rústicos, a 31 de diciembre "
+        "del año anterior. Los territorios forales (Álava, Gipuzkoa, Bizkaia, Navarra) llevan su propio catastro y no "
+        "están. Oza-Cesuras y Cerdedo-Cotobade, fusionados, vienen aún con los códigos de sus municipios de antes y se "
+        "suman.",
+        "used_for": ["Lentes de valor del suelo, antigüedad del valor catastral y valor de la tierra rústica",
+                     "Consejero de Prosperidad"],
+    },
+    "mivau_precio_suelo": {
+        "title": "Precio del suelo urbano vendido, por provincia y trimestre (Ministerio de Vivienda, Estadística de "
+        "Precios de Suelo)",
+        "publisher": "Ministerio de Vivienda y Agenda Urbana (boletín estadístico del Ministerio de Transportes)",
+        "license": _REUSE + ", con la fecha de la última actualización",
+        "description": "Precio medio por m² del suelo urbano vendido cada trimestre y número de ventas, por provincia, "
+        "estimado con los datos de los Registradores. Son solares vendidos, no todo el suelo urbano; no se lee ninguna "
+        "cifra municipal.",
+        "used_for": ["Consejero de Prosperidad: precio del suelo urbano por provincia"],
     },
     "mivau_valor_tasado": {
         "title": "Valor tasado de la vivienda libre por m², por provincia (Ministerio de Vivienda, VDP006)",

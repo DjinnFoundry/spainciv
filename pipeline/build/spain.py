@@ -52,7 +52,7 @@ from .spain_national import hexes_mean, national, residents_mean
 from . import spain_hacienda
 from .spain_people import REQUIRES as PEOPLE_REQUIRES, people_lenses
 from .spain_fiesta import FIESTA_FILE, FIESTA_REQUIRES, fiesta_lenses
-from . import spain_beaches, spain_fauna, spain_personajes, spain_trabajo
+from . import spain_beaches, spain_fauna, spain_land, spain_personajes, spain_trabajo
 from .spain_food import food_lens
 from .spain_named import named_counts, shore_cell
 from .spain_wonders import place_key
@@ -63,7 +63,7 @@ from .yields import YIELDS
 
 REQUIRES = ["_world", "siane", "audes", "ine_padron", "ine_pib", "ine_adrh", "ine_censo_ocupados", "ine_censo_actividad",
             "ine_imasd", "serpavi", "wikidata_es", "calidad_diferenciada", "pleiades_iberia", "lenguas_es",
-            "gastronomia_es"] + spain_beaches.REQUIRES + spain_daily.SOURCES + spain_longevity.SOURCES + spain_crime.SOURCES + spain_hacienda.SOURCES + spain_fauna.SOURCES + PEOPLE_REQUIRES + FIESTA_REQUIRES + spain_personajes.REQUIRES + spain_trabajo.SOURCES
+            "gastronomia_es"] + spain_beaches.REQUIRES + spain_daily.SOURCES + spain_longevity.SOURCES + spain_crime.SOURCES + spain_hacienda.SOURCES + spain_fauna.SOURCES + PEOPLE_REQUIRES + FIESTA_REQUIRES + spain_personajes.REQUIRES + spain_trabajo.SOURCES + spain_land.SOURCES
 PRODUCES = ["cities.json", "nation.json", "states.json", "lenses.json", f"{spain_personajes.FILE}.json",
             f"{FIESTA_FILE}.json", f"{spain_habitantes.FILE}.json", *(f"{f}.json" for f in spain_hacienda.FILES)] + spain_trabajo.PRODUCES
 COUNTRIES = ("es",)
@@ -751,6 +751,7 @@ def build() -> None:
     lenses += great
     work_lenses, work_files = spain_trabajo.lenses(world, weights, pops)
     lenses += work_lenses
+    lenses += spain_land.lenses(world, weights, world["counties"], pops)
     set_domains(lenses, DOMAIN_NOTE)
     us_groups = localized(GROUPS, {k: {"name": v} for k, v in LENS_GROUPS.items()})
     us_groups.insert(next(k for k, g in enumerate(us_groups) if g["id"] == "prosperity") + 1, spain_hacienda.GROUP)

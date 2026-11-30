@@ -274,7 +274,9 @@ hex has (the timeline's trades of a year).
 (otherwise 1 under 10 %, 0 above), a `float` value and a `years` value (otherwise 1), and `decimals: 0` writes a
 `usd` or `eur` value in whole units, never abbreviated ("1049 €", not "1 mil €"); a `years` lens whose `unit` is
 longer than "years" prints its legend ticks as the number alone, the unit on its own line; `unit_in_value: true` writes the `unit` after a `pct` value in the tooltip, not on
-the legend's ticks; `bounded: true` says the domain is the value's natural range, so the legend's end ticks and band
+the legend's ticks; `per` (a `usd` or `eur` lens) writes the money value per that unit in the tooltip
+("315 €/m²" with `"per": "m²"`, Spain's land lenses), while the ticks keep the number alone (five "€/ha" would overprint;
+the unit line says it); `bounded: true` says the domain is the value's natural range, so the legend's end ticks and band
 hint carry no ≤/≥.
 
 **Reaching a lens's details** (optional keys, any lens; the US sets none): `also_sources`, more ids of sources.json
@@ -337,6 +339,18 @@ text is bilingual. lenses.json carries only their values: the tooltip lines are 
 | `municipal_debt` | `eur` | outstanding debt per inhabitant | never (zero is no debt) | deuda viva (Excessive Deficit Procedure) at 31-12-2025 ÷ Padrón of 1-1-2025; `places_from` `hacienda_municipios` |
 
 Icons `l-irpf`, `l-irpf-share`, `l-town-spending`, `l-town-taxes`, `l-town-debt`.
+**Spain's Catastro lenses** (`pipeline/build/spain_land.py`, DECISIONS E145; source `catastro_municipios`, F90). A
+ratio is pooled per hex before dividing: each municipality adds its numerator and its denominator × p ÷ its population
+(the share of its residents the hex holds). The age is not averaged: the hex takes the municipality with most residents
+in it that has a single ponencia. Null on the foral hexes (Álava, Gipuzkoa, Bizkaia, Navarra), with `null_label`; the
+build fails on any other null land hex the lens does not explain. `icon` is null: the quick row shows the emoji.
+Descriptions name the edition and the 31 December reference date.
+
+| id | group | format | unit | scale | notes |
+|---|---|---|---|---|---|
+| `land_value` | `prosperity` | `eur` | cadastral value of urban land, €/m² | `log` | Σ V_SUELO ÷ Σ SUPERF_URB; home's ramp; `note`: a tax value dated by the ponencia |
+| `ponencia_age` | `prosperity` | `years`, `decimals` 0 | years since the last cadastral valuation | `linear` | AREF − ULT_REVISION («año de la última valoración», the year the values took effect; DetalleCampos.pdf) of the largest-p municipality; null also on the two merged Galician municipalities |
+| `rural_value` | `land` | `eur` | cadastral value of rustic land, €/ha | `log` | Σ rustic value ÷ Σ rustic ha; a value of 0 is null |
 
 **`personajes.json`** (Spain, `pipeline/build/spain_personajes.py`; the `names_from` file of `great_people` and
 `great_people_kind`, and the timeline's people): `{"vintage", "categories": [{id, name, color}] (the categorical lens's),
@@ -1193,6 +1207,33 @@ The advisor shows Spain's `areas` and, after a click on a province's row, that p
   not the ministry's national tables, which raise the reporting entities to the whole population.
 * `municipalities` counts the map's municipalities (SIANE), `reporting` those with a liquidation.
 * `debt.residents` is the Padrón of 1-1-2025 of every municipality.
+
+### suelo.json (lazy, Spain)
+
+Built by `pipeline/build/spain_land.py` (`COUNTRIES = ("es",)`) from `catastro_municipios` (F90) and
+`mivau_precio_suelo` (F91). Loaded by the Prosperity advisor's "Suelo" section (`web/js/ext/advisors/views/
+prosperityLand.js`) when the advisor opens; a map without the file (the US) never asks for it. It holds only what the
+section reads, about 3 kB. The sources' vintages and the MIVAU update date come from sources.json.
+
+```jsonc
+{
+  "year": 2026,                                   // the Catastro edition; figures as of 31 December of the year before
+  "catastro": {
+    "nation": {"units", "value" (€), "land_share" (V_SUELO ÷ V_CATASTRAL), "land_m2" (€/m² of urban land)},
+    "provinces": {"28": {"land_m2"}, "31": null, …}  // all 52 INE codes; null exactly for the foral provinces
+  },
+  "mivau": {
+    "latest": [2026, 2],                          // the last quarter with a national price
+    "provinces": {"20": {"price4", "sales4"}, "51": null, …}  // Ceuta and Melilla null (one shared row, no figure)
+  },
+  "foral": ["01", "20", "31", "48"]
+}
+// price4: €/m², the median of the last 4 quarters' prices, null with fewer than 3; sales4: their sales.
+```
+
+* The MIVAU price is the Ministry's published estimate, never recomputed from value ÷ area.
+* `check` (`spain_land.check`) fails when a lens is missing, `land_value` or `rural_value` is ≤ 0, `ponencia_age` is
+  outside 0–60, or a province is null without being foral.
 
 ## unciv.json (Spain)
 

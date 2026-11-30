@@ -25,8 +25,9 @@ BASIS = {
 # A mean per hex of a count depends on the hex's size; the party index is not 1 for Spain by definition.
 WITHOUT = ("heritage", "museums", "food", "dishes", "beaches", "fiestas", "castles", "bullrings", "great_people",
            "wildfires", "party",
-           # The AEAT's IRPF and wage statistics cover the common tax regime only: no figure for the whole of Spain.
-           "irpf", "irpf_share", "wage")
+           # The AEAT's IRPF and wage statistics and the Dirección General del Catastro's cover the common tax regime
+           # only (not the Basque Country or Navarra): no figure for the whole of Spain.
+           "irpf", "irpf_share", "wage", "land_value", "ponencia_age", "rural_value")
 
 
 def interim(name: str) -> dict:

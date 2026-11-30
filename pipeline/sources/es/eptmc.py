@@ -30,9 +30,8 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from email.utils import parsedate_to_datetime
 
-from ...core.fetch import read_manifest
+from ...core.fetch import last_modified_day, read_manifest
 from ...core.lang import tr
 from ...core.source import Source, SourceInfo
 from ...core.xls import sheets
@@ -358,8 +357,6 @@ class Eptmc(Source):
 
 def updated(entry: dict) -> str:
     """The workbook's last update, from its manifest entry's Last-Modified, as an ISO date ("2026-11-16")."""
-    try:
-        return parsedate_to_datetime(entry["last_modified"]).date().isoformat()
-    except (KeyError, TypeError, ValueError):
-        raise EptmcError(f"{FILE}: no Last-Modified in the manifest (fetch eptmc --force); the licence needs the "
-                         "update date") from None
+    if day := last_modified_day(entry):
+        return day
+    raise EptmcError(f"{FILE}: no Last-Modified in the manifest (fetch eptmc --force); the licence needs the update date")

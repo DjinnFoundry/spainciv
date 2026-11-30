@@ -82,6 +82,14 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   bruta que llega en salarios (ADRH del INE, 2024). **Salario medio** por provincia de residencia (AEAT, 2025; sin los
   territorios forales). El consejero de Prosperidad enlaza las dos lentes mensuales desde su sección de paro (E141–E144,
   A47, F85–F89).
+- **Valor del suelo** del Catastro en tres lentes: el valor catastral del suelo urbano por m² (Prosperidad; España,
+  114 €/m²), la **antigüedad del valor catastral**, años desde la última valoración (2062 municipios con
+  valores de 1990 o anteriores), y el **valor de la tierra rústica** por hectárea (Territorio). Son valores fiscales, no
+  precios, y las descripciones lo dicen. Álava, Gipuzkoa, Bizkaia y Navarra quedan sin dato: llevan su propio catastro.
+  El consejero de Prosperidad gana una sección «Suelo» con el valor catastral urbano de España (2,43 billones de euros
+  en 40,2 millones de inmuebles; el 49 % es suelo) y las provincias por valor catastral o por precio del suelo vendido
+  del Ministerio de Vivienda, que cubre también las forales. Fuentes nuevas `catastro_municipios` y
+  `mivau_precio_suelo` en el Almanaque (E145, E146, F90, F91).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en
