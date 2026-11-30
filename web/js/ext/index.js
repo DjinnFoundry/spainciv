@@ -21,10 +21,12 @@
 // migration/: the migration lenses (within Spain, from abroad, between provinces), for a country whose data has migration.json.
 // trabajo/: registered unemployment and affiliations month by month, for a country whose data has trabajo.json.
 // elecciones/: the general elections one at a time, for a country whose data has elecciones.json.
+// avisos/: AEMET's orange and red warnings by zone and year, for a country whose data has avisos.json.
 const MODULES = ["./cityView/index.js", "./advisors/index.js", "./layers/index.js", "./lang/index.js", "./game/index.js", "./fiestas/index.js",
   "./sun/index.js", "./clima/index.js", "./explore/index.js", "./embalses/index.js", "./aire/index.js", "./transit/index.js", "./traffic/index.js",
   "./timeline/index.js",
-  "./migration/index.js", "./proyecciones/index.js", "./novedades/index.js", "./compare/index.js", "./trabajo/index.js", "./elecciones/index.js"];
+  "./migration/index.js", "./proyecciones/index.js", "./novedades/index.js", "./compare/index.js", "./trabajo/index.js", "./elecciones/index.js",
+  "./avisos/index.js"];
 
 export async function installExtensions(app, list = MODULES) {
   const loads = list.map((spec) => import(spec).then((m) => ({ m }), (err) => ({ err })));
