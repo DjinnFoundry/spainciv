@@ -1,4 +1,4 @@
-"""Life satisfaction and trust in others (sources/es/ecv_bienestar.py, build/spain_wellbeing.py; DECISIONS E121)."""
+"""Life satisfaction and trust in others (sources/es/ecv_bienestar.py, build/spain_wellbeing.py; DECISIONS E226)."""
 
 import io
 import json
@@ -406,7 +406,7 @@ class CheckTest(unittest.TestCase):
 
 
 class UncivTraitTest(unittest.TestCase):
-    """The wellbeing trait of the Unciv mod (spain_unciv.wellbeing, unciv.WELLBEING_UNIQUE; DECISIONS E122)."""
+    """The wellbeing trait of the Unciv mod (spain_unciv.wellbeing, unciv.WELLBEING_UNIQUE; DECISIONS E227)."""
 
     def test_only_nations_above_spain_beyond_the_threshold_get_it(self):
         from pipeline.build import spain_unciv

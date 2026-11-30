@@ -375,7 +375,7 @@ ES_GROUPS = [{"id": "fauna", "name": tr("Fauna", "Wildlife")},
              {"id": "heritage", "name": tr("Patrimonio", "Heritage")},
              {"id": "great_people", "name": tr("Grandes personajes", "Great people")},
              {"id": "food", "name": tr("Comida, bebida y fiestas", "Food, drink and fiestas")},
-             # The family of mechanics about government and how people live under it (spain_wellbeing, E121).
+             # The family of mechanics about government and how people live under it (spain_wellbeing, E226).
              {"id": "government", "name": tr("Gobierno", "Government")}]
 
 

@@ -533,7 +533,7 @@ NATION_UNIQUE = "[+1 Food, +1 Production, +1 Gold] from [{resource}] tiles [in a
 # base ruleset gives Tradition Complete as "[+15]% growth [in all cities]").
 LONGEVITY_GROWTH = 10
 LONGEVITY_UNIQUE = "[+{n}]% growth [in all cities]"
-# The wellbeing trait (DECISIONS E122): one more happiness in every city, a game convention (UniqueType.StatsPerCity,
+# The wellbeing trait (DECISIONS E227): one more happiness in every city, a game convention (UniqueType.StatsPerCity,
 # "[stats] [cityFilter]", the unique the base ruleset's CN Tower gives as "[+1 Happiness] [in all cities]"; CityStats
 # adds it to the city's happiness, which the civilization's happiness sums).
 WELLBEING_HAPPINESS = 1

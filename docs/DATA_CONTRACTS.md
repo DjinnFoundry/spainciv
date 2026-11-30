@@ -306,7 +306,7 @@ shows (`DIGITS`: 0.173 is "17,3 %"), so a tooltip and the zones never disagree. 
 Icons `l-oldest-old`, `l-centenarians`, `l-life-65` and `g-longevity` (the zones lens takes it through `ALIASES`).
 
 **Spain's wellbeing lenses** (group `government`, the last of Spain's groups; `pipeline/build/spain_wellbeing.py`,
-DECISIONS E121). Each hex carries its autonomous community's verdict (owner → province → `COMMUNITY_OF`): how the
+DECISIONS E226). Each hex carries its autonomous community's verdict (owner → province → `COMMUNITY_OF`): how the
 share of residents aged 16 and over who answer 7 to 10 out of 10 in INE's Living Conditions Survey compares with the
 rest of Spain. Both lenses: `format` `category`, `categories` `below`, `same`, `above` (values 0, 1, 2; `ramp` their
 colours, `domain` [0, 2]), `scale` `linear`, `higher_is` `neutral`, `source` `ine_ecv_bienestar`, `touch_details`,
@@ -1054,7 +1054,7 @@ Not loaded by the map: `pipeline/play.py` makes the Unciv downloads and pages fr
 or not), `Land` (any other). The bands, brigade costs and the penalty are not stored: the module's constants and the
 weights give them when the mod is packaged. The numbers above are those of the current cache.
 
-`summary.wellbeing` (DECISIONS E122): `{"year": 2025, "table": 74726, "spain": 0.716, "communities": {code: {"name",
+`summary.wellbeing` (DECISIONS E227): `{"year": 2025, "table": 74726, "spain": 0.716, "communities": {code: {"name",
 "share", "margin", "compare"}}, "above": [codes]}` for the 17 major nations (`compare` against the rest of Spain, as
 the lens); `above` may be empty, and the page and README then say so; a nation in `above` also has
 `"wellbeing": {"share", "margin", "spain", "year"}` and the unique `[+1 Happiness] [in all cities]`.

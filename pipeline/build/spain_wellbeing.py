@@ -1,4 +1,4 @@
-"""Spain's wellbeing lenses, from INE's Encuesta de Condiciones de Vida (sources/es/ecv_bienestar.py; DECISIONS E121).
+"""Spain's wellbeing lenses, from INE's Encuesta de Condiciones de Vida (sources/es/ecv_bienestar.py; DECISIONS E226).
 
 Two lenses in the group "government": the share of residents aged 16 and over who rate their life satisfaction
 (`life_satisfaction`) and their trust in most people (`social_trust`) 7 to 10 out of 10. The survey samples each

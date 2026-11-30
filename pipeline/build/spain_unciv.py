@@ -396,7 +396,7 @@ def longevity(ages_payload: dict, at65: dict) -> dict:
 
 
 def wellbeing(data: dict) -> dict:
-    """The wellbeing trait (E122): life satisfaction (the ECV's share of residents aged 16 and over who rate their life
+    """The wellbeing trait (E227): life satisfaction (the ECV's share of residents aged 16 and over who rate their life
     7 to 10, the figure of the map's lens) of every major nation, with its margin and how it compares with Spain's, and
     `above`, the nations above Spain beyond the margin, who get the trait."""
     m = data["measures"]["life_satisfaction"]
