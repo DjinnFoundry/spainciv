@@ -9,16 +9,19 @@ decisiones que salgan van a `DECISIONS.md`.
 
 ## Mecánicas de SimGrammar que faltan (en curso, 2026-11-28)
 
-Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por mecánica, siete familias en paralelo (Población, Información, Economía y Gobierno ya están en `CHANGELOG.md`, de Entorno la contaminación y el clima futuro, y de Recursos los cultivos y la ganadería):
+Recuento con la regla de Yohei: 29 presentes y 6 parciales de 199. Una rama por mecánica, siete familias en paralelo (Población, Información, Economía y Gobierno ya están en `CHANGELOG.md`, de Entorno la contaminación y el clima futuro, de Recursos los cultivos y la ganadería, y de Logística el tráfico):
 
 - **Recursos:** potencial renovable (viento y sol), en `feat/renovables`, a la espera de que David confirme las
   condiciones de uso del Global Wind Atlas (F60 de esa rama).
-- **Logística:** tráfico (intensidad media diaria, Ministerio y DGT); cobertura de servicios (distancia al hospital).
+- **Logística:** cobertura de servicios (distancia al hospital).
 - **Entorno:** avisos de AEMET (sin clave de la API, y `opendata.aemet.es` no responde desde esta red); contagio (COVID
   por provincia, en `feat/contagio`, a la espera de que David decida la licencia, F70 de esa rama).
 
 ## Huecos conocidos
 
+- Tráfico (E166, E167): faltan las redes autonómicas y forales sin capa por tramos de 2024 (País Vasco, Baleares,
+  Canarias) y, si un día se quiere, las redes regionales que ya se miraron (Comunitat Valenciana, Madrid, Catalunya,
+  Diputació de Barcelona).
 - Elecciones (E121-E124): solo las generales al Congreso; faltan las europeas de 2024 (mismo formato, una sola
   circunscripción), la decisión de David sobre 1977-1982 (E123), el voto de los residentes en el extranjero, que el
   Ministerio no reparte por municipios (y cuya fila nacional no cuadra con los municipios en 1977, 1979 y 1982), los 97

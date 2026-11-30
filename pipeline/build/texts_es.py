@@ -980,6 +980,30 @@ SOURCES = {
         "no se cuentan. «Origen de los datos: Renfe Operadora». «Powered by MITRAMS».",
         "used_for": ["Lente de horas a Madrid en tren", "Estaciones y vías con tren mientras esa lente está abierta"],
     },
+    "mapa_trafico": {
+        "title": "Mapa de Tráfico 2024 (Plan Nacional de Aforos): intensidad media diaria por tramo de la Red de "
+        "Carreteras del Estado",
+        "license": "Reutilización comercial o no con las condiciones del Ministerio (transportes.gob.es/ministerio/"
+        "aviso-legal): citar la fuente («Origen de los datos: Ministerio de Transportes y Movilidad Sostenible») y la "
+        "fecha de la última actualización",
+        "description": "Las capas del visor del Mapa de Tráfico 2024 del Ministerio: los 7.259 tramos de la Red de "
+        "Carreteras del Estado (26.525 km, que llevan el 53 % del tráfico por carretera de España y el 65,5 % del "
+        "pesado, según el Ministerio) con su intensidad media diaria (IMD) total, de ligeros (menos de 6 m) y de "
+        "pesados (más de 6 m) y la estación de aforo de la que sale cada uno: las permanentes cuentan todos los días, "
+        "las de cobertura dos días al año. El País Vasco, Baleares, Canarias y Navarra (salvo la AP-68) no tienen "
+        "carreteras del Estado.",
+        "used_for": ["Lentes de tráfico y de camiones", "Maestre del Comercio: camiones en la red del Estado"],
+    },
+    "aforos_navarra": {
+        "title": "Mapa de intensidades medias diarias de tráfico de la red de carreteras de Navarra (2024-2025)",
+        "license": "CC BY 4.0 («Información geográfica propiedad del Gobierno de Navarra.»)",
+        "description": "Los tramos de las carreteras de Navarra con su intensidad media diaria (IMD) total, de pesados "
+        "(tal como los cuenta Navarra: la capa no define qué es un vehículo pesado) y de ligeros y su estación de "
+        "aforo, de la capa WFS IDENA:INFRAE_Lin_AforoTrafico_DT de IDENA. La capa trae 2024 y 2025: se toma solo "
+        "2024, el año del mapa del Estado, y solo las autopistas, autovías, vías desdobladas, carreteras de altas "
+        "prestaciones y de interés general, la red que el Estado lleva en otras provincias; las carreteras de interés de la Comunidad Foral y las locales quedan fuera.",
+        "used_for": ["Lentes de tráfico y de camiones: Navarra"],
+    },
     "osm_ferrocarril": {
         "title": "Vías de tren de España (OpenStreetMap, railway=rail y narrow_gauge)",
         "publisher": "Colaboradores de OpenStreetMap, a través de la API Overpass",

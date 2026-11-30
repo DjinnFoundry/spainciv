@@ -70,7 +70,7 @@ export async function mount(ctx) {
   const nTier = (tier) => insts.filter((it) => it.tier === tier).length;
   el.insertAdjacentHTML("beforeend", tiles(US ? [
     { label: t("adv.mil.activeDuty"), value: count3(P.active?.total), sub: t("adv.mil.plusGuard", { n: count3(P.guard_reserve?.total) }), color: "#a9c3d6" },
-    { label: t("adv.mil.spending"), value: money(S.total), sub: t("adv.mil.spendingSub", { pct: pct(S.pct_gdp), vintage: esc(vint.spending || "") }) },
+    { label: t("adv.mil.spending"), value: money(S.total), sub: t("adv.mil.spendingSub", { pct: pct(S.pct_gdp), vintage: vint.spending || "" }) },
     { label: t("adv.mil.veterans"), value: count3(nat.veterans), sub: t("adv.mil.veteransSub") },
   ] : [
     { label: t("adv.mil.installations"), value: int(insts.length), sub: t("adv.mil.tierCounts", { major: int(nTier("major")), base: int(nTier("base")) }), color: "#a9c3d6" },
@@ -104,7 +104,7 @@ export async function mount(ctx) {
 
   // --- installations --------------------------------------------------------------------------------------------
   const iBody = section(el, {
-    title: t("adv.mil.installations"), kicker: esc(vint.installations || "DoD MIRTA"),
+    title: t("adv.mil.installations"), kicker: vint.installations || "DoD MIRTA",
     note: usOr("adv.mil.inst.note", { cap: int(AREA_CAP), rule: esc(mil.rules?.tier || "") }),
   });
   const counts = new Map();

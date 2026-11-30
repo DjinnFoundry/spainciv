@@ -4,6 +4,7 @@ import { t } from "../../i18n.js";
 import { esc, int } from "../../format.js";
 import { country } from "../../app/country.js";
 import { formatDuration } from "../../ui/lenses.js";
+import { linkIndex as sharedIndex, hitLink as sharedHit, zoomFactor } from "../layers/links.js";
 
 // Passenger trains a day on a link: 1–9, 10–49, 50 or more (DECISIONS E101).
 export const BANDS = [10, 50];
@@ -19,8 +20,6 @@ export function lineClasses(doc) {
 }
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-/** Lines and dots grow with the zoom (hex radius in css px), within limits. */
-export const zoomFactor = (Rpx) => clamp(Rpx / 8, 0.7, 2);
 /** Served line width in css px by band. */
 export const lineWidth = (b, Rpx) => [1, 1.8, 2.8][b] * zoomFactor(Rpx);
 /** A station's dot radius in css px: the area follows its trains of the day. */
@@ -82,41 +81,10 @@ export function hitStation(list, x, y, Rpx, R) {
   return null;
 }
 
-function segDist(px, py, ax, ay, bx, by) {
-  const dx = bx - ax, dy = by - ay;
-  const l2 = dx * dx + dy * dy;
-  const u = l2 ? clamp(((px - ax) * dx + (py - ay) * dy) / l2, 0, 1) : 0;
-  return Math.hypot(px - (ax + u * dx), py - (ay + u * dy));
-}
-
 /** {cell: [link items]} for hit tests: item = {kind: "served" | "ghost", a, b, n}. */
-export function linkIndex(doc) {
-  const by = new Map();
-  const add = (it) => {
-    for (const c of [it.a, it.b]) {
-      if (!by.has(c)) by.set(c, []);
-      by.get(c).push(it);
-    }
-  };
-  for (const [a, b, n] of doc.links || []) add({ kind: "served", a, b, n });
-  for (const [a, b] of doc.ghost || []) add({ kind: "ghost", a, b, n: 0 });
-  return by;
-}
+export const linkIndex = (doc) => sharedIndex([...(doc.links || []).map(([a, b, n]) => ({ kind: "served", a, b, n })),
+                                              ...(doc.ghost || []).map(([a, b]) => ({ kind: "ghost", a, b, n: 0 }))]);
 
 /** The link within a few css px of (x, y) (world km), the nearest; links of the pointer's hex and its neighbours. */
-export function hitLink(index, grid, x, y, Rpx) {
-  const cell = grid.cellAt(x, y);
-  if (cell < 0) return null;
-  const s = Rpx / grid.R;
-  const cells = [cell];
-  for (let d = 0; d < 6; d++) cells.push(grid.neighbour(cell, d));
-  let best = null, bestD = Infinity;
-  for (const c of cells) {
-    for (const it of index.get(c) || []) {
-      const tol = ((it.kind === "ghost" ? 1 : lineWidth(band(it.n), Rpx)) / 2 + 3) / s;
-      const d = segDist(x, y, grid.cx(it.a), grid.cy(it.a), grid.cx(it.b), grid.cy(it.b));
-      if (d <= tol && d < bestD) { best = it; bestD = d; }
-    }
-  }
-  return best;
-}
+export const hitLink = (index, grid, x, y, Rpx) =>
+  sharedHit(index, grid, x, y, Rpx, (it) => (it.kind === "ghost" ? 1 : lineWidth(band(it.n), Rpx)));

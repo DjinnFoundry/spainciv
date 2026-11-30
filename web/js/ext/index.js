@@ -12,6 +12,7 @@
 // embalses/: the reservoirs week by week, for a country whose data has embalses.json.
 // aire/: air pollution at the measuring stations (NO2, PM2.5, ozone days), for a country whose data has aire.json.
 // transit/: the lens of hours to Madrid by train, its track and its stations, for a country whose data has transit.json.
+// traffic/: the road traffic and heavy vehicle lenses and their roads, for a country whose data has traffic.json.
 // timeline/: who of the great people was alive in a year, for a country whose data has personajes.json.
 // proyecciones/: INE's population projections by province and year, for a country whose data has proyecciones.json.
 // novedades/: what changed in the data, for a country whose data has novedades.json.
@@ -21,7 +22,8 @@
 // trabajo/: registered unemployment and affiliations month by month, for a country whose data has trabajo.json.
 // elecciones/: the general elections one at a time, for a country whose data has elecciones.json.
 const MODULES = ["./cityView/index.js", "./advisors/index.js", "./layers/index.js", "./lang/index.js", "./game/index.js", "./fiestas/index.js",
-  "./sun/index.js", "./clima/index.js", "./explore/index.js", "./embalses/index.js", "./aire/index.js", "./transit/index.js", "./timeline/index.js",
+  "./sun/index.js", "./clima/index.js", "./explore/index.js", "./embalses/index.js", "./aire/index.js", "./transit/index.js", "./traffic/index.js",
+  "./timeline/index.js",
   "./migration/index.js", "./proyecciones/index.js", "./novedades/index.js", "./compare/index.js", "./trabajo/index.js", "./elecciones/index.js"];
 
 export async function installExtensions(app, list = MODULES) {

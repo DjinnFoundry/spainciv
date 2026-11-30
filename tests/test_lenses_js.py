@@ -145,18 +145,18 @@ class LensesJsTest(unittest.TestCase):
         # Every lens of Spain, from the file or built in the browser by an extension.
         got = run_panel("""
             setCountry({ country: { ...world.country, lang: 'es', locale: 'es-ES', sunset: true,
-                                    data: ['fiestas', 'clima', 'embalses', 'aire', 'transit', 'personajes', 'migration', 'elecciones'] } }, null);
+                                    data: ['fiestas', 'clima', 'embalses', 'aire', 'transit', 'traffic', 'personajes', 'migration', 'elecciones'] } }, null);
             const { glyph } = await import('./web/js/ui/icon.js');
             const app = spainApp('');
             Object.assign(app, { registerOverlay: () => () => {}, requestDraw() {}, invalidate() {}, cam: { scale: 1 } });
-            for (const x of ['fiestas', 'sun', 'clima', 'embalses', 'aire', 'transit', 'timeline', 'migration', 'elecciones']) (await import(`./web/js/ext/${x}/index.js`)).install(app);
+            for (const x of ['fiestas', 'sun', 'clima', 'embalses', 'aire', 'transit', 'traffic', 'timeline', 'migration', 'elecciones']) (await import(`./web/js/ext/${x}/index.js`)).install(app);
             await tick();
             out([...app.lensById.values()].map((l) => { const g = glyph(l, 15);
               return [l.id, /<svg[^>]*>[\s\S]*<path/.test(g) || /class="emoji"[^>]*>(?!•<)[^<]+</.test(g)]; }));
         """, PRELUDE + SPAIN)
         ids = [i for i, _ in got]
         for lens in ("density", "lynx", "crops", "irrigable", "fiestas_mes", "atardecer", "clima_temp", "clima_lluvia", "clima_heladas", "clima_noches", "clima_sol",
-                     "embalses", "aire_no2", "aire_pm25", "aire_o3", "rail_madrid", "great_people_year", "great_people_year_kind", "migration_internal",
+                     "embalses", "aire_no2", "aire_pm25", "aire_o3", "rail_madrid", "road_traffic", "road_trucks", "great_people_year", "great_people_year_kind", "migration_internal",
                      "migration_abroad", "migration_flows", "land_value",
                      "ponencia_age", "rural_value", "elecciones", "participacion", "fragmentacion"):
             self.assertIn(lens, ids)
