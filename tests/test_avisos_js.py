@@ -31,6 +31,9 @@ DOC = {
         "costeros": {"2023": [[0, 0], [0, 0], [2, 0]], "2024": [[0, 0], [0, 0], [4, 1]], "2025": [[0, 0], [0, 0], [0, 0]]},
     },
     "spain": {g: {y: [7, 1] for y in ("2023", "2024", "2025")} for g in ("todos", "lluvias", "nieve", "costeros")},
+    "top_days": {"todos": {"o": {"2024": [{"date": "2024-10-29", "zones_o": 2, "zones_r": 1, "zones": [0, 1]}]},
+                           "r": {"2024": [{"date": "2024-10-29", "zones_o": 2, "zones_r": 1, "zones": [0]}]}},
+                 "costeros": {"o": {"2024": [{"date": "2024-03-01", "zones_o": 1, "zones_r": 1, "zones": [2]}]}}},
 }
 
 MODEL = f"""
@@ -83,6 +86,13 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(got[6], ["todos", "lluvias", "costeros"])  # no snow: its chip is hidden
         self.assertEqual(got[7:], [[2025], [2023, 2024, 2025]])
 
+    def test_top_days_follow_the_group_and_the_level(self):
+        got = run("""const s = { year: 2024, group: 'todos', level: 'naranja' };
+          out([M.topDays(doc, s).map((d) => d.zones), M.topDays(doc, { ...s, level: 'rojo' }).map((d) => d.zones),
+               M.topDays(doc, { ...s, group: 'costeros' }).map((d) => d.date), M.topDays(doc, { ...s, group: 'nieve' }),
+               M.topDays(doc, { ...s, year: 2023 })]);""")
+        self.assertEqual(got, [[[0, 1]], [[0]], ["2024-03-01"], [], []])
+
 
 @unittest.skipUnless(NODE and AVISOS.exists(), "node is not installed or avisos.json not built")
 class PanelTest(unittest.TestCase):
@@ -100,7 +110,10 @@ class PanelTest(unittest.TestCase):
             const els = new Map(), loads = [], fits = [];
             const keep = (el) => Object.assign(el, {{ querySelector: (sel) => (els.has(sel) || els.set(sel, keep(fakeEl())), els.get(sel)) }});
             app.ui.dock = () => (app.dockEl = keep(fakeEl()));
-            Object.assign(app, {{ requestDraw() {{}}, loadData: async (n) => (loads.push(n), fileL(n)), fitBounds: (...a) => fits.push(a) }});
+            Object.assign(app, {{ requestDraw() {{}}, loadData: async (n) => (loads.push(n), fileL(n)), fitBounds: (...a) => fits.push(a),
+                                  highlightBounds: (h) => (h?.cells?.size ? {{ x0: 0, y0: 0, x1: 1, y1: 1 }} : null) }});
+            let hashUpdates = 0;
+            app.hash.update = () => hashUpdates++;
             (await import('./web/js/ext/embalses/index.js')).install(app);
             (await import('./web/js/ext/avisos/index.js')).install(app);
             const lens = () => app.state.lens;
@@ -112,7 +125,8 @@ class PanelTest(unittest.TestCase):
             out({{ mode: app.mode, lens: lens()?.id ?? null, keys, loads, refreshed: app.refreshed,
                    painted: lens()?.values.filter((v) => v != null).length ?? null,
                    sum: els.get('[data-sum]')?.textContent ?? null, zones: els.get('[data-zones]')?.innerHTML ?? null,
-                   after: order[order.indexOf('avisos') - 1], fits: fits.length,
+                   after: order[order.indexOf('avisos') - 1], fits: fits.length, hashUpdates,
+                   title: els.get('.lens-panel-head h2')?.textContent ?? null,
                    res: typeof res === 'undefined' ? null : res }});
         """, PRELUDE + SPAIN)
 
@@ -132,6 +146,23 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(got["keys"], {"avisos_anio": str(year) if year != doc["default_year"] else None,
                                        "fenomeno": "lluvias", "nivel": "rojo"})
         self.assertIn("en rojo", got["sum"])
+
+    def test_a_link_to_a_year_the_file_lacks_opens_the_default_year(self):
+        doc = json.loads(AVISOS.read_text())
+        got = self.open("#lens=avisos&avisos_anio=2017")
+        self.assertEqual((got["mode"], got["lens"]), ("avisos", "avisos"))
+        self.assertEqual(got["keys"]["avisos_anio"], None)  # the link now shows the default year
+        self.assertIn(str(doc["default_year"]), got["title"])
+        self.assertTrue(got["sum"])
+        self.assertGreaterEqual(got["hashUpdates"], 1)
+
+    def test_a_later_link_to_a_year_the_file_lacks_rewrites_the_link(self):
+        got = self.open("#lens=avisos", """
+            const before = hashUpdates;
+            app.keys.get('avisos_anio').set('2017');
+            var res = hashUpdates - before;""")
+        self.assertEqual(got["res"], 1)
+        self.assertEqual(got["keys"]["avisos_anio"], None)
 
     def test_switching_the_year_only_refreshes_the_lens(self):
         doc = json.loads(AVISOS.read_text())

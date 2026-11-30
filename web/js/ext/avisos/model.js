@@ -99,6 +99,10 @@ export function topZones(doc, { year, group, level }, n = 10) {
     .slice(0, n);
 }
 
+/** The dates of the year with most zones of the group at the level (the build ranks them): [{date, zones_o, zones_r,
+ *  zones}], `zones` being those at the level. */
+export const topDays = (doc, { year, group, level }) => doc.top_days?.[group]?.[level === "rojo" ? "r" : "o"]?.[year] ?? [];
+
 /** The zones with no hex that the group paints, with their days of the year: [{k, o, r}]. */
 export function unplaced(doc, { year, group }) {
   return doc.unplaced.filter((k) => paints(doc, group, k)).map((k) => ({ k, o: doc.counts[group][year][k][0],

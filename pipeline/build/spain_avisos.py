@@ -4,13 +4,16 @@
 * **Count** (sources/es/aemet_avisos.py, E240): a zone-day counts when an orange or red Meteoalerta warning was in
   force for the zone on that local calendar day, by the latest issuance at each moment. A phenomenon group's days are
   the union of its phenomena's days, «todos» the union of all; red is the subset with a red warning.
-* **Zones to hexes** (E242): AEMET's land-zone polygons (2 decimals) in map km; a land hex goes to the zone holding
-  its centre, else to the nearest one within SNAP_KM (spain_embalses.basin_cells). A coastal zone (code + "C", the sea
-  strip of the land zone with the same code) paints the hexes of its land twin that touch the sea, and only under the
-  «costeros» chip. Zones with no hex are listed (`unplaced`) with their counts.
-* **Years** (E243): from the first issuance's year (2018, from 18 June) to END's (2026, to 30 November); the first and
+* **Zones to hexes** (E242): AEMET's land-zone polygons (2 decimals; every ring of a zone with exclaves or islands)
+  in map km; a land hex goes to the zone holding its centre, else to the nearest one within SNAP_KM
+  (spain_embalses.basin_cells). A coastal zone (code + "C", the sea strip of the land zone with the same code) paints
+  the hexes of its land twin that touch the sea (a water hex, not a foreign one), and only under the «costeros» chip,
+  which holds every phenomenon AEMET issues for coastal zones. Zones with no hex are listed (`unplaced`) with their
+  counts.
+* **Years** (E243): from the first issuance's year (2018, from 18 June) to END's (2026, to 29 November); the first and
   last are partial. The default is the latest complete year. `domain` is one scale for every year: the 2nd and 98th
-  percentiles of the complete years pooled, so a colour means the same days in every year.
+  percentiles of the complete years pooled (of all years when none is complete), so a colour means the same days in
+  every year; when that leaves a top of 1 day while some zone has more, the top is the most days of any zone.
 """
 
 from __future__ import annotations
@@ -29,6 +32,7 @@ from ..countries import active
 from ..sources.es import aemet_avisos as SRC
 from .spain_embalses import basin_cells
 from .texts_es import vintage
+from .world import WATER
 
 REQUIRES = ["_world", "aemet_avisos"]
 FILE = "avisos.json"
@@ -38,7 +42,7 @@ COUNTRIES = ("es",)
 VERSION = 1
 SOURCE = "aemet_avisos"
 SNAP_KM = 10.0  # a land hex outside every zone polygon (they have 2 decimals) joins the nearest zone this close
-TOP_DAYS = 5  # dates of a year with the most zones in orange or red
+TOP_DAYS = 5  # dates of a year with the most zones of a group in orange or red (or in red)
 PCT = (2, 98)  # the colour domain's percentiles over the complete years (E243)
 ANCHOR = ("774602", "PR", date(2024, 10, 29))  # check(): the DANA's red day on the north coast of Valencia
 
@@ -51,11 +55,12 @@ GROUPS = [
     ("nieve", ("NE",), tr("Nieve", "Snow")),
     ("calor", ("AT",), tr("Calor (máximas)", "Heat (maximum temperatures)")),
     ("frio", ("BT",), tr("Frío (mínimas)", "Cold (minimum temperatures)")),
-    ("costeros", ("CO",), tr("Costeros", "Coastal")),
-    ("otros", ("NI", "VS", "AL", "DH", "GA", "RI"), tr("Otros", "Other")),
+    ("costeros", ("CO", "RI", "GA"), tr("Costeros", "Coastal")),
+    ("otros", ("NI", "VS", "AL", "DH"), tr("Otros", "Other")),
 ]
 ALL = "todos"
-COASTAL_GROUP = "costeros"  # the only group painted with the coastal zones (E242)
+COASTAL_GROUP = "costeros"  # the only group painted with the coastal zones, and the only one with their codes (E242)
+LEVEL_COL = {"o": 0, "r": 1}
 CODE_EN = {"PR": "Rain", "TO": "Thunderstorms", "VI": "Wind", "NE": "Snow", "AT": "Maximum temperatures",
            "BT": "Minimum temperatures", "CO": "Coastal events", "NI": "Fog", "VS": "Dust", "AL": "Avalanches",
            "DH": "Thaw", "GA": "Galerna", "RI": "Rissaga"}
@@ -65,56 +70,68 @@ LENS_NOTE = tr("Cuenta avisos emitidos por AEMET, no fenómenos ocurridos. Cada 
 PLAN_URL = "https://www.aemet.es/documentos/es/eltiempo/prediccion/avisos/plan_meteoalerta/plan_meteoalerta.pdf"
 
 
+def _day(iso: str):
+    """'29 de noviembre de 2026' / '29 November 2026'."""
+    return vintage(SRC.long_day(date.fromisoformat(iso[:10])))
+
+
 def rules(src: dict, retrieved: str) -> dict:
-    first = src["first_snapshot"][:16].replace("T", " ")
     gaps = len(src["gaps"])
     return {
         "count": tr(
             "Un día cuenta en una zona si AEMET tenía en vigor un aviso naranja o rojo para ella en algún momento de "
-            "ese día (hora peninsular; hora canaria en Canarias). Manda siempre el último boletín emitido: un aviso "
-            "previsto que AEMET retiró antes de empezar no cuenta. Un día rojo también es naranja o rojo. «Todos» "
-            "cuenta los días con algún aviso, no la suma de los fenómenos.",
+            "ese día (hora peninsular; hora canaria en Canarias): basta con que el aviso esté en vigor unos minutos. "
+            "Manda siempre el último boletín emitido: un aviso previsto que AEMET retiró antes de empezar no cuenta. "
+            "Un día rojo también es naranja o rojo. «Todos» cuenta, en las zonas de tierra, los días con algún aviso, "
+            "no la suma de los fenómenos; los avisos de las zonas marítimas van aparte, en «Costeros».",
             "A day counts for a zone when AEMET had an orange or red warning in force for it at some time that day "
-            "(mainland time; Canary time in the Canaries). The latest issuance always rules: a forecast warning AEMET "
-            "withdrew before it began does not count. A red day is also an orange-or-red day. «All» counts the days "
-            "with any warning, not the sum of the phenomena."),
+            "(mainland time; Canary time in the Canaries): a few minutes in force are enough. The latest issuance "
+            "always rules: a forecast warning AEMET withdrew before it began does not count. A red day is also an "
+            "orange-or-red day. «All» counts, in the land zones, the days with any warning, not the sum of the "
+            "phenomena; the warnings of the sea zones are apart, under «Coastal»."),
         "thresholds": tr(
             "Los umbrales son de cada zona: se fijan por lo poco o muy poco frecuente que es el fenómeno allí (Plan "
             "Meteoalerta, §4.2.3). Naranja es un riesgo importante y rojo uno extraordinario (§4.2.2). Dos zonas con "
-            "los mismos días no tuvieron por eso el mismo tiempo.",
+            "los mismos días no tuvieron por eso necesariamente el mismo tiempo.",
             "Thresholds are set per zone, by how rare the phenomenon is there (Plan Meteoalerta, §4.2.3). Orange means "
-            "an important risk and red an extraordinary one (§4.2.2). Two zones with the same days did not have the "
-            "same weather."),
+            "an important risk and red an extraordinary one (§4.2.2). Two zones with the same number of days did not "
+            "necessarily have the same weather."),
         "plan": tr(
             "El archivo empieza con la versión 7 del plan (18-06-2018), que trajo el formato CAP. La versión 8 "
-            "(26-05-2022) cambió criterios de tormentas, costeros, temperaturas en Baleares, rachas y nieve en la "
+            "(26-05-2022) cambió criterios de tormentas, costeros, temperaturas y rachas en Baleares, y nieve en la "
             "Comunitat Valenciana, y los umbrales de los anexos pueden cambiar cada año (§3): los años de antes y de "
-            "después de un cambio no se comparan del todo. Plan vigente: versión 9 (" + PLAN_URL + ").",
+            "después de un cambio no se comparan del todo. Plan vigente: versión 9 (10-01-2025).",
             "The archive starts with version 7 of the plan (18-06-2018), which brought the CAP format. Version 8 "
-            "(26-05-2022) changed the criteria for storms, coastal events, temperatures in the Balearics, gusts and "
-            "snow in Valencia, and the annexes' thresholds may change every year (§3): years before and after a change "
-            "are not fully comparable. Plan in force: version 9 (" + PLAN_URL + ")."),
-        "archive": (tr("Archivo de AEMET OpenData desde el primer boletín ({first} UTC) hasta el {end}: {n} boletines. "
-                       "No falta ningún tramo de más de {h} horas.",
-                       "AEMET OpenData archive from the first issuance ({first} UTC) to {end}: {n} issuances. No "
-                       "stretch longer than {h} hours is missing.") if not gaps else
-                    tr("Archivo de AEMET OpenData desde el primer boletín ({first} UTC) hasta el {end}: {n} boletines. "
-                       "Faltan {gaps} tramos de más de {h} horas (abajo); en ellos solo cuentan los avisos ya emitidos, "
-                       "así que una laguna solo puede bajar la cuenta.",
-                       "AEMET OpenData archive from the first issuance ({first} UTC) to {end}: {n} issuances. {gaps} "
-                       "stretches longer than {h} hours are missing (below); in them only warnings already issued "
-                       "count, so a gap can only lower a count.")).format(
-            first=first, end=src["end"], n=Num(src["snapshots"]), gaps=Num(gaps), h=SRC.GAP_HOURS),
-        "source": tr(f"Fuente: AEMET (Meteoalerta, archivo de avisos CAP de AEMET OpenData), descargado el {retrieved}. "
+            "(26-05-2022) changed the criteria for storms, coastal events, temperatures and gusts in the Balearics, "
+            "and snow in Valencia, and the annexes' thresholds may change every year (§3): years before and after a "
+            "change are not fully comparable. Plan in force: version 9 (10-01-2025)."),
+        "plan_link": tr("Plan Meteoalerta (PDF de AEMET)", "Plan Meteoalerta (AEMET's PDF, in Spanish)"),
+        "plan_url": PLAN_URL,
+        "archive": (tr("Archivo de AEMET OpenData desde el primer boletín ({first}, {hour} UTC) hasta el {end}: {n} "
+                       "boletines. No falta ningún tramo de más de {h} horas.",
+                       "AEMET OpenData archive from the first issuance ({first}, {hour} UTC) to {end}: {n} issuances. "
+                       "No stretch longer than {h} hours is missing.") if not gaps else
+                    tr("Archivo de AEMET OpenData desde el primer boletín ({first}, {hour} UTC) hasta el {end}: {n} "
+                       "boletines. Faltan {gaps} tramos de más de {h} horas (abajo). En ellos sigue mandando el último "
+                       "boletín de antes: los avisos que AEMET emitiera durante la laguna no cuentan y los que retirara "
+                       "siguen contando, así que una laguna puede bajar o subir la cuenta.",
+                       "AEMET OpenData archive from the first issuance ({first}, {hour} UTC) to {end}: {n} issuances. "
+                       "{gaps} stretches longer than {h} hours are missing (below). In them the last issuance before "
+                       "still rules: warnings AEMET issued during the gap are missed and warnings it withdrew keep "
+                       "counting, so a gap can lower or raise a count.")).format(
+            first=_day(src["first_snapshot"]), hour=src["first_snapshot"][11:16], end=_day(src["end"]),
+            n=Num(src["snapshots"]), gaps=Num(gaps), h=SRC.GAP_HOURS),
+        "source": tr("Fuente: AEMET (Meteoalerta, archivo de avisos CAP de AEMET OpenData), descargado el {day}. "
                      "Elaboración propia; AEMET no avala este mapa.",
-                     f"Source: AEMET (Meteoalerta, CAP warnings archive of AEMET OpenData), downloaded on {retrieved}. "
-                     "Our own work; AEMET does not endorse this map."),
+                     "Source: AEMET (Meteoalerta, CAP warnings archive of AEMET OpenData), downloaded on {day}. "
+                     "Our own work; AEMET does not endorse this map.").format(day=_day(retrieved)),
     }
 
 
 def shore_cells(grid: HexGrid, owner: list[int], cells: list[int]) -> list[int]:
-    """The `cells` with a neighbour off the land (the sea, or the grid's edge)."""
-    return [c for c in cells if len(grid.neighbours(c)) < 6 or any(owner[n] < 0 for n in grid.neighbours(c))]
+    """The `cells` next to a water hex. A hex next to a foreign one (Portugal, France, Andorra) or at the grid's edge
+    is not shore: a rough-sea warning there would say something false (E242)."""
+    return [c for c in cells if any(owner[n] == WATER for n in grid.neighbours(c))]
 
 
 def assign(grid: HexGrid, owner: list[int], codes: list[str], zones: dict, proj) -> tuple[dict, dict, dict]:
@@ -122,7 +139,7 @@ def assign(grid: HexGrid, owner: list[int], codes: list[str], zones: dict, proj)
     from ..core.geo import Shape
 
     land = sorted(z for z, v in zones.items() if not v["coastal"])
-    shapes = [Shape([[proj(lon, lat) for lon, lat in zones[z]["polygon"]]]) for z in land]
+    shapes = [Shape([[proj(lon, lat) for lon, lat in ring] for ring in zones[z]["polygons"]]) for z in land]
     owned, stats = basin_cells(grid, owner, codes, shapes, snap_km=SNAP_KM, off=frozenset())
     cells: dict[str, list[int]] = {z: [] for z in land}
     for c, k in enumerate(owned):
@@ -154,16 +171,27 @@ def percentile(values: list[int], q: float) -> int:
     return s[max(0, min(len(s) - 1, round(q / 100 * (len(s) - 1))))]
 
 
+def scale(pooled: list[int], every: list[int]) -> list[int]:
+    """[lo, hi] of the colour key: the PCT percentiles of `pooled`, hi at least lo + 1; a top of 1 day while some zone
+    of `every` year has more would turn the map into yes / no, so then hi is that most."""
+    lo = percentile(pooled, PCT[0])
+    hi = max(percentile(pooled, PCT[1]), lo + 1)
+    top = max(every, default=0)
+    return [lo, top if hi <= 1 < top else hi]
+
+
 def tally(days: dict, zones: list[str], painted: dict[str, list[bool]], years: list[int], complete: list[int],
           first: date, end: date) -> tuple[dict, dict, dict]:
     """counts {group: {year: [[o, r] per zone]}}, spain {group: {year: [days with a zone o, with a zone r]}} over the
-    zones each group paints, and domain {group: {o: [lo, hi], r: [lo, hi]}} over the complete years."""
+    zones each group paints, and domain {group: {o: [lo, hi], r: [lo, hi]}} over the complete years (all years when
+    none is complete)."""
     counts, spain, domain = {}, {}, {}
     spans = {y: year_span(y, first, end) for y in years}
+    pool_years = complete or years
     for gid, codes in [(ALL, None)] + [(g, c) for g, c, _ in GROUPS]:
         per_zone = [group_days(days, z, codes) for z in zones]
         counts[gid], spain[gid] = {}, {}
-        pooled = {"o": [], "r": []}
+        pooled, every = {"o": [], "r": []}, {"o": [], "r": []}
         for y in years:
             a, b = (d.toordinal() for d in spans[y])
             row, any_o, any_r = [], set(), set()
@@ -173,34 +201,39 @@ def tally(days: dict, zones: list[str], painted: dict[str, list[bool]], years: l
                 if painted[gid][k]:
                     any_o |= oy
                     any_r |= ry
-                    if y in complete:
+                    every["o"].append(len(oy))
+                    every["r"].append(len(ry))
+                    if y in pool_years:
                         pooled["o"].append(len(oy))
                         pooled["r"].append(len(ry))
             counts[gid][str(y)] = row
             spain[gid][str(y)] = [len(any_o), len(any_r)]
-        domain[gid] = {lv: [percentile(v, PCT[0]), max(percentile(v, PCT[1]), percentile(v, PCT[0]) + 1)]
-                       for lv, v in pooled.items()}
+        domain[gid] = {lv: scale(pooled[lv], every[lv]) for lv in pooled}
     return counts, spain, domain
 
 
-def top_days(days: dict, zones: list[str], land: list[bool], years: list[int], first: date, end: date) -> dict:
-    """{year: [{date, zones_o, zones_r, zones: [idx]}]}: the TOP_DAYS dates with most land zones in orange or red."""
-    by_day: dict[int, list[int]] = {}
-    red: dict[int, int] = {}
-    for k, z in enumerate(zones):
-        if not land[k]:
-            continue
-        o, r = group_days(days, z, None)
-        for d in o:
-            by_day.setdefault(d, []).append(k)
-        for d in r:
-            red[d] = red.get(d, 0) + 1
+def top_days(days: dict, zones: list[str], painted: dict[str, list[bool]], years: list[int], first: date,
+             end: date) -> dict:
+    """{group: {level: {year: [{date, zones_o, zones_r, zones: [idx]}]}}}: for each group, of the zones it paints, the
+    TOP_DAYS dates with most zones in orange or red (level "o") or in red ("r"); `zones` are those of the level."""
     out = {}
-    for y in years:
-        a, b = (d.toordinal() for d in year_span(y, first, end))
-        ranked = sorted((d for d in by_day if a <= d <= b), key=lambda d: (-len(by_day[d]), d))[:TOP_DAYS]
-        out[str(y)] = [{"date": date.fromordinal(d).isoformat(), "zones_o": len(by_day[d]), "zones_r": red.get(d, 0),
-                        "zones": sorted(by_day[d])} for d in ranked]
+    for gid, codes in [(ALL, None)] + [(g, c) for g, c, _ in GROUPS]:
+        on: dict[str, dict[int, list[int]]] = {"o": {}, "r": {}}
+        for k, z in enumerate(zones):
+            if not painted[gid][k]:
+                continue
+            for lv, ds in zip("or", group_days(days, z, codes)):
+                for d in ds:
+                    on[lv].setdefault(d, []).append(k)
+        out[gid] = {}
+        for lv, by_day in on.items():
+            out[gid][lv] = {}
+            for y in years:
+                a, b = (d.toordinal() for d in year_span(y, first, end))
+                ranked = sorted((d for d in by_day if a <= d <= b), key=lambda d: (-len(by_day[d]), d))[:TOP_DAYS]
+                out[gid][lv][str(y)] = [{"date": date.fromordinal(d).isoformat(), "zones_o": len(on["o"].get(d, [])),
+                                         "zones_r": len(on["r"].get(d, [])), "zones": sorted(by_day[d])}
+                                        for d in ranked]
     return out
 
 
@@ -215,10 +248,24 @@ def phenomena(src: dict) -> list[dict]:
             for gid, codes, name in GROUPS]
 
 
+def group_of(code: str) -> str | None:
+    return next((g for g, codes, _ in GROUPS if code in codes), None)
+
+
+def unpainted(src: dict) -> list[str]:
+    """'zone phenomenon' pairs with days that no chip paints: a phenomenon with no group, or whose group paints the
+    other kind of zone (a coastal code on a land zone, or a land code on a coastal zone, code + "C")."""
+    return [f"{z} {p}" for z, ph in src["days"].items() for p, v in ph.items()
+            if v["o"] and (group_of(p) is None or (group_of(p) == COASTAL_GROUP) != z.endswith("C"))]
+
+
 def build() -> None:
     world = load_interim("_world")
     payload = load_interim_payload(SOURCE)
     src = payload["data"]
+    phenomena(src)  # every code has a chip
+    if lost := unpainted(src):
+        raise ValueError(f"warning days no chip paints: {lost[:10]} (move the code to the group of its zone kind)")
     proj = active().world_projection(world)
     grid = HexGrid(**world["grid"])
     owner = world["owner"]
@@ -248,7 +295,7 @@ def build() -> None:
         "phenomena": phenomena(src), "coastal_group": COASTAL_GROUP,
         "zones": zone_docs, "unplaced": unplaced,
         "counts": counts, "spain": spain, "domain": domain,
-        "top_days": top_days(src["days"], zones, land, years, first, end),
+        "top_days": top_days(src["days"], zones, painted, years, first, end),
         "gaps": src["gaps"], "note": LENS_NOTE, "rules": rules(src, retrieved), "retrieved": retrieved,
     })
 
@@ -298,6 +345,12 @@ def check(web_dir) -> list[tuple[str, str]]:
                 bad.append(f"{y}: «todos» below {gid} in a zone")
     if nameless := [z["code"] for z in doc["zones"] if not z["coastal"] and not z["name"]]:
         bad.append(f"land zones without a name: {nameless[:5]}")
+    for gid, by_lv in doc.get("domain", {}).items():
+        for lv, (lo, hi) in by_lv.items():
+            painted = [v[LEVEL_COL[lv]] for k, z in enumerate(doc["zones"]) for row in doc["counts"].get(gid, {}).values()
+                       for v in [row[k]] if (gid == doc.get("coastal_group")) == z["coastal"]]
+            if hi <= 1 < max(painted, default=0):
+                bad.append(f"the {gid} {lv} key tops at {hi} day while a zone has {max(painted)}")
     try:
         src = load_interim(SOURCE)
     except FileNotFoundError:
@@ -308,6 +361,8 @@ def check(web_dir) -> list[tuple[str, str]]:
         zone, phen, day = ANCHOR
         if day.toordinal() not in src["days"].get(zone, {}).get(phen, {}).get("r", []):
             bad.append(f"zone {zone} has no red {phen} day on {day} (the DANA)")
+        if lost := unpainted(src):
+            bad.append(f"days no chip paints: {lost[:5]}")
     if leaks := _leaks(web_dir):
         bad.append(f"the value of {SRC.KEY_ENV} is in {', '.join(leaks)}")
     for k in doc["unplaced"]:
