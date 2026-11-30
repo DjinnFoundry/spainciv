@@ -293,7 +293,7 @@ Their interim files: `bdn_especies.json` = `{"period": [2013, 2018], "grid": "EE
 "cells_period": "2019-2024", "sporadic_cells": 37, "page": "4-6"}}}`.
 
 **Spain's energy lenses** (group `energy`, right after `fauna`; `pipeline/build/spain_renewables.py`, DECISIONS
-E151, F60–F63, A49). Wind and irradiation are the mean of the raster pixel under each of the hex's 1 km lattice points
+E233, F95–F63, A72). Wind and irradiation are the mean of the raster pixel under each of the hex's 1 km lattice points
 (`spain_lattice.land_points`, the 84 points fauna uses, with their real lon/lat) that fall inside a SIANE municipality,
 so sea points never count; a point takes the first window of the interim that has a value there. Every text is
 bilingual; the ramps go dark to light in one hue with monotone lightness (ΔL ≥ 0.06, the dataviz validator).

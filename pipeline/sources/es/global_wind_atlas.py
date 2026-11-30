@@ -11,7 +11,7 @@ Ceuta's from the same atlas version: values at 15 of Ceuta's points and 11 of Me
 The atlas's Terms of Use forbid reaching the application with robots, so `fetch` downloads only with GWA_DOWNLOAD=1
 in the environment. Otherwise the two files are downloaded by hand from the atlas's download page and put in
 data/raw/global_wind_atlas/; `fetch` then records them in the manifest and refuses a file whose sha256 is not the
-pinned one. Rules: DECISIONS.md F60, A48.
+pinned one. Rules: DECISIONS.md F95, A71.
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ CDN = "https://gwa.cdn.nazkamapps.com/country_tifs_v4/{file}"
 DOWNLOAD_ENV = "GWA_DOWNLOAD"
 BY_HAND = ("{file} is missing. The Global Wind Atlas's Terms of Use forbid automated access, so download it by hand: "
            "https://globalwindatlas.info/en/download/gis-files → {country} → Wind Speed, 100 m, and put it in {dir}. "
-           "Or set {env}=1 to download it (DECISIONS.md F60).")
+           "Or set {env}=1 to download it (DECISIONS.md F95).")
 COUNTRY = {"ESP": "Spain", "MAR": "Morocco"}
 FILES = {"ESP": "ESP_wind-speed_100m.tif", "MAR": "MAR_wind-speed_100m.tif"}
 LEVEL = 2  # 0 = 0.0025°, 1 = 0.005°, 2 = 0.01°

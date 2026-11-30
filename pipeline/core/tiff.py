@@ -20,7 +20,7 @@ Big-endian files ("MM") are refused, as are other compressions, predictors and s
 pixels and NaN come back as None.
 
 `read_window` seeks only the strips or tiles a lon/lat window needs. Used by pipeline/sources/es/global_wind_atlas.py
-and pvgis_irradiacion.py; DECISIONS.md A48.
+and pvgis_irradiacion.py; DECISIONS.md A71.
 """
 
 from __future__ import annotations

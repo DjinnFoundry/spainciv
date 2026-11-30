@@ -9,7 +9,7 @@ the raw manifest, which is the stronger check. A frame that needs a dictionary (
 and malformed or truncated input raises ValueError.
 
 It is written for clarity first and speed second (the hot loops, Huffman literals and sequence execution, are
-inlined): a 1 MB float tile decodes in about a second. DECISIONS.md A48.
+inlined): a 1 MB float tile decodes in about a second. DECISIONS.md A71.
 """
 
 from __future__ import annotations

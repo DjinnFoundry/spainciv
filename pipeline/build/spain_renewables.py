@@ -16,7 +16,7 @@ service, per hex.
   shows that site's line.
 
 The builder is spain.py, which calls `lenses()` with the lattice points it shares with spain_fauna.py; SOURCES go into
-its REQUIRES. Rules: DECISIONS.md E151, F60-F63, A49.
+its REQUIRES. Rules: DECISIONS.md E233, F95-F63, A72.
 """
 
 from __future__ import annotations

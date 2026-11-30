@@ -19,7 +19,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   se corrigen a mano con su fuente (F63). El consejero de energía tiene una tabla nueva, «Viento, sol y potencia por
   provincia», que lleva el mapa a la provincia pulsada. Fuentes nuevas `global_wind_atlas` y `pvgis_irradiacion` en el Almanaque; el
   pipeline lee ya GeoTIFF y Zstandard sin instalar nada. El Global Wind Atlas se baja a mano salvo con
-  `GWA_DOWNLOAD=1`, porque sus condiciones de uso no permiten robots (E151, E152, F60–F63, A48, A49).
+  `GWA_DOWNLOAD=1`, porque sus condiciones de uso no permiten robots (E233, E234, F95–F63, A71, A72).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en
