@@ -224,5 +224,164 @@ class FetchTest(unittest.TestCase):
         self.assertEqual(self.sleeps[-1], A.PACE_S)
 
 
+# ------------------------------------------------------------------ the in-force count
+
+def t(s: str) -> datetime:
+    return datetime.fromisoformat(s)
+
+
+def warn(zone, level, phen, onset, expires):
+    return {"zone": zone, "zones": [zone], "level": level, "phen": phen, "onset": t(onset), "expires": t(expires)}
+
+
+def ords(*days: str) -> set[int]:
+    return {date.fromisoformat(d).toordinal() for d in days}
+
+
+class CountTest(unittest.TestCase):
+    FIRST, END = date(2024, 1, 1), date(2024, 12, 31)
+
+    def run_count(self, snaps):
+        return A.count([(t(s), w) for s, w in snaps], self.FIRST, self.END)
+
+    def test_a_warning_withdrawn_before_its_onset_is_not_counted(self):
+        days = self.run_count([
+            ("2024-10-27T06:00:00+00:00", [warn("774602", "naranja", "PR", "2024-10-29T00:00:00+01:00",
+                                               "2024-10-29T23:59:59+01:00")]),
+            ("2024-10-28T06:00:00+00:00", []),
+        ])
+        self.assertEqual(days, {})
+
+    def test_an_upgrade_mid_event_counts_both_levels(self):
+        days = self.run_count([
+            ("2024-10-29T04:00:00+00:00", [warn("774602", "naranja", "PR", "2024-10-29T06:00:00+01:00",
+                                               "2024-10-30T23:59:59+01:00")]),
+            ("2024-10-29T12:00:00+00:00", [warn("774602", "rojo", "PR", "2024-10-29T13:00:00+01:00",
+                                               "2024-10-29T23:59:59+01:00"),
+                                          warn("774602", "naranja", "PR", "2024-10-30T00:00:00+01:00",
+                                               "2024-10-30T23:59:59+01:00")]),
+        ])
+        self.assertEqual(days["774602"]["PR"]["o"], ords("2024-10-29", "2024-10-30"))
+        self.assertEqual(days["774602"]["PR"]["r"], ords("2024-10-29"))
+
+    def test_a_warning_expiring_before_the_next_snapshot_stops_there(self):
+        days = self.run_count([
+            ("2024-03-01T06:00:00+00:00", [warn("611102", "naranja", "VI", "2024-03-01T08:00:00+01:00",
+                                               "2024-03-01T20:59:59+01:00")]),
+            ("2024-03-04T06:00:00+00:00", []),
+        ])
+        self.assertEqual(days["611102"]["VI"]["o"], ords("2024-03-01"))
+
+    def test_the_last_snapshot_rules_until_the_end_of_the_archive(self):
+        days = A.count([(t("2024-12-31T20:00:00+00:00"),
+                         [warn("611102", "rojo", "VI", "2024-12-31T00:00:00+01:00", "2025-01-02T00:00:00+01:00")])],
+                       self.FIRST, self.END)
+        self.assertEqual(days["611102"]["VI"]["o"], ords("2024-12-31"))  # nothing after END
+
+    def test_local_day_madrid_versus_canarias(self):
+        # 23:30 UTC on 14 May: 01:30 of the 15th in Madrid (UTC+2), 00:30 of the 15th in Canarias (UTC+1),
+        # while 22:30 UTC is still the 14th in Canarias and the 15th in Madrid.
+        span = ("2024-05-14T22:30:00+00:00", "2024-05-14T22:59:59+00:00")
+        days = self.run_count([("2024-05-14T20:00:00+00:00", [warn("774602", "naranja", "AT", *span),
+                                                              warn("659401", "naranja", "AT", *span)])])
+        self.assertEqual(days["774602"]["AT"]["o"], ords("2024-05-15"))
+        self.assertEqual(days["659401"]["AT"]["o"], ords("2024-05-14"))
+
+    def test_midnight_expiry_does_not_touch_the_next_day(self):
+        days = self.run_count([("2024-02-01T00:00:00+00:00", [warn("774602", "naranja", "NE",
+                                                                   "2024-02-01T00:00:00+01:00",
+                                                                   "2024-02-02T00:00:00+01:00")])])
+        self.assertEqual(days["774602"]["NE"]["o"], ords("2024-02-01"))
+
+    def test_gaps_longer_than_30_hours_are_listed(self):
+        times = [t("2024-01-01T06:00:00+00:00"), t("2024-01-01T18:00:00+00:00"), t("2024-01-03T06:00:00+00:00")]
+        g = A.gaps(times)
+        self.assertEqual(len(g), 1)
+        self.assertEqual(g[0]["hours"], 36.0)
+
+
+class ArchiveTest(unittest.TestCase):
+    def test_green_files_are_skipped_but_give_polygons_and_each_name_is_parsed_once(self):
+        arc = A.Archive()
+        vv = cap_xml("774602", "verde", "", "2024-01-01T00:00:00+01:00", "2024-01-02T00:00:00+01:00",
+                     name="Litoral norte de Valencia")
+        yellow = cap_xml("774601", "amarillo", "PR", "2024-01-01T00:00:00+01:00", "2024-01-02T00:00:00+01:00")
+        orange = cap_xml("774602", "naranja", "PR", "2024-01-01T00:00:00+01:00", "2024-01-02T00:00:00+01:00")
+        self.assertIsNone(arc.read("Z_CAP_C_LEMM_20240101_AFAZ7746VV.xml", vv))
+        self.assertIsNone(arc.read("Z_CAP_C_LEMM_20240101_AFAZ774601PRPR.xml", yellow))
+        w = arc.read("Z_CAP_C_LEMM_20240101_AFAZ774602PRPR.xml", orange)
+        self.assertEqual((w["level"], w["phen"], w["zones"]), ("naranja", "PR", ["774602"]))
+        self.assertEqual(arc.zones["774602"]["name"], "Litoral norte de Valencia")
+        self.assertEqual(arc.zones["774602"]["polygon"][0], [-0.4, 39.5])
+        self.assertEqual(arc.phen_names, {"PR": "Lluvias"})
+        arc.read("Z_CAP_C_LEMM_20240101_AFAZ774602PRPR.xml", b"not parsed again")
+        self.assertEqual(arc.parsed, 3)
+
+
+class ProcessTest(unittest.TestCase):
+    FIRST, END = date(2024, 10, 28), date(2024, 10, 31)
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.raw = Path(tmp.name)
+        for p in (mock.patch.object(fetch, "RAW", self.raw), mock.patch("pipeline.core.source.RAW", self.raw),
+                  mock.patch.object(A, "FIRST", self.FIRST), mock.patch.object(A, "END", self.END),
+                  mock.patch("builtins.print")):
+            p.start()
+            self.addCleanup(p.stop)
+        self.src = A.AemetAvisos()
+        vv = ("Z_CAP_C_LEMM_20241028060000_AFAZ77VV.xml",
+              cap_xml("774602", "verde", "", "2024-10-28T00:00:00+01:00", "2024-10-29T00:00:00+01:00",
+                      name="Litoral norte de Valencia"))
+        red = ("Z_CAP_C_LEMM_20241029050000_AFAZ774602PRPR.xml",
+               cap_xml("774602", "rojo", "PR", "2024-10-29T06:00:00+01:00", "2024-10-29T23:59:59+01:00"))
+        arch = self.raw / "aemet_avisos" / "archivo"
+        arch.mkdir(parents=True)
+        (arch / "2024-10-28.tar").write_bytes(window_tar([("20241028060000", [vv]),
+                                                          ("20241029050000", [vv, red]),
+                                                          ("20241029180000", [vv, red])]))
+        self.src._write_windows({"2024-10-28": "tar", "2024-10-30": "vacia"})
+
+    def test_process_writes_the_interim_layout(self):
+        out = self.src.process()
+        self.assertEqual(out["snapshots"], 3)
+        self.assertEqual(out["windows"], {"tar": 1, "vacia": 1})
+        self.assertEqual(out["zones"]["774602"]["name"], "Litoral norte de Valencia")
+        self.assertFalse(out["zones"]["774602"]["coastal"])
+        self.assertEqual(out["days"]["774602"]["PR"]["r"], [date(2024, 10, 29).toordinal()])
+        self.assertEqual(out["phenomena"], {"PR": "Lluvias"})
+        self.assertEqual(out["_files"], ["archivo/2024-10-28.tar"])
+        self.assertEqual(out["gaps"], [])
+
+    def test_a_window_marked_tar_but_missing_fails(self):
+        (self.raw / "aemet_avisos" / "archivo" / "2024-10-28.tar").unlink()
+        with self.assertRaisesRegex(FileNotFoundError, "not fetched"):
+            self.src.process()
+
+    def test_a_window_never_fetched_fails(self):
+        self.src._write_windows({"2024-10-28": "tar"})
+        with self.assertRaisesRegex(FileNotFoundError, "2024-10-30"):
+            self.src.process()
+
+    def test_a_land_zone_whose_area_changes_fails(self):
+        big = ("Z_CAP_C_LEMM_20241030060000_AFAZ77VV.xml",
+               cap_xml("774602", "verde", "", "2024-10-30T00:00:00+01:00", "2024-10-31T00:00:00+01:00",
+                       poly="39.5,-0.4 39.8,-0.4 39.8,-0.1 39.5,-0.4"))
+        (self.raw / "aemet_avisos" / "archivo" / "2024-10-30.tar").write_bytes(window_tar([("20241030060000", [big])]))
+        self.src._write_windows({"2024-10-28": "tar", "2024-10-30": "tar"})
+        with self.assertRaisesRegex(ValueError, "774602"):
+            self.src.process()
+
+    def test_cite_groups_the_tars(self):
+        files = [{"file": f"archivo/2024-10-{d}.tar", "url": "https://opendata.aemet.es/opendata/sh/x", "sha256": "a",
+                  "bytes": 10, "retrieved": f"2026-11-30T0{d[-1]}:00:00+00:00"} for d in ("28", "30")]
+        files.append({"file": "metadatos.json", "url": "u", "sha256": "b", "bytes": 1, "retrieved": "r"})
+        out = self.src.cite(files)
+        self.assertEqual([f["file"] for f in out], ["metadatos.json", "archivo/*.tar (2)"])
+        self.assertEqual(out[1]["bytes"], 20)
+        self.assertNotIn("api_key", out[1]["url"])
+
+
 if __name__ == "__main__":
     unittest.main()

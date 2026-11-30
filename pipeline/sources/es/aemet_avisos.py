@@ -17,7 +17,9 @@ archivo/ventanas.json records each window as "tar" or "vacia" (empty), so offlin
 
 from __future__ import annotations
 
+import calendar
 import gzip
+import hashlib
 import io
 import json
 import os
@@ -167,8 +169,7 @@ def _green(name: str) -> bool:
 
 
 def issuances(path) -> list[tuple[datetime, list[tuple[str, bytes | None]]]]:
-    """One window's tar: [(issue time, [(CAP file name, bytes)])], in the tar's order. The bytes are read lazily by
-    Archive (see read); here every inner file is returned."""
+    """One window's tar: [(issue time, [(CAP file name, bytes)])], in the tar's order."""
     out = []
     with tarfile.open(path) as outer:
         for m in outer.getmembers():
@@ -239,7 +240,7 @@ def count(snapshots: list[tuple[datetime, list[dict]]], first: date = FIRST, end
     Each orange or red warning in snapshot k counts over [onset, expires) ∩ [S_k, S_k+1): a warning withdrawn before
     its onset is never counted. Returns {zone: {phen: {"o": set(ordinals), "r": set(ordinals)}}}."""
     snapshots = sorted(snapshots, key=lambda s: s[0])
-    horizon = datetime.combine(end + timedelta(days=1), datetime.min.time(), timezone.utc) + timedelta(days=1)
+    horizon = datetime.combine(end + timedelta(days=2), datetime.min.time(), timezone.utc)  # past END's last local hour
     days: dict = {}
     for k, (sent, warns) in enumerate(snapshots):
         until = snapshots[k + 1][0] if k + 1 < len(snapshots) else horizon
@@ -248,6 +249,11 @@ def count(snapshots: list[tuple[datetime, list[dict]]], first: date = FIRST, end
             for zone in w["zones"]:
                 mark_days(days, zone, w["phen"], w["level"], start, stop, first, end)
     return days
+
+
+def long_day(d: date) -> str:
+    """'18 June 2018' (texts_es.vintage gives it in Spanish)."""
+    return f"{d.day} {calendar.month_name[d.month]} {d.year}"
 
 
 def gaps(times: list[datetime], hours: float = GAP_HOURS) -> list[dict]:
@@ -379,3 +385,67 @@ class AemetAvisos(Source):
                 print(f"      datos HTTP {exc.code}; waiting {WAIT_429_S} s and asking again")
                 time.sleep(WAIT_429_S)
         raise AssertionError("unreachable")
+
+    # ------------------------------------------------------------------ process
+
+    def cite(self, files: list[dict]) -> list[dict]:
+        """The Almanac lists the window tars as one row (their bytes summed, the latest retrieval, a hash of their
+        hashes) with the key-free API pattern: 1,544 rows of one endpoint say nothing more."""
+        tars = [f for f in files if f["file"].startswith("archivo/")]
+        if not tars:
+            return files
+        joined = hashlib.sha256("".join(f["sha256"] for f in tars).encode()).hexdigest()
+        entry = {"file": f"archivo/*.tar ({len(tars)})",
+                 "url": API.format(start="{AAAA-MM-DDT00:00:00UTC}", end="{AAAA-MM-DDT23:59:59UTC}"),
+                 "retrieved": max(f["retrieved"] for f in tars), "sha256": joined, "bytes": sum(f["bytes"] for f in tars)}
+        return [f for f in files if f not in tars] + [entry]
+
+    def tars(self) -> list[str]:
+        """The tars of every window, oldest first. Fails when a window was never fetched or its tar is missing."""
+        state = self.read_windows()
+        out, missing = [], []
+        for start, _ in windows():
+            s = state.get(start.isoformat())
+            if s == "vacia":
+                continue
+            if s != "tar" or not (self.raw_dir / self._tar(start)).exists():
+                missing.append(start.isoformat())
+                continue
+            out.append(self._tar(start))
+        if missing:
+            raise FileNotFoundError(f"aemet_avisos: {len(missing)} windows not fetched (first {missing[0]}); run "
+                                    f"{KEY_ENV}=… python -m pipeline fetch aemet_avisos --country es")
+        return out
+
+    def process(self):
+        archive = Archive()
+        snapshots: dict[datetime, list[dict]] = {}
+        tars = self.tars()
+        for k, rel in enumerate(tars):
+            for sent, caps in issuances(self.raw_dir / rel):
+                warns = [w for name, data in caps if (w := archive.read(name, data))]
+                snapshots.setdefault(sent, warns)
+            if (k + 1) % 100 == 0:
+                print(f"    {k + 1} of {len(tars)} windows, {len(archive.cache)} CAP files")
+        if not snapshots:
+            raise RuntimeError("aemet_avisos: the archive holds no issuance")
+        drift = {z: (min(a), max(a)) for z, a in archive.areas.items() if max(a) > min(a) * (1 + AREA_TOLERANCE)}
+        if drift:
+            raise ValueError(f"aemet_avisos: land zones whose area changes more than {AREA_TOLERANCE:.0%}: "
+                             f"{sorted(drift)[:10]}")
+        times = sorted(snapshots)
+        days = count(list(snapshots.items()))
+        state = self.read_windows()
+        files = list(tars) + ([META_FILE] if (self.raw_dir / META_FILE).exists() else [])
+        return {
+            "vintage": f"Meteoalerta, {long_day(times[0].date())} – {long_day(END)}",
+            "_files": files,
+            "first_snapshot": times[0].isoformat(), "last_snapshot": times[-1].isoformat(), "end": END.isoformat(),
+            "snapshots": len(times),
+            "windows": {v: sum(1 for s in state.values() if s == v) for v in ("tar", "vacia")},
+            "gaps": gaps(times),
+            "zones": dict(sorted(archive.zones.items())),
+            "phenomena": dict(sorted(archive.phen_names.items())),
+            "days": {z: {p: {"o": sorted(v["o"]), "r": sorted(v["r"])} for p, v in sorted(ph.items())}
+                     for z, ph in sorted(days.items())},
+        }
