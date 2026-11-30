@@ -114,6 +114,18 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - Unciv: Navarra, Illes Balears, Euskadi y Aragón, por encima del resto de España en satisfacción con la vida más allá
   del margen de la encuesta, tienen +1 de felicidad en cada ciudad. La página de jugar dice que la proporción es dato,
   el corte nuestro y la felicidad convención (E227).
+- Lentes de **contaminación del aire** (grupo de riesgos, detrás de Embalses): dióxido de nitrógeno y partículas
+  finas (PM2,5), medias anuales de 2025, y los días de 2025 con ozono por encima de 120 µg/m³, en las 586 estaciones de
+  la evaluación oficial del MITECO, con los valores como los da el libro (32 µg/m³, 9,4 µg/m³). Solo se colorean los
+  359 hexágonos con estación, con la más alta de las suyas; en los demás la pista nombra la estación más cercana a 40
+  km o menos. Cada estación se ve en su punto, con la forma de su tipo (fondo, tráfico, industrial), también encima de
+  los estandartes de las ciudades al acercarse; en el móvil, un toque en una estación o en un hexágono enseña su pista. En la
+  escala, la marca del centro es la guía de la OMS de 2021 (en ozono, los 25 días del objetivo de la UE) y la de
+  arriba el límite de la UE desde 2030. El panel filtra por tipo de estación, cuenta cuántas pasan de cada valor (NO₂:
+  268 de 530 sobre la guía de la OMS, ninguna sobre el límite actual de 40), compara con 2019 (mediana de NO₂ de 15 a
+  11 µg/m³ en 426 estaciones) y lista las 10 más altas; al pulsar una, el mapa vuela a ella y el panel enseña sus
+  cifras, con su valor de 2019 (Plaza Elíptica, de 53 a 32 µg/m³). Enlace: `#lens=aire_no2&tipo=fondo` (E181-E186,
+  A56, A57, F70, F71).
 - **Personajes en el tiempo** y **Embalses** en el móvil: el panel tapa la leyenda, así que lleva la clave de color
   con su rótulo. En Cuántos, la escala (≤ 1, 6, ≥ 36 personajes por hexágono); en Por oficio, los oficios que
   encabezan al menos un hexágono ese año (5 en el año 1000, 15 hoy), y «Nadie vivo en…» en los años sin ninguno; en

@@ -187,7 +187,9 @@ _VINTAGE_WORDS = [("(population ", "(población "), ("1 arc-minute", "1 minuto d
                   ("(2017 areas)", "(zonas de 2017)"), ("; visitors ", "; visitantes "),
                   (", students ", ", matriculados "), ("(Canary Islands)", "(Canarias)"),
                   ("(AEMET CSVs of ", "(CSV de AEMET del "), ("Timetable of ", "Horario del "), ("; files of ", "; ficheros del "),
-                  ("income tax by municipality", "IRPF por municipios"), ("outstanding debt", "deuda viva")]
+                  ("income tax by municipality", "IRPF por municipios"), ("outstanding debt", "deuda viva"),
+                  ("Air quality evaluation of Spain ", "Evaluación de la calidad del aire en España "),
+                  (", version ", ", versión ")]
 
 
 # The few vintages a Spanish source writes in Spanish, and their English.
@@ -252,6 +254,21 @@ SOURCES = {
         "datos.",
         "used_for": ["Lente de embalses: agua embalsada por cuenca y por embalse, semana a semana desde 1988",
                      "Novedades"],
+    },
+    "miteco_calidad_aire": {
+        "title": "Evaluación de la calidad del aire en España 2025 y 2019: NO₂, PM2,5 y ozono por estación",
+        "publisher": "Ministerio para la Transición Ecológica y el Reto Demográfico (MITECO), Subdirección General de "
+        "Calidad del Aire y Medio Ambiente Industrial",
+        "license": "Información del sector público, reutilizable citando la fuente y conservando la fecha de "
+        "actualización (Ley 37/2007, RD 1495/2011 art. 7; aviso legal del MITECO); el MITECO no avala este mapa",
+        "description": "La evaluación oficial anual de la calidad del aire en España según la Directiva 2008/50/CE y el "
+        "RD 102/2011, con los datos que las comunidades autónomas envían al MITECO: para cada zona, contaminante y valor "
+        "legislado, el valor de cada punto de muestreo y cómo se midió, y los metadatos de las estaciones (posición, "
+        "municipio, tipo y área). Se usan las medias anuales de NO₂ y PM2,5 de 2025, los días de 2025 con ozono por "
+        "encima de 120 µg/m³ (máxima diaria de las medias de 8 horas) y su valor legal de tres años, y las medias de "
+        "NO₂ y PM2,5 de 2019 (el fichero revisado en mayo de 2024) como referencia anterior a la COVID.",
+        "used_for": ["Lentes de contaminación del aire (NO₂, PM2,5, días de ozono): hexágonos con estación, marcas de las "
+                     "estaciones y panel de calidad del aire"],
     },
     "corine": {
         "title": "CORINE Land Cover 2018 (a través del WMS de ocupación del suelo de la IDEE)",

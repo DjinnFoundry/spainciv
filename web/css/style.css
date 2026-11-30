@@ -923,3 +923,6 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 .em-status:empty { display: none; }
 .em-status.em-error { color: #f0a08a; }
 .em-btn:disabled, .em-steps .icon-btn:disabled, .em-year select:disabled { opacity: .45; cursor: default; }
+
+/* the air lenses' panel (web/js/ext/aire): three pollutant tabs on one row */
+.ai-tabs { grid-template-columns: repeat(3, 1fr); }

@@ -207,6 +207,19 @@ export function createHashState(opts) {
   };
 }
 
+/**
+ * What a pointer at (mx, my) is on, for hover and click alike (main.js): {banner, lh}, a city banner or a static
+ * layer's {layer, item}, at most one of them. A layer's item wins over the city tile under it, and over a city banner
+ * only when its layer has `over_banners` (it draws those marks over the banners). hitLayer(mx, my, only) asks only the
+ * layers that pass `only`.
+ */
+export function pointerTarget(hitCity, hitLayer, mx, my) {
+  const banner = hitCity(mx, my) || null;
+  if (!banner) return { banner: null, lh: hitLayer(mx, my) };
+  const lh = hitLayer(mx, my, (l) => !!l.over_banners);
+  return lh ? { banner: null, lh } : { banner, lh: null };
+}
+
 // --- modes -------------------------------------------------------------------------------------------------------
 
 /**

@@ -13,7 +13,7 @@ import { initYieldReports } from "./ui/yieldReport.js";
 import { Minimap } from "./ui/minimap.js";
 import { icon } from "./ui/icon.js";
 import { initSearch } from "./app/search.js";
-import { createEmitter, createHashState, createModes, createUi, createMapToggles } from "./app/api.js";
+import { createEmitter, createHashState, createModes, createUi, createMapToggles, pointerTarget } from "./app/api.js";
 import { drawHighlight, drawOverlays, invalidateHighlight, highlightBounds } from "./render/overlays.js";
 import { resourceFilterSig, layerActive, layerError, marginRegions, regionPad, shiftRegions, Z as LAYER_Z } from "./render/map.js";
 import { installExtensions } from "./ext/index.js";
@@ -1006,14 +1006,14 @@ async function main() {
     return null;
   }
   // The topmost registered static layer item under a screen point (css px): {layer, item} or null. Layers are asked
-  // from the highest z down, only when drawn at the current zoom, with the pointer in world km.
-  function hitLayer(mx, my) {
+  // from the highest z down, only when drawn at the current zoom (and pass `only`), with the pointer in world km.
+  function hitLayer(mx, my, only = null) {
     if (!staticLayers.length) return null;
     const Rpx = w.grid.R * cam.scale;
     let xy = null;
     for (let k = staticLayers.length - 1; k >= 0; k--) {
       const l = staticLayers[k];
-      if (typeof l.hit !== "function" || !layerActive(l, Rpx)) continue;
+      if (typeof l.hit !== "function" || !layerActive(l, Rpx) || (only && !only(l))) continue;
       xy ??= cam.toWorld(mx, my);
       let item = null;
       try {
@@ -1025,6 +1025,7 @@ async function main() {
     }
     return null;
   }
+  const hitTop = (mx, my) => pointerTarget(hitCity, hitLayer, mx, my); // a banner or a layer's item (app/api.js)
   let lastHover = { cell: -1, city: null, resource: null, layer: null, item: null };
   function emitHover(cell, city, resource, x = null, y = null, lh = null) {
     const layer = lh?.layer.id ?? null, item = lh?.item ?? null;
@@ -1059,13 +1060,12 @@ async function main() {
   let touchTip = -1; // the hex whose tooltip a tap showed (a lens with touch_details)
 
   function hover(mx, my) {
-    const city = hitCity(mx, my);
+    const { banner: city, lh } = hitTop(mx, my);
     const cell = cellAt(mx, my);
     if (cell !== state.hoverCell) {
       state.hoverCell = cell;
       requestDraw();
     }
-    const lh = city ? null : hitLayer(mx, my);
     let tip = null;
     if (lh && typeof lh.layer.tooltip === "function") {
       try {
@@ -1148,8 +1148,7 @@ async function main() {
     lastTap = { t: now, x: mx, y: my };
     // Resolve the target from the release position now; act once we know it was not a double click.
     const cell = cellAt(mx, my);
-    const banner = hitCity(mx, my);
-    const lh = banner ? null : hitLayer(mx, my); // a layer's site wins over the city tile under it, not its banner
+    const { banner, lh } = hitTop(mx, my);
     const city = banner || w.cityByCell.get(cell);
     const owner = cell >= 0 ? w.raw.owner[cell] : -1;
     const resource = hitResource(mx, my);

@@ -11,7 +11,7 @@
 import { country } from "../../app/country.js";
 import { t } from "../../i18n.js";
 import { buildPieces, visibleTiles, strokeAll } from "../../render/art/improvements.js";
-import { showHtmlTooltip } from "../../ui/tooltip.js";
+import { tapShows } from "../../ui/tooltip.js";
 import * as M from "./model.js";
 
 const LENS = "rail_madrid";
@@ -22,13 +22,6 @@ const BANDS = [0, 1, 2];
 const DETAIL_RPX = 14;
 // Above hubs (65), forts (66), wonders (67) and plates (68) of ext/layers: a station dot under a landmark icon is hit.
 export const STATIONS_Z = 69;
-
-/** A layer's click: on a touch or pen tap, the tooltip a mouse would get on hover, and the click is taken. */
-export const tapShows = (tip, show = showHtmlTooltip) => (item, ev) => {
-  if (ev.pointerType === "mouse") return false;
-  show(ev.x, ev.y, tip(item));
-  return true;
-};
 
 export function install(app) {
   const after = app.lensById.get(AFTER);

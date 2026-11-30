@@ -9,6 +9,7 @@ import sun from "./en/sun.js";
 import explore from "./en/explore.js";
 import clima from "./en/clima.js";
 import embalses from "./en/embalses.js";
+import aire from "./en/aire.js";
 import transit from "./en/transit.js";
 import timeline from "./en/timeline.js";
 import migration from "./en/migration.js";
@@ -18,4 +19,4 @@ import compare from "./en/compare.js";
 import trabajo from "./en/trabajo.js";
 import elecciones from "./en/elecciones.js";
 
-export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...transit, ...timeline, ...migration, ...proyecciones, ...novedades, ...compare, ...trabajo, ...elecciones };
+export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...aire, ...transit, ...timeline, ...migration, ...proyecciones, ...novedades, ...compare, ...trabajo, ...elecciones };

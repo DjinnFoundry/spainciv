@@ -175,7 +175,8 @@ class LayersTest(unittest.TestCase):
     def test_a_tap_shows_the_tooltip(self):
         got = run(self.INSTALL + """
             const shown = [];
-            const click = I.tapShows((it) => `tip ${it}`, (x, y, html) => shown.push([x, y, html]));
+            const { tapShows } = await import('./web/js/ui/tooltip.js');
+            const click = tapShows((it) => `tip ${it}`, (x, y, html) => shown.push([x, y, html]));
             const touch = click('a', { pointerType: 'touch', x: 10, y: 20 }), pen = click('b', { pointerType: 'pen', x: 1, y: 2 });
             const mouse = click('c', { pointerType: 'mouse', x: 0, y: 0 });
             out({ touch, pen, mouse, shown, layers: ['transit-stations', 'transit-lines'].map((id) => typeof byId[id].click) });

@@ -59,6 +59,9 @@ lists the public data behind the map.
   dwellings, appraised value, Padrón, burnt area, broadband, airports, ports, GDP) against the release before it,
   worked out when the map is built. Clicking an item or one of its lines outlines the places it names and flies to
   them, with the item's lens on where there is one.
+- **Air pollution**: NO₂ and PM2.5 annual means and the days of ozone above 120 µg/m³ in 2025 at MITECO's measuring
+  stations, against the WHO guidelines and the EU limits; only hexes with a station are coloured
+  ([#lens=aire_no2](https://spainciv.djinnfoundry.com/#lens=aire_no2&tipo=fondo)).
 - **Wildlife**: where the Iberian lynx, brown bear, wolf, Spanish imperial eagle and bearded vulture were reported in
   2013-2018 (MITECO's 10 km grids for the EU Habitats and Birds Directive reports), with the latest lynx and wolf
   censuses beside them.
