@@ -31,8 +31,10 @@ const lenses = new Map(load('lenses').lenses.map((l) => [l.id, l]));
 const proj = mapProjection(world.country.projection);
 const names = [...w.raw.counties, ...w.raw.states, ...cities].map((x) => x.name);
 const people = load('personajes').people;
-const g = P.gameData({ w, proj, lenses, names, cities, people, wonders: load('wonders').wonders, resources: load('resources'),
-                       infrastructure: load('infrastructure') });
+const files = { w, proj, lenses, names, cities, people, wonders: load('wonders').wonders, resources: load('resources'),
+                infrastructure: load('infrastructure') };
+const battles = load('batallas').battles;
+const g = P.gameData({ ...files, battles });
 const pool = g.pool; // land hexes with things of their own, in cell order
 const own = (cell) => [w.raw.counties[w.raw.county[cell]].name, ...w.raw.states[w.raw.owner[cell]].name.split('/')];
 const out = (x) => console.log(JSON.stringify(x));
@@ -84,6 +86,32 @@ class DailyPickTest(unittest.TestCase):
         self.assertEqual(got["distinct"], got["n"])
         # A changed seed, pool rule or epoch changes every day's puzzle: this pins them (day 1 is Guadix).
         self.assertEqual(got["first"], [16283, 16452, 15748])
+
+    def test_battles_change_no_days_puzzle(self):
+        # Battles name a clue but never make a hex notable (E270): the pool and the days are those without them.
+        got = run("""
+            const bare = P.gameData(files);
+            const days = (x) => Array.from({ length: 60 }, (_, k) => P.dailyCell(x.pool, k + 1));
+            out({ pool: bare.pool.join() === pool.join(), days: days(bare).join() === days(g).join(), first: days(g).slice(0, 3) });
+        """)
+        self.assertTrue(got["pool"] and got["days"])
+        self.assertEqual(got["first"], [16283, 16452, 15748])
+
+    def test_the_fourth_clue_names_a_battle_of_the_hex_by_its_year(self):
+        for lang, label in (("es", "Una batalla"), ("en", "A battle")):
+            got = run("""
+                const bailen = battles.find((b) => b.qid === 'Q1364346');
+                const facts = (c) => P.buildClues(g, c)[3].facts;
+                const withBattle = pool.filter((c) => facts(c).some((f) => f.label === LABEL));
+                const fact = facts(bailen.cell).find((f) => f.label === LABEL);
+                out({ fact: fact && fact.value, n: withBattle.length, fits: withBattle.every((c) => facts(c).every((f) => f.same(c))),
+                      noWar: withBattle.every((c) => !/guerra|war/i.test(facts(c).find((f) => f.label === LABEL).value)) });
+            """.replace("LABEL", json.dumps(label)), lang)
+            self.assertIsNotNone(got["fact"], lang)
+            self.assertRegex(got["fact"], r"\(1808\)$")
+            self.assertNotIn("Bailén", got["fact"])  # the answer's own municipality is hidden
+            self.assertGreater(got["n"], 100)
+            self.assertTrue(got["fits"] and got["noWar"])
 
     def test_a_game_saved_for_another_hex_starts_afresh(self):
         got = run("""
@@ -330,7 +358,8 @@ class GuessabilityTest(unittest.TestCase):
     a category or a name must match, a count must be there; numbers do not narrow (a reader cannot search the map for
     "42.8 years"). The playtest's day 1 under the old clues fitted 1,143 hexes until clue 4 and 11 after the last; with
     the main crop in clue 2 (E153), day 1 fits 46 hexes after clue 2 instead of 109, and the year's median 7 instead
-    of 12."""
+    of 12. The battle in clue 4 (E270, on 101 of the first 365 days) leaves the medians as they were: 189, 5, then 1
+    from clue 3 on."""
 
     def test_each_clue_narrows_and_a_named_thing_settles_it_by_clue_3(self):
         got = run("""
