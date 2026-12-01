@@ -1,4 +1,4 @@
-"""The national waiting lists of the public health system, SISLE-SNS (Ministerio de Sanidad; RD 605/2003; DECISIONS F119-F121).
+"""The national waiting lists of the public health system, SISLE-SNS (Ministerio de Sanidad; RD 605/2003; DECISIONS F120-F122).
 
 Twice a year the ministry publishes the situation on 30 June and 31 December of the surgical waiting list and of the
 list for a first specialist consultation, by autonomous community, as PDF reports made from Excel. There is no
@@ -8,7 +8,7 @@ data/sisle_listas_espera.csv. That CSV carries the SHA256 of every report it was
 PDF whose SHA256 differs, so a revised report is re-read before the map repeats its old figures (the precedent is
 censos_fauna).
 
-The December 2025 report was rectified on 24 September 2026 (Castilla-La Mancha's surgical data, F121); the
+The December 2025 report was rectified on 24 September 2026 (Castilla-La Mancha's surgical data, F122); the
 rectified edition is the one read, and the ministry's clarifying note is cited. The ministry's legal notice allows
 reuse, commercial too, citing the source and the date of its last update (https://www.sanidad.gob.es/avisoLegal/home.htm).
 """
@@ -43,7 +43,7 @@ REPORTS = {
 }
 SURGERY, CONSULT = "surgery", "consult"  # the lists, as the CSV names them
 CROSS_CHECK = "Datos_ccaa_dic2025_rectificado.pdf"  # the per-community report of the latest cut: its totals must match
-NOTE = "Nota_Aclaratoria_Rectificacion_Dic_2025.pdf"  # the ministry's note on the rectification (F121)
+NOTE = "Nota_Aclaratoria_Rectificacion_Dic_2025.pdf"  # the ministry's note on the rectification (F122)
 RECTIFIED = {"date": "2026-09-24", "community": "08", "list": SURGERY, "note_url": DOCS + NOTE}
 CSV_PATH = Path(__file__).parent / "data" / "sisle_listas_espera.csv"
 LISTS = (SURGERY, CONSULT)

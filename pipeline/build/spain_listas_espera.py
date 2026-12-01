@@ -1,4 +1,4 @@
-"""Spain's waiting-list lenses, from the ministry's SISLE-SNS (sources/es/sisle.py; DECISIONS E287-E292).
+"""Spain's waiting-list lenses, from the ministry's SISLE-SNS (sources/es/sisle.py; DECISIONS E290-E295).
 
 Two lenses in the group "life", after the coverage lenses: the mean days already waited by the patients on the
 surgical waiting list (`surgery_wait`) and on the list for a first specialist consultation (`specialist_wait`) on the
@@ -8,9 +8,9 @@ the SNS row (`national`, basis "source").
 
 The colour scale is fixed at 0-180 days, the six months the report uses as its surgical threshold; the specialist
 lens keeps it so the two maps compare. The tooltip has one line per community: its patients, its rate per 1,000 as
-published (tarjeta sanitaria population, F120), its share over six months or 60 days (consultations: the latest cut
-only, the definition changed between editions, E288), its longest specialty among those with at least MIN_PATIENTS
-patients (our convention, E289) and its December series. The lines go in a file of their own that the map loads when
+published (tarjeta sanitaria population, F121), its share over six months or 60 days (consultations: the latest cut
+only, the definition changed between editions, E291), its longest specialty among those with at least MIN_PATIENTS
+patients (our convention, E292) and its December series. The lines go in a file of their own that the map loads when
 the lens first opens (`places_from`), to keep lenses.json within its budget (spain_hacienda.LENSES_GZIP_BUDGET).
 
 The builder is spain.py, which calls `lenses()`; SOURCES go into its REQUIRES. `check()` tests the lenses against the

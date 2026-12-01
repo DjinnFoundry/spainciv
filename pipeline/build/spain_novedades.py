@@ -50,7 +50,7 @@ SOURCE = {"embalses": "boletin_hidrologico", "viviendas_turisticas": "ine_vivien
           "banda_ancha": "cobertura_banda_ancha", "aeropuertos": "aena_airports", "puertos": "puertos_estado",
           "pib": "ine_pib", "listas_espera": "sisle_listas_espera"}
 TOP = 3  # names in a "most" line
-MIN_LIST = 5000  # a community moves the waiting-list item only with at least this many surgical patients (E292)
+MIN_LIST = 5000  # a community moves the waiting-list item only with at least this many surgical patients (E295)
 MINUS = "−"
 
 

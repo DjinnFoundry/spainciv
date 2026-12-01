@@ -1,5 +1,5 @@
 """Waiting lists, SISLE-SNS (tools/sisle_pdf.py, sources/es/sisle.py, build/spain_listas_espera.py, the What's new item;
-DECISIONS E287-E292, F119-F121). The tool runs on the `-layout` texts of tests/fixtures/sisle (make_sisle_fixture.py)."""
+DECISIONS E290-E295, F120-F122). The tool runs on the `-layout` texts of tests/fixtures/sisle (make_sisle_fixture.py)."""
 
 import csv
 import hashlib

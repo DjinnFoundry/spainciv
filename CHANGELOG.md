@@ -16,7 +16,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   cómputo. Novedades gana un elemento: 122 días a 31-12-2025, 4 menos que un año antes (126), con las comunidades que
   más subieron y bajaron entre las que tienen 5.000 pacientes o más en lista. Los informes en PDF se leen a mano con `tools/sisle_pdf.py`, que cuadra cada tabla con la
   fila del SNS; el de diciembre de 2025 en su edición rectificada. Nueva fuente `sisle_listas_espera` en el Almanaque.
-  No entra en el juego diario ni en Unciv (E287-E292, F119-F121).
+  No entra en el juego diario ni en Unciv (E290-E295, F120-F122).
 - Lente **Avisos naranja y rojo** (grupo de riesgos, detrás de las del aire): los días de cada año en que AEMET tenía
   en vigor un aviso naranja o rojo para cada una de sus 182 zonas de avisos, desde el 18 de junio de 2018 hasta el 29
   de noviembre de 2026, del archivo de avisos CAP de AEMET OpenData. Manda siempre el último boletín, así que un aviso

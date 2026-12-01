@@ -586,7 +586,7 @@ id, poblacion}` or null (a list of them for `candidates`), a null `metres` a pai
 "s" (OSRM's; absent when OSRM found none), "example"?}]}`, from `osrm.jsonl`, one line per route.
 
 **Spain's waiting-list lenses** (group `life`, right after `urgent_care`; `pipeline/build/spain_listas_espera.py`,
-DECISIONS E287–E292, F119–F121): `surgery_wait` and `specialist_wait`, the mean days already waited by the patients on
+DECISIONS E290–E295, F120–F122): `surgery_wait` and `specialist_wait`, the mean days already waited by the patients on
 the structural surgical waiting list and on the list for a first specialist consultation on the latest SISLE-SNS cut.
 `format` `int`, `unit` «días» / "days", `unit_one` «día» / "day", `higher_is` `bad`, `ramp` `spain_transit.RAMP`,
 `domain` `[0, 180]` (fixed), `source` `sisle_listas_espera`, `heading` the name and the cut's date, `note`,
