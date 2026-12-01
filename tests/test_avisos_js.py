@@ -4,6 +4,7 @@ level in the URL, the tooltip in both languages, and a switch that only refreshe
 without it."""
 
 import json
+import re
 import shutil
 import subprocess
 import unittest
@@ -142,10 +143,25 @@ class PanelTest(unittest.TestCase):
     def test_a_link_with_year_phenomenon_and_level(self):
         doc = json.loads(AVISOS.read_text())
         year = doc["years"][0]
-        got = self.open(f"#lens=avisos&avisos_anio={year}&fenomeno=lluvias&nivel=rojo")
+        got = self.open(f"#lens=avisos&avisos_anio={year}&fenomeno=lluvias&nivel=rojo",
+                        "var res = els.get('[data-bars]').innerHTML.match(/<li [^>]*>\\s*<span class=\"wk-name\">[^<]*/g);")
+        # the bars are rows to read, not buttons; the year shown is marked for the eye and for a screen reader
+        current = [r for r in got["res"] if 'aria-current="true"' in r]
+        self.assertEqual(len(current), 1)
+        self.assertIn(f'<span class="wk-name">{year}', current[0])
+        self.assertTrue(all(r.startswith('<li class="wk-row wk-fixed') for r in got["res"]))
         self.assertEqual(got["keys"], {"avisos_anio": str(year) if year != doc["default_year"] else None,
                                        "fenomeno": "lluvias", "nivel": "rojo"})
         self.assertIn("en rojo", got["sum"])
+
+    def test_the_panel_uses_only_classes_the_stylesheet_has(self):
+        # week.js renamed the reservoirs' em-* classes to wk-* (A75) and this panel kept the old names: it lost its style.
+        got = self.open("#lens=avisos", "var res = [app.dockEl.innerHTML, els.get('[data-bars]').innerHTML, els.get('[data-zones]').innerHTML];")
+        css = (ROOT / "web/css/style.css").read_text()
+        for html in got["res"]:
+            for cls in {c for attr in re.findall(r'class="([^"$]*)"', html) for c in attr.split()}:
+                with self.subTest(cls=cls):
+                    self.assertRegex(css, rf"\.{re.escape(cls)}\b")
 
     def test_a_link_to_a_year_the_file_lacks_opens_the_default_year(self):
         doc = json.loads(AVISOS.read_text())
