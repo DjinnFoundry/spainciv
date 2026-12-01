@@ -1832,14 +1832,18 @@ class SpainLongevityTest(unittest.TestCase):
                          ["life_expectancy", "oldest_old", "centenarians", "life_expectancy_65", "longevity_zones"])
         cent = next(l for l in doc["lenses"] if l["id"] == "centenarians")
         self.assertAlmostEqual(cent["national"], 3.66, places=2)
+        from pipeline.build import spain_longevity as sl
+
+        # its lines, one per municipality with centenarians, load with the lens (places_from), not with lenses.json
+        self.assertEqual((cent["places_from"], "names" in cent, "labels" in cent), (sl.PLACES, False, False))
+        places = json.loads((ROOT / "sites" / "es" / "data" / f"{sl.PLACES}.json").read_text(encoding="utf-8"))
+        self.assertTrue(any(n.startswith("Madrid: ") and n.endswith(" por 10.000)") for n in places["names"]))
         zones = next(l for l in doc["lenses"] if l["id"] == "longevity_zones")
         for city in ("Madrid", "Barcelona"):  # the weighted rule keeps the large cities
             self.assertTrue(any(n.startswith(f"Zona de {city}:") for n in zones["names"]), city)
         self.assertFalse([n for n in zones["names"] if " 1 hexágonos" in n])
         self.assertIn("Barcelona", zones["description"])
         # no hex shows a value at or above a printed threshold without counting it (check() reads every hex)
-        from pipeline.build import spain_longevity as sl
-
         self.assertEqual(sl.check(ROOT / "sites" / "es" / "data")[0][0], "PASS")
 
 

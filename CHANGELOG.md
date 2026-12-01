@@ -509,8 +509,16 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   no para la reproducción, y la elegida se recuerda en el navegador. El botón dice «Pausa» en todas, un paso no empieza
   hasta que el anterior se ha pintado (a ×1 el ritmo es el de antes) y la reproducción se pausa al ocultar la pestaña
   (A90, E265).
+- La red de tren crece, Batallas e Incendios día a día llevan también ese control. Incendios día a día dice «Pausa»
+  en lugar de «Parar» y se pausa al ocultar la pestaña. En La red de tren y Batallas un paso a ×1 dura la espera, sin
+  sumarle el pintado, como en Personajes (A91, A93, A95, E280).
+- Las líneas de la lente de centenarios (un municipio cada una, 3.400) se cargan al abrir la lente y ya no con la
+  primera descarga del mapa, que baja de 774 a 730 kB comprimidos (A46).
 
 ### Corregido
+- Al integrar Batallas, la lista de extensiones quedó con nueve repetidas (Sol, Clima, España por descubrir, Embalses,
+  COVID-19, Aire, Horas a Madrid en tren, Tráfico y Personajes): se instalaban dos veces y la consola daba ocho errores
+  en cada carga. Cada una vuelve a instalarse una vez, y una prueba lo comprueba.
 - El panel de Avisos salía sin estilo: los botones de año, nivel y fenómeno, la lista de años y las de días y
   zonas tenían el aspecto por defecto del navegador y no marcaban el botón pulsado. Usaba las clases `em-*` de
   Embalses, que pasaron a `wk-*` al compartir el control de semana con COVID-19 (A75). Ahora usa las `wk-*`; las barras

@@ -32,8 +32,6 @@
 // incendios/: the big wildfires day by day as the VIIRS satellites saw them, for a country whose data has incendios_dia.json.
 const MODULES = ["./cityView/index.js", "./advisors/index.js", "./layers/index.js", "./lang/index.js", "./game/index.js", "./fiestas/index.js",
   "./sun/index.js", "./clima/index.js", "./explore/index.js", "./embalses/index.js", "./covid/index.js", "./aire/index.js", "./chimeneas/index.js", "./transit/index.js", "./traffic/index.js",
-  "./timeline/index.js",
-  "./sun/index.js", "./clima/index.js", "./explore/index.js", "./embalses/index.js", "./covid/index.js", "./aire/index.js", "./transit/index.js", "./traffic/index.js",
   "./timeline/index.js", "./batallas/index.js",
   "./migration/index.js", "./proyecciones/index.js", "./novedades/index.js", "./compare/index.js", "./trabajo/index.js", "./elecciones/index.js",
   "./avisos/index.js", "./mudarte/index.js", "./apellidos/index.js", "./tuberias/index.js", "./railHistory/index.js", "./incendios/index.js"];

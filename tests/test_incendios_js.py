@@ -1,6 +1,7 @@
 """The wildfires day-by-day lens in the browser: the rules (web/js/ext/incendios/model.js) on a made-up file, and the
 extension (web/js/ext/incendios/index.js) installed on Spain's data and opened from links: the panel, the fire and day
-in the URL, an unknown fire, the tooltip, a day switch that only refreshes the lens, and a fire picked from the list.
+in the URL, an unknown fire, the tooltip, a day switch that only refreshes the lens, a fire picked from the list, and
+play on the shared control (web/js/ext/playback.js).
 Run with node; skipped without it."""
 
 import json
@@ -9,7 +10,7 @@ import subprocess
 import unittest
 
 from pipeline.core.paths import ROOT
-from test_lens_panel_js import PRELUDE, SPAIN, run as run_panel
+from test_lens_panel_js import PRELUDE, SPAIN, play_at_four, run as run_panel
 
 NODE = shutil.which("node")
 FILE = ROOT / "sites/es/data/incendios_dia.json"
@@ -208,6 +209,21 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(got["title"], "Tábara (Zamora)")
         self.assertIn("más 7 días justos", got["effis"])
         self.assertNotIn("fin 24", got["effis"])
+
+    def test_play_steps_the_days_at_the_chosen_speed_and_stopping_writes_the_day(self):
+        got = self.open("#lens=incendios_dia&incendio=203513&incendio_dia=2022-06-16",
+                        "const w0 = hashUpdates;" + play_at_four("incendio_dia") + """
+            const html = app.dockEl.innerHTML;
+            var res = { played, html: ['data-playback', 'data-speed="4"', 'title="Pasa por los días'].map((s) => html.includes(s)),
+                        text: els.get('[data-play]').innerHTML, writes: hashUpdates - w0 };""")["res"]
+        self.assertEqual(got["played"]["before"], [900])  # PLAY_MS at ×1
+        self.assertEqual(got["played"]["after"], [225])  # the first wait after the click is the one re-armed with the time left
+        self.assertEqual((got["played"]["speed"], got["played"]["playing"]), (4, "true"))
+        # one day a step, from the day after the one shown
+        self.assertEqual(got["played"]["values"], ["2022-06-16", "2022-06-17", "2022-06-18", "2022-06-19", "2022-06-20", "2022-06-21"])
+        self.assertEqual(got["html"], [True, True, True])
+        self.assertEqual(got["text"], '<span aria-hidden="true">▶</span> Día a día')  # stopped by the toggle
+        self.assertEqual(got["writes"], 1)  # play writes no URL; stopping writes the day it stopped on
 
 
 if __name__ == "__main__":

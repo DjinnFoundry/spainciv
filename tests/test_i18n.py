@@ -508,6 +508,8 @@ class EnglishDataTest(unittest.TestCase):
         ("hacienda_irpf.json", ".names[]"): [re.compile(r"^.+?(?=: )")],
         ("hacienda_municipios.json", ".names[]"): [re.compile(r"^.+?(?=, € per inh\.)")],
         ("hacienda_pmp.json", ".names[]"): [re.compile(r"^.+?(?=: (?:\d|sent no|no payments))")],
+        # the centenarians lens's lines open with the municipality's name as the Padrón writes it ("Rello: 1")
+        ("centenarios_municipios.json", ".names[]"): [re.compile(r"^.+?(?=: \d)")],
         # the crops, irrigation and livestock lenses' lines open with the agricultural comarca's name as INE writes it
         **{(f, ".names[]"): [re.compile(r"^.+?(?= \(agricultural comarca)")]
            for f in ("cultivos_comarcas.json", "regadio_comarcas.json")},

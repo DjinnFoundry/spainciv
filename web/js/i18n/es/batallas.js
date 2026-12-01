@@ -28,7 +28,6 @@ export default {
   "batallas.prev.century": "Siglo anterior",
   "batallas.next.century": "Siglo siguiente",
   "batallas.play": "Reproducir",
-  "batallas.pause": "Pausa",
   "batallas.slider": "Ventana de tiempo",
   "batallas.valuetext": { one: "{window}, {count} batalla o asedio", other: "{window}, {count} batallas y asedios" },
   "batallas.strip.decade": "Batallas y asedios en cada década, de {from} a {to}. Pulsa una barra para ir a esa década.",

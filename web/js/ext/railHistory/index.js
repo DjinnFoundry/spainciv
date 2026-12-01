@@ -6,8 +6,9 @@
 //     when the train lens is absent) in the picker; rail_year carries the year in its name. The hexes outside the
 //     data (Canarias, Ceuta, Melilla: doc.outside) are the lenses' no_data, so they read "sin datos", never "no rail"
 //   mode "tren" (app/lensPanel.js): the left dock with the year, a strip of km open per year by gauge, a slider, steps
-//     by year or decade, play, the view switch, the sections that open and close that year (a click flies to them)
-//     and the notes on coverage; on phones the panel carries the lens's colour key (panelKey)
+//     by year or decade, play (one step a TICK_MS at ×1, ../playback.js), the view switch, the sections that open and
+//     close that year (a click flies to them) and the notes on coverage; on phones the panel carries the lens's colour
+//     key (panelKey)
 //   static layers, while rail_year is on: "rail-history-track" (z 56, the year's open track by gauge, high speed on
 //     top) and "rail-history-stations" (z 69, the year's open stations as dots), both signed with the year, so a year
 //     change repaints them in the same repaint as the lens; the map's own rail layer hides (hides_layers)
@@ -15,7 +16,8 @@
 //     last year of the data
 // tren_historia.json loads the first time the panel opens; the year rule and every number derived from it live in
 // model.js. A year change is Object.assign on the lens and refreshLens(), never app.invalidate() (A18, A26 stand);
-// while the slider drags, the map repaints at most every PAINT_GAP_MS and the panel at once; play adds no history.
+// while the slider drags, the map repaints at most every PAINT_GAP_MS (../week.js's weekPainter) and the panel at once;
+// play adds no history.
 import { country } from "../../app/country.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { creditsBelowTopBar, flyToCells } from "../../app/flyToCells.js";
@@ -24,6 +26,8 @@ import { esc, int } from "../../format.js";
 import { buildPieces, visibleTiles, strokeAll } from "../../render/art/improvements.js";
 import { tapShows } from "../../ui/tooltip.js";
 import { linkIndex, hitLink } from "../layers/links.js";
+import { bindPlayControl, player as makePlayer, playControl, syncPlayControl } from "../playback.js";
+import { weekPainter } from "../week.js";
 import * as M from "./model.js";
 
 const FILE = "tren_historia";
@@ -32,9 +36,8 @@ const ARRIVAL = "rail_arrival";
 const MODE = "tren";
 const HASH_KEY = "tren";
 const AFTER = ["rail_madrid", "commuters"];
-// play: one step per tick (a year: the whole run in about a minute); the timeline's control, until feat/velocidad's
+// play: one step per tick at ×1 (a year: the whole run in about a minute; playback.js divides it by the speed)
 const TICK_MS = { 1: 350, 10: 900 };
-const PAINT_GAP_MS = 120; // while the slider drags, the map repaints at most this often (A31)
 const CACHE_YEARS = 12; // years whose track pieces are kept
 const TOP = 8; // sections listed per change list
 const FLY_SCALE = 2.4;
@@ -70,28 +73,24 @@ export function install(app) {
   let year = null; // the year on the panel
   let painted = null; // the year the lens and the layers hold
   let committed = null; // the year in the URL (a manual change; null = the last year)
-  let step = 1, playing = false, timer = 0, raf = 0, paintTimer = 0, paintRaf = 0, lastPaint = 0;
+  let step = 1;
   let el = {}, mark = null, token = 0;
   const cache = new Map(); // year → {tiles, index, stations, dots}
 
   // --- the lenses ------------------------------------------------------------------------------------------------
   function paint(refresh = true) {
-    clearTimeout(paintTimer);
-    cancelAnimationFrame(paintRaf);
-    lastPaint = performance.now();
+    painter.cancel();
     painted = year;
     state = M.hexState(P, year, app.w.raw.owner);
     Object.assign(yearLens, { values: state.values, name: t("railHistory.year.nameYear", { year }), tip: (c) => M.hexTip(P, state, c) });
     if (refresh && ours(app.state.lens)) app.refreshLens();
   }
 
+  // While the slider drags, at most every PAINT_GAP_MS (A31) and once a frame.
+  const painter = weekPainter(() => paint());
   function schedulePaint(final) {
-    clearTimeout(paintTimer);
-    cancelAnimationFrame(paintRaf);
-    if (painted === year) return;
-    if (final) return paint();
-    const wait = Math.max(0, PAINT_GAP_MS - (performance.now() - lastPaint));
-    paintTimer = setTimeout(() => (paintRaf = requestAnimationFrame(() => paint())), wait);
+    if (painted === year) return painter.cancel();
+    painter.schedule(final);
   }
 
   /** The year's drawing: track pieces, their hit index and the open stations, built once per year (a few kept). */
@@ -181,15 +180,12 @@ export function install(app) {
     mode: MODE, label: t("railHistory.year.name"),
     open(dock) {
       message(dock, "railHistory.loading");
-      document.addEventListener("visibilitychange", onVisibility);
       load(++token);
     },
     close() {
       token++;
       stop();
-      clearTimeout(paintTimer);
-      cancelAnimationFrame(paintRaf);
-      document.removeEventListener("visibilitychange", onVisibility);
+      painter.cancel();
       if (mark && app.state.highlight === mark) app.setHighlight(null);
       mark = null;
       el = {};
@@ -217,7 +213,7 @@ export function install(app) {
     committed = M.parseYear(committed, P); // a link read before the file was in names any four-digit year
     year = committed ?? P.to;
     build();
-    paint();
+    painter.now();
     render();
   }
 
@@ -251,36 +247,27 @@ export function install(app) {
     },
   });
 
-  // --- play (ext/timeline's control) ------------------------------------------------------------------------------
+  // --- play (../playback.js, as ext/timeline) ---------------------------------------------------------------------
+  // Input on the map does not stop it; the panel's own controls do. The toggle, the end and a hidden tab pause it and
+  // put the year in the URL; the first step comes after a wait, as the year shown is the first.
+  const player = makePlayer({
+    ms: () => TICK_MS[step], stopOnInput: false,
+    step: (y) => setYear(y),
+    settle: () => setYear(year, { commit: true }),
+    sync: () => render(),
+  });
   function play() {
-    if (playing || !P) return;
-    playing = true;
+    if (player.on || !P) return;
     if (year >= P.to) setYear(P.from);
-    afterFrames();
-    render();
+    let first = true;
+    player.start({
+      next: () => (first ? ((first = false), year) : M.next(year, step, P.from, P.to)),
+      last: (y) => y >= P.to,
+    });
   }
-  function stop() {
-    if (!playing) return false;
-    playing = false;
-    clearTimeout(timer);
-    cancelAnimationFrame(raf);
-    render();
-    return true;
-  }
+  const stop = player.stop;
   function pause() {
     if (stop()) setYear(year, { commit: true });
-  }
-  function afterFrames() {
-    raf = requestAnimationFrame(() => (raf = requestAnimationFrame(() => (timer = setTimeout(tick, TICK_MS[step])))));
-  }
-  function tick() {
-    if (!playing) return;
-    setYear(M.next(year, step, P.from, P.to));
-    if (year >= P.to) pause();
-    else afterFrames();
-  }
-  function onVisibility() {
-    if (document.hidden) pause();
   }
 
   /** Fly to the sections of a list item (`ks`, its data-k) and mark it. */
@@ -320,8 +307,8 @@ export function install(app) {
       <input type="range" class="tl-slider" min="${P.from}" max="${P.to}" step="1" aria-label="${esc(t("railHistory.year"))}">
       <div class="tl-controls">
         ${btn("tl-prev", "‹")}
-        <button type="button" class="tl-btn tl-play" aria-pressed="false"></button>
         ${btn("tl-next", "›")}
+        ${playControl({ cls: "tl-btn" })}
         <span class="tl-seg" role="group" aria-label="${esc(t("railHistory.step"))}">
           <button type="button" class="tl-btn" data-step="1">${esc(t("railHistory.step.year"))}</button><button type="button" class="tl-btn" data-step="10">${esc(t("railHistory.step.decade"))}</button></span>
       </div>
@@ -345,7 +332,7 @@ export function install(app) {
       <p class="tl-note muted">${esc(t("railHistory.source"))}</p>`;
     const q = (s) => dock.querySelector(s);
     el = { title: q(".lens-panel-head h2"), y: q(".tl-y"), now: q(".tl-now"), svg: q(".tl-strip svg"), slider: q(".tl-slider"),
-      prev: q(".tl-prev"), next: q(".tl-next"), play: q(".tl-play"), viewYear: q(".tl-view-year"), sum: q(".tl-sum"),
+      prev: q(".tl-prev"), next: q(".tl-next"), viewYear: q(".tl-view-year"), sum: q(".tl-sum"),
       openH: q(".rh-open-h"), open: q(".rh-open"), closedH: q(".rh-closed-h"), closed: q(".rh-closed"), hint: q(".rh-hint"),
       arrivalNote: q(".rh-arrival-note") };
     el.slider.oninput = () => { stop(); setYear(+el.slider.value, { final: false }); };
@@ -358,7 +345,7 @@ export function install(app) {
     };
     el.prev.onclick = () => { stop(); setYear(M.prev(year, step, P.from, P.to), { commit: true }); };
     el.next.onclick = () => { stop(); setYear(M.next(year, step, P.from, P.to), { commit: true }); };
-    el.play.onclick = () => (playing ? pause() : play());
+    bindPlayControl(dock, { toggle: () => (player.on ? pause() : play()) });
     dock.querySelectorAll("[data-step]").forEach((b) => (b.onclick = () => { step = +b.dataset.step; render(); }));
     dock.querySelectorAll("[data-lens]").forEach((b) => (b.onclick = () => app.setLens(b.dataset.lens)));
     const pick = (e) => {
@@ -406,15 +393,14 @@ export function install(app) {
     }
     el.prev.disabled = year <= P.from;
     el.next.disabled = year >= P.to;
-    el.play.setAttribute("aria-pressed", String(playing));
-    el.play.innerHTML = `<span aria-hidden="true">${playing ? "❚❚" : "▶"}</span> ${esc(playing ? t("railHistory.pause") : t("railHistory.play"))}`;
+    syncPlayControl(dock, player.on, t("railHistory.play"));
     dock.querySelectorAll("[data-step]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.step === step)));
     el.viewYear.textContent = t("railHistory.view.year", { year });
     updateView();
     const stations = M.stationCount(P, year);
     const parts = [1, 2, 0].filter((c) => series.km[c][i] >= 0.05)
       .map((c) => t("railHistory.summary.part", { km: int(series.km[c][i]), class: M.className(c) })).join(", ");
-    el.sum.setAttribute("aria-live", playing ? "off" : "polite");
+    el.sum.setAttribute("aria-live", player.on ? "off" : "polite");
     el.sum.textContent = km >= 0.05 ? t("railHistory.summary", { year, km: int(km), parts, n: stations, count: int(stations) })
       : t("railHistory.summary.none", { year });
     const ch = M.changesIn(P, year);

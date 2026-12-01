@@ -28,7 +28,6 @@ export default {
   "batallas.prev.century": "Previous century",
   "batallas.next.century": "Next century",
   "batallas.play": "Play",
-  "batallas.pause": "Pause",
   "batallas.slider": "Time window",
   "batallas.valuetext": { one: "{window}, {count} battle or siege", other: "{window}, {count} battles and sieges" },
   "batallas.strip.decade": "Battles and sieges in each decade, from {from} to {to}. Click a bar to go to that decade.",

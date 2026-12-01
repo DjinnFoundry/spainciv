@@ -357,6 +357,13 @@ class ShareLinkJsTest(unittest.TestCase):
         """], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_the_extension_list_names_each_folder_once(self):
+        # A second entry installs the extension twice: its addLens throws "a taken one" and the page logs errors.
+        src = (WEB / "js/ext/index.js").read_text()
+        listed = re.findall(r'"\./([\w-]+)/index\.js"', src[src.index("const MODULES"):src.index("];", src.index("const MODULES"))])
+        self.assertEqual([m for m in listed if listed.count(m) > 1], [])
+        self.assertEqual([m for m in listed if not (WEB / "js/ext" / m / "index.js").exists()], [])
+
     def test_main_keeps_a_linked_lens_until_the_extensions_have_installed(self):
         # main.js settles the hash on the "extensions" event installExtensions emits. An extension adds its lens in
         # install() and selects it in a microtask, as lensPanel does; hash writes before and after must keep

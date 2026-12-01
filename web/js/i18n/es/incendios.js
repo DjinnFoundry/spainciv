@@ -21,7 +21,6 @@ export default {
   "incendios.prev": "Día anterior",
   "incendios.next": "Día siguiente",
   "incendios.play": "Día a día",
-  "incendios.stop": "Parar",
   "incendios.playTitle": "Pasa por los días del incendio uno a uno hasta el último",
   "incendios.fly": "Ir al incendio",
   "incendios.flyTo": "Ver este incendio en el mapa",

@@ -216,7 +216,7 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(got["before"], [400])  # PLAY_MS at ×1
         self.assertEqual(got["after"], [100])  # the first wait after the click is the one re-armed with the time left
         self.assertEqual((got["speed"], got["playing"]), (4, "true"))
-        self.assertEqual(got["weeks"], ["2020-03-02", "2020-03-09", "2020-03-16", "2020-03-23", "2020-03-30", "2020-04-06"])
+        self.assertEqual(got["values"], ["2020-03-02", "2020-03-09", "2020-03-16", "2020-03-23", "2020-03-30", "2020-04-06"])
 
     def test_english(self):
         got = self.open("#lens=covid_def&semana=2020-12-28", lang="en")

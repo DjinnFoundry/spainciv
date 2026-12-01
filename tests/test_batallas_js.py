@@ -1,7 +1,7 @@
 """The battles lens in the browser (web/js/ext/batallas): model.js pinned against the builder
 (pipeline/build/spain_batallas.py) on Spain's batallas.json, and index.js driven in node on the stand-in app of
-tests/js_app.py (the hash round trip, defaults left out, Back, play without history entries, the cross-links). Run
-with node; skipped without it."""
+tests/js_app.py (the hash round trip, defaults left out, Back, play on the shared control without history entries, the
+cross-links). Run with node; skipped without it."""
 
 import json
 import unittest
@@ -107,6 +107,20 @@ def drive(body: str):
     return run_app(APP + body)
 
 
+# Play at ×4 (playback.js; 100 ms a decade); `docOn` holds the document's listeners, so a test can hide the tab.
+PLAY = """
+const Play = await import('./web/js/ext/playback.js');
+Play.setSpeed(4);
+const docOn = {};
+Object.assign(document, { addEventListener: (t, f) => (docOn[t] = f), removeEventListener: (t) => delete docOn[t] });
+const toggle = () => dock.querySelector('[data-play]').onclick();
+const playing = () => dock.querySelector('[data-play]').attrs['aria-pressed'];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (ok) => { for (let k = 0; k < 2500 && !ok(); k++) await wait(2); };
+const moved = (from) => until(() => shown().window !== from);
+"""
+
+
 @unittest.skipUnless(NODE, "node is not installed")
 class BattlesLinkTest(unittest.TestCase):
     def test_opens_on_the_busiest_decade_and_leaves_the_defaults_out(self):
@@ -184,21 +198,75 @@ class BattlesLinkTest(unittest.TestCase):
         self.assertEqual(got, f"{len(doc()['battles'])} batallas y asedios en todas las épocas.")
 
     def test_play_adds_no_history_entries(self):
-        got = drive("""
-            await go('#lens=batallas&batallas_anio=1808');
+        got = drive(PLAY + """
+            await go('#lens=batallas&batallas_anio=1508');
             const before = shown();
-            globalThis.requestAnimationFrame = (f) => setTimeout(f, 0);
-            dock.querySelector('.tl-play').onclick();
-            await new Promise((r) => setTimeout(r, 1000));
+            toggle();
+            await moved(before.window);
             url.flush();
-            const during = shown();
-            dock.querySelector('.tl-play').onclick();
+            const during = { ...shown(), playing: playing() };
+            toggle();
             await settle();
             out({ before, during, after: shown() });
         """)
-        self.assertEqual(got["during"]["entries"], got["before"]["entries"])
-        self.assertNotEqual(got["during"]["window"], got["before"]["window"])
+        self.assertEqual((got["during"]["entries"], got["during"]["playing"]), (got["before"]["entries"], "true"))
+        self.assertEqual(got["during"]["window"], "1510–1519")  # the first step after a wait: the next decade
+        self.assertNotEqual(got["after"]["window"], got["before"]["window"])
         self.assertEqual(got["after"]["entries"], got["before"]["entries"] + 1)  # the pause writes where it stopped
+        self.assertEqual(got["after"]["hash"], f"#lens=batallas&batallas_anio={got['after']['window'][:4]}")
+
+    def test_play_has_the_shared_speeds_and_four_times_is_a_quarter_of_the_wait(self):
+        got = drive(PLAY + """
+            await go('#lens=batallas&batallas_anio=1608&batallas_paso=100');
+            const html = dock.innerHTML;
+            const real = setTimeout, waits = [];
+            globalThis.setTimeout = (f, ms = 0, ...a) => (ms > 0 && waits.push(ms), real(f, ms, ...a));
+            toggle();
+            await moved('Siglo XVII');
+            globalThis.setTimeout = real;
+            const window = shown().window;
+            toggle();
+            out({ speeds: ['1', '2', '4'].map((n) => html.includes(`data-speed="${n}"`)), waits: [...new Set(waits)], window });
+        """)
+        self.assertEqual(got["speeds"], [True, True, True])
+        self.assertIn(250, got["waits"])  # a century a step: 1000 ms at ×1
+        self.assertEqual(got["window"], "Siglo XVIII")
+
+    def test_the_end_of_the_series_puts_the_last_window_in_the_url(self):
+        last = window(doc()["range"][1], 10)[0]
+        got = drive(PLAY + f"""
+            await go('#lens=batallas&batallas_anio={last - 30}');
+            toggle();
+            await until(() => playing() === 'false');
+            await settle();
+            out({{ ...shown(), playing: playing() }});
+        """)
+        self.assertEqual((got["hash"], got["playing"]), (f"#lens=batallas&batallas_anio={last}", "false"))
+
+    def test_input_on_the_map_keeps_it_playing_and_a_hidden_tab_pauses_it(self):
+        got = drive(PLAY + """
+            await go('#lens=batallas&batallas_anio=1508');
+            toggle();
+            await settle();
+            for (const t of ['pointerdown', 'keydown', 'wheel']) (listeners[t] ?? []).forEach((f) => f({ target: { closest: () => null } }));
+            await moved('1500–1509');
+            const kept = { playing: playing(), heard: ['pointerdown', 'keydown', 'wheel'].some((t) => listeners[t]?.length) };
+            document.hidden = true;
+            docOn.visibilitychange();
+            await settle();
+            out({ kept, ...shown(), playing: playing(), listening: 'visibilitychange' in docOn });
+        """)
+        self.assertEqual(got["kept"], {"playing": "true", "heard": False})
+        self.assertNotEqual(got["window"], "1500–1509")
+        self.assertEqual((got["hash"], got["playing"]), (f"#lens=batallas&batallas_anio={got['window'][:4]}", "false"))
+        self.assertFalse(got["listening"])
+
+    def test_every_age_hides_the_play_control(self):
+        got = drive("""
+            await go('#lens=batallas&batallas_paso=todas');
+            out(dock.querySelector('[data-playback]').hidden);
+        """)
+        self.assertTrue(got)
 
     def test_the_cross_link_to_the_great_people(self):
         got = drive("""

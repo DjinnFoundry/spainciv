@@ -14,7 +14,10 @@
   after the municipality with most of its residents. The three lenses store their values at the precision the map
   shows them (DIGITS), and the cuts are taken from those values, so a tooltip and the zones never disagree.
 
-The builder is spain.py, which calls `lenses()`; SOURCES go into its REQUIRES.
+The centenarians' tooltip lines (a municipality each, about 3,400) go in a file of their own, PLACES, that the map loads
+when the lens first opens (`places_from`), to keep lenses.json within its budget (spain_hacienda.LENSES_GZIP_BUDGET).
+
+The builder is spain.py, which calls `lenses()`; SOURCES go into its REQUIRES and PLACES into its PRODUCES.
 """
 
 from __future__ import annotations
@@ -28,12 +31,13 @@ from ..core.lang import Num, Text, and_list, tr
 from ..core.store import load_interim, load_interim_payload
 from ..sources.es.ine_people import ages_from
 from ..sources.es.provinces import PROVINCES, display_name
-from .lenses import AMENITIES_RAMP, _spread
+from .lenses import AMENITIES_RAMP, _spread, places_file
 from .spain_daily import SPREAD, by_municipality, share_text
 from .spain_fiesta import hex_totals, shrunk_rate
 from .spain_national import national
 
 SOURCES = ["ine_censo_edad", "ine_esperanza_vida"]
+PLACES = "centenarios_municipios"  # the centenarians lens's places_from file
 PER = 10_000  # centenarians per 10,000 residents
 CENTENARIAN_PRIOR = 10_000  # residents at Spain's rate added to every hex: at that rate, about 3.7 centenarians
 OLDEST_PRIOR = 200  # residents aged 65+ at Spain's oldest-old index added to every hex: about 31 aged 85+
@@ -309,8 +313,10 @@ def centenarian_line(name: str, counts: dict) -> Text | str:
         name=name, n=counts["100"], rate=Num(counts["100"] * PER / counts["total"], 1))
 
 
-def lenses(world: dict, weights: list, grid: HexGrid, density: list, munis: dict[str, str]) -> list[dict]:
-    """The five lenses of the group, in the order the lens list shows them. `munis` names municipalities by code."""
+def lenses(world: dict, weights: list, grid: HexGrid, density: list, munis: dict[str, str]
+           ) -> tuple[list[dict], dict[str, dict]]:
+    """The five lenses of the group, in the order the lens list shows them, and the centenarians' places_from file
+    ({PLACES: …}). `munis` names municipalities by code."""
     geoids, owner = world["counties"], world["owner"]
     ages_payload = load_interim_payload("ine_censo_edad")
     ages = ages_payload["data"]
@@ -389,12 +395,12 @@ def lenses(world: dict, weights: list, grid: HexGrid, density: list, munis: dict
              "count in each of its hexes.",
          ).format(when=when, spain=Num(spain_rate * PER, 2), n=nation["100"], total=nation["total"],
                   prior=CENTENARIAN_PRIOR, point=POINT, min=RATE_MIN),
-         "values": centenarians, "names": [centenarian_line(munis.get(g, g), counts[g]) for g in with_cent],
-         "labels": held_units(geoids, weights, index)},
+         "values": centenarians, "places_from": PLACES},
         at65,
         zones_lens(measures, residents, density, old_share, owner, grid, weights, geoids, munis, life["at65"]["year"],
                    year, len(life["at65"]["municipalities"])),
-    ]
+    ], {PLACES: places_file([centenarian_line(munis.get(g, g), counts[g]) for g in with_cent],
+                            held_units(geoids, weights, index))}
 
 
 def check(web_dir) -> list[tuple[str, str]]:

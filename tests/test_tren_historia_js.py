@@ -236,13 +236,13 @@ class ExtensionTest(unittest.TestCase):
             const stepped = shown();
             await paste('#lens=rail_year&tren=2020');
             const before = stack.length;
-            dock.querySelector('.tl-play').onclick();
+            dock.querySelector('[data-play]').onclick();
             await new Promise((r) => setTimeout(r, 800));
             await settle();
-            const during = { ...shown(), playing: dock.querySelector('.tl-play').attrs['aria-pressed'] };
-            for (let i = 0; i < 40 && dock.querySelector('.tl-play').attrs['aria-pressed'] === 'true'; i++) await new Promise((r) => setTimeout(r, 400));
+            const during = { ...shown(), playing: dock.querySelector('[data-play]').attrs['aria-pressed'] };
+            for (let i = 0; i < 40 && dock.querySelector('[data-play]').attrs['aria-pressed'] === 'true'; i++) await new Promise((r) => setTimeout(r, 400));
             await settle();
-            out({ first, opens, stepped, during, played: shown(), before, playing: dock.querySelector('.tl-play').attrs['aria-pressed'] });
+            out({ first, opens, stepped, during, played: shown(), before, playing: dock.querySelector('[data-play]').attrs['aria-pressed'] });
         """)
         self.assertEqual(got["first"]["year"], "1848")
         self.assertIn("Barcelona-Mataró", got["opens"])
@@ -254,6 +254,23 @@ class ExtensionTest(unittest.TestCase):
         self.assertEqual((got["during"]["entries"], got["during"]["hash"]), (got["before"], "#lens=rail_year&tren=2020"))
         self.assertEqual(got["played"]["entries"], got["before"] + 1)
         self.assertEqual(got["played"]["hash"], "#lens=rail_year&tren=2023")
+
+    def test_play_has_the_shared_speeds_and_four_times_is_a_quarter_of_the_wait(self):
+        got = drive("""
+            (await import('./web/js/ext/playback.js')).setSpeed(4);
+            await go('#lens=rail_year&tren=1900');
+            const html = dock.innerHTML, real = setTimeout, waits = [];
+            globalThis.setTimeout = (f, ms = 0, ...a) => (ms > 0 && waits.push(ms), real(f, ms, ...a));
+            dock.querySelector('[data-play]').onclick();
+            for (let k = 0; k < 2500 && shown().year === '1900'; k++) await new Promise((r) => real(r, 2));
+            globalThis.setTimeout = real;
+            const year = shown().year;
+            dock.querySelector('[data-play]').onclick();
+            out({ speeds: ['1', '2', '4'].map((n) => html.includes(`data-speed="${n}"`)), waits: [...new Set(waits)], year });
+        """)
+        self.assertEqual(got["speeds"], [True, True, True])
+        self.assertIn(87.5, got["waits"])  # a year a step: 350 ms at ×1
+        self.assertEqual(got["year"], "1901")
 
     def test_closing_resets_the_year(self):
         got = drive("""
@@ -295,13 +312,9 @@ class ExtensionTest(unittest.TestCase):
         self.assertIn("2645 estaciones y apeaderos", got["sum"].replace(".", ""))
 
     def test_a_year_link_is_checked_when_the_file_is_in(self):
-        got = drive("""
-            await go('#lens=rail_year&tren=2030');
-            const late = shown();
-            await go('#lens=rail_year&tren=1936');
-            out({ late, ok: shown() });
-        """)
-        self.assertEqual((got["late"]["year"], got["ok"]["year"]), ("2023", "1936"))
+        # One page per link: the extension installs once per page, as in the browser.
+        late, ok = (drive(f"await go('#lens=rail_year&tren={y}'); out(shown());") for y in (2030, 1936))
+        self.assertEqual((late["year"], ok["year"]), ("2023", "1936"))
 
     def test_the_arrival_view(self):
         got = drive("""

@@ -276,7 +276,7 @@ taken as they are when the lens first opens, shared by every lens citing it, and
 (Spain's public finance lenses, `hacienda_irpf` and `hacienda_municipios`; the crops, irrigation and livestock
 lenses, `cultivos_comarcas`, `regadio_comarcas`, `ganaderia_comarcas` and `ganado_principal_comarcas`, one line per
 agricultural comarca; the hospital and urgent care lenses, `hospital_destinos` and `urgencias_destinos`; the renewable capacity lens,
-`centrales_renovables`). A lens that lists the same places per hex as another lens says `"labels_from": "<lens id>"` and
+`centrales_renovables`; the centenarians lens, `centenarios_municipios`). A lens that lists the same places per hex as another lens says `"labels_from": "<lens id>"` and
 carries only its own `names`, in that lens's order; the map copies the other lens's `labels` when it loads (Spain's
 `crime_type` from `crime`). A lens with one line per province says `"labels_by": "state"` instead of `labels`: `names`
 follows world.json's `states` and the map gives each land hex its province's line when it loads (Spain's surname
@@ -424,7 +424,7 @@ shows (`DIGITS`: 0.173 is "17,3 %"), so a tooltip and the zones never disagree. 
 |---|---|---|---|---|
 | `life_expectancy` | `years` | years at birth | `good` | `AMENITIES_RAMP`; moved here from `life` with the same values |
 | `oldest_old` | `pct`, `decimals` 1 | aged 85+ among those 65+ | `neutral` | (85+ + 200 × Spain) ÷ (65+ + 200), `OLDEST_PRIOR`; 3 digits; `note`: counted where people live (care homes raise their municipality's), depopulation moves it less than the share over 65 |
-| `centenarians` | `float`, `decimals` 1 | per 10,000 inhabitants | `neutral` | (c + 10,000 × Spain) ÷ (r + 10,000) × 10,000; `national` = Spain's rate; `names`/`labels`: each municipality with centenarians and its whole count, with its raw rate from 10,000 residents (`RATE_MIN`); `note`: the smoothing; `touch_details` |
+| `centenarians` | `float`, `decimals` 1 | per 10,000 inhabitants | `neutral` | (c + 10,000 × Spain) ÷ (r + 10,000) × 10,000; `national` = Spain's rate; `places_from` `centenarios_municipios`: each municipality with centenarians and its whole count, with its raw rate from 10,000 residents (`RATE_MIN`); `note`: the smoothing; `touch_details` |
 | `life_expectancy_65` | `years`, `decimals` 1 | more years at 65 | `good` | `name` "Vida a los 65", `heading` "Esperanza de vida a los 65"; `AMENITIES_RAMP`; `names`/`labels`: each unit (municipality or province) with both sexes, men and women; `touch_details` |
 | `longevity_zones` | `category` | | `neutral` | 4 categories (none, one, two, all three), domain `[0, 3]`; `thresholds` `{oldest_old, centenarians, life_expectancy_65}` (the population-weighted 75th percentiles of the stored values); `names` = the zones ("Zona de Ourense: 67 hexágonos, 290.397 residentes", "1 hexágono" for one), `labels` = the zone of a zone hex, else null; `fly_to` = the 6 zones with most residents; `also_sources` `["ine_esperanza_vida"]`; `touch_details`; `check` fails a hex whose count is not how many of its values reach the thresholds, a hex with all three outside a zone (or the reverse), or no zone |
 

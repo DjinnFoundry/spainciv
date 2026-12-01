@@ -5,10 +5,11 @@
 //     the chosen window, a decade, a century or every age (log ramp over a fixed domain, [1, the most of any hex over
 //     all time], so a colour is the same count in every window; a hex with none is grey); its name carries the window
 //     and its tooltip lists the hex's battles in date order
-//   mode "batallas" (app/lensPanel.js): the window chips, a slider over the windows with previous, next and play, the
-//     strip of battles per window, the colour key on phones, the window's battles (date, name linked to Wikipedia or
-//     Wikidata, kind, place, the wars they are part of; a click flies to the hex), the rules, what is left out by
-//     reason, the source line, and a link to the great people alive then
+//   mode "batallas" (app/lensPanel.js): the window chips, a slider over the windows with previous, next and play (one
+//     window a step, TICK_MS at ×1, ../playback.js), the strip of battles per window, the colour key on phones, the
+//     window's battles (date, name linked to Wikipedia or Wikidata, kind, place, the wars they are part of; a click
+//     flies to the hex), the rules, what is left out by reason, the source line, and a link to the great people alive
+//     then
 //   URL hash: #lens=batallas&batallas_anio=1808&batallas_paso=10|100|todas, the year signed as people write it
 //     (-209 = 209 BC); defaults are left out ("anio" is the timeline's key)
 //   overlay "batallas-dots" (timeline/dots.js): a dot on each hex with a battle in the window while the hexes are too
@@ -23,6 +24,7 @@ import { esc, int } from "../../format.js";
 import { flyToCells } from "../../app/flyToCells.js";
 import { century, historical, ordinal, parseYear, roman, urlYear } from "../timeline/lifespan.js";
 import { dotsOverlay } from "../timeline/dots.js";
+import { bindPlayControl, player as makePlayer, playControl, syncPlayControl } from "../playback.js";
 import * as M from "./model.js";
 
 const FILE = "batallas";
@@ -30,7 +32,7 @@ const MODE = "batallas";
 const LENS_ID = "batallas";
 const KEYS = { year: "batallas_anio", step: "batallas_paso" };
 const PEOPLE = "great_people_year"; // the great people timeline, for «¿Quién vivía entonces?»
-const TICK_MS = { 10: 400, 100: 1000 }; // play: one window a tick
+const TICK_MS = { 10: 400, 100: 1000 }; // play: one window a step at ×1 (playback.js divides it by the speed)
 const FLY_SCALE = 2.4; // css px per km at most when a battle's hex flies into view
 // Rising lightness and chroma, magenta to a bright ember, apart from the terrain colours; one battle already reads
 // against the grey of a hex with none and the dark terrain (most hexes of a decade have one or two), and the dots get
@@ -59,7 +61,7 @@ export function install(app) {
   let state = null; // {year (any year of the window; kept under «todas»), step} on screen
   let linked = null; // the {year, step} in the URL: changed by a manual change or a link, never by play
   let wanted = {}; // what a link named before the data arrived
-  let playing = false, timer = 0, raf = 0, token = 0, el = {}, mark = null, cells = [];
+  let token = 0, el = {}, mark = null, cells = [];
 
   // --- words -------------------------------------------------------------------------------------------------------
   const yearText = (y) => { const h = historical(y); return h.bc ? t("timeline.bc", { n: h.n }) : String(h.n); };
@@ -105,14 +107,12 @@ export function install(app) {
     mode: MODE, label: t("batallas.lens"),
     open(dock) {
       message(dock, "batallas.loading");
-      document.addEventListener("visibilitychange", onVisibility);
       offDots = app.registerOverlay(dots);
       load(++token);
     },
     close() {
       token++;
       stop(false);
-      document.removeEventListener("visibilitychange", onVisibility);
       offDots?.();
       offDots = null;
       unmark();
@@ -155,6 +155,11 @@ export function install(app) {
 
   // A year outside the battles' range (a link from the timeline's 2026) is kept: its window opens empty and says so.
   const start = (x) => M.window(x.year, x.step === M.ALL ? 10 : x.step)[0]; // the first year of a state's window
+  /** Put the window on screen in the URL. */
+  function writeLink() {
+    linked = { year: state.year, step: state.step };
+    app.hash.update();
+  }
   /** Show another window (`year` any year in it) or step; a manual change (`commit`) also writes the URL. */
   function choose(next, commit = true) {
     if (!doc) return;
@@ -166,10 +171,7 @@ export function install(app) {
       paint();
       render();
     }
-    if (commit) {
-      linked = { year: state.year, step: state.step };
-      app.hash.update();
-    }
+    if (commit) writeLink();
   }
 
   // Each key of a link opens the panel unless the link names another lens; a missing key is its default.
@@ -202,40 +204,31 @@ export function install(app) {
   app.hash.register(KEYS.year, linkFor("year", (v) => parseYear(v, -Infinity, Infinity)));
   app.hash.register(KEYS.step, linkFor("step", M.parseStep));
 
-  // --- play: one window a tick, from the next to the last (from the first at the end); no history entries ----------
+  // --- play: one window a step, from the next to the last (from the first at the end); no history entries ----------
+  // Input on the map does not stop it (a reader pans to follow the battles); the panel's own controls do. The toggle,
+  // the end and a hidden tab pause it and put the window in the URL; the first step comes after a wait, as the window
+  // shown is the first.
+  const player = makePlayer({
+    ms: () => TICK_MS[state.step], stopOnInput: false,
+    step: (year) => choose({ year }, false),
+    settle: writeLink,
+    sync: () => render(),
+  });
   function play() {
-    if (playing || !doc || state.step === M.ALL) return;
-    playing = true;
-    const list = wins[state.step];
-    if (M.indexOf(list, state.year) >= list.length - 1) choose({ year: list[0][0] }, false);
-    afterFrames();
-    render();
+    if (player.on || !doc || state.step === M.ALL) return;
+    const list = wins[state.step], last = list.length - 1;
+    if (M.indexOf(list, state.year) >= last) choose({ year: list[0][0] }, false);
+    let first = true;
+    player.start({
+      next: () => (first ? ((first = false), state.year) : list[Math.min(last, M.indexOf(list, state.year) + 1)][0]),
+      last: (year) => M.indexOf(list, year) >= last,
+    });
   }
+  /** Stop a play (`commit`: and put the window in the URL); whether it was playing. */
   function stop(commit = true) {
-    if (!playing) return false;
-    playing = false;
-    clearTimeout(timer);
-    cancelAnimationFrame(raf);
-    render();
-    if (commit) {
-      linked = { year: state.year, step: state.step };
-      app.hash.update();
-    }
+    if (!player.stop()) return false;
+    if (commit) writeLink();
     return true;
-  }
-  // Never queue a tick before the last frame is on screen: two animation frames after the repaint, then the wait.
-  function afterFrames() {
-    raf = requestAnimationFrame(() => (raf = requestAnimationFrame(() => (timer = setTimeout(tick, TICK_MS[state.step])))));
-  }
-  function tick() {
-    if (!playing) return;
-    const list = wins[state.step], i = M.indexOf(list, state.year);
-    choose({ year: list[Math.min(list.length - 1, i + 1)][0] }, false);
-    if (i + 1 >= list.length - 1) stop();
-    else afterFrames();
-  }
-  function onVisibility() {
-    if (document.hidden) stop();
   }
 
   // --- a battle on the map -----------------------------------------------------------------------------------------
@@ -266,8 +259,8 @@ export function install(app) {
       <input type="range" class="tl-slider" min="0" step="1" aria-label="${esc(t("batallas.slider"))}">
       <div class="tl-controls">
         <button type="button" class="tl-btn tl-prev">‹</button>
-        <button type="button" class="tl-btn tl-play" aria-pressed="false"></button>
         <button type="button" class="tl-btn tl-next">›</button>
+        ${playControl({ cls: "tl-btn" })}
       </div>
       ${panelKey()}
       <p class="tl-sum"></p>
@@ -281,7 +274,7 @@ export function install(app) {
       <p class="tl-note muted">${esc(t("batallas.source", { day: day(doc.retrieved) }))}</p>`;
     const q = (s) => dock.querySelector(s);
     el = { title: q(".lens-panel-head h2"), y: q(".tl-y"), svg: q(".tl-strip svg"), slider: q(".tl-slider"), prev: q(".tl-prev"),
-      next: q(".tl-next"), play: q(".tl-play"), sum: q(".tl-sum"), who: q("[data-who]"), whoP: q(".bt-who"), list: q(".bt-list"), strip: null };
+      next: q(".tl-next"), play: q("[data-playback]"), sum: q(".tl-sum"), who: q("[data-who]"), whoP: q(".bt-who"), list: q(".bt-list"), strip: null };
     el.slider.oninput = () => { stop(false); choose({ year: wins[state.step][+el.slider.value][0] }, false); };
     el.slider.onchange = () => choose({ year: wins[state.step][+el.slider.value][0] });
     el.svg.onclick = (e) => {
@@ -293,7 +286,7 @@ export function install(app) {
     };
     el.prev.onclick = () => { stop(false); step(-1); };
     el.next.onclick = () => { stop(false); step(1); };
-    el.play.onclick = () => (playing ? stop() : play());
+    bindPlayControl(dock, { toggle: () => (player.on ? stop() : play()) });
     dock.querySelectorAll("[data-step]").forEach((b) => (b.onclick = () => {
       stop(false);
       choose({ step: M.parseStep(b.dataset.step), year: M.keptYear(state.year, state.step, current()) });
@@ -363,10 +356,9 @@ export function install(app) {
       }
       el.prev.disabled = M.neighbour(list, state.year, -1) < 0;
       el.next.disabled = M.neighbour(list, state.year, 1) < 0;
-      el.play.setAttribute("aria-pressed", String(playing));
-      el.play.innerHTML = `<span aria-hidden="true">${playing ? "❚❚" : "▶"}</span> ${esc(playing ? t("batallas.pause") : t("batallas.play"))}`;
+      syncPlayControl(panel.dock, player.on, t("batallas.play"));
     }
-    el.sum.setAttribute("aria-live", playing ? "off" : "polite");
+    el.sum.setAttribute("aria-live", player.on ? "off" : "polite");
     const shown = M.list(P, w), approx = shown.filter((k) => doc.battles[k].approx).length;
     el.sum.textContent = t(all ? "batallas.summaryAll" : "batallas.summary", { n: shown.length, count: int(shown.length), window: windowIn(w, s), total: int(P.n) })
       + (approx && !all ? " " + t("batallas.approx", { n: approx, count: int(approx) }) : ""); // every age holds them whole

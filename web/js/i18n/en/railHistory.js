@@ -44,7 +44,6 @@ export default {
   "railHistory.year": "Year",
   "railHistory.valuetext": "{year}, {km} km of open track",
   "railHistory.play": "Play",
-  "railHistory.pause": "Pause",
   "railHistory.prev.year": "Previous year",
   "railHistory.next.year": "Next year",
   "railHistory.prev.decade": "Previous decade",

@@ -9,8 +9,8 @@
 //     EFFIS perimeter, dashed, and each detection up to the day on screen as a square of the 375 m pixel (at least
 //     MIN_PX), coloured on the picked fire's own days; older days dimmed, the day's own drawn last with an ACCENT
 //     edge. Culled to the view; not part of the cached map (A18, A26)
-//   mode "incendios" (app/lensPanel.js): the day slider, ◀ ▶, «whole fire» and play (one day a step, PLAY_MS,
-//     ../week.js's weekPlayer), the day's line and passes, the detections per day in the overlay's colours, EFFIS's
+//   mode "incendios" (app/lensPanel.js): the day slider, ◀ ▶, «whole fire» and play (one day a step, PLAY_MS at ×1,
+//     ../playback.js), the day's line and passes, the detections per day in the overlay's colours, EFFIS's
 //     dates, the list of fires (a click flies there), the rules and the credit
 //   URL hash: #lens=incendios_dia&incendio=203513&incendio_dia=2022-06-17; the largest fire and the whole fire are
 //     left out ("dia" is the sun lens's key)
@@ -22,14 +22,15 @@ import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
 import { esc, int } from "../../format.js";
 import { css, parseHex, rampColor } from "../../color.js";
-import { syncPlayButton, weekPainter, weekPlayer } from "../week.js";
+import { weekPainter } from "../week.js";
+import { bindPlayControl, player as makePlayer, playControl, syncPlayControl } from "../playback.js";
 import * as M from "./model.js";
 
 const FILE = "incendios_dia";
 const MODE = "incendios";
 const LENS_ID = "incendios_dia";
 const KEYS = { fire: "incendio", day: "incendio_dia" };
-const PLAY_MS = 900;
+const PLAY_MS = 900; // one day a step while play runs at ×1
 const PIXEL_KM = 0.375; // VIIRS I-band pixel at nadir
 // The camera stops at 6 css px per km (camera.js maxScale), where a 375 m pixel is 2.25 px: a square is drawn at
 // least MIN_PX wide so it can be seen, a little larger than its pixel at the closest zoom.
@@ -263,11 +264,13 @@ export function install(app) {
   });
 
   // --- play: one day a step, from the day after this one to the last (from day 1 at the end or on the whole fire) --
-  const player = weekPlayer({ ms: PLAY_MS, step: (d) => choose({ day: d }, { keepPlay: true, hash: false }),
+  // Any input outside the play control stops it where it is; stopping it puts the day shown in the URL.
+  const player = makePlayer({ ms: PLAY_MS, step: (d) => choose({ day: d }, { keepPlay: true, hash: false }),
     sync: (on) => {
-      syncPlayButton(panel.dock, on, { play: t("incendios.play"), stop: t("incendios.stop") });
+      syncPlay();
       if (!on && doc && state) app.hash.update();
     } });
+  const syncPlay = () => syncPlayControl(panel.dock, player.on, t("incendios.play"));
   function start() {
     if (!doc || !state) return;
     const order = M.playOrder(fire(), state.day);
@@ -289,7 +292,7 @@ export function install(app) {
         <button type="button" class="icon-btn" data-step="-1" aria-label="${esc(t("incendios.prev"))}" title="${esc(t("incendios.prev"))}">◀</button>
         <button type="button" class="icon-btn" data-step="1" aria-label="${esc(t("incendios.next"))}" title="${esc(t("incendios.next"))}">▶</button>
         <button type="button" class="wk-btn" data-whole aria-pressed="false">${esc(t("incendios.whole"))}</button>
-        <button type="button" class="wk-btn" data-play aria-pressed="false" title="${esc(t("incendios.playTitle"))}"></button>
+        ${playControl({ cls: "wk-btn", title: t("incendios.playTitle") })}
         <button type="button" class="wk-btn" data-fly>${esc(t("incendios.fly"))}</button>
       </div></div>
       ${panelKey()}
@@ -311,7 +314,7 @@ export function install(app) {
     dock.querySelectorAll("[data-step]").forEach((b) => (b.onclick = () =>
       choose({ day: state.day == null ? fire().days.length - 1 : state.day + +b.dataset.step })));
     q("[data-whole]").onclick = () => choose({ day: null });
-    q("[data-play]").onclick = () => (player.on ? player.stop() : start());
+    bindPlayControl(dock, { toggle: () => (player.on ? player.stop() : start()) });
     q("[data-fly]").onclick = fly;
     q("[data-fires]").onclick = (e) => {
       const b = e.target.closest?.("[data-fire]");
@@ -328,7 +331,7 @@ export function install(app) {
     };
     el.rules.textContent = ["point", "perimeter", "window", "end", "days", "passes", "select", "merge"].map((k) => doc.rules[k]).join(" ");
     el.credit.textContent = doc.rules.credit;
-    syncPlayButton(dock, player.on, { play: t("incendios.play"), stop: t("incendios.stop") });
+    syncPlay();
   }
 
   function chartSvg(f) {
