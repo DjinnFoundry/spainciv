@@ -990,3 +990,51 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 .gm-bands { margin: -2px 0 8px; font-size: 12px; }
 .gm-mode-note { margin: 4px 0 6px; font-size: 12px; }
 .gm-buttons .btn[aria-busy="true"] { cursor: progress; }
+
+/* ¿Dónde te mudarías? (web/js/ext/mudarte): criteria with direction and importance (the climate's .cl-opt buttons),
+   then the ranking; each row wraps under 400 px so a phone never scrolls sideways */
+.mu-crits, .mu-list, .mu-vals, .mu-rules { list-style: none; margin: 0; padding: 0; }
+.mu-crit {
+  display: grid; grid-template-columns: 7.5em minmax(0, 1fr); grid-template-areas: "name dir" "name ws"; gap: 3px 6px;
+  align-items: center; padding: 4px 0; border-bottom: 1px solid rgba(201,164,92,.14);
+}
+.mu-cname { grid-area: name; overflow-wrap: anywhere; }
+/* The direction is a switch: a pill with the flip glyph at its end and a hover, so it does not read as a text box. */
+.mu-dir {
+  grid-area: dir; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 32px;
+  text-align: left; border-radius: 16px; cursor: pointer;
+}
+.mu-dir:hover { border-color: var(--gold); }
+.mu-dir-flip { color: var(--gold); font-size: 1.05em; }
+.mu-ws { grid-area: ws; display: grid; grid-template-columns: auto repeat(3, minmax(32px, 1fr)); gap: 3px; }
+.mu-w { min-height: 32px; min-width: 32px; padding: 2px 6px; }
+.mu-status { margin: 10px 0 4px; color: var(--gold-bright); }
+.mu-row { padding: 4px 0 6px; border-bottom: 1px solid rgba(201,164,92,.18); }
+.mu-row.on { background: rgba(90,74,36,.3); }
+.mu-go {
+  display: grid; grid-template-columns: 3.2em minmax(0, 1fr) auto; gap: 6px; align-items: baseline; width: 100%;
+  min-height: 32px; padding: 4px 6px; text-align: left; background: none; color: inherit; font: inherit; border: none; cursor: pointer;
+}
+.mu-go:hover, .mu-go:focus-visible { background: rgba(90,74,36,.3); }
+.mu-rank, .mu-score { font-variant-numeric: tabular-nums; }
+.mu-name { font-weight: 600; overflow-wrap: anywhere; }
+.mu-score { color: var(--gold-bright); }
+.mu-v { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 56px; gap: 0 6px; align-items: center; padding: 1px 6px; font-size: 12px; }
+.mu-vname { color: var(--ink-dim); overflow-wrap: anywhere; }
+.mu-vval { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.mu-pbar { height: 5px; background: rgba(0,0,0,.35); border-radius: 2px; overflow: hidden; }
+.mu-pbar i { display: block; height: 100%; background: var(--gold-bright); border-radius: 2px; }
+.mu-detail { grid-column: 2 / -1; font-size: 11px; overflow-wrap: anywhere; }
+.mu-open {
+  min-height: 32px; margin: 2px 0 0 6px; padding: 2px 6px; background: none; border: none; color: var(--gold-bright);
+  font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer;
+}
+.mu-all { width: 100%; min-height: 32px; margin: 6px 0; }
+.mu-details { margin: 8px 0; font-size: 12px; }
+.mu-details summary { min-height: 32px; display: flex; align-items: center; cursor: pointer; color: var(--gold-bright); }
+.mu-rules li { margin: 0 0 6px; overflow-wrap: anywhere; }
+@media (max-width: 400px) {
+  .mu-crit { grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "dir" "ws"; }
+  .mu-v { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .mu-pbar, .mu-detail { grid-column: 1 / -1; }
+}

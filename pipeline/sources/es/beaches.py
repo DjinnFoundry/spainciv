@@ -34,7 +34,7 @@ class BanderaAzul(Source):
         license="© ADEAC; the list of awarded beaches is cited as published",
         description=f"Every Spanish beach awarded the Blue Flag for {SEASON}, by municipality, as ADEAC lists them in "
         "its PDF (read into pipeline/sources/es/data/bandera_azul_2026.csv; the count per community matches ADEAC's).",
-        used_for=["Blue Flag beaches lens"],
+        used_for=["Blue Flag beaches lens", "«Where would you move?» panel"],
     )
 
     def fetch(self, force=False):

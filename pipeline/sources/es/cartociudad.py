@@ -145,7 +145,7 @@ class CartoCiudadSalud(Source):
         "from its address (CartoCiudad geocoder, each answer checked against the municipality), and the car route "
         "from each municipality's capital to its nearest destinations over the IGN road network (CartoCiudad router: "
         "metres and seconds, without traffic). Trimmed answers, one line per request. No ferries.",
-        used_for=["Hospital and Urgent care lenses: minutes by car"],
+        used_for=["Hospital and Urgent care lenses: minutes by car", "«Where would you move?» panel"],
     )
 
     def __init__(self):

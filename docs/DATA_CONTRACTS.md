@@ -295,7 +295,8 @@ the legend's ticks; `per` (a `usd` or `eur` lens) writes the money value per tha
 the unit line says it); `bounded: true` says the domain is the value's natural range, so the legend's end ticks and band
 the legend's ticks (an `int` lens's ticks also go without it); `max_decimals` writes a `float` value with the decimals
 it has, up to that many ("32", "9,4", "0,29"); `unit_one` is an `int` lens's unit after exactly 1 ("1 día"); `bounded: true` says the domain is the value's natural range, so the legend's end ticks and band
-hint carry no ≤/≥.
+hint carry no ≤/≥. `compare: false` (a lens built in the browser whose values score places, not hexes: «¿Dónde te
+mudarías?») leaves out the legend's histogram of hexes and the comparative legend's lines and ticks (`ext/compare`).
 
 **Reaching a lens's details** (optional keys, any lens; the US sets none): `also_sources`, more ids of sources.json
 the legend's source line names after `source`'s (`check` validates them); `touch_details: true`, on a touch screen the
@@ -1632,6 +1633,26 @@ The interim `aemet_avisos.json` (`pipeline/sources/es/aemet_avisos.py`): `{"firs
 {code: {"name", "coastal", "polygons": [[[lon, lat], …], …]}}, "phenomena": {code: Spanish name from the CAP files}, "days":
 {code: {phenomenon: {"o": [day ordinals], "r": [day ordinals]}}}}`, the ordinals of Python's `date.toordinal()`.
 
+### mudarte.json (lazy, Spain)
+
+`pipeline/build/spain_mudarte.py`; read by «¿Dónde te mudarías?» (`web/js/ext/mudarte`) the first time it opens:
+`{"version": 1, "cities": [cities.json ids, same order], "groups": [{"id", "name": Text}], "criteria": [{"id": [a-z]+,
+"group", "name": Text, "more": Text, "less": Text, "dir": "more" | "less" (the default direction), "format": "eur" |
+"int" | "float" | "pct" | "duration" | "years", "unit": Text, "unit_one"?: Text, "decimals"?: n, "per"?: Text,
+"source", "also_sources"?: [ids], "vintage"?: Text, "rule": Text, and exactly one of "field": a cities.json field |
+"lens": a lenses.json lens, read at each area's `cell` | "values": [number | null] × 86; "detail"?: [Text | str | null]
+× 86, "null_rank"?: "high", "null_text"?: Text}], "excluded": [Text]}`. `field` and `lens` criteria copy nothing: the
+browser reads `app.data.cities` and the lens's values, and a `field` criterion's vintage is `nation.json`
+`field_vintages[field]` (the Padrón's `vintage` for `population`). "more" and "less" are the phrases for higher and
+lower values. With `null_rank: "high"` (the train) a null counts above every value, all nulls tied, and `null_text`
+says so on screen. Spain's file has no `lens` criterion: the climate and the sun are `values`, footprint means
+weighted by the `developed` lens. `excluded` lists what the panel leaves out and why, with counts worked out from
+aire.json, lenses.json, clima.json and the bars of OpenStreetMap (E250). The overlay `mudarte.en.json` holds the English texts. `check(web_dir)` fails when
+the ids differ from cities.json, a criterion has not exactly one of field/lens/values or names one that does not exist,
+a `values` or `detail` list is not 86 long, a value is not a finite number, an id, group, format, `dir` or `null_rank`
+is invalid, a source is not in sources.json, or a criterion lacks a value for some area (the train, for fewer than 70);
+a missing file is a NOTE.
+
 ## unciv.json (Spain)
 
 Not loaded by the map: `pipeline/play.py` makes the Unciv downloads and pages from it (docs/SPAIN.md, "Unciv").
@@ -1754,6 +1775,12 @@ opens the latest, and closing the panel puts the latest back; the rules are in `
 after `aire_o3` (or `embalses`, or `wildfires`), mode `avisos`, hash keys `avisos_anio`, `fenomeno` and `nivel`, e.g.
 `#lens=avisos&avisos_anio=2024&fenomeno=lluvias&nivel=rojo`, each left out at its default (the file's
 `default_year`, `todos`, `naranja`); a value the file does not have is ignored; the rules are in `ext/avisos/model.js`).
+`mudarte` («¿Dónde te mudarías?», only where the data has `mudarte.json`: lens `mudarte` after `urgent_care`, its values
+the score of each area on its footprint (an area's own hex over a neighbour's footprint), mode `mudarte`, hash key
+`mudarte` with one token per chosen criterion, `<id>`, `-` for «less», and the weight 1-3, joined by `.` in the file's
+order, e.g. `#lens=mudarte&mudarte=invierno2.alquiler-3`; unknown ids, bad tokens and repeated ids are dropped and the
+link rewritten; `mudarte=` alone opens the panel; the key is written only while the panel is open and something is
+chosen; the scoring is in `ext/mudarte/model.js`).
 `app/flyToCells.js` is the helper the fiesta calendar, the timeline and a lens's `fly_to` list use: highlight some hexes and fit them in
 the view.
 that is not a year, opens at `timeline.until`; the year rules are in `ext/timeline/lifespan.js`) and `novedades`

@@ -190,6 +190,19 @@ open-air farmland, pasture included, the same figure on every hex of the comarca
 irrigation under greenhouse, so the tooltip gives a comarca's greenhouse hectares apart. The land advisor's "Cultivos de España" section (A48)
 draws the census hectares of each group, and the daily game's second clue names the hex's crop on the map, the modelled one (E153).
 
+## ¿Dónde te mudarías?
+
+A lens with a panel (`web/js/ext/mudarte`, `pipeline/build/spain_mudarte.py`, DECISIONS A84, E250) that orders the 86
+AUDES large urban areas by what the visitor weighs: 14 criteria in five groups, each with a direction and an importance
+from 0 to 3. Each area's score is the mean of its percentiles among the 86, weighted by importance; nothing chosen is
+stored or counted. It uses no source of its own: the climate and sun are means over the area's footprint weighted by
+each hex's urbanised land (CORINE), so the Canaries' coast counts and not the mountain above it; the train is the
+Hours to Madrid by train lens at the area's hex (train plus a straight-line way to the station, a map convention),
+never from a station across the sea, and 0 for the Madrid area; rent, income, unemployment and size are the area's
+card figures; the hospital and mean age are means of the member municipalities weighted by their Padrón residents;
+higher education is pooled over the members; the State's tourist-interest fiestas and the Blue Flag beaches are
+counted in the members. Bars are left out: OpenStreetMap's coverage varies too much between areas. Rebuild with `build spain_mudarte --country es`.
+
 ## Publishing
 
 `uv run python -m pipeline package --country es` writes `spainciv.zip` and `dist/spainciv/`, the static site for

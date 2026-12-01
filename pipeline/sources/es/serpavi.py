@@ -64,7 +64,7 @@ class Serpavi(Source):
         "number of rented dwellings and the median monthly rent of the whole dwelling, for flats and houses separately, "
         "by province and municipality. Municipalities with too few leases have no figure. The Basque Country and "
         "Navarre (own tax regimes) have fewer years.",
-        used_for=["Monthly rent of cities, provinces and Spain", "Rent ÷ income"],
+        used_for=["Monthly rent of cities, provinces and Spain", "Rent ÷ income", "«Where would you move?» panel"],
     )
 
     def fetch(self, force=False):

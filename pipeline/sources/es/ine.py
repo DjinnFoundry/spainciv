@@ -76,7 +76,8 @@ class InePadron(IneTable):
         license=LICENSE,
         description="Residents of every municipality on 1 January of each year since 1996, from the yearly revision of "
         "the municipal registers (Padrón). Provinces and Spain are the sums of their municipalities.",
-        used_for=["Population", "City size", "Population growth", "Density lens", "What's new"],
+        used_for=["Population", "City size", "Population growth", "Density lens", "What's new",
+                  "«Where would you move?» panel"],
     )
     TABLE = 29005
 
@@ -200,7 +201,7 @@ class IneAdrh(IneTable):
         "the wage share lens. Small municipalities can be missing (statistical confidentiality); they stay without "
         "data.",
         used_for=["Income lens", "Household income of cities, provinces and Spain", "Rent ÷ income",
-                  "Wage share lens: each municipality's gross income"],
+                  "Wage share lens: each municipality's gross income", "«Where would you move?» panel"],
     )
     TABLE = 30824
     INDICATORS = {"Renta neta media por persona": "net_per_person", "Renta neta media por hogar": "net_per_household",
@@ -289,7 +290,7 @@ class IneCensoActividad(CensoSecciones):
         "from administrative registers (Padrón, labour, tax, education). The map's unemployment rate is unemployed ÷ "
         "(employed + unemployed), counted where people live, like the US map's ACS rate. It is neither the EPA (Labour "
         "Force Survey) rate nor SEPE's registered unemployment, which is a count of job seekers with no denominator.",
-        used_for=["Unemployment rate of cities, provinces and Spain"],
+        used_for=["Unemployment rate of cities, provinces and Spain", "«Where would you move?» panel"],
     )
     TABLE = 66594
     CATEGORIES = {"Ocupado/a": "employed", "Parado/a": "unemployed"}

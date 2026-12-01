@@ -327,8 +327,10 @@ class SpanishDataTest(unittest.TestCase):
              "places_from"}  # a lens's data file of tooltip lines (hacienda_municipios)
     # (file, key) whose values are codes in that file only: unciv.json's fire-season tile classes, Unciv's filters.
     # the future climate's agreement hatch (base64 bitsets, where "of" or "and" turn up);
-    # aire.json: a station's area, rural subarea and method, which the browser names (web/js/i18n/*/aire.js).
-    FILE_CODES = {("unciv.json", "class"), ("aire.json", "area"), ("aire.json", "rural"), ("aire.json", "method")} | {(f"{CLIMA_FUTURO}_{c}.json", "hatch") for c in CLIMA_COMBOS}
+    # aire.json: a station's area, rural subarea and method, which the browser names (web/js/i18n/*/aire.js);
+    # mudarte.json: the cities.json field or lenses.json lens a criterion reads.
+    FILE_CODES = {("unciv.json", "class"), ("aire.json", "area"), ("aire.json", "rural"), ("aire.json", "method"),
+                  ("mudarte.json", "field"), ("mudarte.json", "lens")} | {(f"{CLIMA_FUTURO}_{c}.json", "hatch") for c in CLIMA_COMBOS}
     CODE_VALUES = {"workers", "usd", "eur"}  # nation.json yields[].unit
     # (file, key) whose values are people's names as Wikidata writes them: some have only an English label ("Mark of
     # Toledo") and some surnames are English words ("Eva Forest").
@@ -461,6 +463,7 @@ class EnglishDataTest(unittest.TestCase):
         *(("elecciones.json", f".elections[].coverage.{k}[].name") for k in ("merged", "left_out", "no_result", "over_census")),
         ("elecciones.json", ".elections[].coverage.merged[].names[]"),
         ("avisos.json", ".zones[].name"),  # AEMET's warning zones as its CAP files name them ("Costa - Litoral cántabro")
+        ("mudarte.json", ".criteria[].detail[]"),  # an area's station and fiestas, as transit.json and fiestas.json name them
     }
     # (file, path) → the parts of its strings that are names: an urban area's AUDES name before "urban area"; in a
     # resource's detail, the plant it names ("including … (") and the company and municipality of a mine.
