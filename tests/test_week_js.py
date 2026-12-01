@@ -1,5 +1,6 @@
 """The week control the reservoirs and COVID-19 panels share (web/js/ext/week.js): a URL value as a week, the slider's
-keys, the year select, the throttled repaint and the play stepper. The week helpers of embalses/series.js are the same
+keys, the year select, the throttled repaint and the controls (the play stepper is playback.js's,
+tests/test_playback_js.py). The week helpers of embalses/series.js are the same
 functions. Run with node; skipped without it."""
 
 import json
@@ -89,35 +90,14 @@ class PaintTest(unittest.TestCase):
 
 
 @unittest.skipUnless(NODE, "node is not installed")
-class PlayTest(unittest.TestCase):
-    def test_play_steps_to_the_end_and_stops_after_the_last(self):
-        got = run("""
-            const seen = [], states = [];
-            let i = 178;
-            const p = W.weekPlayer({ ms: 5, step: (j) => { seen.push(j); i = j; }, sync: (on) => states.push(on) });
-            p.start({ next: () => (i < 181 ? i + 1 : null), last: (j) => j === 181 });
-            await sleep(60);
-            out({ seen, states, on: p.on, listening: listeners.keydown.size });""")
-        self.assertEqual(got, {"seen": [179, 180, 181], "states": [True, False], "on": False, "listening": 0})
-
-    def test_any_input_but_the_button_stops_it_and_ready_delays_it(self):
-        got = run("""
-            const seen = [];
-            let go;
-            const p = W.weekPlayer({ ms: 5, step: (j) => seen.push(j) });
-            let k = 0;
-            p.start({ next: () => k++, ready: new Promise((r) => (go = r)) });
-            await sleep(20);
-            const before = seen.length;
-            go();
-            await sleep(12);
-            [...listeners.pointerdown].forEach((f) => f({ target: { closest: (s) => (s === '[data-play]' ? {} : null) } }));
-            const kept = p.on;
-            [...listeners.keydown].forEach((f) => f({ target: { closest: () => null } }));
-            const n = seen.length;
-            await sleep(20);
-            out({ before, kept, stopped: !p.on, still: seen.length === n, ran: n > 0 });""")
-        self.assertEqual(got, {"before": 0, "kept": True, "stopped": True, "still": True, "ran": True})
+class ControlsTest(unittest.TestCase):
+    def test_the_controls_carry_the_shared_play_control(self):
+        got = run("""const { setCountry } = await import('./web/js/app/country.js');
+            setCountry({ country: { id: 'es', lang: 'es', locale: 'es-ES' } }, null);
+            out(W.weekControls({ slider: 's', prev: 'p', next: 'n', year: 'y', playTitle: 'La misma semana' }, mondays));""")
+        self.assertIn("data-playback", got)
+        self.assertIn('data-speed="4"', got)
+        self.assertIn('data-play aria-pressed="false" title="La misma semana"', got)
 
 
 @unittest.skipUnless(NODE, "node is not installed")
