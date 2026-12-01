@@ -16,7 +16,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   que la nota es una convención del mapa y no un consejo, cómo se mide cada criterio y qué queda fuera y por qué (aire,
   esperanza de vida, delitos, banda ancha, bares…). Nada de lo que se elige se guarda. Enlace:
   `#lens=mudarte&mudarte=invierno2.alquiler-3.tren-1`. Sin fuentes nuevas; no entra en el juego diario ni en Unciv
-  (A82, E245).
+  (A84, E250).
 - Lente **Avisos naranja y rojo** (grupo de riesgos, detrás de las del aire): los días de cada año en que AEMET tenía
   en vigor un aviso naranja o rojo para cada una de sus 182 zonas de avisos, desde el 18 de junio de 2018 hasta el 29
   de noviembre de 2026, del archivo de avisos CAP de AEMET OpenData. Manda siempre el último boletín, así que un aviso

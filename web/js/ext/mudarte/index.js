@@ -1,5 +1,5 @@
 // «¿Dónde te mudarías?» / «Where would you move?»: the 86 large urban areas ordered by what the visitor says matters,
-// on a map whose data has mudarte.json (Spain; DECISIONS A82, E245).
+// on a map whose data has mudarte.json (Spain; DECISIONS A84, E250).
 //
 //   lens "mudarte" in the life group, after urgent care: each area's footprint takes its score out of 100; every other
 //     hex is null. Its tooltip names the area, its rank and its score.

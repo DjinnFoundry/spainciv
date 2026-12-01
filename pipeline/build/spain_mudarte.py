@@ -1,4 +1,4 @@
-"""mudarte.json: the criteria of the «¿Dónde te mudarías?» panel (web/js/ext/mudarte; DECISIONS A82, E245), one value per
+"""mudarte.json: the criteria of the «¿Dónde te mudarías?» panel (web/js/ext/mudarte; DECISIONS A84, E250), one value per
 large urban area (cities.json, same order) for each of 14 criteria the visitor can weigh.
 
 * **A criterion** names where its values are: a field of cities.json (`field`), a lens of lenses.json read at the

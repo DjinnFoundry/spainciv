@@ -192,7 +192,7 @@ draws the census hectares of each group, and the daily game's second clue names 
 
 ## ¿Dónde te mudarías?
 
-A lens with a panel (`web/js/ext/mudarte`, `pipeline/build/spain_mudarte.py`, DECISIONS A82, E245) that orders the 86
+A lens with a panel (`web/js/ext/mudarte`, `pipeline/build/spain_mudarte.py`, DECISIONS A84, E250) that orders the 86
 AUDES large urban areas by what the visitor weighs: 14 criteria in five groups, each with a direction and an importance
 from 0 to 3. Each area's score is the mean of its percentiles among the 86, weighted by importance; nothing chosen is
 stored or counted. It uses no source of its own: the climate and sun are means over the area's footprint weighted by
