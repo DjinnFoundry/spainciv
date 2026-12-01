@@ -13,7 +13,7 @@ What is data and what is convention (DECISIONS E95):
   CHECK_TURNS turns with 1 - (1 - P)^CHECK_TURNS; brigades cost COSTS gold by era; letting it burn costs PENALTY_PCT %
   production for PENALTY_TURNS turns. Land outside Spain has no EFFIS data and counts with Spain's rates for its class.
 
-After the fire (DECISIONS E256): each fire choice makes AFTERMATH due the next turn, which offers replanting for
+After the fire (DECISIONS E263): each fire choice makes AFTERMATH due the next turn, which offers replanting for
 timber, replanting to protect the soil (both REPLANT_COSTS gold by era, one planting pending at a time) or letting
 the land regrow; a planting brings FOREST REPLANT_TURNS turns later, timber for TIMBER_RETURN times its cost or
 PROTECTIVE_HAPPINESS happiness in every city for FOREST_TURNS turns. Data (aftermath): over the seasons both EFFIS and

@@ -1659,7 +1659,7 @@ the cattle tiles those comarcas got, placed after every other resource on the ti
 or not), `Land` (any other). The bands, brigade costs and the penalty are not stored: the module's constants and the
 weights give them when the mod is packaged. The numbers above are those of the current cache.
 
-`summary.fire_aftermath` (`spain_unciv_fire.aftermath`, DECISIONS E256), over the years both EFFIS and
+`summary.fire_aftermath` (`spain_unciv_fire.aftermath`, DECISIONS E263), over the years both EFFIS and
 `miteco_repoblaciones` cover:
 
 ```
@@ -1677,7 +1677,7 @@ weights give them when the mod is packaged. The numbers above are those of the c
            "enjoy", "pedia"}}
 ```
 
-`summary.fiesta_chain` (`spain_unciv_fiestas.chain`, DECISIONS E255):
+`summary.fiesta_chain` (`spain_unciv_fiestas.chain`, DECISIONS E262):
 
 ```
 {"regional": 1162, "communities": 15, "without": ["balears", "euskadi", "ceuta", "melilla"],
@@ -1693,10 +1693,10 @@ weights give them when the mod is packaged. The numbers above are those of the c
 Both are computed from interim on every build; the numbers above are those of the current cache. The chances by city
 count, delays and culture are the modules' constants; a State application's gold follows from `success_pct`
 (`spain_unciv_fiestas.costs`). The mod's `TileResources.json` adds six hidden stockpiles
-(DECISIONS A86): `Fire aftermath due`, `Replanting due`, `Replanting kind`, `Fiesta rung`, `Fiesta rung since`,
+(DECISIONS A89): `Fire aftermath due`, `Replanting due`, `Replanting kind`, `Fiesta rung`, `Fiesta rung since`,
 `Fiesta ruling due`.
 
-Interim `miteco_repoblaciones` (DECISIONS F106): `{"updated": "2025-07-10", "years": {"2016": {"protective_ha",
+Interim `miteco_repoblaciones` (DECISIONS F109): `{"updated": "2025-07-10", "years": {"2016": {"protective_ha",
 "productive_ha", "farmland_ha", "total_ha", "replacement_ha", "unreported": [INE community codes], "no_total": [INE
 community codes], "notes": [the sheet's notes], "rows_minus_total"?: {column: ha}}}}`, 2005-2022, the TOTAL row's figures (None for no figure; `farmland_ha` is None before 2014);
 `rows_minus_total` only in the years of `EXPLAINED`. Interim `fiestas_interes_turistico` also has `promotions`:

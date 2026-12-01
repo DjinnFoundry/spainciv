@@ -5,7 +5,7 @@ A feature module offers `events(summary)`, `global_uniques(summary)`, `pedia(sum
 `TEXT_KEYS` (the keys of unciv.json's summary whose texts go to the translations); pipeline/play.py's EVENT_FEATURES
 lists the modules and writes the files from them.
 
-Event chains keep their state in hidden stockpiled resources (DECISIONS A86), checked against Unciv 5.0.1's source:
+Event chains keep their state in hidden stockpiled resources (DECISIONS A89), checked against Unciv 5.0.1's source:
 * a choice writes one with `Set [resource] to [countable]` (OneTimeSetStockpile; the countable may be an expression
   such as `[turns] + 1`), and conditions read it as a countable (the TileResources countable: the civilization's
   stockpile, also from a city's Global unique, since the resource is not city-wide);

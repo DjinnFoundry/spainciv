@@ -15,8 +15,8 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   listas de hoy; cada solicitud cuesta su probabilidad de éxito por la cultura que añade por el precio de la
   autonómica. Cada peldaño da cultura en la capital. jugar.html y play.html explican qué es dato y qué convención.
   Nueva fuente `miteco_repoblaciones` en el Almanaque, con su fecha de actualización; `fiestas_interes_turistico`
-  guarda las ocho promociones con sus dos años. Probado en Unciv 5.0.1 (A86,
-  E255, E256, F106).
+  guarda las ocho promociones con sus dos años. Probado en Unciv 5.0.1 (A89,
+  E262, E263, F109).
 - Lente **Avisos naranja y rojo** (grupo de riesgos, detrás de las del aire): los días de cada año en que AEMET tenía
   en vigor un aviso naranja o rojo para cada una de sus 182 zonas de avisos, desde el 18 de junio de 2018 hasta el 29
   de noviembre de 2026, del archivo de avisos CAP de AEMET OpenData. Manda siempre el último boletín, así que un aviso

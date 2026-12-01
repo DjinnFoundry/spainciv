@@ -8,7 +8,7 @@ The rules (Orden ICT/851/2019): a fiesta may ask for the national declaration on
 international one once its national one is five years old (art. 5), with 10 reports in media of other countries
 (art. 7); the Ministry rules within three months (art. 12).
 
-What is data and what is convention (DECISIONS E255):
+What is data and what is convention (DECISIONS E262):
 * Data: the regional declarations of the communities (fiestas_autonomicas: 1,162 fiestas in 929 of SIANE's 8,132
   municipalities; four communities declare none), those that also hold a State declaration (120), the State's lists
   (fiestas_interes_turistico: 164 national, 90 international) and the promotions they date (6 to 25 years).
