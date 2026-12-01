@@ -16,10 +16,12 @@ from pipeline.core.geo import (
     R_EARTH_KM,
     Shape,
     flat_km,
+    polygon_cells,
     row_crossings,
     segment_distance,
     spread_mean,
 )
+from pipeline.core.hexgrid import HexGrid
 from pipeline.core.names import name_key
 
 # Values from the original usaciv code (tag upstream-2026-11-26) with the shipped world's projection.
@@ -185,6 +187,42 @@ class PlanarTest(unittest.TestCase):
         half = row_crossings(self.SQUARE_WITH_HOLE, 2.0, 0.5)  # rows at y = 1, 3, …, 9
         self.assertEqual(sorted(half), [0, 1, 2, 3, 4])
         self.assertEqual(half[2], [0, 4, 6, 10])
+
+    def test_polygon_cells_keeps_the_area_and_leaves_holes_out(self):
+        grid = HexGrid(radius=10.0, cols=2, rows=1)  # cell centres at x = 0 and 17.32; the edge between them at 8.66
+
+        def box(x0, x1, y0=-1.0, y1=1.0):
+            return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+        whole = polygon_cells([box(5.0, 12.0)], 7.0, grid, 0.1)
+        self.assertAlmostEqual(sum(whole.values()), 7.0)
+        self.assertAlmostEqual(whole[0], 3.66, delta=0.11)  # one 0.1 column of samples
+        # A 2 km² hole in the first cell's part: 7.32 - 2 km² there, 6.68 km² in the second.
+        holed = polygon_cells([box(5.0, 12.0), box(6.0, 8.0, -0.5, 0.5)], 12.0, grid, 0.1)
+        self.assertAlmostEqual(sum(holed.values()), 12.0)
+        self.assertAlmostEqual(holed[0], 5.32, delta=0.21)
+        self.assertAlmostEqual(holed[1], 6.68, delta=0.21)
+
+    def test_polygon_cells_puts_a_ring_smaller_than_a_sample_at_its_centroid(self):
+        grid = HexGrid(radius=10.0, cols=2, rows=1)
+        tiny = [(16.0, 0.0), (16.05, 0.0), (16.05, 0.05), (16.0, 0.05)]
+        self.assertEqual(polygon_cells([tiny], 1.0, grid, 0.2), {1: 1.0})
+        # Beside a sampled ring, the tiny one keeps its own area's share: 0.0025 of the 4.0025 km² drawn.
+        big = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)]
+        both = polygon_cells([big, tiny], 4.0025, grid, 0.2)
+        self.assertAlmostEqual(both[0], 4.0)
+        self.assertAlmostEqual(both[1], 0.0025)
+        # A tiny hole subtracts its area from its centroid's cell (the samples around it counted it as inside).
+        hole = [(-0.05, -0.05), (0.03, -0.05), (0.03, 0.03), (-0.05, 0.03)]
+        self.assertAlmostEqual(polygon_cells([big, hole], 4.0, grid, 0.2)[0], 4.0)
+
+    def test_polygon_cells_splits_a_multi_ring_feature_by_area(self):
+        grid = HexGrid(radius=10.0, cols=2, rows=1)
+        left = [(-2.0, -1.0), (2.0, -1.0), (2.0, 1.0), (-2.0, 1.0)]  # 8 km² in cell 0
+        right = [(16.0, -1.0), (18.0, -1.0), (18.0, 1.0), (16.0, 1.0)]  # 4 km² in cell 1
+        out = polygon_cells([left, right], 12.0, grid, 0.25)
+        self.assertAlmostEqual(out[0], 8.0)
+        self.assertAlmostEqual(out[1], 4.0)
 
     def test_shape_distance(self):
         s = Shape(self.SQUARE_WITH_HOLE)
