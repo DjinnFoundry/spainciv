@@ -50,7 +50,13 @@ class WikidataMaravillasTest(unittest.TestCase):
         statements = {s for s in statements if s[0] != "PreferredRank"}
         self.assertEqual(wm.best_inception(statements), {"year": 1400, "precision": 9})
         self.assertIsNone(wm.best_inception({("DeprecatedRank", "1000-01-01T00:00:00Z", 9)}))
-        self.assertEqual(wm.year("-0100-01-01T00:00:00Z"), -100)
+
+    def test_years_before_the_common_era_are_astronomical_in_the_query_service(self):
+        self.assertEqual(wm.year("+1882-03-19T00:00:00Z"), 1882)
+        self.assertEqual(wm.year("+0001-01-01T00:00:00Z"), 1)
+        self.assertEqual(wm.year("+0000-01-01T00:00:00Z"), -1)  # 1 BC
+        self.assertEqual(wm.year("-0099-01-01T00:00:00Z"), -100)  # 100 BC
+        self.assertEqual(wm.year("-0500-01-01T00:00:00Z"), -501)
 
     def test_process_needs_every_item(self):
         with mock.patch.object(wm.WikidataMaravillas, "raw_dir", FIXTURE), \

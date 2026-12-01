@@ -37,9 +37,11 @@ RANKS = ("PreferredRank", "NormalRank")  # best first; DeprecatedRank never coun
 
 
 def year(timestamp: str) -> int:
-    """The year of a Wikidata time value ('+1882-03-19T00:00:00Z' → 1882, '-0100-…' → -100)."""
-    sign = -1 if timestamp.startswith("-") else 1
-    return sign * int(timestamp.lstrip("+-").split("-", 1)[0])
+    """The year of a Wikidata time value in historical numbering, -100 for 100 BC ('+1882-03-19T00:00:00Z' → 1882).
+    The query service writes xsd:dateTime in XSD 1.1's astronomical numbering, with +0000 for 1 BC and -0099 for
+    100 BC (mediawiki.org/wiki/Wikibase/Indexing/RDF_Dump_Format, "Time"), so a year up to 0 is one year earlier."""
+    y = int(timestamp.lstrip("+-").split("-", 1)[0]) * (-1 if timestamp.startswith("-") else 1)
+    return y if y > 0 else y - 1
 
 
 def best_inception(statements: set[tuple[str, str, int]]) -> dict | None:
