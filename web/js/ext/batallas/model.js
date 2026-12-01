@@ -5,10 +5,9 @@
 // the file; the year words come from the timeline's lifespan.js.
 import { century, historical } from "../timeline/lifespan.js";
 
-export const STEPS = [10, 100, "todas"]; // decade, century, every age
-export const ALL = "todas";
+export const ALL = "todas"; // the step of every age (the others are 10 and 100 years)
 
-/** The battles in typed arrays, in file order (date order: by first year, then sitelinks): from, to, cell. */
+/** The battles in typed arrays, in file order (date order: by first day, then sitelinks): from, to, cell. */
 export function pack(battles) {
   const n = battles.length;
   const P = { n, from: new Int32Array(n), to: new Int32Array(n), cell: new Int32Array(n) };

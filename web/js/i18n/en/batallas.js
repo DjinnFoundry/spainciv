@@ -10,6 +10,7 @@ export default {
   "batallas.century": "{c} century",
   "batallas.centuryBc": "{c} century BC",
   "batallas.all": "every age",
+  "batallas.the": "the {window}",
   "batallas.unit": "battles and sieges",
   "batallas.unitOne": "battle or siege",
   "batallas.desc": "How many battles and sieges Wikidata records in each hex in the chosen window: a decade, a century or every age. A battle counts in every window it touches. The colour scale is the same in every window, so a colour is always the same count; a hex with none is grey. Open the panel for the list, the rules and what is left out.",

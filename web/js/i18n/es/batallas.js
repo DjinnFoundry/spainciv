@@ -10,6 +10,7 @@ export default {
   "batallas.century": "siglo {c}",
   "batallas.centuryBc": "siglo {c} a. C.",
   "batallas.all": "todas las épocas",
+  "batallas.the": "el {window}",
   "batallas.unit": "batallas y asedios",
   "batallas.unitOne": "batalla o asedio",
   "batallas.desc": "Cuántas batallas y asedios recoge Wikidata en cada hexágono en la ventana elegida: una década, un siglo o todas las épocas. Una batalla cuenta en cada ventana que toca. La escala de color es la misma en cualquier ventana, así que un color es siempre la misma cifra; un hexágono sin ninguna sale en gris. Abre el panel para ver la lista, las reglas y lo que queda fuera.",

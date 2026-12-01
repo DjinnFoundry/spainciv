@@ -178,6 +178,12 @@ def _before(ends: list[dict], starts: list[dict]) -> bool:
     return bool(days[0] and days[1]) and max(map(_key, days[1])) < min(map(_key, days[0]))
 
 
+def first_day(dates: dict) -> tuple[int, int, int]:
+    """(year, month, day) the event starts on, 0 for what the precision leaves out: the list's order within a year."""
+    starts, ends = chosen(dates)
+    return min(map(_key, starts or ends))
+
+
 def approx(dates: dict) -> bool:
     """A decade or a century among the dates used: they count in full."""
     starts, ends = chosen(dates)
@@ -338,7 +344,8 @@ def battles(items: list[dict], excluded: dict, where: Where) -> tuple[list[dict]
     conflicts = [{"qid": q, "name": name_of(parts[q]["es"], parts[q]["en"], q)} for q in order]
     conflict_index = {q: i for i, q in enumerate(order)}
     out = []
-    for it, (cell, sea, k), when in sorted(placed, key=lambda x: (x[2][0], -x[0]["sitelinks"], int(x[0]["qid"][1:]))):
+    for it, (cell, sea, k), when in sorted(placed, key=lambda x: (x[2][0], first_day(x[0]["dates"]), -x[0]["sitelinks"],
+                                                                   int(x[0]["qid"][1:]))):
         muni = where.municipalities[k]["name"] if k >= 0 else None
         place_ = tr(f"frente a la costa de {muni}", f"off the coast of {muni}") if sea else muni
         b = {"qid": it["qid"], "name": name_of(it["label_es"], it["label_en"], it["qid"]), "kind": KIND_INDEX[it["kind"]],

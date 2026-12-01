@@ -279,7 +279,7 @@ button.dk-item:hover, .dk-item[aria-current] { background: rgba(90,74,36,.3); }
 /* A battle in the battles' panel (ext/batallas): the row flies to its hex, the name opens the article. */
 .bt-row { cursor: pointer; }
 .bt-row:hover { background: rgba(90,74,36,.3); }
-.bt-row a.dk-name { color: var(--gold-bright); }
+.bt-row a.dk-name, .bt-who a, .tl-battles a { color: var(--gold-bright); }
 .bt-place { padding: 0; background: none; border: none; color: var(--ink); font: inherit; font-size: 12px; text-align: left; cursor: pointer; text-decoration: underline dotted; }
 
 /* ---------- the month strip and the links between month pages (ext/month.js) ---------- */

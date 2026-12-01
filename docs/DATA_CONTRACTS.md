@@ -1643,7 +1643,7 @@ conflicts], "legendary"?: true, "wiki": Text | str (the Wikipedia article in eac
 "sitelinks"}], "domain": [1, most battles of any hex over all time], "range": [first year, last year], "default":
 {"anio": first year of the busiest decade, "paso": 10}, "left_out": {"abroad", "gibraltar", "sea_far", "area",
 "spread", "no_coordinates", "excluded", "no_date", "inconsistent"}, "rules": Text, "note": Text}`. Battles are sorted by
-first year, then by sitelinks (most first). A name with a label on one side only is a plain string, the same in both
+their first day (year, month, day as far as the precision goes), then by sitelinks (most first). A name with a label on one side only is a plain string, the same in both
 languages; names and wars are Wikidata's labels with the first letter capitalised. A window is a decade or a century
 counted like `spain_personajes.span()` (1800–1809; the 19th century is 1801–1900), and a battle counts in every window
 it overlaps (E267). The overlay `batallas.en.json` holds the English names, dates, places, kinds, rules and note.

@@ -32,8 +32,9 @@ const KEYS = { year: "batallas_anio", step: "batallas_paso" };
 const PEOPLE = "great_people_year"; // the great people timeline, for «¿Quién vivía entonces?»
 const TICK_MS = { 10: 400, 100: 1000 }; // play: one window a tick
 const FLY_SCALE = 2.4; // css px per km at most when a battle's hex flies into view
-// Rising lightness and chroma, dull ink to a bright ember, apart from the terrain colours (CIELAB L* 11 to 78).
-const RAMP = ["#1d1a2b", "#3e2347", "#6e2b4f", "#a63a3f", "#d9663a", "#ffb15c"];
+// Rising lightness and chroma, plum to a bright ember, apart from the terrain colours; one battle already reads
+// against the grey of a hex with none (most hexes of a decade have one or two).
+const RAMP = ["#5b2f6b", "#86306a", "#b23a55", "#d65a3c", "#ee8c3a", "#ffc966"];
 const REASONS = ["abroad", "gibraltar", "sea_far", "area", "spread", "no_coordinates", "excluded", "no_date", "inconsistent"];
 
 export function install(app) {
@@ -50,7 +51,7 @@ export function install(app) {
   const ours = () => app.state.lens === lens;
 
   let doc = null, P = null, names = null, wins = null, perWin = null;
-  let state = null; // {year (the first of the window, its decade's under «todas»), step} on screen
+  let state = null; // {year (any year of the window; kept under «todas»), step} on screen
   let linked = null; // the {year, step} in the URL: changed by a manual change or a link, never by play
   let wanted = {}; // what a link named before the data arrived
   let playing = false, timer = 0, raf = 0, token = 0, el = {}, mark = null, cells = [];
@@ -69,6 +70,8 @@ export function install(app) {
     if (a.bc && b.bc) return t("batallas.spanBc", { from: a.n, to: b.n });
     return a.bc ? t("batallas.spanAcross", { from: a.n, to: b.n }) : t("batallas.span", { from: a.n, to: b.n });
   }
+  /** The window in running text: «1800–1809», «el siglo XIX», «todas las épocas». */
+  const windowIn = (w, step) => (step === 100 ? t("batallas.the", { window: windowText(w, step) }) : windowText(w, step));
   const lensName = (w, step) => (step === M.ALL ? t("batallas.lens.all")
     : t(step === 10 ? "batallas.lens.decade" : "batallas.lens.century", { window: windowText(w, step) }));
   const day = (iso) => new Intl.DateTimeFormat(country().locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
@@ -81,7 +84,7 @@ export function install(app) {
     cells = [];
     layer.count.forEach((v, c) => v && cells.push([c, v]));
     Object.assign(lens, { values: layer.count, labels: layer.labels, names, domain: doc.domain, note: doc.note,
-      name: lensName(w, state.step), null_label: t("batallas.none", { window: windowText(w, state.step) }) });
+      name: lensName(w, state.step), null_label: t("batallas.none", { window: windowIn(w, state.step) }) });
     state.total = layer.total;
     if (ours()) app.refreshLens();
   }
@@ -136,7 +139,7 @@ export function install(app) {
       lens.description = `${t("batallas.desc")} ${t("batallas.descCounts", { shown: int(doc.battles.length), out: int(out) })}`;
     }
     const step = wanted.step ?? doc.default.paso;
-    state = { year: M.window(wanted.year ?? doc.default.anio, step === M.ALL ? 10 : step)[0], step };
+    state = { year: clampYear(wanted.year ?? doc.default.anio), step };
     linked = { ...state };
     wanted = {};
     paint();
@@ -145,12 +148,14 @@ export function install(app) {
     app.hash.update();
   }
 
+  const clampYear = (y) => Math.min(doc.range[1], Math.max(doc.range[0], y));
+  const start = (x) => M.window(x.year, x.step === M.ALL ? 10 : x.step)[0]; // the first year of a state's window
   /** Show another window (`year` any year in it) or step; a manual change (`commit`) also writes the URL. */
   function choose(next, commit = true) {
     if (!doc) return;
     const s = { ...state, ...next };
-    s.year = M.window(Math.min(doc.range[1], Math.max(doc.range[0], s.year)), s.step === M.ALL ? 10 : s.step)[0];
-    const same = s.year === state.year && s.step === state.step;
+    s.year = clampYear(s.year);
+    const same = s.step === state.step && (s.step === M.ALL || M.window(s.year, s.step)[0] === M.window(state.year, state.step)[0]);
     state = s;
     if (!same) {
       unmark();
@@ -169,8 +174,8 @@ export function install(app) {
       if (!panel.dock) return null;
       if (!doc || !linked) return wanted[key] != null ? String(key === "year" ? urlYear(wanted.year) : wanted.step) : null;
       if (key === "step") return linked.step === doc.default.paso ? null : String(linked.step);
-      if (linked.step === M.ALL || (linked.step === 10 && linked.year === doc.default.anio)) return null;
-      return urlYear(linked.year);
+      if (linked.step === M.ALL || (linked.step === 10 && start(linked) === doc.default.anio)) return null;
+      return urlYear(start(linked));
     },
     set(v) {
       const l = app.hash.value("lens");
@@ -287,7 +292,9 @@ export function install(app) {
     el.play.onclick = () => (playing ? stop() : play());
     dock.querySelectorAll("[data-step]").forEach((b) => (b.onclick = () => {
       stop(false);
-      choose({ step: M.parseStep(b.dataset.step) });
+      // From a window to one of another size around its middle: the 1800s decade opens the 19th century, not the 18th.
+      const w = current();
+      choose({ step: M.parseStep(b.dataset.step), year: Math.floor((w[0] + w[1]) / 2) });
     }));
     el.list.onclick = (e) => {
       if (e.target.closest?.("a")) return; // the name's link opens the article
@@ -319,7 +326,7 @@ export function install(app) {
     const w = current(), s = state.step, all = s === M.ALL, list = all ? null : wins[s];
     const text = windowText(w, s);
     el.title.textContent = lens.name;
-    el.y.textContent = text;
+    el.y.textContent = text[0].toUpperCase() + text.slice(1); // «Siglo XIX», «Todas las épocas»
     panel.dock.querySelectorAll("[data-step]").forEach((b) => b.setAttribute("aria-pressed", String(M.parseStep(b.dataset.step) === s)));
     // The strip: battles per window of the step (per century under «todas»).
     const stripStep = all ? 100 : s, counts = perWin[stripStep], strip = wins[stripStep];
@@ -358,7 +365,7 @@ export function install(app) {
     }
     el.sum.setAttribute("aria-live", playing ? "off" : "polite");
     const shown = M.list(P, w), approx = shown.filter((k) => doc.battles[k].approx).length;
-    el.sum.textContent = t("batallas.summary", { n: shown.length, count: int(shown.length), window: text, total: int(P.n) })
+    el.sum.textContent = t("batallas.summary", { n: shown.length, count: int(shown.length), window: windowIn(w, s), total: int(P.n) })
       + (approx ? " " + t("batallas.approx", { n: approx, count: int(approx) }) : "");
     el.list.innerHTML = shown.length ? shown.map(row).join("") : `<li class="muted">${esc(t("batallas.empty"))}</li>`;
     const people = !all && app.lensById.has(PEOPLE);

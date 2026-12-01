@@ -118,6 +118,19 @@ class BattlesLinkTest(unittest.TestCase):
         self.assertEqual(got["bc"]["window"], "209–200 a. C.")
         self.assertEqual(got["bc"]["hash"], "#lens=batallas&batallas_anio=-209")
 
+    def test_a_pasted_century_link_and_the_century_chip_keep_the_19th_century(self):
+        got = drive("""
+            await go('#lens=batallas');
+            await paste('#lens=batallas&batallas_anio=1808&batallas_paso=100');
+            const pasted = shown();
+            await paste('#lens=batallas&batallas_anio=1800');
+            dock.querySelector('[data-step]');
+            out({ pasted, sum: dock.querySelector('.tl-sum').textContent });
+        """)
+        self.assertEqual(got["pasted"]["lens"], "Batallas del siglo XIX")
+        self.assertEqual(got["pasted"]["hash"], "#lens=batallas&batallas_anio=1801&batallas_paso=100")
+        self.assertIn("en 1800–1809", got["sum"])
+
     def test_play_adds_no_history_entries(self):
         got = drive("""
             await go('#lens=batallas&batallas_anio=1808');

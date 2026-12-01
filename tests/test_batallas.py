@@ -177,6 +177,8 @@ class DatesTest(unittest.TestCase):
         self.assertEqual(B.years({}), "no_date")
         self.assertEqual(B.years({"start": [d(1800)], "end": [d(1799)]}), "inconsistent")
         self.assertEqual(B.years({"start": [d(1808, 11, 7, 19)], "end": [d(1808, 11, 7, 16)]}), "inconsistent")
+        self.assertEqual(B.first_day({"start": [d(1805, 11, 10, 21)], "end": [d(1805)]}), (1805, 10, 21))
+        self.assertEqual(B.first_day({"when": [d(1805)]}), (1805, 0, 0))  # a year sorts before its days
         self.assertTrue(B.approx({"start": [d(1550, 8)]}))
         self.assertFalse(B.approx({"when": [d(1550)]}))
 
