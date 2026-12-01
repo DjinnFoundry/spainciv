@@ -9,7 +9,8 @@
 // the same request on the same day (the hex game's day number, puzzle.js).
 import { t } from "../../i18n.js";
 import { dollars, fixed, int, pct } from "../../format.js";
-import { exactLensValue } from "../../ui/lenses.js";
+import { exactLensValue, formatLensValue } from "../../ui/lenses.js";
+import { basisKey } from "../compare/model.js";
 import { dailyCell, shuffled } from "./puzzle.js";
 
 export { recordResult, currentStreak, NO_STATS } from "./puzzle.js";
@@ -26,7 +27,7 @@ export const REQUEST_SEED = 1209;
 const CLIMA_STEP = { prec: 1, frost: 0.1, tropical: 0.1, tmax: 0.1 };
 
 /**
- * The catalogue, in the order that names the asking advisor (the advisor of a request's first condition).
+ * The catalogue. A request lists its conditions in this order; the advisor who asks is drawn from them (`asker`).
  * measure: {lens} (a lens of lenses.json), "elev" (world.json, ETOPO) or {clima, month?} (clima.json grid).
  * op: ">", ">=" or "<"; threshold: a number in the measure's unit, or "national" (the lens's figure for Spain).
  * A request never has two conditions on the same measure (family). Elevation and climate name their source here;
@@ -189,8 +190,6 @@ export function requestData({ w, lenses, clima = null }) {
 /** The request of day `day`: the pool shuffled once with REQUEST_SEED, day n takes the n-th (as the hex game). */
 export const dailyRequest = (pool, day, order = shuffled(pool, REQUEST_SEED)) => (pool.length ? dailyCell(pool, day, order) : null);
 
-export const requestId = (req) => req.id;
-
 /** Today's saved request, if it is today's and the same one (a rebuild can change the pool): else null. */
 export const savedRequest = (saved, day, id) => (saved?.request?.day === day && saved.request.id === id ? saved.request : null);
 
@@ -212,35 +211,70 @@ export function shareText({ day, marks, won, url }) {
 
 // --- words ----------------------------------------------------------------------------------------------------------
 
-const clima = (c) => c.measure.clima;
+/** Spain's figure when it is a condition's threshold, as a lens writes it, and the words that say how it was arrived
+ *  at (the compare legend's, from `national_basis`: income's is the mean per resident of the municipalities with a
+ *  figure, E204), or null when it is the source's own. */
+export const nationalText = (c) => exactLensValue(c.lens, c.threshold);
+export const nationalBasis = (c) => (basisKey(c.lens) ? t(basisKey(c.lens)) : null);
 
-/** The threshold as the request sentence writes it: "1000", "50 %", "15.954 €". */
+/** The threshold as the request sentence writes it: "1000", "50 %", "15.954 €, media por habitante…". */
 export function thresholdText(c) {
+  if (c.national) return [nationalText(c), nationalBasis(c)].filter(Boolean).join(", ");
   if (c.lens?.format === "pct") return pct(c.threshold, 0);
   if (c.lens?.format === "eur") return dollars(c.threshold);
   return Number.isInteger(c.threshold) ? int(c.threshold) : fixed(c.threshold, decimalsOf(c.step));
 }
 
+// A lens count with a plain unit ("castillos") is written under its unit, "Castillos: 2", as the hex game's clue 3.
+const isCount = (lens) => lens.format === "int" && lens.unit && !lens.unit.includes("/");
+
+// The lens as a try writes it: a share to the 0.1 point it is compared at, a large count in full ("1234", not "1,2 mil").
+function shownLens(c, v) {
+  const lens = c.lens;
+  if (lens.format === "pct") return { ...lens, decimals: decimalsOf(c.step * 100) };
+  if (lens.format === "int" && v != null && Math.abs(v) >= 1000) return { ...lens, format: "float", decimals: 0 };
+  return lens;
+}
+
 /** A hex's value for a condition as a try writes it: a lens's as its tooltip does, under its name (a count under its
- *  unit, "Castillos: 2", as the hex game's clue 3), to the precision it is compared at; elevation and climate with
- *  their unit. */
+ *  unit), to the precision it is compared at; elevation and climate with their unit. */
 export function valueText(c, v) {
   const lens = c.lens;
   if (!lens) return v == null ? t("core.lens.noData") : t(`game.req.v.${family(c)}`, { value: c.step < 1 ? fixed(v, decimalsOf(c.step)) : int(v) });
-  if (lens.format === "int" && lens.unit && !lens.unit.includes("/")) return `${lens.unit[0].toUpperCase()}${lens.unit.slice(1)}: ${v == null ? t("core.lens.noData") : int(v)}`;
-  let shown = lens;
-  if (lens.format === "pct") shown = { ...lens, decimals: decimalsOf(c.step * 100) };
-  else if (lens.format === "int" && v != null && Math.abs(v) >= 1000) shown = { ...lens, format: "float", decimals: 0 };
-  return `${lens.heading || lens.name}: ${exactLensValue(shown, v)}`;
+  if (isCount(lens)) return `${lens.unit[0].toUpperCase()}${lens.unit.slice(1)}: ${v == null ? t("core.lens.noData") : int(v)}`;
+  return `${lens.heading || lens.name}: ${exactLensValue(shownLens(c, v), v)}`;
+}
+
+/**
+ * What the map's tooltip adds at `cell` while the request is on, so that every condition can be checked before a try:
+ * the climate figures, which no lens shows (the climate lenses show one month), and the lens on the map when its
+ * tooltip rounds coarser than the try ("1,8 mil kWh/m²" against "1795 kWh/m²"). Elevation is already in the tooltip
+ * ("· 1234 m"), at the same precision; the other lenses are one click away ("Ver la lente"). Values only, no ✓ or ✗.
+ */
+export function tipValues(g, req, cell, lens = null) {
+  return g.check(req, cell).flatMap(({ cond: c, value }) => {
+    if (c.measure === "elev") return [];
+    if (!c.lens) return [valueText(c, value)];
+    if (c.lens !== lens || isCount(c.lens)) return [];
+    const raw = c.lens.values[cell];
+    return formatLensValue(c.lens, raw, cell) === exactLensValue(shownLens(c, value), value) ? [] : [valueText(c, value)];
+  });
 }
 
 /** The condition as a noun phrase of the request ("más de 1000 m de altitud media"). */
 export const conditionText = (c) => t(`game.req.c.${c.id}`, { value: thresholdText(c) });
 
-/** The request in one sentence, from its first condition's advisor. */
+// A string's FNV-1a hash: the seed that draws a request's advisor.
+const hash = (s) => [...s].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261);
+
+/** The advisor who asks for a request: the advisor of one of its conditions, drawn with its id as the seed, so the same
+ *  every time the request comes up. (With the first condition's advisor, two advisors asked three requests in four.) */
+export const asker = (g, req) => g.byId.get(shuffled(req.conds, hash(req.conds.join("+")))[0]).advisor;
+
+/** The request in one sentence, in the words of its advisor. */
 export function requestText(g, req) {
   const conds = req.conds.map((id) => g.byId.get(id));
-  const adv = conds[0].advisor;
+  const adv = asker(g, req);
   const parts = conds.map(conditionText);
   const list = parts.length > 1 ? t("game.req.and", { a: parts.slice(0, -1).join(", "), b: parts.at(-1) }) : parts[0];
   return t("game.req.asks", { role: t(`adv.${adv}.role`), area: t(`adv.${adv}.name`), conds: list });

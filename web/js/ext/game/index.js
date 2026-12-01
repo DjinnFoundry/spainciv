@@ -22,6 +22,7 @@ import { albumCard, renderAlbum } from "./albumPanel.js";
 const MODE = "game";
 const HASH_KEY = "juego";
 const REQUEST_HASH = "encargo"; // #juego=encargo opens the request tab
+const MARK_Z = 110; // the numbered hexes go over the city banners (drawn between z 100 and the overlays above it)
 const ANSWER_SCALE = 2.4; // css px per km when the answer flies into view (a hex about 14 px across)
 const FONT = '-apple-system, "Segoe UI", system-ui, sans-serif';
 const SQUARE_COLOR = { "🟩": "#4fa85a", "🟨": "#e0bf45", "🟧": "#e0873a", "🟥": "#c8483a" };
@@ -81,7 +82,8 @@ export function install(app) {
   let tab = "today"; // the dock's tab (TABS); every opening starts on "today", or on "request" from its link
   let opening = "today";
   let dock = null, mark = null, offOverlay = null, offRequest = null, token = 0;
-  let request = null, requestLoad = null; // the request tab's controller (requestsPanel.js), once loaded
+  let request = null; // the request tab's controller (requestsPanel.js) for its day
+  let requestLoad = null; // a promise of {m: requestsPanel.js, g: its data}, made the first time the tab opens
   const TABS = ["today", "request", ...(albumOn ? ["album"] : [])];
   const now = () => P.standing({ grid: w.grid, proj, cell: game.cell, guesses: game.guesses, clues: game.clues });
 
@@ -95,12 +97,14 @@ export function install(app) {
   btn?.setAttribute("aria-pressed", "false");
   app.hash.register(HASH_KEY, {
     get: () => (app.mode !== MODE ? null : tab === "request" ? REQUEST_HASH : "1"),
+    // Back and Forward set every key again: only a change between the request and the rest moves the tab, so the
+    // album (#juego=1, like "today") stays where it is.
     set: (v) => {
       const want = v === REQUEST_HASH ? "request" : "today";
       if (v != null && app.mode !== MODE) {
         opening = want;
         app.setMode(MODE);
-      } else if (v != null && tab !== want) showTab(want);
+      } else if (v != null && (want === "request") !== (tab === "request")) showTab(want);
       else if (v == null && app.mode === MODE) app.setMode(null);
     },
   });
@@ -127,17 +131,25 @@ export function install(app) {
     });
   }
   const overlay = {
-    id: "game-guesses", z: 40,
+    id: "game-guesses", z: MARK_Z,
     draw(ctx, cam) {
       if (!game || tab === "request") return;
       const { kms } = now();
       markHexes(ctx, cam, game.guesses, (k) => SQUARE_COLOR[P.square(kms[k])]);
     },
   };
+  // The request's tries, green when they met everything, and the hex a first tap picked on a touch screen, outlined.
   const requestOverlay = {
-    id: "game-request", z: 40,
+    id: "game-request", z: MARK_Z,
     draw(ctx, cam) {
-      if (tab === "request" && request) markHexes(ctx, cam, request.tries(), (k) => SQUARE_COLOR[request.allPass(k) ? "🟩" : "🟥"]);
+      if (tab !== "request" || !request) return;
+      markHexes(ctx, cam, request.tries(), (k) => SQUARE_COLOR[request.allPass(k) ? "🟩" : "🟥"]);
+      const p = request.pending();
+      if (p < 0) return;
+      hexPath(ctx, w.grid, p, 0.92);
+      ctx.lineWidth = 3 / cam.scale;
+      ctx.strokeStyle = "#f4e7c4";
+      ctx.stroke();
     },
   };
 
@@ -203,7 +215,7 @@ export function install(app) {
   app.on("mapclick", (ev) => {
     // A finished game, or the album tab, lets the map open its panels; the request tab takes the clicks until it is over.
     if (app.mode !== MODE) return false;
-    if (tab === "request") return request ? request.click(ev.cell) : true;
+    if (tab === "request") return request ? request.click(ev.cell, ev) : true;
     if ((game && now().over) || tab === "album") return false;
     if (game) guess(ev.cell);
     return true;
@@ -293,7 +305,8 @@ export function install(app) {
   function showTab(id) {
     if (tab === "request" && id !== "request") request?.leave();
     tab = id;
-    if (id === "today" && game && now().over && mark) app.setHighlight(mark);
+    // A finished game shows its answer again; opened on another tab (a request link), it never flew to it.
+    if (id === "today" && game && now().over) mark ? app.setHighlight(mark) : reveal();
     render();
     app.requestDraw();
     app.hash.update?.();
@@ -370,8 +383,14 @@ export function install(app) {
     });
   }
 
-  // The request tab: its module and data load the first time it opens.
+  // The request tab: its module and data load the first time it opens (about 200 ms, once a page). The controller is
+  // for the hex game's day (worked out on every opening): a page left open past midnight gets the new day's request
+  // with the new day's hex.
   function renderRequestTab() {
+    if (request && request.day !== game.day) {
+      request.leave();
+      request = null;
+    }
     dock.innerHTML = head() + panel(request ? "" : `<p class="gm-loading muted">${esc(t("game.req.loading"))}</p>`);
     wireHead();
     if (request) {
@@ -379,11 +398,12 @@ export function install(app) {
       request.enter();
       return;
     }
-    requestLoad ||= import("./requestsPanel.js")
-      .then((m) => m.requestTab(app, { w, isLand, placeOf, saved: () => (saved = { ...saved, ...loadSaved() }), store, shareUrl }))
-      .then((r) => {
-        request = r;
-        if (tab === "request") render();
+    requestLoad ||= import("./requestsPanel.js").then(async (m) => ({ m, g: await m.loadRequests(app, w) }));
+    requestLoad
+      .then(({ m, g }) => {
+        if (!game) return; // the game was closed meanwhile: the next opening builds it
+        request ||= m.requestTab(app, g, { isLand, placeOf, saved: () => (saved = { ...saved, ...loadSaved() }), store, shareUrl }, game.day);
+        if (tab === "request" && dock) render();
         app.requestDraw();
       })
       .catch((err) => {

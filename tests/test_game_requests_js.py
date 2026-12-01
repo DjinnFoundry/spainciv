@@ -9,6 +9,7 @@ from tests import test_game_js as G
 # Spain's data as the game reads it (test_game_js.PRELUDE) and the requests with and without clima.json.
 REQ = """
 const R = await import('./web/js/ext/game/requests.js');
+const { esc } = await import('./web/js/format.js');
 const clima = load('clima');
 const rg = R.requestData({ w, lenses, clima });
 const sourceIds = new Set(load('sources').map((s) => s.id));
@@ -213,8 +214,10 @@ class CheckTest(unittest.TestCase):
                   frost: R.valueText(c.get('heladas'), 61.25), none: R.valueText(c.get('renta'), null),
                   renta: R.thresholdText(c.get('renta')), sol: R.conditionText(c.get('sol')) });
         """)
+        # Spain's income is the mean per resident of the municipalities with a figure (E204), and says so.
         self.assertEqual(got["text"], "El Cartógrafo (Explorador) te encarga: busca un hexágono con más de 1000 m de altitud media "
-                                      "y renta por persona por encima de la de España (15.954\u00a0€).")
+                                      "y renta por persona por encima de la de España (15.954\u00a0€, media por habitante de los "
+                                      "municipios con dato).")
         self.assertEqual(got["alto"], "1234 m de altitud media")
         self.assertEqual(got["bosque"], "Bosque: 50,0\u00a0%")
         self.assertEqual(got["castles"], "Castillos: 2")
@@ -222,11 +225,50 @@ class CheckTest(unittest.TestCase):
         self.assertTrue(got["dens"].startswith("Población: 1234 "), got["dens"])
         self.assertEqual(got["frost"], "61,3 días de helada al año")
         self.assertEqual(got["none"], "Renta: sin datos")
-        self.assertEqual(got["renta"], "15.954\u00a0€")
+        self.assertEqual(got["renta"], "15.954\u00a0€, media por habitante de los municipios con dato")
         self.assertEqual(got["sol"], "más de 1800 kWh/m² de irradiación solar al año")
         en = run("""out(R.requestText(rg, { conds: ['sol', 'hospital30'] }));""", "en")
-        self.assertEqual(en, "The Minister of Power (Energy & Resources) asks you: find a hex with more than 1,800 kWh/m² of "
+        self.assertEqual(en, "The Steward of the Hearth (Prosperity & Housing) asks you: find a hex with more than 1,800 kWh/m² of "
                              "solar irradiation a year and a public hospital less than 30 min away by car.")
+
+    def test_the_asker_is_one_of_the_conditions_advisors_and_they_take_turns(self):
+        got = run("""
+            const by = {}, bad = [];
+            for (const req of rg.pool) {
+              const a = R.asker(rg, req);
+              if (!req.conds.some((id) => rg.byId.get(id).advisor === a) || R.asker(rg, { ...req }) !== a) bad.push(req.id);
+              by[a] = (by[a] || 0) + 1;
+            }
+            out({ bad, by, n: rg.pool.length, advisors: new Set(rg.conds.map((c) => c.advisor)).size });
+        """)
+        self.assertEqual(got["bad"], [])
+        self.assertEqual(len(got["by"]), got["advisors"])  # every advisor asks
+        self.assertLess(max(got["by"].values()), 0.3 * got["n"])  # none asks most of them
+
+    def test_the_tooltip_gives_what_no_lens_shows_and_what_the_lens_rounds(self):
+        # Climate always (the climate lenses show one month); the lens on the map only when its tooltip rounds coarser
+        # than the try; never elevation (the tooltip has it) or a count (the same in both); never ✓ or ✗.
+        got = run("""
+            const sol = rg.byId.get('sol').lens, fibra = rg.byId.get('fibra').lens, castles = rg.byId.get('castillo').lens;
+            const req = { id: 'x', conds: ['lluvioso', 'sol', 'fibra', 'alto', 'castillo'] };
+            const cell = rg.land.find((c) => sol.values[c] > 1790 && sol.values[c] < 1800 && fibra.values[c] > 0.9505 && fibra.values[c] < 0.955
+                                             && castles.values[c] > 0);
+            const any = rg.land.find((c) => sol.values[c] > 1790 && sol.values[c] < 1800);
+            const at = cell ?? any;
+            out({ cell: at, both: cell != null,
+                  none: R.tipValues(rg, req, at, null), sol: R.tipValues(rg, req, at, sol), fibra: R.tipValues(rg, req, at, fibra),
+                  castles: R.tipValues(rg, req, at, castles),
+                  tooltip: formatLensValue(sol, sol.values[at], at), rain: R.valueText(rg.byId.get('lluvioso'), rg.byId.get('lluvioso').value(at)),
+                  solTry: R.valueText(rg.byId.get('sol'), rg.byId.get('sol').value(at)), fibraTry: R.valueText(rg.byId.get('fibra'), rg.byId.get('fibra').value(at)) });
+        """)
+        self.assertEqual(got["tooltip"], "1,8\u00a0mil kWh/m² al año en horizontal")  # passes or fails 1800? the tooltip cannot say
+        self.assertEqual(got["none"], [got["rain"]])
+        self.assertEqual(got["sol"], [got["rain"], got["solTry"]])
+        self.assertTrue(got["solTry"].startswith("Irradiación solar: 179"), got["solTry"])
+        self.assertEqual(got["castles"], [got["rain"]])
+        if got["both"]:
+            self.assertEqual(got["fibra"], [got["rain"], got["fibraTry"]])
+            self.assertRegex(got["fibraTry"], r"95,[1-4]\u00a0%$")
 
 
 @unittest.skipUnless(G.NODE, "node is not installed")
@@ -344,6 +386,112 @@ class RequestTabTest(unittest.TestCase):
         self.assertEqual(got["back"], ["today", "1"])
         self.assertEqual(got["reopened"], "today")
         self.assertIsNone(got["off"])
+
+    def test_each_tab_draws_its_own_marks_on_the_map(self):
+        got = run(self.SETUP + """
+            const h = harness();
+            await h.open();
+            h.click(far);
+            const onToday = h.marks();
+            await openRequest(h);
+            h.click(misses[0]);
+            h.click(answer);
+            const request = h.marks();
+            h.key('ArrowLeft');
+            const back = h.marks();
+            h.close();
+            out({ onToday, request, back, left: h.overlays.size });
+        """)
+        self.assertEqual(got["onToday"], {"game-guesses": [["1", got["onToday"]["game-guesses"][0][1]]]})  # no request tries
+        self.assertEqual(got["request"], {"game-request": [["1", "#c8483a"], ["2", "#4fa85a"]]})  # red miss, green answer
+        self.assertEqual(got["back"], got["onToday"])
+        self.assertEqual(got["left"], 0)  # both overlays go with the game
+
+    def test_today_shows_its_finished_answer_when_the_game_opened_on_the_request(self):
+        got = run(self.SETUP + """
+            mem.set(KEY, JSON.stringify({ today: { day, cell, guesses: [cell], clues: 1 } }));
+            const h = harness(), flights = [];
+            h.app.flyTo = (x, y) => flights.push([x, y]);
+            h.hashes.juego.set('encargo');
+            while (!panel(h).includes('gm-req-ask')) await tick();
+            const onRequest = [h.app.state.highlight?.cells ? [...h.app.state.highlight.cells] : null, flights.length];
+            h.key('ArrowLeft');
+            const onToday = [h.selected(), [...(h.app.state.highlight?.cells || [])], flights.length];
+            h.close();
+            out({ onRequest, onToday, cell });
+        """)
+        self.assertEqual(got["onRequest"], [None, 0])
+        self.assertEqual(got["onToday"], ["today", [got["cell"]], 1])
+
+    def test_a_page_left_open_past_midnight_gets_the_next_request(self):
+        got = run(self.SETUP + """
+            const RealDate = Date;
+            let shift = 0;
+            globalThis.Date = class extends RealDate {
+              constructor(...a) { if (a.length) super(...a); else super(RealDate.now() + shift); }
+              static now() { return RealDate.now() + shift; }
+            };
+            const h = harness();
+            await h.open();
+            await openRequest(h);
+            h.click(misses[0]);
+            const first = panel(h).match(/Encargo n.º (\\d+)/)[1];
+            h.close();
+            shift = 86400000;
+            const next = R.dailyRequest(rg.pool, today + 1);
+            await h.open();
+            h.dock.querySelector('#gm-panel').innerHTML = ''; // what the first day's tab wrote
+            h.key('ArrowRight');
+            while (!panel(h).includes('gm-req-ask')) await tick();
+            const html = panel(h);
+            h.click(rg.land.find((c) => !rg.check(next, c).every((x) => x.pass)));
+            h.close();
+            out({ first, second: html.match(/Encargo n.º (\\d+)/)[1], text: html.includes(R.requestText(rg, next).slice(-40)),
+                  fresh: !html.includes('gm-req-try'), saved: saved().request, today, nextId: next.id });
+        """)
+        self.assertEqual(int(got["first"]), got["today"])
+        self.assertEqual(int(got["second"]), got["today"] + 1)
+        self.assertTrue(got["text"] and got["fresh"])
+        self.assertEqual((got["saved"]["day"], got["saved"]["id"]), (got["today"] + 1, got["nextId"]))
+
+    def test_the_tooltip_and_a_first_tap_show_the_values_before_a_try(self):
+        got = run(self.SETUP + """
+            const tip = { innerHTML: '', hidden: true, style: {}, getBoundingClientRect: () => ({ width: 10, height: 10 }) };
+            globalThis.document = { getElementById: () => tip };
+            globalThis.window = { innerWidth: 400, innerHeight: 800 };
+            const { showCellTooltip } = await import('./web/js/ui/tooltip.js');
+            // A hex and a lens where the tooltip adds something, if today's request has any such condition.
+            const lensesOf = [null, ...req.conds.map((id) => rg.byId.get(id).lens).filter(Boolean)];
+            let at = misses[0], lens = null;
+            search: for (const c of rg.land) for (const l of lensesOf) if (R.tipValues(rg, req, c, l).length) { at = c; lens = l; break search; }
+            const want = R.tipValues(rg, req, at, lens).map((v) => `Encargo · ${esc(v)}`);
+            const lines = () => tip.innerHTML.split('<br>').filter((l) => l.startsWith('Encargo · ') || l.startsWith('Toca otra vez'));
+            const h = harness();
+            await h.open();
+            h.app.state.lens = lens;
+            showCellTooltip(0, 0, w, at, lens);
+            const onToday = lines();
+            await openRequest(h);
+            showCellTooltip(0, 0, w, at, lens);
+            const onRequest = lines();
+            const tap = misses[0], ev = { pointerType: 'touch', x: 5, y: 5 };
+            const first = [h.click(tap, ev), saved().request ?? null, lines().at(-1), h.marks()];
+            const second = [h.click(tap, ev), saved().request?.tries];
+            h.key('ArrowLeft');
+            showCellTooltip(0, 0, w, at, lens);
+            const after = lines();
+            h.close();
+            out({ want, onToday, onRequest, first, second, after, tap });
+        """)
+        self.assertEqual(got["onToday"], [])
+        self.assertEqual(got["onRequest"], got["want"])
+        taken, stored, last, marks = got["first"]
+        self.assertTrue(taken)
+        self.assertIsNone(stored)  # a first tap is not a try
+        self.assertEqual(last, "Toca otra vez para probar este hexágono")
+        self.assertEqual(marks, {})  # no try yet (the picked hex is outlined, not numbered)
+        self.assertEqual(got["second"], [True, [got["tap"]]])
+        self.assertEqual(got["after"], [])  # the lines go with the tab
 
     def test_clima_that_fails_to_load_means_no_request_not_another_one(self):
         got = run(self.SETUP + """

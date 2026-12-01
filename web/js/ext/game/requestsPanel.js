@@ -1,40 +1,54 @@
 // The "Encargo" / "Request" tab of the game dock: today's advisor's request, its conditions with their sources and
 // lenses, the tries with each condition's value, and at the end every hex that met it, the stats and the share text.
+// While the tab is open the map's tooltip also gives the values a try would read (requests.js tipValues), and on a
+// touch screen the first tap on a hex shows that tooltip and a second tap on the same hex tries it.
 // The model is requests.js; ext/game/index.js imports this module the first time the tab opens.
 import { country } from "../../app/country.js";
 import { copyText } from "../../app/share.js";
 import { esc, int } from "../../format.js";
 import { t } from "../../i18n.js";
-import { exactLensValue, lensSourceLine } from "../../ui/lenses.js";
+import { lensSourceLine } from "../../ui/lenses.js";
+import { addCellTipLines, showCellTooltip } from "../../ui/tooltip.js";
 import { dayNumber } from "./puzzle.js";
 import * as R from "./requests.js";
 
 /**
- * The tab's controller, once its data is loaded. opts: {w, isLand(cell), placeOf(cell), saved() (what is stored now),
- * store(change) (index.js: writes over what is stored now), shareUrl(hashValue)}. Returns
- * {render(el), click(cell) → handled?, over(), tries(), allPass(k), enter(), leave()}.
+ * The tab's controller for day `day`, from the requests' data (loadRequests; null: no request). opts: {isLand(cell),
+ * placeOf(cell), saved() (what is stored now), store(change) (index.js: writes over what is stored now),
+ * shareUrl(hashValue)}. Returns {day, render(el), click(cell, ev) → handled?, over(), tries(), pending(), allPass(k),
+ * enter(), leave()}.
  */
-export async function requestTab(app, { w, isLand, placeOf, saved, store, shareUrl }) {
-  const g = await loadRequests(app, w);
-  const day = dayNumber();
+export function requestTab(app, g, { isLand, placeOf, saved, store, shareUrl }, day = dayNumber()) {
   const req = g && R.dailyRequest(g.pool, day);
   const kept = req && R.savedRequest(saved(), day, req.id);
   const tries = (kept?.tries || []).filter(isLand).slice(0, R.MAX_TRIES);
   const source = lensSourceLine(app.data.lenses, app.data.sources);
-  let el = null, mark = null;
+  let el = null, mark = null, offTip = null;
+  let pending = -1; // a hex tapped once on a touch screen: its tooltip is up, a second tap tries it
   const now = () => R.standing({ req, tries, check: g.check });
+  const tipLines = (cell, lens) => (req && !now().over && isLand(cell)
+    ? [...R.tipValues(g, req, cell, lens).map((v) => t("game.req.tip", { value: v })), ...(cell === pending ? [t("game.req.tapAgain")] : [])]
+    : []);
 
   function highlight() {
     mark ||= { cells: new Set(g.answers(req)), dimOthers: true };
     app.setHighlight(mark);
   }
 
-  function click(cell) {
+  function click(cell, ev = {}) {
     if (!req || now().over) return false;
     if (!isLand(cell) || tries.includes(cell)) {
+      pending = -1;
       app.ui.toast(t(isLand(cell) ? "game.again" : "game.notLand"));
       return true;
     }
+    if ((ev.pointerType === "touch" || ev.pointerType === "pen") && pending !== cell) {
+      pending = cell;
+      showCellTooltip(ev.x, ev.y, app.w, cell, app.state.lens, app.state.showResources);
+      app.requestDraw();
+      return true;
+    }
+    pending = -1;
     tries.push(cell);
     store(() => ({ request: { day, id: req.id, tries: [...tries] } }));
     const s = now();
@@ -43,19 +57,23 @@ export async function requestTab(app, { w, isLand, placeOf, saved, store, shareU
       highlight();
     }
     render();
+    // On a phone the sheet keeps its scroll: bring the try's result (or the verdict) into view.
+    el?.querySelector(s.over ? ".gm-end" : ".gm-req-try:last-child")?.scrollIntoView?.({ block: "nearest" });
     app.requestDraw();
     return true;
   }
 
-  // One condition of the request: what it asks, where its figures come from, and its lens.
+  // One condition of the request: what it asks, where its figures come from, and its lens (elevation and climate,
+  // which have none here, show in the map's tooltip).
   const condLine = (c) => `<li class="gm-req-cond"><span>${esc(R.conditionText(c))}</span>
     <span class="gm-req-src muted">${source(c.lens || { source: c.source })}</span>
-    ${c.lens ? `<button type="button" class="btn gm-req-lens" data-lens="${esc(c.lens.id)}">${esc(t("game.req.lens"))}</button>` : ""}</li>`;
+    ${c.lens ? `<button type="button" class="btn gm-req-lens" data-lens="${esc(c.lens.id)}">${esc(t("game.req.lens"))}</button>`
+      : `<span class="gm-req-hint muted">${esc(t("game.req.hover"))}</span>`}</li>`;
 
   // One condition at a tried hex: ✓ or ✗, the value as its lens writes it, Spain's figure when that is the threshold.
   const checkLine = ({ cond: c, value, pass }) => {
-    const what = R.valueText(c, value);
-    const spain = c.national ? ` (${t("game.req.national", { value: exactLensValue(c.lens, c.threshold) })})` : "";
+    const what = R.valueText(c, value), basis = c.national && R.nationalBasis(c);
+    const spain = c.national ? ` (${t("game.req.national", { value: R.nationalText(c) })}${basis ? `, ${basis}` : ""})` : "";
     return `<li class="gm-req-${pass ? "ok" : "no"}"><span class="gm-req-mark" aria-hidden="true">${pass ? "✓" : "✗"}</span>
       <span class="sr-only">${esc(t(pass ? "game.req.pass" : "game.req.fail"))}: </span>${esc(what + spain)}</li>`;
   };
@@ -89,7 +107,7 @@ export async function requestTab(app, { w, isLand, placeOf, saved, store, shareU
       <p class="gm-req-ask">${esc(R.requestText(g, req))}</p>
       <ul class="gm-req-conds" aria-label="${esc(t("game.req.conditions"))}">${conds.map(condLine).join("")}</ul>
       ${tries.length ? "" : `<p class="gm-rules muted">${esc(t("game.req.rules", { max: R.MAX_TRIES }))}</p>`}
-      ${s.over ? end(s) : `<p class="gm-prompt">${esc(t("game.prompt"))}</p>`}
+      ${s.over ? end(s) : `<p class="gm-prompt">${esc(t("game.req.prompt"))}</p>`}
       ${triesHtml ? `<h3 class="gm-sub">${esc(t("game.req.tries"))} <span class="muted">${tries.length}/${R.MAX_TRIES}</span></h3>
         <ol class="gm-req-tries">${triesHtml}</ol>` : ""}`;
     el.querySelectorAll("[data-lens]").forEach((b) => (b.onclick = () => app.setLens(b.dataset.lens)));
@@ -100,18 +118,23 @@ export async function requestTab(app, { w, isLand, placeOf, saved, store, shareU
   }
 
   return {
-    render, click,
+    day, render, click,
     over: () => !req || now().over,
     tries: () => (req ? tries : []),
+    pending: () => pending,
     allPass: (k) => g.check(req, tries[k]).every((x) => x.pass),
-    /** The tab is shown: the answers stay highlighted once the request is over. */
+    /** The tab is shown: the answers stay highlighted once the request is over; the tooltip gives the values. */
     enter() {
       if (req && now().over) highlight();
       else app.setHighlight(null);
+      offTip ||= addCellTipLines(tipLines);
     },
-    /** The tab is left or the game closed: its highlight goes. */
+    /** The tab is left or the game closed: its highlight and its tooltip lines go. */
     leave() {
       el = null;
+      pending = -1;
+      offTip?.();
+      offTip = null;
       if (mark && app.state.highlight === mark) app.setHighlight(null);
     },
   };
@@ -120,7 +143,7 @@ export async function requestTab(app, { w, isLand, placeOf, saved, store, shareU
 // The data: the lenses are already there; clima.json only where the country has it. A country whose data lists clima
 // but whose file fails to load gets no request (null) until the page is loaded again: drawing from a pool without the
 // climate conditions would give its players another request than everyone else's.
-async function loadRequests(app, w) {
+export async function loadRequests(app, w) {
   const has = country().data?.includes("clima");
   const clima = has ? await app.loadData("clima").catch(() => null) : null;
   return has && !clima ? null : R.requestData({ w, lenses: app.lensById, clima });

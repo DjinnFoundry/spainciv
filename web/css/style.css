@@ -243,6 +243,7 @@ kbd {
 .gm-req-cond > span:first-child { flex: 1 1 100%; overflow-wrap: anywhere; }
 .gm-req-src { flex: 1 1 0; min-width: 0; font-size: 12px; overflow-wrap: anywhere; }
 .gm-req-lens { flex: none; padding: 2px 8px; font-size: 12px; }
+.gm-req-hint { flex: none; font-size: 12px; font-style: italic; }
 .gm-req-try { padding: 4px 0 6px; border-bottom: 1px solid rgba(201,164,92,.18); }
 .gm-req-try p { margin: 0 0 2px; }
 .gm-req-try li { display: flex; gap: 6px; font-size: 13px; overflow-wrap: anywhere; }
