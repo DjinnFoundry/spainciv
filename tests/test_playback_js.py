@@ -235,7 +235,7 @@ class ControlTest(unittest.TestCase):
         h = got["h"]
         self.assertTrue(h.startswith('<span class="pb" data-playback>'))
         self.assertIn('<button type="button" class="wk-btn pb-toggle" data-play aria-pressed="false" title="Año a año, de 1988 a 2026">', h)
-        self.assertIn('class="pb-speed" role="group" aria-label="Velocidad" title="Divide entre 2 o 4 la espera', h)
+        self.assertIn('</button><span class="pb-label" aria-hidden="true">Velocidad</span><span class="pb-speed" role="group" aria-label="Velocidad" title="Divide entre 2 o 4 la espera', h)
         self.assertEqual(got["plays"], 1)
         self.assertEqual(got["speeds"], [["1", "false", "Velocidad ×1"], ["2", "true", "Velocidad ×2"], ["4", "false", "Velocidad ×4"]])
 

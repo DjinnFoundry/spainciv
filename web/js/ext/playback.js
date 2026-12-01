@@ -132,11 +132,12 @@ export function player({ ms, step, sync = () => {}, settle = () => {}, stopOnInp
   };
 }
 
-/** The toggle (`cls`, and the panel's `title` when it has one; [data-play]) and the speed group, as HTML. */
+/** The toggle (`cls`, and the panel's `title` when it has one; [data-play]) and the speed group with a visible "Velocidad"
+ *  (so it does not read as the panel's own step selector), as HTML. */
 export function playControl({ cls, title = "" }) {
   const s = speed();
   const speeds = SPEEDS.map((n) => `<button type="button" class="${cls}" data-speed="${n}" aria-pressed="${n === s}" aria-label="${esc(t("play.speed", { n }))}">×${n}</button>`).join("");
-  return `<span class="pb" data-playback><button type="button" class="${cls} pb-toggle" data-play aria-pressed="false"${title ? ` title="${esc(title)}"` : ""}></button><span class="pb-speed" role="group" aria-label="${esc(t("play.speedGroup"))}" title="${esc(t("play.speedTitle"))}">${speeds}</span></span>`;
+  return `<span class="pb" data-playback><button type="button" class="${cls} pb-toggle" data-play aria-pressed="false"${title ? ` title="${esc(title)}"` : ""}></button><span class="pb-label" aria-hidden="true">${esc(t("play.speedGroup"))}</span><span class="pb-speed" role="group" aria-label="${esc(t("play.speedGroup"))}" title="${esc(t("play.speedTitle"))}">${speeds}</span></span>`;
 }
 
 const syncSpeed = (host) =>

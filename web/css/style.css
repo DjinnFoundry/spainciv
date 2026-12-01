@@ -507,7 +507,8 @@ body.sn-open #minimap-wrap, body.sn-open .minimap-toggle { display: none; }
 .tl-seg { display: inline-flex; }
 .tl-seg .tl-btn, .pb-speed > button { border-radius: 0; }
 .tl-seg .tl-btn:first-child, .pb-speed > button:first-child { border-radius: 4px 0 0 4px; }
-.tl-seg .tl-btn:last-child, .pb-speed > button:last-child { border-radius: 0 4px 4px 0; margin-left: -1px; }
+.tl-seg .tl-btn:last-child { margin-left: -1px; }
+.tl-seg .tl-btn:last-child, .pb-speed > button:last-child { border-radius: 0 4px 4px 0; }
 .tl-view { margin: 8px 0 0; }
 .tl-sum { margin: 10px 0 0; }
 .tl-h3 { margin: 12px 0 4px; font-family: var(--serif); font-size: 14px; font-weight: normal; color: var(--gold-bright); }
@@ -970,13 +971,16 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 .pb { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .pb-speed { display: inline-flex; }
 .pb-speed > button + button { margin-left: -1px; }
-@media (max-width: 700px) { .pb button { min-height: 32px; } }
+.pb-label { font-size: 11px; color: var(--ink-dim); margin-left: 4px; }
+/* on phones the control takes a row of its own, so it never pushes the panel's other buttons onto a broken row */
+@media (max-width: 700px) { .pb { flex-basis: 100%; } .pb button { min-height: 32px; } }
 
-/* the warnings panel (web/js/ext/avisos): the year shown in the bars; finger-sized year arrows and chips on phones */
+/* the warnings panel (web/js/ext/avisos): the year shown in the bars; finger-sized year arrows and chips on phones (the
+   play control keeps the 32 px it has in every panel) */
 .wk-row.on { background: rgba(90,74,36,.3); }
 @media (max-width: 700px) {
   .av-ctl .icon-btn { width: 40px; height: 40px; }
-  .av-ctl .wk-btn, .av-ctl select { min-height: 40px; }
+  .av-ctl .wk-btn:not(.pb *), .av-ctl select { min-height: 40px; }
 }
 
 /* the air lenses' panel (web/js/ext/aire): three pollutant tabs on one row */
