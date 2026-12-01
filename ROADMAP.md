@@ -7,6 +7,16 @@ decisiones que salgan van a `DECISIONS.md`.
 
 1. **Revisión de David** de las decisiones marcadas «Claude» en `DECISIONS.md`.
 
+## Siguientes mecánicas de SimGrammar (en curso, 2026-12-01)
+
+Elegidas por David de la lista de 25 (en el vault, «spainciv - siguientes 25 mecánicas»). Una rama por mecánica, cinco tandas en paralelo:
+
+- **Juego:** desbloqueos y compartir resultado (`feat/logros`), encargos de los consejeros (`feat/encargos`), ¿dónde te mudarías? (`feat/mudarte`).
+- **Rutas y Unciv:** de A a B (`feat/rutas`), maravillas construibles (`feat/maravillas-unciv`), cadenas de eventos (`feat/eventos-unciv`).
+- **Tiempo:** velocidad de reproducción (`feat/velocidad`), la red de tren crece (`feat/tren-historia`), batallas (`feat/batallas`).
+- **Territorio:** lo urbanizado (`feat/urbanizado`), clasificación del suelo (`feat/clasificacion-suelo`), incendios día a día (`feat/incendios-diarios`), acuíferos (`feat/acuiferos`).
+- **Servicios y economía:** apellidos (`feat/apellidos`), listas de espera (`feat/listas-espera`), chimeneas (`feat/chimeneas`), tuberías (`feat/tuberias`), periodo medio de pago (`feat/pago-proveedores`).
+
 ## Mecánicas de SimGrammar (integradas el 2026-11-30)
 
 Recuento con la regla de Yohei: 42 presentes y 6 parciales de 199 (29 el 2026-11-28 y 13 de estas familias). Las siete familias (Población, Información, Economía, Gobierno, Entorno, Logística y Recursos) están integradas; el detalle de cada mecánica está en `CHANGELOG.md`.
