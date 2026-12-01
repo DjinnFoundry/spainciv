@@ -9,8 +9,8 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - **«Adivina el hexágono», modos e imagen del resultado.** Las victorias desbloquean dos modos que se eligen antes
   del primer intento: «Sin relieve» (con 7), con la tierra de un solo color mientras se juega, y «Una pista» (con
   30), toda la partida con la primera pista. El hexágono y las pistas del día son los mismos en todos los modos, y
-  las victorias de cualquiera cuentan para los demás. El texto para compartir lleva el modo y una leyenda de los
-  cuadrados, y «Descargar imagen» guarda una tarjeta de 1200 × 630 con el número, la mejor distancia, un hexágono por
+  las victorias de cualquiera cuentan para los demás. El texto para compartir lleva el modo, el panel explica debajo qué
+  distancia marca cada cuadrado, y «Descargar imagen» guarda una tarjeta de 1200 × 630 con el número, la mejor distancia, un hexágono por
   intento y los puntos, sin mapa ni lugar para no destripar el día (A82, E245, E246).
 - Lente **Avisos naranja y rojo** (grupo de riesgos, detrás de las del aire): los días de cada año en que AEMET tenía
   en vigor un aviso naranja o rojo para cada una de sus 182 zonas de avisos, desde el 18 de junio de 2018 hasta el 29
