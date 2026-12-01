@@ -207,7 +207,9 @@ _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("pliegos de condicion
                      ("precios de suelo", "land prices"), ("actualizado el", "updated"),
                      ("(actualizado ", "(updated "), ("situación a ", "situation on "),
                      ("(rectificado; actualizado ", "(rectified; updated "), ("(rectificado)", "(rectified)"),
-                     ("periodo medio de pago de las entidades locales", "average payment period of the local entities")]
+                     ("periodo medio de pago de las entidades locales", "average payment period of the local entities"),
+                     ("datos del ", "data of "), ("(servicio ", "(service "),
+                     ("descargado el ", "downloaded on ")]
 
 
 def vintage(text: str | None) -> Text | str | None:
@@ -791,6 +793,19 @@ SOURCES = {
         "estimado con los datos de los Registradores. Son solares vendidos, no todo el suelo urbano; no se lee ninguna "
         "cifra municipal.",
         "used_for": ["Consejero de Prosperidad: precio del suelo urbano por provincia"],
+    },
+    "siu_clases_suelo": {
+        "title": "Clases de suelo del planeamiento, por municipio (Ministerio de Vivienda, Sistema de Información "
+        "Urbana)",
+        "publisher": "Ministerio de Vivienda y Agenda Urbana, Dirección General de Vivienda y Suelo (Sistema de "
+        "Información Urbana)",
+        "license": "CC BY 4.0, citando «© Dir. Gral. Arquitectura, Vivienda y Suelo - Ministerio de Fomento»",
+        "description": "Las clases de suelo del plan general de cada municipio como polígonos (urbano, urbanizable, no "
+        "urbanizable, sistemas generales), las proporciones, la figura de planeamiento y la fecha de actualización de "
+        "cada municipio, y la figura vigente en todos los municipios. 5.951 de 8.132 municipios tienen mapa; los demás "
+        "no tienen planeamiento general o el SIU no lo ha digitalizado.",
+        "used_for": ["Lentes de suelo urbano, suelo urbanizable y antigüedad del planeamiento",
+                     "Consejero de la tierra: clasificación del suelo"],
     },
     "mivau_valor_tasado": {
         "title": "Valor tasado de la vivienda libre por m², por provincia (Ministerio de Vivienda, VDP006)",

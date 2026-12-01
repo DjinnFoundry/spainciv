@@ -559,6 +559,7 @@ class EnglishDataTest(unittest.TestCase):
                    r"Inventario de Entes del Sector Público Local|"
                    r"Dirección General del Catastro|ponencias? de valores|Contribución Territorial Rústica|"
                    r"Estadística de Precios de Suelo|"
+                   r"Sistema de Información Urbana|Normas Subsidiarias|Delimitación de Suelo Urbano|Plan General|"
                    r"Red de Carreteras del Estado|Gobierno de Navarra|Plan Nacional de Aforos|"
                    r"(?:Criterios técnicos del )?Mapa de Tráfico|"
                    r"Catálogo Nacional de Hospitales|Catálogo de Centros de Atención Urgente Extrahospitalaria|"

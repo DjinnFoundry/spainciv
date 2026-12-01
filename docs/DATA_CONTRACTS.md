@@ -460,6 +460,21 @@ Descriptions name the edition and the 31 December reference date.
 | `land_value` | `prosperity` | `eur` | cadastral value of urban land, €/m² | `log` | Σ V_SUELO ÷ Σ SUPERF_URB; home's ramp; `note`: a tax value dated by the ponencia |
 | `ponencia_age` | `prosperity` | `years`, `decimals` 0 | years since the last cadastral valuation | `linear` | AREF − ULT_REVISION («año de la última valoración», the year the values took effect; DetalleCampos.pdf) of the largest-p municipality; null also on the two merged Galician municipalities |
 | `rural_value` | `land` | `eur` | cadastral value of rustic land, €/ha | `log` | Σ rustic value ÷ Σ rustic ha; a value of 0 is null |
+**Spain's land classification lenses** (group `land`; `pipeline/build/spain_zoning.py`, DECISIONS E275–E276; source
+`siu_clases_suelo`, F114). The SIU polygons are shared among the hexes by area (`geo.polygon_cells`, A94, step
+0.25 km); a hex's share is Σ km² of the class ÷ Σ km² classified, and it has one only when the SIU classifies at least
+half of its land (classified km² ÷ `lenses.land_km2`); otherwise null with `null_label` «Sin dato: el SIU clasifica
+menos de la mitad de su tierra…». The map and `plan_age` can describe different plans (the polygons are the plan the SIU
+digitised, the age is the instrument in force in `plan_mun`): the three descriptions state in how many mapped
+municipalities they differ (`spain_zoning.plan_mismatch`). The
+build fails when a null land hex has 6 or more of its 7 samples in municipalities with a map, and when the hexes'
+Spain shares drift more than 0.2 points from the published row. `icon` is null: the quick row shows the emoji.
+
+| id | format | unit | scale | notes |
+|---|---|---|---|---|
+| `suelo_urbano` | `pct` | of classified land | `linear` | urbano consolidado + no consolidado; the `developed` ramp; `national` 0.023 from `clases_suelo_nac` (`source`); `note`: what the plan classifies, not what is built |
+| `suelo_urbanizable` | `pct` | of classified land | `linear` | urbanizable delimitado + no delimitado; `national` 0.019 (`source`) |
+| `plan_age` | `years`, `decimals` 0 | years since the plan in force was approved | `linear` | the plan list's year (from its sheet name) − FECHAFIGURA of the municipality with most residents in the hex among those with a plan (`spain_land.largest_part`); every municipality has one, with a SIU map or without; FECHAFIGURA can be the date of a texto refundido; `null_label` «Sin planeamiento general» |
 **Spain's election lenses** (group `government`, last of Spain's groups; `pipeline/build/spain_elecciones.py`,
 DECISIONS E121–E123). One Congreso election at a time: `lenses.json` holds the **latest** election's values and the
 selector (`web/js/ext/elecciones`) swaps them. Each municipality's votes, census and voters are spread over its hexes
@@ -1635,6 +1650,37 @@ section reads, about 3 kB. The sources' vintages and the MIVAU update date come 
 * The MIVAU price is the Ministry's published estimate, never recomputed from value ÷ area.
 * `check` (`spain_land.check`) fails when a lens is missing, `land_value` or `rural_value` is ≤ 0, `ponencia_age` is
   outside 0–60, or a province is null without being foral.
+### clasificacion_suelo.json (lazy, Spain)
+
+Built by `pipeline/build/spain_zoning.py` (`COUNTRIES = ("es",)`) from `siu_clases_suelo` (F114), `siane` and
+`ine_padron`. Loaded by the Land advisor's "Clasificación del suelo" section (`web/js/ext/advisors/views/landZoning.js`)
+when the advisor opens; a map without the file (the US) never asks for it. About 9 kB. Every Text is bilingual.
+
+```jsonc
+{
+  "version": 1, "vintage": "datos del 26 de noviembre de 2026 (servicio «CLASES_DE_SUELO» descargado el …)",
+  "law": Text,                                    // state law, regional classes, the SIU's common names
+  "classes": [{"id": "urbano" | "urbanizable" | "no_urbanizable" | "sistemas_generales", "name": Text,
+               "description": Text, "color", "share",     // share: Spain's published row (clases_suelo_nac), 0..1
+               "short": Text}],                           // optional, the tile label (sistemas_generales)
+  "km2": 414420,                                  // classified land of the published row
+  "coverage": {"municipalities": 5951, "of": 8132, "population_share", "area_share"},  // Padrón; SIANE km² (EPSG:3035)
+  "provinces": {"28": {"shares": {"urbano", "urbanizable", "no_urbanizable", "sistemas_generales"} | null,
+                       "municipalities", "of"}, …},       // all 52; shares = Σ km² of a group ÷ Σ km² classified
+  "plans": {"figures": {"plan_general", "normas_subsidiarias", "delimitacion", "sin_planeamiento"},
+            "decades": {"1960": n, …}, "median_year", "snapshot": "2026-11-18",
+            "day": Text,                        // plan_mun, all 8,132 municipalities; day: the snapshot in words
+            "mismatch": {"municipalities": 761, "newer": 485, "of": 5951}},  // spain_zoning.plan_mismatch: mapped
+                                                // municipalities whose drawn plan is not the one in force
+  "updated": {"first": 2010, "median": 2021, "last": 2026}  // years of FechaAct in clases_suelo_mun
+}
+```
+
+* `check` (`spain_zoning.check`) fails when a lens is missing, a share is outside [0, 1], a `plan_age` is negative or
+  from before 1960, the counts do not add up (provinces to the coverage, instruments to the municipalities, decades to
+  those with a plan, the mismatch's `of` to the coverage), the mismatch is not `newer` ≤ `municipalities` ≤ `of`, the
+  update years are out of order or after the plan list, or a lens's `national` differs from the file's class share.
+
 ### clima_futuro.json and clima_futuro_<ssp>_<period>.json (lazy, Spain)
 
 Built by `pipeline/build/spain_clima_futuro.py` (`COUNTRIES = ("es",)`) from `adaptecca_cmip6` (Escenarios-PNACC 2024:

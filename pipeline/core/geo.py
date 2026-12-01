@@ -297,6 +297,51 @@ def row_crossings(rings: Iterable[list[tuple[float, float]]], dy: float, offset:
     return rows
 
 
+def _sampled(ring: list[tuple[float, float]], step: float) -> bool:
+    """True when a scanline sample of polygon_cells ((j + ½)·step, (k + ½)·step) falls inside the ring alone."""
+    xs, ys = [p[0] for p in ring], [p[1] for p in ring]
+    if math.ceil(min(ys) / step - 0.5) >= math.ceil(max(ys) / step - 0.5) or \
+            math.ceil(min(xs) / step - 0.5) >= math.ceil(max(xs) / step - 0.5):
+        return False
+    return any(math.ceil(a / step - 0.5) < math.ceil(b / step - 0.5)
+               for row in row_crossings([ring], step, 0.5).values() for a, b in zip(row[::2], row[1::2]))
+
+
+def polygon_cells(rings: list[list[tuple[float, float]]], area: float, grid, step_km: float) -> dict[int, float]:
+    """`area` (in any unit) of a polygon shared among the grid cells it covers. The polygon is sampled on a square
+    lattice every `step_km` (scanline, holes left out by the even-odd rule) and each sample weighs step_km²; a ring
+    no sample falls in weighs its own area (minus it for a hole: a ring inside an odd number of the others) in the
+    cell of its centroid. Each cell takes `area` × its weight ÷ the total weight, so the cells add up to `area`
+    (cells off the grid are left out and the rest share their part). `rings` are in map km; `grid` is a HexGrid."""
+    weights: dict[int, float] = {}
+    cell = step_km * step_km
+    for k, xs in row_crossings(rings, step_km, 0.5).items():
+        y = (k + 0.5) * step_km
+        for a, b in zip(xs[::2], xs[1::2]):
+            for j in range(math.ceil(a / step_km - 0.5), math.ceil(b / step_km - 0.5)):
+                c = grid.cell_at((j + 0.5) * step_km, y)
+                if c >= 0:
+                    weights[c] = weights.get(c, 0.0) + cell
+    boxes = None
+    for i, ring in enumerate(rings):
+        if len(ring) < 3 or _sampled(ring, step_km):
+            continue
+        a = abs(ring_area(ring))
+        c = grid.cell_at(*ring_centroid(ring))
+        if a == 0 or c < 0:
+            continue
+        if boxes is None:
+            boxes = [(min(p[0] for p in r), min(p[1] for p in r), max(p[0] for p in r), max(p[1] for p in r))
+                     for r in rings]
+        x, y = ring[0]
+        hole = sum(ring_contains(r, x, y) for j, (r, (x0, y0, x1, y1)) in enumerate(zip(rings, boxes))
+                   if j != i and x0 <= x <= x1 and y0 <= y <= y1) % 2
+        weights[c] = weights.get(c, 0.0) + (-a if hole else a)
+    weights = {c: w for c, w in weights.items() if w > 0}
+    total = sum(weights.values())
+    return {c: area * w / total for c, w in weights.items()} if total else {}
+
+
 KM_PER_DEG_LAT = 110.57  # a degree of latitude, and of longitude at the equator, in km (flat-earth distances)
 KM_PER_DEG_LON = 111.32
 

@@ -25,6 +25,8 @@ BASIS = {
     "livestock": "source",  # all the census's UGT ÷ the area of the comarcas with figures
     "apellidos_diez": "source", "apellido": "source",  # Spain's ten surnames, and GARCIA's ‰ of Spain (INE's national rows)
     "surgery_wait": "source", "specialist_wait": "source",  # SISLE's SNS row
+    # the SIU's published row for Spain, over the municipalities with a map
+    "suelo_urbano": "source", "suelo_urbanizable": "source",
     "wind_speed": "hexes", "solar_ghi": "hexes",
     **dict.fromkeys(("forest", "farmland", "developed", "lynx", "bear", "wolf", "imperial_eagle", "bearded_vulture"),
                     "hexes"),
@@ -42,7 +44,9 @@ WITHOUT = ("heritage", "museums", "food", "dishes", "beaches", "fiestas", "castl
            "renewables_mw",
            # Days to pay suppliers: the cesión cities report a month, the rest a quarter, and the ministry publishes
            # no figure for town halls alone; its aggregates for every local entity are in the description.
-           "payment_period")
+           "payment_period",
+           # an age belongs to a municipality's plan: a mean of ages is not Spain's
+           "plan_age")
 
 
 def interim(name: str) -> dict:
