@@ -694,7 +694,7 @@ class GameDockTest(unittest.TestCase):
         const mem = new Map(), KEY = 'spainciv.game';
         Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
           getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) } });
-        globalThis.Path2D = class { moveTo() {} lineTo() {} };
+        globalThis.Path2D = class { moveTo() {} lineTo() {} closePath() {} };
         // An element that takes any call or property: the album panel's canvas and buttons. querySelector gives the same
         // element for the same selector, or the one a test put in `fixed`.
         const fixed = new Map();
@@ -710,25 +710,37 @@ class GameDockTest(unittest.TestCase):
         const tick = () => new Promise((r) => setTimeout(r, 0));
         const { install } = await import('./web/js/ext/game/index.js');
         function harness() {
-          const modes = {}, on = {}, els = new Map(), layers = [], covers = new Map(), toasts = [];
+          const modes = {}, on = {}, els = new Map(), hashes = {}, overlays = new Map(), layers = [], covers = new Map(), toasts = [];
           const dock = { innerHTML: '', classList: stub(), querySelectorAll: () => [],
                          querySelector: (s) => fixed.get(s) ?? (els.has(s) ? els : els.set(s, stub())).get(s) };
           const app = { w, mode: null, data: { world, cities, states }, lensById: lenses, state: {},
             cam: { scale: 1, moving: false, toScreen: () => [0, 0] },
             ui: { addTopButton: () => null, dock: () => dock, undock() {}, toast: (m) => toasts.push(m) },
-            on: (e, f) => (on[e] ||= []).push(f), hash: { register() {} }, registerMode: (n, m) => (modes[n] = m),
-            registerOverlay: () => () => {}, clearSelection() {}, requestDraw() {}, setHighlight() {}, flyTo() {},
+            on: (e, f) => (on[e] ||= []).push(f), hash: { register: (k, x) => (hashes[k] = x) }, registerMode: (n, m) => (modes[n] = m),
+            registerOverlay: (o) => (overlays.set(o.id, o), () => overlays.delete(o.id)), clearSelection() {}, requestDraw() {},
+            setHighlight(m) { app.state.highlight = m; }, flyTo() {},
             registerStaticLayer: (l) => (layers.push(l), () => {}), invalidate() {},
             minimap: { setCover: (c, id, z) => (c ? covers.set(id, Object.assign(c, { z })) : covers.delete(id)) },
             loadData: async (n) => load(n),
             setMode(n) { if (app.mode) modes[app.mode].exit(); app.mode = n; if (n) modes[n].enter(); } };
           install(app);
           return {
-            app, layers, covers, toasts, choose: (value) => dock.querySelector('.gm-modes').onchange({ target: { value } }),
-            dock, async open() { app.setMode('game'); while (!dock.innerHTML.includes('gm-head')) await tick(); },
-            close: () => app.setMode(null), click: (cell) => on.mapclick[0]({ cell }),
+            app, dock, hashes, overlays, layers, covers, toasts,
+            choose: (value) => dock.querySelector('.gm-modes').onchange({ target: { value } }),
+            async open() { app.setMode('game'); while (!dock.innerHTML.includes('gm-head')) await tick(); },
+            close: () => app.setMode(null), click: (cell, ev = {}) => on.mapclick[0]({ ...ev, cell }),
             key: (key) => dock.querySelector('.gm-tabs').onkeydown({ key, preventDefault() {} }),
-            selected: () => /aria-labelledby="gm-tab-(\\w+)"/.exec(dock.innerHTML)?.[1] };
+            selected: () => /aria-labelledby="gm-tab-(\\w+)"/.exec(dock.innerHTML)?.[1],
+            // What each overlay draws now: {id: [[number, the hex's colour] per numbered hex]}.
+            marks() {
+              const got = {};
+              for (const [id, o] of overlays) {
+                const ctx = new Proxy({ fill() { this.hex = this.fillStyle; }, fillText(s) { (got[id] ||= []).push([s, this.hex]); } },
+                  { get: (c, k) => (k in c ? c[k] : () => {}), set: (c, k, v) => ((c[k] = v), true) });
+                o.draw(ctx, app.cam);
+              }
+              return got;
+            } };
         }
         const day = P.dayNumber(), cell = P.dailyCell(pool, day), fips = states[w.raw.owner[cell]].fips;
         const far = g.land.find((c) => Math.abs(w.grid.cx(c) - w.grid.cx(cell)) > 300);
@@ -743,13 +755,13 @@ class GameDockTest(unittest.TestCase):
             const h = harness();
             await h.open();
             const first = h.selected();
-            h.key('ArrowRight');
+            h.key('End');
             const album = h.selected(), tabindex = /id="gm-tab-album"[^>]*tabindex="0"/.test(h.dock.innerHTML);
             const inAlbum = h.click(far), guessesInAlbum = saved().today?.guesses?.length ?? 0;
             h.close();
             await h.open();
             const reopened = h.selected(), taken = h.click(far);
-            h.key('End');
+            h.key('ArrowLeft');
             const end = h.selected();
             h.key('ArrowRight');
             const wrapped = h.selected();
@@ -764,6 +776,21 @@ class GameDockTest(unittest.TestCase):
         self.assertTrue(got["taken"])
         self.assertEqual(got["guesses"], [got["far"]])
         self.assertEqual((got["end"], got["wrapped"]), ("album", "today"))
+
+    def test_back_and_forward_leave_the_album_tab_where_it_is(self):
+        # popstate sets every hash key again: #juego=1 is the album's as much as today's.
+        got = run(self.SETUP + """
+            const h = harness();
+            await h.open();
+            h.key('End');
+            const album = h.selected();
+            h.hashes.juego.set('1');
+            const after = [h.selected(), h.hashes.juego.get()];
+            h.close();
+            out({ album, after });
+        """)
+        self.assertEqual(got["album"], "album")
+        self.assertEqual(got["after"], ["album", "1"])
 
     def test_a_win_goes_in_the_album_over_what_another_tab_saved(self):
         got = run(self.SETUP + """
@@ -1044,7 +1071,7 @@ class GameDockTest(unittest.TestCase):
             fixed.set('.al-image', img);
             const h = harness();
             await h.open();
-            h.key('ArrowRight');
+            h.key('End'); // the album is the last tab, after «Encargo»
             const tab = h.selected();
             img.onclick({ currentTarget: img });
             const busy = img.disabled;

@@ -6,8 +6,18 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **Encargos de los consejeros**, pestaña «Encargo» del juego (entre «Hoy» y «Álbum», enlace `#juego=encargo`):
+  cada día un consejero pide un hexágono que cumpla dos o tres condiciones («más de 1000 m de altitud media y al menos
+  una fiesta de interés turístico nacional o internacional»), umbrales sobre las lentes, la altitud o las normales del
+  clima de la rejilla de AEMET. Cada condición lleva su fuente; las de una lente, un botón para verla. Con la pestaña
+  abierta, la ficha de cada hexágono da también el clima anual y, si la lente del mapa redondea más que el intento, su
+  valor exacto; en una pantalla táctil el primer toque enseña esa ficha y el segundo prueba el hexágono. Hay cinco
+  intentos; cada uno marca ✓ o ✗ y el valor real del hexágono, y al acabar se resaltan en el mapa todos los que lo
+  cumplían. Estadísticas propias y texto
+  para compartir sin nombres de lugar. 915 encargos con los datos de hoy; solo medidas municipales o más finas, sin
+  cifras provinciales ni nada que estigmatice un lugar (A83, E247-E249).
 - **«Adivina el hexágono», modos e imagen del resultado.** Las victorias desbloquean dos modos que se eligen antes
-  del primer intento: «Sin relieve» (con 7), con la tierra de un solo color mientras se juega, y «Una pista» (con
+  del primer intento: «Sin relieve» (con 7), con la tierra de un solo color mientras se juega (la pestaña «Encargo» sigue con el mapa de verdad), y «Una pista» (con
   30), toda la partida con la primera pista. El hexágono y las pistas del día son los mismos en todos los modos, y
   las victorias de cualquiera cuentan para los demás. El texto para compartir lleva el modo, el panel explica debajo qué
   distancia marca cada cuadrado, y «Descargar imagen» guarda una tarjeta de 1200 × 630 con el número, la mejor distancia, un hexágono por
@@ -485,6 +495,9 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   zonas tenían el aspecto por defecto del navegador y no marcaban el botón pulsado. Usaba las clases `em-*` de
   Embalses, que pasaron a `wk-*` al compartir el control de semana con COVID-19 (A75). Ahora usa las `wk-*`; las barras
   de los años ya no parecen botones y el año que se ve lleva un borde dorado.
+- «Atrás» y «Adelante» del navegador abrían la lente de avisos naranja y rojo cuando la entrada a la que se
+  volvía no tenía lente (por ejemplo, de la pestaña «Encargo» a «Hoy» del juego), y cerraban lo que estuviera abierto.
+  Una clave de avisos que falta en el enlace solo vale su valor por defecto si el enlace es de esa lente (E241).
 - Un enlace a una lente que añade una extensión (Horas a Madrid en tren, Población proyectada…) ya no la pierde
   cuando la página tarda en cargar: la URL se reescribía antes de que la extensión existiera y se quedaba sin lente,
   o, con `horizonte`, abría Población proyectada en vez de Mayores de 65 proyectados. En el mapa de EE. UU. solo cambia
