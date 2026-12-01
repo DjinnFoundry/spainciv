@@ -24,7 +24,6 @@ import elecciones from "./es/elecciones.js";
 import avisos from "./es/avisos.js";
 import mudarte from "./es/mudarte.js";
 import apellidos from "./es/apellidos.js";
+import tuberias from "./es/tuberias.js";
 
-
-
-export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...compare, ...trabajo, ...elecciones, ...avisos, ...mudarte, ...apellidos, ...chimeneas };
+export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...compare, ...trabajo, ...elecciones, ...avisos, ...mudarte, ...apellidos, ...chimeneas, ...tuberias };

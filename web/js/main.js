@@ -992,6 +992,7 @@ async function main() {
   ui.addMapToggle = mapToggles.add;
   ui.mapToggles = mapToggles.list;
   ui.setMapToggle = mapToggles.set;
+  ui.refreshMapToggles = mapToggles.refresh;
 
   // --- input -----------------------------------------------------------------------------------------------------
   const hitCity = (mx, my) => hits.find((h) => mx >= h.x && mx <= h.x + h.w && my >= h.y && my <= h.y + h.h)?.city;

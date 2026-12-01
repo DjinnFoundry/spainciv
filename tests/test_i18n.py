@@ -481,6 +481,8 @@ class EnglishDataTest(unittest.TestCase):
         ("mudarte.json", ".criteria[].detail[]"),  # an area's station and fiestas, as transit.json and fiestas.json name them
         # industrial complexes and their municipalities as PRTR-España registers them ("TARRAGONA POWER")
         *(("chimeneas.json", f".{k}[].{f}") for k in ("facilities", "unplaced") for f in ("name", "municipality")),
+        # pipelines and their operators as OpenStreetMap's mappers name them ("Gasoducto Villar de Arnedo-Haro")
+        ("tuberias.json", ".lines[].name"), ("tuberias.json", ".lines[].operator"),
     }
     # (file, path) → the parts of its strings that are names: an urban area's AUDES name before "urban area"; in a
     # resource's detail, the plant it names ("including … (") and the company and municipality of a mine.

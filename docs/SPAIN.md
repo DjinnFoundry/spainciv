@@ -151,6 +151,9 @@ The two monthly sources gain a month every month: `fetch sepe_paro --country es 
 | `cartociudad_salud` | IGN/CNIG CartoCiudad geocoder (`find`, `candidates`) and car router, 2,920 geocoder answers and 68,928 routes kept as trimmed JSON lines, the 52 route files one row in the Almanac (A74); its `fetch` reads the interims of `siane`, `cnh_hospitales`, `sanidad_urgencias` and `osm_hospitales` (A73). A first fetch takes about 45 minutes at 20 to 30 routes a second and resumes where it stopped | Free use for any legitimate purpose, commercial too; credit «CC BY 4.0 www.scne.es/productos.html#CartoCiudad» | Hospital and Urgent care lenses: minutes by car from each municipality's capital |
 | `osrm_contraste` | FOSSGIS OSRM server (routing.openstreetmap.de, car profile) over OpenStreetMap: 57 routes, a fixed sample of the CartoCiudad routes (10 per length band, plus Carmona's), cached as JSON lines; its `fetch` reads the `cartociudad_salud` interim (A73) | ODbL 1.0 (© OpenStreetMap contributors); routes from OSRM; at most one request a second | Hospital and Urgent care notes: how CartoCiudad's times compare (F69); no time on the map comes from it |
 | `aemet_avisos` | AEMET OpenData, archive of Meteoalerta warnings in CAP 1.2 (`avisos_cap/archivo`), every issuance from 18-06-2018 to 29-11-2026 in 1,544 two-day windows; the 1,544 tars are one row in the Almanac | AEMET Nota legal: reuse citing AEMET as the author, with the date of the last update, without suggesting AEMET endorses the map; the archive's `metadatos.json` is kept | Orange and red warnings lens (`avisos.json`): days with an orange or red warning in force, by zone and year (DECISIONS E240-E244, F100, F101) |
+| `osm_tuberias` | OpenStreetMap man_made=pipeline ways with a gas or oil substance (gas, natural_gas, oil, fuel, petroleum, crude_oil), one cached Overpass query (`out tags geom`), simplified to about 50 m, with substance, name, operator, usage, diameter, pressure and location | ODbL 1.0 (© OpenStreetMap contributors) | Gas and oil pipelines switch (`tuberias.json`, DECISIONS E303, E304, F124) |
+| `entsog_capacidad` | ENTSOG Transparency Platform, `operationalData` of Enagás GTS (ES-TSO-0006), indicator Firm Technical, for the gas day `DAY` pinned in `pipeline/sources/es/tuberias.py` (2026-12-01); LNG entry points and interconnection points only | ENTSOG TP terms of use: download, storage and use allowed; cite «ENTSOG TP [DD-MM-YYYY] https://transparency.entsog.eu/»; no endorsement implied | Pipelines switch: capacity of the 7 LNG terminals and the 6 international connections (F125) |
+| `wikidata_gnl` | Wikidata, LNG terminals (Q15709854) and regasification plants (Q3398676) in Spain with coordinates, one cached SPARQL query | CC0 1.0 | Pipelines switch: where the terminals stand (F126) |
 
 Each source's exact files, URLs and checksums are in `sources.json` (the Almanac).
 
@@ -160,6 +163,26 @@ fetch time and sent only in the `api_key` header (DECISIONS A81). AEMET allows a
 whole archive takes some 4 to 7 hours; an interrupted fetch picks up where it stopped. Once every window is cached,
 `fetch`, `process` and `build` need neither the key nor the network: the archive is pinned to `END` in
 `pipeline/sources/es/aemet_avisos.py`, and moving it is that line plus a fetch with a key.
+
+## Pipelines
+
+The «Gasoductos y oleoductos» / "Gas and oil pipelines" switch in the Map menu (off by default, `#layers=…,tuberias`)
+draws OpenStreetMap's gas and oil pipelines on hex links at every zoom (thin below the region view), on the side of
+the link opposite the rail, dashed where OSM tags them as submarine (Denia-Ibiza-Mallorca, Medgaz, the Maghreb pipeline,
+the Poseidón branch; Medgaz and the Maghreb pipeline are drawn to the Algerian and Moroccan coasts, and their 567 km
+under the sea include those foreign waters), and the 7 LNG terminals and 6 international gas connections with the firm
+technical capacity Enagás GTS declares to ENTSOG, with its dates when it has an end. While the switch is on, the menu
+shows a key to the symbols and, folded, the rules and the documents the published totals come from. No open source
+gives the capacity of each pipeline, so the pipes carry none (DECISIONS A100, E303, F124-F127).
+
+What OSM holds, measured by `check` against the published totals (E304): 11,503 km of gas pipelines on Spanish land
+against the 13,361 km of gas transmission Enagás GTS declares at the end of 2025 (its 2025 report, p. 38), 86 % at
+most, because OSM also counts some distribution and private lines (6,799 km carry `usage=transmission`), so at least
+1,858 km are missing; 3,342 km of Exolum oil pipelines against the more than 4,000 km the CNMC cites (28-7-2026), 84 % at most.
+Every terminal and every connection is reached by an OSM line. Where the missing kilometres are is not known: the
+official geometry (IGN BTN, Tema Energía, CC BY 4.0) downloads only through a reCAPTCHA (F127). Diameter is tagged on
+about a fifth of the length (a bare number under 25, which cannot be millimetres, is dropped), a name on about three quarters of the gas lines and a third of the oil lines.
+Underground storage (ENTSOG publishes only an aggregate point) is left out; the Canary Islands have no gas network.
 
 ## What's new
 

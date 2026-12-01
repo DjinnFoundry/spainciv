@@ -55,6 +55,18 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   el total declarado, la parte de cada sector y los diez que más declaran; el tooltip da cada cifra con cómo se obtuvo
   (medida, calculada, estimada). Las granjas intensivas salen sin nombre. Enlace: `#lens=chimeneas_co2&sector=1`. Nueva
   fuente `miteco_prtr` en el Almanaque. No entra en el juego diario ni en Unciv (E296-E302, A99, F123).
+- Interruptor **Gasoductos y oleoductos** en el menú Mapa (apagado por defecto; enlace `#layers=…,tuberias`): los
+  gasoductos y los oleoductos de OpenStreetMap en los enlaces entre hexágonos desde la vista de España (finos hasta la
+  de región), al lado contrario del tren, el gas en violeta y el petróleo en marrón oscuro, a trazos donde van bajo el
+  mar (Denia-Ibiza-Mallorca, Medgaz y el gasoducto del Magreb hasta las costas de Argelia y Marruecos, el ramal a
+  Poseidón). Las 7 plantas de regasificación y las 6 conexiones internacionales de gas llevan un glifo y, en el
+  tooltip, la capacidad técnica firme que Enagás GTS declara a ENTSOG, con sus fechas si tiene fin (Irún y Larrau
+  comparten la de VIP Pirineos; Tui y Badajoz, la de VIP Ibérico). Las tuberías no llevan capacidad porque nadie la
+  publica en abierto. Con el interruptor encendido, el menú da la clave de los símbolos y, plegado, cómo está hecho y
+  los documentos que cita. OSM tiene como mucho el 86 % de los 13.361 km de gasoductos de transporte que declara
+  Enagás GTS y como mucho el 84 % de los más de 4.000 km de oleoductos de Exolum; `check` lo mide en cada build.
+  Fuentes nuevas `osm_tuberias`, `entsog_capacidad` y `wikidata_gnl` en el Almanaque. No entra en el juego diario
+  ni en Unciv (A100, E303, E304, F124-F127).
 - Lente **Avisos naranja y rojo** (grupo de riesgos, detrás de las del aire): los días de cada año en que AEMET tenía
   en vigor un aviso naranja o rojo para cada una de sus 182 zonas de avisos, desde el 18 de junio de 2018 hasta el 29
   de noviembre de 2026, del archivo de avisos CAP de AEMET OpenData. Manda siempre el último boletín, así que un aviso
