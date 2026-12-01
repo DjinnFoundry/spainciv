@@ -11,7 +11,8 @@ Contaminantes, MITECO), the 2024 reporting year.
 * **Positions** (gis.aspx, PRTR-España's "Búsqueda geográfica" page): one `markerData.push({lat, lng, icon, popup})`
   line per complex, its popup the name, the address and "postal code province". The marker's id (`Id_Complejo`) is
   internal, not `CodigoPRTR`, so a complex is matched by its folded name and postal code; when several markers share
-  them, the one whose address folds to the complex's address. A complex with no marker, or with several equally good,
+  them, the one whose address folds to the complex's address; when several are still left and all lie within TIE_KM of
+  each other, the first (one place for the map). A complex with no marker, or with several equally good further apart,
   is unplaced: it counts in the totals but has no place on the map (DECISIONS F119, E293). Markers outside Spain's box
   are dropped (one is written in UTM metres).
 * **Province**: by the complex's `Provincia` name, never the postal code (a complex of Lleida has a 08 postal code).
@@ -32,6 +33,7 @@ from datetime import date
 from pathlib import Path
 
 from ...core.fetch import read_manifest
+from ...core.geo import flat_km
 from ...core.source import Source, SourceInfo
 from .provinces import PROVINCES, fold_name
 
@@ -60,6 +62,7 @@ EMISSION_TAGS = ("CodigoPRTR", "NombreDelComplejo", "AnyoReferencia", "Contamina
 COMPLEX_TAGS = ("CodigoPRTR", "NombreDelComplejo", "CodPRTRDEI", "Direccion", "CodPostal", "Municipio", "Provincia")
 MIN_MARKERS, MIN_COMPLEXES = 8000, 6000
 MAX_UNPLACED, MAX_UNPLACED_CO2 = 25, 0.005  # complexes; share of the declared CO2
+TIE_KM = 1.0  # equally good markers closer than this to each other are one place: the first is taken
 BOX = (27.0, 44.5, -18.5, 4.6)  # lat min, lat max, lon min, lon max: Spain with the Canaries
 MARKER = re.compile(
     r'^markerData\.push\(\{lat: (-?[\d.]+), lng: (-?[\d.]+), icon: (\d+), popup: '
@@ -177,7 +180,8 @@ def markers(page: str) -> list[dict]:
 
 def join(cx: dict[str, dict], codes, marks: list[dict]) -> tuple[dict[str, dict], list[str]]:
     """({code: marker}, [unplaced codes]) for the complexes `codes`: the marker of the same folded name and postal code;
-    of several, the one whose address folds to the complex's. None or several equally good: unplaced."""
+    of several, the one whose address folds to the complex's; of several still, the first when they all lie within
+    TIE_KM of each other. None, or several equally good further apart: unplaced."""
     by_key: dict[tuple, list[dict]] = {}
     for m in marks:
         by_key.setdefault((fold(m["name"]), m["postal"]), []).append(m)
@@ -187,6 +191,9 @@ def join(cx: dict[str, dict], codes, marks: list[dict]) -> tuple[dict[str, dict]
         found = by_key.get((fold(c["name"]), c["postal"]), [])
         if len(found) > 1:
             found = [m for m in found if fold(m["address"]) == fold(c["address"])]
+        if len(found) > 1 and all(flat_km((a["lon"], a["lat"]), (b["lon"], b["lat"])) <= TIE_KM
+                                  for a in found for b in found):
+            found = found[:1]
         if len(found) == 1:
             placed[code] = found[0]
         else:
@@ -195,7 +202,7 @@ def join(cx: dict[str, dict], codes, marks: list[dict]) -> tuple[dict[str, dict]
 
 
 def tonnes(kg: float) -> float:
-    """kg → tonnes, 4 significant figures (an amount under 1 kg keeps its digits: it shows as '< 1 kg')."""
+    """kg → tonnes, 4 significant figures (an amount under 1 kg keeps its digits: it shows in grams, or '< 1 g')."""
     t = kg / 1000
     return float(f"{t:.4g}")
 

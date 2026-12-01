@@ -112,17 +112,22 @@ class JoinTest(unittest.TestCase):
     CX = {"1": {"name": "Miquel y Costas & Miquel", "postal": "08242", "address": "FORNAL"},
           "2": {"name": "PLANTA, S.A.", "postal": "46000", "address": "Camí Vell 1"},
           "3": {"name": "DOS PLANTAS", "postal": "46000", "address": "A"},
-          "4": {"name": "SIN MARCA", "postal": "46000", "address": "A"}}
-    MARKS = [{"id": "9", "name": "MIQUEL Y COSTAS &amp; MIQUEL", "postal": "08242", "address": "X"},
-             {"id": "10", "name": "PLANTA SA", "postal": "46000", "address": "CAMI VELL 1"},
-             {"id": "11", "name": "PLANTA SA", "postal": "46000", "address": "OTRA"},
-             {"id": "12", "name": "DOS PLANTAS", "postal": "46000", "address": "A"},
-             {"id": "13", "name": "DOS PLANTAS", "postal": "46000", "address": "A"}]
+          "4": {"name": "SIN MARCA", "postal": "46000", "address": "A"},
+          "5": {"name": "EPIFANIO", "postal": "47000", "address": "B"}}
+    MARKS = [{"id": "9", "name": "MIQUEL Y COSTAS &amp; MIQUEL", "postal": "08242", "address": "X", "lat": 41.5, "lon": 1.9},
+             {"id": "10", "name": "PLANTA SA", "postal": "46000", "address": "CAMI VELL 1", "lat": 39.4, "lon": -0.4},
+             {"id": "11", "name": "PLANTA SA", "postal": "46000", "address": "OTRA", "lat": 39.4, "lon": -0.4},
+             # two equally good markers 5 km apart: two places, the name does not decide
+             {"id": "12", "name": "DOS PLANTAS", "postal": "46000", "address": "A", "lat": 39.4, "lon": -0.4},
+             {"id": "13", "name": "DOS PLANTAS", "postal": "46000", "address": "A", "lat": 39.445, "lon": -0.4},
+             # two markers of the same complex some 300 m apart: one place, the first is taken
+             {"id": "14", "name": "EPIFANIO", "postal": "47000", "address": "B", "lat": 41.6, "lon": -4.7},
+             {"id": "15", "name": "EPIFANIO", "postal": "47000", "address": "B", "lat": 41.6027, "lon": -4.7}]
 
-    def test_name_and_postal_code_then_the_address(self):
-        placed, unplaced = P.join(self.CX, ["4", "3", "2", "1"], self.MARKS)
-        self.assertEqual({c: m["id"] for c, m in placed.items()}, {"1": "9", "2": "10"})
-        self.assertEqual(unplaced, ["3", "4"])  # two equally good markers; none
+    def test_name_and_postal_code_then_the_address_then_one_place(self):
+        placed, unplaced = P.join(self.CX, ["5", "4", "3", "2", "1"], self.MARKS)
+        self.assertEqual({c: m["id"] for c, m in placed.items()}, {"1": "9", "2": "10", "5": "14"})
+        self.assertEqual(unplaced, ["3", "4"])  # two equally good markers far apart; none
 
 
 class AssembleTest(unittest.TestCase):
