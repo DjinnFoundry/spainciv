@@ -1,5 +1,6 @@
 // The Economy advisor's «Hacienda» section: income tax, town hall budgets and debt by province (data/hacienda.json,
-// pipeline/build/spain_hacienda.py). A map without that file (the US) gets nothing: no section, no DOM change.
+// pipeline/build/spain_hacienda.py) and, where the map also has data/pmp.json (pipeline/build/spain_pmp.py), how many
+// town halls pay their suppliers late. A map without hacienda.json (the US) gets nothing: no section, no DOM change.
 import { esc, fin, ratio } from "../core/util.js";
 import { dollars, int, pct } from "../core/fmt.js";
 import { barList } from "../core/charts.js";
@@ -9,10 +10,19 @@ import { t } from "../../../i18n.js";
 import { country } from "../../../app/country.js";
 
 export const FILE = "hacienda";
-export const LENSES = ["irpf", "irpf_share", "municipal_spending", "municipal_taxes", "municipal_debt"];
+export const PMP_FILE = "pmp";
+export const LENSES = ["irpf", "irpf_share", "municipal_spending", "municipal_taxes", "municipal_debt", "payment_period"];
 
-/** One row per province of states.json: its figures from the doc, keyed by fips. */
-export function provinceRows(doc, states) {
+/** Of a pmp.json count (Spain's or a province's): the share of town halls that reported, and of those with payments
+ * the shares over 30 and over 60 days. Counts of town halls, whatever period each one reports: never a mean of days. */
+export function payShares(c) {
+  const paying = c ? c.reporting - c.no_operations : null;
+  return { reported: ratio(c?.reporting, c?.municipalities), over30: ratio(c?.over_limit, paying),
+           over60: ratio(c?.over_60, paying) };
+}
+
+/** One row per province of states.json: its figures from the doc (and from pmp.json when given), keyed by fips. */
+export function provinceRows(doc, states, pmp = null) {
   return states.map((s, idx) => {
     const irpf = doc.irpf.provinces[s.fips] ?? null;
     const b = doc.budgets.provinces[s.fips] ?? {};
@@ -23,6 +33,7 @@ export function provinceRows(doc, states) {
         per_return: irpf?.per_return ?? null, share: irpf?.share ?? null,
         spending: ratio(b.spending, b.residents_reporting), covered: ratio(b.residents_reporting, b.residents),
         taxes: ratio(b.taxes, b.residents_reporting), debt: d.per_capita ?? null,
+        ...(pmp ? payShares(pmp.provinces[s.fips]) : {}),
       },
     };
   });
@@ -38,8 +49,9 @@ export const areaRows = (figures) => Object.entries(figures?.areas || {}).sort((
 /** An IRPF cell: the figure, or «régimen foral» in the four provinces the AEAT statistic leaves out. */
 export const irpfCell = (r, text) => (r.foral ? `<span class="sub">${esc(t("adv.hac.foral"))}</span>` : esc(text));
 
-/** The table's two views: euros (per return or per inhabitant) and shares (of gross income, of the residents). */
-export function tableViews(nameLabel) {
+/** The table's views: euros (per return or per inhabitant) and shares (of gross income, of the residents), and with
+ * pmp.json the town halls' payments to suppliers. */
+export function tableViews(nameLabel, pay = false) {
   const name = { key: "name", label: nameLabel, align: "l", value: (r) => r.name, text: (r) => r.name, width: "1.2fr" };
   const share = (x) => (fin(x) ? pct(x, x < 0.1 ? 1 : 0) : "–");
   return {
@@ -55,7 +67,24 @@ export function tableViews(nameLabel) {
       { key: "share", label: t("adv.hac.col.share"), value: (r) => r.v.share, html: (r) => irpfCell(r, fin(r.v.share) ? pct(r.v.share, 1) : "–") },
       { key: "covered", label: t("adv.hac.col.covered"), value: (r) => r.v.covered, text: (r) => share(r.v.covered) },
     ],
+    ...(pay ? { pay: [
+      name,
+      ...["reported", "over30", "over60"].map((k) => ({ key: k, label: t(`adv.hac.pay.col.${k}`),
+        short: t(`adv.hac.pay.col.${k}.short`), value: (r) => r.v[k],
+        text: (r) => (fin(r.v[k]) ? share(r.v[k]) : t("adv.hac.pay.none")) })),
+    ] } : {}),
   };
+}
+
+/** The two tiles of pmp.json: town halls over the legal limit of those with payments, and those that did not report. */
+export function payTiles(pmp) {
+  const s = pmp.spain;
+  return [
+    { label: t("adv.hac.pay.over", { limit: pmp.limit }), value: int(s.over_limit),
+      sub: t("adv.hac.pay.over.sub", { of: int(s.reporting - s.no_operations) }) },
+    { label: t("adv.hac.pay.missing"), value: int(s.municipalities - s.reporting),
+      sub: t("adv.hac.pay.missing.sub", { of: int(s.municipalities) }) },
+  ];
 }
 
 export async function mountHacienda(ctx) {
@@ -65,6 +94,9 @@ export async function mountHacienda(ctx) {
   const doc = await app.loadData(FILE).catch(() => null);
   if (!doc || !el.isConnected) return null;
   const { irpf, budgets, debt } = doc;
+  // The payment counts only where the map lists their file; a file that does not load leaves the section as it was.
+  const pmp = country().data.includes(PMP_FILE) ? await app.loadData(PMP_FILE).catch(() => null) : null;
+  if (!el.isConnected) return null;
   const host = document.createElement("div");
   // After the economy's own caveats and sources, so each section keeps its own.
   el.appendChild(host);
@@ -75,6 +107,7 @@ export async function mountHacienda(ctx) {
     { label: t("adv.hac.spending"), value: euros(ratio(budgets.spain.spending, budgets.spain.residents_reporting)),
       sub: t("adv.hac.spending.sub", { n: int(budgets.spain.reporting), of: int(budgets.spain.municipalities), year: budgets.year }) },
     { label: t("adv.hac.debt"), value: euros(debt.spain.per_capita), sub: t("adv.hac.debt.sub", { date: dayText(debt.date) }) },
+    ...(pmp ? payTiles(pmp) : []),
   ]));
   const buttons = document.createElement("div");
   buttons.className = "adv-lensbtns";
@@ -84,8 +117,8 @@ export async function mountHacienda(ctx) {
   }
   body.appendChild(buttons);
 
-  const rows = provinceRows(doc, app.data.states || []);
-  const views = tableViews(data.levels.states.field("name").label);
+  const rows = provinceRows(doc, app.data.states || [], pmp);
+  const views = tableViews(data.levels.states.field("name").label, !!pmp);
   const controls = document.createElement("div");
   controls.className = "adv-row";
   body.appendChild(controls);
@@ -110,8 +143,9 @@ export async function mountHacienda(ctx) {
     barList(aBody, { ariaLabel: t("adv.hac.areas"), rows: areaRows(row ? budgets.provinces[row.key] : budgets.spain) });
   }
   showAreas(null);
-  host.insertAdjacentHTML("beforeend", sourcesHtml(data, [irpf.source, budgets.source, debt.source], [
-    t("adv.hac.c1"), t("adv.hac.c2"), t("adv.hac.c3"),
+  host.insertAdjacentHTML("beforeend", sourcesHtml(data, [irpf.source, budgets.source, debt.source,
+    ...(pmp ? [pmp.source] : [])], [
+    t("adv.hac.c1"), t("adv.hac.c2"), t("adv.hac.c3"), ...(pmp ? [t("adv.hac.pay.c", { limit: pmp.limit })] : []),
   ]));
   return host;
 }

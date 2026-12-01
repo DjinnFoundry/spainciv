@@ -104,6 +104,50 @@ class HaciendaSectionTest(unittest.TestCase):
         self.assertEqual(got["toledo"], 6)  # each province has its own split, which a row click shows
         self.assertEqual(got["alava"], [])  # no Álava town hall sent its liquidation
 
+    def test_the_payment_view_counts_town_halls_and_a_map_without_pmp_has_none(self):
+        got = run("""
+            setCountry({ country: { id: 'es', lang: 'es', locale: 'es-ES', currency: 'EUR' } }, null);
+            const H = await import('./web/js/ext/advisors/views/hacienda.js');
+            const c = (municipalities, reporting, no_operations, over_limit, over_60) =>
+              ({ municipalities, reporting, no_operations, over_limit, over_60, residents: 0, residents_reporting: 0 });
+            const pmp = { limit: 30, spain: c(8, 5, 1, 2, 1), provinces: { '28': c(4, 4, 0, 2, 1), '01': c(4, 1, 1, 0, 0) } };
+            const hac = { irpf: { provinces: {} }, budgets: { provinces: {} }, debt: { provinces: {} } };
+            const states = [{ fips: '28', name: 'Madrid' }, { fips: '01', name: 'Araba/Álava' }, { fips: '07', name: 'Illes Balears' }];
+            const rows = H.provinceRows(hac, states, pmp);
+            const views = H.tableViews('Provincia', true);
+            const cells = (r) => views.pay.slice(1).map((col) => col.text(r));
+            out({ keys: views.pay.map((col) => col.key), cells: rows.map(cells), madrid: rows[0].v,
+                  tiles: H.payTiles(pmp).map((x) => [x.label, x.value, x.sub]),
+                  without: { views: Object.keys(H.tableViews('Provincia')), v: Object.keys(H.provinceRows(hac, states)[0].v) } });
+        """)
+        self.assertEqual(got["keys"], ["name", "reported", "over30", "over60"])
+        # Madrid: 4 of 4 report, 2 and 1 of the 4 with payments; Álava: its one report had no operations; Baleares: none
+        self.assertEqual((got["madrid"]["reported"], got["madrid"]["over30"], got["madrid"]["over60"]), (1, 0.5, 0.25))
+        self.assertEqual(got["cells"], [["100\u00a0%", "50\u00a0%", "25\u00a0%"], ["25\u00a0%", "sin dato", "sin dato"],
+                                        ["sin dato", "sin dato", "sin dato"]])
+        self.assertEqual(got["tiles"], [["Pagan en más de 30 días", "2", "ayuntamientos, de 4 con pagos"],
+                                        ["Sin periodo medio de pago", "3", "ayuntamientos no lo comunicaron, de 8"]])
+        self.assertEqual(got["without"]["views"], ["euros", "shares"])
+        self.assertNotIn("over30", got["without"]["v"])
+
+    def test_the_payment_file_is_asked_for_only_where_the_map_lists_it(self):
+        got = run("""
+            const { mountHacienda } = await import('./web/js/ext/advisors/views/hacienda.js');
+            const asked = [];
+            const app = { loadData: async (n) => { asked.push(n); return n === 'pmp' ? null : { irpf: {}, budgets: {}, debt: {} }; },
+                          data: {} };
+            // Stops at the first drawing: what matters here is which files were asked for before it.
+            const el = { isConnected: true, appendChild() { throw new Error('drawn'); } };
+            const mount = async (data) => {
+              asked.length = 0;
+              setCountry({ country: { id: 'es', lang: 'es', data } }, null);
+              await mountHacienda({ app, data: {}, el }).catch(() => null);
+              return [...asked];
+            };
+            out({ without: await mount(['hacienda']), with: await mount(['hacienda', 'pmp']) });
+        """)
+        self.assertEqual(got, {"without": ["hacienda"], "with": ["hacienda", "pmp"]})
+
 
 if __name__ == "__main__":
     unittest.main()
