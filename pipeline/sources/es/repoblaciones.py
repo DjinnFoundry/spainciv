@@ -7,7 +7,12 @@ and productive (productoras: timber), with the afforestation of farmland and the
 that starts "Comunidad Autónoma", one row per community and a TOTAL row. The column set changed in 2014 (2005-2013
 have a CAP column and no farmland one), so columns are found by their header text; the workbook keeps 2016 after 2017
 and 2020 after 2021, so sheets are read by name. "…", "s.d." or an empty cell is a community without a figure: it
-stays None, and the community is listed as unreported for that year when its total is one of those.
+stays None. A community is listed as unreported for a year when its protective, productive, farmland and total cells
+all have no figure, and as without a total when only its total has none (its parts still count in the TOTAL row);
+both lists are in INE code order.
+
+The vintage carries the workbook's update date, the server's Last-Modified (the licence asks to keep it), and
+`process` fails without it.
 
 Every year's TOTAL row is MITECO's own figure, and it must equal the sum of the community rows (a missing figure as
 0) within TOLERANCE_HA, or `process` fails. EXPLAINED lists the years where it does not, with the reason; each such
@@ -19,6 +24,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from ...core.fetch import last_modified_day, read_manifest
 from ...core.source import Source, SourceInfo
 from ...core.xlsx import sheets
 
@@ -31,6 +37,7 @@ COLUMNS = {"protective_ha": "Protectoras", "productive_ha": "Productoras", "farm
            "total_ha": "Superficie total repoblada", "replacement_ha": "Superficie de reposición de marras"}
 OPTIONAL = {"farmland_ha"}  # missing from the 2005-2013 sheets
 NO_FIGURE = {"", "…", "...", "s.d."}
+REPORTED = ("protective_ha", "productive_ha", "farmland_ha", "total_ha")  # a community with none of these is unreported
 TOLERANCE_HA = 1.0
 # The sheets' community names, as letters only (they spell Castilla-La Mancha three ways) → INE community code
 # (provinces.COMMUNITY_NAMES). A name not here fails `process`.
@@ -40,7 +47,9 @@ CODES = {"andalucia": "01", "aragon": "02", "principadodeasturias": "03", "islas
          "regiondemurcia": "14", "comunidadforaldenavarra": "15", "paisvasco": "16", "larioja": "17"}
 # Years whose TOTAL row is not the sum of the community rows, and why (read in the sheets).
 EXPLAINED = {
-    "2020": "the TOTAL row includes an estimate for Asturias, which has no figure (the sheet's note)",
+    "2020": "the TOTAL row adds an estimate for Asturias, which has no figure (the sheet's note): 506.80 ha of "
+            "protective and productive planting; its total also adds Canarias's protective and farmland planting "
+            "(175.74 ha), whose own total is 's.d.'",
     "2022": "the TOTAL row leaves out Aragón's 288 ha of total planting, which has no type, and its protective "
             "planting is 2 ha above the rows",
 }
@@ -63,7 +72,7 @@ def code(name: str) -> str:
 
 
 def year_table(name: str, rows: list[list[str | None]]) -> dict:
-    """One year's sheet → {protective_ha, …, unreported (community codes), notes}, its TOTAL row's figures."""
+    """One year's sheet → {protective_ha, …, unreported, no_total (community codes), notes}, its TOTAL row's figures."""
     first = lambda r: (r[0] or "").strip() if r else ""
     head = next((i for i, r in enumerate(rows) if first(r).startswith("Comunidad")), None)
     if head is None:
@@ -100,7 +109,10 @@ def year_table(name: str, rows: list[list[str | None]]) -> dict:
         if not off:
             raise RuntimeError(f"repoblaciones {name}: listed in EXPLAINED but its TOTAL adds up")
         out["rows_minus_total"] = off
-    out["unreported"] = [code(c) for c, v in communities.items() if v["total_ha"] is None]
+    blank = lambda v, keys: all(v.get(k) is None for k in keys)
+    out["unreported"] = sorted(code(c) for c, v in communities.items() if blank(v, REPORTED))
+    out["no_total"] = sorted(code(c) for c, v in communities.items()
+                             if v["total_ha"] is None and not blank(v, REPORTED))
     out["notes"] = notes
     return out
 
@@ -121,12 +133,21 @@ class MitecoRepoblaciones(Source):
         description="Hectares of forest planted each year by autonomous community, as the communities report them to "
         "MITECO: protective and productive planting, afforestation of farmland, the total, and the replacement of "
         "failed plants. A community without a figure for a year is listed as such, never filled in.",
-        used_for=["Fire season in Unciv"],
+        used_for=["After the fire in Unciv"],
     )
 
     def fetch(self, force=False):
         self.download(URL, FILE, force=force, expect_binary=True)
 
     def process(self):
-        return {"vintage": "MITECO, tablas resumen 2005-2022", "_files": [FILE],
+        day = updated(read_manifest(self.id).get(FILE, {}))
+        return {"vintage": f"MITECO, tablas resumen 2005-2022 (actualizado {day})", "updated": day, "_files": [FILE],
                 "years": years(sheets(self.raw_dir / FILE))}
+
+
+def updated(entry: dict) -> str:
+    """The workbook's update date (its manifest entry's Last-Modified, ISO), which the licence asks to keep."""
+    if day := last_modified_day(entry):
+        return day
+    raise RuntimeError(f"repoblaciones: no Last-Modified for {FILE} in the manifest (fetch miteco_repoblaciones "
+                       "--force); the licence needs the update date")

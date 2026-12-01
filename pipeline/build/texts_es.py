@@ -848,7 +848,8 @@ SOURCES = {
         "últimas temporadas completas en cada hexágono: la superficie de cada incendio se reparte entre los hexágonos "
         "que cubre su perímetro. La estadística oficial española (EGIF, del Ministerio para la Transición Ecológica) "
         "cuenta todos los incendios, también los pequeños, pero no tiene descarga por municipio.",
-        "used_for": ["Lente de incendios", "Temporada de incendios en Unciv", "Novedades"],
+        "used_for": ["Lente de incendios", "Temporada de incendios en Unciv", "Después del incendio en Unciv",
+                     "Novedades"],
     },
     "miteco_repoblaciones": {
         "title": "Estadística anual de proyectos y actuaciones forestales: repoblaciones, tablas resumen 2005-2022 "
@@ -859,7 +860,7 @@ SOURCES = {
         "description": "Las hectáreas repobladas cada año por comunidad autónoma, como las comunidades las comunican al "
         "Ministerio: repoblación protectora y productora, forestación de tierras agrícolas, el total y la reposición "
         "de marras. Una comunidad sin cifra un año queda anotada así; nunca se rellena.",
-        "used_for": ["Temporada de incendios en Unciv"],
+        "used_for": ["Después del incendio en Unciv"],
     },
     "balance_criminalidad": {
         "title": "Balance de Criminalidad, cuarto trimestre (enero a diciembre): infracciones penales conocidas por "
