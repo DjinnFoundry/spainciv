@@ -18,7 +18,6 @@ export default {
   "timeline.centuryFullBc": "{c} century BC",
   "timeline.valuetext": { one: "{year}, {century}, {count} person alive", other: "{year}, {century}, {count} people alive" },
   "timeline.play": "Play",
-  "timeline.pause": "Pause",
   "timeline.prev.decade": "Previous decade",
   "timeline.next.decade": "Next decade",
   "timeline.prev.century": "Previous century",

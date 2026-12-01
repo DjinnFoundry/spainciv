@@ -503,7 +503,7 @@ body.sn-open #minimap-wrap, body.sn-open .minimap-toggle { display: none; }
 .tl-btn:disabled { opacity: .4; cursor: default; }
 .tl-btn[aria-pressed="true"] { color: var(--gold-bright); border-color: var(--gold); background: rgba(90,74,36,.35); }
 .tl-prev, .tl-next { font-size: 18px; line-height: 1; padding: 2px 8px; }
-.tl-play { min-width: 104px; }
+.tl-controls .pb-toggle { min-width: 104px; }
 .tl-seg { display: inline-flex; }
 .tl-seg .tl-btn, .pb-speed > button { border-radius: 0; }
 .tl-seg .tl-btn:first-child, .pb-speed > button:first-child { border-radius: 4px 0 0 4px; }
