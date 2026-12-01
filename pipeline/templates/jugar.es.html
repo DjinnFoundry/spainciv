@@ -65,7 +65,8 @@ main code { overflow-wrap: anywhere; }
       <code>$url/$zip_href</code> y pulsa <b>Descargar</b>.</li>
     <li>Vuelve al menú y pulsa <b>Nueva partida</b>. En <b>Mapa</b> elige <b>Personalizado</b> y, en <b>Escoger mapa</b>,
       <b>$map_name</b>. El juego activa por sí solo el mod <b>$mod_name</b> (lo verás marcado en <b>Mods de extensión</b>): trae
-      las comunidades autónomas, Ceuta, Melilla, el cerdo ibérico y la temporada de incendios.</li>
+      las comunidades autónomas, Ceuta, Melilla, el cerdo ibérico, la temporada de incendios y los sucesos encadenados
+      (después del incendio y la escalera de las fiestas).</li>
     <li>Juega con tu comunidad: pulsa la bandera de tu jugador (el <b>Humano</b>) y elige la tuya. Los rivales que
       añadas con el <b>+</b> son comunidades al azar, cada una en su capital.</li>
     <li>Pulsa <b>¡Empezar partida!</b>.</li>
@@ -76,7 +77,7 @@ main code { overflow-wrap: anywhere; }
   <p>Sin el mod: descarga <a href="$map_href" download="$map_name">solo el mapa</a> y guárdalo, con el nombre
   <code>$map_name</code> y sin extensión, en la carpeta <code>maps</code> de los datos de Unciv (si lo abres con
   <code>java -jar Unciv.jar</code>, es la carpeta del .jar). Aparece en <b>Escoger mapa</b> y en el editor de mapas.
-  Es el mismo mapa sin el cerdo ibérico, las comunidades ni la temporada de incendios, que solo existen con el mod: en
+  Es el mismo mapa sin el cerdo ibérico, las comunidades ni los sucesos, que solo existen con el mod: en
   él España empieza en Madrid y los demás jugadores en las mayores áreas urbanas del AUDES, a $gap_km km o más unos de
   otros ($starts).</p>
 
@@ -237,10 +238,101 @@ main code { overflow-wrap: anywhere; }
     $fire_examples
   </table></div>
 
+  <h3>Después del incendio</h3>
+  <p>Elijas lo que elijas ante el incendio, al turno siguiente llega <b>Después del incendio</b>:</p>
+  <ul>
+    <li><b>Repoblar para madera</b> o <b>Repoblar para proteger el suelo</b>: pagas oro, $aftermath_cost_1 antes de la
+      Edad Media, $aftermath_cost_2 hasta la Era Industrial y $aftermath_cost_3 desde ella (la mitad que las brigadas),
+      por la velocidad de la partida. Solo puedes tener una repoblación pendiente a la vez.</li>
+    <li><b>Dejar que se regenere solo</b>: gratis, y siempre está.</li>
+  </ul>
+  <p>$aftermath_turns turnos después llega <b>El monte repoblado</b>. Si repoblaste para madera, la cortas y ganas
+  $aftermath_return veces lo que cuesta repoblar en tu era; si repoblaste para proteger el suelo, el bosque da
+  +$aftermath_happiness de felicidad en cada ciudad durante $aftermath_turns turnos.</p>
+  <p>Lo que es dato: de $aftermath_from a $aftermath_to, los años que cubren a la vez el EFFIS y la Estadística anual
+  de proyectos y actuaciones forestales del Ministerio para la Transición Ecológica, ardieron $aftermath_burnt ha
+  (unas $aftermath_per_season por temporada) y las comunidades autónomas declararon $aftermath_planted ha repobladas
+  (unas $aftermath_per_year al año): $aftermath_per100 por cada 100 quemadas. Es una comparación de totales: la
+  estadística no dice dónde se repobló, así que no mide cuánto de lo quemado se repuebla. De la repoblación
+  protectora y productora ($aftermath_protective y $aftermath_productive ha), el $aftermath_timber fue productora,
+  para madera; la forestación de tierras agrícolas ($aftermath_farmland ha) queda aparte.</p>
+  <div class="scroll"><table>
+    <tr><th>Año</th><th class=n>Quemado (ha, EFFIS)</th><th class=n>Repoblado (ha)</th><th class=n>Para madera (ha)</th><th class=n>Protectora (ha)</th><th>Comunidades sin cifra</th></tr>
+    $aftermath_rows
+  </table></div>
+  <p>Las comunidades sin cifra un año aparecen así en las tablas del Ministerio («…», «s.d.» o vacío); no se rellenan.
+  El total de 2020 incluye una estimación del Ministerio para Asturias, y el de 2022 deja fuera 288 ha de Aragón sin
+  tipo.</p>
+  <p>Lo que es del juego:</p>
+  <ul>
+    <li>Convención: la IA elige cada opción en la proporción de los datos, cuando puede pagar: dejar que se regenere
+      $aftermath_ai_natural, repoblar para madera $aftermath_ai_productive y para proteger el suelo
+      $aftermath_ai_protective. Para eso, sus pesos en Unciv son +$aftermath_w_natural %, +$aftermath_w_productive % y
+      +$aftermath_w_protective %.</li>
+    <li>Convención: el precio de repoblar, los $aftermath_turns turnos que tarda el monte, la madera que da y la
+      felicidad del bosque.</li>
+  </ul>
+
+  <h2>Sucesos encadenados: la escalera de las fiestas</h2>
+  <p>Una fiesta sube peldaños como manda la Orden ICT/851/2019, que regula las Fiestas de Interés Turístico Nacional e
+  Internacional. Solo las civilizaciones mayores:</p>
+  <ol>
+    <li><b>Una fiesta de interés turístico.</b> Cada $fiesta_check turnos, si aún no tienes fiesta declarada, una de
+      tus ciudades puede pedir la declaración autonómica, el primer peldaño que la orden exige. Con 1 ciudad pasa un
+      $fiesta_p1 de las veces, con 4 un $fiesta_p4 y con 10 un $fiesta_p10. Eliges <b>Pedir la declaración
+      autonómica</b> (oro) o <b>Dejarla como fiesta local</b>.</li>
+    <li><b>Solicitud de interés turístico nacional.</b> Con $fiesta_wait turnos o más de declaración autonómica
+      (artículo 2: cinco años), en cada comprobación puedes presentar la solicitud (oro) o esperar. La orden pide
+      además 20 impactos en medios de ámbito nacional y dedicar a promoción al menos el 10&nbsp;% del presupuesto de la
+      fiesta (artículo 4).</li>
+    <li><b>Resolución del Ministerio</b>, al turno siguiente (artículo 12: tres meses). Un solo botón: declarada
+      Fiesta de Interés Turístico Nacional un $fiesta_national_pct de las veces, o solicitud denegada. Si te la
+      deniegan, puedes volver a pedirla en una comprobación posterior.</li>
+    <li><b>Solicitud de interés turístico internacional</b>, con $fiesta_wait turnos o más de nacional (artículo 5) y
+      10 impactos en medios de otros países (artículo 7). La resuelve el Ministerio igual, con un
+      $fiesta_international_pct.</li>
+  </ol>
+  <p>Cada peldaño da cultura en la capital mientras dure:</p>
+  <div class="scroll"><table>
+    <tr><th>Declaración</th><th class=n>Oro antes de la Edad Media</th><th class=n>Hasta la Era Industrial</th><th class=n>Desde la Era Industrial</th><th class=n>Cultura por turno</th><th class=n>Éxito</th></tr>
+    $fiesta_rungs
+  </table></div>
+
+  <figure class=popup>
+    <a href="$fiesta_shot"><img src="$fiesta_shot" alt="La resolución del Ministerio en Unciv, con un solo botón" loading="lazy"></a>
+    <figcaption>La resolución del Ministerio en Unciv $release: un solo botón, que ya dice el resultado.</figcaption>
+  </figure>
+
+  <p>Lo que es dato:</p>
+  <div class="scroll"><table>
+    <tr><th></th><th class=n>Cuántas</th><th>De dónde</th></tr>
+    $fiesta_data
+  </table></div>
+  <p>$fiesta_communities comunidades han declarado fiestas de interés turístico; $fiesta_without no han declarado
+  ninguna. De las $fiesta_state fiestas con declaración del Estado, $fiesta_international son internacionales. Las
+  $fiesta_promotions que pasaron de nacional a internacional con los dos años en las listas tardaron de
+  $fiesta_min_years a $fiesta_max_years años.</p>
+  <p>Lo que es del juego:</p>
+  <ul>
+    <li>Convención: una ciudad cuenta como un municipio. La probabilidad de entrar es 1 − (1 − q)<sup>ciudades</sup>,
+      con q = $fiesta_with_regional / $fiesta_municipalities = $fiesta_q, la parte de los municipios con alguna
+      declaración autonómica.</li>
+    <li>Convención: un turno es un año, así que los cinco años de la orden son $fiesta_wait turnos y los tres meses de la
+      resolución, uno.</li>
+    <li>Convención: el éxito de cada solicitud sale de cuántas fiestas hay hoy en cada peldaño ($fiesta_with_state de
+      $fiesta_regional autonómicas tienen también declaración del Estado; $fiesta_international de $fiesta_state son
+      internacionales). No es una tasa de aprobación: nadie publica cuántas solicitudes se deniegan.</li>
+    <li>Convención: el oro de cada solicitud y la cultura, los puntos de fiesta del índice de fiesta del mapa (0,5, 1 y
+      2) por dos. Si puede pagar, la IA presenta la solicitud $fiesta_ai de cada $fiesta_ai_of veces.</li>
+    <li>Simplificación: todas las comunidades pueden subir la escalera, también las que en la realidad no declaran
+      fiestas; el aviso del primer peldaño dice cuáles son.</li>
+  </ul>
+
   <h2>Créditos</h2>
   <p>Mapa: <a href="$url/">$product</a>, con datos del IGN, Copernicus (CORINE Land Cover 2018), NOAA (ETOPO1),
   Natural Earth, el IGME, el INE y el Ministerio de Agricultura; Estatutos de Autonomía en el BOE; los incendios, del
-  EFFIS (Copernicus). El mod se publica con licencia CC BY 4.0.
+  EFFIS (Copernicus); las repoblaciones, del Ministerio para la Transición Ecológica; las fiestas, de la Secretaría de
+  Estado de Turismo y de las comunidades autónomas. El mod se publica con licencia CC BY 4.0.
   Unciv es de Yair Morgenstern y sus colaboradores (MPL 2.0).</p>
 </main>
 </body>

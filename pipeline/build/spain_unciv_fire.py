@@ -273,8 +273,8 @@ def aftermath_events_json(a: dict) -> list[dict]:
     natural = {"text": t["natural"], "uniques": [*([ev.weight_line(w["natural"])] if w["natural"] else []), clear]}
     cleared = (ev.set_line(REPLANT_DUE, 0), ev.set_line(REPLANT_KIND, 0))
     cut = [{"text": t["cut"], "uniques": [f"Gain [{TIMBER_RETURN * gold}] [Gold] {ev.SPEED}",
-                                          f"Only available {ev.equal(REPLANT_KIND, KINDS['productive'])}"
-                                          f"{ev.era_conditions(start, end)}", *cleared]}
+                                          ev.only_available(ev.equal(REPLANT_KIND, KINDS["productive"])
+                                                            + ev.era_conditions(start, end)), *cleared]}
            for start, end, gold in REPLANT_COSTS]
     enjoy = {"text": t["enjoy"], "uniques": [f"[+{PROTECTIVE_HAPPINESS} Happiness] [in all cities] <for [{FOREST_TURNS}] turns>",
                                              *cleared]}

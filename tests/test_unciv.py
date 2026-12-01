@@ -639,10 +639,10 @@ class ModAndPageTest(unittest.TestCase):
         cls.folder = cls.doc["summary"]["mod"]["name"]
 
     def test_spain_has_the_page_and_downloads_and_the_us_none(self):
-        shots = [path for path, _ in play.FIRE_SHOT.values()]
+        shots = [path for shot in (play.FIRE_SHOT, play.FIESTA_SHOT) for path, _ in shot.values()]
         self.assertEqual(set(self.files), {*play.PAGES.values(), play.MOD_ZIP, play.MAP_FILE, play.PREVIEW, play.SCREENSHOT[0],
                                            *shots})
-        self.assertEqual(len(set(shots)), len(play.PAGES))  # one popup per language
+        self.assertEqual(len(set(shots)), 2 * len(play.PAGES))  # each popup in each language
         for path in shots:
             self.assertTrue(self.files[path]().startswith(b"\xff\xd8"), path)  # a JPEG
         self.assertEqual(play.files(countries.COUNTRIES["us"]), {})

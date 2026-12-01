@@ -37,6 +37,7 @@ from .build import spain_unciv_fire as fire
 from .core.archive import zip_bytes
 from .core.paths import ROOT
 from .core.store import read_web
+from .build import unciv_events
 from .core.lang import and_list, num, pct, pick
 from .core.png import encode
 from .core.raster import Canvas, circle
@@ -51,6 +52,8 @@ PREVIEW = "unciv/preview.png"
 SCREENSHOT = ("unciv/partida.jpg", ROOT / "docs" / "images" / "es-unciv-partida.jpg")
 FIRE_SHOT = {lang: (f"unciv/incendio.{lang}.jpg", ROOT / "docs" / "images" / f"{lang}-unciv-incendio.jpg")
              for lang in PAGES}  # the fire season's popup in Unciv in each language
+FIESTA_SHOT = {lang: (f"unciv/fiesta.{lang}.jpg", ROOT / "docs" / "images" / f"{lang}-unciv-fiesta.jpg")
+               for lang in PAGES}  # the fiesta ruling's popup in Unciv in each language
 AUTHOR = "DjinnFoundry"
 ICON = "ResourceIcons/{name}"  # a resource's region in the atlas, and its image in Images/ (.png)
 PORTRAIT, NATION_ICON = "NationPortraits/{name}", "NationIcons/{name}"  # a nation's emblem and its city-banner icon
@@ -68,7 +71,11 @@ Attribution 4.0 International licence (CC BY 4.0, https://creativecommons.org/li
 NOAA ETOPO1, Natural Earth, IGME-CSIC (Estadística Minera de España 2019, BDMIN), INE (Padrón, Censo Agrario 2020,
 CC BY 4.0), the Ministerio de Agricultura, Pesca y Alimentación (CC BY 4.0) and the Statutes of Autonomy (BOE). The
 fire season's rates come from the burnt areas of EFFIS, the European Forest Fire Information System (European
-Commission JRC, Copernicus Emergency Management Service, CC BY 4.0), counted per map tile by spainciv.
+Commission JRC, Copernicus Emergency Management Service, CC BY 4.0), counted per map tile by spainciv. The chained
+events count the forest planting statistics of the Ministerio para la Transición Ecológica y el Reto Demográfico
+(Estadística anual de proyectos y actuaciones forestales), the lists of Fiestas de Interés Turístico of the Secretaría
+de Estado de Turismo and the regional declarations of the autonomous communities, reused citing their source (Ley
+37/2007).
 """
 
 
@@ -88,7 +95,8 @@ def files(country: Country) -> dict[str, Callable[[], bytes]]:
         MOD_ZIP: lambda: mod_zip(country, doc),
         MAP_FILE: lambda: unciv.encode(unciv.without_mod(doc["map"], doc["bare"])),
         PREVIEW: lambda: preview(doc),
-        **{path: source.read_bytes for path, source in (SCREENSHOT, *(FIRE_SHOT[lang] for lang in country.langs))},
+        **{path: source.read_bytes for path, source in (SCREENSHOT, *(shot[lang] for shot in (FIRE_SHOT, FIESTA_SHOT)
+                                                                       for lang in country.langs))},
     }
 
 
@@ -442,13 +450,81 @@ def fire_fields(summary: dict, lang: str) -> dict:
     }
 
 
+FIESTA_RUNGS = {"es": ("Autonómica", "Nacional", "Internacional"), "en": ("Regional", "National", "International")}
+FIESTA_DATA = {  # the rows of the ladder's data table: label, the summary's key, where it comes from
+    "es": (("Fiestas de interés turístico autonómico", "regional", "Listas de las comunidades autónomas"),
+           ("de ellas, también con declaración del Estado", "regional_with_state", "Cruce con las listas del Estado"),
+           ("Municipios con alguna declaración autonómica", "municipalities_with_regional", "Listas de las comunidades"),
+           ("Municipios de España", "municipalities", "IGN (SIANE)"),
+           ("Fiestas de Interés Turístico Nacional", "national", "Secretaría de Estado de Turismo"),
+           ("Fiestas de Interés Turístico Internacional", "international", "Secretaría de Estado de Turismo")),
+    "en": (("Fiestas of regional tourist interest", "regional", "Lists of the autonomous communities"),
+           ("of them, also with a State declaration", "regional_with_state", "Matched against the State's lists"),
+           ("Municipalities with a regional declaration", "municipalities_with_regional", "Lists of the communities"),
+           ("Municipalities of Spain", "municipalities", "IGN (SIANE)"),
+           ("Fiestas of National Tourist Interest", "national", "Secretaría de Estado de Turismo"),
+           ("Fiestas of International Tourist Interest", "international", "Secretaría de Estado de Turismo")),
+}
+
+
+def fiesta_fields(summary: dict, lang: str) -> dict:
+    """The fiestas ladder's numbers for the page and the README as `lang` writes them, and its two tables as rows of
+    cells: `fiesta_data` the counts, `fiesta_rungs` gold, culture and chance by rung."""
+    c = summary["fiesta_chain"]
+    chance = {n: pct(fiestas.chance(n, c) / 100, 0, lang) for n in (1, 4, 10)}
+    data = [[label, num(c[key], None, lang), source] for label, key, source in FIESTA_DATA[lang]]
+    odds = ("", f"{c['success_pct']['national']}", f"{c['success_pct']['international']}")
+    ai = Fraction(100 + fiestas.AI_APPLY_WEIGHT_PCT, 200 + fiestas.AI_APPLY_WEIGHT_PCT)  # Unciv: weight × (1 + pct / 100)
+    rungs = [[name, *(str(g) for _, _, g in fiestas.COSTS[rung]), str(sum(fiestas.CULTURE[:rung])),
+              pct(int(odds[rung - 1]) / 100, 0, lang) if odds[rung - 1] else "—"]
+             for rung, name in enumerate(FIESTA_RUNGS[lang], start=1)]
+    return {
+        "fiesta_check": fiestas.CHECK_TURNS, "fiesta_wait": fiestas.WAIT_TURNS, "fiesta_q": pct(c["q"], 1, lang),
+        "fiesta_with_regional": num(c["municipalities_with_regional"], None, lang),
+        "fiesta_municipalities": num(c["municipalities"], None, lang), "fiesta_regional": num(c["regional"], None, lang),
+        "fiesta_communities": c["communities"], "fiesta_with_state": c["regional_with_state"],
+        "fiesta_national": c["national"], "fiesta_international": c["international"], "fiesta_state": c["state"],
+        "fiesta_p1": chance[1], "fiesta_p4": chance[4], "fiesta_p10": chance[10],
+        "fiesta_national_pct": pct(c["success_pct"]["national"] / 100, 0, lang),
+        "fiesta_international_pct": pct(c["success_pct"]["international"] / 100, 0, lang),
+        "fiesta_promotions": c["promotions"]["n"], "fiesta_min_years": c["promotions"]["min_years"],
+        "fiesta_max_years": c["promotions"]["max_years"],
+        "fiesta_without": and_list([COMMUNITY_NAMES[fiestas.NONE_CODES[k]] for k in c["without"]])[lang],
+        "fiesta_ai": ai.numerator, "fiesta_ai_of": ai.denominator, "fiesta_data": data, "fiesta_rungs": rungs,
+    }
+
+
+def aftermath_fields(summary: dict, lang: str) -> dict:
+    """The fire aftermath's numbers for the page and the README as `lang` writes them, and its table by year as rows
+    of cells (`aftermath_rows`)."""
+    a = summary["fire_aftermath"]
+    n = lambda x: num(round(x), None, lang)
+    rows = [[str(r["year"]), n(r["burnt_ha"]), n(r["total_ha"]), n(r["productive_ha"]), n(r["protective_ha"]),
+             ", ".join(r["unreported"]) or "—"] for r in a["by_year"]]
+    odds = unciv_events.ai_probabilities(a["ai_weights"])
+    (_, _, cost_1), (_, _, cost_2), (_, _, cost_3) = fire.REPLANT_COSTS
+    return {
+        "aftermath_from": a["years"][0], "aftermath_to": a["years"][1], "aftermath_burnt": n(a["burnt_ha"]),
+        "aftermath_planted": n(a["replanted_ha"]), "aftermath_per_season": n(a["per_season_burnt"]),
+        "aftermath_per_year": n(a["per_year_replanted"]), "aftermath_share": pct(a["share_replanted"], 1, lang),
+        "aftermath_per100": round(100 * a["share_replanted"]), "aftermath_timber": pct(a["share_productive"], 1, lang),
+        "aftermath_productive": n(a["productive_ha"]), "aftermath_protective": n(a["protective_ha"]),
+        "aftermath_farmland": n(a["farmland_ha"]),
+        **{f"aftermath_ai_{k}": pct(v, 1, lang) for k, v in odds.items()},
+        **{f"aftermath_w_{k}": v for k, v in a["ai_weights"].items()},
+        "aftermath_cost_1": cost_1, "aftermath_cost_2": cost_2, "aftermath_cost_3": cost_3,
+        "aftermath_turns": fire.REPLANT_TURNS, "aftermath_return": fire.TIMBER_RETURN,
+        "aftermath_happiness": fire.PROTECTIVE_HAPPINESS, "aftermath_rows": rows,
+    }
+
+
 def markdown_rows(rows: list[list[str]]) -> str:
     return "\n".join("| " + " | ".join(row) + " |" for row in rows)
 
 
-def html_rows(rows: list[list[str]]) -> str:
-    """Table rows: the first cell as text, the rest as numbers."""
-    return "".join("<tr>" + "".join(f"<td{' class=n' if k else ''}>{escape(c)}</td>" for k, c in enumerate(row))
+def html_rows(rows: list[list[str]], texts: tuple[int, ...] = (0,)) -> str:
+    """Table rows: the cells of the columns in `texts` (the first) as text, the rest as numbers."""
+    return "".join("<tr>" + "".join(f"<td{'' if k in texts else ' class=n'}>{escape(c)}</td>" for k, c in enumerate(row))
                    + "</tr>" for row in rows)
 
 
@@ -461,9 +537,10 @@ def readme(country: Country, summary: dict) -> str:
         return "\n".join(f"| {' | '.join(row)} |" for row in nation_rows(summary, lang))
 
     def fires(lang: str) -> dict:
-        f = fire_fields(summary, lang)
+        f = fire_fields(summary, lang) | aftermath_fields(summary, lang) | fiesta_fields(summary, lang)
         del f["fire_examples"]  # the page's table only
-        f["fire_rows"] = markdown_rows(f["fire_rows"])
+        for table in ("fire_rows", "aftermath_rows", "fiesta_data", "fiesta_rungs"):
+            f[table] = markdown_rows(f[table])
         return {f"{k}_{lang}": v for k, v in f.items()}
 
     return fill("unciv-readme.md", rows_es=rows("es"), rows_en=rows("en"), nations_es=nations("es"),
@@ -505,8 +582,9 @@ def page_html(country: Country, summary: dict, lang: str | None = None) -> str:
         "other_langs": "".join(f' · <a href="{PAGES[o]}" lang="{o}" hreflang="{o}">{LANG_LINK[o]}</a>'
                                for o in country.langs if o != lang),
     }
-    fires = fire_fields(s, lang)
-    rows, examples = fires.pop("fire_rows"), fires.pop("fire_examples")
-    fields |= {k: escape(str(v)) for k, v in fires.items()} | {
-        "fire_rows": html_rows(rows), "fire_examples": html_rows(examples)}
+    fires = fire_fields(s, lang) | aftermath_fields(s, lang) | fiesta_fields(s, lang)
+    text_columns = {"aftermath_rows": (0, 5), "fiesta_data": (0, 2)}  # the years' gaps, the counts' sources
+    tables = {k: html_rows(fires.pop(k), text_columns.get(k, (0,)))
+              for k in ("fire_rows", "fire_examples", "aftermath_rows", "fiesta_data", "fiesta_rungs")}
+    fields |= {k: escape(str(v)) for k, v in fires.items()} | tables | {"fiesta_shot": FIESTA_SHOT[lang][0]}
     return fill(f"jugar.{lang}.html", **fields)

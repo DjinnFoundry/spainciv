@@ -81,6 +81,13 @@ def costs_by_era(costs) -> dict[str, int]:
     return out
 
 
+def only_available(*conditions: str) -> str:
+    """A choice's hidden availability line: Unciv offers the choice only while every condition holds (each `Only
+    available` line must hold, IHasUniques.isAvailable), and the popup does not print the chain's bookkeeping, such as
+    a stockpile's name or a chance."""
+    return f"Only available {' '.join(conditions)} {HIDDEN}"
+
+
 def weight_line(pct: int) -> str:
     return f"[+{pct}]% weight to this choice for AI decisions"
 
@@ -89,14 +96,15 @@ def pay_choices(text: str, costs, extra_uniques=(), ai_weight: int = 0, conditio
                 pedia: str | None = None) -> list[dict]:
     """One choice per era span of `costs` ((from era, before era, gold)): pay the gold, offered only in those eras,
     with more gold than it costs (both scaled by game speed, so paying never leaves the treasury below zero) and while
-    `conditions` hold; then `extra_uniques`; `ai_weight` as a weight line (none when 0); `pedia` as its Civilopedia
+    `conditions` hold (only_available: a hidden line); then `extra_uniques`; `ai_weight` as a weight line (none when 0); `pedia` as its Civilopedia
     line."""
     costs_by_era(costs)  # every era has one price
     out = []
     for start, end, gold in costs:
         uniques = [f"Gain [-{gold}] [Gold] {SPEED}",
-                   f"Only available <when above [{gold}] [Gold]>{era_conditions(start, end)}"
-                   f"{''.join(' ' + c for c in conditions)} {SPEED}"]
+                   f"Only available <when above [{gold}] [Gold]>{era_conditions(start, end)} {SPEED}"]
+        if conditions:
+            uniques.append(only_available(*conditions))
         if ai_weight:
             uniques.append(weight_line(ai_weight))
         choice = {"text": text, "uniques": [*uniques, *extra_uniques]}

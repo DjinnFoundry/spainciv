@@ -124,7 +124,7 @@ TEXTS = {
     "granted_international": tr("Declarada Fiesta de Interés Turístico Internacional",
                                 "Declared a Fiesta of International Tourist Interest"),
     "refused": tr("Solicitud denegada", "Application refused"),
-    "again": tr("Puedes volver a pedirla en una revisión posterior.", "You can apply again at a later check."),
+    "again": tr("Puedes volver a pedirla en una comprobación posterior.", "You can apply again at a later check."),
     "culture": tr("Tu capital ganará {n} de cultura por turno.", "Your capital will gain {n} culture a turn."),
     "pedia": tr("Fiestas de interés turístico: cada {k} turnos una de tus ciudades puede pedir la declaración "
                 "autonómica, con más probabilidad cuantas más ciudades tienes. Con {wait} turnos de autonómica puedes "
@@ -154,7 +154,7 @@ def granted(summary: dict, rung: int, key: str) -> dict:
     """The ruling's choice that grants `rung` (2 national, 3 international) with its success chance."""
     t = summary["texts"]
     return {"text": t[f"granted_{key}"]["en"],
-            "uniques": [f"Only available {ev.equal(RUNG, rung - 1)} <with [{summary['success_pct'][key]}]% chance>",
+            "uniques": [ev.only_available(ev.equal(RUNG, rung - 1), f"<with [{summary['success_pct'][key]}]% chance>"),
                         ev.set_line(RUNG, rung), ev.set_line(SINCE, "[turns]"), ev.set_line(RULING_DUE, 0)],
             "civilopediaText": [{"text": t[f"culture_{rung}"]["en"]}]}
 

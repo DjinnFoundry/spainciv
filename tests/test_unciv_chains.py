@@ -85,12 +85,13 @@ class EventHelpersTest(unittest.TestCase):
         (event,) = fire.events_json(fire_summary())
         for choice, golden in zip(event["choices"], FIRE_GOLDEN, strict=True):
             self.assertEqual(choice["uniques"][:len(golden)], golden)
-            self.assertTrue(all(ev.HIDDEN in u and u.startswith("Set [") for u in choice["uniques"][len(golden):]))
+            self.assertTrue(all(ev.HIDDEN in u and u.startswith(("Set [", "Only available")) for u in choice["uniques"][len(golden):]))
 
     def test_hidden_stockpile_and_lines(self):
         r = ev.hidden_stockpile("X due")
         self.assertEqual((r["name"], r["terrainsCanBeFoundOn"], set(r["uniques"])), ("X due", [], set(ev.STOCKPILE_UNIQUES)))
         self.assertEqual(ev.due_in("X due", 3), "Set [X due] to [[turns] + 3] <hidden from users>")
+        self.assertEqual(ev.only_available("<a>", "<b>"), "Only available <a> <b> <hidden from users>")
         self.assertEqual(ev.due_trigger("E", "X due"),
                          "Triggers a [E] event <upon turn start> <for [Major] Civilizations> "
                          "<when number of [X due] is more than [0]> <when number of [turns] is more than [[X due] - 1]> "
@@ -158,7 +159,7 @@ class AftermathTest(unittest.TestCase):
         plantings = [c for c in after["choices"] if c["text"] != a["texts"]["natural"]["en"]]
         self.assertEqual(len(plantings), 2 * len(fire.REPLANT_COSTS))
         for c in plantings:  # one planting pending at a time; the forest is due REPLANT_TURNS later
-            self.assertIn(ev.equal(fire.REPLANT_DUE, 0), next(u for u in c["uniques"] if u.startswith("Only available")))
+            self.assertIn(ev.only_available(ev.equal(fire.REPLANT_DUE, 0)), c["uniques"])
             self.assertIn(ev.due_in(fire.REPLANT_DUE, fire.REPLANT_TURNS), c["uniques"])
             self.assertEqual(c["civilopediaText"], [{"text": f"The forest will be ready in {fire.REPLANT_TURNS} turns."}])
         natural = after["choices"][-1]
@@ -285,6 +286,7 @@ class EventGraphTest(unittest.TestCase):
             for a, b in NAMED.findall(line):
                 if (a or b) not in ("turns", "Cities"):
                     used.add(a or b)
+                    self.assertTrue(line.endswith("<hidden from users>"), line)  # no state name on screen
         self.assertEqual(used, self.stockpiles)
         for name in self.stockpiles:
             self.assertEqual(set(self.resources[name]["uniques"]), set(ev.STOCKPILE_UNIQUES), name)
@@ -340,6 +342,38 @@ class EventGraphTest(unittest.TestCase):
         props = unciv.properties(spanish)
         for t in texts:
             self.assertEqual(props.count(f"{t['en']} = "), 1, t["en"])
+
+
+class PageAndReadmeTest(unittest.TestCase):
+    """jugar.html, play.html and the mod's README carry the chains, their data and their conventions."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.es = countries.COUNTRIES["es"]
+        cls.summary = play.load(cls.es)["summary"]
+        cls.pages = {lang: play.page_html(cls.es, cls.summary, lang) for lang in play.PAGES}
+        cls.readme = play.readme(cls.es, cls.summary)
+
+    def test_both_languages_have_the_sections_and_the_numbers(self):
+        a, c = self.summary["fire_aftermath"], self.summary["fiesta_chain"]
+        words = {"es": ("Después del incendio", "Sucesos encadenados", "Orden ICT/851/2019", "artículo 12",
+                        "comparación de totales", "Convención:", "734.275", "89.784", "61,6 %", "1162", "8132", "10 %",
+                        "35 %", "Illes Balears, País Vasco, Ceuta y Melilla"),
+                 "en": ("After the fire", "Chained events", "Orden ICT/851/2019", "article 12", "compares totals",
+                        "Convention:", "734,275", "89,784", "61.6%", "1,162", "8,132", "10%", "35%",
+                        "Balearic Islands, Basque Country, Ceuta and Melilla")}
+        for lang, page in self.pages.items():
+            for needle in (*words[lang], play.FIESTA_SHOT[lang][0], f"{c['promotions']['min_years']} ",
+                           f"{a['years'][0]}"):
+                self.assertIn(needle, page, (lang, needle))
+        for needle in ("### Después del incendio", "### After the fire", "la escalera de las fiestas",
+                       "the fiestas ladder", "| 2022 | 315.705 |", "| 2022 | 315,705 |", "Andalucía, Islas Baleares"):
+            self.assertIn(needle, self.readme)
+        self.assertNotIn("$", self.readme)
+
+    def test_the_licence_credits_the_new_sources(self):
+        for name in ("Estadística anual de proyectos y actuaciones forestales", "Secretaría", "autonomous communities"):
+            self.assertIn(name, play.LICENSE)
 
 
 class RepoblacionesTest(unittest.TestCase):
