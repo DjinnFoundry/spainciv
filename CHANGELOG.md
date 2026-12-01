@@ -412,6 +412,9 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - Paro, renta de los hogares, alquiler y alquiler ÷ renta en las áreas urbanas, las provincias y España, con la comparación con España en cada panel. Paro: parados ÷ población activa del Censo anual del INE (2024). Renta: renta neta media por hogar del Atlas de Distribución de Renta de los Hogares (2024), rotulada como media. Alquiler: mediana mensual del SERPAVI del Ministerio de Vivienda (2024). Madrid: 8,0 %, 52.548 €, 844 € al mes; España: 11,5 %, 40.591 €, 620 €. El valor de la vivienda y el oro de las ciudades siguen vacíos por falta de fuente municipal (E9, E49).
 
 ### Corregido
+- «Atrás» y «Adelante» del navegador abrían la lente de avisos naranja y rojo cuando la entrada a la que se
+  volvía no tenía lente (por ejemplo, de la pestaña «Encargo» a «Hoy» del juego), y cerraban lo que estuviera abierto.
+  Una clave de avisos que falta en el enlace solo vale su valor por defecto si el enlace es de esa lente (E241).
 - Un enlace a una lente que añade una extensión (Horas a Madrid en tren, Población proyectada…) ya no la pierde
   cuando la página tarda en cargar: la URL se reescribía antes de que la extensión existiera y se quedaba sin lente,
   o, con `horizonte`, abría Población proyectada en vez de Mayores de 65 proyectados. En el mapa de EE. UU. solo cambia

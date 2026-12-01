@@ -147,6 +147,18 @@ class PanelTest(unittest.TestCase):
                                        "fenomeno": "lluvias", "nivel": "rojo"})
         self.assertIn("en rojo", got["sum"])
 
+    def test_back_to_a_link_without_the_lens_or_its_keys_leaves_the_mode_alone(self):
+        # Back and Forward set every key again, a missing one to null: that must not open the panel over the game.
+        got = self.open("#juego=1", """
+            for (const k of ['avisos_anio', 'fenomeno', 'nivel']) app.keys.get(k).set(null);
+            for (let i = 0; i < 5; i++) await tick();
+            var res = [app.mode, app.state.lens?.id ?? null];""")
+        self.assertEqual(got["res"], [None, None])
+
+    def test_a_key_without_the_lens_still_opens_the_panel(self):
+        got = self.open("#fenomeno=lluvias")
+        self.assertEqual((got["mode"], got["lens"], got["keys"]["fenomeno"]), ("avisos", "avisos", "lluvias"))
+
     def test_a_link_to_a_year_the_file_lacks_opens_the_default_year(self):
         doc = json.loads(AVISOS.read_text())
         got = self.open("#lens=avisos&avisos_anio=2017")

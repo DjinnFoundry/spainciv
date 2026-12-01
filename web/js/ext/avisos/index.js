@@ -130,7 +130,8 @@ export function install(app) {
     app.hash.update();
   }
 
-  // Each key of a link opens the panel unless the link names another lens; a missing key is its default.
+  // Each key of a link opens the panel unless the link names another lens; a missing key is its default while the link
+  // names this lens, and nothing otherwise (Back and Forward set every key, a missing one to null).
   const linkFor = (key, parse) => ({
     get() {
       if (!panel.dock) return null;
@@ -139,7 +140,7 @@ export function install(app) {
     },
     set(v) {
       const l = app.hash.value("lens");
-      if (l != null && l !== LENS_ID) return;
+      if (l !== LENS_ID && (l != null || v == null)) return;
       if (!doc) {
         if (v == null) delete wanted[key];
         else if (parse(v) != null) wanted[key] = parse(v);
