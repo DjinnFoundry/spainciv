@@ -1,5 +1,6 @@
 """A stand-in for main.js's app on Spain's data, to drive a lens-panel extension (web/js/ext/<name>/index.js) in node:
-the real hash state, modes and events of app/api.js, Spain's lenses, a dock whose elements are plain objects, and a
+the real hash state, modes and events of app/api.js, Spain's lenses, cities and nation (`app.data`), a
+`selectCity` that records its ids (`app.selected`), a dock whose elements are plain objects, and a
 browser history that Back walks. In the script, `go(hash)` loads the page at a link and installs the extension;
 `go(hash, {writeFirst: true})` also writes the hash before
 the extension installs, as lang/'s app.hash.soon() can on a slow load (DECISIONS A61); `paste(hash)` puts another link
@@ -44,6 +45,7 @@ const url = createHashState({
 let refreshed = 0;
 Object.assign(app, {
   registerMode: modes.registerMode, setMode: modes.setMode, lensById, state, setLens,
+  data: { world, cities: read('cities'), nation: read('nation') }, selected: [], selectCity(id) { app.selected.push(id); },
   hash: { register: url.register, update: url.schedule, value: url.value },
   w: { raw: { owner: world.owner, states: world.states } },
   addLens(lens) { lensById.set(lens.id, lens); },
