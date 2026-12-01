@@ -1073,6 +1073,37 @@ SOURCES = {
         "que ponen ellos.",
         "used_for": ["Lente de horas a Madrid en tren: vías con tren y vías sin trenes de viajeros"],
     },
+    "osm_tuberias": {
+        "title": "Gasoductos y oleoductos de España (OpenStreetMap, man_made=pipeline)",
+        "publisher": "Colaboradores de OpenStreetMap, a través de la API Overpass",
+        "license": "ODbL 1.0 (© colaboradores de OpenStreetMap)",
+        "description": "Todas las tuberías de OpenStreetMap en España (man_made=pipeline) con substance gas, "
+        "natural_gas, oil, fuel, petroleum o crude_oil, con su trazado simplificado a unos 50 m y sus etiquetas de "
+        "sustancia, nombre, operador, uso, diámetro, presión y situación, de una sola consulta guardada. Lo mapean "
+        "voluntarios: mezcla el transporte con algunas redes de distribución y privadas, y le falta parte de la red "
+        "que declaran los gestores.",
+        "used_for": ["Capa de gasoductos y oleoductos del mapa"],
+    },
+    "entsog_capacidad": {
+        "title": "Capacidad técnica firme de las plantas de regasificación y las conexiones internacionales de gas de "
+        "España (Plataforma de Transparencia de ENTSOG)",
+        "publisher": "ENTSOG, con los datos que Enagás GTS publica en la Plataforma de Transparencia",
+        "license": "Condiciones de uso de la Plataforma de Transparencia de ENTSOG (se permite descargar, guardar y "
+        "usar; se cita «ENTSOG TP [DD-MM-YYYY] https://transparency.entsog.eu/»; ENTSOG no avala este mapa)",
+        "description": "La capacidad técnica firme, en kWh al día, que Enagás GTS declara para un día de gas en cada "
+        "punto de entrada de GNL y cada punto de interconexión de la red de transporte, con la fecha desde la que "
+        "rige. Los puntos que ENTSOG agrupa en un punto virtual (VIP Pirineos, VIP Ibérico) no tienen capacidad propia. "
+        "Es lo que ofrece el gestor, no el gas que pasa.",
+        "used_for": ["Capa de gasoductos y oleoductos: plantas de regasificación y conexiones internacionales"],
+    },
+    "wikidata_gnl": {
+        "title": "Wikidata: plantas de regasificación de España con coordenadas",
+        "publisher": "Wikidata (Fundación Wikimedia y editores voluntarios)",
+        "license": "CC0 1.0 (dominio público)",
+        "description": "Todos los elementos de Wikidata en España que son una terminal de GNL (Q15709854) o una planta "
+        "de regasificación (Q3398676), con sus coordenadas. Sirve para situar cada planta; lo editan voluntarios.",
+        "used_for": ["Capa de gasoductos y oleoductos: dónde están las plantas de regasificación"],
+    },
     "wikidata_playas": {
         "title": "Wikidata: playas de España con coordenadas, nombres y municipio",
         "publisher": "Wikidata (Fundación Wikimedia y editores voluntarios)",

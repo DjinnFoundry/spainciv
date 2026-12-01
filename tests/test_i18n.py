@@ -461,6 +461,8 @@ class EnglishDataTest(unittest.TestCase):
         *(("elecciones.json", f".elections[].coverage.{k}[].name") for k in ("merged", "left_out", "no_result", "over_census")),
         ("elecciones.json", ".elections[].coverage.merged[].names[]"),
         ("avisos.json", ".zones[].name"),  # AEMET's warning zones as its CAP files name them ("Costa - Litoral cántabro")
+        # pipelines and their operators as OpenStreetMap's mappers name them ("Gasoducto Villar de Arnedo-Haro")
+        ("tuberias.json", ".lines[].name"), ("tuberias.json", ".lines[].operator"),
     }
     # (file, path) → the parts of its strings that are names: an urban area's AUDES name before "urban area"; in a
     # resource's detail, the plant it names ("including … (") and the company and municipality of a mine.
