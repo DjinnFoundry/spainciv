@@ -975,9 +975,12 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 /* on phones the control takes a row of its own, so it never pushes the panel's other buttons onto a broken row */
 @media (max-width: 700px) { .pb { flex-basis: 100%; } .pb button { min-height: 32px; } }
 
-/* the warnings panel (web/js/ext/avisos): the year shown in the bars; finger-sized year arrows and chips on phones (the
-   play control keeps the 32 px it has in every panel) */
-.wk-row.on { background: rgba(90,74,36,.3); }
+/* the warnings panel (web/js/ext/avisos): the bars are rows to read, not buttons; the year shown has a gold edge;
+   finger-sized year arrows and chips on phones (the play control keeps the 32 px it has in every panel) */
+.wk-row.wk-fixed { cursor: default; border-left: 3px solid transparent; }
+.wk-row.wk-fixed:hover { background: none; }
+.wk-row.wk-fixed[aria-current="true"] { border-left-color: var(--gold); }
+.wk-row.wk-fixed[aria-current="true"] .wk-name { color: var(--gold-bright); }
 @media (max-width: 700px) {
   .av-ctl .icon-btn { width: 40px; height: 40px; }
   .av-ctl .wk-btn:not(.pb *), .av-ctl select { min-height: 40px; }

@@ -392,6 +392,10 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   (A90, E265).
 
 ### Corregido
+- El panel de Avisos salía sin estilo: los botones de año, nivel y fenómeno, la lista de años y las de días y
+  zonas tenían el aspecto por defecto del navegador y no marcaban el botón pulsado. Usaba las clases `em-*` de
+  Embalses, que pasaron a `wk-*` al compartir el control de semana con COVID-19 (A75). Ahora usa las `wk-*`; las barras
+  de los años ya no parecen botones y el año que se ve lleva un borde dorado.
 - Un enlace a una lente que añade una extensión (Horas a Madrid en tren, Población proyectada…) ya no la pierde
   cuando la página tarda en cargar: la URL se reescribía antes de que la extensión existiera y se quedaba sin lente,
   o, con `horizonte`, abría Población proyectada en vez de Mayores de 65 proyectados. En el mapa de EE. UU. solo cambia

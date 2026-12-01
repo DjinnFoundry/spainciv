@@ -266,7 +266,7 @@ export function install(app) {
     el.sum.textContent = t(`avisos.summary.${lv}`, { zones: int(s.zones), of: int(s.of), zoneDays: int(s.zoneDays), red: int(s.red),
       spainAny: int(s.spainAny), spainRed: int(s.spainRed), year: yearLabel(year) });
     const bars = M.bars(doc, state), top = Math.max(1, ...bars.map((b) => b.v));
-    el.bars.innerHTML = bars.map((b) => `<li class="wk-row${b.year === year ? " on" : ""}"><span class="wk-name">${esc(b.partial ? t("avisos.partialShort", { year: b.year }) : String(b.year))}</span>
+    el.bars.innerHTML = bars.map((b) => `<li class="wk-row wk-fixed${b.year === year ? `" aria-current="true` : ""}"><span class="wk-name">${esc(b.partial ? t("avisos.partialShort", { year: b.year }) : String(b.year))}</span>
       <span class="wk-val">${esc(int(b.v))}</span><span class="wk-bar"><i style="width:${(100 * b.v / top).toFixed(1)}%;background:${RAMP[3]}"></i></span></li>`).join("");
     const td = M.topDays(doc, state);
     el.daysHead.textContent = t(`avisos.topDays.${lv}`, { what: lower(groupName(state.group)) });
