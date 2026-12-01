@@ -13,16 +13,17 @@ NODE = shutil.which("node")
 
 PRELUDE = """
 const listeners = {}, docListeners = {}, store = new Map();
-let rafs = 0, storageThrows = false;
+let rafs = 0, frames = 0, frameMs = 0, storageThrows = false;
 // The real timer for the test's own waits and the frames; globalThis.setTimeout records each wait the player asks for
-// (`waits`: [ms, when]), so a test checks the waits themselves, not how many steps fit in a window of a busy machine.
+// (`waits`: [ms, when, frames painted by then]), so a test checks the waits themselves, not how many steps fit in a
+// window of a busy machine. A frame comes `frameMs` after it is asked for.
 const realTimeout = setTimeout, waits = [];
-globalThis.setTimeout = (f, ms = 0, ...a) => (waits.push([ms, performance.now()]), realTimeout(f, ms, ...a));
+globalThis.setTimeout = (f, ms = 0, ...a) => (waits.push([ms, performance.now(), frames]), realTimeout(f, ms, ...a));
 const set = (map) => (type, fn) => (map[type] ||= new Set()).add(fn);
 const unset = (map) => (type, fn) => map[type]?.delete(fn);
 Object.assign(globalThis, {
   addEventListener: set(listeners), removeEventListener: unset(listeners),
-  requestAnimationFrame: (f) => (rafs++, realTimeout(f, 0)),
+  requestAnimationFrame: (f) => (rafs++, realTimeout(() => (frames++, f()), frameMs)),
   cancelAnimationFrame: clearTimeout,
   document: { hidden: false, addEventListener: set(docListeners), removeEventListener: unset(docListeners) },
 });
@@ -118,15 +119,32 @@ class PlayTest(unittest.TestCase):
             out({ hidden, was, again, settled });""")
         self.assertEqual(got, {"hidden": {"on": False, "settled": 1}, "was": True, "again": False, "settled": 1})
 
-    def test_it_waits_two_frames_before_the_wait(self):
+    def test_the_wait_starts_when_the_step_is_shown_not_after_the_frames(self):
+        # At ×1 the frames pass inside the wait, as before the speeds: the wait is asked for right after step().
         got = run("""
             const marks = [];
             let k = 0;
-            const p = P.player({ ms: 5, step: (j) => marks.push(['step', j, rafs]) });
+            frameMs = 15;
+            const p = P.player({ ms: 40, step: (j) => marks.push([j, frames]) });
+            waits.length = 0;
             p.start({ next: () => k++, last: (j) => j === 2 });
             await until(() => !p.on);
-            out(marks);""")
-        self.assertEqual(got, [["step", 0, 0], ["step", 1, 2], ["step", 2, 4]])
+            out({ marks, waits: waits.filter(([ms]) => ms === 40).map(([, , f]) => f) });""")
+        self.assertEqual(got["marks"], [[0, 0], [1, 2], [2, 4]])
+        self.assertEqual(got["waits"], [0, 2])  # asked before step's frames were painted
+
+    def test_a_step_waits_for_the_frames_when_they_are_slower_than_the_wait(self):
+        got = run("""
+            const marks = [];
+            let k = 0;
+            frameMs = 30;
+            const p = P.player({ ms: 1, step: (j) => marks.push([j, frames, performance.now()]) });
+            p.start({ next: () => k++, last: (j) => j === 2 });
+            await until(() => !p.on);
+            out({ frames: marks.map(([, f]) => f), gaps: marks.slice(1).map(([, , at], j) => at - marks[j][2]) });""")
+        self.assertEqual(got["frames"], [0, 2, 4])  # two frames between steps, never fewer
+        for gap in got["gaps"]:
+            self.assertGreaterEqual(gap, 59)
 
     def test_a_step_promise_is_awaited_and_false_stops(self):
         got = run("""

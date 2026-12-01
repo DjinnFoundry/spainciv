@@ -10,7 +10,7 @@ import unittest
 
 from pipeline.build import spain_covid as B
 from pipeline.core.paths import ROOT
-from test_lens_panel_js import PRELUDE as PANEL, SPAIN as PANEL_SPAIN, run as run_panel
+from test_lens_panel_js import PLAY_AT_FOUR, PRELUDE as PANEL, SPAIN as PANEL_SPAIN, run as run_panel
 
 NODE = shutil.which("node")
 DOC = json.loads((ROOT / "sites/es/data/covid.json").read_text())
@@ -210,6 +210,13 @@ class PanelTest(unittest.TestCase):
             out([ticks('covid_casos', 'cases'), ticks('covid_hosp', 'hosp'), ticks('covid_def', 'deaths')]);
         """, PANEL + PANEL_SPAIN)
         self.assertEqual(got, [["≤ 5,0", "158", "≥ 5000"], ["≤ 0,2", "6,3", "≥ 200"], ["≤ 0,1", "3,2", "≥ 100"]])
+
+    def test_four_times_faster_keeps_playing_and_waits_a_quarter(self):
+        got = self.open("#lens=covid_def&semana=2020-03-02", then=PLAY_AT_FOUR + "var extra = { played };")["played"]
+        self.assertEqual(got["before"], [400])  # PLAY_MS at ×1
+        self.assertEqual(got["after"], [100])  # the first wait after the click is the one re-armed with the time left
+        self.assertEqual((got["speed"], got["playing"]), (4, "true"))
+        self.assertEqual(got["weeks"], ["2020-03-02", "2020-03-09", "2020-03-16", "2020-03-23", "2020-03-30", "2020-04-06"])
 
     def test_english(self):
         got = self.open("#lens=covid_def&semana=2020-12-28", lang="en")

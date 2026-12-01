@@ -1,7 +1,7 @@
 // The play control every panel with a play shares (the timeline, the reservoirs, COVID-19, the jobs, the elections and
 // the warnings; DECISIONS A90, E265): a toggle with the panel's own step name and a ×1 ×2 ×4 speed group. A step is
-// still the panel's own (a week, a year, an election); the speed divides the panel's wait between steps, and each step
-// also waits for the map to be painted, so ×4 never queues repaints.
+// still the panel's own (a week, a year, an election); the speed divides the panel's wait between steps, and a step
+// never starts before the one before it has had two frames to be painted, so ×4 never queues repaints.
 // Not an extension (it is not in ext/index.js): the extensions that play import it, as week.js and month.js. Only
 // playControl, bindPlayControl and syncPlayControl touch the DOM, so tests/test_playback_js.py runs the rest in node.
 //
@@ -54,8 +54,8 @@ export function setSpeed(n) {
 
 /** A panel's stepper. start({next, last, ready}) waits for `ready` (a promise; `false` stops), then steps: next() is
  *  what to show, or null at the end; step(i) shows it (a promise is awaited; `false` stops); unless last(i) says that
- *  was the last, it waits two animation frames (the step is on screen) and then ms / speed() (`ms` a number or a
- *  function). The end of the series and a hidden tab stop it and call settle(); a pointer, key or wheel input outside
+ *  was the last, it waits ms / speed() (`ms` a number or a function) from then, and the next step also waits until two
+ *  animation frames have passed since this one (the step is on screen), so a short wait never queues repaints. The end of the series and a hidden tab stop it and call settle(); a pointer, key or wheel input outside
  *  [data-playback] (with stopOnInput) or stop() only stop it. sync(on) follows the state; stop() says whether it
  *  was playing. */
 export function player({ ms, step, sync = () => {}, settle = () => {}, stopOnInput = true }) {
@@ -88,7 +88,7 @@ export function player({ ms, step, sync = () => {}, settle = () => {}, stopOnInp
   }
   function start({ next, last = () => false, ready = Promise.resolve(true) }) {
     stop();
-    const me = { timer: 0, raf: 0, armedAt: null };
+    const me = { timer: 0, raf: 0, armedAt: null, shown: null };
     const arm = (wait) => {
       me.timer = setTimeout(tick, wait);
     };
@@ -101,17 +101,17 @@ export function player({ ms, step, sync = () => {}, settle = () => {}, stopOnInp
     async function tick() {
       me.armedAt = null;
       if (run !== me) return;
+      if (me.shown) await me.shown; // the frames are a floor: at ×1 they have passed long before the wait ends
+      if (run !== me) return;
       const i = next();
       if (i == null) return end();
       const r = await step(i);
       if (run !== me) return;
       if (r === false) return stop();
       if (last(i)) return end();
-      me.raf = requestAnimationFrame(() => (me.raf = requestAnimationFrame(() => {
-        if (run !== me) return;
-        me.armedAt = performance.now();
-        arm(delay());
-      })));
+      me.shown = new Promise((done) => (me.raf = requestAnimationFrame(() => (me.raf = requestAnimationFrame(done)))));
+      me.armedAt = performance.now();
+      arm(delay());
     }
     run = me;
     live.add(me);

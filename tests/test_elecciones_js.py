@@ -246,6 +246,30 @@ class PanelTest(unittest.TestCase):
         self.assertEqual((got["extra"]["writes"], got["extra"]["key"]), (1, "2019-11"))  # the URL gets where it stopped
         self.assertEqual(got["extra"]["text"], '<span aria-hidden="true">▶</span> Una a una')
 
+    def test_a_pause_in_the_same_task_as_a_step_writes_the_election_shown(self):
+        # A pause that lands in the same task as the end of a wait, before or after that step shows its election: the URL
+        # gets the election on screen, once.
+        for after in (False, True):
+            with self.subTest(after=after):
+                got = self.open("#lens=elecciones&eleccion=1993-06", then=f"""
+                    globalThis.addEventListener = () => {{}}; globalThis.removeEventListener = () => {{}};
+                    const writes = [];
+                    app.hash.update = () => writes.push(app.keys.get('eleccion').get());
+                    const real = setTimeout;
+                    let fire;
+                    globalThis.setTimeout = (f, ms = 0, ...a) => (ms >= 1200 ? ((fire = f), 0) : real(f, ms, ...a));
+                    els.get('[data-play]').onclick(); await tick(); await tick(); await tick();
+                    fire();
+                    if ({'true' if after else 'false'}) await Promise.resolve(); // the step's turn comes before the click
+                    els.get('[data-play]').onclick();
+                    await tick(); await tick();
+                    globalThis.setTimeout = real;
+                    globalThis.extra = {{ writes, key: app.keys.get('eleccion').get(), title: els.get('.lens-panel-head h2').textContent }};""")
+                shown = "2000-03" if after else "1996-03"
+                self.assertEqual(got["extra"]["writes"], [shown])
+                self.assertEqual(got["extra"]["key"], shown)
+                self.assertIn("marzo de " + shown[:4], got["extra"]["title"])
+
     def test_on_a_phone_the_panel_has_the_colour_key(self):
         got = self.open("#lens=elecciones", then="""
             const k = app.dockEl.querySelector('.pk-key');

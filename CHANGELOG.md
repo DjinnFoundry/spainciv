@@ -387,9 +387,9 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ### Cambiado
 - Las seis lentes con reproducir (Personajes, Embalses, COVID-19, Trabajo, Elecciones y Avisos) comparten un control
   con velocidad ×1, ×2 y ×4, que divide la espera entre pasos sin cambiar el paso de cada lente. Cambiar de velocidad
-  no para la reproducción, y la elegida se recuerda en el navegador. El botón dice «Pausa» en todas, cada paso espera
-  a que el mapa esté pintado y la reproducción se pausa al ocultar la pestaña. Los botones del panel de Avisos toman
-  el estilo de los demás paneles: antes salían sin él (A90, E265).
+  no para la reproducción, y la elegida se recuerda en el navegador. El botón dice «Pausa» en todas, un paso no empieza
+  hasta que el anterior se ha pintado (a ×1 el ritmo es el de antes) y la reproducción se pausa al ocultar la pestaña
+  (A90, E265).
 
 ### Corregido
 - Un enlace a una lente que añade una extensión (Horas a Madrid en tren, Población proyectada…) ya no la pierde
