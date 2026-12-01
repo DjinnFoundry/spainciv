@@ -206,8 +206,7 @@ _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("pliegos de condicion
                      ("estadística municipal", "municipal statistics"),
                      ("precios de suelo", "land prices"), ("actualizado el", "updated"),
                      ("(actualizado ", "(updated "), ("situación a ", "situation on "),
-                     ("(rectificado; actualizado ", "(rectified; updated "), ("(rectificado)", "(rectified)")]
-                     ("(actualizado ", "(updated "),
+                     ("(rectificado; actualizado ", "(rectified; updated "), ("(rectificado)", "(rectified)"),
                      ("periodo medio de pago de las entidades locales", "average payment period of the local entities")]
 
 
