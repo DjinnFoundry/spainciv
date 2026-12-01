@@ -301,6 +301,28 @@ class CluesTest(unittest.TestCase):
             self.assertEqual(got["fits"], got["same"], lang)
             self.assertIs(got["bare"], None, lang)  # "Hardly any crops" says nothing a reader can look for
 
+    def test_clue_5_gives_the_provinces_most_characteristic_surname(self):
+        for lang in ("es", "en"):
+            got = run("""
+                const { t } = await import('./web/js/i18n.js');
+                const L = lenses.get('apellido_frecuente'), label = t('game.f.surname');
+                const fact = (c) => P.buildClues(g, c)[4].facts.find((f) => f.label === label) || null;
+                const of = (c) => L.distinctive[w.raw.owner[c]];
+                const guadix = P.dailyCell(pool, 1), f = fact(guadix);
+                const hidden = (c) => P.placeMasker([], own(c))(of(c)) !== of(c);
+                out({ label, value: f.value, num: f.num, want: of(guadix), province: w.raw.states[w.raw.owner[guadix]].name,
+                      fits: g.land.filter((c) => f.same(c)).length, same: g.land.filter((c) => of(c) === of(guadix)).length,
+                      everyDay: pool.every((c) => (fact(c)?.value ?? null) === (hidden(c) ? null : of(c))),
+                      hidden: pool.filter(hidden).map(of).filter((x, k, a) => a.indexOf(x) === k) });
+            """, lang)
+            self.assertEqual(got["label"], "Apellido más propio de su provincia" if lang == "es"
+                             else "The province's most characteristic surname")
+            self.assertEqual(got["province"], "Granada")
+            self.assertEqual(got["value"], got["want"], lang)
+            self.assertFalse(got["num"], lang)  # a name: it narrows the map to the provinces that share it
+            self.assertEqual(got["fits"], got["same"], lang)
+            self.assertTrue(got["everyDay"], lang)  # on every day of the pool, unless it names the answer's place
+
     def test_every_fact_fits_its_own_answer(self):
         """The measure below counts the hexes a clue fits; the answer must always be one of them."""
         got = run("""

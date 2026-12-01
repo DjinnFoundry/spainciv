@@ -25,6 +25,7 @@ export default {
   "game.f.centenarians": "Muchos centenarios",
   "game.f.turnout": "Participación en las generales de {year}",
   "game.f.crops": "Cultivo en el mapa",
+  "game.f.surname": "Apellido más propio de su provincia",
   "game.zone.nw": "Noroeste de la península",
   "game.zone.n": "Norte de la península",
   "game.zone.ne": "Noreste de la península",
