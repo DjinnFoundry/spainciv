@@ -145,16 +145,17 @@ def straighten(grid: HexGrid, run: list[int]) -> list[int]:
     return out
 
 
-def links_of(grid: HexGrid, run: list[int]) -> list[tuple[int, int]]:
-    out = []
+def chain_of(grid: HexGrid, run: list[int]) -> list[int]:
+    """The cells of a run as a chain of neighbours: gaps walked (hex_walk), corner detours dropped (straighten). It
+    starts at run[0] and ends at run[-1]."""
     run = straighten(grid, [c for path in ([run[0]], *(hex_walk(grid, a, b)[1:] for a, b in zip(run, run[1:])))
                             for c in path])
-    for a, b in zip(run, run[1:]):
-        path = hex_walk(grid, a, b)
-        for u, v in zip(path, path[1:]):
-            if u != v:
-                out.append((u, v) if u < v else (v, u))
-    return out
+    return [run[0]] + [c for a, b in zip(run, run[1:]) for c in hex_walk(grid, a, b)[1:]]
+
+
+def links_of(grid: HexGrid, run: list[int]) -> list[tuple[int, int]]:
+    chain = chain_of(grid, run)
+    return [(u, v) if u < v else (v, u) for u, v in zip(chain, chain[1:]) if u != v]
 
 
 # ------------------------------------------------------------------ roads and rail
