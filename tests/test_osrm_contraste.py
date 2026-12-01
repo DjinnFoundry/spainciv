@@ -39,5 +39,35 @@ class SampleTest(unittest.TestCase):
         self.assertIs(osrm.lookup(lines)[hp.pair((0, 40), (0.1, 40))], lines[0])
 
 
+class LongSampleTest(unittest.TestCase):
+    def test_most_populous_of_each_peninsular_province_by_band(self):
+        # one municipality per province along a parallel, 1° of longitude (85 km at 40° N) apart, plus a smaller one in
+        # the first province and one in the Balearics, which never counts
+        munis = [{"geoid": f"{p:02d}001", "centre": [-9.0 + k, 40.0]} for k, p in enumerate(range(1, 20))]
+        munis += [{"geoid": "01002", "centre": [-8.5, 40.0]}, {"geoid": "07001", "centre": [-8.9, 40.0]}]
+        pop = {m["geoid"]: 1000 for m in munis} | {"01002": 10, "07001": 10**6}
+        got = osrm.long_sample(munis, pop)
+        starts = {tuple(o) for o, _ in got} | {tuple(d) for _, d in got}
+        self.assertNotIn((-8.5, 40.0), starts)  # the smaller town of province 01
+        self.assertNotIn((-8.9, 40.0), starts)  # the Balearics
+        self.assertEqual(len(got), osrm.LONG_PER_BAND * len(osrm.LONG_BANDS_KM))
+        km = [round(osrm.flat_km(o, d)) for o, d in got]
+        for b, (lo, hi) in enumerate(osrm.LONG_BANDS_KM):
+            band = km[b * osrm.LONG_PER_BAND:(b + 1) * osrm.LONG_PER_BAND]
+            self.assertTrue(all(lo <= x and (hi is None or x < hi) for x in band), (lo, hi, band))
+        self.assertTrue(all(o[0] < d[0] for o, d in got))  # the province of lower code is the origin
+        self.assertEqual(got, osrm.long_sample(list(reversed(munis)), pop))  # the order does not decide
+
+    def test_long_pairs_add_the_quoted_examples_apart(self):
+        munis = [{"geoid": f"{p:02d}001", "centre": [-9.0 + k, 40.0]} for k, p in enumerate(range(1, 20))]
+        munis += [{"geoid": "28079", "centre": [-3.7, 40.42]}, {"geoid": "46250", "centre": [-0.38, 39.47]}]
+        pop = {m["geoid"]: 1000 for m in munis} | {"28079": 1, "46250": 1}
+        got = osrm.long_pairs(munis, pop)
+        plain = [(o, d) for o, d, x in got if not x]
+        self.assertEqual(plain, osrm.long_sample(munis, pop))
+        self.assertEqual([(o, d, x) for o, d, x in got if x], [((-3.7, 40.42), (-0.38, 39.47), {"example": True})])
+        self.assertEqual(osrm.long_pairs(munis[:19], pop)[-1][2], {})  # no example without its towns
+
+
 if __name__ == "__main__":
     unittest.main()

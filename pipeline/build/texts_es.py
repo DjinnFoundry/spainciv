@@ -1375,15 +1375,29 @@ SOURCES = {
         "used_for": ["Lentes de hospital y de urgencias: minutos en coche", "Panel «¿Dónde te mudarías?»"],
     },
     "osrm_contraste": {
-        "title": "Rutas en coche de OSRM sobre OpenStreetMap para una muestra de las rutas de CartoCiudad",
+        "title": "Rutas en coche de OSRM sobre OpenStreetMap para una muestra de las rutas de CartoCiudad y para "
+        "trayectos largos",
         "publisher": "FOSSGIS e.V. (routing.openstreetmap.de, OSRM), colaboradores de OpenStreetMap",
         "license": "Rutas de OSRM sobre datos de OpenStreetMap, ODbL 1.0 (© colaboradores de OpenStreetMap)",
         "description": "El mismo origen y destino que una muestra fija de las rutas en coche de CartoCiudad (diez por "
         "tramo de longitud, y todas las que salen de Carmona), calculados con el perfil de coche de OSRM sobre "
-        "OpenStreetMap: metros y segundos, sin tráfico. Se usa solo para comparar los tiempos de "
-        "CartoCiudad; ningún tiempo del mapa sale de aquí.",
+        "OpenStreetMap: metros y segundos, sin tráfico; y 40 trayectos largos entre los municipios más poblados de "
+        "las provincias peninsulares, diez por tramo de distancia en línea recta. Se usa solo para comparar otros "
+        "tiempos; ningún tiempo del mapa sale de aquí.",
         "used_for": ["Lentes de hospital y de urgencias: cómo se comparan los tiempos de CartoCiudad con un "
-                     "navegador sobre OpenStreetMap"],
+                     "navegador sobre OpenStreetMap",
+                     "Lente de rutas: cómo se comparan los tiempos en coche del mapa con los de OSRM"],
+    },
+    "osm_carreteras": {
+        "title": "Carreteras de OpenStreetMap en España (shapefiles libres de Geofabrik, capa de carreteras)",
+        "publisher": "Colaboradores de OpenStreetMap; extractos de Geofabrik GmbH",
+        "license": "ODbL 1.0 (© colaboradores de OpenStreetMap)",
+        "description": "La capa de carreteras de los shapefiles libres de Geofabrik para las 17 comunidades, Ceuta, "
+        "Melilla y Canarias: de autopistas a carreteras sin clasificar y sus enlaces, con el límite de velocidad "
+        "(maxspeed) y la matrícula (ref) de OSM. Cada extracto pasa un poco de su frontera, así que vienen también "
+        "carreteras de Portugal, Francia y Andorra cerca de España. Las carreteras principales que un coche no puede "
+        "usar se quitan por su identificador de OSM, de una consulta a Overpass (OpenStreetMap, ODbL).",
+        "used_for": ["Lente «En coche desde» y panel «De A a B en coche»"],
     },
 }
 

@@ -125,6 +125,17 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   que un foco es el centro de un píxel con fuego al pasar el satélite, no el frente ni lo quemado, y que un día sin
   focos no quiere decir que el fuego estuviera apagado. Enlace: `#lens=incendios_dia&incendio=203513&incendio_dia=2022-06-17`.
   Nueva fuente `nasa_firms_viirs` en el Almanaque. No entra en el juego diario ni en Unciv (E278-E281, A95, F115, F116).
+- Lente **En coche** (Vida diaria, detrás de Horas a Madrid en tren) y panel **De A a B en coche**: el tiempo en coche
+  sin tráfico desde un hexágono (Madrid si no se elige otro) hasta todos los demás, por las carreteras de
+  OpenStreetMap a las velocidades del perfil de coche de OSRM. El panel elige salida y llegada en el mapa o entre las
+  86 áreas urbanas y da el tiempo, los km, las dos carreteras con más km, los lugares por los que pasa y la ruta en el
+  mapa; la nota dice cuánto añade pasar por los puntos de salida (mediana 3,2 %) y cómo se compara con OSRM (0,94) y
+  con CartoCiudad (0,91); junto a cada tiempo, que el mapa va a 0,8 del límite (96 km/h en una autovía con límite
+  120; media de sus autovías, 90,2 km/h). Pestaña de juego «¿Cuánto se tarda?» entre dos de 85 áreas urbanas, con su
+  propia pareja: no cambia la ruta ni el enlace y oculta los tiempos de la lente hasta responder. Enlace:
+  `#lens=coche&desde=28079&hasta=46250`. Nuevas fuentes `osm_carreteras` (Geofabrik) y 40 trayectos largos en
+  `osrm_contraste` (más Madrid–València como ejemplo). `check` lista en una NOTE las 2.579 rutas de CartoCiudad que tardan más del doble que el modelo.
+  No entra en el juego diario ni en Unciv (E255-E258, A86, A87, F106, F107).
 - Lente **Avisos naranja y rojo** (grupo de riesgos, detrás de las del aire): los días de cada año en que AEMET tenía
   en vigor un aviso naranja o rojo para cada una de sus 182 zonas de avisos, desde el 18 de junio de 2018 hasta el 29
   de noviembre de 2026, del archivo de avisos CAP de AEMET OpenData. Manda siempre el último boletín, así que un aviso

@@ -106,6 +106,9 @@ lists the public data behind the map.
 - **Waiting lists**: the mean days already waited on the public health system's surgical list and for a first
   specialist consultation on 31 December 2025, by autonomous community, from the Ministerio de Sanidad's SISLE-SNS
   reports ([#lens=surgery_wait](https://spainciv.djinnfoundry.com/#lens=surgery_wait)).
+- **By car**: the driving time from any hex to every other over OpenStreetMap's roads at OSRM's car speeds, without
+  traffic, and a panel that routes from A to B with the time, the km, the main roads and the towns on the way, plus a
+  guessing game between two urban areas ([#lens=coche](https://spainciv.djinnfoundry.com/#lens=coche&hasta=46250)).
 - **Wonders**: the 16 National Parks.
 - **Play it**: the same Spain as a map for [Unciv](https://github.com/yairm210/Unciv), the open-source Civilization V
   (desktop and Android), with its real coast, relief, rivers and resources (wine where the wine denominations are,

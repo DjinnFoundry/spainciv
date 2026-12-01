@@ -1078,7 +1078,7 @@ async function main() {
         layerError(lh.layer, "tooltip", err);
       }
     }
-    if (city) showCityTooltip(mx, my, city);
+    if (city) showCityTooltip(mx, my, city, state.lens);
     else if (tip != null && tip !== "") showHtmlTooltip(mx, my, tip);
     else if (cell >= 0) showCellTooltip(mx, my, w, cell, state.lens, state.showResources);
     else hideTooltip();

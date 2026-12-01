@@ -32,11 +32,16 @@ def web_dir() -> Path:
 
 def atomic_write_text(path: Path, text: str) -> None:
     """Write `text` to `path` via a sibling temp file and os.replace."""
+    atomic_write_bytes(path, text.encode("utf-8"))
+
+
+def atomic_write_bytes(path: Path, body: bytes) -> None:
+    """Write `body` to `path` via a sibling temp file and os.replace."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     try:
-        tmp.write_text(text, encoding="utf-8")
+        tmp.write_bytes(body)
         os.replace(tmp, path)
     finally:
         tmp.unlink(missing_ok=True)

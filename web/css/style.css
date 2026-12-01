@@ -1103,3 +1103,20 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 .ap-table tbody tr:hover, .ap-table tbody tr:focus { background: rgba(90,74,36,.35); outline: none; }
 .ap-sort { padding: 0; background: none; border: 0; color: var(--gold-bright); font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
 @media (max-width: 700px) { .ap-row input, .ap-row .wk-btn { min-height: 40px; } }
+
+/* the route panel (web/js/ext/rutas): departure and destination rows, the result, the game */
+.rt-end { margin: 6px 0; padding: 6px 8px; border: 1px solid rgba(201,164,92,.3); border-radius: 6px; }
+.rt-end-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.rt-place { margin: 4px 0; font-weight: 600; overflow-wrap: anywhere; }
+.rt-end select { width: 100%; }
+.rt-swap { display: block; margin: 0 auto; }
+.rt-result p, .rt-question { margin: 4px 0; }
+.rt-question { font-family: var(--serif); font-size: 15px; }
+.rt-slider { flex: 1; min-width: 0; }
+.rt-speeds summary, .rt-rules summary { cursor: pointer; margin: 8px 0 4px; color: var(--gold-bright); }
+.rt-speeds table td { text-align: right; }
+.rt-speeds th[scope="row"] { text-transform: none; } /* Spanish road types stay in sentence case */
+.rt-rules p { margin: 4px 0; }
+@media (max-width: 700px) {
+  .rt-end .wk-btn, .rt-swap, .rt-end select { min-height: 40px; }
+}
