@@ -1122,6 +1122,16 @@ SOURCES = {
         "aparte.",
         "used_for": ["Lente de deuda del ayuntamiento", "Consejero de Economía, apartado de Hacienda"],
     },
+    "pmp_entidades_locales": {
+        "title": "Periodo medio de pago a proveedores de las Entidades Locales, tercer trimestre de 2026",
+        "license": "Información del sector público, reutilizable citando «Origen de los datos: Ministerio de Hacienda» "
+        "y la fecha de actualización (Ley 37/2007; aviso legal de hacienda.gob.es)",
+        "description": "El periodo medio de pago a proveedores (RD 635/2014) que cada entidad local comunica al "
+        "ministerio: las grandes ciudades del modelo de cesión, cada mes; los demás ayuntamientos, cada trimestre. "
+        "Los días cuentan desde que se aprueba la factura o la certificación (RD 1040/2017). Solo aparecen las "
+        "entidades que enviaron su cifra, con lo pagado y lo pendiente de pago.",
+        "used_for": ["Lente de pago a proveedores", "Consejero de Economía, apartado de Hacienda"],
+    },
     "sepe_paro": {
         "title": "Paro registrado por municipios, mes a mes desde 2006 (datos abiertos del SEPE)",
         "license": "Aviso legal del SEPE (condiciones generales del RD 1495/2011): reutilización comercial y no comercial "
