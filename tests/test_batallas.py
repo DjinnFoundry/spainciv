@@ -81,7 +81,7 @@ def d(year, precision=9, month=None, day=None, rank="NormalRank", calendar="greg
 
 class CalendarTest(unittest.TestCase):
     """WDQS converts day-precision Julian dates to the proleptic Gregorian calendar and keeps the Julian model; the
-    source turns them back (E267)."""
+    source turns them back (E272)."""
 
     def test_julian_days_come_back_to_the_julian_calendar(self):
         julian = "http://www.wikidata.org/entity/Q1985786"
@@ -234,7 +234,7 @@ def square(x0, y0, x1, y1):
 
 
 class PlaceTest(unittest.TestCase):
-    """Where an item goes (E266), on a made-up map: a municipality (lon/lat 0.2–0.6), Gibraltar beside it, France to
+    """Where an item goes (E271), on a made-up map: a municipality (lon/lat 0.2–0.6), Gibraltar beside it, France to
     the east (lon 0.8–1.0), sea elsewhere; 2 km hexes, so the great people's coastal fallback reaches 3.5 km."""
 
     @classmethod

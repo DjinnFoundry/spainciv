@@ -1,5 +1,5 @@
 // Battles and sieges on the timeline, «Batallas y asedios» / «Battles and sieges», on a map whose data has
-// batallas.json (Spain; DECISIONS E265-E270, A90-A92).
+// batallas.json (Spain; DECISIONS E270-E308, A93-A104).
 //
 //   lens "batallas" in the heritage group, after the castles: each hex takes the battles and sieges that fell in it in
 //     the chosen window, a decade, a century or every age (log ramp over a fixed domain, [1, the most of any hex over

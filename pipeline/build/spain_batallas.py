@@ -1,8 +1,8 @@
 """batallas.json: the battles and sieges fought in today's Spain, for the lens «Batallas y asedios» and its timeline
-(web/js/ext/batallas; DECISIONS F110-F111, E265-E270, A90-A92). The source is Wikidata
+(web/js/ext/batallas; DECISIONS F112-F113, E270-E308, A93-A104). The source is Wikidata
 (pipeline/sources/es/batallas.py, which also says what counts and how dates come back from WDQS).
 
-* **Where** (E266): an item located (P276) in Gibraltar, or with any point in it, is Gibraltar's. Otherwise the item's
+* **Where** (E271): an item located (P276) in Gibraltar, or with any point in it, is Gibraltar's. Otherwise the item's
   own points (P625); without any, those of its locations (P276), leaving out a location that is a country or a region
   (its point is a centroid; the great people's AREAS), a river, a strait or a mountain range (its point is a mouth or a
   centroid; the source's AREA_CLASSES). A point is in today's Spain inside
@@ -12,7 +12,7 @@
   a hex, so the grid alone would put it on La Línea. A point at sea within SEA_KM of a municipal outline, with no neighbour polygon as near, goes
   to the nearest Spanish land hex and is marked `sea`. An item whose points lie more than SPREAD_KM apart is left out
   (several places), and so is one in the source's EXCLUDE.
-* **When** (E267): P585 at its best rank (preferred, else normal); else P580 with P582. Several values at the best rank
+* **When** (E272): P585 at its best rank (preferred, else normal); else P580 with P582. Several values at the best rank
   are all printed ("718 o 722") and the event spans from the first to the last. A date vaguer than a century, or none,
   leaves the item out (`no_date`); an end before the start too (`inconsistent`). The years of an event are an interval
   of astronomical years, a decade or a century counted in full (spain_personajes.span).
@@ -20,7 +20,7 @@
   the 19th century is 1801–1900). An event counts in every window it overlaps. The file names the decade with most
   battles (`default`), which the panel opens on.
 
-Nothing else from Wikidata is shown: no sides, winners, commanders or casualties (E268).
+Nothing else from Wikidata is shown: no sides, winners, commanders or casualties (E273).
 """
 
 from __future__ import annotations
@@ -127,7 +127,7 @@ class Where:
 
 
 def place(item: dict, where: Where) -> tuple[int, bool, int] | str:
-    """Where an item goes (E266): (hex, sea?, municipality index), or why it is left out. Gibraltar wins: an item
+    """Where an item goes (E271): (hex, sea?, municipality index), or why it is left out. Gibraltar wins: an item
     located (P276) there or with any point there is Gibraltar's, wherever its other points fall."""
     if GIBRALTAR_QID in item.get("in", ()):
         return "gibraltar"
@@ -164,7 +164,7 @@ def chosen(dates: dict) -> tuple[list[dict], list[dict]]:
 
 
 def years(dates: dict) -> tuple[int, int] | str:
-    """[from, to] in astronomical years (E267), or 'no_date' / 'inconsistent'."""
+    """[from, to] in astronomical years (E272), or 'no_date' / 'inconsistent'."""
     starts, ends = chosen(dates)
     starts, ends = starts or ends, ends or starts
     if not starts:
@@ -239,7 +239,7 @@ def range_text(a: dict, b: dict, lang: str) -> str:
 
 
 def date_label(dates: dict) -> Text:
-    """The event's date as the list and the tooltip print it (E267): one date, a range, or several values of one rank
+    """The event's date as the list and the tooltip print it (E272): one date, a range, or several values of one rank
     ("718 o 722")."""
     starts, ends = chosen(dates)
     if dates.get("when") and starts is ends and len(starts) > 1:

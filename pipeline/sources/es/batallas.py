@@ -1,7 +1,7 @@
 """Battles and sieges fought in today's Spain, from Wikidata (CC0): the map's timeline of military operations
-(pipeline/build/spain_batallas.py, web/js/ext/batallas; DECISIONS F110-F111, E265-E267).
+(pipeline/build/spain_batallas.py, web/js/ext/batallas; DECISIONS F112-F113, E270-E272).
 
-What counts (E265) is an item whose P31 is in the tree of battle (Q178561) or in that of siege (Q188055): siege is not
+What counts (E270) is an item whose P31 is in the tree of battle (Q178561) or in that of siege (Q188055): siege is not
 a subclass of battle (its superclasses are blockade, armed conflict and military operation), so both roots. The two
 mythological classes of the battle tree (theomachy, grypomachy) are left out; legendary battle stays, flagged.
 
@@ -155,7 +155,7 @@ TIME = re.compile(r"^([+-]?)(\d+)-(\d\d)-(\d\d)T")
 def parse_time(v: str, precision: int, calendar: str, rank: str) -> dict | None:
     """A WDQS timeValue as {year, month, day, precision, calendar, rank}: month and day only where the precision has
     them (10 month, 11 day). A day-precision value whose calendar model is Julian comes back from WDQS converted to the
-    proleptic Gregorian calendar, and is turned back into the Julian date (E267). None for anything unreadable."""
+    proleptic Gregorian calendar, and is turned back into the Julian date (E272). None for anything unreadable."""
     m = TIME.match(v or "")
     if not m:
         return None

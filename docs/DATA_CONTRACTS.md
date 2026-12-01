@@ -1647,7 +1647,7 @@ their first day (year, month, day as far as the precision goes), then by sitelin
 languages; names and wars are Wikidata's labels with the first letter capitalised. A window is a decade or a century
 counted like `spain_personajes.span()` (1800–1809; the 19th century is 1801–1900; with no year 0, 9–1 BC is [-8, 0]
 and AD 1–9 is [1, 9]), and a battle counts in every window
-it overlaps (E267). The overlay `batallas.en.json` holds the English names, dates, places, kinds, rules and note.
+it overlaps (E272). The overlay `batallas.en.json` holds the English names, dates, places, kinds, rules and note.
 `check(web_dir)` fails when a battle is off Spanish land, `years` is not two whole years in order, the battles and
 `left_out` do not add up to the interim's `candidates`, Las Navas de Tolosa (Q219697) is not «16 de julio de 1212»
 (the anchor of the calendar inversion) or Bailén (Q1364346) is not on a hex of Bailén; NOTEs give the left-out counts,

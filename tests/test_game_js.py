@@ -88,7 +88,7 @@ class DailyPickTest(unittest.TestCase):
         self.assertEqual(got["first"], [16283, 16452, 15748])
 
     def test_battles_change_no_days_puzzle(self):
-        # Battles name a clue but never make a hex notable (E270): the pool and the days are those without them.
+        # Battles name a clue but never make a hex notable (E308): the pool and the days are those without them.
         got = run("""
             const bare = P.gameData(files);
             const days = (x) => Array.from({ length: 60 }, (_, k) => P.dailyCell(x.pool, k + 1));
@@ -385,7 +385,7 @@ class GuessabilityTest(unittest.TestCase):
     a category or a name must match, a count must be there; numbers do not narrow (a reader cannot search the map for
     "42.8 years"). The playtest's day 1 under the old clues fitted 1,143 hexes until clue 4 and 11 after the last; with
     the main crop in clue 2 (E153), day 1 fits 46 hexes after clue 2 instead of 109, and the year's median 7 instead
-    of 12. The battle in clue 4 (E270, its kind and year on 112 of the first 365 days) leaves the medians as they were: 189, 5, then 1
+    of 12. The battle in clue 4 (E308, its kind and year on 112 of the first 365 days) leaves the medians as they were: 189, 5, then 1
     from clue 3 on."""
 
     def test_each_clue_narrows_and_a_named_thing_settles_it_by_clue_3(self):

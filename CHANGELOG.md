@@ -15,7 +15,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   bajas, y dice por qué. Las fechas julianas que el servicio de consultas devuelve en gregoriano vuelven al juliano
   (las Navas de Tolosa, 16 de julio de 1212). Enlace: `#lens=batallas&batallas_anio=1808&batallas_paso=100`. Enlaces
   cruzados con «¿Quién vivía en…?». La cuarta pista del juego diario da el tipo y el año de una batalla del hexágono
-  («Aquí se combatió: Asedio (1809)»), sin su nombre, que delataba el lugar, y sin cambiar los días. Nueva fuente `wikidata_batallas` en el Almanaque (E265-E270, A90-A92, F110, F111).
+  («Aquí se combatió: Asedio (1809)»), sin su nombre, que delataba el lugar, y sin cambiar los días. Nueva fuente `wikidata_batallas` en el Almanaque (E270-E308, A93-A104, F112, F113).
 - Lente **Avisos naranja y rojo** (grupo de riesgos, detrás de las del aire): los días de cada año en que AEMET tenía
   en vigor un aviso naranja o rojo para cada una de sus 182 zonas de avisos, desde el 18 de junio de 2018 hasta el 29
   de noviembre de 2026, del archivo de avisos CAP de AEMET OpenData. Manda siempre el último boletín, así que un aviso

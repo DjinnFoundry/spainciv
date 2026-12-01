@@ -334,7 +334,7 @@ class SpanishDataTest(unittest.TestCase):
     # Toledo") and some surnames are English words ("Eva Forest").
     PEOPLE = {("personajes.json", "name")}
     # (file, key) whose values are battles and wars as Wikidata labels them: a battle with only an English label prints
-    # in English in both languages ("Action of 17 July 1761"), as the panel's rules say (DECISIONS E268).
+    # in English in both languages ("Action of 17 July 1761"), as the panel's rules say (DECISIONS E273).
     BATTLES = {("batallas.json", "name")}
     # (file, key) whose values are siglas of electoral lists as the Ministerio del Interior writes them ("AND", "LB").
     SIGLAS = {("elecciones.json", "siglas")}
