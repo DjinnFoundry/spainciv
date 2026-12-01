@@ -31,23 +31,24 @@ from ..core.hexgrid import HexGrid
 from ..core.lang import Num, Text, join_texts, num, pct
 from ..core.store import load_interim, load_web, write_web
 from ..countries import active
+from ..sources.es.provinces import COMMUNITIES, COMMUNITY_NAMES
 from .spain_daily import burnt_cells
 from .spain_fiesta import municipality_cells
 from .texts_es import EN_MONTHS, MONTHS, date_text, month_year
 
 FILE = "novedades"
 REQUIRES = ["_world", "siane", "ine_padron", "ine_viviendas_turisticas", "mivau_valor_tasado", "effis_incendios",
-            "ine_pib", "cobertura_banda_ancha", "puertos_estado", "world.json", "states.json", "nation.json",
+            "ine_pib", "cobertura_banda_ancha", "puertos_estado", "sisle_listas_espera", "world.json", "states.json", "nation.json",
             "embalses.json", "infrastructure.json", "lenses.json"]
 PRODUCES = [f"{FILE}.json"]
 COUNTRIES = ("es",)
 
 KINDS = ["embalses", "viviendas_turisticas", "valor_tasado", "padron", "incendios", "banda_ancha", "aeropuertos",
-         "puertos", "pib"]
+         "puertos", "pib", "listas_espera"]
 SOURCE = {"embalses": "boletin_hidrologico", "viviendas_turisticas": "ine_viviendas_turisticas",
           "valor_tasado": "mivau_valor_tasado", "padron": "ine_padron", "incendios": "effis_incendios",
           "banda_ancha": "cobertura_banda_ancha", "aeropuertos": "aena_airports", "puertos": "puertos_estado",
-          "pib": "ine_pib"}
+          "pib": "ine_pib", "listas_espera": "sisle_listas_espera"}
 TOP = 3  # names in a "most" line
 MINUS = "−"
 
@@ -493,6 +494,47 @@ def pib(src: dict, index: dict[str, int], names: list[str]) -> dict | None:
         tag="provisional" if status.get(str(y)) not in (None, "Definitivo") else None)
 
 
+def listas_espera(src: dict, index: dict[str, int]) -> dict | None:
+    """SISLE's mean days on the surgical waiting list on the latest cut against the same cut a year earlier, the
+    comparison the ministry's own summary makes; the specialist list's figure, and the communities whose mean rose and
+    fell the most in days, outlined by their provinces."""
+    cut = src["latest"]
+    before_cut = f"{int(cut[:4]) - 1}{cut[4:]}"
+    lists = src["lists"]
+    surgery, consult = lists["surgery"], lists["consult"]
+    if before_cut not in surgery["nation"]:
+        return None
+    now, before = surgery["nation"][cut]["days"], surgery["nation"][before_cut]["days"]
+    on = lambda iso: tr("a {d}", "on {d}").format(d=day(iso))
+    fewer = lambda d, b: change(d, 0, tr("{d} más que {vs} ({b})", "{d} more than {vs} ({b})"),
+                                tr("{d} menos que {vs} ({b})", "{d} fewer than {vs} ({b})"),
+                                tr("igual que {vs}", "the same as {vs}"), vs=on(before_cut), b=b)
+    lines = []
+    if (c := consult["nation"].get(cut)) and (cb := consult["nation"].get(before_cut)):
+        lines.append(line(tr("Espera para el especialista: {n} días, {c}", "Specialist wait: {n} days, {c}").format(
+            n=c["days"], c=fewer(c["days"] - cb["days"], cb["days"]))))
+    deltas = {code: (comm["series"][cut]["days"] - comm["series"][before_cut]["days"], comm["series"][cut]["days"])
+              for code, comm in surgery["communities"].items()
+              if (comm["series"].get(cut) or {}).get("days") is not None
+              and (comm["series"].get(before_cut) or {}).get("days") is not None}
+    name = lambda code: COMMUNITY_NAMES[code]
+    shown = lambda k: tr("{n} ({d} días, hasta {v})", "{n} ({d} days, to {v})").format(
+        n=name(k), d=signed(deltas[k][0]), v=deltas[k][1])
+    for word, rev in ((tr("Más subieron", "Largest rises"), True), (tr("Más bajaron", "Largest falls"), False)):
+        moved = [k for k in sorted(deltas, key=lambda k: (-deltas[k][0] if rev else deltas[k][0], k))
+                 if (deltas[k][0] > 0) == rev and deltas[k][0]][:TOP]
+        if moved:
+            lines.append(line(tr("{w}: {l}", "{w}: {l}").format(w=word, l=join_texts([shown(k) for k in moved])),
+                              states=[index[p] for k in moved for p in COMMUNITIES[k][1] if p in index]))
+    return item(
+        "listas_espera", cut, before_cut,
+        tr("{a} frente a {b}", "{a} against {b}").format(a=capital(day(cut)), b=day(before_cut)),
+        tr("Espera quirúrgica media en España: {n} días {on}, {c}",
+           "Mean surgical wait in Spain: {n} days {on}, {c}").format(
+            n=now, on=on(cut), c=fewer(now - before, before)),
+        lines, {"now": now, "before": before, "unit": "days"}, cut[:7], lens="surgery_wait")
+
+
 # --- the feed ---------------------------------------------------------------------------------------------------
 
 def feed(items: list[dict | None]) -> list[dict]:
@@ -519,6 +561,7 @@ def build() -> None:
         "aeropuertos": aeropuertos(infra),
         "puertos": puertos(load_interim("puertos_estado"), infra),
         "pib": pib(load_interim("ine_pib"), index, names),
+        "listas_espera": listas_espera(load_interim("sisle_listas_espera"), index),
     }
     skipped = [k for k, v in items.items() if v is None]
     out = feed(list(items.values()))
