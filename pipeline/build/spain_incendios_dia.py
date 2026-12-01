@@ -1,16 +1,16 @@
 """incendios_dia.json: Spain's big wildfires day by day, as the VIIRS satellites saw them, for the lens and panel of
-web/js/ext/incendios (DECISIONS E275-E278, A94, F114-F115).
+web/js/ext/incendios (DECISIONS E278-E281, A95, F115-F116).
 
-* **Fires** (E276): every EFFIS perimeter of the seasons in effis.YEARS with AREA_HA ≥ MIN_HA (our convention) and at
+* **Fires** (E279): every EFFIS perimeter of the seasons in effis.YEARS with AREA_HA ≥ MIN_HA (our convention) and at
   least one VIIRS detection in its window. One above the threshold with none goes to `unseen`. The name is EFFIS's own
   commune and province.
-* **Detections** (E275): a NASA FIRMS type-0 detection (Suomi NPP, NOAA-20) belongs to a fire when the centre of its
+* **Detections** (E278): a NASA FIRMS type-0 detection (Suomi NPP, NOAA-20) belongs to a fire when the centre of its
   pixel lies inside the fire's final EFFIS perimeter (even-odd rule on the lon/lat rings, so holes are out) and its
   local day lies in [FIREDATE - WINDOW_DAYS, FINALDATE + WINDOW_DAYS]. Local days are Europe/Madrid, or Atlantic/Canary
   for a perimeter south of CANARY_LAT (the geometry decides, since EFFIS writes the province as «Tenerife»).
 * **Passes**: one satellite's detections less than PASS_GAP_MIN minutes apart. A pass's points are stored together,
   in time order, so the browser takes the next `n` points for each pass.
-* **EFFIS's end** (F115): an end that is the start plus a whole number of days to the minute, with a start time other
+* **EFFIS's end** (F116): an end that is the start plus a whole number of days to the minute, with a start time other
   than 00:00, is not shown as the fire's end (`effis_end_days` says how many days); the window still uses it.
 * **Days**: every local date from the first day with a detection to the last; day 1 is the first.
 * **Map**: points and rings in map km (the Canaries in their inset); a point the inset box hides is dropped and
@@ -43,8 +43,8 @@ PRODUCES = [FILE]
 COUNTRIES = ("es",)
 
 VERSION = 1
-MIN_HA = 10000  # E276: a convention, said to be one
-WINDOW_DAYS = 1  # E275: local days before EFFIS's start and after its end that still count
+MIN_HA = 10000  # E279: a convention, said to be one
+WINDOW_DAYS = 1  # E278: local days before EFFIS's start and after its end that still count
 PASS_GAP_MIN = 15  # one satellite's detections closer than this are one pass
 SIMPLIFY_KM = 0.1  # ring vertices closer than this are dropped
 CANARY_LAT = 30.0  # a perimeter wholly south of this is in the Canaries

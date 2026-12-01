@@ -6,7 +6,7 @@ FIRMS publishes them under "Download yearly summary by country" (https://firms.m
 login (the archive form and the area API need one; this source uses neither). Suomi NPP (``viirs-snpp``) has every
 EFFIS season (2016 on), NOAA-20 (``viirs-jpss1``) starts in 2018 (2016 and 2017 answer 404) and NOAA-21 has no country
 files yet. MODIS is left out: its ~1 km pixel is about seven times the area of a VIIRS one, too coarse to say that a
-detection's centre fell inside a fire's perimeter (DECISIONS F114).
+detection's centre fell inside a fire's perimeter (DECISIONS F115).
 
 Each row is one detection: the centre of a 375 m pixel in which the satellite saw an active fire as it passed, with
 the UTC date and time of the pass (``acq_date``, ``acq_time``), the satellite (``N`` Suomi NPP, ``N20`` NOAA-20), the

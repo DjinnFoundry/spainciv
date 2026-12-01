@@ -43,7 +43,7 @@ def fires(features: list[dict], year: int) -> list[dict]:
     """Spain's burnt-area polygons of one season: year, start month (FIREDATE starts with "YYYY-MM-DD"; from 2020 on
     the time often has fractions of a second), area (ha), province and rings (lon, lat), and EFFIS's id, commune and
     the fire's start and end, "YYYY-MM-DD HH:MM" (FIREDATE and FINALDATE: the JRC's "start and end date" of the fire,
-    DECISIONS F115; None when missing). Polygons with no area or no geometry are left out."""
+    DECISIONS F116; None when missing). Polygons with no area or no geometry are left out."""
     out = []
     for f in features:
         p, geom = f.get("properties") or {}, f.get("geometry")

@@ -1,5 +1,5 @@
 // Spain's big wildfires day by day as the VIIRS satellites saw them, on a map whose data has incendios_dia.json
-// (Spain; DECISIONS E275-E278, A94).
+// (Spain; DECISIONS E278-E281, A95).
 //
 //   lens "incendios_dia" in the hazards group, after the wildfires lens: each hex with a detection of a big fire takes
 //     the day of that fire (1 = its first, on the lens's [1, longest fire] scale) on which the satellite first saw fire

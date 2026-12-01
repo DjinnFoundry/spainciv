@@ -1643,15 +1643,15 @@ opens: `{"version": 1, "vintage": Text, "sources": ["nasa_firms_viirs", "effis_i
 …]], "days": ["2022-06-16", …], "passes": [{"day": index, "time": "HH:MM" local, "sat": "N" | "N20", "n": int, "frp": MW
 with 1 decimal}], "x": [int], "y": [int], "cells": [[cell, first day index, count]]}], "unseen": [{"id", "name",
 "area_ha", "year"}], "hidden_by_inset": int}`. `fires` are the EFFIS perimeters of `min_ha` or more with at least one
-VIIRS detection, largest first (E276); `unseen` those above the threshold with none. A fire's detections are the
+VIIRS detection, largest first (E279); `unseen` those above the threshold with none. A fire's detections are the
 type-0 FIRMS points whose pixel centre lies inside its perimeter and whose local day lies in [EFFIS start -
-`window_days`, end + `window_days`] (E275). `days` are every local date from the first day with a detection to the last;
+`window_days`, end + `window_days`] (E278). `days` are every local date from the first day with a detection to the last;
 `passes` are in time order, and a pass's points are the next `n` of `x` and `y` (tenths of a map km), so the points are
 sorted by pass with no pass column. `frp` is summed within a pass only. `bbox` and `rings` (the perimeter, flattened,
 vertices closer than 0.1 km dropped) are in map km with 1 decimal. `cells` are the land hexes with a point: the day
 (index) the satellite first saw fire there and the points over the whole fire. `domain` is [1, the longest fire's day
 count] (at least 2). Points the Canary inset box hides are dropped and counted in `hidden_by_inset`. `effis_end_days` is there only when
-EFFIS's end is its start plus that many whole days to the minute (F115): the panel then shows no end. The overlay
+EFFIS's end is its start plus that many whole days to the minute (F116): the panel then shows no end. The overlay
 `incendios_dia.en.json` holds the English vintage and rules. `check(web_dir)` fails when the fire count is outside
 10-60, a fire has no points or its passes do not add up to its points, a detection is in two fires, a FIRMS file of the
 interim is near-real-time, the domain is not [1, D], fire 203513 has fewer than 1,000 points or its busiest day is not
@@ -1660,7 +1660,7 @@ interim is near-real-time, the domain is not [1, D], fire 203513 has fewer than 
 The interim `nasa_firms_viirs.json` (`pipeline/sources/es/firms.py`): `{"satellites": {"N", "N20"}, "versions": {file:
 [version]}, "lon": [5 decimals], "lat": [5 decimals], "t": ["YYYY-MM-DDTHH:MM" UTC], "sat": ["N" | "N20"], "frp": [MW],
 "conf": ["n" | "l" | "h"]}`, one entry per type-0 detection of every yearly VIIRS file. `effis_incendios` fires also carry
-`id`, `commune`, `start` and `end` ("YYYY-MM-DD HH:MM", F115).
+`id`, `commune`, `start` and `end` ("YYYY-MM-DD HH:MM", F116).
 
 ## unciv.json (Spain)
 
