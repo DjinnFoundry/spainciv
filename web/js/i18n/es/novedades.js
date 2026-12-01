@@ -15,7 +15,7 @@ export default {
   "novedades.provisional": "Datos provisionales",
   "novedades.experimental": "Estadística experimental del INE",
   "novedades.how": "Cómo se hacen",
-  "novedades.how.lens": "La lente que pone una novedad enseña el nivel de ahora (densidad, valor tasado, viviendas turísticas, cobertura); los contornos señalan dónde cambió.",
+  "novedades.how.lens": "La lente que pone una novedad enseña el nivel de ahora (densidad, valor tasado, viviendas turísticas, cobertura, espera quirúrgica); los contornos señalan dónde cambió.",
   "novedades.how.dates": "La fecha de cada novedad es la de sus datos, no la de su publicación. La lista cambia solo cuando se reconstruye el mapa.",
   "novedades.how.embalses": "Embalses: la última semana del Boletín Hidrológico frente a la anterior y a la de 52 semanas antes; la España peninsular es la suma de sus cuencas. Son las cifras de la base de datos el día de la descarga, y el MITECO revisa semanas pasadas.",
   "novedades.how.viviendas_turisticas": "Viviendas turísticas: el último periodo del INE frente al mismo mes de un año antes; las provincias, por su cambio en viviendas.",
@@ -26,4 +26,5 @@ export default {
   "novedades.how.aeropuertos": "Aeropuertos: los pasajeros de Aena del último año frente al anterior, que salen del % de variación que publica Aena para cada aeropuerto.",
   "novedades.how.puertos": "Puertos: el tráfico total de mercancías de cada Autoridad Portuaria, acumulado a diciembre, frente al del año anterior.",
   "novedades.how.pib": "PIB: el último año que el INE da para todas las provincias frente al anterior, a precios corrientes, sin descontar la inflación. Entre paréntesis, la fase de cada estimación según el INE (avance, provisional, definitivo).",
+  "novedades.how.listas_espera": "Listas de espera: la espera quirúrgica media del SNS en el último corte frente al mismo corte un año antes, y la del especialista. Son días que ya llevaban esperando quienes seguían en lista, no lo que se tarda en ser atendido. Las comunidades que más subieron y bajaron, en días, se eligen entre las que tienen al menos 5.000 pacientes en lista quirúrgica: Ceuta y Melilla, con unos 900 cada una, quedan fuera.",
 };

@@ -33,6 +33,17 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   de segundo y de ambos, y enlaza con su tabla completa en el INE. Enlace: `#lens=apellido&apellido=ALQUEZAR`. El
   apellido más característico de la provincia entra en la pista 5 del juego diario. Nueva fuente `ine_apellidos` en
   el Almanaque (A98, E287-E289, F119).
+- Lentes **Espera quirúrgica** y **Espera para el especialista** (Vida diaria, detrás de Urgencias), del Sistema de
+  Información sobre Listas de Espera del SNS (SISLE-SNS) del Ministerio de Sanidad: los días de media que ya llevaban
+  esperando los pacientes en lista el 31 de diciembre de 2025, por comunidad autónoma, de 0 a 180 días. España, 122
+  días para operarse y 102 para la primera consulta; Andalucía, 173 y 136; Madrid, 50 y 68. El tooltip da por
+  comunidad los pacientes, la tasa por 1.000 personas con tarjeta sanitaria, la proporción de más de seis meses o 60
+  días, la especialidad con más espera (entre las de 100 pacientes o más) y la serie de diciembre desde 2019. La nota
+  dice que son días ya esperados, no el tiempo hasta la operación, y que cada comunidad aplica sus propios criterios de
+  cómputo. Novedades gana un elemento: 122 días a 31-12-2025, 4 menos que un año antes (126), con las comunidades que
+  más subieron y bajaron entre las que tienen 5.000 pacientes o más en lista. Los informes en PDF se leen a mano con `tools/sisle_pdf.py`, que cuadra cada tabla con la
+  fila del SNS; el de diciembre de 2025 en su edición rectificada. Nueva fuente `sisle_listas_espera` en el Almanaque.
+  No entra en el juego diario ni en Unciv (E290-E295, F120-F122).
 - Lente **Avisos naranja y rojo** (grupo de riesgos, detrás de las del aire): los días de cada año en que AEMET tenía
   en vigor un aviso naranja o rojo para cada una de sus 182 zonas de avisos, desde el 18 de junio de 2018 hasta el 29
   de noviembre de 2026, del archivo de avisos CAP de AEMET OpenData. Manda siempre el último boletín, así que un aviso

@@ -15,6 +15,7 @@ import subprocess
 import unittest
 
 from pipeline.build.spain_clima_futuro import FILE as CLIMA_FUTURO, COMBOS as CLIMA_COMBOS
+from pipeline.build.spain_novedades import KINDS as NOVEDADES_KINDS
 from pipeline.core.lang import Text
 from pipeline.core.paths import ROOT
 from pipeline.core.store import read_web
@@ -76,6 +77,12 @@ class TablesTest(unittest.TestCase):
     def test_every_used_key_has_an_english_string(self):
         missing = {k: f for k, f in used_keys().items() if k not in self.en}
         self.assertEqual(missing, {})
+
+    def test_every_whats_new_kind_says_how_it_is_made(self):
+        """The What's new panel reads novedades.how.<kind> for each kind in the feed (ext/novedades/index.js)."""
+        for kind in NOVEDADES_KINDS:
+            self.assertIn(f"novedades.how.{kind}", self.es, kind)
+            self.assertIn(f"novedades.how.{kind}", self.en, kind)
 
     def test_spanish_covers_english(self):
         # Keys ending in ".us" are United States content that only the English (US) site shows.

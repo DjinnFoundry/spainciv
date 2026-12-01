@@ -15,6 +15,7 @@ from ..core.lang import Text, num, pct, tr  # noqa: F401  (num and pct re-export
 from ..sources.es.catastro import YEAR as CATASTRO_YEAR
 from ..sources.es.censos_fauna import WOLF_PAGE
 from ..sources.es.especies import ART12_PAGE
+from ..sources.es.sisle import EARLIER as SISLE_EARLIER
 
 # Spain's site is in Spanish and English (core/lang.py): every text here is a Text, the English written for Spain.
 YIELD_LABELS = {"food": tr("Comida", "Food"), "production": tr("Producción", "Production"), "gold": tr("Oro", "Gold"),
@@ -203,7 +204,8 @@ _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("pliegos de condicion
                      ("Mercado de trabajo y pensiones en las fuentes tributarias", "Labour market and pensions in the tax sources"),
                      ("estadística municipal", "municipal statistics"),
                      ("precios de suelo", "land prices"), ("actualizado el", "updated"),
-                     ("(actualizado ", "(updated ")]
+                     ("(actualizado ", "(updated "), ("situación a ", "situation on "),
+                     ("(rectificado; actualizado ", "(rectified; updated "), ("(rectificado)", "(rectified)")]
 
 
 def vintage(text: str | None) -> Text | str | None:
@@ -1221,6 +1223,19 @@ SOURCES = {
         "como lo escribe cada comunidad. La mayoría abre solo por la tarde, de noche y en fin de semana. Sin "
         "coordenadas.",
         "used_for": ["Lente de urgencias: los puntos de atención urgente"],
+    },
+    "sisle_listas_espera": {
+        "title": "Sistema de Información sobre Listas de Espera del SNS (SISLE-SNS): Indicadores Resumen, cortes de "
+        "diciembre de 2019 a 2025",
+        "publisher": "Ministerio de Sanidad, SG de Información Sanitaria (SISLE-SNS, RD 605/2003)",
+        "license": _SANIDAD,
+        "description": "La lista de espera quirúrgica y la de primera consulta con el especialista del sistema público, "
+        "por comunidad autónoma y especialidad, a 31 de diciembre de 2019 a 2025: pacientes en espera, pacientes por "
+        "1.000 personas con tarjeta sanitaria, días de media que ya llevan esperando y proporción que espera más de "
+        "seis meses (cirugía) o 60 días (consultas). Leído de los informes en PDF del Ministerio, el último en su "
+        "edición rectificada del 24-09-2026. Informes anteriores: " + SISLE_EARLIER,
+        "used_for": ["Lentes de espera quirúrgica y de espera para el especialista",
+                     "Novedades: la lista de espera quirúrgica"],
     },
     "osm_hospitales": {
         "title": "Hospitales de España (OpenStreetMap, amenity=hospital)",

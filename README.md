@@ -61,10 +61,10 @@ lists the public data behind the map.
 - **Population projections**: INE's projection of every province's population and of its share aged 65 and over, year
   by year to 2041, with Spain's eight migration and fertility scenarios to 2076. A scenario if current trends hold,
   not a forecast ([#lens=proyeccion_poblacion](https://spainciv.djinnfoundry.com/#lens=proyeccion_poblacion&horizonte=2041)).
-- **What's new**: a top-bar list of what changed in the latest release of nine sources (reservoirs, tourist
-  dwellings, appraised value, Padrón, burnt area, broadband, airports, ports, GDP) against the release before it,
-  worked out when the map is built. Clicking an item or one of its lines outlines the places it names and flies to
-  them, with the item's lens on where there is one.
+- **What's new**: a top-bar list of what changed in the latest release of ten sources (reservoirs, tourist
+  dwellings, appraised value, Padrón, burnt area, broadband, airports, ports, GDP, surgical waiting list) against the
+  release before it, worked out when the map is built. Clicking an item or one of its lines outlines the places it
+  names and flies to them, with the item's lens on where there is one.
 - **Air pollution**: NO₂ and PM2.5 annual means and the days of ozone above 120 µg/m³ in 2025 at MITECO's measuring
   stations, against the WHO guidelines and the EU limits; only hexes with a station are coloured
   ([#lens=aire_no2](https://spainciv.djinnfoundry.com/#lens=aire_no2&tipo=fondo)).
@@ -96,6 +96,9 @@ lists the public data behind the map.
   hospital and to the nearest urgent care (hospital or out-of-hours point) of the Ministerio de Sanidad's catalogues,
   routed by the IGN's CartoCiudad service without traffic, with the share of residents more than 30 min and 1 h from a
   hospital ([#lens=hospital](https://spainciv.djinnfoundry.com/#lens=hospital)).
+- **Waiting lists**: the mean days already waited on the public health system's surgical list and for a first
+  specialist consultation on 31 December 2025, by autonomous community, from the Ministerio de Sanidad's SISLE-SNS
+  reports ([#lens=surgery_wait](https://spainciv.djinnfoundry.com/#lens=surgery_wait)).
 - **Wonders**: the 16 National Parks.
 - **Play it**: the same Spain as a map for [Unciv](https://github.com/yairm210/Unciv), the open-source Civilization V
   (desktop and Android), with its real coast, relief, rivers and resources (wine where the wine denominations are,

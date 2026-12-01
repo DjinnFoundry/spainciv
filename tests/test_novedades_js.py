@@ -259,11 +259,11 @@ class FeedPanelTest(unittest.TestCase):
             await paste('#novedades=1');
             out({ dotHidden, badges: (dock.innerHTML.match(/class="nv-new"/g) || []).length, stored: JSON.parse(mem.get('spainciv.novedades')).seen.length });
         """
-        first = drive(body)
-        self.assertEqual(first, {"dotHidden": True, "badges": 0, "stored": 9})
         ids = [it["id"] for it in json.loads((ROOT / "sites/es/data/novedades.json").read_text())["items"]]
+        first = drive(body)
+        self.assertEqual(first, {"dotHidden": True, "badges": 0, "stored": len(ids)})
         later = drive(body, seen=ids[1:])
-        self.assertEqual(later, {"dotHidden": False, "badges": 1, "stored": 9})
+        self.assertEqual(later, {"dotHidden": False, "badges": 1, "stored": len(ids)})
 
 
 if __name__ == "__main__":

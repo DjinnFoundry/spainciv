@@ -610,6 +610,32 @@ id, poblacion}` or null (a list of them for `candidates`), a null `metres` a pai
 "m", "s"}` per pair). `osrm_contraste.json` = `{"routes": [{"o", "d", "cc": [metres, seconds] (CartoCiudad's), "m",
 "s" (OSRM's; absent when OSRM found none), "example"?}]}`, from `osrm.jsonl`, one line per route.
 
+**Spain's waiting-list lenses** (group `life`, right after `urgent_care`; `pipeline/build/spain_listas_espera.py`,
+DECISIONS E290–E295, F120–F122): `surgery_wait` and `specialist_wait`, the mean days already waited by the patients on
+the structural surgical waiting list and on the list for a first specialist consultation on the latest SISLE-SNS cut.
+`format` `int`, `unit` «días» / "days", `unit_one` «día» / "day", `higher_is` `bad`, `ramp` `spain_transit.RAMP`,
+`domain` `[0, 180]` (fixed), `source` `sisle_listas_espera`, `heading` the name and the cut's date, `note`,
+`description`, `national` the SNS row's days with `national_basis` `source`. `values` = per hex, its community's days
+(hex → province → community; Ceuta and Melilla their own), null off land. `places_from` names a side file,
+`listas_espera_cirugia.json` / `listas_espera_consultas.json`, `{"names": [19 Text lines in INE order], "labels":
+[[k] | null per hex]}`; a line gives the days, the rate per 1,000 people with a tarjeta sanitaria as published, the
+share over six months or 60 days (latest cut only), the patients, the longest specialty among those with at least 100
+patients and the December series of days. `sisle` = `{"cut", "latest_published", "nation": days, "communities":
+{code: days}}` for `check`, which fails a missing lens, block or side file, a `values` array not one per hex, a hex
+whose value is not its community's days, a `national` that is not the SNS row (and, for the country's own web data, a block that differs from the
+interim), and NOTEs a newer cut linked from the ministry's landing page. Icons `l-surgery-wait` and
+`l-specialist-wait`.
+
+Its interim, `sisle_listas_espera.json`, from `pipeline/sources/es/data/sisle_listas_espera.csv` (written by
+`pipeline/sources/es/tools/sisle_pdf.py`; columns `cut,list,community,specialty,patients,rate,days,share`, `community`
+an INE code or `SNS`, `specialty` `TOTAL` or the ministry's label, empty = null, the PDFs' SHA256 in `# file=… sha256=…`
+header lines): `{"cuts": ["2019-12-31", …], "latest", "latest_published" (the newest cut the landing page links),
+"rectified": {"date", "community", "list" (the list it touched, `surgery`), "note_url"}, "files": {name: {"url", "last_modified", "sha256"}}, "lists":
+{"surgery" | "consult": {"nation": {cut: {"patients"? (surgery only), "rate", "days", "share"}}, "communities": {code:
+{"series": {cut: {"rate", "days"}}, "latest": {"patients", "rate", "days", "share", "specialties": [{"name",
+"patients", "days"}]}}}}}}`. `share` is a fraction; `rate` per 1,000 as published; the consultations' `patients` come
+from the TOTAL column of the specialty table. `process` fails when a cached PDF's SHA256 is not the CSV's.
+
 **`personajes.json`** (Spain, `pipeline/build/spain_personajes.py`; the `names_from` file of `great_people` and
 `great_people_kind`, and the timeline's people): `{"vintage", "categories": [{id, name, color}] (the categorical lens's),
 "timeline": {"until": 2026, "max_life": 122, "approximate": 113, "longer": 31, "left_out": {"no_birth", "no_death",
@@ -668,7 +694,7 @@ off is a NOTE, compared when the dates hold it), a placed point lies more than 2
 not Tuesdays a week apart, or a reservoir's `first`/`last` disagree with its values.
 
 **`novedades.json`** (Spain, `pipeline/build/spain_novedades.py`; loaded by `web/js/ext/novedades` after the first frame,
-for the button's dot): what changed in the latest release of nine sources against the release before it that the
+for the button's dot): what changed in the latest release of ten sources against the release before it that the
 publisher compares it with (DECISIONS E200), newest data first.
 
 ```jsonc
@@ -681,13 +707,13 @@ publisher compares it with (DECISIONS E200), newest data first.
   "lens"?: "home",                                        // a lenses.json id coloured on click
   "open"?: {"lens": "embalses", "semana": "2026-11-24"}, // hash params of a lens with its own panel
   "tag"?: "provisional" | "experimental",
-  "values": {"now": 58.55, "before": 57.0, "unit": "pct|pp|count|eur_m2|ha|eur|t", …}
+  "values": {"now": 58.55, "before": 57.0, "unit": "pct|pp|count|eur_m2|ha|eur|t|days", …}
 }]}
 ```
 
 `kind` is one of `embalses`, `viviendas_turisticas`, `valor_tasado`, `padron`, `incendios`, `banda_ancha`,
-`aeropuertos`, `puertos`, `pib`, at most one item each; a source without its previous period has none. `id` is
-`<kind>-<period>` (`valor_tasado-2026T2`, `padron-2025`). `date` is a week's Tuesday, the last day of a month or quarter,
+`aeropuertos`, `puertos`, `pib`, `listas_espera`, at most one item each; a source without its previous period has none. `id` is
+`<kind>-<period>` (`valor_tasado-2026T2`, `padron-2025`, `listas_espera-2025-12`). `date` is a week's Tuesday, the last day of a month or quarter,
 1 January for the Padrón or 31 December for a year; there is no build date, so a rebuild from the cache writes the same
 bytes. The `.en.json` overlay holds the English `period`, `title` and `lines[].text`. `values` holds the headline's
 numbers unrounded for check() and the tests (the reservoirs add `now_hm3` and `before_hm3`, the Padrón `lost` and
@@ -697,7 +723,8 @@ from `sources.json`. `check(web_dir)` is a NOTE without the file and fails on a 
 duplicate id, items not newest first, a `date` that is not ISO, a hex off the land of `world.json` or a state index
 outside its states, a `lens` missing from `lenses.json`, an `open.lens` without its data file, and when the reservoirs'
 hm³ are not the Σ of the basins in the last two weeks of `embalses.json`, the Padrón's Spain is not `nation.json`'s
-population, or the airports' total is not the Σ of `infrastructure.json`'s passengers; it NOTEs the kinds with no item.
+population, the airports' total is not the Σ of `infrastructure.json`'s passengers, or the waiting list's Spain and
+cut are not those of its lens (`national`, `sisle.cut`) in `lenses.json`; it NOTEs the kinds with no item.
 **Spain's labour lenses** (group `prosperity`, after `home`; `pipeline/build/spain_trabajo.py`, DECISIONS E141–E144).
 The monthly two carry the latest month; their `domain` is fixed over every month (the 2nd–98th percentile of all the
 months' hex values) and written into the description, `period` is that month ("2026-10"), `national` Spain's rate

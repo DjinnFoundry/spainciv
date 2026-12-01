@@ -16,6 +16,7 @@ Elegidas por David de la lista de 25 (en el vault, «spainciv - siguientes 25 me
 - **Tiempo:** velocidad de reproducción (`feat/velocidad`), la red de tren crece (`feat/tren-historia`), batallas (`feat/batallas`).
 - **Territorio:** lo urbanizado (`feat/urbanizado`), clasificación del suelo (`feat/clasificacion-suelo`), incendios día a día (`feat/incendios-diarios`), acuíferos (`feat/acuiferos`).
 - **Servicios y economía:** listas de espera (`feat/listas-espera`), chimeneas (`feat/chimeneas`), tuberías (`feat/tuberias`), periodo medio de pago (`feat/pago-proveedores`).
+- **Servicios y economía:** apellidos (`feat/apellidos`), listas de espera (`feat/listas-espera`, hecha: E290-E294), chimeneas (`feat/chimeneas`), tuberías (`feat/tuberias`), periodo medio de pago (`feat/pago-proveedores`).
 
 ## Mecánicas de SimGrammar (integradas el 2026-11-30)
 
