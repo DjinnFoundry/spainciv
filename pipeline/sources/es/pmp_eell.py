@@ -10,8 +10,9 @@ of how many exist («Existentes»), and the `Resumen*` sheet gives the ministry'
 Each row: the entity's code `CC-PP-MMM-T-T-NNN` (community, INE province and municipality, kind), the ratio of the
 operations paid and of those pending (days) and their amounts (€), and the PMP, which is RD 635/2014 art. 5's mean of
 the two ratios weighted by the amounts. Since RD 1040/2017 (data from April 2018) the days count from the approval of
-the invoice or certificate, so no figure can be negative. Only ayuntamientos (A-A) and Ceuta and Melilla (Z-Z) are
-kept: their INE code is PP+MMM. The other kinds (diputaciones, mancomunidades, EATIM, comarcas…) are not municipalities.
+the invoice or certificate (from its entry in the register when it needs none), so no figure can be negative. Only
+ayuntamientos (A-A) and Ceuta and Melilla (Z-Z) are kept: their INE code is PP+MMM. The other kinds (diputaciones,
+mancomunidades, EATIM, comarcas…) are not municipalities.
 """
 
 from __future__ import annotations
@@ -24,9 +25,12 @@ from ...core.source import Source, SourceInfo
 from ...core.xlsx import sheets
 
 YEAR = 2026
-PERIOD = "Septiembre"  # as the consulta page spells it in the URL (it has «febrero» in lower case)
-MONTH = 9
-QUARTER = 3
+MONTH = 9  # the last month of the quarter; to update, bump YEAR and MONTH (the Spanish title follows: texts_es)
+# The months as the consulta page spells them in its URLs (checked 2026-12-01: «febrero» in lower case, the rest not).
+PERIODS = ["Enero", "febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre",
+           "Noviembre", "Diciembre"]
+PERIOD = PERIODS[MONTH - 1]
+QUARTER = (MONTH - 1) // 3 + 1
 HOME = "https://www.hacienda.gob.es/es-ES/CDI/Paginas/PeriodoMedioPago/InformacionAAPPs/PMPdelasAAPP.aspx"
 PAGE = "https://serviciostelematicosext.hacienda.gob.es/SGCIEF/PMP_NET/aspx/consulta/consulta.aspx?tipoPublicacion=2"
 URL = ("https://serviciostelematicosext.hacienda.gob.es/SGCIEF/PMP_NET/aspx/consulta/descarga.aspx"
@@ -197,15 +201,15 @@ def modified(path) -> str | None:
 class PmpEntidadesLocales(Source):
     info = SourceInfo(
         id="pmp_entidades_locales",
-        title=f"Periodo medio de pago a proveedores de las Entidades Locales: each town hall's average period of "
-        f"payment to suppliers, Q{QUARTER} {YEAR}",
+        title=f"Periodo medio de pago a proveedores de las Entidades Locales: each town hall's average payment period "
+        f"to suppliers, Q{QUARTER} {YEAR}",
         publisher="Ministerio de Hacienda, Secretaría General de Financiación Autonómica y Local",
         homepage=PAGE,
         license="Public-sector information, reuse citing «Origen de los datos: Ministerio de Hacienda» and the update "
         "date (Ley 37/2007; aviso legal of hacienda.gob.es)",
-        description="Average period of payment to suppliers (RD 635/2014) that each local entity sends the ministry: "
-        "the large cities of the «modelo de cesión» every month, every other town hall every quarter. Days count "
-        "from the approval of the invoice or certificate (RD 1040/2017). Only the entities that sent their figure "
+        description="Average payment period to suppliers (RD 635/2014) that each local entity sends the ministry: "
+        "the large cities of the «modelo de cesión» every month, every other town hall every quarter. Days count, "
+        "as a rule, from the approval of the invoice or certificate (RD 1040/2017). Only the entities that sent their figure "
         "are listed, with the amounts paid and pending.",
         used_for=["Paying suppliers lens", "Economy advisor, public finance section"],
     )

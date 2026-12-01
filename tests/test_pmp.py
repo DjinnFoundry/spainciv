@@ -10,12 +10,14 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 import tempfile
 import unittest
 import unittest.mock
 from pathlib import Path
 
 from pipeline.build import spain_pmp as B
+from pipeline.build.texts_es import SOURCES as TEXTS_ES
 from pipeline.core.lang import pick
 from pipeline.core.paths import ROOT
 from pipeline.sources.es import pmp_eell as P
@@ -87,6 +89,15 @@ class Source(unittest.TestCase):
         self.assertEqual(got["municipalities"]["04001"]["model"], "variables")
         self.assertEqual((got["reporting"], got["existing"]), ({"AA": 3, "ZZ": 1}, {"AA": 8130, "ZZ": 2}))
         self.assertEqual((got["year"], got["month"], got["quarter"]), (P.YEAR, P.MONTH, P.QUARTER))
+
+    def test_the_period_and_the_quarter_follow_the_month(self):
+        self.assertEqual((P.PERIOD, P.QUARTER), (P.PERIODS[P.MONTH - 1], (P.MONTH + 2) // 3))
+        self.assertEqual(P.PERIODS[1::3], ["febrero", "Mayo", "Agosto", "Noviembre"])  # the page's «febrero»
+
+    def test_the_spanish_title_names_the_files_quarter_and_year(self):
+        title = TEXTS_ES["pmp_entidades_locales"]["title"]
+        self.assertTrue(title.endswith(f"{P.ORDINAL[P.QUARTER].lower()} trimestre de {P.YEAR}"), title)
+        self.assertIn(f"Q{P.QUARTER} {P.YEAR}", P.PmpEntidadesLocales.info.title)
 
     def test_the_header_is_found_by_name_with_the_trailing_empty_column(self):
         rows = model_sheet("Variables", "TERCER TRIMESTRE", VARIABLES, trailing=True)
@@ -209,7 +220,7 @@ class Lines(unittest.TestCase):
 
     def test_quarter_text(self):
         q = B.quarter_text(PMP)
-        self.assertEqual((pick(q, "es"), pick(q, "en")), ("3.er trimestre de 2026", "3rd quarter of 2026"))
+        self.assertEqual((pick(q, "es"), pick(q, "en")), ("3.º trimestre de 2026", "3rd quarter of 2026"))
 
 
 class Lens(unittest.TestCase):
@@ -232,23 +243,68 @@ class Lens(unittest.TestCase):
         self.assertEqual(pick(lens["reference"]["label"], "en"), "legal limit")
         self.assertEqual((lens["places_from"], "names" in lens, "national" in lens), (B.PLACES, False, False))
         self.assertIn("Ley 9/2017, art. 198.4", pick(lens["note"], "es"))
-        self.assertIn("no desde que llega la factura", pick(lens["note"], "es"))
+        self.assertIn("Cuenta, por lo general, desde que se aprueba la factura o la certificación (o desde que entra "
+                      "en el registro cuando no hace falta aprobarla), no desde que se presta el servicio.",
+                      pick(lens["note"], "es"))
+        self.assertIn("It counts, as a rule, from the approval", pick(lens["note"], "en"))
         self.assertEqual(pick(lens["null_label"], "es"), "Ningún ayuntamiento del hexágono comunicó un periodo medio "
-                                                         "de pago con operaciones en el 3.er trimestre de 2026")
+                                                         "de pago con operaciones en el 3.º trimestre de 2026")
+
+    def test_the_log_scale_puts_the_legal_limit_on_the_pale_stop(self):
+        (lens,), _ = built()
+        (lo, hi), ramp = lens["domain"], lens["ramp"]
+        self.assertEqual((lens["scale"], lo, hi, len(ramp)), ("log", 1.2, 150, 7))
+        t = math.log(B.LIMIT / lo) / math.log(hi / lo)
+        self.assertAlmostEqual(t * (len(ramp) - 1), 4)
+        self.assertEqual(ramp[4], "#efe3a6")
+
+    def test_one_term_in_english(self):
+        (lens,), files = built()
+        texts = [pick(lens[k], "en") for k in ("description", "note", "null_label", "unit")]
+        self.assertFalse([x for x in texts if "period of payment" in x])
+        self.assertTrue(all("average payment period" in x for x in texts if "average" in x))
 
     def test_the_description_gives_the_numbers_of_the_data(self):
         (lens,), _ = built()
         es, en = pick(lens["description"], "es"), pick(lens["description"], "en")
-        self.assertIn("Las 1 ciudades del modelo de cesión dan el de septiembre de 2026; los demás ayuntamientos, el "
-                      "del 3.er trimestre de 2026", es)
+        self.assertIn("La ciudad del modelo de cesión da el de septiembre de 2026; los demás ayuntamientos, el "
+                      "del 3.º trimestre de 2026", es)
         self.assertIn("Comunicaron su periodo medio de pago 4 de los 5 ayuntamientos", es)
         self.assertIn("Entre los mayores que no lo comunicaron: Marratxí.", es)
-        self.assertIn("Otros 1 no pagaron nada", es)
+        self.assertIn("Marratxí. Otro no pagó nada ni tenía facturas pendientes en el periodo: el ministerio le pone "
+                      "un 0", es)
+        self.assertIn("Another one paid nothing and owed no invoice in the period: the ministry gives it a 0", en)
         self.assertIn("Pasan de 30 días 2 de los 3 ayuntamientos con pagos, y de 60, 2.", es)
         self.assertIn("modelo de cesión, septiembre de 2026, 28,92 días", es)
         self.assertIn("(fichero del 17 de noviembre de 2026)", es)
-        self.assertIn("A 0 is paying on the day of approval (0 town halls)", en)
+        self.assertIn("A 0 is paying on the day the count starts (0 town halls)", en)
         self.assertIn("every local entity, 3rd quarter of 2026, 27.15 days", en)
+
+    def test_plurals(self):
+        doc = copy.deepcopy(PMP)
+        doc["municipalities"]["04001"]["model"] = "cesion"
+        doc["municipalities"]["04013"] = town("variables", 0.0, 0.0, 0.0)
+        (lens,), _ = built(doc)
+        es, en = pick(lens["description"], "es"), pick(lens["description"], "en")
+        self.assertIn("Las 2 ciudades del modelo de cesión dan el de septiembre de 2026", es)
+        self.assertIn("The 2 cities of the «modelo de cesión» give that of September 2026", en)
+        self.assertIn("Otros 2 no pagaron nada ni tenían facturas pendientes en el periodo: el ministerio les pone", es)
+        self.assertIn("Another 2 paid nothing", en)
+
+    def test_the_law_on_late_payment_step_by_step(self):
+        (lens,), _ = built()
+        es, en = pick(lens["description"], "es"), pick(lens["description"], "en")
+        self.assertIn("En las ciudades del modelo de cesión, si el periodo medio de pago lo pasa en más de 30 días (más "
+                      "de 60 en total) dos meses seguidos, la intervención debe avisar a quien tiene la tutela "
+                      "financiera, que puede imponer medidas de gasto, ingreso o cobro; si aun así sigue más de 30 días "
+                      "por encima, el Estado puede retener la participación del ayuntamiento en sus tributos para pagar "
+                      "a los proveedores (Ley Orgánica 2/2012, artículo 18.5).", es)
+        self.assertIn("the comptroller must alert the authority in charge of the town's finances, which may impose "
+                      "measures on spending, revenue or collection; if it still stays more than 30 days over, the "
+                      "State may withhold", en)
+        self.assertIn("Los días cuentan, por lo general, desde que el ayuntamiento aprueba la factura o la "
+                      "certificación (o desde que entra en el registro cuando no hace falta aprobarla), no desde que "
+                      "se presta el servicio.", es)
 
     def test_a_town_hall_off_the_map_fails(self):
         doc = copy.deepcopy(PMP)
@@ -272,11 +328,11 @@ class Counts(unittest.TestCase):
                                         "over_60": 2, "residents": 456100, "residents_reporting": 416100})
         self.assertEqual(doc["provinces"]["07"]["reporting"], 0)
         self.assertEqual(doc["provinces"]["28"]["municipalities"], 0)
-        self.assertEqual((doc["limit"], doc["range"], doc["month"], doc["quarter"]), (30, [10.0, 209.88], 9, 3))
+        self.assertEqual((doc["limit"], doc["month"], doc["quarter"]), (30, 9, 3))
 
 
 class Check(unittest.TestCase):
-    def run_check(self, change=None, lens_values=None):
+    def run_check(self, change=None, lens_values=None, places=True):
         (lens,), files = built()
         doc = copy.deepcopy(files[B.FILE])
         if change:
@@ -285,6 +341,10 @@ class Check(unittest.TestCase):
             (Path(d) / "pmp.json").write_text(json.dumps(doc))
             values = lens["values"] if lens_values is None else lens_values
             (Path(d) / "lenses.json").write_text(json.dumps({"lenses": [{"id": B.LENS, "values": values}]}))
+            if places:  # in Spanish, as spain.py writes the main file
+                lines = files[B.PLACES]
+                (Path(d) / f"{B.PLACES}.json").write_text(json.dumps(
+                    {"names": [pick(x, "es") for x in lines["names"]], "labels": lines["labels"]}))
             return B.check(d)
 
     def test_a_good_file_passes_and_a_map_without_it_has_nothing_to_check(self):
@@ -300,12 +360,18 @@ class Check(unittest.TestCase):
         cases = {
             "Spain is not the sum": (lambda doc: doc["spain"].update(reporting=5), None, "not the sum"),
             "over 60 above over 30": (more_over_60, None, "out of order"),
-            "a hex outside the range": (None, [500.0, None, None, None, None, None], "outside"),
+            # hex 2 holds only a town hall with no operations, hex 1 Abla's figure
+            "a value with no figure in its lines": (None, [66.0, 209.9, 5.0, None, 60.0, None], "disagree"),
+            "no value with a figure in its lines": (None, [66.0, None, None, None, 60.0, None], "disagree"),
+            "lines for fewer hexes": (None, [66.0], "hexes"),
         }
         for what, (change, values, message) in cases.items():
             with self.subTest(what=what):
                 out = self.run_check(change, values)
                 self.assertTrue([m for lv, m in out if lv == "FAIL" and message in m], out)
+        with self.subTest(what="no places file"):
+            out = self.run_check(places=False)
+            self.assertTrue([m for lv, m in out if lv == "FAIL" and B.PLACES in m], out)
 
 
 @unittest.skipUnless((ROOT / "sites/es/data/pmp.json").exists(), "Spain's site is not built")
