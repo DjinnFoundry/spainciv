@@ -520,6 +520,7 @@ class EnglishDataTest(unittest.TestCase):
                    r"Banco de Datos de la Naturaleza|Inventario Español del Patrimonio Natural y de la Biodiversidad|"
                    r"Inventario Español de Especies Terrestres|"
                    r"Estadística de los declarantes del IRPF por municipios|Deuda viva de las Entidades Locales|"
+                   r"Periodo medio de pago a proveedores de las Entidades Locales|"
                    r"liquidaciones de los presupuestos de las entidades locales|Banco de España|"
                    r"Inventario de Entes del Sector Público Local|"
                    r"Dirección General del Catastro|ponencias? de valores|Contribución Territorial Rústica|"

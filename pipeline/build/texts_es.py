@@ -203,7 +203,8 @@ _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("pliegos de condicion
                      ("Mercado de trabajo y pensiones en las fuentes tributarias", "Labour market and pensions in the tax sources"),
                      ("estadística municipal", "municipal statistics"),
                      ("precios de suelo", "land prices"), ("actualizado el", "updated"),
-                     ("(actualizado ", "(updated ")]
+                     ("(actualizado ", "(updated "),
+                     ("periodo medio de pago de las entidades locales", "average period of payment of the local entities")]
 
 
 def vintage(text: str | None) -> Text | str | None:

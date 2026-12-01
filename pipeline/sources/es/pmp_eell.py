@@ -36,7 +36,6 @@ TOLERANCE = 0.02  # days: the formula of RD 635/2014 art. 5 must give the publis
 KEEP = {"AA": "ayuntamiento", "ZZ": "ciudad autónoma"}
 MODELS = {"Cesión": "cesion", "Variables": "variables"}
 ORDINAL = {1: "PRIMER", 2: "SEGUNDO", 3: "TERCER", 4: "CUARTO"}  # the sheets' «PERIODO: TERCER TRIMESTRE»
-SHORT = {1: "1.er", 2: "2.º", 3: "3.er", 4: "4.º"}  # «3.er trimestre de 2026»
 CODE = re.compile(r"^(\d{2})-(\d{2})-(\d{3})-([A-Z])-([A-Z])-(\d{3})$")
 HEADERS = {"code": "Código de Entidad", "paid_ratio": "Ratio de Operaciones Pagadas",
            "paid": "Importe de Pagos Realizados", "pending_ratio": "Ratio de Operaciones Pendientes de Pago",
@@ -198,8 +197,8 @@ def modified(path) -> str | None:
 class PmpEntidadesLocales(Source):
     info = SourceInfo(
         id="pmp_entidades_locales",
-        title=f"Periodo medio de pago a proveedores de las Entidades Locales, {ORDINAL[QUARTER].lower()} trimestre "
-        f"de {YEAR}",
+        title=f"Periodo medio de pago a proveedores de las Entidades Locales: each town hall's average period of "
+        f"payment to suppliers, Q{QUARTER} {YEAR}",
         publisher="Ministerio de Hacienda, Secretaría General de Financiación Autonómica y Local",
         homepage=PAGE,
         license="Public-sector information, reuse citing «Origen de los datos: Ministerio de Hacienda» and the update "
@@ -224,4 +223,5 @@ class PmpEntidadesLocales(Source):
         print(f"    PMP {YEAR}-{MONTH:02d}: {len(m)} town halls ({sum(1 for x in m.values() if x['model'] == 'cesion')} "
               f"cesión), {sum(1 for x in m.values() if no_operations(x))} with no operations; of "
               f"{sum(data['existing'].values())} existing")
-        return {"vintage": f"Hacienda, PMP de las EELL, {SHORT[QUARTER]} trimestre de {YEAR}", "_files": self.files(), **data, "updated": modified(path)}
+        return {"vintage": f"Hacienda, periodo medio de pago de las entidades locales, {QUARTER}.º trimestre de {YEAR}",
+                "_files": self.files(), **data, "updated": modified(path)}
