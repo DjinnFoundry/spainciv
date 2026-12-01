@@ -6,6 +6,15 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **Clasificación del suelo** de los planes municipales, del Sistema de Información Urbana (SIU) del Ministerio de
+  Vivienda. Tres lentes en el grupo Tierra: **Suelo urbano** y **Suelo urbanizable**, la parte del suelo clasificado
+  de cada hexágono que es de esa clase, medida sobre los polígonos del SIU (un hexágono tiene dato cuando el SIU
+  clasifica al menos la mitad de su tierra), y **Antigüedad del planeamiento**, los años desde que se aprobó la figura
+  vigente del municipio (Plan General, Normas Subsidiarias o Delimitación de Suelo Urbano; 1.137 municipios no tienen
+  ninguna). 5.951 de 8.132 municipios tienen mapa en el SIU: el 98,6 % de la población y el 82 % del territorio. El
+  consejero de la tierra gana una sección con las proporciones de España, las provincias por suelo urbanizable, las
+  figuras de planeamiento por tipo y década, la fecha de los datos del SIU y qué es cada clase según la ley. Nueva
+  fuente `siu_clases_suelo` en el Almanaque. No entra en el juego diario ni en Unciv (E275-E277, A94, F114).
 - Lente **Avisos naranja y rojo** (grupo de riesgos, detrás de las del aire): los días de cada año en que AEMET tenía
   en vigor un aviso naranja o rojo para cada una de sus 182 zonas de avisos, desde el 18 de junio de 2018 hasta el 29
   de noviembre de 2026, del archivo de avisos CAP de AEMET OpenData. Manda siempre el último boletín, así que un aviso
