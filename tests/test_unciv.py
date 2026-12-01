@@ -17,7 +17,7 @@ from unittest import mock
 
 from pipeline import countries, play, site
 from pipeline.core.lang import Text, pick
-from pipeline.build import spain_flags, spain_unciv, unciv
+from pipeline.build import spain_flags, spain_unciv, unciv, unciv_events
 from pipeline.build import spain_unciv_fire as fire
 from pipeline.core.paths import ROOT
 from pipeline.build.world import COAST, LAKE, LAND, OCEAN
@@ -911,7 +911,7 @@ class FireSeasonTest(unittest.TestCase):
         burn = event["choices"][-1]
         self.assertEqual(fire.PENALTY_TURNS, fire.CHECK_TURNS)
         self.assertEqual(burn["uniques"], [f"[{fire.PENALTY_PCT}]% [Production] [in all cities] <for [{fire.CHECK_TURNS}] turns>"])
-        self.assertEqual(fire.costs_by_era()["Ancient era"], fire.COSTS[0][2])
+        self.assertEqual(unciv_events.costs_by_era(fire.COSTS)["Ancient era"], fire.COSTS[0][2])
 
     def test_every_game_text_has_its_spanish_and_unciv_reads_it_back(self):
         summary = self.summary()

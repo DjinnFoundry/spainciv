@@ -26,6 +26,7 @@ from pathlib import Path
 
 from ..core.lang import tr
 from . import unciv
+from . import unciv_events as ev
 from .spain_daily import burnt_cells
 
 EVENT = "Fire season"  # the event's name in Events.json, the key the Global uniques trigger
@@ -132,17 +133,7 @@ def chance(x: int) -> int:
 def bands(top: int = UNIT) -> list[tuple[int, int, int | None]]:
     """(chance %, lowest x, highest x) of each whole percent from 1 to 100, x being the countable expression (the
     last band has no top). x = 0 to the first band's start gives no chance and no line."""
-    out: list[list] = []
-    for x in range(top + 1):
-        p = chance(x)
-        if p == 0:
-            continue
-        if out and out[-1][0] == p:
-            out[-1][2] = x
-        else:
-            out.append([p, x, x])
-    out[-1][2] = None
-    return [tuple(b) for b in out]
+    return ev.chance_bands(chance, range(top + 1))
 
 
 def expression(w: dict[str, int]) -> str:
@@ -157,15 +148,9 @@ def global_uniques_json(summary: dict) -> dict:
     expr = expression(weights(summary))
     lines = []
     for p, lo, hi in bands():
-        when = f"is between [{lo}] and [{hi}]" if hi is not None else f"is more than [{lo - 1}]"
-        lines.append(f"Triggers a [{EVENT}] event <upon turn start> <every [{CHECK_TURNS}] turns> "
-                     f"<for [Major] Civilizations> <with [{p}]% chance> <when number of [{expr}] {when}> "
-                     f"<hidden from users>")
+        lines.append(f"Triggers a [{EVENT}] event <upon turn start> <every [{CHECK_TURNS}] turns> {ev.MAJOR} "
+                     f"<with [{p}]% chance> {ev.band_condition(expr, lo, hi)} {ev.HIDDEN}")
     return {"name": "Global Uniques", "uniques": lines, "civilopediaText": [{"text": summary["texts"]["pedia"]["en"]}]}
-
-
-def era_conditions(start: str | None, end: str | None) -> str:
-    return (f" <starting from the [{start}]>" if start else "") + (f" <before the [{end}]>" if end else "")
 
 
 def events_json(summary: dict) -> list[dict]:
@@ -174,30 +159,10 @@ def events_json(summary: dict) -> list[dict]:
     A choice is offered only while its conditions hold, so a civilization with too little gold only sees "let it
     burn". The gold bound is the cost itself, both times the game speed (Conditionals.checkResourceOrStatAmount and
     OneTimeGainStat use the same gold cost modifier): "more than cost" never lets the treasury go below zero."""
-    costs_by_era()  # every era has one price
     texts = {k: t["en"] for k, t in summary["texts"].items()}
-    speed = "<(modified by game speed)>"
-    pay = [{"text": texts["pay"], "uniques": [
-        f"Gain [-{gold}] [Gold] {speed}",
-        f"Only available <when above [{gold}] [Gold]>{era_conditions(start, end)} {speed}",
-        f"[+{AI_PAY_WEIGHT_PCT}]% weight to this choice for AI decisions"]} for start, end, gold in COSTS]
+    pay = ev.pay_choices(texts["pay"], COSTS, ai_weight=AI_PAY_WEIGHT_PCT)
     burn = {"text": texts["burn"], "uniques": [f"[{PENALTY_PCT}]% [Production] [in all cities] <for [{PENALTY_TURNS}] turns>"]}
     return [{"name": EVENT, "presentation": "Alert", "text": texts["event"], "choices": [*pay, burn]}]
-
-
-def costs_by_era() -> dict[str, int]:
-    """Era → brigades gold at standard speed (each era in exactly one span, or it fails)."""
-    out = {}
-    for start, end, gold in COSTS:
-        lo = unciv.ERAS.index(start) if start else 0
-        hi = unciv.ERAS.index(end) if end else len(unciv.ERAS)
-        for era in unciv.ERAS[lo:hi]:
-            if era in out:
-                raise ValueError(f"{era}: two brigade costs")
-            out[era] = gold
-    if len(out) != len(unciv.ERAS):
-        raise ValueError(f"eras without brigades: {set(unciv.ERAS) - set(out)}")
-    return out
 
 
 def check(web_dir) -> list[tuple[str, str]]:

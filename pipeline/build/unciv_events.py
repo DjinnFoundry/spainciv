@@ -1,0 +1,140 @@
+"""Building blocks for the Unciv mod's events (jsons/Events.json and jsons/GlobalUniques.json), shared by every feature
+that adds events: the fire season and its aftermath (spain_unciv_fire.py), the fiestas ladder (spain_unciv_fiestas.py).
+
+A feature module offers `events(summary)`, `global_uniques(summary)`, `pedia(summary)`, `resources()` and
+`TEXT_KEYS` (the keys of unciv.json's summary whose texts go to the translations); pipeline/play.py's EVENT_FEATURES
+lists the modules and writes the files from them.
+
+Event chains keep their state in hidden stockpiled resources (DECISIONS A86), checked against Unciv 5.0.1's source:
+* a choice writes one with `Set [resource] to [countable]` (OneTimeSetStockpile; the countable may be an expression
+  such as `[turns] + 1`), and conditions read it as a countable (the TileResources countable: the civilization's
+  stockpile, also from a city's Global unique, since the resource is not city-wide);
+* a stockpile changes only through Set: nothing supplies it, so TurnManager.startTurn never adds to it;
+* `Not shown on world screen` keeps it off the top bar and the resource overview, `Will not be displayed in
+  Civilopedia` out of the Civilopedia, and the Set lines carry `<hidden from users>`, so a choice shows its gold or
+  culture but not the bookkeeping (RenderEvent lists only the uniques that are not hidden);
+* a follow-up event is due on a turn: its Global line fires at the start of any turn from then on (≥, written
+  `is more than [[due] - 1]`, so a skipped turn cannot strand it) while the due stockpile is above 0 (unset
+  stockpiles are 0, and the game starts at turn 0), and every choice of the event sets it back to 0.
+"""
+
+from __future__ import annotations
+
+from . import unciv
+
+SPEED = "<(modified by game speed)>"
+HIDDEN = "<hidden from users>"
+MAJOR = "<for [Major] Civilizations>"
+FIRST_CHOICE = "Only the first available choice is offered"  # Event unique: one button, the first available choice
+# A resource that only holds an event chain's state: stockpiled, never on the map, the screen, the Civilopedia or a
+# trade.
+STOCKPILE_UNIQUES = ("Stockpiled", "Not shown on world screen", "Will not be displayed in Civilopedia",
+                     "Cannot be traded", "Doesn't generate naturally", "Excluded from map editor")
+
+
+def hidden_stockpile(name: str) -> dict:
+    """The TileResources.json entry of a resource that holds an event chain's state."""
+    return {"name": name, "resourceType": "Bonus", "terrainsCanBeFoundOn": [], "uniques": list(STOCKPILE_UNIQUES)}
+
+
+def set_line(resource: str, countable: str | int) -> str:
+    """A choice's unique that sets a hidden stockpile to a countable (a number or an expression of countables)."""
+    return f"Set [{resource}] to [{countable}] {HIDDEN}"
+
+
+def due_in(resource: str, turns: int) -> str:
+    """A choice's unique that makes the event `resource` holds due `turns` turns from now."""
+    return set_line(resource, f"[turns] + {turns}")
+
+
+def equal(countable: str, value: str | int) -> str:
+    return f"<when number of [{countable}] is equal to [{value}]>"
+
+
+def more_than(countable: str, value: str | int) -> str:
+    return f"<when number of [{countable}] is more than [{value}]>"
+
+
+def due_trigger(event: str, resource: str, extra: str = "") -> str:
+    """The Global unique that starts `event` at the start of the first turn on or after the one `resource` holds,
+    for a major civilization whose `resource` is set (above 0); `extra` adds conditions."""
+    return (f"Triggers a [{event}] event <upon turn start> {MAJOR} {more_than(resource, 0)} "
+            f"{more_than('turns', f'[{resource}] - 1')}{extra} {HIDDEN}")
+
+
+def era_conditions(start: str | None, end: str | None) -> str:
+    return (f" <starting from the [{start}]>" if start else "") + (f" <before the [{end}]>" if end else "")
+
+
+def costs_by_era(costs) -> dict[str, int]:
+    """Era → gold of (from era, before era, gold) spans, each era in exactly one span, or it fails."""
+    out = {}
+    for start, end, gold in costs:
+        lo = unciv.ERAS.index(start) if start else 0
+        hi = unciv.ERAS.index(end) if end else len(unciv.ERAS)
+        for era in unciv.ERAS[lo:hi]:
+            if era in out:
+                raise ValueError(f"{era}: two costs")
+            out[era] = gold
+    if len(out) != len(unciv.ERAS):
+        raise ValueError(f"eras without a cost: {set(unciv.ERAS) - set(out)}")
+    return out
+
+
+def weight_line(pct: int) -> str:
+    return f"[+{pct}]% weight to this choice for AI decisions"
+
+
+def pay_choices(text: str, costs, extra_uniques=(), ai_weight: int = 0, conditions: str = "",
+                pedia: str | None = None) -> list[dict]:
+    """One choice per era span of `costs` ((from era, before era, gold)): pay the gold, offered only in those eras,
+    with more gold than it costs (both scaled by game speed, so paying never leaves the treasury below zero) and while
+    `conditions` hold; then `extra_uniques`; `ai_weight` as a weight line (none when 0); `pedia` as its Civilopedia
+    line."""
+    costs_by_era(costs)  # every era has one price
+    out = []
+    for start, end, gold in costs:
+        uniques = [f"Gain [-{gold}] [Gold] {SPEED}",
+                   f"Only available <when above [{gold}] [Gold]>{era_conditions(start, end)}{conditions} {SPEED}"]
+        if ai_weight:
+            uniques.append(weight_line(ai_weight))
+        choice = {"text": text, "uniques": [*uniques, *extra_uniques]}
+        if pedia:
+            choice["civilopediaText"] = [{"text": pedia}]
+        out.append(choice)
+    return out
+
+
+def weights_for(probabilities: dict[str, float]) -> dict[str, int]:
+    """AI weights (`[+N]%`) that make Unciv pick each choice with these probabilities: it weighs a choice
+    1 × (1 + N / 100) (IHasUniques.getWeightForAiDecision), so the least likely gets 0 and the others
+    round(100 × (p / p_min − 1))."""
+    low = min(probabilities.values())
+    return {k: round(100 * (p / low - 1)) for k, p in probabilities.items()}
+
+
+def ai_probabilities(weights: dict[str, int]) -> dict[str, float]:
+    """The probability Unciv gives each choice with these AI weights, when all are offered."""
+    w = {k: 1 + pct / 100 for k, pct in weights.items()}
+    return {k: v / sum(w.values()) for k, v in w.items()}
+
+
+def chance_bands(f, xs) -> list[tuple[int, int, int | None]]:
+    """(chance %, lowest x, highest x) of each run of xs (ascending integers) with the same chance f(x) in whole
+    percent; x with no chance gives no band, and the last band has no top (it holds for every larger x)."""
+    out: list[list] = []
+    for x in xs:
+        p = f(x)
+        if p == 0:
+            continue
+        if out and out[-1][0] == p:
+            out[-1][2] = x
+        else:
+            out.append([p, x, x])
+    out[-1][2] = None
+    return [tuple(b) for b in out]
+
+
+def band_condition(countable: str, lo: int, hi: int | None) -> str:
+    """The condition of a band of chance_bands on a countable."""
+    return f"<when number of [{countable}] is between [{lo}] and [{hi}]>" if hi is not None else more_than(countable, lo - 1)

@@ -8,6 +8,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from pipeline.build import spain_unciv_fire as fire
+from pipeline.build import unciv, unciv_events as ev
 from pipeline.sources.es import fiestas as fiestas_source
 from pipeline.sources.es import repoblaciones as R
 from tests.test_calidad_aire import xlsx
@@ -28,6 +30,67 @@ def book(path: Path, sheets: dict) -> dict:
     path.write_bytes(xlsx(sheets))
     from pipeline.core.xlsx import sheets as read
     return read(path)
+
+
+# The fire season's choices as main built them before the chains (fixture of FireSeasonTest.summary in test_unciv.py):
+# the chains may only add hidden Set lines after them.
+FIRE_GOLDEN = [
+    ["Gain [-60] [Gold] <(modified by game speed)>",
+     "Only available <when above [60] [Gold]> <before the [Medieval era]> <(modified by game speed)>",
+     "[+100]% weight to this choice for AI decisions"],
+    ["Gain [-150] [Gold] <(modified by game speed)>",
+     "Only available <when above [150] [Gold]> <starting from the [Medieval era]> <before the [Industrial era]> "
+     "<(modified by game speed)>",
+     "[+100]% weight to this choice for AI decisions"],
+    ["Gain [-400] [Gold] <(modified by game speed)>",
+     "Only available <when above [400] [Gold]> <starting from the [Industrial era]> <(modified by game speed)>",
+     "[+100]% weight to this choice for AI decisions"],
+    ["[-25]% [Production] [in all cities] <for [5] turns>"],
+]
+
+
+def fire_summary() -> dict:
+    return {"classes": [{"class": "Mountain", "tiles": 60, "weight": 230}, {"class": "Hill", "tiles": 190, "weight": 200},
+                        {"class": "Land", "tiles": 700, "weight": 67}],
+            "texts": {k: t.format(n=311, ha=500, seasons=10, per=30, times=3, k=fire.CHECK_TURNS)
+                      for k, t in fire.TEXTS.items()}}
+
+
+class EventHelpersTest(unittest.TestCase):
+    def test_weights_reproduce_the_probabilities(self):
+        p = {"natural": 0.878, "timber": 0.075, "protective": 0.047}
+        w = ev.weights_for(p)
+        self.assertEqual(w, {"natural": 1768, "timber": 60, "protective": 0})
+        for k, q in ev.ai_probabilities(w).items():
+            self.assertAlmostEqual(q, p[k], delta=0.002)
+
+    def test_chance_bands_generalise_the_fire_bands(self):
+        self.assertEqual(ev.chance_bands(lambda x: min(x // 2, 3), range(10)), [(1, 2, 3), (2, 4, 5), (3, 6, None)])
+        self.assertEqual(fire.bands(), ev.chance_bands(fire.chance, range(fire.UNIT + 1)))
+        self.assertEqual(ev.band_condition("Cities", 2, 3), "<when number of [Cities] is between [2] and [3]>")
+        self.assertEqual(ev.band_condition("Cities", 6, None), "<when number of [Cities] is more than [5]>")
+
+    def test_costs_by_era_needs_every_era_once(self):
+        self.assertEqual(ev.costs_by_era(fire.COSTS)["Information era"], 400)
+        with self.assertRaisesRegex(ValueError, "without a cost"):
+            ev.costs_by_era(fire.COSTS[:2])
+        with self.assertRaisesRegex(ValueError, "two costs"):
+            ev.costs_by_era((*fire.COSTS, (None, "Classical era", 1)))
+
+    def test_the_fire_choices_keep_mains_lines(self):
+        (event,) = fire.events_json(fire_summary())
+        for choice, golden in zip(event["choices"], FIRE_GOLDEN, strict=True):
+            self.assertEqual(choice["uniques"][:len(golden)], golden)
+            self.assertTrue(all(ev.HIDDEN in u and u.startswith("Set [") for u in choice["uniques"][len(golden):]))
+
+    def test_hidden_stockpile_and_lines(self):
+        r = ev.hidden_stockpile("X due")
+        self.assertEqual((r["name"], r["terrainsCanBeFoundOn"], set(r["uniques"])), ("X due", [], set(ev.STOCKPILE_UNIQUES)))
+        self.assertEqual(ev.due_in("X due", 3), "Set [X due] to [[turns] + 3] <hidden from users>")
+        self.assertEqual(ev.due_trigger("E", "X due"),
+                         "Triggers a [E] event <upon turn start> <for [Major] Civilizations> "
+                         "<when number of [X due] is more than [0]> <when number of [turns] is more than [[X due] - 1]> "
+                         "<hidden from users>")
 
 
 class RepoblacionesTest(unittest.TestCase):
