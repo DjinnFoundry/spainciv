@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 import urllib.parse
 
 from ...core.fetch import read_manifest
@@ -83,6 +84,34 @@ def qid(uri: str) -> str:
 
 def value(b: dict, key: str) -> str | None:
     return b[key]["value"] if key in b else None
+
+
+class WikidataQueries:
+    """Cached SPARQL answers for a Wikidata source made of many queries (personajes, batallas): one file each under
+    the source's raw folder, asked for with a pause before each new query and again when an answer comes back cut
+    short."""
+
+    PAUSE = 10  # seconds before each new query (see _query)
+
+    def _query(self, rel: str, sparql: str, force: bool) -> None:
+        """Download one SPARQL answer. The endpoint can cut an answer short at its time limit and still send 200, so
+        an answer that is not valid JSON is discarded and asked for again (twice), then reported. Each new query waits
+        PAUSE seconds first: the endpoint answers 429 to a client that spends more than a minute of query time in a
+        minute."""
+        url = ENDPOINT + urllib.parse.quote_plus(" ".join(sparql.split()), safe=":")  # short: the Almanac cites it
+        for attempt in range(3):
+            if force or attempt or not (self.raw_dir / rel).exists():
+                time.sleep(self.PAUSE)
+            path = self.download(url, rel, force=force or attempt > 0, headers=HEADERS)
+            try:
+                json.loads(path.read_text())
+                return
+            except json.JSONDecodeError:
+                self.discard(rel)
+        raise RuntimeError(f"{self.id}: {rel} came back cut short three times; try again later")
+
+    def _rows(self, rel: str) -> list[dict]:
+        return json.loads((self.raw_dir / rel).read_text())["results"]["bindings"]
 
 
 def label(b: dict) -> str | None:
