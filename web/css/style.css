@@ -972,5 +972,11 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
   .av-ctl .em-btn, .av-ctl select { min-height: 40px; }
 }
 
+/* the wildfires day by day (web/js/ext/incendios): the chart's day box and the picked fire in the list */
+.ic-cursor { fill: none; stroke: var(--ink); stroke-width: 1; opacity: .8; }
+.ic-passes { margin: 2px 0 6px; }
+.ic-passes li { padding: 1px 0; }
+.wk-row[aria-pressed="true"] .wk-name { color: var(--gold-bright); }
+
 /* the air lenses' panel (web/js/ext/aire): three pollutant tabs on one row */
 .ai-tabs { grid-template-columns: repeat(3, 1fr); }
