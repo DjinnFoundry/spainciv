@@ -160,5 +160,34 @@ class NationalLensTest(LensCheck, unittest.TestCase):
                 self.assertTrue([m for m in self.fails(self.run_lens(lens)) if "national" in m], what)
 
 
+class ReferenceLensTest(LensCheck, unittest.TestCase):
+    """A fixed value the comparative legend marks, such as a legal limit (reference; DECISIONS A98)."""
+
+    def lens(self):
+        return {**NationalLensTest.lens(self), "format": "float", "domain": [0, 120], "values": [10, 45, None, 0, None, None],
+                "reference": {"value": 30, "label": "plazo legal"}}
+
+    def test_a_number_and_a_label_pass_and_no_reference_says_nothing(self):
+        self.assertEqual(self.fails(self.run_lens(self.lens())), [])
+        lens = self.lens()
+        lens.pop("reference")
+        self.assertEqual(self.fails(self.run_lens(lens)), [])
+
+    def test_reference_violations(self):
+        cases = {
+            "on a categorical lens": lambda l: l.update(CategoricalLensTest.lens(self), reference=l["reference"]),
+            "value not a number": lambda l: l.update(reference={"value": "30", "label": "plazo legal"}),
+            "value not finite": lambda l: l.update(reference={"value": float("inf"), "label": "plazo legal"}),
+            "no label": lambda l: l.update(reference={"value": 30}),
+            "empty label": lambda l: l.update(reference={"value": 30, "label": ""}),
+            "not an object": lambda l: l.update(reference=30),
+        }
+        for what, change in cases.items():
+            lens = self.lens()
+            change(lens)
+            with self.subTest(what=what):
+                self.assertTrue([m for m in self.fails(self.run_lens(lens)) if "reference" in m], what)
+
+
 if __name__ == "__main__":
     unittest.main()

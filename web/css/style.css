@@ -3,6 +3,7 @@
   --ink-dim: #b9ab88;
   --gold: #c9a45c;
   --gold-bright: #ecd08e;
+  --reference: #f39b7f; /* the legend's reference tick (a legal limit): apart from the gold of Spain's */
   --panel: rgba(16, 25, 35, 0.98);
   --panel-2: rgba(28, 41, 56, 0.98);
   --line: rgba(201, 164, 92, 0.55);
@@ -701,7 +702,8 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 .lg-cats.filtered .lg-cat:not(.on) { opacity: .45; }
 .lg-cat.on { border-color: var(--gold-bright); color: var(--gold-bright); }
 /* The comparative legend (lensDock.setCompare; ext/compare): ticks over the histogram and ramp at the hovered hex's
-   value and at the country's own figure, the hovered hex's swatch, and the caption lines with the hex/resident switch. */
+   value, at the country's own figure and at a lens's reference (a legal limit), the hovered hex's swatch, and the
+   caption lines with the hex/resident switch. */
 .lg-marks { position: absolute; left: 0; right: 0; top: 2px; bottom: 0; pointer-events: none; }
 .lg-mark { position: absolute; top: 0; bottom: 0; width: 0; margin-left: -.5px; border-left: 1px solid rgba(255,255,255,.9);
   box-shadow: 0 0 2px rgba(0,0,0,.8); }
@@ -709,6 +711,8 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 .lg-mark::after { content: attr(data-label); position: absolute; top: -1px; left: 2px; color: var(--gold-bright); font-size: 9px;
   line-height: 1; letter-spacing: .04em; white-space: nowrap; text-shadow: 0 0 2px #000, 0 0 2px #000; }
 .lg-mark.flip::after { left: auto; right: 3px; }
+.lg-mark.reference { border-left: 1.5px dashed var(--reference); box-shadow: none; }
+.lg-mark.reference::after { color: var(--reference); top: auto; bottom: -1px; }
 /* The hovered hex's tick has a cap above the histogram, so it shows at either end of the scale too. */
 .lg-mark.here::before { content: ""; position: absolute; top: -4px; left: -4.5px; border: 4px solid transparent;
   border-top: 5px solid #fff; border-bottom: 0; filter: drop-shadow(0 0 1px #000); }

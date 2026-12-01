@@ -236,7 +236,8 @@ Produced by `pipeline/build/lenses.py`.
     "note": "...",                 // optional: a short caveat the legend always shows (e.g. what a count does not measure)
     "national": 3.66,              // optional: the country's value of the measure, in the lens's units
     "national_basis": "source",    // optional (default "source"): how it was arrived at, "source|residents|hexes|hexes_land"
-    "national_unit": "..."         // optional: the unit of `national` when the lens's unit speaks of one hex
+    "national_unit": "...",        // optional: the unit of `national` when the lens's unit speaks of one hex
+    "reference": {"value": 30, "label": "plazo legal"}   // optional: a fixed value the legend marks, e.g. a legal limit
   }]
 }
 ```
@@ -250,6 +251,12 @@ published area). `national_unit` replaces the lens's `unit` next to that figure 
 wildlife lenses: "del territorio" for "del hexágono"). Count lenses and categorical lenses have none. `check` fails a
 `national` that is not a finite number, a `national_basis` that is not one of the four or sits on a lens without
 `national`, and a `national_unit` that is not a string or sits on a lens without `national`.
+
+**A reference value** (optional; DECISIONS A98): `reference` is a fixed value of the measure that is not the country's
+figure, such as the 30-day legal limit of the supplier payment lens. The comparative legend draws it as a dashed tick
+of its own colour with `label` beside it (`.lg-mark.reference`), on a page with `compare`; elsewhere nothing shows it,
+so the lens says it in its `note` too. `check` fails a `reference` that is not `{value: finite number, label: non-empty
+text}` or sits on a categorical lens.
 
 **Categorical lenses** (`"format": "category"`): each value is an integer index into `categories` (or null);
 `"categories": [{"id": "catholic", "name": "Catholic", "color": "#…", "description"?: "…"}]` (≥ 2), `ramp` = the
