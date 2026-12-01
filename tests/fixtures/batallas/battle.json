@@ -1,0 +1,63 @@
+{
+ "head": {
+  "vars": []
+ },
+ "results": {
+  "bindings": [
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q99001"
+    },
+    "loc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q2807"
+    },
+    "coord": {
+     "type": "literal",
+     "value": "Point(-3.7 40.4)"
+    },
+    "lt": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q5119"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q99002"
+    },
+    "loc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q5717"
+    },
+    "coord": {
+     "type": "literal",
+     "value": "Point(-4.0 39.5)"
+    },
+    "lt": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q10742"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q99001"
+    },
+    "loc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q14309"
+    },
+    "coord": {
+     "type": "literal",
+     "value": "Point(-6.35 36.78)"
+    },
+    "lt": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q4022"
+    }
+   }
+  ]
+ }
+}

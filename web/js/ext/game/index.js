@@ -162,11 +162,11 @@ export function install(app) {
 
   // The files the clues read besides the map and the lenses; a country without one plays without its things.
   async function loadGameData() {
-    const files = ["personajes", "wonders", "resources", "infrastructure"];
+    const files = ["personajes", "wonders", "resources", "infrastructure", "batallas"];
     const has = (n) => country().data?.includes(n);
-    const [people, wonders, resources, infrastructure] = await Promise.all(files.map((n) => (has(n) ? app.loadData(n).catch(() => null) : null)));
+    const [people, wonders, resources, infrastructure, battles] = await Promise.all(files.map((n) => (has(n) ? app.loadData(n).catch(() => null) : null)));
     return P.gameData({ w, proj, lenses: app.lensById, names, cities: app.data.cities, people: people?.people,
-      wonders: wonders?.wonders, resources, infrastructure });
+      wonders: wonders?.wonders, resources, infrastructure, battles });
   }
 
   async function start(my) {

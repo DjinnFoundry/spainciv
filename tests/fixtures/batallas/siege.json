@@ -1,0 +1,27 @@
+{
+ "head": {
+  "vars": []
+ },
+ "results": {
+  "bindings": [
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q99003"
+    },
+    "loc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q15682"
+    },
+    "coord": {
+     "type": "literal",
+     "value": "Point(-1.13 37.98)"
+    },
+    "lt": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q2074737"
+    }
+   }
+  ]
+ }
+}

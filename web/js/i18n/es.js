@@ -15,6 +15,7 @@ import covid from "./es/covid.js";
 import transit from "./es/transit.js";
 import traffic from "./es/traffic.js";
 import timeline from "./es/timeline.js";
+import batallas from "./es/batallas.js";
 import migration from "./es/migration.js";
 import proyecciones from "./es/proyecciones.js";
 import novedades from "./es/novedades.js";
@@ -28,4 +29,6 @@ import tuberias from "./es/tuberias.js";
 import play from "./es/play.js";
 import railHistory from "./es/railHistory.js";
 
-export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...compare, ...trabajo, ...elecciones, ...avisos, ...mudarte, ...apellidos, ...chimeneas, ...tuberias, ...play, ...railHistory };
+
+
+export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...compare, ...trabajo, ...elecciones, ...avisos, ...mudarte, ...apellidos, ...chimeneas, ...tuberias, ...play, ...railHistory, ...batallas };

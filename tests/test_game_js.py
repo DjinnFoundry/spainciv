@@ -31,8 +31,10 @@ const lenses = new Map(load('lenses').lenses.map((l) => [l.id, l]));
 const proj = mapProjection(world.country.projection);
 const names = [...w.raw.counties, ...w.raw.states, ...cities].map((x) => x.name);
 const people = load('personajes').people;
-const g = P.gameData({ w, proj, lenses, names, cities, people, wonders: load('wonders').wonders, resources: load('resources'),
-                       infrastructure: load('infrastructure') });
+const files = { w, proj, lenses, names, cities, people, wonders: load('wonders').wonders, resources: load('resources'),
+                infrastructure: load('infrastructure') };
+const battles = load('batallas');
+const g = P.gameData({ ...files, battles });
 const pool = g.pool; // land hexes with things of their own, in cell order
 const own = (cell) => [w.raw.counties[w.raw.county[cell]].name, ...w.raw.states[w.raw.owner[cell]].name.split('/')];
 const out = (x) => console.log(JSON.stringify(x));
@@ -84,6 +86,59 @@ class DailyPickTest(unittest.TestCase):
         self.assertEqual(got["distinct"], got["n"])
         # A changed seed, pool rule or epoch changes every day's puzzle: this pins them (day 1 is Guadix).
         self.assertEqual(got["first"], [16283, 16452, 15748])
+
+    def test_battles_change_no_days_puzzle(self):
+        # Battles name a clue but never make a hex notable (E308): the pool and the days are those without them.
+        got = run("""
+            const bare = P.gameData(files);
+            const days = (x) => Array.from({ length: 60 }, (_, k) => P.dailyCell(x.pool, k + 1));
+            out({ pool: bare.pool.join() === pool.join(), days: days(bare).join() === days(g).join(), first: days(g).slice(0, 3) });
+        """)
+        self.assertTrue(got["pool"] and got["days"])
+        self.assertEqual(got["first"], [16283, 16452, 15748])
+
+    def test_the_fourth_clue_names_a_battle_of_the_hex_by_its_kind_and_year(self):
+        for lang, label, kinds in (("es", "Aquí se combatió", "Batalla|Asedio|Batalla naval"),
+                                   ("en", "Fought here", "Battle|Siege|Naval battle")):
+            got = run("""
+                const bailen = battles.battles.find((b) => b.qid === 'Q1364346');
+                const facts = (c) => P.buildClues(g, c)[3].facts;
+                const withBattle = pool.filter((c) => facts(c).some((f) => f.label === LABEL));
+                const fact = facts(bailen.cell).find((f) => f.label === LABEL);
+                out({ fact: fact && fact.value, n: withBattle.length, fits: withBattle.every((c) => facts(c).every((f) => f.same(c))),
+                      values: withBattle.map((c) => facts(c).find((f) => f.label === LABEL).value) });
+            """.replace("LABEL", json.dumps(label)), lang)
+            self.assertEqual(got["fact"], "Batalla (1808)" if lang == "es" else "Battle (1808)")
+            self.assertGreater(got["n"], 100)
+            self.assertTrue(got["fits"])
+            bc = r" a\. C\." if lang == "es" else " BC"
+            for v in got["values"]:  # the kind and one year, nothing else: no name, war or side
+                self.assertRegex(v, rf"^({kinds}) \(\d+({bc})?\)$")
+
+    def test_the_battle_clue_names_no_place_on_the_first_365_days(self):
+        # Wikidata's battle names carry places in forms a mask misses (Vitoria for Vitoria-Gasteiz, Cherta for Xerta,
+        # Seo de Urgel for la Seu d'Urgell): the clue must not hold any word of the answer's municipality or province,
+        # accent-folded, nor of the battle's own name beyond its kind.
+        got = run("""
+            const fold = (s) => s.normalize('NFD').replace(/\\p{M}/gu, '').toLowerCase();
+            const words = (s) => fold(s).match(/\\p{L}{3,}/gu) || [];
+            const leaks = [];
+            let days = 0;
+            for (let k = 1; k <= 365; k++) {
+              const cell = P.dailyCell(pool, k);
+              const f = P.buildClues(g, cell)[3].facts.find((x) => x.label === 'Aquí se combatió');
+              if (!f) continue;
+              days++;
+              const kind = new Set(battles.kinds.flatMap((x) => words(x.name)));
+              const named = new Set([...own(cell), ...battles.battles.filter((b) => b.cell === cell).map((b) => b.name)]
+                .flatMap(words).filter((x) => !kind.has(x)));
+              const hit = words(f.value).filter((x) => named.has(x));
+              if (hit.length) leaks.push([k, f.value, hit]);
+            }
+            out({ days, leaks });
+        """)
+        self.assertGreater(got["days"], 50)
+        self.assertEqual(got["leaks"], [])
 
     def test_a_game_saved_for_another_hex_starts_afresh(self):
         got = run("""
@@ -395,7 +450,8 @@ class GuessabilityTest(unittest.TestCase):
     a category or a name must match, a count must be there; numbers do not narrow (a reader cannot search the map for
     "42.8 years"). The playtest's day 1 under the old clues fitted 1,143 hexes until clue 4 and 11 after the last; with
     the main crop in clue 2 (E153), day 1 fits 46 hexes after clue 2 instead of 109, and the year's median 7 instead
-    of 12."""
+    of 12. The battle in clue 4 (E308, its kind and year on 112 of the first 365 days) leaves the medians as they were: 189, 5, then 1
+    from clue 3 on."""
 
     def test_each_clue_narrows_and_a_named_thing_settles_it_by_clue_3(self):
         got = run("""

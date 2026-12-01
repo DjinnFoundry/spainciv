@@ -577,6 +577,17 @@ SOURCES = {
         "cobertura de Wikipedia, no un registro.",
         "used_for": ["Lentes de grandes personajes", "Búsqueda de personajes"],
     },
+    "wikidata_batallas": {
+        "title": "Wikidata: batallas y asedios en España (lugares, fechas, guerras de las que forman parte)",
+        "publisher": "Wikidata (Fundación Wikimedia y editores voluntarios)",
+        "license": "CC0 1.0 (cesión al dominio público)",
+        "description": "Batallas, batallas navales y asedios (P31 en los árboles de Q178561 y Q188055) con coordenadas "
+        "en España o cerca, o con España como país propio o de su lugar, con sus fechas (P585, P580, P582, con "
+        "precisión y calendario), las guerras de las que forman parte (P361), etiquetas, sitelinks y títulos de "
+        "Wikipedia, del servicio SPARQL de Wikidata. Lo editan voluntarios: sigue la cobertura de Wikipedia, y un "
+        "mismo hecho puede tener dos elementos.",
+        "used_for": ["Lente y línea temporal de batallas y asedios", "Pista del juego diario"],
+    },
     "aena_airports": {
         "title": "Pasajeros, operaciones y mercancías por aeropuerto de la red de AENA (2025, definitivos)",
         "publisher": "Aena; posiciones de los aeropuertos de OurAirports",

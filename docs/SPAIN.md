@@ -152,6 +152,7 @@ The two monthly sources gain a month every month: `fetch sepe_paro --country es 
 | `osm_hospitales` | OpenStreetMap amenity=hospital, one cached Overpass query (`out center`), ten name keys | ODbL 1.0 (© colaboradores de OpenStreetMap) | Hospital lens: a catalogue hospital's position, when its name matches inside its municipality |
 | `cartociudad_salud` | IGN/CNIG CartoCiudad geocoder (`find`, `candidates`) and car router, 2,920 geocoder answers and 68,928 routes kept as trimmed JSON lines, the 52 route files one row in the Almanac (A74); its `fetch` reads the interims of `siane`, `cnh_hospitales`, `sanidad_urgencias` and `osm_hospitales` (A73). A first fetch takes about 45 minutes at 20 to 30 routes a second and resumes where it stopped | Free use for any legitimate purpose, commercial too; credit «CC BY 4.0 www.scne.es/productos.html#CartoCiudad» | Hospital and Urgent care lenses: minutes by car from each municipality's capital |
 | `osrm_contraste` | FOSSGIS OSRM server (routing.openstreetmap.de, car profile) over OpenStreetMap: 57 routes, a fixed sample of the CartoCiudad routes (10 per length band, plus Carmona's), cached as JSON lines; its `fetch` reads the `cartociudad_salud` interim (A73) | ODbL 1.0 (© OpenStreetMap contributors); routes from OSRM; at most one request a second | Hospital and Urgent care notes: how CartoCiudad's times compare (F69); no time on the map comes from it |
+| `wikidata_batallas` | Wikidata SPARQL: items whose P31 is in the battle (Q178561) or siege (Q188055) trees, with coordinates (P625) in a box around Spain (filtered on the server with `geof:longitude/latitude`), or without coordinates and with Spain as their country or their location's country (P17, P276); then, in batches of 200, their dates (P585, P580, P582 with rank, precision and calendar model), their labels, types, every P625, P361 (part of) with its labels, sitelinks and es/en Wikipedia titles, and their locations (P276); and the class trees of river, strait and mountain range, whose points are no battlefield | CC0; Wikipedia only as link titles | Battles and sieges lens and its panel (`batallas.json`), a clue of the daily game (DECISIONS E270-E308, F112, F113) |
 | `aemet_avisos` | AEMET OpenData, archive of Meteoalerta warnings in CAP 1.2 (`avisos_cap/archivo`), every issuance from 18-06-2018 to 29-11-2026 in 1,544 two-day windows; the 1,544 tars are one row in the Almanac | AEMET Nota legal: reuse citing AEMET as the author, with the date of the last update, without suggesting AEMET endorses the map; the archive's `metadatos.json` is kept | Orange and red warnings lens (`avisos.json`): days with an orange or red warning in force, by zone and year (DECISIONS E240-E244, F100, F101) |
 | `osm_tuberias` | OpenStreetMap man_made=pipeline ways with a gas or oil substance (gas, natural_gas, oil, fuel, petroleum, crude_oil), one cached Overpass query (`out tags geom`), simplified to about 50 m, with substance, name, operator, usage, diameter, pressure and location | ODbL 1.0 (© OpenStreetMap contributors) | Gas and oil pipelines switch (`tuberias.json`, DECISIONS E303, E304, F124) |
 | `entsog_capacidad` | ENTSOG Transparency Platform, `operationalData` of Enagás GTS (ES-TSO-0006), indicator Firm Technical, for the gas day `DAY` pinned in `pipeline/sources/es/tuberias.py` (2026-12-01); LNG entry points and interconnection points only | ENTSOG TP terms of use: download, storage and use allowed; cite «ENTSOG TP [DD-MM-YYYY] https://transparency.entsog.eu/»; no endorsement implied | Pipelines switch: capacity of the 7 LNG terminals and the 6 international connections (F125) |
@@ -185,6 +186,21 @@ Every terminal and every connection is reached by an OSM line. Where the missing
 official geometry (IGN BTN, Tema Energía, CC BY 4.0) downloads only through a reCAPTCHA (F127). Diameter is tagged on
 about a fifth of the length (a bare number under 25, which cannot be millimetres, is dropped), a name on about three quarters of the gas lines and a third of the oil lines.
 Underground storage (ENTSOG publishes only an aggregate point) is left out; the Canary Islands have no gas network.
+### Battles and sieges
+
+`wikidata_batallas` asks Wikidata's endpoint 30 queries (six class trees, the box, two «located», seven triples of
+batches) with the great people's pause of 10 s before each new one (`WikidataQueries`, A104); the box query takes about
+26 s of the endpoint's 60. A fetch takes some six minutes; the answers are cached, so `process` and `build` need no
+network. WDQS gives day-precision Julian dates converted to the proleptic Gregorian calendar; the source turns them back
+and `check` fails if Las Navas de Tolosa is not on 16 July 1212. On the download of 1 December 2026: 1,380 candidates,
+1,000 battles and sieges on 535 hexes from 228 BC to 1939 (597 battles, 322 sieges, 81 naval battles), the busiest
+decade the 1810s. Left out: 270 abroad, 15 in Gibraltar, 24 at sea far from the coast or nearer another country, 28
+whose only place is a country, a region, a river, a strait or a mountain range, 7 with points more than 50 km apart, 20
+without coordinates, 5 Wikidata errors (`EXCLUDE`: the Muottental, 1799, with a point near Seville; Castulo, 211 BC,
+near Tarragona; the Upper Baetis at the river's mouth; the Bielsa pocket dated 1939; the siege of Almadén dated 1934
+as part of the Civil War) and 11 without a usable date. An item located (P276) in Gibraltar, or with any point there,
+is Gibraltar's: four sieges of Gibraltar had a point inside SIANE's outline of La Línea, a town founded in 1870, and
+went there before.
 
 ## What's new
 

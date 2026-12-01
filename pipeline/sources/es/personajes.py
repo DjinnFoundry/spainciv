@@ -24,15 +24,12 @@ builder takes its year as today for the people without a death date (pipeline/bu
 from __future__ import annotations
 
 import hashlib
-import json
 import re
-import time
-import urllib.parse
 from dataclasses import dataclass
 
 from ...core.fetch import read_manifest
 from ...core.source import Source, SourceInfo
-from .wikidata import ENDPOINT, HEADERS, LANGUAGES, point, qid, value
+from .wikidata import LANGUAGES, WikidataQueries, point, qid, value
 
 SPAIN = "Q29"
 # The only country (P17) Wikidata gives some historical birthplaces in the peninsula: Ancient Rome, Roman Empire and
@@ -51,7 +48,6 @@ FEMALE = {"Q6581072", "Q1052281"}  # female, trans woman (P21): the category nou
 # A birthplace of these types is a country or a region, not a place: its coordinates are a centroid.
 AREAS = {"Q6256", "Q3624078", "Q3024240", "Q10742", "Q162620", "Q1620908", "Q82794"}
 BATCH = 250  # items per VALUES query
-PAUSE = 10  # seconds before each new query (see WikidataPersonajes._query)
 
 
 def qid_number(q: str) -> int:
@@ -316,18 +312,18 @@ def best_date(options: list[tuple[str, int | None, int | None]]) -> dict | None:
     return {"year": y, "precision": p}
 
 
-def batches(qids: list[str], prefix: str) -> dict[str, list[str]]:
-    """Batches of BATCH items in QID order, each named after its contents (a new candidate set refetches only the
+def batches(qids: list[str], prefix: str, size: int = BATCH) -> dict[str, list[str]]:
+    """Batches of `size` items in QID order, each named after its contents (a new candidate set refetches only the
     batches it changes)."""
     ordered = sorted(set(qids), key=qid_number)
     out = {}
-    for i in range(0, len(ordered), BATCH):
-        chunk = ordered[i:i + BATCH]
+    for i in range(0, len(ordered), size):
+        chunk = ordered[i:i + size]
         out[f"{prefix}/{hashlib.sha1(' '.join(chunk).encode()).hexdigest()[:12]}.json"] = chunk
     return out
 
 
-class WikidataPersonajes(Source):
+class WikidataPersonajes(WikidataQueries, Source):
     info = SourceInfo(
         id="wikidata_personajes",
         title="Wikidata: famous people born in Spain (occupations, offices, awards, birthplaces and dates)",
@@ -354,26 +350,6 @@ class WikidataPersonajes(Source):
             self._query(rel, DETAILS % (_items(chunk), LANGUAGES), force)
         for rel, chunk in batches(candidates, "deaths").items():
             self._query(rel, DEATHS % _items(chunk), force)
-
-    def _query(self, rel: str, sparql: str, force: bool) -> None:
-        """Download one SPARQL answer. The endpoint can cut an answer short at its time limit and still send 200, so
-        an answer that is not valid JSON is discarded and asked for again (twice), then reported. Each new query waits
-        PAUSE seconds first: the endpoint answers 429 to a client that spends more than a minute of query time in a
-        minute."""
-        url = ENDPOINT + urllib.parse.quote_plus(" ".join(sparql.split()), safe=":")  # short: the Almanac cites it
-        for attempt in range(3):
-            if force or attempt or not (self.raw_dir / rel).exists():
-                time.sleep(PAUSE)
-            path = self.download(url, rel, force=force or attempt > 0, headers=HEADERS)
-            try:
-                json.loads(path.read_text())
-                return
-            except json.JSONDecodeError:
-                self.discard(rel)
-        raise RuntimeError(f"wikidata_personajes: {rel} came back cut short three times; try again later")
-
-    def _rows(self, rel: str) -> list[dict]:
-        return json.loads((self.raw_dir / rel).read_text())["results"]["bindings"]
 
     def _trees(self) -> dict[str, set[str]]:
         """Class → it and all its subclasses, for the classes that count with their trees."""

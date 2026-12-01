@@ -1857,6 +1857,35 @@ The interim `ferrocarril_historico.json` (`pipeline/sources/es/ferrocarril_histo
 {"stations_no_year", "stations_no_coords", "stations_bad_years"}, "corrections": [{"cls", "f_id", "line", "section",
 "station", "field", "from", "to", "name", "source", "note"}]}`, years corrected and the lines simplified to 50 m after their km
 was measured.
+### batallas.json (lazy, Spain)
+
+`pipeline/build/spain_batallas.py`; read by the battles lens (`web/js/ext/batallas`) the first time it opens, and by
+the daily game: `{"version": 1, "sources": ["wikidata_batallas"], "vintage": Text, "retrieved": "YYYY-MM-DD", "kinds":
+[{"id": "battle" | "siege" | "naval", "name": Text}], "conflicts": [{"qid", "name": Text | str}], "battles": [{"qid",
+"name": Text | str, "kind": index in kinds, "cell", "place": str (the SIANE municipality) | Text («frente a la costa de
+X»), "sea"?: true, "years": [from, to] (astronomical, both included), "date": Text, "approx"?: true, "parts": [index in
+conflicts], "legendary"?: true, "wiki": Text | str (the Wikipedia article in each language, else the Wikidata item),
+"sitelinks"}], "domain": [1, most battles of any hex over all time], "range": [first year, last year], "default":
+{"anio": first year of the busiest decade, "paso": 10}, "left_out": {"abroad", "gibraltar", "sea_far", "area",
+"spread", "no_coordinates", "excluded", "no_date", "inconsistent"}, "rules": Text, "note": Text}`. Battles are sorted by
+their first day (year, month, day as far as the precision goes), then by sitelinks (most first). A name with a label on one side only is a plain string, the same in both
+languages; names and wars are Wikidata's labels with the first letter capitalised. A window is a decade or a century
+counted like `spain_personajes.span()` (1800–1809; the 19th century is 1801–1900; with no year 0, 9–1 BC is [-8, 0]
+and AD 1–9 is [1, 9]), and a battle counts in every window
+it overlaps (E272). The overlay `batallas.en.json` holds the English names, dates, places, kinds, rules and note.
+`check(web_dir)` fails when a battle is off Spanish land, `years` is not two whole years in order, the battles and
+`left_out` do not add up to the interim's `candidates`, Las Navas de Tolosa (Q219697) is not «16 de julio de 1212»
+(the anchor of the calendar inversion) or Bailén (Q1364346) is not on a hex of Bailén; NOTEs give the left-out counts,
+the legendary battles, the battles dated to the day before 1582 in the Gregorian calendar model, and the `EXCLUDE`
+entries whose Wikidata points no longer fall in Spain.
+
+The interim `wikidata_batallas.json` (`pipeline/sources/es/batallas.py`): `{"retrieved", "candidates": n, "excluded":
+{qid: reason}, "items": [{"qid", "label_es" | null (es, mul, ca, gl, eu), "label_en" | null (en, mul), "kind": "battle" |
+"siege" | "naval" | null, "legendary": bool, "points": [[lon, lat]], "locations": [{"qid", "point": [lon, lat] | null,
+"area": bool (a country, a region, a river, a strait or a mountain range: no battlefield point)}] (only for an item
+without points), "in": [qid] (every location, P276, of the item), "dates": {"when" | "start" | "end": [{"year" (astronomical), "month",
+"day", "precision", "calendar": "julian" | "gregorian", "rank"}]}, "parts": [{"qid", "es", "en"}], "sitelinks", "wiki":
+{"es": title | null, "en": title | null}, "deaths": bool (a P1120 statement)}]}`; vintage `Wikidata, YYYY-MM-DD`.
 
 ## unciv.json (Spain)
 

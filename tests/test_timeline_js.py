@@ -95,6 +95,36 @@ class YearLayerTest(unittest.TestCase):
 
 
 @unittest.skipUnless(NODE, "node is not installed")
+class DotsTest(unittest.TestCase):
+    """The dots overlay (web/js/ext/timeline/dots.js), shared with the battles: what it draws, as the timeline drew it
+    before it moved there."""
+
+    def test_dots_while_the_hexes_are_small(self):
+        got = run("""
+            const { dotsOverlay } = await import('./web/js/ext/timeline/dots.js');
+            let on = true;
+            const grid = { R: 5, cx: (c) => c * 10, cy: () => 0 };
+            const app = { w: { grid, colors: ['#a', '#b', '#c', '#d'] } };
+            const o = dotsOverlay(app, { id: 'x-dots', z: 40, active: () => on, cells: () => [[0, 1], [1, 8], [2, 1000], [3, 1]] });
+            const draw = (scale, x = 0) => {
+              const arcs = [];
+              const ctx = { beginPath() {}, arc: (x, y, r) => arcs.push([x, y, +r.toFixed(4)]), fill() { arcs.at(-1).push(this.fillStyle); }, stroke() {} };
+              o.draw(ctx, { scale, x, y: 0, w: 100, h: 100 });
+              return arcs;
+            };
+            const small = draw(0.1), big = draw(2), far = draw(0.1, 2000);
+            on = false;
+            out({ id: o.id, z: o.z, small, big, far, off: draw(0.1) });
+        """)
+        self.assertEqual((got["id"], got["z"]), ("x-dots", 40))
+        # Radius min + per × log2(n) css px, at most max (3, 1.2, 9), over the scale; in its hex's colour.
+        self.assertEqual(got["small"], [[0, 0, 30, "#a"], [10, 0, 66, "#b"], [20, 0, 90, "#c"], [30, 0, 30, "#d"]])
+        self.assertEqual(got["big"], [])  # zoomed in: every hex reads by itself
+        self.assertEqual(got["off"], [])  # not the lens on
+        self.assertEqual(len(got["far"]), 0)  # out of view
+
+
+@unittest.skipUnless(NODE, "node is not installed")
 class YearStepsTest(unittest.TestCase):
     def test_steps_land_on_round_years(self):
         got = run("""
