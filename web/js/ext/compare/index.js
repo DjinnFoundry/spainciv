@@ -8,6 +8,8 @@
 //     the line gives its category's share
 //   Spain: a dashed gold tick "ES" at the lens's `national` and the line "España: 15.954 € (media por habitante de los
 //     municipios con dato)", the words after it from `national_basis` (DECISIONS E204)
+//   a reference: a dashed tick of its own colour at the lens's `reference.value`, labelled `reference.label` (the legal
+//     limit of the supplier payment lens, A101)
 //   by resident: a switch that counts the histogram, the ranks and the shares by the residents of each hex instead of
 //     by hexes (data/habitantes.json, loaded the first time; E205); the choice is kept per viewer in localStorage once
 //     the file is in
@@ -60,6 +62,8 @@ export function install(app) {
     const l = lens(), out = [];
     if (hover >= 0) out.push({ id: "here", cell: hover });
     if (continuous(l) && Number.isFinite(l.national)) out.push({ id: "nation", v: l.national, label: t("compare.spainShort") });
+    // A fixed value of the lens's own, such as a legal limit (DECISIONS A101).
+    if (continuous(l) && Number.isFinite(l.reference?.value)) out.push({ id: "reference", v: l.reference.value, label: l.reference.label });
     return out;
   }
 

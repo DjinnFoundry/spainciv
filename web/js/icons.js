@@ -970,6 +970,16 @@ const RAW = {
       T(rrect(18, 4.2, 2.6, 15.6, 0.8)),
     ],
   },
+  'l-town-pay': {
+    bg: '#6b5a2f',
+    paths: [
+      // an invoice with a clock cut out of it: how long the town hall takes to pay
+      F('M4.4 2h10.2l5 5v15H4.4Z' + circle(12, 14.2, 4.8) + poly([[11.3, 10.6], [12.7, 10.6], [12.7, 13.5], [15.2, 13.5],
+        [15.2, 14.9], [11.3, 14.9]])),
+      T('M14.6 2v5h5Z'),
+      D('M7 5.4h5', 1.2),
+    ],
+  },
   'l-crime': {
     bg: '#5a4a6a',
     paths: [

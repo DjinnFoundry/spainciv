@@ -39,7 +39,10 @@ WITHOUT = ("heritage", "museums", "food", "dishes", "beaches", "fiestas", "castl
            # map's thresholds (the lens's `thresholds` and note), not a mean of minutes.
            "hospital", "urgent_care",
            # MW installed per hex: a sum per hex, which depends on the hex's size
-           "renewables_mw")
+           "renewables_mw",
+           # Days to pay suppliers: the cesión cities report a month, the rest a quarter, and the ministry publishes
+           # no figure for town halls alone; its aggregates for every local entity are in the description.
+           "payment_period")
 
 
 def interim(name: str) -> dict:

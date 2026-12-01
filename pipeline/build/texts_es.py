@@ -16,6 +16,7 @@ from ..sources.es.catastro import YEAR as CATASTRO_YEAR
 from ..sources.es.censos_fauna import WOLF_PAGE
 from ..sources.es.especies import ART12_PAGE
 from ..sources.es.sisle import EARLIER as SISLE_EARLIER
+from ..sources.es.pmp_eell import ORDINAL as PMP_ORDINAL, QUARTER as PMP_QUARTER, YEAR as PMP_YEAR
 
 # Spain's site is in Spanish and English (core/lang.py): every text here is a Text, the English written for Spain.
 YIELD_LABELS = {"food": tr("Comida", "Food"), "production": tr("Producción", "Production"), "gold": tr("Oro", "Gold"),
@@ -206,6 +207,8 @@ _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("pliegos de condicion
                      ("precios de suelo", "land prices"), ("actualizado el", "updated"),
                      ("(actualizado ", "(updated "), ("situación a ", "situation on "),
                      ("(rectificado; actualizado ", "(rectified; updated "), ("(rectificado)", "(rectified)")]
+                     ("(actualizado ", "(updated "),
+                     ("periodo medio de pago de las entidades locales", "average payment period of the local entities")]
 
 
 def vintage(text: str | None) -> Text | str | None:
@@ -1189,6 +1192,17 @@ SOURCES = {
         "clasificados como sociedades no financieras. Una diferencia de conciliación con el Banco de España se da "
         "aparte.",
         "used_for": ["Lente de deuda del ayuntamiento", "Consejero de Economía, apartado de Hacienda"],
+    },
+    "pmp_entidades_locales": {
+        "title": f"Periodo medio de pago a proveedores de las Entidades Locales, {PMP_ORDINAL[PMP_QUARTER].lower()} "
+        f"trimestre de {PMP_YEAR}",
+        "license": "Información del sector público, reutilizable citando «Origen de los datos: Ministerio de Hacienda» "
+        "y la fecha de actualización (Ley 37/2007; aviso legal de hacienda.gob.es)",
+        "description": "El periodo medio de pago a proveedores (RD 635/2014) que cada entidad local comunica al "
+        "ministerio: las grandes ciudades del modelo de cesión, cada mes; los demás ayuntamientos, cada trimestre. "
+        "Los días cuentan, por lo general, desde que se aprueba la factura o la certificación (RD 1040/2017). Solo "
+        "aparecen las entidades que enviaron su cifra, con lo pagado y lo pendiente de pago.",
+        "used_for": ["Lente de pago a proveedores", "Consejero de Economía, apartado de Hacienda"],
     },
     "sepe_paro": {
         "title": "Paro registrado por municipios, mes a mes desde 2006 (datos abiertos del SEPE)",
