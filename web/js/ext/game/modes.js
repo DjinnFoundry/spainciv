@@ -19,11 +19,8 @@ const won = (stats) => Math.max(0, stats?.won | 0);
 /** The ids of the modes `stats` has unlocked, in MODES order. */
 export const unlocked = (stats) => MODES.filter((m) => won(stats) >= m.wins).map((m) => m.id);
 
-/** The next mode still locked: {id, wins, left}, or null when all are unlocked. */
-export function nextLock(stats) {
-  const m = MODES.find((x) => won(stats) < x.wins);
-  return m ? { id: m.id, wins: m.wins, left: m.wins - won(stats) } : null;
-}
+/** The wins mode `m` still needs (0 once unlocked). */
+export const winsLeft = (m, stats) => Math.max(0, m.wins - won(stats));
 
 /** `id` when it is a mode `stats` has unlocked, else "normal" (an unknown, tampered or locked value). */
 export const validMode = (id, stats) => (unlocked(stats).includes(id) ? id : "normal");

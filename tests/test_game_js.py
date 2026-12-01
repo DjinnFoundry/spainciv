@@ -583,7 +583,7 @@ class GameDockTest(unittest.TestCase):
         const tick = () => new Promise((r) => setTimeout(r, 0));
         const { install } = await import('./web/js/ext/game/index.js');
         function harness() {
-          const modes = {}, on = {}, els = new Map();
+          const modes = {}, on = {}, els = new Map(), layers = [], covers = new Map();
           const dock = { innerHTML: '', classList: stub(), querySelectorAll: () => [],
                          querySelector: (s) => (els.has(s) ? els : els.set(s, stub())).get(s) };
           const app = { w, mode: null, data: { world, cities, states }, lensById: lenses, state: {},
@@ -591,10 +591,13 @@ class GameDockTest(unittest.TestCase):
             ui: { addTopButton: () => null, dock: () => dock, undock() {}, toast() {} },
             on: (e, f) => (on[e] ||= []).push(f), hash: { register() {} }, registerMode: (n, m) => (modes[n] = m),
             registerOverlay: () => () => {}, clearSelection() {}, requestDraw() {}, setHighlight() {}, flyTo() {},
+            registerStaticLayer: (l) => (layers.push(l), () => {}), invalidate() {},
+            minimap: { setCover: (c, id) => (c ? covers.set(id, c) : covers.delete(id)) },
             loadData: async (n) => load(n),
             setMode(n) { if (app.mode) modes[app.mode].exit(); app.mode = n; if (n) modes[n].enter(); } };
           install(app);
           return {
+            app, layers, covers, choose: (value) => dock.querySelector('.gm-modes').onchange({ target: { value } }),
             dock, async open() { app.setMode('game'); while (!dock.innerHTML.includes('gm-head')) await tick(); },
             close: () => app.setMode(null), click: (cell) => on.mapclick[0]({ cell }),
             key: (key) => dock.querySelector('.gm-tabs').onkeydown({ key, preventDefault() {} }),
@@ -603,6 +606,9 @@ class GameDockTest(unittest.TestCase):
         const day = P.dayNumber(), cell = P.dailyCell(pool, day), fips = states[w.raw.owner[cell]].fips;
         const far = g.land.find((c) => Math.abs(w.grid.cx(c) - w.grid.cx(cell)) > 300);
         const other = states.find((s) => s.community && s.fips !== fips).fips;
+        const misses = g.land.filter((c) => P.cellKm(w.grid, proj, c, cell) > 150).filter((c, k) => k % 97 === 0).slice(0, 6);
+        const clueHtml = (html, k) => new RegExp(`<li class="gm-clue" data-clue="${k}">[^]*?</li>`).exec(html)?.[0];
+        const unlockedClues = (html) => (html.match(/class="gm-clue" data-clue=/g) || []).length;
     """
 
     def test_album_tab_ignores_map_clicks_and_every_opening_starts_on_today(self):
@@ -663,6 +669,112 @@ class GameDockTest(unittest.TestCase):
         """)
         self.assertEqual(got["album"], {got["fips"]: [got["day"]]})
 
+    def test_every_mode_plays_the_same_hex_with_the_same_first_clue(self):
+        got = run(self.SETUP + """
+            const seen = [];
+            for (const mode of ['normal', 'flat', 'one']) {
+              mem.set(KEY, JSON.stringify({ stats: { played: 30, won: 30 } }));
+              const h = harness();
+              await h.open();
+              h.choose(mode);
+              seen.push({ mode: saved().today.mode, cell: saved().today.cell, clue: clueHtml(h.dock.innerHTML, 0) });
+              h.close();
+            }
+            out({ seen, cell });
+        """)
+        self.assertEqual([x["mode"] for x in got["seen"]], ["normal", "flat", "one"])
+        self.assertEqual({x["cell"] for x in got["seen"]}, {got["cell"]})
+        self.assertTrue(got["seen"][0]["clue"])
+        self.assertEqual(len({x["clue"] for x in got["seen"]}), 1)
+
+    def test_one_clue_keeps_clue_1_only_until_the_game_ends(self):
+        got = run(self.SETUP + """
+            mem.set(KEY, JSON.stringify({ stats: { played: 30, won: 30 }, mode: 'one' }));
+            const h = harness();
+            await h.open();
+            const radios = /value="one" checked/.test(h.dock.innerHTML);
+            misses.slice(0, 5).forEach((c) => h.click(c));
+            const html = h.dock.innerHTML, clues = saved().today.clues;
+            h.click(misses[5]);
+            const end = h.dock.innerHTML;
+            h.close();
+            out({ radios, open: unlockedClues(html), more: html.includes('gm-more'), clues, badge: html.includes('Modo: Una pista'),
+                  endOpen: unlockedClues(end), mode: saved().today.mode });
+        """)
+        self.assertTrue(got["radios"])  # the remembered mode is today's default
+        self.assertEqual((got["open"], got["more"], got["clues"]), (1, False, 1))
+        self.assertTrue(got["badge"])
+        self.assertEqual(got["endOpen"], 6)  # the end shows every clue
+        self.assertEqual(got["mode"], "one")
+
+    def test_the_first_guess_fixes_the_mode(self):
+        got = run(self.SETUP + """
+            mem.set(KEY, JSON.stringify({ stats: { played: 30, won: 30 } }));
+            const h = harness();
+            await h.open();
+            const before = h.dock.innerHTML.includes('gm-modes');
+            h.choose('flat');
+            h.click(far);
+            h.choose('one');
+            const html = h.dock.innerHTML;
+            h.close();
+            out({ before, chooser: html.includes('gm-modes'), badge: html.includes('Modo: Sin relieve'), today: saved().today.mode,
+                  top: saved().mode, clues: saved().today.clues });
+        """)
+        self.assertTrue(got["before"])
+        self.assertFalse(got["chooser"])
+        self.assertTrue(got["badge"])
+        self.assertEqual((got["today"], got["top"], got["clues"]), ("flat", "flat", 2))
+
+    def test_locked_modes_say_how_many_wins_they_need(self):
+        got = run(self.SETUP + """
+            mem.set(KEY, JSON.stringify({ stats: { played: 9, won: 6 }, mode: 'one' }));
+            const h = harness();
+            await h.open();
+            const html = h.dock.innerHTML;
+            h.choose('flat');
+            const mode = saved().mode;
+            h.close();
+            out({ normal: /value="normal" checked/.test(html), flat: /value="flat" disabled/.test(html),
+                  one: /value="one" disabled/.test(html), left: html.includes('Se desbloquea con 7 victorias: te falta 1.'),
+                  left30: html.includes('Se desbloquea con 30 victorias: te faltan 24.'), rule: html.includes('regla del juego'), mode });
+        """)
+        self.assertTrue(got["normal"])  # a saved mode that is still locked opens as Normal
+        self.assertTrue(got["flat"] and got["one"])
+        self.assertTrue(got["left"] and got["left30"] and got["rule"])
+        self.assertEqual(got["mode"], "normal")  # a locked mode cannot be chosen
+
+    def test_without_storage_only_normal_and_the_game_still_plays(self):
+        got = run(self.SETUP + """
+            const boom = () => { throw new Error('blocked'); };
+            Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: boom, setItem: boom, removeItem: boom } });
+            const h = harness();
+            await h.open();
+            const html = h.dock.innerHTML;
+            h.click(far);
+            const after = h.dock.innerHTML;
+            h.close();
+            out({ normal: html.includes('value="normal"'), flat: html.includes('value="flat"'), note: html.includes('no se desbloquean modos'),
+                  played: after.includes('gm-guesses') });
+        """)
+        self.assertEqual((got["normal"], got["flat"], got["note"], got["played"]), (True, False, True, True))
+
+    def test_the_win_that_reaches_seven_unlocks_no_relief(self):
+        got = run(self.SETUP + """
+            mem.set(KEY, JSON.stringify({ stats: { played: 6, won: 6, streak: 1, best: 2, lastDay: day - 1, lastWin: day - 1 } }));
+            const h = harness();
+            await h.open();
+            const before = h.dock.innerHTML.includes('Has desbloqueado');
+            h.click(cell);
+            const html = h.dock.innerHTML;
+            h.close();
+            out({ before, line: html.includes('Has desbloqueado «Sin relieve». Puedes elegirlo antes del primer intento de la próxima partida.'),
+                  won: saved().stats.won });
+        """)
+        self.assertFalse(got["before"])
+        self.assertTrue(got["line"])
+        self.assertEqual(got["won"], 7)
+
 
 @unittest.skipUnless(NODE, "node is not installed")
 class ModesTest(unittest.TestCase):
@@ -670,16 +782,15 @@ class ModesTest(unittest.TestCase):
 
     SETUP = "const M = await import('./web/js/ext/game/modes.js');\n"
 
-    def test_thresholds_and_the_next_lock(self):
+    def test_thresholds_and_the_wins_left(self):
         got = run(self.SETUP + """
             const s = (won) => ({ won });
             out([[0, 6, 7, 29, 30].map((n) => M.unlocked(s(n))), M.unlocked(null), M.unlocked({ won: -4 }),
-                 [0, 6, 7, 30].map((n) => M.nextLock(s(n)))]);
+                 [0, 6, 7, 30].map((n) => M.MODES.map((m) => M.winsLeft(m, s(n))))]);
         """)
         self.assertEqual(got[0], [["normal"], ["normal"], ["normal", "flat"], ["normal", "flat"], ["normal", "flat", "one"]])
         self.assertEqual(got[1:3], [["normal"], ["normal"]])
-        self.assertEqual(got[3], [{"id": "flat", "wins": 7, "left": 7}, {"id": "flat", "wins": 7, "left": 1},
-                                  {"id": "one", "wins": 30, "left": 23}, None])
+        self.assertEqual(got[3], [[0, 7, 30], [0, 1, 24], [0, 0, 23], [0, 0, 0]])
 
     def test_valid_mode_drops_unknown_tampered_and_locked_ids(self):
         got = run(self.SETUP + """

@@ -185,7 +185,7 @@ export function renderAlbum(el, view, ctx) {
       ${notes(view, ctx).map((n) => `<p class="al-note muted">${esc(n)}</p>`).join("")}
       <div class="gm-buttons al-buttons"><button type="button" class="btn al-copy">${esc(t("game.album.copy"))}</button>
         ${ctx.canShare ? `<button type="button" class="btn al-native">${esc(t("game.share"))}</button>` : ""}
-        <button type="button" class="btn al-image">${esc(t("game.album.image"))}</button></div>
+        <button type="button" class="btn al-image">${esc(t("game.image"))}</button></div>
     </section>`;
   const canvas = el.querySelector(".al-map");
   drawSilhouette(canvas, ctx.w, view, canvas.getBoundingClientRect().width || 320);

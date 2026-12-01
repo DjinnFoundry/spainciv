@@ -16,6 +16,7 @@ import { hexPath } from "../../render/map.js";
 import { showCellTooltip } from "../../ui/tooltip.js";
 import * as P from "./puzzle.js";
 import * as A from "./album.js";
+import * as M from "./modes.js";
 import { albumCard, renderAlbum } from "./albumPanel.js";
 
 const MODE = "game";
@@ -74,7 +75,7 @@ export function install(app) {
   const fipsOf = (cell) => states[w.raw.owner[cell]]?.fips;
 
   let saved = loadSaved();
-  let game = null; // {day, cell, guesses: [cell], clues: n, list: buildClues()}
+  let game = null; // {day, cell, mode (modes.js), guesses: [cell], clues: n, list: buildClues()}
   let gameData = null; // a promise of P.gameData(), made the first time the game opens
   let data = null; // what it resolved to
   let tab = "today"; // the dock's tab: "today" (the game) or "album"; every opening starts on "today"
@@ -168,6 +169,8 @@ export function install(app) {
     const today = P.savedGame(saved, day, cell);
     game = {
       day, cell,
+      // Today's mode once chosen, else the last one chosen; without storage, Normal (no wins are kept to unlock one).
+      mode: canStore() ? M.validMode(today?.mode ?? saved.mode, saved.stats) : "normal",
       guesses: (today?.guesses || []).filter(isLand).slice(0, P.MAX_GUESSES),
       clues: Math.max(1, Math.min(P.CLUES.length, today?.clues | 0)),
       list: P.buildClues(data, cell),
@@ -193,7 +196,7 @@ export function install(app) {
   }
 
   function persist() {
-    store(() => ({ today: { day: game.day, cell: game.cell, guesses: game.guesses, clues: game.clues } }));
+    store(() => ({ today: { day: game.day, cell: game.cell, mode: game.mode, guesses: game.guesses, clues: game.clues } }));
   }
 
   const album = () => A.normalize(saved.album, fipsSet);
@@ -209,7 +212,7 @@ export function install(app) {
     if (game.guesses.includes(cell)) return app.ui.toast(t("game.again"));
     game.guesses.push(cell);
     const s = now();
-    if (!s.won) game.clues = Math.min(P.CLUES.length, Math.max(game.clues, game.guesses.length + 1));
+    game.clues = M.cluesAfterGuess(game.mode, game.clues, game.guesses.length, s.won);
     persist();
     if (s.over) {
       store((x) => ({ stats: P.recordResult(x.stats, game.day, s.won) }));
@@ -221,11 +224,22 @@ export function install(app) {
   }
 
   function moreClue() {
-    if (!game || now().over || game.clues >= P.CLUES.length) return;
+    if (!game || now().over || !M.canBuyClue(game.mode, game.clues)) return;
     game.clues++;
     persist();
     render();
     dock?.querySelector(`[data-clue="${game.clues - 1}"]`)?.scrollIntoView({ block: "nearest" });
+  }
+
+  // Before the first guess or bought clue: a mode the wins have unlocked, kept for today and as the next default.
+  function chooseMode(id) {
+    if (!game || !M.canChoose(game, now().over)) return;
+    game.mode = M.validMode(id, saved.stats);
+    store(() => ({ mode: game.mode }));
+    persist();
+    render();
+    dock?.querySelector(`.gm-modes input[value="${game.mode}"]`)?.focus();
+    app.requestDraw();
   }
 
   // The answer flies into view with its outline and its map tooltip.
@@ -290,22 +304,44 @@ export function install(app) {
         place: placeOf(g), km: t("game.km", { n: int(km) }), arrow: P.arrow(w.grid, g, game.cell) }))}${trend}</li>`;
     }).join("");
     dock.innerHTML = head() + panel(`
+      ${modes(s)}
       ${game.guesses.length ? "" : `<p class="gm-rules muted">${esc(t("game.rules", { max: P.MAX_GUESSES }))}</p>`}
       ${s.over ? end(s) : ""}
       ${guesses ? `<h3 class="gm-sub">${esc(t("game.guesses"))} <span class="muted">${game.guesses.length}/${P.MAX_GUESSES}</span></h3><ol class="gm-guesses">${guesses}</ol>` : ""}
       ${s.over ? "" : `<div class="gm-actions">
-        <button type="button" class="btn gm-more"${game.clues >= P.CLUES.length ? " disabled" : ""}>${esc(t("game.moreClue", { cost: P.CLUE_COST }))}</button>
+        ${game.mode === "one" ? "" : `<button type="button" class="btn gm-more"${M.canBuyClue(game.mode, game.clues) ? "" : " disabled"}>${esc(t("game.moreClue", { cost: P.CLUE_COST }))}</button>`}
         <p class="gm-prompt">${esc(t("game.prompt"))}</p></div>`}
       <ol class="gm-clues">${clues}</ol>`);
     wireHead();
     const more = dock.querySelector(".gm-more");
     if (more) more.onclick = moreClue;
+    const pick = dock.querySelector(".gm-modes");
+    if (pick) pick.onchange = (e) => chooseMode(e.target.value);
     const copy = dock.querySelector(".gm-copy");
     if (copy) copy.onclick = async () => app.ui.toast(t((await copyText(text(s))) ? "game.copied" : "game.copyFailed"));
     const native = dock.querySelector(".gm-native");
     if (native) native.onclick = () => navigator.share({ text: text(s) }).catch(() => {});
     const open = dock.querySelector(".gm-album");
     if (open) open.onclick = () => showTab("album");
+  }
+
+  // The mode chooser before the first guess (locked modes say how many wins they need), then the mode as a badge.
+  function modes(s) {
+    const name = (id) => t(`game.mode.${id}`);
+    if (!M.canChoose(game, s.over)) {
+      return game.mode === "normal" ? "" : `<p class="gm-mode-badge">${esc(t("game.mode.badge", { mode: name(game.mode) }))}</p>`;
+    }
+    const storageOk = canStore(), st = saved.stats, open = storageOk ? M.unlocked(st) : ["normal"];
+    const option = ({ id, wins }) => {
+      const on = open.includes(id);
+      const about = id === "normal" ? "" : on ? t(`game.mode.${id}.about`) : t("game.mode.locked", { wins, n: M.winsLeft({ wins }, st) });
+      return `<label class="gm-mode${on ? "" : " locked"}"><input type="radio" name="gm-mode" value="${id}"${id === game.mode ? " checked" : ""}${on ? "" : " disabled"}>
+        <span><b>${esc(name(id))}</b>${about ? ` <span class="muted">${esc(about)}</span>` : ""}</span></label>`;
+    };
+    const notes = storageOk ? [t("game.mode.rule"), t("game.mode.fixed")] : [t("game.mode.noStorage")];
+    return `<fieldset class="gm-modes"><legend>${esc(t("game.modes.legend"))}</legend>
+      ${(storageOk ? M.MODES : M.MODES.slice(0, 1)).map(option).join("")}
+      ${notes.map((n) => `<p class="muted">${esc(n)}</p>`).join("")}</fieldset>`;
   }
 
   function wireHead() {
@@ -348,7 +384,13 @@ export function install(app) {
     return `<p class="gm-album-line">${esc(line)} <button type="button" class="btn gm-album">${esc(t("game.album.open"))}</button></p>`;
   }
 
-  const text = (s) => P.shareText({ day: game.day, kms: s.kms, won: s.won, clues: s.clues, url: shareUrl() });
+  const text = (s) => P.shareText({ day: game.day, kms: s.kms, won: s.won, clues: s.clues, mode: game.mode, url: shareUrl() });
+
+  // On the win that reaches a mode's wins.
+  function unlockLine() {
+    const id = M.justUnlocked(saved.stats, game.day);
+    return id ? `<p class="gm-unlock">${esc(t("game.mode.unlocked", { mode: t(`game.mode.${id}`) }))}</p>` : "";
+  }
 
   function end(s) {
     const st = saved.stats || P.NO_STATS;
@@ -357,6 +399,7 @@ export function install(app) {
       <p class="gm-verdict">${esc(s.won ? t("game.won", { km: t("game.km", { n: int(s.best) }) }) : t("game.lost"))}</p>
       <p class="gm-answer">${esc(t("game.answer", { place: placeOf(game.cell) }))}</p>
       ${s.won ? albumLine() : ""}
+      ${unlockLine()}
       <p>${esc(t("game.result", { points, tries: s.kms.length, max: P.MAX_GUESSES, clues: s.clues, cluesMax: P.CLUES.length }))}</p>
       <p class="muted">${esc(t("game.stats", { played: st.played, won: st.won, streak: P.currentStreak(st, game.day), best: st.best }))}</p>
       <pre class="gm-share">${esc(text(s))}</pre>

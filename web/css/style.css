@@ -974,3 +974,16 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 
 /* the air lenses' panel (web/js/ext/aire): three pollutant tabs on one row */
 .ai-tabs { grid-template-columns: repeat(3, 1fr); }
+/* The game's modes (ext/game/modes.js) and its result legend */
+.gm-modes { margin: 4px 0 10px; padding: 6px 10px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); }
+.gm-modes legend { padding: 0 4px; font-family: var(--serif); font-size: 14px; color: var(--gold-bright); }
+.gm-modes p { margin: 4px 0; font-size: 12px; }
+.gm-mode { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; cursor: pointer; }
+.gm-mode input { margin: 3px 0 0; accent-color: var(--gold); flex: none; }
+.gm-mode b { font-weight: normal; color: var(--ink); }
+.gm-mode .muted { display: block; font-size: 12px; }
+.gm-mode.locked { cursor: default; }
+.gm-mode.locked b { color: var(--ink-dim); }
+.gm-mode-badge { display: inline-block; margin: 4px 0 8px; padding: 2px 8px; border: 1px solid var(--gold); border-radius: 10px; font-size: 12px; color: var(--gold-bright); }
+.gm-unlock { color: var(--gold-bright); }
+.gm-bands { margin: -2px 0 8px; font-size: 12px; }
