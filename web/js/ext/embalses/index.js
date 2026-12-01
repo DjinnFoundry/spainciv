@@ -16,7 +16,8 @@ import { t } from "../../i18n.js";
 import { esc, int, pct } from "../../format.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import * as S from "./series.js";
-import { bindWeekControls, syncPlayButton, syncWeekControls, weekControls, weekHash, weekPainter, weekPlayer } from "../week.js";
+import { bindWeekControls, syncWeekControls, weekControls, weekHash, weekPainter } from "../week.js";
+import { player as makePlayer, syncPlayControl } from "../playback.js";
 
 const LENS = "embalses";
 const MODE = "embalses";
@@ -258,9 +259,9 @@ export function install(app) {
   });
 
   // --- year by year ---------------------------------------------------------------------------------------------
-  // The same week of each year, PLAY_MS a step, from the week's own year to the latest (from 1988 when the week is
-  // in the last year); any input stops it where it is, and it never starts alone.
-  const player = weekPlayer({ ms: PLAY_MS, step: (i) => setWeek(i, { keepPlay: true }), sync: () => syncPlay() });
+  // The same week of each year, PLAY_MS a step at ×1 (playback.js), from the week's own year to the latest (from 1988
+  // when the week is in the last year); any input outside the control stops it where it is, and it never starts alone.
+  const player = makePlayer({ ms: PLAY_MS, step: (i) => setWeek(i, { keepPlay: true }), sync: () => syncPlay() });
   function start() {
     if (!doc) return;
     const anchor = week, first = +doc.dates[0].slice(0, 4), last = +doc.dates[latest()].slice(0, 4);
@@ -277,7 +278,7 @@ export function install(app) {
     });
   }
   const stop = player.stop;
-  const syncPlay = () => syncPlayButton(dock, player.on, { play: t("embalses.play"), stop: t("embalses.stop") });
+  const syncPlay = () => syncPlayControl(dock, player.on, t("embalses.play"));
 
   // --- a basin, a reservoir -------------------------------------------------------------------------------------
   function highlightBasin(k, fly = false) {

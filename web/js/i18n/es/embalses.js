@@ -20,7 +20,6 @@ export default {
   "embalses.max": "Máximo",
   "embalses.latest": "Última semana",
   "embalses.play": "Año a año",
-  "embalses.stop": "Parar",
   "embalses.playTitle": "La misma semana de cada año, de {first} a {last}",
   "embalses.spain": "España peninsular",
   "embalses.amount": "{actual} de {capacity} hm³",

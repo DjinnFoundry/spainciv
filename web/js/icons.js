@@ -128,6 +128,12 @@ const PERSON_B = [
   F('M16.1 20.5v-1.6c0-1.9-.6-3.7-1.7-5a5.2 5.2 0 0 1 7.2 4.8v1.8Z'),
 ];
 
+// The hourglass of the two waiting-list lenses, on the left half of the tile.
+const HOURGLASS = [
+  T(poly([[3.6, 3.6], [12.4, 3.6], [9, 12], [12.4, 20.4], [3.6, 20.4], [7, 12]])),
+  F(rrect(2.4, 1.6, 11.2, 2.2, 0.8) + rrect(2.4, 20.2, 11.2, 2.2, 0.8)),
+  F(poly([[5.4, 5.4], [10.6, 5.4], [8, 10]]) + poly([[8, 15], [11, 19.4], [5, 19.4]])),
+];
 const HOUSE = 'M12 2.6L22.4 11.6H19.4V21.4H14.4V15.4H9.6V21.4H4.6V11.6H1.6Z';
 
 // ---------------------------------------------------------------- icons
@@ -964,6 +970,16 @@ const RAW = {
       T(rrect(18, 4.2, 2.6, 15.6, 0.8)),
     ],
   },
+  'l-town-pay': {
+    bg: '#6b5a2f',
+    paths: [
+      // an invoice with a clock cut out of it: how long the town hall takes to pay
+      F('M4.4 2h10.2l5 5v15H4.4Z' + circle(12, 14.2, 4.8) + poly([[11.3, 10.6], [12.7, 10.6], [12.7, 13.5], [15.2, 13.5],
+        [15.2, 14.9], [11.3, 14.9]])),
+      T('M14.6 2v5h5Z'),
+      D('M7 5.4h5', 1.2),
+    ],
+  },
   'l-crime': {
     bg: '#5a4a6a',
     paths: [
@@ -997,6 +1013,23 @@ const RAW = {
       F(plus(9.6, 10, 7.8, 2.6)),
       T(circle(16.8, 16.8, 5.6)),
       D('M16.8 13.4v3.4l2.4 1.6', 1.4),
+    ],
+  },
+  'l-surgery-wait': {
+    bg: '#3a5a6a',
+    paths: [
+      // an hourglass beside a cross: the wait for an operation
+      ...HOURGLASS,
+      F(plus(18.4, 13.6, 4.4, 1.6)),
+    ],
+  },
+  'l-specialist-wait': {
+    bg: '#3a5a6a',
+    paths: [
+      // an hourglass beside a stethoscope: the wait for a specialist
+      ...HOURGLASS,
+      S('M15.4 4.6v4.6a2.8 2.8 0 0 0 5.6 0V4.6M18.2 12v4.4a2.6 2.6 0 0 1-2.6 2.6', 1.5),
+      F(circle(15.2, 19.2, 1.8)),
     ],
   },
   'l-veterans': {
@@ -1152,6 +1185,15 @@ const RAW = {
       T('M12 12l9.6 3.4A10.2 10.2 0 0 1 6 20.2Z'),
       F('M12 12L6 20.2A10.2 10.2 0 0 1 3.4 6.6Z'),
       T('M12 12L3.4 6.6A10.2 10.2 0 0 1 12 1.8Z'),
+    ],
+  },
+  'l-surname': {
+    bg: '#5e4a3a',
+    paths: [
+      // a name tag on a lanyard: the strap, the card and two lines of a name
+      D('M8 1.8l4 5 4-5', 1.3),
+      F(rrect(2.4, 7, 19.2, 14.4, 1.6)),
+      T('M5.4 11.2h13.2v2.2H5.4Z'), T('M5.4 15.6h8.6v2.2H5.4Z'),
     ],
   },
   'g-hazards': {

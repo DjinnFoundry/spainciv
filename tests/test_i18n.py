@@ -15,10 +15,12 @@ import subprocess
 import unittest
 
 from pipeline.build.spain_clima_futuro import FILE as CLIMA_FUTURO, COMBOS as CLIMA_COMBOS
+from pipeline.build.spain_novedades import KINDS as NOVEDADES_KINDS
 from pipeline.core.lang import Text
 from pipeline.core.paths import ROOT
 from pipeline.core.store import read_web
 from pipeline.sources.es.fiestas_autonomicas import COMMUNITIES
+from pipeline.sources.es.firms import ACKNOWLEDGEMENT as FIRMS_ACKNOWLEDGEMENT
 
 NODE = shutil.which("node")
 WEB_JS = ROOT / "web" / "js"
@@ -76,6 +78,12 @@ class TablesTest(unittest.TestCase):
     def test_every_used_key_has_an_english_string(self):
         missing = {k: f for k, f in used_keys().items() if k not in self.en}
         self.assertEqual(missing, {})
+
+    def test_every_whats_new_kind_says_how_it_is_made(self):
+        """The What's new panel reads novedades.how.<kind> for each kind in the feed (ext/novedades/index.js)."""
+        for kind in NOVEDADES_KINDS:
+            self.assertIn(f"novedades.how.{kind}", self.es, kind)
+            self.assertIn(f"novedades.how.{kind}", self.en, kind)
 
     def test_spanish_covers_english(self):
         # Keys ending in ".us" are United States content that only the English (US) site shows.
@@ -324,18 +332,30 @@ class SpanishDataTest(unittest.TestCase):
              "locale", "currency", "measure",  # trade.json: "tons"
              "map", "natural_wonders",  # unciv.json: the Unciv map and wonder, in the game's own (English) identifiers
              "bare", "start_bias", "resource", "seat",  # the bare map like the map; a nation's Unciv terrain, resource, seat
-             "places_from"}  # a lens's data file of tooltip lines (hacienda_municipios)
+             "places_from",  # a lens's data file of tooltip lines (hacienda_municipios)
+             "labels_by"}  # lenses.json: "state", a lens with one tooltip line per province (the surnames)
     # (file, key) whose values are codes in that file only: unciv.json's fire-season tile classes, Unciv's filters.
     # the future climate's agreement hatch (base64 bitsets, where "of" or "and" turn up);
-    # aire.json: a station's area, rural subarea and method, which the browser names (web/js/i18n/*/aire.js).
-    FILE_CODES = {("unciv.json", "class"), ("aire.json", "area"), ("aire.json", "rural"), ("aire.json", "method")} | {(f"{CLIMA_FUTURO}_{c}.json", "hatch") for c in CLIMA_COMBOS}
+    # aire.json: a station's area, rural subarea and method, which the browser names (web/js/i18n/*/aire.js);
+    # mudarte.json: the cities.json field or lenses.json lens a criterion reads.
+    FILE_CODES = {("unciv.json", "class"), ("aire.json", "area"), ("aire.json", "rural"), ("aire.json", "method"),
+                  ("mudarte.json", "field"), ("mudarte.json", "lens")} | {(f"{CLIMA_FUTURO}_{c}.json", "hatch") for c in CLIMA_COMBOS}
     CODE_VALUES = {"workers", "usd", "eur"}  # nation.json yields[].unit
     # (file, key) whose values are people's names as Wikidata writes them: some have only an English label ("Mark of
     # Toledo") and some surnames are English words ("Eva Forest").
     PEOPLE = {("personajes.json", "name")}
+    # (file, key) whose values are battles and wars as Wikidata labels them: a battle with only an English label prints
+    # in English in both languages ("Action of 17 July 1761"), as the panel's rules say (DECISIONS E273).
+    BATTLES = {("batallas.json", "name")}
     # (file, key) whose values are siglas of electoral lists as the Ministerio del Interior writes them ("AND", "LB").
     SIGLAS = {("elecciones.json", "siglas")}
-    SKIP = FILE_CODES | PEOPLE | SIGLAS  # (file, key) left out of the check
+    # (file, key) whose values are surnames as INE writes them, in capitals and without accents (E72, E287): some are
+    # Spanish words ("DE LA FUENTE", "MORAL") and some English ones.
+    SURNAMES = {("apellidos.json", "top"), ("apellidos.json", "characteristic"), ("apellidos_espana.json", "rows"),
+                ("lenses.json", "distinctive")}
+    # (file, key) whose values are industrial complexes as PRTR-España registers them ("TARRAGONA POWER", "THE PINK PIG").
+    COMPANIES = {("chimeneas.json", "name")}
+    SKIP = FILE_CODES | PEOPLE | SIGLAS | SURNAMES | COMPANIES | BATTLES  # (file, key) left out of the check
     ENGLISH = set("""the of and with from for by is are was not this that its which who people residents workers jobs
         county counties state states share median average farm wind plant plants power station airport airports
         students visitors island islands short tons pounds lb million billion year years unknown phase landmark
@@ -354,6 +374,11 @@ class SpanishDataTest(unittest.TestCase):
         "Bulletin of the American Meteorological Society",
         "North Kinesis Enerji",  # the Turkish company a wind farm in powerplantmatching is named after
         "Powered by MITRAMS",  # the credit the NAP's licence asks for, word for word
+        "Railways of Spain GIS",  # the title of the Universitat de Lleida's dataset, and of its article
+        "The Spanish railway network",
+        # NASA's acknowledgement for FIRMS, word for word (it names the system and the programme), and those names
+        FIRMS_ACKNOWLEDGEMENT, "Fire Information for Resource Management System",
+        "Earth Science Data and Information System",
         "Alma Mater Museum",  # the museum of the Archdiocese of Zaragoza is called so
         # Museums that Wikidata names only in English (or in English before Catalan, Galician or Basque, the label
         # order of pipeline/sources/es/wikidata.py). A new label order needs a fresh fetch of the Wikidata queries.
@@ -461,6 +486,16 @@ class EnglishDataTest(unittest.TestCase):
         *(("elecciones.json", f".elections[].coverage.{k}[].name") for k in ("merged", "left_out", "no_result", "over_census")),
         ("elecciones.json", ".elections[].coverage.merged[].names[]"),
         ("avisos.json", ".zones[].name"),  # AEMET's warning zones as its CAP files name them ("Costa - Litoral cántabro")
+        ("mudarte.json", ".criteria[].detail[]"),  # an area's station and fiestas, as transit.json and fiestas.json name them
+        # industrial complexes and their municipalities as PRTR-España registers them ("TARRAGONA POWER")
+        *(("chimeneas.json", f".{k}[].{f}") for k in ("facilities", "unplaced") for f in ("name", "municipality")),
+        # pipelines and their operators as OpenStreetMap's mappers name them ("Gasoducto Villar de Arnedo-Haro")
+        ("tuberias.json", ".lines[].name"), ("tuberias.json", ".lines[].operator"),
+        # railway lines, sections and stations as the Universitat de Lleida's GIS writes them ("Jativa-Grao de Valencia")
+        ("tren_historia.json", ".lines[]"), ("tren_historia.json", ".sections[][]"), ("tren_historia.json", ".stations[][]"),
+        ("tren_historia.json", ".corrections[].name"),  # our label of a corrected section: place names ("Sanabria-A Gudiña")
+        # battles and wars as Wikidata labels them, and the municipality a battle is in (SIANE's name)
+        ("batallas.json", ".battles[].name"), ("batallas.json", ".conflicts[].name"), ("batallas.json", ".battles[].place"),
     }
     # (file, path) → the parts of its strings that are names: an urban area's AUDES name before "urban area"; in a
     # resource's detail, the plant it names ("including … (") and the company and municipality of a mine.
@@ -472,6 +507,9 @@ class EnglishDataTest(unittest.TestCase):
         # the public finance lenses' tooltip lines open with the municipality's name as the Padrón writes it
         ("hacienda_irpf.json", ".names[]"): [re.compile(r"^.+?(?=: )")],
         ("hacienda_municipios.json", ".names[]"): [re.compile(r"^.+?(?=, € per inh\.)")],
+        ("hacienda_pmp.json", ".names[]"): [re.compile(r"^.+?(?=: (?:\d|sent no|no payments))")],
+        # the centenarians lens's lines open with the municipality's name as the Padrón writes it ("Rello: 1")
+        ("centenarios_municipios.json", ".names[]"): [re.compile(r"^.+?(?=: \d)")],
         # the crops, irrigation and livestock lenses' lines open with the agricultural comarca's name as INE writes it
         **{(f, ".names[]"): [re.compile(r"^.+?(?= \(agricultural comarca)")]
            for f in ("cultivos_comarcas.json", "regadio_comarcas.json")},
@@ -483,7 +521,8 @@ class EnglishDataTest(unittest.TestCase):
     # What a text quotes is cited as its source writes it (a deposit's name, INE's citation formula, a category title).
     QUOTED = re.compile(r"“[^”]*”|«[^»]*»|\"[^\"]*\"|(?<!\w)'[^']+'(?!\w)")
     # The lenses whose categories are proper names: the ancient peoples, in Latin or Greek as Pleiades writes them.
-    NAME_CATEGORIES = {"peoples", "elecciones"}  # and the lists of the election lens, siglas as the Ministry writes them
+    # and the lists of the election lens, siglas as the Ministry writes them; and the surnames that lead a province
+    NAME_CATEGORIES = {"peoples", "elecciones", "apellido_frecuente"}
     # The lenses whose categories' descriptions are proper names: the lists' full names, as the Ministry writes them.
     NAME_DESCRIPTIONS = {"elecciones"}
     # In a name the map writes a kind after (“Queso de la Serena (DOP · provincia)”), that kind is the map's own text.
@@ -510,8 +549,9 @@ class EnglishDataTest(unittest.TestCase):
                    r"Bienes? de Interés Cultural|Bandera Azul|Ley(?: Foral)? [\d/]+|Llei [\d/]+|Orden [A-Z]+/[\d/]+|"
                    r"Sistema Integrado de Información Universitaria|Atlas de Distribución de Renta de los Hogares|"
                    r"Indicadores Demográficos Básicos|Movimiento Natural de la Población|Censo anual de población|"
-                   r"Proyecciones de Población|Estadística continua de población|"
+                   r"Proyecciones de Población|Estadística continua de población|Apellidos y nombres más frecuentes|"
                    r"Encuesta de Condiciones de Vida|"
+                   r"Revista de Historia Económica|"
                    r"Censos de Población y Viviendas|calidad_diferenciada_zonas|vino de pago|Vinos? de la Tierra|"
                    r"Estadística sobre actividades de I\+D|Relación con la actividad|Grandes Áreas Urbanas|"
                    r"Calidad diferenciada|Estadística de Matrimonios|Estadística de Migraciones y Cambios de Residencia|Balance de Criminalidad|Sistema Estadístico de Criminalidad|"
@@ -520,10 +560,12 @@ class EnglishDataTest(unittest.TestCase):
                    r"Banco de Datos de la Naturaleza|Inventario Español del Patrimonio Natural y de la Biodiversidad|"
                    r"Inventario Español de Especies Terrestres|"
                    r"Estadística de los declarantes del IRPF por municipios|Deuda viva de las Entidades Locales|"
+                   r"Periodo medio de pago a proveedores de las Entidades Locales|"
                    r"liquidaciones de los presupuestos de las entidades locales|Banco de España|"
                    r"Inventario de Entes del Sector Público Local|"
                    r"Dirección General del Catastro|ponencias? de valores|Contribución Territorial Rústica|"
                    r"Estadística de Precios de Suelo|"
+                   r"Sistema de Información Urbana|Normas Subsidiarias|Delimitación de Suelo Urbano|Plan General|"
                    r"Red de Carreteras del Estado|Gobierno de Navarra|Plan Nacional de Aforos|"
                    r"(?:Criterios técnicos del )?Mapa de Tráfico|"
                    r"Catálogo Nacional de Hospitales|Catálogo de Centros de Atención Urgente Extrahospitalaria|"
@@ -559,9 +601,9 @@ class EnglishDataTest(unittest.TestCase):
             return set()
         for p in [self.QUOTED, *self.KEEP]:
             text = p.sub(" ", text)
-        for n in names:
+        for n in names:  # whole words only: the place Mos inside "Mosque" would leave a Spanish "que"
             if n in text:
-                text = text.replace(n, " ")
+                text = re.sub(rf"(?<!\w){re.escape(n)}(?!\w)", " ", text)
         return tokens(text) & self.SPANISH
 
     def leftovers(self, name: str) -> list[str]:
@@ -606,6 +648,9 @@ class EnglishDataTest(unittest.TestCase):
         for text in ("Murcia urban area", "(PGI · province)", "INE Padrón, 1 January 2025", "Las Majas wind farm",
                      "Source: Atlas Digital de las Áreas Urbanas (Ministry of Housing)"):
             self.assertFalse(self.words(text, ["Las Majas"]), text)
+        # a place name inside a word is not cut out of it: Mos (Pontevedra) in "Mosque" leaves no "que"
+        self.assertFalse(self.words("Santiago de Compostela and the Mosque-Cathedral of Cordoba",
+                                    ["Santiago de Compostela", "Mos"]))
 
     def test_every_file_has_an_english_overlay_of_texts(self):
         def check(base, over, path):

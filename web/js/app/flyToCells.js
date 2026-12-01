@@ -12,4 +12,20 @@ export function flyToMark(app, mark, scale, fit = {}) {
 }
 
 /** flyToMark for some hexes. */
-export const flyToCells = (app, cells, scale) => flyToMark(app, { cells: new Set(cells) }, scale);
+export const flyToCells = (app, cells, scale, fit = {}) => flyToMark(app, { cells: new Set(cells) }, scale, fit);
+
+/** css px of the credits band that phones put just under the top bar, where the map's visible area still starts;
+ *  0 where the band sits at the bottom (desktop) or there is none. A dock adds it to fitBounds' padTop. */
+export function creditsBelowTopBar(app) {
+  const r = globalThis.document?.querySelector?.(".map-credits")?.getBoundingClientRect?.();
+  return r?.height && r.top < app.cam.h / 2 ? Math.round(r.height) : 0;
+}
+
+/** flyToMark's `fit` on a phone whose bottom sheet is open: the map shows only the strip between the credits band
+ *  under the top bar and the lens legend that sits on the sheet, so pad both off app.visibleArea(). */
+export function phoneCover(app, pad = 12) {
+  const a = app.visibleArea();
+  const r = globalThis.document?.getElementById?.("legend")?.getBoundingClientRect?.();
+  const legend = r?.height && r.top < a.y1 && r.bottom > a.y0 ? Math.round(a.y1 - r.top) : 0;
+  return { padTop: pad + creditsBelowTopBar(app), padBottom: pad + legend };
+}

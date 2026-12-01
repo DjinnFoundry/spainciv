@@ -1,0 +1,208 @@
+{
+ "head": {
+  "vars": []
+ },
+ "results": {
+  "bindings": [
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1364346"
+    },
+    "l_es": {
+     "type": "literal",
+     "value": "batalla de Bailén",
+     "xml:lang": "es"
+    },
+    "l_en": {
+     "type": "literal",
+     "value": "Battle of Bailén",
+     "xml:lang": "en"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q178561"
+    },
+    "coord": {
+     "type": "literal",
+     "value": "Point(-3.77 38.09)"
+    },
+    "part": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q223"
+    },
+    "part_es": {
+     "type": "literal",
+     "value": "guerra de la Independencia española",
+     "xml:lang": "es"
+    },
+    "part_en": {
+     "type": "literal",
+     "value": "Peninsular War",
+     "xml:lang": "en"
+    },
+    "sl": {
+     "type": "literal",
+     "value": "40"
+    },
+    "eswiki": {
+     "type": "literal",
+     "value": "Batalla de Bailén",
+     "xml:lang": "es"
+    },
+    "enwiki": {
+     "type": "literal",
+     "value": "Battle of Bailén",
+     "xml:lang": "en"
+    },
+    "deaths": {
+     "type": "literal",
+     "value": "false"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q219697"
+    },
+    "l_es": {
+     "type": "literal",
+     "value": "batalla de las Navas de Tolosa",
+     "xml:lang": "es"
+    },
+    "l_en": {
+     "type": "literal",
+     "value": "Battle of Las Navas de Tolosa",
+     "xml:lang": "en"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q178561"
+    },
+    "coord": {
+     "type": "literal",
+     "value": "Point(-3.58 38.29)"
+    },
+    "sl": {
+     "type": "literal",
+     "value": "60"
+    },
+    "eswiki": {
+     "type": "literal",
+     "value": "Batalla de Las Navas de Tolosa",
+     "xml:lang": "es"
+    },
+    "deaths": {
+     "type": "literal",
+     "value": "true"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q99001"
+    },
+    "l_ca": {
+     "type": "literal",
+     "value": "batalla de Covadonga",
+     "xml:lang": "ca"
+    },
+    "l_en": {
+     "type": "literal",
+     "value": "Battle of Covadonga",
+     "xml:lang": "en"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q26913948"
+    },
+    "sl": {
+     "type": "literal",
+     "value": "30"
+    },
+    "deaths": {
+     "type": "literal",
+     "value": "false"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q99002"
+    },
+    "l_es": {
+     "type": "literal",
+     "value": "ofensiva de prueba",
+     "xml:lang": "es"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q178561"
+    },
+    "sl": {
+     "type": "literal",
+     "value": "1"
+    },
+    "deaths": {
+     "type": "literal",
+     "value": "false"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q99003"
+    },
+    "l_es": {
+     "type": "literal",
+     "value": "sitio de Numancia",
+     "xml:lang": "es"
+    },
+    "l_en": {
+     "type": "literal",
+     "value": "Siege of Numantia",
+     "xml:lang": "en"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q188055"
+    },
+    "sl": {
+     "type": "literal",
+     "value": "25"
+    },
+    "deaths": {
+     "type": "literal",
+     "value": "false"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q120830"
+    },
+    "l_en": {
+     "type": "literal",
+     "value": "Theomachy test",
+     "xml:lang": "en"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q12083320"
+    },
+    "coord": {
+     "type": "literal",
+     "value": "Point(-3.0 40.0)"
+    },
+    "sl": {
+     "type": "literal",
+     "value": "2"
+    },
+    "deaths": {
+     "type": "literal",
+     "value": "false"
+    }
+   }
+  ]
+ }
+}

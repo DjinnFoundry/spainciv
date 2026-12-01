@@ -41,8 +41,9 @@ def rings_of(geom: dict) -> list[list[tuple[float, float]]]:
 
 def fires(features: list[dict], year: int) -> list[dict]:
     """Spain's burnt-area polygons of one season: year, start month (FIREDATE starts with "YYYY-MM-DD"; from 2020 on
-    the time often has fractions of a second), area (ha), province and rings (lon, lat). Polygons with no area or no
-    geometry are left out."""
+    the time often has fractions of a second), area (ha), province and rings (lon, lat), and EFFIS's id, commune and
+    the fire's start and end, "YYYY-MM-DD HH:MM" (FIREDATE and FINALDATE: the JRC's "start and end date" of the fire,
+    DECISIONS F116; None when missing). Polygons with no area or no geometry are left out."""
     out = []
     for f in features:
         p, geom = f.get("properties") or {}, f.get("geometry")
@@ -52,7 +53,8 @@ def fires(features: list[dict], year: int) -> list[dict]:
         rings = rings_of(geom)
         if rings:
             out.append({"year": year, "month": int(p["FIREDATE"][5:7]), "area_ha": area, "province": p.get("PROVINCE"),
-                        "rings": rings})
+                        "rings": rings, "id": p.get("id"), "commune": p.get("COMMUNE"),
+                        "start": (p.get("FIREDATE") or "")[:16] or None, "end": (p.get("FINALDATE") or "")[:16] or None})
     return out
 
 
@@ -67,7 +69,8 @@ class EffisBurntAreas(Source):
         description="The perimeters of the fires EFFIS mapped in Spain each season from satellite imagery (MODIS and "
         "Sentinel-2), roughly 30 ha and larger, with their area. The map adds up the burnt area of the last ten "
         "complete seasons on each hex.",
-        used_for=["Wildfires lens", "Fire season in Unciv", "After the fire in Unciv", "What's new"],
+        used_for=["Wildfires lens", "Fire season in Unciv", "After the fire in Unciv", "What's new",
+                  "Wildfires day by day"],
     )
 
     def fetch(self, force=False):

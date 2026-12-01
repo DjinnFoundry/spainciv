@@ -11,6 +11,17 @@ const nameOf = (table, id) => table.find((t) => t.id === id)?.name;
 // A lens with `names` and per-hex `labels` (indices into names) lists what covers the hex, up to this many.
 const LABELS_SHOWN = 8;
 
+// Lines an extension adds to a land hex's tooltip while it is on (the daily game's request: the values its conditions
+// read): fn(cell, lens) → plain text, a list of them, or nothing. Returns the function that takes it off.
+const extraLines = new Set();
+export function addCellTipLines(fn) {
+  extraLines.add(fn);
+  return () => extraLines.delete(fn);
+}
+// What a click on a city does: open it, or, for a lens with `click_city` whose panel takes city clicks too (the route
+// panel), what its click_hint says.
+const cityHint = (lens) => (lens?.click_city && lens.click_hint ? esc(lens.click_hint) : t("core.tip.openCity"));
+
 // `tapped`: shown by a tap on a touch screen (a lens with touch_details), so the last line says a second tap opens it.
 export function showCellTooltip(mx, my, w, i, lens, showResources = true, tapped = false) {
   const raw = w.raw;
@@ -35,6 +46,7 @@ export function showCellTooltip(mx, my, w, i, lens, showResources = true, tapped
     if (lens) lines.push(`${glyph(lens, 13)} ${esc(lens.heading || lens.name)}: <b>${formatLensValue(lens, lens.values[i], i)}</b>`);
     // A lens's own lines for the hex (lens.tip(i): a string, or a list of them).
     for (const more of [].concat(lens?.tip?.(i) ?? [])) if (more) lines.push(`<span class="muted">${esc(more)}</span>`);
+    for (const f of extraLines) for (const more of [].concat(f(i, lens) ?? [])) if (more) lines.push(esc(more));
     // `sited`: the names a resource site of this hex already shows on its own line, left out while that line shows.
     const skip = showResources && lens?.sited && w.resources?.byCell.get(i)?.length ? new Set(lens.sited) : null;
     const named = skip ? lens.labels?.[i]?.filter((k) => !skip.has(k)) : lens?.labels?.[i];
@@ -57,7 +69,7 @@ export function showCellTooltip(mx, my, w, i, lens, showResources = true, tapped
     if (res.length > 4) lines.push(`<span class="muted">${t("core.tip.more", { n: res.length - 4 })}</span>`);
   }
   if (tapped) lines.push(`<span class="muted">${t("core.tip.tapAgain")}</span>`);
-  else if (city) lines.push(`<span class="muted">${t("core.tip.openCity")}</span>`);
+  else if (city) lines.push(`<span class="muted">${cityHint(lens)}</span>`);
   // A lens whose panel takes the click on a hex says what the click does instead (lens.click_hint, plain text).
   else if (o >= 0) lines.push(`<span class="muted">${lens?.click_hint ? esc(lens.click_hint) : t("core.tip.openState", { name: esc(raw.states[o].name) })}</span>`);
   show(mx, my, lines.join("<br>"));
@@ -80,8 +92,8 @@ export const tapShows = (tip, show = showHtmlTooltip) => (item, ev) => {
   return true;
 };
 
-export function showCityTooltip(mx, my, city) {
-  show(mx, my, `<b>${esc(city.full)}</b><br><span class="muted">${t("core.tip.openCity")}</span>`);
+export function showCityTooltip(mx, my, city, lens = null) {
+  show(mx, my, `<b>${esc(city.full)}</b><br><span class="muted">${cityHint(lens)}</span>`);
 }
 
 function show(mx, my, html) {

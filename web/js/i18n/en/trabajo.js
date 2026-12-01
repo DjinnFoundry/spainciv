@@ -13,7 +13,6 @@ export default {
   "trabajo.prevYear": "The same month, a year earlier",
   "trabajo.nextYear": "The same month, a year later",
   "trabajo.play": "Year by year",
-  "trabajo.stop": "Stop",
   "trabajo.playTitle": "The same month of each year, {first} to {last}, so the season does not drive the change",
   "trabajo.latest": "Latest month",
   "trabajo.spain": "Spain",

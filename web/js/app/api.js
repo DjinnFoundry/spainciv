@@ -396,7 +396,7 @@ export function createUi(app, { toast, onLayout }) {
 // --- map layer toggles -------------------------------------------------------------------------------------------
 
 /**
- * app.ui.addMapToggle({id, label, icon, get() → bool, set(on), title?, default?}) → remove function
+ * app.ui.addMapToggle({id, label, icon, get() → bool, set(on), title?, default?, note?}) → remove function
  *   A switch for a map layer, listed in the "Map layers" menu next to the Resources toggle in the lens dock (one
  *   button that opens a small menu, so any number of layers fits on a phone). `icon` is an icons.js id or a short
  *   text / emoji. `set(on)` is yours: flip your layer's state (its visible()/sig() then change and the static map
@@ -404,7 +404,9 @@ export function createUi(app, { toast, onLayout }) {
  *   get() at the time of adding).
  *   The URL hash key `layers` lists the toggles that are on (`#layers=roads,rail,military`; `layers=none` = all
  *   off) and is written only while some toggle differs from its default; a toggle added after the page loaded is
- *   set from the current hash right away. Calling it again with the same id replaces the toggle.
+ *   set from the current hash right away. Calling it again with the same id replaces the toggle. `note()` → HTML
+ *   (escape any data yourself) is shown under the switch while it is on: a key to the layer's symbols, its method.
+ * app.ui.refreshMapToggles()               redraw the open menu (a note whose content arrived later)
  * app.ui.setMapToggle(id, on) → bool       switch one from code, as the menu would (false if no such toggle)
  * app.ui.mapToggles() → [{id, label, on}]   for debugging and tests
  *
@@ -412,7 +414,7 @@ export function createUi(app, { toast, onLayout }) {
  *        hash: {register, update, value}, onChange()}
  */
 export function createMapToggles({ dock, after, area, hash, onChange }) {
-  const toggles = new Map(); // id → {id, label, icon, title, get, set, def}
+  const toggles = new Map(); // id → {id, label, icon, title, note, get, set, def}
   let btn = null, pop = null, restoreFocus = null;
   // The ids the URL asked for (a Set), or null when the URL has no layers= key. Ids of toggles that are not
   // registered yet (an extension still loading) stay in the hash until their toggle arrives.
@@ -506,8 +508,19 @@ export function createMapToggles({ dock, after, area, hash, onChange }) {
       const on = isOn(tg);
       return `<button type="button" class="ml-row${on ? " on" : ""}" role="menuitemcheckbox" aria-checked="${on}" data-toggle="${esc(tg.id)}"
         ${tg.title ? `title="${esc(tg.title)}"` : ""}><span class="ml-ic">${glyph(tg.icon, 16)}</span><span class="ml-lbl">${esc(tg.label)}</span>
-        <span class="ml-switch" aria-hidden="true"></span></button>`;
+        <span class="ml-switch" aria-hidden="true"></span></button>${on ? noteOf(tg) : ""}`;
     }).join("");
+  }
+
+  function noteOf(tg) {
+    if (typeof tg.note !== "function") return "";
+    try {
+      const html = tg.note();
+      return html ? `<div class="ml-note">${html}</div>` : "";
+    } catch (err) {
+      console.error(`map toggle "${tg.id}" note() failed`, err);
+      return "";
+    }
   }
 
   function open() {
@@ -526,9 +539,9 @@ export function createMapToggles({ dock, after, area, hash, onChange }) {
     return true;
   }
 
-  function add({ id, label, icon: ic = "", get, set, title = "", default: def } = {}) {
+  function add({ id, label, icon: ic = "", get, set, title = "", default: def, note = null } = {}) {
     if (!id || typeof get !== "function" || typeof set !== "function") throw new Error("addMapToggle({id, label, icon, get, set})");
-    const t = { id: String(id), label: label || String(id), icon: ic, title, get, set, def: false };
+    const t = { id: String(id), label: label || String(id), icon: ic, title, note, get, set, def: false };
     t.def = def === undefined ? isOn(t) : !!def;
     toggles.set(t.id, t);
     ensureDom();

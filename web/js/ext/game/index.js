@@ -5,8 +5,9 @@
 //   top-bar button "Juego" / "Game"
 // The rules, clues and points live in puzzle.js; this module docks the game beside the map, takes map clicks as
 // guesses, marks them on the map and flies to the answer at the end. Today's progress, the stats and the province
-// album (album.js, drawn by albumPanel.js in the dock's second tab) are kept in localStorage when the browser allows
-// it; without it the game still plays, it just forgets.
+// album (album.js, drawn by albumPanel.js in the dock's last tab) are kept in localStorage when the browser allows
+// it; without it the game still plays, it just forgets. The "Encargo" tab (#juego=encargo) is the advisors' daily
+// request (requests.js, drawn by requestsPanel.js, loaded the first time the tab opens).
 import { country } from "../../app/country.js";
 import { copyText, downloadCanvas } from "../../app/share.js";
 import { t } from "../../i18n.js";
@@ -16,14 +17,18 @@ import { hexPath } from "../../render/map.js";
 import { showCellTooltip } from "../../ui/tooltip.js";
 import * as P from "./puzzle.js";
 import * as A from "./album.js";
+import * as M from "./modes.js";
+import { flatCover, flatLayer } from "./flatMap.js";
 import { albumCard, renderAlbum } from "./albumPanel.js";
+import { resultCard } from "./resultCard.js";
 
 const MODE = "game";
-const TABS = ["today", "album"];
 const HASH_KEY = "juego";
+const REQUEST_HASH = "encargo"; // #juego=encargo opens the request tab
+const MARK_Z = 110; // the numbered hexes go over the city banners (drawn between z 100 and the overlays above it)
 const ANSWER_SCALE = 2.4; // css px per km when the answer flies into view (a hex about 14 px across)
+const FLAT_COVER_Z = -1; // the flat land under «Por descubrir»'s fog on the minimap (z 0), as the fog overlay is on the map
 const FONT = '-apple-system, "Segoe UI", system-ui, sans-serif';
-const SQUARE_COLOR = { "🟩": "#4fa85a", "🟨": "#e0bf45", "🟧": "#e0873a", "🟥": "#c8483a" };
 const ICON = `<svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2 20.7 7v10L12 22l-8.7-5V7z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.9-1.2 1.8v.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="currentColor"/></svg>`;
 
 const storeKey = () => `${country().product}.game`;
@@ -74,11 +79,16 @@ export function install(app) {
   const fipsOf = (cell) => states[w.raw.owner[cell]]?.fips;
 
   let saved = loadSaved();
-  let game = null; // {day, cell, guesses: [cell], clues: n, list: buildClues()}
+  let game = null; // {day, cell, mode (modes.js), guesses: [cell], clues: n, list: buildClues()}
   let gameData = null; // a promise of P.gameData(), made the first time the game opens
   let data = null; // what it resolved to
-  let tab = "today"; // the dock's tab: "today" (the game) or "album"; every opening starts on "today"
-  let dock = null, mark = null, offOverlay = null, token = 0;
+  let tab = "today"; // the dock's tab (TABS); every opening starts on "today", or on "request" from its link
+  let opening = "today";
+  let modesOpen = false; // the mode chooser unfolded; kept across re-renders, every opening starts folded
+  let dock = null, mark = null, offOverlay = null, offRequest = null, token = 0;
+  let request = null; // the request tab's controller (requestsPanel.js) for its day
+  let requestLoad = null; // a promise of {m: requestsPanel.js, g: its data}, made the first time the tab opens
+  const TABS = ["today", "request", ...(albumOn ? ["album"] : [])];
   const now = () => P.standing({ grid: w.grid, proj, cell: game.cell, guesses: game.guesses, clues: game.clues });
 
   // --- top-bar button and URL ---------------------------------------------------------------------------------
@@ -90,57 +100,95 @@ export function install(app) {
   app.on("mode", ({ name }) => btn?.setAttribute("aria-pressed", String(name === MODE)));
   btn?.setAttribute("aria-pressed", "false");
   app.hash.register(HASH_KEY, {
-    get: () => (app.mode === MODE ? "1" : null),
+    get: () => (app.mode !== MODE ? null : tab === "request" ? REQUEST_HASH : "1"),
+    // Back and Forward set every key again: only a change between the request and the rest moves the tab, so the
+    // album (#juego=1, like "today") stays where it is.
     set: (v) => {
-      if (v != null && app.mode !== MODE) app.setMode(MODE);
+      const want = v === REQUEST_HASH ? "request" : "today";
+      if (v != null && app.mode !== MODE) {
+        opening = want;
+        app.setMode(MODE);
+      } else if (v != null && (want === "request") !== (tab === "request")) showTab(want);
       else if (v == null && app.mode === MODE) app.setMode(null);
     },
   });
 
   // --- the map: guesses are hexes coloured like their share squares -------------------------------------------
+  // Numbered hexes in their colour (colorOf(k)): the guesses of today's hex, or the tries of the request.
+  function markHexes(ctx, cam, cells, colorOf) {
+    const s = cam.scale;
+    const px = Math.min(w.grid.R * 1.1, 13 / s);
+    ctx.font = `bold ${px}px ${FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    cells.forEach((g, k) => {
+      hexPath(ctx, w.grid, g, 0.92);
+      ctx.fillStyle = colorOf(k);
+      ctx.globalAlpha = 0.85;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 1.5 / s;
+      ctx.strokeStyle = "rgba(20,14,4,.9)";
+      ctx.stroke();
+      ctx.fillStyle = "#14100a";
+      ctx.fillText(String(k + 1), w.grid.cx(g), w.grid.cy(g) + px * 0.05);
+    });
+  }
   const overlay = {
-    id: "game-guesses", z: 40,
+    id: "game-guesses", z: MARK_Z,
     draw(ctx, cam) {
-      if (!game) return;
-      const s = cam.scale;
+      if (!game || tab === "request") return;
       const { kms } = now();
-      const px = Math.min(w.grid.R * 1.1, 13 / s);
-      ctx.font = `bold ${px}px ${FONT}`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      game.guesses.forEach((g, k) => {
-        hexPath(ctx, w.grid, g, 0.92);
-        ctx.fillStyle = SQUARE_COLOR[P.square(kms[k])];
-        ctx.globalAlpha = 0.85;
-        ctx.fill();
-        ctx.globalAlpha = 1;
-        ctx.lineWidth = 1.5 / s;
-        ctx.strokeStyle = "rgba(20,14,4,.9)";
-        ctx.stroke();
-        ctx.fillStyle = "#14100a";
-        ctx.fillText(String(k + 1), w.grid.cx(g), w.grid.cy(g) + px * 0.05);
-      });
+      markHexes(ctx, cam, game.guesses, (k) => P.SQUARE_COLOR[P.square(kms[k])]);
     },
   };
+  // The request's tries, green when they met everything, and the hex a first tap picked on a touch screen, outlined.
+  const requestOverlay = {
+    id: "game-request", z: MARK_Z,
+    draw(ctx, cam) {
+      if (tab !== "request" || !request) return;
+      markHexes(ctx, cam, request.tries(), (k) => P.SQUARE_COLOR[request.allPass(k) ? "🟩" : "🟥"]);
+      const p = request.pending();
+      if (p < 0) return;
+      hexPath(ctx, w.grid, p, 0.92);
+      ctx.lineWidth = 3 / cam.scale;
+      ctx.strokeStyle = "#f4e7c4";
+      ctx.stroke();
+    },
+  };
+
+  // «Sin relieve»: the flat land while today's game is on and no lens is (the reveal shows the real map). The mode is
+  // the hex game's: the request tab, whose conditions can ask for elevation, always shows the real map.
+  const flatOn = () => app.mode === MODE && tab !== "request" && game?.mode === "flat" && !now().over && !app.state.lens;
+  app.registerStaticLayer(flatLayer(flatOn));
+  const cover = flatCover(w, flatOn);
+  // Only a «Sin relieve» game lays the cover; called again when flatOn() may have changed, so the minimap recomposes.
+  const minimapFlat = () => app.minimap?.setCover(game?.mode === "flat" ? cover : null, "game", FLAT_COVER_Z);
 
   // --- the mode -------------------------------------------------------------------------------------------------
   app.registerMode(MODE, {
     enter() {
-      tab = "today";
+      tab = opening;
+      opening = "today";
+      modesOpen = false;
       app.clearSelection();
       dock = app.ui.dock("left", { width: 360, label: t("game.title") });
       dock.classList.add("game-dock");
       dock.innerHTML = `<p class="gm-loading muted">${esc(t("game.loading"))}</p>`;
       offOverlay = app.registerOverlay(overlay);
+      offRequest = app.registerOverlay(requestOverlay);
       start(++token);
     },
     exit() {
       token++;
       offOverlay?.();
-      offOverlay = null;
+      offRequest?.();
+      offOverlay = offRequest = null;
+      request?.leave();
       if (mark && app.state.highlight === mark) app.setHighlight(null);
       mark = null;
       game = null;
+      app.minimap?.setCover(null, "game");
       dock?.classList.remove("game-dock");
       app.ui.undock("left");
       dock = null;
@@ -149,11 +197,11 @@ export function install(app) {
 
   // The files the clues read besides the map and the lenses; a country without one plays without its things.
   async function loadGameData() {
-    const files = ["personajes", "wonders", "resources", "infrastructure"];
+    const files = ["personajes", "wonders", "resources", "infrastructure", "batallas"];
     const has = (n) => country().data?.includes(n);
-    const [people, wonders, resources, infrastructure] = await Promise.all(files.map((n) => (has(n) ? app.loadData(n).catch(() => null) : null)));
+    const [people, wonders, resources, infrastructure, battles] = await Promise.all(files.map((n) => (has(n) ? app.loadData(n).catch(() => null) : null)));
     return P.gameData({ w, proj, lenses: app.lensById, names, cities: app.data.cities, people: people?.people,
-      wonders: wonders?.wonders, resources, infrastructure });
+      wonders: wonders?.wonders, resources, infrastructure, battles });
   }
 
   async function start(my) {
@@ -168,19 +216,24 @@ export function install(app) {
     const today = P.savedGame(saved, day, cell);
     game = {
       day, cell,
+      // Today's mode once chosen, else the last one chosen; without storage, Normal (no wins are kept to unlock one).
+      mode: canStore() ? M.validMode(today?.mode ?? saved.mode, saved.stats) : "normal",
       guesses: (today?.guesses || []).filter(isLand).slice(0, P.MAX_GUESSES),
       clues: Math.max(1, Math.min(P.CLUES.length, today?.clues | 0)),
       list: P.buildClues(data, cell),
     };
     if (now().won) recordWin(); // a game won before the album existed, or in another tab
     render();
-    if (now().over) reveal();
+    if (now().over && tab === "today") reveal();
+    minimapFlat();
     app.requestDraw();
   }
 
   app.on("mapclick", (ev) => {
-    // A finished game, or the album tab, lets the map open its panels.
-    if (app.mode !== MODE || (game && now().over) || tab === "album") return false;
+    // A finished game, or the album tab, lets the map open its panels; the request tab takes the clicks until it is over.
+    if (app.mode !== MODE) return false;
+    if (tab === "request") return request ? request.click(ev.cell, ev) : true;
+    if ((game && now().over) || tab === "album") return false;
     if (game) guess(ev.cell);
     return true;
   });
@@ -193,7 +246,7 @@ export function install(app) {
   }
 
   function persist() {
-    store(() => ({ today: { day: game.day, cell: game.cell, guesses: game.guesses, clues: game.clues } }));
+    store(() => ({ today: { day: game.day, cell: game.cell, mode: game.mode, guesses: game.guesses, clues: game.clues } }));
   }
 
   const album = () => A.normalize(saved.album, fipsSet);
@@ -209,23 +262,36 @@ export function install(app) {
     if (game.guesses.includes(cell)) return app.ui.toast(t("game.again"));
     game.guesses.push(cell);
     const s = now();
-    if (!s.won) game.clues = Math.min(P.CLUES.length, Math.max(game.clues, game.guesses.length + 1));
+    game.clues = M.cluesAfterGuess(game.mode, game.clues, game.guesses.length, s.won);
     persist();
     if (s.over) {
       store((x) => ({ stats: P.recordResult(x.stats, game.day, s.won) }));
       if (s.won) recordWin();
       reveal();
+      minimapFlat();
     }
     render();
     app.requestDraw();
   }
 
   function moreClue() {
-    if (!game || now().over || game.clues >= P.CLUES.length) return;
+    if (!game || now().over || !M.canBuyClue(game.mode, game.clues)) return;
     game.clues++;
     persist();
     render();
     dock?.querySelector(`[data-clue="${game.clues - 1}"]`)?.scrollIntoView({ block: "nearest" });
+  }
+
+  // Before the first guess or bought clue: a mode the wins have unlocked, kept for today and as the next default.
+  function chooseMode(id) {
+    if (!game || !M.canChoose(game, now().over)) return;
+    game.mode = M.validMode(id, saved.stats);
+    store(() => ({ mode: game.mode }));
+    persist();
+    render();
+    dock?.querySelector(`.gm-modes input[value="${game.mode}"]`)?.focus();
+    minimapFlat();
+    app.requestDraw();
   }
 
   // The answer flies into view with its outline and its map tooltip.
@@ -245,10 +311,10 @@ export function install(app) {
   }
 
   // --- the dock ---------------------------------------------------------------------------------------------------
-  function shareUrl() {
+  function shareUrl(value = null) {
     const c = country();
     const lang = c.data_lang && c.lang !== c.data_lang ? `&lang=${c.lang}` : "";
-    return `https://${c.site_url}/#${HASH_KEY}${lang}`;
+    return `https://${c.site_url}/#${HASH_KEY}${value ? `=${value}` : ""}${lang}`;
   }
 
   const view = () => A.albumView({ album: album(), states, raw: w.raw, pool: data.pool, firstFits: data.firstFits, stats: saved.stats });
@@ -258,25 +324,35 @@ export function install(app) {
     const tabBtn = (id, label) => `<button type="button" role="tab" class="gm-tab" id="gm-tab-${id}" data-tab="${id}"
       aria-controls="gm-panel" aria-selected="${tab === id}" tabindex="${tab === id ? 0 : -1}">${esc(label)}</button>`;
     const v = albumOn && view();
+    const label = { today: t("game.tab.today"), request: t("game.tab.request"), album: v && t("game.tab.album", { got: v.got, total: v.total }) };
     return `
       <header class="gm-head"><h2>${esc(t("game.title"))} <span class="gm-day">${esc(t("game.day", { n: game.day }))}</span></h2>
         <button type="button" class="icon-btn gm-close" data-close aria-label="${esc(t("game.close"))}">✕</button></header>
-      ${v ? `<div class="gm-tabs" role="tablist" aria-label="${esc(t("game.tabs"))}">${tabBtn("today", t("game.tab.today"))}${tabBtn("album", t("game.tab.album", { got: v.got, total: v.total }))}</div>` : ""}`;
+      ${TABS.length > 1 ? `<div class="gm-tabs" role="tablist" aria-label="${esc(t("game.tabs"))}">${TABS.map((id) => tabBtn(id, label[id])).join("")}</div>` : ""}`;
   }
-  const panel = (html) => (albumOn ? `<div class="gm-panel" id="gm-panel" role="tabpanel" aria-labelledby="gm-tab-${tab}">${html}</div>` : html);
+  const panel = (html) => (TABS.length > 1 ? `<div class="gm-panel" id="gm-panel" role="tabpanel" aria-labelledby="gm-tab-${tab}">${html}</div>` : html);
 
   function showTab(id) {
+    if (tab === "request" && id !== "request") request?.leave();
     tab = id;
+    // A finished game shows its answer again; opened on another tab (a request link), it never flew to it.
+    if (id === "today" && game && now().over) mark ? app.setHighlight(mark) : reveal();
     render();
+    minimapFlat();
+    app.requestDraw();
+    app.hash.update?.();
     dock?.querySelector(`[data-tab="${id}"]`)?.focus();
   }
 
   function render() {
     if (!dock || !game) return;
     if (tab === "album" && albumOn) return renderAlbumTab();
+    if (tab === "request") return renderRequestTab();
     const s = now();
     const shown = s.over ? P.CLUES.length : game.clues;
-    const clues = game.list.map((c, k) => {
+    // «Una pista» lists clue 1 alone while the game is on: the others never open in it.
+    const list = s.over || game.mode !== "one" ? game.list : game.list.slice(0, 1);
+    const clues = list.map((c, k) => {
       const n = `<span class="gm-n">${esc(t("game.clue", { n: k + 1 }))}</span>`;
       return k < shown ? `
       <li class="gm-clue" data-clue="${k}"><h3>${n} ${esc(c.title)}</h3>
@@ -290,22 +366,57 @@ export function install(app) {
         place: placeOf(g), km: t("game.km", { n: int(km) }), arrow: P.arrow(w.grid, g, game.cell) }))}${trend}</li>`;
     }).join("");
     dock.innerHTML = head() + panel(`
-      ${game.guesses.length ? "" : `<p class="gm-rules muted">${esc(t("game.rules", { max: P.MAX_GUESSES }))}</p>`}
+      ${modes(s)}
+      ${game.guesses.length ? "" : `<p class="gm-rules muted">${esc(t(game.mode === "one" ? "game.rules.one" : "game.rules", { max: P.MAX_GUESSES }))}</p>`}
       ${s.over ? end(s) : ""}
       ${guesses ? `<h3 class="gm-sub">${esc(t("game.guesses"))} <span class="muted">${game.guesses.length}/${P.MAX_GUESSES}</span></h3><ol class="gm-guesses">${guesses}</ol>` : ""}
       ${s.over ? "" : `<div class="gm-actions">
-        <button type="button" class="btn gm-more"${game.clues >= P.CLUES.length ? " disabled" : ""}>${esc(t("game.moreClue", { cost: P.CLUE_COST }))}</button>
+        ${game.mode === "one" ? "" : `<button type="button" class="btn gm-more"${M.canBuyClue(game.mode, game.clues) ? "" : " disabled"}>${esc(t("game.moreClue", { cost: P.CLUE_COST }))}</button>`}
         <p class="gm-prompt">${esc(t("game.prompt"))}</p></div>`}
       <ol class="gm-clues">${clues}</ol>`);
     wireHead();
     const more = dock.querySelector(".gm-more");
     if (more) more.onclick = moreClue;
+    const pick = dock.querySelector(".gm-modes");
+    if (pick) pick.onchange = (e) => chooseMode(e.target.value);
+    const fold = dock.querySelector(".gm-modes-box");
+    if (fold) fold.ontoggle = () => (modesOpen = fold.open);
     const copy = dock.querySelector(".gm-copy");
     if (copy) copy.onclick = async () => app.ui.toast(t((await copyText(text(s))) ? "game.copied" : "game.copyFailed"));
+    const image = dock.querySelector(".gm-image");
+    if (image) image.onclick = () => downloadCard(image, () => resultCard({ day: game.day, kms: s.kms, won: s.won, clues: s.clues, mode: game.mode }),
+      t("game.imageName", { product: country().product, n: game.day }));
     const native = dock.querySelector(".gm-native");
     if (native) native.onclick = () => navigator.share({ text: text(s) }).catch(() => {});
     const open = dock.querySelector(".gm-album");
     if (open) open.onclick = () => showTab("album");
+  }
+
+  // Before the first guess: once a mode besides Normal is unlocked, the mode chooser folded under a line naming today's
+  // mode (locked modes say how many wins they need); before that, one line naming the next mode. Either way clue 1
+  // stays in view on a phone. After the first guess, the mode as a badge.
+  function modes(s) {
+    const name = (id) => t(`game.mode.${id}`);
+    if (!M.canChoose(game, s.over)) {
+      return game.mode === "normal" ? "" : `<p class="gm-mode-badge">${esc(t("game.mode.badge", { mode: name(game.mode) }))}</p>`;
+    }
+    const note = (text) => `<p class="gm-mode-note muted">${esc(text)}</p>`;
+    if (!canStore()) return note(t("game.mode.noStorage"));
+    const st = saved.stats, open = M.unlocked(st);
+    if (open.length === 1) {
+      const next = M.MODES.find((m) => !open.includes(m.id));
+      return note(t("game.mode.next", { mode: name(next.id), wins: next.wins, n: M.winsLeft(next, st) }));
+    }
+    const option = ({ id, wins }) => {
+      const on = open.includes(id);
+      const about = id === "normal" ? "" : on ? t(`game.mode.${id}.about`) : t("game.mode.locked", { wins, n: M.winsLeft({ wins }, st) });
+      return `<label class="gm-mode${on ? "" : " locked"}"><input type="radio" name="gm-mode" value="${id}"${id === game.mode ? " checked" : ""}${on ? "" : " disabled"}>
+        <span><b>${esc(name(id))}</b>${about ? ` <span class="muted">${esc(about)}</span>` : ""}</span></label>`;
+    };
+    return `<details class="gm-modes-box"${modesOpen ? " open" : ""}><summary>${esc(t("game.modes.summary", { mode: name(game.mode) }))}</summary>
+      <fieldset class="gm-modes" aria-label="${esc(t("game.modes.legend"))}">
+      ${M.MODES.map(option).join("")}
+      ${[t("game.mode.rule"), t("game.mode.fixed")].map((n) => `<p class="muted">${esc(n)}</p>`).join("")}</fieldset></details>`;
   }
 
   function wireHead() {
@@ -328,16 +439,56 @@ export function install(app) {
       w, g: data, storageOk: canStore(), from: game.day + (now().over ? 1 : 0), canShare: typeof navigator.share === "function",
       onCopy: async () => app.ui.toast(t((await copyText(albumText())) ? "game.album.copied" : "game.copyFailed")),
       onShare: () => navigator.share({ text: albumText() }).catch(() => {}),
-      onImage: async () => {
-        let ok = false;
-        try {
-          ok = await downloadCanvas(albumCard(v, w), t("game.album.imageName", { product: country().product }));
-        } catch (err) {
-          console.warn(err);
-        }
-        if (!ok) app.ui.toast(t("share.failed"));
-      },
+      onImage: (e) => downloadCard(e.currentTarget, () => albumCard(v, w), t("game.album.imageName", { product: country().product })),
     });
+  }
+
+  // The request tab: its module and data load the first time it opens (about 200 ms, once a page). The controller is
+  // for the hex game's day (worked out on every opening): a page left open past midnight gets the new day's request
+  // with the new day's hex.
+  function renderRequestTab() {
+    if (request && request.day !== game.day) {
+      request.leave();
+      request = null;
+    }
+    dock.innerHTML = head() + panel(request ? "" : `<p class="gm-loading muted">${esc(t("game.req.loading"))}</p>`);
+    wireHead();
+    if (request) {
+      request.render(dock.querySelector("#gm-panel"));
+      request.enter();
+      return;
+    }
+    requestLoad ||= import("./requestsPanel.js").then(async (m) => ({ m, g: await m.loadRequests(app, w) }));
+    requestLoad
+      .then(({ m, g }) => {
+        if (!game) return; // the game was closed meanwhile: the next opening builds it
+        request ||= m.requestTab(app, g, { isLand, placeOf, saved: () => (saved = { ...saved, ...loadSaved() }), store, shareUrl }, game.day);
+        if (tab === "request" && dock) render();
+        app.requestDraw();
+      })
+      .catch((err) => {
+        console.warn(err);
+        requestLoad = null;
+        if (tab === "request" && dock) dock.querySelector("#gm-panel").innerHTML = `<p class="gm-loading muted">${esc(t("game.req.unavailable"))}</p>`;
+      });
+  }
+
+  // Draws a card and saves it as a PNG, with `button` disabled meanwhile (drawing and encoding can take a second or
+  // two, and a second click would save a second file); says so when the browser cannot.
+  async function downloadCard(button, draw, fileName) {
+    if (button.disabled) return;
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    await new Promise((r) => setTimeout(r, 30)); // let the disabled button paint before the card is drawn
+    let ok = false;
+    try {
+      ok = await downloadCanvas(draw(), fileName);
+    } catch (err) {
+      console.warn(err);
+    }
+    button.disabled = false;
+    button.removeAttribute("aria-busy");
+    if (!ok) app.ui.toast(t("share.failed"));
   }
 
   // After a win: the day's province, new in the album or already there.
@@ -348,7 +499,13 @@ export function install(app) {
     return `<p class="gm-album-line">${esc(line)} <button type="button" class="btn gm-album">${esc(t("game.album.open"))}</button></p>`;
   }
 
-  const text = (s) => P.shareText({ day: game.day, kms: s.kms, won: s.won, clues: s.clues, url: shareUrl() });
+  const text = (s) => P.shareText({ day: game.day, kms: s.kms, won: s.won, clues: s.clues, mode: game.mode, url: shareUrl() });
+
+  // On the win that reaches a mode's wins.
+  function unlockLine() {
+    const id = M.justUnlocked(saved.stats, game.day);
+    return id ? `<p class="gm-unlock">${esc(t("game.mode.unlocked", { mode: t(`game.mode.${id}`) }))}</p>` : "";
+  }
 
   function end(s) {
     const st = saved.stats || P.NO_STATS;
@@ -357,11 +514,14 @@ export function install(app) {
       <p class="gm-verdict">${esc(s.won ? t("game.won", { km: t("game.km", { n: int(s.best) }) }) : t("game.lost"))}</p>
       <p class="gm-answer">${esc(t("game.answer", { place: placeOf(game.cell) }))}</p>
       ${s.won ? albumLine() : ""}
+      ${unlockLine()}
       <p>${esc(t("game.result", { points, tries: s.kms.length, max: P.MAX_GUESSES, clues: s.clues, cluesMax: P.CLUES.length }))}</p>
       <p class="muted">${esc(t("game.stats", { played: st.played, won: st.won, streak: P.currentStreak(st, game.day), best: st.best }))}</p>
       <pre class="gm-share">${esc(text(s))}</pre>
+      <p class="gm-bands muted">${esc(P.bandsLegend())}</p>
       <div class="gm-buttons"><button type="button" class="btn gm-copy">${esc(t("game.copy"))}</button>
-        ${typeof navigator.share === "function" ? `<button type="button" class="btn gm-native">${esc(t("game.share"))}</button>` : ""}</div>
+        ${typeof navigator.share === "function" ? `<button type="button" class="btn gm-native">${esc(t("game.share"))}</button>` : ""}
+        <button type="button" class="btn gm-image">${esc(t("game.image"))}</button></div>
       <p class="muted">${esc(t("game.next"))}</p></section>`;
   }
 }

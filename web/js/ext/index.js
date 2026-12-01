@@ -11,10 +11,12 @@
 // explore/: the fog of war "España por descubrir", for a country whose page settings have `explore`.
 // embalses/: the reservoirs week by week, for a country whose data has embalses.json.
 // aire/: air pollution at the measuring stations (NO2, PM2.5, ozone days), for a country whose data has aire.json.
+// chimeneas/: the releases to air each industrial complex declared to PRTR-España, for a country whose data has chimeneas.json.
 // covid/: COVID-19 cases, admissions and deaths by province week by week, for a country whose data has covid.json.
 // transit/: the lens of hours to Madrid by train, its track and its stations, for a country whose data has transit.json.
 // traffic/: the road traffic and heavy vehicle lenses and their roads, for a country whose data has traffic.json.
 // timeline/: who of the great people was alive in a year, for a country whose data has personajes.json.
+// batallas/: the battles and sieges by decade or century, for a country whose data has batallas.json.
 // proyecciones/: INE's population projections by province and year, for a country whose data has proyecciones.json.
 // novedades/: what changed in the data, for a country whose data has novedades.json.
 // compare/: the comparative legend (the hovered hex, the country's figure, by resident, a province), for a country whose
@@ -23,11 +25,18 @@
 // trabajo/: registered unemployment and affiliations month by month, for a country whose data has trabajo.json.
 // elecciones/: the general elections one at a time, for a country whose data has elecciones.json.
 // avisos/: AEMET's orange and red warnings by zone and year, for a country whose data has avisos.json.
+// mudarte/: «¿Dónde te mudarías?», the urban areas ordered by the visitor's criteria, for a country whose data has mudarte.json.
+// apellidos/: the surnames by province and the search for yours, for a country whose data has apellidos.json.
+// tuberias/: the gas and oil pipelines, LNG terminals and gas connections switch, for a country whose data has tuberias.json.
+// railHistory/: the railway network year by year and when the railway arrived, for a country whose data has tren_historia.json.
+// incendios/: the big wildfires day by day as the VIIRS satellites saw them, for a country whose data has incendios_dia.json.
+// rutas/: the driving-time lens and the panel "De A a B en coche", for a country whose data has rutas.json (after
+//   transit/, whose lens it follows in the picker).
 const MODULES = ["./cityView/index.js", "./advisors/index.js", "./layers/index.js", "./lang/index.js", "./game/index.js", "./fiestas/index.js",
-  "./sun/index.js", "./clima/index.js", "./explore/index.js", "./embalses/index.js", "./covid/index.js", "./aire/index.js", "./transit/index.js", "./traffic/index.js",
-  "./timeline/index.js",
+  "./sun/index.js", "./clima/index.js", "./explore/index.js", "./embalses/index.js", "./covid/index.js", "./aire/index.js", "./chimeneas/index.js", "./transit/index.js", "./traffic/index.js",
+  "./timeline/index.js", "./batallas/index.js",
   "./migration/index.js", "./proyecciones/index.js", "./novedades/index.js", "./compare/index.js", "./trabajo/index.js", "./elecciones/index.js",
-  "./avisos/index.js"];
+  "./avisos/index.js", "./mudarte/index.js", "./apellidos/index.js", "./tuberias/index.js", "./railHistory/index.js", "./incendios/index.js", "./rutas/index.js"];
 
 export async function installExtensions(app, list = MODULES) {
   const loads = list.map((spec) => import(spec).then((m) => ({ m }), (err) => ({ err })));

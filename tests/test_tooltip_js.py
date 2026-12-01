@@ -1,6 +1,6 @@
 """The hex tooltip (web/js/ui/tooltip.js) on a stub document and a two-hex world: a lens's own lines (lens.tip(i), a
 string or a list), the names a lens lists for a hex (less its `sited` ones while a resource site of the hex shows) and
-the click hint a lens can put in place of "Click to open <province>". Run with node; skipped without it."""
+the click hint a lens can put in place of "Click to open <province>", and of "Click to open the city" with click_city. Run with node; skipped without it."""
 
 import json
 import shutil
@@ -17,7 +17,7 @@ globalThis.document = { getElementById: () => box };
 globalThis.window = { innerWidth: 1200, innerHeight: 800 };
 const { setCountry } = await import('./web/js/app/country.js');
 setCountry({ country: { id: 'es', lang: 'es', locale: 'es-ES' } }, null);
-const { showCellTooltip } = await import('./web/js/ui/tooltip.js');
+const { showCellTooltip, showCityTooltip } = await import('./web/js/ui/tooltip.js');
 const out = (x) => console.log(JSON.stringify(x));
 const w = {
   raw: { elev: [12, 640], owner: [-1, 0], county: [-1, 0], counties: [{ name: 'Burgos' }], states: [{ name: 'Burgos' }] },
@@ -68,6 +68,21 @@ class CellTooltipTest(unittest.TestCase):
         got = run("out([lines(lens({})).at(-1), lines(lens({ click_hint: 'Haz clic para fijar <su> diagrama' })).at(-1)]);")
         self.assertIn("Burgos", got[0])
         self.assertEqual(got[1], '<span class="muted">Haz clic para fijar &lt;su&gt; diagrama</span>')
+
+    def test_click_city_puts_the_hint_on_cities_too(self):
+        got = run("""
+            const city = { name: 'Burgos', full: 'Burgos', population: 170000 };
+            w.cityByCell.set(1, city);
+            const hint = 'Toca para llevar aquí la llegada';
+            const label = (l) => { showCityTooltip(0, 0, city, l); return box.innerHTML.split('<br>').at(-1); };
+            out([lines(lens({ click_hint: hint })).at(-1), lines(lens({ click_hint: hint, click_city: true })).at(-1),
+                 label(null), label(lens({ click_hint: hint })), label(lens({ click_hint: hint, click_city: true }))]);
+        """)
+        opens, takes, l_none, l_hint, l_city = got
+        self.assertNotIn("Toca", opens)  # without click_city a city still opens
+        self.assertEqual(takes, '<span class="muted">Toca para llevar aquí la llegada</span>')
+        self.assertEqual(l_none, l_hint)
+        self.assertEqual(l_city, '<span class="muted">Toca para llevar aquí la llegada</span>')
 
 
 if __name__ == "__main__":

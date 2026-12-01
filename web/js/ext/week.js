@@ -8,13 +8,13 @@
 //   weekKey(key, i, dates)                   the week a key on the slider moves to (arrows, PageUp/PageDown, Home/End)
 //   weekPainter(paint)                       the map repaint while the slider drags: one per frame, at most every
 //                                            PAINT_GAP_MS, and a last one on `change`
-//   weekPlayer({ms, sync})                   a play button's stepper: any input stops it, and it never starts alone
 //   weekControls(labels, dates), bindWeekControls(host, …), syncWeekControls(host, …)   the slider, ◀ ▶, the year
-//                                            select and the play button
+//                                            select and the play control (playback.js; the panel drives its player)
 //   weekHash(app).page({get, set})           the URL key `semana`, one per app, shared by the panels that show a week:
 //                                            the first page with a week writes it, and every page reads a link's value
 //                                            (each decides from the link's lens whether it is its own)
 import { esc } from "../format.js";
+import { bindPlayControl, playControl } from "./playback.js";
 
 export const PAINT_GAP_MS = 120; // while the slider drags, the map repaints at most this often
 export const HASH_KEY = "semana";
@@ -112,50 +112,7 @@ export function weekPainter(paint, gap = PAINT_GAP_MS) {
   };
 }
 
-const INPUTS = ["pointerdown", "keydown", "wheel"];
-
-/** A play button's stepper. start({next, last, ready}) steps: next() is the week to show, or null to stop; step(i)
- *  shows it; after it the stepper waits `ms`, unless last() says that was the last step. `ready` (a promise) delays the
- *  first step. Any pointer, key or wheel input outside a [data-play] element stops it; sync(on) follows the state. */
-export function weekPlayer({ ms, step, sync = () => {} }) {
-  let play = null;
-  const onInput = (e) => {
-    if (e.target?.closest?.("[data-play]")) return;
-    stop();
-  };
-  function stop() {
-    if (!play) return;
-    clearTimeout(play.timer);
-    play = null;
-    for (const ev of INPUTS) removeEventListener(ev, onInput, { capture: true });
-    sync(false);
-  }
-  function start({ next, last = () => false, ready = Promise.resolve() }) {
-    stop();
-    const me = { timer: 0 };
-    const tick = () => {
-      if (play !== me) return;
-      const i = next();
-      if (i == null) return stop();
-      step(i);
-      if (last(i)) return stop();
-      me.timer = setTimeout(tick, ms);
-    };
-    play = me;
-    for (const ev of INPUTS) addEventListener(ev, onInput, { capture: true });
-    ready.then(tick);
-    sync(true);
-  }
-  return {
-    start,
-    stop,
-    get on() {
-      return !!play;
-    },
-  };
-}
-
-/** The slider, the ◀ ▶ steps, the year select and the play button, as HTML. labels: {slider, prev, next, year,
+/** The slider, the ◀ ▶ steps, the year select and the play control, as HTML. labels: {slider, prev, next, year,
  *  playTitle}; `extra` goes at the end of the steps row. */
 export function weekControls(labels, dates, extra = "") {
   const first = yearOf(dates, 0), last = yearOf(dates, dates.length - 1);
@@ -166,7 +123,7 @@ export function weekControls(labels, dates, extra = "") {
           <button type="button" class="icon-btn" data-step="-1" aria-label="${esc(labels.prev)}" title="${esc(labels.prev)}">◀</button>
           <button type="button" class="icon-btn" data-step="1" aria-label="${esc(labels.next)}" title="${esc(labels.next)}">▶</button>
           <label class="wk-year"><span class="sr-only">${esc(labels.year)}</span><select data-year aria-label="${esc(labels.year)}">${years}</select></label>
-          <button type="button" class="wk-btn" data-play aria-pressed="false" title="${esc(labels.playTitle)}"></button>${extra}
+          ${playControl({ cls: "wk-btn", title: labels.playTitle })}${extra}
         </div>`;
 }
 
@@ -185,7 +142,7 @@ export function bindWeekControls(host, { dates, week, setWeek, toggle }) {
   };
   host.querySelectorAll("[data-step]").forEach((b) => (b.onclick = () => setWeek(Math.max(0, Math.min(last, week() + +b.dataset.step)))));
   host.querySelector("[data-year]").onchange = (e) => setWeek(weekOfYear(dates, week(), +e.target.value));
-  host.querySelector("[data-play]").onclick = toggle;
+  bindPlayControl(host, { toggle });
 }
 
 /** Show week i in the controls: the slider's value and spoken text, the year select. */
@@ -194,14 +151,6 @@ export function syncWeekControls(host, i, dates, text) {
   slider.value = String(i);
   slider.setAttribute("aria-valuetext", text);
   host.querySelector("[data-year]").value = dates[i].slice(0, 4);
-}
-
-/** The play button's state and text ("▶ Año a año", "■ Parar"). */
-export function syncPlayButton(host, on, { play, stop }) {
-  const b = host?.querySelector("[data-play]");
-  if (!b) return;
-  b.setAttribute("aria-pressed", String(on));
-  b.textContent = on ? `■ ${stop}` : `▶ ${play}`;
 }
 
 const hashes = new WeakMap();

@@ -10,10 +10,11 @@
 //     alive; on phones, where the dock is a sheet over the legend, the panel carries the colour key of the lens on
 //     (lensPanel.panelKey: the count's ramp, or the swatches of the trades that lead some hex that year, the legend's
 //     hide_empty rule)
+//   a link to the battles of the year's decade (ext/batallas), on a map that has them
 //   URL hash: #lens=great_people_year&anio=1000, signed as people write years (anio=-201 = 201 BC, no year 0);
 //     no anio (or one that is not a year) = the download year
-//   overlay "timeline-dots": while the hexes are too small to read, a dot on each hex with someone alive, in its lens
-//     colour and bigger with more people, so a year with a few dozen people still shows where they are
+//   overlay "timeline-dots" (dots.js): while the hexes are too small to read, a dot on each hex with someone alive, in
+//     its lens colour and bigger with more people, so a year with a few dozen people still shows where they are
 // personajes.json is loaded the first time the timeline opens; the year rules live in lifespan.js. A year change
 // repaints with refreshLens() only (A18 and A26 stay intact); play adds no history entries.
 import { country } from "../../app/country.js";
@@ -22,19 +23,21 @@ import { lang, t } from "../../i18n.js";
 import { esc, int } from "../../format.js";
 import { namesFrom } from "../../ui/lenses.js";
 import { flyToCells } from "../../app/flyToCells.js";
+import { bindPlayControl, player as makePlayer, playControl, syncPlayControl } from "../playback.js";
 import * as L from "./lifespan.js";
+import { dotsOverlay } from "./dots.js";
 
 const COUNT = "great_people_year";
 const KIND = "great_people_year_kind";
 const MODE = "timeline";
 const HASH_KEY = "anio";
 const FILE = "personajes";
-const TICK_MS = { 10: 400, 100: 1000 }; // play: one step per tick
+const BATTLES = "batallas"; // the battles lens (ext/batallas), linked from the panel
+const TICK_MS = { 10: 400, 100: 1000 }; // play: one step per tick at ×1 (playback.js divides it by the speed)
 const PLAY_FROM = 10; // play from the end starts again at the first decade with this many people alive
 const PAGE = 100; // PageUp / PageDown on the slider
 const TOP = 10; // "the most famous" list
 const FLY_SCALE = 2.4; // css px per km at most when a person's hex flies into view
-const DOT = { min: 3, per: 1.2, max: 9 }; // dot radius in css px: min + per × log2(people), at most max
 
 export function install(app) {
   const base = app.lensById.get("great_people"), baseKind = app.lensById.get("great_people_kind");
@@ -56,7 +59,6 @@ export function install(app) {
   let year = null; // the year on screen (null until the data is in)
   let committed = null; // the year in the URL: changed by a manual change, never by play (null = the download year)
   let step = 10;
-  let playing = false, timer = 0, raf = 0;
   let el = {}, mark = null, token = 0;
 
   // --- words -----------------------------------------------------------------------------------------------------
@@ -82,28 +84,8 @@ export function install(app) {
     if (refresh && ours(app.state.lens)) app.refreshLens();
   }
 
-  // Drawn every frame over the cached map (like the game's guesses), so a year change never repaints the static map
-  // for it; a hex whose dot would be smaller than the hex itself is left to the lens colour.
-  const dots = {
-    id: "timeline-dots", z: 40,
-    draw(ctx, cam) {
-      const g = app.w.grid, s = cam.scale, colors = app.w.colors;
-      if (!ours(app.state.lens) || !colors) return;
-      if (DOT.max <= g.R * s) return; // zoomed in: every hex reads by itself
-      const hw = cam.w / 2 / s + DOT.max / s, hh = cam.h / 2 / s + DOT.max / s;
-      ctx.lineWidth = 1 / s;
-      ctx.strokeStyle = "rgba(12,9,20,.9)";
-      for (const [c, n] of lived) {
-        const r = Math.min(DOT.max, DOT.min + DOT.per * Math.log2(n)), x = g.cx(c), y = g.cy(c);
-        if (r <= g.R * s || Math.abs(x - cam.x) > hw || Math.abs(y - cam.y) > hh) continue;
-        ctx.beginPath();
-        ctx.arc(x, y, r / s, 0, 2 * Math.PI);
-        ctx.fillStyle = colors[c];
-        ctx.fill();
-        ctx.stroke();
-      }
-    },
-  };
+  // Over the cached map, while the hexes are too small to read (dots.js).
+  const dots = dotsOverlay(app, { id: "timeline-dots", z: 40, active: () => ours(app.state.lens), cells: () => lived });
   let offDots = null;
 
   const fromHash = () => { const l = app.lensById.get(app.hash.value("lens")); return ours(l) ? l : null; };
@@ -118,14 +100,12 @@ export function install(app) {
     mode: MODE, label: t("timeline.lens.name"),
     open(dock) {
       message(dock, "timeline.loading");
-      document.addEventListener("visibilitychange", onVisibility);
       offDots = app.registerOverlay(dots);
       load(++token);
     },
     close() {
       token++;
       stop();
-      document.removeEventListener("visibilitychange", onVisibility);
       offDots?.();
       offDots = null;
       if (mark && app.state.highlight === mark) app.setHighlight(null);
@@ -194,36 +174,27 @@ export function install(app) {
   });
 
   // --- play ------------------------------------------------------------------------------------------------------
+  // Input on the map does not stop it (a reader pans to follow the people); the panel's own controls do. The end and a
+  // hidden tab pause it and put the year in the URL, as the toggle does; the first step comes after a wait, as the
+  // year shown is the first.
+  const player = makePlayer({
+    ms: () => TICK_MS[step], stopOnInput: false,
+    step: (y) => setYear(y),
+    settle: () => setYear(year, true),
+    sync: () => render(),
+  });
   function play() {
-    if (playing || !doc) return;
-    playing = true;
+    if (player.on || !doc) return;
     if (year >= span.max) setYear(playStart);
-    afterFrames();
-    render();
+    let first = true;
+    player.start({
+      next: () => (first ? ((first = false), year) : L.next(year, step, span.min, span.max)),
+      last: (y) => y >= span.max,
+    });
   }
-  function stop() {
-    if (!playing) return false;
-    playing = false;
-    clearTimeout(timer);
-    cancelAnimationFrame(raf);
-    render();
-    return true;
-  }
+  const stop = player.stop;
   function pause() {
     if (stop()) setYear(year, true);
-  }
-  // Never queue a tick before the last frame is on screen: two animation frames after the repaint, then the wait.
-  function afterFrames() {
-    raf = requestAnimationFrame(() => (raf = requestAnimationFrame(() => (timer = setTimeout(tick, TICK_MS[step])))));
-  }
-  function tick() {
-    if (!playing) return;
-    setYear(L.next(year, step, span.min, span.max));
-    if (year >= span.max) pause();
-    else afterFrames();
-  }
-  function onVisibility() {
-    if (document.hidden) pause();
   }
 
   // --- a person on the map ---------------------------------------------------------------------------------------
@@ -253,8 +224,8 @@ export function install(app) {
       <input type="range" class="tl-slider" min="${span.min}" max="${span.max}" step="1" aria-label="${esc(t("timeline.year"))}">
       <div class="tl-controls">
         ${btn("tl-prev", "", "‹")}
-        <button type="button" class="tl-btn tl-play" aria-pressed="false"></button>
         ${btn("tl-next", "", "›")}
+        ${playControl({ cls: "tl-btn" })}
         <span class="tl-seg" role="group" aria-label="${esc(t("timeline.step"))}">
           <button type="button" class="tl-btn" data-step="10">${esc(t("timeline.step.decade"))}</button><button type="button" class="tl-btn" data-step="100">${esc(t("timeline.step.century"))}</button></span>
       </div>
@@ -262,6 +233,7 @@ export function install(app) {
         <button type="button" class="tl-btn" data-lens="${COUNT}">${esc(t("timeline.view.count"))}</button><button type="button" class="tl-btn" data-lens="${KIND}">${esc(t("timeline.view.kind"))}</button></div>
       ${panelKey()}
       <p class="tl-sum"></p>
+      <p class="tl-note tl-battles" hidden><a data-battles href="#"></a></p>
       <h3 class="tl-h3">${esc(t("timeline.famous"))}</h3>
       <ol class="dk-list tl-famous"></ol>
       <p class="tl-note muted">${esc(t("timeline.caption"))}</p>
@@ -269,7 +241,8 @@ export function install(app) {
       <p class="tl-note muted">${esc(t("timeline.leftOut", { n: out, count: int(out), birth: int(left.no_birth), death: int(left.no_death), bad: int(left.inconsistent) }))}</p>`;
     const q = (s) => dock.querySelector(s);
     el = { title: q(".lens-panel-head h2"), y: q(".tl-y"), c: q(".tl-c"), now: q(".tl-now"), svg: q(".tl-strip svg"), slider: q(".tl-slider"),
-      prev: q(".tl-prev"), next: q(".tl-next"), play: q(".tl-play"), sum: q(".tl-sum"), famousHead: q(".tl-h3"), famous: q(".tl-famous") };
+      prev: q(".tl-prev"), next: q(".tl-next"), sum: q(".tl-sum"), famousHead: q(".tl-h3"), famous: q(".tl-famous"),
+      battles: q("[data-battles]"), battlesP: q(".tl-battles") };
     el.slider.oninput = () => { stop(); setYear(+el.slider.value); };
     el.slider.onchange = () => setYear(+el.slider.value, true);
     el.slider.onkeydown = (e) => {
@@ -287,7 +260,7 @@ export function install(app) {
     };
     el.prev.onclick = () => { stop(); setYear(L.prev(year, step, span.min, span.max), true); };
     el.next.onclick = () => { stop(); setYear(L.next(year, step, span.min, span.max), true); };
-    el.play.onclick = () => (playing ? pause() : play());
+    bindPlayControl(dock, { toggle: () => (player.on ? pause() : play()) });
     dock.querySelectorAll("[data-step]").forEach((b) => (b.onclick = () => { step = +b.dataset.step; render(); }));
     dock.querySelectorAll("[data-lens]").forEach((b) => (b.onclick = () => app.setLens(b.dataset.lens)));
     el.famous.onclick = (e) => {
@@ -324,13 +297,18 @@ export function install(app) {
     el.next.title = nextLabel;
     el.prev.disabled = year <= span.min;
     el.next.disabled = year >= span.max;
-    el.play.setAttribute("aria-pressed", String(playing));
-    el.play.innerHTML = `<span aria-hidden="true">${playing ? "❚❚" : "▶"}</span> ${esc(playing ? t("timeline.pause") : t("timeline.play"))}`;
+    syncPlayControl(dock, player.on, t("timeline.play"));
     dock.querySelectorAll("[data-step]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.step === step)));
     updateView();
-    el.sum.setAttribute("aria-live", playing ? "off" : "polite");
+    el.sum.setAttribute("aria-live", player.on ? "off" : "polite");
     el.sum.textContent = t("timeline.summary", { n: alive, count: int(alive), year: y, total: int(P.dated) })
       + (approx ? " " + t("timeline.approx", { n: approx, count: int(approx) }) : "");
+    // The battles of the year's decade (ext/batallas), on a map that has them.
+    el.battlesP.hidden = !app.lensById.has(BATTLES);
+    if (app.lensById.has(BATTLES)) {
+      el.battles.textContent = t("timeline.battles");
+      el.battles.setAttribute("href", `#lens=${BATTLES}&batallas_anio=${L.urlYear(year)}&batallas_paso=10`);
+    }
     const famous = L.famous(P, year, TOP);
     el.famousHead.hidden = !famous.length; // a year with nobody alive: the summary says so, no heading over nothing
     el.famous.innerHTML = famous.map((k) => {

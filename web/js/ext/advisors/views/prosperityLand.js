@@ -74,4 +74,5 @@ export async function mountLand(ctx) {
   body.insertAdjacentHTML("beforeend", sourcesHtml(data, ["catastro_municipios", "mivau_precio_suelo"], [
     t("adv.pros.land.c1"), t("adv.pros.land.c2"),
   ]));
+  body.querySelector(".adv-sources")?.classList.add("wrap-vintage"); // a long vintage (advisors.css)
 }

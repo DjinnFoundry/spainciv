@@ -12,7 +12,6 @@ export default {
   "elecciones.prev": "Previous election",
   "elecciones.next": "Next election",
   "elecciones.play": "One by one",
-  "elecciones.stop": "Stop",
   "elecciones.playTitle": "Steps through the elections one by one to the latest",
   "elecciones.official": "official data",
   "elecciones.unofficial": "the Ministry's count data, not official",

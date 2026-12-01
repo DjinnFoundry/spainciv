@@ -4,6 +4,7 @@ level in the URL, the tooltip in both languages, and a switch that only refreshe
 without it."""
 
 import json
+import re
 import shutil
 import subprocess
 import unittest
@@ -142,10 +143,37 @@ class PanelTest(unittest.TestCase):
     def test_a_link_with_year_phenomenon_and_level(self):
         doc = json.loads(AVISOS.read_text())
         year = doc["years"][0]
-        got = self.open(f"#lens=avisos&avisos_anio={year}&fenomeno=lluvias&nivel=rojo")
+        got = self.open(f"#lens=avisos&avisos_anio={year}&fenomeno=lluvias&nivel=rojo",
+                        "var res = els.get('[data-bars]').innerHTML.match(/<li [^>]*>\\s*<span class=\"wk-name\">[^<]*/g);")
+        # the bars are rows to read, not buttons; the year shown is marked for the eye and for a screen reader
+        current = [r for r in got["res"] if 'aria-current="true"' in r]
+        self.assertEqual(len(current), 1)
+        self.assertIn(f'<span class="wk-name">{year}', current[0])
+        self.assertTrue(all(r.startswith('<li class="wk-row wk-fixed') for r in got["res"]))
         self.assertEqual(got["keys"], {"avisos_anio": str(year) if year != doc["default_year"] else None,
                                        "fenomeno": "lluvias", "nivel": "rojo"})
         self.assertIn("en rojo", got["sum"])
+
+    def test_the_panel_uses_only_classes_the_stylesheet_has(self):
+        # week.js renamed the reservoirs' em-* classes to wk-* (A75) and this panel kept the old names: it lost its style.
+        got = self.open("#lens=avisos", "var res = [app.dockEl.innerHTML, els.get('[data-bars]').innerHTML, els.get('[data-zones]').innerHTML];")
+        css = (ROOT / "web/css/style.css").read_text()
+        for html in got["res"]:
+            for cls in {c for attr in re.findall(r'class="([^"$]*)"', html) for c in attr.split()}:
+                with self.subTest(cls=cls):
+                    self.assertRegex(css, rf"\.{re.escape(cls)}\b")
+
+    def test_back_to_a_link_without_the_lens_or_its_keys_leaves_the_mode_alone(self):
+        # Back and Forward set every key again, a missing one to null: that must not open the panel over the game.
+        got = self.open("#juego=1", """
+            for (const k of ['avisos_anio', 'fenomeno', 'nivel']) app.keys.get(k).set(null);
+            for (let i = 0; i < 5; i++) await tick();
+            var res = [app.mode, app.state.lens?.id ?? null];""")
+        self.assertEqual(got["res"], [None, None])
+
+    def test_a_key_without_the_lens_still_opens_the_panel(self):
+        got = self.open("#fenomeno=lluvias")
+        self.assertEqual((got["mode"], got["lens"], got["keys"]["fenomeno"]), ("avisos", "avisos", "lluvias"))
 
     def test_a_link_to_a_year_the_file_lacks_opens_the_default_year(self):
         doc = json.loads(AVISOS.read_text())
@@ -184,6 +212,27 @@ class PanelTest(unittest.TestCase):
             self.assertIn(f"{z['name']} ({words[0]} {z['code']})", got["res"])
             self.assertIn(f"{y}: ", got["res"])
             self.assertIn(words[1], got["res"])
+
+    def test_play_steps_the_years_and_stopping_writes_the_year(self):
+        doc = json.loads(AVISOS.read_text())
+        first = doc["years"][0]
+        got = self.open(f"#lens=avisos&avisos_anio={first}", """
+            const on = {};
+            globalThis.addEventListener = (type, f) => (on[type] = f); globalThis.removeEventListener = (type) => delete on[type];
+            const P = await import('./web/js/ext/playback.js');
+            els.get('[data-play]').onclick(); await tick(); await tick();
+            const before = hashUpdates;
+            on.pointerdown({ target: { closest: (s) => (s === '[data-playback]' ? {} : null) } });
+            els.get('.pb-speed').onclick({ target: { closest: (s) => (s === '[data-speed]' ? { dataset: { speed: '4' } } : null) } });
+            const kept = { playing: els.get('[data-play]').attrs['aria-pressed'], text: els.get('[data-play]').innerHTML, speed: P.speed(),
+                           writes: hashUpdates - before };
+            on.keydown({ target: { closest: () => null } });
+            var res = { kept, stopped: els.get('[data-play]').attrs['aria-pressed'], writes: hashUpdates - before,
+                        year: app.keys.get('avisos_anio').get() };""")
+        self.assertEqual(got["res"]["kept"], {"playing": "true", "text": '<span aria-hidden="true">❚❚</span> Pausa', "speed": 4,
+                                              "writes": 0})
+        self.assertEqual((got["res"]["stopped"], got["res"]["writes"]), ("false", 1))
+        self.assertEqual(got["res"]["year"], str(doc["years"][1]))  # play starts with the year after the one shown
 
     def test_a_top_zone_click_flies_there(self):
         got = self.open("#lens=avisos", """

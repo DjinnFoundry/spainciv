@@ -6,6 +6,7 @@ import { createTable } from "../core/table.js";
 import { section, tiles, segmented, lensButton, sourcesHtml, topBy, frameBtn } from "../core/view.js";
 import { LAND_KEYS, LAND_LABEL, LAND_COLOR, rowsHighlight } from "../core/data.js";
 import { t } from "../../../i18n.js";
+import { mountZoning } from "./landZoning.js";
 
 const SHORT = { forest: "adv.landShort.forest", crop: "adv.landShort.crop", pasture: "adv.landShort.pasture", grass: "adv.landShort.grass",
   shrub: "adv.landShort.shrub", wetland: "adv.landShort.wetland", developed: "adv.landShort.developed" };
@@ -154,6 +155,7 @@ export function mount(ctx) {
     });
   }
   drawShape();
+  mountZoning(ctx); // Spain's town-plan land classes, where clasificacion_suelo.json exists
 
   // --- who works the land ---------------------------------------------------------------------------------------
   const food = app.data.nation.yields?.find((y) => y.key === "food");

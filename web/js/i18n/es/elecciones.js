@@ -12,7 +12,6 @@ export default {
   "elecciones.prev": "Elección anterior",
   "elecciones.next": "Elección siguiente",
   "elecciones.play": "Una a una",
-  "elecciones.stop": "Parar",
   "elecciones.playTitle": "Pasa por las elecciones una a una hasta la última",
   "elecciones.official": "datos oficiales",
   "elecciones.unofficial": "datos del escrutinio del Ministerio, no oficiales",

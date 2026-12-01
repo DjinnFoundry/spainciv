@@ -19,7 +19,8 @@ import { flyToCells } from "../../app/flyToCells.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
 import { esc, fixed, int } from "../../format.js";
-import { bindWeekControls, parseWeek, isoDay, syncPlayButton, syncWeekControls, weekControls, weekHash, weekPainter, weekPlayer } from "../week.js";
+import { bindWeekControls, parseWeek, isoDay, syncWeekControls, weekControls, weekHash, weekPainter } from "../week.js";
+import { player as makePlayer, syncPlayControl } from "../playback.js";
 import * as S from "./series.js";
 
 const FILE = "covid";
@@ -189,10 +190,10 @@ export function install(app) {
   });
 
   // --- week by week -----------------------------------------------------------------------------------------------
-  // From the week shown to the measure's last, PLAY_MS a step (from the first when it is there or past it); any input
-  // stops it.
-  const player = weekPlayer({ ms: PLAY_MS, step: (k) => setWeek(k, { keepPlay: true }), sync: (on) => syncPlay(on) });
-  const syncPlay = (on = player.on) => syncPlayButton(dock, on, { play: t("covid.play"), stop: t("covid.stop") });
+  // From the week shown to the measure's last, PLAY_MS a step at ×1 (playback.js; from the first when it is there or
+  // past it); any input outside the control stops it.
+  const player = makePlayer({ ms: PLAY_MS, step: (k) => setWeek(k, { keepPlay: true }), sync: (on) => syncPlay(on) });
+  const syncPlay = (on = player.on) => syncPlayControl(dock, on, t("covid.play"));
   function toggle() {
     if (player.on) return player.stop();
     const end = lastOf(measure);

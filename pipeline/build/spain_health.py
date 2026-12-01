@@ -67,11 +67,11 @@ def routes_index(rows: list[list]) -> dict[tuple, tuple | None]:
 
 
 def municipal_best(munis: hp.Municipalities, places: list[tuple], routes: dict, k: int,
-                   geocoded: dict) -> dict[str, hp.Best]:
-    """{code: health_places.Best} for every municipality; raises MissingRoutes when the cache lacks a pair or a
-    toponym the rules need."""
+                   geocoded: dict, codes: list[str] | None = None) -> dict[str, hp.Best]:
+    """{code: health_places.Best} for every municipality (or those of `codes`); raises MissingRoutes when the cache
+    lacks a pair or a toponym the rules need."""
     out, missing = {}, 0
-    for code in munis.codes:
+    for code in munis.codes if codes is None else codes:
         best = hp.route_from(code, munis, places, routes, k, geocoded)
         missing += len(best.missing) + bool(best.geocode)
         out[code] = best
@@ -83,6 +83,19 @@ def municipal_best(munis: hp.Municipalities, places: list[tuple], routes: dict, 
 
 def minutes(seconds: float) -> int:
     return round(seconds / 60)
+
+
+def best_minutes(best: dict[str, hp.Best]) -> dict[str, int | None]:
+    """{code: whole minutes of its best route, None without one}."""
+    return {c: minutes(b.route[0]) if b.route else None for c, b in best.items()}
+
+
+def municipal_minutes(munis: hp.Municipalities, d: "Destinations", codes: list[str] | None = None
+                      ) -> dict[str, int | None]:
+    """Minutes by car from each municipality's capital (or those of `codes`) to its nearest public general hospital,
+    as the Hospital lens counts them (the ¿Dónde te mudarías? panel takes them for its areas)."""
+    h_sites, _ = hp.sites(d.hospitals)
+    return best_minutes(municipal_best(munis, h_sites, d.routes, hp.K_HOSPITAL, d.geocoded, codes))
 
 
 def tidy(name: str) -> str:
@@ -239,7 +252,7 @@ def assemble(geoids: list[str], weights: list, munis: hp.Municipalities, pops: d
     h_names = site_names(hospitals, h_at, lambda h: hospital_name(h, munis.name))
     p_names = site_names(points, p_at, lambda p: point_name(p, munis.name))
 
-    hosp_min = {c: (minutes(b[0]) if b else None) for c, b in hb.items()}
+    hosp_min = best_minutes(hb_full)
     hosp_label = {c: b[2] for c, b in hb.items() if b}
     urg_min, urg_label, urg_best = {}, {}, {}
     for c in munis.codes:

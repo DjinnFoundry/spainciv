@@ -3,6 +3,7 @@
   --ink-dim: #b9ab88;
   --gold: #c9a45c;
   --gold-bright: #ecd08e;
+  --reference: #f39b7f; /* the legend's reference tick (a legal limit): apart from the gold of Spain's */
   --panel: rgba(16, 25, 35, 0.98);
   --panel-2: rgba(28, 41, 56, 0.98);
   --line: rgba(201, 164, 92, 0.55);
@@ -236,6 +237,20 @@ kbd {
 .gm-tab { flex: 1; padding: 5px 8px; border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; background: none; color: var(--ink-dim); font: 13px var(--sans); cursor: pointer; }
 .gm-tab[aria-selected="true"] { color: var(--gold-bright); border-color: var(--line); background: var(--panel-2); margin-bottom: -1px; }
 .gm-album-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+/* the advisors' request (ext/game/requestsPanel.js) */
+.gm-req-ask { margin: 4px 0 8px; font-family: var(--serif); font-size: 15px; line-height: 1.4; }
+.gm-req-conds, .gm-req-tries, .gm-req-try ul { list-style: none; margin: 0; padding: 0; }
+.gm-req-cond { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; margin-bottom: 6px; background: var(--panel-2); }
+.gm-req-cond > span:first-child { flex: 1 1 100%; overflow-wrap: anywhere; }
+.gm-req-src { flex: 1 1 0; min-width: 0; font-size: 12px; overflow-wrap: anywhere; }
+.gm-req-lens { flex: none; padding: 2px 8px; font-size: 12px; }
+.gm-req-hint { flex: none; font-size: 12px; font-style: italic; }
+.gm-req-try { padding: 4px 0 6px; border-bottom: 1px solid rgba(201,164,92,.18); }
+.gm-req-try p { margin: 0 0 2px; }
+.gm-req-try li { display: flex; gap: 6px; font-size: 13px; overflow-wrap: anywhere; }
+.gm-req-mark { flex: none; width: 1em; font-weight: bold; }
+.gm-req-ok .gm-req-mark { color: #6fc27a; }
+.gm-req-no .gm-req-mark { color: #e0705f; }
 /* the province album (ext/game/albumPanel.js) */
 .al-title { margin: 0; font-family: var(--serif); font-size: 16px; font-weight: normal; color: var(--gold-bright); }
 .al-counts { margin: 2px 0 8px; color: var(--ink-dim); }
@@ -276,6 +291,11 @@ button.dk-item:hover, .dk-item[aria-current] { background: rgba(90,74,36,.3); }
 .dk-name { font-weight: 600; overflow-wrap: anywhere; }
 .dk-where, .dk-when { font-size: 12px; overflow-wrap: anywhere; }
 .dk-where { color: var(--ink-dim); }
+/* A battle in the battles' panel (ext/batallas): the row flies to its hex, the name opens the article. */
+.bt-row { cursor: pointer; }
+.bt-row:hover { background: rgba(90,74,36,.3); }
+.bt-row a.dk-name, .bt-who a, .tl-battles a { color: var(--gold-bright); }
+.bt-place { padding: 0; background: none; border: none; color: var(--ink); font: inherit; font-size: 12px; text-align: left; cursor: pointer; text-decoration: underline dotted; }
 
 /* ---------- the month strip and the links between month pages (ext/month.js) ---------- */
 .ms-strip { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; margin: 10px 0 8px; }
@@ -503,11 +523,12 @@ body.sn-open #minimap-wrap, body.sn-open .minimap-toggle { display: none; }
 .tl-btn:disabled { opacity: .4; cursor: default; }
 .tl-btn[aria-pressed="true"] { color: var(--gold-bright); border-color: var(--gold); background: rgba(90,74,36,.35); }
 .tl-prev, .tl-next { font-size: 18px; line-height: 1; padding: 2px 8px; }
-.tl-play { min-width: 104px; }
+.tl-controls .pb-toggle { min-width: 104px; }
 .tl-seg { display: inline-flex; }
-.tl-seg .tl-btn { border-radius: 0; }
-.tl-seg .tl-btn:first-child { border-radius: 4px 0 0 4px; }
-.tl-seg .tl-btn:last-child { border-radius: 0 4px 4px 0; margin-left: -1px; }
+.tl-seg .tl-btn, .pb-speed > button { border-radius: 0; }
+.tl-seg .tl-btn:first-child, .pb-speed > button:first-child { border-radius: 4px 0 0 4px; }
+.tl-seg .tl-btn:last-child { margin-left: -1px; }
+.tl-seg .tl-btn:last-child, .pb-speed > button:last-child { border-radius: 0 4px 4px 0; }
 .tl-view { margin: 8px 0 0; }
 .tl-sum { margin: 10px 0 0; }
 .tl-h3 { margin: 12px 0 4px; font-family: var(--serif); font-size: 14px; font-weight: normal; color: var(--gold-bright); }
@@ -701,7 +722,8 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 .lg-cats.filtered .lg-cat:not(.on) { opacity: .45; }
 .lg-cat.on { border-color: var(--gold-bright); color: var(--gold-bright); }
 /* The comparative legend (lensDock.setCompare; ext/compare): ticks over the histogram and ramp at the hovered hex's
-   value and at the country's own figure, the hovered hex's swatch, and the caption lines with the hex/resident switch. */
+   value, at the country's own figure and at a lens's reference (a legal limit), the hovered hex's swatch, and the
+   caption lines with the hex/resident switch. */
 .lg-marks { position: absolute; left: 0; right: 0; top: 2px; bottom: 0; pointer-events: none; }
 .lg-mark { position: absolute; top: 0; bottom: 0; width: 0; margin-left: -.5px; border-left: 1px solid rgba(255,255,255,.9);
   box-shadow: 0 0 2px rgba(0,0,0,.8); }
@@ -709,6 +731,8 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 .lg-mark::after { content: attr(data-label); position: absolute; top: -1px; left: 2px; color: var(--gold-bright); font-size: 9px;
   line-height: 1; letter-spacing: .04em; white-space: nowrap; text-shadow: 0 0 2px #000, 0 0 2px #000; }
 .lg-mark.flip::after { left: auto; right: 3px; }
+.lg-mark.reference { border-left: 1.5px dashed var(--reference); box-shadow: none; }
+.lg-mark.reference::after { color: var(--reference); top: auto; bottom: -1px; }
 /* The hovered hex's tick has a cap above the histogram, so it shows at either end of the scale too. */
 .lg-mark.here::before { content: ""; position: absolute; top: -4px; left: -4.5px; border: 4px solid transparent;
   border-top: 5px solid #fff; border-bottom: 0; filter: drop-shadow(0 0 1px #000); }
@@ -740,6 +764,13 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 .ml-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--ink-dim); transition: left .12s; }
 .ml-row.on .ml-switch { background: #5a4a24; border-color: var(--gold-bright); }
 .ml-row.on .ml-switch::after { left: 14px; background: var(--gold-bright); }
+.ml-note { padding: 0 12px 8px 39px; font-size: 11.5px; line-height: 1.45; color: var(--ink-dim); }
+.ml-note p { margin: 4px 0; }
+.ml-note ul { margin: 4px 0; padding-left: 16px; }
+.ml-note summary { cursor: pointer; color: var(--gold); margin-top: 4px; }
+.ml-note a { color: var(--gold-bright); }
+.ml-key { display: grid; grid-template-columns: 30px 1fr; align-items: center; gap: 2px 6px; margin: 2px 0 4px; }
+.ml-key img { display: block; justify-self: center; }
 /* The details toggle matters beside a docked dashboard (advisors), where the legend is a compact strip at the top
    right of the map instead of a card over the south-east, and on a phone for a lens with touch_details (below). */
 .lg-more { display: none; width: 20px; height: 20px; font-size: 14px; line-height: 1; }
@@ -966,11 +997,126 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 .em-status.em-error { color: #f0a08a; }
 .wk-btn:disabled, .wk-steps .icon-btn:disabled, .wk-year select:disabled { opacity: .45; cursor: default; }
 
-/* the warnings panel (web/js/ext/avisos): finger-sized year arrows and chips on phones */
+/* the play control every panel with a play shares (web/js/ext/playback.js): the toggle and the ×1 ×2 ×4 group */
+.pb { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pb-speed { display: inline-flex; }
+.pb-speed > button + button { margin-left: -1px; }
+.pb-label { font-size: 11px; color: var(--ink-dim); margin-left: 4px; }
+/* on phones the control takes a row of its own, so it never pushes the panel's other buttons onto a broken row */
+@media (max-width: 700px) { .pb { flex-basis: 100%; } .pb button { min-height: 32px; } }
+
+/* the warnings panel (web/js/ext/avisos): the bars are rows to read, not buttons; the year shown has a gold edge;
+   finger-sized year arrows and chips on phones (the play control keeps the 32 px it has in every panel) */
+.wk-row.wk-fixed { cursor: default; border-left: 3px solid transparent; }
+.wk-row.wk-fixed:hover { background: none; }
+.wk-row.wk-fixed[aria-current="true"] { border-left-color: var(--gold); }
+.wk-row.wk-fixed[aria-current="true"] .wk-name { color: var(--gold-bright); }
 @media (max-width: 700px) {
   .av-ctl .icon-btn { width: 40px; height: 40px; }
-  .av-ctl .em-btn, .av-ctl select { min-height: 40px; }
+  .av-ctl .wk-btn:not(.pb *), .av-ctl select { min-height: 40px; }
 }
+
+/* the wildfires day by day (web/js/ext/incendios): the chart's day box and the picked fire in the list */
+.ic-cursor { fill: none; stroke: var(--ink); stroke-width: 1; opacity: .8; }
+.ic-passes { margin: 2px 0 6px; }
+.ic-passes li { padding: 1px 0; }
+.wk-row[aria-pressed="true"] .wk-name { color: var(--gold-bright); }
 
 /* the air lenses' panel (web/js/ext/aire): three pollutant tabs on one row */
 .ai-tabs { grid-template-columns: repeat(3, 1fr); }
+/* The game's modes (ext/game/modes.js) and its result legend */
+.gm-modes-box { margin: 4px 0 8px; }
+.gm-modes-box summary { cursor: pointer; font-family: var(--serif); font-size: 14px; color: var(--gold-bright); }
+.gm-modes { margin: 6px 0 10px; padding: 6px 10px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); }
+.gm-modes p { margin: 4px 0; font-size: 12px; }
+.gm-mode { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; cursor: pointer; }
+.gm-mode input { margin: 3px 0 0; accent-color: var(--gold); flex: none; }
+.gm-mode b { font-weight: normal; color: var(--ink); }
+.gm-mode .muted { display: block; font-size: 12px; }
+.gm-mode.locked { cursor: default; }
+.gm-mode.locked b { color: var(--ink-dim); }
+.gm-mode-badge { display: inline-block; margin: 4px 0 8px; padding: 2px 8px; border: 1px solid var(--gold); border-radius: 10px; font-size: 12px; color: var(--gold-bright); }
+.gm-unlock { color: var(--gold-bright); }
+.gm-bands { margin: -2px 0 8px; font-size: 12px; }
+.gm-mode-note { margin: 4px 0 6px; font-size: 12px; }
+.gm-buttons .btn[aria-busy="true"] { cursor: progress; }
+
+/* ¿Dónde te mudarías? (web/js/ext/mudarte): criteria with direction and importance (the climate's .cl-opt buttons),
+   then the ranking; each row wraps under 400 px so a phone never scrolls sideways */
+.mu-crits, .mu-list, .mu-vals, .mu-rules { list-style: none; margin: 0; padding: 0; }
+.mu-crit {
+  display: grid; grid-template-columns: 7.5em minmax(0, 1fr); grid-template-areas: "name dir" "name ws"; gap: 3px 6px;
+  align-items: center; padding: 4px 0; border-bottom: 1px solid rgba(201,164,92,.14);
+}
+.mu-cname { grid-area: name; overflow-wrap: anywhere; }
+/* The direction is a switch: a pill with the flip glyph at its end and a hover, so it does not read as a text box. */
+.mu-dir {
+  grid-area: dir; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 32px;
+  text-align: left; border-radius: 16px; cursor: pointer;
+}
+.mu-dir:hover { border-color: var(--gold); }
+.mu-dir-flip { color: var(--gold); font-size: 1.05em; }
+.mu-ws { grid-area: ws; display: grid; grid-template-columns: auto repeat(3, minmax(32px, 1fr)); gap: 3px; }
+.mu-w { min-height: 32px; min-width: 32px; padding: 2px 6px; }
+.mu-status { margin: 10px 0 4px; color: var(--gold-bright); }
+.mu-row { padding: 4px 0 6px; border-bottom: 1px solid rgba(201,164,92,.18); }
+.mu-row.on { background: rgba(90,74,36,.3); }
+.mu-go {
+  display: grid; grid-template-columns: 3.2em minmax(0, 1fr) auto; gap: 6px; align-items: baseline; width: 100%;
+  min-height: 32px; padding: 4px 6px; text-align: left; background: none; color: inherit; font: inherit; border: none; cursor: pointer;
+}
+.mu-go:hover, .mu-go:focus-visible { background: rgba(90,74,36,.3); }
+.mu-rank, .mu-score { font-variant-numeric: tabular-nums; }
+.mu-name { font-weight: 600; overflow-wrap: anywhere; }
+.mu-score { color: var(--gold-bright); }
+.mu-v { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 56px; gap: 0 6px; align-items: center; padding: 1px 6px; font-size: 12px; }
+.mu-vname { color: var(--ink-dim); overflow-wrap: anywhere; }
+.mu-vval { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.mu-pbar { height: 5px; background: rgba(0,0,0,.35); border-radius: 2px; overflow: hidden; }
+.mu-pbar i { display: block; height: 100%; background: var(--gold-bright); border-radius: 2px; }
+.mu-detail { grid-column: 2 / -1; font-size: 11px; overflow-wrap: anywhere; }
+.mu-open {
+  min-height: 32px; margin: 2px 0 0 6px; padding: 2px 6px; background: none; border: none; color: var(--gold-bright);
+  font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer;
+}
+.mu-all { width: 100%; min-height: 32px; margin: 6px 0; }
+.mu-details { margin: 8px 0; font-size: 12px; }
+.mu-details summary { min-height: 32px; display: flex; align-items: center; cursor: pointer; color: var(--gold-bright); }
+.mu-rules li { margin: 0 0 6px; overflow-wrap: anywhere; }
+@media (max-width: 400px) {
+  .mu-crit { grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "dir" "ws"; }
+  .mu-v { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .mu-pbar, .mu-detail { grid-column: 1 / -1; }
+}
+
+/* the surnames panel (web/js/ext/apellidos): the search field, and the provinces table, sortable by its headers */
+.ap-search label { display: block; margin: 2px 0 4px; font-size: 13px; color: var(--ink-dim); }
+.ap-row { display: flex; gap: 6px; }
+.ap-row input { flex: 1; min-width: 0; padding: 6px 8px; background: rgba(0,0,0,.3); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 4px; font: inherit; text-transform: uppercase; color-scheme: dark; }
+.ap-how { margin: 4px 0 8px; font-size: 12px; }
+.ap-link a { color: var(--gold-bright); }
+.ap-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.ap-table th, .ap-table td { padding: 3px 4px; text-align: left; border-bottom: 1px solid rgba(201,164,92,.18); }
+.ap-table td:last-child { text-align: right; }
+.ap-table tbody tr { cursor: pointer; }
+.ap-table tbody tr:hover, .ap-table tbody tr:focus { background: rgba(90,74,36,.35); outline: none; }
+.ap-sort { padding: 0; background: none; border: 0; color: var(--gold-bright); font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
+@media (max-width: 700px) { .ap-row input, .ap-row .wk-btn { min-height: 40px; } }
+
+/* the route panel (web/js/ext/rutas): departure and destination rows, the result, the game */
+.rt-end { margin: 6px 0; padding: 6px 8px; border: 1px solid rgba(201,164,92,.3); border-radius: 6px; }
+.rt-end-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.rt-place { margin: 4px 0; font-weight: 600; overflow-wrap: anywhere; }
+.rt-end select { width: 100%; }
+.rt-swap { display: block; margin: 0 auto; }
+.rt-result p, .rt-question { margin: 4px 0; }
+.rt-question { font-family: var(--serif); font-size: 15px; }
+.rt-slider { flex: 1; min-width: 0; }
+.rt-speeds summary, .rt-rules summary { cursor: pointer; margin: 8px 0 4px; color: var(--gold-bright); }
+.rt-speeds table td { text-align: right; }
+.rt-speeds th[scope="row"] { text-transform: none; } /* Spanish road types stay in sentence case */
+.rt-rules p { margin: 4px 0; }
+@media (max-width: 700px) {
+  .rt-end .wk-btn, .rt-swap, .rt-end select { min-height: 40px; }
+}

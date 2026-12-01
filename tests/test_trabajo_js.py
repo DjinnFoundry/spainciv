@@ -275,7 +275,7 @@ class TrabajoPanelTest(unittest.TestCase):
             listeners.pointerdown.forEach((f) => f({ target: { closest: () => null } }));
             await wait(1000);
             out({ first, waiting, still, loaded, stopped: { title: q('.lens-panel-head h2').textContent, play: q('[data-play]').attrs['aria-pressed'],
-                  text: q('[data-play]').textContent }, ahead: loads.includes('trabajo_2015') });
+                  text: q('[data-play]').innerHTML }, ahead: loads.includes('trabajo_2015') });
         """)
         self.assertEqual(got["first"], {"title": "Trabajo · febrero de 2013", "play": "true"})
         self.assertEqual(got["waiting"], {"title": "Trabajo · febrero de 2014", "heading": "Paro registrado · febrero de 2013",
@@ -283,7 +283,33 @@ class TrabajoPanelTest(unittest.TestCase):
         self.assertEqual(got["still"], "Trabajo · febrero de 2014")  # no step on while 2014 is not in
         self.assertEqual(got["loaded"], "Paro registrado · febrero de 2014")
         self.assertTrue(got["ahead"])  # 2015 fetched ahead
-        self.assertEqual(got["stopped"], {"title": "Trabajo · febrero de 2014", "play": "false", "text": "▶ Año a año"})
+        self.assertEqual(got["stopped"], {"title": "Trabajo · febrero de 2014", "play": "false",
+                                          "text": '<span aria-hidden="true">▶</span> Año a año'})
+
+    def test_four_times_faster_waits_a_quarter_once_the_year_is_in(self):
+        got = drive("""
+            const P = await import('./web/js/ext/playback.js');
+            await go('#lens=registered_unemployment&periodo=2013-02');
+            hold('trabajo_2014');
+            P.setSpeed(4);
+            const real = setTimeout, waits = [];
+            globalThis.setTimeout = (f, ms = 0, ...a) => (waits.push(ms), real(f, ms, ...a));
+            q('[data-play]').onclick();
+            const title = () => q('.lens-panel-head h2').textContent;
+            const until = async (ok) => { for (let k = 0; k < 2000 && !ok(); k++) await wait(2); };
+            await until(() => title() === 'Trabajo · febrero de 2014');
+            await wait(100);
+            const armed = waits.filter((ms) => ms === 225).length; // no play wait while 2014's file is out
+            release('trabajo_2014');
+            await until(() => title() === 'Trabajo · febrero de 2015');
+            q('[data-play]').onclick();
+            globalThis.setTimeout = real;
+            out({ armed, after: waits.filter((ms) => ms === 225).length, full: waits.includes(900), title: title() });
+        """)
+        self.assertEqual(got["armed"], 1)  # the wait after 2013-02, then none until 2014 is in
+        # 900 ms / 4, never 900: after 2013, 2014 and 2015, each armed as soon as its year is on screen
+        self.assertEqual((got["after"], got["full"]), (3, False))
+        self.assertEqual(got["title"], "Trabajo · febrero de 2015")
 
     def test_a_click_on_a_hex_adds_its_province_as_a_rate(self):
         got = drive("""

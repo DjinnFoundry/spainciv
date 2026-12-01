@@ -11,6 +11,7 @@
 import { t } from "../../i18n.js";
 import { int, fixed, pct } from "../../format.js";
 import { exactLensValue, formatLensValue } from "../../ui/lenses.js";
+import { historical } from "../timeline/lifespan.js";
 
 export const EPOCH = Date.UTC(2026, 10, 27); // day 1
 export const MAX_GUESSES = 6;
@@ -42,9 +43,9 @@ function random(seed) {
   };
 }
 
-/** The pool in the fixed shuffled order (Fisher–Yates with SEED). */
-export function shuffled(pool) {
-  const out = [...pool], rnd = random(SEED);
+/** The pool in a fixed shuffled order (Fisher–Yates with `seed`; the hex game's SEED by default). */
+export function shuffled(pool, seed = SEED) {
+  const out = [...pool], rnd = random(seed);
   for (let k = out.length - 1; k > 0; k--) {
     const j = Math.floor(rnd() * (k + 1));
     [out[k], out[j]] = [out[j], out[k]];
@@ -98,14 +99,32 @@ export const distancePoints = (km) => Math.round(Math.max(0, Math.min(100, (100 
 /** The game's points: the best guess's distance points, less CLUE_COST for every clue after the first. */
 export const score = (bestKm, clues) => Math.max(0, distancePoints(bestKm) - CLUE_COST * Math.max(0, clues - 1));
 
-/** The square of one guess in the share text. */
-export const square = (km) => (km <= HIT_KM ? "🟩" : km <= 100 ? "🟨" : km <= 300 ? "🟧" : "🟥");
+/** The km limits of the share squares, a rule of the game (DECISIONS E246): a hit, then 🟨, 🟧; beyond the last, 🟥. */
+export const BANDS = Object.freeze([HIT_KM, 100, 300]);
+export const SQUARES = Object.freeze(["🟩", "🟨", "🟧", "🟥"]);
+/** The tries of a lost game, in the share text and on the result card. */
+export const LOST = "X";
+/** Each square's colour on the map and on the result card. */
+export const SQUARE_COLOR = Object.freeze({ "🟩": "#4fa85a", "🟨": "#e0bf45", "🟧": "#e0873a", "🟥": "#c8483a" });
 
-/** What a finished game shares: the puzzle number, tries, points, a square per guess and the clues used, no place. */
-export function shareText({ day, kms, won, clues, url }) {
+/** The square of one guess in the share text. */
+export function square(km) {
+  const k = BANDS.findIndex((b) => km <= b);
+  return SQUARES[k < 0 ? BANDS.length : k];
+}
+
+/** What each square means, in a line under the share text. */
+export const bandsLegend = () => t("game.bands", {
+  hit: SQUARES[0], near: BANDS[0], mid: SQUARES[1], far: BANDS[1], wide: SQUARES[2], farther: BANDS[2], miss: SQUARES[3],
+});
+
+/** What a finished game shares: the puzzle number, the mode when not Normal, tries, points, a square per guess and the
+ *  clues used, no place. */
+export function shareText({ day, kms, won, clues, url, mode = "normal" }) {
   const points = score(Math.min(...kms), clues);
+  const head = { n: day, tries: won ? kms.length : LOST, max: MAX_GUESSES, points: t("game.points", { n: points }) };
   return [
-    t("game.share.head", { n: day, tries: won ? kms.length : "X", max: MAX_GUESSES, points: t("game.points", { n: points }) }),
+    mode === "normal" ? t("game.share.head", head) : t("game.share.headMode", { ...head, mode: t(`game.mode.${mode}`) }),
     kms.map(square).join(""),
     t("game.share.clues", { n: clues, max: CLUES.length }),
     url,
@@ -192,6 +211,7 @@ export const SOURCES = [
   { id: "bullrings", lens: "bullrings" },
   { id: "beaches", lens: "beaches" },
   { id: "dishes", lens: "dishes", notable: false },
+  { id: "battles", notable: false }, // a battle names a clue (the fourth) but never makes a hex notable (E308)
 ];
 const PICKS = SOURCES.filter((s) => s.notable !== false).map((s) => s.id);
 const COUNTS = ["heritage", "castles", "museums", "bullrings", "beaches", "fiestas"]; // lenses counted in clue 3
@@ -203,9 +223,11 @@ const CITY_KM = 15; // closer than this a hex is "in" its city
  * Everything the pool and the clues read, worked out once. ctx: {w (world.js prepareWorld), proj (geo.js
  * mapProjection), lenses: Map<id, lens>, names (every municipality, province and city name, to hide), cities,
  * people (personajes.json people, in fame order), wonders (wonders.json wonders), resources (resources.json),
- * infrastructure (infrastructure.json)}; the files may be missing (null), their things then are too.
+ * infrastructure (infrastructure.json), battles (batallas.json)}; the files may be missing (null), their things then
+ * are too.
  */
-export function gameData({ w, proj, lenses, names = [], cities = [], people = null, wonders = null, resources = null, infrastructure = null }) {
+export function gameData({ w, proj, lenses, names = [], cities = [], people = null, wonders = null, resources = null, infrastructure = null,
+                           battles = null }) {
   const { raw, grid, water } = w;
   const isLand = (c) => c >= 0 && raw.owner[c] >= 0 && raw.county[c] >= 0;
   const land = [];
@@ -236,10 +258,18 @@ export function gameData({ w, proj, lenses, names = [], cities = [], people = nu
   (infrastructure?.ports || []).forEach((x) => put("ports", x.cell, mask(x.name)));
   (infrastructure?.airports || []).forEach((x) => put("airports", x.cell, mask(x.name)));
   (people || []).forEach((p, rank) => put("people", p.cell, p.name, p.note ? `${p.name} (${p.note})` : p.name, { rank }));
+  // A battle by its kind and first year only, best known first in each hex: «Asedio (1809)». Never its name, which
+  // carries the place in forms no mask can follow (Vitoria for Vitoria-Gasteiz, Cherta for Xerta, Gerona for a
+  // neighbour), nor its war or sides (E308).
+  [...(battles?.battles || [])].sort((a, b) => b.sitelinks - a.sitelinks).forEach((b) => {
+    const { n, bc } = historical(b.years[0]);
+    put("battles", b.cell, `${battles.kinds[b.kind].name} (${bc ? t("game.v.bc", { n }) : n})`);
+  });
 
   const count = (src, key) => index.get(src).get(key)?.size || 0;
   const has = (src, cell, key) => !!index.get(src).get(key)?.has(cell);
   const top = (c) => (byCell.get(c) || []).find((x) => x.src === "people") || null; // people went in by fame
+  const battle = (c) => (byCell.get(c) || []).find((x) => x.src === "battles") || null; // the best known went in first
   const distinctive = (x) => (x.src === "people" ? x.rank < FAME : count(x.src, x.key) <= DISTINCT);
   /** The hex's named things a clue can show, best first: the distinctive ones, whole names before ones with a place
    *  hidden, by source, rarest first; one of each source before any second. Its most famous native is kept back for
@@ -325,7 +355,7 @@ export function gameData({ w, proj, lenses, names = [], cities = [], people = nu
   const firstFits = (c) => areas.get(area(c)) || 0; // the land hexes that share the first clue's area and sea
   const pool = land.filter((c) => firstFits(c) >= MIN_FIRST && kinds(c).size >= MIN_KINDS && picks(c).some(distinctive));
 
-  return { w, proj, lenses, land, pool, mask, count, has, top, picks, kinds, zone, sea, firstFits, river, near };
+  return { w, proj, lenses, land, pool, mask, count, has, top, battle, picks, kinds, zone, sea, firstFits, river, near };
 }
 
 // --- clues --------------------------------------------------------------------------------------------------------
@@ -364,6 +394,19 @@ function turnoutFact(lens, cell) {
   if (v == null || spain == null || !lens.election_date || Math.abs(v - spain) < TURNOUT_GAP) return null;
   return fact(t("game.f.turnout", { year: lens.election_date.slice(0, 4) }), t("game.v.turnout", { pct: pct(v, 0), spain: pct(spain, 0) }),
     (c) => Math.abs((lens.values[c] ?? NaN) - v) <= 0.1 * v, true);
+}
+
+// The most characteristic surname of the hex's province (lens `apellido_frecuente`: `distinctive` has one per province,
+// in the order of world.json's states): a fact about the whole province, as its dish is. Left out when it is the
+// answer's municipality or province (BAENA, CARMONA). Not passed through g.mask, on purpose (E289): the label says it is
+// a surname, so ALQUEZAR stays even though a town in Huesca has that name. It fits the hexes whose province has the same
+// surname.
+function surnameFact(g, cell, own) {
+  const lens = g.lenses.get("apellido_frecuente"), owner = g.w.raw.owner;
+  const of = (c) => (lens?.labels_by === "state" ? lens.distinctive?.[owner[c]] : null);
+  const name = of(cell);
+  if (!name || own(name) !== name) return null;
+  return fact(t("game.f.surname"), name, (c) => of(c) === name);
 }
 
 // A named thing of the hex as a clue: its label by source ("Una fiesta"), its name with the place names hidden.
@@ -442,10 +485,11 @@ export const CLUES = [
       !counted.length && fact(t("game.f.heritage"), t("game.v.nothing"), (c) => COUNTS.every((id) => !(g.lenses.get(id)?.values[c] > 0))),
     ];
   }],
-  // A second named thing and how far the hex is from a city of the map, without naming it.
-  ["near", (g, cell, own, picks) => [thingFact(g, picks[1], own), cityFact(g, cell, false)]],
-  // The city named, a third thing and a dish of the province.
-  ["city", (g, cell, own, picks) => [cityFact(g, cell, true), thingFact(g, picks[2], own), thingFact(g, listed(g, "dishes", cell, new Set()), own)]],
+  // A second named thing, a battle fought there (E308) and how far the hex is from a city of the map, without naming it.
+  ["near", (g, cell, own, picks) => [thingFact(g, picks[1], own), thingFact(g, g.battle(cell), own), cityFact(g, cell, false)]],
+  // The city named, a third thing, a dish of the province and its most characteristic surname.
+  ["city", (g, cell, own, picks) => [cityFact(g, cell, true), thingFact(g, picks[2], own), thingFact(g, listed(g, "dishes", cell, new Set()), own),
+    surnameFact(g, cell, own)]],
   // The giveaway: the province's initial, the most famous person born there and a denomination of origin.
   ["last", (g, cell, own, picks) => {
     const province = provinceOf(g.w.raw, cell);

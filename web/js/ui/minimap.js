@@ -1,5 +1,5 @@
-// Minimap: a pre-rendered thumbnail of the current colours + the camera's view box. An extension may lay a cover
-// over the colours (setCover: the fog of war), composed into the thumbnail once, not on every frame.
+// Minimap: a pre-rendered thumbnail of the current colours + the camera's view box. Extensions may lay covers over
+// the colours (setCover: the fog of war, the game's flat land), composed into the thumbnail once, not on every frame.
 export class Minimap {
   constructor(canvas, world, camera, onJump) {
     this.canvas = canvas;
@@ -19,7 +19,7 @@ export class Minimap {
     this.base.width = canvas.width;
     this.base.height = canvas.height;
     this.shown = this.base; // the thumbnail drawn under the view box: base, or base + cover
-    this.cover = null;
+    this.covers = new Map(); // id -> {draw: cover(ctx), z}, drawn from low z to high
 
     let dragging = false;
     const jump = (e) => {
@@ -45,14 +45,16 @@ export class Minimap {
     this.compose();
   }
 
-  /** Lay cover(ctx) over the colours, ctx in world km (null removes it); call again when the cover changed. */
-  setCover(cover) {
-    this.cover = cover || null;
+  /** Lay cover(ctx) over the colours, ctx in world km, under the name `id` (null removes it); call again when the
+   *  cover changed. Covers stack by `z`, low first, whatever order they were set in. */
+  setCover(cover, id = "default", z = 0) {
+    if (cover) this.covers.set(id, { draw: cover, z });
+    else this.covers.delete(id);
     this.compose();
   }
 
   compose() {
-    if (this.cover) {
+    if (this.covers.size) {
       if (this.shown === this.base) {
         this.shown = document.createElement("canvas");
         this.shown.width = this.base.width;
@@ -62,8 +64,10 @@ export class Minimap {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.drawImage(this.base, 0, 0);
       const k = this.k * this.dpr;
-      ctx.setTransform(k, 0, 0, k, 0, 0);
-      this.cover(ctx);
+      for (const { draw } of [...this.covers.values()].sort((a, b) => a.z - b.z)) {
+        ctx.setTransform(k, 0, 0, k, 0, 0);
+        draw(ctx);
+      }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
     } else this.shown = this.base;
     this.sig = "";

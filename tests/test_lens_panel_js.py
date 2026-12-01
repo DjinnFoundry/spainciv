@@ -58,6 +58,8 @@ console.error = (...a) => {
   if (["handler failed", "enter() failed", "exit() failed"].some((f) => m.includes(f))) errors.push(m);
 };
 globalThis.document = { body: fakeEl(), hidden: false, addEventListener() {}, removeEventListener() {} };
+globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 0); // a play waits two frames after each step (playback.js)
+globalThis.cancelAnimationFrame ??= clearTimeout;
 
 function makeApp(link = '', extra = {}) {
   const hash = new URLSearchParams(link.replace(/^#/, ''));
@@ -105,6 +107,40 @@ function spainApp(link) {
   });
 }
 """
+
+
+# Play a panel (embalses, covid, incendios) at ×1, click ×4 inside the control while it plays, and record into `played`
+# the waits it asked for before and after the click, whether it still plays and the values of the hash key `key` it
+# went through. Needs `els` and `app` from the panel's test; addEventListener is stubbed here so the panel's input
+# listeners can be fired.
+def play_at_four(key: str = "semana") -> str:
+    return """
+            const P = await import('./web/js/ext/playback.js');
+            const inputs = {}, real = setTimeout, waits = [], values = [];
+            globalThis.addEventListener = (type, f) => (inputs[type] = f);
+            globalThis.removeEventListener = (type) => delete inputs[type];
+            globalThis.setTimeout = (f, ms = 0, ...a) => (ms > 0 && waits.push(ms), real(f, ms, ...a));
+            const wait = (ms) => new Promise((r) => real(r, ms));
+            const seen = () => values.at(-1) !== app.keys.get(KEY).get() && values.push(app.keys.get(KEY).get());
+            const steps = async (n) => { // n more values, or give up after 5 s (a play that stopped)
+              for (const end = values.length + n, t0 = performance.now(); values.length < end && performance.now() - t0 < 5000;) { seen(); await wait(2); }
+            };
+            seen();
+            els.get('[data-play]').onclick();
+            await steps(2);
+            const before = [...waits];
+            waits.length = 0;
+            inputs.pointerdown({ target: { closest: (s) => (s === '[data-playback]' ? {} : null) } });
+            els.get('.pb-speed').onclick({ target: { closest: (s) => (s === '[data-speed]' ? { dataset: { speed: '4' } } : null) } });
+            await steps(3);
+            const played = { before: [...new Set(before)], after: [...new Set(waits.slice(1))], speed: P.speed(),
+                             playing: els.get('[data-play]').attrs['aria-pressed'], values: [...values] };
+            els.get('[data-play]').onclick();
+            globalThis.setTimeout = real;
+""".replace("KEY", json.dumps(key))
+
+
+PLAY_AT_FOUR = play_at_four()
 
 
 def run(body: str, prelude: str = PRELUDE):
@@ -484,6 +520,14 @@ class ReservoirsPanelTest(unittest.TestCase):
         self.assertEqual(got["count"], "No se ha podido cargar la serie semanal: los anillos y los embalses solo están "
                                         "en la última semana.")
         self.assertIn("No se ha podido cargar la serie semanal", got["res"])
+
+    def test_four_times_faster_keeps_playing_and_waits_a_quarter(self):
+        got = self.open("#lens=embalses&semana=1995-11-07", then=PLAY_AT_FOUR + "var key = played;")["key"]
+        self.assertEqual(got["before"], [800])  # PLAY_MS at ×1
+        self.assertEqual(got["after"], [200])  # the first wait after the click is the one re-armed with the time left
+        self.assertEqual((got["speed"], got["playing"]), (4, "true"))
+        # a year a step, on the same week of the year (week.js sameWeek)
+        self.assertEqual(got["values"], ["1995-11-07", "1996-11-05", "1997-11-04", "1998-11-10", "1999-11-09", "2000-11-07"])
 
     def test_on_a_phone_the_panel_has_the_colour_key(self):
         got = self.open("#lens=embalses", then="const k = app.dockEl.querySelector('.pk-key'); "

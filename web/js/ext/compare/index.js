@@ -8,6 +8,8 @@
 //     the line gives its category's share
 //   Spain: a dashed gold tick "ES" at the lens's `national` and the line "España: 15.954 € (media por habitante de los
 //     municipios con dato)", the words after it from `national_basis` (DECISIONS E204)
+//   a reference: a dashed tick of its own colour at the lens's `reference.value`, labelled `reference.label` (the legal
+//     limit of the supplier payment lens, A101)
 //   by resident: a switch that counts the histogram, the ranks and the shares by the residents of each hex instead of
 //     by hexes (data/habitantes.json, loaded the first time; E205); the choice is kept per viewer in localStorage once
 //     the file is in
@@ -60,6 +62,8 @@ export function install(app) {
     const l = lens(), out = [];
     if (hover >= 0) out.push({ id: "here", cell: hover });
     if (continuous(l) && Number.isFinite(l.national)) out.push({ id: "nation", v: l.national, label: t("compare.spainShort") });
+    // A fixed value of the lens's own, such as a legal limit (DECISIONS A101).
+    if (continuous(l) && Number.isFinite(l.reference?.value)) out.push({ id: "reference", v: l.reference.value, label: l.reference.label });
     return out;
   }
 
@@ -99,8 +103,10 @@ export function install(app) {
   function nationText(l) {
     const n = M.captionParts({ lens: l, hovered: false }).nation;
     if (!n) return "";
-    // Spain's figure has its own unit where the lens's speaks of one hex (the wildlife lenses), and a decimal under 10 %.
-    const shown = { ...l, unit: l.national_unit ?? l.unit, ...(l.format === "pct" && n.v < 0.1 ? { decimals: 1 } : {}) };
+    // Spain's figure has its own unit where the lens's speaks of one hex (the wildlife lenses), a decimal under 10 %, and
+    // its own decimals where a lens sets them (a rare surname's ‰ of Spain, ext/apellidos).
+    const shown = { ...l, unit: l.national_unit ?? l.unit, ...(l.format === "pct" && n.v < 0.1 ? { decimals: 1 } : {}),
+                    ...(l.national_decimals != null ? { decimals: l.national_decimals } : {}) };
     return t("compare.spain", { value: exactLensValue(shown, n.v) }) + (n.basisKey ? ` (${t(n.basisKey)})` : "");
   }
 
@@ -194,7 +200,7 @@ export function install(app) {
 
   // Sort the lens's values when it opens, so the first hover is as cheap as the others (A68).
   function warm(l = lens()) {
-    if (!l?.values) return;
+    if (!l?.values || l.compare === false) return;
     if (!isCategorical(l)) return void M.sortedFor(l, owner, weights());
     M.categoryShares(l, owner, null);
     if (people) M.categoryShares(l, owner, people);

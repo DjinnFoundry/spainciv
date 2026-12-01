@@ -95,6 +95,36 @@ class YearLayerTest(unittest.TestCase):
 
 
 @unittest.skipUnless(NODE, "node is not installed")
+class DotsTest(unittest.TestCase):
+    """The dots overlay (web/js/ext/timeline/dots.js), shared with the battles: what it draws, as the timeline drew it
+    before it moved there."""
+
+    def test_dots_while_the_hexes_are_small(self):
+        got = run("""
+            const { dotsOverlay } = await import('./web/js/ext/timeline/dots.js');
+            let on = true;
+            const grid = { R: 5, cx: (c) => c * 10, cy: () => 0 };
+            const app = { w: { grid, colors: ['#a', '#b', '#c', '#d'] } };
+            const o = dotsOverlay(app, { id: 'x-dots', z: 40, active: () => on, cells: () => [[0, 1], [1, 8], [2, 1000], [3, 1]] });
+            const draw = (scale, x = 0) => {
+              const arcs = [];
+              const ctx = { beginPath() {}, arc: (x, y, r) => arcs.push([x, y, +r.toFixed(4)]), fill() { arcs.at(-1).push(this.fillStyle); }, stroke() {} };
+              o.draw(ctx, { scale, x, y: 0, w: 100, h: 100 });
+              return arcs;
+            };
+            const small = draw(0.1), big = draw(2), far = draw(0.1, 2000);
+            on = false;
+            out({ id: o.id, z: o.z, small, big, far, off: draw(0.1) });
+        """)
+        self.assertEqual((got["id"], got["z"]), ("x-dots", 40))
+        # Radius min + per × log2(n) css px, at most max (3, 1.2, 9), over the scale; in its hex's colour.
+        self.assertEqual(got["small"], [[0, 0, 30, "#a"], [10, 0, 66, "#b"], [20, 0, 90, "#c"], [30, 0, 30, "#d"]])
+        self.assertEqual(got["big"], [])  # zoomed in: every hex reads by itself
+        self.assertEqual(got["off"], [])  # not the lens on
+        self.assertEqual(len(got["far"]), 0)  # out of view
+
+
+@unittest.skipUnless(NODE, "node is not installed")
 class YearStepsTest(unittest.TestCase):
     def test_steps_land_on_round_years(self):
         got = run("""
@@ -230,6 +260,92 @@ class TimelineLinkTest(unittest.TestCase):
         self.assertEqual((got["closed"]["mode"], got["closed"]["hash"]), (None, ""))
         self.assertEqual(got["names"], ["Personajes vivos en 2026", "Oficios en 2026"])
         self.assertEqual((got["again"]["mode"], got["again"]["year"]), ("timeline", "1520"))
+
+
+PLAY = """
+const P = await import('./web/js/ext/playback.js');
+P.setSpeed(4); // a decade a step every 100 ms
+const L = await import('./web/js/ext/timeline/lifespan.js');
+const docOn = {};
+Object.assign(document, { addEventListener: (t, f) => (docOn[t] = f), removeEventListener: (t) => delete docOn[t] });
+const toggle = () => dock.querySelector('[data-play]').onclick();
+const playing = () => dock.querySelector('[data-play]').attrs['aria-pressed'];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (ok) => { for (let k = 0; k < 2500 && !ok(); k++) await wait(2); };
+const moved = (from) => until(() => shown().year !== from);
+"""
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class TimelinePlayTest(unittest.TestCase):
+    def test_play_from_the_last_year_starts_at_the_first_busy_decade_and_waits_before_stepping(self):
+        got = drive(PLAY + """
+            await go('#lens=great_people_year');
+            const span = L.range(L.pack(people.people, people.categories.length), people.timeline.until);
+            const dec = L.perDecade(L.pack(people.people, people.categories.length), span.min, span.max);
+            const i = dec.counts.findIndex((c) => c >= 10), start = Math.max(span.min, dec.base + 10 * i);
+            toggle();
+            await settle();
+            const first = { ...shown(), playing: playing() };
+            await moved(first.year);
+            const second = shown().year;
+            toggle();
+            out({ start: String(start), first, second, max: span.max });
+        """)
+        self.assertEqual(got["first"]["year"], got["start"])
+        self.assertEqual((got["first"]["playing"], got["first"]["hash"]), ("true", "#lens=great_people_year"))  # play writes nothing
+        self.assertEqual(got["second"], str(int(got["start"]) + 10))
+
+    def test_pause_puts_the_year_in_the_url(self):
+        got = drive(PLAY + """
+            await go('#lens=great_people_year&anio=1500');
+            const entries = stack.length;
+            toggle();
+            await moved('1500');
+            toggle();
+            await settle();
+            out({ ...shown(), before: entries, playing: playing() });
+        """)
+        self.assertNotEqual(got["year"], "1500")
+        self.assertEqual((got["hash"], got["playing"]), (f"#lens=great_people_year&anio={got['year']}", "false"))
+        self.assertEqual(got["entries"], got["before"] + 1)
+
+    def test_the_end_of_the_series_puts_the_last_year_in_the_url(self):
+        got = drive(PLAY + """
+            await go('#lens=great_people_year&anio=2000');
+            toggle();
+            await until(() => playing() === 'false');
+            await settle();
+            out({ ...shown(), playing: playing() });
+        """)
+        self.assertEqual((got["year"], got["hash"], got["playing"]), ("2026", "#lens=great_people_year&anio=2026", "false"))
+
+    def test_input_on_the_map_keeps_it_playing(self):
+        got = drive(PLAY + """
+            await go('#lens=great_people_year&anio=1500');
+            toggle();
+            await settle();
+            for (const t of ['pointerdown', 'keydown', 'wheel']) (listeners[t] ?? []).forEach((f) => f({ target: { closest: () => null } }));
+            await moved('1500');
+            out({ ...shown(), playing: playing(), heard: ['pointerdown', 'keydown', 'wheel'].some((t) => listeners[t]?.length) });
+            toggle();
+        """)
+        self.assertEqual((got["playing"], got["heard"]), ("true", False))
+        self.assertNotEqual(got["year"], "1500")
+
+    def test_a_hidden_tab_pauses_and_puts_the_year_in_the_url(self):
+        got = drive(PLAY + """
+            await go('#lens=great_people_year&anio=1500');
+            toggle();
+            await moved('1500');
+            document.hidden = true;
+            docOn.visibilitychange();
+            await settle();
+            out({ ...shown(), playing: playing(), listening: 'visibilitychange' in docOn });
+        """)
+        self.assertNotEqual(got["year"], "1500")
+        self.assertEqual((got["hash"], got["playing"]), (f"#lens=great_people_year&anio={got['year']}", "false"))
+        self.assertFalse(got["listening"])
 
 
 @unittest.skipUnless(NODE, "node is not installed")

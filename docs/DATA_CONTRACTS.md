@@ -236,7 +236,8 @@ Produced by `pipeline/build/lenses.py`.
     "note": "...",                 // optional: a short caveat the legend always shows (e.g. what a count does not measure)
     "national": 3.66,              // optional: the country's value of the measure, in the lens's units
     "national_basis": "source",    // optional (default "source"): how it was arrived at, "source|residents|hexes|hexes_land"
-    "national_unit": "..."         // optional: the unit of `national` when the lens's unit speaks of one hex
+    "national_unit": "...",        // optional: the unit of `national` when the lens's unit speaks of one hex
+    "reference": {"value": 30, "label": "plazo legal"}   // optional: a fixed value the legend marks, e.g. a legal limit
   }]
 }
 ```
@@ -247,9 +248,17 @@ arrived at: `source`, the source's national row or the country's total over its 
 resident of the municipalities with a figure, weighted as the lens weights them; `hexes`, the plain mean of the land
 hexes; `hexes_land`, the people on the hexes over the land of those hexes (density: the grid's land, not the country's
 published area). `national_unit` replaces the lens's `unit` next to that figure where the unit speaks of one hex (the
-wildlife lenses: "del territorio" for "del hexágono"). Count lenses and categorical lenses have none. `check` fails a
+wildlife lenses: "del territorio" for "del hexágono") or where Spain's figure counts something slightly different
+(`apellidos_diez`: Spain's ten, not each province's). An extension may set `national_decimals` in the browser to write
+that figure with other decimals than the lens's (the surnames panel, for a rare surname's ‰). Count lenses and categorical lenses have none. `check` fails a
 `national` that is not a finite number, a `national_basis` that is not one of the four or sits on a lens without
 `national`, and a `national_unit` that is not a string or sits on a lens without `national`.
+
+**A reference value** (optional; DECISIONS A101): `reference` is a fixed value of the measure that is not the country's
+figure, such as the 30-day legal limit of the supplier payment lens. The comparative legend draws it as a dashed tick
+of its own colour with `label` beside it (`.lg-mark.reference`), on a page with `compare`; elsewhere nothing shows it,
+so the lens says it in its `note` too. `check` fails a `reference` that is not `{value: finite number, label: non-empty
+text}` or sits on a categorical lens.
 
 **Categorical lenses** (`"format": "category"`): each value is an integer index into `categories` (or null);
 `"categories": [{"id": "catholic", "name": "Catholic", "color": "#…", "description"?: "…"}]` (≥ 2), `ramp` = the
@@ -267,9 +276,11 @@ taken as they are when the lens first opens, shared by every lens citing it, and
 (Spain's public finance lenses, `hacienda_irpf` and `hacienda_municipios`; the crops, irrigation and livestock
 lenses, `cultivos_comarcas`, `regadio_comarcas`, `ganaderia_comarcas` and `ganado_principal_comarcas`, one line per
 agricultural comarca; the hospital and urgent care lenses, `hospital_destinos` and `urgencias_destinos`; the renewable capacity lens,
-`centrales_renovables`). A lens that lists the same places per hex as another lens says `"labels_from": "<lens id>"` and
+`centrales_renovables`; the centenarians lens, `centenarios_municipios`). A lens that lists the same places per hex as another lens says `"labels_from": "<lens id>"` and
 carries only its own `names`, in that lens's order; the map copies the other lens's `labels` when it loads (Spain's
-`crime_type` from `crime`). `null_label` (optional) is what the tooltip says for a null value instead of "No data"
+`crime_type` from `crime`). A lens with one line per province says `"labels_by": "state"` instead of `labels`: `names`
+follows world.json's `states` and the map gives each land hex its province's line when it loads (Spain's surname
+lenses). `null_label` (optional) is what the tooltip says for a null value instead of "No data"
 (Spain's main-category lens: "Nadie", nobody born there); `no_data` (optional, a list of cells) are the hexes whose null
 still reads "No data" (Spain's crops lens: Ceuta and Melilla, a statistical secret, are not "Casi sin cultivos").
 `hide_empty` (optional, categorical lenses) leaves out of the legend the categories no
@@ -295,7 +306,8 @@ the legend's ticks; `per` (a `usd` or `eur` lens) writes the money value per tha
 the unit line says it); `bounded: true` says the domain is the value's natural range, so the legend's end ticks and band
 the legend's ticks (an `int` lens's ticks also go without it); `max_decimals` writes a `float` value with the decimals
 it has, up to that many ("32", "9,4", "0,29"); `unit_one` is an `int` lens's unit after exactly 1 ("1 día"); `bounded: true` says the domain is the value's natural range, so the legend's end ticks and band
-hint carry no ≤/≥.
+hint carry no ≤/≥. `compare: false` (a lens built in the browser whose values score places, not hexes: «¿Dónde te
+mudarías?») leaves out the legend's histogram of hexes and the comparative legend's lines and ticks (`ext/compare`).
 
 **Reaching a lens's details** (optional keys, any lens; the US sets none): `also_sources`, more ids of sources.json
 the legend's source line names after `source`'s (`check` validates them); `touch_details: true`, on a touch screen the
@@ -412,7 +424,7 @@ shows (`DIGITS`: 0.173 is "17,3 %"), so a tooltip and the zones never disagree. 
 |---|---|---|---|---|
 | `life_expectancy` | `years` | years at birth | `good` | `AMENITIES_RAMP`; moved here from `life` with the same values |
 | `oldest_old` | `pct`, `decimals` 1 | aged 85+ among those 65+ | `neutral` | (85+ + 200 × Spain) ÷ (65+ + 200), `OLDEST_PRIOR`; 3 digits; `note`: counted where people live (care homes raise their municipality's), depopulation moves it less than the share over 65 |
-| `centenarians` | `float`, `decimals` 1 | per 10,000 inhabitants | `neutral` | (c + 10,000 × Spain) ÷ (r + 10,000) × 10,000; `national` = Spain's rate; `names`/`labels`: each municipality with centenarians and its whole count, with its raw rate from 10,000 residents (`RATE_MIN`); `note`: the smoothing; `touch_details` |
+| `centenarians` | `float`, `decimals` 1 | per 10,000 inhabitants | `neutral` | (c + 10,000 × Spain) ÷ (r + 10,000) × 10,000; `national` = Spain's rate; `places_from` `centenarios_municipios`: each municipality with centenarians and its whole count, with its raw rate from 10,000 residents (`RATE_MIN`); `note`: the smoothing; `touch_details` |
 | `life_expectancy_65` | `years`, `decimals` 1 | more years at 65 | `good` | `name` "Vida a los 65", `heading` "Esperanza de vida a los 65"; `AMENITIES_RAMP`; `names`/`labels`: each unit (municipality or province) with both sexes, men and women; `touch_details` |
 | `longevity_zones` | `category` | | `neutral` | 4 categories (none, one, two, all three), domain `[0, 3]`; `thresholds` `{oldest_old, centenarians, life_expectancy_65}` (the population-weighted 75th percentiles of the stored values); `names` = the zones ("Zona de Ourense: 67 hexágonos, 290.397 residentes", "1 hexágono" for one), `labels` = the zone of a zone hex, else null; `fly_to` = the 6 zones with most residents; `also_sources` `["ine_esperanza_vida"]`; `touch_details`; `check` fails a hex whose count is not how many of its values reach the thresholds, a hex with all three outside a zone (or the reverse), or no zone |
 
@@ -433,8 +445,9 @@ text is bilingual. lenses.json carries only their values: the tooltip lines are 
 | `municipal_spending` | `eur` | non-financial spending per inhabitant | no 2024 liquidation (`null_label`) | CONPREL consolidated chapters 1–7, net recognised obligations ÷ Padrón of 1-1-2024; `places_from` `hacienda_municipios`: every municipality of the map by code ("Zarzalejo, €/hab.: gasto …, impuestos …, deuda … (1946 hab. en 2025)": the debt's residents, Padrón of 1-1-2025, next to it) |
 | `municipal_taxes` | `eur` | taxes, fees and other income per inhabitant | as `municipal_spending` | income chapters 1–3, net recognised rights, negatives as published; `places_from` `hacienda_municipios` |
 | `municipal_debt` | `eur` | outstanding debt per inhabitant | never (zero is no debt) | deuda viva (Excessive Deficit Procedure) at 31-12-2025 ÷ Padrón of 1-1-2025; `places_from` `hacienda_municipios` |
+| `payment_period` | `float`, `decimals` 1 | days of average payment period | no town hall of the hex reported a PMP with operations (`null_label`) | `higher_is: bad`; each town hall's PMP (RD 635/2014 art. 5) as reported for September 2026 (the 106 cesión cities) or the 3rd quarter of 2026 (the rest), source `pmp_entidades_locales`; a town hall with no payment and no pending invoice (PMP 0 by the ministry) counts as no figure; `reference` `{value: 30, label: "plazo legal"}`; `scale: log` with the fixed `domain` [1.2, 150], so the 30 days fall on the 5th of 7 ramp colours; `note` the 30 days of Ley 9/2017 art. 198.4, counted as a rule from approval (from the register entry when no approval is needed); no `national`; `places_from` `hacienda_pmp`: every municipality of the map by code ("Abla: 209,9 días", "Jerez de la Frontera: 66,0 días en septiembre", "Marratxí: no remitió su periodo medio de pago", "Campillo de Arenas: sin pagos ni facturas pendientes"); `pipeline/build/spain_pmp.py`, DECISIONS E305–E307 |
 
-Icons `l-irpf`, `l-irpf-share`, `l-town-spending`, `l-town-taxes`, `l-town-debt`.
+Icons `l-irpf`, `l-irpf-share`, `l-town-spending`, `l-town-taxes`, `l-town-debt`, `l-town-pay`.
 **Spain's Catastro lenses** (`pipeline/build/spain_land.py`, DECISIONS E145; source `catastro_municipios`, F90). A
 ratio is pooled per hex before dividing: each municipality adds its numerator and its denominator × p ÷ its population
 (the share of its residents the hex holds). The age is not averaged: the hex takes the municipality with most residents
@@ -447,6 +460,21 @@ Descriptions name the edition and the 31 December reference date.
 | `land_value` | `prosperity` | `eur` | cadastral value of urban land, €/m² | `log` | Σ V_SUELO ÷ Σ SUPERF_URB; home's ramp; `note`: a tax value dated by the ponencia |
 | `ponencia_age` | `prosperity` | `years`, `decimals` 0 | years since the last cadastral valuation | `linear` | AREF − ULT_REVISION («año de la última valoración», the year the values took effect; DetalleCampos.pdf) of the largest-p municipality; null also on the two merged Galician municipalities |
 | `rural_value` | `land` | `eur` | cadastral value of rustic land, €/ha | `log` | Σ rustic value ÷ Σ rustic ha; a value of 0 is null |
+**Spain's land classification lenses** (group `land`; `pipeline/build/spain_zoning.py`, DECISIONS E275–E276; source
+`siu_clases_suelo`, F114). The SIU polygons are shared among the hexes by area (`geo.polygon_cells`, A94, step
+0.25 km); a hex's share is Σ km² of the class ÷ Σ km² classified, and it has one only when the SIU classifies at least
+half of its land (classified km² ÷ `lenses.land_km2`); otherwise null with `null_label` «Sin dato: el SIU clasifica
+menos de la mitad de su tierra…». The map and `plan_age` can describe different plans (the polygons are the plan the SIU
+digitised, the age is the instrument in force in `plan_mun`): the three descriptions state in how many mapped
+municipalities they differ (`spain_zoning.plan_mismatch`). The
+build fails when a null land hex has 6 or more of its 7 samples in municipalities with a map, and when the hexes'
+Spain shares drift more than 0.2 points from the published row. `icon` is null: the quick row shows the emoji.
+
+| id | format | unit | scale | notes |
+|---|---|---|---|---|
+| `suelo_urbano` | `pct` | of classified land | `linear` | urbano consolidado + no consolidado; the `developed` ramp; `national` 0.023 from `clases_suelo_nac` (`source`); `note`: what the plan classifies, not what is built |
+| `suelo_urbanizable` | `pct` | of classified land | `linear` | urbanizable delimitado + no delimitado; `national` 0.019 (`source`) |
+| `plan_age` | `years`, `decimals` 0 | years since the plan in force was approved | `linear` | the plan list's year (from its sheet name) − FECHAFIGURA of the municipality with most residents in the hex among those with a plan (`spain_land.largest_part`); every municipality has one, with a SIU map or without; FECHAFIGURA can be the date of a texto refundido; `null_label` «Sin planeamiento general» |
 **Spain's election lenses** (group `government`, last of Spain's groups; `pipeline/build/spain_elecciones.py`,
 DECISIONS E121–E123). One Congreso election at a time: `lenses.json` holds the **latest** election's values and the
 selector (`web/js/ext/elecciones`) swaps them. Each municipality's votes, census and voters are spread over its hexes
@@ -515,6 +543,26 @@ A community is `above` or `below` when its microdata share differs from the rest
 `Z` × √(se_c² + se_rest²) (`Z` = 1.96), else `same`. `check(web_dir)` fails a missing lens or `survey` block, a hex whose
 value is not its community's verdict (or not null where the community is not coloured) and a coloured community with
 a margin over `MAX_MARGIN`; a NOTE when lenses.json is missing and when `latest_published` is newer than `year`.
+
+**Spain's surname lenses** (group `people`; `pipeline/build/spain_apellidos.py`, DECISIONS A98, E287-E289). Each hex
+carries its province's figure from INE's 50 most frequent first surnames of the province's residents (`ine_apellidos`,
+1 January 2025); null off Spanish land. All three: `source` `ine_apellidos`, `icon` `l-surname`, `higher_is` `neutral`,
+`touch_details`, the same `note` (first surname only, residents, INE's capitals without accents, province figures).
+`apellido_frecuente` carries `labels_by: "state"`: `names` has one line per province, in the order of world.json's
+`states`, and the map gives each hex its province's line (`main.js`, next to `labels_from`; no per-hex `labels` in the
+file). `apellidos_diez` and `apellido` have no tooltip lines. The panel `web/js/ext/apellidos` opens with any of them.
+
+| id | format | unit | notes |
+|---|---|---|---|
+| `apellido_frecuente` | `category` | the province's most frequent first surname | one category per surname that leads a province (`id` its lower case, `name` as INE writes it), by provinces led then name, GARCIA first in the quietest colour; `hide_empty`; `names` = «Teruel: GARCIA 18,4 ‰, PEREZ 18,0 ‰, MARTINEZ 14,7 ‰ · el más característico, ALQUEZAR (2,6 ‰, 107 veces su peso en España)»; `distinctive` = the most characteristic surname of each line of `names` (the daily game's clue 5) |
+| `apellidos_diez` | `pct`, `decimals` 1, `unit_in_value` | of residents with one of the province's ten most frequent first surnames | Σ of the ten's ‰ ÷ 1000; `national` = the same over Spain's ten (`spain.top10_share`, 0.1727), `national_basis` `source`, and a `national_unit` that says it is Spain's ten, not each province's (E288); percentile domain |
+| `apellido` | `float`, `decimals` 1, `log` | ‰ of residents | the ‰ of `surname` (GARCIA in the file) where it is among the province's 50, else null (`null_label` «Fuera de sus 50 más frecuentes»); fixed `domain` [1.4, 92] and `scale_text`; `national` = Spain's ‰ of `surname` (first-surname count ÷ residents); `heading` = «GARCIA, primer apellido»; the panel replaces `values`, `heading`, `national` (to 3 significant figures) and `surname`, and sets `national_decimals`, the decimals the comparative legend writes Spain's figure with (2 significant figures: a surname of 24 people is 0,00049 ‰) |
+
+`check(web_dir)` fails a missing lens, a hex whose value is not its province's, categories that are not the provinces'
+leaders, `distinctive` and `names` not one per province, a province without 50 rows in descending order or with a ‰
+outside the fixed domain, provinces whose residents do not add up to Spain's (±0.01 %), an `apellidos_diez` national
+figure that is not Spain's ten, and an `apellidos_espana.json` under 86,000 rows or not starting with GARCIA; a NOTE
+without the files.
 
 Its interim file, `ine_ecv_bienestar.json`:
 
@@ -585,6 +633,32 @@ id, poblacion}` or null (a list of them for `candidates`), a null `metres` a pai
 "m", "s"}` per pair). `osrm_contraste.json` = `{"routes": [{"o", "d", "cc": [metres, seconds] (CartoCiudad's), "m",
 "s" (OSRM's; absent when OSRM found none), "example"?}]}`, from `osrm.jsonl`, one line per route.
 
+**Spain's waiting-list lenses** (group `life`, right after `urgent_care`; `pipeline/build/spain_listas_espera.py`,
+DECISIONS E290–E295, F120–F122): `surgery_wait` and `specialist_wait`, the mean days already waited by the patients on
+the structural surgical waiting list and on the list for a first specialist consultation on the latest SISLE-SNS cut.
+`format` `int`, `unit` «días» / "days", `unit_one` «día» / "day", `higher_is` `bad`, `ramp` `spain_transit.RAMP`,
+`domain` `[0, 180]` (fixed), `source` `sisle_listas_espera`, `heading` the name and the cut's date, `note`,
+`description`, `national` the SNS row's days with `national_basis` `source`. `values` = per hex, its community's days
+(hex → province → community; Ceuta and Melilla their own), null off land. `places_from` names a side file,
+`listas_espera_cirugia.json` / `listas_espera_consultas.json`, `{"names": [19 Text lines in INE order], "labels":
+[[k] | null per hex]}`; a line gives the days, the rate per 1,000 people with a tarjeta sanitaria as published, the
+share over six months or 60 days (latest cut only), the patients, the longest specialty among those with at least 100
+patients and the December series of days. `sisle` = `{"cut", "latest_published", "nation": days, "communities":
+{code: days}}` for `check`, which fails a missing lens, block or side file, a `values` array not one per hex, a hex
+whose value is not its community's days, a `national` that is not the SNS row (and, for the country's own web data, a block that differs from the
+interim), and NOTEs a newer cut linked from the ministry's landing page. Icons `l-surgery-wait` and
+`l-specialist-wait`.
+
+Its interim, `sisle_listas_espera.json`, from `pipeline/sources/es/data/sisle_listas_espera.csv` (written by
+`pipeline/sources/es/tools/sisle_pdf.py`; columns `cut,list,community,specialty,patients,rate,days,share`, `community`
+an INE code or `SNS`, `specialty` `TOTAL` or the ministry's label, empty = null, the PDFs' SHA256 in `# file=… sha256=…`
+header lines): `{"cuts": ["2019-12-31", …], "latest", "latest_published" (the newest cut the landing page links),
+"rectified": {"date", "community", "list" (the list it touched, `surgery`), "note_url"}, "files": {name: {"url", "last_modified", "sha256"}}, "lists":
+{"surgery" | "consult": {"nation": {cut: {"patients"? (surgery only), "rate", "days", "share"}}, "communities": {code:
+{"series": {cut: {"rate", "days"}}, "latest": {"patients", "rate", "days", "share", "specialties": [{"name",
+"patients", "days"}]}}}}}}`. `share` is a fraction; `rate` per 1,000 as published; the consultations' `patients` come
+from the TOTAL column of the specialty table. `process` fails when a cached PDF's SHA256 is not the CSV's.
+
 **`personajes.json`** (Spain, `pipeline/build/spain_personajes.py`; the `names_from` file of `great_people` and
 `great_people_kind`, and the timeline's people): `{"vintage", "categories": [{id, name, color}] (the categorical lens's),
 "timeline": {"until": 2026, "max_life": 122, "approximate": 113, "longer": 31, "left_out": {"no_birth", "no_death",
@@ -643,7 +717,7 @@ off is a NOTE, compared when the dates hold it), a placed point lies more than 2
 not Tuesdays a week apart, or a reservoir's `first`/`last` disagree with its values.
 
 **`novedades.json`** (Spain, `pipeline/build/spain_novedades.py`; loaded by `web/js/ext/novedades` after the first frame,
-for the button's dot): what changed in the latest release of nine sources against the release before it that the
+for the button's dot): what changed in the latest release of ten sources against the release before it that the
 publisher compares it with (DECISIONS E200), newest data first.
 
 ```jsonc
@@ -656,13 +730,13 @@ publisher compares it with (DECISIONS E200), newest data first.
   "lens"?: "home",                                        // a lenses.json id coloured on click
   "open"?: {"lens": "embalses", "semana": "2026-11-24"}, // hash params of a lens with its own panel
   "tag"?: "provisional" | "experimental",
-  "values": {"now": 58.55, "before": 57.0, "unit": "pct|pp|count|eur_m2|ha|eur|t", …}
+  "values": {"now": 58.55, "before": 57.0, "unit": "pct|pp|count|eur_m2|ha|eur|t|days", …}
 }]}
 ```
 
 `kind` is one of `embalses`, `viviendas_turisticas`, `valor_tasado`, `padron`, `incendios`, `banda_ancha`,
-`aeropuertos`, `puertos`, `pib`, at most one item each; a source without its previous period has none. `id` is
-`<kind>-<period>` (`valor_tasado-2026T2`, `padron-2025`). `date` is a week's Tuesday, the last day of a month or quarter,
+`aeropuertos`, `puertos`, `pib`, `listas_espera`, at most one item each; a source without its previous period has none. `id` is
+`<kind>-<period>` (`valor_tasado-2026T2`, `padron-2025`, `listas_espera-2025-12`). `date` is a week's Tuesday, the last day of a month or quarter,
 1 January for the Padrón or 31 December for a year; there is no build date, so a rebuild from the cache writes the same
 bytes. The `.en.json` overlay holds the English `period`, `title` and `lines[].text`. `values` holds the headline's
 numbers unrounded for check() and the tests (the reservoirs add `now_hm3` and `before_hm3`, the Padrón `lost` and
@@ -672,7 +746,8 @@ from `sources.json`. `check(web_dir)` is a NOTE without the file and fails on a 
 duplicate id, items not newest first, a `date` that is not ISO, a hex off the land of `world.json` or a state index
 outside its states, a `lens` missing from `lenses.json`, an `open.lens` without its data file, and when the reservoirs'
 hm³ are not the Σ of the basins in the last two weeks of `embalses.json`, the Padrón's Spain is not `nation.json`'s
-population, or the airports' total is not the Σ of `infrastructure.json`'s passengers; it NOTEs the kinds with no item.
+population, the airports' total is not the Σ of `infrastructure.json`'s passengers, or the waiting list's Spain and
+cut are not those of its lens (`national`, `sisle.cut`) in `lenses.json`; it NOTEs the kinds with no item.
 **Spain's labour lenses** (group `prosperity`, after `home`; `pipeline/build/spain_trabajo.py`, DECISIONS E141–E144).
 The monthly two carry the latest month; their `domain` is fixed over every month (the 2nd–98th percentile of all the
 months' hex values) and written into the description, `period` is that month ("2026-10"), `national` Spain's rate
@@ -725,6 +800,34 @@ year was valid (E184). `name` and `municipality` are as MITECO writes them. The 
 `vintage`, `rules` and notes. `check(web_dir)` fails when a station lies off Spanish land, outside its province or more
 than 15 km from its hex's centre, a value is out of range (NO₂ 0-200, PM2.5 0-100, ozone 0-366), or there are fewer
 stations than the source's minimums; a province without an NO₂ station is a warning.
+
+**`chimeneas.json`** (Spain, `pipeline/build/spain_chimeneas.py`; read by the chimney lenses, `web/js/ext/chimeneas`,
+the first time one opens; 1.4 MB, 290 kB gzipped): `{"version": 1, "year": 2024, "vintage": Text, "sources":
+["miteco_prtr"], "rules": {"what", "scope", "air", "since2017", "position", "hex", "privacy", "method": Text}, "lenses":
+{"chimeneas_<p>": {"note": Text}}, "pollutants": {"co2" | "nox" | "sox" | "pm10" | "nh3" | "ch4": {"name": Text,
+"short": "CO₂", "domain": [t, t], "total_t", "facilities"}}, "sectors": {"1"…"9": Text}, "unplaced": [{"code", "name" |
+null, "sector", "activity", "municipality", "province", "why": "match" | "municipality" | "province" | "inset", "r"}],
+"facilities":
+[{"code": "1529", "name": Text as registered | null, "sector": "1"…"9", "activity": "1.a.i", "municipality",
+"province": INE code, "x", "y" (map km), "cell", "repaired": true (only when set), "r": {"co2": [tonnes, "M" | "C" |
+"E"], …}}]}`. `r` holds only the
+pollutants the complex declared to air, in tonnes with 4 significant figures, and the method letter (measured,
+calculated, estimated). Facilities are ordered by code; `x, y` is PRTR-España's published point, kept only within 5 km
+of the complex's SIANE municipality, and `cell` the hex it counts in (the climate stations' rule, E302); `repaired`
+marks a point whose longitude only fits its municipality with the sign changed, and is drawn so. `name` is null in sector 7 (E300); the parent company is never in the
+file. `domain` is each lens's log scale (E296). `total_t` and `facilities` count every complex with that pollutant,
+placed or not; `why` says why one is unplaced: the source found no single marker (`match`), the published point is more
+than 5 km from the complex's municipality or SIANE has no municipality of that name in its province (`municipality`),
+it has no land hex of its province near it (`province`) or it is under the Canary inset box (`inset`). The overlay `chimeneas.en.json` holds the English
+`vintage`, `rules`, notes, pollutant and sector names. `check(web_dir)` fails when a complex lies off Spanish land,
+outside its province or more than 15 km from its hex's centre, more than 5 km from its municipality (with the interims
+at hand, on the country's own web data), an amount is not above zero or has no method letter, a
+sector 7 complex has a name, a pollutant's complexes do not add up to its total (0.05 %), or there are fewer complexes
+than the source's minimum; the share of hexes outside each lens's domain is a note, a warning above 5 %.
+
+**`format_value`** (optional, a lens built in the browser): a function that writes a value with its own units, used
+for the tooltip, the legend ticks and the panel key instead of `format` (the chimney lenses' "218 kg", "16,3 t", "2,52
+Mt", "100 g", "< 1 g"); the Almanac writes the scale's ends with it too. No US lens sets it.
 
 **`hides_layers`** (optional, a lens built in the browser): the ids of the static layers that hide while the lens is open
 (`["rail"]` for the train lens and `["roads"]` for the two road traffic lenses, which draw their own network). No US
@@ -1493,6 +1596,34 @@ The advisor shows Spain's `areas` and, after a click on a province's row, that p
 * `municipalities` counts the map's municipalities (SIANE), `reporting` those with a liquidation.
 * `debt.residents` is the Padrón of 1-1-2025 of every municipality.
 
+### pmp.json (lazy, Spain)
+
+Built by `pipeline/build/spain_pmp.py` (written by spain.py) from `pmp_entidades_locales` (F128) and loaded by the
+Economy advisor's «Hacienda» section after hacienda.json, only where the page settings list it (`data`), so the US
+advisor never asks for it. Counts of town halls, whatever period each one reports (the month for the cesión cities,
+the quarter for the rest); no mean of days. Provinces by INE code (all 52).
+
+```jsonc
+{
+  "source": "pmp_entidades_locales", "year": 2026, "quarter": 3, "month": 9, "updated": "2026-11-17",
+  "limit": 30,                                      // days (Ley 9/2017 art. 198.4)
+  "aggregates": {"cesion_month": 28.92, "variables_quarter": 30.86, "eell_quarter": 27.15},  // the ministry's, every local entity
+  "spain": {"municipalities", "reporting", "no_operations", "over_limit", "over_60", "residents", "residents_reporting"},
+  "provinces": {"pp": {…the same…}}
+}
+```
+
+* `municipalities` counts the map's municipalities, `reporting` those that sent a PMP, `no_operations` those of them
+  with no payment and no pending invoice (PMP 0 by the ministry, no figure on the map).
+* `over_limit` and `over_60` count the town halls with operations whose PMP is strictly over 30 and over 60 days.
+* `residents` and `residents_reporting` are the Padrón of 1-1-2025 of all and of those that reported.
+* `spain_pmp.check` fails a Spain that is not the sum of its provinces, counts out of order (`over_60 ≤ over_limit ≤
+  reporting - no_operations ≤ reporting ≤ municipalities`) and a hex whose value and tooltip lines disagree: a hex has
+  a value exactly when one of its `hacienda_pmp` lines gives a figure.
+
+`hacienda_pmp.json` (same builder, lazy) is the lens's `places_from` file, `{names, labels}` with one line per
+municipality of the map, checked with the other `places_from` files by `spain_hacienda.check`.
+
 ### suelo.json (lazy, Spain)
 
 Built by `pipeline/build/spain_land.py` (`COUNTRIES = ("es",)`) from `catastro_municipios` (F90) and
@@ -1519,6 +1650,37 @@ section reads, about 3 kB. The sources' vintages and the MIVAU update date come 
 * The MIVAU price is the Ministry's published estimate, never recomputed from value ÷ area.
 * `check` (`spain_land.check`) fails when a lens is missing, `land_value` or `rural_value` is ≤ 0, `ponencia_age` is
   outside 0–60, or a province is null without being foral.
+### clasificacion_suelo.json (lazy, Spain)
+
+Built by `pipeline/build/spain_zoning.py` (`COUNTRIES = ("es",)`) from `siu_clases_suelo` (F114), `siane` and
+`ine_padron`. Loaded by the Land advisor's "Clasificación del suelo" section (`web/js/ext/advisors/views/landZoning.js`)
+when the advisor opens; a map without the file (the US) never asks for it. About 9 kB. Every Text is bilingual.
+
+```jsonc
+{
+  "version": 1, "vintage": "datos del 26 de noviembre de 2026 (servicio «CLASES_DE_SUELO» descargado el …)",
+  "law": Text,                                    // state law, regional classes, the SIU's common names
+  "classes": [{"id": "urbano" | "urbanizable" | "no_urbanizable" | "sistemas_generales", "name": Text,
+               "description": Text, "color", "share",     // share: Spain's published row (clases_suelo_nac), 0..1
+               "short": Text}],                           // optional, the tile label (sistemas_generales)
+  "km2": 414420,                                  // classified land of the published row
+  "coverage": {"municipalities": 5951, "of": 8132, "population_share", "area_share"},  // Padrón; SIANE km² (EPSG:3035)
+  "provinces": {"28": {"shares": {"urbano", "urbanizable", "no_urbanizable", "sistemas_generales"} | null,
+                       "municipalities", "of"}, …},       // all 52; shares = Σ km² of a group ÷ Σ km² classified
+  "plans": {"figures": {"plan_general", "normas_subsidiarias", "delimitacion", "sin_planeamiento"},
+            "decades": {"1960": n, …}, "median_year", "snapshot": "2026-11-18",
+            "day": Text,                        // plan_mun, all 8,132 municipalities; day: the snapshot in words
+            "mismatch": {"municipalities": 761, "newer": 485, "of": 5951}},  // spain_zoning.plan_mismatch: mapped
+                                                // municipalities whose drawn plan is not the one in force
+  "updated": {"first": 2010, "median": 2021, "last": 2026}  // years of FechaAct in clases_suelo_mun
+}
+```
+
+* `check` (`spain_zoning.check`) fails when a lens is missing, a share is outside [0, 1], a `plan_age` is negative or
+  from before 1960, the counts do not add up (provinces to the coverage, instruments to the municipalities, decades to
+  those with a plan, the mismatch's `of` to the coverage), the mismatch is not `newer` ≤ `municipalities` ≤ `of`, the
+  update years are out of order or after the plan list, or a lens's `national` differs from the file's class share.
+
 ### clima_futuro.json and clima_futuro_<ssp>_<period>.json (lazy, Spain)
 
 Built by `pipeline/build/spain_clima_futuro.py` (`COUNTRIES = ("es",)`) from `adaptecca_cmip6` (Escenarios-PNACC 2024:
@@ -1602,6 +1764,31 @@ ISCIII) and `ine_padron`. Loaded by the COVID-19 lenses (`web/js/ext/covid`) the
 * `check` fails unless there are 182 Mondays a week apart, the 52 provinces, cases null exactly after `cases_until`
   and every measure's sum equal to the interim totals minus the days dropped outside the complete weeks; a missing
   file is a NOTE.
+### apellidos.json (lazy, Spain)
+
+`pipeline/build/spain_apellidos.py`; read by the surnames panel (`web/js/ext/apellidos`) when it opens:
+`{"vintage": Text, "source": "ine_apellidos", "date": "2025-01-01", "population": 49128297, "spain": {"top10_share":
+0.1727, "top": [[surname, count, ‰] × 100]}, "provinces": {"01": {"name": "Araba/Álava", "population": 341961, "top":
+[[surname, count, ‰] × 50], "top10_share", "characteristic": {"name", "permille", "ratio"}}, …}}` (52 provinces, about
+66 kB). ‰ are of the province's residents (Spain's for `spain.top`), to 2 decimals; a province's `population` is count ÷
+‰ of its first row. `characteristic` is the surname of the 50 with the highest ratio of its province ‰ to its Spain ‰
+(first-surname count ÷ `population` of Spain), `ratio` to 3 decimals; the tooltip line and the panel round it once,
+halves up, from that stored value (`half_up`, as `Intl.NumberFormat` rounds), so both give the same whole number. Names as INE writes them (capitals, no accents);
+province names from `provinces.py`. The overlay holds the vintage only.
+
+### apellidos_espana.json (lazy, Spain)
+
+Same builder; read by the panel the first time its search field gets focus or a surname is chosen: `{"vintage": Text,
+"source": "ine_apellidos", "population": 49128297, "rows": [[surname, first, second | null, both | null]]}`, every
+surname borne as first surname by 20 people or more (86,512), in INE's order (by first-surname count); null where INE
+writes `..`. INE stores a surname in 25 characters and cuts longer ones (FERNANDEZ DE VILLAVICENCI), so the panel cuts
+what is typed to 25 too, for the lookup and the link (`INE_WIDTH`). INE's application also answers for surnames of 5 to
+19 people, which this file does not have; the panel says so and links to it. About 2.1 MB, 0.6 MB with gzip.
+
+The interim `ine_apellidos.json` (`pipeline/sources/es/ine_apellidos.py`): `{"date", "population", "provinces": {code:
+{"population", "top": [[surname, count, ‰]]}}, "spain_top": [[surname, count, ‰]], "all": [[surname, first, second,
+both]]}`, ‰ at INE's full precision.
+
 ### avisos.json (lazy, Spain)
 
 `pipeline/build/spain_avisos.py`; read by the warnings lens (`web/js/ext/avisos`) the first time it opens:
@@ -1631,6 +1818,182 @@ The interim `aemet_avisos.json` (`pipeline/sources/es/aemet_avisos.py`): `{"firs
 "end": "2026-11-29", "snapshots": n, "windows": {"tar": n, "vacia": n}, "gaps": [{"from", "to", "hours"}], "zones":
 {code: {"name", "coastal", "polygons": [[[lon, lat], …], …]}}, "phenomena": {code: Spanish name from the CAP files}, "days":
 {code: {phenomenon: {"o": [day ordinals], "r": [day ordinals]}}}}`, the ordinals of Python's `date.toordinal()`.
+
+### mudarte.json (lazy, Spain)
+
+`pipeline/build/spain_mudarte.py`; read by «¿Dónde te mudarías?» (`web/js/ext/mudarte`) the first time it opens:
+`{"version": 1, "cities": [cities.json ids, same order], "groups": [{"id", "name": Text}], "criteria": [{"id": [a-z]+,
+"group", "name": Text, "more": Text, "less": Text, "dir": "more" | "less" (the default direction), "format": "eur" |
+"int" | "float" | "pct" | "duration" | "years", "unit": Text, "unit_one"?: Text, "decimals"?: n, "per"?: Text,
+"source", "also_sources"?: [ids], "vintage"?: Text, "rule": Text, and exactly one of "field": a cities.json field |
+"lens": a lenses.json lens, read at each area's `cell` | "values": [number | null] × 86; "detail"?: [Text | str | null]
+× 86, "null_rank"?: "high", "null_text"?: Text}], "excluded": [Text]}`. `field` and `lens` criteria copy nothing: the
+browser reads `app.data.cities` and the lens's values, and a `field` criterion's vintage is `nation.json`
+`field_vintages[field]` (the Padrón's `vintage` for `population`). "more" and "less" are the phrases for higher and
+lower values. With `null_rank: "high"` (the train) a null counts above every value, all nulls tied, and `null_text`
+says so on screen. Spain's file has no `lens` criterion: the climate and the sun are `values`, footprint means
+weighted by the `developed` lens. `excluded` lists what the panel leaves out and why, with counts worked out from
+aire.json, lenses.json, clima.json and the bars of OpenStreetMap (E250). The overlay `mudarte.en.json` holds the English texts. `check(web_dir)` fails when
+the ids differ from cities.json, a criterion has not exactly one of field/lens/values or names one that does not exist,
+a `values` or `detail` list is not 86 long, a value is not a finite number, an id, group, format, `dir` or `null_rank`
+is invalid, a source is not in sources.json, or a criterion lacks a value for some area (the train, for fewer than 70);
+a missing file is a NOTE.
+### tuberias.json (lazy, Spain)
+
+`pipeline/build/spain_tuberias.py`; read by the pipelines switch (`web/js/ext/tuberias`) the first time it turns on:
+`{"version": 1, "vintage": {"pipes": "OpenStreetMap, 2026-12-01", "capacity": "ENTSOG TP 01-12-2026
+https://transparency.entsog.eu/", "terminals": "Wikidata, 2026-12-01"}, "sources": ["osm_tuberias", "entsog_capacidad",
+"wikidata_gnl"], "rules": {"pipes", "capacity", "coverage": Text}, "kinds": ["gas", "oil"], "lines": [{"name": str|null,
+"operator": str|null, "diameter": str|null, "pressure_bar": num|null, "transmission": bool}], "links": [[a, b, kind,
+line|null, sea]], "terminals": [{"id": "LNG-00018", "name": Text, "wikidata": "Q30972283", "cell", "x", "y", "gwh_d":
+num|null, "since", "until": "YYYY-MM-DD"|null}], "interconnections": [{"id": "ITP-00033", "name": Text, "place": "Irún", "osm":
+way id, "vip": {"id": "ITP-00304", "name": "VIP Pirineos", "with": [ITP ids]}|null, "cell", "x", "y", "entry_gwh_d",
+"exit_gwh_d": num|null, "entry_since", "exit_since", "entry_until", "exit_until": "YYYY-MM-DD"|null}], "coverage": {"gas_land_km", "gas_sea_km",
+"oil_land_km", "oil_sea_km", "oil_exolum_land_km", "gas_transmission_land_km", "oil_transmission_land_km",
+"terminals_reached", "interconnections_reached", "reference": [{"what": Text, "km", "source": Text, "url"}]}}`.
+
+A link is two neighbouring cells `a < b`, `kind` 0 gas or 1 oil (an index into `kinds`), the index of its line in
+`lines` (null when the ways on it carry no name, operator, diameter, pressure or usage) and `sea` 1 when only
+underwater ways run on it. No link has an end on foreign land; one with both ends at sea is always `sea` 1 (E303).
+`lines` keep the OSM tags as mapped: the diameter as written (`26"` is inches, a bare number mm; a bare number under
+25 is dropped as no pipeline's millimetres) and the pressure in bar. Terminals sit at their Wikidata position, connections at the first vertex on Spanish land of their cited OSM way;
+`x`, `y` are the true position and `cell` its hex. Capacities are ENTSOG's firm technical capacity in GWh a day (kWh/d
+÷ 10⁶, one decimal) with the date it applies from and, for a value with an end (ENTSOG's `periodTo` before 2050), the
+last gas day it applies to (`until`; null when open-ended); a connection with `vip` carries the virtual point's capacity, which
+ENTSOG does not split among its points (F125). `coverage` lengths are km of the simplified lines by the hex of each
+segment's midpoint (E304). The overlay `tuberias.en.json` holds the English names, rules and reference texts. The switch's note shows `rules`
+and the `reference` documents with their links; the pipe tooltip cites the reference of its kind on land.
+`check(web_dir)` fails on a link that is out of range, not between neighbours, with a foreign end, at sea without
+`sea`, with an unknown kind or line, or repeated, and on a site off Spanish land; it warns when a terminal or connection
+has no OSM gas link within one hex or no capacity, and notes the lengths against the published totals.
+
+The interims (`pipeline/sources/es/tuberias.py`): `osm_tuberias.json` `{"tags": [...], "ways": [{"osm", "kind": "gas" |
+"oil", "tags": {substance, name, operator, usage, diameter, pressure, location}, "line": [[lon, lat], …]}]}`;
+`entsog_capacidad.json` `{"day", "operator": "ES-TSO-0006", "rows": [{"point", "label", "direction": "entry" | "exit",
+"gwh_d", "since", "until"}]}` (LNG-* and ITP-* points only); `wikidata_gnl.json` `{"terminals": [{"qid", "lon", "lat"}]}`.
+### tren_historia.json (lazy, Spain)
+
+`pipeline/build/spain_tren_historia.py`; read by the railway history lenses (`web/js/ext/railHistory`) the first time
+their panel opens: `{"version": 1, "vintage": Text, "sources": ["ferrocarril_historico"], "span": {"from": 1848, "to":
+2023}, "rule": "end_of_year", "classes": ["hsr", "iberian", "narrow"], "lines": [Text | string | null], "sections":
+[[line, section, class, open, close, reopen, km×10, [a, b, a, b, …], [cell, …]]], "stations": [[name, line, x, y, cell,
+class, open, close, reopen]], "outside": [cell, …], "left_out": {"stations_no_year", "stations_no_coords",
+"stations_bad_years", "stations_off_map", "no_section", "inconsistent", "sections_stub"}, "corrections": [{"name",
+"class", "station", "field", "from", "to", "source"}]}`. `line` indexes `lines` (null for a blank LINE); `section` is the SECTION name (a Text for
+the data's English ones, null when blank); `class` indexes `classes`; `close` and `reopen` are 0 when there is none.
+A section row groups the records of one class, LINE_CODE, LINE, SECTION and years; `km×10` is its length on the
+ellipsoid in tenths of a km (0 for a stub under 50 m, counted in `sections_stub`); its links are hex pairs a < b between
+neighbours (`infrastructure.line_links`, no foreign end); its cells, sorted and never empty, are the land ends of its
+links, or with none the land hexes its samples fall in, or with none either the nearest land hex to each sample
+(`hexes_of`). `outside` lists the land hexes of Las Palmas, Santa Cruz de Tenerife, Ceuta and Melilla, which the
+dataset does not cover. A correction's `name` is our label of the corrected record and `field` is "open", "close" or
+"reopen". Rows are sorted by opening year. A station's `x`, `y` are world km and
+`cell` its nearest land hex. Nothing is computed per year in Python: the year rule ("open at the end of Y when
+open ≤ Y and (no closure, or closure > Y, or reopening ≤ Y)"), the km per year, the hex categories and the arrival year
+live in `web/js/ext/railHistory/model.js` (E266). `no_section` and `inconsistent` count stations that are kept;
+the others count stations left out (E267). The overlay `tren_historia.en.json` holds the English vintage and the
+eight LINE and SECTION names the data writes in English. `check(web_dir)` fails on a line or class index out of range,
+years out of order or outside the span, a negative km, a link that is not an ordered pair of neighbours, a section
+with no cell, a cell off land or a land link end missing from its cells, an `outside` cell off land, or a station off
+land.
+
+The interim `ferrocarril_historico.json` (`pipeline/sources/es/ferrocarril_historico.py`): `{"attribution", "classes",
+"lines": [{"cls", "f_id", "open", "close", "reopen", "line", "code", "section", "km", "parts": [[[lon, lat], …]]}],
+"stations": [{"cls", "name", "open", "close", "reopen", "line", "code", "section", "lonlat": [lon, lat]}], "left_out":
+{"stations_no_year", "stations_no_coords", "stations_bad_years"}, "corrections": [{"cls", "f_id", "line", "section",
+"station", "field", "from", "to", "name", "source", "note"}]}`, years corrected and the lines simplified to 50 m after their km
+was measured.
+### batallas.json (lazy, Spain)
+
+`pipeline/build/spain_batallas.py`; read by the battles lens (`web/js/ext/batallas`) the first time it opens, and by
+the daily game: `{"version": 1, "sources": ["wikidata_batallas"], "vintage": Text, "retrieved": "YYYY-MM-DD", "kinds":
+[{"id": "battle" | "siege" | "naval", "name": Text}], "conflicts": [{"qid", "name": Text | str}], "battles": [{"qid",
+"name": Text | str, "kind": index in kinds, "cell", "place": str (the SIANE municipality) | Text («frente a la costa de
+X»), "sea"?: true, "years": [from, to] (astronomical, both included), "date": Text, "approx"?: true, "parts": [index in
+conflicts], "legendary"?: true, "wiki": Text | str (the Wikipedia article in each language, else the Wikidata item),
+"sitelinks"}], "domain": [1, most battles of any hex over all time], "range": [first year, last year], "default":
+{"anio": first year of the busiest decade, "paso": 10}, "left_out": {"abroad", "gibraltar", "sea_far", "area",
+"spread", "no_coordinates", "excluded", "no_date", "inconsistent"}, "rules": Text, "note": Text}`. Battles are sorted by
+their first day (year, month, day as far as the precision goes), then by sitelinks (most first). A name with a label on one side only is a plain string, the same in both
+languages; names and wars are Wikidata's labels with the first letter capitalised. A window is a decade or a century
+counted like `spain_personajes.span()` (1800–1809; the 19th century is 1801–1900; with no year 0, 9–1 BC is [-8, 0]
+and AD 1–9 is [1, 9]), and a battle counts in every window
+it overlaps (E272). The overlay `batallas.en.json` holds the English names, dates, places, kinds, rules and note.
+`check(web_dir)` fails when a battle is off Spanish land, `years` is not two whole years in order, the battles and
+`left_out` do not add up to the interim's `candidates`, Las Navas de Tolosa (Q219697) is not «16 de julio de 1212»
+(the anchor of the calendar inversion) or Bailén (Q1364346) is not on a hex of Bailén; NOTEs give the left-out counts,
+the legendary battles, the battles dated to the day before 1582 in the Gregorian calendar model, and the `EXCLUDE`
+entries whose Wikidata points no longer fall in Spain.
+
+The interim `wikidata_batallas.json` (`pipeline/sources/es/batallas.py`): `{"retrieved", "candidates": n, "excluded":
+{qid: reason}, "items": [{"qid", "label_es" | null (es, mul, ca, gl, eu), "label_en" | null (en, mul), "kind": "battle" |
+"siege" | "naval" | null, "legendary": bool, "points": [[lon, lat]], "locations": [{"qid", "point": [lon, lat] | null,
+"area": bool (a country, a region, a river, a strait or a mountain range: no battlefield point)}] (only for an item
+without points), "in": [qid] (every location, P276, of the item), "dates": {"when" | "start" | "end": [{"year" (astronomical), "month",
+"day", "precision", "calendar": "julian" | "gregorian", "rank"}]}, "parts": [{"qid", "es", "en"}], "sitelinks", "wiki":
+{"es": title | null, "en": title | null}, "deaths": bool (a P1120 statement)}]}`; vintage `Wikidata, YYYY-MM-DD`.
+### incendios_dia.json (lazy, Spain)
+
+`pipeline/build/spain_incendios_dia.py`; read by the wildfires day-by-day lens (`web/js/ext/incendios`) the first time it
+opens: `{"version": 1, "vintage": Text, "sources": ["nasa_firms_viirs", "effis_incendios"], "min_ha": 10000,
+"window_days": 1, "domain": [1, D], "satellites": {"N": "Suomi NPP", "N20": "NOAA-20"}, "rules": {"point",
+"perimeter", "window", "end", "days", "passes", "select", "merge", "credit": Text}, "retrieved": "YYYY-MM-DD", "fires": [{"id":
+"203513", "name": "Ferreras de Arriba (Zamora)", "commune", "province", "area_ha": int, "effis_start": "YYYY-MM-DD",
+"effis_end": "YYYY-MM-DD", "effis_end_days"?: int, "tz": "Europe/Madrid" | "Atlantic/Canary", "bbox": [x0, y0, x1, y1], "rings": [[x, y, x, y,
+…]], "days": ["2022-06-16", …], "passes": [{"day": index, "time": "HH:MM" local, "sat": "N" | "N20", "n": int, "frp": MW
+with 1 decimal}], "x": [int], "y": [int], "cells": [[cell, first day index, count]]}], "unseen": [{"id", "name",
+"area_ha", "year"}], "hidden_by_inset": int}`. `fires` are the EFFIS perimeters of `min_ha` or more with at least one
+VIIRS detection, largest first (E279); `unseen` those above the threshold with none. A fire's detections are the
+type-0 FIRMS points whose pixel centre lies inside its perimeter and whose local day lies in [EFFIS start -
+`window_days`, end + `window_days`] (E278). `days` are every local date from the first day with a detection to the last;
+`passes` are in time order, and a pass's points are the next `n` of `x` and `y` (tenths of a map km), so the points are
+sorted by pass with no pass column. `frp` is summed within a pass only. `bbox` and `rings` (the perimeter, flattened,
+vertices closer than 0.1 km dropped) are in map km with 1 decimal. `cells` are the land hexes with a point: the day
+(index) the satellite first saw fire there and the points over the whole fire. `domain` is [1, the longest fire's day
+count] (at least 2). Points the Canary inset box hides are dropped and counted in `hidden_by_inset`. `effis_end_days` is there only when
+EFFIS's end is its start plus that many whole days to the minute (F116): the panel then shows no end. The overlay
+`incendios_dia.en.json` holds the English vintage and rules. `check(web_dir)` fails when the fire count is outside
+10-60, a fire has no points or its passes do not add up to its points, a detection is in two fires, a FIRMS file of the
+interim is near-real-time, the domain is not [1, D], fire 203513 has fewer than 1,000 points or its busiest day is not
+2022-06-17, or the English overlay is missing; NOTEs list EFFIS ends of start plus whole days, unseen fires, hidden points and a file over 2 MB.
+
+The interim `nasa_firms_viirs.json` (`pipeline/sources/es/firms.py`): `{"satellites": {"N", "N20"}, "versions": {file:
+[version]}, "lon": [5 decimals], "lat": [5 decimals], "t": ["YYYY-MM-DDTHH:MM" UTC], "sat": ["N" | "N20"], "frp": [MW],
+"conf": ["n" | "l" | "h"]}`, one entry per type-0 detection of every yearly VIIRS file. `effis_incendios` fires also carry
+`id`, `commune`, `start` and `end` ("YYYY-MM-DD HH:MM", F116).
+### rutas.json (lazy, Spain)
+
+`pipeline/build/spain_rutas.py`; read by the route lens and its panel (`web/js/ext/rutas`) the first time the lens
+opens: `{"version": 1, "vintage": Text, "sources": ["osm_carreteras", "osrm_contraste", "cartociudad_salud"], "ring":
+7, "speeds": [{"cls": "motorway", "kmh": 90, "name": Text}, …], "maxspeed_factor": 0.8, "motorway_kmh": km/h (the motorways' km ÷ their hours in the graph),
+"cells": [cell with a departure point, ascending], "place": [index into places, per cell], "places": ["Calatayud (Zaragoza)", …], "codes":
+[INE code of the municipality whose capital is the departure point, or "" for a hex without a capital, per place],
+"term": [cell indices whose place is «término de» its name], "at": [lon, lat of each departure point, 4 decimals,
+flattened, no two equal], "borrowed": {"<land cell without a departure point>": anchored cell}, "refs": ["", "A-2", …], "hops": {"n":
+[hops from each cell, in cells order], "to": [cell index > from], "s": [seconds], "hm": [hectometres], "ref": [refs
+index of the ref with most metres], "via": ["0123" neighbour directions from the first cell to the second]},
+"contrast": {"osrm": {"median", "p10", "p90", "n", "of"}, "osrm_long": {…}, "cartociudad": {"median", "p10", "p90",
+"n", "of", "gaps", "bands": [{"from_min", "to_min", "median", "p10", "p90", "n"}]}, "hexgraph": {"median", "p90",
+"max", "n", "sources"}}, "rules": {"model", "points", "hexgraph", "contrast", "limits", "rounding", "credit": Text}}`.
+Arrays are column-wise. A hop joins two departure points at most `ring` hexes apart, once (from < to); the browser
+builds the adjacency both ways (one-way streets are ignored). A hop whose real path goes through a third departure
+point within the ring of both ends is left out: it equals the sum of the two hops through that point (A87). The
+directions of `via` are those of `HexGrid.neighbour` and `makeGrid().neighbour` (0 E, 1 SE, 2 SW, 3 W, 4 NW, 5 NE). The
+overlay `rutas.en.json` holds the English vintage, speed names and rules. `check(web_dir)` fails when a hop is faster
+than its straight line at 130 km/h or shorter than the line × 0.98, a `via` does not end at the hop's other cell, two
+departure points share their `at`, the peninsula's departure points are not one network, the hex graph ÷ real graph median is over 1.04 or
+its p90 over 1.12 (1.06 and 1.15 with a ring of 3), or the file is over 1.2 MB gzipped or its overlay over 30 kB; NOTEs
+list the land hexes that borrow a departure point, a model ÷ OSRM median outside 0.9–1.1, the CartoCiudad routes more
+than twice the model's time and 20 min over it (from the `_rutas` interim) and how far the departure points moved to
+the road.
+
+The interim `osm_carreteras.json` (`pipeline/sources/es/osm_carreteras.py`): `{"extracts": {region: "YYYY-MM-DD"},
+"speeds": {class: km/h}, "maxspeed_factor": 0.8, "classes": [class], "restricted": {"listed", "dropped"}, "ways",
+"repeated": {"ways", "segments"}, "nodes": [[lon, lat]], "a": [node], "b": [node], "s": [seconds, 0.1], "m": [metres],
+"cls": [classes index], "ref": [refs index], "line": [[lon, lat, … inner points, 5 decimals, one every ~200 m, a → b]],
+"refs": ["", …], "km": {class: km}, "km_maxspeed": share}`, in lon/lat, without hexes (A73). The interim `_rutas.json`
+(the builder): `{"snap_km": {"median", "p90", "max"}, "borrowed": [cell], "gaps": [[o lon, o lat, d lon, d lat, CC
+metres, CC seconds, model metres, model seconds]], "components", "loose_km"}`.
 
 ## unciv.json (Spain)
 
@@ -1702,6 +2065,21 @@ community codes], "notes": [the sheet's notes], "rows_minus_total"?: {column: ha
 `rows_minus_total` only in the years of `EXPLAINED`. Interim `fiestas_interes_turistico` also has `promotions`:
 `[{name, national_year, international_year}]`.
 
+`summary.buildable_wonders` (`pipeline/build/spain_unciv_wonders.py`, DECISIONS E259-E261), one entry per monument,
+Unciv's own Alhambra last:
+
+```
+[{"qid": "Q33200", "name": Text,     // English is the Buildings.json key and the translation key
+  "base": false,                     // true for the Alhambra: Unciv's own wonder, only the home bonus
+  "municipality": "Córdoba",         // the SIANE municipality holding the Wikidata point
+  "community": "01", "nation": "Andalucía",       // its community and that community's Unciv nation
+  "inception": {"year": 786, "precision": 9},     // Wikidata P571: 7 century, 9 year, 11 day
+  "date": Text,                      // "786"; a century as "siglo IX" / "9th century"
+  "model": Text, "era": Text,        // the Civ V wonder copied and its era; English is Unciv's key
+  "cost_standard": 300,              // at Standard speed
+  "texts": {"pedia": [Text]}}, …]    // the Civilopedia lines, none for the Alhambra
+```
+
 `summary.wellbeing` (DECISIONS E227): `{"year": 2025, "table": 74726, "spain": 0.716, "communities": {code: {"name",
 "share", "margin", "compare"}}, "above": [codes]}` for the 17 major nations (`compare` against the rest of Spain, as
 the lens); `above` may be empty, and the page and README then say so; a nation in `above` also has
@@ -1740,10 +2118,12 @@ several languages, with the `lang` hash key) and `game` (the daily game "Adivina
 also reads `personajes`, `wonders`, `resources` and `infrastructure` through `app.loadData` when the site has them;
 its second tab is the province album, `ext/game/album.js` and `albumPanel.js`, shown when `states.json` lists the same provinces as `world.json` in the same order (same `fips` at each
 index) and every one has `community`.
-The game keeps one `localStorage` object, `<product>.game`: `{today: {day, cell, guesses, clues}, stats: {played, won,
-streak, best, lastDay, lastWin}, album: {"18": [1], "15": [3, 1127]}}`, where `album` maps an INE province code to the
-sorted puzzle days won for a hex of that province; it is cleaned on every read and written over a fresh read (DECISIONS
-E82)) and `fiestas`
+The game keeps one `localStorage` object, `<product>.game`: `{today: {day, cell, mode, guesses, clues}, mode, stats:
+{played, won, streak, best, lastDay, lastWin}, album: {"18": [1], "15": [3, 1127]}}`, where `album` maps an INE province
+code to the sorted puzzle days won for a hex of that province, `today.mode` is the mode of today's game (`normal`,
+`flat` or `one`, `ext/game/modes.js`, fixed at the first guess or clue bought) and the top-level `mode` the one last chosen, the
+default while `stats.won` still unlocks it; it is cleaned on every read and written over a fresh read (DECISIONS E82,
+E245)) and `fiestas`
 (the fiesta calendar, only where the data has `fiestas.json`: lens `fiestas_mes`, mode `fiestas`, hash key `mes`, e.g.
 `#lens=fiestas_mes&mes=8`, or `#mes=8` alone; the fiesta rules are in `ext/fiestas/calendar.js`), `sun` (the sun lens "Sol y reloj",
 only where the page settings say `sunset: true`: lens `atardecer`, mode `sun`, hash keys `dia` and `sol`, e.g.
@@ -1758,6 +2138,10 @@ static layer `reservoirs`, hash keys `semana` and `embalse` (a reservoir's `name
 `aire_o3`, mode `aire`, static layer `air_stations` (z 69; `over_banners` from a hex radius of 14 px, with the overlay
 `air_stations_over` at z 110 that then draws the marks under a banner over it), hash key `tipo` (`fondo`, `trafico`, `industrial`; all
 stations when absent), e.g. `#lens=aire_no2&tipo=fondo`; the station rules are in `ext/aire/stations.js`),
+`chimeneas` (the releases to air declared to PRTR-España, only where the data has `chimeneas.json`: lenses
+`chimeneas_co2`, `chimeneas_nox`, `chimeneas_sox`, `chimeneas_pm10`, `chimeneas_nh3`, `chimeneas_ch4`, mode `chimeneas`,
+static layer `chimneys` (z 69, `over_banners` and the overlay `chimneys_over` as `air_stations`), hash key `sector` (`1`
+to `9`; every sector when absent), e.g. `#lens=chimeneas_co2&sector=1`; the rules are in `ext/chimeneas/facilities.js`),
 `covid` (COVID-19 by province week by week, only where the data has `covid.json`: lenses `covid_casos`, `covid_hosp`,
 `covid_def`, mode `covid`, hash key `semana` shared with `embalses` through `ext/week.js` and read only when the link's
 lens is one of the three, e.g. `#lens=covid_hosp&semana=2020-03-23`; the series rules are in `ext/covid/series.js`),
@@ -1795,6 +2179,20 @@ opens the latest, and closing the panel puts the latest back; the rules are in `
 after `aire_o3` (or `embalses`, or `wildfires`), mode `avisos`, hash keys `avisos_anio`, `fenomeno` and `nivel`, e.g.
 `#lens=avisos&avisos_anio=2024&fenomeno=lluvias&nivel=rojo`, each left out at its default (the file's
 `default_year`, `todos`, `naranja`); a value the file does not have is ignored; the rules are in `ext/avisos/model.js`).
+`mudarte` («¿Dónde te mudarías?», only where the data has `mudarte.json`: lens `mudarte` after `urgent_care`, its values
+the score of each area on its footprint (an area's own hex over a neighbour's footprint), mode `mudarte`, hash key
+`mudarte` with one token per chosen criterion, `<id>`, `-` for «less», and the weight 1-3, joined by `.` in the file's
+order, e.g. `#lens=mudarte&mudarte=invierno2.alquiler-3`; unknown ids, bad tokens and repeated ids are dropped and the
+link rewritten; `mudarte=` alone opens the panel; the key is written only while the panel is open and something is
+chosen; the scoring is in `ext/mudarte/model.js`).
+`rutas` (driving times, only where the data has `rutas.json`: lens `coche` after `rail_madrid` (or `hospital`), mode
+`ruta`, static layer `rutas-linea` (z 85, no hit, `sig` the two ends and whether the route is drawn; the game's pair
+while its tab is open), hash keys `desde` and `hasta` (the INE code of a
+municipality whose capital is a departure point, or `h<cell>`), e.g. `#lens=coche&desde=28079&hasta=46250`; `desde` is
+left out at Madrid, a value the file does not have is ignored; while the mode is open a map click sets the destination,
+or the departure after «Elegir en el mapa», and a click on a city does the same (`click_city`); the game never
+changes the ends, the lens or the link, and hides the lens's times while a pair waits for its answer; the rules without
+canvas are in `ext/rutas/model.js`).
 `app/flyToCells.js` is the helper the fiesta calendar, the timeline and a lens's `fly_to` list use: highlight some hexes and fit them in
 the view.
 that is not a year, opens at `timeline.until`; the year rules are in `ext/timeline/lifespan.js`) and `novedades`
@@ -1930,7 +2328,8 @@ title. Optional for such a lens: `heading`, the name of what it shows now, for t
 the pointer, instead of `names`/`labels` built for every hex; `scale_text`, the Almanac's line about its scale when its domain changes with
 the user's choices; `decimals`, for `format: "float"`, writes every value with that many decimals ("23,0 °C" next to
 "23,1 °C"; without it a value of 10 or more drops them); `click_hint`, the tooltip's last line in place of "Click to open
-<province>" when the lens's panel takes the click; `signed: true`, for `format: "int"` or `"float"`, writes a balance
+<province>" when the lens's panel takes the click, and with `click_city: true` also in place of "Click to open the city"
+on a city (the route panel takes city clicks); `signed: true`, for `format: "int"` or `"float"`, writes a balance
 with its sign ("+5,4", "−5,4" with U+2212) in the tooltip and the legend's ticks; `domain: null` while its values are not in yet (the legend shows its
 name and description only, and the map paints its land as no data). Its `source` is an id of sources.json, and the
 legend never gives it the lenses.json `vintage`.

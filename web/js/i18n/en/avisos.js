@@ -18,7 +18,6 @@ export default {
   "avisos.prev": "Previous year",
   "avisos.next": "Next year",
   "avisos.play": "Year by year",
-  "avisos.stop": "Stop",
   "avisos.playTitle": "Steps through the years one by one to the last",
   "avisos.partialYear": "{year} ({from} to {to})",
   "avisos.partialShort": "{year} (partial)",

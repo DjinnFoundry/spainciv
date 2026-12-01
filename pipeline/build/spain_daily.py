@@ -19,10 +19,9 @@ The builder is spain.py, which calls `lenses()`; SOURCES go into its REQUIRES.
 
 from __future__ import annotations
 
-import math
 from collections.abc import Callable
 
-from ..core.geo import ring_area, ring_centroid, row_crossings
+from ..core.geo import polygon_cells
 from ..core.hexgrid import HexGrid
 from ..core.lang import Text, pct, tr
 from ..core.store import load_interim
@@ -146,26 +145,14 @@ def weddings_lens(data: dict, geoids: list[str], weights: list) -> dict:
 
 
 def burnt_cells(fires: list[dict], proj, grid: HexGrid, step_km: float = 0.2) -> dict[int, float]:
-    """Hectares burnt per grid cell: each fire's EFFIS area shared among the cells its perimeter covers (scanline
-    samples every `step_km`, holes excluded by the even-odd rule), or put whole in the cell of its centroid when it is
-    smaller than a sample. Cells may be off land; the caller keeps the land ones."""
+    """Hectares burnt per grid cell: each fire's EFFIS area shared among the cells its perimeter covers
+    (geo.polygon_cells: scanline samples every `step_km`, holes left out, a ring smaller than a sample in the cell of
+    its centroid). Cells may be off land; the caller keeps the land ones."""
     out: dict[int, float] = {}
     for fire in fires:
         rings = [[proj(lon, lat) for lon, lat in r] for r in fire["rings"]]
-        hits: dict[int, int] = {}
-        for k, xs in row_crossings(rings, step_km, 0.5).items():
-            y = (k + 0.5) * step_km
-            for a, b in zip(xs[::2], xs[1::2]):
-                for j in range(math.ceil(a / step_km - 0.5), math.ceil(b / step_km - 0.5)):
-                    c = grid.cell_at((j + 0.5) * step_km, y)
-                    if c >= 0:
-                        hits[c] = hits.get(c, 0) + 1
-        if not hits:
-            c = grid.cell_at(*ring_centroid(max(rings, key=lambda r: abs(ring_area(r)))))
-            hits = {c: 1} if c >= 0 else {}
-        n = sum(hits.values())
-        for c, h in hits.items():
-            out[c] = out.get(c, 0.0) + fire["area_ha"] * h / n
+        for c, ha in polygon_cells(rings, fire["area_ha"], grid, step_km).items():
+            out[c] = out.get(c, 0.0) + ha
     return out
 
 

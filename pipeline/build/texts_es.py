@@ -15,6 +15,8 @@ from ..core.lang import Text, num, pct, tr  # noqa: F401  (num and pct re-export
 from ..sources.es.catastro import YEAR as CATASTRO_YEAR
 from ..sources.es.censos_fauna import WOLF_PAGE
 from ..sources.es.especies import ART12_PAGE
+from ..sources.es.sisle import EARLIER as SISLE_EARLIER
+from ..sources.es.pmp_eell import ORDINAL as PMP_ORDINAL, QUARTER as PMP_QUARTER, YEAR as PMP_YEAR
 
 # Spain's site is in Spanish and English (core/lang.py): every text here is a Text, the English written for Spain.
 YIELD_LABELS = {"food": tr("Comida", "Food"), "production": tr("Producción", "Production"), "gold": tr("Oro", "Gold"),
@@ -189,7 +191,7 @@ _VINTAGE_WORDS = [("(population ", "(población "), ("1 arc-minute", "1 minuto d
                   ("(AEMET CSVs of ", "(CSV de AEMET del "), ("Timetable of ", "Horario del "), ("; files of ", "; ficheros del "),
                   ("income tax by municipality", "IRPF por municipios"), ("outstanding debt", "deuda viva"),
                   ("Air quality evaluation of Spain ", "Evaluación de la calidad del aire en España "),
-                  (", version ", ", versión "), (", consolidated ", ", consolidados a ")]
+                  (", version ", ", versión "), (", consolidated ", ", consolidados a "), (", retrieved ", ", descargado el ")]
 
 
 # The few vintages a Spanish source writes in Spanish, and their English.
@@ -203,7 +205,11 @@ _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("pliegos de condicion
                      ("Mercado de trabajo y pensiones en las fuentes tributarias", "Labour market and pensions in the tax sources"),
                      ("estadística municipal", "municipal statistics"),
                      ("precios de suelo", "land prices"), ("actualizado el", "updated"),
-                     ("(actualizado ", "(updated ")]
+                     ("(actualizado ", "(updated "), ("situación a ", "situation on "),
+                     ("(rectificado; actualizado ", "(rectified; updated "), ("(rectificado)", "(rectified)"),
+                     ("periodo medio de pago de las entidades locales", "average payment period of the local entities"),
+                     ("datos del ", "data of "), ("(servicio ", "(service "),
+                     ("descargado el ", "downloaded on ")]
 
 
 def vintage(text: str | None) -> Text | str | None:
@@ -239,7 +245,7 @@ SOURCES = {
         "description": "Las 86 grandes áreas urbanas (más de 50.000 habitantes) y los municipios que forman cada una, tal "
         "como las define el ministerio. Son las ciudades del mapa, como las áreas metropolitanas del mapa de EE. UU.: la "
         "población, el empleo y la huella de una ciudad suman los de sus municipios.",
-        "used_for": ["Ciudades (áreas urbanas) y sus municipios"],
+        "used_for": ["Ciudades (áreas urbanas) y sus municipios", "Panel «¿Dónde te mudarías?»"],
     },
     "boletin_hidrologico": {
         "title": "Boletín Hidrológico: reserva de los embalses semana a semana desde 1988 (BD-Embalses), con los puntos "
@@ -273,6 +279,21 @@ SOURCES = {
         "used_for": ["Lentes de contaminación del aire (NO₂, PM2,5, días de ozono): hexágonos con estación, marcas de las "
                      "estaciones y panel de calidad del aire"],
     },
+    "miteco_prtr": {
+        "title": "PRTR-España 2024: emisiones al aire declaradas por cada complejo industrial",
+        "publisher": "Ministerio para la Transición Ecológica y el Reto Demográfico (MITECO), Registro Estatal de "
+        "Emisiones y Fuentes Contaminantes (PRTR-España)",
+        "license": "Información del sector público: puede usarse en parte o en su integridad citando su origen (aviso "
+        "legal de PRTR-España; Ley 37/2007); el MITECO no avala este mapa",
+        "description": "El registro español de emisiones y transferencias de contaminantes (Reglamento (CE) 166/2006, "
+        "RD 508/2007): cada año, cada complejo de las actividades del anexo I que supera su umbral de capacidad declara lo "
+        "que emitió, y las comunidades autónomas lo validan. Se usan las emisiones al aire de CO₂, NOx, SOx, PM10, NH₃ y "
+        "CH₄ de 2024 con cómo se obtuvo cada una (medida, calculada, estimada), el inventario de complejos (nombre, "
+        "actividad, municipio, provincia) y las posiciones de la página de mapa de PRTR-España, emparejadas por nombre y "
+        "código postal.",
+        "used_for": ["Lentes de chimeneas (CO₂, NOx, SOx, PM10, NH₃, CH₄): toneladas declaradas por hexágono, los "
+                     "complejos en el mapa y el panel de chimeneas"],
+    },
     "isciii_covid": {
         "title": "Casos, hospitalizaciones y defunciones de COVID-19 notificados a la RENAVE, por provincia de "
         "residencia y día (ficheros definitivos, consolidados a 5 de julio de 2023)",
@@ -304,7 +325,8 @@ SOURCES = {
         "urbanizado, tierras de labor y cultivos permanentes → cultivos, 231 prados y 244 dehesas → pastos, 31x bosques, "
         "321 pastizal, 32x y 333 matorral, 33x desnudo → suelo desnudo, 4xx humedales, 5xx agua), para que el mapa use "
         "las mismas reglas de cubierta en todos los países.",
-        "used_for": ["Cubierta del suelo de los hexágonos (biomas)", "Proporciones de bosque, cultivos y suelo urbanizado"],
+        "used_for": ["Cubierta del suelo de los hexágonos (biomas)", "Proporciones de bosque, cultivos y suelo urbanizado",
+                     "Panel «¿Dónde te mudarías?»"],
     },
     "etopo_es": {
         "title": "Modelo global de relieve ETOPO1 (España, resolución completa)",
@@ -338,7 +360,7 @@ SOURCES = {
         "estadístico): se quedan sin datos y no cuentan en los grupos. La renta bruta media por persona da el peso de "
         "cada municipio en la lente de peso del salario.",
         "used_for": ["Lente de renta", "Renta de los hogares de áreas urbanas, provincias y España", "Alquiler ÷ renta",
-                     "Lente de peso del salario: la renta bruta de cada municipio"],
+                     "Lente de peso del salario: la renta bruta de cada municipio", "Panel «¿Dónde te mudarías?»"],
     },
     "ine_censo_actividad": {
         "title": "Censo anual de población: población de 16 años o más por relación con la actividad, tabla 66594",
@@ -350,7 +372,7 @@ SOURCES = {
         "suma de sus parados entre la suma de su población activa. No es la tasa de la EPA (una encuesta) ni el paro "
         "registrado del SEPE, que cuenta demandantes de empleo y no tiene denominador. El INE no publica los municipios "
         "de menos de unos 75 habitantes, que no cuentan en su área.",
-        "used_for": ["Tasa de paro de áreas urbanas, provincias y España"],
+        "used_for": ["Tasa de paro de áreas urbanas, provincias y España", "Panel «¿Dónde te mudarías?»"],
     },
     "ine_adrh_indicadores": {
         "title": "Atlas de Distribución de Renta de los Hogares (ADRH): indicadores demográficos (tabla 30832) y umbrales "
@@ -361,7 +383,7 @@ SOURCES = {
         "consumo (escala de la OCDE modificada) por debajo del 60 % de la mediana nacional (tabla 30829, ambos sexos; "
         "desde el ADRH 2023 la mediana es la de toda España, territorios forales incluidos). A los municipios pequeños "
         "les puede faltar el indicador de renta (secreto estadístico): se quedan sin datos.",
-        "used_for": ["Lente de edad media", "Lente de pobreza"],
+        "used_for": ["Lente de edad media", "Lente de pobreza", "Panel «¿Dónde te mudarías?»"],
     },
     "ine_censo_nacimiento": {
         "title": "Censo anual de población: población por sexo y lugar de nacimiento (España/extranjero), tabla 65031",
@@ -396,7 +418,7 @@ SOURCES = {
         "población. La educación superior incluye los ciclos formativos de grado superior además de los estudios "
         "universitarios. El INE solo cruza la edad en los municipios de 500 habitantes o más, así que el mapa cuenta a "
         "todos los de 15 años o más.",
-        "used_for": ["Lente de estudios superiores"],
+        "used_for": ["Lente de estudios superiores", "Panel «¿Dónde te mudarías?»"],
     },
     "ine_censo2021_indicadores": {
         "title": "Censos de Población y Viviendas 2021: indicadores por sección censal (viviendas principales por régimen "
@@ -472,7 +494,7 @@ SOURCES = {
         "description": "Residentes de cada municipio a 1 de enero de cada año desde 1996, de la revisión anual del Padrón "
         "municipal. Las provincias y España son la suma de sus municipios.",
         "used_for": ["Población", "Tamaño de las ciudades", "Crecimiento de la población", "Lente de densidad",
-                     "Novedades"],
+                     "Novedades", "Panel «¿Dónde te mudarías?»"],
     },
     "ine_proyecciones": {
         "title": "Proyecciones de Población 2026-2076: provincias 2026-2041 y España 2026-2076, tablas 36725, 36752, "
@@ -557,6 +579,28 @@ SOURCES = {
         "cobertura de Wikipedia, no un registro.",
         "used_for": ["Lentes de grandes personajes", "Búsqueda de personajes"],
     },
+    "wikidata_batallas": {
+        "title": "Wikidata: batallas y asedios en España (lugares, fechas, guerras de las que forman parte)",
+        "publisher": "Wikidata (Fundación Wikimedia y editores voluntarios)",
+        "license": "CC0 1.0 (cesión al dominio público)",
+        "description": "Batallas, batallas navales y asedios (P31 en los árboles de Q178561 y Q188055) con coordenadas "
+        "en España o cerca, o con España como país propio o de su lugar, con sus fechas (P585, P580, P582, con "
+        "precisión y calendario), las guerras de las que forman parte (P361), etiquetas, sitelinks y títulos de "
+        "Wikipedia, del servicio SPARQL de Wikidata. Lo editan voluntarios: sigue la cobertura de Wikipedia, y un "
+        "mismo hecho puede tener dos elementos.",
+        "used_for": ["Lente y línea temporal de batallas y asedios", "Pista del juego diario"],
+    },
+    "wikidata_maravillas": {
+        "title": "Wikidata: nombres, fecha de inicio y coordenadas de los monumentos de España que se construyen como "
+        "maravillas en Unciv",
+        "publisher": "Wikidata (Fundación Wikimedia y editores voluntarios)",
+        "license": "CC0 1.0 (cesión al dominio público)",
+        "description": "Ocho monumentos (la Torre de Hércules, el Acueducto de Segovia, la Mezquita-catedral de "
+        "Córdoba, la Catedral de Santiago de Compostela, El Escorial, la Sagrada Familia, el Museo Guggenheim Bilbao "
+        "y la Alhambra) con sus etiquetas y otros nombres en español e inglés, su fecha de inicio (P571) con su "
+        "precisión y su rango, y sus coordenadas (P625), del servicio SPARQL de Wikidata.",
+        "used_for": ["Unciv: maravillas que se pueden construir"],
+    },
     "aena_airports": {
         "title": "Pasajeros, operaciones y mercancías por aeropuerto de la red de AENA (2025, definitivos)",
         "publisher": "Aena; posiciones de los aeropuertos de OurAirports",
@@ -629,7 +673,8 @@ SOURCES = {
         "description": "Irradiación global horizontal media de un año, en kWh/m², calculada por PVGIS con la serie de "
         "satélite SARAH-3 de 2005-2023, en una rejilla de 0,05° (unos 5 km), solo en tierra. Es irradiancia de "
         "satélite, no horas de sol de estación. El mapa la promedia en la tierra de cada hexágono.",
-        "used_for": ["Lente de irradiación solar", "Consejero de energía: viento, sol y potencia por provincia"],
+        "used_for": ["Lente de irradiación solar", "Consejero de energía: viento, sol y potencia por provincia",
+                     "Panel «¿Dónde te mudarías?»"],
     },
     "igme_minas": {
         "title": "Minas activas en 2019 (Estadística Minera de España, IGME), situadas con los yacimientos del BDMIN",
@@ -721,7 +766,7 @@ SOURCES = {
         "description": "Todas las playas españolas con Bandera Azul para 2026-2027, por municipio, según la lista en "
         "PDF de ADEAC (leída a pipeline/sources/es/data/bandera_azul_2026.csv; el número por comunidad coincide con el "
         "de ADEAC).",
-        "used_for": ["Lente de Bandera Azul"],
+        "used_for": ["Lente de Bandera Azul", "Panel «¿Dónde te mudarías?»"],
     },
     "serpavi": {
         "title": "Sistema Estatal de Referencia del Precio del Alquiler de Vivienda (SERPAVI), 2011-2024",
@@ -734,7 +779,8 @@ SOURCES = {
         "municipios con cifra, en la media de esas medianas ponderada por viviendas alquiladas: se aproxima a la "
         "mediana del conjunto, no es la mediana exacta. España junta así sus provincias. Es la renta que declara el "
         "arrendador; la del mapa de EE. UU. es el alquiler bruto, con suministros, que declara el inquilino.",
-        "used_for": ["Alquiler mensual de áreas urbanas, provincias y España", "Alquiler ÷ renta"],
+        "used_for": ["Alquiler mensual de áreas urbanas, provincias y España", "Alquiler ÷ renta",
+                     "Panel «¿Dónde te mudarías?»"],
     },
     "catastro_municipios": {
         "title": f"Estadística catastral por municipio, urbana y rústica, {CATASTRO_YEAR} (Dirección General del Catastro)",
@@ -759,6 +805,19 @@ SOURCES = {
         "cifra municipal.",
         "used_for": ["Consejero de Prosperidad: precio del suelo urbano por provincia"],
     },
+    "siu_clases_suelo": {
+        "title": "Clases de suelo del planeamiento, por municipio (Ministerio de Vivienda, Sistema de Información "
+        "Urbana)",
+        "publisher": "Ministerio de Vivienda y Agenda Urbana, Dirección General de Vivienda y Suelo (Sistema de "
+        "Información Urbana)",
+        "license": "CC BY 4.0, citando «© Dir. Gral. Arquitectura, Vivienda y Suelo - Ministerio de Fomento»",
+        "description": "Las clases de suelo del plan general de cada municipio como polígonos (urbano, urbanizable, no "
+        "urbanizable, sistemas generales), las proporciones, la figura de planeamiento y la fecha de actualización de "
+        "cada municipio, y la figura vigente en todos los municipios. 5.951 de 8.132 municipios tienen mapa; los demás "
+        "no tienen planeamiento general o el SIU no lo ha digitalizado.",
+        "used_for": ["Lentes de suelo urbano, suelo urbanizable y antigüedad del planeamiento",
+                     "Consejero de la tierra: clasificación del suelo"],
+    },
     "mivau_valor_tasado": {
         "title": "Valor tasado de la vivienda libre por m², por provincia (Ministerio de Vivienda, VDP006)",
         "publisher": "Ministerio de Vivienda y Agenda Urbana",
@@ -777,6 +836,20 @@ SOURCES = {
         "operadores declaran al ministerio, situada por parcela catastral (hogares del Censo 2021 del INE). El mapa toma "
         "la cobertura de 100 Mbps o más de cada municipio. Mide hasta dónde llega una red, no quién la contrata.",
         "used_for": ["Lente de banda ancha", "Novedades"],
+    },
+    "ine_apellidos": {
+        "title": "Apellidos y nombres más frecuentes: los primeros apellidos más frecuentes de España y de cada "
+        "provincia de residencia, y todos los apellidos de 20 personas o más",
+        "license": _INE_LICENCE,
+        "description": "Del Censo anual de población a 1 de enero: los 100 primeros apellidos más frecuentes de España, "
+        "los 50 más frecuentes de cada provincia de residencia con cuántos lo llevan y su ‰ de los residentes de la "
+        "provincia, y todos los apellidos que llevan como primero al menos 20 personas, con cuántas lo llevan de "
+        "primero, de segundo y de ambos. El INE escribe los apellidos en mayúsculas y sin tildes (conserva la Ñ, la Ç, "
+        "el apóstrofo y el punto volado de NEL·LO) y cuenta las partículas como parte del apellido: DE LA TORRE no es "
+        "TORRE. Por provincia solo publica esos 50; la tabla de un apellido cualquiera por provincia está en su "
+        "aplicación de consulta, que el panel enlaza.",
+        "used_for": ["Lente del apellido más frecuente", "Lente de los diez apellidos", "Lente y panel de tu apellido",
+                     "Juego diario: el apellido más característico de la provincia"],
     },
     "ine_censo_lugar_trabajo": {
         "title": "Censo anual de población: ocupados por lugar de trabajo (tablas 69968 y 69987)",
@@ -849,7 +922,7 @@ SOURCES = {
         "que cubre su perímetro. La estadística oficial española (EGIF, del Ministerio para la Transición Ecológica) "
         "cuenta todos los incendios, también los pequeños, pero no tiene descarga por municipio.",
         "used_for": ["Lente de incendios", "Temporada de incendios en Unciv", "Después del incendio en Unciv",
-                     "Novedades"],
+                     "Novedades", "Grandes incendios día a día"],
     },
     "miteco_repoblaciones": {
         "title": "Estadística anual de proyectos y actuaciones forestales: repoblaciones, tablas resumen 2005-2022 "
@@ -861,6 +934,22 @@ SOURCES = {
         "Ministerio: repoblación protectora y productora, forestación de tierras agrícolas, el total y la reposición "
         "de marras. Una comunidad sin cifra un año queda anotada así; nunca se rellena.",
         "used_for": ["Después del incendio en Unciv"],
+    },
+    "nasa_firms_viirs": {
+        "title": "Focos activos de NASA FIRMS, VIIRS 375 m (Suomi NPP y NOAA-20), España, 2016-2025",
+        "publisher": "NASA: Fire Information for Resource Management System (FIRMS), Earth Science Data and Information "
+        "System (ESDIS); productos de fuego activo VIIRS VNP14IMG v002 (Suomi NPP, doi:10.5067/VIIRS/VNP14IMG.002) y "
+        "VJ114IMG v002 (NOAA-20, doi:10.5067/VIIRS/VJ114IMG.002), algoritmo de Schroeder "
+        "et al. 2014 (doi:10.1016/j.rse.2013.12.008)",
+        "license": "Datos de la NASA de uso libre y abierto, sin garantías (https://www.earthdata.nasa.gov/data/tools/firms). "
+        "We acknowledge the use of data and/or imagery from NASA's Fire Information for Resource Management System "
+        "(FIRMS) (https://earthdata.nasa.gov/firms), part of NASA's Earth Science Data and Information System (ESDIS).",
+        "description": "Todos los focos de fuego activo que los instrumentos VIIRS de Suomi NPP (desde 2016) y NOAA-20 "
+        "(desde 2018) vieron sobre España, de los ficheros anuales por país de FIRMS (procesamiento estándar): el centro "
+        "de cada píxel de 375 m con fuego al pasar el satélite. Solo se guardan los que FIRMS da como incendio de "
+        "vegetación. Un foco es un punto caliente, no el frente del incendio ni la superficie quemada; nubes y humo "
+        "ocultan fuego, y entre pasada y pasada hay horas.",
+        "used_for": ["Grandes incendios día a día"],
     },
     "balance_criminalidad": {
         "title": "Balance de Criminalidad, cuarto trimestre (enero a diciembre): infracciones penales conocidas por "
@@ -917,7 +1006,8 @@ SOURCES = {
         "cada punto y mes de 1991 a 2020: media de las máximas y de las mínimas, lluvia media del mes, días de media con "
         "la mínima a 0 °C o menos y días de media con la mínima por encima de 20 °C. Método: Nota técnica 24 de AEMET (Peral, Navascués y Ramos, 2017) y Amblar y otros "
         "(2020).",
-        "used_for": ["Clima del mes (temperatura, lluvia, días de helada, noches tropicales)"],
+        "used_for": ["Clima del mes (temperatura, lluvia, días de helada, noches tropicales)",
+                     "Panel «¿Dónde te mudarías?»"],
     },
     "aemet_avisos": {
         "title": "Archivo de avisos Meteoalerta (AEMET OpenData, CAP), desde el 18 de junio de 2018",
@@ -960,7 +1050,8 @@ SOURCES = {
         "turismo.gob.es. Cada fiesta se sitúa en los municipios que nombra su título (una ruta o un valle, en los suyos) "
         "con una tabla del repositorio (pipeline/sources/es/data/fiestas_interes_turistico.csv). Una fiesta que está en "
         "las dos listas cuenta una vez, como Internacional.",
-        "used_for": ["Lente de fiestas de interés turístico", "Índice de fiesta", "Escalera de fiestas en Unciv"],
+        "used_for": ["Lente de fiestas de interés turístico", "Índice de fiesta", "Panel «¿Dónde te mudarías?»",
+                     "Escalera de fiestas en Unciv"],
     },
     "fiestas_autonomicas": {
         "title": "Fiestas de interés turístico que declaran las comunidades autónomas",
@@ -975,7 +1066,7 @@ SOURCES = {
         "Internacional cuenta una vez, en la categoría del Estado. Euskadi, Illes Balears, Ceuta y Melilla no han "
         "declarado ninguna.",
         "used_for": ["Lente de fiestas de interés turístico", "Índice de fiesta", "Calendario de fiestas (fiestas.json)",
-                     "Escalera de fiestas en Unciv"],
+                     "Panel «¿Dónde te mudarías?»", "Escalera de fiestas en Unciv"],
     },
     "ine_viviendas_turisticas": {
         "title": "Viviendas turísticas, plazas y plazas por vivienda turística por municipio (INE, estadística "
@@ -995,7 +1086,7 @@ SOURCES = {
         "su posición (el centro de una vía), de una sola consulta guardada. Las cafeterías y los restaurantes no "
         "cuentan. Lo mapean voluntarios: las ciudades y las costas turísticas están mucho mejor cubiertas que los "
         "pueblos.",
-        "used_for": ["Lente de bares por 1.000 habitantes", "Índice de fiesta"],
+        "used_for": ["Lente de bares por 1.000 habitantes", "Índice de fiesta", "Panel «¿Dónde te mudarías?»"],
     },
     "osm_playas": {
         "title": "Playas con nombre de España (OpenStreetMap, natural=beach)",
@@ -1050,7 +1141,8 @@ SOURCES = {
         "de Cercanías lleva al menos el 90 % de sus trenes habituales de ese día de la semana. Iryo no publica un "
         "horario abierto propio: su fichero es una recopilación no oficial de los horarios de iryo.eu. Los autobuses "
         "no se cuentan. «Origen de los datos: Renfe Operadora». «Powered by MITRAMS».",
-        "used_for": ["Lente de horas a Madrid en tren", "Estaciones y vías con tren mientras esa lente está abierta"],
+        "used_for": ["Lente de horas a Madrid en tren", "Estaciones y vías con tren mientras esa lente está abierta",
+                     "Panel «¿Dónde te mudarías?»"],
     },
     "mapa_trafico": {
         "title": "Mapa de Tráfico 2024 (Plan Nacional de Aforos): intensidad media diaria por tramo de la Red de "
@@ -1085,6 +1177,51 @@ SOURCES = {
         "etiquetas de ancho, uso, operador, alta velocidad y número de línea, de una sola consulta guardada. Lo mapean voluntarios: el operador es el "
         "que ponen ellos.",
         "used_for": ["Lente de horas a Madrid en tren: vías con tren y vías sin trenes de viajeros"],
+    },
+    "osm_tuberias": {
+        "title": "Gasoductos y oleoductos de España (OpenStreetMap, man_made=pipeline)",
+        "publisher": "Colaboradores de OpenStreetMap, a través de la API Overpass",
+        "license": "ODbL 1.0 (© colaboradores de OpenStreetMap)",
+        "description": "Todas las tuberías de OpenStreetMap en España (man_made=pipeline) con substance gas, "
+        "natural_gas, oil, fuel, petroleum o crude_oil, con su trazado simplificado a unos 50 m y sus etiquetas de "
+        "sustancia, nombre, operador, uso, diámetro, presión y situación, de una sola consulta guardada. Lo mapean "
+        "voluntarios: mezcla el transporte con algunas redes de distribución y privadas, y le falta parte de la red "
+        "que declaran los gestores.",
+        "used_for": ["Capa de gasoductos y oleoductos del mapa"],
+    },
+    "entsog_capacidad": {
+        "title": "Capacidad técnica firme de las plantas de regasificación y las conexiones internacionales de gas de "
+        "España (Plataforma de Transparencia de ENTSOG)",
+        "publisher": "ENTSOG, con los datos que Enagás GTS publica en la Plataforma de Transparencia",
+        "license": "Condiciones de uso de la Plataforma de Transparencia de ENTSOG (se permite descargar, guardar y "
+        "usar; se cita «ENTSOG TP [DD-MM-YYYY] https://transparency.entsog.eu/»; ENTSOG no avala este mapa)",
+        "description": "La capacidad técnica firme, en kWh al día, que Enagás GTS declara para un día de gas en cada "
+        "punto de entrada de GNL y cada punto de interconexión de la red de transporte, con la fecha desde la que "
+        "rige (y el último día de gas en que rige, cuando lo tiene). Los puntos que ENTSOG agrupa en un punto virtual (VIP Pirineos, VIP Ibérico) no tienen capacidad propia. "
+        "Es lo que ofrece el gestor, no el gas que pasa.",
+        "used_for": ["Capa de gasoductos y oleoductos: plantas de regasificación y conexiones internacionales"],
+    },
+    "wikidata_gnl": {
+        "title": "Wikidata: plantas de regasificación de España con coordenadas",
+        "publisher": "Wikidata (Fundación Wikimedia y editores voluntarios)",
+        "license": "CC0 1.0 (dominio público)",
+        "description": "Todos los elementos de Wikidata en España que son una terminal de GNL (Q15709854) o una planta "
+        "de regasificación (Q3398676), con sus coordenadas. Sirve para situar cada planta; lo editan voluntarios.",
+        "used_for": ["Capa de gasoductos y oleoductos: dónde están las plantas de regasificación"],
+    },
+    "ferrocarril_historico": {
+        "title": "Railways of Spain GIS (1848-2023): la red de tren año a año",
+        "publisher": "Guillermo Esteban-Oliver y Jordi Martí-Henneberg, Universitat de Lleida (repositorio CORA.RDR)",
+        "license": "CC BY 4.0 (Esteban-Oliver & Martí-Henneberg (2023), Railways of Spain GIS (1848-2023), CORA). "
+        "Trazado derivado de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL): el de ancho ibérico y vía estrecha "
+        "a través de Sierra (2010), el de alta velocidad directamente",
+        "description": "Cada tramo de vía y cada estación o apeadero abierto al público en España entre 1848 y 2023 (la "
+        "Península y Baleares; Canarias, Ceuta y Melilla no están), por ancho (alta velocidad, ibérico, vía estrecha), "
+        "con su año de apertura, de cierre y de reapertura, digitalizado del Mapa Topográfico Nacional, de mapas de "
+        "RENFE y de otras fuentes. Versión 1.0, datos reunidos hasta noviembre de 2023. Artículo: «The Spanish railway "
+        "network, 1848–2023», Revista de Historia Económica 42(1), doi:10.1017/S021261092400003X. Cuatro años de "
+        "apertura de alta velocidad se corrigen con notas del Gobierno (DECISIONS F111).",
+        "used_for": ["Lentes «La red de tren en un año» y «Llegada del tren»"],
     },
     "wikidata_playas": {
         "title": "Wikidata: playas de España con coordenadas, nombres y municipio",
@@ -1134,6 +1271,17 @@ SOURCES = {
         "clasificados como sociedades no financieras. Una diferencia de conciliación con el Banco de España se da "
         "aparte.",
         "used_for": ["Lente de deuda del ayuntamiento", "Consejero de Economía, apartado de Hacienda"],
+    },
+    "pmp_entidades_locales": {
+        "title": f"Periodo medio de pago a proveedores de las Entidades Locales, {PMP_ORDINAL[PMP_QUARTER].lower()} "
+        f"trimestre de {PMP_YEAR}",
+        "license": "Información del sector público, reutilizable citando «Origen de los datos: Ministerio de Hacienda» "
+        "y la fecha de actualización (Ley 37/2007; aviso legal de hacienda.gob.es)",
+        "description": "El periodo medio de pago a proveedores (RD 635/2014) que cada entidad local comunica al "
+        "ministerio: las grandes ciudades del modelo de cesión, cada mes; los demás ayuntamientos, cada trimestre. "
+        "Los días cuentan, por lo general, desde que se aprueba la factura o la certificación (RD 1040/2017). Solo "
+        "aparecen las entidades que enviaron su cifra, con lo pagado y lo pendiente de pago.",
+        "used_for": ["Lente de pago a proveedores", "Consejero de Economía, apartado de Hacienda"],
     },
     "sepe_paro": {
         "title": "Paro registrado por municipios, mes a mes desde 2006 (datos abiertos del SEPE)",
@@ -1202,7 +1350,8 @@ SOURCES = {
         "media y larga estancia, de salud mental), camas, dependencia funcional (servicio de salud autonómico, otros "
         "organismos públicos, privado, mutua, ONG) y concierto con la red pública (ninguno, parcial, red de utilización "
         "pública o sustitutorio). Sin coordenadas.",
-        "used_for": ["Lentes de hospital y de urgencias: los hospitales generales públicos"],
+        "used_for": ["Lentes de hospital y de urgencias: los hospitales generales públicos",
+                     "Panel «¿Dónde te mudarías?»"],
     },
     "sanidad_urgencias": {
         "title": "Catálogo de Centros de Atención Urgente Extrahospitalaria 2026 (microdatos)",
@@ -1213,6 +1362,19 @@ SOURCES = {
         "como lo escribe cada comunidad. La mayoría abre solo por la tarde, de noche y en fin de semana. Sin "
         "coordenadas.",
         "used_for": ["Lente de urgencias: los puntos de atención urgente"],
+    },
+    "sisle_listas_espera": {
+        "title": "Sistema de Información sobre Listas de Espera del SNS (SISLE-SNS): Indicadores Resumen, cortes de "
+        "diciembre de 2019 a 2025",
+        "publisher": "Ministerio de Sanidad, SG de Información Sanitaria (SISLE-SNS, RD 605/2003)",
+        "license": _SANIDAD,
+        "description": "La lista de espera quirúrgica y la de primera consulta con el especialista del sistema público, "
+        "por comunidad autónoma y especialidad, a 31 de diciembre de 2019 a 2025: pacientes en espera, pacientes por "
+        "1.000 personas con tarjeta sanitaria, días de media que ya llevan esperando y proporción que espera más de "
+        "seis meses (cirugía) o 60 días (consultas). Leído de los informes en PDF del Ministerio, el último en su "
+        "edición rectificada del 24-09-2026. Informes anteriores: " + SISLE_EARLIER,
+        "used_for": ["Lentes de espera quirúrgica y de espera para el especialista",
+                     "Novedades: la lista de espera quirúrgica"],
     },
     "osm_hospitales": {
         "title": "Hospitales de España (OpenStreetMap, amenity=hospital)",
@@ -1234,18 +1396,32 @@ SOURCES = {
         "la ruta en coche desde la capital de cada municipio hasta sus destinos más cercanos por la red de carreteras "
         "del IGN (servicio de rutas de CartoCiudad: metros y segundos, sin tráfico). Respuestas recortadas, una línea "
         "por petición. Sin transbordadores.",
-        "used_for": ["Lentes de hospital y de urgencias: minutos en coche"],
+        "used_for": ["Lentes de hospital y de urgencias: minutos en coche", "Panel «¿Dónde te mudarías?»"],
     },
     "osrm_contraste": {
-        "title": "Rutas en coche de OSRM sobre OpenStreetMap para una muestra de las rutas de CartoCiudad",
+        "title": "Rutas en coche de OSRM sobre OpenStreetMap para una muestra de las rutas de CartoCiudad y para "
+        "trayectos largos",
         "publisher": "FOSSGIS e.V. (routing.openstreetmap.de, OSRM), colaboradores de OpenStreetMap",
         "license": "Rutas de OSRM sobre datos de OpenStreetMap, ODbL 1.0 (© colaboradores de OpenStreetMap)",
         "description": "El mismo origen y destino que una muestra fija de las rutas en coche de CartoCiudad (diez por "
         "tramo de longitud, y todas las que salen de Carmona), calculados con el perfil de coche de OSRM sobre "
-        "OpenStreetMap: metros y segundos, sin tráfico. Se usa solo para comparar los tiempos de "
-        "CartoCiudad; ningún tiempo del mapa sale de aquí.",
+        "OpenStreetMap: metros y segundos, sin tráfico; y 40 trayectos largos entre los municipios más poblados de "
+        "las provincias peninsulares, diez por tramo de distancia en línea recta. Se usa solo para comparar otros "
+        "tiempos; ningún tiempo del mapa sale de aquí.",
         "used_for": ["Lentes de hospital y de urgencias: cómo se comparan los tiempos de CartoCiudad con un "
-                     "navegador sobre OpenStreetMap"],
+                     "navegador sobre OpenStreetMap",
+                     "Lente de rutas: cómo se comparan los tiempos en coche del mapa con los de OSRM"],
+    },
+    "osm_carreteras": {
+        "title": "Carreteras de OpenStreetMap en España (shapefiles libres de Geofabrik, capa de carreteras)",
+        "publisher": "Colaboradores de OpenStreetMap; extractos de Geofabrik GmbH",
+        "license": "ODbL 1.0 (© colaboradores de OpenStreetMap)",
+        "description": "La capa de carreteras de los shapefiles libres de Geofabrik para las 17 comunidades, Ceuta, "
+        "Melilla y Canarias: de autopistas a carreteras sin clasificar y sus enlaces, con el límite de velocidad "
+        "(maxspeed) y la matrícula (ref) de OSM. Cada extracto pasa un poco de su frontera, así que vienen también "
+        "carreteras de Portugal, Francia y Andorra cerca de España. Las carreteras principales que un coche no puede "
+        "usar se quitan por su identificador de OSM, de una consulta a Overpass (OpenStreetMap, ODbL).",
+        "used_for": ["Lente «En coche desde» y panel «De A a B en coche»"],
     },
 }
 

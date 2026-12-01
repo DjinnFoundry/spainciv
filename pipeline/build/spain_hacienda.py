@@ -36,6 +36,7 @@ from ..sources.es.provinces import PROVINCES, display_name
 from .lenses import _spread, places_file
 from .spain_crime import hex_units
 from .spain_daily import SPREAD, by_municipality, listed_or_rest
+from .spain_longevity import PLACES as CENTENARIANS_PLACES
 from .spain_national import national
 from .spain_transit import date_text
 
@@ -47,9 +48,14 @@ PLACES = {"irpf": "hacienda_irpf", "municipal": "hacienda_municipios"}
 FILES = [FILE, *PLACES.values()]
 # lenses.json and its English overlay, gzipped, the first download of every visit (check): 487 and 67 kB before this
 # group, 550 and 69 kB with its five lenses of values, and a little room; raised to 750 kB when the energy lenses
-# added 26 kB of values alone (716 kB), with every tooltip line already out. A lens with many tooltip lines takes them
-# out to a file of its own (places_from, names_from) rather than raise this.
+# added 26 kB of values alone (716 kB). The land zoning lenses took it to 774 kB with values alone, and the centenarians'
+# 3,400 lines went out to their own file (730 kB). A lens with many tooltip lines takes them out to a file of its own
+# (places_from, names_from) rather than raise this.
 LENSES_GZIP_BUDGET = {"lenses.json": 750_000, "lenses.en.json": 90_000}
+# places_from files whose lines name only some of the hexes with a value (check): the centenarians lens has a value in
+# every hex (Spain's rate where nobody is 100) and a line only where a municipality has centenarians. Their check is the
+# other way round: no line in a hex without a value.
+PARTIAL_PLACES = {CENTENARIANS_PLACES}
 # The AEAT group of a province's small municipalities may count fewer than the map: in 2024 Guadalajara (2), Soria,
 # Teruel and Toledo (1 each) have municipalities of 6 to 10 inhabitants it does not count. Allowed per province: this
 # many municipalities and inhabitants (check_irpf).
@@ -532,9 +538,12 @@ def check(web_dir) -> list[tuple[str, str]]:
         elif bad := [k for k, cell in enumerate(labels) if cell is not None and not (
                 cell and all(isinstance(i, int) and 0 <= i < len(names) for i in cell))]:
             out.append(("FAIL", f"{name}.json: {len(bad)} hexes with labels that are not indices into names"))
-        elif empty := [l["id"] for l in lenses if l["places_from"] == name and any(
-                v is not None and labels[k] is None for k, v in enumerate(l["values"]))]:
+        elif name not in PARTIAL_PLACES and (empty := [l["id"] for l in lenses if l["places_from"] == name and any(
+                v is not None and labels[k] is None for k, v in enumerate(l["values"]))]):
             out.append(("FAIL", f"{name}.json: hexes with a value of {empty} and no line"))
+        elif name in PARTIAL_PLACES and (stray := [l["id"] for l in lenses if l["places_from"] == name and any(
+                v is None and labels[k] is not None for k, v in enumerate(l["values"]))]):
+            out.append(("FAIL", f"{name}.json: hexes with a line and no value of {stray}"))
         else:
             out.append(("PASS", f"{name}.json: {len(names)} lines for {users}"))
     for file, budget in LENSES_GZIP_BUDGET.items():

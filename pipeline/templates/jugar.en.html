@@ -182,6 +182,36 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
   because the four designations protect Iberian ham, a cured product, just as the wine designations protect wine and
   not grapes.</p>
 
+  <h2>Wonders</h2>
+  <p>A city can build $wonder_n Spanish monuments as new wonders, next to those of Civilization V; the table adds the
+  Alhambra, which already ships with Unciv. Each one's name, date and place come from Wikidata; the rest is game
+  convention, and each wonder's Civilopedia page says so.</p>
+  <div class="scroll"><table id="wonders">
+    <tr><th>Wonder</th><th>Where</th><th>Date in Wikidata</th><th>Builds it $wonder_pct% faster</th><th>Model in Civ V</th><th>Era</th><th class=n>Cost</th></tr>
+    $wonder_rows
+  </table></div>
+  <p>The cost is the Standard speed one; Unciv scales it to the game speed.</p>
+
+  <figure class=popup>
+    <a href="$wonder_shot"><img src="$wonder_shot" alt="The Mosque-Cathedral of Cordoba's page in the Unciv Civilopedia" loading="lazy"></a>
+    <figcaption>The Mosque-Cathedral of Cordoba in the Civilopedia of Unciv $release.</figcaption>
+  </figure>
+
+  <ul>
+    <li>Convention: the era comes from the date in Wikidata: $wonder_eras. When Wikidata gives a century, the whole
+      century must fall in one era.</li>
+    <li>Convention: cost, technology and effects are those of a Civilization V wonder of that era and of the same kind:
+      a lighthouse, a waterworks, a mosque, a cathedral, a royal palace, a modern religious monument and a modern
+      cultural building. The Aqueduct of Segovia gives a free Aqueduct where the Hanging Gardens give a Garden. The
+      Mosque-Cathedral, like the Great Mosque of Djenne, can only be built in a game with religion.</li>
+    <li>Convention: the community where the monument stands builds it $wonder_pct% faster, what Gods &amp; Kings gives
+      Egypt for every wonder.</li>
+    <li>The Alhambra already ships with Unciv under that name. The mod leaves it as it is and only gives Andalucía its
+      $wonder_pct%.</li>
+    <li>The AVE is left out: a high-speed line between several cities is not one city's building.</li>
+    <li>Limit: in a game that starts in a later era, Unciv removes the base wonders of past eras, but not these.</li>
+  </ul>
+
   <h2>Fire season</h2>
   <p>The mod adds an event: every $fire_check turns (on turns 5, 10, 15…), each major civilization may get a great
   fire on its land; city-states never do. The more tiles it owns, the likelier it is, and hills and mountains weigh

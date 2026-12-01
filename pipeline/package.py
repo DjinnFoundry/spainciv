@@ -23,8 +23,11 @@ from .site import generated_files
 DIST = ROOT / "dist"
 
 # What goes into the source zip (relative to ROOT). Downloads, caches and build output are left out: anyone can
-# recreate them with `uv run python -m pipeline all`.
-SOURCE_ITEMS = ["README.md", "LICENSE", "NOTICE", "UPSTREAM.md", "CHANGELOG.md", "ROADMAP.md", "DECISIONS.md", "pyproject.toml", "uv.lock", ".gitignore", "docs", "pipeline", "tests", "web", "sites"]
+# recreate them with `uv run python -m pipeline all`. That includes sites/<country>/data, the built data of a country
+# other than the US, which the site itself serves under data/ (A105).
+SOURCE_ITEMS = ["README.md", "LICENSE", "NOTICE", "UPSTREAM.md", "CHANGELOG.md", "ROADMAP.md", "DECISIONS.md", "pyproject.toml", "uv.lock", ".gitignore", "docs", "pipeline", "tests", "web"]
+# Cloudflare Pages refuses a deploy with any file over 25 MiB: the package stops before that happens (A105).
+FILE_LIMIT = 25 * 1024 * 1024
 SKIP_NAMES = {"__pycache__", ".DS_Store"}
 SKIP_SUFFIXES = {".pyc", ".part"}
 # Dev-only pages (art gallery, trailer maker) ship in the source zip but not on the public site.
@@ -84,6 +87,10 @@ def cmd_package() -> None:
     # 2. The source code, served next to the site.
     src_files = list(_files(ROOT, SOURCE_ITEMS))
     src_size = _zip(SITE / SOURCE_ZIP, src_files, ROOT, NAME)
+
+    too_big = sorted(f.relative_to(SITE).as_posix() for f in _files(SITE, ["."]) if f.stat().st_size > FILE_LIMIT)
+    if too_big:
+        raise SystemExit(f"over the 25 MiB a file can have on Cloudflare Pages: {', '.join(too_big)}")
 
     # 3. The whole site as one zip, for uploading.
     bundle = ROOT / f"{NAME}.zip"

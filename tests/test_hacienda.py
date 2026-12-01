@@ -399,6 +399,15 @@ class Check(unittest.TestCase):
         self.assertIn("not indices", self.run_check({"names": ["A"], "labels": [[0], None, [3]]})[0][1])
         self.assertIn("no line", self.run_check({"names": ["A"], "labels": [[0], None, None]})[0][1])
 
+    def test_a_partial_file_may_leave_hexes_with_a_value_without_a_line_but_not_the_other_way_round(self):
+        with unittest.mock.patch.object(H, "PARTIAL_PLACES", {H.PLACES["irpf"]}):
+            ok = self.run_check({"names": ["A"], "labels": [[0], None, None]})
+            stray = self.run_check({"names": ["A"], "labels": [[0], [0], None]})
+        self.assertEqual(ok[0][0], "PASS")
+        self.assertEqual(stray[0][0], "FAIL")
+        self.assertIn("a line and no value", stray[0][1])
+        self.assertIn("centenarios_municipios", H.PARTIAL_PLACES)  # the centenarians lens (spain_longevity.PLACES)
+
     def test_lenses_json_over_its_budget_fails(self):
         with unittest.mock.patch.dict(H.LENSES_GZIP_BUDGET, {"lenses.json": 10}):
             out = self.run_check({"names": ["A"], "labels": [[0], None, [0]]})

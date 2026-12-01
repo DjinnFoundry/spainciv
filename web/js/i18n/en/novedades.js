@@ -15,7 +15,7 @@ export default {
   "novedades.provisional": "Provisional data",
   "novedades.experimental": "INE experimental statistic",
   "novedades.how": "How they are made",
-  "novedades.how.lens": "The lens an item puts on shows the current level (density, appraised value, tourist dwellings, coverage); the outlines mark where it changed.",
+  "novedades.how.lens": "The lens an item puts on shows the current level (density, appraised value, tourist dwellings, coverage, surgery wait); the outlines mark where it changed.",
   "novedades.how.dates": "Each item is dated by its data, not by when they were published. The list changes only when the map is rebuilt.",
   "novedades.how.embalses": "Reservoirs: the latest week of the Boletín Hidrológico against the week before and the one 52 weeks earlier; peninsular Spain is the sum of its basins. These are the database's figures on the day of the download, and MITECO revises past weeks.",
   "novedades.how.viviendas_turisticas": "Tourist dwellings: INE's latest period against the same month a year earlier; provinces ranked by their change in dwellings.",
@@ -26,4 +26,5 @@ export default {
   "novedades.how.aeropuertos": "Airports: Aena's passengers in the latest year against the year before, which come from the % change Aena publishes for each airport.",
   "novedades.how.puertos": "Ports: each Port Authority's total freight, cumulative to December, against the year before.",
   "novedades.how.pib": "GDP: the latest year INE gives for every province against the year before, at current prices, inflation not taken out. In brackets, the stage of each estimate as INE gives it (advance, provisional, final).",
+  "novedades.how.listas_espera": "Waiting lists: the SNS mean surgical wait on the latest cut against the same cut a year earlier, and the specialist wait. They are days already waited by the people still on the list, not how long it takes to be seen. The communities that rose and fell the most, in days, are chosen among those with at least 5,000 patients on the surgical list: Ceuta and Melilla, with about 900 each, are left out.",
 };

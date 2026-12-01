@@ -73,6 +73,8 @@ async function main() {
   const lensById = new Map(lensFile.lenses.map((l) => [l.id, l]));
   // A lens with `labels_from` lists the same places per hex as that lens, so lenses.json carries them once.
   for (const l of lensFile.lenses) if (l.labels_from) l.labels = lensById.get(l.labels_from)?.labels ?? null;
+  // A lens with `labels_by: "state"` has one name per province (Spain's surnames): each hex lists its province's.
+  for (const l of lensFile.lenses) if (l.labels_by === "state") l.labels = Array.from(world.owner, (o) => (o >= 0 ? [o] : null));
   // The data file that names the people of the people lenses (lenses.json names_from), if this map has one.
   const peopleFile = lensFile.lenses.find((l) => l.names_from)?.names_from ?? null;
   const cityById = new Map(cities.map((c) => [c.id, c]));
@@ -990,6 +992,7 @@ async function main() {
   ui.addMapToggle = mapToggles.add;
   ui.mapToggles = mapToggles.list;
   ui.setMapToggle = mapToggles.set;
+  ui.refreshMapToggles = mapToggles.refresh;
 
   // --- input -----------------------------------------------------------------------------------------------------
   const hitCity = (mx, my) => hits.find((h) => mx >= h.x && mx <= h.x + h.w && my >= h.y && my <= h.y + h.h)?.city;
@@ -1075,7 +1078,7 @@ async function main() {
         layerError(lh.layer, "tooltip", err);
       }
     }
-    if (city) showCityTooltip(mx, my, city);
+    if (city) showCityTooltip(mx, my, city, state.lens);
     else if (tip != null && tip !== "") showHtmlTooltip(mx, my, tip);
     else if (cell >= 0) showCellTooltip(mx, my, w, cell, state.lens, state.showResources);
     else hideTooltip();

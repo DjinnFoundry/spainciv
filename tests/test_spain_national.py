@@ -23,6 +23,10 @@ BASIS = {
     "participacion": "source", "fragmentacion": "source",
     "irrigable": "source",  # the Censo Agrario's national row
     "livestock": "source",  # all the census's UGT ÷ the area of the comarcas with figures
+    "apellidos_diez": "source", "apellido": "source",  # Spain's ten surnames, and GARCIA's ‰ of Spain (INE's national rows)
+    "surgery_wait": "source", "specialist_wait": "source",  # SISLE's SNS row
+    # the SIU's published row for Spain, over the municipalities with a map
+    "suelo_urbano": "source", "suelo_urbanizable": "source",
     "wind_speed": "hexes", "solar_ghi": "hexes",
     **dict.fromkeys(("forest", "farmland", "developed", "lynx", "bear", "wolf", "imperial_eagle", "bearded_vulture"),
                     "hexes"),
@@ -37,7 +41,12 @@ WITHOUT = ("heritage", "museums", "food", "dishes", "beaches", "fiestas", "castl
            # map's thresholds (the lens's `thresholds` and note), not a mean of minutes.
            "hospital", "urgent_care",
            # MW installed per hex: a sum per hex, which depends on the hex's size
-           "renewables_mw")
+           "renewables_mw",
+           # Days to pay suppliers: the cesión cities report a month, the rest a quarter, and the ministry publishes
+           # no figure for town halls alone; its aggregates for every local entity are in the description.
+           "payment_period",
+           # an age belongs to a municipality's plan: a mean of ages is not Spain's
+           "plan_age")
 
 
 def interim(name: str) -> dict:
@@ -105,6 +114,9 @@ class SpainLensesTest(unittest.TestCase):
         homes = interim("ine_viviendas_turisticas")["nation"]["dwellings"]
         self.assertAlmostEqual(self.lenses["tourist_homes"]["national"],
                                homes * 1000 / padron["nation"][str(padron["year"])], places=2)
+        sisle = interim("sisle_listas_espera")
+        for lid, lst in (("surgery_wait", "surgery"), ("specialist_wait", "consult")):
+            self.assertEqual(self.lenses[lid]["national"], sisle["lists"][lst]["nation"][sisle["latest"]]["days"])
 
     def test_figures_read_as_spain_does(self):
         """The figures DECISIONS E204 quotes, as a guard against a wrong unit or a basis gone astray."""

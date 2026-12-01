@@ -289,6 +289,8 @@
 .adv-sources li { margin: 2px 0; }
 .adv-sources b { color: var(--ink); font-weight: 600; }
 .adv-sources .v { color: var(--ink-dim); white-space: nowrap; }
+/* Spain's land sections: their vintages are long dates that would run out of the panel on one line */
+.adv-sources.wrap-vintage .v { white-space: normal; }
 .adv-caveats li::marker { color: var(--gold); }
 
 /* ---------- explorer ---------- */

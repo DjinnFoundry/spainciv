@@ -487,6 +487,34 @@ class CompareExtensionTest(unittest.TestCase):
         self.assertEqual(got["high"], {"left": "100%", "label": "≥ ES", "hidden": False, "flip": True})
         self.assertEqual((got["low"]["left"], got["low"]["label"]), ("0%", "≤ ES"))
 
+    def test_a_reference_has_its_own_tick_and_label(self):
+        got = drive("""
+            await install();
+            const l = lensById.get('income');
+            const v = (l.domain[0] + l.domain[1]) / 2;
+            setLens({ ...l, id: 'ref', reference: { value: v, label: 'plazo legal' } });
+            const withRef = marks();
+            setLens('income');
+            const without = marks();
+            const cat = lensFile.lenses.find((x) => x.format === 'category');
+            setLens({ ...cat, id: 'catref', reference: { value: 1, label: 'x' } });
+            out({ withRef, without, at: rampPosition(l, v).t * 100 + '%', cat: q('.lg-marks') });
+        """)
+        self.assertEqual(got["withRef"]["reference"], {"left": got["at"], "label": "plazo legal", "hidden": False,
+                                                       "flip": False})
+        self.assertIn("nation", got["withRef"])  # Spain's tick stays beside it
+        self.assertNotIn("reference", got["without"])
+        self.assertIsNone(got["cat"])  # a categorical lens has no ramp to mark
+
+    def test_without_compare_a_reference_draws_nothing(self):
+        got = drive("""
+            await install();
+            setLens({ ...lensById.get('income'), id: 'ref', reference: { value: 20000, label: 'plazo legal' } });
+            out({ html: legend.innerHTML });
+        """, compare=False)
+        self.assertNotIn("lg-marks", got["html"])
+        self.assertNotIn("plazo legal", got["html"])
+
     def test_a_categorical_lens_outlines_the_hovered_swatch(self):
         got = drive("""
             await install();

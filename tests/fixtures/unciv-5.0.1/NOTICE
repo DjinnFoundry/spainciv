@@ -1,0 +1,10 @@
+These JSON schemas are copied unchanged from Unciv 5.0.1 (https://github.com/yairm210/Unciv/tree/5.0.1), by Yair
+Morgenstern and the Unciv contributors, under the Mozilla Public License 2.0 (https://mozilla.org/MPL/2.0/):
+
+- Buildings.schema.json: docs/Modders/schemas/Buildings.schema.json
+- refs/CivilopediaText.schema.json: docs/Modders/schemas/refs/CivilopediaText.schema.json
+- refs/Uniques.schema.json: docs/Modders/schemas/refs/Uniques.schema.json
+- refs/Stats.schema.json: docs/Modders/schemas/refs/Stats.schema.json
+
+Source: https://raw.githubusercontent.com/yairm210/Unciv/5.0.1/docs/Modders/schemas/
+tests/test_unciv.py validates the mod's jsons/Buildings.json against them.

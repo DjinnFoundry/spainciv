@@ -28,7 +28,6 @@ export default {
   "covid.next": "Next week",
   "covid.year": "Year",
   "covid.play": "Week by week",
-  "covid.stop": "Stop",
   "covid.playTitle": "One week after another, from the chosen one to the last ({last})",
   "covid.peak.cases": "Peak of cases",
   "covid.peak.hosp": "Peak of admissions",

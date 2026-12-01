@@ -3,12 +3,14 @@
 import json
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest import mock
 
 from pipeline import countries
 from pipeline.core import store
-from pipeline.core.lang import Num, Text, and_list, join, join_texts, nor_list, num, pct, split, tr
+from pipeline.core.lang import Num, Text, and_list, join, join_texts, long_day, nor_list, num, pct, split, tr
+from pipeline.core.stats import percentile
 
 LANGS = ("es", "en")
 
@@ -33,6 +35,20 @@ class TextTest(unittest.TestCase):
         self.assertEqual([num(1234), num(12345), num(2.5), num(1234.5, 1)], ["1234", "12.345", "2,5", "1234,5"])
         self.assertEqual([num(1234, lang="en"), num(2.5, lang="en"), num(1234567.25, 2, "en")], ["1,234", "2.5", "1,234,567.25"])
         self.assertEqual([pct(0.125, 1), pct(0.125, 1, "en")], ["12,5 %", "12.5%"])
+
+
+class SharedHelpersTest(unittest.TestCase):
+    """long_day and core.stats.percentile, which the warnings and the route builders share."""
+
+    def test_long_day(self):
+        self.assertEqual(long_day(date(2018, 6, 18)), "18 June 2018")
+
+    def test_nearest_rank_percentile(self):
+        self.assertEqual(percentile([], 50), 0)
+        self.assertEqual(percentile([5, 1, 3, 2, 4], 50), 3)
+        self.assertEqual(percentile([5, 1, 3, 2, 4], 0), 1)
+        self.assertEqual(percentile([5, 1, 3, 2, 4], 100), 5)
+        self.assertEqual(percentile([1.0, 2.0, 3.0, 4.0], 90), 4.0)
 
 
 class ListTest(unittest.TestCase):

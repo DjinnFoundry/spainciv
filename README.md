@@ -48,6 +48,10 @@ lists the public data behind the map.
   Congreso general election from 1977 to 2023, by municipality from the Ministerio del Interior and spread over the
   hexes like the population, with an election selector and a one-by-one play
   ([#lens=elecciones&eleccion=1982-10](https://spainciv.djinnfoundry.com/#lens=elecciones&eleccion=1982-10)).
+- **Surnames**: each province's most common first surname and its most characteristic one, the share of residents
+  with one of its ten most frequent, and a search for yours: its ‰ in every province where it is among INE's 50, its
+  figures in Spain and a link to INE's own table
+  ([#lens=apellido&apellido=ALQUEZAR](https://spainciv.djinnfoundry.com/#lens=apellido&apellido=ALQUEZAR)).
 - **Government**: life satisfaction and trust in others by autonomous community (INE Living Conditions Survey),
   coloured by whether each is above or below the rest of Spain beyond the survey's 95% margin, with its share, sample
   and margin in the tooltip; Ceuta and Melilla stay blank, their samples too small.
@@ -57,20 +61,31 @@ lists the public data behind the map.
 - **Population projections**: INE's projection of every province's population and of its share aged 65 and over, year
   by year to 2041, with Spain's eight migration and fertility scenarios to 2076. A scenario if current trends hold,
   not a forecast ([#lens=proyeccion_poblacion](https://spainciv.djinnfoundry.com/#lens=proyeccion_poblacion&horizonte=2041)).
-- **What's new**: a top-bar list of what changed in the latest release of nine sources (reservoirs, tourist
-  dwellings, appraised value, Padrón, burnt area, broadband, airports, ports, GDP) against the release before it,
-  worked out when the map is built. Clicking an item or one of its lines outlines the places it names and flies to
-  them, with the item's lens on where there is one.
+- **What's new**: a top-bar list of what changed in the latest release of ten sources (reservoirs, tourist
+  dwellings, appraised value, Padrón, burnt area, broadband, airports, ports, GDP, surgical waiting list) against the
+  release before it, worked out when the map is built. Clicking an item or one of its lines outlines the places it
+  names and flies to them, with the item's lens on where there is one.
 - **Air pollution**: NO₂ and PM2.5 annual means and the days of ozone above 120 µg/m³ in 2025 at MITECO's measuring
   stations, against the WHO guidelines and the EU limits; only hexes with a station are coloured
   ([#lens=aire_no2](https://spainciv.djinnfoundry.com/#lens=aire_no2&tipo=fondo)).
+- **Chimneys**: the tonnes of CO₂, NOx, SOx, PM10, ammonia and methane each industrial complex declared to have released
+  to air in 2024 to Spain's PRTR register, added up per hex, with one mark per complex. Only complexes above the
+  register's capacity thresholds report, so traffic, heating and most farming are missing; this is what comes out, not
+  what people breathe ([#lens=chimeneas_co2](https://spainciv.djinnfoundry.com/#lens=chimeneas_co2&sector=1)).
 - **COVID-19 by province**: weekly reported cases, hospital admissions and deaths per 100,000 from January 2020 to
   June 2023, from RENAVE's definitive files (ISCIII), with Spain's line, the dates the surveillance rules changed and
   the provinces from highest to lowest; only what was notified, with no model
   ([#lens=covid_hosp](https://spainciv.djinnfoundry.com/#lens=covid_hosp&semana=2020-03-23)).
+- **Battles and sieges**: the battles, naval battles and sieges Wikidata places in today's Spain, from 228 BC to 1939,
+  counted per hex by decade, century or every age, with a dated list linked to Wikipedia; no sides, winners or
+  casualties ([#lens=batallas](https://spainciv.djinnfoundry.com/#lens=batallas&batallas_anio=1808)).
 - **Weather warnings**: the days each year on which AEMET had an orange or red warning in force for each of its 182
   warning zones, from June 2018, by phenomenon. A count of warnings issued, each zone with its own thresholds, not of
   weather that happened ([#lens=avisos](https://spainciv.djinnfoundry.com/#lens=avisos&fenomeno=lluvias)).
+- **Where would you move?**: weigh 14 criteria (climate, rent, income, unemployment, hospital, train to Madrid, age,
+  education, size, fiestas, beaches) and the 86 large urban areas are ordered by the mean of their percentiles,
+  each with its real values; a score is the map's convention, not advice
+  ([#lens=mudarte](https://spainciv.djinnfoundry.com/#lens=mudarte&mudarte=invierno2.alquiler-3.tren-1)).
 - **Wildlife**: where the Iberian lynx, brown bear, wolf, Spanish imperial eagle and bearded vulture were reported in
   2013-2018 (MITECO's 10 km grids for the EU Habitats and Birds Directive reports), with the latest lynx and wolf
   censuses beside them.
@@ -88,6 +103,12 @@ lists the public data behind the map.
   hospital and to the nearest urgent care (hospital or out-of-hours point) of the Ministerio de Sanidad's catalogues,
   routed by the IGN's CartoCiudad service without traffic, with the share of residents more than 30 min and 1 h from a
   hospital ([#lens=hospital](https://spainciv.djinnfoundry.com/#lens=hospital)).
+- **Waiting lists**: the mean days already waited on the public health system's surgical list and for a first
+  specialist consultation on 31 December 2025, by autonomous community, from the Ministerio de Sanidad's SISLE-SNS
+  reports ([#lens=surgery_wait](https://spainciv.djinnfoundry.com/#lens=surgery_wait)).
+- **By car**: the driving time from any hex to every other over OpenStreetMap's roads at OSRM's car speeds, without
+  traffic, and a panel that routes from A to B with the time, the km, the main roads and the towns on the way, plus a
+  guessing game between two urban areas ([#lens=coche](https://spainciv.djinnfoundry.com/#lens=coche&hasta=46250)).
 - **Wonders**: the 16 National Parks.
 - **Play it**: the same Spain as a map for [Unciv](https://github.com/yairm210/Unciv), the open-source Civilization V
   (desktop and Android), with its real coast, relief, rivers and resources (wine where the wine denominations are,
@@ -96,13 +117,19 @@ lists the public data behind the map.
   Spain; how many there are (one a season for all of Spain, against about 30 in EFFIS) is a game convention. Two
   chains of events follow real rules and counts: after a fire you replant or let the land regrow, with the AI choosing
   in the proportion of what Spain planted against what burnt; and a fiesta climbs from regional to national and
-  international tourist interest with the waits of Orden ICT/851/2019. How to
-  install it:
+  international tourist interest with the waits of Orden ICT/851/2019. Seven Spanish monuments can be built as
+  wonders: name, date and place from Wikidata, cost, technology and effects copied from a Civilization V wonder of the
+  same era ([play.html#wonders](https://spainciv.djinnfoundry.com/play.html#wonders)). How to install it:
   [spainciv.djinnfoundry.com/play.html](https://spainciv.djinnfoundry.com/play.html).
 - **Guess the hex**: a daily game on the map. Six clues from the map's data describe one 10 km hex; click where you
-  think it is, with six tries, distance and direction after each, and a spoiler-free result to share; each win colours
-  its province in an album of Spain's 50 provinces, community by community
+  think it is, with six tries, distance and direction after each, and a spoiler-free result to share as text or as an
+  image; each win colours its province in an album of Spain's 50 provinces, community by community, and wins unlock
+  two harder modes, "No relief" and "One clue"
   ([spainciv.djinnfoundry.com/#juego](https://spainciv.djinnfoundry.com/#juego)).
+- **Advisors' requests**: a second daily game in the same panel. An advisor asks for a hex that meets two or three
+  thresholds on the map's lenses, elevation or climate ("more than 1000 m of mean elevation and at least one fiesta
+  of national or international tourist interest"); the hex tooltip adds the climate figures no lens shows, five tries
+  check each condition against the hex's real value, and at the end every hex that met it is highlighted ([#juego=encargo](https://spainciv.djinnfoundry.com/#juego=encargo)).
 - **Spain to discover**: a fog of war (Map menu, "To discover") over the land you have not looked at yet. Hovering,
   clicking, searching and the daily game clear it while the switch is on, more land at a time the farther out the map is
   zoomed; a panel counts the share of Spain explored, by region too.
@@ -162,6 +189,11 @@ Censo del INE, PIB provincial, renta, carreteras, ferrocarril y los 16 Parques N
 abre en el idioma del navegador y se cambia con un botón de la barra superior. El
 mismo mapa se juega en Unciv, la versión libre de Civilization V:
 [spainciv.djinnfoundry.com/jugar.html](https://spainciv.djinnfoundry.com/jugar.html). Cada día hay un juego en el
+propio mapa, «Adivina el hexágono», con un álbum de provincias que se llena con cada acierto, dos modos más difíciles
+que se desbloquean ganando («Sin relieve» y «Una pista») y el resultado para compartir en texto o en imagen:
+[spainciv.djinnfoundry.com/jugar.html](https://spainciv.djinnfoundry.com/jugar.html), con siete monumentos de España
+que se pueden construir como maravillas
+([jugar.html#wonders](https://spainciv.djinnfoundry.com/jugar.html#wonders)). Cada día hay un juego en el
 propio mapa, «Adivina el hexágono», con un álbum de provincias que se llena con cada acierto:
 [spainciv.djinnfoundry.com/#juego](https://spainciv.djinnfoundry.com/#juego).
 En el menú Mapa, «Por descubrir» cubre de niebla la España que aún no has explorado. Las lentes Hospital y

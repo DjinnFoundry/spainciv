@@ -19,7 +19,6 @@ yet, so the next fetch asks again and process refuses to run without it.
 
 from __future__ import annotations
 
-import calendar
 import gzip
 import hashlib
 import io
@@ -35,6 +34,7 @@ from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from ...core import fetch
+from ...core.lang import long_day
 from ...core.source import Source, SourceInfo
 from ...core.store import atomic_write_text
 
@@ -257,11 +257,6 @@ def count(snapshots: list[tuple[datetime, list[dict]]], first: date = FIRST, end
             for zone in w["zones"]:
                 mark_days(days, zone, w["phen"], w["level"], start, stop, first, end)
     return days
-
-
-def long_day(d: date) -> str:
-    """'18 June 2018' (texts_es.vintage gives it in Spanish)."""
-    return f"{d.day} {calendar.month_name[d.month]} {d.year}"
 
 
 def archive_end(end: date) -> datetime:

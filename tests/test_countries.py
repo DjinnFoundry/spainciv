@@ -1545,6 +1545,19 @@ class SpainDailyLensesTest(unittest.TestCase):
                  {"properties": {"COUNTRY": "ES", "AREA_HA": "0"}, "geometry": poly}]
         self.assertEqual([(f["area_ha"], len(f["rings"])) for f in fires(feats, 2025)], [(40.0, 1), (9.0, 1)])
 
+    def test_effis_keeps_the_id_commune_start_and_end(self):
+        from pipeline.sources.es.effis import fires
+
+        poly = {"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]]}
+        feats = [{"properties": {"id": "203513", "COUNTRY": "ES", "AREA_HA": "28046", "PROVINCE": "Zamora",
+                                 "COMMUNE": "Ferreras de Arriba", "FIREDATE": "2022-06-16 13:25:00.5",
+                                 "FINALDATE": "2022-06-24 11:30:00"}, "geometry": poly},
+                 {"properties": {"COUNTRY": "ES", "AREA_HA": "40", "FIREDATE": "2022-07-01 10:00:00"}, "geometry": poly}]
+        got = [{k: f[k] for k in ("id", "commune", "start", "end")} for f in fires(feats, 2022)]
+        self.assertEqual(got, [{"id": "203513", "commune": "Ferreras de Arriba", "start": "2022-06-16 13:25",
+                                "end": "2022-06-24 11:30"},
+                               {"id": None, "commune": None, "start": "2022-07-01 10:00", "end": None}])
+
     def test_effis_keeps_the_start_month(self):
         from pipeline.sources.es.effis import fires
 
@@ -1819,14 +1832,18 @@ class SpainLongevityTest(unittest.TestCase):
                          ["life_expectancy", "oldest_old", "centenarians", "life_expectancy_65", "longevity_zones"])
         cent = next(l for l in doc["lenses"] if l["id"] == "centenarians")
         self.assertAlmostEqual(cent["national"], 3.66, places=2)
+        from pipeline.build import spain_longevity as sl
+
+        # its lines, one per municipality with centenarians, load with the lens (places_from), not with lenses.json
+        self.assertEqual((cent["places_from"], "names" in cent, "labels" in cent), (sl.PLACES, False, False))
+        places = json.loads((ROOT / "sites" / "es" / "data" / f"{sl.PLACES}.json").read_text(encoding="utf-8"))
+        self.assertTrue(any(n.startswith("Madrid: ") and n.endswith(" por 10.000)") for n in places["names"]))
         zones = next(l for l in doc["lenses"] if l["id"] == "longevity_zones")
         for city in ("Madrid", "Barcelona"):  # the weighted rule keeps the large cities
             self.assertTrue(any(n.startswith(f"Zona de {city}:") for n in zones["names"]), city)
         self.assertFalse([n for n in zones["names"] if " 1 hexágonos" in n])
         self.assertIn("Barcelona", zones["description"])
         # no hex shows a value at or above a printed threshold without counting it (check() reads every hex)
-        from pipeline.build import spain_longevity as sl
-
         self.assertEqual(sl.check(ROOT / "sites" / "es" / "data")[0][0], "PASS")
 
 

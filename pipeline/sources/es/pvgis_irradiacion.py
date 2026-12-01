@@ -28,7 +28,8 @@ class PvgisIrradiacion(Source):
         description="Mean yearly global horizontal irradiation in kWh/m², computed by PVGIS from the SARAH-3 satellite "
         "record for 2005-2023, on a 0.05° grid (about 5 km), land only. Satellite irradiance, not station sunshine "
         "hours. The map averages it over the land of each hex.",
-        used_for=["Solar irradiation lens", "Energy advisor: wind, sun and capacity by province"],
+        used_for=["Solar irradiation lens", "Energy advisor: wind, sun and capacity by province",
+                  "«Where would you move?» panel"],
     )
 
     def fetch(self, force=False):

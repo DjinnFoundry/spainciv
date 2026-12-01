@@ -17,6 +17,145 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   Nueva fuente `miteco_repoblaciones` en el Almanaque, con su fecha de actualización; `fiestas_interes_turistico`
   guarda las ocho promociones con sus dos años. Probado en Unciv 5.0.1 (A89,
   E262, E263, F109).
+- **Encargos de los consejeros**, pestaña «Encargo» del juego (entre «Hoy» y «Álbum», enlace `#juego=encargo`):
+  cada día un consejero pide un hexágono que cumpla dos o tres condiciones («más de 1000 m de altitud media y al menos
+  una fiesta de interés turístico nacional o internacional»), umbrales sobre las lentes, la altitud o las normales del
+  clima de la rejilla de AEMET. Cada condición lleva su fuente; las de una lente, un botón para verla. Con la pestaña
+  abierta, la ficha de cada hexágono da también el clima anual y, si la lente del mapa redondea más que el intento, su
+  valor exacto; en una pantalla táctil el primer toque enseña esa ficha y el segundo prueba el hexágono. Hay cinco
+  intentos; cada uno marca ✓ o ✗ y el valor real del hexágono, y al acabar se resaltan en el mapa todos los que lo
+  cumplían. Estadísticas propias y texto
+  para compartir sin nombres de lugar. 915 encargos con los datos de hoy; solo medidas municipales o más finas, sin
+  cifras provinciales ni nada que estigmatice un lugar (A83, E247-E249).
+- **«Adivina el hexágono», modos e imagen del resultado.** Las victorias desbloquean dos modos que se eligen antes
+  del primer intento: «Sin relieve» (con 7), con la tierra de un solo color mientras se juega (la pestaña «Encargo» sigue con el mapa de verdad), y «Una pista» (con
+  30), toda la partida con la primera pista. El hexágono y las pistas del día son los mismos en todos los modos, y
+  las victorias de cualquiera cuentan para los demás. El texto para compartir lleva el modo, el panel explica debajo qué
+  distancia marca cada cuadrado, y «Descargar imagen» guarda una tarjeta de 1200 × 630 con el número, la mejor distancia, un hexágono por
+  intento y los puntos, sin mapa ni lugar para no destripar el día (A82, E245, E246).
+- Lente **¿Dónde te mudarías?** (grupo Vida, detrás de Urgencias): el visitante da importancia de 0 a 3 a 14
+  criterios (inviernos, veranos, lluvia, sol, alquiler, renta, paro, hospital, tren a Madrid, edad media, estudios
+  superiores, tamaño, fiestas de interés turístico del Estado y playas con Bandera Azul) y elige su dirección; el clima
+  y el sol son la media de la huella del área ponderada por su suelo urbanizado, y el tren no cuenta una estación al
+  otro lado del mar; las 86 grandes áreas urbanas se
+  ordenan con una nota de 0 a 100, la media de sus percentiles entre las 86 ponderada por la importancia, y cada área
+  pinta su huella. Cada fila da el valor real de cada criterio con su percentil; un clic vuela al área. El panel dice
+  que la nota es una convención del mapa y no un consejo, cómo se mide cada criterio y qué queda fuera y por qué (aire,
+  esperanza de vida, delitos, banda ancha, bares…). Nada de lo que se elige se guarda. Enlace:
+  `#lens=mudarte&mudarte=invierno2.alquiler-3.tren-1`. Sin fuentes nuevas; no entra en el juego diario ni en Unciv
+  (A84, E250).
+- **Apellidos** (grupo Población), del Censo anual de población del INE a 1 de enero de 2025, por provincia de
+  residencia y solo el primer apellido. **Apellido más frecuente**: GARCIA en 35 provincias; RODRIGUEZ, MARTINEZ,
+  FERNANDEZ, SANCHEZ, MOHAMED, MARTIN, LOPEZ y GONZALEZ en las demás. El recuadro da los tres primeros y el más
+  característico, el de sus 50 que más pesa allí comparado con España (ALQUEZAR en Teruel, 107 veces). **Diez
+  apellidos**: la parte de los residentes con uno de los diez más frecuentes de su provincia, del 7,7 % de Lleida al
+  34,5 % de Asturias (con los diez de España, el 17,3 %). **Tu apellido**: escribe el tuyo y el mapa pinta su ‰ en cada provincia donde
+  está entre los 50 más frecuentes, en una escala fija; el panel da su puesto en España, cuántos lo llevan de primero,
+  de segundo y de ambos, y enlaza con su tabla completa en el INE. Enlace: `#lens=apellido&apellido=ALQUEZAR`. El
+  apellido más característico de la provincia entra en la pista 5 del juego diario. Nueva fuente `ine_apellidos` en
+  el Almanaque (A98, E287-E289, F119).
+- Lentes **Espera quirúrgica** y **Espera para el especialista** (Vida diaria, detrás de Urgencias), del Sistema de
+  Información sobre Listas de Espera del SNS (SISLE-SNS) del Ministerio de Sanidad: los días de media que ya llevaban
+  esperando los pacientes en lista el 31 de diciembre de 2025, por comunidad autónoma, de 0 a 180 días. España, 122
+  días para operarse y 102 para la primera consulta; Andalucía, 173 y 136; Madrid, 50 y 68. El tooltip da por
+  comunidad los pacientes, la tasa por 1.000 personas con tarjeta sanitaria, la proporción de más de seis meses o 60
+  días, la especialidad con más espera (entre las de 100 pacientes o más) y la serie de diciembre desde 2019. La nota
+  dice que son días ya esperados, no el tiempo hasta la operación, y que cada comunidad aplica sus propios criterios de
+  cómputo. Novedades gana un elemento: 122 días a 31-12-2025, 4 menos que un año antes (126), con las comunidades que
+  más subieron y bajaron entre las que tienen 5.000 pacientes o más en lista. Los informes en PDF se leen a mano con `tools/sisle_pdf.py`, que cuadra cada tabla con la
+  fila del SNS; el de diciembre de 2025 en su edición rectificada. Nueva fuente `sisle_listas_espera` en el Almanaque.
+  No entra en el juego diario ni en Unciv (E290-E295, F120-F122).
+- Lentes de **chimeneas** (grupo de riesgos, detrás de las del aire): las toneladas de CO₂, NOx, SOx, PM10, NH₃ y CH₄
+  que cada complejo industrial declaró haber emitido al aire en 2024 al Registro PRTR-España, sumadas por hexágono, y
+  una marca por complejo en el punto que publica el registro, con su forma por sector y su tamaño por cantidad. Un
+  punto que no cae en el municipio del complejo (o a menos de 5 km) lo deja fuera del mapa, salvo que cuadre con el
+  signo de la longitud cambiado, que se corrige y se dice. Solo
+  declaran las actividades del anexo I del RD 508/2007 por encima de su umbral de capacidad: faltan el tráfico, las
+  calefacciones, casi todo el campo y la industria pequeña, y un hexágono sin chimenea no está libre de emisiones. Es lo
+  que sale, no lo que se respira; eso lo miden las lentes de calidad del aire. El panel elige contaminante y sector, da
+  el total declarado, la parte de cada sector y los diez que más declaran; el tooltip da cada cifra con cómo se obtuvo
+  (medida, calculada, estimada). Las granjas intensivas salen sin nombre. Enlace: `#lens=chimeneas_co2&sector=1`. Nueva
+  fuente `miteco_prtr` en el Almanaque. No entra en el juego diario ni en Unciv (E296-E302, A99, F123).
+- Interruptor **Gasoductos y oleoductos** en el menú Mapa (apagado por defecto; enlace `#layers=…,tuberias`): los
+  gasoductos y los oleoductos de OpenStreetMap en los enlaces entre hexágonos desde la vista de España (finos hasta la
+  de región), al lado contrario del tren, el gas en violeta y el petróleo en marrón oscuro, a trazos donde van bajo el
+  mar (Denia-Ibiza-Mallorca, Medgaz y el gasoducto del Magreb hasta las costas de Argelia y Marruecos, el ramal a
+  Poseidón). Las 7 plantas de regasificación y las 6 conexiones internacionales de gas llevan un glifo y, en el
+  tooltip, la capacidad técnica firme que Enagás GTS declara a ENTSOG, con sus fechas si tiene fin (Irún y Larrau
+  comparten la de VIP Pirineos; Tui y Badajoz, la de VIP Ibérico). Las tuberías no llevan capacidad porque nadie la
+  publica en abierto. Con el interruptor encendido, el menú da la clave de los símbolos y, plegado, cómo está hecho y
+  los documentos que cita. OSM tiene como mucho el 86 % de los 13.361 km de gasoductos de transporte que declara
+  Enagás GTS y como mucho el 84 % de los más de 4.000 km de oleoductos de Exolum; `check` lo mide en cada build.
+  Fuentes nuevas `osm_tuberias`, `entsog_capacidad` y `wikidata_gnl` en el Almanaque. No entra en el juego diario
+  ni en Unciv (A100, E303, E304, F124-F127).
+- Lente **Pago a proveedores** (grupo Hacienda pública, detrás de la deuda del ayuntamiento): los días que tarda
+  cada ayuntamiento en pagar a sus proveedores, según el periodo medio de pago que comunica a Hacienda (septiembre de
+  2026 para las 106 ciudades del modelo de cesión, 3.º trimestre para las demás). La leyenda marca el plazo legal de
+  30 días, que cuenta por lo general desde que se aprueba la factura, y los colores pasan de verde a naranja justo
+  ahí. 1.689 ayuntamientos no lo comunicaron y quedan sin cifra. El consejero de Economía añade dos casillas y una
+  vista por provincias con la parte que lo comunica y la que pasa de 30 y de 60 días. Nueva fuente
+  `pmp_entidades_locales` en el Almanaque. La cifra está solo en la lente y en el consejero: no entra en el panel de
+  provincia, el juego diario ni Unciv (E305-E307, A101, F128).
+- Lentes **La red de tren en {año}** y **Llegada del tren** (grupo Vida diaria, detrás de «Horas a Madrid en
+  tren»): la red de tren de España al final de cada año de 1848 a 2023, de la base histórica de la Universitat de
+  Lleida (Esteban-Oliver y Martí-Henneberg, CC BY 4.0). La primera pinta cada hexágono con estación abierta, solo
+  con vía o que perdió el tren, con las vías del año por ancho y las estaciones encima; la segunda, el año de la
+  primera estación de cada hexágono. El panel lleva la franja de km abiertos por año y ancho, deslizador, paso de año
+  o década, reproducir (350 ms de pausa tras pintar cada año, medio segundo por año en la medida de A91), los tramos
+  que abren y cierran cada año y las notas: faltan Pajares y Plasencia-Badajoz, Canarias, Ceuta y Melilla salen sin
+  datos, y cuatro años de alta velocidad se corrigen con notas de La Moncloa. Enlace: `#lens=rail_year&tren=1900`. Nueva fuente `ferrocarril_historico` en el Almanaque y nuevo
+  `core/lcc.py` (Lambert cónica conforme). No entra en el juego diario, en Unciv ni en los consejeros (E266-E269,
+  A91, A92, F110, F111).
+- Lente **Batallas y asedios** (grupo de patrimonio, detrás de los castillos): las 1.000 batallas, batallas navales y
+  asedios que Wikidata sitúa en la España actual, de 228 a. C. a 1939, contadas por hexágono en una década, un siglo o
+  todas las épocas, con la misma escala de color en cualquier ventana. El panel tiene la tira de batallas por década o
+  siglo, un deslizador con anterior, siguiente y «Reproducir», y la lista por fecha: fecha, nombre con enlace a
+  Wikipedia (o a Wikidata si no hay artículo), tipo, municipio o «frente a la costa de…» y la guerra de la que forma
+  parte. Un clic vuela al hexágono. Abre en la década de 1810, la que más tiene. No muestra bandos, vencedores ni
+  bajas, y dice por qué. Las fechas julianas que el servicio de consultas devuelve en gregoriano vuelven al juliano
+  (las Navas de Tolosa, 16 de julio de 1212). Enlace: `#lens=batallas&batallas_anio=1808&batallas_paso=100`. Enlaces
+  cruzados con «¿Quién vivía en…?». La cuarta pista del juego diario da el tipo y el año de una batalla del hexágono
+  («Aquí se combatió: Asedio (1809)»), sin su nombre, que delataba el lugar, y sin cambiar los días. Nueva fuente `wikidata_batallas` en el Almanaque (E270-E308, A93-A104, F112, F113).
+- **Clasificación del suelo** de los planes municipales, del Sistema de Información Urbana (SIU) del Ministerio de
+  Vivienda. Tres lentes en el grupo Tierra: **Suelo urbano** y **Suelo urbanizable**, la parte del suelo clasificado
+  de cada hexágono que es de esa clase, medida sobre los polígonos del SIU (un hexágono tiene dato cuando el SIU
+  clasifica al menos la mitad de su tierra), y **Antigüedad del planeamiento**, los años desde que se aprobó la figura
+  vigente del municipio (Plan General, Normas Subsidiarias o Delimitación de Suelo Urbano; 1.137 municipios no tienen
+  ninguna). 5.951 de 8.132 municipios tienen mapa en el SIU: el 98,6 % de la población y el 82 % del territorio. En 761
+  de ellos el plan del mapa no es la figura vigente que fecha la antigüedad, y las descripciones lo dicen. El
+  consejero de la tierra gana una sección con las proporciones de España, las provincias por suelo urbanizable, las
+  figuras de planeamiento por tipo y década, la fecha de los datos del SIU y qué es cada clase según la ley. Nueva
+  fuente `siu_clases_suelo` en el Almanaque. No entra en el juego diario ni en Unciv (E275-E277, A94, F114).
+- Lente **Incendios día a día** (grupo de riesgos, detrás de Incendios): los 24 incendios de 10.000 ha o más que el
+  EFFIS cartografió de 2016 a 2025, tal como los vieron los satélites VIIRS de la NASA (Suomi NPP y NOAA-20, píxeles de
+  375 m, ficheros anuales de FIRMS). Cada hexágono toma el día del incendio en que el satélite vio fuego en él por
+  primera vez. El panel reproduce un incendio día a día («▶ Día a día»): los focos de cada pasada dentro del perímetro
+  final del EFFIS, coloreados sobre los días de ese incendio y con los del día recuadrados en cian, la línea del día con focos, pasadas y acumulados, la potencia de cada pasada, un
+  gráfico de focos por día, las fechas del EFFIS y la lista de incendios (un clic vuela a cada uno). Cada incendio se
+  abre entero, y el mapa vuela a él si el enlace no trae cámara. Las reglas dicen
+  que un foco es el centro de un píxel con fuego al pasar el satélite, no el frente ni lo quemado, y que un día sin
+  focos no quiere decir que el fuego estuviera apagado. Enlace: `#lens=incendios_dia&incendio=203513&incendio_dia=2022-06-17`.
+  Nueva fuente `nasa_firms_viirs` en el Almanaque. No entra en el juego diario ni en Unciv (E278-E281, A95, F115, F116).
+- Lente **En coche** (Vida diaria, detrás de Horas a Madrid en tren) y panel **De A a B en coche**: el tiempo en coche
+  sin tráfico desde un hexágono (Madrid si no se elige otro) hasta todos los demás, por las carreteras de
+  OpenStreetMap a las velocidades del perfil de coche de OSRM. El panel elige salida y llegada en el mapa o entre las
+  86 áreas urbanas y da el tiempo, los km, las dos carreteras con más km, los lugares por los que pasa y la ruta en el
+  mapa; la nota dice cuánto añade pasar por los puntos de salida (mediana 3,2 %) y cómo se compara con OSRM (0,94) y
+  con CartoCiudad (0,91); junto a cada tiempo, que el mapa va a 0,8 del límite (96 km/h en una autovía con límite
+  120; media de sus autovías, 90,2 km/h). Pestaña de juego «¿Cuánto se tarda?» entre dos de 85 áreas urbanas, con su
+  propia pareja: no cambia la ruta ni el enlace y oculta los tiempos de la lente hasta responder. Enlace:
+  `#lens=coche&desde=28079&hasta=46250`. Nuevas fuentes `osm_carreteras` (Geofabrik) y 40 trayectos largos en
+  `osrm_contraste` (más Madrid–València como ejemplo). `check` lista en una NOTE las 2.579 rutas de CartoCiudad que tardan más del doble que el modelo.
+  No entra en el juego diario ni en Unciv (E255-E258, A86, A87, F106, F107).
+- **Maravillas españolas en el mod de Unciv**: una ciudad puede construir siete monumentos de España como maravillas
+  (Torre de Hércules, Acueducto de Segovia, Mezquita-catedral de Córdoba, Catedral de Santiago de Compostela,
+  Monasterio de El Escorial, Basílica de la Sagrada Familia y Museo Guggenheim Bilbao), cada una con su icono. Nombre,
+  fecha y sitio salen de Wikidata; la era sale de la fecha, y coste, tecnología y efectos son los de una maravilla de
+  Civilization V de esa era y del mismo tipo, como dice su página de la Civilopedia en español y en inglés. La
+  comunidad donde está cada monumento lo construye un 20 % más rápido, también Andalucía la Alhambra que ya trae
+  Unciv. Nueva sección «Maravillas» en `jugar.html`, `play.html` y el README del mod, y nueva fuente
+  `wikidata_maravillas` en el Almanaque. El mapa web, el juego diario y Estados Unidos no cambian (E259-E261, A88,
+  F108).
 - Lente **Avisos naranja y rojo** (grupo de riesgos, detrás de las del aire): los días de cada año en que AEMET tenía
   en vigor un aviso naranja o rojo para cada una de sus 182 zonas de avisos, desde el 18 de junio de 2018 hasta el 29
   de noviembre de 2026, del archivo de avisos CAP de AEMET OpenData. Manda siempre el último boletín, así que un aviso
@@ -395,7 +534,30 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - Lentes de **castillos** (3.009) y **plazas de toros** (650) de Wikidata en el grupo de patrimonio, con sus nombres al pasar el ratón.
 - Paro, renta de los hogares, alquiler y alquiler ÷ renta en las áreas urbanas, las provincias y España, con la comparación con España en cada panel. Paro: parados ÷ población activa del Censo anual del INE (2024). Renta: renta neta media por hogar del Atlas de Distribución de Renta de los Hogares (2024), rotulada como media. Alquiler: mediana mensual del SERPAVI del Ministerio de Vivienda (2024). Madrid: 8,0 %, 52.548 €, 844 € al mes; España: 11,5 %, 40.591 €, 620 €. El valor de la vivienda y el oro de las ciudades siguen vacíos por falta de fuente municipal (E9, E49).
 
+### Cambiado
+- Las seis lentes con reproducir (Personajes, Embalses, COVID-19, Trabajo, Elecciones y Avisos) comparten un control
+  con velocidad ×1, ×2 y ×4, que divide la espera entre pasos sin cambiar el paso de cada lente. Cambiar de velocidad
+  no para la reproducción, y la elegida se recuerda en el navegador. El botón dice «Pausa» en todas, un paso no empieza
+  hasta que el anterior se ha pintado (a ×1 el ritmo es el de antes) y la reproducción se pausa al ocultar la pestaña
+  (A90, E265).
+- La red de tren crece, Batallas e Incendios día a día llevan también ese control. Incendios día a día dice «Pausa»
+  en lugar de «Parar» y se pausa al ocultar la pestaña. En La red de tren y Batallas un paso a ×1 dura la espera, sin
+  sumarle el pintado, como en Personajes (A91, A93, A95, E280).
+- Las líneas de la lente de centenarios (un municipio cada una, 3.400) se cargan al abrir la lente y ya no con la
+  primera descarga del mapa, que baja de 774 a 730 kB comprimidos (A46).
+
 ### Corregido
+- Al integrar Batallas, la lista de extensiones quedó con nueve repetidas (Sol, Clima, España por descubrir, Embalses,
+  COVID-19, Aire, Horas a Madrid en tren, Tráfico y Personajes): se instalaban dos veces y la consola daba ocho errores
+  en cada carga. Cada una vuelve a instalarse una vez, y una prueba lo comprueba.
+- El zip del código que se descarga desde la ayuda ya no lleva los datos construidos de España (los sirve la propia web): pasaba de 25 MiB y Cloudflare Pages no admitía el despliegue. `package` se para si un fichero del sitio pasa de ese tamaño (A105).
+- El panel de Avisos salía sin estilo: los botones de año, nivel y fenómeno, la lista de años y las de días y
+  zonas tenían el aspecto por defecto del navegador y no marcaban el botón pulsado. Usaba las clases `em-*` de
+  Embalses, que pasaron a `wk-*` al compartir el control de semana con COVID-19 (A75). Ahora usa las `wk-*`; las barras
+  de los años ya no parecen botones y el año que se ve lleva un borde dorado.
+- «Atrás» y «Adelante» del navegador abrían la lente de avisos naranja y rojo cuando la entrada a la que se
+  volvía no tenía lente (por ejemplo, de la pestaña «Encargo» a «Hoy» del juego), y cerraban lo que estuviera abierto.
+  Una clave de avisos que falta en el enlace solo vale su valor por defecto si el enlace es de esa lente (E241).
 - Un enlace a una lente que añade una extensión (Horas a Madrid en tren, Población proyectada…) ya no la pierde
   cuando la página tarda en cargar: la URL se reescribía antes de que la extensión existiera y se quedaba sin lente,
   o, con `horizonte`, abría Población proyectada en vez de Mayores de 65 proyectados. En el mapa de EE. UU. solo cambia

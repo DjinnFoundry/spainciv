@@ -232,7 +232,8 @@ class AemetRocio(Source):
         "spainciv for each point and month over 1991-2020: mean maximum and minimum, mean monthly rainfall, mean "
         "days with a minimum at or below 0 °C and mean days with a minimum above 20 °C. Method: AEMET Nota técnica 24 (Peral, Navascués and Ramos 2017) and "
         "Amblar et al. (2020).",
-        used_for=["Climate this month (temperature, rainfall, frost days, tropical nights)"],
+        used_for=["Climate this month (temperature, rainfall, frost days, tropical nights)",
+                  "«Where would you move?» panel"],
     )
 
     def fetch(self, force=False):

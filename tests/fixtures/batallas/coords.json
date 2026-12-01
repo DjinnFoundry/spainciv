@@ -1,0 +1,39 @@
+{
+ "head": {
+  "vars": []
+ },
+ "results": {
+  "bindings": [
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1364346"
+    },
+    "coord": {
+     "type": "literal",
+     "value": "Point(-3.77 38.09)"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q219697"
+    },
+    "coord": {
+     "type": "literal",
+     "value": "Point(-3.58 38.29)"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q120830"
+    },
+    "coord": {
+     "type": "literal",
+     "value": "Point(-3.0 40.0)"
+    }
+   }
+  ]
+ }
+}

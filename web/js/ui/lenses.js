@@ -32,8 +32,11 @@ const signedNum = (lens, v, f) => {
 };
 
 // `cell` (optional): a hex listed in the lens's `no_data` reads "No data" even when the lens has a `null_label`.
+// A lens with `format_value(v)` (an extension's own units, such as the chimneys' kg, t, kt and Mt) writes its values
+// and ticks with it.
 export function formatLensValue(lens, v, cell = -1) {
   if (v == null || !Number.isFinite(v)) return (lens.no_data?.includes(cell) ? null : lens.null_label) ?? t("core.lens.noData");
+  if (lens.format_value) return lens.format_value(v);
   switch (lens.format) {
     case "category": return lens.categories?.[Math.round(v)]?.name ?? t("core.lens.noData");
     // `decimals: 0`: whole units, never abbreviated ("1049 €", not "1 mil €").
@@ -48,6 +51,7 @@ export function formatLensValue(lens, v, cell = -1) {
     case "clock": return clock(v);
     case "duration": return formatDuration(v);
     case "years": return t("core.lens.years", { n: fixed(v, lens.decimals ?? 1) });
+    case "year": return String(Math.round(v)); // a calendar year ("1863"), never grouped or abbreviated
     // A lens with `decimals` writes every value with that many (the climate's "23,0 °C" next to "23,1 °C"), or none
     // from `whole_from` up (the renewable capacity's "957 MW" next to "4,5 MW"). `max_decimals`: as many as the value
     // has, up to that many (a source's "32" and "9,4" stay as written).
@@ -458,6 +462,8 @@ export function initLensDock(opts) {
       .join("");
     const hib = l.higher_is === "good" ? `<span class="hib good">${t("core.lens.higherBetter")}</span>`
       : l.higher_is === "bad" ? `<span class="hib bad">${t("core.lens.higherWorse")}</span>` : "";
+    // A lens with `compare: false` (a score of places, not of hexes) has no histogram and no comparisons.
+    const hexes = l.compare !== false;
     legend.hidden = false;
     legend.innerHTML = `
       ${legendHead(l)}
@@ -465,13 +471,13 @@ export function initLensDock(opts) {
       ${noteHtml(l)}
       <div class="lg-scale" role="slider" tabindex="0" aria-label="${esc(t("core.lens.scaleLabel", { name: l.name }))}"
         aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
-        <canvas class="lg-hist" aria-hidden="true"></canvas>
+        ${hexes ? `<canvas class="lg-hist" aria-hidden="true"></canvas>` : ""}
         <div class="ramp" style="background:linear-gradient(90deg, ${l.ramp.map(esc).join(",")})"><div class="band-mark" hidden></div></div>
-        ${cmp.slot ? `<div class="lg-marks" aria-hidden="true"></div>` : ""}
+        ${hexes && cmp.slot ? `<div class="lg-marks" aria-hidden="true"></div>` : ""}
       </div>
       <div class="ticks">${ticks}</div>
       ${l.unit ? `<div class="lg-unit">${esc(l.unit)}</div>` : ""}
-      ${cmpHtml()}
+      ${hexes ? cmpHtml() : ""}
       <div class="lg-meta">${hib}<span class="src">${l.unit ? esc(l.unit) + " · " : ""}${sourceLine(l)}</span></div>
       <div class="lg-hint" aria-live="polite">${t("core.lens.scaleHint")}</div>`;
     legend.querySelector(".lg-close").onclick = () => opts.onPick(null);
