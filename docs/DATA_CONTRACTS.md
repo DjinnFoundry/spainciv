@@ -1632,6 +1632,40 @@ The interim `aemet_avisos.json` (`pipeline/sources/es/aemet_avisos.py`): `{"firs
 {code: {"name", "coastal", "polygons": [[[lon, lat], …], …]}}, "phenomena": {code: Spanish name from the CAP files}, "days":
 {code: {phenomenon: {"o": [day ordinals], "r": [day ordinals]}}}}`, the ordinals of Python's `date.toordinal()`.
 
+### rutas.json (lazy, Spain)
+
+`pipeline/build/spain_rutas.py`; read by the route lens and its panel (`web/js/ext/rutas`) the first time the lens
+opens: `{"version": 1, "vintage": Text, "sources": ["osm_carreteras", "osrm_contraste", "cartociudad_salud"], "ring":
+7, "speeds": [{"cls": "motorway", "kmh": 90, "name": Text}, …], "maxspeed_factor": 0.8, "cells": [cell with a
+departure point, ascending], "place": [index into places, per cell], "places": ["Calatayud (Zaragoza)", …], "codes":
+[INE code of the municipality whose capital is the departure point, or "" for a hex without a capital, per place],
+"term": [cell indices whose place is «término de» its name], "at": [lon, lat of each departure point, 4 decimals,
+flattened], "borrowed": {"<land cell without a departure point>": anchored cell}, "refs": ["", "A-2", …], "hops": {"n":
+[hops from each cell, in cells order], "to": [cell index > from], "s": [seconds], "hm": [hectometres], "ref": [refs
+index of the ref with most metres], "via": ["0123" neighbour directions from the first cell to the second]},
+"contrast": {"osrm": {"median", "p10", "p90", "n", "of"}, "osrm_long": {…}, "cartociudad": {"median", "p10", "p90",
+"n", "of", "gaps", "bands": [{"from_min", "to_min", "median", "p10", "p90", "n"}]}, "hexgraph": {"median", "p90",
+"max", "n", "sources"}}, "rules": {"model", "points", "hexgraph", "contrast", "limits", "rounding", "credit": Text}}`.
+Arrays are column-wise. A hop joins two departure points at most `ring` hexes apart, once (from < to); the browser
+builds the adjacency both ways (one-way streets are ignored). A hop whose real path goes through a third departure
+point within the ring of both ends is left out: it equals the sum of the two hops through that point (A87). The
+directions of `via` are those of `HexGrid.neighbour` and `makeGrid().neighbour` (0 E, 1 SE, 2 SW, 3 W, 4 NW, 5 NE). The
+overlay `rutas.en.json` holds the English vintage, speed names and rules. `check(web_dir)` fails when a hop is faster
+than its straight line at 130 km/h or shorter than the line × 0.98, a `via` does not end at the hop's other cell, the
+peninsula's departure points are not one network (Llívia included), the hex graph ÷ real graph median is over 1.04 or
+its p90 over 1.12 (1.06 and 1.15 with a ring of 3), or the file is over 1.2 MB gzipped or its overlay over 30 kB; NOTEs
+list the land hexes that borrow a departure point, a model ÷ OSRM median outside 0.9–1.1, the CartoCiudad routes more
+than twice the model's time and 20 min over it (from the `_rutas` interim) and how far the departure points moved to
+the road.
+
+The interim `osm_carreteras.json` (`pipeline/sources/es/osm_carreteras.py`): `{"extracts": {region: "YYYY-MM-DD"},
+"speeds": {class: km/h}, "maxspeed_factor": 0.8, "classes": [class], "restricted": {"listed", "dropped"}, "ways",
+"repeated": {"ways", "segments"}, "nodes": [[lon, lat]], "a": [node], "b": [node], "s": [seconds, 0.1], "m": [metres],
+"cls": [classes index], "ref": [refs index], "line": [[lon, lat, … inner points, 5 decimals, one every ~200 m, a → b]],
+"refs": ["", …], "km": {class: km}, "km_maxspeed": share}`, in lon/lat, without hexes (A73). The interim `_rutas.json`
+(the builder): `{"snap_km": {"median", "p90", "max"}, "borrowed": [cell], "gaps": [[o lon, o lat, d lon, d lat, CC
+metres, CC seconds, model metres, model seconds]], "components", "loose_km"}`.
+
 ## unciv.json (Spain)
 
 Not loaded by the map: `pipeline/play.py` makes the Unciv downloads and pages from it (docs/SPAIN.md, "Unciv").
@@ -1752,6 +1786,11 @@ opens the latest, and closing the panel puts the latest back; the rules are in `
 after `aire_o3` (or `embalses`, or `wildfires`), mode `avisos`, hash keys `avisos_anio`, `fenomeno` and `nivel`, e.g.
 `#lens=avisos&avisos_anio=2024&fenomeno=lluvias&nivel=rojo`, each left out at its default (the file's
 `default_year`, `todos`, `naranja`); a value the file does not have is ignored; the rules are in `ext/avisos/model.js`).
+`rutas` (driving times, only where the data has `rutas.json`: lens `coche` after `rail_madrid` (or `hospital`), mode
+`ruta`, static layer `rutas-linea` (z 85, no hit, `sig` the two ends), hash keys `desde` and `hasta` (the INE code of a
+municipality whose capital is a departure point, or `h<cell>`), e.g. `#lens=coche&desde=28079&hasta=46250`; `desde` is
+left out at Madrid, a value the file does not have is ignored; while the mode is open a map click sets the destination,
+or the departure after «Elegir en el mapa»; the rules without canvas are in `ext/rutas/model.js`).
 `app/flyToCells.js` is the helper the fiesta calendar, the timeline and a lens's `fly_to` list use: highlight some hexes and fit them in
 the view.
 that is not a year, opens at `timeline.until`; the year rules are in `ext/timeline/lifespan.js`) and `novedades`
