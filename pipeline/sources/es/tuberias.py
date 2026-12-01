@@ -1,5 +1,5 @@
 """Gas and oil pipelines in Spain, the firm capacity of its LNG terminals and border points, and where the terminals
-are (DECISIONS F119-F122).
+are (DECISIONS F124-F127).
 
 `osm_tuberias` is one cached Overpass query: every OpenStreetMap man_made=pipeline way in Spain whose `substance` is a
 hydrocarbon (gas, natural_gas, oil, fuel, petroleum, crude_oil), its line simplified to about 50 m, with seven tags.

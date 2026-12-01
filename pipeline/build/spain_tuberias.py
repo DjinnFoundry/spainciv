@@ -1,6 +1,6 @@
 """Gas and oil pipelines of Spain (`tuberias.json`, loaded when the map switch turns on): the OpenStreetMap pipelines
 on hex links, the seven LNG terminals and the six international gas connections with the firm technical capacity
-Enagás GTS declares to ENTSOG, and how much of the declared network OpenStreetMap holds (DECISIONS E287, E288).
+Enagás GTS declares to ENTSOG, and how much of the declared network OpenStreetMap holds (DECISIONS E303, E304).
 
 * **Links**: each way is sampled and snapped to links between neighbouring hexes with the rule of the map's roads and
   rail (infrastructure.sample_cells and links_of). A link with an end on foreign land is dropped; a link with both ends

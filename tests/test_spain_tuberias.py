@@ -1,5 +1,5 @@
 """Gas and oil pipelines: the three sources of pipeline/sources/es/tuberias.py on small fixtures, and the rules, texts
-and check of pipeline/build/spain_tuberias.py (DECISIONS E287, E288, F119-F121)."""
+and check of pipeline/build/spain_tuberias.py (DECISIONS E303, E304, F124-F126)."""
 
 import copy
 import json

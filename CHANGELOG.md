@@ -17,7 +17,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   los documentos que cita. OSM tiene como mucho el 86 % de los 13.361 km de gasoductos de transporte que declara
   Enagás GTS y como mucho el 84 % de los más de 4.000 km de oleoductos de Exolum; `check` lo mide en cada build.
   Fuentes nuevas `osm_tuberias`, `entsog_capacidad` y `wikidata_gnl` en el Almanaque. No entra en el juego diario
-  ni en Unciv (A98, E287, E288, F119-F122).
+  ni en Unciv (A100, E303, E304, F124-F127).
 - Lente **Avisos naranja y rojo** (grupo de riesgos, detrás de las del aire): los días de cada año en que AEMET tenía
   en vigor un aviso naranja o rojo para cada una de sus 182 zonas de avisos, desde el 18 de junio de 2018 hasta el 29
   de noviembre de 2026, del archivo de avisos CAP de AEMET OpenData. Manda siempre el último boletín, así que un aviso

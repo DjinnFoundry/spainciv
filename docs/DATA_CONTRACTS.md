@@ -1648,14 +1648,14 @@ way id, "vip": {"id": "ITP-00304", "name": "VIP Pirineos", "with": [ITP ids]}|nu
 
 A link is two neighbouring cells `a < b`, `kind` 0 gas or 1 oil (an index into `kinds`), the index of its line in
 `lines` (null when the ways on it carry no name, operator, diameter, pressure or usage) and `sea` 1 when only
-underwater ways run on it. No link has an end on foreign land; one with both ends at sea is always `sea` 1 (E287).
+underwater ways run on it. No link has an end on foreign land; one with both ends at sea is always `sea` 1 (E303).
 `lines` keep the OSM tags as mapped: the diameter as written (`26"` is inches, a bare number mm; a bare number under
 25 is dropped as no pipeline's millimetres) and the pressure in bar. Terminals sit at their Wikidata position, connections at the first vertex on Spanish land of their cited OSM way;
 `x`, `y` are the true position and `cell` its hex. Capacities are ENTSOG's firm technical capacity in GWh a day (kWh/d
 ÷ 10⁶, one decimal) with the date it applies from and, for a value with an end (ENTSOG's `periodTo` before 2050), the
 last gas day it applies to (`until`; null when open-ended); a connection with `vip` carries the virtual point's capacity, which
-ENTSOG does not split among its points (F120). `coverage` lengths are km of the simplified lines by the hex of each
-segment's midpoint (E288). The overlay `tuberias.en.json` holds the English names, rules and reference texts. The switch's note shows `rules`
+ENTSOG does not split among its points (F125). `coverage` lengths are km of the simplified lines by the hex of each
+segment's midpoint (E304). The overlay `tuberias.en.json` holds the English names, rules and reference texts. The switch's note shows `rules`
 and the `reference` documents with their links; the pipe tooltip cites the reference of its kind on land.
 `check(web_dir)` fails on a link that is out of range, not between neighbours, with a foreign end, at sea without
 `sea`, with an unknown kind or line, or repeated, and on a site off Spanish land; it warns when a terminal or connection
