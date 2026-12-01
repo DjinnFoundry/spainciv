@@ -1,4 +1,4 @@
-"""Spain's waiting-list lenses, from the ministry's SISLE-SNS (sources/es/sisle.py; DECISIONS E287-E291).
+"""Spain's waiting-list lenses, from the ministry's SISLE-SNS (sources/es/sisle.py; DECISIONS E287-E292).
 
 Two lenses in the group "life", after the coverage lenses: the mean days already waited by the patients on the
 surgical waiting list (`surgery_wait`) and on the list for a first specialist consultation (`specialist_wait`) on the
@@ -6,12 +6,12 @@ latest cut. SISLE publishes nothing below the autonomous community, so a hex tak
 province → community) and the map follows community borders; Ceuta and Melilla have their own rows. Spain's figure is
 the SNS row (`national`, basis "source").
 
-The colour scale is fixed at 0-180 days, the six months the report itself counts from. The tooltip has one line per
-community: its patients, its rate per 1,000 as published (tarjeta sanitaria population, F120), its share over six
-months or 60 days (consultations: the latest cut only, the definition changed between editions, E288), its longest
-specialty among those with at least MIN_PATIENTS patients (our convention, E289) and its December series. The lines
-go in a file of their own that the map loads when the lens first opens (`places_from`), to keep lenses.json within its
-budget (spain_hacienda.LENSES_GZIP_BUDGET).
+The colour scale is fixed at 0-180 days, the six months the report uses as its surgical threshold; the specialist
+lens keeps it so the two maps compare. The tooltip has one line per community: its patients, its rate per 1,000 as
+published (tarjeta sanitaria population, F120), its share over six months or 60 days (consultations: the latest cut
+only, the definition changed between editions, E288), its longest specialty among those with at least MIN_PATIENTS
+patients (our convention, E289) and its December series. The lines go in a file of their own that the map loads when
+the lens first opens (`places_from`), to keep lenses.json within its budget (spain_hacienda.LENSES_GZIP_BUDGET).
 
 The builder is spain.py, which calls `lenses()`; SOURCES go into its REQUIRES. `check()` tests the lenses against the
 `sisle` block each carries and, for the country's own map, against the interim.
@@ -134,51 +134,67 @@ def note(key: str, latest: str) -> Text:
 
 
 def description(key: str, data: dict, nation: dict) -> Text:
-    latest = data["latest"]
-    surgery = LIST_OF[key] == SURGERY
-    out = tr(
+    """What the figure is, how the ministry computes it, our conventions and the scale, sentence by sentence (joined
+    with a space); the rectification only on the list it touched (sisle.RECTIFIED["list"])."""
+    latest, lst = data["latest"], LIST_OF[key]
+    meta = LENSES[key]
+    parts = [tr(
         "Media de días que llevaban esperando {what} los pacientes de la lista de espera estructural del Sistema "
         "Nacional de Salud el {date}, por comunidad autónoma (SISLE-SNS, Ministerio de Sanidad, RD 605/2003; España, "
         "{spain}). Estructural: pacientes que pueden ser atendidos y cuya espera «es atribuible a la organización y "
         "recursos disponibles». El Ministerio calcula la media como «la diferencia en días naturales entre la fecha de "
         "corte y la fecha de entrada»: es la espera acumulada hasta ese día, no lo que se tardará en llegar a {until}. "
         "La tasa por 1.000 es la del Ministerio, sobre la población con tarjeta sanitaria, tal como la publica. Cada "
-        "comunidad aplica sus criterios de cómputo y el Ministerio no anota cambios de método: un salto en la serie de "
-        "una comunidad puede venir de cómo cuenta, y las cifras no permiten saberlo. La especialidad con más espera se "
-        "elige entre las que tienen al menos {min} pacientes, una convención nuestra. La serie son los cortes de "
-        "diciembre, cada uno leído de su informe tal como se publica hoy. {extra}{rectified}Los colores van de 0 a "
-        "180 días, los seis meses que el informe usa de umbral; más allá, el color del final. La lente Hospital mide lo "
-        "lejos que queda el hospital; esta, cuánto se espera una vez en lista.",
+        "comunidad aplica sus criterios de cómputo y el Ministerio no anota cuándo los cambia una comunidad: un salto "
+        "en la serie de una comunidad puede venir de cómo cuenta, y las cifras no permiten saberlo. La especialidad "
+        "con más espera se elige entre las que tienen al menos {min} pacientes, una convención nuestra. La serie son "
+        "los cortes de diciembre, cada uno leído de su propio informe tal como se publica hoy; los informes avisan de "
+        "que «se han subsanado en la serie algunos datos incorrectos de años previos», sin decir cuáles.",
         "Mean days that patients on the structural waiting list of the National Health System had been waiting for "
         "{what} on {date}, by autonomous community (SISLE-SNS, Ministry of Health, RD 605/2003; Spain: {spain}). "
         "Structural: patients who can be seen and whose wait “is due to the organisation and resources available”. The "
         "Ministry computes the mean as “the difference in calendar days between the cut date and the date of entry”: "
         "it is the wait so far, not how long it will take to reach {until}. The rate per 1,000 is the Ministry's, over "
         "the population holding a health card (tarjeta sanitaria), as published. Each community applies its own "
-        "counting criteria and the Ministry notes no changes of method: a jump in one community's series may come from "
-        "how it counts, and the figures cannot tell. The longest specialty is chosen among those with at least {min} "
-        "patients, our convention. The series are the December cuts, each read from its own report as published "
-        "today. {extra}{rectified}Colours run from 0 to 180 days, the six months the report uses as a threshold; "
-        "beyond, the end colour. The Hospital lens measures how far the hospital is; this one, how long the wait is "
-        "once listed.")
-    extra = tr(
-        "La proporción de más de seis meses es la del último corte.",
-        "The share over six months is the latest cut's.") if surgery else tr(
-        "Las diez especialidades del informe no son todas: suman menos que el total. La proporción de más de 60 días "
-        "solo se da para el último corte, porque su definición cambió: hasta diciembre de 2023 contaba solo a los "
-        "pacientes con cita asignada; desde diciembre de 2024 incluye también a los que, sin cita, llevaban más de 60 "
-        "días en el registro.",
-        "The report's ten specialties are not all of them: they add up to less than the total. The share over 60 days "
-        "is given for the latest cut only, because its definition changed: up to December 2023 it counted only "
-        "patients with an appointment date; since December 2024 it also includes those without one who had been on "
-        "the register over 60 days.")
-    rect = data.get("rectified")
-    rectified = tr(
-        "El informe del {cut} se rectificó el {when} por los datos de {who}; se usa la edición rectificada. ",
-        "The report of {cut} was rectified on {when} for the data of {who}; the rectified edition is used. ").format(
-        cut=cut_text(latest), when=cut_text(rect["date"]), who=COMMUNITY_NAMES[rect["community"]]) if rect else ""
-    return out.format(what=LENSES[key]["what"], date=cut_text(latest), spain=days_text(nation["days"]),
-                      until=LENSES[key]["until"], min=MIN_PATIENTS, extra=extra, rectified=rectified)
+        "counting criteria and the Ministry does not note when a community changes them: a jump in one community's "
+        "series may come from how it counts, and the figures cannot tell. The longest specialty is chosen among those "
+        "with at least {min} patients, our convention. The series are the December cuts, each read from its own "
+        "report as published today; the reports warn that “some incorrect figures of previous years have been "
+        "corrected in the series” (our translation), without saying which.").format(
+        what=meta["what"], date=cut_text(latest), spain=days_text(nation["days"]), until=meta["until"],
+        min=MIN_PATIENTS)]
+    if lst == SURGERY:
+        parts.append(tr("La proporción de más de seis meses es la del último corte.",
+                        "The share over six months is the latest cut's."))
+    else:
+        parts.append(tr(
+            "Las diez especialidades del informe no son todas: suman menos que el total. La proporción de más de 60 "
+            "días solo se da para el último corte, porque su definición cambió: hasta diciembre de 2023 contaba solo a "
+            "los pacientes con cita asignada; desde diciembre de 2024 incluye también a los que, sin cita, llevaban más "
+            "de 60 días en el registro.",
+            "The report's ten specialties are not all of them: they add up to less than the total. The share over 60 "
+            "days is given for the latest cut only, because its definition changed: up to December 2023 it counted "
+            "only patients with an appointment date; since December 2024 it also includes those without one who had "
+            "been on the register over 60 days."))
+    if (rect := data.get("rectified")) and rect.get("list") == lst:
+        parts.append(tr(
+            "El informe del {cut} se rectificó el {when} por los datos de la lista quirúrgica de {who}; se usa la "
+            "edición rectificada.",
+            "The report of {cut} was rectified on {when} for {who}'s surgical-list data; the rectified edition is "
+            "used.").format(cut=cut_text(latest), when=cut_text(rect["date"]), who=COMMUNITY_NAMES[rect["community"]]))
+    parts.append(tr(
+        "Los colores van de 0 a 180 días, los seis meses que el informe usa de umbral para la cirugía; más allá, el "
+        "color del final.",
+        "Colours run from 0 to 180 days, the six months the report uses as its surgical threshold; beyond, the end "
+        "colour.") if lst == SURGERY else tr(
+        "Los colores van de 0 a 180 días, la escala de la espera quirúrgica (seis meses, el umbral del informe para "
+        "la cirugía; para las consultas usa 60 días), para que los dos mapas se comparen; más allá, el color del "
+        "final.",
+        "Colours run from 0 to 180 days, the scale of the surgery wait (six months, the report's surgical threshold; "
+        "for consultations it uses 60 days), so the two maps compare; beyond, the end colour."))
+    parts.append(tr("La lente Hospital mide lo lejos que queda el hospital; esta, cuánto se espera una vez en lista.",
+                    "The Hospital lens measures how far the hospital is; this one, how long the wait is once listed."))
+    return Text(**{lang: " ".join(p[lang] for p in parts) for lang in ("es", "en")})
 
 
 def lens(key: str, data: dict, world: dict) -> tuple[dict, dict]:
@@ -246,6 +262,9 @@ def check(web_dir) -> list[tuple[str, str]]:
             want = {c: v["latest"]["days"] for c, v in lst["communities"].items()}
             if comms != want or s["nation"] != lst["nation"][data["latest"]]["days"]:
                 bad.append(f"{key}: sisle block differs from the interim")
+        if len(lens_["values"]) != len(of_cell):
+            bad.append(f"{key}: {len(lens_['values'])} values for {len(of_cell)} hexes")
+            continue
         off = [i for i, (v, c) in enumerate(zip(lens_["values"], of_cell)) if v != (comms[c] if c else None)]
         if off:
             bad.append(f"{key}: {len(off)} hexes whose value is not their community's days ({off[:5]})")

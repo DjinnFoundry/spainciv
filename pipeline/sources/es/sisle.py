@@ -41,15 +41,15 @@ REPORTS = {
     "2024-12-31": "LISTAS_PUBLICACION_dic2024.pdf",
     "2025-12-31": "LISTAS_PUBLICACION_Dic_2025_rectificado.pdf",
 }
+SURGERY, CONSULT = "surgery", "consult"  # the lists, as the CSV names them
 CROSS_CHECK = "Datos_ccaa_dic2025_rectificado.pdf"  # the per-community report of the latest cut: its totals must match
 NOTE = "Nota_Aclaratoria_Rectificacion_Dic_2025.pdf"  # the ministry's note on the rectification (F121)
-RECTIFIED = {"date": "2026-09-24", "community": "08", "note_url": DOCS + NOTE}
+RECTIFIED = {"date": "2026-09-24", "community": "08", "list": SURGERY, "note_url": DOCS + NOTE}
 CSV_PATH = Path(__file__).parent / "data" / "sisle_listas_espera.csv"
-SURGERY, CONSULT = "surgery", "consult"  # the lists, as the CSV names them
 LISTS = (SURGERY, CONSULT)
 TOTAL = "TOTAL"
 NATION = "SNS"
-MONTHS = {"ene": 1, "jun": 6, "dic": 12, "junio": 6, "diciembre": 12}
+MONTHS = {"jun": 6, "dic": 12, "junio": 6, "diciembre": 12}
 # A cut the landing page links: "…_dic2025…", "…_Dic_2025…", "…_jun26…", "…junio_2026…".
 LINKED_CUT = re.compile(r"docs/[^\"'>]*?(dic|jun|diciembre|junio)_?(\d{4}|\d{2})(?!\d)", re.IGNORECASE)
 
@@ -81,13 +81,14 @@ def latest_published(html: str) -> str | None:
 
 
 def vintage(cut: str, manifest: dict) -> str:
-    """'SISLE-SNS, Ministerio de Sanidad, situación a 31-12-2025 (rectificado; actualizado 24-09-2026)': the cut, and
-    the Last-Modified of its report as the licence asks to cite it."""
+    """'situación a 31-12-2025 (rectificado; actualizado 24-09-2026)': the cut, and the Last-Modified of its report
+    as the licence asks to cite it. The source line puts it after the publisher, which already names SISLE-SNS and the
+    ministry; texts_es.vintage gives its English."""
     report = REPORTS[cut]
     notes = ["rectificado"] if "rectificado" in report else []
     if when := updated(manifest.get(report, {})):
         notes.append(f"actualizado {when}")
-    head = f"SISLE-SNS, Ministerio de Sanidad, situación a {cut[8:]}-{cut[5:7]}-{cut[:4]}"
+    head = f"situación a {cut[8:]}-{cut[5:7]}-{cut[:4]}"
     return f"{head} ({'; '.join(notes)})" if notes else head
 
 
