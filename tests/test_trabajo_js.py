@@ -307,7 +307,8 @@ class TrabajoPanelTest(unittest.TestCase):
             out({ armed, after: waits.filter((ms) => ms === 225).length, full: waits.includes(900), title: title() });
         """)
         self.assertEqual(got["armed"], 1)  # the wait after 2013-02, then none until 2014 is in
-        self.assertEqual((got["after"], got["full"]), (2, False))  # 900 ms / 4, never 900
+        # 900 ms / 4, never 900: after 2013, 2014 and 2015, each armed as soon as its year is on screen
+        self.assertEqual((got["after"], got["full"]), (3, False))
         self.assertEqual(got["title"], "Trabajo · febrero de 2015")
 
     def test_a_click_on_a_hex_adds_its_province_as_a_rate(self):
