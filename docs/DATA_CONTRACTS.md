@@ -1825,6 +1825,38 @@ The interims (`pipeline/sources/es/tuberias.py`): `osm_tuberias.json` `{"tags": 
 "oil", "tags": {substance, name, operator, usage, diameter, pressure, location}, "line": [[lon, lat], …]}]}`;
 `entsog_capacidad.json` `{"day", "operator": "ES-TSO-0006", "rows": [{"point", "label", "direction": "entry" | "exit",
 "gwh_d", "since", "until"}]}` (LNG-* and ITP-* points only); `wikidata_gnl.json` `{"terminals": [{"qid", "lon", "lat"}]}`.
+### tren_historia.json (lazy, Spain)
+
+`pipeline/build/spain_tren_historia.py`; read by the railway history lenses (`web/js/ext/railHistory`) the first time
+their panel opens: `{"version": 1, "vintage": Text, "sources": ["ferrocarril_historico"], "span": {"from": 1848, "to":
+2023}, "rule": "end_of_year", "classes": ["hsr", "iberian", "narrow"], "lines": [Text | string | null], "sections":
+[[line, section, class, open, close, reopen, km×10, [a, b, a, b, …], [cell, …]]], "stations": [[name, line, x, y, cell,
+class, open, close, reopen]], "outside": [cell, …], "left_out": {"stations_no_year", "stations_no_coords",
+"stations_bad_years", "stations_off_map", "no_section", "inconsistent", "sections_stub"}, "corrections": [{"name",
+"class", "station", "field", "from", "to", "source"}]}`. `line` indexes `lines` (null for a blank LINE); `section` is the SECTION name (a Text for
+the data's English ones, null when blank); `class` indexes `classes`; `close` and `reopen` are 0 when there is none.
+A section row groups the records of one class, LINE_CODE, LINE, SECTION and years; `km×10` is its length on the
+ellipsoid in tenths of a km (0 for a stub under 50 m, counted in `sections_stub`); its links are hex pairs a < b between
+neighbours (`infrastructure.line_links`, no foreign end); its cells, sorted and never empty, are the land ends of its
+links, or with none the land hexes its samples fall in, or with none either the nearest land hex to each sample
+(`hexes_of`). `outside` lists the land hexes of Las Palmas, Santa Cruz de Tenerife, Ceuta and Melilla, which the
+dataset does not cover. A correction's `name` is our label of the corrected record and `field` is "open", "close" or
+"reopen". Rows are sorted by opening year. A station's `x`, `y` are world km and
+`cell` its nearest land hex. Nothing is computed per year in Python: the year rule ("open at the end of Y when
+open ≤ Y and (no closure, or closure > Y, or reopening ≤ Y)"), the km per year, the hex categories and the arrival year
+live in `web/js/ext/railHistory/model.js` (E266). `no_section` and `inconsistent` count stations that are kept;
+the others count stations left out (E267). The overlay `tren_historia.en.json` holds the English vintage and the
+eight LINE and SECTION names the data writes in English. `check(web_dir)` fails on a line or class index out of range,
+years out of order or outside the span, a negative km, a link that is not an ordered pair of neighbours, a section
+with no cell, a cell off land or a land link end missing from its cells, an `outside` cell off land, or a station off
+land.
+
+The interim `ferrocarril_historico.json` (`pipeline/sources/es/ferrocarril_historico.py`): `{"attribution", "classes",
+"lines": [{"cls", "f_id", "open", "close", "reopen", "line", "code", "section", "km", "parts": [[[lon, lat], …]]}],
+"stations": [{"cls", "name", "open", "close", "reopen", "line", "code", "section", "lonlat": [lon, lat]}], "left_out":
+{"stations_no_year", "stations_no_coords", "stations_bad_years"}, "corrections": [{"cls", "f_id", "line", "section",
+"station", "field", "from", "to", "name", "source", "note"}]}`, years corrected and the lines simplified to 50 m after their km
+was measured.
 
 ## unciv.json (Spain)
 

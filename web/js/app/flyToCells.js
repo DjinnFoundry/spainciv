@@ -12,10 +12,10 @@ export function flyToMark(app, mark, scale, fit = {}) {
 }
 
 /** flyToMark for some hexes. */
-export const flyToCells = (app, cells, scale) => flyToMark(app, { cells: new Set(cells) }, scale);
+export const flyToCells = (app, cells, scale, fit = {}) => flyToMark(app, { cells: new Set(cells) }, scale, fit);
 
 /** css px of the credits band that phones put just under the top bar, where the map's visible area still starts;
- *  0 where the band sits at the bottom (desktop) or there is none. */
+ *  0 where the band sits at the bottom (desktop) or there is none. A dock adds it to fitBounds' padTop. */
 export function creditsBelowTopBar(app) {
   const r = globalThis.document?.querySelector?.(".map-credits")?.getBoundingClientRect?.();
   return r?.height && r.top < app.cam.h / 2 ? Math.round(r.height) : 0;

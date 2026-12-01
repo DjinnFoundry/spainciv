@@ -75,6 +75,16 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   vista por provincias con la parte que lo comunica y la que pasa de 30 y de 60 días. Nueva fuente
   `pmp_entidades_locales` en el Almanaque. La cifra está solo en la lente y en el consejero: no entra en el panel de
   provincia, el juego diario ni Unciv (E305-E307, A101, F128).
+- Lentes **La red de tren en {año}** y **Llegada del tren** (grupo Vida diaria, detrás de «Horas a Madrid en
+  tren»): la red de tren de España al final de cada año de 1848 a 2023, de la base histórica de la Universitat de
+  Lleida (Esteban-Oliver y Martí-Henneberg, CC BY 4.0). La primera pinta cada hexágono con estación abierta, solo
+  con vía o que perdió el tren, con las vías del año por ancho y las estaciones encima; la segunda, el año de la
+  primera estación de cada hexágono. El panel lleva la franja de km abiertos por año y ancho, deslizador, paso de año
+  o década, reproducir (350 ms de pausa tras pintar cada año, medio segundo por año en la medida de A91), los tramos
+  que abren y cierran cada año y las notas: faltan Pajares y Plasencia-Badajoz, Canarias, Ceuta y Melilla salen sin
+  datos, y cuatro años de alta velocidad se corrigen con notas de La Moncloa. Enlace: `#lens=rail_year&tren=1900`. Nueva fuente `ferrocarril_historico` en el Almanaque y nuevo
+  `core/lcc.py` (Lambert cónica conforme). No entra en el juego diario, en Unciv ni en los consejeros (E266-E269,
+  A91, A92, F110, F111).
 - Lente **Avisos naranja y rojo** (grupo de riesgos, detrás de las del aire): los días de cada año en que AEMET tenía
   en vigor un aviso naranja o rojo para cada una de sus 182 zonas de avisos, desde el 18 de junio de 2018 hasta el 29
   de noviembre de 2026, del archivo de avisos CAP de AEMET OpenData. Manda siempre el último boletín, así que un aviso

@@ -370,6 +370,8 @@ class SpanishDataTest(unittest.TestCase):
         "Bulletin of the American Meteorological Society",
         "North Kinesis Enerji",  # the Turkish company a wind farm in powerplantmatching is named after
         "Powered by MITRAMS",  # the credit the NAP's licence asks for, word for word
+        "Railways of Spain GIS",  # the title of the Universitat de Lleida's dataset, and of its article
+        "The Spanish railway network",
         "Alma Mater Museum",  # the museum of the Archdiocese of Zaragoza is called so
         # Museums that Wikidata names only in English (or in English before Catalan, Galician or Basque, the label
         # order of pipeline/sources/es/wikidata.py). A new label order needs a fresh fetch of the Wikidata queries.
@@ -482,6 +484,9 @@ class EnglishDataTest(unittest.TestCase):
         *(("chimeneas.json", f".{k}[].{f}") for k in ("facilities", "unplaced") for f in ("name", "municipality")),
         # pipelines and their operators as OpenStreetMap's mappers name them ("Gasoducto Villar de Arnedo-Haro")
         ("tuberias.json", ".lines[].name"), ("tuberias.json", ".lines[].operator"),
+        # railway lines, sections and stations as the Universitat de Lleida's GIS writes them ("Jativa-Grao de Valencia")
+        ("tren_historia.json", ".lines[]"), ("tren_historia.json", ".sections[][]"), ("tren_historia.json", ".stations[][]"),
+        ("tren_historia.json", ".corrections[].name"),  # our label of a corrected section: place names ("Sanabria-A Gudiña")
     }
     # (file, path) → the parts of its strings that are names: an urban area's AUDES name before "urban area"; in a
     # resource's detail, the plant it names ("including … (") and the company and municipality of a mine.
@@ -535,6 +540,7 @@ class EnglishDataTest(unittest.TestCase):
                    r"Indicadores Demográficos Básicos|Movimiento Natural de la Población|Censo anual de población|"
                    r"Proyecciones de Población|Estadística continua de población|Apellidos y nombres más frecuentes|"
                    r"Encuesta de Condiciones de Vida|"
+                   r"Revista de Historia Económica|"
                    r"Censos de Población y Viviendas|calidad_diferenciada_zonas|vino de pago|Vinos? de la Tierra|"
                    r"Estadística sobre actividades de I\+D|Relación con la actividad|Grandes Áreas Urbanas|"
                    r"Calidad diferenciada|Estadística de Matrimonios|Estadística de Migraciones y Cambios de Residencia|Balance de Criminalidad|Sistema Estadístico de Criminalidad|"

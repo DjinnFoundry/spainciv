@@ -51,6 +51,7 @@ export function formatLensValue(lens, v, cell = -1) {
     case "clock": return clock(v);
     case "duration": return formatDuration(v);
     case "years": return t("core.lens.years", { n: fixed(v, lens.decimals ?? 1) });
+    case "year": return String(Math.round(v)); // a calendar year ("1863"), never grouped or abbreviated
     // A lens with `decimals` writes every value with that many (the climate's "23,0 °C" next to "23,1 °C"), or none
     // from `whole_from` up (the renewable capacity's "957 MW" next to "4,5 MW"). `max_decimals`: as many as the value
     // has, up to that many (a source's "32" and "9,4" stay as written).

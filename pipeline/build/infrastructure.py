@@ -103,9 +103,20 @@ def hex_walk(grid: HexGrid, a: int, b: int) -> list[int]:
     return out
 
 
+def samples(pts: list[tuple[float, float]]) -> Iterator[tuple[float, float]]:
+    """Points along a projected line, every SAMPLE_KM or less on each segment, the last point included."""
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        steps = max(1, math.ceil(math.hypot(x1 - x0, y1 - y0) / SAMPLE_KM))
+        for i in range(steps):
+            t = i / steps
+            yield x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+    if pts:
+        yield pts[-1]
+
+
 def sample_cells(grid: HexGrid, pts: list[tuple[float, float]], keep=None) -> list[list[int]]:
-    """Runs of distinct consecutive cells along a projected line, sampled every SAMPLE_KM. `keep(x, y)` False
-    breaks the run (the sample is dropped)."""
+    """Runs of distinct consecutive cells along a projected line, sampled every SAMPLE_KM (`samples`). `keep(x, y)`
+    False breaks the run (the sample is dropped)."""
     runs, run = [], []
 
     def add(x, y):
@@ -121,13 +132,8 @@ def sample_cells(grid: HexGrid, pts: list[tuple[float, float]], keep=None) -> li
         if not run or run[-1] != c:
             run.append(c)
 
-    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
-        steps = max(1, math.ceil(math.hypot(x1 - x0, y1 - y0) / SAMPLE_KM))
-        for i in range(steps):
-            t = i / steps
-            add(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t)
-    if pts:
-        add(*pts[-1])
+    for x, y in samples(pts):
+        add(x, y)
     if len(run) > 1:
         runs.append(run)
     return runs
