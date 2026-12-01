@@ -82,6 +82,36 @@ class PlanAgeTest(unittest.TestCase):
         self.assertEqual(largest_part([ages[g] for g in geoids], weights), [29, None, None])
 
 
+class PlanMismatchTest(unittest.TestCase):
+    SIU = {
+        "features": [feat("no_urbanizable", box(0, 1, 0, 1), 1.0, code) for code in ("02012", "50297", "28079")],
+        "municipalities": {
+            "02012": {"plan": "Normas Subsidiarias (1983)", "plan_year": 1983},  # Balazote: a Plan General since
+            "50297": {"plan": "Plan General (2008)", "plan_year": 2008},  # Zaragoza: a texto refundido of 2025
+            "28079": {"plan": "Plan General (1997)", "plan_year": 1997},
+            "12075": {"plan": None, "plan_year": None},  # no map: not counted
+        },
+        "plans": {"02012": {"figure": "plan_general", "year": 2026}, "50297": {"figure": "plan_general", "year": 2025},
+                  "28079": {"figure": "plan_general", "year": 1997}, "12075": {"figure": "plan_general", "year": 2015}},
+    }
+
+    def test_counts_the_mapped_municipalities_whose_drawn_plan_is_not_the_one_in_force(self):
+        self.assertEqual(sz.plan_mismatch(self.SIU), {"municipalities": 2, "newer": 2, "of": 3})
+
+    def test_a_different_type_of_plan_counts_and_an_older_plan_in_force_is_not_newer(self):
+        siu = self.SIU | {"plans": self.SIU["plans"] | {"28079": {"figure": "normas_subsidiarias", "year": 1997},
+                                                         "50297": {"figure": "plan_general", "year": 2008},
+                                                         "02012": {"figure": "normas_subsidiarias", "year": 1980}}}
+        self.assertEqual(sz.plan_mismatch(siu), {"municipalities": 2, "newer": 0, "of": 3})
+
+    def test_the_lens_texts_state_the_count(self):
+        on_map, on_age = sz.mismatch_texts({"municipalities": 761, "newer": 485, "of": 5951})
+        self.assertIn("En 761 de los 5951 municipios con mapa", on_map["es"])
+        self.assertIn("in 485 the one in force is more recent", on_map["en"])
+        self.assertIn("En 761 de los 5951 municipios con mapa", on_age["es"])
+        self.assertIn("texto refundido", on_age["en"])
+
+
 def lenses(urban=(0.1, None), zoned=(0.02, None), age=(29, None), nat_urban=0.023, nat_zoned=0.019):
     return {"suelo_urbano": {"values": list(urban), "national": nat_urban},
             "suelo_urbanizable": {"values": list(zoned), "national": nat_zoned},
@@ -95,7 +125,9 @@ def doc(**over):
         "coverage": {"municipalities": 2, "of": 3, "population_share": 0.98, "area_share": 0.8},
         "provinces": {"28": {"municipalities": 1, "of": 2}, "44": {"municipalities": 1, "of": 1}},
         "plans": {"figures": {"plan_general": 1, "normas_subsidiarias": 1, "delimitacion": 0, "sin_planeamiento": 1},
-                  "decades": {"1990": 1, "2000": 1}, "median_year": 1997, "snapshot": "2026-11-18"},
+                  "decades": {"1990": 1, "2000": 1}, "median_year": 1997, "snapshot": "2026-11-18",
+                  "mismatch": {"municipalities": 1, "newer": 1, "of": 2}},
+        "updated": {"first": 2010, "median": 2022, "last": 2026},
     }
     return base | over
 
@@ -123,6 +155,14 @@ class CheckTest(unittest.TestCase):
                                                   lenses())))
         plans = doc()["plans"] | {"decades": {"1990": 3}}  # 3 dated plans, but only 2 municipalities have one
         self.assertIn("FAIL", levels(sz.check_doc(doc(plans=plans), lenses())))
+
+    def test_a_mismatch_or_update_years_that_do_not_hold_fail(self):
+        plans = doc()["plans"]
+        for mismatch in ({"municipalities": 1, "newer": 1, "of": 3}, {"municipalities": 3, "newer": 1, "of": 2},
+                         {"municipalities": 1, "newer": 2, "of": 2}):
+            self.assertIn("FAIL", levels(sz.check_doc(doc(plans=plans | {"mismatch": mismatch}), lenses())))
+        for updated in ({"first": 2023, "median": 2022, "last": 2026}, {"first": 2010, "median": 2022, "last": 2027}):
+            self.assertIn("FAIL", levels(sz.check_doc(doc(updated=updated), lenses())))
 
     def test_spains_figure_must_be_the_published_row(self):
         self.assertIn("FAIL", levels(sz.check_doc(doc(), lenses(nat_urban=0.0220))))

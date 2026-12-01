@@ -6,10 +6,13 @@ F114).
   municipality's planning instrument in force (`plan_age`). A hex has a share only when the SIU classifies at least
   MIN_COVER of its land (classified km² ÷ lenses.land_km2): below that, a corner of one covered municipality would stand
   for the whole hex. The age belongs to a municipality, so a hex takes that of the municipality with most of its
-  residents in it (spain_land.largest_part), as the age of the cadastral valuation does.
+  residents in it among those with a plan (spain_land.largest_part), as the age of the cadastral valuation does. The
+  map and the age can describe different plans: the polygons are those of the plan the SIU digitised, the age is that
+  of the instrument in force in the SIU's planning list. `plan_mismatch` counts the mapped municipalities where they
+  differ, and the three descriptions and the advisor state it.
 * **clasificacion_suelo.json** (`build()`), for the Land advisor: Spain's published shares, the coverage, each
   province's shares (Σ km² of a class ÷ Σ km² classified), the planning instruments by type and decade, the years the
-  SIU last updated each municipality and the legal text of each class.
+  SIU last updated the municipalities (first, median, last), the plan mismatch and the legal text of each class.
 
 Non-developable land is not a lens of its own: it is 95.7 % of the classified land and its map would be the urban
 lens's inverse. The build fails when a land hex is null although municipalities with a map hold 6 of its 7 samples, and
@@ -29,7 +32,7 @@ from ..core.geo import polygon_cells
 from ..core.lang import tr
 from ..core.store import load_interim, load_interim_payload, write_web
 from ..countries import active
-from ..sources.es.siu_clases_suelo import area_km2
+from ..sources.es.siu_clases_suelo import FIGURES, area_km2
 from .lenses import LAND_LENSES, land_km2
 from .spain_daily import share_text
 from .spain_land import largest_part
@@ -96,6 +99,7 @@ CLASSES = {
     },
     "sistemas_generales": {
         "name": tr("Sistemas generales y otros", "General systems and other"), "color": "#8a8fa3",
+        "short": tr("Sistemas generales", "General systems"),  # the advisor's tile label
         "description": tr(
             "grandes dotaciones e infraestructuras y suelo que el SIU no asigna a ninguna clase («Sistemas Generales "
             "y otros suelos no adscritos», metadatos del SIU).",
@@ -104,8 +108,10 @@ CLASSES = {
     },
 }
 
-NO_MAP = tr("Sin mapa en el SIU: municipio sin plan general o con plan no digitalizado",
-            "No SIU map: municipality without a general plan or with a plan not digitised")
+NO_MAP = tr("Sin dato: el SIU clasifica menos de la mitad de su tierra (municipios sin planeamiento general o sin "
+            "mapa en el SIU)",
+            "No figure: the SIU classifies less than half of its land (municipalities without a general planning "
+            "instrument or without a SIU map)")
 NO_PLAN = tr("Sin planeamiento general", "No general plan")
 FIGURE_NAMES = tr("Plan General, Normas Subsidiarias o Delimitación de Suelo Urbano",
                   "Plan General, Normas Subsidiarias or Delimitación de Suelo Urbano")
@@ -176,6 +182,41 @@ def plan_years(plans: dict, snapshot: str) -> tuple[int, dict[str, int | None]]:
     return year, {code: year - p["year"] if p["year"] else None for code, p in plans.items()}
 
 
+def plan_mismatch(siu: dict) -> dict[str, int]:
+    """The mapped municipalities whose drawn plan (clases_suelo_mun «Planeamiento», e.g. 'Normas Subsidiarias (1983)')
+    is not the instrument in force of plan_mun, by type or by year: {"municipalities": n, "newer": those where the plan
+    in force is the more recent, "of": municipalities with a map}."""
+    mapped = {f["code"] for f in siu["features"]}
+    n = newer = 0
+    for code in mapped:
+        drawn, now = siu["municipalities"].get(code) or {}, siu["plans"][code]
+        figure = FIGURES.get((drawn.get("plan") or "").split(" (")[0])
+        if (figure, drawn.get("plan_year")) != (now["figure"], now["year"]):
+            n += 1
+            newer += (now["year"] or 0) > (drawn.get("plan_year") or 0)
+    return {"municipalities": n, "newer": newer, "of": len(mapped)}
+
+
+def mismatch_texts(m: dict[str, int]) -> tuple:
+    """(what the two class lenses say, what the age lens says) about `plan_mismatch`."""
+    on_map = tr(
+        "En {n} de los {of} municipios con mapa, el plan dibujado no es la figura vigente de la lista de planeamiento "
+        "del SIU (es de otro tipo o de otro año; en {newer} la vigente es más reciente): la lente Antigüedad del "
+        "planeamiento fecha la vigente, no la del mapa.",
+        "In {n} of the {of} mapped municipalities, the plan drawn is not the instrument in force in the SIU's planning "
+        "list (another type or another year; in {newer} the one in force is more recent): the Age of the town plan "
+        "lens dates the one in force, not the one on the map.")
+    on_age = tr(
+        "En {n} de los {of} municipios con mapa, la figura vigente no es el plan que dibujan las lentes de suelo "
+        "urbano y urbanizable (en {newer} la vigente es más reciente). FECHAFIGURA es la fecha que registra el SIU y "
+        "a veces es la de un texto refundido, no la de un plan nuevo.",
+        "In {n} of the {of} mapped municipalities, the instrument in force is not the plan the urban and zoned land "
+        "lenses draw (in {newer} the one in force is more recent). FECHAFIGURA is the date the SIU records, and it is "
+        "sometimes that of a consolidated text (texto refundido), not of a new plan.")
+    values = {"n": m["municipalities"], "newer": m["newer"], "of": m["of"]}
+    return on_map.format(**values), on_age.format(**values)
+
+
 def lenses(world: dict, weights: list, geoids: list[str], pops: list, proj, grid: HexGrid) -> list[dict]:
     """The three lenses, in the order of the lens list."""
     payload = load_interim_payload("siu_clases_suelo")
@@ -199,10 +240,11 @@ def lenses(world: dict, weights: list, geoids: list[str], pops: list, proj, grid
     nation = siu["nation"]
     updated = sorted(m["updated"] for m in siu["municipalities"].values() if m["updated"])
     n_plans = Counter(p["figure"] for p in siu["plans"].values())
-    coverage = tr("{n} de {of} municipios tienen mapa en el SIU; los demás no tienen plan general o el SIU no lo ha "
-                  "digitalizado, y sus hexágonos no tienen dato.",
-                  "{n} of {of} municipalities have a SIU map; the others have no general plan or the SIU has not "
-                  "digitised it, and their hexes have no figure.").format(n=len(covered_codes), of=len(siu["plans"]))
+    on_map, on_age = mismatch_texts(plan_mismatch(siu))
+    coverage = tr("{n} de {of} municipios tienen mapa en el SIU; los demás no tienen planeamiento general o el SIU no "
+                  "lo ha digitalizado, y sus hexágonos no tienen dato.",
+                  "{n} of {of} municipalities have a SIU map; the others have no general planning instrument or the "
+                  "SIU has not digitised it, and their hexes have no figure.").format(n=len(covered_codes), of=len(siu["plans"]))
     rule = tr("Un hexágono suma los km² de cada clase de los polígonos que caen en él y divide por los km² "
               "clasificados; solo tiene dato si el SIU clasifica al menos la mitad de su tierra (convención del mapa).",
               "A hex adds up the km² of each class of the polygons that fall in it and divides by the classified km²; "
@@ -223,16 +265,16 @@ def lenses(world: dict, weights: list, geoids: list[str], pops: list, proj, grid
              "Información Urbana del Ministerio de Vivienda; en España, {spain}, del que {cons} es consolidado y "
              "{nocons} no consolidado). {urban} El resto es sobre todo suelo no urbanizable ({nourb} en España). {no_urb} Es una "
              "clase legal: un suelo urbano puede estar sin edificar y uno no urbanizable puede tener casas. {law} "
-             "{rule} {coverage} {dated}",
+             "{rule} {coverage} {on_map} {dated}",
              "Share of the land classified by the town plans that is urban land, consolidated or not (Sistema de "
              "Información Urbana, Ministerio de Vivienda; Spain: {spain}, of which {cons} consolidated and "
              "{nocons} non-consolidated). {urban} The rest is mostly non-developable land ({nourb} in Spain). {no_urb} It is a "
              "legal class: urban land can be unbuilt and non-developable land can have houses. {law} {rule} "
-             "{coverage} {dated}",
+             "{coverage} {on_map} {dated}",
          ).format(spain=share_text(published["urbano"]), cons=share_text(nation["urbano_consolidado"] / 100),
                   nocons=share_text(nation["urbano_no_consolidado"] / 100),
                   nourb=share_text(published["no_urbanizable"]), urban=tr("El suelo urbano es ", "Urban land is ") + CLASSES["urbano"]["description"],
-                  no_urb=tr("El no urbanizable es ", "Non-developable land is ") + CLASSES["no_urbanizable"]["description"], law=LAW, rule=rule, coverage=coverage, dated=dated),
+                  no_urb=tr("El no urbanizable es ", "Non-developable land is ") + CLASSES["no_urbanizable"]["description"], law=LAW, rule=rule, coverage=coverage, on_map=on_map, dated=dated),
          "values": urban, **national(published["urbano"], "source", 4)},
         {"id": "suelo_urbanizable", **common, "name": tr("Suelo urbanizable", "Land zoned for development"),
          "emoji": "🏗️", "unit": tr("del suelo clasificado", "of classified land"), "format": "pct",
@@ -243,14 +285,14 @@ def lenses(world: dict, weights: list, geoids: list[str], pops: list, proj, grid
              "Parte del suelo clasificado por el planeamiento que es urbanizable (Sistema de Información Urbana del "
              "Ministerio de Vivienda; en España, {spain}, del que {deli} es delimitado o sectorizado y {nodeli} no "
              "delimitado). "
-             "Es la reserva de suelo para barrios nuevos. {zoned} {law} {rule} {coverage} {dated}",
+             "Es la reserva de suelo para barrios nuevos. {zoned} {law} {rule} {coverage} {on_map} {dated}",
              "Share of the land classified by the town plans that is zoned for development (Sistema de Información "
              "Urbana, Ministerio de Vivienda; Spain: {spain}, of which {deli} delimited or sectorised "
              "and {nodeli} non-delimited). It is the reserve of land for new neighbourhoods. {zoned} {law} {rule} {coverage} "
-             "{dated}",
+             "{on_map} {dated}",
          ).format(spain=share_text(published["urbanizable"]), deli=share_text(nation["urbanizable_delimitado"] / 100),
                   nodeli=share_text(nation["urbanizable_no_delimitado"] / 100),
-                  zoned=tr("El urbanizable es ", "Land zoned for development is ") + CLASSES["urbanizable"]["description"], law=LAW, rule=rule, coverage=coverage, dated=dated),
+                  zoned=tr("El urbanizable es ", "Land zoned for development is ") + CLASSES["urbanizable"]["description"], law=LAW, rule=rule, coverage=coverage, on_map=on_map, dated=dated),
          "values": zoned, **national(published["urbanizable"], "source", 4)},
         {"id": "plan_age", **common, "name": tr("Antigüedad del planeamiento", "Age of the town plan"), "emoji": "📜",
          "unit": tr("años desde la aprobación del plan vigente", "years since the plan in force was approved"),
@@ -261,15 +303,17 @@ def lenses(world: dict, weights: list, geoids: list[str], pops: list, proj, grid
              "menos su año (campo FECHAFIGURA de la lista de planeamiento del SIU del {day}). {pg} municipios tienen "
              "Plan General, {ns} Normas Subsidiarias, {ds} Delimitación de Suelo Urbano y {sp} ninguna; la mitad de "
              "las figuras son de {med} o antes. Un año es de un municipio y no se promedia: el hexágono lleva el del "
-             "municipio con más residentes en él.",
+             "municipio con más residentes en él entre los que tienen planeamiento. Los municipios sin mapa en el SIU "
+             "también tienen antigüedad. {on_age}",
              "Years since the municipality's general planning instrument in force was approved ({figures}): {year} "
              "minus its year (field FECHAFIGURA of the SIU's planning list of {day}). {pg} municipalities have a Plan "
              "General, {ns} Normas Subsidiarias, {ds} a Delimitación de Suelo Urbano and {sp} none; half the "
              "instruments are from {med} or earlier. A year belongs to a municipality and is not averaged: the hex "
-             "carries that of the municipality with most residents in it.",
+             "carries that of the municipality with most residents in it among those with a plan. Municipalities "
+             "without a SIU map have an age too. {on_age}",
          ).format(figures=FIGURE_NAMES, year=str(year), day=date_text(date.fromisoformat(siu["plans_snapshot"])), pg=n_plans["plan_general"],
                   ns=n_plans["normas_subsidiarias"], ds=n_plans["delimitacion"], sp=n_plans["sin_planeamiento"],
-                  med=str(int(median(p["year"] for p in siu["plans"].values() if p["year"])))),
+                  med=str(int(median(p["year"] for p in siu["plans"].values() if p["year"]))), on_age=on_age),
          "values": age},
     ]
 
@@ -297,7 +341,7 @@ def zoning_doc(siu: dict, vintage_text, pops: dict[str, int], areas: dict[str, f
     codes = {f["code"] for f in siu["features"]}
     years = [p["year"] for p in siu["plans"].values() if p["year"]]
     decades = Counter(str(y // 10 * 10) for y in years)
-    updated = Counter(m["updated"][:4] for m in siu["municipalities"].values() if m["updated"])
+    updated = sorted(int(m["updated"][:4]) for m in siu["municipalities"].values() if m["updated"])
     figures = Counter(p["figure"] for p in siu["plans"].values())
     total_pop = sum(pops.values())
     return {
@@ -311,8 +355,9 @@ def zoning_doc(siu: dict, vintage_text, pops: dict[str, int], areas: dict[str, f
         "plans": {"figures": {k: figures[k] for k in ("plan_general", "normas_subsidiarias", "delimitacion",
                                                       "sin_planeamiento")},
                   "decades": dict(sorted(decades.items())), "median_year": int(median(years)),
-                  "snapshot": siu["plans_snapshot"], "day": date_text(date.fromisoformat(siu["plans_snapshot"]))},
-        "updated_years": dict(sorted(updated.items())),
+                  "snapshot": siu["plans_snapshot"], "day": date_text(date.fromisoformat(siu["plans_snapshot"])),
+                  "mismatch": plan_mismatch(siu)},
+        "updated": {"first": updated[0], "median": int(median(updated)), "last": updated[-1]},
     }
 
 
@@ -361,8 +406,14 @@ def check_doc(doc: dict, by_id: dict) -> list[tuple[str, str]]:
         "planning instruments": (sum(plans["figures"].values()), c["of"]),
         "plan decades": (sum(plans["decades"].values()), c["of"] - plans["figures"]["sin_planeamiento"]),
         "classes (%)": (round(sum(k["share"] for k in doc["classes"]) * 100), 100),
+        "plan mismatch, mapped municipalities": (plans["mismatch"]["of"], c["municipalities"]),
     }
     wrong = {k: v for k, v in sums.items() if v[0] != v[1]}
+    m, u = plans["mismatch"], doc["updated"]
+    if not 0 <= m["newer"] <= m["municipalities"] <= m["of"]:
+        wrong["plan mismatch"] = (m["newer"], m["municipalities"], m["of"])
+    if not u["first"] <= u["median"] <= u["last"] <= int(plans["snapshot"][:4]):
+        wrong["SIU update years"] = (u["first"], u["median"], u["last"])
     if wrong or not 0 < c["population_share"] <= 1 or not 0 < c["area_share"] <= 1 or c["municipalities"] > c["of"]:
         out.append(("FAIL", f"{FILE}.json does not add up: {wrong or c}"))
     else:
