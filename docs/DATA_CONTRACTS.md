@@ -1640,21 +1640,23 @@ https://transparency.entsog.eu/", "terminals": "Wikidata, 2026-12-01"}, "sources
 "wikidata_gnl"], "rules": {"pipes", "capacity", "coverage": Text}, "kinds": ["gas", "oil"], "lines": [{"name": str|null,
 "operator": str|null, "diameter": str|null, "pressure_bar": num|null, "transmission": bool}], "links": [[a, b, kind,
 line|null, sea]], "terminals": [{"id": "LNG-00018", "name": Text, "wikidata": "Q30972283", "cell", "x", "y", "gwh_d":
-num|null, "since": "YYYY-MM-DD"|null}], "interconnections": [{"id": "ITP-00033", "name": Text, "place": "Irún", "osm":
+num|null, "since", "until": "YYYY-MM-DD"|null}], "interconnections": [{"id": "ITP-00033", "name": Text, "place": "Irún", "osm":
 way id, "vip": {"id": "ITP-00304", "name": "VIP Pirineos", "with": [ITP ids]}|null, "cell", "x", "y", "entry_gwh_d",
-"exit_gwh_d": num|null, "entry_since", "exit_since": "YYYY-MM-DD"|null}], "coverage": {"gas_land_km", "gas_sea_km",
+"exit_gwh_d": num|null, "entry_since", "exit_since", "entry_until", "exit_until": "YYYY-MM-DD"|null}], "coverage": {"gas_land_km", "gas_sea_km",
 "oil_land_km", "oil_sea_km", "oil_exolum_land_km", "gas_transmission_land_km", "oil_transmission_land_km",
 "terminals_reached", "interconnections_reached", "reference": [{"what": Text, "km", "source": Text, "url"}]}}`.
 
 A link is two neighbouring cells `a < b`, `kind` 0 gas or 1 oil (an index into `kinds`), the index of its line in
 `lines` (null when the ways on it carry no name, operator, diameter, pressure or usage) and `sea` 1 when only
 underwater ways run on it. No link has an end on foreign land; one with both ends at sea is always `sea` 1 (E287).
-`lines` keep the OSM tags as mapped: the diameter as written (`26"` is inches, a bare number mm) and the pressure in
-bar. Terminals sit at their Wikidata position, connections at the first vertex on Spanish land of their cited OSM way;
+`lines` keep the OSM tags as mapped: the diameter as written (`26"` is inches, a bare number mm; a bare number under
+25 is dropped as no pipeline's millimetres) and the pressure in bar. Terminals sit at their Wikidata position, connections at the first vertex on Spanish land of their cited OSM way;
 `x`, `y` are the true position and `cell` its hex. Capacities are ENTSOG's firm technical capacity in GWh a day (kWh/d
-÷ 10⁶, one decimal) with the date it applies from; a connection with `vip` carries the virtual point's capacity, which
+÷ 10⁶, one decimal) with the date it applies from and, for a value with an end (ENTSOG's `periodTo` before 2050), the
+last gas day it applies to (`until`; null when open-ended); a connection with `vip` carries the virtual point's capacity, which
 ENTSOG does not split among its points (F120). `coverage` lengths are km of the simplified lines by the hex of each
-segment's midpoint (E288). The overlay `tuberias.en.json` holds the English names, rules and reference texts.
+segment's midpoint (E288). The overlay `tuberias.en.json` holds the English names, rules and reference texts. The switch's note shows `rules`
+and the `reference` documents with their links; the pipe tooltip cites the reference of its kind on land.
 `check(web_dir)` fails on a link that is out of range, not between neighbours, with a foreign end, at sea without
 `sea`, with an unknown kind or line, or repeated, and on a site off Spanish land; it warns when a terminal or connection
 has no OSM gas link within one hex or no capacity, and notes the lengths against the published totals.
@@ -1662,7 +1664,7 @@ has no OSM gas link within one hex or no capacity, and notes the lengths against
 The interims (`pipeline/sources/es/tuberias.py`): `osm_tuberias.json` `{"tags": [...], "ways": [{"osm", "kind": "gas" |
 "oil", "tags": {substance, name, operator, usage, diameter, pressure, location}, "line": [[lon, lat], …]}]}`;
 `entsog_capacidad.json` `{"day", "operator": "ES-TSO-0006", "rows": [{"point", "label", "direction": "entry" | "exit",
-"gwh_d", "since"}]}` (LNG-* and ITP-* points only); `wikidata_gnl.json` `{"terminals": [{"qid", "lon", "lat"}]}`.
+"gwh_d", "since", "until"}]}` (LNG-* and ITP-* points only); `wikidata_gnl.json` `{"terminals": [{"qid", "lon", "lat"}]}`.
 
 ## unciv.json (Spain)
 

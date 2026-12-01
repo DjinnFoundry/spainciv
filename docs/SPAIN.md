@@ -164,18 +164,21 @@ whole archive takes some 4 to 7 hours; an interrupted fetch picks up where it st
 ## Pipelines
 
 The «Gasoductos y oleoductos» / "Gas and oil pipelines" switch in the Map menu (off by default, `#layers=…,tuberias`)
-draws OpenStreetMap's gas and oil pipelines on hex links from the region view in, on the side of the link opposite the
-rail, dashed where OSM tags them as submarine (Denia-Ibiza-Mallorca, Medgaz, the Maghreb pipeline, the Poseidón branch),
-and the 7 LNG terminals and 6 international gas connections with the firm technical capacity Enagás GTS declares to
-ENTSOG. No open source gives the capacity of each pipeline, so the pipes carry none (DECISIONS A98, E287, F119-F122).
+draws OpenStreetMap's gas and oil pipelines on hex links at every zoom (thin below the region view), on the side of
+the link opposite the rail, dashed where OSM tags them as submarine (Denia-Ibiza-Mallorca, Medgaz, the Maghreb pipeline,
+the Poseidón branch; Medgaz and the Maghreb pipeline are drawn to the Algerian and Moroccan coasts, and their 567 km
+under the sea include those foreign waters), and the 7 LNG terminals and 6 international gas connections with the firm
+technical capacity Enagás GTS declares to ENTSOG, with its dates when it has an end. While the switch is on, the menu
+shows a key to the symbols and, folded, the rules and the documents the published totals come from. No open source
+gives the capacity of each pipeline, so the pipes carry none (DECISIONS A98, E287, F119-F122).
 
 What OSM holds, measured by `check` against the published totals (E288): 11,503 km of gas pipelines on Spanish land
-against the 13,361 km of gas transmission Enagás GTS declares at the end of 2025 (its 2025 report, p. 38), 86 %, and
-OSM also counts some distribution and private lines (6,799 km carry `usage=transmission`), so at least 1,858 km are
-missing; 3,342 km of Exolum oil pipelines against the more than 4,000 km the CNMC cites (28-7-2026), 84 % at most.
+against the 13,361 km of gas transmission Enagás GTS declares at the end of 2025 (its 2025 report, p. 38), 86 % at
+most, because OSM also counts some distribution and private lines (6,799 km carry `usage=transmission`), so at least
+1,858 km are missing; 3,342 km of Exolum oil pipelines against the more than 4,000 km the CNMC cites (28-7-2026), 84 % at most.
 Every terminal and every connection is reached by an OSM line. Where the missing kilometres are is not known: the
 official geometry (IGN BTN, Tema Energía, CC BY 4.0) downloads only through a reCAPTCHA (F122). Diameter is tagged on
-about a fifth of the length, a name on about three quarters of the gas lines and a third of the oil lines.
+about a fifth of the length (a bare number under 25, which cannot be millimetres, is dropped), a name on about three quarters of the gas lines and a third of the oil lines.
 Underground storage (ENTSOG publishes only an aggregate point) is left out; the Canary Islands have no gas network.
 
 ## What's new

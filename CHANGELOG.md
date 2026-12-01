@@ -7,12 +7,14 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 
 ### Añadido
 - Interruptor **Gasoductos y oleoductos** en el menú Mapa (apagado por defecto; enlace `#layers=…,tuberias`): los
-  gasoductos y los oleoductos de OpenStreetMap en los enlaces entre hexágonos desde la vista de región, al lado
-  contrario del tren, el gas en ámbar y el petróleo en marrón oscuro, a trazos donde van bajo el mar (Denia-Ibiza-Mallorca,
-  Medgaz, el gasoducto del Magreb, el ramal a Poseidón). Las 7 plantas de regasificación y las 6 conexiones
-  internacionales de gas llevan un glifo y, en el tooltip, la capacidad técnica firme que Enagás GTS declara a ENTSOG
-  (Irún y Larrau comparten la de VIP Pirineos; Tui y Badajoz, la de VIP Ibérico). Las tuberías no llevan capacidad
-  porque nadie la publica en abierto. OSM tiene el 86 % de los 13.361 km de gasoductos de transporte que declara
+  gasoductos y los oleoductos de OpenStreetMap en los enlaces entre hexágonos desde la vista de España (finos hasta la
+  de región), al lado contrario del tren, el gas en violeta y el petróleo en marrón oscuro, a trazos donde van bajo el
+  mar (Denia-Ibiza-Mallorca, Medgaz y el gasoducto del Magreb hasta las costas de Argelia y Marruecos, el ramal a
+  Poseidón). Las 7 plantas de regasificación y las 6 conexiones internacionales de gas llevan un glifo y, en el
+  tooltip, la capacidad técnica firme que Enagás GTS declara a ENTSOG, con sus fechas si tiene fin (Irún y Larrau
+  comparten la de VIP Pirineos; Tui y Badajoz, la de VIP Ibérico). Las tuberías no llevan capacidad porque nadie la
+  publica en abierto. Con el interruptor encendido, el menú da la clave de los símbolos y, plegado, cómo está hecho y
+  los documentos que cita. OSM tiene como mucho el 86 % de los 13.361 km de gasoductos de transporte que declara
   Enagás GTS y como mucho el 84 % de los más de 4.000 km de oleoductos de Exolum; `check` lo mide en cada build.
   Fuentes nuevas `osm_tuberias`, `entsog_capacidad` y `wikidata_gnl` en el Almanaque. No entra en el juego diario
   ni en Unciv (A98, E287, E288, F119-F122).
