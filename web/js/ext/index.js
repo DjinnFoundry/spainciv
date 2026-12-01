@@ -24,11 +24,12 @@
 // elecciones/: the general elections one at a time, for a country whose data has elecciones.json.
 // avisos/: AEMET's orange and red warnings by zone and year, for a country whose data has avisos.json.
 // mudarte/: «¿Dónde te mudarías?», the urban areas ordered by the visitor's criteria, for a country whose data has mudarte.json.
+// apellidos/: the surnames by province and the search for yours, for a country whose data has apellidos.json.
 const MODULES = ["./cityView/index.js", "./advisors/index.js", "./layers/index.js", "./lang/index.js", "./game/index.js", "./fiestas/index.js",
   "./sun/index.js", "./clima/index.js", "./explore/index.js", "./embalses/index.js", "./covid/index.js", "./aire/index.js", "./transit/index.js", "./traffic/index.js",
   "./timeline/index.js",
   "./migration/index.js", "./proyecciones/index.js", "./novedades/index.js", "./compare/index.js", "./trabajo/index.js", "./elecciones/index.js",
-  "./avisos/index.js", "./mudarte/index.js"];
+  "./avisos/index.js", "./mudarte/index.js", "./apellidos/index.js"];
 
 export async function installExtensions(app, list = MODULES) {
   const loads = list.map((spec) => import(spec).then((m) => ({ m }), (err) => ({ err })));

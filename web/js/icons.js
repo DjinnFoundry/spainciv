@@ -1154,6 +1154,15 @@ const RAW = {
       T('M12 12L3.4 6.6A10.2 10.2 0 0 1 12 1.8Z'),
     ],
   },
+  'l-surname': {
+    bg: '#5e4a3a',
+    paths: [
+      // a name tag on a lanyard: the strap, the card and two lines of a name
+      D('M8 1.8l4 5 4-5', 1.3),
+      F(rrect(2.4, 7, 19.2, 14.4, 1.6)),
+      T('M5.4 11.2h13.2v2.2H5.4Z'), T('M5.4 15.6h8.6v2.2H5.4Z'),
+    ],
+  },
   'g-hazards': {
     bg: '#5a4a6a',
     paths: [

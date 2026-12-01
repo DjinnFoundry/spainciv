@@ -781,6 +781,20 @@ SOURCES = {
         "la cobertura de 100 Mbps o más de cada municipio. Mide hasta dónde llega una red, no quién la contrata.",
         "used_for": ["Lente de banda ancha", "Novedades"],
     },
+    "ine_apellidos": {
+        "title": "Apellidos y nombres más frecuentes: los primeros apellidos más frecuentes de España y de cada "
+        "provincia de residencia, y todos los apellidos de 20 personas o más",
+        "license": _INE_LICENCE,
+        "description": "Del Censo anual de población a 1 de enero: los 100 primeros apellidos más frecuentes de España, "
+        "los 50 más frecuentes de cada provincia de residencia con cuántos lo llevan y su ‰ de los residentes de la "
+        "provincia, y todos los apellidos que llevan como primero al menos 20 personas, con cuántas lo llevan de "
+        "primero, de segundo y de ambos. El INE escribe los apellidos en mayúsculas y sin tildes (conserva la Ñ, la Ç, "
+        "el apóstrofo y el punto volado de NEL·LO) y cuenta las partículas como parte del apellido: DE LA TORRE no es "
+        "TORRE. Por provincia solo publica esos 50; la tabla de un apellido cualquiera por provincia está en su "
+        "aplicación de consulta, que el panel enlaza.",
+        "used_for": ["Lente del apellido más frecuente", "Lente de los diez apellidos", "Lente y panel de tu apellido",
+                     "Juego diario: el apellido más característico de la provincia"],
+    },
     "ine_censo_lugar_trabajo": {
         "title": "Censo anual de población: ocupados por lugar de trabajo (tablas 69968 y 69987)",
         "license": _INE_LICENCE,

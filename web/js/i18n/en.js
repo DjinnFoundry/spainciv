@@ -22,5 +22,6 @@ import trabajo from "./en/trabajo.js";
 import elecciones from "./en/elecciones.js";
 import avisos from "./en/avisos.js";
 import mudarte from "./en/mudarte.js";
+import apellidos from "./en/apellidos.js";
 
-export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...compare, ...trabajo, ...elecciones, ...avisos, ...mudarte };
+export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...compare, ...trabajo, ...elecciones, ...avisos, ...mudarte, ...apellidos };

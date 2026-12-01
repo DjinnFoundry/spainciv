@@ -73,6 +73,8 @@ async function main() {
   const lensById = new Map(lensFile.lenses.map((l) => [l.id, l]));
   // A lens with `labels_from` lists the same places per hex as that lens, so lenses.json carries them once.
   for (const l of lensFile.lenses) if (l.labels_from) l.labels = lensById.get(l.labels_from)?.labels ?? null;
+  // A lens with `labels_by: "state"` has one name per province (Spain's surnames): each hex lists its province's.
+  for (const l of lensFile.lenses) if (l.labels_by === "state") l.labels = Array.from(world.owner, (o) => (o >= 0 ? [o] : null));
   // The data file that names the people of the people lenses (lenses.json names_from), if this map has one.
   const peopleFile = lensFile.lenses.find((l) => l.names_from)?.names_from ?? null;
   const cityById = new Map(cities.map((c) => [c.id, c]));

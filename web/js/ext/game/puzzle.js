@@ -384,6 +384,19 @@ function turnoutFact(lens, cell) {
     (c) => Math.abs((lens.values[c] ?? NaN) - v) <= 0.1 * v, true);
 }
 
+// The most characteristic surname of the hex's province (lens `apellido_frecuente`: `distinctive` has one per province,
+// in the order of world.json's states): a fact about the whole province, as its dish is. Left out when it is the
+// answer's municipality or province (BAENA, CARMONA). Not passed through g.mask, on purpose (E289): the label says it is
+// a surname, so ALQUEZAR stays even though a town in Huesca has that name. It fits the hexes whose province has the same
+// surname.
+function surnameFact(g, cell, own) {
+  const lens = g.lenses.get("apellido_frecuente"), owner = g.w.raw.owner;
+  const of = (c) => (lens?.labels_by === "state" ? lens.distinctive?.[owner[c]] : null);
+  const name = of(cell);
+  if (!name || own(name) !== name) return null;
+  return fact(t("game.f.surname"), name, (c) => of(c) === name);
+}
+
 // A named thing of the hex as a clue: its label by source ("Una fiesta"), its name with the place names hidden.
 const thingFact = (g, x, own) => x && fact(t(`game.k.${x.src}`), own(x.show), (c) => g.has(x.src, c, x.key));
 
@@ -462,8 +475,9 @@ export const CLUES = [
   }],
   // A second named thing and how far the hex is from a city of the map, without naming it.
   ["near", (g, cell, own, picks) => [thingFact(g, picks[1], own), cityFact(g, cell, false)]],
-  // The city named, a third thing and a dish of the province.
-  ["city", (g, cell, own, picks) => [cityFact(g, cell, true), thingFact(g, picks[2], own), thingFact(g, listed(g, "dishes", cell, new Set()), own)]],
+  // The city named, a third thing, a dish of the province and its most characteristic surname.
+  ["city", (g, cell, own, picks) => [cityFact(g, cell, true), thingFact(g, picks[2], own), thingFact(g, listed(g, "dishes", cell, new Set()), own),
+    surnameFact(g, cell, own)]],
   // The giveaway: the province's initial, the most famous person born there and a denomination of origin.
   ["last", (g, cell, own, picks) => {
     const province = provinceOf(g.w.raw, cell);

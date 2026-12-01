@@ -23,6 +23,16 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   esperanza de vida, delitos, banda ancha, bares…). Nada de lo que se elige se guarda. Enlace:
   `#lens=mudarte&mudarte=invierno2.alquiler-3.tren-1`. Sin fuentes nuevas; no entra en el juego diario ni en Unciv
   (A84, E250).
+- **Apellidos** (grupo Población), del Censo anual de población del INE a 1 de enero de 2025, por provincia de
+  residencia y solo el primer apellido. **Apellido más frecuente**: GARCIA en 35 provincias; RODRIGUEZ, MARTINEZ,
+  FERNANDEZ, SANCHEZ, MOHAMED, MARTIN, LOPEZ y GONZALEZ en las demás. El recuadro da los tres primeros y el más
+  característico, el de sus 50 que más pesa allí comparado con España (ALQUEZAR en Teruel, 107 veces). **Diez
+  apellidos**: la parte de los residentes con uno de los diez más frecuentes de su provincia, del 7,7 % de Lleida al
+  34,5 % de Asturias (con los diez de España, el 17,3 %). **Tu apellido**: escribe el tuyo y el mapa pinta su ‰ en cada provincia donde
+  está entre los 50 más frecuentes, en una escala fija; el panel da su puesto en España, cuántos lo llevan de primero,
+  de segundo y de ambos, y enlaza con su tabla completa en el INE. Enlace: `#lens=apellido&apellido=ALQUEZAR`. El
+  apellido más característico de la provincia entra en la pista 5 del juego diario. Nueva fuente `ine_apellidos` en
+  el Almanaque (A98, E287-E289, F119).
 - Lente **Avisos naranja y rojo** (grupo de riesgos, detrás de las del aire): los días de cada año en que AEMET tenía
   en vigor un aviso naranja o rojo para cada una de sus 182 zonas de avisos, desde el 18 de junio de 2018 hasta el 29
   de noviembre de 2026, del archivo de avisos CAP de AEMET OpenData. Manda siempre el último boletín, así que un aviso

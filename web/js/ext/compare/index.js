@@ -99,8 +99,10 @@ export function install(app) {
   function nationText(l) {
     const n = M.captionParts({ lens: l, hovered: false }).nation;
     if (!n) return "";
-    // Spain's figure has its own unit where the lens's speaks of one hex (the wildlife lenses), and a decimal under 10 %.
-    const shown = { ...l, unit: l.national_unit ?? l.unit, ...(l.format === "pct" && n.v < 0.1 ? { decimals: 1 } : {}) };
+    // Spain's figure has its own unit where the lens's speaks of one hex (the wildlife lenses), a decimal under 10 %, and
+    // its own decimals where a lens sets them (a rare surname's ‰ of Spain, ext/apellidos).
+    const shown = { ...l, unit: l.national_unit ?? l.unit, ...(l.format === "pct" && n.v < 0.1 ? { decimals: 1 } : {}),
+                    ...(l.national_decimals != null ? { decimals: l.national_decimals } : {}) };
     return t("compare.spain", { value: exactLensValue(shown, n.v) }) + (n.basisKey ? ` (${t(n.basisKey)})` : "");
   }
 

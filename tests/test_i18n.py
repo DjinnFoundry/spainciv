@@ -324,7 +324,8 @@ class SpanishDataTest(unittest.TestCase):
              "locale", "currency", "measure",  # trade.json: "tons"
              "map", "natural_wonders",  # unciv.json: the Unciv map and wonder, in the game's own (English) identifiers
              "bare", "start_bias", "resource", "seat",  # the bare map like the map; a nation's Unciv terrain, resource, seat
-             "places_from"}  # a lens's data file of tooltip lines (hacienda_municipios)
+             "places_from",  # a lens's data file of tooltip lines (hacienda_municipios)
+             "labels_by"}  # lenses.json: "state", a lens with one tooltip line per province (the surnames)
     # (file, key) whose values are codes in that file only: unciv.json's fire-season tile classes, Unciv's filters.
     # the future climate's agreement hatch (base64 bitsets, where "of" or "and" turn up);
     # aire.json: a station's area, rural subarea and method, which the browser names (web/js/i18n/*/aire.js);
@@ -337,7 +338,11 @@ class SpanishDataTest(unittest.TestCase):
     PEOPLE = {("personajes.json", "name")}
     # (file, key) whose values are siglas of electoral lists as the Ministerio del Interior writes them ("AND", "LB").
     SIGLAS = {("elecciones.json", "siglas")}
-    SKIP = FILE_CODES | PEOPLE | SIGLAS  # (file, key) left out of the check
+    # (file, key) whose values are surnames as INE writes them, in capitals and without accents (E72, E287): some are
+    # Spanish words ("DE LA FUENTE", "MORAL") and some English ones.
+    SURNAMES = {("apellidos.json", "top"), ("apellidos.json", "characteristic"), ("apellidos_espana.json", "rows"),
+                ("lenses.json", "distinctive")}
+    SKIP = FILE_CODES | PEOPLE | SIGLAS | SURNAMES  # (file, key) left out of the check
     ENGLISH = set("""the of and with from for by is are was not this that its which who people residents workers jobs
         county counties state states share median average farm wind plant plants power station airport airports
         students visitors island islands short tons pounds lb million billion year years unknown phase landmark
@@ -486,7 +491,8 @@ class EnglishDataTest(unittest.TestCase):
     # What a text quotes is cited as its source writes it (a deposit's name, INE's citation formula, a category title).
     QUOTED = re.compile(r"“[^”]*”|«[^»]*»|\"[^\"]*\"|(?<!\w)'[^']+'(?!\w)")
     # The lenses whose categories are proper names: the ancient peoples, in Latin or Greek as Pleiades writes them.
-    NAME_CATEGORIES = {"peoples", "elecciones"}  # and the lists of the election lens, siglas as the Ministry writes them
+    # and the lists of the election lens, siglas as the Ministry writes them; and the surnames that lead a province
+    NAME_CATEGORIES = {"peoples", "elecciones", "apellido_frecuente"}
     # The lenses whose categories' descriptions are proper names: the lists' full names, as the Ministry writes them.
     NAME_DESCRIPTIONS = {"elecciones"}
     # In a name the map writes a kind after (“Queso de la Serena (DOP · provincia)”), that kind is the map's own text.
@@ -513,7 +519,7 @@ class EnglishDataTest(unittest.TestCase):
                    r"Bienes? de Interés Cultural|Bandera Azul|Ley(?: Foral)? [\d/]+|Llei [\d/]+|Orden [A-Z]+/[\d/]+|"
                    r"Sistema Integrado de Información Universitaria|Atlas de Distribución de Renta de los Hogares|"
                    r"Indicadores Demográficos Básicos|Movimiento Natural de la Población|Censo anual de población|"
-                   r"Proyecciones de Población|Estadística continua de población|"
+                   r"Proyecciones de Población|Estadística continua de población|Apellidos y nombres más frecuentes|"
                    r"Encuesta de Condiciones de Vida|"
                    r"Censos de Población y Viviendas|calidad_diferenciada_zonas|vino de pago|Vinos? de la Tierra|"
                    r"Estadística sobre actividades de I\+D|Relación con la actividad|Grandes Áreas Urbanas|"
