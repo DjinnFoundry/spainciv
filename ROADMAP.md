@@ -23,7 +23,7 @@ Recuento con la regla de Yohei: 42 presentes y 6 parciales de 199 (29 el 2026-11
 
 ## Huecos conocidos
 
-- Red de tren histórica (E266): acaba al final de 2023; faltan la variante de Pajares (29-11-2023) y la línea nueva
+- Red de tren histórica (E267): acaba al final de 2023; faltan la variante de Pajares (29-11-2023) y la línea nueva
   Plasencia-Badajoz (julio de 2022), y no hay Canarias, Ceuta ni Melilla, que la base de la Universitat de Lleida no
   trae. Zaragoza-Huesca lleva 2001 (la prensa da 2003) y las estaciones de alta velocidad de Ourense y Medina del
   Campo llevan años dudosos: se corrigen cuando haya una nota oficial (F111). 257 estaciones nombran su tramo de otra

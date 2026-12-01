@@ -1,6 +1,6 @@
 """The railway network through time in the browser: the year rule and what derives from it (web/js/ext/railHistory/
 model.js) on made-up sections and on Spain's tren_historia.json, and the extension (index.js) driven with the URL,
-the modes and the events of app/api.js (tests/js_app.py). Run with node; skipped without it (DECISIONS E265, A90)."""
+the modes and the events of app/api.js (tests/js_app.py). Run with node; skipped without it (DECISIONS E266, A91)."""
 
 import json
 import subprocess
@@ -157,13 +157,13 @@ class SpainTest(unittest.TestCase):
         self.assertTrue(all(a in barcelona and b in barcelona for a, b in y["links"]))
 
     def test_spot_years(self):
-        # ground km (about 2 % over the dataset's planar figures, DECISIONS E267) and stations open
+        # ground km (about 2 % over the dataset's planar figures, DECISIONS E268) and stations open
         g = self.got
         self.assertAlmostEqual(g["y1866"]["km"], 5205, delta=5)
         self.assertEqual((round(g["y1900"]["km"]), g["y1900"]["stations"]), (13384, 2410))
         self.assertAlmostEqual(g["y1985"]["km"], 14158, delta=5)
         self.assertEqual((round(g["y2023"]["km"]), round(g["y2023"]["byClass"][0]), g["y2023"]["stations"]), (15902, 3242, 2435))
-        # one record per gauge: Toledo and Toledo TAV, Ourense on two gauges… are one station each (DECISIONS E266)
+        # one record per gauge: Toledo and Toledo TAV, Ourense on two gauges… are one station each (DECISIONS E267)
         self.assertEqual((g["y1900"]["records"], g["y2023"]["records"]), (2424, 2476))
         self.assertEqual(g["y1848"]["byClass"][0], 0)
         self.assertGreater(g["y2023"]["counts"][2], g["y1900"]["counts"][2])  # more hexes lost the railway since
@@ -172,7 +172,7 @@ class SpainTest(unittest.TestCase):
         self.assertEqual(self.got["noCells"], [])
 
     def test_ceuta_is_outside_the_data_not_without_rail(self):
-        # the Ceuta-Tetuán railway ran from a station in Ceuta in 1918-1958; the data does not cover Ceuta (E266)
+        # the Ceuta-Tetuán railway ran from a station in Ceuta in 1918-1958; the data does not cover Ceuta (E267)
         self.assertEqual(self.got["ceuta"], [True, None])
 
 

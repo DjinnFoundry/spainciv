@@ -1,7 +1,7 @@
 // The rules of the railway network through time that need no canvas (ext/railHistory/index.js draws; tests/
 // test_tren_historia_js.py runs this in node). tren_historia.json is described in docs/DATA_CONTRACTS.md.
 //
-// The one year rule (DECISIONS E265), here and nowhere else: a section or a station is open at the end of year Y when
+// The one year rule (DECISIONS E266), here and nowhere else: a section or a station is open at the end of year Y when
 // it opened in Y or before and either never closed, closed after Y, or reopened in Y or before. The km per year, the
 // hex categories, the arrival year, the openings and closures of a year all derive from it.
 import { t } from "../../i18n.js";

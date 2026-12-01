@@ -1651,8 +1651,8 @@ dataset does not cover. A correction's `name` is our label of the corrected reco
 "reopen". Rows are sorted by opening year. A station's `x`, `y` are world km and
 `cell` its nearest land hex. Nothing is computed per year in Python: the year rule ("open at the end of Y when
 open ≤ Y and (no closure, or closure > Y, or reopening ≤ Y)"), the km per year, the hex categories and the arrival year
-live in `web/js/ext/railHistory/model.js` (E265). `no_section` and `inconsistent` count stations that are kept;
-the others count stations left out (E266). The overlay `tren_historia.en.json` holds the English vintage and the
+live in `web/js/ext/railHistory/model.js` (E266). `no_section` and `inconsistent` count stations that are kept;
+the others count stations left out (E267). The overlay `tren_historia.en.json` holds the English vintage and the
 eight LINE and SECTION names the data writes in English. `check(web_dir)` fails on a line or class index out of range,
 years out of order or outside the span, a negative km, a link that is not an ordered pair of neighbours, a section
 with no cell, a cell off land or a land link end missing from its cells, an `outside` cell off land, or a station off

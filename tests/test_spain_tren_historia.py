@@ -1,5 +1,5 @@
 """The railway-history builder (pipeline/build/spain_tren_historia.py): sections grouped and snapped to hex links,
-stations on land, the counts of what does not match, and the check (DECISIONS E265–E267, docs/DATA_CONTRACTS.md)."""
+stations on land, the counts of what does not match, and the check (DECISIONS E266–E268, docs/DATA_CONTRACTS.md)."""
 
 import copy
 import json

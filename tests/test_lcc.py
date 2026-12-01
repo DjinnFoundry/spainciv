@@ -1,6 +1,6 @@
 """Lambert Conic Conformal 2SP (pipeline/core/lcc.py): the worked example of IOGP Publication 373-7-2 (Guidance Note 7
 part 2, September 2019, §3.1.1.1, NAD27 / Texas South Central, in US survey feet) and roundtrips over Spain in
-EPSG:3034 (DECISIONS A91)."""
+EPSG:3034 (DECISIONS A92)."""
 
 import math
 import unittest

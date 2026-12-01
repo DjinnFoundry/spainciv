@@ -1,6 +1,6 @@
 """The railway network year by year (`tren_historia.json`, loaded the first time one of its lenses opens): every
 section of track and every station of the Universitat de Lleida's historical railway GIS, packed for the browser
-(DECISIONS E265–E268, A90).
+(DECISIONS E266–E269, A91).
 
 * **Sections** are grouped by gauge class, LINE_CODE, LINE, SECTION and years (opening, closure, reopening): pieces
   of one stretch that opened and closed together are one row. Each row carries its ground km (sources/es/
