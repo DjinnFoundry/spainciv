@@ -11,9 +11,11 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   OpenStreetMap a las velocidades del perfil de coche de OSRM. El panel elige salida y llegada en el mapa o entre las
   86 áreas urbanas y da el tiempo, los km, las dos carreteras con más km, los lugares por los que pasa y la ruta en el
   mapa; la nota dice cuánto añade pasar por los puntos de salida (mediana 3,2 %) y cómo se compara con OSRM (0,94) y
-  con CartoCiudad (0,91). Pestaña de juego «¿Cuánto se tarda?» entre dos áreas urbanas. Enlace:
+  con CartoCiudad (0,91); junto a cada tiempo, que el mapa va a 0,8 del límite (96 km/h en una autovía con límite
+  120; media de sus autovías, 90,2 km/h). Pestaña de juego «¿Cuánto se tarda?» entre dos de 85 áreas urbanas, con su
+  propia pareja: no cambia la ruta ni el enlace y oculta los tiempos de la lente hasta responder. Enlace:
   `#lens=coche&desde=28079&hasta=46250`. Nuevas fuentes `osm_carreteras` (Geofabrik) y 40 trayectos largos en
-  `osrm_contraste`. `check` lista en una NOTE las 2.579 rutas de CartoCiudad que tardan más del doble que el modelo.
+  `osrm_contraste` (más Madrid–València como ejemplo). `check` lista en una NOTE las 2.579 rutas de CartoCiudad que tardan más del doble que el modelo.
   No entra en el juego diario ni en Unciv (E255-E258, A86, A87, F106, F107).
 - Lente **Avisos naranja y rojo** (grupo de riesgos, detrás de las del aire): los días de cada año en que AEMET tenía
   en vigor un aviso naranja o rojo para cada una de sus 182 zonas de avisos, desde el 18 de junio de 2018 hasta el 29
