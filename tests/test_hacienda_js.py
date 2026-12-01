@@ -126,7 +126,7 @@ class HaciendaSectionTest(unittest.TestCase):
         self.assertEqual(got["cells"], [["100\u00a0%", "50\u00a0%", "25\u00a0%"], ["25\u00a0%", "sin dato", "sin dato"],
                                         ["sin dato", "sin dato", "sin dato"]])
         self.assertEqual(got["tiles"], [["Pagan en más de 30 días", "2", "ayuntamientos, de 4 con pagos"],
-                                        ["Sin periodo medio de pago", "3", "ayuntamientos no lo comunicaron, de 8"]])
+                                        ["Sin periodo de pago", "3", "ayuntamientos no lo comunicaron, de 8"]])
         self.assertEqual(got["without"]["views"], ["euros", "shares"])
         self.assertNotIn("over30", got["without"]["v"])
 

@@ -849,5 +849,5 @@ export default {
   "adv.hac.pay.col.over60": "Over 60 days",
   "adv.hac.pay.col.over60.short": "Over 60 d",
   "adv.hac.pay.none": "no figure",
-  "adv.hac.pay.c": "The average period of payment is what each town hall reports, in days from its approval of the invoice, with a legal limit of {limit} days. The cities of the cesión model report a month and every other town hall a quarter, so the table counts town halls and takes no means: the first column is the share of the province's town halls that sent their figure, and the over 30 and over 60 days columns are shares of those that had payments or pending invoices.",
+  "adv.hac.pay.c": "The average payment period is what each town hall reports, in days counted as a rule from its approval of the invoice, with a legal limit of {limit} days. The cities of the cesión model report a month and every other town hall a quarter, so the table counts town halls and takes no means: the first column is the share of the province's town halls that sent their figure, and the over 30 and over 60 days columns are shares of those that had payments or pending invoices.",
 };
