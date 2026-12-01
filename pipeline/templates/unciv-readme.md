@@ -33,10 +33,11 @@ $rows_es
 
 ### Maravillas
 
-Una ciudad puede construir $wonder_n_es monumentos de España como maravillas. Dato (Wikidata, CC0): el nombre, la
+Una ciudad puede construir $wonder_n_es monumentos de España como maravillas nuevas; la tabla añade la Alhambra. Dato (Wikidata, CC0): el nombre, la
 fecha y el sitio de cada uno. Convención: la era sale de la fecha ($wonder_eras_es); coste, tecnología y efectos son
 los de una maravilla de Civilization V de esa era y del mismo tipo (coste a velocidad estándar); la comunidad donde está
-el monumento lo construye un $wonder_pct_es % más rápido. La Alhambra ya viene en Unciv con ese nombre: el mod no la
+el monumento lo construye un $wonder_pct_es % más rápido. La Mezquita-catedral, como la Gran Mezquita de Djenné, solo
+se puede construir en una partida con religión. La Alhambra ya viene en Unciv con ese nombre: el mod no la
 cambia y solo le da a Andalucía su $wonder_pct_es %. El AVE se queda fuera: una línea de alta velocidad entre varias
 ciudades no es el edificio de una ciudad.
 
@@ -88,10 +89,11 @@ $rows_en
 
 ### Wonders
 
-A city can build $wonder_n_en Spanish monuments as wonders. Data (Wikidata, CC0): each one's name, date and place.
+A city can build $wonder_n_en Spanish monuments as new wonders; the table adds the Alhambra. Data (Wikidata, CC0): each one's name, date and place.
 Convention: the era comes from the date ($wonder_eras_en); cost, technology and effects are those of a Civilization V
 wonder of that era and of the same kind (cost at Standard speed); the community where the monument stands builds it
-$wonder_pct_en% faster. The Alhambra already ships with Unciv under that name: the mod leaves it as it is and only gives
+$wonder_pct_en% faster. The Mosque-Cathedral, like the Great Mosque of Djenne, can only be built in a game with
+religion. The Alhambra already ships with Unciv under that name: the mod leaves it as it is and only gives
 Andalucía its $wonder_pct_en%. The AVE is left out: a high-speed line between several cities is not one city's
 building.
 

@@ -1,6 +1,7 @@
 """Spanish monuments as World Wonders a city can build in the Unciv mod, and the files that make them (Buildings.json,
 the home communities' uniques and their Spanish). spain_unciv.py measures them (buildable) into unciv.json's summary;
-pipeline/play.py writes the files from that summary. No build(): it is a helper of spain_unciv, not a builder.
+pipeline/play.py writes the files from that summary. No build(): it is a helper of spain_unciv, not a builder; its
+check() reads the summary back (pipeline check).
 
 What is data and what is convention (DECISIONS E255, E256):
 * Data (Wikidata, CC0, wikidata_maravillas): each monument's names in Spanish and English (a label or another name of
@@ -21,12 +22,16 @@ BuildingIcons/<name> (Portrait.kt), drawn black on Unciv's construction circle, 
 
 from __future__ import annotations
 
+import json
 import math
+import re
+from collections import Counter
+from pathlib import Path
 
 from ..core.geo import Shape
 from ..core.lang import Text, pick, tr
 from ..core.raster import circle
-from ..sources.es.provinces import COMMUNITY_NAMES, COMMUNITY_OF
+from ..sources.es.provinces import COMMUNITY_OF
 
 # Unciv 5.0.1's base World Wonders (Civ V - Gods & Kings/Buildings.json, every entry with "isWonder"): a mod building
 # must not take one of these names.
@@ -38,6 +43,8 @@ BASE_WONDERS = frozenset({
     "Porcelain Tower", "Kremlin", "The Louvre", "Big Ben", "Brandenburg Gate", "Eiffel Tower", "Statue of Liberty",
     "Neuschwanstein", "Cristo Redentor", "Pentagon", "Sydney Opera House", "Great Firewall", "CN Tower",
     "Hubble Space Telescope", "United Nations"})
+
+RELIGION_ONLY = "Only available <when religion is enabled>"  # a model's unique: not built in a game without religion
 
 # The era of a date (a convention): the first year of each of Unciv's eras.
 ERA_FROM = ((-10000, "Ancient era"), (-500, "Classical era"), (500, "Medieval era"), (1450, "Renaissance era"),
@@ -61,7 +68,7 @@ MODELS = {
         "requiredTech": "Mathematics", "uniques": ["Gain a free [Garden] [in this city]"]}},
     "Great Mosque of Djenne": {"es": "Gran Mezquita de Djenné", "era": "Medieval era", "cost_standard": 300, "fields": {
         "culture": 1, "faith": 3, "greatPersonPoints": {"Great Engineer": 1}, "isWonder": True,
-        "uniques": ["Gain a free [Mosque] [in this city]", "Only available <when religion is enabled>",
+        "uniques": ["Gain a free [Mosque] [in this city]", RELIGION_ONLY,
                     "All newly-trained [Missionary] units [in this city] receive the [Devout] promotion",
                     "All newly-trained [Great Prophet] units [in this city] receive the [Devout] promotion"],
         "requiredTech": "Theology"}},
@@ -79,6 +86,18 @@ MODELS = {
         "uniques": ["Free Social Policy", "Must be next to [Coast]"], "requiredTech": "Ecology"}},
     "Alhambra": {"es": "Alhambra", "era": "Medieval era", "cost_standard": 400, "fields": None},  # Unciv's own
 }
+
+# Each model as a sentence names it, with its article in each language, and those whose name is a plural subject.
+MODEL_THE = {
+    "The Great Lighthouse": tr("el Gran Faro", "the Great Lighthouse"),
+    "Hanging Gardens": tr("los Jardines Colgantes", "the Hanging Gardens"),
+    "Great Mosque of Djenne": tr("la Gran Mezquita de Djenné", "the Great Mosque of Djenne"),
+    "Notre Dame": tr("Notre Dame", "Notre Dame"),
+    "Forbidden Palace": tr("el Palacio Prohibido", "the Forbidden Palace"),
+    "Cristo Redentor": tr("el Cristo Redentor", "Cristo Redentor"),
+    "Sydney Opera House": tr("la Ópera de Sídney", "the Sydney Opera House"),
+}
+PLURAL_MODELS = {"Hanging Gardens"}
 
 # QID → (English name, the Buildings.json key; Spanish name; model; (the model's free building, ours) or None). Each
 # name is a label or another name of the item in Wikidata in its language.
@@ -199,26 +218,38 @@ def buildable(data: dict, municipalities: list[dict], nations: dict[str, tuple])
     return out
 
 
+def of_the(phrase: Text) -> Text:
+    """"de" + a Spanish phrase with its article ("del Gran Faro"); the English as it is ("the Great Lighthouse")."""
+    return phrase.map(lambda s, lang: re.sub(r"^de el ", "del ", f"de {s}") if lang == "es" else s)
+
+
 def texts(entry: dict, swap: tuple[str, str] | None) -> dict[str, list[Text]]:
-    """The Civilopedia lines of a buildable wonder, in each language (none for Unciv's own): where it stands and its
-    date; that era, cost and effects are a convention copied from its model; its home bonus; and its free building
-    when it is not its model's."""
+    """The Civilopedia lines of a buildable wonder, in each language (none for Unciv's own): where it stands (with its
+    nation's name, the civilization the player picks) and its date; that era, technology, cost and effects are a
+    convention copied from its model; its home bonus; that it needs religion, when its model does; and its free
+    building when it is not its model's."""
     if entry["base"]:
         return {"pedia": []}
-    fields = {"where": entry["municipality"], "community": COMMUNITY_NAMES[entry["community"]], "date": entry["date"],
-              "model": entry["model"], "nation": entry["nation"], "pct": HOME_BONUS_PCT}
-    lines = [tr("Está en {where} ({community}). Fecha en Wikidata: {date}.",
-                "It stands in {where} ({community}). Date in Wikidata: {date}."),
-             tr("Era, coste y efectos son una convención del juego: los de {model}, una maravilla de Civilization V "
-                "de la misma era.",
-                "Era, cost and effects are a game convention: those of {model}, a Civilization V wonder of the same "
-                "era."),
+    name = pick(entry["model"], "en")
+    model, the = MODELS[name], MODEL_THE[name]
+    fields = {"where": entry["municipality"], "date": entry["date"], "of_model": of_the(the), "the_model": the,
+              "nation": entry["nation"], "pct": HOME_BONUS_PCT}
+    lines = [tr("Está en {where}, en {nation}. Fecha en Wikidata: {date}.",
+                "It stands in {where}, in {nation}. Date in Wikidata: {date}."),
+             tr("Era, tecnología, coste y efectos son una convención del juego: los {of_model}, una maravilla de "
+                "Civilization V de la misma era.",
+                "Era, technology, cost and effects are a game convention: those of {the_model}, a Civilization V "
+                "wonder of the same era."),
              tr("{nation} la construye un {pct} % más rápido: está en su tierra.",
                 "{nation} builds it {pct}% faster: it stands on its land.")]
+    if RELIGION_ONLY in model["fields"].get("uniques", ()):
+        lines.append(tr("Como su modelo, solo se puede construir en una partida con religión.",
+                        "Like its model, it can only be built in a game with religion."))
     if swap:
-        fields |= {"ours": FREE_BUILDINGS[swap[1]], "theirs": FREE_BUILDINGS[swap[0]]}
-        lines.append(tr("Da {ours} gratis; su modelo, {model}, da {theirs}.",
-                        "It gives {ours} for free; its model, {model}, gives {theirs}."))
+        fields |= {"ours": FREE_BUILDINGS[swap[1]], "theirs": FREE_BUILDINGS[swap[0]],
+                   "gives": tr("dan", "give") if name in PLURAL_MODELS else tr("da", "gives")}
+        lines.append(tr("Da {ours} gratis; su modelo, {the_model}, {gives} {theirs}.",
+                        "It gives {ours} for free; its model, {the_model}, {gives} {theirs}."))
     return {"pedia": [line.format(**fields) for line in lines]}
 
 
@@ -252,6 +283,32 @@ def home_uniques(entries: list[dict], nation_name: str) -> tuple[str, ...]:
 def translations(entries: list[dict], lang: str) -> list[tuple[str, str]]:
     """(English, `lang`) of the wonders' names and Civilopedia lines (Unciv's own wonder keeps Unciv's)."""
     return [(pick(text, "en"), pick(text, lang)) for e in entries if not e["base"] for text in (e["name"], *e["texts"]["pedia"])]
+
+
+def check(web_dir) -> list[tuple[str, str]]:
+    """unciv.json's buildable wonders: none takes a base wonder's name and each is of its model's era (by its date in
+    Wikidata). PASS with their count, eras and home nations. Nothing without an Unciv map."""
+    path = Path(web_dir) / "unciv.json"
+    if not path.exists():
+        return []
+    entries = json.loads(path.read_text())["summary"].get("buildable_wonders")
+    if not entries:
+        return [("FAIL", "unciv.json: no summary.buildable_wonders")]
+    fails = []
+    for w in entries:
+        en, _, model, _ = WONDERS[w["qid"]]
+        if not w["base"] and en in BASE_WONDERS:
+            fails.append(f"{en} would replace Unciv's own wonder of that name")
+        era = date_era(w["inception"])
+        if era != MODELS[model]["era"]:
+            fails.append(f"{en}: from the {era}, its model {model} from the {MODELS[model]['era']}")
+    if fails:
+        return [("FAIL", f"unciv.json buildable wonders: {'; '.join(fails)}")]
+    new = [w for w in entries if not w["base"]]
+    eras = ", ".join(f"{n} {era}" for era, n in Counter(MODELS[WONDERS[w["qid"]][2]]["era"] for w in new).items())
+    homes = ", ".join(f"{nation} {n}" for nation, n in Counter(w["nation"] for w in entries).items())
+    return [("PASS", f"unciv.json buildable wonders: {len(new)} new and {len(entries) - len(new)} of Unciv's own; "
+                     f"eras {eras}; home nations {homes}")]
 
 
 # --- icons ------------------------------------------------------------------------------------------------------------------

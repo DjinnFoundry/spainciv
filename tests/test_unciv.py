@@ -1095,10 +1095,55 @@ class BuildableWondersTest(unittest.TestCase):
             self.assertTrue(all("link" not in line for line in lines[2:]))
             self.assertIn(w["municipality"], lines[0]["text"])
             self.assertIn(pick(w["date"], "en"), lines[0]["text"])
-            self.assertIn("game convention", lines[1]["text"])
+            # One name for the community in both lines: the nation the player picks.
+            self.assertTrue(lines[0]["text"].startswith(f"It stands in {w['municipality']}, in {w['nation']}."))
+            self.assertIn("Era, technology, cost and effects are a game convention", lines[1]["text"])
             self.assertEqual(lines[2]["text"], f"{w['nation']} builds it 20% faster: it stands on its land.")
-            self.assertEqual(len(lines), 4 if b["name"] == "Aqueduct of Segovia" else 3)
+            four = {"Aqueduct of Segovia", "Mosque-Cathedral of Cordoba"}
+            self.assertEqual(len(lines), 4 if b["name"] in four else 3, b["name"])
         self.assertEqual(next(w for w in self.entries if w["base"])["texts"], {"pedia": []})
+
+    def test_civilopedia_lines_name_the_model_with_its_article(self):
+        pedia = {w["qid"]: w["texts"]["pedia"] for w in self.entries}
+        for lines in pedia.values():
+            for line in lines:
+                self.assertNotIn("los de El ", line["es"])  # San Lorenzo de El Escorial is a place's own name
+                self.assertNotIn("of The ", line["en"])
+        lighthouse, aqueduct, mosque = pedia["Q245151"], pedia["Q244947"], pedia["Q33200"]
+        self.assertIn("los del Gran Faro,", lighthouse[1]["es"])
+        self.assertIn("those of the Great Lighthouse,", lighthouse[1]["en"])
+        self.assertIn("los de la Gran Mezquita de Djenné,", mosque[1]["es"])
+        self.assertIn("those of the Great Mosque of Djenne,", mosque[1]["en"])
+        self.assertEqual(mosque[3], {"es": "Como su modelo, solo se puede construir en una partida con religión.",
+                                     "en": "Like its model, it can only be built in a game with religion."})
+        self.assertEqual(aqueduct[3], {"es": "Da un Acueducto gratis; su modelo, los Jardines Colgantes, dan un Jardín.",
+                                       "en": "It gives an Aqueduct for free; its model, the Hanging Gardens, give a Garden."})
+        self.assertEqual(wonders.of_the(wonders.tr("el Palacio Prohibido", "the Forbidden Palace")),
+                         {"es": "del Palacio Prohibido", "en": "the Forbidden Palace"})
+
+    def test_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(wonders.check(tmp), [])  # no Unciv map (the US): nothing to say
+            write = lambda entries: (Path(tmp) / "unciv.json").write_text(
+                json.dumps({"summary": {"buildable_wonders": entries}}, ensure_ascii=False))
+            write(self.entries)
+            (level, message), = wonders.check(tmp)
+            self.assertEqual(level, "PASS", message)
+            self.assertIn("7 new and 1 of Unciv's own", message)
+            self.assertIn("Galicia 2", message)
+            self.assertIn("Andalucía 2", message)
+            self.assertIn("eras 2 Classical era, 2 Medieval era,", message)
+            late = [dict(w, inception={"year": 1100, "precision": wonders.YEAR}) if w["qid"] == "Q245151" else w
+                    for w in self.entries]
+            write(late)
+            (level, message), = wonders.check(tmp)
+            self.assertEqual(level, "FAIL")
+            self.assertIn("Tower of Hercules: from the Medieval era", message)
+            with mock.patch.dict(wonders.WONDERS, {"Q245151": ("Petra", "Petra", "The Great Lighthouse", None)}):
+                write(self.entries)
+                self.assertIn("Petra would replace", wonders.check(tmp)[0][1])
+            write([])
+            self.assertEqual(wonders.check(tmp)[0][0], "FAIL")
 
     def test_home_bonus_where_each_monument_stands(self):
         homes: dict[str, set] = {}

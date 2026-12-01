@@ -37,7 +37,7 @@ from .build import spain_unciv_wonders as wonders
 from .core.archive import zip_bytes
 from .core.paths import ROOT
 from .core.store import read_web
-from .core.lang import and_list, num, pct, pick
+from .core.lang import and_list, num, pct, pick, tr
 from .core.png import encode
 from .core.raster import Canvas, circle
 from .countries import Country
@@ -447,25 +447,28 @@ def fire_fields(summary: dict, lang: str) -> dict:
     }
 
 
-UNCIV_OWN = {"es": "Es la de Unciv", "en": "Unciv's own"}  # the model cell of Unciv's own wonder
+UNCIV_OWN = tr("Es la de Unciv", "Unciv's own")  # the model cell of Unciv's own wonder
 
 
 def wonder_rows(summary: dict, lang: str) -> list[list[str]]:
     """(wonder, where, date in Wikidata, nation with the home bonus, model, era, Standard-speed cost) of each buildable
     wonder, in `lang`."""
     return [[pick(w["name"], lang), w["municipality"], pick(w["date"], lang), w["nation"],
-             UNCIV_OWN[lang] if w["base"] else pick(w["model"], lang), pick(w["era"], lang), str(w["cost_standard"])]
+             pick(UNCIV_OWN, lang) if w["base"] else pick(w["model"], lang), pick(w["era"], lang), str(w["cost_standard"])]
             for w in summary["buildable_wonders"]]
+
+
+ERA_RULE = {"from": tr("{era} desde el año {year}", "{era} from {year}"), "bc": tr("{year} a. C.", "{year} BC"),
+            "first": tr("antes, {era}", "before that, {era}")}
 
 
 def era_rule(lang: str) -> str:
     """The eras by date (spain_unciv_wonders.ERA_FROM) as `lang` writes them, the first era last ("before that")."""
     (_, first), *rest = wonders.ERA_FROM
-    es = lang == "es"
-    name = lambda era: wonders.ERA_NAMES[era] if es else era
-    year = lambda y: f"{-y} {'a. C.' if es else 'BC'}" if y < 0 else str(y)
-    parts = [f"{name(era)} desde el año {year(y)}" if es else f"{name(era)} from {year(y)}" for y, era in rest]
-    return ", ".join(parts) + f"; {'antes' if es else 'before that'}, {name(first)}"
+    name = lambda era: pick(tr(wonders.ERA_NAMES[era], era), lang)
+    year = lambda y: pick(ERA_RULE["bc"], lang).format(year=-y) if y < 0 else str(y)
+    parts = [pick(ERA_RULE["from"], lang).format(era=name(era), year=year(y)) for y, era in rest]
+    return ", ".join(parts) + "; " + pick(ERA_RULE["first"], lang).format(era=name(first))
 
 
 def wonder_fields(summary: dict, lang: str) -> dict:
