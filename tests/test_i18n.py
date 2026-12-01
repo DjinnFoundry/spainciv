@@ -354,7 +354,8 @@ class SpanishDataTest(unittest.TestCase):
         "Bulletin of the American Meteorological Society",
         "North Kinesis Enerji",  # the Turkish company a wind farm in powerplantmatching is named after
         "Powered by MITRAMS",  # the credit the NAP's licence asks for, word for word
-        "Railways of Spain GIS",  # the title of the Universitat de Lleida's dataset
+        "Railways of Spain GIS",  # the title of the Universitat de Lleida's dataset, and of its article
+        "The Spanish railway network",
         "Alma Mater Museum",  # the museum of the Archdiocese of Zaragoza is called so
         # Museums that Wikidata names only in English (or in English before Catalan, Galician or Basque, the label
         # order of pipeline/sources/es/wikidata.py). A new label order needs a fresh fetch of the Wikidata queries.
@@ -516,6 +517,7 @@ class EnglishDataTest(unittest.TestCase):
                    r"Indicadores Demográficos Básicos|Movimiento Natural de la Población|Censo anual de población|"
                    r"Proyecciones de Población|Estadística continua de población|"
                    r"Encuesta de Condiciones de Vida|"
+                   r"Revista de Historia Económica|"
                    r"Censos de Población y Viviendas|calidad_diferenciada_zonas|vino de pago|Vinos? de la Tierra|"
                    r"Estadística sobre actividades de I\+D|Relación con la actividad|Grandes Áreas Urbanas|"
                    r"Calidad diferenciada|Estadística de Matrimonios|Estadística de Migraciones y Cambios de Residencia|Balance de Criminalidad|Sistema Estadístico de Criminalidad|"
