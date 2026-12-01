@@ -42,9 +42,9 @@ function random(seed) {
   };
 }
 
-/** The pool in the fixed shuffled order (Fisher–Yates with SEED). */
-export function shuffled(pool) {
-  const out = [...pool], rnd = random(SEED);
+/** The pool in a fixed shuffled order (Fisher–Yates with `seed`; the hex game's SEED by default). */
+export function shuffled(pool, seed = SEED) {
+  const out = [...pool], rnd = random(seed);
   for (let k = out.length - 1; k > 0; k--) {
     const j = Math.floor(rnd() * (k + 1));
     [out[k], out[j]] = [out[j], out[k]];
