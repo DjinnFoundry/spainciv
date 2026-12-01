@@ -1,0 +1,121 @@
+"""The surnames panel's rules in the browser (web/js/ext/apellidos/model.js): a typed surname written the way INE writes
+it, the ‰ each hex shows, the tooltip's upper bound outside the fifty, INE's link, the provinces of a surname and the
+provinces table, on a toy apellidos.json and on Spain's own when it has been built. Run with node; skipped without it."""
+
+import json
+import unittest
+
+from pipeline.core.paths import ROOT
+from test_lens_panel_js import NODE, run
+
+DATA = ROOT / "sites" / "es" / "data"
+PRELUDE = """
+const M = await import('./web/js/ext/apellidos/model.js');
+const out = (x) => console.log(JSON.stringify(x));
+const top = (names) => names.map((s, k) => [s, 1000 - k, 10 - k * 0.1]);
+// Two provinces of 3 surnames each (the toy's «fifty»): Teruel (44) and Huesca (22).
+const DOC = { population: 2000000, spain: { top10_share: 0.17, top: [['GARCIA', 50000, 25], ['PEREZ', 30000, 15]] },
+  provinces: {
+    '44': { name: 'Teruel', top: top(['GARCIA', 'ALQUEZAR', 'POLO']), top10_share: 0.2, characteristic: { name: 'ALQUEZAR', permille: 9.9, ratio: 107.3 } },
+    '22': { name: 'Huesca', top: top(['GARCIA', 'ABADIAS', 'PEREZ']), top10_share: 0.09, characteristic: { name: 'ABADIAS', permille: 9.9, ratio: 81.2 } },
+  } };
+"""
+
+
+def model(body: str):
+    return run(body, PRELUDE)
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class ModelTest(unittest.TestCase):
+    def test_normalize_writes_a_surname_as_ine_does(self):
+        got = model("""out(['García-Núñez', 'Argüelles', 'Nel·lo', "d'Acosta", 'd’Acosta', '  de la   Torre ', 'Muñoz',
+                             'Gonçalves', 'J. Pérez', 'Ortiz_de Zárate', '', null, '123'].map(M.normalize));""")
+        self.assertEqual(got, ["GARCIA NUÑEZ", "ARGUELLES", "NEL·LO", "D'ACOSTA", "D'ACOSTA", "DE LA TORRE", "MUÑOZ",
+                               "GONÇALVES", "J PEREZ", "ORTIZ DE ZARATE", "", "", ""])
+
+    def test_a_link_names_a_surname_or_nothing(self):
+        got = model("out(['zubiri', '', '###', 'A'.repeat(41), 'Alquézar'].map(M.parseSurname));")
+        self.assertEqual(got, ["ZUBIRI", None, None, None, "ALQUEZAR"])
+
+    def test_values_are_the_provinces_permille_and_null_outside_the_fifty(self):
+        got = model("""
+            const provOf = M.provinceOfCell([0, 1, -1, 0], [{ fips: '44' }, { fips: '22' }]);
+            out({ provOf, garcia: M.valuesFor(DOC, 'GARCIA', provOf), alquezar: M.valuesFor(DOC, 'ALQUEZAR', provOf),
+                  none: M.valuesFor(DOC, 'ZUBIRI', provOf) });""")
+        self.assertEqual(got["provOf"], ["44", "22", None, "44"])
+        self.assertEqual(got["garcia"], [10, 10, None, 10])
+        self.assertEqual(got["alquezar"], [9.9, None, None, 9.9])
+        self.assertEqual(got["none"], [None, None, None, None])
+
+    def test_the_tooltip_gives_the_rank_or_the_fiftieths_upper_bound(self):
+        got = model("out([M.tipLine(DOC.provinces['44'], 'ALQUEZAR'), M.tipLine(DOC.provinces['22'], 'ALQUEZAR')]);")
+        self.assertEqual(got[0], {"in": True, "rank": 2, "permille": 9.9})
+        self.assertEqual(got[1], {"in": False, "last": "PEREZ", "lastPermille": 9.8})
+
+    def test_ines_link_follows_the_language_and_encodes_the_surname(self):
+        # Checked against the application on 2026-12-01: NUÑEZ in UTF-8 and NEL LO find their tables; an apostrophe
+        # in the link gets an error page, so O'BRIEN goes to the search form.
+        got = model("""out([M.ineLink('ZUBIRI', 'es'), M.ineLink('NUÑEZ', 'en'), M.ineLink('NEL·LO', 'es'),
+                             M.ineLink('DE LA TORRE', 'en'), M.ineLink("O'BRIEN", 'es'), M.ineDirect("O'BRIEN"), M.ineDirect('NEL·LO')]);""")
+        base = "https://www.ine.es/apellidos/formGeneralresult.do?L={}&vista=1&orig=ine&cmb3=99&cmb6="
+        self.assertEqual(got, [base.format(0) + "ZUBIRI", base.format(1) + "NU%C3%91EZ", base.format(0) + "NEL%20LO",
+                               base.format(1) + "DE%20LA%20TORRE",
+                               "https://www.ine.es/apellidos/formGeneral.do?L=0&vista=1&orig=ine", False, True])
+
+    def test_a_surnames_provinces_by_permille_with_their_ratio_to_spain(self):
+        got = model("""
+            out([M.provincesOf(DOC, 'GARCIA', 25), M.provincesOf(DOC, 'PEREZ', null), M.spainFromDoc(DOC, 'PEREZ'),
+                 M.spainFromDoc(DOC, 'ZUBIRI'), M.ratio(9, 0.5), M.ratio(9.9, null), M.spainTopFigures(DOC, 'PEREZ'),
+                 M.spainTopFigures(DOC, 'ZUBIRI')]);""")
+        garcia, perez = got[0], got[1]
+        self.assertEqual([x["code"] for x in garcia["inside"]], ["22", "44"])  # same ‰: by name
+        self.assertEqual(garcia["inside"][0]["ratio"], 0.4)
+        self.assertEqual(garcia["outside"], [])
+        self.assertEqual(perez["inside"], [{"code": "22", "name": "Huesca", "rank": 3, "permille": 9.8, "ratio": None}])
+        self.assertEqual(perez["outside"], ["44"])
+        self.assertEqual(got[2:], [15, None, 18, None, {"rank": 2, "first": 30000, "permille": 15}, None])
+
+    def test_spains_figures_from_the_national_list(self):
+        got = model("""
+            const nat = { population: 1000000, rows: [['GARCIA', 30000, 31000, 1500], ['ZUBIRI', 120, null, null]] };
+            const idx = M.nationalIndex(nat);
+            out([M.spainFigures(nat, idx, 'ZUBIRI'), M.spainFigures(nat, idx, 'NADIE')]);""")
+        self.assertEqual(got, [{"rank": 2, "first": 120, "second": None, "both": None, "permille": 0.12}, None])
+
+    def test_suggestions_and_the_provinces_table(self):
+        got = model("""
+            out({ sug: M.suggestions(DOC), byName: M.provinceRows(DOC).map((r) => r.code),
+                  byTen: M.provinceRows(DOC, 'ten', -1).map((r) => r.code), byRatio: M.provinceRows(DOC, 'characteristic', 1).map((r) => r.characteristic),
+                  row: M.provinceRows(DOC)[0] });""")
+        self.assertEqual(got["sug"], ["ABADIAS", "ALQUEZAR", "GARCIA", "PEREZ", "POLO"])
+        self.assertEqual(got["byName"], ["22", "44"])
+        self.assertEqual(got["byTen"], ["44", "22"])
+        self.assertEqual(got["byRatio"], ["ABADIAS", "ALQUEZAR"])
+        self.assertEqual(got["row"], {"code": "22", "name": "Huesca", "leader": "GARCIA", "leaderPermille": 10,
+                                      "characteristic": "ABADIAS", "ratio": 81.2, "ten": 0.09})
+
+
+@unittest.skipUnless(NODE and (DATA / "apellidos.json").exists(), "node or Spain's apellidos.json is missing")
+class SpainTest(unittest.TestCase):
+    """On Spain's built files: the lens's GARCIA is what valuesFor gives, and ALQUEZAR is among the fifty of Teruel
+    alone, whose fiftieth bounds the rest."""
+
+    def test_spains_files(self):
+        got = model("""
+            import('node:fs').then(({ readFileSync }) => {
+              const load = (n) => JSON.parse(readFileSync(`sites/es/data/${n}.json`, 'utf8'));
+              const doc = load('apellidos'), world = load('world');
+              const lens = load('lenses').lenses.find((l) => l.id === 'apellido');
+              const provOf = M.provinceOfCell(world.owner, world.states);
+              const same = JSON.stringify(M.valuesFor(doc, 'GARCIA', provOf)) === JSON.stringify(lens.values);
+              const alq = M.provincesOf(doc, 'ALQUEZAR', null);
+              out({ same, alq: alq.inside.map((x) => x.name), tip: M.tipLine(doc.provinces['50'], 'ALQUEZAR').in });
+            });""")
+        self.assertTrue(got["same"])
+        self.assertEqual(got["alq"], ["Teruel"])
+        self.assertFalse(got["tip"])
+
+
+if __name__ == "__main__":
+    unittest.main()
