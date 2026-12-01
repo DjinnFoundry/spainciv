@@ -384,6 +384,13 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - Lentes de **castillos** (3.009) y **plazas de toros** (650) de Wikidata en el grupo de patrimonio, con sus nombres al pasar el ratón.
 - Paro, renta de los hogares, alquiler y alquiler ÷ renta en las áreas urbanas, las provincias y España, con la comparación con España en cada panel. Paro: parados ÷ población activa del Censo anual del INE (2024). Renta: renta neta media por hogar del Atlas de Distribución de Renta de los Hogares (2024), rotulada como media. Alquiler: mediana mensual del SERPAVI del Ministerio de Vivienda (2024). Madrid: 8,0 %, 52.548 €, 844 € al mes; España: 11,5 %, 40.591 €, 620 €. El valor de la vivienda y el oro de las ciudades siguen vacíos por falta de fuente municipal (E9, E49).
 
+### Cambiado
+- Las seis lentes con reproducir (Personajes, Embalses, COVID-19, Trabajo, Elecciones y Avisos) comparten un control
+  con velocidad ×1, ×2 y ×4, que divide la espera entre pasos sin cambiar el paso de cada lente. Cambiar de velocidad
+  no para la reproducción, y la elegida se recuerda en el navegador. El botón dice «Pausa» en todas, cada paso espera
+  a que el mapa esté pintado y la reproducción se pausa al ocultar la pestaña. Los botones del panel de Avisos toman
+  el estilo de los demás paneles: antes salían sin él (A90, E265).
+
 ### Corregido
 - Un enlace a una lente que añade una extensión (Horas a Madrid en tren, Población proyectada…) ya no la pierde
   cuando la página tarda en cargar: la URL se reescribía antes de que la extensión existiera y se quedaba sin lente,
