@@ -21,5 +21,6 @@ import compare from "./es/compare.js";
 import trabajo from "./es/trabajo.js";
 import elecciones from "./es/elecciones.js";
 import avisos from "./es/avisos.js";
+import play from "./es/play.js";
 
-export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...compare, ...trabajo, ...elecciones, ...avisos };
+export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...compare, ...trabajo, ...elecciones, ...avisos, ...play };
