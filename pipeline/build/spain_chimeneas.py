@@ -1,10 +1,10 @@
 """chimeneas.json: what each industrial complex declared to have released to air in 2024 to PRTR-España, for the chimney
-lenses (web/js/ext/chimeneas; DECISIONS A98, E287-E293).
+lenses (web/js/ext/chimeneas; DECISIONS A99, E296-E302).
 
 * **Complexes** (sources/es/prtr.py): every complex with a release to air of CO2, NOx, SOx, PM10, NH3 or CH4. Its
   published point is kept only when it lies inside the outline of the complex's own municipality (SIANE), or within
   MUNI_KM of it; a point whose longitude only fits with the sign changed is repaired so, and says it (`repaired`).
-  Any other point, and a municipality name SIANE does not have, leaves the complex unplaced (E293). The point is
+  Any other point, and a municipality name SIANE does not have, leaves the complex unplaced (E302). The point is
   projected with the map's projection (the Canaries into their inset; a point the inset box hides is left out) and
   placed with the climate stations' rule (spain_clima.station_cell): the hex holding it when that hex is of its
   province, else the nearest land hex, a hex of its province first. `x, y` is the complex's own position in map km.
@@ -14,7 +14,7 @@ lenses (web/js/ext/chimeneas; DECISIONS A98, E287-E293).
 * **Names**: the complex's registered name, except in sector 7 (intensive livestock and aquaculture), where it is
   often a private person's and is left out (null). The parent company is never shipped.
 * **Domains**: the log scale of each lens, whole decades chosen from the 2024 distribution of the hex sums: a map
-  convention (E287), checked here for how many hexes fall outside it.
+  convention (E296), checked here for how many hexes fall outside it.
 """
 
 from __future__ import annotations
@@ -42,10 +42,10 @@ VERSION = 1
 SOURCE = "miteco_prtr"
 POLLUTANTS = ("co2", "nox", "sox", "pm10", "nh3", "ch4")
 SHORT = {"co2": "CO₂", "nox": "NOx", "sox": "SOx", "pm10": "PM10", "nh3": "NH₃", "ch4": "CH₄"}
-# t/year per hex, log scale: whole decades from the 2024 hex sums (E287). A value outside takes the end colour.
+# t/year per hex, log scale: whole decades from the 2024 hex sums (E296). A value outside takes the end colour.
 DOMAINS = {"co2": [1, 1e6], "nox": [1e-3, 1e3], "sox": [1e-3, 1e4], "pm10": [1e-4, 100], "nh3": [0.1, 1e3], "ch4": [1e-3, 1e4]}
-PRIVATE_SECTORS = frozenset({"7"})  # names left out (E291)
-MUNI_KM = 5.0  # a published point further than this outside its municipality's outline is not taken (E293)
+PRIVATE_SECTORS = frozenset({"7"})  # names left out (E300)
+MUNI_KM = 5.0  # a published point further than this outside its municipality's outline is not taken (E302)
 # build() fails when more complexes than this are unplaced by their point, or when they hold more than MAX_OFF_SHARE of
 # any pollutant's declared tonnes (2024: 225 complexes; NH3 4.4 %, CH4 3.3 %, PM10 1.9 %, NOx 1.4 %, CO2 1.3 %, SOx
 # 0.6 %)
@@ -167,7 +167,7 @@ def place(facilities: list[dict], proj, grid: HexGrid, owner: list[int], provinc
     under the Canary inset box), "municipality" (PRTR-España's point is not in or near the complex's municipality, even
     with the longitude's sign changed, or SIANE has no municipality of that name in its province) or "province" (the
     point is not on land of the complex's province: an islet the map has no hex for). A complex is never moved to a
-    place the source does not give (E293)."""
+    place the source does not give (E302)."""
     out, off = {}, {}
     for f in facilities:
         if proj.occluded(f["lon"], f["lat"]):

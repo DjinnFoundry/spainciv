@@ -1,5 +1,5 @@
 // Chimneys: what each industrial complex declared to have released to air in 2024 to PRTR-España, on a map whose data
-// has chimeneas.json (Spain; DECISIONS A98, E287-E293).
+// has chimeneas.json (Spain; DECISIONS A99, E296-E302).
 //
 //   lenses chimeneas_co2, _nox, _sox, _pm10, _nh3, _ch4 in the hazards group, after the air-quality lenses: each hex
 //     with complexes takes the sum of the tonnes they declared of the pollutant (masses add up); every other hex stays
@@ -53,7 +53,7 @@ export function install(app) {
   const lenses = new Map(F.POLLUTANTS.map((p) => [p, {
     id: LENS_ID[p], group: anchor?.group ?? "hazards", name: t(`chimeneas.lens.${p}`), emoji: EMOJI,
     format: "float", format_value: amount, unit: t("chimeneas.unit"), scale: "log", domain: null, higher_is: "bad",
-    // the domain comes with chimeneas.json (E287); until then the Almanac gives the kind of scale only
+    // the domain comes with chimeneas.json (E296); until then the Almanac gives the kind of scale only
     source: "miteco_prtr", touch_details: true, description: t(`chimeneas.desc.${p}`), ramp: RAMP,
     values: new Array(n).fill(null), null_label: t("chimeneas.loading"),
   }]));

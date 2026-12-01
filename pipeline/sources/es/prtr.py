@@ -13,7 +13,7 @@ Contaminantes, MITECO), the 2024 reporting year.
   internal, not `CodigoPRTR`, so a complex is matched by its folded name and postal code; when several markers share
   them, the one whose address folds to the complex's address; when several are still left and all lie within TIE_KM of
   each other, the first (one place for the map). A complex with no marker, or with several equally good further apart,
-  is unplaced: it counts in the totals but has no place on the map (DECISIONS F119, E293). Markers outside Spain's box
+  is unplaced: it counts in the totals but has no place on the map (DECISIONS F123, E302). Markers outside Spain's box
   are dropped (one is written in UTM metres).
 * **Province**: by the complex's `Provincia` name, never the postal code (a complex of Lleida has a 08 postal code).
 

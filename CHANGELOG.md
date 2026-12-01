@@ -16,7 +16,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   que sale, no lo que se respira; eso lo miden las lentes de calidad del aire. El panel elige contaminante y sector, da
   el total declarado, la parte de cada sector y los diez que más declaran; el tooltip da cada cifra con cómo se obtuvo
   (medida, calculada, estimada). Las granjas intensivas salen sin nombre. Enlace: `#lens=chimeneas_co2&sector=1`. Nueva
-  fuente `miteco_prtr` en el Almanaque. No entra en el juego diario ni en Unciv (E287-E293, A98, F119).
+  fuente `miteco_prtr` en el Almanaque. No entra en el juego diario ni en Unciv (E296-E302, A99, F123).
 - Lente **Avisos naranja y rojo** (grupo de riesgos, detrás de las del aire): los días de cada año en que AEMET tenía
   en vigor un aviso naranja o rojo para cada una de sus 182 zonas de avisos, desde el 18 de junio de 2018 hasta el 29
   de noviembre de 2026, del archivo de avisos CAP de AEMET OpenData. Manda siempre el último boletín, así que un aviso
