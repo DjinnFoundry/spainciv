@@ -8,6 +8,10 @@ EXAMPLES (Carmona, the case a reviewer checked by hand), which are marked `examp
 answer is kept, with CartoCiudad's metres and seconds next to it, as one line of osrm.jsonl; a later fetch only adds
 pairs, so the sample stays fixed while the cache lives.
 
+A second fixed sample, osrm_rutas.jsonl (F107), times long trips for the route lens (build/spain_rutas.py): the
+capitals of the most populous municipality of each peninsular province (SIANE, Padrón), LONG_PER_BAND pairs per band
+of straight-line distance (LONG_BANDS_KM), smallest SHA-1 of the pair first. Nothing of CartoCiudad goes into it.
+
 The router is the FOSSGIS OSRM server (routing.openstreetmap.de, car profile, OSRM 5.27). Its usage policy allows one
 request a second, with a real User-Agent, crediting OpenStreetMap (ODbL) and OSRM; fetch waits PAUSE_S between
 requests and the sample is small.
@@ -26,6 +30,7 @@ from datetime import datetime, timezone
 
 from ...core import fetch as core_fetch
 from ...core.source import Source, SourceInfo
+from ...core.geo import flat_km
 from ...core.store import atomic_write_text, load_interim
 from . import health_places as hp
 from .cartociudad import read_jsonl
@@ -37,6 +42,14 @@ PER_BAND = 10
 LONG = 1.5  # a CartoCiudad time more than this many times OSRM's is counted apart
 EXAMPLES = {"41024": "Carmona"}
 PAUSE_S = 1.1
+LONG_FILE = "osrm_rutas.jsonl"
+LONG_BANDS_KM = [(50, 150), (150, 300), (300, 500), (500, None)]
+LONG_PER_BAND = 10
+ISLANDS = {"07", "35", "38", "51", "52"}  # Balearics, Las Palmas, Santa Cruz de Tenerife, Ceuta, Melilla
+
+
+def digest(o, d) -> str:
+    return hashlib.sha1(json.dumps(hp.pair(o, d)).encode()).hexdigest()
 
 
 def band(metres: float) -> int:
@@ -49,14 +62,34 @@ def sample(rows: list[list], centres: dict[str, tuple]) -> list[tuple[list, bool
     is an example): PER_BAND found routes per band, smallest SHA-1 of the pair first, and every found route from
     EXAMPLES."""
     found = [r for r in rows if r[4] is not None and hp.route_value(hp.pair(r[:2], r[2:4]), r[4], r[5])]
-    digest = {id(r): hashlib.sha1(json.dumps(hp.pair(r[:2], r[2:4])).encode()).hexdigest() for r in found}
+    digests = {id(r): digest(r[:2], r[2:4]) for r in found}
     starts = {(round(c[0], 5), round(c[1], 5)) for code, c in centres.items() if code in EXAMPLES}
     examples = [r for r in found if (r[0], r[1]) in starts]
     pool = [r for r in found if (r[0], r[1]) not in starts]
     out = []
     for b in range(len(BANDS_KM)):
-        out += sorted((r for r in pool if band(r[4]) == b), key=lambda r: digest[id(r)])[:PER_BAND]
+        out += sorted((r for r in pool if band(r[4]) == b), key=lambda r: digests[id(r)])[:PER_BAND]
     return [(r, False) for r in out] + [(r, True) for r in examples]
+
+
+def long_sample(munis: list[dict], pop: dict[str, int]) -> list[tuple[tuple, tuple]]:
+    """The long trips (F107): (origin, destination) lon/lat pairs between the capitals of the most populous
+    municipality of each peninsular province, LONG_PER_BAND per band of LONG_BANDS_KM, smallest SHA-1 first; the
+    province of lower code is the origin."""
+    top: dict[str, dict] = {}
+    for m in munis:
+        prov = m["geoid"][:2]
+        if prov in ISLANDS:
+            continue
+        if prov not in top or (pop.get(m["geoid"], 0), top[prov]["geoid"]) > (pop.get(top[prov]["geoid"], 0), m["geoid"]):
+            top[prov] = m
+    caps = [tuple(top[p]["centre"]) for p in sorted(top)]
+    pairs = [(a, b) for i, a in enumerate(caps) for b in caps[i + 1:]]
+    out = []
+    for lo, hi in LONG_BANDS_KM:
+        inside = [(a, b) for a, b in pairs if flat_km(a, b) >= lo and (hi is None or flat_km(a, b) < hi)]
+        out += sorted(inside, key=lambda p: digest(*p))[:LONG_PER_BAND]
+    return out
 
 
 class Ratio(NamedTuple):
@@ -78,14 +111,16 @@ def lookup(lines: list[dict]) -> dict[tuple, dict]:
 class OsrmContraste(Source):
     info = SourceInfo(
         id="osrm_contraste",
-        title="OSRM car routes over OpenStreetMap for a sample of the CartoCiudad routes",
+        title="OSRM car routes over OpenStreetMap for a sample of the CartoCiudad routes and for long trips",
         publisher="FOSSGIS e.V. (routing.openstreetmap.de, OSRM), OpenStreetMap contributors",
         homepage="https://routing.openstreetmap.de/about.html",
         license="Routes from OSRM over OpenStreetMap data, ODbL 1.0 (© OpenStreetMap contributors)",
         description="The same origin and destination as a fixed sample of the CartoCiudad car routes (ten per band of "
         "length, and every route from Carmona), routed by the OSRM car profile over OpenStreetMap: metres and "
-        "seconds, without traffic. Used only to say how CartoCiudad's times compare; no time on the map comes from it.",
-        used_for=["Hospital and Urgent care lenses: how CartoCiudad's times compare with an OSM router"],
+        "seconds, without traffic; and 40 long trips between the largest towns of the peninsular provinces, ten per "
+        "band of straight-line distance. Used only to say how other times compare; no time on the map comes from it.",
+        used_for=["Hospital and Urgent care lenses: how CartoCiudad's times compare with an OSM router",
+                  "Route lens: how the map's driving times compare with OSRM's"],
     )
 
     def _get(self, url: str) -> dict:
@@ -96,31 +131,45 @@ class OsrmContraste(Source):
     def fetch(self, force=False):
         try:
             rows = load_interim("cartociudad_salud")["routes"]
-            centres = {m["geoid"]: tuple(m["centre"]) for m in load_interim("siane")["municipalities"]}
+            siane = load_interim("siane")["municipalities"]
+            padron = load_interim("ine_padron")
         except FileNotFoundError as exc:
-            raise RuntimeError(f"osrm_contraste needs the cartociudad_salud and siane interims ({exc})") from exc
-        path = self.raw_dir / FILE
-        if force:
-            self.discard(FILE)
-        have = lookup(read_jsonl(path))
-        todo = [(r, ex) for r, ex in sample(rows, centres) if hp.pair(r[:2], r[2:4]) not in have]
+            raise RuntimeError(f"osrm_contraste needs the cartociudad_salud, siane and ine_padron interims ({exc})") from exc
+        centres = {m["geoid"]: tuple(m["centre"]) for m in siane}
+        year = str(padron["year"])
+        pop = {g: (m.get("pop", {}).get(year) or 0) for g, m in padron["municipalities"].items()}
+        for f in (FILE, LONG_FILE) if force else ():
+            self.discard(f)
+        have = lookup(read_jsonl(self.raw_dir / FILE))
+        todo = [(r[:2], r[2:4], {"cc": r[4:6], **({"example": True} if ex else {})})
+                for r, ex in sample(rows, centres) if hp.pair(r[:2], r[2:4]) not in have]
         if not have and not todo:
             raise RuntimeError("osrm_contraste: no CartoCiudad route to compare")
+        have_long = lookup(read_jsonl(self.raw_dir / LONG_FILE))
+        todo_long = [(list(o), list(d), {}) for o, d in long_sample(siane, pop) if hp.pair(o, d) not in have_long]
         if self.offline:
-            if todo:
-                print(f"    --offline: {len(todo)} OSRM routes not cached")
+            if todo or todo_long:
+                print(f"    --offline: {len(todo) + len(todo_long)} OSRM routes not cached")
             return
-        print(f"    OSRM: {len(todo)} routes")
+        self._ask(FILE, todo, "one JSON line per route, CartoCiudad's metres and seconds beside OSRM's")
+        self._ask(LONG_FILE, todo_long, "one JSON line per route between the capitals of two provinces (F107)")
+
+    def _ask(self, file: str, todo: list[tuple], what: str) -> None:
+        """Route each (origin, destination, extra fields) with OSRM, one JSON line each in `file`, PAUSE_S apart."""
+        if not todo:
+            return
+        print(f"    OSRM: {len(todo)} routes for {file}")
+        path = self.raw_dir / file
         path.parent.mkdir(parents=True, exist_ok=True)
-        for r, example in todo:
-            url = f"{ROUTER}{r[0]},{r[1]};{r[2]},{r[3]}?overview=false"
+        for o, d, extra in todo:
+            url = f"{ROUTER}{o[0]},{o[1]};{d[0]},{d[1]}?overview=false"
             try:
                 data = self._get(url)
             except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
                 print(f"      ! {url}: {exc}")
                 continue
             route = (data.get("routes") or [None])[0] if data.get("code") == "Ok" else None
-            rec = {"o": r[:2], "d": r[2:4], "cc": r[4:6], **({"example": True} if example else {})}
+            rec = {"o": list(o), "d": list(d), **extra}
             if route:
                 rec.update(m=round(route["distance"]), s=round(route["duration"]))
             with open(path, "a", encoding="utf-8") as f:
@@ -128,14 +177,17 @@ class OsrmContraste(Source):
             time.sleep(PAUSE_S)
         body = path.read_bytes()
         manifest = core_fetch.read_manifest(self.id)
-        manifest[FILE] = {"url": ROUTER, "sha256": hashlib.sha256(body).hexdigest(), "bytes": len(body),
-                          "retrieved": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                          "partial": "one JSON line per route, CartoCiudad's metres and seconds beside OSRM's"}
+        manifest[file] = {"url": ROUTER, "sha256": hashlib.sha256(body).hexdigest(), "bytes": len(body),
+                          "retrieved": datetime.now(timezone.utc).isoformat(timespec="seconds"), "partial": what}
         atomic_write_text(core_fetch.manifest_path(self.id), json.dumps(manifest, indent=2, sort_keys=True))
 
     def process(self):
         lines = read_jsonl(self.raw_dir / FILE)
         if not lines:
             raise RuntimeError("osrm_contraste: nothing cached; run fetch osrm_contraste --country es")
-        when = core_fetch.read_manifest(self.id)[FILE]["retrieved"][:10]
-        return {"vintage": f"OSRM (FOSSGIS), {when}", "_files": [FILE], "routes": lines}
+        long = read_jsonl(self.raw_dir / LONG_FILE)
+        files = [FILE] + ([LONG_FILE] if long else [])
+        manifest = core_fetch.read_manifest(self.id)
+        first, last = (f(manifest[x]["retrieved"][:10] for x in files) for f in (min, max))
+        when = first if first == last else f"{first} – {last}"
+        return {"vintage": f"OSRM (FOSSGIS), {when}", "_files": files, "routes": lines, "long": long}
