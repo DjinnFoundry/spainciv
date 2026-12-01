@@ -1632,6 +1632,38 @@ The interim `aemet_avisos.json` (`pipeline/sources/es/aemet_avisos.py`): `{"firs
 {code: {"name", "coastal", "polygons": [[[lon, lat], …], …]}}, "phenomena": {code: Spanish name from the CAP files}, "days":
 {code: {phenomenon: {"o": [day ordinals], "r": [day ordinals]}}}}`, the ordinals of Python's `date.toordinal()`.
 
+### tuberias.json (lazy, Spain)
+
+`pipeline/build/spain_tuberias.py`; read by the pipelines switch (`web/js/ext/tuberias`) the first time it turns on:
+`{"version": 1, "vintage": {"pipes": "OpenStreetMap, 2026-12-01", "capacity": "ENTSOG TP 01-12-2026
+https://transparency.entsog.eu/", "terminals": "Wikidata, 2026-12-01"}, "sources": ["osm_tuberias", "entsog_capacidad",
+"wikidata_gnl"], "rules": {"pipes", "capacity", "coverage": Text}, "kinds": ["gas", "oil"], "lines": [{"name": str|null,
+"operator": str|null, "diameter": str|null, "pressure_bar": num|null, "transmission": bool}], "links": [[a, b, kind,
+line|null, sea]], "terminals": [{"id": "LNG-00018", "name": Text, "wikidata": "Q30972283", "cell", "x", "y", "gwh_d":
+num|null, "since": "YYYY-MM-DD"|null}], "interconnections": [{"id": "ITP-00033", "name": Text, "place": "Irún", "osm":
+way id, "vip": {"id": "ITP-00304", "name": "VIP Pirineos", "with": [ITP ids]}|null, "cell", "x", "y", "entry_gwh_d",
+"exit_gwh_d": num|null, "entry_since", "exit_since": "YYYY-MM-DD"|null}], "coverage": {"gas_land_km", "gas_sea_km",
+"oil_land_km", "oil_sea_km", "oil_exolum_land_km", "gas_transmission_land_km", "oil_transmission_land_km",
+"terminals_reached", "interconnections_reached", "reference": [{"what": Text, "km", "source": Text, "url"}]}}`.
+
+A link is two neighbouring cells `a < b`, `kind` 0 gas or 1 oil (an index into `kinds`), the index of its line in
+`lines` (null when the ways on it carry no name, operator, diameter, pressure or usage) and `sea` 1 when only
+underwater ways run on it. No link has an end on foreign land; one with both ends at sea is always `sea` 1 (E287).
+`lines` keep the OSM tags as mapped: the diameter as written (`26"` is inches, a bare number mm) and the pressure in
+bar. Terminals sit at their Wikidata position, connections at the first vertex on Spanish land of their cited OSM way;
+`x`, `y` are the true position and `cell` its hex. Capacities are ENTSOG's firm technical capacity in GWh a day (kWh/d
+÷ 10⁶, one decimal) with the date it applies from; a connection with `vip` carries the virtual point's capacity, which
+ENTSOG does not split among its points (F120). `coverage` lengths are km of the simplified lines by the hex of each
+segment's midpoint (E288). The overlay `tuberias.en.json` holds the English names, rules and reference texts.
+`check(web_dir)` fails on a link that is out of range, not between neighbours, with a foreign end, at sea without
+`sea`, with an unknown kind or line, or repeated, and on a site off Spanish land; it warns when a terminal or connection
+has no OSM gas link within one hex or no capacity, and notes the lengths against the published totals.
+
+The interims (`pipeline/sources/es/tuberias.py`): `osm_tuberias.json` `{"tags": [...], "ways": [{"osm", "kind": "gas" |
+"oil", "tags": {substance, name, operator, usage, diameter, pressure, location}, "line": [[lon, lat], …]}]}`;
+`entsog_capacidad.json` `{"day", "operator": "ES-TSO-0006", "rows": [{"point", "label", "direction": "entry" | "exit",
+"gwh_d", "since"}]}` (LNG-* and ITP-* points only); `wikidata_gnl.json` `{"terminals": [{"qid", "lon", "lat"}]}`.
+
 ## unciv.json (Spain)
 
 Not loaded by the map: `pipeline/play.py` makes the Unciv downloads and pages from it (docs/SPAIN.md, "Unciv").
