@@ -8,8 +8,16 @@ of `Variables`, the total row, the kinds listed twice in `Desagregado por tipo`)
 
 from __future__ import annotations
 
+import copy
+import json
+import tempfile
 import unittest
+import unittest.mock
+from pathlib import Path
 
+from pipeline.build import spain_pmp as B
+from pipeline.core.lang import pick
+from pipeline.core.paths import ROOT
 from pipeline.sources.es import pmp_eell as P
 
 HEADER = [None, "Comunidad Autónoma", "Provincia", "Código de Entidad", "Tipo de Entidad", "Entidad",
@@ -153,6 +161,167 @@ class Source(unittest.TestCase):
     def test_the_formula(self):
         self.assertEqual(P.formula(10, 300, 40, 100), 17.5)
         self.assertIsNone(P.formula(0, 0, 0, 0))
+
+
+# ------------------------------------------------------------------ the lens and the advisor's counts
+
+def town(model: str, pmp: float, paid: float = 100.0, pending: float = 0.0) -> dict:
+    return {"model": model, "pmp": pmp, "paid": paid, "pending": pending}
+
+
+GEOIDS = ["11020", "04001", "23019", "07036", "04013"]
+# Hex 0: Jerez; hex 1: Abla and Marratxí (which did not report); hex 2: Campillo de Arenas (no operations); hex 3:
+# Marratxí alone; hex 4: Abla and Almería, 1:3; hex 5: no municipality.
+WEIGHTS = [[(0, 100.0)], [(1, 10.0), (3, 90.0)], [(2, 50.0)], [(3, 100.0)], [(1, 100.0), (4, 300.0)], []]
+NAMES = {"11020": "Jerez de la Frontera", "04001": "Abla", "23019": "Campillo de Arenas", "07036": "Marratxí",
+         "04013": "Almería"}
+POPS = {"11020": 213000, "04001": 1300, "23019": 1800, "07036": 40000, "04013": 200000}
+PMP = {"year": 2026, "month": 9, "quarter": 3, "updated": "2026-11-17",
+       "municipalities": {"11020": town("cesion", 65.97, 9008310.04, 20181673.83), "04001": town("variables", 209.88),
+                          "23019": town("variables", 0.0, 0.0, 0.0), "04013": town("variables", 10.0)},
+       "existing": {"AA": 8130, "ZZ": 2}, "reporting": {"AA": 6441, "ZZ": 2},
+       "aggregates": {"cesion_month": 28.92, "variables_quarter": 30.86, "eell_quarter": 27.15}}
+
+
+def padron() -> dict:
+    return {"year": 2025, "municipalities": {c: {"display": n, "pop": {"2025": POPS[c]}} for c, n in NAMES.items()}}
+
+
+def built(pmp: dict = PMP):
+    with unittest.mock.patch.object(B, "load_interim", return_value=copy.deepcopy(pmp)):
+        return B.build(padron(), GEOIDS, WEIGHTS)
+
+
+class Lines(unittest.TestCase):
+    def test_the_four_lines_in_both_languages(self):
+        m = PMP["municipalities"]
+        cases = [("Abla", m["04001"], "Abla: 209,9 días", "Abla: 209.9 days"),
+                 ("Jerez de la Frontera", m["11020"], "Jerez de la Frontera: 66,0 días en septiembre",
+                  "Jerez de la Frontera: 66.0 days in September"),
+                 ("Marratxí", None, "Marratxí: no remitió su periodo medio de pago",
+                  "Marratxí: sent no average payment period"),
+                 ("Campillo de Arenas", m["23019"], "Campillo de Arenas: sin pagos ni facturas pendientes",
+                  "Campillo de Arenas: no payments or pending invoices")]
+        for name, town_, es, en in cases:
+            with self.subTest(name=name):
+                line = B.line(name, town_, 9)
+                self.assertEqual((pick(line, "es"), pick(line, "en")), (es, en))
+
+    def test_quarter_text(self):
+        q = B.quarter_text(PMP)
+        self.assertEqual((pick(q, "es"), pick(q, "en")), ("3.er trimestre de 2026", "3rd quarter of 2026"))
+
+
+class Lens(unittest.TestCase):
+    def test_hexes_take_the_mean_of_the_town_halls_that_reported_with_operations(self):
+        (lens,), files = built()
+        # hex 1: Abla alone, Marratxí did not report; hex 2: no operations; hex 4: (209.88 + 3 × 10) ÷ 4
+        self.assertEqual(lens["values"], [66.0, 209.9, None, None, 60.0, None])
+        self.assertEqual(set(files), {B.FILE, B.PLACES})
+        places = files[B.PLACES]
+        self.assertEqual(len(places["names"]), len(GEOIDS))
+        # keys in code order: Abla, Almería, Marratxí, Jerez, Campillo; the most populous first in a hex
+        self.assertEqual(places["labels"], [[3], [2, 0], [4], [2], [1, 0], None])
+        self.assertEqual(pick(places["names"][2], "es"), "Marratxí: no remitió su periodo medio de pago")
+
+    def test_the_lens_marks_the_legal_limit_and_has_no_spain_figure(self):
+        (lens,), _ = built()
+        self.assertEqual((lens["id"], lens["group"], lens["higher_is"], lens["format"], lens["decimals"]),
+                         ("payment_period", "hacienda", "bad", "float", 1))
+        self.assertEqual(lens["reference"]["value"], 30)
+        self.assertEqual(pick(lens["reference"]["label"], "en"), "legal limit")
+        self.assertEqual((lens["places_from"], "names" in lens, "national" in lens), (B.PLACES, False, False))
+        self.assertIn("Ley 9/2017, art. 198.4", pick(lens["note"], "es"))
+        self.assertIn("no desde que llega la factura", pick(lens["note"], "es"))
+        self.assertEqual(pick(lens["null_label"], "es"), "Ningún ayuntamiento del hexágono comunicó un periodo medio "
+                                                         "de pago con operaciones en el 3.er trimestre de 2026")
+
+    def test_the_description_gives_the_numbers_of_the_data(self):
+        (lens,), _ = built()
+        es, en = pick(lens["description"], "es"), pick(lens["description"], "en")
+        self.assertIn("Las 1 ciudades del modelo de cesión dan el de septiembre de 2026; los demás ayuntamientos, el "
+                      "del 3.er trimestre de 2026", es)
+        self.assertIn("Comunicaron su periodo medio de pago 4 de los 5 ayuntamientos", es)
+        self.assertIn("Entre los mayores que no lo comunicaron: Marratxí.", es)
+        self.assertIn("Otros 1 no pagaron nada", es)
+        self.assertIn("Pasan de 30 días 2 de los 3 ayuntamientos con pagos, y de 60, 2.", es)
+        self.assertIn("modelo de cesión, septiembre de 2026, 28,92 días", es)
+        self.assertIn("(fichero del 17 de noviembre de 2026)", es)
+        self.assertIn("A 0 is paying on the day of approval (0 town halls)", en)
+        self.assertIn("every local entity, 3rd quarter of 2026, 27.15 days", en)
+
+    def test_a_town_hall_off_the_map_fails(self):
+        doc = copy.deepcopy(PMP)
+        doc["municipalities"]["99999"] = town("variables", 1.0)
+        with self.assertRaisesRegex(RuntimeError, "PMP: municipalities not on the map"):
+            built(doc)
+
+
+class Counts(unittest.TestCase):
+    def test_over_the_limits_is_strictly_over_and_no_operations_do_not_count_as_payments(self):
+        munis = {"a": town("variables", 30.0), "b": town("variables", 30.01), "c": town("variables", 60.0),
+                 "d": town("variables", 60.5), "e": town("variables", 0.0, 0.0, 0.0), "f": town("cesion", 0.0)}
+        got = B.figures(["a", "b", "c", "d", "e", "f", "g"], munis, {"a": 10, "g": 5})
+        self.assertEqual(got, {"municipalities": 7, "reporting": 6, "no_operations": 1, "over_limit": 3, "over_60": 1,
+                               "residents": 15, "residents_reporting": 10})
+
+    def test_the_advisors_doc(self):
+        _, files = built()
+        doc = files[B.FILE]
+        self.assertEqual(doc["spain"], {"municipalities": 5, "reporting": 4, "no_operations": 1, "over_limit": 2,
+                                        "over_60": 2, "residents": 456100, "residents_reporting": 416100})
+        self.assertEqual(doc["provinces"]["07"]["reporting"], 0)
+        self.assertEqual(doc["provinces"]["28"]["municipalities"], 0)
+        self.assertEqual((doc["limit"], doc["range"], doc["month"], doc["quarter"]), (30, [10.0, 209.88], 9, 3))
+
+
+class Check(unittest.TestCase):
+    def run_check(self, change=None, lens_values=None):
+        (lens,), files = built()
+        doc = copy.deepcopy(files[B.FILE])
+        if change:
+            change(doc)
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "pmp.json").write_text(json.dumps(doc))
+            values = lens["values"] if lens_values is None else lens_values
+            (Path(d) / "lenses.json").write_text(json.dumps({"lenses": [{"id": B.LENS, "values": values}]}))
+            return B.check(d)
+
+    def test_a_good_file_passes_and_a_map_without_it_has_nothing_to_check(self):
+        self.assertEqual([lv for lv, _ in self.run_check()], ["PASS"])
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(B.check(d), [])
+
+    def test_failures(self):
+        def more_over_60(doc):  # in Spain and its province alike, so the sums still agree
+            for counts in (doc["spain"], doc["provinces"]["04"]):
+                counts["over_60"] = counts["over_limit"] + 1
+
+        cases = {
+            "Spain is not the sum": (lambda doc: doc["spain"].update(reporting=5), None, "not the sum"),
+            "over 60 above over 30": (more_over_60, None, "out of order"),
+            "a hex outside the range": (None, [500.0, None, None, None, None, None], "outside"),
+        }
+        for what, (change, values, message) in cases.items():
+            with self.subTest(what=what):
+                out = self.run_check(change, values)
+                self.assertTrue([m for lv, m in out if lv == "FAIL" and message in m], out)
+
+
+@unittest.skipUnless((ROOT / "sites/es/data/pmp.json").exists(), "Spain's site is not built")
+class Built(unittest.TestCase):
+    def test_the_published_counts(self):
+        doc = json.loads((ROOT / "sites/es/data/pmp.json").read_text())
+        spain = doc["spain"]
+        self.assertEqual((spain["reporting"], spain["no_operations"], spain["municipalities"] - spain["reporting"]),
+                         (6443, 56, 1689))
+        interim = ROOT / "data/interim/es/pmp_entidades_locales.json"
+        if interim.exists():
+            towns = json.loads(interim.read_text())["data"]["municipalities"].values()
+            self.assertEqual(sum(1 for m in towns if m["model"] == "cesion"), 106)
+        lens = next(l for l in json.loads((ROOT / "sites/es/data/lenses.json").read_text())["lenses"]
+                    if l["id"] == B.LENS)
+        self.assertEqual(lens["reference"], {"value": 30, "label": "plazo legal"})
 
 
 if __name__ == "__main__":
