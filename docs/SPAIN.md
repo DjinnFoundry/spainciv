@@ -147,6 +147,7 @@ The two monthly sources gain a month every month: `fetch sepe_paro --country es 
 | `osm_hospitales` | OpenStreetMap amenity=hospital, one cached Overpass query (`out center`), ten name keys | ODbL 1.0 (© colaboradores de OpenStreetMap) | Hospital lens: a catalogue hospital's position, when its name matches inside its municipality |
 | `cartociudad_salud` | IGN/CNIG CartoCiudad geocoder (`find`, `candidates`) and car router, 2,920 geocoder answers and 68,928 routes kept as trimmed JSON lines, the 52 route files one row in the Almanac (A74); its `fetch` reads the interims of `siane`, `cnh_hospitales`, `sanidad_urgencias` and `osm_hospitales` (A73). A first fetch takes about 45 minutes at 20 to 30 routes a second and resumes where it stopped | Free use for any legitimate purpose, commercial too; credit «CC BY 4.0 www.scne.es/productos.html#CartoCiudad» | Hospital and Urgent care lenses: minutes by car from each municipality's capital |
 | `osrm_contraste` | FOSSGIS OSRM server (routing.openstreetmap.de, car profile) over OpenStreetMap: 57 routes, a fixed sample of the CartoCiudad routes (10 per length band, plus Carmona's), cached as JSON lines; its `fetch` reads the `cartociudad_salud` interim (A73) | ODbL 1.0 (© OpenStreetMap contributors); routes from OSRM; at most one request a second | Hospital and Urgent care notes: how CartoCiudad's times compare (F69); no time on the map comes from it |
+| `wikidata_batallas` | Wikidata SPARQL: items whose P31 is in the battle (Q178561) or siege (Q188055) trees, with coordinates (P625) in a box around Spain (filtered on the server with `geof:longitude/latitude`), or without coordinates and with Spain as their country or their location's country (P17, P276); then, in batches of 200, their dates (P585, P580, P582 with rank, precision and calendar model) and their labels, types, every P625, P361 (part of) with its labels, sitelinks and es/en Wikipedia titles | CC0; Wikipedia only as link titles | Battles and sieges lens and its panel (`batallas.json`), a clue of the daily game (DECISIONS E265-E270, F110, F111) |
 | `aemet_avisos` | AEMET OpenData, archive of Meteoalerta warnings in CAP 1.2 (`avisos_cap/archivo`), every issuance from 18-06-2018 to 29-11-2026 in 1,544 two-day windows; the 1,544 tars are one row in the Almanac | AEMET Nota legal: reuse citing AEMET as the author, with the date of the last update, without suggesting AEMET endorses the map; the archive's `metadatos.json` is kept | Orange and red warnings lens (`avisos.json`): days with an orange or red warning in force, by zone and year (DECISIONS E240-E244, F100, F101) |
 
 Each source's exact files, URLs and checksums are in `sources.json` (the Almanac).
@@ -157,6 +158,20 @@ fetch time and sent only in the `api_key` header (DECISIONS A81). AEMET allows a
 whole archive takes some 4 to 7 hours; an interrupted fetch picks up where it stopped. Once every window is cached,
 `fetch`, `process` and `build` need neither the key nor the network: the archive is pinned to `END` in
 `pipeline/sources/es/aemet_avisos.py`, and moving it is that line plus a fetch with a key.
+
+### Battles and sieges
+
+`wikidata_batallas` asks Wikidata's endpoint 20 queries (three class trees, the box, two «located», seven pairs of
+batches) with the great people's pause of 10 s before each new one (`WikidataQueries`, A92); the box query takes about
+26 s of the endpoint's 60. A fetch takes some five minutes; the answers are cached, so `process` and `build` need no
+network. WDQS gives day-precision Julian dates converted to the proleptic Gregorian calendar; the source turns them back
+and `check` fails if Las Navas de Tolosa is not on 16 July 1212. On the download of 1 December 2026: 1,380 candidates,
+1,022 battles and sieges on 542 hexes from 228 BC to 1939 (607 battles, 327 sieges, 88 naval battles), the busiest
+decade the 1810s. Left out: 271 abroad, 11 in Gibraltar, 29 at sea far from the coast or nearer another country, 8
+whose only place is a country or a region, 7 with points more than 50 km apart, 20 without coordinates, 1 Wikidata
+error (`EXCLUDE`: the Muottental, 1799, with a point near Seville) and 11 without a usable date. Four sieges of
+Gibraltar stay on La Línea's hex: their Wikidata points are inside SIANE's outline of La Línea, at the frontier or just
+north of it.
 
 ## What's new
 

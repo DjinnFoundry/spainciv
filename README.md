@@ -68,6 +68,9 @@ lists the public data behind the map.
   June 2023, from RENAVE's definitive files (ISCIII), with Spain's line, the dates the surveillance rules changed and
   the provinces from highest to lowest; only what was notified, with no model
   ([#lens=covid_hosp](https://spainciv.djinnfoundry.com/#lens=covid_hosp&semana=2020-03-23)).
+- **Battles and sieges**: the battles, naval battles and sieges Wikidata places in today's Spain, from 228 BC to 1939,
+  counted per hex by decade, century or every age, with a dated list linked to Wikipedia; no sides, winners or
+  casualties ([#lens=batallas](https://spainciv.djinnfoundry.com/#lens=batallas&batallas_anio=1808)).
 - **Weather warnings**: the days each year on which AEMET had an orange or red warning in force for each of its 182
   warning zones, from June 2018, by phenomenon. A count of warnings issued, each zone with its own thresholds, not of
   weather that happened ([#lens=avisos](https://spainciv.djinnfoundry.com/#lens=avisos&fenomeno=lluvias)).
