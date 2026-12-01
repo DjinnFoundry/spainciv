@@ -1,9 +1,10 @@
 """The Unciv downloads and the "Jugar en Unciv" page of a country whose build made an Unciv map (unciv.json, written by
 pipeline/build/spain_unciv.py), as pipeline/site.py serves and packages them:
 
-* unciv/<Mod>.zip: the mod, one folder with jsons/ModOptions.json, jsons/TileResources.json (its own resources),
-  jsons/Nations.json (the autonomous communities and cities), jsons/Events.json and jsons/GlobalUniques.json (the fire
-  season, pipeline/build/spain_unciv_fire.py), jsons/translations/Spanish.properties (the Spanish of both),
+* unciv/<Mod>.zip: the mod, one folder with jsons/ModOptions.json, jsons/TileResources.json (its own resources and
+  the hidden stockpiles of its event chains), jsons/Nations.json (the autonomous communities and cities),
+  jsons/Events.json and jsons/GlobalUniques.json (the events of EVENT_FEATURES: the fire season and its aftermath,
+  pipeline/build/spain_unciv_fire.py), jsons/translations/Spanish.properties (the Spanish of all of them),
   maps/<map name>, Images/ (the resource's icon, each nation's flag in NationPortraits/ and each major nation's
   city-banner icon in NationIcons/) and the atlas of those images (game.atlas, game.png, Atlases.json), preview.png,
   README.md and LICENSE; Unciv's "Download mod from URL" takes it as is, and its contents are what the mod's GitHub
@@ -55,6 +56,9 @@ ATLAS = "game"  # the atlas Atlases.json lists: game.atlas and its page game.png
 ATLAS_COLUMNS = 10  # images per row of the atlas page
 TEXT_LANG = "en"  # the language of the mod's own texts: Unciv's, whose translations are keyed by the English
 UNCIV_LANGUAGES = {"es": "Spanish"}  # the other languages of the country → Unciv's name for its translation file
+# The modules that add events to the mod (pipeline/build/unciv_events.py says what each offers); a new feature with
+# events joins this tuple.
+EVENT_FEATURES = (fire,)
 
 LICENSE = """The map in maps/, the nations in jsons/ and the images in Images/ are published under the Creative Commons
 Attribution 4.0 International licence (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Credit: spainciv
@@ -107,10 +111,10 @@ def mod_entries(country: Country, doc: dict) -> dict[str, bytes]:
             images[NATION_ICON.format(name=n["name"])] = icon
     return {
         "jsons/ModOptions.json": json_bytes(options),
-        "jsons/TileResources.json": json_bytes(unciv.tile_resources_json()),
+        "jsons/TileResources.json": json_bytes(tile_resources_json()),
         "jsons/Nations.json": json_bytes([nation_json(summary, n) for n in summary["nations"]]),
-        "jsons/Events.json": json_bytes(fire.events_json(summary["fire_season"])),
-        "jsons/GlobalUniques.json": json_bytes(fire.global_uniques_json(summary["fire_season"])),
+        "jsons/Events.json": json_bytes(events_json(summary)),
+        "jsons/GlobalUniques.json": json_bytes(global_uniques_json(summary)),
         **{f"jsons/translations/{name}.properties": unciv.properties(translations(summary, lang)).encode("utf-8")
            for lang, name in UNCIV_LANGUAGES.items() if lang in country.langs},
         f"maps/{doc['map']['mapParameters']['name']}": unciv.encode(doc["map"]),
@@ -120,6 +124,23 @@ def mod_entries(country: Country, doc: dict) -> dict[str, bytes]:
         "README.md": readme(country, summary).encode("utf-8"),
         "LICENSE": LICENSE.encode("utf-8"),
     }
+
+
+def tile_resources_json() -> list[dict]:
+    """jsons/TileResources.json: the mod's resources and the hidden stockpiles of EVENT_FEATURES."""
+    return unciv.tile_resources_json() + [r for f in EVENT_FEATURES for r in f.resources()]
+
+
+def events_json(summary: dict) -> list[dict]:
+    """jsons/Events.json: the events of EVENT_FEATURES."""
+    return [e for f in EVENT_FEATURES for e in f.events(summary)]
+
+
+def global_uniques_json(summary: dict) -> dict:
+    """jsons/GlobalUniques.json: the hidden lines that start the events of EVENT_FEATURES, and their rules as
+    Civilopedia text."""
+    return {"name": "Global Uniques", "uniques": [u for f in EVENT_FEATURES for u in f.global_uniques(summary)],
+            "civilopediaText": [{"text": t} for f in EVENT_FEATURES for t in f.pedia(summary)]}
 
 
 def mod_zip(country: Country, doc: dict) -> bytes:
@@ -294,7 +315,8 @@ def translations(summary: dict, lang: str) -> dict[str, str]:
         if not n["city_state"]:
             source, target = nation_texts(summary, n, TEXT_LANG), nation_texts(summary, n, lang)
             out |= {source[k]: target[k] for k in ("leader", "unique_name", "intro") if source[k] != target[k]}
-    for text in summary["fire_season"]["texts"].values():  # the event's texts, keyed by Events.json's English
+    events = [t for f in EVENT_FEATURES for key in f.TEXT_KEYS for t in summary[key]["texts"].values()]
+    for text in events:  # the events' texts, keyed by Events.json's English
         source, target = text[TEXT_LANG], text[lang]
         if out.get(source, target) != target:
             raise ValueError(f"two translations of {source!r}")

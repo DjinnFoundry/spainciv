@@ -85,7 +85,7 @@ def weight_line(pct: int) -> str:
     return f"[+{pct}]% weight to this choice for AI decisions"
 
 
-def pay_choices(text: str, costs, extra_uniques=(), ai_weight: int = 0, conditions: str = "",
+def pay_choices(text: str, costs, extra_uniques=(), ai_weight: int = 0, conditions=(),
                 pedia: str | None = None) -> list[dict]:
     """One choice per era span of `costs` ((from era, before era, gold)): pay the gold, offered only in those eras,
     with more gold than it costs (both scaled by game speed, so paying never leaves the treasury below zero) and while
@@ -95,7 +95,8 @@ def pay_choices(text: str, costs, extra_uniques=(), ai_weight: int = 0, conditio
     out = []
     for start, end, gold in costs:
         uniques = [f"Gain [-{gold}] [Gold] {SPEED}",
-                   f"Only available <when above [{gold}] [Gold]>{era_conditions(start, end)}{conditions} {SPEED}"]
+                   f"Only available <when above [{gold}] [Gold]>{era_conditions(start, end)}"
+                   f"{''.join(' ' + c for c in conditions)} {SPEED}"]
         if ai_weight:
             uniques.append(weight_line(ai_weight))
         choice = {"text": text, "uniques": [*uniques, *extra_uniques]}

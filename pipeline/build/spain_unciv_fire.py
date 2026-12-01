@@ -13,6 +13,14 @@ What is data and what is convention (DECISIONS E95):
   CHECK_TURNS turns with 1 - (1 - P)^CHECK_TURNS; brigades cost COSTS gold by era; letting it burn costs PENALTY_PCT %
   production for PENALTY_TURNS turns. Land outside Spain has no EFFIS data and counts with Spain's rates for its class.
 
+After the fire (DECISIONS E256): each fire choice makes AFTERMATH due the next turn, which offers replanting for
+timber, replanting to protect the soil (both REPLANT_COSTS gold by era, one planting pending at a time) or letting
+the land regrow; a planting brings FOREST REPLANT_TURNS turns later, timber for TIMBER_RETURN times its cost or
+PROTECTIVE_HAPPINESS happiness in every city for FOREST_TURNS turns. Data (aftermath): over the seasons both EFFIS and
+MITECO's planting statistics cover, the hectares planted against the hectares burnt and the timber share of the
+protective and productive planting; the AI picks each choice in those proportions (unciv_events.weights_for). It
+compares totals: the statistic does not say where the planting was. Costs, delays and rewards are conventions.
+
 Unciv 5.0.1 (core/src/com/unciv): the event fires from Global uniques with <upon turn start> (TurnManager.startTurn);
 <with [N]% chance> takes an integer, so the chance comes in bands of the countable expression, one Global unique per
 percent (bands); <every [N] turns> is turns % N == 0 (Conditionals.kt); "is between" includes both ends.
@@ -40,6 +48,17 @@ CLASSES = ("Mountain", "Hill", "Land")  # Unciv's tile filters: Mountain base te
 # (from era, before era, gold) of the brigades, all three times the game speed's gold cost modifier (Speeds.json).
 COSTS = ((None, "Medieval era", 60), ("Medieval era", "Industrial era", 150), ("Industrial era", None, 400))
 AI_PAY_WEIGHT_PCT = 100  # AI civs pick paying twice as often as letting it burn, when they can pay
+AFTERMATH, FOREST = "After the fire", "The replanted forest"  # the follow-up events
+# The chain's state, hidden stockpiles (unciv_events): the turn AFTERMATH is due, the turn FOREST is due and what the
+# pending planting is for (KINDS).
+AFTERMATH_DUE, REPLANT_DUE, REPLANT_KIND = "Fire aftermath due", "Replanting due", "Replanting kind"
+KINDS = {"productive": 1, "protective": 2}
+REPLANT_TURNS = 20  # convention: turns until a planting is a forest
+REPLANT_COSTS = tuple((start, end, gold // 2) for start, end, gold in COSTS)  # convention: half the brigades
+TIMBER_RETURN = 2  # convention: the timber sells for twice what planting costs in the current era
+PROTECTIVE_HAPPINESS = 1  # convention: happiness in every city from a protective forest
+FOREST_TURNS = REPLANT_TURNS  # convention: and for as many turns as it took to grow
+WEIGHT_TOLERANCE = 0.01  # check: the AI's odds reproduce the data's shares within 1 point
 # Empires to show the chance with, tiles by class: a new city on flat land, a small and a middling empire.
 EXAMPLES = ({"Land": 7, "Hill": 0, "Mountain": 0}, {"Land": 24, "Hill": 6, "Mountain": 2},
             {"Land": 100, "Hill": 22, "Mountain": 8})
@@ -154,23 +173,152 @@ def global_uniques_json(summary: dict) -> dict:
 
 
 def events_json(summary: dict) -> list[dict]:
-    """jsons/Events.json: the fire season, with one brigades choice per era span and letting it burn.
+    """jsons/Events.json's fire season, with one brigades choice per era span and letting it burn; either makes
+    AFTERMATH due the next turn.
 
     A choice is offered only while its conditions hold, so a civilization with too little gold only sees "let it
     burn". The gold bound is the cost itself, both times the game speed (Conditionals.checkResourceOrStatAmount and
     OneTimeGainStat use the same gold cost modifier): "more than cost" never lets the treasury go below zero."""
     texts = {k: t["en"] for k, t in summary["texts"].items()}
-    pay = ev.pay_choices(texts["pay"], COSTS, ai_weight=AI_PAY_WEIGHT_PCT)
-    burn = {"text": texts["burn"], "uniques": [f"[{PENALTY_PCT}]% [Production] [in all cities] <for [{PENALTY_TURNS}] turns>"]}
+    after = ev.due_in(AFTERMATH_DUE, 1)
+    pay = ev.pay_choices(texts["pay"], COSTS, extra_uniques=(after,), ai_weight=AI_PAY_WEIGHT_PCT)
+    burn = {"text": texts["burn"], "uniques": [f"[{PENALTY_PCT}]% [Production] [in all cities] <for [{PENALTY_TURNS}] turns>",
+                                               after]}
     return [{"name": EVENT, "presentation": "Alert", "text": texts["event"], "choices": [*pay, burn]}]
 
 
+# --- after the fire -----------------------------------------------------------------------------------------------------
+
+
+def aftermath(effis: dict, repoblaciones: dict) -> dict:
+    """unciv.json's summary.fire_aftermath from EFFIS's fires (load_interim("effis_incendios")) and MITECO's planting
+    (load_interim("miteco_repoblaciones")), over the years both cover."""
+    burnt = Counter()
+    for f in effis["fires"]:
+        burnt[f["year"]] += f["area_ha"]
+    first, last = effis["years"]
+    planted = repoblaciones["years"]
+    years = [y for y in range(first, last + 1) if str(y) in planted]
+    if not years or years != list(range(years[0], years[-1] + 1)):
+        raise RuntimeError(f"EFFIS {first}-{last} and MITECO {sorted(planted)} share no run of years")
+    rows = [{"year": y, "burnt_ha": round(burnt[y]), **{k: planted[str(y)][k] for k in
+            ("total_ha", "protective_ha", "productive_ha", "farmland_ha")}, "unreported": planted[str(y)]["unreported"]}
+            for y in years]
+    if any(r["total_ha"] is None or r["protective_ha"] is None or r["productive_ha"] is None for r in rows):
+        raise RuntimeError("MITECO: a year without a total")
+    total = lambda k: sum(r[k] or 0 for r in rows)
+    burnt_ha, replanted = total("burnt_ha"), total("total_ha")
+    protective, productive = total("protective_ha"), total("productive_ha")
+    share, timber = replanted / burnt_ha, productive / (productive + protective)
+    odds = {"natural": 1 - share, "productive": share * timber, "protective": share * (1 - timber)}
+    n = len(years)
+    numbers = {"seasons": str(n), "burnt": str(round(burnt_ha / n)), "planted": str(round(replanted / n)),
+               "per100": str(round(100 * share)), "timber": str(round(100 * timber)), "turns": str(REPLANT_TURNS)}
+    return {
+        "years": [years[0], years[-1]], "burnt_ha": round(burnt_ha), "replanted_ha": round(replanted),
+        "protective_ha": round(protective), "productive_ha": round(productive), "farmland_ha": round(total("farmland_ha")),
+        "per_season_burnt": round(burnt_ha / n), "per_year_replanted": round(replanted / n),
+        "share_replanted": round(share, 3), "share_productive": round(timber, 3),
+        "odds": {k: round(v, 4) for k, v in odds.items()}, "ai_weights": ev.weights_for(odds), "by_year": rows,
+        "texts": {key: text.format(**numbers) for key, text in AFTERMATH_TEXTS.items()},
+    }
+
+
+AFTERMATH_TEXTS = {
+    "name": tr("Después del incendio", AFTERMATH),
+    "event": tr("El fuego se ha apagado y hay que decidir qué hacer con el monte quemado. En las {seasons} temporadas "
+                "que cubren a la vez el EFFIS y la estadística forestal del Ministerio ardieron unas {burnt} ha por "
+                "temporada, y las comunidades autónomas declararon unas {planted} ha repobladas al año: {per100} por "
+                "cada 100 quemadas. Es una comparación de totales, no lo que se repobló en lo quemado. De la "
+                "repoblación protectora y productora, el {timber} % fue para madera.",
+                "The fire is out and the burnt land needs a decision. In the {seasons} seasons that both EFFIS and the "
+                "Ministry's forest statistics cover, about {burnt} ha burnt a season and the autonomous communities "
+                "reported about {planted} ha planted a year: {per100} for every 100 burnt. That compares totals; it "
+                "is not what was planted on burnt land. Of the protective and productive planting, {timber}% was for "
+                "timber."),
+    "productive": tr("Repoblar para madera", "Replant for timber"),
+    "protective": tr("Repoblar para proteger el suelo", "Replant to protect the soil"),
+    "natural": tr("Dejar que se regenere solo", "Let it regrow on its own"),
+    "ready": tr("El monte estará listo en {turns} turnos.", "The forest will be ready in {turns} turns."),
+    "forest_name": tr("El monte repoblado", FOREST),
+    "forest_event": tr("El monte que repoblaste hace {turns} turnos ya ha crecido.",
+                       "The forest you planted {turns} turns ago has grown."),
+    "cut": tr("Cortar la madera", "Cut the timber"),
+    "enjoy": tr("Disfrutar del bosque", "Enjoy the forest"),
+    "pedia": tr("Después del incendio: el turno siguiente a un gran incendio puedes repoblar para madera o para "
+                "proteger el suelo, o dejar que el monte se regenere solo; lo repoblado crece en {turns} turnos. La IA "
+                "elige cada opción en la proporción de los datos: la superficie repoblada frente a la quemada y la "
+                "parte que fue para madera.",
+                "After the fire: the turn after a great fire you can replant for timber or to protect the soil, or let "
+                "the land regrow on its own; a planting grows in {turns} turns. The AI picks each option in the "
+                "proportion of the data: the area planted against the area burnt, and the share planted for timber."),
+}
+
+
+def aftermath_events_json(a: dict) -> list[dict]:
+    """jsons/Events.json's AFTERMATH and FOREST, from unciv.json's summary.fire_aftermath.
+
+    AFTERMATH: two plantings, each one choice per era span (unciv_events.pay_choices) offered only while no planting
+    is pending, and letting the land regrow, always offered; every choice clears AFTERMATH_DUE. FOREST offers only its
+    first available choice: the timber (a productive planting, in the current era's span) or else the forest's
+    happiness; both clear the planting."""
+    t, w = {k: v["en"] for k, v in a["texts"].items()}, a["ai_weights"]
+    clear = ev.set_line(AFTERMATH_DUE, 0)
+
+    def plant(kind: str) -> list[dict]:
+        return ev.pay_choices(t[kind], REPLANT_COSTS, ai_weight=w[kind], conditions=(ev.equal(REPLANT_DUE, 0),),
+                              extra_uniques=(ev.due_in(REPLANT_DUE, REPLANT_TURNS), ev.set_line(REPLANT_KIND, KINDS[kind]),
+                                             clear), pedia=t["ready"])
+
+    natural = {"text": t["natural"], "uniques": [*([ev.weight_line(w["natural"])] if w["natural"] else []), clear]}
+    cleared = (ev.set_line(REPLANT_DUE, 0), ev.set_line(REPLANT_KIND, 0))
+    cut = [{"text": t["cut"], "uniques": [f"Gain [{TIMBER_RETURN * gold}] [Gold] {ev.SPEED}",
+                                          f"Only available {ev.equal(REPLANT_KIND, KINDS['productive'])}"
+                                          f"{ev.era_conditions(start, end)}", *cleared]}
+           for start, end, gold in REPLANT_COSTS]
+    enjoy = {"text": t["enjoy"], "uniques": [f"[+{PROTECTIVE_HAPPINESS} Happiness] [in all cities] <for [{FOREST_TURNS}] turns>",
+                                             *cleared]}
+    return [{"name": AFTERMATH, "presentation": "Alert", "text": t["event"],
+             "choices": [*plant("productive"), *plant("protective"), natural]},
+            {"name": FOREST, "presentation": "Alert", "text": t["forest_event"], "uniques": [ev.FIRST_CHOICE],
+             "choices": [*cut, enjoy]}]
+
+
+# --- the feature, as pipeline/play.py's EVENT_FEATURES reads it (unciv_events) ------------------------------------------
+
+TEXT_KEYS = ("fire_season", "fire_aftermath")
+
+
+def events(summary: dict) -> list[dict]:
+    return events_json(summary["fire_season"]) + aftermath_events_json(summary["fire_aftermath"])
+
+
+def global_uniques(summary: dict) -> list[str]:
+    return [*global_uniques_json(summary["fire_season"])["uniques"], ev.due_trigger(AFTERMATH, AFTERMATH_DUE),
+            ev.due_trigger(FOREST, REPLANT_DUE)]
+
+
+def pedia(summary: dict) -> list[str]:
+    return [summary[k]["texts"]["pedia"]["en"] for k in TEXT_KEYS]
+
+
+def resources() -> list[dict]:
+    return [ev.hidden_stockpile(r) for r in (AFTERMATH_DUE, REPLANT_DUE, REPLANT_KIND)]
+
+
+
 def check(web_dir) -> list[tuple[str, str]]:
-    """unciv.json's fire season: the class weights over Spain add up to UNIT within 1 %. Nothing without an Unciv map."""
+    """unciv.json's fire season: the class weights over Spain add up to UNIT within 1 %; its aftermath: the AI's odds
+    reproduce the data's shares within WEIGHT_TOLERANCE, and the communities without a planting figure are listed.
+    Nothing without an Unciv map."""
     path = Path(web_dir) / "unciv.json"
     if not path.exists():
         return []
-    fire = json.loads(path.read_text())["summary"].get("fire_season")
+    summary = json.loads(path.read_text())["summary"]
+    return season_check(summary.get("fire_season")) + aftermath_check(summary.get("fire_aftermath"))
+
+
+def season_check(fire: dict | None) -> list[tuple[str, str]]:
     if fire is None:
         return [("FAIL", "unciv.json: no summary.fire_season")]
     total = sum(c["weight"] * c["tiles"] for c in fire["classes"])
@@ -181,3 +329,21 @@ def check(web_dir) -> list[tuple[str, str]]:
     return [("PASS", f"unciv.json fire season: {fire['great_fires']} fires of {fire['threshold_ha']} ha or more, "
                      f"{fire['fires_per_season']} a season on Spanish tiles ({off:.1%} off them); weights {w} "
                      f"(Spain {total}); {len(bands())} chance bands")]
+
+
+def aftermath_check(a: dict | None) -> list[tuple[str, str]]:
+    if a is None:
+        return [("FAIL", "unciv.json: no summary.fire_aftermath")]
+    got = ev.ai_probabilities(a["ai_weights"])
+    off = {k: round(got[k] - p, 4) for k, p in a["odds"].items() if abs(got[k] - p) > WEIGHT_TOLERANCE}
+    if off:
+        return [("FAIL", f"unciv.json fire aftermath: the AI weights {a['ai_weights']} miss the data's odds by {off}")]
+    first, last = a["years"]
+    out = [("PASS", f"unciv.json fire aftermath {first}-{last}: {a['replanted_ha']} ha planted against "
+                    f"{a['burnt_ha']} ha burnt ({a['share_replanted']:.1%}), {a['share_productive']:.1%} of the "
+                    f"protective and productive planting for timber; AI weights {a['ai_weights']}")]
+    gaps = {r["year"]: r["unreported"] for r in a["by_year"] if r["unreported"]}
+    if gaps:
+        out.append(("NOTE", "unciv.json fire aftermath: communities without a planting figure: "
+                            + "; ".join(f"{y} {', '.join(c)}" for y, c in gaps.items())))
+    return out

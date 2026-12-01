@@ -57,7 +57,7 @@ from .spain_wonders import municipality_finder
 REQUIRES = ["world.json", "cities.json", "resources.json", "lenses.json", "_world", "calidad_diferenciada",
             "igme_minas", "siane", "natural_earth_es", "ine_censo_agrario", "ine_padron", "effis_incendios",
             "ine_censo_edad", "ine_esperanza_vida", "ine_censo_cultivos",
-            *spain_wellbeing.SOURCES]
+            *spain_wellbeing.SOURCES, "miteco_repoblaciones"]
 PRODUCES = ["unciv.json"]
 COUNTRIES = ("es",)
 
@@ -628,6 +628,7 @@ def build() -> None:
         "nations": nation_list, "padron_year": padron_year(padron), "longevity": longest,
         "wellbeing": happiest,
         "fire_season": fire.season(load_interim("effis_incendios"), tiles, fine, proj),
+        "fire_aftermath": fire.aftermath(load_interim("effis_incendios"), load_interim("miteco_repoblaciones")),
     }
     write_web("unciv.json", {"summary": summary, "map": doc,
                              "bare": {k: bare[k] for k in ("startingLocations", "description")}})

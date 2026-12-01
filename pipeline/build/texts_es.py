@@ -850,6 +850,17 @@ SOURCES = {
         "cuenta todos los incendios, también los pequeños, pero no tiene descarga por municipio.",
         "used_for": ["Lente de incendios", "Temporada de incendios en Unciv", "Novedades"],
     },
+    "miteco_repoblaciones": {
+        "title": "Estadística anual de proyectos y actuaciones forestales: repoblaciones, tablas resumen 2005-2022 "
+        "(Ministerio para la Transición Ecológica y el Reto Demográfico)",
+        "publisher": "Ministerio para la Transición Ecológica y el Reto Demográfico (MITECO)",
+        "license": "Información del sector público, reutilizable citando la fuente y conservando su fecha de "
+        "actualización (Ley 37/2007; aviso legal del MITECO)",
+        "description": "Las hectáreas repobladas cada año por comunidad autónoma, como las comunidades las comunican al "
+        "Ministerio: repoblación protectora y productora, forestación de tierras agrícolas, el total y la reposición "
+        "de marras. Una comunidad sin cifra un año queda anotada así; nunca se rellena.",
+        "used_for": ["Temporada de incendios en Unciv"],
+    },
     "balance_criminalidad": {
         "title": "Balance de Criminalidad, cuarto trimestre (enero a diciembre): infracciones penales conocidas por "
         "tipo, de provincias, islas y municipios de más de 20.000 habitantes",

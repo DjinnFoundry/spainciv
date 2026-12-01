@@ -668,10 +668,9 @@ class ModAndPageTest(unittest.TestCase):
         read = lambda p: z.read(f"{self.folder}/{p}")
         options = json.loads(read("jsons/ModOptions.json"))
         self.assertEqual((options["isBaseRuleset"], options["topics"]), (False, ["unciv-mod-maps"]))
-        self.assertEqual(json.loads(read("jsons/TileResources.json")), unciv.tile_resources_json())
-        fire_season = self.doc["summary"]["fire_season"]
-        self.assertEqual(json.loads(read("jsons/Events.json")), fire.events_json(fire_season))
-        self.assertEqual(json.loads(read("jsons/GlobalUniques.json")), fire.global_uniques_json(fire_season))
+        self.assertEqual(json.loads(read("jsons/TileResources.json")), play.tile_resources_json())
+        self.assertEqual(json.loads(read("jsons/Events.json")), play.events_json(self.doc["summary"]))
+        self.assertEqual(json.loads(read("jsons/GlobalUniques.json")), play.global_uniques_json(self.doc["summary"]))
         self.assertEqual(read("jsons/translations/Spanish.properties").decode("utf-8"),
                          unciv.properties(play.translations(self.doc["summary"], "es")))
         self.assertEqual(read("Atlases.json").strip(), b"[game]")
@@ -910,7 +909,8 @@ class FireSeasonTest(unittest.TestCase):
             self.assertIn("<(modified by game speed)>", only)
         burn = event["choices"][-1]
         self.assertEqual(fire.PENALTY_TURNS, fire.CHECK_TURNS)
-        self.assertEqual(burn["uniques"], [f"[{fire.PENALTY_PCT}]% [Production] [in all cities] <for [{fire.CHECK_TURNS}] turns>"])
+        self.assertEqual(burn["uniques"], [f"[{fire.PENALTY_PCT}]% [Production] [in all cities] <for [{fire.CHECK_TURNS}] turns>",
+                                           unciv_events.due_in(fire.AFTERMATH_DUE, 1)])
         self.assertEqual(unciv_events.costs_by_era(fire.COSTS)["Ancient era"], fire.COSTS[0][2])
 
     def test_every_game_text_has_its_spanish_and_unciv_reads_it_back(self):

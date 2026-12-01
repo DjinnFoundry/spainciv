@@ -3,6 +3,8 @@ the promotions of the fiestas lists (pipeline/sources/es/fiestas.py), the event 
 the fire's aftermath (pipeline/build/spain_unciv_fire.py), the fiestas ladder (pipeline/build/spain_unciv_fiestas.py)
 and what the mod, the page and the README make of them (pipeline/play.py)."""
 
+import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -91,6 +93,81 @@ class EventHelpersTest(unittest.TestCase):
                          "Triggers a [E] event <upon turn start> <for [Major] Civilizations> "
                          "<when number of [X due] is more than [0]> <when number of [turns] is more than [[X due] - 1]> "
                          "<hidden from users>")
+
+
+def planted(total, protective, productive, unreported=()):
+    return {"total_ha": total, "protective_ha": protective, "productive_ha": productive, "farmland_ha": None,
+            "replacement_ha": None, "unreported": list(unreported), "notes": []}
+
+
+class AftermathTest(unittest.TestCase):
+    """spain_unciv_fire.aftermath: planting against burning over the years both sources cover."""
+
+    def setUp(self):
+        fires = [{"year": 2015, "area_ha": 900.0}, {"year": 2016, "area_ha": 600.0}, {"year": 2016, "area_ha": 400.0},
+                 {"year": 2017, "area_ha": 1000.0}, {"year": 2018, "area_ha": 5000.0}]
+        self.effis = {"years": [2015, 2018], "fires": fires}
+        # MITECO 2016-2017 only: 2015 and 2018 burnt land counts for nothing.
+        self.mit = {"years": {"2014": planted(1, 1, 0), "2016": planted(150, 30, 60, ["Aragón"]),
+                              "2017": planted(50, 10, 20)}}
+
+    def test_ratios_over_the_overlap(self):
+        a = fire.aftermath(self.effis, self.mit)
+        self.assertEqual((a["years"], a["burnt_ha"], a["replanted_ha"]), ([2016, 2017], 2000, 200))
+        self.assertEqual((a["per_season_burnt"], a["per_year_replanted"], a["share_replanted"], a["share_productive"]),
+                         (1000, 100, 0.1, 0.667))
+        self.assertEqual([r["unreported"] for r in a["by_year"]], [["Aragón"], []])
+        self.assertIn("about 1000 ha burnt a season", a["texts"]["event"]["en"])
+        self.assertIn("about 100 ha planted a year: 10 for every 100 burnt", a["texts"]["event"]["en"])
+        self.assertIn("10 por cada 100", a["texts"]["event"]["es"])
+
+    def test_the_ai_weights_reproduce_the_shares(self):
+        a = fire.aftermath(self.effis, self.mit)
+        w = a["ai_weights"]
+        self.assertEqual(min(w.values()), 0)
+        weight = {k: 1 + pct / 100 for k, pct in w.items()}  # Unciv: weight × (1 + pct / 100)
+        for k, p in {"natural": 0.9, "productive": 0.1 * 2 / 3, "protective": 0.1 / 3}.items():
+            self.assertAlmostEqual(weight[k] / sum(weight.values()), p, delta=0.005)
+
+    def test_no_overlap_fails(self):
+        with self.assertRaisesRegex(RuntimeError, "share no run"):
+            fire.aftermath({"years": [2023, 2025], "fires": []}, self.mit)
+
+    def test_check(self):
+        a = fire.aftermath(self.effis, self.mit)
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(fire.check(tmp), [])
+            path = Path(tmp) / "unciv.json"
+            season = {"classes": [{"class": "Land", "tiles": 10, "weight": 10_000}], "unit": fire.UNIT, "great_fires": 3,
+                      "threshold_ha": 500, "fires_per_season": 1.0, "on_spanish_tiles": 2.9}
+            path.write_text(json.dumps({"summary": {"fire_season": season, "fire_aftermath": a}}))
+            levels = [level for level, _ in fire.check(tmp)]
+            self.assertEqual(levels, ["PASS", "PASS", "NOTE"])
+            self.assertIn("2016 Aragón", fire.check(tmp)[2][1])
+            path.write_text(json.dumps({"summary": {"fire_season": season,
+                                                    "fire_aftermath": {**a, "ai_weights": {**a["ai_weights"], "natural": 0}}}}))
+            self.assertEqual(fire.check(tmp)[1][0], "FAIL")
+            path.write_text(json.dumps({"summary": {"fire_season": season}}))
+            self.assertEqual(fire.check(tmp)[1][0], "FAIL")
+
+    def test_events(self):
+        a = fire.aftermath(self.effis, self.mit)
+        after, forest = fire.aftermath_events_json(a)
+        plantings = [c for c in after["choices"] if c["text"] != a["texts"]["natural"]["en"]]
+        self.assertEqual(len(plantings), 2 * len(fire.REPLANT_COSTS))
+        for c in plantings:  # one planting pending at a time; the forest is due REPLANT_TURNS later
+            self.assertIn(ev.equal(fire.REPLANT_DUE, 0), next(u for u in c["uniques"] if u.startswith("Only available")))
+            self.assertIn(ev.due_in(fire.REPLANT_DUE, fire.REPLANT_TURNS), c["uniques"])
+            self.assertEqual(c["civilopediaText"], [{"text": f"The forest will be ready in {fire.REPLANT_TURNS} turns."}])
+        natural = after["choices"][-1]
+        self.assertEqual(natural["text"], "Let it regrow on its own")
+        self.assertFalse([u for u in natural["uniques"] if u.startswith("Only available")])
+        self.assertEqual(forest["uniques"], [ev.FIRST_CHOICE])
+        cut, enjoy = forest["choices"][0], forest["choices"][-1]
+        self.assertIn(f"Gain [{fire.TIMBER_RETURN * fire.REPLANT_COSTS[0][2]}] [Gold] <(modified by game speed)>", cut["uniques"])
+        self.assertIn(f"[+{fire.PROTECTIVE_HAPPINESS} Happiness] [in all cities] <for [{fire.FOREST_TURNS}] turns>",
+                      enjoy["uniques"])
+        self.assertEqual(fire.REPLANT_COSTS, tuple((s, e, g // 2) for s, e, g in fire.COSTS))
 
 
 class RepoblacionesTest(unittest.TestCase):
