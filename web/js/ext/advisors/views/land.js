@@ -99,7 +99,6 @@ export function mount(ctx) {
 
   // --- crops (only where there is a crops lens: Spain) -----------------------------------------------------------
   const crops = cropsSection(ctx, () => pinned && pin(null));
-  mountZoning(ctx); // Spain's town-plan land classes, where clasificacion_suelo.json exists
 
   // --- per state ------------------------------------------------------------------------------------------------
   const sBody = section(el, { title: t("adv.land.states.title"), note: t("adv.land.states.note") });
@@ -156,6 +155,7 @@ export function mount(ctx) {
     });
   }
   drawShape();
+  mountZoning(ctx); // Spain's town-plan land classes, where clasificacion_suelo.json exists
 
   // --- who works the land ---------------------------------------------------------------------------------------
   const food = app.data.nation.yields?.find((y) => y.key === "food");
