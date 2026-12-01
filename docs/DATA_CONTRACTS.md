@@ -1637,9 +1637,9 @@ The interim `aemet_avisos.json` (`pipeline/sources/es/aemet_avisos.py`): `{"firs
 `pipeline/build/spain_incendios_dia.py`; read by the wildfires day-by-day lens (`web/js/ext/incendios`) the first time it
 opens: `{"version": 1, "vintage": Text, "sources": ["nasa_firms_viirs", "effis_incendios"], "min_ha": 10000,
 "window_days": 1, "domain": [1, D], "satellites": {"N": "Suomi NPP", "N20": "NOAA-20"}, "rules": {"point",
-"perimeter", "window", "days", "passes", "select", "merge", "credit": Text}, "retrieved": "YYYY-MM-DD", "fires": [{"id":
+"perimeter", "window", "end", "days", "passes", "select", "merge", "credit": Text}, "retrieved": "YYYY-MM-DD", "fires": [{"id":
 "203513", "name": "Ferreras de Arriba (Zamora)", "commune", "province", "area_ha": int, "effis_start": "YYYY-MM-DD",
-"effis_end": "YYYY-MM-DD", "tz": "Europe/Madrid" | "Atlantic/Canary", "bbox": [x0, y0, x1, y1], "rings": [[x, y, x, y,
+"effis_end": "YYYY-MM-DD", "effis_end_days"?: int, "tz": "Europe/Madrid" | "Atlantic/Canary", "bbox": [x0, y0, x1, y1], "rings": [[x, y, x, y,
 …]], "days": ["2022-06-16", …], "passes": [{"day": index, "time": "HH:MM" local, "sat": "N" | "N20", "n": int, "frp": MW
 with 1 decimal}], "x": [int], "y": [int], "cells": [[cell, first day index, count]]}], "unseen": [{"id", "name",
 "area_ha", "year"}], "hidden_by_inset": int}`. `fires` are the EFFIS perimeters of `min_ha` or more with at least one
@@ -1650,11 +1650,12 @@ type-0 FIRMS points whose pixel centre lies inside its perimeter and whose local
 sorted by pass with no pass column. `frp` is summed within a pass only. `bbox` and `rings` (the perimeter, flattened,
 vertices closer than 0.1 km dropped) are in map km with 1 decimal. `cells` are the land hexes with a point: the day
 (index) the satellite first saw fire there and the points over the whole fire. `domain` is [1, the longest fire's day
-count] (at least 2). Points the Canary inset box hides are dropped and counted in `hidden_by_inset`. The overlay
+count] (at least 2). Points the Canary inset box hides are dropped and counted in `hidden_by_inset`. `effis_end_days` is there only when
+EFFIS's end is its start plus that many whole days to the minute (F115): the panel then shows no end. The overlay
 `incendios_dia.en.json` holds the English vintage and rules. `check(web_dir)` fails when the fire count is outside
 10-60, a fire has no points or its passes do not add up to its points, a detection is in two fires, a FIRMS file of the
 interim is near-real-time, the domain is not [1, D], fire 203513 has fewer than 1,000 points or its busiest day is not
-2022-06-17, or the English overlay is missing; NOTEs list unseen fires, hidden points and a file over 2 MB.
+2022-06-17, or the English overlay is missing; NOTEs list EFFIS ends of start plus whole days, unseen fires, hidden points and a file over 2 MB.
 
 The interim `nasa_firms_viirs.json` (`pipeline/sources/es/firms.py`): `{"satellites": {"N", "N20"}, "versions": {file:
 [version]}, "lon": [5 decimals], "lat": [5 decimals], "t": ["YYYY-MM-DDTHH:MM" UTC], "sat": ["N" | "N20"], "frp": [MW],

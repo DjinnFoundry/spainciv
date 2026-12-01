@@ -853,8 +853,9 @@ SOURCES = {
     "nasa_firms_viirs": {
         "title": "Focos activos de NASA FIRMS, VIIRS 375 m (Suomi NPP y NOAA-20), España, 2016-2025",
         "publisher": "NASA: Fire Information for Resource Management System (FIRMS), Earth Science Data and Information "
-        "System (ESDIS); producto de fuego activo VIIRS VNP14IMG v002 (doi:10.5067/VIIRS/VNP14IMG.002), algoritmo de "
-        "Schroeder et al. 2014 (doi:10.1016/j.rse.2013.12.008)",
+        "System (ESDIS); productos de fuego activo VIIRS VNP14IMG v002 (Suomi NPP, doi:10.5067/VIIRS/VNP14IMG.002) y "
+        "VJ114IMG v002 (NOAA-20, doi:10.5067/VIIRS/VJ114IMG.002), algoritmo de Schroeder "
+        "et al. 2014 (doi:10.1016/j.rse.2013.12.008)",
         "license": "Datos de la NASA de uso libre y abierto, sin garantías (https://www.earthdata.nasa.gov/data/tools/firms). "
         "We acknowledge the use of data and/or imagery from NASA's Fire Information for Resource Management System "
         "(FIRMS) (https://earthdata.nasa.gov/firms), part of NASA's Earth Science Data and Information System (ESDIS).",

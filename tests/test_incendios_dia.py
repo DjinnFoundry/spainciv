@@ -64,6 +64,12 @@ class DaysTest(unittest.TestCase):
         got = B.detections(effis("x", 20000), src, B.by_year(src))
         self.assertEqual(got[0][1].date(), date(2022, 6, 17))  # 01:30 in Madrid (CEST)
 
+    def test_local_new_year_is_utc_new_years_eve(self):
+        f = effis("ny", 20000, start="2023-01-01 10:00", end="2023-01-02 10:00")
+        src = firms((0.1, 40.1, "2022-12-31T23:30", "N", 1.0), (0.1, 40.1, "2023-01-03T23:30", "N", 1.0))
+        got = B.detections(f, src, B.by_year(src))
+        self.assertEqual([(i, t.date()) for i, t in got], [(0, date(2023, 1, 1))])  # 00:30 in Madrid (CET)
+
     def test_canary_time_zone_is_from_the_geometry(self):
         ring = [[-16.5, 28.3], [-16.3, 28.3], [-16.3, 28.5], [-16.5, 28.5], [-16.5, 28.3]]
         self.assertEqual(B.zone_of([ring]).key, "Atlantic/Canary")
@@ -90,6 +96,19 @@ class DaysTest(unittest.TestCase):
         fires, _, _ = run([effis("x", 20000)], src)
         self.assertEqual(fires[0]["days"], ["2022-06-17", "2022-06-18", "2022-06-19"])
         self.assertEqual([p["day"] for p in fires[0]["passes"]], [0, 2])
+
+
+class EffisEndTest(unittest.TestCase):
+    def test_an_end_of_start_plus_whole_days_is_flagged(self):
+        self.assertEqual(B.fixed_end(effis("t", 1, start="2022-07-17 21:23", end="2022-07-24 21:23")), 7)
+        self.assertIsNone(B.fixed_end(effis("t", 1, start="2022-07-17 21:23", end="2022-07-24 21:24")))
+        self.assertIsNone(B.fixed_end(effis("t", 1, start="2017-08-21 00:00", end="2017-08-26 00:00")))  # date only
+        src = firms((0.1, 40.1, "2022-07-18T12:00", "N", 1.0))
+        fires, _, _ = run([effis("t", 20000, start="2022-07-17 21:23", end="2022-07-24 21:23"), effis("u", 15000,
+                          rings=[[[5, 45], [5.1, 45], [5.1, 45.1], [5, 45]]])], src)
+        self.assertEqual(fires[0]["effis_end_days"], 7)
+        fires, _, _ = run([effis("x", 20000)], firms((0.1, 40.1, "2022-06-17T12:00", "N", 1.0)))
+        self.assertNotIn("effis_end_days", fires[0])
 
 
 class PassesTest(unittest.TestCase):

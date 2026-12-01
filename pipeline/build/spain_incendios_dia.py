@@ -10,6 +10,8 @@ web/js/ext/incendios (DECISIONS E275-E278, A94, F114-F115).
   for a perimeter south of CANARY_LAT (the geometry decides, since EFFIS writes the province as «Tenerife»).
 * **Passes**: one satellite's detections less than PASS_GAP_MIN minutes apart. A pass's points are stored together,
   in time order, so the browser takes the next `n` points for each pass.
+* **EFFIS's end** (F115): an end that is the start plus a whole number of days to the minute, with a start time other
+  than 00:00, is not shown as the fire's end (`effis_end_days` says how many days); the window still uses it.
 * **Days**: every local date from the first day with a detection to the last; day 1 is the first.
 * **Map**: points and rings in map km (the Canaries in their inset); a point the inset box hides is dropped and
   counted. Rings drop vertices closer than SIMPLIFY_KM. Each land hex with a point records the first day and the count.
@@ -94,6 +96,13 @@ def rules(retrieved: str) -> dict:
             "Every EFFIS perimeter of {first} to {last} of {ha} ha or more with at least one detection is listed; that "
             "threshold is our convention. The name is the municipality and province EFFIS gives.").format(
             first=str(YEARS[0]), last=str(YEARS[-1]), ha=MIN_HA),
+        "end": tr(
+            "En algunos incendios la fecha de fin del EFFIS es la de inicio más un número exacto de días, al minuto "
+            "(Tábara 2022: del 17-07 a las 21:23 al 24-07 a las 21:23). El EFFIS no explica esas fechas y no parecen el "
+            "fin observado, así que en esos incendios no se da fin; la ventana de focos sí la usa.",
+            "In some fires EFFIS's end date is the start plus an exact number of days, to the minute (Tábara 2022: "
+            "17-07 at 21:23 to 24-07 at 21:23). EFFIS does not explain those dates and they do not look like an "
+            "observed end, so those fires show no end; the window of detections still uses it."),
         "merge": tr(
             "Un perímetro del EFFIS puede juntar varios incendios que acabaron uniéndose; sus focos son entonces los "
             "de todos ellos.",
@@ -131,6 +140,15 @@ def window(f: dict) -> tuple[date, date]:
     return date.fromisoformat(f["start"][:10]) - d, date.fromisoformat(f["end"][:10]) + d
 
 
+def fixed_end(f: dict) -> int | None:
+    """The days of an EFFIS end that is the start plus a whole number of days to the minute (17-07 21:23 → 24-07
+    21:23), or None. A date-only start ("… 00:00", as in 2016-2017) cannot tell such an end from an observed one."""
+    a, b = datetime.fromisoformat(f["start"]), datetime.fromisoformat(f["end"])
+    if (a.hour, a.minute) == (0, 0) or b <= a or (b - a) % timedelta(days=1):
+        return None
+    return (b - a).days
+
+
 def utc(t: str) -> datetime:
     return datetime.fromisoformat(t).replace(tzinfo=timezone.utc)
 
@@ -150,7 +168,8 @@ def detections(f: dict, firms: dict, years: dict[int, list[int]]) -> list[tuple[
     tz = zone_of(f["rings"])
     a, b = window(f)
     out = []
-    for y in range(a.year, b.year + 2):  # a UTC time can be a year ahead of the local one only by hours
+    # Local time is ahead of UTC, so local 1 January can be UTC 31 December of the year before.
+    for y in range(a.year - 1, b.year + 1):
         for i in years.get(y, []):
             lon, lat = firms["lon"][i], firms["lat"][i]
             if lon < lo0 or lon > lo1 or lat < la0 or lat > la1:
@@ -236,6 +255,7 @@ def fire_doc(f: dict, groups: list[list[tuple[int, datetime]]], firms: dict, pro
         "id": str(f["id"]), "name": fire_name(f), "commune": f.get("commune"), "province": f.get("province"),
         "area_ha": round(f["area_ha"]), "effis_start": f["start"][:10], "effis_end": f["end"][:10],
         "tz": tz.key, "bbox": [round(min(all_x), 1), round(min(all_y), 1), round(max(all_x), 1), round(max(all_y), 1)],
+        **({"effis_end_days": n} if (n := fixed_end(f)) else {}),
         "rings": rings, "days": days, "passes": pass_docs, "x": xs, "y": ys,
         "cells": [[c, k, n] for c, (k, n) in sorted(cells.items())],
     }, hidden
@@ -336,7 +356,7 @@ def problems(doc: dict, versions: dict | None) -> list[str]:
 
 def check(web_dir) -> list[tuple[str, str]]:
     """The fire count, every fire with points, no detection in two fires, no near-real-time file, the anchor fire,
-    the domain, the English overlay. NOTEs for unseen fires, points under the inset and a file over BIG_BYTES."""
+    the domain, the English overlay. NOTEs for EFFIS ends that are the start plus whole days, unseen fires, points under the inset and a file over BIG_BYTES."""
     web_dir = Path(web_dir)
     path = web_dir / FILE
     if not path.exists():
@@ -353,6 +373,9 @@ def check(web_dir) -> list[tuple[str, str]]:
     bad = problems(doc, versions)
     if not (web_dir / FILE.replace(".json", ".en.json")).exists():
         bad.append("no English overlay")
+    fixed = [f"{f['id']} {f['name']} (+{f['effis_end_days']} d)" for f in doc.get("fires", []) if f.get("effis_end_days")]
+    if fixed:
+        out.append(("NOTE", f"{FILE}: EFFIS end = start + whole days, not shown as the end: {', '.join(fixed)}"))
     for u in doc.get("unseen", []):
         out.append(("NOTE", f"{FILE}: EFFIS {u['id']} {u['name']} ({u['area_ha']} ha) has no VIIRS detection"))
     if doc.get("hidden_by_inset"):

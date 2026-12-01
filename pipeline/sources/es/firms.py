@@ -11,7 +11,7 @@ detection's centre fell inside a fire's perimeter (DECISIONS F114).
 Each row is one detection: the centre of a 375 m pixel in which the satellite saw an active fire as it passed, with
 the UTC date and time of the pass (``acq_date``, ``acq_time``), the satellite (``N`` Suomi NPP, ``N20`` NOAA-20), the
 fire radiative power (``frp``, MW), a confidence (``n``ominal, ``l``ow, ``h``igh) and ``type`` (0 presumed vegetation
-fire, 2 other static land source, 3 offshore). Only type 0 is kept. ``version`` "2" is the standard (science-quality)
+fire, 1 active volcano, 2 other static land source, 3 offshore). Only type 0 is kept. ``version`` "2" is the standard (science-quality)
 processing; a near-real-time file says "…NRT", and process() refuses it.
 
 FIRMS rewrites these files now and then (the 2025 Suomi NPP file was modified on 10-10-2026): the cached copy and its
@@ -33,8 +33,6 @@ BASE = "https://firms.modaps.eosdis.nasa.gov/data/country"
 NOAA20_FROM = 2018  # the first year with a NOAA-20 country file
 PAUSE_S = 1.0  # robots.txt: Crawl-delay: 1
 SATELLITES = {"N": "Suomi NPP", "N20": "NOAA-20"}
-MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
-          "December")
 VEGETATION = "0"  # type 0: presumed vegetation fire
 COLUMNS = ("lon", "lat", "t", "sat", "frp", "conf")
 ACKNOWLEDGEMENT = (
@@ -88,7 +86,7 @@ def vintage(manifest: dict, used: list[str]) -> str:
     """The years and the day the newest file was downloaded (FIRMS rewrites the files, so the day pins them)."""
     got = max((manifest[f]["retrieved"][:10] for f in used if f in manifest), default=None)
     when = date.fromisoformat(got) if got else None
-    day = f", retrieved {when.day} {MONTHS[when.month - 1]} {when.year}" if when else ""
+    day = f", retrieved {when.day} {when:%B %Y}" if when else ""
     return f"NASA FIRMS, VIIRS 375 m (Suomi NPP, NOAA-20), {YEARS[0]}-{YEARS[-1]}{day}"
 
 
@@ -97,8 +95,9 @@ class NasaFirmsViirs(Source):
         id="nasa_firms_viirs",
         title=f"NASA FIRMS active fires, VIIRS 375 m (Suomi NPP and NOAA-20), Spain, {YEARS[0]}-{YEARS[-1]}",
         publisher="NASA: Fire Information for Resource Management System (FIRMS), Earth Science Data and Information "
-        "System (ESDIS); VIIRS active fire product VNP14IMG v002 (doi:10.5067/VIIRS/VNP14IMG.002), algorithm by "
-        "Schroeder et al. 2014 (doi:10.1016/j.rse.2013.12.008)",
+        "System (ESDIS); VIIRS active fire products VNP14IMG v002 (Suomi NPP, doi:10.5067/VIIRS/VNP14IMG.002) and "
+        "VJ114IMG v002 (NOAA-20, doi:10.5067/VIIRS/VJ114IMG.002), algorithm by Schroeder "
+        "et al. 2014 (doi:10.1016/j.rse.2013.12.008)",
         homepage="https://firms.modaps.eosdis.nasa.gov/download/",
         license="NASA full and open sharing of data, provided as is (https://www.earthdata.nasa.gov/data/tools/firms). "
         + ACKNOWLEDGEMENT,
