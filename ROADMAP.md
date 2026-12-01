@@ -9,7 +9,7 @@ decisiones que salgan van a `DECISIONS.md`.
 
 ## Mecánicas de SimGrammar (integradas el 2026-11-30)
 
-Recuento con la regla de Yohei: 31 presentes y 6 parciales de 199. Las siete familias (Población, Información, Economía, Gobierno, Entorno, Logística y Recursos) están integradas; el detalle de cada mecánica está en `CHANGELOG.md`.
+Recuento con la regla de Yohei: 42 presentes y 6 parciales de 199 (29 el 2026-11-28 y 13 de estas familias). Las siete familias (Población, Información, Economía, Gobierno, Entorno, Logística y Recursos) están integradas; el detalle de cada mecánica está en `CHANGELOG.md`.
 
 ## Huecos conocidos
 
