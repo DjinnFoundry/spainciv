@@ -21,6 +21,8 @@ import { drawFort, drawWonder, drawPlaque, WONDER_MOTIFS, MOTIF_LABELS } from ".
 import { drawCitizen, citizenSVG, CITIZEN_KINDS, CITIZEN_ROWS } from "../js/render/art/people.js";
 import { createModel, SITE_RULES } from "../js/ext/layers/model.js";
 import { makeLayers } from "../js/ext/layers/layers.js";
+import { drawPipes, drawLngTerminal, drawInterconnection, siteSize } from "../js/render/art/pipes.js";
+import { prepare as preparePipes } from "../js/ext/tuberias/index.js";
 
 const R = 25; // km, as in world.json
 const TIERS = [8, 14, 28, 60]; // hex radius in css px: far, mid, near, close
@@ -559,6 +561,47 @@ function renderLayers() {
   }
 }
 
+function renderPipes() {
+  const sec = section("pipes", "Pipelines",
+    "The pipelines layer (<code>ext/tuberias</code> over <code>render/art/pipes.js</code>) on the synthetic landscape with " +
+    "made-up links: gas (amber) from the sea, dashed while submarine, and oil (dark brown) sharing part of its links, " +
+    "where it runs further out, on the side opposite the rail. Casings from R 14px, marker posts from R 30px. Then the " +
+    "LNG terminal and the international connection glyphs.");
+  const w = sceneWorld();
+  const cols = w.raw.grid.cols, row = 9, cell = (c) => row * cols + c;
+  const links = [];
+  for (let c = 2; c < 20; c++) links.push([cell(c), cell(c + 1), 0, null, c < 5 ? 1 : 0]);
+  for (let c = 10; c < 18; c++) links.push([cell(c), cell(c + 1), 1, null, 0]);
+  const g = w.grid;
+  const doc = { links, lines: [],
+    terminals: [{ id: "t", cell: cell(5), x: g.cx(cell(5)), y: g.cy(cell(5)) - 0.4 * R }],
+    interconnections: [{ id: "i", cell: cell(20), x: g.cx(cell(20)), y: g.cy(cell(20)) }] };
+  const net = preparePipes(w, doc);
+  const layers = [
+    { id: "pipes", z: 54, draw: (ctx, vp, ww, o) => drawPipes(ctx, net, vp, o) },
+    { id: "gnl", z: 64, draw(ctx, vp, ww, o) {
+      const size = siteSize(o.Rpx) / vp.s;
+      for (const it of net.sites) (it.site === "terminal" ? drawLngTerminal : drawInterconnection)(ctx, it.x, it.y, size);
+    } },
+  ];
+  const W = w.raw.width, H = w.raw.height;
+  for (const Rpx of [10, 20, 40]) {
+    const s = Rpx / R;
+    const crop = { x0: 0, y0: H * 0.45, x1: W * 0.85, y1: H * 0.72 };
+    const cssW = Math.ceil((crop.x1 - crop.x0) * s), cssH = Math.ceil((crop.y1 - crop.y0) * s);
+    const ctx = makeCanvas(tierBlock(sec, tierName(Rpx)), cssW, cssH);
+    drawStatic(ctx, { ...crop, s, dpr: DPR, cssW, cssH }, w, { lens: null, showResources: false, edgeFog: false, labels: false, layers });
+  }
+  const ctx = makeCanvas(tierBlock(sec, "Glyphs", "LNG terminal and connection at R 10, 20 and 40px"), 360, 70);
+  [10, 20, 40].forEach((Rpx, k) => {
+    const px = 60 + k * 120;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    drawLngTerminal(ctx, px - 22, 30, siteSize(Rpx));
+    drawInterconnection(ctx, px + 22, 30, siteSize(Rpx));
+    text(ctx, `R ${Rpx}px`, px, 62, { color: dimColor(), font: "10px -apple-system, system-ui, sans-serif" });
+  });
+}
+
 function renderSites() {
   const sec = section("sites", "Sites",
     "Every site glyph at the four zoom tiers, at the size the map uses (<code>ext/layers/model.js SITE_RULES</code>): " +
@@ -685,7 +728,7 @@ async function renderAll() {
   const main = document.getElementById("gallery");
   main.innerHTML = '<p class="muted" id="status">Rendering…</p>';
   const t0 = performance.now();
-  const steps = [renderTerrain, renderScene, renderCities, renderWater, renderLayers, renderSites, renderCitizens, renderIcons, renderBanners];
+  const steps = [renderTerrain, renderScene, renderCities, renderWater, renderLayers, renderPipes, renderSites, renderCitizens, renderIcons, renderBanners];
   for (const step of steps) {
     try {
       await step();

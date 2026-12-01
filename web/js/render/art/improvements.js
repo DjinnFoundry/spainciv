@@ -23,6 +23,7 @@
 //   MODE_STYLE                                          per FAF mode: colour, dash, marker kind, label
 //   routeArc(grid, cellA, cellB, bow) → arc               the trade-route arc geometry (for advisors drawing the same)
 //   drawTradeMarker(ctx, kind, x, y, sizePx)              the medallion marker (screen units)
+//   stamp(ctx, key, x, y, size, box, paint), inkStroke(g, upx, wPx, col)   the glyph sprite helpers (render/art/pipes.js)
 import { bucketPx, deviceScale, getSprite, drawSprite } from "./sprites.js";
 
 const H = Math.sqrt(3) / 2; // edge-midpoint distance in hex radii
@@ -237,7 +238,7 @@ export function drawRail(ctx, net, vp, o) {
 // --- shared sprite helpers -------------------------------------------------------------------------------------------
 
 /** Stamp a sprite of an art box (art units: 1 = half the glyph's size) at (x, y), sizeU user units across. */
-function stamp(ctx, key, x, y, size, box, paint) {
+export function stamp(ctx, key, x, y, size, box, paint) {
   const k = size / 2; // user units per art unit
   const upx = bucketPx(deviceScale(ctx) * k, { min: 3, max: 200 });
   const spr = getSprite(key, upx, box, paint);
@@ -253,7 +254,7 @@ function shadow(g, y = 0.78, rx = 0.9, ry = 0.22, a = 0.32) {
   g.fill();
 }
 
-function inkStroke(g, upx, wPx = 1.1, col = "rgba(28,20,10,.9)") {
+export function inkStroke(g, upx, wPx = 1.1, col = "rgba(28,20,10,.9)") {
   g.lineWidth = wPx / upx;
   g.strokeStyle = col;
   g.stroke();
