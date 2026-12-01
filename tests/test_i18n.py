@@ -349,10 +349,9 @@ class SpanishDataTest(unittest.TestCase):
     # Spanish words ("DE LA FUENTE", "MORAL") and some English ones.
     SURNAMES = {("apellidos.json", "top"), ("apellidos.json", "characteristic"), ("apellidos_espana.json", "rows"),
                 ("lenses.json", "distinctive")}
-    SKIP = FILE_CODES | PEOPLE | SIGLAS | SURNAMES  # (file, key) left out of the check
     # (file, key) whose values are industrial complexes as PRTR-España registers them ("TARRAGONA POWER", "THE PINK PIG").
     COMPANIES = {("chimeneas.json", "name")}
-    SKIP = FILE_CODES | PEOPLE | SIGLAS | COMPANIES  # (file, key) left out of the check
+    SKIP = FILE_CODES | PEOPLE | SIGLAS | SURNAMES | COMPANIES  # (file, key) left out of the check
     ENGLISH = set("""the of and with from for by is are was not this that its which who people residents workers jobs
         county counties state states share median average farm wind plant plants power station airport airports
         students visitors island islands short tons pounds lb million billion year years unknown phase landmark
