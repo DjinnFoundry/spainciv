@@ -49,6 +49,7 @@ from ..countries import active
 from ..sources.es.ine_people import ages_from
 from ..sources.es.provinces import COMMUNITY_OF
 from . import spain_flags, unciv
+from . import spain_unciv_fiestas as fiestas
 from . import spain_unciv_fire as fire
 from . import spain_unciv_wonders as wonders
 from .spain_livestock import comarca_cells, comarca_km2
@@ -60,7 +61,8 @@ from .spain_wonders import municipality_finder
 REQUIRES = ["world.json", "cities.json", "resources.json", "lenses.json", "_world", "calidad_diferenciada",
             "igme_minas", "siane", "natural_earth_es", "ine_censo_agrario", "ine_padron", "effis_incendios",
             "ine_censo_edad", "ine_esperanza_vida", "ine_censo_cultivos",
-            *spain_wellbeing.SOURCES, "wikidata_maravillas"]
+            *spain_wellbeing.SOURCES, "miteco_repoblaciones", "fiestas_interes_turistico", "fiestas_autonomicas",
+            "wikidata_maravillas"]
 PRODUCES = ["unciv.json"]
 COUNTRIES = ("es",)
 
@@ -631,6 +633,9 @@ def build() -> None:
         "nations": nation_list, "padron_year": padron_year(padron), "longevity": longest,
         "wellbeing": happiest,
         "fire_season": fire.season(load_interim("effis_incendios"), tiles, fine, proj),
+        "fire_aftermath": fire.aftermath(load_interim("effis_incendios"), load_interim("miteco_repoblaciones")),
+        "fiesta_chain": fiestas.chain(load_interim("fiestas_interes_turistico"), load_interim("fiestas_autonomicas"),
+                                      load_interim("siane")),
         "buildable_wonders": wonders.buildable(load_interim("wikidata_maravillas"), list(munis.values()),
                                                COMMUNITY_NATIONS),
     }

@@ -1,12 +1,15 @@
 """The Unciv downloads and the "Jugar en Unciv" page of a country whose build made an Unciv map (unciv.json, written by
 pipeline/build/spain_unciv.py), as pipeline/site.py serves and packages them:
 
-* unciv/<Mod>.zip: the mod, one folder with jsons/ModOptions.json, jsons/TileResources.json (its own resources),
-  jsons/Nations.json (the autonomous communities and cities), jsons/Events.json and jsons/GlobalUniques.json (the fire
-  season, pipeline/build/spain_unciv_fire.py), jsons/Buildings.json (the buildable Spanish wonders,
-  pipeline/build/spain_unciv_wonders.py), jsons/translations/Spanish.properties (the Spanish of all of them),
+* unciv/<Mod>.zip: the mod, one folder with jsons/ModOptions.json, jsons/TileResources.json (its own resources and
+  the hidden stockpiles of its event chains), jsons/Nations.json (the autonomous communities and cities),
+  jsons/Events.json and jsons/GlobalUniques.json (the events of EVENT_FEATURES: the fire season and its aftermath,
+  pipeline/build/spain_unciv_fire.py, and the fiestas ladder, pipeline/build/spain_unciv_fiestas.py),
+  jsons/Buildings.json (the buildable Spanish wonders, pipeline/build/spain_unciv_wonders.py),
+  jsons/translations/Spanish.properties (the Spanish of all of them),
   maps/<map name>, Images/ (the resource's icon, each nation's flag in NationPortraits/, each major nation's
-  city-banner icon in NationIcons/ and each wonder's in BuildingIcons/) and the atlas of those images (game.atlas, game.png, Atlases.json), preview.png,
+  city-banner icon in NationIcons/ and each wonder's in BuildingIcons/) and the atlas of those images (game.atlas,
+  game.png, Atlases.json), preview.png,
   README.md and LICENSE; Unciv's "Download mod from URL" takes it as is, and its contents are what the mod's GitHub
   repository holds;
 * unciv/<map file>: the bare map for the base ruleset alone (without the mod's resources), for the `maps` folder of a
@@ -31,7 +34,8 @@ from html import escape
 from string import Template
 from typing import Callable
 
-from .build import spain_unciv, unciv
+from .build import spain_unciv, unciv, unciv_events
+from .build import spain_unciv_fiestas as fiestas
 from .build import spain_unciv_fire as fire
 from .build import spain_unciv_wonders as wonders
 from .core.archive import zip_bytes
@@ -51,6 +55,8 @@ PREVIEW = "unciv/preview.png"
 SCREENSHOT = ("unciv/partida.jpg", ROOT / "docs" / "images" / "es-unciv-partida.jpg")
 FIRE_SHOT = {lang: (f"unciv/incendio.{lang}.jpg", ROOT / "docs" / "images" / f"{lang}-unciv-incendio.jpg")
              for lang in PAGES}  # the fire season's popup in Unciv in each language
+FIESTA_SHOT = {lang: (f"unciv/fiesta.{lang}.jpg", ROOT / "docs" / "images" / f"{lang}-unciv-fiesta.jpg")
+               for lang in PAGES}  # the fiesta ruling's popup in Unciv in each language
 WONDER_SHOT = {lang: (f"unciv/maravilla.{lang}.jpg", ROOT / "docs" / "images" / f"{lang}-unciv-maravilla.jpg")
                for lang in PAGES}  # a buildable wonder's Civilopedia page in Unciv in each language
 AUTHOR = "DjinnFoundry"
@@ -61,6 +67,9 @@ ATLAS = "game"  # the atlas Atlases.json lists: game.atlas and its page game.png
 ATLAS_COLUMNS = 10  # images per row of the atlas page
 TEXT_LANG = "en"  # the language of the mod's own texts: Unciv's, whose translations are keyed by the English
 UNCIV_LANGUAGES = {"es": "Spanish"}  # the other languages of the country → Unciv's name for its translation file
+# The modules that add events to the mod (pipeline/build/unciv_events.py says what each offers); a new feature with
+# events joins this tuple.
+EVENT_FEATURES = (fire, fiestas)
 
 LICENSE = """The map in maps/, the nations in jsons/ and the images in Images/ are published under the Creative Commons
 Attribution 4.0 International licence (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Credit: spainciv
@@ -68,7 +77,11 @@ Attribution 4.0 International licence (CC BY 4.0, https://creativecommons.org/li
 NOAA ETOPO1, Natural Earth, IGME-CSIC (Estadística Minera de España 2019, BDMIN), INE (Padrón, Censo Agrario 2020,
 CC BY 4.0), the Ministerio de Agricultura, Pesca y Alimentación (CC BY 4.0) and the Statutes of Autonomy (BOE). The
 fire season's rates come from the burnt areas of EFFIS, the European Forest Fire Information System (European
-Commission JRC, Copernicus Emergency Management Service, CC BY 4.0), counted per map tile by spainciv.
+Commission JRC, Copernicus Emergency Management Service, CC BY 4.0), counted per map tile by spainciv. The chained
+events count the forest planting statistics of the Ministerio para la Transición Ecológica y el Reto Demográfico
+(Estadística anual de proyectos y actuaciones forestales), the lists of Fiestas de Interés Turístico of the Secretaría
+de Estado de Turismo and the regional declarations of the autonomous communities, reused citing their source (Ley
+37/2007).
 """
 
 
@@ -88,8 +101,9 @@ def files(country: Country) -> dict[str, Callable[[], bytes]]:
         MOD_ZIP: lambda: mod_zip(country, doc),
         MAP_FILE: lambda: unciv.encode(unciv.without_mod(doc["map"], doc["bare"])),
         PREVIEW: lambda: preview(doc),
-        **{path: source.read_bytes for path, source in (SCREENSHOT, *(shots[lang] for shots in (FIRE_SHOT, WONDER_SHOT)
-                                                                       for lang in country.langs))},
+        **{path: source.read_bytes
+           for path, source in (SCREENSHOT, *(shots[lang] for shots in (FIRE_SHOT, FIESTA_SHOT, WONDER_SHOT)
+                                              for lang in country.langs))},
     }
 
 
@@ -117,10 +131,10 @@ def mod_entries(country: Country, doc: dict) -> dict[str, bytes]:
             images[BUILDING_ICON.format(name=pick(w["name"], TEXT_LANG))] = wonder_icon(w["qid"])
     return {
         "jsons/ModOptions.json": json_bytes(options),
-        "jsons/TileResources.json": json_bytes(unciv.tile_resources_json()),
+        "jsons/TileResources.json": json_bytes(tile_resources_json()),
         "jsons/Nations.json": json_bytes([nation_json(summary, n) for n in summary["nations"]]),
-        "jsons/Events.json": json_bytes(fire.events_json(summary["fire_season"])),
-        "jsons/GlobalUniques.json": json_bytes(fire.global_uniques_json(summary["fire_season"])),
+        "jsons/Events.json": json_bytes(events_json(summary)),
+        "jsons/GlobalUniques.json": json_bytes(global_uniques_json(summary)),
         "jsons/Buildings.json": json_bytes(wonders.buildings_json(summary["buildable_wonders"])),
         **{f"jsons/translations/{name}.properties": unciv.properties(translations(summary, lang)).encode("utf-8")
            for lang, name in UNCIV_LANGUAGES.items() if lang in country.langs},
@@ -131,6 +145,23 @@ def mod_entries(country: Country, doc: dict) -> dict[str, bytes]:
         "README.md": readme(country, summary).encode("utf-8"),
         "LICENSE": LICENSE.encode("utf-8"),
     }
+
+
+def tile_resources_json() -> list[dict]:
+    """jsons/TileResources.json: the mod's resources and the hidden stockpiles of EVENT_FEATURES."""
+    return unciv.tile_resources_json() + [r for f in EVENT_FEATURES for r in f.resources()]
+
+
+def events_json(summary: dict) -> list[dict]:
+    """jsons/Events.json: the events of EVENT_FEATURES."""
+    return [e for f in EVENT_FEATURES for e in f.events(summary)]
+
+
+def global_uniques_json(summary: dict) -> dict:
+    """jsons/GlobalUniques.json: the hidden lines that start the events of EVENT_FEATURES, and their rules as
+    Civilopedia text."""
+    return {"name": "Global Uniques", "uniques": [u for f in EVENT_FEATURES for u in f.global_uniques(summary)],
+            "civilopediaText": [{"text": t} for f in EVENT_FEATURES for t in f.pedia(summary)]}
 
 
 def mod_zip(country: Country, doc: dict) -> bytes:
@@ -322,7 +353,8 @@ def translations(summary: dict, lang: str) -> dict[str, str]:
         if not n["city_state"]:
             source, target = nation_texts(summary, n, TEXT_LANG), nation_texts(summary, n, lang)
             out |= {source[k]: target[k] for k in ("leader", "unique_name", "intro") if source[k] != target[k]}
-    pairs = [(text[TEXT_LANG], text[lang]) for text in summary["fire_season"]["texts"].values()]  # Events.json's
+    pairs = [(text[TEXT_LANG], text[lang])  # Events.json's, by its English
+             for f in EVENT_FEATURES for key in f.TEXT_KEYS for text in summary[key]["texts"].values()]
     pairs += wonders.translations(summary["buildable_wonders"], lang)  # Buildings.json's names and Civilopedia
     for source, target in pairs:
         if out.get(source, target) != target:
@@ -447,6 +479,82 @@ def fire_fields(summary: dict, lang: str) -> dict:
     }
 
 
+FIESTA_RUNGS = {"es": ("Autonómica", "Nacional", "Internacional"), "en": ("Regional", "National", "International")}
+FIESTA_DATA = {  # the rows of the ladder's data table: label, the summary's key, where it comes from
+    "es": (("Fiestas de interés turístico autonómico", "regional", "Listas de las comunidades autónomas"),
+           ("de ellas, también con declaración del Estado", "regional_with_state", "Cruce con las listas del Estado"),
+           ("Municipios con alguna declaración autonómica", "municipalities_with_regional", "Listas de las comunidades"),
+           ("Municipios de España", "municipalities", "IGN (SIANE)"),
+           ("Fiestas de Interés Turístico Nacional", "national", "Secretaría de Estado de Turismo"),
+           ("Fiestas de Interés Turístico Internacional", "international", "Secretaría de Estado de Turismo")),
+    "en": (("Fiestas of regional tourist interest", "regional", "Lists of the autonomous communities"),
+           ("of them, also with a State declaration", "regional_with_state", "Matched against the State's lists"),
+           ("Municipalities with a regional declaration", "municipalities_with_regional", "Lists of the communities"),
+           ("Municipalities of Spain", "municipalities", "IGN (SIANE)"),
+           ("Fiestas of National Tourist Interest", "national", "Secretaría de Estado de Turismo"),
+           ("Fiestas of International Tourist Interest", "international", "Secretaría de Estado de Turismo")),
+}
+
+
+def fiesta_fields(summary: dict, lang: str) -> dict:
+    """The fiestas ladder's numbers for the page and the README as `lang` writes them, and its two tables as rows of
+    cells: `fiesta_data` the counts, `fiesta_rungs` gold, culture and chance by rung."""
+    c = summary["fiesta_chain"]
+    chance = {n: pct(fiestas.chance(n, c) / 100, 0, lang) for n in (1, 4, 10)}
+    data = [[label, num(c[key], None, lang), source] for label, key, source in FIESTA_DATA[lang]]
+    ai = Fraction(100 + fiestas.AI_APPLY_WEIGHT_PCT, 200 + fiestas.AI_APPLY_WEIGHT_PCT)  # Unciv: weight × (1 + pct / 100)
+    success = lambda rung: (pct(c["success_pct"][fiestas.STATE_RUNGS[rung]] / 100, 0, lang)
+                            if rung in fiestas.STATE_RUNGS else "—")  # the regional declaration always succeeds
+    gold = lambda rung: " / ".join(num(g, None, lang) for _, _, g in fiestas.costs(c, rung))  # by era span
+    rungs = [[name, gold(rung), str(sum(fiestas.CULTURE[:rung])), success(rung)]
+             for rung, name in enumerate(FIESTA_RUNGS[lang], start=1)]
+    return {
+        "fiesta_check": fiestas.CHECK_TURNS, "fiesta_wait": fiestas.WAIT_TURNS, "fiesta_q": pct(c["q"], 1, lang),
+        "fiesta_with_regional": num(c["municipalities_with_regional"], None, lang),
+        "fiesta_municipalities": num(c["municipalities"], None, lang), "fiesta_regional": num(c["regional"], None, lang),
+        "fiesta_communities": c["communities"], "fiesta_with_state": c["regional_with_state"],
+        "fiesta_national": c["national"], "fiesta_international": c["international"], "fiesta_state": c["state"],
+        "fiesta_p1": chance[1], "fiesta_p4": chance[4], "fiesta_p10": chance[10],
+        "fiesta_national_pct": pct(c["success_pct"]["national"] / 100, 0, lang),
+        "fiesta_international_pct": pct(c["success_pct"]["international"] / 100, 0, lang),
+        "fiesta_promotions": c["promotions"]["n"], "fiesta_min_years": c["promotions"]["min_years"],
+        "fiesta_max_years": c["promotions"]["max_years"],
+        "fiesta_without": and_list([COMMUNITY_NAMES[fiestas.NONE_CODES[k]] for k in c["without"]])[lang],
+        "fiesta_regional_gold": and_list([num(g, None, lang) for _, _, g in fiestas.costs(c, 1)])[lang],
+        "fiesta_ai": ai.numerator, "fiesta_ai_of": ai.denominator, "fiesta_data": data, "fiesta_rungs": rungs,
+    }
+
+
+def aftermath_fields(summary: dict, lang: str) -> dict:
+    """The fire aftermath's numbers for the page and the README as `lang` writes them, its table by year as rows of
+    cells (`aftermath_rows`), and the communities without a figure (`aftermath_unreported`) or without a total
+    (`aftermath_no_total`) by year."""
+    a = summary["fire_aftermath"]
+    n = lambda x: num(round(x), None, lang)
+    rows = [[str(r["year"]), n(r["burnt_ha"]), n(r["protective_ha"] + r["productive_ha"]), n(r["productive_ha"]),
+             n(r["protective_ha"])] for r in a["by_year"]]
+
+    def by_year(key: str) -> str:
+        return "; ".join(f"{r['year']}, {and_list([COMMUNITY_NAMES[c] for c in r[key]])[lang]}"
+                         for r in a["by_year"] if r[key])
+    odds = unciv_events.ai_probabilities(a["ai_weights"])
+    (_, _, cost_1), (_, _, cost_2), (_, _, cost_3) = fire.REPLANT_COSTS
+    return {
+        "aftermath_from": a["years"][0], "aftermath_to": a["years"][1], "aftermath_burnt": n(a["burnt_ha"]),
+        "aftermath_planted": n(a["replanted_ha"]), "aftermath_per_season": n(a["per_season_burnt"]),
+        "aftermath_per_year": n(a["per_year_replanted"]), "aftermath_share": pct(a["share_replanted"], 1, lang),
+        "aftermath_per100": round(100 * a["share_replanted"]), "aftermath_timber": pct(a["share_productive"], 1, lang),
+        "aftermath_productive": n(a["productive_ha"]), "aftermath_protective": n(a["protective_ha"]),
+        "aftermath_farmland": n(a["farmland_ha"]),
+        **{f"aftermath_ai_{k}": pct(v, 1, lang) for k, v in odds.items()},
+        "aftermath_cost_1": cost_1, "aftermath_cost_2": cost_2, "aftermath_cost_3": cost_3,
+        "aftermath_turns": fire.REPLANT_TURNS, "aftermath_return": fire.TIMBER_RETURN,
+        "aftermath_happiness": fire.PROTECTIVE_HAPPINESS, "aftermath_rows": rows,
+        "aftermath_unreported": by_year("unreported"), "aftermath_no_total": by_year("no_total"),
+        "aftermath_updated": a["planting_updated"],
+    }
+
+
 UNCIV_OWN = tr("Es la de Unciv", "Unciv's own")  # the model cell of Unciv's own wonder
 
 
@@ -481,10 +589,10 @@ def markdown_rows(rows: list[list[str]]) -> str:
     return "\n".join("| " + " | ".join(row) + " |" for row in rows)
 
 
-def html_rows(rows: list[list[str]], text_cells: int = 1) -> str:
-    """Table rows: the first `text_cells` cells as text, the rest as numbers."""
-    return "".join("<tr>" + "".join(f"<td{' class=n' if k >= text_cells else ''}>{escape(c)}</td>"
-                                    for k, c in enumerate(row)) + "</tr>" for row in rows)
+def html_rows(rows: list[list[str]], texts: tuple[int, ...] = (0,)) -> str:
+    """Table rows: the cells of the columns in `texts` (the first) as text, the rest as numbers."""
+    return "".join("<tr>" + "".join(f"<td{'' if k in texts else ' class=n'}>{escape(c)}</td>" for k, c in enumerate(row))
+                   + "</tr>" for row in rows)
 
 
 def readme(country: Country, summary: dict) -> str:
@@ -496,9 +604,10 @@ def readme(country: Country, summary: dict) -> str:
         return "\n".join(f"| {' | '.join(row)} |" for row in nation_rows(summary, lang))
 
     def fires(lang: str) -> dict:
-        f = fire_fields(summary, lang)
+        f = fire_fields(summary, lang) | aftermath_fields(summary, lang) | fiesta_fields(summary, lang)
         del f["fire_examples"]  # the page's table only
-        f["fire_rows"] = markdown_rows(f["fire_rows"])
+        for table in ("fire_rows", "aftermath_rows", "fiesta_data", "fiesta_rungs"):
+            f[table] = markdown_rows(f[table])
         return {f"{k}_{lang}": v for k, v in f.items()}
 
     def wonder_texts(lang: str) -> dict:
@@ -546,11 +655,9 @@ def page_html(country: Country, summary: dict, lang: str | None = None) -> str:
         "other_langs": "".join(f' · <a href="{PAGES[o]}" lang="{o}" hreflang="{o}">{LANG_LINK[o]}</a>'
                                for o in country.langs if o != lang),
     }
-    fires = fire_fields(s, lang)
-    rows, examples = fires.pop("fire_rows"), fires.pop("fire_examples")
-    fields |= {k: escape(str(v)) for k, v in fires.items()} | {
-        "fire_rows": html_rows(rows), "fire_examples": html_rows(examples)}
-    wonder = wonder_fields(s, lang)
-    wonder_table = wonder.pop("wonder_rows")
-    fields |= {k: escape(str(v)) for k, v in wonder.items()} | {"wonder_rows": html_rows(wonder_table, text_cells=6)}
+    fires = fire_fields(s, lang) | aftermath_fields(s, lang) | fiesta_fields(s, lang) | wonder_fields(s, lang)
+    text_columns = {"fiesta_data": (0, 2), "wonder_rows": tuple(range(6))}  # the counts' sources; all but the cost
+    tables = {k: html_rows(fires.pop(k), text_columns.get(k, (0,)))
+              for k in ("fire_rows", "fire_examples", "aftermath_rows", "fiesta_data", "fiesta_rungs", "wonder_rows")}
+    fields |= {k: escape(str(v)) for k, v in fires.items()} | tables | {"fiesta_shot": FIESTA_SHOT[lang][0]}
     return fill(f"jugar.{lang}.html", **fields)

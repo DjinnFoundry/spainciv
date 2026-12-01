@@ -227,7 +227,7 @@ class FiestasAutonomicas(Source):
         "cites the source of each row. A fiesta the State has since declared of National or International tourist "
         "interest counts once, at the State's category.",
         used_for=["Fiestas lens", "Party index lens", "Fiesta calendar (fiestas.json)",
-                  "«Where would you move?» panel"],
+                  "«Where would you move?» panel", "Fiestas ladder in Unciv"],
     )
 
     def fetch(self, force=False):

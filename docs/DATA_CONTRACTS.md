@@ -2022,6 +2022,49 @@ the cattle tiles those comarcas got, placed after every other resource on the ti
 or not), `Land` (any other). The bands, brigade costs and the penalty are not stored: the module's constants and the
 weights give them when the mod is packaged. The numbers above are those of the current cache.
 
+`summary.fire_aftermath` (`spain_unciv_fire.aftermath`, DECISIONS E263), over the years both EFFIS and
+`miteco_repoblaciones` cover:
+
+```
+{"years": [2016, 2022], "planting_updated": "2025-07-10", "burnt_ha": 734275,
+ "replanted_ha": 76918,                                    // protective + productive; farmland afforestation apart
+ "protective_ha": 29531, "productive_ha": 47387, "farmland_ha": 12866, "per_season_burnt": 104896,
+ "per_year_replanted": 10988,
+ "share_replanted": 0.105, "share_productive": 0.616,      // replanted ÷ burnt; productive ÷ replanted
+ "odds": {"natural": 0.8952, "productive": 0.0645, "protective": 0.0402},   // the data's shares of the three choices
+ "ai_weights": {"natural": 2126, "productive": 60, "protective": 0},       // unciv_events.weights_for(odds)
+ "by_year": [{"year", "burnt_ha", "total_ha", "protective_ha", "productive_ha", "farmland_ha",
+              "unreported": [INE codes of the communities without any figure],
+              "no_total": [INE codes of those with parts but no total], "rows_minus_total"?: {…}}, …],
+ "texts": {"name", "event", "productive", "protective", "natural", "ready", "forest_name", "forest_event", "cut",
+           "enjoy", "pedia"}}
+```
+
+`summary.fiesta_chain` (`spain_unciv_fiestas.chain`, DECISIONS E262):
+
+```
+{"regional": 1162, "communities": 15, "without": ["balears", "euskadi", "ceuta", "melilla"],
+ "regional_with_state": 120, "national": 164, "international": 90, "state": 254,
+ "municipalities": 8132, "municipalities_with_regional": 929, "q": 0.1142,
+ "success_pct": {"national": 10, "international": 35},     // round(100 × 120/1162), round(100 × 90/254)
+ "promotions": {"n": 8, "min_years": 6, "max_years": 25},
+ "texts": {"entry_name", "entry", "apply_regional", "keep_local", "national_name", "national", "submit", "wait",
+           "international_name", "international", "ruling_name", "ruling", "granted_national",
+           "granted_international", "refused", "again", "pedia", "culture_1", "culture_2", "culture_3"}}
+```
+
+Both are computed from interim on every build; the numbers above are those of the current cache. The chances by city
+count, delays and culture are the modules' constants; a State application's gold follows from `success_pct`
+(`spain_unciv_fiestas.costs`). The mod's `TileResources.json` adds six hidden stockpiles
+(DECISIONS A89): `Fire aftermath due`, `Replanting due`, `Replanting kind`, `Fiesta rung`, `Fiesta rung since`,
+`Fiesta ruling due`.
+
+Interim `miteco_repoblaciones` (DECISIONS F109): `{"updated": "2025-07-10", "years": {"2016": {"protective_ha",
+"productive_ha", "farmland_ha", "total_ha", "replacement_ha", "unreported": [INE community codes], "no_total": [INE
+community codes], "notes": [the sheet's notes], "rows_minus_total"?: {column: ha}}}}`, 2005-2022, the TOTAL row's figures (None for no figure; `farmland_ha` is None before 2014);
+`rows_minus_total` only in the years of `EXPLAINED`. Interim `fiestas_interes_turistico` also has `promotions`:
+`[{name, national_year, international_year}]`.
+
 `summary.buildable_wonders` (`pipeline/build/spain_unciv_wonders.py`, DECISIONS E259-E261), one entry per monument,
 Unciv's own Alhambra last:
 

@@ -6,6 +6,17 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **Sucesos encadenados en el mod de Unciv.** Después de cada incendio llega «Después del incendio»: repoblar para
+  madera, repoblar para proteger el suelo o dejar que el monte se regenere solo; la IA elige en la proporción de
+  2016-2022 (76.918 ha de repoblación protectora y productora frente a las 734.275 ha quemadas que cartografió el
+  EFFIS, una comparación de totales; el 61,6 % de esa repoblación, para madera), y 20 turnos después el monte da
+  madera o felicidad. Y la escalera de las fiestas: una fiesta pasa de local a autonómica, nacional e internacional
+  con las esperas de la Orden ICT/851/2019, y el Ministerio resuelve con un 10 % y un 35 % de éxito, cocientes de las
+  listas de hoy; cada solicitud cuesta su probabilidad de éxito por la cultura que añade por el precio de la
+  autonómica. Cada peldaño da cultura en la capital. jugar.html y play.html explican qué es dato y qué convención.
+  Nueva fuente `miteco_repoblaciones` en el Almanaque, con su fecha de actualización; `fiestas_interes_turistico`
+  guarda las ocho promociones con sus dos años. Probado en Unciv 5.0.1 (A89,
+  E262, E263, F109).
 - **Encargos de los consejeros**, pestaña «Encargo» del juego (entre «Hoy» y «Álbum», enlace `#juego=encargo`):
   cada día un consejero pide un hexágono que cumpla dos o tres condiciones («más de 1000 m de altitud media y al menos
   una fiesta de interés turístico nacional o internacional»), umbrales sobre las lentes, la altitud o las normales del

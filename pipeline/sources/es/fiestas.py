@@ -75,6 +75,21 @@ def fiestas(listed: dict[str, list[tuple[str, str]]], table: list[dict]) -> list
     return list(out.values())
 
 
+def promotions(table: list[dict]) -> list[dict]:
+    """The fiestas promoted from Nacional to Internacional whose two declarations the lists date: a Nacional entry of
+    the table whose `same_as` is an Internacional one, both with a year and the years different. Left out: a pair
+    with the same year on both lists (Castellón's Magdalena, 2010) and a fragment without a year."""
+    category = {r["name"]: r["category"] for r in table}
+    out = []
+    for r in table:
+        if r["category"] != "nacional" or category.get(r["same_as"]) != "internacional":
+            continue
+        (_, national), (name, international) = split_year(r["name"]), split_year(r["same_as"])
+        if national and international and national != international:
+            out.append({"name": name, "national_year": national, "international_year": international})
+    return out
+
+
 class FiestasInteresTuristico(Source):
     info = SourceInfo(
         id="fiestas_interes_turistico",
@@ -85,7 +100,7 @@ class FiestasInteresTuristico(Source):
         description="The two official lists of fiestas declared of International and National Tourist Interest (Orden "
         "ICT/851/2019), by autonomous community with the year of each declaration, placed in their municipalities by "
         "a table kept in this repository. A fiesta on both lists counts once, as Internacional.",
-        used_for=["Fiestas lens", "Party index lens", "«Where would you move?» panel"],
+        used_for=["Fiestas lens", "Party index lens", "«Where would you move?» panel", "Fiestas ladder in Unciv"],
     )
 
     def fetch(self, force=False):
@@ -98,4 +113,5 @@ class FiestasInteresTuristico(Source):
             table = list(csv.DictReader(line for line in f if not line.startswith("#")))
         found = fiestas(listed, table)
         retrieved = read_manifest(self.id)["internacional.html"]["retrieved"][:10]
-        return {"vintage": f"turismo.gob.es, {retrieved}", "_files": [f"{cat}.html" for cat in PAGES], "fiestas": found}
+        return {"vintage": f"turismo.gob.es, {retrieved}", "_files": [f"{cat}.html" for cat in PAGES], "fiestas": found,
+                "promotions": promotions(table)}

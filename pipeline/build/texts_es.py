@@ -921,7 +921,19 @@ SOURCES = {
         "últimas temporadas completas en cada hexágono: la superficie de cada incendio se reparte entre los hexágonos "
         "que cubre su perímetro. La estadística oficial española (EGIF, del Ministerio para la Transición Ecológica) "
         "cuenta todos los incendios, también los pequeños, pero no tiene descarga por municipio.",
-        "used_for": ["Lente de incendios", "Temporada de incendios en Unciv", "Novedades", "Grandes incendios día a día"],
+        "used_for": ["Lente de incendios", "Temporada de incendios en Unciv", "Después del incendio en Unciv",
+                     "Novedades", "Grandes incendios día a día"],
+    },
+    "miteco_repoblaciones": {
+        "title": "Estadística anual de proyectos y actuaciones forestales: repoblaciones, tablas resumen 2005-2022 "
+        "(Ministerio para la Transición Ecológica y el Reto Demográfico)",
+        "publisher": "Ministerio para la Transición Ecológica y el Reto Demográfico (MITECO)",
+        "license": "Información del sector público, reutilizable citando la fuente y conservando su fecha de "
+        "actualización (Ley 37/2007; aviso legal del MITECO)",
+        "description": "Las hectáreas repobladas cada año por comunidad autónoma, como las comunidades las comunican al "
+        "Ministerio: repoblación protectora y productora, forestación de tierras agrícolas, el total y la reposición "
+        "de marras. Una comunidad sin cifra un año queda anotada así; nunca se rellena.",
+        "used_for": ["Después del incendio en Unciv"],
     },
     "nasa_firms_viirs": {
         "title": "Focos activos de NASA FIRMS, VIIRS 375 m (Suomi NPP y NOAA-20), España, 2016-2025",
@@ -1038,7 +1050,8 @@ SOURCES = {
         "turismo.gob.es. Cada fiesta se sitúa en los municipios que nombra su título (una ruta o un valle, en los suyos) "
         "con una tabla del repositorio (pipeline/sources/es/data/fiestas_interes_turistico.csv). Una fiesta que está en "
         "las dos listas cuenta una vez, como Internacional.",
-        "used_for": ["Lente de fiestas de interés turístico", "Índice de fiesta", "Panel «¿Dónde te mudarías?»"],
+        "used_for": ["Lente de fiestas de interés turístico", "Índice de fiesta", "Panel «¿Dónde te mudarías?»",
+                     "Escalera de fiestas en Unciv"],
     },
     "fiestas_autonomicas": {
         "title": "Fiestas de interés turístico que declaran las comunidades autónomas",
@@ -1053,7 +1066,7 @@ SOURCES = {
         "Internacional cuenta una vez, en la categoría del Estado. Euskadi, Illes Balears, Ceuta y Melilla no han "
         "declarado ninguna.",
         "used_for": ["Lente de fiestas de interés turístico", "Índice de fiesta", "Calendario de fiestas (fiestas.json)",
-                     "Panel «¿Dónde te mudarías?»"],
+                     "Panel «¿Dónde te mudarías?»", "Escalera de fiestas en Unciv"],
     },
     "ine_viviendas_turisticas": {
         "title": "Viviendas turísticas, plazas y plazas por vivienda turística por municipio (INE, estadística "

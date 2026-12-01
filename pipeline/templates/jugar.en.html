@@ -31,6 +31,7 @@ td.n, th.n { text-align: right; }
 td.n { white-space: nowrap; }
 main code { overflow-wrap: anywhere; }
 .scroll { overflow-x: auto; }
+caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink-dim); padding-bottom: 6px; }
 @media (max-width: 480px) { th, td { padding: 6px 4px; } }
   </style>
 </head>
@@ -65,8 +66,8 @@ main code { overflow-wrap: anywhere; }
       <code>$url/$zip_href</code> and press <b>Download</b>.</li>
     <li>Back in the menu, press <b>Start new game</b>. Under <b>Map Type</b> choose <b>Custom</b> and, under
       <b>Map file</b>, <b>$map_name</b>. The game turns on the <b>$mod_name</b> mod by itself (you will see it ticked
-      under <b>Extension mods</b>): it brings the autonomous communities, Ceuta, Melilla, the Iberian pig and the fire
-      season.</li>
+      under <b>Extension mods</b>): it brings the autonomous communities, Ceuta, Melilla, the Iberian pig, the fire
+      season and the chained events (after the fire, and the fiestas ladder).</li>
     <li>Play as your community: press your player's flag (the <b>Human</b> one) and pick yours. The rivals you add
       with the <b>+</b> are communities at random, each in its capital.</li>
     <li>Press <b>Start game!</b>.</li>
@@ -77,7 +78,7 @@ main code { overflow-wrap: anywhere; }
   <p>Without the mod: download <a href="$map_href" download="$map_name">the map only</a> and save it, named
   <code>$map_name</code> and without an extension, in the <code>maps</code> folder of Unciv's data (if you run it
   with <code>java -jar Unciv.jar</code>, that is the folder of the .jar). It shows under <b>Map file</b> and in the
-  map editor. It is the same map without the Iberian pig, the communities or the fire season, which only exist with
+  map editor. It is the same map without the Iberian pig, the communities or the events, which only exist with
   the mod: on it Spain starts in Madrid and the other players in the largest AUDES urban areas, at least $gap_km km
   apart ($starts).</p>
 
@@ -263,10 +264,109 @@ main code { overflow-wrap: anywhere; }
     $fire_examples
   </table></div>
 
+  <h3>After the fire</h3>
+  <p>Whatever you choose when the fire breaks out, <b>After the fire</b> comes the next turn:</p>
+  <ul>
+    <li><b>Replant for timber</b> or <b>Replant to protect the soil</b>: you pay gold, $aftermath_cost_1 before the
+      Medieval era, $aftermath_cost_2 up to the Industrial era and $aftermath_cost_3 from it on (half the brigades),
+      times the game speed. Only one planting can be pending at a time.</li>
+    <li><b>Let it regrow on its own</b>: free, and always offered.</li>
+  </ul>
+  <p>$aftermath_turns turns later comes <b>The replanted forest</b>. If you planted for timber, you cut it and gain
+  $aftermath_return times what planting costs in your era; if you planted to protect the soil, the forest gives
+  +$aftermath_happiness happiness in every city for $aftermath_turns turns.</p>
+  <p>What is data: from $aftermath_from to $aftermath_to, the years both EFFIS and the annual statistics of forestry
+  projects of Spain's Ministry for the Ecological Transition cover (summary tables updated $aftermath_updated), EFFIS
+  mapped $aftermath_burnt ha burnt (about $aftermath_per_season a season) and the autonomous communities reported
+  $aftermath_planted ha of protective and productive planting (about $aftermath_per_year a year): $aftermath_per100
+  for every 100 burnt. EFFIS maps fires of about 30 ha or more on any land, farmland included, and smaller ones too
+  from 2020. That compares totals: the statistics do not say where the planting was, so they do not measure how much
+  burnt land gets replanted. Of that planting ($aftermath_protective ha protective and $aftermath_productive
+  productive), $aftermath_timber was for timber. The afforestation of farmland ($aftermath_farmland ha), which plants
+  trees on former crop land, counts in neither figure.</p>
+  <div class="scroll"><table>
+    <caption>Hectares a year. Burnt: EFFIS. Planted: protective plus productive, from the autonomous communities.</caption>
+    <tr><th>Year</th><th class=n>Burnt</th><th class=n>Planted</th><th class=n>Timber</th><th class=n>Protective</th></tr>
+    $aftermath_rows
+  </table></div>
+  <p>Communities without any figure (in the Ministry's tables «…», «s.d.» or blank; they are not filled in):
+  $aftermath_unreported. With planting but no total: $aftermath_no_total. In 2020 the Ministry adds to the protective
+  and productive planting an estimate for Asturias, 506.80 ha (the sheet's note says so), and to its total also the
+  175.74 ha of Canarias; in 2022 its total leaves out 288 ha in Aragón with no type.</p>
+  <p>What is the game's:</p>
+  <ul>
+    <li>Convention: the AI picks each option in the proportion of the data when it can pay and has no planting
+      pending: let it regrow $aftermath_ai_natural, replant for timber $aftermath_ai_productive and to protect the soil
+      $aftermath_ai_protective.</li>
+    <li>Convention: the price of planting, the $aftermath_turns turns the forest takes, the timber it gives and the
+      forest's happiness.</li>
+  </ul>
+
+  <h2>The fiestas ladder</h2>
+  <p>A fiesta climbs the steps that Orden ICT/851/2019, the order on Fiestas of National and International Tourist
+  Interest, sets. Major civilizations only:</p>
+  <ol>
+    <li><b>A fiesta of tourist interest.</b> Every $fiesta_check turns, if you have no declared fiesta yet, one of your
+      cities can apply for the regional declaration, the first step the order requires. With 1 city it happens
+      $fiesta_p1 of the time, with 4 $fiesta_p4 and with 10 $fiesta_p10. You choose <b>Apply for the regional
+      declaration</b> (gold) or <b>Keep it a local fiesta</b>.</li>
+    <li><b>National tourist interest application.</b> After $fiesta_wait turns or more as regional (article 2: five
+      years), at each check you can submit the application (gold) or wait. The order also asks for 20 reports in
+      national media and at least 10% of the fiesta's budget spent on promotion (article 4).</li>
+    <li><b>Ministry ruling</b>, the next turn (article 12: three months). One button: declared a Fiesta of National
+      Tourist Interest $fiesta_national_pct of the time, or application refused. If it is refused, you can apply again
+      at a later check.</li>
+    <li><b>International tourist interest application</b>, after $fiesta_wait turns or more as national (article 5),
+      with 10 reports in media of other countries (article 7). The Ministry rules on it the same way, at
+      $fiesta_international_pct.</li>
+  </ol>
+  <p>Each step gives culture in the capital while it lasts:</p>
+  <div class="scroll"><table>
+    <caption>Gold of each application before the Medieval era, up to the Industrial era and from it on, times the game
+    speed; culture a turn in the capital.</caption>
+    <tr><th>Declaration</th><th class=n>Gold</th><th class=n>Culture</th><th class=n>Success</th></tr>
+    $fiesta_rungs
+  </table></div>
+
+  <figure class=popup>
+    <a href="$fiesta_shot"><img src="$fiesta_shot" alt="The Ministry ruling in Unciv, with a single button" loading="lazy"></a>
+    <figcaption>The Ministry ruling in Unciv $release: a single button that already tells the outcome.</figcaption>
+  </figure>
+
+  <p>What is data:</p>
+  <div class="scroll"><table>
+    <tr><th></th><th class=n>How many</th><th>Source</th></tr>
+    $fiesta_data
+  </table></div>
+  <p>$fiesta_communities communities have declared fiestas of tourist interest; $fiesta_without have declared none.
+  Of the $fiesta_state fiestas with a State declaration, $fiesta_international are international. The
+  $fiesta_promotions whose lists give the year of both declarations took $fiesta_min_years to $fiesta_max_years years
+  to move from national to international.</p>
+  <p>What is the game's:</p>
+  <ul>
+    <li>Convention: a city counts as a municipality. The chance of getting in is 1 − (1 − q)<sup>cities</sup>, with
+      q = $fiesta_with_regional / $fiesta_municipalities = $fiesta_q, the share of municipalities with a regional
+      declaration. q is today's share of municipalities with a declaration, built up over decades, used as the chance
+      at each check: it is not a yearly rate, which no source publishes.</li>
+    <li>Convention: one turn is one year, so the order's five years are $fiesta_wait turns and the three months of the
+      ruling, one.</li>
+    <li>Convention: each application's success comes from how many fiestas sit on each step today ($fiesta_with_state
+      of $fiesta_regional regional fiestas also hold a State declaration; $fiesta_international of $fiesta_state are
+      international). It is not an approval rate: nobody publishes how many applications are refused.</li>
+    <li>Convention: the culture, the fiesta points of the map's party index (0.5, 1 and 2) times two.</li>
+    <li>Convention: the gold. The regional declaration costs $fiesta_regional_gold by era; an application to the
+      Ministry, its chance of success times the culture it adds times that price, so on average one more culture a
+      turn costs the same on every step. When it can pay, the AI submits the application $fiesta_ai times in
+      $fiesta_ai_of.</li>
+    <li>Simplification: every community can climb the ladder, also those that declare no fiestas in reality; the first
+      step's popup says which they are.</li>
+  </ul>
+
   <h2>Credits</h2>
   <p>Map: <a href="$url/">$product</a>, with data from IGN, Copernicus (CORINE Land Cover 2018), NOAA (ETOPO1),
   Natural Earth, IGME, INE and the Spanish Ministry of Agriculture; Statutes of Autonomy from the BOE; the fires from
-  EFFIS (Copernicus). The mod is published under the CC BY 4.0 licence.
+  EFFIS (Copernicus); the planting from the Ministry for the Ecological Transition; the fiestas from the Secretaría de
+  Estado de Turismo and the autonomous communities. The mod is published under the CC BY 4.0 licence.
   Unciv is by Yair Morgenstern and its contributors (MPL 2.0).</p>
 </main>
 </body>

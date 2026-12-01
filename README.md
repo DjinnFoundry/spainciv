@@ -114,10 +114,12 @@ lists the public data behind the map.
   (desktop and Android), with its real coast, relief, rivers and resources (wine where the wine denominations are,
   salt, marble and iron where the IGME lists workings) and a fire season: every 5 turns a great fire can break out on
   a civilization's land, more often in hills and mountains, with the odds per tile from the fires EFFIS mapped in
-  Spain; how many there are (one a season for all of Spain, against about 30 in EFFIS) is a game convention. Seven
-  Spanish monuments can be built as wonders: name, date and place from Wikidata, cost, technology and effects copied
-  from a Civilization V wonder of the same era
-  ([play.html#wonders](https://spainciv.djinnfoundry.com/play.html#wonders)). How to install it:
+  Spain; how many there are (one a season for all of Spain, against about 30 in EFFIS) is a game convention. Two
+  chains of events follow real rules and counts: after a fire you replant or let the land regrow, with the AI choosing
+  in the proportion of what Spain planted against what burnt; and a fiesta climbs from regional to national and
+  international tourist interest with the waits of Orden ICT/851/2019. Seven Spanish monuments can be built as
+  wonders: name, date and place from Wikidata, cost, technology and effects copied from a Civilization V wonder of the
+  same era ([play.html#wonders](https://spainciv.djinnfoundry.com/play.html#wonders)). How to install it:
   [spainciv.djinnfoundry.com/play.html](https://spainciv.djinnfoundry.com/play.html).
 - **Guess the hex**: a daily game on the map. Six clues from the map's data describe one 10 km hex; click where you
   think it is, with six tries, distance and direction after each, and a spoiler-free result to share as text or as an

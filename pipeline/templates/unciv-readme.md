@@ -11,8 +11,9 @@ de [$product]($url): costa, relieve, ríos, cubierta del suelo y recursos de dat
 
 - $width × $height casillas de $tile_km km ($land_tiles de tierra, $national_land_tiles de ellas españolas).
 - Reglas: Civ V - Gods & Kings, las de serie, más las $n_nations comunidades autónomas como civilizaciones, Ceuta y
-  Melilla como ciudades-estado, un recurso propio, el cerdo ibérico, $wonder_n_es maravillas españolas y el suceso de la
-  temporada de incendios. Probado en Unciv $release.
+  Melilla como ciudades-estado, un recurso propio, el cerdo ibérico, $wonder_n_es maravillas españolas, el suceso de la
+  temporada de incendios y dos cadenas de sucesos: después del incendio y la escalera de las fiestas. Probado en Unciv
+  $release.
 - Cada comunidad empieza en su capital, con su bandera, sus municipios más poblados (Padrón $padron_year) como
   nombres de ciudad y una ventaja sobre el recurso que más tiene. Elige la tuya en la bandera de tu jugador.
 - $longevity_name, la comunidad con mayor proporción de vecinos de 85 años o más entre los de 65 o más (Censo anual
@@ -59,6 +60,49 @@ casillas entre $fire_unit_es; toda España, uno por temporada, frente a unos $fi
 |---|---|---|---|
 $fire_rows_es
 
+### Después del incendio
+
+Al turno siguiente de cada incendio puedes repoblar para madera o para proteger el suelo (oro: $aftermath_cost_1_es,
+$aftermath_cost_2_es o $aftermath_cost_3_es según la era, por la velocidad de la partida; una repoblación pendiente a
+la vez) o dejar que se regenere solo. $aftermath_turns_es turnos después, la madera vale $aftermath_return_es veces lo
+que cuesta repoblar, y el bosque protector da +$aftermath_happiness_es de felicidad en cada ciudad durante
+$aftermath_turns_es turnos. Dato: de $aftermath_from_es a $aftermath_to_es el EFFIS cartografió $aftermath_burnt_es ha
+quemadas (incendios de unas 30 ha o más en cualquier suelo, y más pequeños desde 2020) y las comunidades declararon
+$aftermath_planted_es ha de repoblación protectora y productora (Ministerio para la Transición Ecológica, Estadística
+anual de proyectos y actuaciones forestales, tablas resumen con fecha de actualización $aftermath_updated_es),
+$aftermath_per100_es por cada 100 quemadas, una comparación de totales y no lo repoblado en lo quemado; el
+$aftermath_timber_es fue para madera. La forestación de tierras agrícolas ($aftermath_farmland_es ha) no cuenta.
+Convención: cuando puede pagar y no tiene una repoblación pendiente, la IA elige cada opción en esa proporción
+(regenerar $aftermath_ai_natural_es, madera $aftermath_ai_productive_es, suelo $aftermath_ai_protective_es); el precio,
+los plazos y los premios son del juego.
+
+| Año | Quemado (ha) | Repoblado (ha) | Madera (ha) | Protectora (ha) |
+|---|---|---|---|---|
+$aftermath_rows_es
+
+Sin ninguna cifra: $aftermath_unreported_es. Con repoblación pero sin total: $aftermath_no_total_es.
+
+### La escalera de las fiestas
+
+Cada $fiesta_check_es turnos, una civilización mayor sin fiesta declarada puede pedir la declaración autonómica
+($fiesta_p1_es con 1 ciudad, $fiesta_p4_es con 4, $fiesta_p10_es con 10; la parte de los municipios con una
+declaración hoy, usada en cada comprobación, no una tasa anual). Con $fiesta_wait_es turnos de autonómica
+puede pedir la nacional (Orden ICT/851/2019, artículos 2 y 4) y con $fiesta_wait_es de nacional la internacional
+(artículos 5 y 7); el Ministerio resuelve al turno siguiente (artículo 12) con un $fiesta_national_pct_es y un
+$fiesta_international_pct_es de éxito. Cada peldaño da cultura en la capital. Dato: las listas de las comunidades
+autónomas y de la Secretaría de Estado de Turismo; $fiesta_without_es no han declarado ninguna fiesta. Convención: una
+ciudad cuenta como un municipio, un turno es un año, el éxito sale de cuántas fiestas hay hoy en cada peldaño (no es
+una tasa de aprobación, que nadie publica) y el oro y la cultura son del juego: una solicitud al Ministerio cuesta su
+probabilidad de éxito por la cultura que añade por el precio de la autonómica.
+
+| Declaración | Oro (antes de la Edad Media / hasta la Era Industrial / desde ella) | Cultura por turno | Éxito |
+|---|---|---|---|
+$fiesta_rungs_es
+
+| Dato | Cuántas | De dónde |
+|---|---|---|
+$fiesta_data_es
+
 Cómo instalarlo y qué es dato real y qué es convención del juego: $url/$page
 
 ## English
@@ -68,8 +112,8 @@ Spain as a map for [Unciv](https://github.com/yairm210/Unciv), the open-source C
 
 - $width × $height tiles $tile_km km across ($land_tiles land tiles, $national_land_tiles of them Spanish).
 - Ruleset: Civ V - Gods & Kings, the default, plus Spain's $n_nations autonomous communities as civilizations, Ceuta
-  and Melilla as city-states, one resource of its own, the Iberian pig («Cerdo ibérico»), $wonder_n_en Spanish wonders
-  and the fire season event. Tested in Unciv $release.
+  and Melilla as city-states, one resource of its own, the Iberian pig («Cerdo ibérico»), $wonder_n_en Spanish wonders,
+  the fire season event and two chains of events: after the fire, and the fiestas ladder. Tested in Unciv $release.
 - Each community starts in its capital, with its flag, its most populous municipalities ($padron_year Padrón) as city
   names and an advantage on the resource it holds most of. Pick yours on your player's flag.
 - $longevity_name, the community with the largest share of residents aged 85 and over among those 65 and over (INE
@@ -115,6 +159,48 @@ turns, and the price and the penalty are the game's.
 | Tile | Spanish tiles | Great fires per tile per season | Weight |
 |---|---|---|---|
 $fire_rows_en
+
+### After the fire
+
+The turn after each fire you can replant for timber or to protect the soil (gold: $aftermath_cost_1_en,
+$aftermath_cost_2_en or $aftermath_cost_3_en by era, times the game speed; one planting pending at a time) or let the
+land regrow on its own. $aftermath_turns_en turns later the timber is worth $aftermath_return_en times what planting
+costs, and the protective forest gives +$aftermath_happiness_en happiness in every city for $aftermath_turns_en turns.
+Data: from $aftermath_from_en to $aftermath_to_en EFFIS mapped $aftermath_burnt_en ha burnt (fires of about 30 ha or
+more on any land, and smaller ones from 2020) and the communities reported $aftermath_planted_en ha of protective and
+productive planting (Spanish Ministry for the Ecological Transition, annual statistics of forestry projects, summary
+tables updated $aftermath_updated_en), $aftermath_per100_en for every 100 burnt, a comparison of totals and not
+planting on burnt land; $aftermath_timber_en was for timber. The afforestation of farmland ($aftermath_farmland_en ha)
+does not count. Convention: when it can pay and has no planting pending, the AI picks each option in that proportion
+(regrow $aftermath_ai_natural_en, timber $aftermath_ai_productive_en, soil $aftermath_ai_protective_en); the price,
+the delays and the rewards are the game's.
+
+| Year | Burnt (ha) | Planted (ha) | Timber (ha) | Protective (ha) |
+|---|---|---|---|---|
+$aftermath_rows_en
+
+Without any figure: $aftermath_unreported_en. With planting but no total: $aftermath_no_total_en.
+
+### The fiestas ladder
+
+Every $fiesta_check_en turns, a major civilization with no declared fiesta can apply for the regional declaration
+($fiesta_p1_en with 1 city, $fiesta_p4_en with 4, $fiesta_p10_en with 10; today's share of municipalities with a
+declaration, used at each check, not a yearly rate). After $fiesta_wait_en turns as regional it
+can apply for the national one (Orden ICT/851/2019, articles 2 and 4) and after $fiesta_wait_en as national for the
+international one (articles 5 and 7); the Ministry rules the next turn (article 12), granting $fiesta_national_pct_en
+and $fiesta_international_pct_en of the time. Each step gives culture in the capital. Data: the lists of the
+autonomous communities and of the Secretaría de Estado de Turismo; $fiesta_without_en have declared no fiestas.
+Convention: a city counts as a municipality, a turn is a year, the success comes from how many fiestas sit on each
+step today (not an approval rate, which nobody publishes), and the gold and culture are the game's: an application to
+the Ministry costs its chance of success times the culture it adds times the regional declaration's price.
+
+| Declaration | Gold (before the Medieval era / up to the Industrial era / from it on) | Culture a turn | Success |
+|---|---|---|---|
+$fiesta_rungs_en
+
+| Data | How many | Source |
+|---|---|---|
+$fiesta_data_en
 
 How to install it, and what is real data and what is game convention: $url/$page_en
 
