@@ -598,7 +598,7 @@ class GameDockTest(unittest.TestCase):
             dock, async open() { app.setMode('game'); while (!dock.innerHTML.includes('gm-head')) await tick(); },
             close: () => app.setMode(null), click: (cell) => on.mapclick[0]({ cell }),
             key: (key) => dock.querySelector('.gm-tabs').onkeydown({ key, preventDefault() {} }),
-            selected: () => /aria-labelledby="gm-tab-(\w+)"/.exec(dock.innerHTML)?.[1] };
+            selected: () => /aria-labelledby="gm-tab-(\\w+)"/.exec(dock.innerHTML)?.[1] };
         }
         const day = P.dayNumber(), cell = P.dailyCell(pool, day), fips = states[w.raw.owner[cell]].fips;
         const far = g.land.find((c) => Math.abs(w.grid.cx(c) - w.grid.cx(cell)) > 300);
@@ -662,6 +662,59 @@ class GameDockTest(unittest.TestCase):
             out({ album: s.album, fips, day });
         """)
         self.assertEqual(got["album"], {got["fips"]: [got["day"]]})
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class ModesTest(unittest.TestCase):
+    """The modes that wins unlock (web/js/ext/game/modes.js), without the DOM."""
+
+    SETUP = "const M = await import('./web/js/ext/game/modes.js');\n"
+
+    def test_thresholds_and_the_next_lock(self):
+        got = run(self.SETUP + """
+            const s = (won) => ({ won });
+            out([[0, 6, 7, 29, 30].map((n) => M.unlocked(s(n))), M.unlocked(null), M.unlocked({ won: -4 }),
+                 [0, 6, 7, 30].map((n) => M.nextLock(s(n)))]);
+        """)
+        self.assertEqual(got[0], [["normal"], ["normal"], ["normal", "flat"], ["normal", "flat"], ["normal", "flat", "one"]])
+        self.assertEqual(got[1:3], [["normal"], ["normal"]])
+        self.assertEqual(got[3], [{"id": "flat", "wins": 7, "left": 7}, {"id": "flat", "wins": 7, "left": 1},
+                                  {"id": "one", "wins": 30, "left": 23}, None])
+
+    def test_valid_mode_drops_unknown_tampered_and_locked_ids(self):
+        got = run(self.SETUP + """
+            out([M.validMode('flat', { won: 7 }), M.validMode('one', { won: 30 }), M.validMode('one', { won: 29 }),
+                 M.validMode('flat', { won: '7' }), M.validMode('flat', { won: 6 }), M.validMode('cheat', { won: 99 }),
+                 M.validMode(undefined, { won: 99 }), M.validMode({}, { won: 99 }), M.validMode('flat', null)]);
+        """)
+        self.assertEqual(got, ["flat", "one", "normal", "flat", "normal", "normal", "normal", "normal", "normal"])
+
+    def test_clues_after_a_guess_and_buying_clues(self):
+        got = run(self.SETUP + """
+            out([[1, 2, 3, 5, 6].map((n) => M.cluesAfterGuess('normal', 1, n, false)), M.cluesAfterGuess('normal', 4, 1, false),
+                 M.cluesAfterGuess('flat', 1, 2, false), M.cluesAfterGuess('normal', 2, 2, true),
+                 [1, 3, 6].map((n) => M.cluesAfterGuess('one', 1, n, false)), M.cluesAfterGuess('one', 1, 1, true),
+                 [M.canBuyClue('normal', 1), M.canBuyClue('flat', 5), M.canBuyClue('normal', 6), M.canBuyClue('one', 1)]]);
+        """)
+        self.assertEqual(got[0], [2, 3, 4, 6, 6])  # one clue per miss, never more than six
+        self.assertEqual(got[1:4], [4, 3, 2])  # bought clues stay; a win opens nothing
+        self.assertEqual(got[4:6], [[1, 1, 1], 1])
+        self.assertEqual(got[6], [True, True, False, False])
+
+    def test_the_mode_is_chosen_before_the_first_guess_or_bought_clue(self):
+        got = run(self.SETUP + """
+            out([M.canChoose({ guesses: [], clues: 1 }, false), M.canChoose({ guesses: [5], clues: 2 }, false),
+                 M.canChoose({ guesses: [], clues: 2 }, false), M.canChoose({ guesses: [], clues: 1 }, true)]);
+        """)
+        self.assertEqual(got, [True, False, False, False])
+
+    def test_just_unlocked_only_on_the_day_of_the_threshold_win(self):
+        got = run(self.SETUP + """
+            out([M.justUnlocked({ won: 7, lastWin: 9 }, 9), M.justUnlocked({ won: 30, lastWin: 9 }, 9),
+                 M.justUnlocked({ won: 7, lastWin: 8 }, 9), M.justUnlocked({ won: 8, lastWin: 9 }, 9),
+                 M.justUnlocked({ won: 0, lastWin: 0 }, 0), M.justUnlocked(null, 9)]);
+        """)
+        self.assertEqual(got, ["flat", "one", None, None, None, None])
 
 
 if __name__ == "__main__":
