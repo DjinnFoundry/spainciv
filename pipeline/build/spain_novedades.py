@@ -38,8 +38,8 @@ from .texts_es import EN_MONTHS, MONTHS, date_text, month_year
 
 FILE = "novedades"
 REQUIRES = ["_world", "siane", "ine_padron", "ine_viviendas_turisticas", "mivau_valor_tasado", "effis_incendios",
-            "ine_pib", "cobertura_banda_ancha", "puertos_estado", "sisle_listas_espera", "world.json", "states.json", "nation.json",
-            "embalses.json", "infrastructure.json", "lenses.json"]
+            "ine_pib", "cobertura_banda_ancha", "puertos_estado", "sisle_listas_espera", "world.json", "states.json",
+            "nation.json", "embalses.json", "infrastructure.json", "lenses.json"]
 PRODUCES = [f"{FILE}.json"]
 COUNTRIES = ("es",)
 
@@ -50,6 +50,7 @@ SOURCE = {"embalses": "boletin_hidrologico", "viviendas_turisticas": "ine_vivien
           "banda_ancha": "cobertura_banda_ancha", "aeropuertos": "aena_airports", "puertos": "puertos_estado",
           "pib": "ine_pib", "listas_espera": "sisle_listas_espera"}
 TOP = 3  # names in a "most" line
+MIN_LIST = 5000  # a community moves the waiting-list item only with at least this many surgical patients (E292)
 MINUS = "−"
 
 
@@ -497,7 +498,8 @@ def pib(src: dict, index: dict[str, int], names: list[str]) -> dict | None:
 def listas_espera(src: dict, index: dict[str, int]) -> dict | None:
     """SISLE's mean days on the surgical waiting list on the latest cut against the same cut a year earlier, the
     comparison the ministry's own summary makes; the specialist list's figure, and the communities whose mean rose and
-    fell the most in days, outlined by their provinces."""
+    fell the most in days, outlined by their provinces. Only communities with at least MIN_LIST surgical patients on
+    the latest cut can move it: Ceuta's and Melilla's lists of about 900 swing by weeks on a few dozen patients."""
     cut = src["latest"]
     before_cut = f"{int(cut[:4]) - 1}{cut[4:]}"
     lists = src["lists"]
@@ -515,7 +517,8 @@ def listas_espera(src: dict, index: dict[str, int]) -> dict | None:
             n=c["days"], c=fewer(c["days"] - cb["days"], cb["days"]))))
     deltas = {code: (comm["series"][cut]["days"] - comm["series"][before_cut]["days"], comm["series"][cut]["days"])
               for code, comm in surgery["communities"].items()
-              if (comm["series"].get(cut) or {}).get("days") is not None
+              if (comm["latest"].get("patients") or 0) >= MIN_LIST
+              and (comm["series"].get(cut) or {}).get("days") is not None
               and (comm["series"].get(before_cut) or {}).get("days") is not None}
     name = lambda code: COMMUNITY_NAMES[code]
     shown = lambda k: tr("{n} ({d} días, hasta {v})", "{n} ({d} days, to {v})").format(
@@ -584,7 +587,8 @@ def _is_iso(s) -> bool:
 def check(web_dir) -> list[tuple[str, str]]:
     """novedades.json against the files it speaks of: its sources, lenses, hexes and provinces exist; ids are unique
     and the items newest first; the reservoirs headline is the Σ of embalses.json's last two weeks, the Padrón's Spain
-    nation.json's population, the airports' total Σ infrastructure.json's passengers. NOTE without the file."""
+    nation.json's population, the airports' total Σ infrastructure.json's passengers, the waiting list's Spain and cut
+    those of its lens in lenses.json. NOTE without the file."""
     web_dir = Path(web_dir)
     path = web_dir / f"{FILE}.json"
     if not path.exists():
@@ -627,7 +631,8 @@ def check(web_dir) -> list[tuple[str, str]]:
         return [("FAIL", f"{FILE}.json: " + "; ".join(bad))]
     per = Counter(it.get("kind") for it in items)
     out = [("PASS", f"{FILE}.json: {len(items)} items ({', '.join(f'{k} {per[k]}' for k in KINDS if per[k])}), "
-                    f"newest {dates[0] if dates else '-'}, cross-checked with embalses, nation and infrastructure")]
+                    f"newest {dates[0] if dates else '-'}, cross-checked with embalses, nation, "
+                    "infrastructure and lenses")]
     if missing := [k for k in KINDS if not per[k]]:
         out.append(("NOTE", f"{FILE}.json: no item for {', '.join(missing)} (no previous period in its source)"))
     return out
@@ -650,4 +655,10 @@ def cross_checks(by_kind: dict, read) -> list[str]:
         total = sum(a.get("enplanements") or 0 for a in infra.get("airports", []))
         if total != it["values"]["now"]:
             bad.append(f"aeropuertos: {it['values']['now']} passengers, infrastructure.json {total}")
+    if (it := by_kind.get("listas_espera")) and (doc := read("lenses.json")):
+        lens = next((l for l in doc.get("lenses", []) if l.get("id") == it.get("lens")), {})
+        national, cut = lens.get("national"), (lens.get("sisle") or {}).get("cut")
+        if national != it["values"]["now"] or cut != it["date"]:
+            bad.append(f"listas_espera: {it['values']['now']} days on {it['date']}, lens {it.get('lens')} {national} "
+                       f"on {cut}")
     return bad

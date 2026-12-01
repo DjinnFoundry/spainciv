@@ -1,10 +1,11 @@
 """Waiting lists, SISLE-SNS (tools/sisle_pdf.py, sources/es/sisle.py, build/spain_listas_espera.py, the What's new item;
-DECISIONS E287-E291, F119-F121). The tool runs on the `-layout` texts of tests/fixtures/sisle (make_sisle_fixture.py)."""
+DECISIONS E287-E292, F119-F121). The tool runs on the `-layout` texts of tests/fixtures/sisle (make_sisle_fixture.py)."""
 
 import csv
 import hashlib
 import importlib.util
 import json
+import re
 import shutil
 import tempfile
 import unittest
@@ -16,6 +17,7 @@ from unittest import mock
 from pipeline import countries
 from pipeline.build import spain_listas_espera as le
 from pipeline.build import spain_novedades as nv
+from pipeline.build import texts_es
 from pipeline.sources.es import sisle
 from pipeline.sources.es.provinces import COMMUNITIES
 
@@ -123,6 +125,26 @@ class ToolTest(unittest.TestCase):
         with mock.patch.object(tool, "UNMATCHED_NATION_RATE", {("2024-12-31", "consult")}):
             self.fails(None, "listed in UNMATCHED_NATION_RATE, but it matches")
 
+    @staticmethod
+    def summary(share: str):
+        """An edit that adds the consultations' summary by specialty, its TOTAL row with `share`, as up to 2024."""
+        return lambda t: ("   Total primeras consultas y especialidades básicas\n\n"
+                          f"   TOTAL        83,21        {share}        105\n\n" + t)
+
+    def test_the_sns_share_must_be_the_summary_by_specialtys(self):
+        rows, _ = self.run_tool({OLD: self.summary("61,5")})
+        self.assertTrue(rows)
+        self.fails({OLD: self.summary("47,2")}, "2024-12-31 consult: SNS share 61.5 %, the summary by specialty")
+
+    def test_a_listed_misprint_of_the_share_is_written_empty(self):
+        with mock.patch.object(tool, "UNMATCHED_SHARE", {("2024-12-31", "consult")}):
+            rows, _ = self.run_tool({OLD: self.summary("47,2")})
+            by = {(r["cut"], r["list"], r["community"]): r for r in rows if r["specialty"] == "TOTAL"}
+            self.assertEqual(by[("2024-12-31", "consult", "SNS")]["share"], "")
+            self.assertEqual(by[("2024-12-31", "consult", "01")]["share"], "0.55")
+            self.fails({OLD: self.summary("61,5")}, "listed in UNMATCHED_SHARE, but it agrees")
+            self.fails(None, "listed in UNMATCHED_SHARE, but the report has no summary by specialty")
+
     def test_the_per_community_report_must_equal_the_summary(self):
         self.fails({CCAA: self.edit_line("MADRID", lambda l: l.replace("13.000", "13.001", 1))},
                    "the per-community report differs")
@@ -187,11 +209,12 @@ class SourceTest(unittest.TestCase):
 
     def test_the_interim_has_the_documented_shape(self):
         out = self.process()
-        self.assertEqual(out["vintage"], "SISLE-SNS, Ministerio de Sanidad, situación a 31-12-2025 (rectificado; "
-                                         "actualizado 24-09-2026)")
+        self.assertEqual(out["vintage"], "situación a 31-12-2025 (rectificado; actualizado 24-09-2026)")
+        self.assertEqual(texts_es.vintage(out["vintage"])["en"], "situation on 31-12-2025 (rectified; updated "
+                                                                 "24-09-2026)")
         self.assertEqual((out["cuts"], out["latest"], out["latest_published"]),
                          (["2024-12-31", "2025-12-31"], "2025-12-31", "2025-12-31"))
-        self.assertEqual(out["rectified"]["community"], "08")
+        self.assertEqual((out["rectified"]["community"], out["rectified"]["list"]), ("08", "surgery"))
         self.assertEqual(set(out["files"][sisle.REPORTS["2025-12-31"]]), {"url", "last_modified", "sha256"})
         surgery = out["lists"]["surgery"]
         self.assertEqual(surgery["nation"]["2025-12-31"], {"patients": 190000, "rate": 20.5, "days": 122,
@@ -242,7 +265,14 @@ def interim(latest_published: str = "2025-12-31", previous: bool = True) -> dict
                                      "share": 0.216} for c in cuts},
                       "communities": comms}
     return {"cuts": cuts, "latest": cuts[-1], "latest_published": latest_published,
-            "rectified": {"date": "2026-09-24", "community": "08", "note_url": "x"}, "lists": lists}
+            "rectified": {"date": "2026-09-24", "community": "08", "list": "surgery", "note_url": "x"}, "lists": lists}
+
+
+def sized(src: dict) -> dict:
+    """`src` with every surgical list at MIN_LIST patients, so each community can move the What's new item."""
+    for comm in src["lists"]["surgery"]["communities"].values():
+        comm["latest"]["patients"] = nv.MIN_LIST
+    return src
 
 
 # Hexes: Sevilla (Andalucía), Madrid, Ceuta, the sea, Melilla, Sevilla again.
@@ -310,10 +340,30 @@ class LensesTest(unittest.TestCase):
         self.assertIn("«cada administración es responsable de la veracidad de los datos", l["note"]["es"])
         self.assertIn("not the time from being listed to the operation", l["note"]["en"])
         d = l["description"]
-        self.assertIn("se rectificó el 24 de septiembre de 2026 por los datos de Castilla-La Mancha", d["es"])
+        self.assertIn("se rectificó el 24 de septiembre de 2026 por los datos de la lista quirúrgica de "
+                      "Castilla-La Mancha", d["es"])
         self.assertIn("al menos 100 pacientes, una convención nuestra", d["es"])
         self.assertIn("tarjeta sanitaria", d["en"])
         self.assertIn("La lente Hospital", d["es"])
+        self.assertIn("no anota cuándo los cambia una comunidad", d["es"])
+        self.assertIn("«se han subsanado en la serie algunos datos incorrectos de años previos»", d["es"])
+
+    def test_the_descriptions_read_as_sentences(self):
+        for l in self.lenses.values():
+            for lang in ("es", "en"):
+                text = l["description"][lang]
+                self.assertIsNone(re.search(r"[.;:][^\s\d»”)]", text), (l["id"], lang, text))
+                self.assertNotIn("  ", text)
+
+    def test_each_lens_says_its_own_scale_and_only_surgery_its_rectification(self):
+        surgery, consult = (self.lenses[k]["description"] for k in ("surgery_wait", "specialist_wait"))
+        self.assertIn("los seis meses que el informe usa de umbral para la cirugía", surgery["es"])
+        self.assertIn("la escala de la espera quirúrgica", consult["es"])
+        self.assertIn("para las consultas usa 60 días", consult["es"])
+        self.assertIn("for consultations it uses 60 days", consult["en"])
+        self.assertNotIn("rectific", consult["es"])
+        self.assertNotIn("rectified", consult["en"])
+        self.assertIn("surgical-list data", surgery["en"])
 
 
 class CheckTest(unittest.TestCase):
@@ -349,6 +399,12 @@ class CheckTest(unittest.TestCase):
         lenses[1]["national"] = 101
         self.assertIn("FAIL", self.levels(self.run_check(lenses, files)))
 
+    def test_a_values_array_of_the_wrong_length_fails(self):
+        lenses, files = self.built()
+        lenses[0]["values"].pop()
+        lines = self.run_check(lenses, files)
+        self.assertTrue(any(lv == "FAIL" and "5 values for 6 hexes" in m for lv, m in lines), lines)
+
     def test_a_missing_lens_or_file_fails(self):
         lenses, files = self.built()
         self.assertIn("FAIL", self.levels(self.run_check(lenses[:1], files)))
@@ -366,7 +422,7 @@ class NovedadesTest(unittest.TestCase):
     INDEX = {"41": 0, "28": 1, "51": 2, "52": 3}
 
     def test_the_item_compares_the_same_cut_a_year_earlier(self):
-        it = nv.listas_espera(interim(), self.INDEX)
+        it = nv.listas_espera(sized(interim()), self.INDEX)
         self.assertEqual((it["id"], it["kind"], it["source"], it["date"], it["previous_date"], it["lens"]),
                          ("listas_espera-2025-12", "listas_espera", "sisle_listas_espera", "2025-12-31", "2024-12-31",
                           "surgery_wait"))
@@ -385,6 +441,28 @@ class NovedadesTest(unittest.TestCase):
                                              "Asturias (+10 days, to 102)")
         self.assertEqual(rose["states"], [0])
         self.assertEqual(len(it["lines"]), 2)
+
+    def test_small_lists_do_not_move_the_item(self):
+        src = interim()
+        melilla = src["lists"]["surgery"]["communities"]["19"]
+        melilla["latest"]["patients"] = nv.MIN_LIST - 1
+        melilla["series"]["2024-12-31"]["days"] = 95  # 55 days more than now
+        self.assertNotIn("Melilla", json.dumps(nv.listas_espera(src, self.INDEX), ensure_ascii=False))
+        melilla["latest"]["patients"] = nv.MIN_LIST
+        falls = nv.listas_espera(src, self.INDEX)["lines"][2]
+        self.assertEqual(falls["text"]["es"], "Más bajaron: Melilla (−55 días, hasta 40)")
+        self.assertEqual(falls["states"], [3])
+
+    def test_the_check_ties_the_item_to_its_lens(self):
+        it = nv.listas_espera(sized(interim()), self.INDEX)
+        lenses = {"lenses": [{"id": "surgery_wait", "national": 122, "sisle": {"cut": "2025-12-31"}}]}
+        self.assertEqual(nv.cross_checks({"listas_espera": it}, lambda name: lenses), [])
+        lenses["lenses"][0]["national"] = 121
+        self.assertIn("listas_espera: 122 days on 2025-12-31, lens surgery_wait 121 on 2025-12-31",
+                      nv.cross_checks({"listas_espera": it}, lambda name: lenses))
+        lenses["lenses"][0].update(national=122, sisle={"cut": "2024-12-31"})
+        self.assertTrue(nv.cross_checks({"listas_espera": it}, lambda name: lenses))
+        self.assertTrue(nv.cross_checks({"listas_espera": it}, lambda name: {"lenses": []}))
 
     def test_no_item_without_the_previous_cut(self):
         self.assertIsNone(nv.listas_espera(interim(previous=False), self.INDEX))
