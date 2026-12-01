@@ -11,6 +11,7 @@ from pipeline.build import spain_mudarte as B
 from pipeline.build.spain_fiesta import bar_counts
 from pipeline.build.spain_health import best_minutes
 from pipeline.core.paths import ROOT
+from pipeline.core.store import load_interim
 from pipeline.sources.es.health_places import Best
 
 DATA = ROOT / "sites/es/data"
@@ -46,8 +47,41 @@ class HelpersTest(unittest.TestCase):
             {"name": "Feria", "category": "nacional", "municipalities": ["01002"]},
             {"name": "Nowhere", "category": "autonomica", "municipalities": []},
         ]
-        self.assertEqual(B.fiestas_count(fiestas, ["01001", "01002"]), (4, ["Carnaval", "Semana Santa", "Feria"]))
-        self.assertEqual(B.fiestas_count(fiestas, ["05000"]), (0, []))
+        # only the State's (internacional, nacional) count; the communities' are reported apart
+        self.assertEqual(B.fiestas_count(fiestas, ["01001", "01002"]), (3, ["Carnaval", "Semana Santa", "Feria"], 1))
+        self.assertEqual(B.fiestas_count(fiestas, ["01001"]), (1, ["Semana Santa"], 1))
+        self.assertEqual(B.fiestas_count(fiestas, ["05000"]), (0, [], 0))
+
+    def test_fiestas_detail_names_then_the_regional_ones_apart(self):
+        self.assertIsNone(B.fiestas_detail([], 0))
+        self.assertEqual(B.fiestas_detail(["Fallas"], 0), "Fallas")
+        self.assertEqual(B.fiestas_detail(["Fallas", "Cordá"], 2)["es"], "Fallas, Cordá + 2 de interés autonómico, fuera de la cuenta")
+        self.assertEqual(B.fiestas_detail([], 1)["en"], "1 of regional interest, not counted")
+
+    def test_footprint_mean_weights_hexes_and_skips_unweighted_ones(self):
+        at = {1: 10.0, 2: 20.0, 3: 99.0, 4: None}.get
+        self.assertAlmostEqual(B.footprint_mean(at, [1, 2, 3, 4], [0, 0.1, 0.3, 0, 0.5]), 17.5)
+        self.assertIsNone(B.footprint_mean(at, [3], [0, 0, 0, 0, 0]))
+
+    def test_per_thousand_without_residents_is_none(self):
+        self.assertAlmostEqual(B.per_thousand(3, 2000), 1.5)
+        self.assertIsNone(B.per_thousand(3, 0))
+
+    def test_hm_writes_durations_as_the_map(self):
+        self.assertEqual([B.hm(m) for m in (5, 60, 371, 0)], ["5 min", "1 h", "6 h 11 min", "0 min"])
+
+    def test_listed_joins_with_y_and_and(self):
+        self.assertEqual(B.listed(["Euskadi", "Ceuta", "Melilla"]), {"es": "Euskadi, Ceuta y Melilla", "en": "Euskadi, Ceuta and Melilla"})
+        self.assertEqual(B.listed(["Ceuta"])["en"], "Ceuta")
+
+    def test_a_station_counts_on_land_only(self):
+        from pipeline.core.hexgrid import HexGrid
+        grid = HexGrid(1.0, 4, 1)  # one row: cells 0 1 2 3, each the next one's neighbour
+        neighbours = B.land_neighbours(grid, [0, 1, -1, 2])  # province 2 is over the water from 1
+        self.assertEqual(neighbours, {0: {1}, 1: {0}})
+        self.assertTrue(B.reachable(0, {0}, neighbours))
+        self.assertTrue(B.reachable(1, {0}, neighbours))
+        self.assertFalse(B.reachable(2, {1}, neighbours))
 
     def test_beaches_count_a_shared_beach_once(self):
         placed = [{"towns": ["03139"]}, {"towns": ["03139", "03140"]}, {"towns": ["07040"]}]
@@ -161,33 +195,70 @@ class SpainFileTest(unittest.TestCase):
         got = B.check(DATA)
         self.assertEqual(got[-1][0], "PASS", got)
 
-    def test_fifteen_criteria_in_five_groups(self):
+    def test_fourteen_criteria_in_five_groups_and_bars_left_out(self):
         self.assertEqual(list(self.by), ["invierno", "verano", "lluvia", "sol", "alquiler", "renta", "paro", "hospital",
-                                         "tren", "edad", "estudios", "tamano", "fiestas", "playas", "bares"])
+                                         "tren", "edad", "estudios", "tamano", "fiestas", "playas"])
+        self.assertTrue(any(x.startswith("Bares: OpenStreetMap") for x in self.doc["excluded"]))
         self.assertEqual([g["id"] for g in self.doc["groups"]], ["clima", "dinero", "servicios", "gente", "ambiente"])
 
-    def test_train_nulls_are_the_islands_and_three_mainland_areas_and_melilla(self):
+    def test_train_nulls_are_the_islands_three_mainland_areas_ceuta_and_melilla(self):
         names = {c["name"] for c, v in zip(self.cities, self.by["tren"]["values"]) if v is None}
         self.assertEqual(names, {"Palma", "Las Palmas de Gran Canaria", "Santa Cruz de Tenerife", "Benidorm",
                                  "Santa Lucía de Tirajana", "Arona", "Eivissa", "La Orotava", "El Ejido", "Melilla",
-                                 "Arrecife", "Motril"})
+                                 "Arrecife", "Motril", "Ceuta"})  # Ceuta's Algeciras is across the Strait
         self.assertEqual(self.by["tren"]["null_rank"], "high")
+
+    def test_the_madrid_area_is_the_destination(self):
+        k = [c["name"] for c in self.cities].index("Madrid")
+        self.assertEqual(self.by["tren"]["values"][k], 0)
+        self.assertEqual(self.by["tren"]["detail"][k], "es Madrid, el destino")
+
+    def test_the_train_is_the_lens_value_split_into_train_and_access(self):
+        transit = json.loads((DATA / "transit.json").read_text())
+        for name in ("Almería", "Roquetas de Mar"):
+            k = [c["name"] for c in self.cities].index(name)
+            cell = self.cities[k]["cell"]
+            station = transit["stations"][transit["lens"]["station"][cell]]
+            ride = station["best"]["min"]
+            self.assertEqual(self.by["tren"]["values"][k], transit["lens"]["values"][cell])
+            self.assertEqual(self.by["tren"]["detail"][k],
+                             f"{station['name']}: {B.hm(ride)} de tren y "
+                             f"{B.hm(transit['lens']['values'][cell] - ride)} hasta la estación")
 
     def test_field_criteria_read_cities_json_and_copy_nothing(self):
         for c in self.doc["criteria"]:
             if "field" in c:
                 self.assertTrue(all(city.get(c["field"]) is not None for city in self.cities), c["id"])
                 self.assertNotIn("values", c)
-        self.assertEqual(self.by["sol"]["lens"], "solar_ghi")
 
-    def test_known_values(self):
+    def test_known_values_against_independent_figures(self):
         k = {c["name"]: i for i, c in enumerate(self.cities)}
-        madrid, bilbao, tf = k["Madrid"], k["Bilbao"], k["Santa Cruz de Tenerife"]
-        self.assertEqual(self.by["invierno"]["values"][madrid], 6.3)
-        self.assertEqual(self.by["lluvia"]["values"][bilbao], 1291)
-        self.assertEqual(self.by["invierno"]["values"][tf], 16.3)
-        self.assertEqual(self.by["fiestas"]["values"][bilbao], 0)
-        self.assertIsNone(self.by["fiestas"]["detail"][bilbao])
+        clima = json.loads((DATA / "clima.json").read_text())
+        station = {s["name"]: s for s in clima["stations"]}
+        djf = lambda s: sum((s["tmax"][m - 1] + s["tmin"][m - 1]) / 2 for m in (12, 1, 2)) / 3
+        # winter against AEMET's station normals (1991-2020) in clima.json, measured, not the ROCIO grid
+        for area, st, tol in (("Madrid", "Madrid Aeropuerto", 1.0), ("Santa Lucía de Tirajana", "Gran Canaria Aeropuerto", 2.0),
+                              ("Arona", "Tenerife Sur Aeropuerto", 2.0), ("Sevilla", "Sevilla Aeropuerto", 1.0)):
+            with self.subTest(area):
+                self.assertAlmostEqual(self.by["invierno"]["values"][k[area]], djf(station[st]), delta=tol)
+        # the coast where people live is warmer in winter than an Andalusian inland city
+        self.assertGreater(self.by["invierno"]["values"][k["Santa Lucía de Tirajana"]],
+                           self.by["invierno"]["values"][k["Sevilla"]] + 4)
+        # Blue Flag beaches of Gijón's area: ADEAC lists three, all in Castrillón (33016), one of its members
+        self.assertIn("33016", self.cities[k["Gijón"]]["counties"])
+        self.assertEqual(self.by["playas"]["values"][k["Gijón"]], len(["Arnao", "Salinas", "Santa María del Mar"]))
+        # higher education of Bilbao's area pooled from the Census interim
+        try:
+            school = load_interim("ine_censo_formacion")["municipalities"]
+        except FileNotFoundError:
+            school = None
+        if school is not None:
+            ms = self.cities[k["Bilbao"]]["counties"]
+            share = sum(school[m]["higher"] for m in ms if m in school) / sum(school[m]["total"] for m in ms if m in school)
+            self.assertAlmostEqual(self.by["estudios"]["values"][k["Bilbao"]], round(share, 4))
+        # Bilbao: Euskadi declares no fiestas and the State none there
+        self.assertEqual(self.by["fiestas"]["values"][k["Bilbao"]], 0)
+        self.assertIsNone(self.by["fiestas"]["detail"][k["Bilbao"]])
 
     def test_every_source_is_cited(self):
         sources = {s["id"] for s in json.loads((DATA / "sources.json").read_text())}

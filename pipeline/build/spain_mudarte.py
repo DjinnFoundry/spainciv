@@ -1,12 +1,15 @@
 """mudarte.json: the criteria of the «¿Dónde te mudarías?» panel (web/js/ext/mudarte; DECISIONS A82, E245), one value per
-large urban area (cities.json, same order) for each of 15 criteria the visitor can weigh.
+large urban area (cities.json, same order) for each of 14 criteria the visitor can weigh.
 
 * **A criterion** names where its values are: a field of cities.json (`field`), a lens of lenses.json read at the
   area's own hex (`lens`), or its own list of 86 (`values`) built here from the interims and the other web files.
   Nothing of cities.json or lenses.json is copied; the browser reads them.
-* **Per area**: the climate and the train at the area's hex (`city.cell`), as the map's own lenses paint it; the
-  hospital and the mean age as the mean of the member municipalities weighted by their Padrón residents; higher
-  education pooled over the members; fiestas, Blue Flag beaches and bars counted in the members.
+* **Per area**: the climate and the sun as the mean of the footprint's hexes weighted by each hex's urbanised land
+  (CORINE, the `developed` lens), so a coast where people live outweighs the mountain above it; the train at the
+  area's hex (`city.cell`), as the Hours to Madrid by train lens paints it, except a station across the sea (its province is
+  neither the area's nor a land neighbour of it: Ceuta's Algeciras) and the Madrid area itself (0); the hospital and
+  the mean age as the mean of the member municipalities weighted by their Padrón residents; higher education pooled
+  over the members; the State's tourist-interest fiestas and the Blue Flag beaches counted in the members.
 * **Scoring** happens in the browser (ext/mudarte/model.js): percentiles among the 86 weighted by importance, so a
   change never rebuilds anything.
 * **Left out** (`excluded`): the figures the panel does not offer and why, with the counts that make the case
@@ -20,6 +23,7 @@ import math
 import re
 from pathlib import Path
 
+from ..core.hexgrid import HexGrid
 from ..core.lang import Num, Text, tr
 from ..core.store import load_interim, load_interim_payload, load_web, write_web
 from ..countries import active
@@ -28,8 +32,8 @@ from . import spain_beaches, spain_health
 from .spain_fiesta import PER, bar_counts
 from .texts_es import vintage
 
-REQUIRES = ["cities.json", "lenses.json", "nation.json", "clima.json", "transit.json", "fiestas.json", "aire.json",
-            "ine_padron", "ine_adrh_indicadores", "ine_censo_formacion", "osm_bares", "pvgis_irradiacion", "siane",
+REQUIRES = ["cities.json", "lenses.json", "nation.json", "world.json", "clima.json", "transit.json", "fiestas.json", "aire.json",
+            "ine_padron", "ine_adrh_indicadores", "fiestas_autonomicas", "ine_censo_formacion", "osm_bares", "pvgis_irradiacion", "siane",
             "_world"] + spain_health.SOURCES + spain_beaches.REQUIRES
 FILE = "mudarte.json"
 PRODUCES = [FILE]
@@ -38,10 +42,11 @@ COUNTRIES = ("es",)
 VERSION = 1
 WINTER, SUMMER = (12, 1, 2), (6, 7, 8)
 DETAIL_FIESTAS = 3  # fiesta names an area's row shows
+STATE = ("internacional", "nacional")  # the State's declarations, the same everywhere in Spain; they are what counts
 RANK = {"internacional": 0, "nacional": 1, "autonomica": 2}
 FORMATS = {"eur", "int", "float", "pct", "duration", "years"}
 DIRS = {"more", "less"}
-TREN_MIN = 70  # check(): the train covers at least this many areas (74 of 86 in December 2026)
+TREN_MIN = 70  # check(): the train covers at least this many areas (73 of 86 in December 2026)
 ID = re.compile(r"^[a-z]+$")
 
 GROUPS = [
@@ -53,6 +58,10 @@ GROUPS = [
 ]
 HEX = tr("Es el valor del hexágono del área, el mismo que pinta la lente del mapa, no una media de toda el área.",
          "It is the value of the area's hex, the one the map's lens paints, not a mean over the whole area.")
+URBAN = tr("Es la media de los hexágonos de la huella del área ponderada por el suelo urbanizado de cada uno (CORINE, "
+           "la lente Urbanizado), para que cuente donde vive la gente y no el monte de al lado.",
+           "It is the mean of the hexes of the area's footprint weighted by the urbanised land of each (CORINE, the "
+           "Built-up lens), so that where people live counts and not the hills next to it.")
 MEMBERS = tr("Media de sus municipios ponderada por sus vecinos del Padrón ({year}).",
              "Mean of its municipalities weighted by their Padrón residents ({year}).")
 
@@ -90,19 +99,70 @@ def season_mean(clima: dict, cell: int, months, how: str) -> float | None:
     raise ValueError(f"season_mean: unknown how {how!r}")
 
 
-def fiestas_count(fiestas: list[dict], members) -> tuple[int, list[str]]:
-    """(the fiestas with at least one member municipality, each once; up to DETAIL_FIESTAS of their names, Internacional
-    first, then Nacional, then the communities')."""
+def footprint_mean(at, footprint, weight) -> float | None:
+    """Σ at(cell)·weight[cell] ÷ Σ weight[cell] over the footprint's hexes with a value and a positive weight."""
+    return weighted_mean((at(x), weight[x]) for x in footprint)
+
+
+def fiestas_count(fiestas: list[dict], members) -> tuple[int, list[str], int]:
+    """(the State's fiestas, Internacional or Nacional, with at least one member municipality, each once; up to
+    DETAIL_FIESTAS of their names, Internacional first; the communities' fiestas there, which do not count)."""
     members = set(members)
     held = [f for f in fiestas if members & set(f["municipalities"])]
-    names = [f["name"] for f in sorted(held, key=lambda f: RANK.get(f["category"], len(RANK)))]
-    return len(held), names[:DETAIL_FIESTAS]
+    state = sorted((f for f in held if f["category"] in STATE), key=lambda f: RANK[f["category"]])
+    return len(state), [f["name"] for f in state][:DETAIL_FIESTAS], len(held) - len(state)
+
+
+def fiestas_detail(names: list, regional: int) -> Text | str | None:
+    """An area's fiesta line: the State's names, then how many the community declared there, which do not count."""
+    parts = [", ".join(names)] if names else []
+    if regional:
+        parts.append(tr("{plus}{n} de interés autonómico, fuera de la cuenta", "{plus}{n} of regional interest, not "
+                        "counted").format(plus="+ " if names else "", n=str(regional)))
+    if not parts:
+        return None
+    return parts[0] if len(parts) == 1 else tr("{a} {b}", "{a} {b}").format(a=parts[0], b=parts[1])
+
+
+def listed(names: list[str]) -> Text:
+    """«A, B y C» / "A, B and C"."""
+    head, last = ", ".join(names[:-1]), names[-1]
+    return tr(f"{head} y {last}", f"{head} and {last}") if head else tr(last, last)
+
+
+def hm(minutes: int) -> str:
+    """Minutes as the map writes a duration (core.lens.hoursMinutes, the same in Spanish and English): 6 h 11 min."""
+    h, m = divmod(round(minutes), 60)
+    return f"{m} min" if not h else f"{h} h" if not m else f"{h} h {m} min"
+
+
+def land_neighbours(grid: HexGrid, owner: list) -> dict[int, set[int]]:
+    """Each province (owner index) → the provinces it shares a hex edge with on land; an island has none."""
+    out: dict[int, set[int]] = {}
+    for i, a in enumerate(owner):
+        if a is None or a < 0:
+            continue
+        for j in grid.neighbours(i):
+            b = owner[j]
+            if b is not None and b >= 0 and b != a:
+                out.setdefault(a, set()).add(b)
+    return out
+
+
+def reachable(station_province: int, area_provinces: set[int], neighbours: dict[int, set[int]]) -> bool:
+    """A station counts for an area when its province is the area's or a land neighbour of it, never across the sea."""
+    return station_province in area_provinces or bool(neighbours.get(station_province, set()) & area_provinces)
 
 
 def beaches_count(placed: list[dict], members) -> int:
     """Blue Flag beaches with a town (spain_beaches.place) among the members; a shared beach counts once."""
     members = set(members)
     return sum(1 for b in placed if members & set(b["towns"]))
+
+
+def per_thousand(count: int, people: int) -> float | None:
+    """count × PER ÷ people; None for an area with no Padrón residents."""
+    return PER * count / people if people else None
 
 
 def rounded(x: float | None, d: int) -> float | int | None:
@@ -122,7 +182,7 @@ def criterion(cid: str, group: str, name: Text, more: Text, less: Text, dir_: st
     return out | {"rule": rule, **where, **extra}
 
 
-def excluded(cities: list[dict], aire: dict | None, clima: dict) -> list[Text]:
+def excluded(cities: list[dict], aire: dict | None, clima: dict, bars: list) -> list[Text]:
     """What the panel leaves out and why; the counts come from the files they describe."""
     out = []
     if aire:
@@ -135,10 +195,18 @@ def excluded(cities: list[dict], aire: dict | None, clima: dict) -> list[Text]:
             "Air quality: only {bg} of the {n} areas have a background station in their footprint ({any} have any "
             "station), and a traffic station measures its street, not the area.").format(bg=bg, any=any_, n=len(cities)))
     out += [
-        tr("Esperanza de vida, satisfacción con la vida y confianza: se publican por provincia o comunidad, así que no "
-           "serían la cifra del área.",
-           "Life expectancy, life satisfaction and trust: they are published by province or community, so they would "
-           "not be the area's own figure."),
+        tr("Esperanza de vida: el mapa la tiene para los municipios que calcula el INE en sus Indicadores Demográficos "
+           "Básicos y, para el resto, la de su provincia, así que la de un área mezclaría las dos. El INE también la "
+           "publica para 126 ciudades en sus Indicadores Urbanos, con sus propias áreas urbanas funcionales, que no "
+           "son las 86 de AUDES, y el mapa no descarga esa operación.",
+           "Life expectancy: the map has it for the municipalities the INE works it out for in its Basic Demographic "
+           "Indicators and, for the rest, their province's, so an area's would mix the two. The INE also publishes it "
+           "for 126 cities in its Urban Indicators, with its own functional urban areas, which are not the 86 AUDES "
+           "areas, and the map does not fetch that operation."),
+        tr("Satisfacción con la vida y confianza: la Encuesta de Condiciones de Vida diseña su muestra por comunidad "
+           "autónoma, así que no serían la cifra del área.",
+           "Life satisfaction and trust: the Living Conditions Survey designs its sample by autonomous community, so "
+           "they would not be the area's own figure."),
         tr("Delitos y proporción de nacidos fuera: ordenarían los lugares por sus delitos o por sus inmigrantes. El "
            "mapa ya deja fuera ese tipo de cifra porque estigmatiza.",
            "Crime and the share born abroad: they would rank places by their offences or by their immigrants. The map "
@@ -148,15 +216,26 @@ def excluded(cities: list[dict], aire: dict | None, clima: dict) -> list[Text]:
         "Banda ancha: entre el {lo} y el {hi} de los hogares en el hexágono de cada área; no hay diferencia que ordenar.",
         "Broadband: between {lo} and {hi} of households at each area's hex; there is no spread to rank.")
         .format(**broadband_range(cities)))
+    held = [b for b in bars if b is not None] or [0.0]
+    out.append(tr(
+        "Bares: OpenStreetMap recoge entre {lo} y {hi} bares por 1.000 habitantes en las {n} áreas. Los mapean "
+        "voluntarios y la cobertura cambia de un área a otra, así que no se sabe qué parte de la diferencia son bares "
+        "y qué parte es mapeo.",
+        "Bars: OpenStreetMap records between {lo} and {hi} bars per 1,000 inhabitants in the {n} areas. Volunteers map "
+        "them and coverage changes from one area to another, so there is no telling how much of the difference is "
+        "bars and how much is mapping.").format(lo=Num(min(held), 1), hi=Num(max(held), 1), n=len(cities)))
     sun = sum(1 for s in clima["stations"] if s.get("sun"))
     out += [
-        tr("Horas de sol: solo las miden {n} estaciones de AEMET. En su lugar va la irradiación de PVGIS, con el nombre "
-           "«Sol (irradiación)».",
-           "Sunshine hours: only {n} AEMET stations measure them. PVGIS irradiation is used instead, under the name "
-           "«Sun (irradiation)».").format(n=sun),
+        tr("Horas de sol: solo las dan {n} estaciones de las normales de AEMET que usa el mapa. En su lugar va la "
+           "irradiación de PVGIS, con el nombre «Sol (irradiación)».",
+           "Sunshine hours: only {n} stations of the AEMET normals the map uses give them. PVGIS irradiation is used "
+           "instead, under the name \u201cSun (irradiation)\u201d.").format(n=sun),
         tr("Esfuerzo del alquiler: sale del alquiler y la renta, que ya son criterios.",
            "Rent burden: it comes from rent and income, which are already criteria."),
-        tr("Valor de la vivienda: solo es provincial.", "Home value: it is only provincial."),
+        tr("Valor de la vivienda: el mapa solo lo tiene por provincia, porque la serie del Ministerio de Vivienda por "
+           "municipio no se puede descargar.",
+           "Home value: the map only has it by province, because the Ministry of Housing's series by municipality "
+           "cannot be downloaded."),
     ]
     return out
 
@@ -183,21 +262,42 @@ def build() -> None:
     members = [c["counties"] for c in cities]
     every = sorted({m for ms in members for m in ms})
 
-    # climate at the area's hex
-    winter = [rounded(season_mean(clima, c["cell"], WINTER, "mid"), 1) for c in cities]
-    summer = [rounded(season_mean(clima, c["cell"], SUMMER, "tmax"), 1) for c in cities]
-    rain = [rounded(season_mean(clima, c["cell"], range(1, 13), "sum"), 0) for c in cities]
+    # climate and sun over the footprint, weighted by each hex's urbanised land
+    lenses = {l["id"]: l for l in load_web("lenses.json")["lenses"]}
+    urban = lenses["developed"]["values"]
+    over = lambda at, d: [rounded(footprint_mean(at, c["footprint"], urban), d) for c in cities]
+    winter = over(lambda x: season_mean(clima, x, WINTER, "mid"), 1)
+    summer = over(lambda x: season_mean(clima, x, SUMMER, "tmax"), 1)
+    rain = over(lambda x: season_mean(clima, x, range(1, 13), "sum"), 0)
+    sun = over(lambda x: lenses["solar_ghi"]["values"][x], 0)
 
     # hospital: Padrón-weighted mean over the members
     munis = hp.Municipalities(lau["municipalities"])
     minutes = spain_health.municipal_minutes(munis, spain_health.destinations(munis), every)
     hospital = [rounded(weighted_mean((minutes.get(m), pop(m)) for m in ms), 0) for ms in members]
 
-    # train to Madrid at the area's hex
-    lens = transit["lens"]
-    train = [lens["values"][c["cell"]] for c in cities]
-    station = [None if lens["station"][c["cell"]] is None else transit["stations"][lens["station"][c["cell"]]]["name"]
-               for c in cities]
+    # train to Madrid at the area's hex: not from a station across the sea; the Madrid area is the destination
+    wj = load_web("world.json")
+    owner = wj["owner"]
+    neighbours = land_neighbours(HexGrid(**wj["grid"]), owner)
+    by_abbr = {st["abbr"]: k for k, st in enumerate(wj["states"])}
+    madrid = {s_["cell"] for s_ in transit["stations"] if s_.get("madrid")}
+    train, station = [], []
+    for c in cities:
+        k = transit["lens"]["station"][c["cell"]]
+        s_ = None if k is None else transit["stations"][k]
+        if madrid & set(c["footprint"]):
+            train.append(0)
+            station.append(tr("es Madrid, el destino", "it is Madrid, the destination"))
+        elif s_ is None or not reachable(owner[s_["cell"]], {by_abbr[a] for a in c["states"]}, neighbours):
+            train.append(None)
+            station.append(None)
+        else:
+            total, ride = transit["lens"]["values"][c["cell"]], s_["best"]["min"]
+            train.append(total)
+            station.append(tr("{s}: {ride} de tren y {walk} hasta la estación",
+                              "{s}: {ride} by train and {walk} to the station")
+                           .format(s=s_["name"], ride=hm(ride), walk=hm(total - ride)))
 
     # people
     adrh_p = load_interim_payload("ine_adrh_indicadores")
@@ -211,12 +311,15 @@ def build() -> None:
 
     # atmosphere
     counted = [fiestas_count(fiestas["fiestas"], ms) for ms in members]
+    no_scheme = listed([t.split(":")[0] for _, t in sorted(load_interim("fiestas_autonomicas")["none"].items())])
     placed = spain_beaches.place(load_interim("bandera_azul")["beaches"], lau["municipalities"],
                                  load_interim("wikidata_playas")["beaches"], load_interim("osm_playas")["beaches"])
     beaches = [beaches_count(placed, ms) for ms in members]
     bars_p = load_interim_payload("osm_bares")
     bar_count, _ = bar_counts(bars_p["data"]["bars"], lau["municipalities"], proj)
-    bars = [rounded(PER * sum(bar_count.get(m, 0) for m in ms) / sum(pop(m) or 0 for m in ms), 1) for ms in members]
+    # bars only for the excluded line: OpenStreetMap's coverage is too uneven to rank areas by
+    bars = [rounded(per_thousand(sum(bar_count.get(m, 0) for m in ms), sum(pop(m) or 0 for m in ms)), 1)
+            for ms in members]
 
     rocio = tr("AEMET, rejilla ROCIO, media {p}", "AEMET, ROCIO grid, {p} mean").format(p=clima["vintage"])
     access = transit["params"]["access_km"]
@@ -224,30 +327,28 @@ def build() -> None:
         criterion("invierno", "clima", tr("Invierno", "Winter"), tr("Inviernos templados", "Mild winters"),
                   tr("Inviernos fríos", "Cold winters"), "more",
                   {"format": "float", "decimals": 1, "unit": "°C"}, "aemet_rocio", tr(
-                      "Temperatura media de diciembre a febrero, la media de la máxima y la mínima diarias. {hex} En "
-                      "Canarias el hexágono sube por las laderas y sale más frío que la costa.",
-                      "Mean temperature from December to February, the mean of the daily maximum and minimum. {hex} In "
-                      "the Canaries the hex climbs the slopes and comes out colder than the coast.").format(hex=HEX),
-                  {"values": winter}, rocio),
+                      "Temperatura media de diciembre a febrero, la media de la máxima y la mínima diarias. {u}",
+                      "Mean temperature from December to February, the mean of the daily maximum and minimum. {u}")
+                  .format(u=URBAN), {"values": winter}, rocio, also=["corine"]),
         criterion("verano", "clima", tr("Verano", "Summer"), tr("Veranos calurosos", "Hot summers"),
                   tr("Veranos frescos", "Cool summers"), "less",
                   {"format": "float", "decimals": 1, "unit": "°C"}, "aemet_rocio", tr(
-                      "Media de las máximas diarias de junio a agosto. {hex}",
-                      "Mean daily maximum from June to August. {hex}").format(hex=HEX),
-                  {"values": summer}, rocio),
+                      "Media de las máximas diarias de junio a agosto. {u}",
+                      "Mean daily maximum from June to August. {u}").format(u=URBAN),
+                  {"values": summer}, rocio, also=["corine"]),
         criterion("lluvia", "clima", tr("Lluvia", "Rain"), tr("Mucha lluvia", "Lots of rain"),
                   tr("Poca lluvia", "Little rain"), "less",
                   {"format": "int", "unit": tr("mm al año", "mm a year")}, "aemet_rocio", tr(
-                      "Precipitación de un año medio, la suma de los doce meses. {hex}",
-                      "Precipitation of an average year, the twelve months added up. {hex}").format(hex=HEX),
-                  {"values": rain}, rocio),
+                      "Precipitación de un año medio, la suma de los doce meses. {u}",
+                      "Precipitation of an average year, the twelve months added up. {u}").format(u=URBAN),
+                  {"values": rain}, rocio, also=["corine"]),
         criterion("sol", "clima", tr("Sol (irradiación)", "Sun (irradiation)"), tr("Más sol", "More sun"),
                   tr("Menos sol", "Less sun"), "more",
                   {"format": "int", "unit": tr("kWh/m² al año", "kWh/m² a year")}, "pvgis_irradiacion", tr(
-                      "Irradiación global anual sobre un plano horizontal, de la lente Irradiación solar. {hex}",
-                      "Annual global irradiation on a horizontal plane, from the Solar irradiation lens. {hex}")
-                  .format(hex=HEX), {"lens": "solar_ghi"},
-                  vintage(load_interim_payload("pvgis_irradiacion")["vintage"])),
+                      "Irradiación global anual sobre un plano horizontal, de la lente Irradiación solar. {u}",
+                      "Annual global irradiation on a horizontal plane, from the Solar irradiation lens. {u}")
+                  .format(u=URBAN), {"values": sun},
+                  vintage(load_interim_payload("pvgis_irradiacion")["vintage"]), also=["corine"]),
         criterion("alquiler", "dinero", tr("Alquiler", "Rent"), tr("Alquiler caro", "Expensive rent"),
                   tr("Alquiler barato", "Cheap rent"), "less",
                   {"format": "eur", "decimals": 0, "unit": tr("€ al mes", "€ a month"), "per": tr("mes", "month")},
@@ -269,25 +370,41 @@ def build() -> None:
                                             "Unemployment rate of the Annual Population Census, the one on the "
                                             "area's card."), {"field": "unemployment"}),
         criterion("hospital", "servicios", tr("Hospital", "Hospital"),
-                  tr("Hospital lejos", "Hospital far"), tr("Hospital cerca", "Hospital near"), "less",
+                  tr("Hospital lejos", "Hospital far away"), tr("Hospital cerca", "Hospital nearby"), "less",
                   {"format": "duration", "unit": tr("minutos en coche", "minutes by car")}, "cnh_hospitales", tr(
                       "Minutos en coche desde la capital de cada municipio hasta el hospital general público más "
-                      "cercano, como en la lente Hospital. {members}",
+                      "cercano, como en la lente Hospital. {members} Cada municipio cuenta desde su capital, aunque "
+                      "casi todos sus vecinos vivan en otro núcleo: Santa Lucía de Tirajana sale lejos porque su "
+                      "capital está en el monte y no en Vecindario, en la costa.",
                       "Minutes by car from each municipality's capital to the nearest public general hospital, as in "
-                      "the Hospital lens. {members}").format(members=MEMBERS.format(year=str(year))),
+                      "the Hospital lens. {members} Each municipality counts from its capital, even when almost all "
+                      "its residents live in another town: Santa Lucía de Tirajana comes out far because its capital "
+                      "is in the hills and not in Vecindario, on the coast.").format(members=MEMBERS.format(year=str(year))),
                   {"values": hospital}, vintage(load_interim_payload("cnh_hospitales")["vintage"]),
                   also=["cartociudad_salud", "ine_padron"]),
         criterion("tren", "servicios", tr("Tren a Madrid", "Train to Madrid"),
-                  tr("Madrid lejos", "Madrid far"), tr("Madrid cerca", "Madrid near"), "less",
-                  {"format": "duration", "unit": tr("de viaje programado", "of scheduled travel")}, "horarios_tren", tr(
-                      "El viaje en tren más corto a Madrid desde la mejor estación a {km} km o menos, como en la lente "
-                      "Tren a Madrid; al lado, la estación. {hex}",
-                      "The shortest train journey to Madrid from the best station {km} km away or less, as in the "
-                      "Train to Madrid lens; next to it, the station. {hex}").format(km=access, hex=HEX),
+                  tr("Madrid lejos", "Far from Madrid"), tr("Madrid cerca", "Close to Madrid"), "less",
+                  {"format": "duration", "unit": tr("de viaje programado más el camino hasta la estación",
+                                                    "of scheduled travel plus the way to the station")},
+                  "horarios_tren", tr(
+                      "El viaje en tren más corto a Madrid desde la mejor estación a {km} km o menos del centro del "
+                      "hexágono del área, más el camino hasta ella en línea recta a {kmh} km/h (una convención del "
+                      "mapa, no un tiempo en coche), como en la lente Horas a Madrid en tren; al lado, la estación y "
+                      "las dos partes. Dos áreas con la misma estación difieren en ese camino. No cuenta una estación "
+                      "al otro lado del mar: su provincia tiene que ser la del área o una vecina por tierra, y la de "
+                      "Ceuta, Algeciras, no lo es. El área de Madrid es el destino y cuenta 0. {hex}",
+                      "The shortest train journey to Madrid from the best station {km} km or less from the centre of "
+                      "the area's hex, plus the way there in a straight line at {kmh} km/h (a convention of the map, "
+                      "not a driving time), as in the Hours to Madrid by train lens; next to it, the station and the "
+                      "two parts. Two areas with the same station differ by that way. A station across the sea does "
+                      "not count: its province must be the area's or a land neighbour, and Ceuta's, Algeciras, is not. "
+                      "The Madrid area is the destination and counts 0. "
+                      "{hex}").format(km=access, kmh=transit["params"]["access_kmh"], hex=HEX),
                   {"values": train}, transit["vintage"], detail=station, null_rank="high",
-                  null_text=tr("sin tren a Madrid ese día a {km} km o menos: cuenta como el viaje más largo",
-                               "no train to Madrid that day within {km} km: it counts as the longest journey")
-                  .format(km=access)),
+                  null_text=tr("sin tren a Madrid ese día desde una estación a {km} km o menos en su lado del mar: "
+                               "cuenta como el viaje más largo",
+                               "no train to Madrid that day from a station {km} km away or less on its side of the "
+                               "sea: it counts as the longest journey").format(km=access)),
         criterion("edad", "gente", tr("Edad media", "Mean age"), tr("Gente mayor", "Older people"),
                   tr("Gente más joven", "Younger people"), "less",
                   {"format": "years", "decimals": 1, "unit": tr("años", "years")}, "ine_adrh_indicadores", tr(
@@ -314,12 +431,16 @@ def build() -> None:
                   tr("Menos fiestas", "Fewer fiestas"), "more",
                   {"format": "int", "unit": tr("fiestas", "fiestas"), "unit_one": tr("fiesta", "fiesta")},
                   "fiestas_interes_turistico", tr(
-                      "Fiestas de interés turístico (internacional, nacional o autonómico) que se celebran en algún "
-                      "municipio del área, cada una una vez. Crece con el tamaño del área.",
-                      "Fiestas of tourist interest (international, national or regional) held in some municipality of "
-                      "the area, each once. It grows with the area's size."),
-                  {"values": [n for n, _ in counted]}, fiestas["vintage"], also=["fiestas_autonomicas"],
-                  detail=[", ".join(names) or None for _, names in counted]),
+                      "Fiestas de interés turístico internacional o nacional, las que declara el Estado con las mismas "
+                      "reglas en toda España, que se celebran en algún municipio del área, cada una una vez. Crece "
+                      "con el tamaño del área. Las de interés autonómico van al lado y no cuentan: cada comunidad "
+                      "declara las suyas con sus reglas y {none} no declaran ninguna.",
+                      "Fiestas of international or national tourist interest, the ones the State declares under the "
+                      "same rules all over Spain, held in some municipality of the area, each once. It grows with the "
+                      "area's size. Those of regional interest go next to it and do not count: each community "
+                      "declares its own under its own rules, and {none} declare none.").format(none=no_scheme),
+                  {"values": [n for n, _, _ in counted]}, fiestas["vintage"], also=["fiestas_autonomicas"],
+                  detail=[fiestas_detail(names, regional) for _, names, regional in counted]),
         criterion("playas", "ambiente", tr("Playas con Bandera Azul en el área", "Blue Flag beaches in the area"),
                   tr("Más playas", "More beaches"), tr("Menos playas", "Fewer beaches"), "more",
                   {"format": "int", "unit": tr("playas", "beaches"), "unit_one": tr("playa", "beach")}, "bandera_azul",
@@ -327,21 +448,10 @@ def build() -> None:
                      "Blue Flag beaches whose municipality, as ADEAC gives it, is in the area. It grows with the "
                      "area's size."),
                   {"values": beaches}, vintage(load_interim_payload("bandera_azul")["vintage"])),
-        criterion("bares", "ambiente", tr("Bares", "Bars"), tr("Más bares", "More bars"),
-                  tr("Menos bares", "Fewer bars"), "more",
-                  {"format": "float", "decimals": 1, "unit": tr("por 1.000 habitantes", "per 1,000 inhabitants")},
-                  "osm_bares", tr(
-                      "Bares y pubs de OpenStreetMap en los municipios del área ÷ sus habitantes del Padrón ({year}), "
-                      "× 1.000. Lo mapean voluntarios y la cobertura es desigual: un área bien mapeada sale por "
-                      "encima de una que no lo está.",
-                      "OpenStreetMap bars and pubs in the area's municipalities ÷ their Padrón inhabitants ({year}), "
-                      "× 1,000. Volunteers map them and coverage is uneven: a well-mapped area comes out above one "
-                      "that is not.").format(year=str(year)),
-                  {"values": bars}, vintage(bars_p["vintage"]), also=["ine_padron"]),
     ]
     doc = {"version": VERSION, "cities": [c["id"] for c in cities],
            "groups": [{"id": g, "name": n} for g, n in GROUPS], "criteria": criteria,
-           "excluded": excluded(cities, aire, clima)}
+           "excluded": excluded(cities, aire, clima, bars)}
     write_web(FILE, doc)
     covered = {c["id"]: sum(v is not None for v in c["values"]) for c in criteria if "values" in c}
     print(f"    {len(criteria)} criteria over {len(cities)} areas; with a value: {covered}")
