@@ -169,6 +169,20 @@ class ExtensionTest(unittest.TestCase):
                          ("1900", "La red de tren en 1900", "tren"))
         self.assertEqual((got["backed"]["year"], got["backed"]["hash"]), ("2023", "#lens=rail_year"))
 
+    def test_the_year_lens_is_a_categorical_lens_the_map_can_paint(self):
+        # world.js applyLens reads ramp and domain of every lens, categories included (lenses.json's shape)
+        got = drive("""
+            await go('#lens=rail_year&tren=1985');
+            const l = lensById.get('rail_year');
+            const { isCategorical, categoryColor } = await import('./web/js/ui/lenses.js');
+            out({ cat: isCategorical(l), ramp: l.ramp, domain: l.domain, scale: l.scale, colors: l.categories.map((_, k) => categoryColor(l, k)),
+                  values: [...new Set(l.values.filter((v) => v != null))].sort() });
+        """)
+        self.assertTrue(got["cat"])
+        self.assertEqual(got["ramp"], got["colors"])
+        self.assertEqual((got["domain"], got["scale"]), ([0, 2], "linear"))
+        self.assertEqual(got["values"], [0, 1, 2])
+
     def test_a_link_outside_the_data_is_the_last_year(self):
         got = drive("await go('#lens=rail_year&tren=1700'); out(shown());")
         self.assertEqual((got["mode"], got["year"]), ("tren", "2023"))

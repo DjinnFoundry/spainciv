@@ -50,7 +50,9 @@ export function install(app) {
   const n = app.w.raw.owner.length;
   const empty = () => new Array(n).fill(null);
   const common = { group: after.group, icon: "t-rail", emoji: "🚆", source: "ferrocarril_historico", values: empty() };
-  const yearLens = { ...common, id: YEAR, name: t("railHistory.year.name"), format: "category", unit: t("railHistory.year.unit"),
+  // a categorical lens as lenses.json writes one: the colours are its ramp, the category index its value
+  const yearLens = { ...common, id: YEAR, name: t("railHistory.year.name"), format: "category", scale: "linear",
+    higher_is: "neutral", ramp: CAT_COLORS, domain: [0, CAT_COLORS.length - 1], unit: t("railHistory.year.unit"),
     description: t("railHistory.year.desc"), hides_layers: ["rail"],
     categories: ["station", "track", "lost"].map((k, i) => ({ name: t(`railHistory.cat.${k}`), description: t(`railHistory.cat.${k}.desc`), color: CAT_COLORS[i] })) };
   const arrivalLens = { ...common, id: ARRIVAL, name: t("railHistory.arrival.name"), format: "year", scale: "linear",
