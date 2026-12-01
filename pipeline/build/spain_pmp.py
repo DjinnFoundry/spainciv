@@ -167,7 +167,7 @@ def lens(pmp: dict, names: dict[str, str], pops: dict[str, int], year: int, geoi
     out = {
         **COMMON, "higher_is": "bad", "id": LENS, "name": tr("Pago a proveedores", "Paying suppliers"),
         "icon": "l-town-pay", "emoji": "⏳", "format": "float", "decimals": 1,
-        "unit": tr("periodo medio de pago a proveedores, días", "average period of payment to suppliers, days"),
+        "unit": tr("días de periodo medio de pago", "days of average payment period"),  # «48,3 días de …»
         "ramp": RAMP, "source": SOURCES[0], "places_from": PLACES,
         "null_label": tr("Ningún ayuntamiento del hexágono comunicó un periodo medio de pago con operaciones en el "
                          "{q}", "No town hall of this hex reported an average period of payment with operations in "
