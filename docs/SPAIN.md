@@ -193,15 +193,18 @@ draws the census hectares of each group, and the daily game's second clue names 
 ## Daily game: advisors' requests
 
 The game panel's «Encargo» / "Request" tab (`#juego=encargo`) asks every day for a hex that meets two or three
-conditions, in the words of one of the advisors: a threshold on a lens (income above Spain's, a public hospital less
-than 15 min away, at least three BIC), on the hex's mean elevation or on a climate normal of AEMET's ROCIO grid (the
-annual figure is the sum of the twelve monthly normals). The thresholds are game conventions; the values are the
-lenses' and the files', compared at the precision a try writes them. Only measures of a municipality or finer count:
-province figures, modelled comarca figures and anything political, about identity or that would mark a place as the
-bad one are left out, and sunshine hours, measured at 76 stations only, are replaced by PVGIS irradiation. A request
-fits 25 to 584 land hexes in at least three provinces, and leaving out any of its conditions adds more than 10 % to
-them; today's data give 915 requests, drawn in a fixed order from the hex game's day 1 (`web/js/ext/game/requests.js`,
-DECISIONS A82, E245-E247).
+conditions, asked by the advisor of one of them: a threshold on a lens (income above Spain's mean per resident, a
+public hospital less than 15 min away, at least three BIC), on the hex's mean elevation or on a climate normal of
+AEMET's ROCIO grid (the annual figure is the sum of the twelve monthly normals). The thresholds are game conventions;
+the values are the lenses' and the files', compared at the precision a try writes them. While the tab is open the hex
+tooltip adds the climate figures, which no lens shows (the climate lenses show one month), and the value of the lens
+on the map when the lens rounds coarser than a try ("1,8 mil kWh/m²" against 1795 kWh/m²); elevation is already in it.
+On a touch screen a first tap shows that tooltip and a second tap tries the hex. Only measures of a municipality or
+finer count: province figures, modelled comarca figures and anything political, about identity or that would mark a
+place as the bad one are left out, and sunshine hours, measured at 76 stations only, are replaced by PVGIS
+irradiation. A request fits at least 25 land hexes and at most 584 (10 % of the land; today's run from 25 to 577), in
+at least three provinces, and leaving out any of its conditions adds more than 10 % to them; today's data give 915
+requests, drawn in a fixed order from the hex game's day 1 (`web/js/ext/game/requests.js`, DECISIONS A82, E245-E247).
 
 ## Publishing
 

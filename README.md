@@ -102,8 +102,8 @@ lists the public data behind the map.
   ([spainciv.djinnfoundry.com/#juego](https://spainciv.djinnfoundry.com/#juego)).
 - **Advisors' requests**: a second daily game in the same panel. An advisor asks for a hex that meets two or three
   thresholds on the map's lenses, elevation or climate ("more than 1000 m of mean elevation and at least one fiesta
-  of tourist interest"); five tries, each condition checked against the hex's real value, and at the end every hex
-  that met it ([#juego=encargo](https://spainciv.djinnfoundry.com/#juego=encargo)).
+  of national or international tourist interest"); the hex tooltip adds the climate figures no lens shows, five tries
+  check each condition against the hex's real value, and at the end every hex that met it is highlighted ([#juego=encargo](https://spainciv.djinnfoundry.com/#juego=encargo)).
 - **Spain to discover**: a fog of war (Map menu, "To discover") over the land you have not looked at yet. Hovering,
   clicking, searching and the daily game clear it while the switch is on, more land at a time the farther out the map is
   zoomed; a panel counts the share of Spain explored, by region too.

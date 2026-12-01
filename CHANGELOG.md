@@ -8,9 +8,12 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ### Añadido
 - **Encargos de los consejeros**, pestaña «Encargo» del juego (entre «Hoy» y «Álbum», enlace `#juego=encargo`):
   cada día un consejero pide un hexágono que cumpla dos o tres condiciones («más de 1000 m de altitud media y al menos
-  una fiesta de interés turístico»), umbrales sobre las lentes, la altitud o las normales del clima de la rejilla de
-  AEMET. Cada condición lleva su fuente y un botón para ver su lente. Hay cinco intentos; cada uno marca ✓ o ✗ y el
-  valor real del hexágono, y al acabar se resaltan en el mapa todos los que lo cumplían. Estadísticas propias y texto
+  una fiesta de interés turístico nacional o internacional»), umbrales sobre las lentes, la altitud o las normales del
+  clima de la rejilla de AEMET. Cada condición lleva su fuente; las de una lente, un botón para verla. Con la pestaña
+  abierta, la ficha de cada hexágono da también el clima anual y, si la lente del mapa redondea más que el intento, su
+  valor exacto; en una pantalla táctil el primer toque enseña esa ficha y el segundo prueba el hexágono. Hay cinco
+  intentos; cada uno marca ✓ o ✗ y el valor real del hexágono, y al acabar se resaltan en el mapa todos los que lo
+  cumplían. Estadísticas propias y texto
   para compartir sin nombres de lugar. 915 encargos con los datos de hoy; solo medidas municipales o más finas, sin
   cifras provinciales ni nada que estigmatice un lugar (A82, E245-E247).
 - Lente **Avisos naranja y rojo** (grupo de riesgos, detrás de las del aire): los días de cada año en que AEMET tenía
