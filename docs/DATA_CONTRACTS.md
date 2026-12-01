@@ -1659,6 +1659,45 @@ the cattle tiles those comarcas got, placed after every other resource on the ti
 or not), `Land` (any other). The bands, brigade costs and the penalty are not stored: the module's constants and the
 weights give them when the mod is packaged. The numbers above are those of the current cache.
 
+`summary.fire_aftermath` (`spain_unciv_fire.aftermath`, DECISIONS E256), over the years both EFFIS and
+`miteco_repoblaciones` cover:
+
+```
+{"years": [2016, 2022], "burnt_ha": 734275, "replanted_ha": 89784, "protective_ha": 29531, "productive_ha": 47387,
+ "farmland_ha": 12866, "per_season_burnt": 104896, "per_year_replanted": 12826,
+ "share_replanted": 0.122, "share_productive": 0.616,      // planted ÷ burnt; productive ÷ (protective + productive)
+ "odds": {"natural": 0.8777, "productive": 0.0753, "protective": 0.0469},   // the data's shares of the three choices
+ "ai_weights": {"natural": 1770, "productive": 60, "protective": 0},       // unciv_events.weights_for(odds)
+ "by_year": [{"year", "burnt_ha", "total_ha", "protective_ha", "productive_ha", "farmland_ha",
+              "unreported": [INE codes of the communities without a figure]}, …],
+ "texts": {"name", "event", "productive", "protective", "natural", "ready", "forest_name", "forest_event", "cut",
+           "enjoy", "pedia"}}
+```
+
+`summary.fiesta_chain` (`spain_unciv_fiestas.chain`, DECISIONS E255):
+
+```
+{"regional": 1162, "communities": 15, "without": ["balears", "euskadi", "ceuta", "melilla"],
+ "regional_with_state": 120, "national": 164, "international": 90, "state": 254,
+ "municipalities": 8132, "municipalities_with_regional": 929, "q": 0.1142,
+ "success_pct": {"national": 10, "international": 35},     // round(100 × 120/1162), round(100 × 90/254)
+ "promotions": {"n": 8, "min_years": 6, "max_years": 25},
+ "texts": {"entry_name", "entry", "apply_regional", "keep_local", "national_name", "national", "submit", "wait",
+           "international_name", "international", "ruling_name", "ruling", "granted_national",
+           "granted_international", "refused", "again", "pedia", "culture_1", "culture_2", "culture_3"}}
+```
+
+Both are computed from interim on every build; the numbers above are those of the current cache. The chances by city
+count, costs, delays and culture are the modules' constants. The mod's `TileResources.json` adds six hidden stockpiles
+(DECISIONS A86): `Fire aftermath due`, `Replanting due`, `Replanting kind`, `Fiesta rung`, `Fiesta rung since`,
+`Fiesta ruling due`.
+
+Interim `miteco_repoblaciones` (DECISIONS F106): `{"years": {"2016": {"protective_ha", "productive_ha", "farmland_ha",
+"total_ha", "replacement_ha", "unreported": [INE community codes], "notes": [the sheet's notes], "rows_minus_total"?: {column:
+ha}}}}`, 2005-2022, the TOTAL row's figures (None for no figure; `farmland_ha` is None before 2014);
+`rows_minus_total` only in the years of `EXPLAINED`. Interim `fiestas_interes_turistico` also has `promotions`:
+`[{name, national_year, international_year}]`.
+
 `summary.wellbeing` (DECISIONS E227): `{"year": 2025, "table": 74726, "spain": 0.716, "communities": {code: {"name",
 "share", "margin", "compare"}}, "above": [codes]}` for the 17 major nations (`compare` against the rest of Spain, as
 the lens); `above` may be empty, and the page and README then say so; a nation in `above` also has
