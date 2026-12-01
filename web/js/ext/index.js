@@ -15,6 +15,7 @@
 // transit/: the lens of hours to Madrid by train, its track and its stations, for a country whose data has transit.json.
 // traffic/: the road traffic and heavy vehicle lenses and their roads, for a country whose data has traffic.json.
 // timeline/: who of the great people was alive in a year, for a country whose data has personajes.json.
+// batallas/: the battles and sieges by decade or century, for a country whose data has batallas.json.
 // proyecciones/: INE's population projections by province and year, for a country whose data has proyecciones.json.
 // novedades/: what changed in the data, for a country whose data has novedades.json.
 // compare/: the comparative legend (the hovered hex, the country's figure, by resident, a province), for a country whose
@@ -25,7 +26,7 @@
 // avisos/: AEMET's orange and red warnings by zone and year, for a country whose data has avisos.json.
 const MODULES = ["./cityView/index.js", "./advisors/index.js", "./layers/index.js", "./lang/index.js", "./game/index.js", "./fiestas/index.js",
   "./sun/index.js", "./clima/index.js", "./explore/index.js", "./embalses/index.js", "./covid/index.js", "./aire/index.js", "./transit/index.js", "./traffic/index.js",
-  "./timeline/index.js",
+  "./timeline/index.js", "./batallas/index.js",
   "./migration/index.js", "./proyecciones/index.js", "./novedades/index.js", "./compare/index.js", "./trabajo/index.js", "./elecciones/index.js",
   "./avisos/index.js"];
 

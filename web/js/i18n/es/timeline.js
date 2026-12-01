@@ -33,6 +33,7 @@ export default {
   "timeline.summary": { one: "{count} personaje vivo en {year}, de los {total} que tienen fechas.", other: "{count} personajes vivos en {year}, de los {total} que tienen fechas." },
   "timeline.approx": { one: "{count} cuenta por una fecha de década o de siglo.", other: "{count} cuentan por una fecha de década o de siglo." },
   "timeline.famous": "Los más famosos",
+  "timeline.battles": "Batallas de esta década",
   "timeline.show": "Ver en el mapa",
   "timeline.histogram": "Personajes vivos en cada década, de {from} a {to}. Pulsa una década para ir a ella.",
   "timeline.logScale": "escala logarítmica",

@@ -333,9 +333,12 @@ class SpanishDataTest(unittest.TestCase):
     # (file, key) whose values are people's names as Wikidata writes them: some have only an English label ("Mark of
     # Toledo") and some surnames are English words ("Eva Forest").
     PEOPLE = {("personajes.json", "name")}
+    # (file, key) whose values are battles and wars as Wikidata labels them: a battle with only an English label prints
+    # in English in both languages ("Action of 17 July 1761"), as the panel's rules say (DECISIONS E268).
+    BATTLES = {("batallas.json", "name")}
     # (file, key) whose values are siglas of electoral lists as the Ministerio del Interior writes them ("AND", "LB").
     SIGLAS = {("elecciones.json", "siglas")}
-    SKIP = FILE_CODES | PEOPLE | SIGLAS  # (file, key) left out of the check
+    SKIP = FILE_CODES | PEOPLE | SIGLAS | BATTLES  # (file, key) left out of the check
     ENGLISH = set("""the of and with from for by is are was not this that its which who people residents workers jobs
         county counties state states share median average farm wind plant plants power station airport airports
         students visitors island islands short tons pounds lb million billion year years unknown phase landmark
@@ -461,6 +464,8 @@ class EnglishDataTest(unittest.TestCase):
         *(("elecciones.json", f".elections[].coverage.{k}[].name") for k in ("merged", "left_out", "no_result", "over_census")),
         ("elecciones.json", ".elections[].coverage.merged[].names[]"),
         ("avisos.json", ".zones[].name"),  # AEMET's warning zones as its CAP files name them ("Costa - Litoral cántabro")
+        # battles and wars as Wikidata labels them, and the municipality a battle is in (SIANE's name)
+        ("batallas.json", ".battles[].name"), ("batallas.json", ".conflicts[].name"), ("batallas.json", ".battles[].place"),
     }
     # (file, path) → the parts of its strings that are names: an urban area's AUDES name before "urban area"; in a
     # resource's detail, the plant it names ("including … (") and the company and municipality of a mine.

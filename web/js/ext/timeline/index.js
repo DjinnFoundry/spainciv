@@ -10,6 +10,7 @@
 //     alive; on phones, where the dock is a sheet over the legend, the panel carries the colour key of the lens on
 //     (lensPanel.panelKey: the count's ramp, or the swatches of the trades that lead some hex that year, the legend's
 //     hide_empty rule)
+//   a link to the battles of the year's decade (ext/batallas), on a map that has them
 //   URL hash: #lens=great_people_year&anio=1000, signed as people write years (anio=-201 = 201 BC, no year 0);
 //     no anio (or one that is not a year) = the download year
 //   overlay "timeline-dots" (dots.js): while the hexes are too small to read, a dot on each hex with someone alive, in
@@ -30,6 +31,7 @@ const KIND = "great_people_year_kind";
 const MODE = "timeline";
 const HASH_KEY = "anio";
 const FILE = "personajes";
+const BATTLES = "batallas"; // the battles lens (ext/batallas), linked from the panel
 const TICK_MS = { 10: 400, 100: 1000 }; // play: one step per tick
 const PLAY_FROM = 10; // play from the end starts again at the first decade with this many people alive
 const PAGE = 100; // PageUp / PageDown on the slider
@@ -242,6 +244,7 @@ export function install(app) {
         <button type="button" class="tl-btn" data-lens="${COUNT}">${esc(t("timeline.view.count"))}</button><button type="button" class="tl-btn" data-lens="${KIND}">${esc(t("timeline.view.kind"))}</button></div>
       ${panelKey()}
       <p class="tl-sum"></p>
+      <p class="tl-note tl-battles" hidden><a data-battles href="#"></a></p>
       <h3 class="tl-h3">${esc(t("timeline.famous"))}</h3>
       <ol class="dk-list tl-famous"></ol>
       <p class="tl-note muted">${esc(t("timeline.caption"))}</p>
@@ -249,7 +252,8 @@ export function install(app) {
       <p class="tl-note muted">${esc(t("timeline.leftOut", { n: out, count: int(out), birth: int(left.no_birth), death: int(left.no_death), bad: int(left.inconsistent) }))}</p>`;
     const q = (s) => dock.querySelector(s);
     el = { title: q(".lens-panel-head h2"), y: q(".tl-y"), c: q(".tl-c"), now: q(".tl-now"), svg: q(".tl-strip svg"), slider: q(".tl-slider"),
-      prev: q(".tl-prev"), next: q(".tl-next"), play: q(".tl-play"), sum: q(".tl-sum"), famousHead: q(".tl-h3"), famous: q(".tl-famous") };
+      prev: q(".tl-prev"), next: q(".tl-next"), play: q(".tl-play"), sum: q(".tl-sum"), famousHead: q(".tl-h3"), famous: q(".tl-famous"),
+      battles: q("[data-battles]"), battlesP: q(".tl-battles") };
     el.slider.oninput = () => { stop(); setYear(+el.slider.value); };
     el.slider.onchange = () => setYear(+el.slider.value, true);
     el.slider.onkeydown = (e) => {
@@ -311,6 +315,12 @@ export function install(app) {
     el.sum.setAttribute("aria-live", playing ? "off" : "polite");
     el.sum.textContent = t("timeline.summary", { n: alive, count: int(alive), year: y, total: int(P.dated) })
       + (approx ? " " + t("timeline.approx", { n: approx, count: int(approx) }) : "");
+    // The battles of the year's decade (ext/batallas), on a map that has them.
+    el.battlesP.hidden = !app.lensById.has(BATTLES);
+    if (app.lensById.has(BATTLES)) {
+      el.battles.textContent = t("timeline.battles");
+      el.battles.setAttribute("href", `#lens=${BATTLES}&batallas_anio=${L.urlYear(year)}&batallas_paso=10`);
+    }
     const famous = L.famous(P, year, TOP);
     el.famousHead.hidden = !famous.length; // a year with nobody alive: the summary says so, no heading over nothing
     el.famous.innerHTML = famous.map((k) => {

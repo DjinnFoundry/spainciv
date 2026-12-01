@@ -32,6 +32,7 @@ export default {
   "timeline.key.count": "Great people alive per hex",
   "timeline.summary": { one: "{count} person alive in {year}, of the {total} with dates.", other: "{count} people alive in {year}, of the {total} with dates." },
   "timeline.approx": { one: "{count} counts from a date given as a decade or a century.", other: "{count} count from a date given as a decade or a century." },
+  "timeline.battles": "Battles of this decade",
   "timeline.famous": "The most famous",
   "timeline.show": "Show on the map",
   "timeline.histogram": "People alive in each decade, from {from} to {to}. Click a decade to go to it.",
