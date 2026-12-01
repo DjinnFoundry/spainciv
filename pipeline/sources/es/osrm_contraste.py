@@ -10,7 +10,8 @@ pairs, so the sample stays fixed while the cache lives.
 
 A second fixed sample, osrm_rutas.jsonl (F107), times long trips for the route lens (build/spain_rutas.py): the
 capitals of the most populous municipality of each peninsular province (SIANE, Padrón), LONG_PER_BAND pairs per band
-of straight-line distance (LONG_BANDS_KM), smallest SHA-1 of the pair first. Nothing of CartoCiudad goes into it.
+of straight-line distance (LONG_BANDS_KM), smallest SHA-1 of the pair first, plus the pairs of LONG_EXAMPLES (the
+example DECISIONS E255 quotes), marked `example` and left out of the ratios. Nothing of CartoCiudad goes into it.
 
 The router is the FOSSGIS OSRM server (routing.openstreetmap.de, car profile, OSRM 5.27). Its usage policy allows one
 request a second, with a real User-Agent, crediting OpenStreetMap (ODbL) and OSRM; fetch waits PAUSE_S between
@@ -45,6 +46,7 @@ PAUSE_S = 1.1
 LONG_FILE = "osrm_rutas.jsonl"
 LONG_BANDS_KM = [(50, 150), (150, 300), (300, 500), (500, None)]
 LONG_PER_BAND = 10
+LONG_EXAMPLES = {("28079", "46250"): "Madrid–València"}  # municipality capitals (SIANE), quoted in DECISIONS E255
 ISLANDS = {"07", "35", "38", "51", "52"}  # Balearics, Las Palmas, Santa Cruz de Tenerife, Ceuta, Melilla
 
 
@@ -90,6 +92,13 @@ def long_sample(munis: list[dict], pop: dict[str, int]) -> list[tuple[tuple, tup
         inside = [(a, b) for a, b in pairs if flat_km(a, b) >= lo and (hi is None or flat_km(a, b) < hi)]
         out += sorted(inside, key=lambda p: digest(*p))[:LONG_PER_BAND]
     return out
+
+
+def long_pairs(munis: list[dict], pop: dict[str, int]) -> list[tuple[tuple, tuple, dict]]:
+    """(origin, destination, extra fields) of osrm_rutas.jsonl: the long_sample, then LONG_EXAMPLES as `example`."""
+    centres = {m["geoid"]: tuple(m["centre"]) for m in munis}
+    return [(o, d, {}) for o, d in long_sample(munis, pop)] + [
+        (centres[a], centres[b], {"example": True}) for a, b in LONG_EXAMPLES if a in centres and b in centres]
 
 
 class Ratio(NamedTuple):
@@ -146,7 +155,7 @@ class OsrmContraste(Source):
         if not have and not todo:
             raise RuntimeError("osrm_contraste: no CartoCiudad route to compare")
         have_long = lookup(read_jsonl(self.raw_dir / LONG_FILE))
-        todo_long = [(list(o), list(d), {}) for o, d in long_sample(siane, pop) if hp.pair(o, d) not in have_long]
+        todo_long = [(list(o), list(d), x) for o, d, x in long_pairs(siane, pop) if hp.pair(o, d) not in have_long]
         if self.offline:
             if todo or todo_long:
                 print(f"    --offline: {len(todo) + len(todo_long)} OSRM routes not cached")

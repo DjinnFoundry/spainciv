@@ -58,6 +58,16 @@ class LongSampleTest(unittest.TestCase):
         self.assertTrue(all(o[0] < d[0] for o, d in got))  # the province of lower code is the origin
         self.assertEqual(got, osrm.long_sample(list(reversed(munis)), pop))  # the order does not decide
 
+    def test_long_pairs_add_the_quoted_examples_apart(self):
+        munis = [{"geoid": f"{p:02d}001", "centre": [-9.0 + k, 40.0]} for k, p in enumerate(range(1, 20))]
+        munis += [{"geoid": "28079", "centre": [-3.7, 40.42]}, {"geoid": "46250", "centre": [-0.38, 39.47]}]
+        pop = {m["geoid"]: 1000 for m in munis} | {"28079": 1, "46250": 1}
+        got = osrm.long_pairs(munis, pop)
+        plain = [(o, d) for o, d, x in got if not x]
+        self.assertEqual(plain, osrm.long_sample(munis, pop))
+        self.assertEqual([(o, d, x) for o, d, x in got if x], [((-3.7, 40.42), (-0.38, 39.47), {"example": True})])
+        self.assertEqual(osrm.long_pairs(munis[:19], pop)[-1][2], {})  # no example without its towns
+
 
 if __name__ == "__main__":
     unittest.main()
