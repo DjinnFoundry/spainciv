@@ -11,8 +11,10 @@ peninsula, the Balearics, the Canaries, Ceuta and Melilla), filtered on the serv
 country (P17) is Spain or whose location (P276) is in Spain, with the coordinates and types of their locations. Then,
 in batches, two queries per batch so the rows do not multiply: the dates (P585 point in time, P580 start, P582 end,
 with rank, precision and calendar model), and everything else (labels, P31, every P625, P361 "part of" with its
-labels, the sitelink count, the es/en Wikipedia titles, whether there is a P1120 number of deaths). The class trees of
-battle, siege and naval battle tell the kinds apart. The answers are cached like any download (WikidataQueries), so a
+labels, the sitelink count, the es/en Wikipedia titles, whether there is a P1120 number of deaths), plus one for the
+locations (P276) of every candidate, so that an item located in Gibraltar is known as such wherever its point falls.
+The class trees of battle, siege and naval battle tell the kinds apart; those of river, strait and mountain range mark
+a location whose point is a mouth or a centroid, as the great people's AREAS do for countries and regions. The answers are cached like any download (WikidataQueries), so a
 build is reproducible from the cache.
 
 Dates: WDQS gives day-precision Julian dates converted to the proleptic Gregorian calendar, keeping the Julian
@@ -39,6 +41,10 @@ LEGENDARY = "Q26913948"
 MYTHOLOGICAL = {"Q12083320": "theomachy", "Q113303442": "grypomachy"}  # in the battle tree, not battles on a map
 JULIAN, GREGORIAN = "Q1985786", "Q1985727"
 SPAIN = "Q29"
+GIBRALTAR = "Q1410"
+# Locations whose P625 is no battlefield: a river's (its mouth, or a point on its course), a strait's or a mountain
+# range's (a centroid), with every subclass. Besides the great people's AREAS (countries, regions).
+AREA_CLASSES = {"Q4022": "river", "Q37901": "strait", "Q46831": "mountain range"}
 # lon −18.5..4.6, lat 27.4..44.0: the peninsula, the Balearics, the Canaries, Ceuta and Melilla.
 BOX = (-18.5, 27.4, 4.6, 44.0)
 BATCH = 200  # items per pair of detail queries
@@ -47,6 +53,13 @@ BATCH = 200  # items per pair of detail queries
 EXCLUDE = {
     "Q4438358": "Battle of the Muottental (1799): its P625 is near Seville (-5.936, 37.549); the battle was fought in "
                 "the Muota valley, canton of Schwyz, Switzerland",
+    "Q15622355": "Battle of Castulo (211 BC): its P625 is near Tarragona (1.230, 41.228), on Vallmoll; Castulo is at "
+                 "Linares (Jaén), and its P276 is the Guadalquivir",
+    "Q1458235": "Battle of the Upper Baetis (211 BC): its P625 is the mouth of the Guadalquivir (-6.35, 36.78), at "
+                "Sanlúcar de Barrameda; the battle was fought on the upper Baetis",
+    "Q2890569": "Bielsa pocket: dated 15 June 1939 (P585), after the war's end; the pocket held from April to June 1938",
+    "Q61054185": "Siege of Almadén: dated October 1934 (P585) and part of the Spanish Civil War (P361), which began in "
+                 "July 1936; 0 sitelinks to check it against",
 }
 
 COORDS = """SELECT DISTINCT ?s ?coord WHERE {
@@ -89,6 +102,13 @@ ITEMS = ("SELECT ?s " + " ".join(f"?l_{x}" for x in LABEL_LANGS) + " ?t ?coord ?
   BIND(EXISTS { ?s wdt:P1120 ?d. } AS ?deaths)
 }""")
 SPANISH_SIDE, ENGLISH_SIDE = ("es", "mul", "ca", "gl", "eu"), ("en", "mul")  # label fallbacks of each language
+
+
+# Every candidate's locations (P276): one row per location.
+PLACES = """SELECT ?s ?loc WHERE {
+  VALUES ?s { %s }
+  ?s wdt:P276 ?loc.
+}"""
 
 
 def class_file(cls: str) -> str:
@@ -170,14 +190,14 @@ class WikidataBatallas(WikidataQueries, Source):
         license="CC0 1.0 (public domain dedication)",
         description="Battles, naval battles and sieges (P31 in the trees of Q178561 and Q188055) with coordinates in or "
         "around Spain, or with Spain as their country or their location's country, with their dates (P585, P580, "
-        "P582, with precision and calendar), the conflicts they are part of (P361), labels, sitelinks and Wikipedia "
-        "titles, from Wikidata's SPARQL service. Volunteer-edited: it follows what Wikipedia covers, and one event can "
-        "have two items.",
+        "P582, with precision and calendar), their locations (P276), the conflicts they are part of (P361), labels, "
+        "sitelinks and Wikipedia titles, from Wikidata's SPARQL service. Volunteer-edited: it follows what Wikipedia "
+        "covers, and one event can have two items.",
         used_for=["Battles and sieges lens and timeline", "Daily game clue"],
     )
 
     def fetch(self, force=False):
-        for cls in CLASSES:
+        for cls in (*CLASSES, *AREA_CLASSES):
             self._query(class_file(cls), TREE % cls, force)
         self._query("coords.json", COORDS, force)
         for root in ROOTS:
@@ -187,13 +207,22 @@ class WikidataBatallas(WikidataQueries, Source):
             self._query(rel, DATES % _items(chunk), force)
         for rel, chunk in batches(candidates, "items", BATCH).items():
             self._query(rel, ITEMS % _items(chunk), force)
+        for rel, chunk in batches(candidates, "places", BATCH).items():
+            self._query(rel, PLACES % _items(chunk), force)
+
+    def _tree(self, cls: str) -> set[str]:
+        return {qid(b["x"]["value"]) for b in self._rows(class_file(cls))}
 
     def _trees(self) -> dict[str, set[str]]:
-        return {cls: {qid(b["x"]["value"]) for b in self._rows(class_file(cls))} for cls in CLASSES}
+        return {cls: self._tree(cls) for cls in CLASSES}
 
-    def _candidates(self) -> dict[str, list[dict]]:
+    def _areas(self) -> set[str]:
+        """The location types whose point is no battlefield: AREAS and the trees of AREA_CLASSES."""
+        return set(AREAS).union(*(self._tree(cls) for cls in AREA_CLASSES))
+
+    def _candidates(self, areas: set[str] = AREAS) -> dict[str, list[dict]]:
         """QID → its locations (empty for an item found by its own coordinates): every item of the box query and of
-        the located queries."""
+        the located queries. A location is an area when one of its types is in `areas`."""
         out: dict[str, dict[str, dict]] = {qid(b["s"]["value"]): {} for b in self._rows("coords.json")}
         for root in ROOTS:
             for b in self._rows(located_file(root)):
@@ -205,17 +234,18 @@ class WikidataBatallas(WikidataQueries, Source):
                 loc["point"] = loc["point"] or point(value(b, "coord"))
                 if "lt" in b:
                     loc["types"].add(qid(b["lt"]["value"]))
-        return {q: [{"qid": x["qid"], "point": list(x["point"]) if x["point"] else None, "area": bool(x["types"] & AREAS)}
+        return {q: [{"qid": x["qid"], "point": list(x["point"]) if x["point"] else None, "area": bool(x["types"] & areas)}
                     for x in sorted(locs.values(), key=lambda x: qid_number(x["qid"]))] for q, locs in out.items()}
 
     def process(self):
         trees = self._trees()
-        candidates = self._candidates()
+        candidates = self._candidates(self._areas())
         date_files = list(batches(list(candidates), "dates", BATCH))
         item_files = list(batches(list(candidates), "items", BATCH))
+        place_files = list(batches(list(candidates), "places", BATCH))
         facts: dict[str, dict] = {q: {"labels": {}, "types": set(), "points": [], "parts": {}, "sitelinks": 0,
                                       "wiki": {"es": None, "en": None}, "deaths": False,
-                                      "dates": {"when": [], "start": [], "end": []}} for q in candidates}
+                                      "dates": {"when": [], "start": [], "end": []}, "in": set()} for q in candidates}
         for rel in item_files:
             for b in self._rows(rel):
                 d = facts[qid(b["s"]["value"])]
@@ -234,6 +264,10 @@ class WikidataBatallas(WikidataQueries, Source):
                 d["deaths"] |= value(b, "deaths") == "true"
                 for lang in ("es", "en"):
                     d["wiki"][lang] = d["wiki"][lang] or value(b, f"{lang}wiki")
+        for rel in place_files:
+            for b in self._rows(rel):
+                if "/entity/Q" in b["loc"]["value"]:
+                    facts[qid(b["s"]["value"])]["in"].add(qid(b["loc"]["value"]))
         for rel in date_files:
             for b in self._rows(rel):
                 dates = facts[qid(b["s"]["value"])]["dates"]
@@ -254,12 +288,14 @@ class WikidataBatallas(WikidataQueries, Source):
             items.append({
                 "qid": q, "label_es": first_label(d["labels"], SPANISH_SIDE), "label_en": first_label(d["labels"], ENGLISH_SIDE),
                 "kind": kind, "legendary": LEGENDARY in d["types"], "points": d["points"], "locations": candidates[q],
+                "in": sorted(d["in"], key=qid_number),
                 "dates": {k: sorted(v, key=lambda t: (t["year"], t["month"] or 0, t["day"] or 0)) for k, v in d["dates"].items()},
                 "parts": sorted(d["parts"].values(), key=lambda p: qid_number(p["qid"])), "sitelinks": d["sitelinks"],
                 "wiki": d["wiki"], "deaths": d["deaths"],
             })
         retrieved = read_manifest(self.id)["coords.json"]["retrieved"][:10]
-        files = [class_file(c) for c in CLASSES] + ["coords.json"] + [located_file(r) for r in ROOTS] + date_files + item_files
+        files = ([class_file(c) for c in (*CLASSES, *AREA_CLASSES)] + ["coords.json"] + [located_file(r) for r in ROOTS]
+                 + date_files + item_files + place_files)
         return {
             "vintage": f"Wikidata, {retrieved}",
             "retrieved": retrieved,

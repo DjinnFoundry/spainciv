@@ -124,7 +124,7 @@ class ProcessTest(unittest.TestCase):
     def test_the_interim(self):
         tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, tmp)
-        for cls in S.CLASSES:
+        for cls in (*S.CLASSES, *S.AREA_CLASSES):
             (tmp / "classes").mkdir(exist_ok=True)
             shutil.copy(FIXTURES / f"{cls}.json", tmp / S.class_file(cls))
         shutil.copy(FIXTURES / "coords.json", tmp / "coords.json")
@@ -134,7 +134,7 @@ class ProcessTest(unittest.TestCase):
         src = S.WikidataBatallas()
         with mock.patch.object(type(src), "raw_dir", new_callable=mock.PropertyMock, return_value=tmp):
             candidates = list(src._candidates())
-            for prefix in ("dates", "items"):
+            for prefix in ("dates", "items", "places"):
                 (tmp / prefix).mkdir()
                 for rel in batches(candidates, prefix, S.BATCH):
                     shutil.copy(FIXTURES / f"{prefix}.json", tmp / rel)
@@ -156,7 +156,11 @@ class ProcessTest(unittest.TestCase):
         # A Catalan label stands in for a missing Spanish one; legendary battle is a battle, flagged.
         self.assertEqual((covadonga["label_es"], covadonga["kind"], covadonga["legendary"]), ("batalla de Covadonga", "battle", True))
         self.assertEqual([v["year"] for v in covadonga["dates"]["when"]], [718, 720, 722])
-        self.assertEqual(covadonga["locations"], [{"qid": "Q2807", "point": [-3.7, 40.4], "area": False}])
+        # A river's point is its mouth: an area, like a region's centroid.
+        self.assertEqual(covadonga["locations"], [{"qid": "Q2807", "point": [-3.7, 40.4], "area": False},
+                                                  {"qid": "Q14309", "point": [-6.35, 36.78], "area": True}])
+        self.assertEqual(covadonga["in"], ["Q2807", "Q14309"])
+        self.assertEqual((items["Q99003"]["in"], bailen["in"]), (["Q15682"], []))
         self.assertEqual(items["Q99002"]["locations"], [{"qid": "Q5717", "point": [-4.0, 39.5], "area": True}])
         self.assertEqual((items["Q99003"]["kind"], items["Q99003"]["label_en"]), ("siege", "Siege of Numantia"))
         self.assertIsNone(items["Q99002"]["label_en"])
@@ -211,6 +215,9 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(B.window(1808, 100), (1801, 1900))
         self.assertEqual(B.window(-200, 10), (-208, -199))  # 209–200 BC
         self.assertEqual(B.window(-227, 100), (-299, -200))  # the 3rd century BC
+        # No year 0: the decades on each side of it are nine years and meet without overlapping.
+        self.assertEqual((B.window(-1, 10), B.window(0, 10), B.window(1, 10)), ((-8, 0), (-8, 0), (1, 9)))
+        self.assertEqual((B.window(-9, 10), B.window(10, 10)), ((-18, -9), (10, 19)))
 
     def test_the_busiest_decade(self):
         self.assertEqual(B.busiest_decade([(1808, 1808), (1812, 1813), (1813, 1813), (1809, 1810)]), 1810)
@@ -269,6 +276,20 @@ class PlaceTest(unittest.TestCase):
         cell, _, _ = B.place(self.item([(0.3, 0.3), (0.3, 0.5)]), self.where)  # 22 km: one place, the first point
         self.assertEqual(cell, self.where.placer.cell(0.3, 0.3))
 
+    def test_gibraltar_wins(self):
+        # A point in Spain and one in Gibraltar (the sieges of 1349-50 and 1436), or a location (P276) in Gibraltar
+        # whatever the points (the four sieges whose points are on La Línea): Gibraltar's.
+        self.assertEqual(B.place(self.item([(0.55, 0.32), (0.64, 0.32)]), self.where), "gibraltar")
+        self.assertEqual(B.place(self.item([(0.64, 0.32), (0.55, 0.32)]), self.where), "gibraltar")
+        self.assertEqual(B.place(self.item([(0.4, 0.4)]) | {"in": [S.GIBRALTAR]}, self.where), "gibraltar")
+        self.assertEqual(B.place(self.item([(0.4, 0.4)]) | {"in": ["Q1"]}, self.where)[1:], (False, 0))
+
+    def test_the_border_strip(self):
+        # Outside every municipal outline and within BORDER_KM of a neighbour's polygon: the neighbour's.
+        self.assertEqual(B.place(self.item([(0.65, 0.345)]), self.where), "gibraltar")  # 0.5 km north of it
+        self.assertEqual(B.place(self.item([(0.79, 0.5)]), self.where), "abroad")  # 1.1 km west of France
+        self.assertEqual(B.place(self.item([(0.77, 0.5)]), self.where), "sea_far")  # 3.3 km: past the strip, at sea
+
     def test_the_sea(self):
         cell, sea, k = B.place(self.item([(0.69, 0.5)]), self.where)  # 10 km off the town, 12 km from France
         self.assertTrue(sea)
@@ -320,8 +341,8 @@ class CheckTest(unittest.TestCase):
     NAVAS = {"qid": "Q219697", "cell": 1, "years": [1212, 1212], "date": "16 de julio de 1212", "name": "Batalla de las Navas de Tolosa"}
     BAILEN = {"qid": "Q1364346", "cell": 2, "years": [1808, 1808], "date": "16–19 de julio de 1808", "name": "Batalla de Bailén"}
 
-    def run_check(self, web, candidates=2):
-        src = {"candidates": candidates, "items": []}
+    def run_check(self, web, candidates=2, items=()):
+        src = {"candidates": candidates, "items": list(items)}
         with mock.patch("pipeline.build.spain_batallas.load_interim", return_value=src):
             return B.check(web)
 
@@ -329,6 +350,16 @@ class CheckTest(unittest.TestCase):
         got = self.run_check(self.web([self.NAVAS, self.BAILEN]))
         self.assertEqual(got[-1][0], "PASS", got)
         self.assertIn("EXCLUDE entries can go", " ".join(m for _, m in got))  # Q4438358 is not a candidate here
+
+    def test_a_note_for_gregorian_days_before_1582(self):
+        navas = {"qid": "Q219697", "dates": {"when": [d(1212, 11, 7, 16, calendar="julian")]}}
+        guadalete = {"qid": "Q7", "dates": {"when": [d(711, 11, 7, 19)]}}  # a Gregorian model, not on this map
+        bailen = {"qid": "Q1364346", "dates": {"start": [d(1808, 11, 7, 16)]}}  # Gregorian, after 1582
+        notes = " ".join(m for _, m in self.run_check(self.web([self.NAVAS, self.BAILEN]), items=[navas, guadalete, bailen]))
+        self.assertNotIn("Gregorian calendar model", notes)
+        navas["dates"]["when"][0]["calendar"] = "gregorian"
+        notes = " ".join(m for _, m in self.run_check(self.web([self.NAVAS, self.BAILEN]), items=[navas, guadalete, bailen]))
+        self.assertIn("1 battles dated to the day before 1582 in the Gregorian calendar model (Q219697)", notes)
 
     def test_fail(self):
         cases = [

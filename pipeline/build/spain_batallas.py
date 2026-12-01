@@ -2,8 +2,10 @@
 (web/js/ext/batallas; DECISIONS F110-F111, E265-E270, A90-A92). The source is Wikidata
 (pipeline/sources/es/batallas.py, which also says what counts and how dates come back from WDQS).
 
-* **Where** (E266): the item's own points (P625); without any, those of its locations (P276), leaving out a location
-  that is a country or a region (its point is a centroid; the great people's AREAS). A point is in today's Spain inside
+* **Where** (E266): an item located (P276) in Gibraltar, or with any point in it, is Gibraltar's. Otherwise the item's
+  own points (P625); without any, those of its locations (P276), leaving out a location that is a country or a region
+  (its point is a centroid; the great people's AREAS), a river, a strait or a mountain range (its point is a mouth or a
+  centroid; the source's AREA_CLASSES). A point is in today's Spain inside
   a municipal outline (SIANE), or, outside every outline (the 1:3M coast is simplified), where the great people's
   Placer finds a Spanish land hex for it, unless the point is inside a neighbouring country's Natural Earth polygon
   (Portugal, France, Andorra, Gibraltar, Morocco) or within BORDER_KM of it: Gibraltar is outside SIANE and smaller than
@@ -32,7 +34,7 @@ from ..core.hexgrid import HexGrid
 from ..core.lang import Text, tr
 from ..core.store import load_interim, load_interim_payload, write_web
 from ..countries import active
-from ..sources.es.batallas import EXCLUDE
+from ..sources.es.batallas import EXCLUDE, GIBRALTAR as GIBRALTAR_QID
 from .cities import nearest_land
 from .spain_personajes import Placer, date_text, historical, span
 from .texts_es import EN_MONTHS, MONTHS, vintage
@@ -125,7 +127,10 @@ class Where:
 
 
 def place(item: dict, where: Where) -> tuple[int, bool, int] | str:
-    """Where an item goes (E266): (hex, sea?, municipality index), or why it is left out."""
+    """Where an item goes (E266): (hex, sea?, municipality index), or why it is left out. Gibraltar wins: an item
+    located (P276) there or with any point there is Gibraltar's, wherever its other points fall."""
+    if GIBRALTAR_QID in item.get("in", ()):
+        return "gibraltar"
     points = item["points"]
     if not points:
         usable = [x for x in item["locations"] if x["point"] and not x["area"]]
@@ -135,6 +140,8 @@ def place(item: dict, where: Where) -> tuple[int, bool, int] | str:
     if spread_mean([tuple(p) for p in points], SPREAD_KM) is None:
         return "spread"
     found = [where.at(*p) for p in points]
+    if "gibraltar" in found:
+        return "gibraltar"
     return next((f for f in found if not isinstance(f, str)), found[0])
 
 
@@ -294,9 +301,9 @@ def texts(n: int, deaths: int) -> tuple[Text, Text]:
         "territorial, que aquí se usa como convención del mapa) y más cerca de ella que de otro país. Un elemento con "
         "puntos a más de 50 km entre sí queda fuera. La fecha es el momento (P585) o el inicio y el fin (P580, P582) "
         "del rango mejor; si hay dos valores del mismo rango salen los dos. Cada batalla cuenta en cada década o "
-        "siglo que toca, y una fecha dada por década o por siglo cuenta entera. Las fechas van en el calendario en que "
-        "las guarda Wikidata, el juliano antes de 1582. El nombre es la etiqueta de Wikidata con la primera letra en "
-        "mayúscula.",
+        "siglo que toca, y una fecha dada por década o por siglo cuenta entera. Cada fecha va en el calendario que le "
+        "da Wikidata, casi siempre el juliano antes de 1582. El nombre es la etiqueta de Wikidata en español con la "
+        "primera letra en mayúscula; si no la hay, la de otra lengua.",
         "Counts the Wikidata items that are a battle or a siege (or a subclass of either), leaving out mythological "
         "battles. Each goes to the hex of its coordinates or, without them, of its location's (P276), when they fall "
         "in a municipality of Spain (IGN outlines, SIANE), on its coast outside the neighbouring countries (Natural "
@@ -304,8 +311,9 @@ def texts(n: int, deaths: int) -> tuple[Text, Text]:
         "used here as a map convention) and nearer to it than to another country. An item with points more than 50 km "
         "apart is left out. The date is the point in time (P585) or the start and end (P580, P582) of the best rank; "
         "two values of the same rank are both shown. Each battle counts in every decade or century it touches, and a "
-        "date given by decade or century counts in full. Dates are in the calendar Wikidata keeps them in, the Julian "
-        "before 1582. The name is the Wikidata label with its first letter capitalised.")
+        "date given by decade or century counts in full. Each date is in the calendar model Wikidata gives it, mostly "
+        "Julian before 1582. The name is the English Wikidata label with its first letter capitalised; without one, "
+        "another language's.")
     note = tr(
         "Wikidata lo editan voluntarios: un mismo hecho puede tener dos elementos (el primer sitio de Gerona y la "
         "batalla de Gerona, ambos de 1808) y aquí no se fusionan. No se muestran bandos, vencedores ni bajas: solo "
@@ -393,7 +401,8 @@ def build() -> None:
 def check(web_dir) -> list[tuple[str, str]]:
     """Every battle on a Spanish land hex, each `years` two whole years in order, the counts and left_out adding up to
     the interim's candidates, Las Navas de Tolosa dated 16 July 1212 (Julian: the anchor of the calendar inversion) and
-    Bailén on the hex of Bailén. NOTEs: the left-out counts, the legendary battles, and EXCLUDE entries whose points no
+    Bailén on the hex of Bailén. NOTEs: the left-out counts, the legendary battles, the battles on the map dated to the
+    day before 1582 in the Gregorian calendar model (the rules say «mostly Julian»), and EXCLUDE entries whose points no
     longer fall in Spain (Wikidata fixed them: the entry can go)."""
     web_dir = Path(web_dir)
     path = web_dir / FILE
@@ -428,6 +437,9 @@ def check(web_dir) -> list[tuple[str, str]]:
         if len(bs) + sum(left.values()) != src["candidates"]:
             bad.append(f"{len(bs)} battles and {sum(left.values())} left out do not add up to {src['candidates']} candidates")
         out += fixed_upstream(src)
+        if gregorian := gregorian_days(src, {b["qid"] for b in bs}):
+            out.append(("NOTE", f"{FILE}: {len(gregorian)} battles dated to the day before 1582 in the Gregorian calendar "
+                                f"model ({', '.join(gregorian[:5])})"))
     out.append(("NOTE", f"{FILE}: left out " + ", ".join(f"{k} {v}" for k, v in left.items())))
     if legend := [b["name"] for b in bs if b.get("legendary")]:
         out.append(("NOTE", f"{FILE}: {len(legend)} legendary battles, flagged in the panel ({', '.join(legend[:5])})"))
@@ -435,6 +447,13 @@ def check(web_dir) -> list[tuple[str, str]]:
         return out + [("FAIL", f"{FILE}: " + "; ".join(bad))]
     return out + [("PASS", f"{FILE}: {len(bs)} battles and sieges on land hexes, {doc['range'][0]} to {doc['range'][1]}, "
                            f"Las Navas de Tolosa on 16 July 1212 and Bailén in Bailén")]
+
+
+def gregorian_days(src: dict, on_map: set[str]) -> list[str]:
+    """The battles on the map with a date to the day before 1582 whose calendar model is Gregorian."""
+    return [it["qid"] for it in src["items"] if it["qid"] in on_map
+            and any(v["precision"] >= 11 and v["year"] < 1582 and v["calendar"] == "gregorian"
+                    for vs in it["dates"].values() for v in vs)]
 
 
 def fixed_upstream(src: dict) -> list[tuple[str, str]]:
