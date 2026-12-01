@@ -1659,6 +1659,21 @@ the cattle tiles those comarcas got, placed after every other resource on the ti
 or not), `Land` (any other). The bands, brigade costs and the penalty are not stored: the module's constants and the
 weights give them when the mod is packaged. The numbers above are those of the current cache.
 
+`summary.buildable_wonders` (`pipeline/build/spain_unciv_wonders.py`, DECISIONS E255-E257), one entry per monument,
+Unciv's own Alhambra last:
+
+```
+[{"qid": "Q33200", "name": Text,     // English is the Buildings.json key and the translation key
+  "base": false,                     // true for the Alhambra: Unciv's own wonder, only the home bonus
+  "municipality": "Córdoba",         // the SIANE municipality holding the Wikidata point
+  "community": "01", "nation": "Andalucía",       // its community and that community's Unciv nation
+  "inception": {"year": 786, "precision": 9},     // Wikidata P571: 7 century, 9 year, 11 day
+  "date": Text,                      // "786"; a century as "siglo IX" / "9th century"
+  "model": Text, "era": Text,        // the Civ V wonder copied and its era; English is Unciv's key
+  "cost_standard": 300,              // at Standard speed
+  "texts": {"pedia": [Text]}}, …]    // the Civilopedia lines, none for the Alhambra
+```
+
 `summary.wellbeing` (DECISIONS E227): `{"year": 2025, "table": 74726, "spain": 0.716, "communities": {code: {"name",
 "share", "margin", "compare"}}, "above": [codes]}` for the 17 major nations (`compare` against the rest of Spain, as
 the lens); `above` may be empty, and the page and README then say so; a nation in `above` also has
