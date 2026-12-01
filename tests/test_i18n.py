@@ -354,6 +354,7 @@ class SpanishDataTest(unittest.TestCase):
         "Bulletin of the American Meteorological Society",
         "North Kinesis Enerji",  # the Turkish company a wind farm in powerplantmatching is named after
         "Powered by MITRAMS",  # the credit the NAP's licence asks for, word for word
+        "Railways of Spain GIS",  # the title of the Universitat de Lleida's dataset
         "Alma Mater Museum",  # the museum of the Archdiocese of Zaragoza is called so
         # Museums that Wikidata names only in English (or in English before Catalan, Galician or Basque, the label
         # order of pipeline/sources/es/wikidata.py). A new label order needs a fresh fetch of the Wikidata queries.
@@ -461,6 +462,9 @@ class EnglishDataTest(unittest.TestCase):
         *(("elecciones.json", f".elections[].coverage.{k}[].name") for k in ("merged", "left_out", "no_result", "over_census")),
         ("elecciones.json", ".elections[].coverage.merged[].names[]"),
         ("avisos.json", ".zones[].name"),  # AEMET's warning zones as its CAP files name them ("Costa - Litoral cántabro")
+        # railway lines, sections and stations as the Universitat de Lleida's GIS writes them ("Jativa-Grao de Valencia")
+        ("tren_historia.json", ".lines[]"), ("tren_historia.json", ".sections[][]"), ("tren_historia.json", ".stations[][]"),
+        ("tren_historia.json", ".corrections[].section"),
     }
     # (file, path) → the parts of its strings that are names: an urban area's AUDES name before "urban area"; in a
     # resource's detail, the plant it names ("including … (") and the company and municipality of a mine.
