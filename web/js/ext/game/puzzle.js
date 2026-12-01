@@ -98,14 +98,30 @@ export const distancePoints = (km) => Math.round(Math.max(0, Math.min(100, (100 
 /** The game's points: the best guess's distance points, less CLUE_COST for every clue after the first. */
 export const score = (bestKm, clues) => Math.max(0, distancePoints(bestKm) - CLUE_COST * Math.max(0, clues - 1));
 
-/** The square of one guess in the share text. */
-export const square = (km) => (km <= HIT_KM ? "🟩" : km <= 100 ? "🟨" : km <= 300 ? "🟧" : "🟥");
+/** The km limits of the share squares, a rule of the game (DECISIONS E246): a hit, then 🟨, 🟧; beyond the last, 🟥. */
+export const BANDS = Object.freeze([HIT_KM, 100, 300]);
+export const SQUARES = Object.freeze(["🟩", "🟨", "🟧", "🟥"]);
+/** Each square's colour on the map and on the result card. */
+export const SQUARE_COLOR = Object.freeze({ "🟩": "#4fa85a", "🟨": "#e0bf45", "🟧": "#e0873a", "🟥": "#c8483a" });
 
-/** What a finished game shares: the puzzle number, tries, points, a square per guess and the clues used, no place. */
-export function shareText({ day, kms, won, clues, url }) {
+/** The square of one guess in the share text. */
+export function square(km) {
+  const k = BANDS.findIndex((b) => km <= b);
+  return SQUARES[k < 0 ? BANDS.length : k];
+}
+
+/** What each square means, in a line under the share text. */
+export const bandsLegend = () => t("game.bands", {
+  hit: SQUARES[0], near: BANDS[0], mid: SQUARES[1], far: BANDS[1], wide: SQUARES[2], farther: BANDS[2], miss: SQUARES[3],
+});
+
+/** What a finished game shares: the puzzle number, the mode when not Normal, tries, points, a square per guess and the
+ *  clues used, no place. */
+export function shareText({ day, kms, won, clues, url, mode = "normal" }) {
   const points = score(Math.min(...kms), clues);
+  const head = { n: day, tries: won ? kms.length : "X", max: MAX_GUESSES, points: t("game.points", { n: points }) };
   return [
-    t("game.share.head", { n: day, tries: won ? kms.length : "X", max: MAX_GUESSES, points: t("game.points", { n: points }) }),
+    mode === "normal" ? t("game.share.head", head) : t("game.share.headMode", { ...head, mode: t(`game.mode.${mode}`) }),
     kms.map(square).join(""),
     t("game.share.clues", { n: clues, max: CLUES.length }),
     url,

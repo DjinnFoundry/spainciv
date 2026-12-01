@@ -25,7 +25,6 @@ const TABS = ["today", "album"];
 const HASH_KEY = "juego";
 const ANSWER_SCALE = 2.4; // css px per km when the answer flies into view (a hex about 14 px across)
 const FONT = '-apple-system, "Segoe UI", system-ui, sans-serif';
-const SQUARE_COLOR = { "🟩": "#4fa85a", "🟨": "#e0bf45", "🟧": "#e0873a", "🟥": "#c8483a" };
 const ICON = `<svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2 20.7 7v10L12 22l-8.7-5V7z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.9-1.2 1.8v.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="currentColor"/></svg>`;
 
 const storeKey = () => `${country().product}.game`;
@@ -112,7 +111,7 @@ export function install(app) {
       ctx.textBaseline = "middle";
       game.guesses.forEach((g, k) => {
         hexPath(ctx, w.grid, g, 0.92);
-        ctx.fillStyle = SQUARE_COLOR[P.square(kms[k])];
+        ctx.fillStyle = P.SQUARE_COLOR[P.square(kms[k])];
         ctx.globalAlpha = 0.85;
         ctx.fill();
         ctx.globalAlpha = 1;
@@ -414,6 +413,7 @@ export function install(app) {
       <p>${esc(t("game.result", { points, tries: s.kms.length, max: P.MAX_GUESSES, clues: s.clues, cluesMax: P.CLUES.length }))}</p>
       <p class="muted">${esc(t("game.stats", { played: st.played, won: st.won, streak: P.currentStreak(st, game.day), best: st.best }))}</p>
       <pre class="gm-share">${esc(text(s))}</pre>
+      <p class="gm-bands muted">${esc(P.bandsLegend())}</p>
       <div class="gm-buttons"><button type="button" class="btn gm-copy">${esc(t("game.copy"))}</button>
         ${typeof navigator.share === "function" ? `<button type="button" class="btn gm-native">${esc(t("game.share"))}</button>` : ""}</div>
       <p class="muted">${esc(t("game.next"))}</p></section>`;

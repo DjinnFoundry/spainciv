@@ -157,6 +157,31 @@ class ShareAndStatsTest(unittest.TestCase):
         self.assertEqual(en[0], "Guess the hex No. 12 · 4/6 · 70 points\n🟥🟧🟨🟩\nClues: 4/6\nhttps://x/#juego")
         self.assertIn("X/6 · 0 points", en[1])
 
+    def test_share_text_names_the_mode_when_it_is_not_normal(self):
+        body = """out([P.shareText({ day: 12, kms: [412, 180, 64, 8], won: true, clues: 1, mode: 'one', url: 'u' }),
+                       P.shareText({ day: 12, kms: [412, 180, 64, 8], won: true, clues: 4, mode: 'flat', url: 'u' }),
+                       P.shareText({ day: 12, kms: [412, 180, 64, 8], won: true, clues: 4, mode: 'normal', url: 'u' }),
+                       P.bandsLegend()]);"""
+        es = run(body)
+        self.assertEqual(es[0], "Adivina el hexágono n.º 12 · Una pista · 4/6 · 100 puntos\n🟥🟧🟨🟩\nPistas: 1/6\nu")
+        self.assertTrue(es[1].startswith("Adivina el hexágono n.º 12 · Sin relieve · 4/6 · 70 puntos\n"))
+        self.assertEqual(es[2], "Adivina el hexágono n.º 12 · 4/6 · 70 puntos\n🟥🟧🟨🟩\nPistas: 4/6\nu")
+        self.assertTrue(es[3].startswith("🟩 a 25 km o menos · 🟨 hasta 100 km · 🟧 hasta 300 km · 🟥 más lejos."))
+        en = run(body, "en")
+        self.assertTrue(en[0].startswith("Guess the hex No. 12 · One clue · 4/6 · 100 points\n"))
+        self.assertTrue(en[1].startswith("Guess the hex No. 12 · No relief · 4/6 · 70 points\n"))
+        self.assertTrue(en[3].startswith("🟩 25 km or less · 🟨 up to 100 km · 🟧 up to 300 km · 🟥 farther."))
+        for text in en:
+            for word in ("Pista", "Sin relieve", "Una", "puntos", "hasta", "lejos", "regla"):
+                self.assertNotIn(word, text)
+
+    def test_the_bands_drive_the_squares(self):
+        got = run("""out([P.BANDS, P.SQUARES, P.BANDS.map(P.square), P.BANDS.map((b) => P.square(b + 0.01)), Object.keys(P.SQUARE_COLOR)]);""")
+        self.assertEqual(got[0], [25, 100, 300])
+        self.assertEqual(got[2], got[1][:3])
+        self.assertEqual(got[3], got[1][1:])
+        self.assertEqual(got[4], got[1])
+
     def test_streaks(self):
         got = run("""
             let s = P.recordResult(undefined, 5, true);
@@ -699,13 +724,15 @@ class GameDockTest(unittest.TestCase):
             const end = h.dock.innerHTML;
             h.close();
             out({ radios, open: unlockedClues(html), more: html.includes('gm-more'), clues, badge: html.includes('Modo: Una pista'),
-                  endOpen: unlockedClues(end), mode: saved().today.mode });
+                  endOpen: unlockedClues(end), mode: saved().today.mode, share: /n\\.º \\d+ · Una pista · X\\/6/.test(end),
+                  legend: end.includes('class="gm-bands') });
         """)
         self.assertTrue(got["radios"])  # the remembered mode is today's default
         self.assertEqual((got["open"], got["more"], got["clues"]), (1, False, 1))
         self.assertTrue(got["badge"])
         self.assertEqual(got["endOpen"], 6)  # the end shows every clue
         self.assertEqual(got["mode"], "one")
+        self.assertTrue(got["share"] and got["legend"])
 
     def test_the_first_guess_fixes_the_mode(self):
         got = run(self.SETUP + """
