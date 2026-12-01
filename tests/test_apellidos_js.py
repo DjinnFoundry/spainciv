@@ -38,6 +38,21 @@ class ModelTest(unittest.TestCase):
         got = model("out(['zubiri', '', '###', 'A'.repeat(41), 'Alquézar'].map(M.parseSurname));")
         self.assertEqual(got, ["ZUBIRI", None, None, None, "ALQUEZAR"])
 
+    def test_a_surname_is_cut_to_ines_width(self):
+        # INE stores 25 characters: its list and its application have FERNANDEZ DE VILLAVICENCI (34 people), not the whole
+        got = model("""out([M.parseSurname('Fernández de Villavicencio'), M.parseSurname('Álvarez de las Asturias Bohorques'),
+                             M.parseSurname('A'.repeat(24) + ' B'), M.INE_WIDTH,
+                             M.ineLink(M.parseSurname('Fernández de Villavicencio'), 'es').split('cmb6=')[1]]);""")
+        self.assertEqual(got, ["FERNANDEZ DE VILLAVICENCI", "ALVAREZ DE LAS ASTURIAS B", "A" * 24, 25,
+                               "FERNANDEZ%20DE%20VILLAVICENCI"])
+
+    def test_rare_surnames_keep_two_significant_figures(self):
+        # A surname of 20 people among Spain's 49,128,297 residents: 0,00041 ‰, never 0,000 ‰
+        got = model("""const x = 20 * 1000 / 49128297;
+            out([M.decimalsFor(x), x.toFixed(M.decimalsFor(x)), M.decimalsFor(0.024), M.decimalsFor(5.3), M.decimalsFor(29.9),
+                 M.decimalsFor(0.5), M.decimalsFor(0), M.decimalsFor(null)]);""")
+        self.assertEqual(got, [5, "0.00041", 3, 1, 1, 2, 1, 1])
+
     def test_values_are_the_provinces_permille_and_null_outside_the_fifty(self):
         got = model("""
             const provOf = M.provinceOfCell([0, 1, -1, 0], [{ fips: '44' }, { fips: '22' }]);
@@ -96,6 +111,22 @@ class ModelTest(unittest.TestCase):
                                       "characteristic": "ABADIAS", "ratio": 81.2, "ten": 0.09})
 
 
+@unittest.skipUnless(NODE, "node is not installed")
+class StringsTest(unittest.TestCase):
+    def test_an_unlisted_surname_is_not_said_to_be_unpublished(self):
+        """INE's download lists surnames of 20 people or more, but its application, which the panel links, publishes those
+        of 5 or more («sólo se muestran los apellidos cuya frecuencia es mayor que 5», checked on 2026-12-01)."""
+        got = run("""
+            const es = (await import('./web/js/i18n/es/apellidos.js')).default, en = (await import('./web/js/i18n/en/apellidos.js')).default;
+            console.log(JSON.stringify([es['apellidos.unknown'], en['apellidos.unknown']]));""")
+        self.assertEqual(got, ["No está en la lista de descarga del INE, que recoge los apellidos de 20 personas o más. "
+                               "Su aplicación publica los de 5 o más:",
+                               "Not in INE's downloadable list (surnames of 20 people or more); its application publishes "
+                               "those of 5 or more:"])
+        for text in got:
+            self.assertNotRegex(text, r"no publica|does not publish")
+
+
 @unittest.skipUnless(NODE and (DATA / "apellidos.json").exists(), "node or Spain's apellidos.json is missing")
 class SpainTest(unittest.TestCase):
     """On Spain's built files: the lens's GARCIA is what valuesFor gives, and ALQUEZAR is among the fifty of Teruel
@@ -115,6 +146,31 @@ class SpainTest(unittest.TestCase):
         self.assertTrue(got["same"])
         self.assertEqual(got["alq"], ["Teruel"])
         self.assertFalse(got["tip"])
+
+    def test_the_tooltip_and_the_panel_round_the_same_numbers(self):
+        """Every province's «N veces» in the tooltip of `apellido_frecuente` is the panel's fixed(ratio, 0), and the
+        percentages of the «Diez apellidos» description are the panel's pct(top10_share, 1): one rounding, halves up."""
+        got = model("""
+            import('node:fs').then(({ readFileSync }) => {
+              const load = (n) => JSON.parse(readFileSync(`sites/es/data/${n}.json`, 'utf8'));
+              const doc = load('apellidos'), world = load('world'), lenses = load('lenses').lenses;
+              const leader = lenses.find((l) => l.id === 'apellido_frecuente'), ten = lenses.find((l) => l.id === 'apellidos_diez');
+              const int = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
+              const pct = new Intl.NumberFormat('es-ES', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+              const ratios = world.states.map((s, k) => {
+                const p = doc.provinces[s.fips], said = leader.names[k].match(/(\\d+) veces/)[1];
+                return [p.name, said, int.format(p.characteristic.ratio)];
+              }).filter(([, a, b]) => a !== b);
+              const shares = [...ten.description.matchAll(/([^,:;]+?) \\(([\\d,]+ %)\\)/g)]
+                .map(([, name, said]) => [name.trim(), said, pct.format(Object.values(doc.provinces).find((p) => p.name === name.trim()).top10_share).replace(/\\s/u, ' ')])
+                .filter(([, a, b]) => a !== b);
+              const named = [...ten.description.matchAll(/ \\(([\\d,]+ %)\\)/g)].length;
+              out({ ratios, shares, named, n: world.states.length });
+            });""")
+        self.assertEqual(got["ratios"], [])
+        self.assertEqual(got["shares"], [])
+        self.assertEqual(got["named"], 6)  # the three provinces at each end
+        self.assertEqual(got["n"], 52)
 
 
 if __name__ == "__main__":

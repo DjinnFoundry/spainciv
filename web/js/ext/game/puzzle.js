@@ -368,7 +368,9 @@ function turnoutFact(lens, cell) {
 
 // The most characteristic surname of the hex's province (lens `apellido_frecuente`: `distinctive` has one per province,
 // in the order of world.json's states): a fact about the whole province, as its dish is. Left out when it is the
-// answer's municipality or province (BAENA, CARMONA). It fits the hexes whose province has the same surname.
+// answer's municipality or province (BAENA, CARMONA). Not passed through g.mask, on purpose (E289): the label says it is
+// a surname, so ALQUEZAR stays even though a town in Huesca has that name. It fits the hexes whose province has the same
+// surname.
 function surnameFact(g, cell, own) {
   const lens = g.lenses.get("apellido_frecuente"), owner = g.w.raw.owner;
   const of = (c) => (lens?.labels_by === "state" ? lens.distinctive?.[owner[c]] : null);

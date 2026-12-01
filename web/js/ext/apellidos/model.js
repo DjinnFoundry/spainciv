@@ -10,7 +10,10 @@
 export const LEADER = "apellido_frecuente", TEN = "apellidos_diez", YOURS = "apellido";
 export const LENS_IDS = [LEADER, TEN, YOURS];
 export const DEFAULT = "GARCIA"; // the surname of «Tu apellido» in lenses.json
-export const MAX_LENGTH = 40; // characters of a surname a link may carry
+export const MAX_LENGTH = 40; // characters a visitor or a link may type, before INE's width cuts them
+// INE stores a surname in 25 characters and cuts longer ones: its list has FERNANDEZ DE VILLAVICENCI and ALVAREZ DE LAS
+// ASTURIAS B, and its application finds FERNANDEZ DE VILLAVICENCI but has no one called FERNANDEZ DE VILLAVICENCIO.
+export const INE_WIDTH = 25;
 
 /** A surname as INE writes it: in capitals, without accents or diaeresis (Ñ and Ç kept), the apostrophe and the middle
  *  dot of NEL·LO kept, hyphens as spaces, dots and anything else left out, spaces collapsed. "García-Núñez" →
@@ -28,10 +31,18 @@ export function normalize(text) {
     .trim();
 }
 
-/** A surname a link names, or null for an empty or overlong one. */
+/** A typed or linked surname as INE stores it, cut to INE_WIDTH ("Fernández de Villavicencio" →
+ *  "FERNANDEZ DE VILLAVICENCI"), or null for an empty or overlong one. */
 export function parseSurname(value) {
   const s = normalize(value);
-  return s && s.length <= MAX_LENGTH ? s : null;
+  return s && s.length <= MAX_LENGTH ? s.slice(0, INE_WIDTH).trimEnd() : null;
+}
+
+/** The decimals that show `x` with `digits` significant figures, at least `min`: a surname of 24 people is 0,00049 ‰
+ *  of Spain's residents, not 0,000 ‰. */
+export function decimalsFor(x, digits = 2, min = 1) {
+  if (!(x > 0) || !Number.isFinite(x)) return min;
+  return Math.max(min, digits - 1 - Math.floor(Math.log10(x)));
 }
 
 /** The INE code of each hex's province, or null off the land (`states`: world.json's, with their fips). */
@@ -57,7 +68,8 @@ export function valuesFor(doc, surname, provOf) {
 export const ratio = (permille, spainPermille) => (spainPermille > 0 ? permille / spainPermille : null);
 
 /** Spain's figures of `surname`: {rank, first, second, both, permille} from the national list (`index` from
- *  nationalIndex), or null when INE does not publish it (fewer than 20 people with it as first surname). */
+ *  nationalIndex), or null when it is not in that list (INE's download holds surnames of 20 people or more; its
+ *  application, those of 5 or more). */
 export function spainFigures(national, index, surname) {
   const k = index.get(surname);
   if (k == null) return null;

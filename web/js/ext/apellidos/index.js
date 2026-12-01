@@ -35,7 +35,8 @@ export function install(app) {
   const ownerOf = Object.fromEntries(states.map((s, o) => [s.fips, o]));
   const cellsOf = states.map(() => []);
   owner.forEach((o, c) => o >= 0 && cellsOf[o]?.push(c));
-  const base = { values: yours.values, heading: yours.heading, national: yours.national, surname: yours.surname };
+  const base = { values: yours.values, heading: yours.heading, national: yours.national, surname: yours.surname,
+                 national_decimals: yours.national_decimals };
   const lang = () => country().lang;
 
   let doc = null, national = null, nationalIndex = null, nationalLoad = null, nationalFailed = false;
@@ -75,7 +76,9 @@ export function install(app) {
     yours.heading = isBase ? base.heading : t("apellidos.heading", { surname });
     yours.surname = surname;
     const sp = spainPermille(surname);
-    yours.national = isBase ? base.national : sp == null ? undefined : +sp.toFixed(2);
+    // Spain's ‰ to three significant figures, shown with two (compare's legend line): 0,00049 ‰, not 0 ‰
+    yours.national = isBase ? base.national : sp == null ? undefined : +sp.toPrecision(3);
+    yours.national_decimals = isBase ? base.national_decimals : sp == null ? undefined : M.decimalsFor(sp);
     if (app.state.lens === yours) app.refreshLens();
   }
 
@@ -200,7 +203,9 @@ export function install(app) {
 
   const longDay = (iso) => new Intl.DateTimeFormat(country().locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
     .format(new Date(iso + "T00:00:00Z"));
-  const ineLink = (s) => `<a href="${esc(M.ineLink(s, lang()))}" target="_blank" rel="noopener">${esc(t(M.ineDirect(s) ? "apellidos.ine" : "apellidos.ineForm"))}</a>`;
+  // `listed` false: not in the national list, so INE's application may have a figure (5 to 19 people) or none
+  const ineLink = (s, listed = true) => `<a href="${esc(M.ineLink(s, lang()))}" target="_blank" rel="noopener">${esc(t(
+    !M.ineDirect(s) ? "apellidos.ineForm" : listed ? "apellidos.ine" : "apellidos.ineLookup"))}</a>`;
   const count = (n) => (n == null ? t("apellidos.unpublished") : int(n));
 
   function render() {
@@ -209,20 +214,32 @@ export function install(app) {
     const showYours = l === yours || !ours(l);
     el.yours.hidden = !showYours;
     el.table.hidden = showYours;
-    if (document.activeElement !== el.input) el.input.value = surname === M.DEFAULT && l !== yours ? "" : surname;
-    if (showYours) renderYours();
-    else renderTable();
+    // The field holds the surname only on «Tu apellido»; `surname` keeps it for a return there
+    if (document.activeElement !== el.input) el.input.value = l === yours ? surname : "";
+    const nowhere = showYours ? renderYours() : (renderTable(), false);
     if (ours(l)) panel.updateKey(l, l === yours ? t("apellidos.key.yours", { surname }) : t(`apellidos.key.${l.id}`));
+    if (l === yours && nowhere) blankKey();
   }
 
+  // A surname outside every province's fifty leaves the map grey: the key says so instead of showing the ramp
+  function blankKey() {
+    const key = panel.dock?.querySelector(".pk-key");
+    if (!key) return;
+    key.querySelector(".pk-ramp").hidden = true;
+    key.querySelector(".pk-ticks").innerHTML = `<span>${esc(yours.null_label ?? "")}</span>`;
+    key.setAttribute("aria-label", `${t("apellidos.key.yours", { surname })}: ${yours.null_label ?? ""}`);
+  }
+
+  /** The surname's figures; true when it is in no province's fifty (the map is all grey). */
   function renderYours() {
     // Spain's figures: the national list's once it is in, else Spain's hundred of apellidos.json (no second surname)
     const spain = nationalIndex ? M.spainFigures(national, nationalIndex, surname) : M.spainTopFigures(doc, surname);
     const sp = spain?.permille ?? M.spainFromDoc(doc, surname);
     const { inside, outside } = M.provincesOf(doc, surname, sp);
     const parts = [`<h3 class="wk-h3">${esc(surname)}</h3>`];
+    if (!inside.length) parts.push(`<p class="ap-nowhere">${esc(t("apellidos.nowhere"))}</p>`);
     if (spain) {
-      parts.push(`<p>${esc(t("apellidos.spain", { rank: int(spain.rank), first: int(spain.first), permille: fixed(spain.permille, spain.permille < 1 ? 3 : 2) }))}</p>`);
+      parts.push(`<p>${esc(t("apellidos.spain", { rank: int(spain.rank), first: int(spain.first), permille: fixed(spain.permille, M.decimalsFor(spain.permille)) }))}</p>`);
       if ("second" in spain) parts.push(`<p class="muted">${esc(t("apellidos.spainMore", { second: count(spain.second), both: count(spain.both) }))}</p>`);
     } else if (national || nationalFailed) {
       parts.push(`<p>${esc(t(nationalFailed ? "apellidos.nationalError" : "apellidos.unknown"))}</p>`);
@@ -234,10 +251,10 @@ export function install(app) {
           <span class="dk-when">${esc(t(x.ratio == null ? "apellidos.row" : "apellidos.rowRatio", {
             permille: fixed(x.permille, 1), rank: x.rank, times: x.ratio == null ? "" : fixed(x.ratio, x.ratio < 10 ? 1 : 0) }))}</span></button></li>`).join("")}</ol>`);
     }
-    parts.push(`<p class="muted">${esc(outside.length === 0 ? t("apellidos.everywhere")
-      : inside.length === 0 ? t("apellidos.nowhere") : t("apellidos.outside", { n: outside.length }))}</p>`);
-    parts.push(`<p class="ap-link">${ineLink(surname)}</p>`);
+    if (inside.length) parts.push(`<p class="muted">${esc(outside.length === 0 ? t("apellidos.everywhere") : t("apellidos.outside", { n: outside.length }))}</p>`);
+    parts.push(`<p class="ap-link">${ineLink(surname, !!spain || !national)}</p>`);
     el.yours.innerHTML = parts.join("");
+    return !inside.length;
   }
 
   function sortBy(key) {

@@ -315,13 +315,31 @@ class CluesTest(unittest.TestCase):
                       everyDay: pool.every((c) => (fact(c)?.value ?? null) === (hidden(c) ? null : of(c))),
                       hidden: pool.filter(hidden).map(of).filter((x, k, a) => a.indexOf(x) === k) });
             """, lang)
-            self.assertEqual(got["label"], "Apellido más propio de su provincia" if lang == "es"
+            self.assertEqual(got["label"], "Apellido más característico de su provincia" if lang == "es"
                              else "The province's most characteristic surname")
             self.assertEqual(got["province"], "Granada")
             self.assertEqual(got["value"], got["want"], lang)
             self.assertFalse(got["num"], lang)  # a name: it narrows the map to the provinces that share it
             self.assertEqual(got["fits"], got["same"], lang)
             self.assertTrue(got["everyDay"], lang)  # on every day of the pool, unless it names the answer's place
+
+    def test_surnames_that_are_also_place_names_stay_in_the_clue(self):
+        """E289: a surname clue is a surname, so g.mask does not hide it, even when it is also the name of a town (often
+        in another province: ALQUEZAR is Teruel's surname and a town in Huesca). Only the answer's own municipality or
+        province takes it out. These are the surnames that are place names, by the game's mask or as INE writes them."""
+        got = run("""
+            const { normalize } = await import('./web/js/ext/apellidos/model.js');
+            const L = lenses.get('apellido_frecuente'), label = 'game.f.surname';
+            const places = new Set([...w.raw.counties.map((c) => c.name), ...w.raw.states.flatMap((s) => s.name.split('/'))].map(normalize));
+            const named = [...new Set(L.distinctive)].filter((s) => g.mask(s) !== s || places.has(s)).sort();
+            const { t } = await import('./web/js/i18n.js');
+            const shown = (s) => pool.some((c) => L.distinctive[w.raw.owner[c]] === s
+              && P.buildClues(g, c)[4].facts.some((f) => f.label === t(label) && f.value === s));
+            out({ named, shown: named.filter(shown) });
+        """)
+        place_names = ["ALQUEZAR", "BAENA", "CARMONA", "ETXEBARRIA", "LUQUE", "SALMERON", "SEMPERE", "VELAYOS", "ZABALZA"]
+        self.assertEqual(got["named"], place_names)
+        self.assertEqual(got["shown"], place_names)  # each one is a clue on some day of the pool
 
     def test_every_fact_fits_its_own_answer(self):
         """The measure below counts the hexes a clue fits; the answer must always be one of them."""

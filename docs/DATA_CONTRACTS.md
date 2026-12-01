@@ -247,7 +247,9 @@ arrived at: `source`, the source's national row or the country's total over its 
 resident of the municipalities with a figure, weighted as the lens weights them; `hexes`, the plain mean of the land
 hexes; `hexes_land`, the people on the hexes over the land of those hexes (density: the grid's land, not the country's
 published area). `national_unit` replaces the lens's `unit` next to that figure where the unit speaks of one hex (the
-wildlife lenses: "del territorio" for "del hexágono"). Count lenses and categorical lenses have none. `check` fails a
+wildlife lenses: "del territorio" for "del hexágono") or where Spain's figure counts something slightly different
+(`apellidos_diez`: Spain's ten, not each province's). An extension may set `national_decimals` in the browser to write
+that figure with other decimals than the lens's (the surnames panel, for a rare surname's ‰). Count lenses and categorical lenses have none. `check` fails a
 `national` that is not a finite number, a `national_basis` that is not one of the four or sits on a lens without
 `national`, and a `national_unit` that is not a string or sits on a lens without `national`.
 
@@ -522,15 +524,15 @@ a margin over `MAX_MARGIN`; a NOTE when lenses.json is missing and when `latest_
 carries its province's figure from INE's 50 most frequent first surnames of the province's residents (`ine_apellidos`,
 1 January 2025); null off Spanish land. All three: `source` `ine_apellidos`, `icon` `l-surname`, `higher_is` `neutral`,
 `touch_details`, the same `note` (first surname only, residents, INE's capitals without accents, province figures).
-`apellido_frecuente` and `apellidos_diez` carry `labels_by: "state"`: `names` has one line per province, in the order
-of world.json's `states`, and the map gives each hex its province's line (`main.js`, next to `labels_from`; no
-per-hex `labels` in the file). The panel `web/js/ext/apellidos` opens with any of them.
+`apellido_frecuente` carries `labels_by: "state"`: `names` has one line per province, in the order of world.json's
+`states`, and the map gives each hex its province's line (`main.js`, next to `labels_from`; no per-hex `labels` in the
+file). `apellidos_diez` and `apellido` have no tooltip lines. The panel `web/js/ext/apellidos` opens with any of them.
 
 | id | format | unit | notes |
 |---|---|---|---|
 | `apellido_frecuente` | `category` | the province's most frequent first surname | one category per surname that leads a province (`id` its lower case, `name` as INE writes it), by provinces led then name, GARCIA first in the quietest colour; `hide_empty`; `names` = «Teruel: GARCIA 18,4 ‰, PEREZ 18,0 ‰, MARTINEZ 14,7 ‰ · el más característico, ALQUEZAR (2,6 ‰, 107 veces su peso en España)»; `distinctive` = the most characteristic surname of each line of `names` (the daily game's clue 5) |
-| `apellidos_diez` | `pct`, `decimals` 1, `unit_in_value` | of residents with one of the province's ten most frequent first surnames | Σ of the ten's ‰ ÷ 1000; `national` = the same over Spain's ten (`spain.top10_share`, 0.1727), `national_basis` `source`; percentile domain |
-| `apellido` | `float`, `decimals` 1, `log` | ‰ of residents | the ‰ of `surname` (GARCIA in the file) where it is among the province's 50, else null (`null_label` «Fuera de sus 50 más frecuentes»); fixed `domain` [1.4, 92] and `scale_text`; `national` = Spain's ‰ of `surname` (first-surname count ÷ residents); `heading` names the surname; the panel replaces `values`, `heading`, `national` and `surname` |
+| `apellidos_diez` | `pct`, `decimals` 1, `unit_in_value` | of residents with one of the province's ten most frequent first surnames | Σ of the ten's ‰ ÷ 1000; `national` = the same over Spain's ten (`spain.top10_share`, 0.1727), `national_basis` `source`, and a `national_unit` that says it is Spain's ten, not each province's (E288); percentile domain |
+| `apellido` | `float`, `decimals` 1, `log` | ‰ of residents | the ‰ of `surname` (GARCIA in the file) where it is among the province's 50, else null (`null_label` «Fuera de sus 50 más frecuentes»); fixed `domain` [1.4, 92] and `scale_text`; `national` = Spain's ‰ of `surname` (first-surname count ÷ residents); `heading` = «GARCIA, primer apellido»; the panel replaces `values`, `heading`, `national` (to 3 significant figures) and `surname`, and sets `national_decimals`, the decimals the comparative legend writes Spain's figure with (2 significant figures: a surname of 24 people is 0,00049 ‰) |
 
 `check(web_dir)` fails a missing lens, a hex whose value is not its province's, categories that are not the provinces'
 leaders, `distinctive` and `names` not one per province, a province without 50 rows in descending order or with a ‰
@@ -1632,7 +1634,8 @@ ISCIII) and `ine_padron`. Loaded by the COVID-19 lenses (`web/js/ext/covid`) the
 [[surname, count, ‰] × 50], "top10_share", "characteristic": {"name", "permille", "ratio"}}, …}}` (52 provinces, about
 66 kB). ‰ are of the province's residents (Spain's for `spain.top`), to 2 decimals; a province's `population` is count ÷
 ‰ of its first row. `characteristic` is the surname of the 50 with the highest ratio of its province ‰ to its Spain ‰
-(first-surname count ÷ `population` of Spain), `ratio` to 1 decimal. Names as INE writes them (capitals, no accents);
+(first-surname count ÷ `population` of Spain), `ratio` to 3 decimals; the tooltip line and the panel round it once,
+halves up, from that stored value (`half_up`, as `Intl.NumberFormat` rounds), so both give the same whole number. Names as INE writes them (capitals, no accents);
 province names from `provinces.py`. The overlay holds the vintage only.
 
 ### apellidos_espana.json (lazy, Spain)
@@ -1640,7 +1643,9 @@ province names from `provinces.py`. The overlay holds the vintage only.
 Same builder; read by the panel the first time its search field gets focus or a surname is chosen: `{"vintage": Text,
 "source": "ine_apellidos", "population": 49128297, "rows": [[surname, first, second | null, both | null]]}`, every
 surname borne as first surname by 20 people or more (86,512), in INE's order (by first-surname count); null where INE
-writes `..`. About 2.1 MB, 0.6 MB with gzip.
+writes `..`. INE stores a surname in 25 characters and cuts longer ones (FERNANDEZ DE VILLAVICENCI), so the panel cuts
+what is typed to 25 too, for the lookup and the link (`INE_WIDTH`). INE's application also answers for surnames of 5 to
+19 people, which this file does not have; the panel says so and links to it. About 2.1 MB, 0.6 MB with gzip.
 
 The interim `ine_apellidos.json` (`pipeline/sources/es/ine_apellidos.py`): `{"date", "population", "provinces": {code:
 {"population", "top": [[surname, count, ‰]]}}, "spain_top": [[surname, count, ‰]], "all": [[surname, first, second,

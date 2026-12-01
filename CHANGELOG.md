@@ -11,7 +11,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   FERNANDEZ, SANCHEZ, MOHAMED, MARTIN, LOPEZ y GONZALEZ en las demás. El recuadro da los tres primeros y el más
   característico, el de sus 50 que más pesa allí comparado con España (ALQUEZAR en Teruel, 107 veces). **Diez
   apellidos**: la parte de los residentes con uno de los diez más frecuentes de su provincia, del 7,7 % de Lleida al
-  34,5 % de Asturias (España, 17,3 %). **Tu apellido**: escribe el tuyo y el mapa pinta su ‰ en cada provincia donde
+  34,5 % de Asturias (con los diez de España, el 17,3 %). **Tu apellido**: escribe el tuyo y el mapa pinta su ‰ en cada provincia donde
   está entre los 50 más frecuentes, en una escala fija; el panel da su puesto en España, cuántos lo llevan de primero,
   de segundo y de ambos, y enlaza con su tabla completa en el INE. Enlace: `#lens=apellido&apellido=ALQUEZAR`. El
   apellido más característico de la provincia entra en la pista 5 del juego diario. Nueva fuente `ine_apellidos` en
