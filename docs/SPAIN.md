@@ -206,6 +206,19 @@ irradiation. A request fits at least 25 land hexes and at most 584 (10 % of the 
 at least three provinces, and leaving out any of its conditions adds more than 10 % to them; today's data give 915
 requests, drawn in a fixed order from the hex game's day 1 (`web/js/ext/game/requests.js`, DECISIONS A83, E247-E249).
 
+## ¿Dónde te mudarías?
+
+A lens with a panel (`web/js/ext/mudarte`, `pipeline/build/spain_mudarte.py`, DECISIONS A84, E250) that orders the 86
+AUDES large urban areas by what the visitor weighs: 14 criteria in five groups, each with a direction and an importance
+from 0 to 3. Each area's score is the mean of its percentiles among the 86, weighted by importance; nothing chosen is
+stored or counted. It uses no source of its own: the climate and sun are means over the area's footprint weighted by
+each hex's urbanised land (CORINE), so the Canaries' coast counts and not the mountain above it; the train is the
+Hours to Madrid by train lens at the area's hex (train plus a straight-line way to the station, a map convention),
+never from a station across the sea, and 0 for the Madrid area; rent, income, unemployment and size are the area's
+card figures; the hospital and mean age are means of the member municipalities weighted by their Padrón residents;
+higher education is pooled over the members; the State's tourist-interest fiestas and the Blue Flag beaches are
+counted in the members. Bars are left out: OpenStreetMap's coverage varies too much between areas. Rebuild with `build spain_mudarte --country es`.
+
 ## Publishing
 
 `uv run python -m pipeline package --country es` writes `spainciv.zip` and `dist/spainciv/`, the static site for

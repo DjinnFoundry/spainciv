@@ -31,7 +31,7 @@ class OsmBares(Source):
         description="Every OpenStreetMap node, way or relation in Spain tagged amenity=bar or amenity=pub, at its "
         "position (the centre of a way). Cafés are not counted. Volunteer-mapped: coverage is much better in cities "
         "and on the tourist coasts than in the countryside.",
-        used_for=["Bars per inhabitant lens", "Party index lens"],
+        used_for=["Bars per inhabitant lens", "Party index lens", "«Where would you move?» panel"],
     )
 
     def fetch(self, force=False):

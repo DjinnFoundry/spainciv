@@ -73,6 +73,15 @@ def locate(points: list[list[float]], municipalities: list[dict], proj) -> tuple
     return codes, outside
 
 
+def bar_counts(points: list[list[float]], municipalities: list[dict], proj) -> tuple[dict[str, int], int]:
+    """({INE code: bars and pubs in it} for every municipality, how many fell outside every outline): `locate`."""
+    codes, outside = locate(points, municipalities, proj)
+    count = {m["geoid"]: 0 for m in municipalities}
+    for code in codes:
+        count[code] += 1
+    return count, outside
+
+
 def hex_totals(counts: dict[str, float | None], geoids: list[str], pops: list, weights: list) -> list:
     """(count, residents) on each hex: its share of each municipality's count, by the residents it holds of it; null
     where none of its municipalities has both a count and residents."""
@@ -243,10 +252,8 @@ def fiesta_lenses(world: dict, proj, grid: HexGrid, municipalities: list[dict], 
 
     home_totals = hex_totals({g: m.get("dwellings") for g, m in homes["municipalities"].items()}, geoids, pops,
                              weights)
-    codes, outside = locate(bars["bars"], municipalities, proj)
-    bar_count: dict[str, float] = {m["geoid"]: 0 for m in municipalities}
-    for code in codes:
-        bar_count[code] += 1
+    bar_count, outside = bar_counts(bars["bars"], municipalities, proj)
+    n_bars = sum(bar_count.values())
     bar_totals = hex_totals(bar_count, geoids, pops, weights)
     cells = fiesta_cells(fiestas, municipality_cells(grid, owner, proj, municipalities))
     points = [None if o < 0 else 0 for o in owner]  # fiesta points per hex
@@ -254,7 +261,7 @@ def fiesta_lenses(world: dict, proj, grid: HexGrid, municipalities: list[dict], 
         for c in fc:
             points[c] += FIESTA_WEIGHT[f["category"]]
     print(f"    {len(fiestas)} fiestas ({sum(f['category'] == 'autonomica' for f in fiestas)} autonómicas); "
-          f"{len(codes)} bars ({outside} outside every municipal outline); tourist dwellings {homes['period']}")
+          f"{n_bars} bars ({outside} outside every municipal outline); tourist dwellings {homes['period']}")
 
     period = f"{homes['period'][5:]}/{homes['period'][:4]}"
     residents = sum(p for p in pops if p)  # Spain's Padrón: its municipalities added up
@@ -289,8 +296,8 @@ def fiesta_lenses(world: dict, proj, grid: HexGrid, municipalities: list[dict], 
              "1,000 Padrón inhabitants, counted in their municipality. In a hex, the population-weighted mean of its "
              "municipalities. Volunteers map them and coverage is very uneven: cities and tourist coasts are far "
              "better mapped than villages, where a zero can be an unmapped bar.",
-         ).format(n=len(codes)),
-         "values": per_inhabitant(bar_totals), **national(len(codes) * PER / residents, "source", 2)},
+         ).format(n=n_bars),
+         "values": per_inhabitant(bar_totals), **national(n_bars * PER / residents, "source", 2)},
         {"id": "party", "group": "food", "name": tr("Índice de fiesta", "Party index"), "icon": "l-party", "emoji": "💃",
          "unit": tr("veces lo habitual en España", "times Spain's usual"), "format": "float", "scale": "log",
          "higher_is": "neutral", "domain": [1, 4], "ramp": ["#1a1030", "#47206a", "#8a2c8c", "#d0477a", "#f6894f", "#ffd86b"],

@@ -194,7 +194,7 @@ export function install(app) {
 
   // Sort the lens's values when it opens, so the first hover is as cheap as the others (A68).
   function warm(l = lens()) {
-    if (!l?.values) return;
+    if (!l?.values || l.compare === false) return;
     if (!isCategorical(l)) return void M.sortedFor(l, owner, weights());
     M.categoryShares(l, owner, null);
     if (people) M.categoryShares(l, owner, people);

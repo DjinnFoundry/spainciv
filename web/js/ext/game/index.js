@@ -17,15 +17,18 @@ import { hexPath } from "../../render/map.js";
 import { showCellTooltip } from "../../ui/tooltip.js";
 import * as P from "./puzzle.js";
 import * as A from "./album.js";
+import * as M from "./modes.js";
+import { flatCover, flatLayer } from "./flatMap.js";
 import { albumCard, renderAlbum } from "./albumPanel.js";
+import { resultCard } from "./resultCard.js";
 
 const MODE = "game";
 const HASH_KEY = "juego";
 const REQUEST_HASH = "encargo"; // #juego=encargo opens the request tab
 const MARK_Z = 110; // the numbered hexes go over the city banners (drawn between z 100 and the overlays above it)
 const ANSWER_SCALE = 2.4; // css px per km when the answer flies into view (a hex about 14 px across)
+const FLAT_COVER_Z = -1; // the flat land under «Por descubrir»'s fog on the minimap (z 0), as the fog overlay is on the map
 const FONT = '-apple-system, "Segoe UI", system-ui, sans-serif';
-const SQUARE_COLOR = { "🟩": "#4fa85a", "🟨": "#e0bf45", "🟧": "#e0873a", "🟥": "#c8483a" };
 const ICON = `<svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2 20.7 7v10L12 22l-8.7-5V7z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.9-1.2 1.8v.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="currentColor"/></svg>`;
 
 const storeKey = () => `${country().product}.game`;
@@ -76,11 +79,12 @@ export function install(app) {
   const fipsOf = (cell) => states[w.raw.owner[cell]]?.fips;
 
   let saved = loadSaved();
-  let game = null; // {day, cell, guesses: [cell], clues: n, list: buildClues()}
+  let game = null; // {day, cell, mode (modes.js), guesses: [cell], clues: n, list: buildClues()}
   let gameData = null; // a promise of P.gameData(), made the first time the game opens
   let data = null; // what it resolved to
   let tab = "today"; // the dock's tab (TABS); every opening starts on "today", or on "request" from its link
   let opening = "today";
+  let modesOpen = false; // the mode chooser unfolded; kept across re-renders, every opening starts folded
   let dock = null, mark = null, offOverlay = null, offRequest = null, token = 0;
   let request = null; // the request tab's controller (requestsPanel.js) for its day
   let requestLoad = null; // a promise of {m: requestsPanel.js, g: its data}, made the first time the tab opens
@@ -135,7 +139,7 @@ export function install(app) {
     draw(ctx, cam) {
       if (!game || tab === "request") return;
       const { kms } = now();
-      markHexes(ctx, cam, game.guesses, (k) => SQUARE_COLOR[P.square(kms[k])]);
+      markHexes(ctx, cam, game.guesses, (k) => P.SQUARE_COLOR[P.square(kms[k])]);
     },
   };
   // The request's tries, green when they met everything, and the hex a first tap picked on a touch screen, outlined.
@@ -143,7 +147,7 @@ export function install(app) {
     id: "game-request", z: MARK_Z,
     draw(ctx, cam) {
       if (tab !== "request" || !request) return;
-      markHexes(ctx, cam, request.tries(), (k) => SQUARE_COLOR[request.allPass(k) ? "🟩" : "🟥"]);
+      markHexes(ctx, cam, request.tries(), (k) => P.SQUARE_COLOR[request.allPass(k) ? "🟩" : "🟥"]);
       const p = request.pending();
       if (p < 0) return;
       hexPath(ctx, w.grid, p, 0.92);
@@ -153,11 +157,20 @@ export function install(app) {
     },
   };
 
+  // «Sin relieve»: the flat land while today's game is on and no lens is (the reveal shows the real map). The mode is
+  // the hex game's: the request tab, whose conditions can ask for elevation, always shows the real map.
+  const flatOn = () => app.mode === MODE && tab !== "request" && game?.mode === "flat" && !now().over && !app.state.lens;
+  app.registerStaticLayer(flatLayer(flatOn));
+  const cover = flatCover(w, flatOn);
+  // Only a «Sin relieve» game lays the cover; called again when flatOn() may have changed, so the minimap recomposes.
+  const minimapFlat = () => app.minimap?.setCover(game?.mode === "flat" ? cover : null, "game", FLAT_COVER_Z);
+
   // --- the mode -------------------------------------------------------------------------------------------------
   app.registerMode(MODE, {
     enter() {
       tab = opening;
       opening = "today";
+      modesOpen = false;
       app.clearSelection();
       dock = app.ui.dock("left", { width: 360, label: t("game.title") });
       dock.classList.add("game-dock");
@@ -175,6 +188,7 @@ export function install(app) {
       if (mark && app.state.highlight === mark) app.setHighlight(null);
       mark = null;
       game = null;
+      app.minimap?.setCover(null, "game");
       dock?.classList.remove("game-dock");
       app.ui.undock("left");
       dock = null;
@@ -202,6 +216,8 @@ export function install(app) {
     const today = P.savedGame(saved, day, cell);
     game = {
       day, cell,
+      // Today's mode once chosen, else the last one chosen; without storage, Normal (no wins are kept to unlock one).
+      mode: canStore() ? M.validMode(today?.mode ?? saved.mode, saved.stats) : "normal",
       guesses: (today?.guesses || []).filter(isLand).slice(0, P.MAX_GUESSES),
       clues: Math.max(1, Math.min(P.CLUES.length, today?.clues | 0)),
       list: P.buildClues(data, cell),
@@ -209,6 +225,7 @@ export function install(app) {
     if (now().won) recordWin(); // a game won before the album existed, or in another tab
     render();
     if (now().over && tab === "today") reveal();
+    minimapFlat();
     app.requestDraw();
   }
 
@@ -229,7 +246,7 @@ export function install(app) {
   }
 
   function persist() {
-    store(() => ({ today: { day: game.day, cell: game.cell, guesses: game.guesses, clues: game.clues } }));
+    store(() => ({ today: { day: game.day, cell: game.cell, mode: game.mode, guesses: game.guesses, clues: game.clues } }));
   }
 
   const album = () => A.normalize(saved.album, fipsSet);
@@ -245,23 +262,36 @@ export function install(app) {
     if (game.guesses.includes(cell)) return app.ui.toast(t("game.again"));
     game.guesses.push(cell);
     const s = now();
-    if (!s.won) game.clues = Math.min(P.CLUES.length, Math.max(game.clues, game.guesses.length + 1));
+    game.clues = M.cluesAfterGuess(game.mode, game.clues, game.guesses.length, s.won);
     persist();
     if (s.over) {
       store((x) => ({ stats: P.recordResult(x.stats, game.day, s.won) }));
       if (s.won) recordWin();
       reveal();
+      minimapFlat();
     }
     render();
     app.requestDraw();
   }
 
   function moreClue() {
-    if (!game || now().over || game.clues >= P.CLUES.length) return;
+    if (!game || now().over || !M.canBuyClue(game.mode, game.clues)) return;
     game.clues++;
     persist();
     render();
     dock?.querySelector(`[data-clue="${game.clues - 1}"]`)?.scrollIntoView({ block: "nearest" });
+  }
+
+  // Before the first guess or bought clue: a mode the wins have unlocked, kept for today and as the next default.
+  function chooseMode(id) {
+    if (!game || !M.canChoose(game, now().over)) return;
+    game.mode = M.validMode(id, saved.stats);
+    store(() => ({ mode: game.mode }));
+    persist();
+    render();
+    dock?.querySelector(`.gm-modes input[value="${game.mode}"]`)?.focus();
+    minimapFlat();
+    app.requestDraw();
   }
 
   // The answer flies into view with its outline and its map tooltip.
@@ -308,6 +338,7 @@ export function install(app) {
     // A finished game shows its answer again; opened on another tab (a request link), it never flew to it.
     if (id === "today" && game && now().over) mark ? app.setHighlight(mark) : reveal();
     render();
+    minimapFlat();
     app.requestDraw();
     app.hash.update?.();
     dock?.querySelector(`[data-tab="${id}"]`)?.focus();
@@ -319,7 +350,9 @@ export function install(app) {
     if (tab === "request") return renderRequestTab();
     const s = now();
     const shown = s.over ? P.CLUES.length : game.clues;
-    const clues = game.list.map((c, k) => {
+    // «Una pista» lists clue 1 alone while the game is on: the others never open in it.
+    const list = s.over || game.mode !== "one" ? game.list : game.list.slice(0, 1);
+    const clues = list.map((c, k) => {
       const n = `<span class="gm-n">${esc(t("game.clue", { n: k + 1 }))}</span>`;
       return k < shown ? `
       <li class="gm-clue" data-clue="${k}"><h3>${n} ${esc(c.title)}</h3>
@@ -333,22 +366,57 @@ export function install(app) {
         place: placeOf(g), km: t("game.km", { n: int(km) }), arrow: P.arrow(w.grid, g, game.cell) }))}${trend}</li>`;
     }).join("");
     dock.innerHTML = head() + panel(`
-      ${game.guesses.length ? "" : `<p class="gm-rules muted">${esc(t("game.rules", { max: P.MAX_GUESSES }))}</p>`}
+      ${modes(s)}
+      ${game.guesses.length ? "" : `<p class="gm-rules muted">${esc(t(game.mode === "one" ? "game.rules.one" : "game.rules", { max: P.MAX_GUESSES }))}</p>`}
       ${s.over ? end(s) : ""}
       ${guesses ? `<h3 class="gm-sub">${esc(t("game.guesses"))} <span class="muted">${game.guesses.length}/${P.MAX_GUESSES}</span></h3><ol class="gm-guesses">${guesses}</ol>` : ""}
       ${s.over ? "" : `<div class="gm-actions">
-        <button type="button" class="btn gm-more"${game.clues >= P.CLUES.length ? " disabled" : ""}>${esc(t("game.moreClue", { cost: P.CLUE_COST }))}</button>
+        ${game.mode === "one" ? "" : `<button type="button" class="btn gm-more"${M.canBuyClue(game.mode, game.clues) ? "" : " disabled"}>${esc(t("game.moreClue", { cost: P.CLUE_COST }))}</button>`}
         <p class="gm-prompt">${esc(t("game.prompt"))}</p></div>`}
       <ol class="gm-clues">${clues}</ol>`);
     wireHead();
     const more = dock.querySelector(".gm-more");
     if (more) more.onclick = moreClue;
+    const pick = dock.querySelector(".gm-modes");
+    if (pick) pick.onchange = (e) => chooseMode(e.target.value);
+    const fold = dock.querySelector(".gm-modes-box");
+    if (fold) fold.ontoggle = () => (modesOpen = fold.open);
     const copy = dock.querySelector(".gm-copy");
     if (copy) copy.onclick = async () => app.ui.toast(t((await copyText(text(s))) ? "game.copied" : "game.copyFailed"));
+    const image = dock.querySelector(".gm-image");
+    if (image) image.onclick = () => downloadCard(image, () => resultCard({ day: game.day, kms: s.kms, won: s.won, clues: s.clues, mode: game.mode }),
+      t("game.imageName", { product: country().product, n: game.day }));
     const native = dock.querySelector(".gm-native");
     if (native) native.onclick = () => navigator.share({ text: text(s) }).catch(() => {});
     const open = dock.querySelector(".gm-album");
     if (open) open.onclick = () => showTab("album");
+  }
+
+  // Before the first guess: once a mode besides Normal is unlocked, the mode chooser folded under a line naming today's
+  // mode (locked modes say how many wins they need); before that, one line naming the next mode. Either way clue 1
+  // stays in view on a phone. After the first guess, the mode as a badge.
+  function modes(s) {
+    const name = (id) => t(`game.mode.${id}`);
+    if (!M.canChoose(game, s.over)) {
+      return game.mode === "normal" ? "" : `<p class="gm-mode-badge">${esc(t("game.mode.badge", { mode: name(game.mode) }))}</p>`;
+    }
+    const note = (text) => `<p class="gm-mode-note muted">${esc(text)}</p>`;
+    if (!canStore()) return note(t("game.mode.noStorage"));
+    const st = saved.stats, open = M.unlocked(st);
+    if (open.length === 1) {
+      const next = M.MODES.find((m) => !open.includes(m.id));
+      return note(t("game.mode.next", { mode: name(next.id), wins: next.wins, n: M.winsLeft(next, st) }));
+    }
+    const option = ({ id, wins }) => {
+      const on = open.includes(id);
+      const about = id === "normal" ? "" : on ? t(`game.mode.${id}.about`) : t("game.mode.locked", { wins, n: M.winsLeft({ wins }, st) });
+      return `<label class="gm-mode${on ? "" : " locked"}"><input type="radio" name="gm-mode" value="${id}"${id === game.mode ? " checked" : ""}${on ? "" : " disabled"}>
+        <span><b>${esc(name(id))}</b>${about ? ` <span class="muted">${esc(about)}</span>` : ""}</span></label>`;
+    };
+    return `<details class="gm-modes-box"${modesOpen ? " open" : ""}><summary>${esc(t("game.modes.summary", { mode: name(game.mode) }))}</summary>
+      <fieldset class="gm-modes" aria-label="${esc(t("game.modes.legend"))}">
+      ${M.MODES.map(option).join("")}
+      ${[t("game.mode.rule"), t("game.mode.fixed")].map((n) => `<p class="muted">${esc(n)}</p>`).join("")}</fieldset></details>`;
   }
 
   function wireHead() {
@@ -371,15 +439,7 @@ export function install(app) {
       w, g: data, storageOk: canStore(), from: game.day + (now().over ? 1 : 0), canShare: typeof navigator.share === "function",
       onCopy: async () => app.ui.toast(t((await copyText(albumText())) ? "game.album.copied" : "game.copyFailed")),
       onShare: () => navigator.share({ text: albumText() }).catch(() => {}),
-      onImage: async () => {
-        let ok = false;
-        try {
-          ok = await downloadCanvas(albumCard(v, w), t("game.album.imageName", { product: country().product }));
-        } catch (err) {
-          console.warn(err);
-        }
-        if (!ok) app.ui.toast(t("share.failed"));
-      },
+      onImage: (e) => downloadCard(e.currentTarget, () => albumCard(v, w), t("game.album.imageName", { product: country().product })),
     });
   }
 
@@ -413,6 +473,24 @@ export function install(app) {
       });
   }
 
+  // Draws a card and saves it as a PNG, with `button` disabled meanwhile (drawing and encoding can take a second or
+  // two, and a second click would save a second file); says so when the browser cannot.
+  async function downloadCard(button, draw, fileName) {
+    if (button.disabled) return;
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    await new Promise((r) => setTimeout(r, 30)); // let the disabled button paint before the card is drawn
+    let ok = false;
+    try {
+      ok = await downloadCanvas(draw(), fileName);
+    } catch (err) {
+      console.warn(err);
+    }
+    button.disabled = false;
+    button.removeAttribute("aria-busy");
+    if (!ok) app.ui.toast(t("share.failed"));
+  }
+
   // After a win: the day's province, new in the album or already there.
   function albumLine() {
     const news = albumOn && A.albumNews(view(), fipsOf(game.cell), game.day);
@@ -421,7 +499,13 @@ export function install(app) {
     return `<p class="gm-album-line">${esc(line)} <button type="button" class="btn gm-album">${esc(t("game.album.open"))}</button></p>`;
   }
 
-  const text = (s) => P.shareText({ day: game.day, kms: s.kms, won: s.won, clues: s.clues, url: shareUrl() });
+  const text = (s) => P.shareText({ day: game.day, kms: s.kms, won: s.won, clues: s.clues, mode: game.mode, url: shareUrl() });
+
+  // On the win that reaches a mode's wins.
+  function unlockLine() {
+    const id = M.justUnlocked(saved.stats, game.day);
+    return id ? `<p class="gm-unlock">${esc(t("game.mode.unlocked", { mode: t(`game.mode.${id}`) }))}</p>` : "";
+  }
 
   function end(s) {
     const st = saved.stats || P.NO_STATS;
@@ -430,11 +514,14 @@ export function install(app) {
       <p class="gm-verdict">${esc(s.won ? t("game.won", { km: t("game.km", { n: int(s.best) }) }) : t("game.lost"))}</p>
       <p class="gm-answer">${esc(t("game.answer", { place: placeOf(game.cell) }))}</p>
       ${s.won ? albumLine() : ""}
+      ${unlockLine()}
       <p>${esc(t("game.result", { points, tries: s.kms.length, max: P.MAX_GUESSES, clues: s.clues, cluesMax: P.CLUES.length }))}</p>
       <p class="muted">${esc(t("game.stats", { played: st.played, won: st.won, streak: P.currentStreak(st, game.day), best: st.best }))}</p>
       <pre class="gm-share">${esc(text(s))}</pre>
+      <p class="gm-bands muted">${esc(P.bandsLegend())}</p>
       <div class="gm-buttons"><button type="button" class="btn gm-copy">${esc(t("game.copy"))}</button>
-        ${typeof navigator.share === "function" ? `<button type="button" class="btn gm-native">${esc(t("game.share"))}</button>` : ""}</div>
+        ${typeof navigator.share === "function" ? `<button type="button" class="btn gm-native">${esc(t("game.share"))}</button>` : ""}
+        <button type="button" class="btn gm-image">${esc(t("game.image"))}</button></div>
       <p class="muted">${esc(t("game.next"))}</p></section>`;
   }
 }

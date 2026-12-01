@@ -157,6 +157,31 @@ class ShareAndStatsTest(unittest.TestCase):
         self.assertEqual(en[0], "Guess the hex No. 12 · 4/6 · 70 points\n🟥🟧🟨🟩\nClues: 4/6\nhttps://x/#juego")
         self.assertIn("X/6 · 0 points", en[1])
 
+    def test_share_text_names_the_mode_when_it_is_not_normal(self):
+        body = """out([P.shareText({ day: 12, kms: [412, 180, 64, 8], won: true, clues: 1, mode: 'one', url: 'u' }),
+                       P.shareText({ day: 12, kms: [412, 180, 64, 8], won: true, clues: 4, mode: 'flat', url: 'u' }),
+                       P.shareText({ day: 12, kms: [412, 180, 64, 8], won: true, clues: 4, mode: 'normal', url: 'u' }),
+                       P.bandsLegend()]);"""
+        es = run(body)
+        self.assertEqual(es[0], "Adivina el hexágono n.º 12 · Una pista · 4/6 · 100 puntos\n🟥🟧🟨🟩\nPistas: 1/6\nu")
+        self.assertTrue(es[1].startswith("Adivina el hexágono n.º 12 · Sin relieve · 4/6 · 70 puntos\n"))
+        self.assertEqual(es[2], "Adivina el hexágono n.º 12 · 4/6 · 70 puntos\n🟥🟧🟨🟩\nPistas: 4/6\nu")
+        self.assertTrue(es[3].startswith("🟩 a 25 km o menos · 🟨 hasta 100 km · 🟧 hasta 300 km · 🟥 más lejos."))
+        en = run(body, "en")
+        self.assertTrue(en[0].startswith("Guess the hex No. 12 · One clue · 4/6 · 100 points\n"))
+        self.assertTrue(en[1].startswith("Guess the hex No. 12 · No relief · 4/6 · 70 points\n"))
+        self.assertTrue(en[3].startswith("🟩 25 km or less · 🟨 up to 100 km · 🟧 up to 300 km · 🟥 farther."))
+        for text in en:
+            for word in ("Pista", "Sin relieve", "Una", "puntos", "hasta", "lejos", "regla"):
+                self.assertNotIn(word, text)
+
+    def test_the_bands_drive_the_squares(self):
+        got = run("""out([P.BANDS, P.SQUARES, P.BANDS.map(P.square), P.BANDS.map((b) => P.square(b + 0.01)), Object.keys(P.SQUARE_COLOR)]);""")
+        self.assertEqual(got[0], [25, 100, 300])
+        self.assertEqual(got[2], got[1][:3])
+        self.assertEqual(got[3], got[1][1:])
+        self.assertEqual(got[4], got[1])
+
     def test_streaks(self):
         got = run("""
             let s = P.recordResult(undefined, 5, true);
@@ -573,30 +598,40 @@ class GameDockTest(unittest.TestCase):
         const mem = new Map(), KEY = 'spainciv.game';
         Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
           getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) } });
-        globalThis.Path2D = class { moveTo() {} lineTo() {} };
-        // An element that takes any call or property: the album panel's canvas and buttons.
-        const stub = () => new Proxy(function () {}, {
-          get: (o, k) => (k in o ? o[k] : k === Symbol.toPrimitive ? () => '' : k === 'then' ? undefined : (o[k] = stub())),
-          apply: () => stub() });
+        globalThis.Path2D = class { moveTo() {} lineTo() {} closePath() {} };
+        // An element that takes any call or property: the album panel's canvas and buttons. querySelector gives the same
+        // element for the same selector, or the one a test put in `fixed`.
+        const fixed = new Map();
+        const stub = () => {
+          const kids = new Map(), find = (s) => fixed.get(s) ?? (kids.has(s) ? kids : kids.set(s, stub())).get(s);
+          return new Proxy(function () {}, {
+            get: (o, k) => (k in o ? o[k] : k === 'querySelector' ? find : k === Symbol.toPrimitive ? () => ''
+              : k === 'then' ? undefined : (o[k] = stub())),
+            apply: () => stub() });
+        };
         const states = load('states');
         const saved = () => JSON.parse(mem.get(KEY) || '{}');
         const tick = () => new Promise((r) => setTimeout(r, 0));
         const { install } = await import('./web/js/ext/game/index.js');
         function harness() {
-          const modes = {}, on = {}, els = new Map(), hashes = {}, overlays = new Map();
+          const modes = {}, on = {}, els = new Map(), hashes = {}, overlays = new Map(), layers = [], covers = new Map(), toasts = [];
           const dock = { innerHTML: '', classList: stub(), querySelectorAll: () => [],
-                         querySelector: (s) => (els.has(s) ? els : els.set(s, stub())).get(s) };
+                         querySelector: (s) => fixed.get(s) ?? (els.has(s) ? els : els.set(s, stub())).get(s) };
           const app = { w, mode: null, data: { world, cities, states }, lensById: lenses, state: {},
             cam: { scale: 1, moving: false, toScreen: () => [0, 0] },
-            ui: { addTopButton: () => null, dock: () => dock, undock() {}, toast() {} },
+            ui: { addTopButton: () => null, dock: () => dock, undock() {}, toast: (m) => toasts.push(m) },
             on: (e, f) => (on[e] ||= []).push(f), hash: { register: (k, x) => (hashes[k] = x) }, registerMode: (n, m) => (modes[n] = m),
             registerOverlay: (o) => (overlays.set(o.id, o), () => overlays.delete(o.id)), clearSelection() {}, requestDraw() {},
             setHighlight(m) { app.state.highlight = m; }, flyTo() {},
+            registerStaticLayer: (l) => (layers.push(l), () => {}), invalidate() {},
+            minimap: { setCover: (c, id, z) => (c ? covers.set(id, Object.assign(c, { z })) : covers.delete(id)) },
             loadData: async (n) => load(n),
             setMode(n) { if (app.mode) modes[app.mode].exit(); app.mode = n; if (n) modes[n].enter(); } };
           install(app);
           return {
-            app, dock, hashes, overlays, async open() { app.setMode('game'); while (!dock.innerHTML.includes('gm-head')) await tick(); },
+            app, dock, hashes, overlays, layers, covers, toasts,
+            choose: (value) => dock.querySelector('.gm-modes').onchange({ target: { value } }),
+            async open() { app.setMode('game'); while (!dock.innerHTML.includes('gm-head')) await tick(); },
             close: () => app.setMode(null), click: (cell, ev = {}) => on.mapclick[0]({ ...ev, cell }),
             key: (key) => dock.querySelector('.gm-tabs').onkeydown({ key, preventDefault() {} }),
             selected: () => /aria-labelledby="gm-tab-(\\w+)"/.exec(dock.innerHTML)?.[1],
@@ -614,6 +649,9 @@ class GameDockTest(unittest.TestCase):
         const day = P.dayNumber(), cell = P.dailyCell(pool, day), fips = states[w.raw.owner[cell]].fips;
         const far = g.land.find((c) => Math.abs(w.grid.cx(c) - w.grid.cx(cell)) > 300);
         const other = states.find((s) => s.community && s.fips !== fips).fips;
+        const misses = g.land.filter((c) => P.cellKm(w.grid, proj, c, cell) > 150).filter((c, k) => k % 97 === 0).slice(0, 6);
+        const clueHtml = (html, k) => new RegExp(`<li class="gm-clue" data-clue="${k}">[^]*?</li>`).exec(html)?.[0];
+        const unlockedClues = (html) => (html.match(/class="gm-clue" data-clue=/g) || []).length;
     """
 
     def test_album_tab_ignores_map_clicks_and_every_opening_starts_on_today(self):
@@ -688,6 +726,439 @@ class GameDockTest(unittest.TestCase):
             out({ album: s.album, fips, day });
         """)
         self.assertEqual(got["album"], {got["fips"]: [got["day"]]})
+
+    def test_every_mode_plays_the_same_hex_with_the_same_first_clue(self):
+        got = run(self.SETUP + """
+            const seen = [];
+            for (const mode of ['normal', 'flat', 'one']) {
+              mem.set(KEY, JSON.stringify({ stats: { played: 30, won: 30 } }));
+              const h = harness();
+              await h.open();
+              h.choose(mode);
+              seen.push({ mode: saved().today.mode, cell: saved().today.cell, clue: clueHtml(h.dock.innerHTML, 0) });
+              h.close();
+            }
+            out({ seen, cell });
+        """)
+        self.assertEqual([x["mode"] for x in got["seen"]], ["normal", "flat", "one"])
+        self.assertEqual({x["cell"] for x in got["seen"]}, {got["cell"]})
+        self.assertTrue(got["seen"][0]["clue"])
+        self.assertEqual(len({x["clue"] for x in got["seen"]}), 1)
+
+    def test_one_clue_keeps_clue_1_only_until_the_game_ends(self):
+        got = run(self.SETUP + """
+            mem.set(KEY, JSON.stringify({ stats: { played: 30, won: 30 }, mode: 'one' }));
+            const h = harness();
+            await h.open();
+            const radios = /value="one" checked/.test(h.dock.innerHTML), firstHtml = h.dock.innerHTML;
+            misses.slice(0, 5).forEach((c) => h.click(c));
+            const html = h.dock.innerHTML, clues = saved().today.clues;
+            h.click(misses[5]);
+            const end = h.dock.innerHTML;
+            h.close();
+            out({ radios, open: unlockedClues(html), more: html.includes('gm-more'), clues, badge: html.includes('Modo: Una pista'),
+                  locked: html.includes('gm-clue locked'), rules: /y en este modo solo ves la primera/.test(firstHtml),
+                  endOpen: unlockedClues(end), mode: saved().today.mode, share: /n\\.º \\d+ · Una pista · X\\/6/.test(end),
+                  legend: end.includes('class="gm-bands') });
+        """)
+        self.assertTrue(got["radios"])  # the remembered mode is today's default
+        self.assertEqual((got["open"], got["more"], got["clues"]), (1, False, 1))
+        self.assertFalse(got["locked"])  # no slots for clues that never open in this mode
+        self.assertTrue(got["rules"])  # the rules say so, not "each miss opens a clue"
+        self.assertTrue(got["badge"])
+        self.assertEqual(got["endOpen"], 6)  # the end shows every clue
+        self.assertEqual(got["mode"], "one")
+        self.assertTrue(got["share"] and got["legend"])
+
+    def test_the_first_guess_fixes_the_mode(self):
+        got = run(self.SETUP + """
+            mem.set(KEY, JSON.stringify({ stats: { played: 30, won: 30 } }));
+            const h = harness();
+            await h.open();
+            const before = h.dock.innerHTML.includes('gm-modes');
+            h.choose('flat');
+            h.click(far);
+            h.choose('one');
+            const html = h.dock.innerHTML;
+            h.close();
+            out({ before, chooser: html.includes('gm-modes'), badge: html.includes('Modo: Sin relieve'), today: saved().today.mode,
+                  top: saved().mode, clues: saved().today.clues });
+        """)
+        self.assertTrue(got["before"])
+        self.assertFalse(got["chooser"])
+        self.assertTrue(got["badge"])
+        self.assertEqual((got["today"], got["top"], got["clues"]), ("flat", "flat", 2))
+
+    def test_the_flat_land_shows_only_while_a_no_relief_game_is_on_without_a_lens(self):
+        got = run(self.SETUP + """
+            mem.set(KEY, JSON.stringify({ stats: { played: 30, won: 30 } }));
+            const h = harness(), flat = h.layers.find((l) => l.id === 'game-flat'), on = () => flat.visible();
+            const closed = on();
+            await h.open();
+            const normal = on(), normalCover = h.covers.has('game');
+            h.choose('flat');
+            const chosen = on(), cover = h.covers.has('game'), coverZ = h.covers.get('game')?.z;
+            h.app.state.lens = lenses.get('density');
+            const lens = on();
+            h.app.state.lens = null;
+            h.click(far);
+            const playing = on();
+            h.click(cell);
+            const won = on();
+            h.close();
+            const after = on(), coverAfter = h.covers.has('game');
+            // The cover paints the minimap only while the layer shows.
+            const fills = [];
+            const ctx = { set fillStyle(v) { fills.push(v); }, fill() {} };
+            await h.open();
+            h.covers.get('game')(ctx);
+            const coverWhenOver = fills.length;
+            h.close();
+            out({ closed, normal, normalCover, coverZ, chosen, cover, lens, playing, won, after, coverAfter, coverWhenOver, z: flat.z, snapshot: flat.snapshot });
+        """)
+        self.assertEqual((got["closed"], got["normal"], got["chosen"], got["lens"], got["playing"]), (False, False, True, False, True))
+        self.assertEqual((got["won"], got["after"]), (False, False))  # the reveal shows the real map
+        self.assertTrue(got["cover"])
+        self.assertFalse(got["normalCover"])  # a Normal game leaves the minimap alone
+        self.assertLess(got["coverZ"], 0)  # under «Por descubrir»'s fog, which sets its cover at the default z 0
+        self.assertFalse(got["coverAfter"])
+        self.assertEqual(got["coverWhenOver"], 0)
+        self.assertEqual((got["z"], got["snapshot"]), (41, False))
+
+    def test_the_flat_layer_paints_spain_and_foreign_land_in_two_fills(self):
+        got = run(self.SETUP + """
+            const { flatLayer, FLAT_LAND, FLAT_FOREIGN } = await import('./web/js/ext/game/flatMap.js');
+            const added = [];
+            globalThis.Path2D = class { constructor() { this.n = 0; added.push(this); } moveTo() { this.n++; } lineTo() {} closePath() {} };
+            const fills = [];
+            const ctx = { fillStyle: '', fill(p) { fills.push([this.fillStyle, p.n]); } };
+            const cells = Array.from({ length: w.grid.size }, (_, i) => i);
+            flatLayer(() => true).draw(ctx, {}, w, { cells, s: 1 });
+            let spain = 0, foreign = 0;
+            cells.forEach((i) => { if (!w.water[i]) (w.raw.owner[i] >= 0 ? spain++ : foreign++); });
+            out({ fills, own: spain, foreign, FLAT_LAND, FLAT_FOREIGN });
+        """)
+        self.assertEqual(got["fills"], [[got["FLAT_FOREIGN"], got["foreign"]], [got["FLAT_LAND"], got["own"]]])
+        self.assertGreater(got["foreign"], 0)
+
+    def test_with_only_normal_open_one_line_names_the_next_mode(self):
+        got = run(self.SETUP + """
+            mem.set(KEY, JSON.stringify({ stats: { played: 9, won: 6 }, mode: 'one' }));
+            const h = harness();
+            await h.open();
+            const html = h.dock.innerHTML;
+            h.close();
+            out({ chooser: html.includes('gm-modes'), radios: html.includes('type="radio"'), mode: saved().today?.mode ?? 'normal',
+                  line: html.includes('Con 7 victorias se abre el modo «Sin relieve»: te falta 1. Es una regla del juego.'),
+                  clue: /class="gm-clue" data-clue="0"/.test(html) });
+        """)
+        self.assertFalse(got["chooser"] or got["radios"])  # nothing to choose yet, so clue 1 sits near the top
+        self.assertTrue(got["line"] and got["clue"])
+        self.assertEqual(got["mode"], "normal")  # a saved mode that is still locked opens as Normal
+
+    def test_locked_modes_say_how_many_wins_they_need(self):
+        got = run(self.SETUP + """
+            mem.set(KEY, JSON.stringify({ stats: { played: 9, won: 8 }, mode: 'one' }));
+            const h = harness();
+            await h.open();
+            const html = h.dock.innerHTML;
+            const box = h.dock.querySelector('.gm-modes-box');
+            box.open = true;
+            box.ontoggle();
+            h.choose('one');
+            const mode = saved().mode, kept = /<details class="gm-modes-box" open>/.test(h.dock.innerHTML);
+            h.close();
+            await h.open();
+            const reopened = /<details class="gm-modes-box">/.test(h.dock.innerHTML);
+            h.close();
+            out({ folded: /<details class="gm-modes-box"><summary>Modo de juego: Normal<\/summary>/.test(html), kept, reopened,
+                  normal: /value="normal" checked/.test(html), flat: /value="flat" disabled/.test(html),
+                  one: /value="one" disabled/.test(html), left30: html.includes('Se desbloquea con 30 victorias: te faltan 22.'),
+                  rule: html.includes('regla del juego'), fixed: html.includes('antes del primer intento o de pedir otra pista'),
+                  hover: html.includes('al pasar el ratón cada hexágono sigue diciendo su terreno y su altitud'), mode });
+        """)
+        self.assertTrue(got["folded"])  # folded under today's mode, so clue 1 stays in view on a phone
+        self.assertTrue(got["kept"])  # once unfolded, a re-render keeps it so
+        self.assertTrue(got["reopened"])  # every opening starts folded
+        self.assertTrue(got["normal"])  # a saved mode that is still locked opens as Normal
+        self.assertFalse(got["flat"])
+        self.assertTrue(got["one"])
+        self.assertTrue(got["left30"] and got["rule"] and got["fixed"] and got["hover"])
+        self.assertEqual(got["mode"], "normal")  # a locked mode cannot be chosen
+
+    def test_without_storage_only_normal_and_the_game_still_plays(self):
+        got = run(self.SETUP + """
+            const boom = () => { throw new Error('blocked'); };
+            Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: boom, setItem: boom, removeItem: boom } });
+            const h = harness();
+            await h.open();
+            const html = h.dock.innerHTML;
+            h.click(far);
+            const after = h.dock.innerHTML;
+            h.close();
+            out({ chooser: html.includes('gm-modes'), note: html.includes('no se desbloquean modos'), played: after.includes('gm-guesses') });
+        """)
+        self.assertEqual((got["chooser"], got["note"], got["played"]), (False, True, True))
+
+    def test_the_win_that_reaches_seven_unlocks_no_relief(self):
+        got = run(self.SETUP + """
+            mem.set(KEY, JSON.stringify({ stats: { played: 6, won: 6, streak: 1, best: 2, lastDay: day - 1, lastWin: day - 1 } }));
+            const h = harness();
+            await h.open();
+            const before = h.dock.innerHTML.includes('Has desbloqueado');
+            h.click(cell);
+            const html = h.dock.innerHTML;
+            h.close();
+            out({ before, line: html.includes('Has desbloqueado «Sin relieve». Puedes elegirlo antes del primer intento de la próxima partida.'),
+                  won: saved().stats.won, image: html.includes('class="btn gm-image">Descargar imagen') });
+        """)
+        self.assertFalse(got["before"])
+        self.assertTrue(got["line"])
+        self.assertEqual(got["won"], 7)
+        self.assertTrue(got["image"])
+
+
+    # A canvas that records its text and hands toBlob `blob`, links that record their download, and a button.
+    DOWNLOADS = """
+        const downloads = [], drawn = [];
+        let blob = {};
+        const cardCtx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'fillText' ? (s) => drawn.push(String(s))
+          : k === 'measureText' ? (s) => ({ width: String(s).length * 10 })
+          : k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true });
+        globalThis.document = { body: { appendChild() {} }, createElement: (tag) => (tag === 'canvas'
+          ? { width: 0, height: 0, getContext: () => cardCtx, toBlob: (cb) => cb(blob) }
+          : { click() { downloads.push(this.download); }, remove() {} }) };
+        URL.createObjectURL = () => 'blob:card';
+        URL.revokeObjectURL = () => {};
+        const later = globalThis.setTimeout; // share.js revokes the link after 4 s: do not keep node waiting for it
+        globalThis.setTimeout = (f, ms, ...a) => { const id = later(f, ms, ...a); if (ms >= 1000) id.unref?.(); return id; };
+        const button = () => ({ disabled: false, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; } });
+        const settle = () => new Promise((r) => later(r, 80));
+    """
+
+    def test_download_image_saves_the_day_card_once_per_click_and_says_when_it_cannot(self):
+        got = run(self.SETUP + self.DOWNLOADS + """
+            mem.set(KEY, JSON.stringify({ stats: { played: 30, won: 30 } }));
+            const img = button();
+            fixed.set('.gm-image', img);
+            const h = harness();
+            await h.open();
+            h.choose('flat');
+            h.click(far);
+            h.click(cell);
+            img.onclick();
+            img.onclick(); // a second click while the first is drawing
+            const busy = { disabled: img.disabled, aria: img.attrs['aria-busy'] };
+            await settle();
+            const ok = { downloads: [...downloads], drawn: [...drawn], toasts: [...h.toasts], disabled: img.disabled, aria: img.attrs['aria-busy'] ?? null };
+            blob = null; // the browser cannot make the PNG
+            img.onclick();
+            await settle();
+            h.close();
+            out({ busy, ok, failed: { downloads, toasts: h.toasts, disabled: img.disabled }, day,
+                  number: `N.º ${day} · Sin relieve`, result: drawn.find((x) => x.includes('de 6 intentos')) });
+        """)
+        self.assertEqual(got["busy"], {"disabled": True, "aria": "true"})
+        self.assertEqual(got["ok"]["downloads"], [f"spainciv-hexagono-{got['day']}.png"])  # one file for the two clicks
+        self.assertIn(got["number"], got["ok"]["drawn"])  # the card carries the day and the mode
+        self.assertIn("Distancias de cada color: regla del juego", got["ok"]["drawn"])
+        self.assertTrue(got["result"].endswith("2 de 6 intentos · Pistas: 2/6"))
+        self.assertEqual(got["ok"]["toasts"], [])
+        self.assertEqual((got["ok"]["disabled"], got["ok"]["aria"]), (False, None))
+        self.assertEqual(got["failed"]["downloads"], got["ok"]["downloads"])  # nothing more was saved
+        self.assertEqual(got["failed"]["toasts"], ["Este navegador no ha podido crear la imagen."])
+        self.assertFalse(got["failed"]["disabled"])
+
+    def test_the_album_tab_downloads_its_card(self):
+        got = run(self.SETUP + self.DOWNLOADS + """
+            const img = button();
+            fixed.set('.al-image', img);
+            const h = harness();
+            await h.open();
+            h.key('End'); // the album is the last tab, after «Encargo»
+            const tab = h.selected();
+            img.onclick({ currentTarget: img });
+            const busy = img.disabled;
+            await settle();
+            h.close();
+            out({ tab, busy, downloads, title: drawn.includes('Álbum de provincias'), toasts: h.toasts, disabled: img.disabled });
+        """)
+        self.assertEqual(got["tab"], "album")
+        self.assertTrue(got["busy"])
+        self.assertEqual(got["downloads"], ["spainciv-album-de-provincias.png"])
+        self.assertTrue(got["title"])
+        self.assertEqual((got["toasts"], got["disabled"]), ([], False))
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class ResultCardTest(unittest.TestCase):
+    """The day's result as an image (web/js/ext/game/resultCard.js) and the album card, both on card.js, drawn on a
+    canvas that records what is written on it."""
+
+    SETUP = """
+        const texts = [], rects = [];
+        const ctx = new Proxy({}, { get: (o, k) => {
+          if (k in o) return o[k];
+          if (k === 'fillText') return (s) => texts.push(String(s));
+          if (k === 'strokeRect') return (...a) => rects.push(a);
+          if (k === 'measureText') return (s) => ({ width: String(s).length * 10 });
+          if (k === 'createLinearGradient') return () => ({ addColorStop() {} });
+          return () => {};
+        }, set: () => true });
+        globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) };
+        globalThis.Path2D = class { moveTo() {} lineTo() {} };
+        const { resultCard } = await import('./web/js/ext/game/resultCard.js');
+        const { albumCard } = await import('./web/js/ext/game/albumPanel.js');
+        const { CARD_W, CARD_H } = await import('./web/js/ext/game/card.js');
+        const draw = (r) => { texts.length = 0; rects.length = 0; const cv = resultCard(r); return { texts: [...texts], rects: [...rects], size: [cv.width, cv.height] }; };
+        const cell = P.dailyCell(pool, P.dayNumber());
+        const states = load('states');
+        const place = [w.raw.counties[w.raw.county[cell]].name, w.raw.states[w.raw.owner[cell]].name,
+                       states[w.raw.owner[cell]].community?.name, ...cities.map((c) => c.name)].filter((n) => n && n.length > 2);
+    """
+
+    def card(self, body, lang="es"):
+        return run(self.SETUP + body, lang)
+
+    def test_the_card_says_the_result_and_no_place(self):
+        got = self.card("""
+            const a = draw({ day: 12, kms: [412, 180, 64, 8.4], won: true, clues: 4, mode: 'flat' });
+            const b = draw({ day: 3, kms: [700, 650, 640, 630, 620, 610], won: false, clues: 6 });
+            const letter = (c) => /\\p{L}/u.test(c || '');
+            const placesIn = (txt) => place.filter((n) => { for (let i = txt.indexOf(n); i >= 0; i = txt.indexOf(n, i + 1)) {
+              if (!letter(txt[i - 1]) && !letter(txt[i + n.length])) return true; } return false; });
+            const named = [...a.texts, ...b.texts].flatMap(placesIn), control = placesIn(`8 km · ${place[0]}`);
+            out({ a, b, named, control, frame: [1, 1, CARD_W - 2, CARD_H - 2] });
+        """)
+        a, b = got["a"], got["b"]
+        self.assertEqual(a["size"], [1200, 630])
+        self.assertIn("Adivina el hexágono", a["texts"])
+        self.assertIn("8 km", a["texts"])
+        self.assertIn("N.º 12 · Sin relieve", a["texts"])
+        self.assertIn("70 puntos · 4 de 6 intentos · Pistas: 4/6", a["texts"])
+        self.assertEqual([x for x in a["texts"] if x.startswith(("≤", ">"))], ["≤ 25 km", "≤ 100 km", "≤ 300 km", "> 300 km"])
+        self.assertIn("Distancias de cada color: regla del juego", a["texts"])  # the bands are labelled a convention
+        self.assertIn("X", b["texts"])
+        self.assertIn("N.º 3", b["texts"])  # Normal adds no mode
+        self.assertIn("0 puntos · 6 de 6 intentos · Pistas: 6/6", b["texts"])
+        self.assertEqual(got["named"], [])  # no municipality, province, community or city on the card
+        self.assertTrue(got["control"])  # the check finds a name when there is one
+        self.assertIn(got["frame"], a["rects"])
+
+    def test_the_card_in_english(self):
+        got = self.card("""out(draw({ day: 12, kms: [412, 180, 64, 8], won: true, clues: 1, mode: 'one' }).texts);""", "en")
+        self.assertIn("Guess the hex", got)
+        self.assertIn("No. 12 · One clue", got)
+        self.assertIn("100 points · 4 of 6 tries · Clues: 1/6", got)
+        self.assertIn("Distance of each colour: a rule of the game", got)
+        for text in got:
+            for word in ("puntos", "Pistas", "intentos", "Una pista", "N.º"):
+                self.assertNotIn(word, text)
+
+    def test_the_album_card_draws_on_the_shared_card(self):
+        got = self.card("""
+            const A = await import('./web/js/ext/game/album.js');
+            const view = A.albumView({ album: {}, states, raw: w.raw, pool, firstFits: g.firstFits, stats: {} });
+            texts.length = 0;
+            const cv = albumCard(view, w);
+            out({ texts, rects, size: [cv.width, cv.height], frame: [1, 1, CARD_W - 2, CARD_H - 2] });
+        """)
+        self.assertEqual(got["size"], [1200, 630])
+        self.assertIn("Álbum de provincias", got["texts"])
+        self.assertIn(got["frame"], got["rects"])
+
+@unittest.skipUnless(NODE, "node is not installed")
+class MinimapCoversTest(unittest.TestCase):
+    def test_named_covers_compose_by_z_and_the_one_argument_call_still_works(self):
+        got = run("""
+            const log = [];
+            const ctx = () => new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => {}), set: () => true });
+            const canvas = () => ({ width: 0, height: 0, style: {}, getContext: () => ctx(), addEventListener() {},
+                                    getBoundingClientRect: () => ({ left: 0, top: 0 }) });
+            globalThis.window = { devicePixelRatio: 1 };
+            globalThis.document = { createElement: canvas };
+            const { Minimap } = await import('./web/js/ui/minimap.js');
+            const m = new Minimap(canvas(), { raw: { width: 100, height: 50 } }, { view: () => ({ x0: 0, y0: 0, x1: 1, y1: 1 }) }, () => {});
+            const cover = (id) => () => log.push(id);
+            m.setCover(cover('fog'));
+            m.setCover(cover('flat'), 'game');
+            const both = [...log];
+            log.length = 0;
+            m.setCover(null, 'game');
+            const fogOnly = [...log];
+            log.length = 0;
+            m.setCover(null);
+            const after = [...log], base = m.shown === m.base;
+            // The game's flat land (z -1) under the fog (default z 0), whichever was set first.
+            log.length = 0;
+            m.setCover(cover('flat'), 'game', -1);
+            m.setCover(cover('fog'));
+            const flatFirst = log.slice(-2);
+            m.setCover(null);
+            m.setCover(null, 'game');
+            log.length = 0;
+            m.setCover(cover('fog'));
+            m.setCover(cover('flat'), 'game', -1);
+            const fogFirst = log.slice(-2);
+            out({ both, fogOnly, after, base, flatFirst, fogFirst });
+        """)
+        self.assertEqual(got["both"], ["fog", "fog", "flat"])  # each setCover recomposes every cover, in order
+        self.assertEqual(got["fogOnly"], ["fog"])
+        self.assertEqual(got["after"], [])
+        self.assertTrue(got["base"])
+        self.assertEqual(got["flatFirst"], ["flat", "fog"])
+        self.assertEqual(got["fogFirst"], ["flat", "fog"])
+
+@unittest.skipUnless(NODE, "node is not installed")
+class ModesTest(unittest.TestCase):
+    """The modes that wins unlock (web/js/ext/game/modes.js), without the DOM."""
+
+    SETUP = "const M = await import('./web/js/ext/game/modes.js');\n"
+
+    def test_thresholds_and_the_wins_left(self):
+        got = run(self.SETUP + """
+            const s = (won) => ({ won });
+            out([[0, 6, 7, 29, 30].map((n) => M.unlocked(s(n))), M.unlocked(null), M.unlocked({ won: -4 }),
+                 [0, 6, 7, 30].map((n) => M.MODES.map((m) => M.winsLeft(m, s(n))))]);
+        """)
+        self.assertEqual(got[0], [["normal"], ["normal"], ["normal", "flat"], ["normal", "flat"], ["normal", "flat", "one"]])
+        self.assertEqual(got[1:3], [["normal"], ["normal"]])
+        self.assertEqual(got[3], [[0, 7, 30], [0, 1, 24], [0, 0, 23], [0, 0, 0]])
+
+    def test_valid_mode_drops_unknown_tampered_and_locked_ids(self):
+        got = run(self.SETUP + """
+            out([M.validMode('flat', { won: 7 }), M.validMode('one', { won: 30 }), M.validMode('one', { won: 29 }),
+                 M.validMode('flat', { won: '7' }), M.validMode('flat', { won: 6 }), M.validMode('cheat', { won: 99 }),
+                 M.validMode(undefined, { won: 99 }), M.validMode({}, { won: 99 }), M.validMode('flat', null)]);
+        """)
+        self.assertEqual(got, ["flat", "one", "normal", "flat", "normal", "normal", "normal", "normal", "normal"])
+
+    def test_clues_after_a_guess_and_buying_clues(self):
+        got = run(self.SETUP + """
+            out([[1, 2, 3, 5, 6].map((n) => M.cluesAfterGuess('normal', 1, n, false)), M.cluesAfterGuess('normal', 4, 1, false),
+                 M.cluesAfterGuess('flat', 1, 2, false), M.cluesAfterGuess('normal', 2, 2, true),
+                 [1, 3, 6].map((n) => M.cluesAfterGuess('one', 1, n, false)), M.cluesAfterGuess('one', 1, 1, true),
+                 [M.canBuyClue('normal', 1), M.canBuyClue('flat', 5), M.canBuyClue('normal', 6), M.canBuyClue('one', 1)]]);
+        """)
+        self.assertEqual(got[0], [2, 3, 4, 6, 6])  # one clue per miss, never more than six
+        self.assertEqual(got[1:4], [4, 3, 2])  # bought clues stay; a win opens nothing
+        self.assertEqual(got[4:6], [[1, 1, 1], 1])
+        self.assertEqual(got[6], [True, True, False, False])
+
+    def test_the_mode_is_chosen_before_the_first_guess_or_bought_clue(self):
+        got = run(self.SETUP + """
+            out([M.canChoose({ guesses: [], clues: 1 }, false), M.canChoose({ guesses: [5], clues: 2 }, false),
+                 M.canChoose({ guesses: [], clues: 2 }, false), M.canChoose({ guesses: [], clues: 1 }, true)]);
+        """)
+        self.assertEqual(got, [True, False, False, False])
+
+    def test_just_unlocked_only_on_the_day_of_the_threshold_win(self):
+        got = run(self.SETUP + """
+            out([M.justUnlocked({ won: 7, lastWin: 9 }, 9), M.justUnlocked({ won: 30, lastWin: 9 }, 9),
+                 M.justUnlocked({ won: 7, lastWin: 8 }, 9), M.justUnlocked({ won: 8, lastWin: 9 }, 9),
+                 M.justUnlocked({ won: 0, lastWin: 0 }, 0), M.justUnlocked(null, 9)]);
+        """)
+        self.assertEqual(got, ["flat", "one", None, None, None, None])
 
 
 if __name__ == "__main__":

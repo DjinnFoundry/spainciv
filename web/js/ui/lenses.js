@@ -458,6 +458,8 @@ export function initLensDock(opts) {
       .join("");
     const hib = l.higher_is === "good" ? `<span class="hib good">${t("core.lens.higherBetter")}</span>`
       : l.higher_is === "bad" ? `<span class="hib bad">${t("core.lens.higherWorse")}</span>` : "";
+    // A lens with `compare: false` (a score of places, not of hexes) has no histogram and no comparisons.
+    const hexes = l.compare !== false;
     legend.hidden = false;
     legend.innerHTML = `
       ${legendHead(l)}
@@ -465,13 +467,13 @@ export function initLensDock(opts) {
       ${noteHtml(l)}
       <div class="lg-scale" role="slider" tabindex="0" aria-label="${esc(t("core.lens.scaleLabel", { name: l.name }))}"
         aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
-        <canvas class="lg-hist" aria-hidden="true"></canvas>
+        ${hexes ? `<canvas class="lg-hist" aria-hidden="true"></canvas>` : ""}
         <div class="ramp" style="background:linear-gradient(90deg, ${l.ramp.map(esc).join(",")})"><div class="band-mark" hidden></div></div>
-        ${cmp.slot ? `<div class="lg-marks" aria-hidden="true"></div>` : ""}
+        ${hexes && cmp.slot ? `<div class="lg-marks" aria-hidden="true"></div>` : ""}
       </div>
       <div class="ticks">${ticks}</div>
       ${l.unit ? `<div class="lg-unit">${esc(l.unit)}</div>` : ""}
-      ${cmpHtml()}
+      ${hexes ? cmpHtml() : ""}
       <div class="lg-meta">${hib}<span class="src">${l.unit ? esc(l.unit) + " · " : ""}${sourceLine(l)}</span></div>
       <div class="lg-hint" aria-live="polite">${t("core.lens.scaleHint")}</div>`;
     legend.querySelector(".lg-close").onclick = () => opts.onPick(null);

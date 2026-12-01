@@ -139,7 +139,7 @@ class CnhHospitales(Source):
         "mental health), beds, functional dependency (regional health service, other public bodies, private, mutual "
         "insurer, NGO) and concierto with the public network (none, partial, public-use network RUP, substitute). No "
         "coordinates.",
-        used_for=["Hospital and Urgent care lenses: the public general hospitals"],
+        used_for=["Hospital and Urgent care lenses: the public general hospitals", "«Where would you move?» panel"],
     )
 
     def fetch(self, force=False):

@@ -317,7 +317,7 @@ class RequestTabTest(unittest.TestCase):
         setCountry({ country: { ...world.country, lang: LANG, locale: 'es-ES', game: true, site_url: 'spainciv.example',
                                 data: ['personajes', 'wonders', 'resources', 'infrastructure', 'clima'] } }, null);
         const today = P.dayNumber(), req = R.dailyRequest(rg.pool, today), answer = rg.answers(req)[0];
-        const misses = rg.land.filter((c) => !rg.check(req, c).every((x) => x.pass)).slice(0, 5);
+        const wrong = rg.land.filter((c) => !rg.check(req, c).every((x) => x.pass)).slice(0, 5);
         const panel = (h) => String(h.dock.querySelector('#gm-panel').innerHTML); // '' until the tab writes it
         async function openRequest(h) {
           h.key('ArrowRight');
@@ -333,26 +333,26 @@ class RequestTabTest(unittest.TestCase):
             await openRequest(h);
             const selected = h.selected(), ask = panel(h).includes(R.requestText(rg, req).slice(0, 20));
             const sources = (panel(h).match(/gm-req-src/g) || []).length, lensButtons = (panel(h).match(/data-lens=/g) || []).length;
-            h.click(misses[0]);
+            h.click(wrong[0]);
             const afterMiss = saved().request;
             const triedHtml = panel(h);
             h.click(answer);
             const s = saved(), html = panel(h);
-            const afterEnd = h.click(misses[1]);
+            const afterEnd = h.click(wrong[1]);
             h.close();
             out({ selected, ask, sources, lensButtons, n: req.conds.length, lenses: req.conds.filter((id) => rg.byId.get(id).lens).length,
                   afterMiss, id: req.id, day: today, tried: triedHtml.includes('✗'), request: s.request, stats: s.stats,
                   requestStats: s.requestStats, album: s.album, other, won: html.includes('Encargo cumplido'),
                   answers: html.includes(`Cumplían el encargo ${req.n} hexágonos`), share: html.includes('#juego=encargo'),
-                  afterEnd, misses, answer });
+                  afterEnd, wrong, answer });
         """)
         self.assertEqual(got["selected"], "request")
         self.assertTrue(got["ask"])
         self.assertEqual(got["sources"], got["n"])
         self.assertEqual(got["lensButtons"], got["lenses"])
-        self.assertEqual(got["afterMiss"], {"day": got["day"], "id": got["id"], "tries": [got["misses"][0]]})
+        self.assertEqual(got["afterMiss"], {"day": got["day"], "id": got["id"], "tries": [got["wrong"][0]]})
         self.assertTrue(got["tried"])
-        self.assertEqual(got["request"]["tries"], [got["misses"][0], got["answer"]])
+        self.assertEqual(got["request"]["tries"], [got["wrong"][0], got["answer"]])
         self.assertEqual(got["requestStats"]["played"], 1)
         self.assertEqual(got["requestStats"]["won"], 1)
         self.assertEqual(got["stats"], {"played": 7, "won": 3})  # the hex game's stats are its own
@@ -367,7 +367,7 @@ class RequestTabTest(unittest.TestCase):
             const plain = [h.selected(), h.hashes.juego.get()];
             h.close();
             // A request saved before a rebuild changed today's: it starts afresh.
-            mem.set(KEY, JSON.stringify({ request: { day: today, id: 'another+one', tries: [misses[0]] } }));
+            mem.set(KEY, JSON.stringify({ request: { day: today, id: 'another+one', tries: [wrong[0]] } }));
             h.hashes.juego.set('encargo');
             while (!panel(h).includes('gm-req-ask')) await tick();
             const linked = [h.selected(), h.hashes.juego.get()], fresh = !panel(h).includes('gm-req-try');
@@ -394,7 +394,7 @@ class RequestTabTest(unittest.TestCase):
             h.click(far);
             const onToday = h.marks();
             await openRequest(h);
-            h.click(misses[0]);
+            h.click(wrong[0]);
             h.click(answer);
             const request = h.marks();
             h.key('ArrowLeft');
@@ -406,6 +406,29 @@ class RequestTabTest(unittest.TestCase):
         self.assertEqual(got["request"], {"game-request": [["1", "#c8483a"], ["2", "#4fa85a"]]})  # red miss, green answer
         self.assertEqual(got["back"], got["onToday"])
         self.assertEqual(got["left"], 0)  # both overlays go with the game
+
+    def test_a_no_relief_game_leaves_the_request_tab_on_the_real_map(self):
+        got = run(self.SETUP + """
+            mem.set(KEY, JSON.stringify({ stats: { played: 30, won: 30 } }));
+            const h = harness(), flat = h.layers.find((l) => l.id === 'game-flat');
+            const fills = [], ctx = { set fillStyle(v) { fills.push(v); }, fill() {} };
+            const minimap = () => { fills.length = 0; h.covers.get('game')?.(ctx); return fills.length > 0; };
+            await h.open();
+            h.choose('flat');
+            const onToday = [flat.visible(), minimap()];
+            await openRequest(h);
+            const request = [flat.visible(), minimap()];
+            h.click(wrong[0]);
+            const tried = saved().today?.guesses?.length ?? 0;
+            h.key('ArrowLeft');
+            const back = [h.selected(), flat.visible(), minimap(), saved().today.mode];
+            h.close();
+            out({ onToday, request, tried, back });
+        """)
+        self.assertEqual(got["onToday"], [True, True])
+        self.assertEqual(got["request"], [False, False])  # the mode is the hex game's: elevation conditions need relief
+        self.assertEqual(got["tried"], 0)  # a request try is no guess of today's hex
+        self.assertEqual(got["back"], ["today", True, True, "flat"])
 
     def test_today_shows_its_finished_answer_when_the_game_opened_on_the_request(self):
         got = run(self.SETUP + """
@@ -434,7 +457,7 @@ class RequestTabTest(unittest.TestCase):
             const h = harness();
             await h.open();
             await openRequest(h);
-            h.click(misses[0]);
+            h.click(wrong[0]);
             const first = panel(h).match(/Encargo n.º (\\d+)/)[1];
             h.close();
             shift = 86400000;
@@ -462,7 +485,7 @@ class RequestTabTest(unittest.TestCase):
             const { showCellTooltip } = await import('./web/js/ui/tooltip.js');
             // A hex and a lens where the tooltip adds something, if today's request has any such condition.
             const lensesOf = [null, ...req.conds.map((id) => rg.byId.get(id).lens).filter(Boolean)];
-            let at = misses[0], lens = null;
+            let at = wrong[0], lens = null;
             search: for (const c of rg.land) for (const l of lensesOf) if (R.tipValues(rg, req, c, l).length) { at = c; lens = l; break search; }
             const want = R.tipValues(rg, req, at, lens).map((v) => `Encargo · ${esc(v)}`);
             const lines = () => tip.innerHTML.split('<br>').filter((l) => l.startsWith('Encargo · ') || l.startsWith('Toca otra vez'));
@@ -474,7 +497,7 @@ class RequestTabTest(unittest.TestCase):
             await openRequest(h);
             showCellTooltip(0, 0, w, at, lens);
             const onRequest = lines();
-            const tap = misses[0], ev = { pointerType: 'touch', x: 5, y: 5 };
+            const tap = wrong[0], ev = { pointerType: 'touch', x: 5, y: 5 };
             const first = [h.click(tap, ev), saved().request ?? null, lines().at(-1), h.marks()];
             const second = [h.click(tap, ev), saved().request?.tries];
             h.key('ArrowLeft');
@@ -500,7 +523,7 @@ class RequestTabTest(unittest.TestCase):
             await h.open();
             await openRequest(h);
             const html = panel(h);
-            const taken = h.click(misses[0]);
+            const taken = h.click(wrong[0]);
             h.close();
             out({ unavailable: html.includes('El encargo de hoy no está disponible'), ask: html.includes('gm-req-ask'), taken,
                   request: saved().request ?? null });

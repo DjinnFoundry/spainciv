@@ -29,7 +29,7 @@ class Audes(Source):
         description="The 86 large urban areas (Grandes Áreas Urbanas: over 50,000 residents) and the municipalities each "
         "one is made of, as defined by the ministry. They are the map's cities, like the US metro areas: a city's "
         "population, jobs and footprint add up its member municipalities.",
-        used_for=["Cities (urban areas) and their member municipalities"],
+        used_for=["Cities (urban areas) and their member municipalities", "«Where would you move?» panel"],
     )
 
     def fetch(self, force=False):
