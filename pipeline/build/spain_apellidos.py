@@ -7,10 +7,11 @@ Three lenses in the group "people", each hex taking its province's figure (INE p
   (ordered by the provinces it leads, then by name). Its tooltip line names the province's three most frequent and its
   most characteristic surname; `distinctive` holds that surname for each line of `names` (the daily game reads it).
 * `apellidos_diez`: the share of residents whose first surname is one of the province's ten most frequent, the sum of
-  their ‰. Ten is our convention; INE publishes fifty.
+  their ‰. Ten is our convention; INE publishes fifty. Spain's figure is the share with one of Spain's ten, and its
+  `national_unit` says so.
 * `apellido`: the ‰ of residents whose first surname is the one the panel asks for (web/js/ext/apellidos), GARCIA by
-  default, the only surname in the fifty of every province. A province where the surname is not among its fifty stays
-  null. The domain is fixed on a log scale, so a colour means the same ‰ for any surname.
+  default, Spain's most frequent and one of the nine in the fifty of every province. A province where the surname is
+  not among its fifty stays null. The domain is fixed on a log scale, so a colour means the same ‰ for any surname.
 
 The most characteristic surname of a province is the one of its fifty with the highest ratio between its ‰ in the
 province and its ‰ in Spain (Spain's: the people with it as first surname ÷ Spain's residents), a location quotient.
@@ -24,6 +25,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 from ..core.lang import Num, Text, tr
@@ -51,6 +53,7 @@ PER_PROVINCE = 50
 # colour means the same for any surname; check() fails when a ‰ falls outside it.
 YOURS_DOMAIN = [1.4, 92]
 PERMILLE_DIGITS = 2  # ‰ as stored in apellidos.json and the lenses (shown with 1)
+RATIO_DIGITS = 3  # the most characteristic surname's ratio as stored; the tooltip and the panel round it once, alike
 NATIONAL_MIN_ROWS = 86_000
 SUM_TOL = 1e-4  # the provinces' residents must add up to Spain's within 0.01 %
 # The categories of `apellido_frecuente` in their order: GARCIA, the surname of most provinces, the quietest (a warm
@@ -89,7 +92,16 @@ def characteristic(top: list[list], spain: dict[str, float]) -> dict:
     """The surname of a province's ranked list with the highest ratio between its ‰ there and in Spain:
     {name, permille, ratio}. A tie goes to the more frequent in the province (the earlier in the list)."""
     best = max(top, key=lambda r: (r[2] / spain[r[0]], r[1]))
-    return {"name": best[0], "permille": best[2], "ratio": round(best[2] / spain[best[0]], 1)}
+    return {"name": best[0], "permille": best[2], "ratio": round(best[2] / spain[best[0]], RATIO_DIGITS)}
+
+
+def half_up(x: float, decimals: int, scale: int = 1) -> float:
+    """x × scale rounded to `decimals` with halves up, from x's shortest decimal form, as the browser's Intl.NumberFormat
+    rounds it (12.5 → 13, 0.0905 as a percentage → 9.1), then ÷ scale. Python's own rounding takes a half to the even
+    number (12.5 → 12) and works on the binary value (0.0905 × 100 → 9.0499…), so a figure the panel shows from the same
+    stored number would read differently."""
+    q = (Decimal(repr(x)) * scale).quantize(Decimal(1).scaleb(-decimals), ROUND_HALF_UP)
+    return float(q) / scale
 
 
 def top_share(top: list[list], n: int = TOP_N) -> float:
@@ -157,7 +169,7 @@ def leader_line(name: str, p: dict) -> Text:
     c = p["characteristic"]
     return tr("{name}: " + slots + " · el más característico, {c} ({cp} ‰, {ratio} veces su peso en España)",
               "{name}: " + slots + " · the most characteristic, {c} ({cp}‰, {ratio} times its share in Spain)").format(
-        name=name, c=c["name"], cp=permille(c["permille"]), ratio=Num(c["ratio"], 0),
+        name=name, c=c["name"], cp=permille(c["permille"]), ratio=Num(half_up(c["ratio"], 0), 0),
         **{f"s{k}": r[0] for k, r in enumerate(top)}, **{f"p{k}": permille(r[2]) for k, r in enumerate(top)})
 
 
@@ -174,8 +186,13 @@ def ten_description(doc: dict) -> Text:
         "The share of residents whose first surname is one of their province's ten most frequent: the sum of their ‰. "
         "Ten is our convention; INE publishes fifty per province. In Spain, the country's ten most frequent add up to "
         "{spain}. Where surnames are most spread out: " + low + "; where least: " + high + ".").format(
-        spain=share_text(doc["spain"]["top10_share"], 1), **{f"n{k}": p["name"] for k, p in enumerate(ends)},
-        **{f"s{k}": share_text(p["top10_share"], 1) for k, p in enumerate(ends)})
+        spain=share(doc["spain"]["top10_share"]), **{f"n{k}": p["name"] for k, p in enumerate(ends)},
+        **{f"s{k}": share(p["top10_share"]) for k, p in enumerate(ends)})
+
+
+def share(x: float) -> Text:
+    """A share with one decimal, as the panel's pct(x, 1) writes it."""
+    return share_text(half_up(x, 1, 100), 1)
 
 
 def lenses(world: dict, data: dict | None = None) -> list[dict]:
@@ -205,7 +222,7 @@ def lenses(world: dict, data: dict | None = None) -> list[dict]:
             "provincias, así que el mapa lo pinta con el color más apagado. El recuadro da los tres más frecuentes y el "
             "más característico: el de sus cincuenta más frecuentes que más pesa en la provincia comparado con su peso "
             "en España (su ‰ en la provincia ÷ su ‰ en España).",
-            "The first surname most of the province's residents bear. GARCIA is so in most provinces, so the map "
+            "The first surname borne by the most residents of the province. GARCIA is so in most provinces, so the map "
             "paints it in the quietest colour. The tooltip gives the three most frequent and the most characteristic: "
             "the one of its fifty most frequent with the most weight in the province compared with its weight in Spain "
             "(its ‰ in the province ÷ its ‰ in Spain).") + origin,
@@ -218,13 +235,16 @@ def lenses(world: dict, data: dict | None = None) -> list[dict]:
         "unit": tr("de los residentes lleva uno de los diez primeros apellidos más frecuentes de su provincia",
                    "of residents bear one of their province's ten most frequent first surnames"),
         "format": "pct", "decimals": 1, "unit_in_value": True, "scale": "linear", "ramp": TEN_RAMP,
+        # Spain's figure is the share with one of Spain's ten, not with each province's own ten (E288): the unit says so.
         **national_figure(doc["spain"]["top10_share"], "source", 4),
+        "national_unit": tr("de los residentes lleva uno de los diez primeros apellidos más frecuentes de España, no los "
+                            "de su provincia",
+                            "of residents bear one of Spain's ten most frequent first surnames, not their province's"),
         "description": ten_description(doc) + origin,
         "values": per_cell(lambda p: p["top10_share"]),
     }, {
         "id": YOURS, "name": tr("Tu apellido", "Your surname"), "emoji": "🔎", **common,
-        "heading": tr("{s}: ‰ de los residentes con ese primer apellido",
-                      "{s}: ‰ of residents with that first surname").format(s=DEFAULT),
+        "heading": tr("{s}, primer apellido", "{s}, first surname").format(s=DEFAULT),
         "unit": tr("‰ de los residentes", "‰ of residents"), "format": "float", "decimals": 1, "scale": "log",
         "domain": YOURS_DOMAIN, "ramp": YOURS_RAMP, "surname": DEFAULT,
         **national_figure(spain_permille(data["all"], data["population"])[DEFAULT], "source", PERMILLE_DIGITS),

@@ -82,13 +82,29 @@ class LensesTest(unittest.TestCase):
         want = round(sum(round(r[2], A.PERMILLE_DIGITS) for r in self.data["spain_top"][:10]) / 1000, 4)
         self.assertEqual((l["national"], l["national_basis"], l["format"]), (want, "source", "pct"))
         self.assertIn("convención nuestra", pick(l["description"], "es"))
+        # Spain's ten, not each province's: the legend's line says so (E288)
+        self.assertEqual(pick(l["national_unit"], "es"), "de los residentes lleva uno de los diez primeros apellidos más "
+                                                          "frecuentes de España, no los de su provincia")
+        self.assertIn("not their province's", pick(l["national_unit"], "en"))
+
+    def test_the_most_common_surname_is_described_truly_in_both_languages(self):
+        d = self.lenses[A.LEADER]["description"]
+        self.assertTrue(pick(d, "es").startswith("El primer apellido que más residentes de la provincia llevan."))
+        self.assertTrue(pick(d, "en").startswith("The first surname borne by the most residents of the province."))
+        self.assertNotIn("most of the province's residents", pick(d, "en"))  # a leader is borne by 1 % to 9 %
+
+    def test_half_up_rounds_as_the_browser_does(self):
+        # Intl.NumberFormat: 12.5 → 13, 0.0905 → 9,1 %; Python's own: 12, 9,0 %
+        self.assertEqual([A.half_up(12.5, 0), A.half_up(12.4, 0), A.half_up(42.5, 0), A.half_up(0.0905, 1, 100)],
+                         [13.0, 12.0, 43.0, 0.091])
+        self.assertEqual(pick(A.share(0.0905), "es"), "9,1 %")
 
     def test_the_characteristic_surname_is_the_highest_ratio_to_spain(self):
         doc = A.make_doc(self.data)
         c = doc["provinces"]["44"]["characteristic"]
         spain = LOCAL * 1000 / (PEOPLE * len(CODES))
         self.assertEqual(c["name"], "L44")
-        self.assertEqual(c["ratio"], round(5.5 / spain, 1))
+        self.assertEqual(c["ratio"], round(5.5 / spain, A.RATIO_DIGITS))
         self.assertEqual(self.lenses[A.LEADER]["distinctive"][CODES.index("44")], "L44")
         self.assertEqual(len(self.lenses[A.LEADER]["distinctive"]), len(CODES))
 
@@ -105,6 +121,7 @@ class LensesTest(unittest.TestCase):
         l = self.lenses[A.YOURS]
         self.assertEqual((l["scale"], l["domain"], l["surname"], l["format"], l["decimals"]), ("log", [1.4, 92], "GARCIA", "float", 1))
         self.assertEqual(pick(l["null_label"], "es"), "Fuera de sus 50 más frecuentes")
+        self.assertEqual((pick(l["heading"], "es"), pick(l["heading"], "en")), ("GARCIA, primer apellido", "GARCIA, first surname"))
         self.assertEqual(l["national"], round(1_400_000 * 1000 / (PEOPLE * len(CODES)), A.PERMILLE_DIGITS))
 
     def test_set_domains_leaves_the_fixed_domains_alone(self):
