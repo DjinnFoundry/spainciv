@@ -3,8 +3,10 @@ and the panel «De A a B en coche» (web/js/ext/rutas; DECISIONS A86, A87, E255-
 
 * **Departure point** of a land hex (A87): the capital of the municipality with the most residents (Padrón) whose SIANE
   capital lies in the hex, moved to the nearest node of the road graph (osm_carreteras) within SNAP_KM; without one,
-  the node in the hex nearest its centre, named «término de» the municipality at the hex's centre; without a node,
-  the hex borrows the departure point of the nearest hex that has one (hex distance, then km between centres). Only
+  the node in the hex nearest its centre, named «término de» the municipality at the hex's centre; no two hexes share
+  a node (the most populous capitals choose first, then the hexes without one); without a node,
+  the hex borrows the departure point of the nearest hex that has one (hex distance, then km from the hex's centre to
+  that departure point: a hex whose only node holds a neighbour's capital borrows that neighbour's). Only
   nodes of the road component with the most nodes of each land mass count (at least MIN_COMPONENT_KM of road), so a
   stretch of minor roads joined to the rest only by streets or tracks the graph leaves out is never a start.
 * **Hops**: one Dijkstra per departure point on the real graph, stopped once every departure point of the same
@@ -125,14 +127,17 @@ class Graph:
     def _bucket(self, x: float, y: float) -> tuple[int, int]:
         return int(x // self.BUCKET_KM), int(y // self.BUCKET_KM)
 
-    def nearest(self, x: float, y: float, max_km: float) -> tuple[int, float] | None:
-        """The counting node nearest the map point (x, y) within max_km, and its distance."""
+    def nearest(self, x: float, y: float, max_km: float, taken=frozenset()) -> tuple[int, float] | None:
+        """The counting node nearest the map point (x, y) within max_km, and its distance; a node in `taken` is
+        skipped."""
         bx, by = self._bucket(x, y)
         reach = math.ceil(max_km / self.BUCKET_KM)
         best = None
         for i in range(bx - reach, bx + reach + 1):
             for j in range(by - reach, by + reach + 1):
                 for n in self.buckets.get((i, j), ()):
+                    if n in taken:
+                        continue
                     d = math.hypot(self.xy[n][0] - x, self.xy[n][1] - y)
                     if d <= max_km and (best is None or (d, n) < best[::-1]):
                         best = (n, d)
@@ -226,7 +231,11 @@ def land_cell(grid: HexGrid, owner: list[int], x: float, y: float) -> int:
 def departures(grid: HexGrid, proj, owner: list[int], county: list[int], counties: list[str], munis: list[dict],
                provinces: dict, graph: Graph) -> dict:
     """{anchor: {cell: node}, place: {cell: (name, INE code or "", is a término)}, snap: {cell: km}, borrowed:
-    {cell: anchored cell}} for the land cells (owner >= 0). `munis` are SIANE's municipalities with `pop`."""
+    {cell: anchored cell}} for the land cells (owner >= 0). `munis` are SIANE's municipalities with `pop`.
+
+    No two hexes share a node: the hexes with a capital go first, the one with the most populous capital first, and a
+    capital whose nearest node another hex already holds takes the next nearest within SNAP_KM; a hex without a
+    capital then takes the free node nearest its centre, or borrows."""
     by_cell: dict[int, list[dict]] = {}
     for m in munis:
         c = land_cell(grid, owner, *proj(*m["centre"]))
@@ -238,36 +247,42 @@ def departures(grid: HexGrid, proj, owner: list[int], county: list[int], countie
             node_cell.setdefault(grid.cell_at(x, y), []).append(n)
     named = {m["geoid"]: m for m in munis}
     land = [c for c in range(grid.size) if owner[c] >= 0]
-    anchor, place, snap = {}, {}, {}
-    for c in land:
-        for m in sorted(by_cell.get(c, []), key=lambda m: (-m["pop"], m["geoid"])):
-            hit = graph.nearest(*proj(*m["centre"]), SNAP_KM)
+    anchor, place, snap, taken = {}, {}, {}, set()
+    tops = {c: sorted(by_cell[c], key=lambda m: (-m["pop"], m["geoid"])) for c in land if by_cell.get(c)}
+    for c in sorted(tops, key=lambda c: (-tops[c][0]["pop"], c)):
+        for m in tops[c]:
+            hit = graph.nearest(*proj(*m["centre"]), SNAP_KM, taken)
             if hit:
                 anchor[c], snap[c] = hit
+                taken.add(hit[0])
                 place[c] = (place_name(m["name"], provinces[m["geoid"][:2]]), m["geoid"], False)
                 break
-        if c in anchor or not node_cell.get(c):
+    for c in land:
+        free = [n for n in node_cell.get(c, ()) if n not in taken]
+        if c in anchor or not free:
             continue
         cx, cy = grid.center(*grid.col_row(c))
-        n = min(node_cell[c], key=lambda n: (math.hypot(graph.xy[n][0] - cx, graph.xy[n][1] - cy), n))
+        n = min(free, key=lambda n: (math.hypot(graph.xy[n][0] - cx, graph.xy[n][1] - cy), n))
         anchor[c], snap[c] = n, 0.0
+        taken.add(n)
         m = named.get(counties[county[c]]) if county[c] >= 0 else None
         m = m or min(munis, key=lambda m: (math.hypot(proj(*m["centre"])[0] - cx, proj(*m["centre"])[1] - cy), m["geoid"]))
         place[c] = (place_name(m["name"], provinces[m["geoid"][:2]]), "", True)
-    borrowed = {c: borrow(grid, c, anchor) for c in land if c not in anchor}
+    at = {a: graph.xy[n] for a, n in anchor.items()}
+    borrowed = {c: borrow(grid, c, at) for c in land if c not in anchor}
     return {"anchor": anchor, "place": place, "snap": snap, "borrowed": {c: b for c, b in borrowed.items() if b >= 0}}
 
 
-def borrow(grid: HexGrid, cell: int, anchor: dict) -> int:
-    """The anchored cell nearest `cell`: fewest hex steps, then fewest km between centres, then lowest id (-1: none)."""
+def borrow(grid: HexGrid, cell: int, at: dict) -> int:
+    """The anchored cell nearest `cell` ({anchored cell: departure point in map km}): fewest hex steps, then fewest km
+    from the centre of `cell` to its departure point, then lowest id (-1: none)."""
     seen, frontier = {cell}, [cell]
     while frontier:
         frontier = [n for f in frontier for n in grid.neighbours(f) if n not in seen and not seen.add(n)]
-        hits = [n for n in frontier if n in anchor]
+        hits = [n for n in frontier if n in at]
         if hits:
             cx, cy = grid.center(*grid.col_row(cell))
-            return min(hits, key=lambda n: (math.hypot(grid.center(*grid.col_row(n))[0] - cx,
-                                                       grid.center(*grid.col_row(n))[1] - cy), n))
+            return min(hits, key=lambda n: (math.hypot(at[n][0] - cx, at[n][1] - cy), n))
     return -1
 
 
@@ -491,6 +506,16 @@ def pct_over(x: float | None) -> Num:
     return Num(100 * (x - 1) if x else 0, 1)
 
 
+def class_kmh(src: dict, cls: str) -> float | None:
+    """The average speed of a road class over the graph (its km ÷ its hours), None when the graph has none of it."""
+    k = SRC.CLASSES.index(cls)
+    m = s = 0.0
+    for c, mm, ss in zip(src.get("cls", ()), src["m"], src["s"]):
+        if c == k:
+            m, s = m + mm, s + ss
+    return round(m / s * 3.6, 1) if s else None
+
+
 def speeds_table() -> list[dict]:
     names = {"motorway": tr("Autopista o autovía", "Motorway"), "motorway_link": tr("Enlace de autopista", "Motorway link"),
              "trunk": tr("Vía rápida", "Trunk road"), "trunk_link": tr("Enlace de vía rápida", "Trunk link"),
@@ -502,30 +527,32 @@ def speeds_table() -> list[dict]:
     return [{"cls": c, "kmh": SRC.SPEEDS[c], "name": names[c]} for c in SRC.CLASSES]
 
 
-def rules(contrast: dict, day: str) -> dict:
+def rules(contrast: dict, day: str, motorway_kmh: float | None) -> dict:
     hg, cc = contrast["hexgraph"], contrast["cartociudad"]
+    f = SRC.MAXSPEED_FACTOR
     return {
         "model": tr(
             "Tiempos sin tráfico ni paradas, por las carreteras de OpenStreetMap a las velocidades del perfil de coche "
-            "de OSRM: el límite de cada tramo por 0,8, o la velocidad de su tipo de vía cuando no tiene límite "
-            "(tabla). No se cuentan giros, semáforos ni sentidos únicos.",
+            "de OSRM: el límite de cada tramo por {f}, o la velocidad de su tipo de vía cuando no tiene límite "
+            "(tabla). En una autovía con límite 120 son {v} km/h; la media de las autopistas y autovías del mapa es "
+            "de {avg} km/h. No se cuentan giros, semáforos ni sentidos únicos.",
             "Times without traffic or stops, over OpenStreetMap's roads at the speeds of OSRM's car profile: each "
-            "stretch's limit × 0.8, or the speed of its road type when it has none (table). Turns, traffic lights and "
-            "one-way streets are not counted."),
+            "stretch's limit × {f}, or the speed of its road type when it has none (table). On a motorway with a 120 "
+            "limit that is {v} km/h; the map's motorways average {avg} km/h. Turns, traffic "
+            "lights and one-way streets are not counted.").format(
+            f=Num(f, 1), v=Num(120 * f, 0), avg=Num(motorway_kmh or 0, 1)),
         "points": tr(
             "La ruta sale y llega a la capital del municipio con más habitantes de cada hexágono (Padrón). Un "
-            "hexágono sin capital sale del cruce más cercano a su centro; uno sin carretera, del hexágono más cercano "
-            "que la tenga.",
+            "hexágono sin capital sale del cruce más cercano a su centro que no use otro hexágono; uno sin carretera, "
+            "del hexágono más cercano que la tenga.",
             "A route leaves from and arrives at the capital of the most populous municipality in each hex (Padrón). A "
-            "hex without a capital leaves from the junction nearest its centre; one without a road, from the nearest "
-            "hex that has one."),
+            "hex without a capital leaves from the junction nearest its centre that no other hex uses; one without a "
+            "road, from the nearest hex that has one."),
         "hexgraph": tr(
-            "El mapa encadena tramos entre esos puntos de salida, de hasta {ring} hexágonos: pasar por el punto de "
-            "salida de cada hexágono del camino alarga el tiempo una mediana del {med} % (p90 {p90} %) frente a la "
-            "ruta directa.",
-            "The map chains stretches between those departure points, of up to {ring} hexes: going through the "
-            "departure point of each hex on the way adds a median of {med} % (p90 {p90} %) to the direct "
-            "route.").format(ring=RING, med=pct_over(hg["median"]), p90=pct_over(hg["p90"])),
+            "El mapa encadena tramos de hasta {ring} hexágonos entre esos puntos de salida: frente a la ruta directa, "
+            "eso alarga el tiempo una mediana del {med} % (p90 {p90} %).",
+            "The map chains stretches of up to {ring} hexes between those departure points: against the direct "
+            "route, that adds a median of {med} % (p90 {p90} %) to the time.").format(ring=RING, med=pct_over(hg["median"]), p90=pct_over(hg["p90"])),
         "contrast": tr(
             "Por la misma red y sin esas paradas, el tiempo es una mediana de {osrm} veces el de OSRM, un enrutador "
             "sobre OpenStreetMap sin tráfico ({n_osrm} rutas de muestra), y {long} en trayectos largos ({n_long}); y "
@@ -537,11 +564,9 @@ def rules(contrast: dict, day: str) -> dict:
             long=Num(contrast["osrm_long"]["median"] or 0, 2), n_long=contrast["osrm_long"]["n"],
             cc=Num(cc["median"] or 0, 2), n_cc=cc["n"]),
         "limits": tr(
-            "Sin barcos: entre islas, o entre la península y las islas, Ceuta o Melilla, no hay ruta. Las carreteras "
-            "de Portugal, Francia y Andorra junto a la frontera cuentan como las demás: por ellas se llega a Llívia.",
+            "Sin barcos: entre islas, o entre la península y las islas, Ceuta o Melilla, no hay ruta.",
             "No ferries: there is no route between islands, or between the peninsula and the islands, Ceuta or "
-            "Melilla. The roads of Portugal, France and Andorra next to the border count like the rest: Llívia is "
-            "reached through them."),
+            "Melilla."),
         "rounding": tr(
             "El tiempo se da en minutos por debajo de una hora y redondeado a 5 minutos desde una hora; la escala del "
             "mapa acaba en 8 horas. Son convenciones del mapa.",
@@ -592,11 +617,12 @@ def build() -> None:
     names = sorted({dep["place"][c][:2] for c in cells})
     place_index = {p: k for k, p in enumerate(names)}
     snaps = sorted(dep["snap"].values())
+    motorway_kmh = class_kmh(src, "motorway")
     day = payload["vintage"].rsplit(", ", 1)[-1]
     write_web(FILE, {
         "version": VERSION, "vintage": vintage(f"OpenStreetMap (Geofabrik), {long_day(date.fromisoformat(day))}"),
         "sources": ["osm_carreteras", "osrm_contraste", "cartociudad_salud"], "ring": RING,
-        "speeds": speeds_table(), "maxspeed_factor": SRC.MAXSPEED_FACTOR,
+        "speeds": speeds_table(), "maxspeed_factor": SRC.MAXSPEED_FACTOR, "motorway_kmh": motorway_kmh,
         "cells": cells, "place": [place_index[dep["place"][c][:2]] for c in cells],
         "places": [n for n, _ in names], "codes": [code for _, code in names],
         "term": [k for k, c in enumerate(cells) if dep["place"][c][2]],
@@ -604,7 +630,7 @@ def build() -> None:
         "borrowed": {str(c): b for c, b in sorted(dep["borrowed"].items())},
         "refs": refs,
         "hops": {**hops, "ref": [ref_index[r] for r in hops["ref"]]},
-        "contrast": contrast, "rules": rules(contrast, long_day(date.fromisoformat(day))),
+        "contrast": contrast, "rules": rules(contrast, long_day(date.fromisoformat(day)), motorway_kmh),
     })
     save_interim(INTERIM, {
         "snap_km": {"median": round(statistics.median(snaps), 3) if snaps else None,
@@ -652,6 +678,9 @@ def check(web_dir) -> list[tuple[str, str]]:
                 bad.append(f"hop {cells[i]}→{cells[j]}: via {via} ends at {c}")
             adj[i].add(j)
             adj[j].add(i)
+    points = Counter(zip(at[0::2], at[1::2]))
+    if twice := [cells[i] for i in range(len(cells)) if points[(at[2 * i], at[2 * i + 1])] > 1]:
+        bad.append(f"{len(twice)} departure points share their place with another hex's: {', '.join(map(str, twice[:6]))}")
     if k != len(hops["to"]):
         bad.append(f"hops.n adds to {k}, not {len(hops['to'])}")
     states = world.get("states") or []
@@ -696,6 +725,6 @@ def check(web_dir) -> list[tuple[str, str]]:
     if bad:
         return out + [("FAIL", f"{FILE}: " + "; ".join(bad[:8]) + (f" (+{len(bad) - 8})" if len(bad) > 8 else ""))]
     return out + [("PASS", f"{FILE}: {len(cells)} departure points, {len(hops['to'])} hops within {doc['ring']} hexes, "
-                           f"each slower than 130 km/h and longer than its line, via chains contiguous, the peninsula "
+                           f"each slower than 130 km/h and longer than its line, via chains contiguous, no two in one place, the peninsula "
                            f"one network, hex graph ÷ real graph median {hg['median']} (p90 {hg['p90']}), "
                            f"{size / 1e6:.2f} MB gzipped")]

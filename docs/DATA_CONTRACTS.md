@@ -1636,11 +1636,11 @@ The interim `aemet_avisos.json` (`pipeline/sources/es/aemet_avisos.py`): `{"firs
 
 `pipeline/build/spain_rutas.py`; read by the route lens and its panel (`web/js/ext/rutas`) the first time the lens
 opens: `{"version": 1, "vintage": Text, "sources": ["osm_carreteras", "osrm_contraste", "cartociudad_salud"], "ring":
-7, "speeds": [{"cls": "motorway", "kmh": 90, "name": Text}, …], "maxspeed_factor": 0.8, "cells": [cell with a
-departure point, ascending], "place": [index into places, per cell], "places": ["Calatayud (Zaragoza)", …], "codes":
+7, "speeds": [{"cls": "motorway", "kmh": 90, "name": Text}, …], "maxspeed_factor": 0.8, "motorway_kmh": km/h (the motorways' km ÷ their hours in the graph),
+"cells": [cell with a departure point, ascending], "place": [index into places, per cell], "places": ["Calatayud (Zaragoza)", …], "codes":
 [INE code of the municipality whose capital is the departure point, or "" for a hex without a capital, per place],
 "term": [cell indices whose place is «término de» its name], "at": [lon, lat of each departure point, 4 decimals,
-flattened], "borrowed": {"<land cell without a departure point>": anchored cell}, "refs": ["", "A-2", …], "hops": {"n":
+flattened, no two equal], "borrowed": {"<land cell without a departure point>": anchored cell}, "refs": ["", "A-2", …], "hops": {"n":
 [hops from each cell, in cells order], "to": [cell index > from], "s": [seconds], "hm": [hectometres], "ref": [refs
 index of the ref with most metres], "via": ["0123" neighbour directions from the first cell to the second]},
 "contrast": {"osrm": {"median", "p10", "p90", "n", "of"}, "osrm_long": {…}, "cartociudad": {"median", "p10", "p90",
@@ -1651,8 +1651,8 @@ builds the adjacency both ways (one-way streets are ignored). A hop whose real p
 point within the ring of both ends is left out: it equals the sum of the two hops through that point (A87). The
 directions of `via` are those of `HexGrid.neighbour` and `makeGrid().neighbour` (0 E, 1 SE, 2 SW, 3 W, 4 NW, 5 NE). The
 overlay `rutas.en.json` holds the English vintage, speed names and rules. `check(web_dir)` fails when a hop is faster
-than its straight line at 130 km/h or shorter than the line × 0.98, a `via` does not end at the hop's other cell, the
-peninsula's departure points are not one network (Llívia included), the hex graph ÷ real graph median is over 1.04 or
+than its straight line at 130 km/h or shorter than the line × 0.98, a `via` does not end at the hop's other cell, two
+departure points share their `at`, the peninsula's departure points are not one network, the hex graph ÷ real graph median is over 1.04 or
 its p90 over 1.12 (1.06 and 1.15 with a ring of 3), or the file is over 1.2 MB gzipped or its overlay over 30 kB; NOTEs
 list the land hexes that borrow a departure point, a model ÷ OSRM median outside 0.9–1.1, the CartoCiudad routes more
 than twice the model's time and 20 min over it (from the `_rutas` interim) and how far the departure points moved to
@@ -1787,10 +1787,13 @@ after `aire_o3` (or `embalses`, or `wildfires`), mode `avisos`, hash keys `aviso
 `#lens=avisos&avisos_anio=2024&fenomeno=lluvias&nivel=rojo`, each left out at its default (the file's
 `default_year`, `todos`, `naranja`); a value the file does not have is ignored; the rules are in `ext/avisos/model.js`).
 `rutas` (driving times, only where the data has `rutas.json`: lens `coche` after `rail_madrid` (or `hospital`), mode
-`ruta`, static layer `rutas-linea` (z 85, no hit, `sig` the two ends), hash keys `desde` and `hasta` (the INE code of a
+`ruta`, static layer `rutas-linea` (z 85, no hit, `sig` the two ends and whether the route is drawn; the game's pair
+while its tab is open), hash keys `desde` and `hasta` (the INE code of a
 municipality whose capital is a departure point, or `h<cell>`), e.g. `#lens=coche&desde=28079&hasta=46250`; `desde` is
 left out at Madrid, a value the file does not have is ignored; while the mode is open a map click sets the destination,
-or the departure after «Elegir en el mapa»; the rules without canvas are in `ext/rutas/model.js`).
+or the departure after «Elegir en el mapa», and a click on a city does the same (`click_city`); the game never
+changes the ends, the lens or the link, and hides the lens's times while a pair waits for its answer; the rules without
+canvas are in `ext/rutas/model.js`).
 `app/flyToCells.js` is the helper the fiesta calendar, the timeline and a lens's `fly_to` list use: highlight some hexes and fit them in
 the view.
 that is not a year, opens at `timeline.until`; the year rules are in `ext/timeline/lifespan.js`) and `novedades`
@@ -1926,7 +1929,8 @@ title. Optional for such a lens: `heading`, the name of what it shows now, for t
 the pointer, instead of `names`/`labels` built for every hex; `scale_text`, the Almanac's line about its scale when its domain changes with
 the user's choices; `decimals`, for `format: "float"`, writes every value with that many decimals ("23,0 °C" next to
 "23,1 °C"; without it a value of 10 or more drops them); `click_hint`, the tooltip's last line in place of "Click to open
-<province>" when the lens's panel takes the click; `signed: true`, for `format: "int"` or `"float"`, writes a balance
+<province>" when the lens's panel takes the click, and with `click_city: true` also in place of "Click to open the city"
+on a city (the route panel takes city clicks); `signed: true`, for `format: "int"` or `"float"`, writes a balance
 with its sign ("+5,4", "−5,4" with U+2212) in the tooltip and the legend's ticks; `domain: null` while its values are not in yet (the legend shows its
 name and description only, and the map paints its land as no data). Its `source` is an id of sources.json, and the
 legend never gives it the lenses.json `vintage`.

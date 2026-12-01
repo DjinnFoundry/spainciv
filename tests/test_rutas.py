@@ -36,7 +36,7 @@ def make_src(points, links, loose=()):
         a.append(len(nodes) - 2), b.append(len(nodes) - 1), m.append(300), s.append(12.0)
     n = len(a)
     return {"nodes": nodes, "a": a, "b": b, "s": s, "m": m, "ref": [1] * n, "line": [[] for _ in range(n)],
-            "refs": ["", "N-1;E-5"]}
+            "refs": ["", "N-1;E-5"], "cls": [R.SRC.CLASSES.index("motorway")] * n}
 
 
 def row_road(row, cols):
@@ -108,6 +108,40 @@ class DeparturesTest(unittest.TestCase):
         self.assertEqual(dep["place"][here][1], "28100")
         self.assertEqual(R.land_cell(GRID, f.owner, -500, -500), -1)
 
+    def test_no_two_hexes_share_a_node(self):
+        """A capital that snaps to the only node of a neighbouring hex without a capital keeps it; that hex borrows
+        the capital's hex, whose departure point lies inside it."""
+        f = self.f
+        term = GRID.index(3, 2)  # a «término» hex: its only node is its centre's
+        near = next(n for n in GRID.neighbours(term) if GRID.col_row(n)[1] == 3)  # row 3 has no road
+        (x0, y0), (x1, y1) = centre(term), centre(near)
+        f.munis.append({"geoid": "28200", "name": "Vecino", "centre": [x0 + 0.6 * (x1 - x0), y0 + 0.6 * (y1 - y0)],
+                        "pop": 100})
+        self.assertEqual(GRID.cell_at(*f.munis[-1]["centre"]), near)
+        with mock.patch.object(R, "SNAP_KM", 10.0):
+            dep = f.departures()
+        self.assertEqual(dep["place"][near][1], "28200")
+        self.assertEqual(GRID.cell_at(*f.graph.xy[dep["anchor"][near]]), term)
+        self.assertNotIn(term, dep["anchor"])
+        self.assertEqual(dep["borrowed"][term], near)
+        self.assertEqual(len(set(dep["anchor"].values())), len(dep["anchor"]))
+
+    def test_the_most_populous_capital_keeps_a_node_two_want(self):
+        f = self.f
+        term = GRID.index(3, 2)
+        n1, n2 = [n for n in GRID.neighbours(term) if GRID.col_row(n)[1] == 3]  # row 3 has no road
+        x0, y0 = centre(term)
+        for geoid, cell, pop in (("28201", n1, 100), ("28202", n2, 200)):
+            x1, y1 = centre(cell)
+            f.munis.append({"geoid": geoid, "name": geoid, "centre": [x0 + 0.6 * (x1 - x0), y0 + 0.6 * (y1 - y0)],
+                            "pop": pop})
+        with mock.patch.object(R, "SNAP_KM", 10.0):
+            dep = f.departures()
+        node = f.graph.nearest(x0, y0, 0.1)[0]
+        self.assertEqual(dep["anchor"][n2], node)  # 200 residents choose before 100
+        self.assertNotEqual(dep["anchor"][n1], node)
+        self.assertEqual(len(set(dep["anchor"].values())), len(dep["anchor"]))
+
     def test_a_capital_far_from_every_road_does_not_anchor(self):
         f = self.f
         far = GRID.index(1, 3)
@@ -159,10 +193,25 @@ class HopsTest(unittest.TestCase):
             if node[k] in da:
                 self.assertAlmostEqual(da[node[k]], g.dijkstra(node[k])[0][a], places=6)
 
-    def test_hex_graph_is_close_to_the_real_graph(self):
+    def test_hex_graph_equals_the_real_graph_where_roads_run_through_the_points(self):
         hg = R.hexgraph_contrast(self.f.graph, self.cells, self.dep["anchor"], self.hops, workers=1)
-        self.assertGreaterEqual(hg["median"], 1.0)
-        self.assertLessEqual(hg["p90"], 1.12)
+        self.assertEqual((hg["median"], hg["max"]), (1.0, 1.0))
+
+    def test_pruning_loses_nothing(self):
+        """A hop through a third departure point within the ring of both ends is left out (A87), and the hex graph
+        still gives the real graph's time for every pair within the ring."""
+        g, node = self.f.graph, [self.dep["anchor"][c] for c in self.cells]
+        in_ring = [(i, j) for i in range(len(node)) for j in range(i + 1, len(node))
+                   if R.hex_distance(GRID, self.cells[i], self.cells[j]) <= R.RING and g.comp[node[i]] == g.comp[node[j]]]
+        self.assertLess(len(self.hops["to"]), len(in_ring))  # some were pruned
+        adj = R.adjacency(self.hops, len(node))
+        for i in range(len(node)):
+            real, _ = g.dijkstra(node[i])
+            hexd = R.hex_dijkstra(adj, i)
+            for a, j in in_ring:
+                if a == i:
+                    # each hop keeps whole seconds: a chain of hops can be off by half a second a hop
+                    self.assertAlmostEqual(hexd[j], real[node[j]], delta=R.RING / 2, msg=(self.cells[i], self.cells[j]))
 
     def test_workers_give_the_same_table(self):
         cells, hops = R.hop_table(GRID, PROJ, self.f.graph, self.dep["anchor"], workers=2)
@@ -245,6 +294,9 @@ class CheckTest(unittest.TestCase):
         d["hops"] = {"n": [1, 0, 0], "to": [1], "s": [600], "hm": [100], "ref": [0], "via": ["0"]}
         self.assertIn("2 groups", self.failures(d))
         d = good_doc()
+        d["at"][2:4] = d["at"][0:2]  # two hexes leave from one point
+        self.assertIn("2 departure points share their place", self.failures(d))
+        d = good_doc()
         d["contrast"]["hexgraph"] = {"median": 1.05, "p90": 1.07}
         self.assertIn("hex graph", self.failures(d))
         d["ring"], d["contrast"]["hexgraph"] = 3, {"median": 1.05, "p90": 1.14}
@@ -293,7 +345,7 @@ class BuildTest(unittest.TestCase):
              mock.patch("sys.stdout"):
             R.build()
         doc = written[R.FILE]
-        for key in ("version", "vintage", "sources", "ring", "speeds", "maxspeed_factor", "cells", "place", "places",
+        for key in ("version", "vintage", "sources", "ring", "speeds", "maxspeed_factor", "motorway_kmh", "cells", "place", "places",
                     "codes", "term", "at", "borrowed", "refs", "hops", "contrast", "rules"):
             self.assertIn(key, doc)
         n = len(doc["cells"])
@@ -309,6 +361,10 @@ class BuildTest(unittest.TestCase):
         self.assertIn("28079", doc["codes"])
         self.assertEqual(set(saved[R.INTERIM]), {"snap_km", "borrowed", "gaps", "components", "loose_km"})
         self.assertIn("Geofabrik", doc["rules"]["credit"]["es"])
+        self.assertEqual(doc["motorway_kmh"], 90.0)  # the fixture's roads are all motorway at 90 km/h
+        self.assertIn("96 km/h", doc["rules"]["model"]["es"])
+        self.assertIn("90,0 km/h", doc["rules"]["model"]["es"])
+        self.assertNotIn("Llívia", doc["rules"]["limits"]["es"])
 
 
 class SpainFileTest(unittest.TestCase):
