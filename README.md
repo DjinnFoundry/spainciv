@@ -48,6 +48,10 @@ lists the public data behind the map.
   Congreso general election from 1977 to 2023, by municipality from the Ministerio del Interior and spread over the
   hexes like the population, with an election selector and a one-by-one play
   ([#lens=elecciones&eleccion=1982-10](https://spainciv.djinnfoundry.com/#lens=elecciones&eleccion=1982-10)).
+- **Surnames**: each province's most common first surname and its most characteristic one, the share of residents
+  with one of its ten most frequent, and a search for yours: its ‰ in every province where it is among INE's 50, its
+  figures in Spain and a link to INE's own table
+  ([#lens=apellido&apellido=ALQUEZAR](https://spainciv.djinnfoundry.com/#lens=apellido&apellido=ALQUEZAR)).
 - **Government**: life satisfaction and trust in others by autonomous community (INE Living Conditions Survey),
   coloured by whether each is above or below the rest of Spain beyond the survey's 95% margin, with its share, sample
   and margin in the tooltip; Ceuta and Melilla stay blank, their samples too small.
