@@ -769,7 +769,7 @@ SOURCES = {
         "description": "Las clases de suelo del plan general de cada municipio como polígonos (urbano, urbanizable, no "
         "urbanizable, sistemas generales), las proporciones, la figura de planeamiento y la fecha de actualización de "
         "cada municipio, y la figura vigente en todos los municipios. 5.951 de 8.132 municipios tienen mapa; los demás "
-        "no tienen plan general o el SIU no lo ha digitalizado.",
+        "no tienen planeamiento general o el SIU no lo ha digitalizado.",
         "used_for": ["Lentes de suelo urbano, suelo urbanizable y antigüedad del planeamiento",
                      "Consejero de la tierra: clasificación del suelo"],
     },

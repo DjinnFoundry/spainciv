@@ -256,7 +256,8 @@ class SiuClasesSuelo(Source):
         license="CC BY 4.0, crediting «© Dir. Gral.Arquitectura, Vivienda y Suelo - Ministerio de Fomento»",
         description="The land classes of each municipality's general plan as polygons (urban, zoned for development, "
         "non-developable, general systems), each municipality's shares, planning instrument and update date, and the "
-        "planning instrument in force in every municipality. 5,951 of 8,132 municipalities have a map.",
+        "planning instrument in force in every municipality. 5,951 of 8,132 municipalities have a map; the others have "
+        "no general planning instrument or the SIU has not digitised it.",
         used_for=["Urban land, land zoned for development and age of the town plan lenses",
                   "Land advisor: land classification"],
     )
@@ -303,8 +304,7 @@ class SiuClasesSuelo(Source):
         snap = f"{int(SNAPSHOT[6:])} de {MONTHS[int(SNAPSHOT[4:6]) - 1]} de {SNAPSHOT[:4]}"
         got = (f"{int(fetched[8:])} de {MONTHS[int(fetched[5:7]) - 1]} de {fetched[:4]}" if fetched else "?")
         return {
-            "vintage": f"Ministerio de Vivienda y Agenda Urbana, Sistema de Información Urbana, datos del {snap} "
-                       f"(servicio «CLASES_DE_SUELO» descargado el {got})",
+            "vintage": f"datos del {snap} (servicio «CLASES_DE_SUELO» descargado el {got})",
             "_files": [EXCEL, COUNT, *(page_name(o) for o in offsets)],
             "snapshot": SNAPSHOT, "fetched": fetched, "classes": IDS,
             "features": [{"code": f["code"], "class": f["class"], "area_km2": round(f["area_km2"], 5),
