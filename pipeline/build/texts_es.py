@@ -189,7 +189,7 @@ _VINTAGE_WORDS = [("(population ", "(población "), ("1 arc-minute", "1 minuto d
                   ("(AEMET CSVs of ", "(CSV de AEMET del "), ("Timetable of ", "Horario del "), ("; files of ", "; ficheros del "),
                   ("income tax by municipality", "IRPF por municipios"), ("outstanding debt", "deuda viva"),
                   ("Air quality evaluation of Spain ", "Evaluación de la calidad del aire en España "),
-                  (", version ", ", versión "), (", consolidated ", ", consolidados a ")]
+                  (", version ", ", versión "), (", consolidated ", ", consolidados a "), (", retrieved ", ", descargado el ")]
 
 
 # The few vintages a Spanish source writes in Spanish, and their English.
@@ -848,7 +848,22 @@ SOURCES = {
         "últimas temporadas completas en cada hexágono: la superficie de cada incendio se reparte entre los hexágonos "
         "que cubre su perímetro. La estadística oficial española (EGIF, del Ministerio para la Transición Ecológica) "
         "cuenta todos los incendios, también los pequeños, pero no tiene descarga por municipio.",
-        "used_for": ["Lente de incendios", "Temporada de incendios en Unciv", "Novedades"],
+        "used_for": ["Lente de incendios", "Temporada de incendios en Unciv", "Novedades", "Grandes incendios día a día"],
+    },
+    "nasa_firms_viirs": {
+        "title": "Focos activos de NASA FIRMS, VIIRS 375 m (Suomi NPP y NOAA-20), España, 2016-2025",
+        "publisher": "NASA: Fire Information for Resource Management System (FIRMS), Earth Science Data and Information "
+        "System (ESDIS); producto de fuego activo VIIRS VNP14IMG v002 (doi:10.5067/VIIRS/VNP14IMG.002), algoritmo de "
+        "Schroeder et al. 2014 (doi:10.1016/j.rse.2013.12.008)",
+        "license": "Datos de la NASA de uso libre y abierto, sin garantías (https://www.earthdata.nasa.gov/data/tools/firms). "
+        "We acknowledge the use of data and/or imagery from NASA's Fire Information for Resource Management System "
+        "(FIRMS) (https://earthdata.nasa.gov/firms), part of NASA's Earth Science Data and Information System (ESDIS).",
+        "description": "Todos los focos de fuego activo que los instrumentos VIIRS de Suomi NPP (desde 2016) y NOAA-20 "
+        "(desde 2018) vieron sobre España, de los ficheros anuales por país de FIRMS (procesamiento estándar): el centro "
+        "de cada píxel de 375 m con fuego al pasar el satélite. Solo se guardan los que FIRMS da como incendio de "
+        "vegetación. Un foco es un punto caliente, no el frente del incendio ni la superficie quemada; nubes y humo "
+        "ocultan fuego, y entre pasada y pasada hay horas.",
+        "used_for": ["Grandes incendios día a día"],
     },
     "balance_criminalidad": {
         "title": "Balance de Criminalidad, cuarto trimestre (enero a diciembre): infracciones penales conocidas por "
