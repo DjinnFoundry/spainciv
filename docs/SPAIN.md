@@ -190,6 +190,19 @@ open-air farmland, pasture included, the same figure on every hex of the comarca
 irrigation under greenhouse, so the tooltip gives a comarca's greenhouse hectares apart. The land advisor's "Cultivos de España" section (A48)
 draws the census hectares of each group, and the daily game's second clue names the hex's crop on the map, the modelled one (E153).
 
+## Daily game: advisors' requests
+
+The game panel's «Encargo» / "Request" tab (`#juego=encargo`) asks every day for a hex that meets two or three
+conditions, in the words of one of the advisors: a threshold on a lens (income above Spain's, a public hospital less
+than 15 min away, at least three BIC), on the hex's mean elevation or on a climate normal of AEMET's ROCIO grid (the
+annual figure is the sum of the twelve monthly normals). The thresholds are game conventions; the values are the
+lenses' and the files', compared at the precision a try writes them. Only measures of a municipality or finer count:
+province figures, modelled comarca figures and anything political, about identity or that would mark a place as the
+bad one are left out, and sunshine hours, measured at 76 stations only, are replaced by PVGIS irradiation. A request
+fits 25 to 584 land hexes in at least three provinces, and leaving out any of its conditions adds more than 10 % to
+them; today's data give 915 requests, drawn in a fixed order from the hex game's day 1 (`web/js/ext/game/requests.js`,
+DECISIONS A82, E245-E247).
+
 ## Publishing
 
 `uv run python -m pipeline package --country es` writes `spainciv.zip` and `dist/spainciv/`, the static site for

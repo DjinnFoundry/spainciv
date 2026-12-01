@@ -6,6 +6,13 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **Encargos de los consejeros**, pestaña «Encargo» del juego (entre «Hoy» y «Álbum», enlace `#juego=encargo`):
+  cada día un consejero pide un hexágono que cumpla dos o tres condiciones («más de 1000 m de altitud media y al menos
+  una fiesta de interés turístico»), umbrales sobre las lentes, la altitud o las normales del clima de la rejilla de
+  AEMET. Cada condición lleva su fuente y un botón para ver su lente. Hay cinco intentos; cada uno marca ✓ o ✗ y el
+  valor real del hexágono, y al acabar se resaltan en el mapa todos los que lo cumplían. Estadísticas propias y texto
+  para compartir sin nombres de lugar. 915 encargos con los datos de hoy; solo medidas municipales o más finas, sin
+  cifras provinciales ni nada que estigmatice un lugar (A82, E245-E247).
 - Lente **Avisos naranja y rojo** (grupo de riesgos, detrás de las del aire): los días de cada año en que AEMET tenía
   en vigor un aviso naranja o rojo para cada una de sus 182 zonas de avisos, desde el 18 de junio de 2018 hasta el 29
   de noviembre de 2026, del archivo de avisos CAP de AEMET OpenData. Manda siempre el último boletín, así que un aviso
