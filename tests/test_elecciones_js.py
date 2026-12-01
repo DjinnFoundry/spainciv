@@ -227,6 +227,25 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(got["loads"], ["elecciones", "elecciones_votos"])
         self.assertEqual(got["extra"], "1977-06")
 
+    def test_stopping_play_writes_the_election_and_the_speed_keeps_it_playing(self):
+        got = self.open("#lens=elecciones&eleccion=2019-04", then="""
+            const on = {};
+            globalThis.addEventListener = (type, f) => (on[type] = f); globalThis.removeEventListener = (type) => delete on[type];
+            let writes = 0;
+            app.hash.update = () => writes++;
+            const P = await import('./web/js/ext/playback.js');
+            els.get('[data-play]').onclick(); await tick(); await tick();
+            on.pointerdown({ target: { closest: (s) => (s === '[data-playback]' ? {} : null) } });
+            els.get('.pb-speed').onclick({ target: { closest: (s) => (s === '[data-speed]' ? { dataset: { speed: '2' } } : null) } });
+            const kept = { playing: els.get('[data-play]').attrs['aria-pressed'], speed: P.speed(), writes };
+            on.pointerdown({ target: { closest: () => null } });
+            globalThis.extra = { kept, stopped: els.get('[data-play]').attrs['aria-pressed'], writes, key: app.keys.get('eleccion').get(),
+                                 text: els.get('[data-play]').innerHTML };""")
+        self.assertEqual(got["extra"]["kept"], {"playing": "true", "speed": 2, "writes": 0})
+        self.assertEqual(got["extra"]["stopped"], "false")
+        self.assertEqual((got["extra"]["writes"], got["extra"]["key"]), (1, "2019-11"))  # the URL gets where it stopped
+        self.assertEqual(got["extra"]["text"], '<span aria-hidden="true">▶</span> Una a una')
+
     def test_on_a_phone_the_panel_has_the_colour_key(self):
         got = self.open("#lens=elecciones", then="""
             const k = app.dockEl.querySelector('.pk-key');

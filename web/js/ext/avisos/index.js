@@ -4,10 +4,11 @@
 //   lens "avisos" in the hazards group, after the air lenses (or the reservoirs, or the wildfires): each hex takes the
 //     days of the year on which AEMET had an orange or red warning in force for the Meteoalerta zone holding its
 //     centre; its tooltip names the zone and its days by phenomenon
-//   mode "avisos" (app/lensPanel.js): the year picker with previous, next and play (one year a step, PLAY_MS), the
-//     level chips (orange or red, red only), the phenomenon chips (those with days), the colour key on phones, the
-//     year's summary, Spain's zone-days by year, the dates with most zones in orange or red and the zones with most
-//     days (a click flies to them), the zones with no hex, the archive's gaps, the rules and the source line
+//   mode "avisos" (app/lensPanel.js): the year picker with previous, next and play (one year a step, PLAY_MS at ×1,
+//     playback.js), the level chips (orange or red, red only), the phenomenon chips (those with days), the colour key
+//     on phones, the year's summary, Spain's zone-days by year, the dates with most zones in orange or red and the
+//     zones with most days (a click flies to them), the zones with no hex, the archive's gaps, the rules and the
+//     source line
 //   URL hash: #lens=avisos&avisos_anio=2024&fenomeno=lluvias&nivel=rojo; defaults are left out ("anio" is the
 //     timeline's key)
 // avisos.json loads the first time the lens opens. A switch replaces the lens's `values` and repaints with
@@ -16,13 +17,14 @@ import { country } from "../../app/country.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
 import { esc, int } from "../../format.js";
+import { bindPlayControl, player as makePlayer, playControl, syncPlayControl } from "../playback.js";
 import * as M from "./model.js";
 
 const FILE = "avisos";
 const MODE = "avisos";
 const LENS_ID = "avisos";
 const KEYS = { year: "avisos_anio", group: "fenomeno", level: "nivel" };
-const PLAY_MS = 1400;
+const PLAY_MS = 1400; // one year a step while play runs at ×1
 // Rising lightness and chroma: a dull dark for few days to a saturated warning orange for many, which no terrain
 // colour matches (CIELAB L* 12, 25, 38, 56, 76).
 const RAMP = ["#1e1c26", "#4b2b3c", "#8c3a3a", "#d2602c", "#ffab45"];
@@ -45,7 +47,7 @@ export function install(app) {
   let doc = null, zoneOf = null;
   let state = null; // {year, group, level} on screen
   let wanted = {}; // what a link named before the data arrived
-  let play = null, token = 0, el = {}, mark = null;
+  let token = 0, el = {}, mark = null;
 
   const fmt = (iso, opts) => new Intl.DateTimeFormat(country().locale, { ...opts, timeZone: "UTC" }).format(new Date(iso + "T00:00:00Z"));
   const day = (iso) => fmt(iso, { day: "numeric", month: "long", year: "numeric" });
@@ -159,33 +161,21 @@ export function install(app) {
   app.hash.register(KEYS.level, linkFor("level", M.parseLevel));
 
   // --- play: one year a step from the one after this to the last (from the first at the end) --------------------
-  const stopOnInput = (e) => {
-    if (!e.target?.closest?.("[data-play]")) stop();
-  };
+  // Stopping it puts the year shown in the URL.
+  const player = makePlayer({
+    ms: PLAY_MS,
+    step: (year) => choose({ year }, { keepPlay: true, hash: false }),
+    sync(on) {
+      if (!on && doc) app.hash.update();
+      render();
+    },
+  });
   function start() {
-    if (!doc || play) return;
+    if (!doc || player.on) return;
     const order = M.playOrder(doc.years, state.year);
-    play = { timer: 0 };
-    for (const ev of ["pointerdown", "keydown", "wheel"]) addEventListener(ev, stopOnInput, { capture: true });
-    const step = () => {
-      if (!play) return;
-      const next = order.shift();
-      if (next == null) return stop();
-      choose({ year: next }, { keepPlay: true, hash: false });
-      if (!order.length) return stop();
-      play.timer = setTimeout(step, PLAY_MS);
-    };
-    render();
-    step();
+    player.start({ next: () => order.shift() ?? null, last: () => !order.length });
   }
-  function stop() {
-    if (!play) return;
-    clearTimeout(play.timer);
-    play = null;
-    for (const ev of ["pointerdown", "keydown", "wheel"]) removeEventListener(ev, stopOnInput, { capture: true });
-    if (doc) app.hash.update();
-    render();
-  }
+  const stop = player.stop;
 
   // --- flying to zones -------------------------------------------------------------------------------------------
   function unmark() {
@@ -215,7 +205,7 @@ export function install(app) {
         <button type="button" class="icon-btn" data-step="-1" aria-label="${esc(t("avisos.prev"))}" title="${esc(t("avisos.prev"))}">◀</button>
         <label class="em-year"><span class="sr-only">${esc(t("avisos.pick"))}</span><select data-pick aria-label="${esc(t("avisos.pick"))}">${years}</select></label>
         <button type="button" class="icon-btn" data-step="1" aria-label="${esc(t("avisos.next"))}" title="${esc(t("avisos.next"))}">▶</button>
-        <button type="button" class="em-btn" data-play aria-pressed="false" title="${esc(t("avisos.playTitle"))}"></button>
+        ${playControl({ cls: "em-btn", title: t("avisos.playTitle") })}
       </div>
       <div class="em-jumps av-ctl" role="group" aria-label="${esc(t("avisos.levels"))}" data-levels>${levels}</div>
       <div class="em-jumps av-ctl" role="group" aria-label="${esc(t("avisos.groups"))}" data-groups>${groups}</div>
@@ -236,13 +226,13 @@ export function install(app) {
       <p class="muted em-note" data-source></p>`;
     const q = (s) => dock.querySelector(s);
     el = { title: q(".lens-panel-head h2"), pick: q("[data-pick]"), prev: q('[data-step="-1"]'), next: q('[data-step="1"]'),
-      play: q("[data-play]"), levels: q("[data-levels]"), groups: q("[data-groups]"), sum: q("[data-sum]"), bars: q("[data-bars]"),
+      levels: q("[data-levels]"), groups: q("[data-groups]"), sum: q("[data-sum]"), bars: q("[data-bars]"),
       days: q("[data-days]"), daysHead: q("[data-days-h]"), zones: q("[data-zones]"), unplaced: q("[data-unplaced]"), gaps: q("[data-gaps]"),
       rules: q("[data-rules]"), source: q("[data-source]") };
     el.pick.onchange = () => choose({ year: +el.pick.value });
     el.prev.onclick = () => choose({ year: state.year - 1 });
     el.next.onclick = () => choose({ year: state.year + 1 });
-    el.play.onclick = () => (play ? stop() : start());
+    bindPlayControl(dock, { toggle: () => (player.on ? stop() : start()) });
     el.levels.onclick = (e) => {
       const b = e.target.closest("[data-level]");
       if (b) choose({ level: b.dataset.level });
@@ -269,8 +259,7 @@ export function install(app) {
     el.pick.value = String(year);
     el.prev.disabled = year <= doc.years[0];
     el.next.disabled = year >= doc.years[doc.years.length - 1];
-    el.play.setAttribute("aria-pressed", String(!!play));
-    el.play.textContent = play ? `■ ${t("avisos.stop")}` : `▶ ${t("avisos.play")}`;
+    syncPlayControl(panel.dock, player.on, t("avisos.play"));
     panel.dock.querySelectorAll("[data-level]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.level === lv)));
     panel.dock.querySelectorAll("[data-g]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.g === state.group)));
     const s = M.summary(doc, state);

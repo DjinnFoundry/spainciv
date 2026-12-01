@@ -58,6 +58,8 @@ console.error = (...a) => {
   if (["handler failed", "enter() failed", "exit() failed"].some((f) => m.includes(f))) errors.push(m);
 };
 globalThis.document = { body: fakeEl(), hidden: false, addEventListener() {}, removeEventListener() {} };
+globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 0); // a play waits two frames after each step (playback.js)
+globalThis.cancelAnimationFrame ??= clearTimeout;
 
 function makeApp(link = '', extra = {}) {
   const hash = new URLSearchParams(link.replace(/^#/, ''));

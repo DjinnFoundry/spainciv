@@ -4,9 +4,10 @@
 //     of parties), group Gobierno, from lenses.json with the latest election's values; their tooltip adds the hex's
 //     three most voted lists with their share of the valid vote, each named by the list that ran there ("PSC (PSOE)")
 //   mode "elecciones" (app/lensPanel.js: opens and closes with any of the three): the left dock with the election
-//     picker, previous / next, play (one election a step, PLAY_MS), the official-data badge, Spain's figure for the
-//     lens on screen, the file's national row with the residents abroad, the five most voted lists nationally, the
-//     file's coverage and the source line; on phones the lens's colour key (the sheet covers the legend)
+//     picker, previous / next, play (one election a step, PLAY_MS at ×1, playback.js), the official-data badge,
+//     Spain's figure for the lens on screen, the file's national row with the residents abroad, the five most voted
+//     lists nationally, the file's coverage and the source line; on phones the lens's colour key (the sheet covers the
+//     legend)
 //   URL hash: #lens=elecciones&eleccion=1982-10 (the month tells the two 2019 elections apart); no key or an unknown
 //     one = the latest
 // elecciones.json (the panel's data and the latest election's tooltip lists) loads the first time a lens opens;
@@ -19,12 +20,13 @@ import { country } from "../../app/country.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
 import { esc, fixed, int, pct } from "../../format.js";
+import { bindPlayControl, player as makePlayer, playControl, syncPlayControl } from "../playback.js";
 import * as M from "./model.js";
 
 const MODE = "elecciones";
 const HASH_KEY = "eleccion";
 const FILE = "elecciones", VOTES_FILE = "elecciones_votos";
-const PLAY_MS = 1200; // one election a step while play runs
+const PLAY_MS = 1200; // one election a step while play runs at ×1
 const NAMES_SHOWN = 3; // municipalities named in the coverage line before "and n more"
 
 export function install(app) {
@@ -47,7 +49,7 @@ export function install(app) {
   let k = null; // the election on screen (index in doc.elections)
   let pending = null; // an election asked for while its values load
   let wanted = null; // an election the URL named before the data arrived
-  let play = null, token = 0, el = {};
+  let token = 0, el = {};
 
   const latest = () => doc.elections.length - 1;
   const ids = () => doc.elections.map((e) => e.id);
@@ -176,33 +178,21 @@ export function install(app) {
   });
 
   // --- play: one election a step from the one after this to the latest (from 1977 at the end) ------------------------
-  const stopOnInput = (e) => {
-    if (!e.target?.closest?.("[data-play]")) stop();
-  };
+  // It waits for the other elections' values; stopping it puts the election shown in the URL.
+  const player = makePlayer({
+    ms: PLAY_MS,
+    step: (i) => setElection(i, { keepPlay: true, hash: false }),
+    sync(on) {
+      if (!on && doc) app.hash.update();
+      render();
+    },
+  });
   function start() {
-    if (!doc || play || votesFailed) return;
+    if (!doc || player.on || votesFailed) return;
     const order = M.playOrder(doc.elections.length, k);
-    play = { timer: 0 };
-    for (const ev of ["pointerdown", "keydown", "wheel"]) addEventListener(ev, stopOnInput, { capture: true });
-    const step = () => {
-      if (!play) return;
-      const next = order.shift();
-      if (next == null) return stop();
-      setElection(next, { keepPlay: true, hash: false });
-      if (!order.length) return stop();
-      play.timer = setTimeout(step, PLAY_MS);
-    };
-    render();
-    needVotes().then((v) => (v ? play && step() : stop()));
+    player.start({ next: () => order.shift() ?? null, last: () => !order.length, ready: needVotes().then(Boolean) });
   }
-  function stop() {
-    if (!play) return;
-    clearTimeout(play.timer);
-    play = null;
-    for (const ev of ["pointerdown", "keydown", "wheel"]) removeEventListener(ev, stopOnInput, { capture: true });
-    if (doc) app.hash.update();
-    render();
-  }
+  const stop = player.stop;
 
   function build() {
     const dock = panel.dock;
@@ -215,7 +205,7 @@ export function install(app) {
         <button type="button" class="icon-btn" data-step="-1" aria-label="${esc(t("elecciones.prev"))}" title="${esc(t("elecciones.prev"))}">◀</button>
         <label class="wk-year"><span class="sr-only">${esc(t("elecciones.pick"))}</span><select data-pick aria-label="${esc(t("elecciones.pick"))}">${options}</select></label>
         <button type="button" class="icon-btn" data-step="1" aria-label="${esc(t("elecciones.next"))}" title="${esc(t("elecciones.next"))}">▶</button>
-        <button type="button" class="wk-btn" data-play aria-pressed="false" title="${esc(t("elecciones.playTitle"))}"></button>
+        ${playControl({ cls: "wk-btn", title: t("elecciones.playTitle") })}
       </div>
       <p class="em-status" data-status role="status" aria-live="polite"></p>
       ${panelKey()}
@@ -233,20 +223,19 @@ export function install(app) {
     el.pick.onchange = () => setElection(+el.pick.value);
     el.prev.onclick = () => setElection(k - 1);
     el.next.onclick = () => setElection(k + 1);
-    el.play.onclick = () => (play ? stop() : start());
+    bindPlayControl(dock, { toggle: () => (player.on ? stop() : start()) });
   }
 
   function render() {
     if (!doc || !el.pick || k == null) return;
-    const e = doc.elections[k], nat = e.national, waiting = pending != null || (play && loading());
+    const e = doc.elections[k], nat = e.national, play = player.on, waiting = pending != null || (play && loading());
     el.title.textContent = t("elecciones.title", { month: month(e.date) });
     el.pick.value = String(pending ?? k);
     el.pick.disabled = votesFailed;
     el.prev.disabled = waiting || votesFailed || k <= 0;
     el.next.disabled = waiting || votesFailed || k >= latest();
     el.play.disabled = votesFailed || (waiting && !play);
-    el.play.setAttribute("aria-pressed", String(!!play));
-    el.play.textContent = play ? `■ ${t("elecciones.stop")}` : `▶ ${t("elecciones.play")}`;
+    syncPlayControl(panel.dock, play, t("elecciones.play"));
     el.status.textContent = votesFailed ? t("elecciones.loadVotesError", { month: month(e.date) })
       : waiting ? t("elecciones.loadingMap", { month: month(doc.elections[pending ?? k].date) }) : "";
     el.status.classList.toggle("em-error", votesFailed);

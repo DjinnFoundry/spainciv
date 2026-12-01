@@ -21,7 +21,6 @@ export default {
   "embalses.max": "Highest",
   "embalses.latest": "Latest week",
   "embalses.play": "Year by year",
-  "embalses.stop": "Stop",
   "embalses.playTitle": "The same week of every year, {first} to {last}",
   "embalses.spain": "Peninsular Spain",
   "embalses.amount": "{actual} of {capacity} hm³",

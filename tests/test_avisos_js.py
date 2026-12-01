@@ -185,6 +185,27 @@ class PanelTest(unittest.TestCase):
             self.assertIn(f"{y}: ", got["res"])
             self.assertIn(words[1], got["res"])
 
+    def test_play_steps_the_years_and_stopping_writes_the_year(self):
+        doc = json.loads(AVISOS.read_text())
+        first = doc["years"][0]
+        got = self.open(f"#lens=avisos&avisos_anio={first}", """
+            const on = {};
+            globalThis.addEventListener = (type, f) => (on[type] = f); globalThis.removeEventListener = (type) => delete on[type];
+            const P = await import('./web/js/ext/playback.js');
+            els.get('[data-play]').onclick(); await tick(); await tick();
+            const before = hashUpdates;
+            on.pointerdown({ target: { closest: (s) => (s === '[data-playback]' ? {} : null) } });
+            els.get('.pb-speed').onclick({ target: { closest: (s) => (s === '[data-speed]' ? { dataset: { speed: '4' } } : null) } });
+            const kept = { playing: els.get('[data-play]').attrs['aria-pressed'], text: els.get('[data-play]').innerHTML, speed: P.speed(),
+                           writes: hashUpdates - before };
+            on.keydown({ target: { closest: () => null } });
+            var res = { kept, stopped: els.get('[data-play]').attrs['aria-pressed'], writes: hashUpdates - before,
+                        year: app.keys.get('avisos_anio').get() };""")
+        self.assertEqual(got["res"]["kept"], {"playing": "true", "text": '<span aria-hidden="true">❚❚</span> Pausa', "speed": 4,
+                                              "writes": 0})
+        self.assertEqual((got["res"]["stopped"], got["res"]["writes"]), ("false", 1))
+        self.assertEqual(got["res"]["year"], str(doc["years"][1]))  # play starts with the year after the one shown
+
     def test_a_top_zone_click_flies_there(self):
         got = self.open("#lens=avisos", """
             const z = app.dockEl.querySelector('[data-zones]');
