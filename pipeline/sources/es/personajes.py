@@ -312,13 +312,13 @@ def best_date(options: list[tuple[str, int | None, int | None]]) -> dict | None:
     return {"year": y, "precision": p}
 
 
-def batches(qids: list[str], prefix: str) -> dict[str, list[str]]:
-    """Batches of BATCH items in QID order, each named after its contents (a new candidate set refetches only the
+def batches(qids: list[str], prefix: str, size: int = BATCH) -> dict[str, list[str]]:
+    """Batches of `size` items in QID order, each named after its contents (a new candidate set refetches only the
     batches it changes)."""
     ordered = sorted(set(qids), key=qid_number)
     out = {}
-    for i in range(0, len(ordered), BATCH):
-        chunk = ordered[i:i + BATCH]
+    for i in range(0, len(ordered), size):
+        chunk = ordered[i:i + size]
         out[f"{prefix}/{hashlib.sha1(' '.join(chunk).encode()).hexdigest()[:12]}.json"] = chunk
     return out
 

@@ -1,0 +1,173 @@
+{
+ "head": {
+  "vars": []
+ },
+ "results": {
+  "bindings": [
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1364346"
+    },
+    "start": {
+     "type": "literal",
+     "value": "1808-07-16T00:00:00Z"
+    },
+    "startp": {
+     "type": "literal",
+     "value": "11"
+    },
+    "startc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1985727"
+    },
+    "startr": {
+     "type": "uri",
+     "value": "http://wikiba.se/ontology#NormalRank"
+    },
+    "end": {
+     "type": "literal",
+     "value": "1808-07-19T00:00:00Z"
+    },
+    "endp": {
+     "type": "literal",
+     "value": "11"
+    },
+    "endc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1985727"
+    },
+    "endr": {
+     "type": "uri",
+     "value": "http://wikiba.se/ontology#NormalRank"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q219697"
+    },
+    "when": {
+     "type": "literal",
+     "value": "1212-07-23T00:00:00Z"
+    },
+    "whenp": {
+     "type": "literal",
+     "value": "11"
+    },
+    "whenc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1985786"
+    },
+    "whenr": {
+     "type": "uri",
+     "value": "http://wikiba.se/ontology#NormalRank"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q99001"
+    },
+    "when": {
+     "type": "literal",
+     "value": "0718-01-01T00:00:00Z"
+    },
+    "whenp": {
+     "type": "literal",
+     "value": "9"
+    },
+    "whenc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1985786"
+    },
+    "whenr": {
+     "type": "uri",
+     "value": "http://wikiba.se/ontology#PreferredRank"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q99001"
+    },
+    "when": {
+     "type": "literal",
+     "value": "0722-01-01T00:00:00Z"
+    },
+    "whenp": {
+     "type": "literal",
+     "value": "9"
+    },
+    "whenc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1985786"
+    },
+    "whenr": {
+     "type": "uri",
+     "value": "http://wikiba.se/ontology#PreferredRank"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q99001"
+    },
+    "when": {
+     "type": "literal",
+     "value": "0720-01-01T00:00:00Z"
+    },
+    "whenp": {
+     "type": "literal",
+     "value": "9"
+    },
+    "whenc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1985786"
+    },
+    "whenr": {
+     "type": "uri",
+     "value": "http://wikiba.se/ontology#NormalRank"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q99003"
+    },
+    "start": {
+     "type": "literal",
+     "value": "-0133-01-01T00:00:00Z"
+    },
+    "startp": {
+     "type": "literal",
+     "value": "9"
+    },
+    "startc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1985786"
+    },
+    "startr": {
+     "type": "uri",
+     "value": "http://wikiba.se/ontology#NormalRank"
+    },
+    "end": {
+     "type": "literal",
+     "value": "-0132-01-01T00:00:00Z"
+    },
+    "endp": {
+     "type": "literal",
+     "value": "9"
+    },
+    "endc": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1985786"
+    },
+    "endr": {
+     "type": "uri",
+     "value": "http://wikiba.se/ontology#NormalRank"
+    }
+   }
+  ]
+ }
+}
