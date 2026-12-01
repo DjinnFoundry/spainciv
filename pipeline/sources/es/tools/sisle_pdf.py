@@ -31,9 +31,11 @@ communities' days within 1 day of the SNS row's (the glossary's own formula); Σ
 0.05 of the SNS rate; per community, the population implied by surgery and by consultations (one denominator, the
 tarjeta sanitaria) within 0.5 %; for the latest cut, surgery specialties summing to TOTAL and consultation specialties
 (ten, not all) to no more than TOTAL, the compact table equal to the specialty tables' TOTAL, and the per-community
-report (Datos_ccaa_…) equal to the summary when it is given. A few published figures break a check and stay as
-published, listed in UNMATCHED_NATION_RATE and UNMATCHED_POPULATION; the script prints them as notes and fails if one
-of them stops breaking it.
+report (Datos_ccaa_…) equal to the summary when it is given; and, where a report has the consultations' summary by
+specialty («Total primeras consultas…», up to 2024), the SNS share over 60 days of the compact table among the numbers
+of its TOTAL row. A few published figures break a check and stay as published, listed in UNMATCHED_NATION_RATE and
+UNMATCHED_POPULATION; the script prints them as notes and fails if one of them stops breaking it. A share listed in
+UNMATCHED_SHARE is a misprint, so its cell is written empty.
 """
 
 from __future__ import annotations
@@ -83,11 +85,17 @@ NULL = "-"
 SUM_DAYS, SUM_RATE, SAME_POPULATION = 1, 0.05, 0.005  # the checks' tolerances (module docstring)
 # Published figures that break a check and stay as published (printed as notes, never fixed here): the consultations'
 # SNS rate of December 2019-2022 is not Σ patients ÷ Σ (patients ÷ rate) of the communities (55.3 against the printed
-# 63.7 in 2019; their mean days do match, so the counts are right), and two communities' surgery and consultation
-# rates imply different populations in one cut. A cut or community not listed here still fails.
+# 63.7 in 2019; the communities' figures agree with each other and with the SNS mean days, but the SNS row has no
+# consultation count to compare theirs with), and two communities' surgery and consultation rates imply different
+# populations in one cut. A cut or community not listed here still fails.
 UNMATCHED_NATION_RATE = {("2019-12-31", "consult"), ("2020-12-31", "consult"), ("2021-12-31", "consult"),
                          ("2022-12-31", "consult")}
 UNMATCHED_POPULATION = {("2020-12-31", "09"), ("2021-12-31", "18")}
+# The consultations' SNS share over 60 days that the compact table misprints: December 2020 prints 0,5 % where the same
+# report's summary by specialty gives 47,2 %. Its CSV cell is empty (a note), and the script fails if it stops differing.
+UNMATCHED_SHARE = {("2020-12-31", CONSULT)}
+SUMMARY = re.compile(r"Total primeras consultas")
+SUMMARY_LINES = 10  # the summary's TOTAL row comes within this many lines of its title
 
 
 class SisleError(ValueError):
@@ -237,11 +245,23 @@ def specialty_table(lines: list[str], start: int, header: list[str], lst: str, t
     return out, k
 
 
+def summary_total(lines: list[str]) -> list[float | None] | None:
+    """The numbers of the TOTAL row of the consultations' summary by specialty, or None when the report has none."""
+    for k, line in enumerate(lines):
+        if SUMMARY.search(line):
+            for after in lines[k + 1:k + 1 + SUMMARY_LINES]:
+                if (row := community(after)) and row[0] == TOTAL:
+                    return leading_numbers(row[1])
+            return None
+    return None
+
+
 def read_report(text: str, specialties: bool) -> dict:
-    """{cut, compact: {list: {code|TOTAL: figures}}, tables: {(list, kind): {code: {col: value}}}} of a report;
-    `specialties` reads every column of the specialty tables (the latest cut), else only the consultations' TOTAL."""
+    """{cut, compact: {list: {code|TOTAL: figures}}, tables: {(list, kind): {code: {col: value}}}, summary: the numbers
+    of the consultations' summary TOTAL row or None} of a report; `specialties` reads every column of the specialty
+    tables (the latest cut), else only the consultations' TOTAL."""
     lines = text.splitlines()
-    out = {"cut": cut_of(text), "compact": {}, "tables": {}}
+    out = {"cut": cut_of(text), "compact": {}, "tables": {}, "summary": summary_total(lines)}
     section, kind, header = None, None, []
     k = 0
     while k < len(lines):
@@ -304,6 +324,24 @@ def sum_check(where: str, rows: dict[str, dict], nation: dict, errors: list[str]
         notes.append(message + " (as published)")
 
 
+def share_check(report: dict, errors: list[str], notes: list[str]) -> None:
+    """The compact table's SNS share of consultations among the numbers of the summary's TOTAL row; a listed misprint
+    (UNMATCHED_SHARE) goes to `notes`, and fails if it agrees after all or there is no summary to compare it with."""
+    cut, summary = report["cut"], report.get("summary")
+    share = report["compact"][CONSULT][TOTAL]["share"]
+    known = (cut, CONSULT) in UNMATCHED_SHARE
+    if summary is None:
+        if known:
+            errors.append(f"{cut} consult: listed in UNMATCHED_SHARE, but the report has no summary by specialty")
+        return
+    off = share not in summary
+    message = f"{cut} consult: SNS share {share} %, the summary by specialty {summary}"
+    if off != known:
+        errors.append(message + (" (listed in UNMATCHED_SHARE, but it agrees)" if known else ""))
+    elif off:
+        notes.append(message + " (misprint, written empty)")
+
+
 def checks(report: dict, latest: bool, cross: dict | None = None, notes: list[str] | None = None) -> list[str]:
     """The arithmetic checks of one summary report (module docstring); [] when it passes. The known exceptions go to
     `notes`."""
@@ -322,6 +360,7 @@ def checks(report: dict, latest: bool, cross: dict | None = None, notes: list[st
                if c != TOTAL}
     for lst, rows in ((SURGERY, surgery), (CONSULT, consult)):
         sum_check(f"{cut} {lst}", rows, comp[lst][TOTAL], errors, notes, (cut, lst) in UNMATCHED_NATION_RATE)
+    share_check(report, errors, notes)
     for c in surgery:
         pops = [r[c]["patients"] / r[c]["rate"] for r in (surgery, consult) if r[c]["rate"]]
         off = len(pops) == 2 and abs(pops[0] / pops[1] - 1) > SAME_POPULATION
@@ -380,8 +419,9 @@ def csv_rows(reports: list[dict]) -> list[list]:
             for code in [*COMMUNITIES.values(), TOTAL]:
                 f = comp[code]
                 patients = f.get("patients", counts.get(code, {}).get(TOTAL))
+                misprint = code == TOTAL and (r["cut"], lst) in UNMATCHED_SHARE
                 out.append([r["cut"], lst, NATION if code == TOTAL else code, TOTAL, cell(patients), cell(f["rate"]),
-                            cell(f["days"]), cell(share(f["share"]))])
+                            cell(f["days"]), cell(None if misprint else share(f["share"]))])
                 if r["cut"] != latest or code == TOTAL:
                     continue
                 for label, _ in SPECIALTIES[lst]:
