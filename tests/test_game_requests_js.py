@@ -225,7 +225,7 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(got["renta"], "15.954\u00a0€")
         self.assertEqual(got["sol"], "más de 1800 kWh/m² de irradiación solar al año")
         en = run("""out(R.requestText(rg, { conds: ['sol', 'hospital30'] }));""", "en")
-        self.assertEqual(en, "The Minister of Power (Energy & Resources) asks you: find a hex with more than 1800 kWh/m² of "
+        self.assertEqual(en, "The Minister of Power (Energy & Resources) asks you: find a hex with more than 1,800 kWh/m² of "
                              "solar irradiation a year and a public hospital less than 30 min away by car.")
 
 
