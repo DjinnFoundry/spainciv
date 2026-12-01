@@ -17,6 +17,7 @@ import { showCellTooltip } from "../../ui/tooltip.js";
 import * as P from "./puzzle.js";
 import * as A from "./album.js";
 import * as M from "./modes.js";
+import { flatCover, flatLayer } from "./flatMap.js";
 import { albumCard, renderAlbum } from "./albumPanel.js";
 
 const MODE = "game";
@@ -124,6 +125,12 @@ export function install(app) {
     },
   };
 
+  // «Sin relieve»: the flat land while today's game is on and no lens is (the reveal shows the real map).
+  const flatOn = () => app.mode === MODE && game?.mode === "flat" && !now().over && !app.state.lens;
+  app.registerStaticLayer(flatLayer(flatOn));
+  const cover = flatCover(w, flatOn);
+  const minimapFlat = () => app.minimap?.setCover(cover, "game"); // recomposed when flatOn() may have changed
+
   // --- the mode -------------------------------------------------------------------------------------------------
   app.registerMode(MODE, {
     enter() {
@@ -142,6 +149,7 @@ export function install(app) {
       if (mark && app.state.highlight === mark) app.setHighlight(null);
       mark = null;
       game = null;
+      app.minimap?.setCover(null, "game");
       dock?.classList.remove("game-dock");
       app.ui.undock("left");
       dock = null;
@@ -178,6 +186,7 @@ export function install(app) {
     if (now().won) recordWin(); // a game won before the album existed, or in another tab
     render();
     if (now().over) reveal();
+    minimapFlat();
     app.requestDraw();
   }
 
@@ -218,6 +227,7 @@ export function install(app) {
       store((x) => ({ stats: P.recordResult(x.stats, game.day, s.won) }));
       if (s.won) recordWin();
       reveal();
+      minimapFlat();
     }
     render();
     app.requestDraw();
@@ -239,6 +249,7 @@ export function install(app) {
     persist();
     render();
     dock?.querySelector(`.gm-modes input[value="${game.mode}"]`)?.focus();
+    minimapFlat();
     app.requestDraw();
   }
 

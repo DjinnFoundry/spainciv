@@ -726,6 +726,56 @@ class GameDockTest(unittest.TestCase):
         self.assertTrue(got["badge"])
         self.assertEqual((got["today"], got["top"], got["clues"]), ("flat", "flat", 2))
 
+    def test_the_flat_land_shows_only_while_a_no_relief_game_is_on_without_a_lens(self):
+        got = run(self.SETUP + """
+            mem.set(KEY, JSON.stringify({ stats: { played: 30, won: 30 } }));
+            const h = harness(), flat = h.layers.find((l) => l.id === 'game-flat'), on = () => flat.visible();
+            const closed = on();
+            await h.open();
+            const normal = on();
+            h.choose('flat');
+            const chosen = on(), cover = h.covers.has('game');
+            h.app.state.lens = lenses.get('density');
+            const lens = on();
+            h.app.state.lens = null;
+            h.click(far);
+            const playing = on();
+            h.click(cell);
+            const won = on();
+            h.close();
+            const after = on(), coverAfter = h.covers.has('game');
+            // The cover paints the minimap only while the layer shows.
+            const fills = [];
+            const ctx = { set fillStyle(v) { fills.push(v); }, fill() {} };
+            await h.open();
+            h.covers.get('game')(ctx);
+            const coverWhenOver = fills.length;
+            h.close();
+            out({ closed, normal, chosen, cover, lens, playing, won, after, coverAfter, coverWhenOver, z: flat.z, snapshot: flat.snapshot });
+        """)
+        self.assertEqual((got["closed"], got["normal"], got["chosen"], got["lens"], got["playing"]), (False, False, True, False, True))
+        self.assertEqual((got["won"], got["after"]), (False, False))  # the reveal shows the real map
+        self.assertTrue(got["cover"])
+        self.assertFalse(got["coverAfter"])
+        self.assertEqual(got["coverWhenOver"], 0)
+        self.assertEqual((got["z"], got["snapshot"]), (41, False))
+
+    def test_the_flat_layer_paints_spain_and_foreign_land_in_two_fills(self):
+        got = run(self.SETUP + """
+            const { flatLayer, FLAT_LAND, FLAT_FOREIGN } = await import('./web/js/ext/game/flatMap.js');
+            const added = [];
+            globalThis.Path2D = class { constructor() { this.n = 0; added.push(this); } moveTo() { this.n++; } lineTo() {} closePath() {} };
+            const fills = [];
+            const ctx = { fillStyle: '', fill(p) { fills.push([this.fillStyle, p.n]); } };
+            const cells = Array.from({ length: w.grid.size }, (_, i) => i);
+            flatLayer(() => true).draw(ctx, {}, w, { cells, s: 1 });
+            let spain = 0, foreign = 0;
+            cells.forEach((i) => { if (!w.water[i]) (w.raw.owner[i] >= 0 ? spain++ : foreign++); });
+            out({ fills, own: spain, foreign, FLAT_LAND, FLAT_FOREIGN });
+        """)
+        self.assertEqual(got["fills"], [[got["FLAT_FOREIGN"], got["foreign"]], [got["FLAT_LAND"], got["own"]]])
+        self.assertGreater(got["foreign"], 0)
+
     def test_locked_modes_say_how_many_wins_they_need(self):
         got = run(self.SETUP + """
             mem.set(KEY, JSON.stringify({ stats: { played: 9, won: 6 }, mode: 'one' }));
@@ -775,6 +825,34 @@ class GameDockTest(unittest.TestCase):
         self.assertTrue(got["line"])
         self.assertEqual(got["won"], 7)
 
+
+@unittest.skipUnless(NODE, "node is not installed")
+class MinimapCoversTest(unittest.TestCase):
+    def test_named_covers_compose_in_order_and_the_one_argument_call_still_works(self):
+        got = run("""
+            const log = [];
+            const ctx = () => new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => {}), set: () => true });
+            const canvas = () => ({ width: 0, height: 0, style: {}, getContext: () => ctx(), addEventListener() {},
+                                    getBoundingClientRect: () => ({ left: 0, top: 0 }) });
+            globalThis.window = { devicePixelRatio: 1 };
+            globalThis.document = { createElement: canvas };
+            const { Minimap } = await import('./web/js/ui/minimap.js');
+            const m = new Minimap(canvas(), { raw: { width: 100, height: 50 } }, { view: () => ({ x0: 0, y0: 0, x1: 1, y1: 1 }) }, () => {});
+            const cover = (id) => () => log.push(id);
+            m.setCover(cover('fog'));
+            m.setCover(cover('flat'), 'game');
+            const both = [...log];
+            log.length = 0;
+            m.setCover(null, 'game');
+            const fogOnly = [...log];
+            log.length = 0;
+            m.setCover(null);
+            out({ both, fogOnly, after: log, base: m.shown === m.base });
+        """)
+        self.assertEqual(got["both"], ["fog", "fog", "flat"])  # each setCover recomposes every cover, in order
+        self.assertEqual(got["fogOnly"], ["fog"])
+        self.assertEqual(got["after"], [])
+        self.assertTrue(got["base"])
 
 @unittest.skipUnless(NODE, "node is not installed")
 class ModesTest(unittest.TestCase):
