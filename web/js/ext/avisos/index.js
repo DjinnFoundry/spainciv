@@ -196,34 +196,34 @@ export function install(app) {
     const dock = panel.dock;
     if (!dock || !doc || !state) return;
     const years = doc.years.map((y) => `<option value="${y}">${esc(doc.partial[y] ? t("avisos.partialShort", { year: y }) : String(y))}</option>`).join("");
-    const levels = M.LEVELS.map((lv) => `<button type="button" class="em-btn" data-level="${lv}" aria-pressed="false">${esc(t(`avisos.level.${lv}`))}</button>`).join("");
-    const groups = M.shownGroups(doc).map((g) => `<button type="button" class="em-btn" data-g="${esc(g)}" aria-pressed="false"${g === M.ALL
+    const levels = M.LEVELS.map((lv) => `<button type="button" class="wk-btn" data-level="${lv}" aria-pressed="false">${esc(t(`avisos.level.${lv}`))}</button>`).join("");
+    const groups = M.shownGroups(doc).map((g) => `<button type="button" class="wk-btn" data-g="${esc(g)}" aria-pressed="false"${g === M.ALL
       ? ` title="${esc(t("avisos.allTitle"))}"` : ""}>${esc(groupName(g))}</button>`).join("");
     dock.innerHTML = `
       ${panelHead("", t("avisos.close"))}
-      <div class="em-steps av-ctl">
+      <div class="wk-steps av-ctl">
         <button type="button" class="icon-btn" data-step="-1" aria-label="${esc(t("avisos.prev"))}" title="${esc(t("avisos.prev"))}">◀</button>
-        <label class="em-year"><span class="sr-only">${esc(t("avisos.pick"))}</span><select data-pick aria-label="${esc(t("avisos.pick"))}">${years}</select></label>
+        <label class="wk-year"><span class="sr-only">${esc(t("avisos.pick"))}</span><select data-pick aria-label="${esc(t("avisos.pick"))}">${years}</select></label>
         <button type="button" class="icon-btn" data-step="1" aria-label="${esc(t("avisos.next"))}" title="${esc(t("avisos.next"))}">▶</button>
-        ${playControl({ cls: "em-btn", title: t("avisos.playTitle") })}
+        ${playControl({ cls: "wk-btn", title: t("avisos.playTitle") })}
       </div>
-      <div class="em-jumps av-ctl" role="group" aria-label="${esc(t("avisos.levels"))}" data-levels>${levels}</div>
-      <div class="em-jumps av-ctl" role="group" aria-label="${esc(t("avisos.groups"))}" data-groups>${groups}</div>
-      <p class="muted em-note">${esc(doc.note)}</p>
+      <div class="wk-jumps av-ctl" role="group" aria-label="${esc(t("avisos.levels"))}" data-levels>${levels}</div>
+      <div class="wk-jumps av-ctl" role="group" aria-label="${esc(t("avisos.groups"))}" data-groups>${groups}</div>
+      <p class="muted wk-note">${esc(doc.note)}</p>
       ${panelKey()}
       <p data-sum></p>
-      <h3 class="em-h3">${esc(t("avisos.bars"))}</h3>
-      <ol class="em-basins" data-bars></ol>
-      <h3 class="em-h3" data-days-h></h3>
-      <ol class="em-basins" data-days></ol>
-      <h3 class="em-h3">${esc(t("avisos.topZones"))}</h3>
-      <ol class="em-basins" data-zones></ol>
+      <h3 class="wk-h3">${esc(t("avisos.bars"))}</h3>
+      <ol class="wk-list" data-bars></ol>
+      <h3 class="wk-h3" data-days-h></h3>
+      <ol class="wk-list" data-days></ol>
+      <h3 class="wk-h3">${esc(t("avisos.topZones"))}</h3>
+      <ol class="wk-list" data-zones></ol>
       <div data-unplaced></div>
       <div data-gaps></div>
-      <h3 class="em-h3">${esc(t("avisos.rules"))}</h3>
-      <p class="muted em-note" data-rules></p>
-      <p class="muted em-note"><a href="${esc(doc.rules.plan_url)}" target="_blank" rel="noopener">${esc(doc.rules.plan_link)}</a></p>
-      <p class="muted em-note" data-source></p>`;
+      <h3 class="wk-h3">${esc(t("avisos.rules"))}</h3>
+      <p class="muted wk-note" data-rules></p>
+      <p class="muted wk-note"><a href="${esc(doc.rules.plan_url)}" target="_blank" rel="noopener">${esc(doc.rules.plan_link)}</a></p>
+      <p class="muted wk-note" data-source></p>`;
     const q = (s) => dock.querySelector(s);
     el = { title: q(".lens-panel-head h2"), pick: q("[data-pick]"), prev: q('[data-step="-1"]'), next: q('[data-step="1"]'),
       levels: q("[data-levels]"), groups: q("[data-groups]"), sum: q("[data-sum]"), bars: q("[data-bars]"),
@@ -266,23 +266,23 @@ export function install(app) {
     el.sum.textContent = t(`avisos.summary.${lv}`, { zones: int(s.zones), of: int(s.of), zoneDays: int(s.zoneDays), red: int(s.red),
       spainAny: int(s.spainAny), spainRed: int(s.spainRed), year: yearLabel(year) });
     const bars = M.bars(doc, state), top = Math.max(1, ...bars.map((b) => b.v));
-    el.bars.innerHTML = bars.map((b) => `<li class="em-basin${b.year === year ? " on" : ""}"><span class="em-bname">${esc(b.partial ? t("avisos.partialShort", { year: b.year }) : String(b.year))}</span>
-      <span class="em-bpct">${esc(int(b.v))}</span><span class="em-bar"><i style="width:${(100 * b.v / top).toFixed(1)}%;background:${RAMP[3]}"></i></span></li>`).join("");
+    el.bars.innerHTML = bars.map((b) => `<li class="wk-row${b.year === year ? " on" : ""}"><span class="wk-name">${esc(b.partial ? t("avisos.partialShort", { year: b.year }) : String(b.year))}</span>
+      <span class="wk-val">${esc(int(b.v))}</span><span class="wk-bar"><i style="width:${(100 * b.v / top).toFixed(1)}%;background:${RAMP[3]}"></i></span></li>`).join("");
     const td = M.topDays(doc, state);
     el.daysHead.textContent = t(`avisos.topDays.${lv}`, { what: lower(groupName(state.group)) });
-    el.days.innerHTML = td.length ? td.map((d) => `<li><button type="button" class="em-basin" data-day="${esc(d.date)}" title="${esc(t("avisos.flyTo"))}">
-      <span class="em-bname">${esc(day(d.date))}</span><span class="em-bpct">${esc(t(d.zones.length === 1 ? "avisos.zone1" : "avisos.zonesN", { n: int(d.zones.length) }))}</span>
-      ${lv === "rojo" ? "" : `<span class="em-bamt muted">${esc(t("avisos.zonesRed", { n: int(d.zones_r) }))}</span>`}</button></li>`).join("")
+    el.days.innerHTML = td.length ? td.map((d) => `<li><button type="button" class="wk-row" data-day="${esc(d.date)}" title="${esc(t("avisos.flyTo"))}">
+      <span class="wk-name">${esc(day(d.date))}</span><span class="wk-val">${esc(t(d.zones.length === 1 ? "avisos.zone1" : "avisos.zonesN", { n: int(d.zones.length) }))}</span>
+      ${lv === "rojo" ? "" : `<span class="wk-amt muted">${esc(t("avisos.zonesRed", { n: int(d.zones_r) }))}</span>`}</button></li>`).join("")
       : `<li class="muted">${esc(t("avisos.noDays"))}</li>`;
     const tz = M.topZones(doc, state, TOP_ZONES);
-    el.zones.innerHTML = tz.length ? tz.map((x) => `<li><button type="button" class="em-basin" data-zone="${x.k}" title="${esc(t("avisos.flyTo"))}">
-      <span class="em-bname">${esc(doc.zones[x.k].name)}</span><span class="em-bpct">${esc(days(x.v))}</span>
-      <span class="em-bamt muted">${esc(t("avisos.zoneLine", { code: doc.zones[x.k].code, o: int(x.o), r: int(x.r) }))}</span></button></li>`).join("")
+    el.zones.innerHTML = tz.length ? tz.map((x) => `<li><button type="button" class="wk-row" data-zone="${x.k}" title="${esc(t("avisos.flyTo"))}">
+      <span class="wk-name">${esc(doc.zones[x.k].name)}</span><span class="wk-val">${esc(days(x.v))}</span>
+      <span class="wk-amt muted">${esc(t("avisos.zoneLine", { code: doc.zones[x.k].code, o: int(x.o), r: int(x.r) }))}</span></button></li>`).join("")
       : `<li class="muted">${esc(t("avisos.noDays"))}</li>`;
     const un = M.unplaced(doc, state);
-    el.unplaced.innerHTML = un.length ? `<h3 class="em-h3">${esc(t("avisos.unplaced"))}</h3><ul class="em-basins">${un.map((x) =>
+    el.unplaced.innerHTML = un.length ? `<h3 class="wk-h3">${esc(t("avisos.unplaced"))}</h3><ul class="wk-list">${un.map((x) =>
       `<li class="muted">${esc(t("avisos.zoneUnplaced", { name: doc.zones[x.k].name, code: doc.zones[x.k].code, o: days(x.o), r: int(x.r) }))}</li>`).join("")}</ul>` : "";
-    el.gaps.innerHTML = doc.gaps.length ? `<h3 class="em-h3">${esc(t("avisos.gaps"))}</h3><ul class="em-basins">${doc.gaps.map((g) =>
+    el.gaps.innerHTML = doc.gaps.length ? `<h3 class="wk-h3">${esc(t("avisos.gaps"))}</h3><ul class="wk-list">${doc.gaps.map((g) =>
       `<li class="muted">${esc(t("avisos.gap", { from: g.from.slice(0, 16).replace("T", " "), to: g.to.slice(0, 16).replace("T", " "), hours: int(g.hours) }))}</li>`).join("")}</ul>` : "";
     el.rules.textContent = ["count", "thresholds", "plan", "archive"].map((k) => doc.rules[k]).join(" ");
     el.source.textContent = doc.rules.source;

@@ -972,10 +972,11 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 .pb-speed > button + button { margin-left: -1px; }
 @media (max-width: 700px) { .pb button { min-height: 32px; } }
 
-/* the warnings panel (web/js/ext/avisos): finger-sized year arrows and chips on phones */
+/* the warnings panel (web/js/ext/avisos): the year shown in the bars; finger-sized year arrows and chips on phones */
+.wk-row.on { background: rgba(90,74,36,.3); }
 @media (max-width: 700px) {
   .av-ctl .icon-btn { width: 40px; height: 40px; }
-  .av-ctl .em-btn, .av-ctl select { min-height: 40px; }
+  .av-ctl .wk-btn, .av-ctl select { min-height: 40px; }
 }
 
 /* the air lenses' panel (web/js/ext/aire): three pollutant tabs on one row */
