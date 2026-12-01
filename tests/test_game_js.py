@@ -583,19 +583,19 @@ class GameDockTest(unittest.TestCase):
         const tick = () => new Promise((r) => setTimeout(r, 0));
         const { install } = await import('./web/js/ext/game/index.js');
         function harness() {
-          const modes = {}, on = {}, els = new Map();
+          const modes = {}, on = {}, els = new Map(), hashes = {};
           const dock = { innerHTML: '', classList: stub(), querySelectorAll: () => [],
                          querySelector: (s) => (els.has(s) ? els : els.set(s, stub())).get(s) };
           const app = { w, mode: null, data: { world, cities, states }, lensById: lenses, state: {},
             cam: { scale: 1, moving: false, toScreen: () => [0, 0] },
             ui: { addTopButton: () => null, dock: () => dock, undock() {}, toast() {} },
-            on: (e, f) => (on[e] ||= []).push(f), hash: { register() {} }, registerMode: (n, m) => (modes[n] = m),
+            on: (e, f) => (on[e] ||= []).push(f), hash: { register: (k, x) => (hashes[k] = x) }, registerMode: (n, m) => (modes[n] = m),
             registerOverlay: () => () => {}, clearSelection() {}, requestDraw() {}, setHighlight() {}, flyTo() {},
             loadData: async (n) => load(n),
             setMode(n) { if (app.mode) modes[app.mode].exit(); app.mode = n; if (n) modes[n].enter(); } };
           install(app);
           return {
-            dock, async open() { app.setMode('game'); while (!dock.innerHTML.includes('gm-head')) await tick(); },
+            app, dock, hashes, async open() { app.setMode('game'); while (!dock.innerHTML.includes('gm-head')) await tick(); },
             close: () => app.setMode(null), click: (cell) => on.mapclick[0]({ cell }),
             key: (key) => dock.querySelector('.gm-tabs').onkeydown({ key, preventDefault() {} }),
             selected: () => /aria-labelledby="gm-tab-(\w+)"/.exec(dock.innerHTML)?.[1] };
@@ -610,13 +610,13 @@ class GameDockTest(unittest.TestCase):
             const h = harness();
             await h.open();
             const first = h.selected();
-            h.key('ArrowRight');
+            h.key('End');
             const album = h.selected(), tabindex = /id="gm-tab-album"[^>]*tabindex="0"/.test(h.dock.innerHTML);
             const inAlbum = h.click(far), guessesInAlbum = saved().today?.guesses?.length ?? 0;
             h.close();
             await h.open();
             const reopened = h.selected(), taken = h.click(far);
-            h.key('End');
+            h.key('ArrowLeft');
             const end = h.selected();
             h.key('ArrowRight');
             const wrapped = h.selected();

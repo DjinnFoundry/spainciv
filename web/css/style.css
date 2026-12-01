@@ -236,6 +236,19 @@ kbd {
 .gm-tab { flex: 1; padding: 5px 8px; border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; background: none; color: var(--ink-dim); font: 13px var(--sans); cursor: pointer; }
 .gm-tab[aria-selected="true"] { color: var(--gold-bright); border-color: var(--line); background: var(--panel-2); margin-bottom: -1px; }
 .gm-album-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+/* the advisors' request (ext/game/requestsPanel.js) */
+.gm-req-ask { margin: 4px 0 8px; font-family: var(--serif); font-size: 15px; line-height: 1.4; }
+.gm-req-conds, .gm-req-tries, .gm-req-try ul { list-style: none; margin: 0; padding: 0; }
+.gm-req-cond { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; margin-bottom: 6px; background: var(--panel-2); }
+.gm-req-cond > span:first-child { flex: 1 1 100%; overflow-wrap: anywhere; }
+.gm-req-src { flex: 1 1 0; min-width: 0; font-size: 12px; overflow-wrap: anywhere; }
+.gm-req-lens { flex: none; padding: 2px 8px; font-size: 12px; }
+.gm-req-try { padding: 4px 0 6px; border-bottom: 1px solid rgba(201,164,92,.18); }
+.gm-req-try p { margin: 0 0 2px; }
+.gm-req-try li { display: flex; gap: 6px; font-size: 13px; overflow-wrap: anywhere; }
+.gm-req-mark { flex: none; width: 1em; font-weight: bold; }
+.gm-req-ok .gm-req-mark { color: #6fc27a; }
+.gm-req-no .gm-req-mark { color: #e0705f; }
 /* the province album (ext/game/albumPanel.js) */
 .al-title { margin: 0; font-family: var(--serif); font-size: 16px; font-weight: normal; color: var(--gold-bright); }
 .al-counts { margin: 2px 0 8px; color: var(--ink-dim); }
