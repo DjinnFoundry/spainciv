@@ -239,7 +239,7 @@ SOURCES = {
         "description": "Las 86 grandes áreas urbanas (más de 50.000 habitantes) y los municipios que forman cada una, tal "
         "como las define el ministerio. Son las ciudades del mapa, como las áreas metropolitanas del mapa de EE. UU.: la "
         "población, el empleo y la huella de una ciudad suman los de sus municipios.",
-        "used_for": ["Ciudades (áreas urbanas) y sus municipios"],
+        "used_for": ["Ciudades (áreas urbanas) y sus municipios", "Panel «¿Dónde te mudarías?»"],
     },
     "boletin_hidrologico": {
         "title": "Boletín Hidrológico: reserva de los embalses semana a semana desde 1988 (BD-Embalses), con los puntos "
@@ -304,7 +304,8 @@ SOURCES = {
         "urbanizado, tierras de labor y cultivos permanentes → cultivos, 231 prados y 244 dehesas → pastos, 31x bosques, "
         "321 pastizal, 32x y 333 matorral, 33x desnudo → suelo desnudo, 4xx humedales, 5xx agua), para que el mapa use "
         "las mismas reglas de cubierta en todos los países.",
-        "used_for": ["Cubierta del suelo de los hexágonos (biomas)", "Proporciones de bosque, cultivos y suelo urbanizado"],
+        "used_for": ["Cubierta del suelo de los hexágonos (biomas)", "Proporciones de bosque, cultivos y suelo urbanizado",
+                     "Panel «¿Dónde te mudarías?»"],
     },
     "etopo_es": {
         "title": "Modelo global de relieve ETOPO1 (España, resolución completa)",
@@ -338,7 +339,7 @@ SOURCES = {
         "estadístico): se quedan sin datos y no cuentan en los grupos. La renta bruta media por persona da el peso de "
         "cada municipio en la lente de peso del salario.",
         "used_for": ["Lente de renta", "Renta de los hogares de áreas urbanas, provincias y España", "Alquiler ÷ renta",
-                     "Lente de peso del salario: la renta bruta de cada municipio"],
+                     "Lente de peso del salario: la renta bruta de cada municipio", "Panel «¿Dónde te mudarías?»"],
     },
     "ine_censo_actividad": {
         "title": "Censo anual de población: población de 16 años o más por relación con la actividad, tabla 66594",
@@ -350,7 +351,7 @@ SOURCES = {
         "suma de sus parados entre la suma de su población activa. No es la tasa de la EPA (una encuesta) ni el paro "
         "registrado del SEPE, que cuenta demandantes de empleo y no tiene denominador. El INE no publica los municipios "
         "de menos de unos 75 habitantes, que no cuentan en su área.",
-        "used_for": ["Tasa de paro de áreas urbanas, provincias y España"],
+        "used_for": ["Tasa de paro de áreas urbanas, provincias y España", "Panel «¿Dónde te mudarías?»"],
     },
     "ine_adrh_indicadores": {
         "title": "Atlas de Distribución de Renta de los Hogares (ADRH): indicadores demográficos (tabla 30832) y umbrales "
@@ -361,7 +362,7 @@ SOURCES = {
         "consumo (escala de la OCDE modificada) por debajo del 60 % de la mediana nacional (tabla 30829, ambos sexos; "
         "desde el ADRH 2023 la mediana es la de toda España, territorios forales incluidos). A los municipios pequeños "
         "les puede faltar el indicador de renta (secreto estadístico): se quedan sin datos.",
-        "used_for": ["Lente de edad media", "Lente de pobreza"],
+        "used_for": ["Lente de edad media", "Lente de pobreza", "Panel «¿Dónde te mudarías?»"],
     },
     "ine_censo_nacimiento": {
         "title": "Censo anual de población: población por sexo y lugar de nacimiento (España/extranjero), tabla 65031",
@@ -396,7 +397,7 @@ SOURCES = {
         "población. La educación superior incluye los ciclos formativos de grado superior además de los estudios "
         "universitarios. El INE solo cruza la edad en los municipios de 500 habitantes o más, así que el mapa cuenta a "
         "todos los de 15 años o más.",
-        "used_for": ["Lente de estudios superiores"],
+        "used_for": ["Lente de estudios superiores", "Panel «¿Dónde te mudarías?»"],
     },
     "ine_censo2021_indicadores": {
         "title": "Censos de Población y Viviendas 2021: indicadores por sección censal (viviendas principales por régimen "
@@ -472,7 +473,7 @@ SOURCES = {
         "description": "Residentes de cada municipio a 1 de enero de cada año desde 1996, de la revisión anual del Padrón "
         "municipal. Las provincias y España son la suma de sus municipios.",
         "used_for": ["Población", "Tamaño de las ciudades", "Crecimiento de la población", "Lente de densidad",
-                     "Novedades"],
+                     "Novedades", "Panel «¿Dónde te mudarías?»"],
     },
     "ine_proyecciones": {
         "title": "Proyecciones de Población 2026-2076: provincias 2026-2041 y España 2026-2076, tablas 36725, 36752, "
@@ -629,7 +630,8 @@ SOURCES = {
         "description": "Irradiación global horizontal media de un año, en kWh/m², calculada por PVGIS con la serie de "
         "satélite SARAH-3 de 2005-2023, en una rejilla de 0,05° (unos 5 km), solo en tierra. Es irradiancia de "
         "satélite, no horas de sol de estación. El mapa la promedia en la tierra de cada hexágono.",
-        "used_for": ["Lente de irradiación solar", "Consejero de energía: viento, sol y potencia por provincia"],
+        "used_for": ["Lente de irradiación solar", "Consejero de energía: viento, sol y potencia por provincia",
+                     "Panel «¿Dónde te mudarías?»"],
     },
     "igme_minas": {
         "title": "Minas activas en 2019 (Estadística Minera de España, IGME), situadas con los yacimientos del BDMIN",
@@ -721,7 +723,7 @@ SOURCES = {
         "description": "Todas las playas españolas con Bandera Azul para 2026-2027, por municipio, según la lista en "
         "PDF de ADEAC (leída a pipeline/sources/es/data/bandera_azul_2026.csv; el número por comunidad coincide con el "
         "de ADEAC).",
-        "used_for": ["Lente de Bandera Azul"],
+        "used_for": ["Lente de Bandera Azul", "Panel «¿Dónde te mudarías?»"],
     },
     "serpavi": {
         "title": "Sistema Estatal de Referencia del Precio del Alquiler de Vivienda (SERPAVI), 2011-2024",
@@ -734,7 +736,8 @@ SOURCES = {
         "municipios con cifra, en la media de esas medianas ponderada por viviendas alquiladas: se aproxima a la "
         "mediana del conjunto, no es la mediana exacta. España junta así sus provincias. Es la renta que declara el "
         "arrendador; la del mapa de EE. UU. es el alquiler bruto, con suministros, que declara el inquilino.",
-        "used_for": ["Alquiler mensual de áreas urbanas, provincias y España", "Alquiler ÷ renta"],
+        "used_for": ["Alquiler mensual de áreas urbanas, provincias y España", "Alquiler ÷ renta",
+                     "Panel «¿Dónde te mudarías?»"],
     },
     "catastro_municipios": {
         "title": f"Estadística catastral por municipio, urbana y rústica, {CATASTRO_YEAR} (Dirección General del Catastro)",
@@ -905,7 +908,8 @@ SOURCES = {
         "cada punto y mes de 1991 a 2020: media de las máximas y de las mínimas, lluvia media del mes, días de media con "
         "la mínima a 0 °C o menos y días de media con la mínima por encima de 20 °C. Método: Nota técnica 24 de AEMET (Peral, Navascués y Ramos, 2017) y Amblar y otros "
         "(2020).",
-        "used_for": ["Clima del mes (temperatura, lluvia, días de helada, noches tropicales)"],
+        "used_for": ["Clima del mes (temperatura, lluvia, días de helada, noches tropicales)",
+                     "Panel «¿Dónde te mudarías?»"],
     },
     "aemet_avisos": {
         "title": "Archivo de avisos Meteoalerta (AEMET OpenData, CAP), desde el 18 de junio de 2018",
@@ -948,7 +952,7 @@ SOURCES = {
         "turismo.gob.es. Cada fiesta se sitúa en los municipios que nombra su título (una ruta o un valle, en los suyos) "
         "con una tabla del repositorio (pipeline/sources/es/data/fiestas_interes_turistico.csv). Una fiesta que está en "
         "las dos listas cuenta una vez, como Internacional.",
-        "used_for": ["Lente de fiestas de interés turístico", "Índice de fiesta"],
+        "used_for": ["Lente de fiestas de interés turístico", "Índice de fiesta", "Panel «¿Dónde te mudarías?»"],
     },
     "fiestas_autonomicas": {
         "title": "Fiestas de interés turístico que declaran las comunidades autónomas",
@@ -962,7 +966,8 @@ SOURCES = {
         "cada fila y sitúa cada fiesta en su municipio. Una fiesta que el Estado ha declarado después Nacional o "
         "Internacional cuenta una vez, en la categoría del Estado. Euskadi, Illes Balears, Ceuta y Melilla no han "
         "declarado ninguna.",
-        "used_for": ["Lente de fiestas de interés turístico", "Índice de fiesta", "Calendario de fiestas (fiestas.json)"],
+        "used_for": ["Lente de fiestas de interés turístico", "Índice de fiesta", "Calendario de fiestas (fiestas.json)",
+                     "Panel «¿Dónde te mudarías?»"],
     },
     "ine_viviendas_turisticas": {
         "title": "Viviendas turísticas, plazas y plazas por vivienda turística por municipio (INE, estadística "
@@ -982,7 +987,7 @@ SOURCES = {
         "su posición (el centro de una vía), de una sola consulta guardada. Las cafeterías y los restaurantes no "
         "cuentan. Lo mapean voluntarios: las ciudades y las costas turísticas están mucho mejor cubiertas que los "
         "pueblos.",
-        "used_for": ["Lente de bares por 1.000 habitantes", "Índice de fiesta"],
+        "used_for": ["Lente de bares por 1.000 habitantes", "Índice de fiesta", "Panel «¿Dónde te mudarías?»"],
     },
     "osm_playas": {
         "title": "Playas con nombre de España (OpenStreetMap, natural=beach)",
@@ -1037,7 +1042,8 @@ SOURCES = {
         "de Cercanías lleva al menos el 90 % de sus trenes habituales de ese día de la semana. Iryo no publica un "
         "horario abierto propio: su fichero es una recopilación no oficial de los horarios de iryo.eu. Los autobuses "
         "no se cuentan. «Origen de los datos: Renfe Operadora». «Powered by MITRAMS».",
-        "used_for": ["Lente de horas a Madrid en tren", "Estaciones y vías con tren mientras esa lente está abierta"],
+        "used_for": ["Lente de horas a Madrid en tren", "Estaciones y vías con tren mientras esa lente está abierta",
+                     "Panel «¿Dónde te mudarías?»"],
     },
     "mapa_trafico": {
         "title": "Mapa de Tráfico 2024 (Plan Nacional de Aforos): intensidad media diaria por tramo de la Red de "
@@ -1189,7 +1195,8 @@ SOURCES = {
         "media y larga estancia, de salud mental), camas, dependencia funcional (servicio de salud autonómico, otros "
         "organismos públicos, privado, mutua, ONG) y concierto con la red pública (ninguno, parcial, red de utilización "
         "pública o sustitutorio). Sin coordenadas.",
-        "used_for": ["Lentes de hospital y de urgencias: los hospitales generales públicos"],
+        "used_for": ["Lentes de hospital y de urgencias: los hospitales generales públicos",
+                     "Panel «¿Dónde te mudarías?»"],
     },
     "sanidad_urgencias": {
         "title": "Catálogo de Centros de Atención Urgente Extrahospitalaria 2026 (microdatos)",
@@ -1221,7 +1228,7 @@ SOURCES = {
         "la ruta en coche desde la capital de cada municipio hasta sus destinos más cercanos por la red de carreteras "
         "del IGN (servicio de rutas de CartoCiudad: metros y segundos, sin tráfico). Respuestas recortadas, una línea "
         "por petición. Sin transbordadores.",
-        "used_for": ["Lentes de hospital y de urgencias: minutos en coche"],
+        "used_for": ["Lentes de hospital y de urgencias: minutos en coche", "Panel «¿Dónde te mudarías?»"],
     },
     "osrm_contraste": {
         "title": "Rutas en coche de OSRM sobre OpenStreetMap para una muestra de las rutas de CartoCiudad",

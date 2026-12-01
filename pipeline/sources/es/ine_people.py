@@ -41,7 +41,7 @@ class IneAdrhIndicadores(Source):
         "unit (modified OECD scale) is below 60% of the national median (table 30829, both sexes; the median is "
         "Spain's, all tax territories included, since ADRH 2023). Small municipalities can lack the income indicator "
         "(statistical confidentiality); they stay without data.",
-        used_for=["Mean age lens", "Relative poverty lens"],
+        used_for=["Mean age lens", "Relative poverty lens", "«Where would you move?» panel"],
     )
     TABLES = {"mean_age": (30832, "Edad media de la población", 1),
               "poverty": (30829, "Población con ingresos por unidad de consumo por debajo 60% de la mediana", 0.01)}
@@ -183,7 +183,7 @@ class IneCensoFormacion(CensoSecciones):
         "every municipality (and census sections, not used here), from the Annual Population Census. Higher education "
         "covers higher vocational training (técnico superior) as well as university degrees. INE publishes the age "
         "breakdown only for municipalities of 500 residents or more, so the map uses everyone aged 15 and over.",
-        used_for=["Higher education lens"],
+        used_for=["Higher education lens", "«Where would you move?» panel"],
     )
     TABLE = 66592
     CATEGORIES = {"Educación superior": "higher"}
