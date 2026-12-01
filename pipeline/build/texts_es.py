@@ -590,6 +590,17 @@ SOURCES = {
         "mismo hecho puede tener dos elementos.",
         "used_for": ["Lente y línea temporal de batallas y asedios", "Pista del juego diario"],
     },
+    "wikidata_maravillas": {
+        "title": "Wikidata: nombres, fecha de inicio y coordenadas de los monumentos de España que se construyen como "
+        "maravillas en Unciv",
+        "publisher": "Wikidata (Fundación Wikimedia y editores voluntarios)",
+        "license": "CC0 1.0 (cesión al dominio público)",
+        "description": "Ocho monumentos (la Torre de Hércules, el Acueducto de Segovia, la Mezquita-catedral de "
+        "Córdoba, la Catedral de Santiago de Compostela, El Escorial, la Sagrada Familia, el Museo Guggenheim Bilbao "
+        "y la Alhambra) con sus etiquetas y otros nombres en español e inglés, su fecha de inicio (P571) con su "
+        "precisión y su rango, y sus coordenadas (P625), del servicio SPARQL de Wikidata.",
+        "used_for": ["Unciv: maravillas que se pueden construir"],
+    },
     "aena_airports": {
         "title": "Pasajeros, operaciones y mercancías por aeropuerto de la red de AENA (2025, definitivos)",
         "publisher": "Aena; posiciones de los aeropuertos de OurAirports",

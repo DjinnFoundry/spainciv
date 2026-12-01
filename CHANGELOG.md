@@ -136,6 +136,15 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   `#lens=coche&desde=28079&hasta=46250`. Nuevas fuentes `osm_carreteras` (Geofabrik) y 40 trayectos largos en
   `osrm_contraste` (más Madrid–València como ejemplo). `check` lista en una NOTE las 2.579 rutas de CartoCiudad que tardan más del doble que el modelo.
   No entra en el juego diario ni en Unciv (E255-E258, A86, A87, F106, F107).
+- **Maravillas españolas en el mod de Unciv**: una ciudad puede construir siete monumentos de España como maravillas
+  (Torre de Hércules, Acueducto de Segovia, Mezquita-catedral de Córdoba, Catedral de Santiago de Compostela,
+  Monasterio de El Escorial, Basílica de la Sagrada Familia y Museo Guggenheim Bilbao), cada una con su icono. Nombre,
+  fecha y sitio salen de Wikidata; la era sale de la fecha, y coste, tecnología y efectos son los de una maravilla de
+  Civilization V de esa era y del mismo tipo, como dice su página de la Civilopedia en español y en inglés. La
+  comunidad donde está cada monumento lo construye un 20 % más rápido, también Andalucía la Alhambra que ya trae
+  Unciv. Nueva sección «Maravillas» en `jugar.html`, `play.html` y el README del mod, y nueva fuente
+  `wikidata_maravillas` en el Almanaque. El mapa web, el juego diario y Estados Unidos no cambian (E259-E261, A88,
+  F108).
 - Lente **Avisos naranja y rojo** (grupo de riesgos, detrás de las del aire): los días de cada año en que AEMET tenía
   en vigor un aviso naranja o rojo para cada una de sus 182 zonas de avisos, desde el 18 de junio de 2018 hasta el 29
   de noviembre de 2026, del archivo de avisos CAP de AEMET OpenData. Manda siempre el último boletín, así que un aviso

@@ -33,6 +33,8 @@ faster (longevity(), unciv.LONGEVITY_UNIQUE), a game convention. The communities
 10 more often than the rest of Spain's beyond the survey's margin (spain_wellbeing.compare, INE ECV) get one more happiness in
 every city (wellbeing(), unciv.WELLBEING_UNIQUE), also a convention; none is singled out for being below. The map also keeps the starting locations of the bare
 map (starts()): Spain in Madrid and "Any Civ" in the largest urban areas, which is what the base ruleset alone can use.
+Seven Spanish monuments are World Wonders a city can build, each built faster by the community it stands in
+(spain_unciv_wonders.buildable, summary.buildable_wonders).
 """
 
 from __future__ import annotations
@@ -48,6 +50,7 @@ from ..sources.es.ine_people import ages_from
 from ..sources.es.provinces import COMMUNITY_OF
 from . import spain_flags, unciv
 from . import spain_unciv_fire as fire
+from . import spain_unciv_wonders as wonders
 from .spain_livestock import comarca_cells, comarca_km2
 from .spain_longevity import OLD_FROM, OLDEST_FROM, census_is_provisional, oldest_old_index
 from . import spain_wellbeing
@@ -57,7 +60,7 @@ from .spain_wonders import municipality_finder
 REQUIRES = ["world.json", "cities.json", "resources.json", "lenses.json", "_world", "calidad_diferenciada",
             "igme_minas", "siane", "natural_earth_es", "ine_censo_agrario", "ine_padron", "effis_incendios",
             "ine_censo_edad", "ine_esperanza_vida", "ine_censo_cultivos",
-            *spain_wellbeing.SOURCES]
+            *spain_wellbeing.SOURCES, "wikidata_maravillas"]
 PRODUCES = ["unciv.json"]
 COUNTRIES = ("es",)
 
@@ -628,6 +631,8 @@ def build() -> None:
         "nations": nation_list, "padron_year": padron_year(padron), "longevity": longest,
         "wellbeing": happiest,
         "fire_season": fire.season(load_interim("effis_incendios"), tiles, fine, proj),
+        "buildable_wonders": wonders.buildable(load_interim("wikidata_maravillas"), list(munis.values()),
+                                               COMMUNITY_NATIONS),
     }
     write_web("unciv.json", {"summary": summary, "map": doc,
                              "bare": {k: bare[k] for k in ("startingLocations", "description")}})

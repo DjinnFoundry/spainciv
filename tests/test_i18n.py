@@ -601,9 +601,9 @@ class EnglishDataTest(unittest.TestCase):
             return set()
         for p in [self.QUOTED, *self.KEEP]:
             text = p.sub(" ", text)
-        for n in names:
+        for n in names:  # whole words only: the place Mos inside "Mosque" would leave a Spanish "que"
             if n in text:
-                text = text.replace(n, " ")
+                text = re.sub(rf"(?<!\w){re.escape(n)}(?!\w)", " ", text)
         return tokens(text) & self.SPANISH
 
     def leftovers(self, name: str) -> list[str]:
@@ -648,6 +648,9 @@ class EnglishDataTest(unittest.TestCase):
         for text in ("Murcia urban area", "(PGI · province)", "INE Padrón, 1 January 2025", "Las Majas wind farm",
                      "Source: Atlas Digital de las Áreas Urbanas (Ministry of Housing)"):
             self.assertFalse(self.words(text, ["Las Majas"]), text)
+        # a place name inside a word is not cut out of it: Mos (Pontevedra) in "Mosque" leaves no "que"
+        self.assertFalse(self.words("Santiago de Compostela and the Mosque-Cathedral of Cordoba",
+                                    ["Santiago de Compostela", "Mos"]))
 
     def test_every_file_has_an_english_overlay_of_texts(self):
         def check(base, over, path):

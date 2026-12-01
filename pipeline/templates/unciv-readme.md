@@ -11,8 +11,8 @@ de [$product]($url): costa, relieve, ríos, cubierta del suelo y recursos de dat
 
 - $width × $height casillas de $tile_km km ($land_tiles de tierra, $national_land_tiles de ellas españolas).
 - Reglas: Civ V - Gods & Kings, las de serie, más las $n_nations comunidades autónomas como civilizaciones, Ceuta y
-  Melilla como ciudades-estado, un recurso propio, el cerdo ibérico, y el suceso de la temporada de incendios. Probado
-  en Unciv $release.
+  Melilla como ciudades-estado, un recurso propio, el cerdo ibérico, $wonder_n_es maravillas españolas y el suceso de la
+  temporada de incendios. Probado en Unciv $release.
 - Cada comunidad empieza en su capital, con su bandera, sus municipios más poblados (Padrón $padron_year) como
   nombres de ciudad y una ventaja sobre el recurso que más tiene. Elige la tuya en la bandera de tu jugador.
 - $longevity_name, la comunidad con mayor proporción de vecinos de 85 años o más entre los de 65 o más (Censo anual
@@ -30,6 +30,20 @@ $nations_es
 | Recurso | Casillas | De dónde sale |
 |---|---|---|
 $rows_es
+
+### Maravillas
+
+Una ciudad puede construir $wonder_n_es monumentos de España como maravillas nuevas; la tabla añade la Alhambra. Dato (Wikidata, CC0): el nombre, la
+fecha y el sitio de cada uno. Convención: la era sale de la fecha ($wonder_eras_es); coste, tecnología y efectos son
+los de una maravilla de Civilization V de esa era y del mismo tipo (coste a velocidad estándar); la comunidad donde está
+el monumento lo construye un $wonder_pct_es % más rápido. La Mezquita-catedral, como la Gran Mezquita de Djenné, solo
+se puede construir en una partida con religión. La Alhambra ya viene en Unciv con ese nombre: el mod no la
+cambia y solo le da a Andalucía su $wonder_pct_es %. El AVE se queda fuera: una línea de alta velocidad entre varias
+ciudades no es el edificio de una ciudad.
+
+| Maravilla | Dónde | Fecha en Wikidata | La construye un $wonder_pct_es % más rápido | Modelo en Civ V | Era | Coste |
+|---|---|---|---|---|---|---|
+$wonder_rows_es
 
 ### Temporada de incendios
 
@@ -54,8 +68,8 @@ Spain as a map for [Unciv](https://github.com/yairm210/Unciv), the open-source C
 
 - $width × $height tiles $tile_km km across ($land_tiles land tiles, $national_land_tiles of them Spanish).
 - Ruleset: Civ V - Gods & Kings, the default, plus Spain's $n_nations autonomous communities as civilizations, Ceuta
-  and Melilla as city-states, one resource of its own, the Iberian pig («Cerdo ibérico»), and the fire season event.
-  Tested in Unciv $release.
+  and Melilla as city-states, one resource of its own, the Iberian pig («Cerdo ibérico»), $wonder_n_en Spanish wonders
+  and the fire season event. Tested in Unciv $release.
 - Each community starts in its capital, with its flag, its most populous municipalities ($padron_year Padrón) as city
   names and an advantage on the resource it holds most of. Pick yours on your player's flag.
 - $longevity_name, the community with the largest share of residents aged 85 and over among those 65 and over (INE
@@ -72,6 +86,20 @@ $nations_en
 | Resource | Tiles | Source |
 |---|---|---|
 $rows_en
+
+### Wonders
+
+A city can build $wonder_n_en Spanish monuments as new wonders; the table adds the Alhambra. Data (Wikidata, CC0): each one's name, date and place.
+Convention: the era comes from the date ($wonder_eras_en); cost, technology and effects are those of a Civilization V
+wonder of that era and of the same kind (cost at Standard speed); the community where the monument stands builds it
+$wonder_pct_en% faster. The Mosque-Cathedral, like the Great Mosque of Djenne, can only be built in a game with
+religion. The Alhambra already ships with Unciv under that name: the mod leaves it as it is and only gives
+Andalucía its $wonder_pct_en%. The AVE is left out: a high-speed line between several cities is not one city's
+building.
+
+| Wonder | Where | Date in Wikidata | Builds it $wonder_pct_en% faster | Model in Civ V | Era | Cost |
+|---|---|---|---|---|---|---|
+$wonder_rows_en
 
 ### Fire season
 

@@ -3,14 +3,16 @@ pipeline/build/spain_unciv.py), as pipeline/site.py serves and packages them:
 
 * unciv/<Mod>.zip: the mod, one folder with jsons/ModOptions.json, jsons/TileResources.json (its own resources),
   jsons/Nations.json (the autonomous communities and cities), jsons/Events.json and jsons/GlobalUniques.json (the fire
-  season, pipeline/build/spain_unciv_fire.py), jsons/translations/Spanish.properties (the Spanish of both),
-  maps/<map name>, Images/ (the resource's icon, each nation's flag in NationPortraits/ and each major nation's
-  city-banner icon in NationIcons/) and the atlas of those images (game.atlas, game.png, Atlases.json), preview.png,
+  season, pipeline/build/spain_unciv_fire.py), jsons/Buildings.json (the buildable Spanish wonders,
+  pipeline/build/spain_unciv_wonders.py), jsons/translations/Spanish.properties (the Spanish of all of them),
+  maps/<map name>, Images/ (the resource's icon, each nation's flag in NationPortraits/, each major nation's
+  city-banner icon in NationIcons/ and each wonder's in BuildingIcons/) and the atlas of those images (game.atlas, game.png, Atlases.json), preview.png,
   README.md and LICENSE; Unciv's "Download mod from URL" takes it as is, and its contents are what the mod's GitHub
   repository holds;
 * unciv/<map file>: the bare map for the base ruleset alone (without the mod's resources), for the `maps` folder of a
   desktop Unciv;
-* unciv/preview.png and the game screenshots (docs/images), for the page;
+* unciv/preview.png and the game screenshots (docs/images: a game, the fire season's popup and a wonder's Civilopedia
+  page), for the page;
 * jugar.html (Spanish) and play.html (English): how to play it, on desktop and Android, and what on the map is real
   data and what is game convention; each links to the other.
 
@@ -31,10 +33,11 @@ from typing import Callable
 
 from .build import spain_unciv, unciv
 from .build import spain_unciv_fire as fire
+from .build import spain_unciv_wonders as wonders
 from .core.archive import zip_bytes
 from .core.paths import ROOT
 from .core.store import read_web
-from .core.lang import and_list, num, pct, pick
+from .core.lang import and_list, num, pct, pick, tr
 from .core.png import encode
 from .core.raster import Canvas, circle
 from .countries import Country
@@ -48,9 +51,12 @@ PREVIEW = "unciv/preview.png"
 SCREENSHOT = ("unciv/partida.jpg", ROOT / "docs" / "images" / "es-unciv-partida.jpg")
 FIRE_SHOT = {lang: (f"unciv/incendio.{lang}.jpg", ROOT / "docs" / "images" / f"{lang}-unciv-incendio.jpg")
              for lang in PAGES}  # the fire season's popup in Unciv in each language
+WONDER_SHOT = {lang: (f"unciv/maravilla.{lang}.jpg", ROOT / "docs" / "images" / f"{lang}-unciv-maravilla.jpg")
+               for lang in PAGES}  # a buildable wonder's Civilopedia page in Unciv in each language
 AUTHOR = "DjinnFoundry"
 ICON = "ResourceIcons/{name}"  # a resource's region in the atlas, and its image in Images/ (.png)
 PORTRAIT, NATION_ICON = "NationPortraits/{name}", "NationIcons/{name}"  # a nation's emblem and its city-banner icon
+BUILDING_ICON = "BuildingIcons/{name}"  # a buildable wonder's icon
 ATLAS = "game"  # the atlas Atlases.json lists: game.atlas and its page game.png
 ATLAS_COLUMNS = 10  # images per row of the atlas page
 TEXT_LANG = "en"  # the language of the mod's own texts: Unciv's, whose translations are keyed by the English
@@ -82,7 +88,8 @@ def files(country: Country) -> dict[str, Callable[[], bytes]]:
         MOD_ZIP: lambda: mod_zip(country, doc),
         MAP_FILE: lambda: unciv.encode(unciv.without_mod(doc["map"], doc["bare"])),
         PREVIEW: lambda: preview(doc),
-        **{path: source.read_bytes for path, source in (SCREENSHOT, *(FIRE_SHOT[lang] for lang in country.langs))},
+        **{path: source.read_bytes for path, source in (SCREENSHOT, *(shots[lang] for shots in (FIRE_SHOT, WONDER_SHOT)
+                                                                       for lang in country.langs))},
     }
 
 
@@ -105,12 +112,16 @@ def mod_entries(country: Country, doc: dict) -> dict[str, bytes]:
         images[PORTRAIT.format(name=n["name"])] = portrait
         if not n["city_state"]:  # a city-state's banner shows its type's icon (pipeline/build/unciv.py)
             images[NATION_ICON.format(name=n["name"])] = icon
+    for w in summary["buildable_wonders"]:
+        if not w["base"]:
+            images[BUILDING_ICON.format(name=pick(w["name"], TEXT_LANG))] = wonder_icon(w["qid"])
     return {
         "jsons/ModOptions.json": json_bytes(options),
         "jsons/TileResources.json": json_bytes(unciv.tile_resources_json()),
         "jsons/Nations.json": json_bytes([nation_json(summary, n) for n in summary["nations"]]),
         "jsons/Events.json": json_bytes(fire.events_json(summary["fire_season"])),
         "jsons/GlobalUniques.json": json_bytes(fire.global_uniques_json(summary["fire_season"])),
+        "jsons/Buildings.json": json_bytes(wonders.buildings_json(summary["buildable_wonders"])),
         **{f"jsons/translations/{name}.properties": unciv.properties(translations(summary, lang)).encode("utf-8")
            for lang, name in UNCIV_LANGUAGES.items() if lang in country.langs},
         f"maps/{doc['map']['mapParameters']['name']}": unciv.encode(doc["map"]),
@@ -131,10 +142,10 @@ def json_bytes(value) -> bytes:
     return json.dumps(value, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
 
 
-# --- the pig: the icon of the mod's own resource ----------------------------------------------------------------------------
+# --- the icons: the pig, the mod's own resource, and the wonders -------------------------------------------------------------
 
 PIG = (58, 46, 52)  # the dark coat of the Iberian pig
-OUTLINE = (243, 230, 196)  # the map's cream, so the dark pig reads on any background
+OUTLINE = (243, 230, 196)  # the map's cream, so the dark pig reads on any background, and the wonders' colour
 
 
 def pig_shapes(grow: float = 0.0) -> list[list[tuple[float, float]]]:
@@ -152,16 +163,32 @@ def pig_shapes(grow: float = 0.0) -> list[list[tuple[float, float]]]:
             circle(15, 44, 4 + grow, 10)]  # tail
 
 
-def pig_icon() -> bytes:
-    """The ICON_PX square icon of the Iberian pig, RGBA pixels: the coat over a cream outline, transparent around it."""
+def silhouette_icon(shapes, fill, outline, extra=(), holes=()) -> bytes:
+    """An ICON_PX square icon, RGBA pixels: `shapes` in `fill` over the cream OUTLINE, `extra` (polygons, colour)
+    painted on them; opaque where the `outline` polygons cover, transparent around them and in the `holes`."""
     colour, mask = Canvas(unciv.ICON_PX, unciv.ICON_PX, OUTLINE), Canvas(unciv.ICON_PX, unciv.ICON_PX)
-    colour.fill(pig_shapes(), PIG)
-    colour.fill([circle(86, 44, 1.6, 8)], OUTLINE)  # eye
-    mask.fill(pig_shapes(grow=3.0), (255, 255, 255))
+    colour.fill(shapes, fill)
+    for polygons, rgb in extra:
+        colour.fill(polygons, rgb)
+    mask.fill(outline, (255, 255, 255))
+    if holes:
+        mask.fill(holes, (0, 0, 0))
     rgba = bytearray()
     for i in range(unciv.ICON_PX * unciv.ICON_PX):
         rgba += colour.px[3 * i:3 * i + 3] + mask.px[3 * i:3 * i + 1]
     return bytes(rgba)
+
+
+def pig_icon() -> bytes:
+    """The icon of the Iberian pig: the coat over a cream outline, with a cream eye."""
+    return silhouette_icon(pig_shapes(), PIG, pig_shapes(grow=3.0), extra=[([circle(86, 44, 1.6, 8)], OUTLINE)])
+
+
+def wonder_icon(qid: str) -> bytes:
+    """The icon of a buildable wonder (spain_unciv_wonders.ICONS): its cream silhouette, open where it has openings.
+    Unciv draws it black on its construction circle, so only the shape shows."""
+    shapes, holes = wonders.ICONS[qid]
+    return silhouette_icon(shapes, OUTLINE, shapes, holes=holes)
 
 
 def icon_atlas(images: dict[str, bytes]) -> dict[str, bytes]:
@@ -281,7 +308,8 @@ def nation_json(summary: dict, nation: dict) -> dict:
                                  city_state_type=nation["type"])
     t = nation_texts(summary, nation, TEXT_LANG)
     extra = (((unciv.LONGEVITY_UNIQUE.format(n=unciv.LONGEVITY_GROWTH),) if "longevity" in nation else ())
-             + ((unciv.WELLBEING_UNIQUE.format(n=unciv.WELLBEING_HAPPINESS),) if "wellbeing" in nation else ()))
+             + ((unciv.WELLBEING_UNIQUE.format(n=unciv.WELLBEING_HAPPINESS),) if "wellbeing" in nation else ())
+             + wonders.home_uniques(summary["buildable_wonders"], nation["name"]))
     return unciv.nation_json(nation["name"], nation["outer"], nation["inner"], nation["cities"], leader=t["leader"],
                              start_bias=nation["start_bias"], unique_name=t["unique_name"], resource=nation["resource"],
                              intro=t["intro"], extra_uniques=extra)
@@ -294,8 +322,9 @@ def translations(summary: dict, lang: str) -> dict[str, str]:
         if not n["city_state"]:
             source, target = nation_texts(summary, n, TEXT_LANG), nation_texts(summary, n, lang)
             out |= {source[k]: target[k] for k in ("leader", "unique_name", "intro") if source[k] != target[k]}
-    for text in summary["fire_season"]["texts"].values():  # the event's texts, keyed by Events.json's English
-        source, target = text[TEXT_LANG], text[lang]
+    pairs = [(text[TEXT_LANG], text[lang]) for text in summary["fire_season"]["texts"].values()]  # Events.json's
+    pairs += wonders.translations(summary["buildable_wonders"], lang)  # Buildings.json's names and Civilopedia
+    for source, target in pairs:
         if out.get(source, target) != target:
             raise ValueError(f"two translations of {source!r}")
         out[source] = target
@@ -418,14 +447,44 @@ def fire_fields(summary: dict, lang: str) -> dict:
     }
 
 
+UNCIV_OWN = tr("Es la de Unciv", "Unciv's own")  # the model cell of Unciv's own wonder
+
+
+def wonder_rows(summary: dict, lang: str) -> list[list[str]]:
+    """(wonder, where, date in Wikidata, nation with the home bonus, model, era, Standard-speed cost) of each buildable
+    wonder, in `lang`."""
+    return [[pick(w["name"], lang), w["municipality"], pick(w["date"], lang), w["nation"],
+             pick(UNCIV_OWN, lang) if w["base"] else pick(w["model"], lang), pick(w["era"], lang), str(w["cost_standard"])]
+            for w in summary["buildable_wonders"]]
+
+
+ERA_RULE = {"from": tr("{era} desde el año {year}", "{era} from {year}"), "bc": tr("{year} a. C.", "{year} BC"),
+            "first": tr("antes, {era}", "before that, {era}")}
+
+
+def era_rule(lang: str) -> str:
+    """The eras by date (spain_unciv_wonders.ERA_FROM) as `lang` writes them, the first era last ("before that")."""
+    (_, first), *rest = wonders.ERA_FROM
+    name = lambda era: pick(tr(wonders.ERA_NAMES[era], era), lang)
+    year = lambda y: pick(ERA_RULE["bc"], lang).format(year=-y) if y < 0 else str(y)
+    parts = [pick(ERA_RULE["from"], lang).format(era=name(era), year=year(y)) for y, era in rest]
+    return ", ".join(parts) + "; " + pick(ERA_RULE["first"], lang).format(era=name(first))
+
+
+def wonder_fields(summary: dict, lang: str) -> dict:
+    """The buildable wonders' numbers and rules for the page and the README in `lang`, and their table as rows."""
+    return {"wonder_n": sum(not w["base"] for w in summary["buildable_wonders"]), "wonder_pct": wonders.HOME_BONUS_PCT,
+            "wonder_eras": era_rule(lang), "wonder_rows": wonder_rows(summary, lang)}
+
+
 def markdown_rows(rows: list[list[str]]) -> str:
     return "\n".join("| " + " | ".join(row) + " |" for row in rows)
 
 
-def html_rows(rows: list[list[str]]) -> str:
-    """Table rows: the first cell as text, the rest as numbers."""
-    return "".join("<tr>" + "".join(f"<td{' class=n' if k else ''}>{escape(c)}</td>" for k, c in enumerate(row))
-                   + "</tr>" for row in rows)
+def html_rows(rows: list[list[str]], text_cells: int = 1) -> str:
+    """Table rows: the first `text_cells` cells as text, the rest as numbers."""
+    return "".join("<tr>" + "".join(f"<td{' class=n' if k >= text_cells else ''}>{escape(c)}</td>"
+                                    for k, c in enumerate(row)) + "</tr>" for row in rows)
 
 
 def readme(country: Country, summary: dict) -> str:
@@ -442,8 +501,14 @@ def readme(country: Country, summary: dict) -> str:
         f["fire_rows"] = markdown_rows(f["fire_rows"])
         return {f"{k}_{lang}": v for k, v in f.items()}
 
+    def wonder_texts(lang: str) -> dict:
+        f = wonder_fields(summary, lang)
+        f["wonder_rows"] = markdown_rows(f["wonder_rows"])
+        return {f"{k}_{lang}": v for k, v in f.items()}
+
     return fill("unciv-readme.md", rows_es=rows("es"), rows_en=rows("en"), nations_es=nations("es"),
                 nations_en=nations("en"), **fires("es"), **fires("en"), page_en=PAGES["en"],
+                **wonder_texts("es"), **wonder_texts("en"),
                 wellbeing_es=wellbeing_list(summary, "es"), wellbeing_en=wellbeing_list(summary, "en"),
                 wellbeing_spain_es=pct(summary["wellbeing"]["spain"], 1, "es"),
                 wellbeing_spain_en=pct(summary["wellbeing"]["spain"], 1, "en"),
@@ -458,7 +523,7 @@ def page_html(country: Country, summary: dict, lang: str | None = None) -> str:
                    for r, n in s["resources"].items())
     fields = {k: escape(str(v)) for k, v in common_fields(country, s, lang).items()} | {
         "zip_href": MOD_ZIP, "zip_name": MOD_ZIP.rsplit("/", 1)[1], "map_href": MAP_FILE, "shot": SCREENSHOT[0],
-        "fire_shot": FIRE_SHOT[lang][0],
+        "fire_shot": FIRE_SHOT[lang][0], "wonder_shot": WONDER_SHOT[lang][0],
         "mod_name": escape(s["mod"]["name"]), "mod_repo": escape(s["mod"]["repo"]),
         "starts": escape(", ".join(x["city"] for x in s["starts"][1:])),
         "gap_km": f"{s['start_gap_tiles'] * s['tile_km']:g}", "fine_km": f"{country.hex_radius_km * math.sqrt(3):g}",
@@ -485,4 +550,7 @@ def page_html(country: Country, summary: dict, lang: str | None = None) -> str:
     rows, examples = fires.pop("fire_rows"), fires.pop("fire_examples")
     fields |= {k: escape(str(v)) for k, v in fires.items()} | {
         "fire_rows": html_rows(rows), "fire_examples": html_rows(examples)}
+    wonder = wonder_fields(s, lang)
+    wonder_table = wonder.pop("wonder_rows")
+    fields |= {k: escape(str(v)) for k, v in wonder.items()} | {"wonder_rows": html_rows(wonder_table, text_cells=6)}
     return fill(f"jugar.{lang}.html", **fields)

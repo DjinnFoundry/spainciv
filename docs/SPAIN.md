@@ -66,6 +66,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `oapn_parques` | OAPN (Red de Parques Nacionales), boundaries via its WFS | Public-sector information, reuse citing the source (Ley 37/2007) | National Park wonders, protected land |
 | `wikidata_es` | Wikidata SPARQL: World Heritage sites, cathedrals, museums, Bienes de Interés Cultural, castles (Q23413 and subclasses) and bullrings (Q1193438 and subclasses), without the demolished (P576) | CC0 | World Heritage and cathedral wonders; heritage, museums, castles and bullrings lenses (named in the tooltip) |
 | `wikidata_personajes` | Wikidata SPARQL: people (Q5) whose place of birth (P19) has Spain, or a historical polity of the peninsula, as its country; their occupations (P106), positions (P39), Nobel Prizes (P166), canonization status (P411), sitelinks, dates (P569, P570) and birthplace coordinates (P625, or those of the place it is in, P131) | CC0 | Great people lenses (people per hex, main category per hex) and the people in the search box: 19 categories with a fame threshold each (DECISIONS E58, F27); their dates of birth and death place them in time for the timeline of who was alive each year (E105) |
+| `wikidata_maravillas` | Wikidata SPARQL: the Tower of Hercules, the Aqueduct of Segovia, the Mosque-Cathedral of Córdoba, the Cathedral of Santiago de Compostela, El Escorial, the Sagrada Família, the Guggenheim Museum Bilbao and the Alhambra, with their labels and aliases in Spanish and English, inception (P571, value, precision and rank) and coordinates (P625) | CC0 | The Unciv mod's buildable wonders: names, date (which sets the era) and municipality (which sets the community with the home bonus) (E259, E260, F108) |
 | `aena_airports` | AENA traffic 2025 (XLSX) + OurAirports positions (public domain) | Aena legal notice; OurAirports public domain | Airports |
 | `puertos_estado` | Puertos del Estado: traffic 2025 by Port Authority (XLSX) + service areas (WFS, CC BY 4.0) | Puertos del Estado legal notice; WFS CC BY 4.0 | Ports |
 | `siiu_universidades` | SIIU (Ministerio de Ciencia, Innovación y Universidades): students by centre 2024-25 and centre municipalities (XLSX) | Reuse citing the Ministry | Great-university wonders |
@@ -297,12 +298,13 @@ the site is served or packaged, `pipeline/play.py` makes from it:
 - `unciv/Spainciv-Unciv.zip`: the mod, one folder `Spainciv Unciv/` with `jsons/ModOptions.json`,
   `jsons/TileResources.json` (its own resource, the Iberian pig), `jsons/Nations.json` (the 17 autonomous communities
   as civilizations, Ceuta and Melilla as city-states), `jsons/Events.json` and `jsons/GlobalUniques.json` (the fire
-  season, E95), `jsons/translations/Spanish.properties` (the Spanish of the nations and of the fire season, one file
+  season, E95), `jsons/Buildings.json` (the buildable Spanish wonders, E259),
+  `jsons/translations/Spanish.properties` (the Spanish of the nations, the fire season and the wonders, one file
   for every feature, written by `unciv.properties`: A32; English is the mod's own text), `maps/España` (the map, gzip
   + base64 as Unciv saves it, naming the mod in `mapParameters.mods` so choosing it turns the mod on, with each
   community's starting location at its capital), `Images/ResourceIcons/Cerdo ibérico.png`, `Images/NationPortraits/`
-  (each nation's flag on a disc) and `Images/NationIcons/` (the city-banner icon of each community; a city-state's
-  banner uses Unciv's own icon of its type), all in one atlas (`game.atlas`, `game.png`, `Atlases.json`, which
+  (each nation's flag on a disc), `Images/NationIcons/` (the city-banner icon of each community; a city-state's
+  banner uses Unciv's own icon of its type) and `Images/BuildingIcons/` (each wonder's silhouette), all in one atlas (`game.atlas`, `game.png`, `Atlases.json`, which
   Android needs), `preview.png`, a bilingual `README.md` and `LICENSE` (CC BY 4.0);
 - `unciv/espana`: the bare map for the game without mods, saved as `España` by the page's link: the same map without
   the pig, the communities or the fire season, which only exist with the mod; Spain starts in Madrid and "Any Civ"
@@ -315,6 +317,21 @@ of 2026), Castilla y León, has a second unique, "[+10]% growth [in all cities]"
 game convention (E110), and the page says both. The communities whose residents rate their life 7 to 10 more often
 than Spain's beyond the survey's margin (INE ECV 2025: Navarra, Illes Balears, Euskadi and Aragón) have one more,
 "[+1 Happiness] [in all cities]"; none loses anything for being below (E227).
+
+Seven Spanish monuments are World Wonders a city can build (`pipeline/build/spain_unciv_wonders.py`, source
+`wikidata_maravillas`): the Tower of Hercules, the Aqueduct of Segovia, the Mosque-Cathedral of Córdoba, the Cathedral
+of Santiago de Compostela, El Escorial, the Sagrada Família and the Guggenheim Museum Bilbao. Their names, dates and
+places come from Wikidata; the era comes from the date, and the cost, technology and effects are copied from a
+Civ V wonder of that era and of the same kind (the Great Lighthouse, the Hanging Gardens, the Great Mosque of Djenne, Notre
+Dame, the Forbidden Palace, Cristo Redentor, the Sydney Opera House), all game conventions that each Civilopedia page
+states. The community holding the monument builds it 20% faster, Unciv's own Alhambra included for Andalucía (E259,
+E260); the AVE and a second Alhambra are left out (E261). Checked in the same Unciv 5.0.1 jar with the mod installed
+from its URL: the combined ruleset validates with no warning; each wonder has its model's cost (185 to 1,250 at
+Standard speed) and its technology's era; inland cities are refused the coast-bound Tower of Hercules and Guggenheim
+while coastal ones (Barcelona, Vigo, València) are not; each home nation's capital gets +20% production on its own
+wonders and nothing on Petra; the Mosque-Cathedral adds 3 faith and 1 culture and a free Mosque; a 100-turn game on
+Quick speed with Galicia and seven AI communities runs without an error (Euskadi built the Aqueduct of Segovia); and
+the Civilopedia reads in each language (`docs/images/es-unciv-maravilla.jpg`, `docs/images/en-unciv-maravilla.jpg`).
 
 The page, the README, the resource names and the nations' texts in Spanish and English are templates in
 `pipeline/templates/` (A17, A28). The rules and the reasons are DECISIONS.md E51, E60–E62, E87, E88, E95, E110, E154,

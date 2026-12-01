@@ -114,8 +114,10 @@ lists the public data behind the map.
   (desktop and Android), with its real coast, relief, rivers and resources (wine where the wine denominations are,
   salt, marble and iron where the IGME lists workings) and a fire season: every 5 turns a great fire can break out on
   a civilization's land, more often in hills and mountains, with the odds per tile from the fires EFFIS mapped in
-  Spain; how many there are (one a season for all of Spain, against about 30 in EFFIS) is a game convention. How to
-  install it:
+  Spain; how many there are (one a season for all of Spain, against about 30 in EFFIS) is a game convention. Seven
+  Spanish monuments can be built as wonders: name, date and place from Wikidata, cost, technology and effects copied
+  from a Civilization V wonder of the same era
+  ([play.html#wonders](https://spainciv.djinnfoundry.com/play.html#wonders)). How to install it:
   [spainciv.djinnfoundry.com/play.html](https://spainciv.djinnfoundry.com/play.html).
 - **Guess the hex**: a daily game on the map. Six clues from the map's data describe one 10 km hex; click where you
   think it is, with six tries, distance and direction after each, and a spoiler-free result to share as text or as an
@@ -187,6 +189,10 @@ mismo mapa se juega en Unciv, la versión libre de Civilization V:
 [spainciv.djinnfoundry.com/jugar.html](https://spainciv.djinnfoundry.com/jugar.html). Cada día hay un juego en el
 propio mapa, «Adivina el hexágono», con un álbum de provincias que se llena con cada acierto, dos modos más difíciles
 que se desbloquean ganando («Sin relieve» y «Una pista») y el resultado para compartir en texto o en imagen:
+[spainciv.djinnfoundry.com/jugar.html](https://spainciv.djinnfoundry.com/jugar.html), con siete monumentos de España
+que se pueden construir como maravillas
+([jugar.html#wonders](https://spainciv.djinnfoundry.com/jugar.html#wonders)). Cada día hay un juego en el
+propio mapa, «Adivina el hexágono», con un álbum de provincias que se llena con cada acierto:
 [spainciv.djinnfoundry.com/#juego](https://spainciv.djinnfoundry.com/#juego).
 En el menú Mapa, «Por descubrir» cubre de niebla la España que aún no has explorado. Las lentes Hospital y
 Urgencias dan los minutos en coche desde cada municipio hasta el hospital público y las urgencias más cercanas.
