@@ -75,12 +75,12 @@ export function sizeClass(v, domain) {
   return Math.max(0, Math.min(3, k));
 }
 
-/** Tonnes as their size reads best: "< 1 kg" (lessThanKg), "218 kg", "16,3 t", "8,24 kt", "2,52 Mt"; three
+/** Tonnes as their size reads best: "< 1 g" (lessThanG), "100 g", "218 kg", "16,3 t", "8,24 kt", "2,52 Mt"; three
  *  significant figures, never "0". */
-export function amountText(tonnes, lessThanKg) {
+export function amountText(tonnes, lessThanG) {
   const x = +tonnes.toPrecision(3); // rounded first, so 0,9996 t reads "1 t", not "1000 kg"
-  if (x < 0.001) return lessThanKg;
-  const [v, unit] = x < 1 ? [x * 1000, "kg"] : x < 1e3 ? [x, "t"] : x < 1e6 ? [x / 1e3, "kt"] : [x / 1e6, "Mt"];
+  if (x < 1e-6) return lessThanG;
+  const [v, unit] = x < 0.001 ? [x * 1e6, "g"] : x < 1 ? [x * 1000, "kg"] : x < 1e3 ? [x, "t"] : x < 1e6 ? [x / 1e3, "kt"] : [x / 1e6, "Mt"];
   const r = +v.toPrecision(3);
   return `${trimmed(r, r >= 100 ? 0 : r >= 10 ? 1 : 2)} ${unit}`;
 }

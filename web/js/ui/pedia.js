@@ -13,8 +13,15 @@ const inkOn = (hex) => {
   try { return /^#[0-9a-f]{6}$/i.test(hex || "") && luminance(parseHex(hex)) > 0.4 ? "#1c1710" : "#f8f0d8"; } catch { return "#f8f0d8"; }
 };
 const CATEGORY = { energy: "core.pedia.cat.energy", mineral: "core.pedia.cat.mineral", agri: "core.pedia.cat.agri" };
-// A lens's scale ends: as numbers, or as the times of day / durations a time lens holds.
-const bound = (l, v) => (isTimeLens(l) ? formatLensValue(l, v) : localeNum(v));
+// A lens's scale ends: as numbers, or as the times of day / durations a time lens holds, or in a lens's own units.
+const bound = (l, v) => (isTimeLens(l) || l.format_value ? formatLensValue(l, v) : localeNum(v));
+// A lens's scale line. A lens an extension fills when its file loads has no domain until then: only its kind.
+const scaleLine = (l) => {
+  if (l.scale_text) return esc(l.scale_text);
+  const scale = esc(l.scale === "log" ? t("core.pedia.scale.log") : l.scale === "linear" ? t("core.pedia.scale.linear") : l.scale);
+  if (!l.domain) return t("core.pedia.lenses.scaleOnly", { scale });
+  return t("core.pedia.lenses.scale", { scale, from: bound(l, l.domain[0]), to: bound(l, l.domain[1]), unit: esc(l.unit) });
+};
 const PAGE_LABEL = { "About this map": "core.pedia.about", Yields: "core.pedia.yields", Terrain: "core.pedia.terrain", Lenses: "core.lens.lenses",
   Resources: "core.pedia.resources", Sources: "core.pedia.sources" };
 
@@ -73,7 +80,7 @@ export function initPedia(data) {
           <div class="lens-entry"><div class="le-ic">${glyph(l, 26)}</div><div>
           <h4>${esc(l.name)}</h4><p>${esc(l.description)}<br>
           <i class="le-ramp" style="background:linear-gradient(90deg, ${(l.ramp || []).map(esc).join(",")})"></i>
-          <span class="muted">${l.scale_text ? esc(l.scale_text) : t("core.pedia.lenses.scale", { scale: esc(l.scale === "log" ? t("core.pedia.scale.log") : l.scale === "linear" ? t("core.pedia.scale.linear") : l.scale), from: bound(l, l.domain[0]), to: bound(l, l.domain[1]), unit: esc(l.unit) })}${
+          <span class="muted">${scaleLine(l)}${
             l.higher_is === "good" ? t("core.pedia.lenses.better") : l.higher_is === "bad" ? t("core.pedia.lenses.worse") : ""}${l.source ? " · " + esc(srcName(l.source)) : ""}</span></p></div></div>`).join("")}`;
       }).join("")}`,
     Resources: () => {

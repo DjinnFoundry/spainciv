@@ -59,9 +59,10 @@ class RulesTest(unittest.TestCase):
         self.assertEqual(got[2], ["1", "3", "5"])
 
     def test_amount_text_and_size(self):
-        got = run("""out([[0.0000001, 0.0002, 0.218, 0.9996, 16.3, 999.6, 8240, 2520000, 77521188.4].map((v) => F.amountText(v, '< 1 kg')),
+        got = run("""out([[0.0000001, 0.0000009996, 0.0001, 0.0002, 0.218, 0.9996, 16.3, 999.6, 8240, 2520000, 77521188.4].map((v) => F.amountText(v, '< 1 g')),
                          [0.5, 1, 31, 32, 1000, 31623, 1e6, 1e9].map((v) => F.sizeClass(v, [1, 1e6]))]);""")
-        self.assertEqual(got[0], ["< 1 kg", "< 1 kg", "218 kg", "1 t", "16.3 t", "1 kt", "8.24 kt", "2.52 Mt", "77.5 Mt"])
+        self.assertEqual(got[0], ["< 1 g", "1 g", "100 g", "200 g", "218 kg", "1 t", "16.3 t", "1 kt", "8.24 kt", "2.52 Mt",
+                                  "77.5 Mt"])
         self.assertEqual(got[1], [0, 0, 0, 1, 2, 3, 3, 3])
 
     @unittest.skipUnless(FILE.exists(), "chimeneas.json not built")
@@ -110,6 +111,7 @@ class PanelTest(unittest.TestCase):
                    sum: els.get('[data-sum]')?.textContent ?? null, shares: els.get('[data-shares]')?.innerHTML ?? null,
                    top: els.get('[data-top]')?.innerHTML ?? null, rules: els.get('[data-rules]')?.textContent ?? null,
                    layer: !!app.layers.get('chimneys'),
+                   chips: [...(app.dockEl?.innerHTML ?? '').matchAll(/class="wk-btn" data-s="[^"]*" aria-pressed="false"\s+title="[^"]*">([^<]*)</g)].map((m) => m[1]),
                    after: order.slice(order.indexOf('aire_o3'), order.indexOf('aire_o3') + 7),
                    res: typeof res === 'undefined' ? null : res }});
         """, PRELUDE + SPAIN)
@@ -126,19 +128,36 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(got["painted"], len({f["cell"] for f in doc["facilities"] if "co2" in f["r"]}))
         self.assertEqual(got["domain"], doc["pollutants"]["co2"]["domain"])
         n = doc["pollutants"]["co2"]["facilities"]
-        self.assertRegex(got["sum"], rf"^Dióxido de carbono declarado al PRTR en 2024: 77,5 Mt, de {n} complejos\. "
-                                     r"\d+ de ellos no están en el mapa \([\d,]+ kt\): su posición no se pudo situar\.$")
+        self.assertRegex(got["sum"], rf"^Dióxido de carbono: 77,5 Mt en 2024, según lo que declararon al PRTR {n} complejos\. "
+                                     r"\d+ de ellos no están en el mapa \([\d,]+ (kt|Mt)\): no tienen una posición publicada que se "
+                                     r"pueda usar\.$")
         self.assertEqual(got["top"].count("<li>"), 10)
         self.assertEqual(got["shares"].count("<li>"), 9)
         self.assertIn("Esto es lo que sale, no lo que se respira", got["rules"])
         self.assertIn("Desde 2017 se publican todas las cantidades declaradas mayores que cero", got["rules"])
         self.assertTrue(got["layer"])
 
+    def test_the_summary_agrees_in_both_languages(self):
+        for p, name in (("nox", "Óxidos de nitrógeno (como NO₂)"), ("pm10", "Partículas PM10")):
+            n = self.doc["pollutants"][p]["facilities"]
+            with self.subTest(p=p):
+                got = self.open(f"#lens=chimeneas_{p}")["sum"]
+                # no participle that would have to agree with the pollutant's name
+                self.assertTrue(got.startswith(f"{name}: "), got)
+                self.assertIn(f" en 2024, según lo que declararon al PRTR {n} complejos.", got)
+                self.assertNotIn("declarado", got)
+        got = self.open("#lens=chimeneas_co2", lang="en")["sum"]
+        n = self.doc["pollutants"]["co2"]["facilities"]
+        self.assertIn(f"from {n:,} complexes.", got)  # with the English thousands separator
+
     def test_a_sector_in_the_link(self):
         got = self.open("#lens=chimeneas_co2&sector=1")
         n = sum(1 for f in self.doc["facilities"] + self.doc["unplaced"] if f["sector"] == "1" and "co2" in f["r"])
         self.assertEqual((got["mode"], got["lens"], got["sector"]), ("chimeneas", "chimeneas_co2", "1"))
-        self.assertIn(f", de {n} complejos.", got["sum"])
+        self.assertIn(f", según lo que declararon al PRTR {n} complejos.", got["sum"])
+        chips = got["chips"]
+        self.assertEqual(chips, ["Todos", "Energía", "Metales", "Minerales", "Química", "Residuos", "Papel", "Granjas",
+                                 "Alimentación", "Otras"])
         self.assertEqual(got["painted"], len({f["cell"] for f in self.doc["facilities"] if f["sector"] == "1" and "co2" in f["r"]}))
         got = self.open("#sector=7")  # the sector alone opens the panel on CO2
         self.assertEqual((got["mode"], got["lens"], got["sector"]), ("chimeneas", "chimeneas_co2", "7"))
@@ -180,6 +199,31 @@ class PanelTest(unittest.TestCase):
         self.assertGreater(got["z"], 68)
         self.assertEqual(got["hit"], first["code"])
 
+    def test_the_almanac_lists_every_lens_before_any_file_loads(self):
+        # the six lenses (and migration's) have no domain until their file loads: the Almanac gives the kind of scale
+        got = run_panel("""
+            setCountry({ country: { ...world.country, lang: 'es', locale: 'es-ES', data: ['aire', 'chimeneas', 'migration'] } }, null);
+            const app = spainApp('');
+            Object.assign(app, { requestDraw() {}, cam: { scale: 1 }, registerOverlay() {}, hitCity: () => null,
+              addLens(l, { after } = {}) { // as main.js: into the lens file the Almanac lists
+                const k = lensFile.lenses.findIndex((x) => x.id === after);
+                lensFile.lenses.splice(k >= 0 ? k + 1 : lensFile.lenses.length, 0, l);
+                app.lensById.set(l.id, l);
+              } });
+            for (const ext of ['aire', 'chimeneas', 'migration']) (await import(`./web/js/ext/${ext}/index.js`)).install(app);
+            const els = { pedia: fakeEl(), 'pedia-nav': fakeEl(), 'pedia-body': fakeEl() };
+            Object.assign(globalThis.document, { getElementById: (id) => els[id] ?? null, activeElement: null });
+            const { initPedia } = await import('./web/js/ui/pedia.js');
+            const pedia = initPedia({ world, nation: file('nation'), lenses: lensFile, sources: file('sources'), w });
+            pedia.open('Lenses');
+            const html = els['pedia-body'].innerHTML;
+            out({ nulls: lensFile.lenses.filter((l) => !l.domain).length, entries: (html.match(/class="lens-entry"/g) || []).length, lenses: lensFile.lenses.length,
+                  co2: /CO₂ de chimeneas<\/h4>[\s\S]*?<span class="muted">([^<·]*)/.exec(html)?.[1].trim() ?? null });
+        """, PRELUDE + SPAIN)
+        self.assertEqual(got["entries"], got["lenses"])
+        self.assertGreater(got["nulls"], 6)  # the six chimney lenses and the migration ones
+        self.assertEqual(got["co2"], "Escala: logarítmica")
+
     def test_no_install_without_the_file(self):
         got = self.open("#lens=chimeneas_co2", data=("aire",))
         self.assertIsNone(got["lens"])
@@ -198,7 +242,11 @@ class PanelTest(unittest.TestCase):
             const empty = w.raw.owner.findIndex((o, i) => o >= 0 && L.values[i] == null);
             const res = {{ crowded: L.tip({crowded}), empty: L.tip(empty), none: L.null_label, tiny: layer.tooltip(tiny),
                           value: formatLensValue(L, L.values[{crowded}]), ticks: [0, 0.5, 1].map((t, k) => formatLensTick(L, t, k * 2)),
-                          note: L.note, n: {cells[crowded]} }};
+                          note: L.note, n: {cells[crowded]},
+                          pm10Ticks: [0, 0.5, 1].map((t, k) => formatLensTick(app.lensById.get('chimeneas_pm10'), t, k * 2)),
+                          repaired: /<span class="muted">([^<]*)<\/span>$/.exec(layer.tooltip(fac.find((f) => f.repaired)))?.[1] ?? null }};
+            app.keys.get('sector').set('7');
+            res.noneSector = L.null_label;
         """)["res"]
 
     def test_tooltips_in_spanish(self):
@@ -210,10 +258,13 @@ class PanelTest(unittest.TestCase):
         self.assertTrue(got["crowded"][4].endswith(got["value"]))
         self.assertEqual(got["empty"], [])
         self.assertEqual(got["none"], "Ningún complejo declaró este contaminante aquí")
-        self.assertIn("&lt; 1 kg", got["tiny"])  # escaped in the tooltip's HTML
+        self.assertEqual(got["noneSector"], "Ningún complejo de este sector declaró este contaminante aquí")
+        self.assertRegex(got["tiny"], r"(&lt; 1 g|\d g)")  # under 1 kg: in grams, escaped in the tooltip's HTML
         self.assertRegex(got["tiny"], r"[MCE] · (medida|calculada|estimada)")
         self.assertIn("declarado para 2024", got["tiny"])
         self.assertEqual(got["ticks"], ["≤ 1 t", "1 kt", "≥ 1 Mt"])
+        self.assertEqual(got["pm10Ticks"], ["≤ 100 g", "100 kg", "≥ 100 t"])  # never "≤ < 1 kg"
+        self.assertEqual(got["repaired"], "Posición publicada por PRTR-España, con el signo de la longitud corregido")
         self.assertIn("Un hexágono sin chimenea declarada no está libre de emisiones.", got["note"])
 
     def test_tooltips_in_english(self):
@@ -221,6 +272,7 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(got["crowded"][3], f"and {got['n'] - 3} more complexes")
         self.assertTrue(got["crowded"][4].startswith(f"Hex total, {got['n']} complexes: "))
         self.assertEqual(got["none"], "No complex declared this pollutant here")
+        self.assertEqual(got["noneSector"], "No complex of this sector declared this pollutant here")
         self.assertRegex(got["tiny"], r"[MCE] · (measured|calculated|estimated)")
         self.assertIn("A hex with no declared chimney is not emission-free.", got["note"])
 
