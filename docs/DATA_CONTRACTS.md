@@ -269,7 +269,9 @@ lenses, `cultivos_comarcas`, `regadio_comarcas`, `ganaderia_comarcas` and `ganad
 agricultural comarca; the hospital and urgent care lenses, `hospital_destinos` and `urgencias_destinos`; the renewable capacity lens,
 `centrales_renovables`). A lens that lists the same places per hex as another lens says `"labels_from": "<lens id>"` and
 carries only its own `names`, in that lens's order; the map copies the other lens's `labels` when it loads (Spain's
-`crime_type` from `crime`). `null_label` (optional) is what the tooltip says for a null value instead of "No data"
+`crime_type` from `crime`). A lens with one line per province says `"labels_by": "state"` instead of `labels`: `names`
+follows world.json's `states` and the map gives each land hex its province's line when it loads (Spain's surname
+lenses). `null_label` (optional) is what the tooltip says for a null value instead of "No data"
 (Spain's main-category lens: "Nadie", nobody born there); `no_data` (optional, a list of cells) are the hexes whose null
 still reads "No data" (Spain's crops lens: Ceuta and Melilla, a statistical secret, are not "Casi sin cultivos").
 `hide_empty` (optional, categorical lenses) leaves out of the legend the categories no
@@ -515,6 +517,26 @@ A community is `above` or `below` when its microdata share differs from the rest
 `Z` × √(se_c² + se_rest²) (`Z` = 1.96), else `same`. `check(web_dir)` fails a missing lens or `survey` block, a hex whose
 value is not its community's verdict (or not null where the community is not coloured) and a coloured community with
 a margin over `MAX_MARGIN`; a NOTE when lenses.json is missing and when `latest_published` is newer than `year`.
+
+**Spain's surname lenses** (group `people`; `pipeline/build/spain_apellidos.py`, DECISIONS A98, E287-E289). Each hex
+carries its province's figure from INE's 50 most frequent first surnames of the province's residents (`ine_apellidos`,
+1 January 2025); null off Spanish land. All three: `source` `ine_apellidos`, `icon` `l-surname`, `higher_is` `neutral`,
+`touch_details`, the same `note` (first surname only, residents, INE's capitals without accents, province figures).
+`apellido_frecuente` and `apellidos_diez` carry `labels_by: "state"`: `names` has one line per province, in the order
+of world.json's `states`, and the map gives each hex its province's line (`main.js`, next to `labels_from`; no
+per-hex `labels` in the file). The panel `web/js/ext/apellidos` opens with any of them.
+
+| id | format | unit | notes |
+|---|---|---|---|
+| `apellido_frecuente` | `category` | the province's most frequent first surname | one category per surname that leads a province (`id` its lower case, `name` as INE writes it), by provinces led then name, GARCIA first in the quietest colour; `hide_empty`; `names` = «Teruel: GARCIA 18,4 ‰, PEREZ 18,0 ‰, MARTINEZ 14,7 ‰ · el más característico, ALQUEZAR (2,6 ‰, 107 veces su peso en España)»; `distinctive` = the most characteristic surname of each line of `names` (the daily game's clue 5) |
+| `apellidos_diez` | `pct`, `decimals` 1, `unit_in_value` | of residents with one of the province's ten most frequent first surnames | Σ of the ten's ‰ ÷ 1000; `national` = the same over Spain's ten (`spain.top10_share`, 0.1727), `national_basis` `source`; percentile domain |
+| `apellido` | `float`, `decimals` 1, `log` | ‰ of residents | the ‰ of `surname` (GARCIA in the file) where it is among the province's 50, else null (`null_label` «Fuera de sus 50 más frecuentes»); fixed `domain` [1.4, 92] and `scale_text`; `national` = Spain's ‰ of `surname` (first-surname count ÷ residents); `heading` names the surname; the panel replaces `values`, `heading`, `national` and `surname` |
+
+`check(web_dir)` fails a missing lens, a hex whose value is not its province's, categories that are not the provinces'
+leaders, `distinctive` and `names` not one per province, a province without 50 rows in descending order or with a ‰
+outside the fixed domain, provinces whose residents do not add up to Spain's (±0.01 %), an `apellidos_diez` national
+figure that is not Spain's ten, and an `apellidos_espana.json` under 86,000 rows or not starting with GARCIA; a NOTE
+without the files.
 
 Its interim file, `ine_ecv_bienestar.json`:
 
@@ -1602,6 +1624,28 @@ ISCIII) and `ine_padron`. Loaded by the COVID-19 lenses (`web/js/ext/covid`) the
 * `check` fails unless there are 182 Mondays a week apart, the 52 provinces, cases null exactly after `cases_until`
   and every measure's sum equal to the interim totals minus the days dropped outside the complete weeks; a missing
   file is a NOTE.
+### apellidos.json (lazy, Spain)
+
+`pipeline/build/spain_apellidos.py`; read by the surnames panel (`web/js/ext/apellidos`) when it opens:
+`{"vintage": Text, "source": "ine_apellidos", "date": "2025-01-01", "population": 49128297, "spain": {"top10_share":
+0.1727, "top": [[surname, count, ‰] × 100]}, "provinces": {"01": {"name": "Araba/Álava", "population": 341961, "top":
+[[surname, count, ‰] × 50], "top10_share", "characteristic": {"name", "permille", "ratio"}}, …}}` (52 provinces, about
+66 kB). ‰ are of the province's residents (Spain's for `spain.top`), to 2 decimals; a province's `population` is count ÷
+‰ of its first row. `characteristic` is the surname of the 50 with the highest ratio of its province ‰ to its Spain ‰
+(first-surname count ÷ `population` of Spain), `ratio` to 1 decimal. Names as INE writes them (capitals, no accents);
+province names from `provinces.py`. The overlay holds the vintage only.
+
+### apellidos_espana.json (lazy, Spain)
+
+Same builder; read by the panel the first time its search field gets focus or a surname is chosen: `{"vintage": Text,
+"source": "ine_apellidos", "population": 49128297, "rows": [[surname, first, second | null, both | null]]}`, every
+surname borne as first surname by 20 people or more (86,512), in INE's order (by first-surname count); null where INE
+writes `..`. About 2.1 MB, 0.6 MB with gzip.
+
+The interim `ine_apellidos.json` (`pipeline/sources/es/ine_apellidos.py`): `{"date", "population", "provinces": {code:
+{"population", "top": [[surname, count, ‰]]}}, "spain_top": [[surname, count, ‰]], "all": [[surname, first, second,
+both]]}`, ‰ at INE's full precision.
+
 ### avisos.json (lazy, Spain)
 
 `pipeline/build/spain_avisos.py`; read by the warnings lens (`web/js/ext/avisos`) the first time it opens:

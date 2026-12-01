@@ -23,6 +23,7 @@ BASIS = {
     "participacion": "source", "fragmentacion": "source",
     "irrigable": "source",  # the Censo Agrario's national row
     "livestock": "source",  # all the census's UGT ÷ the area of the comarcas with figures
+    "apellidos_diez": "source", "apellido": "source",  # Spain's ten surnames, and GARCIA's ‰ of Spain (INE's national rows)
     "wind_speed": "hexes", "solar_ghi": "hexes",
     **dict.fromkeys(("forest", "farmland", "developed", "lynx", "bear", "wolf", "imperial_eagle", "bearded_vulture"),
                     "hexes"),
