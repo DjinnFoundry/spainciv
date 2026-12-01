@@ -19,7 +19,7 @@ export class Minimap {
     this.base.width = canvas.width;
     this.base.height = canvas.height;
     this.shown = this.base; // the thumbnail drawn under the view box: base, or base + cover
-    this.covers = new Map(); // id -> cover(ctx), drawn in the order they were first set
+    this.covers = new Map(); // id -> {draw: cover(ctx), z}, drawn from low z to high
 
     let dragging = false;
     const jump = (e) => {
@@ -46,9 +46,9 @@ export class Minimap {
   }
 
   /** Lay cover(ctx) over the colours, ctx in world km, under the name `id` (null removes it); call again when the
-   *  cover changed. */
-  setCover(cover, id = "default") {
-    if (cover) this.covers.set(id, cover);
+   *  cover changed. Covers stack by `z`, low first, whatever order they were set in. */
+  setCover(cover, id = "default", z = 0) {
+    if (cover) this.covers.set(id, { draw: cover, z });
     else this.covers.delete(id);
     this.compose();
   }
@@ -64,9 +64,9 @@ export class Minimap {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.drawImage(this.base, 0, 0);
       const k = this.k * this.dpr;
-      for (const cover of this.covers.values()) {
+      for (const { draw } of [...this.covers.values()].sort((a, b) => a.z - b.z)) {
         ctx.setTransform(k, 0, 0, k, 0, 0);
-        cover(ctx);
+        draw(ctx);
       }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
     } else this.shown = this.base;

@@ -1,12 +1,12 @@
 // The day's result as a 1200 × 630 card for «Descargar imagen»: the puzzle number, the mode, the best distance in a
-// large hexagon, a hexagon per guess in its square's colour, the points, tries and clues, what each colour means and
-// the site. It takes no hex and draws no map, so the picture cannot give today's answer away to anyone yet to play
+// large hexagon, a hexagon per guess in its square's colour, the points, tries and clues, what each colour means (and
+// that those distances are a rule of the game) and the site. It takes no hex and draws no map, so the picture cannot give today's answer away to anyone yet to play
 // (DECISIONS E246).
 import { SANS, SERIF, fit } from "../../app/share.js";
 import { int } from "../../format.js";
 import { t } from "../../i18n.js";
-import { BANDS, CLUES, MAX_GUESSES, SQUARES, SQUARE_COLOR, score, square } from "./puzzle.js";
-import { CARD_H, CARD_W, GOLD, cardSite, frameCard, hexagon, newCard } from "./card.js";
+import { BANDS, CLUES, LOST, MAX_GUESSES, SQUARES, SQUARE_COLOR, score, square } from "./puzzle.js";
+import { CARD_H, CARD_W, DIM_GOLD, GOLD, cardSite, frameCard, hexagon, newCard } from "./card.js";
 
 const INK = "#14100a";
 const EMPTY = "rgba(201,164,92,.45)"; // a try not used
@@ -19,7 +19,7 @@ export function resultCard({ day, kms, won, clues, mode = "normal" }) {
   // The best distance in a large gold hexagon, left.
   const hx = 300, hy = CARD_H / 2, hr = 200;
   hexagon(ctx, hx, hy, hr);
-  ctx.fillStyle = "#c9a45c";
+  ctx.fillStyle = DIM_GOLD;
   ctx.fill();
   ctx.lineWidth = 6;
   ctx.strokeStyle = GOLD;
@@ -28,7 +28,7 @@ export function resultCard({ day, kms, won, clues, mode = "normal" }) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.font = `bold ${won ? 78 : 140}px ${SERIF}`;
-  ctx.fillText(fit(ctx, won ? t("game.km", { n: int(best) }) : t("game.card.lost"), 1.5 * hr), hx, hy);
+  ctx.fillText(fit(ctx, won ? t("game.km", { n: int(best) }) : LOST, 1.5 * hr), hx, hy);
 
   // The title, the number and the mode, right.
   const x = 580, right = CARD_W - 48, width = right - x;
@@ -39,9 +39,9 @@ export function resultCard({ day, kms, won, clues, mode = "normal" }) {
   ctx.fillText(fit(ctx, t("game.title"), width), x, 110);
   ctx.fillStyle = GOLD;
   ctx.font = `44px ${SERIF}`;
-  const number = t("game.card.day", { n: day });
+  const number = t("game.day", { n: day });
   ctx.fillText(fit(ctx, mode === "normal" ? number : `${number} · ${t(`game.mode.${mode}`)}`, width), x, 166);
-  ctx.fillStyle = "#c9a45c";
+  ctx.fillStyle = DIM_GOLD;
   ctx.fillRect(x, 190, width, 2);
 
   // A hexagon per try: the guess's square colour, or an outline for a try not used.
@@ -76,6 +76,9 @@ export function resultCard({ day, kms, won, clues, mode = "normal" }) {
     ctx.fillStyle = "#d8cba8";
     ctx.fillText(fit(ctx, labels[k], col - 34), cx + 28, 437);
   });
+  ctx.fillStyle = "#b9ab88";
+  ctx.font = `italic 17px ${SANS}`;
+  ctx.fillText(fit(ctx, t("game.card.rule"), width), x, 472); // the bands are a game convention, also off the site
 
   ctx.textBaseline = "alphabetic";
   cardSite(ctx, x, CARD_H - 60, width);

@@ -5,6 +5,7 @@ import { SERIF, fit, siteLabel } from "../../app/share.js";
 export const CARD_W = 1200;
 export const CARD_H = 630;
 export const GOLD = "#ecd08e";
+export const DIM_GOLD = "#c9a45c";
 
 /** A blank card: {cv, ctx}, painted with the background. */
 export function newCard() {
@@ -22,7 +23,7 @@ export function newCard() {
 
 /** The site's address at (x, y), at most `maxW` wide. */
 export function cardSite(ctx, x, y, maxW) {
-  ctx.fillStyle = "#c9a45c";
+  ctx.fillStyle = DIM_GOLD;
   ctx.font = `bold 20px ${SERIF}`;
   ctx.fillText(fit(ctx, siteLabel(), maxW), x, y);
 }

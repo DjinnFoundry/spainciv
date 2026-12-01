@@ -8,7 +8,7 @@ import { esc, int } from "../../format.js";
 import { lang, t } from "../../i18n.js";
 import { LONG_WAIT_DAYS, completionDay, provincesOf } from "./album.js";
 import { MIN_FIRST } from "./puzzle.js";
-import { CARD_H, CARD_W, GOLD, cardSite, frameCard, newCard } from "./card.js";
+import { CARD_H, CARD_W, DIM_GOLD, GOLD, cardSite, frameCard, newCard } from "./card.js";
 
 const SEA = "#0d2a47";
 const NEUTRAL = "rgb(78,74,62)"; // a province not collected yet
@@ -230,7 +230,7 @@ export function albumCard(view, w) {
   ctx.fillStyle = GOLD;
   ctx.font = `36px ${SERIF}`;
   ctx.fillText(fit(ctx, t("game.album.cardTitle"), right - x), x, 168);
-  ctx.fillStyle = "#c9a45c";
+  ctx.fillStyle = DIM_GOLD;
   ctx.fillRect(x, 192, right - x, 2);
   ctx.fillStyle = "#f3e6c4";
   ctx.font = `bold 92px ${SERIF}`;

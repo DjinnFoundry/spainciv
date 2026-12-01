@@ -25,6 +25,7 @@ const MODE = "game";
 const TABS = ["today", "album"];
 const HASH_KEY = "juego";
 const ANSWER_SCALE = 2.4; // css px per km when the answer flies into view (a hex about 14 px across)
+const FLAT_COVER_Z = -1; // the flat land under «Por descubrir»'s fog on the minimap (z 0), as the fog overlay is on the map
 const FONT = '-apple-system, "Segoe UI", system-ui, sans-serif';
 const ICON = `<svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2 20.7 7v10L12 22l-8.7-5V7z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.9-1.2 1.8v.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="currentColor"/></svg>`;
 
@@ -80,6 +81,7 @@ export function install(app) {
   let gameData = null; // a promise of P.gameData(), made the first time the game opens
   let data = null; // what it resolved to
   let tab = "today"; // the dock's tab: "today" (the game) or "album"; every opening starts on "today"
+  let modesOpen = false; // the mode chooser unfolded; kept across re-renders, every opening starts folded
   let dock = null, mark = null, offOverlay = null, token = 0;
   const now = () => P.standing({ grid: w.grid, proj, cell: game.cell, guesses: game.guesses, clues: game.clues });
 
@@ -129,12 +131,14 @@ export function install(app) {
   const flatOn = () => app.mode === MODE && game?.mode === "flat" && !now().over && !app.state.lens;
   app.registerStaticLayer(flatLayer(flatOn));
   const cover = flatCover(w, flatOn);
-  const minimapFlat = () => app.minimap?.setCover(cover, "game"); // recomposed when flatOn() may have changed
+  // Only a «Sin relieve» game lays the cover; called again when flatOn() may have changed, so the minimap recomposes.
+  const minimapFlat = () => app.minimap?.setCover(game?.mode === "flat" ? cover : null, "game", FLAT_COVER_Z);
 
   // --- the mode -------------------------------------------------------------------------------------------------
   app.registerMode(MODE, {
     enter() {
       tab = "today";
+      modesOpen = false;
       app.clearSelection();
       dock = app.ui.dock("left", { width: 360, label: t("game.title") });
       dock.classList.add("game-dock");
@@ -301,7 +305,9 @@ export function install(app) {
     if (tab === "album" && albumOn) return renderAlbumTab();
     const s = now();
     const shown = s.over ? P.CLUES.length : game.clues;
-    const clues = game.list.map((c, k) => {
+    // «Una pista» lists clue 1 alone while the game is on: the others never open in it.
+    const list = s.over || game.mode !== "one" ? game.list : game.list.slice(0, 1);
+    const clues = list.map((c, k) => {
       const n = `<span class="gm-n">${esc(t("game.clue", { n: k + 1 }))}</span>`;
       return k < shown ? `
       <li class="gm-clue" data-clue="${k}"><h3>${n} ${esc(c.title)}</h3>
@@ -316,7 +322,7 @@ export function install(app) {
     }).join("");
     dock.innerHTML = head() + panel(`
       ${modes(s)}
-      ${game.guesses.length ? "" : `<p class="gm-rules muted">${esc(t("game.rules", { max: P.MAX_GUESSES }))}</p>`}
+      ${game.guesses.length ? "" : `<p class="gm-rules muted">${esc(t(game.mode === "one" ? "game.rules.one" : "game.rules", { max: P.MAX_GUESSES }))}</p>`}
       ${s.over ? end(s) : ""}
       ${guesses ? `<h3 class="gm-sub">${esc(t("game.guesses"))} <span class="muted">${game.guesses.length}/${P.MAX_GUESSES}</span></h3><ol class="gm-guesses">${guesses}</ol>` : ""}
       ${s.over ? "" : `<div class="gm-actions">
@@ -328,10 +334,12 @@ export function install(app) {
     if (more) more.onclick = moreClue;
     const pick = dock.querySelector(".gm-modes");
     if (pick) pick.onchange = (e) => chooseMode(e.target.value);
+    const fold = dock.querySelector(".gm-modes-box");
+    if (fold) fold.ontoggle = () => (modesOpen = fold.open);
     const copy = dock.querySelector(".gm-copy");
     if (copy) copy.onclick = async () => app.ui.toast(t((await copyText(text(s))) ? "game.copied" : "game.copyFailed"));
     const image = dock.querySelector(".gm-image");
-    if (image) image.onclick = () => downloadCard(() => resultCard({ day: game.day, kms: s.kms, won: s.won, clues: s.clues, mode: game.mode }),
+    if (image) image.onclick = () => downloadCard(image, () => resultCard({ day: game.day, kms: s.kms, won: s.won, clues: s.clues, mode: game.mode }),
       t("game.imageName", { product: country().product, n: game.day }));
     const native = dock.querySelector(".gm-native");
     if (native) native.onclick = () => navigator.share({ text: text(s) }).catch(() => {});
@@ -339,23 +347,31 @@ export function install(app) {
     if (open) open.onclick = () => showTab("album");
   }
 
-  // The mode chooser before the first guess (locked modes say how many wins they need), then the mode as a badge.
+  // Before the first guess: once a mode besides Normal is unlocked, the mode chooser folded under a line naming today's
+  // mode (locked modes say how many wins they need); before that, one line naming the next mode. Either way clue 1
+  // stays in view on a phone. After the first guess, the mode as a badge.
   function modes(s) {
     const name = (id) => t(`game.mode.${id}`);
     if (!M.canChoose(game, s.over)) {
       return game.mode === "normal" ? "" : `<p class="gm-mode-badge">${esc(t("game.mode.badge", { mode: name(game.mode) }))}</p>`;
     }
-    const storageOk = canStore(), st = saved.stats, open = storageOk ? M.unlocked(st) : ["normal"];
+    const note = (text) => `<p class="gm-mode-note muted">${esc(text)}</p>`;
+    if (!canStore()) return note(t("game.mode.noStorage"));
+    const st = saved.stats, open = M.unlocked(st);
+    if (open.length === 1) {
+      const next = M.MODES.find((m) => !open.includes(m.id));
+      return note(t("game.mode.next", { mode: name(next.id), wins: next.wins, n: M.winsLeft(next, st) }));
+    }
     const option = ({ id, wins }) => {
       const on = open.includes(id);
       const about = id === "normal" ? "" : on ? t(`game.mode.${id}.about`) : t("game.mode.locked", { wins, n: M.winsLeft({ wins }, st) });
       return `<label class="gm-mode${on ? "" : " locked"}"><input type="radio" name="gm-mode" value="${id}"${id === game.mode ? " checked" : ""}${on ? "" : " disabled"}>
         <span><b>${esc(name(id))}</b>${about ? ` <span class="muted">${esc(about)}</span>` : ""}</span></label>`;
     };
-    const notes = storageOk ? [t("game.mode.rule"), t("game.mode.fixed")] : [t("game.mode.noStorage")];
-    return `<fieldset class="gm-modes"><legend>${esc(t("game.modes.legend"))}</legend>
-      ${(storageOk ? M.MODES : M.MODES.slice(0, 1)).map(option).join("")}
-      ${notes.map((n) => `<p class="muted">${esc(n)}</p>`).join("")}</fieldset>`;
+    return `<details class="gm-modes-box"${modesOpen ? " open" : ""}><summary>${esc(t("game.modes.summary", { mode: name(game.mode) }))}</summary>
+      <fieldset class="gm-modes" aria-label="${esc(t("game.modes.legend"))}">
+      ${M.MODES.map(option).join("")}
+      ${[t("game.mode.rule"), t("game.mode.fixed")].map((n) => `<p class="muted">${esc(n)}</p>`).join("")}</fieldset></details>`;
   }
 
   function wireHead() {
@@ -378,18 +394,25 @@ export function install(app) {
       w, g: data, storageOk: canStore(), from: game.day + (now().over ? 1 : 0), canShare: typeof navigator.share === "function",
       onCopy: async () => app.ui.toast(t((await copyText(albumText())) ? "game.album.copied" : "game.copyFailed")),
       onShare: () => navigator.share({ text: albumText() }).catch(() => {}),
-      onImage: () => downloadCard(() => albumCard(v, w), t("game.album.imageName", { product: country().product })),
+      onImage: (e) => downloadCard(e.currentTarget, () => albumCard(v, w), t("game.album.imageName", { product: country().product })),
     });
   }
 
-  // Draws a card and saves it as a PNG; says so when the browser cannot.
-  async function downloadCard(draw, fileName) {
+  // Draws a card and saves it as a PNG, with `button` disabled meanwhile (drawing and encoding can take a second or
+  // two, and a second click would save a second file); says so when the browser cannot.
+  async function downloadCard(button, draw, fileName) {
+    if (button.disabled) return;
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    await new Promise((r) => setTimeout(r, 30)); // let the disabled button paint before the card is drawn
     let ok = false;
     try {
       ok = await downloadCanvas(draw(), fileName);
     } catch (err) {
       console.warn(err);
     }
+    button.disabled = false;
+    button.removeAttribute("aria-busy");
     if (!ok) app.ui.toast(t("share.failed"));
   }
 

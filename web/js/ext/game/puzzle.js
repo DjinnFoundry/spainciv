@@ -101,6 +101,8 @@ export const score = (bestKm, clues) => Math.max(0, distancePoints(bestKm) - CLU
 /** The km limits of the share squares, a rule of the game (DECISIONS E246): a hit, then 🟨, 🟧; beyond the last, 🟥. */
 export const BANDS = Object.freeze([HIT_KM, 100, 300]);
 export const SQUARES = Object.freeze(["🟩", "🟨", "🟧", "🟥"]);
+/** The tries of a lost game, in the share text and on the result card. */
+export const LOST = "X";
 /** Each square's colour on the map and on the result card. */
 export const SQUARE_COLOR = Object.freeze({ "🟩": "#4fa85a", "🟨": "#e0bf45", "🟧": "#e0873a", "🟥": "#c8483a" });
 
@@ -119,7 +121,7 @@ export const bandsLegend = () => t("game.bands", {
  *  clues used, no place. */
 export function shareText({ day, kms, won, clues, url, mode = "normal" }) {
   const points = score(Math.min(...kms), clues);
-  const head = { n: day, tries: won ? kms.length : "X", max: MAX_GUESSES, points: t("game.points", { n: points }) };
+  const head = { n: day, tries: won ? kms.length : LOST, max: MAX_GUESSES, points: t("game.points", { n: points }) };
   return [
     mode === "normal" ? t("game.share.head", head) : t("game.share.headMode", { ...head, mode: t(`game.mode.${mode}`) }),
     kms.map(square).join(""),
