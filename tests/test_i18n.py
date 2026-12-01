@@ -20,6 +20,7 @@ from pipeline.core.lang import Text
 from pipeline.core.paths import ROOT
 from pipeline.core.store import read_web
 from pipeline.sources.es.fiestas_autonomicas import COMMUNITIES
+from pipeline.sources.es.firms import ACKNOWLEDGEMENT as FIRMS_ACKNOWLEDGEMENT
 
 NODE = shutil.which("node")
 WEB_JS = ROOT / "web" / "js"
@@ -375,6 +376,9 @@ class SpanishDataTest(unittest.TestCase):
         "Powered by MITRAMS",  # the credit the NAP's licence asks for, word for word
         "Railways of Spain GIS",  # the title of the Universitat de Lleida's dataset, and of its article
         "The Spanish railway network",
+        # NASA's acknowledgement for FIRMS, word for word (it names the system and the programme), and those names
+        FIRMS_ACKNOWLEDGEMENT, "Fire Information for Resource Management System",
+        "Earth Science Data and Information System",
         "Alma Mater Museum",  # the museum of the Archdiocese of Zaragoza is called so
         # Museums that Wikidata names only in English (or in English before Catalan, Galician or Basque, the label
         # order of pipeline/sources/es/wikidata.py). A new label order needs a fresh fetch of the Wikidata queries.

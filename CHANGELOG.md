@@ -115,6 +115,16 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   consejero de la tierra gana una sección con las proporciones de España, las provincias por suelo urbanizable, las
   figuras de planeamiento por tipo y década, la fecha de los datos del SIU y qué es cada clase según la ley. Nueva
   fuente `siu_clases_suelo` en el Almanaque. No entra en el juego diario ni en Unciv (E275-E277, A94, F114).
+- Lente **Incendios día a día** (grupo de riesgos, detrás de Incendios): los 24 incendios de 10.000 ha o más que el
+  EFFIS cartografió de 2016 a 2025, tal como los vieron los satélites VIIRS de la NASA (Suomi NPP y NOAA-20, píxeles de
+  375 m, ficheros anuales de FIRMS). Cada hexágono toma el día del incendio en que el satélite vio fuego en él por
+  primera vez. El panel reproduce un incendio día a día («▶ Día a día»): los focos de cada pasada dentro del perímetro
+  final del EFFIS, coloreados sobre los días de ese incendio y con los del día recuadrados en cian, la línea del día con focos, pasadas y acumulados, la potencia de cada pasada, un
+  gráfico de focos por día, las fechas del EFFIS y la lista de incendios (un clic vuela a cada uno). Cada incendio se
+  abre entero, y el mapa vuela a él si el enlace no trae cámara. Las reglas dicen
+  que un foco es el centro de un píxel con fuego al pasar el satélite, no el frente ni lo quemado, y que un día sin
+  focos no quiere decir que el fuego estuviera apagado. Enlace: `#lens=incendios_dia&incendio=203513&incendio_dia=2022-06-17`.
+  Nueva fuente `nasa_firms_viirs` en el Almanaque. No entra en el juego diario ni en Unciv (E278-E281, A95, F115, F116).
 - Lente **Avisos naranja y rojo** (grupo de riesgos, detrás de las del aire): los días de cada año en que AEMET tenía
   en vigor un aviso naranja o rojo para cada una de sus 182 zonas de avisos, desde el 18 de junio de 2018 hasta el 29
   de noviembre de 2026, del archivo de avisos CAP de AEMET OpenData. Manda siempre el último boletín, así que un aviso
