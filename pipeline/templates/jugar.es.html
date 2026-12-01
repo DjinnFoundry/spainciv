@@ -31,6 +31,7 @@ td.n, th.n { text-align: right; }
 td.n { white-space: nowrap; }
 main code { overflow-wrap: anywhere; }
 .scroll { overflow-x: auto; }
+caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink-dim); padding-bottom: 6px; }
 @media (max-width: 480px) { th, td { padding: 6px 4px; } }
   </style>
 </head>
@@ -250,30 +251,34 @@ main code { overflow-wrap: anywhere; }
   $aftermath_return veces lo que cuesta repoblar en tu era; si repoblaste para proteger el suelo, el bosque da
   +$aftermath_happiness de felicidad en cada ciudad durante $aftermath_turns turnos.</p>
   <p>Lo que es dato: de $aftermath_from a $aftermath_to, los años que cubren a la vez el EFFIS y la Estadística anual
-  de proyectos y actuaciones forestales del Ministerio para la Transición Ecológica, ardieron $aftermath_burnt ha
-  (unas $aftermath_per_season por temporada) y las comunidades autónomas declararon $aftermath_planted ha repobladas
-  (unas $aftermath_per_year al año): $aftermath_per100 por cada 100 quemadas. Es una comparación de totales: la
-  estadística no dice dónde se repobló, así que no mide cuánto de lo quemado se repuebla. De la repoblación
-  protectora y productora ($aftermath_protective y $aftermath_productive ha), el $aftermath_timber fue productora,
-  para madera; la forestación de tierras agrícolas ($aftermath_farmland ha) queda aparte.</p>
+  de proyectos y actuaciones forestales del Ministerio para la Transición Ecológica (tablas resumen con fecha de
+  actualización $aftermath_updated), el EFFIS cartografió $aftermath_burnt ha quemadas (unas $aftermath_per_season por temporada) y
+  las comunidades autónomas declararon $aftermath_planted ha de repoblación protectora y productora (unas
+  $aftermath_per_year al año): $aftermath_per100 por cada 100 quemadas. El EFFIS cartografía los incendios de unas
+  30 ha o más en cualquier suelo, también el agrícola, y desde 2020 también otros más pequeños. Es una
+  comparación de totales: la estadística no dice dónde se repobló, así que no mide cuánto de lo quemado se repuebla. De esa
+  repoblación ($aftermath_protective ha protectoras y $aftermath_productive productoras), el $aftermath_timber fue
+  para madera. La forestación de tierras agrícolas ($aftermath_farmland ha), que planta árboles en antiguos cultivos,
+  no cuenta en ninguna de las dos cifras.</p>
   <div class="scroll"><table>
-    <tr><th>Año</th><th class=n>Quemado (ha, EFFIS)</th><th class=n>Repoblado (ha)</th><th class=n>Para madera (ha)</th><th class=n>Protectora (ha)</th><th>Comunidades sin cifra</th></tr>
+    <caption>Hectáreas por año. Quemado: EFFIS. Repoblado: protectora más productora, de las comunidades autónomas.</caption>
+    <tr><th>Año</th><th class=n>Quemado</th><th class=n>Repoblado</th><th class=n>Madera</th><th class=n>Protectora</th></tr>
     $aftermath_rows
   </table></div>
-  <p>Las comunidades sin cifra un año aparecen así en las tablas del Ministerio («…», «s.d.» o vacío); no se rellenan.
-  El total de 2020 incluye una estimación del Ministerio para Asturias, y el de 2022 deja fuera 288 ha de Aragón sin
-  tipo.</p>
+  <p>Comunidades sin ninguna cifra (en las tablas del Ministerio, «…», «s.d.» o vacío; no se rellenan):
+  $aftermath_unreported. Con repoblación pero sin total: $aftermath_no_total. En 2020 el Ministerio suma a la
+  repoblación protectora y productora una estimación para Asturias, 506,80 ha (lo dice la nota de la hoja), y a su
+  total, además, las 175,74 ha de Canarias; en 2022 su total deja fuera 288 ha de Aragón sin tipo.</p>
   <p>Lo que es del juego:</p>
   <ul>
-    <li>Convención: la IA elige cada opción en la proporción de los datos, cuando puede pagar: dejar que se regenere
-      $aftermath_ai_natural, repoblar para madera $aftermath_ai_productive y para proteger el suelo
-      $aftermath_ai_protective. Para eso, sus pesos en Unciv son +$aftermath_w_natural %, +$aftermath_w_productive % y
-      +$aftermath_w_protective %.</li>
+    <li>Convención: la IA elige cada opción en la proporción de los datos cuando puede pagar y no tiene una
+      repoblación pendiente: dejar que se regenere $aftermath_ai_natural, repoblar para madera $aftermath_ai_productive
+      y para proteger el suelo $aftermath_ai_protective.</li>
     <li>Convención: el precio de repoblar, los $aftermath_turns turnos que tarda el monte, la madera que da y la
       felicidad del bosque.</li>
   </ul>
 
-  <h2>Sucesos encadenados: la escalera de las fiestas</h2>
+  <h2>La escalera de las fiestas</h2>
   <p>Una fiesta sube peldaños como manda la Orden ICT/851/2019, que regula las Fiestas de Interés Turístico Nacional e
   Internacional. Solo las civilizaciones mayores:</p>
   <ol>
@@ -294,7 +299,9 @@ main code { overflow-wrap: anywhere; }
   </ol>
   <p>Cada peldaño da cultura en la capital mientras dure:</p>
   <div class="scroll"><table>
-    <tr><th>Declaración</th><th class=n>Oro antes de la Edad Media</th><th class=n>Hasta la Era Industrial</th><th class=n>Desde la Era Industrial</th><th class=n>Cultura por turno</th><th class=n>Éxito</th></tr>
+    <caption>Oro de cada solicitud antes de la Edad Media, hasta la Era Industrial y desde ella, por la velocidad de la
+    partida; cultura por turno en la capital.</caption>
+    <tr><th>Declaración</th><th class=n>Oro</th><th class=n>Cultura</th><th class=n>Éxito</th></tr>
     $fiesta_rungs
   </table></div>
 
@@ -310,20 +317,24 @@ main code { overflow-wrap: anywhere; }
   </table></div>
   <p>$fiesta_communities comunidades han declarado fiestas de interés turístico; $fiesta_without no han declarado
   ninguna. De las $fiesta_state fiestas con declaración del Estado, $fiesta_international son internacionales. Las
-  $fiesta_promotions que pasaron de nacional a internacional con los dos años en las listas tardaron de
-  $fiesta_min_years a $fiesta_max_years años.</p>
+  $fiesta_promotions cuyas listas dan el año de las dos declaraciones tardaron de $fiesta_min_years a
+  $fiesta_max_years años en pasar de nacional a internacional.</p>
   <p>Lo que es del juego:</p>
   <ul>
     <li>Convención: una ciudad cuenta como un municipio. La probabilidad de entrar es 1 − (1 − q)<sup>ciudades</sup>,
       con q = $fiesta_with_regional / $fiesta_municipalities = $fiesta_q, la parte de los municipios con alguna
-      declaración autonómica.</li>
+      declaración autonómica. q es la parte de los municipios que hoy tienen una declaración, acumulada durante
+      décadas, y se usa como probabilidad en cada comprobación: no es una tasa anual, que ninguna fuente publica.</li>
     <li>Convención: un turno es un año, así que los cinco años de la orden son $fiesta_wait turnos y los tres meses de la
       resolución, uno.</li>
     <li>Convención: el éxito de cada solicitud sale de cuántas fiestas hay hoy en cada peldaño ($fiesta_with_state de
       $fiesta_regional autonómicas tienen también declaración del Estado; $fiesta_international de $fiesta_state son
       internacionales). No es una tasa de aprobación: nadie publica cuántas solicitudes se deniegan.</li>
-    <li>Convención: el oro de cada solicitud y la cultura, los puntos de fiesta del índice de fiesta del mapa (0,5, 1 y
-      2) por dos. Si puede pagar, la IA presenta la solicitud $fiesta_ai de cada $fiesta_ai_of veces.</li>
+    <li>Convención: la cultura, los puntos de fiesta del índice de fiesta del mapa (0,5, 1 y 2) por dos.</li>
+    <li>Convención: el oro. La declaración autonómica cuesta $fiesta_regional_gold según la era; una solicitud al
+      Ministerio, su probabilidad de éxito por la cultura que añade por ese precio, así que de media un punto más de
+      cultura por turno cuesta lo mismo en cada peldaño. Si puede pagar, la IA presenta la solicitud $fiesta_ai de cada
+      $fiesta_ai_of veces.</li>
     <li>Simplificación: todas las comunidades pueden subir la escalera, también las que en la realidad no declaran
       fiestas; el aviso del primer peldaño dice cuáles son.</li>
   </ul>

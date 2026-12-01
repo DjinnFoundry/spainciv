@@ -31,13 +31,12 @@ from html import escape
 from string import Template
 from typing import Callable
 
-from .build import spain_unciv, unciv
+from .build import spain_unciv, unciv, unciv_events
 from .build import spain_unciv_fiestas as fiestas
 from .build import spain_unciv_fire as fire
 from .core.archive import zip_bytes
 from .core.paths import ROOT
 from .core.store import read_web
-from .build import unciv_events
 from .core.lang import and_list, num, pct, pick
 from .core.png import encode
 from .core.raster import Canvas, circle
@@ -473,10 +472,11 @@ def fiesta_fields(summary: dict, lang: str) -> dict:
     c = summary["fiesta_chain"]
     chance = {n: pct(fiestas.chance(n, c) / 100, 0, lang) for n in (1, 4, 10)}
     data = [[label, num(c[key], None, lang), source] for label, key, source in FIESTA_DATA[lang]]
-    odds = ("", f"{c['success_pct']['national']}", f"{c['success_pct']['international']}")
     ai = Fraction(100 + fiestas.AI_APPLY_WEIGHT_PCT, 200 + fiestas.AI_APPLY_WEIGHT_PCT)  # Unciv: weight × (1 + pct / 100)
-    rungs = [[name, *(str(g) for _, _, g in fiestas.COSTS[rung]), str(sum(fiestas.CULTURE[:rung])),
-              pct(int(odds[rung - 1]) / 100, 0, lang) if odds[rung - 1] else "—"]
+    success = lambda rung: (pct(c["success_pct"][fiestas.STATE_RUNGS[rung]] / 100, 0, lang)
+                            if rung in fiestas.STATE_RUNGS else "—")  # the regional declaration always succeeds
+    gold = lambda rung: " / ".join(num(g, None, lang) for _, _, g in fiestas.costs(c, rung))  # by era span
+    rungs = [[name, gold(rung), str(sum(fiestas.CULTURE[:rung])), success(rung)]
              for rung, name in enumerate(FIESTA_RUNGS[lang], start=1)]
     return {
         "fiesta_check": fiestas.CHECK_TURNS, "fiesta_wait": fiestas.WAIT_TURNS, "fiesta_q": pct(c["q"], 1, lang),
@@ -490,17 +490,23 @@ def fiesta_fields(summary: dict, lang: str) -> dict:
         "fiesta_promotions": c["promotions"]["n"], "fiesta_min_years": c["promotions"]["min_years"],
         "fiesta_max_years": c["promotions"]["max_years"],
         "fiesta_without": and_list([COMMUNITY_NAMES[fiestas.NONE_CODES[k]] for k in c["without"]])[lang],
+        "fiesta_regional_gold": and_list([num(g, None, lang) for _, _, g in fiestas.costs(c, 1)])[lang],
         "fiesta_ai": ai.numerator, "fiesta_ai_of": ai.denominator, "fiesta_data": data, "fiesta_rungs": rungs,
     }
 
 
 def aftermath_fields(summary: dict, lang: str) -> dict:
-    """The fire aftermath's numbers for the page and the README as `lang` writes them, and its table by year as rows
-    of cells (`aftermath_rows`)."""
+    """The fire aftermath's numbers for the page and the README as `lang` writes them, its table by year as rows of
+    cells (`aftermath_rows`), and the communities without a figure (`aftermath_unreported`) or without a total
+    (`aftermath_no_total`) by year."""
     a = summary["fire_aftermath"]
     n = lambda x: num(round(x), None, lang)
-    rows = [[str(r["year"]), n(r["burnt_ha"]), n(r["total_ha"]), n(r["productive_ha"]), n(r["protective_ha"]),
-             ", ".join(pick(COMMUNITY_NAMES[c], lang) for c in r["unreported"]) or "—"] for r in a["by_year"]]
+    rows = [[str(r["year"]), n(r["burnt_ha"]), n(r["protective_ha"] + r["productive_ha"]), n(r["productive_ha"]),
+             n(r["protective_ha"])] for r in a["by_year"]]
+
+    def by_year(key: str) -> str:
+        return "; ".join(f"{r['year']}, {and_list([COMMUNITY_NAMES[c] for c in r[key]])[lang]}"
+                         for r in a["by_year"] if r[key])
     odds = unciv_events.ai_probabilities(a["ai_weights"])
     (_, _, cost_1), (_, _, cost_2), (_, _, cost_3) = fire.REPLANT_COSTS
     return {
@@ -511,10 +517,11 @@ def aftermath_fields(summary: dict, lang: str) -> dict:
         "aftermath_productive": n(a["productive_ha"]), "aftermath_protective": n(a["protective_ha"]),
         "aftermath_farmland": n(a["farmland_ha"]),
         **{f"aftermath_ai_{k}": pct(v, 1, lang) for k, v in odds.items()},
-        **{f"aftermath_w_{k}": v for k, v in a["ai_weights"].items()},
         "aftermath_cost_1": cost_1, "aftermath_cost_2": cost_2, "aftermath_cost_3": cost_3,
         "aftermath_turns": fire.REPLANT_TURNS, "aftermath_return": fire.TIMBER_RETURN,
         "aftermath_happiness": fire.PROTECTIVE_HAPPINESS, "aftermath_rows": rows,
+        "aftermath_unreported": by_year("unreported"), "aftermath_no_total": by_year("no_total"),
+        "aftermath_updated": a["planting_updated"],
     }
 
 
@@ -583,7 +590,7 @@ def page_html(country: Country, summary: dict, lang: str | None = None) -> str:
                                for o in country.langs if o != lang),
     }
     fires = fire_fields(s, lang) | aftermath_fields(s, lang) | fiesta_fields(s, lang)
-    text_columns = {"aftermath_rows": (0, 5), "fiesta_data": (0, 2)}  # the years' gaps, the counts' sources
+    text_columns = {"fiesta_data": (0, 2)}  # the counts' sources
     tables = {k: html_rows(fires.pop(k), text_columns.get(k, (0,)))
               for k in ("fire_rows", "fire_examples", "aftermath_rows", "fiesta_data", "fiesta_rungs")}
     fields |= {k: escape(str(v)) for k, v in fires.items()} | tables | {"fiesta_shot": FIESTA_SHOT[lang][0]}

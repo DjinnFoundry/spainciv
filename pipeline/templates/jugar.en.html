@@ -31,6 +31,7 @@ td.n, th.n { text-align: right; }
 td.n { white-space: nowrap; }
 main code { overflow-wrap: anywhere; }
 .scroll { overflow-x: auto; }
+caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink-dim); padding-bottom: 6px; }
 @media (max-width: 480px) { th, td { padding: 6px 4px; } }
   </style>
 </head>
@@ -245,30 +246,33 @@ main code { overflow-wrap: anywhere; }
   $aftermath_return times what planting costs in your era; if you planted to protect the soil, the forest gives
   +$aftermath_happiness happiness in every city for $aftermath_turns turns.</p>
   <p>What is data: from $aftermath_from to $aftermath_to, the years both EFFIS and the annual statistics of forestry
-  projects of Spain's Ministry for the Ecological Transition cover, $aftermath_burnt ha burnt (about
-  $aftermath_per_season a season) and the autonomous communities reported $aftermath_planted ha planted (about
-  $aftermath_per_year a year): $aftermath_per100 for every 100 burnt. That compares totals: the statistics do not say
-  where the planting was, so they do not measure how much burnt land gets replanted. Of the protective and productive
-  planting ($aftermath_protective and $aftermath_productive ha), $aftermath_timber was productive, for timber; the
-  afforestation of farmland ($aftermath_farmland ha) is left aside.</p>
+  projects of Spain's Ministry for the Ecological Transition cover (summary tables updated $aftermath_updated), EFFIS
+  mapped $aftermath_burnt ha burnt (about $aftermath_per_season a season) and the autonomous communities reported
+  $aftermath_planted ha of protective and productive planting (about $aftermath_per_year a year): $aftermath_per100
+  for every 100 burnt. EFFIS maps fires of about 30 ha or more on any land, farmland included, and smaller ones too
+  from 2020. That compares totals: the statistics do not say where the planting was, so they do not measure how much
+  burnt land gets replanted. Of that planting ($aftermath_protective ha protective and $aftermath_productive
+  productive), $aftermath_timber was for timber. The afforestation of farmland ($aftermath_farmland ha), which plants
+  trees on former crop land, counts in neither figure.</p>
   <div class="scroll"><table>
-    <tr><th>Year</th><th class=n>Burnt (ha, EFFIS)</th><th class=n>Planted (ha)</th><th class=n>For timber (ha)</th><th class=n>Protective (ha)</th><th>Communities without a figure</th></tr>
+    <caption>Hectares a year. Burnt: EFFIS. Planted: protective plus productive, from the autonomous communities.</caption>
+    <tr><th>Year</th><th class=n>Burnt</th><th class=n>Planted</th><th class=n>Timber</th><th class=n>Protective</th></tr>
     $aftermath_rows
   </table></div>
-  <p>The communities without a figure for a year show up that way in the Ministry's tables («…», «s.d.» or blank); they
-  are not filled in. The 2020 total includes the Ministry's estimate for Asturias, and the 2022 total leaves out 288 ha
-  in Aragón with no type.</p>
+  <p>Communities without any figure (in the Ministry's tables «…», «s.d.» or blank; they are not filled in):
+  $aftermath_unreported. With planting but no total: $aftermath_no_total. In 2020 the Ministry adds to the protective
+  and productive planting an estimate for Asturias, 506.80 ha (the sheet's note says so), and to its total also the
+  175.74 ha of Canarias; in 2022 its total leaves out 288 ha in Aragón with no type.</p>
   <p>What is the game's:</p>
   <ul>
-    <li>Convention: the AI picks each option in the proportion of the data, when it can pay: let it regrow
-      $aftermath_ai_natural, replant for timber $aftermath_ai_productive and to protect the soil
-      $aftermath_ai_protective. Its Unciv weights are +$aftermath_w_natural%, +$aftermath_w_productive% and
-      +$aftermath_w_protective% for that.</li>
+    <li>Convention: the AI picks each option in the proportion of the data when it can pay and has no planting
+      pending: let it regrow $aftermath_ai_natural, replant for timber $aftermath_ai_productive and to protect the soil
+      $aftermath_ai_protective.</li>
     <li>Convention: the price of planting, the $aftermath_turns turns the forest takes, the timber it gives and the
       forest's happiness.</li>
   </ul>
 
-  <h2>Chained events: the fiestas ladder</h2>
+  <h2>The fiestas ladder</h2>
   <p>A fiesta climbs the steps that Orden ICT/851/2019, the order on Fiestas of National and International Tourist
   Interest, sets. Major civilizations only:</p>
   <ol>
@@ -288,7 +292,9 @@ main code { overflow-wrap: anywhere; }
   </ol>
   <p>Each step gives culture in the capital while it lasts:</p>
   <div class="scroll"><table>
-    <tr><th>Declaration</th><th class=n>Gold before the Medieval era</th><th class=n>Up to the Industrial era</th><th class=n>From the Industrial era</th><th class=n>Culture a turn</th><th class=n>Success</th></tr>
+    <caption>Gold of each application before the Medieval era, up to the Industrial era and from it on, times the game
+    speed; culture a turn in the capital.</caption>
+    <tr><th>Declaration</th><th class=n>Gold</th><th class=n>Culture</th><th class=n>Success</th></tr>
     $fiesta_rungs
   </table></div>
 
@@ -304,20 +310,24 @@ main code { overflow-wrap: anywhere; }
   </table></div>
   <p>$fiesta_communities communities have declared fiestas of tourist interest; $fiesta_without have declared none.
   Of the $fiesta_state fiestas with a State declaration, $fiesta_international are international. The
-  $fiesta_promotions that moved from national to international with both years on the lists took $fiesta_min_years
-  to $fiesta_max_years years.</p>
+  $fiesta_promotions whose lists give the year of both declarations took $fiesta_min_years to $fiesta_max_years years
+  to move from national to international.</p>
   <p>What is the game's:</p>
   <ul>
     <li>Convention: a city counts as a municipality. The chance of getting in is 1 − (1 − q)<sup>cities</sup>, with
       q = $fiesta_with_regional / $fiesta_municipalities = $fiesta_q, the share of municipalities with a regional
-      declaration.</li>
+      declaration. q is today's share of municipalities with a declaration, built up over decades, used as the chance
+      at each check: it is not a yearly rate, which no source publishes.</li>
     <li>Convention: one turn is one year, so the order's five years are $fiesta_wait turns and the three months of the
       ruling, one.</li>
     <li>Convention: each application's success comes from how many fiestas sit on each step today ($fiesta_with_state
       of $fiesta_regional regional fiestas also hold a State declaration; $fiesta_international of $fiesta_state are
       international). It is not an approval rate: nobody publishes how many applications are refused.</li>
-    <li>Convention: the gold of each application, and the culture, the fiesta points of the map's party index (0.5, 1
-      and 2) times two. When it can pay, the AI submits the application $fiesta_ai times in $fiesta_ai_of.</li>
+    <li>Convention: the culture, the fiesta points of the map's party index (0.5, 1 and 2) times two.</li>
+    <li>Convention: the gold. The regional declaration costs $fiesta_regional_gold by era; an application to the
+      Ministry, its chance of success times the culture it adds times that price, so on average one more culture a
+      turn costs the same on every step. When it can pay, the AI submits the application $fiesta_ai times in
+      $fiesta_ai_of.</li>
     <li>Simplification: every community can climb the ladder, also those that declare no fiestas in reality; the first
       step's popup says which they are.</li>
   </ul>

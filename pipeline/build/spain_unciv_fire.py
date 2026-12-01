@@ -17,9 +17,11 @@ After the fire (DECISIONS E256): each fire choice makes AFTERMATH due the next t
 timber, replanting to protect the soil (both REPLANT_COSTS gold by era, one planting pending at a time) or letting
 the land regrow; a planting brings FOREST REPLANT_TURNS turns later, timber for TIMBER_RETURN times its cost or
 PROTECTIVE_HAPPINESS happiness in every city for FOREST_TURNS turns. Data (aftermath): over the seasons both EFFIS and
-MITECO's planting statistics cover, the hectares planted against the hectares burnt and the timber share of the
-protective and productive planting; the AI picks each choice in those proportions (unciv_events.weights_for). It
-compares totals: the statistic does not say where the planting was. Costs, delays and rewards are conventions.
+MITECO's planting statistics cover, the hectares of protective and productive planting against the hectares EFFIS
+mapped burnt, and the timber share of that planting (the afforestation of farmland, planting on former crop land, is
+left out of both); the AI picks each choice in those proportions (unciv_events.weights_for) when it can choose
+freely. It compares totals: the statistic does not say where the planting was. Costs, delays and rewards are
+conventions.
 
 Unciv 5.0.1 (core/src/com/unciv): the event fires from Global uniques with <upon turn start> (TurnManager.startTurn);
 <with [N]% chance> takes an integer, so the chance comes in bands of the countable expression, one Global unique per
@@ -113,8 +115,8 @@ def rough_times(classes: list[dict]) -> int:
     return round(per_tile / by["Land"]["per_tile_season"])
 
 
-# The game's texts: English is Events.json's text and the key of its Spanish line (translations). Unciv writes the
-# numbers in them as the player's language does, so they carry plain integers and no years.
+# The game's texts: English is Events.json's text and the key of its Spanish line (translations). Text.format writes
+# their numbers as each language does (104,896 / 104.896), and they carry no years.
 TEXTS = {
     "name": tr("Temporada de incendios", EVENT),
     "event": tr("Arde un gran incendio en tu territorio. En España el EFFIS cartografió {n} incendios de {ha} "
@@ -201,21 +203,24 @@ def aftermath(effis: dict, repoblaciones: dict) -> dict:
     years = [y for y in range(first, last + 1) if str(y) in planted]
     if not years or years != list(range(years[0], years[-1] + 1)):
         raise RuntimeError(f"EFFIS {first}-{last} and MITECO {sorted(planted)} share no run of years")
-    rows = [{"year": y, "burnt_ha": round(burnt[y]), **{k: planted[str(y)][k] for k in
-            ("total_ha", "protective_ha", "productive_ha", "farmland_ha")}, "unreported": planted[str(y)]["unreported"]}
+    rows = [{"year": y, "burnt_ha": round(burnt[y]),
+             **{k: planted[str(y)][k] for k in ("total_ha", "protective_ha", "productive_ha", "farmland_ha",
+                                                "unreported", "no_total")},
+             **({"rows_minus_total": planted[str(y)]["rows_minus_total"]} if "rows_minus_total" in planted[str(y)] else {})}
             for y in years]
-    if any(r["total_ha"] is None or r["protective_ha"] is None or r["productive_ha"] is None for r in rows):
-        raise RuntimeError("MITECO: a year without a total")
+    if any(r["protective_ha"] is None or r["productive_ha"] is None for r in rows):
+        raise RuntimeError("MITECO: a year without protective or productive planting")
     total = lambda k: sum(r[k] or 0 for r in rows)
-    burnt_ha, replanted = total("burnt_ha"), total("total_ha")
-    protective, productive = total("protective_ha"), total("productive_ha")
-    share, timber = replanted / burnt_ha, productive / (productive + protective)
+    burnt_ha, protective, productive = total("burnt_ha"), total("protective_ha"), total("productive_ha")
+    replanted = protective + productive  # the base of both shares: farmland afforestation is not replanting
+    share, timber = replanted / burnt_ha, productive / replanted
     odds = {"natural": 1 - share, "productive": share * timber, "protective": share * (1 - timber)}
     n = len(years)
-    numbers = {"seasons": str(n), "burnt": str(round(burnt_ha / n)), "planted": str(round(replanted / n)),
-               "per100": str(round(100 * share)), "timber": str(round(100 * timber)), "turns": str(REPLANT_TURNS)}
+    numbers = {"seasons": n, "burnt": round(burnt_ha / n), "planted": round(replanted / n),
+               "per100": round(100 * share), "timber": round(100 * timber), "turns": REPLANT_TURNS}
     return {
-        "years": [years[0], years[-1]], "burnt_ha": round(burnt_ha), "replanted_ha": round(replanted),
+        "years": [years[0], years[-1]], "planting_updated": repoblaciones["updated"], "burnt_ha": round(burnt_ha),
+        "replanted_ha": round(replanted),
         "protective_ha": round(protective), "productive_ha": round(productive), "farmland_ha": round(total("farmland_ha")),
         "per_season_burnt": round(burnt_ha / n), "per_year_replanted": round(replanted / n),
         "share_replanted": round(share, 3), "share_productive": round(timber, 3),
@@ -227,15 +232,16 @@ def aftermath(effis: dict, repoblaciones: dict) -> dict:
 AFTERMATH_TEXTS = {
     "name": tr("Después del incendio", AFTERMATH),
     "event": tr("El fuego se ha apagado y hay que decidir qué hacer con el monte quemado. En las {seasons} temporadas "
-                "que cubren a la vez el EFFIS y la estadística forestal del Ministerio ardieron unas {burnt} ha por "
-                "temporada, y las comunidades autónomas declararon unas {planted} ha repobladas al año: {per100} por "
-                "cada 100 quemadas. Es una comparación de totales, no lo que se repobló en lo quemado. De la "
-                "repoblación protectora y productora, el {timber} % fue para madera.",
+                "que cubren a la vez el EFFIS y la estadística forestal del Ministerio, el EFFIS cartografió unas "
+                "{burnt} ha quemadas por temporada (incendios de unas 30 ha o más en cualquier suelo, también el "
+                "agrícola), y las comunidades autónomas declararon unas {planted} ha de "
+                "repoblación protectora o productora al año: {per100} por cada 100 quemadas. Es una comparación de "
+                "totales, no lo que se repobló en lo quemado. De esa repoblación, el {timber} % fue para madera.",
                 "The fire is out and the burnt land needs a decision. In the {seasons} seasons that both EFFIS and the "
-                "Ministry's forest statistics cover, about {burnt} ha burnt a season and the autonomous communities "
-                "reported about {planted} ha planted a year: {per100} for every 100 burnt. That compares totals; it "
-                "is not what was planted on burnt land. Of the protective and productive planting, {timber}% was for "
-                "timber."),
+                "Ministry's forest statistics cover, EFFIS mapped about {burnt} ha burnt a season (fires of about 30 ha or more on any land, farmland "
+                "included) and the autonomous communities reported about {planted} ha of protective or productive planting a year: {per100} for "
+                "every 100 burnt. That compares totals; it is not what was planted on burnt land. Of that planting, "
+                "{timber}% was for timber."),
     "productive": tr("Repoblar para madera", "Replant for timber"),
     "protective": tr("Repoblar para proteger el suelo", "Replant to protect the soil"),
     "natural": tr("Dejar que se regenere solo", "Let it regrow on its own"),
@@ -246,12 +252,13 @@ AFTERMATH_TEXTS = {
     "cut": tr("Cortar la madera", "Cut the timber"),
     "enjoy": tr("Disfrutar del bosque", "Enjoy the forest"),
     "pedia": tr("Después del incendio: el turno siguiente a un gran incendio puedes repoblar para madera o para "
-                "proteger el suelo, o dejar que el monte se regenere solo; lo repoblado crece en {turns} turnos. La IA "
-                "elige cada opción en la proporción de los datos: la superficie repoblada frente a la quemada y la "
-                "parte que fue para madera.",
+                "proteger el suelo, o dejar que el monte se regenere solo; lo repoblado crece en {turns} turnos. Cuando "
+                "puede elegir con libertad, la IA elige cada opción en la proporción de los datos: la superficie "
+                "repoblada frente a la quemada y la parte que fue para madera.",
                 "After the fire: the turn after a great fire you can replant for timber or to protect the soil, or let "
-                "the land regrow on its own; a planting grows in {turns} turns. The AI picks each option in the "
-                "proportion of the data: the area planted against the area burnt, and the share planted for timber."),
+                "the land regrow on its own; a planting grows in {turns} turns. When it can choose freely, the AI picks "
+                "each option in the proportion of the data: the area planted against the area burnt, and the share "
+                "planted for timber."),
 }
 
 
@@ -306,7 +313,6 @@ def resources() -> list[dict]:
     return [ev.hidden_stockpile(r) for r in (AFTERMATH_DUE, REPLANT_DUE, REPLANT_KIND)]
 
 
-
 def check(web_dir) -> list[tuple[str, str]]:
     """unciv.json's fire season: the class weights over Spain add up to UNIT within 1 %; its aftermath: the AI's odds
     reproduce the data's shares within WEIGHT_TOLERANCE, and the communities without a planting figure are listed.
@@ -339,11 +345,12 @@ def aftermath_check(a: dict | None) -> list[tuple[str, str]]:
     if off:
         return [("FAIL", f"unciv.json fire aftermath: the AI weights {a['ai_weights']} miss the data's odds by {off}")]
     first, last = a["years"]
-    out = [("PASS", f"unciv.json fire aftermath {first}-{last}: {a['replanted_ha']} ha planted against "
-                    f"{a['burnt_ha']} ha burnt ({a['share_replanted']:.1%}), {a['share_productive']:.1%} of the "
-                    f"protective and productive planting for timber; AI weights {a['ai_weights']}")]
-    gaps = {r["year"]: r["unreported"] for r in a["by_year"] if r["unreported"]}
-    if gaps:
-        out.append(("NOTE", "unciv.json fire aftermath: communities (INE codes) without a planting figure: "
-                            + "; ".join(f"{y} {', '.join(c)}" for y, c in gaps.items())))
+    out = [("PASS", f"unciv.json fire aftermath {first}-{last}: {a['replanted_ha']} ha of protective and productive "
+                    f"planting against {a['burnt_ha']} ha burnt ({a['share_replanted']:.1%}), {a['share_productive']:.1%} "
+                    f"of it for timber; AI weights {a['ai_weights']}")]
+    for key, what in (("unreported", "without a planting figure"), ("no_total", "with parts but no total")):
+        gaps = {r["year"]: r[key] for r in a["by_year"] if r[key]}
+        if gaps:
+            out.append(("NOTE", f"unciv.json fire aftermath: communities (INE codes) {what}: "
+                                + "; ".join(f"{y} {', '.join(c)}" for y, c in gaps.items())))
     return out
