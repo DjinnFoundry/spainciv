@@ -4,7 +4,8 @@ pipeline/build/spain_unciv.py), as pipeline/site.py serves and packages them:
 * unciv/<Mod>.zip: the mod, one folder with jsons/ModOptions.json, jsons/TileResources.json (its own resources and
   the hidden stockpiles of its event chains), jsons/Nations.json (the autonomous communities and cities),
   jsons/Events.json and jsons/GlobalUniques.json (the events of EVENT_FEATURES: the fire season and its aftermath,
-  pipeline/build/spain_unciv_fire.py), jsons/translations/Spanish.properties (the Spanish of all of them),
+  pipeline/build/spain_unciv_fire.py, and the fiestas ladder, pipeline/build/spain_unciv_fiestas.py),
+  jsons/translations/Spanish.properties (the Spanish of all of them),
   maps/<map name>, Images/ (the resource's icon, each nation's flag in NationPortraits/ and each major nation's
   city-banner icon in NationIcons/) and the atlas of those images (game.atlas, game.png, Atlases.json), preview.png,
   README.md and LICENSE; Unciv's "Download mod from URL" takes it as is, and its contents are what the mod's GitHub
@@ -31,6 +32,7 @@ from string import Template
 from typing import Callable
 
 from .build import spain_unciv, unciv
+from .build import spain_unciv_fiestas as fiestas
 from .build import spain_unciv_fire as fire
 from .core.archive import zip_bytes
 from .core.paths import ROOT
@@ -58,7 +60,7 @@ TEXT_LANG = "en"  # the language of the mod's own texts: Unciv's, whose translat
 UNCIV_LANGUAGES = {"es": "Spanish"}  # the other languages of the country → Unciv's name for its translation file
 # The modules that add events to the mod (pipeline/build/unciv_events.py says what each offers); a new feature with
 # events joins this tuple.
-EVENT_FEATURES = (fire,)
+EVENT_FEATURES = (fire, fiestas)
 
 LICENSE = """The map in maps/, the nations in jsons/ and the images in Images/ are published under the Creative Commons
 Attribution 4.0 International licence (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Credit: spainciv

@@ -100,7 +100,7 @@ class FiestasInteresTuristico(Source):
         description="The two official lists of fiestas declared of International and National Tourist Interest (Orden "
         "ICT/851/2019), by autonomous community with the year of each declaration, placed in their municipalities by "
         "a table kept in this repository. A fiesta on both lists counts once, as Internacional.",
-        used_for=["Fiestas lens", "Party index lens"],
+        used_for=["Fiestas lens", "Party index lens", "Fiestas ladder in Unciv"],
     )
 
     def fetch(self, force=False):

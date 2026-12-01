@@ -226,7 +226,7 @@ class FiestasAutonomicas(Source):
         "municipalities by a table kept in this repository (pipeline/sources/es/data/fiestas_autonomicas.csv) that "
         "cites the source of each row. A fiesta the State has since declared of National or International tourist "
         "interest counts once, at the State's category.",
-        used_for=["Fiestas lens", "Party index lens", "Fiesta calendar (fiestas.json)"],
+        used_for=["Fiestas lens", "Party index lens", "Fiesta calendar (fiestas.json)", "Fiestas ladder in Unciv"],
     )
 
     def fetch(self, force=False):

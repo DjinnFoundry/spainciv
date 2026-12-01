@@ -959,7 +959,7 @@ SOURCES = {
         "turismo.gob.es. Cada fiesta se sitúa en los municipios que nombra su título (una ruta o un valle, en los suyos) "
         "con una tabla del repositorio (pipeline/sources/es/data/fiestas_interes_turistico.csv). Una fiesta que está en "
         "las dos listas cuenta una vez, como Internacional.",
-        "used_for": ["Lente de fiestas de interés turístico", "Índice de fiesta"],
+        "used_for": ["Lente de fiestas de interés turístico", "Índice de fiesta", "Escalera de fiestas en Unciv"],
     },
     "fiestas_autonomicas": {
         "title": "Fiestas de interés turístico que declaran las comunidades autónomas",
@@ -973,7 +973,8 @@ SOURCES = {
         "cada fila y sitúa cada fiesta en su municipio. Una fiesta que el Estado ha declarado después Nacional o "
         "Internacional cuenta una vez, en la categoría del Estado. Euskadi, Illes Balears, Ceuta y Melilla no han "
         "declarado ninguna.",
-        "used_for": ["Lente de fiestas de interés turístico", "Índice de fiesta", "Calendario de fiestas (fiestas.json)"],
+        "used_for": ["Lente de fiestas de interés turístico", "Índice de fiesta", "Calendario de fiestas (fiestas.json)",
+                     "Escalera de fiestas en Unciv"],
     },
     "ine_viviendas_turisticas": {
         "title": "Viviendas turísticas, plazas y plazas por vivienda turística por municipio (INE, estadística "

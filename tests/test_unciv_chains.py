@@ -10,6 +10,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from pipeline import countries, play
+from pipeline.build import spain_unciv_fiestas as fiestas
 from pipeline.build import spain_unciv_fire as fire
 from pipeline.build import unciv, unciv_events as ev
 from pipeline.sources.es import fiestas as fiestas_source
@@ -168,6 +170,176 @@ class AftermathTest(unittest.TestCase):
         self.assertIn(f"[+{fire.PROTECTIVE_HAPPINESS} Happiness] [in all cities] <for [{fire.FOREST_TURNS}] turns>",
                       enjoy["uniques"])
         self.assertEqual(fire.REPLANT_COSTS, tuple((s, e, g // 2) for s, e, g in fire.COSTS))
+
+
+def chain_fixture() -> dict:
+    regional = {"fiestas": [{"community": "andalucia", "municipalities": ["1", "2"], "state_same": "X (2019)"},
+                            {"community": "andalucia", "municipalities": ["2"], "state_same": None},
+                            {"community": "galicia", "municipalities": ["3"], "state_same": None},
+                            {"community": "galicia", "municipalities": ["3"], "state_same": None}],
+                "none": {"euskadi": "Euskadi: no", "ceuta": "Ceuta: no"}}
+    state = {"fiestas": [{"category": "nacional"}] * 3 + [{"category": "internacional"}],
+             "promotions": [{"name": "A", "national_year": 2001, "international_year": 2026},
+                            {"name": "B", "national_year": 2020, "international_year": 2026}]}
+    return fiestas.chain(state, regional, {"municipalities": [{}] * 30})
+
+
+class FiestaChainTest(unittest.TestCase):
+    """spain_unciv_fiestas.chain and its Global lines, from fixture lists."""
+
+    def test_counts_and_ratios(self):
+        c = chain_fixture()
+        self.assertEqual((c["regional"], c["communities"], c["regional_with_state"], c["municipalities_with_regional"]),
+                         (4, 2, 1, 3))
+        self.assertEqual((c["national"], c["international"], c["state"], c["q"]), (3, 1, 4, 0.1))
+        self.assertEqual(c["success_pct"], {"national": 25, "international": 25})
+        self.assertEqual(c["promotions"], {"n": 2, "min_years": 6, "max_years": 25})
+        self.assertEqual(c["without"], ["euskadi", "ceuta"])
+        self.assertIn("País Vasco y Ceuta no han declarado ninguna", c["texts"]["entry"]["es"])
+        self.assertIn("Basque Country and Ceuta have declared none", c["texts"]["entry"]["en"])
+        self.assertIn("took 6 to 25 years", c["texts"]["international"]["en"])
+        self.assertEqual([c["texts"][f"culture_{r}"]["en"] for r in (1, 2, 3)],
+                         [f"Your capital will gain {n} culture a turn." for n in (1, 2, 4)])
+
+    def test_an_unknown_community_without_fiestas_fails(self):
+        regional = {"fiestas": [{"community": "x", "municipalities": ["1"], "state_same": None}], "none": {"atlantis": ""}}
+        state = {"fiestas": [{"category": "nacional"}, {"category": "internacional"}],
+                 "promotions": [{"name": "A", "national_year": 1, "international_year": 2}]}
+        with self.assertRaisesRegex(RuntimeError, "NONE_CODES"):
+            fiestas.chain(state, regional, {"municipalities": [{}]})
+
+    def test_entry_bands_are_the_formula_and_the_last_is_open(self):
+        c = chain_fixture()
+        lines = [u for u in fiestas.global_uniques_json(c) if u.startswith(f"Triggers a [{fiestas.ENTRY}]")]
+        band = re.compile(r"<with \[(\d+)\]% chance> <when number of \[Cities\] "
+                          r"(?:is between \[(\d+)\] and \[(\d+)\]|is more than \[(\d+)\])>")
+        covered = {}
+        for line in lines:
+            p, lo, hi, above = band.search(line).groups()
+            self.assertIn(ev.equal(fiestas.RUNG, 0), line)
+            self.assertIn(f"<every [{fiestas.CHECK_TURNS}] turns> <for [Major] Civilizations>", line)
+            for cities in range(int(lo) if lo else int(above) + 1, (int(hi) if hi else int(above) + 5) + 1):
+                covered[cities] = int(p)
+        self.assertIsNotNone(band.search(lines[-1]).group(4))  # the last band holds for any larger empire
+        self.assertEqual(int(band.search(lines[-1]).group(1)), 100)
+        for cities, p in covered.items():
+            self.assertEqual(p, round(100 * (1 - (1 - 3 / 30) ** cities)), cities)
+        self.assertEqual(min(covered), 1)  # no city, no fiesta
+        self.assertEqual(sorted(covered), list(range(1, max(covered) + 1)))  # contiguous
+
+    def test_the_built_numbers(self):
+        c = play.load(countries.COUNTRIES["es"])["summary"]["fiesta_chain"]
+        self.assertEqual(c["success_pct"]["national"], round(100 * c["regional_with_state"] / c["regional"]))
+        self.assertEqual(c["success_pct"]["international"], round(100 * c["international"] / c["state"]))
+        q = c["municipalities_with_regional"] / c["municipalities"]
+        by_cities = {lo: p for p, lo, _ in fiestas.bands(c)}
+        for n in (1, 2, 3, 4, 10):
+            self.assertEqual(by_cities[n], round(100 * (1 - (1 - q) ** n)), n)
+        self.assertIn("euskadi", c["without"])
+
+    def test_check(self):
+        c = chain_fixture()
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(fiestas.check(tmp), [])
+            path = Path(tmp) / "unciv.json"
+            path.write_text(json.dumps({"summary": {"fiesta_chain": c}}))
+            self.assertEqual(fiestas.check(tmp)[0][0], "PASS")
+            path.write_text(json.dumps({"summary": {"fiesta_chain": {**c, "success_pct": {"national": 10, "international": 25}}}}))
+            self.assertEqual(fiestas.check(tmp)[0][0], "FAIL")
+            path.write_text(json.dumps({"summary": {}}))
+            self.assertEqual(fiestas.check(tmp)[0][0], "FAIL")
+
+
+SET = re.compile(r"^Set \[([^\]]+)\] to \[")
+NAMED = re.compile(r"<when number of \[([^\[\]]+)\] is|\[\[([^\[\]]+)\] [-+] \d+\]")
+TRIGGER = re.compile(r"Triggers a \[([^\]]+)\] event")
+
+
+class EventGraphTest(unittest.TestCase):
+    """The events of the built mod hang together: every trigger names an event, every state is a hidden stockpile, and
+    no chain can stall."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.summary = play.load(countries.COUNTRIES["es"])["summary"]
+        cls.events = {e["name"]: e for e in play.events_json(cls.summary)}
+        cls.globals = play.global_uniques_json(cls.summary)["uniques"]
+        cls.resources = {r["name"]: r for r in play.tile_resources_json()}
+        cls.stockpiles = {r["name"] for f in play.EVENT_FEATURES for r in f.resources()}
+        cls.choice_lines = [u for e in cls.events.values() for c in e["choices"] for u in c["uniques"]]
+
+    def test_every_trigger_names_an_event(self):
+        for line in self.globals + self.choice_lines:
+            for name in TRIGGER.findall(line):
+                self.assertIn(name, self.events, line)
+        triggered = {n for line in self.globals for n in TRIGGER.findall(line)}
+        self.assertEqual(triggered, set(self.events))  # and every event has a way in
+
+    def test_every_state_is_a_declared_hidden_stockpile(self):
+        self.assertEqual(len(self.stockpiles), 6)
+        used = set()
+        for line in self.globals + self.choice_lines:
+            if m := SET.match(line):
+                used.add(m.group(1))
+                self.assertTrue(line.endswith("<hidden from users>"), line)
+            for a, b in NAMED.findall(line):
+                if (a or b) not in ("turns", "Cities"):
+                    used.add(a or b)
+        self.assertEqual(used, self.stockpiles)
+        for name in self.stockpiles:
+            self.assertEqual(set(self.resources[name]["uniques"]), set(ev.STOCKPILE_UNIQUES), name)
+            self.assertEqual(self.resources[name]["terrainsCanBeFoundOn"], [])
+
+    def test_due_events_always_offer_a_choice_and_every_choice_clears_the_due(self):
+        due = [line for line in self.globals if "is more than [0]>" in line and "[turns] is more than [[" in line]
+        self.assertEqual(len(due), 3)  # the aftermath, the forest and the ruling
+        for line in due:
+            self.assertIn("<for [Major] Civilizations>", line)
+            self.assertTrue(line.endswith("<hidden from users>"))
+            (event,) = TRIGGER.findall(line)
+            stock = re.search(r"<when number of \[([^\]]+)\] is more than \[0\]>", line).group(1)
+            self.assertIn(f"<when number of [turns] is more than [[{stock}] - 1]>", line)
+            choices = self.events[event]["choices"]
+            self.assertTrue(any(not any(u.startswith("Only available") for u in c["uniques"]) for c in choices), event)
+            for c in choices:
+                self.assertIn(ev.set_line(stock, 0), c["uniques"], (event, c["text"]))
+
+    def test_the_ruling_offers_its_first_choice_with_the_chances_first(self):
+        ruling = self.events[fiestas.RULING]
+        self.assertEqual(ruling["uniques"], [ev.FIRST_CHOICE])
+        chances = [bool(re.search(r"<with \[\d+\]% chance>", " ".join(c["uniques"]))) for c in ruling["choices"]]
+        self.assertEqual(chances, [True, True, False])
+        pct = self.summary["fiesta_chain"]["success_pct"]
+        self.assertIn(f"<with [{pct['national']}]% chance>", ruling["choices"][0]["uniques"][0])
+        self.assertIn(f"<with [{pct['international']}]% chance>", ruling["choices"][1]["uniques"][0])
+
+    def test_culture_follows_the_rung(self):
+        culture = [line for line in self.globals if "Culture] [in capital]" in line]
+        total = {rung: sum(int(re.match(r"\[\+(\d+) Culture\]", line).group(1)) for line in culture
+                           if rung > int(re.search(r"is more than \[(\d+)\]", line).group(1)))
+                 for rung in range(4)}
+        self.assertEqual(total, {0: 0, 1: 1, 2: 2, 3: 4})
+
+    def test_the_fire_lines_are_mains_plus_the_aftermath(self):
+        (event,) = fire.events_json(fire_summary())
+        for choice in event["choices"]:
+            self.assertEqual(choice["uniques"][-1], ev.due_in(fire.AFTERMATH_DUE, 1))
+
+    def test_every_text_has_its_spanish_once_without_brackets_or_years(self):
+        spanish = play.translations(self.summary, "es")
+        texts = [t for f in play.EVENT_FEATURES for k in f.TEXT_KEYS for t in self.summary[k]["texts"].values()]
+        english = {e["text"] for e in self.events.values()} | {c["text"] for e in self.events.values() for c in e["choices"]}
+        english |= {p["text"] for e in self.events.values() for c in e["choices"] for p in c.get("civilopediaText", [])}
+        english |= {p["text"] for p in play.global_uniques_json(self.summary)["civilopediaText"]}
+        self.assertLessEqual(english, set(spanish))
+        for t in texts:
+            self.assertEqual(spanish[t["en"]], t["es"])
+            for s in (t["en"], t["es"]):
+                self.assertIsNone(re.search(r"[\[\]{}]", s), s)
+                self.assertIsNone(re.search(r"\b(1[89]|20)\d\d\b", s), s)  # Unciv would write a year as 2.016
+        props = unciv.properties(spanish)
+        for t in texts:
+            self.assertEqual(props.count(f"{t['en']} = "), 1, t["en"])
 
 
 class RepoblacionesTest(unittest.TestCase):
