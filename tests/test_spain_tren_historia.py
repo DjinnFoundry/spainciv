@@ -8,7 +8,6 @@ import unittest
 from pathlib import Path
 
 from pipeline.build import spain_tren_historia as th
-from pipeline.build.infrastructure import line_links
 from pipeline.core.hexgrid import HexGrid
 
 GRID = HexGrid(5.0, 12, 3)
@@ -28,8 +27,8 @@ def sec(cls, line, section, op, parts, close=0, reopen=0, km=10.0, code="A001"):
             "section": section, "km": km, "parts": parts}
 
 
-def links_of(parts):
-    return set(line_links(GRID, proj, owner(), parts))
+def hexes(parts):
+    return th.hexes_of(GRID, proj, owner(), parts)
 
 
 LINES = [
@@ -37,25 +36,48 @@ LINES = [
     sec("iberian", "Tudela-Bilbao", "Haro-Castejon", 1863, [[xy(3), xy(4)]], close=1985, reopen=2000, km=8.66),
     sec("hsr", "Figueres-France", "Figueres-France", 2013, [[xy(8), xy(11)]], km=22.0, code="TAV_002"),
     sec("narrow", "", "", 1900, [[xy(5, 1), xy(7, 1)]], code="E001"),
+    sec("narrow", "Grao", "Grao", 2020, [[xy(9, 2), (xy(9, 2)[0] + 1, xy(9, 2)[1])]], km=1.0, code="E002"),  # in one hex
 ]
 
 
 class PackTest(unittest.TestCase):
     def test_sections_are_grouped_with_links_and_translated_names(self):
-        names, rows, index = th.pack_sections(LINES, links_of)
-        self.assertEqual(names, ["Tudela-Bilbao", {"es": "Figueres-Francia", "en": "Figueres-France"}])
-        self.assertEqual(index, {"Tudela-Bilbao": 0, "Figueres-France": 1})
-        self.assertEqual(len(rows), 3)  # the two Haro-Castejon pieces with the same years are one row
+        names, rows, index = th.pack_sections(LINES, hexes)
+        self.assertEqual(names, ["Tudela-Bilbao", {"es": "Figueres-Francia", "en": "Figueres-France"}, "Grao"])
+        self.assertEqual(index, {"Tudela-Bilbao": 0, "Figueres-France": 1, "Grao": 2})
+        self.assertEqual(len(rows), 4)  # the two Haro-Castejon pieces with the same years are one row
         haro = next(r for r in rows if r[th.S_SECTION] == "Haro-Castejon")
         self.assertEqual(haro[:th.S_LINKS], [0, "Haro-Castejon", 1, 1863, 1985, 2000, 347])
         self.assertEqual(len(haro[th.S_LINKS]), 8)  # cells 0–4 along the row: four links
-        blank = next(r for r in rows if r[th.S_CLASS] == 2)
+        self.assertEqual(haro[th.S_CELLS], [0, 1, 2, 3, 4])
+        blank = next(r for r in rows if r[th.S_CLASS] == 2 and r[th.S_LINE] is None)
         self.assertIsNone(blank[th.S_LINE])
         self.assertIsNone(blank[th.S_SECTION])
         self.assertEqual([r[th.S_OPEN] for r in rows], sorted(r[th.S_OPEN] for r in rows))
 
+    def test_a_section_inside_one_hex_has_its_cell_and_no_link(self):
+        _, rows, _ = th.pack_sections(LINES, hexes)
+        grao = next(r for r in rows if r[th.S_SECTION] == "Grao")
+        self.assertEqual((grao[th.S_LINKS], grao[th.S_CELLS]), ([], [GRID.index(9, 2)]))
+
+    def test_cells_are_land_only(self):
+        _, rows, _ = th.pack_sections(LINES, hexes)
+        fig = next(r for r in rows if r[th.S_CLASS] == 0)
+        self.assertEqual(fig[th.S_CELLS], [8, 9, 10])  # the samples in France are not cells
+
+    def test_a_section_at_sea_takes_the_nearest_land(self):
+        own = owner()
+        sea = GRID.index(5, 2)
+        for c in (sea, GRID.index(6, 2)):
+            own[c] = -1  # a harbour branch whose samples all fall at sea
+        x, y = xy(5, 2)
+        links, cells = th.hexes_of(GRID, proj, own, [[(x, y), (x + 1, y)]])
+        self.assertEqual(links, set())
+        self.assertTrue(cells and all(own[c] >= 0 for c in cells))
+        self.assertIn(GRID.index(4, 2), cells)  # the land hex next to it
+
     def test_links_are_ordered_neighbours_with_no_foreign_end(self):
-        _, rows, _ = th.pack_sections(LINES, links_of)
+        _, rows, _ = th.pack_sections(LINES, hexes)
         own = owner()
         for r in rows:
             pairs = list(zip(r[th.S_LINKS][0::2], r[th.S_LINKS][1::2]))
@@ -98,11 +120,11 @@ class PackTest(unittest.TestCase):
 
 
 def good_doc():
-    names, rows, _ = th.pack_sections(LINES, links_of)
+    names, rows, _ = th.pack_sections(LINES, hexes)
     x, y = xy(1)
     return {"version": 1, "span": {"from": 1848, "to": 2023}, "classes": ["hsr", "iberian", "narrow"], "lines": names,
             "sections": rows, "stations": [["Alfaro", 0, x, y, GRID.cell_at(x, y), 1, 1863, 1985, 2000]],
-            "left_out": {}, "corrections": []}
+            "outside": [GRID.index(0, 2)], "left_out": {}, "corrections": []}
 
 
 class CheckTest(unittest.TestCase):
@@ -125,6 +147,10 @@ class CheckTest(unittest.TestCase):
             "unknown line": lambda d: d["sections"][0].__setitem__(th.S_LINE, 9),
             "link not neighbours": lambda d: d["sections"][0].__setitem__(th.S_LINKS, [0, 5]),
             "link reversed": lambda d: d["sections"][0].__setitem__(th.S_LINKS, [1, 0]),
+            "no cell": lambda d: d["sections"][0].__setitem__(th.S_CELLS, []),
+            "cell in France": lambda d: d["sections"][0][th.S_CELLS].append(GRID.index(FOREIGN, 0)),
+            "link end not a cell": lambda d: d["sections"][0].__setitem__(th.S_CELLS, d["sections"][0][th.S_CELLS][1:]),
+            "outside in France": lambda d: d["outside"].append(GRID.index(FOREIGN, 1)),
             "station in France": lambda d: d["stations"][0].__setitem__(th.T_CELL, GRID.index(FOREIGN, 0)),
             "station class": lambda d: d["stations"][0].__setitem__(th.T_CLASS, 3),
             "missing key": lambda d: d.pop("left_out"),
@@ -154,6 +180,10 @@ class RealDataTest(unittest.TestCase):
         self.assertEqual(sorted((c["from"], c["to"]) for c in d["corrections"]),
                          [(2015, 2020), (2015, 2021), (2015, 2021), (2021, 2022)])
         self.assertEqual(sum(s[th.S_KM10] for s in d["sections"]) // 10, 22619)
+        self.assertTrue(all(s[th.S_CELLS] for s in d["sections"]))  # every row has somewhere to fly to
+        self.assertEqual(len(d["outside"]), 85)  # Canarias, Ceuta and Melilla
+        self.assertEqual(d["left_out"]["sections_stub"], 16)
+        self.assertEqual([c["name"] for c in d["corrections"]], ["Zamora-Sanabria", "Sanabria-A Gudiña", "A Gudiña-Ourense", "Orihuela-Murcia"])
 
     def test_1848_is_barcelona_mataro(self):
         first = [s for s in self.doc["sections"] if s[th.S_OPEN] == 1848]

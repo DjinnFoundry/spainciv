@@ -465,7 +465,7 @@ class EnglishDataTest(unittest.TestCase):
         ("avisos.json", ".zones[].name"),  # AEMET's warning zones as its CAP files name them ("Costa - Litoral cántabro")
         # railway lines, sections and stations as the Universitat de Lleida's GIS writes them ("Jativa-Grao de Valencia")
         ("tren_historia.json", ".lines[]"), ("tren_historia.json", ".sections[][]"), ("tren_historia.json", ".stations[][]"),
-        ("tren_historia.json", ".corrections[].section"),
+        ("tren_historia.json", ".corrections[].name"),  # our label of a corrected section: place names ("Sanabria-A Gudiña")
     }
     # (file, path) → the parts of its strings that are names: an urban area's AUDES name before "urban area"; in a
     # resource's detail, the plant it names ("including … (") and the company and municipality of a mine.

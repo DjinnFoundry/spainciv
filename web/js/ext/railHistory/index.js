@@ -1,22 +1,24 @@
 // The railway network through time, "La red de tren en {año}" / "The railway network in {year}", on a map whose data
 // has tren_historia.json (Spain; DECISIONS E265–E268, A90).
 //
-//   lens "rail_year" (categorical: con estación, solo vía, perdió el tren; a hex that never had rail by then is grey)
-//     and lens "rail_arrival" (the year the hex's first station opened, a fixed ramp 1848–2023), after "rail_madrid"
-//     (or "commuters" when the train lens is absent) in the picker; rail_year carries the year in its name
+//   lens "rail_year" (categorical: con estación, solo vía, perdió el tren, nunca tuvo tren) and lens "rail_arrival"
+//     (the year the hex's first station opened, a ramp over the data's span), after "rail_madrid" (or "commuters"
+//     when the train lens is absent) in the picker; rail_year carries the year in its name. The hexes outside the
+//     data (Canarias, Ceuta, Melilla: doc.outside) are the lenses' no_data, so they read "sin datos", never "no rail"
 //   mode "tren" (app/lensPanel.js): the left dock with the year, a strip of km open per year by gauge, a slider, steps
 //     by year or decade, play, the view switch, the sections that open and close that year (a click flies to them)
 //     and the notes on coverage; on phones the panel carries the lens's colour key (panelKey)
 //   static layers, while rail_year is on: "rail-history-track" (z 56, the year's open track by gauge, high speed on
 //     top) and "rail-history-stations" (z 69, the year's open stations as dots), both signed with the year, so a year
 //     change repaints them in the same repaint as the lens; the map's own rail layer hides (hides_layers)
-//   URL hash: #lens=rail_year&tren=1900; no tren (or one outside the data) = the last year of the data
+//   URL hash: #lens=rail_year&tren=1900; no tren (or one outside the data's span, checked once the file is in) = the
+//     last year of the data
 // tren_historia.json loads the first time the panel opens; the year rule and every number derived from it live in
 // model.js. A year change is Object.assign on the lens and refreshLens(), never app.invalidate() (A18, A26 stand);
 // while the slider drags, the map repaints at most every PAINT_GAP_MS and the panel at once; play adds no history.
 import { country } from "../../app/country.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
-import { flyToCells } from "../../app/flyToCells.js";
+import { creditsBelowTopBar, flyToCells } from "../../app/flyToCells.js";
 import { t } from "../../i18n.js";
 import { esc, int } from "../../format.js";
 import { buildPieces, visibleTiles, strokeAll } from "../../render/art/improvements.js";
@@ -37,8 +39,9 @@ const CACHE_YEARS = 12; // years whose track pieces are kept
 const TOP = 8; // sections listed per change list
 const FLY_SCALE = 2.4;
 const DETAIL_RPX = 14; // below this hex radius, no casings and no dot outlines (as the train lens, A18's 3 ms a layer)
-// Hex colours: a station, track only, lost; the year's track by class over them (high speed, Iberian, narrow).
-const CAT_COLORS = ["#2f979c", "#c2e39f", "#d9a35f"];
+// Hex colours: a station, track only, lost, never had rail (a light grey, apart from the map's darker no-data grey);
+// the year's track by class over them (high speed, Iberian, narrow).
+const CAT_COLORS = ["#2f979c", "#c2e39f", "#d9a35f", "#a9a59b"];
 const TRACK_COLORS = ["#c8372d", "#1d1a18", "#6b4a2e"];
 // "Llegada del tren": early dark, late light (the train lens's ramp, reversed).
 const ARRIVAL_RAMP = ["#1b2f57", "#1f5f86", "#2f979c", "#74c49f", "#c2e39f", "#f6f9cf"];
@@ -54,9 +57,10 @@ export function install(app) {
   const yearLens = { ...common, id: YEAR, name: t("railHistory.year.name"), format: "category", scale: "linear",
     higher_is: "neutral", ramp: CAT_COLORS, domain: [0, CAT_COLORS.length - 1], unit: t("railHistory.year.unit"),
     description: t("railHistory.year.desc"), hides_layers: ["rail"],
-    categories: ["station", "track", "lost"].map((k, i) => ({ name: t(`railHistory.cat.${k}`), description: t(`railHistory.cat.${k}.desc`), color: CAT_COLORS[i] })) };
+    categories: M.CATEGORIES.map((k, i) => ({ name: t(`railHistory.cat.${k}`), description: t(`railHistory.cat.${k}.desc`), color: CAT_COLORS[i] })) };
+  // no domain until the file is in (world.js and the legend wait for it): the span is the data's
   const arrivalLens = { ...common, id: ARRIVAL, name: t("railHistory.arrival.name"), format: "year", scale: "linear",
-    domain: [1848, 2023], bounded: true, ramp: ARRIVAL_RAMP, higher_is: "neutral", unit: t("railHistory.arrival.unit"),
+    domain: null, bounded: true, ramp: ARRIVAL_RAMP, higher_is: "neutral", unit: t("railHistory.arrival.unit"),
     description: t("railHistory.arrival.desc"), null_label: t("railHistory.arrival.null") };
   app.addLens(yearLens, { after: after.id });
   app.addLens(arrivalLens, { after: YEAR });
@@ -76,9 +80,8 @@ export function install(app) {
     cancelAnimationFrame(paintRaf);
     lastPaint = performance.now();
     painted = year;
-    state = M.hexState(P, year, n);
-    Object.assign(yearLens, { values: state.values, name: t("railHistory.year.nameYear", { year }),
-      null_label: t("railHistory.none", { year }), tip: (c) => M.hexTip(P, state, c) });
+    state = M.hexState(P, year, app.w.raw.owner);
+    Object.assign(yearLens, { values: state.values, name: t("railHistory.year.nameYear", { year }), tip: (c) => M.hexTip(P, state, c) });
     if (refresh && ours(app.state.lens)) app.refreshLens();
   }
 
@@ -207,10 +210,12 @@ export function install(app) {
       P = M.pack(doc);
       series = M.kmSeries(P);
       arr = M.arrival(P, n);
-      Object.assign(arrivalLens, { values: arr.values, domain: [P.from, P.to], tip: (c) => M.arrivalTip(P, arr, c) });
+      yearLens.no_data = doc.outside;
+      Object.assign(arrivalLens, { values: arr.values, domain: [P.from, P.to], no_data: doc.outside, tip: (c) => M.arrivalTip(P, arr, c) });
       if (app.state.lens === arrivalLens) app.refreshLens();
     }
-    year = committed == null ? P.to : committed;
+    committed = M.parseYear(committed, P); // a link read before the file was in names any four-digit year
+    year = committed ?? P.to;
     build();
     paint();
     render();
@@ -232,11 +237,12 @@ export function install(app) {
   }
 
   // Registered after the panel, so a link's lens is on before the year (A60). No tren, or one outside the data, means
-  // the last year; with neither tren nor one of the lenses the lens key decides.
+  // the last year (before the file is in, any four-digit year is kept and load() checks it against the span); with
+  // neither tren nor one of the lenses the lens key decides.
   app.hash.register(HASH_KEY, {
     get: () => (app.mode === MODE && committed != null ? String(committed) : null),
     set(v) {
-      const y = M.parseYear(v, P ?? { from: 1848, to: 2023 });
+      const y = P ? M.parseYear(v, P) : M.yearOf(v);
       if (y == null && !fromHash()) return;
       stop();
       committed = y;
@@ -277,10 +283,12 @@ export function install(app) {
     if (document.hidden) pause();
   }
 
-  function show(k) {
-    mark = flyToCells(app, M.sectionCells(P, k), FLY_SCALE);
+  /** Fly to the sections of a list item (`ks`, its data-k) and mark it. */
+  function show(ks) {
+    const cells = ks.split(",").flatMap((k) => M.sectionCells(P, +k));
+    mark = flyToCells(app, cells, FLY_SCALE, { padTop: 24 + creditsBelowTopBar(app) });
     panel.dock?.querySelectorAll(".dk-item[aria-current]").forEach((b) => b.removeAttribute("aria-current"));
-    panel.dock?.querySelector(`.dk-item[data-k="${k}"]`)?.setAttribute("aria-current", "true");
+    panel.dock?.querySelector(`.dk-item[data-k="${ks}"]`)?.setAttribute("aria-current", "true");
   }
 
   // --- the dock: built once per opening, then updated in place --------------------------------------------------
@@ -301,10 +309,7 @@ export function install(app) {
     const dock = panel.dock, d = P.doc, left = d.left_out;
     const { svg, nY } = strip();
     const btn = (cls, text) => `<button type="button" class="tl-btn ${cls}">${text}</button>`;
-    const corr = d.corrections.map((c) => {
-      const label = [M.lineName(d, c.line), c.section].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(" · ");
-      return `<li>${esc(t("railHistory.correction", { label, from: c.from, to: c.to }))} (<a href="${esc(c.source)}" target="_blank" rel="noopener">${esc(t("railHistory.correctionSource"))}</a>)</li>`;
-    }).join("");
+    const corr = d.corrections.map((c) => `<li>${esc(M.correctionText(c))} (<a href="${esc(c.source)}" target="_blank" rel="noopener">${esc(t("railHistory.correctionSource"))}</a>)</li>`).join("");
     dock.innerHTML = `
       ${panelHead("", t("railHistory.close"))}
       <p class="tl-year"><b class="tl-y"></b></p>
@@ -323,22 +328,26 @@ export function install(app) {
       <div class="tl-seg tl-view" role="group" aria-label="${esc(t("railHistory.view"))}">
         <button type="button" class="tl-btn tl-view-year" data-lens="${YEAR}"></button><button type="button" class="tl-btn" data-lens="${ARRIVAL}">${esc(t("railHistory.view.arrival"))}</button></div>
       ${panelKey()}
+      <p class="tl-note muted rh-arrival-note" hidden>${esc(t("railHistory.arrival.note"))}</p>
       <p class="tl-sum"></p>
       <h3 class="tl-h3 rh-open-h"></h3>
       <ol class="dk-list rh-open"></ol>
       <h3 class="tl-h3 rh-closed-h"></h3>
       <ol class="dk-list rh-closed"></ol>
+      <p class="tl-note muted rh-hint" hidden>${esc(t("railHistory.hint"))}</p>
       <p class="tl-note muted">${esc(t("railHistory.rule"))}</p>
       <p class="tl-note muted">${esc(t("railHistory.stations"))}</p>
       <p class="tl-note muted">${esc(t("railHistory.coverage"))}</p>
       <p class="tl-note muted">${esc(t("railHistory.leftOut", { noYear: int(left.stations_no_year), noCoords: int(left.stations_no_coords),
-        bad: int(left.stations_bad_years), noSection: int(left.no_section), inconsistent: int(left.inconsistent) }))}</p>
+        bad: int(left.stations_bad_years), noSection: int(left.no_section), inconsistent: int(left.inconsistent),
+        stubs: int(left.sections_stub) }))}</p>
       ${corr ? `<p class="tl-note muted">${esc(t("railHistory.corrections"))}</p><ul class="tl-note muted">${corr}</ul>` : ""}
       <p class="tl-note muted">${esc(t("railHistory.source"))}</p>`;
     const q = (s) => dock.querySelector(s);
     el = { title: q(".lens-panel-head h2"), y: q(".tl-y"), now: q(".tl-now"), svg: q(".tl-strip svg"), slider: q(".tl-slider"),
       prev: q(".tl-prev"), next: q(".tl-next"), play: q(".tl-play"), viewYear: q(".tl-view-year"), sum: q(".tl-sum"),
-      openH: q(".rh-open-h"), open: q(".rh-open"), closedH: q(".rh-closed-h"), closed: q(".rh-closed") };
+      openH: q(".rh-open-h"), open: q(".rh-open"), closedH: q(".rh-closed-h"), closed: q(".rh-closed"), hint: q(".rh-hint"),
+      arrivalNote: q(".rh-arrival-note") };
     el.slider.oninput = () => { stop(); setYear(+el.slider.value, { final: false }); };
     el.slider.onchange = () => setYear(+el.slider.value, { commit: true });
     el.svg.onclick = (e) => {
@@ -354,31 +363,36 @@ export function install(app) {
     dock.querySelectorAll("[data-lens]").forEach((b) => (b.onclick = () => app.setLens(b.dataset.lens)));
     const pick = (e) => {
       const b = e.target.closest("button[data-k]");
-      if (b) show(+b.dataset.k);
+      if (b) show(b.dataset.k);
     };
     el.open.onclick = pick;
     el.closed.onclick = pick;
   }
 
+  /** What follows the lens: the pressed view, the title (the arrival view does not follow the year, and says so)
+   * and the phone's colour key. */
   function updateView() {
     const l = app.state.lens;
     panel.dock?.querySelectorAll("[data-lens]").forEach((b) => b.setAttribute("aria-pressed", String(l?.id === b.dataset.lens)));
-    if (el.slider && ours(l)) panel.updateKey(l, l === yearLens ? t("railHistory.key.year", { year: painted ?? year }) : t("railHistory.key.arrival"));
+    if (!el.slider || !ours(l)) return;
+    const arrival = l === arrivalLens;
+    el.title.textContent = arrival ? t("railHistory.arrival.name") : t("railHistory.title", { year });
+    el.arrivalNote.hidden = !arrival;
+    panel.updateKey(l, arrival ? t("railHistory.key.arrival") : t("railHistory.key.year", { year: painted ?? year }));
   }
 
-  const list = (ks) => {
-    const shown = ks.slice(0, TOP), rest = ks.slice(TOP);
-    const items = shown.map((k) => `<li><button type="button" class="dk-item" data-k="${k}" title="${esc(t("railHistory.show"))}">
-        <b class="dk-name">${esc(M.sectionShort(P, k))}</b><span class="dk-when">${esc(M.kmText(P.S.km[k]))} · ${esc(t(`railHistory.class.${M.CLASSES[P.S.cls[k]]}`))}</span></button></li>`);
-    if (rest.length) items.push(`<li class="dk-where">${esc(t("railHistory.more", { n: rest.length, count: int(rest.length), km: M.kmText(M.kmOf(P, rest)) }))}</li>`);
-    return items.join("") || `<li class="dk-where">${esc(t("railHistory.nothing"))}</li>`;
+  const list = (items) => {
+    const shown = items.slice(0, TOP), rest = items.slice(TOP);
+    const html = shown.map(({ ks, km }) => `<li><button type="button" class="dk-item" data-k="${ks.join(",")}" title="${esc(t("railHistory.show"))}">
+        <b class="dk-name">${esc(M.sectionShort(P, ks[0]))}</b><span class="dk-when">${esc(M.kmText(km))} · ${esc(M.className(P.S.cls[ks[0]]))}</span></button></li>`);
+    if (rest.length) html.push(`<li class="dk-where">${esc(t("railHistory.more", { n: rest.length, count: int(rest.length), km: M.kmText(M.kmOf(rest)) }))}</li>`);
+    return html.join("") || `<li class="dk-where">${esc(t("railHistory.nothing"))}</li>`;
   };
 
   function render() {
     const dock = panel.dock;
     if (!dock || !P || !el.slider) return;
     const i = year - P.from, km = series.total[i];
-    el.title.textContent = t("railHistory.title", { year });
     el.y.textContent = String(year);
     el.slider.value = String(year);
     el.slider.setAttribute("aria-valuetext", t("railHistory.valuetext", { year, km: int(km) }));
@@ -397,9 +411,9 @@ export function install(app) {
     dock.querySelectorAll("[data-step]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.step === step)));
     el.viewYear.textContent = t("railHistory.view.year", { year });
     updateView();
-    const stations = M.stationsAt(P, year).length;
+    const stations = M.stationCount(P, year);
     const parts = [1, 2, 0].filter((c) => series.km[c][i] >= 0.05)
-      .map((c) => t("railHistory.summary.part", { km: int(series.km[c][i]), class: t(`railHistory.class.${M.CLASSES[c]}`) })).join(", ");
+      .map((c) => t("railHistory.summary.part", { km: int(series.km[c][i]), class: M.className(c) })).join(", ");
     el.sum.setAttribute("aria-live", playing ? "off" : "polite");
     el.sum.textContent = km >= 0.05 ? t("railHistory.summary", { year, km: int(km), parts, n: stations, count: int(stations) })
       : t("railHistory.summary.none", { year });
@@ -408,5 +422,6 @@ export function install(app) {
     el.open.innerHTML = list(ch.opened);
     el.closedH.textContent = t("railHistory.closed", { year });
     el.closed.innerHTML = list(ch.closed);
+    el.hint.hidden = !!(ch.opened.length || ch.closed.length);
   }
 }

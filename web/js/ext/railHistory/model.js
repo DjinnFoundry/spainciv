@@ -8,20 +8,25 @@ import { t } from "../../i18n.js";
 import { esc, fixed, int } from "../../format.js";
 
 // Row indices of tren_historia.json (pipeline/build/spain_tren_historia.py).
-const S_LINE = 0, S_SECTION = 1, S_CLASS = 2, S_OPEN = 3, S_CLOSE = 4, S_REOPEN = 5, S_KM10 = 6, S_LINKS = 7;
+const S_LINE = 0, S_SECTION = 1, S_CLASS = 2, S_OPEN = 3, S_CLOSE = 4, S_REOPEN = 5, S_KM10 = 6, S_LINKS = 7, S_CELLS = 8;
 const T_NAME = 0, T_LINE = 1, T_X = 2, T_Y = 3, T_CELL = 4, T_CLASS = 5, T_OPEN = 6, T_CLOSE = 7, T_REOPEN = 8;
 
-export const CLASSES = ["hsr", "iberian", "narrow"]; // index = class; a lower index wins a shared link (drawn on top)
-export const STATION = 0, TRACK = 1, LOST = 2; // the categories of "La red de tren en {año}"
+// index = class; a lower index wins a shared link (drawn on top). The file's `classes` must be these (pack checks).
+export const CLASSES = ["hsr", "iberian", "narrow"];
+// the categories of "La red de tren en {año}"; a hex outside the data (doc.outside), at sea or abroad is null
+export const STATION = 0, TRACK = 1, LOST = 2, NONE = 3;
+export const CATEGORIES = ["station", "track", "lost", "none"];
 
 /** Open at the end of year y. */
 export const openIn = (open, close, reopen, y) => open <= y && (close === 0 || close > y || (reopen !== 0 && reopen <= y));
 
-/** The file's rows in typed arrays: P.S (sections) and P.T (stations). */
+/** The file's rows in typed arrays: P.S (sections) and P.T (stations); P.outside, the cells outside the data. */
 export function pack(doc) {
+  if (String(doc.classes) !== String(CLASSES)) throw new Error(`tren_historia.json classes ${doc.classes}, not ${CLASSES}`);
   const sec = doc.sections, st = doc.stations;
   const S = { n: sec.length, open: new Int16Array(sec.length), close: new Int16Array(sec.length), reopen: new Int16Array(sec.length),
-              cls: new Uint8Array(sec.length), km: new Float64Array(sec.length), links: sec.map((r) => r[S_LINKS]) };
+              cls: new Uint8Array(sec.length), km: new Float64Array(sec.length), links: sec.map((r) => r[S_LINKS]),
+              cells: sec.map((r) => r[S_CELLS]) };
   sec.forEach((r, k) => {
     S.open[k] = r[S_OPEN]; S.close[k] = r[S_CLOSE]; S.reopen[k] = r[S_REOPEN]; S.cls[k] = r[S_CLASS]; S.km[k] = r[S_KM10] / 10;
   });
@@ -31,7 +36,7 @@ export function pack(doc) {
     T.open[k] = r[T_OPEN]; T.close[k] = r[T_CLOSE]; T.reopen[k] = r[T_REOPEN]; T.cls[k] = r[T_CLASS];
     T.cell[k] = r[T_CELL]; T.x[k] = r[T_X]; T.y[k] = r[T_Y];
   });
-  return { doc, S, T, from: doc.span.from, to: doc.span.to };
+  return { doc, S, T, from: doc.span.from, to: doc.span.to, outside: new Set(doc.outside) };
 }
 
 export const sectionOpen = (P, k, y) => openIn(P.S.open[k], P.S.close[k], P.S.reopen[k], y);
@@ -49,6 +54,14 @@ export function stationsAt(P, y) {
   const out = [];
   for (let k = 0; k < P.T.n; k++) if (stationOpen(P, k, y)) out.push(k);
   return out;
+}
+
+/** How many stations are open at the end of y: one per place, so a station the data records once per gauge
+ * (Toledo and Toledo TAV, Ourense on Iberian and high speed) counts once. */
+export function stationCount(P, y) {
+  const seen = new Set();
+  for (const k of stationsAt(P, y)) seen.add(`${P.T.x[k]},${P.T.y[k]}`);
+  return seen.size;
 }
 
 /** The links of the network open at the end of y: [[a, b, class, section]], one per link, the class with the lowest
@@ -78,16 +91,15 @@ export function kmSeries(P) {
   return { years: Array.from({ length: n }, (_, i) => P.from + i), km, total };
 }
 
-/** Cells each section crosses, computed once. */
-const cellsOf = (P) => (P.cells ??= P.S.links.map((L) => [...new Set(L)]));
-
-/** The year's hex categories: values[c] = STATION, TRACK, LOST or null (never had rail by y); the open stations per
- * cell for the tooltip ({cell: [station]}); the last closure of a lost hex. */
-export function hexState(P, y, nCells) {
+/** The year's hex categories: values[c] = STATION, TRACK, LOST or NONE (land in the data with no rail by y), null at
+ * sea, abroad and outside the data (`owner`: world.json's, < 0 off land); the open stations per cell for the tooltip
+ * ({cell: [station]}); the last closure of a lost hex. */
+export function hexState(P, y, owner) {
+  const nCells = owner.length;
   const values = new Array(nCells).fill(null), open = new Map(), lostSince = new Map();
   const had = new Uint8Array(nCells), last = new Int16Array(nCells); // last: the latest closure ≤ y seen in the cell
   const shut = (o, c, r) => (r && r <= y ? 0 : c && c <= y ? c : 0); // the closure in force at the end of y, or 0
-  cellsOf(P).forEach((cells, k) => {
+  P.S.cells.forEach((cells, k) => {
     if (P.S.open[k] > y) return;
     const on = sectionOpen(P, k, y), c = shut(P.S.open[k], P.S.close[k], P.S.reopen[k]);
     for (const cell of cells) {
@@ -109,12 +121,13 @@ export function hexState(P, y, nCells) {
       if (c > last[cell]) last[cell] = c;
     }
   }
-  const counts = [0, 0, 0];
+  const counts = CATEGORIES.map(() => 0);
   for (let c = 0; c < nCells; c++) {
     if (had[c] && values[c] == null) {
       values[c] = LOST;
       lostSince.set(c, last[c]);
     }
+    if (values[c] == null && owner[c] >= 0 && !P.outside.has(c)) values[c] = NONE;
     if (values[c] != null) counts[values[c]]++;
   }
   return { values, open, lostSince, counts };
@@ -135,29 +148,39 @@ export function arrival(P, nCells) {
   return { values, first, gone };
 }
 
-/** The sections that open (or reopen) in y and those that close in y, longest first: [{k, km}]. */
+/** What opens (or reopens) in y and what closes in y, longest first: [{ks: [section], km}]. The rows of one line and
+ * section and gauge that open together are one item (the data splits Barcelona-Mataró in three because its parts closed in
+ * different years); a closure keeps its rows apart, since there the split means something. An item under 0.05 km
+ * (a stub, doc.left_out.sections_stub) is left out of both lists. */
 export function changesIn(P, y) {
-  const opened = [], closed = [];
+  const opened = new Map(), closed = [];
   for (let k = 0; k < P.S.n; k++) {
-    if (P.S.open[k] === y || P.S.reopen[k] === y) opened.push(k);
-    if (P.S.close[k] === y) closed.push(k);
+    if (P.S.open[k] === y || P.S.reopen[k] === y) {
+      const r = P.doc.sections[k], key = `${r[S_CLASS]}|${r[S_LINE]}|${JSON.stringify(r[S_SECTION])}`;
+      if (!opened.has(key)) opened.set(key, { ks: [], km: 0 });
+      const it = opened.get(key);
+      it.ks.push(k);
+      it.km += P.S.km[k];
+    }
+    if (P.S.close[k] === y) closed.push({ ks: [k], km: P.S.km[k] });
   }
-  const byKm = (a, b) => P.S.km[b] - P.S.km[a] || a - b;
-  return { opened: opened.sort(byKm), closed: closed.sort(byKm) };
+  const shown = (list) => list.filter((it) => it.km >= 0.05).sort((a, b) => b.km - a.km || a.ks[0] - b.ks[0]);
+  return { opened: shown([...opened.values()]), closed: shown(closed) };
 }
 
-/** Sum of the km of a list of sections. */
-export const kmOf = (P, list) => list.reduce((s, k) => s + P.S.km[k], 0);
+/** Sum of the km of a list of items. */
+export const kmOf = (items) => items.reduce((s, it) => s + it.km, 0);
 
-/** The cells of a section (for flyToCells). */
-export const sectionCells = (P, k) => cellsOf(P)[k];
+/** The cells of a section (for flyToCells): never empty (pipeline/build/spain_tren_historia.hexes_of). */
+export const sectionCells = (P, k) => P.S.cells[k];
 
 // --- years ------------------------------------------------------------------------------------------------------
+/** A year as the URL writes it (four digits), or null. */
+export const yearOf = (v) => (/^\d{4}$/.test(String(v ?? "")) ? +v : null);
 /** A year from the URL within the span, or null. */
 export function parseYear(v, P) {
-  if (!/^\d{4}$/.test(String(v ?? ""))) return null;
-  const y = +v;
-  return y >= P.from && y <= P.to ? y : null;
+  const y = yearOf(v);
+  return y != null && y >= P.from && y <= P.to ? y : null;
 }
 /** One step forward: a year, or to the next round decade. */
 export const next = (y, step, lo, hi) => Math.min(hi, step === 1 ? y + 1 : Math.floor(y / step) * step + step);
@@ -165,7 +188,7 @@ export const next = (y, step, lo, hi) => Math.min(hi, step === 1 ? y + 1 : Math.
 export const prev = (y, step, lo, hi) => Math.max(lo, step === 1 ? y - 1 : Math.ceil(y / step) * step - step);
 
 // --- words ------------------------------------------------------------------------------------------------------
-const className = (c) => t(`railHistory.class.${CLASSES[c]}`);
+export const className = (c) => t(`railHistory.class.${CLASSES[c]}`);
 export const lineName = (doc, idx) => (idx == null ? null : doc.lines[idx]);
 
 /** "Línea Tudela-Bilbao, tramo Haro-Castejon" without the parts the data leaves blank. */
@@ -182,6 +205,9 @@ export function sectionShort(P, k) {
   const parts = [line, section && section !== line ? section : null].filter(Boolean);
   return parts.length ? parts.join(" · ") : t("railHistory.tip.unnamed");
 }
+
+/** A correction of the data, as the panel lists it: "Sanabria-A Gudiña: apertura en 2021, no en 2015". */
+export const correctionText = (c) => t(`railHistory.correction.${c.field}`, { label: c.name, from: c.from, to: c.to });
 
 /** km as the panel writes it: one decimal under 10 km, "menos de 0,1 km" for a stub. */
 export const kmText = (km) => (km < 0.05 ? t("railHistory.kmTiny") : t("railHistory.km", { km: km < 10 ? fixed(km, 1) : int(km) }));

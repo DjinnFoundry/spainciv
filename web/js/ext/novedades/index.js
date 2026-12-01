@@ -11,7 +11,7 @@
 // `<product>.novedades` = {seen: [ids]}; a first visit stores the ids there are and shows no dot or badge, and without
 // storage there is no dot. The rules without DOM live in model.js.
 import { country } from "../../app/country.js";
-import { flyToMark } from "../../app/flyToCells.js";
+import { creditsBelowTopBar, flyToMark } from "../../app/flyToCells.js";
 import { panelHead } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
 import { esc } from "../../format.js";
@@ -143,7 +143,7 @@ export function install(app) {
     mark = null;
     if (highlight) {
       const few = !highlight.states.size && highlight.cells.size <= FEW;
-      mark = flyToMark(app, highlight, few ? FEW_SCALE : FLY_SCALE, { padTop: 24 + creditsBelowTopBar() });
+      mark = flyToMark(app, highlight, few ? FEW_SCALE : FLY_SCALE, { padTop: 24 + creditsBelowTopBar(app) });
     }
     const k = items.indexOf(it);
     dock.querySelectorAll(".nv-card[aria-current]").forEach((c) => c.removeAttribute("aria-current"));
@@ -151,13 +151,6 @@ export function install(app) {
     el?.setAttribute("aria-current", "true");
     el?.scrollIntoView?.({ block: "nearest" });
     app.hash.update();
-  }
-
-  /** css px of the credits band that phones put just under the top bar, where the map's visible area still starts;
-   *  0 where the band sits at the bottom (desktop) or there is none. */
-  function creditsBelowTopBar() {
-    const r = globalThis.document?.querySelector?.(".map-credits")?.getBoundingClientRect?.();
-    return r?.height && r.top < app.cam.h / 2 ? Math.round(r.height) : 0;
   }
 
   // --- the dock ---------------------------------------------------------------------------------------------------
