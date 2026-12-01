@@ -8,11 +8,12 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ### Añadido
 - Lente **Pago a proveedores** (grupo Hacienda pública, detrás de la deuda del ayuntamiento): los días que tarda
   cada ayuntamiento en pagar a sus proveedores, según el periodo medio de pago que comunica a Hacienda (septiembre de
-  2026 para las 106 ciudades del modelo de cesión, 3.er trimestre para las demás). La leyenda marca el plazo legal de
-  30 días, que cuenta desde que se aprueba la factura. 1.689 ayuntamientos no lo comunicaron y quedan sin cifra. El
-  consejero de Economía añade dos casillas y una vista por provincias con la parte que lo comunica y la que pasa de 30
-  y de 60 días. Nueva fuente `pmp_entidades_locales` en el Almanaque. No entra en el juego diario ni en Unciv
-  (E287-E289, A98, F119).
+  2026 para las 106 ciudades del modelo de cesión, 3.º trimestre para las demás). La leyenda marca el plazo legal de
+  30 días, que cuenta por lo general desde que se aprueba la factura, y los colores pasan de verde a naranja justo
+  ahí. 1.689 ayuntamientos no lo comunicaron y quedan sin cifra. El consejero de Economía añade dos casillas y una
+  vista por provincias con la parte que lo comunica y la que pasa de 30 y de 60 días. Nueva fuente
+  `pmp_entidades_locales` en el Almanaque. La cifra está solo en la lente y en el consejero: no entra en el panel de
+  provincia, el juego diario ni Unciv (E287-E289, A98, F119).
 - Lente **Avisos naranja y rojo** (grupo de riesgos, detrás de las del aire): los días de cada año en que AEMET tenía
   en vigor un aviso naranja o rojo para cada una de sus 182 zonas de avisos, desde el 18 de junio de 2018 hasta el 29
   de noviembre de 2026, del archivo de avisos CAP de AEMET OpenData. Manda siempre el último boletín, así que un aviso

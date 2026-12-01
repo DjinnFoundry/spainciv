@@ -440,7 +440,7 @@ text is bilingual. lenses.json carries only their values: the tooltip lines are 
 | `municipal_spending` | `eur` | non-financial spending per inhabitant | no 2024 liquidation (`null_label`) | CONPREL consolidated chapters 1–7, net recognised obligations ÷ Padrón of 1-1-2024; `places_from` `hacienda_municipios`: every municipality of the map by code ("Zarzalejo, €/hab.: gasto …, impuestos …, deuda … (1946 hab. en 2025)": the debt's residents, Padrón of 1-1-2025, next to it) |
 | `municipal_taxes` | `eur` | taxes, fees and other income per inhabitant | as `municipal_spending` | income chapters 1–3, net recognised rights, negatives as published; `places_from` `hacienda_municipios` |
 | `municipal_debt` | `eur` | outstanding debt per inhabitant | never (zero is no debt) | deuda viva (Excessive Deficit Procedure) at 31-12-2025 ÷ Padrón of 1-1-2025; `places_from` `hacienda_municipios` |
-| `payment_period` | `float`, `decimals` 1 | days of average payment period | no town hall of the hex reported a PMP with operations (`null_label`) | `higher_is: bad`; each town hall's PMP (RD 635/2014 art. 5) as reported for September 2026 (the 106 cesión cities) or the 3rd quarter of 2026 (the rest), source `pmp_entidades_locales`; a town hall with no payment and no pending invoice (PMP 0 by the ministry) counts as no figure; `reference` `{value: 30, label: "plazo legal"}`; `note` the 30 days of Ley 9/2017 art. 198.4 counted from approval; no `national`; `places_from` `hacienda_pmp`: every municipality of the map by code ("Abla: 209,9 días", "Jerez de la Frontera: 66,0 días en septiembre", "Marratxí: no remitió su periodo medio de pago", "Campillo de Arenas: sin pagos ni facturas pendientes"); `pipeline/build/spain_pmp.py`, DECISIONS E287–E289 |
+| `payment_period` | `float`, `decimals` 1 | days of average payment period | no town hall of the hex reported a PMP with operations (`null_label`) | `higher_is: bad`; each town hall's PMP (RD 635/2014 art. 5) as reported for September 2026 (the 106 cesión cities) or the 3rd quarter of 2026 (the rest), source `pmp_entidades_locales`; a town hall with no payment and no pending invoice (PMP 0 by the ministry) counts as no figure; `reference` `{value: 30, label: "plazo legal"}`; `scale: log` with the fixed `domain` [1.2, 150], so the 30 days fall on the 5th of 7 ramp colours; `note` the 30 days of Ley 9/2017 art. 198.4, counted as a rule from approval (from the register entry when no approval is needed); no `national`; `places_from` `hacienda_pmp`: every municipality of the map by code ("Abla: 209,9 días", "Jerez de la Frontera: 66,0 días en septiembre", "Marratxí: no remitió su periodo medio de pago", "Campillo de Arenas: sin pagos ni facturas pendientes"); `pipeline/build/spain_pmp.py`, DECISIONS E287–E289 |
 
 Icons `l-irpf`, `l-irpf-share`, `l-town-spending`, `l-town-taxes`, `l-town-debt`, `l-town-pay`.
 **Spain's Catastro lenses** (`pipeline/build/spain_land.py`, DECISIONS E145; source `catastro_municipios`, F90). A
@@ -1513,7 +1513,6 @@ the quarter for the rest); no mean of days. Provinces by INE code (all 52).
   "source": "pmp_entidades_locales", "year": 2026, "quarter": 3, "month": 9, "updated": "2026-11-17",
   "limit": 30,                                      // days (Ley 9/2017 art. 198.4)
   "aggregates": {"cesion_month": 28.92, "variables_quarter": 30.86, "eell_quarter": 27.15},  // the ministry's, every local entity
-  "range": [0.0, 1087.7],                           // the PMP of the town halls with operations, lowest and highest
   "spain": {"municipalities", "reporting", "no_operations", "over_limit", "over_60", "residents", "residents_reporting"},
   "provinces": {"pp": {…the same…}}
 }
@@ -1524,7 +1523,8 @@ the quarter for the rest); no mean of days. Provinces by INE code (all 52).
 * `over_limit` and `over_60` count the town halls with operations whose PMP is strictly over 30 and over 60 days.
 * `residents` and `residents_reporting` are the Padrón of 1-1-2025 of all and of those that reported.
 * `spain_pmp.check` fails a Spain that is not the sum of its provinces, counts out of order (`over_60 ≤ over_limit ≤
-  reporting - no_operations ≤ reporting ≤ municipalities`) and a hex of the lens outside `range`.
+  reporting - no_operations ≤ reporting ≤ municipalities`) and a hex whose value and tooltip lines disagree: a hex has
+  a value exactly when one of its `hacienda_pmp` lines gives a figure.
 
 `hacienda_pmp.json` (same builder, lazy) is the lens's `places_from` file, `{names, labels}` with one line per
 municipality of the map, checked with the other `places_from` files by `spain_hacienda.check`.
