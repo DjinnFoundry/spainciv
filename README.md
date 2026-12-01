@@ -97,8 +97,9 @@ lists the public data behind the map.
   install it:
   [spainciv.djinnfoundry.com/play.html](https://spainciv.djinnfoundry.com/play.html).
 - **Guess the hex**: a daily game on the map. Six clues from the map's data describe one 10 km hex; click where you
-  think it is, with six tries, distance and direction after each, and a spoiler-free result to share; each win colours
-  its province in an album of Spain's 50 provinces, community by community
+  think it is, with six tries, distance and direction after each, and a spoiler-free result to share as text or as an
+  image; each win colours its province in an album of Spain's 50 provinces, community by community, and wins unlock
+  two harder modes, "No relief" and "One clue"
   ([spainciv.djinnfoundry.com/#juego](https://spainciv.djinnfoundry.com/#juego)).
 - **Spain to discover**: a fog of war (Map menu, "To discover") over the land you have not looked at yet. Hovering,
   clicking, searching and the daily game clear it while the switch is on, more land at a time the farther out the map is
@@ -159,7 +160,8 @@ Censo del INE, PIB provincial, renta, carreteras, ferrocarril y los 16 Parques N
 abre en el idioma del navegador y se cambia con un botón de la barra superior. El
 mismo mapa se juega en Unciv, la versión libre de Civilization V:
 [spainciv.djinnfoundry.com/jugar.html](https://spainciv.djinnfoundry.com/jugar.html). Cada día hay un juego en el
-propio mapa, «Adivina el hexágono», con un álbum de provincias que se llena con cada acierto:
+propio mapa, «Adivina el hexágono», con un álbum de provincias que se llena con cada acierto, dos modos más difíciles
+que se desbloquean ganando («Sin relieve» y «Una pista») y el resultado para compartir en texto o en imagen:
 [spainciv.djinnfoundry.com/#juego](https://spainciv.djinnfoundry.com/#juego).
 En el menú Mapa, «Por descubrir» cubre de niebla la España que aún no has explorado. Las lentes Hospital y
 Urgencias dan los minutos en coche desde cada municipio hasta el hospital público y las urgencias más cercanas.

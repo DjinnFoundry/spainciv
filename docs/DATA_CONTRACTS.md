@@ -1697,10 +1697,12 @@ several languages, with the `lang` hash key) and `game` (the daily game "Adivina
 also reads `personajes`, `wonders`, `resources` and `infrastructure` through `app.loadData` when the site has them;
 its second tab is the province album, `ext/game/album.js` and `albumPanel.js`, shown when `states.json` lists the same provinces as `world.json` in the same order (same `fips` at each
 index) and every one has `community`.
-The game keeps one `localStorage` object, `<product>.game`: `{today: {day, cell, guesses, clues}, stats: {played, won,
-streak, best, lastDay, lastWin}, album: {"18": [1], "15": [3, 1127]}}`, where `album` maps an INE province code to the
-sorted puzzle days won for a hex of that province; it is cleaned on every read and written over a fresh read (DECISIONS
-E82)) and `fiestas`
+The game keeps one `localStorage` object, `<product>.game`: `{today: {day, cell, mode, guesses, clues}, mode, stats:
+{played, won, streak, best, lastDay, lastWin}, album: {"18": [1], "15": [3, 1127]}}`, where `album` maps an INE province
+code to the sorted puzzle days won for a hex of that province, `today.mode` is the mode of today's game (`normal`,
+`flat` or `one`, `ext/game/modes.js`, fixed at the first guess) and the top-level `mode` the one last chosen, the
+default while `stats.won` still unlocks it; it is cleaned on every read and written over a fresh read (DECISIONS E82,
+E245)) and `fiestas`
 (the fiesta calendar, only where the data has `fiestas.json`: lens `fiestas_mes`, mode `fiestas`, hash key `mes`, e.g.
 `#lens=fiestas_mes&mes=8`, or `#mes=8` alone; the fiesta rules are in `ext/fiestas/calendar.js`), `sun` (the sun lens "Sol y reloj",
 only where the page settings say `sunset: true`: lens `atardecer`, mode `sun`, hash keys `dia` and `sol`, e.g.
