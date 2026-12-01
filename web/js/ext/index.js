@@ -11,6 +11,7 @@
 // explore/: the fog of war "España por descubrir", for a country whose page settings have `explore`.
 // embalses/: the reservoirs week by week, for a country whose data has embalses.json.
 // aire/: air pollution at the measuring stations (NO2, PM2.5, ozone days), for a country whose data has aire.json.
+// chimeneas/: the releases to air each industrial complex declared to PRTR-España, for a country whose data has chimeneas.json.
 // covid/: COVID-19 cases, admissions and deaths by province week by week, for a country whose data has covid.json.
 // transit/: the lens of hours to Madrid by train, its track and its stations, for a country whose data has transit.json.
 // traffic/: the road traffic and heavy vehicle lenses and their roads, for a country whose data has traffic.json.
@@ -24,7 +25,7 @@
 // elecciones/: the general elections one at a time, for a country whose data has elecciones.json.
 // avisos/: AEMET's orange and red warnings by zone and year, for a country whose data has avisos.json.
 const MODULES = ["./cityView/index.js", "./advisors/index.js", "./layers/index.js", "./lang/index.js", "./game/index.js", "./fiestas/index.js",
-  "./sun/index.js", "./clima/index.js", "./explore/index.js", "./embalses/index.js", "./covid/index.js", "./aire/index.js", "./transit/index.js", "./traffic/index.js",
+  "./sun/index.js", "./clima/index.js", "./explore/index.js", "./embalses/index.js", "./covid/index.js", "./aire/index.js", "./chimeneas/index.js", "./transit/index.js", "./traffic/index.js",
   "./timeline/index.js",
   "./migration/index.js", "./proyecciones/index.js", "./novedades/index.js", "./compare/index.js", "./trabajo/index.js", "./elecciones/index.js",
   "./avisos/index.js"];
