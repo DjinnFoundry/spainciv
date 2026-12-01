@@ -10,8 +10,9 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   EFFIS cartografió de 2016 a 2025, tal como los vieron los satélites VIIRS de la NASA (Suomi NPP y NOAA-20, píxeles de
   375 m, ficheros anuales de FIRMS). Cada hexágono toma el día del incendio en que el satélite vio fuego en él por
   primera vez. El panel reproduce un incendio día a día («▶ Día a día»): los focos de cada pasada dentro del perímetro
-  final del EFFIS, coloreados por día, la línea del día con focos, pasadas y acumulados, la potencia de cada pasada, un
-  gráfico de focos por día, las fechas del EFFIS y la lista de incendios (un clic vuela a cada uno). Las reglas dicen
+  final del EFFIS, coloreados sobre los días de ese incendio y con los del día recuadrados en cian, la línea del día con focos, pasadas y acumulados, la potencia de cada pasada, un
+  gráfico de focos por día, las fechas del EFFIS y la lista de incendios (un clic vuela a cada uno). Cada incendio se
+  abre entero, y el mapa vuela a él si el enlace no trae cámara. Las reglas dicen
   que un foco es el centro de un píxel con fuego al pasar el satélite, no el frente ni lo quemado, y que un día sin
   focos no quiere decir que el fuego estuviera apagado. Enlace: `#lens=incendios_dia&incendio=203513&incendio_dia=2022-06-17`.
   Nueva fuente `nasa_firms_viirs` en el Almanaque. No entra en el juego diario ni en Unciv (E275-E278, A94, F114, F115).

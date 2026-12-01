@@ -3,20 +3,31 @@
 // fires, largest first; each has its local `days`, its `passes` in time order ({day, time, sat, n, frp}), its points
 // (`x`, `y`, tenths of a km) in the order of the passes, a pass's points being the next `n`, and its `cells`
 // ([cell, first day index, count]). A day is an index into a fire's `days`; the day on screen shows every point up to
-// it. The default fire is the first (the largest) and the default day its last (the whole fire).
+// it. null is the whole fire, with no day of its own. The default fire is the first (the largest), shown whole.
 
-/** The value of every cell: the day (1 = the fire's first) on which the satellite first saw fire there, for the cells
- *  of every fire. The picked fire's cells are written last; those whose first day is after `day` (an index; null for
- *  its last) are left empty. Always a fresh array, so a switch replaces the lens's `values`. */
-export function hexValues(doc, n, pick, day = null) {
+/** Who a cell's colour and tooltip describe, the same rule for both: the picked fire once it has reached the cell by
+ *  `day` (null: the whole fire); otherwise the largest other fire that has it; otherwise the picked fire, marked
+ *  `later` (it reaches the cell after the day on screen). {k (fire index), first (day index), count, later}, or null
+ *  for a cell no big fire has. `byCell` is cellFires(doc). */
+export function ownerOf(doc, byCell, c, pick, day = null) {
+  const ks = byCell.get(c);
+  if (!ks) return null;
+  const mine = ks.includes(pick) ? cellIn(doc.fires[pick], c) : null;
+  if (mine && (day == null || mine.first <= day)) return { k: pick, ...mine, later: false };
+  const other = ks.find((k) => k !== pick);
+  if (other != null) return { k: other, ...cellIn(doc.fires[other], c), later: false };
+  return { k: pick, ...mine, later: true };
+}
+
+/** The value of every cell: the day (1 = its fire's first) on which the satellite first saw fire there, in the fire
+ *  ownerOf() gives; empty where that is the picked fire later than `day`. Always a fresh array, so a switch replaces
+ *  the lens's `values`. */
+export function hexValues(doc, n, pick, day = null, byCell = cellFires(doc)) {
   const out = new Array(n).fill(null);
-  doc.fires.forEach((f, k) => {
-    if (k !== pick) for (const [c, d] of f.cells) if (c < n) out[c] = d + 1;
-  });
-  const f = doc.fires[pick];
-  if (f) {
-    const upTo = day ?? f.days.length - 1;
-    for (const [c, d] of f.cells) if (c < n) out[c] = d <= upTo ? d + 1 : null;
+  for (const c of byCell.keys()) {
+    if (c >= n) continue;
+    const o = ownerOf(doc, byCell, c, pick, day);
+    out[c] = o.later ? null : o.first + 1;
   }
   return out;
 }
@@ -44,8 +55,10 @@ export function perDay(fire) {
 }
 
 /** The points up to day `day` (an index) as a range of the point arrays: [0, end) are shown, [start, end) are that
- *  day's own. Points come in the order of the passes, and the passes in time order, so each day is one range. */
+ *  day's own. Points come in the order of the passes, and the passes in time order, so each day is one range. The
+ *  whole fire (null) shows every point and has none of its own. */
 export function pointsUpTo(fire, day) {
+  if (day == null) return { start: fire.x.length, end: fire.x.length };
   let j = 0, start = 0;
   for (const p of fire.passes) {
     if (p.day > day) break;
@@ -70,12 +83,6 @@ export function dayStats(fire, day) {
   return { count, passes, cumulative };
 }
 
-/** The busiest day (index) of a fire; the earliest on a tie. */
-export function busiestDay(fire) {
-  const d = perDay(fire);
-  return d.indexOf(Math.max(...d));
-}
-
 /** A link's fire (its EFFIS id) as an index, or null for an id the file does not have. */
 export function parseFire(v, doc) {
   if (v == null || v === "") return null;
@@ -90,11 +97,11 @@ export function parseDay(v, fire) {
   return k >= 0 ? k : null;
 }
 
-/** The hash values of a choice: null for each default (the largest fire, its last day). */
+/** The hash values of a choice: null for each default (the largest fire, the whole fire). */
 export function hashOf(doc, pick, day) {
   const f = doc.fires[pick];
   if (!f) return { fire: null, day: null };
-  return { fire: pick === 0 ? null : f.id, day: day == null || day === f.days.length - 1 ? null : f.days[day] };
+  return { fire: pick === 0 ? null : f.id, day: day == null ? null : f.days[day] ?? null };
 }
 
 /** The parts of a fire's label: its name, the year and month EFFIS's start gives, its area (ha). */
@@ -103,12 +110,10 @@ export function fireLabel(fire) {
   return { name: fire.name, year: y, month: m, area: fire.area_ha };
 }
 
-/** "17-06-2022" from "2022-06-17". */
-export const dmy = (iso) => iso.split("-").reverse().join("-");
-
-/** The days play steps through: from the one after `from` to the last, or from the first when at the last. */
+/** The days play steps through: from the one after `from` to the last, or from the first when at the last or on the
+ *  whole fire (null). */
 export function playOrder(fire, from) {
-  const last = fire.days.length - 1, start = from >= last ? 0 : from + 1;
+  const last = fire.days.length - 1, start = from == null || from >= last ? 0 : from + 1;
   return Array.from({ length: last - start + 1 }, (_, k) => start + k);
 }
 
