@@ -539,6 +539,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - Al integrar Batallas, la lista de extensiones quedó con nueve repetidas (Sol, Clima, España por descubrir, Embalses,
   COVID-19, Aire, Horas a Madrid en tren, Tráfico y Personajes): se instalaban dos veces y la consola daba ocho errores
   en cada carga. Cada una vuelve a instalarse una vez, y una prueba lo comprueba.
+- El zip del código que se descarga desde la ayuda ya no lleva los datos construidos de España (los sirve la propia web): pasaba de 25 MiB y Cloudflare Pages no admitía el despliegue. `package` se para si un fichero del sitio pasa de ese tamaño (A105).
 - El panel de Avisos salía sin estilo: los botones de año, nivel y fenómeno, la lista de años y las de días y
   zonas tenían el aspecto por defecto del navegador y no marcaban el botón pulsado. Usaba las clases `em-*` de
   Embalses, que pasaron a `wk-*` al compartir el control de semana con COVID-19 (A75). Ahora usa las `wk-*`; las barras

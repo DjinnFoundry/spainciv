@@ -229,6 +229,15 @@ class PackageTest(unittest.TestCase):
             return _orig(base, ["LICENSE", "NOTICE"])
         return _orig(base, items)
 
+    def test_the_source_zip_leaves_out_built_data(self):
+        # sites/<country>/data is build output the site serves under data/; with it the zip passed 25 MiB (A105)
+        self.assertNotIn("sites", package.SOURCE_ITEMS)
+
+    def test_a_file_over_the_pages_limit_stops_the_package(self):
+        with mock.patch.object(package, "FILE_LIMIT", 10), self.assertRaises(SystemExit) as stop:
+            self.build("us")
+        self.assertIn("index.html", str(stop.exception))
+
     def test_us_site_index_and_image_are_web_files(self):
         out = self.build("us")
         self.assertEqual((out / "index.html").read_bytes(), (WEB / "index.html").read_bytes())
