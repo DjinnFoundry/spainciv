@@ -16,6 +16,9 @@ year keeps its differences in the interim, and a listed year that adds up fails 
 
 from __future__ import annotations
 
+import re
+import unicodedata
+
 from ...core.source import Source, SourceInfo
 from ...core.xlsx import sheets
 
@@ -29,6 +32,12 @@ COLUMNS = {"protective_ha": "Protectoras", "productive_ha": "Productoras", "farm
 OPTIONAL = {"farmland_ha"}  # missing from the 2005-2013 sheets
 NO_FIGURE = {"", "…", "...", "s.d."}
 TOLERANCE_HA = 1.0
+# The sheets' community names, as letters only (they spell Castilla-La Mancha three ways) → INE community code
+# (provinces.COMMUNITY_NAMES). A name not here fails `process`.
+CODES = {"andalucia": "01", "aragon": "02", "principadodeasturias": "03", "islasbaleares": "04", "canarias": "05",
+         "cantabria": "06", "castillayleon": "07", "castillalamancha": "08", "cataluna": "09",
+         "comunidadvalenciana": "10", "extremadura": "11", "galicia": "12", "comunidaddemadrid": "13",
+         "regiondemurcia": "14", "comunidadforaldenavarra": "15", "paisvasco": "16", "larioja": "17"}
 # Years whose TOTAL row is not the sum of the community rows, and why (read in the sheets).
 EXPLAINED = {
     "2020": "the TOTAL row includes an estimate for Asturias, which has no figure (the sheet's note)",
@@ -45,8 +54,16 @@ def value(cell: str | None) -> float | None:
     return float(text)
 
 
+def code(name: str) -> str:
+    """A sheet's community name → its INE community code."""
+    key = re.sub(r"[^a-z]", "", unicodedata.normalize("NFKD", name.lower()).encode("ascii", "ignore").decode())
+    if key not in CODES:
+        raise RuntimeError(f"repoblaciones: unknown community {name!r}")
+    return CODES[key]
+
+
 def year_table(name: str, rows: list[list[str | None]]) -> dict:
-    """One year's sheet → {protective_ha, …, unreported, notes}, its TOTAL row's figures."""
+    """One year's sheet → {protective_ha, …, unreported (community codes), notes}, its TOTAL row's figures."""
     first = lambda r: (r[0] or "").strip() if r else ""
     head = next((i for i, r in enumerate(rows) if first(r).startswith("Comunidad")), None)
     if head is None:
@@ -83,7 +100,7 @@ def year_table(name: str, rows: list[list[str | None]]) -> dict:
         if not off:
             raise RuntimeError(f"repoblaciones {name}: listed in EXPLAINED but its TOTAL adds up")
         out["rows_minus_total"] = off
-    out["unreported"] = [c for c, v in communities.items() if v["total_ha"] is None]
+    out["unreported"] = [code(c) for c, v in communities.items() if v["total_ha"] is None]
     out["notes"] = notes
     return out
 
@@ -96,7 +113,7 @@ def years(book: dict[str, list[list[str | None]]]) -> dict[str, dict]:
 class MitecoRepoblaciones(Source):
     info = SourceInfo(
         id="miteco_repoblaciones",
-        title="Estadística anual de proyectos y actuaciones forestales: repoblaciones, tablas resumen 2005-2022 (MITECO)",
+        title="Annual statistics of forestry projects and works: forest planting, summary tables 2005-2022 (MITECO)",
         publisher="Ministerio para la Transición Ecológica y el Reto Demográfico (MITECO)",
         homepage=PAGE,
         license="Public-sector information, reusable citing the source and keeping its update date "

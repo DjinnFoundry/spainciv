@@ -500,7 +500,7 @@ def aftermath_fields(summary: dict, lang: str) -> dict:
     a = summary["fire_aftermath"]
     n = lambda x: num(round(x), None, lang)
     rows = [[str(r["year"]), n(r["burnt_ha"]), n(r["total_ha"]), n(r["productive_ha"]), n(r["protective_ha"]),
-             ", ".join(r["unreported"]) or "—"] for r in a["by_year"]]
+             ", ".join(pick(COMMUNITY_NAMES[c], lang) for c in r["unreported"]) or "—"] for r in a["by_year"]]
     odds = unciv_events.ai_probabilities(a["ai_weights"])
     (_, _, cost_1), (_, _, cost_2), (_, _, cost_3) = fire.REPLANT_COSTS
     return {

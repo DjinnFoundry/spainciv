@@ -111,7 +111,7 @@ class AftermathTest(unittest.TestCase):
                  {"year": 2017, "area_ha": 1000.0}, {"year": 2018, "area_ha": 5000.0}]
         self.effis = {"years": [2015, 2018], "fires": fires}
         # MITECO 2016-2017 only: 2015 and 2018 burnt land counts for nothing.
-        self.mit = {"years": {"2014": planted(1, 1, 0), "2016": planted(150, 30, 60, ["Aragón"]),
+        self.mit = {"years": {"2014": planted(1, 1, 0), "2016": planted(150, 30, 60, ["02"]),
                               "2017": planted(50, 10, 20)}}
 
     def test_ratios_over_the_overlap(self):
@@ -119,7 +119,7 @@ class AftermathTest(unittest.TestCase):
         self.assertEqual((a["years"], a["burnt_ha"], a["replanted_ha"]), ([2016, 2017], 2000, 200))
         self.assertEqual((a["per_season_burnt"], a["per_year_replanted"], a["share_replanted"], a["share_productive"]),
                          (1000, 100, 0.1, 0.667))
-        self.assertEqual([r["unreported"] for r in a["by_year"]], [["Aragón"], []])
+        self.assertEqual([r["unreported"] for r in a["by_year"]], [["02"], []])
         self.assertIn("about 1000 ha burnt a season", a["texts"]["event"]["en"])
         self.assertIn("about 100 ha planted a year: 10 for every 100 burnt", a["texts"]["event"]["en"])
         self.assertIn("10 por cada 100", a["texts"]["event"]["es"])
@@ -146,7 +146,7 @@ class AftermathTest(unittest.TestCase):
             path.write_text(json.dumps({"summary": {"fire_season": season, "fire_aftermath": a}}))
             levels = [level for level, _ in fire.check(tmp)]
             self.assertEqual(levels, ["PASS", "PASS", "NOTE"])
-            self.assertIn("2016 Aragón", fire.check(tmp)[2][1])
+            self.assertIn("2016 02", fire.check(tmp)[2][1])
             path.write_text(json.dumps({"summary": {"fire_season": season,
                                                     "fire_aftermath": {**a, "ai_weights": {**a["ai_weights"], "natural": 0}}}}))
             self.assertEqual(fire.check(tmp)[1][0], "FAIL")
@@ -367,7 +367,8 @@ class PageAndReadmeTest(unittest.TestCase):
                            f"{a['years'][0]}"):
                 self.assertIn(needle, page, (lang, needle))
         for needle in ("### Después del incendio", "### After the fire", "la escalera de las fiestas",
-                       "the fiestas ladder", "| 2022 | 315.705 |", "| 2022 | 315,705 |", "Andalucía, Islas Baleares"):
+                       "the fiestas ladder", "| 2022 | 315.705 |", "| 2022 | 315,705 |", "Andalucía, Illes Balears",
+                       "Andalusia, Balearic Islands"):
             self.assertIn(needle, self.readme)
         self.assertNotIn("$", self.readme)
 
@@ -392,7 +393,11 @@ class RepoblacionesTest(unittest.TestCase):
         y = out["2019"]
         self.assertEqual((y["protective_ha"], y["productive_ha"], y["farmland_ha"], y["total_ha"], y["replacement_ha"]),
                          (10.0, 90.5, None, 100.5, None))
-        self.assertEqual(y["unreported"], ["Andalucía", "Aragón"])  # their total is "…" or empty; never filled in
+        self.assertEqual(y["unreported"], ["01", "02"])  # their total is "…" or empty; never filled in
+        self.assertEqual([R.code(n) for n in ("Castilla La Mancha", "Castilla - La Mancha", "Castilla-La Mancha")],
+                         ["08"] * 3)
+        with self.assertRaisesRegex(RuntimeError, "unknown community"):
+            R.code("Atlántida")
         self.assertEqual(R.value("…"), None)
         self.assertEqual(R.value("s.d."), None)
 

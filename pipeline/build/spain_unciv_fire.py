@@ -344,6 +344,6 @@ def aftermath_check(a: dict | None) -> list[tuple[str, str]]:
                     f"protective and productive planting for timber; AI weights {a['ai_weights']}")]
     gaps = {r["year"]: r["unreported"] for r in a["by_year"] if r["unreported"]}
     if gaps:
-        out.append(("NOTE", "unciv.json fire aftermath: communities without a planting figure: "
+        out.append(("NOTE", "unciv.json fire aftermath: communities (INE codes) without a planting figure: "
                             + "; ".join(f"{y} {', '.join(c)}" for y, c in gaps.items())))
     return out
