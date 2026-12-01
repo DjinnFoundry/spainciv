@@ -586,7 +586,7 @@ id, poblacion}` or null (a list of them for `candidates`), a null `metres` a pai
 "s" (OSRM's; absent when OSRM found none), "example"?}]}`, from `osrm.jsonl`, one line per route.
 
 **Spain's waiting-list lenses** (group `life`, right after `urgent_care`; `pipeline/build/spain_listas_espera.py`,
-DECISIONS E287–E291, F119–F121): `surgery_wait` and `specialist_wait`, the mean days already waited by the patients on
+DECISIONS E287–E292, F119–F121): `surgery_wait` and `specialist_wait`, the mean days already waited by the patients on
 the structural surgical waiting list and on the list for a first specialist consultation on the latest SISLE-SNS cut.
 `format` `int`, `unit` «días» / "days", `unit_one` «día» / "day", `higher_is` `bad`, `ramp` `spain_transit.RAMP`,
 `domain` `[0, 180]` (fixed), `source` `sisle_listas_espera`, `heading` the name and the cut's date, `note`,
@@ -596,8 +596,8 @@ the structural surgical waiting list and on the list for a first specialist cons
 [[k] | null per hex]}`; a line gives the days, the rate per 1,000 people with a tarjeta sanitaria as published, the
 share over six months or 60 days (latest cut only), the patients, the longest specialty among those with at least 100
 patients and the December series of days. `sisle` = `{"cut", "latest_published", "nation": days, "communities":
-{code: days}}` for `check`, which fails a missing lens, block or side file, a hex whose value is not its community's
-days, a `national` that is not the SNS row (and, for the country's own web data, a block that differs from the
+{code: days}}` for `check`, which fails a missing lens, block or side file, a `values` array not one per hex, a hex
+whose value is not its community's days, a `national` that is not the SNS row (and, for the country's own web data, a block that differs from the
 interim), and NOTEs a newer cut linked from the ministry's landing page. Icons `l-surgery-wait` and
 `l-specialist-wait`.
 
@@ -605,7 +605,7 @@ Its interim, `sisle_listas_espera.json`, from `pipeline/sources/es/data/sisle_li
 `pipeline/sources/es/tools/sisle_pdf.py`; columns `cut,list,community,specialty,patients,rate,days,share`, `community`
 an INE code or `SNS`, `specialty` `TOTAL` or the ministry's label, empty = null, the PDFs' SHA256 in `# file=… sha256=…`
 header lines): `{"cuts": ["2019-12-31", …], "latest", "latest_published" (the newest cut the landing page links),
-"rectified": {"date", "community", "note_url"}, "files": {name: {"url", "last_modified", "sha256"}}, "lists":
+"rectified": {"date", "community", "list" (the list it touched, `surgery`), "note_url"}, "files": {name: {"url", "last_modified", "sha256"}}, "lists":
 {"surgery" | "consult": {"nation": {cut: {"patients"? (surgery only), "rate", "days", "share"}}, "communities": {code:
 {"series": {cut: {"rate", "days"}}, "latest": {"patients", "rate", "days", "share", "specialties": [{"name",
 "patients", "days"}]}}}}}}`. `share` is a fraction; `rate` per 1,000 as published; the consultations' `patients` come
@@ -698,7 +698,8 @@ from `sources.json`. `check(web_dir)` is a NOTE without the file and fails on a 
 duplicate id, items not newest first, a `date` that is not ISO, a hex off the land of `world.json` or a state index
 outside its states, a `lens` missing from `lenses.json`, an `open.lens` without its data file, and when the reservoirs'
 hm³ are not the Σ of the basins in the last two weeks of `embalses.json`, the Padrón's Spain is not `nation.json`'s
-population, or the airports' total is not the Σ of `infrastructure.json`'s passengers; it NOTEs the kinds with no item.
+population, the airports' total is not the Σ of `infrastructure.json`'s passengers, or the waiting list's Spain and
+cut are not those of its lens (`national`, `sisle.cut`) in `lenses.json`; it NOTEs the kinds with no item.
 **Spain's labour lenses** (group `prosperity`, after `home`; `pipeline/build/spain_trabajo.py`, DECISIONS E141–E144).
 The monthly two carry the latest month; their `domain` is fixed over every month (the 2nd–98th percentile of all the
 months' hex values) and written into the description, `period` is that month ("2026-10"), `national` Spain's rate
