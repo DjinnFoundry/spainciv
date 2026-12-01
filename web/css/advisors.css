@@ -288,7 +288,7 @@
 .adv-sources ul { margin: 0 0 6px; padding-left: 16px; }
 .adv-sources li { margin: 2px 0; }
 .adv-sources b { color: var(--ink); font-weight: 600; }
-.adv-sources .v { color: var(--ink-dim); white-space: nowrap; }
+.adv-sources .v { color: var(--ink-dim); }
 .adv-caveats li::marker { color: var(--gold); }
 
 /* ---------- explorer ---------- */
