@@ -558,7 +558,7 @@ def check_lenses(r: Report, doc, ctx: dict | None, source_ids: set | None) -> No
             r.fail(f"{what}: national_basis must be one of {list(NATIONAL_BASES)}, on a lens with national")
         if "national_unit" in lens and ("national" not in lens or not isinstance(lens["national_unit"], str)):
             r.fail(f"{what}: national_unit must be a string, on a lens with national")
-        # A fixed value the legend marks, such as a legal limit (DECISIONS A98).
+        # A fixed value the legend marks, such as a legal limit (DECISIONS A101).
         ref = lens.get("reference")
         if "reference" in lens and not (lens["format"] != "category" and isinstance(ref, dict) and is_num(ref.get("value"))
                                         and isinstance(ref.get("label"), str) and ref["label"]):

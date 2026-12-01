@@ -6,7 +6,7 @@ Each town hall's average payment period (PMP, RD 635/2014 art. 5) as it reports 
 end on the same day. A hex shows the population-weighted mean of its municipalities that reported a figure with some
 operation; a town hall that paid nothing and owed nothing gets a PMP of 0 from the ministry, which here is no figure
 (its tooltip line says why). Nothing is estimated for those that did not report. The legend marks the 30-day legal
-limit (`reference`, DECISIONS A98), and the colours turn from green to orange there (DOMAIN, RAMP). There is no Spain
+limit (`reference`, DECISIONS A101), and the colours turn from green to orange there (DOMAIN, RAMP). There is no Spain
 figure (`national`): the two periods differ and the ministry publishes none for town halls alone; its own aggregates,
 which add every local entity, go in the description.
 

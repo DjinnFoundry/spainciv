@@ -161,7 +161,7 @@ class NationalLensTest(LensCheck, unittest.TestCase):
 
 
 class ReferenceLensTest(LensCheck, unittest.TestCase):
-    """A fixed value the comparative legend marks, such as a legal limit (reference; DECISIONS A98)."""
+    """A fixed value the comparative legend marks, such as a legal limit (reference; DECISIONS A101)."""
 
     def lens(self):
         return {**NationalLensTest.lens(self), "format": "float", "domain": [0, 120], "values": [10, 45, None, 0, None, None],
