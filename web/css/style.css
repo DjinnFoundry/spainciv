@@ -983,7 +983,13 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
   align-items: center; padding: 4px 0; border-bottom: 1px solid rgba(201,164,92,.14);
 }
 .mu-cname { grid-area: name; overflow-wrap: anywhere; }
-.mu-dir { grid-area: dir; min-height: 32px; text-align: left; }
+/* The direction is a switch: a pill with the flip glyph at its end and a hover, so it does not read as a text box. */
+.mu-dir {
+  grid-area: dir; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 32px;
+  text-align: left; border-radius: 16px; cursor: pointer;
+}
+.mu-dir:hover { border-color: var(--gold); }
+.mu-dir-flip { color: var(--gold); font-size: 1.05em; }
 .mu-ws { grid-area: ws; display: grid; grid-template-columns: auto repeat(3, minmax(32px, 1fr)); gap: 3px; }
 .mu-w { min-height: 32px; min-width: 32px; padding: 2px 6px; }
 .mu-status { margin: 10px 0 4px; color: var(--gold-bright); }

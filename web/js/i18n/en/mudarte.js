@@ -2,7 +2,8 @@
 export default {
   "mudarte.lens": "Where would you move?",
   "mudarte.panel": "Where would you move?",
-  "mudarte.close": "Close Where would you move? (Esc)",
+  "mudarte.close": "Close the panel (Esc)",
+  "mudarte.source": "The panel's own calculation",
   "mudarte.unit": "of 100",
   "mudarte.desc": "The {n} large urban areas ordered by the criteria you pick in the panel, with a score from 0 to 100. Each area paints the hexes of its footprint.",
   "mudarte.note": "The score is this map's convention for ordering data, not advice. Nothing you pick is stored or counted.",
@@ -27,7 +28,7 @@ export default {
   "mudarte.tip": "{name} · {rank} of {n} · {score} of 100",
   "mudarte.pctTitle": "Percentile {p} among the {n}",
   "mudarte.flyTo": "Go to the area on the map",
-  "mudarte.openCity": "Open the city",
+  "mudarte.openCity": "Open the area",
   "mudarte.all": "See all {n}",
   "mudarte.fewer": "See only the top 10",
   "mudarte.outTitle": "Left out of the ranking",

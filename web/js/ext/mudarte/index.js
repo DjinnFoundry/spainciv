@@ -13,7 +13,7 @@
 // refreshLens() only, so A18 and A26 stay intact; the scoring is in model.js.
 import { country } from "../../app/country.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
-import { flyToCells } from "../../app/flyToCells.js";
+import { flyToMark, phoneCover } from "../../app/flyToCells.js";
 import { t } from "../../i18n.js";
 import { esc, int } from "../../format.js";
 import * as M from "./model.js";
@@ -34,7 +34,9 @@ export function install(app) {
   const lens = {
     id: LENS_ID, group: anchor?.group ?? "life", name: t("mudarte.lens"), emoji: "🧳",
     format: "int", unit: t("mudarte.unit"), scale: "linear", domain: [0, 100], higher_is: "good", bounded: true,
-    ramp: RAMP, source: "audes", also_sources: [], description: t("mudarte.desc", { n: app.data.cities.length }), note: t("mudarte.note"),
+    // The score is the panel's own: no histogram of hexes or comparisons (compare: false), and the source line leads
+    // with that, then the chosen criteria's sources, then AUDES for the areas (paint()).
+    ramp: RAMP, compare: false, source: t("mudarte.source"), also_sources: ["audes"], description: t("mudarte.desc", { n: app.data.cities.length }), note: t("mudarte.note"),
     values: new Array(n).fill(null), null_label: t("mudarte.loading"),
   };
   app.addLens(lens, { after: anchor?.id });
@@ -59,6 +61,8 @@ export function install(app) {
     return result.missing[k].length ? `${name} · ${missingText(result.missing[k])}` : null;
   };
 
+  const sourcesOf = (c) => [c.source, ...(c.also_sources ?? [])];
+
   function paint() {
     const picks = M.chosen(doc, choice);
     result = picks.length ? M.scores(doc, values, choice) : null;
@@ -66,6 +70,7 @@ export function install(app) {
     rankOf = new Map(ranked.map((r) => [r.k, r]));
     Object.assign(lens, {
       values: M.lensValues(n, owners, result?.score),
+      also_sources: [...new Set([...picks.flatMap((p) => sourcesOf(crit.get(p.id))), "audes"])],
       null_label: picks.length ? t("mudarte.outside", { n: doc.cities.length }) : t("mudarte.choose"),
     });
     if (ours()) app.refreshLens();
@@ -111,7 +116,6 @@ export function install(app) {
       cities = doc.cities.map((id) => by.get(id));
       values = M.criterionValues(doc, app.data.cities, app.lensById);
       owners = M.cellOwners(doc, app.data.cities, n);
-      lens.also_sources = [...new Set(doc.criteria.flatMap((c) => [c.source, ...(c.also_sources ?? [])]))];
     }
     const next = wanted != null ? M.parseChoice(wanted, doc) : choice;
     const rewrite = wanted != null && (M.formatChoice(next, doc) ?? "") !== wanted;
@@ -158,7 +162,8 @@ export function install(app) {
     const cells = cities[k]?.footprint;
     if (!cells?.length) return;
     unmark();
-    mark = flyToCells(app, cells, FLY_SCALE);
+    // On a phone the panel is a bottom sheet with the lens legend above it: frame the area in the strip left over.
+    mark = flyToMark(app, { cells: new Set(cells) }, FLY_SCALE, app.isMobile() ? phoneCover(app) : {});
   }
   app.on("mapclick", (ev) => {
     if (app.mode !== MODE || !doc || !result) return false;
@@ -177,7 +182,7 @@ export function install(app) {
     if (!dock || !doc) return;
     const crit = (c) => `<li class="mu-crit">
         <span class="mu-cname">${esc(c.name)}</span>
-        <button type="button" class="cl-opt mu-dir" data-dir="${esc(c.id)}" title="${esc(t("mudarte.flip"))}"></button>
+        <button type="button" class="cl-opt mu-dir" data-dir="${esc(c.id)}" title="${esc(t("mudarte.flip"))}"><span class="mu-dir-text"></span><span class="mu-dir-flip" aria-hidden="true">⇄</span></button>
         <span class="mu-ws" role="group" aria-label="${esc(t("mudarte.importance", { name: c.name }))}">${M.WEIGHTS.map((w) =>
           `<button type="button" class="cl-opt mu-w" data-w="${esc(c.id)}:${w}" aria-pressed="false" title="${esc(t(`mudarte.w${w}.title`))}">${esc(t(`mudarte.w${w}`))}</button>`).join("")}</span>
       </li>`;
@@ -255,7 +260,7 @@ export function install(app) {
     const dock = panel.dock;
     dock.querySelectorAll("[data-dir]").forEach((b) => {
       const c = crit.get(b.dataset.dir);
-      b.textContent = dirOf(c) === "more" ? c.more : c.less;
+      b.firstElementChild.textContent = dirOf(c) === "more" ? c.more : c.less;
       b.classList.toggle("on", weightOf(c) > 0);
     });
     dock.querySelectorAll("[data-w]").forEach((b) => {

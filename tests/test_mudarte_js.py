@@ -163,7 +163,7 @@ class AppTest(unittest.TestCase):
         self.assertEqual(got["rows"], 10)
         self.assertGreater(got["painted"], 86)
         self.assertIn("€/mes", got["list"])
-        self.assertIn("Abrir la ciudad", got["list"])
+        self.assertIn("Abrir el área", got["list"])
 
     def test_the_key_alone_opens_the_panel_with_nothing_chosen(self):
         got = self.drive("await go('#mudarte='); await wait(); out(snap());")

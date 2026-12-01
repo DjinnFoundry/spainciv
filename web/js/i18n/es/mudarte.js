@@ -2,7 +2,8 @@
 export default {
   "mudarte.lens": "¿Dónde te mudarías?",
   "mudarte.panel": "¿Dónde te mudarías?",
-  "mudarte.close": "Cerrar ¿Dónde te mudarías? (Esc)",
+  "mudarte.close": "Cerrar el panel (Esc)",
+  "mudarte.source": "Cálculo del panel",
   "mudarte.unit": "de 100",
   "mudarte.desc": "Las {n} grandes áreas urbanas ordenadas por los criterios que elijas en el panel, con una nota de 0 a 100. Cada área pinta los hexágonos de su huella.",
   "mudarte.note": "La nota es la convención de este mapa para ordenar datos, no un consejo. Nada de lo que eliges se guarda ni se cuenta.",
@@ -27,7 +28,7 @@ export default {
   "mudarte.tip": "{name} · {rank} de {n} · {score} de 100",
   "mudarte.pctTitle": "Percentil {p} entre las {n}",
   "mudarte.flyTo": "Ir al área en el mapa",
-  "mudarte.openCity": "Abrir la ciudad",
+  "mudarte.openCity": "Abrir el área",
   "mudarte.all": "Ver las {n}",
   "mudarte.fewer": "Ver solo las 10 primeras",
   "mudarte.outTitle": "Fuera de la clasificación",

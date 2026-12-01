@@ -50,7 +50,7 @@ Object.assign(app, {
   w: { raw: { owner: world.owner, states: world.states } },
   addLens(lens) { lensById.set(lens.id, lens); },
   refreshLens() { refreshed++; }, registerOverlay: () => () => {}, setHighlight(h) { state.highlight = h; },
-  highlightBounds: () => null, fitBounds() {}, cam: { scale: 1 },
+  highlightBounds: () => null, fitBounds() {}, cam: { scale: 1 }, isMobile: () => false,
   loadData: async (n) => read(n),
   ui: { dock: () => (dock = node()), undock() { dock = null; } },
 });
