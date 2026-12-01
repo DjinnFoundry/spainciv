@@ -19,6 +19,7 @@ from pipeline import countries, play, site
 from pipeline.core.lang import Text, pick
 from pipeline.build import spain_flags, spain_unciv, unciv
 from pipeline.build import spain_unciv_fire as fire
+from pipeline.build import spain_unciv_wonders as wonders
 from pipeline.core.paths import ROOT
 from pipeline.build.world import COAST, LAKE, LAND, OCEAN
 from pipeline.core.hexgrid import HexGrid
@@ -639,10 +640,10 @@ class ModAndPageTest(unittest.TestCase):
         cls.folder = cls.doc["summary"]["mod"]["name"]
 
     def test_spain_has_the_page_and_downloads_and_the_us_none(self):
-        shots = [path for path, _ in play.FIRE_SHOT.values()]
+        shots = [path for shot in (play.FIRE_SHOT, play.WONDER_SHOT) for path, _ in shot.values()]
         self.assertEqual(set(self.files), {*play.PAGES.values(), play.MOD_ZIP, play.MAP_FILE, play.PREVIEW, play.SCREENSHOT[0],
                                            *shots})
-        self.assertEqual(len(set(shots)), len(play.PAGES))  # one popup per language
+        self.assertEqual(len(set(shots)), 2 * len(play.PAGES))  # one popup and one Civilopedia page per language
         for path in shots:
             self.assertTrue(self.files[path]().startswith(b"\xff\xd8"), path)  # a JPEG
         self.assertEqual(play.files(countries.COUNTRIES["us"]), {})
@@ -657,14 +658,16 @@ class ModAndPageTest(unittest.TestCase):
         map_name = self.doc["summary"]["map_name"]
         nations = [n["name"] for n in self.doc["summary"]["nations"]]
         self.assertEqual(inner, {"jsons/ModOptions.json", "jsons/TileResources.json", "jsons/Nations.json",
-                                 "jsons/Events.json", "jsons/GlobalUniques.json",
+                                 "jsons/Events.json", "jsons/GlobalUniques.json", "jsons/Buildings.json",
                                  "jsons/translations/Spanish.properties", f"maps/{map_name}",
                                  "Images/ResourceIcons/Cerdo ibérico.png", "game.png", "game.atlas", "Atlases.json",
                                  "preview.png", "README.md", "LICENSE",
                                  *(f"Images/NationPortraits/{n}.png" for n in nations),
                                  # a city-state's banner shows its type's icon, never a NationIcon (unciv.py)
                                  *(f"Images/NationIcons/{n['name']}.png" for n in self.doc["summary"]["nations"]
-                                   if not n["city_state"])})
+                                   if not n["city_state"]),
+                                 *(f"Images/BuildingIcons/{pick(w['name'], 'en')}.png"
+                                   for w in self.doc["summary"]["buildable_wonders"] if not w["base"])})
         read = lambda p: z.read(f"{self.folder}/{p}")
         options = json.loads(read("jsons/ModOptions.json"))
         self.assertEqual((options["isBaseRuleset"], options["topics"]), (False, ["unciv-mod-maps"]))
@@ -672,6 +675,8 @@ class ModAndPageTest(unittest.TestCase):
         fire_season = self.doc["summary"]["fire_season"]
         self.assertEqual(json.loads(read("jsons/Events.json")), fire.events_json(fire_season))
         self.assertEqual(json.loads(read("jsons/GlobalUniques.json")), fire.global_uniques_json(fire_season))
+        self.assertEqual(json.loads(read("jsons/Buildings.json")),
+                         wonders.buildings_json(self.doc["summary"]["buildable_wonders"]))
         self.assertEqual(read("jsons/translations/Spanish.properties").decode("utf-8"),
                          unciv.properties(play.translations(self.doc["summary"], "es")))
         self.assertEqual(read("Atlases.json").strip(), b"[game]")
@@ -948,6 +953,228 @@ class FireSeasonTest(unittest.TestCase):
             self.assertEqual(fire.check(tmp)[0][0], "PASS")
 
 
+SCHEMAS = Path(__file__).parent / "fixtures" / "unciv-5.0.1"  # Unciv 5.0.1's own (NOTICE there)
+JSON_TYPES = {"object": dict, "array": list, "string": str, "boolean": bool, "integer": int, "number": (int, float)}
+
+
+def schema_errors(value, schema: dict, base: Path, path: str = "$") -> list[str]:
+    """Where `value` breaks a JSON schema, for the keywords Unciv's building schemas use: $ref (a file next to the
+    schema, its siblings ignored as draft-07 says), type, properties, additionalProperties, required, items and
+    uniqueItems."""
+    if "$ref" in schema:
+        ref = base / schema["$ref"]
+        return schema_errors(value, json.loads(ref.read_text()), ref.parent, path)
+    kind = schema.get("type")
+    if kind and (not isinstance(value, JSON_TYPES[kind]) or (isinstance(value, bool) and kind != "boolean")):
+        return [f"{path}: not {kind}"]
+    errors = []
+    if isinstance(value, dict):
+        errors += [f"{path}: no {key}" for key in schema.get("required", []) if key not in value]
+        for key, v in value.items():
+            sub = schema.get("properties", {}).get(key, schema.get("additionalProperties", True))
+            if sub is False:
+                errors.append(f"{path}.{key}: not allowed")
+            elif isinstance(sub, dict):
+                errors += schema_errors(v, sub, base, f"{path}.{key}")
+    if isinstance(value, list):
+        if schema.get("uniqueItems") and len({json.dumps(v, sort_keys=True) for v in value}) < len(value):
+            errors.append(f"{path}: repeated items")
+        for k, v in enumerate(value):
+            errors += schema_errors(v, schema.get("items", {}), base, f"{path}[{k}]")
+    return errors
+
+
+class BuildableWondersTest(unittest.TestCase):
+    """The Spanish wonders of the mod (pipeline/build/spain_unciv_wonders.py), as built into unciv.json and the zip."""
+
+    HOMES = {"Galicia": {"Tower of Hercules", "Cathedral of Santiago de Compostela"},
+             "Castilla y León": {"Aqueduct of Segovia"}, "Andalucía": {"Mosque-Cathedral of Cordoba", "Alhambra"},
+             "Madrid": {"Monastery of El Escorial"}, "Cataluña (Catalunya)": {"Sagrada Família"},
+             "Euskadi (País Vasco)": {"Guggenheim Museum Bilbao"}}
+    PIG_SHA256 = "9518e357cb1d2278b748209705a75a5435cfa38eff573337dd73e82760aad9cc"  # before the icons were shared
+
+    @classmethod
+    def setUpClass(cls):
+        cls.files = play.files(ES)
+        cls.summary = built()["summary"]
+        cls.entries = cls.summary["buildable_wonders"]
+        cls.buildings = wonders.buildings_json(cls.entries)
+        z = zipfile.ZipFile(io.BytesIO(cls.files[play.MOD_ZIP]()))
+        folder = cls.summary["mod"]["name"]
+        cls.read = staticmethod(lambda p: z.read(f"{folder}/{p}"))
+        cls.names = z.namelist()
+
+    def test_era_of_a_year(self):
+        for year, era in ((-10000, "Ancient era"), (-501, "Ancient era"), (-500, "Classical era"), (499, "Classical era"),
+                          (500, "Medieval era"), (1449, "Medieval era"), (1450, "Renaissance era"),
+                          (1869, "Industrial era"), (1870, "Modern era"), (1945, "Atomic era"), (2000, "Information era")):
+            self.assertEqual(wonders.era_of(year), era, year)
+        with self.assertRaises(ValueError):
+            wonders.era_of(-10001)
+        eras = [era for _, era in wonders.ERA_FROM]
+        self.assertEqual(eras, list(unciv.ERAS[:len(eras)]))  # Unciv's eras in order, up to the Information era
+        self.assertEqual(set(wonders.ERA_NAMES), set(eras))
+
+    def test_a_century_must_fit_one_era(self):
+        self.assertEqual(wonders.years_of({"year": 801, "precision": wonders.CENTURY}), (801, 900))
+        self.assertEqual(wonders.years_of({"year": 100, "precision": wonders.CENTURY}), (1, 100))
+        self.assertEqual(wonders.years_of({"year": 1882, "precision": wonders.DAY}), (1882, 1882))
+        with self.assertRaises(ValueError):  # the 15th century: Medieval to 1449, Renaissance from 1450
+            wonders.date_era({"year": 1401, "precision": wonders.CENTURY})
+        with self.assertRaises(ValueError):
+            wonders.years_of({"year": 1990, "precision": 8})  # a decade: not written
+
+    def test_each_model_is_of_its_wonders_era(self):
+        self.assertEqual(len(self.entries), len(wonders.WONDERS))
+        for w in self.entries:
+            model = wonders.WONDERS[w["qid"]][2]
+            first, last = wonders.years_of(w["inception"])
+            self.assertEqual(wonders.era_of(first), wonders.era_of(last), w["qid"])
+            self.assertEqual(wonders.era_of(first), wonders.MODELS[model]["era"], w["qid"])
+            self.assertEqual(pick(w["era"], "en"), wonders.MODELS[model]["era"])
+            self.assertEqual(w["cost_standard"], wonders.MODELS[model]["cost_standard"])
+
+    def test_date_text(self):
+        for (year, precision), es, en in (((100, 7), "siglo I", "1st century"), ((200, 7), "siglo II", "2nd century"),
+                                          ((801, 7), "siglo IX", "9th century"), ((1882, 11), "1882", "1882"),
+                                          ((1563, 9), "1563", "1563"), ((1101, 7), "siglo XII", "12th century"),
+                                          ((2001, 7), "siglo XXI", "21st century")):
+            self.assertEqual(wonders.date_text({"year": year, "precision": precision}), {"es": es, "en": en})
+
+    def test_names_are_wikidata_labels_or_aliases(self):
+        from pipeline.sources.es import wikidata_maravillas as wm
+        fixture = Path(__file__).parent / "fixtures" / "wikidata_maravillas" / wm.FILE
+        items = wm.items(json.loads(fixture.read_text())["results"]["bindings"])
+        for q, item in items.items():
+            en, es, _, _ = wonders.WONDERS[q]
+            self.assertEqual(wonders.name_checked(item, q, "en", en), en)
+            self.assertEqual(wonders.name_checked(item, q, "es", es), es)
+        with self.assertRaisesRegex(RuntimeError, "no longer names it"):
+            wonders.name_checked(items["Q245151"], "Q245151", "en", "Lighthouse of Hercules")
+        for w in self.entries:
+            en, es, _, _ = wonders.WONDERS[w["qid"]]
+            self.assertEqual((pick(w["name"], "es"), pick(w["name"], "en")), (es, en))
+
+    def test_buildings_json_is_valid_for_unciv(self):
+        schema = json.loads((SCHEMAS / "Buildings.schema.json").read_text())
+        self.assertEqual(schema_errors(self.buildings, schema, SCHEMAS), [])
+        bad = [{**self.buildings[0], "quotes": "x"}, {"isWonder": True}, {**self.buildings[0], "cost": "185"},
+               {**self.buildings[0], "civilopediaText": [{"text": 5, "link": "Wonder/Petra"}]}]
+        self.assertEqual(len(schema_errors(bad, schema, SCHEMAS)), 4)  # the validator does catch what Unciv refuses
+
+    def test_new_wonders_with_new_names(self):
+        names = [b["name"] for b in self.buildings]
+        self.assertEqual(len(names), len(wonders.WONDERS) - 1)  # all but Unciv's own Alhambra
+        self.assertEqual(len(set(names)), len(names))
+        self.assertFalse(set(names) & wonders.BASE_WONDERS)
+        self.assertIn(wonders.WONDERS[wonders.ALHAMBRA][0], wonders.BASE_WONDERS)
+        self.assertTrue(all(b["isWonder"] for b in self.buildings))
+
+    def test_fields_are_the_models_but_the_aqueducts_free_building(self):
+        by_name = {b["name"]: b for b in self.buildings}
+        for q, (en, _, model, swap) in wonders.WONDERS.items():
+            if q == wonders.ALHAMBRA:
+                continue
+            b = {k: v for k, v in by_name[en].items() if k not in ("name", "civilopediaText")}
+            fields = wonders.MODELS[model]["fields"]
+            if swap:
+                self.assertEqual(swap, ("Garden", "Aqueduct"))
+                self.assertEqual(b["uniques"], ["Gain a free [Aqueduct] [in this city]"])
+                b["uniques"] = fields["uniques"]
+            self.assertEqual(b, fields, en)
+            self.assertNotIn("quote", b)
+        self.assertEqual({b["name"] for b in self.buildings if "cost" in b}, {"Tower of Hercules"})
+        self.assertEqual(by_name["Tower of Hercules"]["cost"], 185)
+
+    def test_civilopedia_lines(self):
+        for b, w in zip(self.buildings, [w for w in self.entries if not w["base"]], strict=True):
+            lines = b["civilopediaText"]
+            self.assertEqual([line["text"] for line in lines], [pick(t, "en") for t in w["texts"]["pedia"]])
+            self.assertEqual(lines[0]["link"], f"https://www.wikidata.org/wiki/{w['qid']}")
+            self.assertEqual(lines[1]["link"], f"Wonder/{wonders.WONDERS[w['qid']][2]}")
+            self.assertTrue(all("link" not in line for line in lines[2:]))
+            self.assertIn(w["municipality"], lines[0]["text"])
+            self.assertIn(pick(w["date"], "en"), lines[0]["text"])
+            self.assertIn("game convention", lines[1]["text"])
+            self.assertEqual(lines[2]["text"], f"{w['nation']} builds it 20% faster: it stands on its land.")
+            self.assertEqual(len(lines), 4 if b["name"] == "Aqueduct of Segovia" else 3)
+        self.assertEqual(next(w for w in self.entries if w["base"])["texts"], {"pedia": []})
+
+    def test_home_bonus_where_each_monument_stands(self):
+        homes: dict[str, set] = {}
+        for w in self.entries:
+            homes.setdefault(w["nation"], set()).add(pick(w["name"], "en"))
+            self.assertEqual(spain_unciv.COMMUNITY_NATIONS[w["community"]][0], w["nation"])
+        self.assertEqual(homes, self.HOMES)
+        self.assertEqual({w["qid"]: w["municipality"] for w in self.entries},
+                         {"Q245151": "A Coruña", "Q244947": "Segovia", "Q33200": "Córdoba",
+                          "Q205136": "Santiago de Compostela", "Q28471": "San Lorenzo de El Escorial",
+                          "Q48435": "Barcelona", "Q179199": "Bilbao", "Q47476": "Granada"})
+        nations = {n["name"]: n for n in json.loads(self.read("jsons/Nations.json"))}
+        for name, nation in nations.items():
+            bonus = [u for u in nation.get("uniques", []) if "Production when constructing" in u]
+            self.assertEqual(bonus, [f"[+20]% Production when constructing [{w}] wonders [in all cities]"
+                                     for w in (pick(e["name"], "en") for e in self.entries) if w in self.HOMES.get(name, ())],
+                             name)
+
+    def test_icons_in_the_zip_and_its_atlas(self):
+        icons = [f"BuildingIcons/{b['name']}" for b in self.buildings]
+        atlas = self.read("game.atlas").decode("utf-8")
+        regions = [line for line in atlas.splitlines() if "/" in line and ":" not in line]
+        for icon in icons:
+            self.assertIn(f"{self.summary['mod']['name']}/Images/{icon}.png", self.names)
+            self.assertIn(icon, regions)
+        self.assertIn("size: 1024, 512", atlas)
+        from pipeline.core import png
+        for w in self.entries:
+            if w["base"]:
+                continue
+            px = play.wonder_icon(w["qid"])
+            alpha = px[3::4]
+            self.assertEqual(alpha[0], 0)  # transparent around it
+            self.assertGreater(sum(a == 255 for a in alpha), 1500, w["qid"])  # a solid silhouette
+        aqueduct = play.wonder_icon("Q244947")
+        self.assertEqual(aqueduct[4 * (unciv.ICON_PX * 85 + 19) + 3], 0)  # open under an arch
+        self.assertEqual(png.decode(png.encode(unciv.ICON_PX, unciv.ICON_PX, aqueduct, channels=4))[:2],
+                         (unciv.ICON_PX, unciv.ICON_PX))
+
+    def test_the_pig_did_not_change(self):
+        import hashlib
+        self.assertEqual(hashlib.sha256(play.pig_icon()).hexdigest(), self.PIG_SHA256)
+
+    def test_spanish_names_and_civilopedia_once(self):
+        lines = self.read("jsons/translations/Spanish.properties").decode("utf-8").splitlines()
+        for w in self.entries:
+            if w["base"]:
+                self.assertFalse(any(line.startswith("Alhambra = ") for line in lines))
+                continue
+            for text in (w["name"], *w["texts"]["pedia"]):
+                en, es = pick(text, "en"), pick(text, "es")
+                self.assertEqual(lines.count(f"{en} = {es}"), 1, en)
+                self.assertFalse(any(b in es + en for b in unciv.PLACEHOLDERS))
+
+    def test_readme_and_pages_show_the_table_and_the_two_left_out(self):
+        z = zipfile.ZipFile(io.BytesIO(self.files[play.MOD_ZIP]()))
+        readme = z.read(f"{self.summary['mod']['name']}/README.md").decode("utf-8")
+        words = {"es": ("Maravillas", "La Alhambra ya viene en Unciv", "El AVE se queda fuera", "Es la de Unciv"),
+                 "en": ("Wonders", "The Alhambra already ships with Unciv", "The AVE is left out", "Unciv's own")}
+        for lang in ("es", "en"):
+            html = self.files[play.PAGES[lang]]().decode("utf-8")
+            for needle in (*words[lang], play.era_rule(lang)):
+                self.assertIn(escape(needle), html)
+                self.assertIn(needle, readme)
+            self.assertIn(f'src="{play.WONDER_SHOT[lang][0]}"', html)
+            for row in play.wonder_rows(self.summary, lang):
+                self.assertIn(f"| {' | '.join(row)} |", readme)
+                self.assertIn("<tr>" + "".join(f"<td>{escape(c)}</td>" for c in row[:-1])
+                              + f"<td class=n>{row[-1]}</td></tr>", html)
+            self.assertLess(html.index(f"<h2>{words[lang][0]}</h2>"),
+                            html.index({"es": "<h2>Temporada de incendios</h2>", "en": "<h2>Fire season</h2>"}[lang]))
+        self.assertIn("1250", readme)
+        self.assertIn("siglo IX", readme)
+        self.assertIn("9th century", readme)
+
+
 class NationRulesTest(unittest.TestCase):
     """The rules that pick a nation's start bias, unique resource and starting tile (pipeline/build/spain_unciv.py)."""
 
@@ -1062,7 +1289,8 @@ class NationsTest(unittest.TestCase):
                 continue
             self.assertIn(n["resource"], unciv.RESOURCES)
             extra = (["[+10]% growth [in all cities]"] if "longevity" in n else []) + (
-                ["[+1 Happiness] [in all cities]"] if "wellbeing" in n else [])
+                ["[+1 Happiness] [in all cities]"] if "wellbeing" in n else []) + list(
+                wonders.home_uniques(self.summary["buildable_wonders"], n["name"]))
             self.assertEqual(j["uniques"], [unciv.NATION_UNIQUE.format(resource=n["resource"]), *extra])
             self.assertLessEqual(n["resource_tiles"], n["resource_map_tiles"])
             self.assertTrue(n["start_bias"] is None or n["start_bias"] in spain_unciv.BIAS_TERRAINS)

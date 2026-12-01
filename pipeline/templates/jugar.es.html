@@ -182,6 +182,36 @@ main code { overflow-wrap: anywhere; }
   cuatro denominaciones protegen el jamón ibérico, un producto curado, igual que las del vino protegen el vino y no la
   uva.</p>
 
+  <h2>Maravillas</h2>
+  <p>Una ciudad puede construir $wonder_n monumentos de España como maravillas, junto a las de Civilization V. El
+  nombre, la fecha y el sitio de cada uno salen de Wikidata; lo demás es convención del juego, y la página de cada
+  maravilla en la Civilopedia lo dice.</p>
+  <div class="scroll"><table id="wonders">
+    <tr><th>Maravilla</th><th>Dónde</th><th>Fecha en Wikidata</th><th>La construye un $wonder_pct % más rápido</th><th>Modelo en Civ V</th><th>Era</th><th class=n>Coste</th></tr>
+    $wonder_rows
+  </table></div>
+  <p>El coste es el de la velocidad estándar; Unciv lo ajusta a la velocidad de la partida.</p>
+
+  <figure class=popup>
+    <a href="$wonder_shot"><img src="$wonder_shot" alt="La página de la Mezquita-catedral de Córdoba en la Civilopedia de Unciv" loading="lazy"></a>
+    <figcaption>La Mezquita-catedral de Córdoba en la Civilopedia de Unciv $release.</figcaption>
+  </figure>
+
+  <ul>
+    <li>Convención: la era sale de la fecha de Wikidata: $wonder_eras. Si Wikidata da un siglo, el siglo entero tiene
+      que caer en una sola era.</li>
+    <li>Convención: coste, tecnología y efectos son los de una maravilla de Civilization V de esa era y del mismo tipo:
+      un faro, una obra hidráulica, una mezquita, una catedral, un palacio real, un monumento religioso moderno y un
+      edificio cultural moderno. El Acueducto de Segovia da un Acueducto gratis donde los Jardines Colgantes dan un
+      Jardín.</li>
+    <li>Convención: la comunidad donde está el monumento lo construye un $wonder_pct % más rápido, lo mismo que Gods
+      &amp; Kings da a Egipto con todas las maravillas.</li>
+    <li>La Alhambra ya viene en Unciv con ese nombre. El mod no la cambia: solo le da a Andalucía su $wonder_pct %.</li>
+    <li>El AVE se queda fuera: una línea de alta velocidad entre varias ciudades no es el edificio de una ciudad.</li>
+    <li>Límite: en una partida que empieza en una era avanzada, Unciv quita las maravillas de serie de las eras pasadas,
+      pero no estas.</li>
+  </ul>
+
   <h2>Temporada de incendios</h2>
   <p>El mod añade un suceso: cada $fire_check turnos (en el 5, el 10, el 15…), cada civilización mayor puede sufrir un
   gran incendio en su territorio; las ciudades-estado, no. Cuantas más casillas tiene, más probable es, y las colinas y
