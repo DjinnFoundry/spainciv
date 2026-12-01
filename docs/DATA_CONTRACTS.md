@@ -731,23 +731,28 @@ the first time one opens; 1.4 MB, 290 kB gzipped): `{"version": 1, "year": 2024,
 ["miteco_prtr"], "rules": {"what", "scope", "air", "since2017", "position", "hex", "privacy", "method": Text}, "lenses":
 {"chimeneas_<p>": {"note": Text}}, "pollutants": {"co2" | "nox" | "sox" | "pm10" | "nh3" | "ch4": {"name": Text,
 "short": "CO₂", "domain": [t, t], "total_t", "facilities"}}, "sectors": {"1"…"9": Text}, "unplaced": [{"code", "name" |
-null, "sector", "activity", "municipality", "province", "why": "match" | "province" | "inset", "r"}], "facilities":
+null, "sector", "activity", "municipality", "province", "why": "match" | "municipality" | "province" | "inset", "r"}],
+"facilities":
 [{"code": "1529", "name": Text as registered | null, "sector": "1"…"9", "activity": "1.a.i", "municipality",
-"province": INE code, "x", "y" (map km), "cell", "r": {"co2": [tonnes, "M" | "C" | "E"], …}}]}`. `r` holds only the
+"province": INE code, "x", "y" (map km), "cell", "repaired": true (only when set), "r": {"co2": [tonnes, "M" | "C" |
+"E"], …}}]}`. `r` holds only the
 pollutants the complex declared to air, in tonnes with 4 significant figures, and the method letter (measured,
-calculated, estimated). Facilities are ordered by code; `x, y` is PRTR-España's published point and `cell` the hex it
-counts in (the climate stations' rule, E293). `name` is null in sector 7 (E291); the parent company is never in the
+calculated, estimated). Facilities are ordered by code; `x, y` is PRTR-España's published point, kept only within 5 km
+of the complex's SIANE municipality, and `cell` the hex it counts in (the climate stations' rule, E293); `repaired`
+marks a point whose longitude only fits its municipality with the sign changed, and is drawn so. `name` is null in sector 7 (E291); the parent company is never in the
 file. `domain` is each lens's log scale (E287). `total_t` and `facilities` count every complex with that pollutant,
-placed or not; `why` says why one is unplaced: the source found no single marker (`match`), the published point is off
-its province (`province`) or under the Canary inset box (`inset`). The overlay `chimeneas.en.json` holds the English
+placed or not; `why` says why one is unplaced: the source found no single marker (`match`), the published point is more
+than 5 km from the complex's municipality or SIANE has no municipality of that name in its province (`municipality`),
+it has no land hex of its province near it (`province`) or it is under the Canary inset box (`inset`). The overlay `chimeneas.en.json` holds the English
 `vintage`, `rules`, notes, pollutant and sector names. `check(web_dir)` fails when a complex lies off Spanish land,
-outside its province or more than 15 km from its hex's centre, an amount is not above zero or has no method letter, a
+outside its province or more than 15 km from its hex's centre, more than 5 km from its municipality (with the interims
+at hand, on the country's own web data), an amount is not above zero or has no method letter, a
 sector 7 complex has a name, a pollutant's complexes do not add up to its total (0.05 %), or there are fewer complexes
 than the source's minimum; the share of hexes outside each lens's domain is a note, a warning above 5 %.
 
 **`format_value`** (optional, a lens built in the browser): a function that writes a value with its own units, used
 for the tooltip, the legend ticks and the panel key instead of `format` (the chimney lenses' "218 kg", "16,3 t", "2,52
-Mt", "< 1 kg"). No US lens sets it.
+Mt", "100 g", "< 1 g"); the Almanac writes the scale's ends with it too. No US lens sets it.
 
 **`hides_layers`** (optional, a lens built in the browser): the ids of the static layers that hide while the lens is open
 (`["rail"]` for the train lens and `["roads"]` for the two road traffic lenses, which draw their own network). No US

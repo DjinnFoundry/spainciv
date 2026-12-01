@@ -8,7 +8,9 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ### Añadido
 - Lentes de **chimeneas** (grupo de riesgos, detrás de las del aire): las toneladas de CO₂, NOx, SOx, PM10, NH₃ y CH₄
   que cada complejo industrial declaró haber emitido al aire en 2024 al Registro PRTR-España, sumadas por hexágono, y
-  una marca por complejo en el punto que publica el registro, con su forma por sector y su tamaño por cantidad. Solo
+  una marca por complejo en el punto que publica el registro, con su forma por sector y su tamaño por cantidad. Un
+  punto que no cae en el municipio del complejo (o a menos de 5 km) lo deja fuera del mapa, salvo que cuadre con el
+  signo de la longitud cambiado, que se corrige y se dice. Solo
   declaran las actividades del anexo I del RD 508/2007 por encima de su umbral de capacidad: faltan el tráfico, las
   calefacciones, casi todo el campo y la industria pequeña, y un hexágono sin chimenea no está libre de emisiones. Es lo
   que sale, no lo que se respira; eso lo miden las lentes de calidad del aire. El panel elige contaminante y sector, da
