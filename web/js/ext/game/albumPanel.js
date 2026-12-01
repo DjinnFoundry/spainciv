@@ -2,16 +2,16 @@
 // banner per autonomous community, the notes on how often each province comes up, and the share buttons and card.
 // The model is album.js. The silhouette is a small canvas painted when the tab opens, never part of the map's render.
 import { country } from "../../app/country.js";
-import { SANS, SERIF, fit, siteLabel } from "../../app/share.js";
+import { SANS, SERIF, fit } from "../../app/share.js";
 import { contrast, css, parseHex } from "../../color.js";
 import { esc, int } from "../../format.js";
 import { lang, t } from "../../i18n.js";
 import { LONG_WAIT_DAYS, completionDay, provincesOf } from "./album.js";
 import { MIN_FIRST } from "./puzzle.js";
+import { CARD_H, CARD_W, GOLD, cardSite, frameCard, newCard } from "./card.js";
 
 const SEA = "#0d2a47";
 const NEUTRAL = "rgb(78,74,62)"; // a province not collected yet
-const GOLD = "#ecd08e";
 const INK = ["#14100a", "#fbf4e2"]; // a collected chip's text, dark or light
 
 /** The chip text with the higher contrast on a province colour. */
@@ -200,20 +200,9 @@ export function renderAlbum(el, view, ctx) {
   if (native) native.onclick = ctx.onShare;
 }
 
-export const CARD_W = 1200;
-export const CARD_H = 630;
-
-/** The album as a 1200 × 630 card: the silhouette, the counts, the site and the boundaries' licence notice. */
+/** The album as a 1200 × 630 card (card.js): the silhouette, the counts, the site and the boundaries' licence notice. */
 export function albumCard(view, w) {
-  const cv = document.createElement("canvas");
-  cv.width = CARD_W;
-  cv.height = CARD_H;
-  const ctx = cv.getContext("2d");
-  const bg = ctx.createLinearGradient(0, 0, 0, CARD_H);
-  bg.addColorStop(0, "#1a2a3c");
-  bg.addColorStop(1, "#0f1822");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, CARD_W, CARD_H);
+  const { cv, ctx } = newCard();
 
   // The silhouette on the sea, left, as large as fits.
   const mapW = 760, pad = 28, box = landBox(w);
@@ -252,12 +241,7 @@ export function albumCard(view, w) {
   ctx.fillStyle = "#d8cba8";
   ctx.font = `20px ${SANS}`;
   ctx.fillText(fit(ctx, c.communities, right - x), x, 384);
-  ctx.fillStyle = "#c9a45c";
-  ctx.font = `bold 20px ${SERIF}`;
-  ctx.fillText(fit(ctx, siteLabel(), right - x), x, CARD_H - 60);
-
-  ctx.strokeStyle = "rgba(201,164,92,.85)";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(1, 1, CARD_W - 2, CARD_H - 2);
+  cardSite(ctx, x, CARD_H - 60, right - x);
+  frameCard(ctx);
   return cv;
 }

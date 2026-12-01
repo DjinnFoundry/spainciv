@@ -19,6 +19,7 @@ import * as A from "./album.js";
 import * as M from "./modes.js";
 import { flatCover, flatLayer } from "./flatMap.js";
 import { albumCard, renderAlbum } from "./albumPanel.js";
+import { resultCard } from "./resultCard.js";
 
 const MODE = "game";
 const TABS = ["today", "album"];
@@ -329,6 +330,9 @@ export function install(app) {
     if (pick) pick.onchange = (e) => chooseMode(e.target.value);
     const copy = dock.querySelector(".gm-copy");
     if (copy) copy.onclick = async () => app.ui.toast(t((await copyText(text(s))) ? "game.copied" : "game.copyFailed"));
+    const image = dock.querySelector(".gm-image");
+    if (image) image.onclick = () => downloadCard(() => resultCard({ day: game.day, kms: s.kms, won: s.won, clues: s.clues, mode: game.mode }),
+      t("game.imageName", { product: country().product, n: game.day }));
     const native = dock.querySelector(".gm-native");
     if (native) native.onclick = () => navigator.share({ text: text(s) }).catch(() => {});
     const open = dock.querySelector(".gm-album");
@@ -374,16 +378,19 @@ export function install(app) {
       w, g: data, storageOk: canStore(), from: game.day + (now().over ? 1 : 0), canShare: typeof navigator.share === "function",
       onCopy: async () => app.ui.toast(t((await copyText(albumText())) ? "game.album.copied" : "game.copyFailed")),
       onShare: () => navigator.share({ text: albumText() }).catch(() => {}),
-      onImage: async () => {
-        let ok = false;
-        try {
-          ok = await downloadCanvas(albumCard(v, w), t("game.album.imageName", { product: country().product }));
-        } catch (err) {
-          console.warn(err);
-        }
-        if (!ok) app.ui.toast(t("share.failed"));
-      },
+      onImage: () => downloadCard(() => albumCard(v, w), t("game.album.imageName", { product: country().product })),
     });
+  }
+
+  // Draws a card and saves it as a PNG; says so when the browser cannot.
+  async function downloadCard(draw, fileName) {
+    let ok = false;
+    try {
+      ok = await downloadCanvas(draw(), fileName);
+    } catch (err) {
+      console.warn(err);
+    }
+    if (!ok) app.ui.toast(t("share.failed"));
   }
 
   // After a win: the day's province, new in the album or already there.
@@ -415,7 +422,8 @@ export function install(app) {
       <pre class="gm-share">${esc(text(s))}</pre>
       <p class="gm-bands muted">${esc(P.bandsLegend())}</p>
       <div class="gm-buttons"><button type="button" class="btn gm-copy">${esc(t("game.copy"))}</button>
-        ${typeof navigator.share === "function" ? `<button type="button" class="btn gm-native">${esc(t("game.share"))}</button>` : ""}</div>
+        ${typeof navigator.share === "function" ? `<button type="button" class="btn gm-native">${esc(t("game.share"))}</button>` : ""}
+        <button type="button" class="btn gm-image">${esc(t("game.image"))}</button></div>
       <p class="muted">${esc(t("game.next"))}</p></section>`;
   }
 }

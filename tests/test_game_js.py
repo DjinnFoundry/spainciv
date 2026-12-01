@@ -846,12 +846,88 @@ class GameDockTest(unittest.TestCase):
             const html = h.dock.innerHTML;
             h.close();
             out({ before, line: html.includes('Has desbloqueado «Sin relieve». Puedes elegirlo antes del primer intento de la próxima partida.'),
-                  won: saved().stats.won });
+                  won: saved().stats.won, image: html.includes('class="btn gm-image">Descargar imagen') });
         """)
         self.assertFalse(got["before"])
         self.assertTrue(got["line"])
         self.assertEqual(got["won"], 7)
+        self.assertTrue(got["image"])
 
+
+@unittest.skipUnless(NODE, "node is not installed")
+class ResultCardTest(unittest.TestCase):
+    """The day's result as an image (web/js/ext/game/resultCard.js) and the album card, both on card.js, drawn on a
+    canvas that records what is written on it."""
+
+    SETUP = """
+        const texts = [], rects = [];
+        const ctx = new Proxy({}, { get: (o, k) => {
+          if (k in o) return o[k];
+          if (k === 'fillText') return (s) => texts.push(String(s));
+          if (k === 'strokeRect') return (...a) => rects.push(a);
+          if (k === 'measureText') return (s) => ({ width: String(s).length * 10 });
+          if (k === 'createLinearGradient') return () => ({ addColorStop() {} });
+          return () => {};
+        }, set: () => true });
+        globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) };
+        globalThis.Path2D = class { moveTo() {} lineTo() {} };
+        const { resultCard } = await import('./web/js/ext/game/resultCard.js');
+        const { albumCard } = await import('./web/js/ext/game/albumPanel.js');
+        const { CARD_W, CARD_H } = await import('./web/js/ext/game/card.js');
+        const draw = (r) => { texts.length = 0; rects.length = 0; const cv = resultCard(r); return { texts: [...texts], rects: [...rects], size: [cv.width, cv.height] }; };
+        const cell = P.dailyCell(pool, P.dayNumber());
+        const states = load('states');
+        const place = [w.raw.counties[w.raw.county[cell]].name, w.raw.states[w.raw.owner[cell]].name,
+                       states[w.raw.owner[cell]].community?.name, ...cities.map((c) => c.name)].filter((n) => n && n.length > 2);
+    """
+
+    def card(self, body, lang="es"):
+        return run(self.SETUP + body, lang)
+
+    def test_the_card_says_the_result_and_no_place(self):
+        got = self.card("""
+            const a = draw({ day: 12, kms: [412, 180, 64, 8.4], won: true, clues: 4, mode: 'flat' });
+            const b = draw({ day: 3, kms: [700, 650, 640, 630, 620, 610], won: false, clues: 6 });
+            const letter = (c) => /\\p{L}/u.test(c || '');
+            const placesIn = (txt) => place.filter((n) => { for (let i = txt.indexOf(n); i >= 0; i = txt.indexOf(n, i + 1)) {
+              if (!letter(txt[i - 1]) && !letter(txt[i + n.length])) return true; } return false; });
+            const named = [...a.texts, ...b.texts].flatMap(placesIn), control = placesIn(`8 km · ${place[0]}`);
+            out({ a, b, named, control, frame: [1, 1, CARD_W - 2, CARD_H - 2] });
+        """)
+        a, b = got["a"], got["b"]
+        self.assertEqual(a["size"], [1200, 630])
+        self.assertIn("Adivina el hexágono", a["texts"])
+        self.assertIn("8 km", a["texts"])
+        self.assertIn("N.º 12 · Sin relieve", a["texts"])
+        self.assertIn("70 puntos · 4 de 6 intentos · Pistas: 4/6", a["texts"])
+        self.assertEqual([x for x in a["texts"] if x.startswith(("≤", ">"))], ["≤ 25 km", "≤ 100 km", "≤ 300 km", "> 300 km"])
+        self.assertIn("X", b["texts"])
+        self.assertIn("N.º 3", b["texts"])  # Normal adds no mode
+        self.assertIn("0 puntos · 6 de 6 intentos · Pistas: 6/6", b["texts"])
+        self.assertEqual(got["named"], [])  # no municipality, province, community or city on the card
+        self.assertTrue(got["control"])  # the check finds a name when there is one
+        self.assertIn(got["frame"], a["rects"])
+
+    def test_the_card_in_english(self):
+        got = self.card("""out(draw({ day: 12, kms: [412, 180, 64, 8], won: true, clues: 1, mode: 'one' }).texts);""", "en")
+        self.assertIn("Guess the hex", got)
+        self.assertIn("No. 12 · One clue", got)
+        self.assertIn("100 points · 4 of 6 tries · Clues: 1/6", got)
+        for text in got:
+            for word in ("puntos", "Pistas", "intentos", "Una pista", "N.º"):
+                self.assertNotIn(word, text)
+
+    def test_the_album_card_draws_on_the_shared_card(self):
+        got = self.card("""
+            const A = await import('./web/js/ext/game/album.js');
+            const view = A.albumView({ album: {}, states, raw: w.raw, pool, firstFits: g.firstFits, stats: {} });
+            texts.length = 0;
+            const cv = albumCard(view, w);
+            out({ texts, rects, size: [cv.width, cv.height], frame: [1, 1, CARD_W - 2, CARD_H - 2] });
+        """)
+        self.assertEqual(got["size"], [1200, 630])
+        self.assertIn("Álbum de provincias", got["texts"])
+        self.assertIn(got["frame"], got["rects"])
 
 @unittest.skipUnless(NODE, "node is not installed")
 class MinimapCoversTest(unittest.TestCase):
