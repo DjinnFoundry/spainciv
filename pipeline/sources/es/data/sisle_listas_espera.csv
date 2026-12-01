@@ -1,0 +1,747 @@
+# SISLE-SNS (Ministerio de Sanidad), «Indicadores Resumen» by community and, for the latest cut, by specialty; read by tools/sisle_pdf.py.
+# share is a fraction; rate is per 1,000 people with a tarjeta sanitaria, as published; empty is null.
+# file=Datos_ccaa_dic2025_rectificado.pdf sha256=6fe3e65b851a2023e262339bc665bf6c4c63c4e263f36b41a5496e10eef85c0e
+# file=LISTAS_PUBLICACION_Dic_2025_rectificado.pdf sha256=ddc25d0f2c882eb8eea9c5798a6570f9de83eda3044bae0413360d8a1be98007
+# file=LISTAS_PUBLICACION_dic19.pdf sha256=8fb095b7bf5427f5296bd2b880dad57105d49aba446178e13c9a7ebf9bddf8da
+# file=LISTAS_PUBLICACION_dic2023.pdf sha256=29fb72da953ffbf4dd4a48e04480082936b942bf085c70fd7f217d7d4b4a2ea9
+# file=LISTAS_PUBLICACION_dic2024.pdf sha256=d7ac857409bf9e7a587cdd81946f80aec8840a01e91bc47999f73087703ef49e
+# file=LISTAS_PUBLICACION_dic21.pdf sha256=832cc394b9cc805948929ab233899a1b419bbbfd15058016ff7b0e6d3fd7f731
+# file=LISTAS_PUBLICACION_dic_2020.pdf sha256=bfbd11aeefcf4c714f46f612f2c1e49cdd498c1f573a52a6b8446007f946a6ff
+# file=LISTAS_PUBLICACION_dic_2022.pdf sha256=ab934b5f39807ddcd329466960797065775a52361b53abd2c48ff34b56b72228
+cut,list,community,specialty,patients,rate,days,share
+2019-12-31,surgery,01,TOTAL,150655,18.59,161,0.232
+2019-12-31,surgery,02,TOTAL,23357,17.86,113,0.169
+2019-12-31,surgery,03,TOTAL,19326,19.17,83,0.055
+2019-12-31,surgery,04,TOTAL,12057,10.61,79,0.053
+2019-12-31,surgery,05,TOTAL,25888,12.71,133,0.228
+2019-12-31,surgery,06,TOTAL,10570,18.7,101,0.173
+2019-12-31,surgery,07,TOTAL,29263,12.66,94,0.168
+2019-12-31,surgery,08,TOTAL,35779,18.5,163,0.368
+2019-12-31,surgery,09,TOTAL,173694,24.01,155,0.326
+2019-12-31,surgery,10,TOTAL,54152,11.51,90,0.143
+2019-12-31,surgery,11,TOTAL,22602,21.95,125,0.251
+2019-12-31,surgery,12,TOTAL,35720,13.63,55,0.009
+2019-12-31,surgery,13,TOTAL,58146,8.78,52,0.003
+2019-12-31,surgery,14,TOTAL,22681,15.41,78,0.089
+2019-12-31,surgery,15,TOTAL,8038,12.53,80,0.102
+2019-12-31,surgery,16,TOTAL,17059,7.69,48,0
+2019-12-31,surgery,17,TOTAL,4672,14.99,53,0.009
+2019-12-31,surgery,18,TOTAL,960,12.72,92,0.142
+2019-12-31,surgery,19,TOTAL,378,5.1,38,0
+2019-12-31,surgery,SNS,TOTAL,704997,15.53,121,0.199
+2019-12-31,consult,01,TOTAL,727294,89.75,131,0.205
+2019-12-31,consult,02,TOTAL,97957,74.9,100,0.306
+2019-12-31,consult,03,TOTAL,71036,70.46,78,0.484
+2019-12-31,consult,04,TOTAL,41353,36.38,39,0.045
+2019-12-31,consult,05,TOTAL,141386,69.41,122,0.908
+2019-12-31,consult,06,TOTAL,42182,74.64,73,0.684
+2019-12-31,consult,07,TOTAL,120643,52.21,66,0.724
+2019-12-31,consult,08,TOTAL,50659,26.19,42,0.249
+2019-12-31,consult,09,TOTAL,338308,46.77,101,0.375
+2019-12-31,consult,10,TOTAL,196863,41.86,57,0.329
+2019-12-31,consult,11,TOTAL,43385,42.13,79,0.17
+2019-12-31,consult,12,TOTAL,166827,63.66,42,0.252
+2019-12-31,consult,13,TOTAL,303741,45.85,40,0.602
+2019-12-31,consult,14,TOTAL,63310,43.02,61,0.674
+2019-12-31,consult,15,TOTAL,42203,65.77,78,0.158
+2019-12-31,consult,16,TOTAL,36628,16.52,29,0.11
+2019-12-31,consult,17,TOTAL,20478,65.72,47,0.74
+2019-12-31,consult,18,TOTAL,3565,47.25,39,0.633
+2019-12-31,consult,19,TOTAL,1741,23.51,18,0.063
+2019-12-31,consult,SNS,TOTAL,,63.72,88,0.491
+2020-12-31,surgery,01,TOTAL,126172,15.51,188,0.289
+2020-12-31,surgery,02,TOTAL,23380,17.81,180,0.33
+2020-12-31,surgery,03,TOTAL,20153,20.14,60,0.062
+2020-12-31,surgery,04,TOTAL,11421,9.97,135,0.264
+2020-12-31,surgery,05,TOTAL,24495,11.95,151,0.266
+2020-12-31,surgery,06,TOTAL,11399,20.16,145,0.286
+2020-12-31,surgery,07,TOTAL,30322,13.18,152,0.292
+2020-12-31,surgery,08,TOTAL,38956,20.15,286,0.561
+2020-12-31,surgery,09,TOTAL,138398,18.62,190,0.362
+2020-12-31,surgery,10,TOTAL,49308,10.46,125,0.232
+2020-12-31,surgery,11,TOTAL,24665,24.06,175,0.402
+2020-12-31,surgery,12,TOTAL,35817,13.67,73,0.061
+2020-12-31,surgery,13,TOTAL,64558,9.73,80,0.142
+2020-12-31,surgery,14,TOTAL,21877,14.78,98,0.16
+2020-12-31,surgery,15,TOTAL,7034,10.93,93,0.151
+2020-12-31,surgery,16,TOTAL,16127,7.25,68,0.055
+2020-12-31,surgery,17,TOTAL,4744,15.16,75,0.092
+2020-12-31,surgery,18,TOTAL,865,11.48,126,0.232
+2020-12-31,surgery,19,TOTAL,188,2.54,40,0
+2020-12-31,surgery,SNS,TOTAL,649879,14.2,155,0.274
+2020-12-31,consult,01,TOTAL,605890,74.46,112,0.168
+2020-12-31,consult,02,TOTAL,88794,67.64,147,0.353
+2020-12-31,consult,03,TOTAL,60497,60.47,37,0.166
+2020-12-31,consult,04,TOTAL,30014,26.21,47,0.034
+2020-12-31,consult,05,TOTAL,104657,51.04,134,0.881
+2020-12-31,consult,06,TOTAL,30190,53.4,66,0.425
+2020-12-31,consult,07,TOTAL,101674,44.21,114,0.736
+2020-12-31,consult,08,TOTAL,28292,14.63,51,0.287
+2020-12-31,consult,09,TOTAL,233604,32.24,152,0.29
+2020-12-31,consult,10,TOTAL,194379,41.23,97,0.391
+2020-12-31,consult,11,TOTAL,42522,41.48,126,0.098
+2020-12-31,consult,12,TOTAL,124404,47.47,49,0.272
+2020-12-31,consult,13,TOTAL,226042,34.06,41,0.564
+2020-12-31,consult,14,TOTAL,32899,22.23,72,0.408
+2020-12-31,consult,15,TOTAL,45741,71.1,112,0.076
+2020-12-31,consult,16,TOTAL,19620,8.82,30,0.133
+2020-12-31,consult,17,TOTAL,11290,36.07,40,0.524
+2020-12-31,consult,18,TOTAL,954,12.66,17,0.172
+2020-12-31,consult,19,TOTAL,1373,18.55,10,0.042
+2020-12-31,consult,SNS,TOTAL,,53.6,99,0.005
+2021-12-31,surgery,01,TOTAL,122959,15,128,0.198
+2021-12-31,surgery,02,TOTAL,25887,19.62,183,0.318
+2021-12-31,surgery,03,TOTAL,20115,20.15,95,0.145
+2021-12-31,surgery,04,TOTAL,14412,12.51,134,0.233
+2021-12-31,surgery,05,TOTAL,30702,14.84,144,0.256
+2021-12-31,surgery,06,TOTAL,13453,23.73,146,0.307
+2021-12-31,surgery,07,TOTAL,42107,18.34,144,0.292
+2021-12-31,surgery,08,TOTAL,30956,15.91,113,0.009
+2021-12-31,surgery,09,TOTAL,154799,20.76,156,0.306
+2021-12-31,surgery,10,TOTAL,50831,10.72,100,0.159
+2021-12-31,surgery,11,TOTAL,24245,23.7,145,0.274
+2021-12-31,surgery,12,TOTAL,43194,16.49,77,0.08
+2021-12-31,surgery,13,TOTAL,71956,10.74,73,0.093
+2021-12-31,surgery,14,TOTAL,24892,16.63,94,0.151
+2021-12-31,surgery,15,TOTAL,6531,10.11,82,0.111
+2021-12-31,surgery,16,TOTAL,21707,9.73,71,0.07
+2021-12-31,surgery,17,TOTAL,6941,22.12,95,0.184
+2021-12-31,surgery,18,TOTAL,865,11.48,126,0.232
+2021-12-31,surgery,19,TOTAL,188,2.54,40,0
+2021-12-31,surgery,SNS,TOTAL,706740,15.39,123,0.203
+2021-12-31,consult,01,TOTAL,873047,106.49,105,0.184
+2021-12-31,consult,02,TOTAL,100386,76.07,160,0.35
+2021-12-31,consult,03,TOTAL,89397,89.54,79,0.306
+2021-12-31,consult,04,TOTAL,44317,38.48,51,0.065
+2021-12-31,consult,05,TOTAL,116561,56.33,118,0.882
+2021-12-31,consult,06,TOTAL,46072,81.28,70,0.591
+2021-12-31,consult,07,TOTAL,149354,65.06,77,0.428
+2021-12-31,consult,08,TOTAL,47095,24.21,69,0.452
+2021-12-31,consult,09,TOTAL,274949,36.88,93,0.313
+2021-12-31,consult,10,TOTAL,291342,61.42,95,0.458
+2021-12-31,consult,11,TOTAL,43958,42.97,64,0.181
+2021-12-31,consult,12,TOTAL,193622,73.91,56,0.358
+2021-12-31,consult,13,TOTAL,357426,53.34,56,0.704
+2021-12-31,consult,14,TOTAL,70563,47.13,77,0.623
+2021-12-31,consult,15,TOTAL,59528,92.11,109,0.119
+2021-12-31,consult,16,TOTAL,32703,14.66,34,0.145
+2021-12-31,consult,17,TOTAL,13372,42.62,59,0.752
+2021-12-31,consult,18,TOTAL,2630,35.14,31,0.578
+2021-12-31,consult,19,TOTAL,2828,38.39,19,0.306
+2021-12-31,consult,SNS,TOTAL,,77.23,89,0.522
+2022-12-31,surgery,01,TOTAL,171935,20.85,134,0.253
+2022-12-31,surgery,02,TOTAL,25138,18.9,128,0.256
+2022-12-31,surgery,03,TOTAL,22956,23.08,94,0.131
+2022-12-31,surgery,04,TOTAL,13757,11.7,124,0.222
+2022-12-31,surgery,05,TOTAL,34556,16.53,157,0.285
+2022-12-31,surgery,06,TOTAL,15314,26.91,154,0.323
+2022-12-31,surgery,07,TOTAL,33967,14.78,123,0.249
+2022-12-31,surgery,08,TOTAL,33275,16.97,106,0
+2022-12-31,surgery,09,TOTAL,173494,22.91,154,0.316
+2022-12-31,surgery,10,TOTAL,56780,11.69,88,0.135
+2022-12-31,surgery,11,TOTAL,21786,21.34,156,0.32
+2022-12-31,surgery,12,TOTAL,46161,17.61,75,0.067
+2022-12-31,surgery,13,TOTAL,72626,10.68,63,0.043
+2022-12-31,surgery,14,TOTAL,30383,19.94,100,0.18
+2022-12-31,surgery,15,TOTAL,8206,12.6,85,0.109
+2022-12-31,surgery,16,TOTAL,23029,10.29,73,0.071
+2022-12-31,surgery,17,TOTAL,8738,27.7,111,0.229
+2022-12-31,surgery,18,TOTAL,1020,13.78,82,0.131
+2022-12-31,surgery,19,TOTAL,400,5.47,39,0
+2022-12-31,surgery,SNS,TOTAL,793521,17.1,120,0.208
+2022-12-31,consult,01,TOTAL,881439,106.87,123,0.183
+2022-12-31,consult,02,TOTAL,68233,51.31,80,0.14
+2022-12-31,consult,03,TOTAL,99536,100.06,81,0.366
+2022-12-31,consult,04,TOTAL,49187,41.83,64,0.056
+2022-12-31,consult,05,TOTAL,139291,66.62,121,0.911
+2022-12-31,consult,06,TOTAL,61577,108.22,91,0.614
+2022-12-31,consult,07,TOTAL,211644,92.08,95,0.528
+2022-12-31,consult,08,TOTAL,47159,24.05,61,0.386
+2022-12-31,consult,09,TOTAL,307272,40.58,94,0.298
+2022-12-31,consult,10,TOTAL,374637,77.1,87,0.499
+2022-12-31,consult,11,TOTAL,50125,49.1,76,0.17
+2022-12-31,consult,12,TOTAL,215620,82.26,66,0.397
+2022-12-31,consult,13,TOTAL,394347,57.99,75,0.733
+2022-12-31,consult,14,TOTAL,82221,53.96,89,0.591
+2022-12-31,consult,15,TOTAL,60462,92.85,99,0.098
+2022-12-31,consult,16,TOTAL,56178,25.11,48,0.286
+2022-12-31,consult,17,TOTAL,16562,52.5,66,0.749
+2022-12-31,consult,18,TOTAL,3658,49.4,44,0.683
+2022-12-31,consult,19,TOTAL,3180,43.52,21,0.32
+2022-12-31,consult,SNS,TOTAL,,85.43,95,0.557
+2023-12-31,surgery,01,TOTAL,205005,24.68,174,0.38
+2023-12-31,surgery,02,TOTAL,30077,22.42,146,0.277
+2023-12-31,surgery,03,TOTAL,24783,24.81,98,0.133
+2023-12-31,surgery,04,TOTAL,14584,12.12,125,0.215
+2023-12-31,surgery,05,TOTAL,33751,15.93,147,0.276
+2023-12-31,surgery,06,TOTAL,18505,32.35,173,0.389
+2023-12-31,surgery,07,TOTAL,31856,13.81,116,0.234
+2023-12-31,surgery,08,TOTAL,33175,16.84,102,0.116
+2023-12-31,surgery,09,TOTAL,183394,23.85,138,0.299
+2023-12-31,surgery,10,TOTAL,53384,10.75,88,0.152
+2023-12-31,surgery,11,TOTAL,29294,28.78,181,0.353
+2023-12-31,surgery,12,TOTAL,45027,17.33,67,0.027
+2023-12-31,surgery,13,TOTAL,71693,10.37,51,0.008
+2023-12-31,surgery,14,TOTAL,34726,22.53,106,0.198
+2023-12-31,surgery,15,TOTAL,8536,12.99,94,0.153
+2023-12-31,surgery,16,TOTAL,21415,9.54,63,0.025
+2023-12-31,surgery,17,TOTAL,8505,26.63,106,0.216
+2023-12-31,surgery,18,TOTAL,1012,13.59,124,0.254
+2023-12-31,surgery,19,TOTAL,813,11.29,97,0.137
+2023-12-31,surgery,SNS,TOTAL,849535,18.11,128,0.243
+2023-12-31,consult,01,TOTAL,873266,105.13,143,0.423
+2023-12-31,consult,02,TOTAL,102342,76.29,106,0.501
+2023-12-31,consult,03,TOTAL,111880,112,100,0.576
+2023-12-31,consult,04,TOTAL,82062,68.19,91,0.368
+2023-12-31,consult,05,TOTAL,147952,69.84,149,0.917
+2023-12-31,consult,06,TOTAL,38711,67.67,90,0.282
+2023-12-31,consult,07,TOTAL,192492,83.45,90,0.522
+2023-12-31,consult,08,TOTAL,52420,26.61,60,0.43
+2023-12-31,consult,09,TOTAL,452496,58.85,97,0.466
+2023-12-31,consult,10,TOTAL,441605,88.95,93,0.524
+2023-12-31,consult,11,TOTAL,98142,96.41,106,0.486
+2023-12-31,consult,12,TOTAL,212281,81.69,73,0.431
+2023-12-31,consult,13,TOTAL,728851,105.4,67,0.689
+2023-12-31,consult,14,TOTAL,120903,78.43,110,0.777
+2023-12-31,consult,15,TOTAL,66120,100.6,114,0.424
+2023-12-31,consult,16,TOTAL,78843,35.14,61,0.363
+2023-12-31,consult,17,TOTAL,15089,47.25,54,0.665
+2023-12-31,consult,18,TOTAL,2751,36.93,58,0.762
+2023-12-31,consult,19,TOTAL,3836,53.27,29,0.617
+2023-12-31,consult,SNS,TOTAL,,81.47,101,0.563
+2024-12-31,surgery,01,TOTAL,194159,23.11,176,0.334
+2024-12-31,surgery,02,TOTAL,28256,20.86,144,0.266
+2024-12-31,surgery,03,TOTAL,22131,22.04,90,0.095
+2024-12-31,surgery,04,TOTAL,14095,11.47,99,0.146
+2024-12-31,surgery,05,TOTAL,32948,15.29,122,0.22
+2024-12-31,surgery,06,TOTAL,16925,29.37,151,0.33
+2024-12-31,surgery,07,TOTAL,27525,11.86,95,0.171
+2024-12-31,surgery,08,TOTAL,34694,17.47,113,0.192
+2024-12-31,surgery,09,TOTAL,196911,25.1,145,0.326
+2024-12-31,surgery,10,TOTAL,56247,11.08,93,0.166
+2024-12-31,surgery,11,TOTAL,24467,24.03,178,0.331
+2024-12-31,surgery,12,TOTAL,48335,18.51,67,0.039
+2024-12-31,surgery,13,TOTAL,73436,10.41,48,0.003
+2024-12-31,surgery,14,TOTAL,35156,22.46,107,0.205
+2024-12-31,surgery,15,TOTAL,10535,15.83,94,0.142
+2024-12-31,surgery,16,TOTAL,22609,10.16,59,0.013
+2024-12-31,surgery,17,TOTAL,6442,19.93,64,0.044
+2024-12-31,surgery,18,TOTAL,784,10.35,83,0.111
+2024-12-31,surgery,19,TOTAL,928,13.12,137,0.249
+2024-12-31,surgery,SNS,TOTAL,846583,17.8,126,0.229
+2024-12-31,consult,01,TOTAL,866248,103.1,150,0.565
+2024-12-31,consult,02,TOTAL,109113,80.56,128,0.701
+2024-12-31,consult,03,TOTAL,109307,108.86,97,0.565
+2024-12-31,consult,04,TOTAL,79106,64.35,84,0.449
+2024-12-31,consult,05,TOTAL,158534,73.59,157,0.905
+2024-12-31,consult,06,TOTAL,39011,67.7,77,0.431
+2024-12-31,consult,07,TOTAL,174767,75.27,89,0.529
+2024-12-31,consult,08,TOTAL,51499,25.94,60,0.558
+2024-12-31,consult,09,TOTAL,518751,66.12,110,0.701
+2024-12-31,consult,10,TOTAL,423681,83.5,93,0.529
+2024-12-31,consult,11,TOTAL,100116,98.32,125,0.598
+2024-12-31,consult,12,TOTAL,196267,75.14,61,0.36
+2024-12-31,consult,13,TOTAL,855951,121.37,72,0.757
+2024-12-31,consult,14,TOTAL,121138,77.4,97,0.723
+2024-12-31,consult,15,TOTAL,61635,92.63,154,0.609
+2024-12-31,consult,16,TOTAL,67189,30.2,43,0.219
+2024-12-31,consult,17,TOTAL,17136,53.01,79,0.734
+2024-12-31,consult,18,TOTAL,5923,78.21,83,0.709
+2024-12-31,consult,19,TOTAL,1851,26.18,23,0.496
+2024-12-31,consult,SNS,TOTAL,,83.21,105,0.623
+2025-12-31,surgery,01,TOTAL,199950,23.51,173,0.322
+2025-12-31,surgery,01,Cirugía General y de Digestivo,31891,,149,
+2025-12-31,surgery,01,Ginecología,7681,,175,
+2025-12-31,surgery,01,Oftalmología,38441,,95,
+2025-12-31,surgery,01,ORL,16014,,212,
+2025-12-31,surgery,01,Traumatología,42247,,187,
+2025-12-31,surgery,01,Urología,18700,,172,
+2025-12-31,surgery,01,Cirugía Cardiaca,1463,,98,
+2025-12-31,surgery,01,Angiología/Cir. Vascular,4431,,347,
+2025-12-31,surgery,01,Cirugía Maxilofacial,12591,,162,
+2025-12-31,surgery,01,Cirugía Pediátrica,3406,,191,
+2025-12-31,surgery,01,Cirugía Plástica,7977,,525,
+2025-12-31,surgery,01,Cirugía Torácica,955,,247,
+2025-12-31,surgery,01,Neurocirugía,3850,,209,
+2025-12-31,surgery,01,Dermatología,10303,,66,
+2025-12-31,surgery,02,TOTAL,25783,18.71,132,0.217
+2025-12-31,surgery,02,Cirugía General y de Digestivo,4721,,92,
+2025-12-31,surgery,02,Ginecología,702,,48,
+2025-12-31,surgery,02,Oftalmología,6456,,92,
+2025-12-31,surgery,02,ORL,2084,,185,
+2025-12-31,surgery,02,Traumatología,5327,,163,
+2025-12-31,surgery,02,Urología,2841,,122,
+2025-12-31,surgery,02,Cirugía Cardiaca,38,,55,
+2025-12-31,surgery,02,Angiología/Cir. Vascular,1129,,115,
+2025-12-31,surgery,02,Cirugía Maxilofacial,362,,78,
+2025-12-31,surgery,02,Cirugía Pediátrica,309,,103,
+2025-12-31,surgery,02,Cirugía Plástica,634,,323,
+2025-12-31,surgery,02,Cirugía Torácica,82,,58,
+2025-12-31,surgery,02,Neurocirugía,940,,341,
+2025-12-31,surgery,02,Dermatología,158,,59,
+2025-12-31,surgery,03,TOTAL,22402,22.12,91,0.104
+2025-12-31,surgery,03,Cirugía General y de Digestivo,3498,,86,
+2025-12-31,surgery,03,Ginecología,599,,56,
+2025-12-31,surgery,03,Oftalmología,6080,,85,
+2025-12-31,surgery,03,ORL,1232,,95,
+2025-12-31,surgery,03,Traumatología,5616,,115,
+2025-12-31,surgery,03,Urología,1503,,82,
+2025-12-31,surgery,03,Cirugía Cardiaca,43,,29,
+2025-12-31,surgery,03,Angiología/Cir. Vascular,609,,75,
+2025-12-31,surgery,03,Cirugía Maxilofacial,298,,95,
+2025-12-31,surgery,03,Cirugía Pediátrica,263,,75,
+2025-12-31,surgery,03,Cirugía Plástica,1651,,81,
+2025-12-31,surgery,03,Cirugía Torácica,20,,24,
+2025-12-31,surgery,03,Neurocirugía,327,,68,
+2025-12-31,surgery,03,Dermatología,663,,64,
+2025-12-31,surgery,04,TOTAL,17075,13.62,105,0.224
+2025-12-31,surgery,04,Cirugía General y de Digestivo,4550,,153,
+2025-12-31,surgery,04,Ginecología,692,,89,
+2025-12-31,surgery,04,Oftalmología,2867,,88,
+2025-12-31,surgery,04,ORL,1786,,130,
+2025-12-31,surgery,04,Traumatología,3874,,138,
+2025-12-31,surgery,04,Urología,1408,,93,
+2025-12-31,surgery,04,Cirugía Cardiaca,83,,80,
+2025-12-31,surgery,04,Angiología/Cir. Vascular,347,,120,
+2025-12-31,surgery,04,Cirugía Maxilofacial,298,,86,
+2025-12-31,surgery,04,Cirugía Pediátrica,324,,83,
+2025-12-31,surgery,04,Cirugía Plástica,178,,73,
+2025-12-31,surgery,04,Cirugía Torácica,51,,55,
+2025-12-31,surgery,04,Neurocirugía,182,,104,
+2025-12-31,surgery,04,Dermatología,435,,73,
+2025-12-31,surgery,05,TOTAL,32131,14.59,106,0.174
+2025-12-31,surgery,05,Cirugía General y de Digestivo,4951,,73,
+2025-12-31,surgery,05,Ginecología,1283,,57,
+2025-12-31,surgery,05,Oftalmología,6307,,77,
+2025-12-31,surgery,05,ORL,3119,,103,
+2025-12-31,surgery,05,Traumatología,8592,,137,
+2025-12-31,surgery,05,Urología,2467,,93,
+2025-12-31,surgery,05,Cirugía Cardiaca,175,,73,
+2025-12-31,surgery,05,Angiología/Cir. Vascular,1018,,81,
+2025-12-31,surgery,05,Cirugía Maxilofacial,464,,112,
+2025-12-31,surgery,05,Cirugía Pediátrica,327,,83,
+2025-12-31,surgery,05,Cirugía Plástica,1398,,187,
+2025-12-31,surgery,05,Cirugía Torácica,188,,77,
+2025-12-31,surgery,05,Neurocirugía,1818,,176,
+2025-12-31,surgery,05,Dermatología,24,,29,
+2025-12-31,surgery,06,TOTAL,14490,24.92,137,0.262
+2025-12-31,surgery,06,Cirugía General y de Digestivo,2432,,118,
+2025-12-31,surgery,06,Ginecología,380,,63,
+2025-12-31,surgery,06,Oftalmología,3228,,82,
+2025-12-31,surgery,06,ORL,1008,,160,
+2025-12-31,surgery,06,Traumatología,4706,,188,
+2025-12-31,surgery,06,Urología,1096,,93,
+2025-12-31,surgery,06,Cirugía Cardiaca,12,,27,
+2025-12-31,surgery,06,Angiología/Cir. Vascular,222,,87,
+2025-12-31,surgery,06,Cirugía Maxilofacial,215,,142,
+2025-12-31,surgery,06,Cirugía Pediátrica,176,,79,
+2025-12-31,surgery,06,Cirugía Plástica,358,,285,
+2025-12-31,surgery,06,Cirugía Torácica,37,,58,
+2025-12-31,surgery,06,Neurocirugía,592,,151,
+2025-12-31,surgery,06,Dermatología,28,,77,
+2025-12-31,surgery,07,TOTAL,24786,10.57,87,0.138
+2025-12-31,surgery,07,Cirugía General y de Digestivo,4304,,74,
+2025-12-31,surgery,07,Ginecología,961,,57,
+2025-12-31,surgery,07,Oftalmología,3759,,48,
+2025-12-31,surgery,07,ORL,3148,,93,
+2025-12-31,surgery,07,Traumatología,7647,,112,
+2025-12-31,surgery,07,Urología,2271,,107,
+2025-12-31,surgery,07,Cirugía Cardiaca,114,,80,
+2025-12-31,surgery,07,Angiología/Cir. Vascular,476,,64,
+2025-12-31,surgery,07,Cirugía Maxilofacial,225,,82,
+2025-12-31,surgery,07,Cirugía Pediátrica,297,,53,
+2025-12-31,surgery,07,Cirugía Plástica,901,,112,
+2025-12-31,surgery,07,Cirugía Torácica,78,,104,
+2025-12-31,surgery,07,Neurocirugía,461,,71,
+2025-12-31,surgery,07,Dermatología,144,,32,
+2025-12-31,surgery,08,TOTAL,36491,18.17,117,0.165
+2025-12-31,surgery,08,Cirugía General y de Digestivo,6420,,96,
+2025-12-31,surgery,08,Ginecología,1140,,95,
+2025-12-31,surgery,08,Oftalmología,9199,,110,
+2025-12-31,surgery,08,ORL,4233,,149,
+2025-12-31,surgery,08,Traumatología,8821,,113,
+2025-12-31,surgery,08,Urología,2774,,117,
+2025-12-31,surgery,08,Cirugía Cardiaca,69,,81,
+2025-12-31,surgery,08,Angiología/Cir. Vascular,883,,151,
+2025-12-31,surgery,08,Cirugía Maxilofacial,591,,163,
+2025-12-31,surgery,08,Cirugía Pediátrica,434,,107,
+2025-12-31,surgery,08,Cirugía Plástica,489,,130,
+2025-12-31,surgery,08,Cirugía Torácica,14,,36,
+2025-12-31,surgery,08,Neurocirugía,1251,,165,
+2025-12-31,surgery,08,Dermatología,173,,81,
+2025-12-31,surgery,09,TOTAL,197768,24.84,142,0.32
+2025-12-31,surgery,09,Cirugía General y de Digestivo,41399,,150,
+2025-12-31,surgery,09,Ginecología,8620,,122,
+2025-12-31,surgery,09,Oftalmología,33041,,92,
+2025-12-31,surgery,09,ORL,15464,,166,
+2025-12-31,surgery,09,Traumatología,46597,,154,
+2025-12-31,surgery,09,Urología,17642,,143,
+2025-12-31,surgery,09,Cirugía Cardiaca,450,,59,
+2025-12-31,surgery,09,Angiología/Cir. Vascular,6874,,150,
+2025-12-31,surgery,09,Cirugía Maxilofacial,10821,,159,
+2025-12-31,surgery,09,Cirugía Pediátrica,4671,,139,
+2025-12-31,surgery,09,Cirugía Plástica,5295,,226,
+2025-12-31,surgery,09,Cirugía Torácica,668,,133,
+2025-12-31,surgery,09,Neurocirugía,2942,,191,
+2025-12-31,surgery,09,Dermatología,3284,,89,
+2025-12-31,surgery,10,TOTAL,51600,9.91,88,0.161
+2025-12-31,surgery,10,Cirugía General y de Digestivo,8934,,66,
+2025-12-31,surgery,10,Ginecología,2329,,73,
+2025-12-31,surgery,10,Oftalmología,10279,,55,
+2025-12-31,surgery,10,ORL,4502,,115,
+2025-12-31,surgery,10,Traumatología,12746,,99,
+2025-12-31,surgery,10,Urología,5439,,111,
+2025-12-31,surgery,10,Cirugía Cardiaca,297,,63,
+2025-12-31,surgery,10,Angiología/Cir. Vascular,1342,,85,
+2025-12-31,surgery,10,Cirugía Maxilofacial,1783,,96,
+2025-12-31,surgery,10,Cirugía Pediátrica,1227,,147,
+2025-12-31,surgery,10,Cirugía Plástica,1292,,152,
+2025-12-31,surgery,10,Cirugía Torácica,191,,98,
+2025-12-31,surgery,10,Neurocirugía,1174,,128,
+2025-12-31,surgery,10,Dermatología,65,,77,
+2025-12-31,surgery,11,TOTAL,22404,21.96,135,0.231
+2025-12-31,surgery,11,Cirugía General y de Digestivo,3279,,103,
+2025-12-31,surgery,11,Ginecología,1028,,67,
+2025-12-31,surgery,11,Oftalmología,4043,,68,
+2025-12-31,surgery,11,ORL,1792,,92,
+2025-12-31,surgery,11,Traumatología,6514,,192,
+2025-12-31,surgery,11,Urología,2332,,136,
+2025-12-31,surgery,11,Cirugía Cardiaca,47,,93,
+2025-12-31,surgery,11,Angiología/Cir. Vascular,357,,242,
+2025-12-31,surgery,11,Cirugía Maxilofacial,485,,248,
+2025-12-31,surgery,11,Cirugía Pediátrica,306,,59,
+2025-12-31,surgery,11,Cirugía Plástica,405,,227,
+2025-12-31,surgery,11,Cirugía Torácica,155,,78,
+2025-12-31,surgery,11,Neurocirugía,1040,,242,
+2025-12-31,surgery,11,Dermatología,621,,48,
+2025-12-31,surgery,12,TOTAL,49554,18.82,73,0.057
+2025-12-31,surgery,12,Cirugía General y de Digestivo,8211,,64,
+2025-12-31,surgery,12,Ginecología,1365,,48,
+2025-12-31,surgery,12,Oftalmología,13815,,68,
+2025-12-31,surgery,12,ORL,3755,,97,
+2025-12-31,surgery,12,Traumatología,11438,,88,
+2025-12-31,surgery,12,Urología,4385,,65,
+2025-12-31,surgery,12,Cirugía Cardiaca,212,,65,
+2025-12-31,surgery,12,Angiología/Cir. Vascular,1471,,53,
+2025-12-31,surgery,12,Cirugía Maxilofacial,648,,80,
+2025-12-31,surgery,12,Cirugía Pediátrica,790,,62,
+2025-12-31,surgery,12,Cirugía Plástica,1350,,76,
+2025-12-31,surgery,12,Cirugía Torácica,197,,48,
+2025-12-31,surgery,12,Neurocirugía,832,,89,
+2025-12-31,surgery,12,Dermatología,1085,,42,
+2025-12-31,surgery,13,TOTAL,80525,11.23,50,0.008
+2025-12-31,surgery,13,Cirugía General y de Digestivo,12190,,44,
+2025-12-31,surgery,13,Ginecología,3676,,47,
+2025-12-31,surgery,13,Oftalmología,17042,,44,
+2025-12-31,surgery,13,ORL,6302,,55,
+2025-12-31,surgery,13,Traumatología,14753,,54,
+2025-12-31,surgery,13,Urología,7387,,48,
+2025-12-31,surgery,13,Cirugía Cardiaca,323,,46,
+2025-12-31,surgery,13,Angiología/Cir. Vascular,2833,,58,
+2025-12-31,surgery,13,Cirugía Maxilofacial,2879,,58,
+2025-12-31,surgery,13,Cirugía Pediátrica,3595,,63,
+2025-12-31,surgery,13,Cirugía Plástica,2442,,57,
+2025-12-31,surgery,13,Cirugía Torácica,290,,30,
+2025-12-31,surgery,13,Neurocirugía,1261,,61,
+2025-12-31,surgery,13,Dermatología,5552,,44,
+2025-12-31,surgery,14,TOTAL,34197,21.52,103,0.193
+2025-12-31,surgery,14,Cirugía General y de Digestivo,6248,,99,
+2025-12-31,surgery,14,Ginecología,1079,,80,
+2025-12-31,surgery,14,Oftalmología,7642,,89,
+2025-12-31,surgery,14,ORL,2587,,109,
+2025-12-31,surgery,14,Traumatología,9811,,113,
+2025-12-31,surgery,14,Urología,2134,,96,
+2025-12-31,surgery,14,Cirugía Cardiaca,115,,73,
+2025-12-31,surgery,14,Angiología/Cir. Vascular,465,,77,
+2025-12-31,surgery,14,Cirugía Maxilofacial,1094,,114,
+2025-12-31,surgery,14,Cirugía Pediátrica,518,,59,
+2025-12-31,surgery,14,Cirugía Plástica,1014,,175,
+2025-12-31,surgery,14,Cirugía Torácica,45,,46,
+2025-12-31,surgery,14,Neurocirugía,356,,124,
+2025-12-31,surgery,14,Dermatología,1089,,96,
+2025-12-31,surgery,15,TOTAL,10861,16.08,96,0.167
+2025-12-31,surgery,15,Cirugía General y de Digestivo,1631,,68,
+2025-12-31,surgery,15,Ginecología,214,,65,
+2025-12-31,surgery,15,Oftalmología,1907,,56,
+2025-12-31,surgery,15,ORL,1799,,120,
+2025-12-31,surgery,15,Traumatología,3518,,117,
+2025-12-31,surgery,15,Urología,450,,55,
+2025-12-31,surgery,15,Cirugía Cardiaca,24,,27,
+2025-12-31,surgery,15,Angiología/Cir. Vascular,300,,89,
+2025-12-31,surgery,15,Cirugía Maxilofacial,187,,107,
+2025-12-31,surgery,15,Cirugía Pediátrica,116,,46,
+2025-12-31,surgery,15,Cirugía Plástica,453,,173,
+2025-12-31,surgery,15,Cirugía Torácica,25,,99,
+2025-12-31,surgery,15,Neurocirugía,135,,123,
+2025-12-31,surgery,15,Dermatología,102,,52,
+2025-12-31,surgery,16,TOTAL,24069,10.81,64,0.023
+2025-12-31,surgery,16,Cirugía General y de Digestivo,3694,,56,
+2025-12-31,surgery,16,Ginecología,859,,38,
+2025-12-31,surgery,16,Oftalmología,6653,,57,
+2025-12-31,surgery,16,ORL,2223,,71,
+2025-12-31,surgery,16,Traumatología,6638,,78,
+2025-12-31,surgery,16,Urología,1262,,55,
+2025-12-31,surgery,16,Cirugía Cardiaca,54,,37,
+2025-12-31,surgery,16,Angiología/Cir. Vascular,905,,72,
+2025-12-31,surgery,16,Cirugía Maxilofacial,611,,64,
+2025-12-31,surgery,16,Cirugía Pediátrica,313,,67,
+2025-12-31,surgery,16,Cirugía Plástica,481,,74,
+2025-12-31,surgery,16,Cirugía Torácica,58,,22,
+2025-12-31,surgery,16,Neurocirugía,318,,71,
+2025-12-31,surgery,16,Dermatología,,,,
+2025-12-31,surgery,17,TOTAL,7822,23.8,78,0.064
+2025-12-31,surgery,17,Cirugía General y de Digestivo,1099,,64,
+2025-12-31,surgery,17,Ginecología,316,,74,
+2025-12-31,surgery,17,Oftalmología,1904,,73,
+2025-12-31,surgery,17,ORL,612,,77,
+2025-12-31,surgery,17,Traumatología,1522,,91,
+2025-12-31,surgery,17,Urología,713,,78,
+2025-12-31,surgery,17,Cirugía Cardiaca,5,,29,
+2025-12-31,surgery,17,Angiología/Cir. Vascular,187,,48,
+2025-12-31,surgery,17,Cirugía Maxilofacial,689,,93,
+2025-12-31,surgery,17,Cirugía Pediátrica,,,,
+2025-12-31,surgery,17,Cirugía Plástica,45,,87,
+2025-12-31,surgery,17,Cirugía Torácica,15,,37,
+2025-12-31,surgery,17,Neurocirugía,,,,
+2025-12-31,surgery,17,Dermatología,715,,78,
+2025-12-31,surgery,18,TOTAL,931,12.12,94,0.151
+2025-12-31,surgery,18,Cirugía General y de Digestivo,157,,47,
+2025-12-31,surgery,18,Ginecología,39,,75,
+2025-12-31,surgery,18,Oftalmología,208,,63,
+2025-12-31,surgery,18,ORL,230,,135,
+2025-12-31,surgery,18,Traumatología,109,,70,
+2025-12-31,surgery,18,Urología,186,,138,
+2025-12-31,surgery,18,Cirugía Cardiaca,,,,
+2025-12-31,surgery,18,Angiología/Cir. Vascular,,,,
+2025-12-31,surgery,18,Cirugía Maxilofacial,,,,
+2025-12-31,surgery,18,Cirugía Pediátrica,,,,
+2025-12-31,surgery,18,Cirugía Plástica,,,,
+2025-12-31,surgery,18,Cirugía Torácica,,,,
+2025-12-31,surgery,18,Neurocirugía,,,,
+2025-12-31,surgery,18,Dermatología,2,,0,
+2025-12-31,surgery,19,TOTAL,901,12.73,82,0.082
+2025-12-31,surgery,19,Cirugía General y de Digestivo,227,,76,
+2025-12-31,surgery,19,Ginecología,39,,59,
+2025-12-31,surgery,19,Oftalmología,208,,77,
+2025-12-31,surgery,19,ORL,140,,125,
+2025-12-31,surgery,19,Traumatología,128,,97,
+2025-12-31,surgery,19,Urología,98,,57,
+2025-12-31,surgery,19,Cirugía Cardiaca,,,,
+2025-12-31,surgery,19,Angiología/Cir. Vascular,,,,
+2025-12-31,surgery,19,Cirugía Maxilofacial,,,,
+2025-12-31,surgery,19,Cirugía Pediátrica,,,,
+2025-12-31,surgery,19,Cirugía Plástica,,,,
+2025-12-31,surgery,19,Cirugía Torácica,,,,
+2025-12-31,surgery,19,Neurocirugía,8,,76,
+2025-12-31,surgery,19,Dermatología,53,,45,
+2025-12-31,surgery,SNS,TOTAL,853740,17.7,122,0.216
+2025-12-31,consult,01,TOTAL,852889,100.27,136,0.571
+2025-12-31,consult,01,Ginecología,50095,,80,
+2025-12-31,consult,01,Oftalmología,115297,,121,
+2025-12-31,consult,01,Traumatología,138423,,172,
+2025-12-31,consult,01,Dermatología,42761,,233,
+2025-12-31,consult,01,ORL,64399,,108,
+2025-12-31,consult,01,Neurología,51066,,179,
+2025-12-31,consult,01,C.Gral y A.Digestivo,34181,,84,
+2025-12-31,consult,01,Urología,39525,,127,
+2025-12-31,consult,01,Digestivo,46508,,117,
+2025-12-31,consult,01,Cardiología,20754,,77,
+2025-12-31,consult,02,TOTAL,124482,90.33,138,0.73
+2025-12-31,consult,02,Ginecología,10828,,88,
+2025-12-31,consult,02,Oftalmología,30563,,211,
+2025-12-31,consult,02,Traumatología,18693,,188,
+2025-12-31,consult,02,Dermatología,17947,,143,
+2025-12-31,consult,02,ORL,23392,,241,
+2025-12-31,consult,02,Neurología,6620,,127,
+2025-12-31,consult,02,C.Gral y A.Digestivo,3983,,66,
+2025-12-31,consult,02,Urología,3479,,61,
+2025-12-31,consult,02,Digestivo,2317,,48,
+2025-12-31,consult,02,Cardiología,3679,,50,
+2025-12-31,consult,03,TOTAL,116483,115.03,103,0.585
+2025-12-31,consult,03,Ginecología,3216,,37,
+2025-12-31,consult,03,Oftalmología,19745,,140,
+2025-12-31,consult,03,Traumatología,27164,,146,
+2025-12-31,consult,03,Dermatología,11118,,104,
+2025-12-31,consult,03,ORL,5600,,59,
+2025-12-31,consult,03,Neurología,6768,,70,
+2025-12-31,consult,03,C.Gral y A.Digestivo,6286,,92,
+2025-12-31,consult,03,Urología,6367,,102,
+2025-12-31,consult,03,Digestivo,1917,,31,
+2025-12-31,consult,03,Cardiología,5284,,66,
+2025-12-31,consult,04,TOTAL,90670,72.3,71,0.444
+2025-12-31,consult,04,Ginecología,8185,,66,
+2025-12-31,consult,04,Oftalmología,8262,,54,
+2025-12-31,consult,04,Traumatología,17679,,97,
+2025-12-31,consult,04,Dermatología,7400,,39,
+2025-12-31,consult,04,ORL,7098,,61,
+2025-12-31,consult,04,Neurología,5965,,102,
+2025-12-31,consult,04,C.Gral y A.Digestivo,2419,,40,
+2025-12-31,consult,04,Urología,5343,,83,
+2025-12-31,consult,04,Digestivo,5046,,75,
+2025-12-31,consult,04,Cardiología,3481,,65,
+2025-12-31,consult,05,TOTAL,143744,65.25,162,0.899
+2025-12-31,consult,05,Ginecología,4540,,52,
+2025-12-31,consult,05,Oftalmología,29123,,172,
+2025-12-31,consult,05,Traumatología,12013,,123,
+2025-12-31,consult,05,Dermatología,24746,,183,
+2025-12-31,consult,05,ORL,17792,,163,
+2025-12-31,consult,05,Neurología,6259,,143,
+2025-12-31,consult,05,C.Gral y A.Digestivo,2305,,26,
+2025-12-31,consult,05,Urología,4170,,77,
+2025-12-31,consult,05,Digestivo,2350,,62,
+2025-12-31,consult,05,Cardiología,4107,,80,
+2025-12-31,consult,06,TOTAL,37331,64.2,61,0.427
+2025-12-31,consult,06,Ginecología,1803,,38,
+2025-12-31,consult,06,Oftalmología,2641,,60,
+2025-12-31,consult,06,Traumatología,5572,,117,
+2025-12-31,consult,06,Dermatología,2984,,68,
+2025-12-31,consult,06,ORL,3218,,62,
+2025-12-31,consult,06,Neurología,1131,,39,
+2025-12-31,consult,06,C.Gral y A.Digestivo,1102,,36,
+2025-12-31,consult,06,Urología,1443,,41,
+2025-12-31,consult,06,Digestivo,2171,,32,
+2025-12-31,consult,06,Cardiología,1506,,52,
+2025-12-31,consult,07,TOTAL,185112,78.93,102,0.552
+2025-12-31,consult,07,Ginecología,7996,,48,
+2025-12-31,consult,07,Oftalmología,38956,,122,
+2025-12-31,consult,07,Traumatología,34440,,138,
+2025-12-31,consult,07,Dermatología,10291,,104,
+2025-12-31,consult,07,ORL,17701,,118,
+2025-12-31,consult,07,Neurología,6710,,69,
+2025-12-31,consult,07,C.Gral y A.Digestivo,6557,,64,
+2025-12-31,consult,07,Urología,8925,,92,
+2025-12-31,consult,07,Digestivo,6370,,93,
+2025-12-31,consult,07,Cardiología,6287,,68,
+2025-12-31,consult,08,TOTAL,52788,26.29,64,0.656
+2025-12-31,consult,08,Ginecología,2044,,39,
+2025-12-31,consult,08,Oftalmología,12975,,69,
+2025-12-31,consult,08,Traumatología,4844,,54,
+2025-12-31,consult,08,Dermatología,,,,
+2025-12-31,consult,08,ORL,12003,,79,
+2025-12-31,consult,08,Neurología,3284,,56,
+2025-12-31,consult,08,C.Gral y A.Digestivo,586,,22,
+2025-12-31,consult,08,Urología,1670,,46,
+2025-12-31,consult,08,Digestivo,4013,,57,
+2025-12-31,consult,08,Cardiología,1740,,59,
+2025-12-31,consult,09,TOTAL,509602,64,120,0.723
+2025-12-31,consult,09,Ginecología,9662,,60,
+2025-12-31,consult,09,Oftalmología,64368,,91,
+2025-12-31,consult,09,Traumatología,93072,,188,
+2025-12-31,consult,09,Dermatología,29262,,87,
+2025-12-31,consult,09,ORL,56670,,143,
+2025-12-31,consult,09,Neurología,20699,,93,
+2025-12-31,consult,09,C.Gral y A.Digestivo,27708,,67,
+2025-12-31,consult,09,Urología,21358,,167,
+2025-12-31,consult,09,Digestivo,14024,,81,
+2025-12-31,consult,09,Cardiología,10358,,78,
+2025-12-31,consult,10,TOTAL,434023,83.35,95,0.537
+2025-12-31,consult,10,Ginecología,22122,,65,
+2025-12-31,consult,10,Oftalmología,64247,,102,
+2025-12-31,consult,10,Traumatología,56736,,105,
+2025-12-31,consult,10,Dermatología,52823,,103,
+2025-12-31,consult,10,ORL,29535,,73,
+2025-12-31,consult,10,Neurología,20023,,108,
+2025-12-31,consult,10,C.Gral y A.Digestivo,20904,,64,
+2025-12-31,consult,10,Urología,18692,,94,
+2025-12-31,consult,10,Digestivo,16245,,84,
+2025-12-31,consult,10,Cardiología,13716,,105,
+2025-12-31,consult,11,TOTAL,92290,90.46,112,0.53
+2025-12-31,consult,11,Ginecología,2303,,43,
+2025-12-31,consult,11,Oftalmología,11273,,83,
+2025-12-31,consult,11,Traumatología,14501,,163,
+2025-12-31,consult,11,Dermatología,12890,,195,
+2025-12-31,consult,11,ORL,8360,,91,
+2025-12-31,consult,11,Neurología,5814,,127,
+2025-12-31,consult,11,C.Gral y A.Digestivo,2954,,35,
+2025-12-31,consult,11,Urología,3396,,96,
+2025-12-31,consult,11,Digestivo,3793,,123,
+2025-12-31,consult,11,Cardiología,1868,,78,
+2025-12-31,consult,12,TOTAL,205248,77.94,63,0.413
+2025-12-31,consult,12,Ginecología,10999,,41,
+2025-12-31,consult,12,Oftalmología,32404,,72,
+2025-12-31,consult,12,Traumatología,44270,,76,
+2025-12-31,consult,12,Dermatología,8973,,44,
+2025-12-31,consult,12,ORL,17425,,59,
+2025-12-31,consult,12,Neurología,11062,,79,
+2025-12-31,consult,12,C.Gral y A.Digestivo,9944,,41,
+2025-12-31,consult,12,Urología,11307,,57,
+2025-12-31,consult,12,Digestivo,3535,,35,
+2025-12-31,consult,12,Cardiología,2899,,51,
+2025-12-31,consult,13,TOTAL,965548,134.69,68,0.635
+2025-12-31,consult,13,Ginecología,67251,,59,
+2025-12-31,consult,13,Oftalmología,89170,,72,
+2025-12-31,consult,13,Traumatología,143308,,89,
+2025-12-31,consult,13,Dermatología,79540,,85,
+2025-12-31,consult,13,ORL,62172,,69,
+2025-12-31,consult,13,Neurología,50161,,69,
+2025-12-31,consult,13,C.Gral y A.Digestivo,23857,,34,
+2025-12-31,consult,13,Urología,34756,,36,
+2025-12-31,consult,13,Digestivo,48426,,59,
+2025-12-31,consult,13,Cardiología,22802,,43,
+2025-12-31,consult,14,TOTAL,112064,70.53,89,0.819
+2025-12-31,consult,14,Ginecología,3372,,79,
+2025-12-31,consult,14,Oftalmología,18318,,84,
+2025-12-31,consult,14,Traumatología,16511,,95,
+2025-12-31,consult,14,Dermatología,11408,,125,
+2025-12-31,consult,14,ORL,6840,,74,
+2025-12-31,consult,14,Neurología,4165,,61,
+2025-12-31,consult,14,C.Gral y A.Digestivo,2967,,50,
+2025-12-31,consult,14,Urología,5953,,123,
+2025-12-31,consult,14,Digestivo,4155,,56,
+2025-12-31,consult,14,Cardiología,2097,,43,
+2025-12-31,consult,15,TOTAL,61166,90.58,152,0.576
+2025-12-31,consult,15,Ginecología,2055,,77,
+2025-12-31,consult,15,Oftalmología,4215,,44,
+2025-12-31,consult,15,Traumatología,15106,,153,
+2025-12-31,consult,15,Dermatología,5008,,428,
+2025-12-31,consult,15,ORL,3105,,42,
+2025-12-31,consult,15,Neurología,1370,,36,
+2025-12-31,consult,15,C.Gral y A.Digestivo,1851,,88,
+2025-12-31,consult,15,Urología,1979,,50,
+2025-12-31,consult,15,Digestivo,2569,,58,
+2025-12-31,consult,15,Cardiología,606,,35,
+2025-12-31,consult,16,TOTAL,75612,33.96,49,0.692
+2025-12-31,consult,16,Ginecología,5180,,38,
+2025-12-31,consult,16,Oftalmología,8897,,47,
+2025-12-31,consult,16,Traumatología,13931,,65,
+2025-12-31,consult,16,Dermatología,7665,,52,
+2025-12-31,consult,16,ORL,7893,,46,
+2025-12-31,consult,16,Neurología,2972,,34,
+2025-12-31,consult,16,C.Gral y A.Digestivo,2933,,36,
+2025-12-31,consult,16,Urología,3647,,61,
+2025-12-31,consult,16,Digestivo,2369,,35,
+2025-12-31,consult,16,Cardiología,1899,,36,
+2025-12-31,consult,17,TOTAL,8481,25.81,32,0.53
+2025-12-31,consult,17,Ginecología,203,,13,
+2025-12-31,consult,17,Oftalmología,285,,13,
+2025-12-31,consult,17,Traumatología,1369,,41,
+2025-12-31,consult,17,Dermatología,788,,20,
+2025-12-31,consult,17,ORL,464,,24,
+2025-12-31,consult,17,Neurología,529,,31,
+2025-12-31,consult,17,C.Gral y A.Digestivo,667,,41,
+2025-12-31,consult,17,Urología,461,,28,
+2025-12-31,consult,17,Digestivo,84,,16,
+2025-12-31,consult,17,Cardiología,132,,23,
+2025-12-31,consult,18,TOTAL,4383,57.04,72,0.845
+2025-12-31,consult,18,Ginecología,16,,3,
+2025-12-31,consult,18,Oftalmología,1742,,109,
+2025-12-31,consult,18,Traumatología,36,,3,
+2025-12-31,consult,18,Dermatología,260,,99,
+2025-12-31,consult,18,ORL,191,,67,
+2025-12-31,consult,18,Neurología,106,,46,
+2025-12-31,consult,18,C.Gral y A.Digestivo,93,,24,
+2025-12-31,consult,18,Urología,81,,19,
+2025-12-31,consult,18,Digestivo,134,,67,
+2025-12-31,consult,18,Cardiología,153,,50,
+2025-12-31,consult,19,TOTAL,938,13.26,16,0.12
+2025-12-31,consult,19,Ginecología,6,,9,
+2025-12-31,consult,19,Oftalmología,80,,11,
+2025-12-31,consult,19,Traumatología,361,,25,
+2025-12-31,consult,19,Dermatología,90,,6,
+2025-12-31,consult,19,ORL,51,,10,
+2025-12-31,consult,19,Neurología,45,,4,
+2025-12-31,consult,19,C.Gral y A.Digestivo,8,,1,
+2025-12-31,consult,19,Urología,35,,12,
+2025-12-31,consult,19,Digestivo,49,,6,
+2025-12-31,consult,19,Cardiología,19,,5,
+2025-12-31,consult,SNS,TOTAL,,84.42,102,0.615

@@ -1,0 +1,133 @@
+   Situación a 31 de diciembre de 2024
+
+LISTA DE ESPERA CONSULTAS EXTERNAS
+
+          SITUACIÓN DE LA LISTA DE ESPERA QUIRÚRGICA DEL SNS
+          DATOS A 31 DE DICIEMBRE DE 2024
+          Distribución por comunidades autónomas
+                                                                                                              Lista de Espera Quirúrgica. SNS. Numero de Pacientes por 1000 habitantes
+                                 Total de                  Pacientes con más Porcentaje de    Tiempo
+   Comunidad Autónoma           pacientes                    de 6 meses de    pacientes con   medio de
+
+   ANDALUCÍA                           20.000         20,00          20,0           100
+
+   ARAGON                              40.000         20,00          20,0           101
+
+   PDO DE ASTURIAS                     60.000         20,00          20,0           102
+
+   BALEARES
+                                                                                                              SNS: 20,00
+                                       80.000         20,00          20,0           103
+
+   CANARIAS                           100.000         20,00          20,0           104
+
+   CANTABRIA                          120.000         20,00          20,0           105
+
+   CASTILLA Y LEON                    140.000         20,00          20,0           106
+
+   CASTILLA-LA MANCHA                 160.000         20,00          20,0           107
+
+   CATALUÑA                           180.000         20,00          20,0           108
+
+   COMUNIDAD VALENCIANA               200.000         20,00          20,0           109               Lista de Espera Quirúrgica. SNS. Tiempo medio de espera (días).
+
+   EXTREMADURA                        220.000         20,00          20,0           110
+
+   GALICIA                            240.000         20,00          20,0           111
+
+   MADRID                             260.000         20,00          20,0           112
+
+   MURCIA                             280.000         20,00          20,0           113            SNS: 112 días
+
+   C. FORAL DE NAVARRA                300.000         20,00          20,0           114
+
+   PAÍS VASCO                         320.000         20,00          20,0           115
+
+   RIOJA                              340.000         20,00          20,0           116
+
+   CEUTA                              360.000         20,00          20,0           117
+
+   MELILLA                            380.000         20,00          20,0           118
+
+   TOTAL                            3.800.000         20,00          20,0           112
+
+Fuente: SISLE-SNS. Indicadores basados en datos de cada comunidad autónoma; el Ministerio de Sanidad los agrega y publica según RD 605/2003. Cada administración es responsable de la veracidad de
+los datos y de aplicar criterios de cómputo.
+
+                     SITUACIÓN DE LA LISTA DE ESPERA DE CONSULTAS DEL SNS
+                     DATOS A 31 DE DICIEMBRE DE 2024
+
+                                                                                                                    Lista de Espera de Consultas. SNS. Numero de Pacientes por 1000 habitantes
+                     Comunidad Autónoma                                     de espera  de citas >60
+
+                     ANDALUCÍA                          80,00                60            55,0
+
+                     ARAGON                             80,00                62            55,0
+
+                     PDO DE ASTURIAS                    80,00                64            55,0
+
+                     BALEARES                           80,00                66            55,0
+
+                     CANARIAS                           80,00                68            55,0
+
+                     CANTABRIA                          80,00                70            55,0
+
+                     CASTILLA Y LEON                    80,00                72            55,0
+
+                     CASTILLA-LA MANCHA                 80,00                74            55,0
+
+                     CATALUÑA                           80,00                76            55,0
+
+                     COMUNIDAD VALENCIANA               80,00                78            55,0                   Lista de Espera de Consultas. SNS. Tiempo medio de espera (días).
+
+                     EXTREMADURA                        80,00                80            55,0
+
+                     GALICIA                            80,00                82            55,0
+
+                     MADRID                             80,00                84            55,0
+
+                     MURCIA                             80,00                86            55,0
+
+                     C. FORAL DE NAVARRA                80,00                88            55,0
+
+                     PAÍS VASCO                         80,00                90            55,0
+
+                     RIOJA                              80,00                92            55,0
+
+                     CEUTA                              80,00                94            55,0
+
+                     MELILLA                            80,00                96            55,0
+
+                     TOTAL                              80,00                84           61,5%
+
+Fuente: SISLE-SNS. Indicadores basados en datos de cada comunidad autónoma; el Ministerio de Sanidad los agrega y publica según RD 605/2003. Cada administración es responsable de la veracidad de
+los datos y de aplicar criterios de cómputo.
+
+                  SITUACIÓN DE LA LISTA DE ESPERA DE CONSULTAS DEL SNS
+                  DATOS A 31 DE DICIEMBRE DE 2024                                                                                                    VOLVER
+                  Distribución por Comunidades Autónomas
+                                                                                                                                                         C.Gral y
+                  Comunidad Autónoma                  TOTAL         Ginecología    Oftalmología   Traumatología   Dermatología   ORL      Neurología   A.Digestivo   Urología   Digestivo   Cardiología
+                  ANDALUCÍA                               80.000         5.000         5.000         5.000         5.000         5.000         5.000         5.000         5.000         5.000         5.000
+                  ARAGON                                 160.000        10.000        10.000        10.000        10.000        10.000        10.000        10.000        10.000        10.000        10.000
+                  PDO DE ASTURIAS                        240.000        15.000        15.000        15.000        15.000        15.000        15.000        15.000        15.000        15.000        15.000
+                  BALEARES                               320.000        20.000        20.000        20.000        20.000        20.000        20.000        20.000        20.000        20.000        20.000
+                  CANARIAS                               400.000        25.000        25.000        25.000        25.000        25.000        25.000        25.000        25.000        25.000        25.000
+                  CANTABRIA                              480.000        30.000        30.000        30.000        30.000        30.000        30.000        30.000        30.000        30.000        30.000
+                  CASTILLA Y LEON                        560.000        35.000        35.000        35.000        35.000        35.000        35.000        35.000        35.000        35.000        35.000
+                  CASTILLA-LA MANCHA                     640.000        40.000        40.000        40.000        40.000        40.000        40.000        40.000        40.000        40.000        40.000
+                  CATALUÑA                               720.000        45.000        45.000        45.000        45.000        45.000        45.000        45.000        45.000        45.000        45.000
+                  COMUNIDAD VALENCIANA                   800.000        50.000        50.000        50.000        50.000        50.000        50.000        50.000        50.000        50.000        50.000
+                  EXTREMADURA                            880.000        55.000        55.000        55.000        55.000        55.000        55.000        55.000        55.000        55.000        55.000
+                  GALICIA                                960.000        60.000        60.000        60.000        60.000        60.000        60.000        60.000        60.000        60.000        60.000
+                  MADRID                               1.040.000        65.000        65.000        65.000        65.000        65.000        65.000        65.000        65.000        65.000        65.000
+                  MURCIA                               1.120.000        70.000        70.000        70.000        70.000        70.000        70.000        70.000        70.000        70.000        70.000
+                  C. FORAL DE NAVARRA                  1.200.000        75.000        75.000        75.000        75.000        75.000        75.000        75.000        75.000        75.000        75.000
+                  PAÍS VASCO                           1.280.000        80.000        80.000        80.000        80.000        80.000        80.000        80.000        80.000        80.000        80.000
+                  RIOJA                                1.360.000        85.000        85.000        85.000        85.000        85.000        85.000        85.000        85.000        85.000        85.000
+                  CEUTA                                1.440.000        90.000        90.000        90.000        90.000        90.000        90.000        90.000        90.000        90.000        90.000
+                  MELILLA                              1.520.000        95.000        95.000        95.000        95.000        95.000        95.000        95.000        95.000                      95.000
+
+Fuente: SISLE-SNS. Indicadores basados en datos de cada comunidad autónoma; el Ministerio de Sanidad los agrega y publica según RD 605/2003. Cada administración es responsable de la veracidad de
+los datos y de aplicar criterios de cómputo.
+
