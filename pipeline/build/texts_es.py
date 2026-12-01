@@ -1073,6 +1073,20 @@ SOURCES = {
         "que ponen ellos.",
         "used_for": ["Lente de horas a Madrid en tren: vías con tren y vías sin trenes de viajeros"],
     },
+    "ferrocarril_historico": {
+        "title": "Railways of Spain GIS (1848-2023): la red de tren año a año",
+        "publisher": "Guillermo Esteban-Oliver y Jordi Martí-Henneberg, Universitat de Lleida (repositorio CORA.RDR)",
+        "license": "CC BY 4.0 (Esteban-Oliver & Martí-Henneberg (2023), Railways of Spain GIS (1848-2023), CORA). "
+        "Trazado derivado de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL): el de ancho ibérico y vía estrecha "
+        "a través de Sierra (2010), el de alta velocidad directamente",
+        "description": "Cada tramo de vía y cada estación o apeadero abierto al público en España entre 1848 y 2023 (la "
+        "Península y Baleares; Canarias, Ceuta y Melilla no están), por ancho (alta velocidad, ibérico, vía estrecha), "
+        "con su año de apertura, de cierre y de reapertura, digitalizado del Mapa Topográfico Nacional, de mapas de "
+        "RENFE y de otras fuentes. Versión 1.0, datos reunidos hasta noviembre de 2023. Artículo: «The Spanish railway "
+        "network, 1848–2023», Revista de Historia Económica 42(1), doi:10.1017/S021261092400003X. Cuatro años de "
+        "apertura de alta velocidad se corrigen con notas del Gobierno (DECISIONS F111).",
+        "used_for": ["Lentes «La red de tren en un año» y «Llegada del tren»"],
+    },
     "wikidata_playas": {
         "title": "Wikidata: playas de España con coordenadas, nombres y municipio",
         "publisher": "Wikidata (Fundación Wikimedia y editores voluntarios)",
