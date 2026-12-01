@@ -16,7 +16,7 @@ TYPE (station or halt, coded 0/1/3 without a key) is not used either.
 A station without an opening year (8, all on the line "Intermodal/Término"), without coordinates (2) or with a closure
 before its opening (1, Girona (St Feliu): 1982 and 1963) is left out and counted; a section with years out of order
 stops the processing (none in version 1.0). Years are corrected only by the rows of data/ferrocarril_historico_correcciones.csv, each with an official
-source; a row that matches no record, or whose record no longer holds the row's `from`, stops the processing, so a
+source and our name for the record, the panel's label; a row that matches no record, or whose record no longer holds the row's `from`, stops the processing, so a
 new version of the data is never silently overwritten.
 
 The host (dataverse.csuc.cat) sits behind a bot challenge that answers a browser's User-Agent with an HTML page; the
@@ -204,7 +204,7 @@ def apply_corrections(lines: list[dict], stations: list[dict], rows: list[dict])
         rec[field] = new
         applied.append({"cls": row["layer"], "f_id": rec.get("f_id"), "line": rec["line"], "section": rec["section"],
                         "station": None if key.isdigit() else key, "field": field, "from": old, "to": new,
-                        "source": row["source_url"], "note": row["note"]})
+                        "name": row["name"], "source": row["source_url"], "note": row["note"]})
     return applied
 
 

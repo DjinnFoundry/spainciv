@@ -61,7 +61,7 @@ def raw_dir(tmp: Path) -> Path:
 
 def corrections(tmp: Path, rows: list[str]) -> Path:
     path = tmp / "corr.csv"
-    path.write_text("layer,f_id_or_station,line_code,field,from,to,source_url,note\n" + "".join(r + "\n" for r in rows))
+    path.write_text("layer,f_id_or_station,line_code,field,from,to,name,source_url,note\n" + "".join(r + "\n" for r in rows))
     return path
 
 
@@ -101,18 +101,18 @@ class ProcessTest(unittest.TestCase):
 
     def test_corrections_are_applied(self):
         url = "https://www.lamoncloa.gob.es/x.pdf"
-        out = self.process([f"hsr,1,TAV_001,OPENING,2005,2006,{url},nota", f"iberian,Aranjuez,A001,CLOSURE,1980,1981,{url},nota"])
+        out = self.process([f"hsr,1,TAV_001,OPENING,2005,2006,Madrid-Toledo,{url},nota", f"iberian,Aranjuez,A001,CLOSURE,1980,1981,Aranjuez,{url},nota"])
         self.assertEqual(next(r for r in out["lines"] if r["f_id"] == 1)["open"], 2006)
         self.assertEqual(next(s for s in out["stations"] if s["name"] == "Aranjuez")["close"], 1981)
-        self.assertEqual([(c["field"], c["from"], c["to"], c["source"]) for c in out["corrections"]],
-                         [("open", 2005, 2006, url), ("close", 1980, 1981, url)])
+        self.assertEqual([(c["field"], c["from"], c["to"], c["name"], c["source"]) for c in out["corrections"]],
+                         [("open", 2005, 2006, "Madrid-Toledo", url), ("close", 1980, 1981, "Aranjuez", url)])
 
     def test_a_drifted_or_orphan_correction_raises(self):
-        for row in ("hsr,1,TAV_001,OPENING,2004,2006,u,n",  # the data no longer says 2004
-                    "hsr,99,TAV_001,OPENING,2005,2006,u,n",  # no such F_ID
-                    "hsr,1,TAV_999,OPENING,2005,2006,u,n",  # another LINE_CODE
-                    "narrow,Nowhere,E001,OPENING,1900,1901,u,n",
-                    "hsr,1,TAV_001,LENGTH,1,2,u,n"):
+        for row in ("hsr,1,TAV_001,OPENING,2004,2006,x,u,n",  # the data no longer says 2004
+                    "hsr,99,TAV_001,OPENING,2005,2006,x,u,n",  # no such F_ID
+                    "hsr,1,TAV_999,OPENING,2005,2006,x,u,n",  # another LINE_CODE
+                    "narrow,Nowhere,E001,OPENING,1900,1901,x,u,n",
+                    "hsr,1,TAV_001,LENGTH,1,2,x,u,n"):
             with self.subTest(row=row), self.assertRaises(fh.RailHistoryError):
                 self.process([row])
 
@@ -122,6 +122,7 @@ class ProcessTest(unittest.TestCase):
                          [("hsr", "37", "2015", "2020"), ("hsr", "38", "2015", "2021"), ("hsr", "5", "2015", "2021"),
                           ("hsr", "66", "2021", "2022")])
         self.assertTrue(all(r["source_url"].startswith("https://www.lamoncloa.gob.es/") for r in rows))
+        self.assertEqual([r["name"] for r in rows], ["Zamora-Sanabria", "Sanabria-A Gudiña", "A Gudiña-Ourense", "Orihuela-Murcia"])
 
     def test_a_bot_challenge_page_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
