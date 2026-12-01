@@ -22,18 +22,30 @@ SPAIN = ROOT / "sites/es/data"
 
 
 class Proj:
-    """lon/lat are map km already; a point with lat < 0 is hidden under an inset box."""
+    """lon/lat are map km, shifted: x = lon + 30, so a longitude with its sign changed lands elsewhere on the grid; a
+    point with lat < 0 is hidden under an inset box."""
 
     def __call__(self, lon, lat):
-        return lon, lat
+        return lon + 30, lat
 
     def occluded(self, lon, lat):
         return lat < 0
 
 
-def facility(code, province="01", lon=20.0, lat=30.0, sector="1", r=None):
+def square(geoid, name, province, lon0, lon1, lat0=25.0, lat1=35.0):
+    ring = [[lon0, lat0], [lon1, lat0], [lon1, lat1], [lon0, lat1], [lon0, lat0]]
+    return {"geoid": geoid, "name": name, "state_fips": province, "centre": [(lon0 + lon1) / 2, 30.0], "rings": [ring]}
+
+
+# SIANE's municipalities, in degrees (1° of longitude is some 96 km at 30° N): "Lugar" of 01 around lon -10, the town of
+# every fixture complex unless said; "Otro" of 45 around lon 16; "Vic/Vique" of 01, bilingual, around lon 10.5.
+MUNIS = [square("01001", "Lugar", "01", -11.0, -9.0), square("45001", "Otro", "45", 15.0, 17.0),
+         square("45002", "Lejos", "45", -23.0, -21.0), square("01002", "Vic/Vique", "01", 10.0, 11.0)]
+
+
+def facility(code, province="01", lon=-10.0, lat=30.0, sector="1", r=None, municipality="Lugar"):
     return {"code": code, "name": f"COMPLEJO {code}", "sector": sector, "activity": f"{sector}.a",
-            "municipality": "Lugar", "province": province, "lat": lat, "lon": lon,
+            "municipality": municipality, "province": province, "lat": lat, "lon": lon,
             "r": r or {"co2": [1000.0, "M"], "nox": [2.5, "C"]}}
 
 
@@ -45,21 +57,23 @@ def source(facilities, unplaced=()):
 
 
 class BuildTest(unittest.TestCase):
-    def build(self, facilities, unplaced=()):
+    def build(self, facilities, unplaced=(), share=1.0):
         world = {"grid": {"radius": 5.0, "cols": 12, "rows": 10}, "owner": OWNER, "states": STATES}
         written = {}
         payload = {"vintage": "PRTR-España 2024; files of 1 December 2026", "data": source(facilities, unplaced)}
-        with mock.patch.object(B, "load_interim", return_value=world), \
+        interims = {"_world": world, "siane": {"municipalities": MUNIS}}
+        with mock.patch.object(B, "load_interim", side_effect=interims.__getitem__), \
                 mock.patch.object(B, "load_interim_payload", return_value=payload), \
                 mock.patch.object(B, "active", return_value=mock.Mock(world_projection=lambda w: Proj())), \
+                mock.patch.object(B, "MAX_OFF_SHARE", share), \
                 mock.patch.object(B, "write_web", side_effect=lambda f, doc: written.setdefault(f, doc)), \
                 contextlib.redirect_stdout(io.StringIO()):
             B.build()
         return written[B.FILE]
 
     def test_a_complex_goes_to_its_hex_the_nearest_of_its_province_or_is_unplaced(self):
-        doc = self.build([facility("1"), facility("2", "45", lon=46.0), facility("3", lat=-5.0),
-                          facility("4", "45", lon=8.0)], [facility("5")])
+        doc = self.build([facility("1"), facility("2", "45", lon=16.0, municipality="Otro"), facility("3", lat=-5.0),
+                          facility("4", "45", lon=-22.0, municipality="Lejos")], [facility("5")])
         by = {f["code"]: f for f in doc["facilities"]}
         self.assertEqual(sorted(by), ["1", "2"])
         self.assertEqual(by["1"]["cell"], GRID.cell_at(20.0, 30.0))
@@ -67,8 +81,35 @@ class BuildTest(unittest.TestCase):
         # 2 stands on a hex of "01" next to the boundary: moved to the nearest hex of "45"
         self.assertEqual(STATES[OWNER[GRID.cell_at(46.0, 30.0)]], "01")
         self.assertEqual(STATES[OWNER[by["2"]["cell"]]], "45")
-        # 3 is under the inset box; 4's published point is deep in the other province; 5 the source could not match
+        # 3 is under the inset box; 4's point is in its town but deep in the other province; 5 the source could not match
         self.assertEqual([(u["code"], u["why"]) for u in doc["unplaced"]], [("3", "inset"), ("4", "province"), ("5", "match")])
+
+    def test_a_point_off_its_municipality_is_repaired_by_the_longitude_sign_or_unplaced(self):
+        doc = self.build([
+            facility("1", lon=10.0),  # Tardienta's case: +10 for -10, still in its province (x 40): repaired
+            facility("2", lon=15.0),  # in its province (x 45) but far from Lugar either way: unplaced
+            facility("3", lon=-8.96),  # 0.04° (some 3.5 km) east of Lugar's outline: kept as published
+            facility("4", lon=-8.9),  # 0.1° (some 9 km) outside: unplaced
+            facility("5", municipality="Ninguno"),  # a town SIANE does not have in the province: unplaced
+            facility("6", lon=10.5, municipality="vique"),  # a bilingual name by one of its halves
+            facility("7", municipality="Lugar", province="45"),  # a Lugar of another province: not this one
+        ])
+        by = {f["code"]: f for f in doc["facilities"]}
+        self.assertEqual(sorted(by), ["1", "3", "6"])
+        self.assertEqual((by["1"]["x"], by["1"]["repaired"]), (20.0, True))
+        self.assertNotIn("repaired", by["3"])
+        self.assertEqual([(u["code"], u["why"]) for u in doc["unplaced"]],
+                         [("2", "municipality"), ("4", "municipality"), ("5", "municipality"), ("7", "municipality")])
+
+    def test_the_aliases(self):
+        towns = B.Towns(MUNIS)
+        self.assertEqual((towns.find("Lugar", "01"), towns.find("LUGAR", "01"), towns.find("Vic", "01")), ("01001", "01001", "01002"))
+        self.assertIsNone(towns.find("Lugar", "45"))
+        with mock.patch.dict(B.MUNI_ALIASES, {("antiguo", "01"): "01001"}):
+            self.assertEqual(towns.find("Antiguo", "01"), "01001")
+        spain = B.Towns([square(code, "X", province, 0, 1) for (_, province), code in B.MUNI_ALIASES.items()])
+        self.assertEqual(spain.find("Santa Maria de Corcó", "08"), "08254")  # L'Esquirol since 2007
+        self.assertEqual(spain.find("Lantejuela, La", "41"), "41052")
 
     def test_the_file(self):
         farm = facility("7", sector="7", r={"nh3": [12.5, "E"], "ch4": [0.000218, "C"]})
@@ -98,9 +139,12 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(set(doc["rules"]), {"what", "scope", "air", "since2017", "position", "hex", "privacy", "method"})
         self.assertNotIn("EmpresaMatriz", json.dumps(doc))
 
-    def test_too_many_points_off_their_province_fail(self):
-        with mock.patch.object(B, "MAX_OFF", 0), self.assertRaisesRegex(ValueError, "off their province"):
-            self.build([facility("4", "45", lon=8.0)])
+    def test_too_many_points_off_their_province_or_town_fail(self):
+        with mock.patch.object(B, "MAX_OFF", 0), self.assertRaisesRegex(ValueError, "off their municipality or province"):
+            self.build([facility("1"), facility("4", "45", lon=-22.0, municipality="Lejos")])
+        # one complex of two off the map holds half of the CO2: over MAX_OFF_SHARE
+        with self.assertRaisesRegex(ValueError, r"up to 50\.0% of a pollutant"):
+            self.build([facility("1"), facility("2", lon=15.0)], share=B.MAX_OFF_SHARE)
 
 
 class CheckTest(unittest.TestCase):
@@ -129,11 +173,35 @@ class CheckTest(unittest.TestCase):
     def test_passes_and_notes_the_clamped_hexes(self):
         got = self.check(self.doc(unplaced=[{"code": "9", "name": None, "sector": "7", "province": "45",
                                              "r": {"nh3": [1.0, "E"]}}]))
-        self.assertEqual([lvl for lvl, _ in got], ["NOTE", "PASS"])
-        self.assertIn("co2 0/1 (0.0%)", got[0][1])
+        # a folder that is not the country's own web data: the municipalities are not checked, and it says so
+        self.assertEqual([lvl for lvl, _ in got], ["NOTE", "NOTE", "PASS"])
+        self.assertIn("municipalities not checked", got[0][1])
+        self.assertIn("co2 0/1 (0.0%)", got[1][1])
         got = self.check(self.doc(n=1, r={"co2": [0.5, "M"]}))  # under the CO2 domain's 1 t
-        self.assertEqual(got[0][0], "WARN")
-        self.assertIn("co2 1/1 (100.0%)", got[0][1])
+        self.assertEqual(got[1][0], "WARN")
+        self.assertIn("co2 1/1 (100.0%)", got[1][1])
+
+    def test_fails_on_a_complex_far_from_its_municipality(self):
+        cell = GRID.cell_at(20.0, 30.0)
+        fac = [{"code": "1", "municipality": "Lugar", "province": "01", "cell": cell},
+               {"code": "2", "municipality": "Lugar", "province": "01", "cell": cell, "repaired": True},
+               {"code": "3", "municipality": "Lugar", "province": "01", "cell": cell},
+               {"code": "4", "municipality": "Nadie", "province": "01", "cell": cell}]
+        points = {"1": (-10.0, 30.0), "2": (10.0, 30.0), "3": (5.0, 30.0), "4": (-10.0, 30.0)}
+        self.assertEqual(B.far_from_town(fac, points, B.Towns(MUNIS)), ["3", "4"])
+        # check() runs it on the country's own web data, with the interims
+        doc = self.doc(n=2, municipality="Lugar")
+        interims = {"siane": {"municipalities": MUNIS},
+                    B.SOURCE: {"facilities": [{"code": "0", "lon": -10.0, "lat": 30.0}, {"code": "1", "lon": 5.0, "lat": 30.0}]}}
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(B, "MIN_COMPLEXES", 1), \
+                mock.patch.object(B, "store_web_dir", return_value=Path(d)), mock.patch.object(B, "interim_dir", return_value=Path(d)), \
+                mock.patch.object(B, "load_interim", side_effect=interims.__getitem__):
+            self.write(Path(d), doc)
+            for name in ("siane", B.SOURCE):
+                (Path(d) / f"{name}.json").write_text("{}")
+            got = B.check(d)
+        self.assertEqual(got[-1][0], "FAIL")
+        self.assertIn("1 complexes over 5 km from their municipality (1)", got[-1][1])
 
     def test_fails(self):
         far = GRID.cell_at(55.0, 30.0)  # 35 km away, and in province 45
@@ -170,7 +238,7 @@ class SpainFileTest(unittest.TestCase):
         self.assertTrue(all(f["name"] is None for f in fac + self.doc["unplaced"] if f["sector"] == "7"))
         self.assertTrue(all(f["name"] for f in fac if f["sector"] != "7"))
         self.assertEqual([f["code"] for f in fac], sorted((f["code"] for f in fac), key=int))
-        self.assertLessEqual(len(self.doc["unplaced"]), 40)
+        self.assertLessEqual(len(self.doc["unplaced"]), B.MAX_OFF + 25)  # off by their point, and not matched (prtr)
         self.assertGreater(len(fac), 6000)
 
 
