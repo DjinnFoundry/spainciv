@@ -3,7 +3,7 @@ the home communities' uniques and their Spanish). spain_unciv.py measures them (
 pipeline/play.py writes the files from that summary. No build(): it is a helper of spain_unciv, not a builder; its
 check() reads the summary back (pipeline check).
 
-What is data and what is convention (DECISIONS E255, E256):
+What is data and what is convention (DECISIONS E259, E260):
 * Data (Wikidata, CC0, wikidata_maravillas): each monument's names in Spanish and English (a label or another name of
   the item in that language: the build fails if Wikidata no longer lists it), its date of inception (P571, best rank,
   earliest) and its point (P625), which gives its municipality (SIANE) and so its community.

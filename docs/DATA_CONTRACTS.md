@@ -1659,7 +1659,7 @@ the cattle tiles those comarcas got, placed after every other resource on the ti
 or not), `Land` (any other). The bands, brigade costs and the penalty are not stored: the module's constants and the
 weights give them when the mod is packaged. The numbers above are those of the current cache.
 
-`summary.buildable_wonders` (`pipeline/build/spain_unciv_wonders.py`, DECISIONS E255-E257), one entry per monument,
+`summary.buildable_wonders` (`pipeline/build/spain_unciv_wonders.py`, DECISIONS E259-E261), one entry per monument,
 Unciv's own Alhambra last:
 
 ```

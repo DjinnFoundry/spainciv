@@ -13,8 +13,8 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   Civilization V de esa era y del mismo tipo, como dice su página de la Civilopedia en español y en inglés. La
   comunidad donde está cada monumento lo construye un 20 % más rápido, también Andalucía la Alhambra que ya trae
   Unciv. Nueva sección «Maravillas» en `jugar.html`, `play.html` y el README del mod, y nueva fuente
-  `wikidata_maravillas` en el Almanaque. El mapa web, el juego diario y Estados Unidos no cambian (E255-E257, A86,
-  F106).
+  `wikidata_maravillas` en el Almanaque. El mapa web, el juego diario y Estados Unidos no cambian (E259-E261, A88,
+  F108).
 - Lente **Avisos naranja y rojo** (grupo de riesgos, detrás de las del aire): los días de cada año en que AEMET tenía
   en vigor un aviso naranja o rojo para cada una de sus 182 zonas de avisos, desde el 18 de junio de 2018 hasta el 29
   de noviembre de 2026, del archivo de avisos CAP de AEMET OpenData. Manda siempre el último boletín, así que un aviso

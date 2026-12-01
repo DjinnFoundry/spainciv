@@ -66,7 +66,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `oapn_parques` | OAPN (Red de Parques Nacionales), boundaries via its WFS | Public-sector information, reuse citing the source (Ley 37/2007) | National Park wonders, protected land |
 | `wikidata_es` | Wikidata SPARQL: World Heritage sites, cathedrals, museums, Bienes de Interés Cultural, castles (Q23413 and subclasses) and bullrings (Q1193438 and subclasses), without the demolished (P576) | CC0 | World Heritage and cathedral wonders; heritage, museums, castles and bullrings lenses (named in the tooltip) |
 | `wikidata_personajes` | Wikidata SPARQL: people (Q5) whose place of birth (P19) has Spain, or a historical polity of the peninsula, as its country; their occupations (P106), positions (P39), Nobel Prizes (P166), canonization status (P411), sitelinks, dates (P569, P570) and birthplace coordinates (P625, or those of the place it is in, P131) | CC0 | Great people lenses (people per hex, main category per hex) and the people in the search box: 19 categories with a fame threshold each (DECISIONS E58, F27); their dates of birth and death place them in time for the timeline of who was alive each year (E105) |
-| `wikidata_maravillas` | Wikidata SPARQL: the Tower of Hercules, the Aqueduct of Segovia, the Mosque-Cathedral of Córdoba, the Cathedral of Santiago de Compostela, El Escorial, the Sagrada Família, the Guggenheim Museum Bilbao and the Alhambra, with their labels and aliases in Spanish and English, inception (P571, value, precision and rank) and coordinates (P625) | CC0 | The Unciv mod's buildable wonders: names, date (which sets the era) and municipality (which sets the community with the home bonus) (E255, E256, F106) |
+| `wikidata_maravillas` | Wikidata SPARQL: the Tower of Hercules, the Aqueduct of Segovia, the Mosque-Cathedral of Córdoba, the Cathedral of Santiago de Compostela, El Escorial, the Sagrada Família, the Guggenheim Museum Bilbao and the Alhambra, with their labels and aliases in Spanish and English, inception (P571, value, precision and rank) and coordinates (P625) | CC0 | The Unciv mod's buildable wonders: names, date (which sets the era) and municipality (which sets the community with the home bonus) (E259, E260, F108) |
 | `aena_airports` | AENA traffic 2025 (XLSX) + OurAirports positions (public domain) | Aena legal notice; OurAirports public domain | Airports |
 | `puertos_estado` | Puertos del Estado: traffic 2025 by Port Authority (XLSX) + service areas (WFS, CC BY 4.0) | Puertos del Estado legal notice; WFS CC BY 4.0 | Ports |
 | `siiu_universidades` | SIIU (Ministerio de Ciencia, Innovación y Universidades): students by centre 2024-25 and centre municipalities (XLSX) | Reuse citing the Ministry | Great-university wonders |
@@ -215,7 +215,7 @@ the site is served or packaged, `pipeline/play.py` makes from it:
 - `unciv/Spainciv-Unciv.zip`: the mod, one folder `Spainciv Unciv/` with `jsons/ModOptions.json`,
   `jsons/TileResources.json` (its own resource, the Iberian pig), `jsons/Nations.json` (the 17 autonomous communities
   as civilizations, Ceuta and Melilla as city-states), `jsons/Events.json` and `jsons/GlobalUniques.json` (the fire
-  season, E95), `jsons/Buildings.json` (the buildable Spanish wonders, E255),
+  season, E95), `jsons/Buildings.json` (the buildable Spanish wonders, E259),
   `jsons/translations/Spanish.properties` (the Spanish of the nations, the fire season and the wonders, one file
   for every feature, written by `unciv.properties`: A32; English is the mod's own text), `maps/España` (the map, gzip
   + base64 as Unciv saves it, naming the mod in `mapParameters.mods` so choosing it turns the mod on, with each
@@ -241,8 +241,8 @@ of Santiago de Compostela, El Escorial, the Sagrada Família and the Guggenheim 
 places come from Wikidata; the era comes from the date, and the cost, technology and effects are copied from a
 Civ V wonder of that era and of the same kind (the Great Lighthouse, the Hanging Gardens, the Great Mosque of Djenne, Notre
 Dame, the Forbidden Palace, Cristo Redentor, the Sydney Opera House), all game conventions that each Civilopedia page
-states. The community holding the monument builds it 20% faster, Unciv's own Alhambra included for Andalucía (E255,
-E256); the AVE and a second Alhambra are left out (E257). Checked in the same Unciv 5.0.1 jar with the mod installed
+states. The community holding the monument builds it 20% faster, Unciv's own Alhambra included for Andalucía (E259,
+E260); the AVE and a second Alhambra are left out (E261). Checked in the same Unciv 5.0.1 jar with the mod installed
 from its URL: the combined ruleset validates with no warning; each wonder has its model's cost (185 to 1,250 at
 Standard speed) and its technology's era; inland cities are refused the coast-bound Tower of Hercules and Guggenheim
 while coastal ones (Barcelona, Vigo, València) are not; each home nation's capital gets +20% production on its own
