@@ -46,6 +46,34 @@ class ModelTest(unittest.TestCase):
             self.assertGreaterEqual(ws[-1][1], d["range"][1])
             self.assertTrue(all(a[1] + 1 >= b[0] and a[0] < b[0] for a, b in zip(ws, ws[1:])))
 
+    def test_the_decades_around_year_0_are_a_partition(self):
+        got = run("out(M.windows(10, [-30, 30]));")
+        self.assertEqual(got[0][0], -38)
+        self.assertTrue(all(a[1] + 1 == b[0] for a, b in zip(got, got[1:])), got)
+        self.assertIn([-8, 0], got)
+        self.assertIn([1, 9], got)
+
+    def test_the_neighbour_window_from_inside_and_outside_the_range(self):
+        got = run("""
+            const ws = M.windows(10, doc.range), last = ws.length - 1;
+            out({ last, prev2026: M.neighbour(ws, 2026, -1), next2026: M.neighbour(ws, 2026, 1),
+                  nextOld: M.neighbour(ws, -900, 1), prevFirst: M.neighbour(ws, ws[0][0], -1), next1808: M.neighbour(ws, 1808, 1),
+                  y1810: ws[M.neighbour(ws, 1808, 1)][0] });
+        """)
+        self.assertEqual((got["prev2026"], got["next2026"]), (got["last"], -1))  # «previous» from the 2020s: the 1930s
+        self.assertEqual((got["nextOld"], got["prevFirst"]), (0, -1))
+        self.assertEqual(got["y1810"], 1810)
+
+    def test_a_change_of_step_keeps_the_window(self):
+        # Decade → every age → century or decade: the window you came from, not the middle of the whole range.
+        got = run("""
+            const all = M.window(0, M.ALL, doc.range);
+            const kept = M.keptYear(1808, M.ALL, all);
+            out({ decade: M.window(kept, 10), century: M.window(kept, 100),
+                  fromDecade: M.window(M.keptYear(1800, 10, M.window(1800, 10)), 100) });
+        """)
+        self.assertEqual((got["decade"], got["century"], got["fromDecade"]), ([1800, 1809], [1801, 1900], [1801, 1900]))
+
     def test_every_age_gives_the_builders_per_hex_counts(self):
         got = run("const l = M.layer(P, owner.length, M.inWindow(P, M.window(0, M.ALL, doc.range))); out({ count: l.count, total: l.total });")
         d = doc()
@@ -113,7 +141,7 @@ class BattlesLinkTest(unittest.TestCase):
         """)
         self.assertEqual((got["century"]["lens"], got["century"]["hash"]),
                          ("Batallas del siglo XIX", "#lens=batallas&batallas_anio=1801&batallas_paso=100"))
-        self.assertEqual(got["all"]["lens"], "Batallas y asedios de todas las épocas")
+        self.assertEqual(got["all"]["lens"], "Batallas (todas)")
         self.assertEqual(got["all"]["hash"], "#lens=batallas&batallas_paso=todas")
         self.assertEqual(got["bc"]["window"], "209–200 a. C.")
         self.assertEqual(got["bc"]["hash"], "#lens=batallas&batallas_anio=-209")
@@ -130,6 +158,30 @@ class BattlesLinkTest(unittest.TestCase):
         self.assertEqual(got["pasted"]["lens"], "Batallas del siglo XIX")
         self.assertEqual(got["pasted"]["hash"], "#lens=batallas&batallas_anio=1801&batallas_paso=100")
         self.assertIn("en 1800–1809", got["sum"])
+
+    def test_a_year_after_the_last_battle_opens_its_empty_decade(self):
+        # The timeline links «Batallas de esta década» from 2026: the panel opens 2020–2029, empty, and says so.
+        got = drive("""
+            await go('#lens=batallas&batallas_anio=2026&batallas_paso=10');
+            const opened = shown(), sum = dock.querySelector('.tl-sum').textContent, empty = lensById.get('batallas').null_label;
+            const next = dock.querySelector('.tl-next').disabled, prevOff = dock.querySelector('.tl-prev').disabled;
+            dock.querySelector('.tl-prev').onclick();
+            await settle();
+            out({ opened, sum, next, prevOff, prev: shown(), empty });
+        """)
+        self.assertEqual(got["opened"]["window"], "2020–2029")
+        self.assertEqual(got["opened"]["hash"], "#lens=batallas&batallas_anio=2020")
+        self.assertEqual(got["empty"], "Ninguna batalla en 2020–2029")
+        self.assertTrue(got["sum"].startswith("0 batallas y asedios en 2020–2029"), got["sum"])
+        self.assertEqual((got["next"], got["prevOff"]), (True, False))
+        self.assertEqual(got["prev"]["window"], "1930–1939")
+
+    def test_every_age_summary(self):
+        got = drive("""
+            await go('#lens=batallas&batallas_paso=todas');
+            out(dock.querySelector('.tl-sum').textContent);
+        """)
+        self.assertEqual(got, f"{len(doc()['battles'])} batallas y asedios en todas las épocas.")
 
     def test_play_adds_no_history_entries(self):
         got = drive("""

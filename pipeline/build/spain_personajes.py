@@ -203,15 +203,16 @@ def usable(d: dict | None) -> bool:
 
 def span(d: dict | None) -> tuple[int, int] | None:
     """The astronomical years (first, last) that a Wikidata date can mean: a year itself, the ten years of a decade
-    (1550 → 1550–1559, counted on the historical number before Christ), the hundred of a century (1450 → 1401–1500;
-    the 1st century BC is -99–0); None for anything vaguer or missing, as date_text."""
+    (1550 → 1550–1559, counted on the historical number before Christ; there is no year 0, so the first decade on each
+    side is nine years, 1–9 BC and AD 1–9), the hundred of a century (1450 → 1401–1500; the 1st century BC is -99–0);
+    None for anything vaguer or missing, as date_text."""
     if not usable(d):
         return None
     y, p = d["year"], d["precision"]
     if p >= 9:
         return y, y
     n, bc = historical(y)
-    first, last = (n // 10 * 10, n // 10 * 10 + 9) if p == 8 else ((century(n) - 1) * 100 + 1, century(n) * 100)
+    first, last = (max(1, n // 10 * 10), n // 10 * 10 + 9) if p == 8 else ((century(n) - 1) * 100 + 1, century(n) * 100)
     a, b = astronomical(first, bc), astronomical(last, bc)
     return min(a, b), max(a, b)
 

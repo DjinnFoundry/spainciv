@@ -32,9 +32,14 @@ const KEYS = { year: "batallas_anio", step: "batallas_paso" };
 const PEOPLE = "great_people_year"; // the great people timeline, for «¿Quién vivía entonces?»
 const TICK_MS = { 10: 400, 100: 1000 }; // play: one window a tick
 const FLY_SCALE = 2.4; // css px per km at most when a battle's hex flies into view
-// Rising lightness and chroma, plum to a bright ember, apart from the terrain colours; one battle already reads
-// against the grey of a hex with none (most hexes of a decade have one or two).
-const RAMP = ["#5b2f6b", "#86306a", "#b23a55", "#d65a3c", "#ee8c3a", "#ffc966"];
+// Rising lightness and chroma, magenta to a bright ember, apart from the terrain colours; one battle already reads
+// against the grey of a hex with none and the dark terrain (most hexes of a decade have one or two), and the dots get
+// a light rim (HALO) so a single one stands out on the whole-country view.
+const RAMP = ["#a23d8f", "#c03f78", "#d84c5c", "#e86a3e", "#f39a3c", "#ffcf6b"];
+const HALO = "rgba(255,246,232,.95)";
+// Dots bigger than the timeline's: at the default desktop zoom a hex is about 4 px across its radius, and a decade's
+// single battles must still get a dot.
+const DOTS = { min: 5, per: 1.2, max: 10 };
 const REASONS = ["abroad", "gibraltar", "sea_far", "area", "spread", "no_coordinates", "excluded", "no_date", "inconsistent"];
 
 export function install(app) {
@@ -90,7 +95,7 @@ export function install(app) {
   }
 
   // Over the cached map, while the hexes are too small to read (timeline/dots.js).
-  const dots = dotsOverlay(app, { id: "batallas-dots", z: 40, active: ours, cells: () => cells });
+  const dots = dotsOverlay(app, { id: "batallas-dots", z: 40, active: ours, cells: () => cells, stroke: HALO, size: DOTS });
   let offDots = null;
 
   const message = (dock, key) => {
@@ -139,7 +144,7 @@ export function install(app) {
       lens.description = `${t("batallas.desc")} ${t("batallas.descCounts", { shown: int(doc.battles.length), out: int(out) })}`;
     }
     const step = wanted.step ?? doc.default.paso;
-    state = { year: clampYear(wanted.year ?? doc.default.anio), step };
+    state = { year: wanted.year ?? doc.default.anio, step };
     linked = { ...state };
     wanted = {};
     paint();
@@ -148,13 +153,12 @@ export function install(app) {
     app.hash.update();
   }
 
-  const clampYear = (y) => Math.min(doc.range[1], Math.max(doc.range[0], y));
+  // A year outside the battles' range (a link from the timeline's 2026) is kept: its window opens empty and says so.
   const start = (x) => M.window(x.year, x.step === M.ALL ? 10 : x.step)[0]; // the first year of a state's window
   /** Show another window (`year` any year in it) or step; a manual change (`commit`) also writes the URL. */
   function choose(next, commit = true) {
     if (!doc) return;
     const s = { ...state, ...next };
-    s.year = clampYear(s.year);
     const same = s.step === state.step && (s.step === M.ALL || M.window(s.year, s.step)[0] === M.window(state.year, state.step)[0]);
     state = s;
     if (!same) {
@@ -292,9 +296,7 @@ export function install(app) {
     el.play.onclick = () => (playing ? stop() : play());
     dock.querySelectorAll("[data-step]").forEach((b) => (b.onclick = () => {
       stop(false);
-      // From a window to one of another size around its middle: the 1800s decade opens the 19th century, not the 18th.
-      const w = current();
-      choose({ step: M.parseStep(b.dataset.step), year: Math.floor((w[0] + w[1]) / 2) });
+      choose({ step: M.parseStep(b.dataset.step), year: M.keptYear(state.year, state.step, current()) });
     }));
     el.list.onclick = (e) => {
       if (e.target.closest?.("a")) return; // the name's link opens the article
@@ -306,8 +308,8 @@ export function install(app) {
   function step(d) {
     const list = wins[state.step];
     if (!list) return;
-    const i = M.indexOf(list, state.year) + d;
-    if (i >= 0 && i < list.length) choose({ year: list[i][0] });
+    const i = M.neighbour(list, state.year, d);
+    if (i >= 0) choose({ year: list[i][0] });
   }
 
   function row(k) {
@@ -341,7 +343,8 @@ export function install(app) {
     }
     const now = el.svg.querySelector(".tl-now");
     if (now) {
-      const x = all ? -1 : M.indexOf(strip, state.year) + 0.5;
+      const inside = w[1] >= doc.range[0] && w[0] <= doc.range[1];
+      const x = all || !inside ? -1 : M.indexOf(strip, state.year) + 0.5;
       now.setAttribute("x1", x);
       now.setAttribute("x2", x);
     }
@@ -358,15 +361,15 @@ export function install(app) {
         b.setAttribute("aria-label", label);
         b.title = label;
       }
-      el.prev.disabled = i <= 0;
-      el.next.disabled = i >= list.length - 1;
+      el.prev.disabled = M.neighbour(list, state.year, -1) < 0;
+      el.next.disabled = M.neighbour(list, state.year, 1) < 0;
       el.play.setAttribute("aria-pressed", String(playing));
       el.play.innerHTML = `<span aria-hidden="true">${playing ? "❚❚" : "▶"}</span> ${esc(playing ? t("batallas.pause") : t("batallas.play"))}`;
     }
     el.sum.setAttribute("aria-live", playing ? "off" : "polite");
     const shown = M.list(P, w), approx = shown.filter((k) => doc.battles[k].approx).length;
-    el.sum.textContent = t("batallas.summary", { n: shown.length, count: int(shown.length), window: windowIn(w, s), total: int(P.n) })
-      + (approx ? " " + t("batallas.approx", { n: approx, count: int(approx) }) : "");
+    el.sum.textContent = t(all ? "batallas.summaryAll" : "batallas.summary", { n: shown.length, count: int(shown.length), window: windowIn(w, s), total: int(P.n) })
+      + (approx && !all ? " " + t("batallas.approx", { n: approx, count: int(approx) }) : ""); // every age holds them whole
     el.list.innerHTML = shown.length ? shown.map(row).join("") : `<li class="muted">${esc(t("batallas.empty"))}</li>`;
     const people = !all && app.lensById.has(PEOPLE);
     el.whoP.hidden = !people;

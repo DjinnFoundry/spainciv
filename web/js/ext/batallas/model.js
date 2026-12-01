@@ -20,7 +20,8 @@ export function pack(battles) {
 }
 
 /** The window of astronomical year y: [first, last] of its decade (step 10) or century (100) on historical
- *  numbering, as span() writes them (1800–1809; the 19th century is 1801–1900; 209–200 BC is [-208, -199]); the whole
+ *  numbering, as span() writes them (1800–1809; the 19th century is 1801–1900; 209–200 BC is [-208, -199]; 9–1 BC
+ *  is [-8, 0] and AD 1–9 is [1, 9], as there is no year 0); the whole
  *  range for «todas». */
 export function window(y, step, range = null) {
   if (step === ALL) return [range[0], range[1]];
@@ -29,6 +30,7 @@ export function window(y, step, range = null) {
   if (step === 10) {
     first = Math.floor(n / 10) * 10;
     last = first + 9;
+    first = Math.max(1, first); // no year 0: 1–9 BC and AD 1–9 are nine-year decades
   } else {
     const { c } = century(y);
     first = (c - 1) * 100 + 1;
@@ -86,6 +88,19 @@ export function indexOf(list, y) {
   if (i >= 0) return i;
   return y < list[0][0] ? 0 : list.length - 1;
 }
+
+/** The index of the window `d` steps (±1) from the one holding year y, or -1 past either end. A year outside the
+ *  windows sits just before the first or just after the last, so «previous» from the 2020s is the last window. */
+export function neighbour(list, y, d) {
+  const at = list.findIndex((w) => w[0] <= y && y <= w[1]);
+  const i = (at >= 0 ? at : y < list[0][0] ? -1 : list.length) + d;
+  return i >= 0 && i < list.length ? i : -1;
+}
+
+/** The year a change of step keeps, from window w of step `step` around `year`: the window's middle, so the 1800s
+ *  decade opens the 19th century and not the 18th; under «todas» (the whole range) the year kept from the window
+ *  before it. */
+export const keptYear = (year, step, w) => (step === ALL ? year : Math.floor((w[0] + w[1]) / 2));
 
 /** A step from the URL: 10, 100 or «todas»; null for anything else. */
 export const parseStep = (v) => (v === "10" ? 10 : v === "100" ? 100 : v === ALL ? ALL : null);
