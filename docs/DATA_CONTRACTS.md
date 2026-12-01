@@ -1645,17 +1645,20 @@ conflicts], "legendary"?: true, "wiki": Text | str (the Wikipedia article in eac
 "spread", "no_coordinates", "excluded", "no_date", "inconsistent"}, "rules": Text, "note": Text}`. Battles are sorted by
 their first day (year, month, day as far as the precision goes), then by sitelinks (most first). A name with a label on one side only is a plain string, the same in both
 languages; names and wars are Wikidata's labels with the first letter capitalised. A window is a decade or a century
-counted like `spain_personajes.span()` (1800–1809; the 19th century is 1801–1900), and a battle counts in every window
+counted like `spain_personajes.span()` (1800–1809; the 19th century is 1801–1900; with no year 0, 9–1 BC is [-8, 0]
+and AD 1–9 is [1, 9]), and a battle counts in every window
 it overlaps (E267). The overlay `batallas.en.json` holds the English names, dates, places, kinds, rules and note.
 `check(web_dir)` fails when a battle is off Spanish land, `years` is not two whole years in order, the battles and
 `left_out` do not add up to the interim's `candidates`, Las Navas de Tolosa (Q219697) is not «16 de julio de 1212»
 (the anchor of the calendar inversion) or Bailén (Q1364346) is not on a hex of Bailén; NOTEs give the left-out counts,
-the legendary battles and the `EXCLUDE` entries whose Wikidata points no longer fall in Spain.
+the legendary battles, the battles dated to the day before 1582 in the Gregorian calendar model, and the `EXCLUDE`
+entries whose Wikidata points no longer fall in Spain.
 
 The interim `wikidata_batallas.json` (`pipeline/sources/es/batallas.py`): `{"retrieved", "candidates": n, "excluded":
 {qid: reason}, "items": [{"qid", "label_es" | null (es, mul, ca, gl, eu), "label_en" | null (en, mul), "kind": "battle" |
 "siege" | "naval" | null, "legendary": bool, "points": [[lon, lat]], "locations": [{"qid", "point": [lon, lat] | null,
-"area": bool}] (only for an item without points), "dates": {"when" | "start" | "end": [{"year" (astronomical), "month",
+"area": bool (a country, a region, a river, a strait or a mountain range: no battlefield point)}] (only for an item
+without points), "in": [qid] (every location, P276, of the item), "dates": {"when" | "start" | "end": [{"year" (astronomical), "month",
 "day", "precision", "calendar": "julian" | "gregorian", "rank"}]}, "parts": [{"qid", "es", "en"}], "sitelinks", "wiki":
 {"es": title | null, "en": title | null}, "deaths": bool (a P1120 statement)}]}`; vintage `Wikidata, YYYY-MM-DD`.
 
