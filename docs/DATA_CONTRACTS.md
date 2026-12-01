@@ -778,6 +778,34 @@ year was valid (E184). `name` and `municipality` are as MITECO writes them. The 
 than 15 km from its hex's centre, a value is out of range (NO₂ 0-200, PM2.5 0-100, ozone 0-366), or there are fewer
 stations than the source's minimums; a province without an NO₂ station is a warning.
 
+**`chimeneas.json`** (Spain, `pipeline/build/spain_chimeneas.py`; read by the chimney lenses, `web/js/ext/chimeneas`,
+the first time one opens; 1.4 MB, 290 kB gzipped): `{"version": 1, "year": 2024, "vintage": Text, "sources":
+["miteco_prtr"], "rules": {"what", "scope", "air", "since2017", "position", "hex", "privacy", "method": Text}, "lenses":
+{"chimeneas_<p>": {"note": Text}}, "pollutants": {"co2" | "nox" | "sox" | "pm10" | "nh3" | "ch4": {"name": Text,
+"short": "CO₂", "domain": [t, t], "total_t", "facilities"}}, "sectors": {"1"…"9": Text}, "unplaced": [{"code", "name" |
+null, "sector", "activity", "municipality", "province", "why": "match" | "municipality" | "province" | "inset", "r"}],
+"facilities":
+[{"code": "1529", "name": Text as registered | null, "sector": "1"…"9", "activity": "1.a.i", "municipality",
+"province": INE code, "x", "y" (map km), "cell", "repaired": true (only when set), "r": {"co2": [tonnes, "M" | "C" |
+"E"], …}}]}`. `r` holds only the
+pollutants the complex declared to air, in tonnes with 4 significant figures, and the method letter (measured,
+calculated, estimated). Facilities are ordered by code; `x, y` is PRTR-España's published point, kept only within 5 km
+of the complex's SIANE municipality, and `cell` the hex it counts in (the climate stations' rule, E302); `repaired`
+marks a point whose longitude only fits its municipality with the sign changed, and is drawn so. `name` is null in sector 7 (E300); the parent company is never in the
+file. `domain` is each lens's log scale (E296). `total_t` and `facilities` count every complex with that pollutant,
+placed or not; `why` says why one is unplaced: the source found no single marker (`match`), the published point is more
+than 5 km from the complex's municipality or SIANE has no municipality of that name in its province (`municipality`),
+it has no land hex of its province near it (`province`) or it is under the Canary inset box (`inset`). The overlay `chimeneas.en.json` holds the English
+`vintage`, `rules`, notes, pollutant and sector names. `check(web_dir)` fails when a complex lies off Spanish land,
+outside its province or more than 15 km from its hex's centre, more than 5 km from its municipality (with the interims
+at hand, on the country's own web data), an amount is not above zero or has no method letter, a
+sector 7 complex has a name, a pollutant's complexes do not add up to its total (0.05 %), or there are fewer complexes
+than the source's minimum; the share of hexes outside each lens's domain is a note, a warning above 5 %.
+
+**`format_value`** (optional, a lens built in the browser): a function that writes a value with its own units, used
+for the tooltip, the legend ticks and the panel key instead of `format` (the chimney lenses' "218 kg", "16,3 t", "2,52
+Mt", "100 g", "< 1 g"); the Almanac writes the scale's ends with it too. No US lens sets it.
+
 **`hides_layers`** (optional, a lens built in the browser): the ids of the static layers that hide while the lens is open
 (`["rail"]` for the train lens and `["roads"]` for the two road traffic lenses, which draw their own network). No US
 lens sets it.
@@ -1814,6 +1842,10 @@ static layer `reservoirs`, hash keys `semana` and `embalse` (a reservoir's `name
 `aire_o3`, mode `aire`, static layer `air_stations` (z 69; `over_banners` from a hex radius of 14 px, with the overlay
 `air_stations_over` at z 110 that then draws the marks under a banner over it), hash key `tipo` (`fondo`, `trafico`, `industrial`; all
 stations when absent), e.g. `#lens=aire_no2&tipo=fondo`; the station rules are in `ext/aire/stations.js`),
+`chimeneas` (the releases to air declared to PRTR-España, only where the data has `chimeneas.json`: lenses
+`chimeneas_co2`, `chimeneas_nox`, `chimeneas_sox`, `chimeneas_pm10`, `chimeneas_nh3`, `chimeneas_ch4`, mode `chimeneas`,
+static layer `chimneys` (z 69, `over_banners` and the overlay `chimneys_over` as `air_stations`), hash key `sector` (`1`
+to `9`; every sector when absent), e.g. `#lens=chimeneas_co2&sector=1`; the rules are in `ext/chimeneas/facilities.js`),
 `covid` (COVID-19 by province week by week, only where the data has `covid.json`: lenses `covid_casos`, `covid_hosp`,
 `covid_def`, mode `covid`, hash key `semana` shared with `embalses` through `ext/week.js` and read only when the link's
 lens is one of the three, e.g. `#lens=covid_hosp&semana=2020-03-23`; the series rules are in `ext/covid/series.js`),

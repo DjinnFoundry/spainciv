@@ -207,6 +207,7 @@ export default {
       <p>La leyenda muestra cuántos hexágonos caen en cada valor. Pasa el ratón o arrastra sobre ella para ver solo ese
       tramo en el mapa.</p>`,
   "core.pedia.lenses.scale": "Escala: {scale}, {from}–{to} {unit}",
+  "core.pedia.lenses.scaleOnly": "Escala: {scale}",
   "core.pedia.scale.log": "logarítmica",
   "core.pedia.scale.linear": "lineal",
   "core.pedia.lenses.better": " · más es mejor",

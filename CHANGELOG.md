@@ -44,6 +44,17 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   más subieron y bajaron entre las que tienen 5.000 pacientes o más en lista. Los informes en PDF se leen a mano con `tools/sisle_pdf.py`, que cuadra cada tabla con la
   fila del SNS; el de diciembre de 2025 en su edición rectificada. Nueva fuente `sisle_listas_espera` en el Almanaque.
   No entra en el juego diario ni en Unciv (E290-E295, F120-F122).
+- Lentes de **chimeneas** (grupo de riesgos, detrás de las del aire): las toneladas de CO₂, NOx, SOx, PM10, NH₃ y CH₄
+  que cada complejo industrial declaró haber emitido al aire en 2024 al Registro PRTR-España, sumadas por hexágono, y
+  una marca por complejo en el punto que publica el registro, con su forma por sector y su tamaño por cantidad. Un
+  punto que no cae en el municipio del complejo (o a menos de 5 km) lo deja fuera del mapa, salvo que cuadre con el
+  signo de la longitud cambiado, que se corrige y se dice. Solo
+  declaran las actividades del anexo I del RD 508/2007 por encima de su umbral de capacidad: faltan el tráfico, las
+  calefacciones, casi todo el campo y la industria pequeña, y un hexágono sin chimenea no está libre de emisiones. Es lo
+  que sale, no lo que se respira; eso lo miden las lentes de calidad del aire. El panel elige contaminante y sector, da
+  el total declarado, la parte de cada sector y los diez que más declaran; el tooltip da cada cifra con cómo se obtuvo
+  (medida, calculada, estimada). Las granjas intensivas salen sin nombre. Enlace: `#lens=chimeneas_co2&sector=1`. Nueva
+  fuente `miteco_prtr` en el Almanaque. No entra en el juego diario ni en Unciv (E296-E302, A99, F123).
 - Lente **Avisos naranja y rojo** (grupo de riesgos, detrás de las del aire): los días de cada año en que AEMET tenía
   en vigor un aviso naranja o rojo para cada una de sus 182 zonas de avisos, desde el 18 de junio de 2018 hasta el 29
   de noviembre de 2026, del archivo de avisos CAP de AEMET OpenData. Manda siempre el último boletín, así que un aviso

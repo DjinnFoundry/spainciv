@@ -68,6 +68,10 @@ lists the public data behind the map.
 - **Air pollution**: NO₂ and PM2.5 annual means and the days of ozone above 120 µg/m³ in 2025 at MITECO's measuring
   stations, against the WHO guidelines and the EU limits; only hexes with a station are coloured
   ([#lens=aire_no2](https://spainciv.djinnfoundry.com/#lens=aire_no2&tipo=fondo)).
+- **Chimneys**: the tonnes of CO₂, NOx, SOx, PM10, ammonia and methane each industrial complex declared to have released
+  to air in 2024 to Spain's PRTR register, added up per hex, with one mark per complex. Only complexes above the
+  register's capacity thresholds report, so traffic, heating and most farming are missing; this is what comes out, not
+  what people breathe ([#lens=chimeneas_co2](https://spainciv.djinnfoundry.com/#lens=chimeneas_co2&sector=1)).
 - **COVID-19 by province**: weekly reported cases, hospital admissions and deaths per 100,000 from January 2020 to
   June 2023, from RENAVE's definitive files (ISCIII), with Spain's line, the dates the surveillance rules changed and
   the provinces from highest to lowest; only what was notified, with no model

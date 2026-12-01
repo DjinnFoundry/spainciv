@@ -196,6 +196,7 @@ export default {
       value are averaged over the counties in a hex, weighted by population.</p>
       <p>The legend shows how many hexes fall at each value. Hover or drag on it to show only that range on the map.</p>`,
   "core.pedia.lenses.scale": "Scale: {scale}, {from}–{to} {unit}",
+  "core.pedia.lenses.scaleOnly": "Scale: {scale}",
   "core.pedia.scale.log": "log",
   "core.pedia.scale.linear": "linear",
   "core.pedia.lenses.better": " · higher is better",

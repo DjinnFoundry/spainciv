@@ -32,8 +32,11 @@ const signedNum = (lens, v, f) => {
 };
 
 // `cell` (optional): a hex listed in the lens's `no_data` reads "No data" even when the lens has a `null_label`.
+// A lens with `format_value(v)` (an extension's own units, such as the chimneys' kg, t, kt and Mt) writes its values
+// and ticks with it.
 export function formatLensValue(lens, v, cell = -1) {
   if (v == null || !Number.isFinite(v)) return (lens.no_data?.includes(cell) ? null : lens.null_label) ?? t("core.lens.noData");
+  if (lens.format_value) return lens.format_value(v);
   switch (lens.format) {
     case "category": return lens.categories?.[Math.round(v)]?.name ?? t("core.lens.noData");
     // `decimals: 0`: whole units, never abbreviated ("1049 €", not "1 mil €").

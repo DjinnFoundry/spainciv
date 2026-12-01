@@ -350,6 +350,9 @@ class SpanishDataTest(unittest.TestCase):
     SURNAMES = {("apellidos.json", "top"), ("apellidos.json", "characteristic"), ("apellidos_espana.json", "rows"),
                 ("lenses.json", "distinctive")}
     SKIP = FILE_CODES | PEOPLE | SIGLAS | SURNAMES  # (file, key) left out of the check
+    # (file, key) whose values are industrial complexes as PRTR-España registers them ("TARRAGONA POWER", "THE PINK PIG").
+    COMPANIES = {("chimeneas.json", "name")}
+    SKIP = FILE_CODES | PEOPLE | SIGLAS | COMPANIES  # (file, key) left out of the check
     ENGLISH = set("""the of and with from for by is are was not this that its which who people residents workers jobs
         county counties state states share median average farm wind plant plants power station airport airports
         students visitors island islands short tons pounds lb million billion year years unknown phase landmark
@@ -476,6 +479,8 @@ class EnglishDataTest(unittest.TestCase):
         ("elecciones.json", ".elections[].coverage.merged[].names[]"),
         ("avisos.json", ".zones[].name"),  # AEMET's warning zones as its CAP files name them ("Costa - Litoral cántabro")
         ("mudarte.json", ".criteria[].detail[]"),  # an area's station and fiestas, as transit.json and fiestas.json name them
+        # industrial complexes and their municipalities as PRTR-España registers them ("TARRAGONA POWER")
+        *(("chimeneas.json", f".{k}[].{f}") for k in ("facilities", "unplaced") for f in ("name", "municipality")),
     }
     # (file, path) → the parts of its strings that are names: an urban area's AUDES name before "urban area"; in a
     # resource's detail, the plant it names ("including … (") and the company and municipality of a mine.
