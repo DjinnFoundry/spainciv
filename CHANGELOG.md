@@ -15,7 +15,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   intentos; cada uno marca ✓ o ✗ y el valor real del hexágono, y al acabar se resaltan en el mapa todos los que lo
   cumplían. Estadísticas propias y texto
   para compartir sin nombres de lugar. 915 encargos con los datos de hoy; solo medidas municipales o más finas, sin
-  cifras provinciales ni nada que estigmatice un lugar (A82, E245-E247).
+  cifras provinciales ni nada que estigmatice un lugar (A83, E247-E249).
 - Lente **Avisos naranja y rojo** (grupo de riesgos, detrás de las del aire): los días de cada año en que AEMET tenía
   en vigor un aviso naranja o rojo para cada una de sus 182 zonas de avisos, desde el 18 de junio de 2018 hasta el 29
   de noviembre de 2026, del archivo de avisos CAP de AEMET OpenData. Manda siempre el último boletín, así que un aviso

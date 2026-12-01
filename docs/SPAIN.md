@@ -204,7 +204,7 @@ finer count: province figures, modelled comarca figures and anything political, 
 place as the bad one are left out, and sunshine hours, measured at 76 stations only, are replaced by PVGIS
 irradiation. A request fits at least 25 land hexes and at most 584 (10 % of the land; today's run from 25 to 577), in
 at least three provinces, and leaving out any of its conditions adds more than 10 % to them; today's data give 915
-requests, drawn in a fixed order from the hex game's day 1 (`web/js/ext/game/requests.js`, DECISIONS A82, E245-E247).
+requests, drawn in a fixed order from the hex game's day 1 (`web/js/ext/game/requests.js`, DECISIONS A83, E247-E249).
 
 ## Publishing
 

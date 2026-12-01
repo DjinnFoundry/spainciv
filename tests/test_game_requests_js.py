@@ -32,7 +32,7 @@ ALLOWED = {
     "density": "Padrón per municipality spread by area",
     "bars": "OSM bars per municipality, population-weighted",
 }
-# Left out on purpose (DECISIONS E246): province or community figures, comarca or modelled ones, figures that stigmatise
+# Left out on purpose (DECISIONS E248): province or community figures, comarca or modelled ones, figures that stigmatise
 # a place, politics and identity, odd requests.
 BANNED = {
     "home", "wage", "life_satisfaction", "social_trust", "dishes", "commuters", "religious_weddings", "life_expectancy",
