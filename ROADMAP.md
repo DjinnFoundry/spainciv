@@ -11,7 +11,7 @@ decisiones que salgan van a `DECISIONS.md`.
 
 Elegidas por David de la lista de 25 (en el vault, «spainciv - siguientes 25 mecánicas»). Una rama por mecánica, cinco tandas en paralelo:
 
-- **Juego:** desbloqueos y compartir resultado (`feat/logros`), encargos de los consejeros (`feat/encargos`), ¿dónde te mudarías? (`feat/mudarte`).
+- **Juego:** desbloqueos y compartir resultado (`feat/logros`), encargos de los consejeros (`feat/encargos`).
 - **Rutas y Unciv:** de A a B (`feat/rutas`), maravillas construibles (`feat/maravillas-unciv`), cadenas de eventos (`feat/eventos-unciv`).
 - **Tiempo:** velocidad de reproducción (`feat/velocidad`), la red de tren crece (`feat/tren-historia`), batallas (`feat/batallas`).
 - **Territorio:** lo urbanizado (`feat/urbanizado`), clasificación del suelo (`feat/clasificacion-suelo`), incendios día a día (`feat/incendios-diarios`), acuíferos (`feat/acuiferos`).
