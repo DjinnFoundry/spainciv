@@ -12,8 +12,8 @@
 //     hide_empty rule)
 //   URL hash: #lens=great_people_year&anio=1000, signed as people write years (anio=-201 = 201 BC, no year 0);
 //     no anio (or one that is not a year) = the download year
-//   overlay "timeline-dots": while the hexes are too small to read, a dot on each hex with someone alive, in its lens
-//     colour and bigger with more people, so a year with a few dozen people still shows where they are
+//   overlay "timeline-dots" (dots.js): while the hexes are too small to read, a dot on each hex with someone alive, in
+//     its lens colour and bigger with more people, so a year with a few dozen people still shows where they are
 // personajes.json is loaded the first time the timeline opens; the year rules live in lifespan.js. A year change
 // repaints with refreshLens() only (A18 and A26 stay intact); play adds no history entries.
 import { country } from "../../app/country.js";
@@ -23,6 +23,7 @@ import { esc, int } from "../../format.js";
 import { namesFrom } from "../../ui/lenses.js";
 import { flyToCells } from "../../app/flyToCells.js";
 import * as L from "./lifespan.js";
+import { dotsOverlay } from "./dots.js";
 
 const COUNT = "great_people_year";
 const KIND = "great_people_year_kind";
@@ -34,7 +35,6 @@ const PLAY_FROM = 10; // play from the end starts again at the first decade with
 const PAGE = 100; // PageUp / PageDown on the slider
 const TOP = 10; // "the most famous" list
 const FLY_SCALE = 2.4; // css px per km at most when a person's hex flies into view
-const DOT = { min: 3, per: 1.2, max: 9 }; // dot radius in css px: min + per × log2(people), at most max
 
 export function install(app) {
   const base = app.lensById.get("great_people"), baseKind = app.lensById.get("great_people_kind");
@@ -82,28 +82,8 @@ export function install(app) {
     if (refresh && ours(app.state.lens)) app.refreshLens();
   }
 
-  // Drawn every frame over the cached map (like the game's guesses), so a year change never repaints the static map
-  // for it; a hex whose dot would be smaller than the hex itself is left to the lens colour.
-  const dots = {
-    id: "timeline-dots", z: 40,
-    draw(ctx, cam) {
-      const g = app.w.grid, s = cam.scale, colors = app.w.colors;
-      if (!ours(app.state.lens) || !colors) return;
-      if (DOT.max <= g.R * s) return; // zoomed in: every hex reads by itself
-      const hw = cam.w / 2 / s + DOT.max / s, hh = cam.h / 2 / s + DOT.max / s;
-      ctx.lineWidth = 1 / s;
-      ctx.strokeStyle = "rgba(12,9,20,.9)";
-      for (const [c, n] of lived) {
-        const r = Math.min(DOT.max, DOT.min + DOT.per * Math.log2(n)), x = g.cx(c), y = g.cy(c);
-        if (r <= g.R * s || Math.abs(x - cam.x) > hw || Math.abs(y - cam.y) > hh) continue;
-        ctx.beginPath();
-        ctx.arc(x, y, r / s, 0, 2 * Math.PI);
-        ctx.fillStyle = colors[c];
-        ctx.fill();
-        ctx.stroke();
-      }
-    },
-  };
+  // Over the cached map, while the hexes are too small to read (dots.js).
+  const dots = dotsOverlay(app, { id: "timeline-dots", z: 40, active: () => ours(app.state.lens), cells: () => lived });
   let offDots = null;
 
   const fromHash = () => { const l = app.lensById.get(app.hash.value("lens")); return ours(l) ? l : null; };
