@@ -273,6 +273,21 @@ SOURCES = {
         "used_for": ["Lentes de contaminación del aire (NO₂, PM2,5, días de ozono): hexágonos con estación, marcas de las "
                      "estaciones y panel de calidad del aire"],
     },
+    "miteco_prtr": {
+        "title": "PRTR-España 2024: emisiones al aire declaradas por cada complejo industrial",
+        "publisher": "Ministerio para la Transición Ecológica y el Reto Demográfico (MITECO), Registro Estatal de "
+        "Emisiones y Fuentes Contaminantes (PRTR-España)",
+        "license": "Información del sector público: puede usarse en parte o en su integridad citando su origen (aviso "
+        "legal de PRTR-España; Ley 37/2007); el MITECO no avala este mapa",
+        "description": "El registro español de emisiones y transferencias de contaminantes (Reglamento (CE) 166/2006, "
+        "RD 508/2007): cada año, cada complejo de las actividades del anexo I que supera su umbral de capacidad declara lo "
+        "que emitió, y las comunidades autónomas lo validan. Se usan las emisiones al aire de CO₂, NOx, SOx, PM10, NH₃ y "
+        "CH₄ de 2024 con cómo se obtuvo cada una (medida, calculada, estimada), el inventario de complejos (nombre, "
+        "actividad, municipio, provincia) y las posiciones de la página de mapa de PRTR-España, emparejadas por nombre y "
+        "código postal.",
+        "used_for": ["Lentes de chimeneas (CO₂, NOx, SOx, PM10, NH₃, CH₄): toneladas declaradas por hexágono, los "
+                     "complejos en el mapa y el panel de chimeneas"],
+    },
     "isciii_covid": {
         "title": "Casos, hospitalizaciones y defunciones de COVID-19 notificados a la RENAVE, por provincia de "
         "residencia y día (ficheros definitivos, consolidados a 5 de julio de 2023)",
