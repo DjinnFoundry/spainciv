@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from pipeline.sources.es import fiestas as fiestas_source
 from pipeline.sources.es import repoblaciones as R
 from tests.test_calidad_aire import xlsx
 
@@ -82,6 +83,17 @@ class RepoblacionesTest(unittest.TestCase):
             self.read({"2018": [HEAD, *rows]})
         with self.assertRaisesRegex(RuntimeError, "no header"):
             self.read({"2018": [["x"], *rows]})
+
+
+class FiestaPromotionsTest(unittest.TestCase):
+    def test_only_pairs_with_two_different_years(self):
+        row = lambda cat, name, same="": {"category": cat, "name": name, "municipalities": "", "same_as": same}
+        table = [row("internacional", "Semana Santa de A (2026)"), row("nacional", "Semana Santa de A (2001)", "Semana Santa de A (2026)"),
+                 row("internacional", "La Magdalena (2010)"), row("nacional", "La Magdalena de C (2010)", "La Magdalena (2010)"),
+                 row("internacional", "B, Alicante (1984)"), row("nacional", "Fiesta de", "B, Alicante (1984)"),
+                 row("nacional", "Otra (1990)")]
+        self.assertEqual(fiestas_source.promotions(table),
+                         [{"name": "Semana Santa de A", "national_year": 2001, "international_year": 2026}])
 
 
 if __name__ == "__main__":
