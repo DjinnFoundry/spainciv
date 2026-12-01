@@ -6,13 +6,15 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
-- Lente **¿Dónde te mudarías?** (grupo Vida, detrás de Urgencias): el visitante da importancia de 0 a 3 a 15
+- Lente **¿Dónde te mudarías?** (grupo Vida, detrás de Urgencias): el visitante da importancia de 0 a 3 a 14
   criterios (inviernos, veranos, lluvia, sol, alquiler, renta, paro, hospital, tren a Madrid, edad media, estudios
-  superiores, tamaño, fiestas, playas con Bandera Azul y bares) y elige su dirección; las 86 grandes áreas urbanas se
+  superiores, tamaño, fiestas de interés turístico del Estado y playas con Bandera Azul) y elige su dirección; el clima
+  y el sol son la media de la huella del área ponderada por su suelo urbanizado, y el tren no cuenta una estación al
+  otro lado del mar; las 86 grandes áreas urbanas se
   ordenan con una nota de 0 a 100, la media de sus percentiles entre las 86 ponderada por la importancia, y cada área
   pinta su huella. Cada fila da el valor real de cada criterio con su percentil; un clic vuela al área. El panel dice
   que la nota es una convención del mapa y no un consejo, cómo se mide cada criterio y qué queda fuera y por qué (aire,
-  esperanza de vida, delitos, banda ancha…). Nada de lo que se elige se guarda. Enlace:
+  esperanza de vida, delitos, banda ancha, bares…). Nada de lo que se elige se guarda. Enlace:
   `#lens=mudarte&mudarte=invierno2.alquiler-3.tren-1`. Sin fuentes nuevas; no entra en el juego diario ni en Unciv
   (A82, E245).
 - Lente **Avisos naranja y rojo** (grupo de riesgos, detrás de las del aire): los días de cada año en que AEMET tenía

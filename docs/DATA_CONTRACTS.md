@@ -295,7 +295,8 @@ the legend's ticks; `per` (a `usd` or `eur` lens) writes the money value per tha
 the unit line says it); `bounded: true` says the domain is the value's natural range, so the legend's end ticks and band
 the legend's ticks (an `int` lens's ticks also go without it); `max_decimals` writes a `float` value with the decimals
 it has, up to that many ("32", "9,4", "0,29"); `unit_one` is an `int` lens's unit after exactly 1 ("1 día"); `bounded: true` says the domain is the value's natural range, so the legend's end ticks and band
-hint carry no ≤/≥.
+hint carry no ≤/≥. `compare: false` (a lens built in the browser whose values score places, not hexes: «¿Dónde te
+mudarías?») leaves out the legend's histogram of hexes and the comparative legend's lines and ticks (`ext/compare`).
 
 **Reaching a lens's details** (optional keys, any lens; the US sets none): `also_sources`, more ids of sources.json
 the legend's source line names after `source`'s (`check` validates them); `touch_details: true`, on a touch screen the
@@ -1644,8 +1645,9 @@ The interim `aemet_avisos.json` (`pipeline/sources/es/aemet_avisos.py`): `{"firs
 browser reads `app.data.cities` and the lens's values, and a `field` criterion's vintage is `nation.json`
 `field_vintages[field]` (the Padrón's `vintage` for `population`). "more" and "less" are the phrases for higher and
 lower values. With `null_rank: "high"` (the train) a null counts above every value, all nulls tied, and `null_text`
-says so on screen. `excluded` lists what the panel leaves out and why, with counts worked out from aire.json,
-lenses.json and clima.json (E245). The overlay `mudarte.en.json` holds the English texts. `check(web_dir)` fails when
+says so on screen. Spain's file has no `lens` criterion: the climate and the sun are `values`, footprint means
+weighted by the `developed` lens. `excluded` lists what the panel leaves out and why, with counts worked out from
+aire.json, lenses.json, clima.json and the bars of OpenStreetMap (E245). The overlay `mudarte.en.json` holds the English texts. `check(web_dir)` fails when
 the ids differ from cities.json, a criterion has not exactly one of field/lens/values or names one that does not exist,
 a `values` or `detail` list is not 86 long, a value is not a finite number, an id, group, format, `dir` or `null_rank`
 is invalid, a source is not in sources.json, or a criterion lacks a value for some area (the train, for fewer than 70);

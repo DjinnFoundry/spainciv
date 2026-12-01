@@ -23,6 +23,8 @@ Recuento con la regla de Yohei: 42 presentes y 6 parciales de 199 (29 el 2026-11
 
 ## Huecos conocidos
 
+- ¿Dónde te mudarías? (E245): David decide si, al elegir el tren a Madrid, las 13 áreas sin tren desde una estación de
+  su lado del mar salen de la clasificación en vez de contar todas como el viaje más largo, que es lo que hacen ahora.
 - Tráfico (E166, E167): faltan las redes autonómicas y forales sin capa por tramos de 2024 (País Vasco, Baleares,
   Canarias) y, si un día se quiere, las redes regionales que ya se miraron (Comunitat Valenciana, Madrid, Catalunya,
   Diputació de Barcelona).

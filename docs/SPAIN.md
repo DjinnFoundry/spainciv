@@ -193,12 +193,15 @@ draws the census hectares of each group, and the daily game's second clue names 
 ## ¿Dónde te mudarías?
 
 A lens with a panel (`web/js/ext/mudarte`, `pipeline/build/spain_mudarte.py`, DECISIONS A82, E245) that orders the 86
-AUDES large urban areas by what the visitor weighs: 15 criteria in five groups, each with a direction and an importance
+AUDES large urban areas by what the visitor weighs: 14 criteria in five groups, each with a direction and an importance
 from 0 to 3. Each area's score is the mean of its percentiles among the 86, weighted by importance; nothing chosen is
-stored or counted. It uses no source of its own: the climate, sun and train are the values of the area's hex, as the
-map's lenses paint them; rent, income, unemployment and size are the area's card figures; the hospital and mean age are
-means of the member municipalities weighted by their Padrón residents; higher education is pooled over the members;
-fiestas, Blue Flag beaches and bars are counted in the members. Rebuild with `build spain_mudarte --country es`.
+stored or counted. It uses no source of its own: the climate and sun are means over the area's footprint weighted by
+each hex's urbanised land (CORINE), so the Canaries' coast counts and not the mountain above it; the train is the
+Hours to Madrid by train lens at the area's hex (train plus a straight-line way to the station, a map convention),
+never from a station across the sea, and 0 for the Madrid area; rent, income, unemployment and size are the area's
+card figures; the hospital and mean age are means of the member municipalities weighted by their Padrón residents;
+higher education is pooled over the members; the State's tourist-interest fiestas and the Blue Flag beaches are
+counted in the members. Bars are left out: OpenStreetMap's coverage varies too much between areas. Rebuild with `build spain_mudarte --country es`.
 
 ## Publishing
 
