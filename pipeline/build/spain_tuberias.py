@@ -86,10 +86,22 @@ def pressure_bar(tag: str | None) -> float | None:
     return float(m.group(1).replace(",", ".")) if m else None
 
 
+MIN_DIAMETER_MM = 25  # a bare diameter under this is no pipeline's in mm: a slip or inches without the unit (way 285922589: '1')
+
+
+def diameter(tag: str | None) -> str | None:
+    """OSM's diameter tag as written, or None when it is a bare number under MIN_DIAMETER_MM."""
+    s = str(tag or "").strip()
+    m = re.fullmatch(r"(\d+(?:[.,]\d+)?)\s*(?:mm)?", s)
+    if m and float(m.group(1).replace(",", ".")) < MIN_DIAMETER_MM:
+        return None
+    return s or None
+
+
 def line_of(tags: dict) -> tuple | None:
     """(name, operator, diameter, pressure in bar, transmission) of a way, or None when it has none of them."""
     clean = lambda k: (str(tags[k]).strip() or None) if k in tags else None
-    line = (clean("name"), clean("operator"), clean("diameter"), pressure_bar(tags.get("pressure")),
+    line = (clean("name"), clean("operator"), diameter(tags.get("diameter")), pressure_bar(tags.get("pressure")),
             tags.get("usage") == "transmission")
     return line if any(line) else None
 
@@ -167,7 +179,8 @@ def build_terminals(placer: Placer, wikidata: list[dict], cap: dict) -> list[dic
         row = cap.get(point, {}).get("entry")
         out.append({"id": point, "name": tr(f"Planta de regasificación de {place}", f"{place} LNG terminal"),
                     "wikidata": q, "cell": at["cell"], "x": at["x"], "y": at["y"],
-                    "gwh_d": row["gwh_d"] if row else None, "since": row["since"] if row else None})
+                    "gwh_d": row["gwh_d"] if row else None, "since": row["since"] if row else None,
+                    "until": row.get("until") if row else None})
     return out
 
 
@@ -223,8 +236,8 @@ def build_interconnections(grid: HexGrid, proj, owner: list[int], ways: list[dic
                     "cell": cell, "x": round(x, 1), "y": round(y, 1),
                     "entry_gwh_d": rows["entry"]["gwh_d"] if "entry" in rows else None,
                     "exit_gwh_d": rows["exit"]["gwh_d"] if "exit" in rows else None,
-                    "entry_since": rows["entry"]["since"] if "entry" in rows else None,
-                    "exit_since": rows["exit"]["since"] if "exit" in rows else None})
+                    **{f"{d}_{k}": rows[d].get(k) if d in rows else None
+                       for d in ("entry", "exit") for k in ("since", "until")}})
     return out
 
 
@@ -296,16 +309,16 @@ def texts(cov: dict, n_terminals: int, n_ips: int) -> dict[str, Text]:
             for lang in ("es", "en")}
     coverage = tr(
         "OpenStreetMap tiene {gas} km de gasoductos en tierra; Enagás GTS declara {total} km de gasoductos de transporte "
-        "a finales de 2025, {primary} de ellos de transporte primario. OSM tiene, pues, el GASPCT de esa longitud, y "
-        "como en OSM entran también algunas redes de distribución y privadas (solo {trans} km llevan "
-        "usage=transmission), le faltan al menos {short} km (el SHORTPCT o más). No se sabe dónde: para eso haría falta "
+        "a finales de 2025, {primary} de ellos de transporte primario. OSM tiene, pues, como mucho el GASPCT de esa longitud: "
+        "en OSM entran también algunas redes de distribución y privadas (solo {trans} km llevan "
+        "usage=transmission), así que le faltan al menos {short} km (el SHORTPCT o más). No se sabe dónde: para eso haría falta "
         "el trazado oficial del IGN, que solo se descarga a mano. Oleoductos: {oil} km en OSM, {exolum} de ellos de "
         "Exolum, frente a los más de {oilref} km de su red que cita la CNMC (como mucho el OILPCT). OSM llega a "
         "{terms} de las {nterms} plantas de regasificación y a {ips} de las {nips} conexiones internacionales.",
         "OpenStreetMap has {gas} km of gas pipelines on land; Enagás GTS declares {total} km of gas transmission "
-        "pipelines at the end of 2025, {primary} of them primary transmission. OSM thus holds GASPCT of that length, "
-        "and since OSM also has some distribution and private lines (only {trans} km carry usage=transmission), it "
-        "lacks at least {short} km (SHORTPCT or more). Where is not known: that needs the IGN's official geometry, "
+        "pipelines at the end of 2025, {primary} of them primary transmission. OSM thus holds at most GASPCT of that length: "
+        "OSM also has some distribution and private lines (only {trans} km carry usage=transmission), so it lacks at "
+        "least {short} km (SHORTPCT or more). Where is not known: that needs the IGN's official geometry, "
         "which can only be downloaded by hand. Oil: {oil} km in OSM, {exolum} of them Exolum's, against the more than "
         "{oilref} km of its network the CNMC cites (OILPCT at most). OSM reaches {terms} of the {nterms} LNG terminals "
         "and {ips} of the {nips} international connections.").format(**nums)
@@ -316,12 +329,14 @@ def texts(cov: dict, n_terminals: int, n_ips: int) -> dict[str, Text]:
             "Las tuberías de gas y de petróleo y sus derivados que OpenStreetMap tiene en España (man_made=pipeline con "
             "substance de gas o de petróleo), pasadas a enlaces entre hexágonos con la regla de las carreteras y el tren "
             "del mapa. Un tramo que acaba en tierra extranjera no se dibuja; uno en el mar solo si OSM lo marca como "
-            "submarino (location=underwater), y entonces va a trazos. Nombre, operador, diámetro y presión son los que "
+            "submarino (location=underwater), y entonces va a trazos, también fuera de aguas españolas: Medgaz llega a la "
+            "costa de Argelia y el gasoducto del Magreb a la de Marruecos. Nombre, operador, diámetro y presión son los que "
             "ponen los voluntarios de OSM, cuando los ponen.",
             "The gas, oil and oil-product pipelines OpenStreetMap has in Spain (man_made=pipeline with a gas or oil "
             "substance), snapped to links between hexes with the rule of the map's roads and rail. A stretch that ends "
             "on foreign land is not drawn; one at sea only when OSM tags it as submarine (location=underwater), and "
-            "then it is dashed. Name, operator, diameter and pressure are those OSM's volunteers write, when they do."),
+            "then it is dashed, outside Spanish waters too: Medgaz reaches the coast of Algeria and the Maghreb pipeline "
+            "that of Morocco. Name, operator, diameter and pressure are those OSM's volunteers write, when they do."),
         "capacity": tr(
             "Ninguna fuente abierta publica la capacidad de cada gasoducto u oleoducto, así que las tuberías no llevan "
             "cifra. Las plantas de regasificación y las conexiones internacionales llevan la capacidad técnica firme "
@@ -431,10 +446,10 @@ def check(web_dir: Path) -> list[tuple[str, str]]:
         if no_cap:
             out.append(("WARN", f"tuberias.json: {key} without ENTSOG capacity: {no_cap}"))
     c = doc["coverage"]
-    out.append(("NOTE", f"tuberias.json gas: {c['gas_land_km']} km on land in OSM ({c['gas_land_km'] / GAS_TOTAL_KM:.0%} of "
+    out.append(("NOTE", f"tuberias.json gas: {c['gas_land_km']} km on land in OSM (at most {c['gas_land_km'] / GAS_TOTAL_KM:.0%} of "
                         f"the {GAS_TOTAL_KM} km Enagás GTS declares, {c['gas_land_km'] / GAS_PRIMARY_KM:.0%} of its "
                         f"{GAS_PRIMARY_KM} km primary; {c['gas_transmission_land_km']} km tagged transmission), "
-                        f"{c['gas_sea_km']} km submarine"))
+                        f"{c['gas_sea_km']} km submarine, foreign waters included"))
     out.append(("NOTE", f"tuberias.json oil: {c['oil_land_km']} km on land in OSM, {c['oil_exolum_land_km']} km Exolum's "
                         f"({c['oil_exolum_land_km'] / OIL_EXOLUM_KM:.0%} of the >{OIL_EXOLUM_KM} km the CNMC cites)"))
     out.append(("NOTE", f"tuberias.json is {path.stat().st_size / 1e3:.0f} kB (loaded when the switch turns on)"))

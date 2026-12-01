@@ -59,7 +59,9 @@ ENTSOG = {"operationalData": [
     {"pointKey": "LNG-00018", "pointLabel": "Huelva", "directionKey": "entry", "unit": "kWh/d", "value": 375834829,
      "periodFrom": "2016-09-01T00:00:00+02:00"},
     {"pointKey": "ITP-00082", "pointLabel": "Tarifa", "directionKey": "exit", "unit": "kWh/d", "value": 31917016,
-     "periodFrom": "2022-07-04T06:00:00+02:00"},
+     "periodFrom": "2022-07-04T06:00:00+02:00", "periodTo": "2056-03-03T06:00:00+01:00"},
+    {"pointKey": "ITP-00304", "pointLabel": "VIP Pirineos", "directionKey": "exit", "unit": "kWh/d", "value": 264312787,
+     "periodFrom": "2026-11-15T06:00:00+01:00", "periodTo": "2026-12-02T06:00:00+01:00"},
     {"pointKey": "ITP-00082", "pointLabel": "Tarifa", "directionKey": "entry", "unit": "kWh/d", "value": 442848594,
      "periodFrom": "2020-10-01T06:00:00+02:00"},
     {"pointKey": "VTP-00043", "pointLabel": "TVB", "directionKey": "entry", "unit": "kWh/d", "value": 1940409059,
@@ -99,10 +101,21 @@ class SourcesTest(unittest.TestCase):
         out = self.process(src.EntsogCapacidad, src.CAPACITY_FILE, ENTSOG)
         self.assertEqual(out["vintage"], "ENTSOG TP 01-12-2026 https://transparency.entsog.eu/")
         self.assertEqual(out["rows"], [
-            {"point": "ITP-00082", "label": "Tarifa", "direction": "entry", "gwh_d": 442.8, "since": "2020-10-01"},
-            {"point": "ITP-00082", "label": "Tarifa", "direction": "exit", "gwh_d": 31.9, "since": "2022-07-04"},
-            {"point": "LNG-00018", "label": "Huelva", "direction": "entry", "gwh_d": 375.8, "since": "2016-09-01"},
+            {"point": "ITP-00082", "label": "Tarifa", "direction": "entry", "gwh_d": 442.8, "since": "2020-10-01",
+             "until": None},
+            {"point": "ITP-00082", "label": "Tarifa", "direction": "exit", "gwh_d": 31.9, "since": "2022-07-04",
+             "until": None},
+            # a short-lived value: periodTo is the end of its last gas day (06:00 the next morning)
+            {"point": "ITP-00304", "label": "VIP Pirineos", "direction": "exit", "gwh_d": 264.3, "since": "2026-11-15",
+             "until": "2026-12-01"},
+            {"point": "LNG-00018", "label": "Huelva", "direction": "entry", "gwh_d": 375.8, "since": "2016-09-01",
+             "until": None},
         ])
+
+    def test_last_gas_day(self):
+        self.assertEqual([src.last_gas_day(p) for p in ("2026-12-02T06:00:00+01:00", "2027-05-01T06:00:00+02:00",
+                                                         "2056-03-03T06:00:00+01:00", None, "")],
+                         ["2026-12-01", "2027-04-30", None, None, None])
 
     def test_capacity_in_another_unit_fails(self):
         bad = copy.deepcopy(ENTSOG)
@@ -172,6 +185,11 @@ class LinksTest(unittest.TestCase):
                          [80.0, 49.5, 80.0, 16.5, None, None])
         self.assertIsNone(st.line_of({"usage": "distribution"}))
 
+    def test_an_implausible_diameter_is_dropped(self):
+        self.assertEqual([st.diameter(d) for d in ("1", "24", "24 mm", "25", "700", '26"', '1"', "DN600", " ", None)],
+                         [None, None, None, "25", "700", '26"', '1"', "DN600", None, None])
+        self.assertEqual(st.line_of({"operator": "Exolum", "diameter": "1"}), (None, "Exolum", None, None, False))
+
 
 # ------------------------------------------------------------------ sites
 
@@ -188,7 +206,7 @@ CAP = st.capacities([
     {"point": "ITP-00082", "direction": "entry", "gwh_d": 442.8, "since": "2020-10-01"},
     {"point": "ITP-00082", "direction": "exit", "gwh_d": 31.9, "since": "2022-07-04"},
     {"point": "ITP-00304", "direction": "entry", "gwh_d": 224.4, "since": "2022-07-01"},
-    {"point": "ITP-00304", "direction": "exit", "gwh_d": 264.3, "since": "2026-11-15"},
+    {"point": "ITP-00304", "direction": "exit", "gwh_d": 264.3, "since": "2026-11-15", "until": "2026-12-01"},
 ])
 
 
@@ -229,6 +247,7 @@ class SitesTest(unittest.TestCase):
         self.assertEqual(irun["vip"], {"id": "ITP-00304", "name": "VIP Pirineos", "with": ["ITP-00018"]})
         self.assertEqual(larrau["vip"]["with"], ["ITP-00033"])
         self.assertEqual((irun["entry_gwh_d"], irun["exit_gwh_d"], irun["exit_since"]), (224.4, 264.3, "2026-11-15"))
+        self.assertEqual((irun["entry_until"], irun["exit_until"]), (None, "2026-12-01"))
         self.assertIsNone(tarifa["vip"])
         self.assertEqual((tarifa["entry_gwh_d"], tarifa["exit_gwh_d"]), (442.8, 31.9))
 
@@ -273,10 +292,10 @@ class CoverageTest(unittest.TestCase):
                "terminals_reached": 7, "interconnections_reached": 6}
         tx = st.texts(cov, 7, 6)["coverage"]
         self.assertIn("OpenStreetMap tiene 11.503 km de gasoductos en tierra", tx["es"])
-        self.assertIn("el 86 % de esa longitud", tx["es"])
+        self.assertIn("como mucho el 86 % de esa longitud", tx["es"])
         self.assertIn("le faltan al menos 1858 km (el 14 % o más)", tx["es"])
         self.assertIn("(como mucho el 84 %)", tx["es"])
-        self.assertIn("OSM thus holds 86% of that length", tx["en"])
+        self.assertIn("OSM thus holds at most 86% of that length", tx["en"])
         self.assertIn("it lacks at least 1,858 km (14% or more)", tx["en"])
 
 
@@ -311,7 +330,7 @@ class CheckTest(unittest.TestCase):
         lines = self.run_check(good_doc())
         self.assertEqual([lv for lv, _ in lines], ["PASS", "NOTE", "NOTE", "NOTE"], lines)
         notes = " ".join(m for lv, m in lines if lv == "NOTE")
-        self.assertIn("11503 km on land in OSM (86% of the 13361 km", notes)
+        self.assertIn("11503 km on land in OSM (at most 86% of the 13361 km", notes)
         self.assertIn("3342 km Exolum's (84% of the >4000 km", notes)
 
     def test_an_unreached_site_warns(self):

@@ -1092,7 +1092,7 @@ SOURCES = {
         "usar; se cita «ENTSOG TP [DD-MM-YYYY] https://transparency.entsog.eu/»; ENTSOG no avala este mapa)",
         "description": "La capacidad técnica firme, en kWh al día, que Enagás GTS declara para un día de gas en cada "
         "punto de entrada de GNL y cada punto de interconexión de la red de transporte, con la fecha desde la que "
-        "rige. Los puntos que ENTSOG agrupa en un punto virtual (VIP Pirineos, VIP Ibérico) no tienen capacidad propia. "
+        "rige (y el último día de gas en que rige, cuando lo tiene). Los puntos que ENTSOG agrupa en un punto virtual (VIP Pirineos, VIP Ibérico) no tienen capacidad propia. "
         "Es lo que ofrece el gestor, no el gas que pasa.",
         "used_for": ["Capa de gasoductos y oleoductos: plantas de regasificación y conexiones internacionales"],
     },

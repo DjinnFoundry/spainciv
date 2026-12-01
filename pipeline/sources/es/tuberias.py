@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import json
 import urllib.parse
-from datetime import date
+from datetime import date, datetime, timedelta
 
 from ...core.fetch import read_manifest
 from ...core.source import Source, SourceInfo
@@ -91,6 +91,20 @@ def entsog_citation(day: str) -> str:
     return f"ENTSOG TP {d.day:02d}-{d.month:02d}-{d.year} https://transparency.entsog.eu/"
 
 
+OPEN_ENDED_YEAR = 2050  # a periodTo from this year on is ENTSOG's "until further notice" (every such row says 2056)
+
+
+def last_gas_day(period_to: str | None) -> str | None:
+    """The last gas day (06:00 to 06:00, local time) a capacity applies to, from ENTSOG's exclusive periodTo
+    ('2026-12-02T06:00:00+01:00' → '2026-12-01'); None for an open-ended or missing one."""
+    if not period_to:
+        return None
+    end = datetime.fromisoformat(period_to)
+    if end.year >= OPEN_ENDED_YEAR:
+        return None
+    return (end - timedelta(hours=6, seconds=1)).date().isoformat()
+
+
 class EntsogCapacidad(Source):
     info = SourceInfo(
         id="entsog_capacidad",
@@ -101,8 +115,8 @@ class EntsogCapacidad(Source):
                 "[DD-MM-YYYY] https://transparency.entsog.eu/»; no endorsement implied)",
         description="The firm technical capacity, in kWh a day, that Enagás GTS declares for one gas day at each LNG "
         "entry point and each interconnection point of the Spanish transmission system, with the date it applies "
-        "from. Points that ENTSOG groups in a virtual interconnection point (VIP Pirineos, VIP Ibérico) have no "
-        "capacity of their own. A capacity is what the operator offers, not the gas that flows.",
+        "from (and the last gas day it applies to, when it has one). Points that ENTSOG groups in a virtual "
+        "interconnection point (VIP Pirineos, VIP Ibérico) have no capacity of their own. A capacity is what the operator offers, not the gas that flows.",
         used_for=["Gas and oil pipelines map layer: LNG terminals and international connections"],
     )
 
@@ -123,7 +137,8 @@ class EntsogCapacidad(Source):
             if r.get("unit") != "kWh/d":
                 raise ValueError(f"entsog_capacidad: {r['pointKey']} in {r.get('unit')!r}, expected kWh/d")
             rows.append({"point": r["pointKey"], "label": r["pointLabel"], "direction": r["directionKey"],
-                         "gwh_d": round(float(r["value"]) / 1e6, 1), "since": str(r.get("periodFrom") or "")[:10] or None})
+                         "gwh_d": round(float(r["value"]) / 1e6, 1), "since": str(r.get("periodFrom") or "")[:10] or None,
+                         "until": last_gas_day(r.get("periodTo"))})
         rows.sort(key=lambda r: (r["point"], r["direction"]))
         return {"vintage": entsog_citation(DAY), "_files": [CAPACITY_FILE], "day": DAY, "operator": OPERATOR,
                 "rows": rows}
