@@ -145,36 +145,68 @@ const otherEnd = (net, e) => {
   return net.from[k] === net.nb[e] ? net.to[k] : net.from[k];
 };
 
-/** A place's name as the panel says it: a hex without a municipal capital is «término de …». */
+/** A place of rutas.json split into its name and province: "Calatayud (Zaragoza)" → {name: "Calatayud", province:
+ *  "Zaragoza"}; a municipality named as its province ("Madrid") has province null. */
+export function splitPlace(place) {
+  const m = /^(.*) \(([^()]+)\)$/.exec(place);
+  return m ? { name: m[1], province: m[2] } : { name: place, province: null };
+}
+
+/** A place's name as the panel says it: a hex without a municipal capital goes through term({name, province, place})
+ *  («término de …»), the others as rutas.json has them. */
 export const placeName = (net, k, term) => {
-  const name = net.doc.places[net.doc.place[k]];
-  return net.term.has(k) ? term(name) : name;
+  const place = net.doc.places[net.doc.place[k]];
+  return net.term.has(k) ? term({ ...splitPlace(place), place }) : place;
 };
 
 /**
- * The route between two hexes: {same} when they share a departure point, {unreachable} when no road joins them (a
- * sea between), else {s, m, chain (hexes from A's departure point to B's), refs (the two with most km), via (place
- * indices on the way, at most MAX_VIA), a, b (the indices of the departure points), borrowedA, borrowedB}.
+ * The route between two hexes: {same} when they share a departure point (or two points in one place, or 0 s apart;
+ * sameCell when they are one hex),
+ * {unreachable} when no road joins them (a sea between), else {s, m, chain (hexes from A's departure point to B's),
+ * refs (the two with most km), via (place indices on the way, at most MAX_VIA: viaStops), a, b (the indices of the
+ * departure points), borrowedA, borrowedB}.
  */
 export function route(net, cellA, cellB, res = null) {
   const A = anchorOf(net, cellA), B = anchorOf(net, cellB);
   if (!A || !B) return null;
   const base = { a: A.k, b: B.k, borrowedA: A.borrowed, borrowedB: B.borrowed };
-  if (cellA === cellB || A.k === B.k) return { ...base, same: true };
+  const at = net.doc.at, onePlace = at && at[2 * A.k] === at[2 * B.k] && at[2 * A.k + 1] === at[2 * B.k + 1];
+  if (cellA === cellB || A.k === B.k || onePlace) {
+    return { ...base, same: true, sameCell: cellA === cellB };
+  }
   const r = res && res.src === A.k ? res : dijkstra(net, A.k);
   if (!Number.isFinite(r.dist[B.k])) return { ...base, unreachable: true };
+  if (r.dist[B.k] === 0) return { ...base, same: true, sameCell: false };
   const chain = [net.doc.cells[A.k]], km = new Map(), stops = [];
-  let at = A.k;
+  let here = A.k;
   for (const e of slots(net, r, B.k)) {
-    const k = net.hop[e], next = net.nb[e];
-    chain.push(...hopCells(net, k, at).slice(1));
+    const k = net.hop[e];
+    chain.push(...hopCells(net, k, here).slice(1));
     const ref = net.doc.hops.ref[k];
     if (ref) km.set(ref, (km.get(ref) || 0) + net.hm[k]);
-    at = next;
-    if (at !== B.k) stops.push(at);
+    here = net.nb[e];
+    if (here !== B.k) stops.push(here);
   }
   const refs = [...km].sort((x, y) => y[1] - x[1] || x[0] - y[0]).slice(0, 2).map(([ref]) => net.doc.refs[ref]);
-  return { ...base, s: r.dist[B.k], m: r.hm[B.k] * 100, chain, refs, via: spread(stops, MAX_VIA) };
+  return { ...base, s: r.dist[B.k], m: r.hm[B.k] * 100, chain, refs, via: viaStops(net, stops, A.k, B.k) };
+}
+
+/** The places named on the way, at most MAX_VIA, in order: the departure points with a municipal capital first (a
+ *  «término de» fills in only when there are fewer of those), and never a place named as the one before it or as
+ *  either end (two hexes can be in one municipality). */
+export function viaStops(net, stops, a, b) {
+  const name = (k) => net.doc.place[k]; // a término and the capital of its municipality share their place
+  const ends = new Set([name(a), name(b)]);
+  const named = stops.filter((k) => !ends.has(name(k)));
+  const caps = named.filter((k) => !net.term.has(k));
+  let pick = caps;
+  if (caps.length < MAX_VIA) {
+    const fill = new Set(spread(named.filter((k) => net.term.has(k)), MAX_VIA - caps.length));
+    pick = named.filter((k) => !net.term.has(k) || fill.has(k));
+  }
+  const out = [];
+  for (const k of spread(pick, MAX_VIA)) if (!out.length || name(out[out.length - 1]) !== name(k)) out.push(k);
+  return out;
 }
 
 /** At most `max` items of a list, evenly spread, its order kept. */
@@ -220,11 +252,13 @@ export function parseEnd(net, v) {
   return m && anchorOf(net, +m[1]) ? +m[1] : null;
 }
 
-/** Two of `cities` ({cell, x, y}) for the game, drawn with rng(): both with a departure point, more than GAME_MIN_KM
+/** Two of `cities` ({id, cell, x, y}) for the game, drawn with rng(): both with a departure point of their own
+ *  municipality (the link value of its hex is the city's INE code: Blanes's hex leaves from Lloret de Mar, so it does
+ *  not play), more than GAME_MIN_KM
  *  apart in a straight line (map km) and joined by road in at most GAME_MAX_MIN, the slider's end. The draw picks a
  *  place in the list of such pairs and takes the first from there that is within the time. null when none qualifies. */
 export function gamePair(net, cities, rng = Math.random) {
-  const ok = cities.filter((c) => anchorOf(net, c.cell));
+  const ok = cities.filter((c) => anchorOf(net, c.cell) && (c.id == null || formatEnd(net, c.cell) === c.id));
   const pairs = [];
   for (let i = 0; i < ok.length; i++) {
     for (let j = 0; j < ok.length; j++) {

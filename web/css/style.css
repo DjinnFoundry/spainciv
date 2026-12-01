@@ -984,8 +984,10 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 .rt-result p, .rt-question { margin: 4px 0; }
 .rt-question { font-family: var(--serif); font-size: 15px; }
 .rt-slider { flex: 1; min-width: 0; }
-.rt-speeds summary { cursor: pointer; margin: 8px 0 4px; color: var(--gold-bright); }
+.rt-speeds summary, .rt-rules summary { cursor: pointer; margin: 8px 0 4px; color: var(--gold-bright); }
 .rt-speeds table td { text-align: right; }
+.rt-speeds th[scope="row"] { text-transform: none; } /* Spanish road types stay in sentence case */
+.rt-rules p { margin: 4px 0; }
 @media (max-width: 700px) {
   .rt-end .wk-btn, .rt-swap, .rt-end select { min-height: 40px; }
 }

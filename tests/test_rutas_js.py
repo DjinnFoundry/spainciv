@@ -20,6 +20,7 @@ GRID = {"radius": 10 / 3 ** 0.5, "cols": 10, "rows": 6}
 DOC = {
     "cells": [0, 1, 2, 3, 20, 21], "place": [0, 1, 2, 3, 4, 5], "places": ["A", "B", "C", "D", "E", "F"],
     "codes": ["28079", "", "46250", "", "", ""], "term": [1], "borrowed": {"10": 0}, "refs": ["", "A-1", "A-2"],
+    "at": [-3.0, 40.0, -2.9, 40.0, -2.8, 40.0, -2.7, 40.0, 2.6, 39.5, 2.7, 39.5],
     "hops": {"n": [2, 1, 1, 0, 1, 0], "to": [1, 2, 2, 3, 5], "s": [100, 250, 100, 50, 30], "hm": [10, 30, 10, 5, 3],
              "ref": [1, 0, 1, 2, 0], "via": ["0", "00", "0", "0", "0"]},
 }
@@ -91,13 +92,44 @@ class ModelTest(unittest.TestCase):
 
     def test_same_unreachable_and_borrowed(self):
         got = run("""out([M.route(net, 0, 10), M.route(net, 1, 20), M.route(net, 10, 3), M.route(net, 0, 55),
-                           M.placeName(net, 1, (n) => `término de ${n}`), M.placeName(net, 0, (n) => n)]);""")
+                           M.placeName(net, 1, (p) => `término de ${p.name}`), M.placeName(net, 0, (p) => p.name)]);""")
         self.assertTrue(got[0]["same"] and got[0]["borrowedB"])
+        self.assertFalse(got[0]["sameCell"])  # cell 10 borrows cell 0's point: one point, two hexes
         self.assertTrue(got[1]["unreachable"])
         self.assertTrue(got[2]["borrowedA"])
         self.assertEqual(got[2]["chain"], [0, 1, 2, 3])
         self.assertIsNone(got[3])
         self.assertEqual(got[4:], ["término de B", "A"])
+
+    def test_two_points_in_one_place_or_zero_seconds_apart_are_the_same(self):
+        got = run("""const one = structuredClone(doc);
+                     one.at.splice(6, 2, -2.8, 40.0);  // cell 3 leaves from cell 2's point
+                     const zero = structuredClone(doc);
+                     zero.hops.s[3] = 0;  // 2 → 3 in no time
+                     out([M.route(M.decode(one, GRID), 2, 3), M.route(M.decode(zero, GRID), 2, 3), M.route(net, 2, 3).s]);""")
+        self.assertTrue(got[0]["same"] and not got[0]["sameCell"])
+        self.assertTrue(got[1]["same"] and not got[1]["sameCell"])
+        self.assertEqual(got[2], 50)
+
+    def test_place_names_split_and_the_stops_named_on_the_way(self):
+        got = run("""const v = structuredClone(doc);
+                     // a row of 12 hexes: odd ones «término de» a town, 4 and 5 one town, 8 named as the end
+                     const n = 12;
+                     Object.assign(v, { cells: Array.from({ length: n }, (_, i) => i),
+                       place: [0, 1, 2, 3, 4, 4, 5, 6, 7, 8, 9, 7], places: ['A (P)', 'B (P)', 'C (P)', 'D (P)', 'E (P)', 'F (P)', 'G (P)', 'H (P)', 'I (P)', 'J (P)'],
+                       codes: Array(10).fill(''), term: [1, 3, 5, 7, 9], borrowed: {}, at: Array.from({ length: 2 * n }, (_, i) => i),
+                       hops: { n: [...Array(n - 1).fill(1), 0], to: Array.from({ length: n - 1 }, (_, i) => i + 1),
+                               s: Array(n - 1).fill(60), hm: Array(n - 1).fill(10), ref: Array(n - 1).fill(0), via: Array(n - 1).fill('0') } });
+                     const row = M.decode(v, { radius: 1, cols: 12, rows: 1 });
+                     out({ split: ['Calatayud (Zaragoza)', 'Madrid', 'Foo (Bar) (Baz)'].map(M.splitPlace),
+                           via: M.route(row, 0, 11).via.map((k) => v.places[v.place[k]]),
+                           few: M.viaStops(row, [3, 4, 5, 6], 0, 11).map((k) => v.places[v.place[k]]) });""")
+        self.assertEqual(got["split"], [{"name": "Calatayud", "province": "Zaragoza"}, {"name": "Madrid", "province": None},
+                                        {"name": "Foo (Bar)", "province": "Baz"}])
+        # stops 1..10, 8 left out (named H, as the end): the capitals 2, 4, 6, 10 all, and four of the five términos
+        # 1, 3, 5, 7, 9 spread out (5 goes)
+        self.assertEqual(got["via"], ["B (P)", "C (P)", "D (P)", "E (P)", "F (P)", "G (P)", "I (P)", "J (P)"])
+        self.assertEqual(got["few"], ["D (P)", "E (P)", "F (P)"])  # 4 and 5 are both E: named once
 
     def test_lens_values_and_null_reasons(self):
         got = run("""const res = M.dijkstra(net, 0);
@@ -132,6 +164,12 @@ class ModelTest(unittest.TestCase):
         self.assertEqual([r["band"] for r in got["rates"]], ["clavado", "clavado", "cerca", "cerca", "lejos", "lejos"])
         self.assertEqual(got["rates"][2]["err"], 15)
 
+    def test_game_pairs_leave_from_the_citys_own_municipality(self):
+        got = run("""const cities = [{ id: '28079', name: 'a', cell: 0, x: 0, y: 0 }, { id: '99999', name: 'b', cell: 3, x: 70, y: 0 },
+                                     { id: '46250', name: 'c', cell: 2, x: 140, y: 0 }];
+                     out([0, 0.5, 0.999].map((r) => M.gamePair(net, cities, () => r).map((c) => c.name).sort()));""")
+        self.assertEqual(got, [["a", "c"]] * 3)  # b's hex leaves from another town (its link value is h3)
+
     def test_game_pairs_stay_within_the_slider(self):
         got = run("""const slow = structuredClone(doc);
                      slow.hops.s = slow.hops.s.map((s) => s * 200);  # 0 → 3 is now 13.9 h
@@ -145,7 +183,7 @@ class ModelTest(unittest.TestCase):
 
 @unittest.skipUnless(NODE and RUTAS.exists(), "node is not installed or rutas.json not built")
 class PanelTest(unittest.TestCase):
-    def open(self, link: str, then: str = "", data=("rutas", "transit"), lang: str = "es"):
+    def open(self, link: str, then: str = "", data=("rutas", "transit"), lang: str = "es", fails: int = 0):
         return run_panel(f"""
             setCountry({{ country: {{ ...world.country, lang: {json.dumps(lang)}, locale: {json.dumps('es-ES' if lang == 'es' else 'en-GB')},
                                      data: {json.dumps(list(data))} }} }}, null);
@@ -154,8 +192,13 @@ class PanelTest(unittest.TestCase):
             const els = new Map(), loads = [];
             const keep = (el) => Object.assign(el, {{ querySelector: (sel) => (els.has(sel) || els.set(sel, keep(fakeEl())), els.get(sel)) }});
             app.ui.dock = () => (app.dockEl = keep(fakeEl()));
-            let draws = 0;
-            Object.assign(app, {{ requestDraw() {{ draws++; }}, loadData: async (n) => (loads.push(n), file(n)) }});
+            let draws = 0, fails = {fails};
+            Object.assign(app, {{ requestDraw() {{ draws++; }}, loadData: async (n) => {{
+              loads.push(n);
+              if (fails-- > 0) throw new Error('offline');
+              return file(n);
+            }} }});
+            const click = (part, dataset) => els.get(part).onclick({{ target: {{ closest: () => ({{ dataset }}) }} }});
             (await import('./web/js/ext/rutas/index.js')).install(app);
             const lens = () => app.state.lens;
             const tap = (cell) => app.emit('mapclick', {{ cell, city: null }});
@@ -206,6 +249,53 @@ class PanelTest(unittest.TestCase):
         got = self.open("#lens=coche&hasta=08019", lang="en")
         self.assertEqual(got["heading"], "By car from Madrid")
         self.assertIn("km by road", got["result"])
+
+    def test_the_game_keeps_the_route_and_hides_the_times_until_answered(self):
+        got = self.open("#lens=coche&desde=46250&hasta=28079", """
+            const c = app.lensById.get('coche');
+            const route = els.get('[data-result]').innerHTML;
+            click('[data-tabs]', { tab: 'game' });
+            const asking = { painted: c.values.filter((v) => v != null).length, tip: c.tip(madridCell()),
+                             label: c.null_label, question: els.get('[data-question]').textContent,
+                             line: app.layers.get('rutas-linea').sig() };
+            click('[data-game]', { check: '' });
+            const answered = { painted: c.values.filter((v) => v != null).length, verdict: els.get('[data-verdict]').innerHTML,
+                               line: app.layers.get('rutas-linea').sig() };
+            click('[data-tabs]', { tab: 'route' });
+            const res = { asking, answered, route, back: els.get('[data-result]').innerHTML, line: app.layers.get('rutas-linea').sig() };
+        """)
+        r = got["res"]
+        self.assertEqual(r["asking"]["painted"], 0)
+        self.assertIsNone(r["asking"]["tip"])
+        self.assertEqual(r["asking"]["label"], "Responde para ver los tiempos")
+        self.assertIn("¿Cuánto se tarda en coche de ", r["asking"]["question"])
+        self.assertTrue(r["asking"]["line"].endswith("|false"))  # the pair's flags, no route yet
+        self.assertGreater(r["answered"]["painted"], 5000)
+        self.assertIn("Según el mapa:", r["answered"]["verdict"])
+        self.assertIn("96 km/h en una autovía con límite 120", r["answered"]["verdict"])
+        self.assertTrue(r["answered"]["line"].endswith("|true"))
+        self.assertEqual(got["keys"], {"desde": "46250", "hasta": "28079"})  # the Ruta tab's ends and link stay
+        self.assertEqual(r["back"], r["route"])
+        self.assertNotEqual(r["line"], r["answered"]["line"])
+        self.assertIn("València", got["from"])
+
+    def test_the_route_says_how_fast_the_map_drives(self):
+        got = self.open("#lens=coche&hasta=50297")
+        self.assertIn("a 0,8 del límite: 96 km/h", got["result"])
+        self.assertIn("van de media a 90 km/h", got["result"])
+
+    def test_a_failed_load_says_so_and_retries(self):
+        got = self.open("#lens=coche", """
+            const c = app.lensById.get('coche');
+            const failed = { label: c.null_label, retry: app.dockEl.innerHTML.includes('data-retry') };
+            app.dockEl.querySelector('[data-retry]').onclick();
+            for (let i = 0; i < 5; i++) await tick();
+            const res = { failed, label: c.null_label };
+        """, fails=1)
+        self.assertEqual(got["res"]["failed"], {"label": "No se han podido cargar las rutas.", "retry": True})
+        self.assertEqual(got["loads"], ["rutas", "rutas"])
+        self.assertEqual(got["res"]["label"], "Sin tiempo en coche")
+        self.assertGreater(got["painted"], 5000)
 
     def test_nothing_without_the_file(self):
         got = self.open("#lens=coche", data=("transit",))

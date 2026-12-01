@@ -6,8 +6,11 @@
 //   mode "ruta" (app/lensPanel.js): two tabs. «Ruta»: departure and destination (a tap on the map sets the
 //     destination, or the departure after «Elegir en el mapa»; a list of the 86 urban areas for each; ⇄ swaps them),
 //     the time, the km, the two roads with most km, the places on the way, the rules and the speeds. «¿Cuánto se
-//     tarda?»: two urban areas drawn at random, a guess on a slider, the answer and a verdict; a tally for this visit
-//   map layer "rutas-linea": the route through the centres of its hexes, flags at A and B; it repaints once per route
+//     tarda?»: two urban areas drawn at random, a guess on a slider, the answer and a verdict; a tally for this visit.
+//     The game keeps its own pair: it never changes the Ruta tab's ends, the lens or the link, and while a pair waits
+//     for an answer the lens shows no times (the tooltip would give the answer away)
+//   map layer "rutas-linea": the route through the centres of its hexes, flags at A and B (the game's pair while its
+//     tab is open); it repaints once per route
 //   URL hash: #lens=coche&desde=28079&hasta=46250 (an INE code, or h<cell> for a hex with no capital); the default
 //     departure (Madrid) is left out
 // rutas.json loads the first time the lens opens. A new departure replaces the lens's `values` and repaints with
@@ -33,20 +36,22 @@ export function install(app) {
   const n = w.grid.size;
   const anchor = app.lensById.get("rail_madrid") ?? app.lensById.get("hospital");
   const lens = {
-    id: LENS_ID, group: anchor?.group ?? "life", name: t("rutas.lens"), emoji: "🚗",
+    id: LENS_ID, group: anchor?.group ?? "life", name: t("rutas.lens"), emoji: "🛣️",
     format: "duration", scale: "linear", domain: [0, M.SCALE_MIN], higher_is: "bad", unit: "", hour_ticks: true,
     source: "osm_carreteras", description: t("rutas.desc"), ramp: RAMP, values: new Array(n).fill(null),
-    null_label: t("rutas.loading"), click_hint: t("rutas.clickHint"),
+    null_label: t("rutas.loading"), click_hint: t("rutas.clickHint"), click_city: true,
   };
   app.addLens(lens, { after: anchor?.id });
   const ours = () => app.state.lens === lens;
 
-  let net = null, res = null; // the hop graph and the Dijkstra of the departure
-  let from = null, to = null, picking = null, tab = "route", shown = null; // shown: the route on screen
-  let game = { pair: null, guess: 120, result: null, tally: { n: 0, clavado: 0, cerca: 0, lejos: 0 } };
+  let net = null, res = null, values = null; // the hop graph, the Dijkstra of the departure and its lens values
+  let from = null, to = null, picking = null, tab = "route", shown = null; // shown: the Ruta tab's route
+  // The game's pair, its route once answered, the guess, the verdict and the tally of this visit.
+  let game = { pair: null, route: null, guess: 120, result: null, tally: { n: 0, clavado: 0, cerca: 0, lejos: 0 } };
   let wanted = {}, token = 0, el = {};
+  const blank = new Array(n).fill(null);
 
-  const term = (name) => t("rutas.term", { name });
+  const term = ({ name, province }) => t(province ? "rutas.term" : "rutas.term.alone", { name, province });
   const placeOf = (k) => M.placeName(net, k, term);
   const cellPlace = (cell) => {
     const a = M.anchorOf(net, cell);
@@ -57,7 +62,7 @@ export function install(app) {
 
   // --- the lens ----------------------------------------------------------------------------------------------------
   lens.tip = (i) => {
-    if (!net || !res) return null;
+    if (!net || !res || asking()) return null;
     const why = M.nullReason(net, res, i);
     if (why) return t(why === "noroad" ? "rutas.noRoad" : "rutas.ferry");
     const k = net.index.get(i);
@@ -68,10 +73,18 @@ export function install(app) {
   function paint() {
     const A = M.anchorOf(net, from);
     res = M.dijkstra(net, A.k);
-    Object.assign(lens, {
-      values: M.lensValues(net, res, n), heading: t("rutas.heading", { place: placeOf(A.k) }),
-      null_label: t("rutas.none"), note: net.doc.rules.model,
-    });
+    values = M.lensValues(net, res, n);
+    Object.assign(lens, { heading: t("rutas.heading", { place: placeOf(A.k) }), note: net.doc.rules.model });
+    showValues();
+  }
+
+  // The game's open question hides the lens's times; anything else shows them.
+  const asking = () => tab === "game" && !!game.pair && !game.result;
+  function showValues() {
+    if (!values) return;
+    const hide = asking();
+    if (lens.values === (hide ? blank : values)) return;
+    Object.assign(lens, { values: hide ? blank : values, null_label: t(hide ? "rutas.game.hidden" : "rutas.none") });
     if (ours()) app.refreshLens();
   }
 
@@ -99,13 +112,20 @@ export function install(app) {
   });
 
   // --- the panel ---------------------------------------------------------------------------------------------------
-  const message = (dock, key) => {
-    dock.innerHTML = `${panelHead(t("rutas.panel"), t("rutas.close"))}<p class="muted">${esc(t(key))}</p>`;
+  const message = (dock, key, retry = false) => {
+    dock.innerHTML = `${panelHead(t("rutas.panel"), t("rutas.close"))}<p class="muted">${esc(t(key))}</p>` +
+      (retry ? `<button type="button" class="wk-btn" data-retry>${esc(t("rutas.retry"))}</button>` : "");
+    const b = dock.querySelector?.("[data-retry]");
+    if (b) b.onclick = () => {
+      message(dock, "rutas.loading");
+      load(++token);
+    };
   };
   const panel = lensPanel(app, lens, {
     mode: MODE, label: t("rutas.panel"),
     open(dock) {
       message(dock, "rutas.loading");
+      lens.null_label = t("rutas.loading");
       load(++token);
     },
     close() {
@@ -114,13 +134,18 @@ export function install(app) {
       el = {};
       wanted = {};
       app.requestDraw?.();
+      app.hash.update();
     },
   });
 
   async function load(my) {
     const data = net ? net.doc : await app.loadData(FILE).catch(() => null);
     if (my !== token) return;
-    if (!data?.cells?.length) return message(panel.dock, "rutas.loadError");
+    if (!data?.cells?.length) {
+      lens.null_label = t("rutas.loadError");
+      if (ours()) app.refreshLens();
+      return message(panel.dock, "rutas.loadError", true);
+    }
     net ??= M.decode(data, w.grid);
     const linked = (key) => (wanted[key] == null ? undefined : M.parseEnd(net, wanted[key]));
     from = linked("from") ?? from ?? M.parseEnd(net, HOME) ?? net.doc.cells[0];
@@ -160,6 +185,9 @@ export function install(app) {
 
   function selectTab(next) {
     tab = next;
+    if (tab === "game" && !game.pair && net) newPair();
+    showValues();
+    app.requestDraw?.();
     if (!el.tabs) return;
     el.tabs.querySelectorAll("[data-tab]").forEach((b) => {
       b.classList.toggle("on", b.dataset.tab === tab);
@@ -167,7 +195,7 @@ export function install(app) {
     });
     el.route.hidden = tab !== "route";
     el.game.hidden = tab !== "game";
-    if (tab === "game" && !game.pair) newPair();
+    renderGame();
   }
 
   function cityOptions() {
@@ -183,6 +211,17 @@ export function install(app) {
         <label class="wk-year"><span class="sr-only">${esc(t("rutas.city"))}</span>
           <select data-city="${which}" aria-label="${esc(t(`rutas.cityFor.${which}`))}">${cityOptions()}</select></label>
       </div>`;
+  }
+
+  // One line on how fast the map drives, beside every time it gives.
+  const pace = () => t("rutas.pace", {
+    f: fixed(net.doc.maxspeed_factor, 1), v: int(120 * net.doc.maxspeed_factor), avg: fixed(net.doc.motorway_kmh, 0),
+  });
+
+  function rulesBlock() {
+    const r = net.doc.rules;
+    const ps = [r.model, r.points, r.hexgraph, r.contrast, r.limits, r.rounding].map((x) => `<p class="muted wk-note">${esc(x)}</p>`);
+    return `<details class="rt-rules"><summary>${esc(t("rutas.rules"))}</summary>${ps.join("")}</details>`;
   }
 
   function speedsTable() {
@@ -210,8 +249,7 @@ export function install(app) {
         <p class="muted" data-hint aria-live="polite"></p>
         <div class="rt-result" data-result aria-live="polite"></div>
         ${panelKey()}
-        <h3 class="wk-h3">${esc(t("rutas.rules"))}</h3>
-        <p class="muted wk-note">${esc([r.model, r.points, r.hexgraph, r.contrast, r.limits, r.rounding].join(" "))}</p>
+        ${rulesBlock()}
         ${speedsTable()}
         <p class="muted wk-note">${esc(r.credit)}</p>
       </section>
@@ -229,7 +267,8 @@ export function install(app) {
         </div>
         <div class="rt-result" data-verdict aria-live="polite"></div>
         <p class="muted" data-tally></p>
-        <p class="muted wk-note">${esc(t("rutas.game.note"))}</p>
+        <p class="muted wk-note">${esc(t("rutas.game.note", {
+          n: int(gameCities().length), f: fixed(net.doc.maxspeed_factor, 1), x: fixed(1 / net.doc.maxspeed_factor, 2) }))}</p>
       </section>`;
     const q = (s) => dock.querySelector(s);
     el = { tabs: q("[data-tabs]"), route: q("[data-route]"), game: q("[data-game]"), hint: q("[data-hint]"),
@@ -283,17 +322,21 @@ export function install(app) {
     if (ours()) panel.updateKey(lens, lens.heading);
   }
 
+  // A borrowed end's note; a «término de» reads «sale del término de …», «llega al término de …».
+  const borrowedNote = (key, k) => t(net.term.has(k) ? `${key}.term` : key, { place: placeOf(k) });
+
   function resultHtml(r) {
     if (!r) return "";
     const lines = [];
-    if (r.borrowedA) lines.push(t("rutas.borrowedFrom", { place: placeOf(r.a) }));
-    if (r.borrowedB) lines.push(t("rutas.borrowedTo", { place: placeOf(r.b) }));
+    if (r.borrowedA) lines.push(borrowedNote("rutas.borrowedFrom", r.a));
+    if (r.borrowedB) lines.push(borrowedNote("rutas.borrowedTo", r.b));
     const notes = lines.map((x) => `<p class="muted">${esc(x)}</p>`).join("");
-    if (r.same) return `<p>${esc(t("rutas.same"))}</p>${notes}`;
+    if (r.same) return `<p>${esc(r.sameCell ? t("rutas.same") : t("rutas.samePoint", { place: placeOf(r.a) }))}</p>${notes}`;
     if (r.unreachable) return `<p>${esc(t("rutas.unreachable"))}</p>${notes}`;
     const by = r.refs.length ? `<p>${esc(t("rutas.by", { refs: new Intl.ListFormat(country().locale, { type: "conjunction" }).format(r.refs) }))}</p>` : "";
     const via = r.via.length ? `<p class="muted">${esc(t("rutas.via", { places: r.via.map(placeOf).join(" · ") }))}</p>` : "";
-    return `<p class="wk-big"><b>${esc(time(r.s))}</b></p><p>${esc(t("rutas.km", { km: int(r.m / 1000) }))}</p>${by}${via}${notes}`;
+    return `<p class="wk-big"><b>${esc(time(r.s))}</b></p><p>${esc(t("rutas.km", { km: int(r.m / 1000) }))}</p>${by}${via}${notes}` +
+      `<p class="muted wk-note">${esc(pace())}</p>`;
   }
 
   // --- the game ----------------------------------------------------------------------------------------------------
@@ -305,21 +348,30 @@ export function install(app) {
     }
   }
 
+  // The urban areas that can play: those whose hex leaves from their own municipality (M.gamePair).
+  const gameCities = () => (app.data.cities || []).filter((c) => M.anchorOf(net, c.cell) && M.formatEnd(net, c.cell) === c.id);
+
   function newPair() {
     game.pair = M.gamePair(net, app.data.cities || []);
+    game.route = null;
     game.result = null;
+    showValues();
+    app.requestDraw?.();
     renderGame();
   }
 
   function check() {
     if (!game.pair || game.result) return;
     const [a, b] = game.pair;
-    choose({ from: a.cell, to: b.cell });
-    if (!shown || shown.same || shown.unreachable) return;
-    const answer = M.roundMinutes(shown.s);
+    const r = M.route(net, a.cell, b.cell);
+    if (!r || r.same || r.unreachable) return;
+    const answer = M.roundMinutes(r.s);
+    game.route = r;
     game.result = { answer, ...M.rate(game.guess, answer) };
     game.tally.n++;
     game.tally[game.result.band]++;
+    showValues();
+    app.requestDraw?.();
     renderGame();
   }
 
@@ -330,7 +382,8 @@ export function install(app) {
     setGuess(game.guess);
     const g = game.result;
     el.verdict.innerHTML = g ? `<p class="wk-big"><b>${esc(t(`rutas.game.band.${g.band}`))}</b></p>
-      <p>${esc(t("rutas.game.answerIs", { time: formatDuration(g.answer) }))}</p>
+      <p>${esc(t("rutas.game.answerIs", { time: formatDuration(g.answer), km: int(game.route.m / 1000) }))}</p>
+      <p class="muted wk-note">${esc(pace())}</p>
       <p class="muted">${esc(t(g.err === 0 ? "rutas.game.exact" : g.err > 0 ? "rutas.game.over" : "rutas.game.under",
         { err: formatDuration(Math.abs(g.err)), pct: fixed(100 * g.pct, 0) }))}</p>` : "";
     const tl = game.tally;
@@ -339,14 +392,21 @@ export function install(app) {
 
   // --- the line ----------------------------------------------------------------------------------------------------
   const cx = (c) => w.grid.cx(c), cy = (c) => w.grid.cy(c);
+  // What the layer draws: the game's pair (its route once answered) while its tab is open, else the Ruta tab's route.
+  const onMap = () => (tab === "game" && game.pair
+    ? { a: game.pair[0].cell, b: game.pair[1].cell, r: game.route }
+    : { a: from, b: to, r: shown });
   app.registerStaticLayer({
     id: "rutas-linea", z: LINE_Z,
-    visible: () => ours() && !!net && from != null,
-    sig: () => `${from}|${to}`,
+    visible: () => ours() && !!net && onMap().a != null,
+    sig: () => {
+      const m = onMap();
+      return `${m.a}|${m.b}|${!!m.r}`;
+    },
     draw(ctx, vp) {
-      const px = 1 / vp.s;
+      const px = 1 / vp.s, { a, b, r } = onMap();
       ctx.lineJoin = ctx.lineCap = "round";
-      const chain = shown?.chain && !shown.unreachable ? shown.chain : null;
+      const chain = r?.chain && !r.unreachable ? r.chain : null;
       if (chain && chain.length > 1) {
         const path = new Path2D();
         chain.forEach((c, i) => (i ? path.lineTo(cx(c), cy(c)) : path.moveTo(cx(c), cy(c))));
@@ -357,8 +417,8 @@ export function install(app) {
         ctx.lineWidth = 3 * px;
         ctx.stroke(path);
       }
-      flag(ctx, from, "#1d1a18", px);
-      if (to != null) flag(ctx, to, "#c8372d", px);
+      flag(ctx, a, "#1d1a18", px);
+      if (b != null) flag(ctx, b, "#c8372d", px);
     },
   });
 
