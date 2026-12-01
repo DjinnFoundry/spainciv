@@ -25,8 +25,9 @@ from pathlib import Path
 
 from ..core.fetch import read_manifest
 from ..core.hexgrid import HexGrid
-from ..core.lang import Num, tr
+from ..core.lang import Num, long_day, tr
 from ..core.paths import RAW
+from ..core.stats import percentile
 from ..core.store import load_interim, load_interim_payload, write_web
 from ..countries import active
 from ..sources.es import aemet_avisos as SRC
@@ -72,7 +73,7 @@ PLAN_URL = "https://www.aemet.es/documentos/es/eltiempo/prediccion/avisos/plan_m
 
 def _day(iso: str):
     """'29 de noviembre de 2026' / '29 November 2026'."""
-    return vintage(SRC.long_day(date.fromisoformat(iso[:10])))
+    return vintage(long_day(date.fromisoformat(iso[:10])))
 
 
 def rules(src: dict, retrieved: str) -> dict:
@@ -161,14 +162,6 @@ def group_days(days: dict, zone: str, codes: tuple[str, ...] | None) -> tuple[se
             o.update(v["o"])
             r.update(v["r"])
     return o, r
-
-
-def percentile(values: list[int], q: float) -> int:
-    """Nearest-rank percentile (0 for no values)."""
-    if not values:
-        return 0
-    s = sorted(values)
-    return s[max(0, min(len(s) - 1, round(q / 100 * (len(s) - 1))))]
 
 
 def scale(pooled: list[int], every: list[int]) -> list[int]:

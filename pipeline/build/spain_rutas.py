@@ -34,14 +34,13 @@ from pathlib import Path
 
 from ..core.geo import flat_km
 from ..core.hexgrid import HexGrid, components
-from ..core.lang import Num, tr
+from ..core.lang import Num, long_day, tr
+from ..core.stats import percentile
 from ..core.store import load_interim, load_interim_payload, save_interim, write_web
 from ..countries import active
 from ..sources.es import health_places as hp
 from ..sources.es import osm_carreteras as SRC
-from ..sources.es.aemet_avisos import long_day
 from .infrastructure import chain_of, hex_distance, sample_cells
-from .spain_avisos import percentile
 from .texts_es import vintage
 
 REQUIRES = ["_world", "osm_carreteras", "siane", "ine_padron", "cartociudad_salud", "osrm_contraste"]

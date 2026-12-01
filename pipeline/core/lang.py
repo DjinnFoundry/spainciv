@@ -16,7 +16,9 @@ files byte for byte as before.
 
 from __future__ import annotations
 
+import calendar
 import re
+from datetime import date
 from typing import Any
 
 
@@ -181,3 +183,8 @@ def join(base: Any, overlays: dict[str, Any], base_lang: str) -> Any:
 def overlay_name(name: str, lang: str) -> str:
     """lenses.json → lenses.en.json"""
     return re.sub(r"\.json$", f".{lang}.json", name)
+
+
+def long_day(d: date) -> str:
+    """'18 June 2018' (texts_es.vintage gives it in Spanish)."""
+    return f"{d.day} {calendar.month_name[d.month]} {d.year}"
