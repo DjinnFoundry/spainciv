@@ -11,9 +11,9 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   Lleida (Esteban-Oliver y Martí-Henneberg, CC BY 4.0). La primera pinta cada hexágono con estación abierta, solo
   con vía o que perdió el tren, con las vías del año por ancho y las estaciones encima; la segunda, el año de la
   primera estación de cada hexágono. El panel lleva la franja de km abiertos por año y ancho, deslizador, paso de año
-  o década, reproducir (un año cada 350 ms), los tramos que abren y cierran cada año y las notas: faltan Pajares y
-  Plasencia-Badajoz, no hay Canarias, Ceuta ni Melilla, y cuatro años de alta velocidad se corrigen con notas de La
-  Moncloa. Enlace: `#lens=rail_year&tren=1900`. Nueva fuente `ferrocarril_historico` en el Almanaque y nuevo
+  o década, reproducir (350 ms de pausa tras pintar cada año, medio segundo por año en la medida de A90), los tramos
+  que abren y cierran cada año y las notas: faltan Pajares y Plasencia-Badajoz, Canarias, Ceuta y Melilla salen sin
+  datos, y cuatro años de alta velocidad se corrigen con notas de La Moncloa. Enlace: `#lens=rail_year&tren=1900`. Nueva fuente `ferrocarril_historico` en el Almanaque y nuevo
   `core/lcc.py` (Lambert cónica conforme). No entra en el juego diario, en Unciv ni en los consejeros (E265-E268,
   A90, A91, F110, F111).
 - Lente **Avisos naranja y rojo** (grupo de riesgos, detrás de las del aire): los días de cada año en que AEMET tenía
