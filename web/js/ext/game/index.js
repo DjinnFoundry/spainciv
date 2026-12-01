@@ -153,7 +153,7 @@ export function install(app) {
     const has = (n) => country().data?.includes(n);
     const [people, wonders, resources, infrastructure, battles] = await Promise.all(files.map((n) => (has(n) ? app.loadData(n).catch(() => null) : null)));
     return P.gameData({ w, proj, lenses: app.lensById, names, cities: app.data.cities, people: people?.people,
-      wonders: wonders?.wonders, resources, infrastructure, battles: battles?.battles });
+      wonders: wonders?.wonders, resources, infrastructure, battles });
   }
 
   async function start(my) {

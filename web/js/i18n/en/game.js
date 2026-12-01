@@ -71,7 +71,7 @@ export default {
   "game.k.works": "A power plant or a mine",
   "game.k.ports": "A port",
   "game.k.airports": "An airport",
-  "game.k.battles": "A battle",
+  "game.k.battles": "Fought here",
   "game.k.people": "Also born here",
   "game.moreClue": "Another clue (−{cost} points)",
   "game.prompt": "Click the map to guess.",

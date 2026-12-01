@@ -205,8 +205,8 @@ const CITY_KM = 15; // closer than this a hex is "in" its city
  * Everything the pool and the clues read, worked out once. ctx: {w (world.js prepareWorld), proj (geo.js
  * mapProjection), lenses: Map<id, lens>, names (every municipality, province and city name, to hide), cities,
  * people (personajes.json people, in fame order), wonders (wonders.json wonders), resources (resources.json),
- * infrastructure (infrastructure.json), battles (batallas.json battles)}; the files may be missing (null), their things
- * then are too.
+ * infrastructure (infrastructure.json), battles (batallas.json)}; the files may be missing (null), their things then
+ * are too.
  */
 export function gameData({ w, proj, lenses, names = [], cities = [], people = null, wonders = null, resources = null, infrastructure = null,
                            battles = null }) {
@@ -240,10 +240,12 @@ export function gameData({ w, proj, lenses, names = [], cities = [], people = nu
   (infrastructure?.ports || []).forEach((x) => put("ports", x.cell, mask(x.name)));
   (infrastructure?.airports || []).forEach((x) => put("airports", x.cell, mask(x.name)));
   (people || []).forEach((p, rank) => put("people", p.cell, p.name, p.note ? `${p.name} (${p.note})` : p.name, { rank }));
-  // A battle by its name with the places hidden and its year only (no war, no side), best known first in each hex.
-  [...(battles || [])].sort((a, b) => b.sitelinks - a.sitelinks).forEach((b) => {
+  // A battle by its kind and first year only, best known first in each hex: «Asedio (1809)». Never its name, which
+  // carries the place in forms no mask can follow (Vitoria for Vitoria-Gasteiz, Cherta for Xerta, Gerona for a
+  // neighbour), nor its war or sides (E270).
+  [...(battles?.battles || [])].sort((a, b) => b.sitelinks - a.sitelinks).forEach((b) => {
     const { n, bc } = historical(b.years[0]);
-    put("battles", b.cell, `${mask(b.name)} (${bc ? t("game.v.bc", { n }) : n})`);
+    put("battles", b.cell, `${battles.kinds[b.kind].name} (${bc ? t("game.v.bc", { n }) : n})`);
   });
 
   const count = (src, key) => index.get(src).get(key)?.size || 0;

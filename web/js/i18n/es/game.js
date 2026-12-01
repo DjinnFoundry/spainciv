@@ -71,7 +71,7 @@ export default {
   "game.k.works": "Una central o una mina",
   "game.k.ports": "Un puerto",
   "game.k.airports": "Un aeropuerto",
-  "game.k.battles": "Una batalla",
+  "game.k.battles": "Aquí se combatió",
   "game.k.people": "También nació aquí",
   "game.moreClue": "Otra pista (−{cost} puntos)",
   "game.prompt": "Pincha en el mapa para probar.",
