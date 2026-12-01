@@ -15,6 +15,7 @@
 //   prepareNetwork(w, infra) → net                     once per data load
 //   buildPieces(w, links, classes, offsetOf) → tiles, visibleTiles(tiles, vp, pad), strokeAll(ctx, tiles, cls)
 //                                                       the link pieces themselves, for another network (ext/transit)
+//   linkShift(grid, a, b, off), cellPieces(grid, cell, pieces)   the geometry buildPieces strokes, for hit tests
 //   drawRoads(ctx, net, vp, o) / drawRail(ctx, net, vp, o)   world transform (km), o = the static-layer options
 //   ROAD_MIN_RPX, MAJOR_MIN_RPX, RAIL2_MIN_RPX           zoom thresholds (hex radius in css px)
 //   portTier(port), drawPort(ctx, x, y, sizeKm, opts), drawAirport(ctx, x, y, sizeKm, opts)   (any transform)
@@ -44,6 +45,27 @@ function dirTo(grid, a, b) {
   return -1;
 }
 
+/** The direction d (0..5) from a to its neighbour b and the sideways shift (vx, vy) of a link `off` km off its centre
+ * line, to one fixed physical side (below it, leaning right); null when a and b are not neighbours. */
+export function linkShift(grid, a, b, off) {
+  const d = dirTo(grid, a, b);
+  if (d < 0) return null;
+  let px = -DIR_SIN[d], py = DIR_COS[d];
+  if (py + 0.3 * px < 0) { px = -px; py = -py; }
+  return { d, vx: off * px, vy: off * py };
+}
+
+/** The pieces of one class in a cell ([{d, vx, vy}], d towards the other end): each piece's end at the shared edge
+ * midpoint (+ its link's shift) and the hub, the centre + the mean shift. Two pieces are drawn as one quadratic curve
+ * from end to end through the hub, any other number as straight spokes from the hub. */
+export function cellPieces(grid, cell, pieces) {
+  const R = grid.R, cx = grid.cx(cell), cy = grid.cy(cell);
+  const ends = pieces.map((q) => [cx + R * H * DIR_COS[q.d] + q.vx, cy + R * H * DIR_SIN[q.d] + q.vy]);
+  let hx = 0, hy = 0;
+  for (const q of pieces) { hx += q.vx; hy += q.vy; }
+  return { ends, hx: cx + hx / pieces.length, hy: cy + hy / pieces.length };
+}
+
 /**
  * Build Path2D pieces for a list of links ([a, b, cls, ...]).
  * classes: the class values in drawing order; each tile gets one Path2D per class.
@@ -60,13 +82,10 @@ export function buildPieces(w, links, classes, offsetOf = null) {
     l.push({ d, cls, vx, vy });
   };
   for (const [a, b, cls] of links) {
-    const d = dirTo(grid, a, b);
-    if (d < 0) continue;
-    const off = offsetOf ? offsetOf(a, b) : 0;
-    let px = -DIR_SIN[d], py = DIR_COS[d];
-    if (py + 0.3 * px < 0) { px = -px; py = -py; }
-    add(a, d, cls, off * px, off * py);
-    add(b, (d + 3) % 6, cls, off * px, off * py);
+    const sh = linkShift(grid, a, b, offsetOf ? offsetOf(a, b) : 0);
+    if (!sh) continue;
+    add(a, sh.d, cls, sh.vx, sh.vy);
+    add(b, (sh.d + 3) % 6, cls, sh.vx, sh.vy);
   }
   const tiles = new Map(); // "tx,ty" → {x0, y0, x1, y1, paths: {cls: Path2D}}
   for (const [i, list] of byCell) {
@@ -80,11 +99,7 @@ export function buildPieces(w, links, classes, offsetOf = null) {
       const mine = list.filter((p) => p.cls === cls);
       if (!mine.length) continue;
       const p = t.paths[cls] || (t.paths[cls] = new Path2D());
-      // end of a piece: the shared edge midpoint (+ the link's sideways shift); hub: the centre + the mean shift
-      const ends = mine.map((q) => [cx + R * H * DIR_COS[q.d] + q.vx, cy + R * H * DIR_SIN[q.d] + q.vy]);
-      let hx = 0, hy = 0;
-      for (const q of mine) { hx += q.vx; hy += q.vy; }
-      hx = cx + hx / mine.length; hy = cy + hy / mine.length;
+      const { ends, hx, hy } = cellPieces(grid, i, mine);
       if (mine.length === 2) {
         // a through road: one smooth curve, tangent to both links where it crosses the hex edges
         p.moveTo(ends[0][0], ends[0][1]);

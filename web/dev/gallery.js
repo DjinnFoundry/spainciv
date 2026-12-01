@@ -564,8 +564,9 @@ function renderLayers() {
 function renderPipes() {
   const sec = section("pipes", "Pipelines",
     "The pipelines layer (<code>ext/tuberias</code> over <code>render/art/pipes.js</code>) on the synthetic landscape with " +
-    "made-up links: gas (amber) from the sea, dashed while submarine, and oil (dark brown) sharing part of its links, " +
-    "where it runs further out, on the side opposite the rail. Casings from R 14px, marker posts from R 30px. Then the " +
+    "made-up links: gas (violet) from the sea, dashed while submarine, and oil (dark brown) sharing part of its links, " +
+    "where it runs further out, on the side opposite the rail. Thin in the country view (R 5px), marker posts from R " +
+    "30px. Then the " +
     "LNG terminal and the international connection glyphs.");
   const w = sceneWorld();
   const cols = w.raw.grid.cols, row = 9, cell = (c) => row * cols + c;
@@ -579,13 +580,13 @@ function renderPipes() {
   const net = preparePipes(w, doc);
   const layers = [
     { id: "pipes", z: 54, draw: (ctx, vp, ww, o) => drawPipes(ctx, net, vp, o) },
-    { id: "gnl", z: 64, draw(ctx, vp, ww, o) {
+    { id: "gnl", z: 68.5, draw(ctx, vp, ww, o) {
       const size = siteSize(o.Rpx) / vp.s;
       for (const it of net.sites) (it.site === "terminal" ? drawLngTerminal : drawInterconnection)(ctx, it.x, it.y, size);
     } },
   ];
   const W = w.raw.width, H = w.raw.height;
-  for (const Rpx of [10, 20, 40]) {
+  for (const Rpx of [5, 10, 20, 40]) {
     const s = Rpx / R;
     const crop = { x0: 0, y0: H * 0.45, x1: W * 0.85, y1: H * 0.72 };
     const cssW = Math.ceil((crop.x1 - crop.x0) * s), cssH = Math.ceil((crop.y1 - crop.y0) * s);
