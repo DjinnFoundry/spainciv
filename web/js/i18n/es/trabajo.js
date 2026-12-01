@@ -12,7 +12,6 @@ export default {
   "trabajo.prevYear": "El mismo mes, un año antes",
   "trabajo.nextYear": "El mismo mes, un año después",
   "trabajo.play": "Año a año",
-  "trabajo.stop": "Parar",
   "trabajo.playTitle": "El mismo mes de cada año, de {first} a {last}, para que no mande la estación",
   "trabajo.latest": "Último mes",
   "trabajo.spain": "España",

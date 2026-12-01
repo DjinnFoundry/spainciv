@@ -27,7 +27,6 @@ export default {
   "covid.next": "Semana siguiente",
   "covid.year": "Año",
   "covid.play": "Semana a semana",
-  "covid.stop": "Parar",
   "covid.playTitle": "Una semana cada poco, desde la elegida hasta la última ({last})",
   "covid.peak.cases": "Pico de casos",
   "covid.peak.hosp": "Pico de hospitalizaciones",

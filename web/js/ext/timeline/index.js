@@ -22,6 +22,7 @@ import { lang, t } from "../../i18n.js";
 import { esc, int } from "../../format.js";
 import { namesFrom } from "../../ui/lenses.js";
 import { flyToCells } from "../../app/flyToCells.js";
+import { bindPlayControl, player as makePlayer, playControl, syncPlayControl } from "../playback.js";
 import * as L from "./lifespan.js";
 
 const COUNT = "great_people_year";
@@ -29,7 +30,7 @@ const KIND = "great_people_year_kind";
 const MODE = "timeline";
 const HASH_KEY = "anio";
 const FILE = "personajes";
-const TICK_MS = { 10: 400, 100: 1000 }; // play: one step per tick
+const TICK_MS = { 10: 400, 100: 1000 }; // play: one step per tick at ×1 (playback.js divides it by the speed)
 const PLAY_FROM = 10; // play from the end starts again at the first decade with this many people alive
 const PAGE = 100; // PageUp / PageDown on the slider
 const TOP = 10; // "the most famous" list
@@ -56,7 +57,6 @@ export function install(app) {
   let year = null; // the year on screen (null until the data is in)
   let committed = null; // the year in the URL: changed by a manual change, never by play (null = the download year)
   let step = 10;
-  let playing = false, timer = 0, raf = 0;
   let el = {}, mark = null, token = 0;
 
   // --- words -----------------------------------------------------------------------------------------------------
@@ -118,14 +118,12 @@ export function install(app) {
     mode: MODE, label: t("timeline.lens.name"),
     open(dock) {
       message(dock, "timeline.loading");
-      document.addEventListener("visibilitychange", onVisibility);
       offDots = app.registerOverlay(dots);
       load(++token);
     },
     close() {
       token++;
       stop();
-      document.removeEventListener("visibilitychange", onVisibility);
       offDots?.();
       offDots = null;
       if (mark && app.state.highlight === mark) app.setHighlight(null);
@@ -194,36 +192,27 @@ export function install(app) {
   });
 
   // --- play ------------------------------------------------------------------------------------------------------
+  // Input on the map does not stop it (a reader pans to follow the people); the panel's own controls do. The end and a
+  // hidden tab pause it and put the year in the URL, as the toggle does; the first step comes after a wait, as the
+  // year shown is the first.
+  const player = makePlayer({
+    ms: () => TICK_MS[step], stopOnInput: false,
+    step: (y) => setYear(y),
+    settle: () => setYear(year, true),
+    sync: () => render(),
+  });
   function play() {
-    if (playing || !doc) return;
-    playing = true;
+    if (player.on || !doc) return;
     if (year >= span.max) setYear(playStart);
-    afterFrames();
-    render();
+    let first = true;
+    player.start({
+      next: () => (first ? ((first = false), year) : L.next(year, step, span.min, span.max)),
+      last: (y) => y >= span.max,
+    });
   }
-  function stop() {
-    if (!playing) return false;
-    playing = false;
-    clearTimeout(timer);
-    cancelAnimationFrame(raf);
-    render();
-    return true;
-  }
+  const stop = player.stop;
   function pause() {
     if (stop()) setYear(year, true);
-  }
-  // Never queue a tick before the last frame is on screen: two animation frames after the repaint, then the wait.
-  function afterFrames() {
-    raf = requestAnimationFrame(() => (raf = requestAnimationFrame(() => (timer = setTimeout(tick, TICK_MS[step])))));
-  }
-  function tick() {
-    if (!playing) return;
-    setYear(L.next(year, step, span.min, span.max));
-    if (year >= span.max) pause();
-    else afterFrames();
-  }
-  function onVisibility() {
-    if (document.hidden) pause();
   }
 
   // --- a person on the map ---------------------------------------------------------------------------------------
@@ -253,8 +242,8 @@ export function install(app) {
       <input type="range" class="tl-slider" min="${span.min}" max="${span.max}" step="1" aria-label="${esc(t("timeline.year"))}">
       <div class="tl-controls">
         ${btn("tl-prev", "", "‹")}
-        <button type="button" class="tl-btn tl-play" aria-pressed="false"></button>
         ${btn("tl-next", "", "›")}
+        ${playControl({ cls: "tl-btn" })}
         <span class="tl-seg" role="group" aria-label="${esc(t("timeline.step"))}">
           <button type="button" class="tl-btn" data-step="10">${esc(t("timeline.step.decade"))}</button><button type="button" class="tl-btn" data-step="100">${esc(t("timeline.step.century"))}</button></span>
       </div>
@@ -269,7 +258,7 @@ export function install(app) {
       <p class="tl-note muted">${esc(t("timeline.leftOut", { n: out, count: int(out), birth: int(left.no_birth), death: int(left.no_death), bad: int(left.inconsistent) }))}</p>`;
     const q = (s) => dock.querySelector(s);
     el = { title: q(".lens-panel-head h2"), y: q(".tl-y"), c: q(".tl-c"), now: q(".tl-now"), svg: q(".tl-strip svg"), slider: q(".tl-slider"),
-      prev: q(".tl-prev"), next: q(".tl-next"), play: q(".tl-play"), sum: q(".tl-sum"), famousHead: q(".tl-h3"), famous: q(".tl-famous") };
+      prev: q(".tl-prev"), next: q(".tl-next"), sum: q(".tl-sum"), famousHead: q(".tl-h3"), famous: q(".tl-famous") };
     el.slider.oninput = () => { stop(); setYear(+el.slider.value); };
     el.slider.onchange = () => setYear(+el.slider.value, true);
     el.slider.onkeydown = (e) => {
@@ -287,7 +276,7 @@ export function install(app) {
     };
     el.prev.onclick = () => { stop(); setYear(L.prev(year, step, span.min, span.max), true); };
     el.next.onclick = () => { stop(); setYear(L.next(year, step, span.min, span.max), true); };
-    el.play.onclick = () => (playing ? pause() : play());
+    bindPlayControl(dock, { toggle: () => (player.on ? pause() : play()) });
     dock.querySelectorAll("[data-step]").forEach((b) => (b.onclick = () => { step = +b.dataset.step; render(); }));
     dock.querySelectorAll("[data-lens]").forEach((b) => (b.onclick = () => app.setLens(b.dataset.lens)));
     el.famous.onclick = (e) => {
@@ -324,11 +313,10 @@ export function install(app) {
     el.next.title = nextLabel;
     el.prev.disabled = year <= span.min;
     el.next.disabled = year >= span.max;
-    el.play.setAttribute("aria-pressed", String(playing));
-    el.play.innerHTML = `<span aria-hidden="true">${playing ? "❚❚" : "▶"}</span> ${esc(playing ? t("timeline.pause") : t("timeline.play"))}`;
+    syncPlayControl(dock, player.on, t("timeline.play"));
     dock.querySelectorAll("[data-step]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.step === step)));
     updateView();
-    el.sum.setAttribute("aria-live", playing ? "off" : "polite");
+    el.sum.setAttribute("aria-live", player.on ? "off" : "polite");
     el.sum.textContent = t("timeline.summary", { n: alive, count: int(alive), year: y, total: int(P.dated) })
       + (approx ? " " + t("timeline.approx", { n: approx, count: int(approx) }) : "");
     const famous = L.famous(P, year, TOP);

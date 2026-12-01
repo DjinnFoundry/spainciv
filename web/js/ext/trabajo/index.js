@@ -21,13 +21,14 @@ import { country } from "../../app/country.js";
 import { t } from "../../i18n.js";
 import { esc, int, signedPct } from "../../format.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
+import { bindPlayControl, player as makePlayer, playControl, syncPlayControl } from "../playback.js";
 import * as S from "./series.js";
 
 const FILE = "trabajo";
 const MODE = "trabajo";
 const LENSES = ["registered_unemployment", "affiliates"];
 const HASH_KEY = "periodo";
-const PLAY_MS = 900; // a year a step while it plays (after the year's file is in)
+const PLAY_MS = 900; // a year a step while it plays at ×1 (after the year's file is in; playback.js)
 const PAINT_GAP_MS = 120; // while the slider drags, the map repaints at most this often
 const CHART = { w: 328, h: 120, top: 8, bottom: 18, left: 34, right: 6 };
 const MONTH_KEYS = ["values", "heading", "national", "period"]; // what a month changes on a lens
@@ -46,7 +47,7 @@ export function install(app) {
   const loaded = new Set(); // the year files in
   let month = null, wanted = null; // the month shown; a month the URL asked for before the data arrived
   let province = null; // the province of a clicked hex (INE code)
-  let dock = null, token = 0, play = null, paintTimer = 0, paintRaf = 0, lastPaint = 0;
+  let dock = null, token = 0, paintTimer = 0, paintRaf = 0, lastPaint = 0;
   let axis = null, drawnFor = null, keyFor = null; // the chart's axis, the lens and province it and the key were drawn for
 
   const latest = () => doc.months.length - 1;
@@ -195,41 +196,25 @@ export function install(app) {
   });
 
   // --- play: a year at a time on the same month ----------------------------------------------------------------------
-  const stopOnInput = (e) => {
-    if (e.target?.closest?.("[data-play]")) return;
-    stop();
-  };
+  // The year's file is in before the wait starts (a failed one stops the play); the next year's is fetched ahead.
+  let steps = [], k = 0;
+  const player = makePlayer({
+    ms: PLAY_MS,
+    async step(i) {
+      const ok = await setMonth(i, { keepPlay: true });
+      if (ok && k < steps.length) loadYear(steps[k]);
+      return ok;
+    },
+    sync: () => syncPlay(),
+  });
   function start() {
     if (!doc) return;
-    const steps = S.playFrom(month, doc.months.length);
-    let k = 0;
-    const me = { timer: 0 };
-    const step = async () => {
-      if (play !== me) return;
-      const ok = await setMonth(steps[k++], { keepPlay: true });
-      if (play !== me) return;
-      if (!ok || k >= steps.length) return stop();
-      loadYear(steps[k]); // the next year's file, ahead
-      me.timer = setTimeout(step, PLAY_MS);
-    };
-    play = me;
-    for (const ev of ["pointerdown", "keydown", "wheel"]) addEventListener(ev, stopOnInput, { capture: true });
-    step();
-    syncPlay();
+    steps = S.playFrom(month, doc.months.length);
+    k = 0;
+    player.start({ next: () => steps[k++] ?? null, last: () => k >= steps.length });
   }
-  function stop() {
-    if (!play) return;
-    clearTimeout(play.timer);
-    play = null;
-    for (const ev of ["pointerdown", "keydown", "wheel"]) removeEventListener(ev, stopOnInput, { capture: true });
-    syncPlay();
-  }
-  function syncPlay() {
-    const b = dock?.querySelector("[data-play]");
-    if (!b) return;
-    b.setAttribute("aria-pressed", String(!!play));
-    b.textContent = play ? `■ ${t("trabajo.stop")}` : `▶ ${t("trabajo.play")}`;
-  }
+  const stop = player.stop;
+  const syncPlay = () => syncPlayControl(dock, player.on, t("trabajo.play"));
 
   // --- the dock --------------------------------------------------------------------------------------------------
   const lensOn = () => active() ?? lenses[0];
@@ -249,7 +234,7 @@ export function install(app) {
         <div class="wk-steps">
           ${btn("data-year", -1, "trabajo.prevYear", "«")}${btn("data-step", -1, "trabajo.prev", "‹")}
           ${btn("data-step", 1, "trabajo.next", "›")}${btn("data-year", 1, "trabajo.nextYear", "»")}
-          <button type="button" class="wk-btn" data-play aria-pressed="false" title="${esc(t("trabajo.playTitle", { first, last }))}"></button>
+          ${playControl({ cls: "wk-btn", title: t("trabajo.playTitle", { first, last }) })}
           <button type="button" class="wk-btn" data-latest>${esc(t("trabajo.latest"))}</button>
         </div>
       </div></div>
@@ -276,7 +261,7 @@ export function install(app) {
     dock.querySelectorAll("[data-step]").forEach((b) => (b.onclick = () => setMonth(S.stepMonth(month, +b.dataset.step, doc.months.length))));
     dock.querySelectorAll("[data-year]").forEach((b) => (b.onclick = () => setMonth(S.stepYear(month, +b.dataset.year, doc.months.length))));
     dock.querySelector("[data-latest]").onclick = () => setMonth(latest());
-    dock.querySelector("[data-play]").onclick = () => (play ? stop() : start());
+    bindPlayControl(dock, { toggle: () => (player.on ? stop() : start()) });
     syncPlay();
     const svg = dock.querySelector(".wk-chart svg");
     svg.onclick = (e) => {

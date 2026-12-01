@@ -18,7 +18,6 @@ export default {
   "timeline.centuryFullBc": "siglo {c} antes de Cristo",
   "timeline.valuetext": { one: "{year}, {century}, {count} personaje vivo", other: "{year}, {century}, {count} personajes vivos" },
   "timeline.play": "Reproducir",
-  "timeline.pause": "Pausa",
   "timeline.prev.decade": "Década anterior",
   "timeline.next.decade": "Década siguiente",
   "timeline.prev.century": "Siglo anterior",
