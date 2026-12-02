@@ -2266,7 +2266,10 @@ off();   // or app.unregisterStaticLayer("roads" | layer)
 **Overlays** (`app.registerOverlay({id, z, space: "world"|"screen", draw(ctx, cam, app), snapshot?}) → remove()`) draw
 every frame over the cached map, by z: below 0 they cover the map itself and the selection, the hover outline and
 `setHighlight` marks go over them (the fog of war, z −10); from 0 to 99 they go over those marks and under the city
-banners (the game's guesses, z 40); from 100 they go over the banners (the advisors' beacon, z 120).
+banners (the game's guesses, z 40); from 100 they go over the banners (the advisors' beacon, z 120). Share images follow
+the same order: `snapshot` overlays under 100 go under the image's banners and those from 100 over them.
+`app.bannerRects(cam = app.cam)` → `[{x, y, w, h, city}]` (screen css px of that camera): the banners last drawn through
+`cam`, the live map's or a share image's, so an overlay from z 100 can keep clear of them (ext/mudarte).
 
 **Hover and click.** The hover tooltip and the click ask the same question (`pointerTarget`, `app/api.js`): a city banner
 wins, unless a layer with `over_banners` has an item there; otherwise the layers are asked (highest z first, only those
@@ -2317,7 +2320,8 @@ when renaming a field in those files.
 
 **Lenses built in the browser.** `app.setLens(lens object)` colours the map with a lens that is not in lenses.json
 (the advisors' do). `app.addLens(lens, {after: id})` also puts one in the lens picker, after that lens of lenses.json, so
-`#lens=<its id>` opens it once added (throws on a taken id). After replacing the active lens's `values` (a new array),
+`#lens=<its id>` opens it once added (throws on a taken id). Such a lens may carry `shareNote() → string | null`: a line
+the share image prints in the map's bottom-left corner (what its marks on the map mean; ext/mudarte). After replacing the active lens's `values` (a new array),
 `names`, `labels` or texts, `app.refreshLens()` paints it again, legend and minimap included, keeping the band.
 `app.lensDock.setCompare(partial)` lays comparisons over the legend (the `compare` extension uses it; nothing
 shows until it is called): `weights` (per cell, or null: the histogram counts what each hex weighs instead of one per
