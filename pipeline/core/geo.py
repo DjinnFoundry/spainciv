@@ -357,6 +357,15 @@ def flat_km(a: tuple[float, float], b: tuple[float, float]) -> float:
     return math.hypot((a[0] - b[0]) * kx, (a[1] - b[1]) * ky)
 
 
+def haversine_km(a: tuple[float, float], b: tuple[float, float]) -> float:
+    """Great-circle distance in km between two lon/lat points on a sphere of radius R_EARTH_KM (the haversine
+    formula)."""
+    (lon1, lat1), (lon2, lat2) = a, b
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    h = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lon2 - lon1) / 2) ** 2
+    return 2 * R_EARTH_KM * math.asin(math.sqrt(min(1.0, h)))
+
+
 def segment_distance(p: tuple[float, float], a: tuple, b: tuple, kx: float = 1.0, ky: float = 1.0) -> float:
     """Distance from p to the segment a-b, the x and y offsets scaled by kx and ky: 1 and 1 in map km, lonlat_scale
     of p's latitude for lon/lat points in km."""

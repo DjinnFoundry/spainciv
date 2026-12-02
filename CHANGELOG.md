@@ -46,6 +46,18 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   que no repite las cifras del panel; «Otra voz» pasa al siguiente. Los que tienen una cita verificada la dicen aparte,
   literal, con la obra, el traductor, el enlace y el original cuando se lee traducida, bajo «Fuente y contexto», que
   se abre al pulsarlo. Las frases con lugar quedan listas para las expediciones (A121-A124, E346-E356, F141-F142).
+- **«Cenar con luz» en «Sol y reloj»**: un atajo más del panel que pone la puesta de sol del 21 de junio y añade a
+  la nota Fisterra contra Maó (Menorca): hay luz hasta las 22:55 en Fisterra y hasta las 21:48 en Maó, 1 h 7 min
+  antes (fin del crepúsculo civil según el Observatorio Naval de EE. UU.), y la puesta más tardía del año llega el 27 de
+  junio. Se enlaza como cualquier día de la lente:
+  `#lens=atardecer&dia=2026-06-21&sol=puesta` (A108, E315, E316).
+- **Lente «¿A cuánto la playa?»** (🌊, Territorio; `#lens=playa_km`): los km en línea recta desde cada hexágono hasta la
+  orilla del mar más cercana, con la costa que dibuja el mapa (contorno del SIANE menos las fronteras de Natural Earth:
+  5.795 km de costa y 1.911 de fronteras, frente a los 1.952,7 del CIA World Factbook) y la de Portugal, Francia y
+  Marruecos. Madrid queda a 304 km, Badajoz a 155 de la costa portuguesa, el punto más lejano a 359. Al pasar el
+  ratón o tocar un hexágono, el municipio o el país de esa costa y el tiempo en coche desde el punto de salida del
+  hexágono hasta la costa española por las carreteras de «En coche». Fichero perezoso `playa.json` de unos 81 kB
+  (A109, E317-E320, F131-F133).
 - **Sucesos encadenados en el mod de Unciv.** Después de cada incendio llega «Después del incendio»: repoblar para
   madera, repoblar para proteger el suelo o dejar que el monte se regenere solo; la IA elige en la proporción de
   2016-2022 (76.918 ha de repoblación protectora y productora frente a las 734.275 ha quemadas que cartografió el

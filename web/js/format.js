@@ -22,6 +22,10 @@ export const fixed = (x, d = 0) => (original() ? x.toFixed(d) : nf({ minimumFrac
 export const longDate = (y, m, d) => new Intl.DateTimeFormat(locale(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
   .format(new Date(Date.UTC(y, m - 1, d)));
 
+/** "9 de diciembre" / "9 December": a day without its year, in the country's locale. */
+export const dayMonth = (m, d, loc = locale()) => new Intl.DateTimeFormat(loc, { day: "numeric", month: "long", timeZone: "UTC" })
+  .format(new Date(Date.UTC(2000, m - 1, d)));
+
 /** x in its shortest form: "0.03" (en-US), "0,03" (es-ES). */
 export const plain = (x) => (original() ? String(x) : nf({ maximumFractionDigits: 20 }).format(x));
 

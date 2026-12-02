@@ -1,4 +1,5 @@
-// Sunrise, sunset, solar noon and day length on Spain's official clocks, for the lens "Sol y reloj" (index.js).
+// Sunrise, sunset, solar noon and day length on Spain's official clocks, for the lens "Sol y reloj" (index.js), and
+// for its quick pick «Cenar con luz» the end of civil twilight and the year's latest sunset.
 // No DOM, so tests/test_sun_js.py runs it in node.
 //
 // The sun: the NOAA solar position equations (NOAA Global Monitoring Laboratory, "Solar Calculation Details",
@@ -13,10 +14,13 @@
 // 01:00 UTC, so the date alone says which offset they read. The rule holds from 1996 (that year and the next the EU's
 // directive said the fourth Sunday of October, which both years was the last); from 1981 to 1995 summer time ended
 // in September, so days before 1996 are refused rather than shown an hour off.
+// Civil dusk: the end of civil twilight, when the sun's centre is geometrically 6° below the horizon (U.S. Naval
+// Observatory, "Rise, Set, and Twilight Definitions", https://aa.usno.navy.mil/faq/RST_defs).
 
 const RAD = Math.PI / 180;
 const DAY_MIN = 1440;
 const SUN_ZENITH = 90.833; // degrees: the sun's upper edge on the horizon, refraction included
+const CIVIL_ZENITH = 96; // degrees: the sun's centre 6° below the horizon (USNO's civil twilight)
 
 /** The quantities the lens can show, in the order of its switch. */
 export const MODES = ["sunset", "sunrise", "day", "noon"];
@@ -106,14 +110,15 @@ export function sunAt(jd) {
   return { decl, eot: (4 * eot) / RAD };
 }
 
-/** Minutes after 0h UTC of `jd` at which the sun rises (`rising` true), sets (false) or crosses the meridian (null):
- *  found at local noon's sun, then again at the sun of the time found. */
-function crossing(jd, lat, lon, rising) {
+/** Minutes after 0h UTC of `jd` at which the sun's centre reaches `zenith` degrees from the zenith rising (`rising`
+ *  true) or setting (false), or crosses the meridian (null): found at local noon's sun, then again at the sun of the
+ *  time found. */
+function crossing(jd, lat, lon, rising, zenith = SUN_ZENITH) {
   const at = (minutes) => {
     const { decl, eot } = sunAt(jd + minutes / DAY_MIN);
     if (rising == null) return 720 - 4 * lon - eot;
     const la = lat * RAD, de = decl * RAD;
-    const cos = Math.cos(SUN_ZENITH * RAD) / (Math.cos(la) * Math.cos(de)) - Math.tan(la) * Math.tan(de);
+    const cos = Math.cos(zenith * RAD) / (Math.cos(la) * Math.cos(de)) - Math.tan(la) * Math.tan(de);
     const ha = Math.acos(Math.max(-1, Math.min(1, cos))) / RAD; // clamped: no midnight sun or polar night in Spain
     return 720 - 4 * (lon + (rising ? ha : -ha)) - eot;
   };
@@ -136,6 +141,25 @@ export function sunDay(day, lat, lon) {
   exact.day = exact.sunset - exact.sunrise;
   const sunrise = Math.round(exact.sunrise), sunset = Math.round(exact.sunset);
   return { sunrise, noon: Math.round(exact.noon), sunset, day: sunset - sunrise, abbr, exact };
+}
+
+/** The end of civil twilight at a place on Spain's clocks, in whole minutes after local midnight. */
+export const duskOf = (day, lat, lon) =>
+  Math.round(crossing(julianDay(day), lat, lon, false, CIVIL_ZENITH) + clockOf(zoneOf(lon), day).offset * 60);
+
+/** The latest sunset of `year` at a place on Spain's clocks: {day, minutes, abbr}. Every day of the year is worked out
+ *  and compared on the unrounded time, so a tie on the minute goes to the real latest. It does not fall on the
+ *  solstice: the equation of time moves it to late June (1 July in El Hierro). */
+export function latestSunset(year, lat, lon) {
+  let latest = null;
+  for (let m = 1; m <= 12; m++) {
+    for (let d = 1, last = daysIn(year, m); d <= last; d++) {
+      const day = { y: year, m, d }, s = sunDay(day, lat, lon);
+      if (!latest || s.exact.sunset > latest.exact) latest = { day, minutes: s.sunset, abbr: s.abbr, exact: s.exact.sunset };
+    }
+  }
+  const { day, minutes, abbr } = latest;
+  return { day, minutes, abbr };
 }
 
 // --- the lens ------------------------------------------------------------------------------------------------------

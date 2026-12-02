@@ -2164,6 +2164,33 @@ adds `units` to the lens it returns; `spain.py` takes them out before `lenses.js
 with a figure of their own (a municipality given what is left of its province is not there). A municipality's hexes
 are those it holds most of, or the one with most of its residents; a comarca brings its own names and hexes.
 
+### playa.json (lazy, Spain)
+
+`pipeline/build/spain_playa.py`; read by the lens «¿A cuánto la playa?» (`web/js/ext/playa`) the first time it opens:
+`{"version": 1, "vintage": Text, "sources": ["siane", "natural_earth_es", "osm_carreteras"], "km": [whole km from the
+hex's centre to the nearest seashore, Spain's or a neighbour's, per grid cell; null off Spanish land], "coast": [places
+index of that shore's municipality, or of the neighbour, per cell], "drive_min": [minutes by road from the hex's
+departure point (own or borrowed) to the nearest departure point 3 km or less from Spain's coast, per cell; 0 when its
+own is one; null without a departure point or a road to the coast], "drive_km": [road km, per cell], "drive_from":
+[places index of the hex's departure point, per cell], "drive_term": [cells whose departure point has no municipal
+capital, which the tooltip calls «término de …», ascending], "drive_to": [places index of the municipality of the
+coast nearest the departure point reached, per cell], "places": ["Sagunt/Sagunto (Valencia/València)", "Portugal", …]
+(names as SIANE and rutas.json write them, E72; a condominio's shore takes its province's name; a neighbour's name is
+a Text), "coast_km": 5795, "borders_km": {"Portugal": 1207, "France": 632, …} (only the neighbours with a border at
+this scale), "description": Text, "note": Text}`. Every per-cell array has `grid.size` entries. The overlay
+`playa.en.json` holds the English vintage, description, note and neighbours' names. The coastline and the distances
+follow F131, F132 and F133, the drive E318 (rutas.json's hops, multi-source). `check(web_dir)` fails when the coast is
+outside 5,000–6,500 km, the borders add up to more than 3 % off the CIA World Factbook's 1,952.7 km
+(https://www.cia.gov/the-world-factbook/countries/spain/, the entry updated on 3 December 2025, read on the Internet
+Archive on 2 December 2026: the Factbook closed in February 2026), Portugal, France or Andorra is more than 10 % off its
+Factbook length or Morocco (Ceuta and Melilla, 18.5 km) outside 10–25 km (Gibraltar's 1.2 km does not show at this
+scale and is not checked), a land hex has no km or a hex off land has a value, a land hex next to a sea hex is more
+than 15 km from the sea, the farthest hex is 400 km or more, Madrid's hex is outside 290–320 km, an island hex is 60 km
+or more, a hex with a departure point (rutas.json) has no driving time, a hex more than 9 km from the sea has a
+driving time of 0 or a road km shorter than its straight line minus 9 km (a hex's circumradius, 5.8 km, plus the 3 km
+of a coastal departure point), a `drive_term` cell has no departure point, an index is out of range, or the file is
+over 90 kB gzipped.
+
 ## unciv.json (Spain)
 
 Not loaded by the map: `pipeline/play.py` makes the Unciv downloads and pages from it (docs/SPAIN.md, "Unciv").
@@ -2296,7 +2323,9 @@ E245)) and `fiestas`
 (the fiesta calendar, only where the data has `fiestas.json`: lens `fiestas_mes`, mode `fiestas`, hash key `mes`, e.g.
 `#lens=fiestas_mes&mes=8`, or `#mes=8` alone; the fiesta rules are in `ext/fiestas/calendar.js`), `sun` (the sun lens "Sol y reloj",
 only where the page settings say `sunset: true`: lens `atardecer`, mode `sun`, hash keys `dia` and `sol`, e.g.
-`#lens=atardecer&dia=2026-06-21&sol=puesta`; the sun and Spain's clocks are in `ext/sun/solar.js`), `explore` (the fog of war "España por
+`#lens=atardecer&dia=2026-06-21&sol=puesta`, which is also the state of the quick pick «Cenar con luz»: the sunset on
+21 June, whose note adds Fisterra against Maó, the end of civil twilight and the year's latest sunset; the sun and
+Spain's clocks are in `ext/sun/solar.js`), `explore` (the fog of war "España por
 descubrir", map toggle `explore`, only where the page settings have `explore`: `{groups: [{name, regions: [fips]}]}`,
 the groups its progress panel counts by; the explored set, its storage and the reveal radius are in
 `ext/explore/model.js`, the clouds in `ext/explore/fog.js`; the minimap shows them through `app.minimap.setCover`),
@@ -2362,6 +2391,10 @@ left out at Madrid, a value the file does not have is ignored; while the mode is
 or the departure after «Elegir en el mapa», and a click on a city does the same (`click_city`); the game never
 changes the ends, the lens or the link, and hides the lens's times while a pair waits for its answer; the rules without
 canvas are in `ext/rutas/model.js`).
+`playa` («¿A cuánto la playa?», only where the data has `playa.json`: lens `playa_km` after `atardecer`, no
+panel, `touch_details`, a `tip(cell)` with the nearest shore's municipality or country and the drive
+from the hex's departure point to Spain's coast, e.g.
+`#lens=playa_km`; the file loads the first time the lens opens and the lens repaints once).
 `app/flyToCells.js` is the helper the fiesta calendar, the timeline and a lens's `fly_to` list use: highlight some hexes and fit them in
 the view.
 that is not a year, opens at `timeline.until`; the year rules are in `ext/timeline/lifespan.js`) and `novedades`

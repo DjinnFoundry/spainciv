@@ -30,7 +30,8 @@ class Siane(Source):
         "capital. Each hex belongs to the municipality and province most of its seven sample points fall in; provinces are "
         "the union of their municipalities and of the territories several municipalities share (condominios). Cities sit "
         "at their municipal capital.",
-        used_for=["Map: land vs. water", "Province borders", "Municipality lookup", "City positions"],
+        used_for=["Map: land vs. water", "Province borders", "Municipality lookup", "City positions",
+                  "How far to the beach? lens: the coastline"],
     )
 
     def fetch(self, force=False):

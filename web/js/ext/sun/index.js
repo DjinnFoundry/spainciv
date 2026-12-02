@@ -10,13 +10,16 @@
 //   mode "sun" (opens and closes with the lens): the left dock with the day (Spain's today by default; 21 June,
 //     21 December, today) and the switch between the four times; on phones, where the dock covers the legend, the
 //     dock repeats the colour key and the spread
-//   URL hash: #lens=atardecer&dia=2026-06-21&sol=puesta
+//   quick pick «Cenar con luz» (DECISIONS A108, E315, E316): the sunset on 21 June of the chosen day's year; while
+//     that day and mode are shown, the note adds Fisterra against Maó (Menorca): the end of civil twilight (duskOf)
+//     and the year's latest sunset (latestSunset), worked out once per year
+//   URL hash: #lens=atardecer&dia=2026-06-21&sol=puesta (also the link to «Cenar con luz»)
 // Nothing is worked out until the panel first opens. The sun and the clocks live in solar.js; each hex is its centre's
 // longitude and latitude (geo.js mapProjection).
 import { country } from "../../app/country.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
-import { clock, esc, longDate } from "../../format.js";
+import { clock, dayMonth, esc, longDate } from "../../format.js";
 import { mapProjection } from "../../geo.js";
 import { formatDuration } from "../../ui/lenses.js";
 import * as S from "./solar.js";
@@ -29,6 +32,10 @@ const GROUP = "land";
 const SOURCE = "noaa_solar";
 const RAMP = ["#22285a", "#553a8a", "#a8467e", "#e5704f", "#ffcf6e"]; // night blue to evening gold, earliest to latest
 const TIP_ORDER = ["sunrise", "noon", "sunset", "day"]; // the tooltip's day, in the order it happens
+const PICKS = ["june", "december", "today", "dinner"];
+// «Cenar con luz»: the far west of Galicia against the east of Menorca, one clock 13.5° of longitude apart.
+const DINNER_PLACES = [[42.9076, -9.2635], [39.8885, 4.2658]]; // lat, lon; named in sun.dinner.note
+const isDinner = (day, mode) => mode === "sunset" && day.m === 6 && day.d === 21;
 
 export function install(app) {
   if (!country().sunset) return;
@@ -49,6 +56,7 @@ export function install(app) {
   let layer = null; // the chosen day and mode, once painted
   let day = null; // null until chosen: the panel opens on Spain's today
   let mode = "sunset";
+  const dinners = new Map(); // year → the «Cenar con luz» sentence
 
   // --- the lens --------------------------------------------------------------------------------------------------
   function landPoints() {
@@ -81,7 +89,8 @@ export function install(app) {
     // When the Canaries hold an extreme, the spread includes their hour of clock: give the one on CET too.
     const ce = zones.CE, mixed = mode !== "day" && low.zone !== high.zone;
     const note = [`${t(`sun.mode.${mode}`)}, ${longDate(day.y, day.m, day.d)}.`, t("sun.spread", spread(low, high)),
-      mixed ? t("sun.spread.ce", spread(ce.low, ce.high)) : "", t("sun.lens.note")].filter(Boolean).join(" ");
+      mixed ? t("sun.spread.ce", spread(ce.low, ce.high)) : "", isDinner(day, mode) ? dinnerNote(day.y) : "",
+      t("sun.lens.note")].filter(Boolean).join(" ");
     Object.assign(lens, {
       values: layer.values, tip, heading: t(`sun.mode.${mode}`), format: mode === "day" ? "duration" : "clock",
       domain: [low.value, Math.max(high.value, low.value + 1)], note,
@@ -132,7 +141,7 @@ export function install(app) {
     day ??= S.spainToday();
     document.body.classList.add("sn-open");
     const modes = S.MODES.map((m) => `<button type="button" class="sn-mode" role="radio" data-mode="${m}">${esc(t(`sun.mode.${m}`))}</button>`).join("");
-    const quick = ["june", "december", "today"].map((k) => `<button type="button" class="chip" data-pick="${k}">${esc(t(`sun.${k}`))}</button>`).join("");
+    const quick = PICKS.map((k) => `<button type="button" class="chip" data-pick="${k}">${esc(t(`sun.${k}`))}</button>`).join("");
     dock.innerHTML = `
       ${panelHead(lens.name, t("sun.close"))}
       <div class="sn-modes" role="radiogroup" aria-label="${esc(t("sun.modes"))}">${modes}</div>
@@ -161,14 +170,34 @@ export function install(app) {
     };
     dock.querySelector(".chips").onclick = (e) => {
       const b = e.target.closest("[data-pick]");
-      if (b) set({ day: pick(b.dataset.pick) });
+      if (b) set(pick(b.dataset.pick));
     };
     paint();
   }
 
-  // The quick picks: the solstices of the chosen day's year, and Spain's today (read when asked, so a tab left open
-  // past midnight moves on).
-  const pick = (k) => (k === "today" ? S.spainToday() : { y: day.y, m: k === "june" ? 6 : 12, d: 21 });
+  // The quick picks, as {day, mode?}: the solstices of the chosen day's year, Spain's today (read when asked, so a tab
+  // left open past midnight moves on), and «Cenar con luz», the sunset on 21 June.
+  function pick(k) {
+    if (k === "today") return { day: S.spainToday() };
+    const solstice = { y: day.y, m: k === "december" ? 12 : 6, d: 21 };
+    return k === "dinner" ? { day: solstice, mode: "sunset" } : { day: solstice };
+  }
+
+  // «Cenar con luz»: Fisterra against Maó on 21 June of `year` (the spread above already gives the sunsets): until when
+  // there is light, and the year's latest sunset, which is not on the solstice.
+  function dinnerNote(year) {
+    if (!dinners.has(year)) {
+      const day21 = { y: year, m: 6, d: 21 };
+      const [west, east] = DINNER_PLACES.map(([lat, lon]) => ({ dusk: S.duskOf(day21, lat, lon),
+        latest: S.latestSunset(year, lat, lon) }));
+      dinners.set(year, t("sun.dinner.note", {
+        abbr: S.clockOf("CE", day21).abbr, aDusk: clock(west.dusk), bDusk: clock(east.dusk), diff: formatDuration(west.dusk - east.dusk),
+        aLatest: clock(west.latest.minutes), aLatestDay: dayMonth(west.latest.day.m, west.latest.day.d),
+        bLatest: clock(east.latest.minutes), bLatestDay: dayMonth(east.latest.day.m, east.latest.day.d),
+      }));
+    }
+    return dinners.get(year);
+  }
 
   function update() {
     const dock = panel.dock;
@@ -180,7 +209,7 @@ export function install(app) {
       b.tabIndex = on ? 0 : -1;
     });
     dock.querySelectorAll("[data-pick]").forEach((b) => {
-      const on = S.sameDay(pick(b.dataset.pick), day);
+      const p = pick(b.dataset.pick), on = S.sameDay(p.day, day) && (!p.mode || p.mode === mode);
       b.classList.toggle("on", on);
       b.setAttribute("aria-pressed", String(on));
     });

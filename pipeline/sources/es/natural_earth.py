@@ -14,7 +14,8 @@ class NaturalEarthEs(NaturalEarth):
         description="Neighbouring countries (Portugal, France, Andorra, Gibraltar, Morocco; shown fogged), lakes and "
         "reservoirs, and rivers. At 1:10m, so the 10 km hexes get the Ebro's, Tajo's and Guadalquivir's tributaries too. "
         f"Files are pinned to the natural-earth-vector release {TAG}.",
-        used_for=["Foreign land (Portugal, France, Morocco)", "Lakes and reservoirs", "Rivers"],
+        used_for=["Foreign land (Portugal, France, Morocco)", "Lakes and reservoirs", "Rivers",
+                  "How far to the beach? lens: land borders apart from the coast, and the coasts of Portugal, France and Morocco"],
     )
 
     FILES = ["ne_10m_admin_0_countries", "ne_10m_lakes", "ne_10m_rivers_lake_centerlines"]
