@@ -29,6 +29,9 @@ BURGOS_CSV = "\ufeff" + "\r\n".join([
     "September,October,November,December,Annual",
     "8075,1,Sum,4,47.2,35.0,44.1,59.9,57.3,43.0,24.1,18.8,33.4,62.8,63.3,57.4,546.3",
     "8075,1,MaxMon,19,145.3,83.5,147.1,126.8,194.0,146.0,100.8,63.8,85.0,131.8,151.5,166.4,",
+    "2,Number_of_Days_with_Precipitation_≥_1_mm,count,,,,,,,,,,,,,,",
+    "8075,2,Count,5,8.2,6.9,7.5,9.0,9.0,5.8,3.5,3.4,5.3,8.3,9.7,8.2,84.8",
+    "8075,2,MaxMon,19,19.0,13.0,19.0,16.0,19.0,14.0,9.0,7.0,12.0,15.0,20.0,18.0,",
     "8075,3,Mean,1,7.6,9.4,13.1,15.2,19.3,24.3,27.8,27.9,23.3,17.7,11.2,8.4,17.1",
     "8075,4,Mean,1,-0.4,-0.7,1.2,2.9,5.9,9.3,11.4,11.5,8.7,6.0,2.5,0.3,4.9",
     "8075,5,Mean,1,3.6,4.4,7.2,9.1,12.6,16.8,19.6,19.7,16.0,11.8,6.8,4.3,11.0",
@@ -48,6 +51,14 @@ class WmoStationTest(unittest.TestCase):
         self.assertEqual(s["tmin"][0], -0.4)
         self.assertEqual(s["frost_lt0"][0], 16.6)  # Count
         self.assertEqual(round(sum(s["sun"]), 1), 2297.5)
+        self.assertEqual(s["wet"][0], 8.2)  # parameter 2, the Count row, not MaxMon
+        self.assertEqual(round(sum(s["wet"]), 1), 84.8)  # the months add up to the annual figure
+
+    def test_days_with_precipitation_are_optional(self):
+        no_block = "\r\n".join(line for line in BURGOS_CSV.split("\r\n") if not line.startswith("8075,2,"))
+        s = O.parse_station(no_block)
+        self.assertIsNone(s["wet"])
+        self.assertIsNone(O.station(s, None, {"aemet": None, "province": "09", "name": None})["wet"])
 
     def test_missing_sunshine_is_none(self):
         text = BURGOS_CSV.replace("8075,8,Sum,4,85.4,", "8075,8,Sum,4,-9999,")
@@ -186,6 +197,20 @@ class RocioNormalsTest(unittest.TestCase):
         warm = self.run_years("tmin", lambda d: 293.15 if d.day <= 3 else 293.25, offset=-R.KELVIN)
         self.assertEqual(warm["tropical"][0][0], 28.0)  # in kelvin: 293.15 K is 20 °C
         self.assertNotIn("tropical", self.run_years("tmax", lambda d: 30.0))
+
+    def test_wet_days_count_one_millimetre_or_more(self):
+        out = self.run_years("prec", lambda d: 1.0 if d.day <= 3 else (0.99 if d.day <= 10 else 0.0))
+        self.assertEqual(out["wet"][0][0], 3.0)  # 1.0 mm counts, 0.99 does not
+        self.assertEqual(out["wet"][0][1], 31.0)  # the second point has 10 mm more every day
+        self.assertEqual(out["wet"][1][1], round((28 + 29) / 2, 1))  # leap February: the mean of 28 and 29 days
+        self.assertNotIn("wet", self.run_years("tmin", lambda d: 5.0))
+
+    def test_a_missing_day_nulls_wet_days_for_that_point_month(self):
+        from datetime import date
+        out = self.run_years("prec", lambda d: 2.0, missing_at=(date(2020, 3, 10), 0))
+        self.assertIsNone(out["wet"][2][0])
+        self.assertEqual(out["wet"][2][1], 31.0)
+        self.assertEqual(out["wet"][3][0], 30.0)
 
     def test_a_missing_day_nulls_that_point_month_only(self):
         from datetime import date

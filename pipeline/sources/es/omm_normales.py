@@ -5,8 +5,10 @@ height, then one block per parameter with a row per calculation and the 12 month
 
     1 precipitation (Sum, mm)          3 mean maximum (Mean, °C)      4 mean minimum (Mean, °C)
     5 mean temperature (Mean, °C)      8 sunshine (Sum, hours)        15 days with a minimum below 0 °C (Count)
+    2 days with precipitation ≥ 1 mm (Count)
 
-Seven stations have no sunshine. The WMO header's position is wrong for some stations (Murcia's longitude is that of
+Seven stations have no sunshine. The days with precipitation (`wet`) are optional like sunshine: Clima del mes does not
+read them, so a station without them never stops it; the «Paraguas sí o no» lens shows them (build/spain_paraguas.py). The WMO header's position is wrong for some stations (Murcia's longitude is that of
 another place), so a station takes its name and position from its own AEMET page when the committed table
 data/aemet_estaciones_omm.csv gives it an indicativo; Rota, which has no AEMET page, keeps the header's position and
 takes the table's `nombre` ("Rota, Base Naval") for its abbreviated header name. AEMET calls one station "Estación de
@@ -31,7 +33,7 @@ TABLE = Path(__file__).parent / "data" / "aemet_estaciones_omm.csv"
 LISTING = "csv_files.json"  # the CSV names found in the index, so --offline needs no request
 # key → (parameter code, calculation name)
 PARAMS = {"prec": ("1", "Sum"), "tmax": ("3", "Mean"), "tmin": ("4", "Mean"), "tmean": ("5", "Mean"),
-          "sun": ("8", "Sum"), "frost_lt0": ("15", "Count")}
+          "sun": ("8", "Sum"), "frost_lt0": ("15", "Count"), "wet": ("2", "Count")}
 REQUIRED = ["prec", "tmax", "tmin", "tmean", "frost_lt0"]
 MISSING = {"", "-9999", "-9999.0", "-9999.000000"}
 PAGE_COORDS = re.compile(r"Altitud \(m\) : (\d+) .*?Latitud : (\d+)° (\d+)' (\d+)'' (N|S) - "
@@ -97,7 +99,7 @@ def station(wmo: dict, page: dict | None, row: dict) -> dict:
     name = page["name"] if page else row.get("name") or wmo["name"].strip(" '\"").title()
     return {"wmo": wmo["wmo"], "aemet": row["aemet"], "province": row["province"], "name": name,
             "lon": place["lon"], "lat": place["lat"], "alt": place["alt"], "coords": "aemet" if page else "wmo",
-            **{k: wmo[k] for k in ["tmean", "tmax", "tmin", "prec", "frost_lt0", "sun"]}}
+            **{k: wmo[k] for k in ["tmean", "tmax", "tmin", "prec", "frost_lt0", "sun", "wet"]}}
 
 
 class OmmNormalesEs(Source):
@@ -108,9 +110,10 @@ class OmmNormalesEs(Source):
         homepage="https://www.ncei.noaa.gov/archive/accession/0253808",
         license="AEMET Nota legal: reuse allowed citing AEMET as the author (NCEI states no licence on the files)",
         description="The 1991-2020 monthly normals AEMET submitted to the WMO for 83 stations: mean, maximum and minimum "
-        "temperature, precipitation, days with a minimum below 0 °C and sunshine hours (76 stations). Station names and "
+        "temperature, precipitation, days with precipitation of 1 mm or more, days with a minimum below 0 °C and sunshine "
+        "hours (76 stations). Station names and "
         "positions from AEMET's own station pages.",
-        used_for=["Climate this month (stations, sunshine)"],
+        used_for=["Climate this month (stations, sunshine)", "Umbrella or not lens (stations)"],
     )
 
     def fetch(self, force=False):
