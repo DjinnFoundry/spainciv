@@ -74,12 +74,32 @@ class PhoneLabelsTest(unittest.TestCase):
         for sel in shown:
             self.assertIn(":not(.emoji)", sel)
 
-    def test_the_sources_fold_only_on_phone_labels_and_the_toggle_hides_elsewhere(self):
+    def test_the_sources_fold_only_on_phones_and_the_toggle_hides_elsewhere(self):
+        # web/js/ext/credits marks the strip .foldable (page setting credits_fold, E330, F137); only phones fold it.
         hiding = [sel.strip() for sels, decl in self.rules(self.BODY) if re.search(r"display:\s*none", decl)
                   for sel in sels.split(",") if ".mc-more" in sel]
-        self.assertEqual(hiding, ["body.phone-labels .map-credits:not(.open) .mc-more"])
+        self.assertEqual(hiding, [".map-credits.foldable:not(.open) .mc-more"])
+        self.assertIn(hiding[0], self.PHONE)
         top = re.sub(r"@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}", "", self.BODY)
+        self.assertNotIn(".foldable", top)
         self.assertTrue(any(sel == ".mc-toggle" and re.search(r"display:\s*none", decl) for sel, decl in self.rules(top)))
+
+    def test_labels_hyphenate_on_every_engine_and_never_split_a_word_without_a_hyphen(self):
+        labels = [decl for sels, decl in self.rules(self.PHONE) if "phone-labels" in sels and "-webkit-line-clamp: 2" in decl]
+        self.assertEqual(len(labels), 1)
+        self.assertIn("-webkit-hyphens: auto", labels[0])  # iOS Safari before 17
+        self.assertRegex(labels[0], r"(?<!-webkit-)hyphens: auto")
+        self.assertNotIn("overflow-wrap", labels[0])  # it broke «Resources» as «Resource / s» in English
+        self.assertNotIn("word-break", labels[0])
+        self.assertIn("text-overflow: ellipsis", labels[0])  # a word wider than its column ends in «…»
+        english = [decl for sels, decl in self.rules(self.PHONE) if ":lang(en)" in sels]
+        self.assertEqual(len(english), 1)
+        self.assertIn("hyphens: manual", english[0])
+
+    def test_the_minimap_clears_the_labelled_bar_and_the_home_indicator(self):
+        for sel in ("body.phone-labels .minimap-toggle", "body.phone-labels #minimap-wrap"):
+            decl = dict(self.rules(self.PHONE))[sel]
+            self.assertRegex(decl, r"bottom:\s*calc\(\d+px \+ env\(safe-area-inset-bottom\)\)", sel)
 
 
 if __name__ == "__main__":

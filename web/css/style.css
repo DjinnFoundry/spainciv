@@ -800,7 +800,7 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 .map-credits ~ #lens-area, .map-credits ~ #city-panel { bottom: 30px; }
 #minimap { display: block; cursor: pointer; border-radius: 3px; touch-action: none; }
 .minimap-toggle { display: none; }
-/* The phone's fold of the credit line (web/js/ext/credits, body.phone-labels below); never shown on wider screens. */
+/* The phone's fold of the credit line (web/js/ext/credits, .map-credits.foldable below); never shown on wider screens. */
 .mc-toggle { display: none; }
 
 /* ---------- modals: civilopedia + help ---------- */
@@ -996,17 +996,21 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
   body.phone-labels .res-toggle span:not(.emoji),
   body.phone-labels .lens-more span:not(.caret):not(.emoji) {
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%;
-    text-align: center; hyphens: auto; overflow-wrap: break-word;
+    text-align: center; -webkit-hyphens: auto; hyphens: auto; text-overflow: ellipsis;
   }
+  /* A word too wide for its column ends in «…», never split without a hyphen. Chrome hyphenates English words but not
+     capitalised ones («Resources», «Population»), so English labels do not hyphenate at all and read the same. */
+  body.phone-labels .lens-dock .lens-btn span:lang(en):not(.emoji):not(.caret) { -webkit-hyphens: manual; hyphens: manual; }
   body.phone-labels .lens-more .caret { position: absolute; top: 2px; right: 3px; font-size: 8px; }
   body.phone-labels .map-layers-btn .ml-count {
     position: absolute; top: 2px; left: calc(50% + 4px); min-width: 13px; height: 13px; padding: 0 2px; font-size: 9px; line-height: 13px;
   }
-  body.phone-labels .minimap-toggle { bottom: 72px; }
-  body.phone-labels #minimap-wrap { bottom: 76px; }
-  /* The credit strip shows the licence notices only (E330); its button (web/js/ext/credits) unfolds the sources. */
-  body.phone-labels .map-credits:not(.open) .mc-more { display: none; }
-  body.phone-labels .mc-toggle {
+  body.phone-labels .minimap-toggle { bottom: calc(72px + env(safe-area-inset-bottom)); }
+  body.phone-labels #minimap-wrap { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  /* A folded credit strip shows the licence notices only (page setting credits_fold, E330, F137): web/js/ext/credits
+     marks it .foldable, opens it on load, folds it on the first use of the map, and adds the button. */
+  .map-credits.foldable:not(.open) .mc-more { display: none; }
+  .map-credits.foldable .mc-toggle {
     display: inline; margin-left: 6px; padding: 0 2px; min-height: 0; background: none; border: 0; cursor: pointer;
     font: inherit; color: var(--gold-bright); text-decoration: underline;
   }
