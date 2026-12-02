@@ -4,7 +4,7 @@ import * as mapRender from "./render/map.js";
 import { drawBanners } from "./render/banners.js";
 import { renderTopbar } from "./ui/topbar.js";
 import { showCellTooltip, showCityTooltip, showHtmlTooltip, hideTooltip } from "./ui/tooltip.js";
-import { initLensDock, formatLensValue, lensValueAt, namesFile, namesFrom } from "./ui/lenses.js";
+import { initLensDock, formatLensValue, lensValueAt, lensSourceParts, namesFile, namesFrom } from "./ui/lenses.js";
 import { openCityPanel, closeCityPanel } from "./ui/cityPanel.js";
 import { openStatePanel } from "./ui/statePanel.js";
 import { installSheetSwipe } from "./ui/infoPanel.js";
@@ -603,6 +603,7 @@ async function main() {
     onBand: (band) => setBand(band),
     onFly: (cells) => flyToCells(app, cells, FLY_SCALE),
   });
+  const sourceParts = lensSourceParts(lensFile, sources || []);
 
   let minimapQueued = false;
   const rebuildMinimap = () => {
@@ -918,6 +919,8 @@ async function main() {
     formatValue: (lens, t) => formatLensValue(lens, lensValueAt(lens, t)),
     selection: state.selectedCity ? { kind: "city", name: state.selectedCity.name }
       : state.selectedState != null ? { kind: "state", name: stateName(state.selectedState) } : null,
+    // A country whose page settings have `share_source` prints the lens's source on the image (app/share.js).
+    sourceParts: country().share_source ? (state.lens ? sourceParts(state.lens) : []) : null,
   });
   const slug = (s) => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const share = initShare({

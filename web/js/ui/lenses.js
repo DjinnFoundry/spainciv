@@ -217,10 +217,13 @@ export function lensSourceParts(lensFile, sources = []) {
   return (lens) => [lens.source, ...(lens.also_sources || [])].map((id) => one(lens, id));
 }
 
-/** The legend's source line of a lens, as HTML: "name · vintage + name · vintage" (lensSourceParts). */
+/** Source parts (lensSourceParts) as one line of plain text: "name · vintage + name · vintage". */
+export const sourceText = (parts) => parts.map((p) => [p.name, p.vintage].filter(Boolean).join(" · ")).join(" + ");
+
+/** The legend's source line of a lens, as HTML (sourceText of its lensSourceParts). */
 export function lensSourceLine(lensFile, sources = []) {
   const parts = lensSourceParts(lensFile, sources);
-  return (lens) => esc(parts(lens).map((p) => [p.name, p.vintage].filter(Boolean).join(" · ")).join(" + "));
+  return (lens) => esc(sourceText(parts(lens)));
 }
 
 /**

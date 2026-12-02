@@ -103,6 +103,8 @@ export default {
   "share.terrain": "Terreno",
   "share.terrainLine": "Cubierta del suelo, relieve, ríos y recursos",
   "share.city": "Ciudad",
+  "share.source": "Fuente: {source}",
+  "share.sourceMore": "{n} más",
 
   // main.js and app/api.js
   "map.aria": "Mapa de hexágonos de España",

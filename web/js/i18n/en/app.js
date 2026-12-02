@@ -105,6 +105,8 @@ export default {
   "share.terrain": "Terrain",
   "share.terrainLine": "Land cover, relief, rivers and resources",
   "share.city": "City",
+  "share.source": "Source: {source}",
+  "share.sourceMore": "{n} more",
 
   // main.js and app/api.js
   "map.aria": "Hex map of the contiguous United States",
