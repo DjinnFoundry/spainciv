@@ -6,7 +6,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
-- **Puestos sobre el mapa en ¿Dónde te mudarías?** Las áreas del 1.º al 10.º puesto llevan su número encima, con `=` en los empates, y un clic en él vuela al área y abre su fila; un empate de más de 15 áreas no se numera y el panel lo dice (A116, A117, E339-E341).
+- **Puestos sobre el mapa en ¿Dónde te mudarías?** Las áreas del 1.º al 10.º puesto llevan su número encima, con `=` en los empates, y un clic en él vuela al área y abre su fila. Las píldoras esquivan las placas de las ciudades; un grupo de empate que llevaría las píldoras de 15 no se numera y el panel lo dice; la imagen para compartir lleva los números y una línea con los criterios elegidos (A116, A117, E339-E341).
 - **Sucesos encadenados en el mod de Unciv.** Después de cada incendio llega «Después del incendio»: repoblar para
   madera, repoblar para proteger el suelo o dejar que el monte se regenere solo; la IA elige en la proporción de
   2016-2022 (76.918 ha de repoblación protectora y productora frente a las 734.275 ha quemadas que cartografió el
