@@ -207,7 +207,9 @@ class SpeedTest(unittest.TestCase):
             out({ rearm, left: 250 - (at - armed), since: times[1] - times[0], steps: times.length });""")
         self.assertLessEqual(got["rearm"], 250)
         self.assertAlmostEqual(got["rearm"], max(0, got["left"]), delta=3)  # the wait left at ×4, not a new 250 ms
-        self.assertGreaterEqual(got["since"], 249)  # never before 250 ms from when the wait began
+        # Never before 250 ms from when the wait began. Node keeps timers in whole milliseconds on a clock of its own,
+        # so a callback can land up to about 1 ms short of performance.now()'s count (248.98 was seen under load).
+        self.assertGreaterEqual(got["since"], 248)
 
     def test_the_speed_is_kept_per_viewer(self):
         got = run("""
