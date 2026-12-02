@@ -6,6 +6,12 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **«Parecido no es causa» en el Explorador.** Pares de lentes cuyas cifras por provincia suben y bajan a la vez,
+  cada uno con su r, su intervalo y lo que queda del parecido entre provincias de densidad parecida. Al abrir un par,
+  un gráfico de dispersión coloreado por densidad, en valores o frente a la densidad, y en el mapa las provincias del
+  par recuadradas. Las cifras provinciales se hacen con los hexágonos del mapa y se miden contra seis tablas
+  provinciales publicadas (mediana bajo el 1 %); la nota dice qué lentes y qué pares se quedan fuera y por qué. Hoy,
+  1.096 pares entre 50 provincias (A114, A115, E333-E338, F137, F138).
 - **Sucesos encadenados en el mod de Unciv.** Después de cada incendio llega «Después del incendio»: repoblar para
   madera, repoblar para proteger el suelo o dejar que el monte se regenere solo; la IA elige en la proporción de
   2016-2022 (76.918 ha de repoblación protectora y productora frente a las 734.275 ha quemadas que cartografió el
