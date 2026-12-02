@@ -5,13 +5,16 @@ web/index.html is written for the United States and is published as is for it. A
 
 - its language, title, description and social cards (canonical, og:*, twitter:*), with absolute URLs built from
   `site_url`; the card image is `https://<site_url>/og-image.png`, drawn from the country's data (pipeline/card.py);
-- a credit line on the map: its data sources, the licence notices its sources require, and usaciv's credit;
+- a credit line on the map: its data sources, the licence notices its sources require, and usaciv's credit; the
+  sources and usaciv's credit are wrapped in `<span class="mc-more">`, which the phone fold hides (the notices never);
 - `<script id="country-page">`: lang, site_url, data_credit and notices as JSON, which web/js/app/country.js lays over
   the world.json `country` block (so a new address or credit needs no data rebuild), and `play` when the country has
   an Unciv map, and `data`, the names of its data files; a country in several languages adds `langs` (each language's
   number locale) and `texts`, the page's texts in every language but the first; `game: true` when the country
   has the daily game (web/js/ext/game), `sunset: true` when it has the sun lens (web/js/ext/sun), `compare: true` when
-  its legend compares (web/js/ext/compare), and `explore`, the
+  its legend compares (web/js/ext/compare), `welcome: true` when it shows «Por dónde empezar» (web/js/ext/welcome),
+  `phone_labels: true` when the phone's bottom bar labels its icons and folds the credits (web/js/ext/credits),
+  `share_source: true` when the share image prints the lens's source (web/js/app/share.js), and `explore`, the
   groups of regions of the fog of war (web/js/ext/explore), in each language like the other texts;
 - the Unciv page and downloads (pipeline/play.py) when its build made an Unciv map.
 
@@ -55,13 +58,21 @@ def _meta(html: str, attr: str, name: str, value: str) -> str:
 
 
 def credits_inner(country: Country, lang: str) -> str:
-    """The map's credit line in `lang`, as HTML: data sources, licence notices, usaciv's credit."""
+    """The map's credit line in `lang`, as HTML: data sources, licence notices, usaciv's credit. The data sources and
+    usaciv's credit sit in `<span class="mc-more">`, which can fold on phones (web/js/ext/credits); the licence notices
+    stay outside, always visible."""
     page = country.page.in_lang(lang)
     link = f'<a href="{USACIV_URL}" target="_blank" rel="noopener">usaciv</a>'
-    text = " · ".join([escape(page.data_credit), *map(escape, page.notices)])
+    parts = [escape(page.data_credit), " · ".join(map(escape, page.notices))]
     for label, url in page.links:
-        text = text.replace(escape(label), f'<a href="{_attr(url)}" target="_blank" rel="noopener">{escape(label)}</a>', 1)
-    return f'{text} · {escape(page.based_on).replace("{usaciv}", link)}'
+        k = next((k for k, part in enumerate(parts) if escape(label) in part), None)
+        if k is not None:
+            parts[k] = parts[k].replace(escape(label), f'<a href="{_attr(url)}" target="_blank" rel="noopener">{escape(label)}</a>', 1)
+    credit, notices = parts
+    based_on = escape(page.based_on).replace("{usaciv}", link)
+    if not notices:
+        return f'<span class="mc-more">{credit} · {based_on}</span>'
+    return f'<span class="mc-more">{credit} · </span>{notices}<span class="mc-more"> · {based_on}</span>'
 
 
 def credits_html(country: Country) -> str:
@@ -84,7 +95,8 @@ def page_config(country: Country) -> dict:
     # The data files the site has, so the browser does not ask for the US-only ones (and log a 404 for each).
     data = sorted(p.stem for p in country.web_data_dir.glob("*.json") if "." not in p.stem)
     config = {"lang": country.lang, "site_url": country.site_url, **texts(country.lang), "data": data}
-    config |= {flag: True for flag in ("game", "sunset", "compare") if getattr(country.page, flag)}
+    config |= {flag: True for flag in ("game", "sunset", "compare", "welcome", "phone_labels", "share_source")
+               if getattr(country.page, flag)}
     if len(country.langs) > 1:
         config["langs"] = dict(country.locales)
         config["texts"] = {lang: texts(lang) | {"description": country.page.in_lang(lang).description,

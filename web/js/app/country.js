@@ -93,6 +93,7 @@ export function applyCountryChrome(doc = document) {
   if (c.id === "us") return; // index.html is written for the United States
   doc.documentElement.lang = c.lang;
   doc.title = `${c.product} — ${c.name}`;
+  doc.body?.classList.toggle("phone-labels", !!c.phone_labels); // labels under the phone's bottom-bar icons (style.css)
   if (c.lang !== c.data_lang) {
     if (c.description) doc.querySelector('meta[name="description"]')?.setAttribute("content", c.description);
     const credits = doc.getElementById("map-credits");

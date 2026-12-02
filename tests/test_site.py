@@ -110,7 +110,8 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(h.config, {"lang": "es", "site_url": es.site_url, "data_credit": page.data_credit, "notices": list(page.notices),
                                     "explore": groups(page), "play": "jugar.html", "langs": {"es": "es-ES", "en": "en-IE"}, "texts": {"en": english},
                                     "data": sorted(p.stem for p in es.web_data_dir.glob("*.json") if "." not in p.stem),
-                                    "game": True, "sunset": True, "compare": True})
+                                    "game": True, "sunset": True, "compare": True,
+                                    "welcome": True, "phone_labels": True, "share_source": True})
         self.assertIn("habitantes", h.config["data"])  # the comparative legend's residents, loaded lazily
         self.assertIn("lenses", h.config["data"])
         self.assertNotIn("lenses.en", h.config["data"])
@@ -120,6 +121,22 @@ class RenderTest(unittest.TestCase):
         self.assertIn("Boundaries: Atlas Nacional de España (ANE)", english["credits"])
         # The credits come before the lens dock: the CSS lifts the dock with `.map-credits ~ #lens-area`.
         self.assertLess(html.index('id="map-credits"'), html.index('id="lens-area"'))
+
+    def test_spain_credits_fold_their_sources_and_keep_the_notices(self):
+        # On phones (web/js/ext/credits) the data sources and usaciv's credit fold behind a button; the licence notices
+        # (ANE's CC BY 4.0 attribution, MITRAMS's linked "Powered by") stay outside every .mc-more (DECISIONS E330, F135).
+        es = countries.COUNTRIES["es"]
+        for lang, ane in (("es", "Límites: Atlas Nacional de España (ANE)"), ("en", "Boundaries: Atlas Nacional de España (ANE)")):
+            page = es.page.in_lang(lang)
+            html = site.credits_inner(es, lang)
+            folded = re.findall(r'<span class="mc-more">(.*?)</span>', html)
+            self.assertEqual(len(folded), 2, lang)
+            self.assertIn(page.data_credit, folded[0])
+            self.assertIn("usaciv</a>", folded[1])
+            shown = re.sub(r'<span class="mc-more">.*?</span>', "", html)
+            self.assertIn(ane, shown)
+            self.assertIn('<a href="https://www.transportes.gob.es/" target="_blank" rel="noopener">Powered by MITRAMS</a>', shown)
+            self.assertNotIn(page.data_credit, shown)
 
     def test_values_are_escaped(self):
         page = countries.Page(title="A <b> & \"c\"", card_title="t", description='d "q"', image_alt="a", data_credit="</script>x", notices=("n<",))
@@ -133,6 +150,8 @@ class RenderTest(unittest.TestCase):
         self.assertNotIn("game", Head(html).config)  # the daily game, the sun lens and the fog of war are the page's choice
         self.assertNotIn("sunset", Head(html).config)
         self.assertNotIn("compare", Head(html).config)
+        for flag in ("welcome", "phone_labels", "share_source"):
+            self.assertNotIn(flag, Head(html).config)
         self.assertNotIn("explore", Head(html).config)
 
     def test_a_changed_template_fails_loudly(self):
