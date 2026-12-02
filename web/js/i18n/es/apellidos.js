@@ -33,6 +33,7 @@ export default {
   "apellidos.ineLookup": "Lo que dice de él la aplicación del INE",
   "apellidos.ineForm": "Búscalo en la aplicación del INE (su enlace directo no admite el apóstrofo)",
   "apellidos.fly": "Ver la provincia en el mapa",
+  "apellidos.spainTodos": "En España, el {pct} de los residentes lleva el apellido más frecuente de su provincia.",
   "apellidos.spainTen": "En España, los diez apellidos más frecuentes los lleva el {pct} de los residentes.",
   "apellidos.col.name": "Provincia",
   "apellidos.col.leader": "Más frecuente",

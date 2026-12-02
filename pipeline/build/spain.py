@@ -47,6 +47,7 @@ from ..sources.es.provinces import COMMUNITIES, COMMUNITY_OF, community_name
 from .cities import add_ranks, footprints, free_cell, nearest_land
 from .growth import BASELINE_YEAR, rate
 from .lenses import COUNTY_LENSES, GROUPS, land_km2, land_lenses, set_domains, spread_population
+from .lenses import compact_by_state
 from . import spain_crime, spain_daily, spain_habitantes, spain_health, spain_longevity
 from .spain_national import hexes_mean, national, residents_mean
 from . import spain_hacienda, spain_pmp
@@ -789,6 +790,7 @@ def build() -> None:
     lenses += spain_apellidos.lenses(world)
     lenses += spain_paraguas.lenses(world, proj, grid)
     set_domains(lenses, DOMAIN_NOTE)
+    compact_by_state(lenses, owner, len(world["states"]))
     us_groups = localized(GROUPS, {k: {"name": v} for k, v in LENS_GROUPS.items()})
     us_groups.insert(next(k for k, g in enumerate(us_groups) if g["id"] == "prosperity") + 1, spain_hacienda.GROUP)
     after_life = next(k for k, g in enumerate(us_groups) if g["id"] == "life") + 1

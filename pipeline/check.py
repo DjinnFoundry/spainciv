@@ -518,6 +518,14 @@ def check_nation(r: Report, nat) -> list[str]:
     return keys
 
 
+def cell_values(lens: dict, owner: list[int]) -> list:
+    """A lens's value in each hex: its `values`, or with `values_by: "state"` each hex's state's (null off the land)."""
+    if lens.get("values_by") != "state":
+        return lens["values"]
+    vals = lens["values"]
+    return [vals[o] if 0 <= o < len(vals) else None for o in owner]
+
+
 def check_lenses(r: Report, doc, ctx: dict | None, source_ids: set | None) -> None:
     if not need_keys(r, "lenses.json", doc, ["vintage", "groups", "lenses"]):
         return
@@ -576,6 +584,13 @@ def check_lenses(r: Report, doc, ctx: dict | None, source_ids: set | None) -> No
         vals = lens["values"]
         if ctx is None:
             continue
+        if lens.get("values_by") == "state":  # one value per state, expanded through owner (DECISIONS A111)
+            if not (ctx["owner"] and isinstance(vals, list) and len(vals) == len(ctx["states"])):
+                r.fail(f"{what}: values_by state needs world.json's owner and {len(ctx['states'])} values")
+                continue
+            vals = cell_values(lens, ctx["owner"])
+        elif "values_by" in lens:
+            r.fail(f"{what}: values_by must be \"state\"")
         if not isinstance(vals, list) or len(vals) != ctx["n"]:
             r.fail(f"{what}: values must have {ctx['n']} entries, got {len(vals) if isinstance(vals, list) else type(vals).__name__}")
             continue
@@ -950,7 +965,7 @@ def quality_lens_nulls(r: Report, ctx: dict, lenses: dict) -> None:
         return
     us = [i for i, o in enumerate(ctx["owner"]) if o >= 0]
     for lens in lenses.get("lenses", []):
-        vals = lens.get("values") if isinstance(lens, dict) else None
+        vals = cell_values(lens, ctx["owner"]) if isinstance(lens, dict) and isinstance(lens.get("values"), list) else None
         if not isinstance(vals, list) or len(vals) != ctx["n"] or not us:
             continue
         share = sum(1 for i in us if vals[i] is None) / len(us)

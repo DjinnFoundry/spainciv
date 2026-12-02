@@ -272,7 +272,10 @@ export function install(app) {
       const on = sort.key === key, aria = on ? (sort.dir > 0 ? "ascending" : "descending") : "none";
       return `<th scope="col" aria-sort="${aria}"><button type="button" class="ap-sort" data-sort="${key}">${esc(t(`apellidos.col.${key}`))}${on ? (sort.dir > 0 ? " ▲" : " ▼") : ""}</button></th>`;
     };
-    el.table.innerHTML = `<p class="muted">${esc(t("apellidos.spainTen", { pct: pct(doc.spain.top10_share, 1) }))}</p>
+    // Spain's figure of each share column: «Lo llevan» from its lens (Σ of the leaders ÷ residents), «Diez» from Spain's ten
+    const todos = lenses[M.LENS_IDS.indexOf(M.TODOS)].national;
+    el.table.innerHTML = `${todos == null ? "" : `<p class="muted">${esc(t("apellidos.spainTodos", { pct: pct(todos, 1) }))}</p>`}
+      <p class="muted">${esc(t("apellidos.spainTen", { pct: pct(doc.spain.top10_share, 1) }))}</p>
       <table class="ap-table"><thead><tr>${M.SORTS.map(head).join("")}</tr></thead><tbody>${rows.map((r) => `
         <tr data-code="${esc(r.code)}" tabindex="0" title="${esc(t("apellidos.fly"))}"><th scope="row">${wrapSlash(r.name)}</th>
           <td>${esc(r.leader)}</td><td class="ap-num">${esc(pct(r.share, 1))}</td>

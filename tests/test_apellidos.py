@@ -135,16 +135,19 @@ class LensesTest(unittest.TestCase):
         self.assertTrue(pick(names[CODES.index("51")], "es").startswith("Aquí todos son Mohamed · "))
         self.assertTrue(pick(names[CODES.index("28")], "es").startswith("Aquí todos son García · "))
 
-    def test_everyone_here_national_figure_is_spains_first_surname(self):
+    def test_everyone_here_national_figure_is_the_same_measure_over_spain(self):
         l = self.lenses[A.TODOS]
-        want = round(round(self.data["spain_top"][0][2], A.PERMILLE_DIGITS) / 1000, 5)
-        self.assertEqual((l["national"], l["national_basis"]), (want, "source"))
-        self.assertIn("GARCIA, el primer apellido más frecuente de España, no el de su provincia",
-                      pick(l["national_unit"], "es"))
+        # every province's leader holds 30,000 of its PEOPLE: Σ leaders ÷ Σ residents, not GARCIA's share of Spain (2.7 %)
+        self.assertEqual((l["national"], l["national_basis"]), (0.03, "source"))
+        self.assertNotIn("national_unit", l)
+        data = fake_data()
+        data["provinces"]["44"]["top"][0] = ["GARCIA", 60_000, 60.0]
+        self.assertEqual(A.spain_todos(A.make_doc(data)), round(30_000 * 53 / (PEOPLE * 52), 5))
 
     def test_everyone_here_description_names_the_ends(self):
         d = pick(self.lenses[A.TODOS]["description"], "es")
-        self.assertIn("En España, el más frecuente es GARCIA, con el 2,7 %", d)
+        self.assertIn("Sumadas las provincias, el 3,0 % de los residentes de España lleva el más frecuente de la suya", d)
+        self.assertIn("El más frecuente de España, GARCIA, lo lleva el 2,7 %", d)
         self.assertIn("÷ 1.000", d)
         self.assertIn("Fuente: elaboración propia", d)
         self.assertIn("donde menos se repite el primero: A Coruña (GARCIA, 3,0 %)", d.replace("Donde", "donde"))
@@ -171,6 +174,16 @@ class LensesTest(unittest.TestCase):
         self.assertEqual(self.lenses[A.YOURS]["domain"], [1.4, 92])
         self.assertIsNotNone(self.lenses[A.TEN]["domain"])
 
+    def test_the_values_are_written_once_per_province(self):
+        from pipeline.build.lenses import compact_by_state
+        lenses = json.loads(json.dumps(list(self.lenses.values())))
+        compact_by_state(lenses, WORLD["owner"], len(WORLD["states"]))
+        by = {l["id"]: l for l in lenses}
+        for l in lenses:
+            self.assertEqual((l["values_by"], len(l["values"])), ("state", len(CODES)))
+        self.assertEqual(by[A.TODOS]["values"][CODES.index("44")], 0.03)
+        self.assertIsNone(by[A.TODOS]["values"][CODES.index("28")])  # no hex of Madrid in the toy world
+
     def test_garcia_missing_from_a_province_fails(self):
         data = fake_data()
         data["provinces"]["44"]["top"][0][0] = "PEREZ"
@@ -194,7 +207,10 @@ class LensesTest(unittest.TestCase):
 class CheckTest(unittest.TestCase):
     def run_check(self, edit=None, min_rows=10) -> list[tuple[str, str]]:
         data = fake_data()
-        files = {"lenses.json": {"lenses": A.lenses(WORLD, data)}, "world.json": WORLD,
+        from pipeline.build.lenses import compact_by_state
+        lenses = A.lenses(WORLD, data)
+        compact_by_state(lenses, WORLD["owner"], len(WORLD["states"]))  # as spain.py writes them
+        files = {"lenses.json": {"lenses": lenses}, "world.json": WORLD,
                  "apellidos.json": A.make_doc(data), "apellidos_espana.json": A.spain_doc(data)}
         files = json.loads(json.dumps(files))
         if edit:
@@ -224,8 +240,14 @@ class CheckTest(unittest.TestCase):
         self.assertFails(self.run_check(edit), "lacks apellido")
 
     def test_a_hex_with_another_provinces_value_fails(self):
-        self.assertFails(self.run_check(lambda f: self.lens(f, A.TEN)["values"].__setitem__(0, 0.5)),
+        self.assertFails(self.run_check(lambda f: self.lens(f, A.TEN)["values"].__setitem__(CODES.index("33"), 0.5)),
                          "apellidos_diez: 1 hexes")
+
+    def test_values_per_hex_fail(self):
+        def edit(f):
+            l = self.lens(f, A.TEN)
+            del l["values_by"]
+        self.assertFails(self.run_check(edit), "apellidos_diez: values not written once per province")
 
     def test_categories_that_are_not_the_leaders_fail(self):
         self.assertFails(self.run_check(lambda f: self.lens(f, A.LEADER)["categories"].pop()), "not the provinces' leaders")
@@ -247,11 +269,12 @@ class CheckTest(unittest.TestCase):
         self.assertFails(self.run_check(edit), "do not name their province's leader (['33'])")
 
     def test_an_everyone_here_hex_off_its_province_fails(self):
-        self.assertFails(self.run_check(lambda f: self.lens(f, A.TODOS)["values"].__setitem__(2, 0.5)),
+        self.assertFails(self.run_check(lambda f: self.lens(f, A.TODOS)["values"].__setitem__(CODES.index("33"), 0.5)),
                          "apellido_todos: 1 hexes")
 
-    def test_an_everyone_here_national_figure_that_is_not_spains_first_fails(self):
-        self.assertFails(self.run_check(lambda f: self.lens(f, A.TODOS).update(national=0.5)), "is not Spain's first")
+    def test_an_everyone_here_national_figure_that_is_not_the_provinces_leaders_fails(self):
+        self.assertFails(self.run_check(lambda f: self.lens(f, A.TODOS).update(national=0.5)),
+                         "is not the provinces' leaders over their residents")
 
     def test_a_ten_national_figure_that_is_not_spains_fails(self):
         self.assertFails(self.run_check(lambda f: self.lens(f, A.TEN).update(national=0.5)), "is not Spain's ten")

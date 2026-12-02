@@ -333,7 +333,8 @@ class SpanishDataTest(unittest.TestCase):
              "map", "natural_wonders",  # unciv.json: the Unciv map and wonder, in the game's own (English) identifiers
              "bare", "start_bias", "resource", "seat",  # the bare map like the map; a nation's Unciv terrain, resource, seat
              "places_from",  # a lens's data file of tooltip lines (hacienda_municipios)
-             "labels_by"}  # lenses.json: "state", a lens with one tooltip line per province (the surnames)
+             "labels_by",  # lenses.json: "state", a lens with one tooltip line per province (the surnames)
+             "values_by"}  # lenses.json: "state", a lens with one value per province (the surnames)
     # (file, key) whose values are codes in that file only: unciv.json's fire-season tile classes, Unciv's filters.
     # the future climate's agreement hatch (base64 bitsets, where "of" or "and" turn up);
     # aire.json: a station's area, rural subarea and method, which the browser names (web/js/i18n/*/aire.js);

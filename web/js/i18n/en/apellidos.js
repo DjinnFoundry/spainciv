@@ -33,6 +33,7 @@ export default {
   "apellidos.ineLookup": "What INE's application says about it",
   "apellidos.ineForm": "Look it up in INE's application (its direct link does not take the apostrophe)",
   "apellidos.fly": "Show the province on the map",
+  "apellidos.spainTodos": "In Spain, {pct} of residents bear their province's most frequent surname.",
   "apellidos.spainTen": "In Spain, {pct} of residents bear one of the ten most frequent surnames.",
   "apellidos.col.name": "Province",
   "apellidos.col.leader": "Most frequent",

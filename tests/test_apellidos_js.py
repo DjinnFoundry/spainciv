@@ -147,7 +147,9 @@ class SpainTest(unittest.TestCase):
               const doc = load('apellidos'), world = load('world');
               const lens = load('lenses').lenses.find((l) => l.id === 'apellido');
               const provOf = M.provinceOfCell(world.owner, world.states);
-              const same = JSON.stringify(M.valuesFor(doc, 'GARCIA', provOf)) === JSON.stringify(lens.values);
+              // lenses.json writes it once per province (values_by), as main.js spreads it over the hexes
+              const values = Array.from(world.owner, (o) => (o >= 0 ? lens.values[o] ?? null : null));
+              const same = lens.values_by === 'state' && JSON.stringify(M.valuesFor(doc, 'GARCIA', provOf)) === JSON.stringify(values);
               const alq = M.provincesOf(doc, 'ALQUEZAR', null);
               out({ same, alq: alq.inside.map((x) => x.name), tip: M.tipLine(doc.provinces['50'], 'ALQUEZAR').in });
             });""")

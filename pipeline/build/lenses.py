@@ -62,6 +62,20 @@ def set_domains(lenses: list[dict], note: str | None = None) -> None:
         lens["description"] += DOMAIN_NOTE if note is None else note
 
 
+def compact_by_state(lenses: list[dict], owner: list[int], states: int) -> None:
+    """Write the values of each lens with `values_by: "state"` once per state (index into world.json's states), not once
+    per hex: the browser (main.js) and check() expand them through world.json's owner. Call it after set_domains, which
+    reads the hexes. Fails when a state's hexes do not all hold the same value."""
+    for lens in lenses:
+        if lens.get("values_by") != "state" or len(lens["values"]) != len(owner):
+            continue
+        per: dict[int, object] = {}
+        for v, o in zip(lens["values"], owner):
+            if o >= 0 and per.setdefault(o, v) != v:
+                raise ValueError(f"{lens['id']}: values_by state, but state {o} has hexes with different values")
+        lens["values"] = [per.get(o) for o in range(states)]
+
+
 def percentile_domain(values: list, log: bool, tail: float = 0.02) -> list[float] | None:
     """[tail, 1 - tail] percentile (2nd-98th by default) of the non-null hex values, rounded outward; positive values
     only on a log scale."""

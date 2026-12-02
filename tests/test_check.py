@@ -178,6 +178,13 @@ class CheckTest(unittest.TestCase):
                 w["lenses.json"]["lenses"][0].update(names=["A", "B"], labels=[[0], [1], None, None, None, None]),
                 w["lenses.json"]["lenses"].append(
                     {**w["lenses.json"]["lenses"][0], "id": "named", "names": ["A"], "labels_from": "density"})),
+            "values_by state with one value per hex": lambda w: w["lenses.json"]["lenses"].append(
+                {**w["lenses.json"]["lenses"][0], "id": "by_state", "values_by": "state"}),
+            "values_by state, pct out of range": lambda w: w["lenses.json"]["lenses"].append(
+                {**w["lenses.json"]["lenses"][0], "id": "by_state", "format": "pct", "scale": "linear",
+                 "values_by": "state", "values": [5.0, None]}),
+            "values_by unknown": lambda w: w["lenses.json"]["lenses"].append(
+                {**w["lenses.json"]["lenses"][0], "id": "by_county", "values_by": "county"}),
             "city in unknown state": lambda w: w["cities.json"][0].__setitem__("states", ["ZZ"]),
             "metro not a bool": lambda w: w["cities.json"][0].__setitem__("metro", "yes"),
             "capital not a bool": lambda w: w["cities.json"][1].__setitem__("capital", 0),
@@ -240,6 +247,14 @@ class CheckTest(unittest.TestCase):
             mutate(web)
             with self.subTest(label):
                 self.assertTrue(self.run_check(web, interim).failed, label)
+
+    def test_values_by_state_pass(self):
+        web, interim = dataset()
+        web["lenses.json"]["lenses"].append({**web["lenses.json"]["lenses"][0], "id": "by_state", "format": "pct",
+                                             "scale": "linear", "values_by": "state", "values": [0.5, None]})
+        self.assertEqual(self.levels(self.run_check(web, interim), "FAIL"), [])
+        self.assertEqual(check.cell_values(web["lenses.json"]["lenses"][-1], web["world.json"]["owner"]),
+                         [0.5, 0.5, None, 0.5, 0.5, None])
 
     def test_communities_on_every_state_pass(self):
         web, interim = dataset()

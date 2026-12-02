@@ -9,7 +9,8 @@ Four lenses in the group "people", each hex taking its province's figure (INE pu
 * `apellido_todos`, «Aquí todos son García»: the share of residents whose first surname is their province's most
   frequent one, its ‰ ÷ 1000. The tooltip line names that surname («Aquí todos son Fernández») with the count INE
   publishes; the name is written with its accents from SPELLING, the only place the map does not keep INE's form
-  (DECISIONS E322). Spain's figure is GARCIA's, Spain's most frequent, and its `national_unit` says so.
+  (DECISIONS E322). Spain's figure is the same measure over Spain: the residents who bear their province's most
+  frequent surname, added up, ÷ Spain's residents (`spain_todos`).
 * `apellidos_diez`: the share of residents whose first surname is one of the province's ten most frequent, the sum of
   their ‰. Ten is our convention; INE publishes fifty. Spain's figure is the share with one of Spain's ten, and its
   `national_unit` says so.
@@ -32,6 +33,7 @@ from collections import Counter
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
+from ..check import cell_values
 from ..core.lang import Num, Text, tr
 from ..core.store import load_interim_payload, write_web
 from ..countries import active
@@ -206,6 +208,13 @@ def leader_share(p: dict) -> float:
     return round(p["top"][0][2] / 1000, 5)
 
 
+def spain_todos(doc: dict) -> float:
+    """Spain's figure of `apellido_todos`: Σ of each province's most frequent surname's count ÷ the provinces'
+    residents, the same measure the hexes show."""
+    provs = doc["provinces"].values()
+    return round(sum(p["top"][0][1] for p in provs) / sum(p["population"] for p in provs), 5)
+
+
 def spelled(surname: str) -> str:
     if surname not in SPELLING:
         raise ValueError(f"surnames: {surname} leads a province and has no written form in SPELLING")
@@ -230,13 +239,16 @@ def todos_description(doc: dict) -> Text:
     return tr(
         "La parte de los residentes de cada provincia cuyo primer apellido es el más frecuente de su provincia: su ‰ "
         "en la tabla del INE ÷ 1.000. Cuenta a todos los residentes a 1 de enero, solo por el primer apellido. El "
-        "apellido cambia de una provincia a otra; el recuadro lo nombra. En España, el más frecuente es {sp}, con el "
-        "{spain}. Donde menos se repite el primero: " + low + "; donde más: " + high + ".",
+        "apellido cambia de una provincia a otra; el recuadro lo nombra. Sumadas las provincias, el {all} de los "
+        "residentes de España lleva el más frecuente de la suya: es la cifra de España de la leyenda. El más frecuente "
+        "de España, {sp}, lo lleva el {spain}. Donde menos se repite el primero: " + low + "; donde más: " + high + ".",
         "The share of each province's residents whose first surname is their province's most frequent: its ‰ in INE's "
         "table ÷ 1,000. It counts every resident on 1 January, by first surname only. The surname changes from one "
-        "province to another; the tooltip names it. In Spain, the most frequent is {sp}, with {spain}. Where the "
+        "province to another; the tooltip names it. Adding up the provinces, {all} of Spain's residents bear their "
+        "own province's most frequent: that is Spain's figure in the legend. Spain's most frequent, {sp}, is borne by "
+        "{spain}. Where the "
         "first repeats least: " + low + "; where most: " + high + ".").format(
-        sp=spain[0], spain=share(spain[2] / 1000), **{f"n{k}": p["name"] for k, p in enumerate(ends)},
+        all=share(spain_todos(doc)), sp=spain[0], spain=share(spain[2] / 1000), **{f"n{k}": p["name"] for k, p in enumerate(ends)},
         **{f"l{k}": p["top"][0][0] for k, p in enumerate(ends)},
         **{f"s{k}": share(leader_share(p)) for k, p in enumerate(ends)})
 
@@ -257,9 +269,9 @@ def lenses(world: dict, data: dict | None = None) -> list[dict]:
     cats = categories(doc)
     index = {c["name"]: k for k, c in enumerate(cats)}
     origin, note = ORIGIN.format(year=year), NOTE.format(year=year)
-    per_cell = lambda f: [f(provs[o]) if o >= 0 else None for o in owner]
+    per_cell = lambda f: [f(provs[o]) if o >= 0 else None for o in owner]  # spain.py writes them per province
     common = {"group": "people", "icon": "l-surname", "source": SOURCE, "touch_details": True, "higher_is": "neutral",
-              "note": note}
+              "note": note, "values_by": "state"}
     default = next((r[2] for r in provs[0]["top"] if r[0] == DEFAULT), None)
     if any(next((r for r in p["top"] if r[0] == DEFAULT), None) is None for p in provs) or default is None:
         raise ValueError(f"surnames: {DEFAULT} is not in the fifty of every province")
@@ -283,15 +295,11 @@ def lenses(world: dict, data: dict | None = None) -> list[dict]:
         "distinctive": [p["characteristic"]["name"] for p in provs],
     }, {
         "id": TODOS, "name": tr("Aquí todos son García", "Everyone here is a García"), "emoji": "🪪", **common,
-        "heading": tr("Llevan el apellido más común de su provincia", "Bear their province's most common surname"),
+        "heading": tr("Llevan el apellido más común de su provincia", "Residents with their province's most common surname"),
         "unit": tr("de los residentes lleva el primer apellido más frecuente de su provincia",
                    "of residents bear their province's most frequent first surname"),
         "format": "pct", "decimals": 1, "scale": "linear", "ramp": TODOS_RAMP,
-        # Spain's figure is GARCIA's, the most frequent of Spain, not of each province: the unit says so.
-        **national_figure(doc["spain"]["top"][0][2] / 1000, "source", 5),
-        "national_unit": tr("de los residentes lleva {s}, el primer apellido más frecuente de España, no el de su "
-                            "provincia", "of residents bear {s}, Spain's most frequent first surname, not their "
-                            "province's").format(s=doc["spain"]["top"][0][0]),
+        **national_figure(spain_todos(doc), "source", 5),
         "description": todos_description(doc) + origin,
         "values": per_cell(leader_share),
         "names": [todos_line(p) for p in provs],
@@ -347,7 +355,8 @@ def check(web_dir) -> list[tuple[str, str]]:
     """apellidos.json, apellidos_espana.json and the four lenses: every hex carries its province's figure, the
     categories are the provinces' leaders, `distinctive` goes with `names`, each line of «Aquí todos son …» names its
     province's leader, each province has its fifty in descending order and every ‰ inside the fixed domain of «Tu
-    apellido», the provinces add up to Spain, the national figures are Spain's ten and Spain's first, and the national
+    apellido», the provinces add up to Spain, the national figures are Spain's ten and the provinces' leaders over their
+    residents, the values are written once per province (`values_by`), and the national
     list is whole. A NOTE without the files (another country's map has none)."""
     if active().id != "es":
         return []
@@ -402,15 +411,18 @@ def check(web_dir) -> list[tuple[str, str]]:
     }
     for lens in (leader, todos, ten, yours):
         f = want[lens["id"]]
-        off = [c for c, o in enumerate(owner) if lens["values"][c] != (f(provs[codes[o]]) if o >= 0 else None)]
+        if lens.get("values_by") != "state":
+            bad.append(f"{lens['id']}: values not written once per province (values_by)")
+        values = cell_values(lens, owner)
+        off = [c for c, o in enumerate(owner) if values[c] != (f(provs[codes[o]]) if o >= 0 else None)]
         if off:
             bad.append(f"{lens['id']}: {len(off)} hexes whose value is not their province's ({off[:5]})")
     spain_ten = round(sum(r[2] for r in doc["spain"]["top"][:TOP_N]) / 1000, 4)
     if ten.get("national") != spain_ten:
         bad.append(f"{TEN}: national {ten.get('national')} is not Spain's ten, {spain_ten}")
-    spain_first = round(doc["spain"]["top"][0][2] / 1000, 5)
-    if todos.get("national") != spain_first:
-        bad.append(f"{TODOS}: national {todos.get('national')} is not Spain's first, {spain_first}")
+    if todos.get("national") != spain_todos(doc):
+        bad.append(f"{TODOS}: national {todos.get('national')} is not the provinces' leaders over their residents, "
+                   f"{spain_todos(doc)}")
     rows = spain["rows"]
     if len(rows) < NATIONAL_MIN_ROWS or rows[0][0] != DEFAULT:
         bad.append(f"{SPAIN_FILE}.json: {len(rows):,} rows starting with {rows[0][0] if rows else None}")
