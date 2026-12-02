@@ -129,7 +129,7 @@ class PanelTest(unittest.TestCase):
                    dayline: els.get('[data-dayline]')?.innerHTML ?? null, title: els.get('.lens-panel-head h2')?.textContent ?? null,
                    after, fits: fits.length, hashUpdates, overlays: overlays.map((o) => o.id),
                    ticks: els.get('.pk-ticks')?.innerHTML ?? null, effis: els.get('[data-effis]')?.textContent ?? null,
-                   scroll: app.dockEl?.scrollTop ?? null,
+                   scroll: app.dockEl?.scrollTop ?? null, note: app.lensById.get('incendios_dia').note ?? null,
                    res: typeof res === 'undefined' ? null : res }});
         """, PRELUDE + SPAIN)
 
@@ -141,6 +141,9 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(got["title"], doc["fires"][0]["name"])
         self.assertEqual(got["painted"], len({c for f in doc["fires"] for c, _, _ in f["cells"]}))
         self.assertEqual(got["after"], "wildfires")
+        # The painted note keeps the line that names the EFFIS lens by its own title (DECISIONS E358, A127).
+        self.assertTrue(got["note"].startswith("Cada cuadrado es el centro de un píxel"), got["note"])
+        self.assertTrue(got["note"].endswith("«Superficie quemada 2016-2025»."), got["note"])
         self.assertEqual(got["overlays"], ["incendios-dia"])
         f = doc["fires"][0]
         self.assertIn(f"Todo el incendio</b> · {len(f['days'])} días", got["dayline"])  # whole, with no day of its own

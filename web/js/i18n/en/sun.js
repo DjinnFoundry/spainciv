@@ -2,6 +2,7 @@
 export default {
   "sun.lens.name": "Sun and clock",
   "sun.lens.desc": "The clock time of sunrise and sunset, solar noon and the hours of daylight on the chosen day, at the centre of each hex. Spain keeps Central European Time (UTC+1; UTC+2 in summer) though nearly all of it lies west of Greenwich, so the sun sets very late in the west. The Canary Islands keep Western European Time (UTC+0; UTC+1 in summer). Summer time runs from the last Sunday of March to the last Sunday of October; days run from 1996 to 2099, the years of that rule. NOAA solar position equations (after Jean Meeus): in theory within ±1 min (real refraction can shift it a few minutes), for a clear sea-level horizon.",
+  "sun.lens.note": "Computed times, not measured: the stations' sunshine hours are in “Sunshine hours” and the sun's energy in “Solar irradiation”.",
   "sun.scale": "Scale: linear, from the earliest time in Spain on the chosen day to the latest (or from the shortest daylight to the longest)",
   "sun.mode.sunset": "Sunset",
   "sun.mode.sunrise": "Sunrise",

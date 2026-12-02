@@ -1,11 +1,13 @@
 // English strings of the great people timeline (web/js/ext/timeline; see web/js/i18n.js).
 export default {
-  "timeline.lens.name": "Great people through time",
+  "timeline.lens.name": "Great people alive, year by year",
   "timeline.lens.nameYear": "Great people alive in {year}",
   "timeline.kind.name": "Trades through time",
   "timeline.kind.nameYear": "Trades in {year}",
-  "timeline.lens.desc": "How many of the great people born in each hex were alive in the chosen year. The colour scale is that of “Great people”, so the same colour means the same count in every year; a hex with nobody alive is grey.",
+  "timeline.lens.desc": "How many of the great people born in each hex were alive in the chosen year. The colour scale is that of “{base}”, so the same colour means the same count in every year; a hex with nobody alive is grey.",
   "timeline.kind.desc": "The trade with the most great people alive in the chosen year among those born in each hex (a tie goes to the first in the list); click one to show only that one.",
+  "timeline.unit": "great people alive that year",
+  "timeline.lens.note": "Only those alive in the chosen year, counted where they were born. All of them, from every period, in “{base}”.",
   "timeline.kindUnit": "trade with the most people alive",
   "timeline.none": "Nobody alive in {year}",
   "timeline.title": "Who was alive in {year}?",

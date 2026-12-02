@@ -492,7 +492,7 @@ def _check_ranks(r: Report, states: list, yield_keys) -> None:
             r.fail(f"states.json ranks.{k}: rank order does not follow the yield (1 = largest)")
 
 
-def check_nation(r: Report, nat) -> list[str]:
+def check_nation(r: Report, nat, source_ids: set | None = None) -> list[str]:
     """Validate nation.json; returns the yield keys it defines (for the city/state checks)."""
     if not need_keys(r, "nation.json", nat, ["vintage", "year", "gdp_vintage", "nation", "yields", "industries"]):
         return [y.get("key") for y in nat.get("yields", []) if isinstance(y, dict)] if isinstance(nat, dict) else YIELD_KEYS
@@ -513,6 +513,12 @@ def check_nation(r: Report, nat) -> list[str]:
         r.fail("nation.json: industries must be {key: label}")
     if need_keys(r, "nation.json nation", nat["nation"], ECON_KEYS):
         _check_econ(r, "nation.json nation", nat["nation"], keys)
+    # The advisors' fields and lenses cite these ids in the legend (DECISIONS A125): each must be a source of the country.
+    fs = nat.get("field_sources", {})
+    if not (isinstance(fs, dict) and all(isinstance(v, str) for v in fs.values())):
+        r.fail("nation.json: field_sources must be {field: source id}")
+    elif source_ids is not None and (unknown := sorted({v for v in fs.values() if v not in source_ids})):
+        r.fail(f"nation.json field_sources: {unknown} not in sources.json")
     if r.count("FAIL") == fails_before:
         r.ok(f"nation.json: {nat['vintage']}, yields {keys}")
     return keys
@@ -543,8 +549,8 @@ def check_lenses(r: Report, doc, ctx: dict | None, source_ids: set | None) -> No
         if not (isinstance(lens["ramp"], list) and len(lens["ramp"]) >= 2 and all(COLOR.match(str(c)) for c in lens["ramp"])):
             r.fail(f"{what}: ramp must be ≥2 #hex colours")
         for src in [lens["source"], *lens.get("also_sources", [])]:
-            if source_ids is not None and src not in source_ids:
-                r.warn(f"{what}: source {src!r} is not in sources.json")
+            if source_ids is not None and src not in source_ids:  # the legend would print the bare id (A126)
+                r.fail(f"{what}: source {src!r} is not in sources.json")
         fly = lens.get("fly_to")
         if fly is not None and not (isinstance(fly, list) and lens.get("names") and lens.get("labels")
                                     and all(isinstance(k, int) and 0 <= k < len(lens["names"]) for k in fly)):
@@ -1034,7 +1040,7 @@ def run(web_dir: Path | None = None, interim_dir: Path | None = None, quiet: boo
     docs.update({name: _load(r, web_dir, name, False) for name in OPTIONAL})
     ctx = check_world(r, docs["world.json"]) if docs["world.json"] is not None else None
     source_ids = check_sources(r, docs["sources.json"]) if docs["sources.json"] is not None else None
-    yield_keys = check_nation(r, docs["nation.json"]) if docs["nation.json"] is not None else YIELD_KEYS
+    yield_keys = check_nation(r, docs["nation.json"], source_ids) if docs["nation.json"] is not None else YIELD_KEYS
     city_ids = None
     if docs["cities.json"] is not None:
         check_cities(r, docs["cities.json"], ctx, yield_keys)

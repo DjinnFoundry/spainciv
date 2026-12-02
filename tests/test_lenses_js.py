@@ -268,5 +268,5 @@ class LensesJsTest(unittest.TestCase):
         out = subprocess.run([NODE, "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True, check=True)
         self.assertEqual(json.loads(out.stdout), [["", "Terreno (sin lente)", True, None],
                                                   ["lynx", "Lente Lince ibérico", False, "🐈"],
-                                                  ["density", "Lente Población", True, None],
-                                                  ["income", "Lente Renta", True, None]])
+                                                  ["density", "Lente Densidad de población", True, None],
+                                                  ["income", "Lente Renta por persona", True, None]])

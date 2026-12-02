@@ -40,7 +40,7 @@ export function install(app) {
 
   const lens = {
     id: LENS, group: GROUP, name: t("sun.lens.name"), icon: "l-sunset", emoji: "🌇", format: "clock", scale: "linear",
-    domain: [0, 1], higher_is: "neutral", unit: "", source: SOURCE, description: t("sun.lens.desc"),
+    domain: [0, 1], higher_is: "neutral", unit: "", source: SOURCE, description: t("sun.lens.desc"), note: t("sun.lens.note"),
     scale_text: t("sun.scale"), ramp: RAMP, values: new Array(n).fill(null),
   };
   app.addLens(lens, { after: app.data.lenses.lenses.filter((l) => l.group === GROUP).at(-1)?.id });
@@ -81,7 +81,7 @@ export function install(app) {
     // When the Canaries hold an extreme, the spread includes their hour of clock: give the one on CET too.
     const ce = zones.CE, mixed = mode !== "day" && low.zone !== high.zone;
     const note = [`${t(`sun.mode.${mode}`)}, ${longDate(day.y, day.m, day.d)}.`, t("sun.spread", spread(low, high)),
-      mixed ? t("sun.spread.ce", spread(ce.low, ce.high)) : ""].filter(Boolean).join(" ");
+      mixed ? t("sun.spread.ce", spread(ce.low, ce.high)) : "", t("sun.lens.note")].filter(Boolean).join(" ");
     Object.assign(lens, {
       values: layer.values, tip, heading: t(`sun.mode.${mode}`), format: mode === "day" ? "duration" : "clock",
       domain: [low.value, Math.max(high.value, low.value + 1)], note,
