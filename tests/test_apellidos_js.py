@@ -108,7 +108,15 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(got["byTen"], ["44", "22"])
         self.assertEqual(got["byRatio"], ["ABADIAS", "ALQUEZAR"])
         self.assertEqual(got["row"], {"code": "22", "name": "Huesca", "leader": "GARCIA", "leaderPermille": 10,
-                                      "characteristic": "ABADIAS", "ratio": 81.2, "ten": 0.09})
+                                      "share": 0.01, "characteristic": "ABADIAS", "ratio": 81.2, "ten": 0.09})
+
+    def test_the_table_sorts_by_the_leaders_share(self):
+        got = model("""
+            DOC.provinces['22'].top[0][2] = 12.5;
+            out({ ids: M.LENS_IDS, sorts: M.SORTS, byShare: M.provinceRows(DOC, 'share', -1).map((r) => [r.code, r.share]) });""")
+        self.assertEqual(got["ids"], ["apellido_frecuente", "apellido_todos", "apellidos_diez", "apellido"])
+        self.assertEqual(got["sorts"], ["name", "leader", "share", "characteristic", "ten"])
+        self.assertEqual(got["byShare"], [["22", 0.0125], ["44", 0.01]])
 
 
 @unittest.skipUnless(NODE, "node is not installed")

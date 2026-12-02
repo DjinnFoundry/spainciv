@@ -11,6 +11,7 @@ export default {
   "apellidos.heading": "{surname}, first surname",
   "apellidos.key.yours": "{surname}, ‰ of residents",
   "apellidos.key.apellido_frecuente": "Each province's most frequent surname",
+  "apellidos.key.apellido_todos": "Residents with their province's most frequent surname",
   "apellidos.key.apellidos_diez": "Residents with one of their province's ten most frequent surnames",
   "apellidos.tip.in": "Number {rank} in the province · {times} times its share in Spain",
   "apellidos.tip.rank": "Number {rank} in the province",
@@ -36,7 +37,8 @@ export default {
   "apellidos.col.name": "Province",
   "apellidos.col.leader": "Most frequent",
   "apellidos.col.characteristic": "Most characteristic",
+  "apellidos.col.share": "Share",
   "apellidos.col.ten": "Ten",
-  "apellidos.note": "First surname of each province's residents. «Most characteristic»: the one of its 50 most frequent with the most weight there compared with Spain (×, its ‰ in the province ÷ its ‰ in Spain). «Ten»: the share of residents with one of its ten most frequent.",
+  "apellidos.note": "First surname of each province's residents. «Most characteristic»: the one of its 50 most frequent with the most weight there compared with Spain (×, its ‰ in the province ÷ its ‰ in Spain). «Share»: the share of residents with the most frequent. «Ten»: the share of residents with one of its ten most frequent.",
   "apellidos.source": "Own work with data taken from the INE website (www.ine.es): Apellidos y nombres más frecuentes, Annual Population Census on {date}.",
 };

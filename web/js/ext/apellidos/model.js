@@ -6,9 +6,9 @@
 // population, top: [[surname, count, ‰]] × 50, top10_share, characteristic: {name, permille, ratio}}}};
 // apellidos_espana.json: {population, rows: [[surname, first, second|null, both|null]]}, in INE's order.
 
-/** The three lenses, in the order of lenses.json. */
-export const LEADER = "apellido_frecuente", TEN = "apellidos_diez", YOURS = "apellido";
-export const LENS_IDS = [LEADER, TEN, YOURS];
+/** The four lenses, in the order of lenses.json. */
+export const LEADER = "apellido_frecuente", TODOS = "apellido_todos", TEN = "apellidos_diez", YOURS = "apellido";
+export const LENS_IDS = [LEADER, TODOS, TEN, YOURS];
 export const DEFAULT = "GARCIA"; // the surname of «Tu apellido» in lenses.json
 export const MAX_LENGTH = 40; // characters a visitor or a link may type, before INE's width cuts them
 // INE stores a surname in 25 characters and cuts longer ones: its list has FERNANDEZ DE VILLAVICENCI and ALVAREZ DE LAS
@@ -132,15 +132,18 @@ export function suggestions(doc) {
   return [...all].sort((a, b) => a.localeCompare(b, "es"));
 }
 
-/** The table of provinces, sorted by `key` ("name", "leader", "characteristic" or "ten"), `dir` 1 or -1:
- *  [{code, name, leader, leaderPermille, characteristic, ratio, ten}]. */
-export const SORTS = ["name", "leader", "characteristic", "ten"];
+/** The table of provinces, sorted by `key` ("name", "leader", "share", "characteristic" or "ten"), `dir` 1 or -1:
+ *  [{code, name, leader, leaderPermille, share, characteristic, ratio, ten}]; `share` is the leader's ‰ ÷ 1000, the
+ *  value of «Aquí todos son …». */
+export const SORTS = ["name", "leader", "share", "characteristic", "ten"];
 export function provinceRows(doc, key = "name", dir = 1) {
   const rows = Object.entries(doc.provinces).map(([code, p]) => ({
-    code, name: p.name, leader: p.top[0][0], leaderPermille: p.top[0][2], characteristic: p.characteristic.name,
+    code, name: p.name, leader: p.top[0][0], leaderPermille: p.top[0][2], share: p.top[0][2] / 1000,
+    characteristic: p.characteristic.name,
     ratio: p.characteristic.ratio, ten: p.top10_share,
   }));
-  const by = { name: (r) => r.name, leader: (r) => r.leader, characteristic: (r) => r.ratio, ten: (r) => r.ten }[key] ?? ((r) => r.name);
+  const by = { name: (r) => r.name, leader: (r) => r.leader, share: (r) => r.share, characteristic: (r) => r.ratio,
+    ten: (r) => r.ten }[key] ?? ((r) => r.name);
   return rows.sort((a, b) => {
     const x = by(a), y = by(b);
     const c = typeof x === "string" ? x.localeCompare(y, "es") : x - y;

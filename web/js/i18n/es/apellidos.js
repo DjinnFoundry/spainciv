@@ -11,6 +11,7 @@ export default {
   "apellidos.heading": "{surname}, primer apellido",
   "apellidos.key.yours": "{surname}, ‰ de los residentes",
   "apellidos.key.apellido_frecuente": "Apellido más frecuente de cada provincia",
+  "apellidos.key.apellido_todos": "Residentes con el apellido más frecuente de su provincia",
   "apellidos.key.apellidos_diez": "Residentes con uno de los diez apellidos más frecuentes de su provincia",
   "apellidos.tip.in": "Puesto {rank} de la provincia · {times} veces su peso en España",
   "apellidos.tip.rank": "Puesto {rank} de la provincia",
@@ -35,8 +36,9 @@ export default {
   "apellidos.spainTen": "En España, los diez apellidos más frecuentes los lleva el {pct} de los residentes.",
   "apellidos.col.name": "Provincia",
   "apellidos.col.leader": "Más frecuente",
+  "apellidos.col.share": "Lo llevan",
   "apellidos.col.characteristic": "Más característico",
   "apellidos.col.ten": "Diez",
-  "apellidos.note": "Primer apellido de los residentes de cada provincia. «Más característico»: el de sus 50 más frecuentes que más pesa allí comparado con España (×, su ‰ en la provincia ÷ su ‰ en España). «Diez»: la parte de los residentes con uno de sus diez más frecuentes.",
+  "apellidos.note": "Primer apellido de los residentes de cada provincia. «Más característico»: el de sus 50 más frecuentes que más pesa allí comparado con España (×, su ‰ en la provincia ÷ su ‰ en España). «Lo llevan»: la parte de los residentes con el más frecuente. «Diez»: la parte de los residentes con uno de sus diez más frecuentes.",
   "apellidos.source": "Elaboración propia con datos extraídos del sitio web del INE (www.ine.es): Apellidos y nombres más frecuentes, Censo anual de población a {date}.",
 };

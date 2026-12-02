@@ -1,13 +1,14 @@
 // Surnames by province, on a map whose data has apellidos.json (Spain; DECISIONS A98, E287-E289).
 //
-//   lenses "apellido_frecuente" (the province's most frequent first surname), "apellidos_diez" (the share with one of
-//     the province's ten most frequent) and "apellido" (the ‰ of residents with the chosen surname, GARCIA in
-//     lenses.json), group Población, from lenses.json
-//   mode "apellidos" (app/lensPanel.js: opens and closes with any of the three): the left dock with the search field
+//   lenses "apellido_frecuente" (the province's most frequent first surname), "apellido_todos" (the share with the
+//     province's most frequent), "apellidos_diez" (the share with one of the province's ten most frequent) and
+//     "apellido" (the ‰ of residents with the chosen surname, GARCIA in lenses.json), group Población, from lenses.json
+//   mode "apellidos" (app/lensPanel.js: opens and closes with any of the four): the left dock with the search field
 //     «Tu primer apellido» (suggestions from the provinces' fifty), the colour key on phones, and below it, for
 //     «Tu apellido», the surname's figures in Spain, the provinces where it is among the fifty (hover rings one, a click
-//     flies to it), the others in one sentence and the link to INE's own table of it; for the other two lenses, the 52
-//     provinces with their most frequent and most characteristic surname and their ten's share, sortable and clickable
+//     flies to it), the others in one sentence and the link to INE's own table of it; for the other three lenses, the
+//     52 provinces with their most frequent surname and its share, their most characteristic surname and their ten's
+//     share, sortable and clickable
 //   URL hash: #lens=apellido&apellido=ALQUEZAR; no key = GARCIA. The surname stays in the browser.
 // apellidos.json loads the first time the panel opens; apellidos_espana.json (2 MB, every surname of 20 people or more)
 // the first time the search field gets focus or a surname is chosen. A surname replaces the lens's `values` and
@@ -26,9 +27,9 @@ const FILE = "apellidos", SPAIN_FILE = "apellidos_espana";
 const FLY_SCALE = 1.2; // css px per km at most when a province flies into view
 
 export function install(app) {
-  const [leader, ten, yours] = M.LENS_IDS.map((id) => app.lensById.get(id));
-  if (!country().data?.includes(FILE) || !leader || !ten || !yours) return;
-  const lenses = [leader, ten, yours];
+  const lenses = M.LENS_IDS.map((id) => app.lensById.get(id));
+  if (!country().data?.includes(FILE) || lenses.some((l) => !l)) return;
+  const yours = lenses[M.LENS_IDS.indexOf(M.YOURS)];
   const ours = (l) => lenses.includes(l);
   const owner = app.w.raw.owner, states = app.w.raw.states;
   const provOf = M.provinceOfCell(owner, states);
@@ -271,7 +272,8 @@ export function install(app) {
     el.table.innerHTML = `<p class="muted">${esc(t("apellidos.spainTen", { pct: pct(doc.spain.top10_share, 1) }))}</p>
       <table class="ap-table"><thead><tr>${M.SORTS.map(head).join("")}</tr></thead><tbody>${rows.map((r) => `
         <tr data-code="${esc(r.code)}" tabindex="0" title="${esc(t("apellidos.fly"))}"><th scope="row">${esc(r.name)}</th>
-          <td>${esc(r.leader)}</td><td>${esc(r.characteristic)} <span class="muted">×${esc(fixed(r.ratio, 0))}</span></td>
+          <td>${esc(r.leader)}</td><td class="ap-num">${esc(pct(r.share, 1))}</td>
+          <td>${esc(r.characteristic)} <span class="muted">×${esc(fixed(r.ratio, 0))}</span></td>
           <td>${esc(pct(r.ten, 1))}</td></tr>`).join("")}</tbody></table>`;
     el.table.querySelectorAll("tr[data-code]").forEach((tr) => (tr.onkeydown = (e) => { if (e.key === "Enter") fly(tr.dataset.code); }));
   }
