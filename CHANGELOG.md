@@ -6,6 +6,16 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **Lente «Cenar con luz»** (Territorio, detrás de «Sol y reloj»; `#lens=cenar_con_luz`): la hora del reloj de la
+  puesta de sol del 21 de junio en cada hexágono, de las 21:15 de Maó a las 22:19 de Fisterra en la península. Al
+  pasar el ratón, el fin del crepúsculo civil de ese día y la puesta más tardía y la más temprana del año, que caen
+  hacia el 27 de junio (el 1 de julio en El Hierro) y entre el 1 y el 9 de diciembre. Ecuaciones de la NOAA ya usadas
+  por «Sol y reloj»; crepúsculo civil según el Observatorio Naval de EE. UU. (A108, E315, E316).
+- **Lente «¿A cuánto la playa?»** (Territorio; `#lens=playa_km`): los km en línea recta desde cada hexágono hasta la
+  orilla del mar, con la costa que dibuja el mapa (contorno del SIANE menos las fronteras de Natural Earth: 5.795 km
+  de costa y 1.911 de fronteras, frente a los 1.952,7 del CIA World Factbook). Madrid queda a 305 km, el punto más
+  lejano a 371. Al pasar el ratón, el municipio de esa costa y el tiempo en coche hasta el primer pueblo de costa por
+  las carreteras de «En coche desde». Fichero perezoso `playa.json` de unos 38 kB (A109, E317-E320, F131, F132).
 - **Sucesos encadenados en el mod de Unciv.** Después de cada incendio llega «Después del incendio»: repoblar para
   madera, repoblar para proteger el suelo o dejar que el monte se regenere solo; la IA elige en la proporción de
   2016-2022 (76.918 ha de repoblación protectora y productora frente a las 734.275 ha quemadas que cartografió el

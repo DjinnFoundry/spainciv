@@ -344,8 +344,11 @@ SOURCES = {
         "description": "Las ecuaciones con que la calculadora solar de la NOAA halla la declinación del Sol y la ecuación "
         "del tiempo, de Jean Meeus, Astronomical Algorithms; la salida y la puesta, con el centro del Sol 0,833° bajo un "
         "horizonte a nivel del mar. La NOAA las da como exactas, en teoría, a un minuto entre ±72° de latitud; las horas "
-        "observadas varían con la atmósfera. El mapa las calcula en el navegador para el centro de cada hexágono.",
-        "used_for": ["Lente Sol y reloj (salida, puesta, mediodía solar, horas de luz)"],
+        "observadas varían con la atmósfera. El mapa las calcula en el navegador para el centro de cada hexágono; el fin "
+        "del crepúsculo civil, con el centro del Sol 6° bajo el horizonte (Observatorio Naval de EE. UU., «Rise, Set, "
+        "and Twilight Definitions», aa.usno.navy.mil/faq/RST_defs).",
+        "used_for": ["Lente Sol y reloj (salida, puesta, mediodía solar, horas de luz)",
+                     "Lente Cenar con luz (puesta del 21 de junio, crepúsculo civil, puestas más tardía y más temprana del año)"],
     },
     "ine_adrh": {
         "title": "Atlas de Distribución de Renta de los Hogares (ADRH): indicadores de renta media y mediana, tabla 30824",
@@ -526,7 +529,8 @@ SOURCES = {
         "description": "Los países vecinos (Portugal, Francia, Andorra, Gibraltar, Marruecos; bajo niebla), lagos y "
         "embalses, y ríos. A 1:10m, así que los hexágonos de 10 km reciben también los afluentes del Ebro, el Tajo y el "
         "Guadalquivir. " + _PINNED,
-        "used_for": ["Tierra extranjera (Portugal, Francia, Marruecos)", "Lagos y embalses", "Ríos"],
+        "used_for": ["Tierra extranjera (Portugal, Francia, Marruecos)", "Lagos y embalses", "Ríos",
+                     "Lente ¿A cuánto la playa?: las fronteras terrestres, aparte de la costa"],
     },
     "natural_earth_roads_es": {
         "title": "Natural Earth 1:10m: carreteras y ferrocarriles alrededor de España",
@@ -552,7 +556,8 @@ SOURCES = {
         "municipio. Cada hexágono pertenece al municipio y a la provincia donde caen la mayoría de sus siete puntos de "
         "muestra; las provincias son la unión de sus municipios y de los territorios que comparten varios municipios "
         "(condominios). Las ciudades se sitúan en su capital municipal.",
-        "used_for": ["Mapa: tierra y agua", "Límites provinciales", "Municipio de cada hexágono", "Posición de las ciudades"],
+        "used_for": ["Mapa: tierra y agua", "Límites provinciales", "Municipio de cada hexágono", "Posición de las ciudades",
+                     "Lente ¿A cuánto la playa?: la línea de costa"],
     },
     "wikidata_es": {
         "title": "Wikidata: Patrimonio Mundial, catedrales, museos, Bienes de Interés Cultural, castillos y plazas de toros "

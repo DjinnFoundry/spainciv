@@ -56,11 +56,11 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 
 | Source id | Publisher | Licence | Used for |
 |---|---|---|---|
-| `siane` | IGN SIANE (Atlas Nacional de España) 1:3M, via rOpenSpain/mapSpain (pinned commit) | CC BY 4.0: Atlas Nacional de España (ANE), ign.es | Municipality and province outlines, municipal capitals (city positions) |
-| `natural_earth_es` | Natural Earth 1:10m | Public domain | Neighbouring countries, lakes, rivers |
+| `siane` | IGN SIANE (Atlas Nacional de España) 1:3M, via rOpenSpain/mapSpain (pinned commit) | CC BY 4.0: Atlas Nacional de España (ANE), ign.es | Municipality and province outlines, municipal capitals (city positions); the coastline of «¿A cuánto la playa?» (F131) |
+| `natural_earth_es` | Natural Earth 1:10m | Public domain | Neighbouring countries, lakes, rivers; the land borders «¿A cuánto la playa?» takes out of the coast (F131) |
 | `natural_earth_roads_es` | Natural Earth 1:10m roads and railroads | Public domain | Motorways, main roads and railroads on the map |
 | `etopo_es` | NOAA NCEI ETOPO1 via ERDDAP | Public domain | Relief, sea depth |
-| `noaa_solar` | NOAA Global Monitoring Laboratory, Solar Calculator: "Solar Calculation Details" (after Meeus, *Astronomical Algorithms*), https://gml.noaa.gov/grad/solcalc/calcdetails.html; the page and the calculator's `main.js` are cached, nothing else is processed | Public domain | The Sun and clock lens, worked out in the browser for each hex (DECISIONS E84) |
+| `noaa_solar` | NOAA Global Monitoring Laboratory, Solar Calculator: "Solar Calculation Details" (after Meeus, *Astronomical Algorithms*), https://gml.noaa.gov/grad/solcalc/calcdetails.html; the page and the calculator's `main.js` are cached, nothing else is processed | Public domain | The Sun and clock lens, worked out in the browser for each hex (DECISIONS E84); «Cenar con luz»: sunset on 21 June, the year's latest and earliest sunset, and the end of civil twilight, with the sun's centre 6° below the horizon as the U.S. Naval Observatory defines it ("Rise, Set, and Twilight Definitions", https://aa.usno.navy.mil/faq/RST_defs) (E315, E316) |
 | `corine` | Copernicus CLC 2018, read from the IGN/IDEE land-cover WMS by legend colour | CC BY 4.0 (IDEE); Copernicus free, full and open data policy | Land cover |
 | `audes` | Ministerio de Vivienda y Agenda Urbana, Atlas Digital de las Áreas Urbanas: large urban areas 2025 and their municipalities | Public-sector information, reuse citing the source (Ley 37/2007) | Cities (urban areas) and their members |
 | `oapn_parques` | OAPN (Red de Parques Nacionales), boundaries via its WFS | Public-sector information, reuse citing the source (Ley 37/2007) | National Park wonders, protected land |
