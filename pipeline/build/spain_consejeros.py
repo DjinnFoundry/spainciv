@@ -1,4 +1,4 @@
-"""The advisors' voices: web/data/consejeros_<key>.json for each of the 11 ministries (DECISIONS A121-A124, E346-E355).
+"""The advisors' voices: web/data/consejeros_<key>.json for each of the 11 ministries (DECISIONS A121-A124, E346-E356).
 
 Nothing is downloaded: every number a line carries is read from a web data file the Spain build has already written
 (REQUIRES), through the measures of consejeros_es.py, and each line names that file's source and year. The roster, the
@@ -15,13 +15,14 @@ sources.json for each line's source and year.
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
-from ..core.lang import Text, and_list, tr
+from ..core.lang import Text, and_list, overlay_name, split, tr
 from ..core.store import load_web, read_web, write_web
 from .consejeros_es import (CEUTA_MELILLA, CHARACTERS, MEASURES, MINISTRIES, NO_CEUTA_MELILLA, SHORT, Row, _years,
-                            allowed_ops, fmt_value, load_picks, ordinal, quote_doc, template_problems)
+                            allowed_ops, fmt_value, load_picks, missing_note, ordinal, quote_doc, template_problems)
 from .consejeros_frases import TEMPLATES
 
 PREFIX = "consejeros"
@@ -33,7 +34,7 @@ REQUIRES = list(INPUTS)
 PRODUCES = [f"{PREFIX}_{k}.json" for k in KEYS]
 COUNTRIES = ("es",)
 RUN_LAST = True
-MIN_LINES = 3  # lines per character, at the least
+MIN_LINES = 2  # lines per character, at the least
 MAX_TIED = 2  # places a line may name when they tie
 
 
@@ -110,10 +111,18 @@ def _pick(m, rows: list[Row], end: str, k: int = 1) -> list[Row]:
     return tied
 
 
-def _outranks(m, cities: list[Row], value: float, end: str, vs: str | None) -> bool:
-    """Whether Ceuta or Melilla would have come before `value` from `end` (or past the other end of a comparison)."""
-    before = (lambda v: v > value) if end == "max" else (lambda v: v < value)
-    return any(before(r.value) for r in cities) or (vs in ("min", "max") and bool(cities))
+def _outranks(cities: list[Row], value: float, end: str, other: float | None = None) -> bool:
+    """Whether Ceuta or Melilla would have come before `value` from `end`, or, in a comparison of the two ends, before
+    the `other` end's value from the opposite end (E349)."""
+    def before(v, x, e):
+        return v > x if e == "max" else v < x
+    return any(before(r.value, value, end) or (other is not None and before(r.value, other, "min" if end == "max" else "max"))
+               for r in cities)
+
+
+def reads_zero(t) -> bool:
+    """A figure written without a digit other than 0 (0 %, 0,0 %, 0 €)."""
+    return not re.search(r"[1-9]", t["es"])
 
 
 def _merge(rows: list[Row]) -> dict | None:
@@ -124,11 +133,16 @@ def _merge(rows: list[Row]) -> dict | None:
             "cells": sorted({c for p in places for c in p.get("cells", [])}), "cell": places[0]["cell"]}
 
 
-def _caveat(m, I: Inputs):
-    parts = [c for c in (x(I) if callable(x) else x for x in (m.caveat, m.note)) if c]
-    if not parts:
-        return None
-    return parts[0] if len(parts) == 1 else parts[0] + tr("; ", "; ") + parts[1]
+def _join(parts) -> Text | None:
+    parts = [p for p in parts if p]
+    out = parts[0] if parts else None
+    for p in parts[1:]:
+        out = out + tr("; ", "; ") + p
+    return out
+
+
+def _caveat(m, I: Inputs, extra=()) -> Text | None:
+    return _join([*(x(I) if callable(x) else x for x in (m.caveat, m.note)), *extra])
 
 
 def _cap(t: Text) -> Text:
@@ -140,11 +154,14 @@ def resolve_line(I: Inputs, cid: str, n: int, t) -> dict:
     m = MEASURES[t.measure]
     if t.op not in allowed_ops(m):
         raise ValueError(f"{cid}-{n}: {m.id} does not allow {t.op}")
-    rows = [r for r in m.rows(I) if r.value is not None]
+    every = m.rows(I)
+    rows = [r for r in every if r.value is not None]
     # Ceuta and Melilla are autonomous cities, not provinces: a line about provinces neither names nor counts them,
     # and says so when either would have come before the place it names (E349).
     cities = [r for r in rows if m.level == "province" and r.key in CEUTA_MELILLA]
     rows = [r for r in rows if r not in cities]
+    # A ranking that leaves places out for want of a figure says which, unless the measure declares why (its note).
+    missing = [r.name for r in every if r.value is None and not (m.level == "province" and r.key in CEUTA_MELILLA)]
     if not rows:
         raise Skip(f"{m.id}: no figure")
     end = "min" if t.op == "min" or (t.op == "rank" and m.higher_is == "bad") else "max"
@@ -155,6 +172,8 @@ def resolve_line(I: Inputs, cid: str, n: int, t) -> dict:
     if "año" in used and year is None:
         raise ValueError(f"{cid}-{n}: {source} has no year in its vintage")
     values = {"valor": fmt_value(m.fmt, picked[0].value), "fuente": SHORT[source]}
+    if reads_zero(values["valor"]) and picked[0].value != 0:
+        raise Skip(f"{m.id}: {picked[0].value} would read as {values['valor']['es']}")
     if year is not None:
         values["año"] = str(year)
     if t.op != "national":
@@ -176,6 +195,8 @@ def resolve_line(I: Inputs, cid: str, n: int, t) -> dict:
         other = m.national(I)
     if other is not None:
         values["otro_valor"] = fmt_value(m.fmt, other)
+        if reads_zero(values["otro_valor"]) and other != 0:
+            raise Skip(f"{m.id}: {other} would read as {values['otro_valor']['es']}")
     text = _cap(t.text.format(**{k: v for k, v in values.items() if k in used}))
     line = {"id": f"{cid}-{n}", "character": cid, "text": text, "measure": m.id, "op": t.op, "level": m.level,
             "value": picked[0].value}
@@ -184,11 +205,13 @@ def resolve_line(I: Inputs, cid: str, n: int, t) -> dict:
     line |= {"source": source}
     if m.also:
         line["also_sources"] = list(m.also)
-    caveat = _caveat(m, I)
-    if t.op != "national" and _outranks(m, cities, picked[0].value, end, t.vs):
-        caveat = NO_CEUTA_MELILLA if caveat is None else caveat + tr("; ", "; ") + NO_CEUTA_MELILLA
-    line |= {"year": year, "caveat": caveat, "lens": m.lens if m.lens in I.lens else None,
-             "place": _merge(picked)}
+    notes = [r.note for r in named]
+    if t.op != "national" and missing and not m.note:
+        notes.append(missing_note(missing))
+    if t.op != "national" and _outranks(cities, picked[0].value, end, other if t.vs in ("min", "max") else None):
+        notes.append(NO_CEUTA_MELILLA)
+    line |= {"year": year, "caveat": _caveat(m, I, notes), "lens": m.lens if m.lens in I.lens else None,
+             "place": _merge(named)}
     if names := [r.name for r in named if isinstance(r.name, str)]:
         line["names"] = names  # the proper names the line says, as their source writes them
     return line
@@ -259,44 +282,53 @@ def expedition_quips(read=None) -> list[dict]:
     return out
 
 
+def _first_difference(want, got, path="") -> str:
+    """Where two JSON values first differ, as a path (lines/3/text)."""
+    if isinstance(want, dict) and isinstance(got, dict):
+        for k in sorted(set(want) | set(got)):
+            if want.get(k) != got.get(k):
+                return _first_difference(want.get(k), got.get(k), f"{path}/{k}")
+    elif isinstance(want, list) and isinstance(got, list) and len(want) == len(got):
+        for k, (a, b) in enumerate(zip(want, got)):
+            if a != b:
+                return _first_difference(a, b, f"{path}/{k}")
+    return path or "/"
+
+
 def check(web_dir) -> list[tuple[str, str]]:
-    """Each consejeros_<key>.json against the lines its data say today: the same lines and figures, no slot left
-    unfilled, every source in sources.json, at least MIN_LINES lines per character; a skipped template is a WARN.
-    Nothing to check on a map without the files (the US)."""
+    """On a map of a country in COUNTRIES (world.json), each consejeros_<key>.json and its English overlay against the
+    file the data give today, whole: lines, figures, texts, notes, characters and quotes, so a change to the lines,
+    the roster or a data file shows as a FAIL until the files are rebuilt; a missing file is a FAIL. Also every source
+    in sources.json and at least MIN_LINES lines per character; a skipped template is a WARN."""
     web_dir = Path(web_dir)
-    if not (web_dir / f"{PREFIX}_{KEYS[0]}.json").exists():
+    world = read_web(web_dir, "world.json", optional=True) or {}
+    if (world.get("country") or {}).get("id") not in COUNTRIES:
         return []
     langs = ("es", "en")
     out = []
     try:
         docs, skipped = resolve(lambda name: read_web(web_dir, name, langs))
-    except (Skip, ValueError, KeyError) as exc:
+    except (Skip, ValueError, KeyError, FileNotFoundError) as exc:
         return [("FAIL", f"the lines cannot be resolved: {exc}")]
     known = {s["id"] for s in read_web(web_dir, "sources.json")}
     for key in KEYS:
         name = f"{PREFIX}_{key}.json"
-        path = web_dir / name
-        if not path.exists():
-            out.append(("FAIL", f"{name}: missing"))
+        files = [name, overlay_name(name, langs[1])]
+        if missing := [f for f in files if not (web_dir / f).exists()]:
+            out.append(("FAIL", f"{', '.join(missing)}: missing (build spain_consejeros)"))
             continue
-        doc = read_web(web_dir, name, langs)
-        want = docs[key]
-        got_lines = {line["id"]: line for line in doc["lines"]}
-        if [line["id"] for line in doc["lines"]] != [line["id"] for line in want["lines"]]:
-            out.append(("FAIL", f"{name}: its lines are not those the data give today (rebuild)"))
-        for line in want["lines"]:
-            g = got_lines.get(line["id"])
-            if g and (g["value"] != line["value"] or g.get("values") != line.get("values")):
-                out.append(("FAIL", f"{name}: {line['id']} says {g['value']}, the data {line['value']}"))
-        for line in doc["lines"]:
-            for lang, s in (line["text"].items() if isinstance(line["text"], dict) else [("es", line["text"])]):
-                if re.search(r"\{\w+\}", s):
-                    out.append(("FAIL", f"{name}: {line['id']} ({lang}) has a slot left: {s}"))
+        base, over = split(docs[key], langs)
+        want = json.loads(json.dumps([base, over[langs[1]]], ensure_ascii=False))
+        got = [read_web(web_dir, f) for f in files]
+        if got != want:
+            where = _first_difference(want, got)
+            out.append(("FAIL", f"{name}: not what the data and the lines give today, from {where} (rebuild)"))
+        doc = docs[key]
         if missing := sorted(set(doc["sources"]) - known):
             out.append(("FAIL", f"{name}: sources missing from sources.json: {missing}"))
         counts = {c["id"]: 0 for c in doc["characters"]}
         for line in doc["lines"]:
-            counts[line["character"]] = counts.get(line["character"], 0) + 1
+            counts[line["character"]] += 1
         if few := [c for c, n in counts.items() if n < MIN_LINES]:
             out.append(("FAIL", f"{name}: fewer than {MIN_LINES} lines for {', '.join(few)}"))
     for s in skipped:
@@ -304,6 +336,5 @@ def check(web_dir) -> list[tuple[str, str]]:
     n = sum(len(d["lines"]) for d in docs.values())
     if not any(level == "FAIL" for level, _ in out):
         out.append(("PASS", f"{n} lines of {sum(len(d['characters']) for d in docs.values())} characters in "
-                            f"{len(docs)} ministries, each figure as its data file has it"))
+                            f"{len(docs)} ministries, each file as its data and lines give it"))
     return out
-

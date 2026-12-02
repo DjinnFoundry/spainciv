@@ -439,6 +439,10 @@ def data_files() -> list:
     return sorted(p for p in DATA.glob("*.json") if "." not in p.stem)
 
 
+CONSEJEROS_NAMES = re.compile(r"Santa Cruz de Iguña|Puerto de Vega|Caldas de Besaya|Los Corrales de Buelna|Cava de San Miguel|"
+                              r"Mayor Fernández de Cámara|Manuel Agustín de Heredia")
+
+
 class EnglishDataTest(unittest.TestCase):
     """Spain's data files in English: each file with its English overlay (pipeline/core/lang.py), as the map shows them
     when English is picked. A plain string stays the same in both languages, so it must be a proper name, a code or a
@@ -501,10 +505,10 @@ class EnglishDataTest(unittest.TestCase):
         ("tren_historia.json", ".corrections[].name"),  # our label of a corrected section: place names ("Sanabria-A Gudiña")
         # battles and wars as Wikidata labels them, and the municipality a battle is in (SIANE's name)
         ("batallas.json", ".battles[].name"), ("batallas.json", ".conflicts[].name"), ("batallas.json", ".battles[].place"),
-        # the advisors' voices: a character's name, a quote's original text and its work as they are written, and the
-        # proper names a line says (a port authority, a training range, a university, as their source writes them)
-        *((f, k) for f in CONSEJEROS for k in (".characters[].name", ".characters[].quote.original",
-                                               ".characters[].quote.work", ".lines[].names[]")),
+        # the advisors' voices: a character's name and a quote's original text as they are written, and the proper
+        # names a line says (a port authority, a training range, a university, as their source writes them); a quote's
+        # work has its English (a title between “”, an established English title, or our label translated)
+        *((f, k) for f in CONSEJEROS for k in (".characters[].name", ".characters[].quote.original", ".lines[].names[]")),
     }
     # (file, path) → the parts of its strings that are names: an urban area's AUDES name before "urban area"; in a
     # resource's detail, the plant it names ("including … (") and the company and municipality of a mine.
@@ -524,6 +528,9 @@ class EnglishDataTest(unittest.TestCase):
            for f in ("cultivos_comarcas.json", "regadio_comarcas.json")},
         **{(f, ".names[]"): [re.compile(r"^.+?(?= agricultural comarca)")]
            for f in ("ganaderia_comarcas.json", "ganado_principal_comarcas.json")},
+        # the advisors' voices: the villages, the street and the people a tagline, a fit, a work or a line names
+        **{(f, k): [CONSEJEROS_NAMES] for f in CONSEJEROS
+           for k in (".characters[].tagline", ".characters[].fit", ".characters[].quote.work", ".lines[].text")},
     }
     # Files whose own names are taken out before the kept terms: a line of the advisors' voices names a National Park
     # whole ("Parque Nacional de la Sierra de Guadarrama"), and the kept "Sierra de Guadarrama" would leave half of it.

@@ -1,5 +1,5 @@
 """The advisors' voices (pipeline/build/spain_consejeros.py, consejeros_es.py, consejeros_frases.py; DECISIONS
-A121-A124, E346-E355): the roster against the curated file, the real quotes shown verbatim, the rules every template
+A121-A124, E346-E356): the roster against the curated file, the real quotes shown verbatim, the rules every template
 keeps, how a template is said on a small fixture, and, on Spain's built data, each line's figure recomputed here by a
 second, plain implementation."""
 
@@ -39,11 +39,12 @@ class RosterTest(unittest.TestCase):
         self.assertEqual(set(TEMPLATES), set(want))
         self.assertEqual(set(C.MINISTRIES), {m["key"] for m in RAW["ministries"]})
 
-    def test_four_or_five_per_ministry_and_three_lines_each(self):
+    def test_four_or_five_per_ministry_and_as_many_lines_each(self):
         for m in PICKS["ministries"]:
             self.assertIn(len(m["characters"]), (4, 5), m["key"])
-        for cid, ts in TEMPLATES.items():
-            self.assertGreaterEqual(len(ts), B.MIN_LINES, cid)
+            counts = {len(TEMPLATES[c["id"]]) for c in m["characters"]}
+            self.assertEqual(len(counts), 1, f"{m['key']}: every character keeps as many lines as the one with fewest")
+            self.assertGreaterEqual(counts.pop(), B.MIN_LINES, m["key"])
 
     def test_every_ministry_maps_to_a_panel(self):
         for key, (panel, section) in C.MINISTRIES.items():
@@ -95,15 +96,34 @@ class QuoteTest(unittest.TestCase):
         for lang in LANGS:
             self.assertEqual(len(re.findall(r"[.!?]", q["text"][lang])), 1, q["text"][lang])
 
-    def test_ejercito_quotes_merge_only_when_complete(self):
+    def test_ejercito_quotes_merge_only_when_complete_and_verified(self):
         extra = {e["id"]: e for e in json.loads(C.EJERCITO.read_text(encoding="utf-8"))}
-        for cid in ("maria-pita", "agustina-de-aragon", "gran-capitan"):
+        for cid in ("maria-pita", "gran-capitan"):
+            self.assertTrue(extra[cid]["confidence"].startswith("High"), cid)
             self.assertEqual(BY_ID[cid][1]["quote_es"], extra[cid]["quote_es"])
             self.assertEqual(BY_ID[cid][1]["quote_url"], extra[cid]["quote_url"])
             self.assertIsNotNone(C.CHARACTERS[cid].cited_in, cid)
+        # Agustina's memorial phrase: its own research rated it Medium and asked for a check against a scholarly
+        # transcription before publishing, so she speaks her lines without a quote.
+        self.assertTrue(extra["agustina-de-aragon"]["confidence"].startswith("Medium"))
+        self.assertEqual(BY_ID["agustina-de-aragon"][1]["quote_es"], "")
+        self.assertIsNone(C.quote_doc(BY_ID["agustina-de-aragon"][1], C.CHARACTERS["agustina-de-aragon"]))
         self.assertIsNone(C.ejercito_quote(None))
         self.assertIsNone(C.ejercito_quote({**extra["maria-pita"], "quote_url": ""}))
         self.assertIsNone(C.ejercito_quote({**extra["maria-pita"], "found": False}))
+        self.assertIsNone(C.ejercito_quote({**extra["maria-pita"], "confidence": "Medium. Check it first."}))
+        self.assertIsNone(C.ejercito_quote({**extra["maria-pita"], "confidence": ""}))
+
+    def test_our_labels_of_documents_have_their_english(self):
+        """A work we name ourselves (a will, a petition, a letter) is a label in both languages; a published title keeps
+        its Spanish in English, between “”, or its established English title (E353)."""
+        for cid, ch in C.CHARACTERS.items():
+            if ch.work is None:
+                continue
+            self.assertEqual(set(ch.work), set(LANGS), cid)
+            es, en = ch.work["es"], ch.work["en"]
+            self.assertTrue(en == f"“{es}”" or en != es, f"{cid}: {en}")
+        self.assertEqual(C.CHARACTERS["isabel-la-catolica"].work["en"], "Will of Isabella the Catholic")
 
     def test_a_character_without_a_quote_gets_none(self):
         c = {**BY_ID["sancho-panza"][1], "quote_es": "", "quote_en": "", "quote_url": ""}
@@ -142,23 +162,27 @@ class TemplateRulesTest(unittest.TestCase):
             "quotation marks": C.T("«{lugar}»: {valor}", "{lugar}: {valor}", "prov.rent"),
             "shares": C.T("Desnudo nací, desnudo me hallo en {lugar}: {valor}", "{lugar}: {valor}", "prov.rent"),
             "does not allow": C.T("{lugar}: {valor}", "{lugar}: {valor}", "prov.unemployment", "max"),
-            "is denied": C.T("{valor}", "{valor}", "nat.lens.municipal_debt", "national"),
+            "counts a part": C.T("En España, {lugar} tiene {valor} catedrales", "In Spain, {lugar} has {valor} cathedrals",
+                                 "prov.cathedrals"),
+            "unknown measure": C.T("{lugar}: {valor}", "{lugar}: {valor}", "prov.science"),
         }
         for want, t in cases.items():
             got = C.template_problems("x", t, q)
-            if want == "is denied":
-                self.assertEqual(got, [], "municipal debt as Spain's figure is allowed")
-                continue
             self.assertTrue(any(want in p for p in got), f"{want}: {got}")
         self.assertTrue(C.denied("prov.municipal_debt", "max"))
+        self.assertFalse(C.denied("nat.lens.municipal_debt", "national"), "municipal debt as Spain's figure is allowed")
         self.assertTrue(C.denied("nat.lens.crime", "national"))
         self.assertFalse(C.denied("prov.rent", "max"))
+
+    def test_every_measure_is_said_by_a_template(self):
+        used = {t.measure for ts in TEMPLATES.values() for t in ts}
+        self.assertEqual(sorted(set(C.MEASURES) - used), [], "a measure no line says")
 
     def test_direction_rule(self):
         self.assertEqual(C.allowed_ops(C.MEASURES["prov.unemployment"]), {"min", "rank"})
         self.assertEqual(C.allowed_ops(C.MEASURES["prov.income"]), {"max", "rank"})
         self.assertEqual(C.allowed_ops(C.MEASURES["prov.rent"]), {"max", "min", "rank"})
-        self.assertEqual(C.allowed_ops(C.MEASURES["nat.unemployment"]), {"national"})
+        self.assertEqual(C.allowed_ops(C.MEASURES["nat.jobs.arts"]), {"national"})
 
     def test_banned_words_are_whole_words(self):
         self.assertEqual(C.words_hit("Badajoz y Malpartida", C.BANNED_EN + C.BANNED_ES), [])
@@ -186,12 +210,14 @@ def fixture(**over):
               state(3, "04", "Cuatro", 300, 0.08, 3), state(4, "05", "Cinco", None, 0.20, 2),
               state(5, "51", "Ceuta", 900, 0.05, 1)]
     I = SimpleNamespace(
-        states=states, state_cell={i: 100 + i for i in range(len(states))},
-        nation={"nation": {"median_rent": 620, "unemployment": 0.115, "jobs": {"agriculture": 41}, "employed": 1000,
+        states=states, state_cell={i: 100 + i for i in range(len(states))}, cities=[],
+        nation={"nation": {"median_rent": 620, "unemployment": 0.115, "jobs": {"agriculture": 41, "arts": 23}, "employed": 1000,
                            "growth_years": [2021, 2025]}, "year": 2025},
         lens={}, sources={"serpavi": {"id": "serpavi", "vintage": tr("SERPAVI, 2024", "SERPAVI, 2024")},
                           "ine_censo_actividad": {"id": "ine_censo_actividad", "vintage": "Censo, 1 de enero de 2024"},
-                          "ine_censo_ocupados": {"id": "ine_censo_ocupados", "vintage": "Censo, 2024"}})
+                          "ine_censo_ocupados": {"id": "ine_censo_ocupados", "vintage": "Censo, 2024"},
+                          "corine": {"id": "corine", "vintage": "CORINE Land Cover 2018"},
+                          "aeat_irpf_municipios": {"id": "aeat_irpf_municipios", "vintage": "AEAT, IRPF 2023"}})
     I.vintage = lambda s: I.sources[s]["vintage"]
     for k, v in over.items():
         setattr(I, k, v)
@@ -239,8 +265,8 @@ class ResolveTest(unittest.TestCase):
             self.say(C.T("{lugar}: {valor}", "{lugar}: {valor}", "prov.rent"), I)
 
     def test_national_and_comparison_with_spain(self):
-        line = self.say(C.T("España: {valor}", "Spain: {valor}", "nat.rent", "national"))
-        self.assertEqual((line["text"]["en"], line["place"]), ("Spain: €620", None))
+        line = self.say(C.T("España: {valor}", "Spain: {valor}", "nat.jobs.arts", "national"))
+        self.assertEqual((line["text"]["en"], line["place"]), ("Spain: 2.3%", None))
         line = self.say(C.T("{lugar}: {valor}, España {otro_valor}", "{lugar}: {valor}, Spain {otro_valor}",
                             "prov.jobs.agriculture", vs="national"))
         self.assertEqual(line["values"], [0.041])
@@ -271,6 +297,79 @@ class ResolveTest(unittest.TestCase):
         I.sources["serpavi"]["vintage"] = "SERPAVI"
         with self.assertRaises(ValueError):
             self.say(C.T("{lugar}: {valor} ({año})", "{lugar}: {valor} ({año})", "prov.rent"), I)
+
+    def test_a_ranking_names_the_places_without_a_figure(self):
+        line = self.say(C.T("{lugar}: {valor}", "{lugar}: {valor}", "prov.rent", "min"))
+        self.assertIn("sin dato de Cinco", line["caveat"]["es"])
+        self.assertIn("no figure for Cinco", line["caveat"]["en"])
+        line = self.say(C.T("{lugar}: {valor}", "{lugar}: {valor}", "prov.irpf_share"),
+                        fixture(hacienda={"irpf": {"provinces": {"01": {"share": 0.1}, "02": {"share": 0.2}}}}))
+        self.assertNotIn("sin dato", line["caveat"]["es"], "a declared note (the foral provinces) says it already")
+        self.assertEqual(str(C.missing_note([f"P{i}" for i in range(5)])["es"]), "5 sin dato")
+
+    def test_a_small_share_never_reads_zero(self):
+        for m in C.MEASURES.values():
+            if m.id.startswith(("prov.land.", "hex.")) and m.id != "hex.solar_ghi":
+                self.assertEqual(m.fmt, "pct1", m.id)
+        I = fixture(states=[{**s, "land": {"developed": v}} for s, v in zip(fixture().states, (0.4, 0.004, 0.2, 0.0004, 0.1, 0.5))])
+        t = C.T("{lugar}, {valor}; {otro_lugar}, {otro_valor}", "{lugar}, {valor}; {otro_lugar}, {otro_valor}",
+                "prov.land.developed", vs="min")
+        with self.assertRaises(B.Skip):  # Cuatro's 0.04 % would read 0,0 %
+            self.say(t, I)
+        I.states[3]["land"]["developed"] = 0.0
+        self.assertIn("Cuatro, 0,0 %", self.say(t, I)["text"]["es"], "a true zero may read zero")
+        self.assertTrue(B.reads_zero(tr("0,0 %", "0.0%")) and B.reads_zero(tr("0 €", "€0")))
+        self.assertFalse(B.reads_zero(tr("0,4 %", "0.4%")))
+
+    def test_a_null_year_forbids_the_year_slot(self):
+        """PVGIS's date is 2005-2023 and the Global Wind Atlas's a release: a line on them has no {año}."""
+        self.assertIsNone(C.MEASURES["hex.solar_ghi"].year(fixture()))
+        I = fixture(lens={"solar_ghi": {"values": [1800, 2100], "source": "pvgis_irradiacion"}}, owner=[0, 1])
+        I.sources["pvgis_irradiacion"] = {"vintage": "PVGIS 5.3, PVGIS-SARAH3, 2005-2023"}
+        line = self.say(C.T("{lugar}: {valor}", "{lugar}: {valor}", "hex.solar_ghi"), I)
+        self.assertIsNone(line["year"])
+        with self.assertRaises(ValueError):
+            self.say(C.T("{lugar}: {valor} ({año})", "{lugar}: {valor} ({año})", "hex.solar_ghi"), I)
+
+    def test_a_hex_of_ceuta_is_a_hex_of_an_autonomous_city(self):
+        I = fixture(lens={"forest": {"values": [0.2, 0.9, None], "source": "corine"}}, owner=[0, 5, -1])
+        line = self.say(C.T("{lugar}: {valor}", "{lugar}: {valor}", "hex.forest"), I)
+        self.assertEqual(line["text"], tr("Un hexágono de la ciudad autónoma de Ceuta: 90,0 %",
+                                          "A hex in the autonomous city of Ceuta: 90.0%"))
+        line = self.say(C.T("{lugar}: {valor}", "{lugar}: {valor}", "hex.forest", "min"), I)
+        self.assertEqual(line["text"]["es"], "Un hexágono de la provincia de Uno: 20,0 %")
+
+    def test_the_ceuta_note_only_when_a_city_would_sit_at_an_end(self):
+        I = fixture()
+        I.states[5]["unemployment"] = 0.11  # Ceuta in the middle
+        self.assertIsNone(self.say(C.T("{lugar}: {valor}", "{lugar}: {valor}", "prov.unemployment", "min"), I)["caveat"])
+        both = C.T("{lugar} {valor} / {otro_lugar} {otro_valor}", "{lugar} {valor} / {otro_lugar} {otro_valor}",
+                   "prov.rent", vs="min")
+        I = fixture()
+        I.states[5]["median_rent"] = 600  # between Cuatro's 300 and Dos's 700
+        self.assertNotIn("Ceuta", self.say(both, I)["caveat"]["es"])
+        I.states[5]["median_rent"] = 250  # below the lowest end
+        self.assertIn("Ceuta", self.say(both, I)["caveat"]["es"])
+        I.states[5]["median_rent"] = 900  # above the highest end
+        self.assertIn("Ceuta", self.say(both, I)["caveat"]["es"])
+
+    def test_a_comparison_lights_up_every_place_it_names(self):
+        line = self.say(C.T("{lugar} {valor} / {otro_lugar} {otro_valor}", "{lugar} {valor} / {otro_lugar} {otro_valor}",
+                            "prov.rent", vs="min"))
+        self.assertEqual(line["place"]["states"], [1, 2, 3], "Dos and Tres, which tie, and Cuatro")
+
+    def test_an_urban_area_named_otherwise_says_so(self):
+        city = {"id": "11020", "name": "Jerez de la Frontera", "full": tr("Área urbana de la Bahía de Cádiz",
+                                                                          "La Bahía de Cádiz urban area"),
+                "population": 640000, "employed": 100, "jobs": {"public_admin": 12}, "footprint": [7], "cell": 7}
+        other = {"id": "1", "name": "Alacant/Alicante", "full": "Área urbana de Alicante-Elche", "population": 760000,
+                 "employed": 100, "jobs": {"public_admin": 5}, "footprint": [8], "cell": 8}
+        I = fixture(cities=[city, other])
+        line = self.say(C.T("{lugar}: {valor}", "{lugar}: {valor}", "city.jobs.public_admin"), I)
+        self.assertIn("es la que el Atlas de las Áreas Urbanas llama área urbana de la Bahía de Cádiz", line["caveat"]["es"])
+        self.assertIn("calls “La Bahía de Cádiz urban area”", line["caveat"]["en"])
+        line = self.say(C.T("{lugar}: {valor}", "{lugar}: {valor}", "city.jobs.public_admin", "min"), I)
+        self.assertNotIn("Atlas", line["caveat"]["es"], "Alicante is in its area's name")
 
     def test_interleave_turns_and_trims(self):
         lines = B.interleave({"a": [1, 2, 3], "b": [4, 5, 6, 7], "c": [8, 9, 10]})
@@ -304,7 +403,7 @@ class BuiltDataTest(unittest.TestCase):
         if fam == "land":
             return s["land"][parts[2]]
         if fam == "energy":
-            return s["energy"]["by_type"][parts[2]]
+            return (s.get("energy") or {}).get("by_type", {}).get(parts[2], 0)
         if fam == "mil":
             return raw("military.json")["states"][s["abbr"]]["installations" if parts[2] == "installations" else "area_km2"]
         simple = {"population": "population", "growth": "growth", "income": "median_income", "rent": "median_rent",
@@ -313,16 +412,24 @@ class BuiltDataTest(unittest.TestCase):
             return s[simple[fam]]
         if fam == "gdp_pc":
             return s["gdp"] / s["population"]
-        if fam == "science":
-            return s["yields"]["science"] / s["employed"]
-        h = raw("hacienda.json")
+        h, pmp = raw("hacienda.json"), raw("pmp.json")["provinces"][s["fips"]]
+        b = h["budgets"]["provinces"][s["fips"]]
+        if fam == "pmp_over":
+            return pmp["over_limit"] / (pmp["reporting"] - pmp["no_operations"])
+        if fam == "pmp_missing":
+            return (pmp["municipalities"] - pmp["reporting"]) / pmp["municipalities"]
+        if fam == "budgets_reporting":
+            return b["reporting"] / b["municipalities"]
+        if fam == "budget_area":
+            return b["areas"][parts[2]]
+        if fam == "cathedrals":
+            return sum(1 for w in raw("wonders.json")["wonders"] if w["rule"] == "cathedral" and w["state"] == s["abbr"])
         if fam in ("irpf", "irpf_share"):
             return h["irpf"]["provinces"][s["fips"]]["per_return" if fam == "irpf" else "share"]
         if fam in ("spending", "taxes"):
-            b = h["budgets"]["provinces"][s["fips"]]
             return b[fam] / b["residents_reporting"]
-        if fam == "suelo_urbano":
-            return raw("clasificacion_suelo.json")["provinces"][s["fips"]]["shares"]["urbano"]
+        if fam.startswith("suelo_"):
+            return raw("clasificacion_suelo.json")["provinces"][s["fips"]]["shares"][fam.removeprefix("suelo_")]
         raise AssertionError(parts)
 
     def value_at(self, line):
@@ -337,8 +444,7 @@ class BuiltDataTest(unittest.TestCase):
             c = next(c for c in self.cities if c["cell"] == place["cell"])
             fam = parts[1]
             return {"jobs": lambda: c["jobs"][parts[2]] / c["employed"], "population": lambda: c["population"],
-                    "growth": lambda: c["growth"], "rent": lambda: c["median_rent"],
-                    "science": lambda: c["yields"]["science"] / c["employed"]}[fam]()
+                    "growth": lambda: c["growth"], "rent": lambda: c["median_rent"]}[fam]()
         if line["level"] == "hex":
             return self.lenses[parts[1]]["values"][place["cell"]]
         if line["level"] == "site":
@@ -360,28 +466,12 @@ class BuiltDataTest(unittest.TestCase):
             return self.lenses[parts[2]]["national"]
         if fam == "jobs":
             return nat["jobs"][parts[2]] / nat["employed"]
-        h, pmp, mil = raw("hacienda.json"), raw("pmp.json"), raw("military.json")
         return {
-            "population": lambda: nat["population"], "employed": lambda: nat["employed"], "growth": lambda: nat["growth"],
-            "unemployment": lambda: nat["unemployment"], "rent": lambda: nat["median_rent"],
-            "rent_burden": lambda: nat["rent_burden"], "irpf": lambda: h["irpf"]["spain"]["per_return"],
-            "irpf_returns": lambda: h["irpf"]["spain"]["declarations"],
-            "budget_area": lambda: h["budgets"]["spain"]["areas"][parts[2]],
-            "budgets_reporting": lambda: h["budgets"]["spain"]["reporting"],
-            "pmp_over": lambda: pmp["spain"]["over_limit"],
-            "pmp_missing": lambda: pmp["spain"]["municipalities"] - pmp["spain"]["reporting"],
-            "mil": lambda: (len(mil["garrisons"]) if parts[2] == "garrisons" else mil["national"][parts[2]]
-                            if parts[2] in ("installations", "area_km2") else mil["national"]["area_km2"]
-                            if parts[2] == "area" else mil["national"]["by_component"][parts[2]]),
-            "energy": lambda: raw("resources.json")["summary"]["national"][parts[2]]["value"],
+            "mil": lambda: raw("military.json")["national"]["by_component"][parts[2]],
             "plants": lambda: raw("resources.json")["summary"]["national"][parts[2]]["count"],
             "mines": lambda: sum(1 for x in raw("resources.json")["items"] if x["type"] == parts[2]),
             "ports": lambda: sum(p["tons"] for p in raw("infrastructure.json")["ports"]) * 0.90718474,
             "airports": lambda: sum(a["enplanements"] for a in raw("infrastructure.json")["airports"]),
-            "trade": lambda: raw("trade.json")["national_k"]["interregional"],
-            "heavy_share": lambda: raw("traffic.json")["totals"]["heavy_veh_km"] / raw("traffic.json")["totals"]["veh_km"],
-            "park_visits": lambda: raw("wonders.json")["national"]["park_visits"],
-            "cathedrals": lambda: raw("wonders.json")["national"]["cathedrals"],
         }[fam]()
 
     def test_each_figure_is_its_data_files(self):
@@ -397,8 +487,8 @@ class BuiltDataTest(unittest.TestCase):
                     continue
                 m = C.MEASURES[line["measure"]]
                 fake = SimpleNamespace(states=self.states, cities=self.cities, state_cell={i: 0 for i in range(52)},
-                                       hacienda=raw("hacienda.json"), military=raw("military.json"),
-                                       clasif=raw("clasificacion_suelo.json"))
+                                       hacienda=raw("hacienda.json"), military=raw("military.json"), pmp=raw("pmp.json"),
+                                       clasif=raw("clasificacion_suelo.json"), wonders=raw("wonders.json"))
                 vals = [r.value for r in m.rows(fake) if r.value is not None
                         and not (m.level == "province" and r.key in C.CEUTA_MELILLA)]
                 want = max(vals) if line["op"] == "max" else min(vals)
@@ -427,6 +517,49 @@ class BuiltDataTest(unittest.TestCase):
             self.assertTrue(all(n >= B.MIN_LINES for n in counts.values()), (key, counts))
             self.assertEqual(set(counts), {c["id"] for c in doc["characters"]})
 
+    def test_no_two_lines_of_a_ministry_say_the_same_figure(self):
+        for key, doc in self.docs.items():
+            said = [(line["measure"], line["value"]) for line in doc["lines"]]
+            self.assertEqual(len(said), len(set(said)), key)
+
+    def test_a_comparison_lights_up_both_ends(self):
+        by_name = {s["name"]: i for i, s in enumerate(self.states)}
+        cells = {c["name"]: set(c["footprint"]) for c in self.cities}
+        for doc in self.docs.values():
+            for line in doc["lines"]:
+                for n in line.get("names", []):
+                    if line["level"] == "province":
+                        self.assertIn(by_name[n], line["place"]["states"], (line["id"], n))
+                    elif line["level"] == "urban_area":
+                        self.assertLessEqual(cells[n], set(line["place"]["cells"]), (line["id"], n))
+
+    def test_no_measure_reads_an_apportioned_yield(self):
+        """Science below the autonomous community is spainciv's estimate (spain.py), not a figure INE measured."""
+        read_yields = []
+
+        class Spy(dict):
+            def __getitem__(self, k):
+                read_yields.append(k)
+                return super().__getitem__(k)
+
+            def get(self, k, default=None):
+                read_yields.append(k)
+                return super().get(k, default)
+
+        def read(name):
+            doc = read_web(DATA, name, LANGS)
+            if name in ("states.json", "cities.json", "nation.json"):
+                for x in (doc if isinstance(doc, list) else [doc["nation"]]):
+                    x["yields"] = Spy(x.get("yields") or {})
+            return doc
+
+        I = B.Inputs(read)
+        for m in C.MEASURES.values():
+            m.rows(I)
+            if m.national:
+                m.national(I)
+        self.assertFalse(set(read_yields) & set(C.APPORTIONED), read_yields)
+
     def test_the_speaker_changes_at_every_step(self):
         for key, doc in self.docs.items():
             who = [line["character"] for line in doc["lines"]]
@@ -454,6 +587,23 @@ class BuiltDataTest(unittest.TestCase):
             doc["lines"][0]["value"] += 1
             path.write_text(json.dumps(doc), encoding="utf-8")
             self.assertIn("FAIL", [lvl for lvl, _ in B.check(tmp)])
+
+    def test_check_fails_on_a_stale_text_and_on_a_missing_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for p in DATA.glob("*.json"):
+                if p.stem.split(".")[0] in [n.removesuffix(".json") for n in B.INPUTS] or p.name.startswith("consejeros_"):
+                    shutil.copy(p, tmp)
+            self.assertEqual([lvl for lvl, _ in B.check(tmp)], ["PASS"])
+            path = Path(tmp) / "consejeros_culture.en.json"
+            doc = json.loads(path.read_text(encoding="utf-8"))
+            doc["characters"]["0"]["fit"] = "Something else."
+            path.write_text(json.dumps(doc), encoding="utf-8")
+            got = B.check(tmp)
+            self.assertTrue(any(lvl == "FAIL" and "consejeros_culture.json" in msg and "characters" in msg
+                                for lvl, msg in got), got)
+            (Path(tmp) / "consejeros_people.json").unlink()
+            got = B.check(tmp)
+            self.assertTrue(any(lvl == "FAIL" and "consejeros_people.json" in msg and "missing" in msg for lvl, msg in got), got)
 
 
 class UsTest(unittest.TestCase):

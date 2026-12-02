@@ -1,14 +1,15 @@
-"""The advisors' voices (DECISIONS A121-A124, E346-E355, F141-F142): who speaks for each ministry, what each one may
+"""The advisors' voices (DECISIONS A121-A124, E346-E356, F141-F142): who speaks for each ministry, what each one may
 count, and the lines each one says. A helper without build(); pipeline/build/spain_consejeros.py reads it.
 
 - `pipeline/sources/es/data/consejeros_citas.json` is the curated roster: for each of the 11 ministries its characters,
   the `fit` sentence, and the real quote with its work, link and translator. It is the one source of truth for those
   texts; this module adds only what the roster does not hold (initials, the English of `fit`, the locator in both
-  languages, who translated what). `consejeros_citas_ejercito.json` fills the three Ejército quotes the roster left
-  empty, each with its verbatim text, document and link (`ejercito_quote`).
-- `MEASURES`: every number a line may carry, each read from a web data file the Spain build already writes, with its
-  source in sources.json, its level (Spain, a province, an urban area, a site, a hex, a road route), its direction and
-  the notes the line must show.
+  languages, who translated what). `consejeros_citas_ejercito.json` fills the Ejército quotes the roster left empty,
+  each with its verbatim text, document, link and a verified confidence (`ejercito_quote`).
+- `MEASURES`: every number a line says, and only those (tests/test_consejeros.py checks that each is used), each read
+  from a web data file the Spain build already writes, with its source in sources.json, its level (Spain, a province,
+  an urban area, a site, a hex, a road route), its direction and the notes the line must show; none reads a yield that
+  spain.py shares out below the level its source publishes (`APPORTIONED`).
 - `Template`: a line in a character's voice, bound to one measure and one operation; the lines themselves are in
   consejeros_frases.py.
 - The rules a template must keep: `BANNED_ES`/`BANNED_EN` (words that judge a place), `POLITICS`, `DENY` (measures a
@@ -19,7 +20,8 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass, field
+import unicodedata
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, NamedTuple
 
@@ -42,7 +44,7 @@ PANELS = ("energy", "economy", "people", "prosperity", "knowledge", "land", "mil
 
 
 def load_picks() -> dict:
-    """The curated roster, with the three Ejército quotes merged in where the roster has none (`ejercito_quote`)."""
+    """The curated roster, with the Ejército quotes merged in where the roster has none (`ejercito_quote`)."""
     picks = json.loads(PICKS.read_text(encoding="utf-8"))
     extra = {e["id"]: e for e in json.loads(EJERCITO.read_text(encoding="utf-8"))} if EJERCITO.exists() else {}
     for m in picks["ministries"]:
@@ -55,8 +57,11 @@ def load_picks() -> dict:
 
 def ejercito_quote(e: dict | None) -> dict | None:
     """An entry of consejeros_citas_ejercito.json as the roster's quote fields, only when it has a verbatim text, its
-    English, a document and a link (each link was opened when the entry was added: DECISIONS A124)."""
+    English, a document, a link (each link was opened when the entry was added) and a confidence that starts with
+    "High": an entry its own research left at a lower confidence waits until someone checks it (DECISIONS A124)."""
     if not e or not e.get("found") or not all(e.get(k) for k in ("quote_es", "quote_en", "quote_source", "quote_url")):
+        return None
+    if not str(e.get("confidence", "")).startswith("High"):
         return None
     return {"quote_es": e["quote_es"], "quote_en": e["quote_en"], "quote_en_note": "traducción propia",
             "quote_source": e["quote_source"], "quote_url": e["quote_url"]}
@@ -65,12 +70,18 @@ def ejercito_quote(e: dict | None) -> dict | None:
 # --- characters -----------------------------------------------------------------------------------------------------
 
 
+def W(title: str, en: str | None = None) -> Text:
+    """A work's title: as it is written in Spanish, and in English its established English title or the same title
+    between “” (E353)."""
+    return tr(title, en or f"“{title}”")
+
+
 @dataclass(frozen=True)
 class Character:
     initials: str
     tagline: Text  # the work or the era, under the name
     fit_en: str  # the English of the roster's `fit`
-    work: str = ""  # the quote's work or document, as its title is written
+    work: Text | None = None  # the quote's work or document: its title (W), or our label of a document in both languages
     locator: Text | None = None  # where in the work
     translator: tuple[str, int] | None = None  # the published English translation, when there is one
     cited_in: Text | None = None  # where a quote read second-hand was read (F142)
@@ -83,20 +94,20 @@ CHARACTERS: dict[str, Character] = {
     "sancho-panza": Character(
         "SP", tr("Don Quijote, segunda parte (1615)", "Don Quixote, Part II (1615)"),
         "He governed the isle of Barataria for ten days and left it without a penny.",
-        "Don Quijote de la Mancha", tr("segunda parte (1615), cap. LIII", "Part II (1615), ch. 53"),
+        W("Don Quijote de la Mancha", "Don Quixote"), tr("segunda parte (1615), cap. LIII", "Part II (1615), ch. 53"),
         ("John Ormsby", 1885)),
     "lazarillo-de-tormes": Character(
         "LT", tr("La vida de Lazarillo de Tormes (1554)", "“Lazarillo de Tormes” (1554)"),
         "He served nine masters and ended up with a royal post as town crier of wines in Toledo.",
-        "La vida de Lazarillo de Tormes", tr("tratado séptimo", "seventh chapter")),
+        W("La vida de Lazarillo de Tormes"), tr("tratado séptimo", "seventh chapter")),
     "fortunata": Character(
         "F", tr("Benito Pérez Galdós, Fortunata y Jacinta (1887)", "Benito Pérez Galdós, “Fortunata y Jacinta” (1887)"),
-        "Daughter of a family selling eggs and poultry next to the Plaza Mayor in Madrid.",
-        "Fortunata y Jacinta", tr("parte primera, cap. III, sección IV", "part one, ch. 3, section 4")),
+        "Daughter of a family selling eggs and poultry on the Cava de San Miguel, in Madrid.",
+        W("Fortunata y Jacinta"), tr("parte primera, cap. III, sección IV", "part one, ch. 3, section 4")),
     "martin-de-azpilcueta": Character(
         "MA", tr("Navarra (Barásoain), 1492-1586; Escuela de Salamanca", "Navarre (Barásoain), 1492-1586; School of Salamanca"),
         "In 1556 he explained that prices and wages depend on how much money circulates in each land.",
-        "Comentario resolutorio de cambios", tr("Salamanca, 1556, cap. XII, n. 51", "Salamanca, 1556, ch. 12, no. 51"),
+        W("Comentario resolutorio de cambios"), tr("Salamanca, 1556, cap. XII, n. 51", "Salamanca, 1556, ch. 12, no. 51"),
         cited_in=tr("leída en J. L. Paradinas, El pensamiento económico de la Escuela de Salamanca (Fundación Orotava), "
                     "con la ortografía modernizada",
                     "read in J. L. Paradinas, “El pensamiento económico de la Escuela de Salamanca” (Fundación Orotava), "
@@ -105,22 +116,22 @@ CHARACTERS: dict[str, Character] = {
     "don-quijote": Character(
         "DQ", tr("Don Quijote, primera parte (1605)", "Don Quixote, Part I (1605)"),
         "He took the windmills of the Montiel plain, in La Mancha, for giants.",
-        "Don Quijote de la Mancha", tr("primera parte (1605), cap. VIII", "Part I (1605), ch. 8"), ("John Ormsby", 1885)),
+        W("Don Quijote de la Mancha", "Don Quixote"), tr("primera parte (1605), cap. VIII", "Part I (1605), ch. 8"), ("John Ormsby", 1885)),
     "narcis-monturiol": Character(
         "NM", tr("Figueres (Girona), 1819-1885; Ictíneo I y II", "Figueres (Girona), 1819-1885; Ictíneo I and II"),
         "He built the Ictíneo II, a submarine with an engine that ran without air.",
-        "Ensayo sobre el arte de navegar por debajo del agua",
+        W("Ensayo sobre el arte de navegar por debajo del agua"),
         tr("Barcelona, 1891, cap. III, «Idea general del Ictíneo», pp. 52-53",
            "Barcelona, 1891, ch. 3, “Idea general del Ictíneo”, pp. 52-53")),
     "jose-de-espronceda": Character(
         "JE", tr("Almendralejo (Badajoz), 1808-1842; «Al sol. Himno»", "Almendralejo (Badajoz), 1808-1842; “Al sol. Himno”"),
         "He wrote a hymn to the sun, the source of the solar power of the Extremadura plains.",
-        "Al sol. Himno", tr("versos 1-2", "lines 1-2")),
+        W("Al sol. Himno"), tr("versos 1-2", "lines 1-2")),
     "fausto-elhuyar": Character(
         "FE", tr("Logroño, 1755-1833; Seminario de Bergara; minas de Nueva España",
                  "Logroño, 1755-1833; Bergara Seminary; mines of New Spain"),
         "He isolated tungsten in Bergara in 1783 and ran the mines of New Spain.",
-        "Análisis químico del volfram",
+        W("Análisis químico del volfram"),
         tr("con Juan José de Elhuyar, Extractos de las Juntas Generales de la Real Sociedad Bascongada, 1783",
            "with his brother Juan José, “Extractos de las Juntas Generales de la Real Sociedad Bascongada”, 1783"),
         cited_in=tr("leída en E. J. Baran, Anales de la Academia Nacional de Ciencias Exactas, Físicas y Naturales "
@@ -132,46 +143,46 @@ CHARACTERS: dict[str, Character] = {
         "JM", tr("Talavera de la Reina, 1536-1624; Tratado sobre la moneda de vellón (1609)",
                  "Talavera de la Reina, 1536-1624; treatise on the vellón coinage (1609)"),
         "He argued that debasing the coinage without the people's consent is a hidden tax.",
-        "Tratado y discurso sobre la moneda de vellón", tr("1609, cap. III", "1609, ch. 3")),
+        W("Tratado y discurso sobre la moneda de vellón"), tr("1609, cap. III", "1609, ch. 3")),
     "francisco-de-quevedo": Character(
         "FQ", tr("Madrid, 1580-1645; «Poderoso caballero es don Dinero»",
                  "Madrid, 1580-1645; “Poderoso caballero es don Dinero”"),
         "He mocked the power of money and its road from the Indies to Spain and on to the bankers of Genoa.",
-        "Poderoso caballero es don Dinero", tr("letrilla satírica, estrofa 2", "satirical letrilla, stanza 2")),
+        W("Poderoso caballero es don Dinero"), tr("letrilla satírica, estrofa 2", "satirical letrilla, stanza 2")),
     "mariano-jose-de-larra": Character(
         "ML", tr("Madrid, 1809-1837; «Vuelva usted mañana» (1833)", "Madrid, 1809-1837; “Vuelva usted mañana” (1833)"),
         "He portrayed the slowness of Spanish officialdom, which leaves every matter for tomorrow.",
-        "Vuelva usted mañana",
+        W("Vuelva usted mañana"),
         tr("Revista Española, 14 de enero de 1833; lo dice un portero del artículo",
            "Revista Española, 14 January 1833; a doorman in the article says it")),
     "francisco-torquemada": Character(
         "FT", tr("Benito Pérez Galdós, Torquemada en la hoguera (1889)",
                  "Benito Pérez Galdós, “Torquemada en la hoguera” (1889)"),
         "A Madrid moneylender who lends at interest and keeps count of who pays and who does not.",
-        "Torquemada en la hoguera", tr("cap. VII; lo piensa para sí", "ch. 7; he thinks it to himself")),
+        W("Torquemada en la hoguera"), tr("cap. VII; lo piensa para sí", "ch. 7; he thinks it to himself")),
     "isabel-la-catolica": Character(
         "IC", tr("Madrigal de las Altas Torres, 1451-1504; reina de Castilla",
                  "Madrigal de las Altas Torres, 1451-1504; queen of Castile"),
         "In her will she ordered that the offices of the treasury should not go to foreigners.",
-        "Testamento de Isabel la Católica",
+        tr("Testamento de Isabel la Católica", "Will of Isabella the Catholic"),
         tr("Medina del Campo, 12 de octubre de 1504, cláusula de los oficios", "Medina del Campo, 12 October 1504, clause on offices")),
     # Conocimiento
     "alfonso-x": Character(
         "AX", tr("Toledo, 1221-1284; Siete Partidas", "Toledo, 1221-1284; Siete Partidas"),
         "He laid down the law on the Estudios generales and their masters: the first university rules of Castile.",
-        "Siete Partidas",
+        W("Siete Partidas"),
         tr("Partida II, título XXXI, proemio (edición de Gregorio López, 1555)",
            "Partida II, title 31, preamble (Gregorio López edition, 1555)")),
     "ramon-y-cajal": Character(
         "RC", tr("Petilla de Aragón, 1852 - Madrid, 1934; Nobel de Medicina en 1906",
                  "Petilla de Aragón, 1852 - Madrid, 1934; Nobel Prize in Medicine, 1906"),
         "Nobel Prize in Medicine in 1906; he wrote the handbook on how a researcher is made.",
-        "Reglas y consejos sobre investigación científica",
+        W("Reglas y consejos sobre investigación científica"),
         tr("prólogo de la segunda edición (1899)", "preface to the second edition (1899)")),
     "pardo-bazan": Character(
         "PB", tr("A Coruña, 1851 - Madrid, 1921", "A Coruña, 1851 - Madrid, 1921"),
         "The first woman to hold a university chair in Spain; she defended women's education at the 1892 Teaching Congress.",
-        "La educación del hombre y la de la mujer",
+        W("La educación del hombre y la de la mujer"),
         tr("Congreso Pedagógico Hispano-Portugués-Americano, 16 de octubre de 1892",
            "Hispano-Portuguese-American Teaching Congress, 16 October 1892"),
         cited_in=tr("leída en un material del Ministerio de Educación (INTEF) que cita Algo de feminismo y otros "
@@ -179,10 +190,10 @@ CHARACTERS: dict[str, Character] = {
                     "read in a Ministry of Education (INTEF) handout that quotes “Algo de feminismo y otros escritos "
                     "combativos” (Alianza, 2021, p. 146)")),
     "torres-quevedo": Character(
-        "TQ", tr("Santa Cruz de Iguña, 1852 - Madrid, 1936; el ajedrecista y el telekino",
-                 "Molledo (Cantabria), 1852 - Madrid, 1936; the chess automaton and the telekino"),
+        "TQ", tr("Santa Cruz de Iguña (Molledo, Cantabria), 1852 - Madrid, 1936; el ajedrecista y el telekino",
+                 "Santa Cruz de Iguña (Molledo, Cantabria), 1852 - Madrid, 1936; the chess automaton and the telekino"),
         "Engineer of the chess automaton and the telekino; he defined Automatics as a science.",
-        "Ensayos sobre Automática",
+        W("Ensayos sobre Automática"),
         tr("Revista de la Real Academia de Ciencias Exactas, Físicas y Naturales, 1913 (publicado en 1914)",
            "“Revista de la Real Academia de Ciencias Exactas, Físicas y Naturales”, 1913 (published 1914)"),
         cited_in=tr("leída en La Gaceta de la Real Sociedad Matemática Española",
@@ -190,114 +201,108 @@ CHARACTERS: dict[str, Character] = {
     "licenciado-vidriera": Character(
         "LV", tr("Cervantes, Novelas ejemplares (1613)", "Cervantes, Exemplary Novels (1613)"),
         "Son of a poor farmhand who graduates in law at Salamanca by sheer study.",
-        "El licenciado Vidriera", tr("Novelas ejemplares, al comienzo", "Exemplary Novels, at the beginning"),
+        W("El licenciado Vidriera"), tr("Novelas ejemplares, al comienzo", "Exemplary Novels, at the beginning"),
         ("Walter K. Kelly", 1846)),
     # Territorio
     "antonio-machado": Character(
         "AM", tr("Sevilla, 1875 - Colliure, 1939; Campos de Castilla (1912)",
                  "Seville, 1875 - Collioure, 1939; “Campos de Castilla” (1912)"),
         "He put the fields of Soria and the Castile of the Generation of '98 into verse.",
-        "Campos de Castilla", tr("«A orillas del Duero», versos 34-36", "“A orillas del Duero”, lines 34-36")),
+        W("Campos de Castilla"), tr("«A orillas del Duero», versos 34-36", "“A orillas del Duero”, lines 34-36")),
     "joaquin-costa": Character(
         "JC", tr("Monzón, 1846 - Graus, 1911", "Monzón, 1846 - Graus, 1911"),
         "Advocate of water policy and land reform; he wrote on irrigation, trees and agrarian collectivism.",
-        "Crisis política de España",
+        W("Crisis política de España"),
         tr("discurso en los Juegos Florales de Salamanca, 15 de septiembre de 1901 (3.ª ed., 1914, pp. 125-126)",
            "speech at the Salamanca Floral Games, 15 September 1901 (3rd ed., 1914, pp. 125-126)")),
     "pepita-jimenez": Character(
         "PJ", tr("Juan Valera, Pepita Jiménez (1874)", "Juan Valera, “Pepita Jiménez” (1874)"),
         "A rich widow who runs her market gardens, vineyards and olive groves and knows more of farming than the village men.",
-        "Pepita Jiménez", tr("carta de don Luis del 8 de abril; la escribe él sobre ella",
+        W("Pepita Jiménez"), tr("carta de don Luis del 8 de abril; la escribe él sobre ella",
                              "Don Luis's letter of 8 April; he writes it about her")),
     "jovellanos": Character(
-        "GJ", tr("Gijón, 1744 - Puerto de Vega, 1811; Informe sobre la ley agraria (1795)",
-                 "Gijón, 1744 - Navia (Asturias), 1811; report on the agrarian law (1795)"),
+        "GJ", tr("Gijón, 1744 - Puerto de Vega (Navia, Asturias), 1811; Informe sobre la ley agraria (1795)",
+                 "Gijón, 1744 - Puerto de Vega (Navia, Asturias), 1811; report on the agrarian law (1795)"),
         "He wrote the report on the agrarian law for the Madrid Economic Society.",
-        "Informe en el expediente de Ley Agraria",
+        W("Informe en el expediente de Ley Agraria"),
         tr("Madrid, Sancha, 1795, § 19", "Madrid, Sancha, 1795, § 19")),
     # Ejército
     "el-cid": Character(
         "RD", tr("Cantar de mio Cid (h. 1200)", "“Cantar de mio Cid” (c. 1200)"),
         "A frontier warlord who lives by war; he knows strongholds and hosts.",
-        "Cantar de mio Cid", tr("cantar I, tirada 35, versos 720-721", "first cantar, laisse 35, lines 720-721")),
+        W("Cantar de mio Cid"), tr("cantar I, tirada 35, versos 720-721", "first cantar, laisse 35, lines 720-721")),
     "cervantes-soldado": Character(
         "MC", tr("Alcalá de Henares, 1547 - Madrid, 1616; soldado en Lepanto (1571)",
                  "Alcalá de Henares, 1547 - Madrid, 1616; soldier at Lepanto (1571)"),
         "A soldier of the tercios wounded at Lepanto; five years a captive in Algiers.",
-        "Don Quijote de la Mancha", tr("segunda parte (1615), prólogo al lector", "Part II (1615), preface to the reader"),
+        W("Don Quijote de la Mancha", "Don Quixote"), tr("segunda parte (1615), prólogo al lector", "Part II (1615), preface to the reader"),
         ("John Ormsby", 1885)),
     "maria-pita": Character(
         "MP", tr("A Coruña, 1565-1643; defensa de A Coruña en 1589", "A Coruña, 1565-1643; defence of A Coruña in 1589"),
         "She defended the walls of A Coruña during the siege by the English fleet.",
-        "Memorial de Mayor Fernández de Cámara a Felipe II",
+        tr("Memorial de Mayor Fernández de Cámara a Felipe II", "Petition of Mayor Fernández de Cámara to Philip II"),
         tr("Madrid, h. 1596; Archivo General de Simancas, Cámara de Castilla, legajo 772; escrito en tercera persona",
            "Madrid, c. 1596; “Archivo General de Simancas”, “Cámara de Castilla”, file 772; written in the third person"),
         cited_in=tr("transcrito por Fernando López Rodríguez, Anales del Instituto de Estudios Madrileños LXIII (2023), "
                     "p. 162, nota 14",
                     "transcribed by Fernando López Rodríguez, “Anales del Instituto de Estudios Madrileños” LXIII "
                     "(2023), p. 162, note 14")),
+    # No quote: the memorial's phrase waits until it is checked against a scholarly transcription (ejercito_quote).
     "agustina-de-aragon": Character(
         "AA", tr("Barcelona, 1786 - Ceuta, 1857; Sitios de Zaragoza (1808-1809)",
                  "Barcelona, 1786 - Ceuta, 1857; sieges of Zaragoza (1808-1809)"),
-        "An artillerywoman in the defence of Zaragoza against Napoleon's army.",
-        "Memorial de Agustina Zaragoza",
-        tr("Sevilla, 1809, sobre la batería del Portillo el 2 de julio de 1808; escrito en tercera persona",
-           "Seville, 1809, on the Portillo battery on 2 July 1808; written in the third person"),
-        cited_in=tr("transcrito por ArteHistoria («Mujeres heroicas»), que lo fecha en 1810, año en que Sevilla ya "
-                    "había caído",
-                    "transcribed by ArteHistoria (“Mujeres heroicas”), which dates it 1810, when Seville had already "
-                    "fallen")),
+        "An artillerywoman in the defence of Zaragoza against Napoleon's army."),
     "gran-capitan": Character(
         "GC", tr("Montilla, 1453 - Loja, 1515; guerras de Italia", "Montilla, 1453 - Loja, 1515; Italian Wars"),
         "He reorganised the Castilian infantry and won Cerignola and the Garigliano in the Italian Wars.",
-        "Carta a los Reyes Católicos", tr("Barletta, 29 de marzo de 1503", "Barletta, 29 March 1503"),
+        tr("Carta a los Reyes Católicos", "Letter to the Catholic Monarchs"), tr("Barletta, 29 de marzo de 1503", "Barletta, 29 March 1503"),
         cited_in=tr("en Antonio Rodríguez Villa (ed.), Crónicas del Gran Capitán (Madrid, 1908), carta 14",
                     "in Antonio Rodríguez Villa (ed.), “Crónicas del Gran Capitán” (Madrid, 1908), letter 14")),
     # Cultura
     "goya": Character(
         "FG", tr("Fuendetodos (Zaragoza), 1746 - Burdeos, 1828", "Fuendetodos (Zaragoza), 1746 - Bordeaux, 1828"),
         "Court painter and engraver; his work fills the Prado and explains the country better than many books.",
-        "Los Caprichos", tr("estampa 43 (1799), inscripción al pie", "plate 43 (1799), inscription below")),
+        W("Los Caprichos"), tr("estampa 43 (1799), inscripción al pie", "plate 43 (1799), inscription below")),
     "don-juan-tenorio": Character(
         "JT", tr("José Zorrilla, Don Juan Tenorio (1844)", "José Zorrilla, “Don Juan Tenorio” (1844)"),
         "He returns to the pantheon his father raised with all his fortune; the play is staged every November for All Saints.",
-        "Don Juan Tenorio", tr("parte segunda, acto primero, escena III", "part two, act one, scene 3")),
+        W("Don Juan Tenorio"), tr("parte segunda, acto primero, escena III", "part two, act one, scene 3")),
     "max-estrella": Character(
         "ME", tr("Valle-Inclán, Luces de bohemia (1920, 1924)", "Valle-Inclán, “Luces de bohemia” (1920, 1924)"),
         "A blind poet of Madrid's bohemia; he defines Spanish art by looking at Goya.",
-        "Luces de bohemia", tr("escena duodécima", "scene 12")),
+        W("Luces de bohemia"), tr("escena duodécima", "scene 12")),
     "santa-teresa": Character(
         "ST", tr("Ávila, 1515-1582", "Ávila, 1515-1582"),
         "She founded seventeen convents across half of Spain; she knows stone, faith and roads.",
-        "Nada te turbe", tr("versos 1-4", "lines 1-4")),
+        W("Nada te turbe"), tr("versos 1-4", "lines 1-4")),
     "becquer": Character(
         "GB", tr("Sevilla, 1836-1870; Cartas desde mi celda (1864)", "Seville, 1836-1870; “Cartas desde mi celda” (1864)"),
         "He wrote the Letters from my Cell at the monastery of Veruela, mourning the monuments being lost.",
-        "Cartas desde mi celda", tr("carta IV, monasterio de Veruela, 1864", "letter 4, monastery of Veruela, 1864")),
+        W("Cartas desde mi celda"), tr("carta IV, monasterio de Veruela, 1864", "letter 4, monastery of Veruela, 1864")),
     # Población
     "rosalia-de-castro": Character(
         "RC", tr("Santiago de Compostela, 1837 - Padrón, 1885", "Santiago de Compostela, 1837 - Padrón, 1885"),
         "She sang of Galician emigration and of the villages it emptied.",
-        "Follas novas", tr("1880, «Pra Habana», V", "1880, “Pra Habana”, 5"), lang="gl"),
+        W("Follas novas"), tr("1880, «Pra Habana», V", "1880, “Pra Habana”, 5"), lang="gl"),
     "unamuno": Character(
         "MU", tr("Bilbao, 1864 - Salamanca, 1936", "Bilbao, 1864 - Salamanca, 1936"),
         "He coined “intrahistoria”: the quiet life of the millions who never reach the books, the life the Padrón counts.",
-        "En torno al casticismo", tr("1895, I: «La tradición eterna»", "1895, part 1: “La tradición eterna”")),
+        W("En torno al casticismo"), tr("1895, I: «La tradición eterna»", "1895, part 1: “La tradición eterna”")),
     "mesonero-romanos": Character(
         "MR", tr("Madrid, 1803-1882; Escenas matritenses", "Madrid, 1803-1882; “Escenas matritenses”"),
         "Chronicler of Madrid and author of its Manual; he portrayed the provincials who filled the capital.",
-        "Escenas matritenses", tr("«La posada o España en Madrid» (1839), II", "“La posada o España en Madrid” (1839), 2")),
+        W("Escenas matritenses"), tr("«La posada o España en Madrid» (1839), II", "“La posada o España en Madrid” (1839), 2")),
     "perez-galdos": Character(
         "BG", tr("Las Palmas de Gran Canaria, 1843 - Madrid, 1920", "Las Palmas de Gran Canaria, 1843 - Madrid, 1920"),
         "A Canary Islander who portrayed the whole of Spanish society in the Episodios and the contemporary novels.",
-        "La sociedad presente como materia novelable",
+        W("La sociedad presente como materia novelable"),
         tr("discurso de ingreso en la Real Academia Española, 7 de febrero de 1897",
            "address on joining the Real Academia Española, 7 February 1897")),
     # Prosperidad y vivienda
     "arturo-soria": Character(
         "AS", tr("Madrid, 1844-1920; la Ciudad Lineal", "Madrid, 1844-1920; the Ciudad Lineal"),
         "He devised the Ciudad Lineal to give each family a cheap and healthy home.",
-        "Diez principios fundamentales de la Ciudad Lineal", tr("principio quinto (1913)", "fifth principle (1913)"),
+        W("Diez principios fundamentales de la Ciudad Lineal"), tr("principio quinto (1913)", "fifth principle (1913)"),
         cited_in=tr("citado en Revista de Indias 53 (198), 1993, nota 2, que recuerda que el lema viene de la novela "
                     "L'anno 3000 de Paolo Mantegazza",
                     "quoted in “Revista de Indias” 53 (198), 1993, note 2, which notes that the motto comes from Paolo "
@@ -305,23 +310,25 @@ CHARACTERS: dict[str, Character] = {
     "concepcion-arenal": Character(
         "CA", tr("Ferrol, 1820 - Vigo, 1893", "Ferrol, 1820 - Vigo, 1893"),
         "A prison visitor and student of pauperism; she weighed wages against rent.",
-        "La instrucción del obrero", tr("I (1896)", "part 1 (1896)")),
+        W("La instrucción del obrero"), tr("I (1896)", "part 1 (1896)")),
     "bernarda-alba": Character(
         "BA", tr("Federico García Lorca, La casa de Bernarda Alba (1936)",
                  "Federico García Lorca, “La casa de Bernarda Alba” (1936)"),
         "A widow who shuts her house for eight years of mourning; her whole world is the home.",
-        "La casa de Bernarda Alba", tr("acto primero", "act one"),
+        W("La casa de Bernarda Alba"), tr("acto primero", "act one"),
         show=("Haceros cuenta que hemos tapiado con ladrillos puertas y ventanas.",
               "Consider that we have bricked up the doors and windows.")),
     "pablos-buscon": Character(
         "PB", tr("Quevedo, Historia de la vida del Buscón (1626)", "Quevedo, “Historia de la vida del Buscón” (1626)"),
         "A rogue who went hungry in the boarding house of the dominie Cabra; he knows what living without income is.",
-        "Historia de la vida del Buscón", tr("libro primero, cap. III", "book one, ch. 3")),
+        W("Historia de la vida del Buscón"), tr("libro primero, cap. III", "book one, ch. 3")),
     "cerda": Character(
-        "IC", tr("Centelles (Barcelona), 1815 - Caldas de Besaya, 1876; el Ensanche de Barcelona",
-                 "Centelles (Barcelona), 1815 - Los Corrales de Buelna (Cantabria), 1876; the Barcelona Eixample"),
+        "IC", tr("Centelles (Barcelona), 1815 - Caldas de Besaya (Los Corrales de Buelna, Cantabria), 1876; el Ensanche de "
+                 "Barcelona",
+                 "Centelles (Barcelona), 1815 - Caldas de Besaya (Los Corrales de Buelna, Cantabria), 1876; the Barcelona "
+                 "Eixample"),
         "Engineer of the Barcelona Eixample; he counted families, dwellings and rents before drawing a single street.",
-        "Teoría general de la urbanización", tr("1867, tomo I, p. 37", "1867, vol. 1, p. 37"),
+        W("Teoría general de la urbanización"), tr("1867, tomo I, p. 37", "1867, vol. 1, p. 37"),
         cited_in=tr("leída en Tort-Donada y Santasusagna-Riu, Virajes 20 (1), 2018",
                     "read in Tort-Donada and Santasusagna-Riu, “Virajes” 20 (1), 2018")),
     # Comercio
@@ -329,46 +336,46 @@ CHARACTERS: dict[str, Character] = {
         "RM", tr("Peralada (Empordà), 1265-1336; cronista de la Corona de Aragón",
                  "Peralada (Empordà), 1265-1336; chronicler of the Crown of Aragon"),
         "Chronicler, merchant and admiral of the Crown of Aragon; his Chronicle lives on galleys, ships and Mediterranean ports.",
-        "Crònica", tr("cap. CCLXXII, sermón en verso sobre la armada de Cerdeña (edición de Karl Lanz, 1844)",
+        W("Crònica"), tr("cap. CCLXXII, sermón en verso sobre la armada de Cerdeña (edición de Karl Lanz, 1844)",
                       "ch. 272, verse sermon on the Sardinian fleet (Karl Lanz edition, 1844)"), lang="ca"),
     "marques-de-salamanca": Character(
         "JS", tr("Málaga, 1811-1883; banquero y promotor de ferrocarriles", "Málaga, 1811-1883; banker and railway promoter"),
         "Promoter of the Madrid-Aranjuez railway (1851) and other lines in Spain and abroad; banker and stock trader.",
-        "Nota a Manuel Agustín de Heredia", tr("al devolverle el préstamo de 1836", "on repaying the 1836 loan"),
+        tr("Nota a Manuel Agustín de Heredia", "Note to Manuel Agustín de Heredia"), tr("al devolverle el préstamo de 1836", "on repaying the 1836 loan"),
         cited_in=tr("citada por Villacorta Hernández, De Computis 22 (2), 2025, nota 17, que la toma de Alvarado (2018)",
                     "quoted by Villacorta Hernández, “De Computis” 22 (2), 2025, note 17, who takes it from Alvarado "
                     "(2018)")),
     "elcano": Character(
         "JE", tr("Getaria (Gipuzkoa), h. 1487-1526; la nao Victoria", "Getaria (Gipuzkoa), c. 1487-1526; the ship Victoria"),
         "He came back in 1522 with the Victoria laden with cloves from the Moluccas: the first trade route round the world.",
-        "Carta de Elcano a Carlos I",
+        tr("Carta de Elcano a Carlos I", "Elcano's letter to Charles I"),
         tr("Sanlúcar de Barrameda, 6 de septiembre de 1522 (Archivo General de Indias, Patronato 48, R. 20)",
            "Sanlúcar de Barrameda, 6 September 1522 (“Archivo General de Indias”, Patronato 48, R. 20)"),
         cited_in=tr("leída en eXtoikos, número especial 3 (2020)", "read in “eXtoikos”, special issue 3 (2020)")),
     "rinconete": Character(
         "R", tr("Cervantes, Rinconete y Cortadillo (1613)", "Cervantes, “Rinconete and Cortadillo” (1613)"),
         "A porter with a basket in the Seville of the fleet: he carries goods between the markets, the river and the fair, and comes in through the customs house.",
-        "Rinconete y Cortadillo", tr("Novelas ejemplares (edición de Calpe, 1919)", "Exemplary Novels (Calpe edition, 1919)"),
+        W("Rinconete y Cortadillo"), tr("Novelas ejemplares (edición de Calpe, 1919)", "Exemplary Novels (Calpe edition, 1919)"),
         ("Walter K. Kelly", 1881)),
     # Explorador
     "jorge-juan": Character(
         "JJ", tr("Novelda (Alicante), 1713-1773; el grado de meridiano en el Ecuador",
                  "Novelda (Alicante), 1713-1773; the degree of meridian at the Equator"),
         "With his fellow officer Ulloa he measured a degree of meridian at the Equator (1736-1744) to fix the figure of the Earth.",
-        "Observaciones astronómicas y phísicas",
+        W("Observaciones astronómicas y phísicas"),
         tr("Madrid, 1748, prólogo", "Madrid, 1748, preface")),
     "cabeza-de-vaca": Character(
         "CV", tr("Jerez de la Frontera, h. 1490-1559; Naufragios", "Jerez de la Frontera, c. 1490-1559; “Naufragios”"),
         "A castaway who crossed the south of North America on foot (1528-1536), trading between peoples as he looked for the way.",
-        "Naufragios", tr("cap. XVI (Valladolid, 1555)", "ch. 16 (Valladolid, 1555)"), ("Fanny Bandelier", 1905)),
+        W("Naufragios"), tr("cap. XVI (Valladolid, 1555)", "ch. 16 (Valladolid, 1555)"), ("Fanny Bandelier", 1905)),
     "rosaura": Character(
         "R", tr("Calderón, La vida es sueño (1635)", "Calderón, “Life is a Dream” (1635)"),
         "She enters lost in the mountains of Poland, asking which way she is going: the traveller looking for her bearings.",
-        "La vida es sueño", tr("jornada primera, versos 1-2", "first act, lines 1-2"), ("Denis Florence MacCarthy", 1873)),
+        W("La vida es sueño", "Life is a Dream"), tr("jornada primera, versos 1-2", "first act, lines 1-2"), ("Denis Florence MacCarthy", 1873)),
     "egeria": Character(
         "E", tr("Gallaecia; peregrinación de h. 381-384", "Gallaecia; pilgrimage of c. 381-384"),
         "She went through Sinai, Palestine and Mesopotamia asking what each valley and each mountain was: the first traveller who asks the data.",
-        "Itinerarium Egeriae", tr("16, 3 (el valle junto al Jordán)", "16.3 (the valley by the Jordan)"),
+        W("Itinerarium Egeriae"), tr("16, 3 (el valle junto al Jordán)", "16.3 (the valley by the Jordan)"),
         ("M. L. McClure & C. L. Feltoe", 1919), lang="la"),
 }
 
@@ -408,28 +415,23 @@ def bare(s: str) -> str:
 SHORT = {
     "ine_padron": tr("el Padrón del INE", "INE's Padrón"), "ine_censo_ocupados": tr("el Censo del INE", "the INE census"),
     "ine_censo_actividad": tr("el Censo del INE", "the INE census"), "ine_adrh": tr("el INE", "INE"),
-    "ine_adrh_indicadores": tr("el INE", "INE"), "ine_pib": tr("la Contabilidad Regional del INE", "INE's regional accounts"),
-    "ine_imasd": tr("el INE", "INE"), "ine_censo_formacion": tr("el Censo del INE", "the INE census"),
-    "ine_esperanza_vida": tr("el INE", "INE"), "ine_censo_edad": tr("el Censo del INE", "the INE census"),
+    "ine_pib": tr("la Contabilidad Regional del INE", "INE's regional accounts"),
+    "ine_censo_formacion": tr("el Censo del INE", "the INE census"),
     "ine_censo_lugar_trabajo": tr("el Censo del INE", "the INE census"),
     "ine_censo2021_indicadores": tr("el Censo de 2021", "the 2021 census"),
     "ine_viviendas_turisticas": tr("el INE", "INE"), "ine_censo_cultivos": tr("el Censo Agrario", "the Censo Agrario"),
-    "ine_censo_agrario": tr("el Censo Agrario", "the Censo Agrario"),
     "serpavi": tr("el SERPAVI", "SERPAVI"), "corine": tr("CORINE", "CORINE"),
     "power_plants_es": tr("powerplantmatching", "powerplantmatching"), "igme_minas": tr("el IGME", "IGME"),
-    "global_wind_atlas": tr("el Global Wind Atlas", "the Global Wind Atlas"), "pvgis_irradiacion": tr("PVGIS", "PVGIS"),
+    "pvgis_irradiacion": tr("PVGIS", "PVGIS"),
     "aeat_irpf_municipios": tr("la Agencia Tributaria", "the Tax Agency"),
     "conprel_liquidaciones": tr("Hacienda", "the Ministry of Finance"),
-    "deuda_viva_ayuntamientos": tr("Hacienda", "the Ministry of Finance"),
     "pmp_entidades_locales": tr("Hacienda", "the Ministry of Finance"),
     "cobertura_banda_ancha": tr("el Ministerio para la Transformación Digital", "the Ministry for Digital Transformation"),
     "siiu_universidades": tr("el SIIU", "SIIU"), "osm_militar": tr("OpenStreetMap", "OpenStreetMap"),
     "puertos_estado": tr("Puertos del Estado", "Puertos del Estado"), "aena_airports": tr("Aena", "Aena"),
-    "eptmc": tr("la EPTMC", "the EPTMC survey"), "mapa_trafico": tr("el Mapa de Tráfico", "the Mapa de Tráfico"),
+    "eptmc": tr("la EPTMC", "the EPTMC survey"),
     "oapn_parques": tr("el OAPN", "the OAPN"), "wikidata_es": tr("Wikidata", "Wikidata"),
-    "mivau_valor_tasado": tr("el Ministerio de Vivienda", "the Ministry of Housing"),
     "siu_clases_suelo": tr("el Sistema de Información Urbana", "the Sistema de Información Urbana"),
-    "sisle_listas_espera": tr("el Ministerio de Sanidad", "the Ministry of Health"),
 }
 
 # --- measures -------------------------------------------------------------------------------------------------------
@@ -440,11 +442,13 @@ class Row(NamedTuple):
     name: object  # str or Text
     value: float
     place: dict | None  # {"states": [idx]} | {"cells": [...], "cell": c}, with "cell" always for a place
+    note: Text | None = None  # what the line must add when it names this place (an urban area named otherwise)
 
 
 LEVELS = ("spain", "province", "urban_area", "site", "hex", "route")
 FORMATS = ("int", "pct0", "pct1", "signed1", "eur", "dec1", "dec2", "mtons", "mt")
 SPAIN = tr("España", "Spain")
+NO_YEAR = lambda I: None  # noqa: E731 - a source whose date is a span or a release, not the data's year: no {año}
 
 
 @dataclass(frozen=True)
@@ -460,46 +464,63 @@ class Measure:
     caveat: Callable | Text | None = None  # Text, or Inputs → Text
     note: Callable | Text | None = None  # a declared exclusion (Text, or Inputs → Text | None), shown with every line
     national: Callable | None = None  # Inputs → Spain's figure, for a comparison with Spain (`vs="national"`)
-    year: Callable | None = None  # Inputs → the data year; default: the first year in the source's vintage
+    year: Callable | None = None  # Inputs → the data year (NO_YEAR: none); default: the first year in the vintage
     since: Callable | None = None  # Inputs → the first year of a change ({desde})
     gender: str = "f"  # of the place noun, for {puesto}: provincia / área urbana (f), puerto / parque (m)
+    # (es, en) patterns a template must contain when the caveat narrows what is counted, so the sentence never gives a
+    # part as the whole (81 cathedrals "in Spain" when only those outside a World Heritage site are counted)
+    must_say: tuple[str, str] | None = None
 
 
 def _ratio(a, b):
     return a / b if a is not None and b else None
 
 
-def _land_cell(I, idx: int) -> int:
-    return I.state_cell[idx]
+def _plain(s: str) -> str:
+    return "".join(ch for ch in unicodedata.normalize("NFKD", s) if not unicodedata.combining(ch)).lower()
 
 
 def _province_rows(fn) -> Callable:
     """Rows of the 52 provinces of states.json, keyed by their INE code, with fn(Inputs, state) as the value."""
-    return lambda I: [Row(s["fips"], s["name"], fn(I, s), {"states": [i], "cell": _land_cell(I, i)})
+    return lambda I: [Row(s["fips"], s["name"], fn(I, s), {"states": [i], "cell": I.state_cell[i]})
                       for i, s in enumerate(I.states)]
+
+
+def _area_note(c: dict) -> Text | None:
+    """An urban area that cities.json names after its core municipality but AUDES calls something else (Jerez de la
+    Frontera, the «Área urbana de la Bahía de Cádiz»): a line that names it says so."""
+    full = c.get("full") or ""
+    es, en = (full["es"], full["en"]) if isinstance(full, Text) else (full, full)
+    if not es or any(_plain(n.strip()) in _plain(es) for n in c["name"].split("/")):
+        return None
+    return tr(f"el área urbana de {c['name']} es la que el Atlas de las Áreas Urbanas llama {es[:1].lower() + es[1:]}",
+              f"the {c['name']} urban area is the one the Atlas of Urban Areas calls “{en}”")
 
 
 def _city_rows(fn, floor: int = 0) -> Callable:
     """Rows of the 86 urban areas of cities.json (those of `floor` residents or more), keyed by their id."""
-    return lambda I: [Row(c["id"], c["name"], fn(I, c), {"cells": list(c["footprint"]), "cell": c["cell"]})
+    return lambda I: [Row(c["id"], c["name"], fn(I, c), {"cells": list(c["footprint"]), "cell": c["cell"]}, _area_note(c))
                       for c in I.cities if (c.get("population") or 0) >= floor]
 
 
-def _spain(fn, place: Callable | None = None) -> Callable:
-    return lambda I: [Row("ES", SPAIN, fn(I), place(I) if place else None)]
+def _spain(fn) -> Callable:
+    return lambda I: [Row("ES", SPAIN, fn(I), None)]
 
 
 def _hex_rows(lens: str) -> Callable:
-    """Land hexes with a value of the lens, as the map paints them."""
+    """Land hexes with a value of the lens, as the map paints them; a hex of Ceuta or Melilla is named as a hex of an
+    autonomous city, never of a province (E349)."""
     def rows(I):
         out = []
         for cell, v in enumerate(I.lens[lens]["values"]):
             o = I.owner[cell]
             if v is None or o < 0:
                 continue
-            name = I.states[o]["name"]
-            out.append(Row(str(cell), tr(f"un hexágono de la provincia de {name}", f"a hex in the province of {name}"),
-                           v, {"cells": [cell], "cell": cell}))
+            s = I.states[o]
+            name = (tr(f"un hexágono de la ciudad autónoma de {s['name']}", f"a hex in the autonomous city of {s['name']}")
+                    if s["fips"] in CEUTA_MELILLA else
+                    tr(f"un hexágono de la provincia de {s['name']}", f"a hex in the province of {s['name']}"))
+            out.append(Row(str(cell), name, v, {"cells": [cell], "cell": cell}))
         return out
     return rows
 
@@ -507,7 +528,7 @@ def _hex_rows(lens: str) -> Callable:
 def _site_rows(items: Callable, value: Callable) -> Callable:
     return lambda I: [Row(x["id"] if "id" in x else x["name"], x["name"], value(x),
                           {"cells": list(x.get("cells") or [x["cell"]]), "cell": x.get("cell", (x.get("cells") or [None])[0])})
-                          for x in items(I)]
+                      for x in items(I)]
 
 
 def _jobs_share(sector: str):
@@ -518,9 +539,12 @@ def _irpf(key: str):
     return lambda I, s: (I.hacienda["irpf"]["provinces"].get(s["fips"]) or {}).get(key)
 
 
+def _budgets(I, s) -> dict:
+    return I.hacienda["budgets"]["provinces"][s["fips"]]
+
+
 def _budget(key: str):
-    return lambda I, s: _ratio(I.hacienda["budgets"]["provinces"][s["fips"]][key],
-                               I.hacienda["budgets"]["provinces"][s["fips"]]["residents_reporting"])
+    return lambda I, s: _ratio(_budgets(I, s)[key], _budgets(I, s)["residents_reporting"])
 
 
 def _years(text) -> list[int]:
@@ -537,137 +561,129 @@ def _lens_caveat(lens_id: str) -> Callable:
 BASIS = {"residents": tr("media por habitante de los municipios con dato", "mean per inhabitant of the municipalities with data"),
          "hexes": tr("media de los hexágonos del mapa", "mean of the map's hexes"),
          "hexes_land": tr("residentes de los hexágonos entre su tierra", "residents of the hexes over their land")}
-SECTORS = {"agriculture": "ine_censo_ocupados", "manufacturing": "ine_censo_ocupados", "construction": "ine_censo_ocupados",
-           "retail": "ine_censo_ocupados", "accommodation": "ine_censo_ocupados", "information": "ine_censo_ocupados",
-           "finance": "ine_censo_ocupados", "professional": "ine_censo_ocupados", "public_admin": "ine_censo_ocupados",
-           "education": "ine_censo_ocupados", "health": "ine_censo_ocupados", "arts": "ine_censo_ocupados",
-           "transportation": "ine_censo_ocupados", "mining": "ine_censo_ocupados", "utilities": "ine_censo_ocupados"}
+# The census sections each level's lines name (ine_censo_ocupados): only those a template uses.
+JOBS = {"province": ("agriculture", "public_admin", "retail", "finance", "mining", "professional", "health", "education",
+                     "information", "arts", "transportation", "manufacturing"),
+        "urban_area": ("public_admin", "retail", "education", "agriculture", "information", "professional"),
+        "spain": ("arts",)}
+# Spain's figures of the lenses a template names (lenses.json `national`), with the format a line writes.
+NATIONAL_LENSES = (("municipal_taxes", "eur"), ("bachelors", "pct1"), ("broadband", "pct1"), ("irrigable", "pct0"),
+                   ("tourist_homes", "dec2"), ("commuters", "pct1"), ("homeownership", "pct1"), ("income", "eur"),
+                   ("developed", "pct1"))
 CEUTA_MELILLA = ("51", "52")
 NO_CEUTA_MELILLA = tr("sin Ceuta ni Melilla, que son ciudades autónomas y no provincias",
                       "leaving out Ceuta and Melilla, which are autonomous cities rather than provinces")
 FORAL_IRPF = tr("sin las cuatro provincias forales, que recaudan su propio IRPF",
                 "leaving out the four foral provinces, which collect their own income tax")
+
+
 def _no_budgets(I) -> Text | None:
     """The provinces whose town halls are not in the budget statistic (CONPREL leaves out Álava's), by name."""
-    names = [s["name"] for s in I.states if not I.hacienda["budgets"]["provinces"][s["fips"]]["residents_reporting"]]
+    names = [s["name"] for s in I.states if not _budgets(I, s)["residents_reporting"]]
     if not names:
         return None
     return tr("sin {p}, cuyos ayuntamientos no salen en esa estadística",
               "leaving out {p}, whose town halls are not in that statistic").format(p=and_list(names))
 
+
+def missing_note(names: list) -> Text:
+    """The places a ranking leaves out for want of a figure (Bilbao, without a growth figure)."""
+    if len(names) > 3:
+        return tr(f"{len(names)} sin dato", f"{len(names)} without a figure")
+    return tr("sin dato de {p}", "no figure for {p}").format(p=and_list(names))
+
+
 MAP_SITES = tr("centrales del mapa por encima del umbral de su tipo, no la potencia instalada total",
                "the map's plants above the size threshold of their type, not the total installed capacity")
 OSM_MILITARY = tr("zonas militares de OpenStreetMap: Defensa no publica una lista de sus instalaciones",
                   "OpenStreetMap's military areas: the Ministry of Defence publishes no list of its sites")
+ON_MAP = (r"\bmapa\b", r"\bmap('s)?\b")
 HEX_FINE = tr("valor del hexágono como lo pinta el mapa", "the hex's value as the map paints it")
+METRO_AREAS = tr("áreas urbanas de 250.000 habitantes o más", "urban areas of 250,000 residents or more")
+RENT = tr("alquiler mensual mediano declarado en el IRPF", "median monthly rent declared for income tax")
+RENT_BURDEN = tr("alquiler anual entre la renta media del hogar", "yearly rent over mean household income")
+IRPF_RETURN = tr("cuota líquida media por declaración", "mean tax due per return")
+BUDGET_AREA = tr("del gasto no financiero (capítulos 1 a 7) de los ayuntamientos con liquidación",
+                 "of the non-financial spending (chapters 1 to 7) of the town halls that filed their accounts")
+CATHEDRALS = tr("catedrales y concatedrales de Wikidata fuera de un sitio del Patrimonio Mundial",
+                "cathedrals and co-cathedrals in Wikidata outside a World Heritage site")
 # infrastructure.json keeps the US file's short tons (spain_infrastructure.py); the panel shows them in tonnes.
 SHORT_TON = 0.90718474
 METRO_MIN = 250000  # urban areas compared by a share: those of 250.000 residents or more, as the advisor panels do
+# Yields that spain.py shares out below the level its source publishes (Science: INE gives R&D staff by autonomous
+# community only, spread over provinces and areas by their J + M workers). A voice never reads them: a line would give
+# spainciv's estimate as a figure the source measured.
+APPORTIONED = ("science",)
+
+
+def _pmp(I, s) -> dict:
+    return I.pmp["provinces"].get(s["fips"]) or {}
+
+
+def _pmp_caveat(I) -> Text:
+    return tr(f"ayuntamientos que pagan a sus proveedores en más de {I.pmp['limit']} días, de los que comunicaron pagos",
+              f"town halls taking more than {I.pmp['limit']} days to pay their suppliers, of those that reported payments")
 
 
 def _measures() -> dict[str, Measure]:
-    M = []
     nat = lambda f: (lambda I: f(I.nation["nation"]))  # noqa: E731
-    for sector in SECTORS:
-        M.append(Measure(f"prov.jobs.{sector}", "province", "ine_censo_ocupados", "pct1", _province_rows(_jobs_share(sector)),
-                         national=nat(lambda n, s=sector: _ratio(n["jobs"][s], n["employed"]))))
-        M.append(Measure(f"city.jobs.{sector}", "urban_area", "ine_censo_ocupados", "pct1",
-                         _city_rows(_jobs_share(sector), METRO_MIN),
-                         national=nat(lambda n, s=sector: _ratio(n["jobs"][s], n["employed"])),
-                         caveat=tr("áreas urbanas de 250.000 habitantes o más", "urban areas of 250,000 residents or more")))
-        M.append(Measure(f"nat.jobs.{sector}", "spain", "ine_censo_ocupados", "pct1",
-                         _spain(nat(lambda n, s=sector: _ratio(n["jobs"][s], n["employed"])))))
+    jobs_spain = lambda s: nat(lambda n: _ratio(n["jobs"][s], n["employed"]))  # noqa: E731
+    M = [Measure(f"prov.jobs.{s}", "province", "ine_censo_ocupados", "pct1", _province_rows(_jobs_share(s)),
+                 national=jobs_spain(s)) for s in JOBS["province"]]
+    M += [Measure(f"city.jobs.{s}", "urban_area", "ine_censo_ocupados", "pct1", _city_rows(_jobs_share(s), METRO_MIN),
+                  national=jobs_spain(s), caveat=METRO_AREAS) for s in JOBS["urban_area"]]
+    M += [Measure(f"nat.jobs.{s}", "spain", "ine_censo_ocupados", "pct1", _spain(jobs_spain(s))) for s in JOBS["spain"]]
     growth_since = lambda I: I.nation["nation"]["growth_years"][0]  # noqa: E731
     M += [
         Measure("prov.population", "province", "ine_padron", "int", _province_rows(lambda I, s: s["population"])),
         Measure("city.population", "urban_area", "ine_padron", "int", _city_rows(lambda I, c: c["population"])),
-        Measure("nat.population", "spain", "ine_padron", "int", _spain(nat(lambda n: n["population"]))),
-        Measure("nat.employed", "spain", "ine_censo_ocupados", "int", _spain(nat(lambda n: n["employed"]))),
         Measure("prov.growth", "province", "ine_padron", "signed1", _province_rows(lambda I, s: s["growth"]),
                 national=nat(lambda n: n["growth"]), since=growth_since),
         Measure("city.growth", "urban_area", "ine_padron", "signed1", _city_rows(lambda I, c: c["growth"]),
                 national=nat(lambda n: n["growth"]), since=growth_since),
-        Measure("nat.growth", "spain", "ine_padron", "signed1", _spain(nat(lambda n: n["growth"])), since=growth_since),
         Measure("prov.gdp_pc", "province", "ine_pib", "eur", _province_rows(lambda I, s: _ratio(s["gdp"], s["population"])),
                 higher_is="good", also=("ine_padron",),
-                national=nat(lambda n: _ratio(n["gdp"], n["population"])),
                 caveat=lambda I: tr(f"PIB de {I.nation['nation']['gdp_year']} entre la población del Padrón de {I.nation['year']}",
                                     f"GDP of {I.nation['nation']['gdp_year']} over the Padrón population of {I.nation['year']}")),
         Measure("prov.income", "province", "ine_adrh", "eur", _province_rows(lambda I, s: s["median_income"]),
                 higher_is="good", national=nat(lambda n: n["median_income"]),
                 caveat=tr("renta neta media por hogar", "mean net income per household")),
         Measure("prov.rent", "province", "serpavi", "eur", _province_rows(lambda I, s: s["median_rent"]),
-                national=nat(lambda n: n["median_rent"]),
-                caveat=tr("alquiler mensual mediano declarado en el IRPF", "median monthly rent declared for income tax")),
-        Measure("city.rent", "urban_area", "serpavi", "eur", _city_rows(lambda I, c: c["median_rent"]),
-                national=nat(lambda n: n["median_rent"]),
-                caveat=tr("alquiler mensual mediano declarado en el IRPF", "median monthly rent declared for income tax")),
+                national=nat(lambda n: n["median_rent"]), caveat=RENT),
+        Measure("city.rent", "urban_area", "serpavi", "eur", _city_rows(lambda I, c: c["median_rent"]), caveat=RENT),
         Measure("prov.rent_burden", "province", "serpavi", "pct1", _province_rows(lambda I, s: s["rent_burden"]),
-                higher_is="bad", also=("ine_adrh",), national=nat(lambda n: n["rent_burden"]),
-                caveat=tr("alquiler anual entre la renta media del hogar", "yearly rent over mean household income")),
-        Measure("nat.rent", "spain", "serpavi", "eur", _spain(nat(lambda n: n["median_rent"])),
-                caveat=tr("alquiler mensual mediano declarado en el IRPF", "median monthly rent declared for income tax")),
-        Measure("nat.rent_burden", "spain", "serpavi", "pct1", _spain(nat(lambda n: n["rent_burden"])), higher_is="bad",
-                also=("ine_adrh",), caveat=tr("alquiler anual entre la renta media del hogar", "yearly rent over mean household income")),
+                higher_is="bad", also=("ine_adrh",), caveat=RENT_BURDEN),
         Measure("prov.unemployment", "province", "ine_censo_actividad", "pct1",
-                _province_rows(lambda I, s: s["unemployment"]), higher_is="bad", national=nat(lambda n: n["unemployment"])),
-        Measure("nat.unemployment", "spain", "ine_censo_actividad", "pct1", _spain(nat(lambda n: n["unemployment"])),
-                higher_is="bad"),
-        Measure("prov.science", "province", "ine_imasd", "pct1",
-                _province_rows(lambda I, s: _ratio(s["yields"]["science"], s["employed"])), also=("ine_censo_ocupados",),
-                national=nat(lambda n: _ratio(n["yields"]["science"], n["employed"])),
-                caveat=tr("personal en I+D en jornada completa entre los ocupados", "full-time-equivalent R&D staff over the employed")),
-        Measure("city.science", "urban_area", "ine_imasd", "pct1",
-                _city_rows(lambda I, c: _ratio(c["yields"]["science"], c["employed"]), METRO_MIN), also=("ine_censo_ocupados",),
-                national=nat(lambda n: _ratio(n["yields"]["science"], n["employed"])),
-                caveat=tr("personal en I+D en jornada completa entre los ocupados; áreas urbanas de 250.000 habitantes o más",
-                          "full-time-equivalent R&D staff over the employed; urban areas of 250,000 residents or more")),
+                _province_rows(lambda I, s: s["unemployment"]), higher_is="bad"),
     ]
-    for cls in ("forest", "crop", "pasture", "shrub", "developed"):
-        M.append(Measure(f"prov.land.{cls}", "province", "corine", "pct0",
-                         _province_rows(lambda I, s, c=cls: s["land"].get(c)),
-                         lens={"forest": "forest", "developed": "developed"}.get(cls),
-                         caveat=tr("proporción del suelo de la provincia", "share of the province's land")))
-    for kind in ("wind", "solar", "hydro", "nuclear"):
-        M.append(Measure(f"prov.energy.{kind}", "province", "power_plants_es", "int",
-                         _province_rows(lambda I, s, k=kind: (s.get("energy") or {}).get("by_type", {}).get(k)),
-                         caveat=MAP_SITES, lens="renewables_mw" if kind in ("wind", "solar") else None))
-        M.append(Measure(f"nat.energy.{kind}", "spain", "power_plants_es", "int",
-                         _spain(lambda I, k=kind: I.resources["summary"]["national"][k]["value"]), caveat=MAP_SITES))
-        M.append(Measure(f"nat.plants.{kind}", "spain", "power_plants_es", "int",
-                         _spain(lambda I, k=kind: I.resources["summary"]["national"][k]["count"]), caveat=MAP_SITES))
-    mine = lambda t: (lambda I: [x for x in I.resources["items"] if x["type"] == t])  # noqa: E731
-    for t in ("tungsten", "copper", "potash"):
-        M.append(Measure(f"nat.mines.{t}", "spain", "igme_minas", "int", _spain(
-            lambda I, t=t: len(mine(t)(I)),
-            lambda I, t=t: {"cells": sorted({x["cell"] for x in mine(t)(I)}), "cell": mine(t)(I)[0]["cell"]}),
-            caveat=tr("minas en activo que recoge la Estadística Minera", "working mines in the Estadística Minera")))
-    for lens in ("wind_speed", "solar_ghi", "forest", "developed", "farmland"):
-        M.append(Measure(f"hex.{lens}", "hex", "", "dec1" if lens == "wind_speed" else "int" if lens == "solar_ghi" else "pct0",
-                         _hex_rows(lens), lens=lens, caveat=HEX_FINE,
-                         higher_is="good" if lens in ("wind_speed", "solar_ghi") else "neutral"))
-    for lens, fmt in (("income", "eur"), ("life_expectancy", "dec1"), ("bachelors", "pct1"), ("broadband", "pct1"),
-                      ("home", "eur"), ("age", "dec1"), ("homeownership", "pct1"), ("tourist_homes", "dec2"),
-                      ("forest", "pct1"), ("farmland", "pct1"), ("developed", "pct1"), ("wind_speed", "dec1"),
-                      ("solar_ghi", "int"), ("municipal_debt", "eur"), ("municipal_spending", "eur"),
-                      ("municipal_taxes", "eur"), ("irrigable", "pct0"), ("suelo_urbano", "pct1"),
-                      ("suelo_urbanizable", "pct1"), ("surgery_wait", "int"), ("specialist_wait", "int"),
-                      ("oldest_old", "pct1"), ("centenarians", "dec2"), ("commuters", "pct1"), ("livestock", "dec1"),
-                      ("life_expectancy_65", "dec1")):
-        M.append(Measure(f"nat.lens.{lens}", "spain", "", fmt, _spain(lambda I, l=lens: I.lens[l]["national"]), lens=lens,
-                         caveat=_lens_caveat(lens)))
-    hac = lambda *p: (lambda I: _dig(I.hacienda, p))  # noqa: E731
+    # Shares of the province's land (CORINE): one decimal, so a small share is never written as 0 % (pct0 would).
+    M += [Measure(f"prov.land.{c}", "province", "corine", "pct1", _province_rows(lambda I, s, c=c: s["land"].get(c)),
+                  lens={"forest": "forest", "developed": "developed"}.get(c),
+                  caveat=tr("proporción del suelo de la provincia", "share of the province's land"))
+          for c in ("forest", "crop", "shrub", "developed")]
+    # A province without a plant of a type on the map has 0 MW of it on the map.
+    M += [Measure(f"prov.energy.{k}", "province", "power_plants_es", "int",
+                  _province_rows(lambda I, s, k=k: ((s.get("energy") or {}).get("by_type") or {}).get(k, 0)),
+                  caveat=MAP_SITES, must_say=ON_MAP, lens="renewables_mw" if k in ("wind", "solar") else None)
+          for k in ("wind", "solar", "hydro", "nuclear")]
+    M += [
+        Measure("nat.plants.wind", "spain", "power_plants_es", "int",
+                _spain(lambda I: I.resources["summary"]["national"]["wind"]["count"]), caveat=MAP_SITES, must_say=ON_MAP),
+        Measure("nat.mines.tungsten", "spain", "igme_minas", "int",
+                _spain(lambda I: sum(1 for x in I.resources["items"] if x["type"] == "tungsten")),
+                caveat=tr("minas en activo que recoge la Estadística Minera", "working mines in the Estadística Minera")),
+        Measure("hex.solar_ghi", "hex", "", "int", _hex_rows("solar_ghi"), lens="solar_ghi", caveat=HEX_FINE,
+                higher_is="good", year=NO_YEAR),  # PVGIS gives the mean of 2005-2023
+    ]
+    M += [Measure(f"hex.{lens}", "hex", "", "pct1", _hex_rows(lens), lens=lens, caveat=HEX_FINE) for lens in ("forest", "developed")]
+    M += [Measure(f"nat.lens.{lens}", "spain", "", fmt, _spain(lambda I, l=lens: I.lens[l]["national"]), lens=lens,
+                  caveat=_lens_caveat(lens)) for lens, fmt in NATIONAL_LENSES]
     M += [
         Measure("prov.irpf", "province", "aeat_irpf_municipios", "eur", _province_rows(_irpf("per_return")), lens="irpf",
-                note=FORAL_IRPF, national=hac("irpf", "spain", "per_return"),
-                caveat=tr("cuota líquida media por declaración", "mean tax due per return")),
+                note=FORAL_IRPF, caveat=IRPF_RETURN),
         Measure("prov.irpf_share", "province", "aeat_irpf_municipios", "pct1", _province_rows(_irpf("share")),
-                lens="irpf_share", note=FORAL_IRPF, national=hac("irpf", "spain", "share"),
+                lens="irpf_share", note=FORAL_IRPF,
                 caveat=tr("cuota líquida entre la renta bruta declarada", "tax due over declared gross income")),
-        Measure("nat.irpf", "spain", "aeat_irpf_municipios", "eur", _spain(hac("irpf", "spain", "per_return")),
-                note=FORAL_IRPF, caveat=tr("cuota líquida media por declaración", "mean tax due per return")),
-        Measure("nat.irpf_returns", "spain", "aeat_irpf_municipios", "int", _spain(hac("irpf", "spain", "declarations")),
-                note=FORAL_IRPF),
         Measure("prov.spending", "province", "conprel_liquidaciones", "eur", _province_rows(_budget("spending")),
                 lens="municipal_spending", note=_no_budgets,
                 caveat=tr("gasto liquidado de los ayuntamientos por habitante de los que informan",
@@ -676,35 +692,31 @@ def _measures() -> dict[str, Measure]:
                 lens="municipal_taxes", note=_no_budgets,
                 caveat=tr("impuestos, tasas y precios públicos de los ayuntamientos por habitante de los que informan",
                           "town hall taxes, fees and charges per inhabitant of those that report")),
-        *[Measure(f"nat.budget_area.{a}", "spain", "conprel_liquidaciones", "pct1",
-                  _spain(lambda I, a=a: I.hacienda["budgets"]["spain"]["areas"].get(a)),
-                  caveat=tr("del gasto no financiero (capítulos 1 a 7) de los ayuntamientos con liquidación",
-                            "of the non-financial spending (chapters 1 to 7) of the town halls that filed their accounts"))
-          for a in ("1", "2", "3")],
-        Measure("nat.budgets_reporting", "spain", "conprel_liquidaciones", "int",
-                _spain(hac("budgets", "spain", "reporting")), national=hac("budgets", "spain", "municipalities")),
-        Measure("nat.pmp_over", "spain", "pmp_entidades_locales", "int", _spain(lambda I: I.pmp["spain"]["over_limit"]),
-                higher_is="bad", national=lambda I: I.pmp["spain"]["reporting"] - I.pmp["spain"]["no_operations"],
-                caveat=lambda I: tr(f"ayuntamientos que pagan a sus proveedores en más de {I.pmp['limit']} días, de los que "
-                                    "comunicaron pagos",
-                                    f"town halls taking more than {I.pmp['limit']} days to pay their suppliers, of those "
-                                    "that reported payments")),
-        Measure("nat.pmp_missing", "spain", "pmp_entidades_locales", "int",
-                _spain(lambda I: I.pmp["spain"]["municipalities"] - I.pmp["spain"]["reporting"]),
-                higher_is="bad", national=lambda I: I.pmp["spain"]["municipalities"]),
+        *[Measure(f"prov.budget_area.{a}", "province", "conprel_liquidaciones", "pct1",
+                  _province_rows(lambda I, s, a=a: _budgets(I, s)["areas"].get(a)), note=_no_budgets, caveat=BUDGET_AREA)
+          for a in ("1", "2")],
+        Measure("prov.budgets_reporting", "province", "conprel_liquidaciones", "pct1",
+                _province_rows(lambda I, s: _ratio(_budgets(I, s)["reporting"], _budgets(I, s)["municipalities"])
+                               if _budgets(I, s)["residents_reporting"] else None),
+                higher_is="good", note=_no_budgets,
+                caveat=tr("ayuntamientos con la liquidación de su presupuesto en la estadística, de todos los de la provincia",
+                          "town halls with their budget outturn in the statistic, of all those in the province")),
+        Measure("prov.pmp_over", "province", "pmp_entidades_locales", "pct1",
+                _province_rows(lambda I, s: _ratio(_pmp(I, s).get("over_limit"),
+                                                   (_pmp(I, s).get("reporting") or 0) - (_pmp(I, s).get("no_operations") or 0))),
+                higher_is="bad", caveat=_pmp_caveat),
+        Measure("prov.pmp_missing", "province", "pmp_entidades_locales", "pct1",
+                _province_rows(lambda I, s: _ratio((_pmp(I, s).get("municipalities") or 0) - (_pmp(I, s).get("reporting") or 0),
+                                                   _pmp(I, s).get("municipalities"))),
+                higher_is="bad",
+                caveat=tr("ayuntamientos sin su último periodo medio de pago, de todos los de la provincia",
+                          "town halls without their latest average payment period, of all those in the province")),
         Measure("prov.mil.installations", "province", "osm_militar", "int",
-                _province_rows(lambda I, s: (I.military["states"].get(s["abbr"]) or {}).get("installations")),
+                _province_rows(lambda I, s: (I.military["states"].get(s["abbr"]) or {}).get("installations", 0)),
                 caveat=OSM_MILITARY),
         Measure("prov.mil.area", "province", "osm_militar", "dec1",
-                _province_rows(lambda I, s: (I.military["states"].get(s["abbr"]) or {}).get("area_km2")),
+                _province_rows(lambda I, s: (I.military["states"].get(s["abbr"]) or {}).get("area_km2", 0)),
                 caveat=OSM_MILITARY),
-        Measure("nat.mil.installations", "spain", "osm_militar", "int",
-                _spain(lambda I: I.military["national"]["installations"]), caveat=OSM_MILITARY),
-        Measure("nat.mil.area", "spain", "osm_militar", "int", _spain(lambda I: I.military["national"]["area_km2"]),
-                caveat=OSM_MILITARY),
-        Measure("nat.mil.garrisons", "spain", "osm_militar", "int", _spain(lambda I: len(I.military["garrisons"])),
-                caveat=tr("áreas urbanas con alguna zona militar en su término, según OpenStreetMap",
-                          "urban areas with some military area within their bounds, according to OpenStreetMap")),
         *[Measure(f"nat.mil.{c}", "spain", "osm_militar", "int",
                   _spain(lambda I, c=c: I.military["national"]["by_component"].get(c)), caveat=OSM_MILITARY)
           for c in ("army", "navy", "air_force")],
@@ -716,47 +728,33 @@ def _measures() -> dict[str, Measure]:
         Measure("nat.ports", "spain", "puertos_estado", "mt",
                 _spain(lambda I: sum(p["tons"] for p in I.infra["ports"]) * SHORT_TON),
                 caveat=tr("toneladas de mercancías de las 28 Autoridades Portuarias", "tonnes of goods of the 28 Port Authorities")),
-        Measure("site.airport", "site", "aena_airports", "int",
-                _site_rows(lambda I: I.infra["airports"], lambda x: x["enplanements"]), gender="m",
-                caveat=tr("pasajeros de cada aeropuerto de Aena", "passengers of each Aena airport")),
         Measure("nat.airports", "spain", "aena_airports", "int",
                 _spain(lambda I: sum(a["enplanements"] for a in I.infra["airports"]))),
         Measure("route.trade", "route", "eptmc", "mtons", lambda I: I.routes(), gender="m",
                 caveat=tr("los dos sentidos, en camiones pesados matriculados en España",
                           "both directions, in heavy lorries registered in Spain")),
-        Measure("nat.trade", "spain", "eptmc", "mtons", _spain(lambda I: I.trade["national_k"]["interregional"]),
-                caveat=tr("mercancías por carretera entre comunidades autónomas, en camiones pesados matriculados en España",
-                          "goods by road between autonomous communities, in heavy lorries registered in Spain")),
-        Measure("nat.heavy_share", "spain", "mapa_trafico", "pct1",
-                _spain(lambda I: I.traffic["totals"]["heavy_veh_km"] / I.traffic["totals"]["veh_km"]),
-                caveat=tr("vehículos-kilómetro de las carreteras aforadas del Estado y de Navarra",
-                          "vehicle-kilometres on the counted State roads and those of Navarre")),
         Measure("site.park", "site", "oapn_parques", "int",
                 _site_rows(lambda I: [w for w in I.wonders["wonders"] if w["rule"] == "national_park"],
                            lambda x: x["metrics"]["visits"]), gender="m",
                 year=lambda I: I.wonders["national"]["park_visits_year"]),
-        Measure("nat.park_visits", "spain", "oapn_parques", "int", _spain(lambda I: I.wonders["national"]["park_visits"]),
-                year=lambda I: I.wonders["national"]["park_visits_year"]),
-        Measure("nat.cathedrals", "spain", "wikidata_es", "int", _spain(lambda I: I.wonders["national"]["cathedrals"]),
-                caveat=tr("catedrales y concatedrales de Wikidata fuera de un sitio del Patrimonio Mundial",
-                          "cathedrals and co-cathedrals in Wikidata outside a World Heritage site")),
+        Measure("prov.cathedrals", "province", "wikidata_es", "int",
+                _province_rows(lambda I, s: sum(1 for w in I.wonders["wonders"]
+                                                if w["rule"] == "cathedral" and w["state"] == s["abbr"])),
+                caveat=CATHEDRALS,
+                must_say=(r"fuera de los sitios del Patrimonio Mundial", r"outside the World Heritage sites")),
         Measure("site.university", "site", "siiu_universidades", "int",
                 _site_rows(lambda I: [w for w in I.wonders["wonders"] if w["rule"] == "great_university"],
                            lambda x: x["metrics"]["students"]), gender="f",
                 caveat=tr("estudiantes de grado, máster y doctorado en el curso 2024-2025",
                           "bachelor's, master's and doctoral students in the 2024-2025 year")),
-        Measure("prov.suelo_urbano", "province", "siu_clases_suelo", "pct1",
-                _province_rows(lambda I, s: ((I.clasif["provinces"].get(s["fips"]) or {}).get("shares") or {}).get("urbano")),
-                lens="suelo_urbano",
-                caveat=tr("de la superficie de los municipios con plan en el servicio", "of the area of the municipalities with a plan in the service")),
+        *[Measure(f"prov.suelo_{k}", "province", "siu_clases_suelo", "pct1",
+                  _province_rows(lambda I, s, k=k: ((I.clasif["provinces"].get(s["fips"]) or {}).get("shares") or {}).get(k)),
+                  lens=f"suelo_{k}",
+                  caveat=tr("de la superficie de los municipios con plan en el servicio",
+                            "of the area of the municipalities with a plan in the service"))
+          for k in ("urbano", "urbanizable")],
     ]
     return {m.id: m for m in M}
-
-
-def _dig(x, path):
-    for p in path:
-        x = x[p]
-    return x
 
 
 MEASURES = _measures()
@@ -918,6 +916,9 @@ def template_problems(cid: str, t: Template, quote: tuple[str, str] | None) -> l
         bad.append(f"{cid}: rank needs a place after the first")
     if denied(t.measure, t.op) or (m.lens and denied(m.lens, t.op)):
         bad.append(f"{cid}: {t.measure} is denied")
+    for lang, pattern in zip(("es", "en"), m.must_say or ()):
+        if not re.search(pattern, t.text[lang]):
+            bad.append(f"{cid}: {t.measure} counts a part, and the {lang} line does not say which ({pattern})")
     for lang, words in (("es", BANNED_ES), ("en", BANNED_EN)):
         if hit := words_hit(t.text[lang], words):
             bad.append(f"{cid}: banned words in {lang}: {hit}")
