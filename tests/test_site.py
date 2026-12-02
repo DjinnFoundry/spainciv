@@ -111,7 +111,7 @@ class RenderTest(unittest.TestCase):
                                     "explore": groups(page), "play": "jugar.html", "langs": {"es": "es-ES", "en": "en-IE"}, "texts": {"en": english},
                                     "data": sorted(p.stem for p in es.web_data_dir.glob("*.json") if "." not in p.stem),
                                     "game": True, "sunset": True, "compare": True,
-                                    "welcome": True, "phone_labels": True, "share_source": True})
+                                    "welcome": True, "phone_labels": True, "credits_fold": True, "share_source": True})
         self.assertIn("habitantes", h.config["data"])  # the comparative legend's residents, loaded lazily
         self.assertIn("lenses", h.config["data"])
         self.assertNotIn("lenses.en", h.config["data"])
@@ -131,12 +131,16 @@ class RenderTest(unittest.TestCase):
             html = site.credits_inner(es, lang)
             folded = re.findall(r'<span class="mc-more">(.*?)</span>', html)
             self.assertEqual(len(folded), 2, lang)
-            self.assertIn(page.data_credit, folded[0])
+            self.assertIn(page.data_credit, re.sub(r"<[^>]+>", "", folded[0]))
             self.assertIn("usaciv</a>", folded[1])
             shown = re.sub(r'<span class="mc-more">.*?</span>', "", html)
             self.assertIn(ane, shown)
             self.assertIn('<a href="https://www.transportes.gob.es/" target="_blank" rel="noopener">Powered by MITRAMS</a>', shown)
             self.assertNotIn(page.data_credit, shown)
+            # The ODbL credit sits in the fold, which starts open and folds on the first use of the map (F137); its name
+            # links to OpenStreetMap's copyright page.
+            self.assertIn('<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+                          folded[0])
 
     def test_values_are_escaped(self):
         page = countries.Page(title="A <b> & \"c\"", card_title="t", description='d "q"', image_alt="a", data_credit="</script>x", notices=("n<",))
@@ -150,7 +154,7 @@ class RenderTest(unittest.TestCase):
         self.assertNotIn("game", Head(html).config)  # the daily game, the sun lens and the fog of war are the page's choice
         self.assertNotIn("sunset", Head(html).config)
         self.assertNotIn("compare", Head(html).config)
-        for flag in ("welcome", "phone_labels", "share_source"):
+        for flag in ("welcome", "phone_labels", "credits_fold", "share_source"):
             self.assertNotIn(flag, Head(html).config)
         self.assertNotIn("explore", Head(html).config)
 

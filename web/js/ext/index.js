@@ -32,7 +32,7 @@
 // incendios/: the big wildfires day by day as the VIIRS satellites saw them, for a country whose data has incendios_dia.json.
 // rutas/: the driving-time lens and the panel "De A a B en coche", for a country whose data has rutas.json (after
 //   transit/, whose lens it follows in the picker).
-// credits/: the phone's fold of the map's credit line, for a country whose page settings have `phone_labels`.
+// credits/: the phone's fold of the map's credit line, for a country whose page settings have `credits_fold`.
 // welcome/: «Por dónde empezar», doors to the game, a lens and the advisors, for a country whose page settings have
 //   `welcome` (last, so it knows which of them the map has).
 const MODULES = ["./cityView/index.js", "./advisors/index.js", "./layers/index.js", "./lang/index.js", "./game/index.js", "./fiestas/index.js",

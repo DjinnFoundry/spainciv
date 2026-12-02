@@ -1,5 +1,7 @@
-"""The phone's fold of the map's credit line (web/js/ext/credits, DECISIONS E330): a button that opens and closes the
-data sources, only for a page with `phone_labels` and a credit line that has something to fold. Run with node."""
+"""The phone's fold of the map's credit line (web/js/ext/credits, DECISIONS E330, F137): the strip starts open, so
+OpenStreetMap's credit shows when the map first paints, folds by itself on the first use of the map, and has a button
+that opens and closes it; only for a page with `credits_fold` and a credit line that has something to fold. Run with
+node."""
 
 import json
 import shutil
@@ -18,7 +20,8 @@ def run(settings: dict, script: str):
         setCountry({{ country: {json.dumps(settings)} }}, null);
         const strip = el('p', {{ id: 'map-credits', class: 'map-credits' }},
           el('span', {{ class: 'mc-more' }}, 'Datos: INE · '), 'Límites: ANE, CC BY 4.0', el('span', {{ class: 'mc-more' }}, ' · usaciv'));
-        body.appendChild(strip);
+        const map = el('canvas', {{ id: 'map' }});
+        body.append(strip, map);
         const ext = await import('./web/js/ext/credits/index.js');
     """
     out = subprocess.run([NODE, "--input-type=module", "-e", prelude + script], cwd=ROOT, capture_output=True, text=True)
@@ -27,38 +30,75 @@ def run(settings: dict, script: str):
     return json.loads(out.stdout)
 
 
-SPAIN = {"id": "es", "lang": "es", "phone_labels": True}
+SPAIN = {"id": "es", "lang": "es", "credits_fold": True}
 
 
 @unittest.skipUnless(NODE, "node is not installed")
 class CreditsFoldTest(unittest.TestCase):
-    def test_the_button_opens_and_closes_the_sources(self):
+    def test_it_starts_open_and_the_button_opens_and_closes_the_sources(self):
         got = run(SPAIN, """
             const btn = ext.install();
             const state = () => ({ open: strip.classList.contains('open'), aria: btn.getAttribute('aria-expanded'), label: btn.innerHTML });
             const a = state(); btn.click(); const b = state(); btn.click(); const c = state();
-            out({ a, b, c, inStrip: btn.parentNode === strip, controls: btn.getAttribute('aria-controls'), type: btn.type });
+            out({ a, b, c, inStrip: btn.parentNode === strip, controls: btn.getAttribute('aria-controls'), type: btn.type,
+                  foldable: strip.classList.contains('foldable') });
         """)
-        self.assertEqual((got["a"]["open"], got["a"]["aria"]), (False, "false"))
-        self.assertTrue(got["a"]["label"].startswith("Fuentes y créditos "))
-        self.assertEqual((got["b"]["open"], got["b"]["aria"]), (True, "true"))
-        self.assertTrue(got["b"]["label"].startswith("Ocultar fuentes "))
+        self.assertEqual((got["a"]["open"], got["a"]["aria"]), (True, "true"))
+        self.assertTrue(got["a"]["label"].startswith("Ocultar fuentes "))
+        self.assertEqual((got["b"]["open"], got["b"]["aria"]), (False, "false"))
+        self.assertTrue(got["b"]["label"].startswith("Fuentes y créditos "))
         self.assertEqual(got["c"], got["a"])
-        self.assertEqual((got["inStrip"], got["controls"], got["type"]), (True, "map-credits", "button"))
+        self.assertEqual((got["inStrip"], got["controls"], got["type"], got["foldable"]), (True, "map-credits", "button", True))
         self.assertIn('aria-hidden="true"', got["a"]["label"])  # the arrow is not read out
 
+    def test_the_first_use_of_the_map_folds_it_once(self):
+        # A pan or tap (pointerdown), a wheel zoom, or a map key with focus on the page folds it; a key typed in a
+        # control does not; after the first fold, a strip opened again with the button stays open.
+        got = run(SPAIN, """
+            const res = {};
+            for (const [name, go] of [
+              ['pointer', () => fire(map, 'pointerdown')],
+              ['wheel', () => fire(map, 'wheel')],
+              ['key', () => fire(body, 'keydown', { key: 'W' })],
+              ['arrow', () => fire(body, 'keydown', { key: 'ArrowLeft' })],
+            ]) {
+              strip.querySelectorAll('button').forEach((b) => b.remove());
+              const btn = ext.install();
+              go();
+              res[name] = strip.classList.contains('open');
+              btn.click();
+              fire(map, 'pointerdown');
+              res[name + 'Again'] = strip.classList.contains('open');
+            }
+            strip.querySelectorAll('button').forEach((b) => b.remove());
+            ext.install();
+            const input = el('input');
+            body.appendChild(input);
+            fire(input, 'keydown', { key: 'w' });
+            fire(body, 'keydown', { key: 'q' });
+            res.typed = strip.classList.contains('open');
+            out(res);
+        """)
+        for name in ("pointer", "wheel", "key", "arrow"):
+            self.assertFalse(got[name], name)
+            self.assertTrue(got[name + "Again"], name)
+        self.assertTrue(got["typed"])
+
     def test_english_labels(self):
-        got = run({**SPAIN, "lang": "en"}, "const btn = ext.install(); out(btn.innerHTML);")
-        self.assertTrue(got.startswith("Sources and credits "))
+        got = run({**SPAIN, "lang": "en"}, "const btn = ext.install(); const open = btn.innerHTML; btn.click(); out([open, btn.innerHTML]);")
+        self.assertTrue(got[0].startswith("Hide sources "), got)
+        self.assertTrue(got[1].startswith("Sources and credits "), got)
 
     def test_nothing_without_the_flag_or_without_a_fold(self):
         got = run({"id": "us", "lang": "en"}, """
             const none = ext.install();
             setCountry({ country: { id: 'es', lang: 'es', phone_labels: true } }, null);
+            const labelsOnly = ext.install();
+            setCountry({ country: { id: 'es', lang: 'es', credits_fold: true } }, null);
             strip.querySelectorAll('.mc-more').forEach((s) => s.remove());
-            out([none, ext.install(), strip.querySelectorAll('button').length]);
+            out([none, labelsOnly, ext.install(), strip.querySelectorAll('button').length]);
         """)
-        self.assertEqual(got, [None, None, 0])
+        self.assertEqual(got, [None, None, None, 0])
 
 
 if __name__ == "__main__":

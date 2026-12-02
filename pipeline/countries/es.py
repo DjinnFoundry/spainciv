@@ -70,16 +70,19 @@ COUNTRY = Country(
                        "Renfe, Hacienda, AEAT, Wikidata, OpenStreetMap"),
         # SIANE boundaries are CC BY 4.0: the attribution the IGN asks for stays visible on the map (docs/SPAIN.md).
         # The NAP's licence (Ouigo's timetable, horarios_tren) asks for "Powered by MITRAMS" linked to the ministry.
+        # OpenStreetMap's name links to its copyright page, as the OSMF attribution guidelines ask (DECISIONS F137).
         notices=(tr("Límites: Atlas Nacional de España (ANE), CC BY 4.0, ign.es",
                     "Boundaries: Atlas Nacional de España (ANE), CC BY 4.0, ign.es"),
                  "Powered by MITRAMS"),
-        links=(("Powered by MITRAMS", "https://www.transportes.gob.es/"),),
+        links=(("Powered by MITRAMS", "https://www.transportes.gob.es/"),
+               ("OpenStreetMap", "https://www.openstreetmap.org/copyright")),
         based_on=tr("Basado en {usaciv}, de Andrej Karpathy (MIT)", "Based on {usaciv} by Andrej Karpathy (MIT)"),
         game=True,
         sunset=True,
         compare=True,
         welcome=True,
         phone_labels=True,
+        credits_fold=True,
         share_source=True,
         # The fog of war counts what is explored by autonomous community (their provinces are the map's regions).
         explore=tuple((COMMUNITY_NAMES[code], tuple(provs)) for code, (_, provs) in COMMUNITIES.items()),

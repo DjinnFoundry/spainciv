@@ -6,14 +6,16 @@ web/index.html is written for the United States and is published as is for it. A
 - its language, title, description and social cards (canonical, og:*, twitter:*), with absolute URLs built from
   `site_url`; the card image is `https://<site_url>/og-image.png`, drawn from the country's data (pipeline/card.py);
 - a credit line on the map: its data sources, the licence notices its sources require, and usaciv's credit; the
-  sources and usaciv's credit are wrapped in `<span class="mc-more">`, which the phone fold hides (the notices never);
+  sources and usaciv's credit are wrapped in `<span class="mc-more">`, which the phone fold hides once the
+  visitor has used the map (the notices never);
 - `<script id="country-page">`: lang, site_url, data_credit and notices as JSON, which web/js/app/country.js lays over
   the world.json `country` block (so a new address or credit needs no data rebuild), and `play` when the country has
   an Unciv map, and `data`, the names of its data files; a country in several languages adds `langs` (each language's
   number locale) and `texts`, the page's texts in every language but the first; `game: true` when the country
   has the daily game (web/js/ext/game), `sunset: true` when it has the sun lens (web/js/ext/sun), `compare: true` when
   its legend compares (web/js/ext/compare), `welcome: true` when it shows «Por dónde empezar» (web/js/ext/welcome),
-  `phone_labels: true` when the phone's bottom bar labels its icons and folds the credits (web/js/ext/credits),
+  `phone_labels: true` when the phone's bottom bar labels its icons (web/css/style.css), `credits_fold: true` when the
+  phone's credit line folds after the first interaction with the map (web/js/ext/credits),
   `share_source: true` when the share image prints the lens's source (web/js/app/share.js), and `explore`, the
   groups of regions of the fog of war (web/js/ext/explore), in each language like the other texts;
 - the Unciv page and downloads (pipeline/play.py) when its build made an Unciv map.
@@ -95,8 +97,8 @@ def page_config(country: Country) -> dict:
     # The data files the site has, so the browser does not ask for the US-only ones (and log a 404 for each).
     data = sorted(p.stem for p in country.web_data_dir.glob("*.json") if "." not in p.stem)
     config = {"lang": country.lang, "site_url": country.site_url, **texts(country.lang), "data": data}
-    config |= {flag: True for flag in ("game", "sunset", "compare", "welcome", "phone_labels", "share_source")
-               if getattr(country.page, flag)}
+    flags = ("game", "sunset", "compare", "welcome", "phone_labels", "credits_fold", "share_source")
+    config |= {flag: True for flag in flags if getattr(country.page, flag)}
     if len(country.langs) > 1:
         config["langs"] = dict(country.locales)
         config["texts"] = {lang: texts(lang) | {"description": country.page.in_lang(lang).description,
