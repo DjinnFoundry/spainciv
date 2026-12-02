@@ -4,6 +4,7 @@ monthly wet days, the stations, the gap the description quotes, check(), and Spa
 import json
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from pipeline import countries
@@ -104,8 +105,32 @@ class StationsTest(unittest.TestCase):
         values[20], values[40] = 110, 59
         rows = [{"cell": 20, "name": "Uno", "days": 100.4}, {"cell": 40, "name": "Dos", "days": 60.0},
                 {"cell": 50, "name": "Tres", "days": 70.0}]
-        self.assertEqual(P.station_gap(values, rows), {"median": 4.3, "min": -1.0, "max": 9.6, "n": 2})
+        self.assertEqual(P.station_gap(values, rows), {
+            "median": 4.3, "min": -1.0, "max": 9.6, "n": 2, "relative": 0.04,  # median of +9.6 % and −1.7 %
+            "bands": [{"min": 60, "median": 4.3, "n": 2}], "pearson": None, "spearman": None})
         self.assertIsNone(P.station_gap([None] * GRID.size, rows))
+
+    def test_the_gap_by_band_and_the_correlations(self):
+        values = [None] * GRID.size
+        rows = []
+        for k, (hex_days, station) in enumerate([(40, 30.0), (60, 50.0), (80, 70.0), (100, 80.0), (150, 125.0)]):
+            values[k] = hex_days
+            rows.append({"cell": k, "name": str(k), "days": station})
+        gap = P.station_gap(values, rows)
+        # stations under 60: +10, +10; 60-119: +10, +20; 120 or more: +25
+        self.assertEqual(gap["bands"], [{"min": 0, "median": 10.0, "n": 2}, {"min": 60, "median": 15.0, "n": 2},
+                                        {"min": 120, "median": 25.0, "n": 1}])
+        self.assertEqual(gap["spearman"], 1.0)
+        self.assertEqual(gap["pearson"], 1.0)
+        self.assertEqual(P.ranks([3, 1, 3, 2]), [3.5, 1, 3.5, 2])
+        self.assertIsNone(P.correlation([1, 1, 1], [1, 2, 3]))
+        d = pick(P.description(gap, 5), "es")
+        self.assertIn("La diferencia crece donde más llueve: una mediana de 10,0 días en las estaciones con menos de "
+                      "60, 15,0 en las de 60 a 119 y 25,0 en las de 120 o más.", d)
+        self.assertIn("la correlación entre hexágono y estación es 1,00 (Pearson) y 1,00 por rangos (Spearman)", d)
+        en = pick(P.description(gap, 5), "en")
+        self.assertIn("a median of 10.0 days at the stations with under 60, 15.0 at those of 60 to 119 and 25.0 at "
+                      "those of 120 or more.", en)
 
 
 def toy_lens():
@@ -128,15 +153,20 @@ class LensTest(unittest.TestCase):
         self.assertEqual(l["national_basis"], "hexes")
         self.assertEqual(l["stations"][0], {"cell": 20, "name": "Uno", "days": 100.4})
         self.assertEqual([v["min"] for v in l["verdicts"]], [120, 60, 0])
-        self.assertEqual(pick(l["verdicts"][0]["text"], "es"), "Paraguas: sí")
+        self.assertEqual(pick(l["verdicts"][0]["answer"], "es"), "sí")
+        self.assertEqual(l["year_days"], 365.25)
 
     def test_the_description_quotes_the_gap_from_the_data(self):
         gap = self.lens["station_gap"]
-        self.assertEqual(gap, {"median": 9.8, "min": -10.0, "max": 29.6, "n": 2})
+        self.assertEqual((gap["median"], gap["min"], gap["max"], gap["n"]), (9.8, -10.0, 29.6, 2))
         es, en = pick(self.lens["description"], "es"), pick(self.lens["description"], "en")
         self.assertIn("una mediana de 9,8 días más que la estación (de -10,0 a 29,6)", es)
         self.assertIn("a median of 9.8 days more than the station (from -10.0 to 29.6)", en)
-        self.assertIn("convención nuestra: sí desde 120 días", es)
+        self.assertIn("En proporción, una mediana de un 6 % más.", es)
+        self.assertIn("Una explicación probable, que no hemos medido", es)
+        self.assertNotIn("algún día de más", es)
+        self.assertIn("«Uno de cada N días» es 365,25 ÷", es)
+        self.assertIn("convención nuestra: sí desde 120 días (uno de cada tres días o más a menudo)", es)
         self.assertIn("según el día de 60 a 119", es)
         self.assertIn("Las 2 estaciones", es)
 
@@ -147,13 +177,14 @@ class LensTest(unittest.TestCase):
 
 
 class CheckTest(unittest.TestCase):
-    def run_check(self, edit=None, country="es"):
+    def run_check(self, edit=None, country="es", explained=None):
         world, lens = toy_lens()
         lens = json.loads(json.dumps(lens))
         lens["description"] = lens["description"]["es"]
         if edit:
             edit(lens)
-        with tempfile.TemporaryDirectory() as d, countries.using(country):
+        with tempfile.TemporaryDirectory() as d, countries.using(country), \
+                mock.patch.object(P, "EXPLAINED", explained or {}):
             (Path(d) / "lenses.json").write_text(json.dumps({"lenses": [lens]}))
             (Path(d) / "world.json").write_text(json.dumps({"owner": world["owner"]}))
             return P.check(d)
@@ -195,6 +226,12 @@ class CheckTest(unittest.TestCase):
             l["description"] = l["description"].replace("9,8 días más", f"{l['station_gap']['median']:.1f} días más".replace(".", ","))
         lines = self.run_check(edit)
         self.assertIn(("WARN", "paraguas: stations more than 35 days from their hex: Uno (130 vs 50)"), lines)
+        lines = self.run_check(edit, explained={"Uno": "a reason"})
+        self.assertIn(("NOTE", "paraguas: Uno (130 vs 50), more than 35 days from its hex: a reason"), lines)
+        self.assertFalse(any(level == "WARN" for level, _ in lines), lines)
+
+    def test_an_explained_station_that_is_no_longer_far_fails(self):
+        self.assertFails(self.run_check(explained={"Uno": "a reason"}), "Uno in EXPLAINED but not more than 35 days")
 
 
 @unittest.skipUnless((WEB / "lenses.json").exists(), "Spain's data is not built")
