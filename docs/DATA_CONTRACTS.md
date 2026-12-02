@@ -1412,6 +1412,10 @@ Built by `pipeline/build/wonders.py` from `nps_boundaries` (`sources/nps.py`), `
   outlines (Gateway Arch → St. Louis city). The curated landmarks never repeat a site a park rule already holds
   (Hoover Dam was dropped for Golden Spike because Lake Mead NRA is a park-unit wonder). Statue of Liberty: NPS files it under NJ,
   but Liberty Island is part of New York County, so `state` "NY", `county` "36061" with a `state_note`.
+* Spain's file (`pipeline/build/spain_wonders.py`, rules `world_heritage`, `national_park`, `great_university`,
+  `cathedral`) adds `source` to each rule, the source id its wonders come from (`RULE_SOURCE`: `wikidata_es`,
+  `oapn_parques`, `siiu_universidades`, `wikidata_es`); the file's `sources` list is made from it. An expedition card
+  cites a wonder by its rule's `source` (DECISIONS E311).
 
 ### disasters.json (lazy)
 
@@ -1994,6 +1998,44 @@ The interim `osm_carreteras.json` (`pipeline/sources/es/osm_carreteras.py`): `{"
 "refs": ["", …], "km": {class: km}, "km_maxspeed": share}`, in lon/lat, without hexes (A73). The interim `_rutas.json`
 (the builder): `{"snap_km": {"median", "p90", "max"}, "borrowed": [cell], "gaps": [[o lon, o lat, d lon, d lat, CC
 metres, CC seconds, model metres, model seconds]], "components", "loose_km"}`.
+
+### expediciones.json (lazy, Spain)
+
+`pipeline/build/spain_expediciones.py` (DECISIONS E309-E314) from `lenses.json`, `world.json`, `states.json`,
+`habitantes.json`, `wonders.json` and `novedades.json`; read by `web/js/ext/expedicion` the first time the visitor
+sends an expedition or opens a link to one. About 63 kB. No prose: the browser writes each card from the files it
+already has (a lens's name and unit, a wonder's name and metrics, a novedad's title and line), with their English
+overlays. `expediciones.en.json` is written empty, like every overlay.
+
+```jsonc
+{
+  "version": 1, "seed": "expediciones-1",
+  "floor": {"residents": 1000, "source": "ine_padron"},   // the pool of a rate: hexes with this many residents or more
+  "kinds": ["lens", "wonder", "novedad", "quip"],
+  "pattern": ["lens", "wonder", "lens", …],                // one round of the deal; "quip" only when there are quips
+  "piles": {
+    "lens": [{"id": "income.max.es", "lens": "income", "ext": "max" | "min",
+              "scope": "es" | "<community code of states.json>",
+              "value": 27769,                               // lenses.json values[cell], as stored
+              "cell": 2412,                                 // the tied hex nearest the tie's mean centre
+              "cells": [2412] | "states": [27],             // the place: the tied hexes, or the whole provinces (world.json index)
+              "floor": true}],                              // the pool needed `floor.residents`
+    "wonder": [{"id": "whs-310", "cell": 2702}],            // wonders.json id; name, metrics and rule source come from there
+    "novedad": [{"id": "padron-2025", "line": null | 1, "cell": 3309}],   // line: the placed line when the headline has no mark
+    "quip": [{"id", "advisor": "land", "text": Text, "lens": id | null, "cells": [..], "states": [..], "cell",
+              "value": number | null, "source": "<source id>"}]
+  },
+  "order": [[0, 17], [1, 4], …]                             // [kinds index, pile index], one per expedition
+}
+```
+
+Expedition n is `order[(n - 1) % order.length]`: everyone's n is the same card, and a rebuild can change the cards to
+come (E82). Each pile is in the order of sha256(`seed:id`). `check(web_dir)` fails when a lens card's lens is outside
+`LENS_CARDS` or in `DENY`, its end goes against `higher_is`, its value is not the hex's value or not the extreme of its
+pool, its hex is under the floor, the whole pool ties, its place is not what the tie names, two cards share lens, end
+and place, its scope is not Spain or a community with 20 land hexes; when a wonder or novedad card points at nothing,
+a quip fails `validate_quip`, a cited source is not in `sources.json` or its vintage has no year, a pile is out of hash
+order, a card never comes up in `order`, or two turns running (the last and the first too) fall in one province.
 
 ## unciv.json (Spain)
 
