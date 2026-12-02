@@ -274,6 +274,8 @@ never from a station across the sea, and 0 for the Madrid area; rent, income, un
 card figures; the hospital and mean age are means of the member municipalities weighted by their Padrón residents;
 higher education is pooled over the members; the State's tourist-interest fiestas and the Blue Flag beaches are
 counted in the members. Bars are left out: OpenStreetMap's coverage varies too much between areas. Rebuild with `build spain_mudarte --country es`.
+The areas ranked 1 to 10 carry their place on the map in a pill that flies to the area when clicked; a tie group that would take
+the pills past 15 is left unnumbered and the panel says so (DECISIONS A116, A117, E339-E341).
 
 ## Publishing
 
