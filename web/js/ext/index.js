@@ -33,12 +33,14 @@
 // rutas/: the driving-time lens and the panel "De A a B en coche", for a country whose data has rutas.json (after
 //   transit/, whose lens it follows in the picker).
 // credits/: the phone's fold of the map's credit line, for a country whose page settings have `phone_labels`.
+// welcome/: «Por dónde empezar», doors to the game, a lens and the advisors, for a country whose page settings have
+//   `welcome` (last, so it knows which of them the map has).
 const MODULES = ["./cityView/index.js", "./advisors/index.js", "./layers/index.js", "./lang/index.js", "./game/index.js", "./fiestas/index.js",
   "./sun/index.js", "./clima/index.js", "./explore/index.js", "./embalses/index.js", "./covid/index.js", "./aire/index.js", "./chimeneas/index.js", "./transit/index.js", "./traffic/index.js",
   "./timeline/index.js", "./batallas/index.js",
   "./migration/index.js", "./proyecciones/index.js", "./novedades/index.js", "./compare/index.js", "./trabajo/index.js", "./elecciones/index.js",
   "./avisos/index.js", "./mudarte/index.js", "./apellidos/index.js", "./tuberias/index.js", "./railHistory/index.js", "./incendios/index.js", "./rutas/index.js",
-  "./credits/index.js"];
+  "./credits/index.js", "./welcome/index.js"];
 
 export async function installExtensions(app, list = MODULES) {
   const loads = list.map((spec) => import(spec).then((m) => ({ m }), (err) => ({ err })));

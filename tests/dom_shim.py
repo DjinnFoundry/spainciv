@@ -1,7 +1,8 @@
 """A small DOM for extensions that build their markup with createElement (tests/test_credits_js.py,
 tests/test_welcome_js.py): elements with classes, attributes, children, focus, events that bubble to the document
 (`fire(el, type, init)` returns the event, with `stopped` and `defaultPrevented`), and querySelector(All) for simple
-compound selectors (`tag`, `#id`, `.class`, `[attr]`, `[attr="v"]`, comma lists). Goes before the modules under test
+compound selectors (`tag`, `#id`, `.class`, `[attr]`, `[attr="v"]`, comma lists); `dataset` writes `data-*`
+attributes. Goes before the modules under test
 are imported."""
 
 DOM = """
@@ -9,7 +10,9 @@ const docListeners = {};
 class El {
   constructor(tag) {
     Object.assign(this, { tagName: String(tag).toUpperCase(), children: [], parentNode: null, attrs: {}, listeners: {},
-                          hidden: false, className: '', textContent: '', innerHTML: '', style: {}, dataset: {}, type: '' });
+                          hidden: false, className: '', textContent: '', innerHTML: '', style: {}, type: '' });
+    const attr = (k) => 'data-' + String(k).replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
+    this.dataset = new Proxy({}, { get: (_, k) => this.attrs[attr(k)], set: (_, k, v) => ((this.attrs[attr(k)] = String(v)), true) });
   }
   get id() { return this.attrs.id ?? ''; }
   set id(v) { this.attrs.id = String(v); }

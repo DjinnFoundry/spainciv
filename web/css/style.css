@@ -842,6 +842,34 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 .help-row .keys { display: flex; flex-wrap: wrap; gap: 4px; }
 .help-foot { margin: 14px 0 0; font-size: 12px; color: var(--ink-dim); }
 .help-foot a { color: var(--gold-bright); }
+.help-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } /* app/help.js addAction */
+
+/* welcome (ext/welcome): «Por dónde empezar», a card of doors over the map */
+.modal.welcome { padding: 16px; }
+.welcome-card { width: min(560px, 100%); max-height: 90vh; max-height: 90dvh; overflow-y: auto; padding: 22px 24px 18px; position: relative; }
+.welcome-card h2 { margin: 0 36px 6px 0; font: normal 22px var(--serif); letter-spacing: .1em; text-transform: uppercase; color: var(--gold-bright); }
+.wc-close { position: absolute; top: 12px; right: 12px; }
+.wc-lead { margin: 0 0 14px; font-size: 14px; line-height: 1.5; }
+.wc-doors { display: grid; gap: 8px; }
+.wc-door {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-areas: "ic title" "ic body"; column-gap: 12px; row-gap: 2px;
+  align-items: center; width: 100%; min-height: 56px; padding: 10px 12px; text-align: left; cursor: pointer;
+  background: rgba(0,0,0,.25); border: 1px solid rgba(201,164,92,.45); border-radius: 6px; color: var(--ink);
+}
+.wc-door:hover, .wc-door:focus-visible { border-color: var(--gold-bright); background: rgba(90,74,36,.35); }
+.wc-ic { grid-area: ic; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  border: 1px solid var(--gold); background: #1b2838; color: var(--gold-bright); }
+.wc-ic svg { width: 24px; height: 24px; }
+.wc-title { grid-area: title; font: normal 16px var(--serif); letter-spacing: .03em; color: var(--gold-bright); }
+.wc-body { grid-area: body; font-size: 12.5px; line-height: 1.4; color: var(--ink-dim); }
+.wc-foot { display: flex; justify-content: flex-end; margin-top: 14px; }
+@media (prefers-reduced-motion: no-preference) { .welcome-card { animation: wc-in .18s ease-out; } }
+@keyframes wc-in { from { opacity: 0; transform: translateY(6px); } }
+@media (max-width: 700px) {
+  .welcome-card { padding: 18px 16px 14px; }
+  .welcome-card h2 { font-size: 19px; }
+  .wc-door { padding: 9px 10px; }
+}
 
 #loading {
   position: fixed; inset: 0; display: grid; place-items: center; z-index: 50; background: #0c2238;
