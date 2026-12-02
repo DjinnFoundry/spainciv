@@ -162,10 +162,13 @@ def wildfires_lens(data: dict, proj, grid: HexGrid, owner: list[int]) -> dict:
     total = sum(f["area_ha"] for f in data["fires"])
     return {
         "id": "wildfires", "group": "hazards", "icon": "l-disasters", "emoji": "🔥", "ramp": DISASTERS_RAMP,
-        "name": tr("Incendios", "Wildfires"), "unit": tr("hectáreas quemadas", "hectares burnt"), "format": "int",
+        "name": tr("Superficie quemada {first}-{last}", "Area burnt {first}-{last}").format(first=str(first), last=str(last)),
+        "unit": tr("hectáreas quemadas", "hectares burnt"), "format": "int",
         "scale": "log", "higher_is": "bad", "source": "effis_incendios",
-        "note": tr("Superficie que ardió, no daños: un monte que arde dos veces cuenta dos.",
-                   "Area burnt, not damage: land that burns twice counts twice."),
+        "note": tr("Perímetros del EFFIS, para comparar zonas; un monte que arde dos veces cuenta dos. Cómo avanzó cada "
+                   "gran incendio, día a día, en «Incendios día a día».",
+                   "EFFIS perimeters, to compare places; land that burns twice counts twice. How each big fire spread, "
+                   "day by day, is in “Wildfires day by day”."),
         "description": tr(
             "Hectáreas quemadas en cada hexágono en los incendios de {first} a {last} que cartografió el Sistema Europeo "
             "de Información sobre Incendios Forestales (EFFIS, Copernicus) con imágenes de satélite: su perímetro, sea "

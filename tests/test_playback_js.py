@@ -207,9 +207,9 @@ class SpeedTest(unittest.TestCase):
             out({ rearm, left: 250 - (at - armed), since: times[1] - times[0], steps: times.length });""")
         self.assertLessEqual(got["rearm"], 250)
         self.assertAlmostEqual(got["rearm"], max(0, got["left"]), delta=3)  # the wait left at ×4, not a new 250 ms
-        # Never before 250 ms from when the wait began, give or take node's timer clock: libuv starts a timer from the
-        # loop's cached time (whole milliseconds, taken when the loop last woke), so by performance.now() a wait can end
-        # a little over a millisecond early (248.8 ms seen under a full test run).
+        # Never before 250 ms from when the wait began. Node's timers count whole milliseconds on
+        # the event loop's cached clock, which can run up to ~1.5 ms behind performance.now(), so a
+        # timer that keeps its promise can still read as 248.7 ms here; 2 ms is that clock slack.
         self.assertGreaterEqual(got["since"], 248)
 
     def test_the_speed_is_kept_per_viewer(self):

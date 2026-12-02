@@ -145,7 +145,7 @@ def lenses(world: dict, weights: list, geoids: list[str], pops: list) -> list[di
     common = {"group": "prosperity", "icon": None, "higher_is": "neutral", "source": "catastro_municipios",
               "null_label": FORAL}
     return [
-        {"id": "land_value", **common, "name": tr("Valor del suelo", "Land value"), "emoji": "📐",
+        {"id": "land_value", **common, "name": tr("Valor catastral del suelo", "Cadastral land value"), "emoji": "📐",
          "unit": tr("valor catastral del suelo urbano, €/m²", "cadastral value of urban land, €/m²"),
          "format": "eur", "per": "m²", "scale": "log", "ramp": home["ramp"],
          "note": tr("Valor fiscal, fechado por la ponencia de cada municipio: ábrelo junto a «Antigüedad del valor "

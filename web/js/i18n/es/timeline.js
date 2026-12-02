@@ -1,11 +1,13 @@
 // Spanish strings of the great people timeline (web/js/ext/timeline; see web/js/i18n.js).
 export default {
-  "timeline.lens.name": "Personajes en el tiempo",
+  "timeline.lens.name": "Personajes vivos, año a año",
   "timeline.lens.nameYear": "Personajes vivos en {year}",
   "timeline.kind.name": "Oficios en el tiempo",
   "timeline.kind.nameYear": "Oficios en {year}",
-  "timeline.lens.desc": "Cuántos grandes personajes nacidos en cada hexágono vivían en el año elegido. La escala de color es la de «Grandes personajes», así que el mismo color es la misma cifra en cualquier año; un hexágono sin nadie vivo sale en gris.",
+  "timeline.lens.desc": "Cuántos grandes personajes nacidos en cada hexágono vivían en el año elegido. La escala de color es la de «{base}», así que el mismo color es la misma cifra en cualquier año; un hexágono sin nadie vivo sale en gris.",
   "timeline.kind.desc": "El oficio con más grandes personajes vivos en el año elegido entre los nacidos en cada hexágono (un empate, para el primero de la lista); pulsa uno para ver solo ese.",
+  "timeline.unit": "personajes vivos ese año",
+  "timeline.lens.note": "Solo los que vivían en el año elegido, contados donde nacieron. Todos los de cualquier época, en «{base}».",
   "timeline.kindUnit": "oficio con más personajes vivos",
   "timeline.none": "Nadie vivo en {year}",
   "timeline.title": "¿Quién vivía en {year}?",

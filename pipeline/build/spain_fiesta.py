@@ -301,7 +301,7 @@ def fiesta_lenses(world: dict, proj, grid: HexGrid, municipalities: list[dict], 
         {"id": "party", "group": "food", "name": tr("Índice de fiesta", "Party index"), "icon": "l-party", "emoji": "💃",
          "unit": tr("veces lo habitual en España", "times Spain's usual"), "format": "float", "scale": "log",
          "higher_is": "neutral", "domain": [1, 4], "ramp": ["#1a1030", "#47206a", "#8a2c8c", "#d0477a", "#f6894f", "#ffd86b"],
-         "source": "fiestas_interes_turistico",
+         "source": "fiestas_interes_turistico", "also_sources": ["osm_bares", "ine_viviendas_turisticas", "ine_padron"],
          "description": tr(
              "Índice propio de este mapa, no una estadística oficial: cuántas veces lo habitual en España tiene un "
              "hexágono de bares, de viviendas turísticas y de fiestas de interés turístico, como media geométrica de "

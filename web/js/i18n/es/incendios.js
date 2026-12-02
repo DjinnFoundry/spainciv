@@ -2,6 +2,7 @@
 export default {
   "incendios.lens": "Incendios día a día",
   "incendios.desc": "Los grandes incendios desde 2016 tal como los vieron los satélites VIIRS: cada hexágono toma el día del incendio en que el satélite vio fuego en él por primera vez. En el panel, cada incendio día a día y pasada a pasada.",
+  "incendios.note": "Focos de satélite de los grandes incendios, para seguir uno día a día; no suma hectáreas. Para comparar zonas por lo que ardió, «{other}».",
   "incendios.heading": "{name} · día del primer foco",
   "incendios.key": "Día de cada foco · {name}",
   "incendios.tip": "{name}, {when}: el satélite vio fuego aquí por primera vez el día {day} ({date}); {points} en el hexágono en todo el incendio",

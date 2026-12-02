@@ -139,7 +139,7 @@ def people_lenses(geoids: list[str], weights: list) -> list[dict]:
             ).format(year=str(census["year"]))),
         {**municipal_lens(
             "home", {g: value["provinces"].get(g[:2]) for g in geoids}, geoids, weights, 0, spain=value["spain"],
-            name=tr("Valor de la vivienda", "Home value"), source="mivau_valor_tasado",
+            name=tr("Valor tasado de la vivienda", "Appraised home value"), source="mivau_valor_tasado",
             unit=tr("valor tasado de la vivienda libre, €/m²", "appraised value of free-market housing, €/m²"),
             description=tr(
                 "Valor medio por m² construido de la vivienda libre según las tasaciones del {quarter}.º trimestre de "
