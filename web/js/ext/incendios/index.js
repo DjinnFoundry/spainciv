@@ -53,11 +53,13 @@ export function install(app) {
   if (!country().data?.includes(FILE)) return;
   const n = app.w.grid.size;
   const anchor = app.lensById.get("wildfires");
+  // What sets it apart from the EFFIS lens, by that lens's own title (DECISIONS E358, A127); kept on every paint.
+  const apart = anchor ? t("incendios.note", { other: anchor.name }) : "";
   const lens = {
     id: LENS_ID, group: anchor?.group ?? "hazards", name: t("incendios.lens"), emoji: "🛰️",
     format: "int", scale: "linear", domain: [1, 2], bounded: true, source: "nasa_firms_viirs",
     also_sources: ["effis_incendios"], touch_details: true,
-    description: t("incendios.desc"), ...(anchor ? { note: t("incendios.note", { other: anchor.name }) } : {}), ramp: RAMP, values: new Array(n).fill(null), null_label: t("incendios.loading"),
+    description: t("incendios.desc"), note: apart || undefined, ramp: RAMP, values: new Array(n).fill(null), null_label: t("incendios.loading"),
   };
   app.addLens(lens, { after: anchor?.id });
   const ours = () => app.state.lens === lens;
@@ -96,7 +98,8 @@ export function install(app) {
 
   function paint() {
     Object.assign(lens, {
-      values: M.hexValues(doc, n, state.pick, state.day, byCell), domain: doc.domain, note: doc.rules.point,
+      values: M.hexValues(doc, n, state.pick, state.day, byCell), domain: doc.domain,
+      note: [doc.rules.point, apart].filter(Boolean).join(" "),
       null_label: t("incendios.none"), heading: t("incendios.heading", { name: lens.name }),
     });
     if (ours()) app.refreshLens();
