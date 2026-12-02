@@ -1599,9 +1599,10 @@ The advisor shows Spain's `areas` and, after a click on a province's row, that p
 ### parecidos.json (lazy, Spain)
 
 Built by `pipeline/build/spain_parecidos.py` from the built `lenses.json`, `states.json`, `world.json` and
-`habitantes.json` (plus `_world` for the land of each hex) and loaded by the Explorer's «Parecido no es causa» section
-(`web/js/ext/advisors/views/parecidos.js`) when the Explorer opens; a map that does not list the file in its page
-settings (`data`) never asks for it. About 100 kB; its texts (reasons) are in the `.en.json` overlay. Lens names are
+`habitantes.json`, the province polygons of `siane`, `ine_padron` and the province tables of the sources in
+`PUBLISHED`, and loaded by the Explorer's «Parecido no es causa» section (`web/js/ext/advisors/views/parecidos.js`)
+when the Explorer opens; a map that does not list the file in its page settings (`data`) loads neither the file nor
+the module. About 100 kB; its texts (reasons) are in the `.en.json` overlay. Lens names are
 never copied: the browser takes them from the lenses.
 
 ```jsonc
@@ -1609,18 +1610,23 @@ never copied: the browser takes them from the lenses.
   "version": 1,
   "provinces": ["15", "02", …],                       // INE codes in world.states order (52)
   "excluded_provinces": {"51": Text, "52": Text},     // Ceuta and Melilla: why they are out
-  "control": {"lens": "density", "basis": "hexes_land", "values": [float|null ×52], "log": true},
-  "lenses": [{"id": "income", "basis": "residents"|"hexes"|"per_100k", "log": false,
+  "control": {"lens": "density", "basis": "padron_area", "values": [float|null ×52], "log": true},
+                                                      // Padrón residents ÷ km² of the SIANE polygons (sinusoidal)
+  "coverage": 0.95,                                   // share of residents (or hexes) a province's hexes must hold
+  "log_span": 10,                                     // max ÷ min from which a lens is compared in log10
+  "lenses": [{"id": "income", "basis": "residents"|"hexes"|"per_100k"|"published", "log": false,
               "values": [float|null ×52],             // the province figure, 4 significant digits
               "resid": [float|null ×52],              // over the line of the (log) figure on log density; null for 51, 52
               "r_control": 0.308, "n": 50}],
   "left_out": [{"id": "surgery_wait", "rule": "category"|"control"|"declared"|"undeclared"|"coverage"|"community"|"ties",
                 "reason": Text}],
-  "trivial": [{"kind": "same_source"|"derived"|"same_thing"|"same_numerator", "lenses": [id, …], "reason": Text}],
+  "trivial": [{"kind": "same_source"|"derived"|"same_thing", "lens_ids": [id, …], "reason": Text}],  // compared lenses only
   "pairs": {"columns": ["a", "b", "n", "r", "lo", "hi", "pr", "plo", "phi"],   // a, b: indexes into lenses
             "rows": [[0, 4, 50, 0.908, 0.842, 0.947, 0.901, 0.83, 0.943], …]},  // by |r| descending, 3 decimals
-  "tested": 1096,                                     // = len(rows)
+  "tested": 1047,                                     // = len(rows)
+  "n_range": [45, 50],                                // the smallest and largest n of the pairs
   "r_crit": 0.278,                                    // tanh(1.96/√(n−3)) at the largest n
+  "r_crit_max": 0.294,                                // the same at the smallest n
   "agreement": [{"lens": "crime", "source": "balance_criminalidad", "median": 0.0022, "max": 0.0293, "worst": "44"}, …]
 }
 ```
@@ -1628,8 +1634,9 @@ never copied: the browser takes them from the lenses.
 * `lo`/`hi` and `plo`/`phi` are 95 % Fisher intervals, with n − 3 and n − 4 (one control).
 * A pair's sample is the provinces with a value in both lenses, 51 and 52 out; `pr` uses r with density on that sample,
   so it equals the r of the two `resid` columns when both lenses cover the same provinces (check: within 0.02).
-* `agreement`: |hex-made − published| ÷ published over the provinces with both, for the six lenses whose source has
-  its own province table.
+* `published` lenses take the source's own province figure (`PUBLISHED`): their hexes are drawn towards Spain's rate.
+* `agreement`: |hex-made − published| ÷ published over the provinces with both, for every other lens of `PUBLISHED`
+  (ten today).
 
 ### pmp.json (lazy, Spain)
 

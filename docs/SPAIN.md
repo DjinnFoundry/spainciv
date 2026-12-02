@@ -278,19 +278,24 @@ counted in the members. Bars are left out: OpenStreetMap's coverage varies too m
 ## Alike is not cause
 
 A section of the Explorer (`web/js/ext/advisors/views/parecidos.js`, `pipeline/build/spain_parecidos.py`, DECISIONS
-A114, A115, E333-E338, F137, F138), after the chart: pairs of lenses whose province figures rise and fall together,
-and next to each, the partial correlation on log density, «a igual densidad». No lens has a province figure, so the
-builder makes one from the hexes the map already shows: the mean weighted by `habitantes.json` residents for municipal
-lenses, the plain mean of land hexes for land figures, and counts per 100,000 residents for the Wikidata points, with
-a figure only where the hexes with a value hold 95 % of the province's residents (or hexes). Against six province
-tables the sources publish, the hex-made figures are under 1 % off at the median and 11.4 % at worst (religious
-weddings, Guadalajara); the method note shows these numbers. Ceuta and Melilla are left out, so a pair has at most 50
+A114, A115, E333-E338, F137, F138), after the chart and linked from under the Explorer's summary: pairs of lenses whose
+province figures rise and fall together, and next to each, the partial correlation on log density, «a igual densidad».
+It opens on the pairs that change most at equal density (|r − partial|, so falls, sign flips and rises all count).
+No lens has a province figure, so the builder makes one from the hexes the map already shows: the mean weighted by
+`habitantes.json` residents for municipal lenses, the plain mean of land hexes for land figures, and counts per 100,000
+residents for the Wikidata points, with a figure only where the hexes with a value hold 95 % of the province's
+residents (or hexes). Oldest old and centenarians take the census's own province figures instead, since their hexes
+are drawn towards Spain's rate. Against the province tables of ten sources, the hex-made figures are 0.1 % to 2.8 %
+off at the median and 11.4 % at worst (religious weddings, Guadalajara); the four whose hexes do not carry the
+province figure (higher education, home value, income tax per return and as a share of income) test the method
+itself, and life expectancy agrees almost by construction. The method note shows every row. Density is Padrón
+residents over the area of the SIANE province polygons. Ceuta and Melilla are left out, so a pair has 45 to 50
 provinces and needs 40. Pearson's r runs on log10 when a lens's figures are all positive and span ten times or more;
 intervals are Fisher's. Lenses that cannot give a fair province figure (categories, density itself, figures copied
-from the community, ten or more ties, under 40 provinces, and seven declared ones) and pairs alike by construction
-(same source, derived, the same thing twice, a shared numerator) are listed with their reasons. Today: 48 lenses,
-1,096 pairs, r_crit 0.278. It uses no source of its own and is not a daily-game clue (province figures). Rebuild with
-`build spain_parecidos --country es`.
+from the community, ten or more ties, under 40 provinces, and eight declared ones, bars among them for the reason
+«Where to move» leaves them out) and pairs alike by construction (same source, derived, the same thing twice) are
+listed with their reasons. Today: 47 lenses, 1,047 pairs, r_crit 0.278 (0.294 with 45 provinces). It uses no source of
+its own and is not a daily-game clue (province figures). Rebuild with `build spain_parecidos --country es`.
 
 ## Publishing
 
