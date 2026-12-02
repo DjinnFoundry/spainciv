@@ -61,10 +61,12 @@ GROUPS = {
 }
 
 LAW = tr(
-    "La ley estatal solo distingue suelo rural y suelo urbanizado (art. 21 del TRLSRU, RDL 7/2015). Las clases las "
+    "La ley estatal no clasifica el suelo: solo distingue dos situaciones básicas, suelo rural y suelo urbanizado "
+    "(art. 21 del TRLSRU, RDL 7/2015), que no son lo construido que mide CORINE. Las clases las "
     "fija la ley de cada comunidad autónoma (STC 61/1997) y las aplica el plan de cada municipio. El SIU las reúne con "
     "nombres comunes: en varias comunidades el no urbanizable se llama rústico.",
-    "State law only distinguishes rural land and urbanised land (art. 21 of the TRLSRU, RDL 7/2015). The classes are "
+    "State law does not classify land: it only distinguishes two basic situations, rural land and urbanised land "
+    "(art. 21 of the TRLSRU, RDL 7/2015), which are not the built-up land CORINE measures. The classes are "
     "set by each autonomous community's law (STC 61/1997) and applied by each municipality's plan. The SIU gathers "
     "them under common names: in several communities non-developable land is called rustic.")
 
@@ -258,8 +260,8 @@ def lenses(world: dict, weights: list, geoids: list[str], pops: list, proj, grid
         {"id": "suelo_urbano", **common, "name": tr("Suelo urbano", "Urban land"), "emoji": "🏘️",
          "unit": tr("del suelo clasificado", "of classified land"), "format": "pct", "scale": "linear",
          "ramp": LAND_LENSES["developed"][1]["ramp"],
-         "note": tr("Lo que el plan clasifica, no lo construido: compárala con Urbanizado (CORINE).",
-                    "What the plan classifies, not what is built: compare it with Built-up (CORINE)."),
+         "note": tr("Lo que el plan clasifica, no lo construido: compárala con «Superficie construida (CORINE)».",
+                    "What the plan classifies, not what is built: compare it with “Built-up land (CORINE)”."),
          "description": tr(
              "Parte del suelo clasificado por el planeamiento que es suelo urbano, consolidado o no (Sistema de "
              "Información Urbana del Ministerio de Vivienda; en España, {spain}, del que {cons} es consolidado y "

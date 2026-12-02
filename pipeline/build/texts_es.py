@@ -36,13 +36,16 @@ LAND_LENSES = {
         "Proporción de la tierra del hexágono con cultivos, prados o dehesas (CORINE 2xx, cruzadas con las clases 81 y "
         "82 de NLCD).",
         "Share of the hex's land in crops, meadows or dehesas (CORINE 2xx, matched to NLCD classes 81 and 82).")},
-    "developed": {"name": tr("Urbanizado", "Built-up"), "description": tr(
-        "Proporción de la tierra del hexágono urbanizada: tejido urbano, zonas industriales y comerciales, redes de "
+    "developed": {"name": tr("Superficie construida (CORINE)", "Built-up land (CORINE)"), "description": tr(
+        "Proporción de la tierra del hexágono construida: tejido urbano, zonas industriales y comerciales, redes de "
         "transporte, puertos, aeropuertos y obras (CORINE 111, 112, 121–124 y 133; las zonas verdes y deportivas urbanas "
         "no cuentan).",
         "Share of the hex's land that is built up: urban fabric, industrial and commercial areas, transport networks, "
         "ports, airports and construction sites (CORINE 111, 112, 121–124 and 133; urban green and sports areas are not "
-        "counted).")},
+        "counted)."),
+        "note": tr("Lo construido que se ve desde el satélite, no lo que clasifica el plan: compárala con «Suelo urbano».",
+                   "What is built as seen from the satellite, not what the plan classifies: compare it with “Urban "
+                   "land”.")},
 }
 DOMAIN_NOTE = tr(" Los colores abarcan del percentil 2 al 98 de los hexágonos; los valores de fuera se pintan con el "
                  "color del extremo.",
@@ -325,7 +328,7 @@ SOURCES = {
         "urbanizado, tierras de labor y cultivos permanentes → cultivos, 231 prados y 244 dehesas → pastos, 31x bosques, "
         "321 pastizal, 32x y 333 matorral, 33x desnudo → suelo desnudo, 4xx humedales, 5xx agua), para que el mapa use "
         "las mismas reglas de cubierta en todos los países.",
-        "used_for": ["Cubierta del suelo de los hexágonos (biomas)", "Proporciones de bosque, cultivos y suelo urbanizado",
+        "used_for": ["Cubierta del suelo de los hexágonos (biomas)", "Proporciones de bosque, cultivos y superficie construida",
                      "Panel «¿Dónde te mudarías?»"],
     },
     "etopo_es": {
