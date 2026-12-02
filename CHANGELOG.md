@@ -6,6 +6,16 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **«Aquí todos son García»**, cuarta lente de apellidos (Población): la parte de los residentes de cada provincia
+  que lleva su apellido más frecuente, del 1,2 % de Lleida al 9,1 % de Ceuta. El recuadro nombra el apellido de la
+  provincia con sus tildes («Aquí todos son Fernández · 71.173 residentes lo llevan de primer apellido») y la tabla
+  del panel de apellidos se puede ordenar por esa cifra (A111, E321, E322).
+- **«Paraguas sí o no»** (Territorio, delante de Clima del mes): los días al año con 1 mm de precipitación o más,
+  1991-2020, de la rejilla ROCIO de AEMET, de 10 días en Las Palmas a 187 en A Coruña. El
+  recuadro da «uno de cada N días», un veredicto (sí desde 120 días, según el día de 60 a 119, no por debajo; una
+  convención nuestra) y, en los 83 hexágonos con estación OMM, la cifra de la estación. La rejilla cuenta una mediana
+  de 9,6 días más que las estaciones y la descripción lo dice. `aemet_rocio` y `omm_normales_es` cuentan ahora esos
+  días (A110, E323-E326, F133, F134).
 - **Sucesos encadenados en el mod de Unciv.** Después de cada incendio llega «Después del incendio»: repoblar para
   madera, repoblar para proteger el suelo o dejar que el monte se regenere solo; la IA elige en la proporción de
   2016-2022 (76.918 ha de repoblación protectora y productora frente a las 734.275 ha quemadas que cartografió el

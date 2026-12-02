@@ -544,22 +544,24 @@ A community is `above` or `below` when its microdata share differs from the rest
 value is not its community's verdict (or not null where the community is not coloured) and a coloured community with
 a margin over `MAX_MARGIN`; a NOTE when lenses.json is missing and when `latest_published` is newer than `year`.
 
-**Spain's surname lenses** (group `people`; `pipeline/build/spain_apellidos.py`, DECISIONS A98, E287-E289). Each hex
-carries its province's figure from INE's 50 most frequent first surnames of the province's residents (`ine_apellidos`,
-1 January 2025); null off Spanish land. All three: `source` `ine_apellidos`, `icon` `l-surname`, `higher_is` `neutral`,
+**Spain's surname lenses** (group `people`; `pipeline/build/spain_apellidos.py`, DECISIONS A98, A111, E287-E289,
+E321-E322). Each hex carries its province's figure from INE's 50 most frequent first surnames of the province's residents
+(`ine_apellidos`, 1 January 2025); null off Spanish land. All four: `source` `ine_apellidos`, `icon` `l-surname`, `higher_is` `neutral`,
 `touch_details`, the same `note` (first surname only, residents, INE's capitals without accents, province figures).
-`apellido_frecuente` carries `labels_by: "state"`: `names` has one line per province, in the order of world.json's
-`states`, and the map gives each hex its province's line (`main.js`, next to `labels_from`; no per-hex `labels` in the
-file). `apellidos_diez` and `apellido` have no tooltip lines. The panel `web/js/ext/apellidos` opens with any of them.
+`apellido_frecuente` and `apellido_todos` carry `labels_by: "state"`: `names` has one line per province, in the order of
+world.json's `states`, and the map gives each hex its province's line (`main.js`, next to `labels_from`; no per-hex
+`labels` in the file). `apellidos_diez` and `apellido` have no tooltip lines. The panel `web/js/ext/apellidos` opens with any of them.
 
 | id | format | unit | notes |
 |---|---|---|---|
 | `apellido_frecuente` | `category` | the province's most frequent first surname | one category per surname that leads a province (`id` its lower case, `name` as INE writes it), by provinces led then name, GARCIA first in the quietest colour; `hide_empty`; `names` = «Teruel: GARCIA 18,4 ‰, PEREZ 18,0 ‰, MARTINEZ 14,7 ‰ · el más característico, ALQUEZAR (2,6 ‰, 107 veces su peso en España)»; `distinctive` = the most characteristic surname of each line of `names` (the daily game's clue 5) |
+| `apellido_todos` | `pct`, `decimals` 1 | of residents with their province's most frequent first surname | the leader's ‰ ÷ 1000 («Aquí todos son García»); `heading` «Llevan el apellido más común de su provincia»; `names` = «Aquí todos son Fernández · 71.173 residentes lo llevan de primer apellido», the surname written from `SPELLING` (E322; the build fails on a leader without an entry); `national` = GARCIA's share of Spain (0.02945), `national_basis` `source`, with a `national_unit` that says it is Spain's most frequent, not each province's; percentile domain |
 | `apellidos_diez` | `pct`, `decimals` 1, `unit_in_value` | of residents with one of the province's ten most frequent first surnames | Σ of the ten's ‰ ÷ 1000; `national` = the same over Spain's ten (`spain.top10_share`, 0.1727), `national_basis` `source`, and a `national_unit` that says it is Spain's ten, not each province's (E288); percentile domain |
 | `apellido` | `float`, `decimals` 1, `log` | ‰ of residents | the ‰ of `surname` (GARCIA in the file) where it is among the province's 50, else null (`null_label` «Fuera de sus 50 más frecuentes»); fixed `domain` [1.4, 92] and `scale_text`; `national` = Spain's ‰ of `surname` (first-surname count ÷ residents); `heading` = «GARCIA, primer apellido»; the panel replaces `values`, `heading`, `national` (to 3 significant figures) and `surname`, and sets `national_decimals`, the decimals the comparative legend writes Spain's figure with (2 significant figures: a surname of 24 people is 0,00049 ‰) |
 
 `check(web_dir)` fails a missing lens, a hex whose value is not its province's, categories that are not the provinces'
-leaders, `distinctive` and `names` not one per province, a province without 50 rows in descending order or with a ‰
+leaders, `distinctive` and `names` not one per province, an `apellido_todos` line that does not name its province's
+leader or a national figure that is not Spain's first, a province without 50 rows in descending order or with a ‰
 outside the fixed domain, provinces whose residents do not add up to Spain's (±0.01 %), an `apellidos_diez` national
 figure that is not Spain's ten, and an `apellidos_espana.json` under 86,000 rows or not starting with GARCIA; a NOTE
 without the files.
@@ -1487,6 +1489,27 @@ over 1991-2020 by spainciv), `omm_normales_es` (the WMO 1991-2020 normals of AEM
 * `tropical` (tropical nights) is days with a minimum > 20 °C on the grid, as AdapteCCa's `tasminNa20` counts them. Like
   frost it has no province figure, and no station counts it.
 * `sun` exists only for the 76 stations that measure it; it is never spread to other hexes.
+* The interims carry one more variable clima.json does not read (`GRID_VARS` and `STATION_VARS` are explicit):
+  `aemet_rocio`'s regions have `wet` ([12] per point: mean days a month with ≥ 1 mm, null on the same point-months as
+  `prec`) and `omm_normales_es`'s stations have `wet` (WMO parameter 2, days with ≥ 1 mm, [12] or null). Both feed the
+  `paraguas` lens (below).
+
+**`paraguas`, «Paraguas sí o no»** (group `land`, in lenses.json; `pipeline/build/spain_paraguas.py`, DECISIONS A110,
+E323-E326). `format` `int`, `unit` «días al año con 1 mm o más», `source` `aemet_rocio`, `also_sources`
+`["omm_normales_es"]`, `national_basis` `hexes`. `values`: the hex's days a year with 1 mm or more, the sum of its twelve
+monthly means of `wet` (grid points inside the hex, or the nearest within one spacing, as `cells` above) rounded with
+halves up; null without a grid point (`null_label`). Three keys of its own, read by `web/js/ext/paraguas`, which sets
+the lens's `tip(i)`:
+
+```jsonc
+"stations": [{"cell": 2345, "name": "A Coruña", "days": 127.4}],  // the 83 WMO stations, on their hex (clima's rule)
+"station_gap": {"median": 8.0, "min": -1.0, "max": 30.0, "n": 83}, // hex − station days; the description quotes it
+"verdicts": [{"min": 120, "text": "Paraguas: sí"}, {"min": 60, "text": "…"}, {"min": 0, "text": "Paraguas: no"}]
+```
+
+`check(web_dir)` fails values outside 0..366, under 99 % of the land hexes with a value, a station off the land, a
+`station_gap` that is not the one the values and stations give, and a description that does not quote its median; a
+station more than 35 days from its hex is a WARN.
 * `domains`: the 0.2nd-99.8th percentile of the hex values over all 12 months (temperature rounded outward to whole
   degrees), and the lowest to the highest station value for sunshine, so the twelve months share one colour scale. Under
   2 % of any month's land hexes fall beyond the ends (tests/test_clima.py), and those are drawn in the end colours.
