@@ -262,6 +262,20 @@ irradiation. A request fits at least 25 land hexes and at most 584 (10 % of the 
 at least three provinces, and leaving out any of its conditions adds more than 10 % to them; today's data give 915
 requests, drawn in a fixed order from the hex game's day 1 (`web/js/ext/game/requests.js`, DECISIONS A83, E247-E249).
 
+## Advisors' voices
+
+Each advisor panel, and the Economy panel's «Hacienda» section, opens with a strip where one of 49 literary or
+historical characters (four or five per ministry, from `pipeline/sources/es/data/consejeros_citas.json`) says a line in
+the first person with one real figure: a province's, an urban area's, a site's, a hex's or Spain's, read from a data
+file the build already writes, with its source and year under it ("Frase de spainciv con datos de …"). The lines are
+ours and carry no quotation marks; a character's real quote, when it has a verified one, goes apart, verbatim, with
+its work, locator, link and translator, and the original when the text shown is a translation (Galician for Rosalía,
+Catalan for Muntaner, Latin for Egeria, Spanish in the English map). A measure where higher is worse is only said
+from its lowest place or for Spain; no line names Ceuta or Melilla as a province; nothing about crime, identity,
+elections or surnames. The day's first line is fixed per ministry and «Otra voz» goes to the next, always another
+character (`pipeline/build/spain_consejeros.py`, `web/js/ext/advisors/core/voice.js`, DECISIONS A121-A124,
+E346-E355, F141-F142).
+
 ## ¿Dónde te mudarías?
 
 A lens with a panel (`web/js/ext/mudarte`, `pipeline/build/spain_mudarte.py`, DECISIONS A84, E250) that orders the 86

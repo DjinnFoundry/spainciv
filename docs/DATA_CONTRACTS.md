@@ -1624,6 +1624,61 @@ the quarter for the rest); no mean of days. Provinces by INE code (all 52).
 `hacienda_pmp.json` (same builder, lazy) is the lens's `places_from` file, `{names, labels}` with one line per
 municipality of the map, checked with the other `places_from` files by `spain_hacienda.check`.
 
+### consejeros_<key>.json (lazy, Spain)
+
+Built by `pipeline/build/spain_consejeros.py` (`COUNTRIES = ("es",)`, `RUN_LAST`, after the catalog) for the 11
+ministries (`economy`, `energy`, `hacienda`, `knowledge`, `land`, `military`, `culture`, `people`, `prosperity`,
+`commerce`, `explorer`), with an `.en` overlay. Nothing is downloaded: every figure is read from a web data file the
+Spain build already wrote (REQUIRES), through the measures of `consejeros_es.MEASURES`. The roster and the real
+quotes come from `pipeline/sources/es/data/consejeros_citas.json` (and `consejeros_citas_ejercito.json` for the three
+Ejército quotes), the lines from `consejeros_frases.py`. Loaded by `web/js/ext/advisors/core/voice.js` when an
+advisor opens (and by the Economy panel's «Hacienda» section), only where the page settings list the file (`data`):
+the US never asks for it. About 9 kB each, 4 kB of overlay.
+
+```jsonc
+{
+  "version": 1, "ministry": "hacienda", "advisor": "economy", "section": "hacienda",  // section null but for Hacienda
+  "name": "Hacienda",
+  "characters": [{
+    "id": "francisco-de-quevedo", "name": "Francisco de Quevedo", "kind": "historico",  // or "literario"
+    "initials": "FQ", "tagline": "Madrid, 1580-1645; …", "fit": "Satirizó el poder del dinero…",
+    "quote": null | {
+      "text": "Nace en las Indias honrado, / …",     // shown in the page's language, without outer quotation marks
+      "original": "Nace en las Indias honrado, / …",  // as written, in original_lang
+      "original_lang": "es",                         // es | gl | ca | la
+      "work": "Poderoso caballero es don Dinero", "locator": "letrilla satírica, estrofa 2",
+      "url": "https://es.wikisource.org/…",
+      "translator": null | {"name": "John Ormsby", "year": 1885},  // the published English translation
+      "cited_in": null | "leída en …"                 // where a quote read second-hand was read
+    }
+  }],
+  "lines": [{                                        // in turns: c1-l1, c2-l1, …, c1-l2 (every character the same count)
+    "id": "francisco-de-quevedo-1", "character": "francisco-de-quevedo",
+    "text": "Poderoso caballero es don Dinero, y en Madrid …",
+    "measure": "prov.irpf", "op": "max",             // max | min | rank | national
+    "level": "province",                             // spain | province | urban_area | site | hex | route
+    "value": 8191, "values": [5395],                 // values: the second figure of a comparison, when there is one
+    "source": "aeat_irpf_municipios", "also_sources": ["…"],   // sources.json ids; also_sources only when needed
+    "year": 2024,                                    // the data year, from the source's vintage (null if it has none)
+    "caveat": null | "cuota líquida media por declaración; sin las cuatro provincias forales…",
+    "lens": null | "irpf",                           // a lenses.json id the line's figure can be seen on
+    "place": null | {"states": [28], "cells": [], "cell": 9144},  // states.json indices, hexes, the place's hex
+    "names": ["…"]                                   // proper names the text says as their source writes them, when any
+  }],
+  "sources": ["aeat_irpf_municipios", "…"]
+}
+```
+
+* `place.cell` is always a land hex: a province's most populated hex (`habitantes.json`), an urban area's or a site's
+  own hex.
+* A province line never names or counts Ceuta or Melilla, and its caveat says so when either would have come first.
+* Two places that tie at the figure as written are both named; more than two, and the line is left out and reported.
+* `spain_consejeros.check` fails a figure that differs from what the data give today, a `{slot}` left in a text, a
+  source missing from sources.json or a character with fewer than three lines, and WARNs about every line left out.
+* `expedition_quips()` gives the lines with a place as the Expediciones deck's quips (E313): `{id, advisor, text, lens,
+  cells, states, cell, value, source}`, with `advisor` the panel (Hacienda's go to Economy) and the character's name
+  before the line.
+
 ### suelo.json (lazy, Spain)
 
 Built by `pipeline/build/spain_land.py` (`COUNTRIES = ("es",)`) from `catastro_municipios` (F90) and
