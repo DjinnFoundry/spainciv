@@ -54,7 +54,11 @@ class RegistryTest(unittest.TestCase):
         self.assertEqual(list(BUILDERS), list(builders_for("us")))
         es = builders_for("es")
         self.assertEqual(list(es)[0], "world")
-        self.assertEqual(list(es)[-1], "catalog")
+        # The catalog runs after every data builder; only a builder that reads sources.json (RUN_LAST too) comes after it.
+        last = [n for n, m in es.items() if getattr(m, "RUN_LAST", False)]
+        self.assertEqual(last[0], "catalog")
+        self.assertEqual(list(es)[-len(last):], last)
+        self.assertTrue(all("sources.json" in es[n].REQUIRES for n in last[1:]), last)
         self.assertNotIn("military", es)  # the US builder; Spain's military.json comes from its own
         self.assertIn("spain_military", es)
         self.assertNotIn("spain_military", BUILDERS)
