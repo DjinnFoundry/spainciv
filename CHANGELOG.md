@@ -545,8 +545,18 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   sumarle el pintado, como en Personajes (A91, A93, A95, E280).
 - Las líneas de la lente de centenarios (un municipio cada una, 3.400) se cargan al abrir la lente y ya no con la
   primera descarga del mapa, que baja de 774 a 730 kB comprimidos (A46).
+- **Lentes que se confundían**, renombradas o con una nota que nombra a la otra (A127, E357-E362): «Urbanizado» es
+  «Superficie construida (CORINE)», lejos de «Suelo urbanizable»; «Incendios» es «Superficie quemada 2016-2025» y
+  remite a «Incendios día a día», y al revés; las tres lentes del sol remiten unas a otras; «Grandes personajes» es
+  «Personajes nacidos aquí» y «Personajes en el tiempo», «Personajes vivos, año a año»; «Renta» es «Renta por
+  persona» y el campo del consejero que la abre, «Renta por hogar»; «Población» es «Densidad de población»;
+  «Patrimonio» es «Bienes de Interés Cultural»; «Valor del suelo» y «Valor de la vivienda» dicen catastral y tasado;
+  las migraciones dicen «saldo» en castellano, y el «Índice de fiesta» cita sus cuatro fuentes.
 
 ### Corregido
+- Las lentes de crecimiento y de personal en I+D de los consejeros citaban en la leyenda fuentes de EE. UU.
+  («pep_population», «acs_1yr»); ahora citan el Padrón y la estadística de I+D del INE, y `check` falla si una lente
+  cita una fuente que el país no tiene (A125, A126).
 - Al integrar Batallas, la lista de extensiones quedó con nueve repetidas (Sol, Clima, España por descubrir, Embalses,
   COVID-19, Aire, Horas a Madrid en tren, Tráfico y Personajes): se instalaban dos veces y la consola daba ocho errores
   en cada carga. Cada una vuelve a instalarse una vez, y una prueba lo comprueba.

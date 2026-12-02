@@ -369,7 +369,7 @@ def income_lens(adrh_p: dict, geoids: list[str], weights: list) -> dict:
     meta = COUNTY_LENSES["income"][1]
     return {
         "id": "income", **{k: meta[k] for k in ("group", "icon", "emoji", "scale", "higher_is", "ramp")},
-        "name": tr("Renta", "Income"), "unit": tr("renta neta por persona, €", "net income per person, €"),
+        "name": tr("Renta por persona", "Income per person"), "unit": tr("renta neta por persona, €", "net income per person, €"),
         "format": "eur", "source": "ine_adrh",
         "description": tr(
             "Renta neta media por persona de los municipios de cada hexágono, ponderada por población (Atlas de "
@@ -401,7 +401,8 @@ def heritage_lens(points: list, proj, grid: HexGrid, owner: list[int]) -> dict:
         if c >= 0 and values[c] is not None:
             values[c] += 1
     return {
-        "id": "heritage", "group": "heritage", "name": tr("Patrimonio", "Heritage"), "icon": "l-heritage",
+        "id": "heritage", "group": "heritage", "name": tr("Bienes de Interés Cultural", "Sites of Cultural Interest (BIC)"),
+        "icon": "l-heritage",
         "emoji": "🏛️", "unit": tr("monumentos protegidos (BIC)", "protected monuments (BIC)"), "format": "int",
         "scale": "log", "higher_is": "neutral",
         "ramp": ["#2a1a0e", "#5a3418", "#8f5a25", "#c48a3a", "#e8c070", "#fff1c4"], "source": "wikidata_es",
@@ -738,7 +739,7 @@ def build() -> None:
     pops, people, weights, density = population_weights(world, proj, lau, padron)
     fiesta_lens_list, fiesta_doc = fiesta_lenses(world, proj, grid, lau["municipalities"], pops, weights, year)
     lenses = [{
-        "id": "density", "group": "people", "name": tr("Población", "Population"), "icon": "l-people", "emoji": "👥",
+        "id": "density", "group": "people", "name": tr("Densidad de población", "Population density"), "icon": "l-people", "emoji": "👥",
         "unit": tr("habitantes / km²", "inhabitants / km²"), "format": "int", "scale": "log",
         "ramp": ["#1b1035", "#4b2377", "#9a3b8a", "#e0645e", "#f9b24a", "#fff3a8"], "higher_is": "neutral",
         "source": "ine_padron",

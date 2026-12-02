@@ -224,8 +224,10 @@ def solar_lens(pvgis: dict, values: list) -> dict:
         "Commission's Joint Research Centre), computed from the SARAH-3 satellite record on a 0.05° grid (about "
         "5 km). Each hex is the mean at its land points, 1 km apart. The stations' sunshine hours are in the month's "
         "climate lens.").format(first=first, last=last),
-        tr("Irradiancia de satélite (SARAH-3, {first}-{last}), no horas de sol medidas en estaciones.",
-           "Satellite irradiance (SARAH-3, {first}-{last}), not sunshine hours measured at stations.").format(
+        tr("Irradiancia de satélite (SARAH-3, {first}-{last}), no horas de sol: las medidas en estaciones están en "
+           "«Horas de sol» y la duración del día, en «Sol y reloj».",
+           "Satellite irradiance (SARAH-3, {first}-{last}), not sunshine hours: those measured at stations are in "
+           "“Sunshine hours” and the length of the day in “Sun and clock”.").format(
             first=first, last=last))
 
 
