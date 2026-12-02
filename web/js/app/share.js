@@ -69,7 +69,7 @@ function spaced(ctx, px) {
 /**
  * Compose the share image.
  * info: {renderMap(canvas, w, h) → bool, lens (lens object or null), formatValue(lens, t) → string,
- *        selection: {kind, name, sub} | null}
+ *        note (a line in the map's bottom-left corner, or null), selection: {kind, name, sub} | null}
  */
 export function composeImage(info, { height = IMG_H } = {}) {
   const imgH = Math.max(CAPTION_H + 100, Math.round(height)); // a shorter frame serves 1.91:1 social cards
@@ -95,16 +95,29 @@ export function composeImage(info, { height = IMG_H } = {}) {
 
   // Licence notices the map must carry (e.g. the attribution of CC BY boundaries), bottom-right of the map.
   const notice = (country().notices || []).join(" · ");
+  let noticeW = 0;
   if (notice) {
     ctx.font = `13px ${SANS}`;
-    const w = ctx.measureText(notice).width + 16;
+    noticeW = ctx.measureText(notice).width + 16;
     ctx.fillStyle = "rgba(13,20,30,.72)";
-    ctx.fillRect(IMG_W - w, mapH - 22, w, 22);
+    ctx.fillRect(IMG_W - noticeW, mapH - 22, noticeW, 22);
     ctx.fillStyle = "#d8cba8";
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
     ctx.fillText(notice, IMG_W - 8, mapH - 11);
     ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+  }
+  // What the lens's marks on the map mean (info.note, from the lens's shareNote()), bottom-left of the map.
+  if (info.note) {
+    ctx.font = `13px ${SANS}`;
+    const text = fit(ctx, info.note, IMG_W - noticeW - 40);
+    const w = ctx.measureText(text).width + 16;
+    ctx.fillStyle = "rgba(13,20,30,.72)";
+    ctx.fillRect(0, mapH - 22, w, 22);
+    ctx.fillStyle = "#d8cba8";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, 8, mapH - 11);
     ctx.textBaseline = "alphabetic";
   }
 

@@ -12,15 +12,17 @@
 //
 // The places on the map (index.js draws them as pills over the areas; DECISIONS A116, A117, E339, E340):
 //   anchor       the hex of an area's footprint nearest the mean of its hex centres (the mean itself can fall between
-//                two hexes or in the sea); ties go to the area's own hex, then to the lower cell; hexes that are
-//                another area's own hex are left out; an empty footprint gives the area's own hex
-//   badge rows   the whole tie groups ranked 1 to 10, never part of one; past MAX of them the last group is dropped
-//                and reported as cut (numbering 10 of 47 equal areas would single them out for no reason)
-//   placement    greedy in rank order: a pill takes its anchor, or the first free spot of rings 1 to 4 around it, in
-//                steps of the widest pill plus the gap, trying right, left, below, below-right, below-left,
-//                above-right, above-left and above (a city's banner hangs above its hex); with no free spot, the one
-//                that overlaps least. It reads offsets from the anchors only, so a pan moves the pills without
-//                moving them apart
+//                two hexes or in the sea); ties go to the area's own hex, then to the lower cell; only the hexes the area
+//                paints count (cellOwners: another area's own hex in its footprint is left out); none gives its own hex
+//   badge rows   the whole tie groups ranked 1 to 10, never part of one; a group that would take the pills past MAX is
+//                dropped and reported as cut (numbering 10 of 47 equal areas would single them out for no reason)
+//   placement    greedy in rank order: a pill takes its anchor, or a spot of rings 1 to 4 around it, in steps of the
+//                widest pill plus the gap, trying right, left, below, below-right, below-left, above-right, above-left
+//                and above (a city's banner hangs above its hex); a pill wider than its area's footprint skips the
+//                anchor, so its own colour stays in sight. It takes the first spot clear of the obstacles (the city
+//                banners) and of the pills placed before it; with none, the spot that overlaps the obstacles least, then
+//                the pills least. It reads offsets from the anchors only, so a pan moves the pills without moving them
+//                apart
 import { dollars, fixed, int, pct } from "../../format.js";
 import { t } from "../../i18n.js";
 import { formatDuration } from "../../ui/lenses.js";
@@ -148,14 +150,14 @@ export function formatValue(c, v) {
   }
 }
 
-/** Each area's anchor in world km, in mudarte.json's order: {x, y, cell}, or null for an area cities.json lacks. */
-export function anchors(doc, cities, grid) {
+/** Each area's anchor in world km, in mudarte.json's order: {x, y, cell}, or null for an area cities.json lacks;
+ *  owners is cellOwners' map. */
+export function anchors(doc, cities, grid, owners) {
   const byId = new Map(cities.map((c) => [c.id, c]));
-  const areas = doc.cities.map((id) => byId.get(id));
-  const ownHex = new Set(areas.map((a) => a?.cell));
-  return areas.map((a) => {
+  return doc.cities.map((id, k) => {
+    const a = byId.get(id);
     if (!a) return null;
-    const cells = (a.footprint ?? []).filter((c) => c === a.cell || !ownHex.has(c));
+    const cells = (a.footprint ?? []).filter((c) => owners[c] === k);
     let best = a.cell;
     if (cells.length) {
       const mx = cells.reduce((s, c) => s + grid.cx(c), 0) / cells.length;
@@ -185,27 +187,32 @@ export function badgeRows(ranked, top = 10, max = 15) {
   return { rows: ranked.slice(0, start), cut: { rank, n: end - start } };
 }
 
+/** "=" before a shared place, as the panel and the pills write it. */
+export const tiePrefix = (r) => (r.tied ? "=" : "");
+
 /** A pill's text: "1", "=3", "10". */
-export const badgeLabel = (r) => `${r.tied ? "=" : ""}${r.rank}`;
+export const badgeLabel = (r) => `${tiePrefix(r)}${r.rank}`;
 
 const AROUND = [[1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1], [1, -1], [-1, -1], [0, -1]];
 const RINGS = 4;
 
-/** Offsets of the pills off their anchors: items [{k, x, y, w, h}] in rank order (centres in px, relative to any
- *  origin) → [{k, dx, dy}] in the same order; see the header. */
-export function placeBadges(items, { gap = 3 } = {}) {
+/** Offsets of the pills off their anchors: items [{k, x, y, w, h, small}] in rank order (centres in px, relative to
+ *  any origin; small: the pill is wider than its area) and obstacles [{x, y, w, h}] in the same frame → [{k, dx, dy}]
+ *  in the same order; see the header. */
+export function placeBadges(items, { gap = 3, obstacles = [] } = {}) {
   const sx = Math.max(0, ...items.map((i) => i.w)) + gap, sy = Math.max(0, ...items.map((i) => i.h)) + gap;
-  const spots = [[0, 0]];
-  for (let r = 1; r <= RINGS; r++) for (const [ux, uy] of AROUND) spots.push([ux * r * sx, uy * r * sy]);
+  const ring = [];
+  for (let r = 1; r <= RINGS; r++) for (const [ux, uy] of AROUND) ring.push([ux * r * sx, uy * r * sy]);
   const placed = [];
-  const overlap = (x, y, w, h) => placed.reduce((s, p) => s
+  const overlap = (rects, x, y, w, h) => rects.reduce((s, p) => s
     + Math.max(0, (w + p.w) / 2 + gap - Math.abs(x - p.x)) * Math.max(0, (h + p.h) / 2 + gap - Math.abs(y - p.y)), 0);
   return items.map((it) => {
-    let best = null, least = Infinity;
-    for (const [dx, dy] of spots) {
-      const o = overlap(it.x + dx, it.y + dy, it.w, it.h);
-      if (o < least) { least = o; best = [dx, dy]; }
-      if (!o) break;
+    let best = null, least = [Infinity, Infinity];
+    for (const [dx, dy] of it.small ? ring : [[0, 0], ...ring]) {
+      const x = it.x + dx, y = it.y + dy;
+      const o = [overlap(obstacles, x, y, it.w, it.h), overlap(placed, x, y, it.w, it.h)];
+      if (o[0] < least[0] || (o[0] === least[0] && o[1] < least[1])) { least = o; best = [dx, dy]; }
+      if (!o[0] && !o[1]) break;
     }
     placed.push({ x: it.x + best[0], y: it.y + best[1], w: it.w, h: it.h });
     return { k: it.k, dx: best[0], dy: best[1] };

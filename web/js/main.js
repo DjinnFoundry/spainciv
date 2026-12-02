@@ -94,6 +94,7 @@ async function main() {
   const cam = new Camera(world.width, world.height);
   let dpr = 1;
   let hits = [];
+  const bannerHits = new WeakMap(); // camera → the banners last drawn through it (app.bannerRects)
   let queued = false;
   let userMoved = false;
   let gestureZoom = false; // a two-finger pinch is in progress: keep blitting the scaled cache, render at the end
@@ -351,6 +352,7 @@ async function main() {
     const d = isMobile() ? null : dockState();
     state.bannerBounds = d && d.open ? { x0: d.l, x1: cam.w - d.r } : null;
     hits = drawBanners(ctx, cam, w, state, nation.yields, nation);
+    bannerHits.set(cam, hits);
     if (overlays.length) drawOverlays(ctx, cam, overlays, app, { dpr, zMin: 100 });
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     minimap.draw();
@@ -882,7 +884,10 @@ async function main() {
     c.setTransform(1, 0, 0, 1, 0, 0);
     shareVignette(c, W, H, snap, k);
     c.setTransform(k, 0, 0, k, 0, 0);
-    drawBanners(c, snap, w, shot, nation.yields, nation);
+    bannerHits.set(snap, drawBanners(c, snap, w, shot, nation.yields, nation));
+    // Snapshot overlays from z 100 go over the banners here too, as on screen.
+    const over = overlays.filter((o) => o.snapshot && (o.z ?? 0) >= 100);
+    if (over.length) drawOverlays(c, snap, over, app, { dpr: k, zMin: 100 });
     c.setTransform(1, 0, 0, 1, 0, 0);
     return true;
   }
@@ -916,6 +921,7 @@ async function main() {
     renderMap: renderShareMap,
     lens: state.lens,
     formatValue: (lens, t) => formatLensValue(lens, lensValueAt(lens, t)),
+    note: state.lens?.shareNote?.() || null,
     selection: state.selectedCity ? { kind: "city", name: state.selectedCity.name }
       : state.selectedState != null ? { kind: "state", name: stateName(state.selectedState) } : null,
   });
@@ -1402,6 +1408,7 @@ async function main() {
     cellAt,
     hitResource,
     hitCity: (mx, my) => hitCity(mx, my) || null,
+    bannerRects: (c = cam) => bannerHits.get(c) ?? [],
     // events
     on: events.on, off: events.off, emit: events.emit,
     // modes + URL

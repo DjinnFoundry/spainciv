@@ -1082,6 +1082,9 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 .mu-all { width: 100%; min-height: 32px; margin: 6px 0; }
 .mu-details { margin: 8px 0; font-size: 12px; }
 .mu-details summary { min-height: 32px; display: flex; align-items: center; cursor: pointer; color: var(--gold-bright); }
+/* The numbers on the map: a pointer over one, and the minimap gives way to the Canaries' pills while they show. */
+#map.mu-hot:not(.dragging) { cursor: pointer; }
+body.mu-pills #minimap-wrap, body.mu-pills .minimap-toggle { display: none; }
 .mu-rules li { margin: 0 0 6px; overflow-wrap: anywhere; }
 @media (max-width: 400px) {
   .mu-crit { grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "dir" "ws"; }

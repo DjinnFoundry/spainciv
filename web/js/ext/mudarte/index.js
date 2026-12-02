@@ -8,8 +8,9 @@
 //     left out for a missing value; the formula; what is left out and why. A row flies to the area; a click on an
 //     area's hex or banner opens its row.
 //   places on the map: the areas ranked 1 to 10 carry a pill with their place, in a screen overlay over the banners
-//     (z 110) and a twin under them for share images (z 95); a pill does what its row does. Which rows get one, where
-//     the pill sits and the hit test are in model.js; the layout is kept per ranking, scale and phone, so a pan only
+//     (z 110, in share images too); a pill does what its row does, and the minimap gives way while they show (it
+//     covers the Canaries). Which rows get one, where the pill sits (clear of the banners) and the hit test are in
+//     model.js; the layout is kept per ranking, quarter step of zoom, pill size and set of banners, so a pan only
 //     moves the pills (DECISIONS A116, A117, E339-E341).
 //   URL hash: #lens=mudarte&mudarte=alquiler-3.invierno2 (model.js); mudarte= alone opens the panel too. The key is
 //     written while the panel is open and something is chosen.
@@ -36,6 +37,9 @@ const PILL_INK = "#f6f1de";
 const PILL_RING = RAMP[RAMP.length - 1];
 const SANS = "-apple-system, system-ui, sans-serif";
 const TOUCH_PAD = 6; // css px a finger gets around a pill
+const PILL = { desk: { h: 18, font: 11 }, phone: { h: 20, font: 12 } }; // px; share images always take desk
+const ZOOM_STEPS = 4; // the layout is rebuilt every quarter of a doubling of the scale, not on every frame of a zoom
+const HEX_AREA = (3 * Math.sqrt(3)) / 2; // a hex's area over its radius squared
 
 export function install(app) {
   if (!country().data?.includes(FILE)) return;
@@ -60,7 +64,7 @@ export function install(app) {
 
   const dirOf = (c) => choice[c.id]?.dir ?? c.dir;
   const weightOf = (c) => choice[c.id]?.w ?? 0;
-  const rankText = (r) => `${r.tied ? "=" : ""}${t("mudarte.rank", { n: r.rank })}`;
+  const rankText = (r) => `${M.tiePrefix(r)}${t("mudarte.rank", { n: r.rank })}`;
   const missingText = (ids) => t("mudarte.missing", { x: ids.map((id) => crit.get(id).name).join(", ") });
 
   // --- the lens --------------------------------------------------------------------------------------------------
@@ -73,6 +77,17 @@ export function install(app) {
   };
 
   const sourcesOf = (c) => [c.source, ...(c.also_sources ?? [])];
+
+  // The share image says what the colours and the numbers rank by.
+  lens.shareNote = () => {
+    const picks = doc ? M.chosen(doc, choice) : [];
+    if (!picks.length) return null;
+    const by = picks.map((p) => {
+      const c = crit.get(p.id);
+      return t("mudarte.sharePick", { x: p.dir === "more" ? c.more : c.less, w: p.w });
+    }).join(" · ");
+    return [t("mudarte.shareBy", { x: by }), badges.rows.length ? t("mudarte.shareNumbers") : ""].filter(Boolean).join(" ");
+  };
 
   function paint() {
     const picks = M.chosen(doc, choice);
@@ -195,7 +210,7 @@ export function install(app) {
   }
   app.on("mapclick", (ev) => {
     if (app.mode !== MODE || !doc || !result) return false;
-    const b = M.hitBadge(liveBadges.onScreen(app.cam), ev.x, ev.y, ev.pointerType === "mouse" ? 0 : TOUCH_PAD);
+    const b = M.hitBadge(live.onScreen(app.cam), ev.x, ev.y, ev.pointerType === "mouse" ? 0 : TOUCH_PAD);
     if (b >= 0) {
       goTo(b);
       return true;
@@ -212,66 +227,69 @@ export function install(app) {
 
   // --- the places on the map -----------------------------------------------------------------------------------
   const shows = () => ours() && app.mode === MODE && doc && badges.rows.length > 0;
-  // One per overlay (the live map and share images have their own scales): the pills' text, size and offset off
-  // their anchors, rebuilt when the ranking, the scale or the phone layout changes.
+  // One per camera kind (the live map, share images): the pills' text, size and offset off their anchors, rebuilt
+  // when the ranking, the zoom step, the pill size or the set of banners changes.
   function badgeLayout() {
-    let memo = null;
-    function layout(ctx, cam) {
-      const phone = app.isMobile();
-      const key = `${version}|${cam.scale}|${phone}`;
+    let memo = null, last = null;
+    function layout(ctx, cam, banners, size) {
+      const step = Math.round(Math.log2(cam.scale) * ZOOM_STEPS);
+      const key = `${version}|${step}|${size}|${banners.map((b) => b.city?.id).sort().join(",")}`;
       if (memo?.key === key) return memo;
-      anchorsKm ??= M.anchors(doc, app.data.cities, app.w.grid);
-      const h = phone ? 22 : 18;
-      const font = `700 ${phone ? 13 : 11}px ${SANS}`;
+      anchorsKm ??= M.anchors(doc, app.data.cities, app.w.grid, owners);
+      const s = cam.scale, R = app.w.grid.R * s, { h } = PILL[size];
+      const font = `700 ${PILL[size].font}px ${SANS}`;
       ctx.font = font;
       const pills = badges.rows.filter((r) => anchorsKm[r.k]).map((r) => {
         const text = M.badgeLabel(r), a = anchorsKm[r.k];
-        return { k: r.k, text, ax: a.x, ay: a.y, x: a.x * cam.scale, y: a.y * cam.scale, h,
-                 w: Math.max(h, Math.ceil(ctx.measureText(text).width) + 12) };
+        const w = Math.max(h, Math.ceil(ctx.measureText(text).width) + 12);
+        const small = (cities[r.k]?.footprint?.length || 1) * HEX_AREA * R * R < w * h;
+        return { k: r.k, text, ax: a.x, ay: a.y, x: a.x * s, y: a.y * s, w, h, small };
       });
-      M.placeBadges(pills).forEach((p, i) => Object.assign(pills[i], { dx: p.dx, dy: p.dy }));
-      return (memo = { key, font, pills });
+      // A banner sits a fixed number of px off its city's point: put it in the anchors' frame, centred on the city
+      // as it is away from the screen edges.
+      const obstacles = banners.filter((b) => b.city?.cell >= 0).map((b) => {
+        const cx = app.w.grid.cx(b.city.cell), cy = app.w.grid.cy(b.city.cell), sy = cam.toScreen(cx, cy)[1];
+        return { x: cx * s, y: cy * s + b.y + b.h / 2 - sy, w: b.w, h: b.h };
+      });
+      M.placeBadges(pills, { obstacles }).forEach((p, i) => Object.assign(pills[i], { dx: p.dx, dy: p.dy }));
+      return (memo = { key, version, font, pills });
     }
     return {
-      layout,
-      /** The pills as the last frame drew them for cam, with screen centres; none when the layout is stale. */
+      /** The pills as the last frame drew them, at cam's screen positions; none while they do not show. */
       onScreen(cam) {
-        if (!shows() || memo?.key !== `${version}|${cam.scale}|${app.isMobile()}`) return [];
-        return memo.pills.map((p) => {
+        if (!shows() || last?.version !== version) return [];
+        return last.pills.map((p) => {
           const [sx, sy] = cam.toScreen(p.ax, p.ay);
           return { k: p.k, x: sx + p.dx, y: sy + p.dy, w: p.w, h: p.h };
         });
       },
-      draw(ctx, cam) {
+      draw(ctx, cam, banners, size) {
         if (!shows()) return;
-        const { font, pills } = layout(ctx, cam);
-        const seen = pills.map((p) => {
+        last = layout(ctx, cam, banners, size);
+        const seen = last.pills.map((p) => {
           const [ax, ay] = cam.toScreen(p.ax, p.ay);
           return { ...p, ax, ay, sx: ax + p.dx, sy: ay + p.dy };
         }).filter((p) => p.sx + p.w / 2 > 0 && p.sx - p.w / 2 < cam.w && p.sy + p.h / 2 > 0 && p.sy - p.h / 2 < cam.h);
-        drawPills(ctx, seen, font);
+        drawPills(ctx, seen, last.font, (app.w.grid.R * cam.scale * Math.sqrt(3)) / 2);
       },
     };
   }
 
-  function drawPills(ctx, pills, font) {
-    // Leaders first, under every pill: a dark under-stroke, the line, a dot on the anchor.
+  function drawPills(ctx, pills, font, apothem) {
+    // Leaders first, under every pill: a dark under-stroke and the line, stopping at the edge of the anchor's hex so
+    // its colour stays in sight.
     for (const p of pills) {
-      if (!p.dx && !p.dy) continue;
+      const len = Math.hypot(p.dx, p.dy);
+      if (len <= apothem) continue;
+      const ex = p.ax + (p.dx / len) * apothem, ey = p.ay + (p.dy / len) * apothem;
       ctx.beginPath();
-      ctx.moveTo(p.ax, p.ay);
+      ctx.moveTo(ex, ey);
       ctx.lineTo(p.sx, p.sy);
       ctx.strokeStyle = PILL_BG;
       ctx.lineWidth = 3;
       ctx.stroke();
       ctx.strokeStyle = PILL_RING;
       ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(p.ax, p.ay, 2.5, 0, 2 * Math.PI);
-      ctx.fillStyle = PILL_RING;
-      ctx.fill();
-      ctx.strokeStyle = PILL_BG;
       ctx.stroke();
     }
     ctx.font = font;
@@ -293,12 +311,21 @@ export function install(app) {
     }
   }
 
-  const liveBadges = badgeLayout(), shareBadges = badgeLayout();
-  app.registerOverlay({ id: "mudarte-puestos", z: 110, space: "screen", draw: (ctx, cam) => liveBadges.draw(ctx, cam) });
-  // Share images take overlays under z 100 only (main.js), so their pills sit under the banners.
+  // While the pills show, the minimap gives way (it sits over the Canaries) and the cursor turns to a pointer over one.
+  const body = globalThis.document?.body, mapEl = globalThis.document?.getElementById?.("map");
+  let pillsOn = false, hot = false;
+  const live = badgeLayout(), share = badgeLayout();
   app.registerOverlay({
-    id: "mudarte-puestos-share", z: 95, space: "screen", snapshot: true,
-    draw: (ctx, cam) => { if (cam !== app.cam) shareBadges.draw(ctx, cam); },
+    id: "mudarte-puestos", z: 110, space: "screen", snapshot: true,
+    draw: (ctx, cam) => {
+      const own = cam === app.cam, banners = app.bannerRects?.(cam) ?? [];
+      (own ? live : share).draw(ctx, cam, banners, own && app.isMobile() ? "phone" : "desk");
+      if (own && pillsOn !== !!shows()) body?.classList.toggle("mu-pills", (pillsOn = !!shows()));
+    },
+  });
+  mapEl?.addEventListener?.("pointermove", (e) => {
+    const over = e.pointerType === "mouse" && M.hitBadge(live.onScreen(app.cam), e.clientX, e.clientY) >= 0;
+    if (over !== hot) mapEl.classList.toggle("mu-hot", (hot = over));
   });
 
   function build() {
@@ -316,10 +343,10 @@ export function install(app) {
     dock.innerHTML = `
       ${panelHead(t("mudarte.panel"), t("mudarte.close"))}
       <p class="muted em-note">${esc(t("mudarte.intro"))}</p>
+      <p class="muted em-note" data-badges></p>
       <div class="mu-groups">${groups}</div>
       ${panelKey()}
       <p class="mu-status" data-status></p>
-      <p class="muted em-note" data-badges></p>
       <ol class="mu-list" data-list></ol>
       <div data-more></div>
       <div data-out></div>
@@ -378,6 +405,15 @@ export function install(app) {
     </li>`;
   }
 
+  // What the numbers on the map are, from the places they show: «del 1.º al 9.º», or the areas tied at the top.
+  function badgesText() {
+    const rows = badges.rows;
+    if (!rows.length) return "";
+    const first = t("mudarte.rank", { n: rows[0].rank }), last = rows.at(-1).rank;
+    if (last === rows[0].rank) return t("mudarte.badgesTied", { n: rows.length, first });
+    return t("mudarte.badges", { first, last: t("mudarte.rank", { n: last }) });
+  }
+
   function render() {
     if (!doc || !el.list) return;
     const dock = panel.dock;
@@ -399,7 +435,7 @@ export function install(app) {
     } else {
       el.status.textContent = t("mudarte.status", { n: ranked.length, of: doc.cities.length });
       const top = listLength();
-      el.badges.textContent = [badges.rows.length ? t("mudarte.badges") : "",
+      el.badges.textContent = [badgesText(),
         badges.cut ? t("mudarte.badgesCut", { n: badges.cut.n, rank: t("mudarte.rank", { n: badges.cut.rank }) }) : ""]
         .filter(Boolean).join(" ");
       const shown = all ? ranked : ranked.slice(0, top);
