@@ -5,9 +5,11 @@
 // dialog gets a button to open it again.
 //
 // The card is built here (index.html is the United States' page) as a modal dialog: focus goes to the first door and
-// Tab stays inside; keys stop at the card, so the map's shortcuts (WASD, L, /, ?) do not run under it; Esc, the ✕,
-// «Ir al mapa» and a click outside close it, and focus goes back to where it was. A door closes the card, then opens
-// its target and moves focus to the panel it opened.
+// Tab stays inside; while it is open every key stops at a document listener in the capture phase, wherever focus is
+// (a click on the card's text leaves it on the body), so the map's shortcuts (WASD, L, /, ?) do not run under it;
+// Esc, the ✕, «Ir al mapa» and a click outside close it, and focus goes back to where it was, or to the help button
+// when that place is now hidden (the help dialog's own button). A door closes the card, then opens its target and
+// moves focus to the panel it opened.
 import { country } from "../../app/country.js";
 import { t } from "../../i18n.js";
 import { glyph, icon } from "../../ui/icon.js";
@@ -50,11 +52,30 @@ export function install(app) {
   };
   let modal = null, restore = null;
 
+  // Every key while the card is open: Esc closes it, Tab cycles its buttons, and nothing reaches the map.
+  function onKey(e) {
+    e.stopPropagation(); // the map's shortcuts (main.js, on window) wait until the card is closed
+    if (e.key === "Escape") {
+      e.preventDefault();
+      close();
+    } else if (e.key === "Tab") {
+      const stops = [...modal.querySelectorAll("button, a[href]")];
+      const k = stops.indexOf(document.activeElement);
+      e.preventDefault();
+      stops[k < 0 ? (e.shiftKey ? stops.length - 1 : 0) : (k + (e.shiftKey ? -1 : 1) + stops.length) % stops.length]?.focus();
+    }
+  }
+
+  // Where focus goes back: where it was; the page itself when it was nowhere; the help button when that place is gone
+  // or inside something now hidden (the help dialog's own button).
+  const visible = (node) => document.contains(node) && !node.closest?.("[hidden]");
   function close() {
     if (!modal || modal.hidden) return;
     modal.hidden = true;
+    document.removeEventListener("keydown", onKey, true);
     M.remember(storage(), product);
-    if (restore && document.contains(restore)) restore.focus();
+    if (!restore || restore === document.body) document.activeElement?.blur?.();
+    else (visible(restore) ? restore : document.getElementById("btn-help"))?.focus?.();
     restore = null;
   }
 
@@ -102,18 +123,6 @@ export function install(app) {
     root.addEventListener("click", (e) => {
       if (e.target === root) close();
     });
-    root.addEventListener("keydown", (e) => {
-      e.stopPropagation(); // the map's shortcuts (main.js, on window) wait until the card is closed
-      if (e.key === "Escape") {
-        e.preventDefault();
-        close();
-      } else if (e.key === "Tab") {
-        const stops = [...card.querySelectorAll("button, a[href]")];
-        const k = stops.indexOf(document.activeElement);
-        e.preventDefault();
-        stops[(k + (e.shiftKey ? -1 : 1) + stops.length) % stops.length]?.focus();
-      }
-    });
     return root;
   }
 
@@ -125,6 +134,7 @@ export function install(app) {
     document.body.appendChild(modal);
     restore = document.activeElement;
     modal.hidden = false;
+    document.addEventListener("keydown", onKey, true);
     modal.querySelector(".wc-door")?.focus();
     return true;
   }

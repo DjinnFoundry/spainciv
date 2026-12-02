@@ -1,12 +1,14 @@
 """A small DOM for extensions that build their markup with createElement (tests/test_credits_js.py,
-tests/test_welcome_js.py): elements with classes, attributes, children, focus, events that bubble to the document
+tests/test_welcome_js.py): elements with classes, attributes, children, focus, events that go through the document's
+capture listeners, then bubble from the target to the document and the window, until one stops them
 (`fire(el, type, init)` returns the event, with `stopped` and `defaultPrevented`), and querySelector(All) for simple
 compound selectors (`tag`, `#id`, `.class`, `[attr]`, `[attr="v"]`, comma lists); `dataset` writes `data-*`
 attributes. Goes before the modules under test
 are imported."""
 
 DOM = """
-const docListeners = {};
+const docListeners = {}, docCapture = {}, winListeners = {};
+const capture = (o) => o === true || !!o?.capture;
 class El {
   constructor(tag) {
     Object.assign(this, { tagName: String(tag).toUpperCase(), children: [], parentNode: null, attrs: {}, listeners: {},
@@ -39,6 +41,7 @@ class El {
   addEventListener(t, f) { (this.listeners[t] ||= []).push(f); }
   removeEventListener(t, f) { this.listeners[t] = (this.listeners[t] || []).filter((g) => g !== f); }
   focus() { document.activeElement = this; }
+  blur() { if (document.activeElement === this) document.activeElement = body; }
   click() { return fire(this, 'click'); }
   get text() { return this.textContent + this.children.map((c) => c.text).join(''); }
   matches(sel) {
@@ -64,8 +67,11 @@ class El {
 function fire(target, type, init = {}) {
   const ev = { type, target, key: init.key, shiftKey: !!init.shiftKey, defaultPrevented: false, stopped: false,
                preventDefault() { this.defaultPrevented = true; }, stopPropagation() { this.stopped = true; } };
-  for (let x = target; x && !ev.stopped; x = x.parentNode) (x.listeners[type] || []).slice().forEach((f) => f(ev));
-  if (!ev.stopped) (docListeners[type] || []).slice().forEach((f) => f(ev));
+  const run = (list) => { if (!ev.stopped) (list || []).slice().forEach((f) => f(ev)); };
+  run(docCapture[type]);
+  for (let x = target; x instanceof El; x = x.parentNode) run(x.listeners[type]);
+  run(docListeners[type]);
+  run(winListeners[type]);
   return ev;
 }
 const body = new El('body');
@@ -76,10 +82,12 @@ globalThis.document = {
   querySelector: (s) => body.querySelector(s),
   querySelectorAll: (s) => body.querySelectorAll(s),
   contains: (n) => body.contains(n),
-  addEventListener: (t, f) => (docListeners[t] ||= []).push(f),
-  removeEventListener: (t, f) => (docListeners[t] = (docListeners[t] || []).filter((g) => g !== f)),
+  addEventListener: (t, f, o) => ((capture(o) ? docCapture : docListeners)[t] ||= []).push(f),
+  removeEventListener: (t, f, o) => { const m = capture(o) ? docCapture : docListeners; m[t] = (m[t] || []).filter((g) => g !== f); },
 };
 globalThis.window = globalThis;
+window.addEventListener = (t, f) => (winListeners[t] ||= []).push(f);
+window.removeEventListener = (t, f) => (winListeners[t] = (winListeners[t] || []).filter((g) => g !== f));
 globalThis.location = { pathname: '/', search: '', hash: '' };
 const el = (tag, attrs = {}, ...kids) => { const e = new El(tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); e.append(...kids); return e; };
 const out = (x) => console.log(JSON.stringify(x));

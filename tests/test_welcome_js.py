@@ -132,7 +132,7 @@ class WelcomeCardTest(unittest.TestCase):
             W.install(app);
             app.emit('extensions', []);
             let mapSaw = 0;
-            document.addEventListener('keydown', () => mapSaw++);
+            window.addEventListener('keydown', () => mapSaw++); // main.js's shortcuts
             const w = fire(document.activeElement, 'keydown', { key: 'w' });
             const esc = fire(document.activeElement, 'keydown', { key: 'Escape' });
             out({ w: w.stopped, esc: [esc.stopped, esc.defaultPrevented], mapSaw, hidden: modal().hidden,
@@ -145,6 +145,60 @@ class WelcomeCardTest(unittest.TestCase):
         self.assertTrue(got["back"])
         self.assertEqual(got["stored"], "1")
         self.assertEqual(got["calls"], [])
+
+    def test_keys_stay_with_the_card_when_focus_fell_to_the_page(self):
+        # A click on the card's text leaves focus on the body: keys still stop at the card, Esc still closes it, and Tab
+        # goes back into it.
+        got = run("""
+            const app = makeApp();
+            W.install(app);
+            app.emit('extensions', []);
+            let mapSaw = 0;
+            window.addEventListener('keydown', () => mapSaw++);
+            body.focus();
+            const keys = ['w', '?', 'l'].map((key) => fire(body, 'keydown', { key }).stopped);
+            const mapBefore = mapSaw;
+            const tab = fire(body, 'keydown', { key: 'Tab' });
+            const inCard = card().contains(document.activeElement);
+            body.focus();
+            const back = fire(body, 'keydown', { key: 'Tab', shiftKey: true });
+            const last = document.activeElement === card().querySelector('.wc-map');
+            body.focus();
+            fire(body, 'keydown', { key: 'Escape' });
+            const hidden = modal().hidden;
+            const after = fire(body, 'keydown', { key: 'w' }).stopped;
+            out({ keys, mapSaw: mapBefore, tab: tab.defaultPrevented, inCard, back: back.defaultPrevented, last, hidden, after,
+                  mapAfter: mapSaw });
+        """)
+        self.assertEqual(got["keys"], [True, True, True])
+        self.assertEqual(got["mapSaw"], 0)
+        self.assertTrue(got["tab"] and got["inCard"])
+        self.assertTrue(got["back"] and got["last"])
+        self.assertTrue(got["hidden"])
+        self.assertFalse(got["after"])  # closed: the map has its keys back
+        self.assertEqual(got["mapAfter"], 1)
+
+    def test_reopened_from_help_focus_goes_to_the_help_button_not_into_the_hidden_help(self):
+        got = run("""
+            const app = makeApp();
+            const helpBtn = el('button', { id: 'btn-help' });
+            const help = el('div', { id: 'help' });
+            const action = el('button', { class: 'help-action' });
+            help.appendChild(action);
+            body.append(helpBtn, help);
+            W.install(app);
+            action.focus();
+            help.setAttribute('hidden', '');  // the help dialog closed itself before running the action
+            app.actions[0].onClick();
+            card().querySelector('.wc-close').click();
+            const res = { help: document.activeElement === helpBtn };
+            body.focus();
+            app.actions[0].onClick();
+            card().querySelector('.wc-map').click();
+            res.page = document.activeElement === body;  // it opened with focus nowhere: it goes back to the page
+            out(res);
+        """)
+        self.assertEqual(got, {"help": True, "page": True})
 
     def test_each_door_closes_the_card_and_opens_its_target(self):
         got = run("""
