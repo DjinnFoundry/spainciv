@@ -1,0 +1,31 @@
+/* Expeditions (web/js/ext/expedicion): the button and the floating card. Loaded by the extension itself. */
+
+/* The card floats over the map without docking, so the visible area does not change: top right under the top bar, left
+   of an open city panel; on phones it sits first in #lens-area, over the legend and the lens dock. */
+.xp-card {
+  position: fixed; z-index: 12; top: calc(var(--topbar-h) + 10px); right: calc(12px + var(--dock-right, 0px));
+  width: 320px; max-height: calc(100vh - var(--topbar-h) - 120px); max-height: calc(100dvh - var(--topbar-h) - 120px);
+  overflow-y: auto; padding: 9px 12px 10px; font-size: 13px; line-height: 1.4;
+}
+body.panel-open .xp-card { right: calc(394px + 12px + var(--dock-right, 0px)); }
+.xp-head { display: flex; align-items: center; gap: 8px; }
+.xp-kicker { flex: 1; font-family: var(--serif); font-size: 15px; color: var(--gold-bright); }
+.xp-close { flex: none; }
+.xp-body p { margin: 6px 0 0; overflow-wrap: anywhere; }
+.xp-role { font-family: var(--serif); color: var(--gold); }
+.xp-find { font-size: 14px; }
+.xp-spain { color: var(--gold-bright); }
+.xp-fine, .xp-src, .xp-fog { font-size: 11px; color: var(--ink-dim); }
+.xp-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.xp-open { display: inline-block; margin-top: 8px; text-decoration: none; }
+
+/* The lens dock's copy of the button is for phones, where the top bar scrolls sideways (DECISIONS A62). */
+.xp-dock-btn { display: none; }
+.xp-dock-btn .lbl { display: none; }
+
+@media (max-width: 700px) {
+  #btn-expedicion { display: none; }
+  .xp-dock-btn { display: inline-flex; color: var(--gold-bright); }
+  .xp-card { position: static; width: auto; margin: 0 8px; max-height: 38vh; max-height: 38dvh; padding: 8px 10px; }
+  body.panel-open .xp-card { right: auto; }
+}

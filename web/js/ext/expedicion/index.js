@@ -1,0 +1,223 @@
+// Expeditions, «Expedición» / "Expedition", on a map whose data has expediciones.json (Spain): one finding from the
+// data per click (pipeline/build/spain_expediciones.py, DECISIONS E309-E314, A106, A107).
+//
+//   button «Expedición {n}» (n: the next one): in the top bar, and on phones in the lens dock, before the lens picker
+//   one click: the counter goes up, card n is dealt, its lens goes on (or the lens the previous card put on comes off;
+//     the visitor's own stays, novedades' lensStep), the map flies to its place and rings it, and once the camera
+//     stops the "reveal" event lets «España por descubrir» clear the fog there
+//   the card: a floating panel (top right on desktop, beside an open city panel; above the lens dock on phones) with
+//     the finding, Spain's figure, the fine print, the source and «Otra expedición»; Esc or × closes it
+//   URL hash: #expedicion=12 opens card 12 without touching the visitor's counter; Share carries it
+// A card near today's hex of the daily game, while that game is on (app.game.spoils), is skipped by the button and
+// shows only a note from a link. expediciones.json loads on the first click or link. The counter is kept in
+// localStorage, `<product>.expedicion` = {n}; without storage it lasts the page. The rules without DOM live in
+// model.js; nothing here touches the cached map (A18, A26): a highlight, and the repaint any lens pick causes.
+import { country } from "../../app/country.js";
+import { creditsBelowTopBar, FEW_SCALE, FLY_SCALE, flyToMark, phoneCover } from "../../app/flyToCells.js";
+import { esc } from "../../format.js";
+import { t } from "../../i18n.js";
+import { lensSourceLine } from "../../ui/lenses.js";
+import { lensStep } from "../novedades/model.js";
+import * as M from "./model.js";
+
+const FILE = "expediciones";
+const HASH_KEY = "expedicion";
+const LAND_MS = 1600; // a flight whose landing never reports (a background tab does not animate) reveals after this
+const PHONE = "(max-width: 700px)";
+const ICON = `<svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 21V3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M6 4h12l-3.5 4L18 12H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
+
+const storage = () => {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null; // a sandbox that forbids even reading the property
+  }
+};
+const phone = () => globalThis.matchMedia?.(PHONE).matches ?? false;
+
+function injectCss() {
+  if (!globalThis.document?.head || document.getElementById("expedicion-css")) return;
+  const l = document.createElement("link");
+  l.id = "expedicion-css";
+  l.rel = "stylesheet";
+  l.href = new URL("../../../css/expedicion.css", import.meta.url).href;
+  document.head.appendChild(l);
+}
+
+export function install(app) {
+  if (!country().data?.includes(FILE)) return;
+  injectCss();
+  const key = `${country().product}.expedicion`;
+  const raw = app.w.raw;
+  let deck = null, loading = null;
+  let sent = M.readCounter(storage(), key); // also counts on a page whose storage refuses
+  let shown = null; // the number of the card on screen
+  let card = null, mark = null, putOn = null, offCamera = null, landTimer = 0, token = 0;
+
+  const count = () => Math.max(sent, M.readCounter(storage(), key)); // another tab may have sent some
+  const ctx = () => ({ lensById: app.lensById, raw, states: app.data.states, wonders: app.data.wonders,
+                       novedades: app.data.novedades?.items ?? [], locale: country().locale });
+  const spoils = (entry) => !!app.game?.spoils?.(M.placeCells(M.placeOf(ctx(), entry), raw.owner));
+
+  // --- the buttons ----------------------------------------------------------------------------------------------
+  const top = app.ui.addTopButton({ id: "btn-expedicion", label: t("expedicion.button", { n: 1 }), onClick: () => send() });
+  top?.classList.add("xp-btn");
+  let dockBtn = null;
+  const lensDock = globalThis.document?.getElementById?.("lens-dock");
+  if (lensDock) {
+    dockBtn = document.createElement("button");
+    dockBtn.type = "button";
+    dockBtn.className = "lens-btn xp-dock-btn";
+    dockBtn.addEventListener("click", () => send());
+    lensDock.insertBefore(dockBtn, document.getElementById("btn-lenses"));
+  }
+  function labels() {
+    const n = count() + 1, title = t("expedicion.button.title", { n });
+    for (const b of [top, dockBtn]) {
+      if (!b) continue;
+      b.innerHTML = `${ICON}<span class="lbl">${esc(t("expedicion.button", { n }))}</span>`;
+      b.title = title;
+      b.setAttribute("aria-label", title);
+    }
+  }
+  labels();
+
+  const load = () => (loading ||= Promise.all([app.loadData(FILE), app.loadData("wonders"),
+    country().data.includes("novedades") ? app.loadData("novedades") : null]).then(([d]) => (deck = d?.order?.length ? d : null), (err) => {
+    console.info(`${FILE}.json not loaded (${err?.message || err})`);
+    loading = null; // a later click tries again
+    return null;
+  }));
+
+  // --- one expedition -------------------------------------------------------------------------------------------
+  async function send() {
+    if (!deck) panel(`<p class="muted">${esc(t("expedicion.loading"))}</p>`);
+    if (!(await load())) return void panel(`<p class="muted">${esc(t("expedicion.loadError"))}</p>`);
+    const n = M.nextTurn(deck, count() + 1, spoils);
+    sent = n;
+    M.writeCounter(storage(), key, n);
+    labels();
+    show(n);
+  }
+
+  /** Card n on screen: its lens, its flight and its words; from a link (`link`), a card that would give today's game
+   *  away shows only the note. */
+  function show(n, { link = false } = {}) {
+    const entry = M.cardFor(deck, n);
+    shown = n;
+    if (link && spoils(entry)) {
+      clearMark();
+      panel(`<p class="xp-find">${esc(t("expedicion.spoiler"))}</p>`, n);
+      return app.hash.update();
+    }
+    const c = ctx(), place = M.placeOf(c, entry), words = M.cardText(c, entry, deck.floor);
+    const step = lensStep(place.lens && app.lensById.has(place.lens) ? place.lens : null, app.state.lens?.id ?? null, putOn);
+    putOn = step.putOn;
+    if (step.set !== undefined) app.setLens(step.set);
+    panel(body(words), n);
+    clearMark();
+    mark = flyToMark(app, { cells: place.cells, states: place.states }, place.few ? FEW_SCALE : FLY_SCALE, pads());
+    landing(entry.card.cell);
+    app.hash.update();
+  }
+
+  // The fog clears once the flight lands: the "camera" event that says it stopped, or LAND_MS when it never does.
+  function landing(cell) {
+    const my = ++token;
+    offCamera?.();
+    clearTimeout(landTimer);
+    const land = () => {
+      if (my !== token) return;
+      offCamera?.();
+      offCamera = null;
+      clearTimeout(landTimer);
+      app.emit("reveal", { cell });
+    };
+    offCamera = app.on("camera", (cam) => { if (!cam.moving) land(); });
+    landTimer = setTimeout(land, LAND_MS);
+  }
+
+  // The map's padding for the card: it floats over the right of the visible area on desktop and over its bottom on
+  // phones.
+  function pads() {
+    const r = card?.getBoundingClientRect?.();
+    if (phone()) {
+      const p = phoneCover(app), a = app.visibleArea();
+      return r?.height ? { ...p, padBottom: Math.max(p.padBottom, Math.round(a.y1 - r.top) + 12) } : p;
+    }
+    return { padTop: 24 + creditsBelowTopBar(app), padRight: 24 + Math.round(r?.width ?? 0) };
+  }
+
+  function clearMark() {
+    if (mark && app.state.highlight === mark) app.setHighlight(null);
+    mark = null;
+  }
+
+  function close() {
+    if (!card) return;
+    token++;
+    offCamera?.();
+    offCamera = null;
+    clearTimeout(landTimer);
+    clearMark();
+    card.remove();
+    card = null;
+    shown = null;
+    app.hash.update();
+  }
+
+  // --- the card -------------------------------------------------------------------------------------------------
+  const sourceLine = lensSourceLine(app.data.lenses, app.data.sources);
+  const fogOff = () => app.ui.mapToggles?.().some((x) => x.id === "explore" && !x.on);
+
+  function body(w) {
+    const p = (cls, text) => (text ? `<p class="${cls}">${esc(text)}</p>` : "");
+    const src = w.source ? sourceLine(w.source) : "";
+    return `${w.role ? `<p class="xp-role">${esc(w.role)}</p>` : ""}${p("xp-find", w.finding)}${p("xp-line", w.line)}
+      ${p("xp-spain", w.spain)}${w.fine.map((f) => p("xp-fine", f)).join("")}
+      ${src ? `<p class="xp-src">${src}</p>` : ""}
+      ${fogOff() ? p("xp-fog", t("expedicion.fog", { explore: t("explore.title", { name: country().name }) })) : ""}
+      ${w.novedad ? `<a class="btn xp-open" href="#novedades=${encodeURIComponent(w.novedad)}">${esc(t("expedicion.open"))}</a>` : ""}`;
+  }
+
+  /** Put `html` in the card (made on first use), under the kicker of expedition n when there is one. */
+  function panel(html, n = null) {
+    if (!card) {
+      card = document.createElement("section");
+      card.className = "panel xp-card";
+      card.setAttribute("role", "region");
+      card.addEventListener("click", onClick);
+      const area = phone() && document.getElementById("lens-area");
+      area ? area.insertBefore(card, area.firstChild) : document.body.appendChild(card);
+    }
+    card.setAttribute("aria-label", n ? t("expedicion.kicker", { n }) : t("expedicion.loading"));
+    card.innerHTML = `<header class="xp-head"><span class="xp-kicker">${n ? esc(t("expedicion.kicker", { n })) : ""}</span>
+        <button type="button" class="icon-btn xp-close" data-close aria-label="${esc(t("expedicion.close"))}">✕</button></header>
+      <div class="xp-body" aria-live="polite">${html}</div>
+      ${n ? `<div class="xp-actions"><button type="button" class="btn xp-next" data-next>${esc(t("expedicion.next"))}</button></div>` : ""}`;
+  }
+
+  function onClick(e) {
+    const el = e.target.closest?.("[data-close], [data-next]");
+    if (!el) return;
+    if (el.hasAttribute("data-close")) close();
+    else send();
+  }
+
+  app.on("escape", () => {
+    if (!card) return false;
+    close();
+    return true;
+  });
+
+  app.hash.register(HASH_KEY, {
+    get: () => (shown ? String(shown) : null),
+    set(v) {
+      const n = M.parseHash(v);
+      if (!n) return void close();
+      if (n === shown) return;
+      if (!deck) panel(`<p class="muted">${esc(t("expedicion.loading"))}</p>`);
+      load().then((d) => (d ? show(n, { link: true }) : panel(`<p class="muted">${esc(t("expedicion.loadError"))}</p>`)));
+    },
+  });
+}

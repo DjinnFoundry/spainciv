@@ -2244,10 +2244,18 @@ feed, an item id opens it on that item, e.g. `#novedades=padron-2025`; a click o
 `cells`/`states` and puts on its `lens`, an item's `open` sets those hash keys, `#lens=embalses&semana=2026-11-24`
 (from its headline and its button), and a headline with neither is plain text. It keeps `<product>.novedades` in
 `localStorage`, `{seen: [item ids]}`, only ids the file still has; a first visit stores the ids there are and shows no
-dot or badge, and without storage there is no dot. The rules without DOM are in `ext/novedades/model.js`).
-`app/flyToCells.js` is the helper the fiesta calendar, the timeline, What's new and a lens's `fly_to` list use:
-`flyToMark(app, {cells, states}, scale, fitOptions)` highlights hexes or provinces and fits them in the view, and
-`flyToCells(app, cells, scale)` does it for hexes.
+dot or badge, and without storage there is no dot. The rules without DOM are in `ext/novedades/model.js`) and
+`expedicion` (one finding per click, only where the data has `expediciones.json`: top-bar button `btn-expedicion`
+«Expedición {n}», with a copy in the lens dock on phones; a click deals the next card, puts its lens on or takes off the
+one the previous card put on, flies to its place, emits `reveal` with `{cell}` once the camera stops, and skips a card
+for which `app.game.spoils(cells)` is true; hash key `expedicion`, e.g. `#expedicion=12`, opens that card without
+touching the counter `<product>.expedicion` = `{n}` in `localStorage`. The rules without DOM are in
+`ext/expedicion/model.js`). Two hooks serve it: `ext/explore` clears the fog around a `reveal` event's cell, and
+`ext/game` sets `app.game = {spoils(cells)}`.
+`app/flyToCells.js` is the helper the fiesta calendar, the timeline, What's new, the expeditions and a lens's
+`fly_to` list use: `flyToMark(app, {cells, states}, scale, fitOptions)` highlights hexes or provinces and fits them in
+the view, and `flyToCells(app, cells, scale)` does it for hexes; `FLY_SCALE`, `FEW` and `FEW_SCALE` are the zoom of
+those flights.
 The calendar and the climate share one month (`ext/month.js`, hash key
 `mes`): a link with `mes` opens the page whose lens it carries, and `mes` alone opens the calendar. Moving between the
 two keeps the month; closing the last one open puts it back to this month, so a page opened again shows what the URL,

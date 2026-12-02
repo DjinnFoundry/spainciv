@@ -19,6 +19,7 @@
 // batallas/: the battles and sieges by decade or century, for a country whose data has batallas.json.
 // proyecciones/: INE's population projections by province and year, for a country whose data has proyecciones.json.
 // novedades/: what changed in the data, for a country whose data has novedades.json.
+// expedicion/: one finding from the data per click, for a country whose data has expediciones.json.
 // compare/: the comparative legend (the hovered hex, the country's figure, by resident, a province), for a country whose
 //   page settings have `compare`.
 // migration/: the migration lenses (within Spain, from abroad, between provinces), for a country whose data has migration.json.
@@ -35,7 +36,7 @@
 const MODULES = ["./cityView/index.js", "./advisors/index.js", "./layers/index.js", "./lang/index.js", "./game/index.js", "./fiestas/index.js",
   "./sun/index.js", "./clima/index.js", "./explore/index.js", "./embalses/index.js", "./covid/index.js", "./aire/index.js", "./chimeneas/index.js", "./transit/index.js", "./traffic/index.js",
   "./timeline/index.js", "./batallas/index.js",
-  "./migration/index.js", "./proyecciones/index.js", "./novedades/index.js", "./compare/index.js", "./trabajo/index.js", "./elecciones/index.js",
+  "./migration/index.js", "./proyecciones/index.js", "./novedades/index.js", "./expedicion/index.js", "./compare/index.js", "./trabajo/index.js", "./elecciones/index.js",
   "./avisos/index.js", "./mudarte/index.js", "./apellidos/index.js", "./tuberias/index.js", "./railHistory/index.js", "./incendios/index.js", "./rutas/index.js"];
 
 export async function installExtensions(app, list = MODULES) {
