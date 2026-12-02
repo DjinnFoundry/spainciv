@@ -19,6 +19,7 @@ export default {
   "clima.scale": "La misma escala los doce meses: del percentil 0,2 al 99,8 de los valores de todo el año (las horas de sol, de la estación con menos a la que más tiene). Un valor de fuera se pinta con el color del extremo.",
   "clima.heading": "{what} en {month}",
   "clima.note.grid": "Media 1991-2020 de {month}, calculada por spainciv con la rejilla ROCIO de AEMET.",
+  "clima.note.prec": "Mide milímetros al mes; los días de lluvia al año están en «{other}».",
   "clima.note.station": "Normal OMM 1991-2020 de {month}, medida en estaciones (AEMET). La energía del sol está en «Irradiación solar» y la duración del día, en «Sol y reloj».",
   "clima.none.any": "Sin dato",
   "clima.none.frost": "Sin dato de la rejilla",

@@ -1,8 +1,10 @@
 """«Paraguas sí o no»: the days a year with 1 mm of precipitation or more on Spain's hexes, 1991-2020 (DECISIONS A110,
 E323-E326).
 
-One lens in the group "land". A hex's value is the sum of its twelve monthly means of wet days, rounded with halves up
-(the annual figure as the advisors' requests read clima.json: the sum of the monthly normals). Each monthly mean is
+One categorical lens in the group "land": each hex's value is the index of its verdict, a step of our convention by
+the hex's days (VERDICTS, E325), and `days` holds those days. A hex's days are the sum of its twelve monthly means of
+wet days, rounded with halves up (the annual figure as the advisors' requests read clima.json: the sum of the monthly
+normals). Each monthly mean is
 spainciv's count over AEMET's daily ROCIO grid (sources/es/aemet_rocio.py, `wet`), averaged over the grid points inside
 the hex, or taken from the nearest point within one grid spacing, as Clima del mes takes them (spain_clima.hex_members).
 A land hex with neither stays null.
@@ -14,9 +16,11 @@ holds the median and range of hex − station over the stations, the median rela
 band of the stations' days, and the Pearson and Spearman correlations of hex and station; the description says them
 (E324).
 
-`verdicts` is our convention for the tooltip's verdict, from the most days down (E325): the first whose `min` the days
-reach. The tooltip gives the hex's verdict and, on a station's hex where the station's own figure would give another,
-that one too. `year_days` is the year «uno de cada N días» divides.
+The categories are the five verdicts from the fewest days up, each with its `min` (the step holds the days from its
+`min` to the next one's) and its `answer`, the verdict without the cut; the legend writes the cuts in their names. The
+tooltip gives the hex's days and, on a station's hex where the station's own figure would give another verdict, that
+one too. `year_days` is the year «uno de cada N días» divides. The lens's `note` names «Lluvia» of Clima del mes, which
+counts millimetres a month (web/js/ext/clima names this lens back).
 
 spain.py calls `lenses()` for lenses.json; SOURCES go into its REQUIRES. check() reads lenses.json.
 """
@@ -25,6 +29,7 @@ from __future__ import annotations
 
 import json
 import statistics
+from collections import Counter
 from pathlib import Path
 
 from ..core.hexgrid import HexGrid
@@ -34,21 +39,22 @@ from ..countries import active
 from .spain_apellidos import half_up
 from .spain_daily import share_text
 from .spain_clima import hex_members, hex_values, station_cell
-from .spain_national import hexes_mean, national
 
 SOURCES = ["aemet_rocio", "omm_normales_es"]
 SOURCE, STATIONS_SOURCE = SOURCES
 LENS_ID = "paraguas"
 VAR = "wet"  # the monthly mean wet days of aemet_rocio's regions and of omm_normales_es's stations
 YEAR_DAYS = 365.25  # «uno de cada N días» = YEAR_DAYS ÷ the hex's days (E325)
-# Our convention for the verdict (E325): sí from one day in three or more (365.25 ÷ 120 ≈ 3.0), no under one in six.
-# The tooltip writes «Paraguas: {answer}» (web/js/i18n paraguas.tip.verdict).
+# Our convention for the verdict (E325), decided by the user on 2026-12-03: five steps by days a year with 1 mm or more,
+# cut at round day counts, from the fewest days up: (min, id, answer, colour). A step holds its min to the next min − 1.
 VERDICTS = [
-    (120, tr("sí", "yes")),
-    (60, tr("según el día", "depends on the day")),
-    (0, tr("no", "no")),
-]
-RAMP = ["#ead9a8", "#c3d6a9", "#8cc0b4", "#5a9dbd", "#3a6fa8", "#233f82"]  # dry sand to wet blue
+    (0, "ni_lo_saques", tr("Ni lo saques", "Leave it at home"), "#ead9a8"),
+    (40, "no", tr("No", "No"), "#a9cfae"),
+    (60, "segun_el_dia", tr("Según el día", "Depends on the day"), "#6aaeba"),
+    (90, "si", tr("Sí", "Yes"), "#3a75ac"),
+    (130, "no_salgas_sin_el", tr("No salgas sin él", "Don't go out without it"), "#233f82"),
+]  # dry sand to wet blue
+MINS = [v[0] for v in VERDICTS]
 MIN_COVER = 0.99  # share of the land hexes that must have a value
 GAP_WARN = 35  # days: a station this far from its hex is worth a look
 # Stations beyond GAP_WARN whose reason is known: check() prints a NOTE with it, and fails when one no longer is beyond.
@@ -61,11 +67,40 @@ CORR_DIGITS = 2
 
 NAME = tr("Paraguas sí o no", "Umbrella or not")
 UNIT = tr("días al año con 1 mm o más", "days a year with 1 mm or more")
+# How it differs from «Lluvia» of Clima del mes, which build lenses cannot see (A127): its title as web/js/i18n writes it
+NOTE = tr("Cuenta días de lluvia al año; los milímetros de cada mes están en «Lluvia» (Clima del mes).",
+          "Counts rainy days a year; the millimetres of each month are in “Rainfall” (Climate this month).")
 NULL_LABEL = tr("Sin punto de la rejilla cerca", "No grid point nearby")
 ORIGIN = tr(" Fuente: AEMET, rejilla diaria ROCIO 1991-2020 (recuento y medias de spainciv) y normales OMM 1991-2020 "
             "de sus estaciones (archivadas por NCEI).",
             " Source: AEMET, ROCIO daily grid 1991-2020 (counts and means by spainciv) and the WMO 1991-2020 normals of "
             "its stations (archived by NCEI).")
+
+
+def step(days: float | None) -> int | None:
+    """The index of the verdict of `days`: the last step whose min the days reach; None without days."""
+    if days is None:
+        return None
+    return max(k for k, m in enumerate(MINS) if days >= m)
+
+
+def step_name(k: int) -> Text:
+    """A step's name with its cut, as the legend writes it: «Ni lo saques (menos de 40 días)», «No (40-59 días)»,
+    «No salgas sin él (130 días o más)»."""
+    lo, answer = MINS[k], VERDICTS[k][2]
+    if k == 0:
+        cut = tr("menos de {hi} días", "under {hi} days").format(hi=MINS[1])
+    elif k == len(MINS) - 1:
+        cut = tr("{lo} días o más", "{lo} days or more").format(lo=lo)
+    else:
+        cut = tr("{lo}-{hi} días", "{lo}-{hi} days").format(lo=lo, hi=MINS[k + 1] - 1)
+    return answer + " (" + cut + ")"
+
+
+def categories() -> list[dict]:
+    """The five verdicts as the lens's categories, from the fewest days up."""
+    return [{"id": i, "name": step_name(k), "color": color, "min": m, "answer": answer}
+            for k, (m, i, answer, color) in enumerate(VERDICTS)]
 
 
 def annual(months: list) -> int | None:
@@ -132,15 +167,14 @@ def station_gap(values: list, stations: list[dict]) -> dict | None:
     rnd = lambda x, d=GAP_DIGITS: None if x is None else half_up(round(x, 6), d)  # noqa: E731
     rel = [h / d - 1 for h, d in pairs if d > 0]
     bands = []
-    for k, (lo, _) in enumerate(VERDICTS):
-        hi = VERDICTS[k - 1][0] if k else float("inf")
-        band = [h - d for h, d in pairs if lo <= d < hi]
+    for k, lo in enumerate(MINS):
+        band = [h - d for h, d in pairs if step(d) == k]
         if band:
             bands.append({"min": lo, "median": rnd(statistics.median(band)), "n": len(band)})
     hexes, days = [h for h, _ in pairs], [d for _, d in pairs]
     return {"median": rnd(statistics.median(gaps)), "min": rnd(min(gaps)), "max": rnd(max(gaps)), "n": len(gaps),
             "relative": rnd(statistics.median(rel) if rel else None, 2),
-            "bands": bands[::-1],
+            "bands": bands,
             "pearson": rnd(correlation(hexes, days), CORR_DIGITS),
             "spearman": rnd(correlation(ranks(hexes), ranks(days)), CORR_DIGITS)}
 
@@ -149,17 +183,19 @@ def days_num(x: float) -> Num:
     return Num(x, GAP_DIGITS)
 
 
-def band_text(band: dict) -> Text:
-    """A verdict band of the stations' days with its median gap: «+7,9 días en las de menos de 60»."""
-    k = [lo for lo, _ in VERDICTS].index(band["min"])
-    hi = VERDICTS[k - 1][0] if k else None
-    if band["min"] == 0:
-        t = tr("{g} días en las estaciones con menos de {hi}", "{g} days at the stations with under {hi}")
+def band_text(band: dict, first: bool) -> Text:
+    """A verdict band of the stations' days with its median gap: «7,9 días en las estaciones con menos de 40» for the
+    first band listed, «12,2 en las de 60 a 89» for the next ones."""
+    k = MINS.index(band["min"])
+    hi = MINS[k + 1] if k + 1 < len(MINS) else None
+    lead = tr("{g} días en las estaciones", "{g} days at the stations") if first else tr("{g} en las", "{g} at those")
+    if k == 0:
+        rng = tr(" con menos de {hi}", " with under {hi}")
     elif hi is None:
-        t = tr("{g} en las de {lo} o más", "{g} at those of {lo} or more")
+        rng = tr(" de {lo} o más", " of {lo} or more")
     else:
-        t = tr("{g} en las de {lo} a {hi_1}", "{g} at those of {lo} to {hi_1}")
-    return t.format(g=days_num(band["median"]), lo=band["min"], hi=hi or 0, hi_1=(hi or 1) - 1)
+        rng = tr(" de {lo} a {hi_1}", " of {lo} to {hi_1}")
+    return lead.format(g=days_num(band["median"])) + rng.format(lo=band["min"], hi=hi or 0, hi_1=(hi or 1) - 1)
 
 
 def joined(texts: list[Text]) -> Text:
@@ -172,10 +208,23 @@ def joined(texts: list[Text]) -> Text:
     return head + tr(" y ", " and ") + texts[-1]
 
 
+def verdicts_text() -> Text:
+    """The steps in a sentence: ««Ni lo saques» por debajo de 40, «No» de 40 a 59, … y «No salgas sin él» desde 130»."""
+    parts = []
+    for k, (lo, _, answer, _) in enumerate(VERDICTS):
+        q = tr("«", "“") + answer + tr("»", "”")
+        if k == 0:
+            parts.append(q + tr(" por debajo de {hi}", " under {hi}").format(hi=MINS[1]))
+        elif k == len(VERDICTS) - 1:
+            parts.append(q + tr(" desde {lo}", " from {lo}").format(lo=lo))
+        else:
+            parts.append(q + tr(" de {lo} a {hi}", " from {lo} to {hi}").format(lo=lo, hi=MINS[k + 1] - 1))
+    return joined(parts)
+
+
 def description(gap: dict, stations: int) -> Text:
     """What the lens counts, how a hex gets its value, how the grid and the stations differ (from `gap`, the
     station_gap), and the conventions."""
-    lo, hi = VERDICTS[1][0], VERDICTS[0][0]
     out = tr(
         "Los días al año con 1 mm de precipitación o más, de media en 1991-2020. Cada hexágono suma sus doce medias "
         "mensuales: las de los puntos de la rejilla diaria ROCIO de AEMET que caen en él (cada 5 km; 2,5 km en "
@@ -191,9 +240,9 @@ def description(gap: dict, stations: int) -> Text:
     if gap.get("relative") is not None:
         out += tr(" En proporción, una mediana de un {r} más.", " In proportion, a median of {r} more.").format(r=share_text(gap["relative"], 0))
     if len(gap.get("bands", [])) > 1:
-        out += tr(" La diferencia crece donde más llueve: una mediana de ",
-                  " The gap grows where it rains more: a median of ") + joined(
-            [band_text(b) for b in gap["bands"]]) + "."
+        out += tr(" La diferencia es mayor donde más llueve: una mediana de ",
+                  " The gap is larger where it rains more: a median of ") + joined(
+            [band_text(b, k == 0) for k, b in enumerate(gap["bands"])]) + "."
     if gap.get("pearson") is not None and gap.get("spearman") is not None:
         out += tr(" El orden de los lugares coincide: la correlación entre hexágono y estación es {p} (Pearson) y {s} "
                   "por rangos (Spearman). La rejilla sirve para comparar lugares; su cifra va alta.",
@@ -203,13 +252,11 @@ def description(gap: dict, stations: int) -> Text:
         " Una explicación probable, que no hemos medido: al interpolar cada día, una lluvia débil medida en una "
         "estación se reparte por las celdas de alrededor. El recuadro de un hexágono con estación da las dos cifras y, si la de la estación "
         "daría otro veredicto, también ese. «Uno de cada N días» es {year} ÷ los días del hexágono. El veredicto es una "
-        "convención nuestra: sí desde {hi} días (uno de cada tres días o más a menudo), según el día de {lo} a {hi_1}, "
-        "no por debajo de {lo}.",
+        "convención nuestra, cortada en cifras redondas de días al año: ",
         " A likely explanation, which we have not measured: interpolating each day spreads a light rain measured at "
         "one station over the cells around it. The tooltip of a hex with a station gives both figures and, if the station's would give "
-        "another verdict, that one too. «One day in N» is {year} ÷ the hex's days. The verdict is our convention: yes "
-        "from {hi} days (one day in three or more often), depends on the day from {lo} to {hi_1}, no under {lo}.").format(
-        year=Num(YEAR_DAYS, 2), hi=hi, hi_1=hi - 1, lo=lo) + ORIGIN
+        "another verdict, that one too. «One day in N» is {year} ÷ the hex's days. The verdict is our convention, cut at "
+        "round numbers of days a year: ").format(year=Num(YEAR_DAYS, 2)) + verdicts_text() + "." + ORIGIN
 
 
 def lenses(world: dict, proj, grid: HexGrid, rocio: dict | None = None, omm: dict | None = None) -> list[dict]:
@@ -217,21 +264,22 @@ def lenses(world: dict, proj, grid: HexGrid, rocio: dict | None = None, omm: dic
     rocio = load_interim_payload(SOURCE)["data"] if rocio is None else rocio
     omm = load_interim(STATIONS_SOURCE) if omm is None else omm
     owner = world["owner"]
-    values = hex_days(rocio["regions"], proj, grid, owner)
+    days = hex_days(rocio["regions"], proj, grid, owner)
     stations = station_rows(omm["stations"], proj, grid, owner, world["states"])
-    gap = station_gap(values, stations)
+    gap = station_gap(days, stations)
     if gap is None:
         raise ValueError("paraguas: no station on a hex with a grid value")
+    cats = categories()
     return [{
-        "id": LENS_ID, "group": "land", "name": NAME, "icon": "l-rain", "emoji": "☂️", "unit": UNIT,
-        "format": "int", "scale": "linear", "ramp": RAMP, "higher_is": "neutral", "touch_details": True,
+        "id": LENS_ID, "group": "land", "name": NAME, "icon": "l-umbrella", "emoji": "☂️", "unit": UNIT,
+        "format": "category", "categories": cats, "ramp": [c["color"] for c in cats], "scale": "linear",
+        "domain": [0, len(cats) - 1], "higher_is": "neutral", "touch_details": True,
         "source": SOURCE, "also_sources": [STATIONS_SOURCE],
-        **national(hexes_mean(values, owner), "hexes", 1),
-        "null_label": NULL_LABEL,
+        "null_label": NULL_LABEL, "note": NOTE,
         "description": description(gap, len(stations)),
-        "values": values,
+        "values": [step(d) for d in days],
+        "days": days,
         "stations": stations, "station_gap": gap,
-        "verdicts": [{"min": m, "answer": answer} for m, answer in VERDICTS],
         "year_days": YEAR_DAYS,
     }]
 
@@ -239,10 +287,11 @@ def lenses(world: dict, proj, grid: HexGrid, rocio: dict | None = None, omm: dic
 # --- check -------------------------------------------------------------------------------------------------------------
 
 def check(web_dir) -> list[tuple[str, str]]:
-    """The lens in lenses.json: values are days in a year and cover the land, the stations sit on land hexes, the gap the
-    description quotes is the one the values and stations give, and a station far from its hex is a warning, or a NOTE
-    when EXPLAINED gives its reason (a FAIL when an explained station is no longer far). A NOTE on
-    Spain without the lens; nothing on another country's map."""
+    """The lens in lenses.json: `days` are days in a year and cover the land, each value is its days' verdict, the
+    categories are VERDICTS, the stations sit on land hexes, the gap the description quotes is the one the days and
+    stations give, and a station far from its hex is a warning, or a NOTE when EXPLAINED gives its reason (a FAIL when
+    an explained station is no longer far). The PASS line counts the land hexes in each step. A NOTE on Spain without
+    the lens; nothing on another country's map."""
     if active().id != "es":
         return []
     web = Path(web_dir)
@@ -253,13 +302,17 @@ def check(web_dir) -> list[tuple[str, str]]:
     if lens is None:
         return [("NOTE", f"{LENS_ID}: not in lenses.json (process aemet_rocio and omm_normales_es)")]
     owner = json.loads((web / "world.json").read_text())["owner"]
-    values = lens["values"]
+    values = lens.get("days") or []
     bad, lines = [], []
     land = [c for c, o in enumerate(owner) if o >= 0]
-    if len(values) != len(owner):
-        return [("FAIL", f"{LENS_ID}: {len(values)} values for {len(owner)} hexes")]
+    if not len(values) == len(lens["values"]) == len(owner):
+        return [("FAIL", f"{LENS_ID}: {len(values)} days and {len(lens['values'])} values for {len(owner)} hexes")]
     if out := [c for c, v in enumerate(values) if v is not None and not (isinstance(v, int) and 0 <= v <= 366)]:
-        bad.append(f"{len(out)} values that are not whole days of a year ({out[:5]})")
+        bad.append(f"{len(out)} days that are not whole days of a year ({out[:5]})")
+    elif off := [c for c, v in enumerate(values) if lens["values"][c] != step(v)]:
+        bad.append(f"{len(off)} hexes whose value is not the verdict of their days ({off[:5]})")
+    if [(c.get("min"), c.get("id")) for c in lens.get("categories", [])] != [(m, i) for m, i, *_ in VERDICTS]:
+        bad.append(f"categories {[c.get('id') for c in lens.get('categories', [])]} are not the verdicts")
     held = sum(values[c] is not None for c in land)
     if held < MIN_COVER * len(land):
         bad.append(f"{held} of {len(land)} land hexes with a value, under {MIN_COVER:.0%}")
@@ -281,6 +334,8 @@ def check(web_dir) -> list[tuple[str, str]]:
     if far:
         lines.append(("WARN", f"{LENS_ID}: stations more than {GAP_WARN} days from their hex: {'; '.join(far.values())}"))
     g = lens["station_gap"]
-    lines.append(("PASS", f"{LENS_ID}: {held} of {len(land)} land hexes, {len(stations)} stations, hex − station median "
-                          f"{g['median']:+g} days ({g['min']:+g} to {g['max']:+g})"))
+    per = Counter(lens["values"][c] for c in land if lens["values"][c] is not None)
+    steps = ", ".join(f"{i} {per[k]}" for k, (_, i, *_) in enumerate(VERDICTS))
+    lines.append(("PASS", f"{LENS_ID}: {held} of {len(land)} land hexes ({steps}), {len(stations)} stations, hex − "
+                          f"station median {g['median']:+g} days ({g['min']:+g} to {g['max']:+g})"))
     return lines

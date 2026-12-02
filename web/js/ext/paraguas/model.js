@@ -1,7 +1,8 @@
 // The rules of «Paraguas sí o no» without the DOM (ext/paraguas/index.js uses them; tests/test_paraguas_js.py runs
-// them in node). The lens comes from lenses.json (pipeline/build/spain_paraguas.py): `values` are the hex's days a year
-// with 1 mm or more, `stations` [{cell, name, days}] AEMET's WMO normals on their hexes, `verdicts` [{min, answer}] our
-// convention from the most days down, and `year_days` the year «uno de cada N días» divides (DECISIONS E325).
+// them in node). The lens comes from lenses.json (pipeline/build/spain_paraguas.py): a categorical lens whose `values`
+// are each hex's verdict, `days` the hex's days a year with 1 mm or more, `categories` [{id, name, min, answer}] the
+// five verdicts of our convention from the fewest days up, `stations` [{cell, name, days}] AEMET's WMO normals on their
+// hexes, and `year_days` the year «uno de cada N días» divides (DECISIONS E325).
 
 /** One wet day in how many: yearDays ÷ days, or null without a day or a year. */
 export const every = (days, yearDays) =>
@@ -14,10 +15,10 @@ export function everyDigits(n) {
   return n < 3 && !Number.isInteger(tenth) ? 1 : 0;
 }
 
-/** The answer of the first verdict whose `min` the days reach, or null. */
-export function verdict(days, verdicts) {
+/** The verdict (a category) of `days`: the last whose `min` the days reach, or null. */
+export function verdict(days, categories) {
   if (days == null || !Number.isFinite(days)) return null;
-  return (verdicts ?? []).find((v) => days >= v.min)?.answer ?? null;
+  return (categories ?? []).findLast((c) => days >= c.min) ?? null;
 }
 
 /** cell → the stations on that hex. */

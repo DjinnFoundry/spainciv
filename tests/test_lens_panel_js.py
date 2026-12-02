@@ -334,8 +334,12 @@ class ClimatePanelTest(unittest.TestCase):
 
     def test_grid_lenses_and_the_sunshine_lens_name_their_own_source(self):
         got = self.open("#lens=clima_lluvia&mes=11", then="const rain = lens().note; app.setLens(app.lensById.get('clima_sol'));",
-                        extra="rain, sun: lens().note, sum: app.dockEl.querySelector('.cl-sum').textContent")
-        self.assertEqual(got["rain"], "Media 1991-2020 de noviembre, calculada por spainciv con la rejilla ROCIO de AEMET.")
+                        extra="rain, sun: lens().note, sum: app.dockEl.querySelector('.cl-sum').textContent, "
+                              "temp: app.lensById.get('clima_temp').note")
+        # «Lluvia» counts millimetres a month, «Paraguas sí o no» rainy days a year: its note names that lens (E326)
+        self.assertEqual(got["rain"], "Media 1991-2020 de noviembre, calculada por spainciv con la rejilla ROCIO de AEMET. "
+                                      "Mide milímetros al mes; los días de lluvia al año están en «Paraguas sí o no».")
+        self.assertEqual(got["temp"], "Media 1991-2020 de noviembre, calculada por spainciv con la rejilla ROCIO de AEMET.")
         self.assertEqual(got["sun"], "Normal OMM 1991-2020 de noviembre, medida en estaciones (AEMET). La energía del "
                                      "sol está en «Irradiación solar» y la duración del día, en «Sol y reloj».")
         self.assertRegex(got["sum"], r"^Más sol en noviembre: .+, \d+,\d h; menos: .+, \d+,\d h \(normales OMM 1991-2020\)\.$")
