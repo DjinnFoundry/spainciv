@@ -2001,29 +2001,32 @@ metres, CC seconds, model metres, model seconds]], "components", "loose_km"}`.
 
 ### expediciones.json (lazy, Spain)
 
-`pipeline/build/spain_expediciones.py` (DECISIONS E309-E314) from `lenses.json`, `world.json`, `states.json`,
-`habitantes.json`, `wonders.json` and `novedades.json`; read by `web/js/ext/expedicion` the first time the visitor
-sends an expedition or opens a link to one. About 63 kB. No prose: the browser writes each card from the files it
-already has (a lens's name and unit, a wonder's name and metrics, a novedad's title and line), with their English
-overlays. `expediciones.en.json` is written empty, like every overlay.
+`pipeline/build/spain_expediciones.py` (DECISIONS E309-E315) from `lenses.json`, `world.json`, `states.json`,
+`wonders.json`, `novedades.json` and the interim `_lens_units` (below); read by `web/js/ext/expedicion` the first time
+the visitor sends an expedition or opens a link to one. About 80 kB. No prose: the browser writes each card from the
+files it already has (a lens's name and unit, a wonder's name and metrics, a novedad's title and line, a municipality's
+and a province's name in `world.json`, a community's in `web/js/i18n/*/expedicion.js`), with their English overlays.
+`expediciones.en.json` is written empty, like every overlay.
 
 ```jsonc
 {
-  "version": 1, "seed": "expediciones-1",
-  "floor": {"residents": 1000, "source": "ine_padron"},   // the pool of a rate: hexes with this many residents or more
-  "kinds": ["lens", "wonder", "novedad", "quip"],
-  "pattern": ["lens", "wonder", "lens", …],                // one round of the deal; "quip" only when there are quips
+  "version": 2, "seed": "expediciones-1",
+  "floor": {"residents": 1000, "source": "ine_padron", "year": 2025},   // municipal rates: Padrón residents of that year
+  "kinds": ["lens", "wonder", "novedad"],
+  "pattern": ["lens", "wonder", "lens", …],                // one round of the deal
   "piles": {
     "lens": [{"id": "income.max.es", "lens": "income", "ext": "max" | "min",
               "scope": "es" | "<community code of states.json>",
-              "value": 27769,                               // lenses.json values[cell], as stored
-              "cell": 2412,                                 // the tied hex nearest the tie's mean centre
-              "cells": [2412] | "states": [27],             // the place: the tied hexes, or the whole provinces (world.json index)
-              "floor": true}],                              // the pool needed `floor.residents`
+              "level": "municipality" | "province" | "community" | "comarca" | "hex",
+              "value": 32612,                               // the units' own figure (_lens_units), or lenses.json values[cell]
+              "units": ["28115"],                           // not on "hex": INE codes of the units named (tied, up to 3)
+              "names": ["La Litera (Huesca)"],              // "comarca" only: the comarcas' names
+              "cell": 2412,                                 // the place's hex nearest its mean centre
+              "cells": [2412, 2413] | "states": [27],       // where it flies: hexes (a municipality's, a comarca's, tied
+                                                            // hexes) or provinces (world.json index; a community's all)
+              "floor": true}],                              // a municipal rate: only municipalities of floor.residents
     "wonder": [{"id": "whs-310", "cell": 2702}],            // wonders.json id; name, metrics and rule source come from there
-    "novedad": [{"id": "padron-2025", "line": null | 1, "cell": 3309}],   // line: the placed line when the headline has no mark
-    "quip": [{"id", "advisor": "land", "text": Text, "lens": id | null, "cells": [..], "states": [..], "cell",
-              "value": number | null, "source": "<source id>"}]
+    "novedad": [{"id": "padron-2025", "line": null | 1, "cell": 3309}]    // line: the placed line when the headline has no mark
   },
   "order": [[0, 17], [1, 4], …]                             // [kinds index, pile index], one per expedition
 }
@@ -2031,11 +2034,21 @@ overlays. `expediciones.en.json` is written empty, like every overlay.
 
 Expedition n is `order[(n - 1) % order.length]`: everyone's n is the same card, and a rebuild can change the cards to
 come (E82). Each pile is in the order of sha256(`seed:id`). `check(web_dir)` fails when a lens card's lens is outside
-`LENS_CARDS` or in `DENY`, its end goes against `higher_is`, its value is not the hex's value or not the extreme of its
-pool, its hex is under the floor, the whole pool ties, its place is not what the tie names, two cards share lens, end
-and place, its scope is not Spain or a community with 20 land hexes; when a wonder or novedad card points at nothing,
-a quip fails `validate_quip`, a cited source is not in `sources.json` or its vintage has no year, a pile is out of hash
-order, a card never comes up in `order`, or two turns running (the last and the first too) fall in one province.
+`LENS_CARDS`, its end goes against `higher_is`, its level or floor flag is not its lens's, its value is not the figure
+of every unit it names (or the lens's value on every hex it names) or not the extreme of its pool, a municipality it
+names has fewer Padrón residents than the floor, the units it names are not the tie, the whole pool ties, its place is
+not that of its units (or what a tie of hexes names), two cards share lens, end and place, its scope is not Spain or a
+community with 20 land hexes, `floor.year` is not the Padrón's; when a wonder or novedad card points at nothing, a
+cited source is not in `sources.json` or its vintage has no year, a pile is out of hash order, a card never comes up in
+`order`, or two turns running (the last and the first too) fall in one province. Without `_lens_units` the unit cards
+are not checked against their figures and `check` says so in a NOTE.
+
+**The interim `_lens_units`** (`pipeline/build/spain_lens_units.py`, written by `spain`, DECISIONS E315): `{"year":
+2025, "residents": {INE code: Padrón residents}, "cells": {INE code: [hexes]}, "lenses": {lens id: {"level",
+"values": {code: figure, rounded like the lens}, "names"?: {code: name}, "cells"?: {code: [hexes]}}}}`. A lens builder
+adds `units` to the lens it returns; `spain.py` takes them out before `lenses.json` is written. `values` holds the units
+with a figure of their own (a municipality given what is left of its province is not there). A municipality's hexes
+are those it holds most of, or the one with most of its residents; a comarca brings its own names and hexes.
 
 ## unciv.json (Spain)
 
@@ -2246,8 +2259,9 @@ feed, an item id opens it on that item, e.g. `#novedades=padron-2025`; a click o
 `localStorage`, `{seen: [item ids]}`, only ids the file still has; a first visit stores the ids there are and shows no
 dot or badge, and without storage there is no dot. The rules without DOM are in `ext/novedades/model.js`) and
 `expedicion` (one finding per click, only where the data has `expediciones.json`: top-bar button `btn-expedicion`
-«Expedición {n}», with a copy in the lens dock on phones; a click deals the next card, puts its lens on or takes off the
-one the previous card put on, flies to its place, emits `reveal` with `{cell}` once the camera stops, and skips a card
+«Expedición {n}», labelled, with a copy in the lens dock on phones; a click deals the next card, puts its lens on with
+`app.setLens(id, {remember: false})` (so it takes no quick-lens slot) or takes off the one the previous card put on,
+flies to its place, pins a small place above the city banners (an overlay at z 110), emits `reveal` with `{cell}` once the camera stops, and skips a card
 for which `app.game.spoils(cells)` is true; hash key `expedicion`, e.g. `#expedicion=12`, opens that card without
 touching the counter `<product>.expedicion` = `{n}` in `localStorage`. The rules without DOM are in
 `ext/expedicion/model.js`). Two hooks serve it: `ext/explore` clears the fog around a `reveal` event's cell, and
