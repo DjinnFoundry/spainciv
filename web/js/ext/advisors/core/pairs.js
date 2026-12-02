@@ -10,11 +10,20 @@ export function pairRows(doc) {
   });
 }
 
-/** The pairs in the order asked: "r" (|r| high to low, the file's own) or "drop" (|r| − |partial| high to low). */
+/** The pairs in the order asked: "r" (|r| high to low, the file's own) or "change" (|r − partial| high to low, so a
+ *  likeness that fades, one that flips sign and one that grows at equal density all rank by how far they move). */
 export function ordered(doc, order = "r") {
   const rows = pairRows(doc);
-  const key = order === "drop" ? (p) => Math.abs(p.r) - Math.abs(p.pr) : (p) => Math.abs(p.r);
+  const key = order === "change" ? (p) => Math.abs(p.r - p.pr) : (p) => Math.abs(p.r);
   return rows.map((p, i) => ({ p, i })).sort((x, y) => key(y.p) - key(x.p) || x.i - y.i).map((x) => x.p);
+}
+
+const Z95 = 1.959964;
+
+/** The 95 % interval of a correlation r over n provinces from Fisher's z (the builder's `interval`). */
+export function fisher(r, n, controls = 0) {
+  const z = Math.atanh(r), se = 1 / Math.sqrt(n - 3 - controls);
+  return [Math.tanh(z - Z95 * se), Math.tanh(z + Z95 * se)];
 }
 
 /** Whether a 95 % interval holds zero. */

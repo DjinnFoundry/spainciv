@@ -45,22 +45,44 @@ def run(body: str):
 
 @unittest.skipUnless(NODE, "node is not installed")
 class PairsTest(unittest.TestCase):
-    def test_ordered_by_r_and_by_drop(self):
+    def test_ordered_by_r_and_by_change(self):
         got = run("""
             const { ordered } = await import('./web/js/ext/advisors/core/pairs.js');
-            out({ r: ordered(doc, 'r').map((p) => p.a + p.b), drop: ordered(doc, 'drop').map((p) => p.a + p.b) });
+            out({ r: ordered(doc, 'r').map((p) => p.a + p.b), change: ordered(doc, 'change').map((p) => p.a + p.b) });
         """)
-        # |r|: ac 0.9, ab 0.8, bc 0.5; |r| − |partial|: ac 0.8, ab 0.1, bc 0.05.
-        self.assertEqual(got, {"r": ["ac", "ab", "bc"], "drop": ["ac", "ab", "bc"]})
+        # |r|: ac 0.9, ab 0.8, bc 0.5; |r − partial|: ac 0.8, ab 0.1, bc 0.05.
+        self.assertEqual(got, {"r": ["ac", "ab", "bc"], "change": ["ac", "ab", "bc"]})
 
-    def test_drop_order_differs_from_r_order(self):
+    def test_change_order_differs_from_r_order(self):
         got = run("""
             const { ordered } = await import('./web/js/ext/advisors/core/pairs.js');
-            doc.pairs.rows[1][6] = 0.1;   // ab: drop 0.8 − 0.1 = 0.7
-            doc.pairs.rows[0][6] = -0.85; // ac: drop 0.05, tied with bc and ahead of it in the file
-            out(ordered(doc, 'drop').map((p) => p.a + p.b));
+            doc.pairs.rows[1][6] = 0.1;   // ab: 0.8 − 0.1 = 0.7
+            doc.pairs.rows[0][6] = -0.85; // ac: 0.05, tied with bc and ahead of it in the file
+            out(ordered(doc, 'change').map((p) => p.a + p.b));
         """)
         self.assertEqual(got, ["ab", "ac", "bc"])
+
+    def test_a_sign_flip_and_a_rise_rank_by_how_far_they_move(self):
+        # ac falls from −0.9 to −0.1 (moves 0.8); ab flips from +0.8 to −0.6 (moves 1.4, though |r| − |partial| is only
+        # 0.2); bc rises from 0.5 to 0.95 (moves 0.45, though |r| − |partial| is negative).
+        got = run("""
+            const { ordered } = await import('./web/js/ext/advisors/core/pairs.js');
+            doc.pairs.rows[1][6] = -0.6;
+            doc.pairs.rows[2][6] = 0.95;
+            out(ordered(doc, 'change').map((p) => p.a + p.b));
+        """)
+        self.assertEqual(got, ["ab", "ac", "bc"])
+
+    def test_fisher_interval_matches_the_builder(self):
+        from pipeline.build import spain_parecidos as P
+        got = run("""
+            const { fisher } = await import('./web/js/ext/advisors/core/pairs.js');
+            out([fisher(0.5, 50), fisher(-0.3, 45, 1)]);
+        """)
+        for (lo, hi), args in zip(got, ((0.5, 50), (-0.3, 45, 1))):
+            want = P.interval(*args)
+            self.assertAlmostEqual(lo, want[0], places=12)
+            self.assertAlmostEqual(hi, want[1], places=12)
 
     def test_crosses_zero(self):
         got = run("""
@@ -97,6 +119,16 @@ class PairsTest(unittest.TestCase):
         """)
         self.assertEqual(got, {"host": None, "asked": []})
 
+    def test_a_file_without_pairs_gets_no_section(self):
+        got = run("""
+            setCountry({ country: { id: 'es', lang: 'es', data: ['parecidos'] } }, null);
+            const { mount } = await import('./web/js/ext/advisors/views/parecidos.js');
+            const asked = [];
+            const app = { loadData: async (n) => { asked.push(n); return { ...doc, pairs: { columns: doc.pairs.columns, rows: [] } }; } };
+            out({ host: await mount({ app, data: { levels: { states: { rows: [] } } }, link: {} }, {}), asked });
+        """)
+        self.assertEqual(got, {"host": None, "asked": ["parecidos"]})  # asked for the file, and added nothing
+
 
 @unittest.skipUnless(NODE, "node is not installed")
 class CopyTest(unittest.TestCase):
@@ -107,6 +139,16 @@ class CopyTest(unittest.TestCase):
         "en": ["explains", "causes", "effect", "drives", "due to", "because", "predicts", "leads to"],
     }
 
+    def causal(self, tables: dict) -> list[str]:
+        """The (language, key, word) of every causal word in the tables' adv.par.* strings but the title."""
+        found = []
+        for lang, words in self.BANNED.items():
+            for key, text in tables[lang].items():
+                if key == "adv.par.title":
+                    continue
+                found += [f"{lang} {key}: {w}" for w in words if re.search(rf"\b{re.escape(w)}", text, re.I)]
+        return found
+
     def test_no_causal_words(self):
         tables = run("""
             const es = (await import('./web/js/i18n/es/advisors.js')).default;
@@ -114,17 +156,14 @@ class CopyTest(unittest.TestCase):
             const pick = (t) => Object.fromEntries(Object.entries(t).filter(([k]) => k.startsWith('adv.par.')));
             out({ es: pick(es), en: pick(en) });
         """)
-        for lang, words in self.BANNED.items():
+        for lang in self.BANNED:
             self.assertGreater(len(tables[lang]), 20, lang)
-            for key, text in tables[lang].items():
-                if key == "adv.par.title":
-                    continue
-                for w in words:
-                    self.assertIsNone(re.search(rf"\b{re.escape(w)}", text, re.I), f"{lang} {key}: «{w}» in {text!r}")
+        self.assertEqual(self.causal(tables), [])
 
     def test_the_check_catches_a_causal_word(self):
-        self.assertTrue(re.search(r"\bexplica", "Esto explica aquello", re.I))
-        self.assertTrue(re.search(r"\bbecause", "Because of density", re.I))
+        tables = {"es": {"adv.par.title": "Parecido no es causa", "adv.par.intro": "La densidad explica la renta."},
+                  "en": {"adv.par.many": "Income rises because of density.", "adv.par.x": "a causeway"}}
+        self.assertEqual(self.causal(tables), ["es adv.par.intro: explica", "en adv.par.many: because"])
 
 
 if __name__ == "__main__":

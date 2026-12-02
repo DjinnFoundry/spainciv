@@ -8,7 +8,7 @@ import { createTable } from "../core/table.js";
 import { createScatter } from "../core/scatter.js";
 import { section, segmented, selectBox, sourcesHtml, frameBtn } from "../core/view.js";
 import { rowsHighlight, extendData } from "../core/data.js";
-import { mount as mountParecidos } from "./parecidos.js";
+import { country } from "../../../app/country.js";
 
 const DEFAULT_COLS = {
   states: ["population", "growth", "gdp_pc", "median_income", "unemployment"],
@@ -119,13 +119,24 @@ export async function mount(ctx) {
     onClick: (p) => L().focus(p.row),
     onBrush: (set) => { st.sel = set; applySelection(); },
   });
-  // Spain's «Parecido no es causa» (data/parecidos.json): mounted when the file loads; nothing on a map without it.
-  const parHost = document.createElement("div");
-  el.appendChild(parHost);
-  let par = null;
-  mountParecidos(ctx, parHost, { restore: () => applySelection() }).then((p) => { par = p; });
   const srcEl = document.createElement("div");
   el.appendChild(srcEl);
+  // Spain's «Parecido no es causa» (data/parecidos.json, views/parecidos.js): a map whose page does not list the file
+  // (the US) neither loads the module nor gets a node. The section, and a link to it under the Explorer's summary,
+  // appear once the file has loaded (no placeholder: the Explorer is complete without it); a failure leaves nothing.
+  let par = null;
+  if (country().data?.includes("parecidos")) {
+    const parHost = document.createElement("div");
+    import("./parecidos.js")
+      .then((m) => m.mount(ctx, parHost, { restore: () => applySelection() }))
+      .then((p) => {
+        if (!p || !el.isConnected) return;
+        el.insertBefore(parHost, srcEl.nextSibling);
+        top.appendChild(p.jumpLink());
+        par = p;
+      })
+      .catch(() => null);
+  }
 
   // --- logic ----------------------------------------------------------------------------------------------------
   const fieldOpts = (withNone = false, numeric = true) => {
