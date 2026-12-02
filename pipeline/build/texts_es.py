@@ -851,8 +851,7 @@ SOURCES = {
         "el apóstrofo y el punto volado de NEL·LO) y cuenta las partículas como parte del apellido: DE LA TORRE no es "
         "TORRE. Por provincia solo publica esos 50; la tabla de un apellido cualquiera por provincia está en su "
         "aplicación de consulta, que el panel enlaza.",
-        "used_for": ["Lente del apellido más frecuente", "Lente «Aquí todos son García»", "Lente de los diez apellidos",
-                     "Lente y panel de tu apellido",
+        "used_for": ["Lente del apellido más frecuente", "Lente de los diez apellidos", "Lente y panel de tu apellido",
                      "Juego diario: el apellido más característico de la provincia"],
     },
     "ine_censo_lugar_trabajo": {

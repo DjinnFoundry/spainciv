@@ -6,9 +6,9 @@
 // population, top: [[surname, count, ‰]] × 50, top10_share, characteristic: {name, permille, ratio}}}};
 // apellidos_espana.json: {population, rows: [[surname, first, second|null, both|null]]}, in INE's order.
 
-/** The four lenses, in the order of lenses.json. */
-export const LEADER = "apellido_frecuente", TODOS = "apellido_todos", TEN = "apellidos_diez", YOURS = "apellido";
-export const LENS_IDS = [LEADER, TODOS, TEN, YOURS];
+/** The three lenses, in the order of lenses.json. */
+export const LEADER = "apellido_frecuente", TEN = "apellidos_diez", YOURS = "apellido";
+export const LENS_IDS = [LEADER, TEN, YOURS];
 export const DEFAULT = "GARCIA"; // the surname of «Tu apellido» in lenses.json
 export const MAX_LENGTH = 40; // characters a visitor or a link may type, before INE's width cuts them
 // INE stores a surname in 25 characters and cuts longer ones: its list has FERNANDEZ DE VILLAVICENCI and ALVAREZ DE LAS
@@ -132,9 +132,17 @@ export function suggestions(doc) {
   return [...all].sort((a, b) => a.localeCompare(b, "es"));
 }
 
+/** Spain's figure of the «Lo llevan» column: Σ of each province's most frequent surname's count ÷ the provinces'
+ *  residents, from the same table. */
+export function spainShare(doc) {
+  const provs = Object.values(doc.provinces);
+  const people = provs.reduce((s, p) => s + p.population, 0);
+  return people > 0 ? provs.reduce((s, p) => s + p.top[0][1], 0) / people : null;
+}
+
 /** The table of provinces, sorted by `key` ("name", "leader", "share", "characteristic" or "ten"), `dir` 1 or -1:
- *  [{code, name, leader, leaderPermille, share, characteristic, ratio, ten}]; `share` is the leader's ‰ ÷ 1000, the
- *  value of «Aquí todos son …». */
+ *  [{code, name, leader, leaderPermille, share, characteristic, ratio, ten}]; `share` is the leader's ‰ ÷ 1000: the
+ *  share of the province's residents (Censo anual on 1 January) whose first surname is its most frequent. */
 export const SORTS = ["name", "leader", "share", "characteristic", "ten"];
 export function provinceRows(doc, key = "name", dir = 1) {
   const rows = Object.entries(doc.provinces).map(([code, p]) => ({

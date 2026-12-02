@@ -114,9 +114,17 @@ class ModelTest(unittest.TestCase):
         got = model("""
             DOC.provinces['22'].top[0][2] = 12.5;
             out({ ids: M.LENS_IDS, sorts: M.SORTS, byShare: M.provinceRows(DOC, 'share', -1).map((r) => [r.code, r.share]) });""")
-        self.assertEqual(got["ids"], ["apellido_frecuente", "apellido_todos", "apellidos_diez", "apellido"])
+        self.assertEqual(got["ids"], ["apellido_frecuente", "apellidos_diez", "apellido"])
         self.assertEqual(got["sorts"], ["name", "leader", "share", "characteristic", "ten"])
         self.assertEqual(got["byShare"], [["22", 0.0125], ["44", 0.01]])
+
+    def test_spains_share_is_the_leaders_over_the_provinces_residents(self):
+        # Teruel 1000 of 100,000 and Huesca 1000 of 300,000 bear their leader: 2000 ÷ 400,000, not the mean of 1 % and 0.33 %
+        got = model("""
+            DOC.provinces['44'].population = 100000; DOC.provinces['22'].population = 300000;
+            const empty = { provinces: {} };
+            out([M.spainShare(DOC), M.spainShare(empty)]);""")
+        self.assertEqual(got, [0.005, None])
 
 
 @unittest.skipUnless(NODE, "node is not installed")

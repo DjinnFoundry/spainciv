@@ -199,8 +199,8 @@ class IneApellidos(Source):
         "most frequent of each province of residence with their count and ‰ of the province's residents, and every "
         "surname borne as first surname by at least 20 people, with how many bear it as first, as second and as both "
         "surnames. INE writes surnames in capitals without accents and counts particles as part of them.",
-        used_for=["Most common surname lens", "«Everyone here is a García» lens", "Ten surnames lens",
-                  "Your surname lens and the surnames panel", "Daily game: the province's most characteristic surname"],
+        used_for=["Most common surname lens", "Ten surnames lens", "Your surname lens and the surnames panel",
+                  "Daily game: the province's most characteristic surname"],
     )
 
     def files(self) -> list[str]:

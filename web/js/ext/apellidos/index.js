@@ -1,14 +1,14 @@
 // Surnames by province, on a map whose data has apellidos.json (Spain; DECISIONS A98, E287-E289).
 //
-//   lenses "apellido_frecuente" (the province's most frequent first surname), "apellido_todos" (the share with the
-//     province's most frequent), "apellidos_diez" (the share with one of the province's ten most frequent) and
-//     "apellido" (the ‰ of residents with the chosen surname, GARCIA in lenses.json), group Población, from lenses.json
-//   mode "apellidos" (app/lensPanel.js: opens and closes with any of the four): the left dock with the search field
+//   lenses "apellido_frecuente" (the province's most frequent first surname), "apellidos_diez" (the share with one of
+//     the province's ten most frequent) and "apellido" (the ‰ of residents with the chosen surname, GARCIA in
+//     lenses.json), group Población, from lenses.json
+//   mode "apellidos" (app/lensPanel.js: opens and closes with any of the three): the left dock with the search field
 //     «Tu primer apellido» (suggestions from the provinces' fifty), the colour key on phones, and below it, for
 //     «Tu apellido», the surname's figures in Spain, the provinces where it is among the fifty (hover rings one, a click
 //     flies to it), the others in one sentence and the link to INE's own table of it; for the other three lenses, the
-//     52 provinces with their most frequent surname and its share, their most characteristic surname and their ten's
-//     share, sortable and clickable
+//     52 provinces with their most frequent surname and the share of residents who carry it («Lo llevan»), their most
+//     characteristic surname and their ten's share, sortable and clickable
 //   URL hash: #lens=apellido&apellido=ALQUEZAR; no key = GARCIA. The surname stays in the browser.
 // apellidos.json loads the first time the panel opens; apellidos_espana.json (2 MB, every surname of 20 people or more)
 // the first time the search field gets focus or a surname is chosen. A surname replaces the lens's `values` and
@@ -272,9 +272,9 @@ export function install(app) {
       const on = sort.key === key, aria = on ? (sort.dir > 0 ? "ascending" : "descending") : "none";
       return `<th scope="col" aria-sort="${aria}"><button type="button" class="ap-sort" data-sort="${key}">${esc(t(`apellidos.col.${key}`))}${on ? (sort.dir > 0 ? " ▲" : " ▼") : ""}</button></th>`;
     };
-    // Spain's figure of each share column: «Lo llevan» from its lens (Σ of the leaders ÷ residents), «Diez» from Spain's ten
-    const todos = lenses[M.LENS_IDS.indexOf(M.TODOS)].national;
-    el.table.innerHTML = `${todos == null ? "" : `<p class="muted">${esc(t("apellidos.spainTodos", { pct: pct(todos, 1) }))}</p>`}
+    // Spain's figure of each share column: «Lo llevan», Σ of the leaders ÷ the residents; «Diez», Spain's ten
+    const share = M.spainShare(doc);
+    el.table.innerHTML = `${share == null ? "" : `<p class="muted">${esc(t("apellidos.spainShare", { pct: pct(share, 1) }))}</p>`}
       <p class="muted">${esc(t("apellidos.spainTen", { pct: pct(doc.spain.top10_share, 1) }))}</p>
       <table class="ap-table"><thead><tr>${M.SORTS.map(head).join("")}</tr></thead><tbody>${rows.map((r) => `
         <tr data-code="${esc(r.code)}" tabindex="0" title="${esc(t("apellidos.fly"))}"><th scope="row">${wrapSlash(r.name)}</th>
