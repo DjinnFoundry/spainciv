@@ -306,6 +306,20 @@ class ExtensionTest(unittest.TestCase):
         self.assertIn("<b>52%</b>", got["hovered"])  # 13: 3 and its neighbours, of which 2, 8 and 9 were known
         self.assertTrue(got["saved"])
 
+    def test_an_expedition_explores_where_it_lands_only_while_the_toggle_is_on(self):
+        got = run_app("""
+            app.emit('reveal', { cell: 8 });
+            toggle.set(true);
+            const off = panel().querySelector('.ex-line').innerHTML;
+            app.emit('reveal', { cell: 5 });                   // the sea: nothing
+            const sea = panel().querySelector('.ex-line').innerHTML;
+            app.emit('reveal', { cell: 8 });
+            out({ off, sea, on: panel().querySelector('.ex-line').innerHTML });
+        """)
+        self.assertIn("<b>0%</b>", got["off"])  # the reveal while it was off did not count
+        self.assertIn("<b>0%</b>", got["sea"])
+        self.assertIn("<b>28%</b>", got["on"])  # 7 of 25, as a tap
+
     def test_a_group_cheers_once_and_the_share_text(self):
         got = run_app("""
             toggle.set(true);

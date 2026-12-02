@@ -37,6 +37,7 @@ from ..sources.es.censo_cultivos import SAU
 from ..sources.es.corine import CHAR, CLC, NO_DATA
 from ..sources.es.provinces import PROVINCES, display_name
 from .lenses import places_file
+from .spain_lens_units import comarca_units
 from .spain_national import national
 from .world import hex_lattice
 from .world_inputs import raster_lookup
@@ -345,6 +346,8 @@ def lenses(world: dict, proj, grid: HexGrid, laea=None) -> tuple[list[dict], dic
         ).format(spain=pct_text(spain_share)),
         "values": irrigable, "places_from": FILES[1],
         **national(spain_share, "source", 2),  # whole percents, as the comarcas'
+        "units": comarca_units({c: irrigable_share(comarcas[c]) for c in codes}, {c: comarcas[c]["name"] for c in codes},
+                               hexes, 2),
     }
     return [crops, irrigation], {
         FILES[0]: places_file([crops_name(c, comarcas[c]) for c in codes], labels),

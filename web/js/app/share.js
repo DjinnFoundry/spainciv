@@ -1,6 +1,7 @@
 // Share popover: copy a link to the current view, or download a 1600×900 PNG of it with a caption strip.
 import { drawIcon, hasIcon } from "../icons.js";
 import { icon } from "../ui/icon.js";
+import { sourceText } from "../ui/lenses.js";
 import { country } from "./country.js";
 import { t } from "../i18n.js";
 
@@ -23,6 +24,7 @@ export function siteLabel() {
 export const IMG_W = 1600;
 export const IMG_H = 900;
 export const CAPTION_H = 118;
+const CREDIT_W = 480; // the narrowest the data credit's rows over the map wrap to (composeImage)
 export const SERIF = '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
 export const SANS = '-apple-system, "Segoe UI", system-ui, sans-serif';
 
@@ -69,7 +71,11 @@ function spaced(ctx, px) {
 /**
  * Compose the share image.
  * info: {renderMap(canvas, w, h) → bool, lens (lens object or null), formatValue(lens, t) → string,
- *        selection: {kind, name, sub} | null}
+ *        note (a line in the map's bottom-left corner, or null),
+ *        selection: {kind, name, sub} | null, sourceParts: [{name, vintage}] | null}
+ * `sourceParts` (a country whose page settings have `share_source`: lensSourceParts of the lens, [] for the terrain)
+ * prints the lens's source under its legend and moves the data credit to a strip over the map; null keeps the
+ * original caption (the United States).
  */
 export function composeImage(info, { height = IMG_H } = {}) {
   const imgH = Math.max(CAPTION_H + 100, Math.round(height)); // a shorter frame serves 1.91:1 social cards
@@ -78,6 +84,7 @@ export function composeImage(info, { height = IMG_H } = {}) {
   cv.height = imgH;
   const ctx = cv.getContext("2d");
   const mapH = imgH - CAPTION_H;
+  const sourced = Array.isArray(info.sourceParts);
 
   // --- map ---
   ctx.fillStyle = "#0d2a47";
@@ -93,18 +100,37 @@ export function composeImage(info, { height = IMG_H } = {}) {
   }
   if (ok) ctx.drawImage(map, 0, 0);
 
-  // Licence notices the map must carry (e.g. the attribution of CC BY boundaries), bottom-right of the map.
+  // Licence notices the map must carry (e.g. the attribution of CC BY boundaries), bottom-right of the map; a sourced
+  // image puts the data credit on the rows above them, wrapped after its commas to the notices' width (at least
+  // CREDIT_W), so the block stays in the corner and clear of the city banners further left.
+  ctx.font = `13px ${SANS}`;
   const notice = (country().notices || []).join(" · ");
-  if (notice) {
-    ctx.font = `13px ${SANS}`;
-    const w = ctx.measureText(notice).width + 16;
+  let noticeW = 0;
+  const creditRows = sourced ? wrapList(ctx, country().data_credit, Math.max(CREDIT_W, ctx.measureText(notice).width)) : [];
+  const strip = [notice, ...creditRows.reverse()].filter(Boolean);
+  strip.forEach((line, k) => {
+    const w = ctx.measureText(line).width + 16;
+    noticeW = Math.max(noticeW, w);
+    const y = mapH - 22 * (k + 1);
     ctx.fillStyle = "rgba(13,20,30,.72)";
-    ctx.fillRect(IMG_W - w, mapH - 22, w, 22);
+    ctx.fillRect(IMG_W - w, y, w, 22);
     ctx.fillStyle = "#d8cba8";
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
-    ctx.fillText(notice, IMG_W - 8, mapH - 11);
+    ctx.fillText(line, IMG_W - 8, y + 11);
     ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+  });
+  // What the lens's marks on the map mean (info.note, from the lens's shareNote()), bottom-left of the map.
+  if (info.note) {
+    ctx.font = `13px ${SANS}`;
+    const text = fit(ctx, info.note, IMG_W - noticeW - 40);
+    const w = ctx.measureText(text).width + 16;
+    ctx.fillStyle = "rgba(13,20,30,.72)";
+    ctx.fillRect(0, mapH - 22, w, 22);
+    ctx.fillStyle = "#d8cba8";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, 8, mapH - 11);
     ctx.textBaseline = "alphabetic";
   }
 
@@ -149,11 +175,11 @@ export function composeImage(info, { height = IMG_H } = {}) {
   ctx.font = `italic 17px ${SERIF}`;
   ctx.fillText(t("share.tagline"), 114, cy + 28);
 
-  // The data credit, right-aligned under the selection: a long one (Spain's) takes a smaller font and shortens the
-  // legend ramp so the two never overlap.
+  // The data credit, right-aligned under the selection (unless it went to the map strip): a long one takes a smaller
+  // font and shortens the legend ramp.
   const rx = IMG_W - 44;
   const mx = 640;
-  const credit = country().data_credit;
+  const credit = sourced ? "" : country().data_credit;
   let creditFont = `14px ${SANS}`;
   ctx.font = creditFont;
   let creditW = ctx.measureText(credit).width;
@@ -163,18 +189,19 @@ export function composeImage(info, { height = IMG_H } = {}) {
     creditW = ctx.measureText(credit).width;
   }
 
-  // Lens + legend ramp
+  // Lens + legend ramp; a sourced image lifts them to leave room for its source line.
   const lens = info.lens;
+  const ly = sourced ? cy - 6 : cy;
   const iconOk = (id) => id && hasIcon(id);
   const lensIcon = lens ? (iconOk(lens.icon) ? lens.icon : null) : "terrain";
-  if (lensIcon) drawIcon(ctx, lensIcon, mx + 20, cy - 16, 40, { shadow: true });
+  if (lensIcon) drawIcon(ctx, lensIcon, mx + 20, ly - 16, 40, { shadow: true });
   ctx.fillStyle = "#ecd08e";
   ctx.font = `24px ${SERIF}`;
   spaced(ctx, 1.5);
-  ctx.fillText(lens ? t("share.lens", { name: lens.name.toUpperCase() }) : t("share.terrain").toUpperCase(), mx + 50, cy - 8);
+  ctx.fillText(lens ? t("share.lens", { name: lens.name.toUpperCase() }) : t("share.terrain").toUpperCase(), mx + 50, ly - 8);
   spaced(ctx, 0);
   if (lens?.ramp?.length) {
-    const rx = mx + 50, ry = cy + 4, rh = 12;
+    const rx = mx + 50, ry = ly + 4, rh = 12;
     const rw = Math.max(200, Math.min(330, IMG_W - 44 - creditW - 24 - rx));
     const rg = ctx.createLinearGradient(rx, 0, rx + rw, 0);
     lens.ramp.forEach((c, i) => rg.addColorStop(i / (lens.ramp.length - 1), c));
@@ -192,7 +219,13 @@ export function composeImage(info, { height = IMG_H } = {}) {
   } else {
     ctx.font = `15px ${SANS}`;
     ctx.fillStyle = "#b9ab88";
-    ctx.fillText(t("share.terrainLine"), mx + 50, cy + 16);
+    ctx.fillText(t("share.terrainLine"), mx + 50, ly + 16);
+  }
+  if (sourced && info.sourceParts.length) {
+    ctx.fillStyle = "#b9ab88";
+    const line = fitSource(ctx, info.sourceParts, rx - (mx + 50), {
+      label: (source) => t("share.source", { source }), more: (n) => t("share.sourceMore", { n }), fonts: [`13px ${SANS}`, `12px ${SANS}`] });
+    ctx.fillText(line, mx + 50, cy + 46);
   }
 
   // Selection, credits, site
@@ -208,13 +241,15 @@ export function composeImage(info, { height = IMG_H } = {}) {
     ctx.fillStyle = "#f3e6c4";
     ctx.fillText(fit(ctx, sel.name, 460), rx, cy - 6);
   }
-  ctx.font = creditFont;
-  ctx.fillStyle = "#b9ab88";
-  ctx.fillText(credit, rx, cy + 20);
+  if (!sourced) {
+    ctx.font = creditFont;
+    ctx.fillStyle = "#b9ab88";
+    ctx.fillText(credit, rx, cy + 20);
+  }
   ctx.font = `bold 17px ${SERIF}`;
   ctx.fillStyle = "#c9a45c";
   spaced(ctx, 1);
-  ctx.fillText(siteLabel(), rx, cy + 42);
+  ctx.fillText(siteLabel(), rx, sourced ? cy + 20 : cy + 42);
   spaced(ctx, 0);
   ctx.textAlign = "left";
 
@@ -231,6 +266,95 @@ export function fit(ctx, text, maxW) {
   let t = text;
   while (t.length > 3 && ctx.measureText(t + "…").width > maxW) t = t.slice(0, -1);
   return t + "…";
+}
+
+/** `text` (a list such as "Datos: INE, IGN, …") in rows no wider than `maxW` px, broken after its commas, as few rows
+ *  as fit and those rows as even as they can be (no last row of a single word). */
+export function wrapList(ctx, text, maxW) {
+  const pieces = String(text ?? "").split(/(?<=,) /).filter(Boolean);
+  const greedy = (w) => {
+    const rows = [];
+    for (const piece of pieces) {
+      const last = rows.length ? `${rows[rows.length - 1]} ${piece}` : null;
+      if (last && ctx.measureText(last).width <= w) rows[rows.length - 1] = last;
+      else rows.push(piece);
+    }
+    return rows;
+  };
+  let rows = greedy(maxW);
+  for (let w = maxW - 8; w > 0; w -= 8) {
+    const next = greedy(w);
+    if (next.length > rows.length) break;
+    rows = next;
+  }
+  return rows;
+}
+
+const NAME_MIN = 12; // fitSource never cuts a name below this many characters
+
+/** The acronym a source's name gives in parentheses, "Instituto Nacional de Estadística (INE)" → "INE", else null. */
+export function acronym(name) {
+  for (const [, inner] of String(name ?? "").matchAll(/\(([^()]+)\)/g)) {
+    if (/^[A-ZÁÉÍÓÚÑ][A-Za-zÁÉÍÓÚÑ.\-]{1,9}$/.test(inner) && (inner.match(/[A-ZÁÉÍÓÚÑ]/g) || []).length >= 2) return inner;
+  }
+  return null;
+}
+
+/** sourceText of `parts` wrapped by `wrap`, the longest name giving way first until it fits `maxW` px in the context's
+ *  font: a name first becomes its acronym (acronym()), else it is cut ("…") down to NAME_MIN characters; null when it
+ *  does not fit with every name at its shortest. Vintages are never touched. */
+function shortNames(ctx, parts, maxW, wrap) {
+  const full = parts.map((p) => String(p.name ?? ""));
+  const abbr = full.map((n) => { const a = acronym(n); return a && a.length < n.length ? a : null; });
+  const names = full.slice();
+  const shorter = (k) => {
+    if (abbr[k]) return names[k] === full[k] ? abbr[k] : null; // an acronym is as short as a name gets
+    const keep = names[k].endsWith("…") ? names[k].length - 2 : full[k].length - 1;
+    return keep >= NAME_MIN ? full[k].slice(0, keep).trimEnd() + "…" : null;
+  };
+  for (;;) {
+    const text = wrap(sourceText(parts.map((p, k) => ({ ...p, name: names[k] }))));
+    if (ctx.measureText(text).width <= maxW) return text;
+    let k = -1;
+    names.forEach((n, j) => { if (shorter(j) != null && (k < 0 || n.length > names[k].length)) k = j; });
+    if (k < 0) return null;
+    names[k] = shorter(k);
+  }
+}
+
+/** The leading clauses of a vintage made of several ("Horario del 9 de diciembre de 2026; ficheros del …"), longest
+ *  first, each a whole clause or more; [] for a vintage of one clause. */
+const leadClauses = (vintage) => {
+  const clauses = String(vintage ?? "").split("; ");
+  return clauses.slice(1).map((_, k) => clauses.slice(0, clauses.length - 1 - k).join("; "));
+};
+
+/**
+ * The share image's source line of a lens (lensSourceParts) in `maxW` px, wrapped by `label` (e.g. "Fuente: {source}").
+ * Every vintage is printed whole: names are shortened first, the longest first; then a smaller font of `fonts` is
+ * tried; then the last sources give way to `more(n)` ("2 más"), the full list being in the legend. When even the first
+ * source does not fit so, a vintage of several clauses keeps its leading ones, whole (E331). Only a single source whose
+ * first clause alone is too wide is cut with fit(). The context's font is left at the one used.
+ */
+export function fitSource(ctx, parts, maxW, { label = (s) => s, more = (n) => `+${n}`, fonts = [ctx.font] } = {}) {
+  const attempt = (list) => {
+    for (let k = list.length; k >= 1; k--) {
+      const wrap = (s) => label(k < list.length ? `${s} + ${more(list.length - k)}` : s);
+      for (const font of fonts) {
+        ctx.font = font;
+        const text = shortNames(ctx, list.slice(0, k), maxW, wrap);
+        if (text) return text;
+      }
+    }
+    return null;
+  };
+  const whole = attempt(parts);
+  if (whole) return whole;
+  for (const lead of leadClauses(parts[0]?.vintage)) {
+    const text = attempt([{ ...parts[0], vintage: lead }, ...parts.slice(1)]);
+    if (text) return text;
+  }
+  return fit(ctx, label(sourceText(parts)), maxW);
 }
 
 function star(ctx, x, y, R, r, color) {

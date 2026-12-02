@@ -5,8 +5,8 @@
 //   a small panel while it is on: the share explored, per group of regions, a copyable text and a reset; it folds
 //   down to its first line
 // While the toggle is on, land becomes explored around a land hex when its tooltip stays up for a moment, when it is
-// clicked or tapped (a game guess too: the "tap" event sees every click), and when its city is selected (a search, a
-// click, the City view). A reveal clears about HOVER_PX or TAP_PX css px around the hex at the map's zoom
+// clicked or tapped (a game guess too: the "tap" event sees every click), when its city is selected (a search, a
+// click, the City view), and where an expedition lands (the "reveal" event, ext/expedicion). A reveal clears about HOVER_PX or TAP_PX css px around the hex at the map's zoom
 // (model.revealRadius), so a map zoomed out clears more at once. The fog draws under the selection, the hover outline
 // and the highlights (overlay z < 0), lets a lens show through, and covers the minimap too.
 // The set is kept in localStorage when the browser allows it, merged with what other tabs saved; without storage the
@@ -86,6 +86,7 @@ export function install(app) {
     if (isLand(cell)) hoverTimer = setTimeout(() => explore(cell, HOVER_PX), HOVER_MS);
   }
   app.on("tap", (ev) => { explore(ev.cell, TAP_PX); });
+  app.on("reveal", ({ cell }) => explore(cell, TAP_PX)); // an expedition that landed (ext/expedicion)
   app.on("select", (sel) => { if (sel?.kind === "city") explore(sel.city.cell, TAP_PX); });
 
   function explore(cell, px) {

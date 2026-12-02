@@ -37,6 +37,7 @@ from .lenses import _spread, places_file
 from .spain_crime import hex_units
 from .spain_daily import SPREAD, by_municipality, listed_or_rest
 from .spain_longevity import PLACES as CENTENARIANS_PLACES
+from .spain_lens_units import units as unit_figures
 from .spain_national import national
 from .spain_transit import date_text
 
@@ -331,6 +332,9 @@ def municipal_lenses(conprel: dict, debt: dict, names: dict[str, str], pops_b: d
         return _spread(weights, by_municipality(geoids, lambda c: fn(budgets[c]) / pops_b[c] if c in budgets else None),
                        0)
 
+    def own(fn) -> dict:
+        return unit_figures("municipality", {c: fn(b) / pops_b[c] for c, b in budgets.items()}, 0)
+
     cov = coverage(budgets, geoids)
     per_head = {c: spending(b) / pops_b[c] for c, b in budgets.items()}
     top = max(per_head, key=per_head.get)
@@ -389,7 +393,7 @@ def municipal_lenses(conprel: dict, debt: dict, names: dict[str, str], pops_b: d
              "economic action and general action) is in the Economy advisor, for Spain and each province. "
              "{reported} {small} {tooltip} {spread}").format(source=source, reported=reported, small=small, tooltip=tooltip,
                                          spread=SPREAD),
-         "values": spread(spending)},
+         "values": spread(spending), "units": own(spending)},
         {**COMMON, **EUROS, "id": "municipal_taxes", "name": tr("Impuestos y tasas locales", "Local taxes and fees"),
          "icon": "l-town-taxes", "emoji": "💶",
          "unit": tr("impuestos, tasas y otros ingresos por habitante, €",
@@ -405,7 +409,7 @@ def municipal_lenses(conprel: dict, debt: dict, names: dict[str, str], pops_b: d
              "can leave a chapter negative and are kept as published. It leaves out what the town hall receives "
              "from the State or its community (chapter 4). {reported} {tooltip} {spread}"
          ).format(source=source, reported=reported, tooltip=tooltip, spread=SPREAD),
-         "values": spread(taxes)},
+         "values": spread(taxes), "units": own(taxes)},
         {**COMMON, **EUROS, "id": "municipal_debt", "name": tr("Deuda del ayuntamiento", "Town hall debt"),
          "icon": "l-town-debt", "emoji": "🏦",
          "unit": tr("deuda viva por habitante, €", "outstanding debt per inhabitant, €"),

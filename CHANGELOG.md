@@ -6,6 +6,40 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **Puestos sobre el mapa en ¿Dónde te mudarías?** Las áreas del 1.º al 10.º puesto llevan su número encima, con `=` en los empates, y un clic en él vuela al área y abre su fila. Las píldoras esquivan las placas de las ciudades; un grupo de empate que llevaría las píldoras de 15 no se numera y el panel lo dice; la imagen para compartir lleva los números y una línea con los criterios elegidos (A116, A117, E339-E341).
+- **Expediciones.** El botón con la bandera y «Expedición {n}» (en el móvil, en el dock de lentes) envía una
+  expedición por clic: el mapa pone una lente o quita la que puso la anterior, vuela a un sitio, lo resalta y una
+  tarjeta dice qué hay allí según los datos, con la cifra de España, la letra pequeña y la fuente con su fecha. Con
+  «España por descubrir» encendido, la niebla se despeja donde llega. Las tarjetas salen de lo que ya publica el mapa:
+  el valor más alto o más bajo de 27 lentes en España y en cada comunidad (405), las 164 maravillas y las 10
+  novedades. Una lente que sale de municipios, provincias, comunidades o comarcas agrarias nombra la unidad y cita su
+  cifra (la renta más alta: Pozuelo de Alarcón, 32.612 €), nunca la mezcla de un hexágono; las tasas municipales solo
+  cuentan los municipios con 1000 habitantes o más en el Padrón, y la tarjeta lo dice. No hay tarjetas de delitos,
+  origen, religión ni partidos, ni de lentes que otra extensión cambia en el navegador. El orden es fijo y el mismo
+  para todos: 579 hallazgos distintos en un ciclo de 708 expediciones (cada maravilla sale una o dos veces y cada
+  novedad cinco o seis), sin dos seguidas en la misma provincia; `#expedicion=12` enlaza una, y una tarjeta que pase
+  cerca del hexágono de hoy del juego se salta mientras dure la partida. La lente de una tarjeta no ocupa las lentes
+  rápidas del visitante. `wonders.json` cita la fuente de cada regla (A106, A107, E309-E363).
+- **«Por dónde empezar».** La primera visita sin enlace a una vista abre una tarjeta con tres puertas: «Adivina el
+  hexágono», «¿Dónde te mudarías?» y los consejeros. Cada puerta abre lo suyo y pone el foco en su panel. Se cierra
+  con Esc, el ✕, «Ir al mapa» o un clic fuera, el teclado no sale de ella y la ayuda tiene un botón para verla otra
+  vez. Un enlace con una lente, un sitio o el juego no la enseña (A113, E327, E328).
+- **Barra inferior del móvil con nombres.** Los siete botones llevan su nombre bajo el icono, en columnas iguales y
+  dos líneas como mucho. La franja de créditos de arriba sale entera al cargar y, en el primer uso del mapa, se queda
+  en los avisos de licencia (ANE y «Powered by MITRAMS»); «Fuentes y créditos» despliega el resto. «OpenStreetMap»
+  enlaza a su página de copyright (E329, E330, F135, F137).
+- **Fuente en la imagen compartida.** La imagen dice de dónde sale la lente, con el mismo texto y el mismo año que la
+  leyenda; si la lista no cabe, pasa los nombres a sus siglas o los acorta y cuenta las fuentes que faltan. Las
+  ediciones salen enteras, salvo la del tren a Madrid, que imprime la fecha del horario y deja las fechas de los
+  ficheros en la leyenda. El crédito general de datos pasa a la esquina del mapa, sobre los avisos de licencia, y deja
+  de pisar la rampa de la leyenda, como pasaba hasta ahora (E331, E332, F136).
+- **«Parecido no es causa» en el Explorador.** Pares de lentes cuyas cifras por provincia suben y bajan a la vez,
+  cada uno con su r, su intervalo y lo que queda del parecido entre provincias de densidad parecida; de entrada, los
+  que más cambian a igual densidad. Al abrir un par, un gráfico de dispersión bajo su fila, coloreado por densidad, en
+  valores o frente a la densidad, con las unidades de cada lente. Las cifras provinciales se hacen con los hexágonos
+  del mapa (sobreenvejecimiento y centenarios, con las del censo) y se miden contra las tablas provinciales de diez
+  fuentes: medianas del 0,1 % al 2,8 % y un 11,4 % en el peor caso; la nota enseña cada fila y dice qué lentes y qué
+  pares se quedan fuera y por qué. Hoy, 1.047 pares entre 45 y 50 provincias (A114, A115, E333-E338, F145, F138).
 - **Lente «Cenar con luz»** (Territorio, detrás de «Sol y reloj»; `#lens=cenar_con_luz`): la hora del reloj a la que
   se acaba el crepúsculo civil el 21 de junio en cada hexágono, de las 21:48 de Maó a las 22:55 de Muxía con la hora
   de Europa central (Canarias, una hora por detrás, desde las 21:23 de Antigua). Al pasar el ratón o tocar un

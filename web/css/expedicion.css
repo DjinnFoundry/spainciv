@@ -1,0 +1,36 @@
+/* Expeditions (web/js/ext/expedicion): the button and the floating card. Loaded by the extension itself. */
+
+/* The card floats over the map without docking, so the visible area does not change: top right under the top bar, left
+   of an open city panel; on phones it sits first in #lens-area, over the lens dock. Only its body scrolls: the head and
+   «Otra expedición» stay in view. */
+.xp-card {
+  position: fixed; z-index: 12; top: calc(var(--topbar-h) + 10px); right: calc(12px + var(--dock-right, 0px));
+  width: 320px; max-height: calc(100vh - var(--topbar-h) - 120px); max-height: calc(100dvh - var(--topbar-h) - 120px);
+  display: flex; flex-direction: column; padding: 9px 12px 10px; font-size: 13px; line-height: 1.4;
+}
+body.panel-open .xp-card { right: calc(394px + 12px + var(--dock-right, 0px)); }
+.xp-head { flex: none; display: flex; align-items: center; gap: 8px; }
+.xp-kicker { flex: 1; font-family: var(--serif); font-size: 15px; color: var(--gold-bright); }
+.xp-close { flex: none; }
+.xp-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.xp-body p { margin: 6px 0 0; overflow-wrap: anywhere; }
+.xp-find { font-size: 14px; }
+.xp-spain { color: var(--gold-bright); }
+.xp-fine, .xp-src, .xp-fog { font-size: 11px; color: var(--ink-dim); }
+.xp-actions { flex: none; display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.xp-open { display: inline-block; margin-top: 8px; }
+
+/* The button keeps its label in the top bar, where the other extensions' buttons drop theirs below 1720 px: it is the
+   only way in. The lens dock's copy is for phones, where the top bar scrolls sideways (DECISIONS A62). */
+#btn-expedicion .lbl { display: inline; }
+.xp-dock-btn { display: none; }
+
+@media (max-width: 700px) {
+  #btn-expedicion { display: none; }
+  .xp-dock-btn { display: inline-flex; align-items: center; gap: 4px; color: var(--gold-bright); }
+  .xp-dock-btn .lbl { display: inline; font-size: 12px; }
+  .xp-card { position: static; width: auto; margin: 0 8px; max-height: 42vh; max-height: 42dvh; padding: 8px 10px; }
+  body.panel-open .xp-card { right: auto; }
+  /* While a card is open the lens legend folds away: the card names the lens, and the map keeps its room. */
+  body.xp-open #legend { display: none; }
+}

@@ -38,6 +38,23 @@ is left in the Spanish data and no Spanish one in the English view, and that the
 the United States. A new interface string goes into `es`, `en` and, if its English is about the US, `en-ES`; a new
 Spanish source gets its Almanac entry in `texts_es.SOURCES`; a new builder text is a `tr()`.
 
+## Page settings for Spain only
+
+Four flags of `Page` (`pipeline/countries/base.py`), written into the page settings by `pipeline/site.py` like
+`game`, `sunset` and `compare`; the US page has no `Page` and keeps its look (DECISIONS A112).
+
+- `welcome`: «Por dónde empezar» (`web/js/ext/welcome`), a card with doors to the daily game, «¿Dónde te mudarías?»
+  and the advisors, each shown only when the map has it. It opens on a visit whose link carries no view (no hash key
+  but `lang`) until it is closed once (`localStorage` key `spainciv.welcome`); the help dialog opens it again (E327).
+- `phone_labels`: on phones (700 px or less) every button of the bottom bar shows its name under its icon, in two lines
+  at most (E329).
+- `credits_fold`: on phones the credit strip shows whole on load, OpenStreetMap's credit included, and folds to the
+  licence notices on the first pan, tap, zoom or map key; a button opens and closes it from then on
+  (`web/js/ext/credits`, E330, F137).
+- `share_source`: the share image prints the lens's source and vintage under its legend, as the legend writes them
+  (names give way to their acronyms or are shortened; only horarios_tren's long vintage keeps just its timetable
+  date), and moves the data credit to the map's bottom-right corner, above the licence notices (E331, E332).
+
 ## Legend
 
 Spain's lens legend compares (`web/js/ext/compare`, on because `Page.compare` is set; DECISIONS A63). Hovering a hex
@@ -262,6 +279,29 @@ irradiation. A request fits at least 25 land hexes and at most 584 (10 % of the 
 at least three provinces, and leaving out any of its conditions adds more than 10 % to them; today's data give 915
 requests, drawn in a fixed order from the hex game's day 1 (`web/js/ext/game/requests.js`, DECISIONS A83, E247-E249).
 
+## Expeditions
+
+The flag button «Expedición {n}» / "Expedition {n}" (top bar; lens dock on phones) sends one expedition per click: the
+map puts on a lens or takes off the one the previous expedition put on, flies to a place, rings it, and a floating
+card says what the data have there, with Spain's figure, the fine print and the source with its date. With «España
+por descubrir» on, the fog clears where the expedition lands. The cards come from files the map already publishes
+(`pipeline/build/spain_expediciones.py`): the highest or lowest value of 27 lenses in Spain and in each autonomous
+community with 20 land hexes or more (405 today), every wonder (164) and every What's new item with a place on the map
+(10). A lens made from units (municipalities, provinces, communities, agricultural comarcas) ranks those units by
+their source's figure and the card names the unit and quotes that figure (`pipeline/build/spain_lens_units.py`): the
+highest income is Pozuelo de Alarcón's, 32,612 €, not a hex that mixes several municipalities. Lenses measured on the
+hexes themselves (land cover, wind, sun, density, planning classes) name the hex by the municipality covering most of
+it, and say so. Municipal rates count only municipalities with 1,000 Padrón residents or more, a convention the card
+states, so a village of a few people does not top them (bars per 1,000 residents: Galende, 13.7, instead of
+Chequilla, 13 residents, 76.9). Lenses that would point at a group by origin or faith, crime, party politics, the
+worst end of public debt, and lenses an extension rewrites at runtime give no card; a `good` lens gives only its
+highest value and a `bad` one only its lowest. Ties of more than three places give no card. The cards are dealt in a
+fixed order, the same for everyone: 579 distinct findings in a cycle of 708 expeditions (a wonder comes up once or
+twice, a What's new item five or six times), never two running in one province; `#expedicion=12` links card 12. A
+card that would pass within 25 km of today's hex of the daily game, while that game is on, is skipped; the open
+request is not protected. The counter is kept in the browser. Expeditions do not score and do not feed the game's
+clues, the requests or the Unciv map (DECISIONS A106, A107, E309-E363).
+
 ## ¿Dónde te mudarías?
 
 A lens with a panel (`web/js/ext/mudarte`, `pipeline/build/spain_mudarte.py`, DECISIONS A84, E250) that orders the 86
@@ -274,6 +314,31 @@ never from a station across the sea, and 0 for the Madrid area; rent, income, un
 card figures; the hospital and mean age are means of the member municipalities weighted by their Padrón residents;
 higher education is pooled over the members; the State's tourist-interest fiestas and the Blue Flag beaches are
 counted in the members. Bars are left out: OpenStreetMap's coverage varies too much between areas. Rebuild with `build spain_mudarte --country es`.
+The areas ranked 1 to 10 carry their place on the map in a pill that flies to the area when clicked; pills keep clear of the
+city banners, a tie group that would take the pills past 15 is left unnumbered and the panel says so, and the share image
+carries the pills and a line naming the criteria (DECISIONS A116, A117, E339-E341).
+
+## Alike is not cause
+
+A section of the Explorer (`web/js/ext/advisors/views/parecidos.js`, `pipeline/build/spain_parecidos.py`, DECISIONS
+A114, A115, E333-E338, F145, F138), after the chart and linked from under the Explorer's summary: pairs of lenses whose
+province figures rise and fall together, and next to each, the partial correlation on log density, «a igual densidad».
+It opens on the pairs that change most at equal density (|r − partial|, so falls, sign flips and rises all count).
+No lens has a province figure, so the builder makes one from the hexes the map already shows: the mean weighted by
+`habitantes.json` residents for municipal lenses, the plain mean of land hexes for land figures, and counts per 100,000
+residents for the Wikidata points, with a figure only where the hexes with a value hold 95 % of the province's
+residents (or hexes). Oldest old and centenarians take the census's own province figures instead, since their hexes
+are drawn towards Spain's rate. Against the province tables of ten sources, the hex-made figures are 0.1 % to 2.8 %
+off at the median and 11.4 % at worst (religious weddings, Guadalajara); the four whose hexes do not carry the
+province figure (higher education, home value, income tax per return and as a share of income) test the method
+itself, and life expectancy agrees almost by construction. The method note shows every row. Density is Padrón
+residents over the area of the SIANE province polygons. Ceuta and Melilla are left out, so a pair has 45 to 50
+provinces and needs 40. Pearson's r runs on log10 when a lens's figures are all positive and span ten times or more;
+intervals are Fisher's. Lenses that cannot give a fair province figure (categories, density itself, figures copied
+from the community, ten or more ties, under 40 provinces, and eight declared ones, bars among them for the reason
+«Where to move» leaves them out) and pairs alike by construction (same source, derived, the same thing twice) are
+listed with their reasons. Today: 47 lenses, 1,047 pairs, r_crit 0.278 (0.294 with 45 provinces). It uses no source of
+its own and is not a daily-game clue (province figures). Rebuild with `build spain_parecidos --country es`.
 
 ## Publishing
 

@@ -19,6 +19,7 @@ import batallas from "./es/batallas.js";
 import migration from "./es/migration.js";
 import proyecciones from "./es/proyecciones.js";
 import novedades from "./es/novedades.js";
+import expedicion from "./es/expedicion.js";
 import compare from "./es/compare.js";
 import trabajo from "./es/trabajo.js";
 import elecciones from "./es/elecciones.js";
@@ -31,5 +32,6 @@ import railHistory from "./es/railHistory.js";
 import incendios from "./es/incendios.js";
 import rutas from "./es/rutas.js";
 import playa from "./es/playa.js";
+import welcome from "./es/welcome.js";
 
-export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...compare, ...trabajo, ...elecciones, ...avisos, ...mudarte, ...apellidos, ...chimeneas, ...tuberias, ...play, ...railHistory, ...batallas, ...incendios, ...rutas, ...playa };
+export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...expedicion, ...compare, ...trabajo, ...elecciones, ...avisos, ...mudarte, ...apellidos, ...chimeneas, ...tuberias, ...play, ...railHistory, ...batallas, ...incendios, ...rutas, ...playa, ...welcome };

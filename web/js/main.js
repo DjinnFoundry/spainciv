@@ -4,7 +4,7 @@ import * as mapRender from "./render/map.js";
 import { drawBanners } from "./render/banners.js";
 import { renderTopbar } from "./ui/topbar.js";
 import { showCellTooltip, showCityTooltip, showHtmlTooltip, hideTooltip } from "./ui/tooltip.js";
-import { initLensDock, formatLensValue, lensValueAt, namesFile, namesFrom } from "./ui/lenses.js";
+import { initLensDock, formatLensValue, lensValueAt, lensSourceParts, namesFile, namesFrom } from "./ui/lenses.js";
 import { openCityPanel, closeCityPanel } from "./ui/cityPanel.js";
 import { openStatePanel } from "./ui/statePanel.js";
 import { installSheetSwipe } from "./ui/infoPanel.js";
@@ -94,6 +94,7 @@ async function main() {
   const cam = new Camera(world.width, world.height);
   let dpr = 1;
   let hits = [];
+  const bannerHits = new WeakMap(); // camera → the banners last drawn through it (app.bannerRects)
   let queued = false;
   let userMoved = false;
   let gestureZoom = false; // a two-finger pinch is in progress: keep blitting the scaled cache, render at the end
@@ -351,6 +352,7 @@ async function main() {
     const d = isMobile() ? null : dockState();
     state.bannerBounds = d && d.open ? { x0: d.l, x1: cam.w - d.r } : null;
     hits = drawBanners(ctx, cam, w, state, nation.yields, nation);
+    bannerHits.set(cam, hits);
     if (overlays.length) drawOverlays(ctx, cam, overlays, app, { dpr, zMin: 100 });
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     minimap.draw();
@@ -603,6 +605,7 @@ async function main() {
     onBand: (band) => setBand(band),
     onFly: (cells) => flyToCells(app, cells, FLY_SCALE),
   });
+  const sourceParts = lensSourceParts(lensFile, sources || []);
 
   let minimapQueued = false;
   const rebuildMinimap = () => {
@@ -882,7 +885,10 @@ async function main() {
     c.setTransform(1, 0, 0, 1, 0, 0);
     shareVignette(c, W, H, snap, k);
     c.setTransform(k, 0, 0, k, 0, 0);
-    drawBanners(c, snap, w, shot, nation.yields, nation);
+    bannerHits.set(snap, drawBanners(c, snap, w, shot, nation.yields, nation));
+    // Snapshot overlays from z 100 go over the banners here too, as on screen.
+    const over = overlays.filter((o) => o.snapshot && (o.z ?? 0) >= 100);
+    if (over.length) drawOverlays(c, snap, over, app, { dpr: k, zMin: 100 });
     c.setTransform(1, 0, 0, 1, 0, 0);
     return true;
   }
@@ -916,8 +922,11 @@ async function main() {
     renderMap: renderShareMap,
     lens: state.lens,
     formatValue: (lens, t) => formatLensValue(lens, lensValueAt(lens, t)),
+    note: state.lens?.shareNote?.() || null,
     selection: state.selectedCity ? { kind: "city", name: state.selectedCity.name }
       : state.selectedState != null ? { kind: "state", name: stateName(state.selectedState) } : null,
+    // A country whose page settings have `share_source` prints the lens's source on the image (app/share.js).
+    sourceParts: country().share_source ? (state.lens ? sourceParts(state.lens) : []) : null,
   });
   const slug = (s) => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const share = initShare({
@@ -1369,11 +1378,12 @@ async function main() {
       return idx >= 0 ? selectState(idx, { fly }) : clearSelection();
     },
     clearSelection,
-    setLens(ref) {
+    setLens(ref, { remember = true } = {}) {
       const lens = ref == null ? null : typeof ref === "string" ? lensById.get(ref) || null : ref;
       if (lens !== state.lens) setLens(lens);
-      // A mode's own lens (an advisor colouring the map) shows on the lens button but does not take a quick slot.
-      if (lens && !modes.mode) dock.remember(lens.id);
+      // A mode's own lens (an advisor colouring the map) shows on the lens button but does not take a quick slot, and
+      // neither does a lens an extension puts on for the visitor (`remember: false`, an expedition's).
+      if (lens && remember && !modes.mode) dock.remember(lens.id);
     },
     setBand,
     /** Add a lens built in the browser to the lens picker, after the lens `after` of lenses.json (else last). */
@@ -1402,6 +1412,7 @@ async function main() {
     cellAt,
     hitResource,
     hitCity: (mx, my) => hitCity(mx, my) || null,
+    bannerRects: (c = cam) => bannerHits.get(c) ?? [],
     // events
     on: events.on, off: events.off, emit: events.emit,
     // modes + URL

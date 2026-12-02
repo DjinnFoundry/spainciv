@@ -57,6 +57,10 @@ RULES = [
                 "Every cathedral and co-cathedral in Spain that Wikidata lists, in alphabetical order, except those that "
                 "are part of a World Heritage site (which is already a wonder).")},
 ]
+# The source each rule's wonders come from: written on each rule in wonders.json (an expedition card cites it, E311)
+# and the file's `sources` list is made from it.
+RULE_SOURCE = {"world_heritage": "wikidata_es", "national_park": "oapn_parques", "great_university": "siiu_universidades",
+               "cathedral": "wikidata_es"}
 OWNERSHIP = {"Pública": tr("Pública", "Public"), "Privada": tr("Privada", "Private")}  # SIIU's university types
 # What stands on the plinth (web/js/render/art/sites.js WONDER_MOTIFS), by words in the wonder's name.
 MOTIFS = [
@@ -235,8 +239,8 @@ def build() -> None:
         "version": 1,
         "vintage": {"parks": vintage(parks_p["vintage"]), "boundaries": vintage(parks_p["vintage"]),
                     "heritage": vintage(wd_p["vintage"]), "universities": vintage(uni_p["vintage"])},
-        "sources": ["wikidata_es", "oapn_parques", "siiu_universidades"],
-        "rules": RULES,
+        "sources": list(dict.fromkeys(RULE_SOURCE[r["id"]] for r in RULES)),
+        "rules": [r | {"source": RULE_SOURCE[r["id"]]} for r in RULES],
         "national": {"park_visits": sum(p["visitors"] for p in parks_p["data"]["parks"]), "park_visits_year": year,
                      "r1_universities": None,
                      "world_heritage_sites": len(heritage), "cathedrals": len(cathedrals)},

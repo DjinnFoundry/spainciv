@@ -29,6 +29,7 @@ from ..core.store import load_interim
 from ..countries import active
 from ..sources.es.provinces import PROVINCES, display_name
 from .lenses import places_file
+from .spain_lens_units import comarca_units
 from .spain_national import national as national_figure
 
 SOURCES = ["ine_censo_agrario", "siane"]
@@ -122,6 +123,7 @@ def lenses(world: dict, proj, municipalities: list[dict]) -> tuple[list[dict], d
     names, main_names = [], []
     hidden, empty = [], []
     total_ugt = shown_area = 0
+    by_comarca: dict[str, float | None] = {}
     for code, comarca in sorted(census["comarcas"].items()):
         hexes = cells.get(code)
         if not hexes:
@@ -147,6 +149,7 @@ def lenses(world: dict, proj, municipalities: list[dict]) -> tuple[list[dict], d
                 where=where, share=share))
         for c in hexes:
             density[c], main[c], labels[c] = value, category, [k]
+        by_comarca[code] = value
     national = round(total_ugt / shown_area, 1)
     reasons = ([tr("Sin ganado censado ({names})", "No livestock in the census ({names})").format(
         names=", ".join(empty))] if empty else []) + (
@@ -176,7 +179,8 @@ def lenses(world: dict, proj, municipalities: list[dict]) -> tuple[list[dict], d
              "in IGN's SIANE); Spain: {spain}. The LU add up cattle, sheep, goats, pigs, poultry and breeding rabbits "
              "with the coefficients of Regulation (EU) 2018/1091. The tooltip gives the comarca and the species with "
              "the most LU.").format(spain=Num(national, 1)),
-         "values": density, "places_from": FILES[0], **common},
+         "values": density, "places_from": FILES[0], **common,
+         "units": comarca_units(by_comarca, {c: census["comarcas"][c]["name"] for c in by_comarca}, cells, 1)},
         {"id": "livestock_main", "name": tr("Ganado principal", "Main livestock"), "icon": "l-livestock-main",
          "emoji": "🐖", "unit": tr("especie con más UGT en la comarca", "species with the most LU in the comarca"),
          "format": "category", "scale": "linear", "higher_is": "neutral", "categories": categories,

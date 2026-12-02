@@ -43,6 +43,15 @@ class Page:
     # The fog of war "España por descubrir" (web/js/ext/explore) in the map layers menu, and the groups of regions its
     # progress panel counts by: ((name, (region code, ...)), ...). None: no fog; (): fog without groups.
     explore: tuple[tuple[str, tuple[str, ...]], ...] | None = None
+    # «Por dónde empezar», the welcome card with doors to the game, a lens and the advisors (web/js/ext/welcome).
+    welcome: bool = False
+    # On phones, a label under every icon of the bottom bar (web/css/style.css `body.phone-labels`).
+    phone_labels: bool = False
+    # On phones, the credit line shown whole on load and folded to its licence notices behind a button on the first
+    # interaction with the map (web/js/ext/credits).
+    credits_fold: bool = False
+    # The share image prints the lens's source and vintage, and puts the data credit over the map (web/js/app/share.js).
+    share_source: bool = False
 
     def in_lang(self, lang: str) -> "Page":
         """The page with every text in `lang`."""

@@ -22,6 +22,7 @@ from __future__ import annotations
 from ..core.lang import tr
 from ..core.store import load_interim_payload
 from .lenses import COUNTY_LENSES, _spread
+from .spain_lens_units import units as unit_figures
 from .spain_national import national, residents_mean
 
 REQUIRES = ["ine_adrh_indicadores", "ine_censo_nacimiento", "ine_censo_formacion", "ine_censo2021_indicadores",
@@ -50,7 +51,8 @@ def municipal_lens(lens_id: str, by_code: dict[str, float | None], geoids: list[
     spain_keys = national(spain, "source", digits) if spain is not None \
         else national(residents_mean(by_code, geoids, weights), "residents", digits)
     return {"id": lens_id, **{k: meta[k] for k in SHARED}, **texts,
-            "values": _spread(weights, [by_code.get(g) for g in geoids], digits), **spain_keys}
+            "values": _spread(weights, [by_code.get(g) for g in geoids], digits), **spain_keys,
+            "units": unit_figures("municipality", by_code, digits)}
 
 
 def people_lenses(geoids: list[str], weights: list) -> list[dict]:
@@ -153,5 +155,5 @@ def people_lenses(geoids: list[str], weights: list) -> list[dict]:
                 "population-weighted mean if it touches two. It is a price per m², not the US map's median value of a "
                 "whole home.",
             ).format(quarter=str(value["quarter"]), year=str(value["year"]), spain=round(value["spain"]))),
-         "format": "eur"},
+         "format": "eur", "units": unit_figures("province", value["provinces"], 0)},
     ]

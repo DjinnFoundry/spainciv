@@ -1418,6 +1418,10 @@ Built by `pipeline/build/wonders.py` from `nps_boundaries` (`sources/nps.py`), `
   outlines (Gateway Arch → St. Louis city). The curated landmarks never repeat a site a park rule already holds
   (Hoover Dam was dropped for Golden Spike because Lake Mead NRA is a park-unit wonder). Statue of Liberty: NPS files it under NJ,
   but Liberty Island is part of New York County, so `state` "NY", `county` "36061" with a `state_note`.
+* Spain's file (`pipeline/build/spain_wonders.py`, rules `world_heritage`, `national_park`, `great_university`,
+  `cathedral`) adds `source` to each rule, the source id its wonders come from (`RULE_SOURCE`: `wikidata_es`,
+  `oapn_parques`, `siiu_universidades`, `wikidata_es`); the file's `sources` list is made from it. An expedition card
+  cites a wonder by its rule's `source` (DECISIONS E311).
 
 ### disasters.json (lazy)
 
@@ -1601,6 +1605,48 @@ The advisor shows Spain's `areas` and, after a click on a province's row, that p
   not the ministry's national tables, which raise the reporting entities to the whole population.
 * `municipalities` counts the map's municipalities (SIANE), `reporting` those with a liquidation.
 * `debt.residents` is the Padrón of 1-1-2025 of every municipality.
+
+### parecidos.json (lazy, Spain)
+
+Built by `pipeline/build/spain_parecidos.py` from the built `lenses.json`, `states.json`, `world.json` and
+`habitantes.json`, the province polygons of `siane`, `ine_padron` and the province tables of the sources in
+`PUBLISHED`, and loaded by the Explorer's «Parecido no es causa» section (`web/js/ext/advisors/views/parecidos.js`)
+when the Explorer opens; a map that does not list the file in its page settings (`data`) loads neither the file nor
+the module. About 100 kB; its texts (reasons) are in the `.en.json` overlay. Lens names are
+never copied: the browser takes them from the lenses.
+
+```jsonc
+{
+  "version": 1,
+  "provinces": ["15", "02", …],                       // INE codes in world.states order (52)
+  "excluded_provinces": {"51": Text, "52": Text},     // Ceuta and Melilla: why they are out
+  "control": {"lens": "density", "basis": "padron_area", "values": [float|null ×52], "log": true},
+                                                      // Padrón residents ÷ km² of the SIANE polygons (sinusoidal)
+  "coverage": 0.95,                                   // share of residents (or hexes) a province's hexes must hold
+  "log_span": 10,                                     // max ÷ min from which a lens is compared in log10
+  "lenses": [{"id": "income", "basis": "residents"|"hexes"|"per_100k"|"published", "log": false,
+              "values": [float|null ×52],             // the province figure, 4 significant digits
+              "resid": [float|null ×52],              // over the line of the (log) figure on log density; null for 51, 52
+              "r_control": 0.308, "n": 50}],
+  "left_out": [{"id": "surgery_wait", "rule": "category"|"control"|"declared"|"undeclared"|"coverage"|"community"|"ties",
+                "reason": Text}],
+  "trivial": [{"kind": "same_source"|"derived"|"same_thing", "lens_ids": [id, …], "reason": Text}],  // compared lenses only
+  "pairs": {"columns": ["a", "b", "n", "r", "lo", "hi", "pr", "plo", "phi"],   // a, b: indexes into lenses
+            "rows": [[0, 4, 50, 0.908, 0.842, 0.947, 0.901, 0.83, 0.943], …]},  // by |r| descending, 3 decimals
+  "tested": 1047,                                     // = len(rows)
+  "n_range": [45, 50],                                // the smallest and largest n of the pairs
+  "r_crit": 0.278,                                    // tanh(1.96/√(n−3)) at the largest n
+  "r_crit_max": 0.294,                                // the same at the smallest n
+  "agreement": [{"lens": "crime", "source": "balance_criminalidad", "median": 0.0022, "max": 0.0293, "worst": "44"}, …]
+}
+```
+
+* `lo`/`hi` and `plo`/`phi` are 95 % Fisher intervals, with n − 3 and n − 4 (one control).
+* A pair's sample is the provinces with a value in both lenses, 51 and 52 out; `pr` uses r with density on that sample,
+  so it equals the r of the two `resid` columns when both lenses cover the same provinces (check: within 0.02).
+* `published` lenses take the source's own province figure (`PUBLISHED`): their hexes are drawn towards Spain's rate.
+* `agreement`: |hex-made − published| ÷ published over the provinces with both, for every other lens of `PUBLISHED`
+  (ten today).
 
 ### pmp.json (lazy, Spain)
 
@@ -2001,6 +2047,57 @@ The interim `osm_carreteras.json` (`pipeline/sources/es/osm_carreteras.py`): `{"
 (the builder): `{"snap_km": {"median", "p90", "max"}, "borrowed": [cell], "gaps": [[o lon, o lat, d lon, d lat, CC
 metres, CC seconds, model metres, model seconds]], "components", "loose_km"}`.
 
+### expediciones.json (lazy, Spain)
+
+`pipeline/build/spain_expediciones.py` (DECISIONS E309-E363) from `lenses.json`, `world.json`, `states.json`,
+`wonders.json`, `novedades.json` and the interim `_lens_units` (below); read by `web/js/ext/expedicion` the first time
+the visitor sends an expedition or opens a link to one. About 80 kB. No prose: the browser writes each card from the
+files it already has (a lens's name and unit, a wonder's name and metrics, a novedad's title and line, a municipality's
+and a province's name in `world.json`, a community's in `web/js/i18n/*/expedicion.js`), with their English overlays.
+`expediciones.en.json` is written empty, like every overlay.
+
+```jsonc
+{
+  "version": 2, "seed": "expediciones-1",
+  "floor": {"residents": 1000, "source": "ine_padron", "year": 2025},   // municipal rates: Padrón residents of that year
+  "kinds": ["lens", "wonder", "novedad"],
+  "pattern": ["lens", "wonder", "lens", …],                // one round of the deal
+  "piles": {
+    "lens": [{"id": "income.max.es", "lens": "income", "ext": "max" | "min",
+              "scope": "es" | "<community code of states.json>",
+              "level": "municipality" | "province" | "community" | "comarca" | "hex",
+              "value": 32612,                               // the units' own figure (_lens_units), or lenses.json values[cell]
+              "units": ["28115"],                           // not on "hex": INE codes of the units named (tied, up to 3)
+              "names": ["La Litera (Huesca)"],              // "comarca" only: the comarcas' names
+              "cell": 2412,                                 // the place's hex nearest its mean centre
+              "cells": [2412, 2413] | "states": [27],       // where it flies: hexes (a municipality's, a comarca's, tied
+                                                            // hexes) or provinces (world.json index; a community's all)
+              "floor": true}],                              // a municipal rate: only municipalities of floor.residents
+    "wonder": [{"id": "whs-310", "cell": 2702}],            // wonders.json id; name, metrics and rule source come from there
+    "novedad": [{"id": "padron-2025", "line": null | 1, "cell": 3309}]    // line: the placed line when the headline has no mark
+  },
+  "order": [[0, 17], [1, 4], …]                             // [kinds index, pile index], one per expedition
+}
+```
+
+Expedition n is `order[(n - 1) % order.length]`: everyone's n is the same card, and a rebuild can change the cards to
+come (E82). Each pile is in the order of sha256(`seed:id`). `check(web_dir)` fails when a lens card's lens is outside
+`LENS_CARDS`, its end goes against `higher_is`, its level or floor flag is not its lens's, its value is not the figure
+of every unit it names (or the lens's value on every hex it names) or not the extreme of its pool, a municipality it
+names has fewer Padrón residents than the floor, the units it names are not the tie, the whole pool ties, its place is
+not that of its units (or what a tie of hexes names), two cards share lens, end and place, its scope is not Spain or a
+community with 20 land hexes, `floor.year` is not the Padrón's; when a wonder or novedad card points at nothing, a
+cited source is not in `sources.json` or its vintage has no year, a pile is out of hash order, a card never comes up in
+`order`, or two turns running (the last and the first too) fall in one province. Without `_lens_units` the unit cards
+are not checked against their figures and `check` says so in a NOTE.
+
+**The interim `_lens_units`** (`pipeline/build/spain_lens_units.py`, written by `spain`, DECISIONS E363): `{"year":
+2025, "residents": {INE code: Padrón residents}, "cells": {INE code: [hexes]}, "lenses": {lens id: {"level",
+"values": {code: figure, rounded like the lens}, "names"?: {code: name}, "cells"?: {code: [hexes]}}}}`. A lens builder
+adds `units` to the lens it returns; `spain.py` takes them out before `lenses.json` is written. `values` holds the units
+with a figure of their own (a municipality given what is left of its province is not there). A municipality's hexes
+are those it holds most of, or the one with most of its residents; a comarca brings its own names and hexes.
+
 ### playa.json (lazy, Spain)
 
 `pipeline/build/spain_playa.py`; read by the lens «¿A cuánto la playa?» (`web/js/ext/playa`) the first time it opens:
@@ -2241,10 +2338,19 @@ feed, an item id opens it on that item, e.g. `#novedades=padron-2025`; a click o
 `cells`/`states` and puts on its `lens`, an item's `open` sets those hash keys, `#lens=embalses&semana=2026-11-24`
 (from its headline and its button), and a headline with neither is plain text. It keeps `<product>.novedades` in
 `localStorage`, `{seen: [item ids]}`, only ids the file still has; a first visit stores the ids there are and shows no
-dot or badge, and without storage there is no dot. The rules without DOM are in `ext/novedades/model.js`).
-`app/flyToCells.js` is the helper the fiesta calendar, the timeline, What's new and a lens's `fly_to` list use:
-`flyToMark(app, {cells, states}, scale, fitOptions)` highlights hexes or provinces and fits them in the view, and
-`flyToCells(app, cells, scale)` does it for hexes.
+dot or badge, and without storage there is no dot. The rules without DOM are in `ext/novedades/model.js`) and
+`expedicion` (one finding per click, only where the data has `expediciones.json`: top-bar button `btn-expedicion`
+«Expedición {n}», labelled, with a copy in the lens dock on phones; a click deals the next card, puts its lens on with
+`app.setLens(id, {remember: false})` (so it takes no quick-lens slot) or takes off the one the previous card put on,
+flies to its place, pins a small place above the city banners (an overlay at z 110), emits `reveal` with `{cell}` once the camera stops, and skips a card
+for which `app.game.spoils(cells)` is true; hash key `expedicion`, e.g. `#expedicion=12`, opens that card without
+touching the counter `<product>.expedicion` = `{n}` in `localStorage`. The rules without DOM are in
+`ext/expedicion/model.js`). Two hooks serve it: `ext/explore` clears the fog around a `reveal` event's cell, and
+`ext/game` sets `app.game = {spoils(cells)}`.
+`app/flyToCells.js` is the helper the fiesta calendar, the timeline, What's new, the expeditions and a lens's
+`fly_to` list use: `flyToMark(app, {cells, states}, scale, fitOptions)` highlights hexes or provinces and fits them in
+the view, and `flyToCells(app, cells, scale)` does it for hexes; `FLY_SCALE`, `FEW` and `FEW_SCALE` are the zoom of
+those flights.
 The calendar and the climate share one month (`ext/month.js`, hash key
 `mes`): a link with `mes` opens the page whose lens it carries, and `mes` alone opens the calendar. Moving between the
 two keeps the month; closing the last one open puts it back to this month, so a page opened again shows what the URL,
@@ -2299,7 +2405,10 @@ off();   // or app.unregisterStaticLayer("roads" | layer)
 **Overlays** (`app.registerOverlay({id, z, space: "world"|"screen", draw(ctx, cam, app), snapshot?}) → remove()`) draw
 every frame over the cached map, by z: below 0 they cover the map itself and the selection, the hover outline and
 `setHighlight` marks go over them (the fog of war, z −10); from 0 to 99 they go over those marks and under the city
-banners (the game's guesses, z 40); from 100 they go over the banners (the advisors' beacon, z 120).
+banners (the game's guesses, z 40); from 100 they go over the banners (the advisors' beacon, z 120). Share images follow
+the same order: `snapshot` overlays under 100 go under the image's banners and those from 100 over them.
+`app.bannerRects(cam = app.cam)` → `[{x, y, w, h, city}]` (screen css px of that camera): the banners last drawn through
+`cam`, the live map's or a share image's, so an overlay from z 100 can keep clear of them (ext/mudarte).
 
 **Hover and click.** The hover tooltip and the click ask the same question (`pointerTarget`, `app/api.js`): a city banner
 wins, unless a layer with `over_banners` has an item there; otherwise the layers are asked (highest z first, only those
@@ -2350,7 +2459,8 @@ when renaming a field in those files.
 
 **Lenses built in the browser.** `app.setLens(lens object)` colours the map with a lens that is not in lenses.json
 (the advisors' do). `app.addLens(lens, {after: id})` also puts one in the lens picker, after that lens of lenses.json, so
-`#lens=<its id>` opens it once added (throws on a taken id). After replacing the active lens's `values` (a new array),
+`#lens=<its id>` opens it once added (throws on a taken id). Such a lens may carry `shareNote() → string | null`: a line
+the share image prints in the map's bottom-left corner (what its marks on the map mean; ext/mudarte). After replacing the active lens's `values` (a new array),
 `names`, `labels` or texts, `app.refreshLens()` paints it again, legend and minimap included, keeping the band.
 `app.lensDock.setCompare(partial)` lays comparisons over the legend (the `compare` extension uses it; nothing
 shows until it is called): `weights` (per cell, or null: the histogram counts what each hex weighs instead of one per

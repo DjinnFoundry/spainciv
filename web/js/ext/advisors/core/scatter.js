@@ -3,7 +3,8 @@
 // createScatter(host, opts) → {update(opts), setHot(key), setSelected(Set|null), destroy()}
 // opts:
 //   points: [{key, x, y, s?, c?, label, sub?}]     s = size value, c = colour value (or css colour with colorIsCss)
-//   x / y: {label, fmt(v), log, domain?}            axes (non-positive values are dropped on a log axis)
+//   x / y: {label, fmt(v), log, domain?, tip(v)?}   axes (non-positive values are dropped on a log axis); tip: the
+//                                                   tooltip's text for a value (default fmt)
 //   size: {label, fmt, max = 13, min = 2} | null    radius ∝ √s
 //   color: (c, point) → css | null                  default: gold
 //   refLines: [{k, label}]                          lines y = k·x (e.g. affordability ratios)
@@ -260,8 +261,8 @@ export function createScatter(host, opts) {
     const p = q.p;
     const rows = [
       `<b>${esc(p.title || p.row?.full || p.label || p.key)}</b>${p.sub ? ` <span class="sub">${esc(p.sub)}</span>` : ""}`,
-      `${esc(o.x?.label || "x")}: <b>${esc((o.x?.fmt || String)(p.x))}</b>`,
-      `${esc(o.y?.label || "y")}: <b>${esc((o.y?.fmt || String)(p.y))}</b>`,
+      `${esc(o.x?.label || "x")}: <b>${esc((o.x?.tip || o.x?.fmt || String)(p.x))}</b>`,
+      `${esc(o.y?.label || "y")}: <b>${esc((o.y?.tip || o.y?.fmt || String)(p.y))}</b>`,
     ];
     if (o.size && fin(p.s)) rows.push(`${esc(o.size.label || "size")}: <b>${esc((o.size.fmt || String)(p.s))}</b>`);
     if (o.colorLabel && p.c != null && !o.colorIsSame) rows.push(`${esc(o.colorLabel)}: <b>${esc((o.colorFmt || String)(p.c))}</b>`);

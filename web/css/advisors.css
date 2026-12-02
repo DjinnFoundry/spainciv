@@ -315,6 +315,27 @@
 .adv-logs { display: inline-flex; gap: 10px; }
 .adv-fieldinfo p { margin: 3px 0; font-size: 11.5px; color: var(--ink-dim); }
 .adv-fieldinfo b { color: var(--ink); }
+/* «Parecido no es causa» (views/parecidos.js): a row wraps on a phone, and so does the order switch */
+.adv-par .adv-seg { flex: 0 1 auto; flex-wrap: wrap; }
+.adv-par .adv-seg button { white-space: normal; text-align: left; }
+.adv-par-list { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 4px; }
+.adv-par-row {
+  width: 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 12px; text-align: left; font: inherit; font-size: 12px;
+  color: var(--ink); background: rgba(0,0,0,.22); border: 1px solid rgba(201,164,92,.25); border-radius: 4px; padding: 5px 8px; cursor: pointer;
+}
+.adv-par-row:hover { border-color: var(--gold); }
+.adv-par-row[aria-expanded="true"] { border-color: var(--gold-bright); background: linear-gradient(180deg, rgba(90,74,36,.6), rgba(58,47,21,.6)); }
+.adv-par-names { flex: 1 1 100%; font-family: var(--serif); font-size: 13px; color: var(--gold-bright); overflow-wrap: anywhere; }
+.adv-par-r, .adv-par-pr, .adv-par-n { font-variant-numeric: tabular-nums; }
+.adv-par-pr, .adv-par-n { color: var(--ink-dim); }
+.adv-par-zero { flex: 1 1 100%; font-size: 11px; font-style: italic; color: var(--ink-dim); }
+.adv-par-detail { margin: 6px 0 4px; padding: 8px 0 0; border-top: 1px solid rgba(201,164,92,.25); }
+.adv-par-sources .adv-sources .v { white-space: normal; overflow-wrap: anywhere; }
+.adv-par-jump { margin-top: 4px; }
+.adv-par-method { margin-top: 10px; font-size: 12px; color: var(--ink-dim); }
+.adv-par-method summary { cursor: pointer; font-family: var(--serif); color: var(--gold-bright); }
+.adv-par-method p { margin: 6px 0 2px; }
+.adv-par-method ul { margin: 2px 0 6px; padding-left: 18px; }
 
 /* ---------- map tooltip for the dashboards' own marks ---------- */
 .adv-maptip {

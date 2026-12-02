@@ -46,6 +46,7 @@ from ..core.store import load_interim_payload
 from ..sources.es.sepe_paro import month_name
 from .lenses import _spread, percentile_domain
 from .spain_fiesta import hex_totals
+from .spain_lens_units import units as unit_figures
 from .spain_national import national
 from .texts_es import vintage
 
@@ -436,7 +437,7 @@ def wage_lenses(data: dict, payload: dict, geoids: list[str], pops: list, weight
             "(table 30824). INE leaves out some municipalities, small ones or under statistical confidentiality. "
             "It is not a mean "
             "wage: no open data gives the wage per worker of each municipality.").format(year=str(year)),
-        "values": share,
+        "values": share, "units": unit_figures("municipality", {g: fuentes["wage_share"][g] for g in income}, 1),
     }, {
         "id": "wage", "group": "prosperity", "name": tr("Salario medio", "Mean wage"), "icon": "y-gold", "emoji": "💶",
         "unit": tr("salario medio anual por asalariado, €", "mean annual wage per wage earner, €"), "format": "eur",

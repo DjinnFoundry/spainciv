@@ -90,6 +90,18 @@ export function install(app) {
   let requestLoad = null; // a promise of {m: requestsPanel.js, g: its data}, made the first time the tab opens
   const TABS = ["today", "request", ...(albumOn ? ["album"] : [])];
   const now = () => P.standing({ grid: w.grid, proj, cell: game.cell, guesses: game.guesses, clues: game.clues });
+  // For the expeditions (ext/expedicion): whether some of `cells` lies within P.HIT_KM of today's hex while today's game
+  // is on and not over, so a card would give the answer away. A game is on from its first guess, clue or mode (what is
+  // stored) or while its panel holds it.
+  app.game = {
+    spoils(cells) {
+      const day = P.dayNumber(), today = game?.day === day ? game : loadSaved().today;
+      if (today?.day !== day || !isLand(today.cell)) return false;
+      const guesses = (today.guesses || []).filter(isLand);
+      if (P.standing({ grid: w.grid, proj, cell: today.cell, guesses, clues: today.clues | 0 }).over) return false;
+      return [...cells].some((c) => isLand(c) && P.cellKm(w.grid, proj, c, today.cell) <= P.HIT_KM);
+    },
+  };
 
   // --- top-bar button and URL ---------------------------------------------------------------------------------
   const btn = app.ui.addTopButton({

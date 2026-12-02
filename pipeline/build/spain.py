@@ -40,7 +40,7 @@ import unicodedata
 from ..core.geo import Shape, geojson_rings
 from ..core.hexgrid import HexGrid
 from ..core.lang import Text, tr
-from ..core.store import load_interim, load_interim_payload, write_web
+from ..core.store import load_interim, load_interim_payload, save_interim, write_web
 from ..countries import active
 from ..sources.es.names import title_es
 from ..sources.es.provinces import COMMUNITIES, COMMUNITY_OF, community_name
@@ -59,6 +59,8 @@ from . import spain_elecciones
 from . import spain_apellidos
 from . import spain_listas_espera
 from . import spain_lattice, spain_renewables
+from . import spain_lens_units
+from .spain_lens_units import units as unit_figures
 from .spain_food import food_lens
 from .spain_named import named_counts, shore_cell
 from .spain_wonders import place_key
@@ -75,7 +77,7 @@ PRODUCES = ["cities.json", "nation.json", "states.json", "lenses.json", f"{spain
             *(f"{f}.json" for f in (*spain_hacienda.FILES, *spain_pmp.FILES, *spain_crops.FILES, *spain_livestock.FILES,
                                        *spain_health.FILES.values(), spain_renewables.PLACES,
                                        *spain_listas_espera.FILES.values(), spain_longevity.PLACES))
-            ] + spain_trabajo.PRODUCES + spain_elecciones.PRODUCES
+            ] + spain_trabajo.PRODUCES + spain_elecciones.PRODUCES + [spain_lens_units.INTERIM]
 COUNTRIES = ("es",)
 
 SERIES_FROM = 2020  # pop_series spans the same years as the US map's (the full Padrón series is in the interim)
@@ -379,6 +381,7 @@ def income_lens(adrh_p: dict, geoids: list[str], weights: list) -> dict:
             "Distribution Atlas, {year}: tax records matched to the Padrón). It is a mean per person, not the US map's "
             "median per household.").format(year=str(adrh["year"])),
         "values": values, **national(residents_mean(by_code, geoids, weights), "residents", 0),
+        "units": unit_figures("municipality", by_code, 0),
     }
 
 
@@ -794,6 +797,7 @@ def build() -> None:
         world, weights, year, {code: m["display"] for code, m in padron["municipalities"].items()})
     lenses += election_lenses
     lenses += spain_apellidos.lenses(world)
+    save_interim(spain_lens_units.INTERIM, spain_lens_units.take(lenses, world, weights, pops, year))
     set_domains(lenses, DOMAIN_NOTE)
     us_groups = localized(GROUPS, {k: {"name": v} for k, v in LENS_GROUPS.items()})
     us_groups.insert(next(k for k, g in enumerate(us_groups) if g["id"] == "prosperity") + 1, spain_hacienda.GROUP)

@@ -777,6 +777,30 @@ class GameDockTest(unittest.TestCase):
         self.assertEqual(got["guesses"], [got["far"]])
         self.assertEqual((got["end"], got["wrapped"]), ("album", "today"))
 
+    def test_spoils_says_when_a_place_would_give_todays_hex_away(self):
+        # ext/expedicion asks before it flies: true only near today's hex while today's game is on and not over.
+        got = run(self.SETUP + """
+            const h = harness();
+            const before = h.app.game.spoils([cell]);
+            await h.open();
+            const open = [h.app.game.spoils([cell]), h.app.game.spoils([far]), h.app.game.spoils(new Set([far, cell])),
+                          h.app.game.spoils([-1])];
+            h.click(far);
+            h.close();
+            const stored = h.app.game.spoils([cell]);
+            const again = harness(), reload = again.app.game.spoils([cell]);
+            await again.open();
+            again.click(cell);
+            const won = again.app.game.spoils([cell]);
+            again.close();
+            out({ before, open, stored, reload, won });
+        """)
+        self.assertFalse(got["before"])  # no game today yet
+        self.assertEqual(got["open"], [True, False, True, False])
+        self.assertTrue(got["stored"])  # closed with a guess: the game is on
+        self.assertTrue(got["reload"])  # another page reads it from storage
+        self.assertFalse(got["won"])
+
     def test_back_and_forward_leave_the_album_tab_where_it_is(self):
         # popstate sets every hash key again: #juego=1 is the album's as much as today's.
         got = run(self.SETUP + """
