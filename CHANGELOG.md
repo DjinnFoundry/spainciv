@@ -12,7 +12,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   valores o frente a la densidad, con las unidades de cada lente. Las cifras provinciales se hacen con los hexágonos
   del mapa (sobreenvejecimiento y centenarios, con las del censo) y se miden contra las tablas provinciales de diez
   fuentes: medianas del 0,1 % al 2,8 % y un 11,4 % en el peor caso; la nota enseña cada fila y dice qué lentes y qué
-  pares se quedan fuera y por qué. Hoy, 1.047 pares entre 45 y 50 provincias (A114, A115, E333-E338, F137, F138).
+  pares se quedan fuera y por qué. Hoy, 1.047 pares entre 45 y 50 provincias (A114, A115, E333-E338, F145, F138).
 - **Sucesos encadenados en el mod de Unciv.** Después de cada incendio llega «Después del incendio»: repoblar para
   madera, repoblar para proteger el suelo o dejar que el monte se regenere solo; la IA elige en la proporción de
   2016-2022 (76.918 ha de repoblación protectora y productora frente a las 734.275 ha quemadas que cartografió el

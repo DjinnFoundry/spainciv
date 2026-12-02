@@ -278,7 +278,7 @@ counted in the members. Bars are left out: OpenStreetMap's coverage varies too m
 ## Alike is not cause
 
 A section of the Explorer (`web/js/ext/advisors/views/parecidos.js`, `pipeline/build/spain_parecidos.py`, DECISIONS
-A114, A115, E333-E338, F137, F138), after the chart and linked from under the Explorer's summary: pairs of lenses whose
+A114, A115, E333-E338, F145, F138), after the chart and linked from under the Explorer's summary: pairs of lenses whose
 province figures rise and fall together, and next to each, the partial correlation on log density, «a igual densidad».
 It opens on the pairs that change most at equal density (|r − partial|, so falls, sign flips and rises all count).
 No lens has a province figure, so the builder makes one from the hexes the map already shows: the mean weighted by

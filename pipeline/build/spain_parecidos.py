@@ -1,6 +1,6 @@
 """parecidos.json: pairs of lenses whose province figures rise and fall together, and what is left of each likeness
 among provinces of similar population density (the Explorer's «Parecido no es causa» section; DECISIONS A114, A115,
-E333-E338, F137, F138).
+E333-E338, F145, F138).
 
 No lens has a figure per province, so this builder makes one from what the map already shows, with the source, vintage
 and licence of the lens itself:
