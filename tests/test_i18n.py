@@ -472,6 +472,7 @@ class EnglishDataTest(unittest.TestCase):
         ("embalses.json", ".reservoirs[].name"), ("embalses.json", ".reservoirs[].boletin_name"),
         ("embalses.json", ".basins[].name"),
         ("clima.json", ".stations[].name"),  # AEMET's weather stations as AEMET (or the WMO header) names them
+        ("lenses.json", ".lenses[].stations[].name"),  # the same stations on «Paraguas sí o no» (spain_paraguas)
         ("novedades.json", ".items[].lines[].places[]"),  # the basins, airports, ports, places a news line names
         # MITECO's air quality stations and their municipalities as its station metadata writes them ("BARRIOS (LOS)")
         ("aire.json", ".stations[].name"), ("aire.json", ".stations[].municipality"),
