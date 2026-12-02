@@ -47,7 +47,7 @@ export function growthLens(data, by = "metros") {
     return {
       id: `adv-growth-${by}`, group: "people", name: by === "states" ? t("adv.lens.growthStates") : t("adv.lens.growthMetros"),
       icon: "l-people", emoji: "📈", unit: t("adv.lens.growth.unit"), format: "pct", scale: "linear",
-      domain: symDomain(vals), ramp: GROWTH_RAMP, higher_is: "neutral", source: "pep_population",
+      domain: symDomain(vals), ramp: GROWTH_RAMP, higher_is: "neutral", source: data.sourceOf("growth", "pep_population"),
       description: by === "states"
         ? t("adv.lens.growthStates.desc", { years: yrs })
         : t("adv.lens.growthMetros.desc", { years: yrs }),
@@ -68,7 +68,8 @@ export function scienceLens(data) {
     return {
       id: "adv-science-share", group: "knowledge", name: t("adv.lens.science"),
       icon: "l-degrees", emoji: "🔬", unit: t("adv.lens.science.unit"), format: "pct", scale: "linear",
-      domain: robust(data.levels.metros.rows.map((r) => share(r.ref))), ramp: SCIENCE_RAMP, higher_is: "neutral", source: "acs_1yr",
+      domain: robust(data.levels.metros.rows.map((r) => share(r.ref))), ramp: SCIENCE_RAMP, higher_is: "neutral",
+      source: data.sourceOf("y_science", "acs_1yr"),
       description: t("adv.lens.science.desc", { label: sci?.label || t("adv.yield.science") }),
       values,
     };

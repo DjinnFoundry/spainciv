@@ -723,6 +723,13 @@ def build() -> None:
                            "median_rent": vintage(rent_p["vintage"]),
                            "employed": vintage(load_interim_payload("ine_censo_ocupados")["vintage"]),
                            "home_value": tr("sin datos: el INE no lo publica", "no data: INE does not publish it")},
+        # The source of each economic field and advisor lens that a US source id would otherwise name
+        # (docs/DATA_CONTRACTS.md, nation.json).
+        "field_sources": {"population": "ine_padron", "growth": "ine_padron", "gdp": "ine_pib", "gdp_pc": "ine_pib",
+                          "median_income": "ine_adrh", "median_rent": "serpavi", "unemployment": "ine_censo_actividad",
+                          "employed": "ine_censo_ocupados", "y_food": "ine_censo_ocupados",
+                          "y_production": "ine_censo_ocupados", "y_culture": "ine_censo_ocupados",
+                          "y_science": "ine_imasd"},
     }
 
     # --- lenses ------------------------------------------------------------------------------------------------

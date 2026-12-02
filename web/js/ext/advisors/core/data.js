@@ -66,10 +66,12 @@ export function buildData(app) {
   const countyVintage = counties?.vintage || "ACS 5-year";
   // A field from another source than the nation's vintage (nation.json field_vintages, see docs/DATA_CONTRACTS.md).
   const vintageOf = (key) => nation.field_vintages?.[key] || vintage;
+  // The source id of a field or advisor lens, where the country names one (nation.json field_sources); else the US id.
+  const sourceOf = (key, usId) => nation.field_sources?.[key] || usId;
 
   // --- fields ---------------------------------------------------------------------------------------------------
   const F = (key, label, format, o = {}) => ({ key, label, format, unit: o.unit || null, higher_is: o.higher_is || "neutral", source: o.source || "", description: o.description || "", lens: o.lens || null, group: o.group || t("adv.group.economy"), derived: !!o.derived });
-  const econFields = (src) => [
+  const econFields = (src) => withSources([
     F("population", t("adv.f.population"), "int", { unit: t("adv.f.population.unit"), source: src, group: t("adv.group.people"), description: t("adv.f.population.desc", { vintage }), lens: "density" }),
     F("growth", t("adv.f.growth"), "signed", { unit: t("adv.f.growth.unit"), higher_is: "neutral", source: "pep_population", group: t("adv.group.people"), description: t("adv.f.growth.desc", { years: (nat.growth_years || []).join("–") }) }),
     F("gdp", t("adv.f.gdp"), "money", { unit: t("adv.f.gdp.unit"), source: "bea_gdp", description: t("adv.f.gdp.desc", { vintage: nation.gdp_vintage || "BEA" }) }),
@@ -82,7 +84,8 @@ export function buildData(app) {
     F("unemployment", t("adv.f.unemployment"), "pct", { unit: t("adv.f.unemployment.unit"), higher_is: "bad", source: src, group: t("adv.group.prosperity"), description: t("adv.f.unemployment.desc", { vintage: vintageOf("unemployment") }) }),
     F("employed", t("adv.f.employed"), "int", { unit: t("adv.f.employed.unit"), source: src, description: t("adv.f.employed.desc", { vintage: vintageOf("employed") }) }),
     ...(nation.yields || []).filter((y) => !isMoney(y.unit)).map((y) => F(`y_${y.key}`, t("adv.f.yieldWorkers", { label: y.label }), "int", { unit: t("adv.f.workers"), source: src, group: t("adv.group.yields"), description: y.description })),
-  ];
+  ]);
+  const withSources = (fields) => fields.map((f) => ({ ...f, source: sourceOf(f.key, f.source) }));
   const rollupFields = () => counties ? [...ROLLUP.map((k) => {
     const f = counties.fields.find((x) => x.key === k);
     if (!f) return null;
@@ -278,7 +281,7 @@ export function buildData(app) {
 
   const countiesOffMap = counties_ ? counties_.rows.filter((r) => !counties_.cellsOf(r).length).length : 0; // no hex, not even a stand-in
   return {
-    app, nation, nat, vintage, vintageOf, countyVintage, countiesOffMap,
+    app, nation, nat, vintage, vintageOf, sourceOf, countyVintage, countiesOffMap,
     levels: { states: states_, metros, counties: counties_ },
     stateCells, countyCells, cellMetro, metroByCity,
     items, typeById,

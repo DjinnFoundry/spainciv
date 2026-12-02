@@ -209,7 +209,8 @@ INE name in reading order («Comunidad de Madrid», «Illes Balears», «Castill
   "yields": [{"key": "food", "icon": "y-food", "emoji": "🌾", "label": "Food", "color": "#7fbf3f",
               "unit": "workers|usd", "description": "..."}],
   "industries": {"agriculture": "Agriculture, forestry, fishing & hunting"},
-  "field_vintages": {"unemployment": "INE Censo anual de población …, 2024"}   // optional
+  "field_vintages": {"unemployment": "INE Censo anual de población …, 2024"},  // optional
+  "field_sources": {"growth": "ine_padron", "y_science": "ine_imasd"}            // optional
 }
 ```
 
@@ -217,6 +218,11 @@ INE name in reading order («Comunidad de Madrid», «Illes Balears», «Castill
 (Spain: unemployment, household income, rent and the employed come from other sources than the Padrón), or says that
 no source gives it (Spain's `home_value`), since the advisors quote it in the field's description. A field it leaves
 out has `vintage`; the US nation.json has no such block.
+
+`field_sources` (optional) gives the `sources.json` id of an advisor field (`population`, `growth`, `median_income`,
+`y_<yield>`…) and of the advisor lens drawn from it (growth: `growth`; R&D personnel: `y_science`). A field it leaves
+out keeps the US id the advisors name in code (`acs_1yr`, `pep_population`, `bea_gdp`); the US nation.json has no such
+block. `check` fails on an id that is not in `sources.json`, as it does for a lens's `source` and `also_sources`.
 
 ## lenses.json
 
