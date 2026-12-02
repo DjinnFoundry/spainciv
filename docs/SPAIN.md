@@ -38,6 +38,20 @@ is left in the Spanish data and no Spanish one in the English view, and that the
 the United States. A new interface string goes into `es`, `en` and, if its English is about the US, `en-ES`; a new
 Spanish source gets its Almanac entry in `texts_es.SOURCES`; a new builder text is a `tr()`.
 
+## Page settings for Spain only
+
+Three flags of `Page` (`pipeline/countries/base.py`), written into the page settings by `pipeline/site.py` like
+`game`, `sunset` and `compare`; the US page has no `Page` and keeps its look (DECISIONS A112).
+
+- `welcome`: «Por dónde empezar» (`web/js/ext/welcome`), a card with doors to the daily game, «¿Dónde te mudarías?»
+  and the advisors, each shown only when the map has it. It opens on a visit whose link carries no view (no hash key
+  but `lang`) until it is closed once (`localStorage` key `spainciv.welcome`); the help dialog opens it again (E327).
+- `phone_labels`: on phones (700 px or less) every button of the bottom bar shows its name under its icon, in two lines
+  at most, and the credit strip shows only the licence notices, with a button that unfolds the data sources and
+  usaciv's credit (`web/js/ext/credits`, E329, E330).
+- `share_source`: the share image prints the lens's source and vintage under its legend, as the legend writes them,
+  and moves the data credit to a strip over the map, above the licence notices (E331, E332).
+
 ## Legend
 
 Spain's lens legend compares (`web/js/ext/compare`, on because `Page.compare` is set; DECISIONS A63). Hovering a hex

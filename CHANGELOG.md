@@ -6,6 +6,17 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **«Por dónde empezar».** La primera visita sin enlace a una vista abre una tarjeta con tres puertas: «Adivina el
+  hexágono», «¿Dónde te mudarías?» y los consejeros. Cada puerta abre lo suyo y pone el foco en su panel. Se cierra
+  con Esc, el ✕, «Ir al mapa» o un clic fuera, el teclado no sale de ella y la ayuda tiene un botón para verla otra
+  vez. Un enlace con una lente, un sitio o el juego no la enseña (A113, E327, E328).
+- **Barra inferior del móvil con nombres.** Los siete botones llevan su nombre bajo el icono, en columnas iguales y
+  dos líneas como mucho. La franja de créditos de arriba enseña solo los avisos de licencia (ANE y «Powered by
+  MITRAMS»); «Fuentes y créditos» despliega el resto (E329, E330, F135).
+- **Fuente en la imagen compartida.** La imagen dice de dónde sale la lente, con el mismo texto y el mismo año que la
+  leyenda; si la lista no cabe, acorta nombres y cuenta las fuentes que faltan, sin cortar nunca una edición. El
+  crédito general de datos pasa a una franja sobre el mapa y deja de pisar la rampa de la leyenda, como pasaba hasta
+  ahora (E331, E332, F136).
 - **Sucesos encadenados en el mod de Unciv.** Después de cada incendio llega «Después del incendio»: repoblar para
   madera, repoblar para proteger el suelo o dejar que el monte se regenere solo; la IA elige en la proporción de
   2016-2022 (76.918 ha de repoblación protectora y productora frente a las 734.275 ha quemadas que cartografió el
