@@ -582,7 +582,7 @@ class TimelinePanelTest(unittest.TestCase):
             "year": "1520", "slider": True, "refreshed": 0, "overlays": ["timeline-dots"],
             "names": ["Personajes vivos en 1520", "Oficios en 1520"],
             "pressed": [["great_people_year", "false"], ["great_people_year_kind", "true"]]})
-        self.assertEqual((got["loads"], got["labels"], got["errors"]), (1, ["Personajes en el tiempo"], []))
+        self.assertEqual((got["loads"], got["labels"], got["errors"]), (1, ["Personajes vivos, año a año"], []))
 
     def test_a_year_alone_opens_it_on_the_people_alive(self):
         got = self.open("#anio=1520")
@@ -626,7 +626,7 @@ class TimelinePanelTest(unittest.TestCase):
         self.assertEqual(moved["names"][0], "Personajes vivos en 1520")
         self.assertEqual(closed["undocks"], 2)
         # The dock's name is the panel's own, not the year's that paint() wrote on the lenses.
-        self.assertEqual(got["labels"], ["Personajes en el tiempo"] * 2)
+        self.assertEqual(got["labels"], ["Personajes vivos, año a año"] * 2)
         self.assertEqual((got["loads"], got["errors"]), (1, []))
 
     def test_closing_while_the_people_load_leaves_the_dock_alone(self):
@@ -661,7 +661,7 @@ class TimelinePanelTest(unittest.TestCase):
                     app.dockEl.listeners[0]({{ target: {{ closest: (sel) => (sel === '[data-close]' ? {{}} : null) }} }}); s.push(snap());
                 """)
                 failed, close, closed = got["s"][1:]
-                self.assertEqual((failed["mode"], failed["text"], close), ("timeline", f"Personajes en el tiempo ✕ {line}", True))
+                self.assertEqual((failed["mode"], failed["text"], close), ("timeline", f"Personajes vivos, año a año ✕ {line}", True))
                 self.assertEqual((closed["mode"], closed["lens"]), (None, None))
 
 
