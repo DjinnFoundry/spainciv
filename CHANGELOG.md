@@ -18,7 +18,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   para todos: 579 hallazgos distintos en un ciclo de 708 expediciones (cada maravilla sale una o dos veces y cada
   novedad cinco o seis), sin dos seguidas en la misma provincia; `#expedicion=12` enlaza una, y una tarjeta que pase
   cerca del hexágono de hoy del juego se salta mientras dure la partida. La lente de una tarjeta no ocupa las lentes
-  rápidas del visitante. `wonders.json` cita la fuente de cada regla (A106, A107, E309-E315).
+  rápidas del visitante. `wonders.json` cita la fuente de cada regla (A106, A107, E309-E363).
 - **Sucesos encadenados en el mod de Unciv.** Después de cada incendio llega «Después del incendio»: repoblar para
   madera, repoblar para proteger el suelo o dejar que el monte se regenere solo; la IA elige en la proporción de
   2016-2022 (76.918 ha de repoblación protectora y productora frente a las 734.275 ha quemadas que cartografió el

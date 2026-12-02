@@ -283,7 +283,7 @@ fixed order, the same for everyone: 579 distinct findings in a cycle of 708 expe
 twice, a What's new item five or six times), never two running in one province; `#expedicion=12` links card 12. A
 card that would pass within 25 km of today's hex of the daily game, while that game is on, is skipped; the open
 request is not protected. The counter is kept in the browser. Expeditions do not score and do not feed the game's
-clues, the requests or the Unciv map (DECISIONS A106, A107, E309-E315).
+clues, the requests or the Unciv map (DECISIONS A106, A107, E309-E363).
 
 ## ¿Dónde te mudarías?
 

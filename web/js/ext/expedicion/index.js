@@ -1,5 +1,5 @@
 // Expeditions, «Expedición» / "Expedition", on a map whose data has expediciones.json (Spain): one finding from the
-// data per click (pipeline/build/spain_expediciones.py, DECISIONS E309-E315, A106, A107).
+// data per click (pipeline/build/spain_expediciones.py, DECISIONS E309-E363, A106, A107).
 //
 //   button «Expedición {n}» (n: the next one): labelled in the top bar, and on phones in the lens dock, before the lens
 //     picker

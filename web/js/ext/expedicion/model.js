@@ -1,6 +1,6 @@
 // Expeditions without the DOM (tests/test_expedicion_js.py runs it in node): the URL value, the stored counter, which
 // card expedition n is, the place it flies to and the sentences of its card. The deck is expediciones.json
-// (docs/DATA_CONTRACTS.md, DECISIONS E309-E315); `ctx` holds what the sentences read from the files the map already has:
+// (docs/DATA_CONTRACTS.md, DECISIONS E309-E363); `ctx` holds what the sentences read from the files the map already has:
 // {lensById, raw (world: owner, county, counties, states), wonders (wonders.json), novedades (novedades.json items),
 // locale}.
 import { t } from "../../i18n.js";

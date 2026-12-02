@@ -1,4 +1,4 @@
-"""Expeditions (pipeline/build/spain_expediciones.py, DECISIONS E309-E315): the card rules and the deal on a small
+"""Expeditions (pipeline/build/spain_expediciones.py, DECISIONS E309-E363): the card rules and the deal on a small
 made-up map, and the same rules on Spain's built expediciones.json, against the units' source figures."""
 
 import copy

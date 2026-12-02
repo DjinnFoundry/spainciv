@@ -1,5 +1,5 @@
 """The figure each source publishes for the units a Spanish lens is made from: a municipality, a province, a community
-or an agricultural comarca (DECISIONS E315). The hexes of a lens mix their units (a population-weighted mean), so a
+or an agricultural comarca (DECISIONS E363). The hexes of a lens mix their units (a population-weighted mean), so a
 sentence that names one unit and quotes a figure must quote that unit's own figure: the expedition cards
 (spain_expediciones) read them from here, never from a hex.
 

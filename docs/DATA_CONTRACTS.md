@@ -2001,7 +2001,7 @@ metres, CC seconds, model metres, model seconds]], "components", "loose_km"}`.
 
 ### expediciones.json (lazy, Spain)
 
-`pipeline/build/spain_expediciones.py` (DECISIONS E309-E315) from `lenses.json`, `world.json`, `states.json`,
+`pipeline/build/spain_expediciones.py` (DECISIONS E309-E363) from `lenses.json`, `world.json`, `states.json`,
 `wonders.json`, `novedades.json` and the interim `_lens_units` (below); read by `web/js/ext/expedicion` the first time
 the visitor sends an expedition or opens a link to one. About 80 kB. No prose: the browser writes each card from the
 files it already has (a lens's name and unit, a wonder's name and metrics, a novedad's title and line, a municipality's
@@ -2043,7 +2043,7 @@ cited source is not in `sources.json` or its vintage has no year, a pile is out 
 `order`, or two turns running (the last and the first too) fall in one province. Without `_lens_units` the unit cards
 are not checked against their figures and `check` says so in a NOTE.
 
-**The interim `_lens_units`** (`pipeline/build/spain_lens_units.py`, written by `spain`, DECISIONS E315): `{"year":
+**The interim `_lens_units`** (`pipeline/build/spain_lens_units.py`, written by `spain`, DECISIONS E363): `{"year":
 2025, "residents": {INE code: Padrón residents}, "cells": {INE code: [hexes]}, "lenses": {lens id: {"level",
 "values": {code: figure, rounded like the lens}, "names"?: {code: name}, "cells"?: {code: [hexes]}}}}`. A lens builder
 adds `units` to the lens it returns; `spain.py` takes them out before `lenses.json` is written. `values` holds the units

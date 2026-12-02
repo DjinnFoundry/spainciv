@@ -1,10 +1,10 @@
 """Expeditions (expediciones.json): one finding from the data per click, dealt in a fixed order that is the same for
-every visitor (DECISIONS E309-E315, A106, A107).
+every visitor (DECISIONS E309-E363, A106, A107).
 
 A card is a place and the files that say what is there; the browser writes the sentence from the files it already has
 (lens names and units, wonders.json, novedades.json, states.json), so this file holds no prose.
 
-* **Lens cards** (E310, E315): the highest or lowest value of a lens in Spain or in one autonomous community, for the
+* **Lens cards** (E310, E363): the highest or lowest value of a lens in Spain or in one autonomous community, for the
   lenses of `LENS_CARDS` only (each with a Spain figure, `national`). A `good` lens gives only its max, a `bad` one
   only its min. Each lens is read at its own level:
   - a lens made from units (municipalities, provinces, communities, agricultural comarcas) ranks those units by the
