@@ -34,6 +34,7 @@ from ..sources.es.provinces import PROVINCES, display_name
 from .lenses import AMENITIES_RAMP, _spread, places_file
 from .spain_daily import SPREAD, by_municipality, share_text
 from .spain_fiesta import hex_totals, shrunk_rate
+from .spain_lens_units import units as unit_figures
 from .spain_national import national
 
 SOURCES = ["ine_censo_edad", "ine_esperanza_vida"]
@@ -131,6 +132,8 @@ def life_lens(measure: str, data: dict, geoids: list[str], weights: list, munis:
         "values": _spread(weights, by_municipality(geoids, lambda g: value.get(unit_of(own, g))), meta["digits"]),
     }
     lens |= national(src["nation"]["both"], "source", 2)  # INE's two decimals, finer than the hexes
+    # Every province has its own figure; only 155 municipalities do, so expeditions compare provinces.
+    lens["units"] = unit_figures("province", {p: both(v) for p, v in prov.items()}, 2)
     if measure == "birth":
         return {**lens, "description": meta["description"].format(**fields)}
     spain = src["nation"]

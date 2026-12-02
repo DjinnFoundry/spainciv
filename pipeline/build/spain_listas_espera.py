@@ -30,6 +30,7 @@ from ..sources.es.provinces import COMMUNITIES, COMMUNITY_NAMES
 from ..sources.es.sisle import CONSULT, SURGERY
 from .lenses import places_file
 from .spain_daily import share_text
+from .spain_lens_units import units as unit_figures
 from .spain_national import national
 from .spain_transit import RAMP
 from .spain_wellbeing import cell_communities
@@ -215,7 +216,7 @@ def lens(key: str, data: dict, world: dict) -> tuple[dict, dict]:
         "touch_details": True, "note": note(key, latest), "description": description(key, data, nation),
         **national(nation["days"], "source", 0),
         "values": [days[c] if c else None for c in of_cell],
-        "places_from": FILES[key],
+        "places_from": FILES[key], "units": unit_figures("community", days, 0),
         # What check() needs, so it reads the map's own file.
         "sisle": {"cut": latest, "latest_published": data["latest_published"], "nation": nation["days"],
                   "communities": days},

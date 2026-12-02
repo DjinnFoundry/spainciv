@@ -27,6 +27,7 @@ from ..core.lang import Text, pct, tr
 from ..core.store import load_interim
 from ..sources.es.ine_daily import province_of
 from .lenses import COUNTY_LENSES, DISASTERS_RAMP, FAITH_RAMP, _spread
+from .spain_lens_units import units as unit_figures
 from .spain_national import national
 
 SOURCES = [
@@ -83,7 +84,7 @@ def broadband_lens(data: dict, geoids: list[str], weights: list) -> dict:
             "subscribing households. {spread}",
         ).format(year=str(data["year"]), spain=share_text(data.get("nation")), spread=SPREAD),
         "values": _spread(weights, by_municipality(geoids, data["municipalities"].get), 4),
-        **national(data.get("nation"), "source", 4),
+        **national(data.get("nation"), "source", 4), "units": unit_figures("municipality", data["municipalities"], 4),
     }
 
 
@@ -115,6 +116,8 @@ def commuters_lens(data: dict, geoids: list[str], weights: list) -> dict:
                  listed=listed(len(data["municipalities"])), spread=SPREAD),
         "values": _spread(weights, by_municipality(geoids, listed_or_rest(data, works_elsewhere)), 4),
         **national(works_elsewhere(data["nation"]), "source", 4),
+        # only the municipalities INE lists: the rest take what is left of their province
+        "units": unit_figures("municipality", {c: works_elsewhere(r) for c, r in data["municipalities"].items()}, 4),
     }
 
 

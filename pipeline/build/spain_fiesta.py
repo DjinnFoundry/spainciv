@@ -33,6 +33,7 @@ from ..core.store import load_interim, load_interim_payload
 from ..sources.es.fiestas import split_year
 from .cities import nearest_land
 from .spain_named import named_counts, shore_cell
+from .spain_lens_units import units as unit_figures
 from .spain_national import national
 
 FIESTA_REQUIRES = ["fiestas_interes_turistico", "fiestas_autonomicas", "ine_viviendas_turisticas", "osm_bares"]
@@ -265,6 +266,7 @@ def fiesta_lenses(world: dict, proj, grid: HexGrid, municipalities: list[dict], 
 
     period = f"{homes['period'][5:]}/{homes['period'][:4]}"
     residents = sum(p for p in pops if p)  # Spain's Padrón: its municipalities added up
+    rates = lambda counts: {g: counts[g] * PER / p for g, p in zip(geoids, pops) if counts.get(g) is not None and p}
     calendar = fiesta_calendar(fiestas, cells, f"{state['vintage']}; {regional['vintage']}")
     return [
         {"id": "tourist_homes", "group": "life", "name": tr("Viviendas turísticas", "Tourist dwellings"),
@@ -281,7 +283,8 @@ def fiesta_lenses(world: dict, proj, grid: HexGrid, municipalities: list[dict], 
              "platforms and matches to the Cadastre (experimental statistic, {period}), over the Padrón residents "
              "({year}). In a hex, the population-weighted mean of its municipalities.",
          ).format(n=homes["nation"]["dwellings"], period=period, year=str(padron_year)),
-         "values": per_inhabitant(home_totals), **national(homes["nation"]["dwellings"] * PER / residents, "source", 2)},
+         "values": per_inhabitant(home_totals), **national(homes["nation"]["dwellings"] * PER / residents, "source", 2),
+         "units": unit_figures("municipality", rates({g: m.get("dwellings") for g, m in homes["municipalities"].items()}), 1)},
         fiestas_lens(fiestas, cells, owner),
         {"id": "bars", "group": "food", "name": tr("Bares", "Bars"), "icon": "l-bars", "emoji": "🍺",
          "unit": tr("bares y pubs por 1.000 habitantes", "bars and pubs per 1,000 inhabitants"), "format": "float",
@@ -297,7 +300,8 @@ def fiesta_lenses(world: dict, proj, grid: HexGrid, municipalities: list[dict], 
              "municipalities. Volunteers map them and coverage is very uneven: cities and tourist coasts are far "
              "better mapped than villages, where a zero can be an unmapped bar.",
          ).format(n=n_bars),
-         "values": per_inhabitant(bar_totals), **national(n_bars * PER / residents, "source", 2)},
+         "values": per_inhabitant(bar_totals), **national(n_bars * PER / residents, "source", 2),
+         "units": unit_figures("municipality", rates(bar_count), 1)},
         {"id": "party", "group": "food", "name": tr("Índice de fiesta", "Party index"), "icon": "l-party", "emoji": "💃",
          "unit": tr("veces lo habitual en España", "times Spain's usual"), "format": "float", "scale": "log",
          "higher_is": "neutral", "domain": [1, 4], "ramp": ["#1a1030", "#47206a", "#8a2c8c", "#d0477a", "#f6894f", "#ffd86b"],
