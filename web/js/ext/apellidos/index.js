@@ -258,6 +258,9 @@ export function install(app) {
     return !inside.length;
   }
 
+  // «Alicante/Alacant» may break after its slash, so five columns fit the dock
+  const wrapSlash = (name) => esc(name).replace(/\//g, "/<wbr>");
+
   function sortBy(key) {
     sort = { key, dir: sort.key === key ? -sort.dir : key === "name" ? 1 : -1 };
     renderTable();
@@ -271,7 +274,7 @@ export function install(app) {
     };
     el.table.innerHTML = `<p class="muted">${esc(t("apellidos.spainTen", { pct: pct(doc.spain.top10_share, 1) }))}</p>
       <table class="ap-table"><thead><tr>${M.SORTS.map(head).join("")}</tr></thead><tbody>${rows.map((r) => `
-        <tr data-code="${esc(r.code)}" tabindex="0" title="${esc(t("apellidos.fly"))}"><th scope="row">${esc(r.name)}</th>
+        <tr data-code="${esc(r.code)}" tabindex="0" title="${esc(t("apellidos.fly"))}"><th scope="row">${wrapSlash(r.name)}</th>
           <td>${esc(r.leader)}</td><td class="ap-num">${esc(pct(r.share, 1))}</td>
           <td>${esc(r.characteristic)} <span class="muted">×${esc(fixed(r.ratio, 0))}</span></td>
           <td>${esc(pct(r.ten, 1))}</td></tr>`).join("")}</tbody></table>`;

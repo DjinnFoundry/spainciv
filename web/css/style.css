@@ -1097,7 +1097,7 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 .ap-how { margin: 4px 0 8px; font-size: 12px; }
 .ap-link a { color: var(--gold-bright); }
 .ap-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
-.ap-table th, .ap-table td { padding: 3px 4px; text-align: left; border-bottom: 1px solid rgba(201,164,92,.18); }
+.ap-table th, .ap-table td { padding: 3px 2px; text-align: left; border-bottom: 1px solid rgba(201,164,92,.18); }
 .ap-table td:last-child, .ap-table td.ap-num { text-align: right; }
 .ap-table tbody tr { cursor: pointer; }
 .ap-table tbody tr:hover, .ap-table tbody tr:focus { background: rgba(90,74,36,.35); outline: none; }
