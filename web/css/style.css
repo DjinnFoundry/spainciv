@@ -800,6 +800,8 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 .map-credits ~ #lens-area, .map-credits ~ #city-panel { bottom: 30px; }
 #minimap { display: block; cursor: pointer; border-radius: 3px; touch-action: none; }
 .minimap-toggle { display: none; }
+/* The phone's fold of the credit line (web/js/ext/credits, body.phone-labels below); never shown on wider screens. */
+.mc-toggle { display: none; }
 
 /* ---------- modals: civilopedia + help ---------- */
 .modal { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.55); display: grid; place-items: center; }
@@ -951,6 +953,35 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
   }
   body.minimap-on .minimap-toggle { bottom: auto; top: 50px; }
   body.panel-open .minimap-toggle, body.panel-open #minimap-wrap { display: none; }
+
+  /* body.phone-labels (page setting phone_labels, DECISIONS E329): every bottom-bar button is a column with its icon
+     over a label of at most two lines, and the row shares the width, so nothing scrolls sideways. The full name stays
+     in the button's text for screen readers. The selectors outrank the rules above that leave icons only. */
+  body.phone-labels .lens-dock { gap: 4px; align-items: stretch; }
+  body.phone-labels .lens-quick { flex: 4 1 0; overflow: visible; }
+  body.phone-labels .lens-dock .lens-btn {
+    flex: 1 1 0; min-width: 0; margin: 0; position: relative; flex-direction: column; justify-content: center; gap: 2px;
+    padding: 4px 2px; font-size: 10px; line-height: 1.15; white-space: normal;
+  }
+  body.phone-labels .lens-quick .lens-btn span:not(.emoji),
+  body.phone-labels .lens-quick.icons .lens-btn:not(.active) span:not(.emoji),
+  body.phone-labels .res-toggle span:not(.emoji),
+  body.phone-labels .lens-more span:not(.caret):not(.emoji) {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%;
+    text-align: center; overflow-wrap: anywhere;
+  }
+  body.phone-labels .lens-more .caret { position: absolute; top: 2px; right: 3px; font-size: 8px; }
+  body.phone-labels .map-layers-btn .ml-count {
+    position: absolute; top: 2px; left: calc(50% + 4px); min-width: 13px; height: 13px; padding: 0 2px; font-size: 9px; line-height: 13px;
+  }
+  body.phone-labels .minimap-toggle { bottom: 72px; }
+  body.phone-labels #minimap-wrap { bottom: 76px; }
+  /* The credit strip shows the licence notices only (E330); its button (web/js/ext/credits) unfolds the sources. */
+  body.phone-labels .map-credits:not(.open) .mc-more { display: none; }
+  body.phone-labels .mc-toggle {
+    display: inline; margin-left: 6px; padding: 0 2px; min-height: 0; background: none; border: 0; cursor: pointer;
+    font: inherit; color: var(--gold-bright); text-decoration: underline;
+  }
 
   #city-panel {
     top: auto; left: 0; right: 0; bottom: 0; width: auto; height: 55vh; height: 55dvh; z-index: 25;

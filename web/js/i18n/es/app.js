@@ -105,6 +105,8 @@ export default {
   "share.city": "Ciudad",
   "share.source": "Fuente: {source}",
   "share.sourceMore": "{n} más",
+  "credits.more": "Fuentes y créditos",
+  "credits.less": "Ocultar fuentes",
 
   // main.js and app/api.js
   "map.aria": "Mapa de hexágonos de España",

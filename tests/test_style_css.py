@@ -31,5 +31,56 @@ class CompactLegendTest(unittest.TestCase):
         self.assertTrue(any(re.search(r":is\([^)]*\.lg-cmp\b", s) and ".lg-hist" in s for s in hidden), hidden)
         self.assertTrue(any(".lg-mark::after" in s for s in hidden), hidden)
 
+def media_blocks(css: str, query: str) -> list[str]:
+    """The bodies of every `@media <query>` block, braces balanced."""
+    out, at = [], 0
+    while (k := css.find(f"@media {query}", at)) >= 0:
+        start = css.index("{", k) + 1
+        depth, i = 1, start
+        while depth:
+            depth += {"{": 1, "}": -1}.get(css[i], 0)
+            i += 1
+        out.append(css[start:i - 1])
+        at = i
+    return out
+
+
+class PhoneLabelsTest(unittest.TestCase):
+    """The phone's labelled bottom bar and folded credits (body.phone-labels, DECISIONS E329, E330): only for a page
+    that enables them, only on phones, so the US page and wider screens keep their look."""
+
+    BODY = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
+    PHONE = "".join(media_blocks(BODY, "(max-width: 700px)"))
+
+    def rules(self, css):
+        return [(sel.strip(), decl) for sel, decl in re.findall(r"([^{}]+)\{([^{}]*)\}", css)]
+
+    def test_phone_labels_rules_live_only_inside_the_phone_query(self):
+        outside = self.BODY
+        for block in media_blocks(self.BODY, "(max-width: 700px)"):
+            outside = outside.replace(block, "")
+        self.assertNotIn("phone-labels", outside)
+        inside = [sel for sel, _ in self.rules(self.PHONE) if "phone-labels" in sel]
+        self.assertTrue(inside)
+        for sels in inside:
+            for sel in sels.split(","):
+                self.assertTrue(sel.strip().startswith("body.phone-labels "), sel)
+
+    def test_the_labels_show_and_every_hidden_span_keeps_its_emoji(self):
+        shown = [sel.strip() for sels, decl in self.rules(self.PHONE) if "phone-labels" in sels and "-webkit-line-clamp: 2" in decl
+                 for sel in sels.split(",")]
+        for want in (".lens-quick .lens-btn span", ".lens-quick.icons .lens-btn:not(.active) span", ".res-toggle span", ".lens-more span"):
+            self.assertTrue(any(want in s for s in shown), want)
+        for sel in shown:
+            self.assertIn(":not(.emoji)", sel)
+
+    def test_the_sources_fold_only_on_phone_labels_and_the_toggle_hides_elsewhere(self):
+        hiding = [sel.strip() for sels, decl in self.rules(self.BODY) if re.search(r"display:\s*none", decl)
+                  for sel in sels.split(",") if ".mc-more" in sel]
+        self.assertEqual(hiding, ["body.phone-labels .map-credits:not(.open) .mc-more"])
+        top = re.sub(r"@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}", "", self.BODY)
+        self.assertTrue(any(sel == ".mc-toggle" and re.search(r"display:\s*none", decl) for sel, decl in self.rules(top)))
+
+
 if __name__ == "__main__":
     unittest.main()
