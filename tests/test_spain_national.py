@@ -24,6 +24,7 @@ BASIS = {
     "irrigable": "source",  # the Censo Agrario's national row
     "livestock": "source",  # all the census's UGT ÷ the area of the comarcas with figures
     "apellidos_diez": "source", "apellido": "source",  # Spain's ten surnames, and GARCIA's ‰ of Spain (INE's national rows)
+    "apellido_todos": "source",  # GARCIA's share of Spain, Spain's first surname (INE's national row)
     "surgery_wait": "source", "specialist_wait": "source",  # SISLE's SNS row
     # the SIU's published row for Spain, over the municipalities with a map
     "suelo_urbano": "source", "suelo_urbanizable": "source",

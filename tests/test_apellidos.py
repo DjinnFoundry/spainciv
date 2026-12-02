@@ -1,4 +1,4 @@
-"""Surnames on the map (pipeline/build/spain_apellidos.py; DECISIONS A98, E287-E289): the three lenses on a toy world
+"""Surnames on the map (pipeline/build/spain_apellidos.py; DECISIONS A98, A111, E287-E289, E321-E322): the four lenses on a toy world
 of Spain's 52 provinces, the most characteristic surname, the tooltip lines in both languages, apellidos.json, and
 check() on what it passes and what it fails."""
 
@@ -54,8 +54,8 @@ class LensesTest(unittest.TestCase):
         self.data = fake_data()
         self.lenses = {l["id"]: l for l in A.lenses(WORLD, self.data)}
 
-    def test_three_lenses_in_the_people_group(self):
-        self.assertEqual(list(self.lenses), [A.LEADER, A.TEN, A.YOURS])
+    def test_four_lenses_in_the_people_group(self):
+        self.assertEqual(list(self.lenses), [A.LEADER, A.TODOS, A.TEN, A.YOURS])
         for l in self.lenses.values():
             self.assertEqual((l["group"], l["source"], l["icon"], l["higher_is"]), ("people", "ine_apellidos", "l-surname", "neutral"))
             self.assertTrue(l["touch_details"])
@@ -116,6 +116,46 @@ class LensesTest(unittest.TestCase):
         self.assertEqual(pick(line, "en"), f"Teruel: GARCIA 30.0 ‰, C00 29.5 ‰, C01 29.0 ‰ · the most characteristic, "
                                            f"L44 (5.5‰, {ratio} times its share in Spain)")
         self.assertEqual(self.lenses[A.LEADER]["labels_by"], "state")
+
+    def test_everyone_here_takes_the_share_of_the_provinces_leader(self):
+        l = self.lenses[A.TODOS]
+        # Teruel: GARCIA 30 ‰; Asturias: FERNANDEZ 30 ‰ (its first row); Ceuta: MOHAMED 30 ‰
+        self.assertEqual(l["values"], [0.03, 0.03, 0.03, None, 0.03])
+        self.assertEqual((l["format"], l["decimals"], l["scale"], l["labels_by"]), ("pct", 1, "linear", "state"))
+        self.assertEqual(pick(l["heading"], "es"), "Llevan el apellido más común de su provincia")
+        self.assertEqual(pick(l["name"], "en"), "Everyone here is a García")
+
+    def test_everyone_here_names_each_provinces_leader_with_its_accents(self):
+        names = self.lenses[A.TODOS]["names"]
+        self.assertEqual(len(names), len(CODES))
+        self.assertEqual(pick(names[CODES.index("33")], "es"),
+                         "Aquí todos son Fernández · 30.000 residentes lo llevan de primer apellido")
+        self.assertEqual(pick(names[CODES.index("33")], "en"),
+                         "Everyone here is a Fernández · 30,000 residents bear it as their first surname")
+        self.assertTrue(pick(names[CODES.index("51")], "es").startswith("Aquí todos son Mohamed · "))
+        self.assertTrue(pick(names[CODES.index("28")], "es").startswith("Aquí todos son García · "))
+
+    def test_everyone_here_national_figure_is_spains_first_surname(self):
+        l = self.lenses[A.TODOS]
+        want = round(round(self.data["spain_top"][0][2], A.PERMILLE_DIGITS) / 1000, 5)
+        self.assertEqual((l["national"], l["national_basis"]), (want, "source"))
+        self.assertIn("GARCIA, el primer apellido más frecuente de España, no el de su provincia",
+                      pick(l["national_unit"], "es"))
+
+    def test_everyone_here_description_names_the_ends(self):
+        d = pick(self.lenses[A.TODOS]["description"], "es")
+        self.assertIn("En España, el más frecuente es GARCIA, con el 2,7 %", d)
+        self.assertIn("÷ 1.000", d)
+        self.assertIn("Fuente: elaboración propia", d)
+        self.assertIn("donde menos se repite el primero: A Coruña (GARCIA, 3,0 %)", d.replace("Donde", "donde"))
+
+    def test_a_leader_without_a_written_form_fails(self):
+        data = fake_data()
+        data["provinces"]["44"]["top"][0] = ["ALQUEZAR", 30_000, 30.0]
+        data["provinces"]["44"]["top"][1] = ["GARCIA", 29_500, 29.5]
+        data["all"].append(["ALQUEZAR", 6000, 10, None])
+        with self.assertRaisesRegex(ValueError, "ALQUEZAR leads a province and has no written form"):
+            A.lenses(WORLD, data)
 
     def test_your_surname_has_a_fixed_log_domain_and_garcia(self):
         l = self.lenses[A.YOURS]
@@ -200,6 +240,18 @@ class CheckTest(unittest.TestCase):
     def test_populations_that_do_not_add_up_fail(self):
         self.assertFails(self.run_check(lambda f: f["apellidos.json"]["provinces"]["44"].update(population=2 * PEOPLE)),
                          "add up")
+
+    def test_an_everyone_here_line_without_its_leader_fails(self):
+        def edit(f):
+            self.lens(f, A.TODOS)["names"][CODES.index("33")] = {"es": "Aquí todos son García", "en": "x"}
+        self.assertFails(self.run_check(edit), "do not name their province's leader (['33'])")
+
+    def test_an_everyone_here_hex_off_its_province_fails(self):
+        self.assertFails(self.run_check(lambda f: self.lens(f, A.TODOS)["values"].__setitem__(2, 0.5)),
+                         "apellido_todos: 1 hexes")
+
+    def test_an_everyone_here_national_figure_that_is_not_spains_first_fails(self):
+        self.assertFails(self.run_check(lambda f: self.lens(f, A.TODOS).update(national=0.5)), "is not Spain's first")
 
     def test_a_ten_national_figure_that_is_not_spains_fails(self):
         self.assertFails(self.run_check(lambda f: self.lens(f, A.TEN).update(national=0.5)), "is not Spain's ten")
