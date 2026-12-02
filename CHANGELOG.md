@@ -11,12 +11,14 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   con Esc, el ✕, «Ir al mapa» o un clic fuera, el teclado no sale de ella y la ayuda tiene un botón para verla otra
   vez. Un enlace con una lente, un sitio o el juego no la enseña (A113, E327, E328).
 - **Barra inferior del móvil con nombres.** Los siete botones llevan su nombre bajo el icono, en columnas iguales y
-  dos líneas como mucho. La franja de créditos de arriba enseña solo los avisos de licencia (ANE y «Powered by
-  MITRAMS»); «Fuentes y créditos» despliega el resto (E329, E330, F135).
+  dos líneas como mucho. La franja de créditos de arriba sale entera al cargar y, en el primer uso del mapa, se queda
+  en los avisos de licencia (ANE y «Powered by MITRAMS»); «Fuentes y créditos» despliega el resto. «OpenStreetMap»
+  enlaza a su página de copyright (E329, E330, F135, F137).
 - **Fuente en la imagen compartida.** La imagen dice de dónde sale la lente, con el mismo texto y el mismo año que la
-  leyenda; si la lista no cabe, acorta nombres y cuenta las fuentes que faltan, sin cortar nunca una edición. El
-  crédito general de datos pasa a una franja sobre el mapa y deja de pisar la rampa de la leyenda, como pasaba hasta
-  ahora (E331, E332, F136).
+  leyenda; si la lista no cabe, pasa los nombres a sus siglas o los acorta y cuenta las fuentes que faltan. Las
+  ediciones salen enteras, salvo la del tren a Madrid, que imprime la fecha del horario y deja las fechas de los
+  ficheros en la leyenda. El crédito general de datos pasa a la esquina del mapa, sobre los avisos de licencia, y deja
+  de pisar la rampa de la leyenda, como pasaba hasta ahora (E331, E332, F136).
 - **Sucesos encadenados en el mod de Unciv.** Después de cada incendio llega «Después del incendio»: repoblar para
   madera, repoblar para proteger el suelo o dejar que el monte se regenere solo; la IA elige en la proporción de
   2016-2022 (76.918 ha de repoblación protectora y productora frente a las 734.275 ha quemadas que cartografió el
