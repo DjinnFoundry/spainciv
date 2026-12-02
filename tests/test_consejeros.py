@@ -1,0 +1,467 @@
+"""The advisors' voices (pipeline/build/spain_consejeros.py, consejeros_es.py, consejeros_frases.py; DECISIONS
+A121-A124, E346-E355): the roster against the curated file, the real quotes shown verbatim, the rules every template
+keeps, how a template is said on a small fixture, and, on Spain's built data, each line's figure recomputed here by a
+second, plain implementation."""
+
+import json
+import re
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+from pipeline.build import builders_for
+from pipeline.build import consejeros_es as C
+from pipeline.build import spain_consejeros as B
+from pipeline.build.consejeros_frases import TEMPLATES
+from pipeline.core.lang import split, tr
+from pipeline.core.paths import ROOT
+from pipeline.core.store import read_web
+
+DATA = ROOT / "sites" / "es" / "data"
+LANGS = ("es", "en")
+RAW = json.loads(C.PICKS.read_text(encoding="utf-8"))
+PICKS = C.load_picks()
+BY_ID = {c["id"]: (m["key"], c) for m in PICKS["ministries"] for c in m["characters"]}
+
+
+def raw(name):
+    return json.loads((DATA / name).read_text(encoding="utf-8"))
+
+
+class RosterTest(unittest.TestCase):
+    def test_roster_is_the_curated_file(self):
+        want = {c["id"]: m["key"] for m in RAW["ministries"] for c in m["characters"]}
+        self.assertEqual(len(want), 49)
+        self.assertEqual({cid: key for cid, (key, _) in BY_ID.items()}, want)
+        self.assertEqual(set(C.CHARACTERS), set(want))
+        self.assertEqual(set(TEMPLATES), set(want))
+        self.assertEqual(set(C.MINISTRIES), {m["key"] for m in RAW["ministries"]})
+
+    def test_four_or_five_per_ministry_and_three_lines_each(self):
+        for m in PICKS["ministries"]:
+            self.assertIn(len(m["characters"]), (4, 5), m["key"])
+        for cid, ts in TEMPLATES.items():
+            self.assertGreaterEqual(len(ts), B.MIN_LINES, cid)
+
+    def test_every_ministry_maps_to_a_panel(self):
+        for key, (panel, section) in C.MINISTRIES.items():
+            self.assertIn(panel, C.PANELS)
+            self.assertEqual(section, "hacienda" if key == "hacienda" else None)
+
+
+class QuoteTest(unittest.TestCase):
+    def test_each_shown_quote_is_verbatim(self):
+        for cid, (_, c) in BY_ID.items():
+            ch = C.CHARACTERS[cid]
+            q = C.quote_doc(c, ch)
+            if not c["quote_es"]:
+                self.assertIsNone(q, cid)
+                continue
+            self.assertIn(q["text"]["es"], c["quote_es"], cid)
+            self.assertIn(q["text"]["en"], c["quote_en"], cid)
+            self.assertIn(q["original"], c["quote_es"], cid)
+            self.assertEqual(q["url"], c["quote_url"], cid)
+            self.assertEqual(q["original_lang"], ch.lang)
+            if ch.lang != "es":
+                self.assertEqual(f"{q['original']} — {q['text']['es']}", c["quote_es"], cid)
+            else:
+                self.assertEqual(q["original"], q["text"]["es"], cid)
+
+    def test_quotes_in_other_languages(self):
+        self.assertEqual({cid for cid, ch in C.CHARACTERS.items() if ch.lang != "es"},
+                         {"rosalia-de-castro", "ramon-muntaner", "egeria"})
+        self.assertEqual(C.CHARACTERS["rosalia-de-castro"].lang, "gl")
+        self.assertEqual(C.CHARACTERS["ramon-muntaner"].lang, "ca")
+        self.assertEqual(C.CHARACTERS["egeria"].lang, "la")
+
+    def test_translators_follow_the_roster_notes(self):
+        for cid, (_, c) in BY_ID.items():
+            ch, note = C.CHARACTERS[cid], c["quote_en_note"]
+            if not c["quote_es"]:
+                continue
+            if note.startswith("traducción publicada"):
+                self.assertIsNotNone(ch.translator, cid)
+                name, year = ch.translator
+                self.assertIn(name.split()[-1], note, cid)
+                self.assertIn(str(year), note, cid)
+            else:
+                self.assertEqual(note, "traducción propia", cid)
+                self.assertIsNone(ch.translator, cid)
+
+    def test_bernarda_alba_says_one_sentence(self):
+        q = C.quote_doc(BY_ID["bernarda-alba"][1], C.CHARACTERS["bernarda-alba"])
+        for lang in LANGS:
+            self.assertEqual(len(re.findall(r"[.!?]", q["text"][lang])), 1, q["text"][lang])
+
+    def test_ejercito_quotes_merge_only_when_complete(self):
+        extra = {e["id"]: e for e in json.loads(C.EJERCITO.read_text(encoding="utf-8"))}
+        for cid in ("maria-pita", "agustina-de-aragon", "gran-capitan"):
+            self.assertEqual(BY_ID[cid][1]["quote_es"], extra[cid]["quote_es"])
+            self.assertEqual(BY_ID[cid][1]["quote_url"], extra[cid]["quote_url"])
+            self.assertIsNotNone(C.CHARACTERS[cid].cited_in, cid)
+        self.assertIsNone(C.ejercito_quote(None))
+        self.assertIsNone(C.ejercito_quote({**extra["maria-pita"], "quote_url": ""}))
+        self.assertIsNone(C.ejercito_quote({**extra["maria-pita"], "found": False}))
+
+    def test_a_character_without_a_quote_gets_none(self):
+        c = {**BY_ID["sancho-panza"][1], "quote_es": "", "quote_en": "", "quote_url": ""}
+        self.assertIsNone(C.quote_doc(c, C.CHARACTERS["sancho-panza"]))
+
+    def test_marks_round_a_whole_quote_go(self):
+        self.assertEqual(C.bare("«El día del juicio me pagaréis»."), "El día del juicio me pagaréis")
+        self.assertEqual(C.bare('"Can\'t you see?" she replied. "An egg."'), '"Can\'t you see?" she replied. "An egg."')
+        self.assertEqual(C.bare("Desnudo nací."), "Desnudo nací.")
+
+    def test_second_hand_quotes_say_where_they_were_read(self):
+        for cid in ("martin-de-azpilcueta", "fausto-elhuyar", "cerda", "torres-quevedo", "pardo-bazan", "arturo-soria",
+                    "elcano", "marques-de-salamanca"):
+            self.assertIsNotNone(C.CHARACTERS[cid].cited_in, cid)
+        self.assertIn("Alvarado (2018)", C.CHARACTERS["marques-de-salamanca"].cited_in["es"])
+
+
+class TemplateRulesTest(unittest.TestCase):
+    def test_every_template_keeps_the_rules(self):
+        problems = []
+        for cid, ts in TEMPLATES.items():
+            c = BY_ID[cid][1]
+            for t in ts:
+                problems += C.template_problems(cid, t, (c["quote_es"], c["quote_en"]) if c["quote_es"] else None)
+        self.assertEqual(problems, [])
+
+    def test_the_rules_catch_what_they_should(self):
+        q = ("Desnudo nací, desnudo me hallo: ni pierdo ni gano", "Naked I was born, naked I find myself")
+        cases = {
+            "slots differ": C.T("{lugar}: {valor}", "{lugar}", "prov.rent"),
+            "missing slots": C.T("España: {valor}", "Spain: {valor}", "prov.rent"),
+            "not allowed": C.T("{valor} en {lugar} {otro_lugar}", "{valor} in {lugar} {otro_lugar}", "prov.rent"),
+            "banned words in es": C.T("{lugar}, la peor: {valor}", "{lugar}: {valor}", "prov.rent"),
+            "banned words in en": C.T("{lugar}: {valor}", "{lugar}, the worst: {valor}", "prov.rent"),
+            "politics": C.T("{lugar}: {valor}, dice el Gobierno", "{lugar}: {valor}", "prov.rent"),
+            "quotation marks": C.T("«{lugar}»: {valor}", "{lugar}: {valor}", "prov.rent"),
+            "shares": C.T("Desnudo nací, desnudo me hallo en {lugar}: {valor}", "{lugar}: {valor}", "prov.rent"),
+            "does not allow": C.T("{lugar}: {valor}", "{lugar}: {valor}", "prov.unemployment", "max"),
+            "is denied": C.T("{valor}", "{valor}", "nat.lens.municipal_debt", "national"),
+        }
+        for want, t in cases.items():
+            got = C.template_problems("x", t, q)
+            if want == "is denied":
+                self.assertEqual(got, [], "municipal debt as Spain's figure is allowed")
+                continue
+            self.assertTrue(any(want in p for p in got), f"{want}: {got}")
+        self.assertTrue(C.denied("prov.municipal_debt", "max"))
+        self.assertTrue(C.denied("nat.lens.crime", "national"))
+        self.assertFalse(C.denied("prov.rent", "max"))
+
+    def test_direction_rule(self):
+        self.assertEqual(C.allowed_ops(C.MEASURES["prov.unemployment"]), {"min", "rank"})
+        self.assertEqual(C.allowed_ops(C.MEASURES["prov.income"]), {"max", "rank"})
+        self.assertEqual(C.allowed_ops(C.MEASURES["prov.rent"]), {"max", "min", "rank"})
+        self.assertEqual(C.allowed_ops(C.MEASURES["nat.unemployment"]), {"national"})
+
+    def test_banned_words_are_whole_words(self):
+        self.assertEqual(C.words_hit("Badajoz y Malpartida", C.BANNED_EN + C.BANNED_ES), [])
+        self.assertEqual(C.words_hit("the worst place", C.BANNED_EN), ["worst"])
+        self.assertEqual(C.words_hit("PP y PSOE", C.POLITICS), ["PSOE", "PP"])
+        self.assertEqual(C.words_hit("app y pepe", C.POLITICS), [])
+
+    def test_formats_and_ordinals(self):
+        self.assertEqual(C.fmt_value("pct1", 0.2281), tr("22,8 %", "22.8%"))
+        self.assertEqual(C.fmt_value("signed1", -0.016), tr("−1,6 %", "−1.6%"))
+        self.assertEqual(C.fmt_value("eur", 44650.2), tr("44.650 €", "€44,650"))
+        self.assertEqual(C.fmt_value("int", 2940), tr("2940", "2,940"))
+        self.assertEqual(C.fmt_value("mtons", 40642.9), tr("40,6", "40.6"))
+        self.assertEqual([C.ordinal(n, "en") for n in (1, 2, 3, 4, 11, 12, 13, 21, 22)],
+                         ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd"])
+        self.assertEqual((C.ordinal(3, "es"), C.ordinal(3, "es", "m")), ("3.ª", "3.º"))
+
+
+def fixture(**over):
+    """Five provinces (and Ceuta), Spain's figures and one source: enough to say a template."""
+    def state(i, fips, name, rent, unemp, agri=10):
+        return {"fips": fips, "abbr": name[:2].upper(), "name": name, "median_rent": rent, "unemployment": unemp,
+                "jobs": {"agriculture": agri}, "employed": 100, "land": {}, "yields": {}}
+    states = [state(0, "01", "Uno", 500, 0.10, 12), state(1, "02", "Dos", 700, 0.08, 8), state(2, "03", "Tres", 700, 0.12, 5),
+              state(3, "04", "Cuatro", 300, 0.08, 3), state(4, "05", "Cinco", None, 0.20, 2),
+              state(5, "51", "Ceuta", 900, 0.05, 1)]
+    I = SimpleNamespace(
+        states=states, state_cell={i: 100 + i for i in range(len(states))},
+        nation={"nation": {"median_rent": 620, "unemployment": 0.115, "jobs": {"agriculture": 41}, "employed": 1000,
+                           "growth_years": [2021, 2025]}, "year": 2025},
+        lens={}, sources={"serpavi": {"id": "serpavi", "vintage": tr("SERPAVI, 2024", "SERPAVI, 2024")},
+                          "ine_censo_actividad": {"id": "ine_censo_actividad", "vintage": "Censo, 1 de enero de 2024"},
+                          "ine_censo_ocupados": {"id": "ine_censo_ocupados", "vintage": "Censo, 2024"}})
+    I.vintage = lambda s: I.sources[s]["vintage"]
+    for k, v in over.items():
+        setattr(I, k, v)
+    return I
+
+
+class ResolveTest(unittest.TestCase):
+    def say(self, t, I=None):
+        return B.resolve_line(I or fixture(), "x", 1, t)
+
+    def test_max_ties_two_and_names_both(self):
+        line = self.say(C.T("En {lugar}, {valor}, según {fuente} ({año}).", "In {lugar}, {valor}, says {fuente} ({año}).",
+                            "prov.rent"))
+        self.assertEqual(line["text"], tr("En Dos y Tres, 700 €, según el SERPAVI (2024).",
+                                          "In Dos and Tres, €700, says SERPAVI (2024)."))
+        self.assertEqual(line["value"], 700)
+        self.assertEqual(line["place"], {"states": [1, 2], "cells": [], "cell": 101})
+        self.assertEqual((line["year"], line["source"], line["op"], line["level"]), (2024, "serpavi", "max", "province"))
+        self.assertIn("2024", str(fixture().vintage("serpavi")["es"]))
+
+    def test_ceuta_is_neither_named_nor_counted_and_the_line_says_so(self):
+        line = self.say(C.T("{lugar}: {valor}", "{lugar}: {valor}", "prov.rent"))  # Ceuta's 900 € is the highest
+        self.assertEqual(line["text"]["es"], "Dos y Tres: 700 €")
+        self.assertIn("Ceuta", line["caveat"]["es"])
+        line = self.say(C.T("{lugar}: {valor}", "{lugar}: {valor}", "prov.rent", "min"))
+        self.assertNotIn("Ceuta", line["caveat"]["es"], "Ceuta does not come before the lowest")
+
+    def test_min_rank_and_missing_values(self):
+        t = C.T("{lugar}: {valor}", "{lugar}: {valor}", "prov.rent", "min")
+        self.assertEqual(self.say(t)["text"]["es"], "Cuatro: 300 €")
+        line = self.say(C.T("{lugar}, {puesto} de {total}: {valor}", "{lugar}, {puesto} of {total}: {valor}",
+                            "prov.rent", "rank", 2))
+        self.assertEqual(line["text"], tr("Uno, 2.ª de 4: 500 €", "Uno, 2nd of 4: €500"),
+                         "the second figure after the tie; Cinco, without one, and Ceuta do not count")
+
+    def test_rank_of_a_bad_measure_counts_from_the_lowest(self):
+        line = self.say(C.T("{lugar}, {puesto}: {valor}", "{lugar}, {puesto}: {valor}", "prov.unemployment", "rank", 2))
+        self.assertEqual(line["text"]["es"], "Uno, 2.ª: 10,0 %")
+
+    def test_three_way_tie_is_skipped(self):
+        I = fixture()
+        for s in I.states[:3]:
+            s["median_rent"] = 800
+        with self.assertRaises(B.Skip):
+            self.say(C.T("{lugar}: {valor}", "{lugar}: {valor}", "prov.rent"), I)
+
+    def test_national_and_comparison_with_spain(self):
+        line = self.say(C.T("España: {valor}", "Spain: {valor}", "nat.rent", "national"))
+        self.assertEqual((line["text"]["en"], line["place"]), ("Spain: €620", None))
+        line = self.say(C.T("{lugar}: {valor}, España {otro_valor}", "{lugar}: {valor}, Spain {otro_valor}",
+                            "prov.jobs.agriculture", vs="national"))
+        self.assertEqual(line["values"], [0.041])
+        self.assertIn("4,1 %", line["text"]["es"])
+
+    def test_both_ends(self):
+        line = self.say(C.T("{lugar} {valor} / {otro_lugar} {otro_valor}", "{lugar} {valor} / {otro_lugar} {otro_valor}",
+                            "prov.rent", vs="min"))
+        self.assertEqual(line["text"]["es"], "Dos y Tres 700 € / Cuatro 300 €")
+        self.assertEqual(line["values"], [300])
+
+    def test_exclusions_show_their_note(self):
+        line = self.say(C.T("{lugar}: {valor}", "{lugar}: {valor}", "prov.jobs.public_admin"),
+                        fixture(states=[{**s, "jobs": {"public_admin": 30 if s["fips"] == "51" else i}}
+                                        for i, s in enumerate(fixture().states)]))
+        self.assertEqual(line["text"]["es"], "Cinco: 4,0 %", "Ceuta, the highest, is left out")
+        self.assertIn("Ceuta", line["caveat"]["es"])
+
+    def test_a_declared_note_goes_with_every_line(self):
+        I = fixture(hacienda={"budgets": {"provinces": {s["fips"]: {"spending": 100 * i * i, "residents_reporting": i}
+                                                        for i, s in enumerate(fixture().states)}}})
+        I.sources["conprel_liquidaciones"] = {"vintage": "CONPREL 2024"}
+        line = self.say(C.T("{lugar}: {valor}", "{lugar}: {valor}", "prov.spending", "min"), I)
+        self.assertIn("sin Uno, cuyos ayuntamientos no salen", line["caveat"]["es"])
+
+    def test_a_year_the_vintage_lacks_is_an_error(self):
+        I = fixture()
+        I.sources["serpavi"]["vintage"] = "SERPAVI"
+        with self.assertRaises(ValueError):
+            self.say(C.T("{lugar}: {valor} ({año})", "{lugar}: {valor} ({año})", "prov.rent"), I)
+
+    def test_interleave_turns_and_trims(self):
+        lines = B.interleave({"a": [1, 2, 3], "b": [4, 5, 6, 7], "c": [8, 9, 10]})
+        self.assertEqual(lines, [1, 4, 8, 2, 5, 9, 3, 6, 10])
+
+
+class BuiltDataTest(unittest.TestCase):
+    """Spain's consejeros_<key>.json against the data files they read."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.docs = {k: read_web(DATA, f"consejeros_{k}.json", LANGS) for k in B.KEYS}
+        cls.states, cls.cities, cls.nation = raw("states.json"), raw("cities.json"), raw("nation.json")["nation"]
+        cls.sources = {s["id"]: s for s in raw("sources.json")}
+        cls.lenses = {lens["id"]: lens for lens in raw("lenses.json")["lenses"]}
+        cls.owner = raw("world.json")["owner"]
+
+    def test_the_files_are_what_the_data_say_today(self):
+        docs, skipped = B.resolve(lambda name: read_web(DATA, name, LANGS))
+        self.assertEqual(skipped, [])
+        for key, doc in docs.items():
+            base, over = split(doc, LANGS)
+            self.assertEqual((base, over["en"]), (raw(f"consejeros_{key}.json"), raw(f"consejeros_{key}.en.json")),
+                             f"{key}: rebuild with python -m pipeline build spain_consejeros --country es")
+        self.assertEqual([lvl for lvl, _ in B.check(DATA)], ["PASS"])
+
+    def province_value(self, parts, s):
+        fam = parts[1]
+        if fam == "jobs":
+            return s["jobs"][parts[2]] / s["employed"]
+        if fam == "land":
+            return s["land"][parts[2]]
+        if fam == "energy":
+            return s["energy"]["by_type"][parts[2]]
+        if fam == "mil":
+            return raw("military.json")["states"][s["abbr"]]["installations" if parts[2] == "installations" else "area_km2"]
+        simple = {"population": "population", "growth": "growth", "income": "median_income", "rent": "median_rent",
+                  "rent_burden": "rent_burden", "unemployment": "unemployment"}
+        if fam in simple:
+            return s[simple[fam]]
+        if fam == "gdp_pc":
+            return s["gdp"] / s["population"]
+        if fam == "science":
+            return s["yields"]["science"] / s["employed"]
+        h = raw("hacienda.json")
+        if fam in ("irpf", "irpf_share"):
+            return h["irpf"]["provinces"][s["fips"]]["per_return" if fam == "irpf" else "share"]
+        if fam in ("spending", "taxes"):
+            b = h["budgets"]["provinces"][s["fips"]]
+            return b[fam] / b["residents_reporting"]
+        if fam == "suelo_urbano":
+            return raw("clasificacion_suelo.json")["provinces"][s["fips"]]["shares"]["urbano"]
+        raise AssertionError(parts)
+
+    def value_at(self, line):
+        """The figure of the line's place, recomputed from the raw files."""
+        m, place = line["measure"], line["place"]
+        parts = m.split(".")
+        nat = self.nation
+        if line["level"] == "province":  # two places that tie: the figure is one of theirs
+            vals = [self.province_value(parts, self.states[i]) for i in place["states"]]
+            return min(vals, key=lambda v: abs(v - line["value"]))
+        if line["level"] == "urban_area":
+            c = next(c for c in self.cities if c["cell"] == place["cell"])
+            fam = parts[1]
+            return {"jobs": lambda: c["jobs"][parts[2]] / c["employed"], "population": lambda: c["population"],
+                    "growth": lambda: c["growth"], "rent": lambda: c["median_rent"],
+                    "science": lambda: c["yields"]["science"] / c["employed"]}[fam]()
+        if line["level"] == "hex":
+            return self.lenses[parts[1]]["values"][place["cell"]]
+        if line["level"] == "site":
+            kind = parts[1]
+            if kind == "range":
+                return next(r["area_km2"] for r in raw("military.json")["ranges"] if place["cell"] in r["cells"])
+            if kind in ("port", "airport"):
+                items = raw("infrastructure.json")["ports" if kind == "port" else "airports"]
+                return next(x["tons" if kind == "port" else "enplanements"] for x in items if x["cell"] == place["cell"])
+            w = next(w for w in raw("wonders.json")["wonders"] if w["cell"] == place["cell"]
+                     and w["rule"] == {"park": "national_park", "university": "great_university"}[kind])
+            return w["metrics"]["visits" if kind == "park" else "students"]
+        if line["level"] == "route":
+            return max(r["tons_k"] for r in raw("trade.json")["routes"] if r["tons_k"] == line["value"])
+        # Spain
+        fam = parts[1]
+        if fam == "lens":
+            return self.lenses[parts[2]]["national"]
+        if fam == "jobs":
+            return nat["jobs"][parts[2]] / nat["employed"]
+        h, pmp, mil = raw("hacienda.json"), raw("pmp.json"), raw("military.json")
+        return {
+            "population": lambda: nat["population"], "employed": lambda: nat["employed"], "growth": lambda: nat["growth"],
+            "unemployment": lambda: nat["unemployment"], "rent": lambda: nat["median_rent"],
+            "rent_burden": lambda: nat["rent_burden"], "irpf": lambda: h["irpf"]["spain"]["per_return"],
+            "irpf_returns": lambda: h["irpf"]["spain"]["declarations"],
+            "budget_area": lambda: h["budgets"]["spain"]["areas"][parts[2]],
+            "budgets_reporting": lambda: h["budgets"]["spain"]["reporting"],
+            "pmp_over": lambda: pmp["spain"]["over_limit"],
+            "pmp_missing": lambda: pmp["spain"]["municipalities"] - pmp["spain"]["reporting"],
+            "mil": lambda: (len(mil["garrisons"]) if parts[2] == "garrisons" else mil["national"][parts[2]]
+                            if parts[2] in ("installations", "area_km2") else mil["national"]["area_km2"]
+                            if parts[2] == "area" else mil["national"]["by_component"][parts[2]]),
+            "energy": lambda: raw("resources.json")["summary"]["national"][parts[2]]["value"],
+            "plants": lambda: raw("resources.json")["summary"]["national"][parts[2]]["count"],
+            "mines": lambda: sum(1 for x in raw("resources.json")["items"] if x["type"] == parts[2]),
+            "ports": lambda: sum(p["tons"] for p in raw("infrastructure.json")["ports"]),
+            "airports": lambda: sum(a["enplanements"] for a in raw("infrastructure.json")["airports"]),
+            "trade": lambda: raw("trade.json")["national_k"]["interregional"],
+            "heavy_share": lambda: raw("traffic.json")["totals"]["heavy_veh_km"] / raw("traffic.json")["totals"]["veh_km"],
+            "park_visits": lambda: raw("wonders.json")["national"]["park_visits"],
+            "cathedrals": lambda: raw("wonders.json")["national"]["cathedrals"],
+        }[fam]()
+
+    def test_each_figure_is_its_data_files(self):
+        for key, doc in self.docs.items():
+            for line in doc["lines"]:
+                self.assertAlmostEqual(self.value_at(line), line["value"], places=9, msg=line["id"])
+
+    def test_extremes_are_extremes(self):
+        """A province's or an urban area's max or min, recomputed over the places the measure keeps."""
+        for doc in self.docs.values():
+            for line in doc["lines"]:
+                if line["op"] not in ("max", "min") or line["level"] not in ("province", "urban_area"):
+                    continue
+                m = C.MEASURES[line["measure"]]
+                fake = SimpleNamespace(states=self.states, cities=self.cities, state_cell={i: 0 for i in range(52)},
+                                       hacienda=raw("hacienda.json"), military=raw("military.json"),
+                                       clasif=raw("clasificacion_suelo.json"))
+                vals = [r.value for r in m.rows(fake) if r.value is not None
+                        and not (m.level == "province" and r.key in C.CEUTA_MELILLA)]
+                want = max(vals) if line["op"] == "max" else min(vals)
+                self.assertEqual(C.fmt_value(m.fmt, want)["es"], C.fmt_value(m.fmt, line["value"])["es"], line["id"])
+
+    def test_lines_carry_their_figure_source_and_year(self):
+        for key, doc in self.docs.items():
+            counts = {}
+            for line in doc["lines"]:
+                m = C.MEASURES[line["measure"]]
+                counts[line["character"]] = counts.get(line["character"], 0) + 1
+                shown = C.fmt_value(m.fmt, line["value"])
+                for lang in LANGS:
+                    text = line["text"][lang]
+                    self.assertIn(shown[lang], text, line["id"])
+                    self.assertNotRegex(text, r"[{}]", line["id"])
+                    self.assertEqual(C.words_hit(text, C.BANNED_ES if lang == "es" else C.BANNED_EN), [], line["id"])
+                    self.assertFalse(any(q in text for q in "«»“”\""), line["id"])
+                self.assertIn(line["source"], self.sources, line["id"])
+                for s in line.get("also_sources", []):
+                    self.assertIn(s, self.sources)
+                if str(line["year"]) in text or str(line["year"]) in line["text"]["es"]:
+                    self.assertIn(str(line["year"]), self.sources[line["source"]]["vintage"], line["id"])
+                if line["place"]:
+                    self.assertGreaterEqual(self.owner[line["place"]["cell"]], 0, line["id"])
+            self.assertTrue(all(n >= B.MIN_LINES for n in counts.values()), (key, counts))
+            self.assertEqual(set(counts), {c["id"] for c in doc["characters"]})
+
+    def test_the_speaker_changes_at_every_step(self):
+        for key, doc in self.docs.items():
+            who = [line["character"] for line in doc["lines"]]
+            self.assertTrue(all(a != b for a, b in zip(who, who[1:] + who[:1])), key)
+
+    def test_expedition_quips_have_the_deck_shape(self):
+        quips = B.expedition_quips(lambda name: read_web(DATA, name, LANGS))
+        self.assertGreater(len(quips), 50)
+        for q in quips:
+            self.assertEqual(set(q), {"id", "advisor", "text", "lens", "cells", "states", "cell", "value", "source"})
+            self.assertIn(q["advisor"], C.PANELS)
+            self.assertTrue(q["cells"] or q["states"])
+            self.assertGreaterEqual(self.owner[q["cell"]], 0)
+            self.assertTrue(q["text"]["es"] and q["text"]["en"])
+            self.assertNotIn("hacienda", q["advisor"])
+        self.assertEqual(len({q["id"] for q in quips}), len(quips))
+
+    def test_check_fails_on_a_changed_figure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for p in DATA.glob("*.json"):
+                if p.stem.split(".")[0] in [n.removesuffix(".json") for n in B.INPUTS] or p.name.startswith("consejeros_"):
+                    shutil.copy(p, tmp)
+            path = Path(tmp) / "consejeros_land.json"
+            doc = json.loads(path.read_text(encoding="utf-8"))
+            doc["lines"][0]["value"] += 1
+            path.write_text(json.dumps(doc), encoding="utf-8")
+            self.assertIn("FAIL", [lvl for lvl, _ in B.check(tmp)])
+
+
+class UsTest(unittest.TestCase):
+    def test_not_a_us_builder_and_no_us_file(self):
+        self.assertNotIn("spain_consejeros", builders_for("us"))
+        self.assertIn("spain_consejeros", builders_for("es"))
+        self.assertEqual(list((ROOT / "web" / "data").glob("consejeros_*")), [])
+        self.assertEqual(B.check(ROOT / "web" / "data"), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
