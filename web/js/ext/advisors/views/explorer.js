@@ -8,6 +8,7 @@ import { createTable } from "../core/table.js";
 import { createScatter } from "../core/scatter.js";
 import { section, segmented, selectBox, sourcesHtml, frameBtn } from "../core/view.js";
 import { rowsHighlight, extendData } from "../core/data.js";
+import { mount as mountParecidos } from "./parecidos.js";
 
 const DEFAULT_COLS = {
   states: ["population", "growth", "gdp_pc", "median_income", "unemployment"],
@@ -118,6 +119,11 @@ export async function mount(ctx) {
     onClick: (p) => L().focus(p.row),
     onBrush: (set) => { st.sel = set; applySelection(); },
   });
+  // Spain's «Parecido no es causa» (data/parecidos.json): mounted when the file loads; nothing on a map without it.
+  const parHost = document.createElement("div");
+  el.appendChild(parHost);
+  let par = null;
+  mountParecidos(ctx, parHost, { restore: () => applySelection() }).then((p) => { par = p; });
   const srcEl = document.createElement("div");
   el.appendChild(srcEl);
 
@@ -425,8 +431,10 @@ export async function mount(ctx) {
       const r = hostRowAt(h.cell);
       scatter.setHot(r ? r.key : null);
       table?.setHot(r ? r.key : null);
+      par?.onMapHover(h);
     },
     onEscape() {
+      if (par?.onEscape()) return true;
       if (st.sel) { st.sel = null; st.onlySel = false; scatter.setSelected(null); applySelection(); return true; }
       return false;
     },
