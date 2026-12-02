@@ -426,7 +426,12 @@ def great_people(world: dict, proj, grid: HexGrid, municipalities: list[dict]) -
     categories = [{"id": k.id, "name": STYLE[k.id][0], "color": STYLE[k.id][1]} for k in KINDS]
     meta = {"group": "great_people", "higher_is": "neutral", "source": "wikidata_personajes", "names_from": FILE}
     lenses = [
-        {"id": "great_people", "name": tr("Grandes personajes", "Great people"), "icon": "l-great-people", "emoji": "⭐",
+        {"id": "great_people", "name": tr("Personajes nacidos aquí", "Great people born here"), "icon": "l-great-people",
+         "emoji": "⭐",
+         "note": tr("Todos los nacidos aquí, de cualquier época. Los que vivían en un año dado, en «Personajes vivos, "
+                    "año a año».",
+                    "Everyone born here, from every period. Those alive in a given year are in “Great people alive, "
+                    "year by year”."),
          "unit": tr("personajes", "people"), "format": "int", "scale": "log",
          "ramp": ["#1c1530", "#3b2763", "#6a3d8f", "#a85a9e", "#e08a8a", "#ffd58a"], **meta,
          "description": tr("Cuántos grandes personajes nacieron en cada hexágono. ",

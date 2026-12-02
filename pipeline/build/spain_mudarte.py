@@ -58,10 +58,10 @@ GROUPS = [
 ]
 HEX = tr("Es el valor del hexágono del área, el mismo que pinta la lente del mapa, no una media de toda el área.",
          "It is the value of the area's hex, the one the map's lens paints, not a mean over the whole area.")
-URBAN = tr("Es la media de los hexágonos de la huella del área ponderada por el suelo urbanizado de cada uno (CORINE, "
-           "la lente Urbanizado), para que cuente donde vive la gente y no el monte de al lado.",
-           "It is the mean of the hexes of the area's footprint weighted by the urbanised land of each (CORINE, the "
-           "Built-up lens), so that where people live counts and not the hills next to it.")
+URBAN = tr("Es la media de los hexágonos de la huella del área ponderada por la superficie construida de cada uno "
+           "(la lente «Superficie construida (CORINE)»), para que cuente donde vive la gente y no el monte de al lado.",
+           "It is the mean of the hexes of the area's footprint weighted by the built-up land of each (the "
+           "“Built-up land (CORINE)” lens), so that where people live counts and not the hills next to it.")
 MEMBERS = tr("Media de sus municipios ponderada por sus vecinos del Padrón ({year}).",
              "Mean of its municipalities weighted by their Padrón residents ({year}).")
 

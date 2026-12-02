@@ -47,8 +47,9 @@ export function install(app) {
   const shared = (b) => ({ group: b.group, icon: b.icon, emoji: b.emoji, source: b.source, higher_is: b.higher_is,
     scale: b.scale, domain: [...b.domain], ramp: b.ramp, format: b.format });
   // No names_from: main.js loadNames would put every person's names and labels on the lens, over the year's.
-  const countLens = { ...shared(base), id: COUNT, name: t("timeline.lens.name"), unit: base.unit,
-    description: t("timeline.lens.desc"), values: empty() };
+  const countLens = { ...shared(base), id: COUNT, name: t("timeline.lens.name"), unit: t("timeline.unit"),
+    description: t("timeline.lens.desc", { base: base.name }), note: t("timeline.lens.note", { base: base.name }),
+    values: empty() };
   const kindLens = { ...shared(baseKind), id: KIND, name: t("timeline.kind.name"), unit: t("timeline.kindUnit"),
     description: t("timeline.kind.desc"), categories: baseKind.categories, hide_empty: true, values: empty() };
   app.addLens(countLens, { after: baseKind.id });

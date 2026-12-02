@@ -172,6 +172,13 @@ class CheckTest(unittest.TestCase):
             "pct lens as percent": lambda w: w["lenses.json"]["lenses"].append(
                 {**w["lenses.json"]["lenses"][0], "id": "share", "format": "pct", "scale": "linear",
                  "values": [50.0, 20.0, None, 10.0, 5.0, None]}),
+            # A legend or an advisor would print the bare id of a source the country does not have (A125, A126).
+            "lens source not in sources.json": lambda w: w["lenses.json"]["lenses"][0].__setitem__("source", "pep_population"),
+            "lens also_sources not in sources.json": lambda w: w["lenses.json"]["lenses"][0].__setitem__(
+                "also_sources", ["acs_1yr"]),
+            "field_sources id not in sources.json": lambda w: w["nation.json"].__setitem__(
+                "field_sources", {"growth": "pep_population"}),
+            "field_sources not a dict of ids": lambda w: w["nation.json"].__setitem__("field_sources", {"growth": 1}),
             "labels_from an unknown lens": lambda w: w["lenses.json"]["lenses"].append(
                 {**w["lenses.json"]["lenses"][0], "id": "named", "names": ["A"], "labels_from": "nowhere"}),
             "labels_from with fewer names": lambda w: (
@@ -255,6 +262,11 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(self.levels(self.run_check(web, interim), "FAIL"), [])
         self.assertEqual(check.cell_values(web["lenses.json"]["lenses"][-1], web["world.json"]["owner"]),
                          [0.5, 0.5, None, 0.5, 0.5, None])
+
+    def test_field_sources_of_the_country_pass(self):
+        web, interim = dataset()
+        web["nation.json"]["field_sources"] = {"growth": "acs_5yr", "y_science": "acs_5yr"}
+        self.assertEqual(self.levels(self.run_check(web, interim), "FAIL"), [])
 
     def test_communities_on_every_state_pass(self):
         web, interim = dataset()

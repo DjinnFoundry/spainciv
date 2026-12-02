@@ -225,6 +225,19 @@ class TimelineLinkTest(unittest.TestCase):
         self.assertEqual((got["next"]["year"], got["next"]["hash"]), ("200 a. C.", "#lens=great_people_year&anio=-200"))
         self.assertEqual(got["zero"]["year"], "2026")  # there is no year 0: the download year
 
+    def test_the_count_lens_says_alive_and_names_the_born_here_lens(self):
+        # Its unit and note tell it from great_people, whose title its note and description take (E360, A127).
+        got = drive("""
+            await go('');
+            const l = lensById.get('great_people_year'), base = lensById.get('great_people');
+            out({ name: l.name, unit: l.unit, note: l.note, desc: l.description, base: base.name, baseNote: base.note });
+        """)
+        self.assertEqual((got["name"], got["unit"], got["base"]),
+                         ("Personajes vivos, año a año", "personajes vivos ese año", "Personajes nacidos aquí"))
+        self.assertIn("«Personajes nacidos aquí»", got["note"])
+        self.assertIn("«Personajes nacidos aquí»", got["desc"])
+        self.assertIn("«Personajes vivos, año a año»", got["baseNote"])
+
     def test_a_link_to_the_trades_view_opens_on_it(self):
         # The link's lens is set before anio opens the panel, and the panel keeps it instead of its first lens.
         got = drive("await go('#lens=great_people_year_kind&anio=1520'); out(shown());")

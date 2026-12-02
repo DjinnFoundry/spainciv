@@ -9,6 +9,11 @@ export default {
 
   // fields
   "adv.f.population.desc": "Residents ({vintage}).",
+  "adv.f.income": "Household income",
+  "adv.ex.short.median_income": "Household income",
+  "adv.income": "Household income",
+  "adv.pros.incomeLens": "Income per person lens",
+  "adv.pros.homeLens": "Appraised home value lens",
   "adv.f.growth.desc": "Population change {years} (INE Padrón, same borders both years).",
   "adv.f.gdp.unit": "€ per year",
   "adv.f.gdp.desc": "{vintage}: GDP at current prices, counted where the work is done. INE publishes it down to the province.",

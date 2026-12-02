@@ -2,6 +2,7 @@
 export default {
   "incendios.lens": "Wildfires day by day",
   "incendios.desc": "Spain's big wildfires since 2016 as the VIIRS satellites saw them: each hex takes the day of the fire on which the satellite first saw fire in it. The panel shows each fire day by day and pass by pass.",
+  "incendios.note": "Satellite fire detections of the big wildfires, to follow one day by day; it does not add up hectares. To compare places by the area burnt, “{other}”.",
   "incendios.heading": "{name} · day of the first detection",
   "incendios.key": "Day of each detection · {name}",
   "incendios.tip": "{name}, {when}: the satellite first saw fire here on day {day} ({date}); {points} in the hex over the whole fire",
