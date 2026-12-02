@@ -57,7 +57,7 @@ export function install(app) {
     id: LENS_ID, group: anchor?.group ?? "hazards", name: t("incendios.lens"), emoji: "🛰️",
     format: "int", scale: "linear", domain: [1, 2], bounded: true, source: "nasa_firms_viirs",
     also_sources: ["effis_incendios"], touch_details: true,
-    description: t("incendios.desc"), ramp: RAMP, values: new Array(n).fill(null), null_label: t("incendios.loading"),
+    description: t("incendios.desc"), ...(anchor ? { note: t("incendios.note", { other: anchor.name }) } : {}), ramp: RAMP, values: new Array(n).fill(null), null_label: t("incendios.loading"),
   };
   app.addLens(lens, { after: anchor?.id });
   const ours = () => app.state.lens === lens;
