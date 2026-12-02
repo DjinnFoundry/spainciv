@@ -800,6 +800,8 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 .map-credits ~ #lens-area, .map-credits ~ #city-panel { bottom: 30px; }
 #minimap { display: block; cursor: pointer; border-radius: 3px; touch-action: none; }
 .minimap-toggle { display: none; }
+/* The phone's fold of the credit line (web/js/ext/credits, .map-credits.foldable below); never shown on wider screens. */
+.mc-toggle { display: none; }
 
 /* ---------- modals: civilopedia + help ---------- */
 .modal { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.55); display: grid; place-items: center; }
@@ -840,6 +842,34 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 .help-row .keys { display: flex; flex-wrap: wrap; gap: 4px; }
 .help-foot { margin: 14px 0 0; font-size: 12px; color: var(--ink-dim); }
 .help-foot a { color: var(--gold-bright); }
+.help-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } /* app/help.js addAction */
+
+/* welcome (ext/welcome): «Por dónde empezar», a card of doors over the map */
+.modal.welcome { padding: 16px; }
+.welcome-card { width: min(560px, 100%); max-height: 90vh; max-height: 90dvh; overflow-y: auto; padding: 22px 24px 18px; position: relative; }
+.welcome-card h2 { margin: 0 36px 6px 0; font: normal 22px var(--serif); letter-spacing: .1em; text-transform: uppercase; color: var(--gold-bright); }
+.wc-close { position: absolute; top: 12px; right: 12px; }
+.wc-lead { margin: 0 0 14px; font-size: 14px; line-height: 1.5; }
+.wc-doors { display: grid; gap: 8px; }
+.wc-door {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-areas: "ic title" "ic body"; column-gap: 12px; row-gap: 2px;
+  align-items: center; width: 100%; min-height: 56px; padding: 10px 12px; text-align: left; cursor: pointer;
+  background: rgba(0,0,0,.25); border: 1px solid rgba(201,164,92,.45); border-radius: 6px; color: var(--ink);
+}
+.wc-door:hover, .wc-door:focus-visible { border-color: var(--gold-bright); background: rgba(90,74,36,.35); }
+.wc-ic { grid-area: ic; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  border: 1px solid var(--gold); background: #1b2838; color: var(--gold-bright); }
+.wc-ic svg { width: 24px; height: 24px; }
+.wc-title { grid-area: title; font: normal 16px var(--serif); letter-spacing: .03em; color: var(--gold-bright); }
+.wc-body { grid-area: body; font-size: 12.5px; line-height: 1.4; color: var(--ink-dim); }
+.wc-foot { display: flex; justify-content: flex-end; margin-top: 14px; }
+@media (prefers-reduced-motion: no-preference) { .welcome-card { animation: wc-in .18s ease-out; } }
+@keyframes wc-in { from { opacity: 0; transform: translateY(6px); } }
+@media (max-width: 700px) {
+  .welcome-card { padding: 18px 16px 14px; }
+  .welcome-card h2 { font-size: 19px; }
+  .wc-door { padding: 9px 10px; }
+}
 
 #loading {
   position: fixed; inset: 0; display: grid; place-items: center; z-index: 50; background: #0c2238;
@@ -951,6 +981,39 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
   }
   body.minimap-on .minimap-toggle { bottom: auto; top: 50px; }
   body.panel-open .minimap-toggle, body.panel-open #minimap-wrap { display: none; }
+
+  /* body.phone-labels (page setting phone_labels, DECISIONS E329): every bottom-bar button is a column with its icon
+     over a label of at most two lines, and the row shares the width, so nothing scrolls sideways. The full name stays
+     in the button's text for screen readers. The selectors outrank the rules above that leave icons only. */
+  body.phone-labels .lens-dock { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; align-items: stretch; }
+  body.phone-labels .lens-quick { display: contents; } /* its buttons take their own columns of the dock's grid */
+  body.phone-labels .lens-dock .lens-btn {
+    min-width: 0; margin: 0; position: relative; flex-direction: column; justify-content: center; gap: 2px;
+    padding: 4px 1px; font-size: 10px; line-height: 1.15; white-space: normal;
+  }
+  body.phone-labels .lens-quick .lens-btn span:not(.emoji),
+  body.phone-labels .lens-quick.icons .lens-btn:not(.active) span:not(.emoji),
+  body.phone-labels .res-toggle span:not(.emoji),
+  body.phone-labels .lens-more span:not(.caret):not(.emoji) {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%;
+    text-align: center; -webkit-hyphens: auto; hyphens: auto; text-overflow: ellipsis;
+  }
+  /* A word too wide for its column ends in «…», never split without a hyphen. Chrome hyphenates English words but not
+     capitalised ones («Resources», «Population»), so English labels do not hyphenate at all and read the same. */
+  body.phone-labels .lens-dock .lens-btn span:lang(en):not(.emoji):not(.caret) { -webkit-hyphens: manual; hyphens: manual; }
+  body.phone-labels .lens-more .caret { position: absolute; top: 2px; right: 3px; font-size: 8px; }
+  body.phone-labels .map-layers-btn .ml-count {
+    position: absolute; top: 2px; left: calc(50% + 4px); min-width: 13px; height: 13px; padding: 0 2px; font-size: 9px; line-height: 13px;
+  }
+  body.phone-labels .minimap-toggle { bottom: calc(72px + env(safe-area-inset-bottom)); }
+  body.phone-labels #minimap-wrap { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  /* A folded credit strip shows the licence notices only (page setting credits_fold, E330, F137): web/js/ext/credits
+     marks it .foldable, opens it on load, folds it on the first use of the map, and adds the button. */
+  .map-credits.foldable:not(.open) .mc-more { display: none; }
+  .map-credits.foldable .mc-toggle {
+    display: inline; margin-left: 6px; padding: 0 2px; min-height: 0; background: none; border: 0; cursor: pointer;
+    font: inherit; color: var(--gold-bright); text-decoration: underline;
+  }
 
   #city-panel {
     top: auto; left: 0; right: 0; bottom: 0; width: auto; height: 55vh; height: 55dvh; z-index: 25;

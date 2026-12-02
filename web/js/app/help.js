@@ -31,7 +31,7 @@ const rows = () => [
 
 export function initHelp() {
   const modal = document.getElementById("help");
-  if (!modal) return { open() {}, close() {}, get isOpen() { return false; } };
+  if (!modal) return { open() {}, close() {}, addAction() { return null; }, get isOpen() { return false; } };
   const card = modal.querySelector(".help-card");
   let restore = null;
   card.innerHTML = `
@@ -54,10 +54,14 @@ export function initHelp() {
   modal.addEventListener("click", (e) => {
     if (e.target === modal || e.target.closest("[data-close]")) close();
   });
+  // Buttons an extension adds under the footer (addAction); none on a page without them.
+  let actions = null;
   modal.addEventListener("keydown", (e) => {
     if (e.key !== "Tab") return;
-    e.preventDefault(); // the only focusable control is the close button
-    card.querySelector("[data-close]").focus();
+    e.preventDefault(); // Tab cycles over the close button and the added buttons
+    const stops = [card.querySelector("[data-close]"), ...(actions ? actions.querySelectorAll("button") : [])];
+    const k = stops.indexOf(document.activeElement);
+    stops[(k + (e.shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
   });
 
   return {
@@ -69,6 +73,24 @@ export function initHelp() {
     },
     close,
     toggle() { modal.hidden ? this.open() : close(); },
+    /** A button under the footer: a click closes the help, then runs onClick (which may move focus on). */
+    addAction({ label, onClick }) {
+      if (!actions) {
+        actions = document.createElement("div");
+        actions.className = "help-actions";
+        card.appendChild(actions);
+      }
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn help-action";
+      b.textContent = label;
+      b.addEventListener("click", () => {
+        close();
+        onClick?.();
+      });
+      actions.appendChild(b);
+      return b;
+    },
     get isOpen() { return !modal.hidden; },
   };
 }

@@ -202,19 +202,28 @@ const saveRecent = (ids) => {
   try { localStorage.setItem(RECENT_KEY, JSON.stringify(ids)); } catch { /* private mode: fine */ }
 };
 
-/** The legend's source line of a lens: its source's title (or publisher) and vintage, else the lens file's vintage, but
- *  only for the lenses the file had when this was made. A lens built in the browser (app.addLens) never takes the
- *  file's vintage: the municipal register's date is not the date of a calendar or of the sun's equations. */
-export function lensSourceLine(lensFile, sources = []) {
+/** The sources of a lens as plain text, [{name, vintage}]: each source's title (or publisher) and vintage, else the
+ *  lens file's vintage, but only for the lenses the file had when this was made. A lens built in the browser
+ *  (app.addLens) never takes the file's vintage: the municipal register's date is not the date of a calendar or of the
+ *  sun's equations. A lens that also draws on other sources (`also_sources`, e.g. the longevity zones) names each. */
+export function lensSourceParts(lensFile, sources = []) {
   const fromFile = new Set(lensFile?.lenses || []);
   const one = (lens, id) => {
     const src = sources.find((s) => s.id === id);
     const name = src ? src.publisher && src.title.length > 44 ? src.publisher : src.title : id;
     const vintage = src?.vintage || (fromFile.has(lens) ? lensFile.vintage : "") || "";
-    return [name, vintage].filter(Boolean).map(esc).join(" · ");
+    return { name, vintage };
   };
-  // A lens that also draws on other sources (`also_sources`, e.g. the longevity zones) names each after its own.
-  return (lens) => [lens.source, ...(lens.also_sources || [])].map((id) => one(lens, id)).join(" + ");
+  return (lens) => [lens.source, ...(lens.also_sources || [])].map((id) => one(lens, id));
+}
+
+/** Source parts (lensSourceParts) as one line of plain text: "name · vintage + name · vintage". */
+export const sourceText = (parts) => parts.map((p) => [p.name, p.vintage].filter(Boolean).join(" · ")).join(" + ");
+
+/** The legend's source line of a lens, as HTML (sourceText of its lensSourceParts). */
+export function lensSourceLine(lensFile, sources = []) {
+  const parts = lensSourceParts(lensFile, sources);
+  return (lens) => esc(sourceText(parts(lens)));
 }
 
 /**
