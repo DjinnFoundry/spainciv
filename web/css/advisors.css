@@ -405,3 +405,34 @@ body.adv-tip-on #tooltip { display: none !important; }
 .adv-olist li { margin: 2px 0; }
 .adv-olist b { font-weight: 600; color: var(--ink); }
 .adv-cols-chart svg { height: 110px; }
+
+/* ---------- the advisors' voices (core/voice.js): one line with one figure, and the real quote apart ---------- */
+.adv-voice { padding: 10px 16px 12px; border-bottom: 1px solid rgba(201,164,92,.3); background: rgba(0,0,0,.14); }
+.adv-sec-body > .adv-voice { margin: 0 0 10px; border: 1px solid rgba(201,164,92,.25); border-radius: 4px; }
+.adv-voice-who { display: flex; align-items: center; gap: 9px; }
+.adv-voice-mono {
+  flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+  background: color-mix(in srgb, var(--adv) 32%, #10161e); border: 1px solid var(--adv);
+  color: var(--gold-bright); font-family: var(--serif); font-size: 12px; letter-spacing: .04em;
+}
+.adv-voice-names { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.adv-voice-names b { color: var(--gold-bright); font-family: var(--serif); font-weight: normal; font-size: 14px; }
+.adv-voice-tag { color: var(--ink-dim); font-size: 11px; overflow-wrap: anywhere; }
+.adv-voice-next { flex: none; align-self: flex-start; }
+.adv-voice-line { margin: 8px 0 4px; color: var(--ink); font-size: 13px; }
+.adv-voice-src { margin: 0; color: var(--ink-dim); font-size: 11px; }
+.adv-voice-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.adv-voice-quote { margin-top: 9px; padding-top: 7px; border-top: 1px dashed rgba(201,164,92,.3); }
+.adv-voice-quote summary { cursor: pointer; color: var(--ink-dim); font-size: 11px; letter-spacing: .04em; }
+.adv-voice-quote blockquote {
+  margin: 6px 0 4px; padding: 0 0 0 10px; border-left: 2px solid var(--adv);
+  color: var(--ink); font-family: var(--serif); font-size: 13.5px; line-height: 1.5;
+}
+.adv-voice-orig { margin: 2px 0 4px 12px; color: var(--ink-dim); font-size: 11px; font-family: var(--serif); }
+.adv-voice-orig .k { font-family: inherit; letter-spacing: .04em; }
+.adv-voice-cite { margin: 0 0 0 12px; color: var(--ink-dim); font-size: 11px; overflow-wrap: anywhere; }
+.adv-voice-cite a { color: var(--gold); }
+@media (max-width: 700px) {
+  .adv-voice { padding: 8px 12px 10px; }
+  .adv-voice-line { font-size: 12.5px; }
+}

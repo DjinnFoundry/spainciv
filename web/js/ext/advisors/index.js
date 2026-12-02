@@ -10,6 +10,7 @@ import { buildData } from "./core/data.js";
 import { createLinker, createBubbles, createMapTip } from "./core/link.js";
 import { emblem } from "./core/emblems.js";
 import { frameNation } from "./core/frame.js";
+import { hasVoice, mountVoice } from "./core/voice.js";
 import { esc, el } from "./core/util.js";
 import { icon } from "../../ui/icon.js";
 import { t } from "../../i18n.js";
@@ -168,7 +169,8 @@ export function install(app) {
       main.querySelectorAll(".adv-card").forEach((c) => c.addEventListener("click", () => switchTo(c.dataset.adv)));
       return;
     }
-    main.innerHTML = `${titleHtml(adv)}<div class="adv-body"><div class="adv-loading">${t("adv.loading", { role: esc(adv.role.toLowerCase()) })}</div></div>`;
+    // A map with the ministry's voices gets their strip under the title (core/voice.js); any other, no node at all.
+    main.innerHTML = `${titleHtml(adv)}${hasVoice(adv.id) ? `<div class="adv-voice"></div>` : ""}<div class="adv-body"><div class="adv-loading">${t("adv.loading", { role: esc(adv.role.toLowerCase()) })}</div></div>`;
     let mod;
     try {
       [mod] = await Promise.all([adv.load(), ensureData()]);
@@ -218,6 +220,7 @@ export function install(app) {
       switchTo,
       cleanup: (fn) => a.cleanup.push(fn),
     };
+    mountVoice(main.querySelector(".adv-voice"), ctx, adv.id).catch((err) => console.error("advisor voice failed", err));
     try {
       a.api = (await mod.mount(ctx)) || {};
     } catch (err) {
