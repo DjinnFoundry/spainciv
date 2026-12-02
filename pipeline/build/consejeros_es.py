@@ -120,7 +120,7 @@ CHARACTERS: dict[str, Character] = {
         "FE", tr("Logroño, 1755-1833; Seminario de Bergara; minas de Nueva España",
                  "Logroño, 1755-1833; Bergara Seminary; mines of New Spain"),
         "He isolated tungsten in Bergara in 1783 and ran the mines of New Spain.",
-        "Análisis químico del volfram, y examen de un nuevo metal, que entra en su composición",
+        "Análisis químico del volfram",
         tr("con Juan José de Elhuyar, Extractos de las Juntas Generales de la Real Sociedad Bascongada, 1783",
            "with his brother Juan José, “Extractos de las Juntas Generales de la Real Sociedad Bascongada”, 1783"),
         cited_in=tr("leída en E. J. Baran, Anales de la Academia Nacional de Ciencias Exactas, Físicas y Naturales "
@@ -213,7 +213,7 @@ CHARACTERS: dict[str, Character] = {
         "GJ", tr("Gijón, 1744 - Puerto de Vega, 1811; Informe sobre la ley agraria (1795)",
                  "Gijón, 1744 - Navia (Asturias), 1811; report on the agrarian law (1795)"),
         "He wrote the report on the agrarian law for the Madrid Economic Society.",
-        "Informe de la Sociedad Económica de esta Corte al Real y Supremo Consejo de Castilla en el expediente de Ley Agraria",
+        "Informe en el expediente de Ley Agraria",
         tr("Madrid, Sancha, 1795, § 19", "Madrid, Sancha, 1795, § 19")),
     # Ejército
     "el-cid": Character(
@@ -355,7 +355,7 @@ CHARACTERS: dict[str, Character] = {
         "JJ", tr("Novelda (Alicante), 1713-1773; el grado de meridiano en el Ecuador",
                  "Novelda (Alicante), 1713-1773; the degree of meridian at the Equator"),
         "With his fellow officer Ulloa he measured a degree of meridian at the Equator (1736-1744) to fix the figure of the Earth.",
-        "Observaciones astronómicas y phísicas hechas de orden de S. Mag. en los reynos del Perú",
+        "Observaciones astronómicas y phísicas",
         tr("Madrid, 1748, prólogo", "Madrid, 1748, preface")),
     "cabeza-de-vaca": Character(
         "CV", tr("Jerez de la Frontera, h. 1490-1559; Naufragios", "Jerez de la Frontera, c. 1490-1559; “Naufragios”"),
@@ -443,7 +443,7 @@ class Row(NamedTuple):
 
 
 LEVELS = ("spain", "province", "urban_area", "site", "hex", "route")
-FORMATS = ("int", "pct0", "pct1", "signed1", "eur", "dec1", "dec2", "mtons")
+FORMATS = ("int", "pct0", "pct1", "signed1", "eur", "dec1", "dec2", "mtons", "mt")
 SPAIN = tr("España", "Spain")
 
 
@@ -560,6 +560,8 @@ MAP_SITES = tr("centrales del mapa por encima del umbral de su tipo, no la poten
 OSM_MILITARY = tr("zonas militares de OpenStreetMap: Defensa no publica una lista de sus instalaciones",
                   "OpenStreetMap's military areas: the Ministry of Defence publishes no list of its sites")
 HEX_FINE = tr("valor del hexágono como lo pinta el mapa", "the hex's value as the map paints it")
+# infrastructure.json keeps the US file's short tons (spain_infrastructure.py); the panel shows them in tonnes.
+SHORT_TON = 0.90718474
 METRO_MIN = 250000  # urban areas compared by a share: those of 250.000 residents or more, as the advisor panels do
 
 
@@ -708,10 +710,11 @@ def _measures() -> dict[str, Measure]:
           for c in ("army", "navy", "air_force")],
         Measure("site.range", "site", "osm_militar", "int", _site_rows(lambda I: I.military["ranges"], lambda x: x["area_km2"]),
                 caveat=OSM_MILITARY, gender="m"),
-        Measure("site.port", "site", "puertos_estado", "int",
-                _site_rows(lambda I: I.infra["ports"], lambda x: x["tons"]), gender="f",
+        Measure("site.port", "site", "puertos_estado", "mt",
+                _site_rows(lambda I: I.infra["ports"], lambda x: x["tons"] * SHORT_TON), gender="f",
                 caveat=tr("toneladas de mercancías de cada Autoridad Portuaria", "tonnes of goods of each Port Authority")),
-        Measure("nat.ports", "spain", "puertos_estado", "int", _spain(lambda I: sum(p["tons"] for p in I.infra["ports"])),
+        Measure("nat.ports", "spain", "puertos_estado", "mt",
+                _spain(lambda I: sum(p["tons"] for p in I.infra["ports"]) * SHORT_TON),
                 caveat=tr("toneladas de mercancías de las 28 Autoridades Portuarias", "tonnes of goods of the 28 Port Authorities")),
         Measure("site.airport", "site", "aena_airports", "int",
                 _site_rows(lambda I: I.infra["airports"], lambda x: x["enplanements"]), gender="m",
@@ -801,6 +804,8 @@ def fmt_value(fmt: str, v: float) -> Text:
             return num(v, int(fmt[-1]), lang)
         if fmt == "mtons":  # thousands of tonnes → millions, one decimal
             return num(v / 1000, 1, lang)
+        if fmt == "mt":  # tonnes → millions, one decimal
+            return num(v / 1e6, 1, lang)
         raise ValueError(f"unknown format {fmt}")
     return tr(one("es"), one("en"))
 

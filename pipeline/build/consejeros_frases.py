@@ -158,10 +158,10 @@ TEMPLATES = {
           "{valor} of {otro_valor} town halls with payments take longer to pay their suppliers than the law allows, "
           "says {fuente} ({año}). Come back tomorrow, they will be told.", "nat.pmp_over", "national",
           vs="national"),
-        T("De {otro_valor} ayuntamientos, {valor} no enviaron a {fuente} su último periodo medio de pago ({año}). Yo, por si "
-          "acaso, vuelvo mañana.",
-          "Of {otro_valor} town halls, {valor} sent {fuente} no figure for their latest average payment period ({año}). Just in case, I "
-          "will come back tomorrow.", "nat.pmp_missing", "national", vs="national"),
+        T("De {otro_valor} ayuntamientos, {valor} no enviaron a {fuente} su último periodo medio de pago ({año}). "
+          "Yo, por si acaso, vuelvo mañana.",
+          "Of {otro_valor} town halls, {valor} sent {fuente} no figure for their latest average payment period "
+          "({año}). Just in case, I will come back tomorrow.", "nat.pmp_missing", "national", vs="national"),
         T("De {otro_valor} ayuntamientos, {valor} rindieron a {fuente} sus cuentas de {año}. Para los demás, siempre "
           "queda mañana.",
           "Of {otro_valor} town halls, {valor} filed their {año} accounts with {fuente}. For the rest, there is "
@@ -556,16 +556,18 @@ TEMPLATES = {
     ],
     # --- Comercio -------------------------------------------------------------------------------------------------
     "ramon-muntaner": [
-        T("Senyors, la Autoridad Portuaria con más mercancías es la de {lugar}: {valor} toneladas en {año}, segons {fuente}.",
-          "My lords, the port authority with the most goods is {lugar}: {valor} tonnes in {año}, according to {fuente}.",
-          "site.port"),
-        T("Todas las Autoridades Portuarias juntas movieron {valor} toneladas de mercancías en {año}, según "
+        T("Senyors, la Autoridad Portuaria con más mercancías es la de {lugar}: {valor} millones de toneladas en "
+          "{año}, segons {fuente}.",
+          "My lords, the port authority with the most goods is {lugar}: {valor} million tonnes in {año}, according "
+          "to {fuente}.", "site.port"),
+        T("Todas las Autoridades Portuarias juntas movieron {valor} millones de toneladas de mercancías en {año}, según "
           "{fuente}. Bona mar.",
-          "All the Port Authorities together handled {valor} tonnes of goods in {año}, says {fuente}. Fair seas.",
+          "All the Port Authorities together handled {valor} million tonnes of goods in {año}, says {fuente}. Fair seas.",
           "nat.ports", "national"),
-        T("La {puesto} Autoridad Portuaria por mercancías es la de {lugar}, con {valor} toneladas en {año}, segons {fuente}.",
-          "The {puesto} port authority for goods is {lugar}, with {valor} tonnes in {año}, according to {fuente}.", "site.port",
-          "rank", 2),
+        T("La {puesto} Autoridad Portuaria por mercancías es la de {lugar}, con {valor} millones de toneladas en "
+          "{año}, segons {fuente}.",
+          "The {puesto} port authority for goods is {lugar}, with {valor} million tonnes in {año}, according to "
+          "{fuente}.", "site.port", "rank", 2),
     ],
     "marques-de-salamanca": [
         T("Por carretera entre comunidades circularon {valor} millones de toneladas en {año}, según {fuente}. Yo "
@@ -582,15 +584,16 @@ TEMPLATES = {
           "route.trade", "rank", 2),
     ],
     "elcano": [
-        T("Di la vuelta al mundo en una nao; por el aeropuerto {lugar} pasaron {valor} pasajeros en {año}, según {fuente}.",
+        T("Di la vuelta al mundo en una nao; por el aeropuerto {lugar} pasaron {valor} pasajeros en {año}, según "
+          "{fuente}.",
           "I sailed round the world in one ship; {valor} passengers went through {lugar} in {año}, says {fuente}.",
           "site.airport"),
         T("Los aeropuertos de {fuente} sumaron {valor} pasajeros en {año}.",
           "The airports of {fuente} added up to {valor} passengers in {año}.", "nat.airports", "national"),
-        T("La {puesto} Autoridad Portuaria por mercancías es la de {lugar}, con {valor} toneladas en {año}, según {fuente}. Clavo no "
-          "dicen si lleva.",
-          "The {puesto} port authority for goods is {lugar}, with {valor} tonnes in {año}, says {fuente}. Whether there are "
-          "cloves in it, they do not say.", "site.port", "rank", 3),
+        T("La {puesto} Autoridad Portuaria por mercancías es la de {lugar}, con {valor} millones de toneladas en "
+          "{año}, según {fuente}. Clavo no dicen si lleva.",
+          "The {puesto} port authority for goods is {lugar}, with {valor} million tonnes in {año}, says {fuente}. "
+          "Whether there are cloves in it, they do not say.", "site.port", "rank", 3),
     ],
     "rinconete": [
         T("Yo cargaba a la espalda; hoy los vehículos pesados hacen el {valor} de los vehículos-kilómetro de las "

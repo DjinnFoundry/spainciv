@@ -347,7 +347,8 @@ class BuiltDataTest(unittest.TestCase):
                 return next(r["area_km2"] for r in raw("military.json")["ranges"] if place["cell"] in r["cells"])
             if kind in ("port", "airport"):
                 items = raw("infrastructure.json")["ports" if kind == "port" else "airports"]
-                return next(x["tons" if kind == "port" else "enplanements"] for x in items if x["cell"] == place["cell"])
+                x = next(x for x in items if x["cell"] == place["cell"])
+                return x["tons"] * 0.90718474 if kind == "port" else x["enplanements"]  # the file's short tons, in tonnes
             w = next(w for w in raw("wonders.json")["wonders"] if w["cell"] == place["cell"]
                      and w["rule"] == {"park": "national_park", "university": "great_university"}[kind])
             return w["metrics"]["visits" if kind == "park" else "students"]
@@ -375,7 +376,7 @@ class BuiltDataTest(unittest.TestCase):
             "energy": lambda: raw("resources.json")["summary"]["national"][parts[2]]["value"],
             "plants": lambda: raw("resources.json")["summary"]["national"][parts[2]]["count"],
             "mines": lambda: sum(1 for x in raw("resources.json")["items"] if x["type"] == parts[2]),
-            "ports": lambda: sum(p["tons"] for p in raw("infrastructure.json")["ports"]),
+            "ports": lambda: sum(p["tons"] for p in raw("infrastructure.json")["ports"]) * 0.90718474,
             "airports": lambda: sum(a["enplanements"] for a in raw("infrastructure.json")["airports"]),
             "trade": lambda: raw("trade.json")["national_k"]["interregional"],
             "heavy_share": lambda: raw("traffic.json")["totals"]["heavy_veh_km"] / raw("traffic.json")["totals"]["veh_km"],
