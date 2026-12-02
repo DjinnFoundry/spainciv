@@ -136,6 +136,76 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(en, ["€823/mes", "1 h 21 min", f"9.7{nb}°C", "43.0 yrs", "42.8%", f"1{nb}playa",
                               f"6,615,528{nb}habitantes", "–"])
 
+    # --- the places on the map ------------------------------------------------------------------------------------
+    def test_an_anchor_is_the_footprint_hex_nearest_the_mean(self):
+        got = model("""
+          const X = [0, 10, 20, 0, 10, 0, 10, 50, 60, 0, 10, 20, 30], Y = X.map(() => 0);
+          Y[12] = 40;
+          const grid = { cx: (i) => X[i], cy: (i) => Y[i] };
+          const d = { cities: ['a', 'b', 'c', 'e', 'f', 'x', 'g'] };
+          const cs = [{ id: 'a', cell: 0, footprint: [0, 1, 2] },     // mean on hex 1
+                      { id: 'b', cell: 4, footprint: [3, 4] },        // mean between 3 and 4: the own hex
+                      { id: 'c', cell: 7, footprint: [5, 6] },        // a tie without the own hex: the lower cell
+                      { id: 'e', cell: 8, footprint: [] },            // no footprint: the own hex
+                      { id: 'f', cell: 12, footprint: [9, 10, 11, 12] },  // 10 is g's own hex
+                      { id: 'g', cell: 10, footprint: [10] }];
+          out(M.anchors(d, cs, grid));""")
+        self.assertEqual([a and a["cell"] for a in got], [1, 4, 5, 8, 11, None, 10])
+        self.assertEqual(got[0], {"x": 10, "y": 0, "cell": 1})
+
+    def test_badge_rows_take_whole_tie_groups_up_to_fifteen(self):
+        got = model("""
+          const rk = (ranks) => ranks.map((rank, k) => ({ k, rank, tied: ranks.filter((x) => x === rank).length > 1 }));
+          const seq = (n) => Array.from({ length: n }, (_, i) => i + 1);
+          const b = (ranks, ...a) => { const r = M.badgeRows(rk(ranks), ...a); return { n: r.rows.length, cut: r.cut,
+                                        tied: r.rows.filter((x) => x.tied).length, prefix: r.rows.every((x, i) => x.k === i) }; };
+          out([b(seq(20)), b([...seq(8), 9, 9, 9, 9, 13, 14]), b(Array(47).fill(1).concat([48, 49])),
+               b([...seq(8), ...Array(8).fill(9), 17]), b(seq(6)), b([]), b([1, 1, 3, 4, 5, 5, 5, 8, 8, 8, 11], 10, 15)]);""")
+        self.assertEqual(got[0], {"n": 10, "cut": None, "tied": 0, "prefix": True})
+        self.assertEqual(got[1], {"n": 12, "cut": None, "tied": 4, "prefix": True})
+        self.assertEqual(got[2], {"n": 0, "cut": {"rank": 1, "n": 47}, "tied": 0, "prefix": True})
+        self.assertEqual(got[3], {"n": 8, "cut": {"rank": 9, "n": 8}, "tied": 0, "prefix": True})
+        self.assertEqual(got[4], {"n": 6, "cut": None, "tied": 0, "prefix": True})
+        self.assertEqual(got[5], {"n": 0, "cut": None, "tied": 0, "prefix": True})
+        self.assertEqual(got[6]["n"], 10)
+
+    def test_badge_labels(self):
+        got = model("out([M.badgeLabel({ rank: 1, tied: false }), M.badgeLabel({ rank: 3, tied: true }), M.badgeLabel({ rank: 10 })]);")
+        self.assertEqual(got, ["1", "=3", "10"])
+
+    def test_placement_keeps_pills_apart_and_moves_with_the_anchors(self):
+        got = model("""
+          const pill = (k, x, y, w = 24) => ({ k, x, y, w, h: 18 });
+          const hit = (items, placed) => items.map((it, i) => ({ x: it.x + placed[i].dx, y: it.y + placed[i].dy, w: it.w, h: it.h }));
+          const pairs = (r) => { let n = 0; for (let i = 0; i < r.length; i++) for (let j = 0; j < i; j++)
+            if (Math.abs(r[i].x - r[j].x) < (r[i].w + r[j].w) / 2 && Math.abs(r[i].y - r[j].y) < (r[i].h + r[j].h) / 2) n++; return n; };
+          const two = [pill(4, 50, 50), pill(9, 50, 50)];
+          const many = Array.from({ length: 15 }, (_, i) => pill(i, 0, 0, 18 + (i % 3) * 6));
+          const spread = many.map((p, i) => ({ ...p, x: (i % 4) * 7, y: (i >> 2) * 5 }));
+          const moved = spread.map((p) => ({ ...p, x: p.x + 1234.5, y: p.y - 321 }));
+          const pm = M.placeBadges(many);
+          out({ lone: M.placeBadges([pill(1, 10, 20)]), two: M.placeBadges(two), twoPairs: pairs(hit(two, M.placeBadges(two))),
+                manyPairs: pairs(hit(many, pm)), first: pm[0], order: pm.map((p) => p.k),
+                same: JSON.stringify(M.placeBadges(spread)) === JSON.stringify(M.placeBadges(moved)),
+                spreadPairs: pairs(hit(spread, M.placeBadges(spread))) });""")
+        self.assertEqual(got["lone"], [{"k": 1, "dx": 0, "dy": 0}])
+        self.assertEqual(got["two"][0], {"k": 4, "dx": 0, "dy": 0})
+        self.assertGreater(got["two"][1]["dx"], 0)  # to the right first: a banner hangs above its city
+        self.assertEqual(got["two"][1]["dy"], 0)
+        self.assertEqual(got["twoPairs"], 0)
+        self.assertEqual(got["manyPairs"], 0)
+        self.assertEqual(got["first"], {"k": 0, "dx": 0, "dy": 0})
+        self.assertEqual(got["order"], list(range(15)))
+        self.assertTrue(got["same"])
+        self.assertEqual(got["spreadPairs"], 0)
+
+    def test_a_hit_on_a_pill_names_its_area(self):
+        got = model("""
+          const placed = [{ k: 7, x: 100, y: 100, w: 30, h: 18 }, { k: 2, x: 120, y: 100, w: 30, h: 18 }];
+          out([M.hitBadge(placed, 90, 95), M.hitBadge(placed, 130, 100), M.hitBadge(placed, 100, 112),
+               M.hitBadge(placed, 100, 112, 6), M.hitBadge(placed, 300, 300, 6), M.hitBadge(placed, 110, 100)]);""")
+        self.assertEqual(got, [7, 2, -1, 7, -1, 7])
+
 
 MUDARTE_APP = app_script("mudarte", ["mudarte"])
 
