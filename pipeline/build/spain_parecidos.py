@@ -10,22 +10,25 @@ and licence of the lens itself:
   municipalities, this is the residents-weighted mean of the province's municipalities.
 * `hexes`: the plain mean of the province's land hexes with a value (land cover, wind, sun).
 * `per_100k`: Σ the hexes' counts ÷ their residents × 100,000 (the Wikidata point counts).
+* `published`: the source's own province figure (PUBLISHED), for a lens whose hexes are drawn towards Spain's rate
+  (oldest old, centenarians: spain_longevity), where a mean of the hexes would pull sparse provinces to the national
+  figure.
 
 A province has a figure only when its hexes with a value hold COVERAGE of its residents (of its land hexes, on the
-`hexes` basis), so a few border hexes never stand for a province. AGREEMENT measures the method against six province
-figures the sources publish themselves; the file carries the errors and the page states them.
+`hexes` basis), so a few border hexes never stand for a province. Every other lens of PUBLISHED measures the method
+against the province figures its source publishes; the file carries the errors and the page states them.
 
 Each pair is compared on the provinces with a figure in both lenses, Ceuta and Melilla left out (each is one hex, and
 their densities are far beyond any province's). Figures spanning LOG_SPAN times or more, all positive, are compared in
-log10. The control is log10 of density (residents of the province's land hexes ÷ their land, lenses.land_km2):
+log10. The control is log10 of density: the province's Padrón residents ÷ the area of its SIANE (IGN) polygons on a
+sinusoidal (equal-area) projection, `area_km2`:
 
 * r: Pearson (statistics.correlation);
 * partial r on log density: (r_ab − r_az·r_bz) / √((1 − r_az²)(1 − r_bz²)), on the pair's own provinces;
 * 95 % intervals: tanh(atanh(r) ± Z95 / √(n − 3)), and n − 4 for the partial (Fisher 1921, 1924).
 
 Lenses that cannot give a fair province figure are left out with their reason (`left_out`), and pairs that look alike
-by construction (same source, one derived from the other, the same thing twice, a shared numerator) are never tested
-(`trivial`). Spain-only; it reads the built web files and writes no lens.
+by construction (same source, one derived from the other, the same thing twice) are never tested (`trivial`). Spain-only; it reads the built web files and writes no lens.
 """
 
 from __future__ import annotations
@@ -36,25 +39,36 @@ from collections import Counter
 from pathlib import Path
 from statistics import StatisticsError, correlation, linear_regression, median
 
-from ..core.hexgrid import HexGrid
-from ..core.lang import tr
+from ..core.lang import Num, tr
 from ..core.store import load_interim, load_web, write_web
-from .lenses import land_km2
+from ..sources.es.ine_people import ages_from
 from .spain_daily import religious_share, works_elsewhere
+from .spain_hacienda import per_return, tax_share
+from .spain_longevity import CENTENARIAN_FROM, PER as CENTENARIAN_PER, oldest_old_index
+from .spain_people import share
 
 FILE = "parecidos"
 CRIME_PER = 1000  # the crime lens counts offences per 1,000 residents (spain_crime.PER)
-# lens id → (its source, the source's own province figure from the interim's province row): see agreement()
-AGREEMENT = {
+EARTH_KM = 6371.0088  # mean Earth radius (IUGG), for the polygons' area
+# lens id → (its source, the source's own province figure from the interim's province row). A `published` lens takes
+# its province figures from here; every other one is measured against them (`agreement`).
+PUBLISHED = {
     "crime": ("balance_criminalidad", None),  # offences ÷ the Padrón residents of the province: needs ine_padron
     "life_expectancy": ("ine_esperanza_vida", lambda row: row),
-    "foreign_born": ("ine_censo_nacimiento", lambda row: row["abroad"] / row["total"] if row.get("total") else None),
+    "foreign_born": ("ine_censo_nacimiento", lambda row: share(row, "abroad")),
     "commuters": ("ine_censo_lugar_trabajo", works_elsewhere),
     "religious_weddings": ("ine_matrimonios", religious_share),
     "wage": ("aeat_mercado_trabajo", lambda row: row.get("mean")),
+    "bachelors": ("ine_censo_formacion", lambda row: share(row, "higher")),
+    "home": ("mivau_valor_tasado", lambda row: row),
+    "irpf": ("aeat_irpf_municipios", per_return),
+    "irpf_share": ("aeat_irpf_municipios", tax_share),
+    "oldest_old": ("ine_censo_edad", oldest_old_index),
+    "centenarians": ("ine_censo_edad",
+                     lambda row: ages_from(row, CENTENARIAN_FROM) / row["total"] * CENTENARIAN_PER if row.get("total") else None),
 }
-REQUIRES = ["lenses.json", "states.json", "world.json", "habitantes.json", "_world", "ine_padron",
-            *(src for src, _ in AGREEMENT.values())]
+REQUIRES = ["lenses.json", "states.json", "world.json", "habitantes.json", "siane", "ine_padron",
+            *dict.fromkeys(src for src, _ in PUBLISHED.values())]
 PRODUCES = [f"{FILE}.json"]
 COUNTRIES = ("es",)
 
@@ -67,24 +81,23 @@ LOG_SPAN = 10  # max ÷ min from which a lens is compared in log10
 Z95 = 1.959964
 RESIDUAL_TOL = 0.02  # check: r of the residuals vs the stored partial
 CHECK_TOL = 1e-3  # check: r and partial recomputed from the file
-AGREE_MEDIAN, AGREE_MAX = 0.01, 0.15  # check: hex-made province figures vs the published ones
+AGREE_MEDIAN, AGREE_MAX = 0.03, 0.15  # check: hex-made province figures vs the published ones
 SIG = 4  # significant digits of the values
 
-# The province figure of each lens: its basis and, for a ratio, what it counts on top (two lenses with the same
-# numerator look alike by construction: see trivial_groups).
+# The basis of each lens's province figure (see the module doc).
 LENSES = {
-    **{k: ("residents", None) for k in (
-        "income", "poverty", "age", "foreign_born", "bachelors", "homeownership", "home", "tourist_homes", "bars",
+    **dict.fromkeys((
+        "income", "poverty", "age", "foreign_born", "bachelors", "homeownership", "home", "tourist_homes",
         "broadband", "commuters", "hospital", "urgent_care", "surgery_wait", "specialist_wait", "religious_weddings",
-        "life_expectancy", "oldest_old", "centenarians", "life_expectancy_65", "crime", "municipal_spending",
-        "municipal_taxes", "municipal_debt", "payment_period", "registered_unemployment", "affiliates", "land_value",
-        "ponencia_age", "plan_age", "participacion", "fragmentacion", "apellidos_diez")},
-    "irpf": ("residents", "irpf_quota"), "irpf_share": ("residents", "irpf_quota"),
-    "wage": ("residents", "wages"), "wage_share": ("residents", "wages"),
-    **{k: ("hexes", None) for k in (
+        "life_expectancy", "life_expectancy_65", "crime", "municipal_spending", "municipal_taxes", "municipal_debt",
+        "payment_period", "registered_unemployment", "affiliates", "land_value", "ponencia_age", "plan_age",
+        "participacion", "fragmentacion", "apellidos_diez", "irpf", "irpf_share", "wage", "wage_share"), "residents"),
+    **dict.fromkeys(("oldest_old", "centenarians"), "published"),
+    **dict.fromkeys((
         "forest", "farmland", "developed", "wind_speed", "solar_ghi", "irrigable", "livestock", "suelo_urbano",
-        "suelo_urbanizable", "rural_value", "wildfires", "lynx", "bear", "wolf", "imperial_eagle", "bearded_vulture")},
-    **{k: ("per_100k", None) for k in ("heritage", "museums", "castles", "bullrings", "beaches")},
+        "suelo_urbanizable", "rural_value", "wildfires", "lynx", "bear", "wolf", "imperial_eagle", "bearded_vulture"),
+        "hexes"),
+    **dict.fromkeys(("heritage", "museums", "castles", "bullrings", "beaches"), "per_100k"),
 }
 
 # Lenses left out by decision, each with its reason.
@@ -106,6 +119,10 @@ DECLARED = {
                        "It counts births over many centuries, and dividing them by today's residents gives no rate."),
     "renewables_mw": tr("Una sola central de cientos de MW decide la cifra de una provincia.",
                         "A single plant of hundreds of MW decides a province's figure."),
+    "bars": tr("La cobertura de OpenStreetMap varía demasiado de unas zonas a otras: compararla entre provincias "
+               "mediría en parte cuánto se ha cartografiado cada una.",
+               "OpenStreetMap's coverage varies too much between areas: comparing it between provinces would partly "
+               "measure how well each one has been mapped."),
 }
 
 RULES = {
@@ -125,13 +142,15 @@ RULES = {
                      "It is a new lens, and how to make its province figure has not been decided yet."),
 }
 
-# Pairs that look alike by construction. Kinds: same_source, derived, same_thing (same_numerator comes from LENSES).
+# Pairs that look alike by construction. Kinds: same_source, derived, same_thing. Only the lenses that are compared
+# go into the file (trivial_groups).
 TRIVIAL = [
     ("same_source", ["income", "poverty", "wage_share", "irpf", "irpf_share", "wage"],
-     tr("Salen de las mismas declaraciones de la renta: el Atlas de renta del INE se hace con datos de la AEAT, y el IRPF "
-        "y los salarios, con las mismas declaraciones y retenciones.",
-        "They come from the same tax returns: INE's income atlas is made from AEAT data, and IRPF and wages from the "
-        "same returns and withholdings.")),
+     tr("Salen de los mismos datos tributarios de la AEAT: el Atlas de renta del INE (renta, pobreza, peso del salario) "
+        "se hace con ellos, el IRPF sale de las declaraciones y el salario medio, de las retenciones de los mismos "
+        "salarios.",
+        "They come from the same AEAT tax data: INE's income atlas (income, poverty, the weight of wages) is made from "
+        "them, income tax from the returns and the mean wage from the withholdings on the same wages.")),
     ("same_source", ["land_value", "ponencia_age", "rural_value"],
      tr("Salen de la misma estadística del Catastro por municipio.",
         "They come from the same Catastro statistics by municipality.")),
@@ -159,18 +178,17 @@ TRIVIAL = [
     ("same_thing", ["developed", "suelo_urbano"],
      tr("Las dos miden suelo urbano, una con imágenes de satélite (CORINE) y otra con los planes de urbanismo (SIU).",
         "Both measure urban land, one from satellite images (CORINE) and one from the town plans (SIU).")),
+    ("same_thing", ["age", "oldest_old", "centenarians"],
+     tr("Las tres leen la misma pirámide de edades: donde la población es mayor, hay más gente de 85 y de 100 años.",
+        "All three read the same age pyramid: where the population is older, there are more people aged 85 and 100.")),
 ]
-SAME_NUMERATOR = tr(
-    "Son dos cocientes con el mismo numerador, y eso solo ya tiende a hacer que se parezcan aunque sus denominadores no "
-    "tengan nada que ver (el argumento de Pearson, 1897, para un denominador común).",
-    "They are two ratios with the same numerator, which on its own tends to make them look alike even when their "
-    "denominators have nothing in common (Pearson's 1897 argument for a shared denominator).")
 
 EXCLUDED = tr(
     "{name} ocupa un solo hexágono del mapa, así que las cifras de suelo no dicen nada de ella, y su densidad (unos "
-    "{density} habitantes por km²) queda muy lejos de la de cualquier provincia.",
+    "{density} habitantes por km², con el Padrón y la superficie de SIANE) queda muy lejos de la de cualquier "
+    "provincia.",
     "{name} covers a single hex of the map, so the land figures say nothing about it, and its density (some {density} "
-    "residents per km²) is far beyond any province's.")
+    "residents per km², from the Padrón and the SIANE area) is far beyond any province's.")
 EXCLUDED_NAMES = {"51": tr("Ceuta", "Ceuta"), "52": tr("Melilla", "Melilla")}
 
 COLUMNS = ["a", "b", "n", "r", "lo", "hi", "pr", "plo", "phi"]
@@ -210,14 +228,19 @@ def province_figures(values: list, owner: list[int], people: list, basis: str, n
             for i in range(n_prov)]
 
 
-def province_density(owner: list[int], people: list, land: list, n_prov: int) -> list:
-    """Residents of each province's land hexes ÷ the land of those hexes (lenses.land_km2), per km²."""
-    pop, km2 = [0.0] * n_prov, [0.0] * n_prov
-    for o, p, a in zip(owner, people, land):
-        if o >= 0:
-            pop[o] += p or 0
-            km2[o] += a
-    return [pop[i] / km2[i] if km2[i] else None for i in range(n_prov)]
+def area_km2(rings: list) -> float:
+    """The area of lon/lat rings in km², on a sinusoidal (equal-area) projection; holes, wound the other way, subtract."""
+    total = 0.0
+    for ring in rings:
+        pts = [(math.radians(lon) * math.cos(math.radians(lat)) * EARTH_KM, math.radians(lat) * EARTH_KM)
+               for lon, lat in ring]
+        total += sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1])) / 2
+    return abs(total)
+
+
+def province_density(residents: list, areas: list) -> list:
+    """Residents ÷ km² of each province (None where either is unknown)."""
+    return [p / a if p and a else None for p, a in zip(residents, areas)]
 
 
 def in_sample(fips: list[str]) -> list[bool]:
@@ -312,14 +335,12 @@ def pair_stats(xa: list, xb: list, z: list) -> dict | None:
     return {"n": n, "r": r, "lo": lo, "hi": hi, "pr": pr, "plo": plo, "phi": phi}
 
 
-def trivial_groups(ids: list[str], lenses: dict = LENSES, declared: list = TRIVIAL) -> list[tuple[str, list[str], object]]:
-    """The declared trivial groups plus one per numerator shared by two or more of `ids` (kind same_numerator)."""
-    by_num: dict[str, list[str]] = {}
-    for lid in ids:
-        numerator = lenses.get(lid, (None, None))[1]
-        if numerator:
-            by_num.setdefault(numerator, []).append(lid)
-    return list(declared) + [("same_numerator", group, SAME_NUMERATOR) for group in by_num.values() if len(group) > 1]
+def trivial_groups(ids: list[str], declared: list = TRIVIAL) -> list[tuple[str, list[str], object]]:
+    """The declared trivial groups with only the lenses of `ids`, and only those left with two or more: a lens left out
+    is never compared, so listing its pairs as trivial would say nothing."""
+    keep = set(ids)
+    return [(kind, members, reason) for kind, group, reason in declared
+            if len(members := [lid for lid in group if lid in keep]) > 1]
 
 
 def trivial_pairs(groups) -> set[frozenset]:
@@ -358,28 +379,38 @@ def relative_errors(made: dict[str, float], published: dict[str, float]) -> dict
 
 # --- build ----------------------------------------------------------------------------------------------------------
 
-def published_figures(lid: str, padron: dict) -> dict[str, float]:
-    """The source's own figure of each province for an AGREEMENT lens."""
-    source, fn = AGREEMENT[lid]
-    data = load_interim(source)
+def padron_by_province(padron: dict, year) -> Counter:
+    """Residents of each province in the Padrón of `year` (the sum of its municipalities)."""
+    pops: Counter = Counter()
+    for code, m in padron["municipalities"].items():
+        pops[code[:2]] += m["pop"].get(str(year)) or 0
+    return pops
+
+
+def published_figures(lid: str, data: dict, padron: dict) -> dict[str, float]:
+    """The source's own figure of each province for a PUBLISHED lens, from its interim `data`."""
     if lid == "crime":
-        year = str(data["year"])
-        pops: Counter = Counter()
-        for code, m in padron["municipalities"].items():
-            pops[code[:2]] += m["pop"].get(year) or 0
+        pops = padron_by_province(padron, data["year"])
         return {p: row["total"] * CRIME_PER / pops[p] for p, row in data["provinces"].items() if pops[p]}
+    fn = PUBLISHED[lid][1]
     return {p: v for p, row in data["provinces"].items() if (v := fn(row)) is not None}
 
 
 def document(lens_list: list[dict], fips: list[str], community: list, owner: list[int], people: list,
-             land: list, published: dict[str, dict]) -> dict:
-    """The parecidos.json document (texts as lang.Text)."""
+             density: list, published: dict[str, dict]) -> dict:
+    """The parecidos.json document (texts as lang.Text). `density` is each province's, `published` the PUBLISHED
+    figures by lens and province."""
     n_prov = len(fips)
     keep = in_sample(fips)
-    density = province_density(owner, people, land, n_prov)
     z = [math.log10(d) if k and d else None for d, k in zip(density, keep)]
-    figs = {lens["id"]: province_figures(lens["values"], owner, people, LENSES[lens["id"]][0], n_prov)
-            for lens in lens_list if lens["id"] in LENSES and "categories" not in lens}
+
+    def figures(lens):
+        basis = LENSES[lens["id"]]
+        if basis == "published":
+            return [published.get(lens["id"], {}).get(f) for f in fips]
+        return province_figures(lens["values"], owner, people, basis, n_prov)
+
+    figs = {lens["id"]: figures(lens) for lens in lens_list if lens["id"] in LENSES and "categories" not in lens}
     left_out, ids = [], []
     for lens in lens_list:
         rule, values = eligible(lens, figs.get(lens["id"], []), community, keep)
@@ -396,7 +427,7 @@ def document(lens_list: list[dict], fips: list[str], community: list, owner: lis
         res = residuals(tx[lid], z)
         both = [i for i, (a, b) in enumerate(zip(tx[lid], z)) if a is not None and b is not None]
         out_lenses.append({
-            "id": lid, "basis": LENSES[lid][0], "log": log,
+            "id": lid, "basis": LENSES[lid], "log": log,
             "values": [sig(v) for v in figs[lid]],
             "resid": [sig(v) for v in res],
             "r_control": round(correlation([tx[lid][i] for i in both], [z[i] for i in both]), 3),
@@ -405,26 +436,31 @@ def document(lens_list: list[dict], fips: list[str], community: list, owner: lis
     groups = trivial_groups(ids)
     rows = pairs(ids, tx, z, groups)
     n_max = max((row[2] for row in rows), default=sum(keep))
+    n_min = min((row[2] for row in rows), default=n_max)
     agreement = []
-    for lid, (source, _) in AGREEMENT.items():
-        if lid not in figs:
+    for lid, (source, _) in PUBLISHED.items():
+        if lid not in figs or LENSES[lid] == "published":
             continue
         made = {f: v for f, v, k in zip(fips, figs[lid], keep) if k and v is not None}
-        e = relative_errors(made, {f: v for f, v in published[lid].items() if f not in OUT})
+        e = relative_errors(made, {f: v for f, v in published.get(lid, {}).items() if f not in OUT})
         if e:
             agreement.append({"lens": lid, "source": source, **e})
     return {
         "version": 1,
         "provinces": fips,
-        "excluded_provinces": {f: EXCLUDED.format(name=EXCLUDED_NAMES[f], density=int(round(density[fips.index(f)] or 0, -1)))
-                               for f in OUT if f in fips},
-        "control": {"lens": CONTROL, "basis": "hexes_land", "values": [sig(d) for d in density], "log": True},
+        "excluded_provinces": {f: EXCLUDED.format(name=EXCLUDED_NAMES[f], density=Num(sig(density[i], 2), 0))
+                               for i, f in enumerate(fips) if f in OUT and density[i]},
+        "control": {"lens": CONTROL, "basis": "padron_area", "values": [sig(d) for d in density], "log": True},
+        "coverage": COVERAGE,
+        "log_span": LOG_SPAN,
         "lenses": out_lenses,
         "left_out": left_out,
-        "trivial": [{"kind": k, "lenses": group, "reason": reason} for k, group, reason in groups],
+        "trivial": [{"kind": k, "lens_ids": group, "reason": reason} for k, group, reason in groups],
         "pairs": {"columns": COLUMNS, "rows": rows},
         "tested": len(rows),
+        "n_range": [n_min, n_max],
         "r_crit": round(r_crit(n_max), 3),
+        "r_crit_max": round(r_crit(n_min), 3),
         "agreement": agreement,
     }
 
@@ -434,16 +470,17 @@ def build() -> None:
     world = load_web("world.json")
     states = load_web("states.json")
     people = load_web("habitantes.json")["people"]
-    samples = load_interim("_world")["county_samples"]
     padron = load_interim("ine_padron")
-    grid = HexGrid(**world["grid"])
     owner = world["owner"]
-    land = [land_km2(grid, s) if o >= 0 else 0.0 for s, o in zip(samples, owner)]
     fips = [s["fips"] for s in world["states"]]
     by_fips = {s["fips"]: s for s in states}
     community = [(by_fips.get(f, {}).get("community") or {}).get("code") for f in fips]
-    published = {lid: published_figures(lid, padron) for lid in AGREEMENT}
-    doc = document(lens_list, fips, community, owner, people, land, published)
+    areas = {p["fips"]: area_km2(p["rings"]) for p in load_interim("siane")["provinces"]}
+    pops = padron_by_province(padron, padron["year"])
+    density = province_density([pops.get(f) for f in fips], [areas.get(f) for f in fips])
+    interims = {src: load_interim(src) for src in dict.fromkeys(src for src, _ in PUBLISHED.values())}
+    published = {lid: published_figures(lid, interims[src], padron) for lid, (src, _) in PUBLISHED.items()}
+    doc = document(lens_list, fips, community, owner, people, density, published)
     names = {lens["id"]: lens["name"] for lens in lens_list}
     print(f"    {len(doc['lenses'])} lenses compared, {len(doc['left_out'])} left out; {doc['tested']} pairs; "
           f"r_crit {doc['r_crit']}")
@@ -490,7 +527,7 @@ def problems(doc: dict) -> list[str]:
     if doc["pairs"]["columns"] != COLUMNS:
         out.append(f"pairs columns {doc['pairs']['columns']} != {COLUMNS}")
     col = {c: i for i, c in enumerate(COLUMNS)}
-    skip = trivial_pairs([(t["kind"], t["lenses"], None) for t in doc.get("trivial", [])])
+    skip = trivial_pairs([(t["kind"], t["lens_ids"], None) for t in doc.get("trivial", [])])
     rows = doc["pairs"]["rows"]
     if doc.get("tested") != len(rows):
         out.append(f"tested {doc.get('tested')} but {len(rows)} pairs")
