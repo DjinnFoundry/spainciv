@@ -1,0 +1,160 @@
+// The advisors' voices (DECISIONS A121, A122, E346, E347): a strip under an advisor's title (and at the top of the
+// Economy panel's «Hacienda» section) where a literary or historical character says one line with one real figure,
+// and, when the character has one, its real quote apart, with work, translator and link.
+//
+//   data/consejeros_<key>.json (pipeline/build/spain_consejeros.py): the ministry's characters and its lines, in turns
+//   (the speaker changes at every step). A map whose page does not list the file (the US) gets nothing, not a request.
+//
+// The starting line is hash01(dayNumber(), salt(key)): the same all day, a different one per ministry; nothing is
+// random. «Otra voz» goes to the next line. Who speaks and the line, which names its source and year, are always shown;
+// the source's full title, the line's notes, the map button, why the character speaks here and the real quote fold
+// under «Fuente y contexto», closed at first so the panel's own figures stay in view, and a viewer who opens it keeps
+// it open in this browser.
+import { esc } from "./util.js";
+import { lensButton } from "./view.js";
+import { t } from "../../../i18n.js";
+import { country } from "../../../app/country.js";
+import { hash01 } from "../../../hex.js";
+import { dayNumber } from "../../../day.js";
+
+export const fileOf = (key) => `consejeros_${key}`;
+/** Whether this map has the ministry's voices (the page lists its data files: pipeline/site.py). */
+export const hasVoice = (key) => !!country().data?.includes(fileOf(key));
+
+/** A small number for a ministry key (FNV-1a), so each ministry starts the day on its own line. */
+export function salt(key) {
+  let h = 0x811c9dc5;
+  for (const ch of key) h = Math.imul(h ^ ch.codePointAt(0), 0x01000193) >>> 0;
+  return h % 100003;
+}
+/** The day's first line of a ministry with n lines. */
+export const startIndex = (day, key, n) => (n > 0 ? Math.floor(hash01(day, salt(key)) * n) % n : 0);
+/** The line after i (the lines are in turns, so the character changes). */
+export const next = (i, n) => (n > 0 ? (i + 1) % n : 0);
+
+const OPEN_KEY = "spainciv.advisors.voiceOpen";
+/** Whether the strip's details start open: the viewer's last choice, else closed. */
+export function startsOpen() {
+  try {
+    return localStorage.getItem(OPEN_KEY) === "1";
+  } catch {
+    return false; // storage blocked: closed
+  }
+}
+function keepOpen(open) {
+  try { localStorage.setItem(OPEN_KEY, open ? "1" : "0"); } catch { /* storage blocked: not kept */ }
+}
+
+/** A source's vintage as a reader reads it: an ISO date (2026-11-26) in the page's language (26 nov 2026). */
+export function vintageText(vintage, locale) {
+  return String(vintage).replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (_, y, m, d) =>
+    new Date(Date.UTC(+y, +m - 1, +d)).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }));
+}
+
+const MARKS = { es: ["«", "»"], en: ["“", "”"] };
+// A quote that opens with a line of dialogue keeps its own marks (or dashes) and gets no outer ones.
+const DIALOGUE = /^["«“\-—]/;
+
+/** What the strip shows for a line, as plain strings: the character, the line and its data label, and the quote (or
+ *  null). `source` is the line's entry of sources.json (title, publisher, vintage). */
+export function parts(line, character, lang, source = null) {
+  const q = character.quote;
+  const quote = q ? (() => {
+    const translated = lang !== q.original_lang;
+    const [open, close] = DIALOGUE.test(q.text) ? ["", ""] : MARKS[lang] || MARKS.en;
+    return {
+      text: q.text, open, close, url: q.url, work: q.work, locator: q.locator || "",
+      credit: !translated ? null : lang === "en" && q.translator
+        ? t("adv.voice.translatedBy", { name: q.translator.name, year: q.translator.year }) : t("adv.voice.ownTranslation"),
+      original: translated ? q.original : null, originalLang: translated ? q.original_lang : null,
+      citedIn: q.cited_in || null,
+    };
+  })() : null;
+  return {
+    id: line.id, name: character.name, initials: character.initials, fit: character.fit,
+    tag: `${t(character.kind === "literario" ? "adv.voice.literary" : "adv.voice.historical")} · ${character.tagline}`,
+    text: line.text,
+    data: source?.vintage || source?.title
+      ? t("adv.voice.data", { vintage: vintageText(source.vintage || source.title, country().locale) }) : t("adv.voice.dataBare"),
+    caveat: line.caveat || null, lens: line.lens || null, place: line.place || null, quote,
+  };
+}
+
+function quoteHtml(q, lang) {
+  if (!q) return "";
+  const orig = q.original ? `<p class="adv-voice-orig" lang="${esc(q.originalLang)}"><span class="k">${esc(t("adv.voice.original"))}</span> ${esc(q.original)}</p>` : "";
+  const cite = [q.locator && esc(q.locator), q.credit && esc(q.credit),
+    q.citedIn && esc(q.citedIn),
+    `<a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(t("adv.voice.link"))}</a>`].filter(Boolean).join(" · ");
+  return `<div class="adv-voice-quote">
+    <p class="adv-voice-k">${esc(t("adv.voice.quoteOf", { work: q.work }))}</p>
+    <blockquote cite="${esc(q.url)}" lang="${esc(lang)}">${esc(q.open)}${esc(q.text)}${esc(q.close)}</blockquote>
+    ${orig}<p class="adv-voice-cite">${cite}</p>
+  </div>`;
+}
+
+/** Fill `host`, an empty element, with the ministry's voice strip; the strip's class and look come only with its
+ *  content. On a map without the file, or when it does not load or has no lines, the host is removed and this returns
+ *  null: nothing shows while the file loads, and nothing stays if it fails. */
+export async function mountVoice(host, ctx, key) {
+  if (!host) return null;
+  const drop = () => { host.remove?.(); return null; };
+  if (!hasVoice(key)) return drop();
+  const { app } = ctx;
+  const doc = await app.loadData(fileOf(key)).catch(() => null);
+  if (!host.isConnected) return null;
+  if (!doc?.lines?.length) return drop();
+  const lang = country().lang;
+  const chars = new Map(doc.characters.map((c) => [c.id, c]));
+  const n = doc.lines.length;
+  const hover = matchMedia("(hover: hover)").matches;
+  let open = startsOpen();
+  let i = startIndex(dayNumber(), key, n);
+  host.classList.add("adv-voice");
+  host.setAttribute("role", "region");
+  host.setAttribute("aria-label", t("adv.voice.label"));
+  host.style.setProperty("--adv", ctx.advisor?.color || "#c9a45c");
+
+  const render = () => {
+    const line = doc.lines[i];
+    const p = parts(line, chars.get(line.character), lang, ctx.data?.source?.(line.source));
+    host.innerHTML = `<div class="adv-voice-who">
+        <span class="adv-voice-mono" aria-hidden="true">${esc(p.initials)}</span>
+        <span class="adv-voice-names"><b${hover ? ` title="${esc(p.fit)}"` : ""}>${esc(p.name)}</b><span class="adv-voice-tag">${esc(p.tag)}</span></span>
+        <button type="button" class="adv-mini adv-voice-next">${esc(t("adv.voice.another"))}</button>
+      </div>
+      <p class="adv-voice-line" aria-live="polite">${esc(p.text)}</p>
+      <details class="adv-voice-more"${open ? " open" : ""}>
+        <summary>${esc(t("adv.voice.more"))}</summary>
+        <p class="adv-voice-src">${esc(p.data)}${p.caveat ? ` · ${esc(p.caveat)}` : ""}</p>
+        <div class="adv-voice-acts"></div>
+        <p class="adv-voice-fit"><span class="adv-voice-k">${esc(t("adv.voice.why"))}</span> ${esc(p.fit)}</p>
+        ${quoteHtml(p.quote, lang)}
+      </details>`;
+    const more = host.querySelector(".adv-voice-more");
+    // The parser's own open attribute fires a toggle too: only the viewer's change is kept.
+    more.addEventListener("toggle", () => { if (more.open !== open) { open = more.open; keepOpen(open); } });
+    const acts = host.querySelector(".adv-voice-acts");
+    const lb = p.lens && lensButton(app, p.lens);
+    if (lb) acts.appendChild(lb);
+    if (p.place) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "adv-mini adv-voice-map";
+      b.textContent = t("adv.voice.onMap");
+      b.addEventListener("click", () => {
+        ctx.link.base({ cells: new Set(p.place.cells || []), states: new Set(p.place.states || []), dimOthers: true });
+        ctx.link.frame();
+      });
+      acts.appendChild(b);
+    }
+    if (!acts.children.length) acts.remove();
+    host.querySelector(".adv-voice-next").addEventListener("click", () => {
+      i = next(i, n);
+      render();
+      host.querySelector(".adv-voice-next")?.focus();
+    });
+  };
+  render();
+  return { get index() { return i; } };
+}

@@ -40,6 +40,12 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   del mapa (sobreenvejecimiento y centenarios, con las del censo) y se miden contra las tablas provinciales de diez
   fuentes: medianas del 0,1 % al 2,8 % y un 11,4 % en el peor caso; la nota enseña cada fila y dice qué lentes y qué
   pares se quedan fuera y por qué. Hoy, 1.047 pares entre 45 y 50 provincias (A114, A115, E333-E338, F145, F138).
+- **Consejeros con voz.** Cada consejero, y la sección Hacienda de Economía, abre con un personaje literario o
+  histórico (49 en 11 consejerías: Sancho Panza en Economía, Don Quijote en Energía, Larra en Hacienda, Rosalía de
+  Castro en Población…) que dice en primera persona una frase con una cifra real del mapa, con su fuente y su año,
+  que no repite las cifras del panel; «Otra voz» pasa al siguiente. Los que tienen una cita verificada la dicen aparte,
+  literal, con la obra, el traductor, el enlace y el original cuando se lee traducida, bajo «Fuente y contexto», que
+  se abre al pulsarlo. Las frases con lugar quedan listas para las expediciones (A121-A124, E346-E356, F141-F142).
 - **Sucesos encadenados en el mod de Unciv.** Después de cada incendio llega «Después del incendio»: repoblar para
   madera, repoblar para proteger el suelo o dejar que el monte se regenere solo; la IA elige en la proporción de
   2016-2022 (76.918 ha de repoblación protectora y productora frente a las 734.275 ha quemadas que cartografió el

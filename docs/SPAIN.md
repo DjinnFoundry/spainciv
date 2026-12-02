@@ -301,6 +301,22 @@ twice, a What's new item five or six times), never two running in one province; 
 card that would pass within 25 km of today's hex of the daily game, while that game is on, is skipped; the open
 request is not protected. The counter is kept in the browser. Expeditions do not score and do not feed the game's
 clues, the requests or the Unciv map (DECISIONS A106, A107, E309-E363).
+## Advisors' voices
+
+Each advisor panel, and the Economy panel's «Hacienda» section, opens with a strip where one of 49 literary or
+historical characters (four or five per ministry, from `pipeline/sources/es/data/consejeros_citas.json`) says a line in
+the first person with one real figure: a province's, an urban area's, a site's, a hex's or Spain's, read from a data
+file the build already writes, naming its source and year. Two lines per character (three in Explorer), none repeating
+a figure the panel's own tiles show. The strip shows who speaks and the line; the source's full title, the notes, the
+map button, why the character speaks for that ministry and the real quote fold under «Fuente y contexto», closed until
+the viewer opens it (the choice is kept in that browser). The lines are ours and carry no quotation marks; a character's real quote, when it has a verified one, goes apart, verbatim, with
+its work, locator, link and translator, and the original when the text shown is a translation (Galician for Rosalía,
+Catalan for Muntaner, Latin for Egeria, Spanish in the English map). A measure where higher is worse is only said
+from its lowest place or for Spain; no line names Ceuta or Melilla as a province; nothing about crime, identity,
+elections or surnames, and no figure spainciv estimated below the level its source publishes (the R&D staff of a
+province). The day's first line is fixed per ministry and «Otra voz» goes to the next, always another character
+(`pipeline/build/spain_consejeros.py`, `web/js/ext/advisors/core/voice.js`, DECISIONS A121-A124, E346-E356,
+F141-F142).
 
 ## ¿Dónde te mudarías?
 

@@ -13,7 +13,8 @@ import { int, fixed, pct } from "../../format.js";
 import { exactLensValue, formatLensValue } from "../../ui/lenses.js";
 import { historical } from "../timeline/lifespan.js";
 
-export const EPOCH = Date.UTC(2026, 10, 27); // day 1
+// The puzzle number of a date is its day number (day.js): 1 on 27 November 2026.
+export { EPOCH, dayNumber } from "../../day.js";
 export const MAX_GUESSES = 6;
 export const HIT_KM = 25; // a guess this close to the hex's centre wins
 export const ZERO_KM = 600; // a guess this far or farther scores nothing
@@ -26,11 +27,6 @@ export const RIVER_KM = 400; // the rivers a clue names: at least this long acro
 export const STANDOUT = 1.5; // clue 2 says "many centenarians" from this many times Spain's rate (the lens's `national`)
 export const TURNOUT_GAP = 0.1; // clue 2 gives the hex's turnout at the latest general election this far from Spain's
 const SEED = 431; // day 1, the launch day, is Guadix (Granada); re-picked when the pool changed with the readable clues
-
-/** The puzzle number of a date's local calendar day: 1 on 27 November 2026. */
-export function dayNumber(date = new Date()) {
-  return Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - EPOCH) / 864e5) + 1;
-}
 
 // mulberry32: a small seeded generator, the same in every browser.
 function random(seed) {

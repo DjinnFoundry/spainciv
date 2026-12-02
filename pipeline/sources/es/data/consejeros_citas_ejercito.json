@@ -1,0 +1,38 @@
+[
+  {
+    "id": "maria-pita",
+    "name": "María Pita (Mayor Fernández de la Cámara y Pita)",
+    "found": true,
+    "quote_es": "ella fue por su persona a pelear y peleo varonilmente, de manera que mato al General de la Inglesa",
+    "quote_es_modern": "Ella fue en persona a pelear y peleó varonilmente, de manera que mató al general de la [armada] inglesa.",
+    "quote_en": "She went in person to fight, and fought like a man, so that she killed the General of the English [fleet].",
+    "quote_en_note": "Our translation. 'Varonilmente' means 'manfully'. 'La Inglesa' is short for 'la [armada] inglesa'.",
+    "quote_source": "Memorial from Mayor Fernández de Cámara to Philip II, Madrid, c. 1596. Archivo General de Simancas, Cámara de Castilla, leg. 772 (AGS CC 772). Transcribed in Fernando López Rodríguez, 'María Pita, una heroína, en la corte de Felipe II y Felipe III, en Madrid', Anales del Instituto de Estudios Madrileños LXIII (2023), pp. 151-176; the quote is on p. 162, note 14. The same memorial and its 'dos mil mulas' request also appear in the Prensa-Escuela transcription (seen only as a search snippet, not opened). A separate, later memorial (AGS CC 901, p. 164 of the same article) says she fought 'peleando entre los soldados con pica y murrion'. AGS GYM leg. 654, 203 (consulta of 30 July 1606, on the Archivo General de Simancas website) has the Consejo de Guerra's summary: 'peleó entre los soldados con su espada, pica y morrión'.",
+    "quote_url": "https://dialnet.unirioja.es/descarga/articulo/10106703.pdf",
+    "confidence": "High that the document is authentic: a petition presented in her name, in Simancas, transcribed by a historian. It is written in the third person ('dice que... ella fue'), the standard form for memorials, and was probably drafted by a scribe or agent, so it is her own claim and not words she was recorded saying aloud. That she killed the English 'General' is her own claim from a petition seeking a reward; the accounts of the siege speak of an English standard-bearer or officer. Present it as 'from her petition to Philip II'. «Quen teña honra, que me siga» has no source from 1589 and was not used."
+  },
+  {
+    "id": "agustina-de-aragon",
+    "name": "Agustina de Aragón (Agustina Zaragoza Domènech)",
+    "found": true,
+    "quote_es": "¡Animo Artilleros, que aquí hay mugeres cuando no podáis más!",
+    "quote_es_modern": "¡Ánimo, artilleros, que aquí hay mujeres cuando no podáis más!",
+    "quote_en": "Courage, gunners! There are women here for when you can do no more!",
+    "quote_en_note": "Our translation.",
+    "quote_source": "Her own memorial (petition) to the King / Junta Suprema Central, Seville, August 1809, describing 2 July 1808 at the Portillo battery. Text: '...atacada con la mayor furia, pónese entre los Artilleros, los socorre, los ayuda y dice: ¡Animo Artilleros, que aquí hay mugeres cuando no podáis más!...', written in the third person ('la Exponente'). The original is reported to be in her service record, Archivo General Militar de Segovia, Expediente de Agustina Zaragoza Domenech (cited in the RAH Diccionario Biográfico entry as reproduced by San Mateo de Gállego). The transcription opened is ArteHistoria, 'Mujeres heroicas' (from its series 'Mujer y poder'), note 76: 'Memorial de Agustina de Aragón al Rey. Sevilla, el 12 de agosto de 1810'. That year must be wrong: Seville fell in February 1810, and the Asociación Cultural Los Sitios dates her first petition to Seville, 12 August 1809, with the grant on 30 August 1809.",
+    "quote_url": "https://artehistoria.com/contextos/mujeres-heroicas",
+    "confidence": "Medium. This is the only quote found that comes from a document of her own, a signed petition, not from later legend. But: (1) it is a petition in the third person, so a scribe's text reporting what she says she said; (2) I could not open an archival or scholarly transcription with a signature and folio, only ArteHistoria and copies on blogs, which give the date as 1810; (3) the Asociación Los Sitios page summarises the memorial without this phrase. Before publishing, check it against Rafael Zurita, 'Agustina de Aragón. Vida y mito de una heroína de guerra' (Ático de los Libros, 2025), or against the Segovia service record. Safe attribution: 'as she herself reported in her 1809 memorial'."
+  },
+  {
+    "id": "gran-capitan",
+    "name": "Gonzalo Fernández de Córdoba, el Gran Capitán",
+    "found": true,
+    "quote_es": "Confío en su merced é nuestra justa querella que V. A. con poco trabajo habrán grand vitoria.",
+    "quote_es_modern": "Confío en la merced de Dios y en nuestra justa causa en que Vuestras Altezas, con poco trabajo, obtendrán una gran victoria.",
+    "quote_en": "I trust in His mercy and in our just cause that Your Highnesses will, with little toil, have a great victory.",
+    "quote_en_note": "Our translation. 'Su merced' refers to God, named in the sentence before. The letter was written a month before Cerignola (28 April 1503). Another line from the same letter, in the cipher passage: 'suplico á vuestras altezas que en el cabo del fecho pongan el punto' ('I beg Your Highnesses to judge by how the deed ends').",
+    "quote_source": "Letter from Gonzalo Fernández de Córdoba, Duque de Terranova, to the Catholic Monarchs, Barletta, 29 March 1503. The editor describes it as the original, partly in cipher with the decipherment, signed 'De V. A. umil siervo que sus reales pies y manos besa.— Gonzalo Fernandez, Duque de Terranova'. Printed in Antonio Rodríguez Villa (ed.), Crónicas del Gran Capitán (Nueva Biblioteca de Autores Españoles 10), Madrid, Bailly-Baillière, 1908, appendix 'Cartas del Gran Capitán', no. 14, p. XXVIII.",
+    "quote_url": "https://archive.org/details/crnicasdelgran00rodruoft",
+    "confidence": "High. It is his own letter, published from the original in the standard scholarly edition. It was checked in the OCR text of the Internet Archive scan (crnicasdelgran00rodruoft_djvu.txt), whose wording matches; the page number should be confirmed on the scan image. The 'cuentas del Gran Capitán' and the chronicle speech 'paso adelante' (reported speech) were not used. Another verified line from his resignation letter, Naples, 20 July 1504 (no. 27, p. XXXIX; a contemporary copy): 'quien este cargo ha de tener, ha de tener sentidos doblados y ha menester entera salud'."
+  }
+]

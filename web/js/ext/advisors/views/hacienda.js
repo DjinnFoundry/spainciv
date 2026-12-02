@@ -6,6 +6,7 @@ import { dollars, int, pct } from "../core/fmt.js";
 import { barList } from "../core/charts.js";
 import { createTable } from "../core/table.js";
 import { section, segmented, tiles, lensButton, sourcesHtml } from "../core/view.js";
+import { hasVoice, mountVoice } from "../core/voice.js";
 import { t } from "../../../i18n.js";
 import { country } from "../../../app/country.js";
 
@@ -102,6 +103,10 @@ export async function mountHacienda(ctx) {
   el.appendChild(host);
 
   const body = section(host, { title: t("adv.hac.title"), note: esc(t("adv.hac.note", { year: budgets.year })) });
+  if (hasVoice("hacienda")) {
+    const voice = body.appendChild(document.createElement("div"));
+    mountVoice(voice, ctx, "hacienda").catch((err) => console.error("hacienda voice failed", err));
+  }
   body.insertAdjacentHTML("beforeend", tiles([
     { label: t("adv.hac.irpf"), value: euros(irpf.spain.per_return), sub: t("adv.hac.irpf.sub", { year: irpf.year }) },
     { label: t("adv.hac.spending"), value: euros(ratio(budgets.spain.spending, budgets.spain.residents_reporting)),
@@ -147,5 +152,6 @@ export async function mountHacienda(ctx) {
     ...(pmp ? [pmp.source] : [])], [
     t("adv.hac.c1"), t("adv.hac.c2"), t("adv.hac.c3"), ...(pmp ? [t("adv.hac.pay.c", { limit: pmp.limit })] : []),
   ]));
+  host.querySelector(".adv-sources")?.classList.add("wrap-vintage"); // the PMP's long vintage (advisors.css)
   return host;
 }

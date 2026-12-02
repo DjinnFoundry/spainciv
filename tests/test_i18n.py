@@ -15,6 +15,7 @@ import subprocess
 import unittest
 
 from pipeline.build.spain_clima_futuro import FILE as CLIMA_FUTURO, COMBOS as CLIMA_COMBOS
+from pipeline.build.spain_consejeros import PRODUCES as CONSEJEROS
 from pipeline.build.spain_novedades import KINDS as NOVEDADES_KINDS
 from pipeline.core.lang import Text
 from pipeline.core.paths import ROOT
@@ -339,11 +340,15 @@ class SpanishDataTest(unittest.TestCase):
     # the future climate's agreement hatch (base64 bitsets, where "of" or "and" turn up);
     # aire.json: a station's area, rural subarea and method, which the browser names (web/js/i18n/*/aire.js);
     # mudarte.json: the cities.json field or lenses.json lens a criterion reads; expediciones.json: a card's lens and the
-    # kinds of the deal's pattern; parecidos.json: the lens ids of a trivial group and of an agreement row or the control.
+    # kinds of the deal's pattern; parecidos.json: the lens ids of a trivial group and of an agreement row or the control;
+    # consejeros_<key>.json: the panel, measure, operation, level and lens ids of each line, a character's initials and
+    # the language code of a quote's original.
     FILE_CODES = {("unciv.json", "class"), ("aire.json", "area"), ("aire.json", "rural"), ("aire.json", "method"),
                   ("mudarte.json", "field"), ("mudarte.json", "lens"), ("expediciones.json", "lens"),
                   ("expediciones.json", "pattern"), ("parecidos.json", "lens_ids"),
-                  ("parecidos.json", "lens")} | {(f"{CLIMA_FUTURO}_{c}.json", "hatch") for c in CLIMA_COMBOS}
+                  ("parecidos.json", "lens")} | {(f"{CLIMA_FUTURO}_{c}.json", "hatch") for c in CLIMA_COMBOS} \
+        | {(f, k) for f in CONSEJEROS for k in ("ministry", "advisor", "section", "character", "measure", "op", "level",
+                                                "lens", "initials", "original_lang", "also_sources")}
     CODE_VALUES = {"workers", "usd", "eur"}  # nation.json yields[].unit
     # (file, key) whose values are people's names as Wikidata writes them: some have only an English label ("Mark of
     # Toledo") and some surnames are English words ("Eva Forest").
@@ -438,6 +443,10 @@ def data_files() -> list:
     return sorted(p for p in DATA.glob("*.json") if "." not in p.stem)
 
 
+CONSEJEROS_NAMES = re.compile(r"Santa Cruz de Iguña|Puerto de Vega|Caldas de Besaya|Los Corrales de Buelna|Cava de San Miguel|"
+                              r"Mayor Fernández de Cámara|Manuel Agustín de Heredia")
+
+
 class EnglishDataTest(unittest.TestCase):
     """Spain's data files in English: each file with its English overlay (pipeline/core/lang.py), as the map shows them
     when English is picked. A plain string stays the same in both languages, so it must be a proper name, a code or a
@@ -500,6 +509,10 @@ class EnglishDataTest(unittest.TestCase):
         ("tren_historia.json", ".corrections[].name"),  # our label of a corrected section: place names ("Sanabria-A Gudiña")
         # battles and wars as Wikidata labels them, and the municipality a battle is in (SIANE's name)
         ("batallas.json", ".battles[].name"), ("batallas.json", ".conflicts[].name"), ("batallas.json", ".battles[].place"),
+        # the advisors' voices: a character's name and a quote's original text as they are written, and the proper
+        # names a line says (a port authority, a training range, a university, as their source writes them); a quote's
+        # work has its English (a title between “”, an established English title, or our label translated)
+        *((f, k) for f in CONSEJEROS for k in (".characters[].name", ".characters[].quote.original", ".lines[].names[]")),
     }
     # (file, path) → the parts of its strings that are names: an urban area's AUDES name before "urban area"; in a
     # resource's detail, the plant it names ("including … (") and the company and municipality of a mine.
@@ -519,7 +532,13 @@ class EnglishDataTest(unittest.TestCase):
            for f in ("cultivos_comarcas.json", "regadio_comarcas.json")},
         **{(f, ".names[]"): [re.compile(r"^.+?(?= agricultural comarca)")]
            for f in ("ganaderia_comarcas.json", "ganado_principal_comarcas.json")},
+        # the advisors' voices: the villages, the street and the people a tagline, a fit, a work or a line names
+        **{(f, k): [CONSEJEROS_NAMES] for f in CONSEJEROS
+           for k in (".characters[].tagline", ".characters[].fit", ".characters[].quote.work", ".lines[].text")},
     }
+    # Files whose own names are taken out before the kept terms: a line of the advisors' voices names a National Park
+    # whole ("Parque Nacional de la Sierra de Guadarrama"), and the kept "Sierra de Guadarrama" would leave half of it.
+    NAMES_FIRST = set(CONSEJEROS)
     # An id made from a name ("base-aerea-de-zaragoza-ea", military.json), never shown.
     SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)+$")
     # What a text quotes is cited as its source writes it (a deposit's name, INE's citation formula, a category title).
@@ -599,10 +618,13 @@ class EnglishDataTest(unittest.TestCase):
             return [EnglishDataTest.english(v) for v in x]
         return x
 
-    def words(self, text: str, names: list[str]) -> set[str]:
+    def words(self, text: str, names: list[str], first: list[str] = ()) -> set[str]:
         tokens = lambda s: {w.lower() for w in re.findall(r"[^\W\d_]+", s)}
         if not tokens(text) & self.SPANISH:
             return set()
+        for n in first:  # names that hold a kept term ("Parque Nacional de la Sierra de Guadarrama") go whole
+            if n in text:
+                text = re.sub(rf"(?<!\w){re.escape(n)}(?!\w)", " ", text)
         for p in [self.QUOTED, *self.KEEP]:
             text = p.sub(" ", text)
         for n in names:  # whole words only: the place Mos inside "Mosque" would leave a Spanish "que"
@@ -639,7 +661,9 @@ class EnglishDataTest(unittest.TestCase):
 
         walk(doc, "")
         ordered = sorted(names | self.places, key=len, reverse=True)
-        return [f"{name}{path}: {x[:100]!r} ({', '.join(sorted(w))})" for path, x in texts if (w := self.words(x, ordered))]
+        first = sorted(names, key=len, reverse=True) if name in self.NAMES_FIRST else []
+        return [f"{name}{path}: {x[:100]!r} ({', '.join(sorted(w))})" for path, x in texts
+                if (w := self.words(x, ordered, first))]
 
     def test_no_spanish_in_english_texts(self):
         found = [f for p in data_files() for f in self.leftovers(p.name)]
