@@ -267,14 +267,17 @@ requests, drawn in a fixed order from the hex game's day 1 (`web/js/ext/game/req
 Each advisor panel, and the Economy panel's «Hacienda» section, opens with a strip where one of 49 literary or
 historical characters (four or five per ministry, from `pipeline/sources/es/data/consejeros_citas.json`) says a line in
 the first person with one real figure: a province's, an urban area's, a site's, a hex's or Spain's, read from a data
-file the build already writes, with its source and year under it ("Frase de spainciv con datos de …"). The lines are
-ours and carry no quotation marks; a character's real quote, when it has a verified one, goes apart, verbatim, with
+file the build already writes, naming its source and year. Two lines per character (three in Explorer), none repeating
+a figure the panel's own tiles show. The strip shows who speaks and the line; the source's full title, the notes, the
+map button, why the character speaks for that ministry and the real quote fold under «Fuente y contexto», closed until
+the viewer opens it (the choice is kept in that browser). The lines are ours and carry no quotation marks; a character's real quote, when it has a verified one, goes apart, verbatim, with
 its work, locator, link and translator, and the original when the text shown is a translation (Galician for Rosalía,
 Catalan for Muntaner, Latin for Egeria, Spanish in the English map). A measure where higher is worse is only said
 from its lowest place or for Spain; no line names Ceuta or Melilla as a province; nothing about crime, identity,
-elections or surnames. The day's first line is fixed per ministry and «Otra voz» goes to the next, always another
-character (`pipeline/build/spain_consejeros.py`, `web/js/ext/advisors/core/voice.js`, DECISIONS A121-A124,
-E346-E355, F141-F142).
+elections or surnames, and no figure spainciv estimated below the level its source publishes (the R&D staff of a
+province). The day's first line is fixed per ministry and «Otra voz» goes to the next, always another character
+(`pipeline/build/spain_consejeros.py`, `web/js/ext/advisors/core/voice.js`, DECISIONS A121-A124, E346-E356,
+F141-F142).
 
 ## ¿Dónde te mudarías?
 

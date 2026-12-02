@@ -8,10 +8,10 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ### Añadido
 - **Consejeros con voz.** Cada consejero, y la sección Hacienda de Economía, abre con un personaje literario o
   histórico (49 en 11 consejerías: Sancho Panza en Economía, Don Quijote en Energía, Larra en Hacienda, Rosalía de
-  Castro en Población…) que dice en primera persona una frase con una cifra real del mapa, con su fuente y su año;
-  «Otra voz» pasa al siguiente. Los que tienen una cita verificada la dicen aparte, literal, con la obra, el traductor,
-  el enlace y el original cuando se lee traducida. Las frases con lugar quedan listas para las expediciones (A121-A124,
-  E346-E355, F141-F142).
+  Castro en Población…) que dice en primera persona una frase con una cifra real del mapa, con su fuente y su año,
+  que no repite las cifras del panel; «Otra voz» pasa al siguiente. Los que tienen una cita verificada la dicen aparte,
+  literal, con la obra, el traductor, el enlace y el original cuando se lee traducida, bajo «Fuente y contexto», que
+  se abre al pulsarlo. Las frases con lugar quedan listas para las expediciones (A121-A124, E346-E356, F141-F142).
 - **Sucesos encadenados en el mod de Unciv.** Después de cada incendio llega «Después del incendio»: repoblar para
   madera, repoblar para proteger el suelo o dejar que el monte se regenere solo; la IA elige en la proporción de
   2016-2022 (76.918 ha de repoblación protectora y productora frente a las 734.275 ha quemadas que cartografió el

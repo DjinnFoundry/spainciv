@@ -1646,7 +1646,8 @@ the US never asks for it. About 9 kB each, 4 kB of overlay.
       "text": "Nace en las Indias honrado, / …",     // shown in the page's language, without outer quotation marks
       "original": "Nace en las Indias honrado, / …",  // as written, in original_lang
       "original_lang": "es",                         // es | gl | ca | la
-      "work": "Poderoso caballero es don Dinero", "locator": "letrilla satírica, estrofa 2",
+      "work": "Poderoso caballero es don Dinero",    // en: “…” or the English title; a document we name, translated
+      "locator": "letrilla satírica, estrofa 2",
       "url": "https://es.wikisource.org/…",
       "translator": null | {"name": "John Ormsby", "year": 1885},  // the published English translation
       "cited_in": null | "leída en …"                 // where a quote read second-hand was read
@@ -1659,7 +1660,8 @@ the US never asks for it. About 9 kB each, 4 kB of overlay.
     "level": "province",                             // spain | province | urban_area | site | hex | route
     "value": 8191, "values": [5395],                 // values: the second figure of a comparison, when there is one
     "source": "aeat_irpf_municipios", "also_sources": ["…"],   // sources.json ids; also_sources only when needed
-    "year": 2024,                                    // the data year, from the source's vintage (null if it has none)
+    "year": 2024,                                    // the data year, from the source's vintage; null when the vintage
+                                                     // is a span or a release date (PVGIS 2005-2023): no {año} then
     "caveat": null | "cuota líquida media por declaración; sin las cuatro provincias forales…",
     "lens": null | "irpf",                           // a lenses.json id the line's figure can be seen on
     "place": null | {"states": [28], "cells": [], "cell": 9144},  // states.json indices, hexes, the place's hex
@@ -1671,10 +1673,19 @@ the US never asks for it. About 9 kB each, 4 kB of overlay.
 
 * `place.cell` is always a land hex: a province's most populated hex (`habitantes.json`), an urban area's or a site's
   own hex.
-* A province line never names or counts Ceuta or Melilla, and its caveat says so when either would have come first.
+* `place` covers every place the line names: both ends of a comparison, both places of a tie.
+* A province line never names or counts Ceuta or Melilla, and its caveat says so when either would have come first
+  (or, in a comparison of the two ends, past either end); a hex of either is "a hex of the autonomous city of …".
 * Two places that tie at the figure as written are both named; more than two, and the line is left out and reported.
-* `spain_consejeros.check` fails a figure that differs from what the data give today, a `{slot}` left in a text, a
-  source missing from sources.json or a character with fewer than three lines, and WARNs about every line left out.
+  A figure that would read 0 (0,0 %) when it is not zero leaves the line out too.
+* The caveat also names the places a ranking leaves out for want of a figure ("sin dato de Bilbao"), unless the measure
+  declares its own exclusion, and an urban area that AUDES calls something else than its core municipality (Jerez de
+  la Frontera, the «área urbana de la Bahía de Cádiz»).
+* No measure reads a yield spain.py shares out below the level its source publishes (`consejeros_es.APPORTIONED`:
+  Science, R&D staff that INE gives by autonomous community only).
+* `spain_consejeros.check`, on a map whose world.json country is Spain, compares each file and its overlay whole with
+  what the data and the lines give today (texts, notes, characters, quotes and figures), and fails a missing file, a
+  source missing from sources.json or a character with fewer than two lines; it WARNs about every line left out.
 * `expedition_quips()` gives the lines with a place as the Expediciones deck's quips (E313): `{id, advisor, text, lens,
   cells, states, cell, value, source}`, with `advisor` the panel (Hacienda's go to Economy) and the character's name
   before the line.
