@@ -2257,9 +2257,9 @@ E245)) and `fiestas`
 (the fiesta calendar, only where the data has `fiestas.json`: lens `fiestas_mes`, mode `fiestas`, hash key `mes`, e.g.
 `#lens=fiestas_mes&mes=8`, or `#mes=8` alone; the fiesta rules are in `ext/fiestas/calendar.js`), `sun` (the sun lens "Sol y reloj",
 only where the page settings say `sunset: true`: lens `atardecer`, mode `sun`, hash keys `dia` and `sol`, e.g.
-`#lens=atardecer&dia=2026-06-21&sol=puesta`; and lens `cenar_con_luz` right after it, without a panel or hash keys of
-its own: the end of civil twilight on 21 June of Spain's current year, `touch_details`, a `tip(cell)` with the hex's sunset
-that day and its latest and earliest sunset of the year, e.g. `#lens=cenar_con_luz`; the sun and Spain's clocks are in `ext/sun/solar.js`), `explore` (the fog of war "España por
+`#lens=atardecer&dia=2026-06-21&sol=puesta`, which is also the state of the quick pick «Cenar con luz»: the sunset on
+21 June, whose note adds Fisterra against Maó, the end of civil twilight and the year's latest sunset; the sun and
+Spain's clocks are in `ext/sun/solar.js`), `explore` (the fog of war "España por
 descubrir", map toggle `explore`, only where the page settings have `explore`: `{groups: [{name, regions: [fips]}]}`,
 the groups its progress panel counts by; the explored set, its storage and the reveal radius are in
 `ext/explore/model.js`, the clouds in `ext/explore/fog.js`; the minimap shows them through `app.minimap.setCover`),
@@ -2325,8 +2325,8 @@ left out at Madrid, a value the file does not have is ignored; while the mode is
 or the departure after «Elegir en el mapa», and a click on a city does the same (`click_city`); the game never
 changes the ends, the lens or the link, and hides the lens's times while a pair waits for its answer; the rules without
 canvas are in `ext/rutas/model.js`).
-`playa` («¿A cuánto la playa?», only where the data has `playa.json`: lens `playa_km` after `cenar_con_luz` (or
-`atardecer`), no panel, `touch_details`, a `tip(cell)` with the nearest shore's municipality or country and the drive
+`playa` («¿A cuánto la playa?», only where the data has `playa.json`: lens `playa_km` after `atardecer`, no
+panel, `touch_details`, a `tip(cell)` with the nearest shore's municipality or country and the drive
 from the hex's departure point to Spain's coast, e.g.
 `#lens=playa_km`; the file loads the first time the lens opens and the lens repaints once).
 `app/flyToCells.js` is the helper the fiesta calendar, the timeline and a lens's `fly_to` list use: highlight some hexes and fit them in

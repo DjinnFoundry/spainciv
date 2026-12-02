@@ -347,11 +347,11 @@ SOURCES = {
         "description": "Las ecuaciones con que la calculadora solar de la NOAA halla la declinación del Sol y la ecuación "
         "del tiempo, de Jean Meeus, Astronomical Algorithms; la salida y la puesta, con el centro del Sol 0,833° bajo un "
         "horizonte a nivel del mar. La NOAA las da como exactas, en teoría, a un minuto entre ±72° de latitud; las horas "
-        "observadas varían con la atmósfera. El mapa las calcula en el navegador para el centro de cada hexágono; el fin "
-        "del crepúsculo civil, con el centro del Sol 6° bajo el horizonte (definición del Observatorio Naval de EE. UU., "
-        "aa.usno.navy.mil/faq/RST_defs).",
-        "used_for": ["Lente Sol y reloj (salida, puesta, mediodía solar, horas de luz)",
-                     "Lente Cenar con luz (puesta del 21 de junio, crepúsculo civil, puestas más tardía y más temprana del año)"],
+        "observadas varían con la atmósfera. El mapa las calcula en el navegador para el centro de cada hexágono y, para "
+        "Fisterra y Maó, el fin del crepúsculo civil, con el centro del Sol 6° bajo el horizonte (definición del "
+        "Observatorio Naval de EE. UU., aa.usno.navy.mil/faq/RST_defs).",
+        "used_for": ["Lente Sol y reloj (salida, puesta, mediodía solar, horas de luz; su atajo Cenar con luz, con el "
+                     "crepúsculo civil y la puesta más tardía del año en Fisterra y Maó)"],
     },
     "ine_adrh": {
         "title": "Atlas de Distribución de Renta de los Hogares (ADRH): indicadores de renta media y mediana, tabla 30824",

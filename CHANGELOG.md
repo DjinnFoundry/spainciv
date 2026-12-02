@@ -40,13 +40,12 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   del mapa (sobreenvejecimiento y centenarios, con las del censo) y se miden contra las tablas provinciales de diez
   fuentes: medianas del 0,1 % al 2,8 % y un 11,4 % en el peor caso; la nota enseña cada fila y dice qué lentes y qué
   pares se quedan fuera y por qué. Hoy, 1.047 pares entre 45 y 50 provincias (A114, A115, E333-E338, F145, F138).
-- **Lente «Cenar con luz»** (Territorio, detrás de «Sol y reloj»; `#lens=cenar_con_luz`): la hora del reloj a la que
-  se acaba el crepúsculo civil el 21 de junio en cada hexágono, de las 21:48 de Maó a las 22:55 de Muxía con la hora
-  de Europa central (Canarias, una hora por detrás, desde las 21:23 de Antigua). Al pasar el ratón o tocar un
-  hexágono, la puesta de sol de ese día y la más tardía y la más temprana del año, que caen hacia el 27 de junio (el 1
-  de julio en El Hierro) y entre el 1 y el 9 de diciembre. Ecuaciones de la NOAA ya usadas por «Sol y reloj»;
-  crepúsculo civil según el Observatorio Naval de EE. UU. (A108, E315, E316).
-- **Lente «¿A cuánto la playa?»** (Territorio; `#lens=playa_km`): los km en línea recta desde cada hexágono hasta la
+- **«Cenar con luz» en «Sol y reloj»**: un atajo más del panel que pone la puesta de sol del 21 de junio y añade a
+  la nota Fisterra contra Maó (Menorca): hay luz hasta las 22:55 en Fisterra y hasta las 21:48 en Maó, 1 h 7 min
+  antes (fin del crepúsculo civil según el Observatorio Naval de EE. UU.), y la puesta más tardía del año llega el 27 de
+  junio. Se enlaza como cualquier día de la lente:
+  `#lens=atardecer&dia=2026-06-21&sol=puesta` (A108, E315, E316).
+- **Lente «¿A cuánto la playa?»** (🌊, Territorio; `#lens=playa_km`): los km en línea recta desde cada hexágono hasta la
   orilla del mar más cercana, con la costa que dibuja el mapa (contorno del SIANE menos las fronteras de Natural Earth:
   5.795 km de costa y 1.911 de fronteras, frente a los 1.952,7 del CIA World Factbook) y la de Portugal, Francia y
   Marruecos. Madrid queda a 304 km, Badajoz a 155 de la costa portuguesa, el punto más lejano a 359. Al pasar el

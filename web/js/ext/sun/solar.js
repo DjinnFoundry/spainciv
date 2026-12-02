@@ -1,4 +1,5 @@
-// Sunrise, sunset, solar noon and day length on Spain's official clocks, for the lens "Sol y reloj" (index.js).
+// Sunrise, sunset, solar noon and day length on Spain's official clocks, for the lens "Sol y reloj" (index.js), and
+// for its quick pick «Cenar con luz» the end of civil twilight and the year's latest sunset.
 // No DOM, so tests/test_sun_js.py runs it in node.
 //
 // The sun: the NOAA solar position equations (NOAA Global Monitoring Laboratory, "Solar Calculation Details",
@@ -142,30 +143,23 @@ export function sunDay(day, lat, lon) {
   return { sunrise, noon: Math.round(exact.noon), sunset, day: sunset - sunrise, abbr, exact };
 }
 
-/** The end of civil twilight at a place on Spain's clocks, in minutes after local midnight, unrounded. */
-function duskExact(day, lat, lon) {
-  return crossing(julianDay(day), lat, lon, false, CIVIL_ZENITH) + clockOf(zoneOf(lon), day).offset * 60;
-}
-
 /** The end of civil twilight at a place on Spain's clocks, in whole minutes after local midnight. */
-export const duskOf = (day, lat, lon) => Math.round(duskExact(day, lat, lon));
+export const duskOf = (day, lat, lon) =>
+  Math.round(crossing(julianDay(day), lat, lon, false, CIVIL_ZENITH) + clockOf(zoneOf(lon), day).offset * 60);
 
-/** The latest and the earliest sunset of `year` at a place on Spain's clocks: {latest, earliest}, each {day, minutes,
- *  abbr}. Every day of the year is worked out and compared on the unrounded time, so a tie on the minute goes to the
- *  real extreme. Neither falls on a solstice: the equation of time moves the latest sunset to late June and the
- *  earliest to early December. */
-export function sunsetExtremes(year, lat, lon) {
-  let latest = null, earliest = null;
+/** The latest sunset of `year` at a place on Spain's clocks: {day, minutes, abbr}. Every day of the year is worked out
+ *  and compared on the unrounded time, so a tie on the minute goes to the real latest. It does not fall on the
+ *  solstice: the equation of time moves it to late June (1 July in El Hierro). */
+export function latestSunset(year, lat, lon) {
+  let latest = null;
   for (let m = 1; m <= 12; m++) {
     for (let d = 1, last = daysIn(year, m); d <= last; d++) {
       const day = { y: year, m, d }, s = sunDay(day, lat, lon);
-      const here = { day, minutes: s.sunset, abbr: s.abbr, exact: s.exact.sunset };
-      if (!latest || here.exact > latest.exact) latest = here;
-      if (!earliest || here.exact < earliest.exact) earliest = here;
+      if (!latest || s.exact.sunset > latest.exact) latest = { day, minutes: s.sunset, abbr: s.abbr, exact: s.exact.sunset };
     }
   }
-  const out = ({ day, minutes, abbr }) => ({ day, minutes, abbr });
-  return { latest: out(latest), earliest: out(earliest) };
+  const { day, minutes, abbr } = latest;
+  return { day, minutes, abbr };
 }
 
 // --- the lens ------------------------------------------------------------------------------------------------------
@@ -175,29 +169,15 @@ export function sunsetExtremes(year, lat, lon) {
  *  zone, abbr}) and the same within each zone (`zones.CE`, `zones.WE`: {low, high}). A tie on the minute goes to the exact
  *  time, so the extremes are the real first and last hexes. */
 export function sunLayer(points, n, day, mode) {
-  return rankedLayer(points, n, day, (s) => [s[mode], s.exact[mode]]);
-}
-
-/** The same as sunLayer for the end of civil twilight on `day` (duskOf): `values` its whole minutes, `days` the sunDay
- *  of each hex as in sunLayer. */
-export function duskLayer(points, n, day) {
-  return rankedLayer(points, n, day, (s, p) => {
-    const x = duskExact(day, p.lat, p.lon);
-    return [Math.round(x), x];
-  });
-}
-
-/** sunLayer's work for any quantity: `valueOf(sunDay, point)` → [whole minutes, unrounded minutes]. */
-function rankedLayer(points, n, day, valueOf) {
   const days = new Array(n).fill(null);
   const values = new Array(n).fill(null);
   const zones = {};
   for (const p of points) {
-    const s = sunDay(day, p.lat, p.lon), [value, x] = valueOf(s, p);
+    const s = sunDay(day, p.lat, p.lon);
     days[p.cell] = s;
-    values[p.cell] = value;
-    const zone = zoneOf(p.lon), z = (zones[zone] ??= { low: null, high: null });
-    const here = { cell: p.cell, value, zone, abbr: s.abbr, exact: x };
+    values[p.cell] = s[mode];
+    const x = s.exact[mode], zone = zoneOf(p.lon), z = (zones[zone] ??= { low: null, high: null });
+    const here = { cell: p.cell, value: s[mode], zone, abbr: s.abbr, exact: x };
     if (!z.low || x < z.low.exact) z.low = here;
     if (!z.high || x > z.high.exact) z.high = here;
   }

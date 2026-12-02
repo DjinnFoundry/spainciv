@@ -1,7 +1,7 @@
 // Spanish strings of the sun lens (web/js/ext/sun; see web/js/i18n.js).
 export default {
   "sun.lens.name": "Sol y reloj",
-  "sun.lens.desc": "La hora del reloj a la que sale y se pone el sol, el mediodía solar y las horas de luz del día elegido, en el centro de cada hexágono. España usa la hora de Europa central (UTC+1; UTC+2 en verano) aunque casi toda está al oeste de Greenwich, así que en el oeste el sol se pone muy tarde. Canarias usa la de Europa occidental (UTC+0; UTC+1 en verano). La hora de verano va del último domingo de marzo al último domingo de octubre; los días van de 1996 a 2099, los años de esa regla. Ecuaciones de posición solar de la NOAA (de Jean Meeus): en teoría, ±1 min (la refracción real puede moverlo unos minutos), con el horizonte despejado y a nivel del mar.",
+  "sun.lens.desc": "La hora del reloj a la que sale y se pone el sol, el mediodía solar y las horas de luz del día elegido, en el centro de cada hexágono. España usa la hora de Europa central (UTC+1; UTC+2 en verano) aunque casi toda está al oeste de Greenwich, así que en el oeste el sol se pone muy tarde. Canarias usa la de Europa occidental (UTC+0; UTC+1 en verano). La hora de verano va del último domingo de marzo al último domingo de octubre; los días van de 1996 a 2099, los años de esa regla. «Cenar con luz» pone la puesta del 21 de junio y compara Fisterra con Maó, también en el fin del crepúsculo civil (el centro del sol 6° bajo el horizonte, definición del Observatorio Naval de EE. UU.). Ecuaciones de posición solar de la NOAA (de Jean Meeus): en teoría, ±1 min (la refracción real puede moverlo unos minutos), con el horizonte despejado y a nivel del mar.",
   "sun.lens.note": "Horas calculadas, no medidas: las horas de sol de las estaciones están en «Horas de sol» y la energía del sol, en «Irradiación solar».",
   "sun.scale": "Escala: lineal, de la primera hora a la última del día elegido en España (o de las horas de luz más cortas a las más largas)",
   "sun.mode.sunset": "Puesta de sol",
@@ -20,12 +20,8 @@ export default {
   "sun.june": "21 de junio",
   "sun.december": "21 de diciembre",
   "sun.today": "Hoy",
+  "sun.dinner": "Cenar con luz",
+  "sun.dinner.note": "Cenar con luz: en Fisterra hay luz hasta las {aDusk} {abbr} y en Maó (Menorca) hasta las {bDusk}, {diff} antes (fin del crepúsculo civil, con el centro del sol 6° bajo el horizonte). La puesta más tardía del año llega después del 21 de junio: {aLatest} el {aLatestDay} en Fisterra y {bLatest} el {bLatestDay} en Maó.",
   "sun.close": "Cerrar (Esc)",
   "sun.why": "España usa la hora de Europa central aunque casi toda está al oeste de Greenwich: el sol va por detrás del reloj, y más cuanto más al oeste. Canarias, en su recuadro, va una hora por detrás de la península.",
-  "sun.dinner.name": "Cenar con luz",
-  "sun.dinner.desc": "La hora del reloj a la que se acaba la luz del día el 21 de junio en el centro de cada hexágono: el fin del crepúsculo civil, con el centro del sol 6° bajo el horizonte (definición del Observatorio Naval de EE. UU.), el límite hasta el que, con buen tiempo, la luz basta para distinguir bien los objetos en tierra. Casi toda España tiene la misma hora oficial, así que la luz dura más cuanto más al oeste; la leyenda da el primer y el último hexágono. Canarias va una hora por detrás. Al pasar el ratón o tocar un hexágono, la puesta de sol de ese día y la más tardía y la más temprana del año, que no caen el 21 de junio ni el 21 de diciembre. Ecuaciones de posición solar de la NOAA (de Jean Meeus), con el horizonte despejado y a nivel del mar.",
-  "sun.dinner.scale": "Escala: lineal, del primer fin del crepúsculo civil del 21 de junio en España al último",
-  "sun.dinner.heading": "Luz hasta… el 21 de junio",
-  "sun.dinner.when": "Fin del crepúsculo civil, {date}.",
-  "sun.dinner.tip": "Luz hasta {dusk} {abbr} (fin del crepúsculo civil) · puesta {sunset} · puesta más tardía del año: {latest} {latestAbbr}, {latestDay} · más temprana: {earliest} {earliestAbbr}, {earliestDay}",
 };

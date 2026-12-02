@@ -31,7 +31,8 @@ def lens(lang: str = "es", data=("playa",), link: str = "#lens=playa_km", cells=
         const l = app.lensById.get('playa_km');
         const cells = read('cities');
         const cellOf = (id) => cells.find((c) => c.id === id)?.cell;
-        out({{ installed: !!l, open: app.state.lens?.id ?? null, loads, touch: l?.touch_details ?? null,
+        out({{ installed: !!l, open: app.state.lens?.id ?? null, loads, touch: l?.touch_details ?? null, emoji: l?.emoji ?? null,
+              others: [...app.lensById.values()].filter((o) => o !== l).map((o) => o.emoji),
               cellTips: l?.tip ? {json.dumps(list(cells))}.map((c) => l.tip(c)) : null,
               name: l?.name ?? null, heading: l?.heading ?? null, domain: l?.domain ?? null,
               description: l?.description ?? null, note: l?.note ?? null,
@@ -58,6 +59,10 @@ class PlayaLensTest(unittest.TestCase):
         self.assertEqual(got["domain"], [0, max(v for v in self.doc["km"] if v is not None)])
         self.assertEqual(got["description"], self.doc["description"])
         self.assertEqual(got["sea"], "")
+        # Its own icon: 🏖️ is the Blue Flag beaches' lens.
+        self.assertEqual(got["emoji"], "🌊")
+        self.assertNotIn(got["emoji"], got["others"])
+        self.assertIn("🏖️", got["others"])
 
     def expected(self, c, time):
         """The Spanish tooltip of hex `c` from playa.json, with the driving time as the regex `time`."""

@@ -24,11 +24,11 @@ class NoaaSolar(Source):
         description="The equations NOAA's solar calculator uses for the sun's declination and the equation of time, "
         "from Jean Meeus, Astronomical Algorithms, with sunrise and sunset when the sun's centre is 0.833° below a "
         "sea-level horizon. NOAA gives them as accurate in theory to within a minute between ±72° of latitude; "
-        "observed times vary with the atmosphere. The map evaluates them in the browser for each hex's centre; the end "
-        "of civil twilight with the sun's centre 6° below the horizon (U.S. Naval Observatory, \"Rise, Set, and "
-        "Twilight Definitions\", aa.usno.navy.mil/faq/RST_defs).",
-        used_for=["Sun and clock lens (sunrise, sunset, solar noon, daylight)",
-                  "Dinner by daylight lens (sunset on 21 June, civil dusk, the year's latest and earliest sunset)"],
+        "observed times vary with the atmosphere. The map evaluates them in the browser for each hex's centre and, for "
+        "Fisterra and Maó, the end of civil twilight with the sun's centre 6° below the horizon (U.S. Naval "
+        "Observatory, \"Rise, Set, and Twilight Definitions\", aa.usno.navy.mil/faq/RST_defs).",
+        used_for=["Sun and clock lens (sunrise, sunset, solar noon, daylight; its quick pick Dinner by daylight, with "
+                  "civil dusk and the year's latest sunset in Fisterra and Maó)"],
     )
 
     def fetch(self, force=False):

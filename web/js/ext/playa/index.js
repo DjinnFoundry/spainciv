@@ -1,7 +1,7 @@
 // «¿A cuánto la playa?» / «How far to the beach?», on a map whose data has playa.json (Spain; DECISIONS A109,
 // E317-E320).
 //
-//   lens "playa_km" in the lens picker (Territorio / Land), after "cenar_con_luz" (or "atardecer"): each land hex
+//   lens "playa_km" in the lens picker (Territorio / Land), after "atardecer" («Sol y reloj»): each land hex
 //     coloured by the km in a straight line from its centre to the nearest seashore, Spain's or a neighbour's; the
 //     tooltip names that shore (a municipality, or the country) and the driving time from the hex's departure point to
 //     the nearest one on Spain's coast (rutas.json's model, no traffic). One tap on a phone shows the tooltip.
@@ -16,7 +16,7 @@ import { roundMinutes, splitPlace } from "../rutas/model.js";
 
 const FILE = "playa";
 const LENS_ID = "playa_km";
-const AFTER = ["cenar_con_luz", "atardecer"];
+const AFTER = "atardecer";
 const RAMP = ["#0b4f6c", "#1f8a9e", "#7cc6b6", "#e9d8a6", "#d9a05b", "#9c5a2b"]; // sea teal through sand to dry ochre
 export const ON_COAST_KM = 5; // a hex whose centre is this close to the sea is «on the coast»
 
@@ -48,9 +48,9 @@ export function layer(doc) {
 
 export function install(app) {
   if (!country().data?.includes(FILE)) return;
-  const after = AFTER.map((id) => app.lensById.get(id)).find(Boolean);
+  const after = app.lensById.get(AFTER);
   const lens = {
-    id: LENS_ID, group: after?.group ?? "land", name: t("playa.lens"), emoji: "🏖️", format: "int", scale: "linear",
+    id: LENS_ID, group: after?.group ?? "land", name: t("playa.lens"), emoji: "🌊", format: "int", scale: "linear",
     domain: null, higher_is: "neutral", unit: "km", source: "siane", also_sources: ["natural_earth_es", "osm_carreteras"],
     touch_details: true,
     heading: t("playa.heading"), description: t("playa.loading"), null_label: t("playa.loading"), ramp: RAMP,

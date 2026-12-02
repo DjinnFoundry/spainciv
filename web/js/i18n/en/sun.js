@@ -1,7 +1,7 @@
 // English strings of the sun lens (web/js/ext/sun; see web/js/i18n.js).
 export default {
   "sun.lens.name": "Sun and clock",
-  "sun.lens.desc": "The clock time of sunrise and sunset, solar noon and the hours of daylight on the chosen day, at the centre of each hex. Spain keeps Central European Time (UTC+1; UTC+2 in summer) though nearly all of it lies west of Greenwich, so the sun sets very late in the west. The Canary Islands keep Western European Time (UTC+0; UTC+1 in summer). Summer time runs from the last Sunday of March to the last Sunday of October; days run from 1996 to 2099, the years of that rule. NOAA solar position equations (after Jean Meeus): in theory within ±1 min (real refraction can shift it a few minutes), for a clear sea-level horizon.",
+  "sun.lens.desc": "The clock time of sunrise and sunset, solar noon and the hours of daylight on the chosen day, at the centre of each hex. Spain keeps Central European Time (UTC+1; UTC+2 in summer) though nearly all of it lies west of Greenwich, so the sun sets very late in the west. The Canary Islands keep Western European Time (UTC+0; UTC+1 in summer). Summer time runs from the last Sunday of March to the last Sunday of October; days run from 1996 to 2099, the years of that rule. “Dinner by daylight” shows the sunset on 21 June and compares Fisterra with Maó, the end of civil twilight too (the sun's centre 6° below the horizon, as the US Naval Observatory defines it). NOAA solar position equations (after Jean Meeus): in theory within ±1 min (real refraction can shift it a few minutes), for a clear sea-level horizon.",
   "sun.lens.note": "Computed times, not measured: the stations' sunshine hours are in “Sunshine hours” and the sun's energy in “Solar irradiation”.",
   "sun.scale": "Scale: linear, from the earliest time in Spain on the chosen day to the latest (or from the shortest daylight to the longest)",
   "sun.mode.sunset": "Sunset",
@@ -20,12 +20,8 @@ export default {
   "sun.june": "21 June",
   "sun.december": "21 December",
   "sun.today": "Today",
+  "sun.dinner": "Dinner by daylight",
+  "sun.dinner.note": "Dinner by daylight: in Fisterra there is light until {aDusk} {abbr} and in Maó (Menorca) until {bDusk}, {diff} earlier (end of civil twilight, with the sun's centre 6° below the horizon). The year's latest sunset comes after 21 June: {aLatest} on {aLatestDay} in Fisterra and {bLatest} on {bLatestDay} in Maó.",
   "sun.close": "Close (Esc)",
   "sun.why": "Spain keeps Central European Time though nearly all of it lies west of Greenwich: the sun runs behind the clock, the more so the further west. The Canary Islands, in their inset, are an hour behind the mainland.",
-  "sun.dinner.name": "Dinner by daylight",
-  "sun.dinner.desc": "The clock time at which daylight ends on 21 June at the centre of each hex: the end of civil twilight, with the sun's centre 6° below the horizon (as the US Naval Observatory defines it), the limit up to which, in good weather, twilight is enough to make out objects on the ground clearly. Nearly all of Spain keeps one official time, so the further west, the later the light lasts; the legend names the first and last hex. The Canary Islands are one hour behind. On hover or tap, that day's sunset and the hex's latest and earliest sunset of the year, which fall on neither 21 June nor 21 December. NOAA solar position equations (after Jean Meeus), for a clear sea-level horizon.",
-  "sun.dinner.scale": "Scale: linear, from the earliest end of civil twilight in Spain on 21 June to the latest",
-  "sun.dinner.heading": "Light until… on 21 June",
-  "sun.dinner.when": "End of civil twilight, {date}.",
-  "sun.dinner.tip": "Light until {dusk} {abbr} (end of civil twilight) · sunset {sunset} · latest sunset of the year: {latest} {latestAbbr}, {latestDay} · earliest: {earliest} {earliestAbbr}, {earliestDay}",
 };
