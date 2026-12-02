@@ -530,7 +530,7 @@ SOURCES = {
         "embalses, y ríos. A 1:10m, así que los hexágonos de 10 km reciben también los afluentes del Ebro, el Tajo y el "
         "Guadalquivir. " + _PINNED,
         "used_for": ["Tierra extranjera (Portugal, Francia, Marruecos)", "Lagos y embalses", "Ríos",
-                     "Lente ¿A cuánto la playa?: las fronteras terrestres, aparte de la costa"],
+                     "Lente ¿A cuánto la playa?: las fronteras terrestres, aparte de la costa, y la costa de Portugal, Francia y Marruecos"],
     },
     "natural_earth_roads_es": {
         "title": "Natural Earth 1:10m: carreteras y ferrocarriles alrededor de España",
@@ -1426,7 +1426,8 @@ SOURCES = {
         "(maxspeed) y la matrícula (ref) de OSM. Cada extracto pasa un poco de su frontera, así que vienen también "
         "carreteras de Portugal, Francia y Andorra cerca de España. Las carreteras principales que un coche no puede "
         "usar se quitan por su identificador de OSM, de una consulta a Overpass (OpenStreetMap, ODbL).",
-        "used_for": ["Lente «En coche desde» y panel «De A a B en coche»"],
+        "used_for": ["Lente «En coche desde» y panel «De A a B en coche»",
+                     "Lente ¿A cuánto la playa?: el tiempo en coche hasta la costa"],
     },
 }
 

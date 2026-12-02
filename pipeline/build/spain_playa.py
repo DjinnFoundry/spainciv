@@ -10,13 +10,19 @@ A109, E317-E320, F131, F132).
   the Arribes del Duero), unless half of it and at least SHORE_KM face the sea. A loop whose centroid lies inside
   another loop is a hole among the outlines, not a shore, and is dropped. The rest is coast: the sea and the Mar
   Menor, which SIANE leaves out of the land (E319); lakes, reservoirs and rivers lie inside the municipalities.
-* **Distance** (F132): from each land hex's centre (its real lon/lat) to the nearest coast segment, found in Lambert
-  azimuthal equal-area km (the map's for the peninsula, the Balearics, Ceuta and Melilla; one centred on the Canary
-  Islands for them), reported as the great-circle distance to the foot of that segment, whole km.
-* **The coast's place**: the municipality whose outline holds that segment; a condominio, its province.
-* **By road** (E318): a multi-source Dijkstra over the hops of rutas.json, from the departure points of the hexes that
-  hold a coast segment (a hex with no departure point of its own uses the one it borrows): per hex, the minutes, the
-  road km and the coastal departure point reached first. No traffic, rutas.json's speeds.
+* **The neighbours' shores** (F133): Portugal's, France's, Morocco's and Gibraltar's edges in Natural Earth 1:10m
+  whose midpoint lies in WINDOW, farther than BORDER_KM from Spain's outline, with a sea hex of the map SIDE_KM or
+  twice that out on one side. Without them western Extremadura measured to Huelva, up to 146 km too far.
+* **Distance** (F132): from each land hex's centre (its real lon/lat) to the nearest shore segment, Spain's or a
+  neighbour's, found in Lambert azimuthal equal-area km (the map's for the peninsula, the Balearics, Ceuta and
+  Melilla; one centred on the Canary Islands for them), reported as the great-circle distance to the foot of that
+  segment, whole km.
+* **The shore's place**: the municipality whose outline holds that segment; a condominio, its province; abroad, the
+  country.
+* **By road** (E318): a multi-source Dijkstra over the hops of rutas.json (Spain's roads), from the departure points
+  that lie SOURCE_KM or less from Spain's coast: per hex (from its own departure point or the one it borrows), the
+  minutes, the road km, the departure point's name and the municipality of the coast nearest the departure point
+  reached. No traffic, rutas.json's speeds.
 """
 
 from __future__ import annotations
@@ -34,7 +40,6 @@ from ..core.hexgrid import HexGrid
 from ..core.lang import Num, tr
 from ..core.store import load_interim, load_interim_payload, load_web, write_web
 from ..countries import active
-from .spain_named import shore_cell
 from .spain_rutas import place_name
 from .texts_es import vintage
 from .world import WATER
@@ -52,21 +57,29 @@ BORDER_KM = 3.0  # an outer edge this close to a neighbour's Natural Earth polyg
 SIDE_KM = 3.0  # ... unless the point this far or twice as far out across it is on a sea hex of the map
 SHORE_KM = 2.0  # ... unless at least this much of it, and half its length, faces the sea
 GAP_KM = 25.0  # a stretch shorter than this between two border stretches of one neighbour is border too
+COASTAL_NEIGHBOURS = ("Portugal", "France", "Morocco", "Gibraltar")
+WINDOW = (-10.0, 35.0, 4.5, 44.5)  # lon/lat box of the neighbours' shores that can be nearest to a Spanish hex
+SOURCE_KM = 3.0  # by road, a departure point this close to Spain's coast is on it
 CANARIAS_LON = -12.0  # west of this, the Canary Islands (as solar.js zoneOf)
 CANARIAS_CENTRE = (28.3, -15.8)  # lat, lon of their own equal-area plane
 BUCKET_KM = 10.0
 # check(): the CIA World Factbook's land borders of Spain, 1,952.7 km in all (Portugal 1,224, France 646, Andorra 63,
 # Gibraltar 1.2, Ceuta 8 and Melilla 10.5 with Morocco), and its tolerances.
 FACTBOOK_KM = 1952.7
+FACTBOOK_URL = "https://www.cia.gov/the-world-factbook/countries/spain/"
 FACTBOOK = {"Portugal": 1224.0, "France": 646.0, "Andorra": 63.0, "Morocco": 18.5, "Gibraltar": 1.2}
+BORDER_BANDS = {"Morocco": (10, 25)}  # Ceuta and Melilla: within 10 % would allow 16.6-20.4 km, but 1:3M gives 13
 COAST_KM = (5000, 6500)
 SHORE_MAX_KM = 15  # a land hex next to a sea hex
 MAX_KM = 400
 MADRID = ("28079", 290, 320)  # the Madrid hex's km, within these
 ISLAND_MAX_KM = 60
-ROAD_SLACK_KM = 15  # drive_km at least km minus this (the departure points lie a few km from the centre and the shore)
+# The road leaves from the hex's departure point, up to a hex's circumradius (5.8 km) from the centre the straight line
+# starts at, and ends at most SOURCE_KM from the sea: drive_km is at least km minus this, and a hex whose departure
+# point is on the coast (driving time 0) is no farther than this from the sea.
+ROAD_SLACK_KM = 9
 ISLANDS = {"07", "35", "38"}  # Balearics and the Canaries (province codes)
-GZIP_BUDGET = 60_000
+GZIP_BUDGET = 90_000
 
 Point = tuple[float, float]
 Edge = tuple[Point, Point]
@@ -171,6 +184,16 @@ class SegmentIndex:
 SEA = object()  # classify_borders: near a neighbour's outline, but the probe across the edge is in the sea
 
 
+def side_probes(a: Point, b: Point, dists: tuple[float, ...], sign: int) -> list[Point]:
+    """The lon/lat points `dists` km out from the midpoint of the edge a-b, square to it: on its right with `sign` 1
+    (out of the land on a counter-clockwise ring), on its left with -1."""
+    m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+    kx, ky = flat_km(m, (m[0] + 1, m[1])), flat_km(m, (m[0], m[1] + 1))
+    dx, dy = (b[0] - a[0]) * kx, (b[1] - a[1]) * ky
+    ln = math.hypot(dx, dy) or 1.0
+    return [(m[0] + sign * dy / ln * d / kx, m[1] - sign * dx / ln * d / ky) for d in dists]
+
+
 def classify_borders(walks: list[list[Edge]], neighbours: dict[str, list[list[Point]]], at_sea: Callable[[Point], bool],
                      border_km: float = BORDER_KM, gap_km: float = GAP_KM, side_km: float = SIDE_KM,
                      shore_km: float = SHORE_KM) -> list[list[str | None]]:
@@ -210,10 +233,7 @@ def classify_borders(walks: list[list[Edge]], neighbours: dict[str, list[list[Po
                         best = (d, names[k])
         if best[1] is None:
             return None
-        dx, dy = (b[0] - a[0]) * kx, (b[1] - a[1]) * ky
-        ln = math.hypot(dx, dy) or 1.0
-        sign = 1 if ccw else -1  # the right-hand normal of a counter-clockwise walk points out of the land
-        probes = [(m[0] + sign * dy / ln * d / kx, m[1] - sign * dx / ln * d / ky) for d in (side_km, 2 * side_km)]
+        probes = side_probes(a, b, (side_km, 2 * side_km), 1 if ccw else -1)
         return SEA if any(at_sea(q) for q in probes) else best[1]
 
     out = []
@@ -325,20 +345,52 @@ def anchor_index(doc: dict) -> dict[int, int]:
 # ------------------------------------------------------------------ build
 
 
-def coastline(siane: dict, ne: dict, at_sea: Callable[[Point], bool]) -> tuple[list[Edge], dict[str, float], float]:
-    """(coast edges, km of border by neighbour, km of coast) from the interims; `at_sea(lon/lat)`: on a sea hex."""
+def coastline(siane: dict, ne: dict, at_sea: Callable[[Point], bool]) -> tuple[list[Edge], list[tuple[Edge, str]]]:
+    """(coast edges, (border edge, neighbour) pairs) of Spain's outline from the interims; `at_sea(lon/lat)`: on a sea
+    hex."""
     rings = [[tuple(p) for p in r] for prov in siane["provinces"] for r in prov["rings"]]
     walks = drop_holes(loops(outer_edges(rings)))
     neighbours = {c["name"]: [[tuple(p) for p in r] for r in c["rings"]] for c in ne["countries"] if c["name"] in NEIGHBOURS}
     labels = classify_borders(walks, neighbours, at_sea)
-    coast, borders = [], defaultdict(float)
+    coast, borders = [], []
     for walk, lab in zip(walks, labels):
         for e, name in zip(walk, lab):
             if name is None:
                 coast.append(e)
             else:
-                borders[name] += flat_km(*e)
-    return coast, dict(borders), sum(flat_km(*e) for e in coast)
+                borders.append((e, name))
+    return coast, borders
+
+
+def km_by_name(edges: list[tuple[Edge, str]]) -> dict[str, float]:
+    out: dict[str, float] = defaultdict(float)
+    for e, name in edges:
+        out[name] += flat_km(*e)
+    return dict(out)
+
+
+def foreign_coast(ne: dict, on_sea: Callable[[Point], bool], spain: list[Edge]) -> list[tuple[Edge, str]]:
+    """(edge, neighbour) for the neighbours' shores that can be the nearest sea to a Spanish hex (Portugal's for
+    Extremadura and Salamanca, France's for the eastern Pyrenees): the edges of their Natural Earth 1:10m rings whose
+    midpoint lies in WINDOW, farther than BORDER_KM from Spain's outline `spain` (Natural Earth's Morocco runs along
+    Melilla's and Ceuta's shores, where the Spanish coast names the place), and that have a sea hex of the map SIDE_KM or
+    twice that out on either side. `on_sea(lon/lat)` is False off the grid, so the edge of the map is never a shore."""
+    x0, y0, x1, y1 = WINDOW
+    proj = planes()[0]
+    outline = SegmentIndex([(proj(*a), proj(*b)) for a, b in spain])
+    out = []
+    for c in ne["countries"]:
+        if c["name"] not in COASTAL_NEIGHBOURS:
+            continue
+        for ring in c["rings"]:
+            ring = [tuple(p) for p in ring]
+            for a, b in zip(ring, ring[1:] + ring[:1]):
+                mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+                if a == b or not (x0 <= mx <= x1 and y0 <= my <= y1) or outline.nearest(*proj(mx, my))[0] <= BORDER_KM:
+                    continue
+                if any(on_sea(q) for sign in (1, -1) for q in side_probes(a, b, (SIDE_KM, 2 * SIDE_KM), sign)):
+                    out.append(((a, b), c["name"]))
+    return out
 
 
 def sea_hex(grid: HexGrid, owner: list[int], xy: Point) -> bool:
@@ -366,6 +418,12 @@ def edge_owners(siane: dict) -> dict[Edge, str]:
     return out
 
 
+def departure_points(doc: dict) -> list[Point]:
+    """rutas.json's departure points, lon/lat, in the order of doc["cells"]."""
+    at = doc["at"]
+    return [(at[2 * k], at[2 * k + 1]) for k in range(len(doc["cells"]))]
+
+
 def build() -> None:
     world = load_interim("_world")
     siane_payload = load_interim_payload("siane")
@@ -374,39 +432,50 @@ def build() -> None:
     proj = active().world_projection(world)
     grid = HexGrid(**world["grid"])
     owner = world["owner"]
-    coast, borders, coast_km = coastline(siane, ne, lambda p: sea_hex(grid, owner, proj(*p)))
-    print(f"    coast {coast_km:.0f} km; borders " + ", ".join(f"{k} {v:.0f} km" for k, v in sorted(borders.items())))
+    coast, border_edges = coastline(siane, ne, lambda p: sea_hex(grid, owner, proj(*p)))
+    abroad = foreign_coast(ne, lambda p: (c := grid.cell_at(*proj(*p))) >= 0 and owner[c] == WATER,
+                           coast + [e for e, _ in border_edges])
+    borders, coast_km = km_by_name(border_edges), sum(flat_km(*e) for e in coast)
+    print(f"    coast {coast_km:.0f} km; borders " + ", ".join(f"{k} {v:.0f} km" for k, v in sorted(borders.items()))
+          + "; neighbours' shores " + ", ".join(f"{k} {v:.0f} km" for k, v in sorted(km_by_name(abroad).items())))
     owners = edge_owners(siane)
+    # Every shore the straight line may reach, and the place it names: a Spanish municipality or a neighbour.
+    targets = coast + [e for e, _ in abroad]
+    names = [owners[(a, b) if a < b else (b, a)] for a, b in coast] + [NEIGHBOURS[n] for _, n in abroad]
     land = [c for c in range(grid.size) if owner[c] >= 0]
     centres = [proj.inverse(*grid.center(*grid.col_row(c))) for c in land]
-    near = coast_distance(centres, coast)
-    places: list[str] = []
+    near = coast_distance(centres, targets)
+    places: list = []
     place_of: dict[str, int] = {}
 
-    def place(name: str) -> int:
-        if name not in place_of:
-            place_of[name] = len(places)
+    def place(name) -> int:
+        key = json.dumps(name, sort_keys=True)  # a neighbour's name is a Text
+        if key not in place_of:
+            place_of[key] = len(places)
             places.append(name)
-        return place_of[name]
+        return place_of[key]
 
     km, coast_at = [None] * grid.size, [None] * grid.size
     for c, hit in zip(land, near):
         if hit is not None:
-            a, b = coast[hit[1]]
             km[c] = round(hit[0])
-            coast_at[c] = place(owners[(a, b) if a < b else (b, a)])
-    # By road: from the departure points of the hexes holding a coast edge.
+            coast_at[c] = place(names[hit[1]])
+    # By road: to the departure points within SOURCE_KM of Spain's coast (rutas.json has Spain's roads only).
     anchors = anchor_index(doc)
-    shore = {shore_cell(grid, owner, *proj((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) for a, b in coast} - {-1}
-    sources = {anchors[c] for c in shore if c in anchors}
+    at_coast = coast_distance(departure_points(doc), coast)
+    sources = {k for k, hit in enumerate(at_coast) if hit is not None and hit[0] <= SOURCE_KM}
     dist, hms, origin = drive_to_coast(doc, sources)
-    drive_min, drive_km, drive_to = [None] * grid.size, [None] * grid.size, [None] * grid.size
+    terms, drive_term = set(doc["term"]), []  # departure points without a municipal capital: «término de …»
+    drive_min, drive_km, drive_from, drive_to = ([None] * grid.size for _ in range(4))
     for c in land:
         k = anchors.get(c)
         if k is None or origin[k] < 0:
             continue
         drive_min[c], drive_km[c] = round(dist[k] / 60), round(hms[k] / 10)
-        drive_to[c] = place(doc["places"][doc["place"][origin[k]]])
+        drive_from[c] = place(doc["places"][doc["place"][k]])
+        if k in terms:
+            drive_term.append(c)
+        drive_to[c] = place(names[at_coast[origin[k]][1]])
     top = max(v for v in km if v is not None)
     border_total = sum(borders.values())
     named = sorted(((k, v) for k, v in borders.items() if round(v)), key=lambda kv: -kv[1])
@@ -416,22 +485,31 @@ def build() -> None:
         part = tr("{name} {km}", "{name} {km}").format(name=NEIGHBOURS[k], km=round(v))
         border_list = part if border_list is None else border_list + ", " + part
     note = tr(
-            "Costa: {coast} km. Fronteras: {borders} km ({list}); el CIA World Factbook da {factbook} km. Una arista "
+            "Costa: {coast} km. Fronteras: {borders} km ({list}); el CIA World Factbook da {factbook} km ({factbook_url}, "
+            "ficha actualizada el 3 de diciembre de 2025, leída en Internet Archive el 2 de diciembre de 2026; el Factbook "
+            "cerró en febrero de 2026). Una arista "
             "del contorno exterior de España es frontera si queda a menos de {bkm} km del país vecino en Natural Earth "
             "1:10m y no mira al mar (ni a {side} ni a {side2} km hacia fuera hay un hexágono de mar del mapa), o si "
             "es un tramo de menos de {gap} km entre dos de frontera con el mismo país; el resto es costa. "
             "El Mar Menor cuenta como mar; embalses, lagos y ríos, no (quedan dentro de los municipios). Distancia "
-            "por la superficie de la Tierra hasta el punto más cercano de esa costa; el máximo es {top} km. En coche: "
-            "hasta el punto de salida de un hexágono de costa, no hasta la arena.",
-            "Coast: {coast} km. Borders: {borders} km ({list}); the CIA World Factbook gives {factbook} km. An edge of "
+            "por la superficie de la Tierra hasta el punto más cercano de esa costa o de la de un país vecino (una arista "
+            "de Natural Earth a más de {bkm} km de España con un hexágono de mar del mapa a {side} o {side2} km de un "
+            "lado); el máximo es {top} km. En coche: solo por carreteras españolas, hasta un punto de salida a {src} km o "
+            "menos de la costa española, no hasta la arena.",
+            "Coast: {coast} km. Borders: {borders} km ({list}); the CIA World Factbook gives {factbook} km ({factbook_url}, "
+            "entry updated 3 December 2025, read on the Internet Archive on 2 December 2026; the Factbook closed in "
+            "February 2026). An edge of "
             "Spain's outer outline is a border when it lies within {bkm} km of the neighbouring country in Natural "
             "Earth 1:10m and does not face the sea (no sea hex of the map lies {side} or {side2} km out from it), or "
             "when it is a stretch under {gap} km between two border stretches with the same country; the rest is "
             "coast. The Mar Menor counts as sea; reservoirs, lakes and rivers do not (they lie inside "
-            "the municipalities). Distance over the Earth's surface to the nearest point of that coast; the most is "
-            "{top} km. By car: to the departure point of a coastal hex, not to the sand.",
+            "the municipalities). Distance over the Earth's surface to the nearest point of that coast or of a "
+            "neighbour's (a Natural Earth edge more than {bkm} km from Spain with a sea hex of the map {side} or {side2} "
+            "km off one side); the most is {top} km. By car: on Spanish roads only, to a departure point {src} km or "
+            "less from Spain's coast, not to the sand.",
         ).format(coast=round(coast_km), borders=round(border_total), factbook=Num(FACTBOOK_KM, 1), bkm=round(BORDER_KM),
-                 side=round(SIDE_KM), side2=round(2 * SIDE_KM), gap=round(GAP_KM), top=top, list=border_list)
+                 side=round(SIDE_KM), side2=round(2 * SIDE_KM), gap=round(GAP_KM), top=top, list=border_list,
+                 src=round(SOURCE_KM), factbook_url=FACTBOOK_URL)
     for k in unseen:
         note = note + tr(" La frontera con {name} ({km} km en el Factbook) no se ve a esta escala y cuenta como costa.",
                          " The border with {name} ({km} km in the Factbook) does not show at this scale and counts as "
@@ -440,19 +518,22 @@ def build() -> None:
         "version": VERSION,
         "vintage": vintage(siane_payload["vintage"]) + " · " + doc["vintage"],
         "sources": ["siane", "natural_earth_es", "osm_carreteras"],
-        "km": km, "coast": coast_at, "shore": sorted(shore), "drive_min": drive_min, "drive_km": drive_km, "drive_to": drive_to,
+        "km": km, "coast": coast_at, "drive_min": drive_min, "drive_km": drive_km,
+        "drive_from": drive_from, "drive_term": drive_term, "drive_to": drive_to,
         "places": places, "coast_km": round(coast_km), "borders_km": {k: round(v) for k, v in named},
         "description": tr(
-            "Los kilómetros en línea recta desde el centro de cada hexágono hasta la orilla del mar más cercana, la "
-            "misma costa que dibuja el mapa: el contorno de los municipios del IGN (SIANE, 1:3 millones) menos las "
-            "fronteras terrestres. Mide el mar, no una playa concreta. Al "
-            "pasar el ratón, el municipio de esa costa y el tiempo en coche hasta el primer pueblo de la costa al que "
-            "se llega, sin tráfico (las reglas de «En coche desde»).",
-            "Kilometres in a straight line from the centre of each hex to the nearest seashore, the same coast the map "
-            "draws: the outline of the IGN's municipalities (SIANE, 1:3 million) minus the land borders. It measures the "
-            "sea, not a particular beach. On hover, the "
-            "municipality of that shore and the driving time to the first coastal town reached, without traffic (the "
-            "rules of «Driving from»)."),
+            "Los kilómetros en línea recta desde el centro de cada hexágono hasta la orilla del mar más cercana. La "
+            "costa española es la que dibuja el mapa: el contorno de los municipios del IGN (SIANE, 1:3 millones) menos "
+            "las fronteras terrestres; la de Portugal, Francia y Marruecos sale de Natural Earth 1:10m. Mide el mar, no "
+            "una playa concreta. Al pasar el ratón o tocar un hexágono, el municipio o el país de esa costa y el tiempo "
+            "en coche sin tráfico desde el punto de salida del hexágono hasta el más cercano de la costa española (los "
+            "puntos de salida de la lente «En coche», a {src} km o menos del mar).",
+            "Kilometres in a straight line from the centre of each hex to the nearest seashore. Spain's coast is the one "
+            "the map draws: the outline of the IGN's municipalities (SIANE, 1:3 million) minus the land borders; "
+            "Portugal's, France's and Morocco's come from Natural Earth 1:10m. It measures the sea, not a particular "
+            "beach. On hover or tap, the municipality or country of that shore and the driving time without traffic "
+            "from the hex's departure point to the nearest one on Spain's coast (the departure points of the «By car» "
+            "lens, {src} km or less from the sea).").format(src=round(SOURCE_KM)),
         "note": note,
     })
 
@@ -485,9 +566,10 @@ def check(web_dir) -> list[tuple[str, str]]:
         bad.append(f"borders {total} km, not within 3% of the Factbook's {FACTBOOK_KM}")
     for name, ref in FACTBOOK.items():
         got = doc["borders_km"].get(name, 0)
-        if abs(got - ref) > (20 if ref < 30 else 0.1 * ref):
+        lo_b, hi_b = BORDER_BANDS.get(name, (0.9 * ref, 1.1 * ref))
+        if name != "Gibraltar" and not lo_b <= got <= hi_b:  # Gibraltar's 1.2 km does not show (the note says so)
             bad.append(f"border with {name} {got} km against the Factbook's {ref}")
-    lens_keys = ("km", "coast", "drive_min", "drive_km", "drive_to")
+    lens_keys = ("km", "coast", "drive_min", "drive_km", "drive_from", "drive_to")
     if any(len(doc[k]) != grid.size for k in lens_keys):
         bad.append("arrays not one per grid cell")
     land = [c for c in range(grid.size) if owner[c] >= 0]
@@ -515,17 +597,17 @@ def check(web_dir) -> list[tuple[str, str]]:
         anchors = anchor_index(json.loads(rutas.read_text()))
         if noroad := [c for c in land if c in anchors and doc["drive_min"][c] is None]:
             bad.append(f"{len(noroad)} hexes with a road and no driving time: {noroad[:6]}")
-    coastal = {c for c in land if any(owner[n] == WATER for n in grid.neighbours(c))}
-    zero = sum(1 for c in coastal if doc["drive_min"][c] == 0)
-    if moved := [c for c in doc["shore"] if doc["drive_min"][c] not in (0, None)]:
-        bad.append(f"{len(moved)} hexes on the coast with a driving time to it: {moved[:6]}")
-    if inland := [c for c in doc["shore"] if not 0 <= c < grid.size or owner[c] < 0]:
-        bad.append(f"shore cells off land: {inland[:6]}")
+    zero = [c for c in land if doc["drive_min"][c] == 0]
+    if inland := [c for c in zero if km[c] is not None and km[c] > ROAD_SLACK_KM]:
+        bad.append(f"{len(inland)} hexes more than {ROAD_SLACK_KM} km from the sea with a driving time of 0: "
+                   + ", ".join(f"{c} ({km[c]} km)" for c in inland[:6]))
     if short := [c for c in land if doc["drive_km"][c] is not None and km[c] is not None
                              and doc["drive_km"][c] < km[c] - ROAD_SLACK_KM]:
         bad.append(f"{len(short)} hexes whose road km is shorter than the straight line minus {ROAD_SLACK_KM}: "
                    + ", ".join(f"{c} ({doc['drive_km'][c]} < {km[c]})" for c in short[:6]))
-    for k in ("coast", "drive_to"):
+    if any(not 0 <= c < grid.size or doc["drive_from"][c] is None for c in doc["drive_term"]):
+        bad.append("drive_term cells without a departure point")
+    for k in ("coast", "drive_from", "drive_to"):
         if any(v is not None and not 0 <= v < n_places for v in doc[k]):
             bad.append(f"{k} indices out of range")
     size = _gz(path)
@@ -535,6 +617,5 @@ def check(web_dir) -> list[tuple[str, str]]:
         return [("FAIL", f"{FILE}: " + "; ".join(bad[:8]) + (f" (+{len(bad) - 8})" if len(bad) > 8 else ""))]
     return [("PASS", f"{FILE}: coast {doc['coast_km']} km, borders {total} km (Factbook {FACTBOOK_KM}), every land hex "
                      f"measured (farthest {top} km, Madrid {km[madrid] if madrid is not None else '?'} km), hexes by the "
-                     f"sea within {SHORE_MAX_KM} km, {len(doc['shore'])} hexes on the coast (driving time 0), {zero} of the "
-                     f"{len(coastal)} next to a sea hex, "
-                     f"{size / 1e3:.0f} kB gzipped")]
+                     f"sea within {SHORE_MAX_KM} km, {len(zero)} hexes leave from the coast (driving time 0), road km "
+                     f"never under the straight line by more than {ROAD_SLACK_KM}, {size / 1e3:.0f} kB gzipped")]

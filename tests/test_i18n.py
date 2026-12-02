@@ -386,6 +386,8 @@ class SpanishDataTest(unittest.TestCase):
         "Military Museum of Valencia", "Modern Art Museum of Barcelona", "Museum Cemento Rezola", "Museum Jorge Rando",
         "Museum Juan Évora", "Museum of Contemporary Tapestry", "The House of Magic. The Xevi Collection",
         "The Sherry Gallery", "Truffles Museum of Metauten",
+        # an address quoted in a text (the CIA World Factbook's in playa.json's note); last, after the credits that hold one
+        re.compile(r"https?://\S+"),
     ]
 
     @classmethod

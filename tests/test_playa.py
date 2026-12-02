@@ -95,6 +95,34 @@ class CoastlineTest(unittest.TestCase):
         self.assertEqual(north, [None, "Morocco", "Morocco"])
 
 
+class ForeignCoastTest(unittest.TestCase):
+    def test_a_neighbours_shore_away_from_spain(self):
+        # A neighbour west of lon -1 (lat 40..41) with the sea west of lon -2 and Spain east of lon -1: its west side
+        # is shore, its east side (the border) is not, nor are its north and south sides (land on both sides); an
+        # edge of its west side within 3 km of Spain's outline would go too, but none is.
+        country = {"name": "Portugal", "rings": [rect(-2, 40, -1, 41)]}
+        other = {"name": "Algeria", "rings": [rect(-2, 39, -1, 40)]}  # not a neighbour that can be nearest
+
+        def on_sea(p):
+            return p[0] < -2
+
+        spain = P.loops(P.outer_edges([rect(-1, 40, 0, 41)]))[0]
+        with countries.using("es"):
+            got = P.foreign_coast({"countries": [country, other]}, on_sea, spain)
+        self.assertTrue(got)
+        self.assertTrue(all(name == "Portugal" and a[0] == b[0] == -2 for (a, b), name in got))
+        self.assertAlmostEqual(total_km([e for e, _ in got]), flat_km((-2, 40), (-2, 41)), delta=0.01)
+        # Spain right across a narrow sea: the shore within BORDER_KM of its outline is left to the Spanish coast.
+        near = P.loops(P.outer_edges([rect(-2.03, 40, -2.02, 41)]))[0]
+        with countries.using("es"):
+            self.assertEqual(P.foreign_coast({"countries": [country]}, on_sea, near), [])
+
+    def test_only_inside_the_window(self):
+        far = {"name": "France", "rings": [rect(2, 48, 3, 49)]}  # Paris: off the window
+        with countries.using("es"):
+            self.assertEqual(P.foreign_coast({"countries": [far]}, lambda p: True, [((0, 0), (0, 0.1))]), [])
+
+
 class DistanceTest(unittest.TestCase):
     def test_haversine(self):
         # One degree along a meridian is R·π/180; a quarter of the equator, R·π/2.
@@ -152,6 +180,10 @@ class DriveTest(unittest.TestCase):
     def test_borrowed_departure_points(self):
         self.assertEqual(P.anchor_index(RUTAS), {10: 0, 11: 1, 12: 2, 13: 3, 20: 4, 14: 2})
 
+    def test_departure_points(self):
+        self.assertEqual(P.departure_points({"cells": [10, 11], "at": [-3.7, 40.4, 2.17, 41.38]}),
+                         [(-3.7, 40.4), (2.17, 41.38)])
+
 
 class CheckTest(unittest.TestCase):
     """check() on a web folder with a 4 × 3 grid: row 0 sea, rows 1–2 land of a peninsula province (hexes 4–11)."""
@@ -162,9 +194,10 @@ class CheckTest(unittest.TestCase):
         world = {"grid": {"radius": 5.773502691896258, "cols": 4, "rows": 3}, "owner": owner,
                  "states": [{"fips": "28", "name": "Madrid"}], "country": {"id": "es"}}
         km = [None] * 4 + [3, 5, 8, 2, 20, 25, 30, 22]
-        doc = {"km": km, "coast": [None] * 4 + [0] * 8, "shore": [4, 5, 6, 7],
+        doc = {"km": km, "coast": [None] * 4 + [0] * 8,
                "drive_min": [None] * 4 + [0, 0, 0, 0, 15, 20, 25, 18],
                "drive_km": [None] * 4 + [0, 0, 0, 0, 18, 24, 29, 21], "drive_to": [None] * 4 + [0] * 8,
+               "drive_from": [None] * 4 + [0] * 8, "drive_term": [9],
                "places": ["Costa"], "coast_km": 5800,
                "borders_km": {"Portugal": 1210, "France": 640, "Andorra": 60, "Morocco": 15}}
         doc.update(changes)
@@ -183,12 +216,28 @@ class CheckTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             got = self.folder(d, km=[None] * 4 + [3, None, 40, 2, 20, 25, 30, 410], drive_to=[None] * 4 + [0] * 7 + [3],
                               borders_km={"Portugal": 900, "France": 640, "Andorra": 60, "Morocco": 15},
-                              drive_min=[None] * 4 + [0, 0, 9, 0, 15, 20, 25, 18])
+                              drive_min=[None] * 4 + [0, 0, 0, 0, 15, 20, 25, 18])
         level, text = got[0]
         self.assertEqual(level, "FAIL")
         for part in ("borders 1615 km", "border with Portugal", "1 land hexes without km", "next to the sea more than 15",
-                     "410 km from the sea", "on the coast with a driving time", "drive_to indices out of range"):
+                     "410 km from the sea", "more than 9 km from the sea with a driving time of 0",
+                     "drive_to indices out of range"):
             self.assertIn(part, text)
+
+    def test_the_road_shorter_than_the_straight_line(self):
+        with tempfile.TemporaryDirectory() as d:
+            got = self.folder(d, drive_km=[None] * 4 + [0, 0, 0, 0, 10, 24, 29, 21])
+        self.assertIn("1 hexes whose road km is shorter than the straight line minus 9: 8 (10 < 20)", got[0][1])
+
+    def test_small_borders(self):
+        # Morocco (Ceuta and Melilla, 18.5 km in the Factbook) has its own band, 10-25 km; Gibraltar is not checked.
+        for morocco, level in ((0, "FAIL"), (9, "FAIL"), (13, "PASS"), (26, "FAIL")):
+            with self.subTest(morocco=morocco), tempfile.TemporaryDirectory() as d:
+                borders = {"Portugal": 1210, "France": 640, "Andorra": 60, "Morocco": morocco}
+                got = self.folder(d, borders_km={k: v for k, v in borders.items() if v})
+                self.assertEqual(got[0][0], level, got)
+                if level == "FAIL":
+                    self.assertIn("border with Morocco", got[0][1])
 
     def test_other_countries_are_left_alone(self):
         with tempfile.TemporaryDirectory() as d:
@@ -196,6 +245,45 @@ class CheckTest(unittest.TestCase):
             self.assertEqual(P.check(d), [])
             Path(d, "world.json").write_text(json.dumps({"country": {"id": "es"}}))
             self.assertEqual(P.check(d)[0][0], "NOTE")
+
+
+DATA = Path(__file__).resolve().parent.parent / "sites" / "es" / "data"
+
+
+@unittest.skipUnless((DATA / "playa.json").exists(), "sites/es/data/playa.json is not built")
+class BuiltFileTest(unittest.TestCase):
+    """The committed playa.json against the numbers the docs quote (DECISIONS F132, CHANGELOG)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.doc = json.loads((DATA / "playa.json").read_text())
+        cls.en = json.loads((DATA / "playa.en.json").read_text())
+        rutas = json.loads((DATA / "rutas.json").read_text())
+        cls.cell = {rutas["codes"][rutas["place"][k]]: c for k, c in enumerate(rutas["cells"])}
+        cls.cell.update({c["id"]: c["cell"] for c in json.loads((DATA / "cities.json").read_text()) if "id" in c})
+
+    def at(self, code):
+        c = self.cell[code]
+        return self.doc["km"][c], self.doc["places"][self.doc["coast"][c]]
+
+    def test_the_samples_in_the_docs(self):
+        samples = {"28079": 304, "45168": 317, "37274": 255, "47186": 190, "06015": 155, "42173": 171, "16078": 168,
+                   "50297": 163, "44216": 103, "32054": 63, "10203": 158, "17141": 96}
+        self.assertEqual({k: self.at(k)[0] for k in samples}, samples)
+        self.assertEqual(max(v for v in self.doc["km"] if v is not None), 359)
+
+    def test_the_neighbours_shores(self):
+        # Valencia de Alcántara measures to Portugal's coast (Huelva's is 242 km away), Puigcerdà to France's.
+        km, place = self.at("10203")
+        self.assertLess(km, 170)
+        self.assertEqual(place, "Portugal")
+        self.assertEqual(self.at("17141")[1], "Francia")
+        self.assertEqual(self.en["places"][str(self.doc["places"].index("Francia"))], "France")
+
+    def test_the_road_goes_to_spains_coast(self):
+        # Every driving destination is a Spanish municipality, never a neighbour.
+        foreign = {k for k, p in enumerate(self.doc["places"]) if p in ("Portugal", "Francia", "Marruecos", "Gibraltar")}
+        self.assertFalse(foreign & {v for v in self.doc["drive_to"] if v is not None})
 
 
 if __name__ == "__main__":

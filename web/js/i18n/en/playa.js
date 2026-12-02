@@ -4,7 +4,7 @@ export default {
   "playa.heading": "Kilometres to the sea",
   "playa.tip.coast": "On the coast: {place}",
   "playa.tip.near": "Nearest sea: the coast of {place}",
-  "playa.tip.drive": "{time} by car ({km} km) to {place}",
+  "playa.tip.drive": "{time} by car ({km} km) from {from} to the coast of {place}",
   "playa.loading": "Loading the distances to the sea…",
   "playa.loadError": "The distances to the sea could not be loaded.",
 };

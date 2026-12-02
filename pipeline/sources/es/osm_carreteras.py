@@ -322,7 +322,8 @@ class OsmCarreteras(Source):
         "Canaries: motorways to unclassified roads and their links, with OSM's maxspeed and ref. Each extract reaches "
         "a little past its border, so roads of Portugal, France and Andorra near Spain come too. The main roads a car "
         "may not use are dropped by their OSM id, from one Overpass query (OpenStreetMap, ODbL).",
-        used_for=["The route lens «En coche desde» and the panel «De A a B en coche»"],
+        used_for=["The route lens «En coche desde» and the panel «De A a B en coche»",
+                  "How far to the beach? lens: the driving time to the coast"],
     )
 
     def fetch(self, force=False):
