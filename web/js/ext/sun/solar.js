@@ -142,11 +142,13 @@ export function sunDay(day, lat, lon) {
   return { sunrise, noon: Math.round(exact.noon), sunset, day: sunset - sunrise, abbr, exact };
 }
 
-/** The end of civil twilight at a place on Spain's clocks, in whole minutes after local midnight. */
-export function duskOf(day, lat, lon) {
-  const { offset } = clockOf(zoneOf(lon), day);
-  return Math.round(crossing(julianDay(day), lat, lon, false, CIVIL_ZENITH) + offset * 60);
+/** The end of civil twilight at a place on Spain's clocks, in minutes after local midnight, unrounded. */
+function duskExact(day, lat, lon) {
+  return crossing(julianDay(day), lat, lon, false, CIVIL_ZENITH) + clockOf(zoneOf(lon), day).offset * 60;
 }
+
+/** The end of civil twilight at a place on Spain's clocks, in whole minutes after local midnight. */
+export const duskOf = (day, lat, lon) => Math.round(duskExact(day, lat, lon));
 
 /** The latest and the earliest sunset of `year` at a place on Spain's clocks: {latest, earliest}, each {day, minutes,
  *  abbr}. Every day of the year is worked out and compared on the unrounded time, so a tie on the minute goes to the
@@ -173,15 +175,29 @@ export function sunsetExtremes(year, lat, lon) {
  *  zone, abbr}) and the same within each zone (`zones.CE`, `zones.WE`: {low, high}). A tie on the minute goes to the exact
  *  time, so the extremes are the real first and last hexes. */
 export function sunLayer(points, n, day, mode) {
+  return rankedLayer(points, n, day, (s) => [s[mode], s.exact[mode]]);
+}
+
+/** The same as sunLayer for the end of civil twilight on `day` (duskOf): `values` its whole minutes, `days` the sunDay
+ *  of each hex as in sunLayer. */
+export function duskLayer(points, n, day) {
+  return rankedLayer(points, n, day, (s, p) => {
+    const x = duskExact(day, p.lat, p.lon);
+    return [Math.round(x), x];
+  });
+}
+
+/** sunLayer's work for any quantity: `valueOf(sunDay, point)` → [whole minutes, unrounded minutes]. */
+function rankedLayer(points, n, day, valueOf) {
   const days = new Array(n).fill(null);
   const values = new Array(n).fill(null);
   const zones = {};
   for (const p of points) {
-    const s = sunDay(day, p.lat, p.lon);
+    const s = sunDay(day, p.lat, p.lon), [value, x] = valueOf(s, p);
     days[p.cell] = s;
-    values[p.cell] = s[mode];
-    const x = s.exact[mode], zone = zoneOf(p.lon), z = (zones[zone] ??= { low: null, high: null });
-    const here = { cell: p.cell, value: s[mode], zone, abbr: s.abbr, exact: x };
+    values[p.cell] = value;
+    const zone = zoneOf(p.lon), z = (zones[zone] ??= { low: null, high: null });
+    const here = { cell: p.cell, value, zone, abbr: s.abbr, exact: x };
     if (!z.low || x < z.low.exact) z.low = here;
     if (!z.high || x > z.high.exact) z.high = here;
   }

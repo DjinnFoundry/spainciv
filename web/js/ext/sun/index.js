@@ -11,10 +11,11 @@
 //     21 December, today) and the switch between the four times; on phones, where the dock covers the legend, the
 //     dock repeats the colour key and the spread
 //   URL hash: #lens=atardecer&dia=2026-06-21&sol=puesta
-//   lens "cenar_con_luz" right after it (DECISIONS A108, E315, E316): the clock time of sunset on 21 June of Spain's
-//     current year, without a panel; the tooltip gives the hex's civil dusk that day and its latest and earliest
-//     sunset of the year (sunsetExtremes, worked out for the hex under the pointer). Its values are worked out the
-//     first time it opens and never change, so it repaints once. URL hash: #lens=cenar_con_luz
+//   lens "cenar_con_luz" right after it (DECISIONS A108, E315, E316): the clock time of the end of civil twilight
+//     (duskLayer) on 21 June of Spain's current year, without a panel; the tooltip, one tap away on a phone, gives the
+//     hex's sunset that day and its latest and earliest sunset of the year (sunsetExtremes, worked out for the hex
+//     under the pointer). Its values are worked out the first time it opens and never change, so it repaints once.
+//     URL hash: #lens=cenar_con_luz
 // Nothing is worked out until the panel first opens. The sun and the clocks live in solar.js; each hex is its centre's
 // longitude and latitude (geo.js mapProjection).
 import { country } from "../../app/country.js";
@@ -206,13 +207,13 @@ export function install(app) {
   }
 }
 
-// «Cenar con luz»: sunset on 21 June of Spain's current year, a lens without a panel. The tooltip's year ends come from
+// «Cenar con luz»: the end of civil twilight on 21 June of Spain's current year, a lens without a panel. The tooltip's year ends come from
 // sunsetExtremes for the hex under the pointer only (about 365 sunDay calls), kept once worked out.
 function installDinner(app, pointsOf, placeOf) {
   const n = app.w.grid.size;
   const lens = {
     id: DINNER, group: GROUP, name: t("sun.dinner.name"), emoji: "🍽️", format: "clock", scale: "linear",
-    domain: [0, 1], higher_is: "neutral", unit: "", source: SOURCE, description: t("sun.dinner.desc"),
+    domain: null, higher_is: "neutral", touch_details: true, unit: "", source: SOURCE, description: t("sun.dinner.desc"),
     scale_text: t("sun.dinner.scale"), heading: t("sun.dinner.heading"), ramp: RAMP, values: new Array(n).fill(null),
   };
   app.addLens(lens, { after: LENS });
@@ -224,12 +225,12 @@ function installDinner(app, pointsOf, placeOf) {
     if (!s) return "";
     if (!ends.has(i)) {
       const p = pointsOf().find((q) => q.cell === i);
-      ends.set(i, { ...S.sunsetExtremes(day.y, p.lat, p.lon), dusk: S.duskOf(day, p.lat, p.lon) });
+      ends.set(i, S.sunsetExtremes(day.y, p.lat, p.lon));
     }
-    const { latest, earliest, dusk } = ends.get(i);
+    const { latest, earliest } = ends.get(i);
     const on = (x) => dayMonth(x.day.m, x.day.d);
     return t("sun.dinner.tip", {
-      time: clock(s.sunset), abbr: s.abbr, dusk: clock(dusk),
+      dusk: clock(layer.values[i]), abbr: s.abbr, sunset: clock(s.sunset),
       latest: clock(latest.minutes), latestAbbr: latest.abbr, latestDay: on(latest),
       earliest: clock(earliest.minutes), earliestAbbr: earliest.abbr, earliestDay: on(earliest),
     });
@@ -237,7 +238,7 @@ function installDinner(app, pointsOf, placeOf) {
 
   function paint() {
     day = { y: S.spainToday()?.y ?? S.LAST_YEAR, ...MIDSUMMER }; // after 2099 the clock rule is not known
-    layer = S.sunLayer(pointsOf(), n, day, "sunset");
+    layer = S.duskLayer(pointsOf(), n, day);
     const { low, high } = layer;
     Object.assign(lens, {
       values: layer.values, domain: [low.value, Math.max(high.value, low.value + 1)],

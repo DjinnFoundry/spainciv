@@ -214,9 +214,11 @@ EXTREMES = {
     "El Hierro, Orchilla": ((27.71, -18.147), "21:11", ("21:12", "2026-07-01", "WEST"), ("18:17", "2026-12-01", "WET")),
     "Madrid": ((40.4168, -3.7038), "21:49", ("21:49", "2026-06-27", "CEST"), ("17:48", "2026-12-08", "CET")),
 }
-# The end of civil twilight (the sun's centre 6° below the horizon, USNO's definition) in Madrid on 21 June 2026:
-# 22:21 in timeanddate.com's table for Madrid, June 2026 (read 2-12-2026).
+# The end of civil twilight (the sun's centre 6° below the horizon, USNO's definition): 22:21 in Madrid on 21 June 2026
+# (timeanddate.com's table for Madrid, June 2026, read 2-12-2026) and 18:36 in Las Palmas de Gran Canaria on 21
+# December 2026 (https://www.timeanddate.com/sun/spain/las-palmas?month=12&year=2026, read 2-12-2026).
 MADRID_DUSK = "22:21"
+LAS_PALMAS_DUSK = "18:36"
 
 
 @unittest.skipUnless(NODE, "node is not installed")
@@ -241,6 +243,7 @@ class DinnerTest(unittest.TestCase):
         got = run("out([clock(S.duskOf(day('2026-06-21'), 40.4168, -3.7038)), clock(S.duskOf(day('2026-12-21'), 28.1235, -15.4363)),"
                   " S.duskOf(day('2026-06-21'), 40.4168, -3.7038) - S.sunDay(day('2026-06-21'), 40.4168, -3.7038).sunset]);")
         self.assertLessEqual(abs(minutes(got[0]) - minutes(MADRID_DUSK)), TOLERANCE, got)
+        self.assertLessEqual(abs(minutes(got[1]) - minutes(LAS_PALMAS_DUSK)), TOLERANCE, got)
         self.assertTrue(25 <= got[2] <= 40, got)  # civil twilight lasts about half an hour in Spain
 
     def lens(self, lang="es"):
@@ -262,7 +265,11 @@ class DinnerTest(unittest.TestCase):
             const westGalicia = pts.filter((p) => p.lat > 41.8 && p.lon > -10).reduce((a, p) => (p.lon < a.lon ? p : a));
             const top = lens.values.reduce((a, v, i) => (v != null && v > lens.values[a] ? i : a), pts[0].i);
             const ce = pts.filter((p) => p.lon > -12).reduce((a, p) => (lens.values[p.i] > lens.values[a.i] ? p : a));
-            out({{ id: lens.id, ext: lens.emoji, onLand: lens.values.every((v, i) => (v == null) === (world.owner[i] < 0)),
+            const S = await import('./web/js/ext/sun/solar.js');
+            const sunset = S.sunLayer(pts.map((p) => ({{ cell: p.i, lat: p.lat, lon: p.lon }})), app.w.grid.size,
+                                      {{ y: S.spainToday().y, m: 6, d: 21 }}, 'sunset').values;
+            const later = pts.filter((p) => lens.values[p.i] - sunset[p.i] >= 25 && lens.values[p.i] - sunset[p.i] <= 45).length;
+            out({{ id: lens.id, ext: lens.emoji, later, land: pts.length, touch: lens.touch_details, onLand: lens.values.every((v, i) => (v == null) === (world.owner[i] < 0)),
                   domain: lens.domain, note: lens.note, westGalicia: [westGalicia.lon, lens.values[westGalicia.i]],
                   top: [pts.find((p) => p.i === top).lon, lens.values[top]], ceTop: ce.lon,
                   tips: [[42.9076, -9.2635], [39.8885, 4.2658], [27.71, -18.147]].map(([a, b]) => lens.tip(near(a, b).i)),
@@ -274,29 +281,32 @@ class DinnerTest(unittest.TestCase):
         got = self.lens()
         self.assertEqual(got["id"], "cenar_con_luz")
         self.assertTrue(got["onLand"])
+        self.assertTrue(got["touch"])
+        # Not «Sol y reloj» on 21 June: every hex is its civil dusk, 25 to 45 min after its sunset.
+        self.assertEqual(got["later"], got["land"])
         self.assertEqual(got["sea"], "")
-        # The latest sunset of 21 June is the far west of Galicia (within a minute of the westernmost hex, whose
-        # centre may lie a little south); the earliest the Canaries' east, an hour behind on their clock.
-        self.assertLess(got["top"][0], -9)
+        # The latest dusk of 21 June is the west of Galicia (within a minute of the westernmost hex: further north the
+        # twilight lasts longer, so a hex a little east can tie); the earliest the Canaries' east, an hour behind.
+        self.assertLess(got["top"][0], -8.5)
         self.assertLessEqual(got["top"][1] - got["westGalicia"][1], 1)
-        self.assertLess(got["ceTop"], -9)
-        self.assertTrue(75 <= got["domain"][1] - got["domain"][0] <= 95, got["domain"])
-        self.assertTrue(got["note"].startswith("Puesta de sol, 21 de junio de "), got["note"])
+        self.assertLess(got["ceTop"], -8.5)
+        self.assertTrue(75 <= got["domain"][1] - got["domain"][0] <= 100, got["domain"])
+        self.assertTrue(got["note"].startswith("Fin del crepúsculo civil, 21 de junio de "), got["note"])
         self.assertIn("CEST", got["note"])
         self.assertIn("WEST", got["note"])
         self.assertIn("Con la hora de Europa central:", got["note"])  # the Canaries hold an end
         fisterra, mao, hierro = got["tips"]
-        self.assertRegex(fisterra, r"^Puesta 22:1\d CEST · luz hasta 22:5\d \(fin del crepúsculo civil\) · más tardía del año: "
-                                   r"22:2\d CEST, 27 de junio · más temprana: 18:0\d CET, \d de diciembre$")
-        self.assertRegex(mao, r"^Puesta 21:1\d CEST · .* 27 de junio · .* CET, \d de diciembre$")
-        self.assertRegex(hierro, r"^Puesta 21:1\d WEST · .* WEST, 1 de julio · .* WET, \d de diciembre$")
+        self.assertRegex(fisterra, r"^Luz hasta 22:5\d CEST \(fin del crepúsculo civil\) · puesta 22:1\d · puesta más tardía "
+                                   r"del año: 22:2\d CEST, 27 de junio · más temprana: 18:0\d CET, \d de diciembre$")
+        self.assertRegex(mao, r"^Luz hasta 21:4\d CEST .* puesta 21:1\d · .* 27 de junio · .* CET, \d de diciembre$")
+        self.assertRegex(hierro, r"^Luz hasta 21:3\d WEST .* puesta 21:1\d · .* WEST, 1 de julio · .* WET, \d de diciembre$")
 
     def test_the_lens_in_english(self):
         got = self.lens("en")
-        self.assertEqual(got["heading"], "Sunset on 21 June")
-        self.assertTrue(got["note"].startswith("Sunset, 21 June "), got["note"])
-        self.assertRegex(got["tips"][0], r"^Sunset 22:1\d CEST · light until 22:5\d \(end of civil twilight\) · latest of the "
-                                         r"year: 22:2\d CEST, 27 June · earliest: 18:0\d CET, \d December$")
+        self.assertEqual(got["heading"], "Light until… on 21 June")
+        self.assertTrue(got["note"].startswith("End of civil twilight, 21 June "), got["note"])
+        self.assertRegex(got["tips"][0], r"^Light until 22:5\d CEST \(end of civil twilight\) · sunset 22:1\d · latest sunset of "
+                                         r"the year: 22:2\d CEST, 27 June · earliest: 18:0\d CET, \d December$")
 
 
 if __name__ == "__main__":
