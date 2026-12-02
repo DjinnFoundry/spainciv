@@ -29,6 +29,7 @@ BASIS = {
     # the SIU's published row for Spain, over the municipalities with a map
     "suelo_urbano": "source", "suelo_urbanizable": "source",
     "wind_speed": "hexes", "solar_ghi": "hexes",
+    "paraguas": "hexes",  # wet days a year: the mean of the land hexes
     **dict.fromkeys(("forest", "farmland", "developed", "lynx", "bear", "wolf", "imperial_eagle", "bearded_vulture"),
                     "hexes"),
 }
