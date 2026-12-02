@@ -1375,11 +1375,12 @@ async function main() {
       return idx >= 0 ? selectState(idx, { fly }) : clearSelection();
     },
     clearSelection,
-    setLens(ref) {
+    setLens(ref, { remember = true } = {}) {
       const lens = ref == null ? null : typeof ref === "string" ? lensById.get(ref) || null : ref;
       if (lens !== state.lens) setLens(lens);
-      // A mode's own lens (an advisor colouring the map) shows on the lens button but does not take a quick slot.
-      if (lens && !modes.mode) dock.remember(lens.id);
+      // A mode's own lens (an advisor colouring the map) shows on the lens button but does not take a quick slot, and
+      // neither does a lens an extension puts on for the visitor (`remember: false`, an expedition's).
+      if (lens && remember && !modes.mode) dock.remember(lens.id);
     },
     setBand,
     /** Add a lens built in the browser to the lens picker, after the lens `after` of lenses.json (else last). */

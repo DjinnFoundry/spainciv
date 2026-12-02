@@ -1,6 +1,9 @@
 // Shared by the extensions' docks (fiestas, timeline, novedades) and the lens legend's fly_to list: ring some hexes
 // (or provinces) and bring them into view.
 
+export const FLY_SCALE = 2.4; // css px per km at most when a mark flies into view (a hex about 14 px across)
+export const FEW = 3, FEW_SCALE = 5; // a mark of FEW hexes or fewer (an airport, a municipality) flies in closer, to see its ring
+
 /** Highlight `mark` ({cells, states} as Sets, render/overlays.js) and fit it in the view, zooming in to `scale` css px
  *  per km at most (never out of a closer view). `fit` adds app.fitBounds options (the padding). Returns the mark, so
  *  the caller can tell later whether it is still the map's. */

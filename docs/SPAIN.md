@@ -262,6 +262,29 @@ irradiation. A request fits at least 25 land hexes and at most 584 (10 % of the 
 at least three provinces, and leaving out any of its conditions adds more than 10 % to them; today's data give 915
 requests, drawn in a fixed order from the hex game's day 1 (`web/js/ext/game/requests.js`, DECISIONS A83, E247-E249).
 
+## Expeditions
+
+The flag button «Expedición {n}» / "Expedition {n}" (top bar; lens dock on phones) sends one expedition per click: the
+map puts on a lens or takes off the one the previous expedition put on, flies to a place, rings it, and a floating
+card says what the data have there, with Spain's figure, the fine print and the source with its date. With «España
+por descubrir» on, the fog clears where the expedition lands. The cards come from files the map already publishes
+(`pipeline/build/spain_expediciones.py`): the highest or lowest value of 27 lenses in Spain and in each autonomous
+community with 20 land hexes or more (405 today), every wonder (164) and every What's new item with a place on the map
+(10). A lens made from units (municipalities, provinces, communities, agricultural comarcas) ranks those units by
+their source's figure and the card names the unit and quotes that figure (`pipeline/build/spain_lens_units.py`): the
+highest income is Pozuelo de Alarcón's, 32,612 €, not a hex that mixes several municipalities. Lenses measured on the
+hexes themselves (land cover, wind, sun, density, planning classes) name the hex by the municipality covering most of
+it, and say so. Municipal rates count only municipalities with 1,000 Padrón residents or more, a convention the card
+states, so a village of a few people does not top them (bars per 1,000 residents: Galende, 13.7, instead of
+Chequilla, 13 residents, 76.9). Lenses that would point at a group by origin or faith, crime, party politics, the
+worst end of public debt, and lenses an extension rewrites at runtime give no card; a `good` lens gives only its
+highest value and a `bad` one only its lowest. Ties of more than three places give no card. The cards are dealt in a
+fixed order, the same for everyone: 579 distinct findings in a cycle of 708 expeditions (a wonder comes up once or
+twice, a What's new item five or six times), never two running in one province; `#expedicion=12` links card 12. A
+card that would pass within 25 km of today's hex of the daily game, while that game is on, is skipped; the open
+request is not protected. The counter is kept in the browser. Expeditions do not score and do not feed the game's
+clues, the requests or the Unciv map (DECISIONS A106, A107, E309-E363).
+
 ## ¿Dónde te mudarías?
 
 A lens with a panel (`web/js/ext/mudarte`, `pipeline/build/spain_mudarte.py`, DECISIONS A84, E250) that orders the 86

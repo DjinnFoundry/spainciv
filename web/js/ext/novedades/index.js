@@ -11,7 +11,7 @@
 // `<product>.novedades` = {seen: [ids]}; a first visit stores the ids there are and shows no dot or badge, and without
 // storage there is no dot. The rules without DOM live in model.js.
 import { country } from "../../app/country.js";
-import { creditsBelowTopBar, flyToMark } from "../../app/flyToCells.js";
+import { creditsBelowTopBar, FEW, FEW_SCALE, FLY_SCALE, flyToMark } from "../../app/flyToCells.js";
 import { panelHead } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
 import { esc } from "../../format.js";
@@ -20,8 +20,6 @@ import * as M from "./model.js";
 const MODE = "novedades";
 const HASH_KEY = "novedades";
 const FILE = "novedades";
-const FLY_SCALE = 2.4; // css px per km at most when an item's hexes fly into view
-const FEW = 3, FEW_SCALE = 5; // a line of FEW hexes or fewer (an airport, a municipality) flies in closer, to see its ring
 const ICON = `<svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 2H4.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 
 const storeKey = () => `${country().product}.novedades`;
