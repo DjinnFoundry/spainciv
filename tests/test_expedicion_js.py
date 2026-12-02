@@ -36,7 +36,7 @@ const out = (x) => console.log(JSON.stringify(x, (k, v) => (v instanceof Set ? [
 
 MODEL = DATA + """
 const M = await import('./web/js/ext/expedicion/model.js');
-const ctx = { lensById, raw, states: read('states'), wonders: read('wonders'), novedades: read('novedades').items,
+const ctx = { lensById, raw, wonders: read('wonders'), novedades: read('novedades').items,
               locale: LANG === 'es' ? 'es-ES' : 'en-IE' };
 const pick = (kind, test) => {
   const k = deck.kinds.indexOf(kind), i = deck.piles[kind].findIndex(test);
@@ -102,31 +102,44 @@ class ModelTest(unittest.TestCase):
     def test_words_of_each_kind_in_spanish(self):
         got = run(MODEL + """
             const w = (kind, test) => M.cardText(ctx, pick(kind, test), deck.floor);
-            out({ wind: w('lens', (c) => c.id === 'wind_speed.max.es'), bars: w('lens', (c) => c.id === 'bars.max.es'),
-                  income: w('lens', (c) => c.id === 'income.max.es'), prov: w('lens', (c) => c.id === 'surgery_wait.min.es'),
-                  region: w('lens', (c) => c.scope !== 'es' && c.cells?.length === 1),
-                  many: w('lens', (c) => c.cells?.length > 1),
-                  whs: w('wonder', (c) => c.id === 'whs-310'), park: w('wonder', (c) => c.id === 'pn-teide'),
+            const id = (i) => w('lens', (c) => c.id === i);
+            out({ wind: id('wind_speed.max.es'), income: id('income.max.es'), basque: id('income.max.16'),
+                  home: id('home.max.08'), wait: id('surgery_wait.min.es'), comarca: id('livestock.max.02'),
+                  rioja: id('tourist_homes.max.17'), dens: id('density.max.es'), spend: id('municipal_spending.max.06'),
+                  many: w('lens', (c) => c.level === 'hex' && c.cells?.length > 1),
+                  whs: w('wonder', (c) => c.id === 'whs-310'), nat: w('wonder', (c) => c.id === 'whs-1133'),
+                  park: w('wonder', (c) => c.id === 'pn-teide'),
                   uni: w('wonder', (c) => c.id.startsWith('univ-')), cat: w('wonder', (c) => c.id.startsWith('cat-')),
-                  nov: w('novedad', (c) => c.line != null), head: w('novedad', (c) => c.line == null),
-                  quip: M.cardText(ctx, { kind: 'quip', card: { advisor: 'land', text: 'Hola.', source: 'corine' } }) });
+                  nov: w('novedad', (c) => c.line != null), head: w('novedad', (c) => c.line == null) });
         """)
+        floor = ("Solo cuentan los municipios con 1000 habitantes o más (Padrón de 2025): una regla de las expediciones "
+                 "para que un pueblo muy pequeño no encabece una tasa.")
         self.assertEqual(got["wind"]["finding"],
                          "Viento: el valor más alto de España está en el hexágono de Pájara (Las Palmas): 10,0 m/s de media a 100 m.")
         self.assertEqual(got["wind"]["spain"], "España: 5,5 m/s de media a 100 m (media de los hexágonos)")
-        self.assertEqual(got["wind"]["fine"], ["Es el valor del hexágono tal como lo pinta la lente; el nombre es el que da su ficha."])
+        self.assertEqual(got["wind"]["fine"], ["Esta lente mide cada hexágono; el nombre es el del municipio que ocupa la mayor parte de él."])
         self.assertEqual(got["wind"]["source"]["id"], "wind_speed")
-        self.assertIn("La Alberca", got["bars"]["finding"])
-        self.assertEqual(len(got["bars"]["fine"]), 2)
-        self.assertTrue(got["bars"]["fine"][1].startswith("Solo entre los hexágonos con 1000 habitantes o más (Padrón de 2025)"))
-        self.assertIn("27.769\u00a0€", got["income"]["finding"])
+        self.assertEqual(got["income"]["finding"], "Renta: el municipio con el valor más alto de España es Pozuelo de Alarcón "
+                                                   "(Madrid): 32.612\u00a0€ (renta neta por persona).")
         self.assertEqual(got["income"]["spain"], "España: 15.954\u00a0€ (media por habitante de los municipios con dato)")
-        self.assertIn("está en la provincia de Madrid:", got["prov"]["finding"])
-        self.assertEqual(got["prov"]["fine"], [])
-        self.assertRegex(got["region"]["finding"], r"^[^:]+: el valor más (alto|bajo) de [^:]+ está en el hexágono de ")
+        self.assertEqual(got["income"]["fine"], [floor])
+        self.assertRegex(got["basque"]["finding"], r"^Renta: el municipio con el valor más alto del País Vasco es ")
+        self.assertEqual(got["home"]["finding"], "Valor de la vivienda: la provincia con el valor más alto de Castilla-La "
+                                                 "Mancha es Guadalajara: 1755\u00a0€/m² (valor tasado de la vivienda libre).")
+        self.assertEqual(got["home"]["fine"], [])
+        self.assertEqual(got["wait"]["finding"], "Espera quirúrgica: la comunidad con el valor más bajo de España es la "
+                                                 "Comunidad de Madrid: 50 días.")
+        self.assertEqual(got["comarca"]["finding"], "Ganadería: la comarca agraria con el valor más alto de Aragón es La Litera "
+                                                    "(Huesca): 143,2 unidades ganaderas (UGT) por km².")
+        self.assertIn("de La Rioja es Ezcaray (La Rioja): 52,7 viviendas turísticas", got["rioja"]["finding"])
+        self.assertTrue(got["dens"]["finding"].endswith(": 21.220 habitantes / km²."))  # in full, never «21,2 mil»
+        self.assertIn("Noja (Cantabria): 5243\u00a0€ (gasto no financiero por habitante).", got["spend"]["finding"])
         self.assertIn("los hexágonos de ", got["many"]["finding"])
         self.assertEqual(got["whs"]["finding"], "Patrimonio Mundial: Cueva de Altamira y arte rupestre paleolítico del norte "
-                                                "de España, sitio n.º 310 de la lista de la UNESCO, con 19 elementos en España.")
+                                                "de España, sitio n.º 310 de la lista de la UNESCO, inscrito por los criterios "
+                                                "(i) y (iii), culturales.")
+        self.assertEqual(got["whs"]["fine"], ["Wikidata registra 19 elementos de este sitio en España."])
+        self.assertTrue(got["nat"]["finding"].endswith("inscrito por el criterio (ix), natural."))
         self.assertEqual(got["whs"]["source"], {"source": "wikidata_es"})
         self.assertEqual(got["park"]["finding"], "Parque Nacional: Parque Nacional del Teide. 5.113.021 visitantes en 2025, "
                                                  "de 15.810.283 en toda la Red.")
@@ -136,22 +149,41 @@ class ModelTest(unittest.TestCase):
         self.assertTrue(got["nov"]["line"].startswith("En el mapa: "))
         self.assertIsNone(got["head"]["line"])
         self.assertTrue(got["head"]["novedad"])
-        self.assertEqual((got["quip"]["role"], got["quip"]["finding"]), ("Agrimensor mayor", "Hola."))
+
+    def test_every_community_has_both_forms_and_no_card_reads_de_without_an_article(self):
+        got = run(MODEL + """
+            const { t } = await import('./web/js/i18n.js');
+            const codes = [...new Set(read('states').map((s) => s.community.code))].sort();
+            const findings = deck.piles.lens.map((c) => M.cardText(ctx, { kind: 'lens', card: c }, deck.floor).finding);
+            out({ codes, names: codes.map((c) => t(`expedicion.community.${c}`)), of: codes.map((c) => t(`expedicion.of.${c}`)),
+                  findings });
+        """)
+        self.assertEqual(len(got["codes"]), 19)
+        for code, name, of in zip(got["codes"], got["names"], got["of"]):
+            self.assertNotIn("expedicion.", name + of, code)
+        bad = r"\bde (País Vasco|Comunidad|Región|Principado|Comunitat|Illes)\b|Castilla - La Mancha"
+        self.assertFalse([f for f in got["findings"] if __import__("re").search(bad, f)])
+        self.assertFalse([f for f in got["findings"] if "expedicion." in f or "{" in f])
 
     def test_words_in_english(self):
         got = run(MODEL + """
             const w = (kind, test) => M.cardText(ctx, pick(kind, test), deck.floor);
             out({ wind: w('lens', (c) => c.id === 'wind_speed.max.es'), income: w('lens', (c) => c.id === 'income.max.es'),
-                  prov: w('lens', (c) => c.id === 'surgery_wait.min.es'), park: w('wonder', (c) => c.id === 'pn-teide'),
-                  bars: w('lens', (c) => c.id === 'bars.max.es') });
+                  wait: w('lens', (c) => c.id === 'surgery_wait.min.es'), park: w('wonder', (c) => c.id === 'pn-teide'),
+                  basque: w('lens', (c) => c.id === 'income.max.16'), whs: w('wonder', (c) => c.id === 'whs-310') });
         """, lang="en")
-        self.assertEqual(got["wind"]["finding"], "Wind: Spain's highest value is in the hex of Pájara (Las Palmas): 10.0 m/s mean at 100 m.")
+        self.assertEqual(got["wind"]["finding"], "Wind: the highest value in Spain is in the hex of Pájara (Las Palmas): 10.0 m/s mean at 100 m.")
         self.assertEqual(got["wind"]["spain"], "Spain: 5.5 m/s mean at 100 m (mean of the hexes)")
-        self.assertIn("27,769", got["income"]["finding"])
-        self.assertIn("is in the province of Madrid:", got["prov"]["finding"])
+        self.assertEqual(got["income"]["finding"], "Income: the municipality with the highest value in Spain is Pozuelo de "
+                                                   "Alarcón (Madrid): €32,612 (net income per person).")
+        self.assertEqual(got["income"]["fine"], ["Only municipalities with 1,000 residents or more count (2025 Padrón), a "
+                                                 "rule of this feature so a tiny village cannot top a rate."])
+        self.assertIn("in the Basque Country is ", got["basque"]["finding"])
+        self.assertEqual(got["wait"]["finding"], "Surgery wait: the autonomous community with the lowest value in Spain is "
+                                                 "the Community of Madrid: 50 days.")
         self.assertEqual(got["park"]["finding"], "National Park: Parque Nacional del Teide. 5,113,021 visitors in 2025, "
                                                  "of 15,810,283 across the whole network.")
-        self.assertTrue(got["bars"]["fine"][1].startswith("Only among hexes with 1,000 residents or more (2025 Padrón)"))
+        self.assertEqual(got["whs"]["fine"], ["Wikidata lists 19 items of this site in Spain."])
 
 
 # index.js on a stand-in app: the real emitter and hash state of app/api.js, a top bar and a lens dock of plain objects,
@@ -169,7 +201,7 @@ globalThis.matchMedia = () => ({ matches: false });
 const { createEmitter, createHashState } = await import('./web/js/app/api.js');
 const state = { lens: null, highlight: null };
 const app = createEmitter();
-const log = { lens: [], fits: [], reveals: [], toasts: [] };
+const log = { lens: [], fits: [], reveals: [], toasts: [], remember: [] };
 let top = null;
 function setLens(ref) {
   const lens = ref == null ? null : typeof ref === 'string' ? lensById.get(ref) || null : ref;
@@ -178,11 +210,11 @@ function setLens(ref) {
   log.lens.push(lens?.id ?? null);
   url.schedule();
 }
-const url = createHashState({ knows: (id) => lensById.has(id), read: () => ({ lens: state.lens?.id || null }),
+const url = createHashState({ knows: (id) => lensById.has(id), read: () => ({ lens: state.lens?.id || null, at: globalThis.AT ?? null }),
   apply(p) { setLens(p.lens ? lensById.get(p.lens) || null : null); } });
 const SPOIL = globalThis.SPOIL;
 Object.assign(app, {
-  lensById, state, setLens, w: { raw }, data: { lenses: lensFile, sources: read('sources'), states: read('states') },
+  lensById, state, setLens: (ref, o = {}) => { log.remember.push(o.remember !== false); setLens(ref); }, w: { raw }, data: { lenses: lensFile, sources: read('sources'), states: read('states') },
   hash: { register: url.register, update: url.schedule, value: url.value },
   setHighlight(h) { state.highlight = h; }, highlightBounds: (m) => (m ? { x0: 0, y0: 0, x1: 1, y1: 1 } : null),
   fitBounds(x0, y0, x1, y1, o) { log.fits.push(o); }, cam: { scale: 1, w: 1440, h: 900 }, visibleArea: () => ({ x0: 0, y0: 40, x1: 1440, y1: 900 }),
@@ -198,7 +230,8 @@ const go = async (hash = '') => { location.hash = hash; stack[at] = hash; url.ap
   (await import('./web/js/ext/expedicion/index.js')).install(app); url.settle(); await settle(); };
 const card = () => body.kids.find((k) => !k.removed && k.className === 'panel xp-card') ?? null;
 const press = async () => { top.opts.onClick(); await settle(); };
-const clickCard = async (attr) => { card().on[0]({ target: { closest: () => ({ hasAttribute: (a) => a === attr }) } }); await settle(); };
+const clickCard = async (attr, value = '') => { card().on[0]({ target: { closest: () => ({ hasAttribute: (a) => a === attr,
+  getAttribute: (a) => (a === attr ? value : null) }) } }); await settle(); };
 const entry = (n) => { const [k, i] = deck.order[(n - 1) % deck.order.length]; return { kind: deck.kinds[k], card: deck.piles[deck.kinds[k]][i] }; };
 """
 
@@ -286,6 +319,36 @@ class ExtensionTest(unittest.TestCase):
         self.assertIn("Expedición 2", got["html"])
         self.assertIn("pasa cerca del hexágono de hoy del juego", got["link"])
         self.assertEqual(got["fits"], 1)  # the note does not fly
+
+    def test_a_double_click_sends_one_expedition_and_the_fog_line_shows_once(self):
+        got = run_app("""
+            await go();
+            top.opts.onClick(); top.opts.onClick();          // before the deck has loaded
+            await settle();
+            const one = { html: card().innerHTML, saved: mem.get('spainciv.expedicion') };
+            await press();
+            out({ one, two: card().innerHTML, remember: log.remember, kinds: [entry(1).kind, entry(2).kind] });
+        """)
+        self.assertEqual(json.loads(got["one"]["saved"]), {"n": 1})
+        self.assertIn("Expedición 1", got["one"]["html"])
+        self.assertIn("Con «España por descubrir» encendido", got["one"]["html"])
+        self.assertIn("Expedición 2", got["two"])
+        self.assertNotIn("Con «España por descubrir» encendido", got["two"])  # once a page
+        self.assertTrue(got["remember"])
+        self.assertNotIn(True, got["remember"])  # an expedition's lens never takes a quick-lens slot
+
+    def test_open_in_novedades_keeps_the_camera(self):
+        got = run_app("""
+            const k = deck.kinds.indexOf('novedad');
+            const n = deck.order.findIndex(([a]) => a === k) + 1;
+            await go(`#at=802,256,2.79&expedicion=${n}`);
+            const id = entry(n).card.id, html = card().innerHTML;
+            await clickCard('data-open', id);
+            out({ id, html, hash: location.hash });
+        """, AT=[802, 256, 2.79])  # the camera, which main.js keeps in the hash
+        self.assertIn(f'data-open="{got["id"]}"', got["html"])
+        self.assertIn("at=802,256,2.79", got["hash"])
+        self.assertIn(f"novedades={got['id']}", got["hash"])
 
     def test_without_storage_the_counter_lasts_the_page(self):
         got = run_app("""

@@ -1,12 +1,15 @@
 // Expeditions, «Expedición» / "Expedition", on a map whose data has expediciones.json (Spain): one finding from the
-// data per click (pipeline/build/spain_expediciones.py, DECISIONS E309-E314, A106, A107).
+// data per click (pipeline/build/spain_expediciones.py, DECISIONS E309-E315, A106, A107).
 //
-//   button «Expedición {n}» (n: the next one): in the top bar, and on phones in the lens dock, before the lens picker
-//   one click: the counter goes up, card n is dealt, its lens goes on (or the lens the previous card put on comes off;
-//     the visitor's own stays, novedades' lensStep), the map flies to its place and rings it, and once the camera
-//     stops the "reveal" event lets «España por descubrir» clear the fog there
-//   the card: a floating panel (top right on desktop, beside an open city panel; above the lens dock on phones) with
-//     the finding, Spain's figure, the fine print, the source and «Otra expedición»; Esc or × closes it
+//   button «Expedición {n}» (n: the next one): labelled in the top bar, and on phones in the lens dock, before the lens
+//     picker
+//   one click (a second one while the first is still loading is ignored): the counter goes up, card n is dealt, its
+//     lens goes on without taking a quick-lens slot (or the lens the previous card put on comes off; the visitor's own
+//     stays, novedades' lensStep), the map flies to its place, rings it and pins it above the city banners, and once
+//     the camera stops the "reveal" event lets «España por descubrir» clear the fog there
+//   the card: a floating panel (top right on desktop, beside an open city panel; above the lens dock on phones, where
+//     the lens legend folds away while it is open) with the finding, Spain's figure, the fine print, the source and
+//     «Otra expedición» in a footer that never scrolls; Esc or × closes it
 //   URL hash: #expedicion=12 opens card 12 without touching the visitor's counter; Share carries it
 // A card near today's hex of the daily game, while that game is on (app.game.spoils), is skipped by the button and
 // shows only a note from a link. expediciones.json loads on the first click or link. The counter is kept in
@@ -17,13 +20,15 @@ import { creditsBelowTopBar, FEW_SCALE, FLY_SCALE, flyToMark, phoneCover } from 
 import { esc } from "../../format.js";
 import { t } from "../../i18n.js";
 import { lensSourceLine } from "../../ui/lenses.js";
-import { lensStep } from "../novedades/model.js";
+import { lensStep, openHash } from "../novedades/model.js";
 import * as M from "./model.js";
 
 const FILE = "expediciones";
 const HASH_KEY = "expedicion";
 const LAND_MS = 1600; // a flight whose landing never reports (a background tab does not animate) reveals after this
 const PHONE = "(max-width: 700px)";
+const FEW_PIN = 12; // hexes a mark may have and still get a pin (a municipality or a comarca, not a province)
+const PIN_FILL = "#f2c45a", PIN_EDGE = "#1a1206";
 const ICON = `<svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 21V3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M6 4h12l-3.5 4L18 12H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
 
 const storage = () => {
@@ -53,10 +58,12 @@ export function install(app) {
   let sent = M.readCounter(storage(), key); // also counts on a page whose storage refuses
   let shown = null; // the number of the card on screen
   let card = null, mark = null, putOn = null, offCamera = null, landTimer = 0, token = 0;
+  let sending = false; // a click's load is under way: another click waits for nothing and is dropped
+  let fogTold = false; // the fog line shows on the first card of the page only
 
   const count = () => Math.max(sent, M.readCounter(storage(), key)); // another tab may have sent some
-  const ctx = () => ({ lensById: app.lensById, raw, states: app.data.states, wonders: app.data.wonders,
-                       novedades: app.data.novedades?.items ?? [], locale: country().locale });
+  const ctx = () => ({ lensById: app.lensById, raw, wonders: app.data.wonders, novedades: app.data.novedades?.items ?? [],
+                       locale: country().locale });
   const spoils = (entry) => !!app.game?.spoils?.(M.placeCells(M.placeOf(ctx(), entry), raw.owner));
 
   // --- the buttons ----------------------------------------------------------------------------------------------
@@ -91,13 +98,19 @@ export function install(app) {
 
   // --- one expedition -------------------------------------------------------------------------------------------
   async function send() {
-    if (!deck) panel(`<p class="muted">${esc(t("expedicion.loading"))}</p>`);
-    if (!(await load())) return void panel(`<p class="muted">${esc(t("expedicion.loadError"))}</p>`);
-    const n = M.nextTurn(deck, count() + 1, spoils);
-    sent = n;
-    M.writeCounter(storage(), key, n);
-    labels();
-    show(n);
+    if (sending) return;
+    sending = true;
+    try {
+      if (!deck) panel(`<p class="muted">${esc(t("expedicion.loading"))}</p>`);
+      if (!(await load())) return void panel(`<p class="muted">${esc(t("expedicion.loadError"))}</p>`);
+      const n = M.nextTurn(deck, count() + 1, spoils);
+      sent = n;
+      M.writeCounter(storage(), key, n);
+      labels();
+      show(n);
+    } finally {
+      sending = false;
+    }
   }
 
   /** Card n on screen: its lens, its flight and its words; from a link (`link`), a card that would give today's game
@@ -113,10 +126,11 @@ export function install(app) {
     const c = ctx(), place = M.placeOf(c, entry), words = M.cardText(c, entry, deck.floor);
     const step = lensStep(place.lens && app.lensById.has(place.lens) ? place.lens : null, app.state.lens?.id ?? null, putOn);
     putOn = step.putOn;
-    if (step.set !== undefined) app.setLens(step.set);
+    if (step.set !== undefined) app.setLens(step.set, { remember: false });
     panel(body(words), n);
     clearMark();
     mark = flyToMark(app, { cells: place.cells, states: place.states }, place.few ? FEW_SCALE : FLY_SCALE, pads());
+    pinMark();
     landing(entry.card.cell);
     app.hash.update();
   }
@@ -148,9 +162,37 @@ export function install(app) {
     return { padTop: 24 + creditsBelowTopBar(app), padRight: 24 + Math.round(r?.width ?? 0) };
   }
 
+  // The ring of a small place can sit under a city's banner (Vigo under its own, a town beside Barcelona), so a pin
+  // drawn over the banners (an overlay above z 100) points at it while the mark is the map's.
+  let unpin = null;
+  function pinMark() {
+    if (unpin || !app.registerOverlay) return;
+    unpin = app.registerOverlay({ id: "xp-pin", z: 110, space: "screen", draw: drawPin });
+  }
+  function drawPin(g) {
+    if (!mark || app.state.highlight !== mark || mark.states?.size || mark.cells.size > FEW_PIN) return;
+    const b = app.highlightBounds(mark);
+    if (!b) return;
+    const [x0, y0] = app.cam.toScreen(b.x0, b.y0), [x1, y1] = app.cam.toScreen(b.x1, b.y1);
+    const x = (x0 + x1) / 2, y = Math.min(y0, y1) - 2, r = 9;
+    g.save();
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x - r * 0.75, y - r * 1.4);
+    g.arc(x, y - r * 2, r, Math.PI * 0.8, Math.PI * 0.2);
+    g.closePath();
+    g.fillStyle = PIN_FILL;
+    g.strokeStyle = PIN_EDGE;
+    g.lineWidth = 2;
+    g.fill();
+    g.stroke();
+    g.restore();
+  }
+
   function clearMark() {
     if (mark && app.state.highlight === mark) app.setHighlight(null);
     mark = null;
+    app.requestDraw?.();
   }
 
   function close() {
@@ -163,6 +205,7 @@ export function install(app) {
     card.remove();
     card = null;
     shown = null;
+    document.body.classList.remove("xp-open");
     app.hash.update();
   }
 
@@ -176,9 +219,11 @@ export function install(app) {
     return `${w.role ? `<p class="xp-role">${esc(w.role)}</p>` : ""}${p("xp-find", w.finding)}${p("xp-line", w.line)}
       ${p("xp-spain", w.spain)}${w.fine.map((f) => p("xp-fine", f)).join("")}
       ${src ? `<p class="xp-src">${src}</p>` : ""}
-      ${fogOff() ? p("xp-fog", t("expedicion.fog", { explore: t("explore.title", { name: country().name }) })) : ""}
-      ${w.novedad ? `<a class="btn xp-open" href="#novedades=${encodeURIComponent(w.novedad)}">${esc(t("expedicion.open"))}</a>` : ""}`;
+      ${fog() ? p("xp-fog", t("expedicion.fog", { explore: t("explore.title", { name: country().name }) })) : ""}
+      ${w.novedad ? `<button type="button" class="btn xp-open" data-open="${esc(w.novedad)}">${esc(t("expedicion.open"))}</button>` : ""}`;
   }
+  // The fog line, once a page: on the first card dealt while «España por descubrir» is off.
+  const fog = () => fogOff() && !fogTold && (fogTold = true);
 
   /** Put `html` in the card (made on first use), under the kicker of expedition n when there is one. */
   function panel(html, n = null) {
@@ -189,6 +234,7 @@ export function install(app) {
       card.addEventListener("click", onClick);
       const area = phone() && document.getElementById("lens-area");
       area ? area.insertBefore(card, area.firstChild) : document.body.appendChild(card);
+      document.body.classList.add("xp-open");
     }
     card.setAttribute("aria-label", n ? t("expedicion.kicker", { n }) : t("expedicion.loading"));
     card.innerHTML = `<header class="xp-head"><span class="xp-kicker">${n ? esc(t("expedicion.kicker", { n })) : ""}</span>
@@ -198,9 +244,10 @@ export function install(app) {
   }
 
   function onClick(e) {
-    const el = e.target.closest?.("[data-close], [data-next]");
+    const el = e.target.closest?.("[data-close], [data-next], [data-open]");
     if (!el) return;
     if (el.hasAttribute("data-close")) close();
+    else if (el.hasAttribute("data-open")) location.hash = openHash(location.hash, { novedades: el.getAttribute("data-open") });
     else send();
   }
 
