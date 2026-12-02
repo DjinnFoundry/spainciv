@@ -8,6 +8,7 @@ import subprocess
 import unittest
 
 from pipeline.core.paths import ROOT
+from tests import js_app
 
 NODE = shutil.which("node")
 
@@ -201,6 +202,101 @@ class SpainLensTest(unittest.TestCase):
         self.assertEqual(got["ceHigh"][1], "CET")
         self.assertLess(got["ceHigh"][2], got["high"][2])
         self.assertEqual(got["weLow"][1], "WET")
+
+
+# The year's latest and earliest sunset (sunsetExtremes, 2026) on the official clock: neither falls on a solstice. The
+# latest is on 27 June in the peninsula and the Balearics and on 1 July in El Hierro; the earliest between 1 and 9
+# December. NOAA's calculator (https://gml.noaa.gov/grad/solcalc/) gives Madrid's sunset on 21 June as 21:49 (NOAA
+# above) and timeanddate.com's table for Madrid, June 2026 (read 2-12-2026), 21:49 on 27 June, its latest.
+EXTREMES = {
+    "Fisterra": ((42.9076, -9.2635), "22:19", ("22:20", "2026-06-27", "CEST"), ("18:03", "2026-12-09", "CET")),
+    "Maó": ((39.8885, 4.2658), "21:15", ("21:16", "2026-06-27", "CEST"), ("17:18", "2026-12-07", "CET")),
+    "El Hierro, Orchilla": ((27.71, -18.147), "21:11", ("21:12", "2026-07-01", "WEST"), ("18:17", "2026-12-01", "WET")),
+    "Madrid": ((40.4168, -3.7038), "21:49", ("21:49", "2026-06-27", "CEST"), ("17:48", "2026-12-08", "CET")),
+}
+# The end of civil twilight (the sun's centre 6° below the horizon, USNO's definition) in Madrid on 21 June 2026:
+# 22:21 in timeanddate.com's table for Madrid, June 2026 (read 2-12-2026).
+MADRID_DUSK = "22:21"
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class DinnerTest(unittest.TestCase):
+    def test_the_years_latest_and_earliest_sunsets(self):
+        cases = [[name, *ll] for name, (ll, *_rest) in EXTREMES.items()]
+        got = run(f"""
+            out({json.dumps(cases)}.map(([name, lat, lon]) => {{
+              const e = S.sunsetExtremes(2026, lat, lon), s = S.sunDay(day('2026-06-21'), lat, lon);
+              const f = (x) => [clock(x.minutes), S.isoDay(x.day), x.abbr];
+              return [clock(s.sunset), f(e.latest), f(e.earliest)];
+            }}));
+        """)
+        for (name, *_), (sset, latest, earliest) in zip(cases, got):
+            with self.subTest(place=name):
+                _, june, want_latest, want_earliest = EXTREMES[name]
+                self.assertEqual(sset, june)
+                self.assertEqual(tuple(latest), want_latest)
+                self.assertEqual(tuple(earliest), want_earliest)
+
+    def test_civil_dusk(self):
+        got = run("out([clock(S.duskOf(day('2026-06-21'), 40.4168, -3.7038)), clock(S.duskOf(day('2026-12-21'), 28.1235, -15.4363)),"
+                  " S.duskOf(day('2026-06-21'), 40.4168, -3.7038) - S.sunDay(day('2026-06-21'), 40.4168, -3.7038).sunset]);")
+        self.assertLessEqual(abs(minutes(got[0]) - minutes(MADRID_DUSK)), TOLERANCE, got)
+        self.assertTrue(25 <= got[2] <= 40, got)  # civil twilight lasts about half an hour in Spain
+
+    def lens(self, lang="es"):
+        """The dinner lens installed by ext/sun on Spain's data (js_app's stand-in app), opened by its link: its
+        values, domain, note, and the tooltip of the hexes nearest Fisterra, Maó and El Hierro."""
+        script = js_app.app_script("sun", []) + f"""
+            setCountry({{ country: {{ ...world.country, lang: '{lang}', locale: '{"es-ES" if lang == "es" else "en-IE"}', data: [], sunset: true }} }}, null);
+            const {{ makeGrid }} = await import('./web/js/hex.js');
+            const {{ mapProjection }} = await import('./web/js/geo.js');
+            app.w = {{ grid: makeGrid(world.grid), raw: {{ owner: world.owner, states: world.states, counties: world.counties, county: world.county }} }};
+            app.data.lenses = {{ lenses }};
+            await go('#lens=cenar_con_luz');
+            const lens = app.state.lens, proj = mapProjection(world.country.projection);
+            const pts = [];
+            for (let i = 0; i < app.w.grid.size; i++) if (world.owner[i] >= 0) {{
+              const [lon, lat] = proj.inverse(app.w.grid.cx(i), app.w.grid.cy(i)); pts.push({{ i, lon, lat }});
+            }}
+            const near = (lat, lon) => pts.reduce((a, p) => (Math.hypot(p.lat - lat, p.lon - lon) < Math.hypot(a.lat - lat, a.lon - lon) ? p : a));
+            const westGalicia = pts.filter((p) => p.lat > 41.8 && p.lon > -10).reduce((a, p) => (p.lon < a.lon ? p : a));
+            const top = lens.values.reduce((a, v, i) => (v != null && v > lens.values[a] ? i : a), pts[0].i);
+            const ce = pts.filter((p) => p.lon > -12).reduce((a, p) => (lens.values[p.i] > lens.values[a.i] ? p : a));
+            out({{ id: lens.id, ext: lens.emoji, onLand: lens.values.every((v, i) => (v == null) === (world.owner[i] < 0)),
+                  domain: lens.domain, note: lens.note, westGalicia: [westGalicia.lon, lens.values[westGalicia.i]],
+                  top: [pts.find((p) => p.i === top).lon, lens.values[top]], ceTop: ce.lon,
+                  tips: [[42.9076, -9.2635], [39.8885, 4.2658], [27.71, -18.147]].map(([a, b]) => lens.tip(near(a, b).i)),
+                  heading: lens.heading, sea: lens.tip(world.owner.indexOf(-1)) }});
+        """
+        return js_app.run(script)
+
+    def test_the_lens_on_spains_hexes(self):
+        got = self.lens()
+        self.assertEqual(got["id"], "cenar_con_luz")
+        self.assertTrue(got["onLand"])
+        self.assertEqual(got["sea"], "")
+        # The latest sunset of 21 June is the far west of Galicia (within a minute of the westernmost hex, whose
+        # centre may lie a little south); the earliest the Canaries' east, an hour behind on their clock.
+        self.assertLess(got["top"][0], -9)
+        self.assertLessEqual(got["top"][1] - got["westGalicia"][1], 1)
+        self.assertLess(got["ceTop"], -9)
+        self.assertTrue(75 <= got["domain"][1] - got["domain"][0] <= 95, got["domain"])
+        self.assertTrue(got["note"].startswith("Puesta de sol, 21 de junio de "), got["note"])
+        self.assertIn("CEST", got["note"])
+        self.assertIn("WEST", got["note"])
+        self.assertIn("Con la hora de Europa central:", got["note"])  # the Canaries hold an end
+        fisterra, mao, hierro = got["tips"]
+        self.assertRegex(fisterra, r"^Puesta 22:1\d CEST · luz hasta 22:5\d \(fin del crepúsculo civil\) · más tardía del año: "
+                                   r"22:2\d CEST, 27 de junio · más temprana: 18:0\d CET, \d de diciembre$")
+        self.assertRegex(mao, r"^Puesta 21:1\d CEST · .* 27 de junio · .* CET, \d de diciembre$")
+        self.assertRegex(hierro, r"^Puesta 21:1\d WEST · .* WEST, 1 de julio · .* WET, \d de diciembre$")
+
+    def test_the_lens_in_english(self):
+        got = self.lens("en")
+        self.assertEqual(got["heading"], "Sunset on 21 June")
+        self.assertTrue(got["note"].startswith("Sunset, 21 June "), got["note"])
+        self.assertRegex(got["tips"][0], r"^Sunset 22:1\d CEST · light until 22:5\d \(end of civil twilight\) · latest of the "
+                                         r"year: 22:2\d CEST, 27 June · earliest: 18:0\d CET, \d December$")
 
 
 if __name__ == "__main__":

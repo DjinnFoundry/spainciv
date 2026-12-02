@@ -1,7 +1,7 @@
 // The rules of the train lens that need no canvas (ext/transit/index.js draws; tests/test_transit_js.py runs this in
 // node): link bands, station sizes, hit tests and the tooltip texts. transit.json is described in docs/DATA_CONTRACTS.md.
 import { t } from "../../i18n.js";
-import { esc, int } from "../../format.js";
+import { dayMonth, esc, int } from "../../format.js";
 import { country } from "../../app/country.js";
 import { formatDuration } from "../../ui/lenses.js";
 import { linkIndex as sharedIndex, hitLink as sharedHit, zoomFactor } from "../layers/links.js";
@@ -28,8 +28,8 @@ export const totalTrains = (st) => st.trains.reduce((p, q) => p + q, 0);
 
 /** "9 de diciembre" / "9 December": the day of the timetable without the year. */
 export function dayLabel(iso, locale = country().locale) {
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, d)));
+  const [, m, d] = iso.split("-").map(Number);
+  return dayMonth(m, d, locale);
 }
 
 /** The lens arrays from transit.json: values (minutes), and each hex's station as a label ("desde Sevilla-Santa Justa"). */

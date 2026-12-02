@@ -21,4 +21,10 @@ export default {
   "sun.today": "Today",
   "sun.close": "Close (Esc)",
   "sun.why": "Spain keeps Central European Time though nearly all of it lies west of Greenwich: the sun runs behind the clock, the more so the further west. The Canary Islands, in their inset, are an hour behind the mainland.",
+  "sun.dinner.name": "Dinner by daylight",
+  "sun.dinner.desc": "The clock time of sunset on 21 June at the centre of each hex. Nearly all of Spain keeps one official time, so the further west, the later the sun sets; the legend names the first and last hex. The Canary Islands are one hour behind. On hover, the end of civil twilight that day (the sun 6° below the horizon, as the US Naval Observatory defines it) and the hex's latest and earliest sunset of the year, which fall on neither 21 June nor 21 December. NOAA solar position equations (after Jean Meeus), for a clear sea-level horizon.",
+  "sun.dinner.scale": "Scale: linear, from the earliest sunset in Spain on 21 June to the latest",
+  "sun.dinner.heading": "Sunset on 21 June",
+  "sun.dinner.when": "Sunset, {date}.",
+  "sun.dinner.tip": "Sunset {time} {abbr} · light until {dusk} (end of civil twilight) · latest of the year: {latest} {latestAbbr}, {latestDay} · earliest: {earliest} {earliestAbbr}, {earliestDay}",
 };
