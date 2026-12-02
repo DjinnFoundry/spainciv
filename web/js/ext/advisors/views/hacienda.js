@@ -152,5 +152,6 @@ export async function mountHacienda(ctx) {
     ...(pmp ? [pmp.source] : [])], [
     t("adv.hac.c1"), t("adv.hac.c2"), t("adv.hac.c3"), ...(pmp ? [t("adv.hac.pay.c", { limit: pmp.limit })] : []),
   ]));
+  host.querySelector(".adv-sources")?.classList.add("wrap-vintage"); // the PMP's long vintage (advisors.css)
   return host;
 }

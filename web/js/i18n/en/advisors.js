@@ -885,6 +885,9 @@ export default {
   "adv.voice.original": "Original:",
   "adv.voice.link": "see the text",
   "adv.voice.onMap": "See on the map",
+  "adv.voice.more": "Source and context",
+  "adv.voice.why": "Why this voice:",
+  "adv.voice.dataBare": "A spainciv line",
   "adv.voice.literary": "Literary character",
   "adv.voice.historical": "Historical figure",
 };

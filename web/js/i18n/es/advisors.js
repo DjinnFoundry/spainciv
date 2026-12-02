@@ -868,6 +868,9 @@ export default {
   "adv.voice.original": "Original:",
   "adv.voice.link": "ver el texto",
   "adv.voice.onMap": "Ver en el mapa",
+  "adv.voice.more": "Fuente y contexto",
+  "adv.voice.why": "Por qué habla aquí:",
+  "adv.voice.dataBare": "Frase de spainciv",
   "adv.voice.literary": "Personaje literario",
   "adv.voice.historical": "Personaje histórico",
 };

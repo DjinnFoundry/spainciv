@@ -6,13 +6,16 @@
 //   (the speaker changes at every step). A map whose page does not list the file (the US) gets nothing, not a request.
 //
 // The starting line is hash01(dayNumber(), salt(key)): the same all day, a different one per ministry; nothing is
-// random and nothing is kept. «Otra voz» goes to the next line.
+// random. «Otra voz» goes to the next line. Who speaks and the line, which names its source and year, are always shown;
+// the source's full title, the line's notes, the map button, why the character speaks here and the real quote fold
+// under «Fuente y contexto», closed at first so the panel's own figures stay in view, and a viewer who opens it keeps
+// it open in this browser.
 import { esc } from "./util.js";
 import { lensButton } from "./view.js";
 import { t } from "../../../i18n.js";
 import { country } from "../../../app/country.js";
 import { hash01 } from "../../../hex.js";
-import { dayNumber } from "../../game/puzzle.js";
+import { dayNumber } from "../../../day.js";
 
 export const fileOf = (key) => `consejeros_${key}`;
 /** Whether this map has the ministry's voices (the page lists its data files: pipeline/site.py). */
@@ -28,6 +31,25 @@ export function salt(key) {
 export const startIndex = (day, key, n) => (n > 0 ? Math.floor(hash01(day, salt(key)) * n) % n : 0);
 /** The line after i (the lines are in turns, so the character changes). */
 export const next = (i, n) => (n > 0 ? (i + 1) % n : 0);
+
+const OPEN_KEY = "spainciv.advisors.voiceOpen";
+/** Whether the strip's details start open: the viewer's last choice, else closed. */
+export function startsOpen() {
+  try {
+    return localStorage.getItem(OPEN_KEY) === "1";
+  } catch {
+    return false; // storage blocked: closed
+  }
+}
+function keepOpen(open) {
+  try { localStorage.setItem(OPEN_KEY, open ? "1" : "0"); } catch { /* storage blocked: not kept */ }
+}
+
+/** A source's vintage as a reader reads it: an ISO date (2026-11-26) in the page's language (26 nov 2026). */
+export function vintageText(vintage, locale) {
+  return String(vintage).replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (_, y, m, d) =>
+    new Date(Date.UTC(+y, +m - 1, +d)).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }));
+}
 
 const MARKS = { es: ["«", "»"], en: ["“", "”"] };
 // A quote that opens with a line of dialogue keeps its own marks (or dashes) and gets no outer ones.
@@ -51,35 +73,42 @@ export function parts(line, character, lang, source = null) {
   return {
     id: line.id, name: character.name, initials: character.initials, fit: character.fit,
     tag: `${t(character.kind === "literario" ? "adv.voice.literary" : "adv.voice.historical")} · ${character.tagline}`,
-    text: line.text, data: t("adv.voice.data", { vintage: source?.vintage || source?.title || line.source }),
+    text: line.text,
+    data: source?.vintage || source?.title
+      ? t("adv.voice.data", { vintage: vintageText(source.vintage || source.title, country().locale) }) : t("adv.voice.dataBare"),
     caveat: line.caveat || null, lens: line.lens || null, place: line.place || null, quote,
   };
 }
 
 function quoteHtml(q, lang) {
   if (!q) return "";
-  const phone = matchMedia("(max-width: 700px)").matches;
   const orig = q.original ? `<p class="adv-voice-orig" lang="${esc(q.originalLang)}"><span class="k">${esc(t("adv.voice.original"))}</span> ${esc(q.original)}</p>` : "";
-  const cite = [`${esc(q.work)}${q.locator ? `, ${esc(q.locator)}` : ""}`, q.credit && esc(q.credit),
+  const cite = [q.locator && esc(q.locator), q.credit && esc(q.credit),
     q.citedIn && esc(q.citedIn),
     `<a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(t("adv.voice.link"))}</a>`].filter(Boolean).join(" · ");
-  return `<details class="adv-voice-quote"${phone ? "" : " open"}>
-    <summary>${esc(t("adv.voice.quoteOf", { work: q.work }))}</summary>
+  return `<div class="adv-voice-quote">
+    <p class="adv-voice-k">${esc(t("adv.voice.quoteOf", { work: q.work }))}</p>
     <blockquote cite="${esc(q.url)}" lang="${esc(lang)}">${esc(q.open)}${esc(q.text)}${esc(q.close)}</blockquote>
     ${orig}<p class="adv-voice-cite">${cite}</p>
-  </details>`;
+  </div>`;
 }
 
-/** Fill `host` with the ministry's voice strip. Returns null on a map without the file or when it does not load. */
+/** Fill `host`, an empty element, with the ministry's voice strip; the strip's class and look come only with its
+ *  content. On a map without the file, or when it does not load or has no lines, the host is removed and this returns
+ *  null: nothing shows while the file loads, and nothing stays if it fails. */
 export async function mountVoice(host, ctx, key) {
-  if (!host || !hasVoice(key)) return null;
+  if (!host) return null;
+  const drop = () => { host.remove?.(); return null; };
+  if (!hasVoice(key)) return drop();
   const { app } = ctx;
   const doc = await app.loadData(fileOf(key)).catch(() => null);
-  if (!doc?.lines?.length || !host.isConnected) return null;
+  if (!host.isConnected) return null;
+  if (!doc?.lines?.length) return drop();
   const lang = country().lang;
   const chars = new Map(doc.characters.map((c) => [c.id, c]));
   const n = doc.lines.length;
   const hover = matchMedia("(hover: hover)").matches;
+  let open = startsOpen();
   let i = startIndex(dayNumber(), key, n);
   host.classList.add("adv-voice");
   host.setAttribute("role", "region");
@@ -95,9 +124,16 @@ export async function mountVoice(host, ctx, key) {
         <button type="button" class="adv-mini adv-voice-next">${esc(t("adv.voice.another"))}</button>
       </div>
       <p class="adv-voice-line" aria-live="polite">${esc(p.text)}</p>
-      <p class="adv-voice-src">${esc(p.data)}${p.caveat ? ` · ${esc(p.caveat)}` : ""}</p>
-      <div class="adv-voice-acts"></div>
-      ${quoteHtml(p.quote, lang)}`;
+      <details class="adv-voice-more"${open ? " open" : ""}>
+        <summary>${esc(t("adv.voice.more"))}</summary>
+        <p class="adv-voice-src">${esc(p.data)}${p.caveat ? ` · ${esc(p.caveat)}` : ""}</p>
+        <div class="adv-voice-acts"></div>
+        <p class="adv-voice-fit"><span class="adv-voice-k">${esc(t("adv.voice.why"))}</span> ${esc(p.fit)}</p>
+        ${quoteHtml(p.quote, lang)}
+      </details>`;
+    const more = host.querySelector(".adv-voice-more");
+    // The parser's own open attribute fires a toggle too: only the viewer's change is kept.
+    more.addEventListener("toggle", () => { if (more.open !== open) { open = more.open; keepOpen(open); } });
     const acts = host.querySelector(".adv-voice-acts");
     const lb = p.lens && lensButton(app, p.lens);
     if (lb) acts.appendChild(lb);

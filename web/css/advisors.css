@@ -422,8 +422,13 @@ body.adv-tip-on #tooltip { display: none !important; }
 .adv-voice-line { margin: 8px 0 4px; color: var(--ink); font-size: 13px; }
 .adv-voice-src { margin: 0; color: var(--ink-dim); font-size: 11px; }
 .adv-voice-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.adv-voice-more { margin-top: 2px; }
+.adv-voice-more > summary { cursor: pointer; color: var(--ink-dim); font-size: 11px; letter-spacing: .04em; width: max-content; }
+.adv-voice-more[open] > summary { margin-bottom: 4px; }
+.adv-voice-k { color: var(--ink-dim); font-size: 11px; letter-spacing: .04em; }
+.adv-voice-fit { margin: 7px 0 0; color: var(--ink-dim); font-size: 11px; }
 .adv-voice-quote { margin-top: 9px; padding-top: 7px; border-top: 1px dashed rgba(201,164,92,.3); }
-.adv-voice-quote summary { cursor: pointer; color: var(--ink-dim); font-size: 11px; letter-spacing: .04em; }
+.adv-voice-quote > .adv-voice-k { margin: 0; }
 .adv-voice-quote blockquote {
   margin: 6px 0 4px; padding: 0 0 0 10px; border-left: 2px solid var(--adv);
   color: var(--ink); font-family: var(--serif); font-size: 13.5px; line-height: 1.5;

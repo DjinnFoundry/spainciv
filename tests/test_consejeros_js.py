@@ -132,5 +132,95 @@ class VoiceTest(unittest.TestCase):
         self.assertEqual(got, {"has": False, "mounted": None, "asked": []})
 
 
+@unittest.skipUnless(NODE, "node is not installed")
+class VoiceMountTest(unittest.TestCase):
+    """The host the advisor writes before the file loads: empty and without the strip's class, given its look only with
+    its content, and removed when the file fails or has no lines."""
+
+    def mount(self, load: str):
+        return run(f"""
+            setCountry({{ country: {{ id: 'es', lang: 'es', locale: 'es-ES', data: ['consejeros_economy'] }} }}, null);
+            const V = await import('./web/js/ext/advisors/core/voice.js');
+            const host = {{ isConnected: true, removed: false, classes: [], remove() {{ this.removed = true; }},
+                            classList: {{ add: (c) => host.classes.push(c) }} }};
+            const app = {{ loadData: {load} }};
+            const got = await V.mountVoice(host, {{ app }}, 'economy');
+            out({{ has: V.hasVoice('economy'), got, removed: host.removed, classes: host.classes }});
+        """)
+
+    def test_a_failed_load_removes_the_host(self):
+        self.assertEqual(self.mount("async () => { throw new Error('404'); }"),
+                         {"has": True, "got": None, "removed": True, "classes": []})
+
+    def test_a_file_without_lines_removes_the_host(self):
+        self.assertEqual(self.mount("async () => ({ characters: [], lines: [] })"),
+                         {"has": True, "got": None, "removed": True, "classes": []})
+
+    def test_a_host_the_panel_dropped_meanwhile_is_left_alone(self):
+        got = run("""
+            setCountry({ country: { id: 'es', lang: 'es', locale: 'es-ES', data: ['consejeros_economy'] } }, null);
+            const V = await import('./web/js/ext/advisors/core/voice.js');
+            const host = { isConnected: false, removed: false, remove() { this.removed = true; } };
+            out({ got: await V.mountVoice(host, { app: { loadData: async () => null } }, 'economy'), removed: host.removed });
+        """)
+        self.assertEqual(got, {"got": None, "removed": False})
+
+    def test_no_game_module_is_loaded(self):
+        """voice.js takes the day from web/js/day.js: an advisor load (also on the US map) never fetches the game."""
+        src = (ROOT / "web" / "js" / "ext" / "advisors" / "core" / "voice.js").read_text(encoding="utf-8")
+        self.assertNotIn("game/", src)
+        got = run("""
+            const D = await import('./web/js/day.js');
+            const P = await import('./web/js/ext/game/puzzle.js');
+            out({ same: P.dayNumber === D.dayNumber, first: D.dayNumber(new Date(2026, 10, 27)),
+                  next: D.dayNumber(new Date(2026, 11, 3)) });
+        """)
+        self.assertEqual(got, {"same": True, "first": 1, "next": 7})
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class VoiceLabelTest(unittest.TestCase):
+    def test_an_iso_date_reads_in_the_page_language(self):
+        got = run("""
+            const V = await import('./web/js/ext/advisors/core/voice.js');
+            out([V.vintageText('OpenStreetMap, 2026-11-26', 'es-ES'), V.vintageText('OpenStreetMap, 2026-11-26', 'en-IE'),
+                 V.vintageText('Global Wind Atlas 4.0 (2025-06)', 'es-ES')]);
+        """)
+        self.assertEqual(got[0], "OpenStreetMap, 26 nov 2026")
+        self.assertEqual(got[1], "OpenStreetMap, 26 Nov 2026")
+        self.assertEqual(got[2], "Global Wind Atlas 4.0 (2025-06)", "only a full date is rewritten")
+
+    def test_the_data_label_never_shows_a_source_id(self):
+        got = run("""
+            const V = await import('./web/js/ext/advisors/core/voice.js');
+            const doc = file('consejeros_military');
+            const c = doc.characters[0], line = doc.lines.find((l) => l.character === c.id);
+            out({ none: V.parts(line, c, 'es', null).data, titled: V.parts(line, c, 'es', { title: 'Terreno militar' }).data });
+        """)
+        self.assertEqual(got, {"none": "Frase de spainciv", "titled": "Frase de spainciv con datos de Terreno militar"})
+
+    def test_the_details_start_closed_and_keep_the_viewer_choice(self):
+        got = run("""
+            const V = await import('./web/js/ext/advisors/core/voice.js');
+            const mem = {};
+            globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } };
+            const fresh = V.startsOpen();
+            localStorage.setItem('spainciv.advisors.voiceOpen', '1');
+            const kept = V.startsOpen();
+            globalThis.localStorage = { getItem: () => { throw new Error('blocked'); } };
+            out({ fresh, kept, blocked: V.startsOpen() });
+        """)
+        self.assertEqual(got, {"fresh": False, "kept": True, "blocked": False})
+
+    def test_the_fit_is_in_the_parts_for_every_device(self):
+        got = run("""
+            const V = await import('./web/js/ext/advisors/core/voice.js');
+            const d = file('consejeros_military'); const c = d.characters.find((x) => x.id === 'agustina-de-aragon');
+            out(V.parts(d.lines.find((l) => l.character === c.id), c, 'es'));
+        """)
+        self.assertTrue(got["fit"].startswith("Artillera"))
+        self.assertIsNone(got["quote"], "Agustina speaks without a quote until hers is checked")
+
+
 if __name__ == "__main__":
     unittest.main()

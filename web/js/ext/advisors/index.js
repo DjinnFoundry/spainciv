@@ -169,8 +169,9 @@ export function install(app) {
       main.querySelectorAll(".adv-card").forEach((c) => c.addEventListener("click", () => switchTo(c.dataset.adv)));
       return;
     }
-    // A map with the ministry's voices gets their strip under the title (core/voice.js); any other, no node at all.
-    main.innerHTML = `${titleHtml(adv)}${hasVoice(adv.id) ? `<div class="adv-voice"></div>` : ""}<div class="adv-body"><div class="adv-loading">${t("adv.loading", { role: esc(adv.role.toLowerCase()) })}</div></div>`;
+    // A map with the ministry's voices gets an empty host for their strip under the title (core/voice.js gives it its
+    // look with its content, or removes it); any other map, no node at all.
+    main.innerHTML = `${titleHtml(adv)}${hasVoice(adv.id) ? `<div data-adv-voice></div>` : ""}<div class="adv-body"><div class="adv-loading">${t("adv.loading", { role: esc(adv.role.toLowerCase()) })}</div></div>`;
     let mod;
     try {
       [mod] = await Promise.all([adv.load(), ensureData()]);
@@ -220,7 +221,7 @@ export function install(app) {
       switchTo,
       cleanup: (fn) => a.cleanup.push(fn),
     };
-    mountVoice(main.querySelector(".adv-voice"), ctx, adv.id).catch((err) => console.error("advisor voice failed", err));
+    mountVoice(main.querySelector("[data-adv-voice]"), ctx, adv.id).catch((err) => console.error("advisor voice failed", err));
     try {
       a.api = (await mod.mount(ctx)) || {};
     } catch (err) {
