@@ -119,12 +119,12 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(got["wind"]["spain"], "España: 5,5 m/s de media a 100 m (media de los hexágonos)")
         self.assertEqual(got["wind"]["fine"], ["Esta lente mide cada hexágono; el nombre es el del municipio que ocupa la mayor parte de él."])
         self.assertEqual(got["wind"]["source"]["id"], "wind_speed")
-        self.assertEqual(got["income"]["finding"], "Renta: el municipio con el valor más alto de España es Pozuelo de Alarcón "
+        self.assertEqual(got["income"]["finding"], "Renta por persona: el municipio con el valor más alto de España es Pozuelo de Alarcón "
                                                    "(Madrid): 32.612\u00a0€ (renta neta por persona).")
         self.assertEqual(got["income"]["spain"], "España: 15.954\u00a0€ (media por habitante de los municipios con dato)")
         self.assertEqual(got["income"]["fine"], [floor])
-        self.assertRegex(got["basque"]["finding"], r"^Renta: el municipio con el valor más alto del País Vasco es ")
-        self.assertEqual(got["home"]["finding"], "Valor de la vivienda: la provincia con el valor más alto de Castilla-La "
+        self.assertRegex(got["basque"]["finding"], r"^Renta por persona: el municipio con el valor más alto del País Vasco es ")
+        self.assertEqual(got["home"]["finding"], "Valor tasado de la vivienda: la provincia con el valor más alto de Castilla-La "
                                                  "Mancha es Guadalajara: 1755\u00a0€/m² (valor tasado de la vivienda libre).")
         self.assertEqual(got["home"]["fine"], [])
         self.assertEqual(got["wait"]["finding"], "Espera quirúrgica: la comunidad con el valor más bajo de España es la "
@@ -174,7 +174,7 @@ class ModelTest(unittest.TestCase):
         """, lang="en")
         self.assertEqual(got["wind"]["finding"], "Wind: the highest value in Spain is in the hex of Pájara (Las Palmas): 10.0 m/s mean at 100 m.")
         self.assertEqual(got["wind"]["spain"], "Spain: 5.5 m/s mean at 100 m (mean of the hexes)")
-        self.assertEqual(got["income"]["finding"], "Income: the municipality with the highest value in Spain is Pozuelo de "
+        self.assertEqual(got["income"]["finding"], "Income per person: the municipality with the highest value in Spain is Pozuelo de "
                                                    "Alarcón (Madrid): €32,612 (net income per person).")
         self.assertEqual(got["income"]["fine"], ["Only municipalities with 1,000 residents or more count (2025 Padrón), a "
                                                  "rule of this feature so a tiny village cannot top a rate."])
