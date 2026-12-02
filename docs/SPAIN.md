@@ -262,6 +262,25 @@ irradiation. A request fits at least 25 land hexes and at most 584 (10 % of the 
 at least three provinces, and leaving out any of its conditions adds more than 10 % to them; today's data give 915
 requests, drawn in a fixed order from the hex game's day 1 (`web/js/ext/game/requests.js`, DECISIONS A83, E247-E249).
 
+## Expeditions
+
+The «Expedición {n}» / "Expedition {n}" button (top bar; lens dock on phones) sends one expedition per click: the map
+puts on a lens or takes off the one the previous expedition put on, flies to a place, rings it, and a floating card
+says what the data have there, with Spain's figure, the fine print and the source with its date. With «España por
+descubrir» on, the fog clears where the expedition lands. The cards come from files the map already publishes
+(`pipeline/build/spain_expediciones.py`): the highest or lowest value of 28 lenses in Spain and in each autonomous
+community with 20 land hexes or more (403 today), every wonder (164) and every What's new item with a place on the map
+(10). A lens card takes the hex's value as the lens paints it and names the place by the hex's tooltip; rates count
+only hexes with 1000 residents or more (2025 Padrón), a convention the card states, so a village of a few people does
+not top them (bars per 1,000 residents: La Alberca, 9.5, instead of Fanlo, 43.9). Lenses that would point at a group
+by origin or faith, crime, party politics, the worst end of public debt, and lenses an extension rewrites at runtime
+give no card; a `good` lens gives only its highest value and a `bad` one only its lowest. Ties of more than three
+municipalities give no card unless they are one to three whole provinces. The cards are dealt in a fixed order, the
+same for everyone (704 expeditions today, then it starts again), never two running in one province;
+`#expedicion=12` links card 12. A card that would pass within 25 km of today's hex of the daily game, while that game
+is on, is skipped. The counter is kept in the browser. Expeditions do not score and do not feed the game's clues, the
+requests or the Unciv map (DECISIONS A106, A107, E309-E314).
+
 ## ¿Dónde te mudarías?
 
 A lens with a panel (`web/js/ext/mudarte`, `pipeline/build/spain_mudarte.py`, DECISIONS A84, E250) that orders the 86

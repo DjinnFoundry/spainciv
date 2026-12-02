@@ -6,6 +6,15 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **Expediciones.** El botón «Expedición {n}» (en el móvil, en el dock de lentes) envía una expedición por clic: el
+  mapa pone una lente o quita la que puso la anterior, vuela a un sitio, lo resalta y una tarjeta dice qué hay allí
+  según los datos, con la cifra de España, la letra pequeña y la fuente con su fecha. Con «España por descubrir»
+  encendido, la niebla se despeja donde llega. Las tarjetas salen de lo que ya publica el mapa: el valor más alto o
+  más bajo de 28 lentes en España y en cada comunidad (403), las 164 maravillas y las 10 novedades. Las tasas solo
+  cuentan los hexágonos con 1000 habitantes o más, y la tarjeta lo dice. No hay tarjetas de delitos, origen,
+  religión ni partidos, ni de lentes que otra extensión cambia en el navegador. El orden es fijo y el mismo para todos (704 expediciones, sin dos
+  seguidas en la misma provincia); `#expedicion=12` enlaza una, y una tarjeta que pase cerca del hexágono de hoy del
+  juego se salta mientras dure la partida. `wonders.json` cita la fuente de cada regla (A106, A107, E309-E314).
 - **Sucesos encadenados en el mod de Unciv.** Después de cada incendio llega «Después del incendio»: repoblar para
   madera, repoblar para proteger el suelo o dejar que el monte se regenere solo; la IA elige en la proporción de
   2016-2022 (76.918 ha de repoblación protectora y productora frente a las 734.275 ha quemadas que cartografió el
