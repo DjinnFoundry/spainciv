@@ -345,8 +345,8 @@ SOURCES = {
         "del tiempo, de Jean Meeus, Astronomical Algorithms; la salida y la puesta, con el centro del Sol 0,833° bajo un "
         "horizonte a nivel del mar. La NOAA las da como exactas, en teoría, a un minuto entre ±72° de latitud; las horas "
         "observadas varían con la atmósfera. El mapa las calcula en el navegador para el centro de cada hexágono; el fin "
-        "del crepúsculo civil, con el centro del Sol 6° bajo el horizonte (Observatorio Naval de EE. UU., «Rise, Set, "
-        "and Twilight Definitions», aa.usno.navy.mil/faq/RST_defs).",
+        "del crepúsculo civil, con el centro del Sol 6° bajo el horizonte (definición del Observatorio Naval de EE. UU., "
+        "aa.usno.navy.mil/faq/RST_defs).",
         "used_for": ["Lente Sol y reloj (salida, puesta, mediodía solar, horas de luz)",
                      "Lente Cenar con luz (puesta del 21 de junio, crepúsculo civil, puestas más tardía y más temprana del año)"],
     },
