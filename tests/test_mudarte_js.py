@@ -230,7 +230,7 @@ class AppTest(unittest.TestCase):
         self.assertEqual(got["hash"], "#lens=mudarte&mudarte=invierno2.alquiler-3.tren-1")
         self.assertEqual((got["mode"], got["lens"]), ("mudarte", "mudarte"))
         self.assertEqual(got["status"], "86 áreas de 86 en la clasificación")
-        self.assertEqual(got["rows"], 10)
+        self.assertEqual(got["rows"], 11)  # two areas tie at 10.º: the list holds every area numbered on the map
         self.assertGreater(got["painted"], 86)
         self.assertIn("€/mes", got["list"])
         self.assertIn("Abrir el área", got["list"])
@@ -301,6 +301,89 @@ class AppTest(unittest.TestCase):
         madrid = next(c for c in json.loads((ROOT / "sites/es/data/cities.json").read_text()) if c["id"] == "28079")
         self.assertEqual(got["flown"], len(madrid["footprint"]))
         self.assertEqual(got["selected"], ["28079"])
+
+    # The pills on the map: the overlays the extension registers, drawn on a recording canvas through a camera that
+    # shows the whole country.
+    PILLS = """
+        const overlays = new Map();
+        app.registerOverlay = (o) => { overlays.set(o.id, o); return () => overlays.delete(o.id); };
+        app.w.grid = (await import('./web/js/hex.js')).makeGrid(world.grid);
+        const camera = (scale) => ({ scale, x: 870, y: 645, w: 1800 * scale, h: 1400 * scale,
+          toScreen(x, y) { return [(x - this.x) * this.scale + this.w / 2, (y - this.y) * this.scale + this.h / 2]; } });
+        app.cam = camera(1);
+        const canvas = () => {
+          const texts = [], st = {};
+          const ctx = new Proxy(st, {
+            get: (o, k) => k === 'measureText' ? (t) => ({ width: 7 * t.length })
+              : k === 'fillText' ? (text, x, y) => texts.push({ text, x, y: y - 0.5, fill: o.fillStyle })
+              : k in o ? o[k] : () => {},
+            set: (o, k, v) => { o[k] = v; return true; },
+          });
+          return { ctx, texts };
+        };
+        const draw = (id = 'mudarte-puestos', cam = app.cam) => { const c = canvas(); overlays.get(id).draw(c.ctx, cam, app); return c.texts; };
+        const rankTexts = () => [...dock.querySelector('[data-list]').innerHTML.matchAll(/mu-rank">([^<]*)/g)].map((m) => m[1]);
+        const rowKs = () => [...dock.querySelector('[data-list]').innerHTML.matchAll(/data-row="(\\d+)"/g)].map((m) => +m[1]);
+    """
+
+    def test_the_first_ten_carry_their_place_on_the_map(self):
+        got = self.drive(self.PILLS + """
+            await go('#lens=mudarte&mudarte=alquiler-3');
+            await wait();
+            const first = draw(), firstRanks = rankTexts();
+            dock.onclick({ target: { closest: (s) => (s === '[data-w]' ? { dataset: { w: 'invierno:2' } } : null) } });
+            await wait();
+            out({ labels: first.map((x) => x.text).reverse(), ranks: firstRanks,
+                  next: draw().map((x) => x.text).reverse(), nextRanks: rankTexts(),
+                  note: dock.querySelector('[data-badges]').textContent });""")
+        self.assertEqual(got["labels"], [r.removesuffix(".º") for r in got["ranks"]])
+        self.assertEqual(got["next"], [r.removesuffix(".º") for r in got["nextRanks"]])
+        self.assertNotEqual(got["labels"], got["next"])
+        self.assertEqual(got["note"], "Los números del mapa son los puestos del 1 al 10; pulsa uno para ir al área.")
+
+    def test_a_click_on_a_pill_flies_to_its_area_and_marks_its_row(self):
+        got = self.drive(self.PILLS + """
+            await go('#lens=mudarte&mudarte=alquiler-3');
+            await wait();
+            const third = draw().find((x) => x.text === '3');
+            const k = rowKs()[2];
+            const took = app.emit('mapclick', { x: third.x + 3, y: third.y - 2, cell: -1, city: null, pointerType: 'mouse' });
+            const cells = [...(state.highlight?.cells ?? [])].sort((a, b) => a - b);
+            const area = read('cities').find((c) => c.id === read('mudarte').cities[k]);
+            const after = draw();
+            const miss = app.emit('mapclick', { x: -50, y: -50, cell: -1, city: null, pointerType: 'mouse' });
+            out({ took, miss, k, cells, footprint: [...area.footprint].sort((a, b) => a - b),
+                  list: dock.querySelector('[data-list]').innerHTML,
+                  fills: Object.fromEntries(after.map((x) => [x.text, x.fill])) });""")
+        self.assertTrue(got["took"])
+        self.assertFalse(got["miss"])
+        self.assertEqual(got["cells"], got["footprint"])
+        self.assertIn(f'class="mu-row on" data-row="{got["k"]}"', got["list"])
+        self.assertEqual(got["fills"]["1"], "#f6f1de")
+        self.assertEqual(got["fills"]["3"], "rgba(14,13,30,.9)")  # the focused area's pill is inverted
+
+    def test_a_tie_too_big_to_number_gets_a_note_instead_of_pills(self):
+        got = self.drive(self.PILLS + """
+            await go('#lens=mudarte&mudarte=playas-1');
+            await wait();
+            out({ labels: draw().length, note: dock.querySelector('[data-badges]').textContent, rows: rowKs().length });""")
+        self.assertEqual(got["labels"], 0)
+        self.assertRegex(got["note"], r"^\d+ áreas empatan en el 1\.º puesto: el mapa no las numera\.$")
+        self.assertEqual(got["rows"], 10)
+
+    def test_pills_leave_with_the_panel_and_share_images_carry_them(self):
+        got = self.drive(self.PILLS + """
+            await go('#lens=mudarte&mudarte=alquiler-3');
+            await wait();
+            const share = overlays.get('mudarte-puestos-share');
+            const open = { live: draw('mudarte-puestos-share').length, shot: draw('mudarte-puestos-share', camera(0.5)).length };
+            app.setMode(null);
+            await wait();
+            out({ snapshot: share.snapshot, z: [overlays.get('mudarte-puestos').z, share.z], open, closed: draw().length });""")
+        self.assertEqual(got["snapshot"], True)
+        self.assertEqual(got["z"], [110, 95])
+        self.assertEqual(got["open"], {"live": 0, "shot": 10})
+        self.assertEqual(got["closed"], 0)
 
     def test_a_map_without_mudarte_json_has_no_lens(self):
         got = self.drive("await go('#lens=mudarte&mudarte=alquiler-3'); await wait(); out([lensById.has('mudarte'), app.mode]);",
