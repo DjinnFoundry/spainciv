@@ -146,6 +146,27 @@ class LensesJsTest(unittest.TestCase):
         })()""")
         self.assertEqual(got, ["Census · 2026 + Life · 2024", "Census · 2026"])
 
+    def test_source_parts_are_plain_text_and_the_line_escapes_them(self):
+        # The share image draws the parts on a canvas (app/share.js), so they must not carry HTML entities; the legend's
+        # line escapes the same text once.
+        got = self.run_js("""(() => {
+          const file = {vintage: 'Padrón 2025', lenses: [{id: 'a', source: 'ab', also_sources: ['undated']}]};
+          const sources = [{id: 'ab', title: 'A & B <x>', vintage: '2024'}, {id: 'undated', title: 'Pleiades', vintage: null}];
+          const lens = file.lenses[0];
+          return [m.lensSourceParts(file, sources)(lens), m.lensSourceLine(file, sources)(lens)];
+        })()""")
+        self.assertEqual(got[0], [{"name": "A & B <x>", "vintage": "2024"}, {"name": "Pleiades", "vintage": "Padrón 2025"}])
+        self.assertEqual(got[1], "A &amp; B &lt;x&gt; · 2024 + Pleiades · Padrón 2025")
+
+    def test_source_parts_keep_each_vintage_and_name_a_long_title_by_its_publisher(self):
+        got = self.run_js("""(() => {
+          const sources = [{id: 'l', title: 'A title that runs well past forty-four characters long', publisher: 'Pub', vintage: '2023'},
+                           {id: 's', title: 'Short', vintage: ''}];
+          return m.lensSourceParts({lenses: []}, sources)({source: 'l', also_sources: ['s', 'free']});
+        })()""")
+        self.assertEqual(got, [{"name": "Pub", "vintage": "2023"}, {"name": "Short", "vintage": ""},
+                               {"name": "free", "vintage": ""}])
+
     # The quick row shows only icons when it would not fit (ui/lenses.js fitQuick): a lens without an SVG icon or an
     # emoji would be an empty chip.
     def test_every_us_lens_has_an_svg_icon(self):
