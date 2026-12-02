@@ -339,10 +339,11 @@ class SpanishDataTest(unittest.TestCase):
     # the future climate's agreement hatch (base64 bitsets, where "of" or "and" turn up);
     # aire.json: a station's area, rural subarea and method, which the browser names (web/js/i18n/*/aire.js);
     # mudarte.json: the cities.json field or lenses.json lens a criterion reads; expediciones.json: a card's lens and the
-    # kinds of the deal's pattern.
+    # kinds of the deal's pattern; parecidos.json: the lens ids of a trivial group and of an agreement row or the control.
     FILE_CODES = {("unciv.json", "class"), ("aire.json", "area"), ("aire.json", "rural"), ("aire.json", "method"),
                   ("mudarte.json", "field"), ("mudarte.json", "lens"), ("expediciones.json", "lens"),
-                  ("expediciones.json", "pattern")} | {(f"{CLIMA_FUTURO}_{c}.json", "hatch") for c in CLIMA_COMBOS}
+                  ("expediciones.json", "pattern"), ("parecidos.json", "lens_ids"),
+                  ("parecidos.json", "lens")} | {(f"{CLIMA_FUTURO}_{c}.json", "hatch") for c in CLIMA_COMBOS}
     CODE_VALUES = {"workers", "usd", "eur"}  # nation.json yields[].unit
     # (file, key) whose values are people's names as Wikidata writes them: some have only an English label ("Mark of
     # Toledo") and some surnames are English words ("Eva Forest").
