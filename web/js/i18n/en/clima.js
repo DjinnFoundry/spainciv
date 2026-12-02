@@ -19,7 +19,7 @@ export default {
   "clima.scale": "One scale for the twelve months: from the 0.2nd to the 99.8th percentile of the whole year's values (sunshine: from the station with the least to the one with the most). A value beyond is drawn in the end colour.",
   "clima.heading": "{what} in {month}",
   "clima.note.grid": "Mean of {month} 1991-2020, computed by spainciv from AEMET's ROCIO grid.",
-  "clima.note.station": "WMO 1991-2020 normal for {month}. Source: AEMET.",
+  "clima.note.station": "WMO 1991-2020 normal for {month}, measured at stations (AEMET). The sun's energy is in “Solar irradiation” and the length of the day in “Sun and clock”.",
   "clima.none.any": "No data",
   "clima.none.frost": "No grid value",
   "clima.none.tropical": "No grid value",

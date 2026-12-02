@@ -2,6 +2,7 @@
 export default {
   "sun.lens.name": "Sol y reloj",
   "sun.lens.desc": "La hora del reloj a la que sale y se pone el sol, el mediodía solar y las horas de luz del día elegido, en el centro de cada hexágono. España usa la hora de Europa central (UTC+1; UTC+2 en verano) aunque casi toda está al oeste de Greenwich, así que en el oeste el sol se pone muy tarde. Canarias usa la de Europa occidental (UTC+0; UTC+1 en verano). La hora de verano va del último domingo de marzo al último domingo de octubre; los días van de 1996 a 2099, los años de esa regla. Ecuaciones de posición solar de la NOAA (de Jean Meeus): en teoría, ±1 min (la refracción real puede moverlo unos minutos), con el horizonte despejado y a nivel del mar.",
+  "sun.lens.note": "Horas calculadas, no medidas: las horas de sol de las estaciones están en «Horas de sol» y la energía del sol, en «Irradiación solar».",
   "sun.scale": "Escala: lineal, de la primera hora a la última del día elegido en España (o de las horas de luz más cortas a las más largas)",
   "sun.mode.sunset": "Puesta de sol",
   "sun.mode.sunrise": "Salida del sol",
