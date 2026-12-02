@@ -24,6 +24,7 @@ export function siteLabel() {
 export const IMG_W = 1600;
 export const IMG_H = 900;
 export const CAPTION_H = 118;
+const CREDIT_W = 480; // the narrowest the data credit's rows over the map wrap to (composeImage)
 export const SERIF = '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
 export const SANS = '-apple-system, "Segoe UI", system-ui, sans-serif';
 
@@ -99,11 +100,13 @@ export function composeImage(info, { height = IMG_H } = {}) {
   if (ok) ctx.drawImage(map, 0, 0);
 
   // Licence notices the map must carry (e.g. the attribution of CC BY boundaries), bottom-right of the map; a sourced
-  // image puts the data credit on the row above them.
+  // image puts the data credit on the rows above them, wrapped after its commas to the notices' width (at least
+  // CREDIT_W), so the block stays in the corner and clear of the city banners further left.
+  ctx.font = `13px ${SANS}`;
   const notice = (country().notices || []).join(" · ");
-  const strip = [notice, sourced ? country().data_credit : ""].filter(Boolean);
+  const creditRows = sourced ? wrapList(ctx, country().data_credit, Math.max(CREDIT_W, ctx.measureText(notice).width)) : [];
+  const strip = [notice, ...creditRows.reverse()].filter(Boolean);
   strip.forEach((line, k) => {
-    ctx.font = `13px ${SANS}`;
     const w = ctx.measureText(line).width + 16;
     const y = mapH - 22 * (k + 1);
     ctx.fillStyle = "rgba(13,20,30,.72)";
@@ -171,18 +174,19 @@ export function composeImage(info, { height = IMG_H } = {}) {
     creditW = ctx.measureText(credit).width;
   }
 
-  // Lens + legend ramp
+  // Lens + legend ramp; a sourced image lifts them to leave room for its source line.
   const lens = info.lens;
+  const ly = sourced ? cy - 6 : cy;
   const iconOk = (id) => id && hasIcon(id);
   const lensIcon = lens ? (iconOk(lens.icon) ? lens.icon : null) : "terrain";
-  if (lensIcon) drawIcon(ctx, lensIcon, mx + 20, cy - 16, 40, { shadow: true });
+  if (lensIcon) drawIcon(ctx, lensIcon, mx + 20, ly - 16, 40, { shadow: true });
   ctx.fillStyle = "#ecd08e";
   ctx.font = `24px ${SERIF}`;
   spaced(ctx, 1.5);
-  ctx.fillText(lens ? t("share.lens", { name: lens.name.toUpperCase() }) : t("share.terrain").toUpperCase(), mx + 50, cy - 8);
+  ctx.fillText(lens ? t("share.lens", { name: lens.name.toUpperCase() }) : t("share.terrain").toUpperCase(), mx + 50, ly - 8);
   spaced(ctx, 0);
   if (lens?.ramp?.length) {
-    const rx = mx + 50, ry = cy + 4, rh = 12;
+    const rx = mx + 50, ry = ly + 4, rh = 12;
     const rw = Math.max(200, Math.min(330, IMG_W - 44 - creditW - 24 - rx));
     const rg = ctx.createLinearGradient(rx, 0, rx + rw, 0);
     lens.ramp.forEach((c, i) => rg.addColorStop(i / (lens.ramp.length - 1), c));
@@ -200,13 +204,13 @@ export function composeImage(info, { height = IMG_H } = {}) {
   } else {
     ctx.font = `15px ${SANS}`;
     ctx.fillStyle = "#b9ab88";
-    ctx.fillText(t("share.terrainLine"), mx + 50, cy + 16);
+    ctx.fillText(t("share.terrainLine"), mx + 50, ly + 16);
   }
   if (sourced && info.sourceParts.length) {
     ctx.fillStyle = "#b9ab88";
     const line = fitSource(ctx, info.sourceParts, rx - (mx + 50), {
       label: (source) => t("share.source", { source }), more: (n) => t("share.sourceMore", { n }), fonts: [`13px ${SANS}`, `12px ${SANS}`] });
-    ctx.fillText(line, mx + 50, cy + 50);
+    ctx.fillText(line, mx + 50, cy + 46);
   }
 
   // Selection, credits, site
@@ -249,40 +253,91 @@ export function fit(ctx, text, maxW) {
   return t + "…";
 }
 
-const NAME_MIN = 8; // fitSource never shortens a name below this many characters
+/** `text` (a list such as "Datos: INE, IGN, …") in rows no wider than `maxW` px, broken after its commas, as few rows
+ *  as fit and those rows as even as they can be (no last row of a single word). */
+export function wrapList(ctx, text, maxW) {
+  const pieces = String(text ?? "").split(/(?<=,) /).filter(Boolean);
+  const greedy = (w) => {
+    const rows = [];
+    for (const piece of pieces) {
+      const last = rows.length ? `${rows[rows.length - 1]} ${piece}` : null;
+      if (last && ctx.measureText(last).width <= w) rows[rows.length - 1] = last;
+      else rows.push(piece);
+    }
+    return rows;
+  };
+  let rows = greedy(maxW);
+  for (let w = maxW - 8; w > 0; w -= 8) {
+    const next = greedy(w);
+    if (next.length > rows.length) break;
+    rows = next;
+  }
+  return rows;
+}
 
-/** sourceText of `parts` wrapped by `wrap`, with the longest name shortened ("…") until it fits `maxW` px in the
- *  context's font; null when it does not fit with every name at NAME_MIN characters. Vintages are never cut. */
+const NAME_MIN = 12; // fitSource never cuts a name below this many characters
+
+/** The acronym a source's name gives in parentheses, "Instituto Nacional de Estadística (INE)" → "INE", else null. */
+export function acronym(name) {
+  for (const [, inner] of String(name ?? "").matchAll(/\(([^()]+)\)/g)) {
+    if (/^[A-ZÁÉÍÓÚÑ][A-Za-zÁÉÍÓÚÑ.\-]{1,9}$/.test(inner) && (inner.match(/[A-ZÁÉÍÓÚÑ]/g) || []).length >= 2) return inner;
+  }
+  return null;
+}
+
+/** sourceText of `parts` wrapped by `wrap`, the longest name giving way first until it fits `maxW` px in the context's
+ *  font: a name first becomes its acronym (acronym()), else it is cut ("…") down to NAME_MIN characters; null when it
+ *  does not fit with every name at its shortest. Vintages are never touched. */
 function shortNames(ctx, parts, maxW, wrap) {
-  const keep = parts.map((p) => String(p.name ?? "").length);
-  const named = () => parts.map((p, k) => {
-    const full = String(p.name ?? "");
-    return { ...p, name: keep[k] < full.length ? full.slice(0, keep[k]).trimEnd() + "…" : full };
-  });
+  const full = parts.map((p) => String(p.name ?? ""));
+  const abbr = full.map((n) => { const a = acronym(n); return a && a.length < n.length ? a : null; });
+  const names = full.slice();
+  const shorter = (k) => {
+    if (abbr[k]) return names[k] === full[k] ? abbr[k] : null; // an acronym is as short as a name gets
+    const keep = names[k].endsWith("…") ? names[k].length - 2 : full[k].length - 1;
+    return keep >= NAME_MIN ? full[k].slice(0, keep).trimEnd() + "…" : null;
+  };
   for (;;) {
-    const text = wrap(sourceText(named()));
+    const text = wrap(sourceText(parts.map((p, k) => ({ ...p, name: names[k] }))));
     if (ctx.measureText(text).width <= maxW) return text;
     let k = -1;
-    keep.forEach((n, j) => { if (n > NAME_MIN && (k < 0 || n > keep[k])) k = j; });
+    names.forEach((n, j) => { if (shorter(j) != null && (k < 0 || n.length > names[k].length)) k = j; });
     if (k < 0) return null;
-    keep[k]--;
+    names[k] = shorter(k);
   }
 }
+
+/** The leading clauses of a vintage made of several ("Horario del 9 de diciembre de 2026; ficheros del …"), longest
+ *  first, each a whole clause or more; [] for a vintage of one clause. */
+const leadClauses = (vintage) => {
+  const clauses = String(vintage ?? "").split("; ");
+  return clauses.slice(1).map((_, k) => clauses.slice(0, clauses.length - 1 - k).join("; "));
+};
 
 /**
  * The share image's source line of a lens (lensSourceParts) in `maxW` px, wrapped by `label` (e.g. "Fuente: {source}").
  * Every vintage is printed whole: names are shortened first, the longest first; then a smaller font of `fonts` is
- * tried; then the last sources give way to `more(n)` ("2 más"), the full list being in the legend. Only a single
- * source whose vintage alone is too wide is cut with fit(). The context's font is left at the one used.
+ * tried; then the last sources give way to `more(n)` ("2 más"), the full list being in the legend. When even the first
+ * source does not fit so, a vintage of several clauses keeps its leading ones, whole (E331). Only a single source whose
+ * first clause alone is too wide is cut with fit(). The context's font is left at the one used.
  */
 export function fitSource(ctx, parts, maxW, { label = (s) => s, more = (n) => `+${n}`, fonts = [ctx.font] } = {}) {
-  for (let k = parts.length; k >= 1; k--) {
-    const wrap = (s) => label(k < parts.length ? `${s} + ${more(parts.length - k)}` : s);
-    for (const font of fonts) {
-      ctx.font = font;
-      const text = shortNames(ctx, parts.slice(0, k), maxW, wrap);
-      if (text) return text;
+  const attempt = (list) => {
+    for (let k = list.length; k >= 1; k--) {
+      const wrap = (s) => label(k < list.length ? `${s} + ${more(list.length - k)}` : s);
+      for (const font of fonts) {
+        ctx.font = font;
+        const text = shortNames(ctx, list.slice(0, k), maxW, wrap);
+        if (text) return text;
+      }
     }
+    return null;
+  };
+  const whole = attempt(parts);
+  if (whole) return whole;
+  for (const lead of leadClauses(parts[0]?.vintage)) {
+    const text = attempt([{ ...parts[0], vintage: lead }, ...parts.slice(1)]);
+    if (text) return text;
   }
   return fit(ctx, label(sourceText(parts)), maxW);
 }

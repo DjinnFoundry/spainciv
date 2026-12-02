@@ -143,15 +143,12 @@ class ShareImageTest(unittest.TestCase):
         source = "Fuente: Instituto Nacional de Estadística (INE) · INE Atlas de Distribución de Renta de los Hogares, 2024"
         row = [c for c in text if c[0] == source]
         self.assertEqual(len(row), 1, [c[0] for c in text])
-        self.assertEqual((row[0][1], row[0][2]), (690, CY + 50))
+        self.assertEqual((row[0][1], row[0][2]), (690, CY + 46))
+        # Its descenders keep clear of the 2 px frame at the bottom (the fake's boxes: 0.2 of the size below the line).
+        self.assertLessEqual(box(row[0])[3], 900 - 2 - 4)
         self.assertEqual(got["site"], "spainciv.djinnfoundry.com")
         self.assertIn([got["site"], 1556, CY + 20], [c[:3] for c in text])
-        # The data credit sits in the strip over the map, on the row above the licence notices.
-        credit = [c for c in text if c[0] == got["credit"]]
-        self.assertEqual(len(credit), 1)
-        self.assertLess(credit[0][2], MAP_H)
-        notice = [c for c in text if c[0] == got["notice"]]
-        self.assertLess(credit[0][2], notice[0][2])
+        self.assert_credit_in_the_corner(got)
         # Nothing in the caption is drawn over anything else, nor over the legend ramp (the old credit crossed it).
         caption = [box(c) for c in text if c[2] > MAP_H]
         ramp = [r for r in got["img"]["rects"] if r[1] > MAP_H + 10]
@@ -164,6 +161,23 @@ class ShareImageTest(unittest.TestCase):
         for b in caption:
             self.assertLessEqual(b[2], 1600 - 44 + 0.01)
 
+    def assert_credit_in_the_corner(self, got):
+        # The data credit sits in the strip over the map, on the rows above the licence notices, wrapped after its commas
+        # to the notices' width (at least 480 px) so the block stays in the corner, clear of the city banners.
+        text = got["img"]["text"]
+        notice = [c for c in text if c[0] == got["notice"]]
+        self.assertEqual(len(notice), 1)
+        rows = sorted((c for c in text if c[2] < notice[0][2] and c[4] == "right" and c[1] == 1600 - 8), key=lambda c: c[2])
+        self.assertGreaterEqual(len(rows), 2)
+        self.assertEqual(" ".join(c[0] for c in rows), got["credit"])
+        widest = max(480, box(notice[0])[2] - box(notice[0])[0])
+        for c in rows:
+            self.assertLess(c[2], MAP_H)
+            self.assertLessEqual(box(c)[2] - box(c)[0], widest + 0.01, c[0])
+            self.assertTrue(c[0].endswith(",") or c is rows[-1], c[0])
+        self.assertEqual([round(b - a) for a, b in zip([c[2] for c in rows], [c[2] for c in rows[1:]] + [notice[0][2]])],
+                         [22] * len(rows))
+
     def test_spain_in_english_says_source(self):
         text = [c[0] for c in self.spain_income("en")["img"]["text"]]
         self.assertTrue(any(s.startswith("Source: ") and s.endswith(", 2024") for s in text), text)
@@ -171,36 +185,42 @@ class ShareImageTest(unittest.TestCase):
 
     def test_the_terrain_has_no_source_row_and_keeps_the_credit_over_the_map(self):
         got = run(spain("es") + """
-            out({ img: compose({ lens: null, sourceParts: [] }), credit: country().data_credit });
+            out({ img: compose({ lens: null, sourceParts: [] }), credit: country().data_credit, notice: country().notices.join(' · ') });
         """)
         text = got["img"]["text"]
         self.assertFalse(any(c[0].startswith("Fuente") for c in text))
-        credit = [c for c in text if c[0] == got["credit"]]
-        self.assertEqual(len(credit), 1)
-        self.assertLess(credit[0][2], MAP_H)
+        self.assert_credit_in_the_corner(got)
         caption = [box(c) for c in text if c[2] > MAP_H]
         for i, a in enumerate(caption):
             for b in caption[i + 1:]:
                 self.assertFalse(overlaps(a, b), (a, b))
 
     def test_every_spanish_lens_source_fits_and_keeps_its_vintages(self):
-        # Every lens of the file, in both languages, as composeImage fits it: the line fits the row, it prints the lens's
-        # own source first and every vintage it prints is whole, and the sources it leaves out are counted ("+ 2 más";
-        # E332: a vintage without a year prints as it is). With this test's wide metric only lenses with several long
+        # Every lens of the file, every source of sources.json alone (the lenses built in the browser, app.addLens, name
+        # one of them: transit's horarios_tren, embalses' boletin_hidrologico, aire, incendios, mudarte's audes…) and
+        # the browser lenses with several (traffic, wildfires), in both languages, as composeImage fits them: the line
+        # fits the row and prints the lens's own source first; every vintage it prints is whole, but the first source's
+        # may keep only its leading clauses, whole (E331: horarios_tren's timetable date without its file dates); the
+        # sources it leaves out are counted ("+ 2 más"). With this test's wide metric only lenses with several long
         # sources leave some out; single-source lenses never do.
         for lang, more in (("es", "más"), ("en", "more")):
             with self.subTest(lang=lang):
                 got = run(spain(lang) + """
                     const { t } = await import('./web/js/i18n.js');
                     const cv = document.createElement('canvas'), ctx = cv.getContext('2d');
-                    out(lensFile.lenses.map((lens) => {
+                    const browser = [['mapa_trafico', 'aforos_navarra'], ['nasa_firms_viirs', 'effis_incendios'],
+                                     ...sources.map((s) => [s.id])];
+                    const lenses = [...lensFile.lenses,
+                                    ...browser.map(([source, ...also]) => ({ id: [source, ...also].join('+'), source, also_sources: also }))];
+                    out(lenses.map((lens) => {
                       const p = parts(lens);
                       const text = S.fitSource(ctx, p, %d, { label: (source) => t('share.source', { source }),
                         more: (n) => t('share.sourceMore', { n }), fonts: [`13px ${S.SANS}`, `12px ${S.SANS}`] });
                       return { id: lens.id, text, width: ctx.measureText(text).width, vintages: p.map((x) => x.vintage) };
                     }));
                 """ % SOURCE_W)
-                self.assertGreater(len(got), 50)
+                self.assertGreater(len(got), 150)
+                self.assertIn("horarios_tren", [lens["id"] for lens in got])
                 for lens in got:
                     self.assertLessEqual(lens["width"], SOURCE_W, lens["id"])
                     left = re.search(rf" \+ (\d+) {more}$", lens["text"])
@@ -208,8 +228,25 @@ class ShareImageTest(unittest.TestCase):
                     self.assertGreaterEqual(shown, 1, lens["id"])
                     if len(lens["vintages"]) == 1:
                         self.assertIsNone(left, lens["id"])
-                    for vintage in lens["vintages"][:shown]:
+                    first = lens["vintages"][0].split("; ")
+                    self.assertTrue(any("; ".join(first[:k]) in lens["text"] for k in range(1, len(first) + 1)),
+                                    (lens["id"], lens["text"]))
+                    for vintage in lens["vintages"][1:shown]:
                         self.assertIn(vintage, lens["text"], lens["id"])
+
+    def test_the_rail_lens_prints_its_timetable_date(self):
+        # The reviewers' case: horarios_tren's vintage (188 characters) is wider than the row; the image keeps its first
+        # clause, the timetable's date, whole (E331), in both languages.
+        for lang, date in (("es", "Horario del 9 de diciembre de 2026"), ("en", "Timetable of 9 December 2026")):
+            got = run(spain(lang) + """
+                const { t } = await import('./web/js/i18n.js');
+                const cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+                const p = parts({ id: 'rail_madrid', source: 'horarios_tren' });
+                out({ vintage: p[0].vintage, text: S.fitSource(ctx, p, %d, { label: (source) => t('share.source', { source }),
+                  more: (n) => t('share.sourceMore', { n }), fonts: [`13px ${S.SANS}`, `12px ${S.SANS}`] }) });
+            """ % SOURCE_W)
+            self.assertTrue(got["vintage"].startswith(date + "; "), got["vintage"])
+            self.assertTrue(got["text"].endswith(" · " + date), got["text"])
 
     def test_fit_source_shortens_names_then_the_font_then_counts_the_rest(self):
         got = run("""
@@ -217,16 +254,57 @@ class ShareImageTest(unittest.TestCase):
             const p = [{ name: 'A very long publisher name indeed', vintage: '2024' }, { name: 'Short', vintage: 'Pleiades' }];
             const fit = (w, fonts) => { const s = S.fitSource(ctx, p, w, { label: (s) => `Fuente: ${s}`, more: (n) => `${n} más`, fonts }); return [s, ctx.font]; };
             out([fit(1000, ['10px x']), fit(50 * 5.5, ['10px x']), fit(50 * 5.5, ['12px x', '10px x']),
-                 fit(32 * 5.5, ['10px x']), fit(10 * 5.5, ['10px x'])]);
+                 fit(36 * 5.5, ['10px x']), fit(10 * 5.5, ['10px x'])]);
         """)
         self.assertEqual(got[0], ["Fuente: A very long publisher name indeed · 2024 + Short · Pleiades", "10px x"])
         self.assertEqual(len(got[1][0]), 50)  # 5.5 px a character at 10 px
         self.assertTrue(got[1][0].startswith("Fuente: A very long"))
         self.assertIn("… · 2024 + Short · Pleiades", got[1][0])
         self.assertEqual(got[2], got[1])  # 12 px does not fit; it falls back to the smaller font
-        self.assertEqual(got[3][0], "Fuente: A very l… · 2024 + 1 más")  # the second source gives way, counted
+        # The second source gives way, counted; the name is never cut below 12 characters.
+        self.assertEqual(got[3][0], "Fuente: A very long… · 2024 + 1 más")
         self.assertTrue(got[4][0].endswith("…"))  # one source too wide even alone: the whole line is cut
         self.assertLessEqual(len(got[4][0]), 10)
+
+    def test_the_credit_wraps_after_its_commas_in_even_rows(self):
+        got = run("""
+            const cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+            ctx.font = '10px x';
+            const text = 'Datos: INE, IGN, MITECO, MAPA, Vivienda, Wikidata, OpenStreetMap';
+            out([S.wrapList(ctx, text, 1000 * 5.5), S.wrapList(ctx, text, 50 * 5.5), S.wrapList(ctx, text, 5 * 5.5)]);
+        """)
+        self.assertEqual(got[0], ["Datos: INE, IGN, MITECO, MAPA, Vivienda, Wikidata, OpenStreetMap"])
+        # Greedy at 50 characters would leave «OpenStreetMap» alone on the second row; the rows come out even instead.
+        self.assertEqual(got[1], ["Datos: INE, IGN, MITECO, MAPA,", "Vivienda, Wikidata, OpenStreetMap"])
+        self.assertEqual(" ".join(got[2]), "Datos: INE, IGN, MITECO, MAPA, Vivienda, Wikidata, OpenStreetMap")  # never a cut inside an item
+
+    def test_a_name_gives_way_to_its_acronym_before_it_is_cut(self):
+        got = run("""
+            const cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+            ctx.font = '10px x';
+            const ine = [{ name: 'Instituto Nacional de Estadística (INE)', vintage: 'Padrón 2025' }];
+            out({ ine: S.fitSource(ctx, ine, 30 * 5.5), names: [
+              'Instituto Nacional de Estadística (INE)', 'Ministerio para la Transición Ecológica (MITECO), Subdirección',
+              'Copernicus (AEMA); servido por el Instituto Geográfico Nacional (IGN)', 'Renfe Operadora (data.renfe.com)',
+              'Ministerio de Sanidad, SG de Información Sanitaria (SISLE-SNS, RD 605/2003)', 'Gobierno (Navarra)',
+              'NASA: Fire Information for Resource Management System (FIRMS)'].map(S.acronym) });
+        """)
+        self.assertEqual(got["ine"], "INE · Padrón 2025")
+        self.assertEqual(got["names"], ["INE", "MITECO", "AEMA", None, None, None, "FIRMS"])
+
+    def test_a_vintage_of_several_clauses_keeps_its_leading_ones_whole(self):
+        got = run("""
+            const cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+            ctx.font = '10px x';
+            const p = [{ name: 'Renfe', vintage: 'Horario del 9 de diciembre; ficheros del 27 de noviembre; Ouigo del 2 de julio' }];
+            const at = (n) => S.fitSource(ctx, p, n * 5.5);
+            out([at(200), at(66), at(40), at(20)]);
+        """)
+        self.assertEqual(got[0], "Renfe · Horario del 9 de diciembre; ficheros del 27 de noviembre; Ouigo del 2 de julio")
+        self.assertEqual(got[1], "Renfe · Horario del 9 de diciembre; ficheros del 27 de noviembre")
+        self.assertEqual(got[2], "Renfe · Horario del 9 de diciembre")
+        self.assertTrue(got[3].endswith("…"))  # not even the first clause fits: the last resort cuts the line
+
 
 if __name__ == "__main__":
     unittest.main()
