@@ -1,17 +1,22 @@
 """Expeditions (expediciones.json): one finding from the data per click, dealt in a fixed order that is the same for
-every visitor (DECISIONS E309-E314, A106, A107).
+every visitor (DECISIONS E309-E315, A106, A107).
 
 A card is a place and the files that say what is there; the browser writes the sentence from the files it already has
-(lens names and units, wonders.json, novedades.json, states.json), so this file holds no prose except a quip's.
+(lens names and units, wonders.json, novedades.json, states.json), so this file holds no prose.
 
-* **Lens cards** (E310): the highest or lowest value of a lens in Spain or in one autonomous community, for the lenses
-  of `LENS_CARDS` only (each with a Spain figure, `national`), never one of `DENY`. A `good` lens gives only its max, a
-  `bad` one only its min. The value is the hex's value as the map paints it. Rates take only hexes with `FLOOR`
-  residents or more (habitantes.json), a convention the card states. The hexes that tie at the extreme name the place:
-  up to `MAX_PLACES` municipalities, or one to `MAX_PLACES` whole provinces; anything wider is a tie and gives no card.
+* **Lens cards** (E310, E315): the highest or lowest value of a lens in Spain or in one autonomous community, for the
+  lenses of `LENS_CARDS` only (each with a Spain figure, `national`). A `good` lens gives only its max, a `bad` one
+  only its min. Each lens is read at its own level:
+  - a lens made from units (municipalities, provinces, communities, agricultural comarcas) ranks those units by the
+    figure their source gives them (spain_lens_units, interim `_lens_units`), never a hex, which mixes its units: the
+    card names the units and quotes their figure. A municipality counts only with `FLOOR` Padrón residents or more,
+    a convention the card states; a unit counts in a community's scope when it lies in that community.
+  - a lens measured on the hexes themselves (`HEX`: land cover, wind, sun, density, planning classes) ranks hexes:
+    the card names the hexes by the municipality holding most of each and quotes the hex's value.
+  The units (or hexes) that tie at the extreme name the place: up to `MAX_PLACES` of them, or, for hexes, one to
+  `MAX_PLACES` whole provinces; anything wider is a tie and gives no card.
 * **Wonder cards** (E311): every wonder of wonders.json.
 * **Novedad cards** (E311): every novedades.json item with a mark on the map (its headline's or a line's).
-* **Quips** (E313): what `QUIP_PROVIDERS` return, checked by `validate_quip`; none today.
 * **The deal** (E312): each pile in the order of sha256(SEED:id), so a new card never moves the others; `PATTERN`
   takes from the piles in turn, never two cards running in the same province, until every card has come up and the
   last card's province differs from the first's (the deal wraps round). Nothing is random.
@@ -25,68 +30,63 @@ import math
 import re
 from collections import Counter, deque
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Callable
 
 from ..core.hexgrid import HexGrid
-from ..core.lang import Text
-from ..core.store import load_web, write_web
+from ..core.store import load_interim, load_web, write_web
+from . import spain_lens_units
 
 FILE = "expediciones"
-REQUIRES = ["lenses.json", "world.json", "states.json", "habitantes.json", "wonders.json", "novedades.json"]
+REQUIRES = ["lenses.json", "world.json", "states.json", "wonders.json", "novedades.json", spain_lens_units.INTERIM]
 PRODUCES = [f"{FILE}.json"]
 COUNTRIES = ("es",)
 
-VERSION = 1
+VERSION = 2
 SEED = "expediciones-1"
-FLOOR = 1000  # residents a hex needs to enter the pool of a rate (habitantes.json, INE Padrón): a convention
+FLOOR = 1000  # Padrón residents a municipality needs to enter the pool of a rate: a convention the card states
 FLOOR_SOURCE = "ine_padron"
 MIN_REGION_HEXES = 20  # land hexes a community needs for cards of its own (Ceuta and Melilla have one each)
-MAX_PLACES = 3  # municipalities, or whole provinces, a tie may name
-KINDS = ["lens", "wonder", "novedad", "quip"]
-# One round of the deal: 8 lens, 5 wonder and 1 novedad cards, and a quip when there are quips.
-PATTERN = ["lens", "wonder", "lens", "lens", "wonder", "lens", "novedad", "lens", "wonder", "lens", "quip", "lens",
-           "wonder", "lens", "wonder"]
-ENDS = ("max", "min")
-# lens id → (the ends it gives, whether the population floor applies). "both" only where neither end is a judgement.
-LENS_CARDS: dict[str, tuple[tuple[str, ...], bool]] = {
-    "density": (("max",), False), "income": (("max",), True), "poverty": (("min",), True), "age": (("min",), True),
-    "bachelors": (("max",), True), "homeownership": (("max", "min"), True), "home": (("max",), False),
-    "tourist_homes": (("max",), True), "bars": (("max",), True), "forest": (("max",), False),
-    "farmland": (("max",), False), "developed": (("max",), False), "broadband": (("max",), True),
-    "commuters": (("max",), True), "surgery_wait": (("min",), False), "specialist_wait": (("min",), False),
-    "life_expectancy": (("max",), False), "life_expectancy_65": (("max",), False), "centenarians": (("max",), True),
-    "municipal_spending": (("max",), True), "municipal_taxes": (("max",), True), "wind_speed": (("max",), False),
-    "solar_ghi": (("max",), False), "irrigable": (("max",), False), "livestock": (("max",), False),
-    "wage_share": (("max",), True), "suelo_urbano": (("max",), False), "suelo_urbanizable": (("max",), False),
+MAX_PLACES = 3  # units, or hexes' municipalities, or whole provinces, a tie may name
+KINDS = ["lens", "wonder", "novedad"]
+# One round of the deal: 8 lens, 5 wonder and 1 novedad cards.
+PATTERN = ["lens", "wonder", "lens", "lens", "wonder", "lens", "novedad", "lens", "wonder", "lens", "lens", "wonder",
+           "lens", "wonder"]
+HEX = "hex"
+LEVELS = (HEX, *spain_lens_units.LEVELS)
+# lens id → (the ends it gives, the level it is ranked at). "both" only where neither end is a judgement. Lenses left
+# out on purpose (tests/test_expediciones.py lists them): crime, origin, faith, parties, the worst end of public debt,
+# lenses an extension rewrites at runtime, and centenarians, a rate drawn towards Spain's with no figure of a unit.
+LENS_CARDS: dict[str, tuple[tuple[str, ...], str]] = {
+    "density": (("max",), HEX), "income": (("max",), "municipality"), "poverty": (("min",), "municipality"),
+    "age": (("min",), "municipality"), "bachelors": (("max",), "municipality"),
+    "homeownership": (("max", "min"), "municipality"), "home": (("max",), "province"),
+    "tourist_homes": (("max",), "municipality"), "bars": (("max",), "municipality"), "forest": (("max",), HEX),
+    "farmland": (("max",), HEX), "developed": (("max",), HEX), "broadband": (("max",), "municipality"),
+    "commuters": (("max",), "municipality"), "surgery_wait": (("min",), "community"),
+    "specialist_wait": (("min",), "community"), "life_expectancy": (("max",), "province"),
+    "life_expectancy_65": (("max",), "province"), "municipal_spending": (("max",), "municipality"),
+    "municipal_taxes": (("max",), "municipality"), "wind_speed": (("max",), HEX), "solar_ghi": (("max",), HEX),
+    "irrigable": (("max",), "comarca"), "livestock": (("max",), "comarca"), "wage_share": (("max",), "municipality"),
+    "suelo_urbano": (("max",), HEX), "suelo_urbanizable": (("max",), HEX),
 }
-# Never a card: stigma (crime), a group by origin or faith, party politics, the worst-reading end of public debt, and
-# lenses whose values an extension rewrites at runtime (the elections, the month of the labour lenses). A pattern
-# ends in "*".
-DENY = ("crime", "crime_type", "foreign_born", "religious_weddings", "participacion", "fragmentacion", "elecciones",
-        "affiliates", "registered_unemployment", "apellido*", "municipal_debt", "oldest_old", "lynx", "bear", "wolf",
-        "imperial_eagle", "bearded_vulture")
-ADVISORS = ("energy", "economy", "people", "prosperity", "knowledge", "land", "military", "commerce", "culture",
-            "explorer")  # web/js/i18n/*/advisors.js adv.<id>.role
 YEAR = re.compile(r"\b\d{4}\b")
-
-
-def denied(lens_id: str) -> bool:
-    return any(lens_id.startswith(d[:-1]) if d.endswith("*") else lens_id == d for d in DENY)
 
 
 @dataclass
 class Inputs:
-    """What the cards are made from: the web data files of the Spain build."""
+    """What the cards are made from: the web data files of the Spain build and the units' figures (spain_lens_units;
+    None when the interim is missing, and then the unit cards cannot be made or checked)."""
     lenses: list[dict]
     world: dict
     states: list[dict]
-    people: list
     wonders: dict
     novedades: list[dict]
+    units: dict | None = None
     grid: HexGrid = field(init=False)
     owner: list[int] = field(init=False)
     land_of: dict[int, set[int]] = field(init=False)
+    state_of: dict[str, int] = field(init=False)
+    county_of: dict[str, int] = field(init=False)
 
     def __post_init__(self):
         self.grid = HexGrid(**self.world["grid"])
@@ -95,6 +95,8 @@ class Inputs:
         for c, o in enumerate(self.owner):
             if o >= 0:
                 self.land_of.setdefault(o, set()).add(c)
+        self.state_of = {s["fips"]: k for k, s in enumerate(self.world["states"])}
+        self.county_of = {m["geoid"]: k for k, m in enumerate(self.world["counties"])}
 
     def community(self, state: int) -> str:
         return self.states[state]["community"]["code"]
@@ -102,11 +104,20 @@ class Inputs:
     def centre(self, cell: int) -> tuple[float, float]:
         return self.grid.center(*self.grid.col_row(cell))
 
+    def provinces(self, community: str) -> list[int]:
+        return [k for k in range(len(self.states)) if self.community(k) == community and k in self.land_of]
 
-def inputs_from(read: Callable[[str], object]) -> Inputs:
+
+def inputs_from(read: Callable[[str], object], units: dict | None) -> Inputs:
     return Inputs(lenses=read("lenses.json")["lenses"], world=read("world.json"), states=read("states.json"),
-                  people=read("habitantes.json")["people"], wonders=read("wonders.json"),
-                  novedades=read("novedades.json")["items"])
+                  wonders=read("wonders.json"), novedades=read("novedades.json")["items"], units=units)
+
+
+def interim_units() -> dict | None:
+    try:
+        return load_interim(spain_lens_units.INTERIM)
+    except FileNotFoundError:
+        return None
 
 
 def representative(ctx: Inputs, cells) -> int:
@@ -137,12 +148,11 @@ def scopes(ctx: Inputs) -> tuple[list[tuple[str, set[int]]], list[str]]:
     return out, small
 
 
-def place(ctx: Inputs, tied: set[int]) -> dict | None:
-    """What a tie names: {"cells"} for MAX_PLACES municipalities or fewer, {"states"} for one to MAX_PLACES whole
-    provinces, else None."""
+def hex_place(ctx: Inputs, tied: set[int]) -> dict | None:
+    """What a tie of hexes names: {"cells"} for MAX_PLACES municipalities or fewer, {"states"} for one to MAX_PLACES
+    whole provinces, else None."""
     county = ctx.world["county"]
-    munis = {county[c] for c in tied}
-    if -1 not in munis and len(munis) <= MAX_PLACES:
+    if -1 not in {county[c] for c in tied} and len({county[c] for c in tied}) <= MAX_PLACES:
         return {"cells": sorted(tied)}
     provs = {ctx.owner[c] for c in tied}
     if len(provs) <= MAX_PLACES and all(ctx.land_of[p] <= tied for p in provs):
@@ -150,30 +160,102 @@ def place(ctx: Inputs, tied: set[int]) -> dict | None:
     return None
 
 
+def unit_community(ctx: Inputs, level: str, code: str) -> str | None:
+    """The community a unit lies in (a municipality's and a comarca's code start with their province's)."""
+    if level == "community":
+        return code
+    state = ctx.state_of.get(code[:2])
+    return None if state is None else ctx.community(state)
+
+
+def unit_place(ctx: Inputs, level: str, unit: dict, code: str) -> dict:
+    """Where a unit is on the map: {"cells"} (a municipality, a comarca) or {"states"} (a province, a community)."""
+    if level == "municipality":
+        return {"cells": ctx.units["cells"].get(code, [])}
+    if level == "comarca":
+        return {"cells": unit.get("cells", {}).get(code, [])}
+    if level == "province":
+        return {"states": [ctx.state_of[code]] if ctx.state_of.get(code) in ctx.land_of else []}
+    return {"states": ctx.provinces(code)}
+
+
+def unit_pool(ctx: Inputs, lens_id: str, scope: str) -> dict[str, float]:
+    """code → figure of the units of a lens that count in `scope`: on the map, in the scope, and for a municipality
+    with FLOOR Padrón residents or more."""
+    level = LENS_CARDS[lens_id][1]
+    unit = (ctx.units or {}).get("lenses", {}).get(lens_id)
+    if not unit or unit.get("level") != level:
+        return {}
+    residents = ctx.units["residents"]
+    out = {}
+    for code, v in unit["values"].items():
+        where = unit_place(ctx, level, unit, code)
+        if not (where.get("cells") or where.get("states")):
+            continue
+        if scope != "es" and unit_community(ctx, level, code) != scope:
+            continue
+        if level == "municipality" and (residents.get(code) or 0) < FLOOR:
+            continue
+        out[code] = v
+    return out
+
+
+def hex_pool(ctx: Inputs, lens: dict, land: set[int]) -> dict[int, float]:
+    values = lens["values"]
+    return {c: values[c] for c in land if values[c] is not None}
+
+
+def extreme(pool: dict, end: str) -> tuple[float | None, set]:
+    if not pool:
+        return None, set()
+    best = (max if end == "max" else min)(pool.values())
+    return best, {k for k, v in pool.items() if v == best}
+
+
+def unit_card_place(ctx: Inputs, lens_id: str, tied: set[str]) -> dict:
+    """The units a card names ({"units": codes, "names"?: a comarca's}) and where it flies ({"cells"} or
+    {"states"})."""
+    level = LENS_CARDS[lens_id][1]
+    unit = ctx.units["lenses"][lens_id]
+    codes = sorted(tied)
+    cells, states = set(), set()
+    for code in codes:
+        where = unit_place(ctx, level, unit, code)
+        cells |= set(where.get("cells", []))
+        states |= set(where.get("states", []))
+    out = {"units": codes, **({"cells": sorted(cells)} if cells else {"states": sorted(states)})}
+    if level == "comarca":
+        out["names"] = [unit["names"][c] for c in codes]
+    return out
+
+
 def lens_cards(ctx: Inputs) -> tuple[list[dict], Counter]:
     """The lens cards and a count of what was skipped, by reason."""
     by_id = {l["id"]: l for l in ctx.lenses}
     scope_list, small = scopes(ctx)
     cards, skipped, spain = [], Counter(), {}
-    for lens_id, (ends, floor) in LENS_CARDS.items():
+    for lens_id, (ends, level) in LENS_CARDS.items():
         lens = by_id.get(lens_id)
         if lens is None or lens.get("national") is None:
             skipped["no lens or no Spain figure"] += len(ends) * (len(scope_list) + len(small))
             continue
-        values = lens["values"]
         skipped["small region"] += len(ends) * len(small)
         for scope, land in scope_list:
-            pool = {c for c in land if values[c] is not None and (not floor or (ctx.people[c] or 0) >= FLOOR)}
+            pool = hex_pool(ctx, lens, land) if level == HEX else unit_pool(ctx, lens_id, scope)
             for end in ends:
                 if not pool:
                     skipped["empty pool"] += 1
                     continue
-                best = (max if end == "max" else min)(values[c] for c in pool)
-                tied = {c for c in pool if values[c] == best}
-                if tied == pool:
+                best, tied = extreme(pool, end)
+                if tied == set(pool):
                     skipped["whole pool"] += 1
                     continue
-                where = place(ctx, tied)
+                if level == HEX:
+                    where = hex_place(ctx, tied)
+                elif len(tied) <= MAX_PLACES:
+                    where = unit_card_place(ctx, lens_id, tied)
+                else:
+                    where = None
                 if where is None:
                     skipped["tie"] += 1
                     continue
@@ -182,13 +264,14 @@ def lens_cards(ctx: Inputs) -> tuple[list[dict], Counter]:
                     continue
                 if scope == "es":
                     spain[(lens_id, end)] = where
-                cells = where.get("cells") or sorted(tied)
+                cells = where.get("cells") or sorted(c for s in where["states"] for c in ctx.land_of[s])
                 cards.append({"id": f"{lens_id}.{end}.{scope}", "lens": lens_id, "ext": end, "scope": scope,
-                              "value": best, "cell": representative(ctx, cells), **where, "floor": floor})
+                              "level": level, "value": best, "cell": representative(ctx, cells), **where,
+                              "floor": level == "municipality"})
     return cards, skipped
 
 
-# --- wonders, novedades, quips ------------------------------------------------------------------------------------
+# --- wonders, novedades -------------------------------------------------------------------------------------------
 
 def wonder_cards(ctx: Inputs) -> list[dict]:
     return [{"id": w["id"], "cell": w["cell"]} for w in ctx.wonders["wonders"]]
@@ -214,47 +297,6 @@ def novedad_cards(ctx: Inputs) -> list[dict]:
                 continue
             at = it["lines"][line]
         out.append({"id": it["id"], "line": line, "cell": representative(ctx, mark_cells(ctx, at))})
-    return out
-
-
-# A quip is {id, advisor, text: Text, lens|None, cells, states, cell, value|None, source}: an advisor's line about a
-# place, written by a provider from the data (E313). None today.
-QUIP_PROVIDERS: list[Callable[[Inputs], list[dict]]] = []
-QUIP_KEYS = {"id", "advisor", "text", "lens", "cells", "states", "cell", "value", "source"}
-
-
-def validate_quip(q: dict, ctx: Inputs | None = None) -> list[str]:
-    """What is wrong with a quip ([] when nothing)."""
-    bad = []
-    if not isinstance(q, dict):
-        return ["not an object"]
-    if unknown := sorted(set(q) - QUIP_KEYS):
-        bad.append(f"unknown keys {unknown}")
-    if not isinstance(q.get("id"), str) or not q["id"]:
-        bad.append("no id")
-    if q.get("advisor") not in ADVISORS:
-        bad.append(f"advisor {q.get('advisor')!r} is not one of {ADVISORS}")
-    text = q.get("text")
-    if not isinstance(text, dict) or not all(isinstance(text.get(k), str) and text[k] for k in ("es", "en")):
-        bad.append("text needs es and en")
-    if not isinstance(q.get("source"), str) or not q["source"]:
-        bad.append("no source")
-    if not (q.get("cells") or q.get("states")):
-        bad.append("no place (cells or states)")
-    if not isinstance(q.get("cell"), int):
-        bad.append("no cell")
-    elif ctx is not None and not (0 <= q["cell"] < len(ctx.owner) and ctx.owner[q["cell"]] >= 0):
-        bad.append("cell off land")
-    return bad
-
-
-def quip_cards(ctx: Inputs, providers=None) -> list[dict]:
-    out = []
-    for provide in QUIP_PROVIDERS if providers is None else providers:
-        for q in provide(ctx):
-            if bad := validate_quip(q, ctx):
-                raise ValueError(f"quip {q.get('id') if isinstance(q, dict) else q!r}: {'; '.join(bad)}")
-            out.append({k: q.get(k) for k in sorted(QUIP_KEYS)} | {"text": Text(**q["text"])})
     return out
 
 
@@ -306,23 +348,26 @@ def deal(piles: dict[str, list[dict]], province: Callable[[dict], int]) -> list[
     return order
 
 
-def expediciones(ctx: Inputs, providers=None) -> tuple[dict, Counter]:
+def expediciones(ctx: Inputs) -> tuple[dict, Counter]:
     lens, skipped = lens_cards(ctx)
     piles = {"lens": hash_order(lens), "wonder": hash_order(wonder_cards(ctx)),
-             "novedad": hash_order(novedad_cards(ctx)), "quip": hash_order(quip_cards(ctx, providers))}
+             "novedad": hash_order(novedad_cards(ctx))}
     order = deal(piles, lambda c: province_of(ctx, c))
-    return {"version": VERSION, "seed": SEED, "floor": {"residents": FLOOR, "source": FLOOR_SOURCE}, "kinds": KINDS,
-            "pattern": pattern(piles), "piles": piles, "order": order}, skipped
+    floor = {"residents": FLOOR, "source": FLOOR_SOURCE, "year": (ctx.units or {}).get("year")}
+    return {"version": VERSION, "seed": SEED, "floor": floor, "kinds": KINDS, "pattern": pattern(piles), "piles": piles,
+            "order": order}, skipped
 
 
 def build() -> None:
-    ctx = inputs_from(load_web)
+    ctx = inputs_from(load_web, load_interim(spain_lens_units.INTERIM))
     doc, skipped = expediciones(ctx)
     write_web(f"{FILE}.json", doc)
     p = doc["piles"]
-    print(f"    {len(p['lens'])} lens cards ({sum(1 for c in p['lens'] if 'states' in c)} of whole provinces), "
-          f"{len(p['wonder'])} wonders, {len(p['novedad'])} novedades, {len(p['quip'])} quips; {len(doc['order'])} "
-          f"turns; skipped: {', '.join(f'{k} {n}' for k, n in sorted(skipped.items()))}")
+    levels = Counter(c["level"] for c in p["lens"])
+    print(f"    {len(p['lens'])} lens cards ({', '.join(f'{k} {n}' for k, n in sorted(levels.items()))}), "
+          f"{len(p['wonder'])} wonders, {len(p['novedad'])} novedades; {len(doc['order'])} turns, "
+          f"{len({(k, i) for k, i in doc['order']})} distinct; skipped: "
+          f"{', '.join(f'{k} {n}' for k, n in sorted(skipped.items()))}")
 
 
 # --- check --------------------------------------------------------------------------------------------------------
@@ -346,9 +391,57 @@ def card_sources(ctx: Inputs, doc: dict) -> dict[str, set[str]]:
         add(rules.get(wonders.get(c["id"], {}).get("rule"), {}).get("source"), c["id"])
     for c in piles["novedad"]:
         add(items.get(c["id"], {}).get("source"), c["id"])
-    for c in piles["quip"]:
-        add(c.get("source"), c["id"])
     return out
+
+
+def lens_card_problems(ctx: Inputs, c: dict, scope_land: dict) -> list[str]:
+    """What is wrong with one lens card: its lens, end and scope, and its value against the source figure of every
+    unit it names (or the hex values, for a hex lens), which must be the extreme of its pool."""
+    what, lens = c.get("id"), {l["id"]: l for l in ctx.lenses}.get(c.get("lens"))
+    if c.get("lens") not in LENS_CARDS:
+        return [f"{what}: lens not allowed"]
+    if lens is None:
+        return [f"{what}: no such lens"]
+    ends, level = LENS_CARDS[c["lens"]]
+    bad = []
+    if c["ext"] not in ends or {"good": "min", "bad": "max"}.get(lens.get("higher_is")) == c["ext"]:
+        bad.append(f"{what}: end {c['ext']} against the lens's direction")
+    if c.get("scope") not in scope_land:
+        return bad + [f"{what}: scope {c.get('scope')!r} is not Spain or a community with {MIN_REGION_HEXES} land hexes"]
+    if c.get("level") != level or c.get("floor") != (level == "municipality"):
+        bad.append(f"{what}: level {c.get('level')} or floor {c.get('floor')} for a lens ranked by {level}")
+    if level == HEX:
+        pool = hex_pool(ctx, lens, scope_land[c["scope"]])
+        best, tied = extreme(pool, c["ext"])
+        named = set(c.get("cells") or {x for s in c.get("states", []) for x in ctx.land_of.get(s, ())})
+        if any(lens["values"][x] != c.get("value") for x in named) or not named:
+            bad.append(f"{what}: value {c.get('value')} is not the lens's value on every hex it names")
+        where = {k: c[k] for k in ("cells", "states") if k in c}
+        if where != hex_place(ctx, tied):
+            bad.append(f"{what}: place {where} is not what the tie names")
+    elif ctx.units is None:
+        return bad  # no figures to check against: check() says so
+    else:
+        unit = ctx.units["lenses"].get(c["lens"], {})
+        pool = unit_pool(ctx, c["lens"], c["scope"])
+        best, tied = extreme(pool, c["ext"])
+        for code in c.get("units") or [None]:
+            if unit.get("values", {}).get(code) != c.get("value"):
+                bad.append(f"{what}: value {c.get('value')} is not the source figure of {code} "
+                           f"({unit.get('values', {}).get(code)})")
+            if level == "municipality" and (ctx.units["residents"].get(code) or 0) < FLOOR:
+                bad.append(f"{what}: {code} has fewer than {FLOOR} Padrón residents")
+        if set(c.get("units") or ()) != tied:
+            bad.append(f"{what}: names {c.get('units')}, but the {c['ext']} of its pool is {sorted(tied)[:5]}")
+        if tied and len(tied) <= MAX_PLACES:
+            want = unit_card_place(ctx, c["lens"], tied)
+            if {k: c.get(k) for k in want} != want:
+                bad.append(f"{what}: place is not that of the units it names")
+    if c.get("value") != best:
+        bad.append(f"{what}: value {c.get('value')} is not the {c['ext']} of its pool ({best})")
+    if tied == set(pool):
+        bad.append(f"{what}: the whole pool ties")
+    return bad
 
 
 def problems(ctx: Inputs, doc: dict, sources: dict[str, str | None]) -> list[str]:
@@ -356,47 +449,20 @@ def problems(ctx: Inputs, doc: dict, sources: dict[str, str | None]) -> list[str
     {id: vintage}."""
     bad: list[str] = []
     piles = doc.get("piles", {})
-    by_lens = {l["id"]: l for l in ctx.lenses}
     owner = ctx.owner
     on_land = lambda c: isinstance(c, int) and 0 <= c < len(owner) and owner[c] >= 0
     scope_land = dict(scopes(ctx)[0])
     keys = set()
     for c in piles.get("lens", []):
-        what, lens = c.get("id"), by_lens.get(c.get("lens"))
-        if c.get("lens") not in LENS_CARDS or denied(c.get("lens", "")):
-            bad.append(f"{what}: lens not allowed")
-            continue
-        if lens is None:
-            bad.append(f"{what}: no such lens")
-            continue
-        if c["ext"] not in LENS_CARDS[c["lens"]][0] or {"good": "min", "bad": "max"}.get(lens.get("higher_is")) == c["ext"]:
-            bad.append(f"{what}: end {c['ext']} against the lens's direction")
-        if c.get("scope") not in scope_land:
-            bad.append(f"{what}: scope {c.get('scope')!r} is not Spain or a community with {MIN_REGION_HEXES} land hexes")
-            continue
-        values, floor = lens["values"], LENS_CARDS[c["lens"]][1]
-        if c.get("floor") != floor:
-            bad.append(f"{what}: floor flag {c.get('floor')} for a lens whose floor is {floor}")
-        pool = {x for x in scope_land[c["scope"]] if values[x] is not None and (not floor or (ctx.people[x] or 0) >= FLOOR)}
-        best = (max if c["ext"] == "max" else min)((values[x] for x in pool), default=None)
-        tied = {x for x in pool if values[x] == best}
-        if not on_land(c.get("cell")) or values[c["cell"]] != c.get("value"):
-            bad.append(f"{what}: value {c.get('value')} is not the lens's value at hex {c.get('cell')}")
-        if c.get("value") != best:
-            bad.append(f"{what}: value {c.get('value')} is not the {c['ext']} of its pool ({best})")
-        if c.get("cell") not in tied:
-            bad.append(f"{what}: hex {c.get('cell')} is not among the tied hexes")
-        if floor and (ctx.people[c["cell"]] or 0) < FLOOR:
-            bad.append(f"{what}: hex under the floor of {FLOOR} residents")
-        if tied == pool:
-            bad.append(f"{what}: the whole pool ties")
-        where = {k: c[k] for k in ("cells", "states") if k in c}
-        if where != place(ctx, tied):
-            bad.append(f"{what}: place {where} is not what the tie names")
-        key = (c["lens"], c["ext"], json.dumps(where, sort_keys=True))
+        bad += lens_card_problems(ctx, c, scope_land)
+        if not on_land(c.get("cell")):
+            bad.append(f"{c.get('id')}: hex {c.get('cell')} off land")
+        key = (c.get("lens"), c.get("ext"), json.dumps({k: c.get(k) for k in ("cells", "states", "units")}, sort_keys=True))
         if key in keys:
-            bad.append(f"{what}: same lens, end and place as another card")
+            bad.append(f"{c.get('id')}: same lens, end and place as another card")
         keys.add(key)
+    if ctx.units is not None and doc.get("floor", {}).get("year") != ctx.units.get("year"):
+        bad.append(f"floor: year {doc.get('floor', {}).get('year')} is not the Padrón's ({ctx.units.get('year')})")
     wonder_ids = {w["id"] for w in ctx.wonders["wonders"]}
     for c in piles.get("wonder", []):
         if c.get("id") not in wonder_ids or not on_land(c.get("cell")):
@@ -411,8 +477,6 @@ def problems(ctx: Inputs, doc: dict, sources: dict[str, str | None]) -> list[str
         elif not marked(it) and not (isinstance(c.get("line"), int) and c["line"] < len(it["lines"])
                                      and marked(it["lines"][c["line"]])):
             bad.append(f"novedad {c.get('id')}: line {c.get('line')} has no mark")
-    for c in piles.get("quip", []):
-        bad += [f"quip {c.get('id')}: {b}" for b in validate_quip(c, ctx)]
     for kind, pile in piles.items():
         ids = [c.get("id") for c in pile]
         if dup := sorted(k for k, n in Counter(ids).items() if n > 1):
@@ -445,19 +509,25 @@ def order_problems(doc: dict, province: Callable[[dict], int]) -> list[str]:
 
 
 def check(web_dir) -> list[tuple[str, str]]:
-    """expediciones.json against lenses, world, states, habitantes, wonders, novedades and sources (problems());
-    NOTE without the file."""
+    """expediciones.json against lenses, world, states, wonders, novedades, sources and the units' figures
+    (problems()); NOTE without the file, and a NOTE when the interim with the figures is missing."""
+    from pathlib import Path
+
     web_dir = Path(web_dir)
     path = web_dir / f"{FILE}.json"
     if not path.exists():
         return [("NOTE", f"{FILE}.json: not built (Spain only)")]
     read = lambda name: json.loads((web_dir / name).read_text(encoding="utf-8"))
     doc = read(f"{FILE}.json")
-    ctx = inputs_from(read)
+    ctx = inputs_from(read, interim_units())
     sources = {s["id"]: s.get("vintage") for s in read("sources.json")}
     if bad := problems(ctx, doc, sources):
         return [("FAIL", f"{FILE}.json: " + "; ".join(bad[:12]) + (f"; … {len(bad)} in all" if len(bad) > 12 else ""))]
     p = doc["piles"]
-    return [("PASS", f"{FILE}.json: {len(p['lens'])} lens, {len(p['wonder'])} wonder, {len(p['novedad'])} novedad and "
-                     f"{len(p['quip'])} quip cards in {len(doc['order'])} turns, no two running in one province; "
-                     "values, ties, floor and sources checked")]
+    out = [("PASS", f"{FILE}.json: {len(p['lens'])} lens, {len(p['wonder'])} wonder and {len(p['novedad'])} novedad "
+                    f"cards in {len(doc['order'])} turns, no two running in one province; values against each named "
+                    "unit's source figure, ties, floor and sources checked")]
+    if ctx.units is None:
+        out.append(("NOTE", f"{FILE}.json: interim {spain_lens_units.INTERIM} missing, unit cards not checked against "
+                            "their figures (run build --country es)"))
+    return out

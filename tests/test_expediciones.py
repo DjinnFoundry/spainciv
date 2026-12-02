@@ -1,45 +1,81 @@
-"""Expeditions (pipeline/build/spain_expediciones.py, DECISIONS E309-E314): the card rules and the deal on a small
-made-up map, and the same rules on Spain's built expediciones.json."""
+"""Expeditions (pipeline/build/spain_expediciones.py, DECISIONS E309-E315): the card rules and the deal on a small
+made-up map, and the same rules on Spain's built expediciones.json, against the units' source figures."""
 
 import copy
 import json
-import re
 import unittest
-from unittest import mock
 
 from pipeline.build import builders_for
 from pipeline.build import spain_expediciones as X
+from pipeline.build import spain_lens_units as U
 from pipeline.core.paths import ROOT
 from pipeline.sources import sources_for
 
 DATA = ROOT / "sites" / "es" / "data"
+INTERIM = ROOT / "data" / "interim" / "es"
+
+# Lenses that never give a card (E310 (1)): stigma (crime), a group by origin or faith, party politics, the
+# worst-reading end of public debt, lenses an extension rewrites at runtime (elections, the month of the labour
+# lenses), the surnames, the fauna (every hex ties) and centenarians (a rate drawn towards Spain's: no unit figure).
+NEVER = ("crime", "crime_type", "foreign_born", "religious_weddings", "participacion", "fragmentacion", "elecciones",
+         "affiliates", "registered_unemployment", "municipal_debt", "oldest_old", "centenarians", "lynx", "bear",
+         "wolf", "imperial_eagle", "bearded_vulture")
+
+
+def geoid(k: int, owner: list[int]) -> str:
+    """Municipality k's code: its province's two digits and three of its own."""
+    return f"{owner[5 * k]:02d}{k:03d}"
 
 
 def fixture() -> X.Inputs:
     """A 12×10 grid: province 0 (cells 0-29) and 1 (30-59) in community 01, province 2 (60-99) in 02, province 3
-    (100-104) in 03, too small for cards of its own; the rest water. Each 5 cells are one municipality."""
+    (100-104) in 03, too small for cards of its own; the rest water. Each 5 cells are one municipality (k = cell // 5).
+
+    The units' figures make the three traps of a hex ranking:
+    * income: hex 7 mixes municipality 1 (its own figure 20,000) with municipality 2 (30,000) and paints 25,000, the
+      highest hex; the richest municipality is 2, whose own hexes paint less.
+    * home, by province: hex 29, on the border of provinces 0 and 1 (1,500 and 3,000), paints 2,900; province 0's
+      figure is 1,500, so the community card is province 1 and never "the hex of" province 0's municipality.
+    * tourist homes: municipality 13 (cells 65-69) has 1,500 residents spread over five hexes of 300 each and the top
+      rate among municipalities of 1,000 or more; municipality 15 (95 residents) has a higher rate and is left out.
+    """
     size = 120
     owner = [0] * 30 + [1] * 30 + [2] * 40 + [3] * 5 + [-1] * 15
     county = [c // 5 if owner[c] >= 0 else -1 for c in range(size)]
     states = [{"fips": f"{p:02d}", "community": {"code": code}} for p, code in enumerate(["01", "01", "02", "03"])]
+    counties = [{"geoid": geoid(k, owner), "name": f"M{k}"} for k in range(21)]
     world = {"grid": {"radius": 5.773502691896258, "cols": 12, "rows": 10}, "owner": owner, "county": county,
-             "counties": [{"geoid": f"{k:05d}", "name": f"M{k}"} for k in range(21)],
-             "states": [{"fips": s["fips"], "name": f"P{p}"} for p, s in enumerate(states)]}
-    people = [2000 if o >= 0 else None for o in owner]
-    people[12] = 10  # a village under the floor…
+             "counties": counties, "states": [{"fips": s["fips"], "name": f"P{p}"} for p, s in enumerate(states)]}
     land = lambda v: [v(c) if owner[c] >= 0 else None for c in range(size)]
-    income = land(lambda c: 10000 + c)
-    income[12] = 99999  # …whose rate would top the floor lens
+    g = lambda k: counties[k]["geoid"]
+
+    income_hex = land(lambda c: 10000 + c)
+    income_hex[7] = 25000
+    home_hex = land(lambda c: [1500, 3000, 2000, 2500][owner[c]])
+    home_hex[29] = 2900
+    tourist_hex = land(lambda c: 5.0)
     lenses = [
-        {"id": "income", "higher_is": "good", "national": 15000, "source": "ine_adrh", "values": income},
+        {"id": "income", "higher_is": "good", "national": 15000, "source": "ine_adrh", "values": income_hex},
+        {"id": "home", "higher_is": "neutral", "national": 2300, "source": "mivau_valor_tasado", "values": home_hex},
+        {"id": "tourist_homes", "higher_is": "neutral", "national": 7, "source": "ine_viviendas_turisticas",
+         "values": tourist_hex},
         {"id": "density", "higher_is": "neutral", "national": 90, "source": "ine_padron",
          "values": land(lambda c: 50 if c in (40, 41) else 10 + c % 7)},
-        # waiting days by province: the whole of province 2 is lowest
+        # waiting days by community: 02 lowest
         {"id": "surgery_wait", "higher_is": "bad", "national": 100, "source": "sisle_listas_espera",
-         "values": land(lambda c: [120, 130, 90, 80][owner[c]])},
+         "values": land(lambda c: [120, 120, 90, 80][owner[c]])},
         {"id": "forest", "higher_is": "neutral", "national": 0.2, "source": "corine", "values": land(lambda c: 0.5)},
         {"id": "crime", "higher_is": "bad", "national": 50, "source": "balance_criminalidad", "values": land(lambda c: c)},
     ]
+    income = {g(k): 10000 + 100 * k for k in range(21)} | {g(1): 20000, g(2): 30000}
+    tourist = {g(k): 4.0 for k in range(21)} | {g(13): 60.0, g(15): 90.0}
+    residents = {g(k): 2000 for k in range(21)} | {g(13): 1500, g(15): 95}
+    units = {"year": 2025, "residents": residents,
+             "cells": {g(k): list(range(5 * k, 5 * k + 5)) for k in range(21)},
+             "lenses": {"income": U.units("municipality", income, 0),
+                        "tourist_homes": U.units("municipality", tourist, 1),
+                        "home": U.units("province", {"00": 1500, "01": 3000, "02": 2000, "03": 2500}, 0),
+                        "surgery_wait": U.units("community", {"01": 120, "02": 90, "03": 80}, 0)}}
     wonders = {"rules": [{"id": "cathedral", "source": "wikidata_es"}, {"id": "national_park", "source": "oapn_parques"}],
                "wonders": [{"id": "cat-a", "rule": "cathedral", "cell": 3}, {"id": "cat-b", "rule": "cathedral", "cell": 33},
                            {"id": "cat-c", "rule": "cathedral", "cell": 70}, {"id": "pn-x", "rule": "national_park", "cell": 90},
@@ -47,18 +83,13 @@ def fixture() -> X.Inputs:
     novedades = [{"id": "padron-2025", "source": "ine_padron", "states": [1], "lines": [{"text": "x", "cells": [5]}]},
                  {"id": "pib-2024", "source": "ine_pib", "lines": [{"text": "Spain"}, {"text": "y", "states": [2]}]},
                  {"id": "nowhere", "source": "ine_pib", "lines": [{"text": "z"}]}]
-    return X.Inputs(lenses=lenses, world=world, states=states, people=people, wonders=wonders, novedades=novedades)
+    return X.Inputs(lenses=lenses, world=world, states=states, wonders=wonders, novedades=novedades, units=units)
 
 
 SOURCES = {"ine_adrh": "INE 2024", "ine_padron": "INE Padrón, 1 de enero de 2025", "sisle_listas_espera": "31-12-2025",
            "corine": "CORINE Land Cover 2018", "wikidata_es": "Wikidata, 2026-11-26", "oapn_parques": "OAPN 2025",
-           "ine_pib": "INE 2024"}
-
-
-def quip(**over):
-    q = {"id": "q1", "advisor": "land", "text": {"es": "Aquí llueve.", "en": "It rains here."}, "lens": None,
-         "cells": [61], "states": [], "cell": 61, "value": None, "source": "corine"}
-    return q | over
+           "ine_pib": "INE 2024", "mivau_valor_tasado": "MIVAU, 3.er trimestre de 2025",
+           "ine_viviendas_turisticas": "INE, agosto de 2025"}
 
 
 class FixtureCardsTest(unittest.TestCase):
@@ -67,32 +98,49 @@ class FixtureCardsTest(unittest.TestCase):
         self.doc, self.skipped = X.expediciones(self.ctx)
         self.lens = {c["id"]: c for c in self.doc["piles"]["lens"]}
 
-    def test_the_floor_keeps_a_village_off_a_rate_and_the_hex_value_is_the_maps(self):
+    def test_a_mixed_hex_never_names_its_municipality_the_richest_unit_does(self):
         c = self.lens["income.max.es"]
-        self.assertEqual((c["value"], c["cells"], c["cell"], c["floor"]), (10104, [104], 104, True))
-        self.assertNotIn(12, [x for card in self.lens.values() for x in card.get("cells", [])])
+        self.assertEqual((c["level"], c["units"], c["value"]), ("municipality", ["00002"], 30000))
+        self.assertEqual(c["cells"], [10, 11, 12, 13, 14])  # municipality 2's own hexes, not hex 7
+        self.assertTrue(c["floor"])
 
-    def test_direction_scopes_and_deny(self):
+    def test_a_border_hex_on_a_provincial_lens_names_the_province_with_its_figure(self):
+        es, region = self.lens["home.max.es"], self.lens.get("home.max.01")
+        self.assertEqual((es["level"], es["units"], es["states"], es["value"]), ("province", ["01"], [1], 3000))
+        self.assertIsNone(region)  # community 01's top province is Spain's: the same card is not dealt twice
+        self.assertFalse([c for c in self.lens.values() if c["lens"] == "home" and c["value"] == 2900])
+
+    def test_the_floor_counts_a_municipalitys_padron_not_its_hexes(self):
+        c = self.lens["tourist_homes.max.es"]
+        self.assertEqual((c["units"], c["value"]), (["02013"], 60.0))  # 1,500 residents over five hexes of 300
+        self.assertNotIn("02015", [u for card in self.lens.values() for u in card.get("units", [])])  # 95 residents
+
+    def test_direction_scopes_and_the_excluded_lenses(self):
         self.assertNotIn("income.min.es", self.lens)  # a good lens: only its max
         self.assertNotIn("surgery_wait.max.es", self.lens)  # a bad lens: only its min
         self.assertFalse([c for c in self.lens.values() if c["lens"] == "crime"])
-        self.assertEqual({c["scope"] for c in self.lens.values()}, {"es", "01", "02"})  # community 03 is too small
-        self.assertTrue(X.denied("apellido_frecuente") and X.denied("crime") and not X.denied("income"))
+        self.assertEqual({c["scope"] for c in self.lens.values()}, {"es", "02"})  # 03 is too small; 01 repeats Spain
         self.assertGreater(self.skipped["small region"], 0)
 
-    def test_ties_name_municipalities_or_whole_provinces_or_nothing(self):
-        dens = self.lens["density.max.es"]
-        self.assertEqual((dens["cells"], dens["value"]), ([40, 41], 50))  # one municipality, two hexes
-        self.assertIn(dens["cell"], (40, 41))
+    def test_community_units_only_rank_in_spain(self):
         wait = self.lens["surgery_wait.min.es"]
-        self.assertEqual((wait["cells"], wait["value"]), ([100, 101, 102, 103, 104], 80))  # one municipality's hexes
-        self.assertEqual(self.lens["surgery_wait.min.01"]["states"], [0])  # six municipalities: the whole province
-        self.assertNotIn("surgery_wait.min.02", self.lens)  # community 02 is one province: the whole pool ties
+        self.assertEqual((wait["level"], wait["units"], wait["states"], wait["value"]), ("community", ["03"], [3], 80))
+        self.assertFalse([c for c in self.lens.values() if c["lens"] == "surgery_wait" and c["scope"] != "es"])
 
+    def test_hex_lenses_name_hexes_and_ties(self):
+        dens = self.lens["density.max.es"]
+        self.assertEqual((dens["level"], dens["cells"], dens["value"]), ("hex", [40, 41], 50))  # one municipality
+        self.assertIn(dens["cell"], (40, 41))
         self.assertFalse([c for c in self.lens.values() if c["lens"] == "forest"])  # every hex ties: the whole pool
         self.assertGreater(self.skipped["whole pool"], 0)
         self.assertNotIn("density.max.01", self.lens)  # the same place as Spain's card
         self.assertGreater(self.skipped["same as Spain"], 0)
+
+    def test_without_the_units_no_unit_card(self):
+        ctx = fixture()
+        ctx.units = None
+        doc, _ = X.expediciones(ctx)
+        self.assertEqual({c["level"] for c in doc["piles"]["lens"]}, {"hex"})
 
     def test_wonders_and_novedades_with_a_mark(self):
         piles = self.doc["piles"]
@@ -102,25 +150,56 @@ class FixtureCardsTest(unittest.TestCase):
         self.assertEqual(nov["padron-2025"]["line"], None)
         self.assertEqual(self.ctx.owner[nov["padron-2025"]["cell"]], 1)
         self.assertEqual((nov["pib-2024"]["line"], self.ctx.owner[nov["pib-2024"]["cell"]]), (1, 2))
+        self.assertEqual(self.doc["floor"], {"residents": X.FLOOR, "source": "ine_padron", "year": 2025})
 
     def test_the_fixture_passes_its_checks(self):
         self.assertEqual(X.problems(self.ctx, self.doc, SOURCES), [])
 
-    def test_checks_catch_a_wrong_card(self):
+    def test_checks_compare_each_card_with_the_figure_of_the_unit_it_names(self):
         def broken(change):
             doc = copy.deepcopy(self.doc)
             change(doc)
             return X.problems(self.ctx, doc, SOURCES)
 
         first = lambda d, i: next(c for c in d["piles"]["lens"] if c["id"] == i)
-        self.assertTrue(broken(lambda d: first(d, "income.max.es").update(value=1)))
+        # the old card: the mixed hex's municipality and value
+        self.assertTrue(broken(lambda d: first(d, "income.max.es").update(units=["00001"], value=25000,
+                                                                            cells=[5, 6, 7, 8, 9])))
+        self.assertTrue(broken(lambda d: first(d, "income.max.es").update(value=29999)))  # not the unit's figure
+        self.assertTrue(broken(lambda d: first(d, "home.max.es").update(units=["00"], value=1500, states=[0])))
+        self.assertTrue(broken(lambda d: first(d, "tourist_homes.max.es").update(units=["02015"], value=90.0,
+                                                                                  cells=[75, 76, 77, 78, 79])))
         self.assertTrue(broken(lambda d: first(d, "income.max.es").update(ext="min")))
+        self.assertTrue(broken(lambda d: first(d, "income.max.es").update(level="hex")))
         self.assertTrue(broken(lambda d: first(d, "density.max.es").update(cells=[40])))
         self.assertTrue(broken(lambda d: first(d, "density.max.es").update(scope="03")))
         self.assertTrue(broken(lambda d: d["piles"]["lens"].append(dict(first(d, "density.max.es"), id="dup"))))
+        self.assertTrue(broken(lambda d: d["floor"].update(year=2024)))
         self.assertTrue(broken(lambda d: d["order"].pop()))
         self.assertTrue([b for b in X.problems(self.ctx, self.doc, SOURCES | {"ine_adrh": "INE"}) if "vintage" in b])
         self.assertTrue([b for b in X.problems(self.ctx, self.doc, {}) if "not in sources.json" in b])
+
+
+class LensUnitsTest(unittest.TestCase):
+    def test_take_moves_the_units_out_of_the_lenses(self):
+        world = {"counties": ["01001", "01002", "01003"], "owner": [0, 0, 0, -1], "county": [0, 0, 1, -1]}
+        weights = [[(0, 50.0)], [(0, 30.0), (2, 1.0)], [(1, 20.0), (2, 4.0)], [(2, 9.0)]]
+        lenses = [{"id": "a", "values": [1], "units": U.units("municipality", {"01001": 2.345, "01002": None}, 2)},
+                  {"id": "b", "values": [1]}]
+        doc = U.take(lenses, world, weights, [100, 50, 7], 2025)
+        self.assertEqual(lenses, [{"id": "a", "values": [1]}, {"id": "b", "values": [1]}])
+        self.assertEqual(doc["lenses"], {"a": {"level": "municipality", "values": {"01001": 2.35}}})
+        # 01003 holds most of no hex: it goes to the land hex with most of its residents (hex 3 is water)
+        self.assertEqual(doc["cells"], {"01001": [0, 1], "01002": [2], "01003": [2]})
+        self.assertEqual((doc["year"], doc["residents"]), (2025, {"01001": 100, "01002": 50, "01003": 7}))
+        with self.assertRaises(ValueError):
+            U.units("parish", {}, 0)
+
+    def test_comarca_units_keep_those_on_the_map(self):
+        u = U.comarca_units({"2207": 143.24, "2208": 5.0, "5101": 1.0}, {"2207": "La Litera", "2208": "X", "5101": "Ceuta"},
+                            {"2207": [9, 4], "5101": [7]}, 1)
+        self.assertEqual(u, {"level": "comarca", "values": {"2207": 143.2, "5101": 1.0},
+                             "names": {"2207": "La Litera (Huesca)", "5101": "Ceuta"}, "cells": {"2207": [4, 9], "5101": [7]}})
 
 
 class DealTest(unittest.TestCase):
@@ -141,7 +220,6 @@ class DealTest(unittest.TestCase):
     def test_the_deal_follows_the_pattern_and_is_the_same_every_time(self):
         kinds = [self.doc["kinds"][k] for k, _ in self.doc["order"]]
         slots = self.doc["pattern"]
-        self.assertNotIn("quip", slots)  # no quips, no quip slot
         self.assertEqual(kinds, [slots[k % len(slots)] for k in range(len(kinds))])
         again, _ = X.expediciones(fixture())
         self.assertEqual(json.dumps(again, sort_keys=True), json.dumps(self.doc, sort_keys=True))
@@ -151,36 +229,14 @@ class DealTest(unittest.TestCase):
         more = X.hash_order(pile + [{"id": "cat-z", "cell": 50}])
         self.assertEqual([c for c in more if c["id"] != "cat-z"], pile)
 
-    def test_a_provider_quip_adds_the_quip_slot(self):
-        doc, _ = X.expediciones(self.ctx, providers=[lambda ctx: [quip()]])
-        self.assertIn("quip", doc["pattern"])
-        self.assertEqual(doc["piles"]["quip"][0]["text"], {"es": "Aquí llueve.", "en": "It rains here."})
-        self.assertIn([X.KINDS.index("quip"), 0], doc["order"])
-        self.assertEqual(X.problems(self.ctx, doc, SOURCES), [])
-
-
-class QuipTest(unittest.TestCase):
-    def test_validate_quip(self):
-        ctx = fixture()
-        self.assertEqual(X.validate_quip(quip(), ctx), [])
-        for bad in (quip(advisor=None), quip(advisor="jester"), quip(text={"es": "solo"}), quip(source=""),
-                    quip(cells=[], states=[]), quip(cell=None), quip(cell=110), quip(extra=1)):
-            self.assertTrue(X.validate_quip(bad, ctx), bad)
-        with self.assertRaises(ValueError):
-            X.quip_cards(ctx, providers=[lambda c: [quip(source=None)]])
-
-    def test_every_advisor_has_a_role_in_both_languages(self):
-        for lang in ("es", "en"):
-            text = (ROOT / "web" / "js" / "i18n" / lang / "advisors.js").read_text(encoding="utf-8")
-            roles = set(re.findall(r'"adv\.([a-z]+)\.role"', text))
-            self.assertLessEqual(set(X.ADVISORS), roles, lang)
-
 
 class RulesTest(unittest.TestCase):
-    def test_allowlist_follows_the_direction_rule_and_never_meets_deny(self):
+    def test_allowlist_follows_the_direction_rule_and_leaves_out_the_excluded_lenses(self):
         lenses = {l["id"]: l for l in json.loads((DATA / "lenses.json").read_text(encoding="utf-8"))["lenses"]}
-        for lens_id, (ends, _) in X.LENS_CARDS.items():
-            self.assertFalse(X.denied(lens_id), lens_id)
+        self.assertFalse(set(NEVER) & set(X.LENS_CARDS))
+        self.assertFalse([l for l in X.LENS_CARDS if l.startswith("apellido")])
+        for lens_id, (ends, level) in X.LENS_CARDS.items():
+            self.assertIn(level, X.LEVELS, lens_id)
             self.assertIn(lens_id, lenses)
             self.assertIsNotNone(lenses[lens_id].get("national"), lens_id)
             want = {"good": {"max"}, "bad": {"min"}}.get(lenses[lens_id].get("higher_is"))
@@ -199,21 +255,26 @@ class RulesTest(unittest.TestCase):
         self.assertLessEqual(set(RULE_SOURCE.values()), ids)
 
 
+def read_web(name):
+    return json.loads((DATA / name).read_text(encoding="utf-8"))
+
+
+def read_interim(name):
+    return json.loads((INTERIM / f"{name}.json").read_text(encoding="utf-8"))["data"]
+
+
 @unittest.skipUnless((DATA / f"{X.FILE}.json").exists(), "expediciones.json not built")
 class SpainTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        read = lambda n: json.loads((DATA / n).read_text(encoding="utf-8"))
-        cls.ctx = X.inputs_from(read)
-        cls.doc = read(f"{X.FILE}.json")
-        cls.sources = {s["id"]: s.get("vintage") for s in read("sources.json")}
+        units = read_interim(U.INTERIM) if (INTERIM / f"{U.INTERIM}.json").exists() else None
+        cls.ctx = X.inputs_from(read_web, units)
+        cls.doc = read_web(f"{X.FILE}.json")
+        cls.sources = {s["id"]: s.get("vintage") for s in read_web("sources.json")}
+        cls.lens = {c["id"]: c for c in cls.doc["piles"]["lens"]}
 
     def test_spain_passes_every_rule(self):
         self.assertEqual(X.problems(self.ctx, self.doc, self.sources), [])
-
-    def test_the_file_is_what_the_builder_makes_now(self):
-        again, _ = X.expediciones(self.ctx)
-        self.assertEqual(json.loads(json.dumps(again)), self.doc)
 
     def test_sources_are_spains_with_a_year(self):
         ids = {s.id for s in sources_for("es")}
@@ -227,11 +288,46 @@ class SpainTest(unittest.TestCase):
         self.assertEqual(len(piles["wonder"]), len(self.ctx.wonders["wonders"]))
         self.assertEqual(len(piles["novedad"]), len(self.ctx.novedades))  # every item has a mark today
         self.assertFalse({"18", "19"} & {c["scope"] for c in piles["lens"]})  # Ceuta and Melilla: Spain scope only
-        lens = {c["id"]: c for c in piles["lens"]}
         names = lambda c: {self.ctx.world["counties"][self.ctx.world["county"][x]]["name"] for x in c["cells"]}
-        self.assertEqual(names(lens["income.max.es"]), {"Boadilla del Monte"})
-        self.assertEqual(names(lens["bars.max.es"]), {"La Alberca"})  # with the floor (without it, Fanlo)
-        self.assertEqual(names(lens["density.max.es"]), {"Barcelona"})
+        self.assertEqual(names(self.lens["density.max.es"]), {"Barcelona"})
+        self.assertEqual({c["level"] for c in piles["lens"]}, set(X.LEVELS))
+
+    @unittest.skipUnless((INTERIM / f"{U.INTERIM}.json").exists(), "no interim data")
+    def test_the_file_is_what_the_builder_makes_now(self):
+        again, _ = X.expediciones(self.ctx)
+        self.assertEqual(json.loads(json.dumps(again)), self.doc)
+
+    @unittest.skipUnless((INTERIM / "ine_adrh.json").exists(), "no interim data")
+    def test_income_cards_quote_the_atlas_figure_of_the_municipality_they_name(self):
+        adrh = read_interim("ine_adrh")["municipalities"]
+        top = self.lens["income.max.es"]
+        self.assertEqual((top["units"], top["value"]), (["28115"], adrh["28115"]["net_per_person"]))  # Pozuelo
+        basque = self.lens["income.max.16"]
+        self.assertGreaterEqual(basque["value"], adrh["48044"]["net_per_person"])  # Getxo or above
+        for c in self.doc["piles"]["lens"]:
+            if c["lens"] == "income":
+                self.assertEqual([adrh[u]["net_per_person"] for u in c["units"]], [c["value"]] * len(c["units"]), c["id"])
+
+    @unittest.skipUnless((INTERIM / "mivau_valor_tasado.json").exists(), "no interim data")
+    def test_home_cards_name_provinces_with_the_ministrys_figure(self):
+        provinces = read_interim("mivau_valor_tasado")["provinces"]
+        clm = self.lens["home.max.08"]
+        self.assertEqual(clm["level"], "province")
+        # Guadalajara, not a border hex; the lens keeps whole euros, as the map shows them
+        self.assertEqual((clm["units"], clm["value"]), (["19"], round(provinces["19"])))
+        for c in self.doc["piles"]["lens"]:
+            if c["lens"] == "home":
+                self.assertEqual([round(provinces[u]) for u in c["units"]], [c["value"]] * len(c["units"]), c["id"])
+
+    @unittest.skipUnless((INTERIM / "ine_padron.json").exists(), "no interim data")
+    def test_the_floor_reads_each_municipalitys_padron(self):
+        padron = read_interim("ine_padron")
+        pop = lambda g: padron["municipalities"][g]["pop"][str(padron["year"])]
+        self.assertEqual(self.doc["floor"]["year"], padron["year"])
+        self.assertEqual(self.lens["tourist_homes.max.es"]["units"], ["25025"])  # Naut Aran, 1,900 residents
+        for c in self.doc["piles"]["lens"]:
+            if c["floor"]:
+                self.assertTrue(all(pop(u) >= X.FLOOR for u in c["units"]), c["id"])
 
 
 if __name__ == "__main__":
