@@ -222,7 +222,8 @@ _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("pliegos de condicion
                      ("datos del ", "data of "), ("(servicio ", "(service "),
                      ("descargado el ", "downloaded on "), ("temporada ", "season "), (", cerrado el ", ", closed on "),
                      ("Panel de consumo alimentario en hogares", "household food consumption panel"),
-                     ("(base Censo 2021)", "(Censo 2021 base)"), ("revisión de ", "revised ")]
+                     ("(base Censo 2021)", "(Censo 2021 base)"), ("microdatos del ", "microdata of "),
+                     ("PDF del ", "PDF of ")]
 _ES_CAMPAIGN_REPORT = re.compile(r"\bInforme final de la campaña (\d{4}/\d{2})")  # SIMO's olive oil campaign
 
 
@@ -1585,7 +1586,8 @@ SOURCES = {
         "personal, del Registro Central de Personal y de los registros que reúne (afiliación a la Seguridad Social "
         "para las entidades locales, SIIU para las universidades). Quedan fuera los altos cargos y los cargos electos, "
         "jueces y fiscales, las empresas públicas, los consorcios y las fundaciones. El mapa usa la edición de enero "
-        "de 2026; sus microdatos suman lo mismo que la tabla por provincias del propio boletín.",
+        "de 2026; sus microdatos dan, fila a fila, la tabla por provincias del propio boletín. El mapa pasa la "
+        "Universitat de València, que el boletín pone en Alicante, a Valencia.",
         "used_for": ["Lente de empleados públicos (por cada mil habitantes, por administración)",
                      "Consejero de economía: la sección de empleados públicos"],
     },
@@ -1594,7 +1596,7 @@ SOURCES = {
         "license": _INE_LICENCE,
         "description": "Población residente en España y en cada provincia el 1 de enero del año del boletín de "
         "personal público, de todas las edades y ambos sexos, de la Estadística Continua de Población trimestral del "
-        "INE. Es el divisor de los empleados públicos por cada mil habitantes, en la misma fecha que el recuento de "
+        "INE. Es el divisor de los empleados públicos por cada mil habitantes, en la fecha general del recuento de "
         "personal.",
         "used_for": ["Lente de empleados públicos: los habitantes entre los que se divide el personal de cada "
                      "provincia"],

@@ -81,7 +81,7 @@ class IneEcpProvincias(Source):
         license=LICENSE,
         description="Resident population of Spain and each province on 1 January of the public staff bulletin's year, "
         "all ages and both sexes, from INE's quarterly Continuous Population Statistics (ECP). It is the divisor of "
-        "public employees per 1,000 residents, on the same date as the staff count.",
+        "public employees per 1,000 residents, on the staff count's general date.",
         used_for=["Public employees lens: the residents each province's staff is divided by"],
     )
 
