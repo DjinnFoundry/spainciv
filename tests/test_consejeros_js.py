@@ -225,5 +225,37 @@ class VoiceLabelTest(unittest.TestCase):
         self.assertIsNone(got["quote"], "Agustina speaks without a quote until hers is checked")
 
 
+
+@unittest.skipUnless(NODE, "node is not installed")
+class DockTest(unittest.TestCase):
+    """web/js/ext/advisors/index.js releaseDock, what the advisors' exit does with the left dock."""
+
+    def test_a_lens_panel_opened_from_an_advisor_keeps_the_dock_without_the_advisors_class(self):
+        got = run("""
+            const { releaseDock } = await import('./web/js/ext/advisors/index.js');
+            let undocks = 0;
+            const app = { ui: { undock: () => undocks++ } };
+            const dock = (html) => {
+              const classes = new Set(['adv-dock']);
+              const d = { classes, html, children: [], classList: { remove: (c) => classes.delete(c) } };
+              const root = { remove: () => { d.children = d.children.filter((x) => x !== root); d.html = ''; } };
+              if (html.includes('adv-root')) d.children.push(root);
+              d.querySelector = (sel) => (sel === '.adv-root' && d.html.includes('adv-root') ? root : null);
+              return d;
+            };
+            // the lens button switched to a lens with a panel, which wrote its own content into the same dock
+            const panel = dock('<div class="lens-panel-head"><h2>Huelgas</h2></div>');
+            releaseDock(app, panel);
+            const a = { cls: panel.classes.has('adv-dock'), html: panel.html, undocks };
+            // the advisors closed with nothing after them
+            const own = dock('<div class="adv-root"></div>');
+            releaseDock(app, own);
+            releaseDock(app, null);
+            out({ a, b: { cls: own.classes.has('adv-dock'), html: own.html, undocks } });
+        """)
+        self.assertEqual(got["a"], {"cls": False, "html": '<div class="lens-panel-head"><h2>Huelgas</h2></div>', "undocks": 0})
+        self.assertEqual(got["b"], {"cls": False, "html": "", "undocks": 1})
+
+
 if __name__ == "__main__":
     unittest.main()

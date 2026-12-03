@@ -56,6 +56,18 @@ function injectCss() {
   document.head.appendChild(l);
 }
 
+/** Hand the left dock back when the advisors close: drop the advisors' class always, and their content, closing the
+ *  dock when nothing else is left in it. Another mode may already have put its own content there (a lens panel opened
+ *  from an advisor's lens button): that content stays, but the class must go, or its rules strip the panel's padding. */
+export function releaseDock(app, d) {
+  if (!d) return;
+  d.classList.remove("adv-dock");
+  const root = d.querySelector(".adv-root");
+  if (!root) return;
+  root.remove();
+  if (!d.children.length) app.ui.undock("left");
+}
+
 export function install(app) {
   injectCss();
   let data = null, dataP = null;
@@ -325,13 +337,9 @@ export function install(app) {
           if (fs > 0 && Math.abs(p.scale / fs - 1) < 0.03) app.home();
           else { app.cam.flyTo(p.x, p.y, p.scale, 650); app.requestDraw(); }
         }
-        // Leave the left dock alone if another mode has already put its own content there.
-        const d = dock, root = d?.querySelector(".adv-root");
+        const d = dock;
         dock = null;
-        if (!d || !root) return;
-        root.remove();
-        d.classList.remove("adv-dock");
-        if (!d.children.length) app.ui.undock("left");
+        releaseDock(app, d);
       });
     },
     onEscape() {
