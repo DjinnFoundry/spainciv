@@ -6,6 +6,15 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **¿Y si cambiamos la hora?** El panel de «Sol y reloj» tiene un interruptor «Hora de Londres» (la península,
+  Baleares, Ceuta y Melilla en UTC+0, como Canarias) y tres opciones de cambio de hora: dos veces al año, verano todo
+  el año o invierno todo el año. Con el reloj elegido se recalculan las cuatro horas, el tooltip, la diferencia y
+  «Cenar con luz»; si no es el oficial, lo dicen el título de la leyenda, la zona «UTC+n» y la nota. Una ficha cuenta
+  los hexágonos donde algún día de enero amanece después de las 9:00 (249 hoy, todos en Galicia y Asturias; ninguno con
+  la hora de Londres), con «Ver enero» y el desplegable «Los seis relojes» con las cifras exactas. Clave de URL
+  `reloj`. Jorge Juan, en el consejero explorador, dice cuánto adelanta el reloj al Sol en la Costa da Morte. Fuente
+  nueva `hora_oficial`: el Real Decreto 236/2002, la Orden de 1940 y el artículo de Planesas en el Anuario del
+  Observatorio (A148, A149, E409-E412, F157).
 - **«Tres ciudades».** Una tercera pestaña del juego: funda tres ciudades sobre el mapa real y hazlas crecer en diez
   turnos, los años del Padrón de 2016 a 2025. Cada turno cada ciudad gana un hexágono (el que elijas, con sus puntos
   escritos en el mapa, o el de más patrimonio) y suma su Comida, Producción, Ciencia y Cultura (censo de 2024 e I+D

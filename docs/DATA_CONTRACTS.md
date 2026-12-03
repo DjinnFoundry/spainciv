@@ -1802,6 +1802,9 @@ the US never asks for it. About 9 kB each, 4 kB of overlay.
 
 * `place.cell` is always a land hex: a province's most populated hex (`habitantes.json`), an urban area's or a site's
   own hex.
+* A `hex` line reads a lens's values, except `hex.clock_lead` (source `hora_oficial`, no lens): the minutes official
+  winter time runs ahead of the mean sun at the hex's centre, `60 × offset - 4 × longitude`, with the centre from
+  world.json's grid and projection and the offset 0 west of 12° W (the Canaries), as `ext/sun/solar.js` `zoneOf`.
 * `place` covers every place the line names: both ends of a comparison, both places of a tie.
 * A province line never names or counts Ceuta or Melilla, and its caveat says so when either would have come first
   (or, in a comparison of the two ends, past either end); a hex of either is "a hex of the autonomous city of …".
@@ -2443,10 +2446,12 @@ default while `stats.won` still unlocks it; it is cleaned on every read and writ
 E245)) and `fiestas`
 (the fiesta calendar, only where the data has `fiestas.json`: lens `fiestas_mes`, mode `fiestas`, hash key `mes`, e.g.
 `#lens=fiestas_mes&mes=8`, or `#mes=8` alone; the fiesta rules are in `ext/fiestas/calendar.js`), `sun` (the sun lens "Sol y reloj",
-only where the page settings say `sunset: true`: lens `atardecer`, mode `sun`, hash keys `dia` and `sol`, e.g.
-`#lens=atardecer&dia=2026-06-21&sol=puesta`, which is also the state of the quick pick «Cenar con luz»: the sunset on
-21 June, whose note adds Fisterra against Maó, the end of civil twilight and the year's latest sunset; the sun and
-Spain's clocks are in `ext/sun/solar.js`), `explore` (the fog of war "España por
+only where the page settings say `sunset: true`: lens `atardecer`, mode `sun`, hash keys `dia`, `sol` and `reloj`,
+e.g. `#lens=atardecer&dia=2026-06-21&sol=puesta`, which is also the state of the quick pick «Cenar con luz»: the sunset
+on 21 June, whose note adds Fisterra against Maó, the end of civil twilight and the year's latest sunset; `reloj` names
+an imagined clock of «¿Y si cambiamos la hora?» (`londres`, `verano`, `invierno`, `londres-verano`,
+`londres-invierno`; the official clock writes no key and an unknown value is ignored); the sun and Spain's clocks are
+in `ext/sun/solar.js`, the six clocks and the January count in `ext/sun/clock.js`), `explore` (the fog of war "España por
 descubrir", map toggle `explore`, only where the page settings have `explore`: `{groups: [{name, regions: [fips]}]}`,
 the groups its progress panel counts by; the explored set, its storage and the reveal radius are in
 `ext/explore/model.js`, the clouds in `ext/explore/fog.js`; the minimap shows them through `app.minimap.setCover`),
