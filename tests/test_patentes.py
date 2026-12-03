@@ -103,7 +103,11 @@ class TraitTest(unittest.TestCase):
         self.assertEqual(t["years"], [2024, 2025])
         # Madrid: 600 in 200,000 resident-years against Spain's ~5; Valencia's 70 extra spread over three provinces
         self.assertIn("13", t["above"])
-        self.assertTrue(all(c not in P.CITY_STATES for c in t["communities"]))
+        self.assertEqual(sorted(t["communities"]), sorted(COMMUNITIES))  # Ceuta and Melilla rated, no trait
+        for code in P.CITY_STATES:
+            self.assertEqual(t["communities"][code], {"count": 4, "residents": 200_000, "rate": 2.0, "city_state": True})
+        self.assertTrue(all("above" in v and "lower" in v for c, v in t["communities"].items() if c not in P.CITY_STATES))
+        self.assertEqual(t["science"], P.INVENTION_SCIENCE)
         c = t["communities"]["13"]
         self.assertEqual((c["count"], c["residents"]), (600, 200_000))
         self.assertAlmostEqual(c["lower"], round(P.garwood_lower(600) / 200_000 * 100_000, 2))
@@ -115,6 +119,21 @@ class TraitTest(unittest.TestCase):
         self.assertGreater(madrid["rate"], t["spain_rate"])
         self.assertLessEqual(madrid["lower"], t["spain_rate"])
         self.assertNotIn("13", t["above"])
+
+
+class TextTest(unittest.TestCase):
+    def test_the_small_note_counts_the_provinces_and_the_vintage_names_each_padron(self):
+        d = P.compute(oepm(), padron())
+        # every province but Madrid and Valencia files 1 + 1 a year; Valencia 30 and 40 patents (≤ 5: 50 in both
+        # years), 31 and 41 of both kinds (≤ 10: 50)
+        n = P.notes(d, "2026-11-10")["small"]
+        self.assertTrue(n["es"].startswith("Entre 2024 y 2025, 50 de las 52 provincias pidieron cada año cinco "
+                                           "solicitudes de patente o menos, y 50, diez o menos"), n["es"])
+        self.assertTrue(n["en"].startswith("From 2024 to 2025, 50 of the 52 provinces"), n["en"])
+        self.assertEqual(P.span(13, 16), {"es": "de 13 a 16", "en": "13 to 16"})
+        self.assertEqual(P.padron_years([2024, 2025]),
+                         {"es": "INE Padrón, 1 de enero de 2024 y 2025", "en": "INE Padrón, 1 January 2024 and 2025"})
+        self.assertEqual(P.padron_years([2025])["es"], "INE Padrón, 1 de enero de 2025")
 
 
 class CheckTest(unittest.TestCase):
@@ -137,12 +156,26 @@ class CheckTest(unittest.TestCase):
             "partial": lambda d: d["partial"]["2026"].__setitem__("patentes", 1),
             "domain": lambda d: d["domain"]["patentes"].__setitem__(0, 1),
             "trait": lambda d: d["trait"].__setitem__("above", ["01"]),
+            "trait rate": lambda d: d["trait"]["communities"]["01"].__setitem__("rate", 99.0),
+            "trait lower": lambda d: d["trait"]["communities"]["13"].__setitem__("lower", 1.0),
+            "trait count": lambda d: d["trait"]["communities"]["02"].__setitem__("count", 1),
+            "trait residents": lambda d: d["trait"]["communities"]["02"].__setitem__("residents", 1),
+            "trait years": lambda d: d["trait"].__setitem__("years", [2025]),
+            "trait science": lambda d: d["trait"].__setitem__("science", 15),
+            "trait city-state": lambda d: d["trait"]["communities"].pop("18"),
         }
         for name, breaks in cases.items():
             with self.subTest(name):
                 d = copy.deepcopy(self.d)
                 breaks(d)
                 self.assertTrue(self.fails(d), name)
+
+    def test_an_erratum_is_noted(self):
+        o = copy.deepcopy(self.o)
+        o["kinds"]["modelos_utilidad"]["years"]["2025"]["errata"] = [{"month": 8, "published": 186, "used": 189}]
+        notes = [m for level, m in P.check_doc(self.d, o) if level == "NOTE"]
+        self.assertIn("patentes: OEPM erratum, modelos_utilidad 2025 month 8: TOTAL 186 published, 189 used (the sum "
+                      "of its provinces)", notes)
 
     def test_a_left_out_year_warns(self):
         d = copy.deepcopy(self.d)

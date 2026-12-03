@@ -2,7 +2,7 @@
 Unciv inventive trait (DECISIONS A280, E580-E583, F240).
 
 patentes.json is a lazy file that only web/js/ext/patentes (the lens and its dock) and the Knowledge advisor's
-«Patentes» section read; nothing in lenses.json or world.json changes, and the Science yield stays R&D personnel
+applications section read; nothing in lenses.json or world.json changes, and the Science yield stays R&D personnel
 (E583). Each year comes from the newest OEPM edition that has it (sources/es/oepm_invenciones.py). A province's rate is
 
     applications from residents of the province in the year ÷ its Padrón residents on 1 January of that year × 100,000
@@ -21,7 +21,9 @@ once; the browser only shows them.
   residents) ÷ the sum of its Padrón residents of those years × 100,000; Spain's the same over the 52 provinces. A
   community gets the trait when the lower end of the exact 95 % Poisson interval of its count (Garwood), as a rate,
   is above Spain's rate: above Spain by more than one year's chance would give. Ceuta and Melilla are city-states in
-  the mod and take no trait. spain_unciv reads `trait` from this file; nothing else computes it.
+  the mod and take no trait, but their pooled rate is there too (`city_state`), for the advisor's bars. The bonus
+  (`science`) is unciv.INVENTION_SCIENCE. spain_unciv and the advisor read `trait` from this file; nothing else
+  computes it.
 """
 
 from __future__ import annotations
@@ -38,6 +40,7 @@ from ..countries import active
 from ..sources.es.oepm_invenciones import KINDS, PAGES, REPORT_URL, REUSE_URL
 from ..sources.es.provinces import COMMUNITIES, COMMUNITY_NAMES, PROVINCES
 from .lenses import nice
+from .unciv import INVENTION_SCIENCE
 from .texts_es import EN_MONTHS, MONTHS, date_text, vintage
 
 SOURCE = "oepm_invenciones"
@@ -55,6 +58,8 @@ TRAIT_YEARS = 2
 CONFIDENCE = 0.95
 CITY_STATES = ("18", "19")  # Ceuta and Melilla: city-states in the Unciv mod
 SIZE_NOTE_KB = 30  # check() notes the file's size; above this it fails
+SMALL = {"patentes": 5, BOTH: 10}  # the «small» note counts the provinces at or below these a year
+TRAIT_KEYS = ("count", "residents", "rate", "lower")  # what check_doc recomputes of each community
 
 NOTES = {
     "domicile": tr(
@@ -74,17 +79,19 @@ NOTES = {
         "10 años y no tiene ese examen. La OEPM llama a las dos «invenciones».",
         "A patent lasts 20 years and goes through a substantive examination; a utility model protects simpler "
         "inventions, lasts 10 years and has no such examination. The OEPM calls both «invenciones», inventions."),
-    "small": tr(
-        "Muchas provincias piden de una a cinco al año, así que su puesto en la lista cambia mucho por azar de un "
-        "año a otro. Por eso ninguna frase nombra a las de arriba ni a las de abajo.",
-        "Many provinces file one to five a year, so their place in the list moves a lot by chance from one year to "
-        "the next. That is why no sentence names the ones at the top or at the bottom."),
     "divisor": tr(
         "El divisor son los residentes del Padrón a 1 de enero de cada año (INE). Las solicitudes de no residentes o "
         "sin provincia conocida no cuentan en ninguna provincia ni en la tasa de España.",
         "The divisor is the Padrón residents on 1 January of each year (INE). Applications from non-residents or "
         "without a known province count in no province and not in Spain's rate."),
 }
+SMALL_NOTE = tr(
+    "Entre {first} y {last}, {patentes} de las 52 provincias pidieron cada año cinco solicitudes de patente o menos, y "
+    "{both}, diez o menos contando también los modelos de utilidad. Con tan pocas, su puesto en la lista cambia mucho "
+    "por azar de un año a otro. Por eso ninguna frase nombra a las de arriba ni a las de abajo.",
+    "From {first} to {last}, {patentes} of the 52 provinces filed five patent applications or fewer each year, and "
+    "{both} filed ten or fewer counting utility models too. With so few, their place in the list moves a lot by chance "
+    "from one year to the next. That is why no sentence names the ones at the top or at the bottom.")
 PARTIAL = tr(
     "{year} llega hasta {to}, con datos provisionales actualizados el {updated}. Solo se compara con los mismos meses "
     "de {previous} y no tiene tasa por habitante.",
@@ -211,19 +218,39 @@ def trait(years: list[int], provinces: dict, spain: dict) -> dict:
     s_rate = s_count / s_people * PER
     comms = {}
     for code, (_, provs) in COMMUNITIES.items():
-        if code in CITY_STATES:
-            continue
         count = sum(pooled(provinces[p])[0] for p in provs)
         people = sum(pooled(provinces[p])[1] for p in provs)
+        comms[code] = {"count": count, "residents": people, "rate": round(count / people * PER, 2)}
+        if code in CITY_STATES:  # rated for the advisor's bars, no trait in the mod
+            comms[code]["city_state"] = True
+            continue
         lower = garwood_lower(count) / people * PER
-        comms[code] = {"count": count, "residents": people, "rate": round(count / people * PER, 2),
-                       "lower": round(lower, 2), "above": lower > s_rate}
+        comms[code] |= {"lower": round(lower, 2), "above": lower > s_rate}
     return {"years": [years[i] for i in idx], "spain_rate": round(s_rate, 2), "confidence": CONFIDENCE,
-            "communities": comms, "above": [c for c, v in comms.items() if v["above"]]}
+            "science": INVENTION_SCIENCE, "communities": comms,
+            "above": [c for c, v in comms.items() if v.get("above")]}
+
+
+def span(lo: int, hi: int) -> Text:
+    """«de 13 a 16» / «13 to 16», or the one number when both ends agree."""
+    return tr(str(lo), str(lo)) if lo == hi else tr(f"de {lo} a {hi}", f"{lo} to {hi}")
+
+
+def small_counts(computed: dict) -> dict[str, tuple[int, int]]:
+    """{measure: (fewest, most)} provinces a year at or below SMALL[measure] applications, over the complete years."""
+    provinces, n = computed["provinces"], len(computed["years"])
+    count = lambda p, m, i: p[KINDS[0]][i] + p[KINDS[1]][i] if m == BOTH else p[m][i]  # noqa: E731
+    per_year = {m: [sum(count(p, m, i) <= cap for p in provinces.values()) for i in range(n)]
+                for m, cap in SMALL.items()}
+    return {m: (min(v), max(v)) for m, v in per_year.items()}
 
 
 def notes(computed: dict, updated: str) -> dict:
     out = dict(NOTES)
+    small = {m: span(*v) for m, v in small_counts(computed).items()}
+    years = computed["years"]
+    out["small"] = Text(**{lang: SMALL_NOTE[lang].format(first=years[0], last=years[-1], patentes=small["patentes"][lang],
+                                                         both=small[BOTH][lang]) for lang in ("es", "en")})
     for y, p in computed["partial"].items():
         out["partial"] = Text(**{lang: PARTIAL[lang].format(
             year=y, to=(MONTHS if lang == "es" else EN_MONTHS)[p["to"] - 1],
@@ -235,11 +262,18 @@ def notes(computed: dict, updated: str) -> dict:
     return out
 
 
+def padron_years(years: list[int]) -> Text:
+    """The Padrón editions the rates divide by: «INE Padrón, 1 de enero de 2024 y 2025»."""
+    es = ", ".join(map(str, years[:-1])) + " y " + str(years[-1]) if len(years) > 1 else str(years[0])
+    en = ", ".join(map(str, years[:-1])) + " and " + str(years[-1]) if len(years) > 1 else str(years[0])
+    return tr(f"INE Padrón, 1 de enero de {es}", f"INE Padrón, 1 January {en}")
+
+
 def doc(oepm_payload: dict, padron_payload: dict) -> dict:
     """patentes.json (docs/DATA_CONTRACTS.md)."""
     data = oepm_payload["data"]
     computed = compute(data, padron_payload["data"])
-    v1, v2 = vintage(oepm_payload["vintage"]), vintage(padron_payload["vintage"])
+    v1, v2 = vintage(oepm_payload["vintage"]), padron_years(computed["years"])
     return {
         "version": 1, "sources": SOURCES,
         "vintage": tr(f"Solicitudes: {v1['es']}. Residentes: {v2['es']}.",
@@ -275,6 +309,35 @@ def check(web_dir) -> list[tuple[str, str]]:
     except FileNotFoundError as e:
         return [("FAIL", f"{FILE}: {e}")]
     return check_doc(json.loads(path.read_text()), oepm, path.stat().st_size)
+
+
+def trait_problems(t: dict, again: dict) -> list[str]:
+    """What of a file's `trait` differs from the rule recomputed on its own provinces (`again`)."""
+    bad = []
+    if again["above"] != t.get("above") or abs(again["spain_rate"] - t.get("spain_rate", -1)) > 0.006:
+        bad.append(f"trait: {t.get('above')} is not the rule's {again['above']}")
+    for k in ("years", "science"):
+        if t.get(k) != again[k]:
+            bad.append(f"trait {k}: {t.get(k)} is not {again[k]}")
+    comms = t.get("communities", {})
+    if sorted(comms) != sorted(again["communities"]):
+        return bad + [f"trait: communities {sorted(comms)}, not the {len(again['communities'])} of the rule"]
+    for c, want in again["communities"].items():
+        got = comms[c]
+        if bool(got.get("city_state")) != bool(want.get("city_state")) or got.get("above") != want.get("above"):
+            bad.append(f"trait community {c}: city_state or above is not the rule's")
+        for k in TRAIT_KEYS:
+            if (k in want) != (k in got) or (k in want and abs(got[k] - want[k]) > 0.006):
+                bad.append(f"trait community {c}: {k} {got.get(k)} is not the rule's {want.get(k)}")
+    return bad
+
+
+def errata_notes(oepm: dict) -> list[tuple[str, str]]:
+    """A NOTE for each OEPM cell the interim replaced (sources/es/oepm_invenciones.py, ERRATUM), so an override is
+    seen and its disappearance noticed."""
+    return [("NOTE", f"{FILE}: OEPM erratum, {kind} {y} month {e['month']}: TOTAL {e['published']} published, "
+                     f"{e['used']} used (the sum of its provinces)")
+            for kind in KINDS for y, entry in oepm["kinds"][kind]["years"].items() for e in entry.get("errata", [])]
 
 
 def check_doc(d: dict, oepm: dict, size: int = 0) -> list[tuple[str, str]]:
@@ -336,9 +399,7 @@ def check_doc(d: dict, oepm: dict, size: int = 0) -> list[tuple[str, str]]:
             bad.append(f"domain of {m}: {d.get('domain', {}).get(m)}")
     t = d.get("trait", {})
     if shaped and t:
-        again = trait(years, provs, d["spain"])
-        if again["above"] != t.get("above") or abs(again["spain_rate"] - t.get("spain_rate", -1)) > 0.006:
-            bad.append(f"trait: {t.get('above')} is not the rule's {again['above']}")
+        bad += trait_problems(t, trait(years, provs, d["spain"]))
     elif not t:
         bad.append("no trait")
     if size > SIZE_NOTE_KB * 1000:
@@ -346,7 +407,7 @@ def check_doc(d: dict, oepm: dict, size: int = 0) -> list[tuple[str, str]]:
     if bad:
         return [("FAIL", f"{FILE}: {m}") for m in bad]
     k = years.index(d["default_year"])
-    return [("WARN", f"{FILE}: {m}") for m in warn] + [
+    return [("WARN", f"{FILE}: {m}") for m in warn] + errata_notes(oepm) + [
         ("NOTE", f"{FILE}.json: {size / 1e3:.0f} kB"),
         ("PASS", f"{FILE}: 52 provinces × {n} years ({years[0]}–{years[-1]}); Spain {d['default_year']} "
                  f"{d['spain']['rate'][BOTH][k]} applications per 100,000; trait {t['above']}")]

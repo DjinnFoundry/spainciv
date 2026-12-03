@@ -2486,8 +2486,9 @@ all schemes less RETA (no SETA and SETA) and the sea scheme's self-employed, bot
 
 Built by `pipeline/build/spain_patentes.py` (`COUNTRIES = ("es",)`) from `oepm_invenciones` and `ine_padron` (F240,
 A280). Two readers through main.js's cached `loadData`, so one request: the «Invenciones» lens and its dock
-(`web/js/ext/patentes`) and the Knowledge advisor's «Patentes» section
-(`web/js/ext/advisors/views/knowledgePatents.js`); `pipeline/build/spain_unciv.py` reads its `trait`. A map without
+(`web/js/ext/patentes`) and the Knowledge advisor's patent and utility model applications section
+(`web/js/ext/advisors/views/knowledgePatents.js`), which only shows `trait` (it recomputes nothing);
+`pipeline/build/spain_unciv.py` reads its `trait`. A map without
 the file (the US) never asks for it. About 17 kB, plus `patentes.en.json` with the English texts.
 
 ```jsonc
@@ -2511,9 +2512,14 @@ the file (the US) never asks for it. About 17 kB, plus `patentes.en.json` with t
               "previous": {"year": 2025, "patentes": int, "modelos_utilidad": int} | null}},  // to `to`; the same
                                           // months of the year before; never a rate (E580)
   "trait": {"years": [2024, 2025], "spain_rate": 7.79, "confidence": 0.95,
-            "communities": {"01": {"count", "residents", "rate", "lower", "above": bool}, …},  // the 17 communities
+            "science": 10,                // the bonus in %, unciv.INVENTION_SCIENCE (the advisor's line quotes it)
+            "communities": {"01": {"count", "residents", "rate", "lower", "above": bool}, …,  // the 17 communities
+                            "18": {"count", "residents", "rate", "city_state": true}, "19": {…}},  // Ceuta and
+                                          // Melilla: pooled rate for the advisor's bars, no trait
             "above": ["10", "13", "14", "15"]},  // the Unciv inventive trait (E581)
-  "notes": {"domicile", "route", "kinds", "small", "divisor", "partial"?, "trait": Text},
+  "notes": {"domicile", "route", "kinds", "small", "divisor", "partial"?, "trait": Text},  // "small" counts, from
+                                          // the file's years, the provinces at ≤ 5 patent applications and ≤ 10 of
+                                          // both kinds a year
   "links": {"patentes", "modelos_utilidad", "report", "reuse": url}
 }
 ```
@@ -2523,13 +2529,15 @@ not that of `years`; a negative count or residents ≤ 0; a rate that is not cou
 rounding; a province that is not the interim's; provinces that do not add up to Spain, or Spain and the non-residents
 that do not add up to the OEPM's TOTAL; a community that is not the sum of its provinces; a partial year or its same
 months of the year before that are not the interim's; a domain that does not start at 0; a trait that the rule does
-not give again from the file's counts; a file over 30 kB. It warns when a complete year of the interim is left out
-(no Padrón of its 1 January yet).
+not give again from the file's counts (`above`, `spain_rate`, `years`, `science` and each community's count, residents,
+rate and lower, within 0.006); a file over 30 kB. It warns when a complete year of the interim is left out (no Padrón
+of its 1 January yet), and notes each OEPM cell the interim replaced (`errata`: kind, year, month, published → used).
 
 Interim. `oepm_invenciones.json` = `{"updated": "YYYY-MM-DD", "kinds": {"patentes" | "modelos_utilidad": {"years":
 {"YYYY": {"edition": file name in archive/, "provisional": bool, "months": 1-12, "provinces": {code: [int | null] ×
-12}, "non_resident": [int | null] × 12, "total": [int | null] × 12, "errata"?: [{"month", "published", "used"}]}}}}}`;
-the months after `months` are null; `total` is the OEPM's TOTAL with the one cell `errata` replaces (F240).
+12}, "non_resident": [int | null] × 12, "total": [int | null] × 12, "errata"?: [{"month", "published", "used"}]}}}}, "skipped": ["YYYY (file name)"]}`;
+the months after `months` are null; `total` is the OEPM's TOTAL with the one cell `errata` replaces (F240);
+`skipped` names the year sheets with no month filled yet (a new year's sheet before January's data).
 
 ### mudarte.json (lazy, Spain)
 

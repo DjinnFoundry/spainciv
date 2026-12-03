@@ -11,7 +11,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   provincias de la OEPM (cada solicitud cuenta en el domicilio de su primer solicitante) y del Padrón: las dos juntas,
   solo patentes o solo modelos de utilidad. 2026 va solo para España y en solicitudes, frente a los mismos meses de
   2025. El pliegue da las cifras exactas, las de no residentes y las reglas, y ninguna frase nombra a las provincias de
-  los extremos, porque muchas piden de una a cinco al año. El consejero de conocimiento da la cifra de cada comunidad
+  los extremos, porque una de cada cuatro pide cinco solicitudes de patente al año o menos. El consejero de conocimiento da la cifra de cada comunidad
   en los dos años juntos, y en Unciv las comunidades que superan a España más de lo que daría el azar (hoy Comunitat
   Valenciana, Comunidad de Madrid, Navarra y Región de Murcia) tienen un 10 % más de ciencia en cada ciudad. Cada
   edición del libro se archiva, porque solo guarda tres años (A280, A281, E580-E583, F240, F241).
