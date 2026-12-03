@@ -1,0 +1,168 @@
+"""Lens files (pipeline/build/lens_files.py, DECISIONS A178-A180): which lenses keep their values in lenses.json and
+which in data/lenses/<id>.json, how they are written and read back, the United States left as it was, and the checks
+on lenses.json's budget, each file's limit and Cloudflare's 25 MiB."""
+
+import gzip
+import json
+import random
+import tempfile
+import unittest
+import unittest.mock
+from pathlib import Path
+
+from pipeline.build import lens_files as LF
+from pipeline.core import store
+from pipeline.core.paths import ROOT
+from pipeline.countries import COUNTRIES, using
+from pipeline.countries.base import LensFiles
+
+RULE = LensFiles(eager=("density",), min_gzip=200, budget={"lenses.json": 50_000, "lenses.en.json": 10_000}, file_gzip=5_000)
+rng = random.Random(7)
+BIG = [round(rng.random() * 1000, 1) for _ in range(400)]  # well over 200 bytes gzipped
+SMALL = [0] * 400
+
+
+def lens(lid, values, **extra):
+    return {"id": lid, "group": "people", "name": lid, "values": values, **extra}
+
+
+def doc(*lenses):
+    return {"vintage": "x", "groups": [{"id": "people", "name": "People"}], "lenses": list(lenses)}
+
+
+class Rule(unittest.TestCase):
+    def test_big_values_go_to_a_file_unless_the_lens_is_eager(self):
+        base, files = LF.split(doc(lens("density", BIG), lens("income", BIG), lens("beaches", SMALL)), RULE)
+        self.assertEqual(list(files), ["income"])
+        by = {l["id"]: l for l in base["lenses"]}
+        self.assertEqual(by["income"].get("values_from"), "lenses/income")
+        self.assertNotIn("values", by["income"])
+        self.assertEqual(by["density"]["values"], BIG)  # eager: the first lens of the dock
+        self.assertEqual(by["beaches"]["values"], SMALL)  # small: one request more would cost more than it saves
+        # values_from takes the place of values among the keys
+        self.assertEqual(list(by["income"]), ["id", "group", "name", "values_from"])
+
+    def test_a_country_without_lens_files_keeps_everything_in_lenses_json(self):
+        d = doc(lens("income", BIG))
+        base, files = LF.split(d, None)
+        self.assertEqual((base, files), (d, {}))
+
+    def test_a_values_by_state_lens_keeps_its_compact_values_in_its_file(self):
+        per_state = [round(rng.random(), 3) for _ in range(300)]
+        _, files = LF.split(doc(lens("votes", per_state, values_by="state")), RULE)
+        self.assertEqual(files["votes"], per_state)
+
+
+class WriteAndLoad(unittest.TestCase):
+    def build(self, d, rule=RULE, folder=None):
+        tmp = folder or Path(self.enterContext(tempfile.TemporaryDirectory()))
+        with using("es", web_data_dir=tmp, lens_files=rule), unittest.mock.patch("builtins.print"):
+            LF.write(d)
+            back = LF.load()
+        return tmp, back
+
+    def test_written_and_read_back_whole(self):
+        d = doc(lens("density", BIG), lens("income", BIG), lens("beaches", SMALL))
+        tmp, back = self.build(json.loads(json.dumps(d)))
+        self.assertEqual(sorted(p.name for p in (tmp / "lenses").iterdir()), ["income.json"])
+        self.assertEqual(json.loads((tmp / "lenses" / "income.json").read_text()), {"values": BIG})
+        self.assertFalse((tmp / "lenses" / "income.en.json").exists())  # numbers: no language overlay
+        self.assertEqual([l["values"] for l in back["lenses"]], [BIG, BIG, SMALL])
+        # every reader of the web data gets the values: store.read_web, with or without the languages
+        with using("es", web_data_dir=tmp, lens_files=RULE):
+            self.assertEqual(store.load_web("lenses.json")["lenses"][1]["values"], BIG)
+            self.assertEqual(LF.load(texts=True)["lenses"][1]["values"], BIG)
+
+    def test_a_file_left_from_an_earlier_build_goes(self):
+        tmp, _ = self.build(doc(lens("income", BIG), lens("poverty", BIG)))
+        self.build(doc(lens("income", BIG), lens("poverty", SMALL)), folder=tmp)
+        self.assertEqual(sorted(p.name for p in (tmp / "lenses").iterdir()), ["income.json"])
+
+    def test_the_united_states_writes_lenses_json_byte_for_byte_as_before(self):
+        d = doc(lens("density", BIG), lens("income", BIG))
+        with tempfile.TemporaryDirectory() as t:
+            tmp = Path(t)
+            with using("us", web_data_dir=tmp), unittest.mock.patch("builtins.print"):
+                self.assertIsNone(COUNTRIES["us"].lens_files)
+                LF.write(d)
+                store.write_web("plain.json", d)
+            self.assertEqual((tmp / "lenses.json").read_bytes(), (tmp / "plain.json").read_bytes())
+            self.assertFalse((tmp / "lenses").exists())
+
+    def test_a_missing_file_raises(self):
+        with tempfile.TemporaryDirectory() as t:
+            (Path(t) / "lenses.json").write_text(json.dumps(doc({"id": "income", "values_from": "lenses/income"})))
+            with self.assertRaises(FileNotFoundError):
+                store.read_web(Path(t), "lenses.json")
+
+
+class Check(unittest.TestCase):
+    def check(self, d, rule=RULE, tweak=None):
+        with tempfile.TemporaryDirectory() as t:
+            tmp = Path(t)
+            with using("es", web_data_dir=tmp, lens_files=rule), unittest.mock.patch("builtins.print"):
+                LF.write(d)
+                if tweak:
+                    tweak(tmp)
+                return LF.check(tmp)
+
+    def fails(self, out):
+        return [m for level, m in out if level == "FAIL"]
+
+    def test_a_good_split_passes_with_the_budgets(self):
+        out = self.check(doc(lens("density", BIG), lens("income", BIG)))
+        self.assertEqual(self.fails(out), [])
+        msgs = " | ".join(m for _, m in out)
+        self.assertIn("lenses.json:", msgs)
+        self.assertIn("budget 50 kB", msgs)
+        self.assertIn("1 lens files", msgs)
+
+    def test_lenses_json_over_its_budget_fails(self):
+        out = self.check(doc(lens("density", BIG)), LensFiles(eager=("density",), min_gzip=200, budget={"lenses.json": 100}))
+        self.assertTrue(any("lenses.json" in m and "budget" in m for m in self.fails(out)))
+
+    def test_a_lens_file_over_its_limit_fails(self):
+        out = self.check(doc(lens("income", BIG)), LensFiles(min_gzip=200, file_gzip=100))
+        self.assertTrue(any("lenses/income.json" in m and "of a lens file" in m for m in self.fails(out)))
+
+    def test_a_lens_file_over_cloudflares_25_mib_fails(self):
+        with unittest.mock.patch.object(LF, "FILE_LIMIT", 100):
+            out = self.check(doc(lens("income", BIG)))
+        self.assertTrue(any("25 MiB" in m and "income" in m for m in self.fails(out)))
+
+    def test_missing_stray_and_misplaced_files_fail(self):
+        missing = self.check(doc(lens("income", BIG)), tweak=lambda t: (t / "lenses" / "income.json").unlink())
+        self.assertTrue(any("missing" in m for m in self.fails(missing)))
+        stray = self.check(doc(lens("income", BIG)), tweak=lambda t: (t / "lenses" / "old.json").write_text('{"values": []}'))
+        self.assertTrue(any("no lens reads" in m and "old.json" in m for m in self.fails(stray)))
+
+        def inline(t):  # a lens the rule sends to a file, still in lenses.json (a build from before the rule)
+            d = json.loads((t / "lenses.json").read_text())
+            d["lenses"].append(lens("poverty", BIG))
+            (t / "lenses.json").write_text(json.dumps(d))
+        self.assertTrue(any("poverty" in m and "rebuild" in m for m in self.fails(self.check(doc(lens("income", BIG)), tweak=inline))))
+
+    def test_a_map_without_lens_files_has_nothing_to_check(self):
+        with tempfile.TemporaryDirectory() as t, using("us"):
+            (Path(t) / "lenses.json").write_text(json.dumps(doc(lens("income", BIG))))
+            self.assertEqual(LF.check(t), [])
+
+
+@unittest.skipUnless((ROOT / "sites" / "es" / "data" / "lenses.json").exists(), "Spain's data is not built")
+class SpainBuilt(unittest.TestCase):
+    """Spain's built data follows the rule: lenses.json well within its budget, every lens file there and small."""
+
+    def test_spains_lens_files(self):
+        web = ROOT / "sites" / "es" / "data"
+        with using("es"):
+            self.assertEqual([m for level, m in LF.check(web) if level == "FAIL"], [])
+            rule = COUNTRIES["es"].lens_files
+        raw = json.loads((web / "lenses.json").read_text())
+        eager = [l["id"] for l in raw["lenses"] if "values" in l]
+        self.assertIn("density", eager)
+        self.assertLess(len(gzip.compress((web / "lenses.json").read_bytes(), 9)), rule.budget["lenses.json"])
+        self.assertGreater(len(raw["lenses"]) - len(eager), 40)  # most lenses load their values on demand
+
+
+if __name__ == "__main__":
+    unittest.main()

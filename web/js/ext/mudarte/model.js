@@ -30,6 +30,9 @@ import { formatDuration } from "../../ui/lenses.js";
 export const WEIGHTS = [0, 1, 2, 3];
 const TOKEN = /^([a-z]+)(-?)([1-3])$/;
 
+/** The lenses whose values the criteria read at each area's cell (null without a file): criterionValues needs them in. */
+export const criterionLenses = (doc) => (doc?.criteria ? [...new Set(doc.criteria.filter((c) => !c.values && !c.field).map((c) => c.lens))] : null);
+
 /** id → the 86 values of each criterion, in mudarte.json's city order (null where an area has none). */
 export function criterionValues(doc, cities, lensById) {
   const byId = new Map(cities.map((c) => [c.id, c]));

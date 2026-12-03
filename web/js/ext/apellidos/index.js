@@ -36,6 +36,7 @@ export function install(app) {
   const ownerOf = Object.fromEntries(states.map((s, o) => [s.fips, o]));
   const cellsOf = states.map(() => []);
   owner.forEach((o, c) => o >= 0 && cellsOf[o]?.push(c));
+  // GARCIA as lenses.json has it; its values may be in a file of their own (app.lensValues), in by the first paint.
   const base = { values: yours.values, heading: yours.heading, national: yours.national, surname: yours.surname,
                  national_decimals: yours.national_decimals };
   const lang = () => country().lang;
@@ -120,9 +121,10 @@ export function install(app) {
   app.on("lens", (l) => { if (ours(l)) render(); });
 
   async function load(my) {
-    const data = doc || await app.loadData(FILE).catch(() => null);
+    const [data, values] = await Promise.all([doc || app.loadData(FILE).catch(() => null), base.values ?? app.lensValues(yours)]);
     if (my !== token) return;
-    if (!data?.provinces || Object.keys(data.provinces).length !== states.length) return message(panel.dock, "apellidos.loadError");
+    base.values = values;
+    if (!values || !data?.provinces || Object.keys(data.provinces).length !== states.length) return message(panel.dock, "apellidos.loadError");
     doc = data;
     build();
     const w = wanted;

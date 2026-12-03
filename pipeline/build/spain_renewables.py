@@ -29,6 +29,7 @@ from pathlib import Path
 from ..core.lang import Num, tr
 from ..core.store import load_interim
 from ..countries import active
+from . import lens_files
 from .lenses import places_file
 from .resources import Placer
 from .spain_national import hexes_mean, national
@@ -58,7 +59,7 @@ WIND_RAMP = ["#0b1a1f", "#123a44", "#1d5f6b", "#2f8791", "#5db3b4", "#a6e0d6"]
 SUN_RAMP = ["#1f1405", "#4a2e08", "#7a4b0c", "#ad6d12", "#dc9a2a", "#ffd36b"]
 POWER_RAMP = ["#0c1a10", "#173a20", "#235d30", "#378446", "#5fae63", "#a9dc96"]
 # The capacity lens's plant lines ({names, labels}, places_from), loaded when the lens first opens, so lenses.json and
-# its English overlay stay within spain_hacienda.LENSES_GZIP_BUDGET.
+# its English overlay stay within their budget (countries/es.py lens_files).
 PLACES = "centrales_renovables"
 
 LENSES = {
@@ -311,7 +312,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     if active().id != "es":
         return []
     web_dir = Path(web_dir)
-    by_id = {l["id"]: l for l in json.loads((web_dir / "lenses.json").read_text())["lenses"]}
+    by_id = lens_files.lenses_by_id(web_dir)
     bad = []
     for lens_id, meta in LENSES.items():
         lens = by_id.get(lens_id)

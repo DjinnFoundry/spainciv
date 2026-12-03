@@ -542,6 +542,7 @@ export default {
   "adv.closeShort": "Cerrar (Esc)",
   "adv.loading": "El {role} reúne las cifras…",
   "adv.loadFailed": "Este consejero no ha podido cargarse ({error}).",
+  "adv.lensFailed": "no han llegado los valores de una de sus lentes",
   "adv.drawFailed": "Algo ha fallado al dibujar este consejero.",
   "adv.yourCouncil": "Tu consejo",
   "adv.councilIntro": "Cada consejero abre un panel sobre una parte de la economía real. Pasa el ratón por cualquier cosa para verla en el mapa, por el mapa para encontrarla en los gráficos, y haz clic para entrar en detalle.",

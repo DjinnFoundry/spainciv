@@ -19,6 +19,9 @@ async function fetchJSON(path) {
   return r.json();
 }
 
+/** data/<path>.json as it is, with no language overlay: the numbers of a lens file (data/lenses/<id>.json). */
+export const loadNumbers = (path) => fetchJSON(`data/${path}.json`);
+
 /** data/<name>.json, with the overlay of the chosen language when it is not the data's own. */
 export async function loadData(name) {
   const c = country();

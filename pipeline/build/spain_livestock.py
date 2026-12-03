@@ -28,6 +28,7 @@ from ..core.lang import Num, Text, join_texts, pct, tr
 from ..core.store import load_interim
 from ..countries import active
 from ..sources.es.provinces import PROVINCES, display_name
+from . import lens_files
 from .lenses import places_file
 from .spain_lens_units import comarca_units
 from .spain_national import national as national_figure
@@ -238,7 +239,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     the comarca's area, adds back up to the census's UGT, and each hex's main species that of its comarca. Nothing to check on another country's map."""
     if active().id != "es":
         return []
-    lenses_by_id = {l["id"]: l for l in json.loads((Path(web_dir) / "lenses.json").read_text())["lenses"]}
+    lenses_by_id = lens_files.lenses_by_id(Path(web_dir))
     world, census = load_interim("_world"), load_interim("ine_censo_agrario")
     areas = comarca_km2(load_interim("siane")["municipalities"], active().world_projection(world), census["comarca_of"])
     bad, notes = problems(lenses_by_id, world, census, areas)

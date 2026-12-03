@@ -8,6 +8,7 @@ import unittest
 from pipeline.build import builders_for
 from pipeline.build import spain_expediciones as X
 from pipeline.build import spain_lens_units as U
+from pipeline.core import store
 from pipeline.core.paths import ROOT
 from pipeline.sources import sources_for
 
@@ -233,7 +234,7 @@ class DealTest(unittest.TestCase):
 
 class RulesTest(unittest.TestCase):
     def test_allowlist_follows_the_direction_rule_and_leaves_out_the_excluded_lenses(self):
-        lenses = {l["id"]: l for l in json.loads((DATA / "lenses.json").read_text(encoding="utf-8"))["lenses"]}
+        lenses = {l["id"]: l for l in read_web("lenses.json")["lenses"]}
         self.assertFalse(set(NEVER) & set(X.LENS_CARDS))
         self.assertFalse([l for l in X.LENS_CARDS if l.startswith("apellido")])
         for lens_id, (ends, level) in X.LENS_CARDS.items():
@@ -257,7 +258,7 @@ class RulesTest(unittest.TestCase):
 
 
 def read_web(name):
-    return json.loads((DATA / name).read_text(encoding="utf-8"))
+    return store.read_web(DATA, name)  # lenses.json with the values of its lens files (DECISIONS A178)
 
 
 def read_interim(name):
