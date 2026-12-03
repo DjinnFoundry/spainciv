@@ -274,12 +274,12 @@ def most_tied(figs: list, keep: list[bool]) -> int:
 def eligible(lens: dict, figs: list, community: list, keep: list[bool]) -> tuple[str | None, dict]:
     """(None, {}) when the lens is compared, else (the rule that leaves it out, the values of its reason)."""
     lid = lens["id"]
+    if lid in DECLARED:  # first: a count drawn as categories (the Imserso spas) has a better reason than its format
+        return "declared", {}
     if "categories" in lens or lens.get("format") == "category":
         return "category", {}
     if lid == CONTROL:
         return "control", {}
-    if lid in DECLARED:
-        return "declared", {}
     if lid not in LENSES:
         return "undeclared", {}
     n = sum(1 for v, k in zip(figs, keep) if k and v is not None)

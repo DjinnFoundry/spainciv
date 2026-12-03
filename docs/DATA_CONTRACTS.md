@@ -292,6 +292,11 @@ categories' colours in the same order, `"scale": "linear"`, `"domain": [0, n - 1
 colours). The legend shows swatches (click one to show only it) and tooltips show the category name. `check` enforces all
 of this.
 
+**Spots** (optional, `"spots": true`; DECISIONS A181): a sparse lens whose few hexes would be lost at the national view
+(Spain's Imserso spas). `web/js/ext/spots` rings every hex whose value is above 0 in the colour the map gives that value:
+a circle at least 5 css px in radius while a hex is under 14 px, the hex's outline from there. A hex the legend's band
+dims gets none.
+
 **Named lenses** (optional keys): `names` (strings) and `labels` (per cell, the indices of the names in it, or null) make
 the tooltip list what a hex holds, up to 8 (Spain's museums, castles, fiestas). A lens whose names are too many for
 lenses.json says `"names_from": "<file>"` instead: the map loads `data/<file>.json` the first time such a lens opens and
@@ -1956,11 +1961,14 @@ every hex), plus `balnearios.en.json`.
 {
   "version": 1, "boe": "BOE-A-2026-23163", "published": "2026-11-04",
   "names": [Text],             // one tooltip line per spa, in the annex's order, all from one template (E471, E472):
-                               // «Lanjarón, en Lanjarón: tratamientos 1-3, reumatológico – digestivo; turno de 10 días
-                               // 420,31 € (Hoteles 3*), 322,45 € (Resto hoteles), 454,28 € (Hotel 4*); de abril a
-                               // octubre, 23,20 € más; con acercamiento gratuito»
+                               // «Lanjarón: tratamientos 1 (reumatológico) - 3 (digestivo); turno de 10 días 420,31 €
+                               // (Hoteles 3*), 322,45 € (Resto hoteles), 454,28 € (Hotel 4*); de abril a octubre,
+                               // 23,20 € más»; a spa with stays only from April: «Panticosa: tratamientos 1
+                               // (reumatológico) - 5 (dermatológico); turno de 10 días 477,48 €, solo de abril a
+                               // octubre; con acercamiento gratuito»
   "labels": [[int] | null],    // per cell: the spas on it, in the annex's order; null where none, and on sea
-  "spas": [{"name",            // the annex's base name, title-cased ('LANJARÓN 2 (Hoteles 3*)' → «Lanjarón»)
+  "spas": [{"name",            // the annex's base name, title-cased ('LANJARÓN 2 (Hoteles 3*)' → «Lanjarón»), its accent
+                               // put back where the capitals drop it (`NAMES`: 'DAVILA' → «Dávila»)
             "locality",        // as the annex writes it
             "municipality",    // SIANE's name of the municipality it is placed in
             "lodgings",        // the annex's lodging labels, as written, for a spa with them
@@ -1978,7 +1986,8 @@ The interim `imserso_termalismo.json` (`pipeline/sources/es/imserso_termalismo.p
 
 ```jsonc
 {"vintage": "BOE-A-2026-23163, 4 November 2026", "_files": ["BOE-A-2026-23163.xml"],
- "boe": "BOE-A-2026-23163", "published": "2026-11-04", "updated": "2026-11-04T07:16:16",
+ "boe": "BOE-A-2026-23163", "year": 2027, "published": "2026-11-04", "updated": "2026-11-04T07:16:16",
+ // year, published, places and imserso_per_place are the source's constants, which process checks against the call
  "places": 199000, "turn_days": 10, "nights": 9, "imserso_per_place": [178.43, 201.63],  // arts. 1.1, 1.3, 2.4
  "treatments": {"1": "Reumatológico", …, "6": "Nervios"},   // the annex's legend
  "rows": [{"community": "ANDALUCÍA", "province": "04", "province_name": "Almería", "locality": "Alhama de Almería",
