@@ -13,6 +13,7 @@ import { esc, int } from "../../format.js";
 import { t } from "../../i18n.js";
 import { setClickHint } from "../../ui/tooltip.js";
 import { fileOf, hasVoice, parts as voiceParts } from "../advisors/core/voice.js";
+import { endSpeaker, growthStyle } from "./caracter.js";
 import * as P from "./partida.js";
 import { partidaCard } from "./partidaCard.js";
 import * as stored from "../../gameStore.js";
@@ -64,6 +65,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
   let voices = []; // the advisors' lines on the last founding
   let el = null, offOverlay = null, offHint = null, mark = null, version = 0, paths = null, pathsAt = -1;
   const lineDocs = new Map(); // advisor key → Promise<consejeros doc | null>
+  let ending = null; // {g, speaker}: who speaks at the end of game g (caracter.js endSpeaker, E517), once worked out
 
   // The saved game; one saved on other data is played again on today's, and the panel says so (as for a link).
   function resume(entry, m) {
@@ -366,15 +368,21 @@ export function partidaTab(app, data, { shareUrl }, day) {
     return P.foundError(g, cell) ? "" : t("game.pt.tip.found");
   }
 
+  // The five advisors' consejeros files this map has, loaded once: [keys, Promise<[doc | null]>].
+  function voiceDocs() {
+    const keys = ADVISORS.filter(hasVoice);
+    return [keys, Promise.all(keys.map((key) => {
+      if (!lineDocs.has(key)) lineDocs.set(key, app.loadData(fileOf(key)).catch(() => null));
+      return lineDocs.get(key);
+    }))];
+  }
+
   // The advisors' lines on a founding: for each of the five, its first line about the new city's place, if any.
   async function advise(g, k) {
     const c = g.cities[k], cells = new Set(c.cells), state = data.stateOf(c.cell);
     voices = [];
-    const keys = ADVISORS.filter(hasVoice);
-    const docs = await Promise.all(keys.map((key) => {
-      if (!lineDocs.has(key)) lineDocs.set(key, app.loadData(fileOf(key)).catch(() => null));
-      return lineDocs.get(key);
-    }));
+    const [keys, loading] = voiceDocs();
+    const docs = await loading;
     if (game() !== g || g.cities[k] !== c) return;
     const sources = new Map((app.data.sources || []).map((s) => [s.id, s]));
     voices = keys.flatMap((key, i) => {
@@ -481,7 +489,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
   function voicesHtml() {
     if (!voices.length) return "";
     return `<section class="pt-voices" aria-label="${esc(t("game.pt.voices"))}"><h4>${esc(t("game.pt.voices.title", { name: voices[0].city }))}</h4>
-      ${voices.map((v) => `<div class="pt-voice"><p><b>${esc(v.name)}</b> <span class="muted">${esc(t(`adv.${v.key}.name`))}</span></p>
+      ${voices.map((v) => `<div class="pt-voice"><p><b>${esc(v.name)}</b> <span class="muted">${esc([t(`adv.${v.key}.name`), v.trait?.word].filter(Boolean).join(" · "))}</span></p>
         <p>${esc(v.text)}</p>${v.fact ? `<details><summary>${esc(t("adv.voice.more"))}</summary><p class="muted">${esc(v.fact)}</p><p class="muted">${esc(v.data)}</p></details>` : ""}</div>`).join("")}</section>`;
   }
 
@@ -498,6 +506,24 @@ export function partidaTab(app, data, { shareUrl }, day) {
       ${s.cities.length > 1 ? row(t("game.pt.total"), s.parts, s.total) : ""}</tbody></table>`;
   }
 
+  // One character speaks at the end when more than half of the growth was of one kind (E517). Their files load once;
+  // the panel is drawn again when they arrive.
+  function endSayHtml(g) {
+    const style = growthStyle(g);
+    if (!style) return "";
+    if (ending?.g !== g) {
+      ending = { g, speaker: null };
+      voiceDocs()[1].then((docs) => {
+        if (ending?.g !== g) return;
+        ending.speaker = endSpeaker(style, docs, g.mode === "daily" ? g.day : P.encode(g));
+        if (ending.speaker) render();
+      });
+      return "";
+    }
+    const sp = ending.speaker;
+    return sp ? `<p class="pt-say">${esc(t("game.said", { name: sp.character.name, text: t(`game.pt.say.${style}`) }))}</p>` : "";
+  }
+
   function endHtml(g) {
     const s = P.score(g), v = P.heritageVictory(data, P.territory(g)), wonders = P.wondersIn(data, P.territory(g));
     const st = { ...P.NO_STATS, ...loadSaved().stats };
@@ -507,6 +533,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
       <p class="pt-total"><b>${int(s.total)}</b> ${esc(t("game.pt.points"))}</p>
       ${v.won ? `<p class="pt-victory">${esc(t("game.pt.victory"))} · ${esc(v.classes.map((c) => t(`game.pt.class.${c}`)).join(" · "))}</p>` : ""}
       <p>${esc(P.verdict(g, !!shared))}</p>
+      ${endSayHtml(g)}
       ${scoreHtml(g, s)}
       ${wonders.length ? `<p class="muted">${esc(t(shared ? "game.pt.shared.wondersHeld" : "game.pt.wondersHeld"))}: ${esc(wonders.map((wd) => wd.name).join(" · "))}</p>` : ""}
       ${rv ? `<p class="pt-rival">${esc(t("game.pt.rival", { mine: int(s.total), theirs: int(rv.score.total) }))}</p>` : ""}

@@ -431,6 +431,45 @@ class AdvisorTest(unittest.TestCase):
 
 
 @unittest.skipUnless(G.NODE, "node is not installed")
+class EndVoiceTest(unittest.TestCase):
+    """One character speaks at the end when more than half of the growth was of one kind (caracter.js, E517)."""
+
+    def test_the_scripted_game_grew_on_heritage_and_becquer_says_so(self):
+        got = run("""
+            const C = await import('./web/js/ext/game/caracter.js');
+            const g = scripted(), docs = ['land', 'economy', 'knowledge', 'culture', 'people'].map((k) => load('consejeros_' + k));
+            const f = P.newGame(d, 'free');
+            P.found(f, inAragon('Teruel'));
+            while (!f.over) P.endTurn(f);
+            const heritage = g.log.filter((e) => ['castles', 'museums', 'fiestas', 'heritage'].includes(e.why.kind)).length;
+            out({ style: C.growthStyle(g), heritage, n: g.log.length, who: C.endSpeaker(C.growthStyle(g), docs, g.day)?.character.id,
+                  code: P.encode(f), free: C.growthStyle(f) });
+        """)
+        self.assertGreater(2 * got["heritage"], got["n"])
+        self.assertEqual(got["style"], "nostalgico")
+        self.assertEqual(got["who"], "becquer")  # the only nostalgic character of the five scoring ministries
+        self.assertEqual(got["free"], "nostalgico")
+        for lang in ("es", "en"):
+            html = G.run(G.GameDockTest.SETUP + """
+                setCountry({ country: { ...world.country, lang: LANG, locale: 'es-ES', game: true, site_url: 'x',
+                  data: ['personajes', 'wonders', 'resources', 'infrastructure', 'partida', 'habitantes',
+                         ...['land', 'economy', 'knowledge', 'culture', 'people'].map((k) => 'consejeros_' + k)] } }, null);
+                const { t } = await import('./web/js/i18n.js');
+                const { esc } = await import('./web/js/format.js');
+                const h = harness();
+                Object.assign(h.app.data, { nation: load('nation'), resources: load('resources'), sources: load('sources') });
+                h.hashes.partida.set(CODE); // a shared free game, shown as it ended
+                h.hashes.juego.set('partida');
+                const said = esc(t('game.said', { name: load('consejeros_culture').characters.find((c) => c.id === 'becquer').name,
+                                                  text: t('game.pt.say.nostalgico') }));
+                let html = '';
+                for (let k = 0; k < 200 && !(html = String(h.dock.querySelector('#gm-panel').innerHTML)).includes('pt-say'); k++) await tick();
+                out({ said: html.includes(said), before: html.indexOf('pt-say') < html.indexOf('pt-score') });
+            """.replace("CODE", repr(got["code"])), lang)
+            self.assertEqual(html, {"said": True, "before": True}, lang)
+
+
+@unittest.skipUnless(G.NODE, "node is not installed")
 class CopyTest(unittest.TestCase):
     def test_every_sentence_carries_one_rounded_figure(self):
         for lang in ("es", "en"):
