@@ -311,12 +311,15 @@ export function hintCommunities(g, req, states) {
   return top ? [...by.values()].filter((c) => c.n === top).map(({ code, name, n }) => ({ code, name, n })) : [];
 }
 
-/** The advisor's hint, without a figure: «Pista del Cartógrafo: busca en Aragón; es la comunidad con más hexágonos que
- *  lo cumplen.» Every community in a tie is named. */
+/** The advisor's hint, without a figure: «Pista del Cartógrafo: busca en el País Vasco; es la comunidad con más
+ *  hexágonos que lo cumplen.» Every community in a tie is named, joined with «o». The names are the ones a sentence
+ *  uses, with their article and in English in English (`expedicion.community.<INE code>`, the expeditions' table), not
+ *  states.json's labels. */
 export function hintText(g, req, states) {
   const top = hintCommunities(g, req, states);
   if (!top.length) return "";
-  const where = new Intl.ListFormat(lang(), { type: "disjunction" }).format(top.map((c) => c.name));
+  const names = top.map((c) => t(`expedicion.community.${c.code}`));
+  const where = new Intl.ListFormat(lang(), { type: "disjunction" }).format(names);
   return t(top.length > 1 ? "game.req.hintTie" : "game.req.hint", { role: t(`adv.${asker(g, req)}.role`), where });
 }
 

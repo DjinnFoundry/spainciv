@@ -972,7 +972,7 @@ export default {
   // the advisors' voices (core/voice.js): only on a map with data/consejeros_<key>.json
   "adv.voice.label": "The ministry's voices",
   "adv.voice.another": "Another voice",
-  "adv.voice.favor": "You hear this one thanks to your favor with the {role}",
+  "adv.voice.favor": "You hear this one thanks to your favour with the {role}",
   "adv.voice.data": "A spainciv line with data from {vintage}",
   "adv.voice.quoteOf": "Quote from {work}",
   "adv.voice.ownTranslation": "our translation",

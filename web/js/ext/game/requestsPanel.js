@@ -7,14 +7,14 @@
 // stands. The model is requests.js; ext/game/index.js imports this module the first time the tab opens.
 import { country } from "../../app/country.js";
 import { copyText } from "../../app/share.js";
+import * as F from "../../favor.js";
 import { esc, int } from "../../format.js";
+import { canStore } from "../../gameStore.js";
 import { t } from "../../i18n.js";
 import { lensSourceLine } from "../../ui/lenses.js";
 import { addCellTipLines, showCellTooltip } from "../../ui/tooltip.js";
-import * as F from "./favor.js";
 import { dayNumber } from "./puzzle.js";
 import * as R from "./requests.js";
-import { canStore } from "./store.js";
 
 /**
  * The tab's controller for day `day`, from the requests' data (loadRequests; null: no request). opts: {isLand(cell),
@@ -107,20 +107,21 @@ export function requestTab(app, g, { isLand, placeOf, saved, store, shareUrl, st
   }
 
   // The closing fold: one line per advisor who asks (requests met, level, how many of the draw they ask for), then
-  // what each level gives, said once, and the rules.
+  // what each level gives, said once, and the rules. A level that today's win gave counts from tomorrow, and says so.
   function favorFold(open) {
     asks ||= R.askerShare(g);
-    const f = favor();
+    const f = favor(), total = int(g.pool.length);
     const rows = R.ADVISORS.map((a) => {
-      const n = F.count(f, a, day + 1);
-      return `<li><b>${esc(role(a))} (${esc(t(`adv.${a}.name`))})</b> · ${esc(t("game.favor.row", { n }))} · ${esc(t(`game.favor.level.${F.levelOf(f, a, day + 1)}`))} · ${esc(t("game.favor.asks", { n: int(asks[a]) }))}</li>`;
+      const n = F.count(f, a, day + 1), now = F.levelOf(f, a, day), then = F.levelOf(f, a, day + 1);
+      const lvl = t(`game.favor.level.${then}`);
+      return `<li><b>${esc(role(a))} (${esc(t(`adv.${a}.name`))})</b>${esc(t("game.favor.row", { n }))} · ${esc(then > now ? t("game.favor.fromTomorrow", { level: lvl }) : lvl)} · ${esc(t("game.favor.asks", { n: int(asks[a]), total }))}</li>`;
     }).join("");
     return `<details class="gm-favor"${open ? " open" : ""}><summary>${esc(t("game.favor.title"))}</summary>
       ${storageOk ? "" : `<p class="muted">${esc(t("game.favor.noStorage"))}</p>`}
       <ul class="gm-favor-rows">${rows}</ul>
       <p class="muted">${esc(t("game.favor.gifts"))}</p>
       <p class="muted">${esc(t("game.favor.rules"))}</p>
-      <p class="muted">${esc(t("game.favor.uneven", { total: int(g.pool.length) }))}</p>
+      <p class="muted">${esc(t("game.favor.uneven"))}</p>
       <p class="muted">${esc(t("game.favor.never"))}</p></details>`;
   }
 

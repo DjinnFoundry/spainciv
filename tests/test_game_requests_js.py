@@ -4,6 +4,7 @@ checks, the share text, the stats and the tab in the game dock. Run with node on
 
 import unittest
 
+from pipeline.build.game_copy import web_problems
 from tests import test_game_js as G
 
 # Spain's data as the game reads it (test_game_js.PRELUDE) and the requests with and without clima.json.
@@ -344,6 +345,7 @@ class FavorWordsTest(unittest.TestCase):
 
     def test_the_hint_names_every_community_with_the_most_answers(self):
         got = run("""
+            const { t } = await import('./web/js/i18n.js');
             const states = load('states');
             const bad = [];
             let ties = 0;
@@ -354,7 +356,7 @@ class FavorWordsTest(unittest.TestCase):
               const got = R.hintCommunities(rg, req, states);
               if (got.map((c) => c.code).sort().join() !== want.join() || got.some((c) => c.n !== top)) bad.push(req.id);
               const text = R.hintText(rg, req, states);
-              if (!got.every((c) => text.includes(c.name)) || /\d/.test(text)) bad.push(req.id);
+              if (!got.every((c) => text.includes(t(`expedicion.community.${c.code}`))) || /\d/.test(text)) bad.push(req.id);
               if (got.length > 1) { ties++; if (!text.includes('son las comunidades')) bad.push(req.id); }
             }
             const share = R.askerShare(rg);
@@ -364,6 +366,19 @@ class FavorWordsTest(unittest.TestCase):
         self.assertGreater(got["ties"], 0)  # ties happen, and the hint names every community in them
         self.assertEqual(got["sum"], got["n"])
         self.assertTrue(all(v > 0 for v in got["share"].values()), got["share"])
+
+    def test_every_hint_reads_as_game_copy(self):
+        # The names inside the sentence carry their article in Spanish («en el País Vasco», never «en País Vasco») and
+        # are English in English; every hint of the pool passes the game-text rules (DECISIONS E368, A128).
+        hints = "out([...new Set(rg.pool.map((req) => R.hintText(rg, req, load('states'))))]);"
+        for lang, bare in (("es", r"\ben (País|Región|Principado|Comunidad|Comunitat|Illes)\b"),
+                           ("en", r"Región|País|Comunidad|Comunitat|Principado|Cataluña|Andalucía|Castilla y")):
+            got = run(hints, lang)
+            self.assertGreater(len(got), 20, lang)
+            for text in got:
+                self.assertEqual(web_problems(text, lang), [], text)
+                self.assertNotRegex(text, bare)
+        self.assertTrue(any("en el País Vasco" in h for h in run(hints)))
 
     def test_the_share_text_marks_a_hint(self):
         got = run("""out([R.shareText({ day: 3, marks: [[true, true]], won: true, url: 'u', hint: true }),
@@ -434,6 +449,8 @@ class RequestTabTest(unittest.TestCase):
             const fold = panel(h).includes('gm-favor') && !/<details class="gm-favor" open/.test(panel(h));
             h.click(answer);
             const won = saved().favor, line = panel(h).match(/<p class="gm-favor-line">([^<]*)/)?.[1];
+            const { t } = await import("./web/js/i18n.js");
+            const row = panel(h).split('<li>').find((r) => r.includes(`<b>${esc(t(`adv.${adv}.role`))} (`));
             // Another tab saves meanwhile; a second rendering, a second opening, adds nothing.
             mem.set(KEY, JSON.stringify({ ...saved(), favor: { ...saved().favor, commerce: [1] } }));
             h.key('ArrowLeft');
@@ -451,13 +468,14 @@ class RequestTabTest(unittest.TestCase):
             for (const c of wrong) h2.click(c);
             const lost = saved().favor ?? null, lostLine = panel(h2).includes('gm-favor-line');
             h2.close();
-            out({ adv, fold, won, line, again, lost, lostLine, today });
+            out({ adv, fold, won, line, row, again, lost, lostLine, today });
         """)
         self.assertTrue(got["fold"])
         self.assertEqual(got["won"], {got["adv"]: [got["today"]]})  # unknown advisors are dropped
         self.assertTrue(got["line"].startswith("Sube tu favor con el "), got["line"])
         self.assertIn("Desde mañana: un saludo nuevo y una voz más en su panel.", got["line"])
         self.assertIn("Con 2 más: una pista en sus encargos.", got["line"])
+        self.assertIn("1 encargo cumplido · te conoce desde mañana · pide ", got["row"])  # today's level is still 0
         self.assertEqual(got["again"], {got["adv"]: [got["today"]], "commerce": [1]})
         self.assertIsNone(got["lost"])
         self.assertFalse(got["lostLine"])
@@ -546,7 +564,8 @@ class RequestTabTest(unittest.TestCase):
         self.assertEqual(html.count("una pista en sus encargos"), 1)
         self.assertNotIn("Con uno más", html)
         self.assertEqual(html.count("· pide "), 9)
-        self.assertEqual(html.count(f"de los {got['n']:,}".replace(",", ".")), 1)
+        self.assertEqual(html.count(f"de {got['n']:,} encargos".replace(",", ".")), 9)  # each row says what its count is of
+        self.assertNotIn("desde mañana", html)  # nothing won today
 
     def test_a_link_opens_the_request_tab_and_today_is_still_the_default(self):
         got = run(self.SETUP + """

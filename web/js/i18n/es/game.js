@@ -237,7 +237,7 @@ export default {
   "game.req.unavailable": "El encargo de hoy no está disponible: faltan datos del mapa.",
   "game.req.share.head": "Encargo {n} · {tries}/{max}",
   "game.req.share.hint": "{head} · con pista",
-  // The advisors' favor (ext/game/favor.js, DECISIONS E401-E402): with one request met the advisor opens with another
+  // The advisors' favor (web/js/favor.js, DECISIONS E401-E402): with one request met the advisor opens with another
   // sentence (lead1), with three with another and gives a hint (lead2, hint). No figures in any of them.
   "game.req.lead1.energy": "El {role} ({area}) vuelve a contar contigo para su próxima central",
   "game.req.lead1.people": "El {role} ({area}) ya te conoce y quiere presentarte a más vecinos",
@@ -271,10 +271,11 @@ export default {
   "game.favor.from": "Desde mañana: {gift}.",
   "game.favor.up": "Sube tu favor con el {role}: {level}.",
   "game.favor.won": { one: "Favor con el {role}: {n} encargo cumplido.", other: "Favor con el {role}: {n} encargos cumplidos." },
-  "game.favor.asks": "pide {n}",
+  "game.favor.asks": "pide {n} de {total} encargos",
+  "game.favor.fromTomorrow": "{level} desde mañana",
   "game.favor.gifts": "Con el primer encargo cumplido te conoce: abre sus encargos con otra frase y su panel tiene una voz más. Con el tercero confía en ti y te da una pista en sus encargos.",
   "game.favor.rules": "Cada encargo cumplido suma favor con el consejero que lo pidió, una vez al día, y el favor no baja nunca. Son reglas del juego, no datos. El nivel de hoy cuenta los encargos de días anteriores, así que cumplir el de hoy cambia el de mañana, en el encargo y en el panel.",
   "game.favor.never": "Economía y Hacienda no piden encargos: ninguna condición del catálogo es suya.",
-  "game.favor.uneven": "Unos consejeros piden más que otros porque tienen más condiciones en el catálogo; cada fila dice cuántos de los {total} encargos del sorteo pide cada uno.",
+  "game.favor.uneven": "Unos consejeros piden más encargos que otros porque tienen más condiciones en el catálogo.",
   "game.favor.noStorage": "Este navegador no guarda el favor: los encargos se juegan sin él.",
 };
