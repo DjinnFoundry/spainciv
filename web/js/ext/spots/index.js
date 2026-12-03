@@ -6,7 +6,7 @@
 // A circle never reaches past half the way to the nearest other marked hex, so neighbours do not tangle (a phone's
 // national view of Galicia, where a hex is 1.5 px and the circles were 10 px across); one that would be smaller than
 // RING_MIN_PX is a dot filled with its colour, at least DOT_MIN_PX, since two hexes side by side cannot be told apart
-// there anyway (spotRadii, A186).
+// there anyway (spotRadii, A188).
 // A world overlay (render/overlays.js), drawn each frame on top of the cached map, so the static map and its
 // region painting (A18, A26) stay as they are. A map without such a lens (the United States) registers nothing.
 import { hexPath } from "../../render/map.js";
