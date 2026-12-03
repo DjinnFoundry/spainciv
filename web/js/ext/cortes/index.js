@@ -30,8 +30,8 @@ const AFTER = "renewables_mw";
 const SOURCE = "miteco_calidad_zonal";
 const FLY_SCALE = 1.2; // css px per km at most when a province flies into view
 const SCALE_MIN = 540; // the lens's top (cortes.json scale_max_min; until the file loads)
-// Sequential, one warm hue from a dark brown to a bright amber: more minutes without power is brighter (E584).
-export const RAMP = ["#2b2520", "#47362a", "#6a4a2f", "#91602f", "#b9782a", "#de921f", "#ffb01a"];
+// Sequential, from a muted slate to a bright amber: more minutes without power is brighter (E584).
+export const RAMP = ["#4f4a5e", "#6b5a5a", "#8a6a50", "#a97b44", "#c88d36", "#e3a028", "#ffb81a"];
 
 export function install(app) {
   if (!country().data?.includes(FILE)) return;
