@@ -266,6 +266,21 @@ class BuiltTest(unittest.TestCase):
             self.assertRegex(line, LINE_ES)
             self.assertRegex(en["names"][str(k)], LINE_EN)
 
+    def test_cofrentes_is_one_spa_like_the_others(self):
+        """The author's family runs the Balneario de Cofrentes (DECISIONS A184): its spas carry the fields every spa
+        carries, and neither the lens nor the file has a field or a text of its own for them."""
+        from pipeline.build import lens_files
+
+        doc = json.loads((DATA / "balnearios.json").read_text(encoding="utf-8"))
+        keys = {frozenset(s) for s in doc["spas"]}
+        self.assertEqual(len(keys), 1)
+        self.assertTrue(any(s["municipality"] == "Cofrentes" for s in doc["spas"]))
+        lens = next(l for l in lens_files.load(DATA)["lenses"] if l["id"] == "balnearios")
+        self.assertNotIn("author_note", lens)
+        meta = {k: v for k, v in lens.items() if k not in ("values",)}
+        self.assertNotIn("cofrentes", json.dumps(meta, ensure_ascii=False).lower())
+        self.assertNotIn("cofrentes", " ".join(doc).lower())
+
 
 if __name__ == "__main__":
     unittest.main()

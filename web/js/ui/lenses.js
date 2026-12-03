@@ -381,7 +381,9 @@ export function initLensDock(opts) {
     return [k === 0 ? -Infinity : k / (n - 1) - h, k === n - 1 ? Infinity : k / (n - 1) + h];
   };
   const catCounts = (l) => cached(`cat:${l.id}`, l, () => categoryCounts(l, w.raw.owner));
-  const noteHtml = (l) => (l.note ? `<div class="lg-note">${esc(l.note)}</div>` : "");
+  // A lens's `author_note`: a line from the map's author, shown only in the full legend (DECISIONS A184).
+  const authorNoteHtml = (l) => (l.author_note ? `<div class="lg-note lg-author">${esc(l.author_note)}</div>` : "");
+  const noteHtml = (l) => (l.note ? `<div class="lg-note">${esc(l.note)}</div>` : "") + authorNoteHtml(l);
   // A lens with `fly_to` (indices into its names) lists those names under its swatches; a click brings the hexes
   // labelled with one into view (a zone hidden under a city banner, the longevity zones of Madrid and Barcelona).
   const flyHtml = (l) => (l.fly_to?.length && l.names && l.labels ? `<div class="lg-fly"><span>${t("core.lens.flyTo")}</span>

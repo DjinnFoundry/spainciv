@@ -553,6 +553,8 @@ class EnglishDataTest(unittest.TestCase):
            for f in ("ganaderia_comarcas.json", "ganado_principal_comarcas.json")},
         # the groundwater lens's lines open with the body's name as MITECO writes it ("Mancha Occidental I")
         ("acuiferos.json", ".names[]"): [re.compile(r"^.+(?= \([^()]+\): quantitative )")],
+        # the longevity zones' line from the author (DECISIONS A184) names the spa as it calls itself
+        ("lenses.json", ".lenses[].author_note"): [re.compile(r"Balneario de Cofrentes")],
         # the advisors' voices: the villages, the street and the people a tagline, a fit, a work or a line names
         **{(f, k): [CONSEJEROS_NAMES] for f in CONSEJEROS
            for k in (".characters[].tagline", ".characters[].fit", ".characters[].quote.work", ".lines[].text")},

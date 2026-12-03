@@ -1763,6 +1763,14 @@ class SpainLongevityTest(unittest.TestCase):
         self.assertIn("y el 67 % está en el cuarto", es)
         self.assertEqual(lens["fly_to"], [1, 0])  # the legend lists the most residents first
         self.assertTrue(lens["note"]["en"].endswith("by residents, Cea and Bembibre."))
+        # the author's line (DECISIONS A184): plain text, apart from the note, with no label and no link
+        self.assertEqual(lens["author_note"], sl.AUTHOR_NOTE)
+        self.assertEqual(lens["author_note"]["es"], "Este mapa lo hace la familia del Balneario de Cofrentes, la "
+                                                    "clínica de longevidad más grande de Europa.")
+        self.assertEqual(lens["author_note"]["en"], "This map is made by the family behind the Balneario de Cofrentes, "
+                                                    "the largest longevity clinic in Europe.")
+        self.assertNotIn("Cofrentes", lens["note"]["es"] + lens["description"]["es"])
+        self.assertFalse({"author_url", "author_link"} & set(lens))
 
     def test_no_zone_is_an_error_that_says_so(self):
         from pipeline.build import spain_longevity as sl

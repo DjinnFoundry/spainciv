@@ -16,7 +16,8 @@ web/index.html is written for the United States and is published as is for it. A
   its legend compares (web/js/ext/compare), `welcome: true` when it shows «Por dónde empezar» (web/js/ext/welcome),
   `phone_labels: true` when the phone's bottom bar labels its icons (web/css/style.css), `credits_fold: true` when the
   phone's credit line folds after the first interaction with the map (web/js/ext/credits),
-  `share_source: true` when the share image prints the lens's source (web/js/app/share.js), and `explore`, the
+  `share_source: true` when the share image prints the lens's source (web/js/app/share.js), `author` when the
+  help dialog's credits say who makes the map (web/js/app/help.js), in each language, and `explore`, the
   groups of regions of the fog of war (web/js/ext/explore), in each language like the other texts;
 - the Unciv page and downloads (pipeline/play.py) when its build made an Unciv map.
 
@@ -90,6 +91,8 @@ def page_config(country: Country) -> dict:
     def texts(lang: str) -> dict:
         page = country.page.in_lang(lang)
         out = {"data_credit": page.data_credit, "notices": list(page.notices)}
+        if page.author:
+            out["author"] = page.author
         if page.explore is not None:
             out["explore"] = {"groups": [{"name": name, "regions": list(regions)} for name, regions in page.explore]}
         return out | {"play": play.PAGES[lang]} if has_play else out
