@@ -11,6 +11,8 @@
 // and the highlights (overlay z < 0), lets a lens show through, and covers the minimap too.
 // The set is kept in localStorage when the browser allows it, merged with what other tabs saved; without storage the
 // fog still works, it just forgets.
+// For the expeditions' chronicler (ext/expedicion/cronista.js): `app.explore` = {on(), fog()} (fog: owners() per
+// province while the toggle is on, null while it is off) and an "explore" event {on} when the toggle changes.
 import { country } from "../../app/country.js";
 import { copyText } from "../../app/share.js";
 import { t } from "../../i18n.js";
@@ -65,6 +67,7 @@ export function install(app) {
     offHover = app.on("hover", onHover);
     app.minimap?.setCover(cover);
     showPanel();
+    app.emit("explore", { on });
   }
   function stop() {
     if (!on) return;
@@ -78,7 +81,9 @@ export function install(app) {
     app.minimap?.setCover(null);
     panel?.remove();
     panel = null;
+    app.emit("explore", { on });
   }
+  app.explore = { on: () => on, fog: () => (on ? model.owners() : null) };
 
   // --- what explores ------------------------------------------------------------------------------------------------
   function onHover({ cell }) {

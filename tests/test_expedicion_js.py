@@ -199,6 +199,143 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(got["whs"]["ficha"][1], "Wikidata lists 19 items of this site in Spain.")
 
 
+# The chronicler (cronista.js) on the real deck: `fog(f)` is the fog per province with every land hex of province p
+# explored when f(p) is true, `prov(e)` a card's province.
+CRONISTA = MODEL + """
+const C = await import('./web/js/ext/expedicion/cronista.js');
+const totals = world.states.map((_, p) => world.owner.filter((o) => o === p).length);
+const fog = (f = () => false) => totals.map((total, p) => ({ explored: f(p) === true ? total : f(p) || 0, total }));
+const prov = (e) => world.owner[e.card.cell];
+const firsts = C.firstPositions(deck);
+const base = { owner: world.owner, fog: fog() };
+const brief = (g) => ({ n: g.n, kind: g.kind, key: g.key, prov: g.why.prov, why: g.why, round: g.round, lens: g.card.lens ?? null });
+"""
+
+
+@unittest.skipUnless(NODE and BUILT, "node is not installed or expediciones.json is not built")
+class CronistaTest(unittest.TestCase):
+    def test_untouched_fog_starts_with_expedition_one(self):
+        got = run(CRONISTA + """
+            const g = C.pick(deck, base);
+            out({ ...brief(g), key1: C.cardKey(M.cardFor(deck, 1).kind, M.cardFor(deck, 1).card), distinct: firsts.size,
+                  line: C.whyKey(g.why) });
+        """)
+        self.assertEqual(got["n"], 1)
+        self.assertEqual(got["key"], got["key1"])
+        self.assertTrue(got["why"]["untouched"] and got["why"]["max"] and got["why"]["newLens"])
+        self.assertEqual(got["line"], "expedicion.cronista.new")
+        self.assertEqual(got["distinct"], 579)
+
+    def test_the_foggiest_province_with_a_card_of_the_slot_wins(self):
+        got = run(CRONISTA + """
+            // Every province explored but the one of the 30th lens card, half of the one of the 40th
+            const lensAt = (i) => [...firsts.values()].filter((e) => e.kind === 'lens')[i];
+            const a = prov(lensAt(30)), b = prov(lensAt(40));
+            const half = fog((p) => (p === a ? 0 : p === b ? Math.floor(totals[p] / 2) : true));
+            const one = C.pick(deck, { ...base, fog: half });
+            const two = C.pick(deck, { ...base, fog: half, prev: a });
+            const none = C.pick(deck, { ...base, fog: fog(() => true) });
+            out({ a, b, one: brief(one), two: brief(two), none: brief(none), keys: [one, two, none].map((g) => C.whyKey(g.why)) });
+        """)
+        self.assertEqual((got["one"]["prov"], got["one"]["kind"]), (got["a"], "lens"))
+        self.assertTrue(got["one"]["why"]["untouched"])
+        self.assertEqual(got["two"]["prov"], got["b"])  # the previous card's province is skipped
+        self.assertFalse(got["two"]["why"]["max"])
+        self.assertEqual(got["none"]["n"], 1)  # no fog anywhere: firstN decides
+        self.assertEqual(got["keys"], ["expedicion.cronista.new", "expedicion.cronista.other", "expedicion.cronista.plain"])
+
+    def test_an_unseen_lens_goes_first_then_firstN(self):
+        got = run(CRONISTA + """
+            const lens1 = M.cardFor(deck, 1).card.lens;
+            const seen = C.pick(deck, { ...base, lenses: [lens1] });
+            const all = [...new Set(deck.piles.lens.map((c) => c.lens))];
+            const every = C.pick(deck, { ...base, lenses: all });
+            out({ lens1, seen: brief(seen), every: brief(every) });
+        """)
+        self.assertNotEqual(got["seen"]["lens"], got["lens1"])
+        self.assertTrue(got["seen"]["why"]["newLens"])
+        self.assertEqual(got["every"]["n"], 1)  # every lens seen: firstN decides
+        self.assertFalse(got["every"]["why"]["newLens"])
+
+    def test_no_card_twice_no_province_twice_running_and_the_fixed_counter_counts(self):
+        got = run(CRONISTA + """
+            const fixed = C.pick(deck, { ...base, sent: 5 });
+            const fixedKeys = [1, 2, 3, 4, 5].map((n) => C.cardKey(M.cardFor(deck, n).kind, M.cardFor(deck, n).card));
+            let dealt = [], prev = -1, k = 0, runs = 0, dup = 0;
+            const lenses = [];
+            for (let i = 0; i < 579; i++) {
+              const g = C.pick(deck, { ...base, dealt, prev, k: k++, lenses });
+              if (g.round) break;
+              if (dealt.includes(g.key)) dup++;
+              if (prov(g) === prev) runs++;
+              dealt.push(g.key); prev = prov(g);
+            }
+            const wrapped = C.pick(deck, { ...base, dealt, prev, k });
+            const lapped = C.pick(deck, { ...base, sent: deck.order.length });
+            out({ fixed: fixed.key, fixedKeys, n: dealt.length, dup, runs, wrapped: wrapped.round, lapped: lapped.n });
+        """)
+        self.assertNotIn(got["fixed"], got["fixedKeys"])
+        self.assertEqual((got["n"], got["dup"]), (579, 0))
+        self.assertLessEqual(got["runs"], 3)  # only at the very end, when one province is all that is left
+        self.assertTrue(got["wrapped"])  # everything dealt: the deal starts again
+        self.assertEqual(got["lapped"], 1)  # a full lap of the fixed order: a new lap
+
+    def test_slots_follow_the_pattern_and_an_empty_kind_falls_back(self):
+        got = run(CRONISTA + """
+            const kinds = deck.pattern.map((_, k) => C.pick(deck, { ...base, k }).kind);
+            const novedades = [...firsts.values()].filter((e) => e.kind === 'novedad').map((e) => e.key);
+            const slot = deck.pattern.indexOf('novedad');
+            const fallback = C.pick(deck, { ...base, k: slot, dealt: novedades });
+            out({ kinds, pattern: deck.pattern, fallback: fallback.kind, round: fallback.round });
+        """)
+        self.assertEqual(got["kinds"], got["pattern"])
+        self.assertNotEqual(got["fallback"], "novedad")
+        self.assertFalse(got["round"])
+
+    def test_spoiling_cards_are_skipped_and_it_is_deterministic(self):
+        got = run(CRONISTA + """
+            const first = C.pick(deck, base);
+            const spoiled = C.pick(deck, { ...base, spoils: (e) => e.n === first.n });
+            const everything = C.pick(deck, { ...base, spoils: () => true });
+            const again = [1, 2, 3].map(() => C.pick(deck, { ...base, k: 3, prev: 7 }).key);
+            out({ first: first.n, spoiled: spoiled.n, everything: everything.n, again,
+                  random: readFileSync('web/js/ext/expedicion/cronista.js', 'utf8').includes('Math.random') });
+        """)
+        self.assertNotEqual(got["spoiled"], got["first"])
+        self.assertEqual(got["everything"], got["first"])  # all spoil: the best one anyway, as nextTurn
+        self.assertEqual(len(set(got["again"])), 1)
+        self.assertFalse(got["random"])
+
+    def test_the_log_merges_tabs_and_survives_blocked_storage_and_garbage(self):
+        got = run(CRONISTA + """
+            const s = store();
+            const a = C.writeLog(s, 'k', { v: 1, r: 0, k: 3, dealt: ['lens:a', 'wonder:b'], lenses: ['bars'] });
+            const b = C.writeLog(s, 'k', { v: 1, r: 0, k: 1, dealt: ['lens:c'], lenses: ['income'] });
+            const newer = C.writeLog(s, 'k', { v: 1, r: 1, k: 0, dealt: ['lens:z'], lenses: [] });
+            const full = { getItem: () => null, setItem() { throw new Error('QuotaExceededError'); } };
+            const junk = ['{', 'null', '{"v":2,"r":0,"k":1,"dealt":[],"lenses":[]}', '{"v":1,"r":0,"k":-1,"dealt":[],"lenses":[]}',
+                          '{"v":1,"r":0,"k":1,"dealt":[3],"lenses":[]}'].map((x) => C.readLog({ getItem: () => x }, 'k'));
+            out({ b, newer, stored: C.readLog(s, 'k'), blocked: [C.readLog(blocked, 'k'), C.writeLog(blocked, 'k', a), C.writeLog(full, 'k', a)],
+                  junk });
+        """)
+        empty = {"v": 1, "r": 0, "k": 0, "dealt": [], "lenses": []}
+        self.assertEqual(got["b"], {"v": 1, "r": 0, "k": 3, "dealt": ["lens:c", "lens:a", "wonder:b"], "lenses": ["income", "bars"]})
+        self.assertEqual(got["newer"], {"v": 1, "r": 1, "k": 3, "dealt": ["lens:z"], "lenses": ["income", "bars"]})
+        self.assertEqual(got["stored"], got["newer"])
+        self.assertEqual(got["blocked"][0], empty)
+        self.assertEqual(got["blocked"][1]["dealt"], ["lens:a", "wonder:b"])  # kept in memory
+        self.assertEqual(got["blocked"][2]["k"], 3)
+        self.assertEqual(got["junk"], [empty] * 5)
+
+    def test_why_key(self):
+        got = run(CRONISTA + """
+            out([{ untouched: true, fog: 1, max: true }, { fog: 0.5, max: true }, { fog: 0.5, max: false },
+                 { fog: 0, max: true }].map(C.whyKey));
+        """)
+        self.assertEqual(got, ["expedicion.cronista.new", "expedicion.cronista.most", "expedicion.cronista.other",
+                               "expedicion.cronista.plain"])
+
+
 # index.js on a stand-in app: the real emitter and hash state of app/api.js, a top bar and a lens dock of plain objects,
 # a card that records its HTML, and app.fitBounds, setLens and setHighlight recorded.
 APP = DATA + BROWSER + """
@@ -375,6 +512,73 @@ class ExtensionTest(unittest.TestCase):
         """, BLOCKED=True)
         self.assertIn("Expedición 2", got["html"])
         self.assertIn("Expedición 3", got["label"])
+
+
+    def test_the_chronicler_deals_while_the_fog_is_on(self):
+        got = run_app("""
+            const totals = raw.states.map((_, p) => raw.owner.filter((o) => o === p).length);
+            const explored = totals.map(() => 0);
+            let on = true;
+            app.explore = { on: () => on, fog: () => (on ? totals.map((total, p) => ({ explored: explored[p], total })) : null) };
+            await go();
+            const label = top.innerHTML, title = top.title;
+            await press();
+            const one = { html: card().innerHTML, hash: location.hash, log: JSON.parse(mem.get('spainciv.cronista')),
+                          counter: mem.get('spainciv.expedicion') ?? null };
+            const p1 = raw.owner[entry(Number(one.hash.match(/expedicion=(\\d+)/)[1])).card.cell];
+            for (let p = 0; p < totals.length; p++) explored[p] = p === p1 ? totals[p] : 1;
+            await clickCard('data-next');
+            const two = { html: card().innerHTML, hash: location.hash, log: JSON.parse(mem.get('spainciv.cronista')) };
+            const n2 = Number(two.hash.match(/expedicion=(\\d+)/)[1]);
+            app.emit('lens', lensById.get('bars'));
+            const lenses = JSON.parse(mem.get('spainciv.cronista')).lenses;
+            on = false; app.emit('explore', { on });
+            const offLabel = top.innerHTML;
+            await press();
+            out({ label, title, one, two, p2: raw.owner[entry(n2).card.cell], p1, name1: raw.states[p1].name,
+                  name2: raw.states[raw.owner[entry(n2).card.cell]].name, lenses, offLabel,
+                  off: { html: card().innerHTML, counter: mem.get('spainciv.expedicion') } });
+        """)
+        self.assertIn('<span class="lbl">Expedición</span>', got["label"])
+        self.assertIn("el cronista elige adónde", got["title"])
+        self.assertIn("Expedición 1 · la elige el cronista", got["one"]["html"])
+        self.assertIn(f'<p class="xp-why">El cronista te manda a {got["name1"]}, donde aún no has estado. Esta lente aún no '
+                      f'la habías puesto.</p>', got["one"]["html"])
+        self.assertIn("expedicion=1", got["one"]["hash"])
+        self.assertIsNone(got["one"]["counter"])  # the fixed counter is not touched
+        self.assertEqual((got["one"]["log"]["k"], len(got["one"]["log"]["dealt"])), (1, 1))
+        self.assertNotEqual(got["p2"], got["p1"])
+        self.assertIn(f"El cronista te manda a {got['name2']}: ningún sitio tiene más niebla.", got["two"]["html"])
+        self.assertEqual(got["two"]["log"]["k"], 2)
+        self.assertIn("bars", got["lenses"])
+        self.assertIn('<span class="lbl">Expedición 1</span>', got["offLabel"])
+        self.assertNotIn("xp-why", got["off"]["html"])
+        self.assertIn("Expedición 1</span>", got["off"]["html"])
+        self.assertNotIn("cronista", got["off"]["html"])
+        self.assertEqual(json.loads(got["off"]["counter"]), {"n": 1})
+
+    def test_a_link_to_a_chronicler_card_shows_no_line(self):
+        got = run_app("""
+            app.explore = { on: () => true, fog: () => raw.states.map(() => ({ explored: 0, total: 1 })) };
+            await go('#expedicion=2');
+            out({ html: card().innerHTML, log: mem.get('spainciv.cronista') ?? null });
+        """)
+        self.assertIn("Expedición 2</span>", got["html"])
+        self.assertNotIn("xp-why", got["html"])
+        self.assertNotIn("la elige el cronista", got["html"])
+        self.assertIsNone(got["log"])
+
+    def test_the_chronicler_in_english(self):
+        got = run_app("""
+            app.explore = { on: () => true, fog: () => raw.states.map(() => ({ explored: 0, total: 1 })) };
+            await go();
+            await press();
+            out({ html: card().innerHTML, label: top.innerHTML });
+        """, lang="en")
+        self.assertIn('<span class="lbl">Expedition</span>', got["label"])
+        self.assertIn("Expedition 1 · picked by the chronicler", got["html"])
+        self.assertRegex(got["html"], r'<p class="xp-why">The chronicler sends you to [^<]+, where you have not been yet\. '
+                                      r'You had not put this lens on before\.</p>')
 
 
 if __name__ == "__main__":

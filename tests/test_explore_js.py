@@ -277,6 +277,22 @@ class ExtensionTest(unittest.TestCase):
         self.assertEqual([got["cover"], got["hovers"]], [1, 1])
         self.assertIn("<b>0%</b>", got["line"])  # the tap and the city selected while it was off did not count
 
+    def test_the_expeditions_read_the_fog_and_hear_the_toggle(self):
+        got = run_app("""
+            const heard = [];
+            app.on('explore', (ev) => heard.push(ev.on));
+            const off = [app.explore.on(), app.explore.fog()];
+            toggle.set(true);
+            app.emit('tap', { cell: 8 });
+            const fog = app.explore.fog();
+            toggle.set(false);
+            out({ off, fog, after: app.explore.fog(), heard });
+        """)
+        self.assertEqual(got["off"], [False, None])
+        self.assertEqual(got["fog"], [{"explored": 4, "total": 15}, {"explored": 3, "total": 10}])  # one per province
+        self.assertIsNone(got["after"])
+        self.assertEqual(got["heard"], [True, False])
+
     def test_tap_select_and_hover_explore_land_only(self):
         got = run_app("""
             toggle.set(true);
