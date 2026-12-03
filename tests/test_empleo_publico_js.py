@@ -1,7 +1,8 @@
 """The public employees lens in the browser: the rules (web/js/ext/empleoPublico/model.js) on a made-up file, Spain's
 sentences in both languages against the game-copy rules (DECISIONS A128/A129) and a list of ranking words, and the
 extension (web/js/ext/empleoPublico/index.js) installed on Spain's data and opened from links: the default view, the view
-in the URL, the tooltip, a view switch that only refreshes the lens, a province click. Run with node; skipped without it."""
+in the URL, the tooltip, a view switch that only refreshes the lens, a province click; and the Economy advisor's
+section rules. Run with node; skipped without it."""
 
 import json
 import re
@@ -54,6 +55,7 @@ import { setCountry } from './web/js/app/country.js';
 const LANG = __LANG__;
 setCountry({ country: { id: 'es', lang: LANG, locale: LANG === 'es' ? 'es-ES' : 'en-GB', data: ['empleo_publico'] } }, null);
 const M = await import('./web/js/ext/empleoPublico/model.js');
+const A = await import('./web/js/ext/advisors/views/economyStaff.js');
 const out = (x) => console.log(JSON.stringify(x));
 const doc = """ + json.dumps(DOC, ensure_ascii=False) + ";\nconst names = new Map(" + json.dumps(list(NAMES.items()), ensure_ascii=False) + ");\n"
 
@@ -127,6 +129,13 @@ class ModelTest(unittest.TestCase):
           const d = { ...doc, spain: { ...doc.spain, functions: f } };
           out([M.healthEducationMost(doc), M.healthEducationMost(d), M.prose(d, 'es', 'es-ES')[2]]);""")
         self.assertEqual(got, [True, False, "Casi la mitad trabaja para las comunidades autónomas."])
+
+    def test_the_advisor_section_shows_spain_only(self):
+        got = run("out([A.headline(doc), A.groupRows(doc).map((r) => [r.key, r.text, r.color.startsWith('repeating')])]);")
+        self.assertEqual(got[0], {"total": 8010, "rate": SPAIN_BLOCK["rate"], "abroad": 10})
+        self.assertEqual([r[0] for r in got[1]], ["estado", "comunidad", "local", "universidades"])
+        self.assertEqual(got[1][1][1], "47,4 %")
+        self.assertEqual([r[2] for r in got[1]], [False, False, False, True])
 
     def test_the_real_file_follows_the_rules(self):
         if not BUILT.exists():
