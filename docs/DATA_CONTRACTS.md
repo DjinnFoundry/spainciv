@@ -2272,6 +2272,37 @@ driving time of 0 or a road km shorter than its straight line minus 9 km (a hex'
 of a coastal departure point), a `drive_term` cell has no departure point, an index is out of range, or the file is
 over 90 kB gzipped.
 
+### cazador_presa.json (lazy, Spain)
+
+`pipeline/build/spain_cazador.py`; read by the panel «Cazador y presa» (`web/js/ext/cazador`) the first time it opens:
+
+```
+{"version": 1,
+ "atlas": {"conejo" | "corzo" | "jabali": {
+    "values": [whole percent 0-100 of the hex inside the 2007 atlas's 10 km UTM squares of the species, per grid
+               cell; null off Spanish land],
+    "cells": 3974,                 // squares of the species in the atlas
+    "period": "2007", "description": Text, "note": Text}},
+ "harvest": {"label": "Anuario de Estadística Forestal 2024",
+    "header": "Número de capturas de caza en la campaña 2023-2024 principalmente (…)",   // the sheet's subtitle, verbatim
+    "released_header": "Sueltas de especies cinegéticas - número de ejemplares",
+    "spain": {"hunted": {"conejo", "corzo", "jabali", "ciervo", "gamo"}, "released": {"conejo", "corzo", "jabali"}},
+    "method": {"quote", "url", "page"},                 // the methodology's definition of a capture
+    "provinces": [per world.json state: {"km2": 7943.7 (SIANE, 0.1 km²), "conejo", "corzo", "jabali", "ciervo",
+                  "gamo": animals hunted or null (a blank cell), "released": {"conejo", "corzo", "jabali": int or null}}
+                  | null (no row in the sheet: Gipuzkoa, Ceuta, Melilla)]},
+ "pairs": [{"predator": "lynx", "prey": ["conejo"], "line": Text, "quote", "cite": {"url", "page", "title"}},
+           {"predator": "wolf", "prey": ["corzo", "jabali"], "also": ["ciervo"], "line": Text, "quote", "cite"}]}
+```
+
+The atlas lenses' names come from the panel's i18n keys and their unit and scale from the `lynx` lens. The quotes,
+headers and titles are the Spanish of their files, in both languages. `cazador_presa.en.json` holds the English
+descriptions, notes and lines. The harvest lenses themselves (`caza_conejo`, `caza_corzo`, `caza_jabali`) are in
+`lenses.json` (`values_by: "state"`, animals per 100 km² of the province). `check(web_dir)` fails when one of them is
+missing, out of the Fauna group, not written per province, has a negative value or fewer than 40 provinces with a
+figure; when an atlas array is not one value per cell, a value is outside 0-100 or fewer than 300 hexes are above 0; or
+when the file is over 30 kB gzipped (DECISIONS A166, E445-E447).
+
 ## unciv.json (Spain)
 
 Not loaded by the map: `pipeline/play.py` makes the Unciv downloads and pages from it (docs/SPAIN.md, "Unciv").
@@ -2281,6 +2312,9 @@ Not loaded by the map: `pipeline/play.py` makes the Unciv downloads and pages fr
 `summary.horse_density` and `summary.cattle_density` are the census cut-offs (DECISIONS E61, E231),
 `horse_comarcas` and `cattle_comarcas` the comarcas that pass them (heads per km² of the comarca), `cattle_comarca_tiles`
 the cattle tiles those comarcas got, placed after every other resource on the tiles still free.
+`summary.deer` (`pipeline/build/spain_unciv_caza.py`, DECISIONS E448): `{"times": 2.0, "spain_per_km2": 0.631,
+"provinces": [INE codes, densest first], "placed": 5, "unplaced": 1}`, the provinces whose red, roe and fallow deer
+hunted per km² reach `times` Spain's, and how many got a Deer tile after the livestock.
 
 `summary.fire_season` (`pipeline/build/spain_unciv_fire.py`, DECISIONS E95):
 
@@ -2476,6 +2510,10 @@ canvas are in `ext/rutas/model.js`).
 panel, `touch_details`, a `tip(cell)` with the nearest shore's municipality or country and the drive
 from the hex's departure point to Spain's coast, e.g.
 `#lens=playa_km`; the file loads the first time the lens opens and the lens repaints once).
+`cazador` («Cazador y presa», only where the data has `cazador_presa.json`: mode `cazador` (lensPanel) opened by
+`lynx`, `wolf`, the three harvest lenses of `lenses.json` and its own `conejo_atlas`, `corzo_atlas`, `jabali_atlas`,
+which are not in the picker and go on with `remember: false`, e.g. `#lens=conejo_atlas`; the file loads the first time
+the panel opens and the atlas lenses repaint once; the rules without DOM are in `ext/cazador/model.js`).
 `app/flyToCells.js` is the helper the fiesta calendar, the timeline and a lens's `fly_to` list use: highlight some hexes and fit them in
 the view.
 that is not a year, opens at `timeline.until`; the year rules are in `ext/timeline/lifespan.js`) and `novedades`

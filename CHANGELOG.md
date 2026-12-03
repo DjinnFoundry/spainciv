@@ -6,6 +6,14 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **«Cazador y presa».** Un panel pone el lince y el lobo junto a sus presas. Tres lentes nuevas en Fauna dicen cuántos
+  conejos, corzos y jabalíes se cazaron por cada 100 km² de cada provincia (Anuario de Estadística Forestal 2024) y
+  tres más, solo del panel, dónde los registró el atlas de mamíferos de 2007. Cada pareja lleva su frase, la cita de
+  la estrategia del ministerio con su página y la provincia donde más se caza cada presa; las cifras exactas, la tabla
+  de provincias y las sueltas van plegadas. Una provincia en blanco sale sin dato, nunca como cero, y el panel avisa
+  de que la caza cuenta lo abatido y no es un censo. El panel se abre también desde las lentes del lince y del lobo.
+  Hay tres cartas de expedición nuevas y, en Unciv, ciervos en las seis provincias que cazan al menos el doble de
+  cérvidos por km² que España, una convención que la página dice (A166, A167, E445-E448, F166).
 - **«Tres ciudades».** Una tercera pestaña del juego: funda tres ciudades sobre el mapa real y hazlas crecer en diez
   turnos, los años del Padrón de 2016 a 2025. Cada turno cada ciudad gana un hexágono (el que elijas, con sus puntos
   escritos en el mapa, o el de más patrimonio) y suma su Comida, Producción, Ciencia y Cultura (censo de 2024 e I+D
