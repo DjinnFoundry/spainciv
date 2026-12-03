@@ -19,6 +19,24 @@ async function fetchJSON(path) {
   return r.json();
 }
 
+const MISSING = /HTTP 404|not in this map/; // a file the map does not have, as fetchJSON and loadData say it
+
+/** `load(name)` → Promise, one request per name and remembered. A failed request (offline, blocked, a server error)
+ *  is forgotten, so the next call asks again; a file the map does not have (HTTP 404, or not in its list) stays null.
+ *  Either failure resolves to null. */
+export function loadOnce(load) {
+  const loads = new Map();
+  return (name) => {
+    if (!loads.has(name)) {
+      loads.set(name, load(name).catch((err) => {
+        if (!MISSING.test(String(err?.message))) loads.delete(name);
+        return null;
+      }));
+    }
+    return loads.get(name);
+  };
+}
+
 /** data/<path>.json as it is, with no language overlay: the numbers of a lens file (data/lenses/<id>.json). */
 export const loadNumbers = (path) => fetchJSON(`data/${path}.json`);
 
