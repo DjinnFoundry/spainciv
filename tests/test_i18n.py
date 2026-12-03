@@ -516,7 +516,8 @@ class EnglishDataTest(unittest.TestCase):
         # the advisors' voices: a character's name and a quote's original text as they are written, and the proper
         # names a line says (a port authority, a training range, a university, as their source writes them); a quote's
         # work has its English (a title between “”, an established English title, or our label translated)
-        *((f, k) for f in CONSEJEROS for k in (".characters[].name", ".characters[].quote.original", ".lines[].names[]")),
+        *((f, k) for f in CONSEJEROS for k in (".characters[].name", ".characters[].quote.original", ".lines[].names[]",
+                                                ".favor_lines[].names[]")),
     }
     # (file, path) → the parts of its strings that are names: an urban area's AUDES name before "urban area"; in a
     # resource's detail, the plant it names ("including … (") and the company and municipality of a mine.
@@ -538,7 +539,8 @@ class EnglishDataTest(unittest.TestCase):
            for f in ("ganaderia_comarcas.json", "ganado_principal_comarcas.json")},
         # the advisors' voices: the villages, the street and the people a tagline, a fit, a work or a line names
         **{(f, k): [CONSEJEROS_NAMES] for f in CONSEJEROS
-           for k in (".characters[].tagline", ".characters[].fit", ".characters[].quote.work", ".lines[].text")},
+           for k in (".characters[].tagline", ".characters[].fit", ".characters[].quote.work", ".lines[].text",
+                     ".favor_lines[].text")},
     }
     # Files whose own names are taken out before the kept terms: a line of the advisors' voices names a National Park
     # whole ("Parque Nacional de la Sierra de Guadarrama"), and the kept "Sierra de Guadarrama" would leave half of it.
