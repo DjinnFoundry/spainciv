@@ -495,6 +495,8 @@ class EnglishDataTest(unittest.TestCase):
         ("unciv.json", ".summary.not_placed_designations[]"),  # denomination names; their kind is checked as a suffix
         ("unciv.json", ".summary.nations[].name"), ("unciv.json", ".summary.nations[].cities[]"),  # communities, municipalities
         ("sources.json", "[].publisher"),  # bodies by their own names (Instituto Nacional de Estadística, ADEAC…)
+        # a noble title's place as the BOE writes it, and the municipality whose name it shares, as INE writes it
+        ("titulos.json", ".titles[].place"), ("titulos.json", ".titles[].municipality"),
         # military installations and their parts as OpenStreetMap names them
         ("military.json", ".installations[].name"), ("military.json", ".installations[].parts[]"),
         ("military.json", ".ranges[].name"),
@@ -559,6 +561,8 @@ class EnglishDataTest(unittest.TestCase):
         ("cities.json", "[].full"): [re.compile(r"^.+(?= urban area$)")],
         ("resources.json", ".items[].detail"): [re.compile(r"(?<=including ).+?(?= \()"), re.compile(r"^[^;]+; [^;]+;")],
         ("military.json", ".components[].name"): [re.compile(r"\([^()]+\)$")],  # the branch's official Spanish name
+        # a noble title's dignity in English names its place as the BOE writes it ("Marquessate of Las Torres")
+        **{("titulos.json", f".{k}[].name"): [re.compile(r"(?<= of ).+$")] for k in ("titles", "ambiguous", "suppressed")},
         ("unciv.json", ".summary.nations[].leader"): [re.compile(r"Junta de Comunidades")],  # Castilla-La Mancha's institution
         # the public finance lenses' tooltip lines open with the municipality's name as the Padrón writes it
         ("hacienda_irpf.json", ".names[]"): [re.compile(r"^.+?(?=: )")],
