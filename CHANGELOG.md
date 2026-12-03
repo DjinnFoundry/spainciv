@@ -6,6 +6,15 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **Un día en España.** Una lente de Vida diaria pinta qué hace la gente de 10 años o más en cada franja de diez
+  minutos del día, por comunidad: dormir, comer, trabajar o ver la tele, todos los días, de lunes a jueves o de viernes
+  a domingo. Sale de los diarios de 19.295 personas de la Encuesta de Empleo del Tiempo 2009-2010 del INE; el INE solo
+  publica estos ritmos para toda España, y el método que usamos para cada comunidad reproduce con su decimal todas las
+  celdas de sus tablas 3.1 y 7.1a. Cada cifra lleva su margen y su veredicto frente al resto de España. El panel mueve
+  la hora o la reproduce, dibuja el día de la comunidad bajo el puntero y pliega las cifras exactas. La vista «La
+  comida y el sol» pone la hora de la comida de cada comunidad frente al mediodía solar de cada hexágono: el sol se
+  mueve una hora con el cambio de hora y la comida se queda hacia las 14:40. Jorge Juan lo dice en el panel del
+  Explorador (A256-A259, E556-E559, F228, F229).
 - **Favor de los consejeros.** Cada encargo cumplido suma favor con el consejero que lo pidió, una vez al día y sin bajar nunca, y cuenta desde el día siguiente. Con uno, el consejero abre el encargo con otra frase y su panel tiene una voz más, con una cifra que sus voces no decían; con tres, da una pista: la comunidad con más hexágonos que cumplen el encargo, sin cifras. El texto para compartir dice «con pista» cuando la hubo. Un pliegue al final de la pestaña «Encargo» dice dónde estás con cada consejero y cuántos encargos del sorteo pide cada uno (A144, A145, E401-E404, F155).
 - **Balnearios del Imserso.** Una lente de Vida diaria cuenta por hexágono los 76 balnearios con plazas del Programa
   de Termalismo del Imserso para 2027, leídos del anexo III de la convocatoria en el XML del BOE (BOE-A-2026-23163):

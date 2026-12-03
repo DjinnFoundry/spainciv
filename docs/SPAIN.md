@@ -150,6 +150,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `cobertura_banda_ancha` | Ministerio para la Transformación Digital: broadband coverage 2021-2025 by municipality (XLSX) | Public-sector information, reuse citing the source (Ley 37/2007) | Broadband lens: households covered at 100 Mbps or more under peak demand, June 2025 (coverage, not subscriptions) |
 | `ine_censo_lugar_trabajo` | INE tables 69968 and 69987 (Annual Population Census, employed by place of work: Spain, provinces, 151 main cities) | CC BY 4.0, citing INE | Commuting lens: employed who work in another municipality ÷ employed with a known workplace; other municipalities take the rest of their province |
 | `ine_esperanza_vida` | INE tables 1485 and 30687 (life expectancy at birth: provinces, 155 municipalities), 1414 (at birth, Spain), 1486 and 30688 (at 65, both sexes, men and women: the same), 1415 (at 65, Spain) and 1449 (at 65, autonomous communities) | CC BY 4.0, citing INE | Life expectancy lenses at birth and at 65 (2024, the latest year every table shares, communities included); municipalities without their own figure take their province's; the communities (their latest year, 2025) only on the Unciv page |
+| `ine_eet` | INE Encuesta de Empleo del Tiempo 2009-2010: microdata `datos_emptiem0910.zip` (DHOGAR, DIARIO2) and record layout `disreg_emptiem0910.zip`; tables 3.1, 7.1a and 08005 from `Datos.htm`; INE's operation page and release calendar for new waves | CC BY 4.0, citing INE | «Un día en España» and «La comida y el sol»: the share sleeping, eating, working or watching TV at each ten-minute slot by community and day type, with INE's estimator (every cell of tables 3.1 and 7.1a must match), 95% margins with households as clusters times √1.49 from table 08005, verdicts against the rest of Spain, and the midday meal's centre by community and season; the Explorer line on the meal and the clock (F228, F229, E556-E559) |
 | `ine_ecv_bienestar` | INE tables 74726 (life satisfaction 7 to 10) and 74606 (trust in others 7 to 10) by autonomous community, the ECV 2025 microdata (`datos_2025.zip`: household file with the NUTS 2 region, personal file with the weight and both answers), and for the design effect Eurostat's Annex 3 of the Spanish EU-SILC quality report (INE's standard errors with the full design, 2024) with the ECV 2024 microdata | CC BY 4.0, citing INE (and Eurostat for the annex) | Life satisfaction and trust in others lenses (2025): each hex its community's verdict against the rest of Spain (above, no clear difference, below), with the share in the tooltip; the microdata give the sample and a 95% margin (households as clusters, times √1.44, the design effect); Ceuta and Melilla stay blank (margins of 12.7 and 9.8 points); must match the tables to 0.1 points; the Unciv wellbeing trait (E226, E227, F92) |
 | `ine_apellidos` | INE «Apellidos y nombres más frecuentes» (Censo anual de población, 1 January 2025): `apellidos_mas_frecuentes.xls` (Spain's 100 most frequent first surnames, the 50 of each province of residence with count and ‰ of residents) and `apellidos_frecuencia.xls` (every surname borne as first surname by 20 people or more, with first, second and both counts) | CC BY 4.0, citing «Elaboración propia con datos extraídos del sitio web del INE: www.ine.es» and the date | Surname lenses: the most common by province, the share with one of the province's ten most frequent, and the ‰ of any surname among a province's 50, with a panel that searches yours and links to INE's own table of it and a table of the provinces where «Lo llevan» gives the share of residents carrying the province's most frequent surname (E321); the province's most characteristic surname in clue 5 of the daily game (A98, E287-E289, F119) |
 | `ine_censo_edad` | INE table 65034 (Annual Population Census, population by sex and five-year age group, 1 January 2026, provisional), read in a stream (about 2 GB with census sections), checked against table 1488 (share of the population over each age, by province) | CC BY 4.0, citing INE | Longevity lenses (E107, E108): oldest old (85+ ÷ 65+) and centenarians per 10,000, each smoothed towards Spain's figure, longevity zones; the Unciv longevity trait (E110) |
@@ -567,6 +568,25 @@ Balears" (on Menorca) as the other end, without its figure; the fold gives both 
 opens «Sol y reloj» on the solar noon of 25 December, when the true sun is within a minute of the mean one, so the
 Costa da Morte reads 13:37. Expeditions, the daily game and the Unciv map do not use the clocks (DECISIONS A148, A149,
 E409-E412, F157).
+
+## A day in Spain
+
+The lens «Un día en España» (`#lens=un_dia`, group Vida diaria) shows what people aged 10 and over are doing at each
+ten minutes of the day, by autonomous community, from the diaries of INE's Time Use Survey 2009-2010: asleep, eating,
+in paid work or watching TV, every day, Monday to Thursday or Friday to Sunday. INE publishes these rhythms for Spain
+only; the community ones are ours, worked out from the microdata with INE's estimator, which reproduces every cell of
+its national rhythms (table 3.1) and community participation (table 7.1a) to the decimal. The survey speaks for
+communities, not provinces, so every hex takes its community's figure; Ceuta and Melilla are one unit. Each figure has
+a 95% margin (households as clusters, times √1.49, the design effect INE's own errors give in table 08005) and a
+verdict against the rest of Spain; the panel lists the communities clearly above or below and warns that with 18
+communities and 144 slots one gap in twenty will come out by chance. The hour slider plays the day ten minutes a step.
+The view «La comida y el sol» sets each community's midday meal (the mean time of the eating slots from 12:00 to 17:00)
+against the mean solar noon at each hex over the same months, in summer and winter 2010: the meal stays around 14:40
+while the sun moves an hour with the clock change, so on the Costa da Morte people eat with the sun at its highest in
+summer and in Menorca well over an hour after it in winter. The diary times are each home's clock: an hour behind in
+the Canaries. Links: `rutina_hora`, `rutina_hace`, `rutina_dias`, `rutina_ver=sol`, `rutina_estacion=invierno`. INE
+announces the 2024/2025 wave for 16 December 2026; `check` notes it, and the map changes wave when its microdata are out
+(DECISIONS A256-A259, E556-E559, F228, F229).
 
 ## Advisors' voices
 
