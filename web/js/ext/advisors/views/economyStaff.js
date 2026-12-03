@@ -24,7 +24,7 @@ export const headline = (doc) => ({ total: doc.spain.total, rate: doc.spain.rate
 export function groupRows(doc) {
   return GROUPS.map((g) => {
     const share = 100 * doc.spain.groups[g] / doc.spain.total;
-    return { key: g, label: t(`empleo.group.${g}`), value: share, text: `${fixed(share, 1)} %`,
+    return { key: g, label: t(`empleo.group.${g}`), value: share, text: t("empleo.adv.pct", { n: fixed(share, 1) }),
              color: g === "universidades" ? hatch(GROUP_COLORS[g]) : GROUP_COLORS[g] };
   });
 }

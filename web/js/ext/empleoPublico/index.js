@@ -2,12 +2,14 @@
 // empleo_publico.json (Spain; pipeline/build/spain_empleo_publico.py, DECISIONS A264, A265, E564-E567).
 //
 //   lens "empleo_publico" in the public finance group, after the payment period (or at the end of the group): each land
-//     hex takes its province's rate in the chosen view, on that view's domain; its tooltip adds the people and their
-//     split by administration (the core gives the province and the rate)
+//     hex takes its province's rate in the chosen view, on that view's domain; its tooltip adds the province's people
+//     and their split by administration (the core gives the province and the rate). In the local view Ceuta and
+//     Melilla, with no local tier, read «no data» and say why
 //   views: all the staff, the State, the community and the town halls and provincial councils. The universities have
-//     none: each one counts whole in the province of its seat (E564)
+//     none: the bulletin puts each one whole in one province (E564)
 //   mode "empleo_publico" (app/lensPanel.js): the view chips, the colour key on phones, Spain's three sentences (one
-//     rounded figure each, model.prose), the 52 provinces by name only with a stacked bar by administration (hover
+//     rounded figure each, model.prose), the bars' colour key (shown on every width: the map legend has the ramp, not
+//     the groups), the 52 provinces by name only with the view's rate and a stacked bar by administration (hover
 //     lights one, a click flies to it and adds its sentence) and a fold with the exact figures, the rules, the
 //     citation the licence asks for and the sources. No sentence names the provinces at either end and the list is
 //     never sorted by figure (E565).
@@ -63,13 +65,17 @@ export function install(app) {
     const code = provinceOf(i);
     const p = doc && code ? doc.provinces[code] : null;
     if (!p) return null;
-    return [t("empleo.tip.people", { n: p.total, count: int(p.total) }),
-            t("empleo.tip.split", Object.fromEntries(M.GROUPS.map((g) => [g, int(p.groups[g])])))];
+    const lines = [t("empleo.tip.people", { n: p.total, count: int(p.total), province: names.get(code) ?? code }),
+                   t("empleo.tip.split", Object.fromEntries(M.GROUPS.map((g) => [g, int(p.groups[g])])))];
+    return M.rateOf(doc, code, view) == null ? [...lines, t("empleo.tip.noLocal")] : lines;
   };
 
   function paint() {
+    // a province without a figure in this view (Ceuta and Melilla in the local one) reads «no data», not «no province»
+    const blank = codes.filter((c) => M.rateOf(doc, c, view) == null).flatMap((c) => byCode.get(c));
     Object.assign(lens, {
       values: M.hexValues(doc, view, cells, codes), domain: doc.domain[view], null_label: t("empleo.none"),
+      no_data: blank.length ? blank : null,
       heading: t("empleo.heading", { name: lens.name, view: t(`empleo.view.${view}`) }),
     });
     if (ours()) app.refreshLens();
@@ -177,7 +183,7 @@ export function install(app) {
       <p data-picked></p>
       <div class="wk-jumps" data-unpick></div>
       <h3 class="wk-h3">${esc(t("empleo.provinces"))}</h3>
-      <div class="pk-key pk-swatches"><div class="pk-ticks">${swatches}</div></div>
+      <div class="pk-swatches" data-bar-key><div class="pk-ticks">${swatches}</div></div>
       <p class="muted wk-note">${esc(t("empleo.barsNote"))}</p>
       <ol class="wk-list" data-provinces></ol>
       <details class="mu-details">
@@ -204,14 +210,19 @@ export function install(app) {
     el.provinces.onfocusin = (e) => codeAt(e) && highlight(codeAt(e));
     el.provinces.onpointerleave = () => (mark && !picked ? unmark() : picked && highlight(picked));
     el.provinces.onclick = (e) => codeAt(e) && pick(codeAt(e));
-    // the provinces by name never change: draw them once
+  }
+
+  // The provinces by name (never by figure, E565), each with the view's rate and its bar; render() redraws them when the
+  // view changes.
+  function rows() {
     const top = M.barTop(doc);
-    el.provinces.innerHTML = M.byName(doc, names, locale).map((c) => {
+    return M.byName(doc, names, locale).map((c) => {
       const p = doc.provinces[c];
+      const value = M.rateOf(doc, c, view);
       const segs = M.segments(p, top).map((s) => `<i style="flex:none;border-radius:0;width:${s.width.toFixed(2)}%;background:${s.group === "universidades"
         ? M.hatch(M.GROUP_COLORS[s.group]) : M.GROUP_COLORS[s.group]}"></i>`).join("");
       return `<li><button type="button" class="wk-row" data-code="${c}" aria-pressed="false" title="${esc(t("empleo.province.show"))}">
-        <span class="wk-name">${esc(names.get(c) ?? c)}</span><span class="wk-val">${esc(fixed(p.rate, 1))}</span>
+        <span class="wk-name">${esc(names.get(c) ?? c)}</span><span class="wk-val">${value == null ? "—" : esc(fixed(value, 1))}</span>
         <span class="wk-bar" style="display:flex">${segs}</span></button></li>`;
     }).join("");
   }
@@ -233,6 +244,10 @@ export function install(app) {
     if (!doc || !el.views) return;
     el.title.textContent = t("empleo.heading", { name: t("empleo.panel"), view: t(`empleo.view.${view}`) });
     el.views.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
+    if (el.listView !== view) {
+      el.provinces.innerHTML = rows();
+      el.listView = view;
+    }
     el.prose.innerHTML = M.prose(doc, lang(), locale).map((s) => `<p>${esc(s)}</p>`).join("");
     const name = picked ? names.get(picked) ?? picked : null;
     el.picked.textContent = picked ? M.provinceProse(doc, picked, name, lang()) : "";
