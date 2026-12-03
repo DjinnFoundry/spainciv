@@ -1939,7 +1939,7 @@ touches no land hex and its code is not in `EXPLAINED`.
 Built by `pipeline/build/spain_aceite.py` (`COUNTRIES = ("es",)`) from `simo_aceite`, `aeat_comercio_exterior_territorial`
 and `ine_censo_cultivos` (A156, E425-E427, F161). Read only by the Commerce advisor's olive oil section
 (`web/js/ext/advisors/views/commerceOlive.js`) and the advisors' voices; the lens `aceite_cadena` carries its own
-values and lines. A map without the file (the US) never asks for it. About 13 kB, 3 kB gzipped, plus `aceite.en.json`
+values and lines. A map without the file (the US) never asks for it. About 15 kB, 3 kB gzipped, plus `aceite.en.json`
 (the group names).
 
 ```jsonc
@@ -1951,10 +1951,10 @@ values and lines. A map without the file (the US) never asks for it. About 13 kB
              "community": "01", "provinces": ["23"], "grouped": false,
              "mills": 332, "mills_reporting": 325,       // SIMO's «*Nº TOTAL» and «**Nº DATOS» (those that declared)
              "oil_t": 563094.0,                          // tonnes of oil the mills made («PRODUCCIÓN»), not of olives
-             "bottlers": 264,
+             "bottlers": 264,                            // the bottlers that report to SIMO, not a census
              "olive_ha": 567640 | null,                  // census 2020, the sum of the unit's comarcas; null if INE hides one
-             "exported_t": 88987.8, "exported_eur": 393201235,   // NC 1509 abroad, the sum of the unit's provinces
-             "ratio": 0.16 | null,                       // exported ÷ oil made; null under 1,000 t made (E425)
+             "exported_t": 88987.8, "exported_eur": 393201235,   // NC 1509 abroad, the sum of the unit's provinces (3 decimals)
+             "ratio": 0.158 | null,                      // exported ÷ oil made, 4 decimals; null under 1,000 t made (E425)
              "category": 0..3 | null}],                  // the lens's category (E425)
   "provinces": {"23": {"unit": 5 | null,                // index into units; null: no row in SIMO (no registered mill)
                        "olive_ha": 567640 | null, "exported_t": 88987.8, "exported_eur": 393201235,
@@ -1976,7 +1976,7 @@ The lens (in lenses.json, group `land`, after `acuiferos`): `format: "category"`
 `note`, `description`, `source: "simo_aceite"`, `also_sources` the AEAT and the census, `touch_details`. `check`
 (`spain_aceite.check`, A156) fails when a category of the lens or the file is not the one its unit's figures give, a
 province's `category_by` is not the basis its figures give, a group's exports are not its provinces' sum, a value is outside
-0..3 or the lens breaks the categorical contract; WARN when the AEAT and SIMO export totals differ by more than 3 %;
+0..3 or the lens breaks the categorical contract; WARN when the AEAT and SIMO export totals differ by more than 3 % or SIMO gives none;
 NOTE when the file is missing, and when the AEAT files are newer than the day the months after
 `exports_definitive_through` should have turned final (`definitive_due`).
 
