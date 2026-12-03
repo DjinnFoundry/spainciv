@@ -1357,7 +1357,8 @@ SOURCES = {
         "horario abierto propio: su fichero es una recopilación no oficial de los horarios de iryo.eu. Los autobuses "
         "no se cuentan. «Origen de los datos: Renfe Operadora». «Powered by MITRAMS».",
         "used_for": ["Lente de horas a Madrid en tren", "Estaciones y vías con tren mientras esa lente está abierta",
-                     "Panel «¿Dónde te mudarías?»", "Lente «¿Tren o coche?», el tren en «De A a B» y su juego"],
+                     "Panel «¿Dónde te mudarías?»", "Lente «¿Tren o coche?», el tren en «De A a B» y su juego",
+                     "Primer y último tren de cada estación, e ida y vuelta en el día en «De A a B»"],
     },
     "mapa_trafico": {
         "title": "Mapa de Tráfico 2024 (Plan Nacional de Aforos): intensidad media diaria por tramo de la Red de "
