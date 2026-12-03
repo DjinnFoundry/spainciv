@@ -599,6 +599,19 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - Paro, renta de los hogares, alquiler y alquiler ÷ renta en las áreas urbanas, las provincias y España, con la comparación con España en cada panel. Paro: parados ÷ población activa del Censo anual del INE (2024). Renta: renta neta media por hogar del Atlas de Distribución de Renta de los Hogares (2024), rotulada como media. Alquiler: mediana mensual del SERPAVI del Ministerio de Vivienda (2024). Madrid: 8,0 %, 52.548 €, 844 € al mes; España: 11,5 %, 40.591 €, 620 €. El valor de la vivienda y el oro de las ciudades siguen vacíos por falta de fuente municipal (E9, E49).
 
 ### Cambiado
+- **Textos de juego en la web.** Las expediciones, los consejeros, los encargos y Novedades dejan de recitar cifras
+  exactas. Cada tarjeta de expedición es una frase con una cifra redonda y dónde es el extremo («En Galende (Zamora)
+  hay casi 14 bares por cada mil vecinos, la cifra más alta de España»); la cifra exacta, la de España, las notas y la
+  fuente pasan a una «Ficha» plegada, y una maravilla del Patrimonio Mundial dice si es cultural o natural en vez de
+  listar sus criterios. Los consejeros hablan con una cifra redonda («cerca del 23 % de los ocupados»), comparan con
+  España en palabras («más del cuádruple que en el conjunto de España») y dicen el puesto en letra; la cifra exacta,
+  la fuente y el año salen en «Fuente y contexto». El consejero que encarga habla sin cifras («Busca un hexágono en
+  alto y con renta por encima de la media») y cada condición tiene debajo su umbral exacto; la renta de España sale
+  una vez y no en cada intento. Los titulares de Novedades llevan una cifra y su comparación, sin la fecha del
+  periodo, y las cifras grandes se redondean («unos 320 millones de pasajeros»); las exactas, en la primera línea. Un
+  test pasa las 579 tarjetas, las 102 frases, todos los encargos y los titulares por las reglas, en los dos idiomas, y
+  otro comprueba que cada «casi» y cada «más de» de los consejeros redondea la cifra real hacia el lado que dice
+  (A129, E368-E372).
 - **Textos de juego en el mod de Unciv.** Los avisos de los sucesos, la presentación de cada nación y las elecciones
   se leen como un juego: primero la situación (el alcalde con el programa de fiestas, el secretario con su carpeta de
   recortes, el humo desde la plaza) y como mucho una cifra redonda («más o menos uno de cada nueve municipios», «casi

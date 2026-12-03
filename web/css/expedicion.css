@@ -15,7 +15,10 @@ body.panel-open .xp-card { right: calc(394px + 12px + var(--dock-right, 0px)); }
 .xp-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .xp-body p { margin: 6px 0 0; overflow-wrap: anywhere; }
 .xp-find { font-size: 14px; }
-.xp-spain { color: var(--gold-bright); }
+/* The «Ficha»: the exact figures, Spain's, the notes and the source, closed at first (DECISIONS E369). */
+.xp-ficha { margin-top: 6px; }
+.xp-ficha > summary { cursor: pointer; width: max-content; font-size: 11px; letter-spacing: .04em; color: var(--ink-dim); }
+.xp-ficha p:first-of-type { color: var(--gold-bright); }
 .xp-fine, .xp-src, .xp-fog { font-size: 11px; color: var(--ink-dim); }
 .xp-actions { flex: none; display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .xp-open { display: inline-block; margin-top: 8px; }

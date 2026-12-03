@@ -6,10 +6,10 @@
 //   (the speaker changes at every step). A map whose page does not list the file (the US) gets nothing, not a request.
 //
 // The starting line is hash01(dayNumber(), salt(key)): the same all day, a different one per ministry; nothing is
-// random. «Otra voz» goes to the next line. Who speaks and the line, which names its source and year, are always shown;
-// the source's full title, the line's notes, the map button, why the character speaks here and the real quote fold
-// under «Fuente y contexto», closed at first so the panel's own figures stay in view, and a viewer who opens it keeps
-// it open in this browser.
+// random. «Otra voz» goes to the next line. Who speaks and the line, with its one figure rounded (E370), are always
+// shown; the exact figures with their source and year (the line's `fact`), the data's date, the line's notes, the map
+// button, why the character speaks here and the real quote fold under «Fuente y contexto», closed at first so the
+// panel's own figures stay in view, and a viewer who opens it keeps it open in this browser.
 import { esc } from "./util.js";
 import { lensButton } from "./view.js";
 import { t } from "../../../i18n.js";
@@ -55,8 +55,8 @@ const MARKS = { es: ["«", "»"], en: ["“", "”"] };
 // A quote that opens with a line of dialogue keeps its own marks (or dashes) and gets no outer ones.
 const DIALOGUE = /^["«“\-—]/;
 
-/** What the strip shows for a line, as plain strings: the character, the line and its data label, and the quote (or
- *  null). `source` is the line's entry of sources.json (title, publisher, vintage). */
+/** What the strip shows for a line, as plain strings: the character, the line, its fact (the exact figures and
+ *  source) and its data label, and the quote (or null). `source` is the line's entry of sources.json (title, publisher, vintage). */
 export function parts(line, character, lang, source = null) {
   const q = character.quote;
   const quote = q ? (() => {
@@ -73,7 +73,7 @@ export function parts(line, character, lang, source = null) {
   return {
     id: line.id, name: character.name, initials: character.initials, fit: character.fit,
     tag: `${t(character.kind === "literario" ? "adv.voice.literary" : "adv.voice.historical")} · ${character.tagline}`,
-    text: line.text,
+    text: line.text, fact: line.fact || null,
     data: source?.vintage || source?.title
       ? t("adv.voice.data", { vintage: vintageText(source.vintage || source.title, country().locale) }) : t("adv.voice.dataBare"),
     caveat: line.caveat || null, lens: line.lens || null, place: line.place || null, quote,
@@ -126,6 +126,7 @@ export async function mountVoice(host, ctx, key) {
       <p class="adv-voice-line" aria-live="polite">${esc(p.text)}</p>
       <details class="adv-voice-more"${open ? " open" : ""}>
         <summary>${esc(t("adv.voice.more"))}</summary>
+        ${p.fact ? `<p class="adv-voice-fact">${esc(p.fact)}</p>` : ""}
         <p class="adv-voice-src">${esc(p.data)}${p.caveat ? ` · ${esc(p.caveat)}` : ""}</p>
         <div class="adv-voice-acts"></div>
         <p class="adv-voice-fit"><span class="adv-voice-k">${esc(t("adv.voice.why"))}</span> ${esc(p.fit)}</p>

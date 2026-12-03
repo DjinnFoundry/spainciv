@@ -21,8 +21,10 @@ from pathlib import Path
 
 from ..core.lang import Text, and_list, overlay_name, split, tr
 from ..core.store import load_web, read_web, write_web
-from .consejeros_es import (CEUTA_MELILLA, CHARACTERS, MEASURES, MINISTRIES, NO_CEUTA_MELILLA, SHORT, Row, _years,
-                            allowed_ops, fmt_value, load_picks, missing_note, ordinal, quote_doc, template_problems)
+from .game_copy import de_millions
+from .consejeros_es import (CEUTA_MELILLA, CHARACTERS, MEASURES, MINISTRIES, NO_CEUTA_MELILLA, SHORT, SPAIN, Row,
+                            _years, allowed_ops, compare_words, fmt_value, load_picks, missing_note, ordinal,
+                            ordinal_words, quote_doc, say_value, template_problems)
 from .consejeros_frases import TEMPLATES
 
 PREFIX = "consejeros"
@@ -166,21 +168,25 @@ def resolve_line(I: Inputs, cid: str, n: int, t) -> dict:
         raise Skip(f"{m.id}: no figure")
     end = "min" if t.op == "min" or (t.op == "rank" and m.higher_is == "bad") else "max"
     picked = rows[:1] if t.op == "national" else _pick(m, rows, end, t.rank if t.op == "rank" else 1)
+    if m.fmt == "signed1" and t.op != "national" and (picked[0].value >= 0 if end == "min" else picked[0].value <= 0):
+        raise Skip(f"{m.id}: the {end} change is not a {'fall' if end == 'min' else 'rise'}, as the line says")
     source = source_of(m, I)
     year = year_of(m, I)
     used = t.slots("es")
-    if "año" in used and year is None:
-        raise ValueError(f"{cid}-{n}: {source} has no year in its vintage")
-    values = {"valor": fmt_value(m.fmt, picked[0].value), "fuente": SHORT[source]}
-    if reads_zero(values["valor"]) and picked[0].value != 0:
-        raise Skip(f"{m.id}: {picked[0].value} would read as {values['valor']['es']}")
-    if year is not None:
-        values["año"] = str(year)
+    exact = fmt_value(m.fmt, picked[0].value)
+    if reads_zero(exact) and picked[0].value != 0:
+        raise Skip(f"{m.id}: {picked[0].value} would read as {exact['es']}")
+    # The line says its figure rounded (say_value) and no second one; the exact figures, the rank and the source go
+    # in its fact, under «Fuente y contexto» (E370).
+    values = {"valor": say_value(m.fmt, picked[0].value, t.feminine)}
+    where = SPAIN if t.op == "national" else picked[0].name if len(picked) == 1 else and_list([r.name for r in picked])
     if t.op != "national":
-        values["lugar"] = picked[0].name if len(picked) == 1 else and_list([r.name for r in picked])
-        values["total"] = str(len(rows))
+        values["lugar"] = where
+    fact = [tr("{p}: {v}", "{p}: {v}").format(p=where, v=exact)]
     if t.op == "rank":
-        values["puesto"] = tr(ordinal(t.rank, "es", m.gender), ordinal(t.rank, "en", m.gender))
+        values["puesto"] = tr(ordinal_words(t.rank, "es", m.gender), ordinal_words(t.rank, "en", m.gender))
+        fact[0] = fact[0] + tr(" ({n} de {t})", " ({n} of {t})").format(
+            n=tr(ordinal(t.rank, "es", m.gender), ordinal(t.rank, "en", m.gender)), t=str(len(rows)))
     if m.since:
         values["desde"] = str(m.since(I))
     other, named = None, list(picked) if t.op != "national" else []
@@ -191,15 +197,21 @@ def resolve_line(I: Inputs, cid: str, n: int, t) -> dict:
         values["otro_lugar"] = others[0].name if len(others) == 1 else and_list([r.name for r in others])
         other = others[0].value
         named = picked + others
+        fact.append(tr("{p}: {v}", "{p}: {v}").format(p=values["otro_lugar"], v=fmt_value(m.fmt, other)))
     elif t.vs == "national":
         other = m.national(I)
-    if other is not None:
-        values["otro_valor"] = fmt_value(m.fmt, other)
-        if reads_zero(values["otro_valor"]) and other != 0:
-            raise Skip(f"{m.id}: {other} would read as {values['otro_valor']['es']}")
-    text = _cap(t.text.format(**{k: v for k, v in values.items() if k in used}))
-    line = {"id": f"{cid}-{n}", "character": cid, "text": text, "measure": m.id, "op": t.op, "level": m.level,
-            "value": picked[0].value}
+        values["comparación"] = compare_words(picked[0].value, other)
+        fact.append(tr("{p}: {v}", "{p}: {v}").format(p=SPAIN, v=fmt_value(m.fmt, other)))
+    if other is not None and reads_zero(fmt_value(m.fmt, other)) and other != 0:
+        raise Skip(f"{m.id}: {other} would read as {fmt_value(m.fmt, other)['es']} in the fact")
+    text = _cap(t.text.format(**{k: v for k, v in values.items() if k in used})).map(
+        lambda x, lang: de_millions(x) if lang == "es" else x)
+    dated = year and str(year) not in SHORT[source]["es"]  # «el Censo de 2021» says its year already
+    said = tr("Según {s} ({y}).", "According to {s} ({y}).").format(s=SHORT[source], y=str(year)) if dated else \
+        tr("Según {s}.", "According to {s}.").format(s=SHORT[source])
+    fact_text = _cap(_join(fact).map(lambda x, _: x + ".") + tr(" ", " ") + said)
+    line = {"id": f"{cid}-{n}", "character": cid, "text": text, "fact": fact_text, "measure": m.id, "op": t.op,
+            "level": m.level, "value": picked[0].value}
     if other is not None:
         line["values"] = [other]
     line |= {"source": source}

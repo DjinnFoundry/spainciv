@@ -112,11 +112,12 @@ const counts = (view) => ({
   communities: t("game.album.communities", { n: view.complete, total: view.communitiesTotal }),
 });
 
-/** What a province's chip says: its pool hexes, how often it comes up and how many times it was won. */
-export function provinceLine(p, view) {
+/** What a province's chip says: its pool hexes, how often it comes up and how many times it was won (E371: the game's
+ *  rules, exact and short). */
+export function provinceLine(p) {
   return [
     p.name,
-    t("game.album.hexes", { n: p.hexes, pool: int(view.poolSize) }),
+    t("game.album.hexes", { n: p.hexes }),
     t("game.album.every", { n: p.everyDays }),
     p.days.length ? t("game.album.won", { n: p.days.length }) : t("game.album.notYet"),
   ].join(" · ");
@@ -162,7 +163,7 @@ export function notes(view, { g, storageOk, from }) {
 export function renderAlbum(el, view, ctx) {
   const c = counts(view);
   const chip = (p) => {
-    const line = provinceLine(p, view), times = p.days.length > 1 ? `<span class="al-times">×${p.days.length}</span>` : "";
+    const line = provinceLine(p), times = p.days.length > 1 ? `<span class="al-times">×${p.days.length}</span>` : "";
     const rgb = ctx.w.stateColor[p.idx] || [190, 190, 190];
     const style = p.days.length ? ` style="--al-c:${css(rgb)};--al-t:${chipInk(rgb)}"` : "";
     const slow = p.slow ? CLOCK : "";

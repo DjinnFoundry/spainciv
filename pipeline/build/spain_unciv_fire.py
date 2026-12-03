@@ -36,7 +36,7 @@ from pathlib import Path
 
 from ..core.lang import tr
 from . import unciv
-from . import unciv_copy as copy
+from . import game_copy as copy
 from . import unciv_events as ev
 from .spain_daily import burnt_cells
 
@@ -110,7 +110,7 @@ def season(effis: dict, tiles: list[unciv.Tile], fine, proj) -> dict:
 
 
 def season_gold_texts() -> dict:
-    """The fire season's gold lines (unciv_copy.gold_texts): the brigades' cost in each era."""
+    """The fire season's gold lines (game_copy.gold_texts): the brigades' cost in each era."""
     return copy.gold_texts("pay", (gold for _, _, gold in COSTS), copy.pay_text)
 
 
@@ -123,7 +123,7 @@ def rough_times(classes: list[dict]) -> int:
 
 
 # The game's texts (DECISIONS E364-E366): English is Events.json's text and the key of its Spanish line (translations).
-# The popup carries one rounded number (unciv_copy); the exact figures and their source go to the Civilopedia line
+# The popup carries one rounded number (game_copy); the exact figures and their source go to the Civilopedia line
 # (pedia), the README and the jugar page. Text.format writes numbers as each language does (104,896 / 104.896).
 TEXTS = {
     "name": tr("Temporada de incendios", EVENT),
@@ -244,7 +244,7 @@ def aftermath(effis: dict, repoblaciones: dict) -> dict:
 
 
 def aftermath_gold_texts() -> dict:
-    """The aftermath's gold lines (unciv_copy.gold_texts): a planting's cost and the timber's price in each era."""
+    """The aftermath's gold lines (game_copy.gold_texts): a planting's cost and the timber's price in each era."""
     return (copy.gold_texts("pay", (gold for _, _, gold in REPLANT_COSTS), copy.pay_text)
             | copy.gold_texts("gain", (TIMBER_RETURN * gold for _, _, gold in REPLANT_COSTS), copy.gain_text))
 

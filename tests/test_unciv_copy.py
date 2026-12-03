@@ -1,11 +1,11 @@
-"""The game writing of the Unciv mod (pipeline/build/unciv_copy.py, DECISIONS A128, E364-E366): the rounding helpers,
+"""The game writing of the Unciv mod (pipeline/build/game_copy.py, DECISIONS A128, E364-E366): the rounding helpers,
 the popup check, and the built mod's popups and choices held to it in both languages."""
 
 import re
 import unittest
 
 from pipeline import countries, play
-from pipeline.build import unciv_copy as copy
+from pipeline.build import game_copy as copy
 from pipeline.build import unciv_events as ev
 
 # Popups of the mod before the rewrite (2 December 2026): what the check exists to stop.

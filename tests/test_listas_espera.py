@@ -426,21 +426,21 @@ class NovedadesTest(unittest.TestCase):
         self.assertEqual((it["id"], it["kind"], it["source"], it["date"], it["previous_date"], it["lens"]),
                          ("listas_espera-2025-12", "listas_espera", "sisle_listas_espera", "2025-12-31", "2024-12-31",
                           "surgery_wait"))
-        self.assertEqual(it["title"]["es"], "Espera quirúrgica media en España: 122 días a 31 de diciembre de 2025, "
-                                            "4 menos que a 31 de diciembre de 2024 (126)")
-        self.assertEqual(it["title"]["en"], "Mean surgical wait in Spain: 122 days on 31 December 2025, 4 fewer than "
-                                            "on 31 December 2024 (126)")
-        self.assertEqual(it["lines"][0]["text"]["es"], "Espera para el especialista: 102 días, 3 menos que a 31 de "
+        # one figure and its comparison; the cuts are in the period line and the first line (E372)
+        self.assertEqual(it["title"]["es"], "Espera quirúrgica media: 122 días, 4 menos que un año antes")
+        self.assertEqual(it["title"]["en"], "Mean surgical wait: 122 days, 4 fewer than a year earlier")
+        self.assertEqual(it["lines"][0]["text"]["es"], "A 31 de diciembre de 2025, 122 días; a 31 de diciembre de 2024, 126")
+        self.assertEqual(it["lines"][1]["text"]["es"], "Espera para el especialista: 102 días, 3 menos que a 31 de "
                                                        "diciembre de 2024 (105)")
         self.assertEqual(it["values"], {"now": 122, "before": 126, "unit": "days"})
         # Every community rose 10 days: the three first by code, outlined by their provinces on the map.
-        rose = it["lines"][1]
+        rose = it["lines"][2]
         self.assertEqual(rose["text"]["es"], "Más subieron: Andalucía (+10 días, hasta 100), Aragón (+10 días, hasta "
                                              "101), Asturias (+10 días, hasta 102)")
         self.assertEqual(rose["text"]["en"], "Largest rises: Andalusia (+10 days, to 100), Aragon (+10 days, to 101), "
                                              "Asturias (+10 days, to 102)")
         self.assertEqual(rose["states"], [0])
-        self.assertEqual(len(it["lines"]), 2)
+        self.assertEqual(len(it["lines"]), 3)
 
     def test_small_lists_do_not_move_the_item(self):
         src = interim()
@@ -449,7 +449,7 @@ class NovedadesTest(unittest.TestCase):
         melilla["series"]["2024-12-31"]["days"] = 95  # 55 days more than now
         self.assertNotIn("Melilla", json.dumps(nv.listas_espera(src, self.INDEX), ensure_ascii=False))
         melilla["latest"]["patients"] = nv.MIN_LIST
-        falls = nv.listas_espera(src, self.INDEX)["lines"][2]
+        falls = nv.listas_espera(src, self.INDEX)["lines"][3]
         self.assertEqual(falls["text"]["es"], "Más bajaron: Melilla (−55 días, hasta 40)")
         self.assertEqual(falls["states"], [3])
 

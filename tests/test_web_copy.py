@@ -1,0 +1,169 @@
+"""The game writing of the website (pipeline/build/game_copy.py, web/js/approx.js, DECISIONS A129, E368-E372): the web's
+rounding in Python and in the browser, the checks, and every expedition card, advisor line, request and Novedades
+headline held to them in both languages. The Unciv mod's popups have their own test, tests/test_unciv_copy.py."""
+
+import json
+import re
+import unittest
+
+from pipeline.build import game_copy as copy
+from pipeline.core.paths import ROOT
+from pipeline.core.store import read_web
+from tests import test_expedicion_js as X
+from tests import test_game_js as G
+from tests.test_game_requests_js import REQ
+
+DATA = ROOT / "sites" / "es" / "data"
+LANGS = ("es", "en")
+KEYS = ("economy", "energy", "hacienda", "knowledge", "land", "military", "culture", "people", "prosperity", "commerce",
+        "explorer")
+
+# The web's game texts before the rewrite (3 December 2026): what the checks exist to stop.
+OLD = {
+    "card": ("Renta por persona: el municipio con el valor más alto de España es Pozuelo de Alarcón (Madrid): 32.612 € "
+             "(renta neta por persona).",
+             "Bares: el municipio con el valor más alto de España es Galende (Zamora): 13,7 bares y pubs por 1.000 "
+             "habitantes.",
+             "España: 0,86 bares y pubs por 1.000 habitantes",
+             "Patrimonio Mundial: Ciudad Histórica de Toledo, sitio n.º 379 de la lista de la UNESCO, inscrito por los "
+             "criterios (i), (ii), (iii) y (iv), culturales.",
+             "Parque Nacional: Parque Nacional del Teide. 5.113.021 visitantes en 2025, de 15.810.283 en toda la Red."),
+    "line": ("En Jaén, el 22,8 % de los ocupados trabaja en el campo, según el Censo del INE (2024); en toda España, el "
+             "4,1 %.",
+             "Medí un grado de meridiano; ahora mido otra cosa: el área urbana de Madrid tiene 6.611.542 residentes y la "
+             "de Teruel, 36.240, según el Padrón del INE (2025)."),
+    "request": ("El Cartógrafo (Explorador) te encarga: busca un hexágono con más de 1000 m de altitud media y renta por "
+                "persona por encima de la de España (15.954 €, media por habitante de los municipios con dato).",),
+    "headline": ("Aeropuertos de Aena: 321.588.154 pasajeros en 2025, un 3,9 % más que en 2024 (309.371.619)",
+                 "3804 de los 8132 municipios con cifra en los dos años perdieron población entre el 1 de enero de 2024 y "
+                 "el de 2025",
+                 "Embalses peninsulares: 58,6 % la semana del 24 de noviembre de 2026, 1,6 puntos más que la anterior",
+                 "Incendios de 2025: 401.266 ha en 1322 perímetros del EFFIS, 4,1 veces la media de 2016-2024 (98.118 ha)"),
+}
+
+
+class RoundingTest(unittest.TestCase):
+    def test_rounded_says_unos_within_near_and_casi_or_mas_de_beyond(self):
+        cases = {37179: ("unos 37.000", "about 37,000"), 6749371: ("casi siete millones", "almost seven million"),
+                 21220: ("más de 21.000", "over 21,000"), 85.3: ("unos 85", "about 85"), 13.7: ("casi 14", "almost 14"),
+                 6500000: ("seis millones y medio", "six and a half million"), 0.86: ("0,9", "0.9"), 0: ("0", "0")}
+        for x, want in cases.items():
+            self.assertEqual((copy.rounded(x, "es"), copy.rounded(x, "en")), want, x)
+        self.assertEqual(copy.rounded(341001, "es", feminine=True), "unas 340.000")
+        self.assertEqual(copy.rounded(556584674, "es", feminine=True), "unos 560 millones", "millones is masculine")
+
+    def test_shares_changes_and_halves(self):
+        self.assertEqual([copy.rounded_pct(p, "es") for p in (0.979, 0.527, 0.086, 0.004, 0.15)],
+                         ["casi el 100 %", "cerca del 53 %", "casi el 9 %", "el 0,4 %", "el 15 %"])
+        self.assertEqual(copy.rounded_pct(0.62, "en"), "over 60%")
+        self.assertEqual(copy.rounded_change(-0.078, "es"), "ha bajado casi un 8 %")
+        self.assertEqual(copy.rounded_change(0.1234, "en"), "has grown by over 12%")
+        self.assertEqual(copy.rounded_change(0.0004, "es"), "no ha cambiado")
+        self.assertEqual(copy.share_words(3804 / 8132, "es"), "casi la mitad")
+        self.assertEqual(copy.share_words(1 / 3, "en"), "roughly one in three")
+        self.assertEqual(copy.share_words(0.72, "es"), "más del 70 %")
+        self.assertEqual(copy.de_millions("unos 320 millones pasajeros, un millón y medio visitantes"),
+                         "unos 320 millones de pasajeros, un millón y medio de visitantes")
+
+    def test_the_mod_keeps_its_own_tolerance(self):
+        """The Unciv mod's popups round with ROUND_TOLERANCE and no «unos» (A128): unchanged."""
+        self.assertEqual(copy.approx(593_964, "es"), "casi 600.000")
+        self.assertEqual(copy.approx(85.3, "es"), "casi noventa")
+        self.assertEqual(copy.rounded(85.3, "es"), "unos 85")
+
+
+@unittest.skipUnless(X.NODE, "node is not installed")
+class ParityTest(unittest.TestCase):
+    """web/js/approx.js writes the expedition cards; it must round as game_copy does."""
+
+    VALUES = [0.86, 1, 2.5, 7.4, 8.9, 10, 13.7, 36, 52.7, 85.3, 99.6, 143.2, 1409, 1647, 1755, 5243, 21220, 32062, 32612,
+              37179, 64000, 203275, 341001, 1500000, 2385000, 5113021, 6500000, 6749371, 321588154, 556584674]
+    SHARES = [0.004, 0.01, 0.086, 0.15, 0.2025, 0.49, 0.527, 0.62, 0.979, 1.0]
+
+    def test_the_browser_rounds_as_python(self):
+        got = X.run(f"""
+            const A = await import('./web/js/approx.js');
+            const v = {json.dumps(self.VALUES)}, s = {json.dumps(self.SHARES)};
+            console.log(JSON.stringify(['es', 'en'].map((l) => ({{ n: v.map((x) => A.approx(x, l)),
+              f: v.map((x) => A.approx(x, l, {{ feminine: true }})), p: s.map((x) => A.approxPct(x, l)) }}))));
+        """)
+        for k, lang in enumerate(LANGS):
+            self.assertEqual(got[k]["n"], [copy.rounded(x, lang) for x in self.VALUES], lang)
+            self.assertEqual(got[k]["f"], [copy.rounded(x, lang, feminine=True) for x in self.VALUES], lang)
+            self.assertEqual(got[k]["p"], [copy.rounded_pct(x, lang) for x in self.SHARES], lang)
+
+
+class CheckTest(unittest.TestCase):
+    def test_the_old_texts_fail(self):
+        for kind, texts in OLD.items():
+            check = copy.headline_problems if kind == "headline" else copy.web_problems
+            for text in texts:
+                self.assertTrue(check(text, "es"), text)
+        self.assertIn("an exact Spain line", copy.web_problems(OLD["card"][2], "es"))
+        self.assertIn("a criteria list", copy.web_problems(OLD["card"][3], "es"))
+        self.assertIn("a decimal: 13,7", copy.web_problems(OLD["card"][1], "es"))
+        self.assertIn("X of the Y", copy.headline_problems(OLD["headline"][1], "es"))
+
+    def test_years_units_and_names_are_not_the_figure(self):
+        for text, lang in (("Desde 2021, la población de Zamora ha bajado más de un 2 %.", "es"),
+                           ("En Galende (Zamora) hay casi 14 bares por cada mil vecinos, la cifra más alta de España.", "es"),
+                           ("En Tres Cantos (Madrid) vive casi el 6 % de la población.", "es"),
+                           ("Today almost 100% of Spain's households are covered at 100 Mbps or more.", "en"),
+                           ("In Huesca, people who reach 65 live 22 more years on average.", "en")):
+            self.assertEqual(copy.web_problems(text, lang), [], text)
+        self.assertEqual(copy.web_problems("Treinta incendios en diez años.", "es"), ["2 numbers"])
+
+    def test_a_headline_may_carry_its_figure_and_comparison(self):
+        self.assertEqual(copy.headline_problems("Aeropuertos de Aena: unos 320 millones de pasajeros, un 3,9 % más que en "
+                                                "2024", "es"), [])
+        self.assertTrue(copy.headline_problems("Más subieron: Jaén (+10,7 %), Lleida (+9,5 %), Palencia (+9,2 %)", "es"))
+
+
+class BuiltTextsTest(unittest.TestCase):
+    """Every game text the Spain site shows, as built today, in both languages."""
+
+    def test_advisor_lines(self):
+        seen = 0
+        for key in KEYS:
+            doc = read_web(DATA, f"consejeros_{key}.json", LANGS)
+            for line in doc["lines"]:
+                for lang in LANGS:
+                    self.assertEqual(copy.web_problems(line["text"][lang], lang), [], (line["id"], lang, line["text"][lang]))
+                    seen += 1
+        self.assertEqual(seen, 2 * 102)
+
+    def test_novedades_headlines(self):
+        items = read_web(DATA, "novedades.json", LANGS)["items"]
+        self.assertTrue(items)
+        for it in items:
+            for lang in LANGS:
+                self.assertEqual(copy.headline_problems(it["title"][lang], lang), [], (it["id"], lang, it["title"][lang]))
+
+    @unittest.skipUnless(X.NODE and X.BUILT, "node is not installed or expediciones.json is not built")
+    def test_expedition_cards(self):
+        for lang in LANGS:
+            cards = X.run(X.MODEL + """
+                out(deck.kinds.flatMap((kind) => deck.piles[kind].map((card) =>
+                  ({ id: card.id, kind, finding: M.cardText(ctx, { kind, card }, deck.floor).finding }))));
+            """, lang)
+            self.assertGreater(len(cards), 500)
+            for c in cards:
+                text = c["finding"]
+                self.assertTrue(text and "{" not in text and "expedicion." not in text, (c["id"], text))
+                if c["kind"] == "novedad":  # the card says the Novedades headline, held to its own rules
+                    self.assertEqual(copy.headline_problems(text.split(": ", 1)[1], lang), [], (c["id"], lang, text))
+                else:
+                    self.assertEqual(copy.web_problems(text, lang), [], (c["id"], lang, text))
+
+    @unittest.skipUnless(G.NODE, "node is not installed")
+    def test_requests_say_no_figure(self):
+        for lang in LANGS:
+            texts = G.run(REQ + "out(rg.pool.map((req) => R.requestText(rg, req)));", lang)
+            self.assertGreater(len(texts), 100)
+            for text in texts:
+                self.assertNotRegex(text, r"\d", text)
+                self.assertEqual(copy.web_problems(text, lang), [], text)
+
+
+if __name__ == "__main__":
+    unittest.main()

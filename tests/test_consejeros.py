@@ -13,6 +13,7 @@ from types import SimpleNamespace
 
 from pipeline.build import builders_for
 from pipeline.build import consejeros_es as C
+from pipeline.build import game_copy as WEB
 from pipeline.build import spain_consejeros as B
 from pipeline.build.consejeros_frases import TEMPLATES
 from pipeline.core.lang import split, tr
@@ -28,6 +29,71 @@ BY_ID = {c["id"]: (m["key"], c) for m in PICKS["ministries"] for c in m["charact
 
 def raw(name):
     return json.loads((DATA / name).read_text(encoding="utf-8"))
+
+
+def template_of(line):
+    """The template a built line was said from (its id is <character>-<n>, n from 1)."""
+    cid, n = line["id"].rsplit("-", 1)
+    return TEMPLATES[cid][int(n) - 1]
+
+
+# Reading a rounded figure back from a line, independently of game_copy's writers.
+NUMBER_WORDS = {lang: {w: n for n, w in WEB.WORDS[lang].items()} for lang in LANGS}
+FIGURE = {"es": re.compile(r"(?P<word>casi|más de|más del|unos|unas|cerca del|cerca de)?\s*(?:el |un )?"
+                           r"(?P<num>\d[\d.,]*|(?:\b(?:dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|quince|"
+                           r"veinte|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|mil|un millón|millones|"
+                           r"millón|y medio)\b\s?)+)\s*(?P<scale>millones|mil\b)?"),
+          "en": re.compile(r"(?P<word>almost|over|about)?\s*"
+                           r"(?P<num>\d[\d.,]*|(?:\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|"
+                           r"twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|a hundred|a thousand|thousand|a million|"
+                           r"million|and a half)\b\s?)+)\s*(?P<scale>million|thousand\b)?")}
+
+
+def words_value(s, lang):
+    """«siete millones y medio» → 7.5e6, «cincuenta mil» → 50000, «a hundred» → 100."""
+    s = s.strip().replace("a hundred", "hundred").replace("a thousand", "thousand").replace("a million", "one million")
+    s = s.replace("un millón", "one million")
+    total, n = 0, 0
+    for w in s.split():
+        if w in ("y", "and", "a"):
+            continue
+        if w in ("medio", "half"):
+            n += 0.5
+        elif w in ("mil", "thousand"):
+            total, n = total + (n or 1) * 1000, 0
+        elif w in ("millones", "millón", "million"):
+            total, n = total + (n or 1) * 1_000_000, 0
+        elif w == "one":
+            n += 1
+        elif w == "hundred":
+            n += 100
+        else:
+            n += NUMBER_WORDS[lang][w]
+    return total + n
+
+
+def read_figure(text, lang):
+    """(which side of the real figure the words say, the round figure) of the first figure in a line."""
+    plain = re.sub(r"\b(100 Mbps|desde \d{4}|since \d{4}|de quince años o más|aged fifteen or over|por cada mil|for every "
+                   r"thousand)\b", " ", text)
+    if re.search(r"\bninguno de los\b|\bnone of the\b", plain):  # say_value's zero
+        return None, 0
+    m = next(m for m in FIGURE[lang].finditer(plain) if m.group("num").strip())
+    raw_num = m.group("num").strip()
+    if raw_num[0].isdigit():
+        thousands, decimal = (".", ",") if lang == "es" else (",", ".")
+        n = float(raw_num.rstrip(".,").replace(thousands, "").replace(decimal, "."))
+        n *= {"millones": 1e6, "million": 1e6, "mil": 1e3, "thousand": 1e3}.get(m.group("scale") or "", 1)
+    else:
+        n = words_value(raw_num + " " + (m.group("scale") or ""), lang)
+    word = {"casi": "below", "almost": "below", "más de": "above", "más del": "above", "over": "above",
+            "unos": "near", "unas": "near", "cerca del": "near", "cerca de": "near", "about": "near"}.get(m.group("word"))
+    return word, n
+
+
+def real_figure(fmt, v):
+    """The figure the line rounds, in the unit it says it: per cent, euros, tonnes, a count."""
+    return {"pct0": 100 * v, "pct1": 100 * v, "signed1": abs(100 * v), "mtons": 1000 * v}.get(fmt, v)
 
 
 class RosterTest(unittest.TestCase):
@@ -165,6 +231,10 @@ class TemplateRulesTest(unittest.TestCase):
             "counts a part": C.T("En España, {lugar} tiene {valor} catedrales", "In Spain, {lugar} has {valor} cathedrals",
                                  "prov.cathedrals"),
             "unknown measure": C.T("{lugar}: {valor}", "{lugar}: {valor}", "prov.science"),
+            "can say in words": C.T("{lugar}, {puesto}: {valor}", "{lugar}, {puesto}: {valor}", "prov.rent", "rank", 9),
+            # no second figure (E370): the other end is named, Spain is compared in words
+            "slots not allowed": C.T("{lugar}: {valor}, {otro_valor}", "{lugar}: {valor}, {otro_valor}", "prov.rent",
+                                     vs="min"),
         }
         for want, t in cases.items():
             got = C.template_problems("x", t, q)
@@ -200,6 +270,29 @@ class TemplateRulesTest(unittest.TestCase):
                          ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd"])
         self.assertEqual((C.ordinal(3, "es"), C.ordinal(3, "es", "m")), ("3.ª", "3.º"))
 
+    def test_a_line_says_its_figure_rounded_and_compares_in_words(self):
+        """E370: one rounded figure, with the word that keeps it true; the exact one is fmt_value's, for the fact."""
+        self.assertEqual(C.say_value("pct1", 0.2281), tr("cerca del 23 %", "about 23%"))
+        self.assertEqual(C.say_value("pct1", 0.0), tr("ninguno", "none"))
+        self.assertEqual(C.say_value("signed1", -0.078), tr("ha bajado casi un 8 %", "has fallen by almost 8%"))
+        self.assertEqual(C.say_value("eur", 44650.2), tr("unos 45.000 euros", "about 45,000 euros"))
+        self.assertEqual(C.say_value("eur", 51968), tr("más de cincuenta mil euros", "over fifty thousand euros"))
+        self.assertEqual(C.say_value("int", 6749371, feminine=True), tr("casi siete millones", "almost seven million"))
+        self.assertEqual(C.say_value("int", 21220, feminine=True), tr("más de 21.000", "over 21,000"))
+        self.assertEqual(C.say_value("int", 37179, feminine=True), tr("unas 37.000", "about 37,000"))
+        self.assertEqual(C.say_value("mtons", 40642.9), tr("más de cuarenta millones de toneladas",
+                                                           "over forty million tonnes"))
+        self.assertEqual(C.say_value("mt", 539812), tr("unas 540.000 toneladas", "about 540,000 tonnes"))
+        self.assertEqual([C.ordinal_words(n, "es", g) for n, g in ((2, "f"), (3, "f"), (3, "m"), (2, "m"))],
+                         ["segunda", "tercera", "tercer", "segundo"])
+        self.assertEqual(C.ordinal_words(3, "en"), "third")
+        self.assertEqual(C.compare_words(0.228, 0.041)["es"], "más del cuádruple que en el conjunto de España")
+        self.assertEqual(C.compare_words(0.06, 0.033)["en"], "almost double the figure for Spain as a whole")
+        self.assertEqual(C.compare_words(0.2, 0.19)["es"], "más o menos como en el conjunto de España")
+        self.assertEqual(C.compare_words(0.1, 0.25)["en"], "less than half the figure for Spain as a whole")
+        with self.assertRaises(ValueError):
+            C.compare_words(-0.01, 0.02)
+
 
 def fixture(**over):
     """Five provinces (and Ceuta), Spain's figures and one source: enough to say a template."""
@@ -229,10 +322,11 @@ class ResolveTest(unittest.TestCase):
         return B.resolve_line(I or fixture(), "x", 1, t)
 
     def test_max_ties_two_and_names_both(self):
-        line = self.say(C.T("En {lugar}, {valor}, según {fuente} ({año}).", "In {lugar}, {valor}, says {fuente} ({año}).",
-                            "prov.rent"))
-        self.assertEqual(line["text"], tr("En Dos y Tres, 700 €, según el SERPAVI (2024).",
-                                          "In Dos and Tres, €700, says SERPAVI (2024)."))
+        line = self.say(C.T("En {lugar}, {valor}.", "In {lugar}, {valor}.", "prov.rent"))
+        self.assertEqual(line["text"], tr("En Dos y Tres, 700 euros.", "In Dos and Tres, 700 euros."))
+        # the exact figure and the source go in the fact, under «Fuente y contexto» (E370)
+        self.assertEqual(line["fact"], tr("Dos y Tres: 700 €. Según el SERPAVI (2024).",
+                                          "Dos and Tres: €700. According to SERPAVI (2024)."))
         self.assertEqual(line["value"], 700)
         self.assertEqual(line["place"], {"states": [1, 2], "cells": [], "cell": 101})
         self.assertEqual((line["year"], line["source"], line["op"], line["level"]), (2024, "serpavi", "max", "province"))
@@ -240,22 +334,22 @@ class ResolveTest(unittest.TestCase):
 
     def test_ceuta_is_neither_named_nor_counted_and_the_line_says_so(self):
         line = self.say(C.T("{lugar}: {valor}", "{lugar}: {valor}", "prov.rent"))  # Ceuta's 900 € is the highest
-        self.assertEqual(line["text"]["es"], "Dos y Tres: 700 €")
+        self.assertEqual(line["text"]["es"], "Dos y Tres: 700 euros")
         self.assertIn("Ceuta", line["caveat"]["es"])
         line = self.say(C.T("{lugar}: {valor}", "{lugar}: {valor}", "prov.rent", "min"))
         self.assertNotIn("Ceuta", line["caveat"]["es"], "Ceuta does not come before the lowest")
 
     def test_min_rank_and_missing_values(self):
         t = C.T("{lugar}: {valor}", "{lugar}: {valor}", "prov.rent", "min")
-        self.assertEqual(self.say(t)["text"]["es"], "Cuatro: 300 €")
-        line = self.say(C.T("{lugar}, {puesto} de {total}: {valor}", "{lugar}, {puesto} of {total}: {valor}",
-                            "prov.rent", "rank", 2))
-        self.assertEqual(line["text"], tr("Uno, 2.ª de 4: 500 €", "Uno, 2nd of 4: €500"),
+        self.assertEqual(self.say(t)["text"]["es"], "Cuatro: 300 euros")
+        line = self.say(C.T("{lugar}, {puesto}: {valor}", "{lugar}, {puesto}: {valor}", "prov.rent", "rank", 2))
+        self.assertEqual(line["text"], tr("Uno, segunda: 500 euros", "Uno, second: 500 euros"),
                          "the second figure after the tie; Cinco, without one, and Ceuta do not count")
+        self.assertEqual(line["fact"]["es"], "Uno: 500 € (2.ª de 4). Según el SERPAVI (2024).")
 
     def test_rank_of_a_bad_measure_counts_from_the_lowest(self):
         line = self.say(C.T("{lugar}, {puesto}: {valor}", "{lugar}, {puesto}: {valor}", "prov.unemployment", "rank", 2))
-        self.assertEqual(line["text"]["es"], "Uno, 2.ª: 10,0 %")
+        self.assertEqual(line["text"]["es"], "Uno, segunda: el 10 %")
 
     def test_three_way_tie_is_skipped(self):
         I = fixture()
@@ -266,23 +360,25 @@ class ResolveTest(unittest.TestCase):
 
     def test_national_and_comparison_with_spain(self):
         line = self.say(C.T("España: {valor}", "Spain: {valor}", "nat.jobs.arts", "national"))
-        self.assertEqual((line["text"]["en"], line["place"]), ("Spain: 2.3%", None))
-        line = self.say(C.T("{lugar}: {valor}, España {otro_valor}", "{lugar}: {valor}, Spain {otro_valor}",
+        self.assertEqual((line["text"]["en"], line["place"]), ("Spain: over 2%", None))
+        self.assertEqual(line["fact"]["en"], "Spain: 2.3%. According to the INE census (2024).")
+        line = self.say(C.T("{lugar}: {valor}, {comparación}", "{lugar}: {valor}, {comparación}",
                             "prov.jobs.agriculture", vs="national"))
         self.assertEqual(line["values"], [0.041])
-        self.assertIn("4,1 %", line["text"]["es"])
+        self.assertEqual(line["text"]["es"], "Uno: el 12 %, más del doble que en el conjunto de España")
+        self.assertEqual(line["fact"]["es"], "Uno: 12,0 %; España: 4,1 %. Según el Censo del INE (2024).")
 
     def test_both_ends(self):
-        line = self.say(C.T("{lugar} {valor} / {otro_lugar} {otro_valor}", "{lugar} {valor} / {otro_lugar} {otro_valor}",
-                            "prov.rent", vs="min"))
-        self.assertEqual(line["text"]["es"], "Dos y Tres 700 € / Cuatro 300 €")
+        line = self.say(C.T("{lugar} {valor} / {otro_lugar}", "{lugar} {valor} / {otro_lugar}", "prov.rent", vs="min"))
+        self.assertEqual(line["text"]["es"], "Dos y Tres 700 euros / Cuatro")
+        self.assertEqual(line["fact"]["es"], "Dos y Tres: 700 €; Cuatro: 300 €. Según el SERPAVI (2024).")
         self.assertEqual(line["values"], [300])
 
     def test_exclusions_show_their_note(self):
         line = self.say(C.T("{lugar}: {valor}", "{lugar}: {valor}", "prov.jobs.public_admin"),
                         fixture(states=[{**s, "jobs": {"public_admin": 30 if s["fips"] == "51" else i}}
                                         for i, s in enumerate(fixture().states)]))
-        self.assertEqual(line["text"]["es"], "Cinco: 4,0 %", "Ceuta, the highest, is left out")
+        self.assertEqual(line["text"]["es"], "Cinco: el 4 %", "Ceuta, the highest, is left out")
         self.assertIn("Ceuta", line["caveat"]["es"])
 
     def test_a_declared_note_goes_with_every_line(self):
@@ -292,11 +388,12 @@ class ResolveTest(unittest.TestCase):
         line = self.say(C.T("{lugar}: {valor}", "{lugar}: {valor}", "prov.spending", "min"), I)
         self.assertIn("sin Uno, cuyos ayuntamientos no salen", line["caveat"]["es"])
 
-    def test_a_year_the_vintage_lacks_is_an_error(self):
+    def test_a_vintage_without_a_year_gives_a_fact_without_one(self):
         I = fixture()
         I.sources["serpavi"]["vintage"] = "SERPAVI"
-        with self.assertRaises(ValueError):
-            self.say(C.T("{lugar}: {valor} ({año})", "{lugar}: {valor} ({año})", "prov.rent"), I)
+        line = self.say(C.T("{lugar}: {valor}", "{lugar}: {valor}", "prov.rent"), I)
+        self.assertIsNone(line["year"])
+        self.assertEqual(line["fact"]["es"], "Dos y Tres: 700 €. Según el SERPAVI.")
 
     def test_a_ranking_names_the_places_without_a_figure(self):
         line = self.say(C.T("{lugar}: {valor}", "{lugar}: {valor}", "prov.rent", "min"))
@@ -312,39 +409,36 @@ class ResolveTest(unittest.TestCase):
             if m.id.startswith(("prov.land.", "hex.")) and m.id != "hex.solar_ghi":
                 self.assertEqual(m.fmt, "pct1", m.id)
         I = fixture(states=[{**s, "land": {"developed": v}} for s, v in zip(fixture().states, (0.4, 0.004, 0.2, 0.0004, 0.1, 0.5))])
-        t = C.T("{lugar}, {valor}; {otro_lugar}, {otro_valor}", "{lugar}, {valor}; {otro_lugar}, {otro_valor}",
-                "prov.land.developed", vs="min")
-        with self.assertRaises(B.Skip):  # Cuatro's 0.04 % would read 0,0 %
+        t = C.T("{lugar}, {valor}; {otro_lugar}", "{lugar}, {valor}; {otro_lugar}", "prov.land.developed", vs="min")
+        with self.assertRaises(B.Skip):  # Cuatro's 0.04 % would read 0,0 % in the fact
             self.say(t, I)
         I.states[3]["land"]["developed"] = 0.0
-        self.assertIn("Cuatro, 0,0 %", self.say(t, I)["text"]["es"], "a true zero may read zero")
+        self.assertIn("Cuatro: 0,0 %", self.say(t, I)["fact"]["es"], "a true zero may read zero")
         self.assertTrue(B.reads_zero(tr("0,0 %", "0.0%")) and B.reads_zero(tr("0 €", "€0")))
         self.assertFalse(B.reads_zero(tr("0,4 %", "0.4%")))
 
-    def test_a_null_year_forbids_the_year_slot(self):
-        """PVGIS's date is 2005-2023 and the Global Wind Atlas's a release: a line on them has no {año}."""
+    def test_a_null_year_gives_a_fact_without_one(self):
+        """PVGIS's date is 2005-2023 and the Global Wind Atlas's a release: a line on them gives no year."""
         self.assertIsNone(C.MEASURES["hex.solar_ghi"].year(fixture()))
         I = fixture(lens={"solar_ghi": {"values": [1800, 2100], "source": "pvgis_irradiacion"}}, owner=[0, 1])
         I.sources["pvgis_irradiacion"] = {"vintage": "PVGIS 5.3, PVGIS-SARAH3, 2005-2023"}
         line = self.say(C.T("{lugar}: {valor}", "{lugar}: {valor}", "hex.solar_ghi"), I)
         self.assertIsNone(line["year"])
-        with self.assertRaises(ValueError):
-            self.say(C.T("{lugar}: {valor} ({año})", "{lugar}: {valor} ({año})", "hex.solar_ghi"), I)
+        self.assertTrue(line["fact"]["es"].endswith("Según PVGIS."), line["fact"])
 
     def test_a_hex_of_ceuta_is_a_hex_of_an_autonomous_city(self):
         I = fixture(lens={"forest": {"values": [0.2, 0.9, None], "source": "corine"}}, owner=[0, 5, -1])
         line = self.say(C.T("{lugar}: {valor}", "{lugar}: {valor}", "hex.forest"), I)
-        self.assertEqual(line["text"], tr("Un hexágono de la ciudad autónoma de Ceuta: 90,0 %",
-                                          "A hex in the autonomous city of Ceuta: 90.0%"))
+        self.assertEqual(line["text"], tr("Un hexágono de la ciudad autónoma de Ceuta: el 90 %",
+                                          "A hex in the autonomous city of Ceuta: 90%"))
         line = self.say(C.T("{lugar}: {valor}", "{lugar}: {valor}", "hex.forest", "min"), I)
-        self.assertEqual(line["text"]["es"], "Un hexágono de la provincia de Uno: 20,0 %")
+        self.assertEqual(line["text"]["es"], "Un hexágono de la provincia de Uno: el 20 %")
 
     def test_the_ceuta_note_only_when_a_city_would_sit_at_an_end(self):
         I = fixture()
         I.states[5]["unemployment"] = 0.11  # Ceuta in the middle
         self.assertIsNone(self.say(C.T("{lugar}: {valor}", "{lugar}: {valor}", "prov.unemployment", "min"), I)["caveat"])
-        both = C.T("{lugar} {valor} / {otro_lugar} {otro_valor}", "{lugar} {valor} / {otro_lugar} {otro_valor}",
-                   "prov.rent", vs="min")
+        both = C.T("{lugar} {valor} / {otro_lugar}", "{lugar} {valor} / {otro_lugar}", "prov.rent", vs="min")
         I = fixture()
         I.states[5]["median_rent"] = 600  # between Cuatro's 300 and Dos's 700
         self.assertNotIn("Ceuta", self.say(both, I)["caveat"]["es"])
@@ -354,8 +448,7 @@ class ResolveTest(unittest.TestCase):
         self.assertIn("Ceuta", self.say(both, I)["caveat"]["es"])
 
     def test_a_comparison_lights_up_every_place_it_names(self):
-        line = self.say(C.T("{lugar} {valor} / {otro_lugar} {otro_valor}", "{lugar} {valor} / {otro_lugar} {otro_valor}",
-                            "prov.rent", vs="min"))
+        line = self.say(C.T("{lugar} {valor} / {otro_lugar}", "{lugar} {valor} / {otro_lugar}", "prov.rent", vs="min"))
         self.assertEqual(line["place"]["states"], [1, 2, 3], "Dos and Tres, which tie, and Cuatro")
 
     def test_an_urban_area_named_otherwise_says_so(self):
@@ -494,28 +587,62 @@ class BuiltDataTest(unittest.TestCase):
                 want = max(vals) if line["op"] == "max" else min(vals)
                 self.assertEqual(C.fmt_value(m.fmt, want)["es"], C.fmt_value(m.fmt, line["value"])["es"], line["id"])
 
-    def test_lines_carry_their_figure_source_and_year(self):
+    def test_lines_carry_their_figure_and_the_fact_its_source_and_year(self):
+        """The line says its figure rounded (say_value); its fact says it exact (fmt_value), with the source and the
+        year (E370)."""
         for key, doc in self.docs.items():
             counts = {}
             for line in doc["lines"]:
                 m = C.MEASURES[line["measure"]]
+                t = template_of(line)
                 counts[line["character"]] = counts.get(line["character"], 0) + 1
-                shown = C.fmt_value(m.fmt, line["value"])
+                said, shown = C.say_value(m.fmt, line["value"], t.feminine), C.fmt_value(m.fmt, line["value"])
                 for lang in LANGS:
                     text = line["text"][lang]
-                    self.assertIn(shown[lang], text, line["id"])
+                    self.assertIn(said[lang].lower(), text.lower(), line["id"])  # a line may open with it
+                    self.assertIn(shown[lang], line["fact"][lang], line["id"])
+                    self.assertIn(C.SHORT[line["source"]][lang], line["fact"][lang], line["id"])
+                    if line["year"]:
+                        self.assertIn(str(line["year"]), line["fact"][lang], line["id"])
+                    self.assertNotRegex(line["fact"][lang], r"(\d{4})\D+\(\1\)", line["id"])  # never the year twice
+                    self.assertTrue(line["fact"][lang][0].isupper(), line["id"])
                     self.assertNotRegex(text, r"[{}]", line["id"])
                     self.assertEqual(C.words_hit(text, C.BANNED_ES if lang == "es" else C.BANNED_EN), [], line["id"])
                     self.assertFalse(any(q in text for q in "«»“”\""), line["id"])
                 self.assertIn(line["source"], self.sources, line["id"])
                 for s in line.get("also_sources", []):
                     self.assertIn(s, self.sources)
-                if str(line["year"]) in text or str(line["year"]) in line["text"]["es"]:
+                if line["year"]:
                     self.assertIn(str(line["year"]), self.sources[line["source"]]["vintage"], line["id"])
                 if line["place"]:
                     self.assertGreaterEqual(self.owner[line["place"]["cell"]], 0, line["id"])
             self.assertTrue(all(n >= B.MIN_LINES for n in counts.values()), (key, counts))
             self.assertEqual(set(counts), {c["id"] for c in doc["characters"]})
+
+    def test_each_rounded_figure_is_honest(self):
+        """Read back from the text, without the helper that wrote it: «casi» is above the real figure, «más de» below,
+        both within game_copy.WEB_TOLERANCE (or half a unit, below ten, where the figure is whole); «unos», «cerca de»
+        and «about» within NEAR; a bare figure is the figure."""
+        for doc in self.docs.values():
+            for line in doc["lines"]:
+                m = C.MEASURES[line["measure"]]
+                for lang in LANGS:
+                    text = line["text"][lang]
+                    word, n = read_figure(text[:1].lower() + text[1:], lang)  # a line may open with its figure
+                    x = real_figure(m.fmt, line["value"])
+                    msg = (line["id"], lang, line["text"][lang], x)
+                    off = max(WEB.WEB_TOLERANCE * x, 0.5 if x < 10 else 0)
+                    if word == "below":
+                        self.assertTrue(x < n <= x + off, msg)
+                    elif word == "above":
+                        self.assertTrue(x - off <= n < x, msg)
+                    elif word == "near":
+                        self.assertLessEqual(abs(n - x), WEB.NEAR * x, msg)
+                    else:
+                        self.assertAlmostEqual(n, round(x) if x >= 1 else round(x, 1), msg=msg)
+                    if m.fmt == "signed1":
+                        self.assertEqual(("subido" in line["text"][lang] or "grown" in line["text"][lang]),
+                                         line["value"] > 0, msg)
 
     def test_no_two_lines_of_a_ministry_say_the_same_figure(self):
         for key, doc in self.docs.items():

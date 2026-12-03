@@ -60,7 +60,7 @@ class CatalogueTest(unittest.TestCase):
                 return { id: c.id, lens: c.measure.lens || null, family: R.family(c), op: c.op, threshold: c.threshold,
                          source: c.source || l?.source || null, sourceKnown: sourceIds.has(c.source || l?.source),
                          higher_is: l?.higher_is ?? null, national: l?.national ?? null, format: l?.format ?? null,
-                         clima: c.measure.clima || null, words: has(`game.req.c.${c.id}`) && has(`adv.${c.advisor}.role`) && has(`adv.${c.advisor}.name`)
+                         clima: c.measure.clima || null, words: has(`game.req.c.${c.id}`) && has(`game.req.s.${c.id}`) && has(`game.req.lead.${c.advisor}`) && has(`adv.${c.advisor}.role`) && has(`adv.${c.advisor}.name`)
                            && (c.measure.lens || has(`game.req.v.${R.family(c)}`)) };
               }), built: rg.conds.map((c) => c.id) });
         """)
@@ -92,7 +92,7 @@ class CatalogueTest(unittest.TestCase):
     def test_every_condition_has_its_words_in_both_languages(self):
         self.assertTrue(all(c["words"] for c in self.got["conds"]))
         en = run("""const { t } = await import('./web/js/i18n.js');
-            out(R.CONDITIONS.every((c) => t(`game.req.c.${c.id}`) !== `game.req.c.${c.id}`)
+            out(R.CONDITIONS.every((c) => t(`game.req.c.${c.id}`) !== `game.req.c.${c.id}` && t(`game.req.s.${c.id}`) !== `game.req.s.${c.id}`)
                 && R.CONDITIONS.every((c) => c.measure.lens || t(`game.req.v.${R.family(c)}`) !== `game.req.v.${R.family(c)}`));""", "en")
         self.assertTrue(en)
 
@@ -214,10 +214,9 @@ class CheckTest(unittest.TestCase):
                   frost: R.valueText(c.get('heladas'), 61.25), none: R.valueText(c.get('renta'), null),
                   renta: R.thresholdText(c.get('renta')), sol: R.conditionText(c.get('sol')) });
         """)
-        # Spain's income is the mean per resident of the municipalities with a figure (E204), and says so.
-        self.assertEqual(got["text"], "El Cartógrafo (Explorador) te encarga: busca un hexágono con más de 1000 m de altitud media "
-                                      "y renta por persona por encima de la de España (15.954\u00a0€, media por habitante de los "
-                                      "municipios con dato).")
+        # The request in the asker's voice and without a figure; the thresholds are in each condition's line (E371).
+        self.assertEqual(got["text"], "El Cartógrafo (Explorador) quiere un punto nuevo en su mapa: «Busca un hexágono en alto y "
+                                      "con renta por encima de la media.»")
         self.assertEqual(got["alto"], "1234 m de altitud media")
         self.assertEqual(got["bosque"], "Bosque: 50,0\u00a0%")
         self.assertEqual(got["castles"], "Castillos: 2")
@@ -225,11 +224,12 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(got["dens"], "Densidad de población: 1234 habitantes / km²")  # the lens title (E361)
         self.assertEqual(got["frost"], "61,3 días de helada al año")
         self.assertEqual(got["none"], "Renta por persona: sin datos")
+        # Spain's income is the mean per resident of the municipalities with a figure (E204), and says so, once.
         self.assertEqual(got["renta"], "15.954\u00a0€, media por habitante de los municipios con dato")
-        self.assertEqual(got["sol"], "más de 1800 kWh/m² de irradiación solar al año")
+        self.assertEqual(got["sol"], "Irradiación solar: más de 1800 kWh/m² al año")
         en = run("""out(R.requestText(rg, { conds: ['sol', 'hospital30'] }));""", "en")
-        self.assertEqual(en, "The Steward of the Hearth (Prosperity & Housing) asks you: find a hex with more than 1,800 kWh/m² of "
-                             "solar irradiation a year and a public hospital less than 30 min away by car.")
+        self.assertEqual(en, "The Steward of the Hearth (Prosperity & Housing) is house-hunting: “Find me a hex with plenty of sun "
+                             "and with a hospital close by.”")
 
     def test_the_asker_is_one_of_the_conditions_advisors_and_they_take_turns(self):
         got = run("""

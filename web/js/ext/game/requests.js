@@ -1,6 +1,8 @@
 // "Encargos de los consejeros" / "Advisors' requests", without the DOM: a daily variant of the game in which an
-// advisor asks for a hex that meets two or three conditions ("más de 1.000 m de altitud media y renta por persona por
-// encima de la de España"). requestsPanel.js draws it; tests/test_game_requests_js.py runs it in node on Spain's data.
+// advisor asks for a hex that meets two or three conditions, in a sentence without figures in the advisor's voice
+// («Busca un hexágono en alto y con renta por encima de la media»), with each condition's exact threshold in a compact
+// line below it («Altitud media: más de 1000 m», DECISIONS E371). requestsPanel.js draws it;
+// tests/test_game_requests_js.py runs it in node on Spain's data.
 //
 // Every condition is a threshold on one measure of the hex: a lens value as the map shows it (the population-weighted
 // mean of its municipalities, or the hex's own measure), the hex's mean elevation (world.json), or a climate normal
@@ -214,10 +216,10 @@ export function shareText({ day, marks, won, url }) {
 /** Spain's figure when it is a condition's threshold, as a lens writes it, and the words that say how it was arrived
  *  at (the compare legend's, from `national_basis`: income's is the mean per resident of the municipalities with a
  *  figure, E204), or null when it is the source's own. */
-export const nationalText = (c) => exactLensValue(c.lens, c.threshold);
-export const nationalBasis = (c) => (basisKey(c.lens) ? t(basisKey(c.lens)) : null);
+const nationalText = (c) => exactLensValue(c.lens, c.threshold);
+const nationalBasis = (c) => (basisKey(c.lens) ? t(basisKey(c.lens)) : null);
 
-/** The threshold as the request sentence writes it: "1000", "50 %", "15.954 €, media por habitante…". */
+/** The threshold as the condition's line writes it: "1000", "50 %", "15.954 €, media por habitante…". */
 export function thresholdText(c) {
   if (c.national) return [nationalText(c), nationalBasis(c)].filter(Boolean).join(", ");
   if (c.lens?.format === "pct") return pct(c.threshold, 0);
@@ -261,8 +263,12 @@ export function tipValues(g, req, cell, lens = null) {
   });
 }
 
-/** The condition as a noun phrase of the request ("más de 1000 m de altitud media"). */
+/** The condition's compact line, with its exact threshold ("Altitud media: más de 1000 m"); Spain's figure, when it is
+ *  the threshold, is said here and nowhere else in the tab. */
 export const conditionText = (c) => t(`game.req.c.${c.id}`, { value: thresholdText(c) });
+
+/** The condition as the advisor asks for it, without a figure ("en alto", "con buena fibra"). */
+export const askText = (c) => t(`game.req.s.${c.id}`);
 
 // A string's FNV-1a hash: the seed that draws a request's advisor.
 const hash = (s) => [...s].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261);
@@ -271,11 +277,13 @@ const hash = (s) => [...s].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 167
  *  every time the request comes up. (With the first condition's advisor, two advisors asked three requests in four.) */
 export const asker = (g, req) => g.byId.get(shuffled(req.conds, hash(req.conds.join("+")))[0]).advisor;
 
-/** The request in one sentence, in the words of its advisor. */
+/** The request in one sentence, in the voice of its advisor and without a figure: «El Cartógrafo (Explorador) quiere un
+ *  punto nuevo en su mapa: «Busca un hexágono en alto y con renta por encima de la media.»». */
 export function requestText(g, req) {
   const conds = req.conds.map((id) => g.byId.get(id));
   const adv = asker(g, req);
-  const parts = conds.map(conditionText);
+  const parts = conds.map(askText);
   const list = parts.length > 1 ? t("game.req.and", { a: parts.slice(0, -1).join(", "), b: parts.at(-1) }) : parts[0];
-  return t("game.req.asks", { role: t(`adv.${adv}.role`), area: t(`adv.${adv}.name`), conds: list });
+  const lead = t(`game.req.lead.${adv}`, { role: t(`adv.${adv}.role`), area: t(`adv.${adv}.name`) });
+  return t("game.req.asks", { lead, conds: list });
 }
