@@ -2328,11 +2328,17 @@ merger). `parse()` fails when a municipality is in RUSTICA without an URBANA row
 ```jsonc
 {
   "version": 1, "vintage": Text, "year": 2026, "source": "catastro_municipios",
-  "classes": [{"id": "r" | "c" | "i", "name": Text, "uses": [interim use ids], "color": "#rrggbb"}],  // spain_rci.CLASSES
+  "classes": [{"id": "r" | "c" | "i", "name": Text, "uses": [interim use ids], "color": "#rrggbb",
+               "stands": Text}],                          // spain_rci.CLASSES; stands names it in «Qué destaca»
   "national": {"r": 0.872, "c": 0.0683, "i": 0.0598},     // Spain's shares of R+C+I properties, 4 decimals
   "share": {"r": [...], "c": [...], "i": [...]},          // per grid cell, 3 decimals; all three null or none
   "top": [0 | 1 | 2 | 3 | null, ...],                     // per cell: «Qué destaca», the location quotient's class when
                                                           // it reaches stands_out, else 3 (plain)
+  "count": {"r", "c", "i", "n", "c_islands"},             // hexes of each top category; C hexes in Baleares and
+                                                          // Canarias (spain_rci.ISLANDS), said in the description
+  "municipal": {"r": [...], "c": [...], "i": [...]},      // per map county (world.json counties), its own shares,
+                                                          // 3 decimals; null when foral. The fold names it apart
+                                                          // from the hex's pooled figure
   "plain": {"id": "n", "name": Text, "color": "#rrggbb"}, // «Ninguno destaca», spain_rci.PLAIN
   "stands_out": 2,                                        // spain_rci.STANDS_OUT, a game convention (E430)
   "domains": {"r": [lo, hi], "c": [...], "i": [...]},     // lenses.percentile_domain of each share
@@ -2354,7 +2360,9 @@ leaves the foral part out. The build fails when the hexes' properties of a class
 total, a hex's shares do not add up to 1 ± 0.002, or a land hex is null without being all foral. The overlay
 `rci.en.json` holds the English texts. `check(web_dir)` fails when an array is not one per grid cell, a hex has some
 shares null and others not, a hex's shares do not add up to 1, `stands_out` or `plain` are not the module's, `top`
-is not the location quotient's of `share` and `national` (with the threshold), a hex off the land has a value, the file is over 40 kB gzipped or its source is not in sources.json; a
+is not the location quotient's of `share` and `national` (with the threshold), `count` does not tally `top`, a
+municipality's shares are half null or do not add up to 1, a hex off the land has a value, the file is over 75 kB
+gzipped (it is lazy; `municipal` is half of it) or its source is not in sources.json; a
 missing file is a NOTE on Spain and nothing on other maps.
 
 ## unciv.json (Spain)

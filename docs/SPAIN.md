@@ -364,9 +364,11 @@ A lens of Prosperity with a panel (`web/js/ext/rci`, `pipeline/build/spain_rci.p
 that counts the Catastro's urban properties by use on each hex: residential, commercial (commercial, offices, leisure
 and hospitality, shows) and industrial. Grouping the Catastro's uses in three is a game convention borrowed from
 SimCity, and the bars show what is registered, not demand. Four views: «Qué destaca» (the class whose share most
-exceeds Spain's, the location quotient, when it is twice Spain's or more; else «Ninguno destaca», in grey) and each
-class's share. The panel puts the hex's three bars next to Spain's
-(87, 7 and 6 of every 100), two sentences with one rounded figure each, and a fold with the exact shares, the uses in each
+exceeds Spain's, the location quotient, when it is twice Spain's or more, named by the Catastro's use, «Mucho uso
+industrial en el Catastro»; else «Ninguno destaca», in grey; the description counts the hexes of each colour) and each
+class's share. The panel puts the hex's three bars next to Spain's (87, 7 and 6 of every 100) under «Este hexágono, en
+torno a …», two sentences with one rounded figure each, and a fold with the exact shares of the hex and of the
+municipality it is named after, the uses in each
 bar, what is left out (storage and parking, vacant land, public uses, other uses), Spain by cadastral value and the
 municipalities of 1,000 residents or more that stand out. It differs from «Suelo urbano» (the planning class, SIU) and
 «Superficie construida (CORINE)» (what the satellite sees built). The foral territories have no figure. It also feeds

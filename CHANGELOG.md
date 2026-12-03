@@ -9,9 +9,11 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - **Residencial, comercial, industrial.** Una lente de Prosperidad cuenta los inmuebles urbanos del Catastro de cada
   hexágono en tres clases, como en SimCity: residencial; comercial, que suma comercio, oficinas, ocio y hostelería y
   espectáculos; e industrial. Juntarlos en tres es una convención del juego y las barras dicen qué hay registrado, no
-  cuánta demanda hay. La vista «Qué destaca» pinta la clase que llega al doble de su parte en España, o «Ninguno destaca»
-  en gris; las otras tres, la parte de cada una. El panel pone las barras del hexágono junto a las de España (87, 7 y 6 de cada 100), frases con una
-  cifra redonda y, plegadas, las cifras exactas, lo que queda fuera (almacenes y garajes, suelo vacante, usos
+  cuánta demanda hay. La vista «Qué destaca» pinta la clase que llega al doble de su parte en España, con el nombre del
+  uso del Catastro («Mucho uso industrial en el Catastro»), o «Ninguno destaca» en gris, y la descripción cuenta los
+  hexágonos de cada color; las otras tres, la parte de cada una. El panel pone las barras del hexágono junto a las de
+  España (87, 7 y 6 de cada 100), frases con una cifra redonda y, plegadas, las cifras exactas del hexágono y las del
+  municipio que le da nombre, lo que queda fuera (almacenes y garajes, suelo vacante, usos
   públicos), el reparto por valor catastral y los municipios que destacan. ¿Dónde te mudarías? gana el criterio
   «Comercio, oficinas y hostelería». Álava, Gipuzkoa, Bizkaia y Navarra no tienen dato porque llevan su propio
   catastro (A158, A159, E429-E432, F162).
