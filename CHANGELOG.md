@@ -15,6 +15,14 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   consejeros comentan la fundación si tienen una frase del sitio y la niebla se despeja sobre los territorios. Una
   partida acabada se comparte como enlace con sus jugadas; la del día enseña la del otro rayada al terminar la
   propia (A130-A134, E373-E382, F146, F147).
+- **Huelgas.** Una lente de Prosperidad pinta las jornadas no trabajadas por huelga por cada mil asalariados de cada
+  provincia, año a año de 2019 a 2025, y 2026 de enero a octubre con datos provisionales. Salen de la serie «Afiliados
+  en Huelgas» del Ministerio de Trabajo (huelgas generales incluidas, por provincia de cotización) y de los afiliados a
+  fin de mes de la Seguridad Social, con la fórmula del Ministerio, que da su misma cifra de 2026 en las 52
+  provincias. El panel tiene los años con reproducción, la frase de España, las barras por año con las de la
+  provincia que elijas, la lista de provincias y un pliegue con las cifras exactas, las reglas y las fuentes. El
+  consejero de economía tiene una sección con las cifras de España. No entra en el juego, las expediciones, Novedades
+  ni Unciv (A154, A155, E421-E424, F160).
 - **Agua subterránea.** Una lente de Territorio pinta el estado de las 804 masas de agua subterránea de los planes
   hidrológicos 2022-2027 (MITECO): buen estado, mal estado químico, mal estado cuantitativo o los dos. Cuentan en un
   hexágono las masas que ocupan al menos un cuarto de su tierra, también las que están unas encima de otras; el

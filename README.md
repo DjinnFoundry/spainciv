@@ -82,6 +82,10 @@ lists the public data behind the map.
 - **Weather warnings**: the days each year on which AEMET had an orange or red warning in force for each of its 182
   warning zones, from June 2018, by phenomenon. A count of warnings issued, each zone with its own thresholds, not of
   weather that happened ([#lens=avisos](https://spainciv.djinnfoundry.com/#lens=avisos&fenomeno=lluvias)).
+- **Strikes**: the days not worked due to strikes per 1,000 employees in each province, year by year from 2019, from
+  the Ministry of Labour's «Afiliados en Huelgas» series and the Social Security's month-end employees, general strikes
+  included; 2026 is partial and provisional. Spain's figure also sits in the economy advisor
+  ([#lens=huelgas](https://spainciv.djinnfoundry.com/#lens=huelgas)).
 - **Where would you move?**: weigh 14 criteria (climate, rent, income, unemployment, hospital, train to Madrid, age,
   education, size, fiestas, beaches) and the 86 large urban areas are ordered by the mean of their percentiles,
   each with its real values; a score is the map's convention, not advice

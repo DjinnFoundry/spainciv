@@ -2056,6 +2056,43 @@ The interim `aemet_avisos.json` (`pipeline/sources/es/aemet_avisos.py`): `{"firs
 {code: {"name", "coastal", "polygons": [[[lon, lat], …], …]}}, "phenomena": {code: Spanish name from the CAP files}, "days":
 {code: {phenomenon: {"o": [day ordinals], "r": [day ordinals]}}}}`, the ordinals of Python's `date.toordinal()`.
 
+### huelgas.json (lazy, Spain)
+
+Built by `pipeline/build/spain_huelgas.py` (`COUNTRIES = ("es",)`) from `mites_huelgas` and `ss_afiliados_regimenes`
+(F160). Two readers through main.js's cached `loadData`, so one request (A154): the strikes lens and its dock
+(`web/js/ext/huelgas`) and the Economy advisor's «Huelgas» section (`web/js/ext/advisors/views/economyStrikes.js`). A
+map without the file (the US) never asks for it. About 13 kB, plus `huelgas.en.json` with the English texts.
+
+```jsonc
+{
+  "version": 1, "sources": ["mites_huelgas", "ss_afiliados_regimenes"], "vintage": Text,
+  "years": [2019, …, 2026],               // contiguous; each year from its December edition, the last maybe partial
+  "partial": {"2026": {"from": "2026-01", "to": "2026-10", "updated": "2026-11-07"}},  // only the last year can be
+  "default_year": 2025,                   // the last complete year
+  "provinces": {"01": {"days": [int],     // days not worked due to strikes, one per year
+                       "employees": [int], // mean month-end employees over the months covered, rounded for display
+                       "rate": [float]},   // days ÷ unrounded mean employees × 1000, 2 decimals (computed only here)
+                …},                       // the 52 INE province codes
+  "spain": {"days", "employees", "rate"}, // the same for Spain; days = Σ provinces
+  "derived": [{"province": "26", "year": 2020, "days": 86}],  // a blank province row: TOTAL less the others (E422)
+  "editions": {"2019": {"file": "hue_SS_12_19.xls", "updated": "2020-03-06"}, …},
+  "domain": [1, 350], "scale": "log",     // [1, nice(p98)] of the provinces' rates over the complete years
+  "notes": {"cotizacion", "excluded", "general", "denominator", "editions", "partial", "derived", "other_series": Text},
+  "links": {"stats", "method", "differences", "pxweb": url}
+}
+```
+
+`check()` fails on: not the 52 provinces; an array whose length is not that of `years`; a negative value; employees
+≤ 0; a rate that is not days ÷ employees × 1000 beyond rounding; provinces that do not add up to Spain's days;
+non-contiguous years; a partial year that is not the last; a rate more than 1e-4 (relative) from the Ministry's ratio
+where the interim has one; a `derived` entry not blank in the interim, or a blank one not derived; a file over 40 kB.
+
+Interims. `mites_huelgas.json` = `{"editions": {"YYYY": {"file", "to": "YYYY-MM", "updated": "YYYY-MM-DD", "total":
+int, "provinces": {code: int}, "blank": [code], "ratio"?: {code | "ES": float}}}}`; `provinces` leaves out the blank
+ones, `ratio` is the Ministry's «jornadas no trabajadas por cada 1000 afiliados» where the edition publishes it.
+`ss_afiliados_regimenes.json` = `{"months": ["2019-01", …], "employees": {code | "ES": [int × months]}, "rule": str}`:
+all schemes less RETA (no SETA and SETA) and the sea scheme's self-employed, both sexes, on the last day of each month.
+
 ### mudarte.json (lazy, Spain)
 
 `pipeline/build/spain_mudarte.py`; read by «¿Dónde te mudarías?» (`web/js/ext/mudarte`) the first time it opens:
