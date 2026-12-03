@@ -33,6 +33,13 @@ body.panel-open .xp-card { right: calc(394px + 12px + var(--dock-right, 0px)); }
   #btn-expedicion { display: none; }
   .xp-dock-btn { display: inline-flex; align-items: center; gap: 4px; color: var(--gold-bright); }
   .xp-dock-btn .lbl { display: inline; font-size: 12px; }
+  /* In the phone dock's grid (body.phone-labels, E329) the label keeps to its column like the other buttons': two
+     lines at most, a word too wide ending in «…». */
+  body.phone-labels .xp-dock-btn .lbl {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%;
+    font-size: inherit; text-align: center; -webkit-hyphens: auto; hyphens: auto; text-overflow: ellipsis;
+  }
+  body.phone-labels .xp-dock-btn .lbl:lang(en) { -webkit-hyphens: manual; hyphens: manual; }
   .xp-card { position: static; width: auto; margin: 0 8px; max-height: 42vh; max-height: 42dvh; padding: 8px 10px; }
   body.panel-open .xp-card { right: auto; }
   /* While a card is open the lens legend folds away: the card names the lens, and the map keeps its room. */
