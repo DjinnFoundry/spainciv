@@ -397,15 +397,18 @@ about that place. With «España por descubrir» on, the territories clear the f
 
 The game's figures show only what the player knows: the territories, their frontier (so the border labels stay), the
 hexes the explorer has seen, and everything once the game is over. «Mandar al explorador», next to «Fin del turno»,
-puts the tab in explore mode: the map outlines the land hexes up to two steps from the territory that are not known
-yet (before the first city, every hex where it could be founded: the day's community, or all of Spain in the free
-game), and hovering one outlines the seven it would reveal. A click (two taps on a phone) sends the explorer there:
+puts the tab in explore mode and the preview says where to click or tap: the map outlines the land hexes up to two
+steps from the territory that are not known yet, which is the ring one step past the frontier (before the first city,
+every hex where it could be founded: the day's community, or all of Spain in the free game, left without an outline),
+and hovering one outlines the hexes it would reveal. A click (two taps on a phone) sends the explorer there:
 it reveals that hex and its land neighbours, clears the fog under them, and uses up the turn, so that turn there is
 no founding and no border pick, and the cities grow by their default rule. The panel then shows what it saw until the
-turn ends; with a city selected, the seen hexes beyond the frontier carry their points too, drawn fainter. The button
-is hidden on the last turn and after a founding. The limit is a game convention: the map's lenses still show
+turn ends; with a city selected, the seen hexes up to two steps from its territory and beyond its frontier carry their points
+too, in faint italics. The button is hidden on the last turn, after a founding and when nothing within reach is left
+to learn. The limit is a game convention: the map's lenses still show
 everything. On the reference game (Aragón, Zaragoza, Huesca and Teruel) a scout in turn 1 costs 515 points and one
-later costs 7 to 233; knowing two steps ahead is worth at most 442 over picking the best border every turn
+later costs 7 to 233; a strategy that looks one step further, knowing every hex, scores 442 more than picking the
+best border every turn
 (DECISIONS A200, E500-E502).
 
 A finished game shares its moves as a code (`#juego=partida&partida=P2-<id>-<d<day>|l>-<turns>`, where a turn is its
