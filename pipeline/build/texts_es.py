@@ -17,6 +17,7 @@ from ..sources.es.catastro import YEAR as CATASTRO_YEAR
 from ..sources.es.caza import DETAIL_PAGE as CAZA_DETAIL_PAGE, YEAR as CAZA_YEAR
 from ..sources.es.censos_fauna import WOLF_PAGE
 from ..sources.es.conprel import YEAR as CONPREL_YEAR
+from ..sources.es.educabase_escolarizacion import LICENSE_PAGE as EDUCACION_LICENSE_PAGE
 from ..sources.es.especies import ART12_PAGE
 from ..sources.es import imserso_termalismo as IMSERSO
 from ..sources.es.sisle import EARLIER as SISLE_EARLIER
@@ -1632,12 +1633,16 @@ SOURCES = {
         "comunidad autónoma y curso (Estadística de las Enseñanzas no universitarias)",
         "publisher": "Ministerio de Educación, Formación Profesional y Deportes, Subdirección General de Estadística y "
         "Estudios (EducaJaxiPx; indicador E2.1 del Sistema estatal de indicadores de la educación del INEE)",
-        "license": _REUSE + "; aviso legal del Ministerio: reproducción citando al Ministerio como fuente y "
-        "manteniendo la integridad de las cifras",
+        "license": "Sin licencia propia; datos.gob.es remite al aviso legal del Ministerio "
+        f"({EDUCACION_LICENSE_PAGE}), que autoriza reproducir los textos del portal citando al Ministerio y manteniendo "
+        "su integridad, y limita el resto de contenidos a la descarga y el uso privado salvo autorización expresa. Se "
+        "reutilizan como información del sector público con las condiciones generales de la Ley 37/2007 y del Real "
+        "Decreto 1495/2011, arts. 7 y 8 (citar la fuente, no alterar el sentido, dar la fecha), leyendo las tablas como "
+        "textos; sin confirmación del Ministerio",
         "description": "Alumnado de cada edad escolarizado en Educación Infantil o Educación Especial en centros "
         "autorizados por las Administraciones Educativas, dividido por la población del INE de esa edad, tal como lo "
         "publica el Ministerio, para España, las 17 comunidades, Ceuta y Melilla, cada curso desde 1991-92; el último "
-        "es un avance y se revisará. Las guarderías sin esa autorización y los niños cuidados en casa no cuentan. "
+        "es un avance y se revisará. Un niño en una guardería sin esa autorización o cuidado en casa cuenta como no escolarizado. "
         "Desde 2012-13 la población es la serie intercensal del INE; Navarra cambió en 2009-10 cómo cuenta los centros "
         "de 0 a 3 años que no dependen de la administración educativa.",
         "used_for": ["Lente de escuela infantil (0 a 2 años)", "Expediciones", "Unciv: la escuela infantil"],

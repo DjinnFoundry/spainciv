@@ -14,8 +14,15 @@ administration from 2009-10, and from 2012-13 the denominator is INE's intercens
 refuses tables that disagree on their latest year, miss a place or a latest value, read outside 0-110 %, or where a
 year's 0-2 rate falls outside the range of its three single ages (F235).
 
-Licence: datos.gob.es gives the Ministry's legal notice, which allows reproducing its texts citing the Ministry as the
-source and keeping their integrity. The rates are published unchanged and credited to the Ministry.
+Licence (DECISIONS F234, pending the user's confirmation): the tables carry no licence of their own, and datos.gob.es
+gives the Ministry's legal notice as theirs (LICENSE_PAGE). The notice allows reproducing «los textos proporcionados
+por el portal» citing the Ministry and keeping them whole; for «el resto de contenidos» it allows only download and
+private use without the Ministry's express authorisation. Whether a statistical table counts as a text is not settled.
+The project relies on the default reuse conditions of the General State Administration: Real Decreto 1495/2011,
+article 8.1, makes reuse without specific conditions the general rule (only the general conditions of its article 7:
+cite the source, do not alter the meaning, give the date of update), and specific conditions need a ministerial order,
+which we have not found for these tables. The rates are published unchanged, with their school year, and credited to
+the Ministry.
 """
 
 from __future__ import annotations
@@ -31,7 +38,14 @@ HOMEPAGE = ("https://www.educacionfpydeportes.gob.es/inee/indicadores/sistema-es
             "indicador-e2-1-tasa-escolaridad.html")
 BASE = ("https://estadisticas.educacion.gob.es/EducaJaxiPx/files/_px/es/{kind}/no-universitaria/alumnado/matriculado/"
         "series/gen-escolar/l0/{table}.{ext}?nocab=1")
-LICENSE_PAGE = "https://www.educacionyfp.gob.es/comunes/aviso-legal.html"
+LICENSE_PAGE = "https://www.educacionfpydeportes.gob.es/comunes/aviso-legal.html"
+# What the source allows, as the notice and the law say it (F234: the user has not yet confirmed this reading).
+LICENSE = ("No licence of its own; datos.gob.es gives the Ministry's legal notice "
+           f"({LICENSE_PAGE}), which allows reproducing the portal's texts citing the Ministry and keeping them whole, "
+           "and limits the rest of its contents to download and private use without express authorisation. Reused "
+           "here as public-sector information under the default conditions of Ley 37/2007 and Real Decreto 1495/2011, "
+           "arts. 7-8 (cite the source, keep the meaning, give the date), reading the tables as texts; not confirmed "
+           "with the Ministry")
 # age key → the table that publishes it («Tasa neta de escolaridad …»).
 TABLES = {"lt1": "escolar_03", "1": "escolar_04", "0_2": "escolar_05", "2": "escolar_06"}
 SINGLE_AGES = ("lt1", "1", "2")
@@ -164,12 +178,11 @@ class EducabaseEscolarizacion(Source):
         publisher="Ministerio de Educación, Formación Profesional y Deportes, Subdirección General de Estadística y "
         "Estudios (EducaJaxiPx; indicator E2.1 of the INEE's Sistema estatal de indicadores de la educación)",
         homepage=HOMEPAGE,
-        license="Public-sector information, reuse citing the source (Ley 37/2007; the Ministry's legal notice, "
-        f"{LICENSE_PAGE}: reproduction citing the Ministry as the source and keeping the figures whole)",
+        license=LICENSE,
         description="Pupils of each age enrolled in Educación Infantil or Educación Especial in centres authorised by "
         "the education administrations, divided by INE's population of that age, as the Ministry publishes it, for "
         "Spain, the 17 communities, Ceuta and Melilla, every school year since 1991-92; the latest is an avance and "
-        "will be revised. Nurseries without that authorisation and children cared for at home are not counted. From "
+        "will be revised. A child in an unauthorised nursery or cared for at home counts as not enrolled. From "
         "2012-13 the population is INE's intercensal series; Navarra changed how it counts centres for children aged "
         "0 to 3 outside the education administration in 2009-10.",
         used_for=["Nursery school lens (ages 0-2)", "Expeditions", "Unciv: the nursery school"],
