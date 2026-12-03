@@ -40,6 +40,14 @@ const lensValues = createLensValues({ fetchJSON: async (path) => file(path), own
 const proj = mapProjection(world.country.projection);
 const out = (x) => console.log(JSON.stringify(x));
 """
+# …and «Tres ciudades» on that data (web/js/ext/game/partida.js): P, the module, and d, the game's view of the data.
+PARTIDA = LOAD + """
+const P = await import('./web/js/ext/game/partida.js');
+const part = load('partida'), hab = load('habitantes'), nation = load('nation').nation.yields;
+await lensValues(P.LENS_IDS); // what loadPartida fetches before the tab opens
+const d = P.partidaData({ w, part, people: hab.people, lenses, wonders: load('wonders').wonders, resources: load('resources'),
+                          states: load('states'), nation });
+"""
 
 
 def run(body: str, lang: str = "es", data_dir: Path | str = ES_DATA, prelude: str = LOAD):
