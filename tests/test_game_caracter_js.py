@@ -141,24 +141,37 @@ class WordsTest(unittest.TestCase):
             self.assertEqual(got["keys"], [f"game.req.say.audaz.{o}" for o in OUTCOMES])
 
 
-# A «Tres ciudades» game's log as partida.js writes it: only `why.kind` matters here.
-def game(*kinds):
-    return "{ log: [" + ", ".join(f"{{ why: {{ kind: '{k}' }} }}" for k in kinds) + "] }"
+# A «Tres ciudades» game's log as partida.js writes it: `picked`, `why.kind`, and for a picked hex without heritage
+# ("picked") its cell and turn, whose residents (an odd cell has some here) say its kind.
+def game(*entries):
+    log = ", ".join(f"{{ picked: {'true' if p else 'false'}, cell: {cell}, turn: 1, why: {{ kind: '{k}' }} }}"
+                    for p, k, cell in entries)
+    return "{ data: { popOf: (cell) => cell % 2 }, log: [" + log + "] }"
+
+
+def picked(kind, cell=0):
+    return (True, kind, cell)
+
+
+def default(kind):
+    return (False, kind, 0)
 
 
 @unittest.skipUnless(G.NODE, "node is not installed")
 class EndTest(unittest.TestCase):
-    def test_growth_style_needs_more_than_half_and_picks_count_in_the_whole(self):
+    def test_growth_style_reads_only_the_hexes_picked_by_hand(self):
         got = run(f"""out([
-            C.growthStyle({game("castles", "museums", "people")}),
-            C.growthStyle({game("heritage", "fiestas", "people", "none")}),
-            C.growthStyle({game("people", "people", "picked", "none")}),
-            C.growthStyle({game("people", "people", "people", "picked")}),
-            C.growthStyle({game("none", "none", "picked")}),
-            C.growthStyle({game("none", "picked", "picked")}),
+            C.growthStyle({game(picked("castles"), picked("museums"), picked("picked", 1))}),
+            C.growthStyle({game(picked("heritage"), picked("fiestas"), picked("picked", 1), picked("picked", 2))}),
+            C.growthStyle({game(picked("castles"), picked("castles"), *[default("castles")] * 6)}),
+            C.growthStyle({game(*[default("heritage")] * 6, picked("picked", 1), picked("picked", 3), picked("castles"))}),
+            C.growthStyle({game(picked("picked", 2), picked("picked", 4), picked("people"))}),
             C.growthStyle({{ log: [] }}),
+            C.MIN_PICKED,
         ]);""")
-        self.assertEqual(got, ["nostalgico", None, None, "sociable", "campero", None, None])
+        # more than half; not half; too few picks, whatever the default took; the default's heritage counts for
+        # nothing; a picked hex without residents is land; nothing picked
+        self.assertEqual(got, ["nostalgico", None, None, "sociable", "campero", None, 3])
 
     def test_the_end_speaker_is_a_character_of_the_style_picked_by_the_seed(self):
         got = run("""
@@ -173,9 +186,8 @@ class EndTest(unittest.TestCase):
         """)
         self.assertIsNone(got["none"])
         self.assertTrue(got["same"])
-        self.assertEqual(got["campero"], ["knowledge,licenciado-vidriera", "land,antonio-machado", "land,jovellanos",
-                                          "people,rosalia-de-castro"])
-        self.assertEqual(got["nostalgico"], ["culture,becquer"])
+        self.assertEqual(got["campero"], ["land,antonio-machado", "land,joaquin-costa", "land,pepita-jimenez"])
+        self.assertEqual(sorted(got["nostalgico"]), ["culture,becquer", "people,rosalia-de-castro"])
         self.assertEqual(got["sociable"], ["culture,max-estrella", "economy,fortunata", "people,mesonero-romanos"])
         self.assertIsNotNone(got["code"])
 
@@ -208,12 +220,18 @@ class RequestTabCharacterTest(unittest.TestCase):
           const before = el.innerHTML;
           tab.click(rg.answers(r)[0]);
           const after = el.innerHTML, has = (html, x) => html.includes(esc(x)), area = t(`adv.${adv}.name`), role_ = t(`adv.${adv}.role`);
-          return { who: !!who, first: first.includes('gm-req-why'), lead: has(before, R.requestText(rg, r)),
+          const name = who && C.shortName(who);
+          return { who: !!who, first: first.includes('gm-req-why'), wait: first.includes('gm-req-wait'), lead: has(before, R.requestText(rg, r)),
             why: before.includes('<details class="gm-req-why">'), row: before.includes('gm-req-who'), say: after.includes('gm-req-say'),
-            by: who && has(before, t('game.req.by', { name: who.name, trait: who.trait.word })),
+            waitAfter: before.includes('gm-req-wait'),
+            by: who && has(before, t('game.req.by', { role: role_, name, trait: who.trait.word })),
             rule: who && has(before, who.trait.rule), evidence: who && has(before, who.trait.evidence),
-            count: who && has(before, t('game.req.why.count', { total: k.total, role: role_, name: who.name, n: k.counts[who.id] })),
-            said: who && has(after, t('game.said', { name: who.name, text: t(`game.req.say.${who.trait.id}.first`) })),
+            origin: who && has(before, t(`adv.voice.trait.${who.trait.from}`, { word: who.trait.word, evidence: who.trait.evidence })),
+            link: before.includes(t('adv.voice.link')), from: who && who.trait.from,
+            share: has(before, t('game.req.why.share')),
+            count: who && has(before, t('game.req.why.count', { total: k.total, role: role_, name, n: k.counts[who.id] })),
+            roleLine: k.role > 0 && has(before, t('game.req.why.role', { n: k.role, role: role_ })), roleCount: k.role,
+            said: who && has(after, t('game.said', { name, text: t(`game.req.say.${who.trait.id}.first`) })),
             none: has(before, t('game.req.why.none', { area, role: role_ })) };
         }
     """
@@ -223,8 +241,12 @@ class RequestTabCharacterTest(unittest.TestCase):
             got = run(self.SETUP + "out(await tabOn(false));", lang)
             self.assertTrue(got["who"])
             self.assertFalse(got["first"])  # nothing until the ministry's file has loaded
+            self.assertTrue(got["wait"] and not got["waitAfter"], got)  # but the row keeps its place meanwhile
             self.assertTrue(got["lead"] and got["why"], got)  # the lead as it was; the fold, closed
-            self.assertTrue(got["row"] and got["by"] and got["rule"] and got["evidence"] and got["count"], got)
+            self.assertTrue(got["row"] and got["by"] and got["rule"] and got["evidence"] and got["origin"], got)
+            self.assertTrue(got["share"] and got["count"], got)  # how the requests are shared out, then the numbers
+            self.assertEqual(got["roleLine"], got["roleCount"] > 0, got)
+            self.assertEqual(got["link"], got["from"] == "quote", got)  # the source text only for the quote's words
             self.assertTrue(got["say"] and got["said"], got)
             self.assertFalse(got["none"])
 
@@ -233,6 +255,39 @@ class RequestTabCharacterTest(unittest.TestCase):
             got = run(self.SETUP + "out(await tabOn(true));", lang)
             self.assertFalse(got["who"] or got["row"] or got["say"], got)
             self.assertTrue(got["lead"] and got["why"] and got["none"], got)
+            self.assertFalse(got["roleLine"] or got["share"], got)  # the fold says it once
+
+    def test_the_fold_gives_what_the_rule_reads_once_it_cannot_help(self):
+        """curioso: the area of each condition, from the start (it says nothing of where); exigente, ahorrador and
+        andariego: the count against the median, only once the request is over (the count is the end's)."""
+        got = run(self.SETUP + """
+            const { trimmed } = await import('./web/js/format.js');
+            async function onTrait(trait) {
+              let d = 1, r, who;
+              for (; ; d++) {
+                r = R.dailyRequest(rg.pool, d, order);
+                who = C.whoAsks(rg, r, charsOf(r));
+                if (who?.trait.id === trait) break;
+              }
+              const adv = R.asker(rg, r), k = C.casting(rg, adv, charsOf(r)), h = harness(), area = t(`adv.${adv}.name`);
+              let stored = {};
+              const el = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] };
+              const tab = requestTab(h.app, rg, { isLand: () => true, placeOf: () => 'X', saved: () => stored,
+                store: (f) => (stored = { ...stored, ...f(stored) }), shareUrl: () => '' }, d);
+              tab.render(el);
+              for (let n = 0; n < 50 && !el.innerHTML.includes('gm-req-why'); n++) await tick();
+              const before = el.innerHTML;
+              tab.click(rg.answers(r)[0]);
+              const want = trait === 'curioso'
+                ? t('game.req.why.areas', { areas: r.conds.map((id) => t(`adv.${rg.byId.get(id).advisor}.name`)).join(' · ') })
+                : trait === 'andariego'
+                  ? t('game.req.why.medianP', { n: rg.provinces(r), median: trimmed(k.median.provinces, 1), area })
+                  : t('game.req.why.median', { n: r.n, median: trimmed(k.median.n, 1), area });
+              return [before.includes(esc(want)), el.innerHTML.includes(esc(want))];
+            }
+            out(Object.fromEntries(await Promise.all(['curioso', 'exigente', 'andariego'].map(async (x) => [x, await onTrait(x)]))));
+        """)
+        self.assertEqual(got, {"curioso": [True, True], "exigente": [False, True], "andariego": [False, True]})
 
     def test_the_page_opens_the_tab_with_the_files(self):
         got = run(self.SETUP + """

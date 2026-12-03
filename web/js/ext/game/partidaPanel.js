@@ -13,7 +13,7 @@ import { esc, int } from "../../format.js";
 import { t } from "../../i18n.js";
 import { setClickHint } from "../../ui/tooltip.js";
 import { fileOf, hasVoice, parts as voiceParts } from "../advisors/core/voice.js";
-import { endSpeaker, growthStyle } from "./caracter.js";
+import { endSpeaker, growthStyle, shortName } from "./caracter.js";
 import * as P from "./partida.js";
 import { partidaCard } from "./partidaCard.js";
 import * as stored from "../../gameStore.js";
@@ -489,7 +489,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
   function voicesHtml() {
     if (!voices.length) return "";
     return `<section class="pt-voices" aria-label="${esc(t("game.pt.voices"))}"><h4>${esc(t("game.pt.voices.title", { name: voices[0].city }))}</h4>
-      ${voices.map((v) => `<div class="pt-voice"><p><b>${esc(v.name)}</b> <span class="muted">${esc([t(`adv.${v.key}.name`), v.trait?.word].filter(Boolean).join(" · "))}</span></p>
+      ${voices.map((v) => `<div class="pt-voice"><p><b>${esc(v.name)}</b> <span class="muted">${esc([t(`adv.${v.key}.name`), v.trait && t("adv.voice.traitTag", { word: v.trait.word })].filter(Boolean).join(" · "))}</span></p>
         <p>${esc(v.text)}</p>${v.fact ? `<details><summary>${esc(t("adv.voice.more"))}</summary><p class="muted">${esc(v.fact)}</p><p class="muted">${esc(v.data)}</p></details>` : ""}</div>`).join("")}</section>`;
   }
 
@@ -521,7 +521,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
       return "";
     }
     const sp = ending.speaker;
-    return sp ? `<p class="pt-say">${esc(t("game.said", { name: sp.character.name, text: t(`game.pt.say.${style}`) }))}</p>` : "";
+    return sp ? `<p class="pt-say">${esc(t("game.said", { name: shortName(sp.character), text: t(`game.pt.say.${style}`) }))}</p>` : "";
   }
 
   function endHtml(g) {

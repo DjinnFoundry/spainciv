@@ -272,7 +272,7 @@ def resolve(read) -> tuple[dict[str, dict], list[str]]:
             cid, ch = c["id"], CHARACTERS[c["id"]]
             characters.append({"id": cid, "name": c["name"], "kind": c["kind"], "initials": ch.initials,
                                "tagline": ch.tagline, "fit": tr(c["fit"], ch.fit_en), "quote": quote_doc(c, ch),
-                               "trait": caracter.doc(cid)})
+                               "trait": caracter.doc(c)})
             quotes[cid] = (c["quote_es"], c["quote_en"]) if c["quote_es"] else None
             lines = []
             for n, t in enumerate(TEMPLATES[cid], 1):

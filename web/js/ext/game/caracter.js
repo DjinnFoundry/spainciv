@@ -6,10 +6,11 @@
 //     asked the fewest so far, the tie to the lowest FNV-1a hash of "<request id>|<character id>"; with no character
 //     whose trait fits, the role asks, as before (`casting`);
 //   - what the character says when the request ends (`sayKey`);
-//   - in «Tres ciudades», who speaks at the end when more than half of what the cities grew into is of one kind
-//     (`growthStyle`, `endSpeaker`).
+//   - in «Tres ciudades», who speaks at the end when more than half of the hexes the player picked by hand is of one
+//     kind (`growthStyle`, `endSpeaker`).
 //
 // requestsPanel.js and partidaPanel.js draw them; tests/test_game_caracter_js.py runs this in node on Spain's data.
+import { yearOf } from "./partida.js";
 import { askedCondition, asker, hash } from "./requests.js";
 
 /** The traits, as consejeros_caracter.TRAITS has them. */
@@ -48,8 +49,9 @@ const memo = new WeakMap(); // g → Map<advisor, casting>
 
 /**
  * Who asks each of an advisor's requests in the pool (E516): {byReq: Map<request id, character id | null>, counts:
- * {character id: requests}, role (asked by the role), total, ctx: Map<request id, ctx of `fits`>}. chars: the
- * ministry's characters (consejeros_<adv>.json `characters`, each with its trait). Worked out once per g and advisor.
+ * {character id: requests}, role (asked by the role), total, median: {n, provinces} (over those requests)}. chars:
+ * the ministry's characters (consejeros_<adv>.json `characters`, each with its trait). Worked out once per g and
+ * advisor.
  */
 export function casting(g, adv, chars) {
   let byAdv = memo.get(g);
@@ -59,12 +61,11 @@ export function casting(g, adv, chars) {
   const facts = reqs.map((req) => ({ req, n: req.n, provinces: g.provinces(req) }));
   const med = { n: median(facts.map((f) => f.n)), provinces: median(facts.map((f) => f.provinces)) };
   const counts = Object.fromEntries(chars.map((c) => [c.id, 0]));
-  const byReq = new Map(), ctxs = new Map();
+  const byReq = new Map();
   let role = 0;
   for (const { req, n, provinces } of facts) {
     const asked = askedCondition(g, req).id;
     const ctx = { conds: req.conds.map((id) => g.byId.get(id)), others: req.conds.filter((id) => id !== asked), n, provinces, median: med };
-    ctxs.set(req.id, ctx);
     const cands = chars.filter((c) => c.trait && fits(c.trait.id, ctx));
     if (!cands.length) {
       byReq.set(req.id, null);
@@ -79,7 +80,7 @@ export function casting(g, adv, chars) {
     counts[best.id]++;
     byReq.set(req.id, best.id);
   }
-  const out = { byReq, counts, role, total: reqs.length, ctx: ctxs };
+  const out = { byReq, counts, role, total: reqs.length, median: med };
   byAdv.set(adv, out);
   return out;
 }
@@ -94,25 +95,33 @@ export function whoAsks(g, req, chars) {
  *  (standing: requests.js standing). */
 export const sayKey = (trait, { won, marks }) => `game.req.say.${trait}.${won ? (marks.length === 1 ? "first" : "won") : "lost"}`;
 
+/** A character's name as the game says it: without the full name some carry in brackets («María Pita (María Mayor
+ *  Fernández de Cámara y Pita)» → «María Pita»); the advisors' strip keeps the whole. */
+export const shortName = (c) => c.name.replace(/\s*\(.*\)\s*$/, "");
+
 // «Tres ciudades»: the kinds of partida.js `reason` a growth falls in, by the trait that speaks for it.
 const STYLE_OF = Object.freeze({ castles: "nostalgico", museums: "nostalgico", fiestas: "nostalgico", heritage: "nostalgico",
   people: "sociable", none: "campero" });
 /** The traits a «Tres ciudades» game can end with. */
 export const STYLES = Object.freeze(["campero", "nostalgico", "sociable"]);
+/** The fewest hexes picked by hand for the end to say what they were (a convention). */
+export const MIN_PICKED = 3;
 
-/** The kind most of a «Tres ciudades» game's growth was (E517): "nostalgico" (castles, museums, fiestas, BIC),
- *  "sociable" (residents) or "campero" (none of those) when more than half of every hex the cities grew into is of
- *  it, a convention; else null. A hex the player picked counts in the whole and in no kind, so "more than half" stays
- *  true whatever the picks held. */
+/** The kind most of the hexes the player picked by hand were (E517): "nostalgico" (castles, museums, fiestas, BIC),
+ *  "sociable" (residents in its turn's year) or "campero" (neither) when more than half of them is of it, a
+ *  convention; else null, and also with fewer than MIN_PICKED picks. The default growth (partida.js `growth`) is not
+ *  the player's, and it nearly always goes for heritage: it counts for nothing here. */
 export function growthStyle(game) {
-  const log = game.log || [];
-  if (!log.length) return null;
+  const picked = (game.log || []).filter((e) => e.picked);
+  if (picked.length < MIN_PICKED) return null;
   const n = {};
-  for (const e of log) {
-    const s = STYLE_OF[e.why?.kind];
+  for (const e of picked) {
+    // partida.js logs a picked hex without heritage as "picked": its residents say which kind it is.
+    const kind = e.why?.kind === "picked" ? (game.data.popOf(e.cell, yearOf(e.turn)) ? "people" : "none") : e.why?.kind;
+    const s = STYLE_OF[kind];
     if (s) n[s] = (n[s] || 0) + 1;
   }
-  return STYLES.find((s) => (n[s] || 0) * 2 > log.length) || null;
+  return STYLES.find((s) => (n[s] || 0) * 2 > picked.length) || null;
 }
 
 /** Who speaks at the end of a «Tres ciudades» game of `style`: of the characters of `docs` (the scoring ministries'

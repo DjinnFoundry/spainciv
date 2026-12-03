@@ -87,8 +87,7 @@ export function parts(line, character, lang, source = null) {
   })() : null;
   return {
     id: line.id, name: character.name, initials: character.initials, fit: character.fit,
-    tag: [t(character.kind === "literario" ? "adv.voice.literary" : "adv.voice.historical"), character.tagline,
-      character.trait?.word].filter(Boolean).join(" · "),
+    tag: `${t(character.kind === "literario" ? "adv.voice.literary" : "adv.voice.historical")} · ${character.tagline}`,
     trait: character.trait || null,
     text: line.text, fact: line.fact || null,
     data: source?.vintage || source?.title
@@ -149,7 +148,7 @@ export async function mountVoice(host, ctx, key) {
         <p class="adv-voice-src">${esc(p.data)}${p.caveat ? ` · ${esc(p.caveat)}` : ""}</p>
         <div class="adv-voice-acts"></div>
         <p class="adv-voice-fit"><span class="adv-voice-k">${esc(t("adv.voice.why"))}</span> ${esc(p.fit)}</p>
-        ${p.trait ? `<p class="adv-voice-fit">${esc(t("adv.voice.trait", { word: p.trait.word, evidence: p.trait.evidence }))}</p>` : ""}
+        ${p.trait ? `<p class="adv-voice-fit">${esc(t(`adv.voice.trait.${p.trait.from}`, { word: p.trait.word, evidence: p.trait.evidence }))}</p>` : ""}
         ${quoteHtml(p.quote, lang)}
       </details>`;
     const more = host.querySelector(".adv-voice-more");

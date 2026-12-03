@@ -66,10 +66,10 @@ export default {
   "game.pt.log.none": "{name} gains a neighbouring hex.",
   "game.pt.voices": "What the advisors say",
   "game.pt.voices.title": "The advisors on {name}",
-  // The end of the game, in the voice of a character of the trait most of the growth was (caracter.js, DECISIONS E517).
-  "game.pt.say.campero": "More than half of what these cities took was land with no residents and no heritage. That's where the countryside begins.",
-  "game.pt.say.nostalgico": "More than half of what these cities took had a castle, a museum, a fiesta or a listed monument. That needs looking after.",
-  "game.pt.say.sociable": "More than half of what these cities took had people living there. That's how a city is made.",
+  // The end of the game, in the voice of a character of the trait most of the hexes picked by hand were (caracter.js, DECISIONS E517).
+  "game.pt.say.campero": "More than half of the hexes picked by hand were land with no residents and no heritage. That's where the countryside begins.",
+  "game.pt.say.nostalgico": "More than half of the hexes picked by hand had a castle, a museum, a fiesta or a listed monument. That needs looking after.",
+  "game.pt.say.sociable": "More than half of the hexes picked by hand had people living there. That's how a city is made.",
   "game.pt.exact": "Exact figures and sources",
   "game.pt.exact.modelled": "{n} estimated",
   "game.pt.exact.gold": "GDP per inhabitant of {province}",

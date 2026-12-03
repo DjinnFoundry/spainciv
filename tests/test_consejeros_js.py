@@ -295,18 +295,18 @@ class VoiceFavorTest(unittest.TestCase):
         self.assertTrue(all(s["tag"] is None for s in got["none"]))
         self.assertEqual(len({s["i"] for s in got["won"]}), got["n"] + 1)  # «Otra voz» goes through every line
 
-    def test_the_strip_says_the_speakers_trait_in_the_tag_and_the_fold(self):
-        """The trait word after the tagline, and our reading with its words under «Fuente y contexto» (E516); the
-        request rule is the game's and stays out of the strip."""
+    def test_the_strip_says_the_speakers_trait_in_the_fold_only(self):
+        """Our reading with its words, and where they come from, under «Fuente y contexto» (E516); not in the tag,
+        where it would read as part of the dates line; the request rule is the game's and stays out of the strip."""
         got = run(HOST + """
             const { t } = await import('./web/js/i18n.js');
             await strip('military', {});
             const doc = file('consejeros_military');
             const c = doc.characters.find((x) => host.innerHTML.includes(`<b>${x.name}</b>`));
-            out({ html: host.innerHTML, line: t('adv.voice.trait', { word: c.trait.word, evidence: c.trait.evidence }),
+            out({ html: host.innerHTML, line: t(`adv.voice.trait.${c.trait.from}`, { word: c.trait.word, evidence: c.trait.evidence }),
                   rule: c.trait.rule, word: c.trait.word });
         """)
-        self.assertIn(f" · {got['word']}</span>", got["html"])
+        self.assertNotIn(f" · {got['word']}</span>", got["html"])
         self.assertIn(got["line"], got["html"])
         self.assertNotIn(got["rule"], got["html"])
         for lang in ("es", "en"):
@@ -317,8 +317,9 @@ class VoiceFavorTest(unittest.TestCase):
                 out(V.parts(doc.lines.find((l) => l.character === 'el-cid'), c, LANG));
             """.replace("LANG", repr(lang)), lang)
             self.assertEqual(p["trait"]["word"], {"es": "audaz", "en": "bold"}[lang])
-            self.assertTrue(p["tag"].endswith(" · " + p["trait"]["word"]), p["tag"])
-            self.assertEqual(set(p["trait"]), {"id", "word", "rule", "evidence"})
+            self.assertNotIn(p["trait"]["word"], p["tag"])
+            self.assertEqual(set(p["trait"]), {"id", "word", "rule", "evidence", "from"})
+            self.assertEqual(p["trait"]["from"], "fit")
 
     def test_the_hacienda_strip_ignores_the_favor(self):
         got = run(HOST + """

@@ -4,13 +4,14 @@
 // touch screen the first tap on a hex shows that tooltip and a second tap on the same hex tries it.
 // Each request met adds favor with the advisor who asked (favor.js, DECISIONS E401-E402): with it the advisor opens with
 // another sentence and, at the second step, gives a hint; a closed fold at the end of the tab says where each advisor
-// stands. When the asking ministry has its voices (consejeros_<key>.json), one of its characters asks, chosen by its
-// trait (caracter.js, DECISIONS E516-E517): a row names them above the request, a closed fold says why, and they say one
-// sentence when it ends. The model is requests.js; ext/game/index.js imports this module the first time the tab opens.
+// stands. When the asking ministry has its voices (consejeros_<key>.json), one of its characters asks on the role's
+// behalf, chosen by its trait (caracter.js, DECISIONS E516-E517): a row names them above the request, a closed fold says
+// why, and they say one sentence when it ends. The model is requests.js; ext/game/index.js imports this module the first
+// time the tab opens.
 import { country } from "../../app/country.js";
 import { copyText } from "../../app/share.js";
 import * as F from "../../favor.js";
-import { esc, int } from "../../format.js";
+import { esc, int, trimmed } from "../../format.js";
 import { canStore } from "../../gameStore.js";
 import { t } from "../../i18n.js";
 import { lensSourceLine } from "../../ui/lenses.js";
@@ -39,7 +40,8 @@ export function requestTab(app, g, { isLand, placeOf, saved, store, shareUrl, st
   const level = req ? F.levelOf(favor(), adv, day) : 0;
   const hint = level >= 2 && states ? R.hintText(g, req, states) : "";
   let asks = null; // R.askerShare(g), worked out the first time the fold is drawn
-  let cast = null; // {who (the character who asks, or null: the role), chars, casting} once the ministry's file loads
+  let cast = null; // {who (the character who asks, or null: the role), casting} once the ministry's file loads
+  let loadingCast = !!req && hasVoice(adv); // the ministry's file is on its way: the row keeps its place
   const source = lensSourceLine(app.data.lenses, app.data.sources);
   let el = null, mark = null, offTip = null;
   let pending = -1; // a hex tapped once on a touch screen: its tooltip is up, a second tap tries it
@@ -98,25 +100,49 @@ export function requestTab(app, g, { isLand, placeOf, saved, store, shareUrl, st
   const checkLine = ({ cond: c, value, pass }) => `<li class="gm-req-${pass ? "ok" : "no"}"><span class="gm-req-mark" aria-hidden="true">${pass ? "✓" : "✗"}</span>
       <span class="sr-only">${esc(t(pass ? "game.req.pass" : "game.req.fail"))}: </span>${esc(R.valueText(c, value))}</li>`;
 
-  // Who asks: the character whose trait fits (E516), with the initials the advisors' voices use.
+  // Who asks: the character whose trait fits (E516), on the role's behalf (the lead below is the role's, and so is the
+  // favor), with the initials the advisors' voices use. While the file loads the row is kept empty, so nothing moves.
   function whoHtml() {
     const c = cast?.who;
-    return c ? `<p class="gm-req-who"><span class="gm-req-mono" aria-hidden="true">${esc(c.initials)}</span>
-      <span>${esc(t("game.req.by", { name: c.name, trait: c.trait.word }))}</span></p>` : "";
+    if (!c) return loadingCast ? `<p class="gm-req-who gm-req-wait" aria-hidden="true"></p>` : "";
+    return `<p class="gm-req-who"><span class="gm-req-mono" aria-hidden="true">${esc(c.initials)}</span>
+      <span>${esc(t("game.req.by", { role: role(adv), name: K.shortName(c), trait: c.trait.word }))}</span></p>`;
   }
 
-  // Why this character asks (or the role): the rule as a convention, our reading of the character and its words, and
-  // how the ministry's requests are shared out, with the exact numbers (A128, A129: only here).
+  // What the rule reads on this request, so the player can check it: the area of each condition (curioso), or, once the
+  // request is over (the count of right hexes is not given before), the median it is set against (exigente, ahorrador,
+  // andariego).
+  function checkText(c, k) {
+    if (c.trait.id === "curioso") {
+      return t("game.req.why.areas", { areas: req.conds.map((id) => t(`adv.${g.byId.get(id).advisor}.name`)).join(" · ") });
+    }
+    if (!now().over) return "";
+    switch (c.trait.id) {
+      case "exigente":
+      case "ahorrador":
+        return t("game.req.why.median", { n: int(req.n), median: trimmed(k.median.n, 1), area: t(`adv.${adv}.name`) });
+      case "andariego":
+        return t("game.req.why.medianP", { n: int(g.provinces(req)), median: trimmed(k.median.provinces, 1), area: t(`adv.${adv}.name`) });
+      default:
+        return "";
+    }
+  }
+
+  // Why this character asks (or the role): the rule as a convention, what it reads here, our reading of the character
+  // and its words (with a link when they are the quote's), and how the ministry's requests are shared out, with the
+  // exact numbers (A128, A129: only here).
   function whyHtml(open) {
     if (!cast) return "";
     const { who: c, casting: k } = cast, area = t(`adv.${adv}.name`);
-    const link = c?.quote?.url ? ` <a href="${esc(c.quote.url)}" target="_blank" rel="noopener">${esc(t("adv.voice.link"))}</a>` : "";
     const lines = c ? [
       esc(t("game.req.why.rule", { rule: c.trait.rule })),
-      esc(t("adv.voice.trait", { word: c.trait.word, evidence: c.trait.evidence })) + link,
-      esc(t("game.req.why.count", { total: int(k.total), role: role(adv), name: c.name, n: k.counts[c.id] })),
-    ] : [esc(t("game.req.why.none", { area, role: role(adv) }))];
-    if (k.role) lines.push(esc(t("game.req.why.role", { n: k.role, role: role(adv) })));
+      esc(checkText(c, k)),
+      esc(t(`adv.voice.trait.${c.trait.from}`, { word: c.trait.word, evidence: c.trait.evidence }))
+        + (c.trait.from === "quote" && c.quote?.url ? ` <a href="${esc(c.quote.url)}" target="_blank" rel="noopener">${esc(t("adv.voice.link"))}</a>` : ""),
+      esc(t("game.req.why.share")),
+      esc(t("game.req.why.count", { total: int(k.total), role: role(adv), name: K.shortName(c), n: int(k.counts[c.id]) })),
+      ...(k.role ? [esc(t("game.req.why.role", { n: int(k.role), role: role(adv) }))] : []),
+    ].filter(Boolean) : [esc(t("game.req.why.none", { area, role: role(adv) }))];
     return `<details class="gm-req-why"${open ? " open" : ""}><summary>${esc(t("game.req.why.title"))}</summary>
       ${lines.map((x) => `<p class="muted">${x}</p>`).join("")}</details>`;
   }
@@ -124,7 +150,7 @@ export function requestTab(app, g, { isLand, placeOf, saved, store, shareUrl, st
   // What the character who asked says when the request ends (E517).
   function sayHtml(s) {
     const c = cast?.who;
-    return c ? `<p class="gm-req-say">${esc(t("game.said", { name: c.name, text: t(K.sayKey(c.trait.id, s)) }))}</p>` : "";
+    return c ? `<p class="gm-req-say">${esc(t("game.said", { name: K.shortName(c), text: t(K.sayKey(c.trait.id, s)) }))}</p>` : "";
   }
 
   const text = (s) => R.shareText({ day, marks: s.marks, won: s.won, url: shareUrl("encargo"), hint: !!hint });
@@ -215,13 +241,14 @@ export function requestTab(app, g, { isLand, placeOf, saved, store, shareUrl, st
 
   // The asking ministry's characters, when this map has them: drawn again once they arrive, if the tab is still shown
   // (render does nothing after leave()).
-  if (req && hasVoice(adv)) {
+  if (loadingCast) {
     app.loadData(fileOf(adv)).then((doc) => {
       const chars = doc?.characters;
-      if (!chars?.length) return;
-      cast = { who: K.whoAsks(g, req, chars), casting: K.casting(g, adv, chars) };
+      if (chars?.length) cast = { who: K.whoAsks(g, req, chars), casting: K.casting(g, adv, chars) };
+    }).catch(() => {}).finally(() => {
+      loadingCast = false;
       render();
-    }).catch(() => {});
+    });
   }
 
   return {

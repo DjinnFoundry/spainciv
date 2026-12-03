@@ -263,6 +263,7 @@ kbd {
 .gm-req-no .gm-req-mark { color: #e0705f; }
 /* the character who asks (ext/game/caracter.js): their initials as the advisors' voices show them, why, what they say */
 .gm-req-who { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; color: var(--gold-bright); font-family: var(--serif); font-size: 14px; overflow-wrap: anywhere; }
+.gm-req-wait { min-height: 28px; }
 .gm-req-mono { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--gold); background: rgba(201,164,92,.16); font-size: 11px; letter-spacing: .04em; }
 .gm-req-why { margin: 0 0 8px; font-size: 12px; }
 .gm-req-why > summary { cursor: pointer; color: var(--ink-dim); width: max-content; max-width: 100%; }

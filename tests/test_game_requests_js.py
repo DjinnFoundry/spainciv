@@ -451,6 +451,22 @@ class RequestTabTest(unittest.TestCase):
         self.assertTrue(got["won"] and got["answers"] and got["share"])
         self.assertFalse(got["afterEnd"])  # a finished request lets the map open its panels
 
+    def test_a_map_without_the_ministries_files_asks_for_none_and_shows_no_character(self):
+        # Like the US: country().data lists no consejeros_* file, so the tab never loads one (DECISIONS A216, E516).
+        got = run(self.SETUP + """
+            const h = harness(), asked = [], load_ = h.app.loadData;
+            h.app.loadData = (n) => (asked.push(n), load_(n));
+            await h.open();
+            await openRequest(h);
+            for (let n = 0; n < 20; n++) await tick();
+            h.click(answer);
+            for (let n = 0; n < 20; n++) await tick();
+            const html = panel(h);
+            out({ asked: asked.filter((n) => n.startsWith('consejeros_')),
+                  who: html.includes('gm-req-who'), why: html.includes('gm-req-why'), say: html.includes('gm-req-say') });
+        """)
+        self.assertEqual(got, {"asked": [], "who": False, "why": False, "say": False})
+
     def test_a_win_adds_favor_once_and_a_loss_none(self):
         got = run(self.SETUP + """
             const adv = R.asker(rg, req);

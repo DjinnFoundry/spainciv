@@ -66,10 +66,10 @@ export default {
   "game.pt.log.none": "{name} gana un hexágono vecino.",
   "game.pt.voices": "Lo que dicen los consejeros",
   "game.pt.voices.title": "Los consejeros, sobre {name}",
-  // The end of the game, in the voice of a character of the trait most of the growth was (caracter.js, DECISIONS E517).
-  "game.pt.say.campero": "Más de la mitad de lo que ganaron estas ciudades era tierra sin vecinos ni patrimonio. Ahí empieza el campo.",
-  "game.pt.say.nostalgico": "Más de la mitad de lo que ganaron estas ciudades tenía castillo, museo, fiesta o bien de interés cultural. Eso hay que cuidarlo.",
-  "game.pt.say.sociable": "Más de la mitad de lo que ganaron estas ciudades tenía vecinos. Así se hace una ciudad.",
+  // The end of the game, in the voice of a character of the trait most of the hexes picked by hand were (caracter.js, DECISIONS E517).
+  "game.pt.say.campero": "Más de la mitad de los hexágonos elegidos a mano eran tierra sin vecinos ni patrimonio. Ahí empieza el campo.",
+  "game.pt.say.nostalgico": "Más de la mitad de los hexágonos elegidos a mano tenían castillo, museo, fiesta o bien de interés cultural. Eso hay que cuidarlo.",
+  "game.pt.say.sociable": "Más de la mitad de los hexágonos elegidos a mano tenían vecinos. Así se hace una ciudad.",
   "game.pt.exact": "Cifras exactas y fuentes",
   "game.pt.exact.modelled": "{n} estimados",
   "game.pt.exact.gold": "PIB por habitante de {province}",
