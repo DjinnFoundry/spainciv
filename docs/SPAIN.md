@@ -244,8 +244,11 @@ SHA256, and `process fega_silos` then refuses it until the CSV is made again. On
 954 items (679 silos, 4 of them castles fitted out as stores, and 275 granaries), 947 on the map from 1940 to 1989;
 6 without coordinates and 1 without a year are left out. FEGA's crosswalk marks 15 silos on the map as still FEGA's
 and 52 as sold; a town whose units cannot be told apart (Barbastro, three silos in FEGA's table
-and two in Wikidata) keeps its tonnes on the town's row. The lens opens on the last year
-([#lens=silos&silos_anio=1960](https://spainciv.djinnfoundry.com/#lens=silos&silos_anio=1960)).
+and two in Wikidata) keeps its tonnes on the town's row. The lens opens on 1989, the last year with a unit
+([#lens=silos](https://spainciv.djinnfoundry.com/#lens=silos)); a link can name another year and kind
+([#lens=silos&silos_anio=1960&silos_tipo=graneros](https://spainciv.djinnfoundry.com/#lens=silos&silos_anio=1960&silos_tipo=graneros)).
+FEGA's table of sales has 81 dated rows for 79 units (Used and Luna were sold twice) and prints 80 under them; the
+panel says how many units and counts the sales by year.
 
 ## What's new
 

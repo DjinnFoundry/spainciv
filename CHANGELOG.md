@@ -17,7 +17,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   solo los que tienen contrato con el Imserso, y la lente lo dice. Orden y textos salen del BOE sin nada propio
   (E469-E472, F172).
 - **Silos del trigo.** Una lente de Patrimonio, tras «Batallas», cuenta en cada hexágono los silos y graneros de la
-  Red Nacional de Silos y Graneros puestos en servicio hasta el año elegido, de 1940 a 1990, con chips de silos o
+  Red Nacional de Silos y Graneros puestos en servicio hasta el año elegido, de 1940 a 1989, con chips de silos o
   graneros, reproducción y la cuenta de cada año. Los datos son de Wikidata: lugar, año, tipo del SENPA, superficie de
   planta y derribos. El panel añade lo que le queda al Estado según el FEGA (18 unidades y 146.100 t en febrero de
   2026) y sus ventas por año, sin compradores ni precios. Cuenta unidades y no toneladas, porque ninguna fuente
