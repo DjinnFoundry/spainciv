@@ -1,0 +1,73 @@
+// The rules of the lens «Residencial, comercial, industrial» (web/js/ext/rci/index.js), pure: what each view paints,
+// the hex's tooltip line and the meter's numbers and sentences. rci.json: pipeline/build/spain_rci.py,
+// docs/DATA_CONTRACTS.md. The headline follows DECISIONS A128/A129: one rounded figure per sentence (approx.js); the
+// exact figures go in the panel's fold.
+import { t, lang } from "../../i18n.js";
+import { approx, approxPct, numberWords } from "../../approx.js";
+
+export const VIEWS = ["top", "r", "c", "i"]; // «Qué destaca» first: the default, with no hash key
+export const DEFAULT_VIEW = "top";
+// Sequential ramps from the map's dark to each class's colour and a light tint of it.
+export const RAMPS = {
+  r: ["#0f2617", "#1f4d2c", "#367a43", "#5fb36a", "#b9e6b4"],
+  c: ["#0e1a33", "#1b3765", "#2c5fa3", "#4c8fdc", "#b8d6f6"],
+  i: ["#2a1c05", "#5c3e0b", "#9a6a16", "#e3a93b", "#f6dfa6"],
+};
+const PER = 100; // the tooltip says the three shares «de cada 100»
+const TIMES_FROM = 2; // the headline compares with Spain from twice its share
+const NEAR_WHOLE = 0.05; // a ratio this close to a whole number is said as that number (approx.js's tolerance)
+
+export const classIndex = (doc, id) => doc.classes.findIndex((c) => c.id === id);
+export const hasValue = (doc, i) => doc.share.r[i] != null;
+export const sharesAt = (doc, i) => (hasValue(doc, i) ? doc.classes.map((c) => doc.share[c.id][i]) : null);
+export const spainShares = (doc) => doc.classes.map((c) => doc.national[c.id]);
+
+/** Shares as whole numbers out of `total` that add up to it (largest remainder): 0.872 / 0.068 / 0.060 → 87 / 7 / 6. */
+export function wholeParts(shares, total = PER) {
+  const raw = shares.map((s) => s * total), out = raw.map(Math.floor);
+  const order = raw.map((x, k) => [x - out[k], k]).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  for (let left = total - out.reduce((a, b) => a + b, 0), j = 0; left > 0; left--, j++) out[order[j % order.length][1]]++;
+  return out;
+}
+
+/** A ratio said as a game text says it: rounded with approx.js when a whole number is close (2.96 → «casi tres», 14.2
+ *  → «más de 14»), else «más de» its whole part (2.5 → «más de dos»), which stays true. */
+export function timesWords(x) {
+  if (x >= 10 || Math.abs(Math.round(x) - x) <= NEAR_WHOLE * x) return approx(x, lang(), { feminine: true }); // «unas … veces»
+  return t("rci.say.over", { n: numberWords(Math.floor(x), lang()) });
+}
+
+/** What a view paints: the lens fields that change with it (format, values, scale, colours, legend heading). */
+export function layer(doc, view) {
+  if (view === DEFAULT_VIEW) {
+    return { format: "category", values: doc.top, categories: doc.classes.map((c) => ({ id: c.id, name: c.name, color: c.color })),
+             ramp: doc.classes.map((c) => c.color), domain: [0, doc.classes.length - 1], heading: t("rci.view.top.heading"),
+             description: doc.description };
+  }
+  const c = doc.classes[classIndex(doc, view)];
+  return { format: "pct", categories: undefined, values: doc.share[view], ramp: RAMPS[view], domain: doc.domains[view],
+           heading: t("rci.view.share.heading", { name: c.name }), description: doc.description + doc.domain_note };
+}
+
+/** The hex's tooltip line: «Residencial 87 · Comercial 7 · Industrial 6, de cada 100 inmuebles»; "" without a value
+ *  (off the land, or a foral hex, whose null_label already says so). */
+export function tipOf(doc, i) {
+  const s = sharesAt(doc, i);
+  if (!s) return "";
+  const parts = wholeParts(s);
+  return t("rci.tip", { parts: doc.classes.map((c, k) => `${c.name} ${parts[k]}`).join(" · "), per: PER });
+}
+
+/** The meter of hex i: {here: [3 whole numbers out of 100] | null, spain: [...], top: class index | null, lines: [the
+ *  game-voice sentences]}. */
+export function meter(doc, i) {
+  const here = sharesAt(doc, i), spain = spainShares(doc);
+  const out = { here: here && wholeParts(here), spain: wholeParts(spain), top: null, lines: [] };
+  if (!here) return out;
+  const k = doc.top[i], id = doc.classes[k].id;
+  out.top = k;
+  out.lines.push(t(`rci.say.${id}`, { pct: approxPct(here[k], lang()) }));
+  const times = here[k] / spain[k];
+  if (times >= TIMES_FROM) out.lines.push(t("rci.say.times", { times: timesWords(times) }));
+  return out;
+}

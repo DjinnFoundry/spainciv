@@ -1,0 +1,213 @@
+// «Residencial, comercial, industrial» / "Residential, commercial, industrial", on a map whose data has rci.json
+// (Spain; DECISIONS A158, E429–E431).
+//
+//   lens "rci" in the lens picker (Prosperidad / Prosperity), after "ponencia_age", so the Catastro's lenses stay
+//     together: four views of the Catastro's urban properties by use. «Qué destaca» (the default) paints the class
+//     whose share most exceeds Spain's (the location quotient); «Residencial», «Comercial» and «Industrial» paint that
+//     class's share of the hex's properties of the three. The tooltip gives the three shares out of 100.
+//   mode "rci" (opens and closes with the lens): the left dock with the views, the meter (three bars of the hovered or
+//     clicked hex next to Spain's, and one sentence with one rounded figure, A128/A129) and the fold «Cifras exactas»
+//     (exact shares, the uses in each bar, what is left out, Spain by cadastral value, the municipalities that stand
+//     out). The bars show what the Catastro has registered, not demand.
+//   URL hash: #lens=rci&rci=r|c|i (the default view has no key)
+// rci.json (pipeline/build/spain_rci.py, docs/DATA_CONTRACTS.md) loads the first time the lens opens; a new view swaps
+// the lens's values and calls refreshLens(), so A18 / A26 stay intact.
+import { country } from "../../app/country.js";
+import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
+import { t } from "../../i18n.js";
+import { esc, int, pct } from "../../format.js";
+import { DEFAULT_VIEW, RAMPS, VIEWS, layer, meter, sharesAt, spainShares, tipOf } from "./model.js";
+
+const FILE = "rci";
+const LENS_ID = "rci";
+const AFTER = "ponencia_age";
+const MODE = "rci";
+const KEY = "rci";
+const SOURCE = "catastro_municipios";
+const CSS_ID = "rci-css";
+const LOW = 15; // a bar under this height (of 100) writes its figure above it
+
+function injectCss() {
+  if (!globalThis.document?.head || document.getElementById(CSS_ID)) return;
+  const l = document.createElement("link");
+  l.id = CSS_ID;
+  l.rel = "stylesheet";
+  l.href = new URL("../../../css/rci.css", import.meta.url).href;
+  document.head.appendChild(l);
+}
+
+export function install(app) {
+  if (!country().data?.includes(FILE)) return;
+  injectCss();
+  const { w } = app;
+  const n = w.grid.size;
+  const after = app.lensById.get(AFTER);
+  const lens = {
+    id: LENS_ID, group: after?.group ?? "prosperity", name: t("rci.lens"), icon: null, emoji: "🏬", format: "pct",
+    scale: "linear", domain: null, higher_is: "neutral", unit: t("rci.unit"), source: SOURCE, touch_details: true,
+    heading: t("rci.lens"), description: t("rci.loading"), null_label: t("rci.loading"), ramp: RAMPS.r,
+    values: new Array(n).fill(null),
+  };
+  app.addLens(lens, { after: after?.id });
+
+  let doc = null, view = DEFAULT_VIEW, shown = -1, pinned = -1;
+  const placeOf = (i) => w.raw.counties?.[w.raw.county?.[i]]?.name || w.raw.states?.[w.raw.owner[i]]?.name || "";
+
+  function paint() {
+    if (!doc) return;
+    Object.assign(lens, layer(doc, view), { note: doc.note, null_label: doc.null_label, tip: (i) => tipOf(doc, i) });
+    if (app.state.lens === lens) app.refreshLens();
+    update();
+  }
+
+  let loading = null;
+  const load = () => (loading ??= app.loadData(FILE).catch(() => null).then((d) => {
+    if (d?.share) {
+      doc = d;
+      paint();
+    } else {
+      Object.assign(lens, { description: t("rci.loadError"), null_label: t("rci.loadError") });
+      if (app.state.lens === lens) app.refreshLens();
+      fail();
+    }
+  }));
+  app.on("lens", (l) => { if (l === lens) load(); });
+
+  function setView(v) {
+    if (!VIEWS.includes(v) || v === view) return;
+    view = v;
+    paint();
+    app.hash.update();
+  }
+  app.hash.register(KEY, {
+    get: () => (app.state.lens === lens && view !== DEFAULT_VIEW ? view : null),
+    set: (v) => {
+      view = VIEWS.includes(v) ? v : DEFAULT_VIEW;
+      if (v != null && app.state.lens !== lens) app.setLens(lens);
+      paint();
+    },
+  });
+
+  const panel = lensPanel(app, lens, { mode: MODE, width: 340, open: build, close: () => { pinned = -1; shown = -1; } });
+
+  // --- the meter: the hovered hex, or the one clicked while the panel is open ------------------------------------
+  app.on("hover", (h) => {
+    if (!panel.dock || pinned >= 0 || h.cell === shown) return;
+    shown = h.cell;
+    drawMeter();
+  });
+  app.on("mapclick", (ev) => {
+    if (app.mode !== MODE || ev.city || ev.cell < 0 || w.raw.owner[ev.cell] < 0) return false;
+    pinned = shown = ev.cell;
+    drawMeter();
+    return true;
+  });
+
+  // --- the dock ----------------------------------------------------------------------------------------------------
+  function build(dock) {
+    const views = VIEWS.map((v) => `<button type="button" class="sn-mode" role="radio" data-view="${v}">${esc(t(`rci.view.${v}`))}</button>`).join("");
+    dock.innerHTML = `
+      ${panelHead(lens.name, t("rci.close"))}
+      <div class="sn-modes rci-views" role="radiogroup" aria-label="${esc(t("rci.views"))}">${views}</div>
+      ${panelKey()}
+      <section class="rci-meter" aria-live="polite">
+        <p class="rci-place"></p>
+        <div class="rci-bars" role="img"></div>
+        <div class="rci-say"></div>
+      </section>
+      <details class="rci-exact"><summary>${esc(t("rci.exact"))}</summary><div class="rci-fold"></div></details>
+      <p class="muted">${esc(t("rci.why"))}</p>`;
+    const strip = dock.querySelector(".rci-views");
+    strip.onclick = (e) => {
+      const b = e.target.closest?.("[data-view]");
+      if (b) setView(b.dataset.view);
+    };
+    strip.onkeydown = (e) => {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      setView(VIEWS[(VIEWS.indexOf(view) + step + VIEWS.length) % VIEWS.length]);
+      strip.querySelector(".on")?.focus();
+    };
+    load();
+    update();
+  }
+
+  function fail() {
+    const say = panel.dock?.querySelector(".rci-say");
+    if (say) say.textContent = t("rci.loadError");
+  }
+
+  function update() {
+    const dock = panel.dock;
+    if (!dock) return;
+    dock.querySelectorAll("[data-view]").forEach((b) => {
+      const on = b.dataset.view === view;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-checked", String(on));
+      b.tabIndex = on ? 0 : -1;
+    });
+    if (!doc) {
+      dock.querySelector(".rci-say").textContent = t("rci.loading");
+      return;
+    }
+    panel.updateKey(lens, lens.heading);
+    dock.querySelector(".rci-fold").innerHTML = foldHtml();
+    drawMeter();
+  }
+
+  function bars(parts, label) {
+    const cols = doc.classes.map((c, k) => `<span class="rci-bar${parts[k] < LOW ? " low" : ""}"><i style="height:${parts[k]}%;background:${esc(c.color)}"></i><b>${parts[k]}</b></span>`).join("");
+    return `<div class="rci-group"><div class="rci-cols">${cols}</div><span class="rci-cap">${esc(label)}</span></div>`;
+  }
+
+  function drawMeter() {
+    const dock = panel.dock;
+    if (!dock || !doc) return;
+    const i = shown, m = meter(doc, i);
+    const place = i >= 0 && w.raw.owner[i] >= 0 ? placeOf(i) : "";
+    dock.querySelector(".rci-place").textContent = place || t("rci.hint");
+    const key = doc.classes.map((c) => `<span class="rci-key"><i style="background:${esc(c.color)}"></i>${esc(c.name)}</span>`).join("");
+    const box = dock.querySelector(".rci-bars");
+    box.innerHTML = `<div class="rci-pair">${m.here ? bars(m.here, t("rci.here")) : ""}${bars(m.spain, t("rci.spain"))}</div><div class="rci-keys">${key}</div>`;
+    const said = m.here ? doc.classes.map((c, k) => `${c.name} ${m.here[k]}`).join(", ") : "";
+    box.setAttribute("aria-label", t("rci.barsLabel", { here: said || t("rci.noHex"), spain: doc.classes.map((c, k) => `${c.name} ${m.spain[k]}`).join(", ") }));
+    const say = dock.querySelector(".rci-say");
+    say.innerHTML = m.lines.length ? m.lines.map((s) => `<p>${esc(s)}</p>`).join("")
+      : i >= 0 && w.raw.owner[i] >= 0 ? `<p class="muted">${esc(doc.null_label)}</p>` : "";
+    const here = dock.querySelector(".rci-here");
+    if (here) here.innerHTML = exactHere(i);
+  }
+
+  // --- the fold: exact figures and where they come from ------------------------------------------------------------
+  const exact = (shares) => doc.classes.map((c, k) => `${esc(c.name)} ${pct(shares[k], 1)}`).join(" · ");
+  function exactHere(i) {
+    const s = sharesAt(doc, i);
+    return s ? `${esc(placeOf(i))}: ${exact(s)}` : "";
+  }
+
+  function foldHtml() {
+    const o = doc.others, total = o.total, share = (x) => pct(x / total, 1);
+    const uses = doc.classes.map((c) => `<li><b>${esc(c.name)}</b>: ${esc(c.uses.map((u) => t(`rci.use.${u}`)).join(", "))}</li>`).join("");
+    const out = [
+      ["almacen", o.almacen], ["solar", o.solar], ["publicos", o.publicos], ["otros", o.otros],
+    ].map(([k, v]) => `<li>${esc(t(`rci.out.${k}`))}: ${int(v)} (${share(v)})</li>`).join("");
+    const vs = doc.value_share;
+    const lead = ["c", "i"].map((id) => {
+      const c = doc.classes.find((x) => x.id === id);
+      const rows = doc.leaders[id].map((m) => `${esc(m.name)} ${pct(m.share, 1)}`).join("; ");
+      return `<li><b>${esc(c.name)}</b>: ${rows}</li>`;
+    }).join("");
+    return `
+      <p class="rci-here"></p>
+      <p>${esc(t("rci.fold.spain"))}: ${exact(spainShares(doc))}</p>
+      <h3>${esc(t("rci.fold.uses"))}</h3><ul>${uses}</ul>
+      <h3>${esc(t("rci.fold.out"))}</h3><ul>${out}</ul>
+      <p class="muted">${esc(t("rci.fold.total", { n: int(total) }))}</p>
+      <h3>${esc(t("rci.fold.value"))}</h3>
+      <p>${exact(doc.classes.map((c) => vs[c.id]))}</p>
+      <p class="muted">${esc(t("rci.fold.hidden", { n: int(vs.hidden_units) }))}</p>
+      <h3>${esc(t("rci.fold.leaders", { n: int(doc.floor) }))}</h3><ul>${lead}</ul>
+      <p class="muted">${esc(t("rci.fold.source", { vintage: doc.vintage }))}</p>`;
+  }
+}
