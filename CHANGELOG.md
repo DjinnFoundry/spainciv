@@ -88,6 +88,14 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   públicos), el reparto por valor catastral y los municipios que destacan. ¿Dónde te mudarías? gana el criterio
   «Comercio, oficinas y hostelería». Álava, Gipuzkoa, Bizkaia y Navarra no tienen dato porque llevan su propio
   catastro (A158, A159, E429-E432, F162).
+- **Vecinos del censo.** En España, la sección Ciudadanos de la vista de ciudad enseña diez vecinos reales y anónimos
+  del área urbana, sacados de la muestra del 10 % de los hogares del Censo de 2021 que publica el INE: sexo, tramo de
+  edad, dónde nació (provincia, comunidad o continente), estudios, actividad, la ocupación de quien trabaja y con quién
+  vive, en frases cortas. Sin nombres, municipio, edad exacta ni país; solo personas de municipios de más de
+  10.000 habitantes cuya combinación de rasgos aparece en al menos tres hogares de su municipio y sin datos
+  mostrados imputados. Los treinta de cada área siguen su mezcla de sexos, edades y actividad, y «Otros diez» pasa por tres grupos
+  fijos y «De dónde salen» da las cifras exactas del área, la regla y la fuente. El
+  mapa de EE. UU. sigue igual (A168, A169, E449-E452, F167).
 - **«Tres ciudades».** Una tercera pestaña del juego: funda tres ciudades sobre el mapa real y hazlas crecer en diez
   turnos, los años del Padrón de 2016 a 2025. Cada turno cada ciudad gana un hexágono (el que elijas, con sus puntos
   escritos en el mapa, o el de más patrimonio) y suma su Comida, Producción, Ciencia y Cultura (censo de 2024 e I+D

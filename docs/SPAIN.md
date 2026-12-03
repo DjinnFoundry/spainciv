@@ -140,6 +140,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `ine_migraciones` | INE Estadística de Migraciones y Cambios de Residencia (EMCR, since 2021): tables 69742 (moves from each province to each other one), 69767 (balance of every municipality with the rest of Spain and with abroad) and 69764 (balance of every province by nationality), the latest year in all three | CC BY 4.0, citing INE | Migration lenses (DECISIONS E211, E212, F80): moves within Spain and from abroad per 1,000 residents (mean Padrón of 1 January of the year and the next), municipalities of 5,000 or more on their own and the rest of each province pooled; the flows between the chosen province and every other one |
 | `ine_proyecciones` | INE Proyecciones de Población 2026-2076 (17 June 2026): tables 36725 (provinces × born in Spain/abroad, 2026-2041), 36752 (share aged 65+, 2026-2041), 36642 (Spain, 2026-2076), 36652 (Spain, 8 sensitivity scenarios, read in a stream), 36649 and 36651 (Spain, immigrations and emigrations) | CC BY 4.0, citing INE | Projected population and projected 65+ lenses and their panel: a scenario if current trends hold, not a forecast; provinces only (E196, F75) |
 | `ine_censo_formacion` | INE table 66592 (Annual Population Census, population 15+ by educational attainment, grouped) | CC BY 4.0, citing INE | Higher education lens (`bachelors`): 15+ with higher education (university and higher vocational) ÷ 15+; the 25+ universe of the US map exists only for municipalities of 500 residents or more |
+| `ine_censo2021_microdatos` | INE 2021 Population and Housing Censuses, person microdata: the public sample of 10 % of households (`CensoPersonas_2021.zip`, only the member `CSV/CensoPersonas_2021.tab`; codes from `dr_CensoPersonas_2021.json`), no weights, private households only | CC BY 4.0, citing «fuente: INE, www.ine.es»; derived results are the author's responsibility | City View: census residents (`vecinos.json`) |
 | `ine_censo2021_indicadores` | INE 2021 Population and Housing Census, indicators by census section (`C2021_Indicadores.csv`) | CC BY 4.0, citing INE | Homeowners lens (`homeownership`): owned ÷ main dwellings, sections summed by municipality; the smallest municipalities (confidential sections) have no figure |
 | `serpavi` | Ministerio de Vivienda, SERPAVI 2011-2024 (rents declared in IRPF, XLSX) | Public-sector information, reuse citing the source (Ley 37/2007) | Monthly rent: median rent of the whole dwelling, flats and houses and an area's municipalities combined as a lease-weighted mean of medians; rent ÷ income |
 | `cobertura_banda_ancha` | Ministerio para la Transformación Digital: broadband coverage 2021-2025 by municipality (XLSX) | Public-sector information, reuse citing the source (Ley 37/2007) | Broadband lens: households covered at 100 Mbps or more under peak demand, June 2025 (coverage, not subscriptions) |
@@ -441,6 +442,20 @@ municipalities of 1,000 residents or more that stand out. It differs from «Suel
 the commerce criterion of «¿Dónde te mudarías?»; not the expeditions, the daily game, Unciv or an advisor (E432).
 Rebuild with `process catastro_municipios --country es`, `build spain_rci --country es` and
 `build spain_mudarte --country es` (its commerce criterion reads the same interim).
+
+## Census residents in the City View
+
+In Spain the City View's Citizens section shows ten real, anonymous residents of the urban area from INE's 10 %
+sample of households of the 2021 census (`pipeline/sources/es/ine_censo_microdatos.py`,
+`pipeline/build/spain_vecinos.py`, `web/js/ext/cityView/vecinos.js`; DECISIONS A168, A169, E449-E452, F167). Each card
+says sex and five-year age band (10-15 and 16-19 around the age the census starts asking about school and work), where the person was born (province, community or continent), education, activity
+and, for workers, the occupation and whether they work for themselves or for others, and the household from the
+person's own record. No names, municipality, exact age or country. Only people of municipalities over 10,000 residents
+whose shown combination occurs in at least three households of their municipality are kept, without imputed shown fields or
+imputed household links. Thirty per area, drawn with fixed seeds and stratified by sex, activity and age so they come
+close to the area's mix, dealt into three sets of ten («Otros diez») with as few repeated cards as the thirty allow; the fold «De dónde salen» gives the area's exact
+figures, the rule, the source and the licence. It feeds no lens, game, advisor or Unciv. Rebuild with `process
+ine_censo2021_microdatos --country es` (about 30 s over the 1.3 GB zip) and `build spain_vecinos --country es`.
 
 ## ¿Dónde te mudarías?
 

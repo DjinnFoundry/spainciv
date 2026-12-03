@@ -7,7 +7,8 @@
 // figure). Until it loads, or if it fails to, the fallback below draws everything.
 //
 //   loadPainter() → Promise<void>          try render/art/people.js once
-//   figureCanvas(row, key, cssH, dpr) → canvas   a cached canvas of one figure, cssH css px tall, 2:3 aspect
+//   figureCanvas(row, key, cssH, dpr, sex) → canvas   a cached canvas of one figure, cssH css px tall, 2:3 aspect;
+//                                          sex "w" / "m" asks people.js for long / short hair (the fallback ignores it)
 //   CATEGORY_COLOR[row][key]                the colour a category uses in legends and the U.S. bar
 
 let external = null; // render/art/people.js's drawCitizen, once loaded
@@ -47,10 +48,10 @@ const SKIN = "#e9cfa4"; // one parchment tone for every figure: the rows show oc
 const SKIN_RIM = "#7a5a32";
 const INK = "#120d06";
 
-const cache = new Map(); // `${row}|${key}|${cssH}|${dpr}` → canvas
+const cache = new Map(); // `${row}|${key}|${cssH}|${dpr}|${sex}` → canvas
 
-export function figureCanvas(row, key, cssH, dpr = 1) {
-  const k = `${row}|${key}|${cssH}|${dpr}`;
+export function figureCanvas(row, key, cssH, dpr = 1, sex = "") {
+  const k = `${row}|${key}|${cssH}|${dpr}|${sex}`;
   let cv = cache.get(k);
   if (cv) return cv;
   const cssW = Math.round(cssH * 2 / 3);
@@ -62,7 +63,7 @@ export function figureCanvas(row, key, cssH, dpr = 1) {
   let done = false;
   if (external) {
     try {
-      done = external(ctx, key, cssW / 2, cssH / 2, cssH, { row, color: CATEGORY_COLOR[row]?.[key] }) !== false;
+      done = external(ctx, key, cssW / 2, cssH / 2, cssH, { row, color: CATEGORY_COLOR[row]?.[key], sex }) !== false;
     } catch (e) {
       console.warn("people.js drawCitizen failed; using the City View's own figures", e);
       external = null;

@@ -1,7 +1,8 @@
 // The city screen: a docked dashboard (a bottom sheet on phones) with the header (and its city-type badge),
-// Citizens (figure rows from citizens.json), Districts (districts.json + military.json), Economy, Workforce,
-// Resources and Compare. Plain HTML strings + inline SVG charts; render(el, model, handlers) fills `el`. The
-// citizens and districts files load on demand (h.loadData) and fill their sections when they arrive.
+// Citizens (figure rows from citizens.json; ten census residents from vecinos.json where the site has it), Districts
+// (districts.json + military.json), Economy, Workforce, Resources and Compare. Plain HTML strings + inline SVG charts;
+// render(el, model, handlers) fills `el`. The citizens and districts files load on demand (h.loadData) and fill their
+// sections when they arrive.
 import { country } from "../../app/country.js";
 import { dollars, esc, fixed, int, pct, withCurrency } from "../../format.js";
 import { t } from "../../i18n.js";
@@ -25,6 +26,11 @@ const TABS = [
 
 const signed = (g, d = 1) => (g == null ? "–" : `${g >= 0 ? "+" : "−"}${pct(Math.abs(g), d)}`);
 const isUS = () => country().id === "us";
+// Citizens: ten census residents where the site has vecinos.json (Spain; vecinos.js loads only there), the ACS figure
+// rows elsewhere. Both say the same «Cargando…» until their file arrives.
+const people = () => (country().data?.includes("vecinos")
+  ? { file: "vecinos", code: () => import("./vecinos.js").then((v) => ({ html: v.vecinosHtml, mount: v.mountVecinos })) }
+  : { file: "citizens", code: () => ({ html: citizensHtml, mount: mountCitizens }) });
 const areaGroup = () => t("cv.areaGroup");
 const rankCache = new WeakMap();
 function countOf(cities, key) {
@@ -420,10 +426,11 @@ export function render(el, m, h) {
 
   // Citizens and districts arrive with their files (each loaded once, on demand).
   const czHost = el.querySelector("[data-citizens]");
-  Promise.resolve(h.loadData?.("citizens")).then((data) => {
+  const cz = people();
+  Promise.all([cz.code(), h.loadData?.(cz.file)]).then(([code, data]) => {
     if (!czHost.isConnected) return;
-    czHost.innerHTML = citizensHtml(m, data ?? null);
-    mountCitizens(czHost, m, data);
+    czHost.innerHTML = code.html(m, data ?? null);
+    code.mount(czHost, m, data);
   }, () => { if (czHost.isConnected) czHost.innerHTML = citizensHtml(m, null); });
   const dHost = el.querySelector("[data-districts]");
   const typeSlot = el.querySelector("[data-ctype]");
