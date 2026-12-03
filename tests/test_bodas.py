@@ -28,7 +28,7 @@ def payload(year=2025):
     away = forms([2] * 12, [1] * 12)
     nation = {k: [len(PROVINCES) * p + a for p, a in zip(prov[k], away[k])] for k in prov}
     return {"vintage": f"INE Estadística de Matrimonios (MNP), {year}",
-            "data": {"year": year, "months": {"nation": nation, "non_resident": away,
+            "data": {"year": year, "months": {"year": year, "nation": nation, "non_resident": away,
                                               "provinces": {c: copy.deepcopy(prov) for c in PROVINCES}}}}
 
 
@@ -53,13 +53,29 @@ class DocTest(unittest.TestCase):
 
     def test_the_notes_are_in_both_languages_and_name_the_couples_abroad(self):
         notes = B.doc(payload())["notes"]
-        self.assertEqual(set(notes), {"residence", "denomination", "non_resident", "few"})
+        self.assertEqual(set(notes), {"residence", "denomination", "non_resident", "few", "saturdays"})
         for text in notes.values():
             self.assertIsInstance(text, lang.Text)
             self.assertEqual(set(text), {"es", "en"})
         self.assertIn("24 bodas", notes["non_resident"]["es"])
         self.assertIn("12 of them religious", notes["non_resident"]["en"])
         self.assertIn("120", notes["few"]["en"])
+        self.assertIn("al pasar el ratón", notes["few"]["es"])
+
+    def test_the_saturdays_note_names_the_months_with_five(self):
+        self.assertEqual(B.five_saturdays(2025), [3, 5, 8, 11])
+        self.assertEqual(B.five_saturdays(2024), [3, 6, 8, 11])
+        self.assertEqual(B.five_saturdays(2026), [1, 5, 8, 10])
+        notes = B.doc(payload(2025))["notes"]["saturdays"]
+        self.assertIn("en 2025, marzo, mayo, agosto y noviembre tuvieron cinco", notes["es"])
+        self.assertIn("in 2025, March, May, August and November had five", notes["en"])
+
+    def test_the_months_year_is_the_file_s_year(self):
+        p = payload(2025)
+        p["data"]["months"]["year"] = 2024
+        d = B.doc(p)
+        self.assertEqual((d["year"], d["days"][1]), (2024, 29))
+        self.assertIn("months of 2024, the annual figures are of 2025", fails(B.check_doc(json.loads(json.dumps(d)), 2025)))
 
     def test_only_spain_builds_it(self):
         self.assertEqual(B.COUNTRIES, ("es",))
@@ -92,7 +108,7 @@ class CheckTest(unittest.TestCase):
         self.assertIn("28: civil plus religious", fails(B.check_doc(self.d, 2025)))
 
     def test_another_year_wrong_days_or_too_big_fails(self):
-        self.assertIn("the interim's is 2024", fails(B.check_doc(self.d, 2024)))
+        self.assertIn("the annual figures are of 2024", fails(B.check_doc(self.d, 2024)))
         self.d["days"][1] = 29
         self.assertIn("are not 2025's", fails(B.check_doc(self.d, 2025)))
         self.assertIn("over the budget", fails(B.check_doc(B.doc(payload()), 2025, 25_000)))
@@ -100,6 +116,19 @@ class CheckTest(unittest.TestCase):
     def test_a_short_series_fails(self):
         self.d["nation"]["religious"] = self.d["nation"]["religious"][:11]
         self.assertIn("Spain: a form is not twelve counts", fails(B.check_doc(self.d, 2025)))
+
+
+class BuildTest(unittest.TestCase):
+    def test_no_whole_year_of_months_writes_nothing_and_the_check_says_so(self):
+        p = payload()
+        p["data"]["months"] = None
+        with tempfile.TemporaryDirectory() as d, using("es", web_data_dir=Path(d)), \
+                mock.patch.object(B, "load_interim_payload", return_value=p), \
+                mock.patch.object(B, "load_interim", return_value=p["data"]), mock.patch("builtins.print"):
+            B.build()
+            self.assertFalse(Path(d, "bodas.json").exists())
+            Path(d, "bodas.json").write_text(json.dumps(B.doc(payload())))
+            self.assertIn("no year of table 77172 with twelve whole months", fails(B.check(d)))
 
 
 @unittest.skipUnless(BUILT.exists(), "bodas.json not built")
