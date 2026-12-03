@@ -57,6 +57,20 @@ class SurveyTest(unittest.TestCase):
         self.assertAlmostEqual(got[0], want[0], places=12)
         self.assertAlmostEqual(got[1] / want[1], 1, places=8)
 
+    def test_a_vector_of_variables_is_each_variables_moments(self):
+        rnd = random.Random(6)
+        households = [(f"h{h}", [(rnd.uniform(500, 3000), [rnd.random() < 0.3, rnd.random() < 0.6, 0])
+                                 for _ in range(rnd.randint(1, 3))]) for h in range(30)]
+        vec = sv.MomentsVector(3)
+        for _, people in households:
+            vec.add([sum(w * y[k] for w, y in people) for k in range(3)], sum(w for w, _ in people), len(people))
+        for k in range(3):
+            want = sv.moments((h, w, y[k]) for h, people in households for w, y in people)
+            self.assertEqual(vec[k][:2], want[:2])
+            for a, b in zip(vec[k][2:], want[2:]):
+                self.assertAlmostEqual(a, b, places=6)
+        self.assertEqual(sv.cluster(2.0, 3.0, 2), sv.Moments(1, 2, 2.0, 3.0, 4.0, 6.0, 9.0))
+
     def test_one_household_is_no_estimate(self):
         with self.assertRaises(ValueError):
             sv.ratio(sv.cluster(1.0, 2.0, 2))

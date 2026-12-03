@@ -43,9 +43,39 @@ class Moments(NamedTuple):
         return Moments(*(a - b for a, b in zip(self, other)))
 
 
+class MomentsVector:
+    """The Moments of K variables over the same clusters at once: m, n, Σ W_h and Σ W_h² are shared, Σ Y_h, Σ Y_h² and
+    Σ Y_h·W_h are kept per variable. `add` takes one cluster; `[k]` is variable k's Moments. The one place where a
+    cluster's sums are defined (`cluster` is its one-variable case)."""
+
+    __slots__ = ("m", "n", "w", "ww", "y", "yy", "yw")
+
+    def __init__(self, k: int):
+        self.m = self.n = 0
+        self.w = self.ww = 0.0
+        self.y, self.yy, self.yw = [0.0] * k, [0.0] * k, [0.0] * k
+
+    def add(self, ys, w: float, n: int = 1) -> "MomentsVector":
+        """One cluster: its Y_h = Σ w·y of each variable and its W_h = Σ w over its `n` people."""
+        self.m += 1
+        self.n += n
+        self.w += w
+        self.ww += w * w
+        y_, yy, yw = self.y, self.yy, self.yw
+        for i, y in enumerate(ys):
+            if y:
+                y_[i] += y
+                yy[i] += y * y
+                yw[i] += y * w
+        return self
+
+    def __getitem__(self, k: int) -> Moments:
+        return Moments(self.m, self.n, self.y[k], self.w, self.yy[k], self.yw[k], self.ww)
+
+
 def cluster(y: float, w: float, n: int = 1) -> Moments:
     """One cluster's moments, from its Y_h = Σ w·y and W_h = Σ w over its `n` people."""
-    return Moments(1, n, y, w, y * y, y * w, w * w)
+    return MomentsVector(1).add((y,), w, n)[0]
 
 
 def moments(people: Iterable[tuple[str, float, float]]) -> Moments:
