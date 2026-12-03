@@ -257,7 +257,7 @@ class RulesTest(unittest.TestCase):
                                "scoutFirst": 3539, "scoutFirstGreedy": 5262, "scout2": 6072, "scout5": 5846,
                                "ahead": got["ahead"]})
         self.assertLess(got["late"], got["first"])
-        self.assertEqual(got["ahead"], 6521)  # the most two steps of knowledge can be worth to growth
+        self.assertEqual(got["ahead"], 6521)  # one lookahead strategy, measured (E501): not a bound
 
     def test_a_hex_adds_its_points(self):
         got = run("""
@@ -287,14 +287,15 @@ class KnowledgeTest(unittest.TestCase):
             const allTwo = [...two].filter((c) => d.isLand(c) && !P.isKnown(g, c)).length === reach.length;
             P.endTurn(g);
             const target = P.reach(g)[0], siteBefore = P.siteKnown(g, target);
-            const unknownBefore = [...d.part.cells].filter((c) => P.isKnown(g, c)).length;
+            const knownBefore = d.part.cells.filter((c) => P.isKnown(g, c)).length;
+            const unknownSeen = P.revealed(d, target).filter((c) => !P.isKnown(g, c)).length;
             P.explore(g, target);
             const expected = [target, ...landAround(target)].sort((a, b) => a - b);
-            const newly = [...d.part.cells].filter((c) => P.isKnown(g, c)).length - unknownBefore;
+            const newly = d.part.cells.filter((c) => P.isKnown(g, c)).length - knownBefore;
             const after = { seen: [...g.seen].sort((a, b) => a - b), expected, site: P.siteKnown(g, target), siteBefore };
             while (!g.over) P.endTurn(g);
             out({ before, sizes: [held.length, front.length, reach.length], knownFront, reachOk, allTwo, after,
-                  newlyAtMost: newly <= expected.length, overAll: d.part.cells.every((c) => P.isKnown(g, c)),
+                  newly, unknownSeen, overAll: d.part.cells.every((c) => P.isKnown(g, c)),
                   overSite: P.siteKnown(g, te) });
         """)
         b = got["before"]
@@ -309,7 +310,8 @@ class KnowledgeTest(unittest.TestCase):
         self.assertEqual(a["seen"], a["expected"])  # the target and its land neighbours, nothing else
         self.assertFalse(a["siteBefore"])
         self.assertTrue(a["site"])
-        self.assertTrue(got["newlyAtMost"])
+        self.assertGreater(got["unknownSeen"], 0)
+        self.assertEqual(got["newly"], got["unknownSeen"])  # what it saw and did not know yet, exactly
         self.assertTrue(got["overAll"] and got["overSite"])  # a finished game shows everything
 
 
@@ -335,14 +337,15 @@ class ExploreTest(unittest.TestCase):
             P.endTurn(g);
             P.endTurn(twin);
             const sameCells = JSON.stringify(g.cities[0].cells) === JSON.stringify(twin.cities[0].cells);
-            const errors = { known: P.exploreError(g, z), reach: P.exploreError(g, inAragon('Teruel')),
+            const errors = { known: P.exploreError(g, z), frontier: P.exploreError(g, P.frontier(g, 0)[0]),
+                             seen: P.exploreError(g, target), reach: P.exploreError(g, inAragon('Teruel')),
                              sea: P.exploreError(g, w.raw.owner.findIndex((o) => o < 0)) };
             while (g.turn < P.TURNS - 1) P.endTurn(g);
             errors.last = P.exploreError(g, P.reach(g)[0]);
             P.endTurn(g);
             errors.over = P.exploreError(g, P.reach(g)[0] ?? z);
             const fresh = P.newGame(d, 'daily', ARAGON_DAY), madrid = d.part.cells.find((c) => d.nameOf(c) === 'Madrid');
-            errors.outside = P.exploreError(fresh, madrid);
+            errors.exploreOutside = P.exploreError(fresh, madrid);
             const free = P.newGame(d, 'free');
             errors.freeFar = P.exploreError(free, madrid); // the free game before its first city: anywhere on land
             out({ sameTurn, err, after, grows, sameCells, errors });
@@ -355,8 +358,33 @@ class ExploreTest(unittest.TestCase):
         self.assertEqual((a["found"], a["pick"], a["again"]), ("explored", "explored", "explored"))
         self.assertTrue(a["explored"])
         self.assertTrue(got["grows"] and got["sameCells"])  # the cities grow by their default rule
-        self.assertEqual(got["errors"], {"known": "known", "reach": "reach", "sea": "notLand", "last": "last",
-                                         "over": "over", "outside": "outside", "freeFar": None})
+        # A frontier hex is known: the explorer goes one step past it, so it says so rather than «too far» (E500).
+        self.assertEqual(got["errors"], {"known": "known", "frontier": "known", "seen": "known", "reach": "reach",
+                                         "sea": "notLand", "last": "last", "over": "over",
+                                         "exploreOutside": "exploreOutside", "freeFar": None})
+
+
+    def test_faint_labels_are_the_seen_hexes_near_the_city(self):
+        # E502: with a city selected, the hexes the explorer saw at most REACH steps from its territory and off its
+        # frontier. Teruel scouted before founding is about 150 km from Jaca: none of it is near Jaca.
+        got = run("""
+            const g = P.newGame(d, 'daily', ARAGON_DAY), te = inAragon('Teruel');
+            P.explore(g, te);
+            P.endTurn(g);
+            P.found(g, inAragon('Jaca'));
+            const farAway = P.seenBeyond(g, 0);
+            P.endTurn(g);
+            const target = P.reach(g)[0];
+            P.explore(g, target);
+            const near = P.seenBeyond(g, 0), front = new Set(P.frontier(g, 0)), two = within(new Set(g.cities[0].cells), 2);
+            out({ farAway, near: near.length, inside: near.every((c) => two.has(c) && !front.has(c) && !g.held.has(c) && g.seen.has(c)),
+                  teruel: near.includes(te), target: near.includes(target), none: P.seenBeyond(g, 5) });
+        """)
+        self.assertEqual(got["farAway"], [])
+        self.assertGreater(got["near"], 0)
+        self.assertTrue(got["inside"] and got["target"])
+        self.assertFalse(got["teruel"])
+        self.assertEqual(got["none"], [])
 
 
 @unittest.skipUnless(G.NODE, "node is not installed")
@@ -536,6 +564,18 @@ class CodeTest(unittest.TestCase):
         self.assertEqual(got["share"], "Tres ciudades n.º 3 · con 2 exploraciones")
         self.assertEqual(got["p1Share"], "Tres ciudades n.º 3")
 
+    def test_a_game_saved_after_an_exploration_restores_mid_turn(self):
+        got = run("""
+            const g = P.newGame(d, 'daily', ARAGON_DAY);
+            P.found(g, inAragon('Zaragoza'));
+            P.endTurn(g);
+            P.explore(g, P.reach(g)[0]);
+            const r = P.decode(d, P.encode(g), { ended: g.turn }).game;
+            out({ turn: r.turn, seen: [...r.seen].sort().join() === [...g.seen].sort().join(),
+                  explored: P.exploredThisTurn(r), err: P.scoutTurnError(r) });
+        """)
+        self.assertEqual(got, {"turn": 1, "seen": True, "explored": True, "err": "explored"})
+
     def test_rejections(self):
         got = run("""
             const g = scripted(), code = P.encode(g), id = d.id;
@@ -637,6 +677,20 @@ class CopyTest(unittest.TestCase):
             self.assertNotRegex(got["xshare"], r"Zaragoza|Teruel|Arag")
             self.assertTrue(got["knownIsPeople"])  # once the explorer saw it, the site says its residents
             self.assertGreaterEqual(got["scouts"], 1)  # the scouts' log lines go through prose()
+
+    def test_the_panel_reads_the_cached_reach(self):
+        # A200: the reach is worked out when the game changes, never on a hover; the turn bar hides the explorer when
+        # nothing is left to learn within reach, and a spent turn offers no border pick.
+        src = (GAME / "partidaPanel.js").read_text()
+        hint = src[src.index("function clickHint"):src.index("async function advise")]
+        self.assertNotIn("P.exploreError", hint)
+        self.assertNotIn("P.reach(", hint)
+        self.assertIn("reachable().has(cell)", hint)
+        self.assertIn('P.exploredThisTurn(g) ? "" : t("game.pt.tip.pick"', hint)
+        self.assertEqual(src.count("P.reach("), 1)  # only in reachable()
+        self.assertIn("P.scoutTurnError(g) || !reachable().size", src)
+        self.assertIn("P.seenBeyond(g, selected)", src)
+        self.assertRegex(src, r"function enter\(into = el\) \{\n    el = into;\n    moved\+\+;")
 
     def test_the_panel_writes_its_sentences_through_the_model(self):
         src = (GAME / "partidaPanel.js").read_text()

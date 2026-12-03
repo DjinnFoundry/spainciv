@@ -225,7 +225,12 @@ export function reach(game) {
   if (!game.cities.length) {
     return data.part.cells.filter((c) => (game.mode !== "daily" || data.regionOf(c) === game.region) && !isKnown(game, c));
   }
-  const near = new Set(game.held.keys());
+  return [...withinReach(data, game.held.keys())].filter((c) => data.isLand(c) && !isKnown(game, c)).sort((a, b) => a - b);
+}
+
+// The cells at most REACH steps from `cells` (any hex, `cells` included), as a Set.
+function withinReach(data, cells) {
+  const near = new Set(cells);
   let edge = [...near];
   for (let s = 0; s < REACH; s++) {
     const next = [];
@@ -239,7 +244,7 @@ export function reach(game) {
     }
     edge = next;
   }
-  return [...near].filter((c) => data.isLand(c) && !isKnown(game, c)).sort((a, b) => a - b);
+  return near;
 }
 
 /** Why the explorer cannot go out this turn, wherever (null when it can): the turn bar shows its button only then. */
@@ -256,9 +261,18 @@ export function exploreError(game, cell) {
   const turnErr = scoutTurnError(game);
   if (turnErr) return turnErr;
   if (!data.isLand(cell)) return "notLand";
-  if (!game.cities.length && game.mode === "daily" && data.regionOf(cell) !== game.region) return "outside";
-  if (reach(game).includes(cell)) return null;
-  return revealed(data, cell).every((c) => isKnown(game, c)) ? "known" : "reach";
+  if (!game.cities.length && game.mode === "daily" && data.regionOf(cell) !== game.region) return "exploreOutside";
+  if (isKnown(game, cell)) return "known"; // the territory, its frontier or a hex seen already
+  return reach(game).includes(cell) ? null : "reach";
+}
+
+/** The hexes the explorer saw near city k, beyond its frontier: seen, not held, not on k's frontier and at most REACH
+ *  steps from k's territory, in cell order. With k selected they carry their points, fainter (E502). */
+export function seenBeyond(game, k) {
+  const cells = game.cities[k]?.cells;
+  if (!cells || !game.seen.size) return [];
+  const front = new Set(frontier(game, k)), near = withinReach(game.data, cells);
+  return [...game.seen].filter((c) => near.has(c) && !game.held.has(c) && !front.has(c)).sort((a, b) => a - b);
 }
 
 /** Send the explorer to `cell`: it reveals the hex and its land neighbours and uses up the turn, so this turn's border
