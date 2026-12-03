@@ -134,6 +134,20 @@ España; una sequía a la vez.
 |---|---|---|
 $drought_rows_es
 
+### Apagón
+
+Desde la Electricidad, una civilización mayor puede recibir el aviso de que la red pide revisión: programar el corte
+($cortes_cost_es de oro, el precio de las brigadas en la Era Industrial) o dejarlo para otro año (el apagón llega
+$cortes_turns_es turnos después, −$cortes_penalty_es % de producción durante $cortes_penalty_turns_es turnos). Dato: el
+TIEPI de los cortes imprevistos del Ministerio para la Transición Ecológica (GECOS), media de $cortes_from_es a
+$cortes_to_es de las provincias de cada comunidad, cada una según su potencia instalada; España, $cortes_spain_es horas al
+año. Convención: la probabilidad de aviso es $cortes_base_es % por el tiempo de la comunidad frente al de España, entre
+$cortes_low_es % y $cortes_high_es %; las demás civilizaciones, $cortes_base_es %; un apagón a la vez.
+
+| Comunidad | Horas al año | Frente a España | Aviso por turno (%) |
+|---|---|---|---|
+$cortes_rows_es
+
 ### Cañadas reales
 
 Empiezan con camino las casillas con $canadas_min_km_es km o más de los quince itinerarios de la Red Nacional de Vías
@@ -271,6 +285,20 @@ tiles of that terrain and tiles with no national unit Spain's mean; one drought 
 | Terrain | Spanish tiles | Years in alert (per mille) |
 |---|---|---|
 $drought_rows_en
+
+### Blackout
+
+From Electricity on, a major civilization can get the warning that the grid needs servicing: schedule the outage
+($cortes_cost_en gold, the fire crews' price in the Industrial era) or leave it for another year (the blackout comes
+$cortes_turns_en turns later, −$cortes_penalty_en% production for $cortes_penalty_turns_en turns). Data: the TIEPI of
+unplanned cuts of the Ministry for the Ecological Transition (GECOS), $cortes_from_en to $cortes_to_en mean of each
+community's provinces, each counted by its installed power; Spain, $cortes_spain_en hours a year. Convention: the chance
+of a warning is $cortes_base_en% times the community's time against Spain's, between $cortes_low_en% and
+$cortes_high_en%; every other civilization, $cortes_base_en%; one blackout at a time.
+
+| Community | Hours a year | Against Spain | Warning a turn (%) |
+|---|---|---|---|
+$cortes_rows_en
 
 ### Royal drove roads
 

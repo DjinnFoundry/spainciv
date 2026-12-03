@@ -434,10 +434,37 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
       veces.</li>
   </ul>
 
+  <h2>Apagón</h2>
+  <p>Solo las civilizaciones mayores, desde que descubren la Electricidad. En cualquier turno puede llegar el aviso
+  <b>La red pide revisión</b>:</p>
+  <ul>
+    <li><b>$btn_cortes_schedule</b>: pagas $cortes_cost de oro, lo mismo que las brigadas del incendio en la Era
+      Industrial. Esta vez no hay apagón.</li>
+    <li><b>$btn_cortes_wait</b>: gratis. El apagón llega $cortes_turns turnos después: −$cortes_penalty % de producción
+      en todas tus ciudades durante $cortes_penalty_turns turnos.</li>
+  </ul>
+  <p>Lo que es dato: el Ministerio para la Transición Ecológica publica en GECOS el tiempo sin luz de cada provincia
+  (TIEPI: horas al año de la potencia instalada en media tensión, con todas las distribuidoras juntas). El de los cortes
+  imprevistos de cada comunidad es la media de $cortes_from a $cortes_to de sus provincias, cada una según su potencia
+  instalada; el de España, $cortes_spain horas al año.</p>
+  <div class="scroll"><table>
+    <caption>Cortes imprevistos de cada comunidad, media de $cortes_from a $cortes_to, y su probabilidad de aviso por turno.</caption>
+    <tr><th>Comunidad</th><th class=n>Horas al año</th><th class=n>Frente a España</th><th class=n>Aviso por turno (%)</th></tr>
+    $cortes_rows
+  </table></div>
+  <p>Lo que es del juego:</p>
+  <ul>
+    <li>Convención: la probabilidad de aviso es $cortes_base % por el tiempo de la comunidad frente al de España,
+      redondeada y entre $cortes_low % y $cortes_high %; las demás civilizaciones llevan $cortes_base %. Un turno no es
+      un año: cuántos apagones hay en una partida es del juego, no del dato.</li>
+    <li>Convención: el apagón llega $cortes_turns turnos después del aviso, el castigo y el precio. Mientras un apagón
+      está avisado o en curso no llega otro aviso. Si puede pagar, la IA paga $fire_ai de cada $fire_ai_of veces.</li>
+  </ul>
+
   <h2>Créditos</h2>
   <p>Mapa: <a href="$url/">$product</a>, con datos del IGN, Copernicus (CORINE Land Cover 2018), NOAA (ETOPO1),
   Natural Earth, el IGME, el INE y el Ministerio de Agricultura; Estatutos de Autonomía en el BOE; los incendios, del
-  EFFIS (Copernicus); las repoblaciones, las vías pecuarias y los escenarios de sequía, del Ministerio para la Transición Ecológica; las fiestas, de la Secretaría de
+  EFFIS (Copernicus); las repoblaciones, las vías pecuarias, los escenarios de sequía y los cortes de luz, del Ministerio para la Transición Ecológica; las fiestas, de la Secretaría de
   Estado de Turismo y de las comunidades autónomas. El mod se publica con licencia CC BY 4.0.
   Unciv es de Yair Morgenstern y sus colaboradores (MPL 2.0).</p>
 </main>
