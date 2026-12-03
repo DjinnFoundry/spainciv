@@ -1,4 +1,4 @@
-// Knowledge advisor, «Patentes» section (Spain; patentes.json from pipeline/build/spain_patentes.py, DECISIONS A280,
+// Knowledge advisor, patent and utility model applications section (Spain; patentes.json from pipeline/build/spain_patentes.py, DECISIONS A280,
 // E582): Spain's applications per 100,000 residents over the last two complete years, each community's on the same
 // footing in reading order (no ranking), the communities that carry the Unciv inventive trait marked, the rule in one
 // line and its formula in a fold, the lens button and the sources. Nobody is singled out for being below Spain. The
@@ -20,7 +20,7 @@ const SOURCES = ["oepm_invenciones", "ine_padron"];
 export function rows(doc) {
   const r = communityRates(doc);
   return {
-    years: r.years,
+    years: r.years, science: r.science,
     rows: [{ key: "ES", label: t("adv.know.patents.spain"), value: r.spain, text: fixed(r.spain, 1), color: SPAIN_BAR },
       ...r.rows.map((c) => ({ key: c.code, label: c.name, sub: c.trait ? t("adv.know.patents.trait") : "",
                               value: c.rate, text: fixed(c.rate, 1), color: COLOR }))],
@@ -56,7 +56,7 @@ function render({ app, data }, host, doc) {
     body.appendChild(row);
   }
   barList(body, { rows: r.rows, compact: true, ariaLabel: t("adv.know.patents.title") });
-  body.insertAdjacentHTML("beforeend", `<p class="adv-note">${esc(t("adv.know.patents.traitLine"))}</p>
+  body.insertAdjacentHTML("beforeend", `<p class="adv-note">${esc(t("adv.know.patents.traitLine", { science: r.science }))}</p>
     <details><summary>${esc(t("adv.know.patents.rule"))}</summary><p class="adv-note">${esc(doc.notes.trait)}</p></details>`);
   host.insertAdjacentHTML("beforeend", sourcesHtml(data, SOURCES, [esc(t("adv.know.patents.c1")), esc(t("adv.know.patents.c2"))]));
 }

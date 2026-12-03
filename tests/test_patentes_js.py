@@ -39,8 +39,10 @@ DOC = {
         "18": {"name": "Ceuta", "patentes": [0, 1], "modelos_utilidad": [0, 0], "residents": [80000, 80000]}},
     "partial": {"2026": {"to": 10, "provisional": True, "patentes": 30, "modelos_utilidad": 50,
                          "previous": {"year": 2025, "patentes": 25, "modelos_utilidad": 45}}},
-    "trait": {"years": [2024, 2025], "spain_rate": 8.31, "above": ["13"],
-              "communities": {"01": {"above": False}, "13": {"above": True}}},
+    "trait": {"years": [2024, 2025], "spain_rate": 8.31, "science": 10, "above": ["13"],
+              "communities": {"01": {"count": 15, "residents": 200000, "rate": 7.5, "lower": 4.2, "above": False},
+                              "13": {"count": 180, "residents": 2000000, "rate": 9.0, "lower": 7.73, "above": True},
+                              "18": {"count": 1, "residents": 160000, "rate": 0.63, "city_state": True}}},
     "notes": {"trait": "regla"},
 }
 
@@ -130,13 +132,42 @@ class ModelTest(unittest.TestCase):
     def test_the_advisor_section_marks_the_trait_and_ranks_nobody(self):
         got = run("out([M.communityRates(doc), A.rows(doc).rows.map((r) => [r.key, r.label, r.sub, r.value])]);")
         rates, rows = got
-        self.assertEqual(rates["years"], [2024, 2025])
-        self.assertEqual(rates["spain"], round((32 + 45 + 53 + 66) / 2_360_000 * 100_000, 2))
+        self.assertEqual((rates["years"], rates["science"]), ([2024, 2025], 10))
+        # the trait's own figures, shown as they are: nothing is recomputed in the browser (A280)
+        self.assertEqual(rates["spain"], 8.31)
+        self.assertEqual([r["rate"] for r in rates["rows"]], [7.5, 9.0, 0.63])
+        self.assertEqual([r["name"] for r in rates["rows"]], ["Andalucía", "Comunidad de Madrid", "Ceuta"])
         self.assertEqual([r["code"] for r in rates["rows"]], ["01", "13", "18"])  # reading order, not by rate
         self.assertEqual([r["trait"] for r in rates["rows"]], [False, True, False])
         self.assertEqual(rows[0][:2], ["ES", "España"])
         self.assertEqual(rows[2][2], "rasgo inventivo en Unciv")
         self.assertEqual([r[2] or "" for r in rows if r[0] != "13"], ["", "", ""])
+
+    def test_every_count_and_rate_says_applications(self):
+        # the OEPM counts applications («solicitudes»), not granted patents: every unit, count and title says so
+        for lang, word in (("es", "solicitud"), ("en", "application")):
+            got = run(f"""const s = (await import('./web/js/i18n/{lang}/patentes.js')).default;
+                          const a = (await import('./web/js/i18n/{lang}/advisors.js')).default;
+                          out([...Object.entries(s).filter(([k]) => /^patentes\\.(unit|title|count\\.(patentes|modelos))/.test(k)),
+                               ['adv.know.patents.title', a['adv.know.patents.title']]]);""")
+            self.assertEqual(len(got), 10, lang)
+            for key, value in got:
+                for form in (value.values() if isinstance(value, dict) else [value]):
+                    with self.subTest(lang=lang, key=key, form=form):
+                        self.assertIn(word, form.lower())
+
+    def test_counts_take_their_plural_and_the_rate_names_its_measure(self):
+        for lang, one, rate in (("es", "1 solicitud de patente", "2,00 solicitudes de patente por cada 100.000 habitantes"),
+                                ("en", "1 patent application", "2.00 patent applications per 100,000 residents")):
+            got = run("""out([M.countLines(1, 1), M.countLines(2, 0),
+                             M.exactRow({ patentes: 1, modelos_utilidad: 6, residents: 50000, rate: 2 }, 'patentes')]);""",
+                      lang=lang)
+            self.assertEqual(got[0][0], one)
+            self.assertNotRegex(got[0][1], r"^1 (solicitudes|\S+ \S+ applications)")
+            self.assertRegex(got[1][0], r"^2 (solicitudes|patent applications)")
+            self.assertTrue(got[2].startswith(one + " · "), got[2])
+            self.assertTrue(got[2].endswith(rate), got[2])
+            self.assertEqual(got[2].count(" · "), 3)
 
     def test_the_strings_avoid_the_banned_words(self):
         for part in ("es/patentes.js", "en/patentes.js"):
@@ -211,7 +242,7 @@ class PanelTest(unittest.TestCase):
         got = self.open(f"#lens=patentes&patentes_anio={first}&patentes_tipo=patentes")
         self.assertEqual((got["year"], got["measure"]), (str(first), "patentes"))
         self.assertIn(str(first), got["title"])
-        self.assertIn("Patentes", got["title"])
+        self.assertEqual(got["title"], f"Solicitudes de patente en {first}")
         self.assertEqual(got["domain"], doc["domain"]["patentes"])
         got = self.open("#lens=patentes&patentes_anio=1999&patentes_tipo=marcas")
         self.assertEqual((got["year"], got["measure"]), (None, None))
@@ -229,20 +260,22 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(got["res"][4], doc["domain"]["modelos_utilidad"])
         self.assertEqual(got["measure"], "modelos_utilidad")
 
-    def test_the_tooltip_adds_patents_utility_models_and_residents(self):
+    def test_the_tooltip_names_the_province_and_its_applications_and_residents(self):
         doc = json.loads(BUILT.read_text())
         k = doc["years"].index(doc["default_year"])
         madrid = doc["provinces"]["28"]
-        for lang, words in (("es", ("patentes", "modelos de utilidad", "habitantes")),
-                            ("en", ("patents", "utility models", "residents"))):
+        for lang, words in (("es", ("Provincia de Madrid", "solicitudes de patente", "solicitudes de modelo de utilidad",
+                                    "habitantes")),
+                            ("en", ("Province of Madrid", "patent applications", "utility model applications",
+                                    "residents"))):
             got = self.open("#lens=patentes", """
                 const i = app.w.raw.owner.findIndex((o) => o >= 0 && app.w.raw.states[o].fips === '28');
                 var res = lens().tip(i);""", lang=lang)
-            self.assertEqual(len(got["res"]), 3)
+            self.assertEqual(len(got["res"]), 4)
             for line, word in zip(got["res"], words):
                 self.assertIn(word, line)
-            self.assertEqual(re.sub(r"\D", "", got["res"][0]), str(madrid["patentes"][k]))
-            self.assertEqual(re.sub(r"\D", "", got["res"][2]), str(madrid["residents"][k]))
+            self.assertEqual(re.sub(r"\D", "", got["res"][1]), str(madrid["patentes"][k]))
+            self.assertEqual(re.sub(r"\D", "", got["res"][3]), str(madrid["residents"][k]))
 
     def test_no_sentence_names_a_province_at_either_end(self):
         got = self.open("#lens=patentes")

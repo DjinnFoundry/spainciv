@@ -1765,10 +1765,12 @@ class NationsTest(unittest.TestCase):
 
     def test_one_trait_keeps_the_name_it_had(self):
         # the list of trait words gives the names the mod had before the third trait
+        # a synthetic one-trait nation: Castilla y León with longevity alone, whatever traits the built mod gives it
+        cyl = next(n for n in self.nations if n["code"] == "07")
+        self.assertIn("longevity", cyl)
+        one = {k: v for k, v in cyl.items() if k not in play.TRAIT_FIELDS or k == "longevity"}
         for lang, words in (("es", "Tierra de ovejas y de longevidad"), ("en", "Land of Sheep and Long Life")):
-            cyl = next(n for n in self.nations if n["code"] == "07")
-            if "longevity" in cyl and "wellbeing" not in cyl and "invention" not in cyl:
-                self.assertEqual(play.nation_texts(self.summary, cyl, lang)["unique_name"], words)
+            self.assertEqual(play.nation_texts(self.summary, one, lang)["unique_name"], words)
 
     def test_editorial_picks_are_held_and_said(self):
         by_code = {n["code"]: n for n in self.nations}

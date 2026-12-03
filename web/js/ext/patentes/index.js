@@ -59,10 +59,10 @@ export function install(app) {
   lens.tip = (i) => {
     const code = provinceOf(i);
     if (!doc || year == null || !code || !doc.provinces[code]) return null;
+    // the figures are the province's, not the hovered municipality's: the first line names it
     const f = M.figure(doc, year, code, measure);
-    return [t("patentes.tip.patentes", { n: f.patentes, count: int(f.patentes) }),
-            t("patentes.tip.modelos", { n: f.modelos_utilidad, count: int(f.modelos_utilidad) }),
-            t("patentes.tip.residents", { count: int(f.residents) })];
+    return [t("patentes.tip.province", { name: names.get(code) ?? code }), ...M.countLines(f.patentes, f.modelos_utilidad),
+            t("patentes.count.residents", { count: int(f.residents) })];
   };
 
   function paint() {
@@ -235,7 +235,7 @@ export function install(app) {
 
   function render() {
     if (!doc || year == null || !el.pick) return;
-    el.title.textContent = t("patentes.title", { name: t(`patentes.name.${measure}`), year });
+    el.title.textContent = t(`patentes.title.${measure}`, { year });
     el.pick.value = String(year);
     el.prev.disabled = M.step(doc, year, -1) == null;
     el.next.disabled = M.step(doc, year, 1) == null;
@@ -267,16 +267,12 @@ export function install(app) {
     }).join("");
 
     // the exact figures: Spain with the non-residents, then the provinces by name
-    const exact = (code, title) => {
-      const f = M.figure(doc, year, code, measure);
-      return `<li class="wk-row wk-fixed"><span class="wk-name">${esc(title)}</span>
-        <span class="wk-amt muted">${esc(t("patentes.exact.row", { patentes: int(f.patentes), modelos: int(f.modelos_utilidad),
-          residents: int(f.residents), rate: rate(f.rate, 2) }))}</span></li>`;
-    };
+    const exact = (code, title) => `<li class="wk-row wk-fixed"><span class="wk-name">${esc(title)}</span>
+        <span class="wk-amt muted">${esc(M.exactRow(M.figure(doc, year, code, measure), measure))}</span></li>`;
     const nr = doc.spain.non_resident;
     el.exact.innerHTML = [exact("ES", t("patentes.spain")),
       `<li class="wk-row wk-fixed"><span class="wk-name">${esc(t("patentes.nonResident"))}</span>
-        <span class="wk-amt muted">${esc(t("patentes.exact.nonResident", { patentes: int(nr.patentes[k]), modelos: int(nr.modelos_utilidad[k]) }))}</span></li>`,
+        <span class="wk-amt muted">${esc(t("patentes.exact.nonResident", { counts: M.countLines(nr.patentes[k], nr.modelos_utilidad[k]).join(" · ") }))}</span></li>`,
       ...M.order(doc, year, measure, "name", names, locale).map((c) => exact(c, names.get(c) ?? c))].join("");
     if (ours()) panel.updateKey(lens, lens.heading);
   }

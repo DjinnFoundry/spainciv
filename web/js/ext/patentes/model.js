@@ -6,6 +6,7 @@
 // (DECISIONS A280, E580).
 import { t } from "../../i18n.js";
 import { approx } from "../../approx.js";
+import { fixed, int } from "../../format.js";
 
 export { parseYear } from "../avisos/model.js";
 export { cellIndex } from "../covid/series.js";
@@ -50,6 +51,18 @@ export function figure(doc, year, code, measure = BOTH) {
            rate: r.rate[measure][k] };
 }
 
+/** The two counts as words, each with its own plural: ["1 solicitud de patente", "20 solicitudes de modelo de
+ *  utilidad"]. The tooltip and the exact figures share them. */
+export const countLines = (patentes, modelos) => [
+  t("patentes.count.patentes", { n: patentes, count: int(patentes) }),
+  t("patentes.count.modelos", { n: modelos, count: int(modelos) })];
+
+/** An exact-figures row: both counts, the residents and the measure's rate with the measure's own unit, so the rate
+ *  never reads as that of the two counts before it. */
+export const exactRow = (f, measure) => [...countLines(f.patentes, f.modelos_utilidad),
+  t("patentes.count.residents", { count: int(f.residents) }),
+  t("patentes.exact.rate", { rate: fixed(f.rate, 2), unit: t(`patentes.unit.${measure}`) })].join(" · ");
+
 /** The province codes in list order: by the measure's rate, highest first (ties by name), or by name. */
 export function order(doc, year, measure, by, names, locale) {
   const k = doc.years.indexOf(year);
@@ -87,22 +100,16 @@ export function partialMonths(year, to, locale) {
 }
 
 /** The Knowledge advisor's bars (E582): each community's rate over the trait's years pooled (both kinds, residents),
- *  in reading order (no ranking), Spain first; `trait` marks the communities that carry the Unciv
- *  trait. {years, spain, rows: [{code, name, rate, trait}]} */
+ *  as patentes.json `trait` gives it (spain_patentes.trait computes it; nothing is recomputed here), in reading order
+ *  (no ranking), Spain first; `trait` marks the communities that carry the Unciv trait. {years, science, spain,
+ *  rows: [{code, name, rate, trait}]} */
 export function communityRates(doc) {
-  const years = doc.trait.years, idx = years.map((y) => doc.years.indexOf(y));
-  const pooled = (r) => {
-    const count = idx.reduce((a, k) => a + r.patentes[k] + r.modelos_utilidad[k], 0);
-    const people = idx.reduce((a, k) => a + r.residents[k], 0);
-    return Math.round((count / people) * 100000 * 100) / 100;
-  };
+  const { years, science, spain_rate: spain, communities } = doc.trait;
   const above = new Set(doc.trait.above);
   return {
-    years, spain: pooled(doc.spain),
+    years, science, spain,
     // by code, the communities' reading order (an object's integer-like keys, "10" to "19", would come first)
-    rows: Object.keys(doc.communities).sort().map((code) => {
-      const r = doc.communities[code];
-      return { code, name: r.name, rate: pooled(r), trait: above.has(code) };
-    }),
+    rows: Object.keys(communities).sort().map((code) => ({
+      code, name: doc.communities[code]?.name ?? code, rate: communities[code].rate, trait: above.has(code) })),
   };
 }
