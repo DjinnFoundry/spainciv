@@ -21,6 +21,7 @@ import * as M from "./modes.js";
 import { flatCover, flatLayer } from "./flatMap.js";
 import { albumCard, renderAlbum } from "./albumPanel.js";
 import { resultCard } from "./resultCard.js";
+import { canStore, loadSaved, save } from "./store.js";
 
 const MODE = "game";
 const HASH_KEY = "juego";
@@ -30,33 +31,6 @@ const ANSWER_SCALE = 2.4; // css px per km when the answer flies into view (a he
 const FLAT_COVER_Z = -1; // the flat land under «Por descubrir»'s fog on the minimap (z 0), as the fog overlay is on the map
 const FONT = '-apple-system, "Segoe UI", system-ui, sans-serif';
 const ICON = `<svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2 20.7 7v10L12 22l-8.7-5V7z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.9-1.2 1.8v.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="currentColor"/></svg>`;
-
-const storeKey = () => `${country().product}.game`;
-function loadSaved() {
-  try {
-    const s = JSON.parse(globalThis.localStorage?.getItem(storeKey()) || "null");
-    return s && typeof s === "object" ? s : {};
-  } catch {
-    return {}; // storage blocked or unreadable: a fresh game
-  }
-}
-function save(s) {
-  try {
-    globalThis.localStorage?.setItem(storeKey(), JSON.stringify(s));
-  } catch {
-    /* not remembered */
-  }
-}
-function canStore() {
-  try {
-    const k = `${storeKey()}.probe`;
-    globalThis.localStorage.setItem(k, "1");
-    globalThis.localStorage.removeItem(k);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 export function install(app) {
   if (!country().game) return;
