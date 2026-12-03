@@ -48,7 +48,7 @@ export default {
   "cv.vz.numbers": "La muestra del INE tiene {sample} personas en {where}. Pasan las reglas de abajo {eligible}, con al menos {k} personas iguales en su municipio.",
   "cv.vz.where": "los municipios identificados del área: {munis} de sus {total}, porque el INE solo identifica los de más de {min} habitantes",
   "cv.vz.whereAll": "los municipios del área (el INE los identifica todos)",
-  "cv.vz.how": "Dos fichas iguales son dos personas distintas con los mismos rasgos. Los diez salen al azar, siempre con la misma semilla, y de forma que la mezcla de niños, ocupados, parados, pensionistas y estudiantes por edades sea la del municipio. De quien trabaja se dice el tipo de hogar y si trabaja por su cuenta o para otros, sin más detalle.",
+  "cv.vz.how": "Dos fichas iguales son dos personas distintas con los mismos rasgos. Los diez salen al azar, siempre con la misma semilla, y de forma que la mezcla de hombres y mujeres, niños, ocupados, parados, pensionistas y estudiantes por edades se acerque a la de la muestra del área; en diez personas no puede ser exacta. De quien trabaja se dice solo el tipo de hogar y si trabaja por su cuenta o para otros. Un núcleo familiar, en el censo, es una pareja, con o sin hijos, o una madre o un padre con sus hijos. Las figuras son un dibujo: llevan la ropa de su oficio cuando hay uno que dibujar y, si no, la de su edad; las mujeres, pelo largo, y los hombres, corto.",
   "cv.vz.source": "Elaboración propia con datos del INE (microdatos del Censo 2021). Fuente: INE, www.ine.es. {vintage}. Licencia CC BY 4.0.",
   "cv.vz.none": "El INE no identifica ningún municipio de {name} en su muestra: solo identifica los de más de {min} habitantes.",
   "cv.national": "España {v}",

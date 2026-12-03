@@ -12,7 +12,8 @@
 //   citizenSVG(kind, opts) → "<svg …>"       the same figure as an inline SVG string (for HTML)
 //   opts: {variant = 0 (hair colour and a slight clothing shade, any integer: never the skin), dim = false (greyed, for
 //          a figure that is "not there"), disk = null | colour (a round backing), title = "" (SVG only: accessible
-//          name), shadow = true}
+//          name), shadow = true, sex = "" | "w" | "m" (long or short hair where a figure has one of the two, and two
+//          bunches on a girl; grey hair and hats stay; the census residents of Spain pass it, the US rows do not)}
 // Every figure has the same neutral, stylised skin tone (SKIN): the citizen rows describe occupations, ages, journeys,
 // schooling and birthplace, never race, so figures must not suggest one. Do not vary it by position in a row.
 import { bucketPx, deviceScale, getSprite, drawSprite } from "./sprites.js";
@@ -45,6 +46,18 @@ const body = (fill = "cloth") => ({ d: BODY, fill, ink: true });
 const HAIR_SHORT = { d: "M8.5 6.6c0-2.6 1.6-4 3.5-4s3.5 1.4 3.5 4c-.8-1-2-1.6-3.5-1.6S9.3 5.6 8.5 6.6Z", fill: "hair" };
 const HAIR_LONG = { d: "M8.3 7.2c-.2-3 1.4-4.7 3.7-4.7s3.9 1.7 3.7 4.7l.4 3.8-1.6-.4-.2-3.6c-.8-.9-2-1.4-2.3-1.6-.6.8-2.1 1.4-3.3 1.6l-.2 3.6-1.6.4Z", fill: "hair" };
 const HAIR_GREY = { d: "M8.4 7.4c-.3-3 1.6-4.8 3.6-4.8s3.9 1.8 3.6 4.8c-.5-.6-.8-1.6-1-2.2-1.4.6-3.8.6-5.2 0-.2.6-.5 1.6-1 2.2Z", fill: "#e6e2da" };
+
+const BUNCHES = { d: `${circle(8.3, 11.6, 1.3)}${circle(15.7, 11.6, 1.3)}`, fill: "hair", ink: true };
+
+/** A figure's shapes with the hair of `sex` ("w" long, "m" short; anything else leaves the figure as drawn). */
+function shapesFor(kind, def, sex) {
+  const shapes = def.shapes();
+  if (sex !== "w" && sex !== "m") return shapes;
+  const hair = sex === "w" ? HAIR_LONG : HAIR_SHORT;
+  const out = shapes.map((sh) => (sh === HAIR_LONG || sh === HAIR_SHORT ? hair : sh));
+  if (kind === "child" && sex === "w") out.splice(1, 0, BUNCHES); // behind the head
+  return out;
+}
 
 const person = (extra = {}) => {
   const hair = extra.hair === "long" ? HAIR_LONG : extra.hair === "grey" ? HAIR_GREY : extra.hair === "none" ? null : HAIR_SHORT;
@@ -383,7 +396,7 @@ const path2d = (d) => {
   return p;
 };
 
-function paintFigure(g, kind, pal, dim, { disk = null, shadow = true, upx = 2 } = {}) {
+function paintFigure(g, kind, pal, dim, { disk = null, shadow = true, upx = 2, sex = "" } = {}) {
   const def = CITIZEN_KINDS[kind];
   if (disk) {
     g.beginPath();
@@ -399,7 +412,7 @@ function paintFigure(g, kind, pal, dim, { disk = null, shadow = true, upx = 2 } 
   }
   g.lineJoin = "round";
   g.lineCap = "round";
-  for (const sh of def.shapes()) {
+  for (const sh of shapesFor(kind, def, sex)) {
     const p = path2d(sh.d);
     const fill = resolve(sh.fill, pal, dim);
     if (fill) {
@@ -426,13 +439,13 @@ function paintFigure(g, kind, pal, dim, { disk = null, shadow = true, upx = 2 } 
 export function drawCitizen(ctx, kind, x, y, size, opts = {}) {
   const k = citizenKind(kind);
   if (!k || !(size > 0)) return false;
-  const { variant = 0, dim = false, disk = null, shadow = true } = opts;
+  const { variant = 0, dim = false, disk = null, shadow = true, sex = "" } = opts;
   const def = CITIZEN_KINDS[k];
   const pal = palette(def, variant, dim);
   const unitsPerPx = size / 24; // user units per art unit
   const upx = bucketPx(deviceScale(ctx) * unitsPerPx, { min: 0.5, max: 24 });
-  const key = `cit:${k}:${Math.abs(variant | 0) % 30}:${dim ? 1 : 0}:${disk || ""}:${shadow ? 1 : 0}`;
-  const spr = getSprite(key, upx, { x0: -0.6, y0: -0.6, x1: 24.6, y1: 24.6 }, (g, u) => paintFigure(g, k, pal, dim, { disk, shadow, upx: u }));
+  const key = `cit:${k}:${Math.abs(variant | 0) % 30}:${dim ? 1 : 0}:${disk || ""}:${shadow ? 1 : 0}${sex ? `:${sex}` : ""}`;
+  const spr = getSprite(key, upx, { x0: -0.6, y0: -0.6, x1: 24.6, y1: 24.6 }, (g, u) => paintFigure(g, k, pal, dim, { disk, shadow, upx: u, sex }));
   drawSprite(ctx, spr, x - size / 2, y - size / 2, unitsPerPx);
   return true;
 }
@@ -442,7 +455,7 @@ export function drawCitizen(ctx, kind, x, y, size, opts = {}) {
 const escAttr = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 /** The figure as an inline SVG string, `size` css px square. Same options as drawCitizen, plus title / className. */
-export function citizenSVG(kind, { size = 24, variant = 0, dim = false, disk = null, shadow = true, title = "", className = "" } = {}) {
+export function citizenSVG(kind, { size = 24, variant = 0, dim = false, disk = null, shadow = true, title = "", className = "", sex = "" } = {}) {
   const k = citizenKind(kind);
   if (!k) return "";
   const def = CITIZEN_KINDS[k];
@@ -452,7 +465,7 @@ export function citizenSVG(kind, { size = 24, variant = 0, dim = false, disk = n
   if (title) parts.push(`<title>${escAttr(title)}</title>`);
   if (disk) parts.push(`<circle cx="12" cy="12.4" r="11.6" fill="${escAttr(disk)}"/>`);
   if (shadow) parts.push(`<ellipse cx="12" cy="23" rx="8" ry="1.1" fill="rgba(0,0,0,${dim ? 0.12 : 0.25})"/>`);
-  for (const sh of def.shapes()) {
+  for (const sh of shapesFor(k, def, sex)) {
     const fill = resolve(sh.fill, pal, dim) || "none";
     const attrs = [`d="${sh.d}"`, `fill="${escAttr(fill)}"`, 'fill-rule="evenodd"'];
     if (sh.stroke) attrs.push(`stroke="${escAttr(resolve(sh.stroke, pal, dim))}"`, `stroke-width="${sh.w || 1}"`);

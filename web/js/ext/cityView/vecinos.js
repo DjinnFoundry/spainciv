@@ -4,10 +4,11 @@
 //
 //   vecinosHtml(m, data, set = 0) → HTML   figures, cards, the «Otros diez» button and the fold (undefined data: loading)
 //   setHtml(entry, data, set) → HTML        one set of ten: the figures and their numbered cards
-//   mountVecinos(host, m, data)             paints the figures, cycles the sets, links each figure to its card
+//   mountVecinos(host, m, data)             paints the figures, cycles the sets, links each figure and its card both ways
 //
 // The pipeline writes every sentence (pipeline/build/spain_vecinos.py); a card only joins its person's sentences.
-// Workers take a `workforce` figure picked from their occupation and everyone else an `age` figure: an art convention.
+// Workers whose occupation has a figure take that `workforce` figure and everyone else an `age` figure, with long or
+// short hair by the card's sex: an art convention.
 import { esc, int } from "../../format.js";
 import { t } from "../../i18n.js";
 import { figureCanvas, loadPainter } from "./figures.js";
@@ -25,8 +26,8 @@ const setsOf = (entry, data) => Math.floor(entry.people.length / shownOf(data));
 export function setHtml(entry, data, set) {
   const shown = shownOf(data);
   const people = entry.people.slice(set * shown, set * shown + shown);
-  const figs = people.map((p, i) => `<span class="cv-fig" tabindex="0" role="img" data-i="${i}" data-row="${esc(p.row)}" data-k="${esc(p.fig)}" aria-label="${i + 1}. ${esc(data.phrases.age[p.p[0]] || "")}"></span>`).join("");
-  const cards = people.map((p, i) => `<li class="vz-card" data-i="${i}"><b class="vz-n">${i + 1}</b><span>${esc(sentences(p, data.phrases).join(" "))}</span></li>`).join("");
+  const figs = people.map((p, i) => `<span class="cv-fig" tabindex="0" role="img" data-i="${i}" data-row="${esc(p.row)}" data-k="${esc(p.fig)}" data-sex="${esc(p.sex || "")}" aria-label="${i + 1}. ${esc(data.phrases.age[p.p[0]] || "")}"></span>`).join("");
+  const cards = people.map((p, i) => `<li class="vz-card" tabindex="0" data-i="${i}"><b class="vz-n">${i + 1}</b><span>${esc(sentences(p, data.phrases).join(" "))}</span></li>`).join("");
   return `<div class="cv-figs vz-figs" role="group" aria-label="${esc(t("cv.vz.figures"))}" style="--n:${people.length}">${figs}</div>
     <p class="vz-count">${t("cv.vz.set", { n: set + 1, of: setsOf(entry, data) })}</p>
     <ol class="vz-cards">${cards}</ol>`;
@@ -60,7 +61,7 @@ export function vecinosHtml(m, data, set = 0) {
 function paint(box) {
   const dpr = Math.min(3, Math.max(1, Math.round((globalThis.devicePixelRatio || 1) * 2) / 2));
   box.querySelectorAll(".vz-figs .cv-fig").forEach((el) => {
-    const src = figureCanvas(el.dataset.row, el.dataset.k, 36, dpr);
+    const src = figureCanvas(el.dataset.row, el.dataset.k, 36, dpr, el.dataset.sex);
     const cv = document.createElement("canvas");
     cv.width = src.width;
     cv.height = src.height;
@@ -69,7 +70,7 @@ function paint(box) {
   });
 }
 
-/** Paint the figures and wire the «Otros diez» button and the figure ↔ card highlight. */
+/** Paint the figures and wire the «Otros diez» button and the figure ↔ card highlight (hover, focus or tap on either). */
 export function mountVecinos(host, m, data) {
   const entry = data?.cities?.[m.city.id];
   const box = host?.querySelector("[data-vz-set]");
@@ -90,16 +91,20 @@ export function mountVecinos(host, m, data) {
     pinned = null;
     paint(box);
   });
-  const hit = (e) => e.target?.closest?.(".cv-fig[data-i]");
+  const hit = (e) => e.target?.closest?.(".cv-fig[data-i], .vz-card[data-i]");
   box.addEventListener("pointerover", (e) => { const el = hit(e); if (el) show(el.dataset.i); });
   box.addEventListener("pointerleave", () => show(pinned));
   box.addEventListener("focusin", (e) => { const el = hit(e); if (el) show(el.dataset.i); });
   box.addEventListener("focusout", () => show(pinned));
-  // A tap pins a figure's card (phones have no hover); another tap on it lets go.
+  // A tap pins a figure and its card (phones have no hover); another tap lets go. On a phone the card can sit a
+  // screen below the figures: a tapped figure brings its card into view.
   box.addEventListener("click", (e) => {
     const el = hit(e);
     if (!el) return;
     pinned = pinned === el.dataset.i ? null : el.dataset.i;
     show(pinned);
+    if (pinned != null && el.classList.contains("cv-fig")) {
+      box.querySelector(`.vz-card[data-i="${pinned}"]`)?.scrollIntoView?.({ block: "nearest" });
+    }
   });
 }

@@ -49,7 +49,7 @@ export default {
   "cv.vz.numbers": "INE's sample holds {sample} people in {where}. {eligible} of them pass the rules below, with at least {k} people alike in their municipality.",
   "cv.vz.where": "the area's identified municipalities: {munis} of its {total}, because INE only identifies those of over {min} residents",
   "cv.vz.whereAll": "the area's municipalities (INE identifies all of them)",
-  "cv.vz.how": "Two identical cards are two different people with the same traits. The ten are drawn at random, always with the same seed, so that the mix of children, workers, unemployed people, pensioners and students by age is the municipality's. People in work get only the kind of household and whether they work for themselves or for others, nothing finer.",
+  "cv.vz.how": "Two identical cards are two different people with the same traits. The ten are drawn at random, always with the same seed, so that the mix of men and women, children, workers, unemployed people, pensioners and students by age comes close to that of the area's sample; with ten people it cannot be exact. People in work get only the kind of household and whether they work for themselves or for others. A family unit, in the census, is a couple, with or without children, or a mother or father with their children. The figures are drawings: they wear the clothes of their trade when there is one to draw and otherwise those of their age; women have long hair and men short.",
   "cv.vz.source": "Our own work with INE data (2021 Census microdata). Source: INE, www.ine.es. {vintage}. CC BY 4.0 licence.",
   "cv.vz.none": "INE identifies no municipality of {name} in its sample: it only identifies those of over {min} residents.",
   "cv.national": "National {v}",

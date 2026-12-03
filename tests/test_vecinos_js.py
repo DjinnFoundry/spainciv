@@ -1,6 +1,7 @@
 """The City View's census residents in the browser code (web/js/ext/cityView/vecinos.js; DECISIONS A168, E451): ten
-figures and ten numbered cards, «Otros diez» through the three sets and back, the fold with the area's exact figures,
-the note of an area with no identified municipality, and the Spanish file read end to end. The US path (citizens.js)
+figures and ten numbered cards, «Otros diez» through the three sets and back, the highlight from a figure or a card,
+the figure's hair by the card's sex, the fold with the area's exact figures, the note of an area with no identified
+municipality, and the Spanish file read end to end. The US path (citizens.js)
 is covered by tests/test_citizens.py and tests/test_city_view.py. Run with node; skipped without it."""
 
 import json
@@ -15,7 +16,7 @@ NODE = shutil.which("node")
 
 PHRASES = {"age": [f"Edad {i}." for i in range(30)], "birth": ["Nació aquí."], "study": ["Estudió."],
            "work": ["Trabaja."], "home": ["Vive sola."]}
-PEOPLE = [{"row": "workforce" if i % 3 else "age", "fig": "healer" if i % 3 else "child",
+PEOPLE = [{"row": "workforce" if i % 3 else "age", "fig": "healer" if i % 3 else "child", "sex": "wm"[i % 2],
            "p": [i, 0, 0 if i % 3 else -1, 0 if i % 3 else -1, 0]} for i in range(30)]
 DATA = {"version": 1, "year": 2021, "vintage": "INE 2021", "sources": ["ine_censo2021_microdatos"],
         "rule": {"k": 3, "min_municipality": 10000, "age_band": 5, "top_band": 85, "per_city": 30, "shown": 10,
@@ -73,6 +74,65 @@ class VecinosTest(unittest.TestCase):
             out(seen);
         """)
         self.assertEqual(got, [["1", "Grupo 2 de 3", "10"], ["2", "Grupo 3 de 3", "20"], ["0", "Grupo 1 de 3", "0"]])
+
+    def test_figures_carry_the_sex_and_cards_take_focus(self):
+        got = run("out(v.vecinosHtml({ city: { id: 'A', name: 'Vitoria' } }, data));")
+        self.assertEqual(re.findall(r'data-sex="(\w)"', got)[:3], ["w", "m", "w"])
+        self.assertEqual(got.count('class="vz-card" tabindex="0"'), 10)
+
+    def test_a_figure_or_a_card_lights_both_and_a_tapped_figure_brings_its_card_into_view(self):
+        got = run("""
+            const el = (cls, i) => ({ cls, dataset: { i: String(i) }, lit: false, scrolled: 0,
+              classList: { contains: (c) => c === cls, toggle(c, on) { if (c === 'lit') el.self[cls + i].lit = on; } },
+              closest(sel) { return sel.split(',').some((s) => s.trim().startsWith('.' + cls)) ? this : null; },
+              scrollIntoView(o) { this.scrolled++; this.how = o; } });
+            el.self = {};
+            for (let i = 0; i < 10; i++) for (const c of ['cv-fig', 'vz-card']) el.self[c + i] = el(c, i);
+            const all = Object.values(el.self);
+            const on = {};
+            const box = { dataset: {}, classList: { toggle() {} }, addEventListener(t, f) { on[t] = f; },
+              querySelectorAll: (s) => (s.includes('[data-i]') ? all : []),
+              querySelector: (s) => all.find((e) => s === `.vz-card[data-i="${e.dataset.i}"]` && e.cls === 'vz-card') || null };
+            const host = { isConnected: true, querySelector: (s) => (s === '[data-vz-set]' ? box : null) };
+            v.mountVecinos(host, { city: { id: 'A' } }, data);
+            const lit = () => all.filter((e) => e.lit).map((e) => e.cls + e.dataset.i).sort();
+            const seen = [];
+            on.pointerover({ target: el.self['vz-card4'] }); seen.push(lit());
+            on.focusin({ target: el.self['vz-card6'] }); seen.push(lit());
+            on.click({ target: el.self['vz-card2'] }); seen.push([lit(), el.self['vz-card2'].scrolled]);
+            on.click({ target: el.self['cv-fig7'] }); seen.push([lit(), el.self['vz-card7'].scrolled, el.self['vz-card7'].how]);
+            on.click({ target: el.self['cv-fig7'] }); seen.push([lit(), el.self['vz-card7'].scrolled]);
+            out(seen);
+        """)
+        self.assertEqual(got[0], ["cv-fig4", "vz-card4"])
+        self.assertEqual(got[1], ["cv-fig6", "vz-card6"])
+        self.assertEqual(got[2], [["cv-fig2", "vz-card2"], 0])  # a tapped card is already in view
+        self.assertEqual(got[3], [["cv-fig7", "vz-card7"], 1, {"block": "nearest"}])
+        self.assertEqual(got[4], [[], 1])  # a second tap lets go
+
+    def test_the_figure_hair_follows_the_sex_and_the_us_rows_keep_theirs(self):
+        res = subprocess.run([NODE, "--input-type=module", "-e", """
+            const { citizenSVG } = await import('./web/js/render/art/people.js');
+            const long = 'M8.3 7.2c', short = 'M8.5 6.6c';
+            const has = (svg, d) => svg.includes(`d="${d}`);
+            const out = {};
+            for (const kind of ['young', 'midlife', 'scholar', 'child', 'elder']) {
+              const [none, w, m] = [{}, { sex: 'w' }, { sex: 'm' }].map((o) => citizenSVG(kind, o));
+              out[kind] = { none: [has(none, long), has(none, short)], w: [has(w, long), has(w, short)],
+                            m: [has(m, long), has(m, short)], paths: [none, w, m].map((s) => (s.match(/<path /g) || []).length) };
+            }
+            console.log(JSON.stringify(out));
+        """], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        got = json.loads(res.stdout)
+        self.assertEqual(got["young"], {"none": [True, False], "w": [True, False], "m": [False, True],
+                                        "paths": got["young"]["paths"]})
+        self.assertEqual(got["midlife"]["none"], [False, True])
+        self.assertEqual((got["midlife"]["w"], got["midlife"]["m"]), ([True, False], [False, True]))
+        self.assertEqual(got["scholar"]["m"], [False, True])
+        child = got["child"]["paths"]
+        self.assertEqual((child[0], child[1] - child[0], child[2]), (child[0], 2, child[0]))  # a girl gets two bunches
+        self.assertEqual(len(set(got["elder"]["paths"])), 1)  # grey hair stays
 
     def test_the_fold_gives_the_exact_figures(self):
         got = run("out(v.vecinosHtml({ city: { id: 'A', name: 'Vitoria' } }, data));")
