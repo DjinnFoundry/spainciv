@@ -1168,7 +1168,7 @@ SOURCES = {
         "horario abierto propio: su fichero es una recopilación no oficial de los horarios de iryo.eu. Los autobuses "
         "no se cuentan. «Origen de los datos: Renfe Operadora». «Powered by MITRAMS».",
         "used_for": ["Lente de horas a Madrid en tren", "Estaciones y vías con tren mientras esa lente está abierta",
-                     "Panel «¿Dónde te mudarías?»"],
+                     "Panel «¿Dónde te mudarías?»", "Lente «¿Tren o coche?», el tren en «De A a B» y su juego"],
     },
     "mapa_trafico": {
         "title": "Mapa de Tráfico 2024 (Plan Nacional de Aforos): intensidad media diaria por tramo de la Red de "
@@ -1447,8 +1447,9 @@ SOURCES = {
         "(maxspeed) y la matrícula (ref) de OSM. Cada extracto pasa un poco de su frontera, así que vienen también "
         "carreteras de Portugal, Francia y Andorra cerca de España. Las carreteras principales que un coche no puede "
         "usar se quitan por su identificador de OSM, de una consulta a Overpass (OpenStreetMap, ODbL).",
-        "used_for": ["Lente «En coche desde» y panel «De A a B en coche»",
-                     "Lente ¿A cuánto la playa?: el tiempo en coche hasta la costa"],
+        "used_for": ["Lente «En coche desde» y panel «De A a B»",
+                     "Lente ¿A cuánto la playa?: el tiempo en coche hasta la costa",
+                     "Lente «¿Tren o coche?»: el tiempo en coche"],
     },
 }
 

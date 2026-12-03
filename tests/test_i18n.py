@@ -498,6 +498,11 @@ class EnglishDataTest(unittest.TestCase):
         ("transit.json", ".stations[].name"), ("transit.json", ".stations[].best.to"),
         ("transit.json", ".stations[].best.legs[][]"), ("transit.json", ".matching.unmatched_pairs[][]"),
         *(("transit.json", f".cuts[].{k}") for k in ("route", "from", "to")),  # a line cut that day, by its ends
+        # the same stations, train labels and stops on «¿Tren o coche?», and the borrowed departure points as rutas.json
+        ("tren_coche.json", ".stations[]"), ("tren_coche.json", ".madrid_to[][]"), ("tren_coche.json", ".madrid_to[][][][]"),
+        ("tren_coche.json", ".madrid_from[][]"), ("tren_coche.json", ".madrid_from[][][][]"),
+        ("tren_coche.json", ".pairs.alight[]"), ("tren_coche.json", ".pairs.legs[][][]"),
+        ("tren_coche.json", ".borrowed.places[]"),
         ("migration.json", ".units[].name"),  # municipalities as SIANE names them
         # lists and municipalities as the Ministerio del Interior's files write them ("UNION DE CENTRO DEMOCRATICO")
         ("elecciones.json", ".parties[].name"), ("elecciones.json", ".parties[].description"),

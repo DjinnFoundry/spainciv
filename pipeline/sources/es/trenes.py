@@ -177,7 +177,7 @@ class HorariosTren(Source):
         "its own: its feed is an unofficial compilation of the timetables on iryo.eu. Buses are left out. «Origen de "
         "los datos: Renfe Operadora». «Powered by MITRAMS».",
         used_for=["Hours to Madrid by train lens", "Stations and passenger track while that lens is open",
-                  "«Where would you move?» panel"],
+                  "«Where would you move?» panel", "Train or car? lens, the train in «From A to B» and its game"],
     )
 
     def fetch(self, force=False):
