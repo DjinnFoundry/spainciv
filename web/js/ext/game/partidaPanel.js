@@ -42,8 +42,14 @@ export async function loadPartida(app, w) {
     app.lensValues(P.LENS_IDS.filter((id) => app.lensById.has(id)))]);
   if (!part || !hab || values.some((v) => !v)) return null;
   const nation = app.data.nation?.nation || app.data.nation;
-  return P.partidaData({ w, part, people: hab.people, lenses: app.lensById, wonders: wonders?.wonders || [], resources: app.data.resources,
+  const data = P.partidaData({ w, part, people: hab.people, lenses: app.lensById, wonders: wonders?.wonders || [], resources: app.data.resources,
     states: app.data.states, nation: nation.yields });
+  // The recetario (recetarioPanel.js), on a map whose data has recetario.json: without it the tab goes on as it was.
+  if (country().data?.includes("recetario")) {
+    const [doc, m] = await Promise.all([app.loadData("recetario"), import("./recetarioPanel.js")]);
+    if (doc) data.recetario = m.recetarioSection(app, data, doc);
+  }
+  return data;
 }
 
 /**
@@ -64,6 +70,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
   let voices = []; // the advisors' lines on the last founding
   let el = null, offOverlay = null, offHint = null, mark = null, version = 0, paths = null, pathsAt = -1;
   const lineDocs = new Map(); // advisor key → Promise<consejeros doc | null>
+  const rc = data.recetario || null; // the recetario's hooks (recetarioPanel.js), or null
 
   // The saved game; one saved on other data is played again on today's, and the panel says so (as for a link).
   function resume(entry, m) {
@@ -81,6 +88,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
     if (shared || challenge) return;
     const entry = { code: P.encode(g), ended: g.turn, ...(mode === "daily" ? { day } : {}) };
     save({ [mode]: entry, mode });
+    rc?.record(g);
   }
   function changed() {
     version++;
@@ -428,6 +436,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
     const city = g.cities[selected].name, name = data.nameOf(cell);
     const head = cell === next?.cell && !next.picked ? t("game.pt.growDefault", { city, name }) : t("game.pt.growPreview", { city, name });
     return `<h4>${esc(head)}</h4><p>${esc(P.growthSentence(g, cell, lang))}</p>
+      ${rc ? rc.preview(g, [cell]) : ""}
       ${bodyHtml([cell], P.playYear(g), { perHex: true })}`;
   }
 
@@ -441,6 +450,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
     const cells = P.ring(g, preview), year = P.yearOf(g.turn);
     return `<h4>${esc(t("game.pt.preview", { name: data.nameOf(preview) }))}</h4>
       <p>${esc(P.previewSentence(g, preview, lang))}</p>
+      ${rc ? rc.preview(g, cells) : ""}
       ${bodyHtml(cells, year, { perHex: true })}
       <p class="pt-hint muted">${esc(t(pending === preview ? "game.pt.tapAgain" : "game.pt.clickToFound"))}</p>`;
   }
@@ -520,7 +530,12 @@ export function partidaTab(app, data, { shareUrl }, day) {
       ${g.mode === "daily" && !shared ? `<p class="muted">${esc(t("game.pt.next"))}</p>` : ""}</section>`;
   }
 
-  const shareText = (g, s) => P.shareText(g, s, shareUrl("partida", { partida: P.encode(g) }));
+  // The recetario's line goes before the link.
+  const shareText = (g, s) => {
+    const lines = P.shareText(g, s, shareUrl("partida", { partida: P.encode(g) })).split("\n");
+    if (rc) lines.splice(-1, 0, rc.shareLine(g));
+    return lines.join("\n");
+  };
 
   function render(into = el) {
     el = into;
@@ -531,8 +546,10 @@ export function partidaTab(app, data, { shareUrl }, day) {
     const turn = g.over ? "" : `<div class="pt-turn"><p><b>${esc(t("game.pt.turn", { n: g.turn + 1, max: P.TURNS }))}</b> · ${year}
         ${g.cities.length < P.CITIES ? `<span class="muted">${esc(t(g.turn === P.TURNS - 1 ? "game.pt.leftLast" : "game.pt.left", { n: P.CITIES - g.cities.length }))}</span>` : ""}</p>
       <button type="button" class="btn pt-end-turn">${esc(t(g.turn === P.TURNS - 1 ? "game.pt.lastTurn" : "game.pt.endTurn"))}</button></div>`;
-    const log = g.log.length ? `<details class="pt-log"${g.over ? "" : " open"}><summary>${esc(t("game.pt.log"))}</summary><ol>${[...g.log].reverse().slice(0, g.over ? undefined : 9)
-      .map((e) => `<li><span class="muted">${P.yearOf(e.turn)}</span> ${esc(P.logLine(g, e))}</li>`).join("")}</ol></details>` : "";
+    // The hexes taken and, after those of the same turn, the recipes made.
+    const lines = [...g.log.map((e) => ({ turn: e.turn, text: P.logLine(g, e) })), ...(rc ? rc.log(g) : [])].sort((a, b) => a.turn - b.turn);
+    const log = lines.length ? `<details class="pt-log"${g.over ? "" : " open"}><summary>${esc(t("game.pt.log"))}</summary><ol>${lines.reverse().slice(0, g.over ? undefined : 9)
+      .map((e) => `<li><span class="muted">${P.yearOf(e.turn)}</span> ${esc(e.text)}</li>`).join("")}</ol></details>` : "";
     el.innerHTML = `<div class="pt">
       <h3 class="gm-sub">${esc(title(g))}</h3>
       ${notice ? `<p class="pt-notice" role="status">${esc(notice)}</p>` : ""}
@@ -543,10 +560,12 @@ export function partidaTab(app, data, { shareUrl }, day) {
       <div class="pt-preview" aria-live="polite">${previewHtml()}</div>
       ${voicesHtml()}
       ${g.cities.length ? `<ol class="pt-cities">${g.cities.map((_, k) => cityHtml(g, k)).join("")}</ol>` : ""}
+      ${rc ? rc.html(g) : ""}
       ${log}
       <p class="pt-legend muted">${esc(t("game.pt.legend"))}</p>
       <details class="pt-rules"><summary>${esc(t("game.pt.rules"))}</summary>
         ${["found", "grow", "score", "victory"].map((k) => `<p>${esc(t(`game.pt.rule.${k}`))}</p>`).join("")}
+        ${rc ? rc.rulesHtml() : ""}
         <p class="muted">${esc(data.part.notes.census)}</p><p class="muted">${esc(data.part.notes.gold)}</p></details></div>`;
     wire(g);
   }
@@ -557,6 +576,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
 
   function wire(g) {
     wireLensButtons(el);
+    rc?.wire(el, () => render());
     el.querySelector(".pt-modes")?.addEventListener("change", (e) => setMode(e.target.value));
     const end = el.querySelector(".pt-end-turn");
     if (end) end.onclick = endTurn;
