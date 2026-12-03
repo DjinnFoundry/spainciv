@@ -411,13 +411,14 @@ TEMPLATES = {
           "site.port", "rank", 2),
     ],
     "marques-de-salamanca": [
-        T("El mayor flujo de mercancías por carretera es el que une {lugar}: {valor} en un año. Yo las habría llevado "
-          "en tren.",
-          "The largest flow of goods by road is the one between {lugar}: {valor} in a year. I would have carried them "
-          "by rail.", "route.trade"),
-        T("El {puesto} flujo por carretera es el que une {lugar}, con {valor} en un año. Todo eso cabía en mis trenes.",
-          "The {puesto} road flow is the one between {lugar}, with {valor} in a year. All of it would have fitted on "
-          "my trains.", "route.trade", "rank", 2),
+        T("Tendí la vía de Madrid a Aranjuez; hoy, desde {valor} áreas urbanas con estación, el tren llega a Madrid "
+          "antes que el coche.",
+          "I laid the line from Madrid to Aranjuez; today, from {valor} urban areas with a station, the train reaches "
+          "Madrid before the car.", "nat.tren_gana", "national"),
+        T("Desde {valor} áreas urbanas con estación, el coche llega a Madrid antes que el tren. Algo de vía me quedó "
+          "por tender.",
+          "From {valor} urban areas with a station, the car reaches Madrid before the train. I left some track to "
+          "lay.", "nat.coche_gana", "national"),
     ],
     "elcano": [
         T("Di la vuelta al mundo en una nao; los aeropuertos de Aena recibieron {valor} pasajeros en un año.",

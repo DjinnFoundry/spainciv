@@ -31,7 +31,7 @@ PREFIX = "consejeros"
 KEYS = tuple(MINISTRIES)
 INPUTS = ["states.json", "cities.json", "nation.json", "lenses.json", "world.json", "habitantes.json", "hacienda.json",
           "pmp.json", "military.json", "infrastructure.json", "trade.json", "traffic.json", "wonders.json",
-          "resources.json", "clasificacion_suelo.json", "sources.json"]
+          "resources.json", "clasificacion_suelo.json", "tren_coche.json", "sources.json"]
 REQUIRES = list(INPUTS)
 PRODUCES = [f"{PREFIX}_{k}.json" for k in KEYS]
 COUNTRIES = ("es",)
@@ -55,6 +55,7 @@ class Inputs:
         self.hacienda, self.pmp, self.military = f["hacienda"], f["pmp"], f["military"]
         self.infra, self.trade, self.traffic = f["infrastructure"], f["trade"], f["traffic"]
         self.wonders, self.resources, self.clasif = f["wonders"], f["resources"], f["clasificacion_suelo"]
+        self.tren_coche = f["tren_coche"]
         self.sources = {s["id"]: s for s in f["sources"]}
         people = f["habitantes"]["people"]
         # A province's place on the map: its land hex with the most residents (the lowest index on a tie).

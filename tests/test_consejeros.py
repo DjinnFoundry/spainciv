@@ -565,7 +565,15 @@ class BuiltDataTest(unittest.TestCase):
             "mines": lambda: sum(1 for x in raw("resources.json")["items"] if x["type"] == parts[2]),
             "ports": lambda: sum(p["tons"] for p in raw("infrastructure.json")["ports"]) * 0.90718474,
             "airports": lambda: sum(a["enplanements"] for a in raw("infrastructure.json")["airports"]),
+            "tren_gana": lambda: self.tren_coche({0, 1}),
+            "coche_gana": lambda: self.tren_coche({3, 4}),
         }[fam]()
+
+    @staticmethod
+    def tren_coche(categories):
+        """The urban areas with a station, Madrid apart, whose hex the lens «¿Tren o coche?» puts in `categories`."""
+        d = raw("tren_coche.json")
+        return sum(1 for a in d["areas"] if a["id"] != "28079" and d["lens"]["values"][a["cell"]] in categories)
 
     def test_each_figure_is_its_data_files(self):
         for key, doc in self.docs.items():
