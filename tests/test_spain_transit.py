@@ -87,14 +87,14 @@ class TimetableTest(unittest.TestCase):
 
 
 def feed_zip(path: Path, written: date, service_end: str, removed: dict[str, str] | None = None, route="AVE",
-             stops=("51003", "60000"), night: str | None = None):
+             stops=("51003", "60000"), night: str | None = None, service_start="20261201"):
     """A one-train GTFS zip whose files were written on `written`; `removed` = {date: service} calendar exceptions;
     `night`: the time of a second train, written as the first minutes of its service day ("0:30:00")."""
     a, b = stops
     second = (f"t2,{night},{night},{a},1,0,1\nt2,{night},{night},{b},2,1,0\n" if night else "")
     files = {
         "calendar.txt": "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n"
-                        f"S,1,1,1,1,1,0,0,20261201,{service_end}\n",
+                        f"S,1,1,1,1,1,0,0,{service_start},{service_end}\n",
         "calendar_dates.txt": "service_id,date,exception_type\n" + "".join(f"{sid},{d},2\n" for d, sid in (removed or {}).items()),
         "routes.txt": f"route_id,route_short_name,route_type\n51R1,{route},2\n",
         "trips.txt": "route_id,service_id,trip_id,trip_short_name\n51R1,S,t1,02060\n" + ("51R1,S,t2,00030\n" if night else ""),
@@ -110,7 +110,8 @@ def feed_zip(path: Path, written: date, service_end: str, removed: dict[str, str
 class ProcessTest(unittest.TestCase):
     """HorariosTren.process on fixture zips: the day rule, the skipped days and the optional Feve feed."""
 
-    def process(self, feve_end: str | None, night: str | None = None, ouigo_end: str = "20261212"):
+    def process(self, feve_end: str | None, night: str | None = None, ouigo_end: str = "20261212",
+                feve: dict | None = None):
         with tempfile.TemporaryDirectory() as tmp:
             raw = Path(tmp)
             written = date(2026, 11, 27)
@@ -119,7 +120,7 @@ class ProcessTest(unittest.TestCase):
             feed_zip(raw / "ouigo.zip", date(2026, 7, 2), ouigo_end, stops=("007151003", "007160000"))
             feed_zip(raw / "iryo.zip", written, "20261231", {"20261201": "S"})  # no Iryo on Tue 1
             if feve_end:
-                feed_zip(raw / "renfe_feve.zip", written, feve_end)
+                feed_zip(raw / "renfe_feve.zip", written, feve_end, **(feve or {}))
             src = trenes.HorariosTren()
             with mock.patch.object(trenes.HorariosTren, "raw_dir", raw), mock.patch.object(trenes, "read_manifest", lambda _id: {}):
                 return src.process()
@@ -139,15 +140,24 @@ class ProcessTest(unittest.TestCase):
 
     def test_the_night_after_the_day(self):
         plain = self.process(None)
-        self.assertEqual((plain["night_date"], plain["night"]), ("2026-12-04", {}))  # nothing leaves before 03:00
+        self.assertEqual((plain["night_date"], plain["night"]), ("2026-12-04", []))  # nothing leaves before 03:00
         out = self.process(None, night="0:30:00")
         self.assertEqual((out["date"], out["night_date"]), (plain["date"], "2026-12-04"))
-        self.assertEqual(out["night"], {"51003": 30 * 60})  # where it can be boarded; not at its last call
+        # the whole trip, as `trips` writes one, in the next day's own clock
+        self.assertEqual(out["night"], [["renfe_av_ld", "ld", "AVE", "00030", out["night"][0][4],
+                                         [["51003", 1800, 1800, 1, 0], ["60000", 1800, 1800, 0, 1]]]])
         self.assertEqual(list(out)[:-2], list(plain)[:-2])  # the keys before are the same, in the same order
         self.assertEqual(list(out)[-2:], ["night", "night_date"])
         # Ouigo's file ends on the day: the next day cannot be read
         short = self.process(None, night="0:30:00", ouigo_end="20261201")
-        self.assertEqual((short["date"], short["night_date"], short["night"]), ("2026-12-01", None, {}))
+        self.assertEqual((short["date"], short["night_date"], short["night"]), ("2026-12-01", None, []))
+
+    def test_the_night_only_from_the_feeds_of_the_day(self):
+        # Feve's file starts on the next day: none of its trains count that day, so none is its night either
+        out = self.process("20261231", feve={"night": "0:30:00", "service_start": "20261204"})
+        self.assertEqual((out["date"], out["night_date"]), ("2026-12-03", "2026-12-04"))
+        self.assertNotIn("renfe_feve", [f["id"] for f in out["feeds"]])
+        self.assertEqual(out["night"], [])
 
     def test_feve_only_when_its_file_covers_the_day(self):
         self.assertIn("renfe_feve", [f["id"] for f in self.process("20261231")["feeds"]])

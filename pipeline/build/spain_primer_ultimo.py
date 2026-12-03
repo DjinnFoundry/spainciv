@@ -3,10 +3,11 @@
 
 * **The traveller's day** runs from DAY_START (03:00) to 03:00 the next morning: no train of the feeds leaves in the
   hours around it (check). The timetable's own 00:xx departures are the tail of the night before; its 24:xx ones and
-  the next day's before 03:00 (horarios_tren `night`, F222) belong to the day.
+  the next day's trips that leave before 03:00 (horarios_tren `night`, F222), 24 h later, belong to the day.
 * **Span** of a station of transit.json (its stops, as clustered there): the first boardable departure from DAY_START,
   and the last before DAY_START the next morning, in minutes of the service day (the last may be 1440 or more).
-* **Day trip** (E545): the profiles of spain_tren_coche read in full (csa.Profiles.options, start walks included).
+* **Day trip** (E545): the profiles of spain_tren_coche read in full (csa.Profiles.options, start walks included),
+  over the day's trips and the night ones, so a way back can be the last train of a station's span.
   Out, the journey that leaves at DAY_START or later and arrives first; back, the one that leaves last. With Madrid,
   from the stops of each station of transit.json to any stop of the municipality of Madrid (`to_*`), and from them to
   the station by the reversed timetable (`from_*`). Between two other urban areas of tren_coche.json, from the stops
@@ -54,7 +55,12 @@ def boardable(trips: list):
                 yield stop, dep
 
 
-def spans(trips: list, night: dict[str, int], stations: list[dict]) -> list[list[int] | None]:
+def shifted(night: list) -> list:
+    """The next day's trips (`night`) in seconds of the day's service day: 24 h later."""
+    return [[*head, [[s, a + DAY, d + DAY, b, al] for s, a, d, b, al in calls]] for *head, calls in night]
+
+
+def spans(trips: list, night: list, stations: list[dict]) -> list[list[int] | None]:
     """[first, last] minutes of the service day of each station (its `stops`), or null without a departure in the
     traveller's day: first, the earliest boardable departure from DAY_START; last, the latest before DAY_START the
     next morning, among the day's departures and the next day's (`night`, + 24 h)."""
@@ -64,8 +70,9 @@ def spans(trips: list, night: dict[str, int], stations: list[dict]) -> list[list
         if DAY_START <= dep < DAY_START + DAY:
             first[stop] = min(first.get(stop, dep), dep)
             last[stop] = max(last.get(stop, dep), dep)
-    for stop, dep in night.items():
-        last[stop] = max(last.get(stop, -1), dep + DAY)
+    for stop, dep in boardable(shifted(night)):
+        if dep < DAY_START + DAY:
+            last[stop] = max(last.get(stop, -1), dep)
     out = []
     for st in stations:
         f = [first[s] for s in st["stops"] if s in first]
@@ -73,11 +80,28 @@ def spans(trips: list, night: dict[str, int], stations: list[dict]) -> list[list
     return out
 
 
-def gap(trips: list, night: dict[str, int]) -> tuple[int, int]:
+def gap(trips: list, night: list) -> tuple[int | None, int | None]:
     """(latest departure before DAY_START, earliest from it), seconds of a clock day, over the day's boardable
-    departures (24:xx as 00:xx) and the next day's night: the hours without trains around DAY_START."""
-    clocks = [dep % DAY for _, dep in boardable(trips)] + list(night.values())
-    return max(c for c in clocks if c < DAY_START), min(c for c in clocks if c >= DAY_START)
+    departures (24:xx as 00:xx) and the next day's night ones: the hours without trains around DAY_START. None for a
+    side with no departure."""
+    clocks = [dep % DAY for _, dep in boardable(trips + night)]
+    return max((c for c in clocks if c < DAY_START), default=None), min((c for c in clocks if c >= DAY_START), default=None)
+
+
+def night_clock(seconds: int | None) -> str:
+    """A time of the service day as a clock, with "(+1 day)" from 24:00 on; "none" for None."""
+    if seconds is None:
+        return "none"
+    return clock(seconds % DAY) + (" (+1 day)" if seconds >= DAY else "")
+
+
+def night_of(tt: dict) -> list:
+    """The interim's next-day trips; a horarios_tren processed before F222 (no `night`, or the old {stop: seconds})
+    is an error, not an empty night."""
+    if not isinstance(tt.get("night"), list) or "night_date" not in tt:
+        raise ValueError("horarios_tren was processed before F222 (no night trips): run "
+                         "process horarios_tren --country es")
+    return tt["night"]
 
 
 # ------------------------------------------------------------------ day trips
@@ -145,9 +169,9 @@ def stay(out: list[int] | None, back: list[int] | None) -> int | None:
 # ------------------------------------------------------------------ texts
 
 
-def texts(day: date, night_date: date | None, gaps: tuple[int, int]) -> dict:
+def texts(day: date, night_date: date | None, gaps: tuple[int | None, int | None]) -> dict:
     when = T.day_text(day)
-    params = dict(when=when, change=T.CHANGE_MIN, a=clock(gaps[0]), b=clock(gaps[1]), hours=MIN_STAY_MIN // 60)
+    params = dict(when=when, change=T.CHANGE_MIN, hours=MIN_STAY_MIN // 60)
     if night_date is None:
         last = tr("el último, la última antes de las 03:00 de la madrugada siguiente que el horario del {when} escribe "
                   "pasada la medianoche; el fichero de un operador acaba ese día, así que no se leen los trenes del "
@@ -159,37 +183,43 @@ def texts(day: date, night_date: date | None, gaps: tuple[int, int]) -> dict:
                   "{next} escribe pasada la medianoche",
                   "its last, the last before 03:00 the next morning, with the trains that the timetable of {next} writes "
                   "after midnight").format(next=T.day_text(night_date))
+    lo, hi = gaps  # a side with no departure: from midnight, or to the next one
+    params.update(a="00:00" if lo is None else clock(lo), b="24:00" if hi is None else clock(hi))
     rules = {
         "span": tr("El primer tren de una estación es la primera salida del {when} desde las 03:00 en la que se puede "
                    "subir; ", "A station's first train is the first departure on {when} from 03:00 on where one can "
                    "board; ").format(**params) + last + tr(
-            ". De {a} a {b} no sale ningún tren de estos horarios, así que el día del viajero empieza a las 03:00, una "
-            "convención del mapa. Las salidas del {when} antes de esa hora son la cola de la noche anterior: cuentan "
-            "entre los trenes del día, pero nunca como el primero.",
-            ". No train in these timetables leaves from {a} to {b}, so the traveller's day starts at 03:00, a map "
-            "convention. Departures on {when} before that hour are the tail of the night before: they count among the "
-            "day's trains, but never as the first.").format(**params),
+            ". De {a} a {b} no sale ningún tren de estos horarios, así que el día del viajero empieza a las 03:00, una convención del mapa. Las salidas del {when} antes de "
+            "esa hora son la cola de la noche anterior: cuentan entre los trenes del día, pero nunca como el primero.",
+            ". No train in these timetables leaves from {a} to {b}, so the traveller's day starts at 03:00, a map convention. Departures on {when} before that hour are the "
+            "tail of the night before: they count among the day's trains, but never as the first.").format(**params),
         "day": tr(
             "Ida y vuelta en el día con el horario del {when}. A la ida, el viaje que sale desde las 03:00 y llega "
             "antes; a la vuelta, el que sale más tarde. Con Madrid, entre la estación del tren de la fila y cualquier "
             "estación del término de Madrid. Entre dos áreas urbanas, entre estaciones de los dos municipios en los dos "
             "sentidos, para que la vuelta acabe donde empezó la ida: por eso la ida puede salir de otra estación que "
             "la del tren de la fila. Con los mismos {change} minutos para cambiar de tren y los mismos paseos entre "
-            "estaciones que la lente. Los trenes del día siguiente no cuentan.",
+            "estaciones que la lente. La vuelta puede ser un tren del día siguiente antes de las 03:00, como el último "
+            "tren de una estación.",
             "A return trip in the day on the timetable of {when}. Out, the journey that leaves from 03:00 on and "
             "arrives first; back, the one that leaves last. With Madrid, between the station of the train row and any "
             "station of the municipality of Madrid. Between two urban areas, between stations of the two "
             "municipalities both ways, so that the way back ends where the way out began: that is why the way out may "
             "leave from another station than the train row's. With the same {change} minutes to change trains and the "
-            "same walks between stations as the lens. The next day's trains do not count.").format(**params),
+            "same walks between stations as the lens. The way back may be a train of the next day before 03:00, as a "
+            "station's last train may.").format(**params),
         "stay": tr(
             "El tiempo allí va de la llegada del primer tren de ida a la salida del último de vuelta, en la estación, "
-            "sin contar el camino hasta ella ni desde ella. Con {hours} horas allí o más, da para ir y volver en el "
-            "día: es una convención del mapa. Una vuelta que llega pasada la medianoche cuenta, y las cifras exactas "
+            "sin contar el camino hasta ella ni desde ella. Si la vuelta sale menos de {change} minutos después de la "
+            "llegada, no da tiempo a cambiar de tren, la regla de la lente; esa vuelta puede empezar en el mismo tren de "
+            "la ida, que sigue su camino. Con {hours} horas allí o más, da para ir y volver en el día: es una convención "
+            "del mapa. Una vuelta que llega pasada la medianoche cuenta, y las cifras exactas "
             "lo dicen. Es el horario publicado: no cuenta retrasos, trenes llenos ni obras.",
             "The time there runs from the arrival of the first train out to the departure of the last one back, at "
-            "the station, without the way to it or from it. With {hours} hours there or more, a return trip in the "
-            "day works: that is a map convention. A way back that arrives after midnight counts, and the exact "
+            "the station, without the way to it or from it. If the way back leaves less than {change} minutes after "
+            "the arrival, there is no time to change trains, the lens's rule; that way back may start on the train the "
+            "way out came on, as it goes on. With {hours} hours there or more, a return trip in the day works: that is "
+            "a map convention. A way back that arrives after midnight counts, and the exact "
             "figures say so. It is the published timetable: delays, sold-out trains and works are not counted.",
         ).format(**params),
     }
@@ -206,12 +236,12 @@ def build() -> None:
     munis = load_interim("siane")["municipalities"]
     transit = load_web("transit.json", texts=True)
     tc = load_web("tren_coche.json")
-    stops, trips, night = tt["stops"], tt["trips"], tt.get("night", {})
+    stops, trips, night = tt["stops"], tt["trips"], night_of(tt)
     day = date.fromisoformat(tt["date"])
-    night_date = date.fromisoformat(tt["night_date"]) if tt.get("night_date") else None
+    night_date = date.fromisoformat(tt["night_date"]) if tt["night_date"] else None
     stations = transit["stations"]
     xy = {s: proj(v[1], v[2]) for s, v in stops.items()}
-    conns = T.connections(trips)
+    conns = T.connections(trips + shifted(night))
     walks = T.stop_walks(stops)
     scan = lambda cs, targets: profile(cs, targets, T.CHANGE_MIN * 60, walks)  # noqa: E731
 
@@ -220,7 +250,7 @@ def build() -> None:
     head = {"version": 1, "vintage": transit["vintage"], "date": tt["date"]}
 
     span = spans(trips, night, stations)
-    write_web(SPANS, {**head, "sources": ["horarios_tren"], "night_date": tt.get("night_date"),
+    write_web(SPANS, {**head, "sources": ["horarios_tren"], "night_date": tt["night_date"],
                       "params": {"day_start_min": DAY_START // 60}, "stations": span,
                       "rules": {"span": tx["rules"]["span"]}})
 
@@ -230,7 +260,8 @@ def build() -> None:
     targets = [None if i == T.MADRID else T.municipal_stops(munis, proj, xy, i) for i in ids]
     first, last = pair_matrix(lambda tg: scan(conns, tg), targets)
     write_web(TRIPS, {**head, "sources": ["horarios_tren", "siane"],
-                      "params": {"day_start_min": DAY_START // 60, "min_stay_min": MIN_STAY_MIN},
+                      "params": {"day_start_min": DAY_START // 60, "min_stay_min": MIN_STAY_MIN,
+                                 "change_min": T.CHANGE_MIN},
                       "madrid": rows, "areas": ids, "first": first, "last": last,
                       "rules": {"day": tx["rules"]["day"], "stay": tx["rules"]["stay"]}})
 
@@ -239,7 +270,8 @@ def build() -> None:
     there = [stay(o, b) for o, b in zip(rows["to_first"], rows["from_last"])]
     pairs = [stay(first[a * n + b], last[b * n + a]) for a in range(n) for b in range(n)
              if a != b and targets[a] is not None and targets[b] is not None]
-    print(f"    {tt['date']} (night {tt.get('night_date')}): no train from {clock(gaps[0])} to {clock(gaps[1])}; "
+    print(f"    {tt['date']} (night {tt['night_date']}, {len(night)} trips): no train from {night_clock(gaps[0])} to "
+          f"{night_clock(gaps[1])}; "
           f"{sum(s is not None for s in span)} of {len(span)} stations with a span, {late} with the last after midnight")
     print(f"    day trips to Madrid: {sum(s is not None for s in there)} stations both ways, "
           f"{sum(s is not None and s >= 0 for s in there)} with a stay of 0 or more, "
@@ -261,7 +293,9 @@ def _gap_problems() -> list[tuple[str, str]]:
         tt = load_interim("horarios_tren")
     except FileNotFoundError:
         return [("NOTE", f"{SPANS}: horarios_tren not processed, the night gap is not checked")]
-    lo, hi = gap(tt["trips"], tt.get("night", {}))
+    lo, hi = gap(tt["trips"], night_of(tt))
+    if lo is None or hi is None:
+        return [("NOTE", f"{SPANS}: no train leaves " + ("before" if lo is None else "from") + f" {clock(DAY_START)}")]
     if lo > DAY_START - GAP_MIN * 60 or hi < DAY_START + GAP_MIN * 60:
         return [("FAIL", f"{SPANS}: a train leaves at {clock(lo)} or {clock(hi)}, within {GAP_MIN} min of "
                          f"{clock(DAY_START)}, where the traveller's day starts")]
@@ -286,12 +320,13 @@ def _check_spans(doc: dict, transit: dict) -> tuple[list[str], list[tuple[str, s
     early, late = min(shown, key=lambda x: x[0][0]), max(shown, key=lambda x: x[0][1])
     notes.append(("NOTE", f"{SPANS}: {len(shown)} stations with a span, {sum(s[1] >= 1440 for s, _ in shown)} with the "
                           f"last train after midnight; earliest first {early[1]} {clock(early[0][0] * 60)}, latest "
-                          f"last {late[1]} {clock(late[0][1] * 60)}"))
+                          f"last {late[1]} {night_clock(late[0][1] * 60)}"))
     return bad, notes
 
 
 def _journey_problems(doc: dict, tc: dict, transit: dict) -> list[str]:
-    """Order, start of day, Madrid's shortest journeys (an invariant: none of ours is shorter) and the speed limit."""
+    """Order, start of day, Madrid's shortest journeys (an invariant: none of ours of the day is shorter; the next
+    day's night trains, from 24:00 on, are not in tren_coche.json) and the speed limit."""
     bad = []
     start, n = doc["params"]["day_start_min"], len(doc["areas"])
     st = transit["stations"]
@@ -311,7 +346,7 @@ def _journey_problems(doc: dict, tc: dict, transit: dict) -> list[str]:
         for which in ("first", "last"):
             js = doc["madrid"][f"{way}_{which}"]
             odd = [st[k]["name"] for k, j in enumerate(js) if j is not None and
-                   (short[k] is None or j[1] - j[0] < short[k][0] - 1 or fast(j, [at(k)], in_madrid))]
+                   (j[0] < 1440 and (short[k] is None or j[1] - j[0] < short[k][0] - 1) or fast(j, [at(k)], in_madrid))]
             if odd:
                 bad.append(f"madrid.{way}_{which}: {len(odd)} journeys shorter than the day's shortest or faster than "
                            f"{T.FASTEST_KMH} km/h, e.g. {odd[:3]}")
@@ -373,5 +408,5 @@ def check(web_dir) -> list[tuple[str, str]]:
     if bad or any(lv == "FAIL" for lv, _ in out):
         return out + [("FAIL", "; ".join(bad))] if bad else out
     return out + [("PASS", f"{SPANS} and {TRIPS}: one span per station, {n} areas as tren_coche.json, every journey "
-                           f"from {clock(DAY_START)} on, none shorter than the day's shortest to or from Madrid or "
-                           f"faster than {T.FASTEST_KMH} km/h")]
+                           f"from {clock(DAY_START)} on, none of the day's (before 24:00) shorter than its "
+                           f"shortest to or from Madrid, none faster than {T.FASTEST_KMH} km/h")]

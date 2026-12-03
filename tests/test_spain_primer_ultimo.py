@@ -6,6 +6,7 @@ import json
 import shutil
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest import mock
 
@@ -28,20 +29,45 @@ class SpanTest(unittest.TestCase):
         trip(("C", hm(5), 0), ("A", hm(5, 30), 0), ("D", hm(6), 1)),  # no boarding at C or A; D is its last call
     ]
 
+    # the next day's: from A at 01:00, and on past 03:00 (a call after 03:00 is the next traveller's day)
+    NIGHT = [trip(("A", hm(1), 1), ("C", hm(2, 50), 1), ("B", hm(3, 20), 1), ("D", hm(4), 1))]
+
     def test_first_from_day_start_and_last_with_the_night(self):
         stations = [{"stops": ["A"]}, {"stops": ["B"]}, {"stops": ["C", "D"]}, {"stops": ["A", "X"]}]
-        got = PU.spans(self.TRIPS, {"A": hm(1)}, stations)
-        # A: 06:00, and the next day's 01:00 beats its own 24:10; B: only the last call of trips; C, D: no boarding
+        got = PU.spans(self.TRIPS, self.NIGHT, stations)
+        # A: 06:00, and the next day's 01:00 beats its own 24:10; B: only the last call of the day's trips, and its
+        # night call at 03:20 is past the day; C, D: no boarding in the day, so no first
         self.assertEqual(got, [[6 * 60, 25 * 60], None, None, [6 * 60, 25 * 60]])
-        self.assertEqual(PU.spans(self.TRIPS, {}, stations)[0], [6 * 60, 24 * 60 + 10])
+        self.assertEqual(PU.spans(self.TRIPS, [], stations)[0], [6 * 60, 24 * 60 + 10])
 
     def test_a_station_with_only_the_tail_has_no_span(self):
-        self.assertEqual(PU.spans(self.TRIPS[:1], {"A": hm(1)}, [{"stops": ["A"]}]), [None])
+        self.assertEqual(PU.spans(self.TRIPS[:1], self.NIGHT, [{"stops": ["A"]}]), [None])
 
     def test_the_gap_around_day_start(self):
-        # 24:10 is 00:10 of a clock day; the next day's 01:00 is the latest before 03:00
-        self.assertEqual(PU.gap(self.TRIPS, {"A": hm(1)}), (hm(1), hm(6)))
-        self.assertEqual(PU.gap(self.TRIPS, {}), (hm(0, 20), hm(6)))
+        # 24:10 is 00:10 of a clock day; the next day's 02:50 is the latest before 03:00, its 03:20 the earliest after
+        self.assertEqual(PU.gap(self.TRIPS, self.NIGHT), (hm(2, 50), hm(3, 20)))
+        self.assertEqual(PU.gap(self.TRIPS, []), (hm(0, 20), hm(6)))
+
+    def test_a_gap_with_no_departure_on_one_side(self):
+        day = [trip(("A", hm(6), 1), ("B", hm(7), 1))]
+        self.assertEqual(PU.gap(day, []), (None, hm(6)))
+        self.assertEqual(PU.gap(self.TRIPS[:1], []), (hm(0, 20), None))
+        es = PU.texts(date(2026, 12, 9), None, (None, hm(6)))["rules"]["span"]["es"]
+        self.assertIn("De 00:00 a 06:00 no sale ningún tren", es)
+        self.assertIn("from 01:00 to 24:00", PU.texts(date(2026, 12, 9), None, (hm(1), None))["rules"]["span"]["en"])
+
+    def test_the_night_shifted_a_day(self):
+        self.assertEqual(PU.shifted(self.NIGHT)[0][-1][0], ["A", hm(25), hm(25), 1, 1])
+        self.assertEqual(self.NIGHT[0][-1][0][1], hm(1))  # the interim's trips are not changed
+
+    def test_a_stale_interim_is_an_error(self):
+        for tt in ({"night_date": None}, {"night": {"A": hm(1)}, "night_date": "2026-12-10"}, {"night": []}):
+            with self.subTest(tt), self.assertRaisesRegex(ValueError, "process horarios_tren"):
+                PU.night_of(tt)
+        self.assertEqual(PU.night_of({"night": self.NIGHT, "night_date": "2026-12-10"}), self.NIGHT)
+
+    def test_clock_past_midnight(self):
+        self.assertEqual([PU.night_clock(x) for x in (hm(23, 27), hm(25, 3), None)], ["23:27", "01:03 (+1 day)", "none"])
 
 
 class PickTest(unittest.TestCase):
@@ -112,13 +138,18 @@ class BuildTest(unittest.TestCase):
         # the other way: the last train from Sevilla that reaches Madrid leaves at 07:00, through València
         self.assertEqual((m["from_first"][s], m["to_last"][s]), ([480, 690], [420, 1170]))
         self.assertTrue(all(v[self.station("M")] is None for v in m.values()))  # Madrid's own station
+        # Toledo's last train to Madrid is the next day's 00:30, as its span says; an hour, faster than the day's
+        # shortest (1 h 30 min), which check allows for a night train only
+        x = self.station("X")
+        self.assertEqual(m["to_last"][x], [24 * 60 + 30, 25 * 60 + 30])
+        self.assertEqual(self.spans["stations"][x][1], m["to_last"][x][0])
 
     def test_areas_and_madrid_left_out_of_the_pairs(self):
         tc = json.loads((self.dir / "tren_coche.json").read_text())
         self.assertEqual(self.doc["areas"], [a["id"] for a in tc["areas"]])
         n, k = len(self.doc["areas"]), self.doc["areas"].index("28079")
         self.assertTrue(all(self.doc["first"][k * n + j] is None and self.doc["first"][j * n + k] is None for j in range(n)))
-        self.assertEqual(self.doc["params"], {"day_start_min": 180, "min_stay_min": 120})
+        self.assertEqual(self.doc["params"], {"day_start_min": 180, "min_stay_min": 120, "change_min": 10})
 
     def check(self, folder=None):
         folder = folder or self.dir
@@ -161,10 +192,19 @@ class BuildTest(unittest.TestCase):
 
     def test_check_fails_on_a_train_near_day_start(self):
         data = copy.deepcopy(F.interims())
-        data["horarios_tren"]["night"] = {"X": hm(2, 30)}
+        data["horarios_tren"]["night"] = [["renfe_av_ld", "md", "Regional", "09", "09",
+                                           [["X", hm(2, 30), hm(2, 30), 1, 1], ["M", hm(3, 30), hm(3, 30), 1, 1]]]]
         with mock.patch.object(F, "interims", lambda: data):
             got = self.check()
         self.assertTrue(any(lv == "FAIL" and "02:30" in m for lv, m in got), got)
+
+    def test_check_notes_a_timetable_with_no_night_departure(self):
+        data = copy.deepcopy(F.interims())
+        data["horarios_tren"]["trips"] = data["horarios_tren"]["trips"][:1]  # 08:00 only
+        data["horarios_tren"]["night"] = []
+        with mock.patch.object(F, "interims", lambda: data):
+            got = self.check()
+        self.assertIn(("NOTE", f"{PU.SPANS}: no train leaves before 03:00"), got)
 
     def test_check_fails_over_budget(self):
         with mock.patch.object(PU, "TRIPS_BUDGET", 10):
