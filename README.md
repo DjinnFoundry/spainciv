@@ -80,6 +80,9 @@ lists the public data behind the map.
 - **Battles and sieges**: the battles, naval battles and sieges Wikidata places in today's Spain, from 228 BC to 1939,
   counted per hex by decade, century or every age, with a dated list linked to Wikipedia; no sides, winners or
   casualties ([#lens=batallas](https://spainciv.djinnfoundry.com/#lens=batallas&batallas_anio=1808)).
+- **Wheat silos**: the silos and granaries of the State's Red Nacional de Silos y Graneros put in service in each hex
+  up to a chosen year, 1940 to 1990, from Wikidata, with what FEGA still owns and has sold; units, never tonnes, since
+  no open source gives each one's capacity ([#lens=silos](https://spainciv.djinnfoundry.com/#lens=silos&silos_anio=1960)).
 - **Weather warnings**: the days each year on which AEMET had an orange or red warning in force for each of its 182
   warning zones, from June 2018, by phenomenon. A count of warnings issued, each zone with its own thresholds, not of
   weather that happened ([#lens=avisos](https://spainciv.djinnfoundry.com/#lens=avisos&fenomeno=lluvias)).

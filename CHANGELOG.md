@@ -16,6 +16,14 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   que no tienen turnos de noviembre a marzo) y si tiene acercamiento gratuito. No son todos los balnearios de España,
   solo los que tienen contrato con el Imserso, y la lente lo dice. Orden y textos salen del BOE sin nada propio
   (E469-E472, F172).
+- **Silos del trigo.** Una lente de Patrimonio, tras «Batallas», cuenta en cada hexágono los silos y graneros de la
+  Red Nacional de Silos y Graneros puestos en servicio hasta el año elegido, de 1940 a 1990, con chips de silos o
+  graneros, reproducción y la cuenta de cada año. Los datos son de Wikidata: lugar, año, tipo del SENPA, superficie de
+  planta y derribos. El panel añade lo que le queda al Estado según el FEGA (18 unidades y 146.100 t en febrero de
+  2026) y sus ventas por año, sin compradores ni precios. Cuenta unidades y no toneladas, porque ninguna fuente
+  abierta da la capacidad de cada silo. El consejero de la tierra tiene una sección con las décadas y las provincias;
+  la cuarta pista del juego diario puede decir «Aquí guardaba trigo el Estado: Silo tipo T (1950)»; y el mod de Unciv
+  tiene un edificio nuevo, el Silo del trigo (A176, A177, E465-E468, F171).
 - **«Tres ciudades».** Una tercera pestaña del juego: funda tres ciudades sobre el mapa real y hazlas crecer en diez
   turnos, los años del Padrón de 2016 a 2025. Cada turno cada ciudad gana un hexágono (el que elijas, con sus puntos
   escritos en el mapa, o el de más patrimonio) y suma su Comida, Producción, Ciencia y Cultura (censo de 2024 e I+D
