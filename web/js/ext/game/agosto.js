@@ -8,6 +8,7 @@
 // 15 August sunrise and sunset at the stage's midpoint (solar.js). Pace, bottle, departure hours and drinking rates are
 // the game's conventions (E524); only the top rate rests on a source (NIOSH). Every sentence keeps one rounded figure
 // (approx.js); the exact figures are in the section's fold (A128, A129, A225).
+import { country } from "../../app/country.js";
 import { approx } from "../../approx.js";
 import { lang, t } from "../../i18n.js";
 import { FIRST_YEAR, LAST_YEAR, sunDay } from "../sun/solar.js";
@@ -68,23 +69,31 @@ export const tempAt = (stage, km, h, sun) => {
   return airTemp(h, run.tmin, run.tmax, sun.rise, sun.set);
 };
 
+/** The point at `km` of a stage's `track` (peregrino.json: a point every `step` km of the stage's `total` km, the last
+ *  one its end, so the last step is shorter). */
+export function trackPoint(track, step, total, km) {
+  const k = Math.max(0, Math.min(track.length - 2, Math.floor(km / step + EPS)));
+  const a = step * k, b = Math.min(total, step * (k + 1)), f = b > a ? Math.max(0, Math.min(1, (km - a) / (b - a))) : 0;
+  const [x0, y0] = track[k], [x1, y1] = track[k + 1];
+  return [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f];
+}
+
 /** The km of the next mapped fountain strictly ahead of `km`, or null. */
 export const nextFountain = (stage, km) => stage.fountains.find((f) => f.km > km + EPS)?.km ?? null;
 
 /**
- * The stage walked from km 0 at `hour` (official clock), on the day `sun` ({rise, set}). The bottle starts full, drains
- * at rate(T) per hour walked, T the air temperature at the start of each step, and fills to the top at every fountain
- * passed (one at a town fills before the town is reached). At each town but the last, `decide(event, index)` says
- * "seguir" (the default), "parar" (the walk ends there) or "esperar" (the walk pauses there for the player's choice).
- * Returns {outcome: "arrived" | "stopped" | "dry" | "waiting", reached (the last town reached, or the stage's start),
- * km (where the walk ended), hour, water, events: [{kind: "start" | "fountain" | "town" | "dry" | "end", km, hour, water,
- * temp, name?, next? (km of the next fountain ahead), index? (of the town)}]}.
+ * The stage walked from km 0 at `hour` (official clock), on the day `sun` ({rise, set}), without stopping: the departure
+ * hour is the only choice (E524). The bottle starts full, drains at rate(T) per hour walked, T the air temperature at
+ * the start of each step, and fills to the top at every fountain passed (one at a town fills before the town is
+ * reached). Returns {outcome: "arrived" | "dry", reached (the last town passed, or the stage's start), km (where the
+ * walk ended), hour, water, events: [{kind: "start" | "fountain" | "town" | "dry" | "end", km, hour, water, temp, name?,
+ * next? (km of the next fountain ahead), index? (of the town)}]}. `bottle` (litres) is BOTTLE_L but for the tests.
  */
-export function walk(stage, hour, sun, decide = () => "seguir") {
+export function walk(stage, hour, sun, bottle = BOTTLE_L) {
   const stops = [...stage.fountains.map((f) => ({ km: f.km, kind: "fountain" })),
     ...stage.towns.map((x, index) => ({ km: x.km, kind: "town", name: x.name, index }))]
     .sort((p, q) => p.km - q.km || (p.kind === "fountain" ? -1 : 1));
-  let km = 0, h = hour, water = BOTTLE_L, reached = stage.from, k = 0;
+  let km = 0, h = hour, water = bottle, reached = stage.from, k = 0;
   const events = [];
   const event = (kind, extra = {}) => {
     const e = { kind, km: round(km, 2), hour: h, water: round(water, 3), temp: round(tempAt(stage, km, h, sun), 1), ...extra };
@@ -92,7 +101,7 @@ export function walk(stage, hour, sun, decide = () => "seguir") {
     return e;
   };
   const end = (outcome) => ({ outcome, reached, km: round(km, 2), hour: h, water: round(water, 3), events });
-  for (; k < stops.length && stops[k].km <= EPS; k++) if (stops[k].kind === "fountain") water = BOTTLE_L;
+  for (; k < stops.length && stops[k].km <= EPS; k++) if (stops[k].kind === "fountain") water = bottle;
   event("start", { next: nextFountain(stage, 0) });
   while (km < stage.km - EPS) {
     const target = Math.min(stage.km, (Math.floor(km / STEP_KM + EPS) + 1) * STEP_KM, k < stops.length ? stops[k].km : Infinity);
@@ -111,17 +120,14 @@ export function walk(stage, hour, sun, decide = () => "seguir") {
     for (; k < stops.length && stops[k].km <= km + EPS; k++) {
       const stop = stops[k];
       if (stop.kind === "fountain") {
-        water = BOTTLE_L;
+        water = bottle;
         event("fountain");
         continue;
       }
       reached = stop.name;
       const last = stop.index === stage.towns.length - 1;
-      const e = event(last ? "end" : "town", { name: stop.name, index: stop.index, next: nextFountain(stage, km) });
+      event(last ? "end" : "town", { name: stop.name, index: stop.index, next: nextFountain(stage, km) });
       if (last) return end("arrived");
-      const choice = decide(e, stop.index);
-      if (choice === "parar") return end("stopped");
-      if (choice === "esperar") return end("waiting");
     }
   }
   return end("arrived"); // a stage whose last town sits short of its km (not in peregrino.json)
@@ -129,35 +135,33 @@ export function walk(stage, hour, sun, decide = () => "seguir") {
 
 const round = (x, d) => Math.round(x * 10 ** d) / 10 ** d;
 
-/** The latest departure hour (HOURS) that arrives walking on at every town, or null when none does. */
-export function latestHour(stage, sun) {
+/** The latest departure hour (HOURS) that arrives, or null when none does. */
+export function latestHour(stage, sun, bottle = BOTTLE_L) {
   let best = null;
-  for (const hour of HOURS) if (walk(stage, hour, sun).outcome === "arrived") best = hour;
+  for (const hour of HOURS) if (walk(stage, hour, sun, bottle).outcome === "arrived") best = hour;
   return best;
 }
 
-const isTries = (n) => Number.isInteger(n) && n >= 0;
+/** Whether some departure hour of HOURS runs dry on the stage: a stage that can be lost. */
+export const losable = (stage, sun) => latestHour(stage, sun) !== HOURS.at(-1);
 
-/** The stored record, cleaned: {[stage id]: {best: the latest departure hour that arrived (HOURS) | null, tries}}.
- *  With `ids`, only those stages. Anything else (null, a string, a tampered entry) is dropped. */
+/** The stored record, cleaned: {[stage id]: the latest departure hour that arrived (HOURS)}. With `ids`, only those
+ *  stages. Anything else (null, a string, a tampered entry) is dropped. */
 export function normalize(saved, ids = null) {
   const s = saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
   const out = {};
-  for (const [id, v] of Object.entries(s).slice(0, KEPT)) {
-    if (ids && !ids.includes(id)) continue;
-    if (!v || typeof v !== "object" || !isTries(v.tries)) continue;
-    out[id] = { best: HOURS.includes(v.best) ? v.best : null, tries: v.tries };
+  for (const [id, best] of Object.entries(s).slice(0, KEPT)) {
+    if ((!ids || ids.includes(id)) && HOURS.includes(best)) out[id] = best;
   }
   return out;
 }
 
-/** The record after a walk of stage `id` from `hour` that ended in `outcome` ("waiting" counts nothing). */
+/** The record after a walk of stage `id` from `hour` that ended in `outcome`: an arrival later than the stored one
+ *  replaces it. */
 export function record(saved, id, hour, outcome) {
   const s = normalize(saved);
-  if (outcome === "waiting" || !HOURS.includes(hour)) return s;
-  const was = s[id] || { best: null, tries: 0 };
-  const best = outcome === "arrived" && (was.best == null || hour > was.best) ? hour : was.best;
-  return { ...s, [id]: { best, tries: was.tries + 1 } };
+  if (outcome !== "arrived" || !HOURS.includes(hour) || (s[id] != null && s[id] >= hour)) return s;
+  return { ...s, [id]: hour };
 }
 
 /** An hour of the clock (rounded to the nearest whole hour) as the sentences say it: «las siete de la mañana». */
@@ -182,21 +186,61 @@ export function townSentences(stage, e) {
   };
 }
 
-/** The sentences of a finished walk: {verdict, km (for a dry walk), record (once the stage has been arrived at)}. */
+/** The sentences of a finished walk: {verdict (a dry one says how far you got and the last town passed), best and
+ *  latest (once the stage has been arrived at; latest says when every offered hour arrives instead of naming a limit
+ *  the data do not set)}. */
 export function sentences(stage, result, best, latest) {
+  const dryAt = { fig: fig(Math.max(0.1, result.km)), town: result.reached };
   const verdict = result.outcome === "arrived" ? t("game.agosto.arrived", { to: stage.to })
-    : result.outcome === "stopped" ? t("game.agosto.stopped", { town: result.reached })
-      : result.outcome === "dry" ? t("game.agosto.dry", { town: result.reached }) : null;
+    : t(result.reached === stage.from ? "game.agosto.dryStart" : "game.agosto.dry", dryAt);
+  const latestKey = latest == null ? "game.agosto.none" : latest === HOURS.at(-1) ? "game.agosto.always" : "game.agosto.latest";
   return {
     verdict,
-    km: result.outcome === "dry" ? t("game.agosto.walked", { fig: fig(Math.max(0.1, result.km)) }) : null,
     best: best == null ? null : t("game.agosto.best", { hour: hourText(best) }),
-    latest: best == null ? null : latest == null ? t("game.agosto.none") : t("game.agosto.latest", { hour: hourText(latest) }),
+    latest: best == null ? null : t(latestKey, { hour: latest == null ? "" : hourText(latest) }),
   };
+}
+
+/** A figure as the fold and the meters write it: exact, with `digits` decimals in the page's locale. */
+export const exact = (x, digits = 2) =>
+  x.toLocaleString(country().locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+/** An hour (unrounded) on the clock: «7:23». */
+export function clock(h) {
+  const m = Math.round(h * 60);
+  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
+}
+
+/** peregrino.json's fountain buffer in metres, as the texts say it. */
+export const bufferMetres = (doc) => Math.round(doc.buffer_km * 1000);
+
+/** The fold's lines for a stage of `doc` (peregrino.json) on the day `sun`: the exact figures and their sources. */
+export function foldLines(doc, stage, sun) {
+  const list = (xs) => xs.join("; "), m = bufferMetres(doc), period = doc.rocio_vintage;
+  const heat = stage.heat.map((h) => {
+    const run = t("game.agosto.fold.heatRun", { km: exact(h.km, 1), tmin: exact(h.tmin, 1), tmax: exact(h.tmax, 1) });
+    return h.from === "province" ? t("game.agosto.fold.province", { run }) : run;
+  });
+  return [
+    t("game.agosto.fold.towns", { from: stage.from, list: list(stage.towns.map((x) => `${x.name} ${exact(x.km)}`)) }),
+    stage.scaled ? t("game.agosto.fold.scaled", { chain: exact(stage.chain_km), km: exact(stage.km) }) : null,
+    stage.fountains.length ? t("game.agosto.fold.fountains", { m, list: list(stage.fountains.map((f) => exact(f.km))) })
+      : t("game.agosto.fold.noFountains", { m }),
+    t("game.agosto.fold.positions"),
+    t("game.agosto.fold.names"),
+    t("game.agosto.fold.osm", { vintage: doc.osm_vintage }),
+    t("game.agosto.fold.heat", { period, list: list(heat) }),
+    t("game.agosto.fold.heatSource", { period }),
+    t("game.agosto.fold.sun", { year: sun.year, rise: clock(sun.rise), set: clock(sun.set), abbr: sun.abbr }),
+    t("game.agosto.fold.formula"),
+    t("game.agosto.fold.rules"),
+    t("game.agosto.fold.niosh"),
+    t("game.agosto.fold.medical"),
+  ].filter(Boolean);
 }
 
 /** The share line: where the walk set off, at what hour, how it ended, and the game's link. */
 export function shareText(stage, hour, result, url) {
-  const key = { arrived: "game.agosto.share.arrived", stopped: "game.agosto.share.stopped", dry: "game.agosto.share.dry" }[result.outcome];
+  const key = result.outcome === "arrived" ? "game.agosto.share.arrived" : "game.agosto.share.dry";
   return [t(key, { from: stage.from, to: stage.to, town: result.reached, hour: hourText(hour) }), url].filter(Boolean).join("\n");
 }

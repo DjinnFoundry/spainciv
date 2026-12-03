@@ -192,6 +192,8 @@ export function caminoTab(app, doc, ctx) {
     })));
     agostoLoad.then(() => el && agosto.render(el.querySelector(".gm-agosto-slot"))).catch((err) => {
       console.warn(err);
+      agosto?.leave(); // its overlay goes with it: the next render starts a new section
+      agosto = null;
       agostoLoad = null;
     });
   }

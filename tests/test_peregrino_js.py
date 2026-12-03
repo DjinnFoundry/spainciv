@@ -93,11 +93,10 @@ class WalkTest(unittest.TestCase):
         self.assertEqual([(r["outcome"], r["reached"], r["km"]) for r in got], [("dry", "C", 8), ("dry", "A", 8)])
         self.assertEqual(got[0]["events"][-1]["kind"], "dry")
 
-    def test_stopping_or_waiting_by_choice(self):
-        got = run("""out([A.walk(fixture(), 9, SUN, (e, i) => (i === 1 ? 'parar' : 'seguir')),
-                          A.walk(fixture(), 9, SUN, () => 'esperar')]);""")
-        self.assertEqual((got[0]["outcome"], got[0]["reached"], got[0]["km"]), ("stopped", "C", 4))
-        self.assertEqual((got[1]["outcome"], got[1]["reached"], got[1]["km"]), ("waiting", "B", 2))
+    def test_the_departure_hour_is_the_only_choice(self):
+        # walk() takes no per-town decision: the same stage and hour always end the same way (E524).
+        got = run("out([A.walk.length, A.walk(fixture(), 9, SUN).outcome, A.walk(fixture(), 9, SUN, 0.5).outcome]);")
+        self.assertEqual(got, [3, "arrived", "dry"])
 
     def test_latest_hour(self):
         # 10 km (2.5 h) without a fountain on a day from 12 to 36 °C: leaving at 7 drinks about 1.2 L, at 8 more than 1.5.
@@ -109,23 +108,115 @@ class WalkTest(unittest.TestCase):
 
     def test_the_dry_stretch_of_stage_sixteen(self):
         got = run("const s = doc.stages[15], sun = A.sunFor(s, 2026); out([5, 8].map((h) => A.walk(s, h, sun)).map((r) => [r.outcome, r.reached]));")
-        self.assertEqual(got, [["arrived", "Terradillos de los Templarios"], ["dry", "Abadía de Santa María de Benevivede"]])
+        self.assertEqual(got, [["arrived", "Terradillos de los Templarios"], ["dry", "Abadía de Santa María de Benevívere"]])
+
+    def test_which_stages_can_be_lost(self):
+        # On Spain's peregrino.json with 1.5 L every stage arrives leaving at 5:00, and these thirteen lose at some hour
+        # (E524); with 1 L, four arrive at no hour.
+        got = run("""const sun = (s) => A.sunFor(s, 2026);
+            out([doc.stages.every((s) => A.walk(s, 5, sun(s)).outcome === 'arrived'),
+                 doc.stages.filter((s) => A.losable(s, sun(s))).map((s) => s.n),
+                 doc.stages.filter((s) => A.latestHour(s, sun(s), 1) === null).map((s) => s.n)]);""")
+        self.assertTrue(got[0])
+        self.assertEqual(got[1], [5, 6, 7, 8, 11, 13, 16, 17, 18, 21, 26, 28, 32])
+        self.assertEqual(got[2], [8, 13, 16, 23])
+
+    def test_the_latest_line_never_claims_a_limit_the_data_do_not_set(self):
+        got = run("""out(doc.stages.map((s) => { const sun = A.sunFor(s, 2026), latest = A.latestHour(s, sun);
+            return [latest, A.sentences(s, A.walk(s, 5, sun), 5, latest).latest]; }));""")
+        self.assertTrue(any(latest == 12 for latest, _ in got))
+        for latest, line in got:
+            if latest == 12:
+                self.assertTrue(line.startswith("Con esta botella se llega a cualquier hora"), line)
+            else:
+                self.assertTrue(line.startswith("Se podía salir hasta"), line)
+
+    def test_a_dry_verdict_says_how_far_and_the_last_town_passed(self):
+        got = run("""const f = fixture({ km: 10, fountains: [], towns: [{ name: 'B', km: 2 }, { name: 'D', km: 10 }] });
+            const g = fixture({ km: 10, fountains: [], towns: [{ name: 'D', km: 10 }] });
+            out([f, g].map((s) => A.sentences(s, A.walk(s, 9, SUN), null, null).verdict));""")
+        self.assertEqual(got, ["Te quedaste sin agua tras andar ocho km; el último pueblo que pasaste fue B.",
+                               "Te quedaste sin agua tras andar ocho km, antes del primer pueblo."])
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class TrackTest(unittest.TestCase):
+    def test_the_marker_follows_the_shorter_last_step(self):
+        # A 1.2 km stage sampled every 0.5 km: points at 0, 0.5, 1.0 and 1.2 (x = km * 10).
+        got = run("const tr = [[0, 0], [5, 0], [10, 0], [12, 0]]; out([0, 0.25, 0.5, 1.1, 1.2].map((km) => A.trackPoint(tr, 0.5, 1.2, km)[0]));")
+        for x, want in zip(got, [0, 2.5, 5, 11, 12]):
+            self.assertAlmostEqual(x, want)
+
+    def test_near_the_end_of_a_real_stage(self):
+        got = run("""const s = doc.stages[0], n = s.track.length, km = s.km - 0.1;
+            const [a, b] = [s.track[n - 2], s.track[n - 1]], f = (km - doc.track_km * (n - 2)) / (s.km - doc.track_km * (n - 2));
+            out([A.trackPoint(s.track, doc.track_km, s.km, km), [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]]);""")
+        self.assertAlmostEqual(got[0][0], got[1][0])
+        self.assertAlmostEqual(got[0][1], got[1][1])
 
 
 @unittest.skipUnless(NODE, "node is not installed")
 class RecordTest(unittest.TestCase):
     def test_normalize_drops_tampered_data(self):
         got = run("""out([A.normalize(null), A.normalize('x'), A.normalize([1]),
-            A.normalize({ a: { best: 7, tries: 2 }, b: { best: 4, tries: 1 }, c: { best: 7 }, d: 'x', e: { best: 7.5, tries: -1 } }),
-            A.normalize({ a: { best: 7, tries: 2 }, z: { best: 6, tries: 1 } }, ['a'])]);""")
+            A.normalize({ a: 7, b: 4, c: { best: 7 }, d: 'x', e: 7.5, f: 12 }), A.normalize({ a: 7, z: 6 }, ['a'])]);""")
         self.assertEqual(got[:3], [{}, {}, {}])
-        self.assertEqual(got[3], {"a": {"best": 7, "tries": 2}, "b": {"best": None, "tries": 1}})
-        self.assertEqual(got[4], {"a": {"best": 7, "tries": 2}})
+        self.assertEqual(got[3], {"a": 7, "f": 12})
+        self.assertEqual(got[4], {"a": 7})
 
     def test_record_keeps_the_latest_arrival(self):
         got = run("""let s = A.record(null, 'X', 6, 'arrived'); s = A.record(s, 'X', 9, 'dry'); s = A.record(s, 'X', 5, 'arrived');
-            s = A.record(s, 'X', 7, 'waiting'); out(s);""")
-        self.assertEqual(got, {"X": {"best": 6, "tries": 3}})
+            const dryOnly = A.record(null, 'Y', 8, 'dry'); out([s, A.record(s, 'X', 8, 'arrived'), dryOnly]);""")
+        self.assertEqual(got, [{"X": 6}, {"X": 8}, {}])
+
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class HookTest(unittest.TestCase):
+    """The Camino tab's hook (caminoPanel.mountAgosto, A224) on a stand-in app and DOM: the section fills its slot once
+    peregrino.json loads, its overlay is registered only while it is open, leaving the tab removes it, coming back keeps
+    the section open and puts the overlay back, and a section that throws while drawing leaves no overlay behind."""
+
+    BODY = """
+        setCountry({ country: { ...world.country, lang: 'es', locale: 'es-ES', data: ['camino', 'peregrino'] } }, null);
+        globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ({}) }) };
+        const { caminoTab } = await import('./web/js/ext/game/caminoPanel.js');
+        const C = await import('./web/js/ext/game/camino.js');
+        const camino = load('camino'), states = load('states');
+        const overlays = new Map();
+        const app = { registerOverlay: (o) => (overlays.set(o.id, o), () => overlays.delete(o.id)),
+          highlightBounds: () => ({ x0: 0, y0: 0, x1: 9, y1: 9 }), fitBounds() {}, requestDraw() {}, setHighlight() {},
+          loadData: async (name) => (name === 'peregrino' ? doc : null), state: {}, cam: { scale: 2 }, ui: { toast() {} } };
+        const w = { raw: { states }, grid: { cx: (c) => c % 100, cy: (c) => Math.floor(c / 100), corners: Array.from({ length: 6 }, () => [1, 1]) } };
+        const tab = caminoTab(app, camino, { w, shown: () => true, state: () => C.normalize(null), day: () => 230, puzzle: () => ({}),
+          begin() {}, storageOk: () => true, shareUrl: (v) => `https://x/#juego=${v}`, downloadCard() {} });
+        const details = { open: false, listeners: {}, addEventListener(t, f) { this.listeners[t] = f; } };
+        let broken = false;
+        const slot = { innerHTML: '', querySelector: (sel) => (sel === '.gm-agosto' && !broken ? details : null), querySelectorAll: () => [] };
+        const el = { innerHTML: '', querySelector: (sel) => (sel === '.gm-agosto-slot' ? slot : null), querySelectorAll: () => [] };
+        const tick = () => new Promise((r) => setTimeout(r, 20));
+        const has = () => overlays.has('game-agosto');
+        const log = {};
+        tab.render(el); await tick(); await tick();
+        log.filled = slot.innerHTML.includes('Andar la etapa') && slot.innerHTML.includes('hay horas que no llegan');
+        log.closedNoOverlay = !has();
+        details.open = true; details.listeners.toggle();
+        log.openOverlay = has();
+        tab.leave();
+        log.leftNoOverlay = !has() && !overlays.has('game-camino');
+        tab.render(el); await tick();
+        log.backOpen = has() && /<details class="gm-agosto" open>/.test(slot.innerHTML);
+        broken = true; tab.render(el); await tick();
+        log.brokenNoOverlay = !has();
+        broken = false; tab.render(el); await tick(); await tick();
+        log.freshClosed = !has() && slot.innerHTML.includes('Andar la etapa');
+        out(log);
+    """
+
+    def test_the_hook(self):
+        got = run(self.BODY)
+        self.assertEqual(got, {"filled": True, "closedNoOverlay": True, "openOverlay": True, "leftNoOverlay": True,
+                               "backOpen": True, "brokenNoOverlay": True, "freshClosed": True})
 
 
 if __name__ == "__main__":
