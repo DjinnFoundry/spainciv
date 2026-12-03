@@ -103,6 +103,21 @@ $fiesta_rungs_es
 |---|---|---|
 $fiesta_data_es
 
+### Sequía
+
+En cualquier turno, una civilización mayor puede recibir el aviso de sequía, que llega $drought_turns_es turnos
+después: recrecer un embalse (el precio de las brigadas), encargar una desaladora (desde la Era Industrial y con una
+ciudad en la costa, $drought_plant_cost_es de oro, cubre esta sequía y la siguiente) o esperar (si llega sin nada
+preparado, −$drought_penalty_es % de comida durante $drought_penalty_turns_es turnos). Dato: los informes de sequía y
+escasez del Ministerio para la Transición Ecológica, $drought_years_es años hidrológicos ($drought_from_es a
+$drought_to_es); España pasa por alerta o emergencia un $drought_spain_es de los años, por unidad y hexágono.
+Convención: un turno es un año hidrológico, cada terreno lleva la media de las casillas españolas de ese terreno y las
+casillas sin unidad estatal la de España; una sequía a la vez.
+
+| Terreno | Casillas españolas | Años con alerta (por mil) |
+|---|---|---|
+$drought_rows_es
+
 Cómo instalarlo y qué es dato real y qué es convención del juego: $url/$page
 
 ## English
@@ -201,6 +216,21 @@ $fiesta_rungs_en
 | Data | How many | Source |
 |---|---|---|
 $fiesta_data_en
+
+### Drought
+
+Any turn, a major civilization can get the drought warning, and the drought arrives $drought_turns_en turns later:
+raise a dam (the fire crews' price), commission a desalination plant (from the Industrial era and with a city on the
+coast, $drought_plant_cost_en gold, covers this drought and the next) or wait (if it comes with nothing prepared,
+−$drought_penalty_en% food for $drought_penalty_turns_en turns). Data: the drought and scarcity reports of the Ministry
+for the Ecological Transition, $drought_years_en hydrological years ($drought_from_en to $drought_to_en); Spain is in
+alert or emergency $drought_spain_en of the years, per unit and hex. Convention: a turn is a hydrological year, each
+terrain takes the mean of Spain's tiles of that terrain and tiles with no national unit Spain's mean; one drought at a
+time.
+
+| Terrain | Spanish tiles | Years in alert (per mille) |
+|---|---|---|
+$drought_rows_en
 
 How to install it, and what is real data and what is game convention: $url/$page_en
 

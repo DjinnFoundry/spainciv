@@ -360,10 +360,45 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
       entry says which they are.</li>
   </ul>
 
+  <h2>Drought</h2>
+  <p>Major civilizations only. Any turn the warning <b>Drought warning</b> can come, and the drought arrives
+  $drought_turns turns later:</p>
+  <ul>
+    <li><b>$btn_drought_dam</b>: you pay gold, the same as the fire crews. When the drought comes, the stored water
+      holds.</li>
+    <li><b>$btn_drought_plant</b>: from the Industrial era and with a city on the coast; it costs $drought_plant_cost
+      gold and covers this drought and the next one.</li>
+    <li><b>$btn_drought_wait</b>: free. If the drought comes with nothing prepared, −$drought_penalty% food in all your
+      cities for $drought_penalty_turns turns.</li>
+  </ul>
+  <p>What is data: the monthly drought and scarcity reports of the Ministry for the Ecological Transition give the
+  scarcity scenario (normal, pre-alert, alert or emergency) of each scarcity unit of the intercommunity river basin
+  districts. In the $drought_years complete hydrological years of the series (October to September, from
+  $drought_from to $drought_to), each unit was in alert or emergency in part of its years; Spain's mean, per hex of the
+  map, is $drought_spain, roughly one year in $drought_one_in. From a unit's first pre-alert to its first alert there
+  are about $drought_lag months (median).</p>
+  <div class="scroll"><table>
+    <caption>Mean of the years in alert or emergency of the Spanish tiles of each terrain.</caption>
+    <tr><th>Terrain</th><th class=n>Spanish tiles</th><th class=n>Years in alert (per mille)</th></tr>
+    $drought_rows
+  </table></div>
+  <p>What is the game's:</p>
+  <ul>
+    <li>Convention: a turn is a hydrological year. A tile takes the unit with most hexes of the fine map in it; the
+      $drought_no_unit Spanish tiles with no national unit (internal basins, islands) and the tiles outside Spain take
+      Spain's mean.</li>
+    <li>Convention: Unciv counts tiles by terrain, so each terrain takes the mean of Spain's tiles of that terrain,
+      and the chance of a warning each turn is the mean of your land tiles. Unciv only takes whole percentages: it
+      comes in $drought_bands bands of 1%.</li>
+    <li>Convention: the drought arrives $drought_turns turns after the warning, the penalty and the prices. While a
+      drought is announced or under way no other warning comes. When it can pay, the AI pays $fire_ai times in
+      $fire_ai_of.</li>
+  </ul>
+
   <h2>Credits</h2>
   <p>Map: <a href="$url/">$product</a>, with data from IGN, Copernicus (CORINE Land Cover 2018), NOAA (ETOPO1),
   Natural Earth, IGME, INE and the Spanish Ministry of Agriculture; Statutes of Autonomy from the BOE; the fires from
-  EFFIS (Copernicus); the planting from the Ministry for the Ecological Transition; the fiestas from the Secretaría de
+  EFFIS (Copernicus); the planting and the drought scenarios from the Ministry for the Ecological Transition; the fiestas from the Secretaría de
   Estado de Turismo and the autonomous communities. The mod is published under the CC BY 4.0 licence.
   Unciv is by Yair Morgenstern and its contributors (MPL 2.0).</p>
 </main>

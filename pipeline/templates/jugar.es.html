@@ -368,10 +368,45 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
       fiestas; su entrada de la Civilopedia dice cuáles son.</li>
   </ul>
 
+  <h2>Sequía</h2>
+  <p>Solo las civilizaciones mayores. En cualquier turno puede llegar el aviso <b>Se acerca la sequía</b>, y la sequía
+  llega $drought_turns turnos después:</p>
+  <ul>
+    <li><b>$btn_drought_dam</b>: pagas oro, lo mismo que las brigadas del incendio. Cuando llega la sequía, el agua
+      guardada aguanta.</li>
+    <li><b>$btn_drought_plant</b>: desde la Era Industrial y con alguna ciudad en la costa; cuesta $drought_plant_cost
+      de oro y cubre esta sequía y la siguiente.</li>
+    <li><b>$btn_drought_wait</b>: gratis. Si llega la sequía sin nada preparado, −$drought_penalty % de comida en todas
+      tus ciudades durante $drought_penalty_turns turnos.</li>
+  </ul>
+  <p>Lo que es dato: los informes mensuales de seguimiento de la sequía y la escasez del Ministerio para la Transición
+  Ecológica dan el escenario de escasez (normalidad, prealerta, alerta o emergencia) de cada unidad de escasez de las
+  demarcaciones intercomunitarias. En los $drought_years años hidrológicos completos de la serie (de octubre a
+  septiembre, desde $drought_from hasta $drought_to), cada unidad pasó por alerta o emergencia en una parte de sus
+  años; la media de España, por hexágono del mapa, es un $drought_spain, más o menos un año de cada $drought_one_in.
+  Entre la primera prealerta de una unidad y su primera alerta pasan unos $drought_lag meses (mediana).</p>
+  <div class="scroll"><table>
+    <caption>Media de los años con alerta o emergencia de las casillas españolas de cada terreno.</caption>
+    <tr><th>Terreno</th><th class=n>Casillas españolas</th><th class=n>Años con alerta (por mil)</th></tr>
+    $drought_rows
+  </table></div>
+  <p>Lo que es del juego:</p>
+  <ul>
+    <li>Convención: un turno es un año hidrológico. Una casilla toma la unidad que tiene más hexágonos del mapa fino en
+      ella; las $drought_no_unit casillas españolas sin unidad estatal (cuencas internas, islas) y las de fuera de
+      España toman la media de España.</li>
+    <li>Convención: Unciv cuenta las casillas por terreno, así que cada terreno lleva la media de las casillas
+      españolas de ese terreno, y la probabilidad de aviso de cada turno es la media de tus casillas de tierra. Unciv
+      solo admite porcentajes enteros: va en $drought_bands tramos de un 1&nbsp;%.</li>
+    <li>Convención: la sequía llega $drought_turns turnos después del aviso, el castigo y los precios. Mientras una
+      sequía está avisada o en curso no llega otro aviso. Si puede pagar, la IA paga $fire_ai de cada $fire_ai_of
+      veces.</li>
+  </ul>
+
   <h2>Créditos</h2>
   <p>Mapa: <a href="$url/">$product</a>, con datos del IGN, Copernicus (CORINE Land Cover 2018), NOAA (ETOPO1),
   Natural Earth, el IGME, el INE y el Ministerio de Agricultura; Estatutos de Autonomía en el BOE; los incendios, del
-  EFFIS (Copernicus); las repoblaciones, del Ministerio para la Transición Ecológica; las fiestas, de la Secretaría de
+  EFFIS (Copernicus); las repoblaciones y los escenarios de sequía, del Ministerio para la Transición Ecológica; las fiestas, de la Secretaría de
   Estado de Turismo y de las comunidades autónomas. El mod se publica con licencia CC BY 4.0.
   Unciv es de Yair Morgenstern y sus colaboradores (MPL 2.0).</p>
 </main>
