@@ -48,19 +48,20 @@ FILE = "novedades"
 REQUIRES = ["_world", "siane", "ine_padron", "ine_viviendas_turisticas", "mivau_valor_tasado", "effis_incendios",
             "ine_pib", "cobertura_banda_ancha", "puertos_estado", "sisle_listas_espera", "world.json", "states.json",
             "nation.json", "embalses.json", "infrastructure.json", "lenses.json", "aguas.json",
-            "escasez.json"]
+            "escasez.json", "ine_nombres_nacidos"]
 PRODUCES = [f"{FILE}.json"]
 COUNTRIES = ("es",)
 
 KINDS = ["embalses", "viviendas_turisticas", "valor_tasado", "padron", "incendios", "banda_ancha", "aeropuertos",
-         "puertos", "pib", "listas_espera", "aguas_bano", "escasez"]
+         "puertos", "pib", "listas_espera", "aguas_bano", "escasez", "nombres"]
 SOURCE = {"embalses": "boletin_hidrologico", "viviendas_turisticas": "ine_viviendas_turisticas",
           "valor_tasado": "mivau_valor_tasado", "padron": "ine_padron", "incendios": "effis_incendios",
           "banda_ancha": "cobertura_banda_ancha", "aeropuertos": "aena_airports", "puertos": "puertos_estado",
           "pib": "ine_pib", "listas_espera": "sisle_listas_espera", "aguas_bano": "sanidad_aguas_bano",
-          "escasez": "miteco_escasez"}
-# Lenses an extension adds in the browser (not in lenses.json), with the data file that makes the extension install.
-EXTENSION_LENSES = {"aguas_bano": "aguas.json"}
+          "escasez": "miteco_escasez", "nombres": "ine_nombres_nacidos"}
+# Lenses an item opens whose data file is not named after them: one an extension adds in the browser (not in
+# lenses.json), with the data file that makes the extension install, or one whose panel loads a file of its own.
+EXTENSION_LENSES = {"aguas_bano": "aguas.json", "nombre_bebes": "nombres_bebes.json"}
 TOP = 3  # names in a "most" line
 MIN_LIST = 5000  # a community moves the waiting-list item only with at least this many surgical patients (E295)
 MINUS = "−"
@@ -624,6 +625,51 @@ def aguas_bano(doc: dict | None) -> dict | None:
                 cells=cells, open={"lens": "aguas_bano"})
 
 
+def nombres(src: dict | None, index: dict[str, int]) -> dict | None:
+    """The names most given to the babies born in Spain in the latest year INE publishes against the year before: the
+    first of each sex, and the name that rose the most in Spain's list among the ten first (one from outside the
+    hundred counts as rising from 101). A first name's line lights the provinces of the communities it leads that year
+    (`index`: province code → world.json state). The card's button opens the baby names lens on the girls of that
+    year."""
+    if not src or len(src.get("years", [])) < 2:
+        return None
+    y, p = src["years"][-1], src["years"][-2]
+    now, before = src["spain"][str(y)], src["spain"][str(p)]
+    first = {s: now[s]["top"][0] for s in ("m", "f")}
+    title = tr("Los nombres más puestos en {y}: {m} a los niños y {f} a las niñas",
+               "The names most given in {y}: {m} to boys and {f} to girls").format(y=y, m=first["m"][0], f=first["f"][0])
+    lines = []
+    for sex, word, noun in (("m", tr("Niños", "Boys"), tr("niños", "boys")),
+                            ("f", tr("Niñas", "Girls"), tr("niñas", "girls"))):
+        name, n = first[sex]
+        prev = before[sex]["top"][0][0]
+        same = tr("también el más puesto en {p}", "also the most given in {p}") if prev == name else \
+            tr("en {p} el más puesto fue {prev}", "in {p} the most given was {prev}")
+        led = [prov for code, c in src["communities"][str(y)].items() if (c[sex]["top"] or [[None]])[0][0] == name
+               for prov in COMMUNITIES[code][1] if prov in index]
+        lines.append(line(tr("{w}: {name}, puesto a {n} {noun}; {same}", "{w}: {name}, given to {n} {noun}; {same}").format(
+            w=word, name=name, n=Num(n), noun=noun, same=same.format(p=p, prev=prev)), states=[index[q] for q in led]))
+        rank_before = {r[0]: k + 1 for k, r in enumerate(before[sex]["top"])}
+        rises = {r[0]: rank_before.get(r[0], len(before[sex]["top"]) + 1) - (k + 1)
+                 for k, r in enumerate(now[sex]["top"][:10])}
+        best = ranked(rises, lambda v: v, 1)[0]
+        if rises[best] > 0:
+            k = next(i for i, r in enumerate(now[sex]["top"]) if r[0] == best) + 1
+            frm = rank_before.get(best)
+            lines.append(line((tr("Más sube entre los diez primeros: {name}, del puesto {a} al {b}",
+                                  "Rose the most among the first ten: {name}, from place {a} to {b}") if frm else
+                               tr("Más sube entre los diez primeros: {name}, que en {p} no estaba entre los cien",
+                                  "Rose the most among the first ten: {name}, outside the hundred in {p}")).format(
+                name=best, a=frm or 0, b=k, p=p)))
+    status = src.get("status", {}).get(str(y)) == "provisional"
+    period = tr("{a} frente a {b}", "{a} against {b}").format(a=y, b=p)
+    if status:
+        period = period + tr(" (datos provisionales)", " (provisional figures)")
+    return item("nombres", f"{y}-12-31", f"{p}-12-31", period, title, lines,
+                {"boys": first["m"][1], "girls": first["f"][1], "unit": "babies"}, str(y),
+                lens="nombre_bebes", open={"lens": "nombre_bebes", "nombres": f"{y}-f"})
+
+
 # --- the feed ---------------------------------------------------------------------------------------------------
 
 def escasez(doc: dict | None) -> dict | None:
@@ -686,6 +732,7 @@ def build() -> None:
         "listas_espera": listas_espera(load_interim("sisle_listas_espera"), index),
         "aguas_bano": aguas_bano(load_web("aguas.json", optional=True)),
         "escasez": escasez(load_web("escasez.json", optional=True)),
+        "nombres": nombres(load_interim("ine_nombres_nacidos"), index),
     }
     skipped = [k for k, v in items.items() if v is None]
     out = feed(list(items.values()))

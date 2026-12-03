@@ -11,7 +11,9 @@ from pathlib import Path
 
 from pipeline import countries
 from pipeline.build import spain_nombres as N
+from pipeline.build import spain_novedades as NV
 from pipeline.build import unciv
+from pipeline.build.game_copy import headline_problems
 from pipeline.build.lenses import compact_by_state
 from pipeline.core.lang import pick
 from pipeline.core.paths import ROOT
@@ -196,6 +198,40 @@ class SpiesTest(unittest.TestCase):
             self.assertEqual(len(n["spy_names"]), 10, n["name"])
             self.assertFalse(any(re.search(r"\d", s) for s in n["spy_names"]), n["name"])
         self.assertTrue(all("spy_names" not in n for n in nations if n["city_state"]))
+
+
+INDEX = {c: k for k, c in enumerate(CODES)}  # province code → world.json state, as world() lays them out
+
+
+class NovedadesTest(unittest.TestCase):
+    def test_a_first_names_line_lights_the_provinces_it_leads(self):
+        it = NV.nombres(babies(), INDEX)
+        boys = it["lines"][0]["states"]  # MATEO leads every community but 11, 12, 16, 17 and Ceuta's missing list
+        self.assertIn(INDEX["28"], boys)
+        self.assertNotIn(INDEX["06"], boys)  # Badajoz: Extremadura (11) is HUGO's
+        self.assertNotIn(INDEX["51"], boys)
+
+    def test_the_item_follows_the_headline_rules(self):
+        it = NV.nombres(babies(), INDEX)
+        self.assertEqual((it["id"], it["date"], it["previous_date"]), ("nombres-2025", "2025-12-31", "2024-12-31"))
+        for lang in ("es", "en"):
+            self.assertEqual(headline_problems(it["title"][lang], lang), [], it["title"][lang])
+        self.assertEqual(it["title"]["es"], "Los nombres más puestos en 2025: MATEO a los niños y SOFIA a las niñas")
+        self.assertIn("también el más puesto en 2024", it["lines"][0]["text"]["es"])
+        self.assertEqual(it["open"], {"lens": N.BABY_LENS, "nombres": "2025-f"})
+
+    def test_a_new_leader_and_a_climber(self):
+        b = babies()
+        top = b["spain"]["2025"]["m"]["top"]
+        top[0][0], top[1][0] = top[1][0], top[0][0]  # HUGO first in 2025
+        top[5][0], top[60][0] = top[60][0], top[5][0]  # B56 from place 61 to 6
+        it = NV.nombres(b, INDEX)
+        texts = [l["text"]["es"] for l in it["lines"]]
+        self.assertIn("en 2024 el más puesto fue MATEO", texts[0])
+        self.assertEqual(texts[1], "Más sube entre los diez primeros: B56, del puesto 61 al 6")
+
+    def test_one_year_gives_no_item(self):
+        self.assertIsNone(NV.nombres(babies(years=(2025,)), INDEX))
 
 
 class CheckTest(unittest.TestCase):
