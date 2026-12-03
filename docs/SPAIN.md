@@ -180,8 +180,8 @@ The two monthly sources gain a month every month: `fetch sepe_paro --country es 
 | `entsog_capacidad` | ENTSOG Transparency Platform, `operationalData` of Enagás GTS (ES-TSO-0006), indicator Firm Technical, for the gas day `DAY` pinned in `pipeline/sources/es/tuberias.py` (2026-12-01); LNG entry points and interconnection points only | ENTSOG TP terms of use: download, storage and use allowed; cite «ENTSOG TP [DD-MM-YYYY] https://transparency.entsog.eu/»; no endorsement implied | Pipelines switch: capacity of the 7 LNG terminals and the 6 international connections (F125) |
 | `wikidata_gnl` | Wikidata, LNG terminals (Q15709854) and regasification plants (Q3398676) in Spain with coordinates, one cached SPARQL query | CC0 1.0 | Pipelines switch: where the terminals stand (F126) |
 | `nasa_firms_viirs` | NASA FIRMS yearly country files of VIIRS 375 m active fires (`data/country/{sensor}/{year}/{sensor}_{year}_Spain.csv`, no key): Suomi NPP 2016-2025 and NOAA-20 2018-2025, standard processing, type-0 detections only | NASA full and open data sharing, as is; the acknowledgement NASA asks for is in the credit | Wildfires day by day (`incendios_dia.json`): the detections inside the final EFFIS perimeter of each fire of 10,000 ha or more, day by day and pass by pass (DECISIONS E278-E281, A95, F115, F116) |
+| `caminos_santiago` | FEAACS «Rutas de Caminos de Santiago 2020-2026», served by IGN's Camino de Santiago WMS: one GetMap of the layer `camino_frances` as GeoJSON (`application/json;type=geojson`, CRS:84, box lon -9..0, lat 42..43.5, WIDTH=8192, about 100 m a pixel), 86 stage lines, 97 kB; and the FEAACS page of each of the 33 main stages (`url_info`), for its km and its table of towns | CC BY 4.0; credited with the CNIG's Tipo 3 formula «Obra derivada de Rutas de Caminos de Santiago 2020-2026 CC-BY 4.0 FEAACS» | The game's Camino tab: the 33 main stages of the Camino Francés, their names, km and FEAACS pages (DECISIONS E405, F156) |
 
-| `caminos_santiago` | FEAACS «Rutas de Caminos de Santiago 2020-2026», served by IGN's Camino de Santiago WMS: one GetMap of the layer `camino_frances` as GeoJSON (`application/json;type=geojson`, CRS:84, box lon -9..0, lat 42..43.5, WIDTH=8192, about 100 m a pixel), 86 stage lines, 97 kB | CC BY 4.0; credited with the CNIG's Tipo 3 formula «Obra derivada de Rutas de Caminos de Santiago 2020-2026 CC-BY 4.0 FEAACS» | The game's Camino tab: the 33 main stages of the Camino Francés, their names, km and FEAACS pages (DECISIONS E405, F156) |
 Each source's exact files, URLs and checksums are in `sources.json` (the Almanac).
 
 `aemet_avisos` needs a key from AEMET OpenData (free at https://opendata.aemet.es/) the first time:
@@ -285,21 +285,30 @@ requests, drawn in a fixed order from the hex game's day 1 (`web/js/ext/game/req
 The game panel's «Camino» tab (`#juego=camino`, only where the site has `camino.json`) walks the Camino Francés one
 stage per win. «Echar a andar» starts the pilgrimage on that day (today's win, if there is one, stamps stage 1 at
 once); from then on each puzzle day won stamps the next stage in the credencial, at most once a day, and a loss does
-nothing. The route is the FEAACS's 33 main stages, Saint Jean Pied de Port to Santiago de Compostela, 773.73 km; the
+nothing. The route is the FEAACS's 33 main stages, Saint-Jean-Pied-de-Port to Santiago de Compostela, 763.55 km; the
 variants and the Aragonese branch are left out (DECISIONS E405). Each stage is drawn on the hexes its line crosses,
-Spanish land only, so stage 1 starts at the border (E406). Town names are the source's, in both languages: 17a ends at
-«El Burgo Ranero» and 18a starts at «El Burgo Raneros», and each stamp shows its own stage's destination.
+Spanish land only, so stage 1 starts at the border (E406). Town names are the source's, in both languages, with two
+corrections: the layer ends 17a at «El Burgo Ranero» and starts 18a at «El Burgo Raneros» (the INE municipality is El
+Burgo Ranero), and writes the French town without its hyphens.
 
-The goal is the 25 July of the next Holy Year, a year whose 25 July falls on a Sunday (the Xunta's rule,
-https://www.caminodesantiago.gal/es/descubre/origenes-y-evolucion/el-ano-santo-compostelano): 25 July 2027, puzzle
-day 241, and after it 2032. Arriving on or before that day is «a tiempo». One win, one stage and the deadline are game
-conventions and the tab says so (E407). The sentences carry one rounded figure each; the stage's exact km, id, FEAACS
-page and hex count are in its «Ficha» fold. Km left are the FEAACS lengths of the stages still to walk, never the hex
-chain (E408). Stage 33a's line runs back over itself for about 9.5 km; the fold gives the line's length without that
-stretch beside the federation's 30.28 km.
+A stage's km are those on its FEAACS page, the page its «Ficha» links to; the WMS layer's `longitud_etapa` differs from
+them by up to a few hundred metres. Stage 33a is the exception: its page gives 30.23 km and the layer 30.28, but its
+line runs from Pedrouzo to Santiago and then back over itself for about 9.5 km, and both figures fit that doubled line.
+The federation's tables of towns put Pedrouzo 20.19 km from Santiago (the last row of stage 32's page; stage 33's table
+ends at Santiago, 0), so the game counts 20.19 km; the fold shows the page's 30.23 and the line's 19.4 km beside it.
 
-While the tab shows, an overlay draws the route: stamped stages filled, the next one outlined, the rest a dashed line
-through the hex centres; «Ver la etapa» flies the map to a stage. Nothing is drawn on the static map (A147). The
+The goal is Saint James's Day, 25 July, of the first Holy Year (a year whose 25 July falls on a Sunday, the Xunta's
+rule, https://www.caminodesantiago.gal/es/descubre/origenes-y-evolucion/el-ano-santo-compostelano) that a pilgrim who
+sets off that day can still reach with a stage a day: 25 July 2027, puzzle day 241, for a start up to day 209 (23 June
+2027), and 2032 after that. The whole year is jubilee, so the tab counts down to that day and never to the Holy Year
+itself. Arriving on or before it is «a tiempo». The tab also says the days to spare: the days left to win, up to the
+goal, less the stages still to walk. One win, one stage and the goal are game conventions and the tab says so (E407).
+The sentences carry one rounded figure each; the stage's exact km, its number, FEAACS page and hex count are in its
+«Ficha» fold. Km left are the FEAACS km of the stages still to walk, never the hex chain (E408).
+
+Opening the tab frames the whole route; while it shows, an overlay draws it: stamped stages filled, the next one
+outlined, the rest a dashed yellow line on a dark edge through the hex centres; «Ver la etapa» flies the map to a stage.
+The overlay is registered when the tab opens and removed when it is left. Nothing is drawn on the static map (A147). The
 credencial copies as text and saves as a PNG card with the FEAACS credit. The data comes from IGN's WMS because the
 CNIG's zip of the same data sits behind a reCAPTCHA (F156); if the WMS goes away, the zip
 (https://centrodedescargas.cnig.es/CentroDescargas/camino-santiago, CAMINODESANTIAGO_CSFFR.ZIP) is downloaded by hand
