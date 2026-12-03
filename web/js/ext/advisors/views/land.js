@@ -13,6 +13,7 @@ const SHORT = { forest: "adv.landShort.forest", crop: "adv.landShort.crop", past
   shrub: "adv.landShort.shrub", wetland: "adv.landShort.wetland", developed: "adv.landShort.developed" };
 
 const LENS_OF = { forest: "forest", crop: "farmland", pasture: "farmland", developed: "developed" };
+export const LENSES = ["crops"]; // the crops section reads its values: they load before the view mounts (advisors/index.js)
 
 /** A crops lens (Spain's `crops`) as the advisor shows it: one part per group with hectares, the largest first, and
  *  the hexes each group leads in (by category index). */

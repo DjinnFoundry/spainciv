@@ -988,10 +988,14 @@ def _load(r: Report, web_dir: Path, name: str, required: bool):
         (r.fail if required else r.note)(f"{name}: missing" + ("" if required else " (optional, skipped)"))
         return None
     try:
-        return json.loads(p.read_text())
+        # lenses.json with the values of the lenses that keep them in a file of their own (lens_files.check checks those)
+        data = json.loads(p.read_text())
+        return store.with_lens_values(data, web_dir) if name == store.LENSES else data
     except ValueError as exc:
         r.fail(f"{name}: invalid JSON ({exc})")
-        return None
+    except FileNotFoundError as exc:
+        r.fail(f"{name}: a lens file is missing ({exc.filename})")
+    return None
 
 
 LEVELS = ("PASS", "NOTE", "WARN", "FAIL")

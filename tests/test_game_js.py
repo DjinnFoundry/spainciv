@@ -26,6 +26,9 @@ const { mapProjection } = await import('./web/js/geo.js');
 const cities = load('cities');
 const w = prepareWorld(world, cities, {});
 const lenses = new Map(load('lenses').lenses.map((l) => [l.id, l]));
+// Lenses as the map has them: some without values until app.lensValues fetches their file (DECISIONS A178).
+const { createLensValues } = await import('./web/js/app/lensValues.js');
+const lensValues = createLensValues({ fetchJSON: async (path) => file(path), owner: world.owner, byId: (id) => lenses.get(id) });
 const proj = mapProjection(world.country.projection);
 const out = (x) => console.log(JSON.stringify(x));
 """
@@ -38,6 +41,7 @@ const people = load('personajes').people;
 const files = { w, proj, lenses, names, cities, people, wonders: load('wonders').wonders, resources: load('resources'),
                 infrastructure: load('infrastructure') };
 const battles = load('batallas');
+await lensValues(P.LENS_IDS); // what loadGameData fetches before the game starts
 const g = P.gameData({ ...files, battles });
 const pool = g.pool; // land hexes with things of their own, in cell order
 const own = (cell) => [w.raw.counties[w.raw.county[cell]].name, ...w.raw.states[w.raw.owner[cell]].name.split('/')];
@@ -717,7 +721,7 @@ class GameDockTest(unittest.TestCase):
           const modes = {}, on = {}, els = new Map(), hashes = {}, overlays = new Map(), layers = [], covers = new Map(), toasts = [];
           const dock = { innerHTML: '', classList: stub(), querySelectorAll: () => [],
                          querySelector: (s) => fixed.get(s) ?? (els.has(s) ? els : els.set(s, stub())).get(s) };
-          const app = { w, mode: null, data: { world, cities, states }, lensById: lenses, state: {},
+          const app = { w, mode: null, data: { world, cities, states }, lensById: lenses, lensValues, state: {},
             cam: { scale: 1, moving: false, toScreen: () => [0, 0] },
             ui: { addTopButton: () => null, dock: () => dock, undock() {}, toast: (m) => toasts.push(m) },
             on: (e, f) => (on[e] ||= []).push(f), hash: { register: (k, x) => (hashes[k] = x) }, registerMode: (n, m) => (modes[n] = m),
@@ -1283,6 +1287,24 @@ class ModesTest(unittest.TestCase):
                  M.justUnlocked({ won: 0, lastWin: 0 }, 0), M.justUnlocked(null, 9)]);
         """)
         self.assertEqual(got, ["flat", "one", None, None, None, None])
+
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class LensIdsTest(unittest.TestCase):
+    def test_every_lens_the_clues_read_is_in_lens_ids(self):
+        got = run("""
+// A lens map that records the ids asked for: what the module reads must be in its LENS_IDS, or a lens that keeps its
+// values in a file of its own (DECISIONS A178) would reach it without them.
+const asked = new Set();
+const recording = { get: (id) => (asked.add(id), lenses.get(id)), has: (id) => lenses.has(id) };
+
+            const rg = P.gameData({ ...files, battles, lenses: recording });
+            for (let k = 0; k < rg.pool.length; k += 7) P.buildClues(rg, rg.pool[k]);
+            out({ asked: [...asked].sort(), ids: [...P.LENS_IDS] });
+        """)
+        self.assertGreater(len(got["asked"]), 10)
+        self.assertEqual(sorted(set(got["asked"]) - set(got["ids"])), [])
 
 
 if __name__ == "__main__":

@@ -61,6 +61,9 @@ export const CONDITIONS = [
   { id: "bares", advisor: "commerce", measure: { lens: "bars" }, op: ">", threshold: 2 },
 ];
 
+/** The lenses the conditions read: their values load before the requests are drawn (requestsPanel.js loadRequests). */
+export const LENS_IDS = Object.freeze([...new Set(CONDITIONS.flatMap((c) => (c.measure.lens ? [c.measure.lens] : [])))]);
+
 /** The measure a condition reads: the lens id, the clima variable (with its month) or "elev". */
 export const family = (c) => c.measure.lens || (c.measure.clima ? c.measure.clima + (c.measure.month || "") : c.measure);
 

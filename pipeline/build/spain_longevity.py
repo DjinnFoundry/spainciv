@@ -15,7 +15,7 @@
   shows them (DIGITS), and the cuts are taken from those values, so a tooltip and the zones never disagree.
 
 The centenarians' tooltip lines (a municipality each, about 3,400) go in a file of their own, PLACES, that the map loads
-when the lens first opens (`places_from`), to keep lenses.json within its budget (spain_hacienda.LENSES_GZIP_BUDGET).
+when the lens first opens (`places_from`), to keep lenses.json within its budget (countries/es.py lens_files).
 
 The builder is spain.py, which calls `lenses()`; SOURCES go into its REQUIRES and PLACES into its PRODUCES.
 """
@@ -31,6 +31,7 @@ from ..core.lang import Num, Text, and_list, tr
 from ..core.store import load_interim, load_interim_payload
 from ..sources.es.ine_people import ages_from
 from ..sources.es.provinces import PROVINCES, display_name
+from . import lens_files
 from .lenses import AMENITIES_RAMP, _spread, places_file
 from .spain_daily import SPREAD, by_municipality, share_text
 from .spain_fiesta import hex_totals, shrunk_rate
@@ -410,7 +411,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     """The longevity zones agree with the three lenses they come from: every hex's count is how many of its values
     are at or above the thresholds the lens states, a hex is in a zone exactly when it has all three, and there is a
     zone. Nothing to check on a map without the lens."""
-    doc = json.loads((Path(web_dir) / "lenses.json").read_text())["lenses"]
+    doc = lens_files.load(Path(web_dir))["lenses"]
     by_id = {l["id"]: l for l in doc}
     lens = by_id.get("longevity_zones")
     if lens is None:

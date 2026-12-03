@@ -29,6 +29,7 @@ from ..core.store import load_interim
 from ..sources.es.ine_daily import province_of
 from ..sources.es.pmp_eell import no_operations
 from ..sources.es.provinces import PROVINCES
+from . import lens_files
 from .lenses import _spread, places_file
 from .spain_crime import hex_units
 from .spain_daily import SPREAD, by_municipality, share_text
@@ -245,7 +246,7 @@ def check(web_dir) -> list[tuple[str, str]]:
                 c["residents_reporting"] > c["residents"]:
             out.append(("FAIL", f"{FILE}.json {where}: counts out of order {dict(zip(order, chain))}"))
     lenses, places = web_dir / "lenses.json", web_dir / f"{PLACES}.json"
-    the_lens = next((l for l in json.loads(lenses.read_text())["lenses"] if l["id"] == LENS), None) \
+    the_lens = next((l for l in lens_files.load(web_dir)["lenses"] if l["id"] == LENS), None) \
         if lenses.exists() else None
     if the_lens is None or not places.exists():
         out.append(("FAIL", f"{FILE}.json: no {LENS} lens in lenses.json or no {PLACES}.json"))

@@ -31,6 +31,7 @@ from ..core.hexgrid import HexGrid
 from ..core.lang import tr
 from ..core.store import load_interim, load_interim_payload
 from ..sources.es.fiestas import split_year
+from . import lens_files
 from .cities import nearest_land
 from .spain_named import named_counts, shore_cell
 from .spain_lens_units import units as unit_figures
@@ -213,7 +214,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     """fiestas.json against the fiestas lens: one entry per name, in its order, each on the hexes that list it, every
     month 1–12. Nothing to check on a map without the lens."""
     web_dir = Path(web_dir)
-    lens = next((l for l in json.loads((web_dir / "lenses.json").read_text())["lenses"] if l["id"] == "fiestas"), None)
+    lens = next((l for l in lens_files.load(web_dir)["lenses"] if l["id"] == "fiestas"), None)
     if lens is None:
         return []
     path = web_dir / f"{FIESTA_FILE}.json"

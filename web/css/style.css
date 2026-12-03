@@ -663,6 +663,10 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 }
 .lens-btn:hover { border-color: var(--gold); }
 .lens-btn.active { background: linear-gradient(180deg, #5a4a24, #3a2f15); border-color: var(--gold-bright); color: var(--gold-bright); }
+/* A lens whose values are loading (DECISIONS A178): its button pulses until the map shows it. */
+.lens-btn.busy, .lp-tile.busy { animation: lens-busy 0.9s ease-in-out infinite alternate; border-color: var(--gold); }
+@keyframes lens-busy { from { opacity: 1; } to { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .lens-btn.busy, .lp-tile.busy { animation: none; opacity: 0.7; } }
 .lens-more { font-family: var(--serif); color: var(--gold-bright); border-color: rgba(201,164,92,.6); background: linear-gradient(180deg, #33465c, #1d2b3a); }
 .lens-more .caret { font-size: 10px; opacity: .8; }
 .lens-more[aria-expanded="true"] .caret { display: inline-block; transform: rotate(180deg); }
