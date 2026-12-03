@@ -55,6 +55,8 @@ export default {
   "expedicion.say.suelo_urbano.max": "En {place} los planes clasifican como urbano {fig} del suelo, la mayor proporción {of}.",
   "expedicion.say.suelo_urbanizable.max": "En {place} los planes clasifican como urbanizable {fig} del suelo, la mayor proporción {of}.",
   "expedicion.say.vias_pecuarias.max": "En {place} pasan {fig} kilómetros de vías pecuarias, más que en ningún otro hexágono {of}.",
+  "expedicion.say.despensa.max": "En {place} los hogares llevan a casa {fig} kilos de pescado y marisco por persona al año, la cifra más alta {of}.",
+  "expedicion.say.despensa.min": "En {place} los hogares llevan a casa {fig} kilos de pescado y marisco por persona al año, la cifra más baja {of}.",
   // Where the finding is: a municipality as «Galende (Zamora)», the other levels with their noun.
   "expedicion.place.hex": "el hexágono de {muni} ({prov})",
   "expedicion.place.hexes": "los hexágonos de {munis}",

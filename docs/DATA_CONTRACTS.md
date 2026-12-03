@@ -2106,6 +2106,39 @@ The interim `imserso_termalismo.json` (`pipeline/sources/es/imserso_termalismo.p
            "scheduled": [11 bools],   // months with stays scheduled (the annex's shaded cells)
            "shuttle": false}]}        // «*»: free shuttle from a nearby town
 ```
+### despensa.json (lazy, Spain)
+
+Built by `pipeline/build/spain_despensa.py` (`COUNTRIES = ("es",)`) from `mapa_panel_hogares` (F165, E441-E444). Read by
+the pantry extension (`web/js/ext/despensa`, A164) the first time its panel opens and by the Prosperity advisor's
+"Despensa de los hogares" section (`views/prosperityPantry.js`, A165), both through main.js's cached `loadData`. About
+11 kB, plus `despensa.en.json` with the food names and units.
+
+```jsonc
+{
+  "source": "mapa_panel_hogares", "method": "<MAPA's methodology PDF>",
+  "years": [2022, 2023, 2024, 2025], "year": 2025,
+  "updated": {"2022": "2025-06-09", …},     // each workbook's Last-Modified, which the licence asks to keep
+  "default": "pescado",                     // the food of lenses.json (and of the expedition cards)
+  "communities": ["01", …, "17"],           // INE codes; no Ceuta (18) or Melilla (19)
+  "names": {"01": "Andalucía", …},
+  "community_of": {"04": "01", …},          // province → community, for the panel's 50 provinces
+  "foods": [{"id": "pescado", "emoji": "🐟", "name": Text, "label": Text, "unit": "kg" | "l" | "u",
+             "unit_text": Text,             // the lens's unit line: «kg por persona y año»
+             "heading": Text,               // «Despensa · pescado y marisco · 2025»
+             "domain": [13, 24],            // floor of the lowest, ceil of the highest community in the latest year (E441)
+             "spain": [19.25, 18.92, 17.99, 17.92],             // one per year of `years`
+             "values": {"16": [23.35, 24.11, 23.18, 23.89], …}}] // each community's
+}
+```
+
+The lens `despensa` (in lenses.json, group `food`) shows the default food in the latest year: `values` written once
+per province (`values_by: "state"`), each its community's figure, null in Ceuta and Melilla (`null_label`);
+`format: "float"`, `decimals: 1`, `scale: "linear"`, `higher_is: "neutral"`, its own `ramp` and `domain` (not the
+percentile of `set_domains`), `national` from the panel's Spain column (basis `source`), `units` at the community level,
+`note` and `description`, and a block `despensa: {year, latest_published, food, nation, communities}` that `check`
+reads. `check` (`spain_despensa.check`) fails when the lens or its block is missing, a hex does not hold its
+community's figure, `national` is not Spain's, the block differs from the interim, or `despensa.json` lacks a food, a
+community or a year; it adds a NOTE when MAPA's page links a newer year than the map shows.
 
 ### clima_futuro.json and clima_futuro_<ssp>_<period>.json (lazy, Spain)
 

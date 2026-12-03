@@ -124,6 +124,7 @@ export function install(app) {
       panel(`<p class="xp-find">${esc(t("expedicion.spoiler"))}</p>`, n);
       return app.hash.update();
     }
+    app.emit("expedicion", entry); // before the words: a lens with a panel puts its default view back (ext/despensa)
     const c = ctx(), place = M.placeOf(c, entry), words = M.cardText(c, entry, deck.floor);
     const step = lensStep(place.lens && app.lensById.has(place.lens) ? place.lens : null, app.state.lens?.id ?? null, putOn);
     putOn = step.putOn;

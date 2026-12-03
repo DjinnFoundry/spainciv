@@ -66,6 +66,17 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   de Economía cambia las seis áreas de gasto por el mismo «Cada 100 €», de España o de la provincia pulsada, y las dos
   frases de Isabel la Católica hablan de servicios sociales y de policía, tráfico y bomberos (A160, E433-E436, F163). Un
   fichero de datos que no se pudo descargar se vuelve a pedir la próxima vez que hace falta, sin recargar la página.
+- **Despensa.** Una lente de Comida pinta lo que los hogares de cada comunidad compran o llevan a casa para comer y
+  beber, por persona y año, según el Panel de consumo alimentario en hogares del MAPA (12.500 hogares; sin bares ni
+  restaurantes; sin Ceuta ni Melilla). Abre en pescado y marisco: 17,9 kg por persona en España, de 13,4 en Canarias
+  a 23,9 en el País Vasco. Su panel cambia entre trece alimentos (también legumbres, aceite de oliva, vino, sidra o
+  agua envasada), dice en una frase qué comunidad se lleva más a casa, ordena las 17 y pliega la serie 2022-2025 con las cifras
+  exactas; `#lens=despensa&alimento=sidra` enlaza un alimento. El tooltip de cada hexágono da los cuatro años, porque
+  en las comunidades pequeñas la cifra salta de un año a otro y el MAPA no publica su error. El consejero de
+  prosperidad tiene una sección «Despensa de los hogares», cuyo enlace guarda el alimento elegido
+  (`#advisor=prosperity&despensa=vino`), y las expediciones, dos tarjetas: la comunidad con más
+  pescado y la que menos. «Parecidos» lee ahora las lentes escritas por provincia, así que «Diez apellidos» entra en
+  la comparación (A164, A165, E441-E444, F165).
 - **«Tres ciudades».** Una tercera pestaña del juego: funda tres ciudades sobre el mapa real y hazlas crecer en diez
   turnos, los años del Padrón de 2016 a 2025. Cada turno cada ciudad gana un hexágono (el que elijas, con sus puntos
   escritos en el mapa, o el de más patrimonio) y suma su Comida, Producción, Ciencia y Cultura (censo de 2024 e I+D

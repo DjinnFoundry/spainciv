@@ -8,6 +8,7 @@ import { section, tiles, segmented, lensButton, sourcesHtml, topBy, frameBtn } f
 import { rowsHighlight } from "../core/data.js";
 import { t } from "../../../i18n.js";
 import { mountLand } from "./prosperityLand.js";
+import { mountPantry } from "./prosperityPantry.js";
 
 const METRO_MIN = 250000;
 const BIG_METRO = 500000;
@@ -142,6 +143,7 @@ export function mount(ctx) {
   rBody.insertAdjacentHTML("beforeend", `<h4 class="adv-h4">${t("adv.pros.lightest")}</h4>`);
   barList(rBody, { ...rOpts, rows: rentRows(lo), max: rmax, ariaLabel: t("adv.pros.lightestAria") });
   mountLand(ctx); // Spain's land values, where suelo.json exists
+  mountPantry(ctx); // what households take home to eat, where despensa.json exists
 
   // --- unemployment ---------------------------------------------------------------------------------------------
   const uBody = section(el, { title: t("adv.f.unemployment.tile"), note: t("adv.pros.unemp.note", { vintage: esc(data.vintageOf("unemployment")), min: count3(BIG_METRO) }) });

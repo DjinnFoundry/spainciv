@@ -76,6 +76,7 @@ LENS_CARDS: dict[str, tuple[tuple[str, ...], str]] = {
     "municipal_taxes": (("max",), "municipality"), "wind_speed": (("max",), HEX), "solar_ghi": (("max",), HEX),
     "irrigable": (("max",), "comarca"), "livestock": (("max",), "comarca"), "wage_share": (("max",), "municipality"),
     "suelo_urbano": (("max",), HEX), "suelo_urbanizable": (("max",), HEX),
+    "despensa": (("max", "min"), "community"),  # the default food, spain_despensa.DEFAULT
     **{lens_id: (ends, level) for lens_id, (_, ends, level) in LAZY_LENS_CARDS.items()},
 }
 YEAR = re.compile(r"\b\d{4}\b")

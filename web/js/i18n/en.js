@@ -25,6 +25,7 @@ import expedicion from "./en/expedicion.js";
 import compare from "./en/compare.js";
 import trabajo from "./en/trabajo.js";
 import elecciones from "./en/elecciones.js";
+import despensa from "./en/despensa.js";
 import avisos from "./en/avisos.js";
 import mudarte from "./en/mudarte.js";
 import apellidos from "./en/apellidos.js";
@@ -42,4 +43,4 @@ import cazador from "./en/cazador.js";
 import welcome from "./en/welcome.js";
 import partida from "./en/partida.js";
 
-export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...eclipses, ...explore, ...clima, ...embalses, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...expedicion, ...compare, ...trabajo, ...elecciones, ...avisos, ...mudarte, ...apellidos, ...chimeneas, ...tuberias, ...canadas, ...play, ...railHistory, ...batallas, ...incendios, ...rutas, ...playa, ...cien, ...cazador, ...welcome, ...paraguas, ...partida, ...silos, ...aguas };
+export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...eclipses, ...explore, ...clima, ...embalses, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...expedicion, ...compare, ...trabajo, ...elecciones, ...despensa, ...avisos, ...mudarte, ...apellidos, ...chimeneas, ...tuberias, ...canadas, ...play, ...railHistory, ...batallas, ...incendios, ...rutas, ...playa, ...cien, ...cazador, ...welcome, ...paraguas, ...partida, ...silos, ...aguas };

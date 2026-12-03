@@ -19,6 +19,7 @@ from ..sources.es.conprel import YEAR as CONPREL_YEAR
 from ..sources.es.especies import ART12_PAGE
 from ..sources.es import imserso_termalismo as IMSERSO
 from ..sources.es.sisle import EARLIER as SISLE_EARLIER
+from ..sources.es.mapa_panel_hogares import METHOD as PANEL_METHOD
 from ..sources.es.pmp_eell import ORDINAL as PMP_ORDINAL, QUARTER as PMP_QUARTER, YEAR as PMP_YEAR
 
 # Spain's site is in Spanish and English (core/lang.py): every text here is a Text, the English written for Spain.
@@ -215,7 +216,9 @@ _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("pliegos de condicion
                      ("(rectificado; actualizado ", "(rectified; updated "), ("(rectificado)", "(rectified)"),
                      ("periodo medio de pago de las entidades locales", "average payment period of the local entities"),
                      ("datos del ", "data of "), ("(servicio ", "(service "),
-                     ("descargado el ", "downloaded on "), ("temporada ", "season ")]
+                     ("descargado el ", "downloaded on "), ("temporada ", "season "),
+                     ("Panel de consumo alimentario en hogares", "household food consumption panel"),
+                     ("(base Censo 2021)", "(Censo 2021 base)")]
 
 
 def vintage(text: str | None) -> Text | str | None:
@@ -1529,6 +1532,19 @@ SOURCES = {
         "del informe de 2024, unido por el nombre del punto.",
         "used_for": ["Lente de agua de baño", "¿A cuánto la playa?: el agua excelente más cercana",
                      "Novedades: aguas de baño"],
+    },
+    "mapa_panel_hogares": {
+        "title": "Panel de consumo alimentario en hogares: lo que los hogares llevan a casa para comer y beber, por "
+        "persona y comunidad autónoma, 2022-2025",
+        "publisher": "Ministerio de Agricultura, Pesca y Alimentación (MAPA)",
+        "license": "Información del sector público: se puede reutilizar sin autorización expresa citando la fuente y "
+        "manteniendo la fecha de actualización (Ley 37/2007; aviso legal del MAPA)",
+        "description": "Kilos o litros por persona y año de cada alimento y bebida comprado o llevado a casa, para "
+        "España y sus 17 comunidades autónomas, de un panel de 12.500 hogares que registran todo lo que entra en casa "
+        "(también el huerto propio y los regalos; sin bares, restaurantes, turistas, empresas ni residencias; sin "
+        "Ceuta ni Melilla). Ficheros anuales en base Censo 2021. Metodología: " + PANEL_METHOD,
+        "used_for": ["Lente Despensa y su panel", "Consejero de prosperidad: despensa de los hogares",
+                     "Expediciones"],
     },
     "osm_hospitales": {
         "title": "Hospitales de España (OpenStreetMap, amenity=hospital)",
