@@ -8,7 +8,7 @@ The rules (Orden ICT/851/2019): a fiesta may ask for the national declaration on
 international one once its national one is five years old (art. 5), with 10 reports in media of other countries
 (art. 7); the Ministry rules within three months (art. 12).
 
-What is data and what is convention (DECISIONS E262):
+What is data and what is convention (DECISIONS E262, E367):
 * Data: the regional declarations of the communities (fiestas_autonomicas: 1,162 fiestas in 929 of SIANE's 8,132
   municipalities; four communities declare none), those that also hold a State declaration (120), the State's lists
   (fiestas_interes_turistico: 164 national, 90 international) and the promotions they date (6 to 25 years).
@@ -17,10 +17,9 @@ What is data and what is convention (DECISIONS E262):
   year (E95), so the waits are WAIT_TURNS turns and the ruling comes RULING_TURNS turn later; the Ministry grants with
   today's stock ratios (regional fiestas with a State declaration, State fiestas that are international), which are
   not approval rates (no source publishes those); CULTURE (E45's fiesta points 0.5 / 1 / 2, doubled); the gold of an
-  application (costs): REGIONAL_GOLD for the regional one, and for a State one its success chance × the culture it adds
-  × the regional price of one culture a turn, so on average one more culture a turn costs the same on every rung; AI
-  civilizations apply AI_APPLY_WEIGHT_PCT % more often than they wait, when they can pay; every civilization can
-  climb, also where the real community declares no fiestas (the Civilopedia line says which).
+  application (costs), GOLD by rung and era span, rising with the rung (the user's decision, E367); AI civilizations
+  apply AI_APPLY_WEIGHT_PCT % more often than they wait, when they can pay; every civilization can climb, also where the
+  real community declares no fiestas (the Civilopedia line says which).
 
 The state lives in hidden stockpiles (unciv_events): RUNG (0 none, 1 regional, 2 national, 3 international), SINCE
 (the turn the rung was reached) and RULING_DUE (the turn of the ruling). The ruling event offers only its first
@@ -48,7 +47,9 @@ CHECK_TURNS = fire.CHECK_TURNS  # turns between checks, as the fire season's
 WAIT_TURNS = 5  # arts. 2 and 5: five years with the rung below
 RULING_TURNS = 1  # art. 12: three months
 SPANS = tuple((start, end) for start, end, _ in fire.COSTS)  # the brigades' era spans
-REGIONAL_GOLD = (30, 75, 200)  # convention: the regional application's gold by span, times the game speed
+# The gold of one application by rung (regional, national, international) and era span, times the game speed (E367):
+# 30, 75 and 200 in the first span by the user's decision, each row growing from span to span as the regional one does.
+GOLD = ((30, 75, 200), (75, 188, 500), (200, 500, 1333))
 CULTURE = (1, 1, 2)  # culture a turn in the capital each rung adds (convention): 1, 2 and 4 in all
 STATE_RUNGS = {2: "national", 3: "international"}  # the rungs the Ministry grants → their key in success_pct
 AI_APPLY_WEIGHT_PCT = 100  # convention: AI civs apply twice as often as they wait, when they can pay
@@ -85,11 +86,12 @@ def chain(state: dict, regional: dict, siane: dict) -> dict:
         "share_regional": copy.one_in_text(with_regional / len(siane["municipalities"]), feminine=False),
         "share_national": copy.one_in_text(with_state / len(fiestas)),
         "share_international": copy.one_in_text(international / (national + international)),
-        "national_pct": out["success_pct"]["national"], "international_pct": out["success_pct"]["international"]}
+        "national_pct": out["success_pct"]["national"], "international_pct": out["success_pct"]["international"]} | {
+        f"gold_{rung}": row[0] for rung, row in enumerate(GOLD, start=1)}
     culture = {"culture_1": CULTURE_TEXTS["first"].format(n=CULTURE[0])} | {
         f"culture_{rung}": CULTURE_TEXTS["more"].format(more=CULTURE[rung - 1], total=sum(CULTURE[:rung]))
         for rung in (2, 3)}
-    gold = copy.gold_texts("pay", (g for rung in (1, 2, 3) for _, _, g in costs(out, rung)), copy.pay_text)
+    gold = copy.gold_texts("pay", (g for row in GOLD for g in row), copy.pay_text)
     return {**out, "texts": {key: text.format(**numbers) for key, text in TEXTS.items()} | culture | gold}
 
 
@@ -146,18 +148,22 @@ TEXTS = {
     "pedia": tr("Fiestas de interés turístico: cada {k} turnos una de tus ciudades puede pedir la declaración "
                 "autonómica, con más probabilidad cuantas más ciudades tienes. Con {wait} turnos de autonómica puedes "
                 "pedir la nacional, y con {wait} de nacional la internacional; el Ministerio resuelve al turno "
-                "siguiente. Cada declaración da cultura en la capital. Sale de las listas oficiales: {regional} "
-                "fiestas autonómicas en {municipalities_with_regional} de los {municipalities} municipios, declaradas "
-                "por {communities} comunidades ({without} no han declarado ninguna), de las que {regional_with_state} "
-                "tienen también declaración del Estado; y {national} fiestas nacionales y {international} "
-                "internacionales en las listas de la Secretaría de Estado de Turismo.",
+                "siguiente. Cada declaración da cultura en la capital. Cada solicitud se paga en oro una sola vez, "
+                "también si te la deniegan: a velocidad Normal y antes de la Edad Media, {gold_1} la autonómica, "
+                "{gold_2} la nacional y {gold_3} la internacional, y más en las eras siguientes. Sale de las listas "
+                "oficiales: {regional} fiestas autonómicas en {municipalities_with_regional} de los {municipalities} "
+                "municipios, declaradas por {communities} comunidades ({without} no han declarado ninguna), de las "
+                "que {regional_with_state} tienen también declaración del Estado; y {national} fiestas nacionales y "
+                "{international} internacionales en las listas de la Secretaría de Estado de Turismo.",
                 "Fiestas of tourist interest: every {k} turns one of your cities can apply for the regional "
                 "declaration, more likely the more cities you have. After {wait} turns as regional you can apply for "
                 "the national one, and after {wait} as national for the international one; the Ministry rules the "
-                "next turn. Each declaration gives culture in the capital. It comes from the official lists: "
-                "{regional} regional fiestas in {municipalities_with_regional} of the {municipalities} "
-                "municipalities, declared by {communities} communities ({without} have declared none), "
-                "{regional_with_state} of them also with a State declaration; and {national} national and "
+                "next turn. Each declaration gives culture in the capital. Each application is paid in gold once, "
+                "also when it is refused: at Standard speed and before the Medieval era, {gold_1} for the regional "
+                "one, {gold_2} for the national one and {gold_3} for the international one, and more in later eras. "
+                "It comes from the official lists: {regional} regional fiestas in {municipalities_with_regional} of "
+                "the {municipalities} municipalities, declared by {communities} communities ({without} have declared "
+                "none), {regional_with_state} of them also with a State declaration; and {national} national and "
                 "{international} international fiestas on the lists of the Secretaría de Estado de Turismo."),
 }
 CULTURE_TEXTS = {  # the culture a declaration adds in the capital, as its choice says it
@@ -181,17 +187,10 @@ def bands(summary: dict) -> list[tuple[int, int, int | None]]:
     return ev.chance_bands(lambda c: chance(c, summary), range(top + 1))
 
 
-def costs(summary: dict, rung: int) -> tuple[tuple[str | None, str | None, int], ...]:
+def costs(rung: int) -> tuple[tuple[str | None, str | None, int], ...]:
     """(from era, before era, gold) of one application for `rung` (1 regional, 2 national, 3 international), gold
-    times the game speed (convention): REGIONAL_GOLD for the regional one, which always succeeds; for a State one, its
-    success chance × the culture it adds × REGIONAL_GOLD / the culture the regional one adds, at least 1, so the gold
-    spent on average for one more culture a turn is the same on every rung."""
-    if rung == 1:
-        return tuple((start, end, gold) for (start, end), gold in zip(SPANS, REGIONAL_GOLD, strict=True))
-    chance = summary["success_pct"][STATE_RUNGS[rung]] / 100
-    per_culture = CULTURE[rung - 1] / CULTURE[0]
-    return tuple((start, end, max(1, round(chance * per_culture * gold)))
-                 for (start, end), gold in zip(SPANS, REGIONAL_GOLD, strict=True))
+    times the game speed: GOLD's row for the rung."""
+    return tuple((start, end, gold) for (start, end), gold in zip(SPANS, GOLD[rung - 1], strict=True))
 
 
 def granted(summary: dict, rung: int, key: str) -> dict:
@@ -206,7 +205,7 @@ def granted(summary: dict, rung: int, key: str) -> dict:
 def events_json(summary: dict) -> list[dict]:
     """jsons/Events.json's ladder: the regional declaration, the two applications and the Ministry's ruling."""
     t = {k: v["en"] for k, v in summary["texts"].items()}
-    apply = lambda rung, text, extra, effect: ev.pay_choices(text, costs(summary, rung), extra_uniques=extra,
+    apply = lambda rung, text, extra, effect: ev.pay_choices(text, costs(rung), extra_uniques=extra,
                                                              ai_weight=AI_APPLY_WEIGHT_PCT, effects=(effect,))
     submit = (ev.due_in(RULING_DUE, RULING_TURNS),)
     wait = ev.free_choice(t["wait"], effects=(t["wait_effect"],))

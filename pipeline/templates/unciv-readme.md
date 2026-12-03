@@ -92,8 +92,8 @@ puede pedir la nacional (Orden ICT/851/2019, artículos 2 y 4) y con $fiesta_wai
 $fiesta_international_pct_es de éxito. Cada peldaño da cultura en la capital. Dato: las listas de las comunidades
 autónomas y de la Secretaría de Estado de Turismo; $fiesta_without_es no han declarado ninguna fiesta. Convención: una
 ciudad cuenta como un municipio, un turno es un año, el éxito sale de cuántas fiestas hay hoy en cada peldaño (no es
-una tasa de aprobación, que nadie publica) y el oro y la cultura son del juego: una solicitud al Ministerio cuesta su
-probabilidad de éxito por la cultura que añade por el precio de la autonómica.
+una tasa de aprobación, que nadie publica) y el oro y la cultura son del juego: cada solicitud cuesta más cuanto más
+alto es el peldaño.
 
 | Declaración | Oro (antes de la Edad Media / hasta la Era Industrial / desde ella) | Cultura por turno | Éxito |
 |---|---|---|---|
@@ -191,8 +191,8 @@ international one (articles 5 and 7); the Ministry rules the next turn (article 
 and $fiesta_international_pct_en of the time. Each step gives culture in the capital. Data: the lists of the
 autonomous communities and of the Secretaría de Estado de Turismo; $fiesta_without_en have declared no fiestas.
 Convention: a city counts as a municipality, a turn is a year, the success comes from how many fiestas sit on each
-step today (not an approval rate, which nobody publishes), and the gold and culture are the game's: an application to
-the Ministry costs its chance of success times the culture it adds times the regional declaration's price.
+step today (not an approval rate, which nobody publishes), and the gold and culture are the game's: each application
+costs more the higher the step.
 
 | Declaration | Gold (before the Medieval era / up to the Industrial era / from it on) | Culture a turn | Success |
 |---|---|---|---|

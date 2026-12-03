@@ -520,7 +520,7 @@ def fiesta_fields(summary: dict, lang: str) -> dict:
     ai = Fraction(100 + fiestas.AI_APPLY_WEIGHT_PCT, 200 + fiestas.AI_APPLY_WEIGHT_PCT)  # Unciv: weight × (1 + pct / 100)
     success = lambda rung: (pct(c["success_pct"][fiestas.STATE_RUNGS[rung]] / 100, 0, lang)
                             if rung in fiestas.STATE_RUNGS else "—")  # the regional declaration always succeeds
-    gold = lambda rung: " / ".join(num(g, None, lang) for _, _, g in fiestas.costs(c, rung))  # by era span
+    gold = lambda rung: " / ".join(num(g, None, lang) for _, _, g in fiestas.costs(rung))  # by era span
     rungs = [[name, gold(rung), str(sum(fiestas.CULTURE[:rung])), success(rung)]
              for rung, name in enumerate(FIESTA_RUNGS[lang], start=1)]
     return {
@@ -535,7 +535,7 @@ def fiesta_fields(summary: dict, lang: str) -> dict:
         "fiesta_promotions": c["promotions"]["n"], "fiesta_min_years": c["promotions"]["min_years"],
         "fiesta_max_years": c["promotions"]["max_years"],
         "fiesta_without": and_list([COMMUNITY_NAMES[fiestas.NONE_CODES[k]] for k in c["without"]])[lang],
-        "fiesta_regional_gold": and_list([num(g, None, lang) for _, _, g in fiestas.costs(c, 1)])[lang],
+        "fiesta_first_gold": and_list([num(row[0], None, lang) for row in fiestas.GOLD])[lang],  # first span by rung
         "fiesta_ai": ai.numerator, "fiesta_ai_of": ai.denominator, "fiesta_data": data, "fiesta_rungs": rungs,
     }
 
