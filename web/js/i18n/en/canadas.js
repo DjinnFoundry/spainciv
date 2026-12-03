@@ -1,0 +1,28 @@
+// English strings of the drove roads (web/js/ext/canadas; see web/js/i18n.js). The method, the itineraries' names and
+// the legal widths are data texts of canadas.json.
+export default {
+  "canadas.lens": "Drove roads",
+  "canadas.heading": "Drove roads in the hex",
+  "canadas.toggle": "Royal drove roads",
+  "canadas.toggle.title": "The fifteen itineraries of the Red Nacional de Vías Pecuarias, from the Ministry's layer",
+  "canadas.loading": "Loading the drove roads…",
+  "canadas.loadError": "The drove roads could not be loaded.",
+  "canadas.noData": "No data: the Ministry's layer has no drove roads for this province, or very few",
+  "canadas.type.ca": "cañada {km} km",
+  "canadas.type.cor": "cordel {km} km",
+  "canadas.type.ve": "vereda {km} km",
+  "canadas.type.otras": "colada and other roads {km} km",
+  "canadas.tip.longest": "Longest: {name}",
+  "canadas.tip.local": "Here it is called “{name}”.",
+  "canadas.tip.rd": "In the decree that sets out the Red Nacional: {km} km.",
+  "canadas.tip.layer": "In the Ministry's layer: {km} km.",
+  "canadas.tip.none": "No piece in the Ministry's layer",
+  "canadas.tip.rdDate": "RD 925/2026, BOE of 29-10-2026",
+  "canadas.key.hover": "Hover over or tap a cañada to see its name and how long it is.",
+  "canadas.key.hoverLens": "Zoom in, then hover over or tap a cañada to see its name and how long it is.",
+  "canadas.key.how": "How it is made",
+  "canadas.how.figures": "Exact figures and sources",
+  "canadas.how.itinerary": "Itinerary",
+  "canadas.how.rd": "Decree (km)",
+  "canadas.how.layer": "Layer (km)",
+};

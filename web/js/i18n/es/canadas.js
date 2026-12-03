@@ -1,0 +1,28 @@
+// Spanish strings of the drove roads (web/js/ext/canadas; see web/js/i18n.js). The method, the itineraries' names and
+// the legal widths are data texts of canadas.json.
+export default {
+  "canadas.lens": "Vías pecuarias",
+  "canadas.heading": "Vías pecuarias en el hexágono",
+  "canadas.toggle": "Cañadas reales",
+  "canadas.toggle.title": "Los quince itinerarios de la Red Nacional de Vías Pecuarias, sobre la capa del Ministerio",
+  "canadas.loading": "Cargando las vías pecuarias…",
+  "canadas.loadError": "No se pudieron cargar las vías pecuarias.",
+  "canadas.noData": "Sin datos: la capa del Ministerio no trae vías pecuarias de esta provincia, o trae muy pocas",
+  "canadas.type.ca": "cañada {km} km",
+  "canadas.type.cor": "cordel {km} km",
+  "canadas.type.ve": "vereda {km} km",
+  "canadas.type.otras": "colada y otras vías {km} km",
+  "canadas.tip.longest": "La más larga: {name}",
+  "canadas.tip.local": "Aquí se llama «{name}».",
+  "canadas.tip.rd": "Según el decreto que fija la Red Nacional: {km} km.",
+  "canadas.tip.layer": "En la capa del Ministerio: {km} km.",
+  "canadas.tip.none": "Ningún tramo en la capa del Ministerio",
+  "canadas.tip.rdDate": "RD 925/2026, BOE del 29-10-2026",
+  "canadas.key.hover": "Pasa el puntero o toca una cañada para ver su nombre y cuánto mide.",
+  "canadas.key.hoverLens": "Acerca el mapa y pasa el puntero o toca una cañada para ver su nombre y cuánto mide.",
+  "canadas.key.how": "Cómo está hecho",
+  "canadas.how.figures": "Cifras exactas y fuentes",
+  "canadas.how.itinerary": "Itinerario",
+  "canadas.how.rd": "Decreto (km)",
+  "canadas.how.layer": "Capa (km)",
+};

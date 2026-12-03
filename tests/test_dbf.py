@@ -8,11 +8,11 @@ import unittest
 def make_dbf(fields: list[tuple[str, str, int, int]], rows: list[list], deleted: tuple[int, ...] = (),
              encoding: str = "utf-8") -> bytes:
     """A dBase III table: `fields` as (name, type, length, decimals), one list of values per row (None = blank); the
-    rows at `deleted` carry the deletion flag. Text is written in `encoding`."""
+    rows at `deleted` carry the deletion flag. Text, field names included, is written in `encoding`."""
     record_len = 1 + sum(f[2] for f in fields)
     out = bytearray(struct.pack("<B3BIHH20x", 3, 126, 11, 27, len(rows), 32 + 32 * len(fields) + 1, record_len))
     for name, kind, length, decimals in fields:
-        out += struct.pack("<11sc4xBB14x", name.encode("ascii"), kind.encode("ascii"), length, decimals)
+        out += struct.pack("<11sc4xBB14x", name.encode(encoding), kind.encode("ascii"), length, decimals)
     out += b"\r"
     for i, row in enumerate(rows):
         out += b"*" if i in deleted else b" "
@@ -54,6 +54,17 @@ class DbfTest(unittest.TestCase):
         self.assertEqual(list(records(io.BytesIO(table), encoding="latin-1")), [{"Nombre": "Águila imperial"}])
         with self.assertRaises(UnicodeDecodeError):
             list(records(io.BytesIO(table)))
+
+    def test_a_field_name_in_the_tables_encoding(self):
+        # MITECO's vías pecuarias name a field `id_cañada` in UTF-8 (their .cpg); the US tables' ASCII names read the same.
+        from pipeline.core.dbf import fields_of, records
+
+        table = make_dbf([("id_cañada", "N", 4, 0), ("nb_via", "C", 30, 0)], [[1, "Cañada Real de la Plata"]])
+        self.assertEqual([f[0] for f in fields_of(io.BytesIO(table), "utf-8")[2]], ["id_cañada", "nb_via"])
+        self.assertEqual(list(records(io.BytesIO(table), ["id_cañada", "nb_via"])),
+                         [{"id_cañada": 1, "nb_via": "Cañada Real de la Plata"}])
+        with self.assertRaises(UnicodeDecodeError):
+            fields_of(io.BytesIO(table))
 
     def test_only_the_fields_asked_for(self):
         from pipeline.core.dbf import records

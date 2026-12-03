@@ -18,6 +18,7 @@ from unittest import mock
 from pipeline import countries, play, site
 from pipeline.core.lang import Text, pick
 from pipeline.build import spain_flags, spain_unciv, unciv, unciv_events
+from pipeline.build import spain_unciv_canadas as canadas
 from pipeline.build import spain_unciv_fire as fire
 from pipeline.build import spain_unciv_silos as silos
 from pipeline.build import spain_unciv_wonders as wonders
@@ -331,6 +332,76 @@ class FileFormatTest(unittest.TestCase):
         back = unciv.tiles_from_map(doc)
         self.assertEqual((back[0].base, back[0].features, back[0].resource, back[0].rivers), ("Plains", ["Hill", "Forest"], "Iron", {4, 6}))
         self.assertEqual(back[1].wonder, "Rock of Gibraltar")
+        self.assertFalse(back[0].road)
+
+    def test_a_road_is_written_only_when_set_and_the_bare_map_drops_it(self):
+        doc = self.map_json()
+        self.assertFalse(any("roadStatus" in t for t in doc["tileList"]))  # no road: the tile as before (US unchanged)
+        grid = unciv.Grid(25.0, 4, 3, (50.0, 40.0))
+        tiles = unciv.tiles_from_map(doc)
+        tiles[0].road = True
+        with_road = unciv.tile_map(grid, tiles, "Prueba ñ", "descripción", [])
+        self.assertEqual(with_road["tileList"][0]["roadStatus"], "Road")
+        self.assertTrue(unciv.tiles_from_map(with_road)[0].road)
+        bare = unciv.without_mod(with_road, {"startingLocations": [], "description": "x"})
+        self.assertFalse(any("roadStatus" in t for t in bare["tileList"]))
+        self.assertEqual(bare["tileList"][0]["resource"], "Iron")  # a base resource stays
+        self.assertIn("roadStatus", with_road["tileList"][0])  # the original is untouched
+
+
+class CanadasTest(unittest.TestCase):
+    """The royal drove roads in the mod (spain_unciv_canadas, DECISIONS E463)."""
+
+    def test_rules_are_the_three_uniques(self):
+        # free before The Wheel, half after: Unciv multiplies the two maintenance uniques (E463)
+        self.assertEqual(canadas.global_uniques({}), [
+            "[+1 Food] from [{Pasture} {Road}] tiles [in all cities]",
+            "[-100]% maintenance on road & railroads <before discovering [The Wheel]>",
+            "[-50]% maintenance on road & railroads"])
+        self.assertEqual(canadas.events({}), [])
+        self.assertEqual(canadas.resources(), [])
+        self.assertIn(canadas, play.EVENT_FEATURES)
+
+    def test_roads_only_on_spanish_passable_land_with_enough_cañada(self):
+        doc = built()
+        c = doc["summary"]["canadas"]
+        roads = [t for t in doc["map"]["tileList"] if t.get("roadStatus")]
+        self.assertEqual(len(roads), c["tiles"])
+        self.assertGreater(c["tiles"], 0)
+        self.assertLessEqual(c["km"], c["km_all"])
+        self.assertGreater(c["longest_stretch"], 0.9 * c["tiles"])  # the pages say nearly all make one network
+        self.assertTrue(0 < c["land_pct"] < 100)
+        self.assertTrue(all(t["baseTerrain"] not in ("Mountain", *unciv.WATER_TERRAINS) and "naturalWonder" not in t
+                            for t in roads))
+        self.assertFalse(any("roadStatus" in t for t in unciv.without_mod(doc["map"], doc["bare"])["tileList"]))
+
+    def test_tile_km_counts_only_itineraries(self):
+        grid = unciv.Grid(25.0, 4, 3, (50.0, 40.0))
+        x, y = grid.center(0)
+        line = [[x - 4, y], [x + 4, y]]
+        road = lambda it: {"id": str(it), "name": "C", "type": "CA", "itinerary": it, "m": 8000.0, "line": [line]}
+        km = canadas.tile_km(grid, lambda a, b: (a, b), [road(None), road(3)])
+        self.assertAlmostEqual(km[0], 8.0)
+        place = road(3) | {"id": "9", "type": "LA", "line": [[[x - 4, y + 2], [x + 4, y + 2]]]}  # a resting place
+        self.assertAlmostEqual(canadas.tile_km(grid, lambda a, b: (a, b), [road(3), place])[0], 8.0)
+
+    def test_the_pedia_and_page_say_what_is_data_and_what_is_convention(self):
+        doc = built()
+        pedia = doc["summary"]["canadas"]["texts"]["pedia"]
+        self.assertIn("convención", pedia["es"])
+        self.assertIn("convention", pedia["en"])
+        self.assertIn("la mitad de lo normal", pedia["es"])  # the cost after The Wheel, said
+        self.assertIn("half the usual", pedia["en"])
+        self.assertIn(pedia["en"], play.global_uniques_json(doc["summary"])["civilopediaText"][-1]["text"])
+        for lang in ("es", "en"):
+            page = play.page_html(ES, doc["summary"], lang)
+            self.assertIn("925/2026", page)
+            self.assertNotIn("$canadas", page)
+            self.assertIn({"es": "la mitad de lo normal", "en": "half the usual"}[lang], page)
+        readme = " ".join(play.readme(ES, doc["summary"]).split())
+        self.assertIn("la mitad de lo normal", readme)
+        self.assertIn("half the usual", readme)
+        self.assertEqual(play.translations(doc["summary"], "es")[pedia["en"]], pedia["es"])
 
 
 class SpainMapTest(unittest.TestCase):

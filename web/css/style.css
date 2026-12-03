@@ -407,6 +407,11 @@ button.nv-head:hover, button.nv-line:hover { background: rgba(90,74,36,.3); }
 .cl-table th, .cl-table td { padding: 1px 4px; text-align: right; border-bottom: 1px solid rgba(201,164,92,.12); }
 .cl-table th[scope="row"] { text-align: left; text-transform: capitalize; color: var(--ink-dim); font-weight: normal; }
 .cl-table thead th { color: var(--ink-dim); font-weight: normal; }
+/* The drove roads' figures under the map switch (ext/canadas/model.js howHtml): compact, numbers aligned. */
+.cn-table { width: 100%; border-collapse: collapse; font-size: 11px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.cn-table th, .cn-table td { padding: 2px 3px; text-align: start; vertical-align: top; border-bottom: 1px solid rgba(201,164,92,.12); }
+.cn-table .n { text-align: right; white-space: nowrap; }
+.cn-table thead th { color: var(--ink-dim); font-weight: normal; }
 .cl-credit { margin: 12px 0 0; font-size: 11.5px; }
 
 /* ---------- migration (ext/migration): the clima panel's tabs and texts, three to a row, and the partner list ---------- */

@@ -12,7 +12,8 @@ A card is a place and the files that say what is there; the browser writes the s
     card names the units and quotes their figure. A municipality counts only with `FLOOR` Padrón residents or more,
     a convention the card states; a unit counts in a community's scope when it lies in that community.
   - a lens measured on the hexes themselves (`HEX`: land cover, wind, sun, density, planning classes) ranks hexes:
-    the card names the hexes by the municipality holding most of each and quotes the hex's value.
+    the card names the hexes by the municipality holding most of each and quotes the hex's value. A hex lens whose
+    source leaves provinces out (its `outside`) gives no card in a scope that holds one of them.
   The units (or hexes) that tie at the extreme name the place: up to `MAX_PLACES` of them, or, for hexes, one to
   `MAX_PLACES` whole provinces; anything wider is a tie and gives no card.
 * **Wonder cards** (E311): every wonder of wonders.json.
@@ -37,7 +38,6 @@ from ..core.store import load_interim, load_web, read_web, write_web
 from . import spain_lens_units
 
 FILE = "expediciones"
-REQUIRES = ["lenses.json", "world.json", "states.json", "wonders.json", "novedades.json", spain_lens_units.INTERIM]
 PRODUCES = [f"{FILE}.json"]
 COUNTRIES = ("es",)
 
@@ -53,6 +53,13 @@ PATTERN = ["lens", "wonder", "lens", "lens", "wonder", "lens", "novedad", "lens"
            "lens", "wonder"]
 HEX = "hex"
 LEVELS = (HEX, *spain_lens_units.LEVELS)
+# lens id → (its lazy file, the ends it gives, its level): a lens an extension adds from its own file, whose `lens`
+# block holds what lenses.json would (id, values, national, higher_is, source). Its cards follow LENS_CARDS' rules.
+LAZY_LENS_CARDS: dict[str, tuple[str, tuple[str, ...], str]] = {
+    "vias_pecuarias": ("canadas.json", ("max",), HEX),
+}
+REQUIRES = ["lenses.json", "world.json", "states.json", "wonders.json", "novedades.json", spain_lens_units.INTERIM,
+            *sorted({f for f, _, _ in LAZY_LENS_CARDS.values()})]
 # lens id → (the ends it gives, the level it is ranked at). "both" only where neither end is a judgement. Lenses left
 # out on purpose (tests/test_expediciones.py lists them): crime, origin, faith, parties, the worst end of public debt,
 # lenses an extension rewrites at runtime, and centenarians, a rate drawn towards Spain's with no figure of a unit.
@@ -68,6 +75,7 @@ LENS_CARDS: dict[str, tuple[tuple[str, ...], str]] = {
     "municipal_taxes": (("max",), "municipality"), "wind_speed": (("max",), HEX), "solar_ghi": (("max",), HEX),
     "irrigable": (("max",), "comarca"), "livestock": (("max",), "comarca"), "wage_share": (("max",), "municipality"),
     "suelo_urbano": (("max",), HEX), "suelo_urbanizable": (("max",), HEX),
+    **{lens_id: (ends, level) for lens_id, (_, ends, level) in LAZY_LENS_CARDS.items()},
 }
 YEAR = re.compile(r"\b\d{4}\b")
 
@@ -108,8 +116,13 @@ class Inputs:
         return [k for k in range(len(self.states)) if self.community(k) == community and k in self.land_of]
 
 
+def lazy_lenses(read: Callable[[str], object]) -> list[dict]:
+    """The `lens` blocks of LAZY_LENS_CARDS' files."""
+    return [read(file)["lens"] for file in sorted({f for f, _, _ in LAZY_LENS_CARDS.values()})]
+
+
 def inputs_from(read: Callable[[str], object], units: dict | None) -> Inputs:
-    return Inputs(lenses=read("lenses.json")["lenses"], world=read("world.json"), states=read("states.json"),
+    return Inputs(lenses=read("lenses.json")["lenses"] + lazy_lenses(read), world=read("world.json"), states=read("states.json"),
                   wonders=read("wonders.json"), novedades=read("novedades.json")["items"], units=units)
 
 
@@ -200,6 +213,13 @@ def unit_pool(ctx: Inputs, lens_id: str, scope: str) -> dict[str, float]:
     return out
 
 
+def partial(ctx: Inputs, lens: dict, land: set[int]) -> bool:
+    """Whether a lens leaves out a province of `land` (its `outside`, province codes: a source that does not cover
+    it): «more than any other hex» would then claim land the source says nothing of."""
+    out = {ctx.state_of[code] for code in lens.get("outside", ()) if code in ctx.state_of}
+    return any(ctx.owner[c] in out for c in land)
+
+
 def hex_pool(ctx: Inputs, lens: dict, land: set[int]) -> dict[int, float]:
     values = lens["values"]
     return {c: values[c] for c in land if values[c] is not None}
@@ -241,6 +261,9 @@ def lens_cards(ctx: Inputs) -> tuple[list[dict], Counter]:
             continue
         skipped["small region"] += len(ends) * len(small)
         for scope, land in scope_list:
+            if level == HEX and partial(ctx, lens, land):
+                skipped["partial coverage"] += len(ends)
+                continue
             pool = hex_pool(ctx, lens, land) if level == HEX else unit_pool(ctx, lens_id, scope)
             for end in ends:
                 if not pool:
@@ -410,6 +433,8 @@ def lens_card_problems(ctx: Inputs, c: dict, scope_land: dict) -> list[str]:
         return bad + [f"{what}: scope {c.get('scope')!r} is not Spain or a community with {MIN_REGION_HEXES} land hexes"]
     if c.get("level") != level or c.get("floor") != (level == "municipality"):
         bad.append(f"{what}: level {c.get('level')} or floor {c.get('floor')} for a lens ranked by {level}")
+    if level == HEX and partial(ctx, lens, scope_land[c["scope"]]):
+        return bad + [f"{what}: the lens leaves out a province of scope {c['scope']}"]
     if level == HEX:
         pool = hex_pool(ctx, lens, scope_land[c["scope"]])
         best, tied = extreme(pool, c["ext"])

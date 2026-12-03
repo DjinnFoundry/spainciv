@@ -33,6 +33,7 @@
 // mudarte/: «¿Dónde te mudarías?», the urban areas ordered by the visitor's criteria, for a country whose data has mudarte.json.
 // apellidos/: the surnames by province and the search for yours, for a country whose data has apellidos.json.
 // tuberias/: the gas and oil pipelines, LNG terminals and gas connections switch, for a country whose data has tuberias.json.
+// canadas/: the drove roads lens and the royal drove roads switch, for a country whose data has canadas.json.
 // railHistory/: the railway network year by year and when the railway arrived, for a country whose data has tren_historia.json.
 // incendios/: the big wildfires day by day as the VIIRS satellites saw them, for a country whose data has incendios_dia.json.
 // rutas/: the driving-time lens and the panel "De A a B en coche", for a country whose data has rutas.json (after
@@ -47,12 +48,10 @@
 // welcome/: «Por dónde empezar», doors to the game, a lens and the advisors, for a country whose page settings have
 //   `welcome` (last, so it knows which of them the map has).
 const MODULES = ["./cityView/index.js", "./advisors/index.js", "./layers/index.js", "./lang/index.js", "./game/index.js", "./fiestas/index.js",
-  "./sun/index.js", "./clima/index.js", "./paraguas/index.js", "./explore/index.js", "./embalses/index.js", "./covid/index.js", "./aire/index.js", "./chimeneas/index.js", "./transit/index.js", "./traffic/index.js",
-  "./timeline/index.js", "./batallas/index.js", "./silos/index.js",
   "./sun/index.js", "./clima/index.js", "./paraguas/index.js", "./explore/index.js", "./embalses/index.js", "./covid/index.js", "./aire/index.js", "./chimeneas/index.js", "./aguas/index.js", "./transit/index.js", "./traffic/index.js",
-  "./timeline/index.js", "./batallas/index.js",
+  "./timeline/index.js", "./batallas/index.js", "./silos/index.js",
   "./migration/index.js", "./proyecciones/index.js", "./novedades/index.js", "./expedicion/index.js", "./compare/index.js", "./trabajo/index.js", "./elecciones/index.js",
-  "./avisos/index.js", "./mudarte/index.js", "./apellidos/index.js", "./tuberias/index.js", "./railHistory/index.js", "./incendios/index.js", "./rutas/index.js", "./playa/index.js", "./spots/index.js", "./credits/index.js", "./welcome/index.js", "./eclipses/index.js"];
+  "./avisos/index.js", "./mudarte/index.js", "./apellidos/index.js", "./tuberias/index.js", "./canadas/index.js", "./railHistory/index.js", "./incendios/index.js", "./rutas/index.js", "./playa/index.js", "./eclipses/index.js", "./spots/index.js", "./credits/index.js", "./welcome/index.js"];
 
 export async function installExtensions(app, list = MODULES) {
   const loads = list.map((spec) => import(spec).then((m) => ({ m }), (err) => ({ err })));

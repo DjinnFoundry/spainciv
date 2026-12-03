@@ -1302,6 +1302,20 @@ SOURCES = {
         "de regasificación (Q3398676), con sus coordenadas. Sirve para situar cada planta; lo editan voluntarios.",
         "used_for": ["Capa de gasoductos y oleoductos: dónde están las plantas de regasificación"],
     },
+    "miteco_vias_pecuarias": {
+        "title": "Red General de Vías Pecuarias de España, 2024",
+        "publisher": "Ministerio para la Transición Ecológica y el Reto Demográfico (MITECO): Banco de Datos de la "
+        "Naturaleza, con los datos de las comunidades autónomas",
+        "license": "Información del sector público, reutilizable citando la fuente (Ley 37/2007)",
+        "description": "Las vías pecuarias que las comunidades autónomas han enviado al Ministerio, como líneas "
+        "partidas por municipio, con su nombre, su tipo según el artículo 4 de la Ley 3/1995 (cañada, cordel, vereda, "
+        "colada y otras), su estado legal y el gran itinerario (cañada real o grupo) al que pertenece cada tramo. Solo "
+        "trae once comunidades: Galicia, Asturias, Cantabria, el País Vasco, Baleares, Canarias, Ceuta y Melilla no "
+        "tienen vías en la capa, o solo restos en una frontera, y de Zamora, Barcelona, Girona y Lleida casi no trae "
+        "nada. Algunas comunidades no marcaron el itinerario en todos los tramos.",
+        "used_for": ["Lente de vías pecuarias y capa de cañadas reales del mapa",
+                     "Mod de Unciv: caminos en las cañadas reales"],
+    },
     "ferrocarril_historico": {
         "title": "Railways of Spain GIS (1848-2023): la red de tren año a año",
         "publisher": "Guillermo Esteban-Oliver y Jordi Martí-Henneberg, Universitat de Lleida (repositorio CORA.RDR)",
