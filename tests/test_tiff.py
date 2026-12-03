@@ -1,6 +1,7 @@
 """pipeline/core/tiff.py on the GeoTIFFs of tests/fixtures/tiff (tests/make_tiff_fixture.py): BigTIFF tiles with
-Zstandard and predictor 3 and their overview, classic strips uncompressed and deflate, nodata and NaN, windows across
-block edges, PixelIsPoint, an overview without its own nodata, sparse strips, and the files it refuses."""
+Zstandard and predictor 3 and their overview, classic strips uncompressed and deflate, LZW tiles (ours and libtiff's),
+nodata and NaN, windows across block edges, PixelIsPoint, an overview without its own nodata, sparse strips, a UTM
+raster read pixel by pixel with its EPSG code, and the files it refuses."""
 
 import sys
 import unittest
@@ -11,7 +12,8 @@ from pipeline.core import tiff
 HERE = Path(__file__).parent
 DIR = HERE / "fixtures" / "tiff"
 sys.path.insert(0, str(HERE))
-from make_tiff_fixture import big_value, value  # noqa: E402  (the fixture's pixel rule)
+from make_tiff_fixture import big_value, lzw_value, utm_value, value  # noqa: E402  (the fixture's pixel rule)
+from test_lzw import codes  # noqa: E402
 
 
 def expected(pixel, c0, r0, width, height, bad=lambda v: v != v):
@@ -87,11 +89,52 @@ class TiffTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "outside"):
             tiff.read_window(DIR / "strips.tif", 0, 10, 10, 11, 11)
 
+    def test_lzw_tiles(self):
+        images = tiff.levels(DIR / "lzw.tif")
+        self.assertEqual([(i.width, i.height, i.tiled, i.compression, i.code, i.nodata) for i in images],
+                         [(100, 70, True, 5, "H", 65535.0)])
+        with open(DIR / "lzw.tif", "rb") as f:  # the first tile reaches 12-bit codes and a full table, the second
+            f.seek(images[0].offsets[0])  # has a ClearCode every 300 codes
+            first = codes(f.read(images[0].counts[0]))
+            f.seek(images[0].offsets[1])
+            second = codes(f.read(images[0].counts[1]))
+        self.assertIn((256, 12), first)
+        self.assertGreater([c for c, _ in second].count(256), 2)
+        got = tiff.read_window(DIR / "lzw.tif", 0, -10.0, 27.5, 15.0, 45.0)
+        self.assertEqual((got["width"], got["height"]), (100, 70))
+        self.assertEqual(got["values"], expected(lzw_value, 0, 0, 100, 70, bad=lambda v: v == 65535))
+
+    def test_lzw_tiles_written_by_libtiff(self):
+        with tiff.pixel_reader(DIR / "lzw_libtiff.tif") as px:
+            self.assertIsNone(px.transform)  # tiffcp drops the geotags
+            self.assertEqual([px(c, r) for r in range(70) for c in range(100)],
+                             [lzw_value(c, r) for r in range(70) for c in range(100)])
+
+    def test_a_utm_raster_pixel_by_pixel(self):
+        self.assertEqual(tiff.epsg(DIR / "utm.tif"), 25830)
+        self.assertIsNone(tiff.epsg(DIR / "strips.tif"))
+        with tiff.pixel_reader(DIR / "utm.tif", cache=1) as px:
+            self.assertEqual(px.transform, (400000.0, 4500000.0, 25.0, 25.0))
+            # every pixel (four strips), then back to the first and the second: a cache of one block decodes each again
+            self.assertEqual([px(c, r) for r in range(10) for c in range(12)],
+                             expected(utm_value, 0, 0, 12, 10, bad=lambda v: v == 65535))
+            self.assertEqual((px(0, 0), px(5, 4), px(-1, 0), px(12, 0), px(0, 10)), (0, None, None, None, None))
+            self.assertEqual(px.decoded, 6)
+        with self.assertRaisesRegex(ValueError, "no level 1"):
+            tiff.pixel_reader(DIR / "utm.tif", 1)
+
+    def test_pixel_reader_on_tiles_and_sparse_strips(self):
+        with tiff.pixel_reader(DIR / "big.tif") as px:
+            self.assertEqual([px(c, r) for c, r in ((0, 0), (1, 0), (39, 23), (17, 16))],
+                             [None, big_value(1, 0), big_value(39, 23), big_value(17, 16)])
+        with tiff.pixel_reader(DIR / "sparse.tif") as px:
+            self.assertEqual((px(0, 3), px(0, 2)), (None, value(0, 2)))
+
     def test_refused_files(self):
         with self.assertRaisesRegex(ValueError, "big-endian"):
             tiff.levels(DIR / "mm.tif")
-        with self.assertRaisesRegex(ValueError, "compression 5"):
-            tiff.levels(DIR / "lzw.tif")
+        with self.assertRaisesRegex(ValueError, "compression 32773"):
+            tiff.levels(DIR / "packbits.tif")
 
 
 if __name__ == "__main__":

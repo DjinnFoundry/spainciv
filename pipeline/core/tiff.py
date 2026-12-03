@@ -1,10 +1,12 @@
-"""GeoTIFF rasters on a plain lon/lat grid, read with the standard library: classic TIFF and BigTIFF, little-endian.
+"""GeoTIFF rasters read with the standard library: classic TIFF and BigTIFF, little-endian.
 
-Enough of the format for the open climate and energy rasters the pipeline reads (the Global Wind Atlas, PVGIS):
+Enough of the format for the open climate and energy rasters the pipeline reads (the Global Wind Atlas, PVGIS, on a
+lon/lat grid; MITECO's renewable-energy zoning, in UTM metres):
 
 * every image file directory (IFD), so a reader can pick one of the overviews GDAL writes after the full image
   (`levels`); masks (NewSubfileType bit 4) are skipped;
-* strips and tiles; compression 1 (none), 8 (deflate, zlib) and 50000 (Zstandard, core/zstd.py);
+* strips and tiles; compression 1 (none), 5 (LZW, core/lzw.py), 8 (deflate, zlib) and 50000 (Zstandard,
+  core/zstd.py);
 * predictor 1 (none), 2 (horizontal differencing of integer samples) and 3 (floating point: the byte-wise
   differencing is undone along each row, then the 4 or 8 byte planes, most significant first, are put back
   together);
@@ -13,30 +15,35 @@ Enough of the format for the open climate and energy rasters the pipeline reads 
   it covers the full image's extent, so its pixel size is the full one times width ÷ overview width (GDAL's rule),
   and an overview without GDAL_NODATA takes the full image's;
 * GTRasterTypeGeoKey (1025, in the GeoKeyDirectory, 34735): with RasterPixelIsPoint the tiepoint is the centre of
-  its pixel, so the edges are half a pixel further out (what GDAL does);
+  its pixel, so the edges are half a pixel further out (what GDAL does); `epsg` gives the ProjectedCSTypeGeoKey
+  (3072), or else the GeographicTypeGeoKey (2048);
 * sparse blocks (offset or byte count 0, GDAL's SPARSE_OK): all nodata, or 0 when the file has none (GDAL's rule).
 
 Big-endian files ("MM") are refused, as are other compressions, predictors and sample layouts: ValueError. Nodata
 pixels and NaN come back as None.
 
 `read_window` seeks only the strips or tiles a lon/lat window needs. Used by pipeline/sources/es/global_wind_atlas.py
-and pvgis_irradiacion.py; DECISIONS.md A71.
+and pvgis_irradiacion.py; DECISIONS.md A71. `pixel_reader` reads one pixel at a time, in the raster's own grid (for
+a projected raster, which read_window's lon/lat box does not fit), keeping the last blocks it decoded. Used by
+pipeline/sources/es/miteco_zonificacion.py; DECISIONS.md A236.
 """
 
 from __future__ import annotations
 
 import math
 import struct
+import sys
 import zlib
+from collections import OrderedDict
 from dataclasses import dataclass
 from itertools import accumulate
 from pathlib import Path
 
-from . import zstd
+from . import lzw, zstd
 
 TYPES = {1: ("B", 1), 2: ("s", 1), 3: ("H", 2), 4: ("I", 4), 6: ("b", 1), 7: ("B", 1), 8: ("h", 2), 9: ("i", 4),
          11: ("f", 4), 12: ("d", 8), 16: ("Q", 8), 17: ("q", 8), 18: ("Q", 8), 5: ("II", 8), 10: ("ii", 8)}
-COMPRESSIONS = {1: "none", 8: "deflate", 32946: "deflate", 50000: "zstd"}
+COMPRESSIONS = {1: "none", 5: "lzw", 8: "deflate", 32946: "deflate", 50000: "zstd"}
 # (SampleFormat, BitsPerSample) → struct code
 SAMPLES = {(1, 8): "B", (1, 16): "H", (1, 32): "I", (2, 8): "b", (2, 16): "h", (2, 32): "i", (3, 32): "f",
            (3, 64): "d"}
@@ -184,16 +191,36 @@ def geotransform(images: list[Image], level: int) -> tuple[float, float, float, 
     return west, north, sx * full.width / img.width, sy * full.height / img.height
 
 
-def _decode(img: Image, raw: bytes, rows: int) -> list:
-    """One strip or tile's samples, `rows` rows of block width."""
+def epsg(path: Path) -> int | None:
+    """The EPSG code of the raster's coordinates: its ProjectedCSTypeGeoKey (3072), else its GeographicTypeGeoKey
+    (2048); None without either (or a user-defined 32767)."""
+    with open(path, "rb") as f:
+        tags = _ifds(f)[0]
+    for key in (3072, 2048):
+        code = _geokey(tags, key)
+        if code is not None and code != 32767:
+            return code
+    return None
+
+
+def _inflate(img: Image, raw: bytes, rows: int) -> bytes:
+    """One strip or tile's bytes, decompressed, at least `rows` rows of block width (the predictor still applied)."""
     if img.compression == 8 or img.compression == 32946:
         raw = zlib.decompress(raw)
     elif img.compression == 50000:
         raw = zstd.decompress(raw)
+    elif img.compression == 5:
+        raw = lzw.decompress(raw)
+    if len(raw) < rows * img.block_w * img.size:
+        raise ValueError("TIFF: block shorter than its rows")
+    return raw
+
+
+def _decode(img: Image, raw: bytes, rows: int) -> list:
+    """One strip or tile's samples, `rows` rows of block width."""
+    raw = _inflate(img, raw, rows)
     width, size = img.block_w, img.size
     row_bytes = width * size
-    if len(raw) < rows * row_bytes:
-        raise ValueError("TIFF: block shorter than its rows")
     if img.predictor == 1:
         return list(struct.unpack(f"<{rows * width}{img.code}", raw[:rows * row_bytes]))
     out: list = []
@@ -257,3 +284,69 @@ def read_window(path: Path, level: int, west: float, south: float, east: float, 
                     values[at:at + len(row)] = [None if v != v or v == nodata else v for v in row]
     return {"lon0": lon0 + c0 * sx, "lat0": lat0 - r0 * sy, "dlon": sx, "dlat": sy, "width": width, "height": height,
             "values": values}
+
+
+class PixelReader:
+    """value(col, row) of one image of a TIFF, in its own pixel grid: None outside it, for nodata and for NaN. The
+    last `cache` blocks decoded stay in memory (least recently used out first), as typed arrays where the samples need
+    no predictor, so a walk across the raster decodes each block about once."""
+
+    def __init__(self, path: Path, level: int = 0, cache: int = 2000):
+        images = levels(path)
+        if not 0 <= level < len(images):
+            raise ValueError(f"TIFF: no level {level} (the file has {len(images)})")
+        self.image = images[level]
+        self.transform = geotransform(images, level) if images[0].scale and images[0].tiepoint else None
+        self._f = open(path, "rb")
+        self._blocks: OrderedDict[int, object] = OrderedDict()
+        self._cache = cache
+        self._last = (-1, None)
+        self.decoded = 0  # blocks decoded so far
+
+    def _block(self, k: int, rows: int):
+        img = self.image
+        if not img.offsets[k] or not img.counts[k]:  # sparse
+            fill = img.nodata if img.nodata is not None else 0
+            return [fill] * (rows * img.block_w)
+        self._f.seek(img.offsets[k])
+        raw = self._f.read(img.counts[k])
+        self.decoded += 1
+        if img.predictor == 1 and sys.byteorder == "little":
+            return memoryview(_inflate(img, raw, rows))[:rows * img.block_w * img.size].cast(img.code)
+        return _decode(img, raw, rows)
+
+    def __call__(self, col: int, row: int):
+        img = self.image
+        if not (0 <= col < img.width and 0 <= row < img.height):
+            return None
+        br, bc = row // img.block_h, col // img.block_w
+        k = br * img.across + bc if img.tiled else br
+        last_k, block = self._last
+        if k != last_k:
+            block = self._blocks.get(k)
+            if block is None:
+                rows = img.block_h if img.tiled else min(img.block_h, img.height - br * img.block_h)
+                block = self._blocks[k] = self._block(k, rows)
+                if len(self._blocks) > self._cache:
+                    self._blocks.popitem(last=False)
+            else:
+                self._blocks.move_to_end(k)
+            self._last = (k, block)
+        v = block[(row - br * img.block_h) * img.block_w + col - bc * img.block_w]
+        return None if v != v or v == img.nodata else v
+
+    def close(self) -> None:
+        self._f.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+
+def pixel_reader(path: Path, level: int = 0, cache: int = 2000) -> PixelReader:
+    """A PixelReader of image `level`: call it with (col, row); `.transform` is geotransform's (west, north, pixel
+    width, pixel height) in the raster's own units (degrees, or metres for a projected raster). Close it, or use it in
+    a `with`."""
+    return PixelReader(path, level, cache)

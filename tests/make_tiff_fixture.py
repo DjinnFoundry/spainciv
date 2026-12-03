@@ -3,7 +3,7 @@
     uv run python tests/make_tiff_fixture.py
 
 Written here byte by byte (TIFF 6.0, BigTIFF and the GeoTIFF tags), with the `zstd` command-line tool for the
-Zstandard tiles, so the test needs neither the tool nor GDAL:
+Zstandard tiles and libtiff's `tiffcp` for one LZW file, so the test needs neither the tools nor GDAL:
 
 * `big.tif`: like the Global Wind Atlas file. Little-endian BigTIFF, 40 × 24 float32 pixels of 0.25° from 10° W,
   45° N, in 16 × 16 tiles, Zstandard (50000) with the floating-point predictor (3), NaN where the column and row are
@@ -15,7 +15,15 @@ Zstandard tiles, so the test needs neither the tool nor GDAL:
 * `overview_nodata.tif`: `strips.tif` and a 6 × 5 overview of the top-left pixel of each 2 × 2, with no GDAL_NODATA
   of its own (its row 2 is −9999, from row 4 of the full image).
 * `sparse.tif`: `strips.tif` with its second strip (rows 3 to 5) sparse: offset and byte count 0.
-* `mm.tif` (big-endian) and `lzw.tif` (compression 5): refused.
+* `lzw.tif`: like MITECO's zoning. Classic TIFF, 100 × 70 uint16 pixels of 0.25° from 10° W, 45° N, in 64 × 64
+  tiles, LZW (5) written by `lzw_encode` below, GDAL_NODATA "65535" (`lzw_value`). The first tile's code table grows
+  past 511, 1023 and 2047 entries and fills up (a ClearCode where it reaches 4094); the second tile has a ClearCode
+  after its first 300 codes; row 3 is all zeros, a run that writes KwKwK codes.
+* `lzw_libtiff.tif`: `lzw.tif`'s pixels written uncompressed and then LZW-compressed by libtiff (`tiffcp -c lzw`), so
+  the decoder is held to another encoder than the one here; tiffcp drops the geotags.
+* `utm.tif`: 12 × 10 uint16 pixels of 25 m in UTM zone 30 (ProjectedCSTypeGeoKey 3072 = EPSG 25830), uncompressed,
+  three rows per strip, from easting 400000, northing 4500000 (`utm_value`).
+* `mm.tif` (big-endian) and `packbits.tif` (compression 32773): refused.
 
 Pixel (col, row) of the full images is `value(col, row)`. Only rerun this on purpose.
 """
@@ -34,6 +42,16 @@ SHORT, LONG, DOUBLE, ASCII, LONG8 = 3, 4, 12, 2, 16
 
 def value(col: int, row: int) -> float:
     return col + 100 * row + 0.5
+
+
+def lzw_value(col: int, row: int) -> int:
+    if row == 3:
+        return 0
+    return 65535 if col % 9 == 0 and row % 5 == 0 else (col * 31 + row * 1009 + col * row * 7) % 5000
+
+
+def utm_value(col: int, row: int) -> int:
+    return 65535 if (col, row) == (5, 4) else col % 5 + 10 * row
 
 
 def big_value(col: int, row: int) -> float:
@@ -102,6 +120,49 @@ def predict3(samples: list[float], width: int, code: str, size: int) -> bytes:
     return bytes(out)
 
 
+def lzw_encode(data: bytes, clear_after: int | None = None) -> bytes:
+    """TIFF's LZW (compression 5) as libtiff writes it: a ClearCode first, codes of 9 to 12 bits most significant bit
+    first, the width growing one code early (at 511, 1023 and 2047 entries), a ClearCode when the table reaches 4094
+    entries or after `clear_after` codes, EndOfInformation last."""
+    codes: list[tuple[int, int]] = []  # (code, width)
+    width = 9
+
+    def fresh():
+        return {bytes((i,)): i for i in range(256)}, 258
+    table, next_code = fresh()
+    codes.append((256, width))
+    word, emitted = b"", 0
+
+    def grow():
+        nonlocal width
+        if next_code > (1 << width) - 1 and width < 12:
+            width += 1
+    for b in data:
+        longer = word + bytes((b,))
+        if longer in table:
+            word = longer
+            continue
+        codes.append((table[word], width))
+        emitted += 1
+        table[longer] = next_code
+        next_code += 1
+        grow()
+        if next_code >= 4094 or emitted == clear_after:
+            codes.append((256, width))
+            (table, next_code), width, emitted = fresh(), 9, 0
+        word = bytes((b,))
+    if word:
+        codes.append((table[word], width))
+        next_code += 1  # the entry the decoder adds on reading it
+        grow()
+    codes.append((257, width))
+    acc, bits = 0, 0
+    for code, w in codes:
+        acc, bits = (acc << w) | code, bits + w
+    pad = -bits % 8
+    return (acc << pad).to_bytes((bits + pad) // 8, "big")
+
+
 def zstd(raw: bytes) -> bytes:
     return subprocess.run(["zstd", "-q", "-c", "-3"], input=raw, capture_output=True, check=True).stdout
 
@@ -168,21 +229,59 @@ def edge_case_tifs() -> None:
     write(DIR / "sparse.tif", False, [(full, [blocks[0], None, *blocks[2:]])])
 
 
+def lzw_tif() -> None:
+    w, h, tile = 100, 70, 64
+    raw = []
+    for ty in range(0, h, tile):
+        for tx in range(0, w, tile):
+            samples = [lzw_value(tx + c, ty + r) if tx + c < w and ty + r < h else 0 for r in range(tile) for c in range(tile)]
+            raw.append(struct.pack(f"<{tile * tile}H", *samples))
+    tags = {256: (SHORT, [w]), 257: (SHORT, [h]), 258: (SHORT, [16]), 259: (SHORT, [5]), 262: (SHORT, [1]),
+            277: (SHORT, [1]), 322: (SHORT, [tile]), 323: (SHORT, [tile]), 339: (SHORT, [1]),
+            33550: (DOUBLE, [0.25, 0.25, 0.0]), 33922: (DOUBLE, [0, 0, 0, -10.0, 45.0, 0]), 42113: (ASCII, "65535")}
+    write(DIR / "lzw.tif", False, [(tags, [lzw_encode(b, clear_after=300 if k == 1 else None) for k, b in enumerate(raw)])])
+    plain = DIR / "lzw_plain.tif"
+    write(plain, False, [({**tags, 259: (SHORT, [1])}, raw)])
+    try:
+        subprocess.run(["tiffcp", "-c", "lzw", str(plain), str(DIR / "lzw_libtiff.tif")], check=True)
+    finally:
+        plain.unlink()
+
+
+def utm_tif() -> None:
+    w, h, rows = 12, 10, 3
+    strips = [struct.pack(f"<{w * min(rows, h - y)}H", *(utm_value(c, r) for r in range(y, min(y + rows, h)) for c in range(w)))
+              for y in range(0, h, rows)]
+    tags = {256: (SHORT, [w]), 257: (SHORT, [h]), 258: (SHORT, [16]), 259: (SHORT, [1]), 262: (SHORT, [1]),
+            277: (SHORT, [1]), 278: (SHORT, [rows]), 339: (SHORT, [1]),
+            33550: (DOUBLE, [25.0, 25.0, 0.0]), 33922: (DOUBLE, [0, 0, 0, 400000.0, 4500000.0, 0]),
+            # GeoKeyDirectory 1.1.0, 3 keys: projected model (1024 = 1), PixelIsArea (1025 = 1), EPSG 25830 (3072)
+            34735: (SHORT, [1, 1, 0, 3, 1024, 0, 1, 1, 1025, 0, 1, 1, 3072, 0, 1, 25830]), 42113: (ASCII, "65535")}
+    write(DIR / "utm.tif", False, [(tags, strips)])
+
+
+def refused_tifs() -> None:
+    """mm.tif and packbits.tif, from strips.tif."""
+    raw = bytearray((DIR / "strips.tif").read_bytes())
+    (DIR / "mm.tif").write_bytes(b"MM" + bytes(raw[2:]))
+    # the same file with compression 32773 (PackBits): patch tag 259's inline value
+    ifd = struct.unpack_from("<I", raw, 4)[0]
+    for k in range(struct.unpack_from("<H", raw, ifd)[0]):
+        e = ifd + 2 + 12 * k
+        if struct.unpack_from("<H", raw, e)[0] == 259:
+            struct.pack_into("<H", raw, e + 8, 32773)
+    (DIR / "packbits.tif").write_bytes(bytes(raw))
+
+
 def main() -> None:
     DIR.mkdir(parents=True, exist_ok=True)
     big_tif()
     strips_tif("strips.tif", 1)
     strips_tif("strips_deflate.tif", 8)
     edge_case_tifs()
-    lzw = bytearray((DIR / "strips.tif").read_bytes())
-    (DIR / "mm.tif").write_bytes(b"MM" + bytes(lzw[2:]))
-    # the same file with compression 5 (LZW): patch tag 259's inline value
-    ifd = struct.unpack_from("<I", lzw, 4)[0]
-    for k in range(struct.unpack_from("<H", lzw, ifd)[0]):
-        e = ifd + 2 + 12 * k
-        if struct.unpack_from("<H", lzw, e)[0] == 259:
-            struct.pack_into("<H", lzw, e + 8, 5)
-    (DIR / "lzw.tif").write_bytes(bytes(lzw))
+    lzw_tif()
+    utm_tif()
+    refused_tifs()
     print(f"wrote {DIR}")
 
 
