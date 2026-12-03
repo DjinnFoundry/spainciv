@@ -55,7 +55,8 @@ HEX = "hex"
 LEVELS = (HEX, *spain_lens_units.LEVELS)
 # lens id → (the ends it gives, the level it is ranked at). "both" only where neither end is a judgement. Lenses left
 # out on purpose (tests/test_expediciones.py lists them): crime, origin, faith, parties, the worst end of public debt,
-# lenses an extension rewrites at runtime, and centenarians, a rate drawn towards Spain's with no figure of a unit.
+# lenses an extension rewrites at runtime, centenarians, a rate drawn towards Spain's with no figure of a unit, and the
+# hunting lenses (caza_*), whose sheet leaves provinces blank in most scopes, so no end can be called the highest.
 LENS_CARDS: dict[str, tuple[tuple[str, ...], str]] = {
     "density": (("max",), HEX), "income": (("max",), "municipality"), "poverty": (("min",), "municipality"),
     "age": (("min",), "municipality"), "bachelors": (("max",), "municipality"),
@@ -68,8 +69,6 @@ LENS_CARDS: dict[str, tuple[tuple[str, ...], str]] = {
     "municipal_taxes": (("max",), "municipality"), "wind_speed": (("max",), HEX), "solar_ghi": (("max",), HEX),
     "irrigable": (("max",), "comarca"), "livestock": (("max",), "comarca"), "wage_share": (("max",), "municipality"),
     "suelo_urbano": (("max",), HEX), "suelo_urbanizable": (("max",), HEX),
-    # «Cazador y presa»: where most was hunted per 100 km², never where least (a blank is no data, not few)
-    "caza_conejo": (("max",), "province"), "caza_corzo": (("max",), "province"), "caza_jabali": (("max",), "province"),
 }
 YEAR = re.compile(r"\b\d{4}\b")
 

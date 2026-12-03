@@ -17,10 +17,11 @@ INTERIM = ROOT / "data" / "interim" / "es"
 
 # Lenses that never give a card (E310 (1)): stigma (crime), a group by origin or faith, party politics, the
 # worst-reading end of public debt, lenses an extension rewrites at runtime (elections, the month of the labour
-# lenses), the surnames, the fauna (every hex ties) and centenarians (a rate drawn towards Spain's: no unit figure).
+# lenses), the surnames, the fauna (every hex ties), centenarians (a rate drawn towards Spain's: no unit figure) and
+# the hunting lenses (blank provinces in most scopes, E447).
 NEVER = ("crime", "crime_type", "foreign_born", "religious_weddings", "participacion", "fragmentacion", "elecciones",
          "affiliates", "registered_unemployment", "municipal_debt", "oldest_old", "centenarians", "lynx", "bear",
-         "wolf", "imperial_eagle", "bearded_vulture")
+         "wolf", "imperial_eagle", "bearded_vulture", "caza_conejo", "caza_corzo", "caza_jabali")
 
 
 def geoid(k: int, owner: list[int]) -> str:
