@@ -32,6 +32,15 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   abierta da la capacidad de cada silo. El consejero de la tierra tiene una sección con las décadas y las provincias;
   la cuarta pista del juego diario puede decir «Aquí guardaba trigo el Estado: Silo tipo T (1950)»; y el mod de Unciv
   tiene un edificio nuevo, el Silo del trigo (A176, A177, E465-E468, F171).
+- **Agua de baño.** Una lente de Riesgos pone en el mapa los 2.296 puntos donde Sanidad vigila el baño, 2.023 en el
+  mar y 273 en ríos, embalses y lagos, cada uno con la nota oficial de 2025 (excelente, buena, suficiente,
+  insuficiente o sin clasificar), que el Ministerio calcula con las muestras de 2022 a 2025. Un hexágono toma la peor
+  nota de sus puntos; uno sin puntos nombra el más cercano. El tooltip de cada punto da su municipio, si bajó o subió
+  desde 2024 y sus muestras de 2025. El panel filtra mar o interior, cuenta los puntos de cada nota frente a 2024 con
+  las cifras exactas del informe plegadas, lista los insuficientes, nombra los 13 que no se pueden poner en el mapa y
+  enseña la regla del RD 1341/2007. «¿A cuánto la playa?» dice además dónde está el agua de mar excelente más cercana,
+  y Novedades cuenta los puntos insuficientes frente a la temporada anterior. La nota se lee de las tablas del
+  informe nacional, porque las muestras de 2022 y 2023 no están publicadas (A172, A173, E457-E460, F169).
 - **«Tres ciudades».** Una tercera pestaña del juego: funda tres ciudades sobre el mapa real y hazlas crecer en diez
   turnos, los años del Padrón de 2016 a 2025. Cada turno cada ciudad gana un hexágono (el que elijas, con sus puntos
   escritos en el mapa, o el de más patrimonio) y suma su Comida, Producción, Ciencia y Cultura (censo de 2024 e I+D

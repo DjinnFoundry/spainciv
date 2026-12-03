@@ -1256,3 +1256,16 @@ body.ecl-open #minimap-wrap, body.ecl-open .minimap-toggle { display: none; }
 .ecl-key { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0; font-size: 12px; }
 .ecl-key i { display: inline-block; width: 12px; height: 12px; margin-right: 4px; vertical-align: -2px; border: 1px solid rgba(201,164,92,.5); }
 .ecl-safety { margin: 10px 0 0; font-size: 12px; }
+/* the bathing-water panel (web/js/ext/aguas): the counts, the report's figures and the rule in folds */
+.ab-counts p { margin: 3px 0; }
+.ab-fold { margin: 6px 0; font-size: 12px; }
+.ab-fold summary { cursor: pointer; margin: 4px 0; color: var(--gold-bright); }
+.ab-fold .cl-table { margin: 4px 0; }
+.ab-off { padding-left: 16px; font-size: 12px; }
+.ab-poor .wk-row { border-left: 3px solid transparent; }
+.ab-poor .wk-row[aria-current="true"] { border-left-color: var(--gold); background: rgba(90,74,36,.3); }
+.ab-poor .wk-row[aria-current="true"] .wk-name { color: var(--gold-bright); } /* the point shown above the list */
+.ab-fold p { overflow-wrap: anywhere; }
+.ab-fold .cl-table th[scope="row"] { text-transform: none; } /* «Sin clasificar», as the legend writes it */
+.ab-links { padding-left: 16px; margin: 4px 0; }
+.ab-links a { color: var(--gold-bright); }

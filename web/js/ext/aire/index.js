@@ -4,10 +4,10 @@
 //     highest of theirs (2025 annual mean of NO2 or PM2.5, or the days of 2025 with ozone over 120 µg/m³); every other
 //     hex stays without a value, as nothing is measured there. A hex's tooltip lists its stations, or names the
 //     nearest one within aire.json's nearest_km in the same frame (the Canaries are in an inset)
-//   static layer "air_stations" (z 69, only with these lenses): every station at its own position in the lens's
-//     colour, its shape its type (circle background, square traffic, triangle industrial), with its own tooltip,
-//     which a tap on a touch screen shows too; above the site icons and, from the region view in, over the city banners
-//     (over_banners), where the overlay "air_stations_over" draws again the marks a banner covers
+//   static layer "air_stations" (z 69, only with these lenses; ext/marks.js): every station at its own position in the
+//     lens's colour, its shape its type (circle background, square traffic, triangle industrial), with its own
+//     tooltip, which a tap on a touch screen shows too; above the site icons and, from the region view in, over the
+//     city banners (over_banners), where the overlay "air_stations_over" draws again the marks a banner covers
 //   mode "aire" (app/lensPanel.js, over the three lenses): the pollutant tabs, the station-type chips, the colour key
 //     on phones, the counts against the WHO and EU values, the change since the baseline year, the ten highest
 //     stations (a click flies to one and shows its figures under the list) and the rules
@@ -17,11 +17,9 @@
 import { country } from "../../app/country.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
-import { css, parseHex, rampColor } from "../../color.js";
 import { esc, fixed, int, plain, trimmed } from "../../format.js";
 import { formatLensValue } from "../../ui/lenses.js";
-import { tapShows } from "../../ui/tooltip.js";
-import { lensScale } from "../../world.js";
+import { pointMarks, rampFill } from "../marks.js";
 import * as S from "./stations.js";
 
 const FILE = "aire";
@@ -103,69 +101,17 @@ export function install(app) {
   }
 
   // --- the station marks -----------------------------------------------------------------------------------------
-  // In the cached static map: they change only with the lens, the type and the picked station (sig).
+  // In the cached static map (ext/marks.js): they change only with the lens, the type and the picked station (sig).
   const lensOn = () => pollutantOf(app.state.lens) != null;
-  function shape(ctx, kind, x, y, r) {
-    ctx.beginPath();
-    if (kind === "trafico") ctx.rect(x - r * 0.88, y - r * 0.88, r * 1.76, r * 1.76);
-    else if (kind === "industrial") {
-      ctx.moveTo(x, y - r * 1.1);
-      ctx.lineTo(x + r * 1.05, y + r * 0.75);
-      ctx.lineTo(x - r * 1.05, y + r * 0.75);
-      ctx.closePath();
-    } else ctx.arc(x, y, r, 0, 2 * Math.PI);
-  }
-  // The marks of `list` (lowest first, so the highest of a crowded city stays on top) at s css px per km.
-  function marks(ctx, list, s) {
-    const r = MARK_PX / 2 / s, lens = lenses.get(pollutant), scale = lensScale(lens), stops = lens.ramp.map(parseHex);
-    for (const st of list) {
-      shape(ctx, st.kind, st.x, st.y, r);
-      ctx.fillStyle = css(rampColor(stops, scale(S.valueOf(st, pollutant))));
-      ctx.fill();
-      ctx.lineWidth = 1.4 / s;
-      ctx.strokeStyle = "rgba(10,12,14,.85)";
-      ctx.stroke();
-      if (st === picked) {
-        shape(ctx, st.kind, st.x, st.y, r + 3 / s);
-        ctx.lineWidth = 1.6 / s;
-        ctx.strokeStyle = "#ecd08e";
-        ctx.stroke();
-      }
-    }
-  }
-  const overBanners = () => w.grid.R * (app.cam?.scale ?? 0) >= OVER_BANNERS_RPX;
-  app.registerStaticLayer({
+  const fill = rampFill();
+  const SHAPE = { trafico: "square", industrial: "triangle" }; // the rest, background stations, circles
+  pointMarks(app, {
     id: LAYER, z: 69, // above the site icons (65-68), as the train stations (A34)
-    get over_banners() { return overBanners(); },
-    visible: () => !!doc && lensOn(),
-    sig: () => `${pollutant}:${filter}:${picked?.eoi ?? ""}`,
-    draw(ctx, vp, _w, o) {
-      const R = w.grid.R, pad = MARK_PX / vp.s;
-      const { r0, r1, c0, c1 } = o.range;
-      const x0 = (c0 - 1) * Math.sqrt(3) * R - pad, x1 = (c1 + 2) * Math.sqrt(3) * R + pad;
-      const y0 = (r0 - 1) * 1.5 * R - pad, y1 = (r1 + 1) * 1.5 * R + pad;
-      marks(ctx, visible.filter((st) => st.x >= x0 && st.x <= x1 && st.y >= y0 && st.y <= y1), vp.s);
-    },
-    hit(x, y, Rpx) {
-      const r = (MARK_PX / 2 + 2) * (w.grid.R / Rpx);
-      let best = null, bd = r;
-      for (const st of visible) {
-        const d = Math.hypot(st.x - x, st.y - y);
-        if (d <= bd) [best, bd] = [st, d];
-      }
-      return best;
-    },
-    tooltip: (st) => stationTip(st),
-    click: tapShows((st) => stationTip(st)),
-  });
-  // The city banners are drawn every frame over the cached map: the marks under one are drawn again over it, so the
-  // station the hover gives there (over_banners) is the one on screen. A handful of marks, only in the big cities.
-  app.registerOverlay?.({
-    id: `${LAYER}_over`, z: OVER_BANNERS_Z, space: "world",
-    draw(ctx, cam) {
-      if (!doc || !lensOn() || !overBanners()) return;
-      marks(ctx, visible.filter((st) => app.hitCity(...cam.toScreen(st.x, st.y))), cam.scale);
-    },
+    list: () => visible, visible: () => !!doc && lensOn(), sig: () => `${pollutant}:${filter}:${picked?.eoi ?? ""}`,
+    shape: (st) => SHAPE[st.kind] ?? "circle",
+    fill: (st) => fill(lenses.get(pollutant), S.valueOf(st, pollutant)),
+    picked: () => picked, tooltip: (st) => stationTip(st), markPx: MARK_PX, strokePx: 1.4,
+    overBannersRpx: OVER_BANNERS_RPX, overBannersZ: OVER_BANNERS_Z,
   });
 
   function stationTip(st) {

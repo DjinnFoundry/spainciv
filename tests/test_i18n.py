@@ -517,6 +517,10 @@ class EnglishDataTest(unittest.TestCase):
         ("mudarte.json", ".criteria[].detail[]"),  # an area's station and fiestas, as transit.json and fiestas.json name them
         # industrial complexes and their municipalities as PRTR-España registers them ("TARRAGONA POWER")
         *(("chimeneas.json", f".{k}[].{f}") for k in ("facilities", "unplaced") for f in ("name", "municipality")),
+        # bathing-water points as the Ministry of Health's report names them ("Playa de Levante-Islas Menores PM1"), and
+        # their municipalities (SIANE's name, or the report's when the point is off the map)
+        ("aguas.json", ".points.name[]"), ("aguas.json", ".places[]"), ("aguas.json", ".unplaced[].name"),
+        ("aguas.json", ".unplaced[].municipality"),
         # pipelines and their operators as OpenStreetMap's mappers name them ("Gasoducto Villar de Arnedo-Haro")
         ("tuberias.json", ".lines[].name"), ("tuberias.json", ".lines[].operator"),
         # railway lines, sections and stations as the Universitat de Lleida's GIS writes them ("Jativa-Grao de Valencia")

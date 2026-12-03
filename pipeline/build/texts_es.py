@@ -213,7 +213,7 @@ _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("pliegos de condicion
                      ("(rectificado; actualizado ", "(rectified; updated "), ("(rectificado)", "(rectified)"),
                      ("periodo medio de pago de las entidades locales", "average payment period of the local entities"),
                      ("datos del ", "data of "), ("(servicio ", "(service "),
-                     ("descargado el ", "downloaded on ")]
+                     ("descargado el ", "downloaded on "), ("temporada ", "season ")]
 
 
 def vintage(text: str | None) -> Text | str | None:
@@ -1468,6 +1468,20 @@ SOURCES = {
         "edición rectificada del 24-09-2026. Informes anteriores: " + SISLE_EARLIER,
         "used_for": ["Lentes de espera quirúrgica y de espera para el especialista",
                      "Novedades: la lista de espera quirúrgica"],
+    },
+    "sanidad_aguas_bano": {
+        "title": "Calidad de las aguas de baño en España (Náyade): muestras de las temporadas 2024 y 2025 e Informe "
+        "Nacional 2025 con la clasificación de cada punto de muestreo",
+        "publisher": "Ministerio de Sanidad, Subdirección General de Sanidad Ambiental y Salud Laboral (Náyade)",
+        "license": _SANIDAD + "; el informe puede reproducirse sin permiso adicional, siempre que se mencione la fuente",
+        "description": "Cada punto de muestreo de aguas de baño de España, en el mar y en aguas continentales, con la "
+        "clasificación que le dio el Ministerio para 2025 según el RD 1341/2007 (Directiva 2006/7/CE) con las muestras "
+        "de las temporadas 2022 a 2025: excelente, buena, suficiente, insuficiente o sin clasificar. La clasificación y "
+        "los totales nacionales se leen de las tablas del informe; la posición, el número de muestras de 2025 y sus "
+        "fechas salen de los libros de muestras de 2025 y 2024, los únicos publicados. La clasificación de 2024 sale "
+        "del informe de 2024, unido por el nombre del punto.",
+        "used_for": ["Lente de agua de baño", "¿A cuánto la playa?: el agua excelente más cercana",
+                     "Novedades: aguas de baño"],
     },
     "osm_hospitales": {
         "title": "Hospitales de España (OpenStreetMap, amenity=hospital)",

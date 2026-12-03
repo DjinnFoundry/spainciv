@@ -182,10 +182,11 @@ def beaches_lens(placed: list[dict], municipalities: list[dict], world: dict, gr
             "Las {n} playas con Bandera Azul en 2026-27, con su nombre y municipio al pasar el ratón. ADEAC da el "
             "municipio de cada playa, no su posición: {matched} están en su sitio porque Wikidata u OpenStreetMap "
             "tienen una playa con ese nombre en ese municipio; las otras {rest} se reparten por la costa de su "
-            "municipio.",
+            "municipio. La nota oficial del agua de cada punto de baño está en la lente «Agua de baño».",
             "The {n} Blue Flag beaches of 2026-27, with name and municipality on hover. ADEAC gives each beach's "
             "municipality, not its position: {matched} are in place because Wikidata or OpenStreetMap has a beach of "
-            "that name in that municipality; the other {rest} are shared among their municipality's coastal hexes."
+            "that name in that municipality; the other {rest} are shared among their municipality's coastal hexes. The "
+            "official water class of every bathing point is in the «Bathing water» lens."
         ).format(n=n, matched=matched, rest=n - matched),
         **named_counts([f"{b['beach']} ({b['municipality']})" for b in placed], cells_of, owner),
     }

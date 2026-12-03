@@ -5,6 +5,7 @@ export default {
   "playa.tip.coast": "En la costa: {place}",
   "playa.tip.near": "El mar más cerca: costa de {place}",
   "playa.tip.drive": "{time} en coche ({km} km) desde {from} hasta la costa de {place}",
+  "playa.tip.excellent": "Agua excelente más cerca: {name}, {place}, a {km} km",
   "playa.loading": "Cargando las distancias al mar…",
   "playa.loadError": "No se pudieron cargar las distancias al mar.",
 };
