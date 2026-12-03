@@ -51,9 +51,10 @@ class Source:
 
     def download(
         self, url: str, rel_path: str, *, force: bool = False, headers: dict | None = None, expect_binary: bool = False,
-        cafile: Path | None = None,
+        cafile: Path | None = None, form: dict[str, str] | None = None,
     ) -> Path:
-        return fetch.download(self.id, url, rel_path, force=force, headers=headers, expect_binary=expect_binary, cafile=cafile)
+        return fetch.download(self.id, url, rel_path, force=force, headers=headers, expect_binary=expect_binary, cafile=cafile,
+                              form=form)
 
     def download_prefix(self, url: str, rel_path: str, prefix: str, *, header_start: str = "", force: bool = False) -> Path:
         """Header + the block of lines starting with `prefix` only (see fetch.download_prefix)."""

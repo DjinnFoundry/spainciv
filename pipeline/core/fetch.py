@@ -12,7 +12,8 @@ download_prefix() is the same for big sorted text files of which only one block
 of lines is needed; download_many() fetches many files of one server over a single
 kept-alive connection (for a server slow to connect to); discard() forgets a cached
 file that turned out to be bad; adopt() records a file put there by hand (checked
-against a pinned SHA-256), for a publisher whose server only answers a real browser.
+against a pinned SHA-256), for a publisher whose server only answers a real browser. download(form=…) sends a
+multipart/form-data POST instead of a GET, for a search form that answers only that (the IGN's earthquake catalogue).
 
 OFFLINE (set by `python -m pipeline ... --offline`) means "use only what is
 cached": download() of a missing file and url_exists() raise OfflineError.
@@ -53,8 +54,18 @@ class UnexpectedContentError(RuntimeError):
     """The server answered 200 but with an HTML page instead of the expected file."""
 
 
-def _request(url: str, method: str = "GET", headers: dict | None = None) -> urllib.request.Request:
-    return urllib.request.Request(url, method=method, headers={"User-Agent": USER_AGENT, **(headers or {})})
+def _request(url: str, method: str = "GET", headers: dict | None = None, data: bytes | None = None) -> urllib.request.Request:
+    return urllib.request.Request(url, data=data, method=method, headers={"User-Agent": USER_AGENT, **(headers or {})})
+
+
+BOUNDARY = "----civpipelineformboundary"
+
+
+def multipart(form: dict[str, str]) -> tuple[bytes, str]:
+    """A multipart/form-data body of the text fields in `form`, and its Content-Type (a form that ignores urlencoded
+    posts: the IGN's earthquake catalogue)."""
+    parts = [f'--{BOUNDARY}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n' for k, v in form.items()]
+    return ("".join(parts) + f"--{BOUNDARY}--\r\n").encode(), f"multipart/form-data; boundary={BOUNDARY}"
 
 
 def _retryable(exc: BaseException) -> bool:
@@ -120,7 +131,7 @@ def _context(cafile: Path | None) -> ssl.SSLContext | None:
 
 
 def _fetch_to(url: str, tmp: Path, timeout: int, headers: dict | None, expect_binary: bool, cafile: Path | None = None,
-              meta: dict | None = None) -> tuple[str, int]:
+              meta: dict | None = None, form: dict[str, str] | None = None) -> tuple[str, int]:
     """One download attempt into `tmp`. Returns (sha256 hex, size). `meta` gets the response's Last-Modified
     (`last_modified`, as the server writes it) when the server sends one, and the URL a redirect ended at
     (`final_url`) when it is not `url`.
@@ -130,7 +141,12 @@ def _fetch_to(url: str, tmp: Path, timeout: int, headers: dict | None, expect_bi
     """
     digest = hashlib.sha256()
     size = 0
-    with urllib.request.urlopen(_request(url, headers=headers), timeout=timeout, context=_context(cafile)) as resp:
+    if form is None:
+        req = _request(url, headers=headers)
+    else:
+        body, ctype = multipart(form)
+        req = _request(url, "POST", {"Content-Type": ctype, **(headers or {})}, body)
+    with urllib.request.urlopen(req, timeout=timeout, context=_context(cafile)) as resp:
         ctype = (resp.headers.get("Content-Type") or "").lower()
         length = resp.headers.get("Content-Length")
         identity = not resp.headers.get("Content-Encoding")
@@ -244,16 +260,18 @@ def download(
     headers: dict | None = None,
     expect_binary: bool = False,
     cafile: Path | None = None,
+    form: dict[str, str] | None = None,
 ) -> Path:
     """Download `url` to data/raw/<source_id>/<rel_path> unless already cached.
 
     `headers` are extra request headers. With `expect_binary=True` a text/html
     response is an error (some publishers answer missing files with a 200 page).
     `cafile` is an extra root certificate to trust for this download.
+    `form` sends its fields as a multipart/form-data POST instead of a GET; the manifest entry records them.
     """
-    extra: dict = {}
+    extra: dict = {"form": dict(form)} if form is not None else {}
     return _download_with(
-        source_id, url, rel_path, lambda tmp: _fetch_to(url, tmp, timeout, headers, expect_binary, cafile, extra),
+        source_id, url, rel_path, lambda tmp: _fetch_to(url, tmp, timeout, headers, expect_binary, cafile, extra, form),
         force=force, extra=extra,
     )
 
