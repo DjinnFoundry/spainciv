@@ -36,6 +36,7 @@ from ..core.store import load_interim, load_web, write_web
 from ..countries import active
 from ..sources.es.provinces import COMMUNITIES, COMMUNITY_NAMES
 from .game_copy import MILLION_WORDS, rounded, share_words
+from .spain_aguas import NAMES as AGUAS_NAMES
 from .spain_daily import burnt_cells
 from .spain_fiesta import municipality_cells
 from .texts_es import EN_MONTHS, MONTHS, date_text, month_year
@@ -43,16 +44,18 @@ from .texts_es import EN_MONTHS, MONTHS, date_text, month_year
 FILE = "novedades"
 REQUIRES = ["_world", "siane", "ine_padron", "ine_viviendas_turisticas", "mivau_valor_tasado", "effis_incendios",
             "ine_pib", "cobertura_banda_ancha", "puertos_estado", "sisle_listas_espera", "world.json", "states.json",
-            "nation.json", "embalses.json", "infrastructure.json", "lenses.json"]
+            "nation.json", "embalses.json", "infrastructure.json", "lenses.json", "aguas.json"]
 PRODUCES = [f"{FILE}.json"]
 COUNTRIES = ("es",)
 
 KINDS = ["embalses", "viviendas_turisticas", "valor_tasado", "padron", "incendios", "banda_ancha", "aeropuertos",
-         "puertos", "pib", "listas_espera"]
+         "puertos", "pib", "listas_espera", "aguas_bano"]
 SOURCE = {"embalses": "boletin_hidrologico", "viviendas_turisticas": "ine_viviendas_turisticas",
           "valor_tasado": "mivau_valor_tasado", "padron": "ine_padron", "incendios": "effis_incendios",
           "banda_ancha": "cobertura_banda_ancha", "aeropuertos": "aena_airports", "puertos": "puertos_estado",
-          "pib": "ine_pib", "listas_espera": "sisle_listas_espera"}
+          "pib": "ine_pib", "listas_espera": "sisle_listas_espera", "aguas_bano": "sanidad_aguas_bano"}
+# Lenses an extension adds in the browser (not in lenses.json), with the data file that makes the extension install.
+EXTENSION_LENSES = {"aguas_bano": "aguas.json"}
 TOP = 3  # names in a "most" line
 MIN_LIST = 5000  # a community moves the waiting-list item only with at least this many surgical patients (E295)
 MINUS = "−"
@@ -588,6 +591,33 @@ def listas_espera(src: dict, index: dict[str, int]) -> dict | None:
         lines, {"now": now, "before": before, "unit": "days"}, cut[:7], lens="surgery_wait")
 
 
+def aguas_bano(doc: dict | None) -> dict | None:
+    """The bathing-water points classed «insuficiente» in the latest season against the season before, both from the
+    evolution table of the same report (Tabla 40, so one download, F76); the other classes in the lines, and the poor
+    points on the map."""
+    if not doc:
+        return None
+    evo, season = doc["totals"]["evolution"], doc["season"]
+    if season - 1 not in evo["years"]:
+        return None
+    now_k, before_k = evo["years"].index(season), evo["years"].index(season - 1)
+    count = lambda c, k: evo[c][k]  # noqa: E731
+    poor, poor_before = count("insuficiente", now_k), count("insuficiente", before_k)
+    lines = [line(tr("{name}: {n} puntos; en {y}, {b}", "{name}: {n} points; in {y}, {b}").format(
+        name=AGUAS_NAMES[c], n=Num(count(c, now_k)), y=season - 1, b=Num(count(c, before_k))))
+        for c in AGUAS_NAMES]
+    pts = doc["points"]
+    cells = sorted({pts["cell"][k] for k, v in enumerate(pts["class"]) if v == 3})
+    title = tr("Agua de baño insuficiente en {n} puntos, {c}", "Poor bathing water at {n} points, {c}").format(
+        n=poor, c=change(poor - poor_before, 0, tr("{d} más que en {y}", "{d} more than in {y}"),
+                         tr("{d} menos que en {y}", "{d} fewer than in {y}"), tr("igual que en {y}", "the same as in {y}"),
+                         y=season - 1))
+    return item("aguas_bano", f"{season}-12-31", f"{season - 1}-12-31",
+                tr("Temporada {a} frente a {b}", "{a} season against {b}").format(a=season, b=season - 1),
+                title, lines, {"now": poor, "before": poor_before, "unit": "points"}, str(season),
+                cells=cells, lens="aguas_bano")
+
+
 # --- the feed ---------------------------------------------------------------------------------------------------
 
 def feed(items: list[dict | None]) -> list[dict]:
@@ -615,6 +645,7 @@ def build() -> None:
         "puertos": puertos(load_interim("puertos_estado"), infra),
         "pib": pib(load_interim("ine_pib"), index, names),
         "listas_espera": listas_espera(load_interim("sisle_listas_espera"), index),
+        "aguas_bano": aguas_bano(load_web("aguas.json", optional=True)),
     }
     skipped = [k for k, v in items.items() if v is None]
     out = feed(list(items.values()))
@@ -671,7 +702,8 @@ def check(web_dir) -> list[tuple[str, str]]:
                 bad.append(f"{what}: {len(off)} cells off the land of world.json ({off[:3]})")
             if any(not (isinstance(s, int) and 0 <= s < n_states) for s in place.get("states", [])):
                 bad.append(f"{what}: a states index outside world.json states")
-        if it.get("lens") and it["lens"] not in lenses:
+        ext = EXTENSION_LENSES.get(it.get("lens"))
+        if it.get("lens") and it["lens"] not in lenses and not (ext and (web_dir / ext).exists()):
             bad.append(f"{what}: lens {it['lens']!r} not in lenses.json")
         if (o := it.get("open")) and not (web_dir / f"{o.get('lens')}.json").exists():
             bad.append(f"{what}: opens {o.get('lens')!r} with no {o.get('lens')}.json")

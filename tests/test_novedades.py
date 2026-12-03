@@ -332,6 +332,30 @@ class KindsTest(unittest.TestCase):
         self.assertEqual(calm["period"]["es"], "2024 frente a 2023")
         self.assertEqual(calm["lines"][2]["text"]["es"], "Incendio de agosto, sin provincia: 80 ha")
 
+    def test_bathing_water_counts_the_poor_points_against_the_season_before(self):
+        from pipeline.build.game_copy import headline_problems
+        from pipeline.build.spain_novedades import aguas_bano
+
+        evo = {"years": [2023, 2024, 2025], "excelente": [1900, 2010, 1989], "buena": [200, 174, 205],
+               "suficiente": [40, 42, 39], "insuficiente": [30, 38, 48], "sin_clasificar": [20, 31, 15]}
+        doc = {"season": 2025, "totals": {"evolution": evo},
+               "points": {"cell": [7, 9, 9, 12], "class": [3, 0, 3, 2]}}
+        it = aguas_bano(doc)
+        self.assertEqual((it["id"], it["kind"], it["source"], it["lens"]),
+                         ("aguas_bano-2025", "aguas_bano", "sanidad_aguas_bano", "aguas_bano"))
+        self.assertEqual(it["title"]["es"], "Agua de baño insuficiente en 48 puntos, 10 más que en 2024")
+        self.assertEqual(it["title"]["en"], "Poor bathing water at 48 points, 10 more than in 2024")
+        for lang in ("es", "en"):
+            self.assertEqual(headline_problems(it["title"][lang], lang), [], it["title"][lang])
+        self.assertEqual(it["cells"], [7, 9])  # the hexes of the poor points, once each
+        self.assertEqual(it["values"], {"now": 48, "before": 38, "unit": "points"})
+        self.assertEqual(it["lines"][3]["text"]["es"], "Insuficiente: 48 puntos; en 2024, 38")
+        self.assertEqual(it["lines"][0]["text"]["en"], "Excellent: 1,989 points; in 2024, 2,010")
+        fewer = aguas_bano({**doc, "totals": {"evolution": {**evo, "insuficiente": [30, 50, 48]}}})
+        self.assertTrue(fewer["title"]["es"].endswith("2 menos que en 2024"), fewer["title"]["es"])
+        self.assertIsNone(aguas_bano(None))  # no aguas.json: no item
+        self.assertIsNone(aguas_bano({**doc, "totals": {"evolution": {**evo, "years": [2025]}}}))
+
 
 class PriceMoversTest(unittest.TestCase):
     """A 'rose most' line lists only provinces that rose at the decimal shown (a downturn year must not print falls
