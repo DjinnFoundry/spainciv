@@ -3,9 +3,11 @@
 //
 //   lens "cortes" in the energy group, after the installed renewables (or at the end of its group): each land hex
 //     takes its province's TIEPI × 60 in the chosen zone and period (by default the mean of the series' last five
-//     years), on a fixed scale up to 540 minutes (9 h, rural dispersa's legal reference); its tooltip adds the
+//     years), on a scale that ends at the zone's legal reference (540 minutes for rural dispersa) or, for all zones,
+//     at a stated convention (cortes.json zones' scale_max_min, E584); its tooltip adds the
 //     province's minutes in each zone and the share of each cause (the core gives the province and the figure)
-//   mode "cortes" (app/lensPanel.js): the zone chips and the period picker, the colour key on phones, Spain's sentence
+//   mode "cortes" (app/lensPanel.js): the zone chips and the period picker, the colour key on phones and what its top
+//     is, Spain's sentence
 //     (one rounded figure), Spain's rural dispersa against urban, for a zone its legal reference with the caveat that
 //     the figure pools every distributor and how many provinces pass it, the five highest and lowest provinces (a click
 //     flies to one) and a fold with the exact figures, the definitions and the sources. No play: the years are a
@@ -29,7 +31,7 @@ const KEY = "cortes";
 const AFTER = "renewables_mw";
 const SOURCE = "miteco_calidad_zonal";
 const FLY_SCALE = 1.2; // css px per km at most when a province flies into view
-const SCALE_MIN = 540; // the lens's top (cortes.json scale_max_min; until the file loads)
+const SCALE_MIN = 270; // the lens's top until the file loads (cortes.json's scale_max_min of all zones)
 // Sequential, from a muted slate to a bright amber: more minutes without power is brighter (E584).
 export const RAMP = ["#4f4a5e", "#6b5a5a", "#8a6a50", "#a97b44", "#c88d36", "#e3a028", "#ffb81a"];
 
@@ -69,7 +71,7 @@ export function install(app) {
 
   function paint() {
     Object.assign(lens, {
-      values: M.hexValues(doc, cells, zone, period), null_label: t("cortes.noRow"),
+      values: M.hexValues(doc, cells, zone, period), null_label: t("cortes.noRow"), domain: [0, M.scaleOf(doc, zone) ?? SCALE_MIN],
       heading: t("cortes.heading", { name: lens.name, zone: zoneName(zone), period: periodLabel(period) }),
     });
     if (ours()) app.refreshLens();
@@ -105,11 +107,16 @@ export function install(app) {
   async function load(my) {
     const data = doc || await app.loadData(FILE).catch(() => null);
     if (my !== token) return;
-    if (!data?.years?.length || !data.data) return message(panel.dock, "cortes.loadError");
+    if (!data?.years?.length || !data.data) {
+      // The lens says so too: its grey hexes, tooltip and legend would otherwise keep saying it is loading.
+      Object.assign(lens, { description: t("cortes.loadError"), null_label: t("cortes.loadError") });
+      if (ours()) app.refreshLens();
+      return message(panel.dock, "cortes.loadError");
+    }
     if (!doc) {
       doc = data;
       cells = M.cellIndex(n, provinceOf);
-      Object.assign(lens, { description: doc.description, note: doc.note, domain: [0, doc.scale_max_min ?? SCALE_MIN] });
+      Object.assign(lens, { description: doc.description, note: doc.note });
     }
     [zone, period] = parse(wanted);
     wanted = null;
@@ -170,6 +177,7 @@ export function install(app) {
       </div>
       <p class="muted wk-note">${esc(doc.note)}</p>
       ${panelKey()}
+      <p class="muted wk-note" data-scale></p>
       <p class="wk-big" data-spain></p>
       <p data-ratio></p>
       <p class="muted" data-legal></p>
@@ -186,7 +194,7 @@ export function install(app) {
       </details>
       <p class="muted wk-note">${esc(t("cortes.source", { vintage: doc.vintage }))}</p>`;
     const q = (s) => dock.querySelector(s);
-    el = { title: q(".lens-panel-head h2"), zones: q("[data-zones]"), pick: q("[data-pick]"), spain: q("[data-spain]"),
+    el = { title: q(".lens-panel-head h2"), zones: q("[data-zones]"), pick: q("[data-pick]"), spain: q("[data-spain]"), scale: q("[data-scale]"),
       ratio: q("[data-ratio]"), legal: q("[data-legal]"), top: q("[data-top]"), bottom: q("[data-bottom]"), exact: q("[data-exact]") };
     el.zones.onclick = (e) => {
       const b = e.target.closest("[data-zone]");
@@ -214,9 +222,11 @@ export function install(app) {
     const spain = M.rowOf(doc, "ES", zone, period);
     el.spain.textContent = spain ? t(zone === M.ALL ? "cortes.spain" : "cortes.spainZone", {
       n: approx(M.minutes(spain[0]), l), zone: zoneName(zone).toLowerCase(), when: periodIn(period) }) : "";
+    const limit = M.limitOf(doc, zone), over = M.overLimit(doc, zone, period), when = periodIn(period);
+    el.scale.textContent = limit == null ? t("cortes.scaleAll", { n: int(M.scaleOf(doc, zone)) })
+      : t("cortes.scaleZone", { n: int(M.scaleOf(doc, zone)), h: fixed(limit, limit % 1 ? 1 : 0) });
     const r = M.ratio(doc, period);
     el.ratio.textContent = r ? t("cortes.ratio", { n: approx(r, l), when: periodIn(period) }) : "";
-    const limit = M.limitOf(doc, zone), over = M.overLimit(doc, zone, period), when = periodIn(period);
     el.legal.hidden = limit == null;
     el.legal.textContent = limit == null ? "" : [t("cortes.limit", { h: fixed(limit, limit % 1 ? 1 : 0) }), t("cortes.pooled"),
       over ? t("cortes.over", { n: over, count: int(over), when }) : t("cortes.overNone", { when })].join(" ");

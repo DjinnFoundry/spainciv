@@ -1,9 +1,10 @@
 """The power cuts lens in the browser: the rules (web/js/ext/cortes/model.js) on a made-up file (minutes, a zone and a
-period switch, the ranks, the count over the legal reference, Spain's rural dispersa against urban, a zone a province
-lacks), the Energy advisor's sentences (web/js/ext/advisors/views/energyOutages.js: one rounded figure each, in both
-languages, and no section without the file), and the extension (web/js/ext/cortes/index.js) installed on Spain's data
-and opened from links: after the installed renewables, the tooltip, a zone switch that only refreshes the lens, a
-province click, and the stylesheet's classes. Run with node; skipped without it."""
+period switch in whole minutes, each zone's scale, the ranks, the count over the legal reference, Spain's rural
+dispersa against urban, a zone a province lacks), the Energy advisor's sentences (web/js/ext/advisors/views/
+energyOutages.js: one rounded figure each, in both languages, the main causes of the top province without a figure, and
+no section without the file), and the extension (web/js/ext/cortes/index.js) installed on Spain's data and opened from
+links: after the installed renewables, the tooltip, a zone switch that only refreshes the lens and changes its scale, a
+province click, a file that does not load, and the stylesheet's classes. Run with node; skipped without it."""
 
 import json
 import re
@@ -19,17 +20,19 @@ NODE = shutil.which("node")
 BUILT = ROOT / "sites/es/data/cortes.json"
 
 
-def row(h, own=None, programmed=0.0, force=0.0, mva=100):
-    own = h - programmed - force if own is None else own
-    return [h, programmed, own, force, 0.0, 0.0, 1.0, mva, 1000]
+def row(h, own=None, programmed=0.0, force=0.0, mva=100, transport=0.0):
+    own = h - programmed - force - transport if own is None else own
+    return [h, programmed, own, force, 0.0, transport, 1.0, mva, 1000]
 
 
 # Three provinces of a made-up file: Lugo (27) with every zone, Madrid (28), Ceuta (51) without RD and without 2020.
 DOC = {
     "years": [2020, 2021], "mean": {"from": 2020, "to": 2021},
-    "zones": [{"id": "U", "name": "Urbana", "limit_h": 1.5}, {"id": "S", "name": "Semiurbana", "limit_h": 3.5},
-              {"id": "RC", "name": "Rural concentrada", "limit_h": 6}, {"id": "RD", "name": "Rural dispersa", "limit_h": 9},
-              {"id": "T", "name": "Todas las zonas"}],
+    "zones": [{"id": "U", "name": "Urbana", "limit_h": 1.5, "scale_max_min": 90},
+              {"id": "S", "name": "Semiurbana", "limit_h": 3.5, "scale_max_min": 210},
+              {"id": "RC", "name": "Rural concentrada", "limit_h": 6, "scale_max_min": 360},
+              {"id": "RD", "name": "Rural dispersa", "limit_h": 9, "scale_max_min": 540},
+              {"id": "T", "name": "Todas las zonas", "scale_max_min": 270}],
     "causes": [{"id": "programmed", "name": "obras programadas"}, {"id": "own", "name": "averías de la red"},
                {"id": "force", "name": "fuerza mayor"}, {"id": "third", "name": "terceros"},
                {"id": "transport_generation", "name": "transporte y generación"}],
@@ -84,6 +87,13 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(got[1], [720, 720, None, 60, None])  # Ceuta has no rural dispersa
         self.assertEqual(got[2], [120, 120, None, 30, None])
 
+    def test_the_values_are_whole_minutes_and_each_zone_has_its_scale(self):
+        got = run("""const d = { ...doc, data: { '15': { T: { mean: [1.336, 0, 1.336, 0, 0, 0, 1, 100, 1] } } } };
+          out([M.hexValues(d, ['15'], 'T', 'mean'), doc.zones.map((z) => M.scaleOf(doc, z.id)), M.scaleOf(doc, 'X')]);""")
+        self.assertEqual(got[0], [80])  # 80.16 min, as the tooltip's headline and the panel's lists give it
+        self.assertEqual(got[1], [90, 210, 360, 540, 270])
+        self.assertIsNone(got[2])
+
     def test_causes_ranks_and_the_count_over_the_legal_reference(self):
         got = run("""out([M.causes(doc, M.rowOf(doc, '27', 'T', '2021')).map((c) => [c.id, c.share]),
                          M.ranks(doc, 'T', '2021', 2), M.ranks(doc, 'RD', '2021', 5),
@@ -109,16 +119,38 @@ class AdvisorTest(unittest.TestCase):
     def test_one_rounded_figure_a_sentence_in_both_languages(self):
         for lang in ("es", "en"):
             got = run("out(A.sentences(doc, names, LANG));", lang=lang)
-            self.assertEqual(len(got), 3)
+            self.assertEqual(len(got), 4)
             self.assertIn("Lugo", got[0])
-            self.assertIn("Madrid", got[1])
+            self.assertIn("Madrid", got[2])
             for text in got:
                 with self.subTest(lang=lang, text=text):
                     self.assertEqual(copy.web_problems(text, lang), [])
         es = run("out(A.sentences(doc, names, 'es'));")
         self.assertIn("180", es[0])
-        self.assertIn("treinta", es[1])
-        self.assertIn("cuatro veces", es[2])
+        self.assertEqual(es[1], "Sobre todo por averías de la propia red.")
+        self.assertIn("treinta", es[2])
+        self.assertIn("cuatro veces", es[3])
+        self.assertTrue(es[3].endswith("de la urbana."))  # the lens shows the same ratio: no claim that no map does
+
+    def test_the_top_province_says_what_mostly_caused_its_minutes(self):
+        # Lugo's mean mostly force majeure (a storm year); then force majeure and transmission together; then no pair
+        # of causes passing half, so no sentence
+        rows = {"force": row(3.0, own=0.5, force=2.0, programmed=0.5),
+                "pair": row(3.0, own=0.6, force=0.9, transport=0.9, programmed=0.6),
+                "none": [3.0, 0.6, 0.6, 0.6, 0.6, 0.6, 1.0, 100, 1000]}
+        body = """const at = (r) => ({ ...doc, data: { ...doc.data, '27': { ...doc.data['27'], T: { ...doc.data['27'].T, mean: r } } } });
+          out(Object.fromEntries(Object.entries(ROWS).map(([k, r]) => [k, [A.mainCauses(doc, r), A.sentences(at(r), names, LANG)]])));"""
+        for lang in ("es", "en"):
+            got = run(f"const ROWS = {json.dumps(rows)};\n" + body, lang=lang)
+            self.assertEqual(got["force"][0], ["force"])
+            self.assertEqual(got["pair"][0], ["force", "transport_generation"])
+            self.assertEqual(got["none"][0], [])
+            self.assertEqual(len(got["none"][1]), 3)
+            cause = got["force"][1][1]
+            self.assertEqual(cause, "Sobre todo por fuerza mayor." if lang == "es" else "Mostly from force majeure.")
+            self.assertEqual(got["pair"][1][1], "Sobre todo por fuerza mayor y fallos de transporte y generación."
+                             if lang == "es" else "Mostly from force majeure and transmission and generation failures.")
+            self.assertIsNone(re.search(r"\d", cause + got["pair"][1][1]))  # no figure (A128)
 
     def test_no_section_without_the_file(self):
         got = run("""const el = { appended: 0, appendChild() { this.appended++; } };
@@ -134,7 +166,7 @@ class AdvisorTest(unittest.TestCase):
 
 @unittest.skipUnless(NODE and BUILT.exists(), "node is not installed or cortes.json not built")
 class PanelTest(unittest.TestCase):
-    def open(self, link: str, then: str = "", lang: str = "es"):
+    def open(self, link: str, then: str = "", lang: str = "es", fail: bool = False):
         return run_panel(f"""
             const fileL = (n) => {{
               const base = file(n);
@@ -148,7 +180,7 @@ class PanelTest(unittest.TestCase):
             const els = new Map(), loads = [], fits = [];
             const keep = (el) => Object.assign(el, {{ querySelector: (sel) => (els.has(sel) || els.set(sel, keep(fakeEl())), els.get(sel)) }});
             app.ui.dock = () => (app.dockEl = keep(fakeEl()));
-            Object.assign(app, {{ requestDraw() {{}}, loadData: async (n) => (loads.push(n), fileL(n)), fitBounds: (...a) => fits.push(a),
+            Object.assign(app, {{ requestDraw() {{}}, loadData: async (n) => (loads.push(n), {'(() => { throw new Error("offline"); })()' if fail else 'fileL(n)'}), fitBounds: (...a) => fits.push(a),
                                   cam: {{ scale: 1 }}, setHighlight(h) {{ app.state.highlight = h; }},
                                   highlightBounds: (h) => (h?.cells?.size ? {{ x0: 0, y0: 0, x1: 1, y1: 1 }} : null) }});
             let after = null;
@@ -163,6 +195,9 @@ class PanelTest(unittest.TestCase):
             out({{ mode: app.mode, lens: lens()?.id ?? null, key: app.keys.get('cortes').get(), loads, after,
                    group: app.lensById.get('cortes').group, fits: fits.length, heading: lens()?.heading ?? null,
                    painted: lens()?.values.filter((v) => v != null).length ?? null,
+                   whole: lens()?.values.every((v) => v == null || Number.isInteger(v)) ?? null, domain: lens()?.domain ?? null,
+                   description: lens()?.description ?? null, nullLabel: lens()?.null_label ?? null, refreshed: app.refreshed,
+                   scale: els.get('[data-scale]')?.textContent ?? null,
                    title: els.get('.lens-panel-head h2')?.textContent ?? null,
                    spain: els.get('[data-spain]')?.textContent ?? null, ratio: els.get('[data-ratio]')?.textContent ?? null,
                    legal: els.get('[data-legal]')?.textContent ?? null, top: els.get('[data-top]')?.innerHTML ?? null,
@@ -178,6 +213,9 @@ class PanelTest(unittest.TestCase):
         self.assertIn("España", got["spain"])
         self.assertIn("rural dispersa", got["ratio"])
         self.assertEqual(got["legal"], "")  # all zones: no legal reference
+        self.assertTrue(got["whole"])  # whole minutes, as the tooltip's headline shows them
+        self.assertEqual(got["domain"], [0, 270])
+        self.assertIn("270 minutos, una convención de este mapa", got["scale"])
         self.assertIn("Santa Cruz de Tenerife", got["top"])
 
     def test_a_link_with_a_zone_and_a_year(self):
@@ -185,6 +223,8 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(got["key"], "RD.2021")
         self.assertIn("Rural dispersa · 2021", got["title"])
         self.assertIn("9 horas", got["legal"])
+        self.assertEqual(got["domain"], [0, 540])
+        self.assertIn("540 minutos, las 9 horas que la ley fija", got["scale"])
         self.assertIn("no dice si alguna lo incumplió", got["legal"])
         self.assertRegex(got["legal"], r"provincias? pasaron? esa cifra|Ninguna provincia")
         got = self.open("#lens=cortes&cortes=X.1999")
@@ -197,6 +237,19 @@ class PanelTest(unittest.TestCase):
             var res = [app.refreshed - before, lens().values !== values];""")
         self.assertEqual(got["res"], [1, True])
         self.assertEqual(got["key"], "U")
+        self.assertEqual(got["domain"], [0, 90])  # urban's 1.5 h
+
+    def test_the_english_zone_sentence_reads_without_a_comma(self):
+        got = self.open("#lens=cortes&cortes=RD", lang="en")
+        self.assertIn("in the rural scattered zone,", got["spain"])
+        self.assertNotIn(", scattered zone", got["spain"])
+
+    def test_a_file_that_does_not_load_says_so_on_the_lens(self):
+        got = self.open("#lens=cortes", fail=True)
+        self.assertEqual(got["lens"], "cortes")
+        self.assertEqual(got["description"], "No se han podido cargar los cortes de luz.")
+        self.assertEqual(got["nullLabel"], "No se han podido cargar los cortes de luz.")
+        self.assertGreaterEqual(got["refreshed"], 1)
 
     def test_the_tooltip_gives_the_zones_and_the_causes(self):
         for lang, words in (("es", ("Urbana", "Por causa:")), ("en", ("Urban", "By cause:"))):

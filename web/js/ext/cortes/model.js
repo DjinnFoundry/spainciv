@@ -27,14 +27,11 @@ export const unplanned = (row) => (row ? UNPLANNED_COLS.reduce((a, k) => a + row
 /** Each hex's province code, or null off Spain's land: provinceOf(i) gives it (the map's owner → state). */
 export const cellIndex = (n, provinceOf) => Array.from({ length: n }, (_, i) => provinceOf(i));
 
-/** The lens's values: each hex its province's TIEPI in minutes (not rounded) for the zone and period, null without a
- *  row (a province without that zone, or Ceuta in 2010). */
+/** The lens's values: each hex its province's TIEPI in whole minutes for the zone and period, the same figure the
+ *  panel and the tooltip give, null without a row (a province without that zone, or Ceuta in 2010). */
 export function hexValues(doc, cells, zone, period) {
   const by = new Map();
-  for (const code of Object.keys(doc.data)) {
-    const r = rowOf(doc, code, zone, period);
-    by.set(code, r ? r[0] * 60 : null);
-  }
+  for (const code of Object.keys(doc.data)) by.set(code, minutes(rowOf(doc, code, zone, period)?.[0]));
   return cells.map((c) => (c == null ? null : by.get(c) ?? null));
 }
 
@@ -54,6 +51,10 @@ export function ranks(doc, zone, period, n = 5) {
     .filter((r) => r.h != null).sort((a, b) => b.h - a.h || a.code.localeCompare(b.code));
   return { top: rows.slice(0, n), bottom: rows.slice(-n).reverse() };
 }
+
+/** The top of a zone's colour scale in minutes (doc.zones' scale_max_min: its legal reference, or for all zones a
+ *  convention of the map; E584). */
+export const scaleOf = (doc, zone) => doc.zones.find((z) => z.id === zone)?.scale_max_min ?? null;
 
 /** The legal reference of a zone in hours (doc.zones' limit_h), null for the whole province. */
 export const limitOf = (doc, zone) => doc.zones.find((z) => z.id === zone)?.limit_h ?? null;
