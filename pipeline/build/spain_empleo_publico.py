@@ -5,16 +5,19 @@ empleo_publico.json is a lazy file that only web/js/ext/empleoPublico (the lens,
 Economy advisor's «Empleados públicos» section read; nothing in lenses.json or world.json changes. The people come from
 the public staff bulletin's microdata (sources/es/epsap.py), by the province where they work, in four groups of our
 own (E566): the State, the communities and the local entities, each without the universities, and the universities
-apart. The divisor is INE's resident population on the same 1 January (sources/es/ine_ecp.py). A province's rate is
+apart. The divisor is INE's resident population on the count's general date, 1 January (sources/es/ine_ecp.py). A
+province's rate, total and by group, is
 
     people working there ÷ residents × 1,000
 
-computed here, once, with one decimal; the browser only shows it. Spain adds the provinces and the staff abroad, who
-count in no province.
+computed here, once, with one decimal; the browser shows them and draws the bars from them. Spain adds the provinces
+and the staff abroad, who count in no province, over Spain's residents.
 
-* **Views**: all the staff, the State, the community and the local entities. The universities have no view: each one
-  counts whole in the province of its seat (E564).
-* **Domain**: each view's [p2, p98] of the 52 provinces' rates rounded outward to two significant digits
+* **Views**: all the staff, the State, the community and the local entities. The universities have no view: the
+  bulletin puts each one whole in one province (E564; the Universitat de València moved to Valencia, epsap.MOVED).
+* **No local tier**: Ceuta and Melilla have no local staff in the bulletin (their autonomous cities count as a region),
+  so their local rate is null, not 0, and stays out of that view's domain.
+* **Domain**: each view's [p2, p98] of the provinces' rates rounded outward to two significant digits
   (lenses.percentile_domain); Ceuta and Melilla saturate.
 """
 
@@ -44,51 +47,61 @@ COUNTRIES = ("es",)
 PER = 1000
 GROUPS = list(E.GROUPS)
 VIEWS = ["todas", "estado", "comunidad", "local"]  # no universities view (E564)
-RATED = ["estado", "comunidad", "local"]  # the groups with a rate of their own: the views but «todas»
+NO_LOCAL = ("51", "52")  # Ceuta and Melilla: no local sector in the bulletin (Table 1.6 «-»)
 TYPES = list(E.TYPES.values())
 SIZE_KB = 40  # check() fails above this
 LANGS = ("es", "en")
 
 NOTES = {
     "workplace": tr(
-        "Cada persona cuenta en la provincia donde trabaja, no donde vive. Los servicios centrales de los ministerios "
-        "están en Madrid, y un hospital o una universidad atiende también a gente de otras provincias.",
-        "Each person counts in the province where they work, not where they live. The ministries' head offices are "
-        "in Madrid, and a hospital or a university also serves people from other provinces."),
+        "Cada persona cuenta en la provincia donde trabaja, no donde vive; las universidades, en la provincia que les "
+        "da el boletín. Los servicios centrales de los ministerios están en Madrid, y un hospital o una universidad "
+        "atiende también a gente de otras provincias.",
+        "Each person counts in the province where they work, not where they live; the universities, in the province "
+        "the bulletin gives them. The ministries' head offices are in Madrid, and a hospital or a university also "
+        "serves people from other provinces."),
     "universities": tr(
-        "Cada universidad pública cuenta entera en la provincia de su sede, con todos sus campus: la del País Vasco "
-        "está toda en Álava y Bizkaia sale con cero. {zero} provincias no tienen ninguna. Por eso las universidades "
-        "no tienen vista en el mapa: suman en el total de su provincia y en su barra.",
-        "Each public university counts whole in the province of its seat, with all its campuses: the University of "
-        "the Basque Country is all in Álava and Bizkaia shows zero. {zero} provinces have none. That is why the "
+        "El boletín pone cada universidad pública entera en una sola provincia, también la que tiene campus en otras, "
+        "y no dice con qué criterio: la del País Vasco está toda en Álava, y Bizkaia sale con cero; la de "
+        "Castilla-La Mancha, en Toledo. {zero} provincias no tienen ninguna. Por eso las universidades no "
+        "tienen vista en el mapa: suman en el total de su provincia y en su barra.",
+        "The bulletin puts each public university whole in one province, including those with campuses in other "
+        "provinces, and does not say on what basis: the University of the Basque Country is all in Álava, and Bizkaia "
+        "shows zero; Castilla-La Mancha's is in Toledo. {zero} provinces have none. That is why the "
         "universities have no view on the map: they count in their province's total and in its bar."),
     "dates": tr(
         "El recuento es del {general}. Hay excepciones: la administración de la Generalitat de Cataluña cuenta a "
         "{cataluna}; las universidades, a {universities} (SIIU); las entidades locales y algunos organismos del "
         "Estado, a {tgss}, por su afiliación a la Seguridad Social.",
-        "The count is of {general}. With exceptions: the Catalan government's own administration counts on "
+        "The count is as of {general}, with exceptions: the Catalan government's own administration counts on "
         "{cataluna}; the universities on {universities} (SIIU); the local entities and some State bodies on "
         "{tgss}, from their Social Security affiliation."),
     "scope": tr(
-        "No cuentan los altos cargos ni los cargos electos, jueces y fiscales, el personal del CNI, las empresas "
-        "públicas, los consorcios y las fundaciones, el sector público instrumental de comunidades y entidades "
-        "locales salvo sus organismos autónomos, ni el personal que no está en servicio activo.",
-        "Senior officials and elected officials, judges and prosecutors, CNI staff, public companies, consortia and "
-        "foundations, the instrumental public sector of the regions and local entities other than their autonomous "
-        "bodies, and staff not in active service are left out."),
+        "No cuentan los altos cargos ni los cargos electos, jueces y fiscales, el personal de los órganos "
+        "constitucionales y sus equivalentes autonómicos, el del CNI, las empresas públicas, los consorcios y las "
+        "fundaciones, el sector público instrumental de comunidades y entidades locales salvo sus organismos "
+        "autónomos, ni el personal que no está en servicio activo.",
+        "Senior officials and elected officials, judges and prosecutors, staff of the constitutional bodies and their "
+        "regional equivalents, CNI staff, public companies, consortia and foundations, the instrumental public sector "
+        "of the regions and local entities other than their autonomous bodies, and staff not in active service are "
+        "left out."),
     "local_tgss": tr(
-        "El personal de ayuntamientos, diputaciones, cabildos y consejos insulares sale de su afiliación a la "
-        "Seguridad Social.",
-        "The staff of town halls, provincial councils and island councils comes from their Social Security "
+        "El personal de ayuntamientos, diputaciones, cabildos y consejos insulares se estima a partir de su afiliación "
+        "a la Seguridad Social.",
+        "The staff of town halls, provincial councils and island councils is estimated from their Social Security "
         "affiliation."),
     "ceuta_melilla": tr(
-        "Ceuta y Melilla no tienen personal local en el boletín: sus ciudades autónomas cuentan como comunidad. Su "
-        "cifra es alta sobre todo por el personal del Estado, Fuerzas Armadas incluidas.",
-        "Ceuta and Melilla have no local staff in the bulletin: their autonomous cities count as a region. Their "
-        "figure is high mostly because of State staff, the armed forces included."),
+        "Ceuta y Melilla no tienen personal local en el boletín: sus ciudades autónomas cuentan como comunidad, y en "
+        "la vista de ayuntamientos y diputaciones quedan sin cifra. Su total es alto sobre todo por el personal del "
+        "Estado, Fuerzas Armadas incluidas.",
+        "Ceuta and Melilla have no local staff in the bulletin: their autonomous cities count as a region, and the "
+        "town halls and provincial councils view leaves them without a figure. Their total is high mostly because of "
+        "State staff, the armed forces included."),
     "abroad": tr(
-        "{abroad} personas del Estado trabajan fuera de España: cuentan en el total de España y en ninguna provincia.",
-        "{abroad} State staff work outside Spain: they count in Spain's total and in no province."),
+        "{abroad} personas del Estado trabajan fuera de España: cuentan en el total de España y en su cifra por cada "
+        "mil habitantes, y en ninguna provincia.",
+        "{abroad} State staff work outside Spain: they count in Spain's total and in its figure per thousand "
+        "residents, and in no province."),
     "grouping": tr(
         "La agrupación es nuestra. El boletín reparte las universidades entre el Estado y las comunidades; aquí van "
         "aparte. «Estado» es el resto del sector público estatal, con las Fuerzas Armadas, la Guardia Civil y la "
@@ -100,30 +113,40 @@ NOTES = {
         "one. The four groups add up to the bulletin's total."),
     "denominator": tr(
         "El divisor es la población residente el {date} de la Estadística Continua de Población del INE ({label}), la "
-        "misma fecha que el recuento.",
+        "fecha general del recuento.",
         "The divisor is the resident population on {date} from INE's Estadística Continua de Población ({label}), "
-        "the same date as the count."),
+        "the count's general date."),
     "no_judgement": tr(
         "La estadística cuenta personas; no dice cuántas harían falta en cada sitio.",
         "The statistic counts people; it does not say how many each place would need."),
 }
+# The sentence for each university the map moves (epsap.MOVED); check() fails on a correction without one.
+MOVED_TEXT = {"VALÈNCIA (ESTUDI GENERAL)": tr(
+    "El boletín pone la Universitat de València ({people} personas) en Alicante, donde no tiene campus; aquí cuenta "
+    "en Valencia, donde están todos los suyos, y por eso Alicante y Valencia no dan la cifra de la tabla 1.6 del "
+    "boletín.",
+    "The bulletin puts the Universitat de València ({people} people) in Alicante, where it has no campus; here it "
+    "counts in Valencia, where all of its campuses are, so Alicante and Valencia differ from the bulletin's Table "
+    "1.6.")}
 STAGES = {"Definitivo": tr("dato definitivo", "final figure"), "Provisional": tr("dato provisional", "provisional figure")}
 CREDIT = tr(
-    "{credit}. «{bulletin}», {edition}, revisión de {revision} (última actualización).",
-    "«{credit}» (source of the data). «{bulletin}», {edition}, {revision} revision (last update).")
+    "{credit}. «{bulletin}», {edition}; microdatos actualizados el {zip}, boletín en PDF el {pdf}.",
+    "«{credit}» (source of the data). «{bulletin}», {edition}; microdata updated on {zip}, PDF bulletin on {pdf}.")
 
 
 def rate(n: int, pop: int) -> float:
     return round(n / pop * PER, 1)
 
 
-def entry(counts: dict, pop: int) -> dict:
-    """A province's (or Spain's) block: its residents, people, rate, groups, rates by viewable group, functions and
-    types."""
+def entry(counts: dict, pop: int, code: str = "ES") -> dict:
+    """A province's (or Spain's) block: its residents, people, rate, groups, rates by group (local null without a local
+    tier), functions and types."""
     total = sum(counts["groups"].values())
-    return {"pop": pop, "total": total, "rate": rate(total, pop), "groups": dict(counts["groups"]),
-            "rates": {g: rate(counts["groups"][g], pop) for g in RATED}, "functions": dict(counts["functions"]),
-            "types": dict(counts["types"])}
+    rates = {g: rate(counts["groups"][g], pop) for g in GROUPS}
+    if code in NO_LOCAL:
+        rates["local"] = None
+    return {"pop": pop, "total": total, "rate": rate(total, pop), "groups": dict(counts["groups"]), "rates": rates,
+            "functions": dict(counts["functions"]), "types": dict(counts["types"])}
 
 
 def add(blocks: list[dict]) -> dict:
@@ -136,7 +159,8 @@ def add(blocks: list[dict]) -> dict:
 
 
 def view_values(provinces: dict, view: str) -> list[float]:
-    return [p["rate"] if view == "todas" else p["rates"][view] for p in provinces.values()]
+    values = (p["rate"] if view == "todas" else p["rates"][view] for p in provinces.values())
+    return [v for v in values if v is not None]
 
 
 def compute(staff: dict, population: dict) -> dict:
@@ -148,7 +172,9 @@ def compute(staff: dict, population: dict) -> dict:
     codes = sorted(PROVINCES)
     if sorted(staff["provinces"]) != codes or sorted(population["provinces"]) != codes:
         raise ValueError(f"{FILE}: the sources do not have the 52 provinces")
-    provinces = {c: entry(staff["provinces"][c], population["provinces"][c]) for c in codes}
+    if any(staff["provinces"][c]["groups"]["local"] for c in NO_LOCAL):
+        raise ValueError(f"{FILE}: {NO_LOCAL} have local staff now; NO_LOCAL is out of date")
+    provinces = {c: entry(staff["provinces"][c], population["provinces"][c], c) for c in codes}
     spain = entry(add([*staff["provinces"].values(), staff["abroad"]]), population["spain"])
     if spain["total"] != staff["published"]["total"]:
         raise ValueError(f"{FILE}: Spain is {spain['total']}, the bulletin's total {staff['published']['total']}")
@@ -159,13 +185,14 @@ def compute(staff: dict, population: dict) -> dict:
             raise ValueError(f"{FILE}: no domain for the view {v} ({d})")
         domain[v] = d
     return {
-        "edition": staff["edition"], "revision": staff["revision"], "dates": staff["dates"],
+        "edition": staff["edition"], "updated": staff["updated"], "dates": staff["dates"],
         "population": {"date": population["date"], "label": population["label"]},
         "groups": GROUPS, "functions": E.FUNCTIONS, "types": TYPES,
         "provinces": provinces, "spain": spain, "abroad": sum(staff["abroad"]["groups"].values()),
         "views": VIEWS, "domain": domain,
-        "universities_by_seat": {c: p["groups"]["universidades"] for c, p in provinces.items()
-                                 if p["groups"]["universidades"]},
+        "universities_by_province": {c: p["groups"]["universidades"] for c, p in provinces.items()
+                                     if p["groups"]["universidades"]},
+        "corrections": staff["corrections"],
     }
 
 
@@ -174,7 +201,9 @@ def notes(computed: dict) -> dict:
     pop = computed["population"]
     zero = sum(1 for p in computed["provinces"].values() if not p["groups"]["universidades"])
     out = dict(NOTES)
-    out["universities"] = NOTES["universities"].format(zero=zero)
+    moved = [MOVED_TEXT[c["university"]].format(people=c["people"]) for c in computed["corrections"]]
+    base = NOTES["universities"].format(zero=zero)
+    out["universities"] = Text(**{lang: " ".join([base[lang], *(m[lang] for m in moved)]) for lang in LANGS})
     out["dates"] = NOTES["dates"].format(general=d["general"], cataluna=d["cataluna_ccaa"],
                                          universities=d["universities"], tgss=d["tgss"])
     out["abroad"] = NOTES["abroad"].format(abroad=computed["abroad"])
@@ -196,15 +225,15 @@ def doc(staff_payload: dict, population_payload: dict) -> dict:
     computed = compute(staff, population)
     v1, v2 = vintage(staff_payload["vintage"]), vintage(population_payload["vintage"])
     y, m = map(int, staff["edition"].split("-"))
-    ry, rm = map(int, staff["revision"].split("-"))
+    zip_day, pdf_day = (date_text(date.fromisoformat(staff["updated"][k])) for k in ("zip", "pdf"))
     return {
         "version": 1, "sources": SOURCES,
         "vintage": tr(f"Personal: {v1['es']}. Habitantes: {v2['es']}.", f"Staff: {v1['en']}. Residents: {v2['en']}."),
         **computed,
         "share_words": shares(computed["spain"]),
         "notes": notes(computed),
-        "credit": CREDIT.format(credit=staff["credit"], bulletin=E.BULLETIN, edition=month_year(y, m),
-                                revision=month_year(ry, rm)),
+        "credit": CREDIT.format(credit=staff["credit"], bulletin=E.BULLETIN, edition=month_year(y, m), zip=zip_day,
+                                pdf=pdf_day),
         "links": {**staff["links"], "ecp": ECP_URL},
     }
 
@@ -220,24 +249,30 @@ def build() -> None:
 
 
 def check(web_dir) -> list[tuple[str, str]]:
-    """empleo_publico.json against its own invariants and the bulletin's totals (A265). Nothing on another map."""
+    """empleo_publico.json against its own invariants and the bulletin's Table 1.6 (A265). Nothing on another map."""
     if active().id not in COUNTRIES:
         return []
     path = Path(web_dir) / f"{FILE}.json"
     if not path.exists():
         return [("FAIL", f"{FILE}.json not built (run: build spain_empleo_publico)")]
     try:
-        published = load_interim(STAFF)["published"]
+        staff = load_interim(STAFF)
     except FileNotFoundError as e:
         return [("FAIL", f"{FILE}: {e}")]
-    return check_doc(read_web(web_dir, f"{FILE}.json", LANGS), published, path.stat().st_size)
+    return check_doc(read_web(web_dir, f"{FILE}.json", LANGS), staff["published"], staff["table_1_6"],
+                     path.stat().st_size)
 
 
 def _block_problems(code: str, b: dict) -> list[str]:
     bad = []
     groups, functions, types = b.get("groups", {}), b.get("functions", {}), b.get("types", {})
+    rates = dict(b.get("rates", {}))
+    if code in NO_LOCAL:
+        if rates.get("local", 0) is not None or groups.get("local"):
+            bad.append(f"{code}: no local tier, its local rate must be null")
+        rates.pop("local", None)
     values = [b.get("pop", 0), b.get("total", 0), b.get("rate", 0), *groups.values(), *functions.values(),
-              *types.values(), *b.get("rates", {}).values()]
+              *types.values(), *rates.values()]
     if any(not isinstance(v, (int, float)) or v < 0 for v in values):
         bad.append(f"{code}: a negative or missing value")
         return bad
@@ -250,15 +285,18 @@ def _block_problems(code: str, b: dict) -> list[str]:
             bad.append(f"{code}: the functions of {g} do not add up to it")
     if sorted(types) != sorted(TYPES) or sum(types.values()) != b["total"]:
         bad.append(f"{code}: types {types} do not add up to {b['total']}")
+    if sorted(b.get("rates", {})) != sorted(GROUPS):
+        bad.append(f"{code}: rates {sorted(b.get('rates', {}))}, not the four groups")
     off = abs(b["rate"] - b["total"] / b["pop"] * PER) > 0.05 + 1e-9 or any(
-        abs(b.get("rates", {}).get(g, -1) - groups.get(g, 0) / b["pop"] * PER) > 0.05 + 1e-9 for g in RATED)
+        abs(rates.get(g, -1) - groups.get(g, 0) / b["pop"] * PER) > 0.05 + 1e-9 for g in rates)
     if off:
         bad.append(f"{code}: a rate is not people ÷ residents × 1000")
     return bad
 
 
-def check_doc(d: dict, published: dict, size: int = 0) -> list[tuple[str, str]]:
-    """d is the file with its texts as lang.Text (store.read_web with both languages)."""
+def check_doc(d: dict, published: dict, table: dict, size: int = 0) -> list[tuple[str, str]]:
+    """d is the file with its texts as lang.Text (store.read_web with both languages); `table` each province's total
+    in the bulletin's Table 1.6 (epsap's interim)."""
     bad = []
     provs = d.get("provinces", {})
     if sorted(provs) != sorted(PROVINCES):
@@ -275,6 +313,17 @@ def check_doc(d: dict, published: dict, size: int = 0) -> list[tuple[str, str]]:
         if spain["total"] != published["total"] or g["local"] != published["local"] or \
                 g["estado"] + g["comunidad"] + g["universidades"] != published["estado"] + published["comunidad"]:
             bad.append(f"Spain {g} is not the bulletin's {published}")
+        expected = dict(table)
+        for c in d.get("corrections", []):
+            if c.get("university") not in MOVED_TEXT:
+                bad.append(f"a correction without its note: {c}")
+                continue
+            expected[c["from"]] -= c["people"]
+            expected[c["to"]] += c["people"]
+        off = {code: (p["total"], expected.get(code)) for code, p in provs.items()
+               if p["total"] != expected.get(code)}
+        if off:
+            bad.append(f"provinces off the bulletin's Table 1.6 beyond the corrections: {off}")
     for v in VIEWS:
         dom = d.get("domain", {}).get(v)
         if not dom or len(dom) != 2 or not dom[0] < dom[1]:

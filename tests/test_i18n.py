@@ -640,6 +640,7 @@ class EnglishDataTest(unittest.TestCase):
                    r"Red Nacional de Silos y Graneros|"
                    r"(?:Criterios técnicos del )?Mapa de Tráfico|"
                    r"Catálogo Nacional de Hospitales|Catálogo de Centros de Atención Urgente Extrahospitalaria|"
+                   r"Universitat de València|"  # a university's own name (empleo_publico.json, the sources)
                    # the two names the Ministry maps that the EU register no longer has (DECISIONS E64)
                    r"Aceite de la Comunitat Valenciana|Carne Morucha de Salamanca)\b",
                    re.I),

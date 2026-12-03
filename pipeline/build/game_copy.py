@@ -303,7 +303,8 @@ UNIT_PHRASES = {"es": (r"\bpor cada mil\b", r"\b100 Mbps\b", r"\ba 100 m\b", r"\
                 "en": (r"\b(?:per|for every|in every) thousand\b", r"\b100 Mbps\b", r"\bat 100 m\b", r"\b(?:at|reach) 65\b",
                        r"\baged fifteen or over\b", r"\bper 100 km²")}
 YEAR_WORDS = {"es": ("en", "año", "desde", "hasta", "de", "del", "entre", "y", "a"),
-              "en": ("in", "year", "since", "until", "of", "between", "and", "to", "from")}
+              "en": ("in", "year", "since", "until", "of", "between", "and", "to", "from", "january", "february", "march",
+                     "april", "may", "june", "july", "august", "september", "october", "november", "december")}
 YEAR = re.compile(r"\b(1[5-9]\d\d|20\d\d)(?:-(?:1[5-9]\d\d|20\d\d))?\b")
 CRITERIA = re.compile(r"\((?:i{1,3}|iv|vi{0,3}|ix|x)\)")
 SPAIN_LINE = {"es": re.compile(r"\bEspaña: [\d−+-]"), "en": re.compile(r"\bSpain: [\d−+-]")}
