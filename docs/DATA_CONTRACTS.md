@@ -3042,20 +3042,21 @@ extension. About 10 kB, plus `bodas.en.json` with the English vintage and notes.
   "nation": {"total": [int × 12], "civil": [int × 12], "religious": [int × 12]},
   "non_resident": {…same…},               // INE's «No residente»: in Spain's total, in no province (F227)
   "provinces": {"01": {…same…}, …},       // the 52 INE province codes
-  "notes": {"residence", "denomination", "non_resident", "few": Text}
+  "notes": {"residence", "denomination", "non_resident", "few", "saturdays": Text}   // saturdays: the months of the year with five
 }
 ```
 
-`check()` fails on: a year that is not the interim's; `days` that are not that year's; not the 52 provinces; a form
+`check()` fails on: an interim without `months`; months of a year that is not the year of the annual figures; `days` that are not that year's; not the 52 provinces; a form
 that is not twelve counts of zero or more; civil plus religious off the total in a month; provinces and
 `non_resident` that do not add up to Spain in a month and form; a file over 20 kB. A NOTE gives the provinces under
 `min_year` religious weddings.
 
 Interim. `ine_matrimonios.json` keeps, beside the annual `nation`, `provinces`, `municipalities` and
-`rest_of_province` of the religious weddings lens, `months` = `{"nation": {"total", "civil", "religious": [int × 12]},
-"provinces": {code: {…}}, "non_resident": {…}}` for the same year, from table 77172 only (table 37645's months are not
-read). `process()` fails when a geography or form lacks a month, when the twelve months do not add up to the year's
-`Total` row, or when civil plus religious is not the total in a month.
+`rest_of_province` of the religious weddings lens, `months` = `{"year": int, "nation": {"total", "civil", "religious": [int × 12]},
+"provinces": {code: {…}}, "non_resident": {…}}` from table 77172 only (table 37645's months are not read): the latest
+year in which no geography or form lacks a month, the twelve months add up to the year's `Total` row and civil plus
+religious is the total in every month. A year that fails is skipped and named in `process()`'s output; with none,
+`months` is null and `bodas.json` is not written. The annual figures never depend on it (F226).
 
 ## unciv.json (Spain)
 

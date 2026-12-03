@@ -5,6 +5,7 @@ import io
 import json
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import pipeline.__main__ as cli
 from pipeline import countries
@@ -1445,9 +1446,9 @@ class SpainDailyLensesTest(unittest.TestCase):
     }
 
     @classmethod
-    def wedding_rows(cls, edit=lambda geo, form, months: months) -> str:
-        """Table 77172 from WEDDING_MONTHS: each geography's year and months, total, civil and religious; `edit` may
-        change a geography's months of a form before the year is summed from them."""
+    def wedding_rows(cls, edit=lambda geo, form, months: months, year=2025, months_too=True) -> str:
+        """Table 77172 from WEDDING_MONTHS for `year`: each geography's year and, with `months_too`, its months, total,
+        civil and religious; `edit` may change a geography's months of a form before the year is summed from them."""
         from pipeline.sources.es.ine_daily import IneMatrimonios
 
         rows = ["﻿Nacional y provincias;Mes de celebración;Forma de celebración;Periodo;Total"]
@@ -1455,10 +1456,11 @@ class SpainDailyLensesTest(unittest.TestCase):
             forms = {"Total": total, "Matrimonios civiles": [t - r for t, r in zip(total, religious)],
                      "Matrimonios religiosos": religious}
             for form, months in forms.items():
-                year = sum(months)
+                whole = sum(months)
                 months = edit(geo, form, list(months))
-                rows.append(f"{geo};Total;{form};2025;{year:,}".replace(",", "."))
-                rows += [f"{geo};{name};{form};2025;{n}" for name, n in zip(IneMatrimonios.MONTHS, months)]
+                rows.append(f"{geo};Total;{form};{year};{whole:,}".replace(",", "."))
+                if months_too:
+                    rows += [f"{geo};{name};{form};{year};{n}" for name, n in zip(IneMatrimonios.MONTHS, months)]
         return "\n".join(rows) + "\n"
 
     WEDDING_MUNICIPALITIES = ("﻿Provincias;Municipios;Mes de celebración;Forma de celebración;Periodo;Total\n"
@@ -1480,7 +1482,8 @@ class SpainDailyLensesTest(unittest.TestCase):
 
         months = self.process(IneMatrimonios(), {"77172.csv": self.wedding_rows(),
                                                  "37645.csv": self.WEDDING_MUNICIPALITIES})["months"]
-        self.assertEqual(set(months), {"nation", "provinces", "non_resident"})
+        self.assertEqual(set(months), {"year", "nation", "provinces", "non_resident"})
+        self.assertEqual(months["year"], 2025)
         self.assertEqual(months["nation"]["religious"][8], 5191)
         self.assertEqual(months["nation"]["civil"][0], 7485 - 235)
         self.assertEqual(sorted(months["provinces"]), sorted(PROVINCES))
@@ -1489,7 +1492,7 @@ class SpainDailyLensesTest(unittest.TestCase):
         self.assertEqual(sum(months["non_resident"]["total"]), 721)
         self.assertEqual(sum(months["non_resident"]["religious"]), 432)
 
-    def test_weddings_fail_when_the_months_do_not_add_up(self):
+    def test_months_that_do_not_add_up_fall_back_to_an_earlier_year_and_never_stop_the_annual_figures(self):
         from pipeline.sources.es.ine_daily import IneMatrimonios
 
         def off_year(geo, form, months):  # Madrid's January one wedding short of its year, in every form
@@ -1500,13 +1503,24 @@ class SpainDailyLensesTest(unittest.TestCase):
                 return [months[0] + 1, months[1] - 1, *months[2:]]
             return months
 
-        for edit, message in ((off_year, "add up"), (off_forms, "civil plus religious")):
-            with self.subTest(message=message), self.assertRaisesRegex(RuntimeError, message):
-                self.process(IneMatrimonios(), {"77172.csv": self.wedding_rows(edit),
-                                                "37645.csv": self.WEDDING_MUNICIPALITIES})
-        missing = "\n".join(l for l in self.wedding_rows().splitlines() if not l.startswith("No residente;Mayo"))
-        with self.assertRaisesRegex(RuntimeError, "non_resident"):
-            self.process(IneMatrimonios(), {"77172.csv": missing + "\n", "37645.csv": self.WEDDING_MUNICIPALITIES})
+        def body(csv):  # a table's rows without its header, to add another year
+            return "\n".join(csv.splitlines()[1:]) + "\n"
+
+        missing = "\n".join(l for l in self.wedding_rows().splitlines() if not l.startswith("No residente;Mayo")) + "\n"
+        broken = {"add up": self.wedding_rows(off_year), "civil plus religious": self.wedding_rows(off_forms),
+                  "non_resident": missing, "Total rows only": self.wedding_rows(months_too=False)}
+        for message, latest in broken.items():
+            files = {"77172.csv": self.wedding_rows(year=2024) + body(latest), "37645.csv": self.WEDDING_MUNICIPALITIES}
+            with self.subTest(message=message), mock.patch("builtins.print") as said:
+                out = self.process(IneMatrimonios(), files)
+                self.assertEqual((out["year"], out["months"]["year"]), (2025, 2024))
+                self.assertEqual(out["provinces"]["28"], {"total": 1000, "civil": 800, "religious": 200})
+                if message != "Total rows only":
+                    self.assertIn(message, " ".join(str(a) for c in said.call_args_list for a in c.args))
+            with self.subTest(message=f"{message}, alone"), mock.patch("builtins.print"):
+                out = self.process(IneMatrimonios(), {"77172.csv": latest, "37645.csv": self.WEDDING_MUNICIPALITIES})
+                self.assertIsNone(out["months"])
+                self.assertEqual(out["nation"]["total"], 179823)
 
     def test_life_expectancy_takes_the_latest_year_of_both_tables(self):
         from pipeline.sources.es.ine_daily import IneEsperanzaVida

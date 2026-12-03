@@ -248,23 +248,35 @@ class IneMatrimonios(IneTables):
             "provinces": provinces,
             "municipalities": munis,
             "rest_of_province": rest_of_provinces(provinces, munis),
-            "months": self.months(year, by_month.get(year, {}), geos),
+            "months": self.months(by_month, by_year),
         }
 
-    def months(self, year: str, by_month: dict, totals: Counts) -> dict:
-        """Table 77172's twelve months of `year` for Spain, every province and the couples who live abroad, each form
-        whole: a missing month, months that do not add up to the year or civil plus religious off the total fail."""
+    def months(self, by_month: dict, by_year: dict) -> dict | None:
+        """The latest year of table 77172 whose twelve months are whole, for Spain, every province and the couples who
+        live abroad: {year, nation, non_resident, provinces}, or None when no year is. A year with a missing month,
+        months that do not add up to its `Total` row or civil plus religious off the total is skipped and named, so the
+        annual figures of the religious weddings lens still build; bodas.json's check fails when the year it gets is
+        not the annual one (DECISIONS F226)."""
+        for year in sorted(by_month, reverse=True):
+            series, problem = self.whole_months(by_month[year], by_year.get(year, {}))
+            if series:
+                return {"year": int(year), **series}
+            print(f"    {self.id}: no month-by-month figures for {year}: {problem}")
+        return None
+
+    def whole_months(self, by_month: dict, totals: Counts) -> tuple[dict | None, str | None]:
+        """One year's months by geography and form, or None and the first thing wrong with them."""
         series = {}
         for code in ("nation", *PROVINCES, "non_resident"):
             forms = by_month.get(code, {})
             for key in self.FORMS.values():
                 months = forms.get(key)
                 if not months or None in months:
-                    raise RuntimeError(f"{self.id} {year} {code}: no month-by-month {key} weddings for every month")
+                    return None, f"{code}: no {key} weddings for every month"
                 if sum(months) != totals.get(code, {}).get(key):
-                    raise RuntimeError(f"{self.id} {year} {code}: the {key} months add up to {sum(months)}, the year "
-                                       f"to {totals.get(code, {}).get(key)}")
+                    return None, f"{code}: the {key} months add up to {sum(months)}, the year to " \
+                                 f"{totals.get(code, {}).get(key)}"
             if any(c + r != t for c, r, t in zip(forms["civil"], forms["religious"], forms["total"])):
-                raise RuntimeError(f"{self.id} {year} {code}: civil plus religious is not the total in some month")
+                return None, f"{code}: civil plus religious is not the total in some month"
             series[code] = {k: forms[k] for k in ("total", "civil", "religious")}
-        return {"nation": series.pop("nation"), "non_resident": series.pop("non_resident"), "provinces": series}
+        return {"nation": series.pop("nation"), "non_resident": series.pop("non_resident"), "provinces": series}, None
