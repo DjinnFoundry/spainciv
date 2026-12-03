@@ -787,7 +787,14 @@ class ClockLeadTest(unittest.TestCase):
         self.assertTrue(-9.4 < lon < -9.1 and 42.7 < lat < 43.2, (lon, lat))  # the Costa da Morte, by Fisterra and Muxía
         self.assertIn("casi cien minutos", line["text"]["es"])
         self.assertIn("almost a hundred minutes", line["text"]["en"])
-        self.assertIn("Illes Balears", line["text"]["es"])  # the other end, Menorca, without its figure
+        self.assertIn("un hexágono de la provincia de A Coruña", line["text"]["es"])
+        self.assertIn("Illes Balears", line["text"]["es"])  # the other end, a hex on Menorca, without its figure
+        other_lon, _ = page_centre(line["place"]["cells"][1])
+        self.assertTrue(3.8 < other_lon < 4.4, other_lon)  # Menorca
+        self.assertIn("97,0 min", line["fact"]["es"])
+        self.assertIn("el huso horario legal (BOE)", line["fact"]["es"])
+        self.assertIn("where it runs least ahead, in", line["text"]["en"])
+        self.assertEqual(line["lens"], "atardecer")  # the button of «Sol y reloj», which the browser adds
 
 
 class UsTest(unittest.TestCase):

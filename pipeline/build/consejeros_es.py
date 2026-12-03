@@ -434,7 +434,7 @@ SHORT = {
     "eptmc": tr("la EPTMC", "the EPTMC survey"),
     "oapn_parques": tr("el OAPN", "the OAPN"), "wikidata_es": tr("Wikidata", "Wikidata"),
     "siu_clases_suelo": tr("el Sistema de Información Urbana", "the Sistema de Información Urbana"),
-    "hora_oficial": tr("la hora legal del BOE", "the legal time in the BOE"),
+    "hora_oficial": tr("el huso horario legal (BOE)", "Spain's legal time zone (BOE)"),
 }
 
 # --- measures -------------------------------------------------------------------------------------------------------
@@ -449,7 +449,7 @@ class Row(NamedTuple):
 
 
 LEVELS = ("spain", "province", "urban_area", "site", "hex", "route")
-FORMATS = ("int", "pct0", "pct1", "signed1", "eur", "dec1", "dec2", "mtons", "mt")
+FORMATS = ("int", "pct0", "pct1", "signed1", "eur", "dec1", "dec2", "mtons", "mt", "min1")
 SPAIN = tr("España", "Spain")
 NO_YEAR = lambda I: None  # noqa: E731 - a source whose date is a span or a release, not the data's year: no {año}
 
@@ -604,6 +604,10 @@ MAP_SITES = tr("centrales del mapa por encima del umbral de su tipo, no la poten
 OSM_MILITARY = tr("zonas militares de OpenStreetMap: Defensa no publica una lista de sus instalaciones",
                   "OpenStreetMap's military areas: the Ministry of Defence publishes no list of its sites")
 ON_MAP = (r"\bmapa\b", r"\bmap('s)?\b")
+# «Sol y reloj», which web/js/ext/sun adds in the browser where the page enables it (countries.es Page.sunset): not in
+# lenses.json, but a line may carry its button (spain_consejeros BROWSER_LENSES).
+SUN_LENS = "atardecer"
+BROWSER_LENSES = frozenset({SUN_LENS})
 HEX_FINE = tr("valor del hexágono como lo pinta el mapa", "the hex's value as the map paints it")
 CLOCK_LEAD = tr("minutos que la hora oficial de invierno va por delante de la hora solar media en el centro del "
                 "hexágono, cuatro por grado de longitud; el Sol verdadero se adelanta o se retrasa hasta un cuarto de "
@@ -688,7 +692,8 @@ def _measures() -> dict[str, Measure]:
                 higher_is="good", year=NO_YEAR),  # PVGIS gives the mean of 2005-2023
     ]
     M += [Measure(f"hex.{lens}", "hex", "", "pct1", _hex_rows(lens), lens=lens, caveat=HEX_FINE) for lens in ("forest", "developed")]
-    M += [Measure("hex.clock_lead", "hex", "hora_oficial", "dec1", _clock_rows, caveat=CLOCK_LEAD, year=NO_YEAR)]
+    M += [Measure("hex.clock_lead", "hex", "hora_oficial", "min1", _clock_rows, lens=SUN_LENS, caveat=CLOCK_LEAD,
+                  year=NO_YEAR)]
     M += [Measure(f"nat.lens.{lens}", "spain", "", fmt, _spain(lambda I, l=lens: I.lens[l]["national"]), lens=lens,
                   caveat=_lens_caveat(lens)) for lens, fmt in NATIONAL_LENSES]
     M += [
@@ -817,6 +822,8 @@ def fmt_value(fmt: str, v: float) -> Text:
             return num(v / 1000, 1, lang)
         if fmt == "mt":  # tonnes → millions, one decimal
             return num(v / 1e6, 1, lang)
+        if fmt == "min1":  # minutes, one decimal, with their unit
+            return f"{num(v, 1, lang)} min"
         raise ValueError(f"unknown format {fmt}")
     return tr(one("es"), one("en"))
 
@@ -855,7 +862,7 @@ def say_value(fmt: str, v: float, feminine: bool = False) -> Text:
             return rounded_change(v, lang)
         if fmt == "eur":
             return f"{rounded(v, lang)} euros"
-        if fmt in ("dec1", "dec2"):
+        if fmt in ("dec1", "dec2", "min1"):  # minutes without their noun, which the line writes
             return rounded(v, lang, feminine)
         if fmt in ("mtons", "mt"):  # thousands of tonnes, tonnes
             tonnes = v * 1000 if fmt == "mtons" else v

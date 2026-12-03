@@ -12,7 +12,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   «Cenar con luz»; si no es el oficial, lo dicen el título de la leyenda, la zona «UTC+n» y la nota. Una ficha cuenta
   los hexágonos donde algún día de enero amanece después de las 9:00 (249 hoy, todos en Galicia y Asturias; ninguno con
   la hora de Londres), con «Ver enero» y el desplegable «Los seis relojes» con las cifras exactas. Clave de URL
-  `reloj`. Jorge Juan, en el consejero explorador, dice cuánto adelanta el reloj al Sol en la Costa da Morte. Fuente
+  `reloj`. Con un reloj imaginado la escala abarca también las horas oficiales, así que el mapa cambia de color, y con «Ver enero» se rayan los hexágonos que cuenta la ficha; la imagen para compartir dice que el reloj es imaginado. Jorge Juan, en el consejero explorador, dice cuánto adelanta el reloj al Sol en un hexágono de A Coruña frente a uno de Baleares, con el botón de «Sol y reloj». Fuente
   nueva `hora_oficial`: el Real Decreto 236/2002, la Orden de 1940 y el artículo de Planesas en el Anuario del
   Observatorio (A148, A149, E409-E412, F157).
 - **«Tres ciudades».** Una tercera pestaña del juego: funda tres ciudades sobre el mapa real y hazlas crecer en diez
