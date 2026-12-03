@@ -3,16 +3,19 @@
 // share text and card, and a shared game opened from a link. It also draws the game on the map: one overlay (z 110)
 // whose Path2D outlines are built again only when the game or the previewed hex changes (DECISIONS A130; no static
 // layer, so a drag keeps repainting only its strips, A18, A26). It frames the day's community, a new city and a shared
-// game in the view, and tells the map's tooltip what a click does while the tab takes the clicks.
+// game in the view, and tells the map's tooltip what a click does while the tab takes the clicks. At the end it gives
+// the game's mark against the best game the search found (nota.js, partida_mejor.json; A209), and draws that game
+// hatched on request, in the layer of a passed game.
 // The model is partida.js; ext/game/index.js imports this module the first time the tab opens.
 import { country } from "../../app/country.js";
 import { FLY_SCALE, creditsBelowTopBar, phoneCover } from "../../app/flyToCells.js";
 import { copyText, downloadCanvas } from "../../app/share.js";
 import { approx } from "../../approx.js";
-import { esc, int } from "../../format.js";
+import { esc, int, pct } from "../../format.js";
 import { t } from "../../i18n.js";
 import { setClickHint } from "../../ui/tooltip.js";
 import { fileOf, hasVoice, parts as voiceParts } from "../advisors/core/voice.js";
+import * as N from "./nota.js";
 import * as P from "./partida.js";
 import { partidaCard } from "./partidaCard.js";
 import * as stored from "../../gameStore.js";
@@ -35,15 +38,21 @@ const touchFirst = () => globalThis.matchMedia?.("(hover: none)").matches ?? fal
 const loadSaved = () => stored.loadSaved("partida");
 const save = (change) => stored.save({ ...loadSaved(), ...change }, "partida");
 
-/** The data, the first time the tab opens: partida.json, habitantes.json, wonders.json and the values of the lenses
- *  the game reads (P.LENS_IDS, some in files of their own); the rest is already loaded. */
+const BEST = "partida_mejor"; // the references of the mark (nota.js), on a site that has them
+
+/** The data, the first time the tab opens: partida.json, habitantes.json, wonders.json, partida_mejor.json where the
+ *  site has it (as data.best; the tab works without it) and the values of the lenses the game reads (P.LENS_IDS, some
+ *  in files of their own); the rest is already loaded. */
 export async function loadPartida(app, w) {
-  const [part, hab, wonders, values] = await Promise.all([...["partida", "habitantes", "wonders"].map((n) => app.loadData(n)),
-    app.lensValues(P.LENS_IDS.filter((id) => app.lensById.has(id)))]);
+  const best = country().data?.includes(BEST) ? app.loadData(BEST).catch(() => null) : null;
+  const [part, hab, wonders, values, ref] = await Promise.all([...["partida", "habitantes", "wonders"].map((n) => app.loadData(n)),
+    app.lensValues(P.LENS_IDS.filter((id) => app.lensById.has(id))), best]);
   if (!part || !hab || values.some((v) => !v)) return null;
   const nation = app.data.nation?.nation || app.data.nation;
-  return P.partidaData({ w, part, people: hab.people, lenses: app.lensById, wonders: wonders?.wonders || [], resources: app.data.resources,
+  const data = P.partidaData({ w, part, people: hab.people, lenses: app.lensById, wonders: wonders?.wonders || [], resources: app.data.resources,
     states: app.data.states, nation: nation.yields });
+  data.best = ref?.best || null;
+  return data;
 }
 
 /**
@@ -60,6 +69,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
   let shared = null; // a free game from a link, shown as it ended
   let rival = null; // {game, score}: the sharer's daily game, shown beside one's own of the same day once it is over
   let framed = null; // the game the view was last framed for
+  let benchOn = false, benchOpen = false; // the reference drawn on the map; its fold open
   let selected = -1, preview = -1, pending = -1;
   let voices = []; // the advisors' lines on the last founding
   let el = null, offOverlay = null, offHint = null, mark = null, version = 0, paths = null, pathsAt = -1;
@@ -121,7 +131,9 @@ export function partidaTab(app, data, { shareUrl }, day) {
     const labels = border.map((cell) => ({ cell, text: P.myriadText(P.hexPoints(data, cell, year), lang) }));
     const next = g.over || shared ? [] : P.growth(g).filter((x) => x.cell >= 0);
     const ring = preview >= 0 && selected < 0 && playing() && !P.foundError(g, preview) ? outline(new Path2D(), P.ring(g, preview)) : null;
-    const rv = shownRival(g) && [...P.territory(rival.game)];
+    // One hatched layer: the reference when asked for, else the game passed for the same day.
+    const other = benchOn ? N.benchmark(data, g)?.game : shownRival(g)?.game;
+    const rv = other && [...P.territory(other)];
     return { cities, front, labels, next, ring, rival: rv && { fill: hexes(new Path2D(), rv), edge: outline(new Path2D(), rv) } };
   }
   let hatch = null;
@@ -243,13 +255,18 @@ export function partidaTab(app, data, { shareUrl }, day) {
     const pads = phone ? phoneCover(app) : { padTop: 24 + creditsBelowTopBar(app) };
     app.fitBounds(b.x0, b.y0, b.x1, b.y1, { ...pads, maxScale: Math.max(app.cam.scale, scale) });
   }
+  // A game's territory and that of the game hatched beside it (the reference or the passed one).
+  function withOther(g) {
+    const cells = P.territory(g), other = benchOn ? N.benchmark(data, g)?.game : shownRival(g)?.game;
+    if (other) for (const c of P.territory(other)) cells.add(c);
+    return cells;
+  }
   // Once per game shown: its territories (a shared game, a game under way), else the day's community.
   function frameGame() {
     const g = game();
     if (framed === g) return;
     framed = g;
-    const cells = P.territory(g);
-    if (shownRival(g)) for (const c of P.territory(rival.game)) cells.add(c);
+    const cells = withOther(g);
     if (cells.size) frame({ cells });
     else if (g.mode === "daily" && mark) frame(mark);
   }
@@ -505,6 +522,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
     const text = shareText(g, s);
     return `<section class="pt-end">
       <p class="pt-total"><b>${int(s.total)}</b> ${esc(t("game.pt.points"))}</p>
+      ${notaHtml(g, s)}
       ${v.won ? `<p class="pt-victory">${esc(t("game.pt.victory"))} · ${esc(v.classes.map((c) => t(`game.pt.class.${c}`)).join(" · "))}</p>` : ""}
       <p>${esc(P.verdict(g, !!shared))}</p>
       ${scoreHtml(g, s)}
@@ -520,7 +538,38 @@ export function partidaTab(app, data, { shareUrl }, day) {
       ${g.mode === "daily" && !shared ? `<p class="muted">${esc(t("game.pt.next"))}</p>` : ""}</section>`;
   }
 
-  const shareText = (g, s) => P.shareText(g, s, shareUrl("partida", { partida: P.encode(g) }));
+  // The mark against the best game the search found (A209): one rounded figure, then a fold with that game's table,
+  // the exact figures, how it was found and a button that draws it on the map.
+  function notaHtml(g, s) {
+    const bench = N.benchmark(data, g);
+    if (!bench) return "";
+    const sentence = N.notaSentence(g, bench, lang, !!shared), region = g.region && regionName(g.region);
+    const row = (label, value) => `<tr><th scope="row">${esc(label)}</th><td>${esc(value)}</td></tr>`;
+    return `${sentence ? `<p class="pt-nota">${esc(sentence)}</p>` : ""}
+      <details class="pt-nota-fold"${benchOpen ? " open" : ""}><summary>${esc(t("game.pt.nota.fold"))}</summary>
+        ${scoreHtml(bench.game, P.score(bench.game))}
+        <table class="pt-nota-exact">${row(t("game.pt.nota.yours"), int(s.total))}${row(t("game.pt.nota.best"), int(bench.total))}
+          ${row(t("game.pt.nota.ratio"), pct(N.rating(s.total, bench)))}</table>
+        <p class="muted">${esc(region ? t("game.pt.nota.how", { region }) : t("game.pt.nota.howFree"))}</p>
+        ${region ? `<p class="muted">${esc(t("game.pt.nota.again", { region }))}</p>` : ""}
+        <button type="button" class="btn pt-bench" aria-pressed="${benchOn}">${esc(t(benchOn ? "game.pt.nota.hide" : "game.pt.nota.show"))}</button>
+      </details>`;
+  }
+
+  // The reference on the map or off it; on, the view frames both games.
+  function toggleBench(g) {
+    benchOn = !benchOn;
+    changed();
+    render();
+    if (benchOn) frame({ cells: withOther(g) });
+    el?.querySelector(".pt-bench")?.focus();
+  }
+
+  const notaLine = (g) => N.notaShare(g, N.benchmark(data, g), lang);
+  const shareText = (g, s) => {
+    const line = notaLine(g);
+    return P.shareText(g, s, shareUrl("partida", { partida: P.encode(g) }), line ? [line] : []);
+  };
 
   function render(into = el) {
     el = into;
@@ -546,7 +595,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
       ${log}
       <p class="pt-legend muted">${esc(t("game.pt.legend"))}</p>
       <details class="pt-rules"><summary>${esc(t("game.pt.rules"))}</summary>
-        ${["found", "grow", "score", "victory"].map((k) => `<p>${esc(t(`game.pt.rule.${k}`))}</p>`).join("")}
+        ${["found", "grow", "score", "victory", ...(data.best ? ["nota"] : [])].map((k) => `<p>${esc(t(`game.pt.rule.${k}`))}</p>`).join("")}
         <p class="muted">${esc(data.part.notes.census)}</p><p class="muted">${esc(data.part.notes.gold)}</p></details></div>`;
     wire(g);
   }
@@ -576,6 +625,9 @@ export function partidaTab(app, data, { shareUrl }, day) {
     if (own) own.onclick = () => playFree(P.freeGame(data, games.free));
     const fresh = el.querySelector(".pt-new");
     if (fresh) fresh.onclick = () => playFree(P.newGame(data, "free"));
+    const bench = el.querySelector(".pt-bench");
+    if (bench) bench.onclick = () => toggleBench(g);
+    el.querySelector(".pt-nota-fold")?.addEventListener("toggle", (e) => (benchOpen = e.target.open));
   }
 
   async function downloadImage(button, g, s) {
@@ -584,7 +636,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
     await new Promise((r) => setTimeout(r, 30));
     let ok = false;
     try {
-      ok = await downloadCanvas(partidaCard(g, s, data.w, regionName(g.region)), t("game.pt.imageName", { product: country().product }));
+      ok = await downloadCanvas(partidaCard(g, s, data.w, regionName(g.region), notaLine(g) || ""), t("game.pt.imageName", { product: country().product }));
     } catch (err) {
       console.warn(err);
     }
@@ -601,6 +653,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
     selected = preview = pending = -1;
     voices = [];
     notice = "";
+    benchOn = benchOpen = false;
   }
 
   // The free mode with game `g` (the one under way or a new one), kept as the free game.
@@ -644,6 +697,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
       }
     }
     selected = preview = pending = -1;
+    benchOn = benchOpen = false;
     framed = null;
     enter();
   }

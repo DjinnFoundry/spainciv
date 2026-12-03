@@ -1317,9 +1317,9 @@ body.mu-pills #minimap-wrap, body.mu-pills .minimap-toggle { display: none; }
 .pt-res li span { overflow-wrap: anywhere; }
 .pt-lens { flex: none; }
 .pt-gold { font-size: 13px; color: var(--ink-dim); }
-.pt-exact summary, .pt-rules summary, .pt-log summary, .pt-voice summary { cursor: pointer; margin: 6px 0 2px; color: var(--gold-bright); }
-.pt-exact table, .pt-score { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
-.pt-exact th, .pt-exact td, .pt-score th, .pt-score td { padding: 2px 3px; text-align: left; border-bottom: 1px solid rgba(201,164,92,.18); }
+.pt-exact summary, .pt-rules summary, .pt-log summary, .pt-voice summary, .pt-nota-fold summary { cursor: pointer; margin: 6px 0 2px; color: var(--gold-bright); }
+.pt-exact table, .pt-score, .pt-nota-exact { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.pt-exact th, .pt-exact td, .pt-score th, .pt-score td, .pt-nota-exact th, .pt-nota-exact td { padding: 2px 3px; text-align: left; border-bottom: 1px solid rgba(201,164,92,.18); }
 .pt-score td { text-align: right; }
 .pt-log ol { margin: 4px 0; padding-left: 18px; font-size: 13px; }
 .pt-voices { margin: 6px 0; padding: 4px 8px; border: 1px solid rgba(201,164,92,.3); border-radius: 6px; }
@@ -1328,6 +1328,12 @@ body.mu-pills #minimap-wrap, body.mu-pills .minimap-toggle { display: none; }
 .pt-total b { font-size: 30px; color: var(--gold-bright); font-weight: normal; }
 .pt-victory { display: inline-block; padding: 2px 8px; border-radius: 10px; background: rgba(90,74,36,.6); border: 1px solid var(--gold-bright); color: var(--gold-bright); }
 .pt-rival { padding: 4px 8px; border-left: 3px dashed #d8d2c4; }
+.pt-nota { font-family: var(--serif); font-size: 15px; }
+.pt-nota-fold { margin: 4px 0 8px; padding: 2px 0 6px 6px; border-left: 3px dashed #d8d2c4; overflow-x: auto; }
+.pt-nota-fold p { font-size: 12px; }
+.pt-nota-fold .pt-score th, .pt-nota-fold .pt-score td { padding: 2px 1px; }
+.pt-nota-exact { margin: 6px 0; }
+.pt-nota-exact td { text-align: right; }
 .pt-legend { font-size: 12px; }
 @media (max-width: 700px) {
   .pt-turn { top: -18px; }

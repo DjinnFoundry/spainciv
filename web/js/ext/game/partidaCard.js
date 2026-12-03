@@ -1,7 +1,8 @@
 // A finished «Tres ciudades» game as a 1200 × 630 card (card.js) for «Descargar imagen»: the title and the day's
-// community, the score in a large hexagon, the Heritage victory, the points of each part and the site. A free game also
-// draws Spain's land with its territories. A daily card names the day's community, the same for every player that day,
-// but draws no map and names no city, so it cannot show anyone yet to play where the points are (DECISIONS E246, A133).
+// community, the score in a large hexagon, the Heritage victory, the points of each part, the mark against the best
+// game the search found (A209) and the site. A free game also draws Spain's land with its territories. A daily card
+// names the day's community, the same for every player that day, but draws no map and names no city, so it cannot show
+// anyone yet to play where the points are (DECISIONS E246, A133).
 import { country } from "../../app/country.js";
 import { SANS, SERIF, fit } from "../../app/share.js";
 import { int } from "../../format.js";
@@ -27,8 +28,9 @@ function paintMap(ctx, game, w, k, x0, y0) {
   }
 }
 
-/** The card of a finished game, with its score s (partida.js score) and the day's community's name. */
-export function partidaCard(game, s, w, region = "") {
+/** The card of a finished game, with its score s (partida.js score), the day's community's name and the line of its
+ *  mark (nota.js notaShare; none without a reference). */
+export function partidaCard(game, s, w, region = "", nota = "") {
   const { cv, ctx } = newCard();
   const v = heritageVictory(game.data, territory(game));
   const free = game.mode !== "daily";
@@ -58,7 +60,10 @@ export function partidaCard(game, s, w, region = "") {
     ctx.fillStyle = INK;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = `bold 110px ${SERIF}`;
+    // The score whole: five digits do not fit the hexagon at 110 px, so the size comes down until they do.
+    let px = 110;
+    do ctx.font = `bold ${px}px ${SERIF}`;
+    while (ctx.measureText(int(s.total)).width > 1.5 * hr && (px -= 6) > 40);
     ctx.fillText(fit(ctx, int(s.total), 1.5 * hr), hx, hy - 10);
     ctx.font = `30px ${SERIF}`;
     ctx.fillText(fit(ctx, t("game.pt.points"), 1.5 * hr), hx, hy + 70);
@@ -94,6 +99,11 @@ export function partidaCard(game, s, w, region = "") {
   ctx.font = `italic 16px ${SANS}`;
   ctx.fillStyle = "#b9ab88";
   ctx.fillText(fit(ctx, t("game.pt.cardRule"), width), x, y0 + 132);
+  if (nota) {
+    ctx.font = `22px ${SERIF}`;
+    ctx.fillStyle = GOLD;
+    ctx.fillText(fit(ctx, nota, width), x, y0 + 180);
+  }
 
   cardSite(ctx, x, CARD_H - 60, width);
   frameCard(ctx);
