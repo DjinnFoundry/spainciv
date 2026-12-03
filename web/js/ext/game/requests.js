@@ -280,10 +280,14 @@ export const asker = (g, req) => g.byId.get(shuffled(req.conds, hash(req.conds.j
 /** The request in one sentence, in the voice of its advisor and without a figure: «El Cartógrafo (Explorador) quiere un
  *  punto nuevo en su mapa: «Busca un hexágono en alto y con renta por encima de la media.»». */
 export function requestText(g, req) {
-  const conds = req.conds.map((id) => g.byId.get(id));
   const adv = asker(g, req);
-  const parts = conds.map(askText);
-  const list = parts.length > 1 ? t("game.req.and", { a: parts.slice(0, -1).join(", "), b: parts.at(-1) }) : parts[0];
   const lead = t(`game.req.lead.${adv}`, { role: t(`adv.${adv}.role`), area: t(`adv.${adv}.name`) });
-  return t("game.req.asks", { lead, conds: list });
+  return t("game.req.asks", { lead, conds: askList(req.conds.map((id) => g.byId.get(id))) });
+}
+
+/** The conditions as the advisor asks for them, joined: «en alto, muy seco y con castillo». The game's diary says a
+ *  request met with it too. */
+export function askList(conds) {
+  const parts = conds.map(askText);
+  return parts.length > 1 ? t("game.req.and", { a: parts.slice(0, -1).join(", "), b: parts.at(-1) }) : parts[0];
 }
