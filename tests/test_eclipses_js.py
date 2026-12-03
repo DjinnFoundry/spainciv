@@ -41,9 +41,20 @@ class ModelTest(unittest.TestCase):
         got = run("""
             const dec = { c1: [100], c2: [200], max: [250], c3: [300], c4: [400], set: [null] };
             const sunset = { c1: [100], c2: [null], max: [250], c3: [null], c4: [400], set: [320] };
-            out([[50, 150, 250, 350, 450].map((s) => M.phaseAt(dec, 0, s)), [300, 330, 450].map((s) => M.phaseAt(sunset, 0, s))]);
+            out([[50, 150, 250, 350, 450].map((s) => M.phaseAt(dec, 0, s)), [300, 330, 400, 401, 450].map((s) => M.phaseAt(sunset, 0, s))]);
         """)
-        self.assertEqual(got, [["before", "partial", "central", "partial", "after"], ["partial", "set", "after"]])
+        self.assertEqual(got[0], ["before", "partial", "central", "partial", "after"])
+        # Once the Sun has set the hex stays dark, also after the C4 it would have seen: never sunlit again.
+        self.assertEqual(got[1], ["partial", "set", "set", "set", "set"])
+
+    def test_after_the_slider_ends_no_sunset_hex_looks_sunlit(self):
+        got = run("""out(doc.eclipses.map((e) => {
+            const d = M.decode(e), end = M.steps(e.spain).at(-1);
+            return [d.set.filter((v) => v != null).length, M.phaseCounts(d, end).set, M.phaseCounts(d, end + 3600).set];
+        }));""")
+        for sunset, at_end, an_hour_later in got:
+            self.assertEqual(an_hour_later, sunset)
+            self.assertLessEqual(at_end, sunset)
 
     def test_steps_ten_seconds_in_the_central_window(self):
         got = run("""out(M.steps({ first_c1: 1000, last_c4: 1300, first_central: 1105, last_central: 1135, central_hexes: 3 }));""")
@@ -106,6 +117,8 @@ class ModelTest(unittest.TestCase):
                                        r"el Sol 17:\d\d · CET$")
         self.assertRegex(cut[0], r"^Anillo de 17:\d\d:\d\d a 17:\d\d:\d\d, cuando se pone el Sol: \d+ (min|s)")
         self.assertEqual(near[1], "El límite de la franja pasa a menos de 10 km")
+        # Inside the ring's path, with the Sun set before C2: the tooltip says when the ring comes.
+        self.assertRegex(set_first[1], r"^El anillo llega a las 17:\d\d, con el Sol ya bajo el horizonte$")
         self.assertEqual(len(madrid), 1)
         self.assertRegex(palma[0], r"^Totalidad de 20:31:\d\d a 20:32:\d\d, 1 min 36 s · ")
 
@@ -127,14 +140,35 @@ class ModelTest(unittest.TestCase):
     def test_band_edges(self):
         got = run("""
             const d = M.decode(ecl('2027-08-02'));
-            const { edges, near } = M.bandEdges(grid, doc.cells, d.dur.map((v) => v > 0));
-            const central = d.dur.filter((v) => v > 0).length;
+            const { edges, near } = M.bandEdges(grid, doc.cells, d.c2.map((_, i) => M.inPath(d, i)));
+            const central = d.c2.filter((v) => v != null).length;
             out({ edges: edges.length, near: near.size, central,
-                  nearCentral: [...near].filter((j) => d.dur[j] > 0).length, ceutaNear: near.has(k(%d)) });
+                  nearCentral: [...near].filter((j) => M.inPath(d, j)).length, ceutaNear: near.has(k(%d)) });
         """ % CEUTA)
         self.assertGreater(got["edges"], 20)
         self.assertGreater(got["near"], got["nearCentral"])  # hexes on both sides of the limit
         self.assertLess(got["nearCentral"], got["central"])
+
+    def test_the_limit_follows_the_path_not_the_sunset(self):
+        # 2028: hexes inside the ring's path with the Sun set before C2 lie inside the limit, not on it.
+        got = run("""
+            const d = M.decode(ecl('2028-01-26'));
+            const inside = d.c2.map((_, i) => M.inPath(d, i)), { near } = M.bandEdges(grid, doc.cells, inside);
+            const dark = d.c2.map((_, i) => i).filter((i) => M.inPath(d, i) && !d.dur[i]);
+            const ringNeighbour = (i) => [0, 1, 2, 3, 4, 5].some((n) => {
+              const j = doc.cells.indexOf(grid.neighbour(doc.cells[i], n));
+              return j >= 0 && d.dur[j] > 0;
+            });
+            out({ dark: dark.length, darkByRing: dark.filter(ringNeighbour).length,
+                  limitBetween: dark.filter((i) => near.has(i) && ringNeighbour(i) && [0, 1, 2, 3, 4, 5].every((n) => {
+                    const j = doc.cells.indexOf(grid.neighbour(doc.cells[i], n));
+                    return j < 0 || M.inPath(d, j);
+                  })).length, setFirst: dark.includes(k(%d)) });
+        """ % SET_FIRST_2028)
+        self.assertEqual(got["dark"], 14)
+        self.assertGreater(got["darkByRing"], 0)
+        self.assertEqual(got["limitBetween"], 0)  # no limit drawn where every neighbour is in the path
+        self.assertTrue(got["setFirst"])
 
     def test_the_shadow_rasterises_each_hex_once(self):
         got = run("""
@@ -261,7 +295,7 @@ class ExtensionTest(unittest.TestCase):
             const l = app.state.lens, M = await import('./web/js/ext/eclipses/model.js');
             const doc = read('eclipses'), e = doc.eclipses.find((x) => x.id === '2027-08-02'), d = M.decode(e);
             const k = doc.cells.indexOf({MADRID});
-            out({{ madrid: l.values[{MADRID}], expect: (d.vmax[k] + 2 * 3600) / 60,
+            out({{ madrid: l.values[{MADRID}], expect: Math.floor((d.vmax[k] + 2 * 3600) / 60),
                    domain: l.domain, bounded: l.bounded }});
         """)
         self.assertEqual(got["madrid"], got["expect"])
@@ -306,6 +340,42 @@ class ExtensionTest(unittest.TestCase):
         self.assertEqual(got["spy"]["overlays"], 0)
         self.assertFalse(got["bodyOpen"])
         self.assertNotIn("eclipse=", got["hash"])
+
+    def test_the_safety_line_follows_the_kind_of_eclipse(self):
+        then = "out({ safety: dock.querySelector('.ecl-safety').textContent, lens: app.state.lens.note });"
+        annular = install(self.LINK, then)["safety"]
+        total = install("#lens=eclipses&eclipse=2027-08-02", then)["safety"]
+        self.assertEqual(annular, "Todo el eclipse anular, también el anillo, se mira con gafas con filtro ISO 12312-2.")
+        self.assertEqual(total, "Mira el Sol siempre con gafas con filtro ISO 12312-2, salvo durante la totalidad "
+                                "dentro de la franja.")
+        en = install(self.LINK, then, "en")["safety"]
+        self.assertIn("the ring included", en)
+
+    def test_a_ring_after_sunset_is_not_outside_the_path(self):
+        got = install(self.LINK, f"""
+            const {{ formatLensValue }} = await import('./web/js/ui/lenses.js');
+            const l = app.state.lens;
+            out({{ value: formatLensValue(l, l.values[{SET_FIRST_2028}], {SET_FIRST_2028}), tip: l.tip({SET_FIRST_2028}),
+                   note: l.note, touch: l.touch_details }});
+        """)
+        self.assertEqual(got["value"], "Sin anillo con el Sol en el cielo")
+        self.assertIn("El anillo llega a las 17:", got["tip"])
+        self.assertTrue(got["note"].startswith("El color es lo que dura el anillo con el Sol en el cielo"), got["note"])
+        self.assertIn("se pone unos minutos más tarde", got["note"])
+        self.assertTrue(got["touch"])
+
+    def test_the_2027_note_has_no_sunset_and_the_share_note_names_the_eclipse(self):
+        got = install("#lens=eclipses&eclipse=2027-08-02&eclipse_ver=duracion&eclipse_hora=10:47:30",
+                      "out({ note: app.state.lens.note, share: app.state.lens.shareNote() });")
+        self.assertNotIn("se pone", got["note"])
+        self.assertEqual(got["share"], "Eclipse total del 2 ago 2027 · Duración de la totalidad · sombra a las 10:47:30, "
+                                       "hora peninsular")
+
+    def test_the_fold_credits_nasa_and_ign_in_spanish(self):
+        got = install(self.LINK, "out(dock.querySelector('.ecl-lines').innerHTML);")
+        self.assertIn("Predicciones: Eclipse predictions courtesy of Fred Espenak", got)
+        self.assertIn("Contraste: tabla por municipio, © Observatorio Astronómico Nacional. Instituto Geográfico "
+                      "Nacional, 2025.", got)
 
     def test_english(self):
         got = install(self.LINK, "out(before);", "en")

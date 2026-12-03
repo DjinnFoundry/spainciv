@@ -1026,6 +1026,8 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
     box-shadow: 0 -8px 30px rgba(0,0,0,.55);
   }
   #city-panel.dragging-sheet { transition: none; }
+  /* A tapped tooltip (touch_details) near the bottom of the map stays over the dock's sheet, not under it. */
+  .tooltip { z-index: 26; }
   .app-dock {
     top: auto; left: 0; right: 0; bottom: 0; width: auto; max-width: none; height: 55vh; height: 55dvh; z-index: 24;
     border-radius: 14px 14px 0 0; border: 1px solid var(--line); border-bottom: none; border-left: none; border-right: none;

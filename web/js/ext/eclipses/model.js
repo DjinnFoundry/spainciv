@@ -41,11 +41,11 @@ export function decode(e) {
 }
 
 /** The phase of land hex i (index into cells) at UTC second s: "before", "partial", "central", "after" or "set"
- *  (the Sun down while the eclipse would still be on). */
+ *  (the Sun down: from the sunset on, also once the eclipse would have ended, so the hex never looks sunlit again). */
 export function phaseAt(dec, i, s) {
   if (s < dec.c1[i]) return "before";
-  if (s > dec.c4[i]) return "after";
   if (dec.set[i] != null && s >= dec.set[i]) return "set";
+  if (s > dec.c4[i]) return "after";
   if (dec.c2[i] != null && s >= dec.c2[i] && s <= dec.c3[i]) return "central";
   return "partial";
 }
@@ -121,6 +121,9 @@ export function parseMoment(v, offset) {
 /** The local clock of a hex at its centre's longitude on the eclipse's date: {offset, abbr} (CEST, WEST, CET, WET). */
 export const hexClock = (lon, iso) => clockOf(zoneOf(lon), parseDay(iso));
 
+/** UTC second s as whole minutes from 00:00 on a clock `offset` hours east of UTC, cut to the minute it falls in. */
+export const minuteOf = (s, offset) => Math.floor((s + offset * 3600) / 60);
+
 /** "4 min 47 s", "6 min", "48 s". */
 export const durationText = (s) => {
   const v = Math.round(s), m = Math.floor(v / 60);
@@ -134,12 +137,13 @@ export const durationText = (s) => {
 export const coveredPct = (dec, i) => (dec.dur[i] > 0 ? Math.round(dec.obs[i] / 10) : Math.min(99, Math.floor(dec.obs[i] / 10)));
 
 /** The tooltip lines of land hex i for eclipse `e` (its kind and date) whose hex centre lies at longitude `lon`:
- *  the central phase or the covered share at the maximum, the start and the end (or the sunset), the clock; and, by
- *  the path's limit, how close it runs. Times on the hex's clock: the central phase to the second (it lasts a few
- *  minutes at most), the rest to the minute. */
+ *  the central phase or the covered share at the maximum, the start and the end (or the sunset), the clock; inside
+ *  the path with the Sun set before the central phase, when it comes; and, by the path's limit, how close it runs.
+ *  Times on the hex's clock: the central phase to the second (it lasts a few minutes at most), the rest to the minute
+ *  (cut, never rounded up: the lens's «Hora del máximo» shows the same minute). */
 export function tipLines(e, dec, i, lon, nearLimit = false, limitKm = 10) {
   const c = hexClock(lon, e.date);
-  const at = (s) => clock(Math.floor((s + c.offset * 3600) / 60));
+  const at = (s) => clock(minuteOf(s, c.offset));
   const atS = (s) => formatMoment(s, c.offset);
   const set = dec.set[i];
   const phase = t(`ecl.Phase.${e.kind}`);
@@ -155,15 +159,19 @@ export function tipLines(e, dec, i, lon, nearLimit = false, limitKm = 10) {
   }
   const end = set != null ? t("ecl.tip.endSet", { time: at(set) }) : t("ecl.tip.end", { time: at(dec.c4[i]) });
   const lines = [`${head} · ${t("ecl.tip.start", { time: at(dec.c1[i]) })}, ${end} · ${c.abbr}`];
+  if (inPath(dec, i) && !dec.dur[i]) lines.push(t(`ecl.tip.afterSet.${e.kind}`, { time: at(dec.c2[i]) }));
   if (nearLimit) lines.push(t("ecl.tip.limit", { km: limitKm }));
   return lines;
 }
 
 // --- the central path's limit --------------------------------------------------------------------------------------
 
-/** The hex edges between a land hex inside the central path (central[k], k an index into cells) and a land hex
- *  outside it, as [x0, y0, x1, y1] in world km, and the land hexes on either side of one (`near`, indices into
- *  cells): the limit runs between their centres. */
+/** Whether land hex i lies inside the central path, whether or not the Sun is up when the shadow passes. */
+export const inPath = (dec, i) => dec.c2[i] != null;
+
+/** The hex edges between a land hex inside the central path (central[k], k an index into cells; the geometric path,
+ *  inPath, so a sunset inside it draws no limit) and a land hex outside it, as [x0, y0, x1, y1] in world km, and the
+ *  land hexes on either side of one (`near`, indices into cells): the limit runs between their centres. */
 export function bandEdges(grid, cells, central) {
   const index = new Map(cells.map((c, k) => [c, k]));
   const edges = [], near = new Set();

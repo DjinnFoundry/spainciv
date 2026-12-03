@@ -4,10 +4,12 @@
 //     share of the Sun covered at its visible maximum, the length of totality or of the ring, or the time of the
 //     maximum on the peninsula's clock for every hex, so the colours follow the shadow and not the time zones (`view`);
 //     the tooltip gives the hex's local circumstances on its own clock, and says when the path's limit runs between it
-//     and a neighbour
+//     and a neighbour; on a phone the first tap shows it (touch_details), and the shared image says which eclipse,
+//     view and moment it shows (shareNote) and carries the shadow (a snapshot overlay)
 //   mode "eclipses" (opens and closes with the lens): the left dock with the choice of eclipse and its countdown, the
 //     headline and its exact figures, the switch of what the map shows, «La sombra» (a slider over the eclipse in
-//     Spain, ▶ to watch it pass, «Volver al máximo») and the safety line; on phones the dock repeats the colour key
+//     Spain, ▶ to watch it pass, «Volver al máximo») and the safety line for that kind of eclipse; on phones the dock
+//     repeats the colour key
 //   overlay "eclipse-shadow" (z −12, while the panel is open): the hexes in partial eclipse, in the central phase or
 //     with the Sun already set at the slider's moment, and the central path's limit along the hex edges (shadow.js)
 //   URL hash: #lens=eclipses&eclipse=2027-08-02&eclipse_ver=duracion&eclipse_hora=10:47:30 (the moment on the
@@ -52,7 +54,7 @@ export function install(app) {
   const lens = {
     id: LENS, group: after?.group ?? "land", name: t("ecl.lens.name"), emoji: "🌘", format: "pct", decimals: 0,
     scale: "linear", domain: null, higher_is: "neutral", unit: "", source: "nasa_eclipses", also_sources: ["ign_eclipses"],
-    description: t("ecl.loading"), null_label: t("ecl.loading"), ramp: RAMPS.tapado,
+    touch_details: true, description: t("ecl.loading"), null_label: t("ecl.loading"), ramp: RAMPS.tapado,
     values: new Array(w.grid?.size ?? w.raw.owner.length).fill(null),
   };
   app.addLens(lens, { after: after?.id });
@@ -65,6 +67,8 @@ export function install(app) {
   const decoded = new Map(); // eclipse id → {dec, band}
   let shadow = null, offOverlay = null;
   const today = () => spainToday();
+  const dateLabel = (e) => new Intl.DateTimeFormat(country().locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
+    .format(new Date(e.date + "T12:00:00Z")).replace(".", "");
 
   // app.loadData keeps a failed load as null for the page's life, so «Reintentar» asks data.js for the file itself.
   const load = () => (loading ??= (tries++ ? loadData(FILE) : app.loadData(FILE)).catch(() => null).then((d) => {
@@ -76,7 +80,7 @@ export function install(app) {
     cells = doc.cells;
     index = new Map(cells.map((c, k) => [c, k]));
     lons = proj ? cells.map((c) => proj.inverse(w.grid.cx(c), w.grid.cy(c))[0]) : cells.map(() => 0);
-    Object.assign(lens, { description: doc.description, note: doc.note, null_label: t("ecl.outside") });
+    lens.description = doc.description;
     const first = doc.eclipses.find((e) => e.id === pending.eclipse) ?? M.defaultEclipse(doc.eclipses, today());
     choose(first, { moment: pending.moment, view: pending.view });
     app.hash.update();
@@ -87,7 +91,7 @@ export function install(app) {
   function decodedOf(e) {
     if (!decoded.has(e.id)) {
       const d = M.decode(e);
-      decoded.set(e.id, { dec: d, band: M.bandEdges(w.grid, cells, d.dur.map((v) => v > 0)) });
+      decoded.set(e.id, { dec: d, band: M.bandEdges(w.grid, cells, d.c2.map((_, k) => M.inPath(d, k))) });
     }
     return decoded.get(e.id);
   }
@@ -138,13 +142,13 @@ export function install(app) {
 
   function paintLens() {
     const values = new Array(lens.values.length).fill(null);
-    const peninsula = M.peninsulaOffset(ecl.date) * 3600;
+    const peninsula = M.peninsulaOffset(ecl.date);
     let lo = Infinity, hi = -Infinity;
     for (let k = 0; k < cells.length; k++) {
       let v;
       if (view === "tapado") v = M.coveredPct(dec, k) / 100;
       else if (view === "duracion") v = dec.dur[k] > 0 ? dec.dur[k] : null;
-      else v = (dec.vmax[k] + peninsula) / 60;
+      else v = M.minuteOf(dec.vmax[k], peninsula);
       values[cells[k]] = v;
       if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
     }
@@ -152,12 +156,18 @@ export function install(app) {
     // The domain is the eclipse's own range, so nothing lies beyond it (`bounded`: no ≤ / ≥ on the key's ends).
     Object.assign(lens, {
       values, tip, heading: heading(), format, ramp: RAMPS[view], bounded: true,
+      note: `${t(view === "duracion" ? `ecl.shows.duracion.${ecl.kind}` : `ecl.shows.${view}`)} ${ecl.note}`,
+      null_label: t(`ecl.noCentral.${ecl.kind}`),
       domain: [lo, Math.max(hi, lo + (view === "tapado" ? 0.01 : 1))],
       format_value: view === "duracion" ? M.durationText : undefined,
     });
     if (app.state.lens === lens) app.refreshLens();
     panel.updateKey(lens, lens.heading);
   }
+
+  // The shared image says which eclipse, what the colours measure and the shadow's moment.
+  lens.shareNote = () => (ecl ? t("ecl.share", { date: dateLabel(ecl), kind: t(`ecl.kind.${ecl.kind}`), view: heading(),
+    time: M.formatMoment(list[step], M.peninsulaOffset(ecl.date), true) }) : null);
 
   // --- «La sombra» ---------------------------------------------------------------------------------------------------
   const painter = weekPainter(() => {
@@ -173,7 +183,7 @@ export function install(app) {
   function startShadow() {
     shadow ??= createShadow(w.grid, cells);
     if (band) shadow.setLimit(band.edges);
-    offOverlay ??= app.registerOverlay({ id: "eclipse-shadow", z: Z, draw: (ctx, cam) => shadow.draw(ctx, cam) });
+    offOverlay ??= app.registerOverlay({ id: "eclipse-shadow", z: Z, snapshot: true, draw: (ctx, cam) => shadow.draw(ctx, cam) });
     paintShadow(true);
   }
   function stopShadow() {
@@ -229,7 +239,7 @@ export function install(app) {
           <span><i style="${swatch(COLORS.partial)}"></i>${esc(t("ecl.key.partial"))}</span>
           <span class="ecl-key-central"><i></i></span>
           <span><i style="${swatch(COLORS.set)}"></i>${esc(t("ecl.key.set"))}</span></div>
-        <p class="ecl-safety">${esc(t("ecl.safety"))}</p>`;
+        <p class="ecl-safety"></p>`;
       dock.querySelector(".ecl-picks").onclick = (ev) => {
         const b = ev.target.closest?.("[data-eclipse]");
         const e = b && doc.eclipses.find((x) => x.id === b.dataset.eclipse);
@@ -274,8 +284,7 @@ export function install(app) {
     const now = today(), past = M.lastPast(doc.eclipses, now);
     dock.querySelector(".ecl-picks").innerHTML = doc.eclipses.map((e) => {
       const on = e === ecl;
-      const date = new Intl.DateTimeFormat(country().locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
-        .format(new Date(e.date + "T12:00:00Z")).replace(".", "");
+      const date = dateLabel(e);
       const what = e === past ? t("ecl.previous") : t(`ecl.kind.${e.kind}`);
       return `<button type="button" class="chip" role="radio" aria-checked="${on}" data-eclipse="${e.id}">${esc(date)} · ${esc(what)}</button>`;
     }).join("");
@@ -283,7 +292,8 @@ export function install(app) {
     const c = M.countdown(now, ecl.date);
     dock.querySelector(".ecl-when").textContent = t(`ecl.when.${c.when}`, { n: c.days });
     dock.querySelector(".ecl-headline").textContent = ecl.headline;
-    dock.querySelector(".ecl-lines").innerHTML = [...ecl.fold, doc.acknowledgement + ".", doc.vintage]
+    dock.querySelector(".ecl-lines").innerHTML = [...ecl.fold, t("ecl.credit", { credit: doc.acknowledgement }),
+      t("ecl.checkCredit", { citation: doc.ign_citation }), doc.vintage]
       .map((l) => `<p>${esc(l)}</p>`).join("");
     const slider = dock.querySelector(".ecl-slider");
     slider.max = String(list.length - 1);
@@ -305,6 +315,8 @@ export function install(app) {
     const ring = annular || ringOnly ? `;box-shadow:inset 0 0 0 2px ${annular ? COLORS.ring : COLORS.total}` : "";
     dock.querySelector(".ecl-key-central").innerHTML =
       `<i style="${swatch(fill)}${ring}"></i>${esc(t(`ecl.Phase.${ecl.kind}`))}`;
+    // A total eclipse can be watched without a filter during totality alone; an annular one, never (DECISIONS E454).
+    dock.querySelector(".ecl-safety").textContent = t(`ecl.safety.${ecl.kind}`);
     panel.updateKey(lens, lens.heading);
   }
 
