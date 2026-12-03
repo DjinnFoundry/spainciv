@@ -593,8 +593,9 @@ def listas_espera(src: dict, index: dict[str, int]) -> dict | None:
 
 def aguas_bano(doc: dict | None) -> dict | None:
     """The bathing-water points classed «insuficiente» in the latest season against the season before, both from the
-    evolution table of the same report (Tabla 40, so one download, F76); the other classes in the lines, and the poor
-    points on the map."""
+    evolution table of the same report (Tabla 40, so one download, F76); the other classes in the lines. The headline
+    flies to the poor points' hexes; the lens comes with its own panel, so, as the reservoirs, it opens from the card's
+    button (`open`) and never from a click that must keep the feed on screen."""
     if not doc:
         return None
     evo, season = doc["totals"]["evolution"], doc["season"]
@@ -615,7 +616,7 @@ def aguas_bano(doc: dict | None) -> dict | None:
     return item("aguas_bano", f"{season}-12-31", f"{season - 1}-12-31",
                 tr("Temporada {a} frente a {b}", "{a} season against {b}").format(a=season, b=season - 1),
                 title, lines, {"now": poor, "before": poor_before, "unit": "points"}, str(season),
-                cells=cells, lens="aguas_bano")
+                cells=cells, open={"lens": "aguas_bano"})
 
 
 # --- the feed ---------------------------------------------------------------------------------------------------
@@ -705,8 +706,9 @@ def check(web_dir) -> list[tuple[str, str]]:
         ext = EXTENSION_LENSES.get(it.get("lens"))
         if it.get("lens") and it["lens"] not in lenses and not (ext and (web_dir / ext).exists()):
             bad.append(f"{what}: lens {it['lens']!r} not in lenses.json")
-        if (o := it.get("open")) and not (web_dir / f"{o.get('lens')}.json").exists():
-            bad.append(f"{what}: opens {o.get('lens')!r} with no {o.get('lens')}.json")
+        data = EXTENSION_LENSES.get(o.get("lens"), f"{o.get('lens')}.json") if (o := it.get("open")) else None
+        if o and not (web_dir / data).exists():
+            bad.append(f"{what}: opens {o.get('lens')!r} with no {data}")
     by_kind = {it.get("kind"): it for it in items}
     bad += cross_checks(by_kind, read)
     if bad:

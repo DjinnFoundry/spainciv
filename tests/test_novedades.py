@@ -341,8 +341,9 @@ class KindsTest(unittest.TestCase):
         doc = {"season": 2025, "totals": {"evolution": evo},
                "points": {"cell": [7, 9, 9, 12], "class": [3, 0, 3, 2]}}
         it = aguas_bano(doc)
-        self.assertEqual((it["id"], it["kind"], it["source"], it["lens"]),
-                         ("aguas_bano-2025", "aguas_bano", "sanidad_aguas_bano", "aguas_bano"))
+        self.assertEqual((it["id"], it["kind"], it["source"], it["open"]),
+                         ("aguas_bano-2025", "aguas_bano", "sanidad_aguas_bano", {"lens": "aguas_bano"}))
+        self.assertNotIn("lens", it)  # its lens owns a panel: a click on the card keeps the feed (the button opens it)
         self.assertEqual(it["title"]["es"], "Agua de baño insuficiente en 48 puntos, 10 más que en 2024")
         self.assertEqual(it["title"]["en"], "Poor bathing water at 48 points, 10 more than in 2024")
         for lang in ("es", "en"):
