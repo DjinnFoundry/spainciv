@@ -9,13 +9,16 @@ the lens «Escasez de agua» (web/js/ext/escasez), the Land advisor's section, W
 * **Months**: one scenario string per unit (a digit 0-3 per month, "-" without a value) and its index in thousandths.
   A unit the 2026 plans split (Tuerto and Órbigo, Bajo Ebro and Ciurana) has no open boundary for its parts: its
   polygon takes the most severe scenario of its parts, and `parts` keeps each part's own.
+* **Names**: each unit carries the name each plan prints (`names`, by plan), and `plans` says which plan is in force
+  each month, so a month shows the name its report used (Tajo Medio until May 2026, Eje del Tajo hasta Azután after).
 * **Null areas**: the intracommunity demarcations, the Balearic and the Canary Islands publish their own plans; the
-  file names the agency of each by province, for the tooltip.
+  file names the agency of each by province, for the tooltip, and `outside` lists the land hexes no unit's polygon
+  touches. Only those name an agency: a hex null because no unit holds half its land is in a national basin.
 
 check() fails on a scenario outside 0-3, a run off land or of an unknown unit, a split unit not the worst of its
 parts, a unit's hexes that are not its runs, coverage under MIN_COVER of the land the polygons touch, two units
 overlapping by more than MAX_OVERLAP of the smaller, a unit on no land hex not in EXPLAINED, and October 2026 not
-giving the memoria's 8 units in Emergencia and 13 in Alerta.
+giving the memoria's counts in any month it states them (miteco_escasez.memoria_totals).
 """
 
 from __future__ import annotations
@@ -30,9 +33,8 @@ from ..core.hexgrid import HexGrid
 from ..core.lang import tr
 from ..core.store import load_interim, write_web
 from ..countries import active
-from ..sources.es.miteco_escasez import NONE
+from ..sources.es.miteco_escasez import NONE, memoria_totals
 from .lenses import land_km2
-from .texts_es import vintage
 
 SOURCE = "miteco_escasez"
 REQUIRES = ["_world", SOURCE]
@@ -46,20 +48,19 @@ MIN_SHARE = 0.5  # a unit paints a hex when it covers this share of the hex's la
 MIN_COVER = 0.80  # check: share of the land hexes the polygons touch that must get a unit
 MAX_OVERLAP = 0.01  # check: two units may share at most this share of the smaller one
 OVERLAP_STEP_KM = 1.0  # check: lattice of the overlap test
-ANCHOR = ("2026-10", 8, 13)  # check: the memoria of November 2026, units in Emergencia and Alerta
 EXPLAINED: dict[str, str] = {}  # units on no land hex, by code, and why
 
-# Ordinal, one hue (rose), darker is more severe; checked with the dataviz validator against the sea (#0d2a47) and
-# the grey of land without a value (#55534d) in dark mode (E417).
+# Ordinal, one hue (a near-neutral to a saturated rose-red), darker is more severe; checked with the dataviz validator
+# (--ordinal) against the sea (#0d2a47) and the grey of land without a value (#55534d) in dark mode (E417).
 CATEGORIES = [
-    ("normalidad", tr("Normalidad", "Normal"), "#fbe4ea",
+    ("normalidad", tr("Normalidad", "Normal"), "#f3eeec",
      tr("El menos grave de los cuatro escenarios de escasez del plan especial de sequía.",
         "The mildest of the drought plan's four scarcity scenarios.")),
-    ("prealerta", tr("Prealerta", "Pre-alert"), "#f6b6c7",
+    ("prealerta", tr("Prealerta", "Pre-alert"), "#fbc2c6",
      tr("El segundo de los cuatro escenarios, de menos a más grave.", "The second of the four, from mildest to worst.")),
-    ("alerta", tr("Alerta", "Alert"), "#ef89a6",
+    ("alerta", tr("Alerta", "Alert"), "#fb8796",
      tr("El tercero de los cuatro escenarios, de menos a más grave.", "The third of the four, from mildest to worst.")),
-    ("emergencia", tr("Emergencia", "Emergency"), "#e45e8a",
+    ("emergencia", tr("Emergencia", "Emergency"), "#ff2e4f",
      tr("El más grave de los cuatro escenarios de escasez.", "The worst of the four scarcity scenarios.")),
 ]
 NULL_LABEL = tr("Sin datos en el informe estatal", "No data in the national report")
@@ -73,7 +74,7 @@ DESCRIPTION = tr(
     "enero de 2019, según los informes mensuales de seguimiento de la sequía y la escasez del Ministerio para la "
     "Transición Ecológica. Los cuatro escenarios (Normalidad, Prealerta, Alerta, Emergencia) son la expectativa de "
     "atender las demandas en los meses siguientes; el plan de cada demarcación entra y sale de cada uno con sus propias "
-    "reglas, así que el índice del mes no basta para saberlo. Un hexágono toma la unidad que ocupa al menos la mitad de "
+    "reglas, así que el índice del mes no basta para saberlo. El índice va de 0 a 1: cuanto más bajo, más escasez. Un hexágono toma la unidad que ocupa al menos la mitad de "
     "su tierra (convención de este mapa). Desde junio de 2026 rigen los planes nuevos; donde parten una unidad de 2018 "
     "en dos, el hexágono toma la más grave de las dos. Las demarcaciones intracomunitarias, Baleares y Canarias no "
     "están en estos informes. Fuente: MITECO, Observatorio Nacional de la Sequía; polígonos de la Dirección General del "
@@ -82,7 +83,7 @@ DESCRIPTION = tr(
     "districts, month by month since January 2019, from the Ministry for the Ecological Transition's monthly drought "
     "and scarcity reports. The four scenarios (Normal, Pre-alert, Alert, Emergency) are the outlook for serving demand "
     "in the coming months; each district's plan enters and leaves them by its own rules, so the month's index alone "
-    "does not tell. A hex takes the unit that covers at least half its land (a convention of this map). The new plans "
+    "does not tell. The index runs from 0 to 1: the lower it is, the scarcer the water. A hex takes the unit that covers at least half its land (a convention of this map). The new plans "
     "apply from June 2026; where they split a 2018 unit in two, the hex takes the worse of the two. The intracommunity "
     "districts, the Balearic and the Canary Islands are not in these reports. Source: MITECO, National Drought "
     "Observatory; polygons of the Directorate-General for Water. MITECO does not endorse this map.")
@@ -101,7 +102,7 @@ EXCLUDED = [
      "plansequia/es/", ("01", "20", "48")),
     ("andalucia", tr("Cuencas intracomunitarias de Andalucía", "Andalusia's intracommunity basins"),
      tr("Junta de Andalucía", "Junta de Andalucía"),
-     "https://www.cma.junta-andalucia.es/medioambiente/portal/areas-tematicas/agua/planificacion-hidrologica/"
+     "https://www.juntadeandalucia.es/medioambiente/portal/areas-tematicas/agua/planificacion-hidrologica/"
      "planes-especiales-actuacion-alerta-sequia", ("04", "11", "14", "18", "21", "23", "29", "41")),
     ("baleares", tr("Illes Balears", "Balearic Islands"), tr("Govern de les Illes Balears", "Govern de les Illes Balears"),
      "https://www.caib.es/sites/aigua/es/plan_especial_de_actuacion_en_situaciones_de_alerta_y_eventual_sequia-23087/",
@@ -126,9 +127,10 @@ def unit_cells(units: list[dict], proj, grid: HexGrid, step_km: float = STEP_KM)
     return cells, areas
 
 
-def assign(cells: list[dict], land: list[float], cities: dict[int, list[int]]) -> tuple[list, Counter, int]:
-    """(per hex, its unit or None; per unit, the land hexes it touches; land hexes any polygon touches). A hex takes
-    the unit with most km² in it when that is at least MIN_SHARE of its land; a city unit takes its hexes."""
+def assign(cells: list[dict], land: list[float], cities: dict[int, list[int]]) -> tuple[list, Counter, int, list]:
+    """(per hex, its unit or None; per unit, the land hexes it touches; land hexes any polygon touches; per hex, True
+    for land no polygon and no city touches). A hex takes the unit with most km² in it when that is at least
+    MIN_SHARE of its land; a city unit takes its hexes."""
     per_cell: list[dict[int, float]] = [{} for _ in land]
     for i, by_cell in enumerate(cells):
         for c, km2 in by_cell.items():
@@ -145,7 +147,8 @@ def assign(cells: list[dict], land: list[float], cities: dict[int, list[int]]) -
         for c in hexes:
             out[c] = i
         touched[i] += len(hexes)
-    return out, touched, sum(1 for km2 in per_cell if km2)
+    outside = [True if land[c] > 0 and not km2 and out[c] is None else None for c, km2 in enumerate(per_cell)]
+    return out, touched, sum(1 for km2 in per_cell if km2), outside
 
 
 def runs(values: list) -> list[list[int]]:
@@ -175,12 +178,12 @@ def compute(world: dict, proj, grid: HexGrid, data: dict) -> dict:
     cells, areas = unit_cells(units, proj, grid)
     cities = {i: [c for c, o in enumerate(owner) if o >= 0 and states[o] == u["province"]]
               for i, u in enumerate(units) if "province" in u}
-    unit_of, touched, in_polygons = assign(cells, land, cities)
+    unit_of, touched, in_polygons, outside = assign(cells, land, cities)
     hexes = Counter(u for u in unit_of if u is not None)
     for i, hs in cities.items():
         areas[i] = sum(land[c] for c in hs)
     return {"unit_of": unit_of, "areas": areas, "hexes": [hexes[i] for i in range(len(units))],
-            "touched": [touched[i] for i in range(len(units))], "in_polygons": in_polygons}
+            "touched": [touched[i] for i in range(len(units))], "in_polygons": in_polygons, "outside": outside}
 
 
 # --- the file --------------------------------------------------------------------------------------------------------
@@ -188,17 +191,18 @@ def doc(data: dict, computed: dict) -> dict:
     """escasez.json (docs/DATA_CONTRACTS.md)."""
     units = []
     for i, u in enumerate(data["units"]):
-        out = {"code": u["code"], "name": u["name"], "district": u["district"], "km2": round(computed["areas"][i]),
+        out = {"code": u["code"], "names": u["names"], "district": u["district"], "km2": round(computed["areas"][i]),
                "hexes": computed["hexes"][i], "land_hexes": computed["touched"][i], "scenario": u["scenario"],
                "index": u["index"]}
         if "parts" in u:
             out["parts"] = [{k: p[k] for k in ("code", "name", "from", "scenario", "index")} for p in u["parts"]]
         units.append(out)
     return {
-        "version": VERSION, "months": data["months"], "plans": data["plans"], "vintage": vintage(data.get("vintage")),
+        "version": VERSION, "months": data["months"], "plans": data["plans"],
         "categories": [{"id": i, "name": n, "color": c, "description": d} for i, n, c, d in CATEGORIES],
         "null_label": NULL_LABEL, "note": NOTE, "description": DESCRIPTION, "districts": data["districts"],
         "units": units, "cell_unit": runs(computed["unit_of"]), "land_in_polygons": computed["in_polygons"],
+        "outside": [[start, length] for start, length, _ in runs(computed["outside"])],
         "excluded": [{"id": k, "name": n, "agency": a, "url": url, "provinces": list(p)} for k, n, a, url, p in EXCLUDED],
         "sources": [SOURCE],
     }
@@ -238,23 +242,34 @@ def overlaps(units: list[dict], proj, step: float = OVERLAP_STEP_KM) -> list[str
             if n > MAX_OVERLAP * min(len(pts[a]), len(pts[b]))]
 
 
-def printed(unit: dict, k: int) -> list[tuple[str, str]]:
-    """(name, scenario digit) of a unit in month k as the reports' tables print it: a split unit's parts once they
-    have a scenario, else the unit itself."""
+def name_in(unit: dict, plan: str) -> str:
+    """The unit's name as the plan in force prints it, else the other plan's (a unit with a scenario in one plan only:
+    Trasvase ATS, the split polygons)."""
+    return unit["names"].get(plan) or next(iter(unit["names"].values()))
+
+
+def printed(unit: dict, k: int, plan: str) -> list[tuple[str, str]]:
+    """(name, scenario digit) of a unit in month k, under `plan`, as the reports' tables print it: a split unit's
+    parts once they have a scenario, else the unit itself."""
     parts = [(p["name"], p["scenario"][k]) for p in unit.get("parts", []) if p["scenario"][k] != NONE]
-    return parts or [(unit["name"], unit["scenario"][k])]
+    return parts or [(name_in(unit, plan), unit["scenario"][k])]
 
 
-def counts(units: list[dict], months: list[str], month: str) -> tuple[int, int]:
-    """(units in Emergencia, units in Alerta) in a month, each as its plan's table prints it (printed)."""
-    k = months.index(month)
-    got = Counter(s for u in units for _, s in printed(u, k))
+def counts(d: dict, month: str) -> tuple[int, int]:
+    """(units in Emergencia, units in Alerta) in a month of escasez.json `d`, each as its plan's table prints it."""
+    k = d["months"].index(month)
+    got = Counter(s for u in d["units"] for _, s in printed(u, k, d["plans"][k]))
     return got["3"], got["2"]
 
 
-def check_doc(d: dict, owner: list[int], proj=None, interim_units: list[dict] | None = None) -> list[tuple[str, str]]:
+def check_doc(d: dict, owner: list[int], proj=None, interim_units: list[dict] | None = None,
+              memoria: dict[str, tuple[int, int | None]] | None = None) -> list[tuple[str, str]]:
+    """The checks of the module docstring; `memoria` is {month: (Emergencia, Alerta or None)}, the memorias' by
+    default."""
     bad, out = [], []
     units, months = d["units"], d["months"]
+    if len(d["plans"]) != len(months):
+        bad.append("plans is not one per month")
     if [c["id"] for c in d["categories"]] != [c[0] for c in CATEGORIES]:
         bad.append("categories are not the four scenarios")
     for u in units:
@@ -265,7 +280,14 @@ def check_doc(d: dict, owner: list[int], proj=None, interim_units: list[dict] | 
                             for col in zip(*[p["scenario"] for p in u["parts"]]))
             if any(w != NONE and w != s for w, s in zip(worst, u["scenario"])):
                 bad.append(f"{u['code']}: not the most severe of its parts")
+    for u in units:
+        for p in u.get("parts", []):
+            if (k := months.index(p["from"])) < len(months) and d["plans"][k] != "2026":
+                bad.append(f"{p['code']}: a part from {p['from']}, before the 2026 plans")
     unit_of = unruns(d["cell_unit"], len(owner))
+    outside = unruns([[s, n, 1] for s, n in d["outside"]], len(owner))
+    if both := [c for c, v in enumerate(outside) if v and (unit_of[c] is not None or owner[c] < 0)]:
+        bad.append(f"{len(both)} hexes outside every polygon but with a unit or off land ({both[:5]})")
     if wet := [c for c, u in enumerate(unit_of) if u is not None and owner[c] < 0]:
         bad.append(f"{len(wet)} hexes off land with a unit ({wet[:5]})")
     if unknown := [u for u in unit_of if u is not None and not 0 <= u < len(units)]:
@@ -282,16 +304,21 @@ def check_doc(d: dict, owner: list[int], proj=None, interim_units: list[dict] | 
             out.append(("NOTE", f"{FILE}.json: {u['name']} ({u['code']}) on no land hex: {EXPLAINED[u['code']]}"))
     if new := [f"{u['name']} ({u['code']})" for u in nowhere if u["code"] not in EXPLAINED]:
         bad.append(f"units on no land hex and not in EXPLAINED: {new}")
-    month, e, a = ANCHOR
-    if month in months and (got := counts(units, months, month)) != (e, a):
-        bad.append(f"{month}: {got[0]} units in Emergencia and {got[1]} in Alerta, the memoria says {e} and {a}")
+    checked = []
+    for month, (e, a) in sorted((memoria_totals() if memoria is None else memoria).items()):
+        if month not in months:
+            continue
+        got = counts(d, month)
+        if got[0] != e or (a is not None and got[1] != a):
+            bad.append(f"{month}: {got[0]} units in Emergencia and {got[1]} in Alerta, the memoria says {e} and {a}")
+        checked.append(month)
     if proj is not None and interim_units is not None and (shared := overlaps(interim_units, proj)):
         bad.append(f"overlapping units: {shared[:5]}")
     if bad:
         return out + [("FAIL", f"{FILE}.json: {m}") for m in bad]
     return out + [("PASS", f"{FILE}.json: {len(units)} units, {len(months)} months ({months[0]}…{months[-1]}); "
-                           f"{held} of {d['land_in_polygons']} land hexes in the polygons with a unit; {month} "
-                           f"{e} in Emergencia and {a} in Alerta as the memoria; no overlaps")]
+                           f"{held} of {d['land_in_polygons']} land hexes in the polygons with a unit; the memorias' "
+                           f"counts in {len(checked)} months; no overlaps")]
 
 
 def check(web_dir) -> list[tuple[str, str]]:

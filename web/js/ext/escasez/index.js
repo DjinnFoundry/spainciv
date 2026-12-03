@@ -3,8 +3,8 @@
 //
 //   lens "escasez" in the hazards group, after the reservoirs (or the wildfires): each hex takes its unit's scenario in
 //     the chosen month (0 Normalidad … 3 Emergencia); its tooltip names the unit, its demarcation, the scenario, the
-//     index and the months in that scenario, and for a unit the 2026 plans split, each part; a hex without a unit in
-//     the intracommunity basins or the islands names who publishes them
+//     index and the months in that scenario, and for a unit the 2026 plans split, each part; a hex no unit's polygon
+//     touches, in the intracommunity basins or the islands, names who publishes them
 //   mode "escasez" (app/lensPanel.js): the month slider with steps of a month and a year, a play month by month
 //     (playback.js), Spain's units per scenario against the month before, a strip of the mapped land per scenario
 //     month by month, the units in Emergencia and Alerta (a click flies to them), the colour key on phones, and a fold
@@ -35,24 +35,25 @@ export function install(app) {
   const lens = {
     id: LENS_ID, group: anchor?.group ?? "hazards", name: t("escasez.lens"), emoji: "🚱", format: "category",
     scale: "linear", domain: [0, 3], higher_is: "bad", source: SOURCE, touch_details: true, unit: "",
-    description: t("escasez.loading"), ramp: ["#fbe4ea", "#f6b6c7", "#ef89a6", "#e45e8a"], categories: [],
+    description: t("escasez.loading"), ramp: ["#f3eeec", "#fbc2c6", "#fb8796", "#ff2e4f"], categories: [],
     values: new Array(n).fill(null), null_label: t("escasez.loading"),
   };
   app.addLens(lens, { after: anchor?.id });
   const ours = () => app.state.lens === lens;
   const locale = country().locale;
 
-  let doc = null, unitOf = null, month = null, wanted = null, token = 0, el = {}, mark = null;
+  let doc = null, unitOf = null, outside = null, month = null, wanted = null, token = 0, el = {}, mark = null;
   const latest = () => doc.months.length - 1;
   const fmtMonth = (k) => monthText(doc.months[k], locale);
   const scenarioName = (s) => doc.categories[s].name;
-  const months = (m) => t("escasez.months", { n: int(m) });
+  const months = (r) => t(r.atLeast ? "escasez.monthsAtLeast" : "escasez.months", { n: int(r.months) });
 
   // --- the lens --------------------------------------------------------------------------------------------------
   function tip(i) {
     if (!doc || month == null) return null;
     const u = unitOf[i];
     if (u < 0) {
+      if (!outside[i]) return null; // in a national basin, null only by the half-the-land rule: the plain null label
       const o = app.w.raw.owner?.[i];
       const x = o >= 0 ? M.excludedFor(doc, app.w.raw.states[o]?.fips) : null;
       if (!x) return null;
@@ -62,11 +63,11 @@ export function install(app) {
     const lines = [t("escasez.tip.unit", { name: f.name, district: f.district })];
     if (f.scenario == null) lines.push(t("escasez.tip.noMonth"));
     else if (!f.parts.length) {
-      lines.push(t("escasez.tip.scenario", { scenario: scenarioName(f.scenario), months: months(f.months) }));
+      lines.push(t("escasez.tip.scenario", { scenario: scenarioName(f.scenario), months: months(f) }));
       if (f.index != null) lines.push(t("escasez.tip.index", { v: f.index.toLocaleString(locale, { minimumFractionDigits: 3 }) }));
     } else {
       lines.push(t("escasez.tip.split"));
-      for (const p of f.parts) lines.push(t("escasez.tip.part", { name: p.name, scenario: scenarioName(p.scenario), months: months(p.months) }));
+      for (const p of f.parts) lines.push(t("escasez.tip.part", { name: p.name, scenario: scenarioName(p.scenario), months: months(p) }));
     }
     return lines.join(" · ");
   }
@@ -116,6 +117,7 @@ export function install(app) {
     if (!doc) {
       doc = data;
       unitOf = M.unitIndex(doc, n);
+      outside = M.outsideMask(doc, n);
       Object.assign(lens, { categories: doc.categories, ramp: doc.categories.map((c) => c.color), note: doc.note,
                             description: doc.description, null_label: doc.null_label });
     }
@@ -220,7 +222,7 @@ export function install(app) {
         <h3 class="wk-h3">${esc(t("escasez.fold.excluded"))}</h3>
         <ul class="wk-list">${excluded}</ul>
       </details>
-      <p class="muted wk-note">${esc(t("escasez.source", { date: doc.vintage ?? doc.months[latest()] }))}</p>`;
+      <p class="muted wk-note">${esc(t("escasez.source", { month: fmtMonth(latest()) }))}</p>`;
     const q = (s) => dock.querySelector(s);
     el = { title: q(".lens-panel-head h2"), slider: q(".wk-slider"), now: q("[data-now]"), before: q("[data-before]"),
       list: q("[data-list]"), exact: q("[data-exact]"), cursor: q("[data-cursor]") };
@@ -242,20 +244,22 @@ export function install(app) {
     el.slider.setAttribute("aria-valuetext", fmtMonth(month));
     syncPlayControl(panel.dock, player.on, t("escasez.play"));
     const now = M.tally(doc, month);
-    el.now.textContent = t("escasez.now", { e: int(now[M.EMERGENCIA]), a: int(now[M.ALERTA]) });
+    el.now.textContent = `${t("escasez.now", { n: int(now[M.EMERGENCIA]) })} ${t("escasez.nowAlert", { n: int(now[M.ALERTA]) })}`;
     const before = month > 0 ? M.tally(doc, month - 1) : null;
-    el.before.textContent = before ? t("escasez.before", { month: fmtMonth(month - 1), e: int(before[M.EMERGENCIA]), a: int(before[M.ALERTA]) })
-      : t("escasez.first");
+    el.before.textContent = !before ? t("escasez.first")
+      : [t("escasez.before", { month: fmtMonth(month - 1), n: int(before[M.EMERGENCIA]) }),
+        doc.plans?.[month] !== doc.plans?.[month - 1] ? t("escasez.planChange") : ""].filter(Boolean).join(" ");
     const rows = M.worst(doc, month);
     el.list.innerHTML = rows.length ? rows.map((r) => `<li><button type="button" class="wk-row" data-unit="${r.u}" title="${esc(t("escasez.flyTo"))}">
       <span class="wk-name">${esc(r.name)}</span><span class="wk-val">${esc(scenarioName(r.scenario))}</span>
-      <span class="wk-amt muted">${esc(`${doc.districts[doc.units[r.u].district]} · ${months(r.months)}`)}</span></button></li>`).join("")
+      <span class="wk-amt muted">${esc(`${doc.districts[doc.units[r.u].district]} · ${months(r)}`)}</span></button></li>`).join("")
       : `<li class="muted">${esc(t("escasez.listNone"))}</li>`;
     const share = M.shares(doc, unitOf, month);
-    el.exact.textContent = t("escasez.fold.exact", {
+    el.exact.textContent = [t("escasez.fold.exact", {
       month: fmtMonth(month), n: int(now[0]), p: int(now[1]), a: int(now[2]), e: int(now[3]),
       sa: pct(share[2], 1), se: pct(share[3], 1),
-    });
+    }), before ? t("escasez.fold.before", { month: fmtMonth(month - 1), a: int(before[M.ALERTA]), e: int(before[M.EMERGENCIA]) }) : ""]
+      .filter(Boolean).join(" ");
     const x = ((month + 0.5) * STRIP.w) / doc.months.length;
     el.cursor.setAttribute("x1", x.toFixed(1));
     el.cursor.setAttribute("x2", x.toFixed(1));

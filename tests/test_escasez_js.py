@@ -13,18 +13,21 @@ from test_lens_panel_js import PRELUDE, SPAIN, run as run_panel
 NODE = shutil.which("node")
 ESCASEZ = ROOT / "sites/es/data/escasez.json"
 
-# Three months, three units: A on hexes 1-2, a split unit B on hex 4, C on no hex. Hex 0 is in Cataluña (province 08).
+# Three months, three units: A on hexes 1-2, a split unit B on hex 4, C on no hex. Hex 0 is in Cataluña (province 08)
+# and no polygon touches it; hex 3 is null by the half-the-land rule. August is under the 2018 plans.
 DOC = {
-    "months": ["2026-08", "2026-09", "2026-10"], "districts": {"ES010": "Miño-Sil", "ES020": "Duero"},
+    "months": ["2026-08", "2026-09", "2026-10"], "plans": ["2018", "2026", "2026"],
+    "districts": {"ES010": "Miño-Sil", "ES020": "Duero"},
     "categories": [{"id": c, "name": c.title(), "color": "#000"} for c in ("normalidad", "prealerta", "alerta", "emergencia")],
     "units": [
-        {"code": "ES010_06", "name": "Limia", "district": "ES010", "scenario": "233", "index": [300, 241, 200]},
-        {"code": "ES020_03", "name": "Órbigo", "district": "ES020", "scenario": "123", "index": [500, None, None],
+        {"code": "ES010_06", "names": {"2018": "Limia vieja", "2026": "Limia"}, "district": "ES010", "scenario": "233",
+         "index": [300, 241, 200]},
+        {"code": "ES020_03", "names": {"2018": "Órbigo"}, "district": "ES020", "scenario": "123", "index": [500, None, None],
          "parts": [{"code": "ES020_0301", "name": "Tuerto", "from": "2026-09", "scenario": "-23", "index": [None, 157, 90]},
                    {"code": "ES020_0302", "name": "Órbigo", "from": "2026-09", "scenario": "-01", "index": [None, 735, 480]}]},
-        {"code": "ES010_01", "name": "Miño Alto", "district": "ES010", "scenario": "0-2", "index": [900, None, 400]},
+        {"code": "ES010_01", "names": {"2026": "Miño Alto"}, "district": "ES010", "scenario": "0-2", "index": [900, None, 400]},
     ],
-    "cell_unit": [[1, 2, 0], [4, 1, 1]],
+    "cell_unit": [[1, 2, 0], [4, 1, 1]], "outside": [[0, 1]],
     "excluded": [{"id": "cataluna", "name": "Cataluña", "agency": "ACA", "url": "x", "provinces": ["08", "17"]}],
 }
 
@@ -51,8 +54,10 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(got, [[-1, 0, 0, -1, 1, -1], [None, 2, 2, None, 1, None], [None, 3, 3, None, 3, None]])
 
     def test_consecutive_months(self):
-        got = run("out([M.streak('233', 2), M.streak('233', 0), M.streak('0-2', 1), M.streak('0-2', 2), M.streak('2222', 3)]);")
-        self.assertEqual(got, [2, 1, 0, 1, 4])
+        got = run("out([M.streak('233', 2), M.streak('233', 0), M.streak('0-2', 1), M.streak('0-2', 2), M.streak('2222', 3), "
+                  "M.streak('1222', 3)].map((r) => [r.n, r.atLeast]));")
+        # a run back to the series' start or to a gap may be longer: "at least"
+        self.assertEqual(got, [[2, False], [1, True], [0, False], [1, True], [4, True], [3, False]])
 
     def test_counts_take_split_parts_from_their_first_month(self):
         got = run("out([M.tally(doc, 0), M.tally(doc, 2), M.worst(doc, 2).map((r) => [r.name, r.scenario, r.months])]);")
@@ -60,17 +65,26 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(got[1], [0, 1, 1, 2])  # Tuerto E, Órbigo part Prealerta
         self.assertEqual(got[2], [["Limia", 3, 2], ["Tuerto", 3, 1], ["Miño Alto", 2, 1]])
 
+    def test_a_month_takes_the_name_its_plan_printed(self):
+        got = run("out([M.nameAt(doc, doc.units[0], 0), M.nameAt(doc, doc.units[0], 2), M.nameAt(doc, doc.units[1], 2), "
+                  "M.tip(doc, 0, 0).name, M.rows(doc, 0).map((r) => r.name)]);")
+        self.assertEqual(got, ["Limia vieja", "Limia", "Órbigo", "Limia vieja", ["Limia vieja", "Órbigo", "Miño Alto"]])
+
     def test_shares_of_the_mapped_land(self):
         got = run("out([M.shares(doc, unitOf, 0), M.shares(doc, unitOf, 2)]);")
         self.assertEqual(got[0], [0, 1 / 3, 2 / 3, 0])
         self.assertEqual(got[1], [0, 0, 0, 1])
 
     def test_tooltip_lines_and_null_areas(self):
-        got = run("out([M.tip(doc, 0, 2), M.tip(doc, 1, 2).parts.map((p) => [p.name, p.scenario, p.months]), M.tip(doc, 2, 1).scenario, "
-                  "M.excludedFor(doc, '08')?.agency, M.excludedFor(doc, '28')]);")
-        self.assertEqual(got[0], {"name": "Limia", "district": "Miño-Sil", "scenario": 3, "index": 0.2, "months": 2, "parts": []})
-        self.assertEqual(got[1], [["Tuerto", 3, 1], ["Órbigo", 1, 1]])
-        self.assertEqual(got[2:], [None, "ACA", None])
+        got = run("const parts = (k) => M.tip(doc, 1, k).parts.map((p) => [p.name, p.scenario, p.months, p.atLeast]); "
+                  "out([M.tip(doc, 0, 2), [parts(2), parts(1)], M.tip(doc, 2, 1).scenario, M.excludedFor(doc, '08')?.agency, M.excludedFor(doc, '28'), [...M.outsideMask(doc, 6)]]);")
+        self.assertEqual(got[0], {"name": "Limia", "district": "Miño-Sil", "scenario": 3, "index": 0.2, "months": 2,
+                                  "atLeast": False, "parts": []})
+        # the worst part first; in a part's first month its run is "at least" one month
+        self.assertEqual(got[1], [[["Tuerto", 3, 1, False], ["Órbigo", 1, 1, False]],
+                                  [["Tuerto", 2, 1, True], ["Órbigo", 0, 1, True]]])
+        self.assertEqual(got[2:5], [None, "ACA", None])
+        self.assertEqual(got[5], [1, 0, 0, 0, 0, 0])
 
     def test_month_parse_and_steps(self):
         got = run("""out([S.parsePeriod('2026-09', doc.months), S.parsePeriod('2019-01', doc.months), S.parsePeriod('x', doc.months),
@@ -107,9 +121,9 @@ class PanelTest(unittest.TestCase):
         got = self.open("#lens=escasez")
         self.assertEqual((got["mode"], got["lens"], got["loads"], got["key"]), ("escasez", "escasez", ["escasez"], None))
         self.assertIn(["escasez", "embalses"], got["order"])
-        last = len(doc["months"]) - 1  # a unit without a scenario in the last month (Trasvase ATS since 2025-11) paints none
+        last = len(doc["months"]) - 1  # a unit without a scenario in the last month (Trasvase ATS since 2026-06) paints none
         self.assertEqual(got["painted"], sum(n for _, n, u in doc["cell_unit"] if doc["units"][u]["scenario"][last] != "-"))
-        self.assertEqual(got["now"], "En España, 8 unidades en emergencia y 13 en alerta.")
+        self.assertEqual(got["now"], "En España, 8 unidades en emergencia. 13 unidades en alerta.")
         self.assertIn("octubre de 2026", got["title"])
 
     def test_a_link_to_a_month(self):
@@ -127,16 +141,20 @@ class PanelTest(unittest.TestCase):
 
     def test_the_tooltip_names_unit_and_agency(self):
         doc = json.loads(ESCASEZ.read_text())
-        limia = next(k for k, u in enumerate(doc["units"]) if u["name"] == "Limia")
+        limia = next(k for k, u in enumerate(doc["units"]) if u["names"].get("2026") == "Limia")
         cell = next(s for s, _, u in doc["cell_unit"] if u == limia)
+        outside = [c for s, n in doc["outside"] for c in range(s, s + n)]
         got = self.open("#lens=escasez", f"""
-            const owner = app.w.raw.owner, states = app.w.raw.states;
-            const bcn = owner.findIndex((o, i) => o >= 0 && states[o].fips === '08' && lens().values[i] == null);
-            var res = [lens().tip({cell}), lens().tip(bcn)];""")
+            const owner = app.w.raw.owner, states = app.w.raw.states, outside = new Set({json.dumps(outside)});
+            const bcn = owner.findIndex((o, i) => o >= 0 && states[o].fips === '08' && outside.has(i));
+            // Córdoba: null by the half-the-land rule inside the Guadalquivir, no agency named
+            const cor = owner.findIndex((o, i) => o >= 0 && states[o].fips === '14' && lens().values[i] == null && !outside.has(i));
+            var res = [lens().tip({cell}), lens().tip(bcn), cor >= 0 ? lens().tip(cor) : 'none'];""")
         self.assertIn("Limia (Miño-Sil)", got["res"][0])
         self.assertIn("Emergencia", got["res"][0])
         self.assertIn("índice de escasez", got["res"][0])
-        self.assertIn("que publica Agència Catalana de l'Aigua", got["res"][1])
+        self.assertIn("Cuencas internas de Cataluña: plan propio (Agència Catalana de l'Aigua)", got["res"][1])
+        self.assertIsNone(got["res"][2])
 
 
 if __name__ == "__main__":
