@@ -222,7 +222,7 @@ _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("pliegos de condicion
                      ("datos del ", "data of "), ("(servicio ", "(service "),
                      ("descargado el ", "downloaded on "), ("temporada ", "season "), (", cerrado el ", ", closed on "),
                      ("Panel de consumo alimentario en hogares", "household food consumption panel"),
-                     ("(base Censo 2021)", "(Censo 2021 base)")]
+                     ("(base Censo 2021)", "(Censo 2021 base)"), ("(revisión de ", "(revised ")]
 _ES_CAMPAIGN_REPORT = re.compile(r"\bInforme final de la campaña (\d{4}/\d{2})")  # SIMO's olive oil campaign
 
 
@@ -1572,6 +1572,22 @@ SOURCES = {
         "cotización.",
         "used_for": ["Lente de huelgas: los asalariados entre los que se dividen las jornadas no trabajadas de cada "
                      "provincia"],
+    },
+    "epsap": {
+        "title": "Boletín Estadístico del Personal al Servicio de las Administraciones Públicas (EPSAP), microdatos por "
+        "provincia",
+        "license": "Condiciones generales de datos.gob.es (nota legal del Ministerio, Ley 37/2007 y Real Decreto "
+        "1495/2011): reutilización comercial y no comercial citando «Origen de los datos: Ministerio para la "
+        "Transformación Digital y de la Función Pública» y la fecha de la última actualización, sin desnaturalizar el "
+        "sentido de los datos ni dar a entender que el Ministerio avala este mapa",
+        "description": "Personas que trabajan para el Estado, las comunidades autónomas, las entidades locales y las "
+        "universidades públicas, por la provincia donde trabajan, la administración, el organismo y el tipo de "
+        "personal, del Registro Central de Personal y de los registros que reúne (afiliación a la Seguridad Social "
+        "para las entidades locales, SIIU para las universidades). Quedan fuera los altos cargos y los cargos electos, "
+        "jueces y fiscales, las empresas públicas, los consorcios y las fundaciones. El mapa usa la edición de enero "
+        "de 2026; sus microdatos suman lo mismo que la tabla por provincias del propio boletín.",
+        "used_for": ["Lente de empleados públicos (por cada mil habitantes, por administración)",
+                     "Consejero de economía: la sección de empleados públicos"],
     },
     "ine_padron_edad": {
         "title": "Padrón: población por sexo, municipios y edad (grupos quinquenales), tabla 33570",
