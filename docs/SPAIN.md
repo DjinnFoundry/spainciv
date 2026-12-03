@@ -669,10 +669,12 @@ Rebuild with `process nasa_eclipses`, `process ign_eclipses` and `build spain_ec
 The lens and panel «Pon tu parque» (`web/js/ext/parque`, `pipeline/build/spain_parque.py`, DECISIONS A236, A237,
 E536-E538, F218, F219) colour each land hex by the share of its land that MITECO's environmental zoning puts in the
 class Máxima, the one it does not recommend, for a wind farm or a solar plant. A click on a hex places the park: the
-card gives the wind or the sun there and where it stands in Spain, the five classes of its land, how many hexes beat
-it on the resource and on discouraged land at once (a game rule of ours, a Pareto frontier with the figures as shown)
-and the renewable MW already on the list; «Ver la frontera» rings the hexes nobody beats. The best site of each
-technology stays in the visitor's browser. The classes come from a point every 500 m of each hex's land, about one
+card gives the wind or the sun there and where it stands in Spain, the five classes of its land, how many hexes are
+better sites by a game rule of ours (a Pareto frontier on the resource and the discouraged land, with the figures as
+shown) and the renewable MW already on the list; «Ver la frontera» rings and lists the hexes nobody beats (12 for wind
+and 10 for solar on the data of 3 December 2026; `check` prints the current sizes), and the card says when a hex is on
+it only for its resource, with most of its land discouraged. The best site of each technology, among the hexes the
+visitor clicks, stays in their browser. The classes come from a point every 500 m of each hex's land, about one
 point off the full 25 m map. The Ministry calls the model indicative: it does not replace a project's environmental
 assessment nor the communities' planning, and the panel says so. Rebuild with `fetch` and `process
 miteco_zonificacion_renovables` (about 100 s) and `build spain_parque --country es`.
