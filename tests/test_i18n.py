@@ -618,7 +618,7 @@ class EnglishDataTest(unittest.TestCase):
                    r"Sistema Integrado de Información Universitaria|Atlas de Distribución de Renta de los Hogares|"
                    r"Indicadores Demográficos Básicos|Movimiento Natural de la Población|Censo anual de población|"
                    r"Proyecciones de Población|Estadística continua de población|Apellidos y nombres más frecuentes|"
-                   r"Encuesta de Condiciones de Vida|"
+                   r"Encuesta de Condiciones de Vida|Estadística de las Enseñanzas no universitarias|"
                    r"Revista de Historia Económica|"
                    r"Censos de Población y Viviendas|calidad_diferenciada_zonas|vino de pago|Vinos? de la Tierra|"
                    r"Estadística sobre actividades de I\+D|Relación con la actividad|Grandes Áreas Urbanas|"
