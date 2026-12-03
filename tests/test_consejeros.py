@@ -513,8 +513,8 @@ class BuiltDataTest(unittest.TestCase):
             return (pmp["municipalities"] - pmp["reporting"]) / pmp["municipalities"]
         if fam == "budgets_reporting":
             return b["reporting"] / b["municipalities"]
-        if fam == "budget_area":
-            return b["areas"][parts[2]]
+        if fam == "cien":
+            return b["cien"][parts[2]][parts[3]] / 100
         if fam == "cathedrals":
             return sum(1 for w in raw("wonders.json")["wonders"] if w["rule"] == "cathedral" and w["state"] == s["abbr"])
         if fam in ("irpf", "irpf_share"):
