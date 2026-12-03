@@ -60,7 +60,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
   let ghostKey = null; // the advisor whose game is drawn hatched instead of the rival's (A213)
   let framed = null; // the game the view was last framed for
   let selected = -1, preview = -1, pending = -1;
-  let voices = []; // the advisors' lines on the last foundings
+  let voices = []; // the advisors' lines on the player's last founding
   let el = null, offOverlay = null, offHint = null, mark = null, version = 0, paths = null, pathsAt = -1;
   const lineDocs = new Map(); // advisor key → Promise<consejeros doc | null>
 
@@ -77,7 +77,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
   // The advisors' games beside one's own finished game, never beside a shared one.
   const advisorGames = (g) => (shared ? [] : P.advisorGames(g));
   // The game drawn hatched: the advisor's toggled on, else the passed rival's.
-  const ghost = (g) => advisorGames(g).find((a) => a.key === ghostKey)?.game || shownRival(g)?.game || null;
+  const ghost = (g) => P.ghostGame(advisorGames(g), ghostKey, shownRival(g));
 
   function persist() {
     const g = game();
@@ -303,7 +303,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
     preview = -1;
     reveal(g.cities.at(-1).cells);
     frame({ cells: new Set(g.cities.at(-1).cells) }, CITY_SCALE);
-    advise(g, [g.cities.length - 1]);
+    advise(g, g.cities.length - 1);
     after();
     el?.querySelector(".pt-city:last-of-type")?.scrollIntoView?.({ block: "start" }); // its heading, under the turn bar
     return true;
@@ -329,25 +329,26 @@ export function partidaTab(app, data, { shareUrl }, day) {
     el?.querySelector(g.over ? ".pt-end" : ".pt-turn")?.scrollIntoView?.({ block: "nearest" });
   }
 
-  // «Que gobierne un consejero»: advisor `key` plays the rest of the game at once (E514).
+  // «Que gobierne un consejero»: advisor `key` plays the rest of the game at once (E514). The advisors' lines stay
+  // those of the player's own founding: the advisor's foundings were not the player's choice. The view takes in the
+  // whole game.
   function govern(key) {
     const g = game();
     if (!playing() || P.governError(g)) return;
     const before = g.log.length, had = g.cities.length;
     P.govern(g, key);
-    const founded = g.cities.slice(had).map((_, i) => had + i);
-    reveal([...founded.flatMap((k) => g.cities[k].cells), ...g.log.slice(before).map((e) => e.cell)]);
+    reveal([...g.cities.slice(had).flatMap((c) => c.cells), ...g.log.slice(before).map((e) => e.cell)]);
     selected = preview = pending = -1;
     finish(g);
-    if (founded.length) advise(g, founded);
     after();
+    frame({ cells: P.territory(g) });
     el?.querySelector(".pt-end")?.scrollIntoView?.({ block: "nearest" });
   }
 
   function finish(g) {
     if (!counts()) return;
     const s = loadSaved();
-    save({ stats: P.recordResult(s.stats, day, P.heritageVictory(data, P.territory(g)).won) });
+    save({ stats: P.recordResult(s.stats, day, P.heritageVictory(data, P.territory(g)).won, !!g.governor) });
   }
 
   function after(store = true) {
@@ -384,24 +385,24 @@ export function partidaTab(app, data, { shareUrl }, day) {
     return P.foundError(g, cell) ? "" : t("game.pt.tip.found");
   }
 
-  // The advisors' lines on the foundings of cities `ks` (the player's one, or those a governing advisor made): for each
-  // city and each of the five, its first line about the city's place, if any.
-  async function advise(g, ks) {
-    const founded = ks.map((k) => g.cities[k]);
+  // The advisors' lines on the player's founding of city k: each of the five says its first line about the city's
+  // place that it did not say about an earlier city (P.foundingVoices).
+  async function advise(g, k) {
+    const city = g.cities[k];
     voices = [];
     const keys = ADVISORS.filter(hasVoice);
     const docs = await Promise.all(keys.map((key) => {
       if (!lineDocs.has(key)) lineDocs.set(key, app.loadData(fileOf(key)).catch(() => null));
       return lineDocs.get(key);
     }));
-    if (game() !== g || ks.some((k, i) => g.cities[k] !== founded[i])) return;
+    if (game() !== g || g.cities[k] !== city) return;
     const sources = new Map((app.data.sources || []).map((s) => [s.id, s]));
-    voices = founded.flatMap((c) => keys.flatMap((key, i) => {
-      const doc = docs[i], line = doc?.lines && P.matchLines(doc.lines, new Set(c.cells), data.stateOf(c.cell))[0];
-      if (!line) return [];
-      const chars = new Map(doc.characters.map((x) => [x.id, x]));
-      return [{ key, city: c.name, ...voiceParts(line, chars.get(line.character), lang, sources.get(line.source)) }];
-    }));
+    voices = P.foundingVoices(keys.map((key, i) => ({ key, doc: docs[i] })), g.cities.slice(0, k + 1), data.stateOf)
+      .filter((v) => v.k === k)
+      .map(({ key, doc, line }) => {
+        const chars = new Map(doc.characters.map((x) => [x.id, x]));
+        return { key, k, city: city.name, ...voiceParts(line, chars.get(line.character), lang, sources.get(line.source)) };
+      });
     render();
   }
 
@@ -501,9 +502,10 @@ export function partidaTab(app, data, { shareUrl }, day) {
     if (!voices.length) return "";
     const voice = (v) => `<div class="pt-voice"><p><b>${esc(v.name)}</b> <span class="muted">${esc(t(`adv.${v.key}.name`))}</span></p>
         <p>${esc(v.text)}</p>${v.fact ? `<details><summary>${esc(t("adv.voice.more"))}</summary><p class="muted">${esc(v.fact)}</p><p class="muted">${esc(v.data)}</p></details>` : ""}</div>`;
-    const cities = [...new Set(voices.map((v) => v.city))];
+    const cities = [...new Set(voices.map((v) => v.k))]; // by index: two cities may share a name
     return `<section class="pt-voices" aria-label="${esc(t("game.pt.voices"))}">
-      ${cities.map((city) => `<h4>${esc(t("game.pt.voices.title", { name: city }))}</h4>${voices.filter((v) => v.city === city).map(voice).join("")}`).join("")}</section>`;
+      ${cities.map((k) => { const vs = voices.filter((v) => v.k === k);
+        return `<h4>${esc(t("game.pt.voices.title", { name: vs[0].city }))}</h4>${vs.map(voice).join("")}`; }).join("")}</section>`;
   }
 
   function title(g) {
@@ -554,7 +556,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
     const s = P.score(g), v = P.heritageVictory(data, P.territory(g)), wonders = P.wondersIn(data, P.territory(g));
     const st = { ...P.NO_STATS, ...loadSaved().stats };
     const rv = shownRival(g);
-    const text = shareText(g, s);
+    const text = shared ? "" : shareText(g, s); // a shared game shows no share text (nor its advisors, E513)
     return `<section class="pt-end">
       <p class="pt-total"><b>${int(s.total)}</b> ${esc(t("game.pt.points"))}</p>
       ${v.won ? `<p class="pt-victory">${esc(t("game.pt.victory"))} · ${esc(v.classes.map((c) => t(`game.pt.class.${c}`)).join(" · "))}</p>` : ""}
@@ -562,9 +564,9 @@ export function partidaTab(app, data, { shareUrl }, day) {
       ${g.governor ? `<p>${esc(t("game.pt.gov.done", { name: t(`adv.${g.governor}.name`), year: P.yearOf(g.governedAt) }))}</p>` : ""}
       ${scoreHtml(g, s)}
       ${wonders.length ? `<p class="muted">${esc(t(shared ? "game.pt.shared.wondersHeld" : "game.pt.wondersHeld"))}: ${esc(wonders.map((wd) => wd.name).join(" · "))}</p>` : ""}
-      ${rv ? `<p class="pt-rival">${esc(t("game.pt.rival", { mine: int(s.total), theirs: int(rv.score.total) }))}</p>` : ""}
+      ${rv ? `<p class="pt-rival">${esc(rivalText(s, rv))}</p>` : ""}
       ${advisorsHtml(g)}
-      ${counts() ? `<p class="muted">${esc(t("game.pt.stats", { played: st.played, won: st.won }))}</p>` : ""}
+      ${counts() ? `<p class="muted">${esc(t(st.governed ? "game.pt.statsGov" : "game.pt.stats", st))}</p>` : ""}
       ${shared ? `<button type="button" class="btn pt-own">${esc(t("game.pt.playOwn"))}</button>` : `
       <pre class="gm-share">${esc(text)}</pre>
       <div class="gm-buttons"><button type="button" class="btn pt-copy">${esc(t("game.copy"))}</button>
@@ -576,6 +578,14 @@ export function partidaTab(app, data, { shareUrl }, day) {
 
   const shareText = (g, s) => P.shareText(g, s, shareUrl("partida", { partida: P.encode(g) }));
 
+  // The passed game beside one's own: who governed it, if an advisor did, and that it is off the map while an
+  // advisor's game is hatched in its place.
+  function rivalText(s, rv) {
+    const gov = rv.game.governor, nums = { mine: int(s.total), theirs: int(rv.score.total) };
+    const head = gov ? t("game.pt.rivalGov", { ...nums, name: t(`adv.${gov}.name`), year: P.yearOf(rv.game.governedAt) }) : t("game.pt.rival", nums);
+    return ghostKey ? `${head} ${t("game.pt.rivalHidden")}` : head;
+  }
+
   function render(into = el) {
     el = into;
     if (!el) return;
@@ -586,7 +596,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
         ${g.cities.length < P.CITIES ? `<span class="muted">${esc(t(g.turn === P.TURNS - 1 ? "game.pt.leftLast" : "game.pt.left", { n: P.CITIES - g.cities.length }))}</span>` : ""}</p>
       <button type="button" class="btn pt-end-turn">${esc(t(g.turn === P.TURNS - 1 ? "game.pt.lastTurn" : "game.pt.endTurn"))}</button></div>`;
     const log = g.log.length ? `<details class="pt-log"${g.over ? "" : " open"}><summary>${esc(t("game.pt.log"))}</summary><ol>${[...g.log].reverse().slice(0, g.over ? undefined : 9)
-      .map((e) => `<li><span class="muted">${P.yearOf(e.turn)}</span> ${esc(P.logLine(g, e))}</li>`).join("")}</ol></details>` : "";
+      .map((e) => `<li><span class="muted">${P.yearOf(e.turn)}</span> ${esc(P.logLine(g, e, lang))}</li>`).join("")}</ol></details>` : "";
     el.innerHTML = `<div class="pt">
       <h3 class="gm-sub">${esc(title(g))}</h3>
       ${notice ? `<p class="pt-notice" role="status">${esc(notice)}</p>` : ""}

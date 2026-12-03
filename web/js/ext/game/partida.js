@@ -17,7 +17,7 @@
 // (STYLES). The player can hand the rest of a game to one, and a finished game is set beside the five advisors' own
 // games of the same day.
 import { t } from "../../i18n.js";
-import { approx, num, numberWords } from "../../approx.js";
+import { approx, approxPct, num, numberWords } from "../../approx.js";
 import { dailyCell, shuffled } from "./puzzle.js";
 
 export const VERSION = "P1"; // the code's format and rules (A131): another value is rejected
@@ -46,14 +46,24 @@ export const LENS_IDS = Object.freeze([...new Set([...PATRIMONIO, ...NAMED, "cro
 // The advisors tied to the score, by what each one scores (A134): Territorio for Food, Economía for Production,
 // Conocimiento for Science, Cultura for Culture, Población for residents. Their order is the `g` move's index (A212).
 export const ADVISORS = Object.freeze(["land", "economy", "knowledge", "culture", "people"]);
-// What each advisor wants in a hex in `year` (E512): its own score part, and for Cultura the patrimonio of E377, so
-// Cultura's way is the default growth.
+const sumOf = (cells, f) => cells.reduce((s, c) => s + f(c), 0);
+// A yield of `cells` per resident of the census year, its measured part alone: the part E374 estimates for
+// municipalities under 500 residents follows the province, not the place, and would only add noise.
+const perResident = (data, cells, key) => {
+  const people = sumOf(cells, (c) => data.popOf(c, data.part.census_year));
+  return people ? sumOf(cells, (c) => (data.yieldOf(key, c) || 0) - (data.modelledOf(key, c) || 0)) / people : 0;
+};
+// What each advisor wants in a list of hexes in `year` (E512). Territorio, Economía and Conocimiento look for where
+// their score part (E374) weighs most among the residents: Food, Production and Science per resident, so they go to
+// farm country, industrial towns and the places where technical workers live, not all three to the biggest city.
+// Población counts the year's residents, its score part. Cultura counts the patrimonio of E377, which is not its score
+// part (section R) but the default growth rule, so a city left alone grows Cultura's way.
 export const STYLES = Object.freeze({
-  land: (data, c) => data.yieldOf("food", c) || 0,
-  economy: (data, c) => data.yieldOf("production", c) || 0,
-  knowledge: (data, c) => data.yieldOf("science", c) || 0,
-  culture: (data, c) => data.patrimonio(c),
-  people: (data, c, year) => data.popOf(c, year),
+  land: (data, cells) => perResident(data, cells, "food"),
+  economy: (data, cells) => perResident(data, cells, "production"),
+  knowledge: (data, cells) => perResident(data, cells, "science"),
+  culture: (data, cells) => sumOf(cells, data.patrimonio),
+  people: (data, cells, year) => sumOf(cells, (c) => data.popOf(c, year)),
 });
 
 /** The community of puzzle `day`: the same day number, generator and seed as «Adivina el hexágono», over REGIONS. */
@@ -150,21 +160,22 @@ function bestBy(cells, key) {
  *  the lower cell (E377, E512). -1 when the city is enclosed. */
 export function advisorPick(game, k, style, taken = new Set()) {
   const { data } = game, year = playYear(game), m = STYLES[style];
-  return bestBy(frontier(game, k), (c) => (taken.has(c) ? null : [m(data, c, year), data.popOf(c, year)]));
+  return bestBy(frontier(game, k), (c) => (taken.has(c) ? null : [m(data, [c], year), data.popOf(c, year)]));
 }
 
 /** The hex a city takes when the player picks none: Cultura's, the most patrimonio (E377). */
 export const defaultPick = (game, k, taken = new Set()) => advisorPick(game, k, "culture", taken);
 
 /** Where advisor `style` founds now (E513): the legal hex, in `region` (null: anywhere), whose new territory has the
- *  most of its measure, then the most residents in the turn's year, then the lower cell. -1 when none is left. */
+ *  most of its measure, then the most residents in the turn's year, then the lower cell. Only the part of the new
+ *  territory inside `region` is measured, so a site on the border is not chosen for its neighbour's hexes. -1 when
+ *  none is left. */
 export function advisorSite(game, style, region) {
   const { data } = game, year = playYear(game), m = STYLES[style];
-  const sum = (cells, f) => cells.reduce((s, c) => s + f(c), 0);
   return bestBy(data.part.cells, (c) => {
     if ((region != null && data.regionOf(c) !== region) || foundError(game, c)) return null;
-    const cells = ring(game, c);
-    return [sum(cells, (x) => m(data, x, year)), sum(cells, (x) => data.popOf(x, year))];
+    const cells = ring(game, c).filter((x) => region == null || data.regionOf(x) === region);
+    return [m(data, cells, year), sumOf(cells, (x) => data.popOf(x, year))];
   });
 }
 
@@ -444,6 +455,23 @@ export function matchLines(lines, cells, state) {
   return [...local, ...province];
 }
 
+/** The advisors' lines on `cities` (in founding order; each one's territory as founded): for each city and each advisor
+ *  of `docs` ([{key, doc}], a doc null when it did not load), its first line about the city's place that it has not
+ *  said about an earlier city. `stateOf`: a cell's world state. [{k (the city's index), key, doc, line}] */
+export function foundingVoices(docs, cities, stateOf) {
+  const used = new Set(), out = [];
+  cities.forEach((c, k) => {
+    const cells = new Set(c.cells.slice(0, c.start));
+    for (const { key, doc } of docs) {
+      const line = doc?.lines && matchLines(doc.lines, cells, stateOf(c.cell)).find((l) => !used.has(`${key}|${l.id}`));
+      if (!line) continue;
+      used.add(`${key}|${line.id}`);
+      out.push({ k, key, doc, line });
+    }
+  });
+  return out;
+}
+
 // --- the advisors' own games (E513) -------------------------------------------------------------------------------
 
 const played = new WeakMap(); // a finished game → its advisors' games
@@ -466,6 +494,10 @@ export function advisorGames(game) {
   }
   return played.get(game);
 }
+
+/** The game drawn hatched beside a finished one (A213): advisor `key`'s when it is toggled on, else the passed `rival`'s
+ *  ({game} or null), else none. */
+export const ghostGame = (games, key, rival) => games.find((a) => a.key === key)?.game || rival?.game || null;
 
 /** How many advisors' games score less than `game`. */
 export const advisorsBeaten = (game) => {
@@ -510,18 +542,20 @@ export function goldYear(data, fips, year) {
   return { year: y, value: y == null ? null : row[String(y)], last: y != null && y < year };
 }
 
-// A hex a governing advisor took by its measure (Cultura's are told by their patrimonio, as the default's).
+// A hex a governing advisor took, with one rounded figure of its measure (Cultura's are told by their patrimonio, as
+// the default's). null when the figure would be nothing: the line then says why the hex is worth having otherwise.
 const GOVERNED = {
-  land: (name) => t("game.pt.log.gov.land", { name }),
-  economy: (name) => t("game.pt.log.gov.economy", { name }),
-  knowledge: (name) => t("game.pt.log.gov.knowledge", { name }),
-  people: (name) => t("game.pt.log.gov.people", { name }),
+  land: (v, lang) => v > 0 && { x: approxPct(v, lang) },
+  economy: (v, lang) => v > 0 && { x: approxPct(v, lang) },
+  knowledge: (v, lang) => v > 0 && { x: approx(1000 * v, lang, { feminine: true }) },
+  people: (v, lang) => v >= 1 && { x: approx(v, lang) },
 };
 
 /** The log line of a hex joining a city. */
-export function logLine(game, entry) {
+export function logLine(game, entry, lang) {
   const name = game.cities[entry.k].name, w = entry.why;
-  if (GOVERNED[entry.by]) return GOVERNED[entry.by](name);
+  const gov = GOVERNED[entry.by]?.(STYLES[entry.by](game.data, [entry.cell], yearOf(entry.turn)), lang);
+  if (gov) return t(`game.pt.log.gov.${entry.by}`, { name, hex: game.data.nameOf(entry.cell), ...gov });
   if (w.kind === "heritage") return t("game.pt.log.heritage", { name, n: w.n });
   if (w.kind === "castles") return t("game.pt.log.castles", { name, what: w.name });
   if (w.kind === "museums") return t("game.pt.log.museums", { name, what: w.name });
@@ -579,7 +613,7 @@ export function previewSentence(game, cell, lang) {
 export function prose(game, lang, shared = false) {
   const out = [];
   game.cities.forEach((_, k) => out.push(...citySentences(game, k, lang)));
-  for (const e of game.log) out.push(logLine(game, e));
+  for (const e of game.log) out.push(logLine(game, e, lang));
   if (game.over) out.push(verdict(game, shared));
   if (game.over && !shared) out.push(...comparisonSentences(game, lang));
   return out;
@@ -634,11 +668,12 @@ export function resourcesIn(data, cells) {
 
 // --- saved progress and stats ---------------------------------------------------------------------------------------
 
-export const NO_STATS = Object.freeze({ played: 0, won: 0, lastDay: 0 });
+export const NO_STATS = Object.freeze({ played: 0, won: 0, governed: 0, lastDay: 0 });
 
-/** The daily stats after a game of `day` ends (once per day). */
-export function recordResult(stats, day, won) {
+/** The daily stats after a game of `day` ends (once per day). A game handed to an advisor counts as played and
+ *  governed, never as won (E514). */
+export function recordResult(stats, day, won, governed = false) {
   const s = { ...NO_STATS, ...stats };
   if (s.lastDay === day) return s;
-  return { played: s.played + 1, won: s.won + (won ? 1 : 0), lastDay: day };
+  return { played: s.played + 1, won: s.won + (won && !governed ? 1 : 0), governed: s.governed + (governed ? 1 : 0), lastDay: day };
 }
