@@ -352,9 +352,12 @@ card's province (kept in the browser, so a reload does not repeat it): first the
 share of land hexes still under fog, then a lens never put on in this browser, then the card's number in the fixed
 order. With the fog untouched the first card is expedition 1. The kicker says «Expedición · la elige el cronista», with
 no number, because the card's number in the fixed order would read as the visitor's count; that number goes in the
-link, so `#expedicion={n}` shows the same card to anyone. A line under the finding names the card's provinces (up to
-three, or says the finding is spread across the map), with no figure. The fixed counter is not touched: with the fog
-off the button goes back to «Expedición {n}», skipping the cards the chronicler has already dealt.
+link, so `#expedicion={n}` shows the same card to anyone; in the browser that dealt it, back, forward and a reload
+keep the chronicler's kicker. When the fixed order would have dealt another card, a line under the finding says why
+(the fog there is untouched, nowhere has more, or some is left), with no figure, and only when the reason differs
+from the last line's; the finding already names the place. The fixed counter is not touched: with the fog off the
+button goes back to «Expedición {n}», skipping the cards the chronicler has already dealt while the fixed order is in
+the lap it was in when they were dealt, and a card in the province of the one on screen.
 ## Advisors' voices
 
 Each advisor panel, and the Economy panel's «Hacienda» section, opens with a strip where one of 49 literary or
