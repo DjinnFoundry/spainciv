@@ -18,6 +18,7 @@
 // model.js; nothing here touches the cached map (A18, A26): a highlight, and the repaint any lens pick causes.
 import { country } from "../../app/country.js";
 import { creditsBelowTopBar, FEW_SCALE, FLY_SCALE, flyToMark, phoneCover } from "../../app/flyToCells.js";
+import { dayNumber } from "../../day.js";
 import { esc } from "../../format.js";
 import { t } from "../../i18n.js";
 import { lensSourceLine } from "../../ui/lenses.js";
@@ -107,6 +108,8 @@ export function install(app) {
       const n = M.nextTurn(deck, count() + 1, spoils);
       sent = n;
       M.writeCounter(storage(), key, n);
+      const { kind, card } = M.cardFor(deck, n);
+      app.game?.log?.({ k: "xp", day: dayNumber(), n, kind, id: card.id, line: card.line ?? null }); // the game's diary
       labels();
       show(n);
     } finally {

@@ -759,7 +759,7 @@ class GameDockTest(unittest.TestCase):
             const h = harness();
             await h.open();
             const first = h.selected();
-            h.key('End');
+            h.key('End'); h.key('ArrowLeft'); // the album, before the diary
             const album = h.selected(), tabindex = /id="gm-tab-album"[^>]*tabindex="0"/.test(h.dock.innerHTML);
             const inAlbum = h.click(far), guessesInAlbum = saved().today?.guesses?.length ?? 0;
             h.close();
@@ -779,7 +779,7 @@ class GameDockTest(unittest.TestCase):
         self.assertEqual(got["reopened"], "today")  # closing on the album does not reopen there
         self.assertTrue(got["taken"])
         self.assertEqual(got["guesses"], [got["far"]])
-        self.assertEqual((got["end"], got["wrapped"]), ("album", "today"))
+        self.assertEqual((got["end"], got["wrapped"]), ("diary", "today"))
 
     def test_spoils_says_when_a_place_would_give_todays_hex_away(self):
         # ext/expedicion asks before it flies: true only near today's hex while today's game is on and not over.
@@ -810,7 +810,7 @@ class GameDockTest(unittest.TestCase):
         got = run(self.SETUP + """
             const h = harness();
             await h.open();
-            h.key('End');
+            h.key('End'); h.key('ArrowLeft'); // the album, before the diary
             const album = h.selected();
             h.hashes.juego.set('1');
             const after = [h.selected(), h.hashes.juego.get()];
@@ -1099,7 +1099,7 @@ class GameDockTest(unittest.TestCase):
             fixed.set('.al-image', img);
             const h = harness();
             await h.open();
-            h.key('End'); // the album is the last tab, after «Encargo»
+            h.key('End'); h.key('ArrowLeft'); // the album, after «Encargo» and before «Diario»
             const tab = h.selected();
             img.onclick({ currentTarget: img });
             const busy = img.disabled;
