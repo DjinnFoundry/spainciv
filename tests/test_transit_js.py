@@ -124,6 +124,27 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(got[1], "Adif track with no passenger trains on 9 December (may carry freight)")
         self.assertEqual(got[2], "1 passenger train on 9 December")
 
+    def test_first_and_last_train(self):
+        # primer_ultimo.json's minutes of the service day; from 1440 the clock wraps and says so
+        tips = lambda lang: run(f"""
+            out([M.stationTip({{ ...{json.dumps(SEVILLA)}, span: [300, 1407] }}, 'x'),
+                 M.stationTip({{ name: 'Barcelona-Sants', trains: [100, 0, 766], best: null, span: [259, 1446] }}, 'x'),
+                 M.stationTip({{ name: 'Soria', trains: [0, 1, 0], best: null, span: [446, 446] }}, 'x'),
+                 M.stationTip({{ name: 'Dos', trains: [0, 2, 0], best: null, span: [446, 446] }}, 'x'),
+                 M.stationTip({json.dumps(SEVILLA)}, 'x')]);
+        """, lang)
+        es, en = tips("es"), tips("en")
+        self.assertIn("(83 de alta velocidad y larga distancia y 142 de Cercanías).<br>El primero sale a las 05:00. "
+                      "El último, a las 23:27.<br>A Madrid en 2 h 36 min", es[0])
+        self.assertIn("<br>El primero sale a las 04:19. El último, a las 00:06 de la madrugada.<br>", es[1])
+        self.assertIn("<br>Su único tren sale a las 07:26.<br>", es[2])
+        self.assertIn("<br>El primero sale a las 07:26. El último, a las 07:26.<br>", es[3])  # two trains, one time
+        self.assertNotIn("primero", es[4])  # no line without primer_ultimo.json
+        self.assertIn("<br>The first leaves at 05:00. The last at 23:27.<br>", en[0])
+        self.assertIn("The last at 00:06, after midnight.", en[1])
+        self.assertIn("<br>Its only train leaves at 07:26.<br>", en[2])
+        self.assertNotIn("first", en[4])
+
     def test_link_tooltips_and_lens_layer(self):
         got = run("""
             const doc = { stations: [{ name: 'Teruel' }], lens: { values: [300, null], station: [0, null] } };
@@ -183,6 +204,36 @@ class LayersTest(unittest.TestCase):
         """)
         self.assertEqual(got, {"touch": True, "pen": True, "mouse": False, "shown": [[10, 20, "tip a"], [1, 2, "tip b"]],
                                "layers": ["function", "function"]})
+
+
+    def loaded_tip(self, data):
+        """The tooltip of a station once the lens has loaded its files: transit.json, and primer_ultimo.json when the
+        country lists it; the files the lens asked for."""
+        return run(f"""
+            setCountry({{ country: {{ id: 'es', lang: 'es', locale: 'es-ES', data: {json.dumps(data)} }} }}, null);
+            const I = await import('./web/js/ext/transit/index.js');
+            const layers = [], handlers = [], asked = [];
+            const st = {{ name: 'Soria', x: 0, y: 0, cell: 0, stops: ['1'], trains: [0, 1, 0], best: null }};
+            const files = {{ transit: {{ date: '2026-12-09', stations: [st], links: [], ghost: [],
+                                       lens: {{ values: [1, null, null, null], station: [0, null, null, null] }} }},
+                             primer_ultimo: {{ stations: [[446, 446]] }} }};
+            const app = {{ lensById: new Map([['commuters', {{ id: 'commuters', group: 'g' }}]]), w: {{ grid: {{ size: 4, R: 5 }} }},
+                          addLens(l) {{ this.added = l; }}, on: (_, f) => handlers.push(f), hash: {{ value: () => null }},
+                          state: {{ lens: null }}, registerStaticLayer: (l) => layers.push(l), refreshLens() {{}}, invalidate() {{}},
+                          loadData: async (n) => (asked.push(n), files[n]) }};
+            I.install(app);
+            handlers.forEach((f) => f(app.added));
+            for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
+            out({{ asked, tip: layers.find((l) => l.id === 'transit-stations').tooltip(st) }});
+        """)
+
+    def test_the_lens_loads_the_first_and_last_train_with_its_file(self):
+        got = self.loaded_tip(["transit", "primer_ultimo"])
+        self.assertEqual(sorted(got["asked"]), ["primer_ultimo", "transit"])
+        self.assertTrue(got["tip"].endswith("<br>Su único tren sale a las 07:26.<br>Ese día ningún tren lleva de aquí a Madrid."), got["tip"])
+        got = self.loaded_tip(["transit"])
+        self.assertEqual(got["asked"], ["transit"])
+        self.assertNotIn("único", got["tip"])
 
 
 if __name__ == "__main__":

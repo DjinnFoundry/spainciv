@@ -1,7 +1,7 @@
 // The rules of the train lens that need no canvas (ext/transit/index.js draws; tests/test_transit_js.py runs this in
 // node): link bands, station sizes, hit tests and the tooltip texts. transit.json is described in docs/DATA_CONTRACTS.md.
 import { t } from "../../i18n.js";
-import { dayMonth, esc, int } from "../../format.js";
+import { clock, dayMonth, esc, int } from "../../format.js";
 import { country } from "../../app/country.js";
 import { formatDuration } from "../../ui/lenses.js";
 import { linkIndex as sharedIndex, hitLink as sharedHit, zoomFactor } from "../layers/links.js";
@@ -52,10 +52,23 @@ function split(trains, locale = country().locale) {
   return parts.length ? t("transit.station.split", { kinds: new Intl.ListFormat(locale, { type: "conjunction" }).format(parts) }) : "";
 }
 
-/** The tooltip of a station (HTML; data escaped). */
+/** A time of the service day in minutes as the clock shows it: "23:27", and "00:27 de la madrugada" / "00:27, after
+ *  midnight" from 1440 on (the last train of a day can leave after midnight; DECISIONS E544). */
+export const nightClock = (min) => (min >= 1440 ? t("transit.station.night", { time: clock(min) }) : clock(min));
+
+/** The first and last train of a station (primer_ultimo.json's [first, last] minutes), in one line: "Su único tren
+ *  sale a las 07:26." when it has one train and one time. */
+export function spanText(span, trains) {
+  const [first, last] = span;
+  if (first === last && trains === 1) return t("transit.station.only", { time: nightClock(first) });
+  return `${t("transit.station.first", { time: nightClock(first) })} ${t("transit.station.last", { time: nightClock(last) })}`;
+}
+
+/** The tooltip of a station (HTML; data escaped). With `st.span` (primer_ultimo.json), its first and last train. */
 export function stationTip(st, date) {
   const n = totalTrains(st);
   const lines = [`<b>${esc(st.name)}</b>: ${t("transit.station.trains", { n, count: int(n), date })}${n ? ` ${split(st.trains)}` : "."}`];
+  if (st.span) lines.push(spanText(st.span, n));
   const b = st.best;
   if (st.madrid) lines.push(t("transit.station.madrid"));
   else if (!b) lines.push(t("transit.station.none"));

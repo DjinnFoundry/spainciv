@@ -8,18 +8,24 @@ import { GAME_MIN_KM, anchorOf, dijkstra, roundMinutes, route } from "../rutas/m
 
 export const FILE = "tren_coche";
 export const MADRID_CODE = "28079";
-const cache = new WeakMap();
+const cache = new WeakMap(); // app → {file: promise}
 
-/** tren_coche.json for this app, fetched once (a failed fetch is forgotten, so a retry fetches again); null on failure. */
-export function load(app) {
-  if (!cache.has(app)) {
-    cache.set(app, app.loadData(FILE).then(decode).catch(() => {
-      cache.delete(app);
+/** A data file for this app through `decode`, fetched once (a failed fetch is forgotten, so a retry fetches again);
+ *  null on failure. tren_coche.json and ida_vuelta.json (./idaVuelta.js) load through it. */
+export function loadOnce(app, file, decode) {
+  if (!cache.has(app)) cache.set(app, new Map());
+  const files = cache.get(app);
+  if (!files.has(file)) {
+    files.set(file, app.loadData(file).then(decode).catch(() => {
+      files.delete(file);
       return null;
     }));
   }
-  return cache.get(app);
+  return files.get(file);
 }
+
+/** tren_coche.json for this app, decoded (loadOnce). */
+export const load = (app) => loadOnce(app, FILE, decode);
 
 /** The file with its lookups: area by hex, pair by (area, area), the hexes whose best station is Madrid's, a station
  *  written as an index or a name. */
