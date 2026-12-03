@@ -2,7 +2,6 @@
 from INE's rows, the ‱ over all of Spain, the daily community, growth, the score, the game code, the advisors'
 lines and the copy rules of every sentence. Run with node on sites/es/data; skipped without it."""
 
-import json
 import re
 import unittest
 
@@ -182,6 +181,38 @@ class RulesTest(unittest.TestCase):
         for founded, size, start in got:
             self.assertEqual(size, start + 10 - founded)
 
+    def test_founding_later_always_scores_less(self):
+        # E373: a city scores from its founding turn and the yields stay the same, so the rules say so. Aragón (day 3)
+        # with Zaragoza, Huesca and Teruel, every border by default; the greedy line picks the border hex with the
+        # most points every turn (what the map's labels show).
+        got = run("""
+            const sites = [inAragon('Zaragoza'), inAragon('Huesca'), inAragon('Teruel')];
+            function play(turns, greedy = false) {
+              const g = P.newGame(d, 'daily', ARAGON_DAY);
+              while (!g.over) {
+                sites.forEach((c, k) => { if (turns[k] === g.turn) P.found(g, c); });
+                if (greedy) g.cities.forEach((_, k) => {
+                  const year = P.yearOf(g.turn), f = P.frontier(g, k).filter((c) => !g.picks.includes(c));
+                  if (f.length) P.pick(g, k, f.reduce((a, c) => (P.hexPoints(d, c, year) > P.hexPoints(d, a, year) ? c : a)));
+                });
+                P.endTurn(g);
+              }
+              return P.score(g).total;
+            }
+            out({ first: play([0, 0, 0]), staggered: play([0, 4, 8]), late: play([1, 1, 1]), alone: play([0, 99, 99]),
+                  greedy: play([0, 0, 0], true) });
+        """)
+        self.assertEqual(got, {"first": 4054, "staggered": 3556, "late": got["late"], "alone": 3107, "greedy": 6079})
+        self.assertLess(got["late"], got["first"])
+
+    def test_a_hex_adds_its_points(self):
+        got = run("""
+            const g = scripted(), c = g.cities[2], year = 2025;
+            const each = c.cells.reduce((s, x) => s + P.hexPoints(d, x, year), 0);
+            out({ each, whole: P.turnPoints(P.turnParts(d, c.cells, year)) });
+        """)
+        self.assertAlmostEqual(got["each"], got["whole"], places=6)
+
 
 @unittest.skipUnless(G.NODE, "node is not installed")
 class ScoreTest(unittest.TestCase):
@@ -213,6 +244,89 @@ class ScoreTest(unittest.TestCase):
         self.assertEqual([v["won"] for v in got], [False, True, True, False])
         self.assertEqual(got[0]["classes"], ["national_park", "cathedral"])
         self.assertEqual(got[2]["classes"], ["world_heritage", "national_park", "great_university", "cathedral"])
+
+
+@unittest.skipUnless(G.NODE, "node is not installed")
+class BiasTest(unittest.TestCase):
+    def test_the_measure_of_e379(self):
+        # One free game per land hex of the community: one city founded there in turn 1, every border by default. The
+        # median of an even count is the mean of the two middle totals.
+        got = run("""
+            const res = {};
+            for (const reg of ['13', '09', '01', '02']) {
+              const pts = [];
+              for (const c of d.part.cells) {
+                if (d.regionOf(c) !== reg) continue;
+                const g = P.newGame(d, 'free');
+                P.found(g, c);
+                while (!g.over) P.endTurn(g);
+                pts.push([P.score(g).total, d.nameOf(c)]);
+              }
+              pts.sort((a, b) => a[0] - b[0]);
+              const n = pts.length;
+              res[reg] = { best: pts[n - 1], median: (pts[(n - 1) >> 1][0] + pts[n >> 1][0]) / 2, n };
+            }
+            out(res);
+        """)
+        self.assertEqual(got["13"]["best"], [40033, "Madrid"])
+        self.assertEqual(got["13"]["median"], 17530)
+        self.assertEqual(got["09"]["best"], [45051, "Sabadell"])
+        self.assertEqual(got["09"]["median"], 1230)
+        self.assertEqual(got["01"]["best"], [10142, "Sevilla"])
+        self.assertEqual((got["01"]["n"], got["01"]["median"]), (1010, 1185))  # the two middle ones: 1,183 and 1,187
+        self.assertEqual(got["02"]["best"], [4642, "La Joyosa"])
+        self.assertEqual(got["02"]["median"], 226)
+
+
+@unittest.skipUnless(G.NODE, "node is not installed")
+class SavedTest(unittest.TestCase):
+    """What the panel does with saved games and passed ones, decided in the model (partida.js) so it can run here."""
+
+    def test_a_finished_free_game_makes_way_for_a_new_one(self):
+        got = run("""
+            const f = P.newGame(d, 'free');
+            P.found(f, inAragon('Jaca'));
+            while (!f.over) P.endTurn(f);
+            const entry = { code: P.encode(f), ended: f.turn };
+            const back = P.resumeGame(d, entry, 'free', 9).game;   // the saved, finished free game comes back as it was
+            const next = P.freeGame(d, back);                      // «Jugar una partida libre» after it: a new one
+            const saved = { code: P.encode(next), ended: next.turn };
+            const again = P.resumeGame(d, saved, 'free', 9).game;  // and that is what is kept
+            const going = P.newGame(d, 'free');
+            P.found(going, inAragon('Teruel'));
+            out({ back: [back.over, back.cities.length], next: [next.turn, next.cities.length, next.over],
+                  again: [again.turn, again.cities.length, again.over], keeps: P.freeGame(d, going) === going });
+        """)
+        self.assertEqual(got["back"], [True, 1])
+        self.assertEqual(got["next"], [0, 0, False])
+        self.assertEqual(got["again"], [0, 0, False])
+        self.assertTrue(got["keeps"])  # a free game under way is not thrown away
+
+    def test_a_saved_game_on_other_data_is_kept_with_a_warning(self):
+        got = run("""
+            const g = P.newGame(d, 'daily', ARAGON_DAY);
+            P.found(g, inAragon('Zaragoza'));
+            P.endTurn(g);
+            const code = P.encode(g).replace(d.id, 'zzzzzz');
+            const kept = P.resumeGame(d, { code, ended: 1, day: ARAGON_DAY }, 'daily', ARAGON_DAY);
+            const otherDay = P.resumeGame(d, { code, ended: 1, day: ARAGON_DAY }, 'daily', ARAGON_DAY + 1);
+            const broken = P.resumeGame(d, { code: 'hola', ended: 0, day: ARAGON_DAY }, 'daily', ARAGON_DAY);
+            out({ kept: [kept.warning, kept.game.turn, kept.game.cities.length], other: [otherDay.warning, otherDay.game.turn, otherDay.game.day],
+                  broken: [broken.warning, broken.game.cities.length] });
+        """)
+        self.assertEqual(got["kept"], ["data", 1, 1])
+        self.assertEqual(got["other"], [None, 0, 4])
+        self.assertEqual(got["broken"], [None, 0])
+
+    def test_a_passed_game_shows_only_beside_the_same_day(self):
+        got = run("""
+            const over = (mode, day) => ({ ...P.newGame(d, mode, day), over: true });
+            const theirs = { game: over('daily', 6) };
+            out([P.rivalShown(over('daily', 6), theirs), P.rivalShown(over('daily', 7), theirs), P.rivalShown(over('free'), theirs),
+                 P.rivalShown(P.newGame(d, 'daily', 6), theirs), P.rivalShown(theirs.game, theirs), P.rivalShown(over('daily', 6), null),
+                 P.rivalShown(over('daily', 6), { game: over('free') })]);
+        """)
+        self.assertEqual(got, [True, False, False, False, False, False, False])
 
 
 @unittest.skipUnless(G.NODE, "node is not installed")
@@ -314,7 +428,10 @@ class CopyTest(unittest.TestCase):
                 const exact = g.cities.map((c) => P.territoryYields(d, c.cells, 2025).people);
                 const f = P.newGame(d, 'free');
                 P.found(f, inAragon('Jaca'));
-                out({ prose: [...P.prose(g, LANG), P.previewSentence(f, inAragon('Teruel'), LANG), P.verdict(P.newGame(d, 'free'))],
+                const border = P.frontier(f, 0);
+                out({ prose: [...P.prose(g, LANG), ...P.prose(g, LANG, true), P.previewSentence(f, inAragon('Teruel'), LANG),
+                              P.verdict(P.newGame(d, 'free')), P.verdict(P.newGame(d, 'free'), true),
+                              ...border.map((c) => P.growthSentence(f, c, LANG))],
                       exact, share: P.shareText(g, s, 'https://x/#juego=partida') });
             """, lang)
             self.assertGreater(len(got["prose"]), 30)
@@ -328,9 +445,23 @@ class CopyTest(unittest.TestCase):
 
     def test_the_panel_writes_its_sentences_through_the_model(self):
         src = (GAME / "partidaPanel.js").read_text()
-        for fn in ("P.citySentences", "P.logLine", "P.verdict", "P.previewSentence"):
+        for fn in ("P.citySentences", "P.logLine", "P.verdict", "P.previewSentence", "P.growthSentence"):
             self.assertIn(fn, src)
         self.assertNotIn("game.pt.s.", src)  # every sentence key is the model's
+
+
+@unittest.skipUnless(G.NODE, "node is not installed")
+class ResourcesTest(unittest.TestCase):
+    def test_fiestas_by_name_alone(self):
+        got = run("""
+            const l = d.lens('fiestas'), withFiesta = d.part.cells.filter((c) => l.labels?.[c]?.length);
+            const r = P.resourcesIn(d, withFiesta.slice(0, 200));
+            out({ n: r.fiestas.n, names: r.fiestas.names, raw: l.names.filter((x) => /\)$/.test(x)).length });
+        """)
+        self.assertGreater(got["raw"], 1000)  # the lens's names carry their declaration in brackets
+        self.assertGreater(got["n"], 20)
+        for name in got["names"]:  # «Semana Santa (Autonómica · …)» → «Semana Santa»; a bracket of the name stays
+            self.assertNotRegex(name, r"\((Autonómica|Nacional|Internacional)[^()]*\)$", name)
 
 
 class RenderingTest(unittest.TestCase):

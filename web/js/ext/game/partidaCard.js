@@ -1,7 +1,7 @@
 // A finished «Tres ciudades» game as a 1200 × 630 card (card.js) for «Descargar imagen»: the title and the day's
 // community, the score in a large hexagon, the Heritage victory, the points of each part and the site. A free game also
-// draws Spain's land with its territories; a daily game draws no place at all, so the card cannot show anyone yet to
-// play where the points are (DECISIONS E246, A133).
+// draws Spain's land with its territories. A daily card names the day's community, the same for every player that day,
+// but draws no map and names no city, so it cannot show anyone yet to play where the points are (DECISIONS E246, A133).
 import { country } from "../../app/country.js";
 import { SANS, SERIF, fit } from "../../app/share.js";
 import { int } from "../../format.js";

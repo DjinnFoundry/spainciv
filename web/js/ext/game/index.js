@@ -263,7 +263,8 @@ export function install(app) {
     // A finished game, or the album tab, lets the map open its panels; the request tab takes the clicks until it is over.
     if (app.mode !== MODE) return false;
     if (tab === "request") return request ? request.click(ev.cell, ev) : true;
-    if (tab === PARTIDA) return partida ? partida.click(ev.cell, ev) : true;
+    // A city's banner stands for the city's hex, as its tooltip says (partidaPanel.js clickHint).
+    if (tab === PARTIDA) return partida ? partida.click(ev.city?.cell ?? ev.cell, ev) : true;
     if ((game && now().over) || tab === "album") return false;
     if (game) guess(ev.cell);
     return true;
@@ -365,8 +366,8 @@ export function install(app) {
   }
   const panel = (html) => (TABS.length > 1 ? `<div class="gm-panel" id="gm-panel" role="tabpanel" aria-labelledby="gm-tab-${tab}">${html}</div>` : html);
 
-  app.on("hover", ({ cell }) => {
-    if (app.mode === MODE && tab === PARTIDA) partida?.hover(cell);
+  app.on("hover", ({ cell, city }) => {
+    if (app.mode === MODE && tab === PARTIDA) partida?.hover(city?.cell ?? cell);
   });
 
   function showTab(id) {

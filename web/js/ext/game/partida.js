@@ -4,7 +4,9 @@
 //
 // Three foundations over ten turns, the Padrón of 1 January 2016 to 2025. A city is its founding hex and its land
 // neighbours (radius 1); at every turn's end each city takes one hex of its frontier, the one the player picked or the
-// one with the most patrimonio (BIC + museums + castles + fiestas). Each turn scores, for every city, its Food,
+// one with the most patrimonio (BIC + museums + castles + fiestas). A city scores from the turn it is founded, so a
+// later founding always scores less (E373): the choices are where the cities go and where they grow. Each turn
+// scores, for every city, its Food,
 // Production, Science and Culture (census 2024, R&D 2025: partida.json) and its residents of the turn's year, each in
 // ‱ of Spain's. In the daily game the three cities go in the community of the day, drawn from the 17 with the hex
 // game's day number, generator and seed (puzzle.js); in the free game anywhere on land.
@@ -21,7 +23,8 @@ export const CITIES = 3;
 export const YIELDS = Object.freeze(["food", "production", "science", "culture"]);
 export const PARTS = Object.freeze([...YIELDS, "people"]); // what a turn scores
 export const PATRIMONIO = Object.freeze(["heritage", "museums", "castles", "fiestas"]);
-export const COLORS = Object.freeze(["#f0b43c", "#5ec2e6", "#e2766c"]); // city 1, 2, 3 on the map and the card
+// City 1, 2, 3 on the map and the card; none is the highlight's gold (#ffe08a) that outlines the day's community.
+export const COLORS = Object.freeze(["#b98cff", "#5ec2e6", "#e2766c"]);
 export const EMOJI = Object.freeze({ food: "🌾", production: "⚙️", science: "🔬", culture: "🎭", people: "👥" }); // as nation.json's yields
 export const CLASSES = Object.freeze(["world_heritage", "national_park", "great_university", "cathedral"]);
 export const VICTORY_CLASSES = 3; // the Heritage victory: wonders of this many of the CLASSES (E380, a convention)
@@ -38,6 +41,8 @@ const NAMED = ["castles", "museums", "fiestas"];
 export const dailyRegion = (day) => dailyCell(REGIONS, day, ORDER);
 
 export const yearOf = (turn) => FIRST_YEAR + turn;
+/** The year being played: the turn's, or the last once the game is over. */
+export const playYear = (game) => yearOf(Math.min(game.turn, TURNS - 1));
 
 /**
  * The game's view of the data. part: partida.json; people: habitantes.json's people; lenses: Map id → lens (the
@@ -110,7 +115,7 @@ export function frontier(game, k) {
 /** The hex a city takes when the player picks none: the most patrimonio, then the most residents in the turn's year,
  *  then the lower cell (E377). -1 when the city is enclosed. */
 export function defaultPick(game, k, taken = new Set()) {
-  const { data } = game, year = yearOf(Math.min(game.turn, TURNS - 1));
+  const { data } = game, year = playYear(game);
   let best = -1, key = null;
   for (const c of frontier(game, k)) {
     if (taken.has(c)) continue;
@@ -241,6 +246,9 @@ export function turnParts(data, cells, year) {
 /** What a turn adds for every city: the sum of its parts. */
 export const turnPoints = (parts) => PARTS.reduce((s, p) => s + parts[p], 0);
 
+/** What one hex adds to a city's score each turn in `year`: what a border pick is worth (unrounded). */
+export const hexPoints = (data, cell, year) => turnPoints(turnParts(data, [cell], year));
+
 /** The score: {total (rounded once), cities: [{name, parts: {part: sum over the turns}, total}], parts: {part: sum}}. */
 export function score(game) {
   const cities = game.cities.map((c) => ({ name: c.name, parts: Object.fromEntries(PARTS.map((p) => [p, 0])), total: 0 }));
@@ -289,6 +297,27 @@ export function encode(game) {
 
 const CODE = /^([A-Za-z0-9]+)-([0-9a-z]+)-(d[1-9]\d*|l)(?:-([0-9a-z.]*))?$/;
 const MOVE = new RegExp(`^([fabc])([0-9a-z]{${CELL_DIGITS}})$`);
+
+/**
+ * The saved game of `mode` ({code, ended, day?} from localStorage) on this data, for day `day`: {game, warning}. A daily
+ * game of another day, a missing entry or a code the rules refuse gives a new game; a code made on other data is
+ * played again on this data and kept, with warning "data" for the panel to say so.
+ */
+export function resumeGame(data, entry, mode, day) {
+  if (entry?.code && (mode === "free" || entry.day === day)) {
+    const r = decode(data, entry.code, { ended: entry.ended | 0 });
+    if (r.game && r.game.mode === mode && (mode === "free" || r.game.day === day)) return { game: r.game, warning: r.warning };
+  }
+  return { game: newGame(data, mode, day), warning: null };
+}
+
+/** The free game «Jugar una partida libre» goes to: the one under way, else a new one. */
+export const freeGame = (data, current) => (current?.mode === "free" && !current.over ? current : newGame(data, "free"));
+
+/** Whether the game someone passed (`rival`: {game}) is shown beside `game`: only once `game` is over, and only for a
+ *  daily game of the same day (the same community). */
+export const rivalShown = (game, rival) => !!rival && rival.game !== game && game.over && game.mode === "daily"
+  && rival.game.mode === "daily" && rival.game.day === game.day;
 
 /**
  * A game from its code, every move played again through the rules: {game, warning} or {error}. `ended` is how many
@@ -356,7 +385,7 @@ export function logLine(game, entry) {
  *  was founded (the territory it was founded with, in that year) and its province's gold. */
 export function citySentences(game, k, lang) {
   const { data } = game, c = game.cities[k];
-  const year = yearOf(Math.min(game.turn, TURNS - 1));
+  const year = playYear(game);
   const now = territoryYields(data, c.cells, year).people;
   const was = territoryYields(data, c.cells.slice(0, c.start), yearOf(c.founded)).people; // the city as founded
   const out = [now ? t("game.pt.s.people", { name: c.name, n: approx(now, lang), year }) : t("game.pt.s.empty", { name: c.name })];
@@ -372,28 +401,37 @@ export function citySentences(game, k, lang) {
   return out;
 }
 
-/** The verdict at the end: the Heritage victory, or how far it was. */
-export function verdict(game) {
-  const v = heritageVictory(game.data, territory(game));
-  if (v.won) return t(v.classes.length === CLASSES.length ? "game.pt.s.victoryAll" : "game.pt.s.victory");
-  if (!v.classes.length) return t("game.pt.s.noWonders");
-  return t(v.classes.length === 1 ? "game.pt.s.short1" : "game.pt.s.short2");
+/** The verdict at the end: the Heritage victory, or how far it was; `shared`: someone else's game, in the third
+ *  person. */
+export function verdict(game, shared = false) {
+  const v = heritageVictory(game.data, territory(game)), say = (k) => t(`game.pt.${shared ? "shared" : "s"}.${k}`);
+  if (v.won) return say(v.classes.length === CLASSES.length ? "victoryAll" : "victory");
+  if (!v.classes.length) return say("noWonders");
+  return say(v.classes.length === 1 ? "short1" : "short2");
+}
+
+/** What a border pick says: what hex `cell` would add to its city each turn, one rounded figure. */
+export function growthSentence(game, cell, lang) {
+  const x = hexPoints(game.data, cell, playYear(game));
+  if (x < 1) return t("game.pt.s.growLess");
+  return x < 2 ? t("game.pt.s.growOne") : t("game.pt.s.grow", { n: approx(x, lang) });
 }
 
 /** What the preview of a site says: its residents in the year being played. */
 export function previewSentence(game, cell, lang) {
-  const year = yearOf(Math.min(game.turn, TURNS - 1));
+  const year = playYear(game);
   const people = territoryYields(game.data, ring(game, cell), year).people;
   return people ? t("game.pt.s.previewPeople", { n: approx(people, lang), year }) : t("game.pt.s.previewEmpty");
 }
 
 /** Every sentence of running prose the tab shows for a game (the figures in chips, tables and the «Cifras exactas y
- *  fuentes» fold apart), so the copy rules can be tested (A132): the cities' sentences, the log and the verdict. */
-export function prose(game, lang) {
+ *  fuentes» fold apart), so the copy rules can be tested (A132): the cities' sentences, the log and the verdict
+ *  (`shared`: in the third person). */
+export function prose(game, lang, shared = false) {
   const out = [];
   game.cities.forEach((_, k) => out.push(...citySentences(game, k, lang)));
   for (const e of game.log) out.push(logLine(game, e));
-  if (game.over) out.push(verdict(game));
+  if (game.over) out.push(verdict(game, shared));
   return out;
 }
 
@@ -408,20 +446,24 @@ export function shareText(game, s, url) {
     PARTS.map((p) => `${EMOJI[p]} ${Math.round(s.parts[p])}`).join(" "), url].join("\n");
 }
 
+// A fiesta's name in its lens ends with its declaration in brackets, «(Autonómica · Fiesta de Interés Turístico
+// Regional de …)»; a city card lists the names alone, and the lens says the rest.
+const fiestaName = (name) => name.replace(/\s*\([^()]*\)$/, "");
+
 /** What `cells` hold besides their yields: BIC, castles, museums, fiestas and denominations of origin (counted, with
  *  the names their lens has), renewable MW, the crops that lead in most of them (the lens's modelled split, with its
  *  note) and resources.json's sites. */
 export function resourcesIn(data, cells) {
   // A castle or museum is one point in one hex, so the lens's counts add up; a fiesta or a denomination can cover many
   // hexes, so it is counted once by name.
-  const named = (id, zones = false) => {
-    const l = data.lens(id), names = new Set();
+  const named = (id, zones = false, name = (x) => x) => {
+    const l = data.lens(id), ids = new Set();
     let n = 0;
     for (const c of cells) {
       n += data.value(id, c);
-      for (const k of l?.labels?.[c] || []) names.add(l.names[k]);
+      for (const k of l?.labels?.[c] || []) ids.add(k);
     }
-    return { n: zones ? names.size : n, names: [...names] };
+    return { n: zones ? ids.size : n, names: [...new Set([...ids].map((k) => name(l.names[k])))] };
   };
   const crops = data.lens("crops"), byCrop = new Map();
   for (const c of cells) {
@@ -430,7 +472,7 @@ export function resourcesIn(data, cells) {
   }
   return {
     heritage: cells.reduce((s, c) => s + data.value("heritage", c), 0),
-    castles: named("castles"), museums: named("museums"), fiestas: named("fiestas", true), food: named("food", true),
+    castles: named("castles"), museums: named("museums"), fiestas: named("fiestas", true, fiestaName), food: named("food", true),
     mw: cells.reduce((s, c) => s + data.value("renewables_mw", c), 0),
     crops: [...byCrop].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 3).map(([v]) => crops.categories[v].name),
     cropsNote: crops?.note || null,

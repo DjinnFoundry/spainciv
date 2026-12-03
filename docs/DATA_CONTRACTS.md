@@ -700,7 +700,8 @@ dock's third tab, the first time it opens; DECISIONS A130, A131, E374-E376, E381
 `{"version": 1, "id": "<6 base-36 chars>", "sources": [6 INE source ids], "vintage": {"padron", "census", "rd", "gdp"},
 "years": [2016…2025], "census_year": 2024, "rd_year": 2025, "cells": [land cells, ascending], "yields": {"food",
 "production", "science", "culture": [int per cell of cells]}, "modelled": {the same keys: [int]}, "pop": {"2016"…"2024":
-[int]}, "spain_pop": {"2016"…"2025": int}, "gdp_pc": {"<province fips>": {"2016"…"2024": int}}, "notes": {"estimado",
+[int]}, "spain_pop": {"2016"…"2025": int}, "gdp_pc": {"<province fips>": {"2016"…: int}}, "gdp_stage": {"<year>":
+Text}, "notes": {"estimado",
 "science", "census", "gold": Text}}`. Every array lines up with `cells`. Yields follow nation.json's definitions (Food
 A, Production B + C + F, Culture R, employed residents of the 2024 census; Science (J + M) × the community's R&D
 personnel per J + M worker), shared among each municipality's hexes like every municipal lens and rounded by the
@@ -709,7 +710,9 @@ largest remainder: Food, Production and Culture add up exactly to nation.json, S
 each yield that comes from municipalities under 500 residents, whose sections INE does not publish (E375). `pop` is
 the Padrón of 1 January of each year on the same shares, with merged and split municipalities filled (E376); 2025 is
 `habitantes.json`'s and is not repeated. `gdp_pc` is each province's GDP ÷ its Padrón residents of the same year, in
-euros, up to the last year INE publishes. `id` hashes everything the game's model reads (this file's arrays,
+euros, for every year of the ten INE publishes for it: 2016-2024 everywhere, and 2025 for the nine single-province
+communities and cities its advance estimate covers. `gdp_stage` is INE's estimate stage of each year it gives one
+for (avance, provisional, definitivo). `id` hashes everything the game's model reads (this file's arrays,
 `habitantes.people`, the heritage, museums, castles and fiestas lens values, the wonders' cells and rules, the grid
 and its owners, nation.json's yields), so a game code made on other data is recognised. `check` fails arrays of the
 wrong length, totals that do not add up exactly, a year's residents more than `spain_habitantes.TOLERANCE` off the

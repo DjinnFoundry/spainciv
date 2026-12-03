@@ -18,6 +18,21 @@ export function addCellTipLines(fn) {
   extraLines.add(fn);
   return () => extraLines.delete(fn);
 }
+// While an extension takes the map's clicks (a game tab), what a click on a hex does instead of opening a panel:
+// fn(cell) → plain text, "" for no line, or null to keep the map's own line. Returns the function that takes it off.
+let clickHint = null;
+export function setClickHint(fn) {
+  clickHint = fn;
+  return () => {
+    if (clickHint === fn) clickHint = null;
+  };
+}
+// The click line of hex `cell` (or of a city's banner, at its hex) when an extension says it, else null.
+function hintLine(cell) {
+  const h = clickHint?.(cell) ?? null;
+  return h == null ? null : h ? `<span class="muted">${esc(h)}</span>` : "";
+}
+
 // What a click on a city does: open it, or, for a lens with `click_city` whose panel takes city clicks too (the route
 // panel), what its click_hint says.
 const cityHint = (lens) => (lens?.click_city && lens.click_hint ? esc(lens.click_hint) : t("core.tip.openCity"));
@@ -68,7 +83,9 @@ export function showCellTooltip(mx, my, w, i, lens, showResources = true, tapped
     }
     if (res.length > 4) lines.push(`<span class="muted">${t("core.tip.more", { n: res.length - 4 })}</span>`);
   }
+  const hint = tapped ? null : hintLine(i);
   if (tapped) lines.push(`<span class="muted">${t("core.tip.tapAgain")}</span>`);
+  else if (hint != null) hint && lines.push(hint);
   else if (city) lines.push(`<span class="muted">${cityHint(lens)}</span>`);
   // A lens whose panel takes the click on a hex says what the click does instead (lens.click_hint, plain text).
   else if (o >= 0) lines.push(`<span class="muted">${lens?.click_hint ? esc(lens.click_hint) : t("core.tip.openState", { name: esc(raw.states[o].name) })}</span>`);
@@ -93,7 +110,8 @@ export const tapShows = (tip, show = showHtmlTooltip) => (item, ev) => {
 };
 
 export function showCityTooltip(mx, my, city, lens = null) {
-  show(mx, my, `<b>${esc(city.full)}</b><br><span class="muted">${cityHint(lens)}</span>`);
+  const hint = city.cell != null ? hintLine(city.cell) : null;
+  show(mx, my, `<b>${esc(city.full)}</b>${hint == null ? `<br><span class="muted">${cityHint(lens)}</span>` : hint && `<br>${hint}`}`);
 }
 
 function show(mx, my, html) {

@@ -1193,7 +1193,8 @@ body.mu-pills #minimap-wrap, body.mu-pills .minimap-toggle { display: none; }
 .pt-notice { padding: 6px 8px; border: 1px solid var(--gold); border-radius: 6px; background: rgba(90,74,36,.35); }
 .pt-modes { display: flex; gap: 14px; margin: 6px 0; padding: 0; border: 0; }
 .pt-modes label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
-.pt-turn { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+/* Sticky flush with the dock's top edge (top: minus .game-dock's top padding), so nothing scrolls past above it. */
+.pt-turn { position: sticky; top: -12px; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px;
   margin: 6px 0; padding: 6px 8px; background: #16222e; border: 1px solid rgba(201,164,92,.45); border-radius: 6px; }
 .pt-turn p { margin: 0; }
 .pt-preview:not(:empty) { margin: 6px 0; padding: 4px 8px; border: 1px dashed rgba(255,241,196,.6); border-radius: 6px; }
@@ -1204,6 +1205,8 @@ body.mu-pills #minimap-wrap, body.mu-pills .minimap-toggle { display: none; }
 .pt-est { padding: 0 4px; border-radius: 6px; background: rgba(201,164,92,.25); color: var(--ink); font-size: 10px; letter-spacing: .02em; }
 .pt-pat, .pt-hint { font-size: 12px; }
 .pt-cities { list-style: none; margin: 6px 0; padding: 0; }
+.pt-city, .pt-end { scroll-margin-top: 64px; }
+.pt-new { margin-top: 6px; }
 .pt-city { margin: 6px 0; padding: 4px 8px 6px; border-left: 4px solid var(--pt); border-radius: 4px; background: rgba(0,0,0,.18); }
 .pt-dot { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: var(--pt); }
 .pt-wonders, .pt-res { margin: 4px 0; padding-left: 16px; font-size: 13px; }
@@ -1224,5 +1227,6 @@ body.mu-pills #minimap-wrap, body.mu-pills .minimap-toggle { display: none; }
 .pt-rival { padding: 4px 8px; border-left: 3px dashed #d8d2c4; }
 .pt-legend { font-size: 12px; }
 @media (max-width: 700px) {
+  .pt-turn { top: -18px; }
   .pt-turn .btn, .pt-select, .pt-lens, .pt-modes label { min-height: 40px; }
 }
