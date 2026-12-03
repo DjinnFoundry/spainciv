@@ -351,7 +351,8 @@ class SpanishDataTest(unittest.TestCase):
                   ("aire.json", "method"),
                   ("mudarte.json", "field"), ("mudarte.json", "lens"), ("expediciones.json", "lens"),
                   ("expediciones.json", "pattern"), ("parecidos.json", "lens_ids"),
-                  ("parecidos.json", "lens"), ("hacienda_cien_municipios.json", "columns")} | {(f"{CLIMA_FUTURO}_{c}.json", "hatch") for c in CLIMA_COMBOS} \
+                  ("parecidos.json", "lens"), ("hacienda_cien_municipios.json", "columns"),
+                  ("empleo_publico.json", "groups"), ("empleo_publico.json", "views"), ("empleo_publico.json", "functions")} | {(f"{CLIMA_FUTURO}_{c}.json", "hatch") for c in CLIMA_COMBOS} \
         | {(f, k) for f in CONSEJEROS for k in ("ministry", "advisor", "section", "character", "measure", "op", "level",
                                                 "lens", "initials", "original_lang", "also_sources")}
     CODE_VALUES = {"workers", "usd", "eur"}  # nation.json yields[].unit

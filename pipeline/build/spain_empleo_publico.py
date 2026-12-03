@@ -66,7 +66,7 @@ NOTES = {
         "El recuento es del {general}. Hay excepciones: la administración de la Generalitat de Cataluña cuenta a "
         "{cataluna}; las universidades, a {universities} (SIIU); las entidades locales y algunos organismos del "
         "Estado, a {tgss}, por su afiliación a la Seguridad Social.",
-        "The count is of {general}. With exceptions: the administration of the Generalitat de Catalunya counts on "
+        "The count is of {general}. With exceptions: the Catalan government's own administration counts on "
         "{cataluna}; the universities on {universities} (SIIU); the local entities and some State bodies on "
         "{tgss}, from their Social Security affiliation."),
     "scope": tr(
