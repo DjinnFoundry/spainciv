@@ -105,10 +105,12 @@ $fiesta_data_es
 
 ### Cañadas reales
 
-Las $canadas_tiles_es casillas con $canadas_min_km_es km o más de los itinerarios de la Red Nacional de Vías Pecuarias
-empiezan con camino. Dato: por dónde van (MITECO, Red General de Vías Pecuarias de 2024, con los itinerarios del Real
-Decreto 925/2026). Convención: un pasto con camino da +1 de comida, y los caminos no cuestan oro hasta que descubres la
-Rueda. El mapa sin el mod no trae estos caminos.
+Empiezan con camino las casillas con $canadas_min_km_es km o más de los quince itinerarios de la Red Nacional de Vías
+Pecuarias: las once cañadas reales y cuatro grupos de cordeles, cabañeras y camins ramaders. Son $canadas_tiles_es
+casillas. Cubren el $canadas_pct_es % de la tierra española, y casi todas forman una sola red. Dato: por dónde van
+(MITECO, Red General de Vías Pecuarias de 2024, con los itinerarios del Real Decreto 925/2026). Convención: un pasto con
+camino da +1 de comida. Los caminos no cuestan oro hasta que descubres la Rueda; desde entonces cuestan la mitad de lo
+normal, y un obrero puede quitar los que no quieras pagar. El mapa sin el mod no trae estos caminos.
 
 Cómo instalarlo y qué es dato real y qué es convención del juego: $url/$page
 
@@ -212,10 +214,12 @@ $fiesta_data_en
 
 ### Royal drove roads
 
-The $canadas_tiles_en tiles with $canadas_min_km_en km or more of the itineraries of the Red Nacional de Vías Pecuarias
-start with a road. Data: where they run (MITECO, Red General de Vías Pecuarias, 2024, with the itineraries of Royal
-Decree 925/2026). Convention: a Pasture with a road gives +1 Food, and roads cost no gold until you discover The Wheel.
-The map without the mod carries none of these roads.
+The tiles with $canadas_min_km_en km or more of the fifteen itineraries of the Red Nacional de Vías Pecuarias start with
+a road: the eleven cañadas reales and four groups of cordeles, cabañeras and camins ramaders. They are $canadas_tiles_en
+tiles. They cover $canadas_pct_en% of Spain's land, and nearly all of them make one network. Data: where they run
+(MITECO, Red General de Vías Pecuarias, 2024, with the itineraries of Royal Decree 925/2026). Convention: a Pasture with
+a road gives +1 Food. Roads cost no gold until you discover The Wheel; from then on they cost half the usual, and a
+Worker can remove the ones you do not want to pay for. The map without the mod carries none of these roads.
 
 How to install it, and what is real data and what is game convention: $url/$page_en
 

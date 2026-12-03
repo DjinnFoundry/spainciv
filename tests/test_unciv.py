@@ -351,10 +351,12 @@ class FileFormatTest(unittest.TestCase):
 class CanadasTest(unittest.TestCase):
     """The royal drove roads in the mod (spain_unciv_canadas, DECISIONS E463)."""
 
-    def test_rules_are_the_two_uniques(self):
+    def test_rules_are_the_three_uniques(self):
+        # free before The Wheel, half after: Unciv multiplies the two maintenance uniques (E463)
         self.assertEqual(canadas.global_uniques({}), [
             "[+1 Food] from [{Pasture} {Road}] tiles [in all cities]",
-            "[-100]% maintenance on road & railroads <before discovering [The Wheel]>"])
+            "[-100]% maintenance on road & railroads <before discovering [The Wheel]>",
+            "[-50]% maintenance on road & railroads"])
         self.assertEqual(canadas.events({}), [])
         self.assertEqual(canadas.resources(), [])
         self.assertIn(canadas, play.EVENT_FEATURES)
@@ -366,6 +368,8 @@ class CanadasTest(unittest.TestCase):
         self.assertEqual(len(roads), c["tiles"])
         self.assertGreater(c["tiles"], 0)
         self.assertLessEqual(c["km"], c["km_all"])
+        self.assertGreater(c["longest_stretch"], 0.9 * c["tiles"])  # the pages say nearly all make one network
+        self.assertTrue(0 < c["land_pct"] < 100)
         self.assertTrue(all(t["baseTerrain"] not in ("Mountain", *unciv.WATER_TERRAINS) and "naturalWonder" not in t
                             for t in roads))
         self.assertFalse(any("roadStatus" in t for t in unciv.without_mod(doc["map"], doc["bare"])["tileList"]))
@@ -377,17 +381,25 @@ class CanadasTest(unittest.TestCase):
         road = lambda it: {"id": str(it), "name": "C", "type": "CA", "itinerary": it, "m": 8000.0, "line": [line]}
         km = canadas.tile_km(grid, lambda a, b: (a, b), [road(None), road(3)])
         self.assertAlmostEqual(km[0], 8.0)
+        place = road(3) | {"id": "9", "type": "LA", "line": [[[x - 4, y + 2], [x + 4, y + 2]]]}  # a resting place
+        self.assertAlmostEqual(canadas.tile_km(grid, lambda a, b: (a, b), [road(3), place])[0], 8.0)
 
     def test_the_pedia_and_page_say_what_is_data_and_what_is_convention(self):
         doc = built()
         pedia = doc["summary"]["canadas"]["texts"]["pedia"]
         self.assertIn("convención", pedia["es"])
         self.assertIn("convention", pedia["en"])
+        self.assertIn("la mitad de lo normal", pedia["es"])  # the cost after The Wheel, said
+        self.assertIn("half the usual", pedia["en"])
         self.assertIn(pedia["en"], play.global_uniques_json(doc["summary"])["civilopediaText"][-1]["text"])
         for lang in ("es", "en"):
             page = play.page_html(ES, doc["summary"], lang)
             self.assertIn("925/2026", page)
             self.assertNotIn("$canadas", page)
+            self.assertIn({"es": "la mitad de lo normal", "en": "half the usual"}[lang], page)
+        readme = " ".join(play.readme(ES, doc["summary"]).split())
+        self.assertIn("la mitad de lo normal", readme)
+        self.assertIn("half the usual", readme)
         self.assertEqual(play.translations(doc["summary"], "es")[pedia["en"]], pedia["es"])
 
 

@@ -613,7 +613,8 @@ def era_rule(lang: str) -> str:
 def canadas_fields(summary: dict, lang: str) -> dict:
     """The royal drove roads' numbers for the page and the README in `lang` (spain_unciv_canadas)."""
     c = summary["canadas"]
-    return {"canadas_tiles": num(c["tiles"], None, lang), "canadas_min_km": num(c["min_km"], None, lang)}
+    return {"canadas_tiles": num(c["tiles"], None, lang), "canadas_min_km": num(c["min_km"], None, lang),
+            "canadas_pct": num(c["land_pct"], None, lang)}
 
 
 def wonder_fields(summary: dict, lang: str) -> dict:
