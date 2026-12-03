@@ -6,6 +6,7 @@ import advisors from "./es/advisors.js";
 import game from "./es/game.js";
 import fiestas from "./es/fiestas.js";
 import sun from "./es/sun.js";
+import eclipses from "./es/eclipses.js";
 import explore from "./es/explore.js";
 import clima from "./es/clima.js";
 import embalses from "./es/embalses.js";
@@ -38,4 +39,4 @@ import partida from "./es/partida.js";
 
 
 
-export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...expedicion, ...compare, ...trabajo, ...elecciones, ...avisos, ...mudarte, ...apellidos, ...chimeneas, ...tuberias, ...play, ...railHistory, ...batallas, ...incendios, ...rutas, ...playa, ...welcome, ...paraguas, ...partida };
+export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...eclipses, ...explore, ...clima, ...embalses, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...expedicion, ...compare, ...trabajo, ...elecciones, ...avisos, ...mudarte, ...apellidos, ...chimeneas, ...tuberias, ...play, ...railHistory, ...batallas, ...incendios, ...rutas, ...playa, ...welcome, ...paraguas, ...partida };

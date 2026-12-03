@@ -16,6 +16,14 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   que no tienen turnos de noviembre a marzo) y si tiene acercamiento gratuito. No son todos los balnearios de España,
   solo los que tienen contrato con el Imserso, y la lente lo dice. Orden y textos salen del BOE sin nada propio
   (E469-E472, F172).
+- **Eclipses de Sol.** Una lente de Territorio con los eclipses del 12 de agosto de 2026, el 2 de agosto de 2027
+  (total) y el 26 de enero de 2028 (anular) en cada hexágono: cuánto se tapa el Sol, cuánto dura la totalidad o el
+  anillo, o a qué hora llega el máximo, con el límite de la franja dibujado. El panel abre en el siguiente eclipse con
+  su cuenta atrás, un titular («La totalidad más larga de España, en Ceuta: casi cinco minutos.») y las cifras exactas
+  plegadas, y «La sombra» recorre España minuto a minuto. El tooltip da las horas en el reloj de cada sitio y avisa
+  cuando el Sol se pone antes; en el móvil sale con el primer toque. La línea de seguridad cambia con el tipo: en el
+  anular, el anillo también se mira con filtro. Se calcula con los elementos besselianos de Fred Espenak (NASA) en el centro de cada
+  hexágono y a nivel del mar; la tabla del IGN de 8131 municipios lo comprueba (A170, A171, E453-E456, F168).
 - **«Tres ciudades».** Una tercera pestaña del juego: funda tres ciudades sobre el mapa real y hazlas crecer en diez
   turnos, los años del Padrón de 2016 a 2025. Cada turno cada ciudad gana un hexágono (el que elijas, con sus puntos
   escritos en el mapa, o el de más patrimonio) y suma su Comida, Producción, Ciencia y Cultura (censo de 2024 e I+D

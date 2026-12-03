@@ -130,6 +130,17 @@ class ShareImageTest(unittest.TestCase):
         self.assertEqual(got["lens"]["rects"], US_RECTS + US_RAMP)
         self.assertEqual(got["terrain"]["rects"], US_RECTS)
 
+    def test_a_bounded_lens_has_no_signs_on_its_ends(self):
+        # As on the legend (lenses.js): a `bounded` domain is the values' own range, so nothing lies beyond its ends.
+        got = run("""
+            setCountry(null, null);
+            const income = json('web/data/lenses.json').lenses.find((l) => l.id === 'income');
+            out(compose({ lens: { ...income, bounded: true } }).text.map((c) => c[0]));
+        """)
+        self.assertIn("LOW", got)
+        self.assertIn("HIGH", got)
+        self.assertFalse([c for c in got if c.startswith(("≤", "≥"))])
+
     def spain_income(self, lang):
         return run(spain(lang) + """
             const lens = lensById.get('income');

@@ -22,6 +22,7 @@ from pipeline.core.paths import ROOT
 from pipeline.core.store import read_web
 from pipeline.sources.es.fiestas_autonomicas import COMMUNITIES
 from pipeline.sources.es.firms import ACKNOWLEDGEMENT as FIRMS_ACKNOWLEDGEMENT
+from pipeline.sources.es.nasa_eclipses import ACKNOWLEDGEMENT as NASA_ECLIPSES_ACKNOWLEDGEMENT
 
 NODE = shutil.which("node")
 WEB_JS = ROOT / "web" / "js"
@@ -390,6 +391,7 @@ class SpanishDataTest(unittest.TestCase):
         # NASA's acknowledgement for FIRMS, word for word (it names the system and the programme), and those names
         FIRMS_ACKNOWLEDGEMENT, "Fire Information for Resource Management System",
         "Earth Science Data and Information System",
+        NASA_ECLIPSES_ACKNOWLEDGEMENT,  # the eclipse predictions' credit, word for word (DECISIONS F168)
         "Alma Mater Museum",  # the museum of the Archdiocese of Zaragoza is called so
         # Museums that Wikidata names only in English (or in English before Catalan, Galician or Basque, the label
         # order of pipeline/sources/es/wikidata.py). A new label order needs a fresh fetch of the Wikidata queries.
@@ -576,7 +578,7 @@ class EnglishDataTest(unittest.TestCase):
         # shorter "Fiesta de Interés Turístico" below takes their first words
         re.compile("|".join(re.escape(x) for x in sorted({c["declaration"] for c in COMMUNITIES.values()}, key=len,
                                                            reverse=True))),
-        re.compile(r"\b(Atlas Digital de las Áreas Urbanas|Atlas Nacional de España|Instituto Geográfico Nacional|"
+        re.compile(r"\b(Atlas Digital de las Áreas Urbanas|Atlas Nacional de España|Instituto Geográfico Nacional|Observatorio Astronómico Nacional|"
                    r"Instituto Nacional de Estadística|Puertos del Estado|Red de Parques Nacionales|Contabilidad Regional"
                    r"(?: de España)?|Censo Agrario|Estadística Minera de España|Panorama Minero|Ministerio [\w ,]+?(?=[),;.]|$)|"
                    r"Secretaría de Estado de Turismo|Fiestas? de Interés Turístico(?: Internacional(?: and Nacional)?| Nacional)?|"
