@@ -1,9 +1,9 @@
-"""UTM (ETRS89) back to lon/lat (pipeline/core/utm.py), against pairs that publishers give for the same point."""
+"""UTM (ETRS89) to lon/lat and back (pipeline/core/utm.py), against pairs that publishers give for the same point."""
 
 import math
 import unittest
 
-from pipeline.core.utm import utm_to_lonlat
+from pipeline.core.utm import lonlat_to_utm, utm_to_lonlat
 
 
 def metres(a, b):
@@ -32,6 +32,24 @@ class UtmTest(unittest.TestCase):
         self.assertAlmostEqual(lon, -3.0, places=9)
         self.assertAlmostEqual(lat, 0.0, places=9)
         self.assertAlmostEqual(utm_to_lonlat(500000, 4428236.0, 31)[0], 3.0, places=9)
+
+    def test_forward_official_pairs_within_a_centimetre(self):
+        for (e, n), (lon, lat) in self.PAIRS:
+            got = lonlat_to_utm(lon, lat, 30)
+            self.assertLess(math.hypot(got[0] - e, got[1] - n), 0.05, (lon, lat, got, (e, n)))
+
+    def test_forward_central_meridian(self):
+        e, n = lonlat_to_utm(-3.0, 0.0, 30)
+        self.assertAlmostEqual(e, 500000, places=6)
+        self.assertAlmostEqual(n, 0, places=6)
+
+    def test_round_trip_under_a_millimetre(self):
+        # Spain's zones and the Canaries', a point in a neighbouring zone's grid (Galicia written in zone 30).
+        for lon, lat, zone in [(-8.5, 42.9, 29), (-3.7, 40.4, 30), (2.2, 41.4, 31), (-15.4, 28.1, 28), (-17.9, 27.7, 27),
+                               (-8.5, 42.9, 30), (4.3, 39.9, 31)]:
+            e, n = lonlat_to_utm(lon, lat, zone)
+            back = utm_to_lonlat(e, n, zone)
+            self.assertLess(metres(back, (lon, lat)), 0.001, (lon, lat, zone, back))
 
 
 if __name__ == "__main__":
