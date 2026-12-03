@@ -17,7 +17,7 @@ an end at exactly one hyphen outside parentheses. Each stage is oriented by chai
 kept as the source writes them (17a ends at «El Burgo Ranero», 18a starts at «El Burgo Raneros»).
 
 One more quirk, handled by rule and not by stage id: 33a's line (read on 2026-12-03) runs from Santiago to Pedrouzo and
-then back over itself for about 8 km. A stage whose ends are both too far from the previous stage's end, but which
+then back over itself for about 9.5 km. A stage whose ends are both too far from the previous stage's end, but which
 passes through it and then retraces its own way (every point of the shorter side within RETRACE_KM of the other side's segments),
 is cut there and keeps the longer side (`untangled`), and is flagged `retraced`. Its `longitud_etapa` (30.28 km) is
 kept as the federation gives it; the line measured with the retrace is 28.9 km at this resolution and 19.4 km without
@@ -41,6 +41,8 @@ ROADS = ("ES01a", "ES01c")  # Navarra, then the rest of the Camino Francés
 STAGES = 33
 MAX_GAP_KM = 0.5  # one stage's start may lie this far from the previous stage's end
 KM_TOLERANCE = 0.01
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
+          "December")  # the vintage is written in English, as the other sources' (texts_es.vintage translates it)
 RETRACE_KM = 0.2  # a point this near the rest of the line is on the same way
 
 
@@ -146,8 +148,8 @@ class CaminosSantiago(Source):
         homepage="https://centrodedescargas.cnig.es/CentroDescargas/camino-santiago",
         license="CC BY 4.0: Rutas de Caminos de Santiago 2020-2026, FEAACS (derived work)",
         description="The stages of the Camino Francés (layer camino_frances of IGN's Camino de Santiago WMS, read as "
-        "GeoJSON): each stage's line, start and end, length in km and its FEAACS page. The 33 main stages from Saint "
-        "Jean Pied de Port to Santiago are kept; variants and the Aragonese branch are left out. Lines are generalised "
+        "GeoJSON): each stage's line, start and end, length in km and its FEAACS page. The 33 main stages, from the "
+        "start in France to Santiago, are kept; variants and the Aragonese branch are left out. Lines are generalised "
         "by the service to about 100 m; the km are the federation's.",
         used_for=["Game: the Camino de Santiago stage by stage"],
     )
@@ -160,5 +162,6 @@ class CaminosSantiago(Source):
             features = json.load(f)["features"]
         stages = main_stages(features)
         retrieved = read_manifest(self.id)[FILE]["retrieved"][:10]
-        return {"vintage": f"Rutas de Caminos de Santiago 2020-2026 (FEAACS), WMS del IGN, leído el {retrieved}",
+        y, m, d = (int(x) for x in retrieved.split("-"))
+        return {"vintage": f"Rutas de Caminos de Santiago 2020-2026 (FEAACS), IGN WMS, retrieved {d} {MONTHS[m - 1]} {y}",
                 "retrieved": retrieved, "_files": [FILE], "stages": stages}

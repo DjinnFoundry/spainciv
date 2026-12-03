@@ -21,6 +21,7 @@ from ..core.store import load_interim, load_interim_payload, write_web
 from ..countries import active
 from .infrastructure import chain_of, sample_cells
 from .spain_unciv_wonders import municipality_at
+from .texts_es import vintage
 
 REQUIRES = ["_world", "caminos_santiago", "siane"]
 PRODUCES = ["camino.json"]
@@ -78,7 +79,7 @@ def build() -> None:
         "version": 1,
         "route": {"id": "ES01", "name": tr("Camino Francés", "French Way")},
         "source": "caminos_santiago",
-        "vintage": src["vintage"],
+        "vintage": vintage(src["vintage"]),
         "attribution": ATTRIBUTION,
         "attribution_url": ATTRIBUTION_URL,
         "holy_year_source": HOLY_YEAR_SOURCE,
