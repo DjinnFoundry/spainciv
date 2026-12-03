@@ -1,0 +1,61 @@
+# The units each memoria names in prose in Emergencia or Alerta, per intercommunity demarcation and month (DECISIONS F159): `code` is the unit's code in the plan of that month, `prose` the name as the memoria writes it. A (month, district, scenario) listed here must give the same units as the tables' colours (escasez_ute.csv), except the conflicts sources/es/miteco_escasez.py lists in PROSE_CONFLICTS. November 2026: September's units in Emergencia are the ones the prose says «se mantienen» in it.
+month,district,scenario,code,prose,report,page
+2022-10,ES040,E,ES040_01,Mancha Occidental,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES040,E,ES040_04,Jabalón-Azuer,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES040,E,ES040_05,Gasset-Torre de Abraham,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES040,E,ES040_06,El Vicario,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES040,E,ES040_09,Sistema General,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES040,E,ES040_13,Alange-Barros,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES040,E,ES040_19,Tentudía,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES040,A,ES040_03,Gigüela-Záncara,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES040,A,ES040_07,Guadiana-Los Montes,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES040,A,ES040_12,Molinos-Zafra-Llerena,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES040,A,ES040_16,Villar del Rey,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES040,A,ES040_17,Piedra Aguda,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES040,A,ES040_21,Chanza-Andévalo,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES050,E,ES050_0101,Guadiamar,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES050,E,ES050_0702,Dañador,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES050,E,ES050_0705,Martín Gonzalo,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES050,E,ES050_0707,Sierra Boyera,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES050,A,ES050_0102,Madre de las Marismas,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES050,A,ES050_0201,Rivera de Huelva,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES050,A,ES050_04,Abastecimiento de Jaén,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES050,A,ES050_05,Hoya de Guadix,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES050,A,ES050_0601,Bermejales,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES050,A,ES050_0703,Aguascebas,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES050,A,ES050_0704,Fresneda,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES050,A,ES050_0706,Montoro-Puertollano,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES050,A,ES050_0708,Viar,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES050,A,ES050_0709,Rumblar,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES050,A,ES050_0710,Guadalentín,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES050,A,ES050_0711,Guardal,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES050,A,ES050_0712,Guadalmellato,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES050,A,ES050_08,Bembézar-Retortillo,informe_se_nov_2022_tcm30-547850.pdf,4
+2022-10,ES050,A,ES050_0701,Regulación General,informe_se_nov_2022_tcm30-547850.pdf,4
+2026-09,ES010,E,ES010_06,Limia,2611-Informe_SE_nov_2026.pdf,5
+2026-09,ES020,E,ES020_01,Támega-Manzanas,2611-Informe_SE_nov_2026.pdf,5
+2026-09,ES020,E,ES020_0301,Tuerto,2611-Informe_SE_nov_2026.pdf,5
+2026-09,ES040,E,ES040_01,Mancha Occidental,2611-Informe_SE_nov_2026.pdf,5
+2026-09,ES091,E,ES091_14,Cuencas del Gállego-Cinca,2611-Informe_SE_nov_2026.pdf,5
+2026-09,ES091,E,ES091_16,"Cuencas del Irati, Arga y Ega",2611-Informe_SE_nov_2026.pdf,5
+2026-10,ES010,E,ES010_06,Limia,2611-Informe_SE_nov_2026.pdf,5
+2026-10,ES010,A,ES010_01,Miño Alto,2611-Informe_SE_nov_2026.pdf,5
+2026-10,ES010,A,ES010_02,Miño Bajo,2611-Informe_SE_nov_2026.pdf,5
+2026-10,ES020,E,ES020_01,Támega-Manzanas,2611-Informe_SE_nov_2026.pdf,5
+2026-10,ES020,E,ES020_0301,Tuerto,2611-Informe_SE_nov_2026.pdf,5
+2026-10,ES020,E,ES020_1001,Cega,2611-Informe_SE_nov_2026.pdf,5
+2026-10,ES020,A,ES020_0401,Torío y Bernesga,2611-Informe_SE_nov_2026.pdf,5
+2026-10,ES020,A,ES020_1201,Alto Tormes,2611-Informe_SE_nov_2026.pdf,5
+2026-10,ES030,A,ES030_04,Abastecimiento de la Mancomunidad de Aguas del Sorbe,2611-Informe_SE_nov_2026.pdf,5
+2026-10,ES030,A,ES030_10,Sistema Béjar,2611-Informe_SE_nov_2026.pdf,5
+2026-10,ES030,A,ES030_15,Abastecimiento del sistema Cáceres,2611-Informe_SE_nov_2026.pdf,5
+2026-10,ES030,A,ES030_16,Sistema Santa Lucía,2611-Informe_SE_nov_2026.pdf,5
+2026-10,ES040,E,ES040_01,Mancha Occidental,2611-Informe_SE_nov_2026.pdf,5
+2026-10,ES050,A,ES050_0702,Dañador,2611-Informe_SE_nov_2026.pdf,5
+2026-10,ES050,A,ES050_0703,Aguascebas,2611-Informe_SE_nov_2026.pdf,5
+2026-10,ES050,A,ES050_0711,Guardal,2611-Informe_SE_nov_2026.pdf,5
+2026-10,ES080,A,ES080_08,Marina Baja,2611-Informe_SE_nov_2026.pdf,5
+2026-10,ES091,E,ES091_06,Cuenca del Huerva,2611-Informe_SE_nov_2026.pdf,5
+2026-10,ES091,E,ES091_14,Cuencas del Gállego-Cinca,2611-Informe_SE_nov_2026.pdf,5
+2026-10,ES091,E,ES091_16,"Cuencas del Irati, Arga y Ega",2611-Informe_SE_nov_2026.pdf,5
+2026-10,ES091,A,ES091_13B,Ésera,2611-Informe_SE_nov_2026.pdf,5

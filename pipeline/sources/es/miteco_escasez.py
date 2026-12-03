@@ -30,7 +30,16 @@ unit uses, a polygon no row uses, or a row whose printed name is not the CSV's.
 
 Checks against the memorias (data/escasez_memoria_totales.csv): the units in Emergencia and in Alerta per demarcation
 at the end of each report, and for November 2026 the month before, as its prose says, must equal what the colours
-give (an empty Alerta count is one the prose does not state, and is not checked).
+give (an empty Alerta count is one the prose does not state, and is not checked). Where the prose names the units
+(data/escasez_memoria_unidades.csv), their codes must be the colours' too. The November 2026 report disagrees with
+itself: its prose keeps Cuencas del Irati, Arga y Ega in Emergencia in September and October 2026, while its table
+colours Irati Normalidad (index 0.590 and 0.580) and Cuencas del Aragón y Arba Emergencia (0.120 and 0.080), so the
+Ebro's count is three either way. The tables win, and the index agrees with them; PROSE_CONFLICTS lists the four cells
+so that the next disagreement fails.
+
+Two reports also differ on June 2025: both print Sil Inferior (ES010_04) at 0.499 and Cabe (ES010_05) at 0.493, the
+November 2025 report coloured Normalidad and the June 2026 report Prealerta. The later report wins (latest_wins), and
+tests/test_miteco_escasez.py pins both cells.
 """
 
 from __future__ import annotations
@@ -71,6 +80,20 @@ CROSSWALK_SOURCES = {"capa": LAYER_ITEM, "informe_2026_10": BASE + "2610-Informe
                      "informe_2026_11": BASE + REPORTS["2026-11"]}
 DATA = Path(__file__).resolve().parent / "data"
 CSV_FILE, CROSSWALK_FILE, MEMORIA_FILE = "escasez_ute.csv", "escasez_ute_crosswalk.csv", "escasez_memoria_totales.csv"
+MEMORIA_UNITS_FILE = "escasez_memoria_unidades.csv"
+# Where a memoria's prose and its own tables disagree on which unit is in a scenario: {(month, scenario, code): why}.
+# The tables win (their colours are the scenario the lens paints; the prose has no index); every entry must still be a
+# difference, so a corrected PDF fails too.
+PROSE_CONFLICTS = {
+    ("2026-09", "E", "ES091_16"): "the November 2026 prose keeps Irati, Arga y Ega in Emergencia; its table colours it "
+                                  "Normalidad, index 0.590 (page 51)",
+    ("2026-09", "E", "ES091_15"): "the November 2026 table colours Aragón y Arba Emergencia, index 0.120 (page 51); the "
+                                  "prose does not name it",
+    ("2026-10", "E", "ES091_16"): "the November 2026 prose keeps Irati, Arga y Ega in Emergencia; its table colours it "
+                                  "Normalidad, index 0.580 (page 51)",
+    ("2026-10", "E", "ES091_15"): "the November 2026 table colours Aragón y Arba Emergencia, index 0.080 (page 51); the "
+                                  "prose does not name it",
+}
 NEW_PLANS_FROM = "2026-06"  # Orden TED/601/2026 (BOE 15 June 2026): the 2026 plans compute the scenarios from June
 SCENARIO = {"N": 0, "P": 1, "A": 2, "E": 3}
 NONE = "-"  # a month without a scenario in a unit's string
@@ -84,7 +107,7 @@ CITIES = {"ES150_01": "51", "ES160_01": "52"}
 NAME_FIXES = {"Freneda": "Fresneda", "Cuencas del Irati. Arga y Ega": "Cuencas del Irati, Arga y Ega",
               "Cuencas del Bayas. Zadorra e Inglares": "Cuencas del Bayas, Zadorra e Inglares",
               "Abastecim.": "Abastecimiento", "Occid.": "Occidental", "Gasset-Torre Abraham": "Gasset-Torre de Abraham",
-              "Alto Zujar": "Alto Zújar"}
+              "Alto Zujar": "Alto Zújar", "desemboc.": "desembocadura"}
 DIGITS = 5
 
 
@@ -208,6 +231,13 @@ def series(cells: dict, target: str, months: list[str]) -> tuple[str, list[int |
             [index_of(r["index"]) if r else None for r in got])
 
 
+def first_month(code: str, months: list[str], scenario: str) -> str:
+    """The first month a part of a split unit has a scenario."""
+    if (m := next((m for m, c in zip(months, scenario) if c != NONE), None)) is None:
+        raise EscasezError(f"{code}: a part with no month")
+    return m
+
+
 def worst(strings: list[str]) -> str:
     """Month by month, the most severe scenario of several units' strings (NONE where none has one)."""
     return "".join(max((c for c in col if c != NONE), default=NONE) for col in zip(*strings))
@@ -259,6 +289,29 @@ def check_memorias(text: str, rows: list[dict]) -> list[tuple[str, int, int | No
     return out
 
 
+def check_memoria_units(text: str, rows: list[dict]) -> int:
+    """Compare the units a memoria names in a scenario (escasez_memoria_unidades.csv) with the units the colours of the
+    same report put there, for each (month, demarcation, scenario) the file lists. Every difference must be in
+    PROSE_CONFLICTS and every entry of PROSE_CONFLICTS must be a difference; fail otherwise. Returns the units checked."""
+    report_month = {f: m for m, f in REPORTS.items()}
+    named: dict[tuple[str, str, str], set[str]] = {}
+    report: dict[str, str | None] = {}
+    for r in csv.DictReader(line for line in io.StringIO(text) if not line.startswith("#")):
+        named.setdefault((r["month"], r["district"], r["scenario"]), set()).add(r["code"])
+        report[r["month"]] = report_month.get(r["report"])
+    found = set()
+    for (month, district, scenario), codes in named.items():
+        coloured = {r["code"] for r in rows if r["report"] == report[month] and r["month"] == month
+                    and r["code"][:5] == district and r["scenario"] == scenario}
+        found |= {(month, scenario, c) for c in codes ^ coloured}
+    bad = [f"{m} {c}: the prose and the colours disagree on {s}" for m, s, c in sorted(found - set(PROSE_CONFLICTS))]
+    bad += [f"{m} {c} {s}: in PROSE_CONFLICTS but the prose and the colours agree"
+            for m, s, c in sorted(set(PROSE_CONFLICTS) - found)]
+    if bad:
+        raise EscasezError(f"{MEMORIA_UNITS_FILE}: {'; '.join(bad)}")
+    return sum(len(c) for c in named.values())
+
+
 # --- the document ------------------------------------------------------------------------------------------------
 def rings_of(feature: dict) -> list[list[list[float]]]:
     return [[[round(x, DIGITS), round(y, DIGITS)] for x, y in ring] for ring in feature["geometry"]["rings"]]
@@ -286,9 +339,8 @@ def parse(rows: list[dict], crosswalk: dict, features: list[dict], expected: int
         unit = {"code": code, "names": names, "district": code[:5], "scenario": scenario, "index": index}
         if parts:
             part_series = [(x, *series(cells, x["code"], months)) for x in parts]
-            unit["parts"] = [{"code": x["code"], "name": clean_name(x["name"]),
-                              "from": next(m for m, c in zip(months, s) if c != NONE), "scenario": s, "index": i}
-                             for x, s, i in part_series]
+            unit["parts"] = [{"code": x["code"], "name": clean_name(x["name"]), "from": first_month(x["code"], months, s),
+                              "scenario": s, "index": i} for x, s, i in part_series]
             unit["scenario"] = worst([scenario] + [s for _, s, _ in part_series])
         if code in CITIES:
             unit["province"] = CITIES[code]
@@ -338,11 +390,13 @@ class MitecoEscasez(Source):
         hashes, rows = read_csv((DATA / CSV_FILE).read_text(encoding="utf-8"))
         check_hashes(hashes, self.raw_dir)
         totals = check_memorias((DATA / MEMORIA_FILE).read_text(encoding="utf-8"), rows)
+        named = check_memoria_units((DATA / MEMORIA_UNITS_FILE).read_text(encoding="utf-8"), rows)
         crosswalk = read_crosswalk((DATA / CROSSWALK_FILE).read_text(encoding="utf-8"))
         doc = parse(rows, crosswalk, read_layer(self.raw_dir, LAYER_FILE))
         for note in doc["notes"]:
             print(f"    NOTE {note}")
         print(f"    {len(doc['units'])} units, {doc['months'][0]}…{doc['months'][-1]}; memorias match "
-              + ", ".join(f"{m} {e}E/{'?' if a is None else a}A" for m, e, a in totals))
+              + ", ".join(f"{m} {e}E/{'?' if a is None else a}A" for m, e, a in totals)
+              + f"; {named} units the prose names checked against the colours, {len(PROSE_CONFLICTS)} known conflicts")
         return {**doc, "vintage": vintage(doc["months"][-1]),
                 "_files": [*REPORTS.values(), LAYER_FILE, count_file(LAYER_FILE)]}

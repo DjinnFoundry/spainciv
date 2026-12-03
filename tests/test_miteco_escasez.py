@@ -224,12 +224,34 @@ class SourceTest(unittest.TestCase):
             with self.assertRaises(M.EscasezError, msg=wrong):
                 M.check_memorias(bad, rows)
 
+    def test_the_units_the_prose_names_must_be_the_colours(self):
+        rows = M.read_csv((M.DATA / M.CSV_FILE).read_text(encoding="utf-8"))[1]
+        text = (M.DATA / M.MEMORIA_UNITS_FILE).read_text(encoding="utf-8")
+        self.assertEqual(M.check_memoria_units(text, rows), 59)
+        # a unit the prose does not name, or names elsewhere, fails
+        with self.assertRaises(M.EscasezError):
+            M.check_memoria_units(text.replace("2026-10,ES020,E,ES020_1001,Cega", "2026-10,ES020,A,ES020_1001,Cega"), rows)
+        # the Irati / Aragón y Arba conflict of November 2026 is known; if MITECO corrects one side, the entry is stale
+        fixed = [dict(r, scenario="N") if r["report"] == "2026-11" and r["code"] == "ES091_15"
+                 and r["month"] in ("2026-09", "2026-10") else r for r in rows]
+        fixed = [dict(r, scenario="E") if r["report"] == "2026-11" and r["code"] == "ES091_16"
+                 and r["month"] in ("2026-09", "2026-10") else r for r in fixed]
+        with self.assertRaisesRegex(M.EscasezError, "in PROSE_CONFLICTS but the prose and the colours agree"):
+            M.check_memoria_units(text, fixed)
+
     def test_names_as_they_read(self):
         self.assertEqual(M.clean_name("Cuencas del Gállego- Cinca"), "Cuencas del Gállego-Cinca")
         self.assertEqual(M.clean_name("Freneda"), "Fresneda")
         self.assertEqual(M.clean_name("Abastecim. Madrid"), "Abastecimiento Madrid")
         self.assertEqual(M.clean_name("Sistema Principal (y Global)"), "Sistema Principal")
+        self.assertEqual(M.clean_name("Bajo Ebro [cuencas afluentes desde desemboc. de Segre y Matarraña]"),
+                         "Bajo Ebro [cuencas afluentes desde desembocadura de Segre y Matarraña]")
         self.assertEqual(M.worst(["01-", "1--", "---"]), "11-")
+
+    def test_a_part_with_no_month_is_an_error(self):
+        self.assertEqual(M.first_month("ES020_0301", ["2026-05", "2026-06"], "-3"), "2026-06")
+        with self.assertRaisesRegex(M.EscasezError, "ES020_0301: a part with no month"):
+            M.first_month("ES020_0301", ["2026-05", "2026-06"], "--")
 
 
 class CommittedDataTest(unittest.TestCase):
@@ -262,6 +284,17 @@ class CommittedDataTest(unittest.TestCase):
         self.assertEqual([cells[("ES020_03", m)]["report"] for m in early], ["2026-06"] * len(early))
         self.assertNotIn(("ES020_0302", "2026-05"), cells)
         self.assertIn(("ES020_0302", "2026-06"), cells)
+
+    def test_the_later_report_wins_on_june_2025(self):
+        """Sil Inferior and Cabe: same index in both reports, Normalidad in November 2025's colours, Prealerta in June
+        2026's. The later report wins and process prints the difference as a NOTE (F159)."""
+        _, rows = M.read_csv((M.DATA / M.CSV_FILE).read_text(encoding="utf-8"))
+        cells, notes = M.latest_wins(rows, M.read_crosswalk((M.DATA / M.CROSSWALK_FILE).read_text(encoding="utf-8")))
+        self.assertEqual({(c, cells[(c, "2025-06")]["report"], cells[(c, "2025-06")]["scenario"], cells[(c, "2025-06")]["index"])
+                          for c in ("ES010_04", "ES010_05")},
+                         {("ES010_04", "2026-06", "P", "0.499"), ("ES010_05", "2026-06", "P", "0.493")})
+        self.assertEqual(notes, ["ES010_04 2025-06: report 2025-11 N 0.499, report 2026-06 P 0.499",
+                                 "ES010_05 2025-06: report 2025-11 N 0.493, report 2026-06 P 0.493"])
 
 
 if __name__ == "__main__":
