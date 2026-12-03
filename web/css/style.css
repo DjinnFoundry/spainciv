@@ -295,6 +295,10 @@ button.dk-item:hover, .dk-item[aria-current] { background: rgba(90,74,36,.3); }
 .bt-row { cursor: pointer; }
 .bt-row:hover { background: rgba(90,74,36,.3); }
 .bt-row a.dk-name, .bt-who a, .tl-battles a { color: var(--gold-bright); }
+.sl-fold a { color: var(--gold-bright); } /* the wheat silos panel's sources (ext/silos) */
+.sl-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+.sl-table th, .sl-table td { padding: 2px 4px; text-align: left; border-bottom: 1px solid rgba(255,255,255,.08); }
+.sl-table .n { text-align: right; font-variant-numeric: tabular-nums; }
 .bt-place { padding: 0; background: none; border: none; color: var(--ink); font: inherit; font-size: 12px; text-align: left; cursor: pointer; text-decoration: underline dotted; }
 
 /* ---------- the month strip and the links between month pages (ext/month.js) ---------- */

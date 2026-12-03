@@ -3,7 +3,7 @@
 // most of them, the capacity FEGA gives for the whole network and a button to the lens. The file is the lens's
 // (ext/silos), read through app.loadData, so opening both costs one request. Nothing shows on a map without the file.
 import { esc } from "../core/util.js";
-import { int } from "../core/fmt.js";
+import { compact, int } from "../core/fmt.js";
 import { barList } from "../core/charts.js";
 import { section, tiles, lensButton, sourcesHtml } from "../core/view.js";
 import { t, lang } from "../../../i18n.js";
@@ -41,7 +41,7 @@ export function provinceRows(doc, states, n = TOP) {
     .map(([code, v]) => ({ key: code, label: states?.[ref.get(code)]?.name ?? code, ref: ref.get(code), value: v, text: int(v) }));
 }
 
-/** The headline: units on the map, FEGA's capacity for the whole network, what FEGA still owns. */
+/** The headline (the tiles: the units in words, the tonnes compact so they fit): units on the map, FEGA's capacity for the whole network, what FEGA still owns. */
 export function headline(doc) {
   return { units: doc?.units?.qid?.length ?? 0, tonnes: doc?.fega?.tonnes ?? null, owned: doc?.fega?.owned?.tonnes ?? null };
 }
@@ -67,8 +67,8 @@ function render({ app, data, link }, host, doc) {
     note: esc(t("adv.land.silos.note", { n: approx(h.units, L) })) });
   body.insertAdjacentHTML("beforeend", tiles([
     { label: t("adv.land.silos.units"), value: approx(h.units, L), sub: t("adv.land.silos.unitsSub"), color: COLOR },
-    { label: t("adv.land.silos.tonnes"), value: t("adv.land.silos.t", { t: approx(h.tonnes, L) }), sub: t("adv.land.silos.tonnesSub"), color: COLOR },
-    { label: t("adv.land.silos.owned"), value: t("adv.land.silos.t", { t: approx(h.owned, L) }), sub: t("adv.land.silos.ownedSub"), color: COLOR },
+    { label: t("adv.land.silos.tonnes"), value: t("adv.land.silos.t", { t: compact(h.tonnes) }), sub: t("adv.land.silos.tonnesSub"), color: COLOR },
+    { label: t("adv.land.silos.owned"), value: t("adv.land.silos.t", { t: compact(h.owned) }), sub: t("adv.land.silos.ownedSub"), color: COLOR },
   ]));
   const b = lensButton(app, LENS, t("adv.land.silos.lens"));
   if (b) {
