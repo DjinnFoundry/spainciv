@@ -139,7 +139,7 @@ class CazadorPanelTest(unittest.TestCase):
         self.assertEqual(self.es["overlap"], {
             "predator": len(with_wolf), "both": sum(1 for i in with_wolf if (corzo[i] or 0) > 0),
             "land": len(land), "prey": sum(1 for i in land if (corzo[i] or 0) > 0)})
-        self.assertIn("El atlas de 2007 registra corzo en ", self.es["html"])
+        self.assertIn("El atlas de 2007 registra el corzo en ", self.es["html"])
         self.assertIn("Lobo y corzo: ", self.es["html"])
         self.assertIn("Wolf and roe deer: ", self.en["html"])
 
@@ -149,8 +149,17 @@ class CazadorPanelTest(unittest.TestCase):
             for pair in self.doc["pairs"]:
                 self.assertNotIn(html.escape(pair["quote"], quote=False)[:40], main)
                 self.assertIn(html.escape(pair["quote"], quote=False)[:40], fold)
-        self.assertIn("Quoted in the original Spanish:", self.en["html"])
-        self.assertIn("Cita literal:", self.es["html"])
+        # the two pair quotes and the methodology's definition of a capture, each after the marker
+        method = html.escape(self.doc["harvest"]["method"]["quote"], quote=False)
+        for got, marker in ((self.en, "Quoted in the original Spanish:"), (self.es, "Cita literal:")):
+            fold = got["html"].split('<details class="cz-exact">')[1]
+            self.assertEqual(fold.count(marker), 3)
+            self.assertIn(f"{marker} {method}", fold)
+
+    def test_english_fold_lines_quote_with_curly_quotes_and_open_with_words(self):
+        fold = html.unescape(self.en["html"].split('<details class="cz-exact">')[1])
+        self.assertIn(f"The captures sheet is headed “{self.doc['harvest']['header']}”.", fold)
+        self.assertRegex(self.en["released"], r"\. Hunters shot [\d,]+ rabbits\.$")
 
     def test_the_top_province_has_the_most_per_km2(self):
         rows = self.doc["harvest"]["provinces"]

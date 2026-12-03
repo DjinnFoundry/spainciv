@@ -43,8 +43,8 @@ export default {
   "cazador.spain": "Spain",
   "cazador.noData": "no data",
   "cazador.blank": "“No data” is a cell the sheet leaves blank; the map never counts it as zero. No row in the sheet: {names}.",
-  "cazador.released": "Released for hunting in the same yearbook: {conejo} rabbits, {corzo} roe deer and {jabali} wild boar. {hunted} rabbits were hunted.",
-  "cazador.header": "The captures sheet is headed «{header}».",
+  "cazador.released": "Released for hunting in the same yearbook: {conejo} rabbits, {corzo} roe deer and {jabali} wild boar. Hunters shot {hunted} rabbits.",
+  "cazador.header": "The captures sheet is headed “{header}”.",
   "cazador.method": "{quote} (methodology of the Estadística Anual de Caza, p. {page})",
   "cazador.source": "Sources: MITECO's Estadística Anual de Caza ({label}); MITECO's Inventario Español de Especies Terrestres (2007 atlas); provinces' area from IGN's SIANE.",
 };

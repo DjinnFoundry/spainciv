@@ -89,9 +89,17 @@ class HarvestTest(Fixture):
         note = pick_all(self.by_id["caza_corzo"]["note"], "es")
         self.assertIn("«Corzo: dónde vivía (atlas 2007)»", note)
         self.assertIn("«Cazador y presa»", note)
-        self.assertIn("«Roe deer: where it lived (2007 atlas)»", pick_all(self.by_id["caza_corzo"]["note"], "en"))
+        self.assertIn("“Roe deer: where it lived (2007 atlas)”", pick_all(self.by_id["caza_corzo"]["note"], "en"))
         self.assertIn("«Corzos cazados»", pick_all(self.doc["atlas"]["corzo"]["note"], "es"))
-        self.assertIn("«Wild boar hunted»", pick_all(self.doc["atlas"]["jabali"]["note"], "en"))
+        self.assertIn("“Wild boar hunted”", pick_all(self.doc["atlas"]["jabali"]["note"], "en"))
+
+    def test_english_texts_quote_with_curly_quotes_as_the_maps_other_notes_do(self):
+        # A127's cross-references read «…» in Spanish and “…” in English.
+        texts = [l[k] for l in self.lenses for k in ("note", "description")]
+        texts += [self.doc["atlas"][sp][k] for sp in C.HUNTED for k in ("note", "description")]
+        for text in texts:
+            self.assertNotIn("«", pick_all(text, "en"))
+            self.assertNotIn("“", pick_all(text, "es"))
 
     def test_units_are_the_provinces_with_a_figure(self):
         units = self.by_id["caza_conejo"]["units"]
@@ -146,8 +154,11 @@ class PointerTest(unittest.TestCase):
         C.point_to_panel(lenses)
         self.assertIn("«Cazador y presa»", pick_all(lenses[0]["note"], "es"))
         self.assertIn("«Conejos cazados»", pick_all(lenses[0]["note"], "es"))
-        self.assertIn("«Hunter and prey»", pick_all(lenses[1]["note"], "en"))
-        self.assertIn("«Corzos cazados»", pick_all(lenses[1]["note"], "es"))
+        self.assertIn("“Hunter and prey”", pick_all(lenses[1]["note"], "en"))
+        self.assertIn("«Corzos cazados» del grupo Fauna", pick_all(lenses[1]["note"], "es"))
+        self.assertIn("in the Wildlife group", pick_all(lenses[0]["note"], "en"))
+        for lens in lenses:
+            self.assertNotIn("«", pick_all(lens["note"], "en"))
         self.assertEqual(pick_all(lenses[2]["note"], "es"), "Oso.")
 
 

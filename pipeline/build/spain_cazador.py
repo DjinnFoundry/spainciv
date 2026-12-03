@@ -76,16 +76,18 @@ NOTE = tr("Animales abatidos en la provincia, según el Anuario de Estadística 
           "muestra «{atlas}», en el panel «Cazador y presa» que abre esta lente.",
           "Animals shot in the province, from the Anuario de Estadística Forestal 2024: what was hunted, not a census "
           "of the species. A province with no figure shows no data, never zero. Where the species lived is in "
-          "«{atlas}», in the «Hunter and prey» panel this lens opens.")
-# The line point_to_panel adds to the lynx and wolf lenses' notes: the panel, and the harvest lens that opens it.
+          "“{atlas}”, in the “Hunter and prey” panel this lens opens.")
+# The line point_to_panel adds to the lynx and wolf lenses' notes: the panel, and the harvest lens (and its group in
+# the picker) that opens it. Notes are plain text (ui/lenses.js noteHtml), so the lens is named, not linked.
 POINTERS = {
-    "lynx": tr(" Su presa, el conejo, sale junto a él en el panel «Cazador y presa», que abre la lente «Conejos cazados».",
-               " Its prey, the rabbit, is beside it in the «Hunter and prey» panel, which the «Rabbits hunted» lens "
-               "opens."),
+    "lynx": tr(" Su presa, el conejo, sale junto a él en el panel «Cazador y presa», que abre la lente «Conejos cazados» "
+               "del grupo Fauna.",
+               " Its prey, the rabbit, is beside it in the “Hunter and prey” panel, which the “Rabbits hunted” lens "
+               "in the Wildlife group opens."),
     "wolf": tr(" Sus presas, el corzo y el jabalí, salen junto a él en el panel «Cazador y presa», que abre la lente "
-               "«Corzos cazados».",
-               " Its prey, the roe deer and the wild boar, are beside it in the «Hunter and prey» panel, which the «Roe "
-               "deer hunted» lens opens."),
+               "«Corzos cazados» del grupo Fauna.",
+               " Its prey, the roe deer and the wild boar, are beside it in the “Hunter and prey” panel, which the "
+               "“Roe deer hunted” lens in the Wildlife group opens."),
 }
 LINES = {
     "lynx": tr("El conejo es al menos el 70 % de lo que come el lince, en peso.",
@@ -138,14 +140,14 @@ def harvest_lens(sp: str, values: dict[str, float | None], header: str, missing:
     meta = SPECIES[sp]
     left_out = tr(" Sin cifra: {names}.", " No figure: {names}.").format(names=and_list(missing)) if missing else ""
     description = tr(
-        "Los {plural} cazados en la provincia en el {label}, por cada 100 km² de la provincia (su superficie en el "
+        "Los {plural} cazados en la provincia, según el {label}, por cada 100 km² de la provincia (su superficie en el "
         "SIANE del IGN). En España, {spain} por cada 100 km² en las {n} provincias con cifra.{left_out} El anuario cuenta los animales "
         "abatidos en la caza; una provincia donde se caza poco no es por eso una provincia con pocos. La hoja de "
         "capturas se titula «{header}».",
-        "The {plural} hunted in the province in the {label}, per 100 km² of the province (its area in IGN's SIANE). "
+        "The {plural} hunted in the province, from the {label}, per 100 km² of the province (its area in IGN's SIANE). "
         "Spain: {spain} per 100 km² over the {n} provinces with a figure.{left_out} The yearbook counts the animals shot by "
         "hunters; a province where little is hunted is not for that reason a province with few. The captures sheet "
-        "is headed «{header}».").format(
+        "is headed “{header}”.").format(
         plural=meta["plural"], label=label, spain=Num(spain, 2 if spain < 10 else 0), n=with_figure,
         left_out=left_out, header=header)
     return {
@@ -179,7 +181,7 @@ def atlas_entry(sp: str, values: list, cells: int, points: int) -> dict:
             "(EEA, 2013-2018).",
             " An empty square does not prove the species is absent. The lynx and the wolf use another grid and period "
             "(EEA, 2013-2018).") + tr(" Lo que se cazó en cada provincia lo muestra «{name}».",
-                                      " What was hunted in each province is in «{name}».").format(name=meta["name"]),
+                                      " What was hunted in each province is in “{name}”.").format(name=meta["name"]),
     }
 
 

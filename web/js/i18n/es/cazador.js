@@ -24,7 +24,7 @@ export default {
   "cazador.word.conejo": "conejo",
   "cazador.word.corzo": "corzo",
   "cazador.word.jabali": "jabalí",
-  "cazador.overlap": "El atlas de 2007 registra {prey} en {pct} de los hexágonos donde el mapa tiene {pred}.",
+  "cazador.overlap": "El atlas de 2007 registra el {prey} en {pct} de los hexágonos donde el mapa tiene {pred}.",
   "cazador.overlapAll": "En toda España, en {pct}.",
   "cazador.overlapHow": "Cómo se cuenta la coincidencia: un hexágono tiene el depredador cuando su lente pasa de 0 (cuadrículas de 10 km de la EEA, 2013-2018) y tiene la presa cuando alguna parte de él, redondeada al 1 %, cae en una cuadrícula del atlas de 2007 con la especie. Son hexágonos, no animales, y las dos redes son de años distintos.",
   "cazador.overlapExact": "{pred} y {prey}: {both} de {n} hexágonos con {pred} ({share}); en todo el mapa, {preyN} de {land} hexágonos de tierra ({shareAll}).",

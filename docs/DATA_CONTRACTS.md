@@ -2570,7 +2570,7 @@ from the hex's departure point to Spain's coast, e.g.
 `#lens=playa_km`; the file loads the first time the lens opens and the lens repaints once).
 `cazador` («Cazador y presa», only where the data has `cazador_presa.json`: mode `cazador` (lensPanel) opened by
 the three harvest lenses of `lenses.json` and its own `conejo_atlas`, `corzo_atlas`, `jabali_atlas`, which are not in
-the picker and go on with `remember: false`, e.g. `#lens=conejo_atlas`; `lynx` and `wolf` have buttons in it and keep it
+the picker and take no quick slot (a mode's lenses never do), e.g. `#lens=conejo_atlas`; `lynx` and `wolf` have buttons in it and keep it
 open (`keeps`) but never open it, so a game request or an advisor that puts the wolf on keeps its own mode; the file
 and the wolf's lazy values load the first time the panel opens and the atlas lenses repaint once; the rules without DOM,
 the predator-prey overlap among them, are in `ext/cazador/model.js`).

@@ -84,7 +84,8 @@ export function install(app) {
     close() { token++; },
   });
 
-  // A button puts its lens on; an atlas lens, which is not in the picker, takes no quick slot.
+  // A button puts its lens on. It takes no quick slot: the panel is a mode, and a mode's lenses are never remembered
+  // (main.js setLens); the atlas lenses are not in the picker either.
   const btn = (l, label) => `<button type="button" class="tl-btn" data-lens="${esc(l.id)}">${esc(label)}</button>`;
   const prey = (sp) => `${btn(atlas[sp], t(`cazador.atlas.${sp}`))}${btn(hunt[sp], t(`cazador.hunt.${sp}`))}`;
 
@@ -133,12 +134,12 @@ export function install(app) {
         <p class="tl-note muted">${esc(t("cazador.blank", { names: missing.join(", ") }))}</p>
         <p class="tl-note muted">${esc(M.releasedLine(doc))}</p>
         <p class="tl-note muted">${esc(t("cazador.header", { header: doc.harvest.header }))}</p>
-        <p class="tl-note muted">${esc(t("cazador.method", { quote: doc.harvest.method.quote, page: doc.harvest.method.page }))}</p>
+        <p class="tl-note muted">${esc(t("cazador.quoted"))} ${esc(t("cazador.method", { quote: doc.harvest.method.quote, page: doc.harvest.method.page }))}</p>
         <p class="tl-note muted">${esc(t("cazador.source", { label: doc.harvest.label }))}</p>
       </details>`;
     dock.querySelectorAll("[data-lens]").forEach((b) => (b.onclick = () => {
       const target = shown.find((x) => x.id === b.dataset.lens);
-      app.setLens(target, { remember: !isAtlas(target) });
+      app.setLens(target);
     }));
     update();
   }
