@@ -1949,15 +1949,20 @@ values and lines. A map without the file (the US) never asks for it. About 13 kB
   "exports_updated": "2026-01-27",                                     // the newest Last-Modified of the AEAT files
   "units": [{"name": Text,             // a province ("Jaén") or a SIMO group ("Galicia (todas sus provincias)")
              "community": "01", "provinces": ["23"], "grouped": false,
-             "mills": 332, "milled_t": 563094.0, "bottlers": 264,
+             "mills": 332, "mills_reporting": 325,       // SIMO's «*Nº TOTAL» and «**Nº DATOS» (those that declared)
+             "oil_t": 563094.0,                          // tonnes of oil the mills made («PRODUCCIÓN»), not of olives
+             "bottlers": 264,
              "olive_ha": 567640 | null,                  // census 2020, the sum of the unit's comarcas; null if INE hides one
              "exported_t": 88987.8, "exported_eur": 393201235,   // NC 1509 abroad, the sum of the unit's provinces
-             "ratio": 0.16 | null,                       // exported ÷ milled; null under 1,000 t milled (E425)
+             "ratio": 0.16 | null,                       // exported ÷ oil made; null under 1,000 t made (E425)
              "category": 0..3 | null}],                  // the lens's category (E425)
   "provinces": {"23": {"unit": 5 | null,                // index into units; null: no row in SIMO (no registered mill)
                        "olive_ha": 567640 | null, "exported_t": 88987.8, "exported_eur": 393201235,
-                       "category": 0..3 | null}},        // all 52; a province with no unit takes its own exports' category
-  "spain": {"mills", "milled_t", "bottlers", "bottlers_large", "operators",   // large bottlers and operators: no province
+                       "category": 0..3 | null,          // all 52 (E425, E426)
+                       "category_by": "unit" | "bound" | "group" | "exports"}},
+                       // unit: its own SIMO row; bound: in a group, from its own exports with the group's oil as a
+                       // ceiling on its own; group: the group's, when that ceiling cannot decide; exports: no SIMO row
+  "spain": {"mills", "mills_reporting", "oil_t", "bottlers", "bottlers_large", "operators",   // large bottlers and operators: no province
             "cooperative_t", "industrial_t", "olive_ha", "olive_ha_census_year",
             "exported_t", "exported_eur",               // the AEAT sum, unassigned lines included
             "exported_t_simo",                          // SIMO's campaign balance, for the cross-check
@@ -1965,14 +1970,15 @@ values and lines. A map without the file (the US) never asks for it. About 13 kB
 }
 ```
 
-The lens (in lenses.json, group `land`, after `acuiferos`): `format: "category"`, four `categories` (0 `muele`, 1
+The lens (in lenses.json, group `land`, after `acuiferos`): `format: "category"`, four `categories` (0 `produce`, 1
 `parecido`, 2 `vende`, 3 `poco`) with colours and descriptions, `domain [0, 3]`, `values_by: "state"` and
 `labels_by: "state"` (one value and one tooltip line per province in world.json's `states` order), `null_label`,
 `note`, `description`, `source: "simo_aceite"`, `also_sources` the AEAT and the census, `touch_details`. `check`
 (`spain_aceite.check`, A156) fails when a category of the lens or the file is not the one its unit's figures give, a
-grouped province does not carry its group's category, a group's exports are not its provinces' sum, a value is outside
+province's `category_by` is not the basis its figures give, a group's exports are not its provinces' sum, a value is outside
 0..3 or the lens breaks the categorical contract; WARN when the AEAT and SIMO export totals differ by more than 3 %;
-NOTE when the file is missing.
+NOTE when the file is missing, and when the AEAT files are newer than the day the months after
+`exports_definitive_through` should have turned final (`definitive_due`).
 
 ### clima_futuro.json and clima_futuro_<ssp>_<period>.json (lazy, Spain)
 
@@ -2458,7 +2464,7 @@ Unciv's own Alhambra last:
 
 `summary.crop_resources` gives, for each census crop resource (Wheat, Cotton and the mod's Olives), the cut-off
 `times` and the `comarcas` that pass it (E154, E428). `summary.olive_mill` (`pipeline/build/spain_unciv_almazara.py`,
-E428): `{"campaign": "2024/25", "milled_t": 1421096.8, "top_province": "23", "top_milled_t": 563094.0,
+E428): `{"campaign": "2024/25", "oil_t": 1421096.8, "top_province": "23", "top_oil_t": 563094.0,
 "olive_times": 4.0, "tech": "Calendar", "texts": {"pedia": [Text]}}`, the mill's Civilopedia lines (English is the
 Buildings.json text and the translation key).
 

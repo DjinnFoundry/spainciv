@@ -7,10 +7,10 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 
 ### Añadido
 - **Del olivo a la botella.** Una lente de Territorio compara, provincia por provincia, el aceite de oliva que
-  muelen sus almazaras con el que sale al extranjero desde ella en la campaña 2024/25: Jaén muele 563.000 t y saca
-  89.000; Sevilla muele 112.000 y saca 332.000, porque allí se envasa y refina aceite molido en otras provincias. El
+  producen sus almazaras con el que sale al extranjero desde ella en la campaña 2024/25: Jaén produce 563.000 t y saca
+  89.000; Sevilla produce 112.000 y saca 332.000, porque allí se envasa y refina aceite hecho en otras provincias. El
   tooltip da también las hectáreas de olivar del censo de 2020. El consejero de Comercio tiene una sección nueva con
-  la cadena en tres pasos (olivar, almazara, extranjero) de las diez provincias que más pesan, una tabla de todas y
+  la cadena en tres pasos (olivar, almazara, extranjero) de las diez provincias o grupos que más pesan, una tabla de todas y
   las cifras exactas plegadas, y sus cuatro personajes dicen una frase más del aceite. En Unciv, las aceitunas salen
   donde más olivar hay y una ciudad junto a ellas puede construir una almazara, que da aceite de oliva para comerciar.
   Fuentes nuevas: el SIMO del Ministerio de Agricultura y los ficheros de comercio exterior por provincia de la
