@@ -1589,6 +1589,16 @@ SOURCES = {
         "used_for": ["Lente de empleados públicos (por cada mil habitantes, por administración)",
                      "Consejero de economía: la sección de empleados públicos"],
     },
+    "ine_ecp_provincias": {
+        "title": "Estadística Continua de Población (ECP): población residente por provincia a 1 de enero, tabla 56945",
+        "license": _INE_LICENCE,
+        "description": "Población residente en España y en cada provincia el 1 de enero del año del boletín de "
+        "personal público, de todas las edades y ambos sexos, de la Estadística Continua de Población trimestral del "
+        "INE. Es el divisor de los empleados públicos por cada mil habitantes, en la misma fecha que el recuento de "
+        "personal.",
+        "used_for": ["Lente de empleados públicos: los habitantes entre los que se divide el personal de cada "
+                     "provincia"],
+    },
     "ine_padron_edad": {
         "title": "Padrón: población por sexo, municipios y edad (grupos quinquenales), tabla 33570",
         "license": _INE_LICENCE,
