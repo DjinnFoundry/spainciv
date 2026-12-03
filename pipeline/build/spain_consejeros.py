@@ -19,7 +19,9 @@ import json
 import re
 from pathlib import Path
 
+from ..core.hexgrid import HexGrid
 from ..core.lang import Text, and_list, overlay_name, split, tr
+from ..countries.es import COUNTRY as ES
 from ..core.store import load_web, read_web, write_web
 from .game_copy import de_millions
 from .consejeros_es import (CEUTA_MELILLA, CHARACTERS, MEASURES, MINISTRIES, NO_CEUTA_MELILLA, SHORT, SPAIN, Row,
@@ -64,6 +66,10 @@ class Inputs:
                 best[o] = (people[cell] or 0, cell)
         self.state_cell = {o: c for o, (_, c) in best.items()}
         self.state_idx = {s["fips"]: i for i, s in enumerate(self.states)}
+        # Each land hex's centre as (lon, lat), the inverse of the map's projection (geo.js mapProjection in the page).
+        grid, at = HexGrid(**f["world"]["grid"]), f["world"]["country"]["projection"]
+        proj = ES.map_projection(at["min_x"], at["max_y"], at["margin"])
+        self.centres = {c: proj.inverse(*grid.center(*grid.col_row(c))) for c, o in enumerate(self.owner) if o >= 0}
 
     def vintage(self, source: str):
         return self.sources[source].get("vintage")

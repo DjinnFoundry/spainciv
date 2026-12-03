@@ -58,7 +58,7 @@ class HoraOficial(Source):
         description="The legal clock the sun lens uses: Central European Time (UTC+1) in the peninsula, the Balearic "
         "Islands, Ceuta and Melilla since the Orden of 7 March 1940; Western European Time (UTC+0) in the Canary Islands; "
         "summer time from the last Sunday of March to the last Sunday of October (Real Decreto 236/2002). Planesas's "
-        "article for the Observatorio Astronómico Nacional lists every change since 1900 and the options of putting all "
+        "article in the yearbook of the Madrid observatory (IGN) lists every change since 1900 and the options of putting all "
         "Spain on UTC+0 or of ending the seasonal change, which the lens's clock switches imagine; its tables of mean "
         "sunrise and sunset in Madrid and Las Palmas check the lens's times.",
         used_for=["Sun and clock lens: the official clock and the imagined ones (London time, summer or winter time all "
