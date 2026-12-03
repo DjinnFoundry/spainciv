@@ -37,7 +37,7 @@
 // playa/: the lens «¿A cuánto la playa?», km to the sea and the drive to the coast, for a country whose data has
 //   playa.json (after sun/, whose «Sol y reloj» it follows in the picker).
 // eclipses/: the lens «Eclipses de Sol», the eclipses of 2026, 2027 and 2028 hex by hex and their moving shadow, for a
-//   country whose data has eclipses.json (after playa/, so it lands right after «Sol y reloj» in the picker).
+//   country whose data has eclipses.json (after playa/, whose lens it follows in the picker).
 // credits/: the phone's fold of the map's credit line, for a country whose page settings have `credits_fold`.
 // welcome/: «Por dónde empezar», doors to the game, a lens and the advisors, for a country whose page settings have
 //   `welcome` (last, so it knows which of them the map has).

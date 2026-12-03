@@ -1,6 +1,6 @@
 // «Eclipses de Sol» / "Solar eclipses", on a map whose data has eclipses.json (Spain; DECISIONS A170, A171, E453-E456).
 //
-//   lens "eclipses" in the lens picker (Territorio / Land), right after «Sol y reloj»: each land hex coloured by the
+//   lens "eclipses" in the lens picker (Territorio / Land), after «¿A cuánto la playa?»: each land hex coloured by the
 //     share of the Sun covered at its visible maximum, the length of totality or of the ring, or the clock time of the
 //     maximum (`view`); the tooltip gives the hex's local circumstances on its own clock, and says when the path's
 //     limit runs between it and a neighbour
@@ -38,6 +38,9 @@ const RAMPS = {
   hora: ["#22285a", "#553a8a", "#a8467e", "#e5704f", "#ffcf6e"], // earliest to latest maximum
 };
 
+// A key swatch: the shadow's colour over a sunlit hex, as it shows on the map.
+const swatch = (color) => `background:linear-gradient(${color},${color}),${RAMPS.tapado[1]}`;
+
 export function install(app) {
   if (!country().data?.includes(FILE)) return;
   const { w } = app;
@@ -72,6 +75,7 @@ export function install(app) {
     Object.assign(lens, { description: doc.description, note: doc.note, null_label: t("ecl.outside") });
     const first = doc.eclipses.find((e) => e.id === pending.eclipse) ?? M.defaultEclipse(doc.eclipses, today());
     choose(first, { moment: pending.moment, view: pending.view });
+    app.hash.update();
     return true;
   }));
 
@@ -140,7 +144,7 @@ export function install(app) {
     const format = { tapado: "pct", duracion: "int", hora: "clock" }[view];
     Object.assign(lens, {
       values, tip, heading: heading(), format, ramp: RAMPS[view], domain: [lo, Math.max(hi, lo + (view === "tapado" ? 0.01 : 1))],
-      format_value: view === "duracion" ? M.durationText : undefined, unit: view === "duracion" ? "s" : "",
+      format_value: view === "duracion" ? M.durationText : undefined,
     });
     if (app.state.lens === lens) app.refreshLens();
     panel.updateKey(lens, lens.heading);
@@ -212,9 +216,9 @@ export function install(app) {
         <div class="ecl-steps"><span class="ecl-play">${playControl({ cls: "wk-btn" })}</span>
           <button type="button" class="wk-btn ecl-tomax">${esc(t("ecl.toMax"))}</button></div>
         <div class="ecl-key" aria-hidden="true">
-          <span><i style="background:${COLORS.partial}"></i>${esc(t("ecl.key.partial"))}</span>
+          <span><i style="${swatch(COLORS.partial)}"></i>${esc(t("ecl.key.partial"))}</span>
           <span class="ecl-key-central"><i></i></span>
-          <span><i style="background:${COLORS.set}"></i>${esc(t("ecl.key.set"))}</span></div>
+          <span><i style="${swatch(COLORS.set)}"></i>${esc(t("ecl.key.set"))}</span></div>
         <p class="ecl-safety">${esc(t("ecl.safety"))}</p>`;
       dock.querySelector(".ecl-picks").onclick = (ev) => {
         const b = ev.target.closest?.("[data-eclipse]");
@@ -261,7 +265,8 @@ export function install(app) {
     dock.querySelector(".ecl-lines").innerHTML = [...ecl.fold, doc.acknowledgement + ".", doc.vintage]
       .map((l) => `<p>${esc(l)}</p>`).join("");
     const central = dock.querySelector(".ecl-key-central");
-    central.innerHTML = `<i style="background:${ecl.kind === "annular" ? COLORS.annular : COLORS.total};${ecl.kind === "annular" ? `box-shadow:inset 0 0 0 2px ${COLORS.ring}` : ""}"></i>${esc(t(`ecl.Phase.${ecl.kind}`))}`;
+    const ring = ecl.kind === "annular" ? `;box-shadow:inset 0 0 0 2px ${COLORS.ring}` : "";
+    central.innerHTML = `<i style="${swatch(ecl.kind === "annular" ? COLORS.annular : COLORS.total)}${ring}"></i>${esc(t(`ecl.Phase.${ecl.kind}`))}`;
     const slider = dock.querySelector(".ecl-slider");
     slider.max = String(list.length - 1);
     renderView();
