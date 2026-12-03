@@ -6,12 +6,16 @@
 //     the exact figures, both dates and the source under each, the novedades not opened yet, the visitor's place and
 //     «Seguir»; a click on a sentence flies to its basin, zone or municipality and puts on its lens
 //   it opens by itself after the first frame on a visit with a stored record, no view in the link, «Por dónde
-//     empezar» already closed and some series moved; the help dialog's action opens it at any time; Esc, ✕, «Seguir»
-//     and sending an expedition close it, and closing writes the new baseline
-//   mode "vuelta": «Elegir en el mapa» waits for the next map click, which picks the municipality under it
+//     empezar» already closed and some line with news (E389); when the series moved without news, the baseline is
+//     written and nothing opens. The help dialog's action opens it at any time, on the baseline this session started
+//     from; Esc, ✕, «Seguir», sending an expedition and, on a phone, a sentence that opens a lens with its own sheet
+//     close it, and closing writes the new baseline
+//   the place row and «Seguir» sit under the scrolling lines; on a desktop the card keeps clear of the lens legend
+//   mode "vuelta": «Elegir municipio» takes the next map click (a banner means its city's municipality; a hex with
+//     several municipalities lists them) or a name typed in the card
 // The record is `<product>.vuelta` in localStorage (model.js); without storage there is neither card nor help action.
-// vuelta.json loads only when the visitor has a record (or once, on a first visit, to write it); embalses.json,
-// avisos.json and vuelta_padron.json only when their series moved. Nothing here touches the cached map (A18, A26): a
+// vuelta.json loads only when the visitor has a record (or once, on a first visit, to write it); embalses.json and
+// avisos.json only when their series moved; vuelta_padron.json when the Padrón moved or a place is set or being chosen. Nothing here touches the cached map (A18, A26): a
 // highlight, and the repaint a lens pick causes.
 import { country } from "../../app/country.js";
 import { creditsBelowTopBar, FEW, FEW_SCALE, FLY_SCALE, flyToMark, phoneCover } from "../../app/flyToCells.js";
@@ -49,9 +53,11 @@ export function install(app) {
   injectCss();
   const product = country().product, locale = country().locale, raw = app.w.raw;
   const startHash = globalThis.location?.hash ?? ""; // before the app writes its own state into the URL
-  let doc = null, loading = null;
-  let visit = null; // the record the card compares with, read when it opens
-  let card = null, mark = null, putOn = null, miss = false;
+  let doc = null, loading = null, detail = null;
+  // The record the card compares with: read the first time the card is worked out, then kept for the session, so the
+  // help action shows the same lines after a close has stored the new baseline.
+  let visit = null;
+  let card = null, mark = null, putOn = null, miss = false, choices = null, query = "";
   let live = false; // the card is meant to be on screen (a refresh that lands after a close draws nothing)
   let shown = { lines: [], unopened: 0 };
 
@@ -61,6 +67,7 @@ export function install(app) {
     return null;
   }));
   const optional = (name, want) => (want && has(name) ? app.loadData(name).catch(() => null) : Promise.resolve(null));
+  const loadDetail = async () => (detail ||= await optional(PADRON_FILE, true));
   const write = (v) => M.writeVisit(storage(), product, v);
 
   // --- when it opens --------------------------------------------------------------------------------------------
@@ -70,45 +77,64 @@ export function install(app) {
     if (stored && country().welcome && !welcomeSeen(storage(), product)) return; // welcome first; keep the baseline
     if (!(await load())) return;
     if (!stored) return void write(M.nextVisit(null, doc, M.localDay())); // a first visit: the baseline, no card
-    if (M.shouldOpen({ hash: startHash, storage: storage(), product, doc, welcome: !!country().welcome })) open();
-    else write(M.nextVisit(stored, doc, M.localDay())); // nothing moved
+    visit = stored;
+    if (M.shouldOpen({ hash: startHash, storage: storage(), product, doc, welcome: !!country().welcome })) {
+      await work();
+      if (M.hasNews(shown)) return void show();
+    }
+    write(M.nextVisit(stored, doc, M.localDay())); // nothing moved, or nothing worth a card
   }
   app.on("extensions", () => setTimeout(start, 0)); // after the first frame and after «Por dónde empezar»
 
-  /** Open the card on the stored baseline (a first visit's own, written now). */
+  /** Open the card on this session's baseline (the stored one the first time; a first visit's own, written now). */
   async function open() {
-    if (!(await load())) return void panel(`<p class="muted">${esc(t("vuelta.loadError"))}</p>`);
-    visit = M.readVisit(storage(), product).visit;
-    if (!visit) write((visit = M.nextVisit(null, doc, M.localDay())));
-    document.querySelector?.(".xp-card [data-close]")?.click?.(); // one floating card at a time
     live = true;
-    await refresh();
+    if (!doc) panel(`<p class="muted">${esc(t("vuelta.loading"))}</p>`);
+    if (!(await load())) return void (live && panel(`<p class="muted">${esc(t("vuelta.loadError"))}</p>`));
+    if (!visit) visit = M.readVisit(storage(), product).visit;
+    if (!visit) write((visit = M.nextVisit(null, doc, M.localDay())));
+    await work();
+    if (live) show(); // unless it was closed while loading
   }
 
-  /** Load what the moved series need, then draw the lines for the stored baseline. */
-  async function refresh() {
-    const m = M.moved(doc.vintages, visit.seen), home = M.homeOf(raw, visit.home);
-    const [embalses, avisos, padron, nov] = await Promise.all([optional("embalses", m.embalses), optional("avisos", m.avisos),
-      optional(PADRON_FILE, m.padron && home), optional("novedades", true)]);
-    if (!live) return;
-    shown = M.lines({ doc, seen: visit.seen, home, embalses, avisos, padron, raw, lang: lang(), locale,
-                      novedades: nov?.items ?? null, novSeen: readSeen(storage(), `${product}.novedades`) });
+  /** Put the card on screen with the lines worked out (one floating card at a time). */
+  function show() {
+    document.querySelector?.(".xp-card [data-close]")?.click?.();
+    live = true;
     render();
   }
 
+  /** Load what the moved series and the place need, then work out the lines for the baseline. */
+  async function work() {
+    const m = M.moved(doc.vintages, visit.seen);
+    const [embalses, avisos, padron, nov] = await Promise.all([optional("embalses", m.embalses), optional("avisos", m.avisos),
+      visit.home ? loadDetail() : null, optional("novedades", true)]);
+    const home = M.homeOf(raw, visit.home, padron);
+    // Without vuelta_padron.json the place has no hex: the lines speak of Spain rather than of the wrong place.
+    const at = home && home.cell >= 0 ? home : null;
+    shown = M.lines({ doc, seen: visit.seen, home: at, embalses, avisos, padron: at ? padron : null, raw, lang: lang(), locale,
+                      novedades: nov?.items ?? null, novSeen: readSeen(storage(), `${product}.novedades`) });
+  }
+
+  async function refresh() {
+    await work();
+    if (live && card) render();
+  }
+
   function close() {
-    if (!card) return;
     live = false;
     if (app.mode === MODE) app.setMode(null);
-    write(M.nextVisit(visit, doc, M.localDay()));
+    if (doc && visit) write(M.nextVisit(M.readVisit(storage(), product).visit ?? visit, doc, M.localDay()));
     clearMark();
-    card.remove();
+    card?.remove();
     card = null;
     document.body.classList.remove("vt-open");
   }
 
   // --- the card -------------------------------------------------------------------------------------------------
   const sourceTitle = (id) => (app.data.sources || []).find((s) => s.id === id)?.title ?? null;
+  const btn = (attr, label) => `<button type="button" class="btn vt-small" ${attr}>${esc(label)}</button>`;
+  const label = (h) => M.placeLabel(h.name, h.province);
 
   function lineHtml(l, k) {
     const src = sourceTitle(l.source);
@@ -117,15 +143,29 @@ export function install(app) {
       <details class="vt-ficha"><summary>${esc(t("vuelta.ficha"))}</summary>${fine}</details></li>`;
   }
 
+  const homeButtons = (list) => list.map((r) => M.homeOf(raw, r, detail)).filter(Boolean)
+    .map((h) => btn(`data-home="${esc(h.geoid)}"`, label(h))).join("");
+
+  function pickHtml() {
+    const prompt = choices ? "vuelta.home.which" : miss ? "vuelta.home.miss" : "vuelta.home.pick";
+    return `<p class="vt-home-text">${esc(t(prompt))}</p>
+      ${choices ? `<div class="vt-choices">${homeButtons(choices)}</div>` : ""}
+      <input type="search" class="vt-search" data-search autocomplete="off" spellcheck="false" placeholder="${esc(t("vuelta.home.search"))}"
+        aria-label="${esc(t("vuelta.home.search"))}" value="${esc(query)}">
+      <div class="vt-choices" data-results aria-live="polite">${resultsHtml()}</div>${btn("data-cancel", t("vuelta.home.cancel"))}`;
+  }
+
+  function resultsHtml() {
+    if (!query.trim()) return "";
+    const hits = M.searchHomes(raw, detail, query);
+    return hits.length ? homeButtons(hits) : `<p class="vt-home-text">${esc(t("vuelta.home.noMatch"))}</p>`;
+  }
+
   function homeHtml() {
-    const btn = (attr, key) => `<button type="button" class="btn vt-small" ${attr}>${esc(t(key))}</button>`;
-    if (app.mode === MODE) {
-      return `<p class="vt-home-text">${esc(t(miss ? "vuelta.home.miss" : "vuelta.home.pick"))}</p>${btn("data-cancel", "vuelta.home.cancel")}`;
-    }
     const home = M.homeOf(raw, visit.home);
-    if (!home) return `<p class="vt-home-text">${esc(t("vuelta.home.none"))}</p>${btn("data-pick", "vuelta.home.choose")}`;
-    return `<p class="vt-home-text">${esc(t("vuelta.home", { name: home.name, province: home.province }))}</p>
-      ${btn("data-pick", "vuelta.home.change")}${btn("data-unset", "vuelta.home.remove")}`;
+    if (!home) return `<p class="vt-home-text">${esc(t("vuelta.home.none"))}</p>${btn("data-pick", t("vuelta.home.choose"))}`;
+    return `<p class="vt-home-text">${esc(t("vuelta.home", { place: label(home) }))}</p>
+      ${btn("data-pick", t("vuelta.home.change"))}${btn("data-unset", t("vuelta.home.remove"))}`;
   }
 
   function render() {
@@ -135,17 +175,22 @@ export function install(app) {
          ${shown.unopened ? `<p class="vt-nov">${esc(M.novedadesText(shown.unopened, lang()))}
            <button type="button" class="btn vt-small" data-nov>${esc(t("vuelta.novedades.open"))}</button></p>` : ""}`
       : `<p class="vt-intro">${esc(t("vuelta.nothing", { date }))}</p>`;
-    panel(`${body}<div class="vt-home">${homeHtml()}</div>`, true);
+    // While choosing, the picker takes the scrolling body; otherwise the place row stays in view under the lines.
+    if (app.mode === MODE) panel(`<div class="vt-home vt-picking">${pickHtml()}</div>`, "");
+    else panel(body, `<div class="vt-home">${homeHtml()}</div>`);
+    if (app.mode === MODE && !phone()) card.querySelector?.("[data-search]")?.focus?.(); // a phone keeps its keyboard down
   }
 
-  /** Put `html` in the card (made on first use), with «Seguir» under it when `done`. */
-  function panel(html, done = false) {
+  /** Put `html` in the card's scrolling body (the card made on first use), and `foot` with «Seguir» under it. */
+  function panel(html, foot = null) {
     if (!card) {
       card = document.createElement("section");
       card.className = "panel vt-card";
       card.setAttribute("role", "region");
       card.setAttribute("aria-label", t("vuelta.title"));
       card.addEventListener("click", onClick);
+      card.addEventListener("input", onInput);
+      card.addEventListener("toggle", place, true); // a fold opened or closed
       const area = phone() && document.getElementById("lens-area");
       area ? area.insertBefore(card, area.firstChild) : document.body.appendChild(card);
       document.body.classList.add("vt-open");
@@ -153,26 +198,37 @@ export function install(app) {
     card.innerHTML = `<header class="vt-head"><span class="vt-kicker">${esc(t("vuelta.title"))}</span>
         <button type="button" class="icon-btn vt-close" data-close aria-label="${esc(t("vuelta.close"))}">✕</button></header>
       <div class="vt-body" aria-live="polite">${html}</div>
-      ${done ? `<div class="vt-actions"><button type="button" class="btn vt-done" data-close>${esc(t("vuelta.continue"))}</button></div>` : ""}`;
+      ${foot != null ? `<footer class="vt-foot">${foot}<div class="vt-actions"><button type="button" class="btn vt-done" data-close>${esc(t("vuelta.continue"))}</button></div></footer>` : ""}`;
+    place();
   }
 
   function onClick(e) {
-    const el = e.target.closest?.("[data-close], [data-go], [data-nov], [data-pick], [data-unset], [data-cancel]");
+    const el = e.target.closest?.("[data-close], [data-go], [data-nov], [data-pick], [data-unset], [data-cancel], [data-home]");
     if (!el) return;
     if (el.hasAttribute("data-close")) return close();
     if (el.hasAttribute("data-nov")) return void (location.hash = openHash(location.hash, { novedades: "1" }));
     if (el.hasAttribute("data-pick")) return void app.setMode(MODE);
     if (el.hasAttribute("data-cancel")) return void app.setMode(null);
     if (el.hasAttribute("data-unset")) return setHome(null);
+    if (el.hasAttribute("data-home")) return setHome({ geoid: el.getAttribute("data-home") });
     const line = shown.lines[+el.getAttribute("data-go")];
     if (line) go(line);
   }
 
-  /** A sentence's click: its lens (a lens with its own panel through the link, as Novedades opens it), then the flight. */
+  function onInput(e) {
+    if (!e.target?.hasAttribute?.("data-search")) return;
+    query = e.target.value;
+    const box = card?.querySelector?.("[data-results]");
+    if (box) box.innerHTML = resultsHtml();
+  }
+
+  /** A sentence's click: its lens (a lens with its own panel through the link, as Novedades opens it), then the flight.
+   *  On a phone that lens's sheet would cover the card, so the card closes first; the help action brings it back. */
   function go(line) {
     const { cells = [], states = [], open: params, lens } = line.go;
     if (params) {
       putOn = null;
+      if (phone()) close();
       location.hash = openHash(location.hash, params);
     } else {
       const step = lensStep(lens && app.lensById.has(lens) ? lens : null, app.state.lens?.id ?? null, putOn);
@@ -200,31 +256,58 @@ export function install(app) {
     app.requestDraw?.();
   }
 
+  /** On a desktop, keep the card clear of the lens legend: below it when the legend is a strip at the top right (beside
+   *  a docked panel), above it when it is the card at the bottom right. */
+  function place() {
+    if (!card?.style) return;
+    card.style.top = card.style.maxHeight = "";
+    const lg = document.getElementById?.("legend");
+    if (phone() || !lg || lg.hidden) return;
+    const l = lg.getBoundingClientRect(), c = card.getBoundingClientRect();
+    if (!l.height || l.left >= c.right || l.right <= c.left) return;
+    if (l.top < c.top + 40) {
+      const top = Math.round(l.bottom + 8);
+      card.style.top = `${top}px`;
+      card.style.maxHeight = `calc(100dvh - ${top + 24}px)`;
+    }
+    else if (l.top < c.bottom + 8) card.style.maxHeight = `${Math.max(160, Math.round(l.top - c.top - 8))}px`;
+  }
+  const legend = globalThis.document?.getElementById?.("legend");
+  if (legend && typeof ResizeObserver === "function") new ResizeObserver(() => place()).observe(legend);
+  app.on("lens", () => setTimeout(place, 0));
+  globalThis.addEventListener?.("resize", place);
+
   // --- the place ------------------------------------------------------------------------------------------------
-  /** Store the place (null removes it) with the same baseline, and redraw the lines for it. */
+  /** Store the place (null removes it) on the stored baseline, and redraw the lines for it. */
   function setHome(home) {
     visit = { ...visit, home };
-    write(visit);
+    write({ ...(M.readVisit(storage(), product).visit ?? visit), home });
     if (app.mode === MODE) app.setMode(null);
     else refresh();
   }
 
   app.registerMode(MODE, {
-    enter() {
+    async enter() {
       miss = false;
+      choices = null;
+      query = "";
       clearMark(); // the last line's place is not where the visitor will tap
       if (card) render();
+      await loadDetail(); // the municipalities of each hex, and the residents that order the search
+      if (card && app.mode === MODE && query) onInput({ target: card.querySelector("[data-search]") });
     },
     exit() {
+      choices = null;
       if (card) refresh();
     },
   });
   app.on("mapclick", (ev) => {
     if (app.mode !== MODE) return false;
-    const home = M.homeAt(raw, ev.cell);
-    if (home) setHome(home);
+    const homes = M.homesAt(raw, detail, ev.city?.cell ?? ev.cell, ev.city);
+    if (homes.length === 1) setHome(homes[0]);
     else {
-      miss = true;
+      miss = !homes.length;
+      choices = homes.length ? homes : null;
       render();
     }
     return true;

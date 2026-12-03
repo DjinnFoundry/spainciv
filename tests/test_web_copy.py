@@ -114,6 +114,12 @@ class CheckTest(unittest.TestCase):
             self.assertEqual(copy.web_problems(text, lang), [], text)
         self.assertEqual(copy.web_problems("Treinta incendios en diez años.", "es"), ["2 numbers"])
 
+    def test_a_change_in_points_below_ten_keeps_its_decimal(self):
+        self.assertEqual(copy.web_problems("Los embalses han subido 2,9 puntos.", "es"), [])
+        self.assertEqual(copy.web_problems("The reservoirs rose 1.5 points.", "en"), [])
+        self.assertEqual(copy.web_problems("Los embalses han subido 12,5 puntos.", "es"), ["a decimal: 12,5"])
+        self.assertEqual(copy.web_problems("Hay 2,9 embalses.", "es"), ["a decimal: 2,9"])
+
     def test_a_headline_may_carry_its_figure_and_comparison(self):
         self.assertEqual(copy.headline_problems("Aeropuertos de Aena: unos 320 millones de pasajeros, un 3,9 % más que en "
                                                 "2024", "es"), [])

@@ -307,6 +307,9 @@ YEAR_WORDS = {"es": ("en", "año", "desde", "hasta", "de", "del", "entre", "y", 
 YEAR = re.compile(r"\b(1[5-9]\d\d|20\d\d)(?:-(?:1[5-9]\d\d|20\d\d))?\b")
 CRITERIA = re.compile(r"\((?:i{1,3}|iv|vi{0,3}|ix|x)\)")
 SPAIN_LINE = {"es": re.compile(r"\bEspaña: [\d−+-]"), "en": re.compile(r"\bSpain: [\d−+-]")}
+# A share's change in points between one and ten keeps its first decimal («2,9 puntos»; DECISIONS E392): a whole point
+# is up to a third of such a change, past the 5 % that A129 allows.
+POINTS_AFTER = {"es": re.compile(r"\s+puntos?\b"), "en": re.compile(r"\s+points?\b")}
 HEADLINE_NUMBERS = 2  # a Novedades headline: one figure and its comparison
 HEADLINE_LENGTH = 110
 HEADLINE_DIGITS = 5  # a headline's figure with this many significant digits or more is rounded
@@ -347,7 +350,7 @@ def _shared_problems(text: str, lang: str) -> list[str]:
 def web_problems(text: str, lang: str) -> list[str]:
     """What breaks the web's game-text rules in `text` (DECISIONS E368): an expedition card's sentence, an advisor's
     line, a request. At most one number (years and unit phrases such as "por cada mil" or "100 Mbps" apart); no
-    decimal, unless the figure is below one; no unrounded figure of three significant digits or more; no "X de los Y",
+    decimal, unless the figure is below one or a change in points below ten; no unrounded figure of three significant digits or more; no "X de los Y",
     more than MAX_REGIONS regions, exact «España: N» line, UNESCO criteria list or AI-slop pattern. Empty when it
     passes."""
     plain = _without_years_and_units(text, lang)
@@ -361,7 +364,8 @@ def web_problems(text: str, lang: str) -> list[str]:
         if lang == "es" and re.fullmatch(r"\d{1,3}(\.\d{3})+", token) or lang == "en" and re.fullmatch(r"\d{1,3}(,\d{3})+", token):
             digits = token.replace(thousands, "")
         elif re.search(decimal, token):
-            if not token.startswith("0"):
+            points = float(token.replace(thousands, "").replace(",", ".")) < 10 and POINTS_AFTER[lang].match(plain, m.end())
+            if not token.startswith("0") and not points:
                 out.append(f"a decimal: {token}")
             continue
         else:

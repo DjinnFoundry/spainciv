@@ -24,14 +24,26 @@ body.panel-open .vt-card { right: calc(394px + 12px + var(--dock-right, 0px)); }
 .vt-ficha > summary { cursor: pointer; width: max-content; font-size: 11px; letter-spacing: .04em; color: var(--ink-dim); }
 .vt-fine { font-size: 11px; color: var(--ink-dim); }
 .vt-nov { font-size: 12px; }
+/* The place row and «Seguir» stay under the scrolling lines. */
+.vt-foot { flex: none; }
 .vt-home { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(236, 208, 142, .18); }
+.vt-picking { margin-top: 6px; padding-top: 0; border-top: 0; }
+.vt-search {
+  display: block; width: 100%; box-sizing: border-box; margin: 2px 0 6px; padding: 5px 8px; font: inherit; font-size: 13px;
+  color: var(--ink); background: rgba(0, 0, 0, .25); border: 1px solid rgba(236, 208, 142, .3); border-radius: 4px;
+}
+.vt-search:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 1px; }
+.vt-choices { display: flex; flex-wrap: wrap; gap: 4px 0; margin-bottom: 6px; }
+.vt-choices:empty { display: none; }
 .vt-home .vt-home-text { margin: 0 0 6px; font-size: 12px; }
 .vt-small { font-size: 12px; padding: 3px 8px; margin: 0 6px 0 0; }
 .vt-nov .vt-small { margin: 4px 0 0; display: inline-block; }
-.vt-actions { flex: none; display: flex; gap: 8px; margin-top: 8px; }
+.vt-actions { display: flex; gap: 8px; margin-top: 8px; }
 
 @media (max-width: 700px) {
   .vt-card { position: static; width: auto; margin: 0 8px; max-height: 42vh; max-height: 42dvh; padding: 8px 10px; }
+  .vt-home { margin-top: 6px; padding-top: 6px; }
+  .vt-actions { margin-top: 6px; }
   body.panel-open .vt-card { right: auto; }
   body.vt-open #legend { display: none; }
 }
