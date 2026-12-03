@@ -4,12 +4,27 @@
 // DECISIONS E309-E363); `ctx` holds what the words read from the files the map already has:
 // {lensById, raw (world: owner, county, counties, states), wonders (wonders.json), novedades (novedades.json items),
 // locale}.
+import { country } from "../../app/country.js";
 import { t } from "../../i18n.js";
 import { int, trimmed } from "../../format.js";
 import { exactLensValue } from "../../ui/lenses.js";
 import { approx, approxPct, deMillions } from "../../approx.js";
 import { basisKey } from "../compare/model.js";
 import { FEW } from "../../app/flyToCells.js";
+
+/** The files a deal reads, as the page lists them: the deck, and wonders.json and novedades.json for the words. */
+const FILES = ["expediciones", "wonders", "novedades"];
+
+/** Load the deck and the files its words read through `app.loadData` (memoised: one request a page, whoever asks);
+ *  resolves to the deck, or null when the page has none. The card and the game's diary both use it. */
+export function loadDeck(app) {
+  return Promise.all(FILES.filter((n) => country().data?.includes(n)).map((n) => app.loadData(n)))
+    .then(([deck]) => (deck?.order?.length ? deck : null));
+}
+
+/** The `ctx` the words read, from what the page has loaded (loadDeck first). */
+export const contextOf = (app) => ({ lensById: app.lensById, raw: app.w.raw, wonders: app.data.wonders,
+  novedades: app.data.novedades?.items ?? [], locale: country().locale });
 
 /** The hash value of the key `expedicion`: the expedition number (a whole number from 1) or null. */
 export function parseHash(v) {
@@ -43,6 +58,12 @@ export function cardFor(deck, n) {
   const [k, i] = deck.order[(n - 1) % deck.order.length];
   const kind = deck.kinds[k];
   return { n, kind, card: deck.piles[kind][i] };
+}
+
+/** A short print of what card `card` deals (its hex, and a lens card's value and first unit), so a log that kept a
+ *  card's id can tell when a rebuilt deck still has that id with another finding (the game's diary, DECISIONS A140). */
+export function cardPrint(card) {
+  return [card.cell, card.value ?? "", card.units?.[0] ?? ""].join("|");
 }
 
 /** The first expedition from `from` on whose card does not give away today's game (`spoils(entry)`); `from` itself

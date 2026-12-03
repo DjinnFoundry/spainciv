@@ -368,6 +368,28 @@ Progress saved on other data is replayed on today's with a notice. The data are 
 (`pipeline/build/spain_partida.py`); the model is `web/js/ext/game/partida.js`, drawn by `partidaPanel.js` and
 `partidaCard.js` (DECISIONS A130-A134, E373-E382, F146, F147).
 
+## Daily game: logbook
+
+The game panel's last tab, «Diario» / "Logbook", is a dated record of what this browser played: the hex of the day
+(the place and the try, or the place that got away), the request (the advisor and what was asked, or that it went
+unmet) and each expedition sent («Expedición 12», which opens the card, and the card's own finding, quoted as it is;
+past three in a day the rest fold away). An expedition line shows a finding only while card 12 of the deck is still the
+card that was dealt (same id and the same hex, value and first unit); after a rebuild that moved or changed it, the line
+says the card has changed and offers no button, so the sentence and the card it opens never differ. Days come newest first; the exact figures (tries, best distance, points,
+clues, mode, request tries) are in a closed fold under each day, and a place in a line flies the map there. A place
+is named only while the hex still lies in the municipality the logbook kept (INE code); after a grid rebuild the
+line names the province, or no place. Milestones are worked out from the album: a province entering it, a
+community completed, a mode opened, and runs of 3, 7 and 30 days in a row on target (those thresholds are a game
+convention). Album wins from before the logbook show as a hex of their province, with no tries or distance; games
+and requests that were never dated are counted on undated lines and never given a date. Expeditions are not counted,
+because the button skips cards that would give today's hex away: the undated line gives the number they had reached
+("Expeditions up to 6 have no date in the logbook"), and numbers missing between logged expeditions are skipped
+cards. «Descargar imagen» saves the last seven days as a 1200 × 630 card; today's and yesterday's rows name no place,
+since a player a few hours behind (Canarias, America) may still be on yesterday's hex. Opening a card from the logbook
+closes the game panel, as any expedition card does; the next opening of the game comes back to the logbook. The logbook lives only in this
+browser (`<product>.diario`, docs/DATA_CONTRACTS.md); nothing is sent anywhere, and it does not feed the clues, the
+Unciv mod, the advisors or the expeditions (DECISIONS A140, A141, E393-E396).
+
 ## Expeditions
 
 The flag button «Expedición {n}» / "Expedition {n}" (top bar; lens dock on phones) sends one expedition per click: the

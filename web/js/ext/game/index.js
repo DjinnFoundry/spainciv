@@ -9,8 +9,11 @@
 // it; without it the game still plays, it just forgets. The "Encargo" tab (#juego=encargo) is the advisors' daily
 // request (requests.js, drawn by requestsPanel.js, loaded the first time the tab opens). The «Tres ciudades» tab
 // (#juego=partida, a game code in #partida=…) is partida.js, drawn by partidaPanel.js, loaded the same way, on a map
-// whose page lists its data file.
+// whose page lists its data file. The "Diario" tab is this browser's log of the game (diary.js, drawn by
+// diaryPanel.js, loaded the first time the tab opens): the hex, the request and the expeditions write to it through
+// app.game.log.
 import { country } from "../../app/country.js";
+import { safeStorage } from "../../app/storage.js";
 import { copyText, downloadCanvas } from "../../app/share.js";
 import { t } from "../../i18n.js";
 import { esc, int } from "../../format.js";
@@ -20,6 +23,7 @@ import { showCellTooltip } from "../../ui/tooltip.js";
 import * as P from "./puzzle.js";
 import * as A from "./album.js";
 import * as M from "./modes.js";
+import * as D from "./diary.js";
 import { flatCover, flatLayer } from "./flatMap.js";
 import { albumCard, renderAlbum } from "./albumPanel.js";
 import { resultCard } from "./resultCard.js";
@@ -37,7 +41,7 @@ const ICON = `<svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-
 const storeKey = () => `${country().product}.game`;
 function loadSaved() {
   try {
-    const s = JSON.parse(globalThis.localStorage?.getItem(storeKey()) || "null");
+    const s = JSON.parse(safeStorage()?.getItem(storeKey()) || "null");
     return s && typeof s === "object" ? s : {};
   } catch {
     return {}; // storage blocked or unreadable: a fresh game
@@ -45,16 +49,17 @@ function loadSaved() {
 }
 function save(s) {
   try {
-    globalThis.localStorage?.setItem(storeKey(), JSON.stringify(s));
+    safeStorage()?.setItem(storeKey(), JSON.stringify(s));
   } catch {
     /* not remembered */
   }
 }
+const diaryKey = () => `${country().product}.${D.KEY}`;
 function canStore() {
   try {
-    const k = `${storeKey()}.probe`;
-    globalThis.localStorage.setItem(k, "1");
-    globalThis.localStorage.removeItem(k);
+    const k = `${storeKey()}.probe`, s = safeStorage();
+    s.setItem(k, "1");
+    s.removeItem(k);
     return true;
   } catch {
     return false;
@@ -94,8 +99,9 @@ export function install(app) {
   let partida = null; // the «Tres ciudades» tab's controller (partidaPanel.js)
   let partidaLoad = null; // a promise of {m: partidaPanel.js, d: its data}, made the first time the tab opens
   let partidaCode = null; // a game code from a link, opened once the tab has loaded
+  let diaryLoad = null; // a promise of diaryPanel.js, made the first time the tab opens
   const partidaOn = !!country().data?.includes(PARTIDA);
-  const TABS = ["today", "request", ...(partidaOn ? [PARTIDA] : []), ...(albumOn ? ["album"] : [])];
+  const TABS = ["today", "request", ...(partidaOn ? [PARTIDA] : []), ...(albumOn ? ["album"] : []), "diary"];
   const ownTab = () => tab === "request" || tab === PARTIDA; // a tab that draws its own marks and takes the clicks
   const now = () => P.standing({ grid: w.grid, proj, cell: game.cell, guesses: game.guesses, clues: game.clues });
   // For the expeditions (ext/expedicion): whether some of `cells` lies within P.HIT_KM of today's hex while today's game
@@ -108,6 +114,14 @@ export function install(app) {
       const guesses = (today.guesses || []).filter(isLand);
       if (P.standing({ grid: w.grid, proj, cell: today.cell, guesses, clues: today.clues | 0 }).over) return false;
       return [...cells].some((c) => isLand(c) && P.cellKm(w.grid, proj, c, today.cell) <= P.HIT_KM);
+    },
+    // The diary's one hook (diary.js, DECISIONS A140): an entry, written over what is stored now, a hex or request
+    // with the codes of the place its cell lies in; the open tab repaints its panel.
+    log(entry) {
+      const e = entry.k === "xp" ? entry : { ...entry, ...D.placeIds(w.raw, entry.cell, fipsSet) };
+      const ok = D.record(safeStorage(), diaryKey(), e, fipsSet);
+      if (ok && dock && game && tab === "diary") paintDiary();
+      return ok;
     },
   };
 
@@ -215,6 +229,7 @@ export function install(app) {
       offOverlay = offRequest = null;
       request?.leave();
       partida?.leave();
+      diaryLoad?.then((m) => m.leaveDiary(app));
       if (mark && app.state.highlight === mark) app.setHighlight(null);
       mark = null;
       game = null;
@@ -259,6 +274,7 @@ export function install(app) {
       list: P.buildClues(data, cell),
     };
     if (now().won) recordWin(); // a game won before the album existed, or in another tab
+    if (now().over) logHex(); // a game finished before the diary existed, or in another tab
     render();
     if (now().over && tab === "today") reveal();
     minimapFlat();
@@ -271,7 +287,7 @@ export function install(app) {
     if (tab === "request") return request ? request.click(ev.cell, ev) : true;
     // A city's banner stands for the city's hex, as its tooltip says (partidaPanel.js clickHint).
     if (tab === PARTIDA) return partida ? partida.click(ev.city?.cell ?? ev.cell, ev) : true;
-    if ((game && now().over) || tab === "album") return false;
+    if ((game && now().over) || tab === "album" || tab === "diary") return false;
     if (game) guess(ev.cell);
     return true;
   });
@@ -295,6 +311,12 @@ export function install(app) {
     if (fips) store((x) => ({ album: A.addWin(A.normalize(x.album, fipsSet), fips, game.day) }));
   }
 
+  // The finished game in the diary (once a day: diary.js keys it by day).
+  function logHex() {
+    const s = now();
+    app.game.log({ k: "hex", day: game.day, cell: game.cell, won: s.won, tries: s.kms.length, best: Math.round(s.best), points: P.score(s.best, s.clues), clues: s.clues, mode: game.mode });
+  }
+
   function guess(cell) {
     if (!isLand(cell)) return app.ui.toast(t("game.notLand"));
     if (game.guesses.includes(cell)) return app.ui.toast(t("game.again"));
@@ -305,6 +327,7 @@ export function install(app) {
     if (s.over) {
       store((x) => ({ stats: P.recordResult(x.stats, game.day, s.won) }));
       if (s.won) recordWin();
+      logHex();
       reveal();
       minimapFlat();
     }
@@ -359,12 +382,11 @@ export function install(app) {
   const view = () => A.albumView({ album: album(), states, raw: w.raw, pool: data.pool, firstFits: data.firstFits, stats: saved.stats });
 
   // The header, with the tabs when there is an album: one panel, labelled by the selected tab (roving tabindex).
-  function head() {
+  function head(v = albumOn && view()) {
     const tabBtn = (id, label) => `<button type="button" role="tab" class="gm-tab" id="gm-tab-${id}" data-tab="${id}"
       aria-controls="gm-panel" aria-selected="${tab === id}" tabindex="${tab === id ? 0 : -1}">${esc(label)}</button>`;
-    const v = albumOn && view();
     const label = { today: t("game.tab.today"), request: t("game.tab.request"), [PARTIDA]: t("game.tab.partida"),
-      album: v && t("game.tab.album", { got: v.got, total: v.total }) };
+      album: v && t("game.tab.album", { got: v.got, total: v.total }), diary: t("game.tab.diary") };
     return `
       <header class="gm-head"><h2>${esc(t("game.title"))} <span class="gm-day">${esc(t("game.day", { n: game.day }))}</span></h2>
         <button type="button" class="icon-btn gm-close" data-close aria-label="${esc(t("game.close"))}">✕</button></header>
@@ -379,6 +401,7 @@ export function install(app) {
   function showTab(id) {
     if (tab === "request" && id !== "request") request?.leave();
     if (tab === PARTIDA && id !== PARTIDA) partida?.leave();
+    if (tab === "diary" && id !== "diary") diaryLoad?.then((m) => m.leaveDiary(app));
     tab = id;
     // A finished game shows its answer again; opened on another tab (a request link), it never flew to it.
     if (id === "today" && game && now().over) mark ? app.setHighlight(mark) : reveal();
@@ -394,6 +417,7 @@ export function install(app) {
     if (tab === "album" && albumOn) return renderAlbumTab();
     if (tab === "request") return renderRequestTab();
     if (tab === PARTIDA) return renderPartidaTab();
+    if (tab === "diary") return renderDiaryTab();
     const s = now();
     const shown = s.over ? P.CLUES.length : game.clues;
     // «Una pista» lists clue 1 alone while the game is on: the others never open in it.
@@ -469,6 +493,19 @@ export function install(app) {
     dock.querySelector("[data-close]").onclick = () => app.setMode(null);
     dock.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
     const tabs = dock.querySelector(".gm-tabs");
+    // A row wider than the dock scrolls sideways (style.css): the selected tab is brought into it, and a faded edge
+    // marks the side with more tabs.
+    const sel = tabs?.querySelector?.('[aria-selected="true"]');
+    const over = sel?.getBoundingClientRect ? sel.getBoundingClientRect().right - tabs.getBoundingClientRect().right : 0;
+    if (over > 0) tabs.scrollLeft += over;
+    const edges = () => {
+      tabs.classList?.toggle("gm-more-start", tabs.scrollLeft > 1);
+      tabs.classList?.toggle("gm-more-end", tabs.scrollLeft + tabs.clientWidth < tabs.scrollWidth - 1);
+    };
+    if (tabs && Number.isFinite(tabs.scrollWidth)) {
+      edges();
+      tabs.onscroll = edges;
+    }
     if (tabs) tabs.onkeydown = (e) => {
       const k = TABS.indexOf(tab), to = { ArrowRight: k + 1, ArrowLeft: k - 1, Home: 0, End: TABS.length - 1 }[e.key];
       if (to == null) return;
@@ -479,7 +516,7 @@ export function install(app) {
 
   function renderAlbumTab() {
     const v = view(), albumText = () => A.shareText(v, shareUrl());
-    dock.innerHTML = head() + panel("");
+    dock.innerHTML = head(v) + panel("");
     wireHead();
     renderAlbum(dock.querySelector("#gm-panel"), v, {
       w, g: data, storageOk: canStore(), from: game.day + (now().over ? 1 : 0), canShare: typeof navigator.share === "function",
@@ -537,6 +574,37 @@ export function install(app) {
         console.warn(err);
         partidaLoad = null;
         if (tab === PARTIDA && dock) dock.querySelector("#gm-panel").innerHTML = `<p class="gm-loading muted">${esc(t("game.unavailable"))}</p>`;
+      });
+  }
+
+  // The diary tab: its module loads the first time it opens; what it shows is read from storage on every paint. A
+  // line logged while it is open repaints the panel alone (paintDiary), which keeps its open folds and scroll.
+  function renderDiaryTab() {
+    saved = { ...saved, ...loadSaved() };
+    const v = albumOn ? view() : null;
+    dock.innerHTML = head(v) + panel(`<p class="gm-loading muted">${esc(t("game.diary.loading"))}</p>`);
+    wireHead();
+    paintDiary(v);
+  }
+  function paintDiary(v) {
+    if (v === undefined) {
+      saved = { ...saved, ...loadSaved() };
+      v = albumOn ? view() : null;
+    }
+    diaryLoad ||= import("./diaryPanel.js");
+    diaryLoad
+      .then((m) => {
+        if (tab !== "diary" || !dock || !game) return;
+        m.renderDiary(dock.querySelector("#gm-panel"), app, {
+          w, view: v, storageOk: canStore(), entries: D.read(safeStorage(), diaryKey(), fipsSet),
+          stats: saved.stats, requestStats: saved.requestStats, today: game.day, placeOf, isLand, onImage: downloadCard,
+          onCard: () => (opening = "diary"), // an expedition's card closes the game; the next opening comes back here
+        });
+      })
+      .catch((err) => {
+        console.warn(err);
+        diaryLoad = null; // the next opening of the tab tries again
+        if (tab === "diary" && dock) dock.querySelector("#gm-panel").innerHTML = `<p class="gm-loading muted">${esc(t("game.diary.unavailable"))}</p>`;
       });
   }
 

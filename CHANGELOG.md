@@ -96,6 +96,14 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   mostrados imputados. Los treinta de cada área siguen su mezcla de sexos, edades y actividad, y «Otros diez» pasa por tres grupos
   fijos y «De dónde salen» da las cifras exactas del área, la regla y la fuente. El
   mapa de EE. UU. sigue igual (A168, A169, E449-E452, F167).
+- **Diario de a bordo.** Una pestaña más en el juego apunta cada día, solo en este navegador, el hexágono del día
+  (dónde estaba y en qué intento), el encargo, las expediciones enviadas y lo que eso dio en el álbum: provincias
+  nuevas, comunidades completas, modos abiertos y rachas de 3, 7 y 30 días. Las cifras exactas van plegadas; un
+  sitio vuela el mapa hasta él y el botón de una expedición abre su tarjeta, que cierra el juego (al volver a abrirlo
+  se vuelve al diario). Si el mazo cambia, la línea lo dice en vez de enseñar otra carta. Lo jugado antes del diario
+  sale sin fecha, nunca con una inventada. «Descargar imagen» guarda la semana sin nombrar el sitio de hoy ni el de
+  ayer (A140, A141, E393-E396). Las pestañas del juego caben en una línea en los dos idiomas y la del álbum pasa a
+  «Álbum 3/50».
 - **«Tres ciudades».** Una tercera pestaña del juego: funda tres ciudades sobre el mapa real y hazlas crecer en diez
   turnos, los años del Padrón de 2016 a 2025. Cada turno cada ciudad gana un hexágono (el que elijas, con sus puntos
   escritos en el mapa, o el de más patrimonio) y suma su Comida, Producción, Ciencia y Cultura (censo de 2024 e I+D

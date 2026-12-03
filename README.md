@@ -151,6 +151,9 @@ lists the public data behind the map.
   that year in ten-thousandths of Spain's. Wonders of three of the four classes win a Heritage victory; the daily
   mode draws one community for everyone, and a finished game shares its moves as a link
   ([#juego=partida](https://spainciv.djinnfoundry.com/#juego=partida)).
+- **Logbook**: the game panel's last tab keeps, in your browser only, a dated record of what you played: the hex of
+  the day, the advisors' requests, the expeditions you sent, and the provinces, communities, modes and streaks they
+  brought; the week saves as an image that never names today's place.
 - **Spain to discover**: a fog of war (Map menu, "To discover") over the land you have not looked at yet. Hovering,
   clicking, searching and the daily game clear it while the switch is on, more land at a time the farther out the map is
   zoomed; a panel counts the share of Spain explored, by region too.
@@ -209,13 +212,12 @@ Censo del INE, PIB provincial, renta, carreteras, ferrocarril y los 16 Parques N
 [docs/SPAIN.md](docs/SPAIN.md), y lo que falta, en [ROADMAP.md](ROADMAP.md). El mapa está en castellano e inglés:
 abre en el idioma del navegador y se cambia con un botón de la barra superior. El
 mismo mapa se juega en Unciv, la versión libre de Civilization V:
-[spainciv.djinnfoundry.com/jugar.html](https://spainciv.djinnfoundry.com/jugar.html). Cada día hay un juego en el
-propio mapa, «Adivina el hexágono», con un álbum de provincias que se llena con cada acierto, dos modos más difíciles
-que se desbloquean ganando («Sin relieve» y «Una pista») y el resultado para compartir en texto o en imagen:
 [spainciv.djinnfoundry.com/jugar.html](https://spainciv.djinnfoundry.com/jugar.html), con siete monumentos de España
 que se pueden construir como maravillas
 ([jugar.html#wonders](https://spainciv.djinnfoundry.com/jugar.html#wonders)). Cada día hay un juego en el
-propio mapa, «Adivina el hexágono», con un álbum de provincias que se llena con cada acierto:
+propio mapa, «Adivina el hexágono», con un álbum de provincias que se llena con cada acierto, dos modos más difíciles
+que se desbloquean ganando («Sin relieve» y «Una pista»), el resultado para compartir en texto o en imagen y un
+diario de a bordo que apunta, solo en tu navegador, lo que jugaste cada día:
 [spainciv.djinnfoundry.com/#juego](https://spainciv.djinnfoundry.com/#juego).
 En el menú Mapa, «Por descubrir» cubre de niebla la España que aún no has explorado. Las lentes Hospital y
 Urgencias dan los minutos en coche desde cada municipio hasta el hospital público y las urgencias más cercanas.

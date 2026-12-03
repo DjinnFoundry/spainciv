@@ -17,7 +17,9 @@
 // localStorage, `<product>.expedicion` = {n}; without storage it lasts the page. The rules without DOM live in
 // model.js; nothing here touches the cached map (A18, A26): a highlight, and the repaint any lens pick causes.
 import { country } from "../../app/country.js";
+import { safeStorage } from "../../app/storage.js";
 import { creditsBelowTopBar, FEW_SCALE, FLY_SCALE, flyToMark, phoneCover } from "../../app/flyToCells.js";
+import { dayNumber } from "../../day.js";
 import { esc } from "../../format.js";
 import { t } from "../../i18n.js";
 import { lensSourceLine } from "../../ui/lenses.js";
@@ -32,13 +34,6 @@ const FEW_PIN = 12; // hexes a mark may have and still get a pin (a municipality
 const PIN_FILL = "#f2c45a", PIN_EDGE = "#1a1206";
 const ICON = `<svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 21V3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M6 4h12l-3.5 4L18 12H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
 
-const storage = () => {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null; // a sandbox that forbids even reading the property
-  }
-};
 const phone = () => globalThis.matchMedia?.(PHONE).matches ?? false;
 
 function injectCss() {
@@ -56,15 +51,14 @@ export function install(app) {
   const key = `${country().product}.expedicion`;
   const raw = app.w.raw;
   let deck = null, loading = null;
-  let sent = M.readCounter(storage(), key); // also counts on a page whose storage refuses
+  let sent = M.readCounter(safeStorage(), key); // also counts on a page whose storage refuses
   let shown = null; // the number of the card on screen
   let card = null, mark = null, putOn = null, offCamera = null, landTimer = 0, token = 0;
   let sending = false; // a click's load is under way: another click waits for nothing and is dropped
   let fogTold = false; // the fog line shows on the first card of the page only
 
-  const count = () => Math.max(sent, M.readCounter(storage(), key)); // another tab may have sent some
-  const ctx = () => ({ lensById: app.lensById, raw, wonders: app.data.wonders, novedades: app.data.novedades?.items ?? [],
-                       locale: country().locale });
+  const count = () => Math.max(sent, M.readCounter(safeStorage(), key)); // another tab may have sent some
+  const ctx = () => M.contextOf(app);
   const spoils = (entry) => !!app.game?.spoils?.(M.placeCells(M.placeOf(ctx(), entry), raw.owner));
 
   // --- the buttons ----------------------------------------------------------------------------------------------
@@ -90,8 +84,7 @@ export function install(app) {
   }
   labels();
 
-  const load = () => (loading ||= Promise.all([app.loadData(FILE), app.loadData("wonders"),
-    country().data.includes("novedades") ? app.loadData("novedades") : null]).then(([d]) => (deck = d?.order?.length ? d : null), (err) => {
+  const load = () => (loading ||= M.loadDeck(app).then((d) => (deck = d), (err) => {
     console.info(`${FILE}.json not loaded (${err?.message || err})`);
     loading = null; // a later click tries again
     return null;
@@ -104,9 +97,12 @@ export function install(app) {
     try {
       if (!deck) panel(`<p class="muted">${esc(t("expedicion.loading"))}</p>`);
       if (!(await load())) return void panel(`<p class="muted">${esc(t("expedicion.loadError"))}</p>`);
-      const n = M.nextTurn(deck, count() + 1, spoils);
+      const from = count() + 1, n = M.nextTurn(deck, from, spoils);
       sent = n;
-      M.writeCounter(storage(), key, n);
+      M.writeCounter(safeStorage(), key, n);
+      const { kind, card } = M.cardFor(deck, n);
+      // The game's diary: `from` is the number the button showed, below n when cards were skipped.
+      app.game?.log?.({ k: "xp", day: dayNumber(), n, from, kind, id: card.id, line: card.line ?? null, fp: M.cardPrint(card) });
       labels();
       show(n);
     } finally {

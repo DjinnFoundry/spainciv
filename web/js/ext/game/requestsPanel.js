@@ -26,6 +26,10 @@ export function requestTab(app, g, { isLand, placeOf, saved, store, shareUrl }, 
   let el = null, mark = null, offTip = null;
   let pending = -1; // a hex tapped once on a touch screen: its tooltip is up, a second tap tries it
   const now = () => R.standing({ req, tries, check: g.check });
+  // The finished request in the game's diary (diary.js; once a day, so logging it again changes nothing).
+  const log = (s) => app.game?.log?.({ k: "req", day, id: req.id, conds: [...req.conds], asker: R.asker(g, req), won: s.won,
+    tries: tries.length, cell: s.won ? tries[s.marks.findIndex((m) => m.every(Boolean))] : -1 });
+  if (req && now().over) log(now()); // finished before the diary existed, or in another tab
   const tipLines = (cell, lens) => (req && !now().over && isLand(cell)
     ? [...R.tipValues(g, req, cell, lens).map((v) => t("game.req.tip", { value: v })), ...(cell === pending ? [t("game.req.tapAgain")] : [])]
     : []);
@@ -54,6 +58,7 @@ export function requestTab(app, g, { isLand, placeOf, saved, store, shareUrl }, 
     const s = now();
     if (s.over) {
       store((x) => ({ requestStats: R.recordResult(x.requestStats, day, s.won) }));
+      log(s);
       highlight();
     }
     render();

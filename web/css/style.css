@@ -233,9 +233,18 @@ kbd {
 .gm-answer { font-size: 15px; }
 .gm-share { margin: 8px 0; padding: 8px 10px; background: rgba(0,0,0,.3); border-radius: 4px; font: 12px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .gm-buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
-.gm-tabs { display: flex; gap: 4px; margin: 8px 0 10px; border-bottom: 1px solid var(--line); }
-.gm-tab { flex: 1; padding: 5px 8px; border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; background: none; color: var(--ink-dim); font: 13px var(--sans); cursor: pointer; }
-.gm-tab[aria-selected="true"] { color: var(--gold-bright); border-color: var(--line); background: var(--panel-2); margin-bottom: -1px; }
+/* The five tabs fit the 360 px dock and a 360 px phone in Spanish and English at 12 px, and a 320 px phone at 11 px.
+   If they still do not (a wider fallback font, «Álbum 50/50» on a 320 px phone), the row keeps one line and scrolls sideways, and a faded edge shows there is more (gm-more-start/end, set by
+   ext/game/index.js). The baseline is an inset shadow, which the selected tab covers inside the scrolling box; the focus
+   ring is drawn inside the tab, where the scrolling box does not clip it. */
+.gm-tabs { display: flex; gap: 2px; margin: 8px 0 10px; box-shadow: inset 0 -1px var(--line); overflow-x: auto; scrollbar-width: none; }
+.gm-tabs.gm-more-end { mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
+.gm-tabs.gm-more-start { mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent); }
+.gm-tabs.gm-more-start.gm-more-end { mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
+.gm-tab { flex: 1 0 auto; padding: 5px 3px; border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; background: none; color: var(--ink-dim); font: 12px var(--sans); white-space: nowrap; cursor: pointer; }
+.gm-tab:focus-visible { outline-offset: -2px; }
+@media (max-width: 340px) { .gm-tab { padding: 5px 2px; font-size: 11px; } }
+.gm-tab[aria-selected="true"] { color: var(--gold-bright); border-color: var(--line); background: var(--panel-2); }
 .gm-album-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 /* the advisors' request (ext/game/requestsPanel.js) */
 .gm-req-ask { margin: 4px 0 8px; font-family: var(--serif); font-size: 15px; line-height: 1.4; }
@@ -251,6 +260,23 @@ kbd {
 .gm-req-mark { flex: none; width: 1em; font-weight: bold; }
 .gm-req-ok .gm-req-mark { color: #6fc27a; }
 .gm-req-no .gm-req-mark { color: #e0705f; }
+/* the logbook (ext/game/diaryPanel.js) */
+.gm-diary-title { margin: 0; font-family: var(--serif); font-size: 16px; font-weight: normal; color: var(--gold-bright); }
+.gm-diary-count { margin: 2px 0 6px; }
+.gm-diary-days { list-style: none; margin: 8px 0 0; padding: 0; }
+.gm-diary-day { border-top: 1px solid rgba(201,164,92,.25); padding: 8px 0 6px; }
+.gm-diary-day h4 { margin: 0 0 4px; font-family: var(--serif); font-size: 14px; font-weight: normal; color: var(--gold-bright); }
+.gm-diary-day h4::first-letter { text-transform: uppercase; }
+.gm-diary-lines { list-style: none; margin: 0; padding: 0; }
+.gm-diary-lines li { padding: 2px 0; overflow-wrap: anywhere; }
+.gm-diary-place { padding: 0; border: none; background: none; color: var(--gold-bright); font: inherit; text-decoration: underline dotted; text-underline-offset: 2px; cursor: pointer; }
+.gm-diary-xp { margin-right: 4px; padding: 0 6px; border: 1px solid var(--gold); border-radius: 9px; background: none; color: var(--gold-bright); font: 12px var(--sans); cursor: pointer; }
+.gm-diary-fold { margin: 4px 0 6px; font-size: 12px; color: var(--ink-dim); }
+.gm-diary-fold summary { cursor: pointer; }
+.gm-diary-fold p { margin: 3px 0 0; }
+.gm-diary-undated { border-top: 1px solid rgba(201,164,92,.25); padding-top: 8px; }
+.gm-diary-undated h4 { margin: 0 0 4px; font-family: var(--serif); font-size: 14px; font-weight: normal; color: var(--ink-dim); }
+.gm-diary-undated p { margin: 0 0 4px; }
 /* the province album (ext/game/albumPanel.js) */
 .al-title { margin: 0; font-family: var(--serif); font-size: 16px; font-weight: normal; color: var(--gold-bright); }
 .al-counts { margin: 2px 0 8px; color: var(--ink-dim); }

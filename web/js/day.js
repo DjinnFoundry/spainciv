@@ -7,3 +7,10 @@ export const EPOCH = Date.UTC(2026, 10, 27); // day 1
 export function dayNumber(date = new Date()) {
   return Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - EPOCH) / 864e5) + 1;
 }
+
+/** The local calendar day of day number `n` (midnight local time): dayNumber's inverse, dayNumber(dateOfDay(n)) === n
+ *  in every time zone. The game's diary dates its entries with it. */
+export function dateOfDay(n) {
+  const e = new Date(EPOCH);
+  return new Date(e.getUTCFullYear(), e.getUTCMonth(), e.getUTCDate() + n - 1);
+}
