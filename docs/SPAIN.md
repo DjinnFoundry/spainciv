@@ -387,9 +387,11 @@ Production, Science and Culture ‱ for each of three things, 30 % at most. They
 12 km of the hex's centre (the test behind the hex game's «Junto al {river}»), the sea beside it (the hex game's
 coast rule) and a wonder of `wonders.json` in a hex the player holds, the same one or a neighbour, in any of the three
 cities. The rivers are Natural Earth's 1:10m lines the map draws (`scalerank` ≤ 8), so the Miño, Júcar or Segura give
-no bonus, and the rules say so. Residents never get it, and the census and R&D figures stay as published: the extra is
+no bonus, and the rules name the rivers that count and some that do not. Where the hex game says «Junto al X» the
+Entorno names the same river: a great river (`RIVER_KM`) within 12 km wins over a smaller one. Residents never get it, and the census and R&D figures stay as published: the extra is
 its own column of the score. The preview shows the Entorno chip tagged «regla del juego» with its reasons, the border
-labels include it (and what a wonder hex adds to the held hexes beside it), the city card has the chip and the exact
+labels include it, and the preview's chip, sentence and reasons count what a wonder hex adds to the held hexes beside
+it (`entornoGain`), so they add up to the label; the city card has the chip with its reasons on one line and the exact
 fold counts the hexes by a river, on the coast and by a wonder. It is computed in the browser from `world.json`'s
 `rivers` and `water`; the coast and river tests live in `web/js/ext/game/shore.js`, shared with the hex game. It does
 not feed the daily clues, the Unciv mod (which has its own river and coast rules) or the advisors (DECISIONS A204,
