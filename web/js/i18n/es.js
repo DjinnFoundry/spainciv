@@ -28,6 +28,7 @@ import mudarte from "./es/mudarte.js";
 import apellidos from "./es/apellidos.js";
 import paraguas from "./es/paraguas.js";
 import tuberias from "./es/tuberias.js";
+import canadas from "./es/canadas.js";
 import play from "./es/play.js";
 import railHistory from "./es/railHistory.js";
 import incendios from "./es/incendios.js";
@@ -38,4 +39,4 @@ import partida from "./es/partida.js";
 
 
 
-export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...expedicion, ...compare, ...trabajo, ...elecciones, ...avisos, ...mudarte, ...apellidos, ...chimeneas, ...tuberias, ...play, ...railHistory, ...batallas, ...incendios, ...rutas, ...playa, ...welcome, ...paraguas, ...partida };
+export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...expedicion, ...compare, ...trabajo, ...elecciones, ...avisos, ...mudarte, ...apellidos, ...chimeneas, ...tuberias, ...canadas, ...play, ...railHistory, ...batallas, ...incendios, ...rutas, ...playa, ...welcome, ...paraguas, ...partida };

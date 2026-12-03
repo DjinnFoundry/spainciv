@@ -1,0 +1,72 @@
+// The rules of the drove roads that need no canvas (ext/canadas/index.js draws; tests/test_canadas_js.py runs this in
+// node): what canadas.json gives the lens «Vías pecuarias», the hex's lines, the tooltip of an itinerary's link and
+// the note under the map switch. canadas.json is described in docs/DATA_CONTRACTS.md.
+import { t, lang as uiLang } from "../../i18n.js";
+import { esc, fixed } from "../../format.js";
+import { approx } from "../../approx.js";
+import { linkIndex } from "../layers/links.js";
+
+export const GREAT = 0, GROUP = 1; // the piece classes: cañadas reales 1-11, groups of roads 12-15
+export const TYPES = ["ca", "cor", "ve", "otras"]; // lens.by_type's order: cañada, cordel, vereda, colada and others
+
+const lang = () => String(uiLang()).slice(0, 2);
+const km1 = (x) => fixed(x, 1);
+
+/** {id: itinerary} of canadas.json. */
+export const itineraries = (doc) => new Map((doc.itineraries || []).map((it) => [it.id, it]));
+
+/** The links of canadas.json as buildPieces wants them: [[a, b, GREAT | GROUP]]. */
+export function pieces(doc) {
+  const its = itineraries(doc);
+  return (doc.links || []).map(([a, b, it]) => [a, b, its.get(it)?.great ? GREAT : GROUP]);
+}
+
+/** {cell: [items]} of the links for hit tests, item = {a, b, it, name}. */
+export const byCell = (doc) => linkIndex((doc.links || []).map(([a, b, it, name]) => ({ a, b, it, name })));
+
+/** The hex's lines under the lens value: the km by type (those above zero) and the longest road's local name; none
+ *  without a value. */
+export function hexTip(doc, i) {
+  const lens = doc.lens, parts = lens.by_type?.[i];
+  if (lens.values[i] == null || !parts) return [];
+  const out = [];
+  const shown = TYPES.map((k, n) => [k, parts[n]]).filter(([, v]) => v > 0);
+  if (shown.length) out.push(shown.map(([k, v]) => t(`canadas.type.${k}`, { km: km1(v / 10) })).join(" · "));
+  const name = lens.name_idx?.[i];
+  if (name != null) out.push(t("canadas.tip.longest", { name: doc.names[name] }));
+  return out;
+}
+
+/** What canadas.json gives the lens: values, domain, Spain's figure, texts and the hex's lines. */
+export function layer(doc) {
+  const l = doc.lens;
+  return { values: l.values, domain: l.domain, national: l.national, description: l.description, note: l.note,
+           null_label: t("canadas.noData"), tip: (i) => hexTip(doc, i) };
+}
+
+/** The tooltip of an itinerary's link (HTML; data escaped): its name, the section's local name and the decree's length
+ *  against the layer's, one rounded figure per sentence (DECISIONS A129). */
+export function linkTip(doc, hit) {
+  const it = itineraries(doc).get(hit.it);
+  if (!it) return "";
+  const out = [`<b>${esc(it.name)}</b>`];
+  const local = doc.names?.[hit.name];
+  if (local && local !== it.name) out.push(t("canadas.tip.local", { name: esc(local) }));
+  out.push(t("canadas.tip.rd", { km: approx(it.rd_km, lang()) }));
+  out.push(t("canadas.tip.layer", { km: approx(it.layer_km, lang()) }));
+  out.push(`<span class="muted">${esc(doc.attribution)} · ${t("canadas.tip.rdDate")}</span>`);
+  return out.join("<br>");
+}
+
+/** The note under the switch (HTML; data escaped): how the layer is made and, folded, every itinerary's exact
+ *  figures with the decree and the layer cited. */
+export function howHtml(doc) {
+  const rules = ["layer", "gaps", "bands"].map((k) => doc.rules?.[k]).filter(Boolean).map((x) => `<p>${esc(x)}</p>`);
+  const rows = (doc.itineraries || []).map((it) => `<tr><td>${it.id}</td><td>${esc(it.name)}</td>`
+    + `<td class="n">${km1(it.rd_km)}</td><td class="n">${km1(it.layer_km)}</td></tr>`).join("");
+  const table = `<table class="cn-table"><thead><tr><th>#</th><th>${t("canadas.how.itinerary")}</th>`
+    + `<th class="n">${t("canadas.how.rd")}</th><th class="n">${t("canadas.how.layer")}</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const cite = `<p class="muted"><a href="${esc(doc.rd?.url)}" target="_blank" rel="noopener">${esc(doc.rd?.title)}</a>. `
+    + `${esc(doc.attribution)}.</p>`;
+  return `${rules.join("")}<details><summary>${t("canadas.how.figures")}</summary>${table}${cite}</details>`;
+}

@@ -508,6 +508,9 @@ class EnglishDataTest(unittest.TestCase):
         *(("chimeneas.json", f".{k}[].{f}") for k in ("facilities", "unplaced") for f in ("name", "municipality")),
         # pipelines and their operators as OpenStreetMap's mappers name them ("Gasoducto Villar de Arnedo-Haro")
         ("tuberias.json", ".lines[].name"), ("tuberias.json", ".lines[].operator"),
+        # drove roads as the communities named them in MITECO's layer, the cañadas reales by their names in its data
+        # dictionary, and the layer's credit line as MITECO writes it
+        ("canadas.json", ".names[]"), ("canadas.json", ".itineraries[].name"), ("canadas.json", ".attribution"),
         # railway lines, sections and stations as the Universitat de Lleida's GIS writes them ("Jativa-Grao de Valencia")
         ("tren_historia.json", ".lines[]"), ("tren_historia.json", ".sections[][]"), ("tren_historia.json", ".stations[][]"),
         ("tren_historia.json", ".corrections[].name"),  # our label of a corrected section: place names ("Sanabria-A Gudiña")
@@ -573,7 +576,7 @@ class EnglishDataTest(unittest.TestCase):
                    r"Instituto Nacional de Estadística|Puertos del Estado|Red de Parques Nacionales|Contabilidad Regional"
                    r"(?: de España)?|Censo Agrario|Estadística Minera de España|Panorama Minero|Ministerio [\w ,]+?(?=[),;.]|$)|"
                    r"Secretaría de Estado de Turismo|Fiestas? de Interés Turístico(?: Internacional(?: and Nacional)?| Nacional)?|"
-                   r"Bienes? de Interés Cultural|Bandera Azul|Ley(?: Foral)? [\d/]+|Llei [\d/]+|Orden [A-Z]+/[\d/]+|"
+                   r"Bienes? de Interés Cultural|Bandera Azul|Red (?:General|Nacional) de Vías Pecuarias|Ley(?: Foral)? [\d/]+|Llei [\d/]+|Orden [A-Z]+/[\d/]+|"
                    r"Sistema Integrado de Información Universitaria|Atlas de Distribución de Renta de los Hogares|"
                    r"Indicadores Demográficos Básicos|Movimiento Natural de la Población|Censo anual de población|"
                    r"Proyecciones de Población|Estadística continua de población|Apellidos y nombres más frecuentes|"

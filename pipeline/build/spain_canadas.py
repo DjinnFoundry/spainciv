@@ -72,6 +72,43 @@ ITINERARY_NAMES: dict[int, Text | str] = {
     15: tr("Vías pecuarias de la cuenca mediterránea", "Drove roads of the Mediterranean basin"),
 }
 GREAT = range(1, 12)  # the cañadas reales; 12-15 are groups of roads
+TEXTS = {
+    "description": tr(
+        "Kilómetros de vía pecuaria en cada hexágono (unos 87 km²), medidos sobre el trazado de la Red General de Vías "
+        "Pecuarias del Ministerio (2024). Donde dos municipios dibujaron el mismo camino en su linde, cuenta una vez. "
+        "La cifra de España es la media de los hexágonos de las once comunidades que la capa cubre. Galicia, Asturias, "
+        "Cantabria, el País Vasco, Baleares, Canarias, Ceuta y Melilla salen sin dato porque la capa no trae sus vías "
+        "pecuarias, y eso no quiere decir que no las tengan.",
+        "Kilometres of drove road in each hex (about 87 km²), measured along the Ministry's Red General de Vías "
+        "Pecuarias (2024). Where two municipalities both drew the same road on their common boundary, it counts once. "
+        "Spain's figure is the mean of the hexes of the eleven communities the layer covers. Galicia, Asturias, "
+        "Cantabria, the Basque Country, the Balearic and Canary Islands, Ceuta and Melilla show no data because the "
+        "layer does not carry their drove roads, which does not mean they have none."),
+    "note": tr(
+        "Anchura máxima por la Ley 3/1995, art. 4: cañada, 75 m; cordel, 37,5 m; vereda, 20 m. La de una colada la "
+        "fija su clasificación.",
+        "Greatest width under Ley 3/1995, art. 4: cañada, 75 m; cordel, 37.5 m; vereda, 20 m. A colada's is set when "
+        "it is classified."),
+    "layer": tr(
+        "Los quince itinerarios de la Red Nacional de Vías Pecuarias (Real Decreto 925/2026, Anexo I) por los tramos "
+        "que la capa del Ministerio de 2024 marca con su itinerario. Cada enlace entre hexágonos lleva el itinerario "
+        "que más recorre por él y el nombre local del tramo más largo.",
+        "The fifteen itineraries of the Red Nacional de Vías Pecuarias (Royal Decree 925/2026, Annex I), along the "
+        "pieces the Ministry's 2024 layer tags with their itinerary. Each link between hexes carries the itinerary "
+        "that runs furthest along it and the local name of its longest piece."),
+    "gaps": tr(
+        "Algunas comunidades no marcaron el itinerario en todos los tramos, así que una cañada puede cortarse durante "
+        "decenas de kilómetros donde el camino sigue. En Castilla y León, los códigos 10 a 13 de la capa son ramales "
+        "de la Cañada Real de la Plata (Anexo I del decreto) y el mapa los dibuja como parte de ella.",
+        "Some communities did not tag the itinerary on every piece, so a cañada can break off for tens of kilometres "
+        "where the road goes on. In Castilla y León the layer's codes 10 to 13 are branches of the Cañada Real de la "
+        "Plata (the decree's Annex I), and the map draws them as part of it."),
+    "bands": tr(
+        "Las cañadas reales 1 a 11 van en banda ancha; los grupos del Pirineo y del Mediterráneo (12 a 15), en banda "
+        "estrecha.",
+        "Cañadas reales 1 to 11 are drawn as a wide band; the Pyrenean and Mediterranean groups (12 to 15) as a narrow "
+        "one."),
+}
 
 
 # ------------------------------------------------------------------ names
@@ -275,7 +312,8 @@ def lens_block(world: dict, grid: HexGrid, by_type, longest: dict[int, str], nam
         types.append(t)
         name_idx.append(names_idx[longest[c]] if c in longest else None)
     land = [v for v in values if v is not None]
-    return {"id": LENS, "higher_is": "neutral", "values": values, "national": round(sum(land) / len(land), 1),
+    return {"id": LENS, "source": SOURCE, "higher_is": "neutral", "description": TEXTS["description"],
+            "note": TEXTS["note"], "values": values, "national": round(sum(land) / len(land), 1),
             "domain": percentile_domain(values, False), "outside": sorted(outside), "by_type": types,
             "name_idx": name_idx}
 
@@ -296,7 +334,7 @@ def canadas(world: dict, proj, src: dict) -> tuple[dict, dict]:
     layer_km = itinerary_km(proj, roads)
     doc = {
         "version": VERSION, "source": SOURCE, "vintage": src["layer_date"], "attribution": src["attribution"],
-        "rd": RD, "lens": lens,
+        "rd": RD, "rules": {k: TEXTS[k] for k in ("layer", "gaps", "bands")}, "lens": lens,
         "names": [display_name(n) for n in names],
         "itineraries": [{"id": it, "name": ITINERARY_NAMES[it], "great": it in GREAT, "rd_km": RD_KM[it],
                          "layer_km": round(layer_km.get(it, 0.0), 1)} for it in sorted(RD_KM)],
