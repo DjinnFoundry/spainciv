@@ -2316,7 +2316,7 @@ over 90 kB gzipped.
 
 Built by `pipeline/build/spain_vecinos.py` (`COUNTRIES = ("es",)`) from `ine_censo2021_microdatos` (F167) and
 `cities.json`; read by the City View's Citizens section (`web/js/ext/cityView/vecinos.js`, A168) when the site lists it
-in `country().data`. A map without the file (the US) keeps `citizens.json`. About 144 kB, 15 kB gzipped, plus
+in `country().data`. A map without the file (the US) keeps `citizens.json`. About 169 kB, 17 kB gzipped, plus
 `vecinos.en.json` (the English vintage, rule text and sentences).
 
 ```jsonc
@@ -2331,9 +2331,10 @@ in `country().data`. A map without the file (the US) keeps `citizens.json`. Abou
       | {"sample": int,                   // people of INE's sample in the identified members
          "eligible": int,                 // of them, those who pass A169
          "munis": int, "members": int,    // identified members, all members (cities.json counties)
-         "people": [                      // 30, three sets of ten (E449)
-           {"row": "workforce" | "age",   // figures.js row: workers by occupation, everyone else by age band
+         "people": [                      // 30, three sets of ten (E449): each set a third of each sex and group
+           {"row": "workforce" | "age",   // figures.js row: workers whose occupation has a figure, else by age band
             "fig": "healer",              // a key of figures.js CATEGORY_COLOR[row] (an art convention)
+            "sex": "w" | "m",             // long or short hair on the figure (people.js `sex`)
             "p": [age, birth, study, work, home]}]}  // indices into phrases; study and work are -1 for a child
   }
 }

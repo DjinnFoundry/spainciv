@@ -10,8 +10,9 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   del área urbana, sacados de la muestra del 10 % de los hogares del Censo de 2021 que publica el INE: sexo, tramo de
   edad, dónde nació (provincia, comunidad o continente), estudios, actividad, la ocupación de quien trabaja y con quién
   vive, una frase para cada cosa. Sin nombres, municipio, edad exacta ni país; solo personas de municipios de más de
-  10.000 habitantes cuya combinación de rasgos se repite al menos tres veces en su municipio y sin datos imputados.
-  «Otros diez» pasa por tres grupos fijos y «De dónde salen» da las cifras exactas del área, la regla y la fuente. El
+  10.000 habitantes cuya combinación de rasgos se repite al menos tres veces en su municipio y sin datos mostrados
+  imputados. Los treinta de cada área siguen su mezcla de sexos, edades y actividad, y «Otros diez» pasa por tres grupos
+  fijos y «De dónde salen» da las cifras exactas del área, la regla y la fuente. El
   mapa de EE. UU. sigue igual (A168, A169, E449-E452, F167).
 - **«Tres ciudades».** Una tercera pestaña del juego: funda tres ciudades sobre el mapa real y hazlas crecer en diez
   turnos, los años del Padrón de 2016 a 2025. Cada turno cada ciudad gana un hexágono (el que elijas, con sus puntos

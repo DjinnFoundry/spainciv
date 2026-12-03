@@ -364,11 +364,12 @@ F141-F142).
 In Spain the City View's Citizens section shows ten real, anonymous residents of the urban area from INE's 10 %
 sample of households of the 2021 census (`pipeline/sources/es/ine_censo_microdatos.py`,
 `pipeline/build/spain_vecinos.py`, `web/js/ext/cityView/vecinos.js`; DECISIONS A168, A169, E449-E452, F167). Each card
-says sex and five-year age band, where the person was born (province, community or continent), education, activity
+says sex and five-year age band (10-15 and 16-19 around the age the census starts asking about school and work), where the person was born (province, community or continent), education, activity
 and, for workers, the occupation and whether they work for themselves or for others, and the household from the
 person's own record. No names, municipality, exact age or country. Only people of municipalities over 10,000 residents
-whose shown combination repeats at least three times in their municipality are kept, without imputed fields. Thirty
-per area, drawn with fixed seeds in three sets of ten («Otros diez»); the fold «De dónde salen» gives the area's exact
+whose shown combination repeats at least three times in their municipality are kept, without imputed shown fields or
+imputed household links. Thirty per area, drawn with fixed seeds and stratified by sex, activity and age so they come
+close to the area's mix, dealt into three sets of ten («Otros diez») with as few repeated cards as the thirty allow; the fold «De dónde salen» gives the area's exact
 figures, the rule, the source and the licence. It feeds no lens, game, advisor or Unciv. Rebuild with `process
 ine_censo2021_microdatos --country es` (about 30 s over the 1.3 GB zip) and `build spain_vecinos --country es`.
 
