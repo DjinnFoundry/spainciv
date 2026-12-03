@@ -33,6 +33,7 @@ from ..core.lang import tr
 from ..core.store import load_interim, load_interim_payload, write_web
 from ..countries import active
 from ..sources.es.siu_clases_suelo import FIGURES, area_km2
+from . import lens_files
 from .lenses import LAND_LENSES, land_km2
 from .spain_daily import share_text
 from .spain_land import largest_part
@@ -379,7 +380,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     them."""
     if active().id not in COUNTRIES:
         return []
-    by_id = {l["id"]: l for l in json.loads((Path(web_dir) / "lenses.json").read_text())["lenses"]}
+    by_id = lens_files.lenses_by_id(Path(web_dir))
     if missing := [i for i in LENS_IDS if i not in by_id]:
         return [("FAIL", f"land classification lenses missing: {missing}")]
     path = Path(web_dir) / f"{FILE}.json"

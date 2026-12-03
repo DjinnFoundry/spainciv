@@ -26,6 +26,7 @@ from ..core.hexgrid import HexGrid
 from ..core.lang import Text, tr
 from ..core.store import load_interim_payload
 from ..sources.es.personajes import GUANARTEME, KIND_IDS, KINDS, MENCEY
+from . import lens_files
 from .cities import nearest_land, ring_search
 from .spain_named import shore_cell
 from .world import FOREIGN
@@ -468,7 +469,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     """personajes.json against the lenses that name from it: every person on a land hex, and the lenses' counts and
     main categories those of the people file. Nothing to check on a map without those lenses."""
     web_dir = Path(web_dir)
-    lenses = json.loads((web_dir / "lenses.json").read_text())["lenses"]
+    lenses = lens_files.load(web_dir)["lenses"]
     named = {l["id"]: l for l in lenses if l.get("names_from") == FILE}
     if not named:
         return []

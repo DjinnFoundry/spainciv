@@ -21,6 +21,7 @@ from pipeline.build.texts_es import SOURCES as TEXTS_ES
 from pipeline.core.lang import pick
 from pipeline.core.paths import ROOT
 from pipeline.sources.es import pmp_eell as P
+from pipeline.core.store import read_web
 
 HEADER = [None, "Comunidad Autónoma", "Provincia", "Código de Entidad", "Tipo de Entidad", "Entidad",
           "Ratio de \nOperaciones \nPagadas", "Importe de \nPagos \nRealizados",
@@ -385,7 +386,7 @@ class Built(unittest.TestCase):
         if interim.exists():
             towns = json.loads(interim.read_text())["data"]["municipalities"].values()
             self.assertEqual(sum(1 for m in towns if m["model"] == "cesion"), 106)
-        lens = next(l for l in json.loads((ROOT / "sites/es/data/lenses.json").read_text())["lenses"]
+        lens = next(l for l in read_web(ROOT / "sites/es/data", "lenses.json")["lenses"]
                     if l["id"] == B.LENS)
         self.assertEqual(lens["reference"], {"value": 30, "label": "plazo legal"})
 

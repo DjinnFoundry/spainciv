@@ -14,6 +14,10 @@ from typing import Any
 
 from . import lang
 
+# Cloudflare Pages refuses a deploy with any file over 25 MiB: `package` stops before that happens and `check` reports
+# a lens file over it (A105, A180).
+FILE_LIMIT = 25 * 1024 * 1024
+LENSES = "lenses.json"  # its lenses may read their values from files of their own (with_lens_values)
 
 
 def interim_dir() -> Path:
@@ -104,12 +108,22 @@ def load_web(name: str, optional: bool = False, texts: bool = False) -> Any:
 
 
 def read_web(folder: Path, name: str, langs: tuple[str, ...] = (), optional: bool = False) -> Any:
-    """A web data file of `folder` with the overlays of langs[1:] joined back as lang.Text (none: as it is)."""
+    """A web data file of `folder` with the overlays of langs[1:] joined back as lang.Text (none: as it is). lenses.json
+    comes with every lens's values, those its lenses read from a file of their own (`values_from`) included."""
     path = Path(folder) / name
     if optional and not path.exists():
         return None
     data = json.loads(path.read_text(encoding="utf-8"))
-    if len(langs) < 2:
-        return data
-    overlays = {code: json.loads((path.parent / lang.overlay_name(name, code)).read_text(encoding="utf-8")) for code in langs[1:]}
-    return lang.join(data, overlays, langs[0])
+    if len(langs) >= 2:
+        overlays = {code: json.loads((path.parent / lang.overlay_name(name, code)).read_text(encoding="utf-8")) for code in langs[1:]}
+        data = lang.join(data, overlays, langs[0])
+    return with_lens_values(data, path.parent) if name == LENSES else data
+
+
+def with_lens_values(doc: Any, folder: Path) -> Any:
+    """Put back, in place, the values of every lens of a lenses.json doc that reads them from a file of its own
+    (`"values_from": "lenses/<id>"`, pipeline/build/lens_files.py). Raises FileNotFoundError when a file is missing."""
+    for lens in doc.get("lenses", []) if isinstance(doc, dict) else []:
+        if isinstance(lens, dict) and "values_from" in lens:
+            lens["values"] = json.loads((Path(folder) / f"{lens['values_from']}.json").read_text(encoding="utf-8"))["values"]
+    return doc

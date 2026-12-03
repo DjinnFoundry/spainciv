@@ -33,6 +33,7 @@ from ..core.lang import Num, Text, tr
 from ..core.store import load_interim_payload, write_web
 from ..countries import active
 from ..sources.es.provinces import PROVINCES, display_name
+from . import lens_files
 from .spain_daily import share_text
 from .spain_national import national as national_figure
 from .texts_es import vintage as vintage_text
@@ -291,7 +292,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     if not path.exists() or not spath.exists():
         return [("NOTE", f"surnames: no {FILE}.json or {SPAIN_FILE}.json (run fetch and process ine_apellidos)")]
     doc, spain = json.loads(path.read_text()), json.loads(spath.read_text())
-    by_id = {l["id"]: l for l in json.loads((web / "lenses.json").read_text())["lenses"]}
+    by_id = lens_files.lenses_by_id(web)
     world = json.loads((web / "world.json").read_text())
     missing = [i for i in LENS_IDS if i not in by_id]
     if missing:

@@ -8,6 +8,7 @@ import unittest
 
 from pipeline.build.spain_personajes import date_text
 from pipeline.core.paths import ROOT
+from pipeline.core.store import read_web
 from tests.js_app import NODE, app_script, run as run_app
 
 
@@ -38,7 +39,7 @@ class YearLayerTest(unittest.TestCase):
             const all = L.yearLayer(P, owner.length, () => true);
             out({ count: all.count, kind: all.kind });
         """)
-        lenses = {l["id"]: l for l in json.loads((ROOT / "sites/es/data/lenses.json").read_text())["lenses"]}
+        lenses = {l["id"]: l for l in read_web(ROOT / "sites/es/data", "lenses.json")["lenses"]}
         self.assertEqual(got["count"], [v or None for v in lenses["great_people"]["values"]])
         self.assertEqual(got["kind"], lenses["great_people_kind"]["values"])
 

@@ -19,7 +19,8 @@ import { resourceFilterSig, layerActive, layerError, marginRegions, regionPad, s
 import { installExtensions } from "./ext/index.js";
 import { initShare } from "./app/share.js";
 import { setCountry, applyCountryChrome, country } from "./app/country.js";
-import { loadData } from "./app/data.js";
+import { loadData, loadNumbers } from "./app/data.js";
+import { createLensSwitch, createLensValues, spreadByState } from "./app/lensValues.js";
 import { flyToCells } from "./app/flyToCells.js";
 import { initHelp } from "./app/help.js";
 import { t, translatePage } from "./i18n.js";
@@ -77,7 +78,9 @@ async function main() {
   for (const l of lensFile.lenses) if (l.labels_by === "state") l.labels = Array.from(world.owner, (o) => (o >= 0 ? [o] : null));
   // A lens with `values_by: "state"` has one value per province (pipeline/build/lenses.py compact_by_state): each hex
   // takes its province's, so everything downstream sees one value per hex as usual.
-  for (const l of lensFile.lenses) if (l.values_by === "state") { const v = l.values; l.values = Array.from(world.owner, (o) => (o >= 0 ? v[o] ?? null : null)); }
+  for (const l of lensFile.lenses) if (l.values_by === "state" && Array.isArray(l.values)) l.values = spreadByState(l.values, world.owner);
+  // A lens with `values_from` gets its values the first time something asks (app/lensValues.js, DECISIONS A178).
+  const lensValues = createLensValues({ fetchJSON: loadNumbers, owner: world.owner, byId: (id) => lensById.get(id) });
   // The data file that names the people of the people lenses (lenses.json names_from), if this map has one.
   const peopleFile = lensFile.lenses.find((l) => l.names_from)?.names_from ?? null;
   const cityById = new Map(cities.map((c) => [c.id, c]));
@@ -617,12 +620,31 @@ async function main() {
     requestAnimationFrame(() => { minimapQueued = false; minimap.rebuild(); });
   };
 
+  // The map keeps the lens it shows until the values of a new one are in (app/lensValues.js createLensSwitch,
+  // DECISIONS A178): state.lens always has its values, so nothing that reads it waits.
+  const lensSwitch = createLensSwitch({
+    values: lensValues,
+    shown: () => state.lens,
+    show: showLens,
+    loading(lens) {
+      dock.loading(lens);
+      url.schedule(); // the link names the lens on its way
+    },
+    failed: (lens) => toast(t("map.lensLoadError", { name: lens.name })),
+  });
+  const currentLens = lensSwitch.current;
+
+  /** Show a lens (null: the terrain); a promise of the lens shown once its values are in (createLensSwitch set). */
   function setLens(lens) {
+    loadNames(lens);
+    return lensSwitch.set(lens);
+  }
+
+  function showLens(lens) {
     const changed = lens !== state.lens;
     state.lens = lens;
     state.band = null;
     if (personMark && state.highlight === personMark && !lens?.names_from) state.highlight = null;
-    loadNames(lens);
     applyLens(w, lens, null);
     dock.render(lens, null);
     rebuildMinimap();
@@ -635,7 +657,7 @@ async function main() {
   // The names of a names_from or places_from lens arrive with its data file; every lens naming from the same file
   // shares them.
   function loadNames(lens) {
-    const file = namesFile(lens);
+    const file = lens && namesFile(lens);
     if (!file || lens.names) return;
     loadData(file).then((doc) => {
       if (!doc) return;
@@ -647,7 +669,7 @@ async function main() {
   // A person picked in the search: their people lens, a ring on their birthplace's hex and a toast.
   let personMark = null;
   function showPerson(p) {
-    if (state.lens?.names_from !== peopleFile) setLens(lensFile.lenses.find((l) => l.names_from === peopleFile));
+    if (currentLens()?.names_from !== peopleFile) setLens(lensFile.lenses.find((l) => l.names_from === peopleFile));
     personMark = { cells: [p.cell] };
     state.highlight = personMark;
     flyToVisible(w.grid.cx(p.cell), w.grid.cy(p.cell), Math.min(cam.maxScale, Math.max(cam.scale, 1.6)));
@@ -754,7 +776,7 @@ async function main() {
           state: stateHashRef && stateHashRef.idx === state.selectedState ? stateHashRef.raw : w.raw.states[state.selectedState]?.fips,
         } : {};
       return {
-        lens: state.lens?.id,
+        lens: currentLens()?.id, // a lens still loading is the one the link opens
         ...sel,
         // at = [x km, y km, log2(scale / home-fit scale)]; during a flight, where it will land.
         at: userMoved ? (cam.flight ? [cam.flight.x1, cam.flight.y1, Math.log2(cam.flight.s1 / fitScale())]
@@ -763,7 +785,7 @@ async function main() {
     },
     apply(p, { initial }) {
       const lens = p.lens ? lensById.get(p.lens) || null : null;
-      if (lens !== state.lens || state.band) setLens(lens);
+      if (lens !== currentLens() || state.band) setLens(lens);
       if (lens) dock.remember(lens.id);
       const city = p.city ? cities.find((c) => c.id === p.city) : null;
       const sIdx = p.state ? stateFromHash(p.state) : -1;
@@ -959,7 +981,7 @@ async function main() {
     onLens: (id) => {
       const lens = lensById.get(id);
       if (!lens) return;
-      if (lens !== state.lens) setLens(lens);
+      if (lens !== currentLens()) setLens(lens);
       dock.remember(lens.id);
     },
   });
@@ -1288,7 +1310,7 @@ async function main() {
     else if (k === "l") {
       const all = [null, ...lensFile.lenses];
       const step = e.shiftKey ? -1 : 1;
-      setLens(all[(all.indexOf(state.lens) + step + all.length) % all.length]);
+      setLens(all[(all.indexOf(currentLens()) + step + all.length) % all.length]);
     } else if (k === "r" && w.resources) resBtn?.click();
   });
   window.addEventListener("keyup", (e) => {
@@ -1381,13 +1403,18 @@ async function main() {
       return idx >= 0 ? selectState(idx, { fly }) : clearSelection();
     },
     clearSelection,
+    /** Show a lens (an id, a lens or null); a promise of the lens shown once its values are in (setLens above). */
     setLens(ref, { remember = true } = {}) {
       const lens = ref == null ? null : typeof ref === "string" ? lensById.get(ref) || null : ref;
-      if (lens !== state.lens) setLens(lens);
       // A mode's own lens (an advisor colouring the map) shows on the lens button but does not take a quick slot, and
       // neither does a lens an extension puts on for the visitor (`remember: false`, an expedition's).
       if (lens && remember && !modes.mode) dock.remember(lens.id);
+      loadNames(lens);
+      return lensSwitch.request(lens);
     },
+    /** The values of a lens (an id or a lens), or of a list of them fetched in parallel: a promise, see app/lensValues.js.
+     *  The lens object has them too once it resolves. */
+    lensValues,
     setBand,
     /** Add a lens built in the browser to the lens picker, after the lens `after` of lenses.json (else last). */
     addLens(lens, { after } = {}) {
@@ -1435,6 +1462,7 @@ async function main() {
   });
   Object.defineProperties(app, {
     mode: { get: () => modes.mode, enumerable: true }, // name of the active mode or null
+    lensLoading: { get: () => lensSwitch.loading, enumerable: true }, // a lens setLens is fetching the values of
     modeParams: { get: () => modes.modeParams, enumerable: true },
   });
   window.__app = app;

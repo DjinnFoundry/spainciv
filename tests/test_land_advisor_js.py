@@ -12,6 +12,7 @@ import subprocess
 import unittest
 
 from pipeline.core.paths import ROOT
+from tests.js_app import READ_LENSES
 
 NODE = shutil.which("node")
 
@@ -43,7 +44,7 @@ class CropSharesTest(unittest.TestCase):
 
     def test_spains_parts_add_up_to_the_census_cropland(self):
         got = run("""
-            const lens = JSON.parse(readFileSync('sites/es/data/lenses.json', 'utf8')).lenses.find((l) => l.id === 'crops');
+            const lens = """ + READ_LENSES + """().lenses.find((l) => l.id === 'crops');
             const { parts, cells } = cropShares(lens);
             out({ ha: parts.reduce((a, p) => a + p.value, 0), first: parts[0].label,
                   led: [...cells.values()].reduce((a, c) => a + c.length, 0),

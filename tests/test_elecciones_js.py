@@ -6,6 +6,7 @@ import json
 import unittest
 
 from pipeline.core.paths import ROOT
+from pipeline.core.store import read_web
 from test_lens_panel_js import NODE, PRELUDE, SPAIN, run
 from tests.js_app import app_script, run as run_app
 
@@ -203,7 +204,7 @@ class PanelTest(unittest.TestCase):
         self.assertIn("julio de 2023", got["heading"])
         got = self.open("#lens=participacion&eleccion=1977-06", then="""app.setMode(null);
             const p = app.lensById.get('participacion'); globalThis.extra = { note: p.note, national: p.national };""")
-        lens = {l["id"]: l for l in json.loads((DATA / "lenses.json").read_text())["lenses"]}["participacion"]
+        lens = {l["id"]: l for l in read_web(DATA, "lenses.json")["lenses"]}["participacion"]
         self.assertEqual(got["extra"], {"note": lens["note"], "national": lens["national"]})
 
     def test_steps_and_play(self):

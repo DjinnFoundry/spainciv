@@ -8,6 +8,8 @@ import subprocess
 import unittest
 from pathlib import Path
 
+from tests.js_app import READ_LENSES
+
 ROOT = Path(__file__).resolve().parents[1]
 MODEL_JS = ROOT / "web" / "js" / "ext" / "compare" / "model.js"
 NODE = shutil.which("node")
@@ -110,7 +112,7 @@ class CompareModelTest(unittest.TestCase):
         # below them on income and on density. Every one reads "the highest" or "above 99 %".
         got = self.run_js("""(async () => {
           const { readFileSync } = await import('node:fs');
-          const lenses = JSON.parse(readFileSync('sites/es/data/lenses.json', 'utf8')).lenses;
+          const lenses = """ + READ_LENSES + """().lenses;
           const owner = JSON.parse(readFileSync('sites/es/data/world.json', 'utf8')).owner;
           const res = {};
           for (const id of ['income', 'density']) {
@@ -163,7 +165,7 @@ class CompareModelTest(unittest.TestCase):
 APP = r"""
 import { readFileSync } from 'node:fs';
 const read = (n) => JSON.parse(readFileSync(`sites/es/data/${n}.json`, 'utf8'));
-const world = read('world'), lensFile = read('lenses'), people = read('habitantes').people;
+const world = read('world'), lensFile = """ + READ_LENSES + """(), people = read('habitantes').people;
 const { setCountry } = await import('./web/js/app/country.js');
 setCountry({ country: { ...world.country, langs: undefined, lang: 'es', locale: 'es-ES', compare: __COMPARE__ } }, null);
 

@@ -372,7 +372,10 @@ export async function mount(ctx) {
       const on = app.state.lens?.id === lens.id;
       b.setAttribute("aria-pressed", String(on));
       b.textContent = on ? t("adv.ex.showingLens", { name: lens.name }) : t("adv.ex.showAsLens", { label: f.label });
-      b.addEventListener("click", () => { app.setLens(app.state.lens?.id === lens.id ? null : lens.id); drawScatter(); });
+      b.addEventListener("click", () => {
+        Promise.resolve(app.setLens(app.state.lens?.id === lens.id ? null : lens.id)).then(drawScatter); // a lazy lens comes later
+        drawScatter();
+      });
       lensRow.appendChild(b);
     }
     if (!lensFields.length) lensRow.innerHTML = `<span class="adv-note">${t("adv.ex.noLens")}</span>`;

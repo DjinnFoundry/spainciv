@@ -124,6 +124,7 @@ export default {
   "map.searchKey": "Press / or Ctrl K to search",
   "map.minimap.hide": "Hide the minimap",
   "map.loadError": "Could not load the map data ({error}). Run \"uv run python -m pipeline all\" and serve web/ over HTTP.",
+  "map.lensLoadError": "Could not load the {name} lens. Try again in a moment.",
   "map.layers": "Map layers",
   "map.layers.title": "Map layers: roads, rail, military and more",
   "map.layers.count": "Map layers ({on} of {n} on)",

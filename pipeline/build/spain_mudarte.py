@@ -28,6 +28,7 @@ from ..core.lang import Num, Text, tr
 from ..core.store import load_interim, load_interim_payload, load_web, write_web
 from ..countries import active
 from ..sources.es import health_places as hp
+from . import lens_files
 from . import spain_beaches, spain_health
 from .spain_fiesta import PER, bar_counts
 from .texts_es import vintage
@@ -241,7 +242,7 @@ def excluded(cities: list[dict], aire: dict | None, clima: dict, bars: list) -> 
 
 
 def broadband_range(cities: list[dict]) -> dict:
-    lens = next(l for l in load_web("lenses.json")["lenses"] if l["id"] == "broadband")
+    lens = next(l for l in lens_files.load()["lenses"] if l["id"] == "broadband")
     vals = [lens["values"][c["cell"]] for c in cities if lens["values"][c["cell"]] is not None]
     pct_ = lambda x: tr("{v} %", "{v}%").format(v=Num(x * 100, 0))
     return {"lo": pct_(min(vals)), "hi": pct_(max(vals))}
@@ -263,7 +264,7 @@ def build() -> None:
     every = sorted({m for ms in members for m in ms})
 
     # climate and sun over the footprint, weighted by each hex's urbanised land
-    lenses = {l["id"]: l for l in load_web("lenses.json")["lenses"]}
+    lenses = {l["id"]: l for l in lens_files.load()["lenses"]}
     urban = lenses["developed"]["values"]
     over = lambda at, d: [rounded(footprint_mean(at, c["footprint"], urban), d) for c in cities]
     winter = over(lambda x: season_mean(clima, x, WINTER, "mid"), 1)
@@ -474,7 +475,7 @@ def check(web_dir) -> list[tuple[str, str]]:
         return [("NOTE", f"{FILE}: missing (the «¿Dónde te mudarías?» panel is off)")] if is_es else []
     doc = json.loads(path.read_text())
     cities = json.loads((web_dir / "cities.json").read_text())
-    lenses = json.loads((web_dir / "lenses.json").read_text())
+    lenses = lens_files.load(web_dir)
     lens_by = {l["id"]: l for l in lenses["lenses"]}
     n, bad = len(cities), []
     if doc.get("cities") != [c["id"] for c in cities]:
