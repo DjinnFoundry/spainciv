@@ -1,0 +1,346 @@
+"""Days not worked due to strikes by province of contribution (Ministerio de Trabajo y Economía Social, Estadística de
+Huelgas y Cierres Patronales, series «Afiliados en Huelgas»; DECISIONS F160).
+
+* **What it counts**: the strike leave ("huelga total", "huelga parcial") of the workers affiliated to the Seguridad
+  Social, from the Tesorería General's records, general strikes included. A worker counts in the province of the
+  contribution account (provincia de cotización), so a strike in several provinces counts in each one where it had
+  effect. Workers outside the Seguridad Social (MUFACE, MUGEJU, ISFAS, Clases Pasivas) are not counted.
+* **Editions**: the index page lists one workbook a month, `hue{YY}{mes}publicacion/hue_SS_{MM}_{YY}.xls`; each holds
+  the year so far and revises the months before. The map takes the December edition of every year from FIRST_YEAR
+  and, for the year under way, its latest edition (provisional and partial). A file the server does not have comes
+  back as HTTP 200 with an HTML error page, so every download must start with the OLE2 signature. The server's chain
+  ends in FNMT's AC Componentes Informáticos (tls.FNMT_COMPONENTES).
+* **Tables**: a December edition has the sheet titled «JORNADAS NO TRABAJADAS SEGÚN PROVINCIA Y COMUNIDAD AUTÓNOMA DE
+  COTIZACIÓN» (HUE-SS-4-II in 2019-2025): a column per month, a TOTAL row, the communities, their provinces, Ceuta and
+  Melilla. Since 2026 the editions carry a sheet with the year's accumulated days and the Ministry's own «jornadas no
+  trabajadas por cada 1000 afiliados» by community and province (HUE-SS-5); when an edition has it, it is read
+  instead, and the ratio is kept to check the map's formula against. Sheets are found by their title text and columns
+  by their header text, never by position.
+* **Rows**: names are matched through ALIAS (accents and case folded), which also maps the seven one-province
+  communities, written only as community rows («RIOJA (LA)»), to their province. Spellings change between editions
+  («Guipúzcoa», «Gipuzkoa») and indentation is not consistent, so it is never used. Each of the 52 provinces must
+  appear exactly once; TOTAL must be the sum of the top-level rows (multi-province communities, one-province
+  communities, Ceuta, Melilla) and each multi-province community the sum of its provinces. A province row without
+  figures (La Rioja in 2020) is recorded in `blank` and those identities are checked without it; the builder derives
+  its days (pipeline/build/spain_huelgas.py, DECISIONS E422).
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import date
+
+from ...core.source import Source, SourceInfo
+from ...core.xls import SIGNATURE, sheets
+from .aemet_normales import MONTHS
+from .sepe_paro import month_name
+from .tls import FNMT_COMPONENTES
+from .provinces import COMMUNITIES, PROVINCES, display_name, fold_name
+
+INDEX_URL = "https://www.mites.gob.es/es/estadisticas/condiciones_trabajo_relac_laborales/HUE/welcome.htm"
+INDEX_FILE = "index.html"
+BASE = "https://www.mites.gob.es/estadisticas/hue/"
+METHOD_URL = BASE + "Notas_metodologicas_(Afiliados_en_Huelgas).pdf"
+DIFFERENCES_URL = BASE + "Diferencias_metodologicas.pdf"
+NOTE_URL = BASE + "Nota_informativa_AFI_HUE.pdf"
+LICENSE = ("Aviso legal del Ministerio de Trabajo y Economía Social: reproduction of the portal's contents, in whole or "
+           "in part, is authorised provided their public origin is expressly cited")
+FIRST_YEAR = 2019
+SHORT_MONTHS = ("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
+LINK = re.compile(r"hue(\d\d)(%s)publicacion/hue_SS_(\d\d)_(\d\d)\.xls" % "|".join(SHORT_MONTHS), re.IGNORECASE)
+MONTHLY_TITLE = "jornadas no trabajadas segun provincia y comunidad autonoma de cotizacion"
+RATIO_TITLE = "jornadas no trabajadas por cada 1000 afiliados"
+RATIO_HEAD = "jornadas no trabajadas por cada 1000 afiliados"
+DAYS_HEAD = "jornadas no trabajadas"
+BLOCK = "comunidades autonomas y provincias"
+UPDATED = re.compile(r"actualizados a d[ií]a (\d{1,2}) de (\w+) de (\d{4})", re.IGNORECASE)
+YEAR_ROW = re.compile(r"(\d{4})\s*\(\*\)")
+ACCUMULATED = re.compile(r"acumulado\s+(\w+)\s*-\s*(\w+)", re.IGNORECASE)
+
+# The names the workbooks write (folded: no accents, lower case, single spaces), to INE codes. Provinces under their
+# INE names and in reading order, the spellings the editions use, and the one-province communities, which the
+# workbooks write only as a community row.
+ALIAS = {
+    **{fold_name(n): c for c, (_, n) in PROVINCES.items()},
+    **{fold_name(display_name(n)): c for c, (_, n) in PROVINCES.items()},
+    "alava": "01", "araba": "01", "alicante": "03", "castellon": "12", "valencia": "46", "guipuzcoa": "20",
+    "las palmas": "35", "s.c.tenerife": "38", "s.c. tenerife": "38", "santa cruz de tenerife": "38",
+    "asturias (principado de)": "33", "balears (illes)": "07", "baleares": "07", "cantabria": "39",
+    "madrid (comunidad de)": "28", "murcia (region de)": "30", "navarra (c. foral de)": "31",
+    "navarra (comunidad foral de)": "31", "rioja (la)": "26",
+}
+# The multi-province communities as the workbooks write them, to the INE community codes of provinces.COMMUNITIES.
+COMMUNITY_ALIAS = {
+    "andalucia": "01", "aragon": "02", "canarias": "05", "castilla y leon": "07", "castilla-la mancha": "08",
+    "castilla - la mancha": "08", "cataluna": "09", "comunitat valenciana": "10", "extremadura": "11", "galicia": "12",
+    "pais vasco": "16",
+}
+MULTI = {c: provs for c, (_, provs) in COMMUNITIES.items() if len(provs) > 1}
+if set(COMMUNITY_ALIAS.values()) != set(MULTI):
+    raise AssertionError("COMMUNITY_ALIAS must name every multi-province community")
+TOP = [p for c, (_, provs) in COMMUNITIES.items() if len(provs) == 1 for p in provs]  # top-level province rows
+
+
+def fold(text: str | None) -> str:
+    return re.sub(r"\s+", " ", fold_name(text or "")).strip()
+
+
+def number(text: str | None) -> float | None:
+    t = (text or "").strip()
+    if t in ("", "."):
+        return None
+    try:
+        return float(t)
+    except ValueError:
+        return None
+
+
+def editions(page: str, today: date) -> dict[int, str]:
+    """{year: workbook URL}: the December edition of every year from FIRST_YEAR to the last one that has it, and the
+    latest edition of the year after it when that year has no December edition yet. A year without its December
+    edition before the last one fails, as does a year in the index after `today`'s."""
+    found: dict[int, dict[int, str]] = {}
+    for m in LINK.finditer(page):
+        y, mon, mm, yy = int(m[1]), SHORT_MONTHS.index(m[2].lower()) + 1, int(m[3]), int(m[4])
+        if (y, mon) != (yy, mm):
+            raise ValueError(f"MITES huelgas: link {m[0]} names two different months")
+        found.setdefault(2000 + y, {})[mon] = BASE + m[0]
+    years = sorted(y for y in found if y >= FIRST_YEAR)
+    if not years or years[0] != FIRST_YEAR:
+        raise ValueError(f"MITES huelgas: no edition of {FIRST_YEAR} on the index page")
+    if years[-1] > today.year:
+        raise ValueError(f"MITES huelgas: an edition of {years[-1]} on {today.isoformat()}")
+    out = {}
+    for y in range(FIRST_YEAR, years[-1] + 1):
+        months = found.get(y, {})
+        if 12 in months:
+            out[y] = months[12]
+        elif y == years[-1] and months:
+            out[y] = months[max(months)]
+        else:
+            raise ValueError(f"MITES huelgas: no December edition of {y}")
+    return out
+
+
+def file_name(url: str) -> str:
+    return url.rsplit("/", 1)[1]
+
+
+def updated(rows: list[list[str | None]]) -> str:
+    """The «actualizados a día 7 de noviembre de 2026» of the sheet's notes, as an ISO date."""
+    for r in rows:
+        for c in r:
+            if m := UPDATED.search(c or ""):
+                return date(int(m[3]), MONTHS.index(m[2].lower()) + 1, int(m[1])).isoformat()
+    raise ValueError("MITES huelgas: no «actualizados a día …» note")
+
+
+def sheet_year(rows: list[list[str | None]]) -> int:
+    for r in rows[:12]:
+        for c in r:
+            if m := YEAR_ROW.fullmatch((c or "").strip()):
+                return int(m[1])
+    raise ValueError("MITES huelgas: no «YYYY (*)» row")
+
+
+def find_sheet(book: dict[str, list[list[str | None]]], title: str, *, also: str = "") -> list[list[str | None]] | None:
+    """The sheet whose title (a cell of its first rows) holds `title` (and `also`), folded; None when there is none,
+    and an error when there are two."""
+    hits = [rows for rows in book.values()
+            if any(title in fold(c) and also in fold(c) for r in rows[:6] for c in r if c)]
+    if len(hits) > 1:
+        raise ValueError(f"MITES huelgas: {len(hits)} sheets titled «{title}»")
+    return hits[0] if hits else None
+
+
+def resolve(name: str) -> tuple[str, str] | None:
+    """A row name → ("total", ""), ("province", INE code) or ("community", community code); None for any other."""
+    f = fold(name)
+    if f == "total":
+        return "total", ""
+    if f in ALIAS:
+        return "province", ALIAS[f]
+    if f in COMMUNITY_ALIAS:
+        return "community", COMMUNITY_ALIAS[f]
+    return None
+
+
+def _tally(rows: list[tuple[str, list[float | None]]], what: str) -> dict:
+    """The provinces, communities and TOTAL of (name, figures) rows, with the identities checked. A row with no
+    figures is blank; a known row twice, or a province missing, fails."""
+    provinces: dict[str, float | None] = {}
+    communities: dict[str, float] = {}
+    total = None
+    for name, figures in rows:
+        kind = resolve(name)
+        if kind is None:
+            if any(v is not None for v in figures):
+                raise ValueError(f"MITES huelgas {what}: unknown row «{name.strip()}»")
+            continue
+        value = None if all(v is None for v in figures) else sum(v or 0 for v in figures)
+        k, code = kind
+        if k == "total":
+            if total is not None:
+                raise ValueError(f"MITES huelgas {what}: two TOTAL rows")
+            total = value
+        elif k == "community":
+            if code in communities:
+                raise ValueError(f"MITES huelgas {what}: two rows for community {code}")
+            communities[code] = value
+        else:
+            if code in provinces:
+                raise ValueError(f"MITES huelgas {what}: two rows for province {code} («{name.strip()}»)")
+            provinces[code] = value
+    if missing := sorted(set(PROVINCES) - set(provinces)):
+        raise ValueError(f"MITES huelgas {what}: provinces missing {missing}")
+    if total is None or set(communities) != set(MULTI) or None in communities.values():
+        raise ValueError(f"MITES huelgas {what}: no TOTAL or a community row missing ({sorted(communities)})")
+    blank = sorted(c for c, v in provinces.items() if v is None)
+    for comm, provs in MULTI.items():
+        if any(p in blank for p in provs):
+            continue
+        if (s := sum(provinces[p] for p in provs)) != communities[comm]:
+            raise ValueError(f"MITES huelgas {what}: community {comm} is {communities[comm]:g}, its provinces add up to {s:g}")
+    top = sum(communities.values()) + sum(provinces[p] or 0 for p in TOP)
+    blank_comm = next((c for c, provs in MULTI.items() if blank and blank[0] in provs), None)
+    if (not blank or blank_comm) and top != total:
+        raise ValueError(f"MITES huelgas {what}: TOTAL is {total:g}, the top-level rows add up to {top:g}")
+    if len(blank) == 1:  # the residual the builder takes: TOTAL less the other provinces
+        b = blank[0]
+        residual = total - sum(v for v in provinces.values() if v is not None)
+        if residual < 0 or blank_comm and communities[blank_comm] - sum(
+                provinces[p] for p in MULTI[blank_comm] if p != b) != residual:
+            raise ValueError(f"MITES huelgas {what}: province {b} is blank and TOTAL less the others ({residual:g}) "
+                             "does not fit its community")
+    as_int = lambda v: None if v is None else int(round(v))  # noqa: E731
+    return {"total": as_int(total), "provinces": {c: as_int(v) for c, v in sorted(provinces.items()) if v is not None},
+            "blank": blank}
+
+
+def parse_months(rows: list[list[str | None]]) -> dict:
+    """A sheet of days not worked by province with a column per month → {year, to: "YYYY-MM", updated, total,
+    provinces: {code: days}, blank: [code]}. The month columns are found by their names, the data rows are those after
+    the month header."""
+    year = sheet_year(rows)
+    head = next((k for k, r in enumerate(rows) if any(fold(c) == MONTHS[0] for c in r)), None)
+    if head is None:
+        raise ValueError(f"MITES huelgas {year}: no month header")
+    cols = {k: MONTHS.index(fold(c)) + 1 for k, c in enumerate(rows[head]) if fold(c) in MONTHS}
+    if sorted(cols.values()) != list(range(1, len(cols) + 1)):
+        raise ValueError(f"MITES huelgas {year}: month columns {sorted(cols.values())}")
+    data = [(r[0] or "", [number(r[k]) if k < len(r) else None for k in cols]) for r in rows[head + 1:] if r and r[0]]
+    out = _tally(data, str(year))
+    return {"year": year, "to": f"{year}-{max(cols.values()):02d}", "updated": updated(rows), **out}
+
+
+def parse_accumulated(rows: list[list[str | None]]) -> dict:
+    """A sheet with the year's accumulated days and the Ministry's days per 1,000 affiliates by community and province
+    (HUE-SS-5) → parse_months' fields plus `ratio` {code | "ES": float}. The columns are those of the «Acumulado
+    Enero-…» block, by their header text; the rows, the TOTAL row and the «COMUNIDADES AUTÓNOMAS Y PROVINCIAS» block."""
+    year = sheet_year(rows)
+    head = next((k for k, r in enumerate(rows) for c in r if ACCUMULATED.search(c or "")), None)
+    if head is None:
+        raise ValueError(f"MITES huelgas {year}: no «Acumulado» column")
+    start, cell = next((k, c) for k, c in enumerate(rows[head]) if ACCUMULATED.search(c or ""))
+    m = ACCUMULATED.search(cell)
+    if fold(m[1]) != MONTHS[0] or fold(m[2]) not in MONTHS:
+        raise ValueError(f"MITES huelgas {year}: «{cell}» is not January to a month")
+    to = MONTHS.index(fold(m[2])) + 1
+    heads = rows[head + 1]
+    find = lambda text: next((k for k in range(start, len(heads))  # noqa: E731
+                              if re.sub(r"\s*\(\d\)$", "", fold(heads[k])) == text), None)
+    c_days, c_ratio = find(DAYS_HEAD), find(RATIO_HEAD)
+    if c_days is None or c_ratio is None:
+        raise ValueError(f"MITES huelgas {year}: no days or ratio column in the accumulated block")
+    block = next((k for k, r in enumerate(rows) if r and fold(r[0]) == BLOCK), None)
+    total_row = next((r for r in rows[:block] if r and fold(r[0]) == "total"), None) if block is not None else None
+    if block is None or total_row is None:
+        raise ValueError(f"MITES huelgas {year}: no «COMUNIDADES AUTÓNOMAS Y PROVINCIAS» block or TOTAL row")
+    body = []
+    for r in rows[block + 1:]:
+        if not r or not (r[0] or "").strip():
+            break
+        body.append(r)
+    get = lambda r, k: number(r[k]) if k < len(r) else None  # noqa: E731
+    out = _tally([("TOTAL", [get(total_row, c_days)])] + [(r[0], [get(r, c_days)]) for r in body], str(year))
+    ratio = {"ES": get(total_row, c_ratio)}
+    for r in body:
+        kind = resolve(r[0])
+        if kind and kind[0] == "province" and kind[1] not in out["blank"]:
+            ratio[kind[1]] = get(r, c_ratio)
+    if None in ratio.values() or len(ratio) != len(out["provinces"]) + 1:
+        raise ValueError(f"MITES huelgas {year}: a ratio is missing")
+    return {"year": year, "to": f"{year}-{to:02d}", "updated": updated(rows), **out, "ratio": ratio}
+
+
+def parse_book(book: dict[str, list[list[str | None]]]) -> dict:
+    """An edition: the accumulated sheet with the Ministry's ratio when it has one, else the monthly sheet."""
+    acc = find_sheet(book, RATIO_TITLE, also="provincia")
+    if acc is not None:
+        return parse_accumulated(acc)
+    monthly = find_sheet(book, MONTHLY_TITLE)
+    if monthly is None:
+        raise ValueError("MITES huelgas: no sheet of days not worked by province")
+    return parse_months(monthly)
+
+
+def is_workbook(path) -> bool:
+    with open(path, "rb") as f:
+        return f.read(len(SIGNATURE)) == SIGNATURE
+
+
+class MitesHuelgas(Source):
+    info = SourceInfo(
+        id="mites_huelgas",
+        title="Strike statistics (Afiliados en Huelgas): days not worked due to strikes by province of contribution",
+        publisher="Ministerio de Trabajo y Economía Social (Subdirección General de Estadística y Análisis Sociolaboral)",
+        homepage=INDEX_URL,
+        license=LICENSE,
+        description="Days not worked due to strikes by the workers affiliated to the Social Security, by province of "
+        "contribution, month by month, general strikes included, from the strike leave the Tesorería General de la "
+        "Seguridad Social records. A strike that covers several provinces counts in each one where it had effect. "
+        "Workers outside the Social Security (civil servants of MUFACE, MUGEJU, ISFAS and Clases Pasivas) are not "
+        "counted. Each year is taken from its December edition, since every edition revises the months before; the "
+        "year under way comes from its latest edition, provisional. Since 2026 the Ministry also publishes the days "
+        "not worked per 1,000 affiliates, which the map's own figures are checked against.",
+        used_for=["Strikes lens (days not worked per 1,000 employees, year by year)",
+                  "Economy advisor: the Strikes section"],
+    )
+
+    def fetch(self, force=False):
+        page = self.download(INDEX_URL, INDEX_FILE, force=force, cafile=FNMT_COMPONENTES).read_text(encoding="utf-8", errors="replace")
+        for year, url in editions(page, date.today()).items():
+            path = self.download(url, file_name(url), expect_binary=True, cafile=FNMT_COMPONENTES)
+            if not is_workbook(path):
+                self.discard(file_name(url))
+                raise ValueError(f"MITES huelgas {year}: {url} is not a workbook (an HTML error page?)")
+
+    def process(self):
+        page = (self.raw_dir / INDEX_FILE).read_text(encoding="utf-8", errors="replace")
+        found = editions(page, date.today())
+        out, files = {}, [INDEX_FILE]
+        for year, url in found.items():
+            name = file_name(url)
+            path = self.raw_dir / name
+            if not is_workbook(path):
+                raise ValueError(f"MITES huelgas {year}: {path} is not a workbook (fetch it again from {url})")
+            e = parse_book(sheets(path))
+            if e["year"] != year:
+                raise ValueError(f"MITES huelgas: {name} is a workbook of {e['year']}, not {year}")
+            del e["year"]
+            out[str(year)] = {"file": name, **e}
+            files.append(name)
+        return {"vintage": vintage(out), "_files": files, "editions": out}
+
+
+def vintage(eds: dict) -> str:
+    """«Estadística de Huelgas y Cierres Patronales, diciembre de 2019–diciembre de 2025, octubre de 2026 (actualizado
+    el 7 de noviembre de 2026)», in Spanish (texts_es.vintage gives the English)."""
+    full = [e["to"] for e in eds.values() if e["to"].endswith("-12")]
+    last = eds[max(eds)]
+    parts = [f"{month_name(full[0])}–{month_name(full[-1])}" if full else ""]
+    if not last["to"].endswith("-12"):
+        parts.append(month_name(last["to"]))
+    d = date.fromisoformat(last["updated"])
+    return (f"Estadística de Huelgas y Cierres Patronales, {', '.join(p for p in parts if p)} (actualizado el "
+            f"{d.day} de {MONTHS[d.month - 1]} de {d.year})")
