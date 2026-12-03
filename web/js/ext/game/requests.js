@@ -9,7 +9,7 @@
 // of AEMET's ROCIO grid (clima.json, never its province fallback). The thresholds are conventions of the game; the
 // values come from the sources. The pool of requests is built here from the data, so everyone with the same data gets
 // the same request on the same day (the hex game's day number, puzzle.js).
-import { t } from "../../i18n.js";
+import { lang, t } from "../../i18n.js";
 import { dollars, fixed, int, pct } from "../../format.js";
 import { exactLensValue, formatLensValue } from "../../ui/lenses.js";
 import { basisKey } from "../compare/model.js";
@@ -60,6 +60,9 @@ export const CONDITIONS = [
   { id: "denso", advisor: "people", measure: { lens: "density" }, op: ">", threshold: 1000 },
   { id: "bares", advisor: "commerce", measure: { lens: "bars" }, op: ">", threshold: 2 },
 ];
+
+/** The advisors who ask for requests: those with a condition in the catalogue, in its order (E401). */
+export const ADVISORS = [...new Set(CONDITIONS.map((c) => c.advisor))];
 
 /** The measure a condition reads: the lens id, the clima variable (with its month) or "elev". */
 export const family = (c) => c.measure.lens || (c.measure.clima ? c.measure.clima + (c.measure.month || "") : c.measure);
@@ -180,6 +183,8 @@ export function requestData({ w, lenses, clima = null }) {
   const list = (req) => req.conds.map((id) => byId.get(id));
   return {
     conds, byId, land, pool,
+    /** Each hex's province (world.json `owner`), the index of its entry in states.json. */
+    owner: raw.owner,
     /** The land hexes that meet every condition of the request, in cell order. */
     answers: (req) => answersOf(list(req)),
     /** How many provinces those hexes are in. */
@@ -202,10 +207,12 @@ export function standing({ req, tries, check }) {
   return { won, over: won || tries.length >= MAX_TRIES, marks };
 }
 
-/** The share text: the request's number, tries, a square per condition per try, the link; no place. */
-export function shareText({ day, marks, won, url }) {
+/** The share text: the request's number, tries (and a mark when the advisor gave a hint, E402), a square per condition
+ *  per try, the link; no place. */
+export function shareText({ day, marks, won, url, hint = false }) {
+  const head = t("game.req.share.head", { n: day, tries: won ? marks.length : "X", max: MAX_TRIES });
   return [
-    t("game.req.share.head", { n: day, tries: won ? marks.length : "X", max: MAX_TRIES }),
+    hint ? t("game.req.share.hint", { head }) : head,
     marks.map((m) => m.map((p) => (p ? "🟩" : "🟥")).join("")).join(" "),
     url,
   ].join("\n");
@@ -278,12 +285,43 @@ const hash = (s) => [...s].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 167
 export const asker = (g, req) => g.byId.get(shuffled(req.conds, hash(req.conds.join("+")))[0]).advisor;
 
 /** The request in one sentence, in the voice of its advisor and without a figure: «El Cartógrafo (Explorador) quiere un
- *  punto nuevo en su mapa: «Busca un hexágono en alto y con renta por encima de la media.»». */
-export function requestText(g, req) {
+ *  punto nuevo en su mapa: «Busca un hexágono en alto y con renta por encima de la media.»». With the player's favor
+ *  with that advisor (`level`, favor.js), the advisor opens with another sentence (E402). */
+export function requestText(g, req, level = 0) {
   const conds = req.conds.map((id) => g.byId.get(id));
   const adv = asker(g, req);
   const parts = conds.map(askText);
   const list = parts.length > 1 ? t("game.req.and", { a: parts.slice(0, -1).join(", "), b: parts.at(-1) }) : parts[0];
-  const lead = t(`game.req.lead.${adv}`, { role: t(`adv.${adv}.role`), area: t(`adv.${adv}.name`) });
+  const lead = t(`game.req.lead${level || ""}.${adv}`, { role: t(`adv.${adv}.role`), area: t(`adv.${adv}.name`) });
   return t("game.req.asks", { lead, conds: list });
+}
+
+/** The communities with the most hexes that meet the request (states.json `community`, from INE table 69962, in
+ *  world.json's order), every one of them on a tie, in states order: [{code, name, n}]. */
+export function hintCommunities(g, req, states) {
+  const by = new Map();
+  for (const s of states) if (s.community?.code && !by.has(s.community.code)) by.set(s.community.code, { ...s.community, n: 0 });
+  for (const cell of g.answers(req)) {
+    const c = states[g.owner[cell]]?.community;
+    if (c?.code) by.get(c.code).n++;
+  }
+  const top = Math.max(0, ...[...by.values()].map((c) => c.n));
+  return top ? [...by.values()].filter((c) => c.n === top).map(({ code, name, n }) => ({ code, name, n })) : [];
+}
+
+/** The advisor's hint, without a figure: «Pista del Cartógrafo: busca en Aragón; es la comunidad con más hexágonos que
+ *  lo cumplen.» Every community in a tie is named. */
+export function hintText(g, req, states) {
+  const top = hintCommunities(g, req, states);
+  if (!top.length) return "";
+  const where = new Intl.ListFormat(lang(), { type: "disjunction" }).format(top.map((c) => c.name));
+  return t(top.length > 1 ? "game.req.hintTie" : "game.req.hint", { role: t(`adv.${asker(g, req)}.role`), where });
+}
+
+/** How many requests of the pool each advisor asks for: {advisor: n}. Each request comes up once per cycle of
+ *  pool.length days, so this is also how often each one asks. */
+export function askerShare(g) {
+  const out = Object.fromEntries(ADVISORS.map((a) => [a, 0]));
+  for (const req of g.pool) out[asker(g, req)]++;
+  return out;
 }

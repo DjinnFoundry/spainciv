@@ -448,7 +448,8 @@ export function install(app) {
     requestLoad
       .then(({ m, g }) => {
         if (!game) return; // the game was closed meanwhile: the next opening builds it
-        request ||= m.requestTab(app, g, { isLand, placeOf, saved: () => (saved = { ...saved, ...loadSaved() }), store, shareUrl }, game.day);
+        request ||= m.requestTab(app, g, { isLand, placeOf, saved: () => (saved = { ...saved, ...loadSaved() }), store, shareUrl,
+          states: albumOn ? states : null }, game.day);
         if (tab === "request" && dock) render();
         app.requestDraw();
       })

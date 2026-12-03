@@ -2,26 +2,38 @@
 // lenses, the tries with each condition's value, and at the end every hex that met it, the stats and the share text.
 // While the tab is open the map's tooltip also gives the values a try would read (requests.js tipValues), and on a
 // touch screen the first tap on a hex shows that tooltip and a second tap on the same hex tries it.
-// The model is requests.js; ext/game/index.js imports this module the first time the tab opens.
+// Each request met adds favor with the advisor who asked (favor.js, DECISIONS E401-E402): with it the advisor opens with
+// another sentence and, at the second step, gives a hint; a closed fold at the end of the tab says where each advisor
+// stands. The model is requests.js; ext/game/index.js imports this module the first time the tab opens.
 import { country } from "../../app/country.js";
 import { copyText } from "../../app/share.js";
 import { esc, int } from "../../format.js";
 import { t } from "../../i18n.js";
 import { lensSourceLine } from "../../ui/lenses.js";
 import { addCellTipLines, showCellTooltip } from "../../ui/tooltip.js";
+import * as F from "./favor.js";
 import { dayNumber } from "./puzzle.js";
 import * as R from "./requests.js";
+import { canStore } from "./store.js";
 
 /**
  * The tab's controller for day `day`, from the requests' data (loadRequests; null: no request). opts: {isLand(cell),
  * placeOf(cell), saved() (what is stored now), store(change) (index.js: writes over what is stored now),
- * shareUrl(hashValue)}. Returns {day, render(el), click(cell, ev) → handled?, over(), tries(), pending(), allPass(k),
+ * shareUrl(hashValue), states (states.json when index.js has checked it against world.json, else null: no hint)}. Returns {day, render(el), click(cell, ev) → handled?, over(), tries(), pending(), allPass(k),
  * enter(), leave()}.
  */
-export function requestTab(app, g, { isLand, placeOf, saved, store, shareUrl }, day = dayNumber()) {
+export function requestTab(app, g, { isLand, placeOf, saved, store, shareUrl, states = null }, day = dayNumber()) {
   const req = g && R.dailyRequest(g.pool, day);
   const kept = req && R.savedRequest(saved(), day, req.id);
   const tries = (kept?.tries || []).filter(isLand).slice(0, R.MAX_TRIES);
+  // The favor: today's level counts the days before today, so a win today changes neither the lead nor the hint.
+  const storageOk = canStore();
+  const adv = req && R.asker(g, req);
+  const favor = () => F.normalize(saved().favor, R.ADVISORS);
+  const withWin = (x) => ({ favor: F.addWin(F.normalize(x.favor, R.ADVISORS), adv, day) });
+  const level = req && storageOk ? F.levelOf(favor(), adv, day) : 0;
+  const hint = level >= 2 && states ? R.hintText(g, req, states) : "";
+  let asks = null; // R.askerShare(g), worked out the first time the fold is drawn
   const source = lensSourceLine(app.data.lenses, app.data.sources);
   let el = null, mark = null, offTip = null;
   let pending = -1; // a hex tapped once on a touch screen: its tooltip is up, a second tap tries it
@@ -53,7 +65,7 @@ export function requestTab(app, g, { isLand, placeOf, saved, store, shareUrl }, 
     store(() => ({ request: { day, id: req.id, tries: [...tries] } }));
     const s = now();
     if (s.over) {
-      store((x) => ({ requestStats: R.recordResult(x.requestStats, day, s.won) }));
+      store((x) => ({ requestStats: R.recordResult(x.requestStats, day, s.won), ...(s.won ? withWin(x) : {}) }));
       highlight();
     }
     render();
@@ -75,12 +87,45 @@ export function requestTab(app, g, { isLand, placeOf, saved, store, shareUrl }, 
   const checkLine = ({ cond: c, value, pass }) => `<li class="gm-req-${pass ? "ok" : "no"}"><span class="gm-req-mark" aria-hidden="true">${pass ? "✓" : "✗"}</span>
       <span class="sr-only">${esc(t(pass ? "game.req.pass" : "game.req.fail"))}: </span>${esc(R.valueText(c, value))}</li>`;
 
-  const text = (s) => R.shareText({ day, marks: s.marks, won: s.won, url: shareUrl("encargo") });
+  const text = (s) => R.shareText({ day, marks: s.marks, won: s.won, url: shareUrl("encargo"), hint: !!hint });
+  const role = (a) => t(`adv.${a}.role`);
+  const nextText = (n) => {
+    const next = F.nextStep(n);
+    return next ? t("game.favor.next", { n: next.need, gift: t(`game.favor.gift.${next.level}`) }) : t("game.favor.done");
+  };
+
+  // After a win: the favor it gave, and what the next step brings.
+  function favorLine() {
+    if (!storageOk) return "";
+    const f = favor(), n = F.count(f, adv, day + 1), after = F.levelOf(f, adv, day + 1);
+    const said = after > level ? t("game.favor.up", { role: role(adv), level: t(`game.favor.level.${after}`) })
+      : t("game.favor.won", { n, role: role(adv) });
+    const next = F.nextStep(n);
+    return `<p class="gm-favor-line">${esc(said)}${next || after === level ? ` ${esc(nextText(n))}` : ""}</p>`;
+  }
+
+  // The closing fold: where the player stands with each advisor who asks, and how often each one asks.
+  function favorFold(open) {
+    asks ||= R.askerShare(g);
+    const f = favor();
+    const rows = R.ADVISORS.map((a) => {
+      const n = storageOk ? F.count(f, a, day + 1) : 0;
+      return `<li><b>${esc(role(a))} (${esc(t(`adv.${a}.name`))})</b> · ${esc(t("game.favor.row", { n }))} · ${esc(t(`game.favor.level.${F.levelOf(f, a, day + 1)}`))}
+        <span class="muted">${esc(nextText(n))} ${esc(t("game.favor.asks", { n: int(asks[a]), total: int(g.pool.length) }))}</span></li>`;
+    }).join("");
+    return `<details class="gm-favor"${open ? " open" : ""}><summary>${esc(t("game.favor.title"))}</summary>
+      ${storageOk ? "" : `<p class="muted">${esc(t("game.favor.noStorage"))}</p>`}
+      <ul class="gm-favor-rows">${rows}</ul>
+      <p class="muted">${esc(t("game.favor.rules"))}</p>
+      <p class="muted">${esc(t("game.favor.never"))}</p>
+      <p class="muted">${esc(t("game.favor.uneven"))}</p></details>`;
+  }
 
   function end(s) {
     const st = { ...R.NO_STATS, ...saved().requestStats };
     return `<section class="gm-end">
       <p class="gm-verdict">${esc(s.won ? t("game.req.won", { n: tries.length }) : t("game.req.lost", { max: R.MAX_TRIES }))}</p>
+      ${s.won ? favorLine() : ""}
       <p>${esc(t("game.req.answers", { n: int(req.n), p: int(g.provinces(req)) }))}</p>
       <p class="muted">${esc(t("game.req.stats", { played: st.played, won: st.won, streak: R.currentStreak(st, day), best: st.best }))}</p>
       <pre class="gm-share">${esc(text(s))}</pre>
@@ -96,23 +141,28 @@ export function requestTab(app, g, { isLand, placeOf, saved, store, shareUrl }, 
       el.innerHTML = `<p class="gm-loading muted">${esc(t("game.req.unavailable"))}</p>`;
       return;
     }
-    const s = now(), conds = req.conds.map((id) => g.byId.get(id));
+    const s = now(), conds = req.conds.map((id) => g.byId.get(id)), open = el.querySelector?.(".gm-favor")?.open === true;
     const triesHtml = tries.map((cell, k) => `<li class="gm-req-try"><p>${esc(t("game.req.try", { n: k + 1, place: placeOf(cell) }))}</p>
       <ul>${g.check(req, cell).map(checkLine).join("")}</ul></li>`).join("");
     el.innerHTML = `
       <h3 class="gm-sub">${esc(t("game.req.title", { n: day }))}</h3>
-      <p class="gm-req-ask">${esc(R.requestText(g, req))}</p>
+      <p class="gm-req-ask">${esc(R.requestText(g, req, level))}</p>
+      ${hint ? `<p class="gm-req-clue">${esc(hint)}</p>` : ""}
       <ul class="gm-req-conds" aria-label="${esc(t("game.req.conditions"))}">${conds.map(condLine).join("")}</ul>
       ${tries.length ? "" : `<p class="gm-rules muted">${esc(t("game.req.rules", { max: R.MAX_TRIES }))}</p>`}
       ${s.over ? end(s) : `<p class="gm-prompt">${esc(t("game.req.prompt"))}</p>`}
       ${triesHtml ? `<h3 class="gm-sub">${esc(t("game.req.tries"))} <span class="muted">${tries.length}/${R.MAX_TRIES}</span></h3>
-        <ol class="gm-req-tries">${triesHtml}</ol>` : ""}`;
+        <ol class="gm-req-tries">${triesHtml}</ol>` : ""}
+      ${favorFold(open)}`;
     el.querySelectorAll("[data-lens]").forEach((b) => (b.onclick = () => app.setLens(b.dataset.lens)));
     const copy = el.querySelector(".gm-copy");
     if (copy) copy.onclick = async () => app.ui.toast(t((await copyText(text(s))) ? "game.copied" : "game.copyFailed"));
     const native = el.querySelector(".gm-native");
     if (native) native.onclick = () => navigator.share({ text: text(s) }).catch(() => {});
   }
+
+  // A request won before this tab existed (in another tab, or before the favor did) gets its favor now.
+  if (req && storageOk && now().won && !favor()[adv]?.includes(day)) store(withWin);
 
   return {
     day, render, click,

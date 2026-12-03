@@ -158,8 +158,10 @@ class BuiltTextsTest(unittest.TestCase):
     @unittest.skipUnless(G.NODE, "node is not installed")
     def test_requests_say_no_figure(self):
         for lang in LANGS:
-            texts = G.run(REQ + "out(rg.pool.map((req) => R.requestText(rg, req)));", lang)
-            self.assertGreater(len(texts), 100)
+            # Every lead the favor gives (DECISIONS E402) and the hint, also without figures.
+            texts = G.run(REQ + """const states = load('states');
+                out(rg.pool.flatMap((req) => [0, 1, 2].map((l) => R.requestText(rg, req, l)).concat(R.hintText(rg, req, states))));""", lang)
+            self.assertGreater(len(texts), 400)
             for text in texts:
                 self.assertNotRegex(text, r"\d", text)
                 self.assertEqual(copy.web_problems(text, lang), [], text)

@@ -251,6 +251,15 @@ kbd {
 .gm-req-mark { flex: none; width: 1em; font-weight: bold; }
 .gm-req-ok .gm-req-mark { color: #6fc27a; }
 .gm-req-no .gm-req-mark { color: #e0705f; }
+/* the advisors' favor in the request tab (ext/game/requestsPanel.js, favor.js) */
+.gm-req-clue { margin: 0 0 8px; padding: 5px 9px; border-left: 2px solid var(--gold); font-style: italic; overflow-wrap: anywhere; }
+.gm-favor { margin: 12px 0 4px; }
+.gm-favor > summary { cursor: pointer; font-family: var(--serif); font-size: 14px; color: var(--gold-bright); }
+.gm-favor p { margin: 6px 0 0; font-size: 12px; }
+.gm-favor-rows { list-style: none; margin: 6px 0 0; padding: 0; }
+.gm-favor-rows li { padding: 4px 0; border-bottom: 1px solid rgba(201,164,92,.18); font-size: 13px; overflow-wrap: anywhere; }
+.gm-favor-rows b { font-weight: normal; color: var(--gold-bright); }
+.gm-favor-rows .muted { display: block; font-size: 12px; }
 /* the province album (ext/game/albumPanel.js) */
 .al-title { margin: 0; font-family: var(--serif); font-size: 16px; font-weight: normal; color: var(--gold-bright); }
 .al-counts { margin: 2px 0 8px; color: var(--ink-dim); }
