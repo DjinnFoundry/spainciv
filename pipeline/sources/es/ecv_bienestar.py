@@ -38,13 +38,12 @@ from ...core.source import Source, SourceInfo
 from ...core.xlsx import sheets
 from .ine import CSV, LICENSE, number, read_rows, split_geo
 from .provinces import COMMUNITIES
-from .survey import estimate
+from .survey import Z, estimate
 from .tls import GLOBALSIGN_R46
 
 YEAR = 2025
 SERIES_FROM = 2021  # the yearly series the tooltip prints (the survey asked it in 2013 and 2018, then every year)
 CUT = 7  # "alta o muy alta": 7 to 10 out of 10 (the tables' note)
-Z = 1.96  # a 95 % margin is Z standard errors
 TOLERANCE = 0.001  # 0.1 points: INE publishes one decimal (71.65 shows as 71.6)
 MICRODATA = "https://www.ine.es/ftp/microdatos/ecv/ecv_b2013/datos_{year}.zip"
 # measure → (INE table, ECV variable)

@@ -1065,6 +1065,21 @@ SOURCES = {
         "used_for": ["Lente de satisfacción con la vida", "Lente de confianza en los demás",
                      "Unciv: el rasgo de bienestar"],
     },
+    "ine_eet": {
+        "title": "Qué hace la gente a cada hora del día, por comunidad autónoma (Encuesta de Empleo del Tiempo "
+        "2009-2010, microdatos y tablas 3.1, 7.1a y 08005)",
+        "license": _INE_LICENCE,
+        "description": "Los diarios de 19.295 personas de 10 años o más (2009-2010), cada una un día en 144 franjas de "
+        "diez minutos con la hora del reloj de su casa, de los microdatos públicos del INE (DHOGAR y DIARIO2). De ellos, "
+        "para cada comunidad autónoma (Ceuta y Melilla juntas, como las agrupa el INE), la proporción de gente que "
+        "duerme, come, trabaja o ve la tele en cada franja, en un día medio, de lunes a jueves y de viernes a domingo, "
+        "con el estimador del propio INE; todas las celdas de los ritmos nacionales (tabla 3.1) y de la participación "
+        "por comunidad (tabla 7.1a) deben salir con el decimal publicado. Errores típicos con los hogares como "
+        "conglomerados, multiplicados por la raíz de un efecto de diseño sacado de los errores del propio INE (tabla "
+        "08005). También la hora media de la comida del mediodía por comunidad y estación.",
+        "used_for": ["Lente y panel «Un día en España»", "Vista «La comida y el sol»",
+                     "Consejeros: la comida y el reloj"],
+    },
     "ine_esperanza_vida": {
         "title": "Esperanza de vida al nacer y a los 65 años por provincia, municipio y comunidad autónoma "
         "(Indicadores Demográficos Básicos, tablas 1485, 30687, 1486, 30688, 1415 y 1449)",

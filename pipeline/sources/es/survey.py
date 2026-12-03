@@ -22,6 +22,8 @@ import math
 from collections import defaultdict
 from typing import Iterable, NamedTuple
 
+Z = 1.96  # a 95 % margin is Z standard errors
+
 
 class Moments(NamedTuple):
     """The sums over the clusters of a domain that its ratio and variance need: the clusters (m), the people (n),
