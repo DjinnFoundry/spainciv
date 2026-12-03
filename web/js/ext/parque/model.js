@@ -9,6 +9,7 @@
 //   the card: one rounded figure per sentence (approx.js, A128/A129); the exact figures go in the fold.
 import { t, lang as uiLang } from "../../i18n.js";
 import { approx, approxPct, num, word, about } from "../../approx.js";
+import { fixed, int, withPct } from "../../format.js";
 
 export const TECHS = ["eolica", "solar"];
 export const RESOURCE = { eolica: "wind_speed", solar: "solar_ghi" };
@@ -16,6 +17,7 @@ export const MW_LENS = "renewables_mw";
 export const LENS_IDS = [RESOURCE.eolica, RESOURCE.solar, MW_LENS];
 const DECIMALS = { eolica: 1, solar: 0 }; // the resource as the lenses show it
 const MAXIMA = 0; // the class MITECO calls «no recomendado»
+const MOSTLY = 50; // a % Máxima above this is «most of this land»
 const N = 5;
 
 const lang = () => String(uiLang()).slice(0, 2);
@@ -56,10 +58,11 @@ export function players(pct, resource, tech) {
 
 const beats = (q, p) => q.r >= p.r && q.s <= p.s && (q.r > p.r || q.s < p.s);
 
-/** The players that beat p, most resource first, then least % Máxima, then cell. */
-export function beaters(all, p) {
-  return all.filter((q) => beats(q, p)).sort((a, b) => b.r - a.r || a.s - b.s || a.cell - b.cell);
-}
+/** The order the panel lists players in: most resource first, then least % Máxima, then cell. */
+export const byResource = (a, b) => b.r - a.r || a.s - b.s || a.cell - b.cell;
+
+/** The players that beat p, byResource. */
+export const beaters = (all, p) => all.filter((q) => beats(q, p)).sort(byResource);
 
 /** The cells nobody beats, ascending. Sorted by resource, a hex is on the frontier when its % is the lowest among the
  *  hexes of its own resource and lower than every % of the hexes with more resource. */
@@ -125,12 +128,18 @@ export function dominantLine(counts) {
   return t("parque.dominant", { cls: t(`parque.cls.${k}`) });
 }
 
-/** The game's verdict: on the frontier, one hex beats it, or about how many. */
-export function verdictLine(tech, beatenBy) {
-  if (!beatenBy) return t(`parque.verdict.frontier.${tech}`);
-  if (beatenBy === 1) return t(`parque.verdict.one.${tech}`);
-  return cap(t(`parque.verdict.many.${tech}`, { n: approx(beatenBy, lang()) }));
+/** The game's verdict: on the frontier, one hex is a better site, or about how many. A hex on the frontier with most
+ *  of its land in Máxima (`share`, its whole %) is there only for its resource, and the sentence says so: `top` when no
+ *  hex has more of the resource, otherwise every hex with more has more discouraged land. */
+export function verdictLine(tech, beatenBy, { share = 0, top = false } = {}) {
+  if (!beatenBy) return share > MOSTLY ? t(`parque.verdict.${top ? "onlyTop" : "onlyMore"}.${tech}`) : t("parque.verdict.frontier");
+  if (beatenBy === 1) return t("parque.verdict.one");
+  return cap(t("parque.verdict.many", { n: approx(beatenBy, lang()) }));
 }
+
+/** A player's figures as the panel lists them, as the lenses show them: «1938 kWh/m² · 5 %», «9,2 m/s · 51 %». */
+export const figures = (tech, { r, s }) =>
+  t(`parque.figs.${tech}`, { v: tech === "eolica" ? fixed(r, DECIMALS.eolica) : int(r), pct: withPct(int(s)) });
 
 /** What is already built in the hex, from the renewables_mw lens; `partial`, a province where the list is short. */
 export function builtLines(mw, partial) {
@@ -163,8 +172,15 @@ export function cleanBest(raw, ok = () => true) {
   return out;
 }
 
-/** Whether `cell` is a better site than `stored` (fewer hexes beat it; on a tie, the stored one stays). */
-export const better = (beatenBy, cell, stored) => stored == null || (cell !== stored && beatenBy(cell) < beatenBy(stored));
+/** Whether `cell` is a better site than `stored`: fewer hexes beat it or, as many, less of its land is in Máxima
+ *  (`share`), so among the unbeaten the stored site moves to the low-sensitivity end of the frontier; on a full tie
+ *  the stored one stays. */
+export function better(beatenBy, cell, stored, share = () => 0) {
+  if (stored == null) return true;
+  if (cell === stored) return false;
+  const a = beatenBy(cell), b = beatenBy(stored);
+  return a < b || (a === b && share(cell) < share(stored));
+}
 
 /** The fold's sample: {n points, km² they stand for} at `stepKm` between points. */
 export const sample = (counts, stepKm) => {

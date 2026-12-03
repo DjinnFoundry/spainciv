@@ -80,7 +80,10 @@ SENTENCES = """
   const res = { eolica: [3.2, 5.5, 7.44, 9.8, 0.6], solar: [1210, 1500, 1834, 2005, 1700] };
   const ranks = [{ below: 0, above: 5842, total: 5843 }, { below: 0, above: 9, total: 10 }, { below: 8, above: 1, total: 10 }, { below: 9, above: 0, total: 10 },
                  { below: 5832, above: 10, total: 5843 }, { below: 400, above: 5400, total: 5843 }];
-  const counts = [[0, 0, 0, 3, 5], [10, 0, 0, 0, 0], [3, 1, 1, 0, 3], [1, 0, 0, 0, 345], [300, 2, 0, 0, 1]];
+  // the last two are real hexes whose commonest class is under half: Albacete for the sun (Alta 43 %) and La Hoz de
+  // la Vieja for the wind (Máxima 46.6 %)
+  const counts = [[0, 0, 0, 3, 5], [10, 0, 0, 0, 0], [3, 1, 1, 0, 3], [1, 0, 0, 0, 345], [300, 2, 0, 0, 1],
+                  [103, 0, 149, 11, 85], [466, 0, 0, 428, 106]];
   const out_ = {};
   for (const l of ['es', 'en']) {
     lang(l);
@@ -90,6 +93,7 @@ SENTENCES = """
       for (const k of ranks) out_[l].push(M.rankLine(tech, k));
       for (const c of counts) out_[l].push(M.sensitivityLine(tech, c), M.dominantLine(c));
       for (const n of [0, 1, 2, 43, 118, 2500]) out_[l].push(M.verdictLine(tech, n));
+      for (const k of [{ share: 99, top: true }, { share: 51 }, { share: 50, top: true }]) out_[l].push(M.verdictLine(tech, 0, k));
     }
     for (const mw of [null, 0.4, 12.3, 118, 1450]) out_[l].push(...M.builtLines(mw, mw === 12.3));
   }
@@ -124,9 +128,15 @@ class CardTest(unittest.TestCase):
                   "El Ministerio desaconseja el 0,3 % de este suelo para un parque eólico.",
                   "Lo que más hay aquí es sensibilidad baja.", "Lo que más hay aquí es sensibilidad máxima.",
                   "Casi todos los hexágonos de España tienen más viento.",
-                  "Ningún hexágono te gana en viento y en suelo a la vez: estás en la frontera.",
-                  "Un hexágono te gana en sol y en suelo a la vez.", "Casi 120 hexágonos te ganan en viento y en suelo a la vez.",
-                  "43 hexágonos te ganan en sol y en suelo a la vez.",
+                  "Lo que más hay aquí es sensibilidad alta.",
+                  "Ningún hexágono es mejor sitio según la regla del juego: estás en la frontera.",
+                  "Un hexágono es mejor sitio según la regla del juego.",
+                  "Casi 120 hexágonos son mejores sitios según la regla del juego.",
+                  "43 hexágonos son mejores sitios según la regla del juego.",
+                  "Estás en la frontera solo porque ningún hexágono tiene más sol; el Ministerio desaconseja la mayor "
+                  "parte de este suelo.",
+                  "Estás en la frontera porque todos los hexágonos con más viento tienen más suelo desaconsejado; el "
+                  "Ministerio desaconseja la mayor parte de este.",
                   "La lista de centrales no tiene ninguna renovable aquí.", "Ya hay 0,4 MW renovables en este hexágono.",
                   "Ya hay casi 1500 MW renovables en este hexágono.", "En Canarias esa lista está muy incompleta."]:
             self.assertIn(s, es)
@@ -136,11 +146,23 @@ class CardTest(unittest.TestCase):
         for s in ["The wind here blows at over 7 m/s.", "The sun here brings over 1,800 kWh per square metre a year.",
                   "It blows harder than in 80% of Spain's hexes.", "90% of Spain's hexes have more sun.",
                   "The Ministry discourages almost 38% of this land for a solar plant.",
-                  "Most of the land here is of low sensitivity.", "Most of the land here is of the highest sensitivity.",
-                  "No hex beats you on wind and land at once: you are on the frontier.",
-                  "Almost 120 hexes beat you on wind and land at once.",
+                  "The commonest sensitivity class here is low.", "The commonest sensitivity class here is the highest.",
+                  "The commonest sensitivity class here is high.",
+                  "No hex is a better site by the rule of the game: you are on the frontier.",
+                  "Almost 120 hexes are better sites by the rule of the game.",
+                  "You are on the frontier only because no hex has more sun; the Ministry discourages most of this land.",
+                  "You are on the frontier because every hex with more wind has more discouraged land; the Ministry "
+                  "discourages most of this land.",
                   "There are already 0.4 MW of renewables in this hex."]:
             self.assertIn(s, en)
+
+    def test_the_commonest_class_is_never_called_a_majority(self):
+        # the Albacete hex has Alta at 43 % and La Hoz de la Vieja Máxima at 46.6 %: neither is «most of the land»
+        self.assertFalse([s for s in self.lines["en"] if s.startswith("Most of")])
+
+    def test_half_the_land_in_maxima_is_not_most_of_it(self):
+        es = self.lines["es"]
+        self.assertEqual(es.count("Ningún hexágono es mejor sitio según la regla del juego: estás en la frontera."), 4)
 
     def test_a_tie_for_the_most_common_class_goes_to_the_more_sensitive(self):
         self.assertIn("Lo que más hay aquí es sensibilidad máxima.", model("out([M.dominantLine([3, 0, 0, 0, 3])]);"))
@@ -171,14 +193,34 @@ class LinkAndStorageTest(unittest.TestCase):
           out([M.better(by, 1, undefined), M.better(by, 2, 1), M.better(by, 3, 1), M.better(by, 1, 2), M.better(by, 1, 1)]);""")
         self.assertEqual(got, [True, True, False, False, False])
 
+    def test_among_as_many_beaters_less_land_in_maxima_wins(self):
+        # 4 and 5 are both unbeaten (Icod de los Vinos, 99 %, and a hex at 0 %); 6 has as many beaters and as much land
+        got = model("""const by = () => 0, share = (c) => ({ 4: 99, 5: 0, 6: 0 })[c];
+          out([M.better(by, 5, 4, share), M.better(by, 4, 5, share), M.better(by, 6, 5, share), M.better(by, 5, 4)]);""")
+        self.assertEqual(got, [True, False, False, False])
+
+    def test_a_players_figures(self):
+        got = model("""const p = { r: 1938, s: 5 }, w = { r: 9.2, s: 51 };
+          const a = [M.figures('solar', p), M.figures('eolica', w)]; lang('en');
+          out([...a, M.figures('solar', p), M.figures('eolica', w)]);""")
+        self.assertEqual(got, ["1938 kWh/m² · 5\u00a0%", "9,2 m/s · 51\u00a0%", "1,938 kWh/m² · 5%", "9.2 m/s · 51%"])
+
     def test_the_sample(self):
         self.assertEqual(model("out(M.sample([100, 20, 0, 0, 226], 0.5));"), {"n": 346, "km2": 87})
 
 
-def extension(link: str, body: str = "", data=("parque",)):
+def extension(link: str, body: str = "", data=("parque",), pre: str = ""):
+    """The extension at `link` on the stand-in app, with an in-memory localStorage (`store`) and the map's flights
+    recorded (`flights`: the cells of each mark flown to); `pre` runs before the page loads."""
     script = js_app.app_script("parque", list(data)) + f"""
-        const loads = [];
+        const loads = [], flights = [], store = new Map();
+        globalThis.localStorage = {{ getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) }};
         app.loadData = async (n) => {{ loads.push(n); return read(n); }};
+        app.highlightBounds = (m) => (flights.push([...m.cells]), {{ x0: 0, y0: 0, x1: 1, y1: 1 }});
+        const stored = () => JSON.parse([...store].find(([k]) => k.endsWith('.parque'))?.[1] ?? 'null');
+        const click = (cell) => app.emit('mapclick', {{ cell, city: null }});
+        const press = (sel, data = {{}}) => dock.onclick({{ target: {{ closest: (s) => (s === sel ? {{ dataset: data }} : null) }} }});
+        {pre}
         await go({json.dumps(link)});
         for (let i = 0; i < 4; i++) await tick();
         const l = app.lensById.get('parque');
@@ -238,6 +280,127 @@ class ExtensionTest(unittest.TestCase):
         self.assertEqual(got["heading"], "Tierra desaconsejada para un parque eólico")
         self.assertIn("parque=eolica", got["hash"])
         self.assertNotIn("nuclear", got["hash"])
+
+
+    def test_a_link_flies_to_its_hex_and_stores_nothing(self):
+        got = extension(f"#lens=parque&parque=solar-{self.cell}", """
+            got.flights = flights; got.stored = stored();
+            got.best = dock.querySelector('[data-best]').innerHTML;""")
+        self.assertEqual(got["flights"], [[self.cell]])
+        self.assertIsNone(got["stored"])
+        self.assertEqual(got["best"], "")
+
+    def test_a_link_with_a_camera_does_not_fly(self):
+        got = extension(f"#lens=parque&parque=solar-{self.cell}&at=500,600,2", "got.flights = flights;")
+        self.assertEqual(got["flights"], [])
+
+    def test_only_a_click_stores_the_best_site(self):
+        got = extension(f"#lens=parque&parque=eolica-{self.cell}", f"""
+            const steps = [stored()];
+            press('[data-tech]', {{ tech: 'solar' }});
+            await settle();
+            steps.push(stored());
+            click({self.cell});
+            steps.push(stored());
+            press('[data-fly]', {{ fly: '{self.doc["cells"][10]}' }});
+            steps.push(stored());
+            got.steps = steps;
+            got.best = dock.querySelector('[data-best]').innerHTML;""")
+        self.assertEqual(got["steps"][:2], [None, None])
+        self.assertEqual(got["steps"][2], {"solar": self.cell})
+        self.assertEqual(got["steps"][3], {"solar": self.cell})
+
+    def test_the_technology_stays_in_the_link_while_the_lens_is_on(self):
+        # closing the panel turns the lens off and the key goes; the lens back on keeps the technology on screen
+        got = extension(f"#lens=parque&parque=solar-{self.cell}", """
+            app.setMode(null);
+            await settle();
+            got.closed = location.hash;
+            app.setLens('parque');
+            await settle();
+            got.reopened = [location.hash, l.heading];""")
+        self.assertNotIn("parque=", got["closed"])
+        self.assertEqual(got["reopened"], ["#lens=parque&parque=solar", "Tierra desaconsejada para una planta solar"])
+
+    def test_a_failed_load_offers_to_try_again(self):
+        got = extension("#lens=parque", """
+            got.failed = dock.querySelector('[data-card]').innerHTML;
+            app.loadData = async (n) => read(n);
+            press('[data-retry]');
+            for (let i = 0; i < 4; i++) await tick();
+            got.retried = dock.querySelector('[data-card]').innerHTML;""",
+                        pre="app.loadData = async () => { throw new Error('offline'); };")
+        self.assertIn("data-retry", got["failed"])
+        self.assertIn("No se pudo cargar", got["failed"])
+        self.assertIn("Elige un hexágono", got["retried"])
+
+
+@unittest.skipUnless(js_app.NODE, "node is not installed")
+@unittest.skipUnless((DATA / "parque.json").exists(), "sites/es/data/parque.json is not built")
+class FrontierTest(unittest.TestCase):
+    """The frontier on Spain's data: its ends with most land in Máxima (Icod de los Vinos for the sun, Pájara for the
+    wind) say why they are there, the stored best site moves to the low-sensitivity end, the panel lists the frontier
+    with figures, and the fold's beaters carry theirs."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.got = extension("#lens=parque", """
+            const M = await import('./web/js/ext/parque/model.js');
+            const doc = read('parque'), lens = (id) => read(`lenses/${id}`).values;
+            const game = (tech) => {
+              const all = M.players(M.lensValues(doc, tech, lens('wind_speed').length), lens(M.RESOURCE[tech]), tech);
+              const by = new Map(all.map((p) => [p.cell, p]));
+              return { all, front: M.frontier(all).map((c) => by.get(c)) };
+            };
+            const card = () => dock.querySelector('[data-card]').innerHTML;
+            const sun = game('solar'), wind = game('eolica');
+            const top = sun.front.reduce((a, b) => (b.r > a.r ? b : a));
+            const low = sun.front.reduce((a, b) => (b.s < a.s ? b : a));
+            const mid = wind.front.find((p) => p.s > 50 && M.rank(wind.all, p.r).above);
+            got.sizes = { eolica: wind.front.length, solar: sun.front.length };
+            got.top = top; got.low = low; got.mid = mid;
+            click(mid.cell);
+            got.mid_card = card();
+            press('[data-tech]', { tech: 'solar' });
+            click(low.cell);
+            click(top.cell);
+            got.top_card = card();
+            got.stored = stored();
+            press('[data-frontier]');
+            got.front_list = dock.querySelector('[data-front-list]').innerHTML;
+            got.front_hidden = dock.querySelector('[data-front-list]').hidden;
+            const worst = sun.all.reduce((a, b) => (M.beaters(sun.all, b).length > 3 && b.s > a.s ? b : a), sun.all[0]);
+            press('[data-frontier]');
+            click(worst.cell);
+            got.worst_card = card();""")
+
+    def test_an_end_of_the_frontier_with_most_land_discouraged_says_why(self):
+        self.assertGreater(self.got["top"]["s"], 50)
+        self.assertIn("Estás en la frontera solo porque ningún hexágono tiene más sol", self.got["top_card"])
+        self.assertIn("Estás en la frontera porque todos los hexágonos con más viento tienen más suelo desaconsejado",
+                      self.got["mid_card"])
+
+    def test_the_best_site_moves_to_the_low_sensitivity_end(self):
+        self.assertEqual(self.got["stored"], {"eolica": self.got["mid"]["cell"], "solar": self.got["low"]["cell"]})
+
+    def test_the_panel_lists_the_frontier_with_its_figures(self):
+        self.assertFalse(self.got["front_hidden"])
+        items = re.findall(r'data-fly="(\d+)">([^<]+)</button>', self.got["front_list"])
+        self.assertEqual(len(items), self.got["sizes"]["solar"])
+        self.assertEqual(int(items[0][0]), self.got["top"]["cell"])  # most sun first
+        for _, label in items:
+            self.assertRegex(label, r"^[^·]+ · \d+ kWh/m² · \d+\u00a0%$")
+
+    def test_the_beaters_carry_their_figures(self):
+        listed = re.search(r'<ol class="pq-beaters">(.*?)</ol>', self.got["worst_card"], re.S).group(1)
+        labels = re.findall(r">([^<]+)</button>", listed)
+        self.assertTrue(labels)
+        for label in labels:
+            self.assertRegex(label, r" · \d+ kWh/m² · \d+\u00a0%$")
+
+    def test_the_frontier_sizes_match_the_check(self):
+        from pipeline.build import spain_parque
+        self.assertEqual(spain_parque.frontier_sizes(DATA), self.got["sizes"])
 
 
 if __name__ == "__main__":

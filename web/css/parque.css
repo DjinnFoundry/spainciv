@@ -19,3 +19,5 @@
 .pq-classes, .pq-beaters { margin: 4px 0 0; padding-left: 18px; }
 .pq-beaters { display: flex; flex-direction: column; gap: 4px; }
 .pq-beaters .wk-btn { text-align: left; }
+.pq-beaters[hidden] { display: none; }
+.pq-front { font-size: 12px; }
