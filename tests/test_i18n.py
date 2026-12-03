@@ -487,6 +487,7 @@ class EnglishDataTest(unittest.TestCase):
         # reservoirs and basins as the Boletín Hidrológico writes them ("Breña, La", "Miño - Sil")
         ("embalses.json", ".reservoirs[].name"), ("embalses.json", ".reservoirs[].boletin_name"),
         ("embalses.json", ".basins[].name"),
+        ("acuiferos.json", ".bodies[].name"),  # groundwater bodies as MITECO's plans name them ("Sierra de las Nieves")
         ("clima.json", ".stations[].name"),  # AEMET's weather stations as AEMET (or the WMO header) names them
         ("lenses.json", ".lenses[].stations[].name"),  # the same stations on «Paraguas sí o no» (spain_paraguas)
         ("novedades.json", ".items[].lines[].places[]"),  # the basins, airports, ports, places a news line names
@@ -536,6 +537,8 @@ class EnglishDataTest(unittest.TestCase):
            for f in ("cultivos_comarcas.json", "regadio_comarcas.json")},
         **{(f, ".names[]"): [re.compile(r"^.+?(?= agricultural comarca)")]
            for f in ("ganaderia_comarcas.json", "ganado_principal_comarcas.json")},
+        # the groundwater lens's lines open with the body's name as MITECO writes it ("Mancha Occidental I")
+        ("acuiferos.json", ".names[]"): [re.compile(r"^.+(?= \([^()]+\): quantitative )")],
         # the advisors' voices: the villages, the street and the people a tagline, a fit, a work or a line names
         **{(f, k): [CONSEJEROS_NAMES] for f in CONSEJEROS
            for k in (".characters[].tagline", ".characters[].fit", ".characters[].quote.work", ".lines[].text")},
