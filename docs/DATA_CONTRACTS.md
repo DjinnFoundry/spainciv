@@ -3009,9 +3009,12 @@ read by `web/js/ext/transit` with `transit.json`, for the first and last train i
 `ida_vuelta.json` (about 154 kB, 43 kB gzipped) by the panel «De A a B» (`web/js/ext/rutas`, through
 `ext/trenCoche/idaVuelta.js`) with `tren_coche.json`, in the background.
 
-The `horarios_tren` interim carries, besides the day's `trips` and `stops`, `night`: {stop: seconds}, the latest
-boardable departure of each stop of the day on the next day's trips before 03:00 (`trenes.NIGHT_END`), and
-`night_date`: that next day, or null (and `night` empty) when a core feed's file ends on the day.
+The `horarios_tren` interim carries, besides the day's `trips` and `stops`, `night`: the next day's trips with a
+boardable departure before 03:00 (`trenes.NIGHT_END`), shaped as `trips` and timed on their own service day, from the
+feeds that built the day and whose file covers the next one (a trip calling at a stop not in `stops` is left out), and
+`night_date`: that next day, or null (and `night` empty) when a core feed's file ends on the day. The builder raises
+on an interim without them (processed before F222). A station's last train is its latest boardable departure before
+03:00 the next morning over the day's trips and these, 24 h later; the day trips are routed over both too.
 
 ```jsonc
 // primer_ultimo.json
@@ -3025,7 +3028,7 @@ boardable departure of each stop of the day on the next day's trips before 03:00
 // ida_vuelta.json
 {
   "version": 1, "vintage": Text, "sources": ["horarios_tren", "siane"], "date": "2026-12-09",
-  "params": {"day_start_min": 180, "min_stay_min": 120},
+  "params": {"day_start_min": 180, "min_stay_min": 120, "change_min": 10},   // change_min: the lens's, for "tight"
   "madrid": {"to_first": [[dep, arr] | null per station], "to_last": [...],   // station → any stop of Madrid
              "from_first": [...], "from_last": [...]},                       // Madrid → the station, written forward
   "areas": [area id],                                   // tren_coche.json's areas, same order, Madrid among them
@@ -3036,15 +3039,16 @@ boardable departure of each stop of the day on the next day's trips before 03:00
 
 Times are minutes of the service day, floored as the timetable's clock writes them. A `*_first` / `first` journey is
 the one that leaves at `day_start_min` or later and arrives first; a `*_last` / `last` one leaves last (from
-`day_start_min` too). A station with a stop inside Madrid's municipality has null `madrid` rows, and Madrid's row and
+`day_start_min` too); a way back can be a next-day train, from 1440 on. A station with a stop inside Madrid's municipality has null `madrid` rows, and Madrid's row and
 column of `first`/`last` are null (it has the per-station arrays). The browser works out the stay: the last
 departure back minus the first arrival out (`to_first` with `from_last` for a hex → Madrid, `from_first` with `to_last`
-for Madrid → a hex, `first[a*n+b]` with `last[b*n+a]` between two areas). Overlays `primer_ultimo.en.json` and
+for Madrid → a hex, `first[a*n+b]` with `last[b*n+a]` between two areas); a stay under `change_min` is "tight" (no time to change
+trains, perhaps the same train going on), under `min_stay_min` "short". Overlays `primer_ultimo.en.json` and
 `ida_vuelta.en.json` hold the English rules and vintage. `check(web_dir)` fails when the spans are not one per station
 of transit.json, a station with trains has no span or one outside the traveller's day, a train leaves within 60
-minutes of 03:00 (with the interims at hand), the `madrid` arrays are not one per station, `areas` differ from
+minutes of 03:00 (with the interims at hand; none on one side of it is a NOTE), the `madrid` arrays are not one per station, `areas` differ from
 tren_coche.json's, `first`/`last` are not n² long, a journey leaves before 03:00 or arrives before it leaves, a Madrid
-journey is shorter than that station's `madrid_to`/`madrid_from` minutes (or has a journey where those have none),
+journey that leaves before 24:00 is shorter than that station's `madrid_to`/`madrid_from` minutes (or has a journey where those have none),
 a journey beats the straight line at 350 km/h, or a file is over 20 kB (`primer_ultimo.json`) or 100 kB
 (`ida_vuelta.json`) gzipped; NOTEs give the night gap, the stations with the last train after midnight, the earliest
 first and latest last, and the day trips with Madrid and between areas. A missing file is a NOTE.
@@ -3264,9 +3268,8 @@ hash keys `horizonte` and `escenario` and static layer `clima-hatch` (z 87), e.g
 `transit.json`: lens `rail_madrid` with `hides_layers: ["rail"]`, static layers `transit-lines` (z 56) and
 `transit-stations` (z 69, above the landmark layers so its dots win the hit), both with a `click` that shows the
 tooltip on a touch or pen tap, e.g. `#lens=rail_madrid`; with `primer_ultimo.json`, loaded with `transit.json`, a
-station's tooltip gives its first and last train; the rules without canvas are in `ext/transit/model.js`), `timeline` (great people
-tooltip on a touch or pen tap, e.g. `#lens=rail_madrid`; the rules without canvas are in `ext/transit/model.js`),
-`traffic` (road traffic, only where the data has `traffic.json`: lenses `road_traffic` and `road_trucks` with
+station's tooltip gives its first and last train, and the lens description ends with its rule; the rules without
+canvas are in `ext/transit/model.js`), `traffic` (road traffic, only where the data has `traffic.json`: lenses `road_traffic` and `road_trucks` with
 `hides_layers: ["roads"]` and a `tip(cell)` that lists the hex's stretches, static layer `traffic-lines` (z 55, the slot
 of the roads it hides) with a tap `click`, e.g. `#lens=road_trucks`; the rules without canvas are in
 `ext/traffic/model.js`; both network layers share the link index and hit of `ext/layers/links.js` and the tap `tapShows` of `ui/tooltip.js`) and `timeline` (great people

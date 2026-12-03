@@ -267,7 +267,8 @@ give each station's first and last train of the traveller's day, from 03:00 to 0
 Madrid en tren», and, under the train in «De A a B», whether a day trip there and back works: the first train out,
 the last one back and the time there, with 2 hours there as the map's threshold
 ([#lens=coche&desde=41091&hasta=14021](https://spainciv.djinnfoundry.com/#lens=coche&desde=41091&hasta=14021)).
-`process horarios_tren` reads the next day's timetable too for the trains just after midnight.
+`process horarios_tren` reads the next day's timetable too for the trains just after midnight, which count as a
+station's last train and as a way back.
 
 ### Wheat silos
 
