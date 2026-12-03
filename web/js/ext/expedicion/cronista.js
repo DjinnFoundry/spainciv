@@ -6,10 +6,10 @@
 //     previous card's province; each kind starts a new lap on its own when it runs out, as E312's queues refill
 //   the order: the fog of the card's provinces (1 - explored/total of their land hexes) from most to least, then a lens
 //     card whose lens was never on the map, then the card's first number in the fixed order (`firstN`), its link
-//   the log: `<product>.cronista` = {v, laps: {kind: lap}, k, p, dealt: [card keys], lenses: [lens ids]} in
-//     localStorage; `laps` each kind's lap (absent is 0), `p` the province of the last card it dealt (-1 for none)
+//   the log: `<product>.cronista` = {v, laps: {kind: lap}, k, p, dealt: [card keys], at: {card key: fixed counter},
+//     lenses: [lens ids]} in localStorage; `laps` each kind's lap (absent is 0), `p` the province of the last card it
+//     dealt (-1 for none), `at` the visitor's fixed counter when each dealt card was dealt
 const V = 2;
-const NAMED = 3; // a line names up to this many provinces; a card spread over more says so instead
 
 /** A card's stable name, which a rebuild of the deck does not change: `lens:<id>`, `wonder:<id>`, `novedad:<id>:<line>`. */
 export function cardKey(kind, card) {
@@ -94,13 +94,12 @@ export function pick(deck, { fog, owner, provs = null, lenses = [], dealt = [], 
     why: { provs: best.ps, fog: best.fog, untouched: best.untouched, max: best.fog >= most, newLens: best.fresh } };
 }
 
-/** The i18n key of the chronicler's line: a place still untouched by the fog, the foggiest, one with fog left, one
- *  without, or a finding spread over more provinces than a line names. A second sentence (`expedicion.cronista.lens`)
- *  may follow when `why.newLens`. */
+/** The i18n key of the chronicler's reason: the card's provinces still untouched by the fog, the foggiest, or with
+ *  some fog left; null when they have none, since then the fog was not the reason. A second sentence
+ *  (`expedicion.cronista.lens`) may follow when `why.newLens`. */
 export function whyKey(why) {
-  if (!why.provs?.length || why.provs.length > NAMED) return "expedicion.cronista.wide";
   if (why.untouched) return "expedicion.cronista.new";
-  if (!(why.fog > 0)) return "expedicion.cronista.plain";
+  if (!(why.fog > 0)) return null;
   return why.max ? "expedicion.cronista.most" : "expedicion.cronista.other";
 }
 
@@ -114,27 +113,46 @@ export function dealtNow(deck, log) {
   return new Set(dealt.filter((key) => left.get(kindOf(key)) > 0));
 }
 
-const EMPTY = () => ({ v: V, laps: {}, k: 0, p: -1, dealt: [], lenses: [] });
+/** The fixed order's skip: `(key, m)` is true when expedition m's card is one of `dealtNow` and m is in the lap of the
+ *  fixed order the visitor's counter was in when the chronicler dealt it. A later lap of the fixed order deals it
+ *  again, so a visitor who turns the fog off for good loses no card for more than one lap. */
+export function dealtBefore(deck, log) {
+  const now = dealtNow(deck, log), L = deck.order.length;
+  return (key, m) => now.has(key) && Math.floor((log.at[key] ?? 0) / L) === Math.floor((m - 1) / L);
+}
+
+/** True when expedition n of a link is a card this browser's chronicler dealt in its current laps: the chronicler's
+ *  hash carries the card's first place in the fixed order, so back, forward and a reload come back to that number. */
+export function dealtHere(deck, log, n) {
+  const key = keyAt(deck, n);
+  return log.dealt.includes(key) && firstPositions(deck).get(key).n === n;
+}
+
+const EMPTY = () => ({ v: V, laps: {}, k: 0, p: -1, dealt: [], at: {}, lenses: [] });
 const nat = (x) => Number.isSafeInteger(x) && x >= 0;
 const strings = (a) => Array.isArray(a) && a.every((s) => typeof s === "string");
-const lapsOk = (x) => x && typeof x === "object" && !Array.isArray(x) && Object.values(x).every(nat);
+const natsOk = (x) => x && typeof x === "object" && !Array.isArray(x) && Object.values(x).every(nat);
 const onlyLaps = (laps) => Object.fromEntries(Object.entries(laps).filter(([, n]) => n > 0));
+/** `at` for the keys in `dealt` only, the largest of `ats` for each. */
+const atOf = (dealt, ...ats) =>
+  Object.fromEntries(dealt.map((key) => [key, Math.max(...ats.map((at) => at[key] ?? 0))]));
 
 /** The chronicler's log stored under `key`; an empty one when there is none, storage is blocked, or what is there is
  *  unreadable or of another version. */
 export function readLog(storage, key) {
   try {
     const x = JSON.parse(storage?.getItem(key) || "null");
-    if (x?.v === V && lapsOk(x.laps) && nat(x.k) && Number.isSafeInteger(x.p) && x.p >= -1 && strings(x.dealt)
-        && strings(x.lenses)) {
-      return { v: V, laps: onlyLaps(x.laps), k: x.k, p: x.p, dealt: [...x.dealt], lenses: [...x.lenses] };
+    if (x?.v === V && natsOk(x.laps) && nat(x.k) && Number.isSafeInteger(x.p) && x.p >= -1 && strings(x.dealt)
+        && natsOk(x.at) && strings(x.lenses)) {
+      return { v: V, laps: onlyLaps(x.laps), k: x.k, p: x.p, dealt: [...x.dealt], at: atOf(x.dealt, x.at),
+               lenses: [...x.lenses] };
     }
   } catch { /* blocked or unreadable */ }
   return EMPTY();
 }
 
-/** Two logs as one: for each kind, the later lap's cards (both logs' when they are on the same lap); the larger count
- *  with its province (`a`'s on a tie); every lens. */
+/** Two logs as one: for each kind, the later lap's cards (both logs' when they are on the same lap) with the larger
+ *  fixed counter of each; the larger count with its province (`a`'s on a tie); every lens. */
 export function mergeLog(a, b) {
   const laps = {}, dealt = [];
   const kinds = new Set([...a.dealt, ...b.dealt].map(kindOf).concat(Object.keys(a.laps), Object.keys(b.laps)));
@@ -143,7 +161,8 @@ export function mergeLog(a, b) {
     if (lap) laps[kind] = lap;
     for (const x of [a, b]) if ((x.laps[kind] ?? 0) === lap) dealt.push(...x.dealt.filter((key) => kindOf(key) === kind));
   }
-  return { v: V, laps, k: Math.max(a.k, b.k), p: (b.k > a.k ? b : a).p, dealt: [...new Set(dealt)],
+  const keys = [...new Set(dealt)];
+  return { v: V, laps, k: Math.max(a.k, b.k), p: (b.k > a.k ? b : a).p, dealt: keys, at: atOf(keys, a.at, b.at),
            lenses: [...new Set([...a.lenses, ...b.lenses])] };
 }
 
@@ -156,10 +175,10 @@ export function writeLog(storage, key, log) {
   return out;
 }
 
-/** The log after the chronicler dealt `got` (pick's result) from `province`: a new lap of its kind drops that kind's
- *  cards of the lap before. */
-export function afterDeal(log, got, province) {
+/** The log after the chronicler dealt `got` (pick's result) from `province` while the visitor's fixed counter was
+ *  `sent`: a new lap of its kind drops that kind's cards of the lap before. */
+export function afterDeal(log, got, province, sent = 0) {
   const laps = got.refill ? { ...log.laps, [got.kind]: (log.laps[got.kind] ?? 0) + 1 } : log.laps;
-  const kept = got.refill ? log.dealt.filter((key) => kindOf(key) !== got.kind) : log.dealt;
-  return { ...log, laps, k: log.k + 1, p: province, dealt: [...kept, got.key] };
+  const dealt = [...(got.refill ? log.dealt.filter((key) => kindOf(key) !== got.kind) : log.dealt), got.key];
+  return { ...log, laps, k: log.k + 1, p: province, dealt, at: atOf(dealt, log.at, { [got.key]: sent }) };
 }

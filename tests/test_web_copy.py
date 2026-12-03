@@ -160,13 +160,11 @@ class BuiltTextsTest(unittest.TestCase):
         for lang in LANGS:
             lines = X.run(X.DATA + """
                 const { t } = await import('./web/js/i18n.js');
-                const keys = ['new', 'most', 'other', 'plain'].map((k) => `expedicion.cronista.${k}`);
-                const two = new Intl.ListFormat(LANG, { type: 'conjunction' }).format(['Huelva', 'Sevilla']);
-                out([...[...world.states.map((s) => s.name), two].flatMap((place) => keys.map((k) => `${t(k, { place })} ${t('expedicion.cronista.lens')}`)),
-                     t('expedicion.cronista.wide'),
+                const keys = ['new', 'most', 'other'].map((k) => `expedicion.cronista.${k}`);
+                out([...keys.map((k) => `${t(k)} ${t('expedicion.cronista.lens')}`), t('expedicion.cronista.lens'),
                      t('expedicion.fog', { explore: t('explore.title', { name: world.country.name }) })]);
             """, lang)
-            self.assertEqual(len(lines), 4 * 53 + 2)
+            self.assertEqual(len(lines), 5)
             for text in lines:
                 self.assertTrue("{" not in text and "expedicion." not in text, text)
                 self.assertNotRegex(text, r"\d", text)
