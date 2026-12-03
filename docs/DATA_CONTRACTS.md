@@ -2732,8 +2732,8 @@ changes the ends, the lens or the link, and hides the lens's times while a pair 
 canvas are in `ext/rutas/model.js`).
 `playa` («¿A cuánto la playa?», only where the data has `playa.json`: lens `playa_km` after `atardecer`, no
 panel, `touch_details`, a `tip(cell)` with the nearest shore's municipality or country and the drive
-from the hex's departure point to Spain's coast, e.g.
-`#lens=playa_km`; the file loads the first time the lens opens and the lens repaints once).
+from the hex's departure point to Spain's coast, and, where the data also has `aguas.json`, the nearest sea point
+classed excellent, e.g. `#lens=playa_km`; the files load the first time the lens opens and the lens repaints once).
 `eclipses` («Eclipses de Sol», only where the data has `eclipses.json`: lens `eclipses` added after `playa_km`, mode
 `eclipses` with the left dock (`lensPanel`), hash keys `eclipse` (the date), `eclipse_ver` (`tapado`, `duracion`,
 `hora`) and `eclipse_hora` (the moment on the peninsula's clock, `HH:MM:SS`), e.g.
@@ -2742,8 +2742,6 @@ opens; an eclipse or view change sets the lens's values and calls `refreshLens()
 overlay `eclipse-shadow` (z −12, `registerOverlay`) while the panel is open; the clocks come from `ext/sun/solar.js`,
 the play control from `ext/playback.js`, the rules without canvas are in `ext/eclipses/model.js` and the pixel
 painting in `ext/eclipses/shadow.js`; DECISIONS A171).
-from the hex's departure point to Spain's coast, and, where the data also has `aguas.json`, the nearest sea point
-classed excellent, e.g. `#lens=playa_km`; the files load the first time the lens opens and the lens repaints once).
 `app/flyToCells.js` is the helper the fiesta calendar, the timeline and a lens's `fly_to` list use: highlight some hexes and fit them in
 the view.
 that is not a year, opens at `timeline.until`; the year rules are in `ext/timeline/lifespan.js`) and `novedades`

@@ -167,7 +167,7 @@ class CompareModelTest(unittest.TestCase):
 APP = r"""
 import { readFileSync } from 'node:fs';
 const read = (n) => JSON.parse(readFileSync(`sites/es/data/${n}.json`, 'utf8'));
-const world = read('world'), lensFile = """ + READ_LENSES + """(), people = read('habitantes').people;
+const world = read('world'), lensFile = """ + READ_LENSES + r"""(), people = read('habitantes').people;
 const { setCountry } = await import('./web/js/app/country.js');
 setCountry({ country: { ...world.country, langs: undefined, lang: 'es', locale: 'es-ES', compare: __COMPARE__ } }, null);
 
