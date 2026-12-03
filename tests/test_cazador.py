@@ -43,7 +43,6 @@ IEET = {"squares": {"30TVK47": list(SQUARE_IN)},
 class Fixture(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        countries.set_active("es")
         grid = HexGrid(radius=countries.COUNTRIES["es"].hex_radius_km, cols=5, rows=1)
         points = {i: [(*(IN if o == 0 else OUT), -1)] * 84 for i, o in enumerate(OWNER) if o >= 0}
         cls.lenses, files = C.lenses({"owner": OWNER, "states": STATES}, None, grid, [], points, CAZA, IEET, SIANE)
