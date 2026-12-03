@@ -1928,18 +1928,20 @@ file (the US) never asks for it. About 100 kB, plus `escasez.en.json`.
   "version": 1,
   "months": ["2019-01", …, "2026-10"],   // every month, no gap
   "plans": ["2018", …, "2026"],          // per month: the drought plans in force (2026 from June 2026)
-  "vintage": Text,                       // the last day of the last month
   "categories": [{"id": "normalidad" | "prealerta" | "alerta" | "emergencia", "name": Text, "color", "description": Text}],
   "null_label": Text, "note": Text, "description": Text,
   "districts": {"ES010": "Miño-Sil", …},
-  "units": [{"code": "ES010_06", "name": "Limia", "district": "ES010",
+  "units": [{"code": "ES010_06", "names": {"2018": "Limia", "2026": "Limia"}, "district": "ES010",
+             // each plan's printed name; a month shows the one of the plan in force, else the other
              "km2", "hexes", "land_hexes",     // km² on the equal-area map; land hexes it paints; land hexes it touches
              "scenario": "0011122333…",        // one char per month: 0-3, "-" without a value; a split unit's is the
                                                // most severe of its parts (E418)
              "index": [433, …, null],          // the status index in thousandths, as printed; null for a text cell
-             "parts"?: [{"code": "ES020_0301", "name": "Tuerto", "from": "2025-11", "scenario", "index"}]}],
+             "parts"?: [{"code": "ES020_0301", "name": "Tuerto", "from": "2026-06", "scenario", "index"}]}],
   "cell_unit": [[start, length, unit], …],     // runs of hex indices painted by one unit
   "land_in_polygons": 5100,                    // land hexes any polygon touches (the coverage check's base)
+  "outside": [[start, length], …],             // runs of land hexes no polygon (and no city unit) touches: only
+                                               // these name the agency of `excluded` in the tooltip
   "excluded": [{"id", "name": Text, "agency": Text | null, "url" | null, "provinces": ["08", …]}],
   "sources": ["miteco_escasez"]
 }
@@ -1948,11 +1950,14 @@ file (the US) never asks for it. About 100 kB, plus `escasez.en.json`.
 `check` (`spain_escasez.check`) fails on a scenario outside 0-3, a run off land or of an unknown unit, a split unit
 that is not the worst of its parts, a unit's `hexes` that are not its runs, fewer than 80 % of `land_in_polygons` with
 a unit, two units overlapping by more than 1 % of the smaller (on a 1 km lattice of the interim's polygons), a unit on
-no land hex outside `EXPLAINED`, and October 2026 not giving 8 units in Emergencia and 13 in Alerta (the memoria).
+no land hex outside `EXPLAINED`, a hex in `outside` with a unit or off land, a part whose `from` is before the 2026
+plans, and any month of `escasez_memoria_totales.csv` whose counts of units in Emergencia and Alerta (as the tables print
+them) differ from the memoria's (`miteco_escasez.memoria_totals`; October 2026: 8 and 13).
 
-Interim `miteco_escasez`: `{"months", "plans", "districts", "units": [{"code", "name", "district", "scenario",
-"index", "parts"?, "layer_km2" and "rings" (lon/lat) | "province"}], "notes"}`; `notes` lists the months two reports
-give differently (the later report wins).
+Interim `miteco_escasez`: `{"months", "plans", "districts", "units": [{"code", "names", "district", "scenario",
+"index", "parts"?, "layer_km2" and "rings" (lon/lat) | "province"}], "notes", "vintage"}`. A month takes only the rows
+printed on the units of the plan in force (`plan_of`); `notes` lists the months two such reports give differently (the
+later report wins).
 
 ### clima_futuro.json and clima_futuro_<ssp>_<period>.json (lazy, Spain)
 
@@ -2419,8 +2424,8 @@ E367) are the modules' constants. The mod's `TileResources.json` adds ten hidden
 
 ```
 {"first_year": "2019-10", "last_year": "2026-09", "years": 7, "units": 128,
- "spain_rate": 0.358, "one_in": 3,            // Spain's share of years in alert or emergency, per hex with a unit
- "no_unit_tiles": 111, "lag_months": 11,      // Spanish land tiles without a unit; median Prealerta → Alerta
+ "spain_rate": 0.359, "one_in": 3,            // Spain's share of years in alert or emergency, per hex with a unit
+ "no_unit_tiles": 111,                         // Spanish land tiles without a unit
  "classes": [{"terrain": "Plains", "tiles": 786, "weight": 383}, …],   // per mille, mean of Spain's tiles
  "scale": 1000,
  "texts": {"name", "event", "dam", "dam_effect", "plant", "plant_effect", "wait", "wait_effect", "trust",
