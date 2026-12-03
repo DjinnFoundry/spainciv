@@ -11,7 +11,8 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   empieza la peregrinación; desde ese día cada acierto, uno al día como mucho, sella la etapa siguiente en una
   credencial con el pueblo de llegada, su provincia y la fecha. La pestaña dice la próxima etapa con sus kilómetros,
   lo que queda hasta Santiago, los días que faltan para el 25 de julio del Año Santo (el de 2027 para quien sale
-  hasta el 23 de junio de 2027) y cuántos días sobran. Al abrirla, el mapa encuadra la ruta y la dibuja mientras la
+  hasta el 23 de junio de 2027) y, cuando la fecha aprieta, cuántos días sobran; un Camino que ya no llega a tiempo
+  se puede dejar para empezar otro. Al abrirla, el mapa encuadra la ruta y la dibuja mientras la
   pestaña está abierta; «Ver la etapa» lleva el mapa a sus hexágonos. La credencial se copia en texto o se guarda
   como imagen. Las etapas salen del WMS Camino de Santiago del IGN y sus kilómetros, de la página de cada etapa en la
   FEAACS (CC BY 4.0, obra derivada de la FEAACS) (A146, A147, E405-E408, F156).

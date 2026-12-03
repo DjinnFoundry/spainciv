@@ -130,9 +130,10 @@ lists the public data behind the map.
   thresholds on the map's lenses, elevation or climate ("more than 1000 m of mean elevation and at least one fiesta
   of national or international tourist interest"); the hex tooltip adds the climate figures no lens shows, five tries
   check each condition against the hex's real value, and at the end every hex that met it is highlighted ([#juego=encargo](https://spainciv.djinnfoundry.com/#juego=encargo)).
-- **Camino de Santiago**: a third tab in the same panel walks the Camino Francés, one of its 33 FEAACS stages for each
+- **Camino de Santiago**: a fourth tab in the same panel walks the Camino Francés, one of its 33 FEAACS stages for each
   day you find the hex, from Saint-Jean-Pied-de-Port to Santiago, with a pilgrim passport stamped town by town. The goal
-  is Saint James's Day, 25 July, of the 2027 Holy Year, and the tab says how many days you have to spare
+  is Saint James's Day, 25 July, of the 2027 Holy Year (or 2032 for a start after 23 June 2027), and when the deadline
+  gets close the tab says how many days you have to spare
   ([#juego=camino](https://spainciv.djinnfoundry.com/#juego=camino)).
 - **Spain to discover**: a fog of war (Map menu, "To discover") over the land you have not looked at yet. Hovering,
   clicking, searching and the daily game clear it while the switch is on, more land at a time the farther out the map is
@@ -199,7 +200,8 @@ mapa, «Adivina el hexágono», con un álbum de provincias que se llena con cad
 desbloquean ganando («Sin relieve» y «Una pista») y el resultado para compartir en texto o en imagen:
 [spainciv.djinnfoundry.com/#juego](https://spainciv.djinnfoundry.com/#juego). En el mismo panel, la pestaña
 «Camino» recorre el Camino Francés: cada acierto anda una de sus 33 etapas, las de la FEAACS, y sella la credencial
-en el pueblo de llegada, con el 25 de julio del Año Santo de 2027 como meta
+en el pueblo de llegada, con el 25 de julio del Año Santo de 2027 como meta (o el de 2032 si se sale después del 23 de
+junio de 2027)
 ([#juego=camino](https://spainciv.djinnfoundry.com/#juego=camino)).
 En el menú Mapa, «Por descubrir» cubre de niebla la España que aún no has explorado. Las lentes Hospital y
 Urgencias dan los minutos en coche desde cada municipio hasta el hospital público y las urgencias más cercanas.

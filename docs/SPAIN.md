@@ -301,8 +301,12 @@ The goal is Saint James's Day, 25 July, of the first Holy Year (a year whose 25 
 rule, https://www.caminodesantiago.gal/es/descubre/origenes-y-evolucion/el-ano-santo-compostelano) that a pilgrim who
 sets off that day can still reach with a stage a day: 25 July 2027, puzzle day 241, for a start up to day 209 (23 June
 2027), and 2032 after that. The whole year is jubilee, so the tab counts down to that day and never to the Holy Year
-itself. Arriving on or before it is «a tiempo». The tab also says the days to spare: the days left to win, up to the
-goal, less the stages still to walk. One win, one stage and the goal are game conventions and the tab says so (E407).
+itself. Arriving on or before it is «a tiempo». Under 30 days to spare the tab also says how many: the days left to
+win, up to the goal (today only while its puzzle is still to play), less the stages still to walk. A pilgrimage that
+can no longer arrive even winning every day can be left for a new one aimed at the next goal; it does not count as
+walked. A pilgrimage set off on a day whose win cannot stamp it (lost, or already spent on the last stage of the one
+before) starts the next day, so reopening the game that day stamps nothing. One win, one stage and the goal are game
+conventions and the tab says so (E407).
 The sentences carry one rounded figure each; the stage's exact km, its number, FEAACS page and hex count are in its
 «Ficha» fold. Km left are the FEAACS km of the stages still to walk, never the hex chain (E408).
 
@@ -310,9 +314,10 @@ Opening the tab frames the whole route; while it shows, an overlay draws it: sta
 outlined, the rest a dashed yellow line on a dark edge through the hex centres; «Ver la etapa» flies the map to a stage.
 The overlay is registered when the tab opens and removed when it is left. Nothing is drawn on the static map (A147). The
 credencial copies as text and saves as a PNG card with the FEAACS credit. The data comes from IGN's WMS because the
-CNIG's zip of the same data sits behind a reCAPTCHA (F156); if the WMS goes away, the zip
-(https://centrodedescargas.cnig.es/CentroDescargas/camino-santiago, CAMINODESANTIAGO_CSFFR.ZIP) is downloaded by hand
-into `~/src/ai/datasets/spainciv/caminos_santiago/`.
+CNIG's zip of the same data sits behind a reCAPTCHA (F156). If the WMS goes away, the zip
+(https://centrodedescargas.cnig.es/CentroDescargas/camino-santiago, CAMINODESANTIAGO_CSFFR.ZIP) can be downloaded by
+hand into `~/src/ai/datasets/spainciv/caminos_santiago/`, but `process` only reads the GeoJSON: the zip's shapefile
+needs a reader the source does not have yet, and the FEAACS stage pages are still needed for the km.
 
 ## Expeditions
 
