@@ -48,11 +48,12 @@ CIEN_GZIP_BUDGET = {f"{FILE}.json": 254_000, f"{MUNICIPIOS}.json": 355_000}
 
 
 # In the Basque Country and Navarre the share of taxes reaches the town halls through the Concierto and the Convenio
-# Económico: from the diputación foral (article 46) or the Gobierno de Navarra (article 45), not from the State (E433).
-FORAL_STATE = tr("en el País Vasco y Navarra la participación en los tributos llega de la diputación foral "
-                 "(artículo 46) o del Gobierno de Navarra (artículo 45), así que allí esta partida sale casi a cero",
-                 "in the Basque Country and Navarre the share of taxes comes from the diputación foral (article 46) "
-                 "or the Gobierno de Navarra (article 45), so there this slice is close to zero")
+# Económico: from the diputación foral (income article 46) or the Gobierno de Navarra (article 45), not from the State
+# (E433). One sentence on the slice; the description gives the articles and the cession model.
+FORAL_STATE = tr("en el País Vasco y Navarra sale casi a cero, porque allí la participación en los tributos llega de la "
+                 "diputación foral o del Gobierno de Navarra",
+                 "in the Basque Country and Navarre it is close to zero, because there the share of taxes comes from "
+                 "the diputación foral or the Gobierno de Navarra")
 
 
 @dataclass(frozen=True)
@@ -76,7 +77,10 @@ SLICES: dict[str, tuple[Slice, ...]] = {
                  "with pensions and other benefits to its staff (21, 22)")),
         Slice("cultura", tr("Cultura", "Culture"), ("33",),
               tr("sin el 338, las fiestas populares, que van aparte", "without 338, popular festivities, shown apart")),
-        Slice("fiestas", tr("Fiestas populares", "Popular festivities"), ("338",)),
+        Slice("fiestas", tr("Fiestas populares", "Popular festivities"), ("338",),
+              tr("un ayuntamiento que anota sus fiestas en otro programa, como el 334, promoción cultural, sale aquí a "
+                 "cero", "a town hall that books its festivities under another programme, such as 334, cultural "
+                 "promotion, shows zero here")),
         Slice("deporte", tr("Deporte", "Sport"), ("34",)),
         Slice("educacion", tr("Educación y sanidad", "Education and health"), ("31", "32")),
         Slice("economia", tr("Actividad económica, transporte y carreteras", "Business, transport and roads"), ("4",)),
@@ -87,11 +91,7 @@ SLICES: dict[str, tuple[Slice, ...]] = {
     ),
     "ingreso": (
         Slice("ibi", tr("IBI", "Property tax (IBI)"), ("112", "113", "114")),
-        Slice("estado", tr("Del Estado", "From the State"), ("10", "21", "22", "42", "72"),
-              tr("los artículos 10, 21 y 22 son la parte del IRPF, el IVA y los impuestos especiales que el Estado cede "
-                 "a los municipios capitales de provincia o de comunidad y a los de más de 75.000 habitantes",
-                 "articles 10, 21 and 22 are the share of income tax, VAT and excise duties the State cedes to "
-                 "provincial and regional capitals and to municipalities over 75,000 inhabitants") + "; " + FORAL_STATE),
+        Slice("estado", tr("Del Estado", "From the State"), ("10", "21", "22", "42", "72"), FORAL_STATE),
         Slice("impuestos", tr("Otros impuestos: vehículos, plusvalía, IAE, ICIO…",
                               "Other taxes: vehicles, land value gains, business tax, building tax…"), ("1", "2")),
         Slice("tasas", tr("Tasas, precios públicos y otros ingresos", "Fees, charges and other income"), ("3",)),
@@ -227,9 +227,12 @@ def cien_doc(conprel: dict, geoids: list[str], weights: list, coverage: Text, nu
         "devuelve de los préstamos y el ingreso, los préstamos nuevos: un ayuntamiento que refinancia su deuda en el "
         "año muestra a la vez un préstamo en sus ingresos y una devolución en su gasto. Cada ayuntamiento decide bajo "
         "qué programa anota cada gasto (Orden EHA/3565/2008): unas fiestas pueden ir en el 338, fiestas populares, o "
-        "en el 334, promoción cultural. En el País Vasco y Navarra la participación en los tributos llega a los "
-        "ayuntamientos de la diputación foral (artículo 46) o del Gobierno de Navarra (artículo 45), por el Concierto "
-        "y el Convenio Económico, y no del Estado. Cada ayuntamiento reparte su dinero entre sus hexágonos según la "
+        "en el 334, promoción cultural. «Del Estado» suma la participación en los tributos del Estado (artículos 42 "
+        "y 72 de ingresos) y, en las capitales de provincia o de comunidad y los municipios de más de 75.000 "
+        "habitantes, la parte del IRPF, el IVA y los impuestos especiales que el Estado les cede (artículos 10, 21 y "
+        "22). En el País Vasco y Navarra la participación en los tributos llega a los ayuntamientos de la diputación "
+        "foral (artículo 46 de ingresos) o del Gobierno de Navarra (artículo 45 de ingresos), por el Concierto y el "
+        "Convenio Económico, y no del Estado. Cada ayuntamiento reparte su dinero entre sus hexágonos según la "
         "parte de su término que cae en cada uno, y cada hexágono suma lo que le toca de cada ayuntamiento, así que "
         "da la parte del gasto o del ingreso de sus ayuntamientos, no una media de porcentajes. Hacienda tiene la liquidación de {n} de los {total} ayuntamientos y ciudades "
         "autónomas, y no se estima nada en lugar de las que faltan: un hexágono queda en blanco solo si ninguno de "
@@ -243,9 +246,12 @@ def cien_doc(conprel: dict, geoids: list[str], weights: list, coverage: Text, nu
         "financial assets and liabilities, so spending includes repaying loans and income the new loans: a town hall "
         "that refinances its debt in the year shows both a loan in its income and a repayment in its spending. Each "
         "town hall decides which programme it books each expense under (Orden EHA/3565/2008): a festival may go under "
-        "338, popular festivities, or under 334, cultural promotion. In the Basque Country and Navarre the share of taxes "
-        "reaches the town halls from the diputación foral (article 46) or the Gobierno de Navarra (article 45), under "
-        "the Concierto and the Convenio Económico, not from the State. Each town hall's money is split over its hexes "
+        "338, popular festivities, or under 334, cultural promotion. “From the State” adds up the share of State taxes "
+        "(income articles 42 and 72) and, in provincial and regional capitals and municipalities over 75,000 "
+        "inhabitants, the part of income tax, VAT and excise duties the State cedes to them (articles 10, 21 and 22). "
+        "In the Basque Country and Navarre the share of taxes reaches the town halls from the diputación foral (income "
+        "article 46) or the Gobierno de Navarra (income article 45), under the Concierto and the Convenio Económico, "
+        "not from the State. Each town hall's money is split over its hexes "
         "by the share of its territory in each, and each hex adds up what it gets from each town hall, so it gives "
         "the share of its town halls' spending or income, not a mean of percentages. Hacienda has the liquidation of {n} of the {total} ayuntamientos and "
         "autonomous cities, and nothing is estimated in place of the missing ones: a hex is left blank only if none of "
@@ -253,10 +259,14 @@ def cien_doc(conprel: dict, geoids: list[str], weights: list, coverage: Text, nu
         "to the whole population. Refunds and consolidation adjustments can leave a slice negative, and are kept as "
         "published.").format(year=str(year), updated=date_text(updated), n=len(budgets), total=len(geoids),
                              coverage=coverage)
-    note = tr("Capítulos 1 a 9: un año de refinanciación hincha «Préstamos» e «Intereses y devolución de deuda». Cada ayuntamiento elige el "
-              "programa de cada gasto.",
-              "Chapters 1 to 9: a year of refinancing swells “Loans” and “Debt interest and repayment”. Each town hall picks the programme "
-              "of each expense.")
+    # The legend's note, one per side: what swells that side in a year of refinancing, and on spending the programme
+    # caveat, which says nothing about income.
+    note = {"gasto": tr("Capítulos 1 a 9: un año de refinanciación hincha «Intereses y devolución de deuda». Cada "
+                        "ayuntamiento elige el programa de cada gasto.",
+                        "Chapters 1 to 9: a year of refinancing swells “Debt interest and repayment”. Each town hall "
+                        "picks the programme of each expense."),
+            "ingreso": tr("Capítulos 1 a 9: un año de refinanciación hincha «Préstamos».",
+                          "Chapters 1 to 9: a year of refinancing swells “Loans”.")}
     return {
         "year": year, "updated": conprel["updated"], "source": SOURCE, "sides": sides_doc(),
         "spain": figures(geoids, budgets), **computed, "domain": domains(computed["hex"]),

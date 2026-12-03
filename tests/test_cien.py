@@ -77,12 +77,24 @@ class Slices(unittest.TestCase):
         # In the Basque Country and Navarre the share of taxes comes from the diputación foral or the Gobierno de
         # Navarra: «Del Estado» is near zero there and «local» or «comunidad» large (E433).
         notes = {s.id: s.note for s in K.SLICES["ingreso"]}
-        for sid, es, en in (("estado", "diputación foral (artículo 46)", "diputación foral (article 46)"),
+        for sid, es, en in (("estado", "diputación foral", "diputación foral"),
                             ("comunidad", "Gobierno de Navarra", "Gobierno de Navarra"),
                             ("local", "diputación foral", "diputación foral")):
             self.assertIn(es, notes[sid]["es"], sid)
             self.assertIn(en, notes[sid]["en"], sid)
-        self.assertIn("Gobierno de Navarra (artículo 45)", notes["estado"]["es"])
+        self.assertIn("Gobierno de Navarra", notes["estado"]["es"])
+        self.assertEqual(notes["estado"]["es"].count("."), 0)  # one sentence where the map is read; the rest in the description
+        doc = K.cien_doc(CONPREL, GEOIDS, WEIGHTS, tr("Pocas.", "Few."), tr("Sin liquidación", "No liquidation"))
+        # the articles are those of the income classification, not of the Concierto or the Convenio
+        self.assertIn("diputación foral (artículo 46 de ingresos) o del Gobierno de Navarra (artículo 45 de ingresos)",
+                      pick(doc["description"], "es"))
+        self.assertIn("(income article 46)", pick(doc["description"], "en"))
+        self.assertIn("75.000 habitantes", pick(doc["description"], "es"))  # the cession model, out of the slice note
+
+    def test_a_zero_under_fiestas_is_explained_where_it_shows(self):
+        fiestas = next(s for s in K.SLICES["gasto"] if s.id == "fiestas")
+        self.assertIn("334", fiestas.note["es"])
+        self.assertIn("334", fiestas.note["en"])
 
     def test_slices_whose_names_hide_part_of_their_codes_say_it(self):
         gasto = {s.id: s for s in K.SLICES["gasto"]}
@@ -142,7 +154,12 @@ class Files(unittest.TestCase):
                      "Basque Country and Navarre", "share of its territory"):
             self.assertIn(text, en)
         self.assertNotIn("dónde viven", es)  # the weights spread each Padrón over the land, not where people live
-        self.assertEqual(set(doc["note"]), {"es", "en"})
+        # the legend's note per side: the programme caveat is about spending, «Préstamos» about income
+        self.assertEqual(set(doc["note"]), {"gasto", "ingreso"})
+        self.assertIn("programa", pick(doc["note"]["gasto"], "es"))
+        self.assertNotIn("Préstamos", pick(doc["note"]["gasto"], "es"))
+        self.assertIn("Préstamos", pick(doc["note"]["ingreso"], "es"))
+        self.assertNotIn("programa", pick(doc["note"]["ingreso"], "es"))
         self.assertEqual(doc["spain"]["gasto"]["seguridad"], round(100000 / 1100, 2))
 
     def test_municipal_rows_in_hundredths_with_totals_and_residents(self):

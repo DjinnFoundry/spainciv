@@ -1727,7 +1727,7 @@ and 322 kB gzipped (`spain_cien.CIEN_GZIP_BUDGET`, checked); the texts are in `h
   "hex": {"gasto": {id: [tenths of a € of every 100 | null] aligned with cells}, "ingreso": {…}},
   "domain": {"gasto": {id: [0, whole €]}, "ingreso": {…}},   // 0 to the 98th percentile of the slice's hexes, rounded up
   "reporting": {"municipalities": 6855, "of": 8132},
-  "description": Text, "note": Text, "null_label": Text
+  "description": Text, "note": {"gasto": Text, "ingreso": Text}, "null_label": Text   // the legend's note per side
 }
 // hacienda_cien_municipios.json: one row per town hall with a liquidation
 {"columns": ["county", "gasto.<id>"…, "ingreso.<id>"…, "spending", "income", "residents"],
