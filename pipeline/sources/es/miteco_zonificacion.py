@@ -43,7 +43,7 @@ PARTS = {"peninsula": ("pb", 25830, 30), "canarias": ("c", 32628, 28)}
 CLASSES = ["maxima", "muy_alta", "alta", "moderada", "baja"]  # codes 0 to 4
 MISSING = "."
 STEP = 0.005  # degrees
-VINTAGE = "MITECO environmental zoning for renewables, model 2024 (classified rasters of March 2025)"
+VINTAGE = "MITECO Clas_ISA 2024 (2025-03)"  # the classified rasters of the 2024 model, files dated 12 March 2025
 
 
 def member(tech: str, part: str) -> str:

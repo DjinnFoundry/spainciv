@@ -107,8 +107,9 @@ export function install(app) {
       index = M.cellIndex(d);
       res = { eolica: vals[0], solar: vals[1] };
       mw = vals[2];
-      if (wanted) apply(wanted, { hash: false });
+      const linked = wanted;
       wanted = null;
+      if (linked) apply(linked); // rewrites the link: the hex is gone if parque.json does not have it
       paint();
       render();
       highlight();
@@ -137,7 +138,7 @@ export function install(app) {
   app.hash.register(KEY, {
     get() {
       if (!panel.dock) return null;
-      return M.formatHash({ tech, cell });
+      return M.formatHash(wanted ?? { tech, cell }); // before parque.json is in, the link keeps what it asked for
     },
     set(v) {
       const l = app.hash.value("lens");
