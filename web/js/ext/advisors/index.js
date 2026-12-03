@@ -320,12 +320,13 @@ export function install(app) {
           if (fs > 0 && Math.abs(p.scale / fs - 1) < 0.03) app.home();
           else { app.cam.flyTo(p.x, p.y, p.scale, 650); app.requestDraw(); }
         }
-        // Leave the left dock alone if another mode has already put its own content there.
+        // Leave the left dock's content alone if another mode has already put its own there, but take the advisors'
+        // class off it either way: its padding 0 would put that mode's panel flush against a phone's edge.
         const d = dock, root = d?.querySelector(".adv-root");
         dock = null;
+        d?.classList.remove("adv-dock");
         if (!d || !root) return;
         root.remove();
-        d.classList.remove("adv-dock");
         if (!d.children.length) app.ui.undock("left");
       });
     },

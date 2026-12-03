@@ -99,26 +99,6 @@ class ZoningRowsTest(unittest.TestCase):
         self.assertEqual(got[1], [["1960–1969", 3], ["1990–1999", 2000], ["2000–2009", 2400]])
         self.assertEqual(got[2], ["2010–2019", "2020–2026"])  # the last decade ends with the plan list
 
-    def test_a_split_unit_speaks_of_its_worst_part(self):
-        """Over the 2018 Órbigo polygon in October 2026 the sentence names Tuerto, in Emergencia, not Órbigo (Prealerta)."""
-        for lang in ("es", "en"):
-            got = run_scarcity("""const s = m.summary(doc), M = await import('./web/js/ext/escasez/model.js');
-                const unitOf = M.unitIndex(doc, 30000);
-                const cell = doc.cell_unit.find(([, , u]) => doc.units[u].code === 'ES020_03')[0];
-                return m.hereSentence(doc, unitOf, cell, s.k);""", lang=lang)
-            self.assertIn("Tuerto", got)
-            self.assertNotIn("Órbigo", got)
-            self.assertIn("Emergencia", got)  # the categories of the Spanish file, as run_scarcity reads it
-
-    def test_a_run_from_the_series_start_says_at_least(self):
-        got = run_scarcity("""const s = m.summary(doc), M = await import('./web/js/ext/escasez/model.js');
-            const unitOf = M.unitIndex(doc, 30000);
-            const u = doc.units.findIndex((x) => x.code === 'ES030_07');
-            const cell = doc.cell_unit.find(([, , v]) => v === u)[0];
-            return [M.tip(doc, u, s.k).atLeast, m.hereSentence(doc, unitOf, cell, s.k)];""")
-        self.assertTrue(got[0])
-        self.assertIn("al menos", got[1])
-
     def test_a_map_without_the_file_never_loads_it(self):
         got = run_zoning("""const asked = [];
             await m.mountZoning({ app: { loadData: (n) => { asked.push(n); return Promise.resolve(null); } }, el: null });
@@ -261,26 +241,6 @@ class AquiferRowsTest(unittest.TestCase):
         # land hexes 0, 2, 3 have a poor-quantitative body; 4 is sea; 5 has none
         self.assertEqual(got, {"quant": 3, "chem": 2, "of": 4, "quantHexes": 3, "land": 5, "share": 0.6})
 
-    def test_a_split_unit_speaks_of_its_worst_part(self):
-        """Over the 2018 Órbigo polygon in October 2026 the sentence names Tuerto, in Emergencia, not Órbigo (Prealerta)."""
-        for lang in ("es", "en"):
-            got = run_scarcity("""const s = m.summary(doc), M = await import('./web/js/ext/escasez/model.js');
-                const unitOf = M.unitIndex(doc, 30000);
-                const cell = doc.cell_unit.find(([, , u]) => doc.units[u].code === 'ES020_03')[0];
-                return m.hereSentence(doc, unitOf, cell, s.k);""", lang=lang)
-            self.assertIn("Tuerto", got)
-            self.assertNotIn("Órbigo", got)
-            self.assertIn("Emergencia", got)  # the categories of the Spanish file, as run_scarcity reads it
-
-    def test_a_run_from_the_series_start_says_at_least(self):
-        got = run_scarcity("""const s = m.summary(doc), M = await import('./web/js/ext/escasez/model.js');
-            const unitOf = M.unitIndex(doc, 30000);
-            const u = doc.units.findIndex((x) => x.code === 'ES030_07');
-            const cell = doc.cell_unit.find(([, , v]) => v === u)[0];
-            return [M.tip(doc, u, s.k).atLeast, m.hereSentence(doc, unitOf, cell, s.k)];""")
-        self.assertTrue(got[0])
-        self.assertIn("al menos", got[1])
-
     def test_a_map_without_the_file_never_loads_it(self):
         got = run_aquifers("""const asked = [];
             await m.mountAquifers({ app: { loadData: (n) => { asked.push(n); return Promise.resolve(null); } }, el: null });
@@ -354,16 +314,28 @@ class ScarcityTest(unittest.TestCase):
                 with self.subTest(lang=lang, line=line):
                     self.assertEqual(web_problems(line, lang), [])
 
-    def test_a_split_unit_speaks_of_its_worst_part(self):
-        """Over the 2018 Órbigo polygon in October 2026 the sentence names Tuerto, in Emergencia, not Órbigo (Prealerta)."""
+    def test_a_split_unit_names_its_polygon_and_its_worst_part(self):
+        """Over the 2018 Órbigo polygon in October 2026 the map cannot tell Tuerto from Órbigo: the sentence names the
+        polygon, says the 2026 plans split it and gives the worse part, Tuerto, in Emergencia."""
         for lang in ("es", "en"):
             got = run_scarcity("""const s = m.summary(doc), M = await import('./web/js/ext/escasez/model.js');
                 const unitOf = M.unitIndex(doc, 30000);
                 const cell = doc.cell_unit.find(([, , u]) => doc.units[u].code === 'ES020_03')[0];
                 return m.hereSentence(doc, unitOf, cell, s.k);""", lang=lang)
-            self.assertIn("Tuerto", got)
-            self.assertNotIn("Órbigo", got)
-            self.assertIn("Emergencia", got)  # the categories of the Spanish file, as run_scarcity reads it
+            want = {"es": "Aquí está Órbigo, que los planes de 2026 parten en dos; la parte más grave, Tuerto, está en "
+                          "Emergencia desde hace",
+                    "en": "This hex is in Órbigo, which the 2026 plans split in two; its worse part, Tuerto, has been in "
+                          "Emergencia for"}[lang]
+            self.assertTrue(got.startswith(want), got)
+
+    def test_units_that_paint_no_hex_are_named(self):
+        """Dañador and Aguascebas, on alert in October 2026, are smaller than half a hex: the section says so."""
+        from pipeline.build.game_copy import web_problems
+        for lang, want in (("es", "Aguascebas y Dañador son más pequeñas que medio hexágono y no se pintan en el mapa."),
+                           ("en", "Aguascebas and Dañador are smaller than half a hex and are not painted on the map.")):
+            got = run_scarcity("const s = m.summary(doc); return m.noHexSentence(doc, s.rows);", lang=lang)
+            self.assertEqual(got, want)
+            self.assertEqual(web_problems(got, lang), [])
 
     def test_a_run_from_the_series_start_says_at_least(self):
         got = run_scarcity("""const s = m.summary(doc), M = await import('./web/js/ext/escasez/model.js');

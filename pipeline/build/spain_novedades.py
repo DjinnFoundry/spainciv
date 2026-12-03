@@ -606,12 +606,13 @@ def escasez(doc: dict | None) -> dict | None:
     (y, m), (py, pm) = map(int, now.split("-")), map(int, before.split("-"))
     prev = tr(f"en {MONTHS[pm - 1]}", f"in {EN_MONTHS[pm - 1]}")
     word = lambda n: tr("unidad", "unit") if n == 1 else tr("unidades", "units")
-    title = tr("{e} {u} en emergencia por escasez de agua, {c}", "{e} {u} in emergency for water scarcity, {c}").format(
+    title = tr("Escasez de agua en las cuencas intercomunitarias: {e} {u} en emergencia, {c}",
+               "Water scarcity in the intercommunity basins: {e} {u} in emergency, {c}").format(
         e=Num(e), u=word(e), c=change(e - e0, 0, tr("{d} más que {vs}", "{d} more than {vs}"),
                                       tr("{d} menos que {vs}", "{d} fewer than {vs}"),
                                       tr("las mismas que {vs}", "the same as {vs}") if e != 1 else
                                       tr("la misma que {vs}", "the same as {vs}"), vs=prev))
-    lines = [line(tr("{a} {u} en alerta en {p}", "{a} {u} in alert in {p}").format(
+    lines = [line(tr("{a} {u} en alerta en {p}", "{a} {u} on alert in {p}").format(
         a=Num(a), u=word(a), p=month_year(y, m)))]
     k = len(months) - 1
     worst = {i: [name for name, sc in printed(u, k, doc["plans"][k]) if sc == "3"] for i, u in enumerate(units)}

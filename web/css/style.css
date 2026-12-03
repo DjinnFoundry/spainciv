@@ -464,6 +464,7 @@ body.sn-open #minimap-wrap, body.sn-open .minimap-toggle { display: none; }
 .wk-h3 { display: flex; align-items: center; gap: 6px; margin: 12px 0 4px; font-family: var(--serif); font-size: 14px; font-weight: normal; color: var(--gold-bright); }
 .wk-list { list-style: none; margin: 0; padding: 0; }
 .wk-list a { color: var(--gold-bright); }
+.wk-row.wk-off { opacity: .65; }
 .wk-row {
   display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; width: 100%; padding: 4px 6px; text-align: left; background: none;
   color: inherit; font: inherit; border: none; border-bottom: 1px solid rgba(201,164,92,.18); border-radius: 0; cursor: pointer;

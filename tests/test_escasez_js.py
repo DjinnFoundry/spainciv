@@ -123,7 +123,7 @@ class PanelTest(unittest.TestCase):
         self.assertIn(["escasez", "embalses"], got["order"])
         last = len(doc["months"]) - 1  # a unit without a scenario in the last month (Trasvase ATS since 2026-06) paints none
         self.assertEqual(got["painted"], sum(n for _, n, u in doc["cell_unit"] if doc["units"][u]["scenario"][last] != "-"))
-        self.assertEqual(got["now"], "En España, 8 unidades en emergencia. 13 unidades en alerta.")
+        self.assertEqual(got["now"], "En las cuencas intercomunitarias, 8 unidades en emergencia. 13 unidades en alerta.")
         self.assertIn("octubre de 2026", got["title"])
 
     def test_a_link_to_a_month(self):
@@ -147,14 +147,19 @@ class PanelTest(unittest.TestCase):
         got = self.open("#lens=escasez", f"""
             const owner = app.w.raw.owner, states = app.w.raw.states, outside = new Set({json.dumps(outside)});
             const bcn = owner.findIndex((o, i) => o >= 0 && states[o].fips === '08' && outside.has(i));
-            // Córdoba: null by the half-the-land rule inside the Guadalquivir, no agency named
-            const cor = owner.findIndex((o, i) => o >= 0 && states[o].fips === '14' && lens().values[i] == null && !outside.has(i));
-            var res = [lens().tip({cell}), lens().tip(bcn), cor >= 0 ? lens().tip(cor) : 'none'];""")
+            // a land hex the polygons touch but cover less than half of: no agency, and it says so
+            const edge = owner.findIndex((o, i) => o >= 0 && lens().values[i] == null && !outside.has(i) && lens().tip(i) != null
+                                         && !/\(/.test(lens().tip(i)));
+            // Ciudad Real (hex 12622): Vicario, by the plurality rule, not «no data»
+            var res = [lens().tip({cell}), lens().tip(bcn), edge >= 0 ? lens().tip(edge) : 'none', lens().tip(12622),
+                       lens().tip(owner.findIndex((o) => o < 0))];""")
         self.assertIn("Limia (Miño-Sil)", got["res"][0])
         self.assertIn("Emergencia", got["res"][0])
         self.assertIn("índice de escasez", got["res"][0])
         self.assertIn("Cuencas internas de Cataluña: plan propio (Agència Catalana de l'Aigua)", got["res"][1])
-        self.assertIsNone(got["res"][2])
+        self.assertEqual(got["res"][2], "Las unidades del informe estatal cubren menos de la mitad de este hexágono")
+        self.assertTrue(got["res"][3].startswith("Vicario (Guadiana)"), got["res"][3])
+        self.assertIsNone(got["res"][4])  # the sea says nothing
 
 
 if __name__ == "__main__":

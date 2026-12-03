@@ -383,12 +383,12 @@ class EscasezTest(unittest.TestCase):
         it = nv.escasez(self.doc())
         self.assertEqual(it["id"], "escasez-2026-10")
         self.assertEqual((it["date"], it["previous_date"]), ("2026-10-31", "2026-09-30"))
-        self.assertEqual(it["title"]["es"], "2 unidades en emergencia por escasez de agua, las mismas que en septiembre")
-        self.assertEqual(it["title"]["en"], "2 units in emergency for water scarcity, the same as in September")
+        self.assertEqual(it["title"]["es"], "Escasez de agua en las cuencas intercomunitarias: 2 unidades en emergencia, las mismas que en septiembre")
+        self.assertEqual(it["title"]["en"], "Water scarcity in the intercommunity basins: 2 units in emergency, the same as in September")
         for lang in ("es", "en"):
             self.assertEqual(headline_problems(it["title"][lang], lang), [])
         self.assertEqual(it["lines"][0]["text"]["es"], "1 unidad en alerta en octubre de 2026")
-        self.assertEqual(it["lines"][0]["text"]["en"], "1 unit in alert in October 2026")
+        self.assertEqual(it["lines"][0]["text"]["en"], "1 unit on alert in October 2026")
         self.assertEqual(it["lines"][1]["places"], ["Limia", "Tuerto"])
         self.assertEqual(it["lines"][1]["cells"], [5, 6, 9])
         self.assertEqual(it["open"], {"lens": "escasez", "escasez_mes": "2026-10"})
@@ -402,7 +402,7 @@ class EscasezTest(unittest.TestCase):
     def test_a_fall_and_a_single_unit(self):
         from pipeline.build import spain_novedades as nv
         it = nv.escasez(self.doc(oct_limia="2"))
-        self.assertEqual(it["title"]["es"], "1 unidad en emergencia por escasez de agua, 1 menos que en septiembre")
+        self.assertEqual(it["title"]["es"], "Escasez de agua en las cuencas intercomunitarias: 1 unidad en emergencia, 1 menos que en septiembre")
         self.assertIsNone(nv.escasez({"months": ["2026-10"], "units": [], "cell_unit": []}))
 
 

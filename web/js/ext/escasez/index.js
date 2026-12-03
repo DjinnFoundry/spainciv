@@ -4,11 +4,13 @@
 //   lens "escasez" in the hazards group, after the reservoirs (or the wildfires): each hex takes its unit's scenario in
 //     the chosen month (0 Normalidad … 3 Emergencia); its tooltip names the unit, its demarcation, the scenario, the
 //     index and the months in that scenario, and for a unit the 2026 plans split, each part; a hex no unit's polygon
-//     touches, in the intracommunity basins or the islands, names who publishes them
+//     touches, in the intracommunity basins or the islands, names who publishes them; a hex the polygons cover less
+//     than half of says so
 //   mode "escasez" (app/lensPanel.js): the month slider with steps of a month and a year, a play month by month
-//     (playback.js), Spain's units per scenario against the month before, a strip of the mapped land per scenario
-//     month by month, the units in Emergencia and Alerta (a click flies to them), the colour key on phones, and a fold
-//     with the exact figures and the sources
+//     (playback.js), the units per scenario against the month before, a strip of the mapped land in Prealerta, Alerta
+//     and Emergencia month by month (a click on a column picks that month), the units in Emergencia and Alerta (a click
+//     flies to them; a unit smaller than half a hex paints none and its row says so), the colour key on phones, and a
+//     fold with the exact figures and the sources
 //   URL hash: #lens=escasez&escasez_mes=2022-08; the latest month is left out (`periodo` is trabajo's)
 // escasez.json loads the first time the lens opens. A month only swaps the lens's `values` and repaints with
 // refreshLens(): A18 and A26 stay intact. The rules live in model.js.
@@ -53,9 +55,10 @@ export function install(app) {
     if (!doc || month == null) return null;
     const u = unitOf[i];
     if (u < 0) {
-      if (!outside[i]) return null; // in a national basin, null only by the half-the-land rule: the plain null label
       const o = app.w.raw.owner?.[i];
-      const x = o >= 0 ? M.excludedFor(doc, app.w.raw.states[o]?.fips) : null;
+      if (!(o >= 0)) return null; // sea
+      if (!outside[i]) return t("escasez.tip.edge"); // the polygons touch it but cover less than half its land
+      const x = M.excludedFor(doc, app.w.raw.states[o]?.fips);
       if (!x) return null;
       return x.agency ? t("escasez.tip.agency", { area: x.name, agency: x.agency }) : t("escasez.tip.islands", { area: x.name });
     }
@@ -176,19 +179,22 @@ export function install(app) {
   }
 
   // --- the dock --------------------------------------------------------------------------------------------------
+  // Prealerta, Alerta and Emergencia stacked from the bottom; Normalidad is the empty rest of the column. Each column
+  // has a full-height hit area with the month as its <title>, and a click picks it.
   function stripSvg() {
     const w = STRIP.w / doc.months.length, h = STRIP.h - STRIP.bottom;
     const cols = doc.months.map((_, k) => {
       let y = h;
-      return M.shares(doc, unitOf, k).map((s, c) => {
-        const bh = s * h;
+      const bars = M.shares(doc, unitOf, k).map((s, c) => {
+        const bh = c === 0 ? 0 : s * h;
         y -= bh;
         return bh > 0 ? `<rect x="${(k * w).toFixed(2)}" y="${y.toFixed(2)}" width="${(w + 0.05).toFixed(2)}" height="${bh.toFixed(2)}" fill="${doc.categories[c].color}"/>` : "";
       }).join("");
+      return `<g data-month="${k}"><title>${esc(fmtMonth(k))}</title><rect x="${(k * w).toFixed(2)}" y="0" width="${(w + 0.05).toFixed(2)}" height="${h}" fill="transparent"/>${bars}</g>`;
     }).join("");
     const years = doc.months.map((m, k) => (m.endsWith("-01") ? `<text class="wk-axis" x="${(k * w).toFixed(1)}" y="${STRIP.h - 2}">${m.slice(0, 4)}</text>` : "")).join("");
     return `<svg viewBox="0 0 ${STRIP.w} ${STRIP.h}" role="img" aria-label="${esc(t("escasez.strip"))}">${cols}${years}
-      <line class="wk-cursor" data-cursor y1="0" y2="${h}"/></svg>`;
+      <line class="wk-cursor" data-cursor y1="0" y2="${h}" pointer-events="none"/></svg>`;
   }
 
   function build() {
@@ -235,6 +241,10 @@ export function install(app) {
       const b = e.target.closest("[data-unit]");
       if (b) fly(+b.dataset.unit);
     };
+    q(".wk-chart svg").onclick = (e) => {
+      const g = e.target.closest?.("[data-month]");
+      if (g) choose(+g.dataset.month);
+    };
   }
 
   function render() {
@@ -250,10 +260,14 @@ export function install(app) {
       : [t("escasez.before", { month: fmtMonth(month - 1), n: int(before[M.EMERGENCIA]) }),
         doc.plans?.[month] !== doc.plans?.[month - 1] ? t("escasez.planChange") : ""].filter(Boolean).join(" ");
     const rows = M.worst(doc, month);
-    el.list.innerHTML = rows.length ? rows.map((r) => `<li><button type="button" class="wk-row" data-unit="${r.u}" title="${esc(t("escasez.flyTo"))}">
-      <span class="wk-name">${esc(r.name)}</span><span class="wk-val">${esc(scenarioName(r.scenario))}</span>
-      <span class="wk-amt muted">${esc(`${doc.districts[doc.units[r.u].district]} · ${months(r)}`)}</span></button></li>`).join("")
-      : `<li class="muted">${esc(t("escasez.listNone"))}</li>`;
+    // A unit smaller than half a hex paints none: a row that cannot fly, with the reason in its last line.
+    el.list.innerHTML = rows.length ? rows.map((r) => {
+      const painted = doc.units[r.u].hexes > 0;
+      const inner = `<span class="wk-name">${esc(r.name)}</span><span class="wk-val">${esc(scenarioName(r.scenario))}</span>
+      <span class="wk-amt muted">${esc([doc.districts[doc.units[r.u].district], months(r), ...(painted ? [] : [t("escasez.noHex")])].join(" · "))}</span>`;
+      return painted ? `<li><button type="button" class="wk-row" data-unit="${r.u}" title="${esc(t("escasez.flyTo"))}">${inner}</button></li>`
+        : `<li><div class="wk-row wk-fixed wk-off">${inner}</div></li>`;
+    }).join("") : `<li class="muted">${esc(t("escasez.listNone"))}</li>`;
     const share = M.shares(doc, unitOf, month);
     el.exact.textContent = [t("escasez.fold.exact", {
       month: fmtMonth(month), n: int(now[0]), p: int(now[1]), a: int(now[2]), e: int(now[3]),

@@ -6,7 +6,7 @@ import { esc } from "../core/util.js";
 import { int } from "../core/fmt.js";
 import { createTable } from "../core/table.js";
 import { section, tiles, lensButton, sourcesHtml } from "../core/view.js";
-import { t } from "../../../i18n.js";
+import { t, lang } from "../../../i18n.js";
 import { country } from "../../../app/country.js";
 import { monthText } from "../../trabajo/series.js";
 import * as M from "../../escasez/model.js";
@@ -27,16 +27,26 @@ export function sentences(s) {
   return [t("adv.land.scarcity.headline", { n: int(s.e) }), ...(s.a ? [t("adv.land.scarcity.alert", { n: int(s.a) })] : [])];
 }
 
-/** The sentence on the unit of hex `cell` in month k, or "" off every unit or without a scenario. A unit the 2026
- *  plans split speaks of its most severe part (M.tip sorts them), with that part's own scenario and months. */
+/** The sentence on the unit of hex `cell` in month k, or "" off every unit or without a scenario. The map has no
+ *  boundary between the parts of a unit the 2026 plans split, so the sentence names the polygon and gives its most
+ *  severe part (M.tip sorts them) with that part's own scenario and months. */
 export function hereSentence(doc, unitOf, cell, k) {
   const u = cell >= 0 ? unitOf[cell] : -1;
   if (u < 0) return "";
   const f = M.tip(doc, u, k);
   const r = f.parts[0] ?? f;
   if (r.scenario == null) return "";
-  return t("adv.land.scarcity.here", { name: r.name, scenario: doc.categories[r.scenario].name,
-    months: t(r.atLeast ? "escasez.monthsAtLeast" : "escasez.months", { n: int(r.months) }) });
+  const said = { scenario: doc.categories[r.scenario].name,
+    months: t(r.atLeast ? "escasez.monthsAtLeast" : "escasez.months", { n: int(r.months) }) };
+  return f.parts.length ? t("adv.land.scarcity.hereSplit", { name: f.name, part: r.name, ...said })
+    : t("adv.land.scarcity.here", { name: r.name, ...said });
+}
+
+/** The sentence on the listed units that paint no hex (smaller than half a hex), or "". */
+export function noHexSentence(doc, rows) {
+  const names = rows.filter((r) => !doc.units[r.u].hexes).map((r) => r.name);
+  return names.length ? t("adv.land.scarcity.noHex", { n: names.length,
+    names: new Intl.ListFormat(lang(), { type: "conjunction" }).format(names) }) : "";
 }
 
 export async function mountScarcity(ctx) {
@@ -54,7 +64,8 @@ export async function mountScarcity(ctx) {
   }
 }
 
-function render({ app, data, link }, host, doc) {
+function render(ctx, host, doc) {
+  const { app, data, link } = ctx;
   const s = summary(doc);
   const color = (k) => doc.categories[k].color;
   const body = section(host, { title: t("adv.land.scarcity.title"), note: t("adv.land.scarcity.note"),
@@ -76,21 +87,21 @@ function render({ app, data, link }, host, doc) {
     body.appendChild(row);
   }
   const unitOf = M.unitIndex(doc, app.w.grid.size);
-  const onHover = (h) => {
-    if (!host.isConnected) return app.off?.("hover", onHover);
-    here.textContent = hereSentence(doc, unitOf, h?.cell ?? -1, s.k);
-  };
-  app.on?.("hover", onHover);
+  // Through the advisor's lifecycle (ctx.on): the listener goes when the view closes.
+  if (host.isConnected) ctx.on("hover", (h) => { here.textContent = hereSentence(doc, unitOf, h?.cell ?? -1, s.k); });
   if (s.rows.length) {
     const tableHost = document.createElement("div");
     body.appendChild(tableHost);
-    const mark = (r) => ({ cells: new Set(M.cellsOf(unitOf, r.u)), dimOthers: true, label: r.name, color: color(r.scenario) });
+    // A unit smaller than half a hex paints none: its row is greyed and lights nothing (noHexSentence says why).
+    const mark = (r) => (doc.units[r.u].hexes
+      ? { cells: new Set(M.cellsOf(unitOf, r.u)), dimOthers: true, label: r.name, color: color(r.scenario) } : null);
     createTable(tableHost, {
       caption: t("adv.land.scarcity.title"), maxHeight: 300, rowH: 34,
       rows: s.rows.map((r) => ({ ...r, key: `${doc.units[r.u].code}:${r.part?.code ?? ""}`, district: doc.districts[doc.units[r.u].district] })),
       columns: [
         { key: "name", label: t("adv.land.scarcity.col.unit"), value: (r) => r.name, align: "l", width: "minmax(0,1fr)",
-          tip: (r) => `${r.name}, ${r.district}` },
+          tip: (r) => `${r.name}, ${r.district}`,
+          html: (r) => (doc.units[r.u].hexes ? esc(r.name) : `<span class="muted">${esc(r.name)}</span>`) },
         { key: "scenario", label: t("adv.land.scarcity.col.scenario"), value: (r) => r.scenario, align: "l", width: "92px",
           html: (r) => `<span class="dot" style="background:${esc(color(r.scenario))}"></span>${esc(doc.categories[r.scenario].name)}` },
         { key: "months", label: t("adv.land.scarcity.col.months"), value: (r) => r.months,
@@ -98,8 +109,10 @@ function render({ app, data, link }, host, doc) {
       ],
       sort: { key: "scenario", dir: "desc" },
       onHover: (r) => link.hover(r ? mark(r) : null),
-      onClick: (r) => link.base(r ? mark(r) : null, { frame: true }),
+      onClick: (r) => { const m = mark(r); if (m) link.base(m, { frame: true }); },
     });
+    const off = noHexSentence(doc, s.rows);
+    if (off) body.insertAdjacentHTML("beforeend", `<p class="adv-note">${esc(off)}</p>`);
   }
   host.insertAdjacentHTML("beforeend", sourcesHtml(data, [SOURCE], [esc(doc.note)]));
 }

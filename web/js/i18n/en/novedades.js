@@ -27,5 +27,5 @@ export default {
   "novedades.how.puertos": "Ports: each Port Authority's total freight, cumulative to December, against the year before.",
   "novedades.how.pib": "GDP: the latest year INE gives for every province against the year before, at current prices, inflation not taken out. In brackets, the stage of each estimate as INE gives it (advance, provisional, final).",
   "novedades.how.listas_espera": "Waiting lists: the SNS mean surgical wait on the latest cut against the same cut a year earlier, and the specialist wait. They are days already waited by the people still on the list, not how long it takes to be seen. The communities that rose and fell the most, in days, are chosen among those with at least 5,000 patients on the surgical list: Ceuta and Melilla, with about 900 each, are left out.",
-  "novedades.how.escasez": "Water scarcity: the scarcity units of the intercommunity districts in emergency and in alert in the latest month of MITECO's report against the month before, as the report itself compares them. A unit the 2026 plans split in two counts as two.",
+  "novedades.how.escasez": "Water scarcity: the scarcity units of the intercommunity districts in emergency and on alert in the latest month of MITECO's report against the month before, as the report itself compares them. A unit the 2026 plans split in two counts as two.",
 };
