@@ -16,9 +16,13 @@ COMMON = [p for p in PROVINCES if p not in cat.FORAL_PROVINCES]
 
 
 def urban_row(code, revision="2010.0", aref="2026", **cols):
+    """100 properties: 50 residential (1 M€), 5 of nine other uses, none solar, singular or sanidad, and 5 of no use."""
     row = {"AREF": aref, "COD_INE_PROV": code[:2], "COD_INE_MUNI": code, "ULT_REVISION": revision,
            "UURBANAS": "100.0", "V_CATASTRAL": "3000000.0", "V_CONSTRUCCION": "2000000.0", "V_SUELO": "1000000.0",
-           "SUPERF_URB": "10000.0", "PARCELAS_URB": "90.0", "UU_RES": "60.0", "V_CAT_RES": "1200000.0"}
+           "SUPERF_URB": "10000.0", "PARCELAS_URB": "90.0"}
+    for use, col in cat.USES.items():
+        n = {"residencial": 50, "solar": 0, "singular": 0, "sanidad": 0}.get(use, 5)
+        row[f"UU_{col}"], row[f"V_CAT_{col}"] = f"{n}.0", (f"{n * 20000}.0" if n >= 3 else None)
     return row | cols
 
 
@@ -45,7 +49,38 @@ class CatastroParseTest(unittest.TestCase):
     def test_a_blank_value_by_use_is_null(self):
         urban, rustic = every_province()
         urban[0] = urban_row(urban[0]["COD_INE_MUNI"], V_CAT_RES=None)
-        self.assertIsNone(cat.parse(urban, rustic)[urban[0]["COD_INE_MUNI"]]["residential_value"])
+        self.assertIsNone(cat.parse(urban, rustic)[urban[0]["COD_INE_MUNI"]]["use_values"]["residencial"])
+
+    def test_all_thirteen_uses_are_read(self):
+        urban, rustic = every_province()
+        rec = cat.parse(urban, rustic)["28001"]
+        self.assertEqual(set(rec["uses"]), set(cat.USES))
+        self.assertEqual(len(cat.USES), 13)
+        self.assertEqual(rec["uses"]["residencial"], 50)
+        self.assertEqual(rec["uses"]["industrial"], 5)
+        self.assertEqual(sum(rec["uses"].values()), 95)  # 5 of the 100 are "Otros usos"
+        self.assertEqual(rec["use_values"]["comercial"], 100_000)
+        self.assertIsNone(rec["use_values"]["solar"])  # fewer than 3 properties: the Catastro hides the value
+        self.assertNotIn("residential_units", rec)
+
+    def test_a_missing_use_column_raises(self):
+        urban, rustic = every_province()
+        for row in urban:
+            del row["UU_OFICINAS"]
+        with self.assertRaisesRegex(RuntimeError, "UU_OFICINAS"):
+            cat.parse(urban, rustic)
+
+    def test_more_properties_by_use_than_in_all_raises(self):
+        urban, rustic = every_province()
+        urban[0] = urban_row(urban[0]["COD_INE_MUNI"], UURBANAS="90.0")
+        with self.assertRaisesRegex(RuntimeError, "more than UURBANAS"):
+            cat.parse(urban, rustic)
+
+    def test_a_blank_count_by_use_raises(self):
+        urban, rustic = every_province()
+        urban[0] = urban_row(urban[0]["COD_INE_MUNI"], UU_INDUSTRIAL=None)
+        with self.assertRaisesRegex(RuntimeError, "no UU_INDUSTRIAL"):
+            cat.parse(urban, rustic)
 
     def test_a_merger_sums_its_parts_and_has_no_single_revision(self):
         urban, rustic = every_province([urban_row("15026", "1990.0"), urban_row("15063", "2005.0")],
@@ -55,6 +90,15 @@ class CatastroParseTest(unittest.TestCase):
         self.assertNotIn("15063", out)
         self.assertIsNone(out["15902"]["revision"])
         self.assertEqual((out["15902"]["land_value"], out["15902"]["rustic_ha"], out["15902"]["units"]), (2e6, 4000, 200))
+        self.assertEqual(out["15902"]["uses"]["residencial"], 100)
+        self.assertEqual(out["15902"]["use_values"]["oficinas"], 200_000)
+
+    def test_a_merger_value_by_use_is_null_when_a_part_hides_it(self):
+        urban, rustic = every_province([urban_row("15026"), urban_row("15063", V_CAT_OFICINAS=None)],
+                                       [rustic_row("15026"), rustic_row("15063")])
+        rec = cat.parse(urban, rustic)["15902"]
+        self.assertIsNone(rec["use_values"]["oficinas"])
+        self.assertEqual(rec["uses"]["oficinas"], 10)
 
     def test_a_foral_row_raises(self):
         urban, rustic = every_province([urban_row("31001")])
