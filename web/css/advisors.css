@@ -442,6 +442,7 @@ body.adv-tip-on #tooltip { display: none !important; }
 .adv-voice-next { flex: none; align-self: flex-start; }
 .adv-voice-line { margin: 8px 0 4px; color: var(--ink); font-size: 13px; }
 .adv-voice-src { margin: 0; color: var(--ink-dim); font-size: 11px; }
+.adv-voice-favor { margin: 0 0 4px; color: var(--gold); font-size: 11px; font-style: italic; }
 .adv-voice-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
 .adv-voice-more { margin-top: 2px; }
 .adv-voice-more > summary { cursor: pointer; color: var(--ink-dim); font-size: 11px; letter-spacing: .04em; width: max-content; }

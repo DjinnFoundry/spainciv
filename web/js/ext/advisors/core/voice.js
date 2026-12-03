@@ -10,12 +10,17 @@
 // shown; the exact figures with their source and year (the line's `fact`), the data's date, the line's notes, the map
 // button, why the character speaks here and the real quote fold under «Fuente y contexto», closed at first so the
 // panel's own figures stay in view, and a viewer who opens it keeps it open in this browser.
+//
+// A player who has met one of the advisor's requests in the daily game (ext/game/favor.js, DECISIONS A144, E403) also
+// hears the ministry's favor lines (`favor_lines`), added at the end of the turns and tagged as such. favor.js reads the
+// game's localStorage entry and imports nothing else of the game, so the advisor never loads the game.
 import { esc } from "./util.js";
 import { lensButton } from "./view.js";
 import { t } from "../../../i18n.js";
 import { country } from "../../../app/country.js";
 import { hash01 } from "../../../hex.js";
 import { dayNumber } from "../../../day.js";
+import { levelOf, readFavor } from "../../game/favor.js";
 
 export const fileOf = (key) => `consejeros_${key}`;
 /** Whether this map has the ministry's voices (the page lists its data files: pipeline/site.py). */
@@ -31,6 +36,15 @@ export function salt(key) {
 export const startIndex = (day, key, n) => (n > 0 ? Math.floor(hash01(day, salt(key)) * n) % n : 0);
 /** The line after i (the lines are in turns, so the character changes). */
 export const next = (i, n) => (n > 0 ? (i + 1) % n : 0);
+
+/** The lines the strip goes round: the ministry's, and its favor lines after them once the player's favor with the
+ *  panel's advisor is at level 1 or more. Only the file whose advisor is the panel (`key`) reads the favor: Hacienda's
+ *  file, in the Economy panel, gets none. */
+export function rotation(doc, key) {
+  const favor = doc.favor_lines || [];
+  if (!favor.length || doc.advisor !== key) return doc.lines;
+  return levelOf(readFavor([key]), key) >= 1 ? [...doc.lines, ...favor] : doc.lines;
+}
 
 const OPEN_KEY = "spainciv.advisors.voiceOpen";
 /** Whether the strip's details start open: the viewer's last choice, else closed. */
@@ -106,7 +120,8 @@ export async function mountVoice(host, ctx, key) {
   if (!doc?.lines?.length) return drop();
   const lang = country().lang;
   const chars = new Map(doc.characters.map((c) => [c.id, c]));
-  const n = doc.lines.length;
+  const lines = rotation(doc, key), favor = new Set(doc.favor_lines || []);
+  const n = lines.length;
   const hover = matchMedia("(hover: hover)").matches;
   let open = startsOpen();
   let i = startIndex(dayNumber(), key, n);
@@ -116,7 +131,7 @@ export async function mountVoice(host, ctx, key) {
   host.style.setProperty("--adv", ctx.advisor?.color || "#c9a45c");
 
   const render = () => {
-    const line = doc.lines[i];
+    const line = lines[i];
     const p = parts(line, chars.get(line.character), lang, ctx.data?.source?.(line.source));
     host.innerHTML = `<div class="adv-voice-who">
         <span class="adv-voice-mono" aria-hidden="true">${esc(p.initials)}</span>
@@ -124,6 +139,7 @@ export async function mountVoice(host, ctx, key) {
         <button type="button" class="adv-mini adv-voice-next">${esc(t("adv.voice.another"))}</button>
       </div>
       <p class="adv-voice-line" aria-live="polite">${esc(p.text)}</p>
+      ${favor.has(line) ? `<p class="adv-voice-favor">${esc(t("adv.voice.favor", { role: t(`adv.${key}.role`) }))}</p>` : ""}
       <details class="adv-voice-more"${open ? " open" : ""}>
         <summary>${esc(t("adv.voice.more"))}</summary>
         ${p.fact ? `<p class="adv-voice-fact">${esc(p.fact)}</p>` : ""}

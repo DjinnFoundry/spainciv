@@ -169,9 +169,11 @@ class VoiceMountTest(unittest.TestCase):
         self.assertEqual(got, {"got": None, "removed": False})
 
     def test_no_game_module_is_loaded(self):
-        """voice.js takes the day from web/js/day.js: an advisor load (also on the US map) never fetches the game."""
+        """voice.js takes the day from web/js/day.js and the favor from game/favor.js, which imports only the game's
+        store (tests/test_game_favor_js.py): an advisor load (also on the US map) never fetches the game itself."""
         src = (ROOT / "web" / "js" / "ext" / "advisors" / "core" / "voice.js").read_text(encoding="utf-8")
-        self.assertNotIn("game/", src)
+        self.assertEqual([line for line in src.splitlines() if line.startswith("import ") and "game/" in line],
+                         ['import { levelOf, readFavor } from "../../game/favor.js";'])
         got = run("""
             const D = await import('./web/js/day.js');
             const P = await import('./web/js/ext/game/puzzle.js');
@@ -179,6 +181,88 @@ class VoiceMountTest(unittest.TestCase):
                   next: D.dayNumber(new Date(2026, 11, 3)) });
         """)
         self.assertEqual(got, {"same": True, "first": 1, "next": 7})
+
+
+# A stand-in host for mountVoice: its innerHTML, and the «Otra voz» button's click.
+HOST = """
+globalThis.matchMedia = () => ({ matches: false });
+globalThis.document = { createElement: () => ({ addEventListener() {} }) };
+const mem = new Map();
+globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)) };
+const listeners = {};
+const el = (sel) => ({ addEventListener: (type, f) => { listeners[sel] = f; }, appendChild() {}, remove() {}, focus() {},
+                       children: [], open: false });
+const host = { isConnected: true, innerHTML: '', classList: { add() {} }, setAttribute() {}, style: { setProperty() {} },
+               querySelector: el };
+async function strip(key, favor) {
+  mem.set('spainciv.game', JSON.stringify({ favor }));
+  setCountry({ country: { id: 'es', lang: 'es', locale: 'es-ES', product: 'spainciv', data: [`consejeros_${key}`] } }, null);
+  const V = await import('./web/js/ext/advisors/core/voice.js');
+  const doc = file(`consejeros_${key}`);
+  const m = await V.mountVoice(host, { app: { loadData: async () => doc, lensById: new Map() } }, key);
+  const seen = [];
+  for (let k = 0; k <= doc.lines.length + (doc.favor_lines || []).length; k++) {
+    seen.push({ i: m.index, text: host.innerHTML.match(/adv-voice-line[^>]*>([^<]*)/)[1],
+                tag: host.innerHTML.match(/adv-voice-favor">([^<]*)/)?.[1] ?? null });
+    listeners['.adv-voice-next']();
+  }
+  return { doc, seen };
+}
+"""
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class VoiceFavorTest(unittest.TestCase):
+    """The favor lines (DECISIONS A145, E403): heard once the player has met one of the advisor's requests."""
+
+    def test_the_rotation_follows_the_favor(self):
+        for key in KEYS:
+            got = run(f"""
+                const V = await import('./web/js/ext/advisors/core/voice.js');
+                const mem = new Map();
+                globalThis.localStorage = {{ getItem: (k) => mem.get(k) ?? null }};
+                setCountry({{ country: {{ id: 'es', lang: 'es', locale: 'es-ES', product: 'spainciv' }} }}, null);
+                const doc = file('consejeros_{key}');
+                const ids = (l) => l.map((x) => x.id);
+                const none = ids(V.rotation(doc, '{key}'));
+                mem.set('spainciv.game', JSON.stringify({{ favor: {{ '{key}': [3] }} }}));
+                const one = V.rotation(doc, '{key}');
+                const other = ids(V.rotation(doc, 'hacienda'));
+                globalThis.localStorage = {{ getItem: () => {{ throw new Error('blocked'); }} }};
+                out({{ none, one: ids(one), who: one.map((x) => x.character), other, blocked: ids(V.rotation(doc, '{key}')),
+                       lines: ids(doc.lines), favor: ids(doc.favor_lines || []), advisor: doc.advisor }});
+            """)
+            self.assertEqual(got["none"], got["lines"], key)
+            self.assertEqual(got["blocked"], got["lines"], key)
+            self.assertEqual(got["other"], got["lines"], key)  # a file read by another panel gets no favor
+            if key == "hacienda":
+                self.assertEqual(got["advisor"], "economy")
+                self.assertEqual(got["favor"], [])
+            self.assertEqual(got["one"], got["lines"] + got["favor"], key)
+            who = got["who"]
+            self.assertTrue(all(a != b for a, b in zip(who, who[1:] + who[:1])), key)
+
+    def test_the_strip_says_a_favor_line_and_tags_only_it(self):
+        got = run(HOST + """
+            const won = await strip('explorer', { explorer: [2] });
+            const none = await strip('explorer', {});
+            out({ won: won.seen, none: none.seen, favor: won.doc.favor_lines.map((l) => l.text), n: won.doc.lines.length });
+        """)
+        texts = [s["text"] for s in got["won"]]
+        self.assertIn(got["favor"][0], texts)
+        for s in got["won"]:
+            self.assertEqual(s["tag"] is not None, s["text"] == got["favor"][0], s)
+        self.assertEqual({s["tag"] for s in got["won"]} - {None}, {"La oyes por tu favor con el Cartógrafo"})
+        self.assertNotIn(got["favor"][0], [s["text"] for s in got["none"]])
+        self.assertTrue(all(s["tag"] is None for s in got["none"]))
+        self.assertEqual(len({s["i"] for s in got["won"]}), got["n"] + 1)  # «Otra voz» goes through every line
+
+    def test_the_hacienda_strip_ignores_the_favor(self):
+        got = run(HOST + """
+            const h = await strip('hacienda', { economy: [1, 2, 3], hacienda: [1, 2, 3] });
+            out({ tags: h.seen.filter((s) => s.tag).length, n: new Set(h.seen.map((s) => s.i)).size, lines: h.doc.lines.length });
+        """)
+        self.assertEqual(got, {"tags": 0, "n": got["lines"], "lines": got["lines"]})
 
 
 @unittest.skipUnless(NODE, "node is not installed")
