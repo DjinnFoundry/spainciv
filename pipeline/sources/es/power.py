@@ -114,7 +114,7 @@ class PowerPlantsEs(Source):
         "Hierro is left out (OpenStreetMap already lists it) and the Arinaga one is moved to Agüimes. One solar complex "
         "listed twice (Cifuentes-Trillo, 626 MW) is counted once. The rest of the Canary plants come from "
         "OpenStreetMap's power=plant objects that state their capacity.",
-        used_for=["Power plants on the map (resources)", "Renewable capacity lens"],
+        used_for=["Power plants on the map (resources)", "Renewable capacity lens", "«Pon tu parque» panel"],
     )
 
     def fetch(self, force=False):

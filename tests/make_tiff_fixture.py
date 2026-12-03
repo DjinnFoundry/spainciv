@@ -248,6 +248,22 @@ def lzw_tif() -> None:
         plain.unlink()
 
 
+def class_tif(path: Path, epsg: int, west: float, north: float, size: float, w: int, h: int, pixel, tile: int = 16) -> None:
+    """A raster like MITECO's classified zoning, for tests that write their own: uint16 in tile × tile LZW tiles,
+    `size` m pixels from (west, north) in UTM metres, ProjectedCSTypeGeoKey `epsg`, GDAL_NODATA 65535;
+    pixel(col, row) gives each value (65535 off the image)."""
+    blocks = []
+    for ty in range(0, h, tile):
+        for tx in range(0, w, tile):
+            samples = [pixel(tx + c, ty + r) if tx + c < w and ty + r < h else 65535 for r in range(tile) for c in range(tile)]
+            blocks.append(lzw_encode(struct.pack(f"<{tile * tile}H", *samples)))
+    tags = {256: (SHORT, [w]), 257: (SHORT, [h]), 258: (SHORT, [16]), 259: (SHORT, [5]), 262: (SHORT, [1]),
+            277: (SHORT, [1]), 322: (SHORT, [tile]), 323: (SHORT, [tile]), 339: (SHORT, [1]),
+            33550: (DOUBLE, [size, size, 0.0]), 33922: (DOUBLE, [0, 0, 0, west, north, 0]),
+            34735: (SHORT, [1, 1, 0, 2, 1024, 0, 1, 1, 3072, 0, 1, epsg]), 42113: (ASCII, "65535")}
+    write(path, False, [(tags, blocks)])
+
+
 def utm_tif() -> None:
     w, h, rows = 12, 10, 3
     strips = [struct.pack(f"<{w * min(rows, h - y)}H", *(utm_value(c, r) for r in range(y, min(y + rows, h)) for c in range(w)))
