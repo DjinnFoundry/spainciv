@@ -160,6 +160,26 @@ class LensTest(unittest.TestCase):
         self.assertTrue(badajoz.startswith("Silo de Badajoz: silo tipo B, 1965, 1400 m² de planta, del FEGA, a la venta: 10.000 t entre sus 2 silos"), badajoz)
         self.assertIn("derribado", malaga)
 
+    def test_the_panel_text(self):
+        got = drive("""
+            await go('#lens=silos&silos_anio=1940');
+            const one = dock.querySelector('.sl-sum').textContent;
+            await paste('#lens=silos&silos_anio=1950');
+            out({ one, many: dock.querySelector('.sl-sum').textContent, html: dock.innerHTML });
+        """)
+        self.assertEqual(got["one"], "Hasta 1940 se había puesto en servicio un silo o granero.")
+        n = sum(counts(doc(), 1950).values())
+        self.assertEqual(got["many"], f"Hasta 1950 se habían puesto en servicio {n} silos y graneros.")  # 17: exact, no word
+        html = got["html"]
+        # 81 dated sales of 79 units: «casi ochenta unidades», never more than were sold.
+        self.assertIn("Desde 2015 ha vendido casi ochenta unidades.", html)
+        self.assertIn("81 ventas con fecha de 79 unidades", html)
+        self.assertIn("descargado el 3 de diciembre de 2026", html)
+        self.assertIn("página actualizada el 18 de febrero de 2026", html)
+        self.assertIn("<td>Cáceres (capital)</td><td>Cáceres</td>", html)
+        self.assertNotIn("CACERES", html)
+        self.assertNotIn("El FEGA cuenta 663", html)  # the fold gives each count once
+
     def test_play_adds_no_history_entries_and_ends_in_the_url(self):
         got = drive(PLAY + """
             await go('#lens=silos&silos_anio=1980');

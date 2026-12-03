@@ -57,8 +57,9 @@ DATE = re.compile(r"(\d\d)/(\d\d)/(\d{4})")
 SOLD_END = re.compile(r"^\s*PARCELA\s*/\s*LOCALIDAD")  # the second table: plots, not silos
 SOLD_COUNT = re.compile(r"^\s+(\d+)\s*$")
 PROVINCE_COLUMN_TOLERANCE = 6  # the province column's start, ± this many characters
-# The table of sold units prints 80 under its 81 dated rows (17 February 2026): Used and Luna each have two rows, a
-# sale at auction and a later direct award. The script stops if the gap changes, so a new table is looked at.
+# The table of sold units prints 80 under its 81 dated rows (17 February 2026). Used and Luna each have two rows (a
+# sale at auction and a later sale), so the rows name 79 units; the table does not say what its 80 counts. The script
+# stops if the gap changes, so a new table is looked at.
 PRINTED_GAP = 1
 
 # FEGA's locality (as the tables print it, accents folded, upper case) → (its province, the Wikidata items of the

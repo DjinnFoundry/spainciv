@@ -9,14 +9,14 @@
 //     play (one year a step, ../playback.js), the strip of units put in service per year (silos and granaries
 //     stacked), the colour key on phones, the units of the year (a click flies to the hex), what the State still
 //     owns (FEGA's table, and its sales by year), and a fold with the exact figures, the rules and the sources
-//   URL hash: #lens=silos&silos_anio=1960&silos_tipo=silos|graneros, defaults left out (the last year, «todos»)
+//   URL hash: #lens=silos&silos_anio=1960&silos_tipo=silos|graneros, defaults left out (the last year with a unit, «todos»)
 //   overlay "silos-dots" (timeline/dots.js): a dot on each hex with a unit while the hexes are too small to read
 // silos.json loads the first time the lens opens. A change of year or kind recounts the hexes over typed arrays and
 // repaints with refreshLens() only (A18 and A26 stay intact); play adds no history entries. The rules live in model.js.
 import { country } from "../../app/country.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { lang, t } from "../../i18n.js";
-import { esc, int } from "../../format.js";
+import { esc, int, longDate } from "../../format.js";
 import { approx } from "../../approx.js";
 import { flyToCells } from "../../app/flyToCells.js";
 import { dotsOverlay } from "../timeline/dots.js";
@@ -34,6 +34,7 @@ const RAMP = ["#f3e2a6", "#e9c46a", "#d9a441", "#c07f2a", "#9a5b1f", "#6e3b16"];
 const GRANARY_FILL = "rgba(243,226,166,.85)"; // the strip's granaries, over the silos' gold
 const DOTS = { min: 4, per: 1.4, max: 9 };
 const REASONS = ["no_coordinates", "no_year", "other_class", "outside"];
+const day = (iso) => longDate(...iso.split("-").map(Number)); // "2026-12-03" → «3 de diciembre de 2026»
 
 /** The tooltip and list text of unit k of the file: «Silo de Daroca: silo tipo D, 1956, 1.204 m² de planta; del
  *  FEGA, a la venta: 3.700 t». Exported for the tests. */
@@ -247,17 +248,17 @@ export function install(app) {
       <table class="sl-table"><thead><tr><th>${esc(t("silos.col.locality"))}</th><th>${esc(t("silos.col.province"))}</th><th class="n">${esc(t("silos.col.silos"))}</th><th class="n">${esc(t("silos.col.tonnes"))}</th></tr></thead>
         <tbody>${owned}</tbody>
         <tfoot><tr><td colspan="2">${esc(t("silos.col.total"))}</td><td class="n">${int(f.owned.silos)}</td><td class="n">${int(f.owned.tonnes)}</td></tr></tfoot></table>
-      <p class="tl-note muted">${esc(t("silos.sold", { n: approx(f.sold.units, L) }))} ${esc(sold)}</p>
+      <p class="tl-note muted">${esc(t("silos.sold", { since: Object.keys(f.sold.by_year)[0], n: approx(f.sold.units, L, { feminine: true }) }))} ${esc(sold)}</p>
       <details class="mu-details sl-fold"><summary>${esc(t("silos.fold"))}</summary>
         <p class="tl-note">${esc(t("silos.exact.fega", { silos: int(f.silos), graneros: int(f.graneros), from: f.from, to: f.to, t: int(f.tonnes), basic: int(f.red_basica), sale: f.sale_from }))}</p>
         <p class="tl-note">${esc(t("silos.exact.wikidata", { items: int(w.items), silos: int(w.silos), castles: int(w.castles), graneros: int(w.graneros), dated: int(w.dated), located: int(w.located), demolished: int(w.demolished), wiki: int(w.wiki) }))}</p>
         <p class="tl-note">${esc(doc.counts)}</p>
         <p class="tl-note">${esc(doc.owned_gap)} ${esc(t("silos.exact.owned", { units: int(f.owned.units), silos: int(f.owned.silos), t: int(f.owned.tonnes) }))}</p>
-        <p class="tl-note">${esc(t("silos.exact.sold", { n: int(f.sold.units), printed: int(f.sold.printed) }))} ${esc(doc.privacy)}</p>
+        <p class="tl-note">${esc(t("silos.exact.sold", { rows: int(f.sold.rows), units: int(f.sold.units), printed: int(f.sold.printed) }))} ${esc(doc.privacy)}</p>
         <p class="tl-note">${esc(doc.no_capacity)} ${link(doc.links.barciela, t("silos.barciela"))}</p>
         <p class="tl-note muted">${esc(doc.rules)} ${link(doc.links.typology, t("silos.typology"))}</p>
         ${out ? `<p class="tl-note muted">${esc(t("silos.leftOut", { n: out, count: int(out), reasons }))}</p>` : ""}
-        <p class="tl-note muted">${t("silos.source", { day: esc(doc.retrieved), fega: link(f.url, "FEGA"), legal: link(f.legal, t("silos.legal")), updated: esc(f.updated) })}</p>
+        <p class="tl-note muted">${t("silos.source", { day: esc(day(doc.retrieved)), fega: link(f.url, "FEGA"), legal: link(f.legal, t("silos.legal")), updated: esc(day(f.updated)) })}</p>
       </details>`;
     const q = (s) => dock.querySelector(s);
     el = { title: q(".lens-panel-head h2"), y: q(".tl-y"), svg: q(".tl-strip svg"), slider: q(".tl-slider"), prev: q(".tl-prev"),
@@ -315,7 +316,7 @@ export function install(app) {
     el.next.disabled = state.year >= to;
     syncPlayControl(panel.dock, player.on, t("silos.play"));
     el.sum.setAttribute("aria-live", player.on ? "off" : "polite");
-    el.sum.textContent = state.total ? t(`silos.summary.${state.kind}`, { year: state.year, n: approx(state.total, lang()) })
+    el.sum.textContent = state.total ? t(`silos.summary.${state.kind}`, { year: state.year, n: state.total, count: approx(state.total, lang()) })
       : t("silos.none", { year: state.year });
     const shown = M.ofYear(P, state.year, state.kind);
     el.listH.textContent = t("silos.listYear", { year: state.year, n: shown.length, count: int(shown.length) });

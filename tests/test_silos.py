@@ -150,6 +150,18 @@ class FegaCsvTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Q1 is both owned and sold"):
             B.fega_marks(fega)
 
+    def test_place_names(self):
+        name = B.place_names([{"name": "Cáceres", "state_fips": "10"}, {"name": "Ejea de los Caballeros", "state_fips": "50"},
+                              {"name": "Daroca de Rioja", "state_fips": "26"}])
+        self.assertEqual(name("CACERES - CAPITAL", "CÁCERES"), ("Cáceres (capital)", "Cáceres"))  # SIANE's accents
+        self.assertEqual(name("BADAJOZ CAPITAL", "BADAJOZ"), ("Badajoz (capital)", "Badajoz"))  # not in SIANE: title case
+        self.assertEqual(name("EJEA DE LOS CABALLEROS", "ZARAGOZA"), ("Ejea de los Caballeros", "Zaragoza"))
+        self.assertEqual(name("OSMA LA RASA", "SORIA"), ("Osma la Rasa", "Soria"))
+        self.assertEqual(name("DAROCA", "ZARAGOZA"), ("Daroca", "Zaragoza"))  # another province's municipality is not taken
+        self.assertEqual(name("SANTA MARTAS", "LEON"), ("Santa Martas", "León"))
+        with self.assertRaisesRegex(ValueError, "'ATLANTIDA' is not a province"):
+            name("X", "ATLANTIDA")
+
 
 class FegaProcessTest(unittest.TestCase):
     """process() refuses a cached PDF that is not the one the CSV was read from."""
@@ -266,7 +278,7 @@ class WebFileTest(unittest.TestCase):
         for word in ('"buyer"', '"comprador"', '"price"', '"importe"', "SUBASTA", "ADJUDICACI", "ARENTO", "GUISSONA"):
             self.assertNotIn(word, text)  # no field and none of the sold table's buyers, ways of sale or prices
         self.assertNotRegex(text, r"\d\.\d{3},\d\d")
-        self.assertEqual(set(self.DOC["fega"]["sold"]), {"units", "printed", "by_year", "url"})
+        self.assertEqual(set(self.DOC["fega"]["sold"]), {"rows", "units", "printed", "by_year", "url"})
 
     def test_the_contract(self):
         d = self.DOC
@@ -275,7 +287,13 @@ class WebFileTest(unittest.TestCase):
                          {"silos": 663, "graneros": 275, "tonnes": 2684947, "from": 1945, "to": 1986, "red_basica": 98,
                           "page_units": 21})
         self.assertEqual((d["fega"]["owned"]["units"], d["fega"]["owned"]["silos"], d["fega"]["owned"]["tonnes"]), (18, 24, 146100))
-        self.assertEqual(sum(d["fega"]["sold"]["by_year"].values()), d["fega"]["sold"]["units"])
+        # 81 dated sales of 79 units: Used and Luna were sold twice; FEGA prints 80 under its table.
+        self.assertEqual((d["fega"]["sold"]["rows"], d["fega"]["sold"]["units"], d["fega"]["sold"]["printed"]), (81, 79, 80))
+        self.assertEqual(sum(d["fega"]["sold"]["by_year"].values()), d["fega"]["sold"]["rows"])
+        self.assertEqual(d["years"], [min(d["units"]["year"]), max(d["units"]["year"])])  # the slider ends on a year with units
+        rows = {r["locality"]: r["province"] for r in d["fega"]["owned"]["rows"]}
+        self.assertEqual((rows["Cáceres (capital)"], rows["Villalón de Campos"]), ("Cáceres", "Valladolid"))
+        self.assertFalse([n for n in rows if n.isupper()])  # no locality in FEGA's capitals
         n = len(d["units"]["qid"])
         self.assertEqual(set(d["units"]), {"qid", "name", "kind", "type", "year", "cell", "area", "demolished", "wiki", "fega"})
         self.assertTrue(all(len(v) == n for v in d["units"].values()))
@@ -320,6 +338,7 @@ class CheckTest(unittest.TestCase):
             "the silo of Córdoba": move_cordoba,
             "a buyer or a price": lambda d: d["fega"]["sold"].__setitem__("buyer", ["x"]),
             "FEGA's owned rows": lambda d: d["fega"]["owned"].__setitem__("tonnes", 1),
+            "FEGA's sales": lambda d: d["fega"]["sold"].__setitem__("units", d["fega"]["sold"]["rows"] + 1),
         }
         for want, edit in cases.items():
             with self.subTest(want):

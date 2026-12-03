@@ -12,7 +12,11 @@ A177, E465-E468). The sources are Wikidata and FEGA (pipeline/sources/es/silos.p
 * **FEGA's tables** (E467): a unit FEGA owns or sold is marked where the hand-checked crosswalk of data/fega_silos.csv
   names its Wikidata item. An owned unit carries its row's tonnes and number of silos (a row of several silos names
   them all, and which silo holds which figure is not known); a sold unit, the years of the deeds that name it. Sales
-  are counted by year only: no buyer, no price.
+  are counted by year only: no buyer, no price. FEGA's table has a row per deed, and a unit sold twice (an auction,
+  then a direct award) has two: `sold.rows` counts the deeds, `sold.units` the distinct units (locality and province).
+* **Names**: FEGA prints its localities in capitals, some without accents («CACERES - CAPITAL»). The panel shows the
+  municipality's name from SIANE where the locality is one in its province, «(capital)» where FEGA says so, and
+  FEGA's words in title case otherwise; the CSV keeps FEGA's string.
 
 The file is columnar (one array per field, in the order of `units.qid`), lazy (the lens and the advisor ask for it),
 and in two languages through core/lang (silos.en.json).
@@ -21,6 +25,7 @@ and in two languages through core/lang (silos.en.json).
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -28,6 +33,7 @@ from ..core.hexgrid import HexGrid
 from ..core.lang import tr
 from ..core.store import load_interim, load_interim_payload, write_web
 from ..countries import active
+from ..sources.es.provinces import PROVINCES, fold_name
 from ..sources.es.silos import LEGAL
 from .spain_personajes import Placer
 from .texts_es import EN_MONTHS, MONTHS, vintage
@@ -39,7 +45,8 @@ COUNTRIES = ("es",)
 
 VERSION = 1
 SOURCES = ["wikidata_silos", "fega_silos"]
-YEARS = (1940, 1990)  # the lens's slider: the first unit in Wikidata (1940) to the decade after the last (1989)
+YEARS = (1940, 1989)  # the lens's slider: the first and the last year of a unit in Wikidata (3 December 2026); check()
+# fails on a unit outside them, so a new first or last year is looked at before the slider moves
 KINDS = [("s", tr("Silo", "Silo")), ("g", tr("Granero", "Granary")),
          ("z", tr("Castillo acondicionado", "Castle fitted out as a store"))]
 REASONS = ("no_coordinates", "no_year", "other_class", "outside")
@@ -112,6 +119,35 @@ def by_year(units: list[dict]) -> dict:
     return {k: dict(sorted(v.items())) for k, v in out.items()}
 
 
+PROVINCE_BY_FOLD = {fold_name(name): code for code, (_, name) in PROVINCES.items()}
+CAPITAL = re.compile(r"\s*-?\s*CAPITAL$")
+LOWER = {"de", "del", "la", "las", "los", "el", "y"}  # inside a place name, as Spanish writes them
+
+
+def title(text: str) -> str:
+    """FEGA's capitals in title case, the particles in lower case after the first word: «OSMA LA RASA» → «Osma la
+    Rasa»."""
+    words = text.lower().split()
+    return " ".join(w if k and w in LOWER else w[:1].upper() + w[1:] for k, w in enumerate(words))
+
+
+def place_names(municipalities: list[dict]):
+    """name(locality, province) → (the locality as the panel shows it, the province's name). The municipality's name
+    (SIANE) where FEGA's locality is one of its province, «(capital)» where FEGA says so; FEGA's words in title case
+    otherwise. A province that is not one of Spain's stops the build."""
+    by_fold = {(fold_name(m["name"]), m["state_fips"]): m["name"] for m in municipalities}
+
+    def name(locality: str, province: str) -> tuple[str, str]:
+        code = PROVINCE_BY_FOLD.get(fold_name(province))
+        if code is None:
+            raise ValueError(f"data/fega_silos.csv: {province!r} is not a province")
+        bare = CAPITAL.sub("", locality)
+        shown = by_fold.get((fold_name(bare), code)) or title(bare)
+        return (f"{shown} (capital)" if bare != locality else shown), PROVINCES[code][1]
+
+    return name
+
+
 def month_text(iso: str, lang: str) -> str:
     """'2026-02' as «febrero de 2026» / "February 2026"."""
     y, m = iso.split("-")
@@ -134,15 +170,10 @@ def texts(wd: dict, fega: dict) -> dict:
             "network's counts. The type is SENPA's classification (P149) and the area is the floor area in m² (P2046, "
             "from SENPA, 1978): it is not capacity."),
         "counts": tr(
-            "El FEGA cuenta {silos} silos y {graneros} graneros construidos entre {from_} y {to}; Wikidata tiene "
-            "{items} elementos: {w_silos} silos (de ellos {castles} castillos) y {w_graneros} graneros. Las dos "
-            "cuentas no se cruzan una a una: Wikidata incluye los castillos y {outside} unidades fechadas fuera de "
-            "esos años.",
-            "FEGA counts {silos} silos and {graneros} granaries built from {from_} to {to}; Wikidata has {items} "
-            "items: {w_silos} silos (of them {castles} castles) and {w_graneros} granaries. The two counts do not match "
-            "one to one: Wikidata includes the castles and {outside} units dated outside those years.").format(
-            silos=p["silos"], graneros=p["graneros"], from_=str(p["from"]), to=str(p["to"]), items=wd["items"],  # years: no separator
-            w_silos=wd["silos"], castles=wd["castles"], w_graneros=wd["graneros"], outside=wd["outside_years"]),
+            "Las dos cuentas no se cruzan una a una: Wikidata incluye los castillos y {outside} unidades fechadas "
+            "fuera de los años del FEGA.",
+            "The two counts do not match one to one: Wikidata includes the castles and {outside} units dated outside "
+            "FEGA's years.").format(outside=wd["outside_years"]),
         "owned_gap": tr(
             "La página del FEGA dice que le quedan {page} unidades; su tabla de {{as_of}} lista {units}.",
             "FEGA's page says it has {page} units left; its table of {{as_of}} lists {units}.").format(
@@ -166,7 +197,9 @@ def build() -> None:
     wd_payload, fega_payload = load_interim_payload("wikidata_silos"), load_interim_payload("fega_silos")
     wd, fega = wd_payload["data"], fega_payload["data"]
     grid = HexGrid(**world["grid"])
-    placer = Placer(active().world_projection(world), grid, world["owner"], load_interim("siane")["municipalities"])
+    municipalities = load_interim("siane")["municipalities"]
+    placer = Placer(active().world_projection(world), grid, world["owner"], municipalities)
+    place = place_names(municipalities)
     units, left = units_of(wd["items"], placer.cell)
     marks = fega_marks(fega)
     on_map = {u["qid"] for u in units}
@@ -180,7 +213,8 @@ def build() -> None:
               "area": sum(i["area"] is not None for i in items)}
     counts["outside_years"] = sum(i["kind"] in ("s", "g") and i["year"] is not None
                                   and not fega["page"]["from"] <= i["year"] <= fega["page"]["to"] for i in items)
-    sold_years = Counter(str(r["deed_year"]) for r in fega["sold"]["rows"])
+    sold = fega["sold"]["rows"]
+    sold_years = Counter(str(r["deed_year"]) for r in sold)
     p = fega["page"]
     owned = fega["owned"]
     doc = {
@@ -193,10 +227,11 @@ def build() -> None:
                  "url": fega["urls"]["silos-parcelas.html"], "legal": LEGAL, "retrieved": fega["retrieved"],
                  "owned": {"as_of": owned["as_of"], "units": owned["total"]["units"], "silos": owned["total"]["silos"],
                            "tonnes": owned["total"]["tonnes"], "url": owned["url"],
-                           "rows": [{"locality": r["locality"], "province": r["province"], "silos": r["silos"],
-                                     "tonnes": r["tonnes"], "qids": [q for q in r["qids"] if q in on_map]}
+                           "rows": [dict(zip(("locality", "province"), place(r["locality"], r["province"])),
+                                         silos=r["silos"], tonnes=r["tonnes"], qids=[q for q in r["qids"] if q in on_map])
                                     for r in owned["rows"]]},
-                 "sold": {"units": len(fega["sold"]["rows"]), "printed": fega["sold"]["printed"],
+                 "sold": {"rows": len(sold), "units": len({(r["locality"], r["province"]) for r in sold}),
+                          "printed": fega["sold"]["printed"],
                           "by_year": dict(sorted(sold_years.items())), "url": fega["sold"]["url"]}},
         "units": columns(units, marks),
         "by_year": by_year(units),
@@ -244,6 +279,9 @@ def check(web_dir) -> list[tuple[str, str]]:
     owned = doc["fega"]["owned"]
     if sum(sum(r["tonnes"]) for r in owned["rows"]) != owned["tonnes"]:
         bad.append(f"FEGA's owned rows do not add up to {owned['tonnes']} t")
+    sold = doc["fega"]["sold"]
+    if not 0 < sold["units"] <= sold["rows"] or sum(sold["by_year"].values()) != sold["rows"]:
+        bad.append(f"FEGA's sales: {sold['units']} units and {sold['rows']} rows do not fit {sold['by_year']}")
     if any(k in json.dumps(doc["fega"]).lower() for k in ('"buyer"', '"comprador"', '"price"', '"importe"')):
         bad.append("a buyer or a price reached the file")
     by = dict(zip(u["qid"], range(n)))
