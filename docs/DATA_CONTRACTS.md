@@ -2312,6 +2312,38 @@ driving time of 0 or a road km shorter than its straight line minus 9 km (a hex'
 of a coastal departure point), a `drive_term` cell has no departure point, an index is out of range, or the file is
 over 90 kB gzipped.
 
+### vecinos.json (lazy, Spain)
+
+Built by `pipeline/build/spain_vecinos.py` (`COUNTRIES = ("es",)`) from `ine_censo2021_microdatos` (F167) and
+`cities.json`; read by the City View's Citizens section (`web/js/ext/cityView/vecinos.js`, A168) when the site lists it
+in `country().data`. A map without the file (the US) keeps `citizens.json`. About 144 kB, 15 kB gzipped, plus
+`vecinos.en.json` (the English vintage, rule text and sentences).
+
+```jsonc
+{
+  "version": 1, "year": 2021, "vintage": Text, "sources": ["ine_censo2021_microdatos"],
+  "rule": {"k": 3, "min_municipality": 10000, "age_band": 5, "top_band": 85, "per_city": 30, "shown": 10,
+           "text": Text},                 // the privacy statement of the fold (A169)
+  "phrases": {"age": [Text], "birth": [Text], "study": [Text], "work": [Text], "home": [Text]},
+                                          // whole sentences, each once; the browser joins a person's in this order
+  "cities": {
+    "<city id>": null                     // no member municipality identified by INE (over 10,000 residents)
+      | {"sample": int,                   // people of INE's sample in the identified members
+         "eligible": int,                 // of them, those who pass A169
+         "munis": int, "members": int,    // identified members, all members (cities.json counties)
+         "people": [                      // 30, three sets of ten (E449)
+           {"row": "workforce" | "age",   // figures.js row: workers by occupation, everyone else by age band
+            "fig": "healer",              // a key of figures.js CATEGORY_COLOR[row] (an art convention)
+            "p": [age, birth, study, work, home]}]}  // indices into phrases; study and work are -1 for a child
+  }
+}
+```
+
+Every city of `cities.json` has a key. `check(web_dir)` fails on a missing key, a city with other than 30 people, a
+phrase index out of range (or -1 for age, birth or home), a figure `figures.js` cannot draw, a city not in
+`cities.json` or a rule other than k ≥ 3 and three sets of ten; with the interims at hand it warns when a province's
+sample is outside 9-11 % of its 2021 Padrón.
+
 ## unciv.json (Spain)
 
 Not loaded by the map: `pipeline/play.py` makes the Unciv downloads and pages from it (docs/SPAIN.md, "Unciv").
