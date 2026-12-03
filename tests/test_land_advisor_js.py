@@ -6,6 +6,7 @@ bodies in poor quantitative status, the table of those bodies, the headline, and
 Run with node; skipped without it."""
 
 import json
+import re
 import shutil
 import subprocess
 import unittest
@@ -176,13 +177,64 @@ class AquiferRowsTest(unittest.TestCase):
                                 ["ES040", "Guadiana", 1, 2, "1 of 2"]])
 
     def test_bodies_in_poor_quantitative_status_by_area_with_deadlines(self):
-        rows = run_aquifers("return m.bodyRows(doc).map((r) => [r.name, r.sub, r.chem, r.target, r.confText, "
-                            "r.cells]);")
+        rows = run_aquifers("return m.bodyRows(doc).map((r) => [r.name, r.sub, r.chem, r.target, r.targetShort, "
+                            "r.confText, r.confShort, r.cells]);")
         self.assertEqual(rows, [
-            ["Campo de Cartagena", "Segura", "poor", "after 2027", "medium", [2]],
-            ["Mancha Occidental I", "Guadiana", "poor", "2022-2027", "no information", [0, 4]],
-            ["Formentera", "Islas Baleares", "good", "less stringent", "high", [3]],
+            ["Campo de Cartagena", "Segura", "poor", "after 2027", ">2027", "medium", "med.", [2]],
+            ["Mancha Occidental I", "Guadiana", "poor", "2022-2027", "2027", "no information", "—", [0, 4]],
+            ["Formentera", "Islas Baleares", "good", "less stringent objectives, already met", "l.s.", "high", "high",
+             [3]],
         ])
+
+    def test_table_facts_and_note(self):
+        # Formentera counts on no hex; Mancha Occidental I alone lacks a confidence
+        got = run_aquifers("""const doc2 = structuredClone(doc); doc2.labels[3] = null;
+            const f = m.tableFacts(doc2, m.bodyRows(doc2));
+            return { f, note: m.tableNote(f) };""")
+        self.assertEqual(got["f"], {"unknown": 1, "of": 3, "noHex": 1,
+                                    "top": {"code": "ES040", "label": "Guadiana", "n": 1, "unknownAll": 1, "of": 2}})
+        self.assertIn("1 of the 3 has no confidence level", got["note"])
+        self.assertNotIn("district with most", got["note"])  # one body: no district to single out
+        self.assertIn("1 covers a quarter of no hex's land", got["note"])
+
+    def test_the_note_names_a_district_with_no_confidence_at_all(self):
+        got = run_aquifers("""const doc2 = structuredClone(doc);
+            doc2.bodies.push({ code: "E", name: "Altiplano", district: "ES070", quant: "malo", chem: "bueno",
+                               quant_conf: 0, quant_target: "2022-2027", km2: 10 });
+            doc2.bodies[2].quant_conf = 0;
+            return m.tableNote(m.tableFacts(doc2, m.bodyRows(doc2)));""")
+        self.assertIn("3 of the 4 have no confidence level", got)
+        self.assertIn("The district with most is Segura, with 2: it gives no confidence for any of its 2 bodies.", got)
+        got = run_aquifers("""const doc2 = structuredClone(doc);
+            doc2.bodies.push({ code: "E", name: "Altiplano", district: "ES070", quant: "malo", chem: "bueno",
+                               quant_conf: 0, quant_target: "2022-2027", km2: 10 },
+                             { code: "F", name: "Bullas", district: "ES070", quant: "malo", chem: "bueno",
+                               quant_conf: 0, quant_target: "2022-2027", km2: 9 });
+            return m.tableNote(m.tableFacts(doc2, m.bodyRows(doc2)));""")
+        self.assertIn("The district with most is Segura, with 2.", got)
+
+    def test_a_note_with_every_confidence_and_every_hex_has_no_empty_sentence(self):
+        got = run_aquifers("""const doc2 = structuredClone(doc); doc2.bodies[0].quant_conf = 2;
+            const f = m.tableFacts(doc2, m.bodyRows(doc2));
+            return { f, note: m.tableNote(f) };""")
+        self.assertEqual((got["f"]["unknown"], got["f"]["noHex"], got["f"]["top"]), (0, 0, None))
+        self.assertNotIn("confidence level", got["note"])
+        self.assertNotIn("no hex", got["note"])
+        self.assertNotIn(" .", got["note"])
+        self.assertTrue(got["note"].endswith("Hover or tap a row to see where it counts on the map."))
+
+    def test_row_detail_spells_out_every_cell(self):
+        got = run_aquifers("""const doc2 = structuredClone(doc); doc2.labels[3] = null;
+            return m.bodyRows(doc2).map(m.rowDetail);""")
+        self.assertEqual(got[2], "Formentera (Islas Baleares): chemical good; target, less stringent objectives, "
+                                 "already met; confidence high; 80 km². It counts on no hex.")
+        self.assertEqual(got[1], "Mancha Occidental I (Guadiana): chemical poor; target, 2022-2027; confidence no "
+                                 "information; 500 km².")
+
+    def test_a_row_without_hexes_leaves_the_pin(self):
+        got = run_aquifers("""const a = { key: "A", cells: [1] }, b = { key: "B", cells: [2] }, off = { key: "D", cells: [] };
+            return [m.nextPin(null, a), m.nextPin("A", a), m.nextPin("A", b), m.nextPin("A", off), m.nextPin(null, off)];""")
+        self.assertEqual(got, ["A", None, "B", "A", None])
 
     def test_headline(self):
         got = run_aquifers("return m.headline(doc, owner);")
@@ -214,12 +266,18 @@ class AquiferRowsTest(unittest.TestCase):
             const rows = m.bodyRows(d), h = m.headline(d, w.owner);
             return { rows: rows.length, h, districts: m.districtRows(d).reduce((a, r) => a + r.of, 0),
                      poorInDistricts: m.districtRows(d).reduce((a, r) => a + r.poor, 0),
-                     unknown: rows.filter((r) => r.conf === 0).length };
+                     unknown: rows.filter((r) => r.conf === 0).length, facts: m.tableFacts(d, rows),
+                     names: d.bodies.map((b) => b.name) };
         """)
         self.assertEqual(got["rows"], got["h"]["quant"])
         self.assertEqual(got["poorInDistricts"], got["h"]["quant"])
         self.assertEqual(got["districts"], got["h"]["of"])
         self.assertGreater(got["unknown"], 0)
+        self.assertEqual(got["facts"]["unknown"], got["unknown"])
+        self.assertGreater(got["facts"]["noHex"], 0)
+        # no body is named by a code (the four of Fuerteventura take the CSV's names)
+        self.assertFalse([n for n in got["names"] if re.fullmatch(r"(?i)es\d{2}[a-z]{2}\d{3}", n)])
+        self.assertIn("Masa de la Cuenca de Gran Tarajal", got["names"])
 
 if __name__ == "__main__":
     unittest.main()
