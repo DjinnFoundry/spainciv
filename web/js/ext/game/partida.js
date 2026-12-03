@@ -8,24 +8,31 @@
 // later founding always scores less (E373): the choices are where the cities go and where they grow. Each turn
 // scores, for every city, its Food,
 // Production, Science and Culture (census 2024, R&D 2025: partida.json) and its residents of the turn's year, each in
-// ‱ of Spain's. In the daily game the three cities go in the community of the day, drawn from the 17 with the hex
+// ‱ of Spain's, and its entorno: ENTORNO_PCT % more of each hex's yields for each of a river of the map, the sea and a
+// wonder of the player's beside it (a game rule, E504; worked out here from world.json, never written into a yield). In the daily game the three cities go in the community of the day, drawn from the 17 with the hex
 // game's day number, generator and seed (puzzle.js); in the free game anywhere on land.
 //
 // Only moves travel in a game code, so the score is always worked out again here, on the data the browser has.
 import { t } from "../../i18n.js";
 import { approx, num } from "../../approx.js";
 import { dailyCell, shuffled } from "./puzzle.js";
+import { ON_KM, riverReach, touchesSea } from "./shore.js";
 
-export const VERSION = "P1"; // the code's format and rules (A131): another value is rejected
+export const VERSION = "P2"; // the code's format and rules (A131, A205)
+export const LEGACY = Object.freeze(["P1"]); // earlier rules with the same moves: played again under today's
+
 export const TURNS = 10;
 export const FIRST_YEAR = 2016;
 export const CITIES = 3;
 export const YIELDS = Object.freeze(["food", "production", "science", "culture"]);
-export const PARTS = Object.freeze([...YIELDS, "people"]); // what a turn scores
+// The entorno (E504, a game rule): each of these next to a hex adds ENTORNO_PCT % of its yields, apart from them.
+export const ENTORNO_PCT = 10;
+export const ENTORNO = Object.freeze(["river", "coast", "wonder"]);
+export const PARTS = Object.freeze([...YIELDS, "people", "entorno"]); // what a turn scores
 export const PATRIMONIO = Object.freeze(["heritage", "museums", "castles", "fiestas"]);
 // City 1, 2, 3 on the map and the card; none is the highlight's gold (#ffe08a) that outlines the day's community.
 export const COLORS = Object.freeze(["#b98cff", "#5ec2e6", "#e2766c"]);
-export const EMOJI = Object.freeze({ food: "🌾", production: "⚙️", science: "🔬", culture: "🎭", people: "👥" }); // as nation.json's yields
+export const EMOJI = Object.freeze({ food: "🌾", production: "⚙️", science: "🔬", culture: "🎭", people: "👥", entorno: "🏞️" }); // as nation.json's yields
 export const CLASSES = Object.freeze(["world_heritage", "national_park", "great_university", "cathedral"]);
 export const VICTORY_CLASSES = 3; // the Heritage victory: wonders of this many of the CLASSES (E380, a convention)
 // The 17 autonomous communities (INE codes, pipeline/sources/es/provinces.py); Ceuta (18) and Melilla (19) have one land
@@ -58,17 +65,25 @@ export function partidaData({ w, part, people, lenses, wonders = [], resources =
   part.cells.forEach((c, k) => (idx[c] = k));
   const lens = (id) => lenses.get(id) || null;
   const value = (id, c) => lens(id)?.values?.[c] || 0;
-  const wondersAt = new Map();
+  const wondersAt = new Map(); // cell → its wonders, in wonders.json's order
   for (const wd of wonders) {
     for (const c of new Set([wd.cell, ...(wd.cells || [])])) if (c != null) (wondersAt.get(c) || wondersAt.set(c, []).get(c)).push(wd);
   }
+  const rank = new Map(wonders.map((wd, k) => [wd, k]));
   const itemsAt = new Map();
   for (const it of resources?.items || []) (itemsAt.get(it.cell) || itemsAt.set(it.cell, []).get(it.cell)).push(it);
   const types = new Map((resources?.types || []).map((x) => [x.id, x]));
   const nameOf = (c) => raw.counties[raw.county[c]]?.name || raw.states[raw.owner[c]]?.name || "";
+  const isLand = (c) => Number.isInteger(c) && c >= 0 && c < grid.size && raw.owner[c] >= 0 && idx[c] >= 0;
+  const reach = riverReach(raw, grid, isLand); // every river the map draws
   return {
     w, grid, part, people, nation, lens, wondersAt, itemsAt, types, id: part.id,
-    isLand: (c) => Number.isInteger(c) && c >= 0 && c < grid.size && raw.owner[c] >= 0 && idx[c] >= 0,
+    wonderRank: (wd) => rank.get(wd),
+    isLand,
+    /** The river of the map whose line passes within ON_KM of the hex's centre, by name, or null. */
+    riverAt: (c) => { const r = reach(c); return r && r.km <= ON_KM ? r.name : null; },
+    /** Whether the hex has the sea beside it. */
+    coastAt: (c) => touchesSea(grid, w.water, c),
     index: (c) => idx[c],
     yieldOf: (key, c) => part.yields[key][idx[c]],
     modelledOf: (key, c) => part.modelled[key][idx[c]],
@@ -213,7 +228,7 @@ export function endTurn(game) {
     game.held.set(cell, k);
     game.log.push({ turn: game.turn, k, cell, picked, why: reason(game.data, cell, year, picked) });
   }
-  game.points.push(game.cities.map((c) => turnParts(game.data, c.cells, year)));
+  game.points.push(game.cities.map((c) => turnParts(game.data, c.cells, year, game.held)));
   game.picks = [];
   game.turn++;
   if (game.turn >= TURNS) game.over = true;
@@ -241,19 +256,66 @@ export function territoryYields(data, cells, year) {
 /** A part of Spain's total in ‱ (diezmilésimas). */
 export const perMyriad = (value, total) => (total ? (1e4 * value) / total : 0);
 
-/** One city's points in one turn, by part (‱ of Spain's, unrounded). */
-export function turnParts(data, cells, year) {
+/** The hex's own yields in ‱ of Spain's, all four added up. */
+const hexYieldPoints = (data, c) => YIELDS.reduce((s, k) => s + perMyriad(data.yieldOf(k, c) || 0, data.nation[k]), 0);
+
+/** Why hex `c` has an entorno (E504), given the player's territory `held` (a Map or Set of cells): [{kind, name?}] in
+ *  ENTORNO's order. river: a river of the map within ON_KM; coast: the sea beside it; wonder: a hex of `held`, `c` or
+ *  one of its neighbours, holds a wonder (the first of wonders.json's order is named). */
+export function entornoOf(data, held, c) {
+  const out = [], river = data.riverAt(c);
+  if (river) out.push({ kind: "river", name: river });
+  if (data.coastAt(c)) out.push({ kind: "coast" });
+  let first = null;
+  for (let d = -1; d < 6; d++) {
+    const j = d < 0 ? c : data.grid.neighbour(c, d);
+    const wd = j >= 0 && held.has(j) ? data.wondersAt.get(j)?.[0] : null;
+    if (wd && (!first || data.wonderRank(wd) < data.wonderRank(first))) first = wd;
+  }
+  if (first) out.push({ kind: "wonder", name: first.name });
+  return out;
+}
+
+/** The entorno of `cells` with the territory `held`, in ‱: ENTORNO_PCT % of each hex's yields per reason it has. */
+export const entornoPoints = (data, held, cells) =>
+  cells.reduce((s, c) => s + (ENTORNO_PCT / 100) * entornoOf(data, held, c).length * hexYieldPoints(data, c), 0);
+
+/** How many of `cells` are by a river, on the coast and by a wonder of `held`. */
+export function entornoCounts(data, held, cells) {
+  const out = Object.fromEntries(ENTORNO.map((k) => [k, 0]));
+  for (const c of cells) for (const { kind } of entornoOf(data, held, c)) out[kind]++;
+  return out;
+}
+
+/** One city's points in one turn, by part (‱ of Spain's, unrounded). The entorno needs the player's territory `held`
+ *  (every city's hexes); without it, it is 0. */
+export function turnParts(data, cells, year, held = null) {
   const y = territoryYields(data, cells, year);
   const out = Object.fromEntries(YIELDS.map((k) => [k, perMyriad(y[k], data.nation[k])]));
   out.people = perMyriad(y.people, data.spainPop(year));
+  out.entorno = held ? entornoPoints(data, held, cells) : 0;
   return out;
 }
 
 /** What a turn adds for every city: the sum of its parts. */
 export const turnPoints = (parts) => PARTS.reduce((s, p) => s + parts[p], 0);
 
-/** What one hex adds to a city's score each turn in `year`: what a border pick is worth (unrounded). */
+/** What one hex's data add to a city's score each turn in `year`, its entorno apart (unrounded). */
 export const hexPoints = (data, cell, year) => turnPoints(turnParts(data, [cell], year));
+
+/** What `cell` would add to the score each turn of the year being played if it joined the territory: its points, its
+ *  entorno, and the entorno a wonder of it brings to the held hexes beside it (what a border pick is worth). */
+export function hexGain(game, cell) {
+  const { data, held } = game, more = new Set(held.keys()).add(cell);
+  let gain = hexPoints(data, cell, playYear(game)) + entornoPoints(data, more, [cell]);
+  if (data.wondersAt.has(cell)) {
+    for (let d = 0; d < 6; d++) {
+      const j = data.grid.neighbour(cell, d);
+      if (j >= 0 && held.has(j)) gain += entornoPoints(data, more, [j]) - entornoPoints(data, held, [j]);
+    }
+  }
+  return gain;
+}
 
 /** The score: {total (rounded once), cities: [{name, parts: {part: sum over the turns}, total}], parts: {part: sum}}. */
 export function score(game) {
@@ -292,7 +354,7 @@ export function heritageVictory(data, cells) {
 
 export const cellCode = (cell) => cell.toString(36).padStart(CELL_DIGITS, "0");
 
-/** The game's code: P1-<id>-<d<day>|l>-<turn 1>.<turn 2>…, the empty turns at the end left out. A game not over
+/** The game's code: P2-<id>-<d<day>|l>-<turn 1>.<turn 2>…, the empty turns at the end left out. A game not over
  *  writes its turns up to the one being played. */
 export function encode(game) {
   const head = `${VERSION}-${game.data.id}-${game.mode === "daily" ? `d${game.day}` : "l"}`;
@@ -306,8 +368,8 @@ const MOVE = new RegExp(`^([fabc])([0-9a-z]{${CELL_DIGITS}})$`);
 
 /**
  * The saved game of `mode` ({code, ended, day?} from localStorage) on this data, for day `day`: {game, warning}. A daily
- * game of another day, a missing entry or a code the rules refuse gives a new game; a code made on other data is
- * played again on this data and kept, with warning "data" for the panel to say so.
+ * game of another day, a missing entry or a code the rules refuse gives a new game; a code made on other data or
+ * under earlier rules is played again on this data and kept, with decode's warning for the panel to say so.
  */
 export function resumeGame(data, entry, mode, day) {
   if (entry?.code && (mode === "free" || entry.day === day)) {
@@ -327,13 +389,14 @@ export const rivalShown = (game, rival) => !!rival && rival.game !== game && gam
 
 /**
  * A game from its code, every move played again through the rules: {game, warning} or {error}. `ended` is how many
- * turns were over (a shared code: all of them). error: "format" (not a code), "version" (another rules version) or
- * "illegal" (a move the rules refuse); warning: "data" when the code was made on other data (the score is this data's).
+ * turns were over (a shared code: all of them). error: "format" (not a code), "version" (a rules version neither
+ * current nor LEGACY) or "illegal" (a move the rules refuse); warning: "rules" when the code is of LEGACY rules, else
+ * "data" when it was made on other data (either way the score is today's).
  */
 export function decode(data, code, { ended = TURNS } = {}) {
   const m = CODE.exec(String(code || "").trim());
   if (!m) return { error: "format" };
-  if (m[1] !== VERSION) return { error: "version" };
+  if (m[1] !== VERSION && !LEGACY.includes(m[1])) return { error: "version" };
   const daily = m[3][0] === "d";
   const game = newGame(data, daily ? "daily" : "free", daily ? Number(m[3].slice(1)) : null);
   const turns = m[4] ? m[4].split(".") : [];
@@ -350,7 +413,7 @@ export function decode(data, code, { ended = TURNS } = {}) {
     }
     if (k < ended) endTurn(game);
   }
-  return { game, warning: m[2] === data.id ? null : "data" };
+  return { game, warning: m[1] !== VERSION ? "rules" : m[2] === data.id ? null : "data" };
 }
 
 // --- the advisors (A134) ----------------------------------------------------------------------------------------------
@@ -416,11 +479,20 @@ export function verdict(game, shared = false) {
   return say(v.classes.length === 1 ? "short1" : "short2");
 }
 
-/** What a border pick says: what hex `cell` would add to its city each turn, one rounded figure. */
+/** What a border pick says: what hex `cell` would add each turn, its entorno included, one rounded figure. */
 export function growthSentence(game, cell, lang) {
-  const x = hexPoints(game.data, cell, playYear(game));
+  const x = hexGain(game, cell);
   if (x < 1) return t("game.pt.s.growLess");
   return x < 2 ? t("game.pt.s.growOne") : t("game.pt.s.grow", { n: approx(x, lang) });
+}
+
+/** What the entorno of `cells` (a border hex, or a site's ring) would add each turn once they join the territory, one
+ *  rounded figure; null when they have none. */
+export function entornoSentence(game, cells, lang) {
+  const held = new Set([...game.held.keys(), ...cells]), x = entornoPoints(game.data, held, cells);
+  if (!x) return null;
+  if (x < 1) return t("game.pt.s.entornoLess");
+  return x < 2 ? t("game.pt.s.entornoOne") : t("game.pt.s.entorno", { n: approx(x, lang) });
 }
 
 /** What the preview of a site says: its residents in the year being played. */
