@@ -52,6 +52,8 @@
 //   country whose data has eclipses.json (after playa/, whose lens it follows in the picker).
 // cien/: the lens «Cada 100 € del ayuntamiento», what each €100 of the town halls goes to and comes from, and the
 //   panel «Tu ayuntamiento», for a country whose data has hacienda_cien.json (after playa/, last of the lenses).
+// parque/: the lens and panel «Pon tu parque», MITECO's environmental zoning for a wind farm or a solar plant and the
+//   game of placing one, for a country whose data has parque.json (after cien/; its lens follows renewables_mw).
 // spots/: a ring on each hex with a value of a sparse lens (`spots: true`, the Imserso spas), for a country whose lenses
 //   have one.
 // cazador/: the panel «Cazador y presa» (lynx and wolf beside the rabbit, roe deer and wild boar hunted and where they
@@ -64,7 +66,7 @@ const MODULES = ["./cityView/index.js", "./advisors/index.js", "./layers/index.j
   "./sun/index.js", "./clima/index.js", "./paraguas/index.js", "./explore/index.js", "./embalses/index.js", "./escasez/index.js", "./covid/index.js", "./aire/index.js", "./chimeneas/index.js", "./aguas/index.js", "./transit/index.js", "./traffic/index.js",
   "./timeline/index.js", "./batallas/index.js", "./silos/index.js",
   "./migration/index.js", "./proyecciones/index.js", "./novedades/index.js", "./rci/index.js", "./expedicion/index.js", "./compare/index.js", "./trabajo/index.js", "./huelgas/index.js", "./elecciones/index.js", "./despensa/index.js",
-  "./avisos/index.js", "./mudarte/index.js", "./apellidos/index.js", "./tuberias/index.js", "./canadas/index.js", "./railHistory/index.js", "./incendios/index.js", "./rutas/index.js", "./trenCoche/index.js", "./playa/index.js", "./eclipses/index.js", "./cien/index.js", "./spots/index.js", "./cazador/index.js", "./credits/index.js", "./vuelta/index.js", "./welcome/index.js"];
+  "./avisos/index.js", "./mudarte/index.js", "./apellidos/index.js", "./tuberias/index.js", "./canadas/index.js", "./railHistory/index.js", "./incendios/index.js", "./rutas/index.js", "./trenCoche/index.js", "./playa/index.js", "./eclipses/index.js", "./cien/index.js", "./parque/index.js", "./spots/index.js", "./cazador/index.js", "./credits/index.js", "./vuelta/index.js", "./welcome/index.js"];
 
 export async function installExtensions(app, list = MODULES) {
   const loads = list.map((spec) => import(spec).then((m) => ({ m }), (err) => ({ err })));

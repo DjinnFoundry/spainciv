@@ -38,13 +38,13 @@ SOURCES = ["miteco_zonificacion_renovables", "global_wind_atlas", "pvgis_irradia
 TECHS = ("eolica", "solar")
 VINTAGE = tr("MITECO, zonificación ambiental para renovables, modelo 2024 (ficheros de marzo de 2025)",
              "MITECO, environmental zoning for renewables, model 2024 (files of March 2025)")
-# The five classes as MITECO names them, with our own colours: a red-brown for «no recomendado», then down a ramp of
-# falling warmth and rising lightness to a pale sage for «Baja».
+# The five classes as MITECO names them, with our own colours: one hue (OKLCH 38°), the lightest for Máxima, as
+# the lens ramp paints a hex that is all Máxima (ordinal check of the dataviz validator against the panel, E536).
 CLASS_NAMES = {"maxima": tr("Máxima (no recomendado)", "Highest (not recommended)"),
                "muy_alta": tr("Muy alta", "Very high"), "alta": tr("Alta", "High"),
                "moderada": tr("Moderada", "Moderate"), "baja": tr("Baja", "Low")}
-CLASS_COLORS = {"maxima": "#8e2f25", "muy_alta": "#c0582f", "alta": "#d98f45", "moderada": "#d9c27a",
-                "baja": "#a9c79a"}
+CLASS_COLORS = {"maxima": "#ffcfbd", "muy_alta": "#ffa285", "alta": "#e28061", "moderada": "#af6d58",
+                "baja": "#7d5a4f"}
 NOTE = tr(
     "Orientativo, como dice el propio Ministerio: no sustituye a la evaluación ambiental de cada proyecto ni recoge la "
     "planificación que aprueban las comunidades autónomas. Las cinco clases agrupan su índice de sensibilidad "
