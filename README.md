@@ -98,6 +98,11 @@ lists the public data behind the map.
   the Ministry of Labour's «Afiliados en Huelgas» series and the Social Security's month-end employees, general strikes
   included; 2026 is partial and provisional. Spain's figure also sits in the economy advisor
   ([#lens=huelgas](https://spainciv.djinnfoundry.com/#lens=huelgas)).
+- **Inventions**: national patent and utility model applications per 100,000 residents in each province, 2024 and
+  2025, from the OEPM's monthly workbooks by province (each counts where its first applicant lives) and the Padrón;
+  both kinds together, patents only or utility models only. The year under way is for Spain only, against the same
+  months of the year before. The knowledge advisor gives each community's figure
+  ([#lens=patentes](https://spainciv.djinnfoundry.com/#lens=patentes)).
 - **Where would you move?**: weigh 15 criteria (climate, rent, income, unemployment, hospital, train to Madrid, age,
   education, size, fiestas, beaches, commerce) and the 86 large urban areas are ordered by the mean of their percentiles,
   each with its real values; a score is the map's convention, not advice
@@ -141,7 +146,9 @@ lists the public data behind the map.
   in the proportion of what Spain planted against what burnt; and a fiesta climbs from regional to national and
   international tourist interest with the waits of Orden ICT/851/2019. Seven Spanish monuments can be built as
   wonders: name, date and place from Wikidata, cost, technology and effects copied from a Civilization V wonder of the
-  same era ([play.html#wonders](https://spainciv.djinnfoundry.com/play.html#wonders)). How to install it:
+  same era ([play.html#wonders](https://spainciv.djinnfoundry.com/play.html#wonders)). The communities whose patent
+  and utility model applications per resident are above Spain's by more than chance would give get 10% more science
+  in every city, a game convention on a real figure. How to install it:
   [spainciv.djinnfoundry.com/play.html](https://spainciv.djinnfoundry.com/play.html).
 - **Guess the hex**: a daily game on the map. Six clues from the map's data describe one 10 km hex; click where you
   think it is, with six tries, distance and direction after each, and a spoiler-free result to share as text or as an
