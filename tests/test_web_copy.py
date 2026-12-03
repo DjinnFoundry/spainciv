@@ -1,6 +1,6 @@
 """The game writing of the website (pipeline/build/game_copy.py, web/js/approx.js, DECISIONS A129, E368-E372): the web's
-rounding in Python and in the browser, the checks, and every expedition card, advisor line, request and Novedades
-headline held to them in both languages. The Unciv mod's popups have their own test, tests/test_unciv_copy.py."""
+rounding in Python and in the browser, the checks, and every expedition card, advisor line, request, Novedades
+headline and sentence of «Desde tu última visita» (E392) held to them in both languages. The Unciv mod's popups have their own test, tests/test_unciv_copy.py."""
 
 import json
 import re
@@ -11,6 +11,7 @@ from pipeline.core.paths import ROOT
 from pipeline.core.store import read_web
 from tests import test_expedicion_js as X
 from tests import test_game_js as G
+from tests import test_vuelta_js as V
 from tests.test_game_requests_js import REQ
 
 DATA = ROOT / "sites" / "es" / "data"
@@ -163,6 +164,15 @@ class BuiltTextsTest(unittest.TestCase):
             for text in texts:
                 self.assertNotRegex(text, r"\d", text)
                 self.assertEqual(copy.web_problems(text, lang), [], text)
+
+    @unittest.skipUnless(V.NODE and V.BUILT, "node is not installed or vuelta.json is not built")
+    def test_since_your_last_visit(self):
+        for lang in LANGS:
+            texts = V.sentences(lang)
+            self.assertGreater(len(texts), 30)
+            for text in texts:
+                self.assertTrue("{" not in text and "vuelta." not in text, text)
+                self.assertEqual(copy.web_problems(text, lang), [], (lang, text))
 
 
 if __name__ == "__main__":
