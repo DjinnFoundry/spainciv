@@ -439,6 +439,7 @@ SHORT = {
     "oapn_parques": tr("el OAPN", "the OAPN"), "wikidata_es": tr("Wikidata", "Wikidata"),
     "siu_clases_suelo": tr("el Sistema de Información Urbana", "the Sistema de Información Urbana"),
     "hora_oficial": tr("el huso horario legal (BOE)", "Spain's legal time zone (BOE)"),
+    "ine_eet": tr("la Encuesta de Empleo del Tiempo del INE", "INE's Time Use Survey"),
     "horarios_tren": tr("los horarios de Renfe, Ouigo e Iryo", "the timetables of Renfe, Ouigo and Iryo"),
     "simo_aceite": tr("el SIMO del Ministerio de Agricultura", "the Ministry of Agriculture's SIMO"),
     "aeat_comercio_exterior_territorial": tr("las aduanas de la Agencia Tributaria", "the Tax Agency's customs data"),
@@ -456,7 +457,7 @@ class Row(NamedTuple):
 
 
 LEVELS = ("spain", "province", "urban_area", "site", "hex", "route")
-FORMATS = ("int", "pct0", "pct1", "signed1", "eur", "dec1", "dec2", "mtons", "mt", "min1", "t")
+FORMATS = ("int", "pct0", "pct1", "signed1", "eur", "dec1", "dec2", "mtons", "mt", "min1", "t", "clock")
 SPAIN = tr("España", "Spain")
 NO_YEAR = lambda I: None  # noqa: E731 - a source whose date is a span or a release, not the data's year: no {año}
 
@@ -627,6 +628,28 @@ CLOCK_LEAD = tr("minutos que la hora oficial de invierno va por delante de la ho
 # Jorge Juan's button opens «Sol y reloj» on the solar noon of 25 December, winter time and a day when the true sun is
 # within a minute of the mean one, so the hex of his line shows its lead on the clock: 13:37 on the Costa da Morte.
 CLOCK_LEAD_VIEW = {"sol": "mediodia", "dia": "2026-12-25"}
+# «Un día en España» (spain_un_dia): Spain's midday meal against the clock change, said only when its summer and winter
+# centres round to the same ten minutes; the line's button opens the lens on its view «La comida y el sol».
+UN_DIA_LENS = "un_dia"
+UN_DIA_SUN_VIEW = {"rutina_ver": "sol"}
+
+
+def _lunch_clock(I) -> float | None:
+    lunch = I.un_dia["lunch"]["ES"]
+    summer, winter = lunch["summer"]["centre"], lunch["winter"]["centre"]
+    return summer if round(summer / 10) == round(winter / 10) else None
+
+
+def _lunch_caveat(I) -> Text:
+    lunch = I.un_dia["lunch"]["ES"]
+    return tr("hora media de las franjas de diez minutos en que se come de 12:00 a 17:00 en los diarios de {wave}: "
+              "{summer} de abril a septiembre de 2010, con horario de verano, y {winter} de enero a marzo, con el de "
+              "invierno",
+              "mean time of the ten-minute slots spent eating from 12:00 to 17:00 in the {wave} diaries: {summer} from "
+              "April to September 2010, on summer time, and {winter} from January to March, on winter time").format(
+        wave=I.un_dia["wave"], summer=clock_text(lunch["summer"]["centre"]), winter=clock_text(lunch["winter"]["centre"]))
+
+
 METRO_AREAS = tr("áreas urbanas de 250.000 habitantes o más", "urban areas of 250,000 residents or more")
 RENT = tr("alquiler mensual mediano declarado en el IRPF", "median monthly rent declared for income tax")
 RENT_BURDEN = tr("alquiler anual entre la renta media del hogar", "yearly rent over mean household income")
@@ -763,6 +786,8 @@ def _measures() -> dict[str, Measure]:
     M += [Measure(f"hex.{lens}", "hex", "", "pct1", _hex_rows(lens), lens=lens, caveat=HEX_FINE) for lens in ("forest", "developed")]
     M += [Measure("hex.clock_lead", "hex", "hora_oficial", "min1", _clock_rows, lens=SUN_LENS, caveat=CLOCK_LEAD,
                   year=NO_YEAR, open=CLOCK_LEAD_VIEW)]
+    M += [Measure("nat.lunch_clock", "spain", "ine_eet", "clock", _spain(_lunch_clock), lens=UN_DIA_LENS,
+                  caveat=_lunch_caveat, year=NO_YEAR, open=UN_DIA_SUN_VIEW)]
     M += [Measure(f"nat.lens.{lens}", "spain", "", fmt, _spain(lambda I, l=lens: I.lens[l]["national"]), lens=lens,
                   caveat=_lens_caveat(lens)) for lens, fmt in NATIONAL_LENSES]
     M += [
@@ -901,12 +926,20 @@ def fmt_value(fmt: str, v: float) -> Text:
         if fmt in ("mtons", "mt"):  # thousands of tonnes, tonnes → millions, one decimal, with the unit
             figure = num(v / (1000 if fmt == "mtons" else 1e6), 1, lang)
             return figure + (" millones de toneladas" if lang == "es" else " million tonnes")
+        if fmt == "clock":  # minutes after midnight as a time of day, to the minute
+            return clock_text(v)
         if fmt == "min1":  # minutes, one decimal, with their unit
             return f"{num(v, 1, lang)} min"
         if fmt == "t":  # tonnes, whole (a province's olive oil: 0,2 millions would hide it), with the unit
             return num(round(v), None, lang) + (" toneladas" if lang == "es" else " tonnes")
         raise ValueError(f"unknown format {fmt}")
     return tr(one("es"), one("en"))
+
+
+def clock_text(minutes: float) -> str:
+    """Minutes after midnight as "14:40", the same in both languages."""
+    m = round(minutes) % 1440
+    return f"{m // 60:02d}:{m % 60:02d}"
 
 
 def ordinal(n: int, lang: str, gender: str = "f") -> str:
@@ -943,6 +976,8 @@ def say_value(fmt: str, v: float, feminine: bool = False) -> Text:
             return rounded_change(v, lang)
         if fmt == "eur":
             return f"{rounded(v, lang)} euros"
+        if fmt == "clock":  # a time of day, to ten minutes: what people say of a meal time
+            return clock_text(round(v / 10) * 10)
         if fmt in ("dec1", "dec2", "min1"):  # minutes without their noun, which the line writes
             return rounded(v, lang, feminine)
         if fmt in ("mtons", "mt", "t"):  # thousands of tonnes, tonnes
