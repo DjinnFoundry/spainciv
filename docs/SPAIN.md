@@ -398,6 +398,20 @@ worked out again on the data the browser has. Today's daily code shows the share
 one's own game; another day's code is played as a challenge that does not count in the stats; a free game's code is
 shown as it ended. A passed daily game is shown only beside a finished daily game of the same day. The share text
 shows no place; the daily card names the day's community, the same for everyone, but draws no map and names no city.
+
+**Recetario.** Each land hex gives some of 23 products: a crop when its agricultural comarca has at least 100 ha of the
+crop's lines in the Censo Agrario 2020, a species when at least 10 holdings of the comarca keep it, the products of the
+protected names whose area covers it, and the sea when it touches ocean or coast water (a convention about access to a
+port). The three territories pool their products, and a Spanish dish, sweet, cheese or drink is discovered when the
+territory has every product its Wikidata ingredients come from; salt, sugar, flour and milk of no stated species are
+pantry and never block one. A protected name (Queso Manchego) is discovered with a hex of its own area. The preview
+of a site or border hex says what it brings and which recipes it would complete; the section under the city cards
+lists the land's products, the recipes found and up to three recipes one product short, each with the lens that shows
+the missing product; every discovery is a line of the log. «Tu recetario» keeps, in the browser, every recipe found in
+one's own daily and free games, grouped by kind, with its ingredients, the provinces whose cuisine the Spanish
+Wikipedia lists it under and a link to its Wikidata item; «Fuera del recetario» lists the items whose recorded
+ingredients come from no product, to be completed on Wikidata. Recipes score no points and travel in no game code:
+the turn each one was found follows from the moves. The share text adds «🥘 n recetas».
 Progress saved on other data is replayed on today's with a notice. The data are `partida.json`
 (`pipeline/build/spain_partida.py`); the model is `web/js/ext/game/partida.js`, drawn by `partidaPanel.js` and
 `partidaCard.js` (DECISIONS A130-A134, E373-E382, F146, F147).

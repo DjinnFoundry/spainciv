@@ -6,6 +6,15 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **Recetario de «Tres ciudades».** Cada hexágono da productos del campo y del mar: los cultivos con al menos 100 ha
+  en su comarca agraria y las especies con al menos 10 explotaciones (Censo Agrario 2020), los de las denominaciones
+  cuya zona lo cubre, y el mar en la costa. Con lo que juntan tus tres ciudades se descubren platos, dulces, quesos y
+  bebidas españoles según los ingredientes que registra Wikidata; un nombre protegido, como el Queso Manchego, con un
+  hexágono de su zona. La vista previa dice qué trae un hexágono y qué recetas completaría, el registro anota cada
+  receta nueva, la sección bajo las ciudades lista lo que da tu tierra y las recetas a las que les falta un producto,
+  con su lente, y «Tu recetario» guarda en el navegador lo que descubres en tus partidas, con «Fuera del recetario»
+  para los platos que Wikidata aún no completa. No suma puntos ni cambia el código de partida (A220-A223, E520-E523,
+  F210, F211).
 - **Favor de los consejeros.** Cada encargo cumplido suma favor con el consejero que lo pidió, una vez al día y sin bajar nunca, y cuenta desde el día siguiente. Con uno, el consejero abre el encargo con otra frase y su panel tiene una voz más, con una cifra que sus voces no decían; con tres, da una pista: la comunidad con más hexágonos que cumplen el encargo, sin cifras. El texto para compartir dice «con pista» cuando la hubo. Un pliegue al final de la pestaña «Encargo» dice dónde estás con cada consejero y cuántos encargos del sorteo pide cada uno (A144, A145, E401-E404, F155).
 - **Balnearios del Imserso.** Una lente de Vida diaria cuenta por hexágono los 76 balnearios con plazas del Programa
   de Termalismo del Imserso para 2027, leídos del anexo III de la convocatoria en el XML del BOE (BOE-A-2026-23163):
