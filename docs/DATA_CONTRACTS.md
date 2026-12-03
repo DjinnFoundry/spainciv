@@ -3184,6 +3184,12 @@ Buildings.json text and the translation key).
 the lens); `above` may be empty, and the page and README then say so; a nation in `above` also has
 `"wellbeing": {"share", "margin", "spain", "year"}` and the unique `[+1 Happiness] [in all cities]`.
 
+`summary.invention` (DECISIONS E581): `{"years": [2024, 2025], "spain_rate": 7.79, "communities": {code: {"name",
+"rate", "lower"}}, "above": [codes]}` for the 17 major nations, copied from `patentes.json` `trait` (the rule runs only
+in `spain_patentes.trait`); `above` may be empty, and the page and README then say so; a nation in `above` also has
+`"invention": {"rate", "lower", "spain", "years"}` and the unique `[+10]% [Science] [in all cities]`. A nation with more
+than one trait lists their words in its unique's name («Tierra de caballos, de bienestar y de inventiva»).
+
 ## sources.json
 
 A list of `{id, title, publisher, homepage, license, description, used_for, vintage, files: [{file, url, retrieved, sha256, bytes}]}`.

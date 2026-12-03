@@ -367,16 +367,15 @@ def nation_texts(summary: dict, nation: dict, lang: str) -> dict[str, str]:
     out = {"leader": pick(nation["leader"], lang), "unique_name": sub("unique_name", **fields),
            "intro": sub("intro", **fields), "advantage": sub("advantage", **fields),
            "starts_in": sub("start_cell_near", capital=capital, distance=distance) if off else capital}
-    if "longevity" in nation:  # the longevity trait (unciv.LONGEVITY_UNIQUE)
-        lf = longevity_fields(nation["longevity"], lang)
-        out["unique_name"] = sub("longevity_name", unique_name=out["unique_name"])
-        out["intro"] += sub("longevity_intro", **lf)
-        out["advantage"] += sub("longevity_advantage", **lf)
-    if "wellbeing" in nation:  # the wellbeing trait (unciv.WELLBEING_UNIQUE)
-        wf = wellbeing_fields(nation["wellbeing"], lang)
-        out["unique_name"] = sub("wellbeing_name", unique_name=out["unique_name"])
-        out["intro"] += sub("wellbeing_intro", **wf)
-        out["advantage"] += sub("wellbeing_advantage", **wf)
+    # The traits: longevity (unciv.LONGEVITY_UNIQUE), wellbeing (WELLBEING_UNIQUE) and invention (INVENTION_UNIQUE).
+    # Each adds a sentence to the intro and a clause to the advantage, and its word to the unique's name, which lists
+    # them: «Tierra de caballos y de bienestar», «Tierra de caballos, de bienestar y de inventiva».
+    traits = [(k, f(nation[k], lang)) for k, f in TRAIT_FIELDS.items() if k in nation]
+    for key, tf in traits:
+        out["intro"] += sub(f"{key}_intro", **tf)
+        out["advantage"] += sub(f"{key}_advantage", **tf)
+    if traits:
+        out["unique_name"] = and_list([out["unique_name"], *(t["trait_words"][k] for k, _ in traits)])[lang]
     return out
 
 
@@ -412,12 +411,40 @@ def wellbeing_list(summary: dict, lang: str) -> str:
                      for c in above])[lang]
 
 
+def invention_fields(invention: dict, lang: str) -> dict[str, str]:
+    """The numbers of the inventive trait as `lang` writes them: the community's applications per 100,000 residents
+    over the trait's years, the lower end of its interval, Spain's rate, the years and the science it gives."""
+    return {"rate": num(invention["rate"], 1, lang), "lower": num(invention["lower"], 1, lang),
+            "spain": num(invention["spain"], 1, lang), "years": invention_years(invention["years"], lang),
+            "science": str(unciv.INVENTION_SCIENCE)}
+
+
+def invention_years(years: list[int], lang: str) -> str:
+    """«2024 y 2025» / «2024 and 2025»."""
+    return and_list([str(y) for y in years])[lang]
+
+
+def invention_list(summary: dict, lang: str) -> str:
+    """The communities with the inventive trait, the highest rate first, each by its name in `lang` with its rate
+    ("Comunitat Valenciana (11,1), …"), or that there is none."""
+    v = summary["invention"]
+    above = sorted(v["above"], key=lambda c: (-v["communities"][c]["rate"], c))
+    if not above:
+        return {"es": "ninguna", "en": "none"}[lang]
+    return and_list([f"{pick(COMMUNITY_NAMES[c], lang)} ({num(v['communities'][c]['rate'], 1, lang)})"
+                     for c in above])[lang]
+
+
 def longevity_fields(longevity: dict, lang: str) -> dict[str, str]:
     """The numbers of the longevity trait as `lang` writes them: the index, Spain's, the census year (with its status
     while INE calls it provisional) and the growth."""
     status = {"es": ", datos provisionales", "en": ", provisional"}[lang] if longevity.get("provisional") else ""
     return {"index": pct(longevity["index"], 1, lang), "spain": pct(longevity["spain"], 1, lang),
             "census_year": f"{longevity['year']}{status}", "growth": str(unciv.LONGEVITY_GROWTH)}
+
+
+TRAIT_FIELDS: dict[str, Callable[[dict, str], dict[str, str]]] = {
+    "longevity": longevity_fields, "wellbeing": wellbeing_fields, "invention": invention_fields}
 
 
 def nation_json(summary: dict, nation: dict) -> dict:
@@ -428,6 +455,7 @@ def nation_json(summary: dict, nation: dict) -> dict:
     t = nation_texts(summary, nation, TEXT_LANG)
     extra = (((unciv.LONGEVITY_UNIQUE.format(n=unciv.LONGEVITY_GROWTH),) if "longevity" in nation else ())
              + ((unciv.WELLBEING_UNIQUE.format(n=unciv.WELLBEING_HAPPINESS),) if "wellbeing" in nation else ())
+             + ((unciv.INVENTION_UNIQUE.format(n=unciv.INVENTION_SCIENCE),) if "invention" in nation else ())
              + wonders.home_uniques(summary["buildable_wonders"], nation["name"]))
     return unciv.nation_json(nation["name"], nation["outer"], nation["inner"], nation["cities"], leader=t["leader"],
                              start_bias=nation["start_bias"], unique_name=t["unique_name"], resource=nation["resource"],
@@ -534,6 +562,7 @@ def common_fields(country: Country, summary: dict, lang: str | None = None) -> d
             "n_nations": n_nations(s), "moved": moved_starts(s), "longevity_name": s["longevity"]["name"],
             "growth": unciv.LONGEVITY_GROWTH, "happiness": unciv.WELLBEING_HAPPINESS,
             "wellbeing_year": s["wellbeing"]["year"], "wellbeing_table": s["wellbeing"]["table"],
+            "science": unciv.INVENTION_SCIENCE,
             "olive_comarcas": s["crop_resources"][almazara.OLIVES]["comarcas"],
             "olive_tiles": s["resources"].get(almazara.OLIVES, 0),  # a comarca with no free tile gets none (E428)
             "olive_times": f"{s['olive_mill']['olive_times']:g}", "olive_campaign": s["olive_mill"]["campaign"]}
@@ -774,6 +803,11 @@ def readme(country: Country, summary: dict) -> str:
                 wellbeing_es=wellbeing_list(summary, "es"), wellbeing_en=wellbeing_list(summary, "en"),
                 wellbeing_spain_es=pct(summary["wellbeing"]["spain"], 1, "es"),
                 wellbeing_spain_en=pct(summary["wellbeing"]["spain"], 1, "en"),
+                invention_es=invention_list(summary, "es"), invention_en=invention_list(summary, "en"),
+                invention_spain_es=num(summary["invention"]["spain_rate"], 1, "es"),
+                invention_spain_en=num(summary["invention"]["spain_rate"], 1, "en"),
+                invention_years_es=invention_years(summary["invention"]["years"], "es"),
+                invention_years_en=invention_years(summary["invention"]["years"], "en"),
                 **common_fields(country, summary))
 
 
@@ -802,6 +836,8 @@ def page_html(country: Country, summary: dict, lang: str | None = None) -> str:
         "e65_name": escape(s["longevity"]["e65_top"]["name"]), "e65_year": s["longevity"]["e65_top"]["year"],
         "e65_value": num(s["longevity"]["e65_top"]["value"], 2, lang),
         "wellbeing_list": escape(wellbeing_list(s, lang)), "wellbeing_spain": pct(s["wellbeing"]["spain"], 1, lang),
+        "invention_list": escape(invention_list(s, lang)), "invention_spain": num(s["invention"]["spain_rate"], 1, lang),
+        "invention_years": invention_years(s["invention"]["years"], lang),
         "not_placed": escape(", ".join(f"{texts[r][0].lower()} {n}" for r, n in s["not_placed"].items())),
         "designations": escape(", ".join(pick(d, lang) for d in s["not_placed_designations"])),
         "home": f"./#lang={lang}" if len(country.langs) > 1 else "./",
