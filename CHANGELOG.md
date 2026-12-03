@@ -11,7 +11,8 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   anillo, o a qué hora llega el máximo, con el límite de la franja dibujado. El panel abre en el siguiente eclipse con
   su cuenta atrás, un titular («La totalidad más larga de España, en Ceuta: casi cinco minutos.») y las cifras exactas
   plegadas, y «La sombra» recorre España minuto a minuto. El tooltip da las horas en el reloj de cada sitio y avisa
-  cuando el Sol se pone antes. Se calcula con los elementos besselianos de Fred Espenak (NASA) en el centro de cada
+  cuando el Sol se pone antes; en el móvil sale con el primer toque. La línea de seguridad cambia con el tipo: en el
+  anular, el anillo también se mira con filtro. Se calcula con los elementos besselianos de Fred Espenak (NASA) en el centro de cada
   hexágono y a nivel del mar; la tabla del IGN de 8131 municipios lo comprueba (A170, A171, E453-E456, F168).
 - **«Tres ciudades».** Una tercera pestaña del juego: funda tres ciudades sobre el mapa real y hazlas crecer en diez
   turnos, los años del Padrón de 2016 a 2025. Cada turno cada ciudad gana un hexágono (el que elijas, con sus puntos

@@ -2341,8 +2341,9 @@ Geográfico Nacional, 2025", "cells": [the land cells, ascending], "eclipses": [
 "tan_f2", "valid"} (NASA's polynomials as printed), "c1", "c2", "max", "c3", "c4", "set", "obs", "alt": [one per
 `cells`], "spain": {"first_c1", "last_c4", "first_central", "last_central", "central_hexes", "longest": {"cell", "s",
 "place"}, "least": {"cell", "obs", "place"}, "min_obs", "provinces", "sunset_hexes", "sunset_before_max"}, "headline":
-Text, "fold": [Text], "checked": {"municipalities", "contact_median_s", "contact_p95_s", "duration_p95_s",
-"central_disagree", "disagree_limit_km"}}], "description": Text, "note": Text}`. Times are UTC seconds from 00:00 of the
+Text, "fold": [Text], "note": Text (the eclipse's caveats; the sunset's only when `sunset_hexes`), "checked":
+{"municipalities", "contact_median_s", "contact_p95_s", "duration_p95_s", "central_disagree", "disagree_limit_km"}}],
+"description": Text}`. Times are UTC seconds from 00:00 of the
 eclipse's date: `max` the maximum, `c1`/`c2` stored as max − C1 / max − C2 and `c3`/`c4` as C3 − max / C4 − max, `set`
 the sunset when the Sun sets between C1 and C4 (else null); `c2` and `c3` are null outside the central path; `obs` is
 the share of the Sun covered at the visible maximum (the maximum, or the sunset before it) in ‰, never 1000 for a
