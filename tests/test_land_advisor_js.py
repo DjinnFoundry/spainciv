@@ -279,5 +279,58 @@ class AquiferRowsTest(unittest.TestCase):
         self.assertFalse([n for n in got["names"] if re.fullmatch(r"(?i)es\d{2}[a-z]{2}\d{3}", n)])
         self.assertIn("Masa de la Cuenca de Gran Tarajal", got["names"])
 
+def run_scarcity(body: str, data: list[str] | None = None, lang: str = "es"):
+    script = f"""
+        const {{ setCountry }} = await import('./web/js/app/country.js');
+        setCountry({{ country: {{ data: {json.dumps(data or [])}, lang: {json.dumps(lang)}, data_lang: 'es',
+                                 locale: {json.dumps('es-ES' if lang == 'es' else 'en-GB')} }} }}, null);
+        const m = await import('./web/js/ext/advisors/views/landScarcity.js');
+        const {{ readFileSync }} = await import('node:fs');
+        const doc = JSON.parse(readFileSync('sites/es/data/escasez.json', 'utf8'));
+        console.log(JSON.stringify(await (async () => {{ {body} }})()));
+    """
+    res = subprocess.run([NODE, "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True)
+    if res.returncode:
+        raise AssertionError(res.stderr)
+    return json.loads(res.stdout)
+
+
+@unittest.skipUnless(NODE and (ROOT / "sites/es/data/escasez.json").exists(), "node is not installed or escasez.json not built")
+class ScarcityTest(unittest.TestCase):
+    """The «Escasez de agua» section (views/landScarcity.js, DECISIONS E420)."""
+
+    def test_the_latest_month_and_its_sentences_pass_the_copy_rules(self):
+        from pipeline.build.game_copy import web_problems
+        for lang in ("es", "en"):
+            got = run_scarcity("""const s = m.summary(doc), M = await import('./web/js/ext/escasez/model.js');
+                const unitOf = M.unitIndex(doc, 30000);
+                const cell = doc.cell_unit.find(([, , u]) => doc.units[u].name === 'Limia')[0];
+                return { s: [s.month, s.e, s.a, s.rows.length], lines: [...m.sentences(s),
+                         m.hereSentence(doc, unitOf, cell, s.k)], off: m.hereSentence(doc, unitOf, -1, s.k) };""", lang=lang)
+            self.assertEqual(got["s"], ["2026-10", 8, 13, 21])
+            self.assertEqual(got["off"], "")
+            self.assertIn("Limia", got["lines"][-1])
+            for line in got["lines"]:
+                with self.subTest(lang=lang, line=line):
+                    self.assertEqual(web_problems(line, lang), [])
+
+    def test_a_map_without_the_file_never_loads_it(self):
+        got = run_scarcity("""const asked = [];
+            await m.mountScarcity({ app: { loadData: (n) => { asked.push(n); return Promise.resolve(null); } }, el: null });
+            return asked;""")
+        self.assertEqual(got, [])
+
+    def test_a_malformed_file_removes_the_section(self):
+        got = run_scarcity("""
+            const removed = [];
+            globalThis.document = { createElement: () => ({ remove: () => removed.push(true) }) };
+            console.warn = () => {};
+            const el = { appendChild: () => {} };
+            await m.mountScarcity({ app: { loadData: () => Promise.resolve({ months: [] }) }, data: {}, el, link: {} });
+            await m.mountScarcity({ app: { loadData: () => Promise.reject(new Error('404')) }, data: {}, el, link: {} });
+            return removed.length;""", data=["escasez"])
+        self.assertEqual(got, 2)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -279,20 +279,20 @@ def vintage(month: str) -> str:
 class MitecoEscasez(Source):
     info = SourceInfo(
         id="miteco_escasez",
-        title="Monthly scarcity scenarios of the Unidades Territoriales de Escasez, and their polygons",
+        title="Monthly scarcity scenarios of the scarcity units of the drought plans, and their polygons",
         publisher="Ministerio para la Transición Ecológica y el Reto Demográfico (Observatorio Nacional de la Sequía; "
                   "Dirección General del Agua)",
         homepage=PAGE,
         license="Public-sector information reusable citing the source and the update date (Ley 37/2007, RD 1495/2011 "
                 "art. 7, the Ministry's legal notice); the polygons' item states no licence (DECISIONS F159)",
-        description="The scarcity scenario (Normalidad, Prealerta, Alerta, Emergencia) and the status index of each "
-        "Unidad Territorial de Escasez of the intercommunity demarcations, month by month since January 2019, read "
-        "from the colour of the cells of Annex 3 of the Ministry's monthly drought and scarcity reports (one report a "
-        "year, each covering twelve months) and checked against the counts each report's text gives. The units are "
-        "placed on the Dirección General del Agua's polygons of the 2018 drought plans; the units of the 2026 plans "
-        "are matched to them as the report of October 2026 pairs them. The intracommunity demarcations (Galicia-Costa, "
-        "the internal basins of Cataluña and the País Vasco, the three Andalusian ones), the Balearic and the Canary "
-        "Islands publish their own plans and are not in these reports. MITECO does not endorse this map.",
+        description="The scarcity scenario (normal, pre-alert, alert, emergency) and the status index of each "
+        "scarcity unit of the intercommunity river basin districts, month by month since January 2019, read from the "
+        "colour of the cells of Annex 3 of the Ministry's monthly drought and scarcity reports (one report a year, "
+        "each covering twelve months) and checked against the counts each report's text gives. The units are placed "
+        "on the Directorate-General for Water's polygons of the 2018 drought plans; the units of the 2026 plans are "
+        "matched to them as the report of October 2026 pairs them. The intracommunity districts (the Galician coast, "
+        "the internal basins of Catalonia and the Basque Country, the three Andalusian ones), the Balearic and the "
+        "Canary Islands publish their own plans and are not in these reports. MITECO does not endorse this map.",
         used_for=["Water scarcity lens", "Land advisor: units in Emergencia and Alerta", "What's new",
                   "Unciv mod: the drought event"],
     )
