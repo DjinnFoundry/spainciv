@@ -5,6 +5,7 @@ import io
 import json
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import pipeline.__main__ as cli
 from pipeline import countries
@@ -184,6 +185,31 @@ class EtopoWindowsTest(unittest.TestCase):
         for (lat_a, _), (lat_b, _) in zip(bands, bands[1:]):
             self.assertAlmostEqual(lat_b[0] - lat_a[1], 1 / 60, places=3)  # next band starts one arc-minute row later
         self.assertTrue(all("stride1" in f for _, f in es._files()))
+
+
+class NaturalEarthNamesTest(unittest.TestCase):
+    """Natural Earth's `name` drops letters outside ASCII («Zncara»); Spain's subclass puts them back, the US keeps the
+    source's names (F202)."""
+
+    LINE = {"type": "LineString", "coordinates": [[-3.0, 39.5], [-2.9, 39.6]]}
+    FEATURES = {"countries": [], "lakes": [], "rivers": [
+        {"properties": {"name": "Zncara", "scalerank": 8}, "geometry": LINE},
+        {"properties": {"name": "Tejo", "scalerank": 3}, "geometry": LINE}]}
+
+    def names(self, src):
+        files = dict(zip(src.FILES, ("countries", "lakes", "rivers")))
+        with mock.patch.object(src, "_features", lambda name: self.FEATURES[files[name]]):
+            return [r["name"] for r in src.process()["rivers"]]
+
+    def test_spain_writes_the_zancara_with_its_accent_and_other_names_as_they_come(self):
+        es = {s.id: s for s in sources_for("es")}["natural_earth_es"]
+        self.assertEqual(self.names(es), ["Záncara", "Tejo"])
+
+    def test_the_us_base_class_is_untouched(self):
+        us = {s.id: s for s in sources_for("us")}["natural_earth"]
+        self.assertFalse(hasattr(type(us), "NAMES"))
+        us.BBOX = (-4, 39, -2, 40)  # the fixture's window, on this instance only
+        self.assertEqual(self.names(us), ["Zncara", "Tejo"])
 
 
 if __name__ == "__main__":

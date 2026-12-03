@@ -22,6 +22,16 @@ class NaturalEarthEs(NaturalEarth):
     BBOX = (-19.5, 26.5, 5.5, 45.0)  # the peninsula, the Balearics, Ceuta, Melilla and the Canary Islands
     HOME = "ESP"
     SCALE = "1:10m"
+    # Natural Earth's `name` drops the letters outside ASCII from some rivers. Each one here is put right by its
+    # Wikidata label: Q16699, «Záncara» in Spanish and English, "river in Spain" (checked 2026-12-03). Other names stay
+    # as the source writes them («Garonne», «Tejo»), like every proper name (core/lang.py).
+    NAMES = {"Zncara": "Záncara"}
+
+    def process(self):
+        out = super().process()
+        for r in out["rivers"]:
+            r["name"] = self.NAMES.get(r["name"], r["name"])
+        return out
 
 
 class NaturalEarthRoadsEs(NaturalEarthRoads):
