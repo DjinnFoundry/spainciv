@@ -254,8 +254,7 @@ class MitecoRepoblaciones(Source):
         for y in URLS:
             years[str(y)], provinces[str(y)] = year_table(y, sheets(self.raw_dir / file_name(y)))
         first, last = min(by_year.values()), max(by_year.values())
-        return {"vintage": f"MITECO, Anuario de Estadística Forestal {min(URLS)}-{max(URLS)} (ficheros actualizados "
-                           f"del {first} al {last})",
+        return {"vintage": f"MITECO, Anuario de Estadística Forestal {min(URLS)}-{max(URLS)} ({first} / {last})",
                 "updated": last, "updated_by_year": by_year, "_files": [file_name(y) for y in URLS],
                 "years": years, "provinces": provinces}
 

@@ -68,6 +68,7 @@ from . import spain_listas_espera
 from . import spain_despensa
 from . import spain_lattice, spain_renewables
 from . import spain_cazador
+from . import spain_repoblacion
 from . import spain_lens_units
 from .spain_lens_units import units as unit_figures
 from .spain_food import food_lens
@@ -89,6 +90,7 @@ PRODUCES = ["cities.json", "nation.json", "states.json", "lenses.json", f"{spain
                                        spain_cazador.FILE))
             ] + spain_trabajo.PRODUCES + spain_elecciones.PRODUCES + [spain_lens_units.INTERIM]
 REQUIRES += spain_deuda_anos.SOURCES
+REQUIRES += spain_repoblacion.SOURCES
 PRODUCES += [f"{f}.json" for f in spain_deuda_anos.FILES]
 COUNTRIES = ("es",)
 
@@ -820,6 +822,8 @@ def build() -> None:
     lenses += spain_balnearios.lenses(world, proj, grid, lau["municipalities"])
     lenses += [spain_despensa.lens(world)]  # household purchases by community (group food; its own domain)
     lenses += spain_aceite.lenses(world)
+    after_fires = next(k for k, lens in enumerate(lenses) if lens["id"] == spain_repoblacion.AFTER) + 1
+    lenses[after_fires:after_fires] = spain_repoblacion.lenses(world, proj, grid)
     save_interim(spain_lens_units.INTERIM, spain_lens_units.take(lenses, world, weights, pops, year))
     set_domains(lenses, DOMAIN_NOTE)
     compact_by_state(lenses, owner, len(world["states"]))

@@ -70,7 +70,7 @@ class EffisBurntAreas(Source):
         "Sentinel-2), roughly 30 ha and larger, with their area. The map adds up the burnt area of the last ten "
         "complete seasons on each hex.",
         used_for=["Wildfires lens", "Fire season in Unciv", "After the fire in Unciv", "What's new",
-                  "Wildfires day by day"],
+                  "Wildfires day by day", "Planted per 100 ha burnt lens"],
     )
 
     def fetch(self, force=False):
