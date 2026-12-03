@@ -417,7 +417,9 @@ To add a month: put the new report's file in `miteco_escasez.REPORTS`, then
     UV_FROZEN=1 uv run python -m pipeline build --country es
 
 The tool needs poppler (`pdftotext`, `pdftocairo`). A new unit of a plan fails the process until it has a row in
-`escasez_ute_crosswalk.csv`; a report's memoria counts go in `escasez_memoria_totales.csv`.
+`escasez_ute_crosswalk.csv`; a report's memoria counts go in `escasez_memoria_totales.csv`, and the units its prose
+names in Emergencia or Alerta in `escasez_memoria_unidades.csv` (a disagreement with the tables fails until it is in
+`PROSE_CONFLICTS`).
 
 ## Publishing
 

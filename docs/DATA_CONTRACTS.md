@@ -1938,10 +1938,12 @@ file (the US) never asks for it. About 100 kB, plus `escasez.en.json`.
                                                // most severe of its parts (E418)
              "index": [433, …, null],          // the status index in thousandths, as printed; null for a text cell
              "parts"?: [{"code": "ES020_0301", "name": "Tuerto", "from": "2026-06", "scenario", "index"}]}],
-  "cell_unit": [[start, length, unit], …],     // runs of hex indices painted by one unit
+  "cell_unit": [[start, length, unit], …],     // runs of hex indices painted by one unit: when the units together
+                                               // cover half a land hex, the one with most km² in it (E418)
   "land_in_polygons": 5100,                    // land hexes any polygon touches (the coverage check's base)
   "outside": [[start, length], …],             // runs of land hexes no polygon (and no city unit) touches: only
-                                               // these name the agency of `excluded` in the tooltip
+                                               // these name the agency of `excluded` in the tooltip; a null land
+                                               // hex not in it is one the polygons cover less than half of
   "excluded": [{"id", "name": Text, "agency": Text | null, "url" | null, "provinces": ["08", …]}],
   "sources": ["miteco_escasez"]
 }
@@ -1952,12 +1954,17 @@ that is not the worst of its parts, a unit's `hexes` that are not its runs, fewe
 a unit, two units overlapping by more than 1 % of the smaller (on a 1 km lattice of the interim's polygons), a unit on
 no land hex outside `EXPLAINED`, a hex in `outside` with a unit or off land, a part whose `from` is before the 2026
 plans, and any month of `escasez_memoria_totales.csv` whose counts of units in Emergencia and Alerta (as the tables print
-them) differ from the memoria's (`miteco_escasez.memoria_totals`; October 2026: 8 and 13).
+them) differ from the memoria's (`miteco_escasez.memoria_totals`; October 2026: 8 and 13). Those counts are the
+intercommunity demarcations' only: the memoria's Spain total adds Galicia-Costa and the Basque internal basins (22 in
+Alerta in October 2026), so the panel and the advisor say «en las cuencas intercomunitarias».
 
 Interim `miteco_escasez`: `{"months", "plans", "districts", "units": [{"code", "names", "district", "scenario",
 "index", "parts"?, "layer_km2" and "rings" (lon/lat) | "province"}], "notes", "vintage"}`. A month takes only the rows
 printed on the units of the plan in force (`plan_of`); `notes` lists the months two such reports give differently (the
-later report wins).
+later report wins: today Sil Inferior and Cabe in June 2025, Prealerta in the June 2026 report against Normalidad in
+November 2025's, same index). `process` also fails when the units a memoria names in a scenario
+(`escasez_memoria_unidades.csv`) are not the colours' ones, except the known conflicts in `PROSE_CONFLICTS` (November
+2026: the prose keeps Irati, Arga y Ega in Emergencia, the table colours Aragón y Arba; the tables win).
 
 ### clima_futuro.json and clima_futuro_<ssp>_<period>.json (lazy, Spain)
 
