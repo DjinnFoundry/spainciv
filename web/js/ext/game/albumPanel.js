@@ -18,9 +18,9 @@ const INK = ["#14100a", "#fbf4e2"]; // a collected chip's text, dark or light
 export const chipInk = (rgb) => INK.reduce((a, b) => (contrast(rgb, parseHex(b)) > contrast(rgb, parseHex(a)) ? b : a));
 const CLOCK = `<svg class="al-clock" width="11" height="11" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 6.5V12l3.6 2.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
 
-// The land's extent in map km (the Canary inset included), worked out once per world.
+// The land's extent in map km (the Canary inset included), worked out once per world (also the «Tres ciudades» card).
 const boxes = new WeakMap();
-function landBox(w) {
+export function landBox(w) {
   if (boxes.has(w)) return boxes.get(w);
   const { grid, raw } = w, b = [Infinity, Infinity, -Infinity, -Infinity];
   for (let i = 0; i < grid.size; i++) {

@@ -86,18 +86,25 @@ export function install(app) {
     if (isLand(cell)) hoverTimer = setTimeout(() => explore(cell, HOVER_PX), HOVER_MS);
   }
   app.on("tap", (ev) => { explore(ev.cell, TAP_PX); });
-  app.on("reveal", ({ cell }) => explore(cell, TAP_PX)); // an expedition that landed (ext/expedicion)
+  // An expedition that landed (ext/expedicion): around its hex; a «Tres ciudades» territory (ext/game): exactly its hexes.
+  app.on("reveal", ({ cell, cells }) => (cells ? exploreCells(cells) : explore(cell, TAP_PX)));
   app.on("select", (sel) => { if (sel?.kind === "city") explore(sel.city.cell, TAP_PX); });
 
   function explore(cell, px) {
-    if (!on || !isLand(cell)) return;
+    if (isLand(cell)) uncover(() => model.reveal(cell, M.revealRadius(w.grid.R * app.cam.scale, px)));
+  }
+  const exploreCells = (cells) => uncover(() => [...cells].filter(isLand).flatMap((c) => model.reveal(c, 0)));
+
+  // reveal() → the cells it explored: painted, kept, and a cheer when a group (or the whole country) is uncovered to
+  // the last hex.
+  function uncover(reveal) {
+    if (!on) return;
     const before = groups();
-    const fresh = model.reveal(cell, M.revealRadius(w.grid.R * app.cam.scale, px));
+    const fresh = reveal();
     if (!fresh.length) return;
     fog.paint(fresh);
     shown();
     schedule();
-    // A cheer when a group (or the whole country) is uncovered to the last hex.
     if (model.count === model.total) app.ui.toast(t("explore.allDone", { name: country().name }));
     else {
       const done = groups().find((g, k) => g.explored === g.total && before[k].explored < g.total);

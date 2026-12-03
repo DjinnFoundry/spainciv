@@ -7,7 +7,9 @@
 // guesses, marks them on the map and flies to the answer at the end. Today's progress, the stats and the province
 // album (album.js, drawn by albumPanel.js in the dock's last tab) are kept in localStorage when the browser allows
 // it; without it the game still plays, it just forgets. The "Encargo" tab (#juego=encargo) is the advisors' daily
-// request (requests.js, drawn by requestsPanel.js, loaded the first time the tab opens).
+// request (requests.js, drawn by requestsPanel.js, loaded the first time the tab opens). The «Tres ciudades» tab
+// (#juego=partida, a game code in #partida=…) is partida.js, drawn by partidaPanel.js, loaded the same way, on a map
+// whose page lists its data file.
 import { country } from "../../app/country.js";
 import { copyText, downloadCanvas } from "../../app/share.js";
 import { t } from "../../i18n.js";
@@ -25,6 +27,7 @@ import { resultCard } from "./resultCard.js";
 const MODE = "game";
 const HASH_KEY = "juego";
 const REQUEST_HASH = "encargo"; // #juego=encargo opens the request tab
+const PARTIDA = "partida"; // #juego=partida opens «Tres ciudades»; #partida=<code> carries a shared game
 const MARK_Z = 110; // the numbered hexes go over the city banners (drawn between z 100 and the overlays above it)
 const ANSWER_SCALE = 2.4; // css px per km when the answer flies into view (a hex about 14 px across)
 const FLAT_COVER_Z = -1; // the flat land under «Por descubrir»'s fog on the minimap (z 0), as the fog overlay is on the map
@@ -88,7 +91,12 @@ export function install(app) {
   let dock = null, mark = null, offOverlay = null, offRequest = null, token = 0;
   let request = null; // the request tab's controller (requestsPanel.js) for its day
   let requestLoad = null; // a promise of {m: requestsPanel.js, g: its data}, made the first time the tab opens
-  const TABS = ["today", "request", ...(albumOn ? ["album"] : [])];
+  let partida = null; // the «Tres ciudades» tab's controller (partidaPanel.js)
+  let partidaLoad = null; // a promise of {m: partidaPanel.js, d: its data}, made the first time the tab opens
+  let partidaCode = null; // a game code from a link, opened once the tab has loaded
+  const partidaOn = !!country().data?.includes(PARTIDA);
+  const TABS = ["today", "request", ...(partidaOn ? [PARTIDA] : []), ...(albumOn ? ["album"] : [])];
+  const ownTab = () => tab === "request" || tab === PARTIDA; // a tab that draws its own marks and takes the clicks
   const now = () => P.standing({ grid: w.grid, proj, cell: game.cell, guesses: game.guesses, clues: game.clues });
   // For the expeditions (ext/expedicion): whether some of `cells` lies within P.HIT_KM of today's hex while today's game
   // is on and not over, so a card would give the answer away. A game is on from its first guess, clue or mode (what is
@@ -112,16 +120,25 @@ export function install(app) {
   app.on("mode", ({ name }) => btn?.setAttribute("aria-pressed", String(name === MODE)));
   btn?.setAttribute("aria-pressed", "false");
   app.hash.register(HASH_KEY, {
-    get: () => (app.mode !== MODE ? null : tab === "request" ? REQUEST_HASH : "1"),
+    get: () => (app.mode !== MODE ? null : tab === "request" ? REQUEST_HASH : tab === PARTIDA ? PARTIDA : "1"),
     // Back and Forward set every key again: only a change between the request and the rest moves the tab, so the
     // album (#juego=1, like "today") stays where it is.
     set: (v) => {
-      const want = v === REQUEST_HASH ? "request" : "today";
+      const want = v === REQUEST_HASH ? "request" : v === PARTIDA && partidaOn ? PARTIDA : "today";
       if (v != null && app.mode !== MODE) {
         opening = want;
         app.setMode(MODE);
-      } else if (v != null && (want === "request") !== (tab === "request")) showTab(want);
+      } else if (v != null && (want === "request" || want === PARTIDA || ownTab()) && want !== tab) showTab(want);
       else if (v == null && app.mode === MODE) app.setMode(null);
+    },
+  });
+  // A shared «Tres ciudades» game: read once from the link, never written back (progress is kept in the browser).
+  if (partidaOn) app.hash.register(PARTIDA, {
+    get: () => null,
+    set: (v) => {
+      if (!v || v === partidaCode) return;
+      partidaCode = v;
+      if (partida) partida.open(v);
     },
   });
 
@@ -149,7 +166,7 @@ export function install(app) {
   const overlay = {
     id: "game-guesses", z: MARK_Z,
     draw(ctx, cam) {
-      if (!game || tab === "request") return;
+      if (!game || ownTab()) return;
       const { kms } = now();
       markHexes(ctx, cam, game.guesses, (k) => P.SQUARE_COLOR[P.square(kms[k])]);
     },
@@ -171,7 +188,7 @@ export function install(app) {
 
   // «Sin relieve»: the flat land while today's game is on and no lens is (the reveal shows the real map). The mode is
   // the hex game's: the request tab, whose conditions can ask for elevation, always shows the real map.
-  const flatOn = () => app.mode === MODE && tab !== "request" && game?.mode === "flat" && !now().over && !app.state.lens;
+  const flatOn = () => app.mode === MODE && !ownTab() && game?.mode === "flat" && !now().over && !app.state.lens;
   app.registerStaticLayer(flatLayer(flatOn));
   const cover = flatCover(w, flatOn);
   // Only a «Sin relieve» game lays the cover; called again when flatOn() may have changed, so the minimap recomposes.
@@ -197,6 +214,7 @@ export function install(app) {
       offRequest?.();
       offOverlay = offRequest = null;
       request?.leave();
+      partida?.leave();
       if (mark && app.state.highlight === mark) app.setHighlight(null);
       mark = null;
       game = null;
@@ -245,6 +263,7 @@ export function install(app) {
     // A finished game, or the album tab, lets the map open its panels; the request tab takes the clicks until it is over.
     if (app.mode !== MODE) return false;
     if (tab === "request") return request ? request.click(ev.cell, ev) : true;
+    if (tab === PARTIDA) return partida ? partida.click(ev.cell, ev) : true;
     if ((game && now().over) || tab === "album") return false;
     if (game) guess(ev.cell);
     return true;
@@ -323,10 +342,11 @@ export function install(app) {
   }
 
   // --- the dock ---------------------------------------------------------------------------------------------------
-  function shareUrl(value = null) {
+  function shareUrl(value = null, extra = {}) {
     const c = country();
     const lang = c.data_lang && c.lang !== c.data_lang ? `&lang=${c.lang}` : "";
-    return `https://${c.site_url}/#${HASH_KEY}${value ? `=${value}` : ""}${lang}`;
+    const more = Object.entries(extra).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join("");
+    return `https://${c.site_url}/#${HASH_KEY}${value ? `=${value}` : ""}${more}${lang}`;
   }
 
   const view = () => A.albumView({ album: album(), states, raw: w.raw, pool: data.pool, firstFits: data.firstFits, stats: saved.stats });
@@ -336,7 +356,8 @@ export function install(app) {
     const tabBtn = (id, label) => `<button type="button" role="tab" class="gm-tab" id="gm-tab-${id}" data-tab="${id}"
       aria-controls="gm-panel" aria-selected="${tab === id}" tabindex="${tab === id ? 0 : -1}">${esc(label)}</button>`;
     const v = albumOn && view();
-    const label = { today: t("game.tab.today"), request: t("game.tab.request"), album: v && t("game.tab.album", { got: v.got, total: v.total }) };
+    const label = { today: t("game.tab.today"), request: t("game.tab.request"), [PARTIDA]: t("game.tab.partida"),
+      album: v && t("game.tab.album", { got: v.got, total: v.total }) };
     return `
       <header class="gm-head"><h2>${esc(t("game.title"))} <span class="gm-day">${esc(t("game.day", { n: game.day }))}</span></h2>
         <button type="button" class="icon-btn gm-close" data-close aria-label="${esc(t("game.close"))}">✕</button></header>
@@ -344,8 +365,13 @@ export function install(app) {
   }
   const panel = (html) => (TABS.length > 1 ? `<div class="gm-panel" id="gm-panel" role="tabpanel" aria-labelledby="gm-tab-${tab}">${html}</div>` : html);
 
+  app.on("hover", ({ cell }) => {
+    if (app.mode === MODE && tab === PARTIDA) partida?.hover(cell);
+  });
+
   function showTab(id) {
     if (tab === "request" && id !== "request") request?.leave();
+    if (tab === PARTIDA && id !== PARTIDA) partida?.leave();
     tab = id;
     // A finished game shows its answer again; opened on another tab (a request link), it never flew to it.
     if (id === "today" && game && now().over) mark ? app.setHighlight(mark) : reveal();
@@ -360,6 +386,7 @@ export function install(app) {
     if (!dock || !game) return;
     if (tab === "album" && albumOn) return renderAlbumTab();
     if (tab === "request") return renderRequestTab();
+    if (tab === PARTIDA) return renderPartidaTab();
     const s = now();
     const shown = s.over ? P.CLUES.length : game.clues;
     // «Una pista» lists clue 1 alone while the game is on: the others never open in it.
@@ -482,6 +509,27 @@ export function install(app) {
         console.warn(err);
         requestLoad = null;
         if (tab === "request" && dock) dock.querySelector("#gm-panel").innerHTML = `<p class="gm-loading muted">${esc(t("game.req.unavailable"))}</p>`;
+      });
+  }
+
+  // The «Tres ciudades» tab: its module and data (partida.json, about 400 kB) load the first time it opens. A game code
+  // from a link opens once they have.
+  function renderPartidaTab() {
+    dock.innerHTML = head() + panel(partida ? "" : `<p class="gm-loading muted">${esc(t("game.loading"))}</p>`);
+    wireHead();
+    if (partida) return partida.enter(dock.querySelector("#gm-panel"));
+    partidaLoad ||= import("./partidaPanel.js").then(async (m) => ({ m, d: await m.loadPartida(app, w) }));
+    partidaLoad
+      .then(({ m, d }) => {
+        if (!game || !d) throw new Error("partida data unavailable");
+        partida ||= m.partidaTab(app, d, { shareUrl }, game.day);
+        if (partidaCode) partida.open(partidaCode);
+        if (tab === PARTIDA && dock) render();
+      })
+      .catch((err) => {
+        console.warn(err);
+        partidaLoad = null;
+        if (tab === PARTIDA && dock) dock.querySelector("#gm-panel").innerHTML = `<p class="gm-loading muted">${esc(t("game.unavailable"))}</p>`;
       });
   }
 
