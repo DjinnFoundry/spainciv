@@ -18,7 +18,8 @@
 // model.js; nothing here touches the cached map (A18, A26): a highlight, and the repaint any lens pick causes.
 // With «España por descubrir» on (app.explore), the chronicler (cronista.js, DECISIONS E397-E400) picks each card from
 // the fog instead: the button reads «Expedición» with no number, the kicker says so, and a line under the finding says
-// why; the card's number is its first place in the fixed order, so its link shows the same card to anyone.
+// why; the hash carries the card's first place in the fixed order, so its link shows the same card to anyone. With the
+// fog off again, the fixed order skips the cards the chronicler dealt in its current laps.
 import { country } from "../../app/country.js";
 import { creditsBelowTopBar, FEW_SCALE, FLY_SCALE, flyToMark, phoneCover } from "../../app/flyToCells.js";
 import { esc } from "../../format.js";
@@ -68,11 +69,25 @@ export function install(app) {
   const logKey = `${country().product}.cronista`;
   let log = C.readLog(storage(), logKey); // the chronicler's: its count, the cards it dealt and every lens seen
   let lastProv = -1; // the province of the last card on screen, which the chronicler's next one avoids
+  let lensTold = false; // the chronicler's lens sentence shows on its first card of the page only
+  const provsByKey = new Map(); // a card's provinces, which do not change while the page is open
 
   const count = () => Math.max(sent, M.readCounter(storage(), key)); // another tab may have sent some
   const ctx = () => ({ lensById: app.lensById, raw, wonders: app.data.wonders, novedades: app.data.novedades?.items ?? [],
                        locale: country().locale });
   const spoils = (entry) => !!app.game?.spoils?.(M.placeCells(M.placeOf(ctx(), entry), raw.owner));
+  const provsOf = (entry) => {
+    const key = C.cardKey(entry.kind, entry.card);
+    if (!provsByKey.has(key)) provsByKey.set(key, M.placeProvinces(M.placeOf(ctx(), entry), raw.owner));
+    return provsByKey.get(key);
+  };
+  // The fixed order's next expedition: past the cards the chronicler dealt in its current laps and, on a click
+  // (`spoiling`), past those that would give today's game away.
+  const nextFixed = (spoiling) => {
+    if (!deck) return count() + 1;
+    const done = C.dealtNow(deck, log);
+    return M.nextTurn(deck, count() + 1, (e) => done.has(C.cardKey(e.kind, e.card)) || (spoiling && spoils(e)));
+  };
   // The fog per province while «España por descubrir» is on (ext/explore), or null: the chronicler deals then.
   const director = () => app.explore?.fog?.() ?? null;
 
@@ -89,7 +104,7 @@ export function install(app) {
     lensDock.insertBefore(dockBtn, document.getElementById("btn-lenses"));
   }
   function labels() {
-    const n = count() + 1, chronicler = !!app.explore?.on?.();
+    const n = nextFixed(false), chronicler = !!app.explore?.on?.();
     const label = t(chronicler ? "expedicion.button.cronista" : "expedicion.button", { n });
     const title = t(chronicler ? "expedicion.button.cronista.title" : "expedicion.button.title", { n });
     for (const b of [top, dockBtn]) {
@@ -115,6 +130,7 @@ export function install(app) {
     loading = null; // a later click tries again
     return null;
   }));
+  if (log.dealt.length) load().then(() => labels()); // the button's number skips the chronicler's cards
 
   // --- one expedition -------------------------------------------------------------------------------------------
   async function send() {
@@ -123,9 +139,10 @@ export function install(app) {
     try {
       if (!deck) panel(`<p class="muted">${esc(t("expedicion.loading"))}</p>`);
       if (!(await load())) return void panel(`<p class="muted">${esc(t("expedicion.loadError"))}</p>`);
+      log = C.mergeLog(log, C.readLog(storage(), logKey)); // another tab may have dealt some
       const fog = director();
       if (fog) return void deal(fog);
-      const n = M.nextTurn(deck, count() + 1, spoils);
+      const n = nextFixed(true);
       sent = n;
       M.writeCounter(storage(), key, n);
       labels();
@@ -138,20 +155,17 @@ export function install(app) {
   // The chronicler's card: picked from the fog at the moment of the click; its count and the card go in its log, and
   // the fixed counter stays where it was.
   function deal(fog) {
-    log = C.mergeLog(log, C.readLog(storage(), logKey)); // another tab may have dealt some
-    const got = C.pick(deck, { fog, owner: raw.owner, lenses: log.lenses, dealt: log.dealt, sent: count(), round: log.r,
-                               prev: lastProv, k: log.k, spoils });
-    const round = got.round ? { r: log.r + 1, dealt: [] } : {};
-    const next = { ...log, ...round };
-    log = C.writeLog(storage(), logKey, { ...next, k: next.k + 1, dealt: [...next.dealt, got.key] });
+    const got = C.pick(deck, { fog, owner: raw.owner, provs: provsOf, lenses: log.lenses, dealt: log.dealt, sent: count(),
+                               laps: log.laps, prev: lastProv >= 0 ? lastProv : log.p, k: log.k, spoils });
+    log = C.writeLog(storage(), logKey, C.afterDeal(log, got, raw.owner[got.card.cell] ?? -1));
     show(got.n, { why: got.why });
   }
 
   /** The chronicler's line under the finding: where it sends you and why, with no figure (E400). */
   function whyLine(why) {
-    const place = raw.states[why.prov]?.name;
-    if (!place) return "";
-    return [t(C.whyKey(why), { place }), why.newLens ? t("expedicion.cronista.lens") : ""].filter(Boolean).join(" ");
+    const place = M.list(ctx(), why.provs.map((p) => raw.states[p]?.name ?? ""));
+    const lens = why.newLens && !lensTold && (lensTold = true);
+    return [t(C.whyKey(why), { place }), lens ? t("expedicion.cronista.lens") : ""].filter(Boolean).join(" ");
   }
 
   /** Card n on screen: its lens, its flight and its words; from a link (`link`), a card that would give today's game
@@ -269,7 +283,7 @@ export function install(app) {
   const fog = () => fogOff() && !fogTold && (fogTold = true);
 
   /** Put `html` in the card (made on first use), under the kicker of expedition n when there is one (the chronicler's
-   *  kicker for its own card). */
+   *  kicker, which has no number, for its own card: n is the card's place in the fixed order, not the visitor's count). */
   function panel(html, n = null, chronicler = false) {
     const kicker = n ? t(chronicler ? "expedicion.kicker.cronista" : "expedicion.kicker", { n }) : "";
     if (!card) {

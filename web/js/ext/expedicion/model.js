@@ -79,7 +79,15 @@ export function placeCells(place, owner) {
   return out;
 }
 
-const list = (ctx, items) => new Intl.ListFormat(ctx.locale, { type: "conjunction" }).format(items);
+/** The provinces a place covers, the one with most of its hexes first (the chronicler's line names them). */
+export function placeProvinces(place, owner) {
+  const hexes = new Map();
+  for (const c of placeCells(place, owner)) if (owner[c] >= 0) hexes.set(owner[c], (hexes.get(owner[c]) ?? 0) + 1);
+  return [...hexes.keys()].sort((a, b) => hexes.get(b) - hexes.get(a) || a - b);
+}
+
+/** Names joined as a list in the locale: «Huelva y Sevilla». */
+export const list = (ctx, items) => new Intl.ListFormat(ctx.locale, { type: "conjunction" }).format(items);
 const muniOf = (ctx, cell) => ctx.raw.counties[ctx.raw.county[cell]]?.name ?? "";
 const provOf = (ctx, cell) => ctx.raw.states[ctx.raw.owner[cell]]?.name ?? "";
 const provByFips = (ctx, fips) => ctx.raw.states.find((s) => s.fips === fips)?.name ?? fips;

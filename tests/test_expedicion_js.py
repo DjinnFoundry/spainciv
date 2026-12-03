@@ -208,7 +208,7 @@ const fog = (f = () => false) => totals.map((total, p) => ({ explored: f(p) === 
 const prov = (e) => world.owner[e.card.cell];
 const firsts = C.firstPositions(deck);
 const base = { owner: world.owner, fog: fog() };
-const brief = (g) => ({ n: g.n, kind: g.kind, key: g.key, prov: g.why.prov, why: g.why, round: g.round, lens: g.card.lens ?? null });
+const brief = (g) => ({ n: g.n, kind: g.kind, key: g.key, prov: prov(g), why: g.why, refill: g.refill, lens: g.card.lens ?? null });
 """
 
 
@@ -257,40 +257,91 @@ class CronistaTest(unittest.TestCase):
         self.assertEqual(got["every"]["n"], 1)  # every lens seen: firstN decides
         self.assertFalse(got["every"]["why"]["newLens"])
 
-    def test_no_card_twice_no_province_twice_running_and_the_fixed_counter_counts(self):
+    def test_no_card_twice_in_a_lap_no_province_twice_running_and_the_fixed_counter_counts(self):
         got = run(CRONISTA + """
-            const fixed = C.pick(deck, { ...base, sent: 5 });
             const fixedKeys = [1, 2, 3, 4, 5].map((n) => C.cardKey(M.cardFor(deck, n).kind, M.cardFor(deck, n).card));
-            let dealt = [], prev = -1, k = 0, runs = 0, dup = 0;
-            const lenses = [];
-            for (let i = 0; i < 579; i++) {
-              const g = C.pick(deck, { ...base, dealt, prev, k: k++, lenses });
-              if (g.round) break;
-              if (dealt.includes(g.key)) dup++;
-              if (prov(g) === prev) runs++;
-              dealt.push(g.key); prev = prov(g);
+            const fixed = C.pick(deck, { ...base, sent: 5 });
+            // a later lap of the kind: the fixed counter no longer counts, so card 1 can come again
+            const later = C.pick(deck, { ...base, sent: 5, laps: { lens: 1 } });
+            let log = { v: 2, laps: {}, k: 0, p: -1, dealt: [], lenses: [] };
+            const keys = [], kinds = [], provs = [];
+            let runs = 0, refills = 0;
+            for (let i = 0; i < 1400; i++) {
+              const g = C.pick(deck, { ...base, dealt: log.dealt, laps: log.laps, prev: log.p, k: log.k });
+              if (prov(g) === log.p) runs++;
+              if (g.refill) refills++;
+              keys.push(g.key); kinds.push(g.kind);
+              log = C.afterDeal(log, g, prov(g));
             }
-            const wrapped = C.pick(deck, { ...base, dealt, prev, k });
-            const lapped = C.pick(deck, { ...base, sent: deck.order.length });
-            out({ fixed: fixed.key, fixedKeys, n: dealt.length, dup, runs, wrapped: wrapped.round, lapped: lapped.n });
+            // in each kind's lap of its pile's size, every card once
+            const laps = {};
+            for (const kind of deck.kinds) {
+              const mine = keys.filter((k) => C.kindOf(k) === kind), size = deck.piles[kind].length;
+              laps[kind] = mine.length >= size && new Set(mine.slice(0, size)).size === size;
+            }
+            const windows = [];
+            for (let i = 0; i + 14 <= kinds.length; i++) {
+              const w = kinds.slice(i, i + 14);
+              windows.push(['lens', 'wonder', 'novedad'].map((x) => w.filter((y) => y === x).length).join('/'));
+            }
+            const novedadGaps = kinds.flatMap((x, i) => (x === 'novedad' ? [i] : [])).slice(1).map((i, j, a) => i - (j ? a[j - 1] : kinds.indexOf('novedad')));
+            out({ fixed: fixed.key, fixedKeys, later: later.key, runs, refills, laps, windows: [...new Set(windows)], gaps: [...new Set(novedadGaps)],
+                  lens: [...new Set(keys.filter((k) => k.startsWith('lens:')))].length });
         """)
         self.assertNotIn(got["fixed"], got["fixedKeys"])
-        self.assertEqual((got["n"], got["dup"]), (579, 0))
-        self.assertLessEqual(got["runs"], 3)  # only at the very end, when one province is all that is left
-        self.assertTrue(got["wrapped"])  # everything dealt: the deal starts again
-        self.assertEqual(got["lapped"], 1)  # a full lap of the fixed order: a new lap
+        self.assertEqual(got["later"], got["fixedKeys"][0])
+        self.assertEqual(got["laps"], {"lens": True, "wonder": True, "novedad": True})
+        self.assertEqual(got["windows"], ["8/5/1"])  # every 14 in a row hold the pattern's mix, through a whole round
+        self.assertEqual(got["gaps"], [14])  # What's new comes every 14, long after its 10 cards were first dealt
+        self.assertEqual(got["lens"], 405)
+        self.assertEqual(got["runs"], 0)  # never two in one province running
+        self.assertGreater(got["refills"], 0)
 
-    def test_slots_follow_the_pattern_and_an_empty_kind_falls_back(self):
+    def test_slots_follow_the_pattern_and_a_kind_starts_again_on_its_own(self):
         got = run(CRONISTA + """
             const kinds = deck.pattern.map((_, k) => C.pick(deck, { ...base, k }).kind);
             const novedades = [...firsts.values()].filter((e) => e.kind === 'novedad').map((e) => e.key);
+            const lenses = [...firsts.values()].filter((e) => e.kind === 'lens').slice(0, 9).map((e) => e.key);
             const slot = deck.pattern.indexOf('novedad');
-            const fallback = C.pick(deck, { ...base, k: slot, dealt: novedades });
-            out({ kinds, pattern: deck.pattern, fallback: fallback.kind, round: fallback.round });
+            const again = C.pick(deck, { ...base, k: slot, dealt: [...novedades, ...lenses] });
+            const log = C.afterDeal({ v: 2, laps: {}, k: slot, p: -1, dealt: [...novedades, ...lenses], lenses: [] }, again, prov(again));
+            // a deck with no novedad at all: the slot takes another kind
+            const k = deck.kinds.indexOf('novedad');
+            const bare = { ...deck, order: deck.order.filter(([a]) => a !== k) };
+            const other = C.pick(bare, { ...base, k: slot });
+            out({ kinds, pattern: deck.pattern, again: brief(again), log, other: other.kind });
         """)
         self.assertEqual(got["kinds"], got["pattern"])
-        self.assertNotEqual(got["fallback"], "novedad")
-        self.assertFalse(got["round"])
+        self.assertEqual((got["again"]["kind"], got["again"]["refill"]), ("novedad", True))
+        self.assertEqual(got["log"]["laps"], {"novedad": 1})
+        self.assertEqual(len(got["log"]["dealt"]), 10)  # the nine lens cards and the new lap's first novedad
+        self.assertEqual(got["log"]["k"], got["pattern"].index("novedad") + 1)
+        self.assertNotEqual(got["other"], "novedad")
+
+    def test_a_card_over_several_provinces_is_ranked_and_named_by_all_of_them(self):
+        got = run(CRONISTA + """
+            const provs = (e) => M.placeProvinces(M.placeOf(ctx, e), world.owner);
+            const donana = firsts.get('wonder:pn-donana'), airports = firsts.get('novedad:aeropuertos-2025:');
+            const at = (name) => world.states.findIndex((s) => s.name === name);
+            const huelva = at('Huelva'), sevilla = at('Sevilla');
+            // Sevilla explored, Huelva untouched, everything else explored: the park's fog is Huelva's share of its hexes
+            const f = fog((p) => p !== huelva);
+            const k = deck.pattern.indexOf('wonder');
+            const wonders = [...firsts.values()].filter((e) => e.kind === 'wonder' && e.key !== donana.key).map((e) => e.key);
+            const g = C.pick(deck, { ...base, fog: f, provs, k, dealt: wonders });
+            const wide = C.pick(deck, { ...base, provs, k: deck.pattern.indexOf('novedad'),
+              dealt: [...firsts.values()].filter((e) => e.kind === 'novedad' && e.key !== airports.key).map((e) => e.key) });
+            out({ donana: provs(donana).map((p) => world.states[p].name), g: brief(g), key: C.whyKey(g.why),
+                  wide: brief(wide), wideKey: C.whyKey(wide.why), airports: provs(airports).length, huelva, sevilla });
+        """)
+        self.assertEqual(got["donana"], ["Huelva", "Sevilla"])  # most of the park first
+        self.assertEqual(got["g"]["key"], "wonder:pn-donana")
+        self.assertEqual(got["g"]["why"]["provs"], [got["huelva"], got["sevilla"]])
+        self.assertTrue(0 < got["g"]["why"]["fog"] < 1)
+        self.assertEqual(got["key"], "expedicion.cronista.other")
+        self.assertEqual(got["wide"]["key"], "novedad:aeropuertos-2025:")
+        self.assertGreater(got["airports"], 3)
+        self.assertEqual(got["wideKey"], "expedicion.cronista.wide")
 
     def test_spoiling_cards_are_skipped_and_it_is_deterministic(self):
         got = run(CRONISTA + """
@@ -306,34 +357,52 @@ class CronistaTest(unittest.TestCase):
         self.assertEqual(len(set(got["again"])), 1)
         self.assertFalse(got["random"])
 
+    def test_the_fixed_order_skips_what_the_chronicler_dealt_in_an_open_lap(self):
+        got = run(CRONISTA + """
+            const novedades = [...firsts.values()].filter((e) => e.kind === 'novedad').map((e) => e.key);
+            const key1 = C.cardKey(M.cardFor(deck, 1).kind, M.cardFor(deck, 1).card);
+            const some = C.dealtNow(deck, { dealt: [key1, novedades[0]] });
+            const full = C.dealtNow(deck, { dealt: [key1, ...novedades] });
+            out({ some: [...some], full: [...full], key1, nov: novedades[0] });
+        """)
+        self.assertEqual(sorted(got["some"]), sorted([got["key1"], got["nov"]]))
+        self.assertEqual(got["full"], [got["key1"]])  # every novedad dealt: the lap is over, they come back
+
     def test_the_log_merges_tabs_and_survives_blocked_storage_and_garbage(self):
         got = run(CRONISTA + """
             const s = store();
-            const a = C.writeLog(s, 'k', { v: 1, r: 0, k: 3, dealt: ['lens:a', 'wonder:b'], lenses: ['bars'] });
-            const b = C.writeLog(s, 'k', { v: 1, r: 0, k: 1, dealt: ['lens:c'], lenses: ['income'] });
-            const newer = C.writeLog(s, 'k', { v: 1, r: 1, k: 0, dealt: ['lens:z'], lenses: [] });
+            const a = C.writeLog(s, 'k', { v: 2, laps: {}, k: 3, p: 4, dealt: ['lens:a', 'wonder:b'], lenses: ['bars'] });
+            const b = C.writeLog(s, 'k', { v: 2, laps: {}, k: 1, p: 9, dealt: ['lens:c'], lenses: ['income'] });
+            const newer = C.writeLog(s, 'k', { v: 2, laps: { lens: 1 }, k: 5, p: 7, dealt: ['lens:z'], lenses: [] });
             const full = { getItem: () => null, setItem() { throw new Error('QuotaExceededError'); } };
-            const junk = ['{', 'null', '{"v":2,"r":0,"k":1,"dealt":[],"lenses":[]}', '{"v":1,"r":0,"k":-1,"dealt":[],"lenses":[]}',
-                          '{"v":1,"r":0,"k":1,"dealt":[3],"lenses":[]}'].map((x) => C.readLog({ getItem: () => x }, 'k'));
+            const junk = ['{', 'null', '{"v":1,"r":0,"k":1,"dealt":[],"lenses":[]}',
+                          '{"v":2,"laps":{},"k":-1,"p":-1,"dealt":[],"lenses":[]}',
+                          '{"v":2,"laps":{"lens":-1},"k":1,"p":-1,"dealt":[],"lenses":[]}',
+                          '{"v":2,"laps":{},"k":1,"p":-2,"dealt":[],"lenses":[]}',
+                          '{"v":2,"laps":{},"k":1,"p":-1,"dealt":[3],"lenses":[]}'].map((x) => C.readLog({ getItem: () => x }, 'k'));
             out({ b, newer, stored: C.readLog(s, 'k'), blocked: [C.readLog(blocked, 'k'), C.writeLog(blocked, 'k', a), C.writeLog(full, 'k', a)],
                   junk });
         """)
-        empty = {"v": 1, "r": 0, "k": 0, "dealt": [], "lenses": []}
-        self.assertEqual(got["b"], {"v": 1, "r": 0, "k": 3, "dealt": ["lens:c", "lens:a", "wonder:b"], "lenses": ["income", "bars"]})
-        self.assertEqual(got["newer"], {"v": 1, "r": 1, "k": 3, "dealt": ["lens:z"], "lenses": ["income", "bars"]})
+        empty = {"v": 2, "laps": {}, "k": 0, "p": -1, "dealt": [], "lenses": []}
+        self.assertEqual(got["b"], {"v": 2, "laps": {}, "k": 3, "p": 4, "dealt": ["lens:c", "lens:a", "wonder:b"],
+                                    "lenses": ["income", "bars"]})
+        # a new lap of lenses drops the lens cards of the lap before and keeps the wonder's
+        self.assertEqual(got["newer"], {"v": 2, "laps": {"lens": 1}, "k": 5, "p": 7, "dealt": ["lens:z", "wonder:b"],
+                                        "lenses": ["income", "bars"]})
         self.assertEqual(got["stored"], got["newer"])
         self.assertEqual(got["blocked"][0], empty)
         self.assertEqual(got["blocked"][1]["dealt"], ["lens:a", "wonder:b"])  # kept in memory
         self.assertEqual(got["blocked"][2]["k"], 3)
-        self.assertEqual(got["junk"], [empty] * 5)
+        self.assertEqual(got["junk"], [empty] * 7)
 
     def test_why_key(self):
         got = run(CRONISTA + """
-            out([{ untouched: true, fog: 1, max: true }, { fog: 0.5, max: true }, { fog: 0.5, max: false },
-                 { fog: 0, max: true }].map(C.whyKey));
+            out([{ provs: [1], untouched: true, fog: 1, max: true }, { provs: [1], fog: 0.5, max: true },
+                 { provs: [1, 2], fog: 0.5, max: false }, { provs: [1, 2, 3], fog: 0, max: true },
+                 { provs: [1, 2, 3, 4], untouched: true, fog: 1, max: true }, { provs: [], fog: 1, max: true }].map(C.whyKey));
         """)
         self.assertEqual(got, ["expedicion.cronista.new", "expedicion.cronista.most", "expedicion.cronista.other",
-                               "expedicion.cronista.plain"])
+                               "expedicion.cronista.plain", "expedicion.cronista.wide", "expedicion.cronista.wide"])
 
 
 # index.js on a stand-in app: the real emitter and hash state of app/api.js, a top bar and a lens dock of plain objects,
@@ -513,9 +582,9 @@ class ExtensionTest(unittest.TestCase):
         self.assertIn("Expedición 2", got["html"])
         self.assertIn("Expedición 3", got["label"])
 
-
     def test_the_chronicler_deals_while_the_fog_is_on(self):
         got = run_app("""
+            const C = await import('./web/js/ext/expedicion/cronista.js');
             const totals = raw.states.map((_, p) => raw.owner.filter((o) => o === p).length);
             const explored = totals.map(() => 0);
             let on = true;
@@ -523,39 +592,85 @@ class ExtensionTest(unittest.TestCase):
             await go();
             const label = top.innerHTML, title = top.title;
             await press();
+            const nOf = (h) => Number(h.match(/expedicion=(\\d+)/)[1]);
+            const keyOf = (n) => C.cardKey(entry(n).kind, entry(n).card);
             const one = { html: card().innerHTML, hash: location.hash, log: JSON.parse(mem.get('spainciv.cronista')),
                           counter: mem.get('spainciv.expedicion') ?? null };
-            const p1 = raw.owner[entry(Number(one.hash.match(/expedicion=(\\d+)/)[1])).card.cell];
+            const p1 = raw.owner[entry(nOf(one.hash)).card.cell];
             for (let p = 0; p < totals.length; p++) explored[p] = p === p1 ? totals[p] : 1;
             await clickCard('data-next');
             const two = { html: card().innerHTML, hash: location.hash, log: JSON.parse(mem.get('spainciv.cronista')) };
-            const n2 = Number(two.hash.match(/expedicion=(\\d+)/)[1]);
+            const n2 = nOf(two.hash);
             app.emit('lens', lensById.get('bars'));
             const lenses = JSON.parse(mem.get('spainciv.cronista')).lenses;
             on = false; app.emit('explore', { on });
             const offLabel = top.innerHTML;
+            // the fixed order's next card, past the two the chronicler dealt
+            const dealt = [keyOf(nOf(one.hash)), keyOf(n2)];
+            let m = 1;
+            while (dealt.includes(keyOf(m))) m++;
             await press();
             out({ label, title, one, two, p2: raw.owner[entry(n2).card.cell], p1, name1: raw.states[p1].name,
-                  name2: raw.states[raw.owner[entry(n2).card.cell]].name, lenses, offLabel,
-                  off: { html: card().innerHTML, counter: mem.get('spainciv.expedicion') } });
+                  name2: raw.states[raw.owner[entry(n2).card.cell]].name, lenses, offLabel, m, dealt,
+                  off: { html: card().innerHTML, counter: mem.get('spainciv.expedicion'), key: keyOf(nOf(location.hash)) } });
         """)
         self.assertIn('<span class="lbl">Expedición</span>', got["label"])
         self.assertIn("el cronista elige adónde", got["title"])
-        self.assertIn("Expedición 1 · la elige el cronista", got["one"]["html"])
-        self.assertIn(f'<p class="xp-why">El cronista te manda a {got["name1"]}, donde aún no has estado. Esta lente aún no '
-                      f'la habías puesto.</p>', got["one"]["html"])
-        self.assertIn("expedicion=1", got["one"]["hash"])
+        self.assertIn('<span class="xp-kicker">Expedición · la elige el cronista</span>', got["one"]["html"])
+        self.assertIn(f'<p class="xp-why">El cronista te manda a {got["name1"]}, donde la niebla sigue sin tocar. Esta lente '
+                      f'aún no está en el cuaderno del cronista.</p>', got["one"]["html"])
+        self.assertIn("expedicion=1", got["one"]["hash"])  # the card's number stays in the link
         self.assertIsNone(got["one"]["counter"])  # the fixed counter is not touched
-        self.assertEqual((got["one"]["log"]["k"], len(got["one"]["log"]["dealt"])), (1, 1))
+        self.assertEqual((got["one"]["log"]["k"], len(got["one"]["log"]["dealt"]), got["one"]["log"]["p"]),
+                         (1, 1, got["p1"]))
         self.assertNotEqual(got["p2"], got["p1"])
         self.assertIn(f"El cronista te manda a {got['name2']}: ningún sitio tiene más niebla.", got["two"]["html"])
+        self.assertNotIn("cuaderno", got["two"]["html"])  # the lens sentence, once a page
         self.assertEqual(got["two"]["log"]["k"], 2)
         self.assertIn("bars", got["lenses"])
-        self.assertIn('<span class="lbl">Expedición 1</span>', got["offLabel"])
+        # fog off: the fixed order goes on where it was, past the chronicler's cards, and the button says which
+        self.assertGreater(got["m"], 1)
+        self.assertIn(f'<span class="lbl">Expedición {got["m"]}</span>', got["offLabel"])
+        self.assertNotIn(got["off"]["key"], got["dealt"])
         self.assertNotIn("xp-why", got["off"]["html"])
-        self.assertIn("Expedición 1</span>", got["off"]["html"])
+        self.assertIn(f'<span class="xp-kicker">Expedición {got["m"]}</span>', got["off"]["html"])
         self.assertNotIn("cronista", got["off"]["html"])
-        self.assertEqual(json.loads(got["off"]["counter"]), {"n": 1})
+        self.assertEqual(json.loads(got["off"]["counter"]), {"n": got["m"]})
+
+    def test_a_kind_that_ran_out_starts_a_new_lap_and_the_last_province_survives_a_reload(self):
+        got = run_app("""
+            const C = await import('./web/js/ext/expedicion/cronista.js');
+            const lensKeys = [...C.firstPositions(deck).values()].filter((e) => e.kind === 'lens').map((e) => e.key);
+            const p1 = raw.owner[entry(1).card.cell];
+            mem.set('spainciv.cronista', JSON.stringify({ v: 2, laps: {}, k: 0, p: p1, dealt: [...lensKeys, 'wonder:x'], lenses: [] }));
+            app.explore = { on: () => true, fog: () => raw.states.map(() => ({ explored: 0, total: 1 })) };
+            await go();
+            await press();
+            const n = Number(location.hash.match(/expedicion=(\\d+)/)[1]);
+            out({ log: JSON.parse(mem.get('spainciv.cronista')), kind: entry(n).kind, prov: raw.owner[entry(n).card.cell], p1, n });
+        """)
+        self.assertEqual(got["kind"], "lens")
+        self.assertEqual(got["log"]["laps"], {"lens": 1})
+        self.assertEqual(len(got["log"]["dealt"]), 2)  # the new lap's first lens card and the wonder of the lap before
+        self.assertIn("wonder:x", got["log"]["dealt"])
+        self.assertNotEqual(got["prov"], got["p1"])  # the stored province is avoided on a fresh page
+        self.assertNotEqual(got["n"], 1)
+        self.assertEqual(got["log"]["k"], 1)
+
+    def test_a_finding_over_several_provinces_names_them(self):
+        got = run_app("""
+            const C = await import('./web/js/ext/expedicion/cronista.js');
+            const wonders = [...C.firstPositions(deck).values()].filter((e) => e.kind === 'wonder' && e.key !== 'wonder:pn-donana')
+              .map((e) => e.key);
+            mem.set('spainciv.cronista', JSON.stringify({ v: 2, laps: {}, k: 1, p: -1, dealt: wonders, lenses: [] }));
+            app.explore = { on: () => true, fog: () => raw.states.map(() => ({ explored: 0, total: 1 })) };
+            await go();
+            await press();
+            out({ html: card().innerHTML });
+        """)
+        self.assertIn("Doñana", got["html"])
+        self.assertIn('<p class="xp-why">El cronista te manda a Huelva y Sevilla, donde la niebla sigue sin tocar.</p>',
+                      got["html"])
 
     def test_a_link_to_a_chronicler_card_shows_no_line(self):
         got = run_app("""
@@ -576,9 +691,9 @@ class ExtensionTest(unittest.TestCase):
             out({ html: card().innerHTML, label: top.innerHTML });
         """, lang="en")
         self.assertIn('<span class="lbl">Expedition</span>', got["label"])
-        self.assertIn("Expedition 1 · picked by the chronicler", got["html"])
-        self.assertRegex(got["html"], r'<p class="xp-why">The chronicler sends you to [^<]+, where you have not been yet\. '
-                                      r'You had not put this lens on before\.</p>')
+        self.assertIn('<span class="xp-kicker">Expedition · picked by the chronicler</span>', got["html"])
+        self.assertRegex(got["html"], r'<p class="xp-why">The chronicler sends you to [^<]+, where the fog is still untouched\. '
+                                      r"This lens is not in the chronicler&#39;s notebook yet\.</p>")
 
 
 if __name__ == "__main__":

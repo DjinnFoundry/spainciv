@@ -18,15 +18,17 @@ export default {
   "expedicion.button.title": "Enviar la expedición {n}: un hallazgo de los datos en el mapa",
   "expedicion.kicker": "Expedición {n}",
   // With «España por descubrir» on, the chronicler picks each card from the fog (DECISIONS E397-E400): the button has no
-  // number, since the next card depends on the fog at the click, and a line under the finding says why, with no figure.
+  // number, since the next card depends on the fog at the click, and neither has the kicker (the card's number in the
+  // fixed order would read as the visitor's count); a line under the finding says why, with no figure.
   "expedicion.button.cronista": "Expedición",
   "expedicion.button.cronista.title": "Enviar una expedición: el cronista elige adónde según lo que te queda por descubrir",
-  "expedicion.kicker.cronista": "Expedición {n} · la elige el cronista",
-  "expedicion.cronista.new": "El cronista te manda a {place}, donde aún no has estado.",
+  "expedicion.kicker.cronista": "Expedición · la elige el cronista",
+  "expedicion.cronista.new": "El cronista te manda a {place}, donde la niebla sigue sin tocar.",
   "expedicion.cronista.most": "El cronista te manda a {place}: ningún sitio tiene más niebla.",
-  "expedicion.cronista.other": "El cronista te manda a {place}, que aún tiene niebla.",
+  "expedicion.cronista.other": "El cronista te manda a {place}, donde aún queda niebla.",
   "expedicion.cronista.plain": "El cronista te manda a {place}.",
-  "expedicion.cronista.lens": "Esta lente aún no la habías puesto.",
+  "expedicion.cronista.wide": "El cronista elige este hallazgo, repartido por el mapa.",
+  "expedicion.cronista.lens": "Esta lente aún no está en el cuaderno del cronista.",
   "expedicion.next": "Otra expedición",
   "expedicion.close": "Cerrar la expedición (Esc)",
   "expedicion.loading": "Preparando la expedición…",

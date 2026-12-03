@@ -2534,13 +2534,15 @@ for which `app.game.spoils(cells)` is true; hash key `expedicion`, e.g. `#expedi
 touching the counter `<product>.expedicion` = `{n}` in `localStorage`. The rules without DOM are in
 `ext/expedicion/model.js`. While «España por descubrir» is on, the chronicler deals instead (`ext/expedicion/cronista.js`,
 DECISIONS A142, E397-E400): the button reads «Expedición» with no number, each click picks a card from the fog at that
-moment, the kicker reads «Expedición {n} · la elige el cronista» and a line `p.xp-why` under the finding says why;
-`n`, in the kicker and in the hash, is the card's first place in the fixed order, so its link opens the same card for
-anyone, without that line. The fixed counter is not touched; the chronicler keeps its own log,
-`<product>.cronista` = `{v: 1, r, k, dealt: [card keys], lenses: [lens ids]}` (`r` the round, one up each time every
-card has been dealt; `k` its expeditions, which pick the slot of `pattern`; a card key is `lens:<id>`, `wonder:<id>` or
-`novedad:<id>:<line>`; `lenses` every lens that has been on the map, from the `lens` event), merged with what another
-tab stored and kept in memory when storage refuses). Three hooks serve it: `ext/explore` clears the fog around a
+moment, the kicker reads «Expedición · la elige el cronista» (no number) and a line `p.xp-why` under the finding says
+why; the hash carries `n`, the card's first place in the fixed order, so its link opens the same card for anyone,
+without that line. The fixed counter is not touched by the chronicler, and with the fog off it skips the cards the
+chronicler dealt in its open laps; the chronicler keeps its own log,
+`<product>.cronista` = `{v: 2, laps: {kind: lap}, k, p, dealt: [card keys], lenses: [lens ids]}` (`laps` each kind's
+lap, absent for 0, one up when that kind starts again; `k` its expeditions, which pick the slot of `pattern`; `p` the
+province of its last card, -1 for none; `dealt` the cards of each kind's current lap, a card key being `lens:<id>`,
+`wonder:<id>` or `novedad:<id>:<line>`; `lenses` every lens that has been on the map, from the `lens` event), merged
+with what another tab stored and kept in memory when storage refuses). Three hooks serve it: `ext/explore` clears the fog around a
 `reveal` event's cell and sets `app.explore = {on(), fog()}` (`fog()`: `[{explored, total}]` of land hexes per
 `world.json` province while the toggle is on, `null` while it is off) with an `explore` event `{on}` when the toggle
 changes; and `ext/game` sets `app.game = {spoils(cells)}`.
