@@ -443,5 +443,94 @@ class MorningCountTest(unittest.TestCase):
         self.assertEqual(got, [-60, -60])
 
 
+@unittest.skipUnless(NODE, "node is not installed")
+class ClockLensTest(unittest.TestCase):
+    """«¿Y si cambiamos la hora?» in the dock of «Sol y reloj» (index.js on js_app's stand-in app)."""
+
+    def lens(self, link, steps=(), lang="es"):
+        """The lens opened by `link`, then each step ("london", "season:summer", "january", "back") in turn: after each,
+        the link, the legend's heading, the note, the switches, the tile, the fold and a hex's tooltip."""
+        script = js_app.app_script("sun", []) + f"""
+            setCountry({{ country: {{ ...world.country, lang: '{lang}', locale: '{"es-ES" if lang == "es" else "en-IE"}', data: [], sunset: true }} }}, null);
+            const {{ makeGrid }} = await import('./web/js/hex.js');
+            app.w = {{ grid: makeGrid(world.grid), raw: {{ owner: world.owner, states: world.states, counties: world.counties, county: world.county }} }};
+            app.data.lenses = {{ lenses }};
+            document.body = node();
+            await go({json.dumps(link)});
+            const lens = app.state.lens, q = (s) => dock.querySelector(s);
+            const click = (sel, attr, value) => q(sel).onclick({{ target: {{ closest: (s) => (s === `[data-${{attr}}]` ? {{ dataset: {{ [attr]: value }} }} : null) }} }});
+            const seen = () => ({{ hash: location.hash, heading: lens.heading, note: lens.note,
+              london: q('.sn-switch').attrs['aria-checked'], count: q('.sn-count-n').textContent, vs: q('.sn-count-vs').textContent,
+              rows: (q('.sn-table tbody').innerHTML.match(/<tr/g) || []).length, tbody: q('.sn-table tbody').innerHTML,
+              current: (/<tr class="on" aria-current="true">\\s*<th scope="row">([^<]*)/.exec(q('.sn-table tbody').innerHTML) || [])[1] ?? null,
+              tip: lens.tip(lens.values.findIndex((v) => v != null)) }});
+            await settle();
+            const res = [seen()];
+            for (const step of {json.dumps(list(steps))}) {{
+              const [k, v] = step.split(':');
+              if (k === 'london') q('.sn-switch').onclick();
+              else if (k === 'season') click('.sn-seasons', 'season', v);
+              else if (k === 'january') q('.sn-january').onclick();
+              else if (k === 'back') await back();
+              await settle();
+              res.push(seen());
+            }}
+            out(res);
+        """
+        return js_app.run(script)
+
+    def test_a_link_with_an_imagined_clock(self):
+        got, = self.lens("#lens=atardecer&dia=2027-01-03&sol=salida&reloj=londres")
+        self.assertIn("reloj=londres", got["hash"])
+        self.assertEqual(got["london"], "true")
+        self.assertEqual(got["heading"], "Salida del sol · hora de Londres")
+        self.assertTrue(got["note"].startswith("Reloj imaginado: hora de Londres. No es la hora oficial. Salida del sol, "
+                                               "3 de enero de 2027."), got["note"])
+        self.assertTrue(got["tip"].endswith(" · UTC+0"), got["tip"])
+        self.assertEqual((got["count"], got["vs"]), ("0", "Con el reloj de hoy, unos 250."))
+        self.assertEqual((got["rows"], got["current"]), (6, "Londres"))
+        # The fold's exact figures: the official clock's count and its latest January sunrise, with place and day.
+        self.assertRegex(got["tbody"], r'<th scope="row">Oficial</th><td>249</td>\s*<td>09:09, Muxía, 3 ene</td><td>22:20, Muxía</td>')
+        # Under London time the peninsula and the Canaries share a clock: no second spread without the Canaries.
+        self.assertNotIn("Sin Canarias", got["note"])
+
+    def test_the_switches_write_the_link_and_back_undoes_them(self):
+        opened, london, summer, back = self.lens("#lens=atardecer&dia=2027-01-03&sol=salida", ["london", "season:summer", "back"])
+        self.assertNotIn("reloj", opened["hash"])  # the official clock writes no key
+        self.assertEqual((opened["heading"], opened["london"], opened["vs"], opened["current"]),
+                         ("Salida del sol", "false", "", "Oficial"))
+        self.assertRegex(opened["count"], r"^\d+$")
+        self.assertTrue(opened["tip"].endswith(" · CET"), opened["tip"])
+        self.assertIn("reloj=londres", london["hash"])
+        self.assertIn("reloj=londres-verano", summer["hash"])
+        self.assertEqual(summer["heading"], "Salida del sol · hora de Londres con horario de verano todo el año")
+        self.assertEqual(back["hash"], london["hash"])
+        self.assertEqual(back["heading"], london["heading"])
+
+    def test_an_unknown_clock_is_ignored(self):
+        got, = self.lens("#lens=atardecer&dia=2027-01-03&sol=salida&reloj=xyz")
+        self.assertNotIn("reloj", got["hash"])
+        self.assertEqual((got["heading"], got["london"]), ("Salida del sol", "false"))
+
+    def test_show_january(self):
+        _, jan = self.lens("#lens=atardecer&dia=2027-06-21&sol=puesta", ["january"])
+        self.assertIn("dia=2027-01-03", jan["hash"])
+        self.assertIn("sol=salida", jan["hash"])
+
+    def test_dinner_on_an_imagined_clock(self):
+        got, = self.lens("#lens=atardecer&dia=2026-06-21&sol=puesta&reloj=londres")
+        self.assertRegex(got["note"], r"Cenar con luz: en Fisterra hay luz hasta las 21:5\d UTC\+1 ")
+        # On «verano» the Canaries keep an hour less than the peninsula: the second spread leaves them out.
+        got, = self.lens("#lens=atardecer&dia=2026-06-21&sol=puesta&reloj=verano")
+        self.assertIn("Sin Canarias: Muxía (22:20 UTC+2) y Maó (21:15 UTC+2)", got["note"])
+
+    def test_in_english(self):
+        got, = self.lens("#lens=atardecer&dia=2027-06-21&sol=puesta&reloj=verano", lang="en")
+        self.assertEqual(got["heading"], "Sunset · summer time all year")
+        self.assertTrue(got["note"].startswith("Imagined clock: summer time all year. This is not the official time."), got["note"])
+        self.assertEqual(got["vs"], "On today's clock, about 250.")
+        self.assertEqual(got["current"], "Summer")
+
+
 if __name__ == "__main__":
     unittest.main()
