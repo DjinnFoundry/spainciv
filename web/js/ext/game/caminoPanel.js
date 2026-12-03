@@ -1,8 +1,9 @@
 // The "Camino" tab of the game dock: the Camino Francés stage by stage (DECISIONS A146, A147, E405-E408). Before
 // setting off, the rules and a button; on the way, the next stage with its «Ver la etapa» flight and its «Ficha», the
 // km and days left, the credencial and its share buttons and card; at the end, the arrival and whether it was in time
-// for the Holy Year. While the tab shows, an overlay draws the route on the map: stamped stages filled, the next one
-// outlined, the rest as a thin line through the hex centres. It is an overlay, never a static layer (A18, A26).
+// for the Holy Year. Opening the tab frames the route; while it shows, an overlay draws it on the map: stamped stages
+// filled, the next one outlined, the rest as a dashed line through the hex centres. It is an overlay, never a static
+// layer (A18, A26), registered while the tab is open and removed when it is left.
 // The model is camino.js; ext/game/index.js imports this module the first time the tab opens.
 import { country } from "../../app/country.js";
 import { FLY_SCALE, flyToCells, phoneCover } from "../../app/flyToCells.js";
@@ -15,6 +16,8 @@ import { CARD_H, CARD_W } from "./card.js";
 
 const ROUTE_Z = 105; // over the city banners (z 100), under the guesses' numbered hexes (index.js MARK_Z 110)
 const ROUTE_COLOR = "#f2c230"; // the Camino's yellow arrows
+const ROUTE_CASING = "rgba(40,28,12,.75)"; // a dark edge under the dashes, so they show on any lens
+const ROUTE_PX = 3; // css px of the dashed line at any zoom
 const NEXT_COLOR = "#f4e7c4";
 const INK = "#7a2331"; // the stamps' ink on the card
 const PAPER = ["#f3e9d2", "#e6d6b2"];
@@ -23,17 +26,18 @@ const isPhone = () => globalThis.matchMedia?.("(max-width: 700px)").matches ?? f
 /**
  * The tab's controller. ctx: {w, shown() (the tab is on screen), state() (the pilgrimage as stored now, normalized),
  * day() (today's puzzle day), begin() (set off, or start another), storageOk(), shareUrl(hashValue), downloadCard(button,
- * draw, fileName)}. Registers its map overlay once. Returns {render(el), leave()}.
+ * draw, fileName)}. Returns {render(el), leave()}: the first render after the tab opens registers the map overlay and
+ * frames the route, leave() removes the overlay.
  */
 export function caminoTab(app, doc, ctx) {
   const { w } = ctx;
   const provinceName = new Map(w.raw.states.map((s) => [s.fips, s.name]));
-  let el = null, mark = null;
+  let el = null, mark = null, offOverlay = null;
   let state = ctx.state(); // the pilgrimage as last read, for the overlay (read again on every render, not every frame)
 
   // --- the map ------------------------------------------------------------------------------------------------------
   const route = doc.stages.flatMap((s) => s.cells).filter((c, k, a) => !k || a[k - 1] !== c);
-  app.registerOverlay({
+  const overlay = {
     id: "game-camino", z: ROUTE_Z,
     draw(g, cam) {
       if (!ctx.shown()) return;
@@ -41,11 +45,13 @@ export function caminoTab(app, doc, ctx) {
       g.save();
       g.beginPath();
       route.forEach((c, k) => g[k ? "lineTo" : "moveTo"](w.grid.cx(c), w.grid.cy(c)));
+      g.lineJoin = g.lineCap = "round";
+      g.strokeStyle = ROUTE_CASING;
+      g.lineWidth = (ROUTE_PX + 2) / s;
+      g.stroke();
       g.strokeStyle = ROUTE_COLOR;
-      g.globalAlpha = 0.85;
-      g.lineWidth = 2 / s;
-      g.setLineDash([6 / s, 4 / s]);
-      g.lineJoin = "round";
+      g.lineWidth = ROUTE_PX / s;
+      g.setLineDash([8 / s, 5 / s]);
       g.stroke();
       g.setLineDash([]);
       g.globalAlpha = 0.55;
@@ -65,10 +71,17 @@ export function caminoTab(app, doc, ctx) {
       }
       g.restore();
     },
-  });
+  };
 
+  const cover = () => (isPhone() ? phoneCover(app) : {});
   function flyTo(stage) {
-    mark = flyToCells(app, stage.cells, FLY_SCALE, isPhone() ? phoneCover(app) : {});
+    mark = flyToCells(app, stage.cells, FLY_SCALE, cover());
+  }
+
+  /** The whole route in view, without a ring: the tab has just opened. */
+  function frameRoute() {
+    const b = app.highlightBounds({ cells: new Set(route) });
+    if (b) app.fitBounds(b.x0, b.y0, b.x1, b.y1, cover());
   }
 
   // --- the dock -----------------------------------------------------------------------------------------------------
@@ -90,11 +103,14 @@ export function caminoTab(app, doc, ctx) {
       <ol class="gm-camino-grid" aria-label="${esc(t("game.camino.credencialLabel", { n: state.stamps.length, total: doc.stages.length }))}">${boxes}</ol>`;
   }
 
+  const exact = (x, digits = 2) => x.toLocaleString(country().locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
   function ficha(s) {
-    const km = s.km.toLocaleString(country().locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const parts = [t("game.camino.ficha.km", { km }), t("game.camino.ficha.id", { id: s.id }), t("game.camino.ficha.hexes", { n: s.cells.length })];
+    const km = exact(s.km), retraced = s.listed_km != null;
+    const parts = [t(retraced ? "game.camino.ficha.kmTable" : "game.camino.ficha.km", { km }),
+      t("game.camino.ficha.id", { n: s.n, total: doc.stages.length }), t("game.camino.ficha.hexes", { n: s.cells.length })];
     const notes = [s.n === 1 ? t("game.camino.ficha.france") : null,
-      s.line_km != null ? t("game.camino.ficha.retraced", { km: s.line_km.toLocaleString(country().locale) }) : null];
+      retraced ? t("game.camino.ficha.retraced", { listed: exact(s.listed_km), line: exact(s.line_km, 1), from: s.from, to: s.to, km }) : null];
     return `<details class="gm-camino-ficha"><summary>${esc(t("game.camino.ficha"))}</summary>
       <p>${parts.map(esc).join(" · ")}${s.url ? ` · <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(t("game.camino.ficha.page"))}</a>` : ""}</p>
       ${notes.map((n) => para(n, "muted")).join("")}</details>`;
@@ -110,8 +126,13 @@ export function caminoTab(app, doc, ctx) {
   const text = (state) => C.shareText(doc, state, ctx.shareUrl("camino"));
 
   function render(into = el) {
+    const opening = !el && into;
     el = into;
     if (!el) return;
+    if (opening) {
+      offOverlay ||= app.registerOverlay(overlay);
+      frameRoute();
+    }
     state = ctx.state();
     const p = C.progress(doc, state), say = C.sentences(doc, state, ctx.day());
     const storage = ctx.storageOk() ? "" : para(t("game.camino.noStorage"), "muted gm-camino-note");
@@ -130,10 +151,9 @@ export function caminoTab(app, doc, ctx) {
       body = head + storage + (p.next
         ? `<p class="gm-camino-next">${esc(say.next)}</p>
            <div class="gm-buttons"><button type="button" class="btn gm-camino-see" data-n="${p.next.n}">${esc(t("game.camino.see"))}</button></div>
-           ${ficha(p.next)}${para(say.kmLeft)}${para(say.daysLeft)}`
+           ${ficha(p.next)}${para(say.kmLeft)}${para(say.daysLeft)}${para(say.slack)}`
         : `<section class="gm-end">${para(say.arrived, "gm-verdict")}${para(say.verdict)}</section>`)
         + credencial(state) + trips + `
-        <pre class="gm-share">${esc(text(state))}</pre>
         <div class="gm-buttons"><button type="button" class="btn gm-camino-copy">${esc(t("game.camino.copy"))}</button>
           ${typeof navigator.share === "function" ? `<button type="button" class="btn gm-camino-native">${esc(t("game.share"))}</button>` : ""}
           <button type="button" class="btn gm-camino-image">${esc(t("game.image"))}</button></div>
@@ -156,6 +176,8 @@ export function caminoTab(app, doc, ctx) {
     /** The tab is left or the game closed: the stage's ring goes. */
     leave() {
       el = null;
+      offOverlay?.();
+      offOverlay = null;
       if (mark && app.state.highlight === mark) app.setHighlight(null);
       mark = null;
     },
@@ -214,7 +236,7 @@ export function credencialCard(doc, state, dateText) {
   g.fillText(fit(g, t("game.title"), 420), CARD_W - 48, 96);
 
   // 33 stamps in three rows of eleven.
-  const cols = 11, r = 46, x0 = 56 + r / 2, dx = (CARD_W - 2 * x0) / (cols - 1), y0 = 190, dy = 128;
+  const cols = 11, r = 46, DATE_Y = r - 22, DATE_W = 2 * Math.sqrt((r - 6) ** 2 - (DATE_Y + 5) ** 2) - 4, x0 = 56 + r / 2, dx = (CARD_W - 2 * x0) / (cols - 1), y0 = 190, dy = 128;
   g.textAlign = "center";
   doc.stages.forEach((s, k) => {
     const x = x0 + (k % cols) * dx, y = y0 + Math.floor(k / cols) * dy, day = state.stamps[k];
@@ -257,8 +279,13 @@ export function credencialCard(doc, state, dateText) {
       if (lines.join(" ") === s.to) break;
     }
     lines.forEach((line, i) => g.fillText(line, 0, (i - (lines.length - 1) / 2) * (px + 2) + 1));
-    g.font = `10px ${SANS}`;
-    g.fillText(fit(g, dateText(day), 2 * r - 22), 0, r - 16);
+    // The date low in the inner ring, where the ring is still DATE_W wide (a chord of radius r - 6 at DATE_Y + 5).
+    const date = dateText(day);
+    for (const size of [10, 9, 8]) {
+      g.font = `${size}px ${SANS}`;
+      if (g.measureText(date).width <= DATE_W) break;
+    }
+    g.fillText(fit(g, date, DATE_W), 0, DATE_Y);
     g.restore();
   });
 

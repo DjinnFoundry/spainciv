@@ -172,7 +172,7 @@ class BuiltTextsTest(unittest.TestCase):
         for lang in LANGS:
             texts = CJ.run("""
                 const all = [];
-                for (const today of [5, 240, 241, 300]) {
+                for (const today of [5, 209, 210, 240, 241, 300]) {
                   all.push(...Object.values(C.sentences(doc, C.normalize(null), today)).flat());
                   let s = C.begin(null, 1, true);
                   for (let d = 2; d <= 34; d++) {

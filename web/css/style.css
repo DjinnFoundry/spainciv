@@ -1200,3 +1200,9 @@ body.mu-pills #minimap-wrap, body.mu-pills .minimap-toggle { display: none; }
 .gm-camino-box b { font-family: var(--serif); font-size: 13px; font-weight: normal; color: var(--gold-bright); }
 .gm-camino-n { position: absolute; top: 3px; left: 6px; font-size: 10px; color: var(--ink-dim); }
 .gm-camino-note { font-size: 13px; }
+@media (max-width: 700px) {
+  .gm-camino-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 4px; align-items: start; }
+  .gm-camino-box b { font-size: 12px; overflow-wrap: normal; hyphens: auto; }
+  .gm-camino-box:not(.stamped) { min-height: 0; padding: 3px 6px; }
+  .gm-camino-box:not(.stamped) .gm-camino-n { position: static; }
+}
