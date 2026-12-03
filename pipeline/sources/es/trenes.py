@@ -43,6 +43,7 @@ SHARE = 0.9  # a candidate day needs this share of the trips of its busiest same
 CANDIDATE_WEEKDAYS = (1, 2, 3)  # Tuesday, Wednesday, Thursday
 BUS_TYPES = {"3"}  # GTFS route_type of a bus
 # Renfe's route_short_name → the kind of train the map counts (long distance, medium distance, Cercanías).
+NIGHT_END = 3 * 3600  # the traveller's day starts at 03:00, inside the empty gap of the night (DECISIONS E544)
 RENFE_KINDS = {"AVE": "ld", "AVLO": "ld", "AVE Euromed": "ld", "Euromed": "ld", "Intercity": "ld", "Alvia": "ld",
                "Regional": "md", "Regional Exprés": "md", "AVANT": "md", "AVANT EXP": "md", "MD": "md"}
 
@@ -177,7 +178,8 @@ class HorariosTren(Source):
         "its own: its feed is an unofficial compilation of the timetables on iryo.eu. Buses are left out. «Origen de "
         "los datos: Renfe Operadora». «Powered by MITRAMS».",
         used_for=["Hours to Madrid by train lens", "Stations and passenger track while that lens is open",
-                  "«Where would you move?» panel", "Train or car? lens, the train in «From A to B» and its game"],
+                  "«Where would you move?» panel", "Train or car? lens, the train in «From A to B» and its game",
+                  "First and last train at each station, and the day trip in «From A to B»"],
     )
 
     def fetch(self, force=False):
@@ -222,6 +224,7 @@ class HorariosTren(Source):
             feeds.append({"id": t.feed.id, "window": [d.isoformat() for d in windows[t.feed.id]], "trains": trains,
                           "file_date": t.file_date().isoformat(), "url": m.get("url", t.feed.url),
                           "publisher": t.feed.publisher, "license": t.feed.license, "unofficial": t.feed.unofficial})
+        night_date, night = self.night(tables, windows, core, day, stops)
         monday = day - timedelta(days=day.weekday())
         dated = ", ".join(f"{long_date(t.file_date())} ({t.feed.label})" for t in used)
         return {
@@ -230,7 +233,30 @@ class HorariosTren(Source):
             "date": day.isoformat(), "week": [monday.isoformat(), (monday + timedelta(days=6)).isoformat()],
             "share": SHARE, "window": [first.isoformat(), last.isoformat()], "skipped": skipped,
             "feeds": feeds, "stops": dict(sorted(stops.items())), "trips": trips,
+            "night": night, "night_date": night_date,
         }
+
+    @staticmethod
+    def night(tables: list[Timetable], windows: dict, core: list[Timetable], day: date,
+              stops: dict) -> tuple[str | None, dict[str, int]]:
+        """(next day, {stop: its latest boardable departure before NIGHT_END on the next day's trips}) over the feeds
+        whose file covers the next day, the stops of `day` only; (None, {}) when a core feed's file ends on `day`."""
+        nxt = day + timedelta(days=1)
+        covers = lambda t: windows[t.feed.id][0] <= nxt <= windows[t.feed.id][1]  # noqa: E731
+        if not all(covers(t) for t in core):
+            return None, {}
+        night: dict[str, int] = {}
+        for t in tables:
+            if not covers(t):
+                continue
+            for *_, calls in t.day(nxt)[0]:
+                for stop, _arr, dep, board, _alight in calls[:-1]:
+                    if board and dep < NIGHT_END and dep > night.get(stop, -1):
+                        night[stop] = dep
+        dropped = sorted(s for s in night if s not in stops)
+        if dropped:
+            print(f"    night of {nxt.isoformat()}: {len(dropped)} stops not in the day's timetable left out")
+        return nxt.isoformat(), {s: night[s] for s in sorted(night) if s in stops}
 
 
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
