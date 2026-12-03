@@ -75,6 +75,9 @@ async function main() {
   for (const l of lensFile.lenses) if (l.labels_from) l.labels = lensById.get(l.labels_from)?.labels ?? null;
   // A lens with `labels_by: "state"` has one name per province (Spain's surnames): each hex lists its province's.
   for (const l of lensFile.lenses) if (l.labels_by === "state") l.labels = Array.from(world.owner, (o) => (o >= 0 ? [o] : null));
+  // A lens with `values_by: "state"` has one value per province (pipeline/build/lenses.py compact_by_state): each hex
+  // takes its province's, so everything downstream sees one value per hex as usual.
+  for (const l of lensFile.lenses) if (l.values_by === "state") { const v = l.values; l.values = Array.from(world.owner, (o) => (o >= 0 ? v[o] ?? null : null)); }
   // The data file that names the people of the people lenses (lenses.json names_from), if this map has one.
   const peopleFile = lensFile.lenses.find((l) => l.names_from)?.names_from ?? null;
   const cityById = new Map(cities.map((c) => [c.id, c]));

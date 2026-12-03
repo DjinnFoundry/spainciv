@@ -1068,6 +1068,15 @@ const RAW = {
       D('M8.6 15a3.4 3.4 0 0 0 3.2 3.4', 1.4),
     ],
   },
+  'l-umbrella': {
+    // an open umbrella with a scalloped hem and a hooked handle («Paraguas sí o no»; the raindrop is «Lluvia»)
+    bg: '#2f5a6e',
+    paths: [
+      F('M2.4 12.2a9.6 9.6 0 0 1 19.2 0a3.2 1.4 0 0 0-6.4 0a3.2 1.4 0 0 0-6.4 0a3.2 1.4 0 0 0-6.4 0Z'),
+      S('M12 12.2v7a2 2 0 0 1-4 0M12 2.6V1.4', 2.2),
+      D('M12 3.4v7M10.4 3.4C9.2 5.6 8.8 8.6 8.8 11.6M13.6 3.4c1.2 2.2 1.6 5.2 1.6 8.2', 1.2),
+    ],
+  },
   'l-frost': {
     // a snowflake: three crossed arms, each with its tips
     bg: '#3a3f7a',

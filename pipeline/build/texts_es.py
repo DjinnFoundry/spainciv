@@ -1012,10 +1012,11 @@ SOURCES = {
         "description": "Las rejillas diarias de AEMET de temperatura máxima y mínima (ROCIO_IBEB v1) y precipitación "
         "(v2), cada 0,05° en la península y Baleares, y ROCIO+_CAN cada 0,025° en Canarias, promediadas por spainciv en "
         "cada punto y mes de 1991 a 2020: media de las máximas y de las mínimas, lluvia media del mes, días de media con "
-        "la mínima a 0 °C o menos y días de media con la mínima por encima de 20 °C. Método: Nota técnica 24 de AEMET (Peral, Navascués y Ramos, 2017) y Amblar y otros "
+        "la mínima a 0 °C o menos, días de media con la mínima por encima de 20 °C y días de media con 1 mm de "
+        "precipitación o más. Método: Nota técnica 24 de AEMET (Peral, Navascués y Ramos, 2017) y Amblar y otros "
         "(2020).",
         "used_for": ["Clima del mes (temperatura, lluvia, días de helada, noches tropicales)",
-                     "Panel «¿Dónde te mudarías?»"],
+                     "Panel «¿Dónde te mudarías?»", "Lente «Paraguas sí o no»"],
     },
     "aemet_avisos": {
         "title": "Archivo de avisos Meteoalerta (AEMET OpenData, CAP), desde el 18 de junio de 2018",
@@ -1045,9 +1046,10 @@ SOURCES = {
         "publisher": "Agencia Estatal de Meteorología (AEMET); archivo de la NCEI (NOAA) para la OMM",
         "license": _AEMET + " (la NCEI no indica licencia en los ficheros)",
         "description": "Las normales mensuales 1991-2020 que AEMET envió a la OMM para 83 estaciones: temperatura media, "
-        "máxima y mínima, precipitación, días con la mínima por debajo de 0 °C y horas de sol (76 estaciones). El nombre "
+        "máxima y mínima, precipitación, días con 1 mm de precipitación o más, días con la mínima por debajo de 0 °C y "
+        "horas de sol (76 estaciones). El nombre "
         "y la posición de cada estación salen de su página de AEMET.",
-        "used_for": ["Clima del mes (estaciones, horas de sol)"],
+        "used_for": ["Clima del mes (estaciones, horas de sol)", "Lente «Paraguas sí o no» (estaciones)"],
     },
     "fiestas_interes_turistico": {
         "title": "Fiestas de Interés Turístico Internacional y Nacional (Secretaría de Estado de Turismo)",

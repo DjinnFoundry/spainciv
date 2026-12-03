@@ -28,6 +28,7 @@ from collections import Counter
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
+from ..check import cell_values
 from ..core.lang import Num, Text, tr
 from ..core.store import load_interim_payload, write_web
 from ..countries import active
@@ -206,9 +207,9 @@ def lenses(world: dict, data: dict | None = None) -> list[dict]:
     cats = categories(doc)
     index = {c["name"]: k for k, c in enumerate(cats)}
     origin, note = ORIGIN.format(year=year), NOTE.format(year=year)
-    per_cell = lambda f: [f(provs[o]) if o >= 0 else None for o in owner]
+    per_cell = lambda f: [f(provs[o]) if o >= 0 else None for o in owner]  # spain.py writes them per province
     common = {"group": "people", "icon": "l-surname", "source": SOURCE, "touch_details": True, "higher_is": "neutral",
-              "note": note}
+              "note": note, "values_by": "state"}
     default = next((r[2] for r in provs[0]["top"] if r[0] == DEFAULT), None)
     if any(next((r for r in p["top"] if r[0] == DEFAULT), None) is None for p in provs) or default is None:
         raise ValueError(f"surnames: {DEFAULT} is not in the fifty of every province")
@@ -281,7 +282,8 @@ def check(web_dir) -> list[tuple[str, str]]:
     """apellidos.json, apellidos_espana.json and the three lenses: every hex carries its province's figure, the
     categories are the provinces' leaders, `distinctive` goes with `names`, each province has its fifty in descending
     order and every ‰ inside the fixed domain of «Tu apellido», the provinces add up to Spain, the ten-surname national
-    figure is Spain's ten, and the national list is whole. A NOTE without the files (another country's map has none)."""
+    figure is Spain's ten, the values are written once per province (`values_by`), and the national list is whole. A
+    NOTE without the files (another country's map has none)."""
     if active().id != "es":
         return []
     web = Path(web_dir)
@@ -324,7 +326,10 @@ def check(web_dir) -> list[tuple[str, str]]:
     }
     for lens in (leader, ten, yours):
         f = want[lens["id"]]
-        off = [c for c, o in enumerate(owner) if lens["values"][c] != (f(provs[codes[o]]) if o >= 0 else None)]
+        if lens.get("values_by") != "state":
+            bad.append(f"{lens['id']}: values not written once per province (values_by)")
+        values = cell_values(lens, owner)
+        off = [c for c, o in enumerate(owner) if values[c] != (f(provs[codes[o]]) if o >= 0 else None)]
         if off:
             bad.append(f"{lens['id']}: {len(off)} hexes whose value is not their province's ({off[:5]})")
     spain_ten = round(sum(r[2] for r in doc["spain"]["top"][:TOP_N]) / 1000, 4)

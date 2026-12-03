@@ -335,7 +335,8 @@ class SpanishDataTest(unittest.TestCase):
              "map", "natural_wonders",  # unciv.json: the Unciv map and wonder, in the game's own (English) identifiers
              "bare", "start_bias", "resource", "seat",  # the bare map like the map; a nation's Unciv terrain, resource, seat
              "places_from",  # a lens's data file of tooltip lines (hacienda_municipios)
-             "labels_by"}  # lenses.json: "state", a lens with one tooltip line per province (the surnames)
+             "labels_by",  # lenses.json: "state", a lens with one tooltip line per province (the surnames)
+             "values_by"}  # lenses.json: "state", a lens with one value per province (the surnames)
     # (file, key) whose values are codes in that file only: unciv.json's fire-season tile classes, Unciv's filters.
     # the future climate's agreement hatch (base64 bitsets, where "of" or "and" turn up);
     # aire.json: a station's area, rural subarea and method, which the browser names (web/js/i18n/*/aire.js);
@@ -487,6 +488,7 @@ class EnglishDataTest(unittest.TestCase):
         ("embalses.json", ".reservoirs[].name"), ("embalses.json", ".reservoirs[].boletin_name"),
         ("embalses.json", ".basins[].name"),
         ("clima.json", ".stations[].name"),  # AEMET's weather stations as AEMET (or the WMO header) names them
+        ("lenses.json", ".lenses[].stations[].name"),  # the same stations on «Paraguas sí o no» (spain_paraguas)
         ("novedades.json", ".items[].lines[].places[]"),  # the basins, airports, ports, places a news line names
         # MITECO's air quality stations and their municipalities as its station metadata writes them ("BARRIOS (LOS)")
         ("aire.json", ".stations[].name"), ("aire.json", ".stations[].municipality"),

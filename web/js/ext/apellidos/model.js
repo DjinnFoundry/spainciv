@@ -132,15 +132,26 @@ export function suggestions(doc) {
   return [...all].sort((a, b) => a.localeCompare(b, "es"));
 }
 
-/** The table of provinces, sorted by `key` ("name", "leader", "characteristic" or "ten"), `dir` 1 or -1:
- *  [{code, name, leader, leaderPermille, characteristic, ratio, ten}]. */
-export const SORTS = ["name", "leader", "characteristic", "ten"];
+/** Spain's figure of the «Lo llevan» column: Σ of each province's most frequent surname's count ÷ the provinces'
+ *  residents, from the same table. */
+export function spainShare(doc) {
+  const provs = Object.values(doc.provinces);
+  const people = provs.reduce((s, p) => s + p.population, 0);
+  return people > 0 ? provs.reduce((s, p) => s + p.top[0][1], 0) / people : null;
+}
+
+/** The table of provinces, sorted by `key` ("name", "leader", "share", "characteristic" or "ten"), `dir` 1 or -1:
+ *  [{code, name, leader, leaderPermille, share, characteristic, ratio, ten}]; `share` is the leader's ‰ ÷ 1000: the
+ *  share of the province's residents (Censo anual on 1 January) whose first surname is its most frequent. */
+export const SORTS = ["name", "leader", "share", "characteristic", "ten"];
 export function provinceRows(doc, key = "name", dir = 1) {
   const rows = Object.entries(doc.provinces).map(([code, p]) => ({
-    code, name: p.name, leader: p.top[0][0], leaderPermille: p.top[0][2], characteristic: p.characteristic.name,
+    code, name: p.name, leader: p.top[0][0], leaderPermille: p.top[0][2], share: p.top[0][2] / 1000,
+    characteristic: p.characteristic.name,
     ratio: p.characteristic.ratio, ten: p.top10_share,
   }));
-  const by = { name: (r) => r.name, leader: (r) => r.leader, characteristic: (r) => r.ratio, ten: (r) => r.ten }[key] ?? ((r) => r.name);
+  const by = { name: (r) => r.name, leader: (r) => r.leader, share: (r) => r.share, characteristic: (r) => r.ratio,
+    ten: (r) => r.ten }[key] ?? ((r) => r.name);
   return rows.sort((a, b) => {
     const x = by(a), y = by(b);
     const c = typeof x === "string" ? x.localeCompare(y, "es") : x - y;

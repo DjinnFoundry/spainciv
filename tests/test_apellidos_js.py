@@ -108,7 +108,23 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(got["byTen"], ["44", "22"])
         self.assertEqual(got["byRatio"], ["ABADIAS", "ALQUEZAR"])
         self.assertEqual(got["row"], {"code": "22", "name": "Huesca", "leader": "GARCIA", "leaderPermille": 10,
-                                      "characteristic": "ABADIAS", "ratio": 81.2, "ten": 0.09})
+                                      "share": 0.01, "characteristic": "ABADIAS", "ratio": 81.2, "ten": 0.09})
+
+    def test_the_table_sorts_by_the_leaders_share(self):
+        got = model("""
+            DOC.provinces['22'].top[0][2] = 12.5;
+            out({ ids: M.LENS_IDS, sorts: M.SORTS, byShare: M.provinceRows(DOC, 'share', -1).map((r) => [r.code, r.share]) });""")
+        self.assertEqual(got["ids"], ["apellido_frecuente", "apellidos_diez", "apellido"])
+        self.assertEqual(got["sorts"], ["name", "leader", "share", "characteristic", "ten"])
+        self.assertEqual(got["byShare"], [["22", 0.0125], ["44", 0.01]])
+
+    def test_spains_share_is_the_leaders_over_the_provinces_residents(self):
+        # Teruel 1000 of 100,000 and Huesca 1000 of 300,000 bear their leader: 2000 ÷ 400,000, not the mean of 1 % and 0.33 %
+        got = model("""
+            DOC.provinces['44'].population = 100000; DOC.provinces['22'].population = 300000;
+            const empty = { provinces: {} };
+            out([M.spainShare(DOC), M.spainShare(empty)]);""")
+        self.assertEqual(got, [0.005, None])
 
 
 @unittest.skipUnless(NODE, "node is not installed")
@@ -139,7 +155,9 @@ class SpainTest(unittest.TestCase):
               const doc = load('apellidos'), world = load('world');
               const lens = load('lenses').lenses.find((l) => l.id === 'apellido');
               const provOf = M.provinceOfCell(world.owner, world.states);
-              const same = JSON.stringify(M.valuesFor(doc, 'GARCIA', provOf)) === JSON.stringify(lens.values);
+              // lenses.json writes it once per province (values_by), as main.js spreads it over the hexes
+              const values = Array.from(world.owner, (o) => (o >= 0 ? lens.values[o] ?? null : null));
+              const same = lens.values_by === 'state' && JSON.stringify(M.valuesFor(doc, 'GARCIA', provOf)) === JSON.stringify(values);
               const alq = M.provincesOf(doc, 'ALQUEZAR', null);
               out({ same, alq: alq.inside.map((x) => x.name), tip: M.tipLine(doc.provinces['50'], 'ALQUEZAR').in });
             });""")

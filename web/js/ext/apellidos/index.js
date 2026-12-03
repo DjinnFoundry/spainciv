@@ -6,8 +6,9 @@
 //   mode "apellidos" (app/lensPanel.js: opens and closes with any of the three): the left dock with the search field
 //     «Tu primer apellido» (suggestions from the provinces' fifty), the colour key on phones, and below it, for
 //     «Tu apellido», the surname's figures in Spain, the provinces where it is among the fifty (hover rings one, a click
-//     flies to it), the others in one sentence and the link to INE's own table of it; for the other two lenses, the 52
-//     provinces with their most frequent and most characteristic surname and their ten's share, sortable and clickable
+//     flies to it), the others in one sentence and the link to INE's own table of it; for the other three lenses, the
+//     52 provinces with their most frequent surname and the share of residents who carry it («Lo llevan»), their most
+//     characteristic surname and their ten's share, sortable and clickable
 //   URL hash: #lens=apellido&apellido=ALQUEZAR; no key = GARCIA. The surname stays in the browser.
 // apellidos.json loads the first time the panel opens; apellidos_espana.json (2 MB, every surname of 20 people or more)
 // the first time the search field gets focus or a surname is chosen. A surname replaces the lens's `values` and
@@ -26,9 +27,9 @@ const FILE = "apellidos", SPAIN_FILE = "apellidos_espana";
 const FLY_SCALE = 1.2; // css px per km at most when a province flies into view
 
 export function install(app) {
-  const [leader, ten, yours] = M.LENS_IDS.map((id) => app.lensById.get(id));
-  if (!country().data?.includes(FILE) || !leader || !ten || !yours) return;
-  const lenses = [leader, ten, yours];
+  const lenses = M.LENS_IDS.map((id) => app.lensById.get(id));
+  if (!country().data?.includes(FILE) || lenses.some((l) => !l)) return;
+  const yours = lenses[M.LENS_IDS.indexOf(M.YOURS)];
   const ours = (l) => lenses.includes(l);
   const owner = app.w.raw.owner, states = app.w.raw.states;
   const provOf = M.provinceOfCell(owner, states);
@@ -257,6 +258,9 @@ export function install(app) {
     return !inside.length;
   }
 
+  // «Alicante/Alacant» may break after its slash, so five columns fit the dock
+  const wrapSlash = (name) => esc(name).replace(/\//g, "/<wbr>");
+
   function sortBy(key) {
     sort = { key, dir: sort.key === key ? -sort.dir : key === "name" ? 1 : -1 };
     renderTable();
@@ -268,10 +272,14 @@ export function install(app) {
       const on = sort.key === key, aria = on ? (sort.dir > 0 ? "ascending" : "descending") : "none";
       return `<th scope="col" aria-sort="${aria}"><button type="button" class="ap-sort" data-sort="${key}">${esc(t(`apellidos.col.${key}`))}${on ? (sort.dir > 0 ? " ▲" : " ▼") : ""}</button></th>`;
     };
-    el.table.innerHTML = `<p class="muted">${esc(t("apellidos.spainTen", { pct: pct(doc.spain.top10_share, 1) }))}</p>
+    // Spain's figure of each share column: «Lo llevan», Σ of the leaders ÷ the residents; «Diez», Spain's ten
+    const share = M.spainShare(doc);
+    el.table.innerHTML = `${share == null ? "" : `<p class="muted">${esc(t("apellidos.spainShare", { pct: pct(share, 1) }))}</p>`}
+      <p class="muted">${esc(t("apellidos.spainTen", { pct: pct(doc.spain.top10_share, 1) }))}</p>
       <table class="ap-table"><thead><tr>${M.SORTS.map(head).join("")}</tr></thead><tbody>${rows.map((r) => `
-        <tr data-code="${esc(r.code)}" tabindex="0" title="${esc(t("apellidos.fly"))}"><th scope="row">${esc(r.name)}</th>
-          <td>${esc(r.leader)}</td><td>${esc(r.characteristic)} <span class="muted">×${esc(fixed(r.ratio, 0))}</span></td>
+        <tr data-code="${esc(r.code)}" tabindex="0" title="${esc(t("apellidos.fly"))}"><th scope="row">${wrapSlash(r.name)}</th>
+          <td>${esc(r.leader)}</td><td class="ap-num">${esc(pct(r.share, 1))}</td>
+          <td>${esc(r.characteristic)} <span class="muted">×${esc(fixed(r.ratio, 0))}</span></td>
           <td>${esc(pct(r.ten, 1))}</td></tr>`).join("")}</tbody></table>`;
     el.table.querySelectorAll("tr[data-code]").forEach((tr) => (tr.onkeydown = (e) => { if (e.key === "Enter") fly(tr.dataset.code); }));
   }

@@ -1,4 +1,4 @@
-"""Surnames on the map (pipeline/build/spain_apellidos.py; DECISIONS A98, E287-E289): the three lenses on a toy world
+"""Surnames on the map (pipeline/build/spain_apellidos.py; DECISIONS A98, A111, E287-E289): the three lenses on a toy world
 of Spain's 52 provinces, the most characteristic surname, the tooltip lines in both languages, apellidos.json, and
 check() on what it passes and what it fails."""
 
@@ -131,6 +131,16 @@ class LensesTest(unittest.TestCase):
         self.assertEqual(self.lenses[A.YOURS]["domain"], [1.4, 92])
         self.assertIsNotNone(self.lenses[A.TEN]["domain"])
 
+    def test_the_values_are_written_once_per_province(self):
+        from pipeline.build.lenses import compact_by_state
+        lenses = json.loads(json.dumps(list(self.lenses.values())))
+        compact_by_state(lenses, WORLD["owner"], len(WORLD["states"]))
+        by = {l["id"]: l for l in lenses}
+        for l in lenses:
+            self.assertEqual((l["values_by"], len(l["values"])), ("state", len(CODES)))
+        self.assertEqual(by[A.LEADER]["values"][CODES.index("44")], 0)
+        self.assertIsNone(by[A.LEADER]["values"][CODES.index("28")])  # no hex of Madrid in the toy world
+
     def test_garcia_missing_from_a_province_fails(self):
         data = fake_data()
         data["provinces"]["44"]["top"][0][0] = "PEREZ"
@@ -154,7 +164,10 @@ class LensesTest(unittest.TestCase):
 class CheckTest(unittest.TestCase):
     def run_check(self, edit=None, min_rows=10) -> list[tuple[str, str]]:
         data = fake_data()
-        files = {"lenses.json": {"lenses": A.lenses(WORLD, data)}, "world.json": WORLD,
+        from pipeline.build.lenses import compact_by_state
+        lenses = A.lenses(WORLD, data)
+        compact_by_state(lenses, WORLD["owner"], len(WORLD["states"]))  # as spain.py writes them
+        files = {"lenses.json": {"lenses": lenses}, "world.json": WORLD,
                  "apellidos.json": A.make_doc(data), "apellidos_espana.json": A.spain_doc(data)}
         files = json.loads(json.dumps(files))
         if edit:
@@ -184,8 +197,14 @@ class CheckTest(unittest.TestCase):
         self.assertFails(self.run_check(edit), "lacks apellido")
 
     def test_a_hex_with_another_provinces_value_fails(self):
-        self.assertFails(self.run_check(lambda f: self.lens(f, A.TEN)["values"].__setitem__(0, 0.5)),
+        self.assertFails(self.run_check(lambda f: self.lens(f, A.TEN)["values"].__setitem__(CODES.index("33"), 0.5)),
                          "apellidos_diez: 1 hexes")
+
+    def test_values_per_hex_fail(self):
+        def edit(f):
+            l = self.lens(f, A.TEN)
+            del l["values_by"]
+        self.assertFails(self.run_check(edit), "apellidos_diez: values not written once per province")
 
     def test_categories_that_are_not_the_leaders_fail(self):
         self.assertFails(self.run_check(lambda f: self.lens(f, A.LEADER)["categories"].pop()), "not the provinces' leaders")

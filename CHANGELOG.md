@@ -58,6 +58,18 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   ratón o tocar un hexágono, el municipio o el país de esa costa y el tiempo en coche desde el punto de salida del
   hexágono hasta la costa española por las carreteras de «En coche». Fichero perezoso `playa.json` de unos 81 kB
   (A109, E317-E320, F131-F133).
+- **«Lo llevan»** en la tabla de provincias del panel de apellidos: la parte de los residentes de cada provincia que
+  lleva de primer apellido el más frecuente de la provincia, del 1,2 % de Lleida al 9,1 % de Ceuta, sobre todos sus
+  residentes a 1 de enero; en España, sumadas las provincias, el 3,2 %. La columna se puede ordenar. Las tres lentes
+  de apellidos guardan ahora una cifra por provincia en `lenses.json` (`values_by`) (A111, E321).
+- **«Paraguas sí o no»** (Territorio, delante de Clima del mes): los días al año con 1 mm de precipitación o más,
+  1991-2020, de la rejilla ROCIO de AEMET, en cinco pasos: «Ni lo saques» (menos de 40 días, 146 hexágonos), «No»
+  (40-59, 697), «Según el día» (60-89, 3189), «Sí» (90-129, 1005) y «No salgas sin él» (130 o más, 805); la leyenda
+  escribe los cortes. El recuadro da los días, «uno de cada N días» y, en los 83 hexágonos con estación OMM, la cifra
+  de la estación, con su propio paso cuando es otro. La rejilla cuenta una mediana de 9,6 días más que las estaciones
+  (un 16 %, más donde más llueve) con el mismo orden de lugares (correlación 0,98), y la descripción lo dice. Icono
+  propio, un paraguas; una nota en «Paraguas» y otra en «Lluvia» dicen que una cuenta días de lluvia al año y la otra
+  milímetros al mes. `aemet_rocio` y `omm_normales_es` cuentan ahora esos días (A110, E323-E326, F144, F134).
 - **Sucesos encadenados en el mod de Unciv.** Después de cada incendio llega «Después del incendio»: repoblar para
   madera, repoblar para proteger el suelo o dejar que el monte se regenere solo; la IA elige en la proporción de
   2016-2022 (76.918 ha de repoblación protectora y productora frente a las 734.275 ha quemadas que cartografió el

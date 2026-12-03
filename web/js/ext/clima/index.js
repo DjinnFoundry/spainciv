@@ -63,6 +63,10 @@ export function install(app) {
   const provinceName = new Map(w.raw.states.map((s) => [s.fips, s.name]));
   const touch = () => !!app.isMobile?.();
   const hasFuture = !!country().data?.includes("clima_futuro");
+  // «Lluvia» counts millimetres a month and «Paraguas sí o no» rainy days a year: its note names that lens by its own
+  // title (DECISIONS A127, E325)
+  const paraguas = app.lensById.get("paraguas");
+  const rainNote = paraguas ? t("clima.note.prec", { other: paraguas.name }) : "";
 
   const lenses = new Map(S.VARIABLES.map((v) => [v, {
     id: S.LENS_ID[v], group: GROUP, name: t(`clima.lens.${v}`), icon: ICON[v], emoji: EMOJI[v], format: "float", decimals: 1,
@@ -113,7 +117,8 @@ export function install(app) {
       values: L.values, domain: L.domain,
       tip: (i) => S.tipLines(L.facts(i), { say: t, value, frost: v === "frost", month: monthName(m) }),
       heading: t("clima.heading", { what: lens.name, month: monthName(m) }),
-      note: t(v === "sun" ? "clima.note.station" : "clima.note.grid", { month: monthName(m) }),
+      note: [t(v === "sun" ? "clima.note.station" : "clima.note.grid", { month: monthName(m) }), v === "prec" ? rainNote : ""]
+        .filter(Boolean).join(" "),
       null_label: t(`clima.none.${v === "sun" || v === "frost" || v === "tropical" ? v : "any"}`),
     });
   }
