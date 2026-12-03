@@ -1560,6 +1560,42 @@ SOURCES = {
         "used_for": ["Lente de huelgas (jornadas no trabajadas por cada mil asalariados, año a año)",
                      "Consejero de economía: la sección de huelgas"],
     },
+    "ign_peligrosidad": {
+        "title": "Peligrosidad sísmica de España: aceleración máxima del suelo para un periodo de retorno de 475 años "
+        "(mapa de 2016, Anejo Nacional de la UNE-EN 1998)",
+        "publisher": "Instituto Geográfico Nacional (IGN)",
+        "license": "Licencia de uso del IGN según la Orden FOM/2807/2015, compatible con CC BY 4.0 (aviso legal del "
+        "IGN): reutilización citando «© Instituto Geográfico Nacional»",
+        "description": "La aceleración máxima del suelo (PGA, en g) que calcula el IGN para un periodo de retorno de "
+        "475 años, en la rejilla de 0,1° que lee su calculadora en línea (rejillatotal.txt). Cada hexágono de tierra "
+        "toma el valor de la calculadora en su centro, con su misma fórmula: los cuatro nodos que lo rodean pesados "
+        "por el inverso de la distancia. Dice cuánto puede moverse el suelo, no cómo responden los edificios.",
+        "used_for": ["Lente «Aceleración sísmica»", "Panel «¿Aguanta tu casa?»"],
+    },
+    "ign_terremotos": {
+        "title": "Catálogo de terremotos: terremotos de intensidad VII o más desde 1370",
+        "publisher": "Instituto Geográfico Nacional (IGN)",
+        "license": "Licencia de uso del IGN según la Orden FOM/2807/2015, compatible con CC BY 4.0 (aviso legal del "
+        "IGN): reutilización citando «© Instituto Geográfico Nacional»",
+        "description": "El catálogo de terremotos del IGN en la península ibérica, Canarias y el norte de África, "
+        "buscado para una intensidad de VII o más desde 1370: fecha, epicentro, intensidad, magnitud cuando la hay y "
+        "lugar tal como lo escribe el catálogo. Cita: Instituto Geográfico Nacional (IGN). Catálogo de terremotos. "
+        "https://doi.org/10.7419/162.03.2022. Los terremotos anteriores a 1370 están en un documento aparte y no se "
+        "usan.",
+        "used_for": ["Panel «¿Aguanta tu casa?»: terremotos de intensidad VII o más"],
+    },
+    "ine_censo_viviendas": {
+        "title": "Censo de Población y Viviendas 2021: viviendas principales según el año de construcción del edificio "
+        "(tablas 59521 y 59527)",
+        "publisher": "Instituto Nacional de Estadística (INE)",
+        "license": _INE_LICENCE,
+        "description": "Viviendas principales (donde vive un hogar) a 1 de enero de 2021 según el año en que se "
+        "construyó su edificio, en las franjas del INE (antes de 1900, de 1900 a 1920, de 1921 a 1940 y luego por "
+        "décadas hasta 2011-2020), para España y cada provincia (tabla 59521) y para las capitales de provincia y los "
+        "municipios de más de 50.000 habitantes (151, tabla 59527). El resto de cada provincia es la provincia menos "
+        "esos municipios. Las viviendas sin año («No consta») no entran en los porcentajes.",
+        "used_for": ["Lente «Viviendas anteriores a…»", "Panel «¿Aguanta tu casa?»"],
+    },
     "ss_afiliados_regimenes": {
         "title": "Afiliados a la Seguridad Social el último día del mes por provincia y régimen (tabla 03f de PXWeb)",
         "publisher": "Tesorería General de la Seguridad Social (Ministerio de Inclusión, Seguridad Social y Migraciones)",
