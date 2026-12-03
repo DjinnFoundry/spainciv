@@ -182,21 +182,42 @@ class DebtYearsTest(unittest.TestCase):
             const cells = (r) => cols.slice(1).map((c) => c.text(r));
             const by = (k) => rows.find((r) => r.key === k);
             out({ n: rows.length, keys: cols.map((c) => c.key), alava: cells(by('01')), madrid: by('28').v,
+                  navarra: cells(by('31')),
                   madridCells: cells(by('28')), tiles: Y.tiles(doc).map((x) => [x.label, x.value, x.sub]),
                   names: rows.map((r) => r.name).length === new Set(rows.map((r) => r.name)).size });
         """)
         self.assertEqual(got["n"], 52)
-        self.assertEqual(got["keys"], ["name", "years", "noDebt", "noSavings"])
-        self.assertEqual(got["alava"], ["sin dato"] * 3)
+        self.assertEqual(got["keys"], ["name", "years", "covered", "noDebt", "noSavings"])
+        self.assertEqual(got["alava"], ["sin dato", "0\xa0%", "sin dato", "sin dato"])
+        # Navarra's years count 38 of its 272 town halls, and the row says so
+        self.assertEqual(got["navarra"][:2], ["0,6", "14\xa0%"])
         madrid = got["madrid"]
         self.assertTrue(all(isinstance(madrid[k], (int, float)) for k in madrid), madrid)
         self.assertRegex(got["madridCells"][0], r"^\d+,\d$")
         self.assertRegex(got["madridCells"][1], "%$")
+        self.assertRegex(got["madridCells"][2], "%$")
         self.assertEqual([t[0] for t in got["tiles"]], ["España", "Sin deuda", "Con deuda y sin ahorro"])
         self.assertEqual(got["tiles"][0][1], "1,7 años")
         self.assertEqual(got["tiles"][1][1], "4357")
         self.assertIn("6855", got["tiles"][1][2])
         self.assertEqual(got["tiles"][2][1], "250")
+        self.assertEqual(got["tiles"][0][2], "deuda entre ahorro bruto de 2024")
+
+    def test_years_are_written_as_the_tooltip_writes_them(self):
+        got = run("""
+            setCountry({ country: { id: 'es', lang: 'es', locale: 'es-ES', currency: 'EUR' } }, null);
+            const Y = await import('./web/js/ext/advisors/views/deudaAnos.js');
+            const cols = Y.columns('Provincia', [1, 5, 10]);
+            const row = (f) => Y.provinceRows({ provinces: { '01': f } }, [{ fips: '01', name: 'A' }])[0];
+            const years = (f) => cols[1].text(row(f));
+            out({ figs: [0.991, 1, 4.97, 9.96, 9.94, 11.02, 1550].map((v) => Y.yearsFigure(v, [1, 5, 10])),
+                  unit: Y.yearsFigure(1.74, [1, 5, 10], true),
+                  noSavings: years({ years: null, no_savings_sum: true, reporting: 3, municipalities: 4, no_debt: 0, no_savings: 2 }),
+                  none: years({ years: null, no_savings_sum: false, reporting: 0, municipalities: 4 }) });
+        """)
+        self.assertEqual(got["figs"], ["< 1", "1,0", "< 5", "< 10", "9,9", "11", "1550"])
+        self.assertEqual(got["unit"], "1,7 años")
+        self.assertEqual((got["noSavings"], got["none"]), ("sin ahorro", "sin dato"))
 
 
 if __name__ == "__main__":

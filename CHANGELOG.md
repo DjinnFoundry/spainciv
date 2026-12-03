@@ -10,7 +10,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   diciembre de 2024 entre su ahorro bruto de 2024 (lo que le queda de las operaciones corrientes tras gastos e
   intereses) y la pinta en seis clases: sin deuda, menos de 1 año, de 1 a 5, de 5 a 10, 10 o más y sin ahorro. El
   tooltip da la cuenta de cada municipio. El consejero de Economía suma España (1,7 años con los 6.855 ayuntamientos
-  con liquidación) y cada provincia. La cuenta supone que ese ahorro se repite y va entero a la deuda. No sale en
+  con liquidación) y cada provincia, con la parte de sus ayuntamientos que la tienen (en Navarra, el 14 %). La cuenta supone que ese ahorro se repite y va entero a la deuda. No sale en
   encargos, expediciones ni voces (A162, A163, E437-E440, F164).
 - **«Tres ciudades».** Una tercera pestaña del juego: funda tres ciudades sobre el mapa real y hazlas crecer en diez
   turnos, los años del Padrón de 2016 a 2025. Cada turno cada ciudad gana un hexágono (el que elijas, con sus puntos

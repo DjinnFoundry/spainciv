@@ -13,25 +13,43 @@ import { country } from "../../../app/country.js";
 export const FILE = "deuda_anos";
 export const LENS = "debt_years";
 
-const years = (v) => t("adv.hac.years.value", { n: fixed(v, 1) });
-const none = () => t("adv.hac.years.none");
+/** A figure of years as the tooltip writes it (spain_deuda_anos.line): one decimal under the last band, whole years
+ *  from there, and «menos de N» where rounding would carry a figure just under a band's edge onto it. `unit` adds
+ *  «años» to a plain figure. */
+export function yearsFigure(v, bands = [1, 5, 10], unit = false) {
+  const d = v < bands[bands.length - 1] ? 1 : 0;
+  const edge = bands.find((e) => v < e && e <= Number(v.toFixed(d)));
+  if (edge) return t("adv.hac.years.under", { n: edge });
+  return unit ? t("adv.hac.years.value", { n: fixed(v, d) }) : fixed(v, d);
+}
 
-/** One row per province of states.json, keyed by fips: its years, the share of its reporting town halls without debt
- *  and how many have debt and no savings; all null where no town hall reported. */
+/** The years of a figures() block: the figure, «sin ahorro» where its town halls reported but their savings add up
+ *  to zero or less, «sin dato» where none reported. */
+function yearsText(f, bands) {
+  if (fin(f.years)) return yearsFigure(f.years, bands);
+  return t(f.noSavingsSum ? "adv.hac.years.noSavingsSum" : "adv.hac.years.none");
+}
+
+/** One row per province of states.json, keyed by fips: its years, the share of its town halls with a liquidation, the
+ *  share of those without debt and how many have debt and no savings; the last two null where none reported. */
 export function provinceRows(doc, states) {
   return states.map((s, idx) => {
     const f = doc.provinces[s.fips] ?? {};
     return { key: s.fips, name: s.name, ref: idx,
-      v: { years: f.years ?? null, noDebt: ratio(f.no_debt, f.reporting), noSavings: f.reporting ? f.no_savings : null } };
+      v: { years: f.years ?? null, noSavingsSum: !!f.no_savings_sum, covered: ratio(f.reporting, f.municipalities),
+           noDebt: ratio(f.no_debt, f.reporting), noSavings: f.reporting ? f.no_savings : null } };
   });
 }
 
-/** The table's columns: the province, its years, the share without debt and the count without savings. */
-export function columns(nameLabel) {
+/** The table's columns: the province, its years, the share of its town halls with a liquidation (the years count only
+ *  those), the share without debt and the count without savings. */
+export function columns(nameLabel, bands) {
+  const none = () => t("adv.hac.years.none");
   const cell = (k, fmt) => (r) => (fin(r.v[k]) ? fmt(r.v[k]) : none());
   return [
     { key: "name", label: nameLabel, align: "l", value: (r) => r.name, text: (r) => r.name, width: "1.2fr" },
-    { key: "years", label: t("adv.hac.years.col.years"), value: (r) => r.v.years, text: cell("years", (v) => fixed(v, 1)) },
+    { key: "years", label: t("adv.hac.years.col.years"), value: (r) => r.v.years, text: (r) => yearsText(r.v, bands) },
+    { key: "covered", label: t("adv.hac.years.col.covered"), value: (r) => r.v.covered, text: cell("covered", (v) => pct(v, 0)) },
     { key: "noDebt", label: t("adv.hac.years.col.noDebt"), value: (r) => r.v.noDebt, text: cell("noDebt", (v) => pct(v, 0)) },
     { key: "noSavings", label: t("adv.hac.years.col.noSavings"), value: (r) => r.v.noSavings, text: cell("noSavings", int) },
   ];
@@ -43,7 +61,9 @@ export function columns(nameLabel) {
 export function tiles(doc, color = () => undefined) {
   const s = doc.spain;
   return [
-    { label: t("adv.hac.years.spain"), value: fin(s.years) ? years(s.years) : none(),
+    { label: t("adv.hac.years.spain"),
+      value: fin(s.years) ? yearsFigure(s.years, doc.bands, true)
+        : yearsText({ years: s.years, noSavingsSum: s.no_savings_sum }, doc.bands),
       sub: t("adv.hac.years.spain.sub", { year: doc.year }) },
     { label: t("adv.hac.years.noDebt"), value: int(s.no_debt), sub: t("adv.hac.years.noDebt.sub", { of: int(s.reporting) }),
       color: color("no_debt") },
@@ -73,7 +93,7 @@ export async function mountDebtYears(host, ctx) {
   }
   createTable(body, {
     caption: t("adv.hac.years.table"), rows: provinceRows(doc, app.data.states || []), rank: false, maxHeight: 360,
-    sort: { key: "name", dir: "asc" }, columns: columns(data.levels.states.field("name").label),
+    sort: { key: "name", dir: "asc" }, columns: columns(data.levels.states.field("name").label, doc.bands),
     onClick: (r) => app.selectState(r.ref, { fly: true }),
   });
   box.insertAdjacentHTML("beforeend", sourcesHtml(data, doc.sources, [t("adv.hac.years.c1"), t("adv.hac.years.c2")]));
