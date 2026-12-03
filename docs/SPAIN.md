@@ -386,21 +386,37 @@ In the daily mode every player gets the same community, drawn from the 17 (Ceuta
 with the hex game's day number, generator and seed, and the three cities go inside it; borders may grow past it. The
 free mode founds anywhere, and a finished free game offers a new one. The view flies to the day's community, to each
 new city and to a shared game's territories; while the tab takes the clicks, the map's tooltip says what a click does
-there. A preview on hover (or a first tap) outlines the future territory and lists its yields, residents, patrimonio
-per hex, wonders and resources; a click (or a second tap) founds. City cards carry one rounded figure per sentence
+there. A preview on hover (or a first tap) outlines the future territory; it lists its yields, residents, patrimonio
+per hex, wonders and resources only when every hex of it is known, and otherwise gives the terrain line of the map's
+tooltip (CORINE cover, ETOPO1 relief and altitude) and says the explorer has not surveyed the site. A click (or a
+second tap) founds. City cards carry one rounded figure per sentence
 and the exact ones, with their sources, under «Cifras exactas y fuentes». The «estimado» badge marks a yield that
 includes the modelled share of municipalities under 500 residents. When a city is founded, each of the five advisors
 tied to the score (Territorio, Economía, Conocimiento, Cultura, Población) says one of its existing lines if one is
 about that place. With «España por descubrir» on, the territories clear the fog.
 
-A finished game shares its moves as a code (`#juego=partida&partida=P1-<id>-<d<day>|l>-<turns>`); the score is always
-worked out again on the data the browser has. Today's daily code shows the sharer's territories, hatched, only after
+The game's figures show only what the player knows: the territories, their frontier (so the border labels stay), the
+hexes the explorer has seen, and everything once the game is over. «Mandar al explorador», next to «Fin del turno»,
+puts the tab in explore mode: the map outlines the land hexes up to two steps from the territory that are not known
+yet (before the first city, every hex where it could be founded: the day's community, or all of Spain in the free
+game), and hovering one outlines the seven it would reveal. A click (two taps on a phone) sends the explorer there:
+it reveals that hex and its land neighbours, clears the fog under them, and uses up the turn, so that turn there is
+no founding and no border pick, and the cities grow by their default rule. The panel then shows what it saw until the
+turn ends; with a city selected, the seen hexes beyond the frontier carry their points too, drawn fainter. The button
+is hidden on the last turn and after a founding. The limit is a game convention: the map's lenses still show
+everything. On the reference game (Aragón, Zaragoza, Huesca and Teruel) a scout in turn 1 costs 515 points and one
+later costs 7 to 233; knowing two steps ahead is worth at most 442 over picking the best border every turn
+(DECISIONS A200, E500-E502).
+
+A finished game shares its moves as a code (`#juego=partida&partida=P2-<id>-<d<day>|l>-<turns>`, where a turn is its
+foundings and picks, or one exploration `x<cell>`); the score is always worked out again on the data the browser has,
+and `P1` codes from before the explorer still open. The share text adds «con N exploraciones» when there were any. Today's daily code shows the sharer's territories, hatched, only after
 one's own game; another day's code is played as a challenge that does not count in the stats; a free game's code is
 shown as it ended. A passed daily game is shown only beside a finished daily game of the same day. The share text
 shows no place; the daily card names the day's community, the same for everyone, but draws no map and names no city.
 Progress saved on other data is replayed on today's with a notice. The data are `partida.json`
 (`pipeline/build/spain_partida.py`); the model is `web/js/ext/game/partida.js`, drawn by `partidaPanel.js` and
-`partidaCard.js` (DECISIONS A130-A134, E373-E382, F146, F147).
+`partidaCard.js` (DECISIONS A130-A134, A200, E373-E382, E500-E502, F146, F147, F200).
 
 ## Daily game: the Camino de Santiago
 
