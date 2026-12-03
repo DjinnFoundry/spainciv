@@ -479,6 +479,8 @@ class EnglishDataTest(unittest.TestCase):
         ("world.json", ".country.projection.insets[].name"),
         ("cities.json", "[].name"), ("states.json", "[].name"), ("states.json", "[].community.name"),
         ("camino.json", ".stages[].from"), ("camino.json", ".stages[].to"),  # towns as the FEAACS writes them
+        # the same towns on the August walk, and the towns of each stage's FEAACS table (spain_peregrino, E526)
+        ("peregrino.json", ".stages[].from"), ("peregrino.json", ".stages[].to"), ("peregrino.json", ".stages[].towns[].name"),
         ("infrastructure.json", ".airports[].name"), ("infrastructure.json", ".ports[].name"),
         ("resources.json", ".items[].name"),
         ("wonders.json", ".wonders[].name"), ("wonders.json", ".wonders[].short"), ("wonders.json", ".wonders[].metrics.municipality"),
