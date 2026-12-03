@@ -11,6 +11,7 @@ from pipeline.core.paths import ROOT
 from pipeline.core.store import read_web
 from tests import test_camino_js as CJ
 from tests import test_expedicion_js as X
+from tests import test_peregrino_js as PJ
 from tests import test_game_js as G
 from tests import test_rci_js as RCI
 from tests import test_vuelta_js as V
@@ -269,6 +270,38 @@ class BuiltTextsTest(unittest.TestCase):
             for text in texts:
                 self.assertTrue("{" not in text and "game.camino" not in text, text)
                 self.assertTrue(text[0].isupper(), (lang, text))  # a sentence, not a fragment
+                self.assertEqual(copy.web_problems(text, lang), [], (lang, text))
+
+
+    @unittest.skipUnless(PJ.NODE, "node is not installed")
+    def test_agosto_sentences(self):
+        # Every sentence of «Andar en agosto» (agosto.js): each town of every stage walked from every departure hour, the
+        # verdict of each outcome (on to the end, stopping at the first town, running dry), the record lines and the
+        # share line without its link.
+        for lang in LANGS:
+            texts = PJ.run("""
+                const all = new Set();
+                for (const s of doc.stages) {
+                  const sun = A.sunFor(s, 2026), latest = A.latestHour(s, sun);
+                  for (const h of A.HOURS) {
+                    for (const decide of [undefined, () => 'parar']) {
+                      const r = A.walk(s, h, sun, decide);
+                      for (const e of r.events) if (e.kind === 'town' || e.kind === 'start') Object.values(A.townSentences(s, e)).forEach((x) => all.add(x));
+                      Object.values(A.sentences(s, r, h, latest)).forEach((x) => x && all.add(x));
+                      Object.values(A.sentences(s, r, h, null)).forEach((x) => x && all.add(x));
+                      all.add(A.shareText(s, h, r, null));
+                    }
+                  }
+                }
+                out([...all]);
+            """, lang)
+            self.assertGreater(len(texts), 300)
+            outcomes = {"es": ("Llegaste a", "Paraste en", "Te quedaste sin agua"), "en": ("You made it", "You stopped", "You ran out")}
+            for start in outcomes[lang]:
+                self.assertTrue(any(x.startswith(start) for x in texts), (lang, start))
+            for text in texts:
+                self.assertTrue("{" not in text and "game.agosto" not in text, text)
+                self.assertTrue(text[0].isupper(), (lang, text))
                 self.assertEqual(copy.web_problems(text, lang), [], (lang, text))
 
 
