@@ -688,6 +688,17 @@ SOURCES = {
         "no es la del FEGA.",
         "used_for": ["Lente Silos del trigo", "Consejero de la Tierra", "Pista del juego diario", "Edificio del mod de Unciv"],
     },
+    "wikidata_torres": {
+        "title": "Wikidata: torres de vigilancia en España y saqueos de corsarios en su costa",
+        "publisher": "Wikidata (Fundación Wikimedia y editores voluntarios)",
+        "license": "CC0 1.0 (cesión al dominio público)",
+        "description": "Los elementos en España de la clase torre de vigilancia (Q947103) o de una subclase, con sus "
+        "coordenadas (P625), si son Bien de Interés Cultural (P1435), su municipio y su artículo en la Wikipedia en "
+        "español; y los saqueos (Q19841484) e incursiones esclavistas (Q7539194) situados en España, con su fecha, sus "
+        "coordenadas o las de su lugar y sus participantes (P710), del servicio SPARQL de Wikidata. Lo editan "
+        "voluntarios: unas costas están mejor cubiertas que otras, y los saqueos son una muestra, no un registro.",
+        "used_for": ["Lente Torres de la costa", "Mod de Unciv: el desembarco y la torre almenara"],
+    },
     "fega_silos": {
         "title": "FEGA: los silos del Estado, los que aún tiene y los que ha vendido",
         "publisher": "Fondo Español de Garantía Agraria (FEGA), Ministerio de Agricultura, Pesca y Alimentación",
