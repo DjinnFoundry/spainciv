@@ -15,6 +15,7 @@ from ..core.lang import Text, num, pct, tr  # noqa: F401  (num and pct re-export
 from ..sources.es.catastro import YEAR as CATASTRO_YEAR
 from ..sources.es.censos_fauna import WOLF_PAGE
 from ..sources.es.especies import ART12_PAGE
+from ..sources.es import imserso_termalismo as IMSERSO
 from ..sources.es.sisle import EARLIER as SISLE_EARLIER
 from ..sources.es.pmp_eell import ORDINAL as PMP_ORDINAL, QUARTER as PMP_QUARTER, YEAR as PMP_YEAR
 
@@ -775,6 +776,24 @@ SOURCES = {
         "PDF de ADEAC (leída a pipeline/sources/es/data/bandera_azul_2026.csv; el número por comunidad coincide con el "
         "de ADEAC).",
         "used_for": ["Lente de Bandera Azul", "Panel «¿Dónde te mudarías?»"],
+    },
+    "imserso_termalismo": {
+        "title": f"Programa de Termalismo del Imserso {IMSERSO.YEAR}: balnearios participantes ({IMSERSO.BOE_ID}, "
+        "anexo III)",
+        "publisher": "Instituto de Mayores y Servicios Sociales (Imserso), en el Boletín Oficial del Estado",
+        "license": "Condiciones de reutilización del BOE (licencia tipo, Resolución de 27 de junio de 2024): "
+        "reutilización citando la fuente; el BOE no avala este mapa",
+        "description": f"El anexo III de la convocatoria de {num(IMSERSO.PLACES)} plazas del Programa de Termalismo del "
+        f"Imserso para {IMSERSO.YEAR} (Resolución de {date_text(IMSERSO.RESOLVED)['es']}, BOE de "
+        f"{date_text(IMSERSO.PUBLISHED)['es']}): los balnearios con plazas, por "
+        "comunidad, provincia y localidad, los tratamientos de cada uno (dos códigos de la leyenda: reumatológico, "
+        "respiratorio, digestivo, renal y vías urinarias, dermatológico, nervios), el precio por persona del turno de "
+        "diez días (nueve noches, pensión completa) en cada mes de febrero a diciembre, los meses con turnos "
+        f"programados y el acercamiento gratuito. El Imserso pone {num(IMSERSO.IMSERSO_PER_PLACE[0], 2)} o "
+        f"{num(IMSERSO.IMSERSO_PER_PLACE[1], 2)} euros por plaza según el mes. Solo entran balnearios con manantiales de "
+        "agua mineromedicinal declarados de utilidad pública (Orden SSI/1688/2015, art. 1.2), y la convocatoria deja "
+        f"entrar a otros durante {IMSERSO.YEAR}.",
+        "used_for": ["Lente de balnearios del Imserso"],
     },
     "serpavi": {
         "title": "Sistema Estatal de Referencia del Precio del Alquiler de Vivienda (SERPAVI), 2011-2024",

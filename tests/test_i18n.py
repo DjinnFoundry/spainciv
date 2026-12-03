@@ -476,6 +476,9 @@ class EnglishDataTest(unittest.TestCase):
         # the nearest hospital or urgent care point, as the Ministerio de Sanidad's catalogues name it, and its town
         ("hospital_destinos.json", ".names[]"), ("urgencias_destinos.json", ".names[]"),
         ("centrales_renovables.json", ".names[]"),  # the renewable plants, as powerplantmatching and OSM name them
+        # the Imserso spas, their localities, municipalities and lodgings as the BOE's annex and SIANE write them
+        *(("balnearios.json", f".spas[].{k}") for k in ("name", "locality", "municipality")),
+        ("balnearios.json", ".spas[].lodgings[]"),
         # the fiesta calendar, each text as its official source writes it (a date included: "15 de agosto")
         *(("fiestas.json", f".fiestas[].{k}") for k in ("name", "community", "place", "declaration", "when")),
         ("unciv.json", ".summary.starts[].city"), ("unciv.json", ".summary.map_name"),
