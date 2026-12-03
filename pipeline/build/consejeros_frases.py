@@ -409,6 +409,10 @@ TEMPLATES = {
         T("Senyors, la {puesto} Autoridad Portuaria por mercancías es la de {lugar}, con {valor} en un año.",
           "My lords, the {puesto} port authority for goods is {lugar}, with {valor} in a year.",
           "site.port", "rank", 2),
+        T("Mis galeras cargaban aceite. La {puesto} provincia por aceite de oliva enviado al extranjero es {lugar}, "
+          "con {valor} en una campaña.",
+          "My galleys carried oil. The {puesto} province for olive oil shipped abroad is {lugar}, with {valor} in one "
+          "campaign.", "prov.olive_exported", "rank", 2),
     ],
     "marques-de-salamanca": [
         T("El mayor flujo de mercancías por carretera es el que une {lugar}: {valor} en un año. Yo las habría llevado "
@@ -418,6 +422,10 @@ TEMPLATES = {
         T("El {puesto} flujo por carretera es el que une {lugar}, con {valor} en un año. Todo eso cabía en mis trenes.",
           "The {puesto} road flow is the one between {lugar}, with {valor} in a year. All of it would have fitted on "
           "my trains.", "route.trade", "rank", 2),
+        T("Las almazaras de {lugar} molieron {valor} de aceite en una campaña, más que las de ninguna otra provincia. "
+          "Con un ramal hasta allí, me lo llevaba en tren.",
+          "The mills of {lugar} made {valor} of oil in one campaign, more than those of any other province. With a "
+          "branch line out there, I would have taken it by train.", "prov.olive_milled"),
     ],
     "elcano": [
         T("Di la vuelta al mundo en una nao; los aeropuertos de Aena recibieron {valor} pasajeros en un año.",
@@ -427,6 +435,10 @@ TEMPLATES = {
           "lleva.",
           "The {puesto} port authority for goods is {lugar}, with {valor} in a year. Whether there are cloves in it, "
           "they do not say.", "site.port", "rank", 3),
+        T("En la nao no faltaba aceite. La {puesto} provincia por aceite molido es {lugar}, con {valor} en una "
+          "campaña.",
+          "There was no lack of oil on the ship. The {puesto} province for oil milled is {lugar}, with {valor} in one "
+          "campaign.", "prov.olive_milled", "rank", 2),
     ],
     "rinconete": [
         T("Yo cargaba a la espalda; el {puesto} flujo por carretera es el que une {lugar}, con {valor} en un año.",
@@ -436,6 +448,10 @@ TEMPLATES = {
           "la esportilla.",
           "The port authority that handles the fewest goods is {lugar}, {valor} in a year. Even so, they would not "
           "fit in my basket.", "site.port", "min"),
+        T("Desde {lugar} salieron al extranjero {valor} de aceite de oliva en una campaña, más que desde ninguna otra "
+          "provincia. Y no las cargué yo.",
+          "From {lugar}, {valor} of olive oil went abroad in one campaign, more than from any other province. And I "
+          "did not carry them.", "prov.olive_exported"),
     ],
     # --- Explorador -----------------------------------------------------------------------------------------------
     "jorge-juan": [

@@ -433,6 +433,8 @@ SHORT = {
     "eptmc": tr("la EPTMC", "the EPTMC survey"),
     "oapn_parques": tr("el OAPN", "the OAPN"), "wikidata_es": tr("Wikidata", "Wikidata"),
     "siu_clases_suelo": tr("el Sistema de Información Urbana", "the Sistema de Información Urbana"),
+    "simo_aceite": tr("el SIMO del Ministerio de Agricultura", "the Ministry of Agriculture's SIMO"),
+    "aeat_comercio_exterior_territorial": tr("las aduanas de la Agencia Tributaria", "the Tax Agency's customs data"),
 }
 
 # --- measures -------------------------------------------------------------------------------------------------------
@@ -447,7 +449,7 @@ class Row(NamedTuple):
 
 
 LEVELS = ("spain", "province", "urban_area", "site", "hex", "route")
-FORMATS = ("int", "pct0", "pct1", "signed1", "eur", "dec1", "dec2", "mtons", "mt")
+FORMATS = ("int", "pct0", "pct1", "signed1", "eur", "dec1", "dec2", "mtons", "mt", "t")
 SPAIN = tr("España", "Spain")
 NO_YEAR = lambda I: None  # noqa: E731 - a source whose date is a span or a release, not the data's year: no {año}
 
@@ -617,6 +619,29 @@ METRO_MIN = 250000  # urban areas compared by a share: those of 250.000 resident
 APPORTIONED = ("science",)
 
 
+def _olive_rows(key: str) -> Callable:
+    """Rows of the provinces SIMO reports on their own (aceite.json, spain_aceite.py), with their unit's `key`: a
+    province in a SIMO group or with no registered mill has no figure of its own and is left out, not given 0."""
+    def rows(I):
+        doc = I.aceite
+        out = []
+        for i, s in enumerate(I.states):
+            k = doc["provinces"].get(s["fips"], {}).get("unit")
+            if k is None or doc["units"][k]["grouped"]:
+                continue
+            out.append(Row(s["fips"], s["name"], doc["units"][k][key], {"states": [i], "cell": I.state_cell[i]}))
+        return out
+    return rows
+
+
+OLIVE_MILLED = tr("toneladas de aceite que hicieron las almazaras de la provincia en la campaña 2024/25, de octubre a "
+                  "septiembre", "tonnes of oil made by the province's mills in the 2024/25 campaign, October to September")
+OLIVE_EXPORTED = tr("toneladas de aceite de oliva enviadas al extranjero, UE incluida, de octubre de 2024 a septiembre de "
+                    "2025, desde la provincia donde se envasó o refinó por última vez",
+                    "tonnes of olive oil shipped abroad, EU included, from October 2024 to September 2025, from the "
+                    "province where it was last bottled or refined")
+
+
 def _pmp(I, s) -> dict:
     return I.pmp["provinces"].get(s["fips"]) or {}
 
@@ -754,6 +779,10 @@ def _measures() -> dict[str, Measure]:
                   caveat=tr("de la superficie de los municipios con plan en el servicio",
                             "of the area of the municipalities with a plan in the service"))
           for k in ("urbano", "urbanizable")],
+        Measure("prov.olive_milled", "province", "simo_aceite", "t", _olive_rows("milled_t"), lens="aceite_cadena",
+                caveat=OLIVE_MILLED, year=NO_YEAR),
+        Measure("prov.olive_exported", "province", "aeat_comercio_exterior_territorial", "t",
+                _olive_rows("exported_t"), lens="aceite_cadena", caveat=OLIVE_EXPORTED, year=NO_YEAR),
     ]
     return {m.id: m for m in M}
 
@@ -805,6 +834,8 @@ def fmt_value(fmt: str, v: float) -> Text:
             return num(v / 1000, 1, lang)
         if fmt == "mt":  # tonnes → millions, one decimal
             return num(v / 1e6, 1, lang)
+        if fmt == "t":  # tonnes, whole (a province's olive oil: 0,2 millions would hide it)
+            return num(round(v), None, lang)
         raise ValueError(f"unknown format {fmt}")
     return tr(one("es"), one("en"))
 
@@ -845,7 +876,7 @@ def say_value(fmt: str, v: float, feminine: bool = False) -> Text:
             return f"{rounded(v, lang)} euros"
         if fmt in ("dec1", "dec2"):
             return rounded(v, lang, feminine)
-        if fmt in ("mtons", "mt"):  # thousands of tonnes, tonnes
+        if fmt in ("mtons", "mt", "t"):  # thousands of tonnes, tonnes
             tonnes = v * 1000 if fmt == "mtons" else v
             figure = rounded(tonnes, lang, feminine=True)
             joint = " de " if lang == "es" and figure.endswith(("millón", "millones", "y medio")) else " "
