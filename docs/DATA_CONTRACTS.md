@@ -619,6 +619,22 @@ leaders, `distinctive` and `names` not one per province, a lens whose values are
 figure that is not Spain's ten, and an `apellidos_espana.json` under 86,000 rows or not starting with GARCIA; a NOTE
 without the files.
 
+**Spain's first-name lenses** (group `people`; `pipeline/build/spain_nombres.py`, DECISIONS A248, E548, E549). Both
+categorical, `icon` `l-surname`, `higher_is` `neutral`, `touch_details`, `hide_empty`, `values_by: "state"` (one value
+per province, as the surname lenses), no tooltip lines in the file: `web/js/ext/nombres` writes the tooltip (`lens.tip`)
+once its files are in. The file holds each lens's default view; the panel swaps `values`, `categories`, `ramp`,
+`domain` and `heading` for the others and puts them back on close.
+
+| id | source | default view | notes |
+|---|---|---|---|
+| `nombre_bebes` | `ine_nombres_nacidos` | the latest year, boys | each province takes its community's most given name (INE publishes newborns' names by community only). Categories: one per name that ever leads two or more communities in one year, the same for every year of a sex (the most leading name first, in the quiet colour), then «Empate en cabeza» and «Encabeza solo aquí»; `null_label` «El fichero del INE no trae este dato» for a list INE's file gets wrong |
+| `nombre_decada` | `ine_nombres_decada` | 2010-2019, men | the most frequent name of the people resident on 1 January 2025 born in the province in the period; categories per view (names leading two or more provinces, then tie and single) |
+
+`check(web_dir)` fails a missing lens, a hex whose value is not its unit's in the default view, values not written per
+province, years with a gap, a view without its 19 communities or 52 provinces, more coloured names than the palette
+(14), a name index outside its table, and fewer than 15 game candidates for any of the 22 periods and sexes; a NOTE
+without the files.
+
 Its interim file, `ine_ecv_bienestar.json`:
 
 ```
@@ -816,8 +832,11 @@ without the dates `period` gives, rounded from five significant digits on; the e
 ```
 
 `kind` is one of `embalses`, `viviendas_turisticas`, `valor_tasado`, `padron`, `incendios`, `banda_ancha`,
-`aeropuertos`, `puertos`, `pib`, `listas_espera`, `aguas_bano`, at most one item each; a source without its previous period has none. `id` is
-`<kind>-<period>` (`valor_tasado-2026T2`, `padron-2025`, `listas_espera-2025-12`, `aguas_bano-2025`). `date` is a week's Tuesday, the last day of a month or quarter,
+`aeropuertos`, `puertos`, `pib`, `listas_espera`, `aguas_bano`, `escasez`, `nombres`, at most one item each; a source without its previous period has none. `id` is
+`<kind>-<period>` (`valor_tasado-2026T2`, `padron-2025`, `listas_espera-2025-12`, `aguas_bano-2025`, `nombres-2025`).
+`nombres` gives each sex's most given name of INE's latest year against the year before and the name that rose the
+most among the first ten; its `open` is `{"lens": "nombre_bebes", "nombres": "<year>-f"}` and `values` holds the two
+first names' counts (`unit` `babies`). `date` is a week's Tuesday, the last day of a month or quarter,
 1 January for the Padrón or 31 December for a year; there is no build date, so a rebuild from the cache writes the same
 bytes. The `.en.json` overlay holds the English `period`, `title` and `lines[].text`. `values` holds the headline's
 numbers unrounded for check() and the tests (the reservoirs add `now_hm3` and `before_hm3`, the Padrón `lost` and
@@ -826,7 +845,8 @@ the browser does not print them. The source title and download date on each card
 from `sources.json`. `check(web_dir)` is a NOTE without the file and fails on a `source` missing from `sources.json`, a
 duplicate id, items not newest first, a `date` that is not ISO, a hex off the land of `world.json` or a state index
 outside its states, a `lens` missing from `lenses.json` (or, for a lens an extension adds, `aguas_bano`, without its
-data file), an `open.lens` without its data file (`<lens>.json`, or the extension's file for `aguas_bano`), and when the reservoirs'
+data file), an `open.lens` without its data file (`<lens>.json`, or the file of `EXTENSION_LENSES`: `aguas.json` for
+`aguas_bano`, `nombres_bebes.json` for `nombre_bebes`), and when the reservoirs'
 hm³ are not the Σ of the basins in the last two weeks of `embalses.json`, the Padrón's Spain is not `nation.json`'s
 population, the airports' total is not the Σ of `infrastructure.json`'s passengers, or the waiting list's Spain and
 cut are not those of its lens (`national`, `sisle.cut`) in `lenses.json`; it NOTEs the kinds with no item.
@@ -2354,6 +2374,38 @@ what is typed to 25 too, for the lookup and the link (`INE_WIDTH`). INE's applic
 The interim `ine_apellidos.json` (`pipeline/sources/es/ine_apellidos.py`): `{"date", "population", "provinces": {code:
 {"population", "top": [[surname, count, ‰]]}}, "spain_top": [[surname, count, ‰]], "all": [[surname, first, second,
 both]]}`, ‰ at INE's full precision.
+
+### nombres_bebes.json (lazy, Spain)
+
+`pipeline/build/spain_nombres.py`; read by the names panel (`web/js/ext/nombres`) when it opens (about 58 kB with
+gzip): `{"vintage": Text, "source": "ine_nombres_nacidos", "years": [2000, …, 2025], "status": {"2020": "provisional",
+"2021": "provisional", "2025": "definitive", …}, "names": [name, …], "spain": {"2025": {"m": {"total": 165615, "top":
+[[i, count] × 100]}, "f": {…}}}, "communities": {"2025": {"09": {"m": {"total": 28019 | null, "top": [[i, count |
+null] × 9-12] | null}, "f": {…}}}}, "errata": [{"year", "community", "sex", "what": "total" | "list" | "counts",
+"published"}], "community_names": {code: Text}, "community_provinces": {code: [province codes]}, "categories": {"m":
+[{"id", "name", "color", "kind": "name" | "tie" | "single", "description"}], "f": […]}, "views": {"2025-m":
+{community: category index | null}}}`. `i` indexes `names`. `status` is what the cover says (a year whose cover says
+neither, as 2003, has none). A `total` null is a typo of INE's (the boys ÷ girls ratio outside [0.80, 1.25]); a `top`
+null is a list INE's file gets wrong; a `count` null is one INE left blank (La Rioja 2010 girls). The overlay holds the
+vintage, the community names and the category texts.
+
+### nombres_decadas.json (lazy, Spain)
+
+Same builder and panel (about 83 kB with gzip): `{"vintage": Text, "source": "ine_nombres_decada", "date":
+"2025-01-01", "periods": [{"id": "pre1930", "to": 1929}, {"id": "1930", "from": 1930, "to": 1939}, …, {"id": "2020",
+"from": 2020, "to": 2024}], "names": [name, …], "spain": {"m": {"1970": {"cohort": 3601000, "top": [[i, count, ‰×10]
+× 50]}}, "f": {…}}, "provinces": {"08": {"m": {"1970": {"cohort", "top": [[i, count, ‰×10] × 10]}}, "f": {…}}},
+"abroad": {"m": {…}, "f": {…}}, "views": {"1970-f": {"categories": [...], "by_province": {code: category index}}},
+"quiz": {"1970-f": [[i, score × 1000] × 15]}}`. ‰ are INE's, of the people of that sex resident on `date` and born in
+that place and period, stored as whole tenths; `cohort` is count × 1000 ÷ ‰ of the list's first row. Ten of the
+twenty names INE publishes per province are kept. `quiz` lists the game's fifteen candidates per period and sex,
+highest score first (E550): the name's ‰ in the period ÷ its highest ‰ in any other, the fiftieth's ‰ standing in for a
+period it is not in, so a lower bound.
+
+The interims (`pipeline/sources/es/ine_nombres.py`): `ine_nombres_nacidos.json` `{"years", "status", "spain": {year:
+{sex: {"total", "top": [[name, count]]}}}, "communities": {year: {code: {sex: {"total" | null, "top" | null}}}},
+"errata"}` with the ERRATA applied; `ine_nombres_decada.json` `{"date", "periods", "spain": {sex: {period: {"cohort",
+"top": [[name, count, ‰]]}}}, "provinces": {code: {sex: {period: …}}}, "abroad": {sex: {period: …}}}` with all twenty.
 
 ### avisos.json (lazy, Spain)
 
