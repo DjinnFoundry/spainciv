@@ -1,6 +1,6 @@
 // English strings of "Three cities", the game dock's tab on Spain's map (web/js/ext/game/partida*.js; see web/js/i18n.js).
 export default {
-  "game.tab.partida": "Three cities",
+  "game.tab.partida": "3 cities",
   "game.pt.name": "Three cities",
   "game.pt.titleDaily": "Three cities No. {n} · {region}",
   "game.pt.titleChallenge": "Challenge of day {n} · {region}",

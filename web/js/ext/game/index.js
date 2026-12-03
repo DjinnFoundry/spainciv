@@ -371,11 +371,11 @@ export function install(app) {
   const view = () => A.albumView({ album: album(), states, raw: w.raw, pool: data.pool, firstFits: data.firstFits, stats: saved.stats });
 
   // The header, with the tabs when there is an album: one panel, labelled by the selected tab (roving tabindex).
-  function head(v = albumOn && view()) {
+  function head() {
     const tabBtn = (id, label) => `<button type="button" role="tab" class="gm-tab" id="gm-tab-${id}" data-tab="${id}"
       aria-controls="gm-panel" aria-selected="${tab === id}" tabindex="${tab === id ? 0 : -1}">${esc(label)}</button>`;
     const label = { today: t("game.tab.today"), request: t("game.tab.request"), [PARTIDA]: t("game.tab.partida"),
-      album: v && t("game.tab.album", { got: v.got, total: v.total }), camino: t("game.tab.camino"), diary: t("game.tab.diary") };
+      album: t("game.tab.album"), camino: t("game.tab.camino"), diary: t("game.tab.diary") };
     return `
       <header class="gm-head"><h2>${esc(t("game.title"))} <span class="gm-day">${esc(t("game.day", { n: game.day }))}</span></h2>
         <button type="button" class="icon-btn gm-close" data-close aria-label="${esc(t("game.close"))}">✕</button></header>
@@ -509,7 +509,7 @@ export function install(app) {
 
   function renderAlbumTab() {
     const v = view(), albumText = () => A.shareText(v, shareUrl());
-    dock.innerHTML = head(v) + panel("");
+    dock.innerHTML = head() + panel("");
     wireHead();
     renderAlbum(dock.querySelector("#gm-panel"), v, {
       w, g: data, storageOk: canStore(), from: game.day + (now().over ? 1 : 0), canShare: typeof navigator.share === "function",
@@ -576,7 +576,7 @@ export function install(app) {
   function renderDiaryTab() {
     saved = { ...saved, ...loadSaved() };
     const v = albumOn ? view() : null;
-    dock.innerHTML = head(v) + panel(`<p class="gm-loading muted">${esc(t("game.diary.loading"))}</p>`);
+    dock.innerHTML = head() + panel(`<p class="gm-loading muted">${esc(t("game.diary.loading"))}</p>`);
     wireHead();
     paintDiary(v);
   }

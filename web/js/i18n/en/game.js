@@ -124,7 +124,7 @@ export default {
   "game.card.result": "{points} · {tries} of {max} tries · Clues: {clues}/{cluesMax}",
   "game.tabs": "The parts of the game",
   "game.tab.today": "Today",
-  "game.tab.album": "Album {got}/{total}",
+  "game.tab.album": "Album",
   "game.album.title": "Province album",
   "game.album.count": "{got} of {total} provinces",
   "game.album.communities": { one: "{n} of {total} communities complete", other: "{n} of {total} communities complete" },

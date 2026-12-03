@@ -3,6 +3,7 @@ text, the saved game and stats, the clues it builds from Spain's data (sites/es/
 answer. Run with node; skipped without it."""
 
 import json
+import re
 import shutil
 import subprocess
 import unittest
@@ -789,6 +790,22 @@ class GameDockTest(unittest.TestCase):
         const clueHtml = (html, k) => new RegExp(`<li class="gm-clue" data-clue="${k}">[^]*?</li>`).exec(html)?.[0];
         const unlockedClues = (html) => (html.match(/class="gm-clue" data-clue=/g) || []).length;
     """
+
+    def test_the_tab_labels_are_short_and_the_album_count_is_in_its_panel(self):
+        # six tabs fit a 320 px phone with short labels; the album's count is said in the album panel itself
+        for lang, labels in (("es", ["Hoy", "Encargo", "Álbum", "Diario"]), ("en", ["Today", "Request", "Album", "Logbook"])):
+            got = run(self.SETUP + """
+                const h = harness();
+                await h.open();
+                const tabs = [...h.dock.innerHTML.matchAll(/role="tab"[^>]*>([^<]*)</g)].map((m) => m[1]);
+                h.key('End'); h.key('ArrowLeft');
+                out({ tabs, album: h.dock.querySelector('#gm-panel').innerHTML });
+            """, lang)
+            for label in labels:
+                self.assertIn(label, got["tabs"], lang)
+            self.assertFalse(any(re.search(r"\d+/\d+", x) for x in got["tabs"]), got["tabs"])
+            self.assertTrue(all(len(x) <= 10 for x in got["tabs"]), got["tabs"])
+            self.assertRegex(got["album"], r"\d+ (de|of) \d+ (provincias|provinces)")
 
     def test_album_tab_ignores_map_clicks_and_every_opening_starts_on_today(self):
         got = run(self.SETUP + """
