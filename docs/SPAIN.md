@@ -413,7 +413,8 @@ Standard speed) and its technology's era; inland cities are refused the coast-bo
 while coastal ones (Barcelona, Vigo, València) are not; each home nation's capital gets +20% production on its own
 wonders and nothing on Petra; the Mosque-Cathedral adds 3 faith and 1 culture and a free Mosque; a 100-turn game on
 Quick speed with Galicia and seven AI communities runs without an error (Euskadi built the Aqueduct of Segovia); and
-the Civilopedia reads in each language (`docs/images/es-unciv-maravilla.jpg`, `docs/images/en-unciv-maravilla.jpg`).
+the Civilopedia reads in each language. Each wonder's quote shows only in the popup Unciv opens when the wonder is
+built (`docs/images/es-unciv-maravilla.jpg`, `docs/images/en-unciv-maravilla.jpg`).
 
 The page, the README, the resource names and the nations' texts in Spanish and English are templates in
 `pipeline/templates/` (A17, A28). The rules and the reasons are DECISIONS.md E51, E60–E62, E87, E88, E95, E110, E154,
@@ -428,7 +429,10 @@ production penalty 14 times, each for 5 turns, always started on a turn that is 
 one civilization and never on a city-state; Unciv's countable equals the Python weights on every civilization's
 tiles; with 40 gold (60 × 0.67) only "let it burn" is offered and with 41 both choices; the popup reads in Spanish and
 in English by the game's language (`docs/images/es-unciv-incendio.jpg`, `docs/images/en-unciv-incendio.jpg`: the
-popup panel cropped from a 1000 px wide window, so its text stays legible at phone width).
+popup panel cropped from a 1000 px wide window, so its text stays legible at phone width). The regional fiesta
+application (`docs/images/es-unciv-fiesta.jpg`, `docs/images/en-unciv-fiesta.jpg`) and the wonder-built popup were
+retaken the same way with the mod unzipped from a fresh package into an empty Unciv data folder: a small program on the
+jar starts a game, queues the popup and saves the window's frame buffer, so no keystroke or focus is needed.
 
 The mod's GitHub repository (`DjinnFoundry/Spainciv-Unciv`, topics `unciv-mod` and `unciv-mod-maps`, so it shows in
 the game's mod browser) holds the zip's folder as it is: unzip `unciv/Spainciv-Unciv.zip` from a fresh package and

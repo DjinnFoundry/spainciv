@@ -644,7 +644,7 @@ class ModAndPageTest(unittest.TestCase):
         shots = [path for shot in (play.FIRE_SHOT, play.FIESTA_SHOT, play.WONDER_SHOT) for path, _ in shot.values()]
         self.assertEqual(set(self.files), {*play.PAGES.values(), play.MOD_ZIP, play.MAP_FILE, play.PREVIEW, play.SCREENSHOT[0],
                                            *shots})
-        self.assertEqual(len(set(shots)), 3 * len(play.PAGES))  # two popups and one Civilopedia page per language
+        self.assertEqual(len(set(shots)), 3 * len(play.PAGES))  # three popups per language
         for path in shots:
             self.assertTrue(self.files[path]().startswith(b"\xff\xd8"), path)  # a JPEG
         self.assertEqual(play.files(countries.COUNTRIES["us"]), {})
