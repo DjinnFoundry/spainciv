@@ -6,11 +6,13 @@ The query is pinned: every node, way or relation tagged amenity=drinking_water o
 406 to a request without a User-Agent; core.fetch sends the repo's, and retries a 429 or a 5xx ("server at capacity")
 with backoff.
 
-What is kept (KEEP): amenity=drinking_water unless drinking_water is no, untreated or conditional; any other feature
-with drinking_water=yes (a spring, a fountain, a water point, a tap) except toilets, shelters and watering places (for
-animals); never one with access private, customers or no, or a disused:amenity tag. Mappers are volunteers: towns and
-the Camino's busy stretches are better mapped than the countryside, so a stretch without a mapped fountain may well have
-one nobody has tagged.
+What is kept (`keep`): water infrastructure only. amenity=drinking_water unless drinking_water is no, untreated or
+conditional; a fountain or water point (amenity), a tap or well (man_made) or a spring (natural) tagged
+drinking_water=yes. Everything else with drinking_water=yes is a place that has water, not a water point (a camp site, a
+motorhome area, a rest area, toilets, a shelter, a trough), and goes; so does any feature with a tourism, leisure or
+highway tag, and one with access private, customers, permit or no, or a disused:amenity tag. Mappers are volunteers:
+towns and the Camino's busy stretches are better mapped than the countryside, so a stretch without a mapped fountain may
+well have one nobody has tagged.
 """
 
 from __future__ import annotations
@@ -21,27 +23,34 @@ import urllib.parse
 
 from ...core.fetch import read_manifest
 from ...core.source import Source, SourceInfo
+from .caminos_santiago import MONTHS
 from .osm_bares import OVERPASS
 
 BOX = (42.2, -8.6, 43.2, -1.2)  # south, west, north, east
 _BOX = ",".join(str(x) for x in BOX)
-QUERY = ('[out:csv(::type,::id,::lat,::lon,amenity,man_made,natural,drinking_water,access,"disused:amenity";true;"\\t")]'
+QUERY = ('[out:csv(::type,::id,::lat,::lon,amenity,man_made,natural,drinking_water,access,"disused:amenity",tourism,'
+         'leisure,highway;true;"\\t")]'
          f'[timeout:180];(nwr["amenity"="drinking_water"]({_BOX});nwr["drinking_water"="yes"]({_BOX}););out center;')
 URL = OVERPASS + urllib.parse.quote(QUERY)
 FILE = "drinking_water.tsv"
 NOT_DRINKABLE = ("no", "untreated", "conditional")  # drinking_water values that drop an amenity=drinking_water
-NOT_FOR_PEOPLE = ("toilets", "shelter", "watering_place")  # amenities whose drinking_water=yes is not a fountain
-CLOSED = ("private", "customers", "no")  # access values that close a point to a walker
+WATER_AMENITY = ("fountain", "water_point")  # with drinking_water=yes, a water point
+WATER_MAN_MADE = ("water_tap", "water_well")  # with drinking_water=yes, a water point
+PLACE_TAGS = ("tourism", "leisure", "highway")  # a feature with one of these is a place that has water (a camp site)
+CLOSED = ("private", "customers", "permit", "no")  # access values that close a point to a walker
 
 
 def keep(row: dict) -> bool:
     """Whether a row of the query's TSV is a drinking-water point open to a walker (module docstring)."""
     if row.get("disused:amenity") or row.get("access") in CLOSED or not row.get("@lat"):
         return False
+    if any(row.get(tag) for tag in PLACE_TAGS):
+        return False
     amenity, water = row.get("amenity", ""), row.get("drinking_water", "")
     if amenity == "drinking_water":
         return water not in NOT_DRINKABLE
-    return water == "yes" and amenity not in NOT_FOR_PEOPLE
+    infrastructure = amenity in WATER_AMENITY or row.get("man_made") in WATER_MAN_MADE or row.get("natural") == "spring"
+    return water == "yes" and infrastructure
 
 
 def points(text: str) -> list[list]:
@@ -60,8 +69,10 @@ class OsmFuentes(Source):
         license="ODbL 1.0 (© OpenStreetMap contributors)",
         description="Every OpenStreetMap node, way or relation tagged amenity=drinking_water or drinking_water=yes in "
         "the box of the Camino Francés (lat 42.2 to 43.2, lon -8.6 to -1.2), at its position (the centre of a way). "
-        "Points marked not drinkable, private, for customers or disused are left out, as are toilets, shelters and "
-        "animal troughs. Volunteer-mapped: many village fountains are missing.",
+        "Only water points are kept: drinking fountains, and fountains, water points, taps, wells and springs "
+        "marked drinkable; camp sites, rest areas, toilets, shelters and troughs that have water are left out, as are "
+        "points marked not drinkable, private, for customers, by permit or disused. Volunteer-mapped: many village "
+        "fountains are missing.",
         used_for=["Game: the Camino tab's August walk (fountains within 250 m of each stage)"],
     )
 
@@ -70,5 +81,6 @@ class OsmFuentes(Source):
 
     def process(self):
         retrieved = read_manifest(self.id)[FILE]["retrieved"][:10]
-        return {"vintage": f"OpenStreetMap, {retrieved}", "retrieved": retrieved, "_files": [FILE],
+        y, m, d = (int(x) for x in retrieved.split("-"))
+        return {"vintage": f"OpenStreetMap, retrieved {d} {MONTHS[m - 1]} {y}", "retrieved": retrieved, "_files": [FILE],
                 "points": points((self.raw_dir / FILE).read_text(encoding="utf-8"))}

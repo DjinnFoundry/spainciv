@@ -1310,9 +1310,10 @@ SOURCES = {
         "license": "ODbL 1.0 (© colaboradores de OpenStreetMap)",
         "description": "Todos los nodos, vías y relaciones de OpenStreetMap con amenity=drinking_water o "
         "drinking_water=yes en el rectángulo del Camino Francés (latitud 42,2 a 43,2, longitud -8,6 a -1,2), en su "
-        "posición (el centro de una vía). Se dejan fuera los puntos marcados como no potables, privados, para clientes "
-        "o en desuso, y los aseos, los refugios y los abrevaderos. Lo mapean voluntarios: faltan muchas fuentes de "
-        "pueblo.",
+        "posición (el centro de una vía). Solo se quedan los puntos de agua: las fuentes de agua potable y las fuentes, "
+        "puntos de agua, grifos, pozos y manantiales marcados como potables; se dejan fuera los campings, las áreas de "
+        "descanso, los aseos, los refugios y los abrevaderos con agua, y los puntos no potables, privados, para "
+        "clientes, con permiso o en desuso. Lo mapean voluntarios: faltan muchas fuentes de pueblo.",
         "used_for": ["Juego: «Andar en agosto» de la pestaña Camino (fuentes a 250 m de cada etapa)"],
     },
     "osm_playas": {
