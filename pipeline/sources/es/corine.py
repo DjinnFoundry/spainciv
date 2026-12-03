@@ -121,7 +121,8 @@ class Corine(Source):
         "legend. Each class is cross-walked to an NLCD class (built-up 111/112/12x → developed, arable and permanent "
         "crops → cultivated, 231 pastures and 244 dehesas → pasture, 31x forests, 321 grassland, 32x and 333 scrub, "
         "33x bare → barren, 4xx wetlands, 5xx water) so the map uses one set of cover rules for every country.",
-        used_for=["Hex land cover (biomes)", "Forest / cropland / developed shares", "«Where would you move?» panel"],
+        used_for=["Hex land cover (biomes)", "Forest / cropland / developed shares", "«Where would you move?» panel",
+                  "«Three cities» game"],
     )
 
     def _tiles(self):
