@@ -211,7 +211,8 @@ class PanelTest(unittest.TestCase):
                    painted: l?.values.filter((v) => v != null).length ?? null, heading: l?.heading ?? null,
                    result: els.get('[data-result]')?.innerHTML ?? null, layer: app.layers.has('rutas-linea'),
                    from: els.get('[data-place="from"]')?.textContent ?? null, to: els.get('[data-place="to"]')?.textContent ?? null,
-                   tip: l?.tip?.(madridCell()) ?? null, res: typeof res === 'undefined' ? null : res }});
+                   tip: l?.tip?.(madridCell()) ?? null, res: typeof res === 'undefined' ? null : res,
+                   dock: app.dockEl?.innerHTML ?? null }});
             function madridCell() {{ return file('cities').find((c) => c.id === '28079').cell; }}
         """, PRELUDE + SPAIN)
 
@@ -296,6 +297,76 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(got["loads"], ["rutas", "rutas"])
         self.assertEqual(got["res"]["label"], "Sin tiempo en coche")
         self.assertGreater(got["painted"], 5000)
+
+    def test_the_train_beside_the_car(self):
+        got = self.open("#lens=coche&desde=46250&hasta=28079", data=("rutas", "transit", "tren_coche"))
+        self.assertEqual(sorted(got["loads"]), ["rutas", "tren_coche"])
+        self.assertIn("🚆 En tren: 1 h 55 min, desde València-Joaquín Sorolla", got["result"])
+        self.assertIn("<b>Llega antes el tren.</b>", got["result"])
+        self.assertIn("Cifras exactas", got["result"])
+        self.assertIn("Coche, sin redondear:", got["result"])
+        # the fold adds the time up: the journey, the straight line at access_kmh, the total; the train's credit shows
+        train = json.loads((ROOT / "sites/es/data/tren_coche.json").read_text())
+        self.assertIn(f"en línea recta a {train['params']['access_kmh']} km/h", got["result"])
+        self.assertIn("Viaje en tren:", got["result"])
+        self.assertIn("En total,", got["result"])
+        self.assertIn("Origen de los datos: Renfe Operadora", got["result"])
+        # a hex next to Madrid: its best station is Madrid's, so no train figure and no verdict
+        got = self.open(f"#lens=coche&desde=h{train['near_to'][0]}&hasta=28079", data=("rutas", "transit", "tren_coche"))
+        self.assertIn("ya es de Madrid: no hay viaje en tren que comparar", got["result"])
+        self.assertNotIn("Llega antes", got["result"])
+        # Bilbao → Sevilla changes at Madrid on foot between two stations of one name: the name comes once
+        got = self.open("#lens=coche&desde=48020&hasta=41091", data=("rutas", "transit", "tren_coche"))
+        self.assertNotRegex(got["result"], r"→ ([^;]+); a pie a \1[;.]")
+        # Madrid → València: the mirror rule, to the station
+        got = self.open("#lens=coche&hasta=46250", data=("rutas", "transit", "tren_coche"))
+        self.assertIn(", hasta València-Joaquín Sorolla", got["result"])
+        # two hexes that are neither Madrid nor two urban areas with a station
+        got = self.open("#lens=coche&desde=46250&hasta=07040", data=("rutas", "transit", "tren_coche"))
+        self.assertNotIn("En tren", got["result"])
+        got = self.open("#lens=coche&desde=46250&hasta=50297", data=("rutas", "transit", "tren_coche"))
+        self.assertIn("En tren:", got["result"])  # València → Zaragoza: the pair table
+        doc = json.loads(RUTAS.read_text())
+        areas = {c["cell"] for c in json.loads((ROOT / "sites/es/data/cities.json").read_text())}
+        plain = next(c for k, c in enumerate(doc["cells"]) if c not in areas and not doc["codes"][doc["place"][k]])
+        got = self.open(f"#lens=coche&desde=46250&hasta=h{plain}", data=("rutas", "transit", "tren_coche"))
+        self.assertIn("El tren se compara desde y hasta Madrid", got["result"])
+
+    def test_the_train_or_car_game_hides_the_times_until_answered(self):
+        got = self.open("#lens=coche&desde=46250&hasta=28079", """
+            const c = app.lensById.get('coche');
+            const tabs = app.dockEl.innerHTML.includes('data-tab="duel"');
+            click('[data-tabs]', { tab: 'duel' });
+            const asking = { painted: c.values.filter((v) => v != null).length, tip: c.tip(madridCell()),
+                             question: els.get('[data-duel-question]').textContent, line: app.layers.get('rutas-linea').sig() };
+            click('[data-duel]', { choose: 'train' });
+            const answered = { painted: c.values.filter((v) => v != null).length, verdict: els.get('[data-duel-verdict]').innerHTML,
+                               tally: els.get('[data-duel-tally]').textContent, line: app.layers.get('rutas-linea').sig() };
+            click('[data-duel]', { choose: 'car' });  // a second answer to the same pair counts for nothing
+            const again = els.get('[data-duel-tally]').textContent;
+            click('[data-tabs]', { tab: 'route' });
+            const res = { tabs, asking, answered, again, back: c.values.filter((v) => v != null).length };
+        """, data=("rutas", "transit", "tren_coche"))
+        r = got["res"]
+        self.assertTrue(r["tabs"])
+        self.assertIn("cl-tabs cl-tabs-3", got["dock"])
+        self.assertEqual(r["asking"]["painted"], 0)
+        self.assertIsNone(r["asking"]["tip"])
+        self.assertRegex(r["asking"]["question"], r"^De .+ a .+, ¿qué llega antes, el tren o el coche\?$")
+        self.assertTrue(r["asking"]["line"].endswith("|false"))
+        self.assertGreater(r["answered"]["painted"], 5000)
+        self.assertRegex(r["answered"]["verdict"], r"(Bien|No): llega antes el (tren|coche)\.")
+        self.assertIn("En tren:", r["answered"]["verdict"])
+        self.assertIn("En coche:", r["answered"]["verdict"])
+        self.assertTrue(r["answered"]["line"].endswith("|true"))
+        self.assertEqual(r["answered"]["tally"], r["again"])
+        self.assertIn("En esta visita, 1 pareja.", r["again"])
+        self.assertGreater(r["back"], 5000)
+        self.assertEqual(got["keys"], {"desde": "46250", "hasta": "28079"})  # the Ruta tab's ends stay
+
+    def test_no_train_tab_without_the_file(self):
+        got = self.open("#lens=coche", "const res = app.dockEl.innerHTML.includes('data-tab=\"duel\"');")
+        self.assertFalse(got["res"])
 
     def test_nothing_without_the_file(self):
         got = self.open("#lens=coche", data=("transit",))

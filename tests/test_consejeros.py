@@ -499,8 +499,9 @@ class ResolveTest(unittest.TestCase):
 
 
 def copy_inputs(tmp):
-    """Copy what B.check reads into tmp: its input files, the consejeros files and the lens value files (A178)."""
-    stems = [n.removesuffix(".json") for n in B.INPUTS]
+    """Copy what B.check reads into tmp: its input files (also the optional ones it reads when built), the consejeros
+    files and the lens value files (A178)."""
+    stems = [n.removesuffix(".json") for n in B.INPUTS + B.OPTIONAL]
     for p in DATA.glob("*.json"):
         if p.stem.split(".")[0] in stems or p.name.startswith("consejeros_"):
             shutil.copy(p, tmp)
@@ -606,7 +607,15 @@ class BuiltDataTest(unittest.TestCase):
             "mines": lambda: sum(1 for x in raw("resources.json")["items"] if x["type"] == parts[2]),
             "ports": lambda: sum(p["tons"] for p in raw("infrastructure.json")["ports"]) * 0.90718474,
             "airports": lambda: sum(a["enplanements"] for a in raw("infrastructure.json")["airports"]),
+            "tren_gana": lambda: self.tren_coche({0, 1}),
+            "coche_gana": lambda: self.tren_coche({3, 4}),
         }[fam]()
+
+    @staticmethod
+    def tren_coche(categories):
+        """The urban areas with a station, Madrid apart, whose hex the lens «¿Tren o coche?» puts in `categories`."""
+        d = raw("tren_coche.json")
+        return sum(1 for a in d["areas"] if a["id"] != "28079" and d["lens"]["values"][a["cell"]] in categories)
 
     def test_each_figure_is_its_data_files(self):
         for key, doc in self.docs.items():
@@ -757,6 +766,22 @@ class BuiltDataTest(unittest.TestCase):
             self.assertNotIn("hacienda", q["advisor"])
             self.assertNotRegex(q["id"], r"-f\d+$")  # favor lines are a reward, not a card
         self.assertEqual(len({q["id"] for q in quips}), len(quips))
+
+    def test_tren_coche_is_optional(self):
+        # Without tren_coche.json the two lines that read it are skipped and every other line resolves as before.
+        def read(name):
+            if name == "tren_coche.json":
+                raise FileNotFoundError(name)
+            return read_web(DATA, name, LANGS)
+
+        docs, skipped = B.resolve(read)
+        self.assertNotIn("tren_coche.json", B.REQUIRES)
+        gone = [s for s in skipped if "nat.tren_gana" in s or "nat.coche_gana" in s]
+        self.assertEqual(len(gone), 2, skipped)
+        self.assertTrue(all("no figure" in s for s in gone))
+        lines = {line["id"] for doc in docs.values() for line in doc["lines"]}
+        full = {line["id"] for doc in self.docs.values() for line in doc["lines"]}
+        self.assertLess(len(lines), len(full))
 
     def test_check_fails_on_a_changed_figure(self):
         with tempfile.TemporaryDirectory() as tmp:

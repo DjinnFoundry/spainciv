@@ -414,6 +414,7 @@ button.nv-head:hover, button.nv-line:hover { background: rgba(90,74,36,.3); }
 
 /* ---------- the climate of the month (ext/clima) ---------- */
 .cl-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 4px 0 10px; }
+.cl-tabs-3 { grid-template-columns: repeat(3, 1fr); } /* the route panel with the train (ext/rutas) */
 .cl-tab {
   padding: 5px 6px; background: none; border: 1px solid var(--line); border-radius: 4px; color: var(--ink-dim); font: inherit; cursor: pointer;
 }

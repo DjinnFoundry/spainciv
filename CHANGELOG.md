@@ -126,6 +126,16 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   un botón que abre «Sol y reloj» en el mediodía solar del 25 de diciembre. Fuente nueva `hora_oficial`: el Real
   Decreto 236/2002, la Orden de 1940 y el artículo de Planesas en el Anuario del Observatorio (A148, A149, E409-E412,
   F157).
+- **¿Tren o coche?** Una lente de Vida diaria, detrás de «En coche», dice en cada hexágono qué llega antes a Madrid:
+  el tren más rápido del día, con el camino hasta la estación, o el coche sin tráfico. Va del tren por
+  más de una hora al coche por más de una hora, con «solo coche» donde no hay estación con tren a Madrid a 30 km y
+  «junto a Madrid» donde la mejor estación ya es de Madrid y no hay tren que comparar; los cortes de 15 y 60 minutos
+  son convenciones del mapa. El tooltip da los dos tiempos y la estación, y un toque, también en una ciudad, abre
+  «De A a B» hasta Madrid. El panel, que deja de llamarse «De A a B en coche», pone el tren bajo el coche
+  cuando un extremo es Madrid o los dos son áreas urbanas con estación en su municipio, con las cifras exactas
+  y la fórmula plegadas, y suma una tercera pestaña de juego: dos áreas, ¿qué llega antes? Solo salen parejas en que uno gana por
+  un 20 % o más. Los horarios se leen también al revés para el viaje desde Madrid. El marqués de Salamanca cuenta
+  dónde gana cada uno (A150, A151, E413-E416, F158).
 - **«Tres ciudades».** Una tercera pestaña del juego: funda tres ciudades sobre el mapa real y hazlas crecer en diez
   turnos, los años del Padrón de 2016 a 2025. Cada turno cada ciudad gana un hexágono (el que elijas, con sus puntos
   escritos en el mapa, o el de más patrimonio) y suma su Comida, Producción, Ciencia y Cultura (censo de 2024 e I+D

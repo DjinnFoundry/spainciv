@@ -1,5 +1,5 @@
 """rutas.json: driving times between neighbouring hexes over OpenStreetMap's roads, for the route lens «En coche desde»
-and the panel «De A a B en coche» (web/js/ext/rutas; DECISIONS A86, A87, E255-E258).
+and the panel «De A a B» (web/js/ext/rutas; DECISIONS A86, A87, E255-E258).
 
 * **Departure point** of a land hex (A87): the capital of the municipality with the most residents (Padrón) whose SIANE
   capital lies in the hex, moved to the nearest node of the road graph (osm_carreteras) within SNAP_KM; without one,
@@ -386,6 +386,23 @@ def adjacency(hops: dict, n: int) -> list[list[tuple[int, int]]]:
             adj[j].append((i, s))
             k += 1
     return adj
+
+
+def anchor_index(doc: dict) -> dict[int, int]:
+    """Each land hex with a departure point, own or borrowed → its index in doc["cells"] (rutas model.js anchorOf)."""
+    index = {c: k for k, c in enumerate(doc["cells"])}
+    out = dict(index)
+    for c, b in doc.get("borrowed", {}).items():
+        if b in index:
+            out[int(c)] = index[b]
+    return out
+
+
+def round_minutes(seconds: float) -> int:
+    """The minutes the map shows for a time: whole minutes under an hour, rounded to 5 from an hour up, halves up
+    (model.js roundMinutes, which uses Math.round; Python's round() would round halves to even)."""
+    m = seconds / 60
+    return math.floor(m + 0.5) if m < 59.5 else 5 * math.floor(m / 5 + 0.5)
 
 
 def hex_dijkstra(adj: list[list[tuple[int, int]]], src: int) -> list[float]:

@@ -40,7 +40,7 @@ from ..core.hexgrid import HexGrid
 from ..core.lang import Num, tr
 from ..core.store import load_interim, load_interim_payload, load_web, write_web
 from ..countries import active
-from .spain_rutas import place_name
+from .spain_rutas import anchor_index, place_name
 from .texts_es import vintage
 from .world import WATER
 
@@ -330,16 +330,6 @@ def drive_to_coast(doc: dict, sources: set[int]) -> tuple[list[float], list[floa
                 dist[v], hms[v], origin[v] = d + s, hms[u] + hm, origin[u]
                 heapq.heappush(heap, (dist[v], v))
     return dist, hms, origin
-
-
-def anchor_index(doc: dict) -> dict[int, int]:
-    """Each land hex with a departure point, own or borrowed → its index in doc["cells"] (rutas model.js anchorOf)."""
-    index = {c: k for k, c in enumerate(doc["cells"])}
-    out = dict(index)
-    for c, b in doc.get("borrowed", {}).items():
-        if b in index:
-            out[int(c)] = index[b]
-    return out
 
 
 # ------------------------------------------------------------------ build

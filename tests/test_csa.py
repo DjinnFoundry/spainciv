@@ -2,7 +2,7 @@
 
 import unittest
 
-from pipeline.core.csa import Connection, footpaths, profile, trip_connections
+from pipeline.core.csa import Connection, footpaths, profile, reversed_connections, reversed_journey, trip_connections
 
 H = 3600
 M = 60
@@ -108,6 +108,48 @@ class ScanTest(unittest.TestCase):
         got = trip_connections("t", [("A", 0, 10, True, True), ("B", 20, 25, False, False), ("C", 30, 30, True, True)])
         self.assertEqual(got, [Connection(10, 20, "A", "B", "t", True, False, 0),
                                Connection(25, 30, "B", "C", "t", False, True, 1)])
+
+
+class ReversedTest(unittest.TestCase):
+    """A profile toward A on the reversed timetable gives, from A, what a forward profile toward each stop gives."""
+
+    WALKS = {"N": [("J", 13 * M)], "J": [("N", 13 * M)], "C": [("D", 4 * M)], "D": [("C", 4 * M)]}
+
+    def timetable(self):
+        return (ride("ave", ("A", 8 * H, 8 * H), ("B", 9 * H, 9 * H + 2 * M), ("N", 10 * H, 10 * H), alight={"B"})
+                + ride("reg", ("A", 7 * H, 7 * H), ("B", 8 * H + 30 * M, 8 * H + 30 * M), ("C", 9 * H, 9 * H),
+                       board={"C"})
+                + ride("c1", ("J", 10 * H + 30 * M, 10 * H + 30 * M), ("E", 11 * H, 11 * H))
+                + ride("c2", ("B", 9 * H + 10 * M, 9 * H + 10 * M), ("F", 9 * H + 10 * M, 9 * H + 10 * M),
+                       ("G", 9 * H + 10 * M, 9 * H + 10 * M), ("H", 9 * H + 40 * M, 9 * H + 40 * M))  # zero-minute hops
+                + ride("x", ("D", 9 * H + 30 * M, 9 * H + 30 * M), ("K", 10 * H, 10 * H))
+                + ride("back", ("N", 12 * H, 12 * H), ("A", 14 * H, 14 * H)))
+
+    def test_from_a_stop_equals_toward_each_stop(self):
+        conns = self.timetable()
+        stops = {s for c in conns for s in (c.frm, c.to)} | {"J"}
+        rev = profile(reversed_connections(conns), {"A"}, 10 * M, self.WALKS)
+        reached = 0
+        for s in sorted(stops - {"A"}):
+            fwd = profile(conns, {s}, 10 * M, self.WALKS).best("A")
+            back = rev.best(s)
+            with self.subTest(stop=s):
+                self.assertEqual(None if back is None else back.duration, None if fwd is None else fwd.duration)
+            reached += back is not None
+        self.assertEqual(reached, 10)  # every stop but A itself
+
+    def test_the_journey_runs_forward_again(self):
+        rev = profile(reversed_connections(self.timetable()), {"A"}, 10 * M, self.WALKS)
+        # the change time comes before the walk: read backwards, the walk follows the train it leads to
+        j = reversed_journey(rev.best("E"), "E")
+        self.assertEqual((j.dep, j.arr, j.to, j.changes), (8 * H, 11 * H, "E", 1))
+        self.assertEqual([(l.trip, l.frm, l.to, l.dep, l.arr) for l in j.legs],
+                         [("ave", "A", "N", 8 * H, 10 * H), (None, "N", "J", 10 * H + 17 * M, 10 * H + 30 * M),
+                          ("c1", "J", "E", 10 * H + 30 * M, 11 * H)])
+        # B: the AVE lets nobody off there, so the 07:00 regional is the only way
+        self.assertEqual(rev.best("B").duration, 90 * M)
+        # K: off the regional at C (no boarding there, but one may alight), a 4-minute walk to D and the 09:30
+        self.assertEqual(rev.best("K").duration, 3 * H)
 
 
 class FootpathTest(unittest.TestCase):

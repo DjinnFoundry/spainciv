@@ -435,6 +435,7 @@ SHORT = {
     "oapn_parques": tr("el OAPN", "the OAPN"), "wikidata_es": tr("Wikidata", "Wikidata"),
     "siu_clases_suelo": tr("el Sistema de Información Urbana", "the Sistema de Información Urbana"),
     "hora_oficial": tr("el huso horario legal (BOE)", "Spain's legal time zone (BOE)"),
+    "horarios_tren": tr("los horarios de Renfe, Ouigo e Iryo", "the timetables of Renfe, Ouigo and Iryo"),
 }
 
 # --- measures -------------------------------------------------------------------------------------------------------
@@ -646,6 +647,24 @@ def _pmp_caveat(I) -> Text:
               f"town halls taking more than {I.pmp['limit']} days to pay their suppliers, of those that reported payments")
 
 
+def _tren_coche(I, categories: set[int]) -> int | None:
+    """The urban areas with a station (Madrid apart) whose hex the lens «¿Tren o coche?» puts in `categories`; None
+    without tren_coche.json (an optional input: the line is skipped)."""
+    d = I.tren_coche
+    if d is None:
+        return None
+    return sum(1 for a in d["areas"] if a["cell"] != d["madrid"] and d["lens"]["values"][a["cell"]] in categories)
+
+
+def _tren_coche_caveat(I) -> Text:
+    d = I.tren_coche
+    n, tie = sum(1 for a in d["areas"] if a["cell"] != d["madrid"]), d["params"]["tie_min"]
+    return tr(f"de las {n} áreas urbanas con estación en su municipio, sin contar Madrid; el tren más rápido del día "
+              f"frente al coche sin tráfico, con {tie} minutos o más de diferencia",
+              f"of the {n} urban areas with a station in their municipality, Madrid apart; the fastest train of the day "
+              f"against the car without traffic, {tie} minutes or more apart")
+
+
 def _measures() -> dict[str, Measure]:
     nat = lambda f: (lambda I: f(I.nation["nation"]))  # noqa: E731
     jobs_spain = lambda s: nat(lambda n: _ratio(n["jobs"][s], n["employed"]))  # noqa: E731
@@ -755,6 +774,11 @@ def _measures() -> dict[str, Measure]:
                 caveat=tr("toneladas de mercancías de las 28 Autoridades Portuarias", "tonnes of goods of the 28 Port Authorities")),
         Measure("nat.airports", "spain", "aena_airports", "int",
                 _spain(lambda I: sum(a["enplanements"] for a in I.infra["airports"]))),
+        # «¿Tren o coche?» (E416): the train first by 15 minutes or more (categories 0-1), the car (3-4).
+        Measure("nat.tren_gana", "spain", "horarios_tren", "int", _spain(lambda I: _tren_coche(I, {0, 1})),
+                also=("osm_carreteras",), caveat=_tren_coche_caveat),
+        Measure("nat.coche_gana", "spain", "horarios_tren", "int", _spain(lambda I: _tren_coche(I, {3, 4})),
+                also=("osm_carreteras",), caveat=_tren_coche_caveat),
         Measure("route.trade", "route", "eptmc", "mtons", lambda I: I.routes(), gender="m",
                 caveat=tr("los dos sentidos, en camiones pesados matriculados en España",
                           "both directions, in heavy lorries registered in Spain")),

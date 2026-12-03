@@ -40,7 +40,7 @@ export function lensLayer(doc) {
 }
 
 /** The legs of a journey: [train label, from, to], a walk's label null ("a pie a València-Joaquín Sorolla"). */
-function legs(list) {
+export function legs(list) {
   const leg = ([label, from, to]) => (label == null ? t("transit.station.walk", { to: esc(to) }) : esc(`${label} ${from} → ${to}`));
   if (list.length === 1 && list[0][0] != null) return esc(list[0][0]);
   return list.map(leg).join("; ");

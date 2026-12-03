@@ -184,9 +184,27 @@ def connections(trips: list) -> list:
     return conns
 
 
+def stop_walks(stops: dict[str, list]) -> dict[str, list[tuple[str, int]]]:
+    """The walks between stops (WALK_KM at WALK_KMH) the router allows."""
+    return footpaths({s: (v[1], v[2]) for s, v in stops.items()}, WALK_KM, WALK_KMH)
+
+
 def route(trips: list, stops: dict[str, list], targets: set[str]):
-    walks = footpaths({s: (v[1], v[2]) for s, v in stops.items()}, WALK_KM, WALK_KMH)
-    return profile(connections(trips), targets, CHANGE_MIN * 60, walks)
+    return profile(connections(trips), targets, CHANGE_MIN * 60, stop_walks(stops))
+
+
+def municipal_stops(munis: list[dict], proj, xy: dict[str, tuple[float, float]], code: str) -> set[str]:
+    """The stops (xy: map km) inside the SIANE outline of municipality `code`: a journey's targets."""
+    m = next(m for m in munis if m["geoid"] == code)
+    shape = Shape([[proj(lon, lat) for lon, lat in r] for r in m["rings"]])
+    return {s for s, p in xy.items() if shape.contains(*p)}
+
+
+def station_points(xy: dict, station_of: dict[str, int], targets: set[str], best: dict) -> list[tuple]:
+    """The points hex_values reads: (x, y, journey seconds, station) for each stop of a shown station with a journey
+    (`best`: stop → Journey or None), a target at 0."""
+    return [(*xy[s], 0 if s in targets else best[s].duration, station_of[s]) for s in station_of
+            if s in targets or best.get(s)]
 
 
 def access_value(best_s: float, dist_km: float) -> float:
@@ -194,25 +212,37 @@ def access_value(best_s: float, dist_km: float) -> float:
     return best_s + dist_km / ACCESS_KMH * 3600
 
 
-def hex_values(grid: HexGrid, owner: list[int], points: list[tuple[float, float, float, int]]) -> tuple[list, list]:
-    """(minutes, station) per cell: the best of best_s + access over the points (x, y, best_s, station) within
-    ACCESS_KM of each land cell's centre; null elsewhere."""
+def access_buckets(points: list[tuple]) -> dict[tuple[int, int], list[tuple]]:
+    """Points (x, y, best_s, tag) in squares ACCESS_KM wide, for best_access."""
     buckets = defaultdict(list)
     for p in points:
         buckets[(math.floor(p[0] / ACCESS_KM), math.floor(p[1] / ACCESS_KM))].append(p)
+    return buckets
+
+
+def best_access(buckets: dict, cx: float, cy: float, keep=None) -> tuple[float, object] | None:
+    """(seconds, tag) of the best of best_s + access over the points within ACCESS_KM of (cx, cy) (and keep(x, y),
+    when given), or None."""
+    bx, by = math.floor(cx / ACCESS_KM), math.floor(cy / ACCESS_KM)
+    best = None
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            for x, y, t, tag in buckets.get((bx + dx, by + dy), ()):
+                d = math.hypot(x - cx, y - cy)
+                if d <= ACCESS_KM and (keep is None or keep(x, y)) and (best is None or access_value(t, d) < best[0]):
+                    best = (access_value(t, d), tag)
+    return best
+
+
+def hex_values(grid: HexGrid, owner: list[int], points: list[tuple[float, float, float, int]]) -> tuple[list, list]:
+    """(minutes, station) per cell: the best of best_s + access over the points (x, y, best_s, station) within
+    ACCESS_KM of each land cell's centre; null elsewhere."""
+    buckets = access_buckets(points)
     values, station = [None] * grid.size, [None] * grid.size
     for i in range(grid.size):
         if owner[i] < 0:
             continue
-        cx, cy = grid.center(*grid.col_row(i))
-        bx, by = math.floor(cx / ACCESS_KM), math.floor(cy / ACCESS_KM)
-        best = None
-        for dx in (-1, 0, 1):
-            for dy in (-1, 0, 1):
-                for x, y, t, st in buckets.get((bx + dx, by + dy), ()):
-                    d = math.hypot(x - cx, y - cy)
-                    if d <= ACCESS_KM and (best is None or access_value(t, d) < best[0]):
-                        best = (access_value(t, d), st)
+        best = best_access(buckets, *grid.center(*grid.col_row(i)))
         if best is not None:
             values[i], station[i] = round(best[0] / 60), best[1]
     return values, station
@@ -552,11 +582,12 @@ def texts(day: date, week: tuple[date, date], feeds: list[dict], window: tuple[d
 # ------------------------------------------------------------------ build
 
 
-def journey_record(j, trips: list, stops: dict) -> dict:
-    """A journey as transit.json writes it; legs are [train label, from, to], a walk's label null."""
-    legs = [[leg_label(trips[int(l.trip)]) if l.trip is not None else None, stops[l.frm][0], stops[l.to][0]]
-            for l in j.legs]
-    return {"min": round(j.duration / 60), "dep": clock(j.dep), "arr": clock(j.arr), "to": stops[j.to][0],
+def journey_record(j, trips: list, stops: dict, name=None) -> dict:
+    """A journey as transit.json writes it; legs are [train label, from, to], a walk's label null. `name(stop)` writes a
+    stop (its name by default)."""
+    name = name or (lambda s: stops[s][0])
+    legs = [[leg_label(trips[int(l.trip)]) if l.trip is not None else None, name(l.frm), name(l.to)] for l in j.legs]
+    return {"min": round(j.duration / 60), "dep": clock(j.dep), "arr": clock(j.arr), "to": name(j.to),
             "changes": j.changes, "legs": legs}
 
 
@@ -602,10 +633,9 @@ def build() -> None:
     osm = load_interim("osm_ferrocarril")
     munis = load_interim("siane")["municipalities"]
     spain = ShapeIndex([Shape([[proj(lon, lat) for lon, lat in r] for r in m["rings"]]) for m in munis])
-    madrid_shape = spain.shapes[next(k for k, m in enumerate(munis) if m["geoid"] == MADRID)]
     stops, trips = tt["stops"], tt["trips"]
     xy = {s: proj(v[1], v[2]) for s, v in stops.items()}
-    targets = {s for s in stops if madrid_shape.contains(*xy[s])}
+    targets = municipal_stops(munis, proj, xy, MADRID)
     prof = route(trips, stops, targets)
     best = {s: prof.best(s) for s in prof.stops()}
 
@@ -645,9 +675,7 @@ def build() -> None:
     n_stranded = sum(1 for s in stations if s["best"] is None and not s.get("madrid"))
 
     # hexes
-    points = [(*xy[s], 0 if s in targets else best[s].duration, station_of[s]) for s in station_of
-              if s in targets or best.get(s)]
-    values, station = hex_values(grid, owner, points)
+    values, station = hex_values(grid, owner, station_points(xy, station_of, targets, best))
 
     # track
     links = track_links(grid, proj, owner, osm["ways"])

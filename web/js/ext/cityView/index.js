@@ -394,11 +394,11 @@ export async function install(app) {
   });
 
   // Map clicks: a city opens (or switches) the City View; inside the metro clicks stay in it; a click outside
-  // closes it.
+  // closes it. A lens with `keeps_city_clicks` hands a click on a city to its own handler instead (no mode needed).
   app.on("mapclick", (e) => {
     if (app.mode && app.mode !== MODE) return false; // another extension's mode owns the clicks
     if (app.mode !== MODE) {
-      if (e.city) {
+      if (e.city && !app.state.lens?.keeps_city_clicks) {
         openCityView(e.city);
         return true;
       }
