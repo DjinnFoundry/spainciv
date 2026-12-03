@@ -383,7 +383,8 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
   Ecológica dan el escenario de escasez (normalidad, prealerta, alerta o emergencia) de cada unidad de escasez de las
   demarcaciones intercomunitarias. En los $drought_years años hidrológicos completos de la serie (de octubre a
   septiembre, desde $drought_from hasta $drought_to), cada unidad pasó por alerta o emergencia en una parte de sus
-  años; la media de España, por hexágono del mapa, es un $drought_spain, más o menos un año de cada $drought_one_in.</p>
+  años. De media sobre los hexágonos del mapa, una unidad pasa por alerta o emergencia un $drought_spain de sus años,
+  más o menos uno de cada $drought_one_in.</p>
   <div class="scroll"><table>
     <caption>Media de los años con alerta o emergencia de las casillas españolas de cada terreno.</caption>
     <tr><th>Terreno</th><th class=n>Casillas españolas</th><th class=n>Años con alerta (por mil)</th></tr>
@@ -391,8 +392,11 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
   </table></div>
   <p>Lo que es del juego:</p>
   <ul>
-    <li>Convención: un turno es un año hidrológico. Una casilla toma la unidad que tiene más hexágonos del mapa fino en
-      ella; las $drought_no_unit casillas españolas sin unidad estatal (cuencas internas, islas) y las de fuera de
+    <li>Convención: la probabilidad de aviso de cada turno es la proporción de años con alerta, pero un turno no es un
+      año. Con la espera y el castigo, una civilización en la media de España recibe una sequía cada $drought_every_lo
+      turnos si la tenía preparada y cada $drought_every_hi si no, menos a menudo que un año de cada $drought_one_in:
+      cuántas sequías hay en una partida es del juego, no del dato.</li>
+    <li>Convención: una casilla toma la unidad que tiene más hexágonos del mapa fino en ella; las $drought_no_unit casillas españolas sin unidad estatal (cuencas internas, islas) y las de fuera de
       España toman la media de España.</li>
     <li>Convención: Unciv cuenta las casillas por terreno, así que cada terreno lleva la media de las casillas
       españolas de ese terreno, y la probabilidad de aviso de cada turno es la media de tus casillas de tierra. Unciv

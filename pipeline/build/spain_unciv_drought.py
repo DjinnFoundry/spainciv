@@ -11,7 +11,10 @@ What is data and what is convention (E419):
   takes the mean rate of Spain's land tiles of that terrain (weights per mille; a terrain Spain lacks, Spain's mean), and a civilization's chance a
   turn is the mean over its land tiles: Σ weight × owned tiles of that terrain ÷ owned land tiles, in bands of whole
   percent (unciv_events.chance_bands).
-* Conventions: a turn is one hydrological year; the drought arrives COUNTDOWN turns after the warning; a drought
+* Conventions: the warning's chance each turn is the data's share of years, but a turn is not a year: with the
+  COUNTDOWN and the penalty's lock-out, a civilization at Spain's mean gets a drought about every `every_turns` turns
+  (1/rate + COUNTDOWN when prepared, + PENALTY_TURNS when not), fewer than the data's years in alert; how many droughts
+  a game has is the game's, and the page and the README say so. The drought arrives COUNTDOWN turns after the warning; a drought
   nobody prepared for costs PENALTY_PCT % food in all cities for PENALTY_TURNS turns; raising a dam costs the fire
   brigades' COSTS, a desalination plant twice the Industrial era's price, from that era and with a coastal city
   (Unciv's `[Coastal] Cities` countable), and it covers this drought and the next one; one drought at a time (no
@@ -104,11 +107,18 @@ def season(doc: dict, tiles: list[unciv.Tile]) -> dict:
     return {
         "first_year": doc["months"][years[0][0]], "last_year": doc["months"][years[-1][-1]], "years": len(years),
         "units": sum(r is not None for r in rates), "spain_rate": round(spain, 3), "one_in": every,
+        "every_turns": every_turns(spain),
         "no_unit_tiles": sum(1 for k in spanish if not any(unit_of[c] is not None for c in tiles[k].cells
                                                            if c < len(unit_of))),
         "classes": classes, "scale": SCALE,
         "texts": {key: text.format(**numbers) for key, text in TEXTS.items()} | gold_texts(),
     }
+
+
+def every_turns(rate: float) -> list[int]:
+    """Turns between two droughts for a civilization whose chance a turn is `rate`, in the long run: the mean wait for
+    the warning (1 / rate), the countdown, and the penalty's lock-out when nothing was prepared; [prepared, not]."""
+    return [round(1 / rate + COUNTDOWN), round(1 / rate + COUNTDOWN + PENALTY_TURNS)]
 
 
 def gold_texts() -> dict:
@@ -119,10 +129,10 @@ def gold_texts() -> dict:
 # figure a sentence; the exact figures go to the Civilopedia line, the page and the README.
 TEXTS = {
     "name": tr("Se acerca la sequía", WARNING),
-    "event": tr("Los embalses bajan y los regantes miran al cielo: se acerca una sequía. En España, una unidad de "
-                "escasez pasa por alerta o emergencia más o menos un año de cada {every}.",
-                "The reservoirs are falling and the farmers watch the sky: a drought is coming. In Spain, a scarcity "
-                "unit goes into alert or emergency roughly one year in {every}."),
+    "event": tr("Los embalses bajan y los regantes miran al cielo: se acerca una sequía. En España, de media, cada "
+                "unidad de escasez pasa por alerta o emergencia un año de cada {every}.",
+                "The reservoirs are falling and the farmers watch the sky: a drought is coming. In Spain, on average, "
+                "each scarcity unit goes into alert or emergency one year in {every}."),
     "dam": tr("Recrecer un embalse", "Raise a dam"),
     "dam_effect": tr("Cuando llegue la sequía, el agua guardada bastará.",
                      "When the drought comes, the stored water will be enough."),
@@ -131,8 +141,8 @@ TEXTS = {
                        "It covers this drought and the next one. Available from the Industrial era, with a city on "
                        "the coast."),
     "wait": tr("Esperar a que llueva", "Wait for rain"),
-    "wait_effect": tr("No pagas nada. Si no llueve, en {turns} turnos tus ciudades tendrán menos comida.",
-                      "It costs nothing. If no rain comes, in {turns} turns your cities will have less food."),
+    "wait_effect": tr("No pagas nada. En {turns} turnos llega la sequía y tus ciudades tendrán menos comida.",
+                      "It costs nothing. In {turns} turns the drought comes and your cities will have less food."),
     "trust": tr("Confiar en la desaladora", "Rely on the desalination plant"),
     "trust_effect": tr("La desaladora que encargaste cubre esta sequía.",
                        "The desalination plant you commissioned covers this drought."),
@@ -141,6 +151,9 @@ TEXTS = {
                         "Another winter has gone by with hardly any rain, and the drought is here."),
     "held": tr("El agua guardada aguanta", "The stored water holds"),
     "held_effect": tr("Tus ciudades comen como siempre.", "Your cities eat as usual."),
+    "plant_first": tr("La desaladora aguanta", "The desalination plant holds"),
+    "plant_first_effect": tr("Tus ciudades comen como siempre. La desaladora cubre también la próxima sequía.",
+                             "Your cities eat as usual. The plant also covers the next drought."),
     "plant_held": tr("La desaladora aguanta", "The desalination plant holds"),
     "plant_held_effect": tr("Tus ciudades comen como siempre. Era la última sequía que cubría la desaladora.",
                             "Your cities eat as usual. It was the last drought the plant covered."),
@@ -151,13 +164,16 @@ TEXTS = {
                 "la proporción media de años en alerta o emergencia de las unidades de escasez de tu territorio, según "
                 "los informes de sequía y escasez del Ministerio para la Transición Ecológica. Unciv cuenta las "
                 "casillas por terreno, así que cada terreno lleva la media de las casillas de España de ese terreno, y "
-                "las casillas sin unidad estatal llevan la media de España. Mientras una sequía está anunciada o en "
-                "curso no se anuncia otra.",
+                "las casillas sin unidad estatal llevan la media de España. Un turno no es un año: con la espera y el "
+                "castigo, las sequías llegan menos a menudo que los años de alerta de los datos, y cuántas hay en una "
+                "partida es una convención del juego. Mientras una sequía está anunciada o en curso no se anuncia otra.",
                 "Drought: any turn a drought can be announced, and it arrives {turns} turns later. The chance is the "
                 "mean share of years in alert or emergency of the scarcity units on your land, from the Ministry for "
                 "the Ecological Transition's drought and scarcity reports. Unciv counts tiles by terrain, so each "
                 "terrain takes the mean of Spain's tiles of that terrain, and tiles with no national unit take Spain's "
-                "mean. While a drought is announced or under way, no other one is announced."),
+                "mean. A turn is not a year: with the wait and the penalty, droughts come less often than the data's "
+                "years in alert, and how many a game has is a convention of the game. While a drought is announced or "
+                "under way, no other one is announced."),
 }
 
 
@@ -194,7 +210,8 @@ def global_uniques(summary: dict) -> list[str]:
 
 def events(summary: dict) -> list[dict]:
     """The warning (raise a dam, commission a plant, wait; or rely on a plant already paid for) and the drought (the
-    first available of: the stored water holds, the plant holds, ration the water)."""
+    first available of: the plant holds and still covers the next one, the stored water holds, the plant holds for
+    the last time, ration the water)."""
     t = {k: v["en"] for k, v in summary["drought"]["texts"].items()}
     due = ev.due_in(DUE, COUNTDOWN)
     no_reserve, reserve = ev.equal(RESERVE, 0), ev.equal(RESERVE, 1)
@@ -207,6 +224,8 @@ def events(summary: dict) -> list[dict]:
     wait = ev.free_choice(t["wait"], (ev.only_available(no_reserve), due), effects=(t["wait_effect"],))
     trust = ev.free_choice(t["trust"], (ev.only_available(reserve), due), effects=(t["trust_effect"],))
     clear = ev.set_line(DUE, 0)
+    plant_first = ev.free_choice(t["plant_first"], (ev.only_available(ev.equal(PROTECTED, 1), reserve),
+                                                    ev.set_line(PROTECTED, 0), clear), effects=(t["plant_first_effect"],))
     held = ev.free_choice(t["held"], (ev.only_available(ev.equal(PROTECTED, 1)), ev.set_line(PROTECTED, 0), clear),
                           effects=(t["held_effect"],))
     plant_held = ev.free_choice(t["plant_held"], (ev.only_available(reserve), ev.set_line(RESERVE, 0), clear),
@@ -215,7 +234,7 @@ def events(summary: dict) -> list[dict]:
                                     ev.set_line(OVER, f"[turns] + {PENALTY_TURNS}"), clear), effects=(t["hit_effect"],))
     return [{"name": WARNING, "presentation": "Alert", "text": t["event"], "choices": [*dam, *plant, wait, trust]},
             {"name": DROUGHT, "presentation": "Alert", "text": t["drought_event"], "uniques": [ev.FIRST_CHOICE],
-             "choices": [held, plant_held, hit]}]
+             "choices": [plant_first, held, plant_held, hit]}]
 
 
 # --- the feature, as pipeline/play.py's EVENT_FEATURES reads it (unciv_events) ------------------------------------------

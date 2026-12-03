@@ -374,8 +374,8 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
   <p>What is data: the monthly drought and scarcity reports of the Ministry for the Ecological Transition give the
   scarcity scenario (normal, pre-alert, alert or emergency) of each scarcity unit of the intercommunity river basin
   districts. In the $drought_years complete hydrological years of the series (October to September, from
-  $drought_from to $drought_to), each unit was in alert or emergency in part of its years; Spain's mean, per hex of the
-  map, is $drought_spain, roughly one year in $drought_one_in.</p>
+  $drought_from to $drought_to), each unit was in alert or emergency in part of its years. Averaged over the map's
+  hexes, a unit is in alert or emergency in $drought_spain of its years, roughly one in $drought_one_in.</p>
   <div class="scroll"><table>
     <caption>Mean of the years in alert or emergency of the Spanish tiles of each terrain.</caption>
     <tr><th>Terrain</th><th class=n>Spanish tiles</th><th class=n>Years in alert (per mille)</th></tr>
@@ -383,7 +383,11 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
   </table></div>
   <p>What is the game's:</p>
   <ul>
-    <li>Convention: a turn is a hydrological year. A tile takes the unit with most hexes of the fine map in it; the
+    <li>Convention: the chance of a warning each turn is the share of years in alert, but a turn is not a year. With
+      the wait and the penalty, a civilization at Spain's mean gets a drought every $drought_every_lo turns if it was
+      prepared and every $drought_every_hi if not, less often than one year in $drought_one_in: how many droughts a game
+      has is the game's, not the data's.</li>
+    <li>Convention: a tile takes the unit with most hexes of the fine map in it; the
       $drought_no_unit Spanish tiles with no national unit (internal basins, islands) and the tiles outside Spain take
       Spain's mean.</li>
     <li>Convention: Unciv counts tiles by terrain, so each terrain takes the mean of Spain's tiles of that terrain,

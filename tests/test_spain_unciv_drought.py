@@ -58,6 +58,9 @@ class RatesTest(unittest.TestCase):
         self.assertEqual((d["years"], d["first_year"], d["last_year"], d["units"]), (2, "2019-10", "2021-09", 3))
         self.assertEqual({c["terrain"] for c in d["classes"]}, {"Plains", "Grassland", "Mountain"})
         self.assertEqual(d["one_in"], copy.one_in_count(d["spain_rate"]))
+        # a third of the years: a warning every 3 turns, the drought 5 turns later, 5 more of penalty when unprepared
+        self.assertEqual(d["every_turns"], [8, 13])
+        self.assertEqual(D.every_turns(0.359), [8, 13])
 
 
 class EventsTest(unittest.TestCase):
@@ -118,7 +121,13 @@ class EventsTest(unittest.TestCase):
         (plant,) = [c for c in self.warning["choices"] if c["text"] == D.TEXTS["plant"]["en"]]
         self.assertIn(ev.set_line(D.PROTECTED, 1), plant["uniques"])
         self.assertIn(ev.set_line(D.RESERVE, 1), plant["uniques"])
-        held, plant_held, _ = self.drought["choices"]
+        plant_first, held, plant_held, _ = self.drought["choices"]
+        # the first drought after the plant: the plant's own text, and the reserve stays for the next one
+        self.assertEqual(plant_first["text"], D.TEXTS["plant_first"]["en"])
+        self.assertIn(ev.only_available(ev.equal(D.PROTECTED, 1), ev.equal(D.RESERVE, 1)), plant_first["uniques"])
+        self.assertIn(ev.set_line(D.PROTECTED, 0), plant_first["uniques"])
+        self.assertFalse(any(u.startswith(f"Set [{D.RESERVE}]") for u in plant_first["uniques"]))
+        self.assertIn(ev.only_available(ev.equal(D.PROTECTED, 1)), held["uniques"])  # a dam: no reserve to spend
         self.assertIn(ev.set_line(D.PROTECTED, 0), held["uniques"])
         self.assertIn(ev.set_line(D.RESERVE, 0), plant_held["uniques"])
 

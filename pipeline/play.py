@@ -562,6 +562,7 @@ def drought_fields(summary: dict, lang: str) -> dict:
         "drought_years": d["years"], "drought_from": pick(month_year(*map(int, d["first_year"].split("-"))), lang),
         "drought_to": pick(month_year(*map(int, d["last_year"].split("-"))), lang),
         "drought_spain": pct(d["spain_rate"], 1, lang), "drought_one_in": d["one_in"],
+        "drought_every_lo": d["every_turns"][0], "drought_every_hi": d["every_turns"][1],
         "drought_no_unit": d["no_unit_tiles"], "drought_bands": len(drought.bands()),
         "drought_rows": [[DROUGHT_TERRAINS[lang].get(c["terrain"], c["terrain"]), str(c["tiles"]), str(c["weight"])]
                          for c in d["classes"]],
