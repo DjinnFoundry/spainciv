@@ -26,6 +26,7 @@
 // migration/: the migration lenses (within Spain, from abroad, between provinces), for a country whose data has migration.json.
 // trabajo/: registered unemployment and affiliations month by month, for a country whose data has trabajo.json.
 // elecciones/: the general elections one at a time, for a country whose data has elecciones.json.
+// despensa/: the pantry lens's food picker, tooltip and ranking, for a country whose data has despensa.json.
 // avisos/: AEMET's orange and red warnings by zone and year, for a country whose data has avisos.json.
 // mudarte/: «¿Dónde te mudarías?», the urban areas ordered by the visitor's criteria, for a country whose data has mudarte.json.
 // apellidos/: the surnames by province and the search for yours, for a country whose data has apellidos.json.
@@ -42,7 +43,7 @@
 const MODULES = ["./cityView/index.js", "./advisors/index.js", "./layers/index.js", "./lang/index.js", "./game/index.js", "./fiestas/index.js",
   "./sun/index.js", "./clima/index.js", "./paraguas/index.js", "./explore/index.js", "./embalses/index.js", "./covid/index.js", "./aire/index.js", "./chimeneas/index.js", "./transit/index.js", "./traffic/index.js",
   "./timeline/index.js", "./batallas/index.js",
-  "./migration/index.js", "./proyecciones/index.js", "./novedades/index.js", "./expedicion/index.js", "./compare/index.js", "./trabajo/index.js", "./elecciones/index.js",
+  "./migration/index.js", "./proyecciones/index.js", "./novedades/index.js", "./expedicion/index.js", "./compare/index.js", "./trabajo/index.js", "./elecciones/index.js", "./despensa/index.js",
   "./avisos/index.js", "./mudarte/index.js", "./apellidos/index.js", "./tuberias/index.js", "./railHistory/index.js", "./incendios/index.js", "./rutas/index.js", "./playa/index.js", "./credits/index.js", "./welcome/index.js"];
 
 export async function installExtensions(app, list = MODULES) {
