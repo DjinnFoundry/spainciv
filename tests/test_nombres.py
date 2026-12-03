@@ -4,12 +4,14 @@ views per province from the community, the palette's limit, the game's candidate
 spies, the Novedades item, check() on what it passes and fails, and the United States left as it was."""
 
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
 
 from pipeline import countries
 from pipeline.build import spain_nombres as N
+from pipeline.build import unciv
 from pipeline.build.lenses import compact_by_state
 from pipeline.core.lang import pick
 from pipeline.core.paths import ROOT
@@ -167,6 +169,33 @@ class LensesTest(unittest.TestCase):
 
     def test_the_provisional_years_are_named(self):
         self.assertIn("2024 son datos provisionales", pick(self.lenses[N.BABY_LENS]["description"], "es"))
+
+
+class SpiesTest(unittest.TestCase):
+    def test_five_names_of_each_sex_in_ines_capitals(self):
+        names = N.spy_names(babies(), "01")
+        self.assertEqual(names[:2], ["MATEO", "HUGO"])
+        self.assertEqual(len(names), 10)
+        self.assertEqual(names[5], "SOFIA")
+        self.assertEqual(N.spy_names(babies(), "18"), ["SOFIA", "LUCIA", "G0", "G1", "G2"])  # Ceuta's boys: no list
+
+    def test_nation_json_writes_spy_names_only_when_given(self):
+        args = ("Andalucía", (1, 2, 3), (4, 5, 6), ["Sevilla"])
+        self.assertNotIn("spyNames", unciv.nation_json(*args))
+        self.assertEqual(unciv.nation_json(*args, spy_names=("MATEO",))["spyNames"], ["MATEO"])
+        self.assertNotIn("spyNames", unciv.nation_json("Ceuta", (1, 2, 3), (4, 5, 6), ["Ceuta"], city_state_type="Maritime"))
+
+    UNCIV = ROOT / "sites" / "es" / "data" / "unciv.json"
+
+    @unittest.skipUnless(UNCIV.exists(), "unciv.json is not built")
+    def test_the_built_nations(self):
+        nations = json.loads(self.UNCIV.read_text())["summary"]["nations"]
+        majors = [n for n in nations if not n["city_state"]]
+        self.assertEqual(len(majors), 17)
+        for n in majors:
+            self.assertEqual(len(n["spy_names"]), 10, n["name"])
+            self.assertFalse(any(re.search(r"\d", s) for s in n["spy_names"]), n["name"])
+        self.assertTrue(all("spy_names" not in n for n in nations if n["city_state"]))
 
 
 class CheckTest(unittest.TestCase):

@@ -64,6 +64,7 @@ from .spain_cazador import province_km2
 from . import spain_unciv_almazara as almazara
 from .spain_livestock import comarca_cells, comarca_km2
 from .spain_longevity import OLD_FROM, OLDEST_FROM, census_is_provisional, oldest_old_index
+from . import spain_nombres
 from . import spain_wellbeing
 from .world import LAND
 from .spain_wonders import municipality_finder
@@ -73,7 +74,7 @@ REQUIRES = ["world.json", "cities.json", "resources.json", "lenses.json", "_worl
             "ine_censo_edad", "ine_esperanza_vida", "ine_censo_cultivos",
             *spain_wellbeing.SOURCES, "miteco_repoblaciones", "fiestas_interes_turistico", "fiestas_autonomicas",
             "wikidata_maravillas", "fega_silos", "miteco_vias_pecuarias", "simo_aceite", *caza.SOURCES,
-            "escasez.json"]
+            "escasez.json", spain_nombres.BABIES]
 PRODUCES = ["unciv.json"]
 COUNTRIES = ("es",)
 
@@ -625,6 +626,10 @@ def build() -> None:
     for n in nation_list:
         if n["code"] == longest["code"]:
             n["longevity"] = {k: longest[k] for k in ("index", "spain", "year", "provisional")}
+    babies = load_interim(spain_nombres.BABIES)
+    for n in nation_list:
+        if not n["city_state"]:  # city-states have no spies
+            n["spy_names"] = spain_nombres.spy_names(babies, n["code"])
     happiest = wellbeing(load_interim(spain_wellbeing.SOURCE))
     for n in nation_list:
         if n["code"] in happiest["above"]:
@@ -657,6 +662,7 @@ def build() -> None:
         "start_gap_tiles": START_GAP,
         "starts": [{"nation": nation, "usage": usage, "city": city} for _, nation, usage, city in start_list],
         "nations": nation_list, "padron_year": padron_year(padron), "longevity": longest,
+        "spy_names_year": babies["years"][-1],
         "wellbeing": happiest,
         "fire_season": fire.season(load_interim("effis_incendios"), tiles, fine, proj),
         "fire_aftermath": fire.aftermath(load_interim("effis_incendios"), load_interim("miteco_repoblaciones")),

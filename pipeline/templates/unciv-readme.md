@@ -17,6 +17,8 @@ de [$product]($url): costa, relieve, ríos, cubierta del suelo y recursos de dat
   Probado en Unciv $release.
 - Cada comunidad empieza en su capital, con su bandera, sus municipios más poblados (Padrón $padron_year) como
   nombres de ciudad y una ventaja sobre el recurso que más tiene. Elige la tuya en la bandera de tu jugador.
+- Espías: los cinco nombres más puestos a los niños y a las niñas nacidos en la comunidad en $spy_year (Estadística de
+  nacimientos del INE), si activas el espionaje.
 - $longevity_name, la comunidad con mayor proporción de vecinos de 85 años o más entre los de 65 o más (Censo anual
   de población del INE), crece además un $growth % más rápido: es una convención del juego.
 - Las comunidades cuyos residentes de 16 años o más puntúan su vida de 7 a 10 más a menudo que los del resto de
@@ -157,6 +159,8 @@ Spain as a map for [Unciv](https://github.com/yairm210/Unciv), the open-source C
   (after the fire, and the fiestas ladder) and roads on the royal drove roads. Tested in Unciv $release.
 - Each community starts in its capital, with its flag, its most populous municipalities ($padron_year Padrón) as city
   names and an advantage on the resource it holds most of. Pick yours on your player's flag.
+- Spies: the five names most given to the boys and to the girls born in the community in $spy_year (INE Vital
+  Statistics of births), if you turn espionage on.
 - $longevity_name, the community with the largest share of residents aged 85 and over among those 65 and over (INE
   Annual Population Census), also grows $growth% faster: a game convention.
 - The communities whose residents aged 16 and over rate their life 7 to 10 more often than those of the rest of

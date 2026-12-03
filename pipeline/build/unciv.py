@@ -565,9 +565,11 @@ WELLBEING_UNIQUE = "[+{n} Happiness] [in all cities]"
 
 def nation_json(name: str, outer, inner, cities: list[str], leader: str = "", start_bias: str | None = None,
                 unique_name: str = "", resource: str | None = None, intro: str = "",
-                city_state_type: str | None = None, extra_uniques: tuple[str, ...] = ()) -> dict:
+                city_state_type: str | None = None, extra_uniques: tuple[str, ...] = (),
+                spy_names: tuple[str, ...] = ()) -> dict:
     """A Nations.json entry (Nation.kt fields): a major civilization, or a city-state of `city_state_type`. A major
-    civilization's uniques are its resource's (NATION_UNIQUE) and then `extra_uniques`."""
+    civilization's uniques are its resource's (NATION_UNIQUE) and then `extra_uniques`. `spy_names` (Nation.kt
+    spyNames) is written only when given: without it, EspionageManager.getSpyName falls back to "Spy N"."""
     out = {"name": name}
     if city_state_type:
         out["cityStateType"] = city_state_type
@@ -575,7 +577,8 @@ def nation_json(name: str, outer, inner, cities: list[str], leader: str = "", st
         out |= {"leaderName": leader, "startBias": [start_bias] if start_bias else [], "uniqueName": unique_name,
                 "uniques": ([NATION_UNIQUE.format(resource=resource)] if resource else []) + list(extra_uniques),
                 "startIntroPart1": intro}
-    return out | {"outerColor": list(outer), "innerColor": list(inner), "cities": list(cities)}
+    return out | {"outerColor": list(outer), "innerColor": list(inner), "cities": list(cities)} | (
+        {"spyNames": list(spy_names)} if spy_names else {})
 
 
 def tile_resources_json() -> list[dict]:

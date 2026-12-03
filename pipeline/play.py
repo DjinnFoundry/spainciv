@@ -431,7 +431,7 @@ def nation_json(summary: dict, nation: dict) -> dict:
              + wonders.home_uniques(summary["buildable_wonders"], nation["name"]))
     return unciv.nation_json(nation["name"], nation["outer"], nation["inner"], nation["cities"], leader=t["leader"],
                              start_bias=nation["start_bias"], unique_name=t["unique_name"], resource=nation["resource"],
-                             intro=t["intro"], extra_uniques=extra)
+                             intro=t["intro"], extra_uniques=extra, spy_names=tuple(nation.get("spy_names", ())))
 
 
 def translations(summary: dict, lang: str) -> dict[str, str]:
@@ -532,6 +532,7 @@ def common_fields(country: Country, summary: dict, lang: str | None = None) -> d
             "national_land_tiles": s["national_land_tiles"], "release": s["unciv_release"],
             "n_starts": len(s["starts"]) - 1, "map_name": s["map_name"], "padron_year": s["padron_year"],
             "n_nations": n_nations(s), "moved": moved_starts(s), "longevity_name": s["longevity"]["name"],
+            "spy_year": s["spy_names_year"],
             "growth": unciv.LONGEVITY_GROWTH, "happiness": unciv.WELLBEING_HAPPINESS,
             "wellbeing_year": s["wellbeing"]["year"], "wellbeing_table": s["wellbeing"]["table"],
             "olive_comarcas": s["crop_resources"][almazara.OLIVES]["comarcas"],
