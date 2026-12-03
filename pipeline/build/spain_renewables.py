@@ -79,15 +79,16 @@ LENSES = {
 
 # --- rasters -----------------------------------------------------------------------------------------------------
 
-def sampler(windows: list[dict]):
-    """lon, lat → the value of the first window's pixel that holds the point and has one, else None."""
+def sampler(windows: list[dict], missing=None):
+    """lon, lat → the value of the first window's pixel that holds the point and has one, else None. A window's values
+    may be a string, one character per pixel, with `missing` for no value (miteco_zonificacion_renovables)."""
     def at(lon: float, lat: float):
         for w in windows:
             col = math.floor((lon - w["lon0"]) / w["dlon"])
             row = math.floor((w["lat0"] - lat) / w["dlat"])
             if 0 <= col < w["width"] and 0 <= row < w["height"]:
                 v = w["values"][row * w["width"] + col]
-                if v is not None:
+                if v is not None and v != missing:
                     return v
         return None
     return at
