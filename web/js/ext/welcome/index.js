@@ -11,17 +11,11 @@
 // when that place is now hidden (the help dialog's own button). A door closes the card, then opens its target and
 // moves focus to the panel it opened.
 import { country } from "../../app/country.js";
+import { safeStorage } from "../../app/storage.js";
 import { t } from "../../i18n.js";
 import { glyph, icon } from "../../ui/icon.js";
 import * as M from "./model.js";
 
-const storage = () => {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
-};
 
 const el = (tag, className, text) => {
   const e = document.createElement(tag);
@@ -73,7 +67,7 @@ export function install(app) {
     if (!modal || modal.hidden) return;
     modal.hidden = true;
     document.removeEventListener("keydown", onKey, true);
-    M.remember(storage(), product);
+    M.remember(safeStorage(), product);
     if (!restore || restore === document.body) document.activeElement?.blur?.();
     else (visible(restore) ? restore : document.getElementById("btn-help"))?.focus?.();
     restore = null;
@@ -142,7 +136,7 @@ export function install(app) {
   // Always, so a visitor who arrived through a link can still open it.
   app.help?.addAction?.({ label: t("welcome.again"), onClick: open });
   app.on("extensions", () => {
-    if (M.shouldShow({ flag: true, hash: startHash, storage: storage(), product, doors: M.doors(app) })) open();
+    if (M.shouldShow({ flag: true, hash: startHash, storage: safeStorage(), product, doors: M.doors(app) })) open();
   });
   return { open, close, get isOpen() { return !!modal && !modal.hidden; } };
 }
