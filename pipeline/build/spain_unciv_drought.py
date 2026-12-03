@@ -18,7 +18,8 @@ What is data and what is convention (E419):
   nobody prepared for costs PENALTY_PCT % food in all cities for PENALTY_TURNS turns; raising a dam costs the fire
   brigades' COSTS, a desalination plant twice the Industrial era's price, from that era and with a coastal city
   (Unciv's `[Coastal] Cities` countable), and it covers this drought and the next one; one drought at a time (no
-  warning while one is due or its penalty runs); the AI pays when it can (AI_PAY_WEIGHT_PCT).
+  warning while one is due or its penalty runs); the AI picks at random among what it can pay, paying gold weighing
+  AI_PAY_WEIGHT_PCT % more (AI_WEIGHTS, ai_odds).
 
 The rogation (DECISIONS A228, A229, E528, E529): one more way out of the warning, offered without a desalination plant
 in reserve. It costs culture (ROGATION_COSTS, on the fire brigades' era spans) and the drought, when it comes, finds rain
@@ -35,6 +36,7 @@ coastal when its centre is next to the coast (City.isCoastal).
 from __future__ import annotations
 
 import json
+from fractions import Fraction
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -67,7 +69,7 @@ NONE = "-"
 # small next to a policy: Unciv prices the n-th policy at 25 + (3n)^2.01 culture before the city and difficulty
 # modifiers (PolicyManager.getPolicyCultureCost), about 25 to 110 for the first ones, 170 to 760 mid game and 950 to
 # 3,700 late, so a rogation costs from a third of an early policy down to a fifth or less of a late one.
-RAIN = 1 / 3
+RAIN = Fraction(1, 3)
 RAIN_PCT = round(100 * RAIN)
 ROGATION_COSTS = ((None, "Medieval era", 10), ("Medieval era", "Industrial era", 60), ("Industrial era", None, 200))
 # INPRO rows left out though their point falls in Spain: {INPRO's place name: why}. check() warns when one no longer does.
@@ -76,6 +78,21 @@ EXCLUDE = {"Carcassonne": "INPRO gives 43.21, -2.35: the longitude's sign is fli
 TOP = 10  # the places with most records on the page and in the README
 # INPRO's names that are not the place's own: {INPRO's spelling: the municipality's name, SIANE's}.
 NAMES = {"Seville": "Sevilla"}
+# The AI's extra weight per warning choice (E419, A228; Unciv weighs a choice 1 + pct / 100,
+# IHasUniques.getWeightForAiDecision): the gold choices AI_PAY_WEIGHT_PCT, the rogation as much as waiting.
+AI_WEIGHTS = {"dam": AI_PAY_WEIGHT_PCT, "plant": AI_PAY_WEIGHT_PCT, "rogation": 0, "wait": 0}
+# What a warning can offer the AI with no plant in reserve: waiting always; the rogation with the culture; the dam with
+# the gold; the plant also from the Industrial era with a coastal city (it costs more than the dam).
+AI_OFFERS = (("rogation", "wait"), ("dam", "wait"), ("dam", "rogation", "wait"), ("dam", "plant", "wait"),
+             ("dam", "plant", "rogation", "wait"))
+
+
+def ai_odds(offered) -> dict[str, Fraction]:
+    """How often the AI takes each of the `offered` warning choices (AI_WEIGHTS), and, as "prepared", how often the
+    drought then finds it prepared: a dam or a plant always, a rogation when it rains (RAIN)."""
+    w = {k: Fraction(100 + AI_WEIGHTS[k], 100) for k in offered}
+    odds = {k: v / sum(w.values()) for k, v in w.items()}
+    return odds | {"prepared": sum(odds.get(k, 0) for k in ("dam", "plant")) + odds.get("rogation", 0) * RAIN}
 
 
 def hydro_years(months: list[str]) -> list[list[int]]:
@@ -330,13 +347,14 @@ def events(summary: dict) -> list[dict]:
     t = {k: v["en"] for k, v in summary["drought"]["texts"].items()}
     due = ev.due_in(DUE, COUNTDOWN)
     no_reserve, reserve = ev.equal(RESERVE, 0), ev.equal(RESERVE, 1)
-    dam = ev.pay_choices(t["dam"], COSTS, conditions=(no_reserve,), ai_weight=AI_PAY_WEIGHT_PCT,
+    dam = ev.pay_choices(t["dam"], COSTS, conditions=(no_reserve,), ai_weight=AI_WEIGHTS["dam"],
                          extra_uniques=(due, ev.set_line(PROTECTED, 1)), effects=(t["dam_effect"],))
-    plant = ev.pay_choices(t["plant"], PLANT_COSTS, first_era=PLANT_ERA, ai_weight=AI_PAY_WEIGHT_PCT,
+    plant = ev.pay_choices(t["plant"], PLANT_COSTS, first_era=PLANT_ERA, ai_weight=AI_WEIGHTS["plant"],
                            conditions=(no_reserve, ev.more_than("[Coastal] Cities", 0)),
                            extra_uniques=(due, ev.set_line(PROTECTED, 1), ev.set_line(RESERVE, 1)),
                            effects=(t["plant_effect"],))
     rogation = ev.pay_choices(t["rogation"], ROGATION_COSTS, stat="Culture", conditions=(no_reserve,),
+                              ai_weight=AI_WEIGHTS["rogation"],
                               extra_uniques=(due, ev.set_line(ROGATION, 1)),
                               effects=(t["rogation_spend"], t["rogation_rain"]))
     wait = ev.free_choice(t["wait"], (ev.only_available(no_reserve), due), effects=(t["wait_effect"],))

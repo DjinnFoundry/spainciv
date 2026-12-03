@@ -444,13 +444,22 @@ summary { cursor: pointer; color: var(--gold); }
       and the chance of a warning each turn is the mean of your land tiles. Unciv only takes whole percentages: it
       comes in $drought_bands bands of 1%.</li>
     <li>Convention: the drought arrives $drought_turns turns after the warning, the penalty and the prices. While a
-      drought is announced or under way no other warning comes. When it can pay, the AI pays $fire_ai times in
-      $fire_ai_of.</li>
+      drought is announced or under way no other warning comes.</li>
     <li>Convention: the rogation's culture price and its chance of rain, $drought_rain%, are the game's. INPRO records
       when the rogations were held, not whether it rained after them. The rogation does not change how often droughts
-      come: with rain it counts as a prepared drought, without it as an unprepared one. The AI picks it as often as
-      waiting.</li>
+      come: with rain it counts as a prepared drought, without it as an unprepared one.</li>
+    <li>Convention: the AI picks at random among what it can pay for, and the dam and the desalination plant weigh
+      $drought_ai_extra% more than the rogation or waiting. With the rogation within reach it pays for the dam less
+      often, and the drought finds it prepared $drought_ai_prepared_rogation of the time instead of
+      $drought_ai_prepared.</li>
   </ul>
+  <div class="scroll"><table>
+    <caption>How often the AI takes each choice of the warning by what it can pay for, with no desalination plant in
+      reserve, and how many droughts find it prepared.</caption>
+    <tr><th>Can pay for</th><th class=n>Dam</th><th class=n>Desalination plant</th><th class=n>Rogation</th>
+      <th class=n>Wait</th><th class=n>Drought prepared</th></tr>
+    $drought_ai_rows
+  </table></div>
 
   <h2>Credits</h2>
   <p>Map: <a href="$url/">$product</a>, with data from IGN, Copernicus (CORINE Land Cover 2018), NOAA (ETOPO1),

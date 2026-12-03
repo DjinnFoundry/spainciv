@@ -4,6 +4,7 @@ the rogation (A228, A229, E528): INPRO's records in Spain, its culture price, an
 
 import json
 import re
+from fractions import Fraction
 import unittest
 from pathlib import Path
 
@@ -226,6 +227,27 @@ class RogationEventsTest(unittest.TestCase):
         names = [c["text"] for c in self.warning["choices"]]
         self.assertLess(names.index(D.TEXTS["plant"]["en"]), names.index(D.TEXTS["rogation"]["en"]))
         self.assertLess(names.index(D.TEXTS["rogation"]["en"]), names.index(D.TEXTS["wait"]["en"]))
+
+    def test_the_ai_weights_are_the_choices_weights(self):
+        weight = lambda c: next((int(re.search(r"\[\+(\d+)\]%", u)[1]) for u in c["uniques"] if "weight" in u), 0)
+        names = {D.TEXTS[k]["en"]: k for k in ("dam", "plant", "rogation", "wait")}
+        for c in self.warning["choices"]:
+            if c["text"] in names:
+                self.assertEqual(weight(c), D.AI_WEIGHTS[names[c["text"]]], c["text"])
+
+    def test_the_ai_odds(self):
+        """Unciv weighs a choice 1 + pct / 100: with the rogation on offer the dam drops from 2 in 3 to 1 in 2, and the
+        drought finds the AI prepared 7 times in 12 instead of 2 in 3 (two rogations in three bring no rain)."""
+        F = Fraction
+        self.assertEqual(D.ai_odds(("dam", "wait")), {"dam": F(2, 3), "wait": F(1, 3), "prepared": F(2, 3)})
+        self.assertEqual(D.ai_odds(("dam", "rogation", "wait")),
+                         {"dam": F(1, 2), "rogation": F(1, 4), "wait": F(1, 4), "prepared": F(7, 12)})
+        self.assertEqual(D.ai_odds(("dam", "plant", "wait"))["prepared"], F(4, 5))
+        self.assertEqual(D.ai_odds(("dam", "plant", "rogation", "wait"))["rogation"], F(1, 6))
+        for offered in D.AI_OFFERS:
+            odds = D.ai_odds(offered)
+            self.assertEqual(sum(odds[k] for k in offered), 1)
+            self.assertIn("wait", offered)
 
     def test_the_drought_after_a_rogation(self):
         order = [c["text"] for c in self.drought["choices"]]

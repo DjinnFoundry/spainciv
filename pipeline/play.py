@@ -628,10 +628,27 @@ DROUGHT_TERRAINS = {  # Unciv's base terrains as each language names them (Unciv
 }
 
 
+DROUGHT_CHOICES = {  # the warning's choices as the AI table names them in its first column (drought.AI_WEIGHTS)
+    "dam": tr("embalse", "dam"), "plant": tr("desaladora", "desalination plant"), "rogation": tr("rogativa", "rogation"),
+    "wait": tr("esperar", "wait"),
+}
+
+
+def drought_ai_rows(lang: str) -> list[list[str]]:
+    """The AI's odds at a warning, one row per drought.AI_OFFERS: what it can pay for (waiting is always offered), how
+    often it takes each choice ("—" when not offered) and how often the drought finds it prepared."""
+    def row(offered):
+        odds = drought.ai_odds(offered)
+        paid = capitalised(and_list([DROUGHT_CHOICES[k] for k in offered if k != "wait"])[lang])
+        return [paid, *(pct(float(odds[k]), 0, lang) if k in odds else "—" for k in (*DROUGHT_CHOICES, "prepared"))]
+    return [row(o) for o in drought.AI_OFFERS]
+
+
 def drought_fields(summary: dict, lang: str) -> dict:
     """The drought's numbers for the page and the README as `lang` writes them, its table by terrain as rows of
     cells (`drought_rows`), and the rogation's: its prices on the fire brigades' era spans, its chance of rain, INPRO's
-    counts and the places with most records (`rogation_rows`)."""
+    counts and the places with most records (`rogation_rows`); the AI's odds (`drought_ai_rows`), and how often a drought
+    finds the AI prepared with the dam alone on offer and with the rogation too."""
     d, r = summary["drought"], summary["drought"]["rogation"]
     (_, _, cost_1), (_, _, cost_2), (_, _, cost_3) = drought.ROGATION_COSTS
     return {
@@ -644,6 +661,9 @@ def drought_fields(summary: dict, lang: str) -> dict:
         "drought_no_unit": d["no_unit_tiles"], "drought_bands": len(drought.bands()),
         "drought_rows": [[DROUGHT_TERRAINS[lang].get(c["terrain"], c["terrain"]), str(c["tiles"]), str(c["weight"])]
                          for c in d["classes"]],
+        "drought_ai_extra": drought.AI_WEIGHTS["dam"], "drought_ai_rows": drought_ai_rows(lang),
+        "drought_ai_prepared": pct(float(drought.ai_odds(("dam", "wait"))["prepared"]), 0, lang),
+        "drought_ai_prepared_rogation": pct(float(drought.ai_odds(("dam", "rogation", "wait"))["prepared"]), 0, lang),
         "drought_rain": r["rain_pct"], "drought_rain_one_in": game_copy.one_in(drought.RAIN, lang),
         "drought_rogation_cost_1": cost_1, "drought_rogation_cost_2": cost_2, "drought_rogation_cost_3": cost_3,
         "rogation_records": num(r["records"], None, lang), "rogation_places": r["places"],
@@ -768,7 +788,7 @@ def readme(country: Country, summary: dict) -> str:
     def fires(lang: str) -> dict:
         f = (fire_fields(summary, lang) | aftermath_fields(summary, lang) | fiesta_fields(summary, lang)
              | drought_fields(summary, lang) | canadas_fields(summary, lang))
-        del f["fire_examples"]  # the page's table only
+        del f["fire_examples"], f["drought_ai_rows"]  # the page's tables only
         for table in ("fire_rows", "aftermath_rows", "fiesta_data", "fiesta_rungs", "drought_rows", "rogation_rows"):
             f[table] = markdown_rows(f[table])
         return {f"{k}_{lang}": v for k, v in f.items()}
@@ -824,6 +844,6 @@ def page_html(country: Country, summary: dict, lang: str | None = None) -> str:
                     "rogation_rows": (0, 1)}
     tables = {k: html_rows(fires.pop(k), text_columns.get(k, (0,)))
               for k in ("fire_rows", "fire_examples", "aftermath_rows", "fiesta_data", "fiesta_rungs", "wonder_rows",
-                        "drought_rows", "rogation_rows")}
+                        "drought_rows", "rogation_rows", "drought_ai_rows")}
     fields |= {k: escape(str(v)) for k, v in fires.items()} | tables | {"fiesta_shot": FIESTA_SHOT[lang][0]}
     return fill(f"jugar.{lang}.html", **fields)

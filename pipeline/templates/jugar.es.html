@@ -454,13 +454,22 @@ summary { cursor: pointer; color: var(--gold); }
       españolas de ese terreno, y la probabilidad de aviso de cada turno es la media de tus casillas de tierra. Unciv
       solo admite porcentajes enteros: va en $drought_bands tramos de un 1&nbsp;%.</li>
     <li>Convención: la sequía llega $drought_turns turnos después del aviso, el castigo y los precios. Mientras una
-      sequía está avisada o en curso no llega otro aviso. Si puede pagar, la IA paga $fire_ai de cada $fire_ai_of
-      veces.</li>
+      sequía está avisada o en curso no llega otro aviso.</li>
     <li>Convención: el precio en cultura de la rogativa y su probabilidad de lluvia, un $drought_rain %, son del juego.
       INPRO dice cuándo se hicieron las rogativas, no si llovió después. La rogativa no cambia cada cuánto llegan las
-      sequías: si llueve, cuenta como una sequía preparada; si no, como una sin preparar. La IA la elige tan a menudo
-      como esperar.</li>
+      sequías: si llueve, cuenta como una sequía preparada; si no, como una sin preparar.</li>
+    <li>Convención: la IA elige al azar entre lo que puede pagar, y el embalse y la desaladora pesan un
+      $drought_ai_extra % más que la rogativa o esperar. Con la rogativa a su alcance paga el embalse menos a
+      menudo, y la sequía la encuentra preparada un $drought_ai_prepared_rogation de las veces en vez de un
+      $drought_ai_prepared.</li>
   </ul>
+  <div class="scroll"><table>
+    <caption>Cuántas veces elige la IA cada opción del aviso según lo que puede pagar, sin desaladora en reserva, y
+      cuántas sequías la encuentran preparada.</caption>
+    <tr><th>Puede pagar</th><th class=n>Embalse</th><th class=n>Desaladora</th><th class=n>Rogativa</th>
+      <th class=n>Esperar</th><th class=n>Sequía preparada</th></tr>
+    $drought_ai_rows
+  </table></div>
 
   <h2>Créditos</h2>
   <p>Mapa: <a href="$url/">$product</a>, con datos del IGN, Copernicus (CORINE Land Cover 2018), NOAA (ETOPO1),

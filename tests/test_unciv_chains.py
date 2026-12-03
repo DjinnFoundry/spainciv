@@ -511,6 +511,29 @@ class PageAndReadmeTest(unittest.TestCase):
                        "INPRO dice cuándo se hicieron las rogativas", "INPRO records when the rogations were held"):
             self.assertIn(needle, readme)
 
+    def test_the_droughts_ai_odds_on_the_page(self):
+        """The AI's odds at a drought warning come from its weights (A228, E528): no "2 in 3" for the dam once the
+        rogation is on offer, and the page says the drought then finds it prepared less often."""
+        rows = {"es": ("<td>Embalse</td><td class=n>67 %</td><td class=n>—</td><td class=n>—</td>"
+                       "<td class=n>33 %</td><td class=n>67 %</td>",
+                       "<td>Embalse y rogativa</td><td class=n>50 %</td><td class=n>—</td><td class=n>25 %</td>"
+                       "<td class=n>25 %</td><td class=n>58 %</td>",
+                       "<td>Embalse, desaladora y rogativa</td><td class=n>33 %</td><td class=n>33 %</td>"
+                       "<td class=n>17 %</td><td class=n>17 %</td><td class=n>72 %</td>",
+                       "preparada un 58 % de las veces en vez de un 67 %", "pesan un 100 % más"),
+                "en": ("<td>Dam and rogation</td><td class=n>50%</td><td class=n>—</td><td class=n>25%</td>"
+                       "<td class=n>25%</td><td class=n>58%</td>",
+                       "<td>Dam and desalination plant</td><td class=n>40%</td><td class=n>40%</td>"
+                       "<td class=n>—</td><td class=n>20%</td><td class=n>80%</td>",
+                       "prepared 58% of the time instead of 67%", "weigh 100% more")}
+        for lang, page in self.pages.items():
+            page = " ".join(page.split())
+            for needle in rows[lang]:
+                self.assertIn(needle, page, (lang, needle))
+            self.assertNotIn("Si puede pagar, la IA paga", page)  # the dam's old 2 in 3, false with the rogation
+            self.assertNotIn("When it can pay, the AI pays", page)
+        self.assertNotIn("drought_ai", self.readme)
+
 
 class RepoblacionesTest(unittest.TestCase):
     def setUp(self):
