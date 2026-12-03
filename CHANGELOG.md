@@ -7,6 +7,41 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 
 ### Añadido
 - **Favor de los consejeros.** Cada encargo cumplido suma favor con el consejero que lo pidió, una vez al día y sin bajar nunca, y cuenta desde el día siguiente. Con uno, el consejero abre el encargo con otra frase y su panel tiene una voz más, con una cifra que sus voces no decían; con tres, da una pista: la comunidad con más hexágonos que cumplen el encargo, sin cifras. El texto para compartir dice «con pista» cuando la hubo. Un pliegue al final de la pestaña «Encargo» dice dónde estás con cada consejero y cuántos encargos del sorteo pide cada uno (A144, A145, E401-E404, F155).
+- **Balnearios del Imserso.** Una lente de Vida diaria cuenta por hexágono los 76 balnearios con plazas del Programa
+  de Termalismo del Imserso para 2027, leídos del anexo III de la convocatoria en el XML del BOE (BOE-A-2026-23163):
+  87 filas, porque algunos balnearios ofrecen varios alojamientos con precio propio. Cada uno va en la capital de su
+  municipio, en 71 hexágonos, y cada uno de esos hexágonos lleva un anillo para que se vea desde la vista de toda
+  España (`spots`, A181). La leyenda da una muestra por recuento, de ninguno a tres. El tooltip da por balneario los
+  dos códigos de tratamiento del anexo, cada uno con su nombre, el precio exacto del turno de diez días por
+  alojamiento en los meses con turnos, los 23,20 € más de abril a octubre (o «solo de abril a octubre» en los cinco
+  que no tienen turnos de noviembre a marzo) y si tiene acercamiento gratuito. No son todos los balnearios de España,
+  solo los que tienen contrato con el Imserso, y la lente lo dice. Orden y textos salen del BOE sin nada propio
+  (E469-E472, F172).
+- **Eclipses de Sol.** Una lente de Territorio con los eclipses del 12 de agosto de 2026, el 2 de agosto de 2027
+  (total) y el 26 de enero de 2028 (anular) en cada hexágono: cuánto se tapa el Sol, cuánto dura la totalidad o el
+  anillo, o a qué hora llega el máximo, con el límite de la franja dibujado. El panel abre en el siguiente eclipse con
+  su cuenta atrás, un titular («La totalidad más larga de España, en Ceuta: casi cinco minutos.») y las cifras exactas
+  plegadas, y «La sombra» recorre España minuto a minuto. El tooltip da las horas en el reloj de cada sitio y avisa
+  cuando el Sol se pone antes; en el móvil sale con el primer toque. La línea de seguridad cambia con el tipo: en el
+  anular, el anillo también se mira con filtro. Se calcula con los elementos besselianos de Fred Espenak (NASA) en el centro de cada
+  hexágono y a nivel del mar; la tabla del IGN de 8131 municipios lo comprueba (A170, A171, E453-E456, F168).
+- **Silos del trigo.** Una lente de Patrimonio, tras «Batallas», cuenta en cada hexágono los silos y graneros de la
+  Red Nacional de Silos y Graneros puestos en servicio hasta el año elegido, de 1940 a 1989, con chips de silos o
+  graneros, reproducción y la cuenta de cada año. Los datos son de Wikidata: lugar, año, tipo del SENPA, superficie de
+  planta y derribos. El panel añade lo que le queda al Estado según el FEGA (18 unidades y 146.100 t en febrero de
+  2026) y sus ventas por año, sin compradores ni precios. Cuenta unidades y no toneladas, porque ninguna fuente
+  abierta da la capacidad de cada silo. El consejero de la tierra tiene una sección con las décadas y las provincias;
+  la cuarta pista del juego diario puede decir «Aquí guardaba trigo el Estado: Silo tipo T (1950)»; y el mod de Unciv
+  tiene un edificio nuevo, el Silo del trigo (A176, A177, E465-E468, F171).
+- **Agua de baño.** Una lente de Riesgos pone en el mapa los 2.296 puntos donde Sanidad vigila el baño, 2.023 en el
+  mar y 273 en ríos, embalses y lagos, cada uno con la nota oficial de 2025 (excelente, buena, suficiente,
+  insuficiente o sin clasificar), que el Ministerio calcula con las muestras de 2022 a 2025. Un hexágono toma la peor
+  nota de sus puntos; uno sin puntos nombra el más cercano. El tooltip de cada punto da su municipio, si bajó o subió
+  desde 2024 y sus muestras de 2025. El panel filtra mar o interior, cuenta los puntos de cada nota frente a 2024 con
+  las cifras exactas del informe plegadas, lista los insuficientes, nombra los 13 que no se pueden poner en el mapa y
+  enseña la regla del RD 1341/2007. «¿A cuánto la playa?» dice además dónde está el agua de mar excelente más cercana,
+  y Novedades cuenta los puntos insuficientes frente a la temporada anterior. La nota se lee de las tablas del
+  informe nacional, porque las muestras de 2022 y 2023 no están publicadas (A172, A173, E457-E460, F169).
 - **«Tres ciudades».** Una tercera pestaña del juego: funda tres ciudades sobre el mapa real y hazlas crecer en diez
   turnos, los años del Padrón de 2016 a 2025. Cada turno cada ciudad gana un hexágono (el que elijas, con sus puntos
   escritos en el mapa, o el de más patrimonio) y suma su Comida, Producción, Ciencia y Cultura (censo de 2024 e I+D

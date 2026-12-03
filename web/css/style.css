@@ -303,6 +303,10 @@ button.dk-item:hover, .dk-item[aria-current] { background: rgba(90,74,36,.3); }
 .bt-row { cursor: pointer; }
 .bt-row:hover { background: rgba(90,74,36,.3); }
 .bt-row a.dk-name, .bt-who a, .tl-battles a { color: var(--gold-bright); }
+.sl-fold a { color: var(--gold-bright); } /* the wheat silos panel's sources (ext/silos) */
+.sl-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+.sl-table th, .sl-table td { padding: 2px 4px; text-align: left; border-bottom: 1px solid rgba(255,255,255,.08); }
+.sl-table .n { text-align: right; font-variant-numeric: tabular-nums; }
 .bt-place { padding: 0; background: none; border: none; color: var(--ink); font: inherit; font-size: 12px; text-align: left; cursor: pointer; text-decoration: underline dotted; }
 
 /* ---------- the month strip and the links between month pages (ext/month.js) ---------- */
@@ -1034,6 +1038,8 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
     box-shadow: 0 -8px 30px rgba(0,0,0,.55);
   }
   #city-panel.dragging-sheet { transition: none; }
+  /* A tapped tooltip (touch_details) near the bottom of the map stays over the dock's sheet, not under it. */
+  .tooltip { z-index: 26; }
   .app-dock {
     top: auto; left: 0; right: 0; bottom: 0; width: auto; max-width: none; height: 55vh; height: 55dvh; z-index: 24;
     border-radius: 14px 14px 0 0; border: 1px solid var(--line); border-bottom: none; border-left: none; border-right: none;
@@ -1242,3 +1248,32 @@ body.mu-pills #minimap-wrap, body.mu-pills .minimap-toggle { display: none; }
   .pt-turn { top: -18px; }
   .pt-turn .btn, .pt-select, .pt-lens, .pt-modes label { min-height: 40px; }
 }
+
+/* ---------- «Eclipses de Sol» (ext/eclipses) ---------- */
+/* The minimap sits over the Canaries' inset, which the shadow crosses: it gives way while the panel is open. */
+body.ecl-open #minimap-wrap, body.ecl-open .minimap-toggle { display: none; }
+.ecl-picks, .ecl-views { margin: 10px 0 4px; }
+.ecl-when { margin: 4px 0; color: var(--ink-dim); }
+.ecl-headline { margin: 8px 0 4px; font-family: var(--serif); font-size: 16px; color: var(--gold-bright); }
+.ecl-fold summary { cursor: pointer; color: var(--gold); }
+.ecl-fold p { margin: 4px 0; font-size: 12px; }
+.ecl-sub { margin: 14px 0 2px; font: normal 15px var(--serif); color: var(--gold-bright); }
+.ecl-moment, .ecl-now { margin: 2px 0; }
+.ecl-now { color: var(--gold-bright); }
+.ecl-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
+.ecl-key { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0; font-size: 12px; }
+.ecl-key i { display: inline-block; width: 12px; height: 12px; margin-right: 4px; vertical-align: -2px; border: 1px solid rgba(201,164,92,.5); }
+.ecl-safety { margin: 10px 0 0; font-size: 12px; }
+/* the bathing-water panel (web/js/ext/aguas): the counts, the report's figures and the rule in folds */
+.ab-counts p { margin: 3px 0; }
+.ab-fold { margin: 6px 0; font-size: 12px; }
+.ab-fold summary { cursor: pointer; margin: 4px 0; color: var(--gold-bright); }
+.ab-fold .cl-table { margin: 4px 0; }
+.ab-off { padding-left: 16px; font-size: 12px; }
+.ab-poor .wk-row { border-left: 3px solid transparent; }
+.ab-poor .wk-row[aria-current="true"] { border-left-color: var(--gold); background: rgba(90,74,36,.3); }
+.ab-poor .wk-row[aria-current="true"] .wk-name { color: var(--gold-bright); } /* the point shown above the list */
+.ab-fold p { overflow-wrap: anywhere; }
+.ab-fold .cl-table th[scope="row"] { text-transform: none; } /* «Sin clasificar», as the legend writes it */
+.ab-links { padding-left: 16px; margin: 4px 0; }
+.ab-links a { color: var(--gold-bright); }

@@ -19,6 +19,7 @@ from pipeline import countries, play, site
 from pipeline.core.lang import Text, pick
 from pipeline.build import spain_flags, spain_unciv, unciv, unciv_events
 from pipeline.build import spain_unciv_fire as fire
+from pipeline.build import spain_unciv_silos as silos
 from pipeline.build import spain_unciv_wonders as wonders
 from pipeline.core.paths import ROOT
 from pipeline.build.world import COAST, LAKE, LAND, OCEAN
@@ -668,7 +669,8 @@ class ModAndPageTest(unittest.TestCase):
                                  *(f"Images/NationIcons/{n['name']}.png" for n in self.doc["summary"]["nations"]
                                    if not n["city_state"]),
                                  *(f"Images/BuildingIcons/{pick(w['name'], 'en')}.png"
-                                   for w in self.doc["summary"]["buildable_wonders"] if not w["base"])})
+                                   for w in self.doc["summary"]["buildable_wonders"] if not w["base"]),
+                                 f"Images/BuildingIcons/{pick(self.doc['summary']['grain_silo']['name'], 'en')}.png"})
         read = lambda p: z.read(f"{self.folder}/{p}")
         options = json.loads(read("jsons/ModOptions.json"))
         self.assertEqual((options["isBaseRuleset"], options["topics"]), (False, ["unciv-mod-maps"]))
@@ -676,7 +678,8 @@ class ModAndPageTest(unittest.TestCase):
         self.assertEqual(json.loads(read("jsons/Events.json")), play.events_json(self.doc["summary"]))
         self.assertEqual(json.loads(read("jsons/GlobalUniques.json")), play.global_uniques_json(self.doc["summary"]))
         self.assertEqual(json.loads(read("jsons/Buildings.json")),
-                         wonders.buildings_json(self.doc["summary"]["buildable_wonders"]))
+                         wonders.buildings_json(self.doc["summary"]["buildable_wonders"])
+                         + [silos.building_json(self.doc["summary"]["grain_silo"])])
         self.assertEqual(read("jsons/translations/Spanish.properties").decode("utf-8"),
                          unciv.properties(play.translations(self.doc["summary"], "es")))
         self.assertEqual(read("Atlases.json").strip(), b"[game]")
@@ -1181,11 +1184,11 @@ class BuildableWondersTest(unittest.TestCase):
         for w in self.entries:
             if w["base"]:
                 continue
-            px = play.wonder_icon(w["qid"])
+            px = play.building_icon(*wonders.ICONS[w["qid"]])
             alpha = px[3::4]
             self.assertEqual(alpha[0], 0)  # transparent around it
             self.assertGreater(sum(a == 255 for a in alpha), 1500, w["qid"])  # a solid silhouette
-        aqueduct = play.wonder_icon("Q244947")
+        aqueduct = play.building_icon(*wonders.ICONS["Q244947"])
         self.assertEqual(aqueduct[4 * (unciv.ICON_PX * 85 + 19) + 3], 0)  # open under an arch
         self.assertEqual(png.decode(png.encode(unciv.ICON_PX, unciv.ICON_PX, aqueduct, channels=4))[:2],
                          (unciv.ICON_PX, unciv.ICON_PX))
@@ -1507,6 +1510,79 @@ class BdminPositionTest(unittest.TestCase):
                 (deposit,), files = IgmeMinas().deposits("bdmin_yacimientos")
         self.assertEqual((deposit["lon"], deposit["lat"]), (-6.912209, 43.567451))
         self.assertEqual(files, ["bdmin_yacimientos_0.json"])
+
+
+class GrainSiloTest(unittest.TestCase):
+    """The grain silo of the mod (pipeline/build/spain_unciv_silos.py), as built into unciv.json and the zip."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.files = play.files(ES)
+        cls.summary = built()["summary"]
+        cls.silo = cls.summary["grain_silo"]
+        cls.building = silos.building_json(cls.silo)
+        z = zipfile.ZipFile(io.BytesIO(cls.files[play.MOD_ZIP]()))
+        folder = cls.summary["mod"]["name"]
+        cls.read = staticmethod(lambda p: z.read(f"{folder}/{p}"))
+        cls.names = z.namelist()
+
+    def test_a_new_name_and_base_requirements(self):
+        self.assertEqual(self.building["name"], "Grain silo")
+        self.assertNotIn(self.building["name"], silos.BASE_BUILDINGS | wonders.BASE_WONDERS)
+        self.assertIn(self.building["requiredBuilding"], silos.BASE_BUILDINGS)
+        self.assertEqual(self.building["requiredTech"], "Railroads")
+        self.assertNotIn("cost", self.building)  # its technology column's buildingCost, as the Granary
+        self.assertNotIn("isWonder", self.building)
+
+    def test_the_unique_is_unciv_5_0_1s_carry_over_food(self):
+        # UniqueType.CarryOverFood in Unciv 5.0.1: "[amount]% Food is carried over after population increases [cityFilter]"
+        template = re.compile(r"^\[(\d+)\]% Food is carried over after population increases \[in this city\]$")
+        (unique,) = self.building["uniques"]
+        self.assertEqual(int(template.match(unique)[1]), silos.CARRY_OVER_PCT)
+
+    def test_buildings_json_is_valid_for_unciv(self):
+        schema = json.loads((SCHEMAS / "Buildings.schema.json").read_text())
+        self.assertEqual(schema_errors([self.building], schema, SCHEMAS), [])
+
+    def test_figures_are_fegas_rounded_in_the_civilopedia(self):
+        fega = json.loads((ROOT / "sites" / "es" / "data" / "silos.json").read_text())["fega"]
+        self.assertEqual((self.silo["silos"], self.silo["graneros"], self.silo["tonnes"]),
+                         (fega["silos"], fega["graneros"], fega["tonnes"]))
+        texts = [line["text"] for line in self.building["civilopediaText"]]
+        self.assertEqual(texts[0], "The State built over 900 silos and granaries to store its wheat.")
+        self.assertEqual(texts[1], "Together they held about 2,700,000 tonnes.")
+        self.assertIn("game convention", texts[3])
+        links = [line.get("link") for line in self.building["civilopediaText"]]
+        self.assertEqual((links[2], links[-1]), (silos.ARTICLE, silos.SOURCE_PAGE))
+
+    def test_the_spanish_translation(self):
+        lines = self.read("jsons/translations/Spanish.properties").decode("utf-8").splitlines()
+        self.assertIn("Grain silo = Silo del trigo", lines)
+        for text in self.silo["pedia"]:
+            self.assertEqual(lines.count(f"{pick(text, 'en')} = {pick(text, 'es')}"), 1)
+        self.assertIn("Together they held about 2,700,000 tonnes. = Entre todos cabían unas 2.700.000 toneladas.", lines)
+
+    def test_its_icon_in_the_zip_and_the_atlas(self):
+        icon = "BuildingIcons/Grain silo"
+        self.assertIn(f"{self.summary['mod']['name']}/Images/{icon}.png", self.names)
+        self.assertIn(icon, self.read("game.atlas").decode("utf-8").splitlines())
+        alpha = play.building_icon(*silos.icon_shapes())[3::4]
+        self.assertEqual(alpha[0], 0)  # transparent around it
+        self.assertGreater(sum(a == 255 for a in alpha), 1500)  # a solid silhouette
+
+    def test_pages_and_readme_say_what_is_data_and_what_is_convention(self):
+        z = zipfile.ZipFile(io.BytesIO(self.files[play.MOD_ZIP]()))
+        readme = z.read(f"{self.summary['mod']['name']}/README.md").decode("utf-8")
+        for lang, page, words in (("es", "jugar.html", ("Silo del trigo", "Vías Férreas", "Convención", "más de 900")),
+                                  ("en", "play.html", ("Grain silo", "Railroads", "Convention", "over 900"))):
+            html = self.files[page]().decode("utf-8")
+            for w in words:
+                self.assertIn(w, html, (lang, w))
+                self.assertIn(w, readme, (lang, w))
+
+    def test_check(self):
+        got = silos.check(ROOT / "sites" / "es" / "data")
+        self.assertEqual(got[0][0], "PASS", got)
 
 
 if __name__ == "__main__":

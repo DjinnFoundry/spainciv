@@ -4,7 +4,7 @@
 //   lenses chimeneas_co2, _nox, _sox, _pm10, _nh3, _ch4 in the hazards group, after the air-quality lenses: each hex
 //     with complexes takes the sum of the tonnes they declared of the pollutant (masses add up); every other hex stays
 //     without a value, which does not mean clean air. Log scale, its domain from chimeneas.json (a map convention).
-//   static layer "chimneys" (z 69, only with these lenses): every complex at its published position in the lens's
+//   static layer "chimneys" (z 69, only with these lenses; ext/marks.js): every complex at its published position in the lens's
 //     colour, sized by the quarter of the scale its amount falls in and shaped by sector group (square energy, triangle
 //     industry, diamond waste, circle farming and food), with its own tooltip, which a tap on a touch screen shows too;
 //     over the city banners from the region view in (over_banners), as the air stations, only those in the camera's view
@@ -17,10 +17,8 @@
 import { country } from "../../app/country.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
-import { css, parseHex, rampColor } from "../../color.js";
 import { esc, localeNum, pct } from "../../format.js";
-import { tapShows } from "../../ui/tooltip.js";
-import { lensScale } from "../../world.js";
+import { pointMarks, rampFill } from "../marks.js";
 import * as F from "./facilities.js";
 
 const FILE = "chimeneas";
@@ -98,83 +96,22 @@ export function install(app) {
     return lines;
   }
 
-  // --- the complex marks -----------------------------------------------------------------------------------------
+  // --- the complex marks ----------------------------------------------------------------------------------------
+  // In the cached static map (ext/marks.js): they change only with the pollutant, the sector, the picked complex and
+  // the phone's size rule (sig).
   const lensOn = () => pollutantOf(app.state.lens) != null;
-  function shape(ctx, kind, x, y, r) {
-    ctx.beginPath();
-    if (kind === "square") ctx.rect(x - r * 0.88, y - r * 0.88, r * 1.76, r * 1.76);
-    else if (kind === "triangle") {
-      ctx.moveTo(x, y - r * 1.1);
-      ctx.lineTo(x + r * 1.05, y + r * 0.75);
-      ctx.lineTo(x - r * 1.05, y + r * 0.75);
-      ctx.closePath();
-    } else if (kind === "diamond") {
-      ctx.moveTo(x, y - r * 1.15);
-      ctx.lineTo(x + r * 1.15, y);
-      ctx.lineTo(x, y + r * 1.15);
-      ctx.lineTo(x - r * 1.15, y);
-      ctx.closePath();
-    } else ctx.arc(x, y, r, 0, 2 * Math.PI);
-  }
   const sizeOf = (f) => F.sizeClass(F.valueOf(f, pollutant), lenses.get(pollutant).domain);
   const minClass = (rpx) => (rpx >= SMALL_FROM_RPX ? 0 : FAR_MIN_CLASS[app.isMobile?.() ? "phone" : "desktop"]);
-  const drawn = (f, rpx) => sizeOf(f) >= minClass(rpx);
-  // The marks of `list` (smallest first, so the largest of a crowded estate stays on top) at s css px per km.
-  function marks(ctx, list, s) {
-    const lens = lenses.get(pollutant), scale = lensScale(lens), stops = lens.ramp.map(parseHex);
-    const rpx = w.grid.R * s;
-    for (const f of list) {
-      if (!drawn(f, rpx)) continue;
-      const r = MARK_PX[sizeOf(f)] / 2 / s, kind = F.SHAPE[f.sector];
-      shape(ctx, kind, f.x, f.y, r);
-      ctx.fillStyle = css(rampColor(stops, scale(F.valueOf(f, pollutant))));
-      ctx.fill();
-      ctx.lineWidth = 1.2 / s;
-      ctx.strokeStyle = "rgba(10,12,14,.85)";
-      ctx.stroke();
-      if (f === picked) {
-        shape(ctx, kind, f.x, f.y, r + 3 / s);
-        ctx.lineWidth = 1.6 / s;
-        ctx.strokeStyle = "#ecd08e";
-        ctx.stroke();
-      }
-    }
-  }
-  const overBanners = () => w.grid.R * (app.cam?.scale ?? 0) >= OVER_BANNERS_RPX;
-  app.registerStaticLayer({
+  const fill = rampFill();
+  pointMarks(app, {
     id: LAYER, z: 69, // above the site icons (65-68), as the air stations
-    get over_banners() { return overBanners(); },
-    visible: () => !!doc && lensOn(),
+    list: () => visible, visible: () => !!doc && lensOn(),
     sig: () => `${pollutant}:${sector}:${picked?.code ?? ""}:${app.isMobile?.() ? "phone" : ""}`,
-    draw(ctx, vp, _w, o) {
-      const R = w.grid.R, pad = MARK_PX[3] / vp.s;
-      const { r0, r1, c0, c1 } = o.range;
-      const x0 = (c0 - 1) * Math.sqrt(3) * R - pad, x1 = (c1 + 2) * Math.sqrt(3) * R + pad;
-      const y0 = (r0 - 1) * 1.5 * R - pad, y1 = (r1 + 1) * 1.5 * R + pad;
-      marks(ctx, visible.filter((f) => f.x >= x0 && f.x <= x1 && f.y >= y0 && f.y <= y1), vp.s);
-    },
-    hit(x, y, Rpx) {
-      const kmPerPx = w.grid.R / Rpx;
-      let best = null, bd = Infinity;
-      for (const f of visible) {
-        if (!drawn(f, Rpx)) continue;
-        const d = Math.hypot(f.x - x, f.y - y);
-        if (d <= (MARK_PX[sizeOf(f)] / 2 + 2) * kmPerPx && d <= bd) [best, bd] = [f, d];
-      }
-      return best;
-    },
-    tooltip: (f) => facilityTip(f),
-    click: tapShows((f) => facilityTip(f)),
-  });
-  app.registerOverlay?.({
-    id: `${LAYER}_over`, z: OVER_BANNERS_Z, space: "world",
-    draw(ctx, cam) {
-      if (!doc || !lensOn() || !overBanners()) return;
-      // the camera's view first: a few hundred complexes instead of every one, before the banner test
-      const v = cam.view(), pad = MARK_PX[3] / cam.scale;
-      marks(ctx, visible.filter((f) => f.x >= v.x0 - pad && f.x <= v.x1 + pad && f.y >= v.y0 - pad && f.y <= v.y1 + pad
-                                 && app.hitCity(...cam.toScreen(f.x, f.y))), cam.scale);
-    },
+    shape: (f) => F.SHAPE[f.sector], fill: (f) => fill(lenses.get(pollutant), F.valueOf(f, pollutant)),
+    picked: () => picked, tooltip: (f) => facilityTip(f), strokePx: 1.2,
+    // the largest of a crowded estate stays on top (visible is smallest first); far out, only the largest are drawn
+    markPx: (f, rpx) => (sizeOf(f) >= minClass(rpx) ? MARK_PX[sizeOf(f)] : 0), maxPx: MARK_PX[3],
+    overBannersRpx: OVER_BANNERS_RPX, overBannersZ: OVER_BANNERS_Z,
   });
 
   function facilityTip(f) {

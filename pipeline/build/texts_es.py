@@ -15,6 +15,7 @@ from ..core.lang import Text, num, pct, tr  # noqa: F401  (num and pct re-export
 from ..sources.es.catastro import YEAR as CATASTRO_YEAR
 from ..sources.es.censos_fauna import WOLF_PAGE
 from ..sources.es.especies import ART12_PAGE
+from ..sources.es import imserso_termalismo as IMSERSO
 from ..sources.es.sisle import EARLIER as SISLE_EARLIER
 from ..sources.es.pmp_eell import ORDINAL as PMP_ORDINAL, QUARTER as PMP_QUARTER, YEAR as PMP_YEAR
 
@@ -212,7 +213,7 @@ _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("pliegos de condicion
                      ("(rectificado; actualizado ", "(rectified; updated "), ("(rectificado)", "(rectified)"),
                      ("periodo medio de pago de las entidades locales", "average payment period of the local entities"),
                      ("datos del ", "data of "), ("(servicio ", "(service "),
-                     ("descargado el ", "downloaded on ")]
+                     ("descargado el ", "downloaded on "), ("temporada ", "season ")]
 
 
 def vintage(text: str | None) -> Text | str | None:
@@ -352,6 +353,31 @@ SOURCES = {
         "Observatorio Naval de EE. UU., aa.usno.navy.mil/faq/RST_defs).",
         "used_for": ["Lente Sol y reloj (salida, puesta, mediodía solar, horas de luz; su atajo Cenar con luz, con el "
                      "crepúsculo civil y la puesta más tardía del año en Fisterra y Maó)"],
+    },
+    "nasa_eclipses": {
+        "title": "Web de eclipses de la NASA: elementos besselianos y tablas de la franja de los eclipses de Sol del 12 "
+        "de agosto de 2026, el 2 de agosto de 2027 y el 26 de enero de 2028",
+        "publisher": "Fred Espenak, Centro Goddard de la NASA (eclipse.gsfc.nasa.gov)",
+        "license": "Material de la NASA, sin derechos de autor (https://eclipse.gsfc.nasa.gov/SEpubs/copyright.html). "
+        "Eclipse predictions courtesy of Fred Espenak, NASA/Goddard Space Flight Center, from eclipse.gsfc.nasa.gov.",
+        "description": "Para cada eclipse, los elementos besselianos en polinomios (la sombra de la Luna en el plano "
+        "fundamental durante seis horas, efemérides VSOP87/ELP2000-85, con el ΔT que supuso la NASA) y la tabla de la "
+        "franja central cada dos minutos. El mapa calcula con los elementos los contactos, el máximo, la parte del Sol "
+        "tapada y la duración central en el centro de cada hexágono y a nivel del mar; la tabla de la franja y el "
+        "instante del máximo del eclipse comprueban ese cálculo.",
+        "used_for": ["Lente Eclipses de Sol: los eclipses de 2026, 2027 y 2028 hexágono a hexágono"],
+    },
+    "ign_eclipses": {
+        "title": "Eclipses visibles en España 2026, 2027 y 2028: circunstancias en cada municipio",
+        "publisher": "Instituto Geográfico Nacional, con los cálculos del Observatorio Astronómico Nacional",
+        "license": "Reutilización permitida para cualquier fin, citando la fuente y la fecha "
+        "(https://eclipses.ign.es/aviso-legal.html): © Observatorio Astronómico Nacional. Instituto Geográfico "
+        "Nacional, 2025. Actualizado en noviembre de 2025.",
+        "description": "Para cada municipio y eclipse, la hora oficial de los contactos y del máximo, la magnitud y la "
+        "altura del Sol, calculadas en el ayuntamiento con su altitud. Sirve solo para comprobar el cálculo del mapa "
+        "con los elementos de la NASA. Ningún valor de los hexágonos ni de sus tooltips sale de aquí; el plegable del panel "
+        "cita la duración del IGN en el sitio de la fase central más larga y el resultado de la comparación.",
+        "used_for": ["Lente Eclipses de Sol: la comprobación de las horas de cada municipio"],
     },
     "ine_adrh": {
         "title": "Atlas de Distribución de Renta de los Hogares (ADRH): indicadores de renta media y mediana, tabla 30824",
@@ -598,6 +624,29 @@ SOURCES = {
         "mismo hecho puede tener dos elementos.",
         "used_for": ["Lente y línea temporal de batallas y asedios", "Pista del juego diario"],
     },
+    "wikidata_silos": {
+        "title": "Wikidata: las unidades de la Red Nacional de Silos y Graneros (lugar, año, tipo, superficie)",
+        "publisher": "Wikidata (Fundación Wikimedia y editores voluntarios)",
+        "license": "CC0 1.0 (cesión al dominio público)",
+        "description": "Los elementos que forman parte (P361) de la Red Nacional de Silos y Graneros (Q27882848): silos, "
+        "graneros y castillos acondicionados como almacén, con sus coordenadas (P625), su año de inicio (P571, con "
+        "referencia a Barciela, 2007), su tipo del SENPA (P149) y su superficie de planta (P2046, las dos con "
+        "referencia al SENPA, 1978), si se derribaron (P5816, P576), su municipio y su artículo en la Wikipedia en "
+        "español, del servicio SPARQL de Wikidata. Ningún elemento tiene capacidad. Lo editan voluntarios: su cuenta "
+        "no es la del FEGA.",
+        "used_for": ["Lente Silos del trigo", "Consejero de la Tierra", "Pista del juego diario", "Edificio del mod de Unciv"],
+    },
+    "fega_silos": {
+        "title": "FEGA: los silos del Estado, los que aún tiene y los que ha vendido",
+        "publisher": "Fondo Español de Garantía Agraria (FEGA), Ministerio de Agricultura, Pesca y Alimentación",
+        "license": "Reutilización citando la fuente y sin alterar el contenido (https://www.fega.gob.es/es/aviso-legal)",
+        "description": "La página «Silos y parcelas» del FEGA (cuántos silos y graneros construyeron sus predecesores "
+        "de 1945 a 1986 y su capacidad total, las unidades que quedaron en la Red Básica, cuántas tiene hoy) y dos de "
+        "sus tablas en PDF: las unidades que conserva, con la capacidad en toneladas de cada silo, y las que ha vendido "
+        "desde 2015, de las que solo se guarda el sitio y el año de la escritura (entre los compradores hay "
+        "particulares).",
+        "used_for": ["Lente Silos del trigo", "Consejero de la Tierra", "Edificio del mod de Unciv"],
+    },
     "wikidata_maravillas": {
         "title": "Wikidata: nombres, fecha de inicio y coordenadas de los monumentos de España que se construyen como "
         "maravillas en Unciv",
@@ -775,6 +824,24 @@ SOURCES = {
         "PDF de ADEAC (leída a pipeline/sources/es/data/bandera_azul_2026.csv; el número por comunidad coincide con el "
         "de ADEAC).",
         "used_for": ["Lente de Bandera Azul", "Panel «¿Dónde te mudarías?»"],
+    },
+    "imserso_termalismo": {
+        "title": f"Programa de Termalismo del Imserso {IMSERSO.YEAR}: balnearios participantes ({IMSERSO.BOE_ID}, "
+        "anexo III)",
+        "publisher": "Instituto de Mayores y Servicios Sociales (Imserso), en el Boletín Oficial del Estado",
+        "license": "Condiciones de reutilización del BOE (licencia tipo, Resolución de 27 de junio de 2024): "
+        "reutilización citando la fuente; el BOE no avala este mapa",
+        "description": f"El anexo III de la convocatoria de {num(IMSERSO.PLACES)} plazas del Programa de Termalismo del "
+        f"Imserso para {IMSERSO.YEAR} (Resolución de {date_text(IMSERSO.RESOLVED)['es']}, BOE de "
+        f"{date_text(IMSERSO.PUBLISHED)['es']}): los balnearios con plazas, por "
+        "comunidad, provincia y localidad, los tratamientos de cada uno (dos códigos de la leyenda: reumatológico, "
+        "respiratorio, digestivo, renal y vías urinarias, dermatológico, nervios), el precio por persona del turno de "
+        "diez días (nueve noches, pensión completa) en cada mes de febrero a diciembre, los meses con turnos "
+        f"programados y el acercamiento gratuito. El Imserso pone {num(IMSERSO.IMSERSO_PER_PLACE[0], 2)} o "
+        f"{num(IMSERSO.IMSERSO_PER_PLACE[1], 2)} euros por plaza según el mes. Solo entran balnearios con manantiales de "
+        "agua mineromedicinal declarados de utilidad pública (Orden SSI/1688/2015, art. 1.2), y la convocatoria deja "
+        f"entrar a otros durante {IMSERSO.YEAR}.",
+        "used_for": ["Lente de balnearios del Imserso"],
     },
     "serpavi": {
         "title": "Sistema Estatal de Referencia del Precio del Alquiler de Vivienda (SERPAVI), 2011-2024",
@@ -1401,6 +1468,20 @@ SOURCES = {
         "edición rectificada del 24-09-2026. Informes anteriores: " + SISLE_EARLIER,
         "used_for": ["Lentes de espera quirúrgica y de espera para el especialista",
                      "Novedades: la lista de espera quirúrgica"],
+    },
+    "sanidad_aguas_bano": {
+        "title": "Calidad de las aguas de baño en España (Náyade): muestras de las temporadas 2024 y 2025 e Informe "
+        "Nacional 2025 con la clasificación de cada punto de muestreo",
+        "publisher": "Ministerio de Sanidad, Subdirección General de Sanidad Ambiental y Salud Laboral (Náyade)",
+        "license": _SANIDAD + "; el informe puede reproducirse sin permiso adicional, siempre que se mencione la fuente",
+        "description": "Cada punto de muestreo de aguas de baño de España, en el mar y en aguas continentales, con la "
+        "clasificación que le dio el Ministerio para 2025 según el RD 1341/2007 (Directiva 2006/7/CE) con las muestras "
+        "de las temporadas 2022 a 2025: excelente, buena, suficiente, insuficiente o sin clasificar. La clasificación y "
+        "los totales nacionales se leen de las tablas del informe; la posición, el número de muestras de 2025 y sus "
+        "fechas salen de los libros de muestras de 2025 y 2024, los únicos publicados. La clasificación de 2024 sale "
+        "del informe de 2024, unido por el nombre del punto.",
+        "used_for": ["Lente de agua de baño", "¿A cuánto la playa?: el agua excelente más cercana",
+                     "Novedades: aguas de baño"],
     },
     "osm_hospitales": {
         "title": "Hospitales de España (OpenStreetMap, amenity=hospital)",

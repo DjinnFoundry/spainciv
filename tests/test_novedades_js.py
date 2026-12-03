@@ -161,6 +161,7 @@ const { createEmitter, createHashState, createModes } = await import('./web/js/a
 const feed = read('novedades');
 const lensById = new Map(read('lenses').lenses.map((l) => [l.id, l]));
 lensById.set('embalses', { id: 'embalses', name: 'Embalses' });  // the reservoirs extension's lens, added at run time
+lensById.set('aguas_bano', { id: 'aguas_bano', name: 'Agua de baño' });  // and the bathing waters'
 const state = { lens: null, highlight: null };
 const app = createEmitter();
 const modes = createModes(app);
@@ -251,6 +252,37 @@ class FeedPanelTest(unittest.TestCase):
         self.assertTrue(got["heads"]["pib"].startswith("<div"))  # nowhere to go: plain text, not a dead button
         self.assertEqual((got["open"]["hash"], got["open"]["lens"], got["open"]["mode"]),
                          ("#lens=embalses&semana=2026-11-24", "embalses", None))
+
+    def test_the_bathing_water_item_keeps_the_feed_and_opens_its_panel_from_its_button(self):
+        got = drive("""
+            await go('#novedades=1');
+            const k = kOf('aguas_bano-2025');
+            await click(k);
+            const fromHead = shown();
+            await paste('#novedades=aguas_bano-2025');
+            const linked = shown(), button = /data-open="/.test(card(k));
+            await click(k, 'open');
+            out({ head: fromHead, linked, open: shown(), button });
+        """)
+        # the headline flies to the poor points' hexes and leaves the lens alone: the feed stays, its key in the link
+        self.assertEqual((got["head"]["mode"], got["head"]["hash"], got["head"]["lens"]), ("novedades", "#novedades=aguas_bano-2025", None))
+        self.assertGreater(len(got["head"]["cells"]), 0)
+        self.assertEqual((got["linked"]["mode"], got["linked"]["hash"]), ("novedades", "#novedades=aguas_bano-2025"))
+        self.assertTrue(got["button"])
+        self.assertEqual((got["open"]["hash"], got["open"]["lens"]), ("#lens=aguas_bano", "aguas_bano"))
+
+    def test_a_lens_that_takes_the_dock_does_not_break_the_feed(self):
+        # a lens with its own panel (app/lensPanel.js) switches the mode when it is put on, which closes the feed
+        got = drive("""
+            lensById.set('panelled', { id: 'panelled', name: 'Con panel' });
+            modes.registerMode('own', { enter() {}, exit() {} });
+            app.on('lens', (l) => l?.id === 'panelled' && app.setMode('own'));
+            feed.items[0] = { ...feed.items[0], lens: 'panelled' };
+            await go('#novedades=1');
+            await click(0);
+            out(shown());
+        """)
+        self.assertEqual((got["mode"], got["lens"], got["hash"]), ("own", "panelled", "#lens=panelled"))
 
     def test_a_first_visit_has_no_dot_and_no_badges_and_a_later_build_badges_only_its_new_ids(self):
         body = """

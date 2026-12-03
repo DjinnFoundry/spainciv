@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="utf-8"?>
+<documento fecha_actualizacion="20261104071616">
+  <metadatos>
+    <identificador>BOE-A-2026-23163</identificador>
+    <origen_legislativo codigo="1">Estatal</origen_legislativo>
+    <departamento codigo="9588">Ministerio de Derechos Sociales, Consumo y Agenda 2030</departamento>
+    <rango codigo="1370">Resolución</rango>
+    <fecha_disposicion>20261030</fecha_disposicion>
+    <numero_oficial />
+    <titulo>Resolución de 30 de octubre de 2026, del Instituto de Mayores y Servicios Sociales, por la que se convocan plazas para participar en el Programa de Termalismo.</titulo>
+    <diario codigo="BOE">Boletín Oficial del Estado</diario>
+    <fecha_publicacion>20261104</fecha_publicacion>
+    <diario_numero>274</diario_numero>
+    <seccion>3</seccion>
+    <subseccion />
+    <pagina_inicial>148122</pagina_inicial>
+    <pagina_final>148142</pagina_final>
+    <suplemento_pagina_inicial />
+    <suplemento_pagina_final />
+    <url_pdf>https://www.boe.es/boe/dias/2026/11/04/pdfs/BOE-A-2026-23163.pdf</url_pdf>
+    <url_epub />
+    <url_pdf_catalan />
+    <url_pdf_euskera />
+    <url_pdf_gallego />
+    <url_pdf_valenciano />
+    <estatus_legislativo />
+    <fecha_vigencia />
+    <estatus_derogacion>N</estatus_derogacion>
+    <fecha_derogacion />
+    <judicialmente_anulada>N</judicialmente_anulada>
+    <fecha_anulacion />
+    <vigencia_agotada>N</vigencia_agotada>
+    <estado_consolidacion codigo="0" />
+    <letra_imagen>A</letra_imagen>
+    <suplemento_letra_imagen />
+  </metadatos>
+  <texto>
+    <p class="parrafo">1. Se convocan 199.000 plazas para participar en el Programa de Termalismo, a desarrollar en los turnos y balnearios que se relacionan en el anexo III de esta resolución.</p>
+    <p class="parrafo">3. Los turnos tendrán una duración de diez días (nueve pernoctaciones), se realizarán en régimen de pensión completa y comprenderán desde las doce horas del día de llegada hasta las doce horas del día de salida.</p>
+    <p class="parrafo">4. El IMSERSO contribuirá a la financiación de las plazas con una aportación de 178,43 euros o 201,63 euros según el mes en que se desarrolle el turno. Esta aportación se hará efectiva directamente por el IMSERSO al establecimiento termal.</p>
+    <p class="anexo_num">ANEXO III</p>
+    <p class="anexo_tit">Balnearios participantes en el Programa de Termalismo del IMSERSO en el año 2027</p>
+    <table class="tabla_girada_condensada">
+      <thead>
+        <tr>
+          <th class="cabeza_tabla" colspan="2">Comunidad Autónoma</th>
+          <th class="cabeza_tabla" rowspan="2">Balneario</th>
+          <th class="cabeza_tabla" rowspan="2">Tratamiento</th>
+          <th class="cabeza_tabla" colspan="11">Meses en los que se desarrollan los turnos (en sombreado los meses en los que, en principio, hay programado el desarrollo de los turnos)</th>
+          <th class="cabeza_tabla" rowspan="2">Acercamiento</th>
+        </tr>
+        <tr>
+          <th class="cabeza_tabla">Provincia</th>
+          <th class="cabeza_tabla">Localidad</th>
+          <th class="cabeza_tabla">Febrero</th>
+          <th class="cabeza_tabla">Marzo</th>
+          <th class="cabeza_tabla">Abril</th>
+          <th class="cabeza_tabla">Mayo</th>
+          <th class="cabeza_tabla">Junio</th>
+          <th class="cabeza_tabla">Julio</th>
+          <th class="cabeza_tabla">Agosto</th>
+          <th class="cabeza_tabla">Septiembre</th>
+          <th class="cabeza_tabla">Octubre</th>
+          <th class="cabeza_tabla">Noviembre</th>
+          <th class="cabeza_tabla">Diciembre</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="cuerpo_tabla_centro">ANDALUCÍA</td>
+          <td class="cuerpo_tabla_izq"> </td>
+          <td class="cuerpo_tabla_izq"> </td>
+          <td class="cuerpo_tabla_centro"> </td>
+          <td class="cuerpo_tabla_coma"> </td>
+          <td class="cuerpo_tabla_coma"> </td>
+          <td class="cuerpo_tabla_coma"> </td>
+          <td class="cuerpo_tabla_coma"> </td>
+          <td class="cuerpo_tabla_coma"> </td>
+          <td class="cuerpo_tabla_coma"> </td>
+          <td class="cuerpo_tabla_coma"> </td>
+          <td class="cuerpo_tabla_coma"> </td>
+          <td class="cuerpo_tabla_coma"> </td>
+          <td class="cuerpo_tabla_coma"> </td>
+          <td class="cuerpo_tabla_coma"> </td>
+          <td class="cuerpo_tabla_centro"> </td>
+        </tr>
+        <tr>
+          <td class="cuerpo_tabla_izq">Almería.</td>
+          <td class="cuerpo_tabla_izq">Alhama de Almería.</td>
+          <td class="cuerpo_tabla_izq">SAN NICOLÁS.</td>
+          <td class="cuerpo_tabla_centro">1-2</td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">420,31</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">420,31</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">443,51</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">443,51</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">443,51</p>
+          </td>
+          <td class="cuerpo_tabla_coma">
+            <p class="cuerpo_tabla_coma">443,51</p>
+          </td>
+          <td class="cuerpo_tabla_coma">
+            <p class="cuerpo_tabla_coma">443,51</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">443,51</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">443,51</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">420,31</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">420,31</p>
+          </td>
+          <td class="cuerpo_tabla_centro"> </td>
+        </tr>
+        <tr>
+          <td class="cuerpo_tabla_izq">Granada.</td>
+          <td class="cuerpo_tabla_izq">Alhama de Granada.</td>
+          <td class="cuerpo_tabla_izq">ALHAMA DE GRANADA.</td>
+          <td class="cuerpo_tabla_centro">1-2</td>
+          <td class="cuerpo_tabla_coma">
+            <p class="cuerpo_tabla_coma">454,28</p>
+          </td>
+          <td class="cuerpo_tabla_coma">
+            <p class="cuerpo_tabla_coma">454,28</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">477,48</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">477,48</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">477,48</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">477,48</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">477,48</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">477,48</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">477,48</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">454,28</p>
+          </td>
+          <td class="cuerpo_tabla_coma">
+            <p class="cuerpo_tabla_coma">454,28</p>
+          </td>
+          <td class="cuerpo_tabla_centro">*</td>
+        </tr>
+        <tr>
+          <td class="cuerpo_tabla_izq">Granada.</td>
+          <td class="cuerpo_tabla_izq">Graena.</td>
+          <td class="cuerpo_tabla_izq">GRAENA 1 (Hostales Mutual y Soledad).</td>
+          <td class="cuerpo_tabla_centro">1-2</td>
+          <td class="cuerpo_tabla_coma">
+            <p class="cuerpo_tabla_coma">322,45</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">322,45</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">345,65</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">345,65</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">345,65</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">345,65</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">345,65</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">345,65</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">345,65</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">322,45</p>
+          </td>
+          <td class="cuerpo_tabla_coma">
+            <p class="cuerpo_tabla_coma">322,45</p>
+          </td>
+          <td class="cuerpo_tabla_centro">*</td>
+        </tr>
+        <tr>
+          <td class="cuerpo_tabla_izq">Granada.</td>
+          <td class="cuerpo_tabla_izq">Graena.</td>
+          <td class="cuerpo_tabla_izq">GRAENA 2 (Hotel Balneario).</td>
+          <td class="cuerpo_tabla_centro">1-2</td>
+          <td class="cuerpo_tabla_coma">
+            <p class="cuerpo_tabla_coma">454,28</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">454,28</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">477,48</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">477,48</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">477,48</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">477,48</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">477,48</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">477,48</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">477,48</p>
+          </td>
+          <td class="sombra">
+            <p class="cuerpo_tabla_coma">454,28</p>
+          </td>
+          <td class="cuerpo_tabla_coma">
+            <p class="cuerpo_tabla_coma">454,28</p>
+          </td>
+          <td class="cuerpo_tabla_centro">*</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="parrafo">No obstante lo anterior, existen determinados balnearios que ofrecen, el día de comienzo y de finalización del turno, un servicio de acercamiento desde el balneario a la localidad concertada con el balneario (contactar con el balneario para conocer localidad y hora del servicio). Los balnearios en los que en la columna final de los cuadros anteriores, figure un «*», ofertan este transporte de acercamiento gratuito.</p>
+    <p class="parrafo">El precio por plaza para un turno concreto es el que figura en las casillas de detalle de los meses. A fin de informar sobre la disponibilidad inicial, las casillas correspondientes a los meses con plazas programadas aparecen sombreadas. Códigos de los tratamientos termales ofertados en los balnearios: 1. Reumatológico. 2. Respiratorio. 3. Digestivo. 4. Renal y Vías Urinarias. 5. Dermatológico. 6. Nervios. Solo se podrá disfrutar de la plaza cuando tengan conformidad de esta por parte del IMSERSO.</p>
+    <p class="anexo_num">ANEXO IV</p>
+  </texto>
+</documento>

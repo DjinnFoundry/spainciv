@@ -212,9 +212,11 @@ export function composeImage(info, { height = IMG_H } = {}) {
     ctx.font = `14px ${SANS}`;
     ctx.fillStyle = "#d8cba8";
     ctx.textAlign = "left";
-    ctx.fillText("≤ " + info.formatValue(lens, 0), rx, ry + rh + 18);
+    // A `bounded` lens's ends are its values' own range, as on the legend: no ≤ / ≥.
+    const [lo, hi] = lens.bounded ? ["", ""] : ["≤ ", "≥ "];
+    ctx.fillText(lo + info.formatValue(lens, 0), rx, ry + rh + 18);
     ctx.textAlign = "right";
-    ctx.fillText("≥ " + info.formatValue(lens, 1), rx + rw, ry + rh + 18);
+    ctx.fillText(hi + info.formatValue(lens, 1), rx + rw, ry + rh + 18);
     ctx.textAlign = "left";
   } else {
     ctx.font = `15px ${SANS}`;

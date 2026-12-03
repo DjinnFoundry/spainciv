@@ -4,7 +4,7 @@
 //   top-bar button "btn-novedades", with a dot while the feed has items this browser has not opened
 //   mode "novedades": the left dock (a bottom sheet on phones) with one card per item, newest data first; a click on
 //     a headline or a line flies to its hexes or provinces and puts on the item's lens, and an item whose lens has
-//     its own panel (the reservoirs) opens it there from its headline and its button (Back comes back to the feed);
+//     its own panel (the reservoirs, the bathing waters) opens it there from its headline and its button (Back comes back to the feed);
 //     a headline with nowhere to go is plain text
 //   URL hash: #novedades (the feed), #novedades=padron-2025 (the feed on that item, which Share then shares)
 // novedades.json loads after the first frame, since the dot needs its ids. The seen list is kept in localStorage,
@@ -137,6 +137,8 @@ export function install(app) {
     const step = M.lensStep(lens && app.lensById.has(lens) ? lens : null, app.state.lens?.id ?? null, putOn);
     putOn = step.putOn;
     if (step.set !== undefined) app.setLens(step.set);
+    // a lens with its own panel (app/lensPanel.js) took the dock: the feed is gone, and so is its key in the link
+    if (!dock) return void app.hash.update();
     if (mark && app.state.highlight === mark) app.setHighlight(null);
     mark = null;
     if (highlight) {

@@ -288,6 +288,10 @@ class SpainTest(unittest.TestCase):
         piles = self.doc["piles"]
         self.assertEqual(len(piles["wonder"]), len(self.ctx.wonders["wonders"]))
         self.assertEqual(len(piles["novedad"]), len(self.ctx.novedades))  # every item has a mark today
+        # the bathing-water item, on one of its poor points' hexes (no line: its cells are the item's)
+        water = next(c for c in piles["novedad"] if c["id"].startswith("aguas_bano-"))
+        item = next(n for n in self.ctx.novedades if n["id"] == water["id"])
+        self.assertIn(water["cell"], item["cells"])
         self.assertFalse({"18", "19"} & {c["scope"] for c in piles["lens"]})  # Ceuta and Melilla: Spain scope only
         names = lambda c: {self.ctx.world["counties"][self.ctx.world["county"][x]]["name"] for x in c["cells"]}
         self.assertEqual(names(self.lens["density.max.es"]), {"Barcelona"})

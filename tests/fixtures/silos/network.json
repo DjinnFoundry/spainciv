@@ -1,0 +1,834 @@
+{
+"head": {
+"vars": [
+"s",
+"l_es",
+"t",
+"coord",
+"inc",
+"type",
+"type_es",
+"area",
+"state",
+"muni",
+"muni_es",
+"dis",
+"eswiki"
+]
+},
+"results": {
+"bindings": [
+{
+"s": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q99765475"
+},
+"eswiki": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Silo de Málaga"
+},
+"muni": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q8851"
+},
+"muni_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Málaga"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q125473142"
+},
+"type_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Tipo P"
+},
+"l_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "silo de Málaga"
+},
+"t": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q213643"
+},
+"coord": {
+"datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+"type": "literal",
+"value": "Point(-4.416527777 36.718111111)"
+},
+"inc": {
+"datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+"type": "literal",
+"value": "1952-01-01T00:00:00Z"
+},
+"area": {
+"datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+"type": "literal",
+"value": "1804"
+},
+"state": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q56556915"
+}
+},
+{
+"s": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q99938175"
+},
+"eswiki": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Silo de Aliud"
+},
+"muni": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q483532"
+},
+"muni_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Aliud"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q125473228"
+},
+"type_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Tipo T"
+},
+"l_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "silo de Aliud"
+},
+"t": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q213643"
+},
+"coord": {
+"datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+"type": "literal",
+"value": "Point(-2.213777777 41.655833333)"
+},
+"inc": {
+"datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+"type": "literal",
+"value": "1985-01-01T00:00:00Z"
+}
+},
+{
+"s": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q99302321"
+},
+"eswiki": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Silo de Badajoz"
+},
+"muni": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q15679"
+},
+"muni_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Badajoz"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q125472936"
+},
+"type_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Tipo B"
+},
+"l_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "silo de Badajoz"
+},
+"t": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q213643"
+},
+"coord": {
+"datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+"type": "literal",
+"value": "Point(-6.986361111 38.893916666)"
+},
+"inc": {
+"datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+"type": "literal",
+"value": "1965-01-01T00:00:00Z"
+},
+"area": {
+"datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+"type": "literal",
+"value": "1400"
+}
+},
+{
+"s": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q1049226"
+},
+"eswiki": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Castillo de Montealegre de Campos"
+},
+"muni": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q964867"
+},
+"muni_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Montealegre de Campos"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q125473268"
+},
+"type_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Tipo Z"
+},
+"l_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "castillo de Montealegre de Campos"
+},
+"t": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q213643"
+},
+"coord": {
+"datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+"type": "literal",
+"value": "Point(-4.903361111 41.903111111)"
+},
+"inc": {
+"datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+"type": "literal",
+"value": "1956-01-01T00:00:00Z"
+},
+"area": {
+"datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+"type": "literal",
+"value": "1600"
+}
+},
+{
+"s": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q1049226"
+},
+"eswiki": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Castillo de Montealegre de Campos"
+},
+"muni": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q964867"
+},
+"muni_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Montealegre de Campos"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q125473268"
+},
+"type_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Tipo Z"
+},
+"l_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "castillo de Montealegre de Campos"
+},
+"t": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q23413"
+},
+"coord": {
+"datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+"type": "literal",
+"value": "Point(-4.903361111 41.903111111)"
+},
+"inc": {
+"datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+"type": "literal",
+"value": "1956-01-01T00:00:00Z"
+},
+"area": {
+"datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+"type": "literal",
+"value": "1600"
+}
+},
+{
+"s": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q1049226"
+},
+"eswiki": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Castillo de Montealegre de Campos"
+},
+"muni": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q964867"
+},
+"muni_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Montealegre de Campos"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q125473268"
+},
+"type_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Tipo Z"
+},
+"l_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "castillo de Montealegre de Campos"
+},
+"t": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q213643"
+},
+"coord": {
+"datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+"type": "literal",
+"value": "Point(-4.903361111 41.903111111)"
+},
+"inc": {
+"datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+"type": "literal",
+"value": "1300-01-01T00:00:00Z"
+},
+"area": {
+"datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+"type": "literal",
+"value": "1600"
+}
+},
+{
+"s": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q1049226"
+},
+"eswiki": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Castillo de Montealegre de Campos"
+},
+"muni": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q964867"
+},
+"muni_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Montealegre de Campos"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q125473268"
+},
+"type_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Tipo Z"
+},
+"l_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "castillo de Montealegre de Campos"
+},
+"t": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q23413"
+},
+"coord": {
+"datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+"type": "literal",
+"value": "Point(-4.903361111 41.903111111)"
+},
+"inc": {
+"datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+"type": "literal",
+"value": "1300-01-01T00:00:00Z"
+},
+"area": {
+"datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+"type": "literal",
+"value": "1600"
+}
+},
+{
+"s": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q19950632"
+},
+"eswiki": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Silo de Córdoba"
+},
+"muni": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q5818"
+},
+"muni_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Córdoba"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q125473228"
+},
+"type_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Tipo T"
+},
+"l_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "silo de Córdoba"
+},
+"t": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q9158768"
+},
+"coord": {
+"datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+"type": "literal",
+"value": "Point(-4.800267425 37.88426343)"
+},
+"inc": {
+"datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+"type": "literal",
+"value": "1950-01-01T00:00:00Z"
+},
+"area": {
+"datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+"type": "literal",
+"value": "3830"
+}
+},
+{
+"s": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q19950632"
+},
+"eswiki": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Silo de Córdoba"
+},
+"muni": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q5818"
+},
+"muni_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Córdoba"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q125473228"
+},
+"type_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Tipo T"
+},
+"l_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "silo de Córdoba"
+},
+"t": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q213643"
+},
+"coord": {
+"datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+"type": "literal",
+"value": "Point(-4.800267425 37.88426343)"
+},
+"inc": {
+"datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+"type": "literal",
+"value": "1950-01-01T00:00:00Z"
+},
+"area": {
+"datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+"type": "literal",
+"value": "3830"
+}
+},
+{
+"s": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q19950632"
+},
+"eswiki": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Silo de Córdoba"
+},
+"muni": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q5818"
+},
+"muni_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Córdoba"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q614624"
+},
+"type_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "neomudéjar"
+},
+"l_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "silo de Córdoba"
+},
+"t": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q9158768"
+},
+"coord": {
+"datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+"type": "literal",
+"value": "Point(-4.800267425 37.88426343)"
+},
+"inc": {
+"datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+"type": "literal",
+"value": "1950-01-01T00:00:00Z"
+},
+"area": {
+"datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+"type": "literal",
+"value": "3830"
+}
+},
+{
+"s": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q19950632"
+},
+"eswiki": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Silo de Córdoba"
+},
+"muni": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q5818"
+},
+"muni_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Córdoba"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q614624"
+},
+"type_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "neomudéjar"
+},
+"l_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "silo de Córdoba"
+},
+"t": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q213643"
+},
+"coord": {
+"datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+"type": "literal",
+"value": "Point(-4.800267425 37.88426343)"
+},
+"inc": {
+"datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+"type": "literal",
+"value": "1950-01-01T00:00:00Z"
+},
+"area": {
+"datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+"type": "literal",
+"value": "3830"
+}
+},
+{
+"muni": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q1647682"
+},
+"muni_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Badarán"
+},
+"s": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q99674921"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q125472998"
+},
+"type_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Tipo G"
+},
+"l_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "granero de Badarán"
+},
+"t": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q114768"
+},
+"coord": {
+"datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+"type": "literal",
+"value": "Point(-2.808638888 42.368638888)"
+},
+"inc": {
+"datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+"type": "literal",
+"value": "1954-01-01T00:00:00Z"
+},
+"area": {
+"datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+"type": "literal",
+"value": "251"
+},
+"state": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q56556915"
+}
+},
+{
+"muni": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q5836"
+},
+"muni_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Toledo"
+},
+"s": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q99062817"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q125472998"
+},
+"type_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Tipo G"
+},
+"l_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "granero de Toledo C.S."
+},
+"t": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q114768"
+},
+"inc": {
+"datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+"type": "literal",
+"value": "1973-01-01T00:00:00Z"
+},
+"area": {
+"datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+"type": "literal",
+"value": "1230"
+}
+},
+{
+"muni": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q15679"
+},
+"muni_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Badajoz"
+},
+"s": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q99302330"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q125473222"
+},
+"type_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Tipo SV"
+},
+"l_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "silo de Badajoz II"
+},
+"t": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q213643"
+},
+"coord": {
+"datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+"type": "literal",
+"value": "Point(-6.985666666 38.89375)"
+},
+"inc": {
+"datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+"type": "literal",
+"value": "1971-01-01T00:00:00Z"
+},
+"area": {
+"datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+"type": "literal",
+"value": "208"
+}
+},
+{
+"muni": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q946251"
+},
+"muni_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Condado de Treviño"
+},
+"s": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q99439547"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q125472998"
+},
+"type_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Tipo G"
+},
+"l_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "granero de Treviño"
+},
+"t": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q114768"
+},
+"coord": {
+"datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+"type": "literal",
+"value": "Point(-2.751805555 42.731888888)"
+},
+"area": {
+"datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+"type": "literal",
+"value": "363"
+}
+},
+{
+"muni": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q15678"
+},
+"muni_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Cáceres"
+},
+"s": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q99454486"
+},
+"type": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q125472998"
+},
+"type_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "Tipo G"
+},
+"l_es": {
+"xml:lang": "es",
+"type": "literal",
+"value": "granero de Cáceres"
+},
+"t": {
+"type": "uri",
+"value": "http://www.wikidata.org/entity/Q114768"
+},
+"inc": {
+"datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+"type": "literal",
+"value": "1963-01-01T00:00:00Z"
+},
+"area": {
+"datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+"type": "literal",
+"value": "352"
+}
+}
+]
+}
+}

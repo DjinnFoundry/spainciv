@@ -292,6 +292,11 @@ categories' colours in the same order, `"scale": "linear"`, `"domain": [0, n - 1
 colours). The legend shows swatches (click one to show only it) and tooltips show the category name. `check` enforces all
 of this.
 
+**Spots** (optional, `"spots": true`; DECISIONS A181): a sparse lens whose few hexes would be lost at the national view
+(Spain's Imserso spas). `web/js/ext/spots` rings every hex whose value is above 0 in the colour the map gives that value:
+a circle at least 5 css px in radius while a hex is under 14 px, the hex's outline from there. A hex the legend's band
+dims gets none.
+
 **Named lenses** (optional keys): `names` (strings) and `labels` (per cell, the indices of the names in it, or null) make
 the tooltip list what a hex holds, up to 8 (Spain's museums, castles, fiestas). A lens whose names are too many for
 lenses.json says `"names_from": "<file>"` instead: the map loads `data/<file>.json` the first time such a lens opens and
@@ -303,7 +308,7 @@ taken as they are when the lens first opens, shared by every lens citing it, and
 lenses, `cultivos_comarcas`, `regadio_comarcas`, `ganaderia_comarcas` and `ganado_principal_comarcas`, one line per
 agricultural comarca; the hospital and urgent care lenses, `hospital_destinos` and `urgencias_destinos`; the renewable capacity lens,
 `centrales_renovables`; the centenarians lens, `centenarios_municipios`; the categorical groundwater lens, `acuiferos`, whose
-file also feeds the Land advisor). A lens that lists the same places per hex as another lens says `"labels_from": "<lens id>"` and
+file also feeds the Land advisor; the Imserso spas lens, `balnearios`). A lens that lists the same places per hex as another lens says `"labels_from": "<lens id>"` and
 carries only its own `names`, in that lens's order; the map copies the other lens's `labels` when it loads (Spain's
 `crime_type` from `crime`). A lens with one line per province says `"labels_by": "state"` instead of `labels`: `names`
 follows world.json's `states` and the map gives each land hex its province's line when it loads (Spain's surname
@@ -487,6 +492,18 @@ Descriptions name the edition and the 31 December reference date.
 | `land_value` | `prosperity` | `eur` | cadastral value of urban land, €/m² | `log` | Σ V_SUELO ÷ Σ SUPERF_URB; home's ramp; `note`: a tax value dated by the ponencia |
 | `ponencia_age` | `prosperity` | `years`, `decimals` 0 | years since the last cadastral valuation | `linear` | AREF − ULT_REVISION («año de la última valoración», the year the values took effect; DetalleCampos.pdf) of the largest-p municipality; null also on the two merged Galician municipalities |
 | `rural_value` | `land` | `eur` | cadastral value of rustic land, €/ha | `log` | Σ rustic value ÷ Σ rustic ha; a value of 0 is null |
+**Spain's Imserso spas lens** (`balnearios`, group `life`, last of it; `pipeline/build/spain_balnearios.py`, DECISIONS
+E469-E472; source `imserso_termalismo`, F172, with `siane`). A count lens: `values` are the spas of the Imserso Thermal
+Programme 2027 on each land hex (0 where none, null at sea), `format: "int"`, `domain` [0, 4] fixed (`domain_top`:
+the largest count, 3 today, rounded up to a multiple of 4 so the legend's five ticks are whole numbers; the percentile
+would give [0, 0]), a five-stop `ramp`, one per count, `higher_is: "neutral"`, `touch_details`, `icon: "l-balneario"`, emoji ♨️,
+`heading`, `unit`/`unit_one` and a `note` that says it is not every spa in Spain. Its lines come from
+`places_from: "balnearios"`; the values are small enough gzipped to stay in lenses.json (A179).
+
+| id | format | unit | scale | notes |
+|---|---|---|---|---|
+| `balnearios` | `int` | spas in the programme | `linear` | each spa at its municipality's capital (SIANE `centre`, `spain_named.shore_cell`); the annex's numbered lodgings of one spa count once (87 rows → 76 spas) |
+
 **Spain's land classification lenses** (group `land`; `pipeline/build/spain_zoning.py`, DECISIONS E275–E276; source
 `siu_clases_suelo`, F114). The SIU polygons are shared among the hexes by area (`geo.polygon_cells`, A94, step
 0.25 km); a hex's share is Σ km² of the class ÷ Σ km² classified, and it has one only when the SIU classifies at least
@@ -793,8 +810,8 @@ without the dates `period` gives, rounded from five significant digits on; the e
 ```
 
 `kind` is one of `embalses`, `viviendas_turisticas`, `valor_tasado`, `padron`, `incendios`, `banda_ancha`,
-`aeropuertos`, `puertos`, `pib`, `listas_espera`, at most one item each; a source without its previous period has none. `id` is
-`<kind>-<period>` (`valor_tasado-2026T2`, `padron-2025`, `listas_espera-2025-12`). `date` is a week's Tuesday, the last day of a month or quarter,
+`aeropuertos`, `puertos`, `pib`, `listas_espera`, `aguas_bano`, at most one item each; a source without its previous period has none. `id` is
+`<kind>-<period>` (`valor_tasado-2026T2`, `padron-2025`, `listas_espera-2025-12`, `aguas_bano-2025`). `date` is a week's Tuesday, the last day of a month or quarter,
 1 January for the Padrón or 31 December for a year; there is no build date, so a rebuild from the cache writes the same
 bytes. The `.en.json` overlay holds the English `period`, `title` and `lines[].text`. `values` holds the headline's
 numbers unrounded for check() and the tests (the reservoirs add `now_hm3` and `before_hm3`, the Padrón `lost` and
@@ -802,7 +819,8 @@ numbers unrounded for check() and the tests (the reservoirs add `now_hm3` and `b
 the browser does not print them. The source title and download date on each card come
 from `sources.json`. `check(web_dir)` is a NOTE without the file and fails on a `source` missing from `sources.json`, a
 duplicate id, items not newest first, a `date` that is not ISO, a hex off the land of `world.json` or a state index
-outside its states, a `lens` missing from `lenses.json`, an `open.lens` without its data file, and when the reservoirs'
+outside its states, a `lens` missing from `lenses.json` (or, for a lens an extension adds, `aguas_bano`, without its
+data file), an `open.lens` without its data file (`<lens>.json`, or the extension's file for `aguas_bano`), and when the reservoirs'
 hm³ are not the Σ of the basins in the last two weeks of `embalses.json`, the Padrón's Spain is not `nation.json`'s
 population, the airports' total is not the Σ of `infrastructure.json`'s passengers, or the waiting list's Spain and
 cut are not those of its lens (`national`, `sisle.cut`) in `lenses.json`; it NOTEs the kinds with no item.
@@ -882,6 +900,41 @@ outside its province or more than 15 km from its hex's centre, more than 5 km fr
 at hand, on the country's own web data), an amount is not above zero or has no method letter, a
 sector 7 complex has a name, a pollutant's complexes do not add up to its total (0.05 %), or there are fewer complexes
 than the source's minimum; the share of hexes outside each lens's domain is a note, a warning above 5 %.
+
+**`aguas.json`** (Spain, `pipeline/build/spain_aguas.py`; read by the bathing-water lens, `web/js/ext/aguas`, the first
+time it opens, and by «¿A cuánto la playa?», `web/js/ext/playa`, with `playa.json`; 752 kB, 77 kB gzipped, budget 120
+kB in `check`; DECISIONS A172, E457-E460): `{"version": 1, "season": 2025, "vintage": Text, "sources":
+["sanidad_aguas_bano"], "classes": ["excelente", "buena", "suficiente", "insuficiente", "sin_clasificar"], "points":
+{"code": [PM EUROSTAT], "name": [the report's name without its PM tag and without the municipality it ends with, a trailing «(El)» put first, capitalised (E457); Text «, punto N» when two of a municipality would read the same], "municipality": [index into places],
+"kind": [0 sea | 1 inland], "x": [map km], "y": [map km], "cell": [hex], "class": [0-4], "class_2024": [0-4 | null],
+"samples": [2025 samples | 0], "first": ["2025-06-01" | null], "last": ["2025-09-15" | null]}, "places": ["Adra
+(Almería)"], "unplaced": [{"code", "name", "municipality", "kind", "class", "why": "coords" | "inset" | "municipality" |
+"province"}], "near": {"point": [per hex: index into points | null], "km": [int | null]}, "near_excellent_sea":
+{"point", "km"}, "totals": {"2025": {"sea": {class: n}, "inland": {class: n}}, "2024": {…}, "evolution": {"years":
+[2015…2025], "<class>": [n per year]}}, "rules": {"thresholds": {"sea" | "inland": {"excelente" | "buena" |
+"suficiente": {"ie": UFC/100 ml, "ec": UFC/100 ml, "p": 95 | 90}}}, "text": Text, "position": Text, "links": [{"label": Text, "url"}], "muni_km": 5.0, "station_km": 15.0}, "description":
+Text, "note": Text}`. The points are columns in code order; `class` is the Ministry's (A172), `class_2024` the 2024
+report's joined by municipality and point name (E460). `x, y` is the published position, kept only within 5 km of the
+municipality of the point's code (E458); `near` is null off the land and on a side of the Canary inset with no point.
+Its interim, `sanidad_aguas_bano.json`, comes from `pipeline/sources/es/data/aguas_bano.csv` and
+`aguas_bano_totales.csv` (written by `pipeline/sources/es/tools/aguas_bano_pdf.py`; columns
+`year,community,kind,code,municipality,point,class` and `year,scope,community,class,count`, headers with each PDF's
+SHA256) and the two samples workbooks: `{"vintage", "season", "points": {code: {"name", "municipality_name", "zone",
+"province", "community", "kind": "M" | "C", "municipality": INE code, "lon", "lat", "coords_from": 2025 | 2024 | null,
+"n_samples", "first", "last", "class_2025", "class_2024"}}, "totals": [rows], "join_2024": {"rows", "matched"},
+"latest_published", "files": {name: {"url", "last_modified", "sha256"}}}`; `files` has the workbooks and reports, not
+the landing page, which is fetched every time and keeps only its newest data year (`latest_published`). The class names and colours of the lens live in `web/js/ext/aguas/model.js` and `web/js/i18n/*/aguas.js`. The overlay
+`aguas.en.json` holds the English `vintage`, `rules.text`, `rules.position`, `rules.links[].label`, the names with
+«point N», `description` and `note`. The description names the municipalities none of whose points has a land hex of
+its province within `station_km` (Formentera); `muni_km` and `station_km` are the builder's `MUNI_KM` and `STATION_KM`,
+which the panel's reasons for a point off the map quote. `check(web_dir)`
+fails when the points and the unplaced ones do not add up, class by class, to the 2025 sea and inland totals (the
+season's column of Tablas 44 and 42), Tabla 40's total is not their sum for 2025 or 2024, (with the interims at hand)
+the communities of Tablas 37 and 38 do not add up to them (Tabla 39 is checked only by the PDF tool), more than 1 % are unplaced, a point is off land or more than 15 km from its hex's centre,
+(with the interims at hand) a point is more than 5 km from its municipality or on a hex of another province, the 2024
+join matches under 97 % of the 2024 report's rows, a `near` or `near_excellent_sea` km is more than 1 km off the
+brute-force nearest on 50 hexes, or the file is over its gzip budget; it WARNs when the Ministry's page lists a newer
+data year.
 
 **`format_value`** (optional, a lens built in the browser): a function that writes a value with its own units, used
 for the tooltip, the legend ticks and the panel key instead of `format` (the chimney lenses' "218 kg", "16,3 t", "2,52
@@ -1934,6 +1987,52 @@ null or the other way round, a hex's category is not the one its labelled bodies
 the labels, the counts of poor bodies differ from the interim's, fewer than 80 % of land hexes have a value, or a body
 touches no land hex and its code is not in `EXPLAINED`.
 
+### balnearios.json (lazy, Spain)
+
+Built by `pipeline/build/spain_balnearios.py` (`COUNTRIES = ("es",)`) from `imserso_termalismo` (F172), `siane` and
+`_world`. Read only by the `balnearios` lens's tooltip (`places_from`). About 155 kB, 5 kB gzipped (the labels of
+every hex), plus `balnearios.en.json`.
+
+```jsonc
+{
+  "version": 1, "boe": "BOE-A-2026-23163", "published": "2026-11-04",
+  "names": [Text],             // one tooltip line per spa, in the annex's order, all from one template (E471, E472):
+                               // «Lanjarón: tratamientos 1 (reumatológico) - 3 (digestivo); turno de 10 días 420,31 €
+                               // (Hoteles 3*), 322,45 € (Resto hoteles), 454,28 € (Hotel 4*); de abril a octubre,
+                               // 23,20 € más»; a spa with stays only from April: «Panticosa: tratamientos 1
+                               // (reumatológico) - 5 (dermatológico); turno de 10 días 477,48 €, solo de abril a
+                               // octubre; con acercamiento gratuito»
+  "labels": [[int] | null],    // per cell: the spas on it, in the annex's order; null where none, and on sea
+  "spas": [{"name",            // the annex's base name, title-cased ('LANJARÓN 2 (Hoteles 3*)' → «Lanjarón»), its accent
+                               // put back where the capitals drop it (`NAMES`: 'DAVILA' → «Dávila»)
+            "locality",        // as the annex writes it
+            "municipality",    // SIANE's name of the municipality it is placed in
+            "lodgings",        // the annex's lodging labels, as written, for a spa with them
+            "cell",            // its hex
+            "rows"}]           // indices of its rows in the annex (every row in exactly one spa)
+}
+```
+
+`check` (`spain_balnearios.check`) fails when the lens or the file is missing, `values`, `labels` and `owner` differ in
+length, a land hex's value is not its number of labels, labels lie on sea or are an empty list, the counted spas, the
+lines and `spas` differ in number, a spa is not listed on its own hex, or the spas do not cover each of the annex's 87
+rows once. spain_hacienda's check counts it among `PARTIAL_PLACES` (a hex with 0 has no line).
+
+The interim `imserso_termalismo.json` (`pipeline/sources/es/imserso_termalismo.py`):
+
+```jsonc
+{"vintage": "BOE-A-2026-23163, 4 November 2026", "_files": ["BOE-A-2026-23163.xml"],
+ "boe": "BOE-A-2026-23163", "year": 2027, "published": "2026-11-04", "updated": "2026-11-04T07:16:16",
+ // year, published, places and imserso_per_place are the source's constants, which process checks against the call
+ "places": 199000, "turn_days": 10, "nights": 9, "imserso_per_place": [178.43, 201.63],  // arts. 1.1, 1.3, 2.4
+ "treatments": {"1": "Reumatológico", …, "6": "Nervios"},   // the annex's legend
+ "rows": [{"community": "ANDALUCÍA", "province": "04", "province_name": "Almería", "locality": "Alhama de Almería",
+           "name": "SAN NICOLÁS", "codes": [1, 2], "codes_text": "1-2",
+           "prices": [11 floats],     // February to December, € per person and stay
+           "scheduled": [11 bools],   // months with stays scheduled (the annex's shaded cells)
+           "shuttle": false}]}        // «*»: free shuttle from a nearby town
+```
+
 ### clima_futuro.json and clima_futuro_<ssp>_<period>.json (lazy, Spain)
 
 Built by `pipeline/build/spain_clima_futuro.py` (`COUNTRIES = ("es",)`) from `adaptecca_cmip6` (Escenarios-PNACC 2024:
@@ -2188,6 +2287,41 @@ The interim `wikidata_batallas.json` (`pipeline/sources/es/batallas.py`): `{"ret
 without points), "in": [qid] (every location, P276, of the item), "dates": {"when" | "start" | "end": [{"year" (astronomical), "month",
 "day", "precision", "calendar": "julian" | "gregorian", "rank"}]}, "parts": [{"qid", "es", "en"}], "sitelinks", "wiki":
 {"es": title | null, "en": title | null}, "deaths": bool (a P1120 statement)}]}`; vintage `Wikidata, YYYY-MM-DD`.
+### silos.json (lazy, Spain)
+
+`pipeline/build/spain_silos.py`; read by the wheat silos lens (`web/js/ext/silos`) the first time it opens, by the land
+advisor's section (`web/js/ext/advisors/views/landSilos.js`) and by the daily game, all through `app.loadData`:
+`{"version": 1, "sources": ["wikidata_silos", "fega_silos"], "retrieved": "YYYY-MM-DD", "vintage": Text, "years":
+[1940, 1989] (the slider: the first and last year of a unit), "kinds": [{"id": "s" | "g" | "z", "name": Text}], "wikidata": {"items", "silos" (with the
+castles), "castles", "graneros", "dated", "located", "demolished", "wiki", "area", "outside_years"}, "fega": {"silos",
+"graneros", "tonnes", "from", "to", "red_basica", "sale_from", "page_units", "updated": "YYYY-MM-DD", "url", "legal",
+"retrieved", "owned": {"as_of": "YYYY-MM", "units", "silos", "tonnes", "url", "rows": [{"locality" (SIANE's municipality name, or
+FEGA's in title case), "province" (its name), "silos", "tonnes": [t per silo], "qids": [the units on the map it names]}]},
+"sold": {"rows" (dated sales), "printed" (the count under FEGA's table, which does not say what it counts),
+"by_year": {"YYYY": n}, "url"}}, "units": {"qid": [...], "name": [...], "kind": [...], "type": [SENPA code |
+null], "year": [...], "cell": [...], "area": [m² | null], "demolished": [bool], "wiki": [eswiki title | null], "fega":
+[null | {"s": "owned", "t": the row's tonnes, "n": its silos} | {"s": "sold", "y": [deed years], "g"?: units a sale's row names, when more than one}]}, "by_year":
+{"silos" | "graneros": {"YYYY": n}}, "by_province": {INE code of the SIANE municipality holding the point (the hex owner's where none does): n}, "left_out": {"no_coordinates", "no_year",
+"other_class", "outside"}, "domain_max": most units of a hex, "links": {"typology", "barciela", "wiki": "…/{}"},
+"rules": Text, "counts": Text, "owned_gap": Text, "no_capacity": Text, "privacy": Text}`. The units are columnar and in
+year order (then QID), so the units in service by a year are a prefix of them; a unit's name is Wikidata's Spanish
+label in both languages, its first letter capitalised. No buyer, price or tonnes per sold unit reach the file. The
+overlay `silos.en.json` holds the English kinds and texts. `check(web_dir)` fails when a column has another length, a
+unit is off Spanish land, of no kind or outside `years`, `by_year` or `by_province` do not add up to the units,
+`domain_max` is not the most of any hex, the owned rows do not add up to FEGA's tonnes, the sales by year do not add
+up to `sold.rows` or `sold.printed` is not between 1 and them, a buyer or price key appears,
+the units and `left_out` do not add up to the interim's items, the silo of Córdoba (Q19950632) is not on a hex of
+Córdoba in 1950 or Aliud's (Q99938175) is not FEGA's 30,000 t; NOTEs give the left-out counts and FEGA's 21 units
+against its table's 18.
+
+The interims: `wikidata_silos.json` (`pipeline/sources/es/silos.py`) `{"retrieved", "items": [{"qid", "name" (es label)
+| null, "kind": "s" | "g" | "z" | null, "points": [[lon, lat]], "year" (the latest inception) | null, "type" | null,
+"area" | null, "demolished": bool, "municipality", "wiki"}]}`, vintage `Wikidata, YYYY-MM-DD`; `fega_silos.json`
+`{"urls", "retrieved", "page": {the page's figures}, "owned": {"as_of", "total", "rows", "url"}, "sold": {"printed",
+"rows": [{"locality", "province", "deed_year", "qids"}], "url"}}`, vintage `FEGA, YYYY-MM-DD`. `unciv.json`'s
+`summary.grain_silo` (`pipeline/build/spain_unciv_silos.py`) holds FEGA's figures, the technology, the carry-over and
+the Civilopedia lines as Text.
+
 ### incendios_dia.json (lazy, Spain)
 
 `pipeline/build/spain_incendios_dia.py`; read by the wildfires day-by-day lens (`web/js/ext/incendios`) the first time it
@@ -2330,6 +2464,34 @@ or more, a hex with a departure point (rutas.json) has no driving time, a hex mo
 driving time of 0 or a road km shorter than its straight line minus 9 km (a hex's circumradius, 5.8 km, plus the 3 km
 of a coastal departure point), a `drive_term` cell has no departure point, an index is out of range, or the file is
 over 90 kB gzipped.
+
+### eclipses.json (lazy, Spain)
+
+`pipeline/build/spain_eclipses.py` (the engine is `pipeline/build/besselian.py`); read by the lens «Eclipses de Sol»
+(`web/js/ext/eclipses`) the first time its panel opens: `{"version": 1, "vintage": Text, "sources": ["nasa_eclipses",
+"ign_eclipses"], "acknowledgement": NASA's credit line, "ign_citation": "© Observatorio Astronómico Nacional. Instituto
+Geográfico Nacional, 2025", "cells": [the land cells, ascending], "eclipses": [{"id": "2027-08-02", "kind": "total" |
+"annular", "date": "2027-08-02", "dt_s": 71.7, "elements": {"t0_tdt", "x", "y", "d", "l1", "l2", "mu", "tan_f1",
+"tan_f2", "valid"} (NASA's polynomials as printed), "c1", "c2", "max", "c3", "c4", "set", "obs", "alt": [one per
+`cells`], "spain": {"first_c1", "last_c4", "first_central", "last_central", "central_hexes", "longest": {"cell", "s",
+"place"}, "least": {"cell", "obs", "place"}, "min_obs", "provinces", "sunset_hexes", "sunset_before_max"}, "headline":
+Text, "fold": [Text], "note": Text (the eclipse's caveats; the sunset's only when `sunset_hexes`), "checked":
+{"municipalities", "contact_median_s", "contact_p95_s", "duration_p95_s", "central_disagree", "disagree_limit_km"}}],
+"description": Text}`. Times are UTC seconds from 00:00 of the
+eclipse's date: `max` the maximum, `c1`/`c2` stored as max − C1 / max − C2 and `c3`/`c4` as C3 − max / C4 − max, `set`
+the sunset when the Sun sets between C1 and C4 (else null); `c2` and `c3` are null outside the central path; `obs` is
+the share of the Sun covered at the visible maximum (the maximum, or the sunset before it) in ‰, never 1000 for a
+partial eclipse; `alt` the Sun's altitude at the maximum, whole degrees. Each of these columns is then delta-coded
+along `cells`: a value is the difference from the previous non-null one of its column, and a null stays null
+(`decode()` in the builder and in `model.js` undo it). The central seconds with the Sun up are C2 to C3, or to the
+sunset. All of it is at the hex's centre at sea level (DECISIONS A170, E453). The overlay `eclipses.en.json` holds the
+English vintage, headlines, folds, description and note. `check(web_dir)` fails when an eclipse is missing, `cells` are
+not the land hexes, a land hex lacks C1, the maximum or C4, the contacts are out of order or C2 and C3 are not both
+there or both missing, a hex sees the eclipse more than 600 s outside NASA's validity window, an obscuration is outside
+0–1000 ‰, Ceuta's hex in 2027 is outside 280–300 s or not the longest totality, the IGN median contact difference is
+above 8 s or its 95th percentile above 15 s, more than 1.5 % of the municipalities disagree on central or not, one
+disagreement is more than 12 km from the path's limit and not within 2 min of the sunset (E456), or the file is over
+90 kB gzipped.
 
 ## unciv.json (Spain)
 
@@ -2480,6 +2642,11 @@ stations when absent), e.g. `#lens=aire_no2&tipo=fondo`; the station rules are i
 `chimeneas_co2`, `chimeneas_nox`, `chimeneas_sox`, `chimeneas_pm10`, `chimeneas_nh3`, `chimeneas_ch4`, mode `chimeneas`,
 static layer `chimneys` (z 69, `over_banners` and the overlay `chimneys_over` as `air_stations`), hash key `sector` (`1`
 to `9`; every sector when absent), e.g. `#lens=chimeneas_co2&sector=1`; the rules are in `ext/chimeneas/facilities.js`),
+`aguas` (the official class of every bathing-water point, only where the data has `aguas.json`: lens `aguas_bano`
+after the chimney lenses, mode `aguas`, static layer `bathing_points` (z 69, `over_banners` and the overlay
+`bathing_points_over` as `air_stations`), hash key `agua` (`mar`, `interior`; every point when absent), e.g.
+`#lens=aguas_bano&agua=mar`; the rules are in `ext/aguas/model.js`; it also gives «¿A cuánto la playa?» its nearest
+excellent sea water),
 `covid` (COVID-19 by province week by week, only where the data has `covid.json`: lenses `covid_casos`, `covid_hosp`,
 `covid_def`, mode `covid`, hash key `semana` shared with `embalses` through `ext/week.js` and read only when the link's
 lens is one of the three, e.g. `#lens=covid_hosp&semana=2020-03-23`; the series rules are in `ext/covid/series.js`),
@@ -2535,6 +2702,16 @@ canvas are in `ext/rutas/model.js`).
 panel, `touch_details`, a `tip(cell)` with the nearest shore's municipality or country and the drive
 from the hex's departure point to Spain's coast, e.g.
 `#lens=playa_km`; the file loads the first time the lens opens and the lens repaints once).
+`eclipses` («Eclipses de Sol», only where the data has `eclipses.json`: lens `eclipses` added after `playa_km`, mode
+`eclipses` with the left dock (`lensPanel`), hash keys `eclipse` (the date), `eclipse_ver` (`tapado`, `duracion`,
+`hora`) and `eclipse_hora` (the moment on the peninsula's clock, `HH:MM:SS`), e.g.
+`#lens=eclipses&eclipse=2027-08-02&eclipse_ver=duracion&eclipse_hora=10:47:30`; the file loads when the panel first
+opens; an eclipse or view change sets the lens's values and calls `refreshLens()` once, a moment only repaints the
+overlay `eclipse-shadow` (z −12, `registerOverlay`) while the panel is open; the clocks come from `ext/sun/solar.js`,
+the play control from `ext/playback.js`, the rules without canvas are in `ext/eclipses/model.js` and the pixel
+painting in `ext/eclipses/shadow.js`; DECISIONS A171).
+from the hex's departure point to Spain's coast, and, where the data also has `aguas.json`, the nearest sea point
+classed excellent, e.g. `#lens=playa_km`; the files load the first time the lens opens and the lens repaints once).
 `app/flyToCells.js` is the helper the fiesta calendar, the timeline and a lens's `fly_to` list use: highlight some hexes and fit them in
 the view.
 that is not a year, opens at `timeline.until`; the year rules are in `ext/timeline/lifespan.js`) and `novedades`

@@ -120,6 +120,10 @@ DECLARED = {
                        "It counts births over many centuries, and dividing them by today's residents gives no rate."),
     "renewables_mw": tr("Una sola central de cientos de MW decide la cifra de una provincia.",
                         "A single plant of hundreds of MW decides a province's figure."),
+    "balnearios": tr("Cuenta los balnearios con contrato con el Imserso, no todos los que hay: compararlo entre "
+                     "provincias mediría el contrato.",
+                     "It counts the spas with an Imserso contract, not all there are: comparing it between provinces "
+                     "would measure the contract."),
     "bars": tr("La cobertura de OpenStreetMap varía demasiado de unas zonas a otras: compararla entre provincias "
                "mediría en parte cuánto se ha cartografiado cada una.",
                "OpenStreetMap's coverage varies too much between areas: comparing it between provinces would partly "
@@ -270,12 +274,12 @@ def most_tied(figs: list, keep: list[bool]) -> int:
 def eligible(lens: dict, figs: list, community: list, keep: list[bool]) -> tuple[str | None, dict]:
     """(None, {}) when the lens is compared, else (the rule that leaves it out, the values of its reason)."""
     lid = lens["id"]
+    if lid in DECLARED:  # first: a count drawn as categories (the Imserso spas) has a better reason than its format
+        return "declared", {}
     if "categories" in lens or lens.get("format") == "category":
         return "category", {}
     if lid == CONTROL:
         return "control", {}
-    if lid in DECLARED:
-        return "declared", {}
     if lid not in LENSES:
         return "undeclared", {}
     n = sum(1 for v, k in zip(figs, keep) if k and v is not None)

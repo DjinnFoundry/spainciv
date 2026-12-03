@@ -22,6 +22,7 @@ from pipeline.core.paths import ROOT
 from pipeline.core.store import read_web
 from pipeline.sources.es.fiestas_autonomicas import COMMUNITIES
 from pipeline.sources.es.firms import ACKNOWLEDGEMENT as FIRMS_ACKNOWLEDGEMENT
+from pipeline.sources.es.nasa_eclipses import ACKNOWLEDGEMENT as NASA_ECLIPSES_ACKNOWLEDGEMENT
 
 NODE = shutil.which("node")
 WEB_JS = ROOT / "web" / "js"
@@ -366,7 +367,11 @@ class SpanishDataTest(unittest.TestCase):
                 ("lenses.json", "distinctive")}
     # (file, key) whose values are industrial complexes as PRTR-España registers them ("TARRAGONA POWER", "THE PINK PIG").
     COMPANIES = {("chimeneas.json", "name")}
-    SKIP = FILE_CODES | PEOPLE | SIGLAS | SURNAMES | COMPANIES | BATTLES  # (file, key) left out of the check
+    # (file, key) whose values are the State's silos as Wikidata labels them in Spanish («silo de Aliud»), the same in
+    # both languages (DECISIONS E466), their Spanish Wikipedia titles (link targets) and the towns as FEGA prints them
+    # in its tables (E467).
+    SILOS = {("silos.json", "name"), ("silos.json", "wiki"), ("silos.json", "locality")}
+    SKIP = FILE_CODES | PEOPLE | SIGLAS | SURNAMES | COMPANIES | BATTLES | SILOS  # (file, key) left out of the check
     ENGLISH = set("""the of and with from for by is are was not this that its which who people residents workers jobs
         county counties state states share median average farm wind plant plants power station airport airports
         students visitors island islands short tons pounds lb million billion year years unknown phase landmark
@@ -390,6 +395,7 @@ class SpanishDataTest(unittest.TestCase):
         # NASA's acknowledgement for FIRMS, word for word (it names the system and the programme), and those names
         FIRMS_ACKNOWLEDGEMENT, "Fire Information for Resource Management System",
         "Earth Science Data and Information System",
+        NASA_ECLIPSES_ACKNOWLEDGEMENT,  # the eclipse predictions' credit, word for word (DECISIONS F168)
         "Alma Mater Museum",  # the museum of the Archdiocese of Zaragoza is called so
         # Museums that Wikidata names only in English (or in English before Catalan, Galician or Basque, the label
         # order of pipeline/sources/es/wikidata.py). A new label order needs a fresh fetch of the Wikidata queries.
@@ -476,6 +482,9 @@ class EnglishDataTest(unittest.TestCase):
         # the nearest hospital or urgent care point, as the Ministerio de Sanidad's catalogues name it, and its town
         ("hospital_destinos.json", ".names[]"), ("urgencias_destinos.json", ".names[]"),
         ("centrales_renovables.json", ".names[]"),  # the renewable plants, as powerplantmatching and OSM name them
+        # the Imserso spas, their localities, municipalities and lodgings as the BOE's annex and SIANE write them
+        *(("balnearios.json", f".spas[].{k}") for k in ("name", "locality", "municipality")),
+        ("balnearios.json", ".spas[].lodgings[]"),
         # the fiesta calendar, each text as its official source writes it (a date included: "15 de agosto")
         *(("fiestas.json", f".fiestas[].{k}") for k in ("name", "community", "place", "declaration", "when")),
         ("unciv.json", ".summary.starts[].city"), ("unciv.json", ".summary.map_name"),
@@ -508,6 +517,10 @@ class EnglishDataTest(unittest.TestCase):
         ("mudarte.json", ".criteria[].detail[]"),  # an area's station and fiestas, as transit.json and fiestas.json name them
         # industrial complexes and their municipalities as PRTR-España registers them ("TARRAGONA POWER")
         *(("chimeneas.json", f".{k}[].{f}") for k in ("facilities", "unplaced") for f in ("name", "municipality")),
+        # bathing-water points as the Ministry of Health's report names them ("Playa de Levante-Islas Menores PM1"), and
+        # their municipalities (SIANE's name, or the report's when the point is off the map)
+        ("aguas.json", ".points.name[]"), ("aguas.json", ".places[]"), ("aguas.json", ".unplaced[].name"),
+        ("aguas.json", ".unplaced[].municipality"),
         # pipelines and their operators as OpenStreetMap's mappers name them ("Gasoducto Villar de Arnedo-Haro")
         ("tuberias.json", ".lines[].name"), ("tuberias.json", ".lines[].operator"),
         # railway lines, sections and stations as the Universitat de Lleida's GIS writes them ("Jativa-Grao de Valencia")
@@ -575,7 +588,7 @@ class EnglishDataTest(unittest.TestCase):
         # shorter "Fiesta de Interés Turístico" below takes their first words
         re.compile("|".join(re.escape(x) for x in sorted({c["declaration"] for c in COMMUNITIES.values()}, key=len,
                                                            reverse=True))),
-        re.compile(r"\b(Atlas Digital de las Áreas Urbanas|Atlas Nacional de España|Instituto Geográfico Nacional|"
+        re.compile(r"\b(Atlas Digital de las Áreas Urbanas|Atlas Nacional de España|Instituto Geográfico Nacional|Observatorio Astronómico Nacional|"
                    r"Instituto Nacional de Estadística|Puertos del Estado|Red de Parques Nacionales|Contabilidad Regional"
                    r"(?: de España)?|Censo Agrario|Estadística Minera de España|Panorama Minero|Ministerio [\w ,]+?(?=[),;.]|$)|"
                    r"Secretaría de Estado de Turismo|Fiestas? de Interés Turístico(?: Internacional(?: and Nacional)?| Nacional)?|"
@@ -600,6 +613,7 @@ class EnglishDataTest(unittest.TestCase):
                    r"Estadística de Precios de Suelo|"
                    r"Sistema de Información Urbana|Normas Subsidiarias|Delimitación de Suelo Urbano|Plan General|"
                    r"Red de Carreteras del Estado|Gobierno de Navarra|Plan Nacional de Aforos|"
+                   r"Red Nacional de Silos y Graneros|"
                    r"(?:Criterios técnicos del )?Mapa de Tráfico|"
                    r"Catálogo Nacional de Hospitales|Catálogo de Centros de Atención Urgente Extrahospitalaria|"
                    # the two names the Ministry maps that the EU register no longer has (DECISIONS E64)

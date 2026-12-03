@@ -203,14 +203,14 @@ export function install(app) {
   // their own); a country without a file plays without its things. A lens whose values fail to load would give this
   // player other clues than everyone else's: the game says it is unavailable, and tries again the next time it opens.
   async function loadGameData() {
-    const files = ["personajes", "wonders", "resources", "infrastructure", "batallas"];
+    const files = ["personajes", "wonders", "resources", "infrastructure", "batallas", "silos"];
     const has = (n) => country().data?.includes(n);
     const lensIds = P.LENS_IDS.filter((id) => app.lensById.has(id));
-    const [values, people, wonders, resources, infrastructure, battles] = await Promise.all([app.lensValues(lensIds),
+    const [values, people, wonders, resources, infrastructure, battles, silos] = await Promise.all([app.lensValues(lensIds),
       ...files.map((n) => (has(n) ? app.loadData(n).catch(() => null) : null))]);
     if (values.some((v) => !v)) return null;
     return P.gameData({ w, proj, lenses: app.lensById, names, cities: app.data.cities, people: people?.people,
-      wonders: wonders?.wonders, resources, infrastructure, battles });
+      wonders: wonders?.wonders, resources, infrastructure, battles, silos });
   }
 
   async function start(my) {

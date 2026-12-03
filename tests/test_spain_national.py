@@ -47,7 +47,9 @@ WITHOUT = ("heritage", "museums", "food", "dishes", "beaches", "fiestas", "castl
            # no figure for town halls alone; its aggregates for every local entity are in the description.
            "payment_period",
            # an age belongs to a municipality's plan: a mean of ages is not Spain's
-           "plan_age")
+           "plan_age",
+           # spas of the Imserso programme per hex, a count like the beaches: Spain's figure is the 76 of the description
+           "balnearios")
 
 
 def interim(name: str) -> dict:

@@ -1205,6 +1205,30 @@ const RAW = {
       T('M5.4 11.2h13.2v2.2H5.4Z'), T('M5.4 15.6h8.6v2.2H5.4Z'),
     ],
   },
+  'l-balneario': {
+    // a spout from a stone wall pouring into a basin, with two curls of steam over the water («Balnearios del Imserso»)
+    bg: '#6a4e2e',
+    paths: [
+      T(rrect(1.6, 4.2, 4.4, 17.2, 0.8)),
+      F(rrect(5.6, 6.8, 6.4, 2.4, 1.1)),
+      S('M11.2 9.4c.4 2 .8 4 .8 6.6', 1.6),
+      F('M3 15.6H21.4l-1.6 5a1.4 1.4 0 0 1-1.3 1H6a1.4 1.4 0 0 1-1.3-1Z'),
+      D('M6.4 17.6h11.6', 1.1),
+      TS('M15.6 13.2c-1.2-1.2 1.2-2.4 0-3.6s1.2-2.4 0-3.6', 1.6),
+      TS('M19.2 13.2c-1.2-1.2 1.2-2.4 0-3.6s1.2-2.4 0-3.6', 1.6),
+    ],
+  },
+  'l-silo': {
+    bg: '#7a5a22',
+    paths: [
+      // a grain silo of the State's network: two round storage cells beside a taller elevator tower with a pitched
+      // roof, a door and its windows
+      T('M2.2 9.8a2.4 1.6 0 0 1 4.8 0V22H2.2Z'),
+      F('M7.4 8.6a2.6 1.7 0 0 1 5.2 0V22H7.4Z'),
+      F('M13.6 3.6L17.4 1.4l3.8 2.2V22h-7.6Z'),
+      D('M15.6 6.4h3.6M15.6 10h3.6M15.6 13.6h3.6M16.2 22v-4.6h2.4V22', 1),
+    ],
+  },
   'g-hazards': {
     bg: '#5a4a6a',
     paths: [

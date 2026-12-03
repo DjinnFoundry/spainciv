@@ -40,7 +40,8 @@ lists the public data behind the map.
   value per m² (by province), religious weddings (Spain has no religion census), burnt area (EFFIS), and livestock
   units per km² and the main species by agricultural comarca (INE Censo Agrario 2020); longevity: life
   expectancy at birth and at 65, the oldest old (85+ among 65+), centenarians and longevity zones; heritage, museums, castles
-  and bullrings (Wikidata), ancient peoples, languages, Blue Flag beaches; food denominations and regional dishes;
+  and bullrings (Wikidata), ancient peoples, languages, Blue Flag beaches, the spas of the Imserso Thermal
+  Programme (BOE); food denominations and regional dishes;
   famous people by birthplace (Wikidata), with a year control that shows who was alive;
   Fiestas de Interés Turístico, bars per inhabitant (OpenStreetMap), tourist dwellings (INE) and this map's own
   party index.
@@ -61,8 +62,9 @@ lists the public data behind the map.
 - **Population projections**: INE's projection of every province's population and of its share aged 65 and over, year
   by year to 2041, with Spain's eight migration and fertility scenarios to 2076. A scenario if current trends hold,
   not a forecast ([#lens=proyeccion_poblacion](https://spainciv.djinnfoundry.com/#lens=proyeccion_poblacion&horizonte=2041)).
-- **What's new**: a top-bar list of what changed in the latest release of ten sources (reservoirs, tourist
-  dwellings, appraised value, Padrón, burnt area, broadband, airports, ports, GDP, surgical waiting list) against the
+- **What's new**: a top-bar list of what changed in the latest release of eleven sources (reservoirs, tourist
+  dwellings, appraised value, Padrón, burnt area, broadband, airports, ports, GDP, surgical waiting list, bathing
+  water) against the
   release before it, worked out when the map is built. Clicking an item or one of its lines outlines the places it
   names and flies to them, with the item's lens on where there is one.
 - **Air pollution**: NO₂ and PM2.5 annual means and the days of ozone above 120 µg/m³ in 2025 at MITECO's measuring
@@ -72,6 +74,9 @@ lists the public data behind the map.
   to air in 2024 to Spain's PRTR register, added up per hex, with one mark per complex. Only complexes above the
   register's capacity thresholds report, so traffic, heating and most farming are missing; this is what comes out, not
   what people breathe ([#lens=chimeneas_co2](https://spainciv.djinnfoundry.com/#lens=chimeneas_co2&sector=1)).
+- **Bathing water**: the Ministry of Health's 2025 class of each of the 2,296 bathing-water sampling points, at sea and
+  inland, at its published position; a hex takes the worst class of its points. The class is the Ministry's, from four
+  seasons of samples, and is not recomputed ([#lens=aguas_bano](https://spainciv.djinnfoundry.com/#lens=aguas_bano&agua=mar)).
 - **COVID-19 by province**: weekly reported cases, hospital admissions and deaths per 100,000 from January 2020 to
   June 2023, from RENAVE's definitive files (ISCIII), with Spain's line, the dates the surveillance rules changed and
   the provinces from highest to lowest; only what was notified, with no model
@@ -79,6 +84,9 @@ lists the public data behind the map.
 - **Battles and sieges**: the battles, naval battles and sieges Wikidata places in today's Spain, from 228 BC to 1939,
   counted per hex by decade, century or every age, with a dated list linked to Wikipedia; no sides, winners or
   casualties ([#lens=batallas](https://spainciv.djinnfoundry.com/#lens=batallas&batallas_anio=1808)).
+- **Wheat silos**: the silos and granaries of the State's Red Nacional de Silos y Graneros put in service in each hex
+  up to a chosen year, 1940 to 1989, from Wikidata, with what FEGA still owns and has sold; units, never tonnes, since
+  no open source gives each one's capacity ([#lens=silos](https://spainciv.djinnfoundry.com/#lens=silos)).
 - **Weather warnings**: the days each year on which AEMET had an orange or red warning in force for each of its 182
   warning zones, from June 2018, by phenomenon. A count of warnings issued, each zone with its own thresholds, not of
   weather that happened ([#lens=avisos](https://spainciv.djinnfoundry.com/#lens=avisos&fenomeno=lluvias)).
