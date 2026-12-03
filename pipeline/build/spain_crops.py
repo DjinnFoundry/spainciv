@@ -36,6 +36,7 @@ from ..countries import active
 from ..sources.es.censo_cultivos import SAU
 from ..sources.es.corine import CHAR, CLC, NO_DATA
 from ..sources.es.provinces import PROVINCES, display_name
+from . import lens_files
 from .lenses import places_file
 from .spain_lens_units import comarca_units
 from .spain_national import national
@@ -45,7 +46,7 @@ from .world_inputs import raster_lookup
 SOURCES = ["ine_censo_cultivos", "ine_censo_agrario", "corine"]
 GROUP = "land"
 # The tooltip lines of the crops and irrigation lenses, one per comarca ({names, labels}, places_from): files the map
-# loads when the lens first opens, so lenses.json stays within its budget (spain_hacienda.LENSES_GZIP_BUDGET).
+# loads when the lens first opens, so lenses.json stays within its budget (countries/es.py lens_files).
 FILES = ("cultivos_comarcas", "regadio_comarcas")
 MIN_SHARE = 0.05  # a hex whose crop hectares are under this share of its land reads "Hardly any crops"
 HA_PER_POINT = 100  # each lattice point stands for 1 km² = 100 ha
@@ -365,7 +366,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     if active().id != "es":
         return []
     web = Path(web_dir)
-    by_id = {l["id"]: l for l in json.loads((web / "lenses.json").read_text())["lenses"]}
+    by_id = lens_files.lenses_by_id(web)
     world = json.loads((web / "world.json").read_text())
     owner, fips = world["owner"], [s["fips"] for s in world["states"]]
     bad = [f"lens {i} missing" for i in ("crops", "irrigable") if i not in by_id]

@@ -8,6 +8,7 @@ import subprocess
 import unittest
 
 from pipeline.core.paths import ROOT
+from tests.js_app import READ_LENSES
 
 NODE = shutil.which("node")
 
@@ -117,22 +118,21 @@ const node = () => {
            on: [], addEventListener(type, f) { this.on.push(f); }, removeEventListener(type, f) { this.on = this.on.filter((g) => g !== f); } };
 };
 const { createEmitter, createHashState, createModes } = await import('./web/js/app/api.js');
+const { createLensSwitch, createLensValues } = await import('./web/js/app/lensValues.js');
 const lenses = read('lenses').lenses;
-const fresh = Object.fromEntries(read('lenses').lenses.map((l) => [l.id, l]));
+const fresh = Object.fromEntries(""" + READ_LENSES + """().lenses.map((l) => [l.id, l])); // with every lens's values
 const lensById = new Map(lenses.map((l) => [l.id, l]));
 const state = { lens: null };
 const app = createEmitter();
 const modes = createModes(app);
 let dock = null, refreshed = 0;
-function setLens(ref) {
-  const lens = ref == null ? null : typeof ref === 'string' ? lensById.get(ref) || null : ref;
-  if (lens === state.lens) return;
-  state.lens = lens;
-  url.schedule();
-  app.emit('lens', lens);
-}
+// setLens as main.js has it: the two lenses keep their values in lens files, which it waits for (A178)
+const lensValues = createLensValues({ fetchJSON: async (p) => read(p), owner: world.owner, byId: (id) => lensById.get(id) });
+const lensSwitch = createLensSwitch({ values: lensValues, shown: () => state.lens, loading: () => url.schedule(),
+  show(lens) { if (lens === state.lens) return; state.lens = lens; url.schedule(); app.emit('lens', lens); } });
+const setLens = (ref) => lensSwitch.request(ref == null ? null : typeof ref === 'string' ? lensById.get(ref) || null : ref);
 const url = createHashState({
-  read: () => ({ lens: state.lens?.id || null }),
+  read: () => ({ lens: lensSwitch.current()?.id || null }),
   apply(p) { setLens(p.lens ? lensById.get(p.lens) || null : null); },
 });
 const loads = [], held = new Map(), failing = new Set();
@@ -140,7 +140,7 @@ const hold = (name) => held.set(name, null);
 const release = (name) => { const r = held.get(name); held.delete(name); r?.(); };
 const fail = (name) => failing.add(name);
 Object.assign(app, {
-  registerMode: modes.registerMode, setMode: modes.setMode, lensById, state, setLens,
+  registerMode: modes.registerMode, setMode: modes.setMode, lensById, state, setLens, lensValues,
   hash: { register: url.register, update: url.schedule, value: url.value },
   w: { grid: { size: world.owner.length }, raw: { owner: world.owner, states: world.states } },
   refreshLens() { refreshed++; }, isMobile: () => false,
@@ -153,6 +153,7 @@ Object.assign(app, {
   ui: { dock: () => (dock = node()), undock() { dock = null; } },
 });
 Object.defineProperty(app, 'mode', { get: () => modes.mode });
+Object.defineProperty(app, 'lensLoading', { get: () => lensSwitch.loading });
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const settle = async () => { for (let k = 0; k < 4; k++) await tick(); url.flush(); };

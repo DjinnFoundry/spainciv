@@ -413,7 +413,7 @@ class Lenses(unittest.TestCase):
 
 
 class Check(unittest.TestCase):
-    """spain_hacienda.check: the places_from files against their lenses, and the first-load budget of lenses.json."""
+    """spain_hacienda.check: the places_from files against their lenses (lenses.json's budget: test_lens_files)."""
 
     def run_check(self, places: dict | None, values=(1, None, 2)) -> list[tuple[str, str]]:
         with tempfile.TemporaryDirectory() as d:
@@ -431,7 +431,7 @@ class Check(unittest.TestCase):
 
     def test_a_good_file_passes_and_a_map_without_these_lenses_has_nothing_to_check(self):
         out = self.run_check({"names": ["A", "B"], "labels": [[0], None, [1, 0]]})
-        self.assertEqual(self.levels(out), ["PASS", "PASS"])  # the file, and lenses.json's budget
+        self.assertEqual(self.levels(out), ["PASS"])
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "lenses.json").write_text(json.dumps({"lenses": [{"id": "income", "values": []}]}))
             self.assertEqual(H.check(d), [])
@@ -450,12 +450,6 @@ class Check(unittest.TestCase):
         self.assertEqual(stray[0][0], "FAIL")
         self.assertIn("a line and no value", stray[0][1])
         self.assertIn("centenarios_municipios", H.PARTIAL_PLACES)  # the centenarians lens (spain_longevity.PLACES)
-
-    def test_lenses_json_over_its_budget_fails(self):
-        with unittest.mock.patch.dict(H.LENSES_GZIP_BUDGET, {"lenses.json": 10}):
-            out = self.run_check({"names": ["A"], "labels": [[0], None, [0]]})
-        self.assertEqual(out[-1][0], "FAIL")
-        self.assertIn("budget", out[-1][1])
 
 
 class AdvisorFigures(unittest.TestCase):

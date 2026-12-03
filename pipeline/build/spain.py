@@ -60,6 +60,7 @@ from . import spain_elecciones
 from . import spain_apellidos
 from . import spain_paraguas
 from . import spain_acuiferos
+from . import lens_files
 from . import spain_listas_espera
 from . import spain_lattice, spain_renewables
 from . import spain_lens_units
@@ -814,7 +815,7 @@ def build() -> None:
     write_web("cities.json", cities)
     write_web("nation.json", nation)
     write_web("states.json", states)
-    write_web("lenses.json", {"vintage": vintage(padron_p["vintage"]), "groups": groups, "lenses": lenses})
+    lens_files.write({"vintage": vintage(padron_p["vintage"]), "groups": groups, "lenses": lenses})
     write_web(f"{spain_personajes.FILE}.json", people_doc)
     write_web(f"{FIESTA_FILE}.json", fiesta_doc)
     write_web(f"{spain_habitantes.FILE}.json", spain_habitantes.doc(people, owner, vintage(padron_p["vintage"])))

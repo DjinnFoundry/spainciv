@@ -31,7 +31,7 @@ from collections import Counter
 from pathlib import Path
 
 from ..core.lang import tr
-from ..core.store import load_interim, load_interim_payload, write_web
+from ..core.store import load_interim, load_interim_payload, read_web, write_web
 from ..countries import active
 from ..sources.es.provinces import COMMUNITIES, COMMUNITY_OF
 from . import spain_habitantes
@@ -263,7 +263,7 @@ def model_id(doc_: dict, people: list, lenses: dict, wonders: list, world: dict,
 
 def model_inputs(web: Path) -> tuple[list, dict, list, dict, dict]:
     """(habitantes.people, {lens: values}, wonders, world, nation yields) as the web data has them."""
-    read = lambda n: json.loads((web / n).read_text())
+    read = lambda n: read_web(web, n)
     lenses = {l["id"]: l["values"] for l in read("lenses.json")["lenses"] if l["id"] in PATRIMONIO}
     world = read("world.json")
     return (read(f"{spain_habitantes.FILE}.json")["people"], lenses, read("wonders.json")["wonders"],

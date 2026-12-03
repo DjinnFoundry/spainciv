@@ -32,7 +32,14 @@ const NAMES_SHOWN = 3; // municipalities named in the coverage line before "and 
 export function install(app) {
   const lenses = Object.keys(M.FIELDS).map((id) => app.lensById.get(id));
   if (!country().data?.includes(FILE) || lenses.some((l) => !l)) return;
-  const base = Object.fromEntries(lenses.map((l) => [l.id, l.values])); // the latest election, from lenses.json
+  // The latest election, as lenses.json has it; some of its lenses keep their values in a file of their own
+  // (app.lensValues), fetched when the panel first opens.
+  const base = {};
+  let baseLoad = null;
+  const loadBase = () => (baseLoad ??= app.lensValues(lenses).then((vs) => {
+    lenses.forEach((l, i) => { if (vs[i]) base[l.id] = vs[i]; });
+    if (lenses.some((l) => !base[l.id])) baseLoad = null; // a file failed: the next opening tries again
+  }));
   const names = Object.fromEntries(lenses.map((l) => [l.id, l.name]));
   // What changes with the election besides the values; the latest's are lenses.json's.
   const baseOf = Object.fromEntries(lenses.map((l) => [l.id, { heading: l.heading, note: l.note, national: l.national }]));
@@ -136,9 +143,9 @@ export function install(app) {
   queueMicrotask(() => { if (ours(app.state.lens) && app.mode !== MODE) app.setMode(MODE); });
 
   async function load(my) {
-    const data = doc || await app.loadData(FILE).catch(() => null);
+    const [data] = await Promise.all([doc || app.loadData(FILE).catch(() => null), loadBase()]);
     if (my !== token) return;
-    if (!data?.elections?.length) return message(panel.dock, "elecciones.loadError");
+    if (!data?.elections?.length || lenses.some((l) => !base[l.id])) return message(panel.dock, "elecciones.loadError");
     doc = data;
     k ??= latest();
     const w = wanted != null ? M.parseElection(wanted, ids()) : null;

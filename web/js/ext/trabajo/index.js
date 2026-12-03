@@ -39,7 +39,9 @@ export function install(app) {
   const lenses = LENSES.map((id) => app.lensById.get(id)).filter(Boolean);
   if (lenses.length !== LENSES.length) return;
   const n = app.w.grid.size;
-  const latestOf = new Map(lenses.map((l) => [l, Object.fromEntries(MONTH_KEYS.map((k) => [k, l[k]]))])); // lenses.json's
+  // lenses.json's month; the values of a lens that keeps them in a file of its own (app.lensValues) join when the dock
+  // first opens.
+  const latestOf = new Map(lenses.map((l) => [l, Object.fromEntries(MONTH_KEYS.map((k) => [k, l[k]]))]));
   const locale = country().locale;
 
   let doc = null, docLoad = null; // trabajo.json, its load
@@ -65,7 +67,7 @@ export function install(app) {
   }
 
   function restore() {
-    for (const l of lenses) Object.assign(l, latestOf.get(l));
+    for (const l of lenses) if (latestOf.get(l).values) Object.assign(l, latestOf.get(l));
   }
 
   function setBusy(year) {
@@ -147,7 +149,11 @@ export function install(app) {
   });
 
   async function open(my) {
-    docLoad ??= app.loadData(FILE).catch(() => null);
+    docLoad ??= Promise.all([app.loadData(FILE).catch(() => null), app.lensValues(lenses)]).then(([d, values]) => {
+      if (values.some((v) => !v)) return null;
+      lenses.forEach((l, i) => (latestOf.get(l).values ??= values[i]));
+      return d;
+    });
     const data = await docLoad;
     if (my !== token) return; // closed meanwhile
     if (!data?.months?.length) {

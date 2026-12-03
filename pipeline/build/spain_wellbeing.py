@@ -29,6 +29,7 @@ from ..core.store import load_interim
 from ..countries import active
 from ..sources.es.ecv_bienestar import CUT, Z
 from ..sources.es.provinces import COMMUNITIES, COMMUNITY_NAMES, COMMUNITY_OF
+from . import lens_files
 from .spain_daily import share_text
 
 SOURCES = ["ine_ecv_bienestar"]
@@ -214,7 +215,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     web = Path(web_dir)
     if not (web / "lenses.json").exists():
         return [("NOTE", "wellbeing lenses: no lenses.json yet")]
-    by_id = {l["id"]: l for l in json.loads((web / "lenses.json").read_text())["lenses"]}
+    by_id = lens_files.lenses_by_id(web)
     of_cell = cell_communities(json.loads((web / "world.json").read_text()))
     out, bad = [], []
     for key in LENSES:

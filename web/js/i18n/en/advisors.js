@@ -533,6 +533,7 @@ export default {
   "adv.closeShort": "Close (Esc)",
   "adv.loading": "The {role} is gathering the figures…",
   "adv.loadFailed": "This advisor could not load ({error}).",
+  "adv.lensFailed": "the values of one of its map lenses did not arrive",
   "adv.drawFailed": "Something went wrong drawing this advisor.",
   "adv.yourCouncil": "Your council",
   "adv.councilIntro": "Each advisor opens a dashboard on one part of the real economy. Hover anything to see it on the map; hover the map to find it in the charts; click to drill in.",

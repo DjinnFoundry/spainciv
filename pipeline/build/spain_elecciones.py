@@ -48,6 +48,7 @@ from pathlib import Path
 
 from ..core.hexgrid import HexGrid
 from ..core.lang import Num, tr
+from . import lens_files
 from .lenses import percentile_domain
 from .spain_national import national as national_figure
 from .texts_es import month_year
@@ -723,7 +724,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     if not vpath.exists():
         return [("FAIL", f"{VOTES_FILE}.json: missing next to {FILE}.json")]
     votes = json.loads(vpath.read_text())
-    lens_by = {l["id"]: l for l in json.loads((web_dir / "lenses.json").read_text())["lenses"]}
+    lens_by = lens_files.lenses_by_id(web_dir)
     world = json.loads((web_dir / "world.json").read_text())
     owner, grid = world["owner"], HexGrid(**world["grid"])
     land, n = land_cells(owner), len(owner)

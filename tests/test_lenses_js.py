@@ -7,6 +7,8 @@ import subprocess
 import unittest
 from pathlib import Path
 
+from pipeline.core.store import read_web
+
 from test_lens_panel_js import PRELUDE, SPAIN, run as run_panel
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -199,7 +201,7 @@ class LensesJsTest(unittest.TestCase):
     def test_the_election_lenses_and_their_group_have_svg_icons(self):
         got = self.run_js("['l-ballot', 'l-turnout', 'l-fragment', 'g-government'].filter((id) => !I.hasIcon(id))")
         self.assertEqual(got, [])
-        lenses = {l["id"]: l for l in json.loads((ROOT / "sites/es/data/lenses.json").read_text())["lenses"]}
+        lenses = {l["id"]: l for l in read_web(ROOT / "sites/es/data", "lenses.json")["lenses"]}
         self.assertEqual([lenses[i]["icon"] for i in ("elecciones", "participacion", "fragmentacion")],
                          ["l-ballot", "l-turnout", "l-fragment"])
         self.assertTrue(all(lenses[i].get("emoji") for i in ("elecciones", "participacion", "fragmentacion")))
@@ -257,6 +259,7 @@ class LensesJsTest(unittest.TestCase):
             }
             return { counts, n, max: Math.max(1, ...counts) };
           };
+          await spainApp().lensValues(lensFile.lenses); // every lens's values, those in lens files too (A178)
           const cont = lensFile.lenses.filter((l) => l.domain && !L.isCategorical(l) && Array.isArray(l.values));
           out({ checked: cont.length,
                 differ: cont.filter((l) => JSON.stringify(L.lensBins(l, w.raw.owner)) !== JSON.stringify(old(l))).map((l) => l.id) });

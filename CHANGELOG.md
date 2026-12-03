@@ -624,6 +624,10 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - Paro, renta de los hogares, alquiler y alquiler ÷ renta en las áreas urbanas, las provincias y España, con la comparación con España en cada panel. Paro: parados ÷ población activa del Censo anual del INE (2024). Renta: renta neta media por hogar del Atlas de Distribución de Renta de los Hogares (2024), rotulada como media. Alquiler: mediana mensual del SERPAVI del Ministerio de Vivienda (2024). Madrid: 8,0 %, 52.548 €, 844 € al mes; España: 11,5 %, 40.591 €, 620 €. El valor de la vivienda y el oro de las ciudades siguen vacíos por falta de fuente municipal (E9, E49).
 
 ### Cambiado
+- **El mapa carga antes.** Los valores de 57 de las 79 lentes ya no vienen con el mapa: cada lente trae los suyos la
+  primera vez que se abre o que algo los necesita (el juego, los encargos, «Tres ciudades», «¿Dónde te mudarías?», los
+  consejeros). lenses.json pasa de 739 a 271 kB con gzip; el botón de la lente late mientras llegan sus valores, y el
+  mapa sigue con la lente que tenía hasta entonces. EE UU no cambia (A178-A180).
 - **Textos de juego en la web.** Las expediciones, los consejeros, los encargos y Novedades dejan de recitar cifras
   exactas. Cada tarjeta de expedición es una frase con una cifra redonda y dónde es el extremo («En Galende (Zamora)
   hay casi 14 bares por cada mil vecinos, la cifra más alta de España»); la cifra exacta, la de España, las notas y la
