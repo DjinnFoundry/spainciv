@@ -774,8 +774,8 @@ without the dates `period` gives, rounded from five significant digits on; the e
 ```
 
 `kind` is one of `embalses`, `viviendas_turisticas`, `valor_tasado`, `padron`, `incendios`, `banda_ancha`,
-`aeropuertos`, `puertos`, `pib`, `listas_espera`, at most one item each; a source without its previous period has none. `id` is
-`<kind>-<period>` (`valor_tasado-2026T2`, `padron-2025`, `listas_espera-2025-12`). `date` is a week's Tuesday, the last day of a month or quarter,
+`aeropuertos`, `puertos`, `pib`, `listas_espera`, `aguas_bano`, at most one item each; a source without its previous period has none. `id` is
+`<kind>-<period>` (`valor_tasado-2026T2`, `padron-2025`, `listas_espera-2025-12`, `aguas_bano-2025`). `date` is a week's Tuesday, the last day of a month or quarter,
 1 January for the Padrón or 31 December for a year; there is no build date, so a rebuild from the cache writes the same
 bytes. The `.en.json` overlay holds the English `period`, `title` and `lines[].text`. `values` holds the headline's
 numbers unrounded for check() and the tests (the reservoirs add `now_hm3` and `before_hm3`, the Padrón `lost` and
@@ -783,7 +783,8 @@ numbers unrounded for check() and the tests (the reservoirs add `now_hm3` and `b
 the browser does not print them. The source title and download date on each card come
 from `sources.json`. `check(web_dir)` is a NOTE without the file and fails on a `source` missing from `sources.json`, a
 duplicate id, items not newest first, a `date` that is not ISO, a hex off the land of `world.json` or a state index
-outside its states, a `lens` missing from `lenses.json`, an `open.lens` without its data file, and when the reservoirs'
+outside its states, a `lens` missing from `lenses.json` (or, for a lens an extension adds, `aguas_bano`, without its
+data file), an `open.lens` without its data file, and when the reservoirs'
 hm³ are not the Σ of the basins in the last two weeks of `embalses.json`, the Padrón's Spain is not `nation.json`'s
 population, the airports' total is not the Σ of `infrastructure.json`'s passengers, or the waiting list's Spain and
 cut are not those of its lens (`national`, `sisle.cut`) in `lenses.json`; it NOTEs the kinds with no item.
@@ -863,6 +864,36 @@ outside its province or more than 15 km from its hex's centre, more than 5 km fr
 at hand, on the country's own web data), an amount is not above zero or has no method letter, a
 sector 7 complex has a name, a pollutant's complexes do not add up to its total (0.05 %), or there are fewer complexes
 than the source's minimum; the share of hexes outside each lens's domain is a note, a warning above 5 %.
+
+**`aguas.json`** (Spain, `pipeline/build/spain_aguas.py`; read by the bathing-water lens, `web/js/ext/aguas`, the first
+time it opens, and by «¿A cuánto la playa?», `web/js/ext/playa`, with `playa.json`; 757 kB, 77 kB gzipped, budget 120
+kB in `check`; DECISIONS A172, E457-E460): `{"version": 1, "season": 2025, "vintage": Text, "sources":
+["sanidad_aguas_bano"], "classes": ["excelente", "buena", "suficiente", "insuficiente", "sin_clasificar"], "points":
+{"code": [PM EUROSTAT], "name": [Text as the report writes it, capitalised], "municipality": [index into places],
+"kind": [0 sea | 1 inland], "x": [map km], "y": [map km], "cell": [hex], "class": [0-4], "class_2024": [0-4 | null],
+"samples": [2025 samples | 0], "first": ["2025-06-01" | null], "last": ["2025-09-15" | null]}, "places": ["Adra
+(Almería)"], "unplaced": [{"code", "name", "municipality", "kind", "class", "why": "coords" | "inset" | "municipality" |
+"province"}], "near": {"point": [per hex: index into points | null], "km": [int | null]}, "near_excellent_sea":
+{"point", "km"}, "totals": {"2025": {"sea": {class: n}, "inland": {class: n}}, "2024": {…}, "evolution": {"years":
+[2015…2025], "<class>": [n per year]}}, "rules": {"thresholds": {"sea" | "inland": {"excelente" | "buena" |
+"suficiente": {"ie": UFC/100 ml, "ec": UFC/100 ml, "p": 95 | 90}}}, "text": Text, "position": Text}, "description":
+Text, "note": Text}`. The points are columns in code order; `class` is the Ministry's (A172), `class_2024` the 2024
+report's joined by municipality and point name (E460). `x, y` is the published position, kept only within 5 km of the
+municipality of the point's code (E458); `near` is null off the land and on a side of the Canary inset with no point.
+Its interim, `sanidad_aguas_bano.json`, comes from `pipeline/sources/es/data/aguas_bano.csv` and
+`aguas_bano_totales.csv` (written by `pipeline/sources/es/tools/aguas_bano_pdf.py`; columns
+`year,community,kind,code,municipality,point,class` and `year,scope,community,class,count`, headers with each PDF's
+SHA256) and the two samples workbooks: `{"vintage", "season", "points": {code: {"name", "municipality_name", "zone",
+"province", "community", "kind": "M" | "C", "municipality": INE code, "lon", "lat", "coords_from": 2025 | 2024 | null,
+"n_samples", "first", "last", "class_2025", "class_2024"}}, "totals": [rows], "join_2024": {"rows", "matched"},
+"latest_published", "files": {name: {"url", "last_modified", "sha256"}}}`. The class names and colours of the lens live in `web/js/ext/aguas/model.js` and `web/js/i18n/*/aguas.js`. The overlay
+`aguas.en.json` holds the English `vintage`, `rules.text`, `rules.position`, `description` and `note`. `check(web_dir)`
+fails when the points and the unplaced ones do not have the classes of Tablas 37-39 for 2025, Tabla 39 and Tabla 40
+disagree for 2025 or 2024, more than 1 % are unplaced, a point is off land or more than 15 km from its hex's centre,
+(with the interims at hand) a point is more than 5 km from its municipality or on a hex of another province, the 2024
+join matches under 97 % of the 2024 report's rows, a `near` or `near_excellent_sea` km is more than 1 km off the
+brute-force nearest on 50 hexes, or the file is over its gzip budget; it WARNs when the Ministry's page lists a newer
+data year.
 
 **`format_value`** (optional, a lens built in the browser): a function that writes a value with its own units, used
 for the tooltip, the legend ticks and the panel key instead of `format` (the chimney lenses' "218 kg", "16,3 t", "2,52
@@ -2461,6 +2492,11 @@ stations when absent), e.g. `#lens=aire_no2&tipo=fondo`; the station rules are i
 `chimeneas_co2`, `chimeneas_nox`, `chimeneas_sox`, `chimeneas_pm10`, `chimeneas_nh3`, `chimeneas_ch4`, mode `chimeneas`,
 static layer `chimneys` (z 69, `over_banners` and the overlay `chimneys_over` as `air_stations`), hash key `sector` (`1`
 to `9`; every sector when absent), e.g. `#lens=chimeneas_co2&sector=1`; the rules are in `ext/chimeneas/facilities.js`),
+`aguas` (the official class of every bathing-water point, only where the data has `aguas.json`: lens `aguas_bano`
+after the chimney lenses, mode `aguas`, static layer `bathing_points` (z 69, `over_banners` and the overlay
+`bathing_points_over` as `air_stations`), hash key `agua` (`mar`, `interior`; every point when absent), e.g.
+`#lens=aguas_bano&agua=mar`; the rules are in `ext/aguas/model.js`; it also gives «¿A cuánto la playa?» its nearest
+excellent sea water),
 `covid` (COVID-19 by province week by week, only where the data has `covid.json`: lenses `covid_casos`, `covid_hosp`,
 `covid_def`, mode `covid`, hash key `semana` shared with `embalses` through `ext/week.js` and read only when the link's
 lens is one of the three, e.g. `#lens=covid_hosp&semana=2020-03-23`; the series rules are in `ext/covid/series.js`),
@@ -2514,8 +2550,8 @@ changes the ends, the lens or the link, and hides the lens's times while a pair 
 canvas are in `ext/rutas/model.js`).
 `playa` («¿A cuánto la playa?», only where the data has `playa.json`: lens `playa_km` after `atardecer`, no
 panel, `touch_details`, a `tip(cell)` with the nearest shore's municipality or country and the drive
-from the hex's departure point to Spain's coast, e.g.
-`#lens=playa_km`; the file loads the first time the lens opens and the lens repaints once).
+from the hex's departure point to Spain's coast, and, where the data also has `aguas.json`, the nearest sea point
+classed excellent, e.g. `#lens=playa_km`; the files load the first time the lens opens and the lens repaints once).
 `app/flyToCells.js` is the helper the fiesta calendar, the timeline and a lens's `fly_to` list use: highlight some hexes and fit them in
 the view.
 that is not a year, opens at `timeline.until`; the year rules are in `ext/timeline/lifespan.js`) and `novedades`

@@ -61,8 +61,9 @@ lists the public data behind the map.
 - **Population projections**: INE's projection of every province's population and of its share aged 65 and over, year
   by year to 2041, with Spain's eight migration and fertility scenarios to 2076. A scenario if current trends hold,
   not a forecast ([#lens=proyeccion_poblacion](https://spainciv.djinnfoundry.com/#lens=proyeccion_poblacion&horizonte=2041)).
-- **What's new**: a top-bar list of what changed in the latest release of ten sources (reservoirs, tourist
-  dwellings, appraised value, Padrón, burnt area, broadband, airports, ports, GDP, surgical waiting list) against the
+- **What's new**: a top-bar list of what changed in the latest release of eleven sources (reservoirs, tourist
+  dwellings, appraised value, Padrón, burnt area, broadband, airports, ports, GDP, surgical waiting list, bathing
+  water) against the
   release before it, worked out when the map is built. Clicking an item or one of its lines outlines the places it
   names and flies to them, with the item's lens on where there is one.
 - **Air pollution**: NO₂ and PM2.5 annual means and the days of ozone above 120 µg/m³ in 2025 at MITECO's measuring
@@ -72,6 +73,9 @@ lists the public data behind the map.
   to air in 2024 to Spain's PRTR register, added up per hex, with one mark per complex. Only complexes above the
   register's capacity thresholds report, so traffic, heating and most farming are missing; this is what comes out, not
   what people breathe ([#lens=chimeneas_co2](https://spainciv.djinnfoundry.com/#lens=chimeneas_co2&sector=1)).
+- **Bathing water**: the Ministry of Health's 2025 class of each of the 2,296 bathing-water sampling points, at sea and
+  inland, at its published position; a hex takes the worst class of its points. The class is the Ministry's, from four
+  seasons of samples, and is not recomputed ([#lens=aguas_bano](https://spainciv.djinnfoundry.com/#lens=aguas_bano&agua=mar)).
 - **COVID-19 by province**: weekly reported cases, hospital admissions and deaths per 100,000 from January 2020 to
   June 2023, from RENAVE's definitive files (ISCIII), with Spain's line, the dates the surveillance rules changed and
   the provinces from highest to lowest; only what was notified, with no model
