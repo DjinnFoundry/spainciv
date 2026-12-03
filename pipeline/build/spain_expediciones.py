@@ -12,7 +12,8 @@ A card is a place and the files that say what is there; the browser writes the s
     card names the units and quotes their figure. A municipality counts only with `FLOOR` Padrón residents or more,
     a convention the card states; a unit counts in a community's scope when it lies in that community.
   - a lens measured on the hexes themselves (`HEX`: land cover, wind, sun, density, planning classes) ranks hexes:
-    the card names the hexes by the municipality holding most of each and quotes the hex's value.
+    the card names the hexes by the municipality holding most of each and quotes the hex's value. A hex lens whose
+    source leaves provinces out (its `outside`) gives no card in a scope that holds one of them.
   The units (or hexes) that tie at the extreme name the place: up to `MAX_PLACES` of them, or, for hexes, one to
   `MAX_PLACES` whole provinces; anything wider is a tie and gives no card.
 * **Wonder cards** (E311): every wonder of wonders.json.
@@ -212,6 +213,13 @@ def unit_pool(ctx: Inputs, lens_id: str, scope: str) -> dict[str, float]:
     return out
 
 
+def partial(ctx: Inputs, lens: dict, land: set[int]) -> bool:
+    """Whether a lens leaves out a province of `land` (its `outside`, province codes: a source that does not cover
+    it): «more than any other hex» would then claim land the source says nothing of."""
+    out = {ctx.state_of[code] for code in lens.get("outside", ()) if code in ctx.state_of}
+    return any(ctx.owner[c] in out for c in land)
+
+
 def hex_pool(ctx: Inputs, lens: dict, land: set[int]) -> dict[int, float]:
     values = lens["values"]
     return {c: values[c] for c in land if values[c] is not None}
@@ -253,6 +261,9 @@ def lens_cards(ctx: Inputs) -> tuple[list[dict], Counter]:
             continue
         skipped["small region"] += len(ends) * len(small)
         for scope, land in scope_list:
+            if level == HEX and partial(ctx, lens, land):
+                skipped["partial coverage"] += len(ends)
+                continue
             pool = hex_pool(ctx, lens, land) if level == HEX else unit_pool(ctx, lens_id, scope)
             for end in ends:
                 if not pool:
@@ -422,6 +433,8 @@ def lens_card_problems(ctx: Inputs, c: dict, scope_land: dict) -> list[str]:
         return bad + [f"{what}: scope {c.get('scope')!r} is not Spain or a community with {MIN_REGION_HEXES} land hexes"]
     if c.get("level") != level or c.get("floor") != (level == "municipality"):
         bad.append(f"{what}: level {c.get('level')} or floor {c.get('floor')} for a lens ranked by {level}")
+    if level == HEX and partial(ctx, lens, scope_land[c["scope"]]):
+        return bad + [f"{what}: the lens leaves out a province of scope {c['scope']}"]
     if level == HEX:
         pool = hex_pool(ctx, lens, scope_land[c["scope"]])
         best, tied = extreme(pool, c["ext"])

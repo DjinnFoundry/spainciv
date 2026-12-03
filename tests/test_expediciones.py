@@ -136,6 +136,17 @@ class FixtureCardsTest(unittest.TestCase):
         self.assertNotIn("density.max.01", self.lens)  # the same place as Spain's card
         self.assertGreater(self.skipped["same as Spain"], 0)
 
+    def test_a_hex_lens_that_leaves_out_a_province_gives_no_card_where_it_lies(self):
+        ctx = fixture()
+        dens = next(l for l in ctx.lenses if l["id"] == "density")
+        dens["outside"] = ["01"]  # province 1 (community 01): its source covers it too thinly to rank
+        doc, skipped = X.expediciones(ctx)
+        ids = {c["id"] for c in doc["piles"]["lens"] if c["lens"] == "density"}
+        self.assertNotIn("density.max.es", ids)  # Spain holds province 1
+        self.assertNotIn("density.max.01", ids)
+        self.assertEqual(skipped["partial coverage"], 2)  # Spain and 01; community 02 is ranked as before
+        self.assertTrue([b for b in X.problems(ctx, self.doc, SOURCES) if "leaves out a province" in b])
+
     def test_without_the_units_no_unit_card(self):
         ctx = fixture()
         ctx.units = None
