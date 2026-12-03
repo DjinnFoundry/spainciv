@@ -9,10 +9,12 @@ stays scheduled is a cell of class «sombra». The paragraph after the table hol
 («1. Reumatológico. 2. Respiratorio. …»).
 
 `process` reads the articles too: the places of the call (art. 1.1), the length of a stay in days and nights (art. 1.3)
-and the two amounts the Imserso pays per place depending on the month (art. 2.4). It fails on anything unexpected:
-a row that is not 16 cells, a code outside the legend, a malformed price, a legend without exactly codes 1 to 6, a
-count of rows other than ROWS, or a row whose prices are not the two of 2027 (one in February, March, November and
-December, a higher one from April to October). A new annex means reviewing the lens (DECISIONS F172).
+and the two amounts the Imserso pays per place depending on the month (art. 2.4), and the year from the annex's title.
+It fails on anything unexpected: a row that is not 16 cells, a code outside the legend, a malformed price, a legend
+without exactly codes 1 to 6, a count of rows other than ROWS, a row whose prices are not the two of 2027 (one in
+February, March, November and December, a higher one from April to October), or a year, date, number of places or
+Imserso amount other than the constants below, which the source's description and the lens's texts are written from.
+A new annex means reviewing the lens (DECISIONS F172).
 
 Licence: the BOE's reuse conditions (standard licence, Resolution of 27 June 2024): reuse citing the source, without
 implying that the BOE endorses the map.
@@ -24,8 +26,9 @@ import re
 import xml.etree.ElementTree as ET
 from datetime import date
 
-from ...core.lang import long_day
+from ...core.lang import long_day, num
 from ...core.source import Source, SourceInfo
+from .aemet_normales import MONTHS as SPANISH_MONTHS
 from .provinces import PROVINCES, display_name, fold_name
 
 BOE_ID = "BOE-A-2026-23163"
@@ -37,6 +40,13 @@ CELLS = 16
 MONTHS = 11  # February to December
 LOW = (0, 1, 9, 10)  # February, March, November, December: the lower price
 HIGH = tuple(range(2, 9))  # April to October: the higher price
+# What the call says and the texts repeat (`parse` fails on any other value): the programme's year, the resolution's and
+# the BOE's dates, the places of the call and the Imserso's two amounts per place.
+YEAR = 2027
+RESOLVED = date(2026, 10, 30)
+PUBLISHED = date(2026, 11, 4)
+PLACES = 199_000
+IMSERSO_PER_PLACE = (178.43, 201.63)
 NUMBERS = {"nueve": 9, "diez": 10, "once": 11, "doce": 12, "catorce": 14, "quince": 15}  # art. 1.3 writes them out
 
 # A province as the annex writes it ('A Coruña', 'Valencia/València'), folded, → INE code.
@@ -90,6 +100,11 @@ def articles(paragraphs: list[str]) -> dict:
                            "paragraph are not where the call says them")
     return {"places": int(places.group(1).replace(".", "")), "turn_days": NUMBERS[stay.group(1)],
             "nights": NUMBERS[stay.group(2)], "imserso_per_place": [price(paid.group(1)), price(paid.group(2))]}
+
+
+def expect(what: str, got, want) -> None:
+    if got != want:
+        raise RuntimeError(f"{FILE}: {what} is {got!r}, not {want!r}: review the lens and the source's texts")
 
 
 def two_prices(prices: list[float]) -> bool:
@@ -156,27 +171,37 @@ def parse(xml: str) -> dict:
     updated = root.get("fecha_actualizacion", "")
     if not re.fullmatch(r"\d{8}", published) or not re.fullmatch(r"\d{14}", updated):
         raise RuntimeError(f"{FILE}: unexpected dates {published!r}, {updated!r}")
-    return {"boe": BOE_ID, "published": f"{published[:4]}-{published[4:6]}-{published[6:]}",
+    year = re.search(r"en el año (\d{4})", text(els[start + 1]) if start + 1 < len(els) else "")
+    expect("the annex's year", int(year.group(1)) if year else None, YEAR)
+    expect("the publication date", published, PUBLISHED.strftime("%Y%m%d"))
+    resolved = re.match(r"Resolución de (\d+) de (\w+) de (\d{4})", meta.findtext("titulo") or "")
+    expect("the resolution's date", resolved and resolved.groups(),
+           (str(RESOLVED.day), SPANISH_MONTHS[RESOLVED.month - 1], str(RESOLVED.year)))
+    said = articles([text(e) for e in els[:start] if e.tag == "p"] + after)
+    expect("the places of the call", said["places"], PLACES)
+    expect("the Imserso's amounts per place", tuple(said["imserso_per_place"]), IMSERSO_PER_PLACE)
+    return {"boe": BOE_ID, "year": YEAR, "published": PUBLISHED.isoformat(),
             "updated": f"{updated[:4]}-{updated[4:6]}-{updated[6:8]}T{updated[8:10]}:{updated[10:12]}:{updated[12:]}",
-            **articles([text(e) for e in els[:start] if e.tag == "p"] + after), "treatments": codes, "rows": rows}
+            **said, "treatments": codes, "rows": rows}
 
 
 class ImsersoTermalismo(Source):
     info = SourceInfo(
         id="imserso_termalismo",
-        title=f"Imserso Thermal Programme 2027: participating spas ({BOE_ID}, Annex III)",
+        title=f"Imserso Thermal Programme {YEAR}: participating spas ({BOE_ID}, Annex III)",
         publisher="Instituto de Mayores y Servicios Sociales (Imserso), in the Boletín Oficial del Estado",
         homepage=PAGE,
         license="BOE reuse conditions (standard licence, Resolution of 27 June 2024): reuse citing the source; the BOE "
         "does not endorse this map",
-        description="Annex III of the Imserso's call of 199,000 places in its Thermal Programme for 2027 (Resolution of "
-        "30 October 2026, BOE of 4 November 2026): the spas with places, by community, province and locality, the "
-        "treatments each one offers (two codes of the legend: rheumatological, respiratory, digestive, kidney and "
+        description=f"Annex III of the call of {num(PLACES, lang='en')} places in the Thermal Programme for {YEAR} of "
+        f"the Imserso, Spain's institute for older people and social services (Resolution of {long_day(RESOLVED)}, "
+        f"BOE of {long_day(PUBLISHED)}): the spas with places, by community, province and locality, the treatments "
+        "each one offers (two codes of the legend: rheumatological, respiratory, digestive, kidney and "
         "urinary tract, dermatological, nerves), the price per person of a ten-day stay (nine nights, full board) in "
         "each month from February to December, the months with stays scheduled and the free shuttle. The Imserso adds "
-        "178.43 or 201.63 euros per place depending on the month. Only spas with springs of mineral-medicinal water "
-        "declared of public utility can take part (Orden SSI/1688/2015, art. 1.2), and the call lets others join "
-        "during 2027.",
+        f"{IMSERSO_PER_PLACE[0]:.2f} or {IMSERSO_PER_PLACE[1]:.2f} euros per place depending on the month. Only spas "
+        "with springs of mineral-medicinal water declared of public utility can take part (Orden SSI/1688/2015, art. "
+        f"1.2), and the call lets others join during {YEAR}.",
         used_for=["Imserso spas lens"],
     )
 

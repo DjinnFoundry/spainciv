@@ -44,7 +44,8 @@ class ParseTest(unittest.TestCase):
         self.assertEqual((d["places"], d["turn_days"], d["nights"], d["imserso_per_place"]), (199000, 10, 9, [178.43, 201.63]))
         self.assertEqual(d["treatments"], {"1": "Reumatológico", "2": "Respiratorio", "3": "Digestivo",
                                            "4": "Renal y Vías Urinarias", "5": "Dermatológico", "6": "Nervios"})
-        self.assertEqual((d["boe"], d["published"], d["updated"]), ("BOE-A-2026-23163", "2026-11-04", "2026-11-04T07:16:16"))
+        self.assertEqual((d["boe"], d["year"], d["published"], d["updated"]),
+                         ("BOE-A-2026-23163", 2027, "2026-11-04", "2026-11-04T07:16:16"))
 
     def test_provinces(self):
         self.assertEqual([I.province_code(n) for n in ("Castellón/Castelló", "Valencia/València", "A Coruña", "La Rioja",
@@ -87,6 +88,15 @@ class FailTest(unittest.TestCase):
     def test_the_articles(self):
         self.fails(XML.replace("Se convocan", "Se ofrecen"), "places, the length")
         self.fails(XML.replace("acercamiento gratuito", "acercamiento"), "free shuttle")
+
+    def test_figures_the_texts_repeat(self):
+        # the source's description and the lens's texts are written from YEAR, the two dates, PLACES and
+        # IMSERSO_PER_PLACE: another value in the call stops the pipeline instead of leaving them stale
+        self.fails(XML.replace("año\xa02027", "año\xa02028"), "the annex's year is 2028")
+        self.fails(XML.replace("199.000 plazas", "200.000 plazas"), "the places of the call is 200000")
+        self.fails(XML.replace("178,43", "180,00"), "the Imserso's amounts")
+        self.fails(XML.replace("<fecha_publicacion>20261104", "<fecha_publicacion>20261105"), "the publication date")
+        self.fails(XML.replace("Resolución de 30 de octubre", "Resolución de 31 de octubre"), "the resolution's date")
 
     def test_another_document(self):
         self.fails(XML.replace("<identificador>BOE-A-2026-23163", "<identificador>BOE-A-2026-1"), "not the XML")
