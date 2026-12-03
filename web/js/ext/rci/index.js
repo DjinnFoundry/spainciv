@@ -25,6 +25,7 @@ const MODE = "rci";
 const KEY = "rci";
 const SOURCE = "catastro_municipios";
 const CSS_ID = "rci-css";
+const SMALL_SHARE = 0.001; // a share of all urban properties below this gets three decimals («Otros usos»: 0,001 %)
 const LOW = 15; // a bar under this height (of 100) writes its figure above it
 
 function injectCss() {
@@ -187,7 +188,7 @@ export function install(app) {
   }
 
   function foldHtml() {
-    const o = doc.others, total = o.total, share = (x) => pct(x / total, 1);
+    const o = doc.others, total = o.total, share = (x) => pct(x / total, x / total < SMALL_SHARE ? 3 : 1);
     const uses = doc.classes.map((c) => `<li><b>${esc(c.name)}</b>: ${esc(c.uses.map((u) => t(`rci.use.${u}`)).join(", "))}</li>`).join("");
     const out = [
       ["almacen", o.almacen], ["solar", o.solar], ["publicos", o.publicos], ["otros", o.otros],
