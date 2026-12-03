@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, NamedTuple
 
-from ..core.lang import Text, and_list, num, pct, tr
+from ..core.lang import Text, and_list, clock, num, pct, tr
 from ..sources.es.hora_oficial import clock_lead
 from .game_copy import rounded, rounded_change, rounded_pct
 from .texts_es import EN_MONTHS, MONTHS
@@ -647,7 +647,7 @@ def _lunch_caveat(I) -> Text:
               "invierno",
               "mean time of the ten-minute slots spent eating from 12:00 to 17:00 in the {wave} diaries: {summer} from "
               "April to September 2010, on summer time, and {winter} from January to March, on winter time").format(
-        wave=I.un_dia["wave"], summer=clock_text(lunch["summer"]["centre"]), winter=clock_text(lunch["winter"]["centre"]))
+        wave=I.un_dia["wave"], summer=clock(lunch["summer"]["centre"]), winter=clock(lunch["winter"]["centre"]))
 
 
 METRO_AREAS = tr("áreas urbanas de 250.000 habitantes o más", "urban areas of 250,000 residents or more")
@@ -927,19 +927,13 @@ def fmt_value(fmt: str, v: float) -> Text:
             figure = num(v / (1000 if fmt == "mtons" else 1e6), 1, lang)
             return figure + (" millones de toneladas" if lang == "es" else " million tonnes")
         if fmt == "clock":  # minutes after midnight as a time of day, to the minute
-            return clock_text(v)
+            return clock(v)
         if fmt == "min1":  # minutes, one decimal, with their unit
             return f"{num(v, 1, lang)} min"
         if fmt == "t":  # tonnes, whole (a province's olive oil: 0,2 millions would hide it), with the unit
             return num(round(v), None, lang) + (" toneladas" if lang == "es" else " tonnes")
         raise ValueError(f"unknown format {fmt}")
     return tr(one("es"), one("en"))
-
-
-def clock_text(minutes: float) -> str:
-    """Minutes after midnight as "14:40", the same in both languages."""
-    m = round(minutes) % 1440
-    return f"{m // 60:02d}:{m % 60:02d}"
 
 
 def ordinal(n: int, lang: str, gender: str = "f") -> str:
@@ -977,7 +971,7 @@ def say_value(fmt: str, v: float, feminine: bool = False) -> Text:
         if fmt == "eur":
             return f"{rounded(v, lang)} euros"
         if fmt == "clock":  # a time of day, to ten minutes: what people say of a meal time
-            return clock_text(round(v / 10) * 10)
+            return clock(round(v / 10) * 10)
         if fmt in ("dec1", "dec2", "min1"):  # minutes without their noun, which the line writes
             return rounded(v, lang, feminine)
         if fmt in ("mtons", "mt", "t"):  # thousands of tonnes, tonnes
