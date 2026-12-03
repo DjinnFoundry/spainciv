@@ -763,7 +763,7 @@ Padrón, a 2025 row, `modelled` above its yield, an empty `gdp_pc` and an `id` t
 such file and no tab.
 
 **`partida_mejor.json`** + an empty `partida_mejor.en.json` (Spain, `pipeline/build/spain_partida_mejor.py`, which runs
-`web/js/ext/game/mejor.js` in node; loaded with partida.json by «Tres ciudades»; DECISIONS A208-A210, E508-E510): about
+`web/js/ext/game/mejor.js` in node; loaded with partida.json by «Tres ciudades»; DECISIONS A208, A209, E508-E510): about
 3 kB. `{"version": 1, "id": "<partida.json's id>", "rules": "<partida.js VERSION, P1>", "best": {"01"…"17", "free":
 {"code": "P1-<id>-l-…", "total": int}}}`. One key per community of `partida.js` REGIONS (the 17 autonomous communities;
 Ceuta and Melilla have one land hex each) and `free` for all of Spain. Each `code` is a free game code (A131) whose
