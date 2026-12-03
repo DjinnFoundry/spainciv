@@ -91,7 +91,7 @@ def durations(a: dict) -> list[int]:
 # The file's encoding (docs/DATA_CONTRACTS.md): the times as offsets from the maximum (c1: max − C1, c2: max − C2,
 # c3: C3 − max, c4: C4 − max), then every column delta-coded along the cells, each value the difference from the
 # previous non-null one of its column; a null stays null. Neighbouring hexes have close values, so gzip takes the
-# three eclipses from about 115 kB to under 40.
+# three eclipses from about 115 kB to 45.
 OFFSETS = {"c1": -1, "c2": -1, "c3": 1, "c4": 1}
 
 
@@ -245,6 +245,20 @@ def fold(e: dict, sp: dict, checked: dict, ign_dur: int | None) -> list:
     return lines
 
 
+def note(sp: dict) -> "Text":  # noqa: F821
+    """The eclipse's caveats for the lens card (the browser puts what the colours measure first): the sunset's, only
+    when the Sun sets during it somewhere in Spain."""
+    out = tr("Horas calculadas, no observadas, y las nubes no son un dato.",
+             "Times are worked out, not observed, and clouds are not data.")
+    if sp["sunset_hexes"]:
+        out = out + tr(" Con relieve, desde un monte el Sol se pone unos minutos más tarde; la puesta de cualquier día "
+                       "está en «Sol y reloj».",
+                       " With terrain, from a hilltop the Sun sets a few minutes later; any day's sunset is in “Sun and "
+                       "clock”.")
+    return out + tr(" Contraste: la tabla por municipio del IGN (" + IGN_CITATION + ", actualizada en noviembre de 2025).",
+                    " Check: IGN's table by municipality (" + IGN_CITATION + ", updated November 2025).")
+
+
 def build() -> None:
     world = load_interim("_world")
     siane = load_interim_payload("siane")
@@ -275,7 +289,8 @@ def build() -> None:
         out.append({
             "id": e["id"], "kind": e["kind"], "date": e["id"], "dt_s": e["dt_s"],
             "elements": {k: e[k] for k in ("t0_tdt", "x", "y", "d", "l1", "l2", "mu", "tan_f1", "tan_f2", "valid")},
-            **encode(a), "spain": sp, "headline": headline(e, sp), "fold": fold(e, sp, checked, ign_dur), "checked": checked,
+            **encode(a), "spain": sp, "headline": headline(e, sp), "fold": fold(e, sp, checked, ign_dur), "note": note(sp),
+            "checked": checked,
         })
     write_web(FILE, {
         "version": VERSION,
@@ -289,19 +304,14 @@ def build() -> None:
         "description": tr(
             "Cuánto se tapa el Sol, cuánto dura la totalidad o el anillo y a qué hora, en el centro de cada hexágono y "
             "a nivel del mar, para los eclipses del 12 de agosto de 2026, el 2 de agosto de 2027 y el 26 de enero de "
-            "2028. Es una predicción calculada con los elementos besselianos de Fred Espenak (NASA/GSFC); las horas, "
-            "en la hora oficial de cada sitio (peninsular y Baleares, o Canarias).",
+            "2028. Es una predicción calculada con los elementos besselianos de Fred Espenak (NASA/GSFC). El tooltip da "
+            "la hora oficial de cada sitio (peninsular y Baleares, o Canarias); «Hora del máximo» colorea toda España "
+            "con el reloj peninsular.",
             "How much of the Sun is covered, how long totality or the ring lasts and when, at the centre of each hex "
             "and at sea level, for the eclipses of 12 August 2026, 2 August 2027 and 26 January 2028. It is a "
-            "prediction worked out from Fred Espenak's Besselian elements (NASA/GSFC); times are each place's official "
-            "clock (peninsular and Balearic, or Canarian)."),
-        "note": tr(
-            "Horas calculadas, no observadas: con relieve, desde un monte el Sol se pone unos minutos más tarde, y las "
-            "nubes no son un dato. La puesta de Sol de cualquier día está en «Sol y reloj». Contraste: la tabla por "
-            "municipio del IGN (" + IGN_CITATION + ", actualizada en noviembre de 2025).",
-            "Times are worked out, not observed: with terrain, from a hilltop the Sun sets a few minutes later, and "
-            "clouds are not data. Any day's sunset is in «Sun and clock». Check: IGN's table by municipality ("
-            + IGN_CITATION + ", updated November 2025)."),
+            "prediction worked out from Fred Espenak's Besselian elements (NASA/GSFC). The tooltip gives each place's "
+            "official clock (peninsular and Balearic, or Canarian); “Time of the maximum” colours the whole of Spain on "
+            "the peninsular clock."),
     })
 
 

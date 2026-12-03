@@ -71,9 +71,12 @@ class BuiltFileTest(unittest.TestCase):
 
     def test_english_overlay_complete(self):
         en = self.en
-        for key in ("vintage", "description", "note"):
+        for key in ("vintage", "description"):
             self.assertIn(key, en)
         for k, e in enumerate(self.doc["eclipses"]):
+            self.assertNotEqual(en["eclipses"][str(k)]["note"], e["note"])
+            # The sunset's caveat only for an eclipse the Sun sets during somewhere in Spain.
+            self.assertEqual("se pone" in e["note"], e["spain"]["sunset_hexes"] > 0)
             self.assertEqual(len(en["eclipses"][str(k)]["fold"]), len(e["fold"]))
             self.assertNotEqual(en["eclipses"][str(k)]["headline"], e["headline"])
             self.assertTrue(all(en["eclipses"][str(k)]["fold"][str(i)] != line for i, line in enumerate(e["fold"])))

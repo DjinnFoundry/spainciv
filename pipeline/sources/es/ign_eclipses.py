@@ -1,7 +1,8 @@
 """The circumstances of the eclipses of 2026, 2027 and 2028 in each of Spain's 8,131 municipalities, as the Instituto
 Geográfico Nacional publishes them from the Observatorio Astronómico Nacional's calculations ("Eclipses visibles en
-España 2026, 2027 y 2028", eclipses.ign.es). Used only as a check of pipeline/build/besselian.py: no figure of the
-map comes from it (DECISIONS F168, E456).
+España 2026, 2027 y 2028", eclipses.ign.es). Used only as a check of pipeline/build/besselian.py: no hex value or
+tooltip comes from it; the panel's fold quotes IGN's duration at the place of the longest central phase and the
+comparison's results (DECISIONS F168, E456).
 
 Each page holds one HTML table, a row per municipality: name, province, a link to its infographic whose file name
 starts with the INE code (``infografia/01001_…jpg``), the local clock times of the start, the start of totality or
@@ -91,7 +92,8 @@ class IgnEclipses(Source):
         + CITATION + ". Last updated " + "November 2025.",
         description="For each municipality and eclipse, the local clock times of the contacts and of the maximum, the "
         "magnitude and the Sun's altitude, computed at the town hall with its height. Used only to check the map's own "
-        "calculation from NASA's elements; no figure of the map comes from it.",
+        "calculation from NASA's elements. No hex value or tooltip comes from it; the panel's fold quotes IGN's duration at "
+        "the place of the longest central phase and the comparison's results.",
         used_for=["Solar eclipses lens: the check of every municipality's times"],
     )
 
@@ -102,4 +104,4 @@ class IgnEclipses(Source):
     def process(self):
         out = {eid: parse((self.raw_dir / page).read_text(encoding="utf-8"), eid) for eid, page in PAGES.items()}
         return {"eclipses": out, "citation": CITATION, "updated": UPDATED,
-                "vintage": "IGN/OAN, Eclipses visibles en España (November 2025)", "_files": sorted(PAGES.values())}
+                "vintage": "IGN/OAN, Eclipses visibles en España (noviembre de 2025)", "_files": sorted(PAGES.values())}

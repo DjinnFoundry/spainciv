@@ -374,7 +374,8 @@ SOURCES = {
         "Nacional, 2025. Actualizado en noviembre de 2025.",
         "description": "Para cada municipio y eclipse, la hora oficial de los contactos y del máximo, la magnitud y la "
         "altura del Sol, calculadas en el ayuntamiento con su altitud. Sirve solo para comprobar el cálculo del mapa "
-        "con los elementos de la NASA; ninguna cifra del mapa sale de aquí.",
+        "con los elementos de la NASA. Ningún valor de los hexágonos ni de sus tooltips sale de aquí; el plegable del panel "
+        "cita la duración del IGN en el sitio de la fase central más larga y el resultado de la comparación.",
         "used_for": ["Lente Eclipses de Sol: la comprobación de las horas de cada municipio"],
     },
     "ine_adrh": {
