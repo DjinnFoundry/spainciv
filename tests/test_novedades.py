@@ -366,6 +366,38 @@ class PriceMoversTest(unittest.TestCase):
         self.assertEqual(self.texts({}), ([], [], []))
 
 
+class EscasezTest(unittest.TestCase):
+    """The water scarcity item (DECISIONS E420): the latest month against the month before, as MITECO compares them."""
+
+    @staticmethod
+    def doc(oct_limia="3"):
+        return {"months": ["2026-09", "2026-10"], "cell_unit": [[5, 2, 0], [9, 1, 1]],
+                "units": [{"name": "Limia", "scenario": "3" + oct_limia},
+                          {"name": "Órbigo", "scenario": "22", "parts": [
+                              {"name": "Tuerto", "scenario": "33"}, {"name": "Órbigo", "scenario": "12"}]}]}
+
+    def test_the_headline_passes_the_rules_and_says_the_same(self):
+        from pipeline.build import spain_novedades as nv
+        from pipeline.build.game_copy import headline_problems
+        it = nv.escasez(self.doc())
+        self.assertEqual(it["id"], "escasez-2026-10")
+        self.assertEqual((it["date"], it["previous_date"]), ("2026-10-31", "2026-09-30"))
+        self.assertEqual(it["title"]["es"], "2 unidades en emergencia por escasez de agua, las mismas que en septiembre")
+        self.assertEqual(it["title"]["en"], "2 units in emergency for water scarcity, the same as in September")
+        for lang in ("es", "en"):
+            self.assertEqual(headline_problems(it["title"][lang], lang), [])
+        self.assertEqual(it["lines"][0]["text"]["es"], "2 en emergencia y 1 en alerta en octubre de 2026; en septiembre de 2026, 2 y 0")
+        self.assertEqual(it["lines"][1]["places"], ["Limia", "Tuerto"])
+        self.assertEqual(it["lines"][1]["cells"], [5, 6, 9])
+        self.assertEqual(it["open"], {"lens": "escasez", "escasez_mes": "2026-10"})
+
+    def test_a_fall_and_a_single_unit(self):
+        from pipeline.build import spain_novedades as nv
+        it = nv.escasez(self.doc(oct_limia="2"))
+        self.assertEqual(it["title"]["es"], "1 unidad en emergencia por escasez de agua, 1 menos que en septiembre")
+        self.assertIsNone(nv.escasez({"months": ["2026-10"], "units": [], "cell_unit": []}))
+
+
 class FeedTest(unittest.TestCase):
     def test_newest_data_first_then_by_id_and_none_left_out(self):
         from pipeline.build.spain_novedades import feed

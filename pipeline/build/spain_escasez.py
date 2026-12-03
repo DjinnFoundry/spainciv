@@ -238,15 +238,17 @@ def overlaps(units: list[dict], proj, step: float = OVERLAP_STEP_KM) -> list[str
             if n > MAX_OVERLAP * min(len(pts[a]), len(pts[b]))]
 
 
+def printed(unit: dict, k: int) -> list[tuple[str, str]]:
+    """(name, scenario digit) of a unit in month k as the reports' tables print it: a split unit's parts once they
+    have a scenario, else the unit itself."""
+    parts = [(p["name"], p["scenario"][k]) for p in unit.get("parts", []) if p["scenario"][k] != NONE]
+    return parts or [(unit["name"], unit["scenario"][k])]
+
+
 def counts(units: list[dict], months: list[str], month: str) -> tuple[int, int]:
-    """(units in Emergencia, units in Alerta) in a month, each unit as its plan's table prints it: a split unit's
-    parts count once each from the month they have a scenario."""
+    """(units in Emergencia, units in Alerta) in a month, each as its plan's table prints it (printed)."""
     k = months.index(month)
-    got = Counter()
-    for u in units:
-        parts = [p for p in u.get("parts", []) if p["scenario"][k] != NONE]
-        for s in ([p["scenario"][k] for p in parts] if parts else [u["scenario"][k]]):
-            got[s] += 1
+    got = Counter(s for u in units for _, s in printed(u, k))
     return got["3"], got["2"]
 
 

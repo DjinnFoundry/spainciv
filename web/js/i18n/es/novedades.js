@@ -27,4 +27,5 @@ export default {
   "novedades.how.puertos": "Puertos: el tráfico total de mercancías de cada Autoridad Portuaria, acumulado a diciembre, frente al del año anterior.",
   "novedades.how.pib": "PIB: el último año que el INE da para todas las provincias frente al anterior, a precios corrientes, sin descontar la inflación. Entre paréntesis, la fase de cada estimación según el INE (avance, provisional, definitivo).",
   "novedades.how.listas_espera": "Listas de espera: la espera quirúrgica media del SNS en el último corte frente al mismo corte un año antes, y la del especialista. Son días que ya llevaban esperando quienes seguían en lista, no lo que se tarda en ser atendido. Las comunidades que más subieron y bajaron, en días, se eligen entre las que tienen al menos 5.000 pacientes en lista quirúrgica: Ceuta y Melilla, con unos 900 cada una, quedan fuera.",
+  "novedades.how.escasez": "Escasez de agua: las unidades de escasez de las demarcaciones intercomunitarias en emergencia y en alerta el último mes del informe del MITECO frente al mes anterior, como compara el propio informe. Una unidad que los planes de 2026 parten en dos cuenta como dos.",
 };
