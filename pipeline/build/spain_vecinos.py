@@ -3,17 +3,21 @@ City View's Citizens section in Spain (web/js/ext/cityView/vecinos.js; DECISIONS
 
 * **Who** (E449): for each urban area of cities.json, its member municipalities that INE identifies in the sample
   (over 10,000 residents). sources/es/ine_censo_microdatos.py keeps up to PER_CITY people of each, from different
-  households, in an order drawn with the municipality's code as seed and weighted so the mix of children, workers,
-  unemployed people, pensioners and students by age is the municipality's sample's. PER_CITY people are drawn here
-  with the area's id as seed: a municipality with probability proportional to its people in the sample, then that
-  municipality's next person. The draw follows where the area's residents live, and a rebuild of the same file gives
-  the same people. They are split into SETS sets of SHOWN. An area with no identified member gets null.
+  households, in an order drawn with the municipality's code as seed and stratified so the mix of sex, children,
+  workers, unemployed people, pensioners and students by age is the municipality's sample's. draw() takes PER_CITY of
+  the members' kept people stratified the same way over the area (the members' `strata` added up), each place going
+  to a member with probability proportional to its sample in that group, with the area's id as seed: the thirty
+  follow the area's mix and where its residents live, and a rebuild of the same file gives the same people. spread()
+  deals them into SETS sets of SHOWN so each set has a third of each sex and group and as few repeated cards as the
+  thirty allow. An area with no identified member gets null.
 * **What a card says** (E450, E451): one sentence per field, written here in both languages, the browser only joins
   them. Age in a five-year band, birth as province, region or continent, education in five groups, activity, the
   occupation paraphrased from INE's CNO-11 two-digit label and whether the person works for themselves or for
-  others, and the household from the person's own record, its numbers in words (only its kind for a worker). No names, no municipality, no exact age, no country.
-* **Figures**: workers take a `workforce` figure picked from their occupation (FIGURES, an art convention), everyone
-  else an `age` figure picked from their band (AGE_FIGURES), both drawn by web/js/ext/cityView/figures.js.
+  others, and the household from the person's own record, its numbers in words (only its kind for a worker, in
+  sentences that never match an exact one). No names, no municipality, no exact age, no country.
+* **Figures** (an art convention): workers whose occupation has a figure take that `workforce` figure (FIGURES),
+  everyone else the `age` figure of their band (age_figure); `sex` picks long or short hair. Both rows are drawn by
+  web/js/ext/cityView/figures.js.
 """
 
 from __future__ import annotations
@@ -21,6 +25,7 @@ from __future__ import annotations
 import json
 import random
 import re
+from collections import Counter
 from pathlib import Path
 
 from ..core.lang import Text, tr
@@ -28,7 +33,8 @@ from ..core.paths import ROOT
 from ..core.store import interim_dir, load_interim, load_interim_payload, load_web, read_web, write_web
 from ..core.store import web_dir as store_web_dir
 from ..countries import active
-from ..sources.es.ine_censo_microdatos import AGE_BAND, K, MIN_MUNICIPALITY, PER_MUNICIPALITY, TOP_BAND, YEAR
+from ..sources.es.ine_censo_microdatos import (AGE_BAND, K, MIN_MUNICIPALITY, PER_MUNICIPALITY, TOP_BAND, YEAR,
+                                              band_years, stratum)
 from .texts_es import vintage
 
 SOURCE = "ine_censo2021_microdatos"
@@ -47,13 +53,15 @@ PARTS = ("age", "birth", "study", "work", "home")
 WOMEN = "6"
 
 # --- the figures (an art convention) -------------------------------------------------------------------------------
+# Occupations with a figure that fits them; the rest (care outside health, personal services, security, domestic
+# service, cleaning, street and waste jobs) take the figure of their age rather than one that would say another trade.
 _FIGURE_GROUPS = {
     "executive": ("11", "12", "13", "14", "15"),
     "healer": ("21", "33", "56"),
     "engineer": ("24", "27", "31", "38"),
     "scholar": ("22", "23", "25", "26", "28", "29", "37"),
-    "clerk": ("34", "35", "36", "41", "42", "43", "44", "45"),
-    "service": ("50", "51", "52", "53", "54", "55", "57", "58", "59", "91", "92", "93", "94"),
+    "clerk": ("34", "35", "36", "41", "42", "43", "44", "45", "52", "53", "54", "55"),
+    "service": ("50", "51", "93"),  # the figure is a cook
     "farmer": ("61", "62", "63", "64", "95"),
     "builder": ("32", "71", "72", "96"),
     "maker": ("73", "74", "75", "76", "77", "78", "81", "82", "83", "84", "97", "98"),
@@ -62,8 +70,8 @@ FIGURES = {code: fig for fig, codes in _FIGURE_GROUPS.items() for code in codes}
 
 
 def age_figure(band: int) -> str:
-    """The `age` figure of a band: under 15 child, 15-34 young, 35-64 midlife, 65 and over elder."""
-    years = band * AGE_BAND
+    """The `age` figure of a band: under 16 child, 16-34 young, 35-64 midlife, 65 and over elder."""
+    years = band_years(band)[0]
     return "child" if years < 15 else "young" if years < 35 else "midlife" if years < 65 else "elder"
 
 
@@ -72,7 +80,7 @@ WORDS = {"es": {1: "un", 2: "dos", 3: "tres", 4: "cuatro", 5: "cinco"},
          "en": {1: "one", 2: "two", 3: "three", 4: "four", 5: "five"}}
 
 BIRTH = {
-    "prov": tr("Nació en la misma provincia en la que vive.", "Born in the province where they live."),
+    "prov": tr("Nació en la misma provincia en la que vive.", "Born in the province where {she} lives."),
     "ccaa": tr("Nació en otra provincia de su comunidad.", "Born in another province of the same region."),
     "esp": tr("Nació en otra comunidad autónoma.", "Born in another region of Spain."),
     "former": tr("Nació en un antiguo territorio español.", "Born in a former Spanish territory."),
@@ -169,20 +177,24 @@ OCCUPATION = {
 RULE = tr(
     "Son registros reales de la muestra anónima del 10 % de los hogares que publica el INE. El INE no da nombres ni "
     "direcciones y no identifica los municipios de 10.000 habitantes o menos. Aquí se enseña menos todavía: la edad "
-    "en tramos de cinco años, el país de nacimiento por continente, ningún municipio y solo personas cuya combinación "
+    "en tramos de cinco años (los de 15 van con los de 10 a 14, porque a los menores de 16 el censo no les pregunta "
+    "estudios ni trabajo), el país de nacimiento por continente, ningún municipio y solo personas cuya combinación "
     "de rasgos se repite al menos tres veces en la muestra de su municipio. Las combinaciones raras quedan fuera, así "
-    "que estos diez tiran a lo común. Tampoco salen las personas con algún dato imputado por el INE. Solo hogares: no "
-    "salen residencias, cuarteles ni otros alojamientos colectivos.",
+    "que estos diez tiran a lo común. Tampoco salen las personas con algún dato mostrado imputado por el INE, "
+    "incluidos los lazos de pareja, padres o parientes de los que sale su hogar. Solo hogares: no salen residencias, "
+    "cuarteles ni otros alojamientos colectivos.",
     "These are real records from the anonymous sample of 10 % of households that INE publishes. INE gives no names or "
     "addresses and does not identify municipalities of 10,000 residents or fewer. This page shows even less: age in "
-    "five-year bands, country of birth as a continent, no municipality, and only people whose combination of traits "
-    "occurs at least three times in their municipality's sample. Rare combinations are left out, so these ten lean "
-    "towards the common. People with any figure imputed by INE are left out too. Households only: care homes, "
-    "barracks and other communal establishments are not in the sample.")
+    "five-year bands (15-year-olds go with 10 to 14, as the census asks no one under 16 about school or work), "
+    "country of birth as a continent, no municipality, and only people whose combination of traits occurs at least "
+    "three times in their municipality's sample. Rare combinations are left out, so these ten lean towards the "
+    "common. People with any shown field imputed by INE are left out too, including the partner, parent or relative "
+    "links their household comes from. Households only: care homes, barracks and other communal establishments are "
+    "not in the sample.")
 
 
 def age_text(sex: str, band: int) -> Text:
-    lo, hi = band * AGE_BAND, band * AGE_BAND + AGE_BAND - 1
+    lo, hi = band_years(band)
     woman = sex == WOMEN
     es = ("Niña" if woman else "Niño") if lo < 15 else ("Chica" if woman else "Chico") if lo < 20 else (
         "Mujer" if woman else "Hombre")
@@ -190,9 +202,14 @@ def age_text(sex: str, band: int) -> Text:
         "Woman" if woman else "Man")
     if lo == 0:
         return tr(f"{es} de menos de cinco años.", f"{en} under five.")
-    if lo >= TOP_BAND:
-        return tr(f"{es} de {TOP_BAND} años o más.", f"{en} aged {TOP_BAND} or over.")
+    if hi is None:
+        return tr(f"{es} de {lo} años o más.", f"{en} aged {lo} or over.")
     return tr(f"{es} de entre {lo} y {hi} años.", f"{en} aged between {lo} and {hi}.")
+
+
+def birth_text(birth: str, sex: str) -> Text:
+    text = BIRTH[birth]
+    return Text(es=text["es"], en=text["en"].format(she="she" if sex == WOMEN else "he"))
 
 
 def work_text(act: str, cno: str, situ: str, sex: str) -> Text:
@@ -202,14 +219,15 @@ def work_text(act: str, cno: str, situ: str, sex: str) -> Text:
     return OCCUPATION[cno] + (Text(es=" " + extra["es"], en=" " + extra["en"]) if extra else "")
 
 
-# The kinds of household of an employed person's card (sources/es/ine_censo_microdatos.coarse_home), without numbers.
+# The kinds of household of an employed person's card (sources/es/ine_censo_microdatos.coarse_home): they name the
+# kind only, may leave other housemates unsaid and are worded so none reads like an exact sentence of home_text().
 COARSE_HOME = {
-    "pareja": lambda sex, her: tr("Vive con su pareja.", f"Lives with {her} partner."),
-    "pareja_hijos": lambda sex, her: tr("Vive en pareja, con hijos.", f"Lives with {her} partner and children."),
-    "prog": lambda sex, her: tr("Vive con sus hijos, sin pareja.", f"Lives with {her} children, without a partner."),
-    "hijo": lambda sex, her: tr("Vive con su madre, su padre o los dos.", "Lives with a parent or both."),
-    "comparte": lambda sex, her: tr("Vive con otras personas, sin pareja, padres ni hijos.",
-                                    "Lives with other people: no partner, parents or children."),
+    "pareja": tr("Vive en pareja, sin hijos.", "Lives as a couple, without children."),
+    "pareja_hijos": tr("Vive en pareja, con uno o más hijos.", "Lives as a couple, with one or more children."),
+    "prog": tr("Vive sin pareja, con uno o más hijos.", "Lives without a partner, with one or more children."),
+    "hijo": tr("Vive con uno de sus padres o con los dos.", "Lives with one or both parents."),
+    "comparte": tr("Comparte casa sin formar núcleo familiar con nadie de ella.",
+                   "Shares a home without forming a family unit with anyone in it."),
 }
 
 
@@ -230,7 +248,7 @@ def home_text(code: str, sex: str) -> Text:
     n = [int(a) for a in args if a.isdigit()]
     her = "her" if sex == WOMEN else "his"
     if code in COARSE_HOME:
-        return COARSE_HOME[code](sex, her)
+        return COARSE_HOME[code]
     if kind == "solo":
         out = tr("Vive sola." if sex == WOMEN else "Vive solo.", "Lives alone.")
     elif kind == "pareja":
@@ -279,20 +297,48 @@ def home_text(code: str, sex: str) -> Text:
 
 # --- the draw ------------------------------------------------------------------------------------------------------
 def draw(city_id: str, members: list[str], munis: dict) -> list[list]:
-    """PER_CITY people of an urban area: with random.Random(city_id), a member municipality with probability
-    proportional to its people in the sample, then its next kept person; a municipality whose kept people run out
-    leaves the draw. Fewer when the members hold fewer."""
+    """PER_CITY people of an urban area, stratified like the source's draw (ine_censo_microdatos.select) over the
+    whole area: place after place goes to the group (sex × children, or sex × activity × age) with the highest area
+    sample ÷ (2 × places so far + 1), then, with random.Random(city_id), to a member municipality with probability
+    proportional to its sample in that group, which gives its next kept person of the group. A group or municipality
+    whose kept people run out leaves the draw; fewer than PER_CITY when the members hold fewer."""
     rng = random.Random(city_id)
-    pools = {c: munis[c]["people"] for c in sorted(members) if munis[c]["people"]}
-    taken = dict.fromkeys(pools, 0)
+    want: Counter = Counter()
+    pools: dict[str, dict[str, list]] = {}
+    for c in sorted(members):
+        want.update(munis[c]["strata"])
+        for rec in munis[c]["people"]:
+            pools.setdefault(stratum(rec[0], rec[1], rec[4]), {}).setdefault(c, []).append(rec)
+    places: Counter = Counter()
     out = []
     while len(out) < PER_CITY and pools:
-        order = list(pools)
-        pick = rng.choices(order, weights=[munis[c]["sample"] for c in order])[0]
-        out.append(pools[pick][taken[pick]])
-        taken[pick] += 1
-        if taken[pick] == len(pools[pick]):
-            del pools[pick]
+        group = max(sorted(pools), key=lambda g: want[g] / (2 * places[g] + 1))
+        by_muni = pools[group]
+        order = sorted(by_muni)
+        pick = rng.choices(order, weights=[munis[c]["strata"][group] for c in order])[0]
+        out.append(by_muni[pick].pop(0))
+        places[group] += 1
+        if not by_muni[pick]:
+            del by_muni[pick]
+        if not by_muni:
+            del pools[group]
+    return out
+
+
+def spread(people: list[list], seed: str) -> list[list]:
+    """The drawn people (whole sets of SHOWN only), reordered into sets: sorted by sex, activity and then the whole
+    card, so like people sit together, and dealt round the sets in turn. Each set gets a third of each sex (± 1) and
+    of each activity group, and a card drawn c times shows at most ⌈c / sets⌉ times in a set. Each set is then
+    shuffled with random.Random(seed), so the cards do not come grouped."""
+    people = people[:len(people) // SHOWN * SHOWN]
+    sets = len(people) // SHOWN
+    order = sorted(range(len(people)), key=lambda i: (people[i][0], people[i][4], people[i], i))
+    rng = random.Random(seed)
+    out = []
+    for k in range(sets):
+        dealt = [people[i] for i in order[k::sets]]
+        rng.shuffle(dealt)
+        out += dealt
     return out
 
 
@@ -313,9 +359,9 @@ class Phrases:
 
 def person_doc(rec: list, phrases: Phrases) -> dict:
     sex, band, birth, study, act, cno, situ, home = rec
-    row, fig = ("workforce", FIGURES[cno]) if act == "ocu" else ("age", age_figure(band))
-    return {"row": row, "fig": fig, "p": [
-        phrases("age", age_text(sex, band)), phrases("birth", BIRTH[birth]),
+    row, fig = ("workforce", FIGURES[cno]) if cno in FIGURES else ("age", age_figure(band))
+    return {"row": row, "fig": fig, "sex": "w" if sex == WOMEN else "m", "p": [
+        phrases("age", age_text(sex, band)), phrases("birth", birth_text(birth, sex)),
         phrases("study", STUDY[study]) if study >= 0 else -1,
         phrases("work", work_text(act, cno, situ, sex)) if act else -1,
         phrases("home", home_text(home, sex))]}
@@ -327,8 +373,7 @@ def build_doc(src: dict, cities: list[dict], when) -> dict:
     out = {}
     for c in sorted(cities, key=lambda c: c["id"]):
         members = [m for m in c.get("counties", []) if m in munis]
-        people = draw(c["id"], members, munis)
-        people = people[:len(people) // SHOWN * SHOWN]
+        people = spread(draw(c["id"], members, munis), c["id"])
         out[c["id"]] = None if not people else {
             "sample": sum(munis[m]["sample"] for m in members), "eligible": sum(munis[m]["eligible"] for m in members),
             "munis": len(members), "members": len(c.get("counties", [])),
@@ -342,7 +387,8 @@ def build_doc(src: dict, cities: list[dict], when) -> dict:
 def build() -> None:
     payload = load_interim_payload(SOURCE)
     src = payload["data"]
-    if src["k"] != K or src["per_municipality"] < PER_CITY:
+    old = any("strata" not in m for m in src["municipalities"].values())
+    if src["k"] != K or src["per_municipality"] < PER_CITY or old:
         raise ValueError(f"{SOURCE}: interim of k={src['k']}, {src['per_municipality']} per municipality; rerun process")
     if missing := sorted(set(src["occupations"]) - set(OCCUPATION)):
         raise ValueError(f"{FILE}: CNO-11 groups without a sentence: {missing}")
