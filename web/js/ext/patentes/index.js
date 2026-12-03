@@ -69,7 +69,7 @@ export function install(app) {
     Object.assign(lens, {
       values: M.hexValues(doc, year, measure, cells, codes), domain: doc.domain[measure], null_label: t("patentes.none"),
       unit: t(`patentes.unit.${measure}`),
-      heading: t("patentes.heading", { name: t(`patentes.measure.${measure}`), year }),
+      heading: t("patentes.heading", { name: t(`patentes.name.${measure}`), year }),
     });
     if (ours()) app.refreshLens();
   }
@@ -235,7 +235,7 @@ export function install(app) {
 
   function render() {
     if (!doc || year == null || !el.pick) return;
-    el.title.textContent = t("patentes.title", { name: t(`patentes.measure.${measure}`), year });
+    el.title.textContent = t("patentes.title", { name: t(`patentes.name.${measure}`), year });
     el.pick.value = String(year);
     el.prev.disabled = M.step(doc, year, -1) == null;
     el.next.disabled = M.step(doc, year, 1) == null;
