@@ -110,6 +110,13 @@ export function prepareWorld(world, cities, extras = {}) {
   return prepared;
 }
 
+/** A hex's terrain as the map names it: {name: its cover and relief names from world.json's tables (CORINE Land Cover,
+ *  ETOPO1), "" when it has neither, elev: its elevation in m}. */
+export function terrainOf(w, i) {
+  const nameOf = (table, id) => (id > 0 ? table.find((x) => x.id === id)?.name : null);
+  return { name: [nameOf(w.tables.cover, w.cover[i]), nameOf(w.tables.relief, w.relief[i])].filter(Boolean).join(" · "), elev: w.raw.elev[i] };
+}
+
 export const isCapital = (city) => (city.capital != null ? !!city.capital : city.id === "47900");
 
 // --- tile colours ---------------------------------------------------------------------------------------------

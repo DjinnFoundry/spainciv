@@ -1,7 +1,7 @@
 import { esc, int, popShort, compact } from "../format.js";
 import { formatLensValue } from "./lenses.js";
 import { glyph } from "./icon.js";
-import { FOREIGN } from "../world.js";
+import { FOREIGN, terrainOf } from "../world.js";
 import { t } from "../i18n.js";
 
 const el = () => document.getElementById("tooltip");
@@ -49,10 +49,8 @@ export function showCellTooltip(mx, my, w, i, lens, showResources = true, tapped
     const depth = raw.elev[i] < 0 ? ` <span class="muted">· ${t("core.tip.deep", { n: int(-raw.elev[i]) })}</span>` : "";
     lines.push(`<b>${esc(nameOf(w.tables.water, wt) || t("core.tip.water"))}</b>${depth}`);
   } else {
-    const cover = w.cover[i] > 0 ? nameOf(w.tables.cover, w.cover[i]) : null;
-    const relief = w.relief[i] > 0 ? nameOf(w.tables.relief, w.relief[i]) : null;
-    const terrain = [cover, relief].filter(Boolean).join(" · ") || (relief ?? t("core.tip.land"));
-    lines.push(`<b>${esc(terrain)}</b> <span class="muted">· ${int(raw.elev[i])} m</span>`);
+    const { name, elev } = terrainOf(w, i);
+    lines.push(`<b>${esc(name || t("core.tip.land"))}</b> <span class="muted">· ${int(elev)} m</span>`);
   }
   const o = raw.owner[i];
   if (o >= 0) {
