@@ -473,6 +473,8 @@ class Measure:
     # (es, en) patterns a template must contain when the caveat narrows what is counted, so the sentence never gives a
     # part as the whole (81 cathedrals "in Spain" when only those outside a World Heritage site are counted)
     must_say: tuple[str, str] | None = None
+    # hash keys that open the lens in a view of its own panel (a browser lens's day and mode), with the lens
+    open: dict[str, str] | None = None
 
 
 def _ratio(a, b):
@@ -610,11 +612,14 @@ SUN_LENS = "atardecer"
 BROWSER_LENSES = frozenset({SUN_LENS})
 HEX_FINE = tr("valor del hexágono como lo pinta el mapa", "the hex's value as the map paints it")
 CLOCK_LEAD = tr("minutos que la hora oficial de invierno va por delante de la hora solar media en el centro del "
-                "hexágono, cuatro por grado de longitud; el Sol verdadero se adelanta o se retrasa hasta un cuarto de "
-                "hora a lo largo del año (la ecuación del tiempo)",
+                "hexágono, cuatro por grado de longitud; el Sol verdadero se adelanta o se retrasa hasta unos 16 "
+                "minutos a lo largo del año (la ecuación del tiempo)",
                 "minutes by which official winter time runs ahead of mean solar time at the hex's centre, four per "
-                "degree of longitude; the true sun runs up to a quarter of an hour ahead or behind over the year (the "
+                "degree of longitude; the true sun runs up to about 16 minutes ahead or behind over the year (the "
                 "equation of time)")
+# Jorge Juan's button opens «Sol y reloj» on the solar noon of 25 December, winter time and a day when the true sun is
+# within a minute of the mean one, so the hex of his line shows its lead on the clock: 13:37 on the Costa da Morte.
+CLOCK_LEAD_VIEW = {"sol": "mediodia", "dia": "2026-12-25"}
 METRO_AREAS = tr("áreas urbanas de 250.000 habitantes o más", "urban areas of 250,000 residents or more")
 RENT = tr("alquiler mensual mediano declarado en el IRPF", "median monthly rent declared for income tax")
 RENT_BURDEN = tr("alquiler anual entre la renta media del hogar", "yearly rent over mean household income")
@@ -693,7 +698,7 @@ def _measures() -> dict[str, Measure]:
     ]
     M += [Measure(f"hex.{lens}", "hex", "", "pct1", _hex_rows(lens), lens=lens, caveat=HEX_FINE) for lens in ("forest", "developed")]
     M += [Measure("hex.clock_lead", "hex", "hora_oficial", "min1", _clock_rows, lens=SUN_LENS, caveat=CLOCK_LEAD,
-                  year=NO_YEAR)]
+                  year=NO_YEAR, open=CLOCK_LEAD_VIEW)]
     M += [Measure(f"nat.lens.{lens}", "spain", "", fmt, _spain(lambda I, l=lens: I.lens[l]["national"]), lens=lens,
                   caveat=_lens_caveat(lens)) for lens, fmt in NATIONAL_LENSES]
     M += [

@@ -76,7 +76,7 @@ export function parts(line, character, lang, source = null) {
     text: line.text, fact: line.fact || null,
     data: source?.vintage || source?.title
       ? t("adv.voice.data", { vintage: vintageText(source.vintage || source.title, country().locale) }) : t("adv.voice.dataBare"),
-    caveat: line.caveat || null, lens: line.lens || null, place: line.place || null, quote,
+    caveat: line.caveat || null, lens: line.lens || null, open: line.open || null, place: line.place || null, quote,
   };
 }
 
@@ -136,7 +136,7 @@ export async function mountVoice(host, ctx, key) {
     // The parser's own open attribute fires a toggle too: only the viewer's change is kept.
     more.addEventListener("toggle", () => { if (more.open !== open) { open = more.open; keepOpen(open); } });
     const acts = host.querySelector(".adv-voice-acts");
-    const lb = p.lens && lensButton(app, p.lens);
+    const lb = p.lens && lensButton(app, p.lens, undefined, p.open);
     if (lb) acts.appendChild(lb);
     if (p.place) {
       const b = document.createElement("button");

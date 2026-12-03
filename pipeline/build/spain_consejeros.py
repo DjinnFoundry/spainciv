@@ -21,8 +21,8 @@ from pathlib import Path
 
 from ..core.hexgrid import HexGrid
 from ..core.lang import Text, and_list, overlay_name, split, tr
-from ..countries.es import COUNTRY as ES
 from ..core.store import load_web, read_web, write_web
+from ..countries.es import COUNTRY as ES
 from .game_copy import de_millions
 from .consejeros_es import (BROWSER_LENSES, CEUTA_MELILLA, CHARACTERS, MEASURES, MINISTRIES, NO_CEUTA_MELILLA, SHORT,
                             SPAIN, Row, _years, allowed_ops, compare_words, fmt_value, load_picks, missing_note,
@@ -228,8 +228,10 @@ def resolve_line(I: Inputs, cid: str, n: int, t) -> dict:
         notes.append(missing_note(missing))
     if t.op != "national" and _outranks(cities, picked[0].value, end, other if t.vs in ("min", "max") else None):
         notes.append(NO_CEUTA_MELILLA)
-    line |= {"year": year, "caveat": _caveat(m, I, notes), "lens": m.lens if m.lens in I.lens or m.lens in BROWSER_LENSES else None,
-             "place": _merge(named)}
+    lens = m.lens if m.lens in I.lens or m.lens in BROWSER_LENSES else None
+    line |= {"year": year, "caveat": _caveat(m, I, notes), "lens": lens, "place": _merge(named)}
+    if lens and m.open:
+        line["open"] = {"lens": lens, **m.open}  # hash keys that open the lens on the view the line speaks of
     if names := [r.name for r in named if isinstance(r.name, str)]:
         line["names"] = names  # the proper names the line says, as their source writes them
     return line

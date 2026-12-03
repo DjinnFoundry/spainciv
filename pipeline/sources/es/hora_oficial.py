@@ -6,7 +6,8 @@ Rules: DECISIONS.md F157, E409-E412.
 - Real Decreto 236/2002 (BOE-A-2002-4221): summer time from the last Sunday of March to the last Sunday of October.
 - Orden de 7 de marzo de 1940 (BOE no. 68): the peninsula's clock moved forward 60 minutes, the origin of UTC+1.
 - P. Planesas, «La hora oficial en España y sus cambios», Anuario del Observatorio Astronómico de Madrid 2013 (IGN):
-  every legal change, the Canaries in time zone 0 since 1940, and the options of putting all Spain on zone 0 or of
+  every legal change, the Canaries in time zone 0 (since 1940, by Planesas's account; the IANA tz database
+  has them on UTC-1 until 1946), and the options of putting all Spain on zone 0 or of
   ending the seasonal change; its tables of mean sunrise and sunset are the cross-check of tests/test_sun_js.py.
 
 Laws and regulations carry no copyright in Spain (art. 13 of the Ley de Propiedad Intelectual, RDL 1/1996) and the
@@ -30,7 +31,7 @@ CAFILE = {"planesas_2013.pdf": HARICA_ROOT}
 # The Canary Islands keep Western European Time: a hex west of this longitude is on their clock. The same threshold as
 # zoneOf in web/js/ext/sun/solar.js; tests/test_consejeros.py keeps the two equal.
 CANARIAS_WEST_OF = -12
-# Hours east of UTC of each zone's official winter time (Orden de 7 de marzo de 1940; the Canaries on zone 0).
+# Hours east of UTC of each zone's official winter time (Orden de 7 de marzo de 1940; the Canaries on zone 0 today).
 WINTER_OFFSET = {"CE": 1, "WE": 0}
 
 
@@ -42,7 +43,7 @@ def zone_of(lon: float) -> str:
 def clock_lead(lon: float) -> float:
     """Minutes by which official winter time runs ahead of local mean solar time at longitude `lon` (degrees, east +):
     one hour per 15° of longitude, so 4 minutes a degree. The mean sun leaves out the equation of time, which moves the
-    real sun by up to about a quarter of an hour over the year."""
+    real sun by up to about 16 minutes over the year."""
     return 60 * WINTER_OFFSET[zone_of(lon)] - 4 * lon
 
 

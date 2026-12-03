@@ -795,6 +795,9 @@ class ClockLeadTest(unittest.TestCase):
         self.assertIn("el huso horario legal (BOE)", line["fact"]["es"])
         self.assertIn("where it runs least ahead, in", line["text"]["en"])
         self.assertEqual(line["lens"], "atardecer")  # the button of «Sol y reloj», which the browser adds
+        # on the solar noon of 25 December, when the true sun is within a minute of the mean one (E412)
+        self.assertEqual(line["open"], {"lens": "atardecer", "sol": "mediodia", "dia": "2026-12-25"})
+        self.assertIn("hasta unos 16 minutos", line["caveat"]["es"] if isinstance(line["caveat"], dict) else line["caveat"])
 
 
 class UsTest(unittest.TestCase):

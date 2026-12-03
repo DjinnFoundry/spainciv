@@ -64,6 +64,35 @@ class VoiceTest(unittest.TestCase):
             self.assertEqual(got["seen"][0], got["seen"][-1], key)
             self.assertTrue(all(a != b for a, b in zip(got["who"], got["who"][1:])), key)
 
+    def test_jorge_juans_button_opens_the_solar_noon_of_christmas(self):
+        # «Sol y reloj» has its own panel: the line's button puts the lens on through the link, on the view it speaks
+        # of; a second click takes it off as any lens button does. Other buttons only toggle their lens.
+        got = run("""
+            const V = await import('./web/js/ext/advisors/core/view.js');
+            const parts = (await import('./web/js/ext/advisors/core/voice.js')).parts;
+            const doc = file('consejeros_explorer');
+            const line = doc.lines.find((l) => l.measure === 'hex.clock_lead');
+            const chars = Object.fromEntries(doc.characters.map((c) => [c.id, c]));
+            const p = parts(line, chars[line.character], 'es', null);
+            const button = () => { const b = { attrs: {}, setAttribute(k, v) { this.attrs[k] = v; },
+              addEventListener(_e, f) { this.click = f; } }; return b; };
+            globalThis.document = { createElement: button };
+            globalThis.location = { hash: '#at=1,2,0' };
+            const set = [];
+            const app = { state: { lens: null }, lensById: new Map([['atardecer', { name: 'Sol y reloj' }], ['home', { name: 'Vivienda' }]]),
+                          setLens: (id) => { set.push(id); app.state.lens = id && { id }; } };
+            const b = V.lensButton(app, p.lens, undefined, p.open);
+            b.click();
+            const hash = location.hash;
+            app.state.lens = { id: 'atardecer' };
+            b.click();
+            V.lensButton(app, 'home').click();
+            out({ open: p.open, hash, set });
+        """)
+        self.assertEqual(got["open"], {"lens": "atardecer", "sol": "mediodia", "dia": "2026-12-25"})
+        self.assertEqual(got["hash"], "#at=1%2C2%2C0&lens=atardecer&sol=mediodia&dia=2026-12-25")
+        self.assertEqual(got["set"], [None, "home"])
+
     def test_a_line_and_its_quote_in_spanish(self):
         got = run("""
             const V = await import('./web/js/ext/advisors/core/voice.js');
