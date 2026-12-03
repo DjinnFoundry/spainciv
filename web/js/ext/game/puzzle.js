@@ -12,6 +12,7 @@ import { t } from "../../i18n.js";
 import { int, fixed, pct } from "../../format.js";
 import { exactLensValue, formatLensValue } from "../../ui/lenses.js";
 import { historical } from "../timeline/lifespan.js";
+import { ON_KM, riverReach, touchesSea } from "./shore.js";
 
 // The puzzle number of a date is its day number (day.js): 1 on 27 November 2026.
 export { EPOCH, dayNumber } from "../../day.js";
@@ -318,13 +319,7 @@ export function gameData({ w, proj, lenses, names = [], cities = [], people = nu
 
   // The sea: hex steps over land from the nearest land hex beside the sea (ocean or coastal water, not a lake).
   const steps = new Int32Array(grid.size).fill(-1), queue = [];
-  for (let i = 0; i < grid.size; i++) {
-    if (water[i]) continue;
-    for (let d = 0; d < 6; d++) {
-      const j = grid.neighbour(i, d);
-      if (j >= 0 && (water[j] === 1 || water[j] === 2)) { steps[i] = 0; queue.push(i); break; }
-    }
-  }
+  for (let i = 0; i < grid.size; i++) if (touchesSea(grid, water, i)) { steps[i] = 0; queue.push(i); }
   for (let q = 0; q < queue.length; q++) {
     for (let d = 0; d < 6; d++) {
       const j = grid.neighbour(queue[q], d);
@@ -334,26 +329,10 @@ export function gameData({ w, proj, lenses, names = [], cities = [], people = nu
   const sea = (c) => SEA_KM.find(([km]) => steps[c] * grid.W <= km)[1];
 
   // The great rivers: named lines with at least RIVER_KM across Spain's land (map units are km).
-  const segs = [], spanish = new Map();
-  for (const r of raw.rivers || []) {
-    for (let k = 0; k + 3 < r.pts.length; k += 2) {
-      const [x1, y1, x2, y2] = r.pts.slice(k, k + 4);
-      segs.push({ name: r.name, x1, y1, x2, y2 });
-      if (isLand(grid.cellAt((x1 + x2) / 2, (y1 + y2) / 2))) spanish.set(r.name, (spanish.get(r.name) || 0) + Math.hypot(x2 - x1, y2 - y1));
-    }
-  }
-  const great = segs.filter((s) => (spanish.get(s.name) || 0) >= RIVER_KM);
+  const reach = riverReach(raw, grid, isLand, { minKm: RIVER_KM });
   const river = memo((c) => {
-    const x = grid.cx(c), y = grid.cy(c);
-    let best = null;
-    for (const s of great) {
-      const dx = s.x2 - s.x1, dy = s.y2 - s.y1, len2 = dx * dx + dy * dy;
-      const u = len2 ? Math.max(0, Math.min(1, ((x - s.x1) * dx + (y - s.y1) * dy) / len2)) : 0;
-      const km = Math.hypot(x - s.x1 - u * dx, y - s.y1 - u * dy);
-      if (!best || km < best.km) best = { name: s.name, km };
-    }
-    if (!best || best.km > 30) return null;
-    return { name: best.name, by: best.km <= 12 ? "on" : "near" };
+    const r = reach(c);
+    return r && { name: r.name, by: r.km <= ON_KM ? "on" : "near" };
   });
 
   // The cities of the map, nearest first, with the compass point of the hex as seen from each.

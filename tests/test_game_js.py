@@ -313,6 +313,21 @@ class CluesTest(unittest.TestCase):
         self.assertEqual(got, ["El Cascamorras", "Festival de la Manzana", "Fira", "Cordero Segureño (IGP)", "Plaza de toros",
                                "Pascua"])
 
+    def test_sea_and_river_of_the_map_cities(self):
+        # The sea and great-river clues read shore.js, shared with «Tres ciudades» (A204). Pinned from before that move:
+        # a change in the rule or the data shows here.
+        got = run("""
+            const at = (n) => { const c = cities.find((x) => x.name === n).cell; return [g.river(c)?.name ?? null, g.river(c)?.by ?? null, g.sea(c)]; };
+            out(Object.fromEntries(['Zaragoza', 'Sevilla', 'Valladolid', 'Toledo', 'Badajoz', 'Logroño', 'Barcelona', 'A Coruña',
+              'Madrid', 'Cuenca', 'Jerez de la Frontera', 'Vitoria-Gasteiz', 'Bilbao'].map((n) => [n, at(n)])));
+        """)
+        self.assertEqual(got, {
+            "Zaragoza": ["Ebro", "on", "200"], "Sevilla": ["Guadalquivir", "on", "100"], "Valladolid": ["Duero", "on", "far"],
+            "Toledo": ["Tajo", "on", "far"], "Badajoz": ["Guadiana", "on", "200"], "Logroño": ["Ebro", "on", "100"],
+            "Barcelona": [None, None, "coast"], "A Coruña": [None, None, "coast"], "Madrid": [None, None, "far"],
+            "Cuenca": [None, None, "200"], "Jerez de la Frontera": ["Guadalquivir", "near", "30"],
+            "Vitoria-Gasteiz": ["Ebro", "near", "100"], "Bilbao": [None, None, "30"]})
+
     def test_clues_come_from_the_data(self):
         for lang in ("es", "en"):
             got = run("""
