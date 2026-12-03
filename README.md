@@ -40,7 +40,8 @@ lists the public data behind the map.
   value per m² (by province), religious weddings (Spain has no religion census), burnt area (EFFIS), and livestock
   units per km² and the main species by agricultural comarca (INE Censo Agrario 2020); longevity: life
   expectancy at birth and at 65, the oldest old (85+ among 65+), centenarians and longevity zones; heritage, museums, castles
-  and bullrings (Wikidata), ancient peoples, languages, Blue Flag beaches; food denominations and regional dishes;
+  and bullrings (Wikidata), ancient peoples, languages, Blue Flag beaches, the spas of the Imserso's thermal
+  programme (BOE); food denominations and regional dishes;
   famous people by birthplace (Wikidata), with a year control that shows who was alive;
   Fiestas de Interés Turístico, bars per inhabitant (OpenStreetMap), tourist dwellings (INE) and this map's own
   party index.

@@ -6,6 +6,13 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **Balnearios del Imserso.** Una lente de Vida diaria cuenta por hexágono los 76 balnearios con plazas del Programa
+  de Termalismo del Imserso para 2027, leídos del anexo III de la convocatoria en el XML del BOE (BOE-A-2026-23163):
+  87 filas, porque algunos balnearios ofrecen varios alojamientos con precio propio. Cada uno va en la capital de su
+  municipio, en 71 hexágonos. El tooltip da por balneario los dos códigos de tratamiento tal como los escribe el
+  anexo y lo que nombran, el precio exacto del turno de diez días por alojamiento, los 23,20 € más de abril a octubre
+  y si tiene acercamiento gratuito. No son todos los balnearios de España, solo los que tienen contrato con el
+  Imserso, y la lente lo dice. Orden y textos salen del BOE sin nada propio (E469-E472, F172).
 - **«Tres ciudades».** Una tercera pestaña del juego: funda tres ciudades sobre el mapa real y hazlas crecer en diez
   turnos, los años del Padrón de 2016 a 2025. Cada turno cada ciudad gana un hexágono (el que elijas, con sus puntos
   escritos en el mapa, o el de más patrimonio) y suma su Comida, Producción, Ciencia y Cultura (censo de 2024 e I+D

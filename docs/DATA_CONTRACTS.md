@@ -303,7 +303,7 @@ taken as they are when the lens first opens, shared by every lens citing it, and
 lenses, `cultivos_comarcas`, `regadio_comarcas`, `ganaderia_comarcas` and `ganado_principal_comarcas`, one line per
 agricultural comarca; the hospital and urgent care lenses, `hospital_destinos` and `urgencias_destinos`; the renewable capacity lens,
 `centrales_renovables`; the centenarians lens, `centenarios_municipios`; the categorical groundwater lens, `acuiferos`, whose
-file also feeds the Land advisor). A lens that lists the same places per hex as another lens says `"labels_from": "<lens id>"` and
+file also feeds the Land advisor; the Imserso spas lens, `balnearios`). A lens that lists the same places per hex as another lens says `"labels_from": "<lens id>"` and
 carries only its own `names`, in that lens's order; the map copies the other lens's `labels` when it loads (Spain's
 `crime_type` from `crime`). A lens with one line per province says `"labels_by": "state"` instead of `labels`: `names`
 follows world.json's `states` and the map gives each land hex its province's line when it loads (Spain's surname
@@ -487,6 +487,18 @@ Descriptions name the edition and the 31 December reference date.
 | `land_value` | `prosperity` | `eur` | cadastral value of urban land, €/m² | `log` | Σ V_SUELO ÷ Σ SUPERF_URB; home's ramp; `note`: a tax value dated by the ponencia |
 | `ponencia_age` | `prosperity` | `years`, `decimals` 0 | years since the last cadastral valuation | `linear` | AREF − ULT_REVISION («año de la última valoración», the year the values took effect; DetalleCampos.pdf) of the largest-p municipality; null also on the two merged Galician municipalities |
 | `rural_value` | `land` | `eur` | cadastral value of rustic land, €/ha | `log` | Σ rustic value ÷ Σ rustic ha; a value of 0 is null |
+**Spain's Imserso spas lens** (`balnearios`, group `life`, last of it; `pipeline/build/spain_balnearios.py`, DECISIONS
+E469-E472; source `imserso_termalismo`, F172, with `siane`). A count lens: `values` are the spas of the Imserso Thermal
+Programme 2027 on each land hex (0 where none, null at sea), `format: "int"`, `domain` [0, 4] fixed (`domain_top`:
+the largest count, 3 today, rounded up to a multiple of 4 so the legend's five ticks are whole numbers; the percentile
+would give [0, 0]), a five-stop `ramp`, one per count, `higher_is: "neutral"`, `touch_details`, `icon: "l-balneario"`, emoji ♨️,
+`heading`, `unit`/`unit_one` and a `note` that says it is not every spa in Spain. Its lines come from
+`places_from: "balnearios"`; the values are small enough gzipped to stay in lenses.json (A179).
+
+| id | format | unit | scale | notes |
+|---|---|---|---|---|
+| `balnearios` | `int` | spas in the programme | `linear` | each spa at its municipality's capital (SIANE `centre`, `spain_named.shore_cell`); the annex's numbered lodgings of one spa count once (87 rows → 76 spas) |
+
 **Spain's land classification lenses** (group `land`; `pipeline/build/spain_zoning.py`, DECISIONS E275–E276; source
 `siu_clases_suelo`, F114). The SIU polygons are shared among the hexes by area (`geo.polygon_cells`, A94, step
 0.25 km); a hex's share is Σ km² of the class ÷ Σ km² classified, and it has one only when the SIU classifies at least
@@ -1933,6 +1945,48 @@ when the lens or its categories are missing, a value is outside 0..3 or off land
 null or the other way round, a hex's category is not the one its labelled bodies give, a body's `hexes` differ from
 the labels, the counts of poor bodies differ from the interim's, fewer than 80 % of land hexes have a value, or a body
 touches no land hex and its code is not in `EXPLAINED`.
+
+### balnearios.json (lazy, Spain)
+
+Built by `pipeline/build/spain_balnearios.py` (`COUNTRIES = ("es",)`) from `imserso_termalismo` (F172), `siane` and
+`_world`. Read only by the `balnearios` lens's tooltip (`places_from`). About 155 kB, 5 kB gzipped (the labels of
+every hex), plus `balnearios.en.json`.
+
+```jsonc
+{
+  "version": 1, "boe": "BOE-A-2026-23163", "published": "2026-11-04",
+  "names": [Text],             // one tooltip line per spa, in the annex's order, all from one template (E471, E472):
+                               // «Lanjarón, en Lanjarón: tratamientos 1-3, reumatológico – digestivo; turno de 10 días
+                               // 420,31 € (Hoteles 3*), 322,45 € (Resto hoteles), 454,28 € (Hotel 4*); de abril a
+                               // octubre, 23,20 € más; con acercamiento gratuito»
+  "labels": [[int] | null],    // per cell: the spas on it, in the annex's order; null where none, and on sea
+  "spas": [{"name",            // the annex's base name, title-cased ('LANJARÓN 2 (Hoteles 3*)' → «Lanjarón»)
+            "locality",        // as the annex writes it
+            "municipality",    // SIANE's name of the municipality it is placed in
+            "lodgings",        // the annex's lodging labels, as written, for a spa with them
+            "cell",            // its hex
+            "rows"}]           // indices of its rows in the annex (every row in exactly one spa)
+}
+```
+
+`check` (`spain_balnearios.check`) fails when the lens or the file is missing, `values`, `labels` and `owner` differ in
+length, a land hex's value is not its number of labels, labels lie on sea or are an empty list, the counted spas, the
+lines and `spas` differ in number, a spa is not listed on its own hex, or the spas do not cover each of the annex's 87
+rows once. spain_hacienda's check counts it among `PARTIAL_PLACES` (a hex with 0 has no line).
+
+The interim `imserso_termalismo.json` (`pipeline/sources/es/imserso_termalismo.py`):
+
+```jsonc
+{"vintage": "BOE-A-2026-23163, 4 November 2026", "_files": ["BOE-A-2026-23163.xml"],
+ "boe": "BOE-A-2026-23163", "published": "2026-11-04", "updated": "2026-11-04T07:16:16",
+ "places": 199000, "turn_days": 10, "nights": 9, "imserso_per_place": [178.43, 201.63],  // arts. 1.1, 1.3, 2.4
+ "treatments": {"1": "Reumatológico", …, "6": "Nervios"},   // the annex's legend
+ "rows": [{"community": "ANDALUCÍA", "province": "04", "province_name": "Almería", "locality": "Alhama de Almería",
+           "name": "SAN NICOLÁS", "codes": [1, 2], "codes_text": "1-2",
+           "prices": [11 floats],     // February to December, € per person and stay
+           "scheduled": [11 bools],   // months with stays scheduled (the annex's shaded cells)
+           "shuttle": false}]}        // «*»: free shuttle from a nearby town
+```
 
 ### clima_futuro.json and clima_futuro_<ssp>_<period>.json (lazy, Spain)
 

@@ -120,6 +120,10 @@ DECLARED = {
                        "It counts births over many centuries, and dividing them by today's residents gives no rate."),
     "renewables_mw": tr("Una sola central de cientos de MW decide la cifra de una provincia.",
                         "A single plant of hundreds of MW decides a province's figure."),
+    "balnearios": tr("Cuenta los balnearios con contrato con el Imserso, no todos los que hay: compararlo entre "
+                     "provincias mediría el contrato.",
+                     "It counts the spas with an Imserso contract, not all there are: comparing it between provinces "
+                     "would measure the contract."),
     "bars": tr("La cobertura de OpenStreetMap varía demasiado de unas zonas a otras: compararla entre provincias "
                "mediría en parte cuánto se ha cartografiado cada una.",
                "OpenStreetMap's coverage varies too much between areas: comparing it between provinces would partly "
