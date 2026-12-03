@@ -21,7 +21,8 @@ BANNED = re.compile(r"conflictiv|\bpeor|\bmejor|récord|most strike-prone|\bwors
 # Three provinces of a made-up file: Almería (04), Madrid (28), Ceuta (51); 2021 partial (January to April).
 DOC = {
     "years": [2019, 2020, 2021], "default_year": 2020,
-    "partial": {"2021": {"from": "2021-01", "to": "2021-04", "updated": "2021-05-07"}},
+    "partial": {"2021": {"from": "2021-01", "to": "2021-04", "updated": "2021-05-07",
+                         "previous": {"year": 2020, "days": 50, "employees": 4500, "rate": 11.11}}},
     "provinces": {"04": {"days": [10, 20, 5], "employees": [1000, 1000, 1000], "rate": [10.0, 20.0, 5.0]},
                   "28": {"days": [300, 150, 90], "employees": [3000, 3000, 3000], "rate": [100.0, 50.0, 30.0]},
                   "51": {"days": [1, 0, 2], "employees": [500, 500, 500], "rate": [2.0, 0.0, 4.0]}},
@@ -87,9 +88,35 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(got[2], {"days": 170, "employees": 4500, "rate": 37.78})
         self.assertEqual(got[3], ["28", "04", "51"])
         self.assertEqual(got[4], ["04", "51", "28"])
-        self.assertEqual(got[5]["rows"][2], {"year": 2021, "partial": True, "spain": 21.56, "province": None})
+        # the complete years only: the partial one has its own bars
+        self.assertEqual(got[5]["rows"], [{"year": 2019, "spain": 69.11, "province": None},
+                                          {"year": 2020, "spain": 37.78, "province": None}])
         self.assertEqual(got[5]["top"], 69.11)
-        self.assertEqual(got[6], [100.0, 50.0, 30.0])
+        self.assertEqual(got[6], [100.0, 50.0])
+
+    def test_the_partial_year_is_compared_only_with_the_same_months(self):
+        got = run("""out([M.samePeriod(doc, null, 'es-ES'), M.samePeriod(doc, '28', 'es-ES').rows.map((r) => [r.key, r.year, r.value]),
+                         M.samePeriod({ ...doc, partial: { 2021: { ...doc.partial[2021], previous: undefined } } }).rows.length,
+                         M.samePeriod({ ...doc, years: [2019, 2020], partial: {} })]);""")
+        self.assertEqual(got[0], {"year": 2021, "months": {"from": "enero", "to": "abril", "one": False},
+                                  "rows": [{"key": "ES", "year": 2021, "value": 21.56, "partial": True},
+                                           {"key": "ES", "year": 2020, "value": 11.11, "partial": False}],
+                                  "top": 21.56})
+        self.assertEqual(got[1], [["ES", 2021, 21.56], ["ES", 2020, 11.11], ["28", 2021, 30.0]])
+        self.assertEqual(got[2], 1)  # an edition without the same period: the partial year alone
+        self.assertIsNone(got[3])
+
+    def test_a_january_edition_names_one_month(self):
+        jan = {"from": "2021-01", "to": "2021-01", "updated": "2021-02-07"}
+        for lang, locale, label, start in (("es", "es-ES", "2021 (enero, provisional)", "En enero de 2021 se dejaron"),
+                                           ("en", "en-GB", "2021 (January, provisional)", "In 2021, in January alone,")):
+            got = run(f"""const d = {{ ...doc, partial: {{ 2021: {json.dumps(jan)} }} }};
+                out([M.yearLabel(d, 2021, '{locale}'), M.prose(d, 2021, '{lang}', '{locale}'),
+                     A.sameRows(d, '{locale}').title]);""", lang=lang)
+            self.assertEqual(got[0], label)
+            self.assertTrue(got[1].startswith(start), got[1])
+            self.assertNotIn("–", got[1] + got[2])
+            self.assertEqual(copy.web_problems(got[1], lang), [])
 
     def test_prose_follows_the_game_copy_rules_in_both_languages(self):
         for lang, locale in (("es", "es-ES"), ("en", "en-GB")):
@@ -115,12 +142,18 @@ class ModelTest(unittest.TestCase):
                     self.assertIsNone(BANNED.search(text))
 
     def test_the_advisor_section_shows_spain_only(self):
-        got = run("out([A.headline(doc), A.yearRows(doc).map((r) => [r.label, r.value, r.color]), M.BAR]);")
+        got = run("""const s = A.sameRows(doc, 'es-ES');
+          out([A.headline(doc), A.yearRows(doc).map((r) => [r.label, r.value, r.color]), M.BAR,
+               [s.title, s.note, s.rows.map((r) => [r.label, r.value, r.color])]]);""")
         self.assertEqual(got[0], {"year": 2020, "days": 170, "rate": 37.78, "first": 2019, "last": 2020, "partial": 2021})
-        self.assertEqual([r[:2] for r in got[1]], [["2019", 69.11], ["2020", 37.78], ["2021 (parcial)", 21.56]])
-        # the partial year's bar is hatched, as in the lens; the complete years are plain
-        self.assertEqual([r[2] for r in got[1][:2]], [got[2], got[2]])
-        self.assertTrue(got[1][2][2].startswith("repeating-linear-gradient") and got[2] in got[1][2][2])
+        # the complete years, plain; the partial year apart, hatched, against the same months of the year before
+        self.assertEqual(got[1], [["2019", 69.11, got[2]], ["2020", 37.78, got[2]]])
+        title, note, rows = got[3]
+        self.assertEqual(title, "Los mismos meses: de enero a abril")
+        self.assertIn("2020", note)
+        self.assertEqual([r[:2] for r in rows], [["España · 2021", 21.56], ["España · 2020", 11.11]])
+        self.assertTrue(rows[0][2].startswith("repeating-linear-gradient") and got[2] in rows[0][2])
+        self.assertEqual(rows[1][2], got[2])
 
     def test_the_strings_avoid_the_banned_words(self):
         for part in ("es/huelgas.js", "en/huelgas.js"):
@@ -161,6 +194,7 @@ class PanelTest(unittest.TestCase):
             {then}
             for (let i = 0; i < 5; i++) await tick();
             out({{ mode: app.mode, lens: lens()?.id ?? null, key: app.keys.get('huelgas_anio').get(), loads,
+                   same: els.get('[data-same]')?.innerHTML ?? null, icon: lens()?.icon ?? null,
                    painted: lens()?.values.filter((v) => v != null).length ?? null, heading: lens()?.heading ?? null,
                    after, group: app.lensById.get('huelgas').group, fits: fits.length,
                    hashUpdates, title: els.get('.lens-panel-head h2')?.textContent ?? null,
@@ -177,7 +211,9 @@ class PanelTest(unittest.TestCase):
         self.assertIn(str(doc["default_year"]), got["title"])
         self.assertIn("España", got["prose"])
         self.assertIn("rayada", (ROOT / "web/js/i18n/es/huelgas.js").read_text())
-        self.assertIn("repeating-linear-gradient", got["bars"])  # the partial year's bar is hatched
+        self.assertNotIn("repeating-linear-gradient", got["bars"])  # the complete years only
+        self.assertIn("repeating-linear-gradient", got["same"])  # the partial year apart, hatched
+        self.assertEqual(got["icon"], "l-strike")
 
     def test_a_link_with_a_year_and_a_year_the_file_lacks(self):
         got = self.open("#lens=huelgas&huelgas_anio=2020")
@@ -222,7 +258,7 @@ class PanelTest(unittest.TestCase):
             const i = app.w.raw.owner.findIndex((o) => o >= 0 && app.w.raw.states[o].fips === '26');
             const j = app.w.raw.owner.findIndex((o) => o >= 0 && app.w.raw.states[o].fips === '28');
             var res = [lens().tip(i)[0], lens().tip(j)[0]];""")
-        self.assertTrue(got["res"][0].endswith("(calculada)"), got["res"])
+        self.assertTrue(got["res"][0].endswith("(cifra calculada)"), got["res"])
         self.assertNotIn("calculada", got["res"][1])
 
     def test_play_from_the_default_year_goes_through_more_than_one_year(self):
@@ -256,14 +292,20 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(got["res"]["year"], str(doc["years"][1]))
 
     def test_a_province_click_flies_there_and_adds_its_bars(self):
-        got = self.open("#lens=huelgas", """
-            const p = app.dockEl.querySelector('[data-provinces]');
-            p.onclick({ target: { closest: (s) => (s === '[data-code]' ? { dataset: { code: '20' } } : null) } });
-            var res = [els.get('[data-bars-h]').textContent, (els.get('[data-bars]').innerHTML.match(/wk-bar/g) || []).length];""")
-        self.assertEqual(got["fits"], 1)
-        self.assertIn("Gipuzkoa", got["res"][0])
-        doc = json.loads(BUILT.read_text())
-        self.assertEqual(got["res"][1], 2 * len(doc["years"]))
+        for phone in (False, True):
+            got = self.open("#lens=huelgas", f"""
+                app.phone = {json.dumps(phone)};
+                const p = app.dockEl.querySelector('[data-provinces]');
+                p.onclick({{ target: {{ closest: (s) => (s === '[data-code]' ? {{ dataset: {{ code: '20' }} }} : null) }} }});
+                var res = [els.get('[data-bars-h]').textContent, (els.get('[data-bars]').innerHTML.match(/wk-bar/g) || []).length,
+                           els.get('[data-same]').innerHTML.includes('Gipuzkoa'), els.get('[data-bars-h]').scrolled];""")
+            self.assertEqual(got["fits"], 1)
+            self.assertIn("Gipuzkoa", got["res"][0])
+            doc = json.loads(BUILT.read_text())
+            self.assertEqual(got["res"][1], 2 * (len(doc["years"]) - len(doc["partial"])))
+            self.assertEqual(got["res"][2], bool(doc["partial"]))
+            # on a phone the bars are above the list: the tap brings them into view
+            self.assertEqual(got["res"][3], 1 if phone else 0)
 
     def test_no_sentence_names_a_province_at_either_end(self):
         got = self.open("#lens=huelgas")

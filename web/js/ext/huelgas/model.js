@@ -11,11 +11,12 @@ import { playOrder as fromNext } from "../avisos/model.js";
 export { parseYear } from "../avisos/model.js";
 export { cellIndex } from "../covid/series.js";
 
-// One petrol blue (OKLCH hue 205), no alarm colour: lightness rises evenly from 0.30 to 0.80 and chroma from 0.02 to
-// 0.11, so a rate under the domain's floor takes a quiet dark grey and the most weight goes to the highest rates; the
-// light end stays darker than the map's labels. No other year-by-year rate lens uses this hue (COVID-19 is purple, the
-// warnings orange). DECISIONS E421. The lens and the Economy advisor's section share it.
-export const RAMP = ["#223133", "#2c494c", "#356267", "#3e7d84", "#4798a1", "#4fb5c0", "#56d2df"];
+// One petrol blue (OKLCH hue 205), no alarm colour: lightness rises evenly from 0.38 to 0.80 and chroma from 0.045 to
+// 0.11, so the most weight goes to the highest rates, and a rate under the domain's floor still takes a dark teal that
+// reads as Spain with data, not as the grey land outside it; the light end stays darker than the map's labels. No
+// other year-by-year rate lens uses this hue (COVID-19 is purple, the warnings orange). DECISIONS E421. The lens and
+// the Economy advisor's section share it.
+export const RAMP = ["#22494e", "#2a5e64", "#33747b", "#3c8b93", "#44a2ac", "#4dbac5", "#56d2df"];
 export const BAR = RAMP[5];
 /** A hatched fill of `color`: the bars of an incomplete year. */
 export const hatch = (color) => `repeating-linear-gradient(135deg,${color} 0 3px,transparent 3px 6px)`;
@@ -44,15 +45,22 @@ export const isProvisional = (doc, year) => !!doc.provisional?.[year];
 const monthName = (ym, locale) => new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" })
   .format(new Date(`${ym}-01T00:00:00Z`));
 
-/** The months a partial year covers, by name: {from, to}. */
+/** The months a partial year covers, by name: {from, to, one}, `one` when it is January alone. */
 export function partialMonths(doc, year, locale) {
   const p = doc.partial[year];
-  return { from: monthName(p.from, locale), to: monthName(p.to, locale) };
+  return { from: monthName(p.from, locale), to: monthName(p.to, locale), one: p.from === p.to };
 }
 
-/** A year as the picker and the title say it: "2025", "2025 (provisional)" or "2026 (enero–octubre, provisional)". */
+/** The key of a partial year's string: its one-month variant («2027 (enero, provisional)») for January alone. */
+const partialKey = (key, months) => (months.one ? `${key}One` : key);
+
+/** A year as the picker and the title say it: "2025", "2025 (provisional)", "2026 (enero–octubre, provisional)" or
+ *  "2027 (enero, provisional)". */
 export function yearLabel(doc, year, locale) {
-  if (isPartial(doc, year)) return t("huelgas.partialYear", { year, ...partialMonths(doc, year, locale) });
+  if (isPartial(doc, year)) {
+    const m = partialMonths(doc, year, locale);
+    return t(partialKey("huelgas.partialYear", m), { year, ...m });
+  }
   return isProvisional(doc, year) ? t("huelgas.provisionalYear", { year }) : String(year);
 }
 
@@ -85,12 +93,25 @@ export function order(doc, year, by, names, locale) {
     : (a, b) => doc.provinces[b].rate[k] - doc.provinces[a].rate[k] || byName(a, b));
 }
 
-/** The bars: [{year, partial, spain, province}] with the province's rate when `code` is given (null otherwise), and
- *  the top of the shared axis. */
+/** The bars of the complete years: [{year, spain, province}] with the province's rate when `code` is given (null
+ *  otherwise), and the top of their shared axis. The partial year is left out: it has its own bars (samePeriod). */
 export function bars(doc, code = null) {
-  const rows = doc.years.map((year, k) => ({ year, partial: isPartial(doc, year), spain: doc.spain.rate[k],
-                                             province: code ? doc.provinces[code].rate[k] : null }));
+  const rows = doc.years.flatMap((year, k) => (isPartial(doc, year) ? []
+    : [{ year, spain: doc.spain.rate[k], province: code ? doc.provinces[code].rate[k] : null }]));
   return { rows, top: Math.max(...rows.flatMap((r) => [r.spain, r.province ?? 0])) || 1 };
+}
+
+/** The partial year's own bars, so the only comparison drawn is between the same months: Spain in the partial year,
+ *  Spain in the same months of the year before (huelgas.json `partial.previous`, when the file has it) and the picked
+ *  province in the partial year. null without a partial year. {year, months, rows: [{key, year, value, partial}], top} */
+export function samePeriod(doc, code = null, locale = "es-ES") {
+  const year = doc.years.find((y) => isPartial(doc, y));
+  if (year == null) return null;
+  const k = doc.years.indexOf(year), prev = doc.partial[year].previous;
+  const rows = [{ key: "ES", year, value: doc.spain.rate[k], partial: true },
+    ...(prev ? [{ key: "ES", year: prev.year, value: prev.rate, partial: false }] : []),
+    ...(code ? [{ key: code, year, value: doc.provinces[code].rate[k], partial: true }] : [])];
+  return { year, months: partialMonths(doc, year, locale), rows, top: Math.max(...rows.map((r) => r.value)) || 1 };
 }
 
 /** Spain's sentence for a year, one rounded figure (approx.js, DECISIONS A128/A129): «En 2025 se dejaron sin trabajar
@@ -98,5 +119,6 @@ export function bars(doc, code = null) {
 export function prose(doc, year, lang, locale) {
   const fig = approx(figure(doc, year, "ES").rate, lang, { feminine: true });
   if (!isPartial(doc, year)) return t("huelgas.prose.full", { year, fig });
-  return t("huelgas.prose.partial", { year, fig, ...partialMonths(doc, year, locale) });
+  const m = partialMonths(doc, year, locale);
+  return t(partialKey("huelgas.prose.partial", m), { year, fig, ...m });
 }
