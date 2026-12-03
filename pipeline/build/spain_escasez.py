@@ -3,8 +3,9 @@ the lens «Escasez de agua» (web/js/ext/escasez), the Land advisor's section, W
 (DECISIONS A152, E417, E418).
 
 * **Hexes** (E418): each unit's polygon (sources/es/miteco_escasez.py) is projected and its area spread over the
-  hexes (geo.polygon_cells, STEP_KM). A land hex takes the unit with the most km² in it when that unit covers at least
-  MIN_SHARE of the hex's land (lenses.land_km2), a convention of this map; else it is null. Ceuta's and Melilla's
+  hexes (geo.polygon_cells, STEP_KM). A land hex takes the unit with the most km² in it when the units together cover
+  at least MIN_SHARE of the hex's land (lenses.land_km2), a convention of this map; else it is null. A unit may then
+  hold a hex with less than half of it (Ciudad Real, hex 12622: Vicario has 33.4 of its 86.6 km² of land). Ceuta's and Melilla's
   units have no polygon: they take their city's hexes. `cell_unit` stores the result as runs of hex indices.
 * **Months**: one scenario string per unit (a digit 0-3 per month, "-" without a value) and its index in thousandths.
   A unit the 2026 plans split (Tuerto and Órbigo, Bajo Ebro and Ciurana) has no open boundary for its parts: its
@@ -13,7 +14,7 @@ the lens «Escasez de agua» (web/js/ext/escasez), the Land advisor's section, W
   each month, so a month shows the name its report used (Tajo Medio until May 2026, Eje del Tajo hasta Azután after).
 * **Null areas**: the intracommunity demarcations, the Balearic and the Canary Islands publish their own plans; the
   file names the agency of each by province, for the tooltip, and `outside` lists the land hexes no unit's polygon
-  touches. Only those name an agency: a hex null because no unit holds half its land is in a national basin.
+  touches. Only those name an agency; a hex the polygons touch but cover less than half of says so (`edge` tooltip).
 
 check() fails on a scenario outside 0-3, a run off land or of an unknown unit, a split unit not the worst of its
 parts, a unit's hexes that are not its runs, coverage under MIN_COVER of the land the polygons touch, two units
@@ -44,7 +45,7 @@ COUNTRIES = ("es",)
 VERSION = 1
 
 STEP_KM = 0.5  # scanline step of polygon_cells (A94)
-MIN_SHARE = 0.5  # a unit paints a hex when it covers this share of the hex's land (E418, a convention)
+MIN_SHARE = 0.5  # the units paint a hex when together they cover this share of its land (E418, a convention)
 MIN_COVER = 0.80  # check: share of the land hexes the polygons touch that must get a unit
 MAX_OVERLAP = 0.01  # check: two units may share at most this share of the smaller one
 OVERLAP_STEP_KM = 1.0  # check: lattice of the overlap test
@@ -74,8 +75,8 @@ DESCRIPTION = tr(
     "enero de 2019, según los informes mensuales de seguimiento de la sequía y la escasez del Ministerio para la "
     "Transición Ecológica. Los cuatro escenarios (Normalidad, Prealerta, Alerta, Emergencia) son la expectativa de "
     "atender las demandas en los meses siguientes; el plan de cada demarcación entra y sale de cada uno con sus propias "
-    "reglas, así que el índice del mes no basta para saberlo. El índice va de 0 a 1: cuanto más bajo, más escasez. Un hexágono toma la unidad que ocupa al menos la mitad de "
-    "su tierra (convención de este mapa). Desde junio de 2026 rigen los planes nuevos; donde parten una unidad de 2018 "
+    "reglas, así que el índice del mes no basta para saberlo. El índice va de 0 a 1: cuanto más bajo, más escasez. Cuando las unidades cubren al "
+    "menos la mitad de la tierra de un hexágono, este toma la que más ocupa (convención de este mapa). Desde junio de 2026 rigen los planes nuevos; donde parten una unidad de 2018 "
     "en dos, el hexágono toma la más grave de las dos. Las demarcaciones intracomunitarias, Baleares y Canarias no "
     "están en estos informes. Fuente: MITECO, Observatorio Nacional de la Sequía; polígonos de la Dirección General del "
     "Agua. El MITECO no avala este mapa.",
@@ -83,7 +84,8 @@ DESCRIPTION = tr(
     "districts, month by month since January 2019, from the Ministry for the Ecological Transition's monthly drought "
     "and scarcity reports. The four scenarios (Normal, Pre-alert, Alert, Emergency) are the outlook for serving demand "
     "in the coming months; each district's plan enters and leaves them by its own rules, so the month's index alone "
-    "does not tell. The index runs from 0 to 1: the lower it is, the scarcer the water. A hex takes the unit that covers at least half its land (a convention of this map). The new plans "
+    "does not tell. The index runs from 0 to 1: the lower it is, the scarcer the water. When the units cover at least half of a hex's land, the hex takes the one "
+    "with most of it (a convention of this map). The new plans "
     "apply from June 2026; where they split a 2018 unit in two, the hex takes the worse of the two. The intracommunity "
     "districts, the Balearic and the Canary Islands are not in these reports. Source: MITECO, National Drought "
     "Observatory; polygons of the Directorate-General for Water. MITECO does not endorse this map.")
@@ -129,8 +131,8 @@ def unit_cells(units: list[dict], proj, grid: HexGrid, step_km: float = STEP_KM)
 
 def assign(cells: list[dict], land: list[float], cities: dict[int, list[int]]) -> tuple[list, Counter, int, list]:
     """(per hex, its unit or None; per unit, the land hexes it touches; land hexes any polygon touches; per hex, True
-    for land no polygon and no city touches). A hex takes the unit with most km² in it when that is at least
-    MIN_SHARE of its land; a city unit takes its hexes."""
+    for land no polygon and no city touches). A hex takes the unit with most km² in it when the units together cover
+    at least MIN_SHARE of its land; a city unit takes its hexes."""
     per_cell: list[dict[int, float]] = [{} for _ in land]
     for i, by_cell in enumerate(cells):
         for c, km2 in by_cell.items():
@@ -139,9 +141,8 @@ def assign(cells: list[dict], land: list[float], cities: dict[int, list[int]]) -
     out: list = [None] * len(land)
     for c, km2 in enumerate(per_cell):
         if km2:
-            best = min(km2, key=lambda i: (-km2[i], i))
-            if km2[best] >= MIN_SHARE * land[c]:
-                out[c] = best
+            if sum(km2.values()) >= MIN_SHARE * land[c]:
+                out[c] = min(km2, key=lambda i: (-km2[i], i))
     touched = Counter(i for km2 in per_cell for i in km2)
     for i, hexes in cities.items():
         for c in hexes:
@@ -299,10 +300,11 @@ def check_doc(d: dict, owner: list[int], proj=None, interim_units: list[dict] | 
     if held < MIN_COVER * d["land_in_polygons"]:
         bad.append(f"{held} land hexes with a unit of {d['land_in_polygons']} the polygons touch, under {MIN_COVER:.0%}")
     nowhere = [u for u in units if not u["land_hexes"]]
+    label = lambda u: f"{name_in(u, '2026')} ({u['code']})"  # noqa: E731
     for u in nowhere:
         if u["code"] in EXPLAINED:
-            out.append(("NOTE", f"{FILE}.json: {u['name']} ({u['code']}) on no land hex: {EXPLAINED[u['code']]}"))
-    if new := [f"{u['name']} ({u['code']})" for u in nowhere if u["code"] not in EXPLAINED]:
+            out.append(("NOTE", f"{FILE}.json: {label(u)} on no land hex: {EXPLAINED[u['code']]}"))
+    if new := [label(u) for u in nowhere if u["code"] not in EXPLAINED]:
         bad.append(f"units on no land hex and not in EXPLAINED: {new}")
     checked = []
     for month, (e, a) in sorted((memoria_totals() if memoria is None else memoria).items()):

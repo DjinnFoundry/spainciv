@@ -32,17 +32,26 @@ OWNER = [0, 0, -1, 0, 0, 0]
 
 
 class HexRuleTest(unittest.TestCase):
-    def test_the_largest_unit_paints_a_hex_when_it_holds_half_its_land(self):
+    def test_the_largest_unit_paints_a_hex_when_the_units_hold_half_its_land(self):
         cells = [{0: 60.0, 1: 30.0, 2: 10.0}, {0: 40.0, 1: 45.0, 2: 5.0}]
         land = [100.0, 100.0, 100.0, 0.0]
         cells = [{**c, 4: 1.0} if k == 0 else c for k, c in enumerate(cells)] + [{}]
         land = [100.0, 100.0, 100.0, 0.0, 100.0, 100.0]
         unit_of, touched, in_polygons, outside = E.assign(cells, land, {})
-        self.assertEqual(unit_of, [0, None, None, None, None, None])  # hex 1: 45 km² is under half its land
+        # hex 1: unit 1 has 45 km², under half, but the two hold 75; hexes 2 and 4: the units hold under half
+        self.assertEqual(unit_of, [0, 1, None, None, None, None])
         self.assertEqual(in_polygons, 4)
         self.assertEqual(touched[0], 4)
-        # only land no polygon touches is outside: not hexes 1, 2 and 4 (touched, null by the half rule), not the sea
+        # only land no polygon touches is outside: not hexes 2 and 4 (touched, null by the half rule), not the sea
         self.assertEqual(outside, [None, None, None, None, None, True])
+
+    def test_ciudad_real_takes_vicario_though_no_unit_holds_half(self):
+        # hex 12622 (Ciudad Real): 86.6 km² of land; Vicario 33.4, Mancha Occidental 21.3, Guadiana-Los Montes 20.8,
+        # Jabalón-Azuer 10.7. Before the plurality rule it was null and read «no data in the national report».
+        cells = [{0: 21.3}, {0: 33.4}, {0: 20.8}, {0: 10.7}]
+        unit_of, _, _, outside = E.assign(cells, [86.6], {})
+        self.assertEqual(unit_of, [1])
+        self.assertEqual(outside, [None])
 
     def test_a_city_takes_its_hexes(self):
         unit_of, touched, _, outside = E.assign([{}], [10.0, 10.0], {0: [1]})
@@ -96,6 +105,18 @@ class CheckTest(unittest.TestCase):
         d["units"][0]["hexes"] = 3
         self.assertTrue(any("off land" in m for m in self.fails(d)))
 
+    def test_a_unit_on_no_land_hex_is_named_explained_or_not(self):
+        d = doc()
+        d["units"][2]["land_hexes"] = 0
+        self.assertTrue(any("not in EXPLAINED: ['ES030_01 (ES030_01)']" in m for m in self.fails(d)))
+        E.EXPLAINED["ES030_01"] = "a test"
+        try:
+            notes = [m for level, m in E.check_doc(d, OWNER, memoria=self.MEMORIA) if level == "NOTE"]
+            self.assertEqual(notes, ["escasez.json: ES030_01 (ES030_01) on no land hex: a test"])
+            self.assertEqual(self.fails(d), [])
+        finally:
+            del E.EXPLAINED["ES030_01"]
+
     def test_a_split_unit_must_be_its_worst_part(self):
         d = doc()
         d["units"][1]["scenario"] = "13"
@@ -142,6 +163,8 @@ class BuiltTest(unittest.TestCase):
         k = d["months"].index("2025-11")  # the 2018 units until May 2026: 128 of them, none split yet
         self.assertEqual(sum(1 for u in d["units"] if u["scenario"][k] != "-"), 128)
         self.assertTrue(all(p["from"] == "2026-06" for u in d["units"] for p in u.get("parts", [])))
+        vicario = E.unruns(d["cell_unit"], len(owner))[12622]  # Ciudad Real: its supply, by the plurality rule
+        self.assertEqual(d["units"][vicario]["names"]["2026"], "Vicario")
         tajo = next(u for u in d["units"] if u["code"] == "ES030_07")
         self.assertEqual(tajo["names"], {"2018": "Tajo Medio", "2026": "Eje del Tajo hasta Azután"})
 
