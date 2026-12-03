@@ -3,6 +3,7 @@ E393-E396): what is stored and how it merges, the day numbers' dates, the lines 
 what cannot be dated, the words of each line in both languages and the week card. Run with node on Spain's data;
 skipped without it."""
 
+import html
 import json
 import os
 import subprocess
@@ -30,7 +31,7 @@ const provOf = (cell) => states[w.raw.owner[cell]].fips;
 const cellIn = (name) => pool.find((c) => w.raw.states[w.raw.owner[c]].name === name);
 const hex = (day, cell = pool[day], extra = {}) => ({ k: 'hex', day, cell, ...D.placeIds(w.raw, cell, fipsSet), won: true,
   tries: 3, best: 8, points: 92, clues: 3, mode: 'normal', ...extra });
-const xp = (day, n, from = n, extra = {}) => ({ k: 'xp', day, n, from, kind: 'lens', id: 'x', line: null, ...extra });
+const xp = (day, n, from = n, extra = {}) => ({ k: 'xp', day, n, from, kind: 'lens', id: 'x', line: null, fp: '1|2|', ...extra });
 const isLand = (i) => Number.isInteger(i) && i >= 0 && i < w.grid.size && w.raw.owner[i] >= 0;
 const placeOf = (i) => `${w.raw.counties[w.raw.county[i]].name} (${w.raw.states[w.raw.owner[i]].name})`;
 const ctxFor = (v, extra = {}) => ({ w, placeOf, isLand, view: v, xp: null, spoils: () => false, ...extra });
@@ -56,6 +57,7 @@ class StoreTest(unittest.TestCase):
               { ...met, conds: ['alto', 'nope'] }, { ...met, asker: 'king' }, { ...lost, tries: 2 }, { ...lost, fips: good.fips },
               { ...met, muni: undefined },
               xp(2, 0), xp(2, 3, 3, { kind: 'city' }), xp(2, 3, 3, { id: '' }), xp(2, 3, 4), xp(2, 3, 0), { ...xp(2, 3), from: undefined },
+              { ...xp(2, 3), fp: undefined }, xp(2, 3, 3, { fp: '' }),
               { k: 'favor', day: 3, x: 1 }];
             const ok = [good, lost, met, xp(2, 3, 1, { kind: 'novedad', id: 'n', line: 2 })];
             const all = D.normalize({ entries: [...bad, ...ok] }, fipsSet);
@@ -69,21 +71,31 @@ class StoreTest(unittest.TestCase):
     def test_record_is_idempotent_and_merges_with_another_tab(self):
         got = diary("""
             const s = store();
-            const a = D.record(s, KEY, hex(3), fipsSet), b = D.record(s, KEY, hex(3), fipsSet);
-            const once = D.read(s, KEY, fipsSet).length;
-            // Another tab writes its expedition meanwhile, and something no version of the diary wrote.
-            const doc = JSON.parse(s.getItem(KEY));
-            s.setItem(KEY, JSON.stringify({ v: 1, entries: [...doc.entries, xp(3, 1), { k: 'favor', day: 3, x: 1 }] }));
+            const a = D.record(s, KEY, hex(3), fipsSet), b = D.record(s, KEY, hex(3, pool[3], { mode: 'one', tries: 1 }), fipsSet);
+            const kept = D.read(s, KEY, fipsSet);
+            // Another tab writes its expedition meanwhile, and an entry of a kind a later version of the diary writes.
+            const doc = JSON.parse(s.getItem(KEY)), later = { k: 'cities', day: 3, code: 'abc' };
+            s.setItem(KEY, JSON.stringify({ v: 1, entries: [...doc.entries, xp(3, 1), later, { k: 'huge', day: 3, x: 'x'.repeat(5000) }] }));
             D.record(s, KEY, xp(3, 2, 2, { kind: 'wonder', id: 'y' }), fipsSet);
-            const stored = JSON.parse(s.getItem(KEY)).entries.map((e) => e.k + (e.n ?? ''));
-            out({ a, b, once, stored, read: D.read(s, KEY, fipsSet).map((e) => e.k + (e.n ?? '')),
+            const stored = JSON.parse(s.getItem(KEY)).entries;
+            out({ a, b, kept: [kept.length, kept[0].mode, kept[0].tries], stored: stored.map((e) => e.k + (e.n ?? '')),
+                  later: stored.find((e) => e.k === 'cities'), read: D.read(s, KEY, fipsSet).map((e) => e.k + (e.n ?? '')),
                   blocked: [D.record(blocked, KEY, hex(3), fipsSet), D.read(blocked, KEY, fipsSet), D.read(null, KEY, fipsSet)] });
         """)
         self.assertTrue(got["a"] and got["b"])
-        self.assertEqual(got["once"], 1)
-        self.assertEqual(got["stored"], ["hex", "xp1", "xp2"])  # the unknown entry is dropped
-        self.assertEqual(got["read"], ["hex", "xp1", "xp2"])
+        self.assertEqual(got["kept"], [1, "normal", 3])  # writing a day's hex again changes nothing
+        self.assertEqual(got["stored"], ["hex", "xp1", "xp2", "cities"])  # a later version's entry is kept, an outsized one not
+        self.assertEqual(got["later"], {"k": "cities", "day": 3, "code": "abc"})
+        self.assertEqual(got["read"], ["hex", "xp1", "xp2"])  # and ignored on read
         self.assertEqual(got["blocked"], [False, [], []])
+
+    def test_a_later_versions_document_is_never_written_over(self):
+        got = diary("""
+            const s = store(), doc = JSON.stringify({ v: 2, entries: [hex(3)], more: 1 });
+            s.setItem(KEY, doc);
+            out({ ok: D.record(s, KEY, hex(4), fipsSet), same: s.getItem(KEY) === doc, read: D.read(s, KEY, fipsSet).length });
+        """)
+        self.assertEqual(got, {"ok": False, "same": True, "read": 1})
 
     def test_each_kind_has_its_own_cap_so_expeditions_never_push_out_a_hex(self):
         got = diary("""
@@ -151,13 +163,17 @@ class DaysTest(unittest.TestCase):
               xp(7, 3), xp(7, 12, 10)];
             const d = D.days({ entries, view: view({ [t]: [1, 2, 3] }, null), stats: { played: 10, won: 4 }, requestStats: { played: 4 }, expeditions: 12 });
             const about = DP.totalLines(d.dated), ones = DP.totalLines({ hex: 1, req: 1, xp: 1 }), zeros = DP.totalLines({ hex: 1, req: 0, xp: 0 });
-            out({ undated: d.undated, dated: d.dated, lines: DP.undatedLines(d.undated), first: d.first, about, ones, zeros });
+            const one = DP.undatedLines({ games: 0, requests: 0, upTo: 1 });
+            out({ undated: d.undated, dated: d.dated, lines: DP.undatedLines(d.undated), first: d.first, about, ones, zeros, one });
         """)
         # 10 games − 2 logged − 3 album days; 4 requests − 1 logged; expeditions: the number before the first logged one.
         self.assertEqual(got["undated"], {"games": 5, "requests": 3, "upTo": 2})
         self.assertEqual(got["dated"], {"hex": 5, "req": 1, "xp": 2})
-        self.assertEqual(got["lines"], ["5 partidas del hexágono sin fecha en el diario.", "3 encargos sin fecha en el diario.",
-                                        "Las expediciones hasta la n.º 2 no tienen fecha en el diario."])
+        self.assertEqual(got["lines"]["lines"], ["5 partidas del hexágono sin fecha en el diario.", "3 encargos sin fecha en el diario.",
+                                                 "Las expediciones hasta la 2 no tienen fecha en el diario."])
+        self.assertEqual(got["lines"]["note"], "El diario no guardó sus días, así que no se les pone ninguno.")
+        self.assertEqual(got["one"], {"lines": ["La expedición 1 no tiene fecha en el diario."],
+                                      "note": "El diario no guardó su día, así que no se le pone uno."})
         self.assertEqual(got["first"], 1)
         self.assertEqual(got["about"], ["5 partidas del hexágono con fecha.", "Un encargo con fecha.", "2 expediciones con fecha."])
         self.assertEqual(got["ones"], ["Una partida del hexágono con fecha.", "Un encargo con fecha.", "Una expedición con fecha."])
@@ -172,9 +188,9 @@ class DaysTest(unittest.TestCase):
             out({ skipped: [skipped.undated, DP.undatedLines(skipped.undated)], before: before.undated.upTo,
                   none: DP.undatedLines(none.undated) });
         """)
-        self.assertEqual(got["skipped"], [{"games": 0, "requests": 0, "upTo": 0}, []])
+        self.assertEqual(got["skipped"], [{"games": 0, "requests": 0, "upTo": 0}, {"lines": [], "note": None}])
         self.assertEqual(got["before"], 6)  # the counter stood at 6 when no. 8 was sent from the button's 7
-        self.assertEqual(got["none"], ["Las expediciones hasta la n.º 9 no tienen fecha en el diario."])
+        self.assertEqual(got["none"]["lines"], ["Las expediciones hasta la 9 no tienen fecha en el diario."])
 
     def test_milestones_come_from_the_album(self):
         got = diary("""
@@ -262,27 +278,94 @@ class WordsTest(unittest.TestCase):
             self.assertNotIn("game.", text)
             self.assertNotIn("adv.", text)
 
+    XP = """
+        const deck = load('expediciones'), wonders = load('wonders'), novedades = load('novedades').items;
+        const xctx = { lensById: lenses, raw: w.raw, wonders, novedades, locale: 'es-ES' };
+        const X = await import('./web/js/ext/expedicion/model.js');
+        // What ext/expedicion logs when it sends expedition n.
+        const sent = (n, day = 2) => { const e = X.cardFor(deck, n); return { k: 'xp', day, n, from: n, kind: e.kind, id: e.card.id,
+          line: e.card.line ?? null, fp: X.cardPrint(e.card) }; };
+        const c = ctxFor(null, { xp: { deck, ctx: xctx } });
+        const nLens = deck.order.findIndex(([k]) => deck.kinds[k] === 'lens') + 1;
+        const nNov = deck.order.findIndex(([k]) => deck.kinds[k] === 'novedad') + 1;
+    """
+
     @unittest.skipUnless(BUILT, "expediciones.json is not built")
-    def test_expedition_lines_find_their_card_by_id(self):
-        got = diary("""
-            const deck = load('expediciones'), wonders = load('wonders'), novedades = load('novedades').items;
-            const xctx = { lensById: lenses, raw: w.raw, wonders, novedades, locale: 'es-ES' };
-            const X = await import('./web/js/ext/expedicion/model.js');
-            const e = X.cardFor(deck, 1), item = { k: 'xp', day: 2, n: 1, kind: e.kind, id: e.card.id, line: e.card.line ?? null };
-            const nov = deck.piles.novedad[0], novItem = { k: 'xp', day: 2, n: 50, kind: 'novedad', id: nov.id, line: nov.line };
-            const c = ctxFor(null, { xp: { deck, ctx: xctx } });
-            out({ found: DP.itemText(item, c), want: X.cardText(xctx, e, deck.floor).finding,
-                  nov: DP.findCard(deck, novItem)?.card === nov, wrongLine: DP.findCard(deck, { ...novItem, line: 99 }),
-                  gone: DP.itemText({ ...item, id: 'no-such-card' }, c), loading: DP.itemText(item, ctxFor(null, { xp: undefined })).text,
-                  hidden: DP.itemText(item, { ...c, spoils: () => true }).text });
+    def test_expedition_lines_show_card_n_while_it_is_the_card_dealt(self):
+        got = diary(self.XP + """
+            const item = sent(nLens), nov = sent(nNov);
+            out({ found: DP.itemText(item, c), want: X.cardText(xctx, X.cardFor(deck, nLens), deck.floor).finding,
+                  nov: DP.findCard(deck, nov)?.card === X.cardFor(deck, nNov).card, wrongLine: DP.findCard(deck, { ...nov, line: 99 }),
+                  gone: DP.itemText({ ...item, id: 'no-such-card' }, c), loading: DP.itemText(item, ctxFor(null, { xp: undefined })),
+                  failed: DP.itemText(item, ctxFor(null, { xp: DP.XP_FAILED })), hidden: DP.itemText(item, { ...c, spoils: () => true }),
+                  n: nLens });
         """)
+        n = got["n"]
         self.assertEqual(got["found"]["text"], got["want"])
-        self.assertEqual(got["found"]["xp"], 1)
+        self.assertEqual(got["found"]["xp"], n)  # the button opens card n, the card the line describes
         self.assertTrue(got["nov"])
         self.assertIsNone(got["wrongLine"])
-        self.assertEqual(got["gone"], {"text": "La carta de esta expedición ya no está en el mazo.", "place": None, "at": -1, "xp": 1})
-        self.assertEqual(got["loading"], "Leyendo las expediciones…")
-        self.assertEqual(got["hidden"], "Su hallazgo queda oculto hasta que termines el hexágono de hoy.")
+        self.assertEqual(got["gone"], {"text": f"La carta de la expedición {n} ha cambiado o ya no está en el mazo.", "place": None,
+                                       "at": -1, "xp": None})  # no button: it would open another card
+        self.assertEqual((got["loading"]["text"], got["loading"]["xp"]), (f"Leyendo la expedición {n}…", None))
+        self.assertEqual(got["failed"]["text"], f"No se pudo leer la expedición {n}. Se intentará otra vez al volver a esta pestaña.")
+        self.assertIsNone(got["failed"]["xp"])  # a failed read is not a claim about the deck
+        self.assertEqual(got["hidden"]["text"], "Su hallazgo queda oculto hasta que termines el hexágono de hoy.")
+        self.assertEqual(got["hidden"]["xp"], n)
+
+    @unittest.skipUnless(BUILT, "expediciones.json is not built")
+    def test_a_rebuilt_deck_never_puts_another_finding_under_an_old_date(self):
+        got = diary(self.XP + """
+            const item = sent(nLens), at = deck.order[nLens - 1], card = deck.piles.lens[at[1]];
+            // A lens refresh: the card keeps its id, its place and value change.
+            const other = deck.piles.lens.find((x) => x.level === card.level && x.cell !== card.cell);
+            const refreshed = { ...deck, piles: { ...deck.piles, lens: deck.piles.lens.map((x) => (x === card
+              ? { ...x, cell: other.cell, cells: other.cells, units: other.units, value: other.value } : x)) } };
+            // A rebuild that reorders: the same card, unchanged, now dealt at another number.
+            const order = [...deck.order], j = nLens % order.length;
+            [order[nLens - 1], order[j]] = [order[j], order[nLens - 1]];
+            const reordered = { ...deck, order };
+            const same = { ...deck, piles: { ...deck.piles } }; // rebuilt with nothing changed
+            const line = (d) => DP.itemText(item, ctxFor(null, { xp: { deck: d, ctx: xctx } }));
+            out({ refreshed: line(refreshed), reordered: line(reordered), same: line(same).xp, n: nLens,
+                  moved: DP.findCard(reordered, { ...item, n: j + 1 })?.card === card });
+        """)
+        gone = f"La carta de la expedición {got['n']} ha cambiado o ya no está en el mazo."
+        self.assertEqual((got["refreshed"]["text"], got["refreshed"]["xp"]), (gone, None))
+        self.assertEqual((got["reordered"]["text"], got["reordered"]["xp"]), (gone, None))
+        self.assertEqual(got["same"], got["n"])
+        self.assertTrue(got["moved"])  # found again only at the number that now deals it, which the entry does not have
+
+    @unittest.skipUnless(BUILT, "expediciones.json is not built")
+    def test_a_failed_deck_read_says_so_and_the_next_paint_tries_again(self):
+        got = diary(self.XP + """
+            setCountry({ country: { ...world.country, data: ['expediciones', 'wonders', 'novedades'] } }, null);
+            let fails = 1, calls = 0;
+            const app = { w, lensById: lenses, data: {}, game: {}, async loadData(n) {
+              calls++;
+              if (n === 'expediciones' && fails-- > 0) throw new Error('offline');
+              return (this.data[n] = load(n));
+            } };
+            const el = { innerHTML: '', parentElement: null, querySelector: () => null, querySelectorAll: () => [] };
+            const o = { w, view: null, storageOk: true, entries: [sent(nLens)], stats: null, requestStats: null, today: 2,
+              placeOf, isLand, onImage() {} };
+            const settle = async () => { for (let k = 0; k < 20; k++) await new Promise((r) => setTimeout(r, 0)); };
+            console.warn = () => {};
+            DP.renderDiary(el, app, o);
+            const first = el.innerHTML;
+            await settle();
+            const failed = el.innerHTML;
+            DP.renderDiary(el, app, o);
+            await settle();
+            out({ first, failed, again: el.innerHTML, calls, want: X.cardText(xctx, X.cardFor(deck, nLens), deck.floor).finding, n: nLens });
+        """)
+        n = got["n"]
+        self.assertIn(f"Leyendo la expedición {n}", got["first"])
+        self.assertIn(f"No se pudo leer la expedición {n}", got["failed"])
+        self.assertNotIn("ha cambiado", got["failed"])
+        self.assertNotIn("data-xp", got["failed"])
+        self.assertIn(f'data-xp="{n}"', got["again"])
+        self.assertIn(html.escape(got["want"], quote=False), got["again"])
 
 
 @unittest.skipUnless(NODE, "node is not installed")
@@ -299,7 +382,9 @@ class WeekCardTest(unittest.TestCase):
         globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ctx2 }) };
         const { diaryCard } = await import('./web/js/ext/game/diaryCard.js');
         const today = 20, te = cellIn('Teruel'), gr = cellIn('Granada');
-        const entries = [hex(15, te), hex(today, gr), { k: 'req', day: today, id: 'r', conds: ['alto', 'seco'], asker: 'explorer', won: true, tries: 1, cell: gr },
+        const ca = cellIn('Cádiz');
+        const entries = [hex(15, te), hex(today - 1, ca), hex(today, gr),
+          { k: 'req', day: today, id: 'r', conds: ['alto', 'seco'], asker: 'explorer', won: true, tries: 1, cell: gr },
           ...Array.from({ length: 7 }, (_, k) => xp(18, k + 1))];
         const album = { [fipsOf('Teruel')]: [15], [fipsOf('Granada')]: [today], [fipsOf('Soria')]: [16] };
         const v = view(album, { won: 3 });
@@ -311,17 +396,23 @@ class WeekCardTest(unittest.TestCase):
         got = diary(self.SETUP + """
             const raw = D.weekRows(d.days, today);
             const cv = diaryCard(rows);
+            const { t } = await import('./web/js/i18n.js');
+            const legend = ['won', 'lost', 'unplayed', 'reqWon', 'reqLost', 'xp'].map((k) => t(`game.diary.card.${k}`, { km: t('game.km', { n: 25 }) }));
             out({ raw, rows: rows.map((r) => [r.date, r.text, r.xp]), texts, size: [cv.width, cv.height], gr: placeOf(gr),
-                  grName: w.raw.counties[w.raw.county[gr]].name });
+                  names: [gr, ca].map((c) => w.raw.counties[w.raw.county[c]].name), legend });
         """)
         raw = got["raw"]
         self.assertEqual([r["day"] for r in raw], list(range(14, 21)))
-        today = raw[-1]
-        self.assertTrue(today["today"])
-        self.assertEqual((today["cell"], today["fips"], today["fresh"]), (None, None, False))
-        self.assertEqual(today["hex"], {"won": True})
+        yesterday, today = raw[-2], raw[-1]
+        self.assertTrue(today["today"] and yesterday["yesterday"])
+        for row in (yesterday, today):  # yesterday's hex is still today's for a player some hours behind
+            self.assertEqual((row["cell"], row["muni"], row["fips"], row["fresh"]), (None, None, None, False))
+            self.assertEqual(row["hex"], {"won": True})
         self.assertEqual(today["req"], {"won": True})
-        self.assertEqual([r[1] for r in got["rows"]][1:], ["Nueva en el álbum: Teruel", "Nueva en el álbum: Soria", "", "", "", "Hoy"])
+        self.assertEqual([r[1] for r in got["rows"]][1:], ["Nueva en el álbum: Teruel", "Nueva en el álbum: Soria", "", "", "Ayer", "Hoy"])
+        self.assertEqual(len(got["legend"]), 6)
+        for label in got["legend"]:
+            self.assertIn(label, got["texts"])  # every legend entry drawn whole, none cut short with «…»
         self.assertEqual(got["rows"][4][2], 7)
         self.assertEqual(got["size"], [1200, 630])
         self.assertIn("+2", got["texts"])  # five flags, then the rest
@@ -330,15 +421,18 @@ class WeekCardTest(unittest.TestCase):
         self.assertNotIn("Distancias de cada color: regla del juego", got["texts"])  # one band: the won label says it
         self.assertIn("Diario de a bordo", got["texts"])
         for text in got["texts"]:
-            self.assertNotIn("Granada", text)
-            self.assertNotIn(got["grName"], text)
+            for name in ["Granada", "Cádiz", *got["names"]]:
+                self.assertNotIn(name, text)
 
     def test_a_past_hex_without_a_new_province_names_its_place(self):
         got = diary(self.SETUP + """
-            const again = D.days({ entries: [hex(19, te)], view: view({ [fipsOf('Teruel')]: [15, 19] }, { won: 2 }), stats: { won: 2 } });
-            out({ row: DP.cardRows(again.days, today, ctxFor(null))[5], place: placeOf(te) });
+            const again = D.days({ entries: [hex(18, te), hex(17, te, { won: false, tries: 6 })],
+              view: view({ [fipsOf('Teruel')]: [15, 18] }, { won: 2 }), stats: { won: 2 } });
+            const mine = DP.cardRows(again.days, today, ctxFor(null));
+            out({ row: mine[4], lost: mine[3].text, place: placeOf(te) });
         """, "en")
-        self.assertEqual(got["row"]["text"], got["place"])
+        self.assertEqual(got["row"]["text"], f"Found in {got['place']}")
+        self.assertEqual(got["lost"], f"Got away: {got['place']}")
         self.assertNotIn("{", got["row"]["date"])
 
 
@@ -378,7 +472,9 @@ class DockTest(unittest.TestCase):
             openFolds.push('about');
             diaryEl.parentElement.scrollTop = 120;
             const dockHtml = h.dock.innerHTML;
-            h.app.game.log({ k: 'xp', day, n: 1, from: 1, kind: 'lens', id: 'no-such-card', line: null });
+            h.app.game.log({ k: 'xp', day, n: 1, from: 1, kind: 'lens', id: 'no-such-card', line: null, fp: '1||' });
+            // The day's hex logged again, as start() does on every opening of a finished game, with another mode: no change.
+            h.app.game.log({ ...logged()[0], mode: 'one', tries: 1 });
             await tick();
             const after = diaryEl.innerHTML, sameDock = h.dock.innerHTML === dockHtml, scrollTop = diaryEl.parentElement.scrollTop;
             h.close();
@@ -403,11 +499,14 @@ class DockTest(unittest.TestCase):
         self.assertIn("se quedó sin cumplir", got["html"])
         self.assertIn("Cifras exactas", got["html"])
         self.assertIn("Sobre el diario", got["html"])
-        self.assertIn('data-xp="1"', got["after"])
+        # This page has no deck: the line says the card is not there and offers no button that would open another one.
+        self.assertIn("La carta de la expedición 1 ha cambiado o ya no está en el mazo.", got["after"])
+        self.assertNotIn("data-xp", got["after"])
         self.assertIn('data-fold="about" open', got["after"])
         self.assertTrue(got["sameDock"])  # the head and the tabs are not redrawn
         self.assertEqual(got["scrollTop"], 120)
         self.assertEqual([e["k"] for e in got["entries"]], ["hex", "req", "xp"])
+        self.assertEqual((got["entries"][0]["mode"], got["entries"][0]["tries"]), ("normal", 2))
         req = got["entries"][1]
         self.assertEqual((req["won"], req["tries"], req["cell"], req["fips"], req["muni"]), (False, 5, -1, None, None))
         self.assertEqual(got["reopened"], 3)
@@ -432,6 +531,39 @@ class DockTest(unittest.TestCase):
                          (True, 2, got["answer"], got["fips"], got["muni"]))
         self.assertIn("Cumpliste el encargo del", got["html"])
         self.assertIn(f'data-mark="0">{got["name"]}', got["html"])
+
+    def test_opening_a_card_from_the_diary_brings_the_next_opening_back_to_it(self):
+        got = RQ.run(self.SETUP + """
+            globalThis.location ??= { hash: '' };
+            let openCard = null;
+            const xpButton = { dataset: { xp: '4' }, set onclick(f) { openCard = f; } };
+            const all = diaryEl.querySelectorAll;
+            diaryEl.querySelectorAll = (sel) => (sel === '[data-xp]' ? [xpButton] : all(sel));
+            const h = harness();
+            await h.open();
+            await openDiary(h);
+            openCard();
+            const hash = location.hash;
+            h.close(); // the card's own panel closes the game
+            await h.open();
+            const back = h.selected();
+            h.close();
+            await h.open();
+            out({ hash, back, then: h.selected() });
+        """)
+        self.assertIn("expedicion=4", got["hash"])
+        self.assertEqual(got["back"], "diary")
+        self.assertEqual(got["then"], "today")  # once: the opening after that starts on today's hex again
+
+    def test_the_tab_says_when_it_is_loading_and_when_it_cannot_open(self):
+        got = RQ.run(self.SETUP + """
+            const h = harness();
+            await h.open();
+            h.key('End');
+            const loading = diaryEl.innerHTML || h.dock.innerHTML;
+            out({ loading });
+        """)
+        self.assertIn("Abriendo el diario…", got["loading"])
 
     def test_without_storage_the_tab_says_so(self):
         got = RQ.run(self.SETUP + """

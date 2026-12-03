@@ -1,8 +1,9 @@
 // The diary's week as a 1200 × 630 card for «Descargar imagen» (DECISIONS A141), in the family of the game's other
 // cards (card.js) and without a map: a row per puzzle day with its date, a hexagon for the hex of the day (green, the
-// colour of a win's band, an outline with X for a loss, an empty outline for a day not played), a hexagon for the request (green or red), a flag per
-// expedition (five at most, then «+n») and, on past days, the day's place or the province it added to the album.
-// Today's row names no place (E246); the rows come from diaryPanel.js cardRows.
+// colour of a win's band, an outline with X for a loss, an empty outline for a day not played), a square for the
+// request (green or red), a flag per expedition (five at most, then «+n») and, from two days back, the day's place or
+// the province it added to the album. Today's and yesterday's rows name no place (E246); the rows come from
+// diaryPanel.js cardRows.
 import { SANS, SERIF, fit } from "../../app/share.js";
 import { t } from "../../i18n.js";
 import { HIT_KM, LOST, SQUARE_COLOR } from "./puzzle.js";
@@ -24,6 +25,12 @@ function flag(ctx, x, y) {
   ctx.lineTo(x + 2, y - 2);
   ctx.closePath();
   ctx.fill();
+}
+
+// The request's mark: a square, so it is never taken for the hex's green hexagon.
+function reqGlyph(ctx, x, y, r, won) {
+  ctx.fillStyle = won ? WON : MISSED;
+  ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
 }
 
 function hexGlyph(ctx, x, y, r, hex) {
@@ -65,19 +72,16 @@ export function diaryCard(rows) {
     ctx.font = `${r.today ? "bold " : ""}22px ${SERIF}`;
     ctx.fillText(fit(ctx, r.date, COL.hex - 30 - X0), X0, y);
     hexGlyph(ctx, COL.hex, y, 18, r.hex);
-    if (r.req) {
-      hexagon(ctx, COL.req, y, 14);
-      ctx.fillStyle = r.req.won ? WON : MISSED;
-      ctx.fill();
-    }
+    if (r.req) reqGlyph(ctx, COL.req, y, 11, r.req.won);
     for (let f = 0; f < Math.min(r.xp, MAX_FLAGS); f++) flag(ctx, COL.flags + f * 22, y);
     if (r.xp > MAX_FLAGS) {
       ctx.fillStyle = GOLD;
       ctx.font = `16px ${SANS}`;
       ctx.fillText(`+${r.xp - MAX_FLAGS}`, COL.flags + MAX_FLAGS * 22, y);
     }
-    ctx.fillStyle = r.today ? SOFT : TEXT;
-    ctx.font = `${r.today ? "italic " : ""}21px ${SERIF}`;
+    const quiet = r.today || r.yesterday; // no place on these rows (E246): their word is set apart
+    ctx.fillStyle = quiet ? SOFT : TEXT;
+    ctx.font = `${quiet ? "italic " : ""}21px ${SERIF}`;
     ctx.fillText(fit(ctx, r.text, RIGHT - COL.text), COL.text, y);
   });
 
@@ -87,8 +91,8 @@ export function diaryCard(rows) {
     [(x, y) => hexGlyph(ctx, x, y, 10, { won: true }), t("game.diary.card.won", { km: t("game.km", { n: HIT_KM }) })],
     [(x, y) => hexGlyph(ctx, x, y, 10, { won: false }), t("game.diary.card.lost")],
     [(x, y) => hexGlyph(ctx, x, y, 10, null), t("game.diary.card.unplayed")],
-    [(x, y) => { hexagon(ctx, x, y, 9); ctx.fillStyle = WON; ctx.fill(); }, t("game.diary.card.reqWon")],
-    [(x, y) => { hexagon(ctx, x, y, 9); ctx.fillStyle = MISSED; ctx.fill(); }, t("game.diary.card.reqLost")],
+    [(x, y) => reqGlyph(ctx, x, y, 7, true), t("game.diary.card.reqWon")],
+    [(x, y) => reqGlyph(ctx, x, y, 7, false), t("game.diary.card.reqLost")],
     [(x, y) => flag(ctx, x - 6, y), t("game.diary.card.xp")],
   ];
   // Each entry as wide as its label, the space left shared out between them (labels differ a lot in length).

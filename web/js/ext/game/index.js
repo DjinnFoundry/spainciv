@@ -487,10 +487,19 @@ export function install(app) {
     dock.querySelector("[data-close]").onclick = () => app.setMode(null);
     dock.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
     const tabs = dock.querySelector(".gm-tabs");
-    // A row wider than the dock scrolls sideways (style.css): the selected tab is brought into it.
+    // A row wider than the dock scrolls sideways (style.css): the selected tab is brought into it, and a faded edge
+    // marks the side with more tabs.
     const sel = tabs?.querySelector?.('[aria-selected="true"]');
     const over = sel?.getBoundingClientRect ? sel.getBoundingClientRect().right - tabs.getBoundingClientRect().right : 0;
     if (over > 0) tabs.scrollLeft += over;
+    const edges = () => {
+      tabs.classList?.toggle("gm-more-start", tabs.scrollLeft > 1);
+      tabs.classList?.toggle("gm-more-end", tabs.scrollLeft + tabs.clientWidth < tabs.scrollWidth - 1);
+    };
+    if (tabs && Number.isFinite(tabs.scrollWidth)) {
+      edges();
+      tabs.onscroll = edges;
+    }
     if (tabs) tabs.onkeydown = (e) => {
       const k = TABS.indexOf(tab), to = { ArrowRight: k + 1, ArrowLeft: k - 1, Home: 0, End: TABS.length - 1 }[e.key];
       if (to == null) return;
@@ -567,7 +576,7 @@ export function install(app) {
   function renderDiaryTab() {
     saved = { ...saved, ...loadSaved() };
     const v = albumOn ? view() : null;
-    dock.innerHTML = head(v) + panel("");
+    dock.innerHTML = head(v) + panel(`<p class="gm-loading muted">${esc(t("game.diary.loading"))}</p>`);
     wireHead();
     paintDiary(v);
   }
@@ -583,11 +592,13 @@ export function install(app) {
         m.renderDiary(dock.querySelector("#gm-panel"), app, {
           w, view: v, storageOk: canStore(), entries: D.read(safeStorage(), diaryKey(), fipsSet),
           stats: saved.stats, requestStats: saved.requestStats, today: game.day, placeOf, isLand, onImage: downloadCard,
+          onCard: () => (opening = "diary"), // an expedition's card closes the game; the next opening comes back here
         });
       })
       .catch((err) => {
         console.warn(err);
-        diaryLoad = null;
+        diaryLoad = null; // the next opening of the tab tries again
+        if (tab === "diary" && dock) dock.querySelector("#gm-panel").innerHTML = `<p class="gm-loading muted">${esc(t("game.diary.unavailable"))}</p>`;
       });
   }
 

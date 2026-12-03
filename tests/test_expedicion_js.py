@@ -344,8 +344,9 @@ class ExtensionTest(unittest.TestCase):
             const fromLink = log.diary.length;
             await press(); await press();
             const { dayNumber } = await import('./web/js/day.js');
+            const { cardPrint } = await import('./web/js/ext/expedicion/model.js');
             out({ fromLink, diary: log.diary, day: dayNumber(), want: [1, 2].map((n) => ({ kind: entry(n).kind, id: entry(n).card.id,
-                  line: entry(n).card.line ?? null })) });
+                  line: entry(n).card.line ?? null, fp: cardPrint(entry(n).card) })) });
         """)
         self.assertEqual(got["fromLink"], 0)
         self.assertEqual(got["diary"], [{"k": "xp", "day": got["day"], "n": n, "from": n, **w}

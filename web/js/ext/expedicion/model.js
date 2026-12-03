@@ -60,6 +60,12 @@ export function cardFor(deck, n) {
   return { n, kind, card: deck.piles[kind][i] };
 }
 
+/** A short print of what card `card` deals (its hex, and a lens card's value and first unit), so a log that kept a
+ *  card's id can tell when a rebuilt deck still has that id with another finding (the game's diary, DECISIONS A140). */
+export function cardPrint(card) {
+  return [card.cell, card.value ?? "", card.units?.[0] ?? ""].join("|");
+}
+
 /** The first expedition from `from` on whose card does not give away today's game (`spoils(entry)`); `from` itself
  *  when every card would (the deal has one province or so). */
 export function nextTurn(deck, from, spoils = () => false) {

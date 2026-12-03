@@ -7,10 +7,12 @@
 //   {k: "hex", day, cell, fips, muni, won, tries, best (whole km), points, clues, mode}   the hex of the day, once over
 //   {k: "req", day, id, conds: [condition ids], asker (advisor id), won, tries, cell (the winning try, or -1), fips, muni}
 //   {k: "xp",  day (dayNumber() when sent), n, from (the number the button showed: n, or less when cards were skipped),
-//              kind (lens|wonder|novedad), id (the card's), line (novedad line or null)}
+//              kind (lens|wonder|novedad), id (the card's), line (novedad line or null), fp (expedicion/model.js cardPrint:
+//              the card's hex, value and first unit, so a rebuilt deck that keeps the id with another finding is told apart)}
 // `fips` and `muni` are the INE codes of the province and the municipality the cell lay in (placeIds), so a rebuilt
-// grid never names the wrong place. An entry is known by "hex:day", "req:day" or "xp:n", so writing one again changes
-// nothing. Anything else in storage is dropped (v: 1 is the version gate).
+// grid never names the wrong place. An entry is known by "hex:day", "req:day" or "xp:n"; the first one written stays,
+// so writing one again changes nothing. Entries of kinds this version does not know (a later version's) are kept as
+// they are when it writes and ignored when it reads; a document of a later version (v > 1) is never written over.
 //
 // What the album already holds is never stored here: the new province, the complete community, the mode unlocked and
 // the streaks are worked out from it on every read (days()), and an album win with no logged entry becomes a line that
@@ -72,8 +74,8 @@ function clean(e, fipsSet) {
   }
   if (k === "xp") {
     const ok = posInt(e.n) && posInt(e.from) && e.from <= e.n && XP_KINDS.includes(e.kind) && shortId(e.id)
-      && (e.line === null || natInt(e.line));
-    return ok ? { k, day, n: e.n, from: e.from, kind: e.kind, id: e.id, line: e.line } : null;
+      && (e.line === null || natInt(e.line)) && shortId(e.fp);
+    return ok ? { k, day, n: e.n, from: e.from, kind: e.kind, id: e.id, line: e.line, fp: e.fp } : null;
   }
   return null;
 }
@@ -82,17 +84,14 @@ const identity = (e) => (e.k === "xp" ? `xp:${e.n}` : `${e.k}:${e.day}`);
 const order = (a, b) => a.day - b.day || KINDS.indexOf(a.k) - KINDS.indexOf(b.k) || (a.n ?? 0) - (b.n ?? 0);
 
 /** A stored document's entries, cleaned (fipsSet: the INE province codes of states.json): tampered entries and unknown
- *  kinds dropped, one per identity (the later one wins), sorted by day, kind and number, the newest MAX_PER_KIND of
+ *  kinds dropped, one per identity (the first one stays), sorted by day, kind and number, the newest MAX_PER_KIND of
  *  each kind kept. */
 export function normalize(doc, fipsSet) {
   const list = Array.isArray(doc?.entries) ? doc.entries : [];
   const byId = new Map();
   for (const e of list) {
     const c = clean(e, fipsSet);
-    if (!c) continue;
-    const id = identity(c);
-    byId.delete(id);
-    byId.set(id, c);
+    if (c && !byId.has(identity(c))) byId.set(identity(c), c);
   }
   const sorted = [...byId.values()].sort(order), kept = new Map(), out = [];
   for (let i = sorted.length - 1; i >= 0; i--) {
@@ -114,17 +113,33 @@ export function read(storage, key, fipsSet) {
   }
 }
 
-/** Write `entry` over what is stored now (another tab's entries are kept). False when storage refuses. */
+/** The version this module writes; a stored document of a later one is read as far as it can be, never written over. */
+export const VERSION = 1;
+/** Largest stored entry of an unknown kind that is carried over, in characters of JSON (a convention of the game). */
+const MAX_FOREIGN = 2000;
+
+// The entries of kinds this version does not know, kept as they are when it writes (a later version's, from another
+// tab): objects with a kind and a day, each small, the newest MAX_PER_KIND in all.
+function foreign(list) {
+  const keep = list.filter((e) => e && typeof e === "object" && !Array.isArray(e) && shortId(e.k) && !KINDS.includes(e.k)
+    && posInt(e.day) && JSON.stringify(e).length <= MAX_FOREIGN);
+  return keep.slice(-MAX_PER_KIND);
+}
+
+/** Write `entry` with what is stored now (another tab's entries are kept, and an entry already there stays as it was).
+ *  False when storage refuses, or when what is stored is a later version's. */
 export function record(storage, key, entry, fipsSet) {
   try {
-    let stored = [];
+    let doc = null;
     try {
-      stored = parse(storage, key)?.entries ?? [];
+      doc = parse(storage, key);
     } catch {
-      stored = []; // unreadable: start again
+      doc = null; // unreadable: start again
     }
-    const entries = normalize({ entries: [...(Array.isArray(stored) ? stored : []), entry] }, fipsSet);
-    storage.setItem(key, JSON.stringify({ v: 1, entries }));
+    if (Number(doc?.v) > VERSION) return false;
+    const stored = Array.isArray(doc?.entries) ? doc.entries : [];
+    const entries = normalize({ entries: [...stored, entry] }, fipsSet);
+    storage.setItem(key, JSON.stringify({ v: VERSION, entries: [...entries, ...foreign(stored)] }));
     return true;
   } catch {
     return false;
@@ -196,10 +211,11 @@ export const WEEK = 7;
 
 /**
  * The week card's rows (DECISIONS A141), from days()'s list: the WEEK puzzle days up to `today`, oldest first. Each
- * {day, today, hex: {won} or null, req: {won} or null, xp: expeditions sent that day, cell, fips, muni, fresh}.
- * `cell` and `muni` (a logged hex) and `fips` (its province, or the album's) name the day's place on past days only:
- * today's row never carries one, so the image cannot give today's hex or request away (E246). `fresh`: the province entered the album
- * that day. Expeditions are counted, never placed.
+ * {day, today, yesterday, hex: {won} or null, req: {won} or null, xp: expeditions sent that day, cell, fips, muni,
+ * fresh}. `cell` and `muni` (a logged hex) and `fips` (its province, or the album's) name the day's place from two days
+ * back only: today's and yesterday's rows never carry one, so the image cannot give the hex away to someone whose clock
+ * is still on yesterday (Canarias, America) (E246). `fresh`: the province entered the album that day. Expeditions are
+ * counted, never placed.
  */
 export function weekRows(list, today) {
   const byDay = new Map(list.map((d) => [d.day, d.items]));
@@ -208,9 +224,9 @@ export function weekRows(list, today) {
     const items = byDay.get(day) ?? [];
     const hex = items.find((x) => x.k === "hex"), album = items.find((x) => x.k === "album");
     const req = items.find((x) => x.k === "req"), fresh = items.find((x) => x.k === "new");
-    const past = day < today;
+    const past = day < today - 1;
     rows.push({
-      day, today: !past,
+      day, today: day === today, yesterday: day === today - 1,
       hex: hex ? { won: hex.won } : album ? { won: true } : null,
       req: req ? { won: req.won } : null,
       xp: items.filter((x) => x.k === "xp").length,

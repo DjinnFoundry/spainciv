@@ -186,9 +186,16 @@ class BuiltTextsTest(unittest.TestCase):
                   ...M.MODES.filter((m) => m.wins).map((m) => ({ k: 'mode', id: m.id })),
                   ...D.STREAKS.map((n) => ({ k: 'streak', n })),
                 ];
+                const undated = (u) => [...u.lines, u.note];
                 const counts = [1, 2].flatMap((n) => [...DP.totalLines({ hex: n, req: n, xp: n }),
-                  ...DP.undatedLines({ games: n, requests: n, upTo: 40 * n }), t('game.diary.xp.more', { n })]);
-                out([...items.map((x) => DP.itemText(x, c).text), ...counts]);
+                  ...undated(DP.undatedLines({ games: n, requests: n, upTo: 40 * n })), t('game.diary.xp.more', { n })]);
+                // The expedition lines that are not a card's finding, the tab's own states and the week card's words.
+                const place = { place: placeOf(cell) };
+                const tabWords = [...undated(DP.undatedLines({ games: 0, requests: 0, upTo: 1 })),
+                  ...['gone', 'loading', 'loadError'].map((k) => t(`game.diary.xp.${k}`, { n: 12 })), t('game.diary.xp.hidden'),
+                  t('game.diary.loading'), t('game.diary.unavailable'), t('game.diary.card.yesterday'),
+                  t('game.diary.card.hexWon', place), t('game.diary.card.hexLost', place)];
+                out([...items.map((x) => DP.itemText(x, c).text), ...counts, ...tabWords]);
             """, lang)
             self.assertGreater(len(texts), 300)
             for text in texts:

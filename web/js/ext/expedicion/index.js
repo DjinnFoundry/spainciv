@@ -102,7 +102,7 @@ export function install(app) {
       M.writeCounter(safeStorage(), key, n);
       const { kind, card } = M.cardFor(deck, n);
       // The game's diary: `from` is the number the button showed, below n when cards were skipped.
-      app.game?.log?.({ k: "xp", day: dayNumber(), n, from, kind, id: card.id, line: card.line ?? null });
+      app.game?.log?.({ k: "xp", day: dayNumber(), n, from, kind, id: card.id, line: card.line ?? null, fp: M.cardPrint(card) });
       labels();
       show(n);
     } finally {

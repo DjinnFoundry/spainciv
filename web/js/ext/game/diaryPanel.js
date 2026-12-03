@@ -1,16 +1,17 @@
 // The «Diario» / "Logbook" tab of the game dock (DECISIONS E393-E396): the days with something logged, newest first,
 // one sentence per line in the game's voice (one figure at most, the exact figures in a closed fold), the lines with no
 // date at the bottom, and «Descargar imagen» for the week (diaryCard.js). A place in a line flies the map to it; an
-// expedition's number opens its card (#expedicion=n). The model is diary.js; ext/game/index.js imports this module the
-// first time the tab opens. Expedition lines read expediciones.json (and wonders.json, novedades.json for their words)
-// through the expeditions' own loader (ext/expedicion/model.js loadDeck), only when the diary has one.
+// expedition's button opens its card (#expedicion=n), and only while card n is still the card that was dealt. The model
+// is diary.js; ext/game/index.js imports this module the first time the tab opens. Expedition lines read
+// expediciones.json (and wonders.json, novedades.json for their words) through the expeditions' own loader
+// (ext/expedicion/model.js loadDeck), only when the diary has one.
 import { country } from "../../app/country.js";
 import { safeStorage } from "../../app/storage.js";
 import { FLY_SCALE, flyToMark } from "../../app/flyToCells.js";
 import { dateOfDay } from "../../day.js";
 import { esc, int } from "../../format.js";
 import { t } from "../../i18n.js";
-import { cardText, contextOf, loadDeck, placeCells, placeOf as cardPlace, readCounter } from "../expedicion/model.js";
+import { cardFor, cardPrint, cardText, contextOf, loadDeck, placeCells, placeOf as cardPlace, readCounter } from "../expedicion/model.js";
 import { openHash } from "../novedades/model.js";
 import { days, weekRows } from "./diary.js";
 import { diaryCard } from "./diaryCard.js";
@@ -21,6 +22,8 @@ const COND = new Map(CONDITIONS.map((c) => [c.id, c]));
 /** Expedition lines shown in a day before the rest fold away (a convention of the game). */
 export const XP_SHOWN = 3;
 const PLACE = "\u0001"; // stands for {place} while a line is formatted, so the link lands on the placeholder itself
+/** c.xp when expediciones.json could not be read this time: the lines say so, and the next paint tries again. */
+export const XP_FAILED = Object.freeze({ failed: true });
 
 // --- words (no DOM; tests/test_game_diary_js.py and tests/test_web_copy.py read them) -----------------------------
 
@@ -44,10 +47,15 @@ function hexPlace(c, cell, fips, muni) {
   return fips == null ? null : province(c, fips);
 }
 
-/** Expedition `item`'s card in the deck by its id (and novedad line), never by its number: a rebuilt deck reorders. */
+/** Expedition `item`'s card: card n of the deck (what #expedicion=n opens), only while it is still the card that was
+ *  dealt, by kind, id, novedad line and print (expedicion/model.js cardPrint). Null when a rebuilt deck moved it, dropped
+ *  it or gave its id another finding, so the line and its button never show two different cards. */
 export function findCard(deck, item) {
-  const card = deck?.piles?.[item.kind]?.find((x) => x.id === item.id && (item.kind !== "novedad" || (x.line ?? null) === item.line));
-  return card ? { n: item.n, kind: item.kind, card } : null;
+  if (!deck?.order?.length) return null;
+  const e = cardFor(deck, item.n);
+  const same = e.card && e.kind === item.kind && e.card.id === item.id && (e.card.line ?? null) === item.line
+    && cardPrint(e.card) === item.fp;
+  return same ? e : null;
 }
 
 const line = (text) => ({ text, place: null, at: -1, xp: null });
@@ -90,12 +98,16 @@ export function itemText(item, c) {
       return place ? placed("game.diary.req.won", { role, conds }, place) : line(t("game.diary.req.wonPlain", { role, conds }));
     }
     case "xp": {
-      const out = (text) => ({ ...line(text), xp: item.n });
-      if (c.xp === undefined) return out(t("game.diary.xp.loading"));
+      // The button that opens card n shows only once the deck says card n is still the one that was dealt.
+      const n = { n: item.n };
+      if (c.xp === undefined) return line(t("game.diary.xp.loading", n));
+      if (c.xp === XP_FAILED) return line(t("game.diary.xp.loadError", n));
       const entry = c.xp && findCard(c.xp.deck, item);
-      if (!entry) return out(t("game.diary.xp.gone"));
-      if (c.spoils?.(placeCells(cardPlace(c.xp.ctx, entry), c.w.raw.owner))) return out(t("game.diary.xp.hidden"));
-      return out(cardText(c.xp.ctx, entry, c.xp.deck.floor).finding || t("game.diary.xp.gone"));
+      const finding = entry && cardText(c.xp.ctx, entry, c.xp.deck.floor).finding;
+      if (!finding) return line(t("game.diary.xp.gone", n));
+      const linked = (text) => ({ ...line(text), xp: item.n });
+      if (c.spoils?.(placeCells(cardPlace(c.xp.ctx, entry), c.w.raw.owner))) return linked(t("game.diary.xp.hidden"));
+      return linked(finding);
     }
     default:
       return null;
@@ -114,13 +126,14 @@ export function exactLines(items) {
 }
 
 /** The undated lines (E394): games and requests the diary cannot date, counted; the expeditions as the number they
- *  reached, never as a count. */
+ *  reached, never as a count; and the note under them, singular when they come to one game, request or expedition. */
 export function undatedLines(u) {
-  return [
+  const lines = [
     ...(u.games > 0 ? [t("game.diary.before.games", { n: u.games })] : []),
     ...(u.requests > 0 ? [t("game.diary.before.requests", { n: u.requests })] : []),
     ...(u.upTo > 0 ? [t("game.diary.before.expeditions", { n: u.upTo })] : []),
   ];
+  return { lines, note: lines.length ? t("game.diary.before.note", { n: u.games + u.requests + u.upTo }) : null };
 }
 
 /** What the diary holds, one line per kind that has any (album days count as hex games: they are dated). */
@@ -128,12 +141,15 @@ export function totalLines(dated) {
   return ["hex", "req", "xp"].filter((k) => dated[k] > 0).map((k) => t(`game.diary.totals.${k}`, { n: dated[k] }));
 }
 
-/** The week card's rows with their words: weekRows() plus {date, text}; today's text never names a place. */
+/** The week card's rows with their words: weekRows() plus {date, text}; today's and yesterday's texts never name a
+ *  place, an older hex's says whether it was found there. */
 export function cardRows(list, today, c) {
   return weekRows(list, today).map((r) => {
     const fresh = r.fresh && province(c, r.fips);
-    const place = r.today || fresh ? null : r.cell != null ? hexPlace(c, r.cell, r.fips, r.muni) : r.fips ? province(c, r.fips) : null;
-    const text = r.today ? t("game.diary.card.today") : fresh ? t("game.diary.card.new", { place: fresh.name }) : place?.name ?? "";
+    const place = fresh ? null : r.cell != null ? hexPlace(c, r.cell, r.fips, r.muni) : r.fips ? province(c, r.fips) : null;
+    const text = r.today ? t("game.diary.card.today") : r.yesterday ? t("game.diary.card.yesterday")
+      : fresh ? t("game.diary.card.new", { place: fresh.name })
+      : place && r.hex ? t(r.hex.won ? "game.diary.card.hexWon" : "game.diary.card.hexLost", { place: place.name }) : "";
     return { ...r, date: dateText(r.day, today, { weekday: "short", day: "numeric", month: "short" }), text };
   });
 }
@@ -142,15 +158,17 @@ export function cardRows(list, today, c) {
 
 let mark = null; // the place a line flew to
 let painted = 0; // the latest paint: a deck that loads after another paint started does not repaint an old one
-let xpData; // {deck, ctx} once read, null when there is none; undefined until then
+let xpData; // {deck, ctx} once read, null when there is none; undefined until then (and after a failed read)
 let xpLoad = null;
 
-function loadExpeditions(app) {
+/** Read the deck once for the diary: resolves to {deck, ctx}, null when the page has none, or XP_FAILED when it could
+ *  not be read (xpData stays undefined then, so the next paint tries again). */
+export function loadExpeditions(app) {
   if (!country().data?.includes("expediciones")) return Promise.resolve((xpData = null));
   return (xpLoad ||= loadDeck(app).then((deck) => (xpData = deck ? { deck, ctx: contextOf(app) } : null), (err) => {
     console.warn(err);
-    xpLoad = null; // the next opening tries again
-    return (xpData = null);
+    xpLoad = null;
+    return XP_FAILED;
   }));
 }
 
@@ -162,7 +180,7 @@ export function leaveDiary(app) {
 
 /**
  * Draw the tab into `el`. o: {w, view (albumView or null), storageOk, entries (diary.js read()), stats, requestStats,
- * today, placeOf, isLand, onImage(button, draw, fileName)}. A repaint (a line logged while the tab is open) keeps the
+ * today, placeOf, isLand, onImage(button, draw, fileName), onCard() (an expedition's card is about to open)}. A repaint (a line logged while the tab is open) keeps the
  * folds that were open and where the dock was scrolled.
  */
 export function renderDiary(el, app, o) {
@@ -191,7 +209,7 @@ function diaryHtml(d, c, open) {
   const head = `<h3 class="gm-diary-title">${esc(t("game.diary.title"))}</h3>`;
   if (!c.storageOk) return `<section class="gm-diary">${head}<p class="muted">${esc(t("game.diary.noStorage"))}</p></section>`;
   const undated = undatedLines(d.undated);
-  if (!d.days.length && !undated.length) return `<section class="gm-diary">${head}<p class="muted">${esc(t("game.diary.empty"))}</p></section>`;
+  if (!d.days.length && !undated.lines.length) return `<section class="gm-diary">${head}<p class="muted">${esc(t("game.diary.empty"))}</p></section>`;
   c.marks = [];
   const lineHtml = (x) => {
     if (!x) return "";
@@ -224,8 +242,8 @@ function diaryHtml(d, c, open) {
     ${fold("about", t("game.diary.about"), paras(about))}
     ${d.days.length ? `<div class="gm-buttons"><button type="button" class="btn gm-diary-image">${esc(t("game.image"))}</button></div>` : ""}
     <ol class="gm-diary-days">${d.days.map(dayHtml).join("")}</ol>
-    ${undated.length ? `<section class="gm-diary-undated"><h4>${esc(t("game.diary.before.title"))}</h4>
-      ${paras(undated)}<p class="muted">${esc(t("game.diary.before.note"))}</p></section>` : ""}
+    ${undated.lines.length ? `<section class="gm-diary-undated"><h4>${esc(t("game.diary.before.title"))}</h4>
+      ${paras(undated.lines)}<p class="muted">${esc(undated.note)}</p></section>` : ""}
   </section>`;
 }
 
@@ -235,6 +253,7 @@ function wire(el, app, d, c) {
     mark = flyToMark(app, { cells: new Set(m.cells ?? []), states: new Set(m.states ?? []) }, FLY_SCALE);
   }));
   el.querySelectorAll("[data-xp]").forEach((b) => (b.onclick = () => {
+    c.onCard?.();
     location.hash = openHash(location.hash, { expedicion: b.dataset.xp });
   }));
   const image = el.querySelector(".gm-diary-image");
