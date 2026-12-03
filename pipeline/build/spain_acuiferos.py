@@ -40,29 +40,30 @@ LENS_ID = "acuiferos"
 STEP_KM = 0.5  # scanline step of polygon_cells (A94): a body of 1 km² gets four samples
 MIN_SHARE = 0.25  # a body counts for a hex when it covers this share of the hex's land (E384, a convention)
 MIN_COVER = 0.80  # check: share of the land hexes that must have a value
-# Bodies that fall on no land hex of the map, and why: check() prints a NOTE for each and fails on any other.
+# Bodies that fall on no land hex of the map, by code (names repeat across districts), and why: check() prints a NOTE
+# for each and fails on any other.
 EXPLAINED = {
-    "Acuífero Valle de Gran Rey": "a valley mouth of 3 km² on La Gomera's coast, in a hex the map draws as sea",
-    "Formentera": "the island's 80 km² fall in six hexes, none of them land on the map",
+    "ES126MSBTES70LG005": "a valley mouth of 3 km² on La Gomera's coast, in a hex the map draws as sea",
+    "ES110MSBT2101M4": "the island's 80 km² fall in six hexes, none of them land on the map",
 }
 
 # The four categories in the order of their index: (id, name, colour, description). Value = 2 × quantitative poor +
-# chemical poor. Colours checked with the dataviz validator (E383).
+# chemical poor. Colours checked with the dataviz validator against the dark map (E383).
 CATEGORIES = [
     ("bueno", tr("Buen estado", "Good status"), "#2fa496",
      tr("Las masas que cuentan en el hexágono están en buen estado cuantitativo y químico.",
         "The bodies that count in the hex are in good quantitative and chemical status.")),
-    ("quimico", tr("Mal estado químico", "Poor chemical status"), "#d4b13e",
+    ("quimico", tr("Mal estado químico", "Poor chemical status"), "#9c63c2",
      tr("Al menos una masa incumple las normas de calidad del agua subterránea o tiene intrusión salina o de otro "
         "tipo; ninguna está en mal estado cuantitativo.",
         "At least one body breaks the groundwater quality standards or shows saline or other intrusion; none is in "
         "poor quantitative status.")),
-    ("cuantitativo", tr("Mal estado cuantitativo", "Poor quantitative status"), "#d36a28",
+    ("cuantitativo", tr("Mal estado cuantitativo", "Poor quantitative status"), "#dd7b2b",
      tr("Al menos una masa tiene una extracción a largo plazo mayor que el recurso disponible, o una extracción que "
         "daña los ríos y humedales ligados a ella o deja entrar agua salada; ninguna está en mal estado químico.",
         "At least one body has long-term extraction above the available resource, or extraction that harms the "
         "rivers and wetlands linked to it or lets salt water in; none is in poor chemical status.")),
-    ("ambos", tr("Mal estado cuantitativo y químico", "Poor quantitative and chemical status"), "#8e2f22",
+    ("ambos", tr("Mal estado cuantitativo y químico", "Poor quantitative and chemical status"), "#b33736",
      tr("Hay masas en mal estado cuantitativo y en mal estado químico (la misma o dos distintas).",
         "There are bodies in poor quantitative status and in poor chemical status (the same one or two different "
         "ones).")),
@@ -177,8 +178,8 @@ def lens(data: dict, computed: dict, owner: list[int]) -> dict:
         "Una masa cuenta en un hexágono si ocupa al menos el {share} de su tierra (convención de este mapa); si "
         "ninguna llega, cuenta la que más ocupa. Hay masas superpuestas, unas encima de otras a distinta profundidad, "
         "y cada una cuenta. El hexágono toma el peor estado cuantitativo y el peor químico de las masas que cuentan, "
-        "por separado: «cuantitativo y químico» puede venir de dos masas distintas. Los planes dejan fuera de toda "
-        "masa parte del territorio ({null} de los hexágonos de tierra): «sin masa de agua subterránea delimitada». "
+        "por separado: «{both}» puede venir de dos masas distintas. Los planes dejan fuera de toda masa parte del "
+        "territorio ({null} de los hexágonos de tierra): «{none}». "
         "Pasa el ratón por un hexágono para ver sus masas. ",
         "Status of the {n} groundwater bodies of the third-cycle hydrological plans ({plan}), from the Ministry for "
         "the Ecological Transition's layer updated on 15 June 2025. A body is in poor quantitative status when "
@@ -188,10 +189,11 @@ def lens(data: dict, computed: dict, owner: list[int]) -> dict:
         "between {first} and {last}; the most frequent, {mode}. A body counts in a hex when it covers at least "
         "{share} of the hex's land (a convention of this map); when none does, the one that covers most counts. Some "
         "bodies lie one above another at different depths, and each counts. The hex takes the worst quantitative and "
-        "the worst chemical status of the bodies that count, separately: «quantitative and chemical» can come from "
-        "two different bodies. The plans leave part of the land outside every body ({null} of the land hexes): «no "
-        "groundwater body delimited». Hover a hex to see its bodies. ",
-    ).format(n=len(bodies), plan=data["plan"], q=q, c=c, first=str(first), last=str(last), mode=mode,
+        "the worst chemical status of the bodies that count, separately: “{both}” can come from two different bodies. "
+        "The plans leave part of the land outside every body ({null} of the land hexes): “{none}”. Hover a hex to see "
+        "its bodies. ",
+    ).format(both=CATEGORIES[3][1], none=NULL_LABEL, n=len(bodies), plan=data["plan"], q=q, c=c, first=str(first),
+             last=str(last), mode=mode,
              share=share_text(MIN_SHARE, 0), null=share_text(1 - held / land, 0)) + CREDIT
     return {
         "id": LENS_ID, "group": "land", "name": NAME, "icon": None, "emoji": "⛲", "unit": UNIT,
@@ -217,8 +219,7 @@ def lenses(world: dict, proj, grid: HexGrid) -> list[dict]:
 
 def doc(data: dict, computed: dict) -> dict:
     """acuiferos.json (docs/DATA_CONTRACTS.md)."""
-    keys = ("code", "name", "district", "quant", "chem", "quant_conf", "chem_conf", "quant_year", "chem_year",
-            "quant_target", "chem_target", "extraction_impact", "saline_impact")
+    keys = ("code", "name", "district", "quant", "chem", "quant_conf", "quant_target")  # what the advisor reads
     return {
         "version": 1, "plan": data["plan"], "updated": data["updated"],
         "names": names(data), "labels": computed["labels"],
@@ -286,13 +287,13 @@ def check_doc(lens: dict, doc: dict, owner: list[int], interim_bodies: list[dict
     held = sum(v is not None for v in values)
     if held < MIN_COVER * land:
         bad.append(f"{held} of {land} land hexes with a value, under {MIN_COVER:.0%}")
-    nowhere = [b["name"] for b in bodies if not b["land_hexes"]]
-    for name in nowhere:
-        if name in EXPLAINED:
-            out.append(("NOTE", f"{LENS_ID}: {name} falls on no land hex: {EXPLAINED[name]}"))
-    if new := [n for n in nowhere if n not in EXPLAINED]:
+    nowhere = [b for b in bodies if not b["land_hexes"]]
+    for b in nowhere:
+        if b["code"] in EXPLAINED:
+            out.append(("NOTE", f"{LENS_ID}: {b['name']} ({b['code']}) falls on no land hex: {EXPLAINED[b['code']]}"))
+    if new := [f"{b['name']} ({b['code']})" for b in nowhere if b["code"] not in EXPLAINED]:
         bad.append(f"bodies on no land hex and not in EXPLAINED: {new}")
-    if gone := [b["name"] for b in bodies if b["name"] in EXPLAINED and b["land_hexes"]]:
+    if gone := [f"{b['name']} ({b['code']})" for b in bodies if b["code"] in EXPLAINED and b["land_hexes"]]:
         bad.append(f"EXPLAINED bodies now on a land hex (drop them): {gone}")
     if bad:
         return out + [("FAIL", f"{LENS_ID}: {m}") for m in bad]

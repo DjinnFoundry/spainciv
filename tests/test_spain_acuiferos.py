@@ -4,6 +4,7 @@ by km², the file's contract and check()'s failures."""
 
 import copy
 import unittest
+from unittest import mock
 
 from pipeline.build import spain_acuiferos as A
 from pipeline.core.hexgrid import HexGrid
@@ -90,6 +91,18 @@ class FileTest(unittest.TestCase):
         self.assertEqual(self.doc["bodies"][2]["hexes"], 0)
         self.assertEqual(self.doc["bodies"][2]["land_hexes"], 1)
         self.assertIn("Ministerio para la Transición Ecológica y el Reto Demográfico", self.lens["description"]["es"])
+        # the file carries what the advisor reads, nothing more
+        self.assertEqual(set(self.doc["bodies"][0]), {"code", "name", "district", "quant", "chem", "quant_conf",
+                                                      "quant_target", "km2", "hexes", "land_hexes"})
+
+    def test_the_description_quotes_the_legend(self):
+        for lang, (open_q, close_q) in (("es", "«»"), ("en", "“”")):
+            with self.subTest(lang=lang):
+                d = self.lens["description"][lang]
+                self.assertIn(open_q + A.CATEGORIES[3][1][lang] + close_q, d)
+                self.assertIn(open_q + A.NULL_LABEL[lang] + close_q, d)
+                if lang == "en":
+                    self.assertNotIn("«", d)
 
     def check(self, lens=None, doc=None, owner=(0, 0, 0)):
         return A.check_doc(lens or self.lens, doc or self.doc, list(owner), BODIES)
@@ -126,6 +139,12 @@ class FileTest(unittest.TestCase):
         doc["bodies"][3]["land_hexes"] = 0
         doc["bodies"][3]["hexes"] = 0
         self.assertTrue(any("not in EXPLAINED" in m for _, m in self.check(doc=doc)))
+        # EXPLAINED goes by code: the same name in another district is not excused
+        with mock.patch.dict(A.EXPLAINED, {"Esquina": "test"}, clear=True):
+            notes = self.check(doc=doc)
+            self.assertIn(("NOTE", "acuiferos: Esquina (Esquina) falls on no land hex: test"), notes)
+            doc["bodies"][3]["code"] = "ES999"
+            self.assertTrue(any("not in EXPLAINED" in m for _, m in self.check(doc=doc)))
         lens = copy.deepcopy(self.lens)
         lens["categories"] = lens["categories"][:3]
         self.assertTrue(any("categories" in m for _, m in self.check(lens=lens)))
