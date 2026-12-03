@@ -1,0 +1,12 @@
+{"type": "FeatureCollection", "features": [
+ {"type": "Feature", "properties": {"id_agrupa": "ES01", "id_camino": "ES01c", "id_etapa": "33a", "nombre_etapa": "Pedrouzo (Arca-O Pino)-Santiago de Compostela", "longitud_etapa": 8.1, "longitud_camino": 16.3, "url_info": "https://example.org/33a"},
+  "geometry": {"type": "MultiLineString", "coordinates": [[[-2.0, 43.0], [-1.95, 43.0]], [[-1.95, 43.0], [-1.9, 43.0]]]}},
+ {"type": "Feature", "properties": {"id_agrupa": "ES01", "id_camino": "ES01a", "id_etapa": "01a", "nombre_etapa": "Saint Jean Pied de Port-Roncesvalles", "longitud_etapa": 8.2, "longitud_camino": 8.2, "url_info": "https://example.org/01a"},
+  "geometry": {"type": "LineString", "coordinates": [[-2.2, 43.0], [-2.15, 43.0], [-2.1, 43.0]]}},
+ {"type": "Feature", "properties": {"id_agrupa": "ES01", "id_camino": "ES01c", "id_etapa": "05a", "nombre_etapa": "Roncesvalles-Pedrouzo (Arca-O Pino)", "longitud_etapa": 8.2, "longitud_camino": 16.3, "url_info": "https://example.org/05a"},
+  "geometry": {"type": "LineString", "coordinates": [[-2.0, 43.0], [-2.05, 43.0], [-2.1, 43.0]]}},
+ {"type": "Feature", "properties": {"id_agrupa": "ES01", "id_camino": "ES01c", "id_etapa": "05b", "nombre_etapa": "Variante-Otra", "longitud_etapa": 3.0, "longitud_camino": 16.3, "url_info": null},
+  "geometry": {"type": "LineString", "coordinates": [[-2.0, 43.1], [-2.1, 43.1]]}},
+ {"type": "Feature", "properties": {"id_agrupa": "ES01", "id_camino": "ES01b", "id_etapa": "01a", "nombre_etapa": "Somport-Jaca", "longitud_etapa": 30.0, "longitud_camino": 30.0, "url_info": null},
+  "geometry": {"type": "LineString", "coordinates": [[-0.5, 42.8], [-0.55, 42.6]]}}
+]}
