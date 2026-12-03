@@ -594,14 +594,16 @@ another character already gives (DECISIONS A145, E403).
 
 Each character also has a trait from a closed set of ten (audaz, prudente, exigente, ahorrador, andariego, curioso,
 campero, nostálgico, sociable, inventivo). The trait is our reading of the roster entry, and it rests on a few words
-copied from the character's `fit` or quote, which the strip shows under «Fuente y contexto» («Carácter: audaz. Es
-lectura nuestra de «vive de la guerra y del botín»»); the word itself goes after the tagline. In the daily game's
-«Encargo» the trait decides which character of the asking ministry asks: each trait goes with one rule on a request
-(three conditions, fewer right hexes than the ministry's median, a soil or climate condition…), and the requests are
-shared out so every character asks some. The tab names the character above the request, says why in a closed fold
-with the exact counts, and the character says one sentence when the request ends. When no character fits, the role
-asks, as before. At the end of «Tres ciudades», when more than half of the hexes the cities grew into was heritage,
-residents or neither, a nostalgic, sociable or outdoorsy character of the five scoring ministries says so
+copied from the character's `fit` or quote, which the strip shows under «Fuente y contexto» and says which text they
+come from («Carácter: audaz. Es lectura nuestra de estas palabras de su ficha: «vive de la guerra y del botín»»). In
+the daily game's «Encargo» the trait decides which character of the asking ministry asks on the role's behalf: each
+trait goes with one rule on a request (three conditions, fewer right hexes than the ministry's median, a soil or
+climate condition…), and the requests that fit several characters go to the one who has asked the fewest, so every
+character asks some. The tab names the character above the request («De parte del Agrimensor mayor: Pepita Jiménez
+(campera)»), says why in a closed fold with the exact counts, and the character says one sentence when the
+request ends. When no character fits, the role asks, as before. At the end of «Tres ciudades», when the player picked
+at least three hexes by hand and more than half of them was heritage, residents or neither, a nostalgic, sociable or
+outdoorsy character of the five scoring ministries says so
 (`pipeline/build/consejeros_caracter.py`, `web/js/ext/game/caracter.js`, DECISIONS A216, E516, E517, F208).
 
 The Commerce advisor also has a section «Aceite: del olivo a la botella» (`web/js/ext/advisors/views/commerceOlive.js`,

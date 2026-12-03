@@ -1931,8 +1931,9 @@ the US never asks for it. About 9 kB each, 4 kB of overlay.
     "trait": {                                       // consejeros_caracter.doc (DECISIONS A216, F208): our reading
       "id": "audaz",                                 // one of consejeros_caracter.TRAITS; caracter.js reads its rule
       "word": "audaz",                               // the adjective in the character's gender; en: "bold"
-      "rule": "Pide los encargos de tres condiciones.",  // the game's rule for it, without a figure (E516)
-      "evidence": "Satirizó el poder del dinero"     // words copied from `fit` or the shown quote, in each language
+      "rule": "Pide encargos de tres condiciones.",  // the requests it may ask, without a figure (E516)
+      "evidence": "Satirizó el poder del dinero",    // words copied from `fit` or the shown quote, in each language
+      "from": "fit"                                  // the text they are copied from, the same in both: "fit" | "quote"
     }
   }],
   "lines": [{                                        // in turns: c1-l1, c2-l1, …, c1-l2 (every character the same count)
@@ -1975,7 +1976,7 @@ the US never asks for it. About 9 kB each, 4 kB of overlay.
   what the data and the lines give today (texts, notes, characters, quotes and figures), and fails a missing file, a
   source missing from sources.json or a character with fewer than two lines; it WARNs about every line left out. It
   also fails any `consejeros_caracter.problems()`: a character without a trait, an unknown trait, or evidence that is
-  not word for word in the character's fit or shown quote, in either language.
+  not word for word in the same text (the character's fit, or its shown quote) in both languages.
 * `expedition_quips()` gives the lines with a place as the Expediciones deck's quips (E313): `{id, advisor, text, lens,
   cells, states, cell, value, source}`, with `advisor` the panel (Hacienda's go to Economy) and the character's name
   before the line.
