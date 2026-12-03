@@ -83,7 +83,8 @@ que cuesta repoblar, y el bosque protector da +$aftermath_happiness_es de felici
 $aftermath_turns_es turnos. Dato: de $aftermath_from_es a $aftermath_to_es el EFFIS cartografió $aftermath_burnt_es ha
 quemadas (incendios de unas 30 ha o más en cualquier suelo, y más pequeños desde 2020) y las comunidades declararon
 $aftermath_planted_es ha de repoblación protectora y productora (Ministerio para la Transición Ecológica, Estadística
-anual de proyectos y actuaciones forestales, tablas resumen con fecha de actualización $aftermath_updated_es),
+anual de proyectos y actuaciones forestales, Anuario de Estadística Forestal por provincia, el último fichero con fecha
+de actualización $aftermath_updated_es),
 $aftermath_per100_es por cada 100 quemadas, una comparación de totales y no lo repoblado en lo quemado; el
 $aftermath_timber_es fue para madera. La forestación de tierras agrícolas ($aftermath_farmland_es ha) no cuenta.
 Convención: cuando puede pagar y no tiene una repoblación pendiente, la IA elige cada opción en esa proporción
@@ -94,7 +95,8 @@ los plazos y los premios son del juego.
 |---|---|---|---|---|
 $aftermath_rows_es
 
-Sin ninguna cifra: $aftermath_unreported_es. Con repoblación pero sin total: $aftermath_no_total_es.
+Sin ninguna provincia con cifra: $aftermath_unreported_es. Sin desglose entre primera y segunda repoblación:
+$aftermath_no_split_es.
 
 ### La escalera de las fiestas
 
@@ -222,8 +224,8 @@ land recover on its own. $aftermath_turns_en turns later the timber is worth $af
 costs, and the protective forest gives +$aftermath_happiness_en happiness in every city for $aftermath_turns_en turns.
 Data: from $aftermath_from_en to $aftermath_to_en EFFIS mapped $aftermath_burnt_en ha burnt (fires of about 30 ha or
 more on any land, and smaller ones from 2020) and the communities reported $aftermath_planted_en ha of protective and
-productive planting (Spanish Ministry for the Ecological Transition, annual statistics of forestry projects, summary
-tables updated $aftermath_updated_en), $aftermath_per100_en for every 100 burnt, a comparison of totals and not
+productive planting (Spanish Ministry for the Ecological Transition, annual statistics of forestry projects, the
+Anuario de Estadística Forestal by province, the latest file updated $aftermath_updated_en), $aftermath_per100_en for every 100 burnt, a comparison of totals and not
 planting on burnt land; $aftermath_timber_en was for timber. The afforestation of farmland ($aftermath_farmland_en ha)
 does not count. Convention: when it can pay and has no planting pending, the AI picks each option in that proportion
 (recover $aftermath_ai_natural_en, timber $aftermath_ai_productive_en, soil $aftermath_ai_protective_en); the price,
@@ -233,7 +235,8 @@ the delays and the rewards are the game's.
 |---|---|---|---|---|
 $aftermath_rows_en
 
-Without any figure: $aftermath_unreported_en. With planting but no total: $aftermath_no_total_en.
+With no province with a figure: $aftermath_unreported_en. Without first and second planting apart:
+$aftermath_no_split_en.
 
 ### The fiestas ladder
 

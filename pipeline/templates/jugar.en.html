@@ -302,12 +302,13 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
   $aftermath_return times what planting costs in your era; if you planted to hold the soil, the forest gives
   +$aftermath_happiness happiness in every city for $aftermath_turns turns.</p>
   <p>What is data: from $aftermath_from to $aftermath_to, the years both EFFIS and the annual statistics of forestry
-  projects of Spain's Ministry for the Ecological Transition cover (summary tables updated $aftermath_updated), EFFIS
+  projects of Spain's Ministry for the Ecological Transition cover (Anuario de Estadística Forestal, one file a year
+  by province; the latest updated $aftermath_updated), EFFIS
   mapped $aftermath_burnt ha burnt (about $aftermath_per_season a season) and the autonomous communities reported
   $aftermath_planted ha of protective and productive planting (about $aftermath_per_year a year): $aftermath_per100
   for every 100 burnt. EFFIS maps fires of about 30 ha or more on any land, farmland included, and smaller ones too
-  from 2020. That compares totals: the statistics do not say where the planting was, so they do not measure how much
-  burnt land gets replanted. Of that planting ($aftermath_protective ha protective and $aftermath_productive
+  from 2020. That compares totals: the statistics give the province, not the hillside, so they do not measure how
+  much burnt land gets replanted. Of that planting ($aftermath_protective ha protective and $aftermath_productive
   productive), $aftermath_timber was for timber. The afforestation of farmland ($aftermath_farmland ha), which plants
   trees on former crop land, counts in neither figure.</p>
   <div class="scroll"><table>
@@ -315,10 +316,10 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
     <tr><th>Year</th><th class=n>Burnt</th><th class=n>Planted</th><th class=n>Timber</th><th class=n>Protective</th></tr>
     $aftermath_rows
   </table></div>
-  <p>Communities without any figure (in the Ministry's tables «…», «s.d.» or blank; they are not filled in):
-  $aftermath_unreported. With planting but no total: $aftermath_no_total. In 2020 the Ministry adds to the protective
-  and productive planting an estimate for Asturias, 506.80 ha (the sheet's note says so), and to its total also the
-  175.74 ha of Canarias; in 2022 its total leaves out 288 ha in Aragón with no type.</p>
+  <p>Communities with no province with a figure (no row in the yearbook, or an empty one; they are not filled in):
+  $aftermath_unreported. Without first and second planting apart: $aftermath_no_split. Each year is the sum of its
+  provinces: in 2020 the Ministry's total adds an estimate of 506.80 ha for Asturias, which sent no figures (the
+  sheet's note says so), and it does not count here.</p>
   <p>What is the game's:</p>
   <ul>
     <li>Convention: the AI picks each option in the proportion of the data when it can pay and has no planting

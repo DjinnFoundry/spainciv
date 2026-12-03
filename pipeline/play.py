@@ -646,8 +646,8 @@ def drought_fields(summary: dict, lang: str) -> dict:
 
 def aftermath_fields(summary: dict, lang: str) -> dict:
     """The fire aftermath's numbers for the page and the README as `lang` writes them, its table by year as rows of
-    cells (`aftermath_rows`), and the communities without a figure (`aftermath_unreported`) or without a total
-    (`aftermath_no_total`) by year."""
+    cells (`aftermath_rows`), and the communities without a figure (`aftermath_unreported`) or without first and
+    second planting (`aftermath_no_split`) by year."""
     a = summary["fire_aftermath"]
     n = lambda x: num(round(x), None, lang)
     rows = [[str(r["year"]), n(r["burnt_ha"]), n(r["protective_ha"] + r["productive_ha"]), n(r["productive_ha"]),
@@ -669,7 +669,7 @@ def aftermath_fields(summary: dict, lang: str) -> dict:
         "aftermath_cost_1": cost_1, "aftermath_cost_2": cost_2, "aftermath_cost_3": cost_3,
         "aftermath_turns": fire.REPLANT_TURNS, "aftermath_return": fire.TIMBER_RETURN,
         "aftermath_happiness": fire.PROTECTIVE_HAPPINESS, "aftermath_rows": rows,
-        "aftermath_unreported": by_year("unreported"), "aftermath_no_total": by_year("no_total"),
+        "aftermath_unreported": by_year("unreported"), "aftermath_no_split": by_year("no_split"),
         "aftermath_updated": a["planting_updated"],
     }
 

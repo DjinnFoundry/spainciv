@@ -218,7 +218,7 @@ def aftermath(effis: dict, repoblaciones: dict) -> dict:
         raise RuntimeError(f"EFFIS {first}-{last} and MITECO {sorted(planted)} share no run of years")
     rows = [{"year": y, "burnt_ha": round(burnt[y]),
              **{k: planted[str(y)][k] for k in ("total_ha", "protective_ha", "productive_ha", "farmland_ha",
-                                                "unreported", "no_total")},
+                                                "unreported", "no_split")},
              **({"rows_minus_total": planted[str(y)]["rows_minus_total"]} if "rows_minus_total" in planted[str(y)] else {})}
             for y in years]
     if any(r["protective_ha"] is None or r["productive_ha"] is None for r in rows):
@@ -383,7 +383,7 @@ def aftermath_check(a: dict | None) -> list[tuple[str, str]]:
     out = [("PASS", f"unciv.json fire aftermath {first}-{last}: {a['replanted_ha']} ha of protective and productive "
                     f"planting against {a['burnt_ha']} ha burnt ({a['share_replanted']:.1%}), {a['share_productive']:.1%} "
                     f"of it for timber; AI weights {a['ai_weights']}")]
-    for key, what in (("unreported", "without a planting figure"), ("no_total", "with parts but no total")):
+    for key, what in (("unreported", "without a planting figure"), ("no_split", "without first and second planting")):
         gaps = {r["year"]: r[key] for r in a["by_year"] if r[key]}
         if gaps:
             out.append(("NOTE", f"unciv.json fire aftermath: communities (INE codes) {what}: "

@@ -310,12 +310,12 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
   $aftermath_return veces lo que cuesta repoblar en tu era; si repoblaste para sujetar el suelo, el bosque da
   +$aftermath_happiness de felicidad en cada ciudad durante $aftermath_turns turnos.</p>
   <p>Lo que es dato: de $aftermath_from a $aftermath_to, los años que cubren a la vez el EFFIS y la Estadística anual
-  de proyectos y actuaciones forestales del Ministerio para la Transición Ecológica (tablas resumen con fecha de
-  actualización $aftermath_updated), el EFFIS cartografió $aftermath_burnt ha quemadas (unas $aftermath_per_season por temporada) y
+  de proyectos y actuaciones forestales del Ministerio para la Transición Ecológica (Anuario de Estadística Forestal,
+  un fichero por año con las provincias; el último, con fecha de actualización $aftermath_updated), el EFFIS cartografió $aftermath_burnt ha quemadas (unas $aftermath_per_season por temporada) y
   las comunidades autónomas declararon $aftermath_planted ha de repoblación protectora y productora (unas
   $aftermath_per_year al año): $aftermath_per100 por cada 100 quemadas. El EFFIS cartografía los incendios de unas
   30 ha o más en cualquier suelo, también el agrícola, y desde 2020 también otros más pequeños. Es una
-  comparación de totales: la estadística no dice dónde se repobló, así que no mide cuánto de lo quemado se repuebla. De esa
+  comparación de totales: la estadística da la provincia y no el monte, así que no mide cuánto de lo quemado se repuebla. De esa
   repoblación ($aftermath_protective ha protectoras y $aftermath_productive productoras), el $aftermath_timber fue
   para madera. La forestación de tierras agrícolas ($aftermath_farmland ha), que planta árboles en antiguos cultivos,
   no cuenta en ninguna de las dos cifras.</p>
@@ -324,10 +324,10 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
     <tr><th>Año</th><th class=n>Quemado</th><th class=n>Repoblado</th><th class=n>Madera</th><th class=n>Protectora</th></tr>
     $aftermath_rows
   </table></div>
-  <p>Comunidades sin ninguna cifra (en las tablas del Ministerio, «…», «s.d.» o vacío; no se rellenan):
-  $aftermath_unreported. Con repoblación pero sin total: $aftermath_no_total. En 2020 el Ministerio suma a la
-  repoblación protectora y productora una estimación para Asturias, 506,80 ha (lo dice la nota de la hoja), y a su
-  total, además, las 175,74 ha de Canarias; en 2022 su total deja fuera 288 ha de Aragón sin tipo.</p>
+  <p>Comunidades sin ninguna provincia con cifra (sin fila en el anuario o con la fila vacía; no se rellenan):
+  $aftermath_unreported. Sin desglose entre primera y segunda repoblación: $aftermath_no_split. Cada año es la suma de
+  sus provincias: en 2020 el total del Ministerio añade una estimación de 506,80 ha para Asturias, que no envió sus
+  cifras (lo dice la nota de la hoja), y aquí no cuenta.</p>
   <p>Lo que es del juego:</p>
   <ul>
     <li>Convención: la IA elige cada opción en la proporción de los datos cuando puede pagar y no tiene una
