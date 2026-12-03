@@ -8,7 +8,8 @@ F212, F213).
   chain of those leading figures, starting with the previous page's last row (the walk from the stage's start to its
   first town); stage 1's first row is its start. The chain is scaled to the stage's FEAACS km (`chain_km`, `scale`):
   the tables disagree with the headings on a few stages, and a scale outside SCALE_RANGE stops the build. The last row
-  is the stage's end and takes camino.json's name; the others keep the federation's spelling (E405).
+  is the stage's end and takes camino.json's name; the others keep the federation's spelling (E405), with runs of spaces
+  made one.
 * **Fountains** (E527): every osm_fuentes point within BUFFER_KM of the stage's line, at the fraction of the line where
   it projects, times the stage's km (the line is generalised to about 100 m, F156, so its own length is not the walk's).
   `x`, `y` are the point in world units, for the tab's map overlay.
@@ -17,6 +18,8 @@ F212, F213).
   (spain_clima.hex_members, hex_values), or AEMET's province normal for a hex with no grid value. A sample off Spain's
   land (stage 1's French km) takes the stage's first Spanish hex.
 * **at**: the line's midpoint, where the browser works out the 15 August sunrise and sunset (ext/sun/solar.js).
+* **track**: the line in world units every SAMPLE_KM of the stage's km (the last point its end), for the overlay's
+  line and the walker's marker at a km.
 """
 
 from __future__ import annotations
@@ -130,7 +133,7 @@ def town_positions(stage: dict, prev_towns: list | None) -> dict:
     if not SCALE_RANGE[0] <= scale <= SCALE_RANGE[1]:
         raise RuntimeError(f"{stage['id']}: its town table gives {chain:.2f} km for a {stage['km']} km stage "
                            f"(scale {scale:.3f}, outside {SCALE_RANGE[0]}..{SCALE_RANGE[1]})")
-    towns = [{"name": row[0], "km": round(p * scale, 2)} for row, p in zip(rows[:-1], positions) if p > 0]
+    towns = [{"name": " ".join(row[0].split()), "km": round(p * scale, 2)} for row, p in zip(rows[:-1], positions) if p > 0]
     towns.append({"name": stage["to"], "km": stage["km"]})
     return {"towns": towns, "chain_km": round(chain, 2), "scale": round(scale, 4)}
 
@@ -190,9 +193,11 @@ def build_stages(stages: list[dict], points: list, proj, cell_of, temps) -> list
         fountains = [{"km": k, "x": round(x, 1), "y": round(y, 1)}
                      for k, p in fountains_on(line, points, s["km"]) for x, y in [proj(p[0], p[1])]]
         at = point_at(line, 0.5)
+        steps = max(1, math.ceil(s["km"] / SAMPLE_KM))
+        track = [[round(v, 1) for v in proj(*point_at(line, min(1.0, k * SAMPLE_KM / s["km"])))] for k in range(steps + 1)]
         out.append({"n": n, "id": s["id"], "from": s["from"], "to": s["to"], "km": s["km"],
                     "at": [round(at[0], 4), round(at[1], 4)], **town_positions(s, prev), "fountains": fountains,
-                    "heat": heat_runs(line, s["km"], cell_of, temps)})
+                    "heat": heat_runs(line, s["km"], cell_of, temps), "track": track})
         prev = s["towns"]
     return out
 
@@ -252,6 +257,11 @@ def stage_errors(s: dict, width: float, height: float) -> list[str]:
         errs.append("towns not increasing")
     if not towns or towns[-1] != km or s["towns"][-1]["name"] != s["to"]:
         errs.append("the last town is not the stage's end")
+    track = s.get("track", [])
+    if len(track) != max(1, math.ceil(km / SAMPLE_KM)) + 1:
+        errs.append(f"a track of {len(track)} points, not one every {SAMPLE_KM} km")
+    if any(not (0 <= x <= width and 0 <= y <= height) for x, y in track):
+        errs.append("a track point outside the world box")
     heat = s["heat"]
     if not heat or heat[0]["km"] != 0 or any(b["km"] <= a["km"] for a, b in zip(heat, heat[1:])) or heat[-1]["km"] >= km:
         errs.append(f"heat stretches do not cover 0..{km}")

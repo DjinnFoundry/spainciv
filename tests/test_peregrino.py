@@ -95,7 +95,8 @@ def stage(n: int) -> dict:
             "scale": 1.05 if n == 2 else 1.0,
             "fountains": [{"km": 1.0, "x": 10.0, "y": 10.0}, {"km": 19.0, "x": 11.0, "y": 10.0}],
             "heat": [{"km": 0.0, "cell": 1, "tmin": 11.0, "tmax": 27.0, "from": "grid"},
-                     {"km": 10.0, "cell": 2, "tmin": 12.0, "tmax": 28.0, "from": "grid"}]}
+                     {"km": 10.0, "cell": 2, "tmin": 12.0, "tmax": 28.0, "from": "grid"}],
+            "track": [[10.0 + k / 10, 10.0] for k in range(41)]}
 
 
 class CheckTest(unittest.TestCase):
@@ -130,6 +131,8 @@ class CheckTest(unittest.TestCase):
             "the last town is not": lambda d: d["stages"][0]["towns"][-1].update(km=19.0),
             "do not cover": lambda d: d["stages"][0]["heat"][0].update(km=1.0),
             "tmin ≥ tmax": lambda d: d["stages"][0]["heat"][0].update(tmin=30.0),
+            "a track of 40 points": lambda d: d["stages"][0]["track"].pop(),
+            "a track point outside": lambda d: d["stages"][0]["track"][3].__setitem__(1, -1),
         }
         for text, change in cases.items():
             doc = copy.deepcopy(self.doc)
