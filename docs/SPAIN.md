@@ -347,13 +347,18 @@ clues, the requests or the Unciv map (DECISIONS A106, A107, E309-E363).
 «Desde tu última visita» / "Since your last visit" (`web/js/ext/vuelta`) is a floating card for a returning visitor.
 It compares the data they last saw (the Boletín Hidrológico's week, the last day of AEMET's warnings archive and the
 Padrón year, stored in `localStorage` as `spainciv.vuelta`) with the current build, so a month away with no rebuild
-shows nothing. It opens by itself on a visit with no view in the link, once «Por dónde empezar» has been closed, when
-at least one of the three moved; the help dialog opens it at any time. Each line is one sentence with one rounded
-figure for the visitor's place, chosen by tapping a municipality: the fill of its reservoir basin (peninsular Spain for
-the islands, Ceuta and Melilla), the days its land warning zone had an orange or red warning (the last year when the
-gap is longer), and its Padrón change from the year before (the province or Spain when a year is missing). A closed
-«Ficha» under each line has the exact figures, both dates and the source; a click on the line flies there and puts on
-its lens. Closing the card stores the new baseline. `pipeline/build/spain_vuelta.py` writes `vuelta.json` and
+shows nothing. It opens by itself on a visit with no view in the link, once «Por dónde empezar» has been closed, when a
+line has news: warning days, a reservoir change of at least 0.1 points or a new Padrón. Otherwise the new baseline is
+stored quietly, and the help dialog opens the card at any time. A tab that was left on a view (after following one of
+the card's lines, say) counts as a link with a view when it is reloaded or restored, so it neither opens the card nor
+stores a baseline. Each line is one sentence with one rounded figure for the visitor's place: the fill of its reservoir
+basin (peninsular Spain for the islands, Ceuta and Melilla), the days its land warning zone had an orange or red
+warning (the last year when the gap is longer), and its Padrón change from the year before (the province or Spain when
+a year is missing). The place is a municipality, chosen by its name, by its city's banner or by tapping a hex (a hex
+whose area holds the main towns of several municipalities lists them, since 4311 of the 8132 own no hex); its hex for
+the basin and the zone is the one holding its main town. A closed «Ficha» under each line has the exact figures, both
+dates and the source; a click on the line flies there and puts on its lens (on a phone, a lens with its own sheet
+closes the card first). Closing the card stores the new baseline. `pipeline/build/spain_vuelta.py` writes `vuelta.json` and
 `vuelta_padron.json` (docs/DATA_CONTRACTS.md); nothing personal reaches the expeditions, the advisors, the game or the
 Unciv map (DECISIONS A138, A139, E389-E392, F152).
 

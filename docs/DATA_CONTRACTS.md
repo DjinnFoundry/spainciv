@@ -2059,7 +2059,7 @@ The interim `aemet_avisos.json` (`pipeline/sources/es/aemet_avisos.py`): `{"firs
 ### vuelta.json and vuelta_padron.json (lazy, Spain)
 
 `pipeline/build/spain_vuelta.py` (DECISIONS A138, F152) from `embalses.json`, `avisos.json`, `nation.json`,
-`world.json` and the interims `aemet_avisos` and `ine_padron`; read by «Desde tu última visita» (`web/js/ext/vuelta`)
+`world.json` and the interims `aemet_avisos`, `ine_padron`, `_world` and `siane`; read by «Desde tu última visita» (`web/js/ext/vuelta`)
 after the first frame, only when storage works and the visitor has a record (once on a first visit, to write it):
 
 ```
@@ -2067,25 +2067,30 @@ after the first frame, only when storage works and the visitor has a record (onc
  "vintages": {"embalses": "2026-11-24", "avisos": "2026-11-29", "padron": 2025},
  "avisos": {"end": "2026-11-29", "days": 366,
             "zones": [{"o": [offset], "r": [offset]} | null],   // avisos.json zone order; null for coastal zones
-            "spain": {"o": [offset], "r": [offset]}},           // days with any land zone in orange or red, in red
+            "spain": {"o": [offset], "r": [offset]},            // days with any land zone in orange or red, in red
+            "gaps": [["YYYY-MM-DD", "YYYY-MM-DD"]]},            // avisos.json gaps that overlap the window, first and last day
  "padron": {"year": 2025, "previous": 2024, "spain": [49114494, 48587813]}}
 ```
 
 `vintages` are `embalses.json` `vintage`, the last day `avisos.json` counts (the end of its last year in `partial`, or
 31 December when that year is whole) and `nation.json` `year`. An offset counts days back from `end` (0 is `end`);
 offsets are ascending, within `0..days-1`, and `r ⊆ o`. A zone's days are `spain_avisos.group_days` over every
-phenomenon, avisos.json's group `todos`. `vuelta_padron.json` is loaded only when the Padrón year moved and a place is
-set: `{"year": 2025, "previous": 2024, "now": [residents | null per world.counties], "change": [now minus previous | null],
-"states": [[residents, change] | null per world.states]}` from table 29005 (`states` is the fallback for a municipality
-without both years). Neither file has text: the overlays `vuelta.en.json` and `vuelta_padron.en.json` are `{}`, and a
+phenomenon, avisos.json's group `todos`. `vuelta_padron.json` is loaded when a place is set or being chosen:
+`{"year": 2025, "previous": 2024, "now": [residents | null per world.counties], "change": [now minus previous | null],
+"states": [[residents, change] | null per world.states], "cell": [hex per world.counties]}` from table 29005 (`states`
+is the fallback for a municipality without both years). `cell` is the hex holding the municipality's main town (SIANE's
+capital point), moved onto the nearest land hex of its province when that hex is sea (`lenses.centre_cell`, the rule
+the population lens uses for a municipality smaller than a hex); 4311 of the 8132 municipalities own no hex, and for
+them it is a neighbour's. Neither file has text: the overlays `vuelta.en.json` and `vuelta_padron.en.json` are `{}`, and a
 rebuild from the cache gives the same bytes. `check(web_dir)` is a NOTE without the files and fails when a vintage
 differs from its file, the zones are not avisos.json's in number, a coastal zone has days, offsets are out of range,
 unsorted or red outside orange-or-red, a land zone's days of the end's year differ from avisos.json `counts.todos` for
-that year (when the window holds the whole year so far), `now` or `change` is not one value per municipality, or Σ
-`now` differs from `padron.spain[0]` and from `nation.json`'s population.
+that year (when the window holds the whole year so far), `spain`'s days of that year differ from avisos.json
+`spain.todos`, `gaps` are not avisos.json's in the window, `now`, `change` or `cell` is not one value per municipality, a
+`cell` is not a land hex, or Σ `now` differs from `padron.spain[0]` and from `nation.json`'s population.
 
 The browser keeps `<product>.vuelta` = `{"v": 1, "at": "YYYY-MM-DD" (local date), "seen": {"embalses", "avisos",
-"padron"}, "home": {"cell", "geoid"} | null}` in `localStorage`: dates and a place only, every figure on screen is
+"padron"}, "home": {"geoid"} | null}` in `localStorage`: dates and a place only, every figure on screen is
 computed from the current files (DECISIONS A139).
 
 ### mudarte.json (lazy, Spain)
@@ -2552,10 +2557,13 @@ from the hex's departure point to Spain's coast, e.g.
 `.vt-card`, top right on desktop and first in `#lens-area` on phones, with one sentence per series that moved since the
 record `<product>.vuelta` (reservoirs, AEMET warnings, Padrón), each with a closed «Ficha»; a sentence flies to its
 basin, zone or municipality and puts on its lens (`#lens=embalses&semana=…`, `#lens=avisos&avisos_anio=…`, or the lens of
-novedades.json's `padron-*` item); it opens by itself on a plain visit once «Por dónde empezar» is closed, a link with
+novedades.json's `padron-*` item); it opens by itself on a plain visit once «Por dónde empezar» is closed and some line
+has news (`model.js` `hasNews`), a link with
 view state (`welcome/model.js` `linkHasState`) neither opens it nor rewrites the record, the help action opens it at
-any time; mode `vuelta` takes the next `mapclick` as the visitor's municipality; Esc, ✕, «Seguir» and the expedition
-button close it, and closing writes the record; no hash key: the card is personal; the rules without DOM are in
+any time; mode `vuelta` takes the next `mapclick` as the visitor's municipality (a banner's `ev.city.id`, a hex's only
+municipality, or a list when vuelta_padron.json puts several main towns in the hex) or a name typed in the card; Esc,
+✕, «Seguir», the expedition button and, on a phone, a sentence whose lens has its own sheet close it, and closing
+writes the record; no hash key: the card is personal; the rules without DOM are in
 `ext/vuelta/model.js`).
 `app/flyToCells.js` is the helper the fiesta calendar, the timeline and a lens's `fly_to` list use: highlight some hexes and fit them in
 the view.
