@@ -17,7 +17,7 @@ DATA = ROOT / "sites" / "es" / "data"
 INTERIM = ROOT / "data" / "interim" / "es"
 INPUTS = ("world.json", "nation.json", "embalses.json", "avisos.json")
 BUILT = (DATA / V.FILE).exists() and (DATA / V.PADRON_FILE).exists()
-HAVE_INTERIMS = all((INTERIM / f"{n}.json").exists() for n in ("aemet_avisos", "ine_padron", "_world", "siane")) and \
+HAVE_INTERIMS = all((INTERIM / f"{n}.json").exists() for n in ("aemet_avisos", "boletin_hidrologico", "ine_padron", "_world", "siane")) and \
     all((DATA / n).exists() for n in INPUTS)
 # A red day inside today's window (the DANA's, 774602 on 29-10-2024, fell out of it): rain in zone 701001.
 RED = ("701001", date(2026, 11, 11))
@@ -51,6 +51,28 @@ class WindowTest(unittest.TestCase):
                         {"from": "2025-11-28T22:00:00+00:00", "to": "2025-11-29T03:00:00+00:00", "hours": 5},
                         {"from": "2026-03-02T10:00:00+00:00", "to": "2026-03-02T12:00:00+00:00", "hours": 2}]}
         self.assertEqual(V.avisos_window({"days": {}}, doc)["gaps"], [["2025-11-28", "2025-11-29"], ["2026-03-02", "2026-03-02"]])
+
+
+class AreasTest(unittest.TestCase):
+    def test_an_aemet_code_names_its_province_and_the_islands_name_theirs(self):
+        self.assertEqual([V.zone_province(c) for c in ("750101", "645404", "659001", "659603", "785101")],
+                         ["01", "07", "35", "38", "51"])
+
+    def test_a_town_takes_the_zone_of_its_province_that_holds_it_else_the_nearest_and_the_basin_that_holds_it(self):
+        from pipeline.core.geo import Shape
+        square = lambda x0, y0: Shape([[(x0, y0), (x0 + 10, y0), (x0 + 10, y0 + 10), (x0, y0 + 10)]])
+        zones = [{"code": "750101", "coastal": False}, {"code": "750101C", "coastal": True},
+                 {"code": "752002", "coastal": False}, {"code": "750102", "coastal": False}]
+        polygons = {"750101": square(0, 0), "752002": square(10, 0), "750102": square(0, 30)}
+        points = {"01001": (12, 5), "01002": (5, 5), "01003": (5, 25), "20001": (5, 5)}
+        got = V.home_zones(["01001", "01002", "01003", "20001", "01999", "99001"], points, zones, polygons)
+        # in Gipuzkoa's polygon but in Álava: Álava's nearest; in Álava's: it; between two of Álava's: the nearer;
+        # a Gipuzkoa town in Álava's polygon: Gipuzkoa's; no point or no zone of its province: none
+        self.assertEqual(got, [0, 0, 3, 2, -1, -1])
+        basins = [{"cells": [7]}, {"cells": [8]}]
+        got = V.home_basins(["45001", "45002", "45003", "07001"], {"45001": (5, 5), "45002": (50, 50), "45003": (50, 50), "07001": (5, 5)},
+                            [square(0, 0), square(20, 20)], [8, 8, 9, 7], basins)
+        self.assertEqual(got, [0, 1, -1, -1])  # the polygon; the hex's basin; neither; outside the Boletín
 
 
 class PadronTest(unittest.TestCase):
@@ -106,8 +128,8 @@ class BuildTest(unittest.TestCase):
         self.assertEqual([z is None for z in doc["avisos"]["zones"]], [z["coastal"] for z in self.avisos["zones"]])
         self.assertEqual(doc["avisos"]["days"], 366)
         n = len(self.world["counties"])
-        self.assertEqual((len(detail["now"]), len(detail["change"]), len(detail["states"]), len(detail["cell"])),
-                         (n, n, len(self.world["states"]), n))
+        self.assertEqual((len(detail["now"]), len(detail["change"]), len(detail["states"]), len(detail["cell"]), len(detail["zone"]),
+                          len(detail["basin"])), (n, n, len(self.world["states"]), n, n, n))
         self.assertTrue(all(self.world["owner"][c] >= 0 for c in detail["cell"]), "every municipality on a land hex")
         self.assertEqual(sum(detail["now"]), doc["padron"]["spain"][0])
         self.assertTrue(all(v is not None for v in detail["change"]), "every municipality has both years today")
@@ -135,6 +157,18 @@ class BuildTest(unittest.TestCase):
         self.assertNotIn(coruna, self.world["county"])  # A Coruña owns no hex
         self.assertEqual(self.world["county"][cell[coruna]], geoids.index("15058"))  # its town is in Oleiros's
         self.assertEqual(self.world["county"][cell[toledo]], toledo)
+
+    def test_border_towns_take_the_zone_and_basin_of_their_main_town_not_of_their_hex(self):
+        avisos, embalses = self.avisos, json.loads((DATA / "embalses.json").read_text())
+        geoids = [c["geoid"] for c in self.world["counties"]]
+        at = lambda g: (avisos["zones"][self.detail["zone"][geoids.index(g)]]["name"],
+                        embalses["basins"][self.detail["basin"][geoids.index(g)]]["name"])
+        self.assertEqual(at("01003"), ("Cuenca del Nervión", "Cuencas Internas del País Vasco"))  # Aramaio, not Gipuzkoa interior
+        self.assertEqual(at("01039")[0], "Rioja alavesa")  # Moreda de Álava, not Ribera del Ebro de Navarra
+        self.assertEqual(at("05093")[1], "Tajo")  # Herradón de Pinares, not Duero
+        self.assertEqual(at("02018")[1], "Segura")  # Bonete, not Júcar
+        self.assertEqual(at("09109")[0], "Condado de Treviño")  # Burgos's enclave in Álava
+        self.assertEqual(self.detail["basin"][geoids.index("07040")], -1)  # Palma: outside the Boletín
 
     def test_check_passes_on_the_build(self):
         got = V.check(self.web)
@@ -164,10 +198,16 @@ class BuildTest(unittest.TestCase):
         def made_up_gap(d, p): d["avisos"]["gaps"] = [["2026-11-01", "2026-11-02"]]
         def short_cells(d, p): p["cell"].pop()
         def sea_cell(d, p): p["cell"][0] = self.world["owner"].index(-1)
+        def short_zone(d, p): p["zone"].pop()
+        def other_province(d, p): p["zone"][0] = next(k for k, z in enumerate(self.avisos["zones"]) if z["code"] == "752002")
+        def coastal_zone(d, p): p["zone"][0] = next(k for k, z in enumerate(self.avisos["zones"]) if z["coastal"])
+        def no_zone(d, p): p["zone"][0] = -1
+        def island_basin(d, p): p["basin"][[c["geoid"] for c in self.world["counties"]].index("07040")] = 0
+        def lost_basin(d, p): p["basin"][0] = -1
 
         for corrupt in (bump_vintage, old_padron, other_end, drop_zone, coastal_days, out_of_range, unsorted, red_outside,
                         lost_day, spain_bad, short_now, short_change, wrong_sum, wrong_spain, spain_drift, made_up_gap,
-                        short_cells, sea_cell):
+                        short_cells, sea_cell, short_zone, other_province, coastal_zone, no_zone, island_basin, lost_basin):
             with self.subTest(corrupt.__name__), tempfile.TemporaryDirectory() as d:
                 web = Path(d)
                 for n in INPUTS:

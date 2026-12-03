@@ -17,6 +17,12 @@ files the lenses already have (DECISIONS A138, E389-E392, F152).
   moved onto the nearest land hex of its province when that hex is sea, as the population lens places a municipality
   smaller than a hex (`lenses.centre_cell`). The card takes the basin and the warning zone from it, and a tap on a hex
   offers the municipalities whose hex it is besides the one that owns it: 4311 of the 8132 own no hex.
+* **zone** and **basin** (in vuelta_padron.json): each municipality's AEMET land warning zone (index into avisos.json's
+  zones) and Boletín basin (index into embalses.json's basins), from its main town's point, not from its hex: a hex
+  belongs to one zone and one basin, and on a border hex the town often lies in the other polygon (E390). The zone is
+  the land zone of the municipality's own province whose polygon holds the point, else the nearest of them (AEMET's
+  polygons have two decimals, about a kilometre); the basin is the first Boletín polygon holding the point, else the
+  hex's basin (the polygons' coast is simplified); -1 for the islands, Ceuta and Melilla, outside the Boletín.
 
 No build date and no text: a rebuild from the cache gives the same bytes, and the overlays vuelta.en.json and
 vuelta_padron.en.json are empty.
@@ -28,19 +34,30 @@ import json
 from datetime import date, timedelta
 from pathlib import Path
 
+from ..core.geo import Shape
 from ..core.hexgrid import HexGrid
 from ..core.store import load_interim, load_web, write_web
 from ..countries import active
 from .lenses import centre_cell
 from .spain_avisos import group_days
+from .spain_embalses import OFF_BOLETIN, basin_shapes
 
 COUNTRIES = ("es",)
-REQUIRES = ["_world", "siane", "aemet_avisos", "ine_padron", "world.json", "nation.json", "embalses.json", "avisos.json"]
+REQUIRES = ["_world", "siane", "aemet_avisos", "boletin_hidrologico", "ine_padron", "world.json", "nation.json", "embalses.json", "avisos.json"]
 FILE, PADRON_FILE = "vuelta.json", "vuelta_padron.json"
 PRODUCES = [FILE, PADRON_FILE]
 
 VERSION = 1
 DAYS = 366  # the warnings window: a year back from the archive's end, both ends included
+# An AEMET zone code is 6, the area, the INE province and the zone («750101»: Álava, Cuenca del Nervión), except on the
+# islands, where the island takes the province's place: these are the provinces of those island numbers.
+ISLAND_PROVINCE = {"53": "07", "54": "07", "55": "07", "90": "35", "91": "35", "92": "35",
+                   "93": "38", "94": "38", "95": "38", "96": "38"}
+
+
+def zone_province(code: str) -> str:
+    """The INE province of an AEMET zone code."""
+    return ISLAND_PROVINCE.get(code[2:4], code[2:4])
 
 
 def avisos_end(doc: dict) -> str:
@@ -101,6 +118,53 @@ def home_cells(world_interim: dict, lau: dict) -> list[int]:
             for g in world_interim["counties"]]
 
 
+def home_zones(geoids: list[str], points: dict, zones: list[dict], polygons: dict) -> list[int]:
+    """Each municipality's land zone (index into `zones`, avisos.json's), from its projected main-town point
+    (`points`, geoid → (x, y) in map km): the zone of its province whose polygon (`polygons`, code → projected Shape)
+    holds the point, else the nearest of them; -1 without a point or a zone in its province."""
+    by_province: dict[str, list[int]] = {}
+    for k, z in enumerate(zones):
+        if not z["coastal"]:
+            by_province.setdefault(zone_province(z["code"]), []).append(k)
+    out = []
+    for g in geoids:
+        mine = by_province.get(g[:2], [])
+        if g not in points or not mine:
+            out.append(-1)
+            continue
+        x, y = points[g]
+        inside = [k for k in mine if polygons[zones[k]["code"]].contains(x, y)]
+        out.append(inside[0] if inside else min(mine, key=lambda k: polygons[zones[k]["code"]].distance(x, y)))
+    return out
+
+
+def home_basins(geoids: list[str], points: dict, shapes: list[Shape], cells: list[int], basins: list[dict]) -> list[int]:
+    """Each municipality's Boletín basin (index into `basins`, embalses.json's, and `shapes`, their projected polygons in
+    the same order): the first polygon holding its main-town point, else the basin of its hex (`cells`); -1 for a
+    province outside the Boletín (OFF_BOLETIN) or a point in no basin."""
+    of_cell = {c: k for k, b in enumerate(basins) for c in b["cells"]}
+    out = []
+    for g, cell in zip(geoids, cells):
+        if g[:2] in OFF_BOLETIN or g not in points:
+            out.append(-1)
+            continue
+        out.append(next((k for k, s in enumerate(shapes) if s.contains(*points[g])), of_cell.get(cell, -1)))
+    return out
+
+
+def home_areas(wi: dict, lau: dict, avisos: dict, warn_src: dict, embalses: dict, boletin: dict, cells: list[int]) -> tuple[list[int], list[int]]:
+    """(zone, basin) of each municipality of the interim's counties (home_zones, home_basins)."""
+    proj = active().world_projection(wi)
+    points = {m["geoid"]: proj(*m["centre"]) for m in lau["municipalities"]}
+    polygons = {z["code"]: Shape([[proj(lon, lat) for lon, lat in ring] for ring in warn_src["zones"][z["code"]]["polygons"]])
+                for z in avisos["zones"] if not z["coastal"]}
+    if [b["name"] for b in boletin["basins"]] != [b["name"] for b in embalses["basins"]]:
+        raise ValueError("boletin_hidrologico and embalses.json list different basins")
+    geoids = wi["counties"]
+    return (home_zones(geoids, points, avisos["zones"], polygons),
+            home_basins(geoids, points, basin_shapes(boletin["basins"], proj), cells, embalses["basins"]))
+
+
 def build() -> None:
     world = load_web("world.json")
     embalses, avisos, nation = load_web("embalses.json"), load_web("avisos.json"), load_web("nation.json")
@@ -111,8 +175,11 @@ def build() -> None:
     wi = load_interim("_world")
     if wi["counties"] != [c["geoid"] for c in world["counties"]]:
         raise ValueError("_world and world.json list different municipalities")
-    detail["cell"] = home_cells(wi, load_interim("siane"))
-    warn = avisos_window(load_interim("aemet_avisos"), avisos)
+    lau, warn_src = load_interim("siane"), load_interim("aemet_avisos")
+    detail["cell"] = home_cells(wi, lau)
+    detail["zone"], detail["basin"] = home_areas(wi, lau, avisos, warn_src, embalses, load_interim("boletin_hidrologico"),
+                                                 detail["cell"])
+    warn = avisos_window(warn_src, avisos)
     write_web(FILE, {
         "version": VERSION,
         "vintages": {"embalses": embalses["vintage"], "avisos": warn["end"], "padron": padron["year"]},
@@ -121,7 +188,8 @@ def build() -> None:
     write_web(PADRON_FILE, detail)
     print(f"    {sum(len(z['o']) for z in warn['zones'] if z)} zone-days in the {DAYS} days to {warn['end']}; "
           f"Padrón {padron['year'] - 1}–{padron['year']} for {sum(v is not None for v in detail['change'])} of "
-          f"{len(detail['change'])} municipalities; {sum(c >= 0 for c in detail['cell'])} placed on a hex")
+          f"{len(detail['change'])} municipalities; {sum(c >= 0 for c in detail['cell'])} placed on a hex, "
+          f"{sum(z >= 0 for z in detail['zone'])} in a warning zone, {sum(b >= 0 for b in detail['basin'])} in a basin")
 
 
 # --- check ------------------------------------------------------------------------------------------------------
@@ -146,8 +214,9 @@ def check(web_dir) -> list[tuple[str, str]]:
     one zone per avisos.json zone, null for the coastal ones; offsets in range, ascending, red within orange-or-red;
     each land zone's days of the current year, and Spain's, equal avisos.json's «todos» counts when the window holds the
     whole year so far; the gaps are avisos.json's that overlap the window; vuelta_padron.json one value per
-    municipality, summing to Spain's residents in vuelta.json and nation.json, and a land hex for each municipality.
-    NOTE without the files."""
+    municipality, summing to Spain's residents in vuelta.json and nation.json, a land hex for each municipality, a land
+    zone of its own province for each, and a basin for each outside the Boletín's excluded provinces (OFF_BOLETIN) and
+    none for those. NOTE without the files."""
     web_dir = Path(web_dir)
     path, ppath = web_dir / FILE, web_dir / PADRON_FILE
     if not path.exists() or not ppath.exists():
@@ -205,6 +274,18 @@ def check(web_dir) -> list[tuple[str, str]]:
     elif off := [world["counties"][k]["geoid"] for k, c in enumerate(cells)
                  if not isinstance(c, int) or not 0 <= c < len(world["owner"]) or world["owner"][c] < 0]:
         bad.append(f"vuelta_padron: {len(off)} municipalities without a land hex ({', '.join(off[:5])})")
+    zone, basin = detail.get("zone", []), detail.get("basin", [])
+    geoids = [c["geoid"] for c in world["counties"]]
+    if len(zone) != n or len(basin) != n:
+        bad.append(f"vuelta_padron: {len(zone)} zones / {len(basin)} basins for {n} municipalities")
+    else:
+        zs, bs = avisos["zones"], embalses["basins"]
+        if off := [g for g, z in zip(geoids, zone) if not isinstance(z, int) or not 0 <= z < len(zs) or zs[z]["coastal"]
+                   or zone_province(zs[z]["code"]) != g[:2]]:
+            bad.append(f"vuelta_padron: {len(off)} municipalities without a land zone of their province ({', '.join(off[:5])})")
+        if off := [g for g, b in zip(geoids, basin) if not isinstance(b, int) or not -1 <= b < len(bs)
+                   or (b < 0) != (g[:2] in OFF_BOLETIN)]:
+            bad.append(f"vuelta_padron: {len(off)} municipalities with a wrong basin ({', '.join(off[:5])})")
     if len(detail.get("states", [])) != len(world["states"]):
         bad.append(f"vuelta_padron: {len(detail.get('states', []))} provinces for {len(world['states'])}")
     total, p = sum(x or 0 for x in detail["now"]), doc["padron"]
@@ -217,4 +298,5 @@ def check(web_dir) -> list[tuple[str, str]]:
     land = sum(z is not None for z in zones)
     return [("PASS", f"{FILE}: vintages {v['embalses']}, {v['avisos']}, {v['padron']} match their files; {land} land "
                      f"zones over {days} days, {end.year} as avisos.json counts it; Padrón of {n} municipalities sums "
-                     f"to nation.json, each on a land hex")]
+                     f"to nation.json, each on a land hex, in a land zone of its province and, outside the islands, Ceuta and "
+                     f"Melilla, in a basin")]
