@@ -12,6 +12,7 @@ from pipeline import countries
 from pipeline.build import spain_paraguas as P
 from pipeline.core.hexgrid import HexGrid
 from pipeline.core.lang import pick
+from pipeline.core.store import read_web
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "sites" / "es" / "data"
@@ -286,7 +287,7 @@ class CheckTest(unittest.TestCase):
 @unittest.skipUnless((WEB / "lenses.json").exists(), "Spain's data is not built")
 class BuiltLensTest(unittest.TestCase):
     def test_spains_lens(self):
-        lens = next((l for l in json.loads((WEB / "lenses.json").read_text())["lenses"] if l["id"] == "paraguas"), None)
+        lens = next((l for l in read_web(WEB, "lenses.json")["lenses"] if l["id"] == "paraguas"), None)
         self.assertIsNotNone(lens, "paraguas is not in lenses.json")
         self.assertEqual(len(lens["stations"]), 83)
         days = [v for v in lens["days"] if v is not None]

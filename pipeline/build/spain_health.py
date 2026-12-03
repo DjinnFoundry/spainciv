@@ -34,6 +34,7 @@ from ..sources.es import health_places as hp
 from ..sources.es.names import title_es
 from ..sources.es import osrm_contraste as osrm
 from ..sources.es.sanidad import CNH_YEAR, stale
+from . import lens_files
 from .lenses import places_file
 from .spain_daily import SPREAD, share_text
 from .spain_longevity import held_units
@@ -42,7 +43,7 @@ from .spain_transit import RAMP
 SOURCES = ["cnh_hospitales", "sanidad_urgencias", "osm_hospitales", "cartociudad_salud", "osrm_contraste", "siane"]
 LENS_IDS = ("hospital", "urgent_care")
 # Their tooltip lines, the destination each hex names ({names, labels}, places_from), loaded when the lens first opens
-# so that lenses.json stays within its budget (spain_hacienda.LENSES_GZIP_BUDGET).
+# so that lenses.json stays within its budget (countries/es.py lens_files).
 FILES = {"hospital": "hospital_destinos", "urgent_care": "urgencias_destinos"}
 CUTS = {"hospital": (30, 60), "urgent_care": (15, 30)}  # minutes: conventions of the map
 # Colour scales fixed at round values (map conventions too): the legend's ticks fall on 0, 30 min, 1 h, 1,5 h, 2 h and
@@ -519,7 +520,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     path = Path(web_dir) / "lenses.json"
     if not path.exists():
         return []
-    by_id = {l["id"]: l for l in json.loads(path.read_text())["lenses"]}
+    by_id = lens_files.lenses_by_id(web_dir)
     if not any(i in by_id for i in LENS_IDS):
         return [("NOTE", "coverage lenses not built (Spain only: build --country es)")]
     for lid in LENS_IDS:  # the names and labels, as the browser has them once the lens opens

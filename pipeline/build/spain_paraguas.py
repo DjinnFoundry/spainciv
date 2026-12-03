@@ -36,6 +36,7 @@ from ..core.hexgrid import HexGrid
 from ..core.lang import Num, Text, num, tr
 from ..core.store import load_interim, load_interim_payload
 from ..countries import active
+from . import lens_files
 from .spain_apellidos import half_up
 from .spain_daily import share_text
 from .spain_clima import hex_members, hex_values, station_cell
@@ -298,7 +299,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     path = web / "lenses.json"
     if not path.exists():
         return [("NOTE", f"{LENS_ID}: no lenses.json")]
-    lens = next((l for l in json.loads(path.read_text())["lenses"] if l["id"] == LENS_ID), None)
+    lens = lens_files.lenses_by_id(web).get(LENS_ID)
     if lens is None:
         return [("NOTE", f"{LENS_ID}: not in lenses.json (process aemet_rocio and omm_normales_es)")]
     owner = json.loads((web / "world.json").read_text())["owner"]

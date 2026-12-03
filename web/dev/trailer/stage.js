@@ -20,6 +20,7 @@ import { buildModel, placeDistricts } from "../../js/ext/cityView/model.js";
 import { cityDistricts, badgeOf } from "../../js/ext/cityView/districts.js";
 import { createMapLayer } from "../../js/ext/cityView/mapLayer.js";
 import { formatLensTick } from "../../js/ui/lenses.js";
+import { createLensValues } from "../../js/app/lensValues.js";
 
 const LAYER_KEYS = ["roads", "rail", "hubs", "military", "wonders", "trade"];
 
@@ -37,6 +38,8 @@ export async function loadStage(base = "../data/") {
   const w = prepareWorld(data.world, data.cities, { resources: data.resources });
   const cityById = new Map(data.cities.map((c) => [c.id, c]));
   const lensById = new Map(data.lenses.lenses.map((l) => [l.id, l]));
+  // The storyboard may show any lens: the values a map keeps in files of their own come in too (app/lensValues.js).
+  await createLensValues({ fetchJSON: (path) => json(base, path), owner: data.world.owner, byId: (id) => lensById.get(id) })(data.lenses.lenses);
 
   // Map-art layers, exactly as ext/layers/index.js builds them; `on` is read live at draw time.
   const model = createModel(w);

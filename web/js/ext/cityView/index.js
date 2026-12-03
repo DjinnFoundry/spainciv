@@ -11,6 +11,7 @@
 //     handed to render/banners.js as app.state.cityBadges; districts.json loads the first time the map is zoomed in
 //     that far (or a City View opens).
 import { buildModel, placeDistricts } from "./model.js";
+import { valuesReady } from "../../app/lensValues.js";
 import { badgeOf } from "./districts.js";
 import { createMapLayer } from "./mapLayer.js";
 import { createBannerFocus } from "./bannerFocus.js";
@@ -112,6 +113,12 @@ export async function install(app) {
 
   function show(city, { fit = true } = {}) {
     if (!city) return;
+    // The residents per hex read the density lens; a map that keeps its values in a file (app.lensValues) shows the
+    // city at once and again, whole, when they arrive.
+    const density = app.lensById?.get("density");
+    if (density && !valuesReady(density)) {
+      app.lensValues(density).then((v) => { if (v && cv.city === city) { cv.city = null; show(city, { fit: false }); } });
+    }
     const same = cv.city === city && cv.dock && !cv.dock.hidden;
     cv.city = city;
     const m = buildModel(app, city);

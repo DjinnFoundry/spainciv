@@ -11,7 +11,7 @@ lens keeps it so the two maps compare. The tooltip has one line per community: i
 published (tarjeta sanitaria population, F121), its share over six months or 60 days (consultations: the latest cut
 only, the definition changed between editions, E291), its longest specialty among those with at least MIN_PATIENTS
 patients (our convention, E292) and its December series. The lines go in a file of their own that the map loads when
-the lens first opens (`places_from`), to keep lenses.json within its budget (spain_hacienda.LENSES_GZIP_BUDGET).
+the lens first opens (`places_from`), to keep lenses.json within its budget (countries/es.py lens_files).
 
 The builder is spain.py, which calls `lenses()`; SOURCES go into its REQUIRES. `check()` tests the lenses against the
 `sisle` block each carries and, for the country's own map, against the interim.
@@ -28,6 +28,7 @@ from ..core.store import interim_dir, load_interim, web_dir as store_web_dir
 from ..countries import active
 from ..sources.es.provinces import COMMUNITIES, COMMUNITY_NAMES
 from ..sources.es.sisle import CONSULT, SURGERY
+from . import lens_files
 from .lenses import places_file
 from .spain_daily import share_text
 from .spain_lens_units import units as unit_figures
@@ -246,7 +247,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     web = Path(web_dir)
     if not (web / "lenses.json").exists():
         return [("NOTE", "waiting-list lenses: no lenses.json yet")]
-    by_id = {l["id"]: l for l in json.loads((web / "lenses.json").read_text())["lenses"]}
+    by_id = lens_files.lenses_by_id(web)
     of_cell = cell_communities(json.loads((web / "world.json").read_text()))
     own = web.resolve() == store_web_dir().resolve() and (interim_dir() / f"{SOURCE}.json").exists()
     data = load_interim(SOURCE) if own else None
