@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import gzip
 import json
+import math
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 from ..core.hexgrid import HexGrid
@@ -36,8 +38,7 @@ VERSION = 1
 STEP_KM = 0.5
 SOURCES = ["miteco_zonificacion_renovables", "global_wind_atlas", "pvgis_irradiacion", "power_plants_es"]
 TECHS = ("eolica", "solar")
-VINTAGE = tr("MITECO, zonificación ambiental para renovables, modelo 2024 (ficheros de marzo de 2025)",
-             "MITECO, environmental zoning for renewables, model 2024 (files of March 2025)")
+RESOURCE = {"eolica": ("wind_speed", 1), "solar": ("solar_ghi", 0)}  # the lens and its decimals, as model.js shows them
 # The five classes as MITECO names them, with our own colours: one hue (OKLCH 38°), the lightest for Máxima, as
 # the lens ramp paints a hex that is all Máxima (ordinal check of the dataviz validator against the panel, E536).
 CLASS_NAMES = {"maxima": tr("Máxima (no recomendado)", "Highest (not recommended)"),
@@ -99,7 +100,6 @@ def document(per_tech: dict[str, dict[int, list[int]]]) -> dict:
     empty = [0] * len(CLASSES)
     return {
         "version": VERSION,
-        "vintage": VINTAGE,
         "sources": SOURCES,
         "step_km": STEP_KM,
         "classes": [{"id": k, "name": CLASS_NAMES[k], "color": CLASS_COLORS[k]} for k in CLASSES],
@@ -137,6 +137,53 @@ def pinned_files() -> list[tuple[str, str]]:
     return [("NOTE", f"{FILE}: {file} has sha256 {manifest[file]['sha256'][:12]}…, not the pinned "
                      f"{SHA256[tech][:12]}…: MITECO changed the file")
             for tech, file in FILES.items() if file in manifest and manifest[file].get("sha256") != SHA256[tech]]
+
+
+def js_round(x: float) -> int:
+    """JavaScript's Math.round: the nearest whole number, a half up."""
+    r = math.floor(x)
+    return r + 1 if x - r >= 0.5 else r
+
+
+def js_fixed(x: float, decimals: int) -> float:
+    """+x.toFixed(decimals): the exact binary value rounded, a half up."""
+    return float(Decimal(x).quantize(Decimal(1).scaleb(-decimals), rounding=ROUND_HALF_UP))
+
+
+def frontier(players: list[tuple[float, int]]) -> int:
+    """How many players (resource, % Máxima) nobody beats, by the rule of model.js (≥ and ≤, better on one)."""
+    out, best = 0, math.inf
+    groups: dict[float, list[int]] = {}
+    for r, s in players:
+        groups.setdefault(r, []).append(s)
+    for r in sorted(groups, reverse=True):
+        low = min(groups[r])
+        if low < best:
+            out += groups[r].count(low)
+        best = min(best, low)
+    return out
+
+
+def frontier_sizes(web_dir) -> dict[str, int] | None:
+    """The size of the frontier the panel draws for each technology, from parque.json and the lens files, with the
+    figures rounded as the browser rounds them; None without the files."""
+    web_dir = Path(web_dir)
+    paths = [web_dir / FILE] + [web_dir / "lenses" / f"{lens}.json" for lens, _ in RESOURCE.values()]
+    if not all(p.exists() for p in paths):
+        return None
+    doc = json.loads(paths[0].read_text())
+    n = len(CLASSES)
+    out = {}
+    for t, (lens, decimals) in RESOURCE.items():
+        values = json.loads((web_dir / "lenses" / f"{lens}.json").read_text())["values"]
+        counts = doc["counts"][t]
+        players = []
+        for k, c in enumerate(doc["cells"]):
+            cs = counts[k * n:(k + 1) * n]
+            if sum(cs) and values[c] is not None:
+                players.append((js_fixed(values[c], decimals), js_round(100 * cs[0] / sum(cs))))
+        out[t] = frontier(players)
+    return out
 
 
 def check(web_dir) -> list[tuple[str, str]]:
@@ -179,5 +226,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     if bad:
         return [("FAIL", f"{FILE}: " + "; ".join(bad))] + pinned_files()
     spain = ", ".join(f"{t} Máxima {doc['spain'][t][0]} %, Baja {doc['spain'][t][-1]} %" for t in TECHS)
-    return [("PASS", f"{FILE}: {len(cells)} of {len(land)} land hexes ({len(missing)} without data); {spain}; "
-                     f"{size / 1e3:.0f} kB gzipped")] + pinned_files()
+    front = frontier_sizes(web_dir)
+    front = "; frontier " + ", ".join(f"{t} {k}" for t, k in front.items()) if front else ""
+    return [("PASS", f"{FILE}: {len(cells)} of {len(land)} land hexes ({len(missing)} without data); {spain}"
+                     f"{front}; {size / 1e3:.0f} kB gzipped")] + pinned_files()

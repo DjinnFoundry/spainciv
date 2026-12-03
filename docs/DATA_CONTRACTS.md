@@ -2810,8 +2810,8 @@ over 90 kB gzipped.
 ### parque.json (lazy, Spain)
 
 `pipeline/build/spain_parque.py`; read by the lens and panel «Pon tu parque» (`web/js/ext/parque`) the first time the
-panel opens: `{"version": 1, "vintage": Text, "sources": ["miteco_zonificacion_renovables", "global_wind_atlas",
-"pvgis_irradiacion", "power_plants_es"], "step_km": 0.5, "classes": [{"id": "maxima" | "muy_alta" | "alta" |
+panel opens: `{"version": 1, "sources": ["miteco_zonificacion_renovables", "global_wind_atlas",
+"pvgis_irradiacion", "power_plants_es"] (the panel names each with its vintage from sources.json), "step_km": 0.5, "classes": [{"id": "maxima" | "muy_alta" | "alta" |
 "moderada" | "baja", "name": Text, "color": "#rrggbb"}] (MITECO's classes 0 to 4, Máxima first), "cells": [land cells
 with at least one point, ascending], "counts": {"eolica": [five counts per entry of cells, in the order of classes],
 "solar": [...]}, "spain": {"eolica": [the five shares of all the points, %, one decimal], "solar": [...]}, "note":
@@ -2819,10 +2819,12 @@ Text (the Ministry's caveats and the sampling error), "summary_url": the model's
 game's rule, a convention)}`. The counts are the points of `spain_lattice.land_points` every 0.5 km (348 per hex)
 inside a SIANE municipality, each taking the class of the interim cell that holds it (DECISIONS F219). Wind,
 irradiation and MW are not in the file: the browser reads `wind_speed`, `solar_ghi` and `renewables_mw`. The overlay
-`parque.en.json` holds the English vintage, class names, note and rule. `check(web_dir)` fails when a technology does
+`parque.en.json` holds the English class names, note and rule. `check(web_dir)` fails when a technology does
 not have five whole counts ≥ 0 per cell or a cell has none, the cells are not land hexes in ascending order, a land
 hex of the Canary Islands, Ceuta or Melilla is missing, more than 0.5 % of the land hexes are missing, or the file is
-over 80 kB gzipped; a NOTE when a downloaded zip's sha256 is not the pinned one.
+over 80 kB gzipped; a NOTE when a downloaded zip's sha256 is not the pinned one. Its PASS line prints the size of
+each technology's frontier, counted from the file and the two lens files with the figures rounded as the browser rounds
+them (`frontier_sizes`).
 
 The interim `miteco_zonificacion_renovables.json` (`pipeline/sources/es/miteco_zonificacion.py`): `{"vintage",
 "step": 0.005, "crs": {"pb": 25830, "c": 32628}, "classes": ["maxima", "muy_alta", "alta", "moderada", "baja"],
