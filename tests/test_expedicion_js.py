@@ -30,6 +30,12 @@ setCountry({ country: { ...world.country, lang: LANG, data_lang: 'es', locale: L
 const deck = read('expediciones');
 const lensFile = read('lenses');
 const lensById = new Map(lensFile.lenses.map((l) => [l.id, l]));
+// The lenses an extension adds from its own file (spain_expediciones.LAZY_LENS_CARDS), once that file has loaded.
+if (existsSync('sites/es/data/canadas.json')) {
+  const C = await import('./web/js/ext/canadas/model.js');
+  const l = { ...C.lensBase(world.owner.length), ...C.layer(read('canadas')) };
+  lensById.set(l.id, l);
+}
 const raw = { owner: world.owner, county: world.county, counties: world.counties, states: world.states };
 const out = (x) => console.log(JSON.stringify(x, (k, v) => (v instanceof Set ? [...v] : v)));
 """

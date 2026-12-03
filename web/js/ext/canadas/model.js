@@ -6,6 +6,10 @@ import { esc, fixed } from "../../format.js";
 import { approx } from "../../approx.js";
 import { linkIndex } from "../layers/links.js";
 
+export const LENS_ID = "vias_pecuarias";
+export const EMOJI = "🐑";
+// Pale straw to dark earth: no colour of the livestock lenses or of the roads.
+const RAMP = ["#f4ecd4", "#e3cd94", "#c9a05a", "#9a6a30", "#5b3a18"];
 export const GREAT = 0, GROUP = 1; // the piece classes: cañadas reales 1-11, groups of roads 12-15
 export const TYPES = ["ca", "cor", "ve", "otras"]; // lens.by_type's order: cañada, cordel, vereda, colada and others
 
@@ -36,6 +40,14 @@ export function hexTip(doc, i) {
   if (name != null) out.push(t("canadas.tip.longest", { name: doc.names[name] }));
   return out;
 }
+
+/** The lens before canadas.json arrives (values empty, no domain: DECISIONS A99); `group` is the picker's. */
+export const lensBase = (n, group = "land") => ({
+  id: LENS_ID, group, name: t("canadas.lens"), emoji: EMOJI, format: "float", decimals: 1, scale: "linear",
+  domain: null, higher_is: "neutral", unit: "km", source: "miteco_vias_pecuarias", touch_details: true,
+  heading: t("canadas.heading"), description: t("canadas.loading"), null_label: t("canadas.loading"), ramp: RAMP,
+  values: new Array(n).fill(null),
+});
 
 /** What canadas.json gives the lens: values, domain, Spain's figure, texts and the hex's lines. */
 export function layer(doc) {

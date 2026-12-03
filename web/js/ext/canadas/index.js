@@ -18,12 +18,8 @@ import { hitLink } from "../layers/links.js";
 import * as M from "./model.js";
 
 const FILE = "canadas";
-const LENS_ID = "vias_pecuarias";
 const TOGGLE = "canadas";
 const AFTER = "livestock_main";
-const EMOJI = "🐑";
-// Pale straw to dark earth: no colour of the livestock lenses or of the roads.
-const RAMP = ["#f4ecd4", "#e3cd94", "#c9a05a", "#9a6a30", "#5b3a18"];
 // Terracotta with a cream dashed edge: it stands out on the ochre and brown of the livestock lenses it is meant for.
 const STYLE = { core: "rgba(170,58,34,.95)", edge: "rgba(248,238,214,.95)" };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -57,12 +53,7 @@ function drawBands(ctx, tiles, vp, o) {
 export function install(app) {
   if (!country().data?.includes(FILE)) return;
   const after = app.lensById.get(AFTER);
-  const lens = {
-    id: LENS_ID, group: after?.group ?? "land", name: t("canadas.lens"), emoji: EMOJI, format: "float", decimals: 1,
-    scale: "linear", domain: null, higher_is: "neutral", unit: "km", source: "miteco_vias_pecuarias",
-    touch_details: true, heading: t("canadas.heading"), description: t("canadas.loading"),
-    null_label: t("canadas.loading"), ramp: RAMP, values: new Array(app.w.grid.size).fill(null),
-  };
+  const lens = M.lensBase(app.w.grid.size, after?.group);
   app.addLens(lens, { after: after?.id });
 
   let on = false, doc = null, net = null, version = 0, loading = null;
@@ -83,7 +74,7 @@ export function install(app) {
   }));
 
   app.ui.addMapToggle({
-    id: TOGGLE, label: t("canadas.toggle"), icon: EMOJI, title: t("canadas.toggle.title"), default: false,
+    id: TOGGLE, label: t("canadas.toggle"), icon: M.EMOJI, title: t("canadas.toggle.title"), default: false,
     get: () => on,
     set(v) {
       on = !!v;
@@ -109,5 +100,5 @@ export function install(app) {
     click: tapShows(tip),
   });
 
-  if (app.hash.value("lens") === LENS_ID) app.setLens(lens);
+  if (app.hash.value("lens") === M.LENS_ID) app.setLens(lens);
 }
