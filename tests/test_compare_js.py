@@ -127,8 +127,10 @@ class CompareModelTest(unittest.TestCase):
             self.assertLessEqual(set(got[lid]["words"]), {"top", 0.99}, lid)
 
     def test_basis_names_how_spains_figure_was_made(self):
-        got = self.run_js("['residents', 'hexes', 'hexes_land', 'source', undefined].map((b) => M.basisKey({national: 1, national_basis: b}))")
-        self.assertEqual(got, ["compare.basis.residents", "compare.basis.hexes", "compare.basis.hexesLand", None, None])
+        got = self.run_js("['residents', 'hexes', 'hexes_land', 'hexes_covered', 'source', undefined]"
+                          ".map((b) => M.basisKey({national: 1, national_basis: b}))")
+        self.assertEqual(got, ["compare.basis.residents", "compare.basis.hexes", "compare.basis.hexesLand",
+                               "compare.basis.hexesCovered", None, None])
 
     def test_a_count_lens_names_its_things(self):
         got = self.run_js("[{format: 'int', unit: 'museos'}, {format: 'int', unit: 'habitantes / km²'}, {format: 'int'},"
