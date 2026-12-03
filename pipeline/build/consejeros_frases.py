@@ -506,7 +506,7 @@ FAVOR_TEMPLATES = {
         "Te lo digo porque sé que escuchas: {lugar} es la {puesto} provincia por empleo en la enseñanza, con {valor} de "
         "los ocupados.",
         "I tell you because I know you listen: {lugar} is the {puesto} province for teaching jobs, with {valor} of "
-        "workers.", "prov.jobs.education", "rank", 2)),
+        "workers.", "prov.jobs.education", "rank", 3)),
     "land": ("pepita-jimenez", T(
         "Entre nosotros: {lugar} es la {puesto} provincia por matorral, que cubre {valor} de su suelo. Ahí no plantaría "
         "olivos.",
@@ -518,20 +518,20 @@ FAVOR_TEMPLATES = {
         "I tell everything to those who help me on the wall: {lugar}, the {puesto} province for military areas, has "
         "{valor}.", "prov.mil.installations", "rank", 3, feminine=True)),
     "culture": ("santa-teresa", T(
-        "Andariega fui, y a ti, que vienes a menudo, te lo confío: el {puesto} Parque Nacional por visitantes es el "
-        "{lugar}, con {valor} en un año.",
-        "I was always on the road, and to you, who come so often, I confide this: the {puesto} National Park by "
-        "visitors is the {lugar}, with {valor} in a year.", "site.park", "rank", 4)),
+        "Andariega fui, y a ti, que vienes a menudo, te lo confío: el {lugar} es el {puesto} más visitado, con {valor} "
+        "visitantes en un año.",
+        "I was always on the road, and to you, who come so often, I confide this: the {lugar} is the {puesto} most "
+        "visited, with {valor} visitors in a year.", "site.park", "rank", 4)),
     "people": ("mesonero-romanos", T(
         "A los amigos de la casa les cuento los vecinos: el área urbana de {lugar} es la {puesto} por población, con "
         "{valor} residentes.",
         "I count the residents for friends of the house: the {lugar} urban area is the {puesto} largest by population, "
         "with {valor} residents.", "city.population", "rank", 3)),
     "prosperity": ("pablos-buscon", T(
-        "Por lo bien que me tratas, te digo dónde comería caliente: en {lugar}, cada hogar tiene {valor} netos al año, "
-        "más que en ninguna otra provincia.",
-        "Since you treat me well, I'll tell you where I would eat hot meals: in {lugar}, each household has {valor} "
-        "net a year, more than in any other province.", "prov.income")),
+        "Por lo bien que me tratas, te digo dónde comería caliente: en {lugar} un hogar tiene de media {valor} netos al "
+        "año, más que en ninguna otra provincia.",
+        "Since you treat me well, I'll tell you where I would eat hot meals: in {lugar} a household has {valor} net a "
+        "year on average, more than in any other province.", "prov.income")),
     "commerce": ("elcano", T(
         "Esto solo se lo cuento a quien ha navegado conmigo: la {puesto} Autoridad Portuaria por mercancías es la de "
         "{lugar}, con {valor} en un año.",

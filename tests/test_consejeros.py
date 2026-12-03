@@ -289,7 +289,8 @@ class TemplateRulesTest(unittest.TestCase):
         self.assertEqual(C.fmt_value("signed1", -0.016), tr("−1,6 %", "−1.6%"))
         self.assertEqual(C.fmt_value("eur", 44650.2), tr("44.650 €", "€44,650"))
         self.assertEqual(C.fmt_value("int", 2940), tr("2940", "2,940"))
-        self.assertEqual(C.fmt_value("mtons", 40642.9), tr("40,6", "40.6"))
+        self.assertEqual(C.fmt_value("mtons", 40642.9), tr("40,6 millones de toneladas", "40.6 million tonnes"))
+        self.assertEqual(C.fmt_value("mt", 36852143.85), tr("36,9 millones de toneladas", "36.9 million tonnes"))
         self.assertEqual([C.ordinal(n, "en") for n in (1, 2, 3, 4, 11, 12, 13, 21, 22)],
                          ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd"])
         self.assertEqual((C.ordinal(3, "es"), C.ordinal(3, "es", "m")), ("3.ª", "3.º"))
@@ -774,6 +775,24 @@ class BuiltDataTest(unittest.TestCase):
         self.assertEqual(B.favor_problems(doc), ["a-f1: its speaker is the first or the last of the turns",
                                                  "b-f1: a line of the ministry already says its figure",
                                                  "c-f1: its speaker is the first or the last of the turns"])
+
+    def test_favor_problems_catch_a_figure_that_rounds_the_same(self):
+        """9,5 % reads «casi el 10 %» beside a line's «cerca del 10 %» (10,0 %): the same figure to a reader (E356)."""
+        line = {"character": "b", "measure": "prov.jobs.education"}
+        doc = {"lines": [{**line, "id": "a-1", "character": "a", "value": 0.1003}, {**line, "id": "b-1", "value": 0.0700},
+                         {**line, "id": "c-1", "character": "c", "value": 0.0600}],
+               "favor_lines": [{**line, "id": "b-f1", "value": 0.0952}]}
+        self.assertEqual(B.favor_problems(doc), ["b-f1: a line of the ministry already says its figure"])
+        doc["favor_lines"][0]["value"] = 0.0890  # «casi el 9 %»
+        self.assertEqual(B.favor_problems(doc), [])
+        # «más de cincuenta mil euros» against «casi cincuenta mil euros»: one is over, the other under.
+        income = {"character": "b", "measure": "prov.income"}
+        doc = {"lines": [{**income, "id": "a-1", "character": "a", "value": 1}, {**income, "id": "b-1", "value": 49082},
+                         {**income, "id": "c-1", "character": "c", "value": 2}],
+               "favor_lines": [{**income, "id": "b-f1", "value": 51968}]}
+        self.assertEqual(B.favor_problems(doc), [])
+        doc["lines"][1]["value"] = 50300  # «unos cincuenta mil euros»: could be either side
+        self.assertEqual(B.favor_problems(doc), ["b-f1: a line of the ministry already says its figure"])
 
     def test_check_fails_on_a_stale_text_and_on_a_missing_file(self):
         with tempfile.TemporaryDirectory() as tmp:

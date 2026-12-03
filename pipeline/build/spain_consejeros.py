@@ -312,17 +312,43 @@ def expedition_quips(read=None) -> list[dict]:
     return out
 
 
+# The words say_value puts before a rounded figure, and the side of it they put the exact one on: "más del 10 %" is
+# above, "casi el 10 %" below, "cerca del 10 %" or a bare "10 %" either.
+APPROX = re.compile(r"^(?:(?P<above>más del |más de |over )|(?P<below>casi el |casi |almost )|cerca del |cerca de |unos |unas "
+                    r"|el |about )?(?P<figure>.*)$")
+
+
+def said_figure(measure: str, value: float, lang: str) -> tuple[str, str] | None:
+    """The figure a line of `measure` says for `value` in `lang`, rounded as the line writes it, without its
+    approximation word, and the side of it the exact figure is on (+, - or ?); None for a measure this module does not
+    know."""
+    m = MEASURES.get(measure)
+    if m is None:
+        return None
+    g = APPROX.match(say_value(m.fmt, value)[lang])
+    return g["figure"], "+" if g["above"] else "-" if g["below"] else "?"
+
+
+def reads_the_same(a: tuple[str, str] | None, b: tuple[str, str] | None) -> bool:
+    """Whether two said figures read alike: the same rounded figure, unless one is over it and the other under it
+    ("más de cincuenta mil" and "casi cincuenta mil" can be told apart; "cerca del 10 %" and "casi el 10 %" cannot)."""
+    return bool(a and b) and a[0] == b[0] and {a[1], b[1]} != {"+", "-"}
+
+
 def favor_problems(doc: dict) -> list[str]:
     """What breaks the favor lines' rules in a consejeros doc: a speaker who is the first or the last of the turns (the
     speaker would not change when the favor line joins the rotation, or when it wraps), or a figure a line of the
-    ministry already says."""
+    ministry already says, exact or as the lines round it ("casi el 10 %" after "cerca del 10 %" of the same measure,
+    E356)."""
     out = []
     lines = doc["lines"]
-    said = {(line["measure"], line["value"]) for line in lines}
     for line in doc.get("favor_lines", []):
         if lines and line["character"] in (lines[0]["character"], lines[-1]["character"]):
             out.append(f"{line['id']}: its speaker is the first or the last of the turns")
-        if (line["measure"], line["value"]) in said:
+        same = [x for x in lines if x["measure"] == line["measure"]]
+        if any(x["value"] == line["value"] or any(reads_the_same(said_figure(x["measure"], x["value"], lang),
+                                                                 said_figure(line["measure"], line["value"], lang))
+                                                  for lang in ("es", "en")) for x in same):
             out.append(f"{line['id']}: a line of the ministry already says its figure")
     return out
 
