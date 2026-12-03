@@ -717,10 +717,13 @@ each province's TIEPI in minutes a year (hours × 60): the time its installed me
 electricity in cuts of more than three minutes, planned or not, with every distributor pooled (Orden ECO/797/2002). By
 default it shows the mean of the series' last five years, 2017-2021; the panel picks a zone (urban, semi-urban, rural
 clustered, rural scattered, RD 1955/2000 art. 99.4) and a year from 2003. A zone is a column of the province's figures,
-not a place on the map. The colour scale ends at 540 minutes, the 9 hours of unplanned cuts that RD 1955/2000 art.
-106.3 allows each distributor in a rural scattered zone; with a zone picked, the panel gives that zone's limit, says
+not a place on the map. A zone's colour scale ends at the hours of unplanned cuts that RD 1955/2000 art. 106.3 allows
+each distributor there, in minutes (urban 90 to rural scattered 540); all zones together have no legal reference and
+end at 270 minutes, a convention of this map. With a zone picked, the panel gives that zone's limit, says
 the pooled figure cannot tell whether any distributor broke it, and counts the provinces whose unplanned cuts pass it.
-The same file feeds the Energy advisor and the Unciv blackout (DECISIONS A284, A285, E584-E586, F242).
+The same file feeds the Energy advisor and the Unciv blackout, whose chance counts only the distributors' own faults
+(DECISIONS A284, A285, E584-E586, F242). `check` holds each community's pool of its provinces to GECOS's own
+community figures.
 
 The public series ends in 2021. When GECOS lists a newer year, `check --country es` says so; then
 

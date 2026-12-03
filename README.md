@@ -103,7 +103,7 @@ lists the public data behind the map.
   with the share of each cause. The legal limit is per distributor, and the open data pool them by province, so the
   map never says who broke it. The energy advisor adds that rural scattered zones go without power more than four
   times as long as urban ones, and in the Unciv mod an unserviced grid ends in a blackout, more often in the
-  communities with more unplanned cuts ([#lens=cortes](https://spainciv.djinnfoundry.com/#lens=cortes&cortes=RD)).
+  communities whose distributors have more faults of their own ([#lens=cortes](https://spainciv.djinnfoundry.com/#lens=cortes&cortes=RD)).
 - **Where would you move?**: weigh 15 criteria (climate, rent, income, unemployment, hospital, train to Madrid, age,
   education, size, fiestas, beaches, commerce) and the 86 large urban areas are ordered by the mean of their percentiles,
   each with its real values; a score is the map's convention, not advice
