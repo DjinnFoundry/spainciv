@@ -1,7 +1,7 @@
 // Spanish strings of the noble titles named after a municipality (web/js/ext/titulos; see web/js/i18n.js).
 export default {
   "titulos.lens": "Títulos con nombre de municipio",
-  "titulos.heading": "Títulos que se llaman como un municipio de este hexágono",
+  "titulos.heading": "Títulos con el nombre de un municipio del hexágono",
   "titulos.unit": "títulos",
   "titulos.unitOne": "título",
   "titulos.desc": "Títulos nobiliarios que se llaman igual que un municipio con la capital en el hexágono, con las cartas de sucesión que el BOE ha publicado desde el 1 de septiembre de 1960. Que coincida el nombre no quiere decir que el título se concediera sobre ese lugar. Un hexágono sin ninguno sale en gris.",
@@ -36,10 +36,10 @@ export default {
   "titulos.fold": "Cifras exactas y cómo se cuenta",
   "titulos.exact.orders": "{orders} órdenes mandan expedir una carta de sucesión: {parsed} se leen con las reglas y {overrides} se han transcrito a mano del título que publica el BOE. Suman {cartas} cartas en {titles} títulos, porque una orden puede llevar varios. Un título es su rango y su nombre: marqués y marquesa de Ariza son el mismo.",
   "titulos.exact.placed": "{placed} títulos se llaman como un solo municipio y están en el mapa; {ambiguous} se llaman como varios y quedan fuera; {none} no coinciden con ninguno.",
-  "titulos.exact.ambiguous": "Con el nombre de varios municipios (entre paréntesis, cuántos): {list}.",
+  "titulos.exact.ambiguous": "Con el nombre de varios municipios (entre paréntesis, sus provincias): {list}.",
   "titulos.exact.suppressed": { one: "Fuera del mapa porque la Ley 20/2022 de Memoria Democrática lo suprimió (art. 41.1): {list}.", other: "Fuera del mapa porque la Ley 20/2022 de Memoria Democrática los suprimió (art. 41.1): {list}." },
   "titulos.exact.law": "La ley en el BOE",
-  "titulos.exact.left": "No cuentan {corrections} correcciones de errores, {solicitudes} anuncios de que alguien ha pedido una sucesión, {rehabilitations} rehabilitaciones ni {cancellations} órdenes que solo anulan una carta anterior.",
+  "titulos.exact.left": "No cuentan {corrections} correcciones de errores, {solicitudes} anuncios de solicitudes y convocatorias, {rehabilitations} rehabilitaciones ni {cancellations} órdenes que solo anulan o revocan una carta anterior.",
   "titulos.exact.interval": "Entre dos cartas del mismo título pasan {median} años de mediana; la mitad de las veces, entre {q1} y {q3}. Son {n} intervalos. No cuentan los de 60 días o menos: una carta anulada y vuelta a expedir es una sola sucesión.",
   "titulos.exact.window": "Del {from}, el primer sumario que da la API del BOE, al {to}.",
   "titulos.exact.match": "El nombre del título se compara sin tildes, mayúsculas ni signos con el de cada municipio del INE; en los bilingües, con cada forma por separado; y si no coincide, sin el artículo (Pobla de Claramunt es La Pobla de Claramunt).",

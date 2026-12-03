@@ -58,9 +58,8 @@ RANKS = [
 ]
 RANK_INDEX = {r: i for i, (r, _) in enumerate(RANKS)}
 ARTICLES = ("el", "la", "los", "las", "l", "els", "les", "es", "sa", "ses", "o", "a", "os", "as")
-CITATION = tr(f"{CITATION_ES} (www.boe.es). Elaboración propia: no es una relación oficial de títulos vigentes.",
-              f"«{CITATION_ES}» (based on data from the BOE, www.boe.es). Our own work: not an official list of "
-              "titles in force.")
+CITATION = tr(f"{CITATION_ES}. Elaboración propia: no es una relación oficial de títulos vigentes.",
+              f"«{CITATION_ES}» (based on data from the BOE). Our own work: not an official list of titles in force.")
 # check()'s anchors: the order of 1 January 2026, a title with no municipality; and the Condado de Cheste, on the hex of
 # Cheste's capital, in the province of Valencia (the hex's own municipality is Chiva, which holds most of it).
 LAGUNAS = ("BOE-A-2026-28", "conde", "las Lagunas")

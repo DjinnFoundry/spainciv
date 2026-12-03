@@ -1,7 +1,7 @@
 // English strings of the noble titles named after a municipality (web/js/ext/titulos; see web/js/i18n.js).
 export default {
   "titulos.lens": "Titles named after a municipality",
-  "titulos.heading": "Titles that share a name with a municipality of this hex",
+  "titulos.heading": "Titles named after a municipality of the hex",
   "titulos.unit": "titles",
   "titulos.unitOne": "title",
   "titulos.desc": "Noble titles with the same name as a municipality whose capital is in the hex, with the letters of succession the BOE has published since 1 September 1960. A shared name does not mean the title was granted over that place. A hex with none is grey.",
@@ -36,10 +36,10 @@ export default {
   "titulos.fold": "Exact figures and how they are counted",
   "titulos.exact.orders": "{orders} orders issue a letter of succession: the rules read {parsed}, and {overrides} were transcribed by hand from the title the BOE publishes. They add up to {cartas} letters in {titles} titles, as one order can name several. A title is its rank and its name: the marqués and the marquesa de Ariza hold the same one.",
   "titulos.exact.placed": "{placed} titles share their name with a single municipality and are on the map; {ambiguous} share it with several and are left out; {none} match none.",
-  "titulos.exact.ambiguous": "Named like several municipalities (in brackets, how many): {list}.",
+  "titulos.exact.ambiguous": "Named like several municipalities (in brackets, their provinces): {list}.",
   "titulos.exact.suppressed": { one: "Off the map because the Ley 20/2022 de Memoria Democrática abolished it (art. 41.1): {list}.", other: "Off the map because the Ley 20/2022 de Memoria Democrática abolished them (art. 41.1): {list}." },
   "titulos.exact.law": "The law in the BOE",
-  "titulos.exact.left": "Not counted: {corrections} corrections of errors, {solicitudes} notices that someone has applied for a succession, {rehabilitations} rehabilitations and {cancellations} orders that only cancel an earlier letter.",
+  "titulos.exact.left": "Not counted: {corrections} corrections of errors, {solicitudes} notices of applications and calls to the parties, {rehabilitations} rehabilitations and {cancellations} orders that only cancel or revoke an earlier letter.",
   "titulos.exact.interval": "Two letters of the same title are {median} years apart at the median; half the time, between {q1} and {q3}. That is over {n} intervals. Gaps of 60 days or less do not count: a letter cancelled and issued again is one succession.",
   "titulos.exact.window": "From {from}, the first summary the BOE's API serves, to {to}.",
   "titulos.exact.match": "The title's name is compared with each INE municipality's name without accents, capitals or punctuation; for a bilingual name, with each form on its own; and when nothing matches, without the article (Pobla de Claramunt is La Pobla de Claramunt).",

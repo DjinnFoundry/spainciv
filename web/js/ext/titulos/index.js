@@ -147,7 +147,8 @@ export function install(app) {
     const day = (iso) => new Intl.DateTimeFormat(country().locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
       .format(new Date(iso + "T00:00:00Z"));
     const names = (list) => list.map((x) => x.name).join(", ");
-    const ambiguous = doc.ambiguous.map((a) => `${a.name} (${a.munis.length})`).join(", ");
+    const province = (code) => app.w.raw.states.find((s) => s.fips === code.slice(0, 2))?.name ?? code;
+    const ambiguous = doc.ambiguous.map((a) => `${a.name} (${a.munis.map(province).join(", ")})`).join(", ");
     dock.innerHTML = `
       ${panelHead(t("titulos.lens"), t("titulos.close"))}
       <div class="tl-seg tl-view" role="group" aria-label="${esc(t("titulos.view"))}">
