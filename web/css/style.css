@@ -267,6 +267,7 @@ kbd {
 .gm-req-why { margin: 0 0 8px; font-size: 12px; }
 .gm-req-why > summary { cursor: pointer; color: var(--ink-dim); width: max-content; max-width: 100%; }
 .gm-req-why p { margin: 4px 0 0; overflow-wrap: anywhere; }
+.gm-req-why a { color: var(--gold-bright); }
 .gm-req-say, .pt-say { margin: 4px 0 6px; font-family: var(--serif); font-style: italic; overflow-wrap: anywhere; }
 /* the logbook (ext/game/diaryPanel.js) */
 .gm-diary-title { margin: 0; font-family: var(--serif); font-size: 16px; font-weight: normal; color: var(--gold-bright); }
