@@ -393,6 +393,21 @@ includes the modelled share of municipalities under 500 residents. When a city i
 tied to the score (Territorio, Economía, Conocimiento, Cultura, Población) says one of its existing lines if one is
 about that place. With «España por descubrir» on, the territories clear the fog.
 
+The five score advisors also play. Each measures a hex by its own score part: Territorio by Food, Economía by
+Production, Conocimiento by Science, Cultura by patrimonio (the default growth rule, so a city left alone grows as
+Cultura would) and Población by the year's residents; ties go to more residents, then the lower cell. Once the player
+has founded a city, a closed fold under the turn bar, «Que gobierne un consejero», hands the rest of the game to one
+of them for good: it founds the missing cities in the game's community (the day's, or the free game's first city's)
+and plays every turn to 2025 at once, and the log says on whose orders each hex was taken. The hand-over is one move,
+`g` plus the advisor's index, the last of the code; its foundings are worked out again from it, so the code keeps
+`P1`. At the end of one's own daily game, challenge or free game (never a shared one), «Las partidas de los
+consejeros» lists each advisor's own game of the same day: all three cities founded in turn 1 where its measure is
+highest, then grown its way. Each row has the exact total, the city names, the Heritage victory if any, one
+rounded comparison sentence and «Ver en el mapa», which hatches that game in place of the passed one. The share text
+adds `🧭 n/5` and, after a hand-over, who governed from which year, with no place. In most communities residents,
+Production and Science sit in the same big city, so three advisors often play the same game; the panel shows it as
+it is. These are game conventions (DECISIONS A212, A213, E512-E515).
+
 A finished game shares its moves as a code (`#juego=partida&partida=P1-<id>-<d<day>|l>-<turns>`); the score is always
 worked out again on the data the browser has. Today's daily code shows the sharer's territories, hatched, only after
 one's own game; another day's code is played as a challenge that does not count in the stats; a free game's code is
