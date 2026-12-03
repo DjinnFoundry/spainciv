@@ -199,19 +199,25 @@ export function install(app) {
     },
   });
 
-  // The files the clues read besides the map and the lenses; a country without one plays without its things.
+  // The files the clues read besides the map, and the values of the lenses they read (P.LENS_IDS, some in files of
+  // their own); a country without a file plays without its things. A lens whose values fail to load would give this
+  // player other clues than everyone else's: the game says it is unavailable, and tries again the next time it opens.
   async function loadGameData() {
     const files = ["personajes", "wonders", "resources", "infrastructure", "batallas"];
     const has = (n) => country().data?.includes(n);
-    const [people, wonders, resources, infrastructure, battles] = await Promise.all(files.map((n) => (has(n) ? app.loadData(n).catch(() => null) : null)));
+    const lensIds = P.LENS_IDS.filter((id) => app.lensById.has(id));
+    const [values, people, wonders, resources, infrastructure, battles] = await Promise.all([app.lensValues(lensIds),
+      ...files.map((n) => (has(n) ? app.loadData(n).catch(() => null) : null))]);
+    if (values.some((v) => !v)) return null;
     return P.gameData({ w, proj, lenses: app.lensById, names, cities: app.data.cities, people: people?.people,
       wonders: wonders?.wonders, resources, infrastructure, battles });
   }
 
   async function start(my) {
     data = await (gameData ||= loadGameData());
+    if (!data) gameData = null; // a lens file failed: the next opening tries again
     if (my !== token) return; // the game was closed meanwhile
-    if (!data.pool.length) {
+    if (!data?.pool.length) {
       dock.innerHTML = `<p class="gm-loading muted">${esc(t("game.unavailable"))}</p>`;
       return;
     }

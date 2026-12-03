@@ -26,6 +26,7 @@ from ..core.hexgrid import HexGrid
 from ..core.lang import Text, tr
 from ..core.store import load_interim, write_web
 from ..countries import active
+from . import lens_files
 from .lenses import land_km2
 from .spain_daily import share_text
 
@@ -247,7 +248,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     if active().id not in COUNTRIES:
         return []
     web = Path(web_dir)
-    by_id = {l["id"]: l for l in json.loads((web / "lenses.json").read_text())["lenses"]}
+    by_id = lens_files.lenses_by_id(web)
     if LENS_ID not in by_id:
         return [("FAIL", f"{LENS_ID}: lens missing from lenses.json")]
     path = web / f"{FILE}.json"

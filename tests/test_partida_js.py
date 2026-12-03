@@ -15,6 +15,7 @@ GAME = ROOT / "web" / "js" / "ext" / "game"
 PRELUDE = G.LOAD + """
 const P = await import('./web/js/ext/game/partida.js');
 const part = load('partida'), hab = load('habitantes'), nation = load('nation').nation.yields;
+await lensValues(P.LENS_IDS); // what loadPartida fetches before the tab opens
 const d = P.partidaData({ w, part, people: hab.people, lenses, wonders: load('wonders').wonders, resources: load('resources'),
                           states: load('states'), nation });
 const inAragon = (n) => d.part.cells.find((c) => d.nameOf(c) === n && d.regionOf(c) === '02');
@@ -476,6 +477,27 @@ class RenderingTest(unittest.TestCase):
         self.assertIn('const partidaOn = !!country().data?.includes(PARTIDA);', src)
         self.assertIn('...(partidaOn ? [PARTIDA] : [])', src)
         self.assertFalse((ROOT / "web" / "data" / "partida.json").exists())  # the US has no such file
+
+
+
+@unittest.skipUnless(G.NODE, "node is not installed")
+class LensIdsTest(unittest.TestCase):
+    def test_every_lens_the_game_reads_is_in_lens_ids(self):
+        got = run("""
+// A lens map that records the ids asked for: what the module reads must be in its LENS_IDS, or a lens that keeps its
+// values in a file of its own (DECISIONS A178) would reach it without them.
+const asked = new Set();
+const recording = { get: (id) => (asked.add(id), lenses.get(id)), has: (id) => lenses.has(id) };
+
+            const rd = P.partidaData({ w, part, people: hab.people, lenses: recording, wonders: load('wonders').wonders,
+                                       resources: load('resources'), states: load('states'), nation });
+            const cells = rd.part.cells.filter((_, k) => k % 5 === 0);
+            P.resourcesIn(rd, cells);
+            cells.forEach((c) => { rd.patrimonio(c); P.reason(rd, c, 2016); });
+            out({ asked: [...asked].sort(), ids: [...P.LENS_IDS] });
+        """)
+        self.assertGreater(len(got["asked"]), 4)
+        self.assertEqual(sorted(set(got["asked"]) - set(got["ids"])), [])
 
 
 if __name__ == "__main__":

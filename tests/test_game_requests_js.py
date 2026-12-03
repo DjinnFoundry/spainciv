@@ -11,6 +11,7 @@ REQ = """
 const R = await import('./web/js/ext/game/requests.js');
 const { esc } = await import('./web/js/format.js');
 const clima = load('clima');
+await lensValues(R.LENS_IDS); // what loadRequests fetches before the requests are drawn
 const rg = R.requestData({ w, lenses, clima });
 const sourceIds = new Set(load('sources').map((s) => s.id));
 """
@@ -719,6 +720,23 @@ class RequestTabTest(unittest.TestCase):
         self.assertFalse(got["ask"])
         self.assertFalse(got["taken"])
         self.assertIsNone(got["request"])
+
+
+
+@unittest.skipUnless(G.NODE, "node is not installed")
+class LensIdsTest(unittest.TestCase):
+    def test_every_lens_a_condition_reads_is_in_lens_ids(self):
+        got = run("""
+// A lens map that records the ids asked for: what the module reads must be in its LENS_IDS, or a lens that keeps its
+// values in a file of its own (DECISIONS A178) would reach it without them.
+const asked = new Set();
+const recording = { get: (id) => (asked.add(id), lenses.get(id)), has: (id) => lenses.has(id) };
+
+            R.requestData({ w, lenses: recording, clima });
+            out({ asked: [...asked].sort(), ids: [...R.LENS_IDS] });
+        """)
+        self.assertGreater(len(got["asked"]), 5)
+        self.assertEqual(sorted(set(got["asked"]) - set(got["ids"])), [])
 
 
 if __name__ == "__main__":

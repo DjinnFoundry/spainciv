@@ -29,6 +29,7 @@ from ..core.store import load_interim
 from ..countries import active
 from ..sources.es.especies import SPECIES
 from ..sources.es.provinces import COMMUNITY_NAMES, COMMUNITY_OF
+from . import lens_files
 from .spain_national import hexes_mean, national
 from .spain_lattice import STEP_KM, land_points
 from .world import hex_lattice
@@ -234,7 +235,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     hexes > 0. Nothing to check on another country's map."""
     if active().id != "es":
         return []
-    lenses_by_id = {l["id"]: l for l in json.loads((Path(web_dir) / "lenses.json").read_text())["lenses"]}
+    lenses_by_id = lens_files.lenses_by_id(Path(web_dir))
     bad, counts = [], {}
     for meta in LENSES.values():
         lens = lenses_by_id.get(meta["id"])

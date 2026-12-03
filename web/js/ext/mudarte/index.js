@@ -135,8 +135,11 @@ export function install(app) {
 
   async function load(my) {
     const data = doc || await app.loadData(FILE).catch(() => null);
+    // The criteria read from lenses fetch those lenses' values together (some keep them in a file, app.lensValues).
+    const lensIds = M.criterionLenses(data)?.filter((id) => app.lensById.has(id));
+    const lensVals = doc || !lensIds ? [] : await app.lensValues(lensIds);
     if (my !== token) return;
-    if (!data?.criteria?.length) return message(panel.dock, "mudarte.loadError");
+    if (!data?.criteria?.length || lensVals.some((v) => !v)) return message(panel.dock, "mudarte.loadError");
     if (!doc) {
       doc = data;
       crit = new Map(doc.criteria.map((c) => [c.id, c]));

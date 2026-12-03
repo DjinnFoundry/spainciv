@@ -18,6 +18,7 @@ import { readFileSync } from 'node:fs';
 import { setCountry } from './web/js/app/country.js';
 const { createEmitter, createModes } = await import('./web/js/app/api.js');
 const { lensPanel } = await import('./web/js/app/lensPanel.js');
+const { createLensSwitch, createLensValues } = await import('./web/js/app/lensValues.js');
 const M = await import('./web/js/ext/month.js');
 const out = (x) => console.log(JSON.stringify(x));
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -66,9 +67,16 @@ function makeApp(link = '', extra = {}) {
   const app = { ...createEmitter(), state: { lens: null }, log: [], refreshed: 0 };
   const modes = createModes(app);
   Object.defineProperty(app, 'mode', { get: () => modes.mode });
+  // Lenses as main.js has them: a lens with values_from gets them from sites/es/data/lenses/<id>.json, and setLens
+  // waits for them (app/lensValues.js).
+  const lensValues = createLensValues({ fetchJSON: async (p) => JSON.parse(readFileSync(`sites/es/data/${p}.json`, 'utf8')),
+                                        owner: extra.w?.raw.owner ?? [], byId: (id) => app.lensById?.get(id) });
+  const lenses = createLensSwitch({ values: lensValues, shown: () => app.state.lens,
+    show(l) { const changed = l !== app.state.lens; app.state.lens = l; if (changed) app.emit('lens', l); } });
+  Object.defineProperty(app, 'lensLoading', { get: () => lenses.loading });
   Object.assign(app, {
     registerMode: modes.registerMode, setMode: modes.setMode, escape: modes.escape,
-    setLens(l) { const changed = l !== app.state.lens; app.state.lens = l; if (changed) app.emit('lens', l); },
+    setLens: (l) => lenses.request(l), lensValues,
     refreshLens() { app.refreshed++; },
     dockEl: null, undocks: 0,
     ui: {
@@ -607,7 +615,8 @@ class TimelinePanelTest(unittest.TestCase):
         self.assertEqual(got["loads"], 1)
 
     def test_another_lens_closes_the_panel_and_stays(self):
-        got = self.open("#lens=great_people_year&anio=1520", then="app.setLens(lens('great_people')); s.push(snap());")
+        # great_people keeps its values in a lens file (A178): the map switches once they are in
+        got = self.open("#lens=great_people_year&anio=1520", then="await app.setLens(lens('great_people')); s.push(snap());")
         self.assertEqual({k: got["s"][1][k] for k in ("mode", "lens", "log", "undocks", "overlays", "panel")}, {
             "mode": None, "lens": "great_people", "log": ["undock left"], "undocks": 1, "overlays": ["-timeline-dots"],
             "panel": False})

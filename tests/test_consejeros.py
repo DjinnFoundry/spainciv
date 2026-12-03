@@ -28,7 +28,7 @@ BY_ID = {c["id"]: (m["key"], c) for m in PICKS["ministries"] for c in m["charact
 
 
 def raw(name):
-    return json.loads((DATA / name).read_text(encoding="utf-8"))
+    return read_web(DATA, name)  # lenses.json with the values of its lens files (DECISIONS A178)
 
 
 def template_of(line):
@@ -494,6 +494,15 @@ class ResolveTest(unittest.TestCase):
         self.assertEqual(lines, [1, 4, 8, 2, 5, 9, 3, 6, 10])
 
 
+def copy_inputs(tmp):
+    """Copy what B.check reads into tmp: its input files, the consejeros files and the lens value files (A178)."""
+    stems = [n.removesuffix(".json") for n in B.INPUTS]
+    for p in DATA.glob("*.json"):
+        if p.stem.split(".")[0] in stems or p.name.startswith("consejeros_"):
+            shutil.copy(p, tmp)
+    shutil.copytree(DATA / "lenses", Path(tmp) / "lenses")
+
+
 class BuiltDataTest(unittest.TestCase):
     """Spain's consejeros_<key>.json against the data files they read."""
 
@@ -744,9 +753,7 @@ class BuiltDataTest(unittest.TestCase):
 
     def test_check_fails_on_a_changed_figure(self):
         with tempfile.TemporaryDirectory() as tmp:
-            for p in DATA.glob("*.json"):
-                if p.stem.split(".")[0] in [n.removesuffix(".json") for n in B.INPUTS] or p.name.startswith("consejeros_"):
-                    shutil.copy(p, tmp)
+            copy_inputs(tmp)
             path = Path(tmp) / "consejeros_land.json"
             doc = json.loads(path.read_text(encoding="utf-8"))
             doc["lines"][0]["value"] += 1
@@ -755,9 +762,7 @@ class BuiltDataTest(unittest.TestCase):
 
     def test_check_fails_on_a_tampered_favor_line(self):
         with tempfile.TemporaryDirectory() as tmp:
-            for p in DATA.glob("*.json"):
-                if p.stem.split(".")[0] in [n.removesuffix(".json") for n in B.INPUTS] or p.name.startswith("consejeros_"):
-                    shutil.copy(p, tmp)
+            copy_inputs(tmp)
             path = Path(tmp) / "consejeros_explorer.json"
             doc = json.loads(path.read_text(encoding="utf-8"))
             doc["favor_lines"][0]["value"] += 1
@@ -796,9 +801,7 @@ class BuiltDataTest(unittest.TestCase):
 
     def test_check_fails_on_a_stale_text_and_on_a_missing_file(self):
         with tempfile.TemporaryDirectory() as tmp:
-            for p in DATA.glob("*.json"):
-                if p.stem.split(".")[0] in [n.removesuffix(".json") for n in B.INPUTS] or p.name.startswith("consejeros_"):
-                    shutil.copy(p, tmp)
+            copy_inputs(tmp)
             self.assertEqual([lvl for lvl, _ in B.check(tmp)], ["PASS"])
             path = Path(tmp) / "consejeros_culture.en.json"
             doc = json.loads(path.read_text(encoding="utf-8"))
