@@ -24,7 +24,7 @@ export default {
   "despensa.amount.u": "{v} eggs",
   // Under the lens's own line, which already gives the figure and its unit.
   "despensa.tip": "{place} · {first}–{last}: {series} · Spain {spain}",
-  "despensa.say.kg": "In {year}, households in {place} bought {fig} kilos of {food} per person to take home, more than in any other community.",
-  "despensa.say.l": "In {year}, households in {place} bought {fig} litres of {food} per person to take home, more than in any other community.",
-  "despensa.say.u": "In {year}, households in {place} bought {fig} eggs per person to take home, more than in any other community.",
+  "despensa.say.kg": "In {year}, households in {place} took home {fig} kilos of {food} per person, more than in any other community.",
+  "despensa.say.l": "In {year}, households in {place} took home {fig} litres of {food} per person, more than in any other community.",
+  "despensa.say.u": "In {year}, households in {place} took home {fig} eggs per person, more than in any other community.",
 };

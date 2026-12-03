@@ -24,8 +24,8 @@ export default {
   "despensa.amount.u": "{v} huevos",
   // Under the lens's own line, which already gives the figure and its unit.
   "despensa.tip": "{place} · {first}–{last}: {series} · España {spain}",
-  // One rounded figure (A129): the community that buys most of the food in the latest year.
-  "despensa.say.kg": "En {year}, en {place} se compraron {fig} kilos de {food} por persona para casa, más que en ninguna otra comunidad.",
-  "despensa.say.l": "En {year}, en {place} se compraron {fig} litros de {food} por persona para casa, más que en ninguna otra comunidad.",
-  "despensa.say.u": "En {year}, en {place} se compraron {fig} huevos por persona para casa, más que en ninguna otra comunidad.",
+  // One rounded figure (A129): the community that takes home most of the food in the latest year.
+  "despensa.say.kg": "En {year}, en {place} se llevaron a casa {fig} kilos de {food} por persona, más que en ninguna otra comunidad.",
+  "despensa.say.l": "En {year}, en {place} se llevaron a casa {fig} litros de {food} por persona, más que en ninguna otra comunidad.",
+  "despensa.say.u": "En {year}, en {place} se llevaron a casa {fig} huevos por persona, más que en ninguna otra comunidad.",
 };

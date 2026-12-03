@@ -10,7 +10,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   beber, por persona y año, según el Panel de consumo alimentario en hogares del MAPA (12.500 hogares; sin bares ni
   restaurantes; sin Ceuta ni Melilla). Abre en pescado y marisco: 17,9 kg por persona en España, de 13,4 en Canarias
   a 23,9 en el País Vasco. Su panel cambia entre trece alimentos (también legumbres, aceite de oliva, vino, sidra o
-  agua envasada), dice en una frase qué comunidad compra más, ordena las 17 y pliega la serie 2022-2025 con las cifras
+  agua envasada), dice en una frase qué comunidad se lleva más a casa, ordena las 17 y pliega la serie 2022-2025 con las cifras
   exactas; `#lens=despensa&alimento=sidra` enlaza un alimento. El tooltip de cada hexágono da los cuatro años, porque
   en las comunidades pequeñas la cifra salta de un año a otro y el MAPA no publica su error. El consejero de
   prosperidad tiene una sección «Despensa de los hogares», cuyo enlace guarda el alimento elegido

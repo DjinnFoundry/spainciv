@@ -701,7 +701,7 @@ export default {
   "adv.pros.land.c2": "Álava, Gipuzkoa, Bizkaia and Navarra keep their own cadastres and are not in the Dirección General's; the land price does cover them.",
   // The household pantry (views/prosperityPantry.js; despensa.json, DECISIONS A165).
   "adv.pros.pantry.title": "Household pantry",
-  "adv.pros.pantry.note": "Kilos or litres per person that households bought or took home in {year}, by autonomous community. What is eaten in bars and restaurants is not counted. Tap or hover over a community to see it on the map.",
+  "adv.pros.pantry.note": "Kilos, litres or eggs per person that households bought or took home in {year}, by autonomous community. What is eaten in bars and restaurants is not counted. Tap or hover over a community to see it on the map.",
   "adv.pros.pantry.tileSub": "per person in Spain, {year}",
   "adv.pros.pantry.food": "Food",
   "adv.pros.pantry.aria": "Communities by {food} per person",

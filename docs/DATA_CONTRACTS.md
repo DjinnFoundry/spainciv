@@ -1951,9 +1951,9 @@ the pantry extension (`web/js/ext/despensa`, A164) the first time its panel open
   "names": {"01": "Andalucía", …},
   "community_of": {"04": "01", …},          // province → community, for the panel's 50 provinces
   "foods": [{"id": "pescado", "emoji": "🐟", "name": Text, "label": Text, "unit": "kg" | "l" | "u",
-             "unit_text": Text,             // «kg de pescado y marisco para casa por persona al año»
+             "unit_text": Text,             // the lens's unit line: «kg por persona y año»
              "heading": Text,               // «Despensa · pescado y marisco · 2025»
-             "domain": [13, 25],            // floor of the lowest community, ceil of the highest, over every year
+             "domain": [13, 24],            // floor of the lowest, ceil of the highest community in the latest year (E441)
              "spain": [19.25, 18.92, 17.99, 17.92],             // one per year of `years`
              "values": {"16": [23.35, 24.11, 23.18, 23.89], …}}] // each community's
 }

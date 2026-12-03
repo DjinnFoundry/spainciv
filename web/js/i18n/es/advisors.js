@@ -696,7 +696,7 @@ export default {
   "adv.pros.land.c2": "Álava, Gipuzkoa, Bizkaia y Navarra llevan su propio catastro y no salen en el de la Dirección General; el precio de suelo sí las cubre.",
   // The household pantry (views/prosperityPantry.js; despensa.json, DECISIONS A165).
   "adv.pros.pantry.title": "Despensa de los hogares",
-  "adv.pros.pantry.note": "Kilos o litros por persona que los hogares compraron o llevaron a casa en {year}, por comunidad autónoma. No cuenta lo que se come en bares y restaurantes. Toca o pasa el ratón por una comunidad para verla en el mapa.",
+  "adv.pros.pantry.note": "Kilos, litros o huevos por persona que los hogares compraron o llevaron a casa en {year}, por comunidad autónoma. No cuenta lo que se come en bares y restaurantes. Toca o pasa el ratón por una comunidad para verla en el mapa.",
   "adv.pros.pantry.tileSub": "por persona en España, {year}",
   "adv.pros.pantry.food": "Alimento",
   "adv.pros.pantry.aria": "Comunidades por {food} por persona",

@@ -27,6 +27,7 @@ from ..core.store import interim_dir, load_interim, web_dir as store_web_dir, wr
 from ..countries import active
 from ..sources.es.mapa_panel_hogares import ID as SOURCE, METHOD, NATION, ROWS
 from ..sources.es.provinces import COMMUNITIES, COMMUNITY_NAMES, COMMUNITY_OF
+from . import lens_files
 from .spain_lens_units import units as unit_figures
 from .spain_national import national
 from .spain_wellbeing import cell_communities
@@ -44,17 +45,18 @@ SMALL = 2  # per person: below it a food's figures show two decimals (decimals()
 RAMP = ["#2a1a12", "#5b3420", "#8f5429", "#bf7f3a", "#e2b462", "#f6e2a8"]
 PANEL_COMMUNITIES = [c for c in COMMUNITIES if c not in ("18", "19")]  # the panel has no Ceuta or Melilla
 
+# The lens's unit line, under a heading that names the food: short enough for the lens card's one line.
 UNIT_TEXT = {
-    "kg": tr("kg de {name} para casa por persona al año", "kg of {name} taken home per person a year"),
-    "l": tr("l de {name} para casa por persona al año", "litres of {name} taken home per person a year"),
-    "u": tr("{name} para casa por persona al año", "{name} taken home per person a year"),
+    "kg": tr("kg por persona y año", "kg per person a year"),
+    "l": tr("litros por persona y año", "litres per person a year"),
+    "u": tr("huevos por persona y año", "eggs per person a year"),
 }
 
 
 def food(id_: str, row: str, es: str, en: str, emoji: str) -> dict:
     name = tr(es, en)
     return {"id": id_, "row": row, "name": name, "unit": ROWS[row], "emoji": emoji,
-            "unit_text": UNIT_TEXT[ROWS[row]].format(name=name)}
+            "unit_text": UNIT_TEXT[ROWS[row]]}
 
 
 FOODS = [
@@ -111,7 +113,7 @@ def description(data: dict) -> Text:
     """What is counted, how, what is left out and our colour convention (E441-E443)."""
     first, last = data["years"][0], data["years"][-1]
     return tr(
-        "Kilos o litros por habitante y año de cada alimento o bebida que los hogares compran o llevan a casa, por "
+        "Kilos, litros o huevos por habitante y año de cada alimento o bebida que los hogares compran o llevan a casa, por "
         "comunidad autónoma, tal como los publica el Ministerio de Agricultura, Pesca y Alimentación en su Panel de "
         "consumo alimentario en hogares ({last}). Cuenta lo que entra en casa, también lo que viene del huerto propio "
         "o de un regalo; no cuenta bares, restaurantes, comedores, turistas ni empresas. El panel es una muestra de "
@@ -120,8 +122,8 @@ def description(data: dict) -> Text:
         "{first}-{last}. No cubre Ceuta ni Melilla. La serie empieza en {first} porque los años anteriores usan otra "
         "base de población. Los colores de cada alimento van de la comunidad más baja a la más alta de {last}, "
         "una convención nuestra. «Platos regionales» dice qué se cocina en cada provincia y «Denominaciones de "
-        "origen» qué se produce con sello; esta lente mide cuánto se compra para casa.",
-        "Kilos or litres per inhabitant a year of each food and drink households buy or take home, by autonomous "
+        "origen» qué se produce con sello; esta lente mide cuánto entra en casa.",
+        "Kilos, litres or eggs per inhabitant a year of each food and drink households buy or take home, by autonomous "
         "community, as published by the Ministry of Agriculture, Fisheries and Food in its household food "
         "consumption panel ({last}). It counts what comes into the home, including what comes from one's own garden "
         "or as a gift; it does not count bars, restaurants, canteens, tourists or companies. The panel is a sample of "
@@ -130,7 +132,7 @@ def description(data: dict) -> Text:
         "{first}-{last} series. It does not cover Ceuta or Melilla. The series starts in {first} because earlier "
         "years use another population base. Each food's colours run from the lowest to the highest community of "
         "{last}, a convention of ours. «Regional dishes» says what is cooked in each province and "
-        "«Designations of origin» what is produced under a label; this lens measures how much is bought for the "
+        "«Designations of origin» what is produced under a label; this lens measures how much comes into the "
         "home.").format(first=str(first), last=str(last))
 
 
@@ -192,9 +194,10 @@ def check(web_dir) -> list[tuple[str, str]]:
     if active().id != "es":
         return []
     web = Path(web_dir)
-    if not (web / "lenses.json").exists():
+    lenses = lens_files.load(web, optional=True)
+    if lenses is None:
         return [("NOTE", "pantry lens: no lenses.json yet")]
-    lens_ = next((l for l in json.loads((web / "lenses.json").read_text())["lenses"] if l["id"] == LENS_ID), None)
+    lens_ = next((l for l in lenses["lenses"] if l["id"] == LENS_ID), None)
     if lens_ is None or "despensa" not in lens_:
         return [("FAIL", f"pantry lens: lens {LENS_ID} or its despensa block missing")]
     world = json.loads((web / "world.json").read_text())
