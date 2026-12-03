@@ -36,7 +36,9 @@ def row(code="ES040MSBT000030606", name="MANCHA OCCIDENTAL I", district=("ES040"
 ROWS = [row(), row(code="ES100MSBT1", name="Formentera\nFormentera", district=("ES100", "DISTRITO DE CUENCA FLUVIAL DE CA"),
                    quant=("2", "Bueno"), chem=("2", "Bueno"), glob="Bueno", conf=("Alto", "Medio"),
                    years=("2018", "2018"), targets=("2016-2021", "2016-2021"), impacts=("0", "0"))]
-EURBD = {"ES040": "ES040 - GUADIANA", "ES100": "ES100 - CATALAN RIVER BASIN DISTRICT"}
+EURBD = {"ES040": "ES040 - GUADIANA", "ES100": "ES100 - CATALAN RIVER BASIN DISTRICT",
+         "ES122": "ES122 - FUERTEVENTURA"}
+CSV_NAMES = {"ES122MSBTES70FV003": "Masa de la Cuenca de Gran Tarajal"}  # the CSV's groundwaterBodyName; "name" otherwise
 CSV_TARGET = {v: k for k, v in M.CSV_TARGET.items()}
 CONF = {k: str(v) for k, v in M.CONFIDENCE.items()}
 
@@ -44,7 +46,7 @@ CONF = {k: str(v) for k, v in M.CONFIDENCE.items()}
 def csv_text(rows=ROWS, edit=None) -> str:
     lines = [CSV_HEAD]
     for r in rows:
-        fields = [r["CodMasa"], EURBD[r["CodDemarc"]], "name",
+        fields = [r["CodMasa"], EURBD[r["CodDemarc"]], CSV_NAMES.get(r["CodMasa"], "name"),
                   r["EstCuCod"], r["AnValCu"], CONF[r["NivConfCu"]], CSV_TARGET[M.TARGET[r["FBueEstCu"]]],
                   r["EstQuCod"], r["AnValQu"], CONF[r["NivConfQu"]], CSV_TARGET[M.TARGET[r["FBueEstQu"]]]]
         if edit:
@@ -84,15 +86,42 @@ class NamesTest(unittest.TestCase):
         self.assertEqual(M.clean_name("Sierra  de\tAlmagro"), "Sierra de Almagro")
         self.assertEqual(M.clean_name("O Morrazo - Pontevedra"), "O Morrazo - Pontevedra")  # lower case: as written
 
+    def test_name_case_changes_only_the_case(self):
+        table = {"ES060MSBT060-001": "CUBETA DE EL SALTADOR", "ES091MSBT102": "PLANA DE LA GALERA",
+                 "ES091MSBT103": "MESOZOICO DE LA GALERA"}
+        self.assertEqual(set(M.NAME_CASE), set(table))
+        for code, name in table.items():
+            with self.subTest(code=code):
+                self.assertEqual(M.NAME_CASE[code].lower(), M.clean_name(name).lower())
+                self.assertEqual(M.body_name(row(code=code, name=name)), M.NAME_CASE[code])
+        self.assertEqual(M.body_name(row(code="ES060MSBT060-001", name="CUBETA DE EL SALTADOR")), "Cubeta de El Saltador")
+
+    def test_a_name_that_is_a_code_takes_the_csvs(self):
+        fv = row(code="ES122MSBTES70FV003", name="ES70FV003", district=("ES122", "FUERTEVENTURA"))
+        self.assertTrue(M.looks_like_code("Es70Fv003", fv["CodMasa"]))
+        self.assertFalse(M.looks_like_code("Masa Oeste", fv["CodMasa"]))
+        self.assertEqual(M.body_name(fv, {"groundwaterBodyName": "Masa de la Cuenca de Gran Tarajal"}),
+                         "Masa de la Cuenca de Gran Tarajal")
+        doc = parse(make_zip(rows=[fv], shapes=[record(1, 5, [SQUARE])]), csv_text([fv]))
+        self.assertEqual(doc["bodies"][0]["name"], "Masa de la Cuenca de Gran Tarajal")
+        for csv_row in (None, {"groundwaterBodyName": "ES70FV003"}, {"groundwaterBodyName": "TES70FV003"}):
+            with self.subTest(csv_row=csv_row), self.assertRaisesRegex(ValueError, "is a code"):
+                M.body_name(fv, csv_row)
+
     def test_districts(self):
-        self.assertEqual(M.district_name("ES100", "DISTRITO DE CUENCA FLUVIAL DE CA"), "Distrito Fluvial de Cataluña")
+        self.assertEqual(M.district_name("ES100", "DISTRITO DE CUENCA FLUVIAL DE CA"),
+                         "Distrito de Cuenca Fluvial de Cataluña")
+        for code, name in M.DISTRICT_NAMES.items():  # an override completes the table's cut name, never rewrites it
+            with self.subTest(code=code):
+                self.assertTrue(name.upper().startswith("DISTRITO DE CUENCA FLUVIAL DE CA"))
         self.assertEqual(M.district_name("ES064", "TINTO, ODIEL Y PIEDRAS"), "Tinto, Odiel y Piedras")
         self.assertEqual(M.english_district("ES020 - DOURO", "Duero"), "Douro")
         self.assertEqual(M.english_district("ES080 - JUCAR", "Júcar"), "Júcar")
         self.assertEqual(M.english_district("ES064 - TINTO, ODIEL AND PIEDRAS", "Tinto, Odiel y Piedras"),
                          "Tinto, Odiel and Piedras")
         self.assertEqual(M.english_district("ES010 - MINHO-SIL RIVER BASIN DISTRICT", "Miño-Sil"), "Minho-Sil")
-        self.assertEqual(M.english_district("ES100 - CATALAN RIVER BASIN DISTRICT", "Distrito Fluvial de Cataluña"),
+        self.assertEqual(M.english_district("ES100 - CATALAN RIVER BASIN DISTRICT",
+                                            "Distrito de Cuenca Fluvial de Cataluña"),
                          "Catalan River Basin District")
 
 
@@ -106,7 +135,7 @@ class ParseTest(unittest.TestCase):
                          ("2015-2019", "2022-2027", "posterior_2027"))
         self.assertEqual((mancha["extraction_impact"], mancha["saline_impact"]), (True, False))
         self.assertEqual(formentera["name"], "Formentera")
-        self.assertEqual(doc["districts"]["ES100"], {"es": "Distrito Fluvial de Cataluña",
+        self.assertEqual(doc["districts"]["ES100"], {"es": "Distrito de Cuenca Fluvial de Cataluña",
                                                      "en": "Catalan River Basin District"})
         self.assertEqual(doc["districts"]["ES040"], {"es": "Guadiana", "en": "Guadiana"})
         self.assertEqual(mancha["rings"], [[[x, y] for x, y in SQUARE]])

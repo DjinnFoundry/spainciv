@@ -30,10 +30,11 @@ The table's fields (MITECO metadata PDF EstadoGlobalMasaAguaSub_2027.pdf; defini
 
 `process` reads the zip in memory (never extracted), checks its five members and their sizes, the .prj and the .cpg,
 pairs the table with the polygons (core.shp.polygons), and fails on a status whose code and text disagree, a global
-status that is not the worse of the two, an unknown code, a duplicate body or any difference from the CSV. Names stay
-in Spanish in both languages (they are proper names); capitals are title-cased (names.title_es) and a doubled
-«X\\nX» is read once. Rings are simplified to SIMPLIFY degrees (about 50 m, core.geo.simplify). Rules: DECISIONS.md
-F150, F151, A135.
+status that is not the worse of the two, an unknown code, a duplicate body, a name that is a code or any difference
+from the CSV. Names stay in Spanish in both languages (they are proper names); capitals are title-cased
+(names.title_es, with NAME_CASE where the article belongs to the place), a doubled «X\\nX» is read once, and the
+four bodies the table names by code take the CSV's name. Rings are simplified to SIMPLIFY degrees (about 50 m,
+core.geo.simplify). Rules: DECISIONS.md F150, F151, A135.
 """
 
 from __future__ import annotations
@@ -80,8 +81,16 @@ TARGET = {"2016-2021": "2016-2021", "2022-2027": "2022-2027", "Posterior 2027": 
           "Objetivos menos rigurosos ya alcanzados": "menos_rigurosos"}
 CSV_TARGET = {"2021 or earlier": "2016-2021", "2022--2027": "2022-2027", "Beyond 2027": "posterior_2027",
               "Less stringent objectives already achieved": "menos_rigurosos"}
-# NomDemarc is cut at 32 characters; the metadata PDF names this district so.
-DISTRICT_NAMES = {"ES100": "Distrito Fluvial de Cataluña"}
+# NomDemarc is cut at 32 characters («DISTRITO DE CUENCA FLUVIAL DE CA»); the official name of this district.
+DISTRICT_NAMES = {"ES100": "Distrito de Cuenca Fluvial de Cataluña"}
+# Names whose article belongs to the place («El Saltador»; La Galera, a municipality of Tarragona), which title_es
+# lowers after «de». Only the case may differ from the table's name (test_miteco_masas_subterraneas).
+NAME_CASE = {"ES060MSBT060-001": "Cubeta de El Saltador", "ES091MSBT102": "Plana de La Galera",
+             "ES091MSBT103": "Mesozoico de La Galera"}
+# A name that is a code («ES70FV001», as the table names the four bodies of Fuerteventura).
+CODE_NAME = re.compile(r"ES\d{2}[A-Z]{2}\d{3}", re.IGNORECASE)
+
+
 def _field(kind: str, suffix: str) -> str:
     """'cod', 'Cu' → 'EstCuCod'; the table puts the Cu/Qu suffix inside the status fields' names."""
     return {"cod": f"Est{suffix}Cod", "desc": f"Est{suffix}Desc", "year": f"AnVal{suffix}", "conf": f"NivConf{suffix}",
@@ -101,6 +110,23 @@ def clean_name(name: str) -> str:
         lines = lines[:1]
     out = " ".join(lines)
     return title_es(out) if out.isupper() else out
+
+
+def looks_like_code(name: str, code: str) -> bool:
+    """True when a body's name is a code: one like «ES70FV001», or the tail of its own code."""
+    return bool(CODE_NAME.fullmatch(name)) or code.upper().endswith(name.upper())
+
+
+def body_name(row: dict, csv_row: dict | None = None) -> str:
+    """A body's name: NAME_CASE's, else the table's (clean_name); where the table gives a code, the CSV's
+    groundwaterBodyName, which is Spanish for those bodies («Masa Oeste»). Fails on a name that is still a code."""
+    code = row["CodMasa"]
+    name = NAME_CASE.get(code) or clean_name(row["NomMasa"])
+    if looks_like_code(name, code) and csv_row:
+        name = clean_name(csv_row["groundwaterBodyName"])
+    if looks_like_code(name, code):
+        raise ValueError(f"{code}: its name {name!r} is a code, in the table and in {CSV}")
+    return name
 
 
 def district_name(code: str, name: str) -> str:
@@ -146,8 +172,8 @@ def lookup(table: dict, value: str, what: str, code: str):
     return table[value]
 
 
-def body(row: dict) -> dict:
-    """A table row as the interim's body (without rings)."""
+def body(row: dict, csv_row: dict | None = None) -> dict:
+    """A table row as the interim's body (without rings); `csv_row` names it when the table gives a code."""
     code = row["CodMasa"]
     quant, chem = status(row, "Cu"), status(row, "Qu")
     worse = "Malo" if "malo" in (quant, chem) else "Bueno" if (quant, chem) == ("bueno", "bueno") else None
@@ -155,7 +181,7 @@ def body(row: dict) -> dict:
         raise ValueError(f"{code}: EstGlobal={row['EstGlobal']!r} is not the worse of {quant} and {chem}")
     flag = lambda f: lookup({"0": False, "1": True}, row[f], f, code)
     return {
-        "code": code, "name": clean_name(row["NomMasa"]), "district": row["CodDemarc"],
+        "code": code, "name": body_name(row, csv_row), "district": row["CodDemarc"],
         "quant": quant, "chem": chem,
         "quant_conf": lookup(CONFIDENCE, row["NivConfCu"], "NivConfCu", code),
         "chem_conf": lookup(CONFIDENCE, row["NivConfQu"], "NivConfQu", code),
@@ -246,7 +272,7 @@ def parse(rows: list[dict], shapes: list, csv_rows: dict[str, dict], tol: float 
     bodies, seen = [], set()
     points = [0, 0]
     for row, rings in zip(rows, shapes, strict=True):
-        b = body(row)
+        b = body(row, csv_rows.get(row["CodMasa"]))
         if b["code"] in seen:
             raise ValueError(f"{b['code']} twice in the table")
         seen.add(b["code"])
