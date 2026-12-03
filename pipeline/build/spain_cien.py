@@ -7,9 +7,10 @@ article 11. A code belongs to the slice of the longest code in SLICES that start
 its own slice and the rest of policy 33 to culture. The base is chapters 1 to 9 on both sides, as the liquidation
 publishes them: loans taken are income and their repayment is spending.
 
-A hex's share pools the money of its municipalities: each town hall's euros are split over its hexes by where its
-residents live (f = its residents in the hex ÷ all its residents, from spain.py's weights), and the hex's value is
-Σ f·slice ÷ Σ f·total over the municipalities that have a liquidation, in euros of every 100. Null where none has one.
+A hex's share pools the money of its municipalities: each town hall's euros are split over its hexes by the share of
+its territory in each (f = its weight in the hex ÷ its whole weight, from spain.py's weights, which spread each Padrón
+evenly over the municipality's land, lenses.spread_population), and the hex's value is Σ f·slice ÷ Σ f·total over the
+municipalities that have a liquidation, in euros of every 100. Null where none has one.
 
 Two lazy files, loaded by web/js/ext/cien when the lens first opens (docs/DATA_CONTRACTS.md):
 
@@ -46,6 +47,14 @@ DOMAIN_Q = 98  # each slice's colour domain runs from 0 to this percentile of it
 CIEN_GZIP_BUDGET = {f"{FILE}.json": 254_000, f"{MUNICIPIOS}.json": 355_000}
 
 
+# In the Basque Country and Navarre the share of taxes reaches the town halls through the Concierto and the Convenio
+# Económico: from the diputación foral (article 46) or the Gobierno de Navarra (article 45), not from the State (E433).
+FORAL_STATE = tr("en el País Vasco y Navarra la participación en los tributos llega de la diputación foral "
+                 "(artículo 46) o del Gobierno de Navarra (artículo 45), así que allí esta partida sale casi a cero",
+                 "in the Basque Country and Navarre the share of taxes comes from the diputación foral (article 46) "
+                 "or the Gobierno de Navarra (article 45), so there this slice is close to zero")
+
+
 @dataclass(frozen=True)
 class Slice:
     id: str
@@ -62,14 +71,18 @@ SLICES: dict[str, tuple[Slice, ...]] = {
                              "Water, sewers, street lighting and cemeteries"), ("160", "161", "164", "165")),
         Slice("urbanismo", tr("Calles, urbanismo y vivienda", "Streets, planning and housing"), ("15",)),
         Slice("parques", tr("Parques y medio ambiente", "Parks and environment"), ("17",)),
-        Slice("social", tr("Servicios sociales y empleo", "Social services and jobs"), ("2",)),
+        Slice("social", tr("Servicios sociales y empleo", "Social services and jobs"), ("2",),
+              tr("con pensiones y otras prestaciones a sus empleados (21, 22)",
+                 "with pensions and other benefits to its staff (21, 22)")),
         Slice("cultura", tr("Cultura", "Culture"), ("33",),
               tr("sin el 338, las fiestas populares, que van aparte", "without 338, popular festivities, shown apart")),
         Slice("fiestas", tr("Fiestas populares", "Popular festivities"), ("338",)),
         Slice("deporte", tr("Deporte", "Sport"), ("34",)),
         Slice("educacion", tr("Educación y sanidad", "Education and health"), ("31", "32")),
         Slice("economia", tr("Actividad económica, transporte y carreteras", "Business, transport and roads"), ("4",)),
-        Slice("gobierno", tr("Gobierno y administración", "Government and administration"), ("9",)),
+        Slice("gobierno", tr("Gobierno y administración", "Government and administration"), ("9",),
+              tr("incluye las transferencias a mancomunidades, consorcios y otras administraciones (94)",
+                 "includes transfers to mancomunidades, consortia and other administrations (94)")),
         Slice("deuda", tr("Intereses y devolución de deuda", "Debt interest and repayment"), ("0",)),
     ),
     "ingreso": (
@@ -78,16 +91,28 @@ SLICES: dict[str, tuple[Slice, ...]] = {
               tr("los artículos 10, 21 y 22 son la parte del IRPF, el IVA y los impuestos especiales que el Estado cede "
                  "a los municipios capitales de provincia o de comunidad y a los de más de 75.000 habitantes",
                  "articles 10, 21 and 22 are the share of income tax, VAT and excise duties the State cedes to "
-                 "provincial and regional capitals and to municipalities over 75,000 inhabitants")),
+                 "provincial and regional capitals and to municipalities over 75,000 inhabitants") + "; " + FORAL_STATE),
         Slice("impuestos", tr("Otros impuestos: vehículos, plusvalía, IAE, ICIO…",
                               "Other taxes: vehicles, land value gains, business tax, building tax…"), ("1", "2")),
         Slice("tasas", tr("Tasas, precios públicos y otros ingresos", "Fees, charges and other income"), ("3",)),
-        Slice("comunidad", tr("De la comunidad autónoma", "From the regional government"), ("45", "75")),
+        Slice("comunidad", tr("De la comunidad autónoma", "From the regional government"), ("45", "75"),
+              tr("en Navarra incluye la participación en los tributos que reparte el Gobierno de Navarra (Convenio "
+                 "Económico), que en el resto de España llega del Estado",
+                 "in Navarre it includes the share of taxes the Gobierno de Navarra hands out (Convenio Económico), "
+                 "which elsewhere in Spain comes from the State")),
         Slice("local", tr("De la diputación, cabildo o consell y otros entes locales",
-                          "From the provincial council and other local bodies"), ("46", "76")),
+                          "From the provincial council and other local bodies"), ("46", "76"),
+              tr("en el País Vasco incluye la participación en los tributos que reparte la diputación foral (Concierto "
+                 "Económico), que en el resto de España llega del Estado",
+                 "in the Basque Country it includes the share of taxes the diputación foral hands out (Concierto "
+                 "Económico), which elsewhere in Spain comes from the State")),
         Slice("prestamos", tr("Préstamos", "Loans"), ("9",)),
-        Slice("otros", tr("Otros: patrimonio, venta de terrenos, fondos europeos…",
-                          "Other: property income, land sales, EU funds…"), ("4", "5", "6", "7", "8")),
+        Slice("otros", tr("Otros: patrimonio, venta de terrenos…", "Other: property income, land sales…"),
+              ("4", "5", "6", "7", "8"),
+              tr("con lo que llega directamente del exterior (49, 79); los fondos europeos que pasan por el Estado, como "
+                 "los del Mecanismo de Recuperación (42, 72), cuentan en «Del Estado»",
+                 "with what comes straight from abroad (49, 79); EU funds paid through the State, such as those of the "
+                 "Recovery and Resilience Facility (42, 72), count as “From the State”")),
     ),
 }
 SIDE_NAMES = {
@@ -154,7 +179,8 @@ def figures(codes, budgets: dict) -> dict[str, dict[str, float]]:
 def hex_values(budgets: dict, geoids: list[str], weights: list) -> dict:
     """{cells, parts, hex}: the cells with municipalities, each one's [county index, residents] (most first, those
     without a liquidation too), and per side and slice the cell's euros of every 100 in tenths (None without any
-    liquidation): Σ f·slice ÷ Σ f·total, f the share of each municipality's residents that live in the cell."""
+    liquidation): Σ f·slice ÷ Σ f·total, f the share of each municipality's territory in the cell (its Padrón spread
+    evenly over its land, so `residents` is that spread, not a count of who lives there)."""
     whole = [0.0] * len(geoids)
     for parts in weights:
         for k, p in parts:
@@ -201,9 +227,11 @@ def cien_doc(conprel: dict, geoids: list[str], weights: list, coverage: Text, nu
         "devuelve de los préstamos y el ingreso, los préstamos nuevos: un ayuntamiento que refinancia su deuda en el "
         "año muestra a la vez un préstamo en sus ingresos y una devolución en su gasto. Cada ayuntamiento decide bajo "
         "qué programa anota cada gasto (Orden EHA/3565/2008): unas fiestas pueden ir en el 338, fiestas populares, o "
-        "en el 334, promoción cultural. Cada hexágono reparte el dinero de cada ayuntamiento entre sus hexágonos "
-        "según dónde viven sus vecinos y lo suma, así que da la parte del gasto o del ingreso de sus ayuntamientos, "
-        "no una media de porcentajes. Hacienda tiene la liquidación de {n} de los {total} ayuntamientos y ciudades "
+        "en el 334, promoción cultural. En el País Vasco y Navarra la participación en los tributos llega a los "
+        "ayuntamientos de la diputación foral (artículo 46) o del Gobierno de Navarra (artículo 45), por el Concierto "
+        "y el Convenio Económico, y no del Estado. Cada ayuntamiento reparte su dinero entre sus hexágonos según la "
+        "parte de su término que cae en cada uno, y cada hexágono suma lo que le toca de cada ayuntamiento, así que "
+        "da la parte del gasto o del ingreso de sus ayuntamientos, no una media de porcentajes. Hacienda tiene la liquidación de {n} de los {total} ayuntamientos y ciudades "
         "autónomas, y no se estima nada en lugar de las que faltan: un hexágono queda en blanco solo si ninguno de "
         "los suyos la tiene. {coverage} Son cifras de cada ayuntamiento, no los totales de España que el ministerio "
         "eleva a toda la población. Las devoluciones y los ajustes de consolidación pueden dejar una partida en "
@@ -215,9 +243,11 @@ def cien_doc(conprel: dict, geoids: list[str], weights: list, coverage: Text, nu
         "financial assets and liabilities, so spending includes repaying loans and income the new loans: a town hall "
         "that refinances its debt in the year shows both a loan in its income and a repayment in its spending. Each "
         "town hall decides which programme it books each expense under (Orden EHA/3565/2008): a festival may go under "
-        "338, popular festivities, or under 334, cultural promotion. Each hex splits every town hall's money over its "
-        "hexes by where its residents live and adds it up, so it gives the share of its town halls' spending or "
-        "income, not a mean of percentages. Hacienda has the liquidation of {n} of the {total} ayuntamientos and "
+        "338, popular festivities, or under 334, cultural promotion. In the Basque Country and Navarre the share of taxes "
+        "reaches the town halls from the diputación foral (article 46) or the Gobierno de Navarra (article 45), under "
+        "the Concierto and the Convenio Económico, not from the State. Each town hall's money is split over its hexes "
+        "by the share of its territory in each, and each hex adds up what it gets from each town hall, so it gives "
+        "the share of its town halls' spending or income, not a mean of percentages. Hacienda has the liquidation of {n} of the {total} ayuntamientos and "
         "autonomous cities, and nothing is estimated in place of the missing ones: a hex is left blank only if none of "
         "its own has one. {coverage} These are each town hall's own figures, not the ministry's national totals raised "
         "to the whole population. Refunds and consolidation adjustments can leave a slice negative, and are kept as "

@@ -1722,7 +1722,8 @@ and 322 kB gzipped (`spain_cien.CIEN_GZIP_BUDGET`, checked); the texts are in `h
   "spain": {"gasto": {id: € of every 100, 2 decimals}, "ingreso": {…}},
   "cells": [cell, …],                         // the land cells with municipalities (5,843)
   "parts": [[[county, residents], …], …],      // per cell, its municipalities (world.json counties index), most first,
-                                              // those without a liquidation too; residents rounded
+                                              // those without a liquidation too; residents: its Padrón spread
+                                              // evenly over its land (spain.py's weights), rounded
   "hex": {"gasto": {id: [tenths of a € of every 100 | null] aligned with cells}, "ingreso": {…}},
   "domain": {"gasto": {id: [0, whole €]}, "ingreso": {…}},   // 0 to the 98th percentile of the slice's hexes, rounded up
   "reporting": {"municipalities": 6855, "of": 8132},
@@ -1737,7 +1738,8 @@ and 322 kB gzipped (`spain_cien.CIEN_GZIP_BUDGET`, checked); the texts are in `h
   (Orden EHA/3565/2008), income by article with article 11 split into its concepts (112-114 are the IBI). Both sides
   are chapters 1 to 9 as liquidated, so loans taken and repaid are in; negative slices are kept as published.
 * A hex's value is Σ f·slice ÷ Σ f·total over its municipalities with a liquidation, f the share of each one's
-  residents that live in the hex (spain.py's weights): the euros pooled, not a mean of shares. Null without any.
+  territory in the hex (spain.py's weights, which spread each Padrón evenly over the municipality's land): the euros
+  pooled, not a mean of shares. Null without any.
 * `spain` and hacienda.json's `cien` add euros over the town halls with a liquidation, never shares.
 * Names come from world.json's `counties`, so the rows carry only the county index. A municipality's share is null
   when its side adds up to zero or less.

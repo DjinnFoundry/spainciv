@@ -73,6 +73,26 @@ class Slices(unittest.TestCase):
                 self.assertEqual(set(s.name), {"es", "en"}, s.id)
                 self.assertTrue(s.note is None or set(s.note) == {"es", "en"}, s.id)
 
+    def test_the_foral_route_of_the_share_of_taxes_is_said_where_it_misleads(self):
+        # In the Basque Country and Navarre the share of taxes comes from the diputación foral or the Gobierno de
+        # Navarra: «Del Estado» is near zero there and «local» or «comunidad» large (E433).
+        notes = {s.id: s.note for s in K.SLICES["ingreso"]}
+        for sid, es, en in (("estado", "diputación foral (artículo 46)", "diputación foral (article 46)"),
+                            ("comunidad", "Gobierno de Navarra", "Gobierno de Navarra"),
+                            ("local", "diputación foral", "diputación foral")):
+            self.assertIn(es, notes[sid]["es"], sid)
+            self.assertIn(en, notes[sid]["en"], sid)
+        self.assertIn("Gobierno de Navarra (artículo 45)", notes["estado"]["es"])
+
+    def test_slices_whose_names_hide_part_of_their_codes_say_it(self):
+        gasto = {s.id: s for s in K.SLICES["gasto"]}
+        self.assertIn("(94)", gasto["gobierno"].note["es"])
+        self.assertIn("(21, 22)", gasto["social"].note["es"])
+        otros = next(s for s in K.SLICES["ingreso"] if s.id == "otros")
+        self.assertNotIn("fondos europeos", otros.name["es"])
+        self.assertIn("«Del Estado»", otros.note["es"])
+        self.assertIn("“From the State”", otros.note["en"])
+
 
 class Hexes(unittest.TestCase):
     def test_a_shared_hex_pools_the_euros_of_its_town_halls(self):
@@ -115,10 +135,13 @@ class Files(unittest.TestCase):
         self.assertEqual(doc["reporting"], {"municipalities": 2, "of": 3})
         self.assertEqual([s["id"] for s in doc["sides"]["gasto"]["slices"]], K.ids("gasto"))
         es, en = pick(doc["description"], "es"), pick(doc["description"], "en")
-        for text in ("capítulos 1 a 9", "refinancia", "Orden EHA/3565/2008", "2 de los 3", "Pocas.", "16 de diciembre"):
+        for text in ("capítulos 1 a 9", "refinancia", "Orden EHA/3565/2008", "2 de los 3", "Pocas.", "16 de diciembre",
+                     "País Vasco y Navarra", "parte de su término"):
             self.assertIn(text, es)
-        for text in ("chapters 1 to 9", "refinances", "Orden EHA/3565/2008", "2 of the 3", "Few."):
+        for text in ("chapters 1 to 9", "refinances", "Orden EHA/3565/2008", "2 of the 3", "Few.",
+                     "Basque Country and Navarre", "share of its territory"):
             self.assertIn(text, en)
+        self.assertNotIn("dónde viven", es)  # the weights spread each Padrón over the land, not where people live
         self.assertEqual(set(doc["note"]), {"es", "en"})
         self.assertEqual(doc["spain"]["gasto"]["seguridad"], round(100000 / 1100, 2))
 
