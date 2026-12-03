@@ -27,15 +27,16 @@ even less (A169):
 * **Left out**: people in municipalities of 10,000 residents or fewer (991-993); people with a shown field INE imputed
   (the *_MI flags of education, activity, occupation and situation, and of the partner, parent and other-relative
   links the household sentence comes from); employed people of unknown occupation (XX); anyone
-  whose shown combination of fields occurs fewer than K times among the people of their own municipality who pass the
-  rules above (stricter than counting over everybody, and over the municipality rather than the urban area).
+  whose shown combination of fields occurs in fewer than K households of their own municipality, among the people who
+  pass the rules above (counted over households, so siblings or flatmates who share a combination never protect each
+  other) (stricter than counting over everybody, and over the municipality rather than the urban area).
 
 For each identified municipality the interim keeps how many people of the sample live there (`sample`), how many of
 them fall in each group of the draw (`strata`, counts only, for the builder's own stratified draw over an urban area),
 how many pass the rules (`eligible`) and up to PER_MUNICIPALITY of them, from different households, drawn with the municipality's
 code as seed so a rebuild of the same file is identical (E449). Even with the coarser fields of workers, the rule
 keeps a larger share of children and pensioners than of workers (in the 2021 file 39.5 % of the identified
-municipalities' sample works, 21.3 % of the eligible people, and 7.7 % of an unweighted draw), so the draw is
+municipalities' sample works, 20.9 % of the eligible people, and 7.7 % of an unweighted draw), so the draw is
 stratified: each group (sex × children, or sex × activity × age) gets its share of the PER_MUNICIPALITY places by the
 sample, not by the eligible people, handed out in Sainte-Laguë order so every prefix of the kept list keeps the mix too.
 """
@@ -60,7 +61,7 @@ PAGE = ("https://www.ine.es/dyngs/INEbase/operacion.htm?c=Estadistica_C&cid=1254
 DATA_ZIP, LAYOUT_ZIP = "CensoPersonas_2021.zip", "dr_CensoPersonas_2021.zip"
 MEMBER, LAYOUT, README = "CSV/CensoPersonas_2021.tab", "dr_CensoPersonas_2021.json", "Leeme.txt"
 YEAR = 2021
-K = 3  # a shown combination must occur at least this many times among its municipality's eligible people (A169)
+K = 3  # a shown combination must occur in at least this many households of its municipality (A169)
 PER_MUNICIPALITY = 30  # people kept per municipality, from different households (E449)
 CHILD_AGE = 16  # under this age the census asks no education or activity: a child's card shows age, birth and home
 AGE_BAND, TOP_BAND = 5, 85  # five-year bands, 85 and over together; band_years() moves the edge to CHILD_AGE
@@ -251,14 +252,17 @@ def select(code: str, people: list[tuple[str, str, tuple]], strata: Counter) -> 
     """(eligible, kept) for one municipality: its people [(NVIV, NORDEN, record)] who passed person(), the size of each
     stratum in its whole sample (`strata`).
 
-    Eligible are the records shown at least K times. The privacy rule keeps far fewer workers than children (an
+    Eligible are the records shown in at least K different households (NVIV): siblings or flatmates of one household
+    who share a record never meet the rule on their own. The privacy rule keeps far fewer workers than children (an
     adult's card has more fields to repeat), so the draw is stratified by the sample: place after place goes to the
     group with the highest sample ÷ (2 × places so far + 1) (Sainte-Laguë), which takes its next eligible person in an
     order shuffled with random.Random(code) over (NVIV, NORDEN). Then the kept mix of sex, children, workers,
     pensioners and so on by age is the sample's, and so is that of every prefix of the list, which the builder draws
     from (spain_vecinos.draw). One person per household; a group whose eligible people run out leaves the draw."""
-    seen = Counter(rec for _, _, rec in people)
-    eligible = sorted((viv, orden, rec) for viv, orden, rec in people if seen[rec] >= K)
+    homes_of: dict[tuple, set[str]] = {}
+    for viv, _, rec in people:
+        homes_of.setdefault(rec, set()).add(viv)
+    eligible = sorted((viv, orden, rec) for viv, orden, rec in people if len(homes_of[rec]) >= K)
     rng = random.Random(code)
     queues: dict[str, list] = {}
     for viv, _, rec in eligible:
@@ -341,7 +345,7 @@ class IneCenso2021Microdatos(Source):
         "the author's responsibility",
         description="Every person in INE's public sample of 10 % of the households of the 2021 census (no weights, "
         "private households only), anonymised by INE. The map keeps only coarse fields of people in municipalities "
-        "of over 10,000 residents whose shown combination repeats at least three times in their municipality, "
+        "of over 10,000 residents whose shown combination repeats in at least three households of their municipality, "
         "and shows ten of them per urban area.",
         used_for=["City View: census residents (ten anonymous residents of the urban area)"],
     )

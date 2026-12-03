@@ -117,16 +117,28 @@ class ProcessTest(unittest.TestCase):
         self.assertEqual(sum(muni["strata"].values()), muni["sample"])
         self.assertEqual(muni["strata"]["kid:6"], 3)
 
-    def test_every_kept_combination_is_shared_by_k_people_of_its_municipality(self):
+    def test_every_kept_combination_is_shared_by_k_households_of_its_municipality(self):
         rows = [r for r in fixture_rows() if r["CMUN"] not in m.SMALL_MUNICIPALITIES]
-        recs = {}
+        homes = {}
         for r in rows:
             rec = m.person(r)
             if rec:
-                recs.setdefault(r["CPRO"] + r["CMUN"], []).append(rec)
+                homes.setdefault((r["CPRO"] + r["CMUN"], rec), set()).add(r["NVIV"])
         for code, muni in self.munis.items():
             for p in muni["people"]:
-                self.assertGreaterEqual(recs[code].count(tuple(p)), m.K)
+                self.assertGreaterEqual(len(homes[(code, tuple(p))]), m.K)
+
+    def test_people_alike_in_one_household_do_not_meet_k_on_their_own(self):
+        # three small brothers of one home share a record; with a fourth like them in another home they are two
+        # households, under K, and all four are left out; a third home lets them all in
+        def boy(viv, orden):
+            return row("01", "059", viv, orden, age=3, sex="1", TIPOPER="H", TAM_HOG="4", TIPO_HOG="04", TIPO_NUC="4",
+                       TAM_NUC="4", NHIJOS_NUC="3", SEXO_MAD="6", ESREAL_CNEDA="", RELA="", OCU63="", SITU="")
+        brothers = [boy("0000001", f"{k:02d}") for k in (2, 3, 4)]
+        out = process(brothers + [boy("0000002", "02")])["municipalities"]["01059"]
+        self.assertEqual((out["eligible"], out["people"]), (0, []))
+        out = process(brothers + [boy("0000002", "02"), boy("0000003", "02")])["municipalities"]["01059"]
+        self.assertEqual((out["eligible"], len(out["people"])), (5, 3))  # one kept per household
 
     def test_at_most_thirty_people_from_different_households(self):
         with mock.patch.object(m, "PER_MUNICIPALITY", 5):
