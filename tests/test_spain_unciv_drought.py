@@ -4,6 +4,7 @@ the rogation (A228, A229, E528): INPRO's records in Spain, its culture price, an
 
 import json
 import re
+import tempfile
 from fractions import Fraction
 import unittest
 from pathlib import Path
@@ -60,10 +61,10 @@ def rogation():
     return D.rogations(INPRO, MUNIS, lambda lon, lat: (lon, lat))
 
 
-def summary():
+def summary(rogation_in_spain=None):
     tiles = [tile([0, 1, 2]), tile([2, 3], "Grassland"), tile([4]), tile([6, 7]), tile([5], "Mountain"),
              unciv.Tile(cells=[8], base="Ocean")]
-    return {"drought": D.season(DOC, tiles, rogation())}
+    return {"drought": D.season(DOC, tiles, rogation_in_spain or rogation())}
 
 
 class RatesTest(unittest.TestCase):
@@ -191,12 +192,54 @@ class RogationsTest(unittest.TestCase):
                                     {"place": "Gran Canaria", "province": "Murcia", "records": 1},
                                     {"place": "Sevilla", "province": "Toledo", "records": 1}])
 
-    def test_the_spellings_tie_break_alphabetically(self):
-        self.assertEqual(D.place_key("  La   solana "), D.place_key("La Solana"))
+    def test_equal_spellings_tie_break_alphabetically(self):
+        """«La solana» and «La Solana» have one record each: the place takes the first in code point order, «La
+        Solana», whatever the order of the rows."""
+        for records in (INPRO["records"], INPRO["records"][::-1]):
+            r = D.rogations({"records": records}, MUNIS, lambda lon, lat: (lon, lat))
+            self.assertIn({"place": "La Solana", "province": "Toledo", "records": 2}, r["top"])
 
     def test_no_record_no_years(self):
         r = D.rogations({"records": []}, MUNIS, lambda lon, lat: (lon, lat))
         self.assertEqual((r["records"], r["first_year"], r["top"]), (0, None, []))
+
+    def test_the_build_fails_with_no_record_in_spain(self):
+        """The Civilopedia line and the page need the place with most records: no placeholder, the build stops."""
+        empty = D.rogations({"records": []}, MUNIS, lambda lon, lat: (lon, lat))
+        with self.assertRaisesRegex(ValueError, "no rogation record falls in Spain"):
+            summary(empty)
+
+
+class CheckTest(unittest.TestCase):
+    """check() on an unciv.json with the rogation: PASS, FAIL without records, WARN for an EXCLUDE entry no longer met."""
+
+    def check(self, **rogation_changes):
+        drought = summary()["drought"]
+        drought["rogation"] |= rogation_changes
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "unciv.json").write_text(json.dumps({"summary": {"drought": drought}}))
+            return D.check(tmp)
+
+    def test_a_rogation_in_spain_passes(self):
+        out = self.check()
+        self.assertEqual([s for s, _ in out], ["PASS", "PASS"])
+        self.assertIn("7 INPRO records in Spain at 4 places", out[1][1])
+
+    def test_no_record_fails(self):
+        out = self.check(records=0)
+        self.assertEqual(out[-1], ("FAIL", "unciv.json drought: no INPRO rogation in Spain"))
+
+    def test_no_rogation_fails(self):
+        drought = summary()["drought"]
+        del drought["rogation"]
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "unciv.json").write_text(json.dumps({"summary": {"drought": drought}}))
+            self.assertEqual(D.check(tmp)[-1][0], "FAIL")
+
+    def test_an_exclusion_that_no_longer_applies_warns(self):
+        out = self.check(excluded={})
+        self.assertEqual(out[-1][0], "WARN")
+        self.assertIn("'Carcassonne' no longer falls in Spain", out[-1][1])
 
 
 class RogationEventsTest(unittest.TestCase):

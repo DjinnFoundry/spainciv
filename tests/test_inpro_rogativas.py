@@ -2,7 +2,9 @@
 dataset's own format (Windows-1252, `;`, CRLF, three lines of preamble, the header with its typos), the header check
 and the SHA256 pin."""
 
+import contextlib
 import hashlib
+import io
 import tempfile
 import unittest
 from pathlib import Path
@@ -56,7 +58,8 @@ class ProcessTest(unittest.TestCase):
             (Path(tmp) / I.FILE).write_bytes(body)
             with mock.patch.object(I.InproRogativas, "raw_dir", new_callable=mock.PropertyMock, return_value=Path(tmp)), \
                     mock.patch.object(I, "SHA256", sha):
-                return I.InproRogativas().process()
+                with contextlib.redirect_stdout(io.StringIO()):  # process() prints its counts
+                    return I.InproRogativas().process()
 
     def test_the_pinned_file_is_read(self):
         body = data()

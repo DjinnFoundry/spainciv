@@ -49,7 +49,8 @@ from . import unciv_events as ev
 from .spain_escasez import unruns
 from .spain_transit import spain_holder
 from .spain_unciv_fire import AI_PAY_WEIGHT_PCT, COSTS
-from .spain_unciv_wonders import century, ordinal, roman
+from .spain_unciv_wonders import century_text
+from .spain_wonders import place_key
 
 WARNING, DROUGHT = "Drought warning", "Drought"  # the events' names in Events.json
 # The chain's state, hidden stockpiles (unciv_events): the turn the drought is due, the turn its penalty ends, whether
@@ -132,14 +133,9 @@ def tile_rates(tiles: list[unciv.Tile], unit_of: list, rates: list[float | None]
     return out, spain
 
 
-def place_key(name: str) -> str:
-    """INPRO's place names, grouped: spaces trimmed and collapsed, case folded («La solana», «La Solana»)."""
-    return " ".join(name.split()).casefold()
-
-
 def rogations(inpro: dict, municipalities: list[dict], proj) -> dict:
     """INPRO's records in Spain: a point inside a SIANE municipality or at most spain_transit.ABROAD_KM off one
-    (spain_holder), less EXCLUDE. Places are INPRO's names (place_key; NAMES for an exonym), shown with their most
+    (spain_holder), less EXCLUDE. Places are INPRO's names (spain_wonders.place_key folds case, spacing and accents; NAMES for an exonym), shown with their most
     common spelling, in the province of the municipality that holds most of their points; `top` the TOP with most
     records."""
     spain = ShapeIndex([Shape([[proj(lon, lat) for lon, lat in r] for r in m["rings"]]) for m in municipalities])
@@ -169,7 +165,8 @@ def rogations(inpro: dict, municipalities: list[dict], proj) -> dict:
 
 
 def season(doc: dict, tiles: list[unciv.Tile], rogation: dict) -> dict:
-    """unciv.json's summary.drought from escasez.json, the map's tiles and the rogations in Spain (rogations)."""
+    """unciv.json's summary.drought from escasez.json, the map's tiles and the rogations in Spain (rogations); fails
+    with no rogation in Spain."""
     unit_of = unruns(doc["cell_unit"], max(c for t in tiles for c in t.cells) + 1)
     rates = unit_rates(doc)
     per_tile, spain = tile_rates(tiles, unit_of, rates)
@@ -181,7 +178,9 @@ def season(doc: dict, tiles: list[unciv.Tile], rogation: dict) -> dict:
                for b, v in sorted(by_base.items())]
     years = hydro_years(doc["months"])
     every = copy.one_in_count(spain)
-    top = rogation["top"][0] if rogation["top"] else {"place": "", "records": 0}
+    if not rogation["records"]:  # check() fails an unciv.json like that too
+        raise ValueError("INPRO: no rogation record falls in Spain")
+    top = rogation["top"][0]
     numbers = {"every": copy.number_text(every), "turns": COUNTDOWN, "penalty": PENALTY_PCT,
                "penalty_turns": PENALTY_TURNS, "rain": RAIN_PCT, "rain_one_in": copy.one_in_text(RAIN),
                "records": unciv_count(rogation["records"]), "places": rogation["places"],
@@ -203,13 +202,6 @@ def unciv_count(n: int) -> Text:
     """A count as Unciv shows it in each language: with a thousands separator from four digits on, also in Spanish
     (Unciv's Spanish rewrites 2824 as 2.824)."""
     return tr(f"{n:,}".replace(",", "."), f"{n:,}")
-
-
-def century_text(year: int | None) -> Text:
-    """The century of a year, «siglo XIV» / "14th century": a mod's text cannot carry a year (Unciv's Spanish would
-    write 1949 as 1.949)."""
-    c = century(year) if year else 0
-    return tr(f"siglo {roman(c)}", f"{ordinal(c)} century")
 
 
 def every_turns(rate: float) -> list[int]:
@@ -284,7 +276,8 @@ TEXTS = {
                 "mean. A turn is not a year: with the wait and the penalty, droughts come less often than the data's "
                 "years in alert, and how many a game has is a convention of the game. While a drought is announced or "
                 "under way, no other one is announced."),
-    # One figure a sentence here too, and centuries for the years (century_text).
+    # One figure a sentence here too, and centuries for the years (century_text): Unciv's Spanish would write 1949 as
+    # 1.949.
     "pedia_rogation": tr("Rogativa: cuando no llovía, una ciudad podía sacar en procesión a su patrón, a su Virgen o una "
                          "reliquia para pedir lluvia (rogativa pro pluvia). La base de datos INPRO (Domínguez-Castro y "
                          "otros, de la Universidad de Zaragoza, el CSIC y otros centros) reúne {records} registros de "
