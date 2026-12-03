@@ -21,7 +21,7 @@ Event chains keep their state in hidden stockpiled resources (DECISIONS A89), ch
 
 from __future__ import annotations
 
-from . import unciv, unciv_copy
+from . import unciv, game_copy
 
 SPEED = "<(modified by game speed)>"
 HIDDEN = "<hidden from users>"
@@ -100,7 +100,7 @@ def pay_choices(text: str, costs, extra_uniques=(), ai_weight: int = 0, conditio
 
     The engine's own lines for the payment and the availability are hidden: Unciv would print them as "Gain -30 Gold
     (modified by game speed)" and "Only available before Medieval era when above 30 Gold", which players misread
-    (DECISIONS E366). The choice says it in its own lines instead: what it costs (unciv_copy.pay_text, whose Spanish a
+    (DECISIONS E366). The choice says it in its own lines instead: what it costs (game_copy.pay_text, whose Spanish a
     feature's summary carries, gold_texts) and then `effects`, English lines of the feature's texts."""
     costs_by_era(costs)  # every era has one price
     out = []
@@ -112,7 +112,7 @@ def pay_choices(text: str, costs, extra_uniques=(), ai_weight: int = 0, conditio
         if ai_weight:
             uniques.append(weight_line(ai_weight))
         out.append({"text": text, "uniques": [*uniques, *extra_uniques],
-                    "civilopediaText": pedia_lines((unciv_copy.pay_text(gold)["en"], *effects))})
+                    "civilopediaText": pedia_lines((game_copy.pay_text(gold)["en"], *effects))})
     return out
 
 

@@ -34,7 +34,7 @@ from html import escape
 from string import Template
 from typing import Callable
 
-from .build import spain_unciv, unciv, unciv_copy, unciv_events
+from .build import spain_unciv, unciv, game_copy, unciv_events
 from .build import spain_unciv_fiestas as fiestas
 from .build import spain_unciv_fire as fire
 from .build import spain_unciv_wonders as wonders
@@ -274,7 +274,7 @@ def nation_templates(lang: str) -> dict:
 def nation_texts(summary: dict, nation: dict, lang: str) -> dict[str, str]:
     """A major nation's leader title, unique's name, start text, advantage and starting city in `lang`
     (unciv-nations.json), with its numbers as the language writes them. A nation that starts off its seat's tile says
-    how far (the intro, game writing, only that it starts by it: unciv_copy); a strategic resource says the technology
+    how far (the intro, game writing, only that it starts by it: game_copy); a strategic resource says the technology
     that reveals it (unciv.REVEALED_BY), before which its tiles give nothing."""
     t = nation_templates(lang)
     sub = lambda key, **fields: Template(t[key]).substitute(fields)
@@ -289,7 +289,7 @@ def nation_texts(summary: dict, nation: dict, lang: str) -> dict[str, str]:
               "resource_tiles": nation["resource_tiles"], "resource_map_tiles": nation["resource_map_tiles"],
               "hidden": sub("hidden", tech=t["techs"][tech]) if tech else "",
               "hidden_short": sub("hidden_short", tech=t["techs"][tech]) if tech else "",
-              "people": capitalised(unciv_copy.of_people(nation["population"], lang)),
+              "people": capitalised(game_copy.of_people(nation["population"], lang)),
               "share": share_words(t, nation["resource_tiles"], nation["resource_map_tiles"])}
     out = {"leader": pick(nation["leader"], lang), "unique_name": sub("unique_name", **fields),
            "intro": sub("intro", **fields), "advantage": sub("advantage", **fields),

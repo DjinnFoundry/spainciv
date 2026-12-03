@@ -730,7 +730,9 @@ not Tuesdays a week apart, or a reservoir's `first`/`last` disagree with its val
 
 **`novedades.json`** (Spain, `pipeline/build/spain_novedades.py`; loaded by `web/js/ext/novedades` after the first frame,
 for the button's dot): what changed in the latest release of ten sources against the release before it that the
-publisher compares it with (DECISIONS E200), newest data first.
+publisher compares it with (DECISIONS E200), newest data first. The `title` carries one figure and its comparison,
+without the dates `period` gives, rounded from five significant digits on; the exact figures are in the first line
+(DECISIONS E372).
 
 ```jsonc
 {"items": [{
@@ -1756,13 +1758,14 @@ the US never asks for it. About 9 kB each, 4 kB of overlay.
   }],
   "lines": [{                                        // in turns: c1-l1, c2-l1, …, c1-l2 (every character the same count)
     "id": "francisco-de-quevedo-1", "character": "francisco-de-quevedo",
-    "text": "Poderoso caballero es don Dinero, y en Madrid …",
+    "text": "Poderoso caballero es don Dinero, y en Madrid …",   // one figure, rounded (say_value, DECISIONS E370)
+    "fact": "Madrid: 8191 €. Según la Agencia Tributaria (2024).",  // the exact figures, the rank, the source and year
     "measure": "prov.irpf", "op": "max",             // max | min | rank | national
     "level": "province",                             // spain | province | urban_area | site | hex | route
-    "value": 8191, "values": [5395],                 // values: the second figure of a comparison, when there is one
+    "value": 8191, "values": [5395],                 // values: the other end's or Spain's figure, in the fact only
     "source": "aeat_irpf_municipios", "also_sources": ["…"],   // sources.json ids; also_sources only when needed
     "year": 2024,                                    // the data year, from the source's vintage; null when the vintage
-                                                     // is a span or a release date (PVGIS 2005-2023): no {año} then
+                                                     // is a span or a release date (PVGIS 2005-2023): the fact has none
     "caveat": null | "cuota líquida media por declaración; sin las cuatro provincias forales…",
     "lens": null | "irpf",                           // a lenses.json id the line's figure can be seen on
     "place": null | {"states": [28], "cells": [], "cell": 9144},  // states.json indices, hexes, the place's hex
@@ -2170,8 +2173,10 @@ metres, CC seconds, model metres, model seconds]], "components", "loose_km"}`.
 `pipeline/build/spain_expediciones.py` (DECISIONS E309-E363) from `lenses.json`, `world.json`, `states.json`,
 `wonders.json`, `novedades.json` and the interim `_lens_units` (below); read by `web/js/ext/expedicion` the first time
 the visitor sends an expedition or opens a link to one. About 80 kB. No prose: the browser writes each card from the
-files it already has (a lens's name and unit, a wonder's name and metrics, a novedad's title and line, a municipality's
-and a province's name in `world.json`, a community's in `web/js/i18n/*/expedicion.js`), with their English overlays.
+files it already has (a lens's value and unit, a wonder's name and metrics, a novedad's title and line, a municipality's
+and a province's name in `world.json`, a community's in `web/js/i18n/*/expedicion.js`), with their English overlays: a
+sentence per lens and end with one figure rounded by `web/js/approx.js`, and the exact figures in its «Ficha»
+(DECISIONS E369).
 `expediciones.en.json` is written empty, like every overlay.
 
 ```jsonc

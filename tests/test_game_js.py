@@ -630,7 +630,7 @@ class AlbumTest(unittest.TestCase):
         const soria = fipsOf('Soria'), noSoria = pool.filter((c) => states[w.raw.owner[c]].fips !== soria);
         const v0 = view({}, { won: 1 }), done = A.completionDay(v0, pool, w.raw, 4);
         const vr = A.albumView({ album: {}, states, raw: w.raw, pool: noSoria, firstFits: g.firstFits, stats: { won: 3 } });
-        const line = (name, album) => { const v = view(album, null); return AP.provinceLine(A.provincesOf(v).find((p) => p.name === name), v); };
+        const line = (name, album) => { const v = view(album, null); return AP.provinceLine(A.provincesOf(v).find((p) => p.name === name)); };
         out({ empty: AP.notes(v0, { g, storageOk: false, from: 4 }), done,
               rules: AP.notes(vr, { g: { ...g, pool: noSoria }, storageOk: true, from: 1 }),
               some: AP.notes(view({ [fipsOf('Granada')]: [2] }, { won: 1 }), { g, storageOk: true, from: 3 }),
@@ -644,10 +644,10 @@ class AlbumTest(unittest.TestCase):
         self.assertEqual(e[0], "Este navegador no deja guardar el álbum.")
         self.assertEqual(e[1], "Gana una partida para colorear tu primera provincia.")
         self.assertEqual(e[2], f"Si ganas las próximas {got['done'] - 3} partidas, completas el álbum el día {got['done']} del juego.")
-        self.assertTrue(e[3].startswith("Cada día sale un hexágono distinto y ninguno se repite en 1054 días."), e[3])
-        self.assertIn("de 50 (Barcelona) a 6 (Segovia)", e[3])
-        self.assertEqual(e[4], "Ceuta y Melilla no salen en el juego: la primera pista («Norte de África», en la costa) solo "
-                               "dejaría 2 hexágonos posibles, y tiene que dejar al menos 20 para no regalar la respuesta.")
+        self.assertTrue(e[3].startswith("Cada día sale un hexágono distinto, sin repetir en 1054 días."), e[3])
+        self.assertIn("Barcelona, 50; Segovia, 6.", e[3])
+        self.assertEqual(e[4], "Ceuta y Melilla no salen en el juego: su primera pista («Norte de África», en la costa) dejaría "
+                               "solo 2 hexágonos posibles, y el juego pide al menos 20.")
         self.assertEqual(e[5], "1 partida ganada antes del álbum no tiene provincia.")
         self.assertEqual(len(e), 6)
         # A province taken out for another reason gets its own line; the counts are plural.
@@ -655,7 +655,8 @@ class AlbumTest(unittest.TestCase):
         self.assertIn("Soria no sale en el juego: ningún hexágono suyo cumple las reglas del juego.", got["rules"])
         self.assertIn("3 partidas ganadas antes del álbum no tienen provincia.", got["rules"])
         self.assertNotIn("Gana una partida para colorear tu primera provincia.", got["some"])
-        self.assertEqual(got["segovia"], "Segovia · 6 de los 1054 hexágonos del juego · sale una vez cada 176 días de media · aún no la tienes")
+        # the game's rules, exact and short: no «6 de los 1054» (E371)
+        self.assertEqual(got["segovia"], "Segovia · 6 hexágonos en el juego · sale cada 176 días de media · aún no la tienes")
         self.assertTrue(got["barcelona"].endswith("ganada 2 veces"))
         self.assertTrue(got["granada"].endswith("ganada una vez"))
 
@@ -663,12 +664,12 @@ class AlbumTest(unittest.TestCase):
         got = run(self.NOTES, "en")
         e = got["empty"]
         self.assertEqual(e[0], "This browser does not let the album be saved.")
-        self.assertEqual(e[4], "Ceuta and Melilla never come up in the game: the first clue (“North Africa”, on the coast) would "
-                               "leave only 2 possible hexes, and it must leave at least 20 so it doesn't give the answer away.")
+        self.assertEqual(e[4], "Ceuta and Melilla never come up in the game: their first clue (“North Africa”, on the coast) would "
+                               "leave only 2 possible hexes, and the game needs at least 20.")
         self.assertEqual(e[5], "1 game won before the album has no province.")
         self.assertIn("Soria never comes up in the game: none of its hexes meets the game's rules.", got["rules"])
         self.assertIn("3 games won before the album have no province.", got["rules"])
-        self.assertTrue(got["segovia"].startswith("Segovia · 6 of the game's 1,054 hexes · comes up once every 176 days"),
+        self.assertTrue(got["segovia"].startswith("Segovia · 6 hexes in the game · comes up every 176 days"),
                         got["segovia"])
         self.assertTrue(got["barcelona"].endswith("won 2 times"), got["barcelona"])
         self.assertTrue(got["granada"].endswith("won once"), got["granada"])

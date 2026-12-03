@@ -844,7 +844,7 @@ class FireSeasonTest(unittest.TestCase):
         """'about N a season' sits next to the count of all great fires, those off Spain's land tiles too."""
         s = self.season([self.fire(1, 600), self.fire(2, 600), self.fire(4, 600)])  # the last at sea
         self.assertEqual((s["great_fires"], s["on_spanish_tiles"], s["fires_per_season"]), (3, 2.0, 1.0))
-        # 3 fires in 2 seasons: "almost two" a year, rounded as the popup says it (unciv_copy.approx).
+        # 3 fires in 2 seasons: "almost two" a year, rounded as the popup says it (game_copy.approx).
         self.assertIn("arden de media casi dos grandes incendios al año", s["texts"]["event"]["es"])
         self.assertIn("Spain has almost two great fires a year on average", s["texts"]["event"]["en"])
         self.assertFalse(s["texts"]["event"]["es"].startswith("Verano"))  # the event fires in any season

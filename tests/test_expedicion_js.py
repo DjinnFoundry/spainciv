@@ -114,40 +114,49 @@ class ModelTest(unittest.TestCase):
         """)
         floor = ("Solo cuentan los municipios con 1000 habitantes o más (Padrón de 2025): una regla de las expediciones "
                  "para que un pueblo muy pequeño no encabece una tasa.")
-        self.assertEqual(got["wind"]["finding"],
-                         "Viento: el valor más alto de España está en el hexágono de Pájara (Las Palmas): 10,0 m/s de media a 100 m.")
-        self.assertEqual(got["wind"]["spain"], "España: 5,5 m/s de media a 100 m (media de los hexágonos)")
-        self.assertEqual(got["wind"]["fine"], ["Esta lente mide cada hexágono; el nombre es el del municipio que ocupa la mayor parte de él."])
+        hexes = "Esta lente mide cada hexágono; el nombre es el del municipio que ocupa la mayor parte de él."
+        # one sentence with one rounded figure; the exact figures, Spain's, the notes and the source in the «Ficha» (E369)
+        self.assertEqual(got["wind"]["finding"], "En el hexágono de Pájara (Las Palmas) el viento sopla de media a diez metros "
+                                                 "por segundo, el más fuerte de España.")
+        self.assertEqual(got["wind"]["ficha"], ["El hexágono de Pájara (Las Palmas): 10,0 m/s de media a 100 m",
+                                                "España: 5,5 m/s de media a 100 m (media de los hexágonos)", hexes])
         self.assertEqual(got["wind"]["source"]["id"], "wind_speed")
-        self.assertEqual(got["income"]["finding"], "Renta por persona: el municipio con el valor más alto de España es Pozuelo de Alarcón "
-                                                   "(Madrid): 32.612\u00a0€ (renta neta por persona).")
-        self.assertEqual(got["income"]["spain"], "España: 15.954\u00a0€ (media por habitante de los municipios con dato)")
-        self.assertEqual(got["income"]["fine"], [floor])
-        self.assertRegex(got["basque"]["finding"], r"^Renta por persona: el municipio con el valor más alto del País Vasco es ")
-        self.assertEqual(got["home"]["finding"], "Valor tasado de la vivienda: la provincia con el valor más alto de Castilla-La "
-                                                 "Mancha es Guadalajara: 1755\u00a0€/m² (valor tasado de la vivienda libre).")
-        self.assertEqual(got["home"]["fine"], [])
-        self.assertEqual(got["wait"]["finding"], "Espera quirúrgica: la comunidad con el valor más bajo de España es la "
-                                                 "Comunidad de Madrid: 50 días.")
-        self.assertEqual(got["comarca"]["finding"], "Ganadería: la comarca agraria con el valor más alto de Aragón es La Litera "
-                                                    "(Huesca): 143,2 unidades ganaderas (UGT) por km².")
-        self.assertIn("de La Rioja es Ezcaray (La Rioja): 52,7 viviendas turísticas", got["rioja"]["finding"])
-        self.assertTrue(got["dens"]["finding"].endswith(": 21.220 habitantes / km²."))  # in full, never «21,2 mil»
-        self.assertIn("Noja (Cantabria): 5243\u00a0€ (gasto no financiero por habitante).", got["spend"]["finding"])
+        self.assertEqual(got["income"]["finding"], "En Pozuelo de Alarcón (Madrid), cada vecino tiene de media casi 33.000 euros "
+                                                   "netos al año, la renta por persona más alta de España.")
+        self.assertEqual(got["income"]["ficha"], ["Pozuelo de Alarcón (Madrid): 32.612\u00a0€ (renta neta por persona)",
+                                                  "España: 15.954\u00a0€ (media por habitante de los municipios con dato)", floor])
+        self.assertRegex(got["basque"]["finding"], r"^En .+, cada vecino .+, la renta por persona más alta del País Vasco\.$")
+        self.assertEqual(got["home"]["finding"], "En la provincia de Guadalajara, una vivienda libre se tasa de media en casi "
+                                                 "1800 euros el metro cuadrado, el valor más alto de Castilla-La Mancha.")
+        self.assertEqual(got["home"]["ficha"], ["Guadalajara: 1755\u00a0€/m² (valor tasado de la vivienda libre)",
+                                                "España: 2355\u00a0€/m²"])
+        self.assertEqual(got["wait"]["finding"], "En la Comunidad de Madrid la espera media para operarse es de cincuenta días, "
+                                                 "la más corta de España.")
+        self.assertEqual(got["comarca"]["finding"], "En la comarca agraria de La Litera (Huesca) pastan más de 140 unidades "
+                                                    "ganaderas por kilómetro cuadrado, la mayor densidad de ganado de Aragón.")
+        self.assertIn("En Ezcaray (La Rioja) hay unas 53 viviendas turísticas por cada mil vecinos", got["rioja"]["finding"])
+        self.assertIn("viven más de 21.000 personas por kilómetro cuadrado", got["dens"]["finding"])
+        self.assertEqual(got["dens"]["ficha"][0], "El hexágono de Barcelona (Barcelona): 21.220 habitantes / km²")  # in full
+        self.assertIn("Noja (Cantabria): 5243\u00a0€ (gasto no financiero por habitante)", got["spend"]["ficha"])
         self.assertIn("los hexágonos de ", got["many"]["finding"])
-        self.assertEqual(got["whs"]["finding"], "Patrimonio Mundial: Cueva de Altamira y arte rupestre paleolítico del norte "
-                                                "de España, sitio n.º 310 de la lista de la UNESCO, inscrito por los criterios "
-                                                "(i) y (iii), culturales.")
-        self.assertEqual(got["whs"]["fine"], ["Wikidata registra 19 elementos de este sitio en España."])
-        self.assertTrue(got["nat"]["finding"].endswith("inscrito por el criterio (ix), natural."))
+        self.assertEqual(got["whs"]["finding"], "La expedición llega a Cueva de Altamira y arte rupestre paleolítico del norte "
+                                                "de España, en la lista del Patrimonio Mundial por su valor cultural.")
+        self.assertEqual(got["whs"]["ficha"], ["Sitio n.º 310 de la lista de la UNESCO.",
+                                               "Wikidata registra 19 elementos de este sitio en España."])
+        self.assertTrue(got["nat"]["finding"].endswith("por su valor natural."))
         self.assertEqual(got["whs"]["source"], {"source": "wikidata_es"})
-        self.assertEqual(got["park"]["finding"], "Parque Nacional: Parque Nacional del Teide. 5.113.021 visitantes en 2025, "
-                                                 "de 15.810.283 en toda la Red.")
-        self.assertRegex(got["uni"]["finding"], r"^Universidad: .+, con [\d.]+ estudiantes en el curso 2024-2025\.$")
-        self.assertRegex(got["cat"]["finding"], r"^Catedral o concatedral según Wikidata: .+, en .+ \(.+\)\. Una de las 81 del mapa")
+        self.assertEqual(got["park"]["finding"], "En un año pasaron por el Parque Nacional del Teide más de cinco millones de "
+                                                 "visitantes, más que por ningún otro Parque Nacional.")
+        self.assertEqual(got["park"]["ficha"], ["5.113.021 visitantes en 2025, de 15.810.283 en toda la Red de Parques "
+                                                "Nacionales."])
+        self.assertRegex(got["uni"]["finding"], r"^En la .+ estudian (casi|más de|unas) [\d.]+ personas\.$")
+        self.assertRegex(got["uni"]["ficha"][0], r"^[\d.]+ estudiantes de grado, máster y doctorado en el curso 2024-2025\.$")
+        self.assertRegex(got["cat"]["finding"], r"^La expedición se detiene ante la .+, en .+ \(.+\)\.$")
+        self.assertEqual(got["cat"]["ficha"], ["Catedral o concatedral según Wikidata: una de las 81 del mapa fuera de un "
+                                               "sitio del Patrimonio Mundial."])
         self.assertTrue(got["nov"]["finding"].startswith("Novedad de los datos: "))
-        self.assertTrue(got["nov"]["line"].startswith("En el mapa: "))
-        self.assertIsNone(got["head"]["line"])
+        self.assertTrue(got["nov"]["ficha"][0].startswith("En el mapa: "))
+        self.assertEqual(got["head"]["ficha"], [])
         self.assertTrue(got["head"]["novedad"])
 
     def test_every_community_has_both_forms_and_no_card_reads_de_without_an_article(self):
@@ -172,18 +181,22 @@ class ModelTest(unittest.TestCase):
                   wait: w('lens', (c) => c.id === 'surgery_wait.min.es'), park: w('wonder', (c) => c.id === 'pn-teide'),
                   basque: w('lens', (c) => c.id === 'income.max.16'), whs: w('wonder', (c) => c.id === 'whs-310') });
         """, lang="en")
-        self.assertEqual(got["wind"]["finding"], "Wind: the highest value in Spain is in the hex of Pájara (Las Palmas): 10.0 m/s mean at 100 m.")
-        self.assertEqual(got["wind"]["spain"], "Spain: 5.5 m/s mean at 100 m (mean of the hexes)")
-        self.assertEqual(got["income"]["finding"], "Income per person: the municipality with the highest value in Spain is Pozuelo de "
-                                                   "Alarcón (Madrid): €32,612 (net income per person).")
-        self.assertEqual(got["income"]["fine"], ["Only municipalities with 1,000 residents or more count (2025 Padrón), a "
-                                                 "rule of this feature so a tiny village cannot top a rate."])
-        self.assertIn("in the Basque Country is ", got["basque"]["finding"])
-        self.assertEqual(got["wait"]["finding"], "Surgery wait: the autonomous community with the lowest value in Spain is "
-                                                 "the Community of Madrid: 50 days.")
-        self.assertEqual(got["park"]["finding"], "National Park: Parque Nacional del Teide. 5,113,021 visitors in 2025, "
-                                                 "of 15,810,283 across the whole network.")
-        self.assertEqual(got["whs"]["fine"], ["Wikidata lists 19 items of this site in Spain."])
+        self.assertEqual(got["wind"]["finding"], "In the hex of Pájara (Las Palmas), the wind blows at ten metres per second "
+                                                 "on average, the strongest in Spain.")
+        self.assertEqual(got["wind"]["ficha"][:2], ["The hex of Pájara (Las Palmas): 10.0 m/s mean at 100 m",
+                                                    "Spain: 5.5 m/s mean at 100 m (mean of the hexes)"])
+        self.assertEqual(got["income"]["finding"], "In Pozuelo de Alarcón (Madrid), each resident has almost 33,000 euros a year "
+                                                   "after tax on average, the highest income per person in Spain.")
+        self.assertEqual(got["income"]["ficha"][2], "Only municipalities with 1,000 residents or more count (2025 Padrón), a "
+                                                    "rule of this feature so a tiny village cannot top a rate.")
+        self.assertIn("the highest income per person in the Basque Country.", got["basque"]["finding"])
+        self.assertEqual(got["wait"]["finding"], "In the Community of Madrid, the average wait for surgery is fifty days, the "
+                                                 "shortest in Spain.")
+        self.assertEqual(got["park"]["finding"], "In a year, over five million visitors came to the Parque Nacional del Teide, "
+                                                 "more than to any other National Park.")
+        self.assertEqual(got["park"]["ficha"], ["5,113,021 visitors in 2025, of 15,810,283 across the whole National Parks "
+                                                "network."])
+        self.assertEqual(got["whs"]["ficha"][1], "Wikidata lists 19 items of this site in Spain.")
 
 
 # index.js on a stand-in app: the real emitter and hash state of app/api.js, a top bar and a lens dock of plain objects,
@@ -271,6 +284,10 @@ class ExtensionTest(unittest.TestCase):
         self.assertEqual(got["dock"], 1)  # the phone copy in the lens dock
         self.assertIn("Expedición 1", got["one"]["html"])
         self.assertIn("Otra expedición", got["one"]["html"])
+        # the finding, then the closed «Ficha» with the exact figures and the source (E369)
+        self.assertRegex(got["one"]["html"], r'<p class="xp-find">[^<]+</p>\s*<details class="xp-ficha"><summary>Ficha</summary>'
+                                             r'<p class="xp-fine">')
+        self.assertNotIn("<details class=\"xp-ficha\" open", got["one"]["html"])
         self.assertIn("Con «España por descubrir» encendido", got["one"]["html"])  # the fog toggle is off
         self.assertIn("expedicion=1", got["one"]["hash"])
         self.assertEqual(json.loads(got["one"]["saved"]), {"n": 1})

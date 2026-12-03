@@ -70,13 +70,10 @@ export function requestTab(app, g, { isLand, placeOf, saved, store, shareUrl }, 
     ${c.lens ? `<button type="button" class="btn gm-req-lens" data-lens="${esc(c.lens.id)}">${esc(t("game.req.lens"))}</button>`
       : `<span class="gm-req-hint muted">${esc(t("game.req.hover"))}</span>`}</li>`;
 
-  // One condition at a tried hex: ✓ or ✗, the value as its lens writes it, Spain's figure when that is the threshold.
-  const checkLine = ({ cond: c, value, pass }) => {
-    const what = R.valueText(c, value), basis = c.national && R.nationalBasis(c);
-    const spain = c.national ? ` (${t("game.req.national", { value: R.nationalText(c) })}${basis ? `, ${basis}` : ""})` : "";
-    return `<li class="gm-req-${pass ? "ok" : "no"}"><span class="gm-req-mark" aria-hidden="true">${pass ? "✓" : "✗"}</span>
-      <span class="sr-only">${esc(t(pass ? "game.req.pass" : "game.req.fail"))}: </span>${esc(what + spain)}</li>`;
-  };
+  // One condition at a tried hex: ✓ or ✗ and the value as its lens writes it (Spain's figure, when it is the threshold,
+  // is in the condition's line above, once).
+  const checkLine = ({ cond: c, value, pass }) => `<li class="gm-req-${pass ? "ok" : "no"}"><span class="gm-req-mark" aria-hidden="true">${pass ? "✓" : "✗"}</span>
+      <span class="sr-only">${esc(t(pass ? "game.req.pass" : "game.req.fail"))}: </span>${esc(R.valueText(c, value))}</li>`;
 
   const text = (s) => R.shareText({ day, marks: s.marks, won: s.won, url: shareUrl("encargo") });
 

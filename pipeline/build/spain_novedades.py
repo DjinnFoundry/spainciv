@@ -11,7 +11,10 @@ same bytes, and there is no build date in the file.
 * **Rankings**: counts by absolute change, with the % beside it, so a province of a few hundred dwellings does not lead;
   prices and shares by their change in % or points. Ties go by name.
 * **Wording**: fixed templates. A change that rounds to zero at the decimals shown says "igual que" / "the same as".
-  Numbers go in through Text.format, so each language writes its own.
+  Numbers go in through Text.format, so each language writes its own. The headline carries one figure, rounded when
+  it has five significant digits or more (game_copy.rounded: "unos 320 millones de pasajeros"), and its comparison in
+  one clause, without the dates the period line above it already gives; the exact figures go in the first line
+  (DECISIONS E372, game_copy.headline_problems).
 * **Ids and dates**: `<kind>-<period>`; `date` is the end of the period the data describe (a week's Tuesday, the last
   day of a month or quarter, 1 January for the Padrón, 31 December for a year). The feed is newest first.
 
@@ -32,6 +35,7 @@ from ..core.lang import Num, Text, join_texts, num, pct
 from ..core.store import load_interim, load_web, write_web
 from ..countries import active
 from ..sources.es.provinces import COMMUNITIES, COMMUNITY_NAMES
+from .game_copy import MILLION_WORDS, rounded, share_words
 from .spain_daily import burnt_cells
 from .spain_fiesta import municipality_cells
 from .texts_es import EN_MONTHS, MONTHS, date_text, month_year
@@ -52,6 +56,7 @@ SOURCE = {"embalses": "boletin_hidrologico", "viviendas_turisticas": "ine_vivien
 TOP = 3  # names in a "most" line
 MIN_LIST = 5000  # a community moves the waiting-list item only with at least this many surgical patients (E295)
 MINUS = "−"
+ROUND_FROM = 10_000  # a headline's count with five digits or more is rounded (game_copy.HEADLINE_DIGITS)
 
 
 # --- words and numbers ------------------------------------------------------------------------------------------
@@ -116,6 +121,18 @@ def pp_change(now: float, before: float, vs: Text) -> Text:
     return change(d, 1, tr("{d} {unit} más que {vs}", "{d} {unit} up from {vs}"),
                   tr("{d} {unit} menos que {vs}", "{d} {unit} down from {vs}"), tr("igual que {vs}", "the same as {vs}"),
                   vs=vs, unit=unit)
+
+
+def about_count(x: float, noun: Text | None = None, feminine: bool = False) -> Text:
+    """A count as a headline says it: from ROUND_FROM on, rounded (game_copy.rounded): "unos 320 millones de
+    pasajeros", "about 320 million passengers"; below it, whole ("900 viviendas")."""
+    def one(lang):
+        figure = num(round(x), None, lang) if x < ROUND_FROM else rounded(x, lang, feminine)
+        if noun is None:
+            return figure
+        joint = " de " if lang == "es" and figure.endswith(MILLION_WORDS) else " "
+        return f"{figure}{joint}{noun[lang]}"
+    return Text(es=one("es"), en=one("en"))
 
 
 def day(iso: str) -> Text:
@@ -189,13 +206,12 @@ def embalses(doc: dict | None) -> dict | None:
     if now[2] is None or before[2] is None:
         return None
     year_ago = (date.fromisoformat(dates[i]) - timedelta(weeks=52)).isoformat()
-    lines = []
+    lines = [line(tr("{a} de {c} hm³ ({p}); la semana anterior, {b} hm³ ({q})",
+                     "{a} of {c} hm³ ({p}); the week before, {b} hm³ ({q})").format(
+        a=Num(now[0]), c=Num(now[1]), p=pct_of(now[2]), b=Num(before[0]), q=pct_of(before[2])))]
     if year_ago in dates and (ago := spain(dates.index(year_ago)))[2] is not None:
         lines.append(line(tr("Hace un año, {p} (semana del {d})", "A year earlier, {p} (week of {d})").format(
             p=pct_of(ago[2]), d=day(year_ago))))
-    lines.append(line(tr("{a} de {c} hm³; la semana anterior, {b} hm³ ({p})",
-                         "{a} of {c} hm³; the week before, {b} hm³ ({p})").format(
-        a=Num(now[0]), c=Num(now[1]), b=Num(before[0]), p=pct_of(before[2]))))
     deltas = {b["name"]: (basin_pct(b, i) - basin_pct(b, j), basin_pct(b, i), b) for b in basins
               if basin_pct(b, i) is not None and basin_pct(b, j) is not None}
     for word, rev in ((tr("Más subió", "Rose most"), True), (tr("Más bajó", "Fell most"), False)):
@@ -206,8 +222,8 @@ def embalses(doc: dict | None) -> dict | None:
     return item(
         "embalses", dates[i], dates[j],
         tr("Semana del {a} frente a la del {b}", "Week of {a} against the week of {b}").format(a=day(dates[i]), b=day(dates[j])),
-        tr("Embalses peninsulares: {p} la semana del {d}, {c}", "Peninsular reservoirs: {p} in the week of {d}, {c}").format(
-            p=pct_of(now[2]), d=day(dates[i]), c=pp_change(now[2], before[2], tr("la anterior", "the week before"))),
+        tr("Embalses peninsulares al {p}, {c}", "Peninsular reservoirs at {p}, {c}").format(
+            p=pct_of(now[2]), c=pp_change(now[2], before[2], tr("la semana anterior", "the week before"))),
         lines, {"now": now[2], "before": before[2], "unit": "pct", "now_hm3": now[0], "before_hm3": before[0]},
         dates[i], open={"lens": "embalses", "semana": dates[i]}, tag="provisional")
 
@@ -243,13 +259,15 @@ def viviendas_turisticas(src: dict, index: dict[str, int], names: list[str]) -> 
         return None
     (y, m), (py, pm) = (map(int, src["period"].split("-")), map(int, prev["period"].split("-")))
     now, before = src["nation"]["dwellings"], prev["nation"]["dwellings"]
-    lines = count_movers(by_province(src["provinces"], index), by_province(prev["provinces"], index), names)
-    vs = tr("en {p}", "{p}").format(p=month_year(py, pm))
+    lines = [line(tr("{n} en {p}; en {q}, {b}", "{n} in {p}; in {q}, {b}").format(
+        n=Num(now), p=month_year(y, m), q=month_year(py, pm), b=Num(before)))]
+    lines += count_movers(by_province(src["provinces"], index), by_province(prev["provinces"], index), names)
     return item(
         "viviendas_turisticas", month_end(y, m), month_end(py, pm),
         tr("{a} frente a {b}", "{a} against {b}").format(a=capital(month_year(y, m)), b=month_year(py, pm)),
-        tr("Viviendas turísticas: {n} en {p}, {c} ({b})", "Tourist dwellings: {n} in {p}, {c} ({b})").format(
-            n=Num(now), p=month_year(y, m), c=pct_change(now, before, vs), b=Num(before)),
+        tr("Viviendas turísticas: {n}, {c}", "Tourist dwellings: {n}, {c}").format(
+            n=about_count(now, feminine=True),
+            c=pct_change(now, before, tr("un año antes", "a year earlier"))),
         lines, {"now": now, "before": before, "unit": "count"}, src["period"], lens="tourist_homes", tag="experimental")
 
 
@@ -284,14 +302,15 @@ def valor_tasado(src: dict, index: dict[str, int], names: list[str]) -> dict | N
     y, q = src["year"], src["quarter"]
     now, before = by_province(src["provinces"], index), by_province(prev["provinces"], index)
     changes = {k: 100 * (now[k] / before[k] - 1) for k in now if before.get(k)}
-    euros = lambda x: tr("{x} €/m²", "€{x}/m²").format(x=Num(x, 1))
+    euros = lambda x, d=1: tr("{x} €/m²", "€{x}/m²").format(x=Num(x, d))
+    lines = [line(tr("{v} en el {p}; un año antes, {b}", "{v} in {p}; a year earlier, {b}").format(
+        v=euros(src["spain"]), p=quarter_name(y, q), b=euros(prev["spain"])))] + price_movers(changes, names)
     return item(
         "valor_tasado", month_end(y, 3 * q), month_end(y - 1, 3 * q),
         tr("{a} frente al de {b}", "{a} against Q{q} {b}").format(a=capital(quarter_name(y, q)), b=y - 1, q=q),
-        tr("Vivienda libre tasada: {v} en el {p}, {c} ({b})", "Appraised free-market housing: {v} in {p}, {c} ({b})").format(
-            v=euros(src["spain"]), p=quarter_name(y, q),
-            c=pct_change(src["spain"], prev["spain"], tr("un año antes", "a year earlier")), b=euros(prev["spain"])),
-        price_movers(changes, names), {"now": src["spain"], "before": prev["spain"], "unit": "eur_m2"}, f"{y}T{q}",
+        tr("Vivienda libre tasada: {v}, {c}", "Appraised free-market housing: {v}, {c}").format(
+            v=euros(src["spain"], 0), c=pct_change(src["spain"], prev["spain"], tr("un año antes", "a year earlier"))),
+        lines, {"now": src["spain"], "before": prev["spain"], "unit": "eur_m2"}, f"{y}T{q}",
         lens="home")
 
 
@@ -311,7 +330,9 @@ def padron(src: dict, index: dict[str, int], names: list[str], muni_names: dict[
     new = sum(1 for m in src["municipalities"].values() if m["pop"].get(now_k) is not None) - len(munis)
     lost = {g for g, (a, b) in munis.items() if a < b}
     now, before = nation[now_k], nation[before_k]
-    lines = [line(tr("España: {n}, {c}", "Spain: {n}, {c}").format(n=Num(now), c=change(
+    lines = [line(tr("{n} de los {t} municipios con cifra en los dos años", "{n} of the {t} municipalities with a figure in "
+                     "both years").format(n=Num(len(lost)), t=Num(len(munis))))]
+    lines += [line(tr("España: {n}, {c}", "Spain: {n}, {c}").format(n=Num(now), c=change(
         now - before, 0, tr("{d} más ({p})", "{d} more ({p})"), tr("{d} menos ({p})", "{d} fewer ({p})"),
         tr("igual que un año antes", "the same as a year earlier"), p=signed_pct(100 * (now / before - 1)))))]
     prov = {index[p]: v["pop"][now_k] - v["pop"][before_k] for p, v in src["provinces"].items()
@@ -337,11 +358,26 @@ def padron(src: dict, index: dict[str, int], names: list[str], muni_names: dict[
     return item(
         "padron", f"{y}-01-01", f"{y - 1}-01-01",
         tr("1 de enero de {a} frente a 1 de enero de {b}", "1 January {a} against 1 January {b}").format(a=y, b=y - 1),
-        tr("{n} de los {t} municipios con cifra en los dos años perdieron población entre el 1 de enero de {b} y el de {a}",
-           "{n} of the {t} municipalities with a figure in both years lost population between 1 January {b} and 1 "
-           "January {a}").format(n=Num(len(lost)), t=Num(len(munis)), a=y, b=y - 1),
+        capital(lost_share(len(lost) / len(munis) if munis else 0)),
         lines, {"now": now, "before": before, "unit": "count", "lost": len(lost), "compared": len(munis)}, str(y),
         lens="density", states=losers)
+
+
+def lost_share(p: float) -> Text:
+    """The Padrón headline: "casi la mitad de los municipios perdieron población en un año", "más o menos uno de cada
+    tres municipios perdió población en un año", "más del 70 % de los municipios…" (game_copy.share_words)."""
+    if not p:
+        return tr("ningún municipio perdió población en un año", "no municipality lost population in a year")
+
+    def one(lang):
+        share = share_words(p, lang, feminine=False)
+        half = not re.search(r"\b(uno de cada|one in)\b", share)  # "casi la mitad", "más del 70 %": "de los municipios"
+        if lang == "es":
+            return f"{share} de los municipios perdieron población en un año" if half else \
+                f"{share} municipios perdió población en un año"
+        return f"{share} of the municipalities lost population in a year" if half else \
+            f"{share} municipalities lost population in a year"
+    return Text(es=one("es"), en=one("en"))
 
 
 def incendios(src: dict, grid: HexGrid, proj, owner: list[int]) -> dict | None:
@@ -361,24 +397,30 @@ def incendios(src: dict, grid: HexGrid, proj, owner: list[int]) -> dict | None:
     mean = sum(others) / len(others)
     fires = [f for f in src["fires"] if f["year"] == last]
     land = lambda cells: [c for c in cells if 0 <= c < grid.size and owner[c] >= 0]
-    lines = [line(tr("{y}: {a} ha", "{y}: {a} ha").format(y=last - 1, a=Num(round(area[last - 1]))))]
+    perimeters = tr("perímetro", "perimeter") if count[last] == 1 else tr("perímetros", "perimeters")
+    exact = tr("{a} ha en {n} {w} del EFFIS", "{a} ha in {n} EFFIS {w}").format(
+        a=Num(round(area[last])), n=Num(count[last]), w=perimeters)
+    if mean:
+        exact = exact + tr("; media de {f}-{b}, {m} ha", "; {f}-{b} mean, {m} ha").format(f=first, b=last - 1,
+                                                                                     m=Num(round(mean)))
+    lines = [line(exact), line(tr("{y}: {a} ha", "{y}: {a} ha").format(y=last - 1, a=Num(round(area[last - 1]))))]
     for f in sorted(fires, key=lambda f: (-f["area_ha"], f["month"], f["province"] or ""))[:TOP]:
         m = tr(MONTHS[f["month"] - 1], EN_MONTHS[f["month"] - 1])
         text = (tr("Incendio de {m} en {p}: {a} ha", "Fire of {m} in {p}: {a} ha") if f["province"]
                 else tr("Incendio de {m}, sin provincia: {a} ha", "Fire of {m}, no province: {a} ha"))
         lines.append(line(text.format(m=m, p=f["province"] or "", a=Num(round(f["area_ha"]))),
                           places=[f["province"]] if f["province"] else None, cells=land(burnt_cells([f], proj, grid))))
-    perimeters = tr("perímetro", "perimeter") if count[last] == 1 else tr("perímetros", "perimeters")
-    head = tr("Incendios de {y}: {a} ha en {n} {w} del EFFIS", "Wildfires of {y}: {a} ha in {n} EFFIS {w}")
+    head = tr("Incendios de {y}: {a} quemadas", "Wildfires of {y}: {a} burnt")
     if mean:
-        head = tr("Incendios de {y}: {a} ha en {n} {w} del EFFIS, {r} veces la media de {f}-{b} ({m} ha)",
-                  "Wildfires of {y}: {a} ha in {n} EFFIS {w}, {r} times the {f}-{b} mean ({m} ha)")
+        head = tr("Incendios de {y}: {a} quemadas, {r} veces la media de {f}-{b}",
+                  "Wildfires of {y}: {a} burnt, {r} times the {f}-{b} mean")
     return item(
         "incendios", f"{last}-12-31", f"{last - 1}-12-31",
         (tr("{a} frente a {b} y a la media de {f}-{b}", "{a} against {b} and the {f}-{b} mean") if mean
          else tr("{a} frente a {b}", "{a} against {b}")).format(a=last, b=last - 1, f=first),
-        head.format(y=last, a=Num(round(area[last])), n=Num(count[last]), w=perimeters,
-                    r=Num(area[last] / mean, 1) if mean else "", f=first, b=last - 1, m=Num(round(mean))),
+        head.format(y=last, a=about_count(area[last], tr("ha", "ha"), feminine=True),
+                    r=tr(rounded(area[last] / mean, "es"), rounded(area[last] / mean, "en")) if mean else "",
+                    f=first, b=last - 1),
         lines, {"now": area[last], "before": area[last - 1], "mean": mean, "unit": "ha"}, str(last), lens="wildfires")
 
 
@@ -396,8 +438,8 @@ def banda_ancha(src: dict, index: dict[str, int], names: list[str]) -> dict | No
     return item(
         "banda_ancha", f"{y}-06-30", f"{y - 1}-06-30",
         tr("Junio de {a} frente a junio de {b}", "June {a} against June {b}").format(a=y, b=y - 1),
-        tr("Cobertura a 100 Mbps: {p} de los hogares en {m}, {c}", "Coverage at 100 Mbps: {p} of households in {m}, {c}").format(
-            p=pct_of(now), m=june(y), c=pp_change(now, before, tr("en {m}", "{m}").format(m=june(y - 1)))),
+        tr("Cobertura a 100 Mbps: {p} de los hogares, {c}", "Coverage at 100 Mbps: {p} of households, {c}").format(
+            p=pct_of(now), c=pp_change(now, before, tr("un año antes", "a year earlier"))),
         price_movers(changes, names, points), {"now": now, "before": before, "unit": "pp"}, str(y), lens="broadband")
 
 
@@ -426,15 +468,18 @@ def aeropuertos(infra: dict) -> dict | None:
     y = airports[0]["year"]
     now = sum(a["enplanements"] or 0 for a in airports)
     both, before = sum(a["enplanements"] for a in pairs), sum(a["enplanements_prev"] for a in pairs)
-    lines = movers([(a["name"], a["enplanements"], a["enplanements_prev"], a.get("cell")) for a in pairs])
+    lines = [line(tr("{n} pasajeros en {y}; en {b}, {p}", "{n} passengers in {y}; in {b}, {p}").format(
+        n=Num(now), y=y, b=y - 1, p=Num(before)))]
+    lines += movers([(a["name"], a["enplanements"], a["enplanements_prev"], a.get("cell")) for a in pairs])
     if (n := len(airports) - len(pairs)):
         lines.append(line(tr("{n} sin cifra de {y} no cuentan en la variación",
                              "{n} without a {y} figure are left out of the change").format(n=n, y=y - 1)))
     return item(
         "aeropuertos", f"{y}-12-31", f"{y - 1}-12-31",
         tr("{a} frente a {b}", "{a} against {b}").format(a=y, b=y - 1),
-        tr("Aeropuertos de Aena: {n} pasajeros en {y}, {c} ({b})", "Aena airports: {n} passengers in {y}, {c} ({b})").format(
-            n=Num(now), y=y, c=pct_change(both, before, tr("en {y}", "{y}").format(y=y - 1)), b=Num(before)),
+        tr("Aeropuertos de Aena: {n}, {c}", "Aena airports: {n}, {c}").format(
+            n=about_count(now, tr("pasajeros", "passengers")),
+            c=pct_change(both, before, tr("en {y}", "{y}").format(y=y - 1))),
         lines, {"now": now, "before": before, "unit": "count"}, str(y),
         cells=[a["cell"] for a in airports if a.get("cell") is not None])
 
@@ -453,9 +498,12 @@ def puertos(src: dict, infra: dict) -> dict | None:
     return item(
         "puertos", f"{y}-12-31", f"{y - 1}-12-31",
         tr("{a} frente a {b}", "{a} against {b}").format(a=y, b=y - 1),
-        tr("Puertos del Estado: {n} t en {y}, {c} ({b})", "Puertos del Estado: {n} t in {y}, {c} ({b})").format(
-            n=Num(now), y=y, c=pct_change(now, before, tr("en {y}", "{y}").format(y=y - 1)), b=Num(before)),
-        movers(entries, tr("t", "t")), {"now": now, "before": before, "unit": "t"}, str(y),
+        tr("Puertos del Estado: {n}, {c}", "Puertos del Estado: {n}, {c}").format(
+            n=about_count(now, tr("toneladas", "tonnes"), feminine=True),
+            c=pct_change(now, before, tr("en {y}", "{y}").format(y=y - 1))),
+        [line(tr("{n} t en {y}; en {b}, {p} t", "{n} t in {y}; in {b}, {p} t").format(n=Num(now), y=y, b=y - 1,
+                                                                                    p=Num(before)))]
+        + movers(entries, tr("t", "t")), {"now": now, "before": before, "unit": "t"}, str(y),
         cells=[c for c in cell.values() if c is not None])
 
 
@@ -487,9 +535,9 @@ def pib(src: dict, index: dict[str, int], names: list[str]) -> dict | None:
     return item(
         "pib", f"{y}-12-31", f"{y - 1}-12-31",
         tr("{a} frente a {b}", "{a} against {b}").format(a=year(y), b=year(y - 1)),
-        tr("PIB por provincia en {y}, a precios corrientes, sin descontar la inflación: España, {v} ({c} sobre {b})",
-           "GDP by province in {y}, at current prices, inflation not taken out: Spain, {v} ({c} on {b})").format(
-            y=year(y), v=trillions(now), c=signed_pct(100 * (now / before - 1)), b=y - 1),
+        tr("PIB de España en {y}: {v}, {c}, sin descontar la inflación",
+           "Spain's GDP in {y}: {v}, {c}, inflation not taken out").format(
+            y=year(y), v=trillions(now), c=pct_change(now, before, tr("en {b}", "{b}").format(b=y - 1))),
         lines, {"now": now, "before": before, "unit": "eur", "stage": status.get(str(y)),
                 "previous_stage": status.get(str(y - 1))}, str(y),
         tag="provisional" if status.get(str(y)) not in (None, "Definitivo") else None)
@@ -511,7 +559,8 @@ def listas_espera(src: dict, index: dict[str, int]) -> dict | None:
     fewer = lambda d, b: change(d, 0, tr("{d} más que {vs} ({b})", "{d} more than {vs} ({b})"),
                                 tr("{d} menos que {vs} ({b})", "{d} fewer than {vs} ({b})"),
                                 tr("igual que {vs}", "the same as {vs}"), vs=on(before_cut), b=b)
-    lines = []
+    lines = [line(tr("{a}, {n} días; {b}, {p}", "{a}, {n} days; {b}, {p}").format(
+        a=capital(on(cut)), n=now, b=on(before_cut), p=before))]
     if (c := consult["nation"].get(cut)) and (cb := consult["nation"].get(before_cut)):
         lines.append(line(tr("Espera para el especialista: {n} días, {c}", "Specialist wait: {n} days, {c}").format(
             n=c["days"], c=fewer(c["days"] - cb["days"], cb["days"]))))
@@ -532,9 +581,10 @@ def listas_espera(src: dict, index: dict[str, int]) -> dict | None:
     return item(
         "listas_espera", cut, before_cut,
         tr("{a} frente a {b}", "{a} against {b}").format(a=capital(day(cut)), b=day(before_cut)),
-        tr("Espera quirúrgica media en España: {n} días {on}, {c}",
-           "Mean surgical wait in Spain: {n} days {on}, {c}").format(
-            n=now, on=on(cut), c=fewer(now - before, before)),
+        tr("Espera quirúrgica media: {n} días, {c}", "Mean surgical wait: {n} days, {c}").format(
+            n=now, c=change(now - before, 0, tr("{d} más que un año antes", "{d} more than a year earlier"),
+                            tr("{d} menos que un año antes", "{d} fewer than a year earlier"),
+                            tr("igual que un año antes", "the same as a year earlier"))),
         lines, {"now": now, "before": before, "unit": "days"}, cut[:7], lens="surgery_wait")
 
 

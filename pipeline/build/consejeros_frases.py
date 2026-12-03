@@ -1,14 +1,19 @@
-"""The advisors' lines (DECISIONS E346, E353): two per character (three in Explorer), first person, in the character's
-voice, each carrying one figure of a measure of consejeros_es.MEASURES. The English is a voice of its own, not a
-word-for-word copy. Rules (consejeros_es.template_problems, tests/test_consejeros.py): the same {slots} in both
-languages, no quotation marks, no five words running from the character's real quote, no word that judges a place, no
-politics, and the direction rule (a measure where higher is worse is said only from its lowest place or for Spain as a
-whole). A line says a figure its panel's tiles do not already show (E356), and no two lines of a ministry say the same
-figure.
+"""The advisors' lines (DECISIONS E346, E353, E370): two per character (three in Explorer), first person, in the
+character's voice, each saying one figure of a measure of consejeros_es.MEASURES, rounded as people say it
+({valor}: «casi el 20 %», «más de 28.000 euros»), and no second figure: a comparison with Spain is said in words
+({comparación}: «más del doble que en el conjunto de España») and the other end of a ranking is named without its figure
+({otro_lugar}). The exact figures, the rank and the source go in the line's fact, under «Fuente y contexto». The English
+is a voice of its own, not a word-for-word copy. Rules (consejeros_es.template_problems, tests/test_consejeros.py,
+tests/test_web_copy.py): the same {slots} in both languages, no quotation marks, no five words running from the
+character's real quote, no word that judges a place, no politics, and the direction rule (a measure where higher is
+worse is said only from its lowest place or for Spain as a whole). A line says a figure its panel's tiles do not
+already show (E356), and no two lines of a ministry say the same figure.
 
 Slots: {lugar} the place (a province, an urban area, a site, «un hexágono de la provincia de …», or two that tie),
-{valor} the figure, {fuente} the publisher, {año} the data year, {puesto} with {total} a rank, {desde} the first year
-of a change, {otro_lugar} and {otro_valor} the other end or Spain's figure.
+{valor} the figure, with its article in Spanish when it is a share («casi el 20 %») and with its noun when it is euros or
+tonnes, {puesto} the rank in words («segunda»), {desde} the first year of a change, {otro_lugar} the other end,
+{comparación} how the figure stands against Spain's. `feminine=True`: the noun after {valor} is feminine («unas 600.000
+personas»).
 """
 
 from .consejeros_es import T
@@ -16,505 +21,472 @@ from .consejeros_es import T
 TEMPLATES = {
     # --- Economía -------------------------------------------------------------------------------------------------
     "sancho-panza": [
-        T("En {lugar}, el {valor} de los ocupados trabaja en el campo, según {fuente} ({año}); en toda España, el "
-          "{otro_valor}. Quien siembra, recoge, y yo lo apunto.",
-          "In {lugar}, {valor} of workers are in farming, says {fuente} ({año}); across Spain, {otro_valor}. "
-          "Whoever sows, reaps, and I write it down.", "prov.jobs.agriculture", vs="national"),
-        T("Al buen pagador no le duelen prendas: {lugar} produce {valor} por habitante, la primera de las "
-          "provincias, según {fuente} ({año}).",
-          "A good payer never minds a pledge: {lugar} produces {valor} per inhabitant, first among the provinces, "
-          "says {fuente} ({año}).", "prov.gdp_pc"),
+        T("En {lugar}, {valor} de los ocupados trabaja en el campo, {comparación}. Quien siembra, recoge, y yo lo "
+          "apunto.",
+          "In {lugar}, {valor} of workers are in farming, {comparación}. Whoever sows, reaps, and I write it down.",
+          "prov.jobs.agriculture", vs="national"),
+        T("Al buen pagador no le duelen prendas: en {lugar} cada habitante produce {valor} al año, más que en ninguna "
+          "otra provincia.",
+          "A good payer never minds a pledge: in {lugar} each inhabitant produces {valor} a year, more than in any "
+          "other province.", "prov.gdp_pc"),
     ],
     "lazarillo-de-tormes": [
-        T("Yo, que acabé con un oficio del rey, cuento que en {lugar} trabaja en la Administración pública el {valor} de "
-          "los ocupados, según {fuente} ({año}).",
-          "I ended up with a post from the king, so I count it: in {lugar}, {valor} of workers are in public "
-          "administration, says {fuente} ({año}).", "prov.jobs.public_admin"),
-        T("De amo en amo llegué a pregonero. En el área urbana de {lugar}, el {valor} de los ocupados trabaja para lo "
-          "público, la primera de {total}, según {fuente}.",
+        T("Yo acabé con un oficio del rey, y en {lugar} trabaja en la Administración pública {valor} de los ocupados, "
+          "más que en ninguna otra provincia.",
+          "I ended up with a post from the king, and in {lugar} {valor} of workers are in public administration, more "
+          "than in any other province.", "prov.jobs.public_admin"),
+        T("De amo en amo llegué a pregonero. En el área urbana de {lugar} trabaja para lo público {valor} de los "
+          "ocupados, más que en ninguna otra área urbana grande.",
           "From master to master I came to be a crier. In the {lugar} urban area, {valor} of workers serve the "
-          "public, first of {total}, says {fuente}.", "city.jobs.public_admin"),
+          "public, more than in any other large urban area.", "city.jobs.public_admin"),
     ],
     "fortunata": [
-        T("Yo vendía huevos en la Cava de San Miguel. En {lugar}, el {valor} de los ocupados está en el comercio, la "
-          "primera de las provincias, según {fuente}.",
-          "I sold eggs on the Cava de San Miguel. In {lugar}, {valor} of workers are in trade, first among the "
-          "provinces, says {fuente}.", "prov.jobs.retail"),
-        T("En el área urbana de {lugar} vive del comercio el {valor} de los ocupados; en España, el {otro_valor}. Mírelo "
-          "usted, que lo dice {fuente}.",
-          "In the {lugar} urban area {valor} of workers live by trade; in Spain, {otro_valor}. Look for yourself, "
-          "{fuente} says so.", "city.jobs.retail", vs="national"),
+        T("Yo vendía huevos en la Cava de San Miguel. En {lugar} vive del comercio {valor} de los ocupados, más que en "
+          "ninguna otra provincia.",
+          "I sold eggs on the Cava de San Miguel. In {lugar}, {valor} of workers live by trade, more than in any "
+          "other province.", "prov.jobs.retail"),
+        T("En el área urbana de {lugar} trabaja en el comercio {valor} de los ocupados, {comparación}. Mírelo usted.",
+          "In the {lugar} urban area, {valor} of workers are in trade, {comparación}. See for yourself.",
+          "city.jobs.retail", vs="national"),
     ],
     "martin-de-azpilcueta": [
-        T("La moneda no corre igual en todas partes: en {lugar}, cada hogar tiene de media {valor} netos al año; en "
-          "España, {otro_valor}, según {fuente} ({año}).",
-          "Coin does not run the same everywhere: in {lugar}, each household has {valor} net a year on average; in "
-          "Spain, {otro_valor}, says {fuente} ({año}).", "prov.income", vs="national"),
-        T("Escribí de cambios y cambistas. En {lugar} trabaja en finanzas y seguros el {valor} de los ocupados; en "
-          "España, el {otro_valor}, según {fuente} ({año}).",
-          "I wrote about exchanges and money changers. In {lugar}, {valor} of workers are in finance and insurance; "
-          "in Spain, {otro_valor}, says {fuente} ({año}).", "prov.jobs.finance", vs="national"),
+        T("La moneda no corre igual en todas partes: en {lugar}, cada hogar tiene de media {valor} netos al año, "
+          "{comparación}.",
+          "Coin does not run the same everywhere: in {lugar}, each household has {valor} net a year on average, "
+          "{comparación}.", "prov.income", vs="national"),
+        T("Escribí de cambios y cambistas. En {lugar} trabaja en finanzas y seguros {valor} de los ocupados, "
+          "{comparación}.",
+          "I wrote about exchanges and money changers. In {lugar}, {valor} of workers are in finance and insurance, "
+          "{comparación}.", "prov.jobs.finance", vs="national"),
     ],
     # --- Energía y recursos ---------------------------------------------------------------------------------------
     "don-quijote": [
-        T("Gigantes llamo yo a lo que en {lugar} suma {valor} MW de agrupaciones eólicas del mapa, la primera de las "
-          "provincias, según {fuente}.",
-          "Giants, I call what adds up to {valor} MW of the map's wind farm clusters in {lugar}, first among the "
-          "provinces according to {fuente}.", "prov.energy.wind"),
-        T("He contado {valor} agrupaciones eólicas en el mapa de España, según {fuente}, y de lejos todas me parecen "
-          "gigantes.",
-          "I have counted {valor} wind farm clusters on the map of Spain, according to {fuente}, and from afar every "
-          "one looks like a giant to me.", "nat.plants.wind", "national"),
+        T("Gigantes llamo yo a lo que en {lugar} suma {valor} megavatios de agrupaciones eólicas del mapa, más que en "
+          "ninguna otra provincia.",
+          "Giants, I call what adds up to {valor} megawatts of the map's wind farm clusters in {lugar}, more than in "
+          "any other province.", "prov.energy.wind"),
+        T("He contado {valor} agrupaciones eólicas en el mapa de España, y de lejos todas me parecen gigantes.",
+          "I have counted {valor} wind farm clusters on the map of Spain, and from afar every one looks like a giant "
+          "to me.", "nat.plants.wind", "national", feminine=True),
     ],
     "narcis-monturiol": [
-        T("Mi Ictíneo bajaba al agua; la de {lugar} mueve {valor} MW de centrales hidroeléctricas del mapa, la "
-          "primera de las provincias, según {fuente}.",
-          "My Ictíneo went down into the water; in {lugar} the water drives {valor} MW of the map's hydro plants, "
-          "first among the provinces, says {fuente}.", "prov.energy.hydro"),
-        T("La provincia con más potencia nuclear del mapa es {lugar}, con {valor} MW, según {fuente}: más vapor del "
-          "que soñé para mi submarino.",
-          "The province with the most nuclear capacity on the map is {lugar}, with {valor} MW, according to "
-          "{fuente}: more steam than I ever dreamt of for my submarine.", "prov.energy.nuclear"),
+        T("Mi Ictíneo bajaba al agua; la de {lugar} mueve {valor} megavatios en centrales hidroeléctricas del mapa, más "
+          "que en ninguna otra provincia.",
+          "My Ictíneo went down into the water; in {lugar} the water drives {valor} megawatts of the map's hydro "
+          "plants, more than in any other province.", "prov.energy.hydro"),
+        T("La provincia con más potencia nuclear del mapa es {lugar}, con {valor} megavatios: más vapor del que soñé "
+          "para mi submarino.",
+          "The province with the most nuclear capacity on the map is {lugar}, with {valor} megawatts: more steam than "
+          "I ever dreamt of for my submarine.", "prov.energy.nuclear"),
     ],
     "jose-de-espronceda": [
-        T("Al sol le escribí un himno, y hoy {lugar} le saca {valor} MW en plantas solares del mapa, la primera de "
-          "las provincias, según {fuente}.",
-          "I wrote the sun a hymn, and today {lugar} draws {valor} MW from it in the map's solar plants, first among "
-          "the provinces, says {fuente}.", "prov.energy.solar"),
-        T("Donde más luce el sol es {lugar}: {valor} kWh por metro cuadrado al año, según {fuente}.",
-          "Where the sun shines most is {lugar}: {valor} kWh per square metre a year, says {fuente}.",
-          "hex.solar_ghi"),
+        T("Al sol le escribí un himno, y hoy {lugar} le saca {valor} megavatios en plantas solares del mapa, más que "
+          "ninguna otra provincia.",
+          "I wrote the sun a hymn, and today {lugar} draws {valor} megawatts from it in the map's solar plants, more "
+          "than any other province.", "prov.energy.solar"),
+        T("Donde más luce el sol es {lugar}: {valor} kWh por metro cuadrado al año.",
+          "Where the sun shines most is {lugar}: {valor} kWh per square metre a year.", "hex.solar_ghi"),
     ],
     "fausto-elhuyar": [
-        T("Del wolframio, el metal que aislé en Bergara, {fuente} cuenta minas en activo en {año}: {valor}.",
-          "Of tungsten, the metal I isolated at Bergara, {fuente} counts working mines in {año}: {valor}.",
-          "nat.mines.tungsten", "national"),
-        T("Dirigí las minas de Nueva España. Aquí, donde más pesan las minas en el empleo es {lugar}: el {valor} de los "
-          "ocupados, según {fuente} ({año}).",
-          "I ran the mines of New Spain. Here, mining weighs most in employment in {lugar}: {valor} of workers, says "
-          "{fuente} ({año}).", "prov.jobs.mining"),
+        T("Del wolframio, el metal que aislé en Bergara, la cuenta de minas en activo en España da hoy {valor}.",
+          "Of tungsten, the metal I isolated at Bergara, the count of working mines in Spain comes to {valor} today.",
+          "nat.mines.tungsten", "national", feminine=True),
+        T("Dirigí las minas de Nueva España. Aquí, donde más pesan las minas en el empleo es {lugar}: {valor} de los "
+          "ocupados.",
+          "I ran the mines of New Spain. Here, mining weighs most in employment in {lugar}: {valor} of workers.",
+          "prov.jobs.mining"),
     ],
     # --- Hacienda -------------------------------------------------------------------------------------------------
     "juan-de-mariana": [
-        T("Sostuve que todo tributo pide el consentimiento del pueblo. En {lugar}, la cuota del IRPF se lleva el "
-          "{valor} de la renta declarada, la más alta de las provincias, según {fuente} ({año}).",
+        T("Sostuve que todo tributo pide el consentimiento del pueblo. En {lugar}, la cuota del IRPF se lleva {valor} "
+          "de la renta declarada, más que en ninguna otra provincia.",
           "I held that every tax needs the people's consent. In {lugar}, income tax takes {valor} of declared income, "
-          "the highest among the provinces, says {fuente} ({año}).", "prov.irpf_share"),
-        T("Los ayuntamientos ingresan {valor} por habitante en impuestos, tasas y precios públicos, según {fuente} "
-          "({año}). Lo digo a la vista de todos.",
-          "Town halls raise {valor} per inhabitant in taxes, fees and charges, according to {fuente} ({año}). I "
-          "say it where everyone can see.", "nat.lens.municipal_taxes", "national"),
+          "more than in any other province.", "prov.irpf_share"),
+        T("Los ayuntamientos ingresan {valor} por habitante en impuestos, tasas y precios públicos. Lo digo a la vista "
+          "de todos.",
+          "Town halls raise {valor} per inhabitant in taxes, fees and charges. I say it where everyone can see.",
+          "nat.lens.municipal_taxes", "national"),
     ],
     "francisco-de-quevedo": [
-        T("Poderoso caballero es don Dinero, y en {lugar} cada declaración del IRPF paga de media {valor}, la primera "
-          "de las provincias, según {fuente} ({año}).",
-          "A mighty knight is Sir Money, and in {lugar} each income tax return pays {valor} on average, first among "
-          "the provinces, says {fuente} ({año}).", "prov.irpf"),
-        T("Don Dinero también para en los ayuntamientos: los de {lugar} ingresan {valor} por habitante en impuestos "
-          "y tasas, según {fuente} ({año}).",
+        T("Poderoso caballero es don Dinero, y en {lugar} cada declaración del IRPF paga de media {valor}, más que en "
+          "ninguna otra provincia.",
+          "A mighty knight is Sir Money, and in {lugar} each income tax return pays {valor} on average, more than in "
+          "any other province.", "prov.irpf"),
+        T("Don Dinero también para en los ayuntamientos: los de {lugar} ingresan {valor} por habitante en impuestos y "
+          "tasas, más que los de ninguna otra provincia.",
           "Sir Money stops at the town halls too: those of {lugar} raise {valor} per inhabitant in taxes and fees, "
-          "says {fuente} ({año}).", "prov.taxes"),
+          "more than in any other province.", "prov.taxes"),
     ],
     "mariano-jose-de-larra": [
-        T("Donde menos ayuntamientos dejan para mañana su periodo medio de pago es {lugar}: el {valor} no lo envió a "
-          "{fuente} ({año}).",
-          "Where the fewest town halls put off sending their average payment period is {lugar}: {valor} did not send "
-          "it to {fuente} ({año}).", "prov.pmp_missing", "min"),
-        T("En {lugar} rindió a {fuente} sus cuentas de {año} el {valor} de los ayuntamientos, más que en ninguna otra "
-          "provincia. Allí mañana ya fue ayer.",
-          "In {lugar}, {valor} of town halls filed their {año} accounts with {fuente}, more than in any other "
-          "province. There, tomorrow was yesterday.", "prov.budgets_reporting"),
+        T("Todo se deja para mañana, escribí; pero en {lugar}, {valor} de los ayuntamientos deja sin enviar su periodo "
+          "medio de pago, la proporción más baja de las provincias.",
+          "Everything is left for tomorrow, I wrote; but in {lugar}, {valor} of the town halls leave their average "
+          "payment period unsent, the lowest share among the provinces.", "prov.pmp_missing", "min"),
+        T("En {lugar} rindió sus cuentas {valor} de los ayuntamientos, más que en ninguna otra provincia. Allí mañana "
+          "ya fue ayer.",
+          "In {lugar}, {valor} of town halls filed their accounts, more than in any other province. There, tomorrow "
+          "was yesterday.", "prov.budgets_reporting"),
     ],
     "francisco-torquemada": [
-        T("Yo llevo la cuenta de quién paga: donde menos ayuntamientos se retrasan con sus proveedores es {lugar}, el "
-          "{valor}, según {fuente} ({año}). Así da gusto prestar.",
-          "I keep count of who pays: the fewest town halls late with their suppliers are in {lugar}, {valor}, says "
-          "{fuente} ({año}). That is how lending should be.", "prov.pmp_over", "min"),
-        T("En {lugar} los ayuntamientos gastan {valor} por habitante, la cifra más alta de las provincias, según "
-          "{fuente} ({año}). Apuntado queda.",
-          "In {lugar} the town halls spend {valor} per inhabitant, the highest figure among the provinces, says "
-          "{fuente} ({año}). Duly noted.", "prov.spending"),
+        T("Yo llevo la cuenta de quién paga: donde menos ayuntamientos se retrasan con sus proveedores es {lugar}, "
+          "{valor} de ellos. Así da gusto prestar.",
+          "I keep count of who pays: the fewest town halls late with their suppliers are in {lugar}, {valor} of them. "
+          "That is how lending should be.", "prov.pmp_over", "min"),
+        T("En {lugar} los ayuntamientos gastan {valor} por habitante, más que en ninguna otra provincia. Apuntado "
+          "queda.",
+          "In {lugar} the town halls spend {valor} per inhabitant, more than in any other province. Duly noted.",
+          "prov.spending"),
     ],
     "isabel-la-catolica": [
-        T("Mandé que la hacienda tuviera oficiales de la tierra. En {lugar}, los ayuntamientos dedican el {valor} de su "
-          "gasto a protección y promoción social, la que más de las provincias, según {fuente} ({año}).",
+        T("Mandé que la hacienda tuviera oficiales de la tierra. En {lugar}, los ayuntamientos dedican {valor} de su "
+          "gasto a protección y promoción social, más que en ninguna otra provincia.",
           "I ordered that the treasury be served by its own people. In {lugar}, town halls give {valor} of their "
-          "spending to social protection and promotion, the most among the provinces, says {fuente} ({año}).",
-          "prov.budget_area.2"),
-        T("A los servicios públicos básicos dedican los ayuntamientos de {lugar} el {valor} de su gasto, la que más de "
-          "las provincias, según {fuente} ({año}).",
-          "The town halls of {lugar} give {valor} of their spending to basic public services, the most among the "
-          "provinces, says {fuente} ({año}).", "prov.budget_area.1"),
+          "spending to social protection and promotion, more than in any other province.", "prov.budget_area.2"),
+        T("A los servicios públicos básicos dedican los ayuntamientos de {lugar} {valor} de su gasto, más que en "
+          "ninguna otra provincia.",
+          "The town halls of {lugar} give {valor} of their spending to basic public services, more than in any other "
+          "province.", "prov.budget_area.1"),
     ],
     # --- Conocimiento ---------------------------------------------------------------------------------------------
     "alfonso-x": [
-        T("Sepades que el {valor} de los de quince años o más tienen estudios superiores en España, segund {fuente} "
-          "({año}).",
-          "Know ye that {valor} of those aged fifteen or over in Spain have higher education, according to {fuente} "
-          "({año}).", "nat.lens.bachelors", "national"),
-        T("Sepades que el estudio general con más escolares es la {lugar}, con {valor} estudiantes, segund {fuente}.",
-          "Know ye that the studium generale with the most scholars is {lugar}, with {valor} students, according to "
-          "{fuente}.", "site.university"),
+        T("Sepades que en España tienen estudios superiores {valor} de los de quince años o más.",
+          "Know ye that {valor} of those aged fifteen or over in Spain have higher education.",
+          "nat.lens.bachelors", "national"),
+        T("Sepades que el estudio general con más escolares es la {lugar}, con {valor} estudiantes.",
+          "Know ye that the studium generale with the most scholars is the {lugar}, with {valor} students.",
+          "site.university"),
     ],
     "ramon-y-cajal": [
-        T("Un investigador se hace trabajando. En {lugar}, el {valor} de los ocupados está en actividades "
-          "profesionales, científicas y técnicas, la primera de las provincias, según {fuente} ({año}).",
+        T("Un investigador se hace trabajando. En {lugar} está en actividades profesionales, científicas y técnicas "
+          "{valor} de los ocupados, más que en ninguna otra provincia.",
           "A researcher is made by work. In {lugar}, {valor} of workers are in professional, scientific and technical "
-          "work, first among the provinces, says {fuente} ({año}).", "prov.jobs.professional"),
-        T("Fui médico antes que histólogo: en {lugar}, la sanidad y los servicios sociales dan trabajo al {valor} de "
-          "los ocupados, la primera de las provincias, según {fuente} ({año}).",
+          "work, more than in any other province.", "prov.jobs.professional"),
+        T("Fui médico antes que histólogo: en {lugar} trabaja en la sanidad y los servicios sociales {valor} de los "
+          "ocupados, más que en ninguna otra provincia.",
           "I was a doctor before I was a histologist: in {lugar}, health and social work employ {valor} of workers, "
-          "first among the provinces, says {fuente} ({año}).", "prov.jobs.health"),
+          "more than in any other province.", "prov.jobs.health"),
     ],
     "pardo-bazan": [
-        T("En {lugar} trabaja en la enseñanza el {valor} de los ocupados, la primera de las provincias, según "
-          "{fuente} ({año}).",
-          "In {lugar}, {valor} of workers are in education, first among the provinces, says {fuente} ({año}).",
-          "prov.jobs.education"),
-        T("En el área urbana de {lugar}, la enseñanza da trabajo al {valor} de los ocupados; en España, al "
-          "{otro_valor}, según {fuente}.",
-          "In the {lugar} urban area, education employs {valor} of workers; in Spain, {otro_valor}, says {fuente}.",
+        T("Defendí la educación de la mujer, y en {lugar} trabaja en la enseñanza {valor} de los ocupados, más que en "
+          "ninguna otra provincia.",
+          "I argued for the education of women, and in {lugar} {valor} of workers are in teaching, more than in any "
+          "other province.", "prov.jobs.education"),
+        T("Un aula es una puerta: en el área urbana de {lugar} trabaja en la enseñanza {valor} de los ocupados, "
+          "{comparación}.",
+          "A classroom is a door: in the {lugar} urban area, {valor} of workers are in education, {comparación}.",
           "city.jobs.education", vs="national"),
     ],
     "torres-quevedo": [
-        T("Mi telekino mandaba órdenes por ondas. Hoy el {valor} de los hogares de España tiene cobertura de 100 Mbps o "
-          "más, según {fuente} ({año}).",
-          "My telekino sent orders over the air. Today {valor} of Spain's households are covered at 100 Mbps or more, "
-          "according to {fuente} ({año}).", "nat.lens.broadband", "national"),
-        T("En {lugar}, el {valor} de los ocupados trabaja en información y comunicaciones, la primera de las "
-          "provincias, según {fuente} ({año}).",
-          "In {lugar}, {valor} of workers are in information and communications, first among the provinces, says "
-          "{fuente} ({año}).", "prov.jobs.information"),
+        T("Mi telekino mandaba órdenes por ondas. Hoy tiene cobertura de 100 Mbps o más {valor} de los hogares de "
+          "España.",
+          "My telekino sent orders over the air. Today {valor} of Spain's households are covered at 100 Mbps or "
+          "more.", "nat.lens.broadband", "national"),
+        T("En {lugar} trabaja en información y comunicaciones {valor} de los ocupados, más que en ninguna otra "
+          "provincia. Mis autómatas se habrían sentido en casa.",
+          "In {lugar}, {valor} of workers are in information and communications, more than in any other province. "
+          "My automata would have felt at home.", "prov.jobs.information"),
     ],
     "licenciado-vidriera": [
         T("Hijo de labrador, llegué a licenciado. La {puesto} universidad presencial por estudiantes es la {lugar}, con "
-          "{valor}, según {fuente}.",
-          "A farmhand's son, I became a graduate. The {puesto} campus university by students is {lugar}, with "
-          "{valor}, says {fuente}.", "site.university", "rank", 3),
-        T("Los que estudiamos leyes acabamos en despachos: en el área urbana de {lugar}, el {valor} de los ocupados está "
-          "en actividades profesionales, científicas y técnicas, según {fuente}.",
+          "{valor}.",
+          "A farmhand's son, I became a graduate. The {puesto} campus university by students is the {lugar}, with "
+          "{valor}.", "site.university", "rank", 3),
+        T("Los que estudiamos leyes acabamos en despachos: en el área urbana de {lugar} está en actividades "
+          "profesionales, científicas y técnicas {valor} de los ocupados, más que en ninguna otra área urbana grande.",
           "Those of us who read law end up in offices: in the {lugar} urban area, {valor} of workers are in "
-          "professional, scientific and technical work, says {fuente}.", "city.jobs.professional"),
+          "professional, scientific and technical work, more than in any other large urban area.",
+          "city.jobs.professional"),
     ],
     # --- Territorio -----------------------------------------------------------------------------------------------
     "antonio-machado": [
-        T("En {lugar}, el {valor} del suelo es de cultivo, según {fuente} ({año}): tierra de pan llevar, la que más de "
-          "las provincias.",
-          "In {lugar}, {valor} of the land is cropland, says {fuente} ({año}): wheat country, the most among the "
-          "provinces.", "prov.land.crop"),
-        T("En {lugar}, el matorral cubre el {valor} del suelo, la que más de las provincias, según {fuente} "
-          "({año}).",
-          "In {lugar}, scrub covers {valor} of the land, the most among the provinces, says {fuente} ({año}).",
+        T("En {lugar} es tierra de cultivo {valor} del suelo: tierra de pan llevar, más que en ninguna otra provincia.",
+          "In {lugar}, {valor} of the land is cropland: wheat country, more than any other province.",
+          "prov.land.crop"),
+        T("Páramo y monte bajo: en {lugar} el matorral cubre {valor} del suelo, más que en ninguna otra provincia.",
+          "Moor and brushwood: in {lugar}, scrub covers {valor} of the land, more than in any other province.",
           "prov.land.shrub"),
     ],
     "joaquin-costa": [
-        T("De la superficie agraria al aire libre, el {valor} es regable, según {fuente} ({año}). Por ahí empecé yo.",
-          "Of the open-air farmland, {valor} can be irrigated, says {fuente} ({año}). That is where I started.",
+        T("De la superficie agraria al aire libre se puede regar {valor}. Por ahí empecé yo.",
+          "Of the open-air farmland, {valor} can be irrigated. That is where I started.",
           "nat.lens.irrigable", "national"),
-        T("En el área urbana de {lugar}, el {valor} de los ocupados vive del campo, la que más de {total}, según "
-          "{fuente}.",
-          "In the {lugar} urban area, {valor} of workers live off the land, the most of {total}, says {fuente}.",
+        T("En el área urbana de {lugar} vive del campo {valor} de los ocupados, más que en ninguna otra área urbana "
+          "grande.",
+          "In the {lugar} urban area, {valor} of workers live off the land, more than in any other large urban area.",
           "city.jobs.agriculture"),
     ],
     "pepita-jimenez": [
-        T("Yo llevo huertas y olivares. En {lugar}, {puesto} provincia por suelo de cultivo, son el {valor}, según "
-          "{fuente} ({año}).",
-          "I run market gardens and olive groves. In {lugar}, the {puesto} province for cropland, it is {valor}, "
-          "says {fuente} ({año}).", "prov.land.crop", "rank", 2),
-        T("{lugar} es la {puesto} provincia por empleo agrario: el {valor} de sus ocupados, según {fuente} ({año}).",
-          "{lugar} is the {puesto} province for farm jobs: {valor} of its workers, says {fuente} ({año}).",
+        T("Yo llevo huertas y olivares. En {lugar}, la {puesto} provincia por suelo de cultivo, es tierra de labor "
+          "{valor} del suelo.",
+          "I run market gardens and olive groves. In {lugar}, the {puesto} province for cropland, {valor} of the "
+          "land is farmed.", "prov.land.crop", "rank", 2),
+        T("{lugar} es la {puesto} provincia por empleo agrario: vive del campo {valor} de sus ocupados.",
+          "{lugar} is the {puesto} province for farm jobs: {valor} of its workers live off the land.",
           "prov.jobs.agriculture", "rank", 2),
     ],
     "jovellanos": [
-        T("En {lugar}, los planes clasifican como urbano el {valor} del suelo, la que más de las provincias, según "
-          "{fuente}.",
-          "In {lugar}, the plans classify {valor} of the land as urban, the most among the provinces, says "
-          "{fuente}.", "prov.suelo_urbano"),
-        T("Escribí sobre la ley agraria; hoy, donde los planes dejan más suelo urbanizable es {lugar}: el {valor}, "
-          "según {fuente}.",
+        T("En {lugar}, los planes clasifican como urbano {valor} del suelo, más que en ninguna otra provincia.",
+          "In {lugar}, the plans class {valor} of the land as urban, more than in any other province.",
+          "prov.suelo_urbano"),
+        T("Escribí sobre la ley agraria; hoy, donde los planes dejan más suelo urbanizable es {lugar}: {valor}.",
           "I wrote on the agrarian law; today, the plans leave the most land open to development in {lugar}: "
-          "{valor}, says {fuente}.", "prov.suelo_urbanizable"),
+          "{valor}.", "prov.suelo_urbanizable"),
     ],
     # --- Ejército -------------------------------------------------------------------------------------------------
     "el-cid": [
-        T("Sé de plazas y de huestes: {lugar} tiene {valor} zonas militares, la primera de las provincias, según "
-          "{fuente}.",
-          "I know strongholds and hosts: {lugar} has {valor} military areas, first among the provinces, according "
-          "to {fuente}.", "prov.mil.installations"),
-        T("En {lugar} el terreno militar suma {valor} kilómetros cuadrados, el que más de las provincias, según "
-          "{fuente}.",
-          "In {lugar} military land adds up to {valor} square kilometres, the most among the provinces, says "
-          "{fuente}.", "prov.mil.area"),
+        T("Sé de plazas y de huestes: {lugar} tiene {valor} zonas militares, más que ninguna otra provincia.",
+          "I know strongholds and hosts: {lugar} has {valor} military areas, more than any other province.",
+          "prov.mil.installations", feminine=True),
+        T("En {lugar} el terreno militar suma {valor} kilómetros cuadrados, más que en ninguna otra provincia.",
+          "In {lugar} military land adds up to {valor} square kilometres, more than in any other province.",
+          "prov.mil.area"),
     ],
     "cervantes-soldado": [
-        T("El campo de maniobras más grande es el {lugar}, con {valor} kilómetros cuadrados, según {fuente}.",
-          "The largest training range is {lugar}, with {valor} square kilometres, according to {fuente}.",
-          "site.range"),
-        T("{lugar} es la {puesto} provincia por zonas militares, con {valor}, según {fuente}.",
-          "{lugar} is the {puesto} province for military areas, with {valor}, says {fuente}.",
-          "prov.mil.installations", "rank", 2),
+        T("Fui soldado antes que escritor. El campo de maniobras más grande es el {lugar}, con {valor} kilómetros "
+          "cuadrados.",
+          "I was a soldier before I was a writer. The largest training range is the {lugar}, with {valor} square "
+          "kilometres.", "site.range"),
+        T("{lugar} es la {puesto} provincia por zonas militares, con {valor}.",
+          "{lugar} is the {puesto} province for military areas, with {valor}.",
+          "prov.mil.installations", "rank", 2, feminine=True),
     ],
     "maria-pita": [
-        T("Yo defendí una muralla. En {lugar}, {puesto} provincia por terreno militar, son {valor} kilómetros "
-          "cuadrados, según {fuente}.",
+        T("Yo defendí una muralla. En {lugar}, la {puesto} provincia por terreno militar, son {valor} kilómetros "
+          "cuadrados.",
           "I defended a city wall. In {lugar}, the {puesto} province for military land, it is {valor} square "
-          "kilometres, says {fuente}.", "prov.mil.area", "rank", 2),
-        T("La Armada tiene {valor} zonas en el mapa, según {fuente}; desde la muralla de A Coruña las habría contado "
-          "una a una.",
-          "The Navy has {valor} areas on the map, according to {fuente}; from the walls of A Coruña I would have "
-          "counted them one by one.", "nat.mil.navy", "national"),
+          "kilometres.", "prov.mil.area", "rank", 2),
+        T("La Armada tiene {valor} zonas en el mapa; desde la muralla de A Coruña las habría contado una a una.",
+          "The Navy has {valor} areas on the map; from the walls of A Coruña I would have counted them one by one.",
+          "nat.mil.navy", "national", feminine=True),
     ],
     "agustina-de-aragon": [
-        T("Yo serví una batería. El Ejército de Tierra tiene {valor} zonas en el mapa, según {fuente}.",
-          "I served a battery. The Army has {valor} areas on the map, according to {fuente}.", "nat.mil.army",
-          "national"),
-        T("El {puesto} campo de maniobras por superficie es el {lugar}, con {valor} kilómetros cuadrados, según "
-          "{fuente}.",
-          "The {puesto} training range by area is {lugar}, with {valor} square kilometres, says {fuente}.",
-          "site.range", "rank", 2),
+        T("Yo serví una batería. El Ejército de Tierra tiene {valor} zonas en el mapa.",
+          "I served a battery. The Army has {valor} areas on the map.", "nat.mil.army", "national", feminine=True),
+        T("El {puesto} campo de maniobras por superficie es el {lugar}, con {valor} kilómetros cuadrados.",
+          "The {puesto} largest training range is the {lugar}, with {valor} square kilometres.", "site.range", "rank",
+          2),
     ],
     "gran-capitan": [
-        T("Ordené mis tropas por cuerpos: el Ejército del Aire y del Espacio tiene {valor} zonas en el mapa, según "
-          "{fuente}.",
-          "I arranged my troops by corps: the Air and Space Force has {valor} areas on the map, according to "
-          "{fuente}.", "nat.mil.air_force", "national"),
-        T("El {puesto} campo de maniobras por superficie es el {lugar}, con {valor} kilómetros cuadrados, según "
-          "{fuente}.",
-          "The {puesto} training range by area is {lugar}, with {valor} square kilometres, says {fuente}.",
+        T("Ordené mis tropas por cuerpos: el Ejército del Aire y del Espacio tiene {valor} zonas en el mapa.",
+          "I arranged my troops by corps: the Air and Space Force has {valor} areas on the map.",
+          "nat.mil.air_force", "national", feminine=True),
+        T("Mandé ejércitos en Italia; aquí, el {puesto} campo de maniobras por superficie es el {lugar}: {valor} "
+          "kilómetros cuadrados.",
+          "I led armies in Italy; here, the {puesto} largest training range is the {lugar}: {valor} square kilometres.",
           "site.range", "rank", 3),
     ],
     # --- Cultura --------------------------------------------------------------------------------------------------
     "goya": [
-        T("En {lugar}, el {valor} de los ocupados vive de las artes, el ocio y el espectáculo, la primera de las "
-          "provincias, según {fuente} ({año}).",
-          "In {lugar}, {valor} of workers make a living from the arts, leisure and entertainment, first among the "
-          "provinces, says {fuente} ({año}).", "prov.jobs.arts"),
-        T("{lugar} es la {puesto} provincia por empleo en las artes, el ocio y el espectáculo: el {valor} de los "
-          "ocupados, según {fuente} ({año}).",
-          "{lugar} is the {puesto} province for jobs in the arts, leisure and entertainment: {valor} of workers, "
-          "says {fuente} ({año}).",
+        T("Pinté verbenas y toros. En {lugar} vive de las artes, el ocio y el espectáculo {valor} de los ocupados, más "
+          "que en ninguna otra provincia.",
+          "I painted fairs and bullfights. In {lugar}, {valor} of workers make a living from the arts, leisure and "
+          "entertainment, more than in any other province.", "prov.jobs.arts"),
+        T("{lugar} es la {puesto} provincia por empleo en las artes, el ocio y el espectáculo: {valor} de los "
+          "ocupados.",
+          "{lugar} is the {puesto} province for jobs in the arts, leisure and entertainment: {valor} of workers.",
           "prov.jobs.arts", "rank", 2),
     ],
     "don-juan-tenorio": [
-        T("De todos los Parques Nacionales, ninguno tuvo tanta gente como el {lugar}: {valor} visitantes en {año}, "
-          "según {fuente}. Ni la hostería del Laurel en Carnaval.",
-          "Of all the National Parks, none drew a crowd like {lugar}: {valor} visitors in {año}, says {fuente}. Not "
-          "even the Laurel inn at Carnival.", "site.park"),
-        T("El {puesto} Parque Nacional por visitantes es el {lugar}, con {valor} en {año}, según {fuente}. Yo habría "
-          "apostado por él a una carta.",
-          "The {puesto} National Park by visitors is {lugar}, with {valor} in {año}, says {fuente}. I would have "
-          "bet on it with a single card.", "site.park", "rank", 3),
+        T("De todos los Parques Nacionales, ninguno tuvo tanta gente como el {lugar}: {valor} visitantes en un año. Ni "
+          "la hostería del Laurel en Carnaval.",
+          "Of all the National Parks, none drew a crowd like the {lugar}: {valor} visitors in a year. Not even the Laurel "
+          "inn at Carnival.", "site.park"),
+        T("El {puesto} Parque Nacional por visitantes es el {lugar}, con {valor} en un año. Yo habría apostado por él a "
+          "una carta.",
+          "The {puesto} National Park by visitors is the {lugar}, with {valor} in a year. I would have bet on it with a "
+          "single card.", "site.park", "rank", 3),
     ],
     "max-estrella": [
-        T("No los veo, pero los cuento: el {lugar} recibió {valor} visitantes en {año}, el {puesto} de los Parques "
-          "Nacionales, según {fuente}.",
-          "I cannot see them, but I count them: {lugar} had {valor} visitors in {año}, the {puesto} of the National "
-          "Parks, says {fuente}.", "site.park", "rank", 2),
-        T("En España hay {valor} viviendas turísticas por cada mil habitantes, según {fuente} ({año}). Yo viví "
-          "siempre de pensión.",
-          "Spain has {valor} tourist dwellings for every thousand inhabitants, says {fuente} ({año}). I always "
-          "lived in boarding houses.", "nat.lens.tourist_homes", "national"),
+        T("No los veo, pero los cuento: el {lugar} recibió {valor} visitantes en un año, el {puesto} de los Parques "
+          "Nacionales.",
+          "I cannot see them, but I count them: the {lugar} had {valor} visitors in a year, the {puesto} among the "
+          "National Parks.", "site.park", "rank", 2),
+        T("En España hay {valor} viviendas turísticas por cada mil habitantes. Yo viví siempre de pensión.",
+          "Spain has {valor} tourist dwellings for every thousand inhabitants. I always lived in boarding houses.",
+          "nat.lens.tourist_homes", "national", feminine=True),
     ],
     "santa-teresa": [
         T("Fundé conventos, no catedrales. La provincia con más catedrales y concatedrales fuera de los sitios del "
-          "Patrimonio Mundial es {lugar}, con {valor}, según {fuente}.",
+          "Patrimonio Mundial es {lugar}, con {valor}.",
           "I founded convents, not cathedrals. The province with the most cathedrals and co-cathedrals outside the "
-          "World Heritage sites is {lugar}, with {valor}, according to {fuente}.", "prov.cathedrals"),
+          "World Heritage sites is {lugar}, with {valor}.", "prov.cathedrals", feminine=True),
         T("Mis conventos buscaban el recogimiento: el Parque Nacional con menos visitantes es el {lugar}, con {valor} "
-          "en {año}, según {fuente}.",
-          "My convents sought seclusion: the National Park with the fewest visitors is {lugar}, with {valor} in "
-          "{año}, says {fuente}.", "site.park", "min"),
+          "en un año.",
+          "My convents sought seclusion: the National Park with the fewest visitors is the {lugar}, with {valor} in a "
+          "year.", "site.park", "min"),
     ],
     "becquer": [
-        T("Viví de la pluma, y no siempre bien: en España, las artes, el ocio y el espectáculo dan trabajo al {valor} "
-          "de los ocupados, según {fuente} ({año}).",
-          "I lived by my pen, and not always well: across Spain, the arts, leisure and entertainment employ {valor} "
-          "of workers, says {fuente} ({año}).", "nat.jobs.arts", "national"),
-        T("{lugar} es la {puesto} provincia por empleo en las artes, el ocio y el espectáculo, con el {valor} de los "
-          "ocupados, según {fuente} ({año}). Allí habría encontrado lectores.",
-          "{lugar} is the {puesto} province for jobs in the arts, leisure and entertainment, with {valor} of workers, "
-          "says {fuente} ({año}). I would have found readers there.", "prov.jobs.arts", "rank", 3),
+        T("Viví de la pluma, y no siempre bien: en España vive de las artes, el ocio y el espectáculo {valor} de los "
+          "ocupados.",
+          "I lived by my pen, and not always well: across Spain, {valor} of workers make a living from the arts, "
+          "leisure and entertainment.", "nat.jobs.arts", "national"),
+        T("{lugar} es la {puesto} provincia por empleo en las artes, el ocio y el espectáculo, con {valor} de los "
+          "ocupados. Allí habría encontrado lectores.",
+          "{lugar} is the {puesto} province for jobs in the arts, leisure and entertainment, with {valor} of workers. "
+          "I would have found readers there.", "prov.jobs.arts", "rank", 3),
     ],
     # --- Población ------------------------------------------------------------------------------------------------
     "rosalia-de-castro": [
-        T("Ai, que se van: entre {desde} y {año}, la población de {lugar} cambió {valor}, la cifra más baja de "
-          "las provincias, según {fuente}.",
-          "Ai, how they leave: between {desde} and {año}, the population of {lugar} changed by {valor}, the lowest "
-          "figure among the provinces, says {fuente}.", "prov.growth", "min"),
-        T("Meu ben: el área urbana de {lugar} cambió {valor} entre {desde} y {año}, la cifra más baja de {total}, "
-          "según {fuente}.",
-          "Meu ben: the {lugar} urban area changed by {valor} between {desde} and {año}, the lowest figure of "
-          "{total}, says {fuente}.", "city.growth", "min"),
+        T("Ai, que se van: desde {desde}, la población de {lugar} {valor}; ninguna otra provincia ha bajado tanto.",
+          "Ai, how they leave: since {desde}, the population of {lugar} {valor}; no other province has fallen so "
+          "far.", "prov.growth", "min"),
+        T("Meu ben: desde {desde}, la población del área urbana de {lugar} {valor}; en ninguna otra ha bajado tanto.",
+          "Meu ben: since {desde}, the population of the {lugar} urban area {valor}; in no other has it fallen so "
+          "far.", "city.growth", "min"),
     ],
     "unamuno": [
-        T("Los millones sin historia viven en algún sitio, y donde más es en {lugar}: {valor} personas, según {fuente} "
-          "({año}).",
-          "The millions without history live somewhere, and most of them in {lugar}: {valor} people, says {fuente} "
-          "({año}).", "prov.population"),
-        T("El área urbana de {lugar} es la {puesto} por población, con {valor} residentes, según {fuente} ({año}).",
-          "The {lugar} urban area is the {puesto} by population, with {valor} residents, says {fuente} ({año}).",
+        T("La gente sin historia vive en algún sitio, y donde más es en {lugar}: {valor} personas.",
+          "People without history live somewhere, and most of them in {lugar}: {valor} people.",
+          "prov.population", feminine=True),
+        T("Niebla y gente: el área urbana de {lugar} es la {puesto} por población, con {valor} residentes.",
+          "Mist and people: the {lugar} urban area is the {puesto} largest by population, with {valor} residents.",
           "city.population", "rank", 2),
     ],
     "mesonero-romanos": [
-        T("A la corte venían de todas las provincias, y hoy el área urbana de {lugar} tiene {valor} vecinos, según "
-          "{fuente} ({año}).",
-          "They came to court from every province, and today the {lugar} urban area has {valor} residents, says "
-          "{fuente} ({año}).", "city.population"),
-        T("El {valor} de los ocupados trabaja en otro municipio que el suyo, según {fuente} ({año}): la posada se llena "
-          "cada mañana.",
-          "{valor} of workers have their job in a town other than their own, says {fuente} ({año}): the inn fills "
-          "up every morning.", "nat.lens.commuters", "national"),
+        T("A la corte venían de todas las provincias, y hoy el área urbana de {lugar} tiene {valor} vecinos.",
+          "They came to court from every province, and today the {lugar} urban area has {valor} residents.",
+          "city.population"),
+        T("En España trabaja en otro municipio que el suyo {valor} de los ocupados: la posada se llena cada mañana.",
+          "{valor} of workers in Spain have their job in a town other than their own: the inn fills up every "
+          "morning.", "nat.lens.commuters", "national"),
     ],
     "perez-galdos": [
-        T("Novelaría el área urbana de {lugar}: cambió {valor} entre {desde} y {año}, la que más de {total}, según "
-          "{fuente}.",
-          "I would write a novel about the {lugar} urban area: it changed by {valor} between {desde} and {año}, the "
-          "most of {total}, says {fuente}.", "city.growth"),
-        T("La {puesto} área urbana por crecimiento es {lugar}: {valor} entre {desde} y {año}, según {fuente}. Materia "
-          "hay para otro episodio.",
-          "The {puesto} urban area for growth is {lugar}: {valor} between {desde} and {año}, says {fuente}. There is "
-          "matter for another episode.", "city.growth", "rank", 2),
+        T("Novelaría el área urbana de {lugar}: desde {desde} su población {valor}, más que la de ninguna otra.",
+          "I would write a novel about the {lugar} urban area: since {desde} its population {valor}, more than any "
+          "other.", "city.growth"),
+        T("La {puesto} área urbana por crecimiento es {lugar}: desde {desde} su población {valor}. Materia hay para "
+          "otro episodio.",
+          "The {puesto} fastest-growing urban area is {lugar}: since {desde} its population {valor}. There is matter "
+          "for another episode.", "city.growth", "rank", 2),
     ],
     # --- Prosperidad y vivienda -----------------------------------------------------------------------------------
     "arturo-soria": [
-        T("Quise una casa para cada familia: el {valor} de las viviendas principales están en propiedad, según "
-          "{fuente}.",
-          "I wanted a house for every family: {valor} of main dwellings are owner-occupied, says {fuente}.",
+        T("Quise una casa para cada familia: en España vive en casa propia {valor} de los hogares.",
+          "I wanted a house for every family: in Spain, {valor} of households own their home.",
           "nat.lens.homeownership", "national"),
-        T("El alquiler mediano más alto de las áreas urbanas es el de {lugar}: {valor} al mes, según {fuente} "
-          "({año}).",
-          "The highest median rent of the urban areas is that of {lugar}: {valor} a month, says {fuente} ({año}).",
-          "city.rent"),
+        T("El alquiler mediano más alto de las áreas urbanas es el de {lugar}: {valor} al mes.",
+          "The highest median rent of the urban areas is that of {lugar}: {valor} a month.", "city.rent"),
     ],
     "concepcion-arenal": [
-        T("Donde el alquiler pesa menos frente a la renta es en {lugar}: el {valor}, según {fuente} ({año}). Lo pesé "
-          "siempre contra el jornal.",
-          "Where rent weighs least against income is {lugar}: {valor}, says {fuente} ({año}). I always weighed it "
-          "against the day's wage.", "prov.rent_burden", "min"),
-        T("El paro más bajo está en {lugar}, con el {valor}, según {fuente} ({año}).",
-          "The lowest unemployment is in {lugar}, {valor}, says {fuente} ({año}).", "prov.unemployment", "min"),
+        T("Donde el alquiler pesa menos frente a la renta es en {lugar}: se lleva {valor} de lo que gana un hogar. Lo "
+          "pesé siempre contra el jornal.",
+          "Rent weighs least against income in {lugar}: it takes {valor} of what a household earns. I always weighed "
+          "it against the day's wage.", "prov.rent_burden", "min"),
+        T("Visité talleres y cárceles; el paro más bajo está en {lugar}: {valor} de la población activa.",
+          "I visited workshops and prisons; the lowest unemployment is in {lugar}: {valor} of the labour force.",
+          "prov.unemployment", "min"),
     ],
     "bernarda-alba": [
         T("En mi casa no entra nadie, pero en {lugar} el alquiler mediano es de {valor} al mes, el más bajo de las "
-          "provincias, según {fuente} ({año}).",
+          "provincias.",
           "Nobody comes into my house, but in {lugar} the median rent is {valor} a month, the lowest among the "
-          "provinces, says {fuente} ({año}).", "prov.rent", "min"),
-        T("La provincia con el alquiler mediano más alto es {lugar}: {valor} al mes, según {fuente} ({año}). "
-          "Silencio.",
-          "The province with the highest median rent is {lugar}: {valor} a month, says {fuente} ({año}). Silence.",
-          "prov.rent"),
+          "provinces.", "prov.rent", "min"),
+        T("La provincia con el alquiler mediano más alto es {lugar}: {valor} al mes. Silencio.",
+          "The province with the highest median rent is {lugar}: {valor} a month. Silence.", "prov.rent"),
     ],
     "pablos-buscon": [
-        T("Yo pasé hambre en casa del dómine Cabra; hoy la renta neta por persona en España es de {valor} al año, "
-          "según {fuente} ({año}).",
-          "I went hungry at the dominie Cabra's; today net income per person in Spain is {valor} a year, says "
-          "{fuente} ({año}).", "nat.lens.income", "national"),
-        T("La {puesto} provincia por renta del hogar es {lugar}, con {valor} netos al año, según {fuente} ({año}). "
-          "Allí no habría pasado hambre.",
-          "The {puesto} province for household income is {lugar}, with {valor} net a year, says {fuente} ({año}). I "
-          "would not have gone hungry there.", "prov.income", "rank", 2),
+        T("Yo pasé hambre en casa del dómine Cabra; hoy la renta neta por persona en España es de {valor} al año.",
+          "I went hungry at the dominie Cabra's; today net income per person in Spain is {valor} a year.",
+          "nat.lens.income", "national"),
+        T("La {puesto} provincia por renta del hogar es {lugar}, con {valor} netos al año. Allí no habría pasado "
+          "hambre.",
+          "The {puesto} province for household income is {lugar}, with {valor} net a year. I would not have gone "
+          "hungry there.", "prov.income", "rank", 2),
     ],
     "cerda": [
         T("Conté alquileres antes de trazar una calle: la {puesto} área urbana por alquiler mediano es {lugar}, con "
-          "{valor} al mes, según {fuente} ({año}).",
+          "{valor} al mes.",
           "I counted rents before drawing a street: the {puesto} urban area by median rent is {lugar}, at {valor} a "
-          "month, says {fuente} ({año}).", "city.rent", "rank", 2),
-        T("Lo urbanizado cubre el {valor} del suelo de España, según {fuente} ({año}). Queda sitio para ensanches.",
-          "Built-up land covers {valor} of the land of Spain, says {fuente} ({año}). There is room for extensions.",
+          "month.", "city.rent", "rank", 2),
+        T("Lo urbanizado cubre {valor} del suelo de España. Queda sitio para ensanches.",
+          "Built-up land covers {valor} of the land of Spain. There is room for extensions.",
           "nat.lens.developed", "national"),
     ],
     # --- Comercio -------------------------------------------------------------------------------------------------
     "ramon-muntaner": [
-        T("Todas las Autoridades Portuarias juntas movieron {valor} millones de toneladas de mercancías en {año}, según "
-          "{fuente}. Bona mar.",
-          "All the Port Authorities together handled {valor} million tonnes of goods in {año}, says {fuente}. Fair seas.",
-          "nat.ports", "national"),
-        T("Senyors, la {puesto} Autoridad Portuaria por mercancías es la de {lugar}, con {valor} millones de toneladas "
-          "en {año}, segons {fuente}.",
-          "My lords, the {puesto} port authority for goods is {lugar}, with {valor} million tonnes in {año}, "
-          "according to {fuente}.", "site.port", "rank", 2),
+        T("Todas las Autoridades Portuarias juntas movieron {valor} de mercancías en un año. Bona mar.",
+          "All the Port Authorities together handled {valor} of goods in a year. Fair seas.", "nat.ports", "national"),
+        T("Senyors, la {puesto} Autoridad Portuaria por mercancías es la de {lugar}, con {valor} en un año.",
+          "My lords, the {puesto} port authority for goods is {lugar}, with {valor} in a year.",
+          "site.port", "rank", 2),
     ],
     "marques-de-salamanca": [
-        T("El mayor flujo de mercancías por carretera es el que une {lugar}: {valor} millones de toneladas en {año}, "
-          "según {fuente}. Yo las habría llevado en tren.",
-          "The largest flow of goods by road is the one between {lugar}: {valor} million tonnes in {año}, says "
-          "{fuente}. I would have carried them by rail.", "route.trade"),
-        T("El {puesto} flujo por carretera es el que une {lugar}, con {valor} millones de toneladas en {año}, según "
-          "{fuente}.",
-          "The {puesto} road flow is the one between {lugar}, with {valor} million tonnes in {año}, says {fuente}.",
-          "route.trade", "rank", 2),
+        T("El mayor flujo de mercancías por carretera es el que une {lugar}: {valor} en un año. Yo las habría llevado "
+          "en tren.",
+          "The largest flow of goods by road is the one between {lugar}: {valor} in a year. I would have carried them "
+          "by rail.", "route.trade"),
+        T("El {puesto} flujo por carretera es el que une {lugar}, con {valor} en un año. Todo eso cabía en mis trenes.",
+          "The {puesto} road flow is the one between {lugar}, with {valor} in a year. All of it would have fitted on "
+          "my trains.", "route.trade", "rank", 2),
     ],
     "elcano": [
-        T("Di la vuelta al mundo en una nao; los aeropuertos de {fuente} sumaron {valor} pasajeros en {año}.",
-          "I sailed round the world in one ship; the airports of {fuente} added up to {valor} passengers in {año}.",
+        T("Di la vuelta al mundo en una nao; los aeropuertos de Aena recibieron {valor} pasajeros en un año.",
+          "I sailed round the world in one ship; Aena's airports handled {valor} passengers in a year.",
           "nat.airports", "national"),
-        T("La {puesto} Autoridad Portuaria por mercancías es la de {lugar}, con {valor} millones de toneladas en "
-          "{año}, según {fuente}. Clavo no dicen si lleva.",
-          "The {puesto} port authority for goods is {lugar}, with {valor} million tonnes in {año}, says {fuente}. "
-          "Whether there are cloves in it, they do not say.", "site.port", "rank", 3),
+        T("La {puesto} Autoridad Portuaria por mercancías es la de {lugar}, con {valor} en un año. Clavo no dicen si "
+          "lleva.",
+          "The {puesto} port authority for goods is {lugar}, with {valor} in a year. Whether there are cloves in it, "
+          "they do not say.", "site.port", "rank", 3),
     ],
     "rinconete": [
-        T("Yo cargaba a la espalda; el {puesto} flujo por carretera es el que une {lugar}, con {valor} millones de "
-          "toneladas en {año}, según {fuente}.",
-          "I carried loads on my back; the {puesto} road flow is the one between {lugar}, with {valor} million tonnes "
-          "in {año}, says {fuente}.", "route.trade", "rank", 3),
-        T("La Autoridad Portuaria que menos mercancías mueve es la de {lugar}, {valor} millones de toneladas en {año}, "
-          "según {fuente}. Ni así me cabrían en la esportilla.",
-          "The port authority that handles the fewest goods is {lugar}, {valor} million tonnes in {año}, says "
-          "{fuente}. Even so, they would not fit in my basket.", "site.port", "min"),
+        T("Yo cargaba a la espalda; el {puesto} flujo por carretera es el que une {lugar}, con {valor} en un año.",
+          "I carried loads on my back; the {puesto} road flow is the one between {lugar}, with {valor} in a year.",
+          "route.trade", "rank", 3),
+        T("La Autoridad Portuaria que menos mercancías mueve es la de {lugar}, {valor} en un año. Ni así me cabrían en "
+          "la esportilla.",
+          "The port authority that handles the fewest goods is {lugar}, {valor} in a year. Even so, they would not "
+          "fit in my basket.", "site.port", "min"),
     ],
     # --- Explorador -----------------------------------------------------------------------------------------------
     "jorge-juan": [
-        T("Medí un grado de meridiano; ahora mido otra cosa: el área urbana de {lugar} tiene {valor} residentes y la "
-          "de {otro_lugar}, {otro_valor}, según {fuente} ({año}).",
+        T("Medí un grado de meridiano; ahora mido otra cosa: el área urbana de {lugar} tiene {valor} residentes, la "
+          "mayor de todas; la más pequeña es la de {otro_lugar}.",
           "I measured a degree of meridian; now I measure something else: the {lugar} urban area has {valor} "
-          "residents and that of {otro_lugar}, {otro_valor}, says {fuente} ({año}).", "city.population", vs="min"),
-        T("Entre provincias, de {lugar}, con {valor} residentes, a {otro_lugar}, con {otro_valor}, según {fuente} "
-          "({año}).",
-          "Between provinces, from {lugar}, with {valor} residents, to {otro_lugar}, with {otro_valor}, says {fuente} "
-          "({año}).", "prov.population", vs="min"),
-        T("Entre {desde} y {año}, {lugar} cambió {valor} y {otro_lugar}, {otro_valor}, según {fuente}: los dos "
-          "extremos de las provincias.",
-          "Between {desde} and {año}, {lugar} changed by {valor} and {otro_lugar} by {otro_valor}, says {fuente}: "
-          "the two ends among provinces.", "prov.growth", vs="min"),
+          "residents, the largest of all; the smallest is that of {otro_lugar}.", "city.population", vs="min"),
+        T("Entre provincias, la más poblada es {lugar}, con {valor} personas, y la que menos, {otro_lugar}.",
+          "Among provinces, the most populous is {lugar}, with {valor} people, and the least, {otro_lugar}.",
+          "prov.population", vs="min", feminine=True),
+        T("Desde {desde}, ninguna provincia ha crecido como {lugar}, cuya población {valor}; en el otro extremo está "
+          "{otro_lugar}.",
+          "Since {desde}, no province has grown like {lugar}, whose population {valor}; at the other end is "
+          "{otro_lugar}.", "prov.growth", vs="min"),
     ],
     "cabeza-de-vaca": [
-        T("Me hice mercader entre pueblos para seguir camino; en {lugar}, el {valor} de los ocupados trabaja en "
-          "transporte y almacenamiento, según {fuente} ({año}).",
+        T("Me hice mercader entre pueblos para seguir camino; en {lugar} trabaja en transporte y almacenamiento "
+          "{valor} de los ocupados, más que en ninguna otra provincia.",
           "I became a trader between peoples to keep moving; in {lugar}, {valor} of workers are in transport and "
-          "storage, says {fuente} ({año}).", "prov.jobs.transportation"),
-        T("Entre {desde} y {año}, el área urbana de {lugar} cambió {valor} y la de {otro_lugar}, {otro_valor}, según "
-          "{fuente}.",
-          "Between {desde} and {año}, the {lugar} urban area changed by {valor} and that of {otro_lugar} by "
-          "{otro_valor}, says {fuente}.", "city.growth", vs="min"),
-        T("Del alquiler mediano de {lugar}, {valor} al mes, al de {otro_lugar}, {otro_valor}, según {fuente} ({año}).",
-          "From the median rent of {lugar}, {valor} a month, to that of {otro_lugar}, {otro_valor}, says {fuente} "
-          "({año}).", "prov.rent", vs="min"),
+          "storage, more than in any other province.", "prov.jobs.transportation"),
+        T("Desde {desde}, la población del área urbana de {lugar} {valor}, más que en ninguna otra; en el otro extremo "
+          "está la de {otro_lugar}.",
+          "Since {desde}, the population of the {lugar} urban area {valor}, more than anywhere else; at the other end "
+          "is that of {otro_lugar}.", "city.growth", vs="min"),
+        T("Crucé un continente a pie y vi de todo: el alquiler mediano más alto es el de {lugar}, {valor} al mes; el "
+          "más bajo, el de {otro_lugar}.",
+          "I crossed a continent on foot and saw everything: the highest median rent is in {lugar}, {valor} a month; "
+          "the lowest, in {otro_lugar}.", "prov.rent", vs="min"),
     ],
     "rosaura": [
-        T("Perdida en el monte, busqué dónde había gente: {lugar} tiene urbanizado el {valor} de su suelo, más que "
-          "ningún otro hexágono, según {fuente} ({año}).",
+        T("Perdida en el monte, busqué dónde había gente: {lugar} tiene urbanizado {valor} de su suelo, más que ningún "
+          "otro hexágono.",
           "Lost on the mountain, I looked for where people were: {lugar} has {valor} of its land built up, more than "
-          "any other hex, says {fuente} ({año}).", "hex.developed"),
-        T("El monte más cerrado está en {lugar}: el {valor} de bosque, según {fuente} ({año}).",
-          "The thickest woodland is in {lugar}: {valor} forest, says {fuente} ({año}).", "hex.forest"),
-        T("Los montes de Polonia no salen en el mapa, pero los de {lugar} sí: el {valor} de bosque, según {fuente} "
-          "({año}).",
-          "The mountains of Poland are not on the map, but those of {lugar} are: {valor} forest, says {fuente} "
-          "({año}).", "prov.land.forest"),
+          "any other hex.", "hex.developed"),
+        T("El monte más cerrado está en {lugar}: {valor} de bosque.",
+          "The thickest woodland is in {lugar}: {valor} forest.", "hex.forest"),
+        T("Los montes de Polonia no salen en el mapa, pero los de {lugar} sí: {valor} de su suelo es bosque.",
+          "The mountains of Poland are not on the map, but those of {lugar} are: {valor} of its land is forest.",
+          "prov.land.forest"),
     ],
     "egeria": [
-        T("Pregunté qué era cada tierra: en {lugar}, lo urbanizado es el {valor} del suelo; en {otro_lugar}, el "
-          "{otro_valor}, según {fuente} ({año}).",
-          "I asked what each land was: in {lugar}, built-up land is {valor} of the ground; in {otro_lugar}, "
-          "{otro_valor}, says {fuente} ({año}).", "prov.land.developed", vs="min"),
-        T("¿Y la industria? En {lugar} da trabajo al {valor} de los ocupados; en España, al {otro_valor}, según {fuente} "
-          "({año}).",
-          "And industry? In {lugar} it employs {valor} of workers; in Spain, {otro_valor}, says {fuente} ({año}).",
+        T("Pregunté qué era cada tierra: en {lugar}, lo urbanizado es {valor} del suelo, más que en ninguna otra "
+          "provincia; en {otro_lugar}, lo que menos.",
+          "I asked what each land was: in {lugar}, built-up land is {valor} of the ground, more than in any other "
+          "province; in {otro_lugar}, the least.", "prov.land.developed", vs="min"),
+        T("¿Y la industria? En {lugar} trabaja en ella {valor} de los ocupados, {comparación}.",
+          "And industry? In {lugar} it employs {valor} of workers, {comparación}.",
           "prov.jobs.manufacturing", vs="national"),
-        T("¿Y la información? En el área urbana de {lugar} ocupa al {valor}; en la de {otro_lugar}, al {otro_valor}, "
-          "según {fuente}.",
-          "And information? In the {lugar} urban area it employs {valor}; in that of {otro_lugar}, {otro_valor}, "
-          "says {fuente}.", "city.jobs.information", vs="min"),
+        T("¿Y la información? En el área urbana de {lugar} trabaja en ella {valor} de los ocupados, la que más; en la "
+          "de {otro_lugar}, la que menos.",
+          "And information? In the {lugar} urban area it employs {valor} of workers, the most of any; in that of "
+          "{otro_lugar}, the least.", "city.jobs.information", vs="min"),
     ],
 }

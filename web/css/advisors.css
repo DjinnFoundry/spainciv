@@ -446,6 +446,7 @@ body.adv-tip-on #tooltip { display: none !important; }
 .adv-voice-more { margin-top: 2px; }
 .adv-voice-more > summary { cursor: pointer; color: var(--ink-dim); font-size: 11px; letter-spacing: .04em; width: max-content; }
 .adv-voice-more[open] > summary { margin-bottom: 4px; }
+.adv-voice-fact { margin: 0 0 4px; color: var(--gold-bright); font-size: 12px; }
 .adv-voice-k { color: var(--ink-dim); font-size: 11px; letter-spacing: .04em; }
 .adv-voice-fit { margin: 7px 0 0; color: var(--ink-dim); font-size: 11px; }
 .adv-voice-quote { margin-top: 9px; padding-top: 7px; border-top: 1px dashed rgba(201,164,92,.3); }

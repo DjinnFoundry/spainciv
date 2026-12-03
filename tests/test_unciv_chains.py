@@ -13,7 +13,7 @@ from unittest import mock
 from pipeline import countries, play
 from pipeline.build import spain_unciv_fiestas as fiestas
 from pipeline.build import spain_unciv_fire as fire
-from pipeline.build import unciv, unciv_copy as copy, unciv_events as ev
+from pipeline.build import unciv, game_copy as copy, unciv_events as ev
 from pipeline.sources.es import fiestas as fiestas_source
 from pipeline.sources.es import repoblaciones as R
 from tests.test_calidad_aire import xlsx

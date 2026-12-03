@@ -8,8 +8,9 @@
 //     stays, novedades' lensStep), the map flies to its place, rings it and pins it above the city banners, and once
 //     the camera stops the "reveal" event lets «España por descubrir» clear the fog there
 //   the card: a floating panel (top right on desktop, beside an open city panel; above the lens dock on phones, where
-//     the lens legend folds away while it is open) with the finding, Spain's figure, the fine print, the source and
-//     «Otra expedición» in a footer that never scrolls; Esc or × closes it
+//     the lens legend folds away while it is open) with the finding (one sentence, one rounded figure), a closed
+//     «Ficha» with the exact figures, Spain's, the notes and the source (E369), and «Otra expedición» in a footer that
+//     never scrolls; Esc or × closes it
 //   URL hash: #expedicion=12 opens card 12 without touching the visitor's counter; Share carries it
 // A card near today's hex of the daily game, while that game is on (app.game.spoils), is skipped by the button and
 // shows only a note from a link. expediciones.json loads on the first click or link. The counter is kept in
@@ -216,9 +217,9 @@ export function install(app) {
   function body(w) {
     const p = (cls, text) => (text ? `<p class="${cls}">${esc(text)}</p>` : "");
     const src = w.source ? sourceLine(w.source) : "";
-    return `${w.role ? `<p class="xp-role">${esc(w.role)}</p>` : ""}${p("xp-find", w.finding)}${p("xp-line", w.line)}
-      ${p("xp-spain", w.spain)}${w.fine.map((f) => p("xp-fine", f)).join("")}
-      ${src ? `<p class="xp-src">${src}</p>` : ""}
+    const ficha = w.ficha.map((f) => p("xp-fine", f)).join("") + (src ? `<p class="xp-src">${src}</p>` : "");
+    return `${p("xp-find", w.finding)}
+      ${ficha ? `<details class="xp-ficha"><summary>${esc(t("expedicion.ficha"))}</summary>${ficha}</details>` : ""}
       ${fog() ? p("xp-fog", t("expedicion.fog", { explore: t("explore.title", { name: country().name }) })) : ""}
       ${w.novedad ? `<button type="button" class="btn xp-open" data-open="${esc(w.novedad)}">${esc(t("expedicion.open"))}</button>` : ""}`;
   }

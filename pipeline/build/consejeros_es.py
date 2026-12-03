@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Callable, NamedTuple
 
 from ..core.lang import Text, and_list, num, pct, tr
+from .game_copy import rounded, rounded_change, rounded_pct
 
 DATA = Path(__file__).resolve().parents[1] / "sources" / "es" / "data"
 PICKS = DATA / "consejeros_citas.json"
@@ -411,7 +412,7 @@ def bare(s: str) -> str:
 
 # --- sources --------------------------------------------------------------------------------------------------------
 
-# How a line names its source in {fuente}: the publisher, short.
+# How a line's fact names its source under «Fuente y contexto»: the publisher, short.
 SHORT = {
     "ine_padron": tr("el Padrón del INE", "INE's Padrón"), "ine_censo_ocupados": tr("el Censo del INE", "the INE census"),
     "ine_censo_actividad": tr("el Censo del INE", "the INE census"), "ine_adrh": tr("el INE", "INE"),
@@ -809,49 +810,111 @@ def fmt_value(fmt: str, v: float) -> Text:
 
 
 def ordinal(n: int, lang: str, gender: str = "f") -> str:
-    """3.ª / 3.º (es), 3rd (en)."""
+    """3.ª / 3.º (es), 3rd (en): the fact's rank."""
     if lang == "es":
         return f"{n}.{'ª' if gender == 'f' else 'º'}"
     suffix = "th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
     return f"{n}{suffix}"
 
 
+ORDINAL_WORDS = {"es": {2: "segund", 3: "tercer", 4: "cuart", 5: "quint"},
+                 "en": {2: "second", 3: "third", 4: "fourth", 5: "fifth"}}
+
+
+def ordinal_words(n: int, lang: str, gender: str = "f") -> str:
+    """segunda / segundo, tercera / tercer (es), second (en): the rank a line says, in words, so it is not a second
+    number beside its figure (E370)."""
+    stem = ORDINAL_WORDS[lang][n]
+    if lang == "en":
+        return stem
+    return stem + ("a" if gender == "f" else "" if stem == "tercer" else "o")
+
+
+def say_value(fmt: str, v: float, feminine: bool = False) -> Text:
+    """A figure as a line says it (E370): rounded, with the word that keeps it true (game_copy.rounded): "casi el 20 %",
+    "más de 28.000 euros", "unos 85 millones de toneladas", "ha bajado casi un 8 %". A count comes without its noun,
+    which the line writes; euros and tonnes come with theirs."""
+    def one(lang):
+        if fmt == "int":
+            return rounded(v, lang, feminine)
+        if fmt in ("pct0", "pct1"):  # none: "ninguno de los ayuntamientos", before the verb
+            return {"es": "ninguno", "en": "none"}[lang] if v == 0 else rounded_pct(v, lang)
+        if fmt == "signed1":
+            return rounded_change(v, lang)
+        if fmt == "eur":
+            return f"{rounded(v, lang)} euros"
+        if fmt in ("dec1", "dec2"):
+            return rounded(v, lang, feminine)
+        if fmt in ("mtons", "mt"):  # thousands of tonnes, tonnes
+            tonnes = v * 1000 if fmt == "mtons" else v
+            figure = rounded(tonnes, lang, feminine=True)
+            joint = " de " if lang == "es" and figure.endswith(("millón", "millones", "y medio")) else " "
+            return figure + joint + ("toneladas" if lang == "es" else "tonnes")
+        raise ValueError(f"unknown format {fmt}")
+    return tr(one("es"), one("en"))
+
+
+# compare_words: (lowest ratio, Spanish, English) from the top; the first band the ratio reaches is said.
+COMPARE = ((4, "más del cuádruple que en el conjunto de España", "more than quadruple the figure for Spain as a whole"),
+           (3, "más del triple que en el conjunto de España", "more than triple the figure for Spain as a whole"),
+           (2, "más del doble que en el conjunto de España", "more than double the figure for Spain as a whole"),
+           (1.8, "casi el doble que en el conjunto de España", "almost double the figure for Spain as a whole"),
+           (1.1, "más que en el conjunto de España", "above the figure for Spain as a whole"),
+           (0.9, "más o menos como en el conjunto de España", "about the same as Spain as a whole"),
+           (0.55, "menos que en el conjunto de España", "below the figure for Spain as a whole"),
+           (0.45, "más o menos la mitad que en el conjunto de España", "about half the figure for Spain as a whole"),
+           (0, "menos de la mitad que en el conjunto de España", "less than half the figure for Spain as a whole"))
+
+
+def compare_words(v: float, spain: float) -> Text:
+    """How a place's figure stands against Spain's, in words and without a second number (E370): "más del doble que en
+    el conjunto de España", "about the same as Spain as a whole". Only for two positive figures."""
+    if not (v > 0 and spain > 0):
+        raise ValueError(f"compare_words({v}, {spain}): only positive figures")
+    r = v / spain
+    _, es, en = next(band for band in COMPARE if r >= band[0])
+    return tr(es, en)
+
+
 # --- templates ------------------------------------------------------------------------------------------------------
 
-SLOTS = {"lugar", "valor", "puesto", "total", "fuente", "año", "desde", "otro_lugar", "otro_valor"}
+SLOTS = {"lugar", "valor", "puesto", "desde", "otro_lugar", "comparación"}
 
 
 @dataclass(frozen=True)
 class Template:
     """A line in a character's voice: `text` with {slots}, bound to one measure and one operation (`op`: max, min,
-    rank with `rank`, national). `vs` adds a second figure of the same measure: "min" or "max" (the other end, for a
-    comparison) or "national" (Spain's figure)."""
+    rank with `rank`, national). `vs` names a second place without a second figure (E370): "min" or "max" (the other
+    end, {otro_lugar}) or "national" (how the figure stands against Spain's, {comparación}). `feminine`: the noun the
+    figure counts is feminine («unas 600.000 personas»)."""
     text: Text
     measure: str
     op: str = "max"
     rank: int | None = None
     vs: str | None = None
+    feminine: bool = False
 
     def slots(self, lang: str) -> set[str]:
         return set(re.findall(r"\{(\w+)\}", self.text[lang]))
 
 
-def T(es: str, en: str, measure: str, op: str = "max", rank: int | None = None, vs: str | None = None) -> Template:
-    return Template(tr(es, en), measure, op, rank, vs)
+def T(es: str, en: str, measure: str, op: str = "max", rank: int | None = None, vs: str | None = None,
+      feminine: bool = False) -> Template:
+    return Template(tr(es, en), measure, op, rank, vs, feminine)
 
 
 def allowed_slots(t: Template, m: Measure) -> set[str]:
-    out = {"valor", "fuente", "año"}
+    out = {"valor"}
     if t.op != "national":
-        out |= {"lugar", "total"}
+        out.add("lugar")
     if t.op == "rank":
         out.add("puesto")
     if m.since:
         out.add("desde")
     if t.vs in ("min", "max"):
-        out |= {"otro_lugar", "otro_valor"}
+        out.add("otro_lugar")
     if t.vs == "national":
-        out.add("otro_valor")
+        out.add("comparación")
     return out
 
 
@@ -861,10 +924,10 @@ def required_slots(t: Template) -> set[str]:
         out.add("lugar")
     if t.op == "rank":
         out.add("puesto")
-    if t.vs:
-        out.add("otro_valor")
     if t.vs in ("min", "max"):
         out.add("otro_lugar")
+    if t.vs == "national":
+        out.add("comparación")
     return out
 
 
@@ -912,8 +975,8 @@ def template_problems(cid: str, t: Template, quote: tuple[str, str] | None) -> l
         bad.append(f"{cid}: {t.measure} ({m.higher_is}) does not allow {t.op}{'/' + t.vs if t.vs else ''}")
     if t.vs == "national" and not m.national:
         bad.append(f"{cid}: {t.measure} has no Spain figure to compare with")
-    if t.op == "rank" and not (t.rank and t.rank > 1):
-        bad.append(f"{cid}: rank needs a place after the first")
+    if t.op == "rank" and not (t.rank and 1 < t.rank <= max(ORDINAL_WORDS["es"])):
+        bad.append(f"{cid}: rank needs a place after the first and one it can say in words")
     if denied(t.measure, t.op) or (m.lens and denied(m.lens, t.op)):
         bad.append(f"{cid}: {t.measure} is denied")
     for lang, pattern in zip(("es", "en"), m.must_say or ()):

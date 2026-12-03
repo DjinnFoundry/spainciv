@@ -74,6 +74,9 @@ class VoiceTest(unittest.TestCase):
             out(V.parts(line, chars['sancho-panza'], 'es', sources[line.source]));
         """)
         self.assertNotRegex(got["text"], r"[«»“”\"]")
+        # one rounded figure in the line; the exact ones and the source in the fact, under «Fuente y contexto» (E370)
+        self.assertNotRegex(got["text"], r"\d,\d")
+        self.assertRegex(got["fact"], r"^Jaén: \d+,\d %; España: \d+,\d %\. Según el Censo del INE \(\d{4}\)\.$")
         self.assertEqual(got["data"], "Frase de spainciv con datos de INE Censo anual de población (Ocupación y actividad), "
                                       "1 de enero de 2024")
         self.assertTrue(got["tag"].startswith("Personaje literario · "))

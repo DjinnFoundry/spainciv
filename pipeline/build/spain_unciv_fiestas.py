@@ -37,7 +37,7 @@ from pathlib import Path
 from ..core.lang import and_list, tr
 from ..sources.es.provinces import COMMUNITY_NAMES
 from . import spain_unciv_fire as fire
-from . import unciv_copy as copy
+from . import game_copy as copy
 from . import unciv_events as ev
 
 ENTRY, NATIONAL, INTERNATIONAL = ("A fiesta of tourist interest", "National tourist interest application",
@@ -93,7 +93,7 @@ def chain(state: dict, regional: dict, siane: dict) -> dict:
     return {**out, "texts": {key: text.format(**numbers) for key, text in TEXTS.items()} | culture | gold}
 
 
-# The game's texts (DECISIONS E364-E366): the popups carry one rounded share (unciv_copy.one_in); the counts, the
+# The game's texts (DECISIONS E364-E366): the popups carry one rounded share (game_copy.one_in); the counts, the
 # communities and the order's articles go to the Civilopedia line (pedia), the README and the jugar page.
 TEXTS = {
     "entry_name": tr("Una fiesta de interés turístico", ENTRY),
