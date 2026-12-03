@@ -86,11 +86,39 @@ class BuiltTest(unittest.TestCase):
                                                 "term": [0]})
 
     def test_categories_follow_the_times(self):
-        values = self.doc["lens"]["values"]
-        self.assertEqual(values, [TC.category(t, c) for t, c in zip(self.doc["train_to"], self.doc["car"])])
+        values, near = self.doc["lens"]["values"], set(self.doc["near_to"])
+        self.assertEqual(values, [TC.category(t, c, k in near) for k, (t, c) in
+                                  enumerate(zip(self.doc["train_to"], self.doc["car"]))])
         self.assertIsNone(values[F.cell(15)])
         self.assertEqual(values[F.cell(9, 1)], 5)  # more than 30 km from any station
-        self.assertEqual({v for v in values if v is not None}, {0, 1, 2, 3, 5})
+        self.assertEqual({v for v in values if v is not None}, {0, 1, 2, 3, 5, 6})
+
+    def test_no_train_verdict_where_the_best_station_is_madrids(self):
+        # Madrid's hex and the hexes around it pick Madrid's own station: the straight line to it is no train journey,
+        # so they get the category «next to Madrid», and the panel no figure (its row of madrid_to is null).
+        m = self.doc["stations"].index(F.NAMES["M"])
+        for way in ("to", "from"):
+            near = self.doc[f"near_{way}"]
+            self.assertEqual(near, [c for c, k in enumerate(self.doc[f"{way}_station"]) if k == m], way)
+            self.assertIn(self.doc["madrid"], near)
+        # Toledo, 30 km off: Madrid's station by the straight line (45 min) beats the slow train to Madrid (90), so
+        # there is no train to compare; from Madrid the 5-minute AVE to its own station wins
+        self.assertIn(F.cell(4), self.doc["near_to"])
+        self.assertNotIn(F.cell(4), self.doc["near_from"])
+        self.assertEqual({self.doc["lens"]["values"][c] for c in self.doc["near_to"]}, {TC.NEAR})
+        self.assertNotIn(TC.NEAR, [self.doc["lens"]["values"][c] for c in range(F.GRID.size)
+                                   if c not in self.doc["near_to"]])
+        # every hex with a train category has a journey of its station, and its time is that plus the way to it
+        for c, v in enumerate(self.doc["lens"]["values"]):
+            if v is not None and v < TC.ONLY_CAR:
+                row = self.doc["madrid_to"][self.doc["to_station"][c]]
+                self.assertIsNotNone(row, c)
+                self.assertLessEqual(row[0], self.doc["train_to"][c], c)
+
+    def test_car_contrast_is_the_hex_graph_against_osrm(self):
+        # Madrid → Sevilla: the map's car takes 1.05 times OSRM's; València → Madrid, the same; the example is out.
+        self.assertEqual({k: self.doc["car_contrast"][k] for k in ("median", "n", "max_off", "of")},
+                         {"median": 1.02, "n": 2, "max_off": 0.05, "of": 3})
 
     def test_areas_and_the_pair_rule(self):
         self.assertEqual([a["id"] for a in self.doc["areas"]], ["28079", "45168", "46250", "41091"])  # no Barcelona
@@ -107,6 +135,9 @@ class BuiltTest(unittest.TestCase):
         self.assertEqual(self.doc["stations"][p["alight"][k]], F.NAMES["V"])
         # Toledo → València: 08:05 at X, 10 min
         self.assertEqual(p["min"][pairs[("45168", "46250")]], 10)
+        # València → Toledo: X, 20 km away, is Toledo's own station, so it is no way to go; no train from V stops there
+        self.assertNotIn(("46250", "45168"), pairs)
+        self.assertNotIn(None, p["dep"])
 
     def test_the_game_pool(self):
         pool = TC.game_pool(self.doc, F.rutas_doc(), F.CITIES)
@@ -146,7 +177,19 @@ class BuiltTest(unittest.TestCase):
         def stray(d):
             d["pairs"]["board"][0] = 99
 
+        def no_journey(d):
+            d["pairs"]["dep"][0] = None
+
+        def journey_of_madrid(d):
+            d["madrid_to"][d["to_station"][d["madrid"]]] = list(d["madrid_to"][s])
+
+        def longer_journey(d):
+            d["madrid_to"][s][0] = d["train_to"][F.cell(13)] + 1
+
         cases = {
+            "pairs without a train journey": no_journey,
+            "is not their station's journey plus the way": journey_of_madrid,
+            "their station's journey plus the way to it, e.g.": longer_journey,
             "differ from transit.json": lambda d: d["train_to"].__setitem__(v, 1),
             "s from Madrid by car": lambda d: d["car"].__setitem__(d["madrid"], 60),
             "disagrees with their times": lambda d: d["lens"]["values"].__setitem__(v, 4),
@@ -218,5 +261,7 @@ class BuiltFileTest(unittest.TestCase):
 
     def test_the_counts_in_the_docs(self):
         values = self.doc["lens"]["values"]
-        self.assertEqual([values.count(k) for k in range(6)], [1776, 1001, 656, 520, 151, 1598])
+        self.assertEqual([values.count(k) for k in range(7)], [1776, 995, 632, 520, 151, 1598, 30])
+        cc = self.doc["car_contrast"]
+        self.assertEqual((cc["median"], cc["p10"], cc["p90"], cc["max_off"], cc["n"]), (1.02, 0.96, 1.06, 0.12, 40))
         self.assertEqual((len(self.doc["areas"]), len(self.doc["pairs"]["a"])), (66, 4160))

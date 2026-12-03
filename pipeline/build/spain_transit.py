@@ -220,15 +220,16 @@ def access_buckets(points: list[tuple]) -> dict[tuple[int, int], list[tuple]]:
     return buckets
 
 
-def best_access(buckets: dict, cx: float, cy: float) -> tuple[float, object] | None:
-    """(seconds, tag) of the best of best_s + access over the points within ACCESS_KM of (cx, cy), or None."""
+def best_access(buckets: dict, cx: float, cy: float, keep=None) -> tuple[float, object] | None:
+    """(seconds, tag) of the best of best_s + access over the points within ACCESS_KM of (cx, cy) (and keep(x, y),
+    when given), or None."""
     bx, by = math.floor(cx / ACCESS_KM), math.floor(cy / ACCESS_KM)
     best = None
     for dx in (-1, 0, 1):
         for dy in (-1, 0, 1):
             for x, y, t, tag in buckets.get((bx + dx, by + dy), ()):
                 d = math.hypot(x - cx, y - cy)
-                if d <= ACCESS_KM and (best is None or access_value(t, d) < best[0]):
+                if d <= ACCESS_KM and (keep is None or keep(x, y)) and (best is None or access_value(t, d) < best[0]):
                     best = (access_value(t, d), tag)
     return best
 

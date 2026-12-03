@@ -120,6 +120,12 @@ def interims() -> dict:
                           "feeds": [{"id": "renfe_av_ld", "trains": len(TRIPS), "window": ["2026-12-01", "2026-12-31"],
                                      "file_date": "2026-11-27", "unofficial": False}]},
         "osm_ferrocarril": {"ways": []},
+        # Two long trips timed by "OSRM": Madrid → Sevilla 5 % faster than the map's car, València → Madrid equal; the
+        # example is left out of the contrast.
+        "osrm_contraste": {"routes": [], "long": [
+            {"o": list(lonlat(cell(1))), "d": list(lonlat(cell(13))), "m": 120000, "s": round(car_reference()[cell(13)] / 1.05)},
+            {"o": list(lonlat(cell(6))), "d": list(lonlat(cell(1))), "m": 50000, "s": car_reference()[cell(6)]},
+            {"o": list(lonlat(cell(6))), "d": list(lonlat(cell(13))), "m": 70000, "s": 1, "example": True}]},
     }
 
 

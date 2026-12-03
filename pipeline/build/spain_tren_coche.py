@@ -2,19 +2,22 @@
 (web/js/ext/trenCoche, the train row and the game of web/js/ext/rutas; DECISIONS A150, A151, E413-E416, F158).
 
 * **Train to Madrid** (`train_to`, `to_station`): the lens «Horas a Madrid en tren» (E101), the same computation as
-  spain_transit and equal to transit.json's lens, cell by cell (check).
+  spain_transit and equal to transit.json's lens, cell by cell (check). A hex whose best station is one of Madrid's
+  (`near_to`) has no train journey, only the straight line to that station: no verdict, a category of its own.
 * **Train from Madrid** (`train_from`, `from_station`): the mirror rule. A profile Connection Scan over the reversed
   timetable (csa.reversed_connections) gives the shortest journey of the day from any stop of the municipality of
-  Madrid to every stop; a hex takes the best station within ACCESS_KM plus the straight line at ACCESS_KMH from it.
+  Madrid to every stop; a hex takes the best station within ACCESS_KM plus the straight line at ACCESS_KMH from it
+  (`near_from` as `near_to`).
 * **Car** (`car`): rutas.json's hop graph from Madrid's departure point, the time of the «En coche» lens; a hex without
   a road of its own takes its borrowed departure point's time, as the route panel does. Roads run both ways, so one
-  array serves both directions.
+  array serves both directions. `car_contrast`: that hex-graph time against OSRM over osrm_contraste's long trips.
 * **Lens**: the two figures as the map shows them (rutas round_minutes) and their difference in TIE_MIN and WIDE_MIN
   bands, both map conventions; a hex with a road but no station with a train to Madrid within ACCESS_KM is «only car».
 * **Urban areas** (`areas`): those of cities.json with a station of transit.json inside the SIANE outline of their
   core municipality. **Pairs**: for every other area B, the shortest journey of the day to any stop of B's
-  municipality, from the best station within ACCESS_KM of area A's hex (E101's hex rule), Madrid left out (it has the
-  per-hex arrays).
+  municipality, from the best station within ACCESS_KM of area A's hex (E101's hex rule) that is not one of B's and is
+  nearer A's hex than B's, Madrid left out (it has the per-hex arrays). Every pair is a real train journey that starts
+  on A's side.
 
 Nothing is routed in the browser: it reads these arrays and, for the car between two areas, rutas.json's model.
 """
@@ -33,9 +36,10 @@ from ..core.lang import Num, Text, tr
 from ..core.store import load_interim, load_web, write_web
 from ..countries import active
 from . import spain_rutas as R
+from .cities import nearest_land
 from . import spain_transit as T
 
-REQUIRES = ["_world", "siane", "horarios_tren", "transit.json", "rutas.json", "cities.json"]
+REQUIRES = ["_world", "siane", "horarios_tren", "osrm_contraste", "transit.json", "rutas.json", "cities.json"]
 FILE = "tren_coche.json"
 PRODUCES = [FILE]
 COUNTRIES = ("es",)
@@ -44,15 +48,18 @@ TIE_MIN, WIDE_MIN = 15, 60  # the lens's bands, minutes (map conventions, E413)
 GAME_MARGIN = 0.2  # the game's winner beats the other by at least this share of the slower time (E415)
 GAME_KM = 60  # the game's areas are farther apart than this in a straight line (rutas/model.js GAME_MIN_KM)
 GZIP_BUDGET, EN_BUDGET = 200_000, 20_000
-# Train ahead (blues), about even (sand), car ahead (ochres), only the car (grey).
-COLORS = ["#1f5f86", "#7fb3c8", "#efe4c6", "#e3a66e", "#a4512b", "#8f877f"]
-ONLY_CAR = 5
+# Train ahead (blues), about even (sand), car ahead (ochres), only the car (grey), next to Madrid (lilac).
+COLORS = ["#1f5f86", "#7fb3c8", "#efe4c6", "#e3a66e", "#a4512b", "#8f877f", "#b7a6cf"]
+ONLY_CAR, NEAR = 5, 6
 
 
-def category(train_min: int | None, car_s: float | None) -> int | None:
-    """The lens's category of a hex from its train minutes and car seconds, compared as the map shows them."""
+def category(train_min: int | None, car_s: float | None, near: bool = False) -> int | None:
+    """The lens's category of a hex from its train minutes and car seconds, compared as the map shows them; NEAR when
+    its best station is one of Madrid's (no train journey to compare)."""
     if car_s is None:
         return None
+    if near:
+        return NEAR
     if train_min is None:
         return ONLY_CAR
     d = R.round_minutes(car_s) - R.round_minutes(train_min * 60)  # > 0: the train gets there first
@@ -115,6 +122,26 @@ def area_car(rutas: dict, cells: list[int]) -> dict[tuple[int, int], float]:
     return out
 
 
+def car_contrast(rutas: dict, grid: HexGrid, owner: list[int], proj, trips: list[dict]) -> dict:
+    """The lens's car (the hex graph between departure points) ÷ OSRM's time over osrm_contraste's long trips (examples
+    left out): each end goes to its nearest land hex with a departure point, as a city does."""
+    anchors, adj = _roads(rutas)
+    runs, ratios = {}, []
+    for x in trips:
+        if x.get("example") or not x.get("s"):
+            continue
+        ends = [nearest_land(grid, owner, max(grid.cell_at(*p), 0), *p, -1) for p in (proj(*x["o"]), proj(*x["d"]))]
+        if any(e not in anchors for e in ends):
+            continue
+        a, b = (anchors[e] for e in ends)
+        if a not in runs:
+            runs[a] = R.hex_dijkstra(adj, a)
+        if not math.isinf(runs[a][b]):
+            ratios.append(runs[a][b] / x["s"])
+    return {**R.ratio_stats(ratios), "max_off": round(max(abs(r - 1) for r in ratios), 2) if ratios else None,
+            "of": len(trips)}
+
+
 def game_pool(doc: dict, rutas: dict, cities: list[dict]) -> list[tuple[int, int, str]]:
     """The game's ordered pairs (area a, area b, winner): both areas with a station, more than GAME_KM apart in a
     straight line, joined by road, a train journey between them and a winner by GAME_MARGIN (trenCoche/model.js
@@ -135,9 +162,12 @@ def game_pool(doc: dict, rutas: dict, cities: list[dict]) -> list[tuple[int, int
 # ------------------------------------------------------------------ journeys
 
 
-def station_journey(stops_of: list[str], best: dict, back: bool = False):
+def station_journey(stops_of: list[str], best: dict, targets: set[str], back: bool = False):
     """The shortest journey of a station (its stops), as transit.json's `best`; a journey of the reversed scan is turned
-    forward (it starts in Madrid)."""
+    forward (it starts in Madrid). None for a station with a stop among the targets: a hex that picks it has no train
+    journey, only the way to it."""
+    if any(s in targets for s in stops_of):
+        return None
     js = [(reversed_journey(best[s], s) if back else best[s]) for s in stops_of if best.get(s)]
     return min(js, key=lambda j: (j.duration, j.dep)) if js else None
 
@@ -158,16 +188,17 @@ def texts(day: date, n_areas: int, contrast: dict, transit_vintage: Text, rutas_
     when = T.day_text(day)
     params = dict(access=T.ACCESS_KM, accesskmh=T.ACCESS_KMH, tie=TIE_MIN, wide=WIDE_MIN, n=n_areas - 1,
                   margin=round(GAME_MARGIN * 100), km=GAME_KM)
-    osrm = contrast["osrm"]
-    vs = dict(med=Num(osrm["median"], 2), p10=Num(osrm["p10"], 2), p90=Num(osrm["p90"], 2), routes=osrm["n"])
+    vs = dict(med=Num(contrast["median"] or 0, 2), p10=Num(contrast["p10"] or 0, 2), p90=Num(contrast["p90"] or 0, 2),
+              routes=contrast["n"], off=round(100 * (contrast["max_off"] or 0)))
     names = [
         tr("El tren, por más de una hora", "The train, by more than an hour"),
         tr("El tren, por 15 a 60 minutos", "The train, by 15 to 60 minutes"),
         tr("Casi igual (menos de 15 minutos)", "About even (under 15 minutes)"),
         tr("El coche, por 15 a 60 minutos", "The car, by 15 to 60 minutes"),
         tr("El coche, por más de una hora", "The car, by more than an hour"),
-        tr("Solo coche: ninguna estación con tren a Madrid a {access} km o menos",
-           "Car only: no station with a train to Madrid within {access} km").format(**params),
+        tr("Solo coche: sin tren a Madrid a {access} km", "Car only: no train to Madrid within {access} km").format(
+            **params),
+        tr("Junto a Madrid: su estación ya es de Madrid", "Next to Madrid: its station is Madrid's"),
     ]
     descs = [
         tr("El tren llega a Madrid más de una hora antes que el coche.",
@@ -179,6 +210,9 @@ def texts(day: date, n_areas: int, contrast: dict, transit_vintage: Text, rutas_
            "The car reaches Madrid more than an hour before the train."),
         tr("Ese día no sale de aquí cerca ningún tren que llegue a Madrid: solo queda el coche.",
            "That day no train that reaches Madrid leaves from near here: only the car is left."),
+        tr("La mejor estación a {access} km o menos ya está en Madrid: no hay viaje en tren que comparar con el coche.",
+           "The best station within {access} km is already in Madrid: there is no train journey to set against the "
+           "car.").format(**params),
     ]
     rules = {
         "compare": tr(
@@ -194,42 +228,43 @@ def texts(day: date, n_areas: int, contrast: dict, transit_vintage: Text, rutas_
             "Hacia Madrid, el tren es el de la lente «Horas a Madrid en tren»: el viaje más corto del {when} desde la "
             "mejor estación a {access} km o menos del hexágono, más el camino hasta ella en línea recta a {accesskmh} "
             "km/h. Desde Madrid, el viaje más corto del día desde cualquier estación del término de Madrid hasta la "
-            "mejor estación a {access} km o menos, más el camino desde ella a la misma velocidad. Entre dos de las "
-            "otras áreas urbanas con estación en su municipio, el de la mejor estación cerca del hexágono de salida "
-            "hasta cualquier estación del municipio de llegada. Cada sentido se calcula aparte: un tren de ida puede "
-            "no tener vuelta ese día. Fuera de esos casos, el mapa no da tiempo en tren.",
+            "mejor estación a {access} km o menos, más el camino desde ella a la misma velocidad. Si esa estación ya "
+            "es de Madrid, no hay tren que comparar. Entre dos de las otras áreas urbanas con estación en su "
+            "municipio, el de la mejor estación a {access} km o menos del hexágono de salida, más cerca de él que "
+            "del de llegada y fuera del municipio de llegada, hasta cualquier estación de ese municipio. Cada sentido "
+            "se calcula aparte: un tren de ida puede no tener vuelta ese día. Fuera de esos casos, el mapa no da "
+            "tiempo en tren.",
             "Towards Madrid, the train is that of the lens «Hours to Madrid by train»: the shortest journey on {when} "
             "from the best station within {access} km of the hex, plus the way there in a straight line at "
             "{accesskmh} km/h. From Madrid, the shortest journey of the day from any station of the municipality of "
-            "Madrid to the best station within {access} km, plus the way on from it at the same speed. Between two of "
-            "the other urban areas with a station in their municipality, that from the best station near the "
-            "departure hex to any station of the destination municipality. Each direction is worked out on its own: a "
-            "train there may have no train back that day. Outside these cases the map gives no train time.",
+            "Madrid to the best station within {access} km, plus the way on from it at the same speed. If that "
+            "station is already Madrid's, there is no train to compare. Between two of the other urban areas with a "
+            "station in their municipality, that from the best station within {access} km of the departure hex, "
+            "nearer to it than to the destination hex and outside the destination municipality, to any station of "
+            "that municipality. Each direction is worked out on its own: a train there may have no train back that "
+            "day. Outside these cases the map gives no train time.",
         ).format(when=when, **params),
         "car": tr(
             "El coche es el de la lente «En coche»: sin tráfico ni paradas, por las carreteras de OpenStreetMap, entre "
-            "los puntos de salida de los dos hexágonos. Frente a OSRM, ese tiempo es una mediana de {med} veces el "
-            "suyo, y en ocho de cada diez rutas queda entre {p10} y {p90} veces ({routes} rutas de muestra). El tren "
-            "es el más rápido del día y no cuenta la espera hasta su salida.",
+            "los puntos de salida de los dos hexágonos. Se ha contrastado con OSRM, un enrutador sin tráfico, en "
+            "{routes} trayectos largos de muestra. El coche del mapa tarda una mediana de {med} veces lo que OSRM, y "
+            "en ocho de cada diez trayectos entre {p10} y {p90} veces. El tren es el más rápido del día y no cuenta "
+            "la espera hasta su salida.",
             "The car is that of the lens «By car»: without traffic or stops, over OpenStreetMap's roads, between the "
-            "departure points of the two hexes. Against OSRM that time is a median of {med} times its own, and in "
-            "eight routes out of ten between {p10} and {p90} times ({routes} sample routes). The train is the fastest "
-            "of the day and the wait until it leaves is not counted.",
+            "departure points of the two hexes. It was checked against OSRM, a router without traffic, on {routes} "
+            "sample long trips. The map's car takes a median of {med} times OSRM's time, and on eight trips out of "
+            "ten between {p10} and {p90} times. The train is the fastest of the day and the wait until it leaves is "
+            "not counted.",
         ).format(**vs),
-        "categories": tr(
-            "Los cortes de {tie} y {wide} minutos son convenciones del mapa. Las islas, Ceuta y Melilla no tienen "
-            "carretera a Madrid y quedan sin dato.",
-            "The cuts at {tie} and {wide} minutes are map conventions. The islands, Ceuta and Melilla have no road to "
-            "Madrid and are left without a value.").format(**params),
         "game": tr(
             "Dos de las {n} áreas urbanas con estación en su municipio, sin contar Madrid, a más de {km} km en línea "
             "recta y con carretera entre ellas. Solo salen parejas en que uno de los dos llega al menos un {margin} % "
-            "antes que el otro. Es una regla del juego, para que la respuesta no caiga dentro del error del coche del "
-            "mapa. La cuenta no se guarda.",
-            "Two of the {n} urban areas with a station in their municipality, Madrid apart, more than {km} km apart in a "
-            "straight line and joined by road. Only pairs where one of the two arrives at least {margin}% earlier come "
-            "up. That is a rule of the game, so that the answer does not fall inside the error of the map's car. The "
-            "tally is not kept.").format(**params),
+            "antes que el otro: es una regla del juego. En los trayectos largos contrastados con OSRM, el coche del "
+            "mapa se aparta como mucho un {off} %, menos que ese margen. La cuenta no se guarda.",
+            "Two of the {n} urban areas with a station in their municipality, Madrid apart, more than {km} km apart in "
+            "a straight line and joined by road. Only pairs where one of the two arrives at least {margin}% earlier "
+            "come up: that is a rule of the game. On the long trips checked against OSRM, the map's car strays by "
+            "{off}% at most, less than that margin. The tally is not kept.").format(off=vs["off"], **params),
         "credit": tr(
             "Horarios: «Origen de los datos: Renfe Operadora», ficheros GTFS de data.renfe.com (CC BY 4.0); Ouigo, "
             "del Punto de Acceso Nacional, «Powered by MITRAMS»; Iryo, recopilación no oficial (CC BY 4.0). "
@@ -244,9 +279,13 @@ def texts(day: date, n_areas: int, contrast: dict, transit_vintage: Text, rutas_
             "o el coche sin tráfico.",
             "Which gets to Madrid first from each hex: the fastest train of the day, with the way to the station, or "
             "the car without traffic."),
-        # Both biases of the comparison (the car's model, the train's missing wait) go on the lens too (E413).
-        "note": rules["compare"] + " " + rules["categories"] + " " + rules["car"] + " " + tr(
-            "Horario de tren del {when}.", "Train timetable of {when}.").format(when=when),
+        # Short, so the phone's legend leaves room for the map; the rules and the contrast go in the panel's fold.
+        "note": tr(
+            "El tren es el del {when} y suma el camino hasta la estación en línea recta a {accesskmh} km/h; el coche "
+            "va sin tráfico. Los cortes de {tie} y {wide} minutos son convenciones del mapa.",
+            "The train is that of {when} and adds the way to the station in a straight line at {accesskmh} km/h; the "
+            "car runs without traffic. The cuts at {tie} and {wide} minutes are map conventions.").format(
+            when=when, **params),
         "null_label": tr("Sin carretera a Madrid", "No road to Madrid"),
     }
     return {"names": names, "descs": descs, "rules": rules, "lens": lens,
@@ -282,14 +321,19 @@ def build() -> None:
     back = scan(rev, madrid)
     best_from = {s: back.best(s) for s in back.stops()}
     train_from, from_station = T.hex_values(grid, owner, T.station_points(xy, station_of, madrid, best_from))
-    madrid_to = [journey_row(station_journey(s["stops"], best_to), trips, stops, ref, lambda j: j.to)
+    madrid_to = [journey_row(station_journey(s["stops"], best_to, madrid), trips, stops, ref, lambda j: j.to)
                  for s in stations]
-    madrid_from = [journey_row(station_journey(s["stops"], best_from, back=True), trips, stops, ref,
+    madrid_from = [journey_row(station_journey(s["stops"], best_from, madrid, back=True), trips, stops, ref,
                                lambda j: j.legs[0].frm) for s in stations]
+    # A hex whose best station is one of Madrid's: only the straight line to it, no train to compare.
+    in_madrid = {station_of[s] for s in madrid if s in station_of}
+    near_to = [c for c, k in enumerate(to_station) if k in in_madrid]
+    near_from = [c for c, k in enumerate(from_station) if k in in_madrid]
 
     home = next(c["cell"] for c in cities if c["id"] == T.MADRID)
     car = car_seconds(rutas, grid.size, owner, home)
-    values = [category(train_to[c], car[c]) for c in range(grid.size)]
+    near = set(near_to)
+    values = [category(train_to[c], car[c], c in near) for c in range(grid.size)]
 
     areas, targets = [], []
     for c in cities:
@@ -304,27 +348,29 @@ def build() -> None:
             continue
         p = scan(conns, tg)
         best = {s: p.best(s) for s in p.stops()}
-        buckets = T.access_buckets([(*xy[s], 0 if s in tg else best[s].duration, s) for s in station_of
-                                    if s in tg or best.get(s)])
+        # B's own stations are left out: from one of them there is no train to B, only the way to it.
+        buckets = T.access_buckets([(*xy[s], best[s].duration, s) for s in station_of
+                                    if station_of[s] not in b["stations"] and best.get(s)])
         for ai, a in enumerate(areas):
             if ai == bi or a["id"] == T.MADRID:
                 continue
-            hit = T.best_access(buckets, *grid.center(*grid.col_row(a["cell"])))
+            (ax, ay), (bx, by) = (grid.center(*grid.col_row(x["cell"])) for x in (a, b))
+            # A station nearer B than A is no train from A: the straight line would do the trip.
+            hit = T.best_access(buckets, ax, ay, lambda x, y: math.hypot(x - ax, y - ay) < math.hypot(x - bx, y - by))
             if hit is None:
                 continue
             secs, stop = hit
-            j = None if stop in tg else best[stop]
-            rec = T.journey_record(j, trips, stops, ref) if j else {"dep": None, "arr": None, "changes": 0, "legs": [],
-                                                                     "to": ref(stop)}
+            rec = T.journey_record(best[stop], trips, stops, ref)
             for k, v in (("a", ai), ("b", bi), ("min", round(secs / 60)), ("dep", rec["dep"]), ("arr", rec["arr"]),
                          ("changes", rec["changes"]), ("board", station_of[stop]),
                          ("alight", rec["to"]), ("legs", rec["legs"])):
                 pairs[k].append(v)
 
     day = date.fromisoformat(tt["date"])
-    tx = texts(day, len(areas), rutas["contrast"], transit["vintage"], rutas["vintage"])
+    contrast = car_contrast(rutas, grid, owner, proj, load_interim("osrm_contraste").get("long", []))
+    tx = texts(day, len(areas), contrast, transit["vintage"], rutas["vintage"])
     doc = {
-        "version": 1, "vintage": tx["vintage"], "sources": ["horarios_tren", "osm_carreteras", "siane"],
+        "version": 1, "vintage": tx["vintage"], "sources": ["horarios_tren", "osm_carreteras", "osrm_contraste", "siane"],
         "date": tt["date"],
         "params": {"access_km": T.ACCESS_KM, "access_kmh": T.ACCESS_KMH, "change_min": T.CHANGE_MIN,
                    "walk_km": T.WALK_KM, "tie_min": TIE_MIN, "wide_min": WIDE_MIN, "game_margin": GAME_MARGIN,
@@ -335,7 +381,8 @@ def build() -> None:
                                 for k in range(len(COLORS))],
                  **tx["lens"], "values": values},
         "train_to": train_to, "to_station": to_station, "train_from": train_from, "from_station": from_station,
-        "car": car, "borrowed": borrowed_places(rutas),
+        "near_to": near_to, "near_from": near_from, "car": car, "car_contrast": contrast,
+        "borrowed": borrowed_places(rutas),
         "stations": [s["name"] for s in stations], "madrid_to": madrid_to, "madrid_from": madrid_from,
         "areas": areas, "pairs": pairs, "rules": tx["rules"],
     }
@@ -384,7 +431,8 @@ def check(web_dir) -> list[tuple[str, str]]:
     if doc["car"][doc["madrid"]] != 0:
         bad.append(f"Madrid's hex is {doc['car'][doc['madrid']]} s from Madrid by car")
     values = doc["lens"]["values"]
-    wrong = [c for c in range(n) if values[c] != category(doc["train_to"][c], doc["car"][c])]
+    near = set(doc["near_to"])
+    wrong = [c for c in range(n) if values[c] != category(doc["train_to"][c], doc["car"][c], c in near)]
     if wrong:
         bad.append(f"{len(wrong)} hexes whose category disagrees with their times, e.g. {wrong[:4]}")
     if blank := [c for c in range(n) if owner[c] >= 0 and doc["car"][c] is not None and values[c] is None]:
@@ -399,11 +447,14 @@ def check(web_dir) -> list[tuple[str, str]]:
         bad.append("a pair index out of range")
     if len({len(v) for v in p.values()}) != 1:
         bad.append("the pairs' columns differ in length")
+    if any(v is None for v in p["dep"]):
+        bad.append(f"{sum(v is None for v in p['dep'])} pairs without a train journey")
     if bad:  # the rest reads through these indices
         return [("FAIL", f"{FILE}: " + "; ".join(bad))]
     if any(len(r or []) != 6 for r in doc["madrid_to"] + doc["madrid_from"] if r is not None) or \
             len(doc["madrid_to"]) != ns or len(doc["madrid_from"]) != ns:
         bad.append("madrid_to / madrid_from are not one row of 6 per station")
+    bad += _journeys_against_hexes(doc)
     cities = json.loads((web_dir / "cities.json").read_text())
     by_id = {c["id"]: c for c in cities}
     order = [c["id"] for c in cities]
@@ -426,11 +477,14 @@ def check(web_dir) -> list[tuple[str, str]]:
         bad.append(f"tren_coche.en.json {size_en / 1e3:.0f} kB, over {EN_BUDGET / 1e3:.0f} kB")
     counts = [values.count(k) for k in range(len(doc["lens"]["categories"]))]
     out.append(("NOTE", f"{FILE}: land hexes by category (train by > 1 h, train by 15-60 min, even, car by 15-60 min, "
-                        f"car by > 1 h, car only): {counts}"))
+                        f"car by > 1 h, car only, next to Madrid): {counts}"))
+    cc = doc["car_contrast"]
+    out.append(("NOTE", f"{FILE}: the car ÷ OSRM over {cc['n']} long trips: median {cc['median']}, p10-p90 "
+                        f"{cc['p10']}-{cc['p90']}, {cc['max_off']} off at most"))
     rutas_path = web_dir / "rutas.json"
     if rutas_path.exists():
         pool = game_pool(doc, json.loads(rutas_path.read_text()), cities)
-        out.append(("NOTE", f"{FILE}: {len(p['a'])} area pairs with a train, game pool {len(pool)} (train wins "
+        out.append(("NOTE", f"{FILE}: {len(p['a'])} area pairs with a train journey, game pool {len(pool)} (train wins "
                             f"{sum(w == 'train' for *_, w in pool)}, car wins {sum(w == 'car' for *_, w in pool)})"))
     gaps = [(abs(a - b), c) for c, (a, b) in enumerate(zip(doc["train_to"], doc["train_from"]))
             if a is not None and b is not None]
@@ -443,6 +497,23 @@ def check(web_dir) -> list[tuple[str, str]]:
     return out + [("PASS", f"{FILE}: train to Madrid equal to transit.json's lens, categories agree with the times, "
                            f"{na} urban areas with a station, {len(p['a'])} pairs, no journey beats "
                            f"{T.FASTEST_KMH} km/h, {size / 1e3:.0f} kB gzipped")]
+
+
+def _journeys_against_hexes(doc: dict) -> list[str]:
+    """Each hex with a train to or from Madrid: a hex of near_to / near_from has a station of Madrid's (no journey
+    row); any other has its station's journey, and its time is that journey plus at most the way to the station."""
+    reach = math.ceil(T.ACCESS_KM / T.ACCESS_KMH * 60) + 1  # minutes, a minute of slack for the rounding
+    out = []
+    for way, rows in (("to", doc["madrid_to"]), ("from", doc["madrid_from"])):
+        near, mins, station = set(doc[f"near_{way}"]), doc[f"train_{way}"], doc[f"{way}_station"]
+        if any(mins[c] is None for c in near):
+            out.append(f"near_{way} lists a hex without a train value")
+        odd = [c for c, (m, k) in enumerate(zip(mins, station)) if m is not None and
+               ((rows[k] is not None) == (c in near) or (c not in near and not 0 <= m - rows[k][0] <= reach))]
+        if odd:
+            out.append(f"{len(odd)} hexes whose train {way} Madrid is not their station's journey plus the way to "
+                       f"it, e.g. {odd[:4]}")
+    return out
 
 
 def _too_fast(doc: dict, transit: dict) -> list[str]:
@@ -462,8 +533,6 @@ def _too_fast(doc: dict, transit: dict) -> list[str]:
                 out.append(f"{key} {st[k]['name']} {r[0]} min")
     p, areas = doc["pairs"], doc["areas"]
     for a, b, dep, arr, board in zip(p["a"], p["b"], p["dep"], p["arr"], p["board"]):
-        if dep is None:
-            continue
         if not slow_enough(_minutes(arr) - _minutes(dep), at(board), [at(s) for s in areas[b]["stations"]]):
             out.append(f"pair {areas[a]['id']}→{areas[b]['id']} {_minutes(arr) - _minutes(dep)} min")
     return out
