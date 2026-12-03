@@ -194,34 +194,46 @@ class IneEsperanzaVida(IneTables):
 class IneMatrimonios(IneTables):
     info = SourceInfo(
         id="ine_matrimonios",
-        title="Marriages by province and main municipalities of residence and form of celebration (MNP, tables 77172 "
-        "and 37645)",
+        title="Marriages by province and main municipalities of residence, month and form of celebration (MNP, tables "
+        "77172 and 37645)",
         publisher="Instituto Nacional de Estadística (INE)",
         homepage="https://www.ine.es/jaxiT3/Tabla.htm?t=37645",
         license=LICENSE,
         description="Marriages of each year by where the couple lives, civil or religious (INE's tables don't separate "
-        "Catholic from other religious marriages), for every province (table 77172) and the main municipalities of "
-        "residence (about 150, table 37645), from the Movimiento Natural de la Población.",
-        used_for=["Religious weddings lens"],
+        "Catholic from other religious marriages), for every province (table 77172, also month by month) and the main "
+        "municipalities of residence (about 150, table 37645), from the Movimiento Natural de la Población.",
+        used_for=["Religious weddings lens", "Weddings by month"],
     )
     TABLES = {"provinces": 77172, "municipalities": 37645}
     FORMS = {"Total": "total", "Matrimonios religiosos": "religious", "Matrimonios civiles": "civil"}
+    # Table 77172's months as INE writes them; its `No residente` row is the couples who live abroad (in Spain's total,
+    # in no province).
+    MONTHS = ("Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre",
+              "Noviembre", "Diciembre")
+    NON_RESIDENT = "No residente"
 
     def process(self):
         by_year: dict[str, Counts] = {}
+        by_month: dict[str, dict[str, dict[str, list]]] = {}  # year → geo → form → 12 months (table 77172 only)
 
-        def add(geo, month, form, year, value):
-            key, v = self.FORMS.get(form.strip()), number(value)
-            code = "nation" if geo.strip() == "Total Nacional" else split_geo(geo)[0]
-            if month.strip() == "Total" and key and v is not None and code:
-                by_year.setdefault(year.strip(), {}).setdefault(code, {})[key] = int(v)
+        def add(code, month, form, year, value, monthly=False):
+            key, v, month, year = self.FORMS.get(form.strip()), number(value), month.strip(), year.strip()
+            if not key or v is None or not code:
+                return
+            if month == "Total":
+                by_year.setdefault(year, {}).setdefault(code, {})[key] = int(v)
+            elif monthly and month in self.MONTHS:
+                series = by_month.setdefault(year, {}).setdefault(code, {}).setdefault(key, [None] * 12)
+                series[self.MONTHS.index(month)] = int(v)
 
+        geo_code = {"Total Nacional": "nation", self.NON_RESIDENT: "non_resident"}
         for geo, *rest in (r[:5] for r in self.rows("provinces") if len(r) >= 5):
-            if geo.strip() == "Total Nacional" or len(split_geo(geo)[0] or "") == 2:
-                add(geo, *rest)
+            code = geo_code.get(geo.strip()) or split_geo(geo)[0]
+            if code in geo_code.values() or len(code or "") == 2:
+                add(code, *rest, monthly=True)
         for _, mun, *rest in (r[:6] for r in self.rows("municipalities") if len(r) >= 6):
             if mun.strip():
-                add(mun, *rest)
+                add(split_geo(mun)[0], *rest)
         year = max(by_year)
         geos = by_year[year]
         provinces, munis = by_level(geos)
@@ -236,4 +248,23 @@ class IneMatrimonios(IneTables):
             "provinces": provinces,
             "municipalities": munis,
             "rest_of_province": rest_of_provinces(provinces, munis),
+            "months": self.months(year, by_month.get(year, {}), geos),
         }
+
+    def months(self, year: str, by_month: dict, totals: Counts) -> dict:
+        """Table 77172's twelve months of `year` for Spain, every province and the couples who live abroad, each form
+        whole: a missing month, months that do not add up to the year or civil plus religious off the total fail."""
+        series = {}
+        for code in ("nation", *PROVINCES, "non_resident"):
+            forms = by_month.get(code, {})
+            for key in self.FORMS.values():
+                months = forms.get(key)
+                if not months or None in months:
+                    raise RuntimeError(f"{self.id} {year} {code}: no month-by-month {key} weddings for every month")
+                if sum(months) != totals.get(code, {}).get(key):
+                    raise RuntimeError(f"{self.id} {year} {code}: the {key} months add up to {sum(months)}, the year "
+                                       f"to {totals.get(code, {}).get(key)}")
+            if any(c + r != t for c, r, t in zip(forms["civil"], forms["religious"], forms["total"])):
+                raise RuntimeError(f"{self.id} {year} {code}: civil plus religious is not the total in some month")
+            series[code] = {k: forms[k] for k in ("total", "civil", "religious")}
+        return {"nation": series.pop("nation"), "non_resident": series.pop("non_resident"), "provinces": series}
