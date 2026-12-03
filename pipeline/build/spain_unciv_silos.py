@@ -75,13 +75,13 @@ def pedia(units: int, tonnes: int, updated: str) -> list[Text]:
              en=f"The State built {r(units, 'en')} silos and granaries to store its wheat."),
         Text(es=game_copy.de_millions(f"Entre todos cabían {r(tonnes, 'es', True)} toneladas."),
              en=f"Together they held {r(tonnes, 'en')} tonnes."),
-        tr("Desde 1953 los trenes de vagones tolva unían unos silos con otros: por eso este pide Vías Férreas.",
-           "From 1953 hopper wagon trains linked one silo to another: that is why this one needs Railroads."),
+        tr("Los trenes de vagones tolva unían unos silos con otros desde 1953: por eso este pide Vías Férreas.",
+           "Hopper wagon trains linked one silo to another from 1953: that is why this one needs Railroads."),
         tr("Tecnología, coste y efecto son una convención del juego: como la red con el trigo, la ciudad guarda parte "
            "de la comida cuando crece.",
            "Technology, cost and effect are a game convention: as the network did with wheat, the city keeps part of "
            "its food when it grows."),
-        tr(f"Cifras: FEGA, «Silos y parcelas», {updated}.", f"Figures: FEGA, «Silos y parcelas», {updated}."),
+        tr(f"Cifras: FEGA, “Silos y parcelas”, {updated}.", f"Figures: FEGA, “Silos y parcelas”, {updated}."),
     ]
 
 

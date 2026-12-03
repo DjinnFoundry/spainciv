@@ -850,6 +850,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   las migraciones dicen «saldo» en castellano, y el «Índice de fiesta» cita sus cuatro fuentes.
 
 ### Corregido
+- **Unciv ya no cambia los años del mod.** Las fechas de Wikidata de las maravillas, el año y la fecha de los silos y la campaña de la almazara salían como «1.563», «2.026-2-18» o «2.024/25» (y «1,563» en inglés), porque Unciv reformatea cada número que traduce. Ahora esos números van fuera de la parte que Unciv traduce y salen como se escriben (A185). La fuente de los silos ya no sale como «[Silos y parcelas]»: la Civilopedia dibuja « y » como corchetes, y el mod rechaza esos signos en sus textos.
 - **«Tres ciudades» nombra la ciudad como el mapa.** Una ciudad fundada en el hexágono de una de las ciudades del mapa lleva su nombre; antes tomaba el de la comarca, y Granada salía como «Vegas del Genil».
 - En «Fuente y contexto» de las voces de Comercio, las toneladas exactas de los puertos y de las rutas por carretera
   salían sin unidad («36,9»); ahora dicen «36,9 millones de toneladas». Cambia el texto de siete frases que ya

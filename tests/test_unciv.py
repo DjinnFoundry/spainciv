@@ -34,6 +34,11 @@ from tests.test_unciv_chains import fire_summary
 ES = countries.COUNTRIES["es"]
 
 
+def property_lines(en: str, es: str) -> list[str]:
+    """The lines of Spanish.properties for one text: one, or one per run of words when Unciv would rewrite a number."""
+    return [f"{a}{unciv.PROPERTIES_SEP}{b}" for a, b in unciv.translation_pieces(en, es)]
+
+
 def built() -> dict:
     """unciv.json as built, its texts in Spanish and English."""
     return play.load(ES)
@@ -839,7 +844,8 @@ class OliveMillTest(unittest.TestCase):
         for line in ("Olives = Aceitunas", "Olive Oil = Aceite de oliva", "Olive Mill = Almazara"):
             self.assertEqual(props.count(line), 1, line)
         for t in self.entry["texts"]["pedia"]:
-            self.assertEqual(props.count(f"{pick(t, 'en')} = {pick(t, 'es')}"), 1)
+            for line in property_lines(pick(t, "en"), pick(t, "es")):
+                self.assertEqual(props.count(line), 1, line)
 
     def test_olives_go_only_to_dense_comarcas_and_never_to_the_bare_map(self):
         crop = self.summary["crop_resources"]["Olives"]
@@ -859,6 +865,76 @@ class OliveMillTest(unittest.TestCase):
             self.assertEqual(icon[3], 0)  # transparent corner
             self.assertGreater(sum(a == 255 for a in icon[3::4]), 1500)
         self.assertEqual(set(play.RESOURCE_ICONS), set(unciv.MOD_RESOURCES))
+
+
+def unciv_shows(text: str, table: dict[str, str], sep: str) -> str:
+    """What Unciv shows for a mod text (TranslationExtensions.kt): a text without braces translated whole, else each run
+    in braces alone and the rest as written; every number of a translated part reformatted in the language (sep)."""
+    def tr(part: str) -> str:
+        def reformat(m):
+            return f"{int(m.group().replace(sep, '')):,}".replace(",", sep)
+        return unciv.NUMBER[sep].sub(reformat, table.get(part, part))
+    if "{" not in text:
+        return tr(text)
+    return re.sub(r"\{([^{}]*)\}", lambda m: tr(m.group(1)), text)
+
+
+class KeptNumbersTest(unittest.TestCase):
+    """Unciv rewrites the numbers of the texts it translates (2024 → «2.024», 02 → «2»); the mod keeps the numbers
+    Unciv would rewrite outside curly braces, where it shows them as written (pipeline/build/unciv.py: kept_numbers)."""
+
+    def test_the_numbers_unciv_rewrites(self):
+        found = lambda t, sep=",": [m.group() for m in unciv.rewritten_numbers(t, sep)]
+        self.assertEqual(found("Over 1,400,000 tonnes, 560,000 in Jaén, 60 gold, -60"), [])
+        self.assertEqual(found("2024/25 campaign, RD 925/2026, 1503, 2026-02-18"), ["2024", "2026", "1503", "2026", "02"])
+        self.assertEqual(found("más de 1.400.000 toneladas en 1503", "."), ["1503"])
+        self.assertEqual(found("Wheat2024 and A1503 are not numbers to Unciv"), [])
+
+    def test_a_text_keeps_its_numbers_outside_the_braces(self):
+        self.assertEqual(unciv.kept_numbers("Source: SIMO; 2024/25 campaign."), "{Source: SIMO;} 2024{/25 campaign.}")
+        self.assertEqual(unciv.kept_numbers("Figures: FEGA, 2026-02-18."), "{Figures: FEGA,} 2026-02-18.")
+        self.assertEqual(unciv.kept_numbers("You pay 1,333 gold."), "You pay 1,333 gold.")
+        with self.assertRaises(ValueError):
+            unciv.kept_numbers("[Fire season] in 1994")
+        with self.assertRaises(ValueError):  # the Civilopedia draws « » as [ ]
+            unciv.kept_numbers_json([{"text": "Figures: FEGA, «Silos y parcelas»."}])
+
+    def test_its_translation_is_split_the_same_way(self):
+        self.assertEqual(unciv.translation_pieces("Source: SIMO; 2024/25 campaign.", "Fuente: SIMO; campaña 2024/25."),
+                         [("Source: SIMO;", "Fuente: SIMO; campaña"), ("/25 campaign.", "/25.")])
+        self.assertEqual(unciv.translation_pieces("You pay 1,333 gold.", "Pagas 1333 de oro."),
+                         [("You pay 1,333 gold.", "Pagas 1333 de oro.")])
+        for bad in (("In 1503 he won.", "Ganó."), ("Figures: 2026-02-18.", "Cifras: 2026/02-18."),
+                    ("From 1953 trains ran.", "Desde 1953 corrían trenes.")):
+            with self.assertRaises(ValueError):
+                unciv.translation_pieces(*bad)
+
+    def test_every_text_of_the_mod_shows_as_written(self):
+        summary = built()["summary"]
+        spanish = play.translations(summary, "es")
+        table = dict(line.split(unciv.PROPERTIES_SEP, 1) for line in unciv.properties(spanish).splitlines())
+        jsons = [play.tile_resources_json(), play.events_json(summary), play.global_uniques_json(summary),
+                 play.buildings_json(summary), [play.nation_json(summary, n) for n in summary["nations"]]]
+        texts = []
+
+        def walk(value):
+            if isinstance(value, list):
+                for v in value:
+                    walk(v)
+            elif isinstance(value, dict):
+                for k, v in value.items():
+                    texts.append(v) if k in unciv.TEXT_FIELDS and isinstance(v, str) else walk(v)
+        walk(jsons)
+        kept = [t for t in texts if unciv.rewritten_numbers(t)]
+        self.assertGreater(len(kept), 5)  # the wonders' dates, the silo's and the mill's sources
+        for text in texts:
+            written = unciv.kept_numbers(text)
+            self.assertEqual(unciv_shows(written, {}, ","), text if text in kept else unciv_shows(text, {}, ","), text)
+            if text in spanish and text in kept:
+                numbers = [m.group() for m in unciv.rewritten_numbers(text)]
+                self.assertEqual(unciv_shows(written, table, "."), spanish[text], text)
+                for n in numbers:
+                    self.assertIn(n, unciv_shows(written, table, "."))
 
 
 class ModAndPageTest(unittest.TestCase):
@@ -903,13 +979,14 @@ class ModAndPageTest(unittest.TestCase):
         read = lambda p: z.read(f"{self.folder}/{p}")
         options = json.loads(read("jsons/ModOptions.json"))
         self.assertEqual((options["isBaseRuleset"], options["topics"]), (False, ["unciv-mod-maps"]))
-        self.assertEqual(json.loads(read("jsons/TileResources.json")), play.tile_resources_json())
-        self.assertEqual(json.loads(read("jsons/Events.json")), play.events_json(self.doc["summary"]))
-        self.assertEqual(json.loads(read("jsons/GlobalUniques.json")), play.global_uniques_json(self.doc["summary"]))
-        self.assertEqual(json.loads(read("jsons/Buildings.json")), play.buildings_json(self.doc["summary"]))
-        self.assertEqual(json.loads(read("jsons/Buildings.json"))[:-2],
-                         wonders.buildings_json(self.doc["summary"]["buildable_wonders"]))  # the wonders, the silo, the mill
-        self.assertEqual(json.loads(read("jsons/Buildings.json"))[-2], silos.building_json(self.doc["summary"]["grain_silo"]))
+        self.assertEqual(json.loads(read("jsons/TileResources.json")), unciv.kept_numbers_json(play.tile_resources_json()))
+        self.assertEqual(json.loads(read("jsons/Events.json")), unciv.kept_numbers_json(play.events_json(self.doc["summary"])))
+        self.assertEqual(json.loads(read("jsons/GlobalUniques.json")), unciv.kept_numbers_json(play.global_uniques_json(self.doc["summary"])))
+        self.assertEqual(json.loads(read("jsons/Buildings.json")), unciv.kept_numbers_json(play.buildings_json(self.doc["summary"])))
+        self.assertEqual(json.loads(read("jsons/Buildings.json"))[:-2], unciv.kept_numbers_json(
+                         wonders.buildings_json(self.doc["summary"]["buildable_wonders"])))  # the wonders, the silo, the mill
+        self.assertEqual(json.loads(read("jsons/Buildings.json"))[-2],
+                         unciv.kept_numbers_json(silos.building_json(self.doc["summary"]["grain_silo"])))
         self.assertEqual(read("jsons/translations/Spanish.properties").decode("utf-8"),
                          unciv.properties(play.translations(self.doc["summary"], "es")))
         self.assertEqual(read("Atlases.json").strip(), b"[game]")
@@ -1435,7 +1512,8 @@ class BuildableWondersTest(unittest.TestCase):
                 continue
             for text in (w["name"], *w["texts"]["pedia"]):
                 en, es = pick(text, "en"), pick(text, "es")
-                self.assertEqual(lines.count(f"{en} = {es}"), 1, en)
+                for line in property_lines(en, es):
+                    self.assertEqual(lines.count(line), 1, line)
                 self.assertFalse(any(b in es + en for b in unciv.PLACEHOLDERS))
 
     def test_readme_and_pages_show_the_table_and_the_two_left_out(self):
@@ -1789,7 +1867,8 @@ class GrainSiloTest(unittest.TestCase):
         lines = self.read("jsons/translations/Spanish.properties").decode("utf-8").splitlines()
         self.assertIn("Grain silo = Silo del trigo", lines)
         for text in self.silo["pedia"]:
-            self.assertEqual(lines.count(f"{pick(text, 'en')} = {pick(text, 'es')}"), 1)
+            for line in property_lines(pick(text, "en"), pick(text, "es")):
+                self.assertEqual(lines.count(line), 1, line)
         self.assertIn("Together they held about 2,700,000 tonnes. = Entre todos cabían unas 2.700.000 toneladas.", lines)
 
     def test_its_icon_in_the_zip_and_the_atlas(self):

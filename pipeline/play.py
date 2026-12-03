@@ -189,7 +189,8 @@ def mod_zip(country: Country, doc: dict) -> bytes:
 
 
 def json_bytes(value) -> bytes:
-    return json.dumps(value, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
+    """A json file of the mod, its texts written so Unciv shows their numbers as written (unciv.kept_numbers)."""
+    return json.dumps(unciv.kept_numbers_json(value), ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
 
 
 # --- the icons: the pig, the mod's own resource, and the wonders -------------------------------------------------------------

@@ -36,6 +36,12 @@ Android. Everything below was read in its source at the release the map is teste
   NationIcons/<name> tinted with its innerColor, and a city-state's show CityStateIcons/<its type> instead
   (CityTable.addCivIcon), so a city-state's NationIcon is never seen. The texts of a mod are translated by its jsons/translations/<Language>.properties,
   lines "English text = translation" (TranslationFileReader); English is the game's own text and has no file.
+* Unciv rewrites every number of a text it translates in the player's language (TranslationExtensions.kt:
+  translateIndividualWord, with TranslationCache.getNumberRegex and LanguageCache.reformat): a year comes out as
+  «2.024» in Spanish and "2,024" in English, and a «02» of a date as «2». Only the parts of a sentence between curly
+  braces are translated (translatePartial); what lies outside them is shown as written. So a text with such a number
+  keeps the number outside and its words in braces (kept_numbers), and its translation is split the same way
+  (properties). DECISIONS A185.
 * A mod is a folder with `jsons/ModOptions.json`, `maps/` and `preview.png` (preview.jpg or .png, shown by the mod
   manager: core/src/com/unciv/ui/screens/modmanager/ModInfoAndActionPane.kt). The in-game mod browser lists the GitHub
   repositories with the topic `unciv-mod`, and the Maps category those with `unciv-mod-maps`
@@ -54,6 +60,7 @@ import base64
 import gzip
 import json
 import math
+import re
 from collections import Counter, deque
 from dataclasses import dataclass, field
 from functools import cached_property
@@ -577,6 +584,95 @@ def tile_resources_json() -> list[dict]:
     return [{"name": name, **fields} for name, fields in MOD_RESOURCES.items()]
 
 
+# A number as Unciv finds it in a text, in English (",") or Spanish ("."): TranslationCache.getNumberRegex.
+NUMBER = {sep: re.compile(rf"(?<![A-Za-z0-9_])-?[0-9]+(?:{re.escape(sep)}[0-9]{{3}})*(?![A-Za-z0-9_])") for sep in ",."}
+TEXT_FIELDS = ("text", "quote", "startIntroPart1", "startIntroPart2")  # the fields of the mod's jsons that Unciv shows
+
+
+def rewritten_numbers(text: str, sep: str = ",") -> list[re.Match]:
+    """The numbers of `text` that Unciv would write otherwise in the language with group separator `sep`: those it
+    parses to a number whose format differs (LanguageCache.reformat), as 2024 → 2,024 or 02 → 2."""
+    def reformat(n: str) -> str:
+        return f"{int(n.replace(sep, '')):,}".replace(",", sep)
+    return [m for m in NUMBER[sep].finditer(text) if reformat(m.group()) != m.group()]
+
+
+def _pieces(text: str, numbers: list[str]) -> list[str]:
+    """`text` cut at `numbers`, found in order and whole: [words, number, words, …, words]."""
+    out, pos = [], 0
+    for n in numbers:
+        m = re.compile(rf"(?<![A-Za-z0-9_]){re.escape(n)}(?![A-Za-z0-9_])").search(text, pos)
+        if m is None:
+            raise ValueError(f"{n!r} missing from {text!r}")
+        out += [text[pos:m.start()], n]
+        pos = m.end()
+    return out + [text[pos:]]
+
+
+def _words(piece: str) -> bool:
+    return any(c.isalpha() for c in piece)
+
+
+def kept_numbers(text: str) -> str:
+    """`text` as the mod writes it, so Unciv shows its numbers as written: each run of words between the numbers it
+    would rewrite goes in curly braces, to be translated alone, and the numbers and the spaces around them stay outside."""
+    numbers = [m.group() for m in rewritten_numbers(text)]
+    if not numbers:
+        return text
+    if any(b in text for b in PLACEHOLDERS):
+        raise ValueError(f"a number Unciv would rewrite in a text with brackets: {text!r}")
+    out = []
+    for k, piece in enumerate(_pieces(text, numbers)):
+        core = piece.strip()
+        if k % 2 or not _words(core):
+            out.append(piece)
+        else:
+            start = piece.index(core)
+            out.append(f"{piece[:start]}{{{core}}}{piece[start + len(core):]}")
+    return "".join(out)
+
+
+COLOR_MARKUP = ("«", "»")  # a Civilopedia line with « is drawn with colour markup, « and » as [ and ] (FormattedLine.kt)
+
+
+def kept_numbers_json(value):
+    """The mod's json `value` with each text Unciv shows (TEXT_FIELDS) written by kept_numbers. A text with « or » is
+    refused: the Civilopedia would show them as square brackets."""
+    if isinstance(value, list):
+        return [kept_numbers_json(v) for v in value]
+    if isinstance(value, dict):
+        out = {}
+        for k, v in value.items():
+            if k in TEXT_FIELDS and isinstance(v, str):
+                if any(c in v for c in COLOR_MARKUP):
+                    raise ValueError(f"« or » in a text Unciv shows: {v!r}")
+                out[k] = kept_numbers(v)
+            else:
+                out[k] = kept_numbers_json(v)
+        return out
+    return value
+
+
+def translation_pieces(key: str, value: str) -> list[tuple[str, str]]:
+    """The entries of the translation file for English `key` and its translation `value`: the pair itself, or, when
+    kept_numbers cuts `key`, each run of words with its counterpart in `value`, which must hold the same numbers in the
+    same order. A run of one word is refused: as an entry of its own it would replace the game's translation of that
+    word everywhere."""
+    numbers = [m.group() for m in rewritten_numbers(key)]
+    if not numbers:
+        return [(key, value)]
+    pairs = []
+    for k, (a, b) in enumerate(zip(_pieces(key, numbers), _pieces(value, numbers))):
+        a, b = a.strip(), b.strip()
+        if k % 2 == 0 and _words(a):
+            if len(a.split()) < 2:
+                raise ValueError(f"{key!r} leaves the word {a!r} alone between numbers")
+            pairs.append((a, b))
+        elif a != b:
+            raise ValueError(f"{key!r} and {value!r} differ outside their words: {a!r} / {b!r}")
+    return pairs
+
+
 PROPERTIES_SEP = " = "  # TranslationFileReader.keyValueSeparator
 PLACEHOLDERS = ("[", "]", "{", "}")  # placeholders and nested translations in Unciv's texts
 
@@ -589,9 +685,15 @@ def properties(translations: dict[str, str]) -> str:
     comment, and a line break is written as a backslash and an n. The English text is the key, exactly as the ruleset
     writes it. An empty key, one with the separator or a leading "#", and a text with brackets or braces (Unciv's
     placeholders) are refused: they would not read back as written. Every feature of a mod that adds translations goes
-    through here, so they share the one file."""
+    through here, so they share the one file. An entry whose English has a number Unciv would rewrite is split as
+    kept_numbers writes the text (translation_pieces)."""
+    entries: dict[str, str] = {}
+    for whole, translated in translations.items():
+        for key, value in translation_pieces(whole, translated):
+            if entries.setdefault(key, value) != value:
+                raise ValueError(f"two translations of {key!r}")
     lines = []
-    for key, value in translations.items():
+    for key, value in entries.items():
         if not key.strip() or PROPERTIES_SEP in key or key.lstrip().startswith("#"):
             raise ValueError(f"not a plain translation key: {key!r}")
         if any(b in text for text in (key, value) for b in PLACEHOLDERS):
