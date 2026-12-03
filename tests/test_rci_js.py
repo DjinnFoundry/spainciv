@@ -46,7 +46,8 @@ def lens(lang: str = "es", data=("rci",), link: str = "#lens=rci", then: str = "
         out({{ installed: !!l, open: app.state.lens?.id ?? null, mode: app.mode ?? null, loads, placed,
               emoji: l?.emoji ?? null, name: l?.name ?? null, heading: l?.heading ?? null, format: l?.format ?? null,
               domain: l?.domain ?? null, description: l?.description ?? null, nullLabel: l?.null_label ?? null,
-              categories: l?.categories?.map((c) => c.name) ?? null, hash: location.hash,
+              categories: l?.categories?.map((c) => c.name) ?? null, hideEmpty: l?.hide_empty ?? null, hash: location.hash,
+              place: dockNode?.querySelector('.rci-place').textContent ?? null,
               same: l ? Object.fromEntries(['r', 'i'].map((k) => [k, JSON.stringify(l.values) === JSON.stringify(read('rci').share[k])])) : null,
               say: dockNode?.querySelector('.rci-say').innerHTML ?? null,
               sayText: dockNode?.querySelector('.rci-say').textContent ?? null,
@@ -107,9 +108,30 @@ class RciLensTest(unittest.TestCase):
         self.assertEqual(got["open"], "rci")
         self.assertEqual(got["mode"], "rci")
         self.assertEqual(got["format"], "category")
-        self.assertEqual(got["categories"], ["Residencial", "Comercial", "Industrial"])
+        self.assertEqual(got["categories"], ["Residencial", "Comercial", "Industrial", "Ninguno destaca"])
+        self.assertTrue(got["hideEmpty"])  # Residential never stands out, so the legend leaves it out
         self.assertEqual(got["description"], self.doc["description"])
         self.assertEqual(got["hash"], "#lens=rci")
+        self.assertEqual(lens("en")["categories"][-1], "Nothing stands out")
+
+    def test_nothing_stands_out_below_twice_spain_s_share(self):
+        doc, plain = self.doc, len(self.doc["classes"])
+        nat = [doc["national"][k] for k in "rci"]
+        held = [c for c, k in enumerate(doc["top"]) if k is not None]
+        self.assertEqual(doc["stands_out"], 2)
+        for c in held:
+            ratios = [doc["share"][k][c] / n for k, n in zip("rci", nat)]
+            if doc["top"][c] == plain:
+                self.assertLess(max(ratios), 2, c)
+            else:
+                self.assertGreaterEqual(ratios[doc["top"][c]], 2, c)
+        self.assertNotIn(0, doc["top"])  # R cannot double 87 %
+        # most of inland Spain is no longer painted industrial
+        self.assertLess(doc["top"].count(2), len(held) / 2)
+        cell = next(c for c in held if doc["top"][c] == plain)
+        got = lens(then=f"app.emit('mapclick', {{ cell: {cell}, city: null }});")
+        self.assertIn("Ningún uso llega a dos veces su parte en España.", got["say"])
+        self.assertEqual(got["say"].count("<p>"), 2)  # its largest share, then the threshold
 
     def test_the_link_opens_a_view_and_a_view_writes_the_link(self):
         got = lens(link="#lens=rci&rci=i")
@@ -156,11 +178,50 @@ class RciLensTest(unittest.TestCase):
                       got["say"])
         self.assertIn(" veces la parte de España.", got["say"])
         self.assertNotRegex(got["say"], r"\d,\d")
+        self.assertIn("El Catastro no publica el valor de un uso con menos de 3 inmuebles", got["fold"])
         exact = f"{share * 100:.1f}".replace(".", ",")
         self.assertIn(exact, got["here"])
         self.assertIn("Castropodame", got["fold"])
         self.assertIn("San Bartolomé de Tirajana", got["fold"])
         self.assertIn("Almacén-estacionamiento", got["fold"])
+
+    def test_a_click_pins_the_meter_and_a_second_click_or_the_sea_lets_it_go(self):
+        doc = self.doc
+        held = [c for c, v in enumerate(doc["share"]["r"]) if v is not None]
+        a, b = held[0], held[-1]
+        sea = json.loads((DATA / "world.json").read_text())["owner"].index(-1)
+        got = lens(then=f"""
+            const placeOf = () => dockNode.querySelector('.rci-place').textContent;
+            app.emit('mapclick', {{ cell: {a}, city: null }}); await tick();
+            result.pinned = placeOf();
+            app.emit('hover', {{ cell: {b} }}); await tick();
+            result.held = placeOf();
+            app.emit('mapclick', {{ cell: {a}, city: null }}); await tick();
+            app.emit('hover', {{ cell: {b} }}); await tick();
+            result.freed = placeOf();
+            app.emit('mapclick', {{ cell: {a}, city: null }}); await tick();
+            app.emit('mapclick', {{ cell: {sea}, city: null }}); await tick();
+            app.emit('hover', {{ cell: {b} }}); await tick();
+            result.seaFreed = placeOf();
+        """)
+        self.assertEqual(got["held"], got["pinned"])  # hover does not move a pinned meter
+        self.assertNotEqual(got["freed"], got["pinned"])  # a second click lets it go
+        self.assertEqual(got["seaFreed"], got["freed"])  # so does a click on the sea
+
+    def test_the_arrow_keys_walk_the_view_strip(self):
+        got = lens(then="""
+            const strip = dockNode.querySelector('.rci-views');
+            const key = async (k) => { strip.onkeydown({ key: k, preventDefault() {} }); await settle(); };
+            result.focused = 0;
+            strip.querySelector('.on').focus = () => { result.focused++; };
+            await key('ArrowRight'); result.right = location.hash;
+            await key('ArrowLeft'); await key('ArrowLeft'); result.left = location.hash;
+            await key('Enter'); result.enter = location.hash;
+        """)
+        self.assertIn("rci=r", got["right"])
+        self.assertEqual(got["focused"], 3)  # the focus follows the view on each arrow, not on Enter
+        self.assertIn("rci=i", got["left"])  # from the default, left wraps to the last view
+        self.assertEqual(got["enter"], got["left"])
 
     def test_a_load_error_says_so(self):
         got = lens(fail=True)

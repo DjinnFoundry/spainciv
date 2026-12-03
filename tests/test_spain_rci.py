@@ -2,6 +2,7 @@
 shares, Spain's totals, the location quotient's «Qué destaca», the foral hexes, the guards, the leaders and check()."""
 
 import json
+import statistics
 import tempfile
 import unittest
 from pathlib import Path
@@ -17,7 +18,8 @@ def rec(r, c=0, i=0, almacen=0, oficinas=0, value=None):
     uses = dict.fromkeys(USES, 0) | {"residencial": r, "comercial": c, "industrial": i, "almacen": almacen,
                                      "oficinas": oficinas}
     vals = {u: (None if n < 3 else (value or 1000) * n) for u, n in uses.items()}
-    return {"uses": uses, "use_values": vals, "units": sum(uses.values()) + 1}
+    hidden = {u: (n if vals[u] is None else 0) for u, n in uses.items()}
+    return {"uses": uses, "use_values": vals, "hidden_units": hidden, "units": sum(uses.values()) + 1}
 
 
 # Four municipalities on four land hexes and one sea hex (owner -1):
@@ -76,23 +78,39 @@ class PoolingTest(unittest.TestCase):
         self.assertEqual(d["value_share"]["hidden_units"], 0)
         self.assertAlmostEqual(d["value_share"]["r"], 140 / 300, places=4)
 
+    def test_the_hidden_units_are_the_source_s_and_published_values_count(self):
+        # a merger whose oficinas value one part publishes (2 000 €) and another hides (2 properties)
+        merged = rec(80, 10, 10, oficinas=4)
+        merged["use_values"]["oficinas"], merged["hidden_units"]["oficinas"] = 2000, 2
+        d = doc([merged, RECS[1], None, RECS[3]])
+        self.assertEqual(d["value_share"]["hidden_units"], 2)
+        # value: R (80 + 50 + 10) × 1000, C (10 + 50) × 1000 + 2000, I (10 + 90) × 1000
+        self.assertAlmostEqual(d["value_share"]["c"], 62 / 302, places=4)
+
 
 class TopTest(unittest.TestCase):
     def test_the_location_quotient_picks_what_stands_out(self):
         nat = [0.87, 0.07, 0.06]
-        self.assertEqual(R.top_of([0.9, 0.05, 0.05], nat), 0)  # nothing above Spain but R
-        self.assertEqual(R.top_of([0.8, 0.05, 0.15], nat), 2)  # plain argmax would say R
-        self.assertEqual(R.top_of([0.7, 0.2, 0.1], nat), 1)
+        plain = len(R.CLASSES)
+        self.assertEqual(R.top_of([0.8, 0.05, 0.15], nat), 2)  # 2.5 × Spain's I; plain argmax would say R
+        self.assertEqual(R.top_of([0.7, 0.2, 0.1], nat), 1)  # C 2.9 × beats I 1.7 ×
+        self.assertEqual(R.top_of([0.98, 0.01, 0.01], nat), plain)  # R cannot double Spain's 87 %
+        self.assertEqual(R.top_of([0.85, 0.05, 0.1], nat), plain)  # I 1.7 ×: more than Spain, not twice
+        self.assertEqual(R.top_of([0.82, 0.06, 0.12], nat), 2)  # I exactly twice stands out
         self.assertIsNone(R.top_of([None, None, None], nat))
 
     def test_ties_go_to_r_then_c_then_i(self):
-        self.assertEqual(R.top_of([0.5, 0.25, 0.25], [0.5, 0.25, 0.25]), 0)
-        self.assertEqual(R.top_of([0.2, 0.4, 0.4], [0.5, 0.25, 0.25]), 1)
+        self.assertEqual(R.top_of([0.0, 0.5, 0.5], [0.5, 0.25, 0.25]), 1)
+        self.assertEqual(R.top_of([0.5, 0.5, 0.0], [0.25, 0.25, 0.5]), 0)
 
     def test_the_doc_s_top_follows_the_shares(self):
         d = doc()
-        self.assertEqual(d["top"][:2], [0, 1])  # hex 0: R 0.7 / 0.4667 beats C 0.233 / 0.2; hex 1: C 0.5 / 0.2
-        self.assertEqual(d["top"][3], 2)
+        # hex 0: R 0.7 / 0.4667 = 1.5 and C 0.233 / 0.2 = 1.2, neither twice Spain's; hex 1: C 0.5 / 0.2 = 2.5
+        self.assertEqual(d["top"][:2], [3, 1])
+        self.assertEqual(d["top"][3], 2)  # I 0.9 / 0.3333
+        self.assertEqual((d["plain"]["id"], d["stands_out"]), ("n", 2))
+        self.assertIn("Ninguno destaca", str(d["plain"]["name"]))
+        self.assertIn("cuando llega al doble de la de España", str(d["description"]))  # STANDS_OUT, said in words
 
 
 class LeadersTest(unittest.TestCase):
@@ -103,6 +121,15 @@ class LeadersTest(unittest.TestCase):
 
     def test_the_small_towns_median(self):
         self.assertEqual(doc()["small_industry"], 0.9)  # D is the only one under SMALL residents
+
+    def test_the_stated_small_towns_share_is_reached_by_half_of_them(self):
+        # the 2026 median, 0.28994, would round to 29 % and only 49.99 % of the towns reach 0.29
+        for shares in ([0.2, 0.28994, 0.3], [0.1, 0.29, 0.5, 0.6], [0.123, 0.456], [0.5]):
+            stated = R.small_pct(statistics.median(shares))
+            self.assertGreaterEqual(sum(s * 100 >= stated for s in shares) * 2, len(shares), shares)
+        self.assertEqual(R.small_pct(0.28994), 28)
+        self.assertEqual(R.small_pct(0.29), 29)
+        self.assertIn("el 90 % o más", str(doc()["description"]))
 
     def test_classes_and_left_out_hold_the_thirteen_uses_once(self):
         held = [u for c in R.CLASSES for u in c["uses"]] + [u for us in R.LEFT_OUT.values() for u in us]
@@ -134,13 +161,16 @@ class CheckTest(unittest.TestCase):
         def wrong_top(d):
             d["top"][0] = 2
 
+        def other_threshold(d):
+            d["stands_out"] = 1.5
+
         def off_land(d):
             for k in "rci":
                 d["share"][k][4] = 0.5 if k != "i" else 0.0
             d["top"][4] = R.top_of([0.5, 0.5, 0.0], [d["national"][k] for k in "rci"])
 
         cases = {"one per grid cell": short, "add up to 1": unsummed, "location quotient": wrong_top,
-                 "off the land": off_land}
+                 "off the land": off_land, "stands_out": other_threshold}
         for what, mutate in cases.items():
             [(status, msg)] = self.run_check(mutate)
             self.assertEqual(status, "FAIL", what)

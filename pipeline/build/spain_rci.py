@@ -12,7 +12,10 @@ comercial, industrial» and its meter (web/js/ext/rci; DECISIONS A158, E429–E4
   out. The build fails when the units the hexes hold drift from Spain's total by more than TOTAL_TOLERANCE (a
   municipality lost on the way), when a hex's shares do not add up to 1 or when a hex is null for another reason.
 * **«Qué destaca»** (E430, `top`): the class whose share is furthest above Spain's, share ÷ Spain's share (the location
-  quotient); ties go to R, then C, then I. A plain largest share would paint nearly every hex residential.
+  quotient), when it is STANDS_OUT times Spain's or more (a game convention, the same that makes the meter say «N veces
+  la parte de España»); below it the hex is `PLAIN`, «Ninguno destaca», index len(CLASSES). Ties go to R, then C,
+  then I. R is 87 % of Spain and can never double, so it never stands out; a plain largest share would paint nearly
+  every hex residential.
 * **Leaders**: the LEADERS municipalities with the highest C and I shares among those with spain_expediciones.FLOOR
   Padrón residents or more (a stated convention).
 """
@@ -21,6 +24,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import math
 import statistics
 from pathlib import Path
 
@@ -50,6 +54,9 @@ CLASSES = [
     {"id": "i", "name": tr("Industrial", "Industrial"), "uses": ["industrial"], "color": "#e3a93b"},
 ]
 IDS = [c["id"] for c in CLASSES]
+STANDS_OUT = 2  # «Qué destaca»: a class stands out at this many times Spain's share (a game convention, E430); the
+# description says «el doble» / "twice", so change its text with it
+PLAIN = {"id": "n", "name": tr("Ninguno destaca", "Nothing stands out"), "color": "#8b8f86"}
 # The uses outside the three, counted apart in the fold: storage and parking, vacant land, the public ones.
 LEFT_OUT = {"almacen": ["almacen"], "solar": ["solar"],
             "publicos": ["cultural", "deportivo", "religioso", "sanidad", "singular"]}
@@ -98,11 +105,13 @@ def hex_units(units: list, pops: list, weights: list) -> list[float]:
 
 
 def top_of(row: list, nat: list) -> int | None:
-    """The index of the class whose share most exceeds Spain's (share ÷ Spain's share); the first on a tie."""
+    """The index of the class whose share most exceeds Spain's (share ÷ Spain's share; the first on a tie) when that
+    quotient reaches STANDS_OUT, else len(CLASSES) (PLAIN); None without shares."""
     if any(v is None for v in row):
         return None
     lq = [v / n for v, n in zip(row, nat)]
-    return max(range(len(lq)), key=lambda k: (lq[k], -k))
+    k = max(range(len(lq)), key=lambda k: (lq[k], -k))
+    return k if lq[k] >= STANDS_OUT else len(CLASSES)
 
 
 def guard(units: list, pops: list, weights: list, share: list, owner: list, foral: list) -> None:
@@ -146,18 +155,21 @@ def spain_others(munis: dict) -> dict:
 
 def value_share(munis: dict) -> dict:
     """Spain's share of each class by cadastral value over the values the Catastro shows, and the units whose value it
-    hides (a use with fewer than 3 properties in a municipality)."""
+    hides (a use with fewer than 3 properties in a municipality, counted by the source for each part of a merger)."""
     value, hidden = [0.0] * len(CLASSES), 0
     for r in munis.values():
         for k, c in enumerate(CLASSES):
             for u in c["uses"]:
-                v = r["use_values"][u]
-                if v is None:
-                    hidden += r["uses"][u]
-                else:
-                    value[k] += v
+                value[k] += r["use_values"][u] or 0
+                hidden += r["hidden_units"][u]
     whole = sum(value)
     return {c["id"]: round(v / whole, NATIONAL_DIGITS) for c, v in zip(CLASSES, value)} | {"hidden_units": hidden}
+
+
+def small_pct(small: float) -> int:
+    """The whole per cent the description states for the small towns' median, floored so that «el N % o más» holds
+    for at least half of them (0.28994 → 28, not 29)."""
+    return math.floor(small * 100 + 1e-9)
 
 
 def texts(year: int, nat: list, small: float | None) -> dict:
@@ -168,7 +180,7 @@ def texts(year: int, nat: list, small: float | None) -> dict:
         "los inmuebles de los tres usos; la estadística no dice qué son esos edificios.",
         " In half of the municipalities under {n} residents, the Catastro's industrial use is {m}% or more of the "
         "properties of the three uses; the statistic does not say what those buildings are.",
-    ).format(n=SMALL, m=Num(round(small * 100), 0)) if small is not None else ""
+    ).format(n=SMALL, m=Num(small_pct(small), 0)) if small is not None else ""
     return {
         "description": tr(
             "Inmuebles urbanos por uso (Dirección General del Catastro, estadística municipal {year}, {when}). "
@@ -178,7 +190,9 @@ def texts(year: int, nat: list, small: float | None) -> dict:
             "cada uno, y el Catastro no publica en este fichero la superficie por uso. Las barras dicen qué hay "
             "registrado, no cuánta demanda hay. En España, de cada 100 inmuebles de los tres usos, {r} son "
             "residenciales, {c} comerciales y {i} industriales. «Qué destaca» pinta el uso cuya parte más supera a "
-            "la de España: su parte ÷ la de España, el cociente de localización.{pool}{rural}{foral}",
+            "la de España (su parte ÷ la de España, el cociente de localización) cuando llega al doble de la de "
+            "España, una convención del juego; si ninguno llega, «Ninguno destaca». Lo residencial no destaca nunca: "
+            "son {r} de cada 100 en España y no pueden doblarse.{pool}{rural}{foral}",
             "Urban properties by use (Dirección General del Catastro, municipal statistics {year}, {when}). "
             "Residential is the residential use; Commercial adds up the commercial, office, leisure and hospitality "
             "and show uses; Industrial is the industrial use. Putting them in three is a game convention borrowed "
@@ -186,7 +200,9 @@ def texts(year: int, nat: list, small: float | None) -> dict:
             "one each, and the Catastro publishes no floor area by use in this file. The bars say what is registered, "
             "not how much demand there is. In Spain, of every 100 properties of the three uses, {r} are residential, "
             "{c} commercial and {i} industrial. 'What stands out' paints the use whose share is furthest above "
-            "Spain's: its share ÷ Spain's, the location quotient.{pool}{rural}{foral}",
+            "Spain's (its share ÷ Spain's, the location quotient) when it reaches twice Spain's, a game "
+            "convention; when none does, 'Nothing stands out'. Residential never stands out: it is {r} of every 100 "
+            "in Spain and cannot double.{pool}{rural}{foral}",
         ).format(year=str(year), when=when, r=per100[0], c=per100[1], i=per100[2], rural=rural,
                  foral=spain_land.FORAL_NOTE,
                  pool=spain_land.POOLING.format(what=tr("los inmuebles de cada uso y los de los tres",
@@ -216,7 +232,8 @@ def document(codes: list, recs: list, pops: list, weights: list, owner: list, re
     small = small_industry([h[1] for h in held], [h[2] for h in held])
     return {
         "version": VERSION, "vintage": vintage_, "year": year, "source": SOURCE,
-        "classes": [dict(c) for c in CLASSES], "national": dict(zip(IDS, nat)),
+        "classes": [dict(c) for c in CLASSES], "plain": dict(PLAIN), "stands_out": STANDS_OUT,
+        "national": dict(zip(IDS, nat)),
         "share": dict(zip(IDS, share)), "top": top,
         "domains": {i: percentile_domain(s, False) for i, s in zip(IDS, share)},
         "others": spain_others(munis), "value_share": value_share(munis), "leaders": lead,
@@ -244,7 +261,9 @@ def build() -> None:
     write_web(FILE, doc)
     nat, lead = doc["national"], doc["leaders"]
     print(f"    Spain R/C/I {nat}; C leaders {[(x['name'], x['share']) for x in lead['c']]}; "
-          f"I leaders {[(x['name'], x['share']) for x in lead['i']]}; small towns' median I {doc['small_industry']}")
+          f"I leaders {[(x['name'], x['share']) for x in lead['i']]}; small towns' median I {doc['small_industry']}; "
+          f"top {[doc['top'].count(k) for k in range(len(CLASSES) + 1)]} (R, C, I, none); "
+          f"hidden units {doc['value_share']['hidden_units']}")
 
 
 # ------------------------------------------------------------------ check
@@ -269,6 +288,8 @@ def problems(doc: dict, owner: list) -> list[str]:
         bad.append(f"{len(half)} hexes with some shares null: {half[:5]}")
     if wrong := [c for c, row in enumerate(rows) if None not in row and abs(sum(row) - 1) > SUM_TOLERANCE]:
         bad.append(f"{len(wrong)} hexes whose shares do not add up to 1: {wrong[:5]}")
+    if doc.get("stands_out") != STANDS_OUT or doc.get("plain", {}).get("id") != PLAIN["id"]:
+        bad.append(f"stands_out or plain are not {STANDS_OUT} and {PLAIN['id']!r}")
     if mism := [c for c, row in enumerate(rows) if doc["top"][c] != (None if None in row else top_of(list(row), nats))]:
         bad.append(f"{len(mism)} hexes whose top is not the location quotient's: {mism[:5]}")
     if abs(sum(nats) - 1) > SUM_TOLERANCE:

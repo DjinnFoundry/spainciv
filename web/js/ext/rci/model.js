@@ -14,7 +14,6 @@ export const RAMPS = {
   i: ["#2a1c05", "#5c3e0b", "#9a6a16", "#e3a93b", "#f6dfa6"],
 };
 const PER = 100; // the tooltip says the three shares «de cada 100»
-const TIMES_FROM = 2; // the headline compares with Spain from twice its share
 const NEAR_WHOLE = 0.05; // a ratio this close to a whole number is said as that number (approx.js's tolerance)
 
 export const classIndex = (doc, id) => doc.classes.findIndex((c) => c.id === id);
@@ -37,16 +36,22 @@ export function timesWords(x) {
   return t("rci.say.over", { n: numberWords(Math.floor(x), lang()) });
 }
 
-/** What a view paints: the lens fields that change with it (format, values, scale, colours, legend heading). */
+/** «Qué destaca»'s categories: the three classes and, last (index classes.length), doc.plain, «Ninguno destaca». */
+export const topCategories = (doc) => [...doc.classes, doc.plain].map((c) => ({ id: c.id, name: c.name, color: c.color }));
+export const isPlain = (doc, k) => k === doc.classes.length;
+
+/** What a view paints: the lens fields that change with it (format, values, scale, colours, legend heading). The
+ *  default view hides the empty categories: Residential never stands out (it cannot double Spain's share). */
 export function layer(doc, view) {
   if (view === DEFAULT_VIEW) {
-    return { format: "category", values: doc.top, categories: doc.classes.map((c) => ({ id: c.id, name: c.name, color: c.color })),
-             ramp: doc.classes.map((c) => c.color), domain: [0, doc.classes.length - 1], heading: t("rci.view.top.heading"),
-             description: doc.description };
+    const categories = topCategories(doc);
+    return { format: "category", values: doc.top, categories, hide_empty: true, ramp: categories.map((c) => c.color),
+             domain: [0, categories.length - 1], heading: t("rci.view.top.heading"), description: doc.description };
   }
   const c = doc.classes[classIndex(doc, view)];
-  return { format: "pct", categories: undefined, values: doc.share[view], ramp: RAMPS[view], domain: doc.domains[view],
-           heading: t("rci.view.share.heading", { name: c.name }), description: doc.description + doc.domain_note };
+  return { format: "pct", categories: undefined, hide_empty: false, values: doc.share[view], ramp: RAMPS[view],
+           domain: doc.domains[view], heading: t("rci.view.share.heading", { name: c.name }),
+           description: doc.description + doc.domain_note };
 }
 
 /** The hex's tooltip line: «Residencial 87 · Comercial 7 · Industrial 6, de cada 100 inmuebles»; "" without a value
@@ -58,16 +63,18 @@ export function tipOf(doc, i) {
   return t("rci.tip", { parts: doc.classes.map((c, k) => `${c.name} ${parts[k]}`).join(" · "), per: PER });
 }
 
-/** The meter of hex i: {here: [3 whole numbers out of 100] | null, spain: [...], top: class index | null, lines: [the
- *  game-voice sentences]}. */
+/** The meter of hex i: {here: [3 whole numbers out of 100] | null, spain: [...], top: doc.top[i] | null, lines: [the
+ *  game-voice sentences]}. A class that stands out gets its share and how many times Spain's it is; a hex where none
+ *  does gets its largest share and the threshold no class reaches. */
 export function meter(doc, i) {
   const here = sharesAt(doc, i), spain = spainShares(doc);
   const out = { here: here && wholeParts(here), spain: wholeParts(spain), top: null, lines: [] };
   if (!here) return out;
-  const k = doc.top[i], id = doc.classes[k].id;
-  out.top = k;
-  out.lines.push(t(`rci.say.${id}`, { pct: approxPct(here[k], lang()) }));
-  const times = here[k] / spain[k];
-  if (times >= TIMES_FROM) out.lines.push(t("rci.say.times", { times: timesWords(times) }));
+  out.top = doc.top[i];
+  const plain = isPlain(doc, out.top);
+  const k = plain ? here.indexOf(Math.max(...here)) : out.top;
+  out.lines.push(t(`rci.say.${doc.classes[k].id}`, { pct: approxPct(here[k], lang()) }));
+  out.lines.push(plain ? t("rci.say.plain", { times: numberWords(doc.stands_out, lang()) })
+    : t("rci.say.times", { times: timesWords(here[k] / spain[k]) }));
   return out;
 }

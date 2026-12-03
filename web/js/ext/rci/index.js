@@ -3,10 +3,12 @@
 //
 //   lens "rci" in the lens picker (Prosperidad / Prosperity), after "ponencia_age", so the Catastro's lenses stay
 //     together: four views of the Catastro's urban properties by use. «Qué destaca» (the default) paints the class
-//     whose share most exceeds Spain's (the location quotient); «Residencial», «Comercial» and «Industrial» paint that
+//     whose share most exceeds Spain's (the location quotient) when it is twice Spain's or more (rci.json's
+//     stands_out), else «Ninguno destaca»; «Residencial», «Comercial» and «Industrial» paint that
 //     class's share of the hex's properties of the three. The tooltip gives the three shares out of 100.
 //   mode "rci" (opens and closes with the lens): the left dock with the views, the meter (three bars of the hovered or
-//     clicked hex next to Spain's, and one sentence with one rounded figure, A128/A129) and the fold «Cifras exactas»
+//     clicked hex next to Spain's, and sentences with one rounded figure each, A128/A129; a second click on the pinned
+//     hex or a click off the land unpins it) and the fold «Cifras exactas»
 //     (exact shares, the uses in each bar, what is left out, Spain by cadastral value, the municipalities that stand
 //     out). The bars show what the Catastro has registered, not demand.
 //   URL hash: #lens=rci&rci=r|c|i (the default view has no key)
@@ -91,14 +93,23 @@ export function install(app) {
 
   const panel = lensPanel(app, lens, { mode: MODE, width: 340, open: build, close: () => { pinned = -1; shown = -1; } });
 
-  // --- the meter: the hovered hex, or the one clicked while the panel is open ------------------------------------
+  // --- the meter: the hovered hex, or the one clicked while the panel is open. A second click on it, or a click
+  // off the land, lets it go and the meter follows the pointer again ------------------------------------------------
   app.on("hover", (h) => {
     if (!panel.dock || pinned >= 0 || h.cell === shown) return;
     shown = h.cell;
     drawMeter();
   });
   app.on("mapclick", (ev) => {
-    if (app.mode !== MODE || ev.city || ev.cell < 0 || w.raw.owner[ev.cell] < 0) return false;
+    if (app.mode !== MODE || ev.city) return false;
+    if (ev.cell < 0 || w.raw.owner[ev.cell] < 0) {
+      pinned = -1;
+      return false;
+    }
+    if (ev.cell === pinned) {
+      pinned = -1;
+      return true;
+    }
     pinned = shown = ev.cell;
     drawMeter();
     return true;
