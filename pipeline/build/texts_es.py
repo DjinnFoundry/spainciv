@@ -1228,8 +1228,8 @@ SOURCES = {
         "partidas por municipio, con su nombre, su tipo según el artículo 4 de la Ley 3/1995 (cañada, cordel, vereda, "
         "colada y otras), su estado legal y el gran itinerario (cañada real o grupo) al que pertenece cada tramo. Solo "
         "trae once comunidades: Galicia, Asturias, Cantabria, el País Vasco, Baleares, Canarias, Ceuta y Melilla no "
-        "tienen vías en la capa, o solo restos en una frontera. Algunas comunidades no marcaron el itinerario en "
-        "todos los tramos.",
+        "tienen vías en la capa, o solo restos en una frontera, y de Zamora, Barcelona, Girona y Lleida casi no trae "
+        "nada. Algunas comunidades no marcaron el itinerario en todos los tramos.",
         "used_for": ["Lente de vías pecuarias y capa de cañadas reales del mapa",
                      "Mod de Unciv: caminos en las cañadas reales"],
     },

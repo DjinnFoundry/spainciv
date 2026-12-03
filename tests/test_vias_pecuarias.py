@@ -79,6 +79,12 @@ class ProcessTest(unittest.TestCase):
                            [[[(E, N)]], [[(E, N), (E, N + 100)]]])
         self.assertEqual([r["id"] for r in out["roads"]], ["2"])
 
+    def test_the_tally_counts_only_the_plata_pieces_kept(self):
+        rows = [row("1", "CAÑADA REAL DE LA PLATA", "CA", 10, 24), row("2", "CAÑADA REAL DE LA PLATA", "CA", 12, 37)]
+        _, tally = vp.roads([{k: v for k, v in zip(vp.FIELDS, r)} for r in rows],
+                            [[[(E, N)]], [[(E, N), (E, N + 100)]]])
+        self.assertEqual((tally["plata_routes"], tally["no_line"]), (1, 1))
+
     def test_simplified_line_keeps_the_true_length(self):
         zigzag = [(E + 25 * k, N + (3 if k % 2 else 0)) for k in range(41)]  # 1 km with 3 m wiggles
         out = self.process([row("1", "X", "CO", 0, 24)], [[zigzag]])

@@ -104,12 +104,12 @@ def roads(rows: list[dict], shapes: list) -> tuple[list[dict], Counter]:
         if province not in COMMUNITY_OF:
             raise ViasPecuariasError(f"{r['id_cod_vp']}: unknown province {province}")
         itinerary, sub = decode(r["id_cañada"], province)
-        tally["plata_routes"] += sub is not None
         m = length_m(parts or [])
         line = lonlat_parts(parts or [])
         if not line or m == 0:
             tally["no_line"] += 1
             continue
+        tally["plata_routes"] += sub is not None
         out.append({"id": r["id_cod_vp"], "name": r["nb_via"], "type": r["cd_tipo_vp"], "itinerary": itinerary,
                     "sub": sub, "province": province, "community": COMMUNITY_OF[province], "m": round(m, 1),
                     "line": line})
@@ -135,8 +135,8 @@ class MitecoViasPecuarias(Source):
         "split by municipality, with their name, their type under art. 4 of Ley 3/1995 (cañada, cordel, vereda, "
         "colada and others), their legal state and the great itinerary (cañada real or group) a piece belongs to. "
         "Only eleven communities are in it: Galicia, Asturias, Cantabria, the Basque Country, the Balearic and Canary "
-        "Islands, Ceuta and Melilla have no roads in the layer, or slivers at a border. Some communities did not tag "
-        "the itinerary on every piece.",
+        "Islands, Ceuta and Melilla have no roads in the layer, or slivers at a border, and of Zamora, Barcelona, Girona "
+        "and Lleida it has almost nothing. Some communities did not tag the itinerary on every piece.",
         used_for=["Drove roads lens and royal drove roads map layer", "Unciv mod: roads on the royal drove roads"],
     )
 
