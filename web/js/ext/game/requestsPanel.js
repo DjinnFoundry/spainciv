@@ -29,9 +29,10 @@ export function requestTab(app, g, { isLand, placeOf, saved, store, shareUrl, st
   // The favor: today's level counts the days before today, so a win today changes neither the lead nor the hint.
   const storageOk = canStore();
   const adv = req && R.asker(g, req);
-  const favor = () => F.normalize(saved().favor, R.ADVISORS);
+  // Without storage the favor is {} everywhere, also what index.js keeps in memory after a save that failed.
+  const favor = () => (storageOk ? F.normalize(saved().favor, R.ADVISORS) : {});
   const withWin = (x) => ({ favor: F.addWin(F.normalize(x.favor, R.ADVISORS), adv, day) });
-  const level = req && storageOk ? F.levelOf(favor(), adv, day) : 0;
+  const level = req ? F.levelOf(favor(), adv, day) : 0;
   const hint = level >= 2 && states ? R.hintText(g, req, states) : "";
   let asks = null; // R.askerShare(g), worked out the first time the fold is drawn
   const source = lensSourceLine(app.data.lenses, app.data.sources);
@@ -94,31 +95,33 @@ export function requestTab(app, g, { isLand, placeOf, saved, store, shareUrl, st
     return next ? t("game.favor.next", { n: next.need, gift: t(`game.favor.gift.${next.level}`) }) : t("game.favor.done");
   };
 
-  // After a win: the favor it gave, and what the next step brings.
+  // After a win: the favor it gave, what a new level brings from tomorrow, and what the next step needs.
   function favorLine() {
     if (!storageOk) return "";
     const f = favor(), n = F.count(f, adv, day + 1), after = F.levelOf(f, adv, day + 1);
-    const said = after > level ? t("game.favor.up", { role: role(adv), level: t(`game.favor.level.${after}`) })
-      : t("game.favor.won", { n, role: role(adv) });
-    const next = F.nextStep(n);
-    return `<p class="gm-favor-line">${esc(said)}${next || after === level ? ` ${esc(nextText(n))}` : ""}</p>`;
+    const said = after > level
+      ? [t("game.favor.up", { role: role(adv), level: t(`game.favor.level.${after}`) }), t("game.favor.from", { gift: t(`game.favor.gift.${after}`) })]
+      : [t("game.favor.won", { n, role: role(adv) })];
+    if (F.nextStep(n) || after === level) said.push(nextText(n));
+    return `<p class="gm-favor-line">${esc(said.join(" "))}</p>`;
   }
 
-  // The closing fold: where the player stands with each advisor who asks, and how often each one asks.
+  // The closing fold: one line per advisor who asks (requests met, level, how many of the draw they ask for), then
+  // what each level gives, said once, and the rules.
   function favorFold(open) {
     asks ||= R.askerShare(g);
     const f = favor();
     const rows = R.ADVISORS.map((a) => {
-      const n = storageOk ? F.count(f, a, day + 1) : 0;
-      return `<li><b>${esc(role(a))} (${esc(t(`adv.${a}.name`))})</b> · ${esc(t("game.favor.row", { n }))} · ${esc(t(`game.favor.level.${F.levelOf(f, a, day + 1)}`))}
-        <span class="muted">${esc(nextText(n))} ${esc(t("game.favor.asks", { n: int(asks[a]), total: int(g.pool.length) }))}</span></li>`;
+      const n = F.count(f, a, day + 1);
+      return `<li><b>${esc(role(a))} (${esc(t(`adv.${a}.name`))})</b> · ${esc(t("game.favor.row", { n }))} · ${esc(t(`game.favor.level.${F.levelOf(f, a, day + 1)}`))} · ${esc(t("game.favor.asks", { n: int(asks[a]) }))}</li>`;
     }).join("");
     return `<details class="gm-favor"${open ? " open" : ""}><summary>${esc(t("game.favor.title"))}</summary>
       ${storageOk ? "" : `<p class="muted">${esc(t("game.favor.noStorage"))}</p>`}
       <ul class="gm-favor-rows">${rows}</ul>
+      <p class="muted">${esc(t("game.favor.gifts"))}</p>
       <p class="muted">${esc(t("game.favor.rules"))}</p>
-      <p class="muted">${esc(t("game.favor.never"))}</p>
-      <p class="muted">${esc(t("game.favor.uneven"))}</p></details>`;
+      <p class="muted">${esc(t("game.favor.uneven", { total: int(g.pool.length) }))}</p>
+      <p class="muted">${esc(t("game.favor.never"))}</p></details>`;
   }
 
   function end(s) {
@@ -161,7 +164,9 @@ export function requestTab(app, g, { isLand, placeOf, saved, store, shareUrl, st
     if (native) native.onclick = () => navigator.share({ text: text(s) }).catch(() => {});
   }
 
-  // A request won before this tab existed (in another tab, or before the favor did) gets its favor now.
+  // Today's request, won before this tab existed (in another tab, or before the favor did), gets its favor now. Wins of
+  // earlier days are not credited: their request is drawn again from today's pool, and a rebuild may have changed it
+  // (DECISIONS E401).
   if (req && storageOk && now().won && !favor()[adv]?.includes(day)) store(withWin);
 
   return {

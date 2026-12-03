@@ -455,6 +455,8 @@ class RequestTabTest(unittest.TestCase):
         self.assertTrue(got["fold"])
         self.assertEqual(got["won"], {got["adv"]: [got["today"]]})  # unknown advisors are dropped
         self.assertTrue(got["line"].startswith("Sube tu favor con el "), got["line"])
+        self.assertIn("Desde mañana: un saludo nuevo y una voz más en su panel.", got["line"])
+        self.assertIn("Con 2 más: una pista en sus encargos.", got["line"])
         self.assertEqual(got["again"], {got["adv"]: [got["today"]], "commerce": [1]})
         self.assertIsNone(got["lost"])
         self.assertFalse(got["lostLine"])
@@ -496,21 +498,54 @@ class RequestTabTest(unittest.TestCase):
         self.assertTrue(got["hint"].startswith("Pista del "))
 
     def test_without_storage_no_favor_and_no_hint(self):
+        """A storage that reads but does not write, and one fully blocked where the player wins today: the request,
+        the fold and its rows all play without favor (what index.js keeps in memory after a failed save is not read)."""
         got = run(self.SETUP + """
             const adv = R.asker(rg, req);
-            mem.set(KEY, JSON.stringify({ favor: { [adv]: [1, 2, 3] } }));
+            const rows = (html) => [...html.matchAll(/<ul class="gm-favor-rows">([\\s\\S]*?)<\\/ul>/g)][0][1].split('<li>').slice(1);
+            const seen = {};
+            mem.set(KEY, JSON.stringify({ favor: { [adv]: [1, 2, 3], explorer: [1, 2, 3] } }));
             const read = globalThis.localStorage.getItem;
             Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
-              getItem: read, setItem: () => { throw new Error('blocked'); }, removeItem: () => {} } });
+              getItem: read, setItem: () => { throw new Error('quota'); }, removeItem: () => {} } });
+            for (const name of ['readOnly', 'blocked']) {
+              if (name === 'blocked') Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+                getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); }, removeItem: () => {} } });
+              const h = harness();
+              await h.open();
+              await openRequest(h);
+              if (name === 'blocked') h.click(answer);
+              const html = panel(h);
+              h.close();
+              seen[name] = { clue: html.includes('gm-req-clue'), ask: html.includes(esc(R.requestText(rg, req, 0))),
+                             note: html.includes('Este navegador no guarda el favor'), line: html.includes('gm-favor-line'),
+                             rows: rows(html).map((r) => r.includes('0 encargos cumplidos') && r.includes('aún no te conoce')),
+                             won: html.includes('Encargo cumplido') };
+            }
+            out(seen);
+        """)
+        for name in ("readOnly", "blocked"):
+            s = got[name]
+            self.assertEqual({k: s[k] for k in ("clue", "ask", "note", "line")},
+                             {"clue": False, "ask": True, "note": True, "line": False}, name)
+            self.assertEqual(s["rows"], [True] * 9, name)
+        self.assertTrue(got["blocked"]["won"])
+
+    def test_the_fold_says_each_gift_once(self):
+        got = run(self.SETUP + """
             const h = harness();
             await h.open();
             await openRequest(h);
             const html = panel(h);
             h.close();
-            out({ clue: html.includes('gm-req-clue'), ask: html.includes(esc(R.requestText(rg, req, 0))),
-                  note: html.includes('Este navegador no guarda el favor') });
+            out({ html, n: rg.pool.length });
         """)
-        self.assertEqual(got, {"clue": False, "ask": True, "note": True})
+        html = got["html"]
+        self.assertEqual(html.count("una voz más"), 1)
+        self.assertEqual(html.count("una pista en sus encargos"), 1)
+        self.assertNotIn("Con uno más", html)
+        self.assertEqual(html.count("· pide "), 9)
+        self.assertEqual(html.count(f"de los {got['n']:,}".replace(",", ".")), 1)
 
     def test_a_link_opens_the_request_tab_and_today_is_still_the_default(self):
         got = run(self.SETUP + """

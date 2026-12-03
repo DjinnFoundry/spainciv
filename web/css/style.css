@@ -259,7 +259,6 @@ kbd {
 .gm-favor-rows { list-style: none; margin: 6px 0 0; padding: 0; }
 .gm-favor-rows li { padding: 4px 0; border-bottom: 1px solid rgba(201,164,92,.18); font-size: 13px; overflow-wrap: anywhere; }
 .gm-favor-rows b { font-weight: normal; color: var(--gold-bright); }
-.gm-favor-rows .muted { display: block; font-size: 12px; }
 /* the province album (ext/game/albumPanel.js) */
 .al-title { margin: 0; font-family: var(--serif); font-size: 16px; font-weight: normal; color: var(--gold-bright); }
 .al-counts { margin: 2px 0 8px; color: var(--ink-dim); }
