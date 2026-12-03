@@ -60,6 +60,15 @@ efecto (la ciudad guarda el $silo_pct_es % de la comida al crecer), la tecnolog�
 tolva unían unos silos con otros) y el coste ($silo_cost_es a velocidad estándar). El mapa no pone silos en las
 casillas: caerían en cientos de ellas y cada uno impediría una granja.
 
+### Repoblar el monte
+
+Un trabajador puede «$replant_name_es» en $replant_terrains_es sin bosque, con $replant_tech_es y en
+$replant_turns_es turnos; al acabar, la casilla vuelve a ser bosque (en Unciv, un bosque talado no vuelve). Dato
+(Anuario de Estadística Forestal, $replant_from_es-$replant_to_es): de $replant_split_es ha repobladas con desglose,
+$replant_second_es ($replant_second_pct_es) fueron segunda repoblación, donde ya había bosque; y se repusieron las
+plantas secas en $replant_marras_es ha, el $replant_marras_pct_es de las $replant_planted_es ha repobladas.
+Convención: los turnos, la tecnología y que el bosque esté al terminar.
+
 ### Temporada de incendios
 
 Cada $fire_check_es turnos, cada civilización mayor puede sufrir un gran incendio en su territorio. Puede enviar
@@ -200,6 +209,15 @@ $silo_units_en silos and granaries to store its wheat, with room for $silo_tonne
 (the city keeps $silo_pct_en% of its food when it grows), the technology (from 1953 hopper wagon trains linked one
 silo to another) and the cost ($silo_cost_en at Standard speed). The map puts no silos on its tiles: they would fall
 on hundreds of them and each would bar a farm.
+
+### Replant forest
+
+A worker can “$replant_name_en” on $replant_terrains_en with no forest, with $replant_tech_en and in $replant_turns_en
+turns; when the work ends the tile is forest again (in Unciv a felled forest never comes back). Data (Anuario de
+Estadística Forestal, $replant_from_en-$replant_to_en): of $replant_split_en ha planted with the split,
+$replant_second_en ($replant_second_pct_en) were second planting, where there was forest before; and dead plants were
+replaced on $replant_marras_en ha, $replant_marras_pct_en of the $replant_planted_en ha planted. Convention: the turns,
+the technology and the forest being there when the work ends.
 
 ### Fire season
 

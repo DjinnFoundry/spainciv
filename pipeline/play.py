@@ -44,6 +44,7 @@ from .build import spain_unciv_fire as fire
 from .build import spain_unciv_silos as silos
 from .build import spain_unciv_wonders as wonders
 from .build import spain_unciv_almazara as almazara
+from .build import spain_unciv_repoblar as repoblar
 from .core.archive import zip_bytes
 from .core.paths import ROOT
 from .core.store import read_web
@@ -70,6 +71,7 @@ AUTHOR = "DjinnFoundry"
 ICON = "ResourceIcons/{name}"  # a resource's region in the atlas, and its image in Images/ (.png)
 PORTRAIT, NATION_ICON = "NationPortraits/{name}", "NationIcons/{name}"  # a nation's emblem and its city-banner icon
 BUILDING_ICON = "BuildingIcons/{name}"  # a buildable wonder's icon, and the silo's
+IMPROVEMENT_ICON = "ImprovementIcons/{name}"  # a tile improvement's: the replanting's
 ATLAS = "game"  # the atlas Atlases.json lists: game.atlas and its page game.png
 ATLAS_COLUMNS = 10  # images per row of the atlas page
 TEXT_LANG = "en"  # the language of the mod's own texts: Unciv's, whose translations are keyed by the English
@@ -142,6 +144,7 @@ def mod_entries(country: Country, doc: dict) -> dict[str, bytes]:
             images[BUILDING_ICON.format(name=pick(w["name"], TEXT_LANG))] = building_icon(*wonders.ICONS[w["qid"]])
     images[BUILDING_ICON.format(name=pick(summary["grain_silo"]["name"], TEXT_LANG))] = building_icon(*silos.icon_shapes())
     images[BUILDING_ICON.format(name=almazara.MILL)] = mill_icon()
+    images[IMPROVEMENT_ICON.format(name=pick(summary["replant"]["name"], TEXT_LANG))] = sapling_icon()
     return {
         "jsons/ModOptions.json": json_bytes(options),
         "jsons/TileResources.json": json_bytes(tile_resources_json()),
@@ -149,6 +152,7 @@ def mod_entries(country: Country, doc: dict) -> dict[str, bytes]:
         "jsons/Events.json": json_bytes(events_json(summary)),
         "jsons/GlobalUniques.json": json_bytes(global_uniques_json(summary)),
         "jsons/Buildings.json": json_bytes(buildings_json(summary)),
+        "jsons/TileImprovements.json": json_bytes([repoblar.improvement_json(summary["replant"])]),
         **{f"jsons/translations/{name}.properties": unciv.properties(translations(summary, lang)).encode("utf-8")
            for lang, name in UNCIV_LANGUAGES.items() if lang in country.langs},
         f"maps/{doc['map']['mapParameters']['name']}": unciv.encode(doc["map"]),
@@ -282,6 +286,27 @@ def mill_icon() -> bytes:
     holes = [circle(50, 50, 8, 16)] + [oval(50 + 24 * math.cos(a), 50 + 24 * math.sin(a), 11, 2.2, a)
                                        for a in (0.3, 0.3 + math.pi / 2, 0.3 + math.pi, 0.3 + 3 * math.pi / 2)]
     return silhouette_icon(stone, OUTLINE, stone, holes=holes)
+
+
+SAPLING = (70, 120, 52)  # the green of a young pine
+EARTH = (104, 76, 50)
+
+
+def grown(polygon, by: float):
+    """A polygon pushed `by` px away from its centroid (an outline around it)."""
+    cx, cy = sum(x for x, _ in polygon) / len(polygon), sum(y for _, y in polygon) / len(polygon)
+    out = []
+    for x, y in polygon:
+        d = math.hypot(x - cx, y - cy) or 1.0
+        out.append((x + (x - cx) / d * by, y + (y - cy) / d * by))
+    return out
+
+
+def sapling_icon() -> bytes:
+    """The replanting's improvement icon: a young green pine on a mound of brown earth, over the cream outline."""
+    trunk, mound, *tiers = repoblar.icon_shapes()
+    return silhouette_icon(tiers, SAPLING, [grown(p, 3.0) for p in (trunk, mound, *tiers)],
+                           extra=[([trunk, mound], EARTH)])
 
 
 # The mod's resources → their icon (each new mod resource needs one: mod_entries fails without it).
@@ -446,6 +471,7 @@ def translations(summary: dict, lang: str) -> dict[str, str]:
     pairs += wonders.translations(summary["buildable_wonders"], lang)  # Buildings.json's names and Civilopedia
     pairs += silos.translations(summary["grain_silo"], lang)
     pairs += almazara.translations(summary["olive_mill"], lang)  # the olives, the oil and the mill
+    pairs += repoblar.translations(summary["replant"], lang)
     for source, target in pairs:
         if out.get(source, target) != target:
             raise ValueError(f"two translations of {source!r}")
@@ -737,6 +763,22 @@ def silo_fields(summary: dict, lang: str) -> dict:
             "silo_tonnes": game_copy.rounded(s["tonnes"], lang, True)}  # the templates follow it with «toneladas»
 
 
+REPLANT_TECH = tr("Minería", "Mining")  # Unciv's Spanish (Spanish.properties)
+REPLANT_TERRAINS = tr("sabana, pradera, tundra o colinas", "plains, grassland, tundra or hills")  # Unciv's words
+
+
+def replant_fields(summary: dict, lang: str) -> dict:
+    """The replanting's name, rules and MITECO's exact figures for the page and the README in `lang`."""
+    r = summary["replant"]
+    split = r["second_ha"] + r["first_ha"]
+    return {"replant_name": pick(r["name"], lang), "replant_tech": pick(REPLANT_TECH, lang), "replant_turns": r["turns"],
+            "replant_terrains": pick(REPLANT_TERRAINS, lang), "replant_from": r["years"][0], "replant_to": r["years"][1],
+            "replant_second": num(r["second_ha"], None, lang), "replant_split": num(split, None, lang),
+            "replant_second_pct": pct(r["second_ha"] / split, 1, lang),
+            "replant_marras": num(r["replacement_ha"], None, lang), "replant_planted": num(r["planted_ha"], None, lang),
+            "replant_marras_pct": pct(r["replacement_ha"] / r["planted_ha"], 1, lang)}
+
+
 def markdown_rows(rows: list[list[str]]) -> str:
     return "\n".join("| " + " | ".join(row) + " |" for row in rows)
 
@@ -764,7 +806,7 @@ def readme(country: Country, summary: dict) -> str:
         return {f"{k}_{lang}": v for k, v in f.items()}
 
     def wonder_texts(lang: str) -> dict:
-        f = wonder_fields(summary, lang) | silo_fields(summary, lang)
+        f = wonder_fields(summary, lang) | silo_fields(summary, lang) | replant_fields(summary, lang)
         f["wonder_rows"] = markdown_rows(f["wonder_rows"])
         return {f"{k}_{lang}": v for k, v in f.items()}
 
@@ -809,7 +851,8 @@ def page_html(country: Country, summary: dict, lang: str | None = None) -> str:
                                for o in country.langs if o != lang),
     }
     fires = (fire_fields(s, lang) | aftermath_fields(s, lang) | fiesta_fields(s, lang) | wonder_fields(s, lang)
-             | silo_fields(s, lang) | drought_fields(s, lang) | canadas_fields(s, lang) | choice_labels(s, lang))
+             | silo_fields(s, lang) | replant_fields(s, lang) | drought_fields(s, lang) | canadas_fields(s, lang)
+             | choice_labels(s, lang))
     text_columns = {"fiesta_data": (0, 2), "wonder_rows": tuple(range(6))}  # the counts' sources; all but the cost
     tables = {k: html_rows(fires.pop(k), text_columns.get(k, (0,)))
               for k in ("fire_rows", "fire_examples", "aftermath_rows", "fiesta_data", "fiesta_rungs", "wonder_rows",

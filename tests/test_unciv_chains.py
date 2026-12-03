@@ -464,15 +464,15 @@ class PageAndReadmeTest(unittest.TestCase):
     def test_both_languages_have_the_sections_and_the_numbers(self):
         a, c = self.summary["fire_aftermath"], self.summary["fiesta_chain"]
         words = {"es": ("Después del incendio", "<h2>La escalera de las fiestas</h2>", "Orden ICT/851/2019",
-                        "artículo 12", "comparación de totales", "Convención:", "734.275", "76.918", "61,6 %", "1162",
+                        "artículo 12", "comparación de totales", "Convención:", "883.066", "101.670", "58,8 %", "1162",
                         "8132", "10 %", "35 %", "Illes Balears, País Vasco, Ceuta y Melilla", "el EFFIS cartografió",
                         "unas 30 ha o más", "no tiene una repoblación pendiente", "no es una tasa anual",
-                        "fecha de actualización 2025-07-10", "2020, Canarias", "2018, Canarias"),
+                        "fecha de actualización 2026-11-26", "2020, Asturias", "2018, Canarias", "2024, País Vasco"),
                  "en": ("After the fire", "<h2>The fiestas ladder</h2>", "Orden ICT/851/2019", "article 12",
-                        "compares totals", "Convention:", "734,275", "76,918", "61.6%", "1,162", "8,132", "10%", "35%",
+                        "compares totals", "Convention:", "883,066", "101,670", "58.8%", "1,162", "8,132", "10%", "35%",
                         "Balearic Islands, Basque Country, Ceuta and Melilla", "EFFIS mapped", "about 30 ha or more",
-                        "has no planting pending", "not a yearly rate", "updated 2025-07-10", "2020, Canary Islands",
-                        "2018, Canary Islands")}
+                        "has no planting pending", "not a yearly rate", "updated 2026-11-26", "2020, Asturias",
+                        "2018, Canary Islands", "2024, Basque Country")}
         for lang, page in self.pages.items():
             page = " ".join(page.split())  # the template wraps its lines anywhere
             for needle in (*words[lang], play.FIESTA_SHOT[lang][0], f"{c['promotions']['min_years']} ",
@@ -482,7 +482,7 @@ class PageAndReadmeTest(unittest.TestCase):
             self.assertNotIn("Sucesos encadenados:", page)
         for needle in ("### Después del incendio", "### After the fire", "### La escalera de las fiestas",
                        "### The fiestas ladder", "| 2022 | 315.705 | 10.002 |", "| 2022 | 315,705 | 10,002 |",
-                       "2022, Andalucía e Illes Balears", "2022, Andalusia and Balearic Islands",
+                       "2022, Andalucía, Aragón e Illes Balears", "2022, Andalusia, Aragon and Balearic Islands",
                        "2016, Aragón, Illes Balears, Castilla-La Mancha, Comunitat Valenciana y Región de Murcia"):
             self.assertIn(needle, self.readme)
         self.assertNotIn("$", self.readme)

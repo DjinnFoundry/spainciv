@@ -24,6 +24,7 @@ from pipeline.build import spain_unciv_fire as fire
 from pipeline.build import spain_unciv_silos as silos
 from pipeline.build import spain_unciv_wonders as wonders
 from pipeline.build import spain_unciv_almazara as almazara
+from pipeline.build import spain_unciv_repoblar as repoblar
 from pipeline.build.game_copy import popup_problems
 from pipeline.core.paths import ROOT
 from pipeline.build.world import COAST, LAKE, LAND, OCEAN
@@ -964,6 +965,7 @@ class ModAndPageTest(unittest.TestCase):
         nations = [n["name"] for n in self.doc["summary"]["nations"]]
         self.assertEqual(inner, {"jsons/ModOptions.json", "jsons/TileResources.json", "jsons/Nations.json",
                                  "jsons/Events.json", "jsons/GlobalUniques.json", "jsons/Buildings.json",
+                                 "jsons/TileImprovements.json", "Images/ImprovementIcons/Replant forest.png",
                                  "jsons/translations/Spanish.properties", f"maps/{map_name}",
                                  "Images/ResourceIcons/Cerdo ibérico.png", "Images/ResourceIcons/Olives.png",
                                  "Images/ResourceIcons/Olive Oil.png", "Images/BuildingIcons/Olive Mill.png",
@@ -987,6 +989,8 @@ class ModAndPageTest(unittest.TestCase):
                          wonders.buildings_json(self.doc["summary"]["buildable_wonders"])))  # the wonders, the silo, the mill
         self.assertEqual(json.loads(read("jsons/Buildings.json"))[-2],
                          unciv.kept_numbers_json(silos.building_json(self.doc["summary"]["grain_silo"])))
+        self.assertEqual(json.loads(read("jsons/TileImprovements.json")),
+                         unciv.kept_numbers_json([repoblar.improvement_json(self.doc["summary"]["replant"])]))
         self.assertEqual(read("jsons/translations/Spanish.properties").decode("utf-8"),
                          unciv.properties(play.translations(self.doc["summary"], "es")))
         self.assertEqual(read("Atlases.json").strip(), b"[game]")
@@ -1891,6 +1895,82 @@ class GrainSiloTest(unittest.TestCase):
 
     def test_check(self):
         got = silos.check(ROOT / "sites" / "es" / "data")
+        self.assertEqual(got[0][0], "PASS", got)
+
+
+
+class ReplantTest(unittest.TestCase):
+    """Replant forest, the worker's improvement of the mod (pipeline/build/spain_unciv_repoblar.py, DECISIONS E577)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.files = play.files(ES)
+        cls.summary = built()["summary"]
+        cls.replant = cls.summary["replant"]
+        cls.improvement = repoblar.improvement_json(cls.replant)
+        z = zipfile.ZipFile(io.BytesIO(cls.files[play.MOD_ZIP]()))
+        folder = cls.summary["mod"]["name"]
+        cls.read = staticmethod(lambda p: z.read(f"{folder}/{p}"))
+
+    def test_a_new_name_where_forest_grows_with_a_base_technology(self):
+        i = self.improvement
+        self.assertEqual(i["name"], "Replant forest")
+        self.assertNotIn(i["name"], repoblar.BASE_IMPROVEMENTS)
+        self.assertLessEqual(set(i["terrainsCanBeBuiltOn"]), set(repoblar.FOREST_OCCURS_ON))
+        self.assertEqual((i["techRequired"], i["turnsToBuild"]), ("Mining", 10))
+        self.assertIn(i["techRequired"], repoblar.ANCIENT_TECHS)
+
+    def test_the_uniques_are_unciv_5_0_1s(self):
+        # UniqueType.OneTimeChangeTerrain "Turn this tile into a [terrainName] tile" (triggered when the improvement is
+        # built) and UniqueType.CannotBuildOnTile "Cannot be built on [tileFilter] tiles".
+        self.assertEqual(self.improvement["uniques"],
+                         ["Turn this tile into a [Forest] tile", "Cannot be built on [Forest] tiles",
+                          "Cannot be built on [Jungle] tiles", "Cannot be built on [Marsh] tiles"])
+
+    def test_tile_improvements_json_is_valid_for_unciv(self):
+        schema = json.loads((SCHEMAS / "TileImprovements.schema.json").read_text())
+        self.assertEqual(schema_errors([self.improvement], schema, SCHEMAS), [])
+
+    def test_the_civilopedia_rounds_mitecos_sums(self):
+        r = self.replant
+        self.assertEqual(r["years"], [2016, 2024])
+        texts = [line["text"] for line in self.improvement["civilopediaText"]]
+        self.assertEqual(texts[1], "In Spain, over 60% of the planting goes where there was forest before, after a "
+                                   "fire, a felling or a storm.")
+        self.assertIn("just over half of the area planted", texts[2])
+        self.assertIn("game convention", texts[3])
+        self.assertGreater(r["second_ha"], r["first_ha"])
+        for line in self.replant["pedia"]:
+            for lang in ("es", "en"):
+                self.assertEqual(popup_problems(pick(line, lang), lang), [], pick(line, lang))
+        self.assertEqual(json.loads(self.read("jsons/TileImprovements.json")),
+                         unciv.kept_numbers_json([self.improvement]))
+
+    def test_the_spanish_translation(self):
+        lines = self.read("jsons/translations/Spanish.properties").decode("utf-8").splitlines()
+        self.assertIn("Replant forest = Repoblar el monte", lines)
+        for text in self.replant["pedia"]:
+            for line in property_lines(pick(text, "en"), pick(text, "es")):
+                self.assertEqual(lines.count(line), 1, line)
+
+    def test_its_icon_in_the_atlas(self):
+        self.assertIn("ImprovementIcons/Replant forest", self.read("game.atlas").decode("utf-8").splitlines())
+        alpha = play.sapling_icon()[3::4]
+        self.assertEqual(alpha[0], 0)
+        self.assertGreater(sum(a == 255 for a in alpha), 1500)
+
+    def test_pages_and_readme_give_the_exact_figures_and_the_conventions(self):
+        readme = self.read("README.md").decode("utf-8")
+        for lang, page, words in (("es", "jugar.html", ("Repoblar el monte", "Minería", "Convención", "2016")),
+                                  ("en", "play.html", ("Replant forest", "Mining", "Convention", "2016"))):
+            html = self.files[page]().decode("utf-8")
+            fields = play.replant_fields(self.summary, lang)
+            for w in (*words, fields["replant_second"], fields["replant_marras"]):
+                self.assertIn(w, html, (lang, w))
+                self.assertIn(w, readme, (lang, w))
+
+    def test_check(self):
+        got = repoblar.check(ROOT / "sites" / "es" / "data")
         self.assertEqual(got[0][0], "PASS", got)
 
 
