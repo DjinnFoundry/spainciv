@@ -256,6 +256,34 @@ def fixture_doc(shrink: float = 0.0, published: dict | None = None, extra: dict 
     return json.loads(json.dumps(doc))  # as written: Texts become plain dicts
 
 
+class StateLensTest(unittest.TestCase):
+    """A lens written once per province (`values_by: "state"`, compact_by_state) on a map of two hexes per province:
+    its province figures come from its own array, not from reading that array as one value per hex."""
+
+    def doc(self, extra: list[dict]) -> dict:
+        fips, people, density, values = fixture()
+        owner = [i // 2 for i in range(104)]
+        hex_people = [p // 2 for p in people for _ in range(2)]
+        community = [str(i // 2) for i in range(52)]  # 26 communities of two provinces each
+        lenses = [lens("density", values=[0] * 104)] + [lens(k, values=[x for x in v for _ in range(2)])
+                                                        for k, v in values.items()] + extra
+        return json.loads(json.dumps(P.document(lenses, fips, community, owner, hex_people, density, {})))
+
+    def test_one_figure_per_province(self):
+        diez = [float(i % 7 + i // 7) for i in range(52)]  # differs inside each community
+        doc = self.doc([lens("apellidos_diez", values=diez, values_by="state")])
+        got = next(l for l in doc["lenses"] if l["id"] == "apellidos_diez")
+        self.assertEqual(got["values"], [P.sig(v) for v in diez])
+        self.assertEqual(got["n"], sum(P.in_sample(fixture()[0])))  # every province but Ceuta and Melilla
+        self.assertNotIn("apellidos_diez", [l["id"] for l in doc["left_out"]])
+
+    def test_a_community_figure_goes_to_left_out(self):
+        pantry = [float(10 + i // 2) for i in range(52)]  # each community's figure in both of its provinces
+        doc = self.doc([lens("despensa", values=pantry, values_by="state")])
+        self.assertNotIn("despensa", [l["id"] for l in doc["lenses"]])
+        self.assertEqual([l["rule"] for l in doc["left_out"] if l["id"] == "despensa"], ["community"])
+
+
 class PublishedTest(unittest.TestCase):
     """The province figures the sources publish: read from their interims, measured against the hex-made ones, and
     taken as they are for the lenses whose hexes are drawn towards Spain's rate."""
