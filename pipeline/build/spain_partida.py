@@ -17,7 +17,8 @@
   after fill_year (a municipality that absorbed others adds up their figures; one split from a parent takes the
   parent's figure by area share). 2025 is habitantes.json, not repeated here.
 * **Gold** (E381): the GDP of each province (INE Regional Accounts) ÷ its Padrón residents on 1 January of the same
-  year, euros, 2016 to the last published year. Provincial context, never split per hex.
+  year, euros, every year of the ten that has both (2025 only for the single-province communities, the ones INE's
+  advance estimate covers), with INE's estimate stage of each year. Provincial context, never split per hex.
 * **id** (A131): six base-36 characters of a sha256 over every input the game's model reads, so a game code made on
   other data is recognised.
 """
@@ -30,11 +31,12 @@ from collections import Counter
 from pathlib import Path
 
 from ..core.lang import tr
-from ..core.store import load_interim, load_interim_payload, load_web, write_web
+from ..core.store import load_interim, load_interim_payload, write_web
 from ..countries import active
 from ..sources.es.provinces import COMMUNITIES, COMMUNITY_OF
 from . import spain_habitantes
-from .spain import SCIENCE_INDUSTRIES, jobs_of, population_weights, rd_rates, total
+from .spain import population_weights, rd_rates
+from .spain_novedades import STAGES
 from .texts_es import vintage
 
 REQUIRES = ["_world", "siane", "ine_padron", "ine_censo_ocupados", "ine_censo_actividad", "ine_imasd", "ine_pib",
@@ -59,16 +61,17 @@ NOTES = {
                    "INE does not publish employment by sector for municipalities of fewer than 500 residents. What is "
                    "missing in each province is shared among them by their employed residents in the same census; "
                    "that part is an «estimate»."),
-    "science": tr("Ciencia es el personal en I+D de la comunidad, repartido por los ocupados en información y "
-                  "comunicaciones y en actividades profesionales, científicas y técnicas. Ceuta y Melilla no tienen "
-                  "dato.",
-                  "Science is the community's R&D personnel, shared by the residents employed in information and "
-                  "communication and in professional, scientific and technical activities. Ceuta and Melilla have no "
-                  "figure."),
-    "census": tr("Comida, Producción, Ciencia y Cultura son las del censo de 2024 y la I+D de 2025 en los diez turnos; "
-                 "solo los habitantes cambian de año en año.",
-                 "Food, Production, Science and Culture stay at the 2024 census and 2025 R&D in all ten turns; only "
-                 "the residents change from year to year."),
+    "science": tr("Ciencia es el personal en I+D de la comunidad, en equivalencia a jornada completa (EJC), repartido "
+                  "entre sus hexágonos por los ocupados en información y comunicaciones y en actividades profesionales, "
+                  "científicas y técnicas; ningún hexágono tiene una cifra propia. Ceuta y Melilla no tienen dato.",
+                  "Science is the community's R&D personnel in full-time equivalent (FTE), shared among its hexes by the "
+                  "residents employed in information and communication and in professional, scientific and technical "
+                  "activities; no hex has a figure of its own. Ceuta and Melilla have no figure."),
+    "census": tr("Comida, Producción, Ciencia y Cultura no cambian en los diez turnos, porque el INE no da el empleo por "
+                 "sector ni la I+D año a año por municipio; solo los habitantes cambian de año en año.",
+                 "Food, Production, Science and Culture stay the same in all ten turns, because INE does not publish "
+                 "employment by sector or R&D year by year per municipality; only the residents change from year to "
+                 "year."),
     "gold": tr("El oro es el PIB por habitante de la provincia (Contabilidad Regional del INE ÷ Padrón), contexto "
                "provincial que no se reparte por hexágonos ni suma puntos.",
                "Gold is the province's GDP per inhabitant (INE Regional Accounts ÷ Padrón), provincial context that "
@@ -185,7 +188,7 @@ def hex_shares(weights: list, pops: list) -> list[list[tuple[int, float]]]:
 
 
 def hex_yields(cells: list[int], shares: list, counties: list[str], sections: dict, modelled_codes: set,
-               rates: dict, owner_fips: list[str]) -> tuple[dict, dict]:
+               rates: dict) -> tuple[dict, dict]:
     """({yield: [float per land cell]}, {yield: [float per land cell]} of the modelled part)."""
     keys = ("food", "production", "science", "culture")
     vals = {k: [0.0] * len(cells) for k in keys}
@@ -225,6 +228,12 @@ def gdp_per_head(pib: dict, padron: dict, years: list[int]) -> dict[str, dict[st
         if row:
             out[fips] = row
     return out
+
+
+def gdp_stages(pib: dict, years: list[int]) -> dict:
+    """{year: INE's estimate stage, as each language says it} for the years whose stage INE gives."""
+    status = pib.get("status") or {}
+    return {str(y): STAGES[status[str(y)]] for y in years if status.get(str(y)) in STAGES}
 
 
 def rd_sum(rd: dict) -> int:
@@ -269,7 +278,7 @@ def doc(world: dict, weights: list, pops: list, sections: dict, modelled_codes: 
     cells = [c for c, o in enumerate(owner) if o >= 0]
     owner_fips = [world["states"][o] if o >= 0 else None for o in owner]
     shares = hex_shares(weights, pops)
-    vals, est = hex_yields(cells, shares, counties, sections, modelled_codes, rates, owner_fips)
+    vals, est = hex_yields(cells, shares, counties, sections, modelled_codes, rates)
     no_rd = [n for n, c in enumerate(cells) if COMMUNITY_OF[owner_fips[c]] in NO_RD]
     yields, modelled = {}, {}
     for key, v in vals.items():
@@ -290,7 +299,8 @@ def doc(world: dict, weights: list, pops: list, sections: dict, modelled_codes: 
         "years": years, "census_year": census_year, "rd_year": rd_year, "cells": cells,
         "yields": yields, "modelled": modelled, "pop": pop_years,
         "spain_pop": {str(y): padron["nation"][str(y)] for y in years},
-        "gdp_pc": gdp_per_head(pib, padron, years[:-1]),
+        "gdp_pc": gdp_per_head(pib, padron, years),
+        "gdp_stage": gdp_stages(pib, years),
         "notes": NOTES,
     }
 

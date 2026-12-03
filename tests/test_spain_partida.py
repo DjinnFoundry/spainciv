@@ -166,10 +166,18 @@ class BuiltTest(unittest.TestCase):
     def test_the_check_passes(self):
         self.assertEqual([lvl for lvl, _ in SP.check(WEB)], ["PASS"])
 
-    def test_gold_is_provincial_and_stops_at_the_last_published_year(self):
+    def test_gold_is_provincial_and_reaches_the_last_published_year(self):
         self.assertEqual(len(self.doc["gdp_pc"]), 52)
+        # INE's 2025 advance estimate (Regional Accounts) covers only the single-province communities: Illes Balears,
+        # La Rioja, Madrid, Murcia, Navarra, Asturias, Cantabria, Ceuta and Melilla.
+        with_2025 = {"07", "26", "28", "30", "31", "33", "39", "51", "52"}
         for fips, row in self.doc["gdp_pc"].items():
-            self.assertEqual(sorted(row), [str(y) for y in range(2016, 2025)], fips)
+            want = range(2016, 2026 if fips in with_2025 else 2025)
+            self.assertEqual(sorted(row), [str(y) for y in want], fips)
+        # Madrid 2025: 337,216,162,000 € over 7,137,031 residents on 1 January 2025 (Padrón).
+        self.assertEqual(self.doc["gdp_pc"]["28"]["2025"], round(337216162000 / 7137031))
+        self.assertEqual(self.doc["gdp_stage"]["2025"], "avance")
+        self.assertEqual(self.en["gdp_stage"]["2025"], "advance estimate")
 
     def test_the_notes_are_in_english_too(self):
         self.assertEqual(set(self.en["notes"]), set(self.doc["notes"]))
