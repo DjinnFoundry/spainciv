@@ -155,7 +155,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `ine_censo_edad` | INE table 65034 (Annual Population Census, population by sex and five-year age group, 1 January 2026, provisional), read in a stream (about 2 GB with census sections), checked against table 1488 (share of the population over each age, by province) | CC BY 4.0, citing INE | Longevity lenses (E107, E108): oldest old (85+ ÷ 65+) and centenarians per 10,000, each smoothed towards Spain's figure, longevity zones; the Unciv longevity trait (E110) |
 | `infoelectoral` | Ministerio del Interior, results database (infoelectoral.interior.gob.es): one ZIP per Congreso general election 1977-2023 (`02YYYYMM_MUNI.zip`, fixed-width latin-1 files, format FICHEROS.doc of 2010), one row per municipality and the national totals with the residents abroad. The server answers scripts with a Cloudflare challenge: the 16 ZIPs were saved with a browser and are pinned by SHA-256 (`fetch` names each URL and where to save it; `core.fetch.adopt` records a saved file) | Reuse under the datos.gob.es general conditions (Ley 37/2007), citing «Origen de los datos: Ministerio del Interior» and the date of the last update | Election lenses (E121-E123, F50): most voted list, turnout, vote fragmentation, one election at a time; the game's turnout clue (E124) |
 | `ine_alteraciones` | INE «Alteraciones de los municipios en los Censos de Población desde 1842» (one page per code, only the 386 codes an election has and another lacks) and the yearly lists of municipalities created and gone since 2021 (`codmun21`-`codmun26`) and in 2000 (`codmun01`) | CC BY 4.0, citing INE | Election lenses: mergers, absorptions, splits and code changes, so an old election lands on today's municipalities (F51) |
-| `ine_matrimonios` | INE tables 77172 and 37645 (MNP marriages by form of celebration: provinces, 150 main municipalities) | CC BY 4.0, citing INE | Religious weddings lens: religious ÷ all marriages (2025), by residence; other municipalities take the rest of their province |
+| `ine_matrimonios` | INE tables 77172 and 37645 (MNP marriages by form of celebration: provinces, 150 main municipalities; 77172 also by month, with the «No residente» row) | CC BY 4.0, citing INE | Religious weddings lens: religious ÷ all marriages (2025), by residence; other municipalities take the rest of their province. «Bodas del mes»: 77172's months (F226) |
 | `effis_incendios` | EC JRC, EFFIS (Copernicus EMS) burnt-area perimeters 2016-2025, WFS, with each fire's start month (`FIREDATE`), id, commune and start and end (`FINALDATE`) | CC BY 4.0 | Wildfires lens: hectares burnt per hex, each fire's area shared among the hexes it covers; the Unciv fire season: the fires of 500 ha or more per tile class; the perimeters and dates of the big fires day by day; the Unciv fire aftermath: hectares burnt by season 2016-2022 (DECISIONS E263) |
 | `miteco_repoblaciones` | Ministerio para la Transición Ecológica y el Reto Demográfico, Estadística anual de proyectos y actuaciones forestales: summary tables 2005-2022 (one xlsx, a sheet per year), forest planting by autonomous community | Public-sector information, reusable citing the source and keeping its update date (Ley 37/2007; MITECO aviso legal) | The Unciv fire aftermath: hectares of protective and productive planting 2016-2022 against hectares burnt, and their timber share (farmland afforestation apart); the vintage carries the workbook's update date; communities without a figure are listed, never filled in (DECISIONS E263, F109) |
 | `balance_criminalidad` | Ministerio del Interior, Balance de Criminalidad 2025 Q4 (January to December), Portal Estadístico de Criminalidad: CSV exports of tables 1509011 (provinces, Spain, abroad) and 1509012 (islands and municipalities over 20,000) | Public-sector information, reuse citing the source (Ley 37/2007) | Crime lens: known offences per 1,000 Padrón inhabitants (2025); the 427 listed municipalities have their own rate, every other one the rest of its province or, in the Balearic and Canary Islands, of its island; standout offence lens: per listed municipality or rest, the type most times Spain's rate, painted at 1.25 times or more in units of 20,000 residents or more (E85, F35) |
@@ -708,6 +708,22 @@ The tool needs poppler (`pdftotext`, `pdftocairo`). A new unit of a plan fails t
 `escasez_ute_crosswalk.csv`; a report's memoria counts go in `escasez_memoria_totales.csv`, and the units its prose
 names in Emergencia or Alerta in `escasez_memoria_unidades.csv` (a disagreement with the tables fails until it is in
 `PROSE_CONFLICTS`).
+
+## Weddings by month
+
+The «Bodas del mes» / "Weddings by month" lens (after «Bodas religiosas», `#lens=bodas_mes&mes=9&bodas=religiosas`)
+paints each province with its weddings per day in the chosen month over its mean per day in the year, with each month's
+real length, on one log scale from half to double (a display convention). Its panel «Cuándo se casa España» is the
+third page of the month the fiesta calendar and the climate of the month share: the same month strip, the links between
+the three, tabs for all, civil and religious weddings, one rounded figure per sentence, the three provinces at either
+end and a fold with Spain's exact figures. A province with fewer than 120 weddings of the form shown in the year is
+left blank in that tab (with 2025, 11 provinces in the religious one). Place is where the couple lives; INE does not
+separate Catholic from other religious weddings. It does not feed the daily game, the expeditions, the advisors,
+Parecidos or Unciv (DECISIONS A252, A253, E552-E555, F226, F227). A new year comes with
+
+    UV_FROZEN=1 uv run python -m pipeline fetch ine_matrimonios --country es --force
+    UV_FROZEN=1 uv run python -m pipeline process ine_matrimonios --country es
+    UV_FROZEN=1 uv run python -m pipeline build --country es
 
 ## Publishing
 

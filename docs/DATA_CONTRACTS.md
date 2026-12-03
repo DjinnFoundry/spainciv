@@ -3023,6 +3023,40 @@ land, cells that are not a chain of neighbours, a stage whose first cell is neit
 its neighbour, a stage whose `from` is not the previous stage's `to`, a last stage that does not end in Santiago de
 Compostela (15078), or a `km` that is not the sum of the stages.
 
+### bodas.json (lazy, Spain)
+
+Built by `pipeline/build/spain_bodas.py` (`COUNTRIES = ("es",)`) from `ine_matrimonios` (table 77172, F226). Read by
+«Bodas del mes» and its panel «Cuándo se casa España» (`web/js/ext/bodas`) the first time the panel opens; a map
+without the file (the US) never asks for it, and a map without the lens `religious_weddings` does not install the
+extension. About 10 kB, plus `bodas.en.json` with the English vintage and notes. Counts only: the index the lens paints
+(weddings per day of the month over the year's mean per day, E552) is computed in `web/js/ext/bodas/model.js` alone.
+
+```jsonc
+{
+  "version": 1, "source": "ine_matrimonios", "vintage": Text, "year": 2025,
+  "table_url": "https://www.ine.es/jaxiT3/Tabla.htm?t=77172",
+  "days": [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31],   // the year's months (calendar.monthrange; 29 in a leap year)
+  "forms": ["total", "civil", "religious"],
+  "min_year": 120,                        // fewer weddings of a form in the year: no colour in that tab (E553)
+  "domain": [0.5, 2],                     // the lens's log scale, every month and form (E552)
+  "nation": {"total": [int × 12], "civil": [int × 12], "religious": [int × 12]},
+  "non_resident": {…same…},               // INE's «No residente»: in Spain's total, in no province (F227)
+  "provinces": {"01": {…same…}, …},       // the 52 INE province codes
+  "notes": {"residence", "denomination", "non_resident", "few": Text}
+}
+```
+
+`check()` fails on: a year that is not the interim's; `days` that are not that year's; not the 52 provinces; a form
+that is not twelve counts of zero or more; civil plus religious off the total in a month; provinces and
+`non_resident` that do not add up to Spain in a month and form; a file over 20 kB. A NOTE gives the provinces under
+`min_year` religious weddings.
+
+Interim. `ine_matrimonios.json` keeps, beside the annual `nation`, `provinces`, `municipalities` and
+`rest_of_province` of the religious weddings lens, `months` = `{"nation": {"total", "civil", "religious": [int × 12]},
+"provinces": {code: {…}}, "non_resident": {…}}` for the same year, from table 77172 only (table 37645's months are not
+read). `process()` fails when a geography or form lacks a month, when the twelve months do not add up to the year's
+`Total` row, or when civil plus religious is not the total in a month.
+
 ## unciv.json (Spain)
 
 Not loaded by the map: `pipeline/play.py` makes the Unciv downloads and pages from it (docs/SPAIN.md, "Unciv").
