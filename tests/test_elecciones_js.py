@@ -54,6 +54,24 @@ class ModelTest(unittest.TestCase):
         self.assertIsNone(got[3])
         self.assertEqual(got[4:], [[0, 1, 2, 3], [2, 3], [1, 2, 3]])
 
+    def test_vote_share_options(self):
+        got = model("""
+            const opts = [{ key: 'PP', kind: 'list', list: 0, share: 0.33 }, { key: 'PSOE', kind: 'list', list: 1, share: 0.32 },
+                          { key: 'bloc:izquierda', kind: 'bloc', bloc: 'izquierda', share: 0.44 }, { key: 'otros', kind: 'other', share: 0.02 }];
+            const lists = [{ siglas: 'PP', party: 0 }, { siglas: 'PSOE', party: 1 }], parties = [{ name: 'PP' }, { name: 'PSOE' }];
+            const voto = { blocs: [{ id: 'izquierda', name: 'Izquierda' }], others: 'Otras candidaturas' };
+            const index = E.landIndex([0, -1, 2]);
+            out({ idx: [null, 'PSOE', 'bloc:izquierda', 'CiU'].map((k) => E.optionIndex(opts, k)),
+                  parse: ['PSOE', 'bloc:izquierda', 'otros', '¡TERUEL EXI', 'EH Bildu', 'U.P.N.', 'NA+', '<b>', 'bloc:Izq', 'x'.repeat(41)].map(E.parseOption),
+                  values: E.shareValues({ shares: [[331, null], [5, 7]] }, 1, index), none: E.shareValues(null, 0, index),
+                  labels: opts.map((o) => E.optionLabel(o, lists, parties, voto)) });""")
+        self.assertEqual(got["idx"], [0, 1, 2, 0])
+        self.assertEqual(got["parse"], ["PSOE", "bloc:izquierda", "otros", "¡TERUEL EXI", "EH Bildu", "U.P.N.", "NA+",
+                                        None, None, None])
+        self.assertEqual(got["values"], [0.005, None, 0.007])
+        self.assertIsNone(got["none"])
+        self.assertEqual(got["labels"], ["PP", "PSOE", "Izquierda", "Otras candidaturas"])
+
 
 @unittest.skipUnless(NODE, "node is not installed")
 class PanelTest(unittest.TestCase):
@@ -130,7 +148,9 @@ class PanelTest(unittest.TestCase):
         got = self.open("#lens=elecciones", then="""
             const bcn = file('cities').find((c) => c.name === 'Barcelona');
             globalThis.extra = lens('elecciones').tip(bcn.cell);""")
-        self.assertRegex(got["extra"], "^PSC \\(PSOE\\) \\d+,\\d\u00a0% · SUMAR - ECP \\(SUMAR\\) ")
+        # By section since E594: the hex of Barcelona's centre holds part of the city only
+        self.assertRegex(got["extra"], "^PSC \\(PSOE\\) \\d+,\\d\u00a0% · ")
+        self.assertIn("SUMAR - ECP (SUMAR)", got["extra"])
 
     def test_spain_s_figure_follows_the_lens(self):
         got = self.open("#lens=fragmentacion")
@@ -279,6 +299,76 @@ class PanelTest(unittest.TestCase):
         self.assertTrue(got["extra"]["inHtml"])
         self.assertEqual(got["extra"]["cap"], "Candidatura más votada en cada hexágono")
         self.assertIn(">PP<", got["extra"]["ticks"])
+
+    VOTE = """
+        const v = lens('voto'), g = (s) => els.get(s) ?? {};
+        const file2 = (id) => file(`elecciones_cuotas/${id}`);
+        const opts = (id) => doc.elections.find((e) => e.id === id).options;
+        const expect = (id, key) => { const k = opts(id).findIndex((o) => o.key === key);
+          return Array.from(index, (j) => (j < 0 || file2(id).shares[k][j] == null ? null : file2(id).shares[k][j] / 1000)); };
+        globalThis.extra = { heading: v.heading, option: v.option, ramp: v.ramp, domain: v.domain, national: v.national,
+          pickHidden: !!g('[data-option-wrap]').hidden, ruleHidden: !!g('[data-rule]').hidden,
+          options: g('[data-option]').innerHTML ?? '', base: g('[data-base]').textContent ?? null,
+          tip: v.tip(v.values.findIndex((x) => x != null)), styles: doc.voto.styles, numbers: [...numbers],
+          matches: (id, key) => JSON.stringify(v.values) === JSON.stringify(expect(id, key)) };
+        globalThis.extra.m1982 = globalThis.extra.matches('1982-10', 'bloc:izquierda');
+        globalThis.extra.mPsoe = globalThis.extra.matches('2023-07', 'PSOE');
+        globalThis.extra.mPp = globalThis.extra.matches('2023-07', 'PP');
+        delete globalThis.extra.matches;"""
+    PRE = """const numbers = []; app.loadNumbers = async (p) => (numbers.push(p), file(p));"""
+
+    def test_the_vote_lens_opens_on_the_latest_election_s_most_voted_list_without_its_file(self):
+        got = self.open("#lens=voto", then=self.VOTE, pre=self.PRE)
+        x = got["extra"]
+        self.assertEqual((got["mode"], got["lens"], got["key"]), ("elecciones", "voto", None))
+        self.assertTrue(x["mPp"])  # lenses.json's values: the first option of the latest election, without its file
+        self.assertEqual(x["numbers"], [])
+        self.assertEqual((x["option"], x["heading"]), ("PP", "PP, parte del voto · generales de julio de 2023"))
+        self.assertFalse(x["pickHidden"])
+        self.assertFalse(x["ruleHidden"])
+        self.assertIn('<optgroup label="Candidaturas"><option value="PP">PP · 33,1\u00a0%</option>', x["options"])
+        self.assertIn('<optgroup label="Bloques"><option value="bloc:izquierda">Izquierda · 44,0\u00a0%</option>', x["options"])
+        self.assertIn("Por sección censal:", x["base"])
+        self.assertRegex(x["tip"], "^PP \\d+,\\d\u00a0% \\(España: 33,1\u00a0%\\) · ")
+        self.assertEqual((got["label"], got["figure"]), ("PP en España, residentes en España", "33,1\u00a0%"))
+
+    def test_a_link_names_the_option_and_the_election(self):
+        got = self.open("#lens=voto&eleccion=1982-10&partido=bloc:izquierda", then=self.VOTE, pre=self.PRE)
+        x = got["extra"]
+        self.assertEqual(x["numbers"], ["elecciones_cuotas/1982-10"])
+        self.assertTrue(x["m1982"])
+        self.assertEqual(x["heading"], "Izquierda, parte del voto · generales de octubre de 1982")
+        self.assertEqual(x["ramp"], x["styles"]["bloc:izquierda"]["ramp"])
+        self.assertEqual(x["domain"], x["styles"]["bloc:izquierda"]["domain"])
+        self.assertIn("Por municipio:", x["base"])
+        self.assertEqual(got["key"], "1982-10")
+
+    def test_picking_an_option_loads_its_election_s_file_and_writes_the_link(self):
+        got = self.open("#lens=voto", then="""
+            const sel = els.get('[data-option]'); sel.value = 'PSOE'; sel.onchange();
+            for (let i = 0; i < 6; i++) await tick();""" + self.VOTE + """
+            globalThis.extra.link = app.keys.get('partido').get();""", pre=self.PRE)
+        x = got["extra"]
+        self.assertTrue(x["mPsoe"])
+        self.assertEqual(x["numbers"], ["elecciones_cuotas/2023-07"])
+        self.assertEqual((x["option"], x["link"]), ("PSOE", "PSOE"))
+
+    def test_a_file_that_fails_keeps_the_map_and_the_option_it_had(self):
+        got = self.open("#lens=voto", then="""
+            const sel = els.get('[data-option]'); sel.value = 'PSOE'; sel.onchange();
+            for (let i = 0; i < 6; i++) await tick();""" + self.VOTE + """
+            globalThis.extra.link = app.keys.get('partido').get();""",
+            pre="const numbers = []; app.loadNumbers = async (p) => { numbers.push(p); throw new Error('HTTP 503'); };")
+        x = got["extra"]
+        self.assertTrue(x["mPp"])
+        self.assertEqual((x["option"], x["link"]), ("PP", None))
+        self.assertEqual(got["status"], "No se ha podido cargar ese mapa de voto: el mapa sigue con el que tenía.")
+
+    def test_the_picker_hides_on_the_other_lenses(self):
+        got = self.open("#lens=participacion", then=self.VOTE, pre=self.PRE)
+        self.assertTrue(got["extra"]["pickHidden"])
+        self.assertTrue(got["extra"]["ruleHidden"])
+        self.assertEqual(got["extra"]["numbers"], [])
 
 
 # The stand-in app of tests/js_app.py (real hash state and history) with this extension and Spain's election files.

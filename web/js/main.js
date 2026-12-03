@@ -40,6 +40,7 @@ async function loadJSON(name, optional = false) {
 // others only when something asks for them (app.loadData(name)). A missing file (404) loads as null.
 const EAGER_DATA = ["infrastructure", "military", "wonders", "trade"];
 const DATA_NAME = /^[a-z0-9_-]+$/;
+const NUMBERS_PATH = /^[a-z0-9_-]+\/[a-z0-9_-]+$/; // app.loadNumbers: a file in a folder of data/
 
 // render/snapshot.js draws a whole view into any canvas; optional, with a local fallback.
 const snapshotModule = import("./render/snapshot.js").catch(() => null);
@@ -1325,6 +1326,7 @@ async function main() {
   // The `app` object handed to ext/*/install(app) and exposed as window.__app. See the README of this API in
   // app/api.js and the summary below; names here are a stable contract with the extensions in ext/.
   // name → Promise<data | null>, one request per name; a failed request is asked again on the next call (loadOnce).
+  const numbers = loadOnce(loadNumbers); // app.loadNumbers: path → Promise<numbers | null>, one request per path
   const dataLoads = loadOnce((name) => loadJSON(name).then((d) => dataLoaded(name, d), (err) => {
     dataLoaded(name, null);
     throw err;
@@ -1417,6 +1419,8 @@ async function main() {
     /** The values of a lens (an id or a lens), or of a list of them fetched in parallel: a promise, see app/lensValues.js.
      *  The lens object has them too once it resolves. */
     lensValues,
+    /** data/<folder>/<name>.json as it is (numbers, no language overlay), fetched once: a promise, null on failure. */
+    loadNumbers: (path) => (NUMBERS_PATH.test(String(path)) ? numbers(path) : Promise.reject(new Error(`loadNumbers: bad path "${path}"`))),
     setBand,
     /** Add a lens built in the browser to the lens picker, after the lens `after` of lenses.json (else last). */
     addLens(lens, { after } = {}) {

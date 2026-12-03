@@ -67,7 +67,7 @@ Object.assign(app, {
   refreshLens() { refreshed++; }, registerOverlay: () => () => {}, layers: new Map(),
   registerStaticLayer(l) { app.layers.set(l.id, l); return () => app.layers.delete(l.id); }, setHighlight(h) { state.highlight = h; },
   highlightBounds: () => null, fitBounds() {}, cam: { scale: 1 }, isMobile: () => false,
-  loadData: async (n) => read(n),
+  loadData: async (n) => read(n), loadNumbers: async (path) => read(path),
   ui: { dock: () => (dock = node()), undock() { dock = null; } },
 });
 Object.defineProperty(app, 'mode', { get: () => modes.mode });

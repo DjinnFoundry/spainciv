@@ -858,7 +858,7 @@ def _measures() -> dict[str, Measure]:
 MEASURES = _measures()
 
 # Measures a voice never uses (E350): stigma, identity, politics, and figures the page rewrites at runtime.
-DENY = ("crime", "foreign_born", "religious_weddings", "elecciones", "participacion", "fragmentacion", "apellido",
+DENY = ("crime", "foreign_born", "religious_weddings", "elecciones", "participacion", "fragmentacion", "voto", "apellido",
         "affiliates", "registered_unemployment", "municipal_debt", "poverty", "debt_years")
 DENY_EXCEPT_NATIONAL = ("municipal_debt", "debt_years")
 

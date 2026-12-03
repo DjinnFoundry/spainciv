@@ -24,14 +24,16 @@ import { bindPlayControl, player as makePlayer, playControl, syncPlayControl } f
 import * as M from "./model.js";
 
 const MODE = "elecciones";
-const HASH_KEY = "eleccion";
+const HASH_KEY = "eleccion", OPTION_KEY = "partido";
 const FILE = "elecciones", VOTES_FILE = "elecciones_votos";
 const PLAY_MS = 1200; // one election a step while play runs at ×1
 const NAMES_SHOWN = 3; // municipalities named in the coverage line before "and n more"
 
 export function install(app) {
-  const lenses = Object.keys(M.FIELDS).map((id) => app.lensById.get(id));
-  if (!country().data?.includes(FILE) || lenses.some((l) => !l)) return;
+  const fields = Object.keys(M.FIELDS).map((id) => app.lensById.get(id));
+  if (!country().data?.includes(FILE) || fields.some((l) => !l)) return;
+  const vote = app.lensById.get(M.VOTE) || null; // the vote-share lens (E590): its values come per election and option
+  const lenses = vote ? [...fields, vote] : fields;
   // The latest election, as lenses.json has it; some of its lenses keep their values in a file of their own
   // (app.lensValues), fetched when the panel first opens.
   const base = {};
@@ -42,7 +44,8 @@ export function install(app) {
   }));
   const names = Object.fromEntries(lenses.map((l) => [l.id, l.name]));
   // What changes with the election besides the values; the latest's are lenses.json's.
-  const baseOf = Object.fromEntries(lenses.map((l) => [l.id, { heading: l.heading, note: l.note, national: l.national }]));
+  const baseOf = Object.fromEntries(lenses.map((l) => [l.id, { heading: l.heading, note: l.note, national: l.national,
+    ramp: l.ramp, domain: l.domain }]));
   const NATIONAL = { participacion: "turnout_cer", fragmentacion: "fragmentation" }; // the national figure of each lens
   const ours = (l) => lenses.includes(l);
   const fromHash = () => ours(app.lensById.get(app.hash.value("lens")));
@@ -57,6 +60,11 @@ export function install(app) {
   let pending = null; // an election asked for while its values load
   let wanted = null; // an election the URL named before the data arrived
   let token = 0, el = {};
+  let voteLoading = false; // the vote lens waits for its election's file
+  let voteFailed = false; // and that file failed: the lens keeps what it showed
+  let opt = null; // the option of the vote lens asked for (a key; null: each election's most voted list)
+  const shareFiles = new Map(); // election id → its elecciones_cuotas file, once loaded
+  const shareLoads = new Map(); // election id → the promise of it
 
   const latest = () => doc.elections.length - 1;
   const ids = () => doc.elections.map((e) => e.id);
@@ -71,20 +79,51 @@ export function install(app) {
     if (!shown) return null;
     return t("elecciones.tip", { lists: shown.map((x) => `${x.label} ${pct(x.share, 1)}`).join(" · ") });
   };
-  lenses.forEach((l) => (l.tip = tip));
+  fields.forEach((l) => (l.tip = tip));
+  if (vote) vote.tip = (i) => {
+    const meta = doc?.elections?.[k], v = vote.values?.[i];
+    if (!meta || v == null) return tip(i);
+    const o = meta.options[M.optionIndex(meta.options, opt)];
+    const head = t("elecciones.voto.tip", { name: M.optionLabel(o, meta.lists, doc.parties, doc.voto), pct: pct(v, 1), spain: pct(o.share, 1) });
+    const lists = tip(i);
+    return lists ? `${head} · ${lists}` : head;
+  };
+  const voteShown = () => !!vote && app.state.lens === vote;
+  const sharesOf = (i) => shareFiles.get(doc.elections[i].id) ?? null;
+  /** The share file of election `i`, fetched once (a failure is forgotten, so the next asks again). */
+  function needShares(i) {
+    const id = doc.elections[i].id;
+    if (!shareLoads.has(id)) {
+      shareLoads.set(id, app.loadNumbers(`${doc.voto.folder}/${id}`).then((d) => {
+        if (Array.isArray(d?.shares) && d.shares.length === doc.elections[i].options.length) shareFiles.set(id, d);
+        else shareLoads.delete(id);
+        return shareFiles.get(id) ?? null;
+      }, () => { shareLoads.delete(id); return null; }));
+    }
+    return shareLoads.get(id);
+  }
 
   /** Show election `to`: at once when its values are there (the latest always are); else the panel says it is loading
    *  and the election follows when elecciones_votos.json arrives. */
   function setElection(to, { keepPlay = false, hash = true } = {}) {
     if (!doc || to == null || to < 0 || to > latest()) return;
     if (!keepPlay) stop();
-    if (M.valuesFor(to, latest(), base, votes, land)) {
+    const shares = !voteShown() || sharesOf(to) || (to === latest() && M.optionIndex(doc.elections[to].options, opt) === 0);
+    if (M.valuesFor(to, latest(), base, votes, land) && shares) {
       pending = null;
       k = to;
       paint();
     } else if (!votesFailed) {
       pending = to;
       needVotes();
+      if (!shares) needShares(to).then((d) => {
+        if (pending !== to) return;
+        if (d) return setElection(to, { keepPlay: true, hash: false });
+        pending = null; // the election stays where it was, and the panel says why
+        voteFailed = true;
+        stop();
+        render();
+      });
     }
     render();
     if (hash) app.hash.update();
@@ -93,7 +132,7 @@ export function install(app) {
   function paint() {
     const values = M.valuesFor(k, latest(), base, votes, land);
     const e = doc.elections[k], when = month(e.date), last = k === latest();
-    for (const l of lenses) {
+    for (const l of fields) {
       const b = baseOf[l.id];
       l.values = values[l.id];
       l.heading = last ? b.heading : t("elecciones.heading", { name: names[l.id], month: when });
@@ -101,7 +140,40 @@ export function install(app) {
       if (l.id === "participacion") l.note = last ? b.note : e.note;
       l.election_date = e.date;
     }
+    if (vote) paintVote(e, when, last);
     if (ours(app.state.lens)) app.refreshLens();
+  }
+
+  /** The vote lens for election `e`: the option asked for (or the most voted list) with its values, colours, heading
+   *  and Spain's figure, once its file is in (lenses.json has the latest election's first option). Until then the
+   *  lens keeps what it showed, values and words together, and fetches the file if it is on the map. */
+  function paintVote(e, when, last) {
+    const j = M.optionIndex(e.options, opt), o = e.options[j], style = doc.voto.styles[o.key], b = baseOf[vote.id];
+    const values = M.shareValues(shareFiles.get(e.id), j, land) ?? (last && j === 0 ? base[vote.id] : null);
+    voteLoading = !values && voteShown();
+    if (!values) {
+      if (voteLoading) needShares(k).then((d) => {
+        if (doc.elections[k] !== e) return;
+        voteFailed = !d;
+        if (d) paint();
+        else {
+          voteLoading = false;
+          if (vote.election_date === e.date) opt = vote.option; // back to the option the map still shows
+          render();
+          app.hash.update();
+        }
+      });
+      return;
+    }
+    voteFailed = false;
+    vote.values = values;
+    const name = M.optionLabel(o, e.lists, doc.parties, doc.voto);
+    vote.heading = last && j === 0 ? b.heading : t("elecciones.voto.heading", { name, month: when });
+    vote.ramp = style.ramp;
+    vote.domain = style.domain;
+    vote.national = o.share;
+    vote.option = o.key;
+    vote.election_date = e.date;
   }
 
   function needVotes() {
@@ -138,7 +210,11 @@ export function install(app) {
       }
     },
   });
-  app.on("lens", (l) => { if (ours(l)) render(); }); // Spain's figure and the phone key follow the lens
+  app.on("lens", (l) => {
+    if (!ours(l)) return;
+    if (l === vote && doc && k != null) paint(); // the vote lens follows the election shown (and fetches its file)
+    render(); // Spain's figure, the option picker and the phone key follow the lens
+  });
   // The lenses come from lenses.json, so a link's lens may be on before this install: open the panel for it.
   queueMicrotask(() => { if (ours(app.state.lens) && app.mode !== MODE) app.setMode(MODE); });
 
@@ -184,6 +260,24 @@ export function install(app) {
     },
   });
 
+  // The vote lens's option: a party clave, "bloc:<id>" or "otros"; the election's most voted list is the default and
+  // leaves the key out.
+  app.hash.register(OPTION_KEY, {
+    get: () => {
+      if (!vote || !panel.dock) return null;
+      if (!doc || k == null) return opt;
+      return voteShown() && M.optionIndex(doc.elections[k].options, opt) > 0 ? opt : null;
+    },
+    set(v) {
+      if (!vote) return;
+      opt = M.parseOption(v);
+      if (doc && panel.dock && k != null) {
+        paint();
+        render();
+      }
+    },
+  });
+
   // --- play: one election a step from the one after this to the latest (from 1977 at the end) ------------------------
   // It waits for the other elections' values; stopping it puts the election shown in the URL.
   const player = makePlayer({
@@ -214,20 +308,31 @@ export function install(app) {
         <button type="button" class="icon-btn" data-step="1" aria-label="${esc(t("elecciones.next"))}" title="${esc(t("elecciones.next"))}">▶</button>
         ${playControl({ cls: "wk-btn", title: t("elecciones.playTitle") })}
       </div>
+      <label class="el-option" data-option-wrap hidden><span class="wk-where muted">${esc(t("elecciones.voto.pick"))}</span>
+        <select data-option aria-label="${esc(t("elecciones.voto.pick"))}"></select></label>
       <p class="em-status" data-status role="status" aria-live="polite"></p>
       ${panelKey()}
       <p class="wk-big"><span class="wk-where muted" data-figure-label></span> <b data-figure></b></p>
       <p class="muted" data-national></p>
       <h3 class="wk-h3">${esc(t("elecciones.top"))}</h3>
       <ol class="dk-list" data-top></ol>
+      <p class="wk-note muted" data-base></p>
       <p class="wk-note muted" data-coverage></p>
+      <p class="wk-note muted" data-rule hidden>${esc(t("elecciones.voto.rule"))} <a href="${esc(doc.voto?.rule ?? "")}" target="_blank" rel="noopener">${esc(t("elecciones.voto.ruleLink"))}</a></p>
       <p class="wk-note muted" data-source></p>`;
     const q = (s) => dock.querySelector(s);
     el = { title: q(".lens-panel-head h2"), badge: q("[data-badge]"), pick: q("[data-pick]"), play: q("[data-play]"),
       prev: q('[data-step="-1"]'), next: q('[data-step="1"]'), status: q("[data-status]"), label: q("[data-figure-label]"),
       figure: q("[data-figure]"), national: q("[data-national]"), top: q("[data-top]"), coverage: q("[data-coverage]"),
-      source: q("[data-source]") };
+      source: q("[data-source]"), optWrap: q("[data-option-wrap]"), opt: q("[data-option]"), base: q("[data-base]"),
+      rule: q("[data-rule]") };
     el.pick.onchange = () => setElection(+el.pick.value);
+    el.opt.onchange = () => {
+      opt = el.opt.value;
+      paint();
+      render();
+      app.hash.update();
+    };
     el.prev.onclick = () => setElection(k - 1);
     el.next.onclick = () => setElection(k + 1);
     bindPlayControl(dock, { toggle: () => (player.on ? stop() : start()) });
@@ -244,12 +349,24 @@ export function install(app) {
     el.play.disabled = votesFailed || (waiting && !play);
     syncPlayControl(panel.dock, play, t("elecciones.play"));
     el.status.textContent = votesFailed ? t("elecciones.loadVotesError", { month: month(e.date) })
-      : waiting ? t("elecciones.loadingMap", { month: month(doc.elections[pending ?? k].date) }) : "";
-    el.status.classList.toggle("em-error", votesFailed);
+      : voteFailed && voteShown() ? t("elecciones.voto.loadError")
+      : waiting || (voteLoading && voteShown()) ? t("elecciones.loadingMap", { month: month(doc.elections[pending ?? k].date) }) : "";
+    el.status.classList.toggle("em-error", votesFailed || (voteFailed && voteShown()));
     el.badge.textContent = `${day(e.date)} · ${t(e.official ? "elecciones.official" : "elecciones.unofficial")}`;
-    const frag = app.state.lens?.id === "fragmentacion";
-    el.label.textContent = t(frag ? "elecciones.fragmentation" : "elecciones.turnout");
-    el.figure.textContent = frag ? t("elecciones.parties", { n: fixed(nat.fragmentation, 1) }) : pct(nat.turnout_cer, 1);
+    const frag = app.state.lens?.id === "fragmentacion", shown = voteShown();
+    const o = vote ? e.options[M.optionIndex(e.options, opt)] : null;
+    const oName = o ? M.optionLabel(o, e.lists, doc.parties, doc.voto) : "";
+    el.label.textContent = shown ? t("elecciones.voto.spain", { name: oName }) : t(frag ? "elecciones.fragmentation" : "elecciones.turnout");
+    el.figure.textContent = shown ? pct(o.share, 1) : frag ? t("elecciones.parties", { n: fixed(nat.fragmentation, 1) }) : pct(nat.turnout_cer, 1);
+    el.optWrap.hidden = !shown;
+    el.rule.hidden = !shown;
+    if (shown) {
+      el.opt.innerHTML = optionGroups(e);
+      el.opt.value = o.key;
+    }
+    el.base.textContent = e.base?.kind === "secciones"
+      ? t("elecciones.base.sections", { sections: int(e.base.sections), municipalities: int(e.base.municipalities) })
+      : t("elecciones.base.municipalities");
     el.national.textContent = t(nat.cera_consistent ? "elecciones.turnoutAll" : "elecciones.turnoutFile",
       { pct: pct(nat.turnout, 1), census: int(nat.census), voters: int(nat.voters) });
     el.top.innerHTML = nat.top.map((x) => {
@@ -259,9 +376,20 @@ export function install(app) {
         <span class="dk-where">${esc(l.name)} · ${esc(t("elecciones.votes", { votes: int(x.votes) }))}</span></li>`;
     }).join("");
     el.coverage.textContent = coverageText(M.coverage(e.coverage));
-    el.source.textContent = t("elecciones.source", { file: e.file, updated: day(new Date(e.last_modified).toISOString().slice(0, 10)) });
+    el.source.textContent = t(e.base?.kind === "secciones" ? "elecciones.sourceSections" : "elecciones.source",
+      { file: e.file, mesas: e.base?.file, updated: day(new Date(e.last_modified).toISOString().slice(0, 10)) });
     const l = app.state.lens;
-    if (ours(l)) panel.updateKey(l, t(`elecciones.key.${l.id}`));
+    if (ours(l)) panel.updateKey(l, l === vote ? t("elecciones.key.voto", { name: oName }) : t(`elecciones.key.${l.id}`));
+  }
+
+  /** The option picker's groups for election `e`: its lists, its blocs, the rest; each with Spain's share. */
+  function optionGroups(e) {
+    const item = (o) => `<option value="${esc(o.key)}">${esc(M.optionLabel(o, e.lists, doc.parties, doc.voto))} · ${esc(pct(o.share, 1))}</option>`;
+    const group = (kind, label) => {
+      const items = e.options.filter((o) => o.kind === kind).map(item).join("");
+      return items ? `<optgroup label="${esc(label)}">${items}</optgroup>` : "";
+    };
+    return group("list", t("elecciones.voto.lists")) + group("bloc", t("elecciones.voto.blocs")) + e.options.filter((o) => o.kind === "other").map(item).join("");
   }
 
   function listNames(list) {

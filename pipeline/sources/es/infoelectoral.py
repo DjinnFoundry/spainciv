@@ -249,7 +249,8 @@ class Infoelectoral(Source):
         "as not official (scrutiny data of the Ministry); from 2000 on, official. infoelectoral.interior.gob.es puts "
         "scripted clients behind a Cloudflare challenge, so the ZIPs were downloaded with a browser and are checked "
         "against their pinned SHA-256. «Origen de los datos: Ministerio del Interior».",
-        used_for=["Lenses of the most voted list, turnout and vote fragmentation, one general election at a time",
+        used_for=["Lenses of the most voted list, turnout, vote fragmentation and vote by list, one general election at "
+                  "a time",
                   "Turnout clue of the daily game"],
     )
 

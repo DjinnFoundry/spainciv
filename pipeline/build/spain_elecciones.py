@@ -46,17 +46,31 @@ import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from ..core.geo import polygon_cells
 from ..core.hexgrid import HexGrid
 from ..core.lang import Num, tr
+from ..core.store import atomic_write_text, web_dir
 from . import lens_files
 from .lenses import percentile_domain
 from .spain_national import national as national_figure
 from .texts_es import month_year
 
 FILE, VOTES_FILE = "elecciones", "elecciones_votos"
+SHARES = "elecciones_cuotas"  # data/elecciones_cuotas/<election id>.json: the vote-share lens's values (E590)
 PRODUCES = [f"{FILE}.json", f"{VOTES_FILE}.json"]
-SOURCES = ["infoelectoral", "ine_alteraciones"]
-PARTIES = Path(__file__).resolve().parent.parent / "sources" / "es" / "data" / "partidos.csv"
+SOURCES = ["infoelectoral", "ine_alteraciones", "infoelectoral_mesas", "ine_secciones"]
+DATA = Path(__file__).resolve().parent.parent / "sources" / "es" / "data"
+PARTIES, BLOCS = DATA / "partidos.csv", DATA / "bloques.csv"
+# The vote-share lens (E590-E592). A head is an option of its election when it holds OPTION_NATIONAL of Spain's valid
+# vote or OPTION_PROVINCE of some province's (residents in Spain, the municipal rows); the rest are «Otros».
+OPTION_NATIONAL, OPTION_PROVINCE = 0.01, 0.10
+BLOC_IDS = ("izquierda", "derecha", "centro", "territorial")  # the blocs, in the selector's order
+NO_BLOC = "ninguno"  # bloques.csv: a party of no bloc counts as «Otros»
+OTHERS = "otros"
+SHARE_BASE = "#1d1a2f"  # the low end of a share ramp (TURNOUT_RAMP's), rising to the option's colour
+OTHERS_COLOR = "#9a93a8"
+BLOC_COLORS = {"izquierda": "#e0533d", "derecha": "#3f7fd6", "centro": "#f0a23a", "territorial": "#3daa7d"}
+SECTION_STEP_KM = 0.25  # polygon_cells' scanline step for a census section (E594)
 TIE = "empate"
 TIE_COLOR = "#f1eee6"  # near white, far from every party colour (check keeps them COLOUR_MIN apart)
 TIE_HEAD = -1  # measures' winner of a tied hex
@@ -108,6 +122,37 @@ def party_index(parties: list[dict]) -> dict[tuple, int]:
 def find_party(index: dict[tuple, int], siglas: str, name: str) -> int | None:
     """A candidacy's row: the one that names it, else the one of its siglas that names none."""
     return index.get((siglas, name), index.get((siglas, None)))
+
+
+def load_blocs(parties: list[dict], path: Path = BLOCS) -> dict[str, str]:
+    """bloques.csv: partidos.csv clave → bloc (one of BLOC_IDS, or NO_BLOC). Every party row has exactly one bloc row
+    with its reason (`criterio`), or the build fails: the classification is this map's and nothing falls through."""
+    with open(path, encoding="utf-8") as f:
+        rows = list(csv.DictReader(line for line in f if not line.startswith("#")))
+    out = {}
+    for r in rows:
+        if r["bloque"] not in BLOC_IDS + (NO_BLOC,) or not (r.get("criterio") or "").strip():
+            raise ValueError(f"bloques.csv: bad row {r}")
+        if r["clave"] in out:
+            raise ValueError(f"bloques.csv: {r['clave']!r} twice")
+        out[r["clave"]] = r["bloque"]
+    keys = {p["clave"] for p in parties}
+    if set(out) != keys:
+        raise ValueError(f"bloques.csv and partidos.csv differ: missing {sorted(keys - set(out))}, extra "
+                         f"{sorted(set(out) - keys)}")
+    return out
+
+
+def mix(a: str, b: str, t: float) -> str:
+    """The sRGB colour `t` of the way from #rrggbb `a` to `b`."""
+    pa, pb = (tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in (a, b))
+    return "#" + "".join(f"{round(x + (y - x) * t):02x}" for x, y in zip(pa, pb))
+
+
+def share_ramp(color: str) -> list[str]:
+    """A share lens's ramp: from SHARE_BASE through the option's colour to a lighter tint of it, so a dark party colour
+    still reads against the low end."""
+    return [SHARE_BASE, mix(SHARE_BASE, color, 0.35), mix(SHARE_BASE, color, 0.7), color, mix(color, "#ffffff", 0.45)]
 
 
 def lab(color: str) -> tuple[float, float, float]:
@@ -295,63 +340,133 @@ def leader(votes: dict[int, float], tie: int) -> int | None:
     return ranked[0][1]
 
 
-def aggregate(result: dict, made: dict, counties: list[str], weights: list, list_of: dict[str, int]) -> dict:
+def section_cells(secciones: dict, proj, grid: HexGrid, step_km: float = SECTION_STEP_KM) -> dict[str, dict]:
+    """Each census section's share of its area in each hex: {CUSEC: {cell: share}} (geo.polygon_cells on the map
+    projection; a section smaller than the scanline step goes whole to the hex of its centroid)."""
+    out = {}
+    for code, rings in secciones.items():
+        xy = [[proj(lon, lat) for lon, lat in r] for r in rings]
+        cells = polygon_cells(xy, 1.0, grid, step_km)
+        if cells:
+            out[code] = cells
+    return out
+
+
+def section_totals(mesas: dict, result: dict) -> tuple[dict[str, list], dict]:
+    """The election's sections by municipality, {ine5: [(CUSEC, {census, voters, blank, votes})]}, for the
+    municipalities whose sections add up to the municipal file's census, blank, null and votes for each list; and what
+    was left to the municipal spread: {municipalities: [codes whose sections do not add up]}."""
+    by_muni: dict[str, list] = defaultdict(list)
+    for code, sec in mesas["sections"].items():
+        by_muni[code[:5]].append((code, sec))
+    out, off = {}, []
+    for code, m in result["municipalities"].items():
+        secs = by_muni.get(code)
+        if not secs:
+            continue
+        votes = Counter()
+        for _, sec in secs:
+            votes.update(sec["votes"])
+        same = (sum(x["census"] for _, x in secs) == m["census"] and sum(x["blank"] for _, x in secs) == m["blank"]
+                and sum(x["null"] for _, x in secs) == m["null"] and dict(votes) == dict(m["votes"]))
+        if not same:
+            off.append(code)
+            continue
+        out[code] = [(k, {"census": x["census"], "voters": x["blank"] + x["null"] + sum(x["votes"].values()),
+                          "blank": x["blank"], "votes": x["votes"]}) for k, x in secs]
+    return out, {"municipalities": sorted(off)}
+
+
+def _totals(rows, list_of: dict[str, int]) -> dict:
+    """Census, voters, blank and votes by list of municipal rows or sections."""
+    out = {"census": 0, "voters": 0, "blank": 0, "votes": Counter()}
+    for r in rows:
+        out["census"] += r["census"]
+        out["voters"] += r["voters"]
+        out["blank"] += r["blank"]
+        for cand, n in r["votes"].items():
+            out["votes"][list_of[cand]] += n
+    return out
+
+
+def _minus(a: dict, b: dict) -> dict:
+    return {"census": a["census"] - b["census"], "voters": a["voters"] - b["voters"], "blank": a["blank"] - b["blank"],
+            "votes": Counter({k: v - b["votes"].get(k, 0) for k, v in a["votes"].items()})}
+
+
+def aggregate(result: dict, made: dict, counties: list[str], weights: list, list_of: dict[str, int],
+              sections: dict | None = None) -> dict:
     """One election on the hexes. `result`: the interim election ({municipalities, candidacies}); `made`: its units;
     `weights`: spread_population's per cell [(county index, people)]; `list_of`: candidacy code → index of the
-    election's list. Returns per cell census, voters, blank and votes {list: n}; `unplaced`, the units on no hex;
-    `reach`, the cells of each row with more voters than census; and the totals the hexes carry (conservation)."""
+    election's list; `sections` (E594): {"totals": section_totals' municipalities, "cells": section_cells}, for an
+    election filed by polling station. A unit spreads its census, voters, blank and votes over its hexes as its
+    population; a unit of one municipality with sections places each section on the unit's hexes it covers (by area,
+    in proportion) and spreads only what is left (the sections with no polygon, or on none of its hexes) by population.
+    Returns per cell census, voters, blank and votes {list: n}; `unplaced`, the units on no hex; `reach`, the cells of
+    each row with more voters than census; `by_section`, the votes placed section by section; and the totals the hexes
+    carry (conservation)."""
     index = {g: k for k, g in enumerate(counties)}
-    placed = Counter()
-    for parts in weights:
+    cells_of: dict[int, list] = defaultdict(list)
+    for i, parts in enumerate(weights):
         for k, p in parts:
-            placed[k] += p
-    unit_of: dict[int, int] = {}
-    unit_pop: list[float] = []
-    unit_sum: list[dict] = []
-    unit_over: list[list[str]] = []
-    unplaced = []
+            cells_of[k].append((i, p))
+    n = len(weights)
+    cells = {"census": [None] * n, "voters": [None] * n, "blank": [None] * n, "votes": [None] * n}
+    reach, unplaced, placed_units = defaultdict(list), [], []
+    by_section = {"municipalities": 0, "sections": 0, "votes": 0, "left": 0, "municipal": 0}
+    sec_totals = (sections or {}).get("totals", {})
+    sec_cells = (sections or {}).get("cells", {})
+
+    def add(i: int, t: dict, f: float) -> None:
+        if cells["votes"][i] is None:
+            cells["census"][i] = cells["voters"][i] = cells["blank"][i] = 0.0
+            cells["votes"][i] = defaultdict(float)
+        cells["census"][i] += t["census"] * f
+        cells["voters"][i] += t["voters"] * f
+        cells["blank"][i] += t["blank"] * f
+        for key, v in t["votes"].items():
+            if v:
+                cells["votes"][i][key] += v * f
+
     for u in made["units"]:
-        ks = [index[c] for c in u["current"] if c in index]
-        pop = sum(placed[k] for k in ks)
+        spread: dict[int, float] = defaultdict(float)
+        for c in u["current"]:
+            if c in index:
+                for i, p in cells_of[index[c]]:
+                    spread[i] += p
+        pop = sum(spread.values())
         rows = {c: result["municipalities"][c] for c in u["codes"]}
-        total = {"census": sum(r["census"] for r in rows.values()), "voters": sum(r["voters"] for r in rows.values()),
-                 "blank": sum(r["blank"] for r in rows.values()), "votes": Counter()}
-        for r in rows.values():
-            for cand, n in r["votes"].items():
-                total["votes"][list_of[cand]] += n
+        total = _totals(rows.values(), list_of)
         if not pop:
             unplaced.append(u)
             continue
-        for k in ks:
-            unit_of[k] = len(unit_pop)
-        unit_pop.append(pop)
-        unit_sum.append(total)
-        unit_over.append([c for c, r in rows.items() if r["voters"] > r["census"]])
-    n = len(weights)
-    cells = {"census": [None] * n, "voters": [None] * n, "blank": [None] * n, "votes": [None] * n}
-    reach = defaultdict(list)
-    for i, parts in enumerate(weights):
-        share: dict[int, float] = defaultdict(float)
-        for k, p in parts:
-            if k in unit_of:
-                share[unit_of[k]] += p / unit_pop[unit_of[k]]
-        if not share:
-            continue
-        votes: dict[int, float] = defaultdict(float)
-        census = voters = blank = 0.0
-        for u, s in share.items():
-            t = unit_sum[u]
-            census += t["census"] * s
-            voters += t["voters"] * s
-            blank += t["blank"] * s
-            for key, v in t["votes"].items():
-                votes[key] += v * s
-            for c in unit_over[u]:
-                reach[c].append(i)
-        cells["census"][i], cells["voters"][i], cells["blank"][i], cells["votes"][i] = census, voters, blank, votes
-    return {"cells": cells, "unplaced": unplaced, "reach": dict(reach),
-            "totals": {"census": sum(t["census"] for t in unit_sum), "voters": sum(t["voters"] for t in unit_sum),
-                       "votes": sum(sum(t["votes"].values()) for t in unit_sum)}}  # of the placed units
+        placed_units.append(total)
+        rest = total
+        code = u["codes"][0]
+        if u["codes"] == u["current"] and len(u["codes"]) == 1 and code in sec_totals:
+            by_section["municipalities"] += 1
+            by_section["municipal"] += sum(total["votes"].values())
+            for cusec, sec in sec_totals[code]:
+                share = {i: f for i, f in sec_cells.get(cusec, {}).items() if i in spread}
+                whole = sum(share.values())
+                if not whole:
+                    continue
+                t = _totals([sec], list_of)
+                for i, f in share.items():
+                    add(i, t, f / whole)
+                rest = _minus(rest, t)
+                by_section["sections"] += 1
+                by_section["votes"] += sum(t["votes"].values())
+            by_section["left"] += sum(rest["votes"].values())
+        for i, p in spread.items():
+            add(i, rest, p / pop)
+        for c, r in rows.items():
+            if r["voters"] > r["census"]:
+                reach[c] += sorted(spread)
+    cells["votes"] = [None if v is None else dict(v) for v in cells["votes"]]
+    return {"cells": cells, "unplaced": unplaced, "reach": dict(reach), "by_section": by_section,
+            "totals": {"census": sum(t["census"] for t in placed_units), "voters": sum(t["voters"] for t in placed_units),
+                       "votes": sum(sum(t["votes"].values()) for t in placed_units)}}  # of the placed units
 
 
 def conserved(agg: dict, eid: str) -> None:
@@ -364,10 +479,25 @@ def conserved(agg: dict, eid: str) -> None:
             raise ValueError(f"elections {eid}: the hexes hold {got[k]:,.1f} of {k}, the units {want:,}")
 
 
+def fold(votes: dict[int, float], heads: list[int]) -> tuple[dict[int, float], dict[int, int]]:
+    """A cell's votes by list folded to their heads (`heads`: each list's head list): ({head: votes}, {head: its list
+    with most votes there})."""
+    by_head: dict[int, float] = defaultdict(float)
+    best: dict[int, int] = {}
+    for k, v in sorted(votes.items()):
+        if v <= 0:
+            continue
+        h = heads[k]
+        by_head[h] += v
+        if h not in best or v > votes[best[h]]:
+            best[h] = k
+    return by_head, best
+
+
 def measures(cells: dict, heads: list[int]) -> dict:
-    """Per cell, from the votes by list folded to their heads (`heads`: each list's head list): winner (the head
-    list, TIE_HEAD, or None), turnout (3 dp), fragmentation (2 dp) and top [[list, share of the valid vote in ‰]] of
-    the TOP heads, each named by its list with most votes in the cell."""
+    """Per cell, from the votes by list folded to their heads: winner (the head list, TIE_HEAD, or None), turnout
+    (3 dp), fragmentation (2 dp) and top [[list, share of the valid vote in ‰]] of the TOP heads, each named by its list
+    with most votes in the cell."""
     n = len(cells["census"])
     winner, turnout, frag, top = [None] * n, [None] * n, [None] * n, [None] * n
     for i in range(n):
@@ -376,15 +506,7 @@ def measures(cells: dict, heads: list[int]) -> dict:
             continue
         census = cells["census"][i]
         turnout[i] = round(cells["voters"][i] / census, 3) if census else None
-        by_head: dict[int, float] = defaultdict(float)
-        best: dict[int, int] = {}
-        for k, v in sorted(votes.items()):
-            if v <= 0:
-                continue
-            h = heads[k]
-            by_head[h] += v
-            if h not in best or v > votes[best[h]]:
-                best[h] = k
+        by_head, best = fold(votes, heads)
         if not by_head:
             continue
         winner[i] = leader(by_head, TIE_HEAD)
@@ -393,6 +515,64 @@ def measures(cells: dict, heads: list[int]) -> dict:
         ranked = sorted(by_head.items(), key=lambda kv: (-kv[1], kv[0]))[:TOP]
         top[i] = [[best[h], round(1000 * v / valid)] for h, v in ranked]
     return {"winner": winner, "turnout": turnout, "fragmentation": frag, "top": top}
+
+
+def vote_options(result: dict, lists: list[dict], list_of: dict[str, int], parties: list[dict],
+                 bloc_of: dict[str, str]) -> list[dict]:
+    """The election's options in the vote-share lens (E590, E591): the heads with OPTION_NATIONAL of Spain's valid vote
+    or OPTION_PROVINCE of a province's (residents in Spain: the municipal rows), most voted nationally first, heads of
+    one party row joined (1977's independents); then each bloc with votes (bloques.csv), in BLOC_IDS order; then
+    «Otros», every other head. [{key: party clave | "bloc:<id>" | OTHERS, kind, heads, share of Spain's valid vote}]
+    (`list`: the head of a list option; `bloc`: a bloc's id). A head kept without a partidos.csv row fails the build."""
+    head = lambda c: lists[list_of[c]].get("head", list_of[c])
+    nat, prov, valid = Counter(), defaultdict(Counter), Counter()
+    for code, m in result["municipalities"].items():
+        valid[code[:2]] += sum(m["votes"].values()) + m["blank"]
+        for c, n in m["votes"].items():
+            nat[head(c)] += n
+            prov[code[:2]][head(c)] += n
+    total = sum(valid.values())
+    ranked = sorted(nat, key=lambda h: (-nat[h], h))
+    kept = [h for h in ranked if nat[h] >= OPTION_NATIONAL * total
+            or any(prov[p][h] >= OPTION_PROVINCE * valid[p] for p in prov if valid[p])]
+    missing = sorted({lists[h]["siglas"] for h in kept if lists[h]["party"] is None})
+    if missing:
+        raise ValueError(f"partidos.csv has no row for {', '.join(repr(s) for s in missing)} ({result['id']}), an "
+                         "option of the vote-share lens: add it, with its bloc in bloques.csv (DECISIONS E591)")
+    out, by_key = [], {}
+    for h in kept:
+        key = parties[lists[h]["party"]]["clave"]
+        if key in by_key:
+            by_key[key]["heads"].append(h)
+        else:
+            by_key[key] = {"key": key, "kind": "list", "list": h, "heads": [h]}
+            out.append(by_key[key])
+    blocs = defaultdict(list)
+    for h in ranked:
+        if lists[h]["party"] is not None and (b := bloc_of[parties[lists[h]["party"]]["clave"]]) != NO_BLOC:
+            blocs[b].append(h)
+    out += [{"key": f"bloc:{b}", "kind": "bloc", "bloc": b, "heads": blocs[b]} for b in BLOC_IDS if blocs[b]]
+    out.append({"key": OTHERS, "kind": "other", "heads": [h for h in ranked if h not in kept]})
+    for o in out:
+        o["share"] = round(sum(nat[h] for h in o["heads"]) / total, 4)
+    return out
+
+
+def option_shares(cells: dict, heads: list[int], options: list[dict]) -> list[list]:
+    """Per option, each cell's share of the valid vote (votes for lists + blank) in ‰, None without a result."""
+    n = len(cells["census"])
+    out = [[None] * n for _ in options]
+    for i in range(n):
+        votes = cells["votes"][i]
+        if votes is None:
+            continue
+        by_head, _ = fold(votes, heads)
+        valid = sum(by_head.values()) + cells["blank"][i]
+        if not valid:
+            continue
+        for k, o in enumerate(options):
+            out[k][i] = round(1000 * sum(by_head.get(h, 0) for h in o["heads"]) / valid)
+    return out
 
 
 # --- the elections ----------------------------------------------------------------------------------------------------
@@ -491,22 +671,48 @@ def turnout_note(date: str, nat: dict):
     return NOTE_NO_CERA.format(month=month_label(date))
 
 
+def base_of(result: dict, agg: dict, mesas: dict | None, off: dict | None) -> dict:
+    """What an election's hexes rest on, for the panel and check: {kind: "municipios"} or, for the election filed by
+    polling station, {kind: "secciones", file, municipalities (placed section by section), sections (placed), votes
+    (placed section by section), left (votes of those municipalities spread by population), off (municipalities
+    whose sections do not add up to the municipal file)}."""
+    if not mesas or mesas["id"] != result["id"]:
+        return {"kind": "municipios"}
+    return {"kind": "secciones", "file": mesas["file"], **agg["by_section"], "off": off["municipalities"]}
+
+
 def build_doc(infoelectoral: dict, events: list[dict], counties: list[str], weights: list,
-              names: dict[str, str], parties: list[dict] | None = None) -> dict:
+              names: dict[str, str], parties: list[dict] | None = None, sections: dict | None = None,
+              blocs: dict[str, str] | None = None) -> dict:
     """Every election on the hexes: {categories (party rows that lead some hex), elections: [{id, date, official, file,
-    last_modified, lists, national, coverage, note, winner, turnout, fragmentation, top}]} with `winner` indexing the
-    categories (then the tie) and `top` the election's `lists`."""
-    parties = load_parties() if parties is None else parties
+    last_modified, lists, national, coverage, note, base, options, winner, turnout, fragmentation, top, shares}]} with
+    `winner` indexing the categories (then the tie), `top` and the list options the election's `lists`, `shares` one
+    per-cell array per option. `sections`: {mesas: infoelectoral_mesas, cells: section_cells} (E594). `parties` and
+    `blocs` come together (a test's own table) or not at all (partidos.csv and bloques.csv)."""
+    if parties is None:
+        parties = load_parties()
+        blocs = load_blocs(parties)
+    elif blocs is None:
+        raise ValueError("build_doc: a party table needs its blocs")
+    bloc_of = blocs
     index = party_index(parties)
     tie = len(parties)
+    mesas = (sections or {}).get("mesas")
     out, leading = [], defaultdict(set)
     for result in infoelectoral["elections"]:
         result = aliased(result)
         made = units(reported(result), counties, events, result["date"])
         lists, list_of = election_lists(result, index)
-        agg = aggregate(result, made, counties, weights, list_of)
+        placed, off = None, None
+        if mesas and mesas["id"] == result["id"]:
+            totals, off = section_totals(mesas, result)
+            placed = {"totals": totals, "cells": sections["cells"]}
+        agg = aggregate(result, made, counties, weights, list_of, placed)
         conserved(agg, result["id"])
-        got = measures(agg["cells"], [l.get("head", k) for k, l in enumerate(lists)])
+        heads_of = [l.get("head", k) for k, l in enumerate(lists)]
+        got = measures(agg["cells"], heads_of)
+        options = vote_options(result, lists, list_of, parties, bloc_of)
+        got["shares"] = option_shares(agg["cells"], heads_of, options)
         heads = {w for w in got["winner"] if w is not None and w != TIE_HEAD}
         missing = sorted({lists[h]["siglas"] for h in heads if lists[h]["party"] is None})
         if missing:
@@ -519,7 +725,8 @@ def build_doc(infoelectoral: dict, events: list[dict], counties: list[str], weig
         out.append({"id": result["id"], "date": result["date"], "official": result["official"],
                     "file": result["file"], "last_modified": result["last_modified"], "lists": lists,
                     "national": nat, "coverage": coverage(result, made, agg, names),
-                    "note": turnout_note(result["date"], nat), **got})
+                    "note": turnout_note(result["date"], nat), "base": base_of(result, agg, mesas, off),
+                    "options": [{k: v for k, v in o.items() if k != "heads"} for o in options], **got})
     used = sorted({w for e in out for w in e["winner"] if w is not None and w != tie})
     remap = {k: j for j, k in enumerate(used)}
     remap[tie] = len(used)
@@ -527,20 +734,44 @@ def build_doc(infoelectoral: dict, events: list[dict], counties: list[str], weig
         e["winner"] = [None if w is None else remap[w] for w in e["winner"]]
         for l in e["lists"]:
             l["party"] = remap.get(l["party"])
-    return {"categories": [{**parties[k], "leading": sorted(leading[k])} for k in used], "elections": out}
+    return {"categories": [{**parties[k], "leading": sorted(leading[k])} for k in used], "elections": out,
+            "colors": {p["clave"]: p["color"] for p in parties}}
 
 
 # --- lenses and files ------------------------------------------------------------------------------------------------
 
 ORIGIN = tr(" Origen de los datos: Ministerio del Interior.", " Data source: Ministerio del Interior.")
+BLOC_NAMES = {"izquierda": tr("Izquierda", "Left"), "derecha": tr("Derecha", "Right"), "centro": tr("Centro", "Centre"),
+              "territorial": tr("Nacionalistas y regionalistas", "Nationalists and regionalists")}
+BLOC_TEXT = {
+    "izquierda": tr("Partidos de familia socialista, comunista, verde o de izquierda.",
+                    "Parties of the socialist, communist, green or left family."),
+    "derecha": tr("Partidos de familia democristiana, conservadora o de extrema derecha.",
+                  "Parties of the Christian democrat, conservative or far-right family."),
+    "centro": tr("Partidos de familia liberal.", "Parties of the liberal family."),
+    "territorial": tr("Partidos cuya razón de ser es un territorio: nacionalistas, regionalistas, provinciales.",
+                      "Parties whose reason to be is a territory: nationalist, regionalist, provincial."),
+}
+OTHERS_NAME = tr("Otras candidaturas", "Other lists")
+BLOC_RULE = "https://github.com/DjinnFoundry/spainciv/blob/main/pipeline/sources/es/data/bloques.csv"
+BLOC_NOTE = tr("Los bloques son una clasificación de este mapa, con una regla para todos los partidos: primero, los de "
+               "un territorio; después, la familia europea de cada uno. Los que no tienen familia ni territorio "
+               "(independientes, animalistas) van en «Otras candidaturas».",
+               "The blocs are this map's classification, with one rule for every party: first, those of a territory; "
+               "then each one's European family. Those with neither (independents, animalists) go in «Other lists».")
 HEX_NOTE = tr(
-    " El Ministerio publica municipios: cada municipio reparte sus votos y su censo entre sus hexágonos como reparte su "
-    "población (Padrón del INE, {year}), así que los valores por hexágono son estimaciones. Los municipios que han "
-    "cambiado desde la elección (fusiones, absorciones, segregaciones) llevan sus votos a los de hoy (INE, "
-    "Alteraciones de los municipios).",
-    " The Ministry publishes municipalities: each one shares its votes and census among its hexes as it shares its "
-    "population (INE Padrón, {year}), so the values per hex are estimates. Municipalities that have changed since the "
-    "election (mergers, absorptions, splits) take their votes to today's (INE, «Alteraciones de los municipios»).")
+    " Las generales de julio de 2023 van por sección censal: el Ministerio publica cada mesa, y cada sección del INE "
+    "reparte los votos y el censo de las suyas entre los hexágonos que cubre, según su superficie. Las demás van por "
+    "municipio, que es lo que publica el Ministerio: cada municipio reparte sus votos y su censo entre sus hexágonos "
+    "como reparte su población (Padrón del INE, {year}). Así que los valores por hexágono son estimaciones. Los "
+    "municipios que han cambiado desde la elección (fusiones, absorciones, segregaciones) llevan sus votos a los de hoy "
+    "(INE, Alteraciones de los municipios).",
+    " The general election of July 2023 goes by census section: the Ministry publishes every polling station, and each "
+    "INE section shares the votes and census of its stations among the hexes it covers, by area. The others go by "
+    "municipality, which is what the Ministry publishes: each one shares its votes and census among its hexes as it "
+    "shares its population (INE Padrón, {year}). So the values per hex are estimates. Municipalities that have changed "
+    "since the election (mergers, absorptions, splits) take their votes to today's (INE, «Alteraciones de los "
+    "municipios»).")
 FIXED = tr("Escala fija en las {n} elecciones: del percentil 2 al 98 de los hexágonos de todas ellas",
            "Fixed scale across the {n} elections: 2nd to 98th percentile of the hexes of all of them")
 FIXED_NOTE = tr(" Los colores son los mismos en todas las elecciones: abarcan del percentil 2 al 98 de los hexágonos de "
@@ -556,11 +787,12 @@ def heading(name, iso: str):
 
 
 def lens_set(made: dict, year: int) -> list[dict]:
-    """The three lenses with the latest election's values (the selector swaps them; the game reads these)."""
+    """The four lenses with the latest election's values (the selector swaps them; the game reads these)."""
     latest, meta = made["elections"][-1], made["doc"]["elections"][-1]
     n, domains = len(made["elections"]), made["domains"]
     # election_date: the election the values are of (the game's turnout clue names its year).
-    common = {"group": "government", "source": "infoelectoral", "also_sources": ["ine_alteraciones"],
+    common = {"group": "government", "source": "infoelectoral",
+              "also_sources": ["ine_alteraciones", "infoelectoral_mesas", "ine_secciones"],
               "touch_details": True, "higher_is": "neutral", "election_date": latest["date"],
               "null_label": tr("Sin resultado: el fichero del Ministerio no trae datos de este municipio",
                                "No result: the Ministry's file has no data for this municipality")}
@@ -609,7 +841,39 @@ def lens_set(made: dict, year: int) -> list[dict]:
             "lists in the hex (Comparative Political Studies 12(1), 1979, doi:10.1177/001041407901200101). Two lists at "
             "50% give 2.0; a single one, 1.0.") + HEX_NOTE.format(year=str(year)) + FIXED_NOTE.format(n=n) + ORIGIN,
         "values": latest["fragmentation"],
-    }]
+    }, vote_lens(made, latest, meta, common, year)]
+
+
+VOTE_ID = "voto"
+VOTE_HEADING = tr("{name}, parte del voto", "{name}, share of the vote")
+
+
+def vote_lens(made: dict, latest: dict, meta: dict, common: dict, year: int) -> dict:
+    """The vote-share lens with the latest election's first option, its most voted list in Spain (E590); the panel
+    swaps the option and the election."""
+    first = meta["options"][0]
+    style = made["styles"][first["key"]]
+    name = option_name(first, meta["lists"], made["categories"])
+    return {
+        "id": VOTE_ID, "name": tr("Voto por candidatura", "Vote by list"), "icon": "l-vote-share", "emoji": "📊",
+        **common, "heading": heading(VOTE_HEADING.format(name=name), latest["date"]), "option": first["key"],
+        "unit": tr("parte del voto válido", "share of the valid vote"), "format": "pct", "decimals": 1,
+        "scale": "linear", "ramp": style["ramp"], "domain": style["domain"],
+        "scale_text": tr("Escala fija para cada opción en todas las elecciones: de 0 al percentil 98 de los hexágonos",
+                         "Fixed scale for each option across the elections: 0 to the 98th percentile of the hexes"),
+        **national_figure(first["share"], "source", 4),
+        "note": BLOC_NOTE,
+        "description": tr(
+            "La parte del voto válido (votos a candidaturas y en blanco) que se llevó en el hexágono lo que se elige "
+            "en el panel: una candidatura, un bloque o el resto. Salen como opción las candidaturas con al menos el "
+            "1 % del voto válido de España o el 10 % del de alguna provincia, contados los residentes en España; cada "
+            "lista cuenta con la candidatura con la que el Ministerio la agrupa en el total nacional.",
+            "The share of the valid vote (votes for lists and blank) that what is picked in the panel took in the hex: "
+            "a list, a bloc or the rest. The lists offered are those with at least 1% of Spain's valid vote or 10% of "
+            "some province's, counting the residents in Spain; each list counts with the candidacy the Ministry groups "
+            "it with in the national total.") + HEX_NOTE.format(year=str(year)) + ORIGIN,
+        "values": [None if v is None else v / 1000 for v in latest["shares"][0]],
+    }
 
 
 def categories(used: list[dict]) -> list[dict]:
@@ -651,30 +915,77 @@ def pack_top(top: list, land: list[int]) -> list[int]:
     return flat
 
 
+def option_name(option: dict, lists: list[dict], cats: list[dict]):
+    """How the panel and the heading name an option: a list by its party's name in the legend (else its siglas), a
+    bloc by BLOC_NAMES, the rest OTHERS_NAME."""
+    if option["kind"] == "bloc":
+        return BLOC_NAMES[option["bloc"]]
+    if option["kind"] == "other":
+        return OTHERS_NAME
+    l = lists[option["list"]]
+    return cats[l["party"]]["name"] if l["party"] is not None else l["siglas"]
+
+
+def option_style(raw: dict, land: list[int]) -> dict:
+    """Each option key's colour, ramp and domain, the same in every election ([0, the 98th percentile of the hexes of
+    every election it is an option of], rounded up): {key: {color, ramp, domain}}."""
+    pooled = defaultdict(list)
+    for e in raw["elections"]:
+        for o, values in zip(e["options"], e["shares"]):
+            pooled[o["key"]] += [values[c] / 1000 for c in land if values[c] is not None]
+    out = {}
+    for key, values in pooled.items():
+        color = (BLOC_COLORS[key[5:]] if key.startswith("bloc:") else OTHERS_COLOR if key == OTHERS
+                 else raw["colors"][key])
+        hi = (percentile_domain(values, False) or [0, 1])[1]
+        out[key] = {"color": color, "ramp": share_ramp(color), "domain": [0, hi if hi > 0 else 0.01]}
+    return out
+
+
 def make(infoelectoral: dict, events: list[dict], world: dict, weights: list, names: dict[str, str],
-         parties: list[dict] | None = None) -> dict:
-    """{doc: elecciones.json, votes: elecciones_votos.json, categories, elections, domains} for the map's world and
-    weights."""
-    raw = build_doc(infoelectoral, events, world["counties"], weights, names, parties)
+         parties: list[dict] | None = None, sections: dict | None = None, blocs: dict[str, str] | None = None) -> dict:
+    """{doc: elecciones.json, votes: elecciones_votos.json, shares: {election id: elecciones_cuotas/<id>.json},
+    categories, elections, domains, styles} for the map's world and weights."""
+    raw = build_doc(infoelectoral, events, world["counties"], weights, names, parties, sections, blocs)
     elections = raw["elections"]
     cats = categories(raw["categories"])
     land = land_cells(world["owner"])
     pooled = {k: [v for e in elections for c in land if (v := e[field][c]) is not None]
               for k, field in (("participacion", "turnout"), ("fragmentacion", "fragmentation"))}
     domains = {k: percentile_domain(v, False) for k, v in pooled.items()}
-    meta_keys = ("id", "date", "official", "file", "last_modified", "lists", "national", "coverage", "note")
+    styles = option_style(raw, land)
+    meta_keys = ("id", "date", "official", "file", "last_modified", "lists", "national", "coverage", "note", "base",
+                 "options")
     doc = {"vintage": elections[-1]["date"], "parties": cats, "domains": domains, "tooltip_lists": TOP,
+           "voto": {"folder": SHARES, "styles": styles, "rule": BLOC_RULE,
+                    "blocs": [{"id": b, "name": BLOC_NAMES[b], "description": BLOC_TEXT[b]} for b in BLOC_IDS],
+                    "others": OTHERS_NAME},
            "elections": [{**{k: e[k] for k in meta_keys}, "kind": "congreso"} for e in elections]}
     doc["elections"][-1]["top"] = pack_top(elections[-1]["top"], land)
     votes = {"vintage": elections[-1]["date"], "elections": [
         {"id": e["id"], **{f: pack(e[f], land, f"{e['id']} {f}") for f in ("winner", "turnout", "fragmentation")},
          "top": pack_top(e["top"], land)} for e in elections[:-1]]}
+    shares = {e["id"]: {"shares": [pack(v, land, f"{e['id']} share {o['key']}") for o, v in zip(e["options"], e["shares"])]}
+              for e in elections}
     for e in elections:
         over = {i for x in e["coverage"]["over_census"] for i in x["cells"]}
         if any(v is not None and v > 1 and i not in over for i, v in enumerate(e["turnout"])):
             raise ValueError(f"elections {e['id']}: a hex over 100 % turnout that no row with more voters than census "
                              f"reaches")
-    return {"doc": doc, "votes": votes, "categories": cats, "elections": elections, "domains": domains}
+    return {"doc": doc, "votes": votes, "shares": shares, "categories": cats, "elections": elections,
+            "domains": domains, "styles": styles}
+
+
+def write_shares(shares: dict) -> None:
+    """data/elecciones_cuotas/<id>.json, numbers only (fetched as they are, app.loadNumbers); a file of an election no
+    longer built is removed."""
+    folder = web_dir() / SHARES
+    folder.mkdir(parents=True, exist_ok=True)
+    for stale in folder.glob("*.json"):
+        if stale.stem not in shares:
+            stale.unlink()
+    for eid, doc in shares.items():
+        atomic_write_text(folder / f"{eid}.json", json.dumps(doc, separators=(",", ":")))
 
 
 def missing_codes(elections: list[dict]) -> list[int]:
@@ -684,18 +995,25 @@ def missing_codes(elections: list[dict]) -> list[int]:
     return [0] + [len((codes[k - 1] & codes[k + 1]) - codes[k]) for k in range(1, len(codes) - 1)] + [0]
 
 
-def lenses(world: dict, weights: list, year: int, names: dict[str, str]) -> tuple[list[dict], dict, dict]:
-    """The three lenses, elecciones.json and elecciones_votos.json (spain.py writes them)."""
+def lenses(world: dict, weights: list, year: int, names: dict[str, str], proj, grid: HexGrid) -> tuple[list[dict], dict, dict, dict]:
+    """The four lenses, elecciones.json, elecciones_votos.json and the share files (spain.py writes them)."""
     from ..core.store import load_interim
 
     data = load_interim("infoelectoral")
-    made = make(data, load_interim("ine_alteraciones")["events"], world, weights, names)
+    sections = {"mesas": load_interim("infoelectoral_mesas"),
+                "cells": section_cells(load_interim("ine_secciones")["sections"], proj, grid)}
+    made = make(data, load_interim("ine_alteraciones")["events"], world, weights, names, sections=sections)
     for e, holes in zip(made["doc"]["elections"], missing_codes(data["elections"])):
-        c = e["coverage"]
+        c, b = e["coverage"], e["base"]
         print(f"    {e['id']}: {c['municipalities']} municipalities in {c['units']} units, {len(c['merged'])} merged, "
               f"{len(c['left_out'])} codes left out ({sum(x['census'] for x in c['left_out']):,} on the census), "
-              f"{len(c['no_result'])} without a result; {holes} codes of the elections before and after missing")
-    return lens_set(made, year), made["doc"], made["votes"]
+              f"{len(c['no_result'])} without a result; {holes} codes of the elections before and after missing; "
+              f"{len(e['options'])} vote-share options")
+        if b["kind"] == "secciones":
+            print(f"      by section: {b['sections']:,} sections in {b['municipalities']:,} municipalities, "
+                  f"{b['votes']:,} votes; {b['left']:,} spread by population; {len(b['off'])} municipalities whose "
+                  f"sections do not add up")
+    return lens_set(made, year), made["doc"], made["votes"], made["shares"]
 
 
 # --- check -------------------------------------------------------------------------------------------------------------
@@ -797,7 +1115,65 @@ def check(web_dir) -> list[tuple[str, str]]:
         if cov["mismatch"]["municipalities"]:
             out.append(("NOTE", f"{FILE}.json {eid}: in {cov['mismatch']['municipalities']} municipalities the lists' "
                                 f"votes of file 06 differ from file 05's, {cov['mismatch']['votes']:,} votes in all"))
+    bad += check_votes(web_dir, doc, lens_by, land, n, per, out)
     if bad:
         return out + [("FAIL", f"{FILE}.json: " + "; ".join(bad))]
     return out + [("PASS", f"{FILE}.json: {len(doc['elections'])} elections {doc['elections'][0]['id']}…"
-                           f"{doc['elections'][-1]['id']}, {ncat} categories, the latest in the lenses")]
+                           f"{doc['elections'][-1]['id']}, {ncat} categories, the latest in the lenses; the vote-share "
+                           f"files of every election")]
+
+
+def check_votes(web_dir: Path, doc: dict, lens_by: dict, land: list[int], n: int, per: list[dict],
+                out: list) -> list[str]:
+    """The vote-share lens and files (E590-E594): every election has its options (a style each, the first a list) and
+    its file, one land-cells array per option with shares in 0–1000 ‰ exactly where the election has a result; an
+    option's shares never exceed the valid vote once added up (the lists alone, or the blocs alone, sum to at most
+    1000 ‰, rounding aside); the lens carries the latest election's first option; an election placed by section adds
+    the section votes and those spread by population up to its municipalities' votes, and every municipality's sections
+    add up to the municipal file (`off` empty). Problems are returned; NOTEs go to `out`."""
+    bad = []
+    lens = lens_by.get(VOTE_ID)
+    voto = doc.get("voto")
+    if lens is None or voto is None:
+        return [f"lenses.json lacks the {VOTE_ID} lens or {FILE}.json its voto block"]
+    styles = voto["styles"]
+    for meta, e in zip(doc["elections"], per):
+        eid, opts = meta["id"], meta.get("options") or []
+        if not opts or opts[0]["kind"] != "list" or any(o["key"] not in styles for o in opts):
+            bad.append(f"{eid}: options missing, not led by a list, or without a style")
+            continue
+        path = web_dir / SHARES / f"{eid}.json"
+        if not path.exists():
+            bad.append(f"{SHARES}/{eid}.json missing")
+            continue
+        shares = json.loads(path.read_text())["shares"]
+        if len(shares) != len(opts) or any(len(a) != len(land) for a in shares):
+            bad.append(f"{SHARES}/{eid}.json: not one land-cells array per option")
+            continue
+        has = [e["winner"][c] is not None for c in land]
+        if any((v is not None) != h for a in shares for v, h in zip(a, has)):
+            bad.append(f"{SHARES}/{eid}.json: a share where the election has no result, or none where it has one")
+            continue
+        if any(v is not None and not (isinstance(v, int) and 0 <= v <= 1000) for a in shares for v in a):
+            bad.append(f"{SHARES}/{eid}.json: a share outside 0-1000 ‰")
+        # The lists with the rest are every head once, and so are the blocs: neither adds up to more than the valid
+        # vote (each share is rounded, so by up to half a thousandth each).
+        for kinds in (("list", "other"), ("bloc",)):
+            rows = [a for o, a in zip(opts, shares) if o["kind"] in kinds]
+            if rows and any(sum(v for v in col if v is not None) > 1000 + len(rows) / 2 for col in zip(*rows)):
+                bad.append(f"{SHARES}/{eid}.json: the {kinds[0]} options add up to more than the valid vote in a hex")
+        if meta is doc["elections"][-1]:
+            first = unpacked([None if v is None else v / 1000 for v in shares[0]], land, n)
+            if lens.get("option") != opts[0]["key"] or lens["values"] != first:
+                bad.append(f"the {VOTE_ID} lens is not the latest election's first option")
+        b = meta.get("base") or {}
+        if b.get("kind") == "secciones":
+            if b["votes"] + b["left"] != b["municipal"]:
+                bad.append(f"{eid}: {b['votes']:,} votes by section and {b['left']:,} by population are not the "
+                           f"{b['municipal']:,} of their municipalities")
+            if b["off"]:
+                bad.append(f"{eid}: the sections of {len(b['off'])} municipalities do not add up to the municipal file "
+                           f"({', '.join(b['off'][:5])})")
+            out.append(("NOTE", f"{FILE}.json {eid}: by section, {b['sections']:,} sections in {b['municipalities']:,} "
+                                f"municipalities, {b['votes']:,} votes; {b['left']:,} spread by population"))
+    return bad

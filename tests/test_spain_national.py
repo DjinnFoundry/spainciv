@@ -21,7 +21,7 @@ BASIS = {
     "municipal_spending": "source", "municipal_taxes": "source", "municipal_debt": "source",
     "registered_unemployment": "source", "affiliates": "source", "wage_share": "source",
     # the residents in Spain of the latest general election: the sum of the municipal rows (CERA left out)
-    "participacion": "source", "fragmentacion": "source",
+    "participacion": "source", "fragmentacion": "source", "voto": "source",
     "irrigable": "source",  # the Censo Agrario's national row
     "livestock": "source",  # all the census's UGT ÷ the area of the comarcas with figures
     # the animals hunted in the provinces with a figure ÷ their area (spain_cazador, E445)

@@ -196,7 +196,7 @@ _VINTAGE_WORDS = [("(population ", "(población "), ("1 arc-minute", "1 minuto d
                   (" (final)", " (datos definitivos)"), (" (provisional)", " (datos provisionales)"),
                   ("(2017 areas)", "(zonas de 2017)"), ("; visitors ", "; visitantes "),
                   (", students ", ", matriculados "), ("(Canary Islands)", "(Canarias)"),
-                  ("(AEMET CSVs of ", "(CSV de AEMET del "), ("Timetable of ", "Horario del "), ("; files of ", "; ficheros del "),
+                  ("(AEMET CSVs of ", "(CSV de AEMET del "), ("Timetable of ", "Horario del "), ("; files of ", "; ficheros del "), ("; file of ", "; fichero del "),
                   ("income tax by municipality", "IRPF por municipios"), ("outstanding debt", "deuda viva"),
                   ("Air quality evaluation of Spain ", "Evaluación de la calidad del aire en España "),
                   (", version ", ", versión "), (", consolidated ", ", consolidados a "), (", retrieved ", ", descargado el ")]
@@ -558,8 +558,27 @@ SOURCES = {
         "Ministerio); desde 2000, oficiales. infoelectoral.interior.gob.es pone a los programas tras un reto de "
         "Cloudflare, así que los ZIP se descargaron con un navegador y se comprueban contra su SHA-256 fijado. Origen "
         "de los datos: Ministerio del Interior.",
-        "used_for": ["Lentes de la candidatura más votada, la participación y la fragmentación del voto, elección a "
-                     "elección", "Pista de participación del juego diario"],
+        "used_for": ["Lentes de la candidatura más votada, la participación, la fragmentación del voto y el voto por "
+                     "candidatura, elección a elección", "Pista de participación del juego diario"],
+    },
+    "infoelectoral_mesas": {
+        "title": "Elecciones al Congreso de julio de 2023 por mesa electoral, sumadas por sección censal",
+        "license": "Condiciones generales de reutilización de la información del sector público (Ley 37/2007; aviso "
+        "legal de datos.gob.es, al que remite el de infoelectoral): reutilización citando «Origen de los datos: "
+        "Ministerio del Interior» y la fecha de la última actualización; el Ministerio no avala este mapa",
+        "description": "Los resultados oficiales de las generales del 23 de julio de 2023 en cada una de sus mesas en "
+        "España: censo, votos en blanco y nulos y los votos de cada candidatura, con la sección censal del INE a la que "
+        "pertenece la mesa. Los residentes en el extranjero (CERA) no tienen sección y quedan fuera, como en el fichero "
+        "municipal. Origen de los datos: Ministerio del Interior.",
+        "used_for": ["Lentes de las generales de 2023, sección a sección dentro de cada municipio"],
+    },
+    "ine_secciones": {
+        "title": "Secciones censales de España a 1 de enero de 2023 (contornos)",
+        "license": _INE_LICENCE,
+        "description": "El polígono de cada una de las 36.462 secciones censales de España a 1 de enero de 2023 (ETRS89, "
+        "UTM huso 30), con su código de diez cifras: la unidad en la que el Ministerio del Interior archiva cada mesa "
+        "electoral. Fuente: INE.",
+        "used_for": ["Las generales de julio de 2023 en los hexágonos, sección a sección"],
     },
     "ine_alteraciones": {
         "title": "Alteraciones de los municipios en los Censos de Población desde 1842, y los cambios anuales desde 2021",

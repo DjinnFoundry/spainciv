@@ -1196,6 +1196,13 @@ const RAW = {
       F('M16 11.4h6.2v10.2H16Z'), D('M17.6 13.2h3', 1.2),
     ],
   },
+  'l-vote-share': {
+    bg: '#4a3e6e',
+    paths: [
+      // three bars of unequal height on a baseline: one list's share, place by place
+      F('M3 21V10.4h4.6V21Z'), T('M9.7 21V3.6h4.6V21Z'), F('M16.4 21v-6.6H21V21Z'), D('M1.8 21.6h20.4', 1.2),
+    ],
+  },
   'l-strike': {
     bg: '#2f5a5e',
     paths: [

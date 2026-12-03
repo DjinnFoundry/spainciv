@@ -105,6 +105,8 @@ LENSES = {
 
 # Lenses left out by decision, each with its reason.
 DECLARED = {
+    "voto": tr("Cambia con la candidatura o el bloque que se elige en el panel, y el mapa no compara votos con nada.",
+               "It changes with the list or bloc picked in the panel, and the map compares votes with nothing."),
     "party": tr("Es un índice nuestro hecho con bares, viviendas turísticas y fiestas: compararlo con esas lentes sería "
                 "compararlo consigo mismo.",
                 "It is our own index made of bars, tourist homes and fiestas: comparing it with those lenses would "

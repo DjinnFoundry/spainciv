@@ -263,7 +263,9 @@ lens | [ids])` fetches a file once however many ask (in parallel for a list), se
 for `values_by: "state"`) and resolves with them, or null when the file failed (the next call tries again);
 `app.setLens` keeps the lens on the map until the new lens's values are in, so `app.state.lens` always has them, and
 `app.lensLoading` is the lens on its way (`web/js/app/lensValues.js`). An extension that reads the values of a lens it
-does not show awaits `app.lensValues` first. `lens_files.check` fails a missing file, a file no lens reads, a file
+does not show awaits `app.lensValues` first. A file of numbers in a folder of `data/` that is not a lens (`elecciones_cuotas/<id>`) comes
+through `app.loadNumbers(path)`: no language overlay, one request per path, null when it fails (the next call asks
+again). `lens_files.check` fails a missing file, a file no lens reads, a file
 that is not `{values: [...]}`, a file over `file_gzip` gzipped (Spain: 60 kB) or over Cloudflare's 25 MiB, a lens left
 in lenses.json that the rule sends to a file (a stale build), and lenses.json or its overlays over `budget` gzipped
 (Spain: 450 and 90 kB).
@@ -529,7 +531,12 @@ Spain shares drift more than 0.2 points from the published row. `icon` is null: 
 DECISIONS E121–E123). One Congreso election at a time: `lenses.json` holds the **latest** election's values and the
 selector (`web/js/ext/elecciones`) swaps them. Each municipality's votes, census and voters are spread over its hexes
 with the Padrón weights of `spread_population`, after the municipalities that changed since the election are joined to
-today's (`ine_alteraciones`). All three have `source: "infoelectoral"`, `also_sources: ["ine_alteraciones"]`,
+today's (`ine_alteraciones`). The election of July 2023 goes by census section inside each municipality (E594): the
+Ministry's polling stations (`infoelectoral_mesas`) summed by INE section (`ine_secciones`, 1 January 2023), each
+section's census and votes shared among the municipality's hexes it covers by area (`geo.polygon_cells`, 0.25 km
+step), and what no section places (a section without a polygon, or on none of the municipality's hexes) spread by
+population; a municipality whose sections do not add up to the municipal file goes wholly by population. All four have
+`source: "infoelectoral"`, `also_sources: ["ine_alteraciones", "infoelectoral_mesas", "ine_secciones"]`,
 `touch_details`, `election_date` (the ISO date of the election the values are of), `null_label` (the Ministry's file
 has no data for the hex's municipalities) and a `heading` "… · generales de julio de 2023".
 
@@ -538,8 +545,9 @@ has no data for the hex's municipalities) and a `heading` "… · generales de j
 | `elecciones` | `category` | list with most votes | `neutral` | argmax of the lists' summed votes, lists counted with their national head (file 03); `categories` = every party of `pipeline/sources/es/data/partidos.csv` that leads some hex in some election, in the CSV's order, then `empate` (an exact tie, grey); `hide_empty`; `note`: the colours are a convention (Wikipedia's party colour table) |
 | `participacion` | `pct`, `decimals` 1 | voters ÷ census, residents in Spain | `neutral` | Σ (list + blank + null votes) ÷ Σ census at the count, CER only; `national` = Spain's CER turnout (0.7041 in 2023); `note`: the latest election's `note` of `elecciones.json` (with CERA, 66.6 %); fixed `domain` (2nd–98th percentile of every election's hexes pooled) and `scale_text` |
 | `fragmentacion` | `float`, `decimals` 1 | effective parties | `neutral` | Laakso–Taagepera 1 ÷ Σ pᵢ² over the lists' votes; `national` from the summed municipal rows (CER), like the hexes; fixed `domain` and `scale_text` like `participacion` |
+| `voto` | `pct`, `decimals` 1 | share of the valid vote | `neutral` | the share of lists + blank that one option took in the hex (E590-E592): `option` = its key, the latest election's most voted list (PP in 2023); `ramp` and `domain` its style in `elecciones.json` `voto.styles`; `national` = Spain's share (municipal rows, CER); `note`: the blocs are this map's classification; the panel swaps option, election, ramp, domain, heading and `national` |
 
-Icons `l-ballot`, `l-turnout`, `l-fragment` and `g-government`.
+Icons `l-ballot`, `l-turnout`, `l-fragment`, `l-vote-share` and `g-government`.
 
 **`elecciones.json`** (Spain, same builder; loaded by `web/js/ext/elecciones` the first time one of the three lenses
 opens): `{"vintage": "2023-07-23", "tooltip_lists": 3, "parties": [{id, name, color, description}] (= the categories
@@ -558,7 +566,21 @@ for that election), "coverage": {municipalities, units, merged: [{into, name, co
 census}], no_result: [{code, name}], mismatch: {municipalities, votes} (file 06 against file 05), over_census: [{code,
 name, census, voters, cells}] (rows with more voters than census, kept as the file has them, and the hexes their unit
 reaches)} (names: today's INE name when the code exists, else the file's in title case)}]}`, oldest first; the last is
-the lenses' election and also has "top", its tooltip lists packed as in `elecciones_votos.json`.
+the lenses' election and also has "top", its tooltip lists packed as in `elecciones_votos.json`. Each election also has
+"base": {kind: "municipios"} or, for July 2023, {kind: "secciones", file (the MESA ZIP), municipalities, sections,
+votes (placed by section), left (spread by population), municipal (those municipalities' votes), off (municipalities
+whose sections do not add up)}, and "options": [{key, kind: "list" | "bloc" | "other", list (a list option's head),
+bloc (a bloc's id), share (of Spain's valid vote, CER, 4 dp)}]: the heads with 1 % of Spain's valid vote or 10 % of a
+province's, most voted first (heads of one party row joined), each bloc with votes (`pipeline/sources/es/data/
+bloques.csv`: one row per party of partidos.csv, `izquierda`, `derecha`, `centro`, `territorial` or `ninguno`), then
+`otros`, every other head. The top-level "voto": {folder: "elecciones_cuotas", styles: {key: {color, ramp (5 stops from
+#1d1a2f to the colour and a tint of it), domain ([0, 98th percentile of every election's hexes for that key])}}, rule
+(the URL of bloques.csv), blocs: [{id, name, description}], others (the name of `otros`)}.
+
+**`elecciones_cuotas/<id>.json`** (Spain, same builder, numbers only: no language overlay; fetched with
+`app.loadNumbers("elecciones_cuotas/<id>")` when the vote lens shows that election): `{"shares": [[‰ | null per land
+cell] per option of that election, in its order]}`, a hex's share of the valid vote in thousandths, null exactly where
+the election has no result. About 250 kB each (65 kB gzipped), 16 files.
 
 **`elecciones_votos.json`** (Spain, same builder; loaded when another election than the latest is picked or play
 starts): `{"vintage", "elections": [{"id", "winner": [category index | null], "turnout": [0–1+, 3 dp | null],
@@ -3237,7 +3259,9 @@ without `periodo`, or with a value that is not a month of the series, opens the 
 that is not a year, opens at `timeline.until`; the year rules are in `ext/timeline/lifespan.js`) and `elecciones` (the
 general elections, only where the data has `elecciones.json` and the three election lenses: mode `elecciones`, hash key
 `eleccion` with the election's month, e.g. `#lens=elecciones&eleccion=1982-10`; no key, or one that is not an election,
-opens the latest, and closing the panel puts the latest back; the rules are in `ext/elecciones/model.js`).
+opens the latest, and closing the panel puts the latest back; with the vote lens `voto`, hash key `partido` with the
+option's key, e.g. `#lens=voto&eleccion=1982-10&partido=bloc:izquierda`, left out for the election's most voted list;
+the rules are in `ext/elecciones/model.js`).
 `avisos` (AEMET's orange and red warnings by zone and year, only where the data has `avisos.json`: lens `avisos`
 after `aire_o3` (or `embalses`, or `wildfires`), mode `avisos`, hash keys `avisos_anio`, `fenomeno` and `nivel`, e.g.
 `#lens=avisos&avisos_anio=2024&fenomeno=lluvias&nivel=rojo`, each left out at its default (the file's

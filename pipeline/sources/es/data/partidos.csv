@@ -31,7 +31,7 @@ CDS,CDS,#1DB083,https://en.wikipedia.org/wiki/Module:Political_party/D (#049456;
 AP-PDP-PL,AP-PDP-PL,#3282A8,https://en.wikipedia.org/wiki/Module:Political_party/P,People's Coalition (Spain)
 PST,PST,#AA1153,https://en.wikipedia.org/wiki/Module:Political_party/W,Workers' Socialist Party (Spain)
 PP,PP;P.P.,#1D84CE,https://en.wikipedia.org/wiki/Module:Political_party/P,People's Party (Spain)
-IU,IU,#732021,https://en.wikipedia.org/wiki/Module:Political_party/U,United Left (Spain)
+IU,IU;I.U.,#732021,https://en.wikipedia.org/wiki/Module:Political_party/U,United Left (Spain)
 PSOE-PROGR.,PSOE-PROGR.,#E8707A,color propio de este mapa: la tabla de colores de Wikipedia no tiene esta candidatura,
 IU-LV,IU-LV,#732021,https://en.wikipedia.org/wiki/Module:Political_party/U,"Plural Left (Spain, 2011)"
 PODEMOS,PODEMOS,#5A205A,https://en.wikipedia.org/wiki/Module:Political_party/P,Podemos (Spanish political party)
@@ -83,9 +83,33 @@ BNG,BNG;B.N.G.,#ADCFEF,https://en.wikipedia.org/wiki/Module:Political_party/G,Ga
 PODEMOS-En,PODEMOS-En,#1450FF,https://en.wikipedia.org/wiki/Module:Political_party/E,En Marea
 PODEMOS-EN MAREA-ANOVA-EU,PODEMOS-EN MAREA-ANOVA-EU,#1450FF,https://en.wikipedia.org/wiki/Module:Political_party/E,En Marea
 UPCA,UPCA,#00B0A0,https://en.wikipedia.org/wiki/Module:Political_party/U,Union for the Progress of Cantabria
-PRC,PRC,#DCD43A,https://en.wikipedia.org/wiki/Module:Political_party/R (#C2CE0C; más claro en este mapa para separarlo de EH Bildu),Regionalist Party of Cantabria
+PRC,PRC;P.R.C.,#DCD43A,https://en.wikipedia.org/wiki/Module:Political_party/R (#C2CE0C; más claro en este mapa para separarlo de EH Bildu),Regionalist Party of Cantabria
 FAC,FAC,#3A2A8C,https://en.wikipedia.org/wiki/Module:Political_party/A (#10286B; más violeta en este mapa para separarlo de CiU),Asturias Forum
 PODEMOS-COM-2015,PODEMOS-COM,#4E9A7A,color propio de este mapa: la tabla de colores de Wikipedia no tiene esta candidatura,,COMPROMÍS-PODEMOS-ÉS EL MOMENT
 PODEMOS-COM,PODEMOS-COM,#2AAB8C,https://en.wikipedia.org/wiki/Module:Political_party/A,A la valenciana,COMPROMÍS-PODEMOS-EUPV: A LA VALENCIANA
 PSA-PA,PSA-PA,#005931,https://en.wikipedia.org/wiki/Module:Political_party/A,Andalusian Party
 INDEP,INDEP,#8C7BB0,color propio de este mapa: la tabla de colores de Wikipedia no tiene esta candidatura,
+FDC-EDC,FDC-EDC,#E94E1B,https://en.wikipedia.org/wiki/Module:Political_party/C,Christian Democracy Federation–Christian Democracy Team,
+C-UPC,C-UPC,#BA0033,https://en.wikipedia.org/wiki/Module:Political_party/C,Canarian People's Union,
+EE,EE,#80DF20,https://en.wikipedia.org/wiki/Module:Political_party/E,Euskadiko Ezkerra,
+CIME,CIME,#8C7A5B,color propio de este mapa: la tabla de colores de Wikipedia no tiene esta candidatura,,
+MUC,MUC,#B51818,https://en.wikipedia.org/wiki/Module:Political_party/W,Workers' Party of Spain–Communist Unity,
+RUIZ-MATEOS,RUIZ-MATEOS,#28365D,https://en.wikipedia.org/wiki/Module:Political_party/R,Ruiz-Mateos Group,
+PA,PA,#005931,https://en.wikipedia.org/wiki/Module:Political_party/A,Andalusian Party,
+UV,UV,#1F4473,https://en.wikipedia.org/wiki/Module:Political_party/V,Valencian Union,
+CEU,CEU,#4A4542,https://en.wikipedia.org/wiki/Module:Political_party/U,United Ceuta,
+UA,UA,#3159A5,https://en.wikipedia.org/wiki/Module:Political_party/A,Alavese Unity,
+GIL,GIL,#2E8B8B,color propio de este mapa: la tabla de colores de Wikipedia no tiene esta candidatura,,
+UPL,UPL,#B41062,https://en.wikipedia.org/wiki/Module:Political_party/L,Leonese People's Union,
+BLM,BLM,#217118,https://en.wikipedia.org/wiki/Module:Political_party/L,Localist Bloc of Melilla,
+UPyD,UPyD,#E9008C,https://en.wikipedia.org/wiki/Module:Political_party/U,"Union, Progress and Democracy",
+ESQUERRA,ESQUERRA,#FFB232,https://en.wikipedia.org/wiki/Module:Political_party/R,Republican Left of Catalonia,
+CC-NC-PNC,CC-NC-PNC,#BAF73E,https://en.wikipedia.org/wiki/Module:Political_party/C,Canarian Coalition–New Canaries,
+IU-UPeC,IU-UPeC,#732021,https://en.wikipedia.org/wiki/Module:Political_party/U,United Left (Spain),
+PACMA,PACMA,#ADBE18,https://en.wikipedia.org/wiki/Module:Political_party/A,Animalist Party Against Mistreatment of Animals,
+ECP-GUANYEM,ECP-GUANYEM,#AD275C,https://en.wikipedia.org/wiki/Module:Political_party/E,En Comú Podem,
+PODEMOS-EU,PODEMOS-EU;PODEMOS-EU-,#7B4977,https://en.wikipedia.org/wiki/Module:Political_party/U,Unidas Podemos,
+CpM,CpM,#298642,https://en.wikipedia.org/wiki/Module:Political_party/C,Coalition for Melilla,
+MÁS PAÍS-EQ,MÁS PAÍS-EQ,#0FDEC4,https://en.wikipedia.org/wiki/Module:Political_party/M,Más País,
+CUP-PR,CUP-PR,#FFDD00,https://en.wikipedia.org/wiki/Module:Political_party/P,Popular Unity Candidacy–For Rupture,
+SY,SY,#2C2B27,https://en.wikipedia.org/wiki/Module:Political_party/S,Soria ¡Ya!,

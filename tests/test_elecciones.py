@@ -12,6 +12,7 @@ from pipeline.build import spain_elecciones as E
 PARTIES = [{"clave": "A", "siglas": ["A", "A."], "nombres": [], "color": "#1D84CE", "fuente": "u"},
            {"clave": "B", "siglas": ["B"], "nombres": [], "color": "#EF1C27", "fuente": "u"},
            {"clave": "C", "siglas": ["C"], "nombres": [], "color": "#63BE21", "fuente": "u"}]
+BLOCS = {"A": "derecha", "B": "izquierda", "C": "territorial"}
 
 
 def muni(census, votes, blank=0, null=0, name="X"):
@@ -186,8 +187,9 @@ class BuildTest(unittest.TestCase):
                                    "01002": muni(800, {"l2": 300, "h3": 100})})
         return {"elections": [old, new]}
 
-    def made(self, data=None, parties=PARTIES):
-        return E.make(data or self.data(), [], self.WORLD, self.WEIGHTS, {"01001": "Uno", "01002": "Dos"}, parties)
+    def made(self, data=None, parties=PARTIES, blocs=BLOCS, sections=None):
+        return E.make(data or self.data(), [], self.WORLD, self.WEIGHTS, {"01001": "Uno", "01002": "Dos"}, parties,
+                      sections, blocs)
 
     def test_categories_are_the_leading_parties_in_table_order_then_the_tie(self):
         made = self.made()
@@ -280,7 +282,8 @@ class BuildTest(unittest.TestCase):
         data = {"elections": [election("1986-06", {"13065": muni(500, {"h1": 300}), "13099": muni(400, {"h2": 300})})]}
         world = {"counties": ["13065", "13901"], "owner": [0, 0, 0, -1]}
         events = [{"code": "13901", "kind": "split", "from": ["13065"], "effective": None, "between_censuses": [1981, 1991]}]
-        made = E.make(data, events, world, self.WEIGHTS, {"13065": "Porzuna", "13901": "El Robledo"}, PARTIES)
+        made = E.make(data, events, world, self.WEIGHTS, {"13065": "Porzuna", "13901": "El Robledo"}, PARTIES,
+                      blocs=BLOCS)
         cov = made["doc"]["elections"][0]["coverage"]
         self.assertEqual((cov["left_out"], cov["merged"], cov["units"]), ([], [], 2))
         with self.assertRaisesRegex(ValueError, "alias"):
@@ -347,10 +350,14 @@ class CheckTest(unittest.TestCase):
     def write(self, d, made, lenses, mutate=None):
         doc, votes = json.loads(json.dumps(made["doc"], default=str)), json.loads(json.dumps(made["votes"]))
         lens_doc = {"lenses": json.loads(json.dumps(lenses, default=str))}
+        shares = json.loads(json.dumps(made["shares"]))
         if mutate:
-            mutate(doc, votes, lens_doc)
+            mutate(doc, votes, lens_doc, shares) if mutate.__code__.co_argcount == 4 else mutate(doc, votes, lens_doc)
         for name, obj in (("elecciones", doc), ("elecciones_votos", votes), ("lenses", lens_doc), ("world", self.WORLD)):
             (Path(d) / f"{name}.json").write_text(json.dumps(obj))
+        (Path(d) / E.SHARES).mkdir()
+        for eid, obj in shares.items():
+            (Path(d) / E.SHARES / f"{eid}.json").write_text(json.dumps(obj))
 
     def levels(self, mutate=None):
         made = BuildTest().made()
@@ -425,6 +432,170 @@ class CheckTest(unittest.TestCase):
                 if l["id"] == "participacion":
                     l["election_date"] = "1977-06-15"
         self.assertIn("latest", self.levels(swap)[-1][1])
+
+
+    def test_the_vote_share_files_are_checked(self):
+        def drop(doc, votes, lens_doc, shares):
+            shares.pop("1977-06")
+        self.assertIn("elecciones_cuotas/1977-06.json missing", self.levels(drop)[-1][1])
+
+        def hole(doc, votes, lens_doc, shares):
+            shares["1977-06"]["shares"][0][0] = None
+        self.assertIn("no result", self.levels(hole)[-1][1])
+
+        def big(doc, votes, lens_doc, shares):
+            shares["2023-07"]["shares"][0][0] = 1001
+        self.assertIn("outside 0-1000", self.levels(big)[-1][1])
+
+        def stale(doc, votes, lens_doc, shares):
+            for l in lens_doc["lenses"]:
+                if l["id"] == "voto":
+                    l["values"][0] = 0.999
+        self.assertIn("first option", self.levels(stale)[-1][1])
+
+    def test_an_election_by_section_must_add_up(self):
+        def off(doc, votes, lens_doc):
+            doc["elections"][-1]["base"] = {"kind": "secciones", "file": "x", "municipalities": 2, "sections": 3,
+                                            "votes": 900, "left": 99, "municipal": 1000, "off": ["01002"]}
+        msg = self.levels(off)[-1][1]
+        self.assertIn("not the 1,000 of their municipalities", msg)
+        self.assertIn("sections of 1 municipalities do not add up", msg)
+
+
+class VoteShareTest(unittest.TestCase):
+    """The vote-share lens (E590-E592) on BuildTest's two elections: 2023, 01001 votes A 400, B 200 (blank 10) and 01002
+    B-L 300 (counting with B), C 100; nationally B 500, A 400, C 100 of a valid vote of 1,010."""
+
+    def test_options_are_the_lists_with_enough_vote_then_the_blocs_then_the_rest(self):
+        made = BuildTest().made()
+        opts = made["doc"]["elections"][-1]["options"]
+        self.assertEqual([(o["key"], o["kind"]) for o in opts],
+                         [("B", "list"), ("A", "list"), ("C", "list"), ("bloc:izquierda", "bloc"), ("bloc:derecha", "bloc"),
+                          ("bloc:territorial", "bloc"), ("otros", "other")])
+        self.assertEqual([o["share"] for o in opts], [round(500 / 1010, 4), round(400 / 1010, 4), round(100 / 1010, 4),
+                                                       round(500 / 1010, 4), round(400 / 1010, 4), round(100 / 1010, 4), 0])
+
+    def test_a_list_below_both_thresholds_goes_to_the_rest(self):
+        data = BuildTest().data()
+        data["elections"][1]["municipalities"]["01001"]["votes"] = {"h1": 9000, "h2": 900, "h3": 20}
+        data["elections"][1]["municipalities"]["01002"]["votes"] = {"h1": 8000, "h2": 1000, "h3": 80}
+        opts = BuildTest().made(data)["doc"]["elections"][-1]["options"]
+        self.assertEqual([o["key"] for o in opts if o["kind"] == "list"], ["A", "B"])  # C: 0.5 % of Spain, 0.9 % of 01
+        self.assertEqual(opts[-1], {"key": "otros", "kind": "other", "share": round(100 / 19000, 4)})
+
+    def test_a_province_is_enough(self):
+        data = BuildTest().data()
+        data["elections"][1]["municipalities"] = {"01001": muni(1000, {"h1": 9000, "h2": 900}),
+                                                  "02001": muni(1000, {"h1": 200, "h3": 30})}
+        lists = election_lists_keys(BuildTest().made(data))
+        self.assertIn("C", lists)  # 0.3 % of Spain, 13 % of province 02
+
+    def test_a_kept_list_without_a_party_row_fails(self):
+        data = BuildTest().data()
+        data["elections"][1]["municipalities"]["01002"]["votes"] = {"h4": 50, "h3": 300}
+        with self.assertRaisesRegex(ValueError, "an option of the vote-share lens"):
+            BuildTest().made(data)
+
+    def test_shares_per_hex_in_permille(self):
+        made = BuildTest().made()
+        e = made["elections"][-1]
+        # hex 0: all 01001 (A 400, B 200, blank 10 of 610 valid) × 300/400 of it
+        self.assertEqual([a[0] for a in e["shares"][:3]], [round(1000 * 200 / 610), round(1000 * 400 / 610), 0])
+        self.assertEqual(e["shares"][-1], [0, 0, 0, None])  # no others; hex 3 has nobody
+        self.assertEqual(e["shares"][3], e["shares"][0])  # the left bloc is B alone
+        self.assertEqual(made["shares"]["2023-07"]["shares"][0], e["shares"][0][:3])
+
+    def test_the_lens_shows_the_latest_election_s_first_option_with_its_style(self):
+        made = BuildTest().made()
+        lens = {l["id"]: l for l in E.lens_set(made, 2025)}["voto"]
+        e = made["elections"][-1]
+        self.assertEqual(lens["option"], "B")
+        self.assertEqual(lens["values"], [None if v is None else v / 1000 for v in e["shares"][0]])
+        self.assertEqual(lens["ramp"], E.share_ramp("#EF1C27"))
+        self.assertEqual(lens["domain"], made["styles"]["B"]["domain"])
+        self.assertEqual(lens["national"], round(500 / 1010, 4))
+        self.assertEqual(lens["domain"][0], 0)
+
+    def test_blocs_must_cover_every_party_row(self):
+        with self.assertRaisesRegex(ValueError, "missing \\['C'\\]"):
+            E.load_blocs(PARTIES, write_csv("clave,bloque,criterio\nA,derecha,x\nB,izquierda,y\n"))
+        with self.assertRaisesRegex(ValueError, "bad row"):
+            E.load_blocs(PARTIES, write_csv("clave,bloque,criterio\nA,arriba,x\nB,izquierda,y\nC,centro,z\n"))
+        with self.assertRaisesRegex(ValueError, "needs its blocs"):
+            BuildTest().made(blocs=None)
+
+    def test_the_real_blocs_cover_the_real_party_table(self):
+        parties = E.load_parties()
+        blocs = E.load_blocs(parties)
+        self.assertEqual(set(blocs), {p["clave"] for p in parties})
+        self.assertEqual(blocs["PSOE"], "izquierda")
+        self.assertEqual(blocs["PP"], "derecha")
+        self.assertEqual(blocs["Cs"], "centro")
+        self.assertEqual(blocs["BNG"], "territorial")
+        self.assertEqual(blocs["PACMA"], E.NO_BLOC)
+
+    def test_a_share_ramp_runs_from_the_base_to_a_tint_of_the_colour(self):
+        self.assertEqual(E.mix("#000000", "#ffffff", 0.5), "#808080")
+        ramp = E.share_ramp("#EF1C27")
+        self.assertEqual((ramp[0], ramp[3], len(ramp)), (E.SHARE_BASE, "#EF1C27", 5))
+
+
+class SectionTest(unittest.TestCase):
+    """2023 by section (E594): 01001 on hexes 0 and 1 (AggregateTest's weights) in two sections, 0100101001 wholly on
+    hex 1 and 0100101002 on hexes 0 and 2 (hex 2 is not 01001's, so all of it goes to hex 0)."""
+
+    MESAS = {"id": "2023-07", "file": "02202307_MESA.zip", "sections": {
+        "0100101001": {"census": 400, "blank": 10, "null": 5, "votes": {"h1": 100, "h2": 200}},
+        "0100101002": {"census": 600, "blank": 0, "null": 0, "votes": {"h1": 300}},
+        "0100201001": {"census": 800, "blank": 0, "null": 0, "votes": {"l2": 300, "h3": 99}}}}
+    CELLS = {"0100101001": {1: 1.0}, "0100101002": {0: 0.5, 2: 0.5}, "0100201001": {1: 0.2, 2: 0.8}}
+
+    def made(self):
+        return BuildTest().made(sections={"mesas": self.MESAS, "cells": self.CELLS})
+
+    def test_sections_that_add_up_place_their_votes_where_they_are(self):
+        made = self.made()
+        e = made["elections"][-1]
+        self.assertEqual(e["base"]["kind"], "secciones")
+        self.assertEqual(e["base"]["off"], ["01002"])  # its sections have 99 votes for C, the file 100
+        # 01001: section 1 (A 100, B 200) on hex 1, section 2 (A 300) on hex 0; nothing left to spread
+        votes = made_votes(BuildTest(), self.MESAS, self.CELLS)
+        self.assertEqual(votes[:3], [300.0, 100.0, 0.0])  # A: section 2 on hex 0, section 1 on hex 1
+        self.assertEqual((e["base"]["municipalities"], e["base"]["sections"], e["base"]["left"]), (1, 2, 0))
+        self.assertEqual(e["base"]["votes"] + e["base"]["left"], e["base"]["municipal"])
+
+    def test_the_other_elections_stay_by_municipality(self):
+        self.assertEqual(self.made()["elections"][0]["base"], {"kind": "municipios"})
+
+    def test_section_totals_match_the_municipal_file_or_are_left_out(self):
+        result = election("2023-07", BuildTest().data()["elections"][1]["municipalities"])
+        totals, off = E.section_totals(self.MESAS, result)
+        self.assertEqual(list(totals), ["01001"])
+        self.assertEqual(off, {"municipalities": ["01002"]})
+        self.assertEqual(totals["01001"][0][1]["voters"], 315)
+
+
+def made_votes(build, mesas, cells):
+    """The 2023 votes by list on each hex, by section."""
+    data = build.data()
+    result = E.aliased(data["elections"][1])
+    made_units = E.units(E.reported(result), build.COUNTIES, [], result["date"])
+    lists, list_of = E.election_lists(result, E.party_index(PARTIES))
+    totals, _ = E.section_totals(mesas, result)
+    agg = E.aggregate(result, made_units, build.COUNTIES, build.WEIGHTS, list_of, {"totals": totals, "cells": cells})
+    E.conserved(agg, "2023-07")
+    return [round(sum(v for k, v in (c or {}).items() if lists[k]["siglas"] == "A."), 6) for c in agg["cells"]["votes"]]
+
+
+def election_lists_keys(made):
+    return [o["key"] for o in made["doc"]["elections"][-1]["options"] if o["kind"] == "list"]
+
+
+def write_csv(text):
+    f = tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False, encoding="utf-8")
+    f.write(text)
+    f.close()
+    return Path(f.name)
 
 
 if __name__ == "__main__":

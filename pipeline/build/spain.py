@@ -811,8 +811,8 @@ def build() -> None:
     lenses += work_lenses
     lenses += spain_land.lenses(world, weights, world["counties"], pops)
     lenses += spain_zoning.lenses(world, weights, world["counties"], pops, proj, grid)
-    election_lenses, election_doc, election_votes = spain_elecciones.lenses(
-        world, weights, year, {code: m["display"] for code, m in padron["municipalities"].items()})
+    election_lenses, election_doc, election_votes, election_shares = spain_elecciones.lenses(
+        world, weights, year, {code: m["display"] for code, m in padron["municipalities"].items()}, proj, grid)
     lenses += election_lenses
     lenses += spain_apellidos.lenses(world)
     lenses += spain_paraguas.lenses(world, proj, grid)
@@ -843,4 +843,5 @@ def build() -> None:
         write_web(name, doc)
     write_web(f"{spain_elecciones.FILE}.json", election_doc)
     write_web(f"{spain_elecciones.VOTES_FILE}.json", election_votes)
+    spain_elecciones.write_shares(election_shares)
     print(f"    {len(cities)} cities (AUDES large urban areas), {len(states)} provinces; GDP {gdp_year}, Padrón {year}")

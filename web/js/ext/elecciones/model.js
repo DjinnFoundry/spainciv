@@ -76,3 +76,38 @@ export function coverage(c) {
   return { municipalities: c.municipalities, merged: c.merged, noResult: c.no_result, overCensus: c.over_census ?? [],
     leftOut: c.left_out };
 }
+
+// --- the vote-share lens (DECISIONS E590-E592) -----------------------------------------------------------------------
+// An election's `options` are its lists with enough of the vote, its blocs and the rest: [{key, kind: "list" | "bloc"
+// | "other", list?, bloc?, share}], the most voted list first; data/elecciones_cuotas/<id>.json has one land-cells
+// array per option, each hex's share of the valid vote in ‰.
+
+/** The lens id of the vote-share lens. */
+export const VOTE = "voto";
+
+/** The index of the option `key` names in `options`, else 0 (the most voted list): a party the election lacks falls
+ *  back to the first option, and keeps its key for the next election that has it. */
+export function optionIndex(options, key) {
+  const k = key == null ? -1 : options.findIndex((o) => o.key === key);
+  return k < 0 ? 0 : k;
+}
+
+/** A key a link may carry: a party clave, "bloc:<id>" or "otros"; anything else is null. */
+export function parseOption(value) {
+  return typeof value === "string" && /^[\p{L}\p{N} .+¡!'-]{1,40}$|^bloc:[a-z]+$/u.test(value) ? value : null;
+}
+
+/** The share of option `k` per cell, 0–1 (null off the land or without a result): a fresh array. */
+export function shareValues(file, k, index) {
+  const shares = file?.shares?.[k];
+  if (!shares) return null;
+  return Array.from(index, (j) => (j < 0 || shares[j] == null ? null : shares[j] / 1000));
+}
+
+/** How the panel, the heading and the tooltip name an option. */
+export function optionLabel(option, lists, parties, voto) {
+  if (!option) return "?";
+  if (option.kind === "bloc") return voto.blocs.find((b) => b.id === option.bloc)?.name ?? option.bloc;
+  if (option.kind === "other") return voto.others;
+  return listLabel(lists, option.list, parties);
+}

@@ -109,7 +109,7 @@ function spainApp(link) {
   return makeApp(link, {
     w, lensById, data: { world, lenses: lensFile },
     addLens(l) { lensById.set(l.id, l); },
-    loadData: async (n) => file(n),
+    loadData: async (n) => file(n), loadNumbers: async (path) => file(path),
     fitBounds() {}, setHighlight() {}, highlightBounds: () => null,
     layers: new Map(), registerStaticLayer(l) { this.layers.set(l.id, l); }, phone: false, isMobile() { return this.phone; },
   });
