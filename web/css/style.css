@@ -233,9 +233,11 @@ kbd {
 .gm-answer { font-size: 15px; }
 .gm-share { margin: 8px 0; padding: 8px 10px; background: rgba(0,0,0,.3); border-radius: 4px; font: 12px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .gm-buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
-.gm-tabs { display: flex; gap: 4px; margin: 8px 0 10px; border-bottom: 1px solid var(--line); }
-.gm-tab { flex: 1; padding: 5px 8px; border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; background: none; color: var(--ink-dim); font: 13px var(--sans); cursor: pointer; }
-.gm-tab[aria-selected="true"] { color: var(--gold-bright); border-color: var(--line); background: var(--panel-2); margin-bottom: -1px; }
+/* The tabs keep one line and scroll sideways when their labels outgrow the dock (five tabs, «Álbum (50/50)», a wider
+   font); the baseline is an inset shadow, which the selected tab covers inside the scrolling box. */
+.gm-tabs { display: flex; gap: 4px; margin: 8px 0 10px; box-shadow: inset 0 -1px var(--line); overflow-x: auto; scrollbar-width: thin; }
+.gm-tab { flex: 1 0 auto; padding: 5px 4px; border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; background: none; color: var(--ink-dim); font: 13px var(--sans); white-space: nowrap; cursor: pointer; }
+.gm-tab[aria-selected="true"] { color: var(--gold-bright); border-color: var(--line); background: var(--panel-2); }
 .gm-album-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 /* the advisors' request (ext/game/requestsPanel.js) */
 .gm-req-ask { margin: 4px 0 8px; font-family: var(--serif); font-size: 15px; line-height: 1.4; }
@@ -252,7 +254,6 @@ kbd {
 .gm-req-ok .gm-req-mark { color: #6fc27a; }
 .gm-req-no .gm-req-mark { color: #e0705f; }
 /* the logbook (ext/game/diaryPanel.js) */
-.gm-tab { white-space: nowrap; padding-inline: 4px; } /* four tabs on one line, down to a phone */
 .gm-diary-title { margin: 0; font-family: var(--serif); font-size: 16px; font-weight: normal; color: var(--gold-bright); }
 .gm-diary-count { margin: 2px 0 6px; }
 .gm-diary-days { list-style: none; margin: 8px 0 0; padding: 0; }

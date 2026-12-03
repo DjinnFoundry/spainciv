@@ -13,6 +13,7 @@
 // diaryPanel.js, loaded the first time the tab opens): the hex, the request and the expeditions write to it through
 // app.game.log.
 import { country } from "../../app/country.js";
+import { safeStorage } from "../../app/storage.js";
 import { copyText, downloadCanvas } from "../../app/share.js";
 import { t } from "../../i18n.js";
 import { esc, int } from "../../format.js";
@@ -40,7 +41,7 @@ const ICON = `<svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-
 const storeKey = () => `${country().product}.game`;
 function loadSaved() {
   try {
-    const s = JSON.parse(globalThis.localStorage?.getItem(storeKey()) || "null");
+    const s = JSON.parse(safeStorage()?.getItem(storeKey()) || "null");
     return s && typeof s === "object" ? s : {};
   } catch {
     return {}; // storage blocked or unreadable: a fresh game
@@ -48,24 +49,17 @@ function loadSaved() {
 }
 function save(s) {
   try {
-    globalThis.localStorage?.setItem(storeKey(), JSON.stringify(s));
+    safeStorage()?.setItem(storeKey(), JSON.stringify(s));
   } catch {
     /* not remembered */
   }
 }
 const diaryKey = () => `${country().product}.${D.KEY}`;
-const storage = () => {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
-};
 function canStore() {
   try {
-    const k = `${storeKey()}.probe`;
-    globalThis.localStorage.setItem(k, "1");
-    globalThis.localStorage.removeItem(k);
+    const k = `${storeKey()}.probe`, s = safeStorage();
+    s.setItem(k, "1");
+    s.removeItem(k);
     return true;
   } catch {
     return false;
@@ -121,10 +115,12 @@ export function install(app) {
       if (P.standing({ grid: w.grid, proj, cell: today.cell, guesses, clues: today.clues | 0 }).over) return false;
       return [...cells].some((c) => isLand(c) && P.cellKm(w.grid, proj, c, today.cell) <= P.HIT_KM);
     },
-    // The diary's one hook (diary.js, DECISIONS A140): an entry, written over what is stored now; the open tab shows it.
+    // The diary's one hook (diary.js, DECISIONS A140): an entry, written over what is stored now, a hex or request
+    // with the codes of the place its cell lies in; the open tab repaints its panel.
     log(entry) {
-      const ok = D.record(storage(), diaryKey(), entry, fipsSet);
-      if (ok && dock && game && tab === "diary") render();
+      const e = entry.k === "xp" ? entry : { ...entry, ...D.placeIds(w.raw, entry.cell, fipsSet) };
+      const ok = D.record(safeStorage(), diaryKey(), e, fipsSet);
+      if (ok && dock && game && tab === "diary") paintDiary();
       return ok;
     },
   };
@@ -312,8 +308,7 @@ export function install(app) {
   // The finished game in the diary (once a day: diary.js keys it by day).
   function logHex() {
     const s = now();
-    app.game.log({ k: "hex", day: game.day, cell: game.cell, fips: (albumOn && fipsOf(game.cell)) || null, won: s.won,
-      tries: s.kms.length, best: Math.round(s.best), points: P.score(s.best, s.clues), clues: s.clues, mode: game.mode });
+    app.game.log({ k: "hex", day: game.day, cell: game.cell, won: s.won, tries: s.kms.length, best: Math.round(s.best), points: P.score(s.best, s.clues), clues: s.clues, mode: game.mode });
   }
 
   function guess(cell) {
@@ -381,10 +376,9 @@ export function install(app) {
   const view = () => A.albumView({ album: album(), states, raw: w.raw, pool: data.pool, firstFits: data.firstFits, stats: saved.stats });
 
   // The header, with the tabs when there is an album: one panel, labelled by the selected tab (roving tabindex).
-  function head() {
+  function head(v = albumOn && view()) {
     const tabBtn = (id, label) => `<button type="button" role="tab" class="gm-tab" id="gm-tab-${id}" data-tab="${id}"
       aria-controls="gm-panel" aria-selected="${tab === id}" tabindex="${tab === id ? 0 : -1}">${esc(label)}</button>`;
-    const v = albumOn && view();
     const label = { today: t("game.tab.today"), request: t("game.tab.request"), [PARTIDA]: t("game.tab.partida"),
       album: v && t("game.tab.album", { got: v.got, total: v.total }), diary: t("game.tab.diary") };
     return `
@@ -493,6 +487,10 @@ export function install(app) {
     dock.querySelector("[data-close]").onclick = () => app.setMode(null);
     dock.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
     const tabs = dock.querySelector(".gm-tabs");
+    // A row wider than the dock scrolls sideways (style.css): the selected tab is brought into it.
+    const sel = tabs?.querySelector?.('[aria-selected="true"]');
+    const over = sel?.getBoundingClientRect ? sel.getBoundingClientRect().right - tabs.getBoundingClientRect().right : 0;
+    if (over > 0) tabs.scrollLeft += over;
     if (tabs) tabs.onkeydown = (e) => {
       const k = TABS.indexOf(tab), to = { ArrowRight: k + 1, ArrowLeft: k - 1, Home: 0, End: TABS.length - 1 }[e.key];
       if (to == null) return;
@@ -503,7 +501,7 @@ export function install(app) {
 
   function renderAlbumTab() {
     const v = view(), albumText = () => A.shareText(v, shareUrl());
-    dock.innerHTML = head() + panel("");
+    dock.innerHTML = head(v) + panel("");
     wireHead();
     renderAlbum(dock.querySelector("#gm-panel"), v, {
       w, g: data, storageOk: canStore(), from: game.day + (now().over ? 1 : 0), canShare: typeof navigator.share === "function",
@@ -564,17 +562,26 @@ export function install(app) {
       });
   }
 
-  // The diary tab: its module loads the first time it opens; what it shows is read from storage on every render.
+  // The diary tab: its module loads the first time it opens; what it shows is read from storage on every paint. A
+  // line logged while it is open repaints the panel alone (paintDiary), which keeps its open folds and scroll.
   function renderDiaryTab() {
-    dock.innerHTML = head() + panel("");
+    saved = { ...saved, ...loadSaved() };
+    const v = albumOn ? view() : null;
+    dock.innerHTML = head(v) + panel("");
     wireHead();
+    paintDiary(v);
+  }
+  function paintDiary(v) {
+    if (v === undefined) {
+      saved = { ...saved, ...loadSaved() };
+      v = albumOn ? view() : null;
+    }
     diaryLoad ||= import("./diaryPanel.js");
     diaryLoad
       .then((m) => {
         if (tab !== "diary" || !dock || !game) return;
-        saved = { ...saved, ...loadSaved() };
         m.renderDiary(dock.querySelector("#gm-panel"), app, {
-          w, view: albumOn ? view() : null, storageOk: canStore(), entries: D.read(storage(), diaryKey(), fipsSet),
+          w, view: v, storageOk: canStore(), entries: D.read(safeStorage(), diaryKey(), fipsSet),
           stats: saved.stats, requestStats: saved.requestStats, today: game.day, placeOf, isLand, onImage: downloadCard,
         });
       })

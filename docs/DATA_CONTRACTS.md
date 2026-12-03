@@ -2536,15 +2536,17 @@ touching the counter `<product>.expedicion` = `{n}` in `localStorage`. The rules
 `ext/expedicion/model.js`). Two hooks serve it: `ext/explore` clears the fog around a `reveal` event's cell, and
 `ext/game` sets `app.game = {spoils(cells), log(entry)}`; `log` is the game's logbook hook (below).
 The game's «Diario» / "Logbook" tab keeps a second `localStorage` object, `<product>.diario` = `{v: 1, entries: [...]}`
-(`ext/game/diary.js`, DECISIONS A140), ids and numbers only: `{k: "hex", day, cell, fips, won, tries, best (whole km),
-points, clues, mode}` when the hex of the day is over, `{k: "req", day, id, conds: [condition ids], asker (advisor id),
-won, tries, cell (the winning try, or -1)}` when the request is over, and `{k: "xp", day, n, kind (lens, wonder or
-novedad), id (the card's), line (a novedad's line, or null)}` for each expedition sent. `day` is the game's day number
-(`web/js/day.js`; `dateOfDay(n)` is its inverse). An entry is known by `hex:day`, `req:day` or `xp:n`, so logging it
-again changes nothing; `log` reads what is stored, merges, sorts and writes, keeping what another tab logged. Entries
-of a kind the module does not know are kept and skipped, so a later mechanic can add its own; at most 1500 entries
-are kept, the oldest dropped. What the album holds (new provinces, complete communities, modes, streaks) is worked
-out on every read and never stored here.
+(`ext/game/diary.js`, DECISIONS A140), ids and numbers only: `{k: "hex", day, cell, fips, muni, won, tries, best
+(whole km), points, clues, mode}` when the hex of the day is over, `{k: "req", day, id, conds: [condition ids], asker
+(advisor id), won, tries, cell (the winning try, or -1), fips, muni}` when the request is over, and `{k: "xp", day, n,
+from, kind (lens, wonder or novedad), id (the card's), line (a novedad's line, or null)}` for each expedition sent.
+`fips` and `muni` are the INE codes of the cell's province (null off the album) and municipality (world.json
+`counties[].geoid`), added by `log`; a lost request has both null. `from` is the number the button showed, below `n`
+when cards that would spoil today's hex were skipped. `day` is the game's day number (`web/js/day.js`; `dateOfDay(n)`
+is its inverse). An entry is known by `hex:day`, `req:day` or `xp:n`, so logging it again changes nothing; `log` reads
+what is stored, merges, sorts and writes, keeping what another tab logged. Entries of other kinds are dropped; at most
+1000 entries of each kind are kept, the oldest dropped. What the album holds (new provinces, complete communities,
+modes, streaks) is worked out on every read and never stored here.
 `app/flyToCells.js` is the helper the fiesta calendar, the timeline, What's new, the expeditions and a lens's
 `fly_to` list use: `flyToMark(app, {cells, states}, scale, fitOptions)` highlights hexes or provinces and fits them in
 the view, and `flyToCells(app, cells, scale)` does it for hexes; `FLY_SCALE`, `FEW` and `FEW_SCALE` are the zoom of

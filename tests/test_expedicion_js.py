@@ -214,7 +214,7 @@ globalThis.matchMedia = () => ({ matches: false });
 const { createEmitter, createHashState } = await import('./web/js/app/api.js');
 const state = { lens: null, highlight: null };
 const app = createEmitter();
-const log = { lens: [], fits: [], reveals: [], toasts: [], remember: [] };
+const log = { lens: [], fits: [], reveals: [], toasts: [], remember: [], diary: [] };
 let top = null;
 function setLens(ref) {
   const lens = ref == null ? null : typeof ref === 'string' ? lensById.get(ref) || null : ref;
@@ -232,7 +232,8 @@ Object.assign(app, {
   setHighlight(h) { state.highlight = h; }, highlightBounds: (m) => (m ? { x0: 0, y0: 0, x1: 1, y1: 1 } : null),
   fitBounds(x0, y0, x1, y1, o) { log.fits.push(o); }, cam: { scale: 1, w: 1440, h: 900 }, visibleArea: () => ({ x0: 0, y0: 40, x1: 1440, y1: 900 }),
   loadData: async (n) => (app.data[n] = read(n)),
-  game: SPOIL ? { spoils: (cells) => cells.some((c) => SPOIL.includes(c)) } : undefined,
+  // The game's hooks: spoils near SPOIL's cells, and the diary's log recorded.
+  game: { ...(SPOIL ? { spoils: (cells) => cells.some((c) => SPOIL.includes(c)) } : {}), log: (e) => (log.diary.push(e), true) },
   ui: { addTopButton: (o) => (top = Object.assign(el('button'), { opts: o })), toast: (m) => log.toasts.push(m),
         mapToggles: () => [{ id: 'explore', on: false }] },
 });
@@ -336,6 +337,33 @@ class ExtensionTest(unittest.TestCase):
         self.assertIn("Expedición 2", got["html"])
         self.assertIn("pasa cerca del hexágono de hoy del juego", got["link"])
         self.assertEqual(got["fits"], 1)  # the note does not fly
+
+    def test_each_expedition_sent_is_logged_in_the_game_diary_and_a_link_is_not(self):
+        got = run_app("""
+            await go('#expedicion=12');                      // a link opens a card: nothing sent, nothing logged
+            const fromLink = log.diary.length;
+            await press(); await press();
+            const { dayNumber } = await import('./web/js/day.js');
+            out({ fromLink, diary: log.diary, day: dayNumber(), want: [1, 2].map((n) => ({ kind: entry(n).kind, id: entry(n).card.id,
+                  line: entry(n).card.line ?? null })) });
+        """)
+        self.assertEqual(got["fromLink"], 0)
+        self.assertEqual(got["diary"], [{"k": "xp", "day": got["day"], "n": n, "from": n, **w}
+                                        for n, w in zip((1, 2), got["want"])])
+
+    def test_a_skipped_card_is_logged_with_the_number_the_button_showed(self):
+        got = run_app("""
+            const cellOf = (n) => { const e = entry(n); return e.card.cells?.[0] ?? e.card.cell; };
+            await go();
+            out({ c1: cellOf(1) });
+        """)
+        got = run_app("""
+            await go();
+            await press();
+            out({ diary: log.diary, saved: mem.get('spainciv.expedicion') });
+        """, SPOIL=[got["c1"]])
+        self.assertEqual(json.loads(got["saved"]), {"n": 2})
+        self.assertEqual([(e["n"], e["from"]) for e in got["diary"]], [(2, 1)])  # no. 1 was skipped, never sent
 
     def test_a_double_click_sends_one_expedition_and_the_fog_line_shows_once(self):
         got = run_app("""

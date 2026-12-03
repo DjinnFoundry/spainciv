@@ -3,8 +3,12 @@ E393-E396): what is stored and how it merges, the day numbers' dates, the lines 
 what cannot be dated, the words of each line in both languages and the week card. Run with node on Spain's data;
 skipped without it."""
 
+import json
+import os
+import subprocess
 import unittest
 
+from pipeline.core.paths import ROOT
 from tests.test_game_js import NODE, run
 from tests.test_expedicion_js import BUILT
 from tests import test_game_requests_js as RQ
@@ -24,8 +28,9 @@ const view = (album, stats) => A.albumView({ album: A.normalize(album, fipsSet),
 const fipsOf = (name) => states.find((s) => s.name === name).fips;
 const provOf = (cell) => states[w.raw.owner[cell]].fips;
 const cellIn = (name) => pool.find((c) => w.raw.states[w.raw.owner[c]].name === name);
-const hex = (day, cell = pool[day], extra = {}) => ({ k: 'hex', day, cell, fips: provOf(cell), won: true, tries: 3, best: 8,
-  points: 92, clues: 3, mode: 'normal', ...extra });
+const hex = (day, cell = pool[day], extra = {}) => ({ k: 'hex', day, cell, ...D.placeIds(w.raw, cell, fipsSet), won: true,
+  tries: 3, best: 8, points: 92, clues: 3, mode: 'normal', ...extra });
+const xp = (day, n, from = n, extra = {}) => ({ k: 'xp', day, n, from, kind: 'lens', id: 'x', line: null, ...extra });
 const isLand = (i) => Number.isInteger(i) && i >= 0 && i < w.grid.size && w.raw.owner[i] >= 0;
 const placeOf = (i) => `${w.raw.counties[w.raw.county[i]].name} (${w.raw.states[w.raw.owner[i]].name})`;
 const ctxFor = (v, extra = {}) => ({ w, placeOf, isLand, view: v, xp: null, spoils: () => false, ...extra });
@@ -39,24 +44,26 @@ def diary(body, lang="es"):
 
 @unittest.skipUnless(NODE, "node is not installed")
 class StoreTest(unittest.TestCase):
-    def test_normalize_drops_tampered_entries_and_keeps_unknown_kinds(self):
+    def test_normalize_drops_tampered_entries_and_unknown_kinds(self):
         got = diary("""
             const good = hex(4);
+            const lost = { k: 'req', day: 2, id: 'a', conds: ['alto', 'seco'], asker: 'explorer', won: false, tries: 5, cell: -1,
+              fips: null, muni: null };
+            const met = { ...lost, day: 3, won: true, tries: 2, cell: good.cell, fips: good.fips, muni: good.muni };
             const bad = [null, 'x', [], { k: 'hex' }, { ...good, day: 0 }, { ...good, day: 1.5 }, { ...good, fips: '99' },
               { ...good, cell: -1 }, { ...good, tries: 7 }, { ...good, won: false, tries: 3 }, { ...good, mode: 'hard' },
-              { ...good, points: 101 }, { ...good, best: 2.5 }, { ...good, clues: 0 },
-              { k: 'req', day: 2, id: 'a', conds: ['alto', 'nope'], asker: 'explorer', won: true, tries: 1, cell: 5 },
-              { k: 'req', day: 2, id: 'a', conds: ['alto', 'seco'], asker: 'king', won: true, tries: 1, cell: 5 },
-              { k: 'req', day: 2, id: 'a', conds: ['alto', 'seco'], asker: 'explorer', won: false, tries: 2, cell: -1 },
-              { k: 'xp', day: 2, n: 0, kind: 'lens', id: 'x', line: null }, { k: 'xp', day: 2, n: 3, kind: 'city', id: 'x', line: null },
-              { k: 'xp', day: 2, n: 3, kind: 'lens', id: '', line: null }];
-            const ok = [good, { k: 'req', day: 2, id: 'a', conds: ['alto', 'seco'], asker: 'explorer', won: false, tries: 5, cell: -1 },
-              { k: 'xp', day: 2, n: 3, kind: 'novedad', id: 'n', line: 2 }, { k: 'favor', day: 3, x: 1 }];
+              { ...good, points: 101 }, { ...good, best: 2.5 }, { ...good, clues: 0 }, { ...good, muni: 7 }, { ...good, muni: undefined },
+              { ...met, conds: ['alto', 'nope'] }, { ...met, asker: 'king' }, { ...lost, tries: 2 }, { ...lost, fips: good.fips },
+              { ...met, muni: undefined },
+              xp(2, 0), xp(2, 3, 3, { kind: 'city' }), xp(2, 3, 3, { id: '' }), xp(2, 3, 4), xp(2, 3, 0), { ...xp(2, 3), from: undefined },
+              { k: 'favor', day: 3, x: 1 }];
+            const ok = [good, lost, met, xp(2, 3, 1, { kind: 'novedad', id: 'n', line: 2 })];
             const all = D.normalize({ entries: [...bad, ...ok] }, fipsSet);
             out({ all, n: all.length, junk: [null, 'x', { entries: 'x' }].map((d) => D.normalize(d, fipsSet)) });
         """)
         self.assertEqual(got["n"], 4)
-        self.assertEqual([e["k"] for e in got["all"]], ["req", "xp", "favor", "hex"])  # by day, then kind
+        self.assertEqual([e["k"] for e in got["all"]], ["req", "xp", "req", "hex"])  # by day, then kind
+        self.assertEqual(got["all"][1]["from"], 1)
         self.assertEqual(got["junk"], [[], [], []])
 
     def test_record_is_idempotent_and_merges_with_another_tab(self):
@@ -64,31 +71,32 @@ class StoreTest(unittest.TestCase):
             const s = store();
             const a = D.record(s, KEY, hex(3), fipsSet), b = D.record(s, KEY, hex(3), fipsSet);
             const once = D.read(s, KEY, fipsSet).length;
-            // Another tab writes its expedition and a later mechanic's entry meanwhile.
+            // Another tab writes its expedition meanwhile, and something no version of the diary wrote.
             const doc = JSON.parse(s.getItem(KEY));
-            s.setItem(KEY, JSON.stringify({ v: 1, entries: [...doc.entries, { k: 'xp', day: 3, n: 1, kind: 'lens', id: 'x', line: null },
-              { k: 'favor', day: 3, x: 1 }] }));
-            D.record(s, KEY, { k: 'xp', day: 3, n: 2, kind: 'wonder', id: 'y', line: null }, fipsSet);
+            s.setItem(KEY, JSON.stringify({ v: 1, entries: [...doc.entries, xp(3, 1), { k: 'favor', day: 3, x: 1 }] }));
+            D.record(s, KEY, xp(3, 2, 2, { kind: 'wonder', id: 'y' }), fipsSet);
             const stored = JSON.parse(s.getItem(KEY)).entries.map((e) => e.k + (e.n ?? ''));
             out({ a, b, once, stored, read: D.read(s, KEY, fipsSet).map((e) => e.k + (e.n ?? '')),
                   blocked: [D.record(blocked, KEY, hex(3), fipsSet), D.read(blocked, KEY, fipsSet), D.read(null, KEY, fipsSet)] });
         """)
         self.assertTrue(got["a"] and got["b"])
         self.assertEqual(got["once"], 1)
-        self.assertEqual(got["stored"], ["hex", "xp1", "xp2", "favor"])
-        self.assertEqual(got["read"], ["hex", "xp1", "xp2"])  # unknown kinds are kept, not read
+        self.assertEqual(got["stored"], ["hex", "xp1", "xp2"])  # the unknown entry is dropped
+        self.assertEqual(got["read"], ["hex", "xp1", "xp2"])
         self.assertEqual(got["blocked"], [False, [], []])
 
-    def test_the_cap_drops_the_oldest(self):
+    def test_each_kind_has_its_own_cap_so_expeditions_never_push_out_a_hex(self):
         got = diary("""
-            const entries = Array.from({ length: D.MAX_ENTRIES + 5 }, (_, k) => ({ k: 'xp', day: 1 + (k >> 2), n: k + 1, kind: 'lens', id: 'x', line: null }));
+            // A hex on day 1, then far more expeditions than the cap, all later.
+            const entries = [hex(1), ...Array.from({ length: D.MAX_PER_KIND + 5 }, (_, k) => xp(2 + (k >> 6), k + 1))];
             const s = store();
             s.setItem(KEY, JSON.stringify({ v: 1, entries }));
-            D.record(s, KEY, { k: 'xp', day: 999, n: 99999, kind: 'lens', id: 'x', line: null }, fipsSet);
-            const list = D.read(s, KEY, fipsSet);
-            out({ n: list.length, first: list[0].n, last: list.at(-1).n });
+            D.record(s, KEY, xp(999, 99999), fipsSet);
+            const list = D.read(s, KEY, fipsSet), xps = list.filter((e) => e.k === 'xp');
+            out({ hexes: list.filter((e) => e.k === 'hex').length, n: xps.length, first: xps[0].n, last: xps.at(-1).n });
         """)
-        self.assertEqual(got["n"], 1500)
+        self.assertEqual(got["hexes"], 1)
+        self.assertEqual(got["n"], 1000)
         self.assertEqual(got["first"], 7)
         self.assertEqual(got["last"], 99999)
 
@@ -104,6 +112,24 @@ class StoreTest(unittest.TestCase):
         self.assertEqual(got["head"], "jueves, 3 de diciembre")
         self.assertEqual(got["year"], "jueves, 3 de diciembre de 2026")
 
+    def test_date_of_day_is_the_inverse_in_far_time_zones(self):
+        # UTC+14, UTC-8 (with summer time) and UTC-11: the day's local date never slips by one.
+        script = """
+            const { dateOfDay, dayNumber } = await import('./web/js/day.js');
+            const days = Array.from({ length: 800 }, (_, k) => k + 1);
+            console.log(JSON.stringify({ back: days.filter((n) => dayNumber(dateOfDay(n)) !== n),
+              one: [dateOfDay(1).getFullYear(), dateOfDay(1).getMonth() + 1, dateOfDay(1).getDate()],
+              zone: Intl.DateTimeFormat().resolvedOptions().timeZone }));
+        """
+        for tz in ("Pacific/Kiritimati", "America/Los_Angeles", "Pacific/Pago_Pago"):
+            res = subprocess.run([NODE, "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True,
+                                 env={**os.environ, "TZ": tz})
+            self.assertEqual(res.returncode, 0, res.stderr)
+            got = json.loads(res.stdout)
+            self.assertEqual(got["zone"], tz)
+            self.assertEqual(got["back"], [], tz)
+            self.assertEqual(got["one"], [2026, 11, 27], tz)
+
 
 @unittest.skipUnless(NODE, "node is not installed")
 class DaysTest(unittest.TestCase):
@@ -115,23 +141,40 @@ class DaysTest(unittest.TestCase):
         """)
         self.assertEqual(got["days"], [[5, ["hex"]], [2, ["album", "new"]]])
         self.assertEqual(got["words"][1]["lines"], ["Acertaste un hexágono de Teruel.", "Teruel entra en el álbum."])
-        self.assertEqual(got["undated"], {"games": 0, "requests": 0, "expeditions": 0})
+        self.assertEqual(got["undated"], {"games": 0, "requests": 0, "upTo": 0})
 
     def test_what_cannot_be_dated_is_counted_not_dated(self):
         got = diary("""
             const t = fipsOf('Teruel');
             const entries = [hex(6), hex(7, pool[7], { won: false, tries: 6, best: 140 }),
-              { k: 'req', day: 7, id: 'a', conds: ['alto', 'seco'], asker: 'explorer', won: false, tries: 5, cell: -1 },
-              { k: 'xp', day: 7, n: 3, kind: 'lens', id: 'x', line: null }, { k: 'xp', day: 7, n: 12, kind: 'lens', id: 'x', line: null }];
-            const d = D.days({ entries, view: view({ [t]: [1, 2, 3] }, null), stats: { played: 10, won: 4 }, requestStats: { played: 4 }, expeditions: 9 });
-            out({ undated: d.undated, logged: d.logged, lines: DP.undatedLines(d.undated), first: d.first });
+              { k: 'req', day: 7, id: 'a', conds: ['alto', 'seco'], asker: 'explorer', won: false, tries: 5, cell: -1, fips: null, muni: null },
+              xp(7, 3), xp(7, 12, 10)];
+            const d = D.days({ entries, view: view({ [t]: [1, 2, 3] }, null), stats: { played: 10, won: 4 }, requestStats: { played: 4 }, expeditions: 12 });
+            const about = DP.totalLines(d.dated), ones = DP.totalLines({ hex: 1, req: 1, xp: 1 }), zeros = DP.totalLines({ hex: 1, req: 0, xp: 0 });
+            out({ undated: d.undated, dated: d.dated, lines: DP.undatedLines(d.undated), first: d.first, about, ones, zeros });
         """)
-        # 10 games − 2 logged − 3 album-only days; 4 requests − 1 logged; 9 sent − 1 logged (no. 12 is past the counter).
-        self.assertEqual(got["undated"], {"games": 5, "requests": 3, "expeditions": 8})
-        self.assertEqual(got["logged"], {"hex": 2, "req": 1, "xp": 1})
+        # 10 games − 2 logged − 3 album days; 4 requests − 1 logged; expeditions: the number before the first logged one.
+        self.assertEqual(got["undated"], {"games": 5, "requests": 3, "upTo": 2})
+        self.assertEqual(got["dated"], {"hex": 5, "req": 1, "xp": 2})
         self.assertEqual(got["lines"], ["5 partidas del hexágono sin fecha en el diario.", "3 encargos sin fecha en el diario.",
-                                        "8 expediciones sin fecha en el diario."])
+                                        "Las expediciones hasta la n.º 2 no tienen fecha en el diario."])
         self.assertEqual(got["first"], 1)
+        self.assertEqual(got["about"], ["5 partidas del hexágono con fecha.", "Un encargo con fecha.", "2 expediciones con fecha."])
+        self.assertEqual(got["ones"], ["Una partida del hexágono con fecha.", "Un encargo con fecha.", "Una expedición con fecha."])
+        self.assertEqual(got["zeros"], ["Una partida del hexágono con fecha."])  # no zero counts
+
+    def test_skipped_expedition_numbers_are_never_undated(self):
+        # The button skips a card that would give today's hex away (expedicion/model.js nextTurn): no. 5 is never sent.
+        got = diary("""
+            const skipped = D.days({ entries: [xp(7, 1), xp(7, 2), xp(7, 3), xp(7, 4), xp(7, 6, 5)], expeditions: 6 });
+            const before = D.days({ entries: [xp(7, 8, 7), xp(7, 9)], expeditions: 9 });
+            const none = D.days({ entries: [], expeditions: 9 });
+            out({ skipped: [skipped.undated, DP.undatedLines(skipped.undated)], before: before.undated.upTo,
+                  none: DP.undatedLines(none.undated) });
+        """)
+        self.assertEqual(got["skipped"], [{"games": 0, "requests": 0, "upTo": 0}, []])
+        self.assertEqual(got["before"], 6)  # the counter stood at 6 when no. 8 was sent from the button's 7
+        self.assertEqual(got["none"], ["Las expediciones hasta la n.º 9 no tienen fecha en el diario."])
 
     def test_milestones_come_from_the_album(self):
         got = diary("""
@@ -160,7 +203,7 @@ class DaysTest(unittest.TestCase):
         self.assertIn("streak:7", dict(got["unassigned"])[7])
         lines = dict((d["day"], d["lines"]) for d in got["words"])
         self.assertEqual(lines[4], ["Acertaste un hexágono de Pontevedra.", "Pontevedra entra en el álbum.",
-                                    "Galicia queda completa en el álbum."])
+                                    "Comunidad completa en el álbum: Galicia."])
         self.assertEqual(lines[7][-2:], ["Se abre el modo «Sin relieve».", "Siete días seguidos acertando."])
 
     def test_streaks_only_at_three_seven_and_thirty(self):
@@ -176,13 +219,17 @@ class DaysTest(unittest.TestCase):
 class WordsTest(unittest.TestCase):
     LINES = """
         const te = cellIn('Teruel');
-        const req = { k: 'req', day: 4, id: 'r', conds: ['alto', 'seco'], asker: 'explorer', won: true, tries: 2, cell: te };
+        const req = { k: 'req', day: 4, id: 'r', conds: ['alto', 'seco'], asker: 'explorer', won: true, tries: 2, cell: te,
+          ...D.placeIds(w.raw, te, fipsSet) };
+        // A rebuilt grid: the stored municipality is no longer the one at that cell.
+        const moved = { muni: '00000' };
         const items = [hex(4, te), hex(5, te, { won: false, tries: 6, best: 212, points: 0, clues: 6, mode: 'flat' }),
-          hex(6, te, { fips: fipsOf('Granada') }), req, { ...req, won: false, tries: 5, cell: -1 }, { k: 'mode', id: 'one' },
-          { k: 'streak', n: 30 }];
+          hex(6, te, { fips: fipsOf('Granada'), ...moved }), req, { ...req, won: false, tries: 5, cell: -1, fips: null, muni: null },
+          { k: 'mode', id: 'one' }, { k: 'streak', n: 30 }, { ...req, ...moved }, { ...req, ...moved, fips: null }];
         const c = ctxFor(null);
         const lines = items.map((x) => DP.itemText(x, c));
         out({ text: lines.map((l) => l.text), places: lines.map((l) => l.place?.name ?? null), states: lines[2].place.states,
+              linked: lines.map((l) => (l.place ? l.text.slice(l.at, l.at + l.place.name.length) : null)),
               exact: DP.exactLines(items), place: placeOf(te) });
     """
 
@@ -197,7 +244,10 @@ class WordsTest(unittest.TestCase):
             "El encargo del Cartógrafo se quedó sin cumplir.",
             "Se abre el modo «Una pista».",
             "Treinta días seguidos acertando.",
+            "Cumpliste el encargo del Cartógrafo: un hexágono en alto y muy seco, en Teruel.",  # moved: its province
+            "Cumpliste el encargo del Cartógrafo: un hexágono en alto y muy seco.",  # moved, no province kept: no place
         ])
+        self.assertEqual(got["linked"], got["places"])  # the link is the place's own words
         self.assertEqual(got["places"][2], "Granada")
         self.assertEqual(len(got["states"]), 1)
         self.assertEqual(got["exact"][1], "Hexágono: 6 de 6 intentos · mejor intento a 212 km · 0 puntos · pistas: 6/6 · modo: Sin relieve")
@@ -230,7 +280,7 @@ class WordsTest(unittest.TestCase):
         self.assertEqual(got["found"]["xp"], 1)
         self.assertTrue(got["nov"])
         self.assertIsNone(got["wrongLine"])
-        self.assertEqual(got["gone"], {"text": "La carta de esta expedición ya no está en el mazo.", "place": None, "xp": 1})
+        self.assertEqual(got["gone"], {"text": "La carta de esta expedición ya no está en el mazo.", "place": None, "at": -1, "xp": 1})
         self.assertEqual(got["loading"], "Leyendo las expediciones…")
         self.assertEqual(got["hidden"], "Su hallazgo queda oculto hasta que termines el hexágono de hoy.")
 
@@ -242,7 +292,7 @@ class WeekCardTest(unittest.TestCase):
         const ctx2 = new Proxy({}, { get: (o, k) => {
           if (k in o) return o[k];
           if (k === 'fillText') return (s) => texts.push(String(s));
-          if (k === 'measureText') return (s) => ({ width: String(s).length * 10 });
+          if (k === 'measureText') return (s) => ({ width: String(s).length * 8 }); // about 16 px sans
           if (k === 'createLinearGradient') return () => ({ addColorStop() {} });
           return () => {};
         }, set: () => true });
@@ -250,7 +300,7 @@ class WeekCardTest(unittest.TestCase):
         const { diaryCard } = await import('./web/js/ext/game/diaryCard.js');
         const today = 20, te = cellIn('Teruel'), gr = cellIn('Granada');
         const entries = [hex(15, te), hex(today, gr), { k: 'req', day: today, id: 'r', conds: ['alto', 'seco'], asker: 'explorer', won: true, tries: 1, cell: gr },
-          ...Array.from({ length: 7 }, (_, k) => ({ k: 'xp', day: 18, n: k + 1, kind: 'lens', id: 'x', line: null }))];
+          ...Array.from({ length: 7 }, (_, k) => xp(18, k + 1))];
         const album = { [fipsOf('Teruel')]: [15], [fipsOf('Granada')]: [today], [fipsOf('Soria')]: [16] };
         const v = view(album, { won: 3 });
         const d = D.days({ entries, view: v, stats: { played: 3, won: 3 } });
@@ -275,7 +325,9 @@ class WeekCardTest(unittest.TestCase):
         self.assertEqual(got["rows"][4][2], 7)
         self.assertEqual(got["size"], [1200, 630])
         self.assertIn("+2", got["texts"])  # five flags, then the rest
-        self.assertIn("Distancias de cada color: regla del juego", got["texts"])
+        self.assertIn("Sin jugar", got["texts"])  # the empty outline of a day not played
+        self.assertIn("Hexágono acertado (a 25 km o menos)", got["texts"])
+        self.assertNotIn("Distancias de cada color: regla del juego", got["texts"])  # one band: the won label says it
         self.assertIn("Diario de a bordo", got["texts"])
         for text in got["texts"]:
             self.assertNotIn("Granada", text)
@@ -297,7 +349,10 @@ class DockTest(unittest.TestCase):
     SETUP = RQ.RequestTabTest.SETUP + """
         const DKEY = 'spainciv.diario';
         const logged = () => (JSON.parse(mem.get(DKEY) || '{"entries":[]}').entries);
-        const diaryEl = { innerHTML: '', querySelectorAll: () => [], querySelector: () => null };
+        // The panel: the folds open in it (a selector for open folds gets them) and the dock it scrolls in.
+        const openFolds = [];
+        const diaryEl = { innerHTML: '', parentElement: { scrollTop: 0 }, querySelector: () => null,
+          querySelectorAll: (sel) => (sel.includes('[open]') ? openFolds.map((fold) => ({ dataset: { fold } })) : []) };
         fixed.set('#gm-panel', diaryEl);
         async function openDiary(h) {
           h.key('End');
@@ -319,34 +374,64 @@ class DockTest(unittest.TestCase):
             fixed.set('#gm-panel', diaryEl);
             await openDiary(h);
             const selected = h.selected(), takes = h.click(far), html = diaryEl.innerHTML;
-            // An expedition sent while the tab is open shows at once.
-            h.app.game.log({ k: 'xp', day, n: 1, kind: 'lens', id: 'no-such-card', line: null });
+            // An expedition sent while the tab is open shows at once, in the panel alone, with the open fold kept open.
+            openFolds.push('about');
+            diaryEl.parentElement.scrollTop = 120;
+            const dockHtml = h.dock.innerHTML;
+            h.app.game.log({ k: 'xp', day, n: 1, from: 1, kind: 'lens', id: 'no-such-card', line: null });
             await tick();
-            const after = diaryEl.innerHTML;
+            const after = diaryEl.innerHTML, sameDock = h.dock.innerHTML === dockHtml, scrollTop = diaryEl.parentElement.scrollTop;
             h.close();
             // Reopening a finished game writes nothing new.
             const again = harness();
             await again.open();
             const reopened = logged().length;
             again.close();
-            out({ afterMiss, afterWin, selected, takes, html, after, entries: logged(), reopened, day, cell, fips,
+            out({ afterMiss, afterWin, selected, takes, html, after, sameDock, scrollTop, entries: logged(), reopened, day, cell, fips,
+                  muni: w.raw.counties[w.raw.county[cell]].geoid,
                   place: `${w.raw.counties[w.raw.county[cell]].name} (${w.raw.states[w.raw.owner[cell]].name})` });
         """)
         self.assertEqual(got["afterMiss"], 0)  # nothing until the game is over
         hex_ = got["afterWin"][0]
-        self.assertEqual({k: hex_[k] for k in ("k", "day", "cell", "fips", "won", "tries", "mode")},
-                         {"k": "hex", "day": got["day"], "cell": got["cell"], "fips": got["fips"], "won": True, "tries": 2, "mode": "normal"})
+        self.assertEqual({k: hex_[k] for k in ("k", "day", "cell", "fips", "muni", "won", "tries", "mode")},
+                         {"k": "hex", "day": got["day"], "cell": got["cell"], "fips": got["fips"], "muni": got["muni"], "won": True,
+                          "tries": 2, "mode": "normal"})
         self.assertEqual(got["selected"], "diary")
         self.assertFalse(got["takes"])  # the diary tab takes no guesses
         self.assertIn(f"Acertaste el hexágono de", got["html"])
         self.assertIn("al segundo intento", got["html"])
         self.assertIn("se quedó sin cumplir", got["html"])
         self.assertIn("Cifras exactas", got["html"])
+        self.assertIn("Sobre el diario", got["html"])
         self.assertIn('data-xp="1"', got["after"])
+        self.assertIn('data-fold="about" open', got["after"])
+        self.assertTrue(got["sameDock"])  # the head and the tabs are not redrawn
+        self.assertEqual(got["scrollTop"], 120)
         self.assertEqual([e["k"] for e in got["entries"]], ["hex", "req", "xp"])
         req = got["entries"][1]
-        self.assertEqual((req["won"], req["tries"], req["cell"]), (False, 5, -1))
+        self.assertEqual((req["won"], req["tries"], req["cell"], req["fips"], req["muni"]), (False, 5, -1, None, None))
         self.assertEqual(got["reopened"], 3)
+
+    def test_a_met_request_keeps_the_winning_try_and_its_place(self):
+        got = RQ.run(self.SETUP + """
+            const h = harness();
+            await h.open();
+            fixed.delete('#gm-panel');
+            await openRequest(h);
+            h.click(wrong[0]);
+            h.click(answer);
+            fixed.set('#gm-panel', diaryEl);
+            await openDiary(h);
+            const html = diaryEl.innerHTML;
+            h.close();
+            out({ entries: logged(), answer, html, fips: w.raw.states[w.raw.owner[answer]].fips,
+                  muni: w.raw.counties[w.raw.county[answer]].geoid, name: w.raw.counties[w.raw.county[answer]].name });
+        """)
+        req = next(e for e in got["entries"] if e["k"] == "req")
+        self.assertEqual((req["won"], req["tries"], req["cell"], req["fips"], req["muni"]),
+                         (True, 2, got["answer"], got["fips"], got["muni"]))
+        self.assertIn("Cumpliste el encargo del", got["html"])
+        self.assertIn(f'data-mark="0">{got["name"]}', got["html"])
 
     def test_without_storage_the_tab_says_so(self):
         got = RQ.run(self.SETUP + """

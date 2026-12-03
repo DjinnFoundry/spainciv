@@ -4,16 +4,18 @@
 //
 // Stored under `<product>.diario` as {v: 1, entries: [...]}, ids and numbers only (never text, so a change of language
 // re-renders everything):
-//   {k: "hex", day, cell, fips, won, tries, best (whole km), points, clues, mode}   the hex of the day, once over
-//   {k: "req", day, id, conds: [condition ids], asker (advisor id), won, tries, cell (the winning try, or -1)}
-//   {k: "xp",  day (dayNumber() when sent), n, kind (lens|wonder|novedad), id (the card's), line (novedad line or null)}
-// An entry is known by "hex:day", "req:day" or "xp:n", so writing one again changes nothing. Entries of a kind this
-// module does not know (a later mechanic's) are kept in storage and left out of what it reads.
+//   {k: "hex", day, cell, fips, muni, won, tries, best (whole km), points, clues, mode}   the hex of the day, once over
+//   {k: "req", day, id, conds: [condition ids], asker (advisor id), won, tries, cell (the winning try, or -1), fips, muni}
+//   {k: "xp",  day (dayNumber() when sent), n, from (the number the button showed: n, or less when cards were skipped),
+//              kind (lens|wonder|novedad), id (the card's), line (novedad line or null)}
+// `fips` and `muni` are the INE codes of the province and the municipality the cell lay in (placeIds), so a rebuilt
+// grid never names the wrong place. An entry is known by "hex:day", "req:day" or "xp:n", so writing one again changes
+// nothing. Anything else in storage is dropped (v: 1 is the version gate).
 //
 // What the album already holds is never stored here: the new province, the complete community, the mode unlocked and
 // the streaks are worked out from it on every read (days()), and an album win with no logged entry becomes a line that
-// names its province only. What has no date (games, requests or expeditions from before the diary) is counted, never
-// given a guessed date.
+// names its province only. Games and requests with no date are counted, never given a guessed one; expeditions with no
+// date are given as the number they reached, because the counter skips cards and is no count (E394).
 import { CLUES, MAX_GUESSES } from "./puzzle.js";
 import { MODES } from "./modes.js";
 import { CONDITIONS, MAX_TRIES } from "./requests.js";
@@ -21,8 +23,10 @@ import { provincesOf } from "./album.js";
 
 /** The localStorage key's suffix: `<product>.diario`. */
 export const KEY = "diario";
-/** Most entries kept, about a year at four a day (a convention of the game); the oldest go first. */
-export const MAX_ENTRIES = 1500;
+/** Most entries kept of each kind, the oldest going first (a convention of the game): the hex and the request come
+ *  once a day, almost three years of each; expeditions have no daily limit, so they have their own cap and never push
+ *  out a day's hex or request. */
+export const MAX_PER_KIND = 1000;
 /** The streaks of won days that get a line (a convention of the game, DECISIONS E395). */
 export const STREAKS = Object.freeze([3, 7, 30]);
 /** The kinds this module knows, in their order within a day. */
@@ -36,42 +40,50 @@ const posInt = (x) => Number.isInteger(x) && x > 0;
 const natInt = (x) => Number.isInteger(x) && x >= 0;
 const within = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
 const shortId = (x) => typeof x === "string" && x.length > 0 && x.length <= 200;
+const codeOrNull = (x) => x === null || shortId(x);
 
-// One stored entry, cleaned: a known kind with every field in range, an unknown kind as it is (with a string `k` and a
-// day), or null.
+/** The INE codes of the province (when it is one of `fipsSet`, the album's) and the municipality cell `cell` lies in
+ *  now, for an entry that names it: {fips, muni}, each null when there is none (a lost request's cell is -1). */
+export function placeIds(raw, cell, fipsSet) {
+  const fips = raw.states[raw.owner[cell]]?.fips, muni = raw.counties[raw.county[cell]]?.geoid;
+  return { fips: fipsSet.has(fips) ? fips : null, muni: muni ?? null };
+}
+
+// One stored entry, cleaned: a known kind with every field in range, or null.
 function clean(e, fipsSet) {
-  if (!e || typeof e !== "object" || Array.isArray(e) || !posInt(e.day) || !shortId(e.k)) return null;
+  if (!e || typeof e !== "object" || Array.isArray(e) || !posInt(e.day)) return null;
   const { k, day } = e;
+  const place = (cell) => natInt(cell) && (e.fips === null || fipsSet.has(e.fips)) && codeOrNull(e.muni);
   if (k === "hex") {
-    const ok = natInt(e.cell) && (e.fips === null || fipsSet.has(e.fips)) && typeof e.won === "boolean"
+    const ok = place(e.cell) && typeof e.won === "boolean"
       && within(e.tries, 1, MAX_GUESSES) && (e.won || e.tries === MAX_GUESSES) && natInt(e.best) && within(e.points, 0, 100)
       && within(e.clues, 1, CLUES.length) && MODE_IDS.has(e.mode);
-    return ok ? { k, day, cell: e.cell, fips: e.fips, won: e.won, tries: e.tries, best: e.best, points: e.points,
-      clues: e.clues, mode: e.mode } : null;
+    return ok ? { k, day, cell: e.cell, fips: e.fips, muni: e.muni, won: e.won, tries: e.tries, best: e.best,
+      points: e.points, clues: e.clues, mode: e.mode } : null;
   }
   if (k === "req") {
     const conds = Array.isArray(e.conds) ? e.conds : [];
     const ok = shortId(e.id) && conds.length >= 2 && conds.length <= 3 && conds.every((c) => COND_IDS.has(c))
       && new Set(conds).size === conds.length && ASKERS.has(e.asker) && typeof e.won === "boolean"
-      && within(e.tries, 1, MAX_TRIES) && Number.isInteger(e.cell)
-      && (e.won ? e.cell >= 0 : e.tries === MAX_TRIES && e.cell === -1);
-    return ok ? { k, day, id: e.id, conds: [...conds], asker: e.asker, won: e.won, tries: e.tries, cell: e.cell } : null;
+      && within(e.tries, 1, MAX_TRIES)
+      && (e.won ? place(e.cell) : e.tries === MAX_TRIES && e.cell === -1 && e.fips === null && e.muni === null);
+    return ok ? { k, day, id: e.id, conds: [...conds], asker: e.asker, won: e.won, tries: e.tries, cell: e.cell,
+      fips: e.fips, muni: e.muni } : null;
   }
   if (k === "xp") {
-    const ok = posInt(e.n) && XP_KINDS.includes(e.kind) && shortId(e.id) && (e.line === null || natInt(e.line));
-    return ok ? { k, day, n: e.n, kind: e.kind, id: e.id, line: e.line } : null;
+    const ok = posInt(e.n) && posInt(e.from) && e.from <= e.n && XP_KINDS.includes(e.kind) && shortId(e.id)
+      && (e.line === null || natInt(e.line));
+    return ok ? { k, day, n: e.n, from: e.from, kind: e.kind, id: e.id, line: e.line } : null;
   }
-  return { ...e };
+  return null;
 }
 
-const known = (e) => KINDS.includes(e.k);
-const identity = (e) => (e.k === "xp" ? `xp:${e.n}` : known(e) ? `${e.k}:${e.day}` : JSON.stringify(e));
-const rank = (e) => (known(e) ? KINDS.indexOf(e.k) : KINDS.length);
-const order = (a, b) => a.day - b.day || rank(a) - rank(b) || (a.n ?? 0) - (b.n ?? 0);
+const identity = (e) => (e.k === "xp" ? `xp:${e.n}` : `${e.k}:${e.day}`);
+const order = (a, b) => a.day - b.day || KINDS.indexOf(a.k) - KINDS.indexOf(b.k) || (a.n ?? 0) - (b.n ?? 0);
 
-/** A stored document's entries, cleaned (fipsSet: the INE province codes of states.json): tampered entries dropped,
- *  one per identity (the later one wins), sorted by day, kind and number, the newest MAX_ENTRIES kept. Entries of
- *  unknown kinds stay. */
+/** A stored document's entries, cleaned (fipsSet: the INE province codes of states.json): tampered entries and unknown
+ *  kinds dropped, one per identity (the later one wins), sorted by day, kind and number, the newest MAX_PER_KIND of
+ *  each kind kept. */
 export function normalize(doc, fipsSet) {
   const list = Array.isArray(doc?.entries) ? doc.entries : [];
   const byId = new Map();
@@ -82,15 +94,21 @@ export function normalize(doc, fipsSet) {
     byId.delete(id);
     byId.set(id, c);
   }
-  return [...byId.values()].sort(order).slice(-MAX_ENTRIES);
+  const sorted = [...byId.values()].sort(order), kept = new Map(), out = [];
+  for (let i = sorted.length - 1; i >= 0; i--) {
+    const k = sorted[i].k, n = kept.get(k) ?? 0;
+    kept.set(k, n + 1);
+    if (n < MAX_PER_KIND) out.push(sorted[i]);
+  }
+  return out.reverse();
 }
 
 const parse = (storage, key) => JSON.parse(storage?.getItem(key) || "null");
 
-/** The entries of the kinds this module knows, from `storage` (none when it is blocked or unreadable). */
+/** The entries stored under `key` (none when storage is blocked or unreadable). */
 export function read(storage, key, fipsSet) {
   try {
-    return normalize(parse(storage, key), fipsSet).filter(known);
+    return normalize(parse(storage, key), fipsSet);
   } catch {
     return [];
   }
@@ -119,8 +137,10 @@ const LINE_ORDER = ["hex", "album", "new", "community", "mode", "streak", "req",
 /**
  * The diary as it is read: logged entries and what the album gives, grouped by day, newest first.
  * {entries: read()'s, view: album.js albumView (or null without an album), stats (the game's), requestStats, expeditions
- * (the expedition counter)}. Returns {days: [{day, items}], undated: {games, requests, expeditions}, first (the oldest
- * day, or null), logged: {hex, req, xp}}. Items are the entries themselves and {k: "album", fips} (a win the album
+ * (the expedition counter)}. Returns {days: [{day, items}], undated: {games, requests, upTo}, first (the oldest day, or
+ * null), dated: {hex (logged or from the album), req, xp}}. `undated.upTo` is a number, never a count: the expeditions up
+ * to it have no date (the counter before the first logged one, which the button may have moved past skipped cards, or
+ * the counter itself when none is logged). Items are the entries themselves and {k: "album", fips} (a win the album
  * holds and the diary does not), {k: "new", fips}, {k: "community", code}, {k: "mode", id}, {k: "streak", n}.
  */
 export function days({ entries, view = null, stats = null, requestStats = null, expeditions = 0 }) {
@@ -157,16 +177,16 @@ export function days({ entries, view = null, stats = null, requestStats = null, 
 
   const sortItems = (items) => items.sort((a, b) => LINE_ORDER.indexOf(a.k) - LINE_ORDER.indexOf(b.k) || (a.n ?? 0) - (b.n ?? 0));
   const list = [...byDay.entries()].sort((a, b) => b[0] - a[0]).map(([day, items]) => ({ day, items: sortItems(items) }));
-  const sent = Math.max(0, expeditions | 0);
-  const logged = { hex: of("hex").length, req: of("req").length, xp: of("xp").filter((e) => e.n <= sent).length };
+  const xp = of("xp"), firstXp = xp.reduce((a, e) => (!a || e.n < a.n ? e : a), null);
+  const dated = { hex: of("hex").length + albumOnly, req: of("req").length, xp: xp.length };
   return {
     days: list,
     first: list.length ? list[list.length - 1].day : null,
-    logged,
+    dated,
     undated: {
-      games: Math.max(0, (stats?.played | 0) - logged.hex - albumOnly),
-      requests: Math.max(0, (requestStats?.played | 0) - logged.req),
-      expeditions: Math.max(0, sent - logged.xp),
+      games: Math.max(0, (stats?.played | 0) - dated.hex),
+      requests: Math.max(0, (requestStats?.played | 0) - dated.req),
+      upTo: firstXp ? firstXp.from - 1 : Math.max(0, expeditions | 0),
     },
   };
 }
@@ -176,9 +196,9 @@ export const WEEK = 7;
 
 /**
  * The week card's rows (DECISIONS A141), from days()'s list: the WEEK puzzle days up to `today`, oldest first. Each
- * {day, today, hex: {won} or null, req: {won} or null, xp: expeditions sent that day, cell, fips, fresh}. `cell` (a
- * logged hex) and `fips` (its province, or the album's) name the day's place on past days only: today's row never
- * carries one, so the image cannot give today's hex or request away (E246). `fresh`: the province entered the album
+ * {day, today, hex: {won} or null, req: {won} or null, xp: expeditions sent that day, cell, fips, muni, fresh}.
+ * `cell` and `muni` (a logged hex) and `fips` (its province, or the album's) name the day's place on past days only:
+ * today's row never carries one, so the image cannot give today's hex or request away (E246). `fresh`: the province entered the album
  * that day. Expeditions are counted, never placed.
  */
 export function weekRows(list, today) {
@@ -195,6 +215,7 @@ export function weekRows(list, today) {
       req: req ? { won: req.won } : null,
       xp: items.filter((x) => x.k === "xp").length,
       cell: past && hex ? hex.cell : null,
+      muni: past && hex ? hex.muni : null,
       fips: past ? (fresh?.fips ?? hex?.fips ?? album?.fips ?? null) : null,
       fresh: past && !!fresh,
     });

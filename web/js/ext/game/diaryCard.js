@@ -1,6 +1,6 @@
 // The diary's week as a 1200 × 630 card for «Descargar imagen» (DECISIONS A141), in the family of the game's other
 // cards (card.js) and without a map: a row per puzzle day with its date, a hexagon for the hex of the day (green, the
-// colour of a win's band, or an outline with X for a loss), a hexagon for the request (green or red), a flag per
+// colour of a win's band, an outline with X for a loss, an empty outline for a day not played), a hexagon for the request (green or red), a flag per
 // expedition (five at most, then «+n») and, on past days, the day's place or the province it added to the album.
 // Today's row names no place (E246); the rows come from diaryPanel.js cardRows.
 import { SANS, SERIF, fit } from "../../app/share.js";
@@ -81,10 +81,12 @@ export function diaryCard(rows) {
     ctx.fillText(fit(ctx, r.text, RIGHT - COL.text), COL.text, y);
   });
 
-  // What each glyph means; a win's colour is the first band of the game's distances, a convention of the game.
+  // What each glyph means; a win's colour is the first band of the game's distances, and its label gives that band's
+  // distance (a convention of the game).
   const legend = [
     [(x, y) => hexGlyph(ctx, x, y, 10, { won: true }), t("game.diary.card.won", { km: t("game.km", { n: HIT_KM }) })],
     [(x, y) => hexGlyph(ctx, x, y, 10, { won: false }), t("game.diary.card.lost")],
+    [(x, y) => hexGlyph(ctx, x, y, 10, null), t("game.diary.card.unplayed")],
     [(x, y) => { hexagon(ctx, x, y, 9); ctx.fillStyle = WON; ctx.fill(); }, t("game.diary.card.reqWon")],
     [(x, y) => { hexagon(ctx, x, y, 9); ctx.fillStyle = MISSED; ctx.fill(); }, t("game.diary.card.reqLost")],
     [(x, y) => flag(ctx, x - 6, y), t("game.diary.card.xp")],
@@ -104,9 +106,6 @@ export function diaryCard(rows) {
     ctx.fillText(fit(ctx, label, width - GLYPH), x + GLYPH, ly + 1);
     x += width + gap;
   });
-  ctx.fillStyle = SOFT;
-  ctx.font = `italic 16px ${SANS}`;
-  ctx.fillText(fit(ctx, t("game.card.rule"), RIGHT - X0), X0, ly + 32);
 
   ctx.textBaseline = "alphabetic";
   cardSite(ctx, X0, CARD_H - 22, RIGHT - X0);
