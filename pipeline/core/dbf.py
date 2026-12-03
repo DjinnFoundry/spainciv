@@ -15,9 +15,9 @@ from typing import BinaryIO
 TYPES = "CNF"  # the field types this reader decodes
 
 
-def fields_of(fileobj: BinaryIO) -> tuple[int, int, list[tuple[str, str, int, int]]]:
-    """Read the header: (number of records, record length, [(name, type, length, decimals)]). Leaves the file at the
-    first record."""
+def fields_of(fileobj: BinaryIO, encoding: str = "ascii") -> tuple[int, int, list[tuple[str, str, int, int]]]:
+    """Read the header: (number of records, record length, [(name, type, length, decimals)]), the names decoded in
+    the table's `encoding` (MITECO's vías pecuarias have a field `id_cañada`). Leaves the file at the first record."""
     head = fileobj.read(32)
     if len(head) < 32:
         raise ValueError("not a dBase table: header too short")
@@ -28,7 +28,7 @@ def fields_of(fileobj: BinaryIO) -> tuple[int, int, list[tuple[str, str, int, in
         d = descriptors[i:i + 32]
         if d[0] == 0x0D:
             break
-        out.append((d[:11].split(b"\0")[0].decode("ascii"), chr(d[11]), d[16], d[17]))
+        out.append((d[:11].split(b"\0")[0].decode(encoding), chr(d[11]), d[16], d[17]))
     return count, record_len, out
 
 
@@ -43,7 +43,7 @@ def _value(raw: bytes, kind: str, decimals: int, encoding: str):
 
 def records(fileobj: BinaryIO, fields: list[str] | None = None, encoding: str = "utf-8") -> Iterator[dict]:
     """Rows of the table as {field: value}, only `fields` if given (each must exist and be of type C, N or F)."""
-    count, record_len, descriptors = fields_of(fileobj)
+    count, record_len, descriptors = fields_of(fileobj, encoding)
     layout, offset = {}, 1  # byte 0 of a record is the deletion flag
     for name, kind, length, decimals in descriptors:
         layout[name] = (offset, length, kind, decimals)
