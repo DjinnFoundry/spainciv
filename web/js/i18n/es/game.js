@@ -275,6 +275,8 @@ export default {
   "game.diary.req.lost": "El encargo del {role} se quedó sin cumplir.",
   "game.diary.xp.label": "Expedición {n}",
   "game.diary.xp.open": "Abrir la tarjeta de la expedición {n}",
+  "game.diary.xp.label.cronista": "Expedición del cronista",
+  "game.diary.xp.open.cronista": "Abrir la tarjeta que eligió el cronista",
   "game.diary.xp.gone": "La carta de la expedición {n} ha cambiado o ya no está en el mazo.",
   "game.diary.xp.hidden": "Su hallazgo queda oculto hasta que termines el hexágono de hoy.",
   "game.diary.xp.loading": "Leyendo la expedición {n}…",

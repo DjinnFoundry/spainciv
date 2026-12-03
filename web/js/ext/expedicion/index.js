@@ -13,9 +13,16 @@
 //     never scrolls; Esc or × closes it
 //   URL hash: #expedicion=12 opens card 12 without touching the visitor's counter; Share carries it
 // A card near today's hex of the daily game, while that game is on (app.game.spoils), is skipped by the button and
-// shows only a note from a link. expediciones.json loads on the first click or link. The counter is kept in
+// shows only a note from a link. expediciones.json loads on the first click or link (or, with the fog off and cards
+// in the chronicler's log, at once: the button's number skips them). The counter is kept in
 // localStorage, `<product>.expedicion` = {n}; without storage it lasts the page. The rules without DOM live in
 // model.js; nothing here touches the cached map (A18, A26): a highlight, and the repaint any lens pick causes.
+// With «España por descubrir» on (app.explore), the chronicler (cronista.js, DECISIONS E397-E400) picks each card from
+// the fog instead: the button reads «Expedición» with no number, the kicker says so, and a line under the finding says
+// why when that adds something; the hash carries the card's first place in the fixed order, so its link shows the same
+// card to anyone (and the chronicler's kicker again here, on back, forward or a reload). With the fog off again, the
+// fixed order skips the cards the chronicler dealt in its current laps while it is in the lap it was in then, and a
+// card in the province of the one on screen.
 import { country } from "../../app/country.js";
 import { safeStorage } from "../../app/storage.js";
 import { creditsBelowTopBar, FEW_SCALE, FLY_SCALE, flyToMark, phoneCover } from "../../app/flyToCells.js";
@@ -24,6 +31,7 @@ import { esc } from "../../format.js";
 import { t } from "../../i18n.js";
 import { lensSourceLine } from "../../ui/lenses.js";
 import { lensStep, openHash } from "../novedades/model.js";
+import * as C from "./cronista.js";
 import * as M from "./model.js";
 
 const FILE = "expediciones";
@@ -56,10 +64,32 @@ export function install(app) {
   let card = null, mark = null, putOn = null, offCamera = null, landTimer = 0, token = 0;
   let sending = false; // a click's load is under way: another click waits for nothing and is dropped
   let fogTold = false; // the fog line shows on the first card of the page only
+  const logKey = `${country().product}.cronista`;
+  let log = C.readLog(safeStorage(), logKey); // the chronicler's: its count, the cards it dealt and every lens seen
+  let lastProv = -1; // the province of the last card on screen, which the next one avoids
+  let lensTold = false; // the chronicler's lens sentence shows once a page, on the first line whose lens is new
+  let lastWhy = null; // the reason the chronicler's last line gave: the next line leaves it out when it is the same
+  const provsByKey = new Map(); // a card's provinces, which do not change while the page is open
 
   const count = () => Math.max(sent, M.readCounter(safeStorage(), key)); // another tab may have sent some
   const ctx = () => M.contextOf(app);
   const spoils = (entry) => !!app.game?.spoils?.(M.placeCells(M.placeOf(ctx(), entry), raw.owner));
+  const provsOf = (entry) => {
+    const key = C.cardKey(entry.kind, entry.card);
+    if (!provsByKey.has(key)) provsByKey.set(key, M.placeProvinces(M.placeOf(ctx(), entry), raw.owner));
+    return provsByKey.get(key);
+  };
+  // The fixed order's next expedition: past the cards the chronicler dealt in its current laps (C.dealtBefore), past a
+  // card in the province of the one on screen (E312's rule, which the chronicler's cards and links can break) and, on a
+  // click (`spoiling`), past those that would give today's game away.
+  const nextFixed = (spoiling) => {
+    if (!deck) return count() + 1;
+    const dealt = C.dealtBefore(deck, log);
+    return M.nextTurn(deck, count() + 1, (e) => dealt(C.cardKey(e.kind, e.card), e.n)
+      || (lastProv >= 0 && raw.owner[e.card.cell] === lastProv) || (spoiling && spoils(e)));
+  };
+  // The fog per province while «España por descubrir» is on (ext/explore), or null: the chronicler deals then.
+  const director = () => app.explore?.fog?.() ?? null;
 
   // --- the buttons ----------------------------------------------------------------------------------------------
   const top = app.ui.addTopButton({ id: "btn-expedicion", label: t("expedicion.button", { n: 1 }), onClick: () => send() });
@@ -74,50 +104,98 @@ export function install(app) {
     lensDock.insertBefore(dockBtn, document.getElementById("btn-lenses"));
   }
   function labels() {
-    const n = count() + 1, title = t("expedicion.button.title", { n });
+    const n = nextFixed(false), chronicler = !!app.explore?.on?.();
+    const label = t(chronicler ? "expedicion.button.cronista" : "expedicion.button", { n });
+    const title = t(chronicler ? "expedicion.button.cronista.title" : "expedicion.button.title", { n });
     for (const b of [top, dockBtn]) {
       if (!b) continue;
-      b.innerHTML = `${ICON}<span class="lbl">${esc(t("expedicion.button", { n }))}</span>`;
+      b.innerHTML = `${ICON}<span class="lbl">${esc(label)}</span>`;
       b.title = title;
       b.setAttribute("aria-label", title);
     }
   }
   labels();
+  // The fixed order's number skips the chronicler's cards, so with the fog off and a log the deck loads at once; with
+  // the fog on the button has no number and the deck waits for the first click.
+  const numbered = () => log.dealt.length > 0 && !app.explore?.on?.();
+  const loadLabels = () => void (numbered() && load().then(() => labels()));
+  // the fog went on or off: a link's #layers=explore may come before or after
+  app.on("explore", () => (labels(), loadLabels()));
+
+  // Every lens that has been on this browser's map: a pick, a link, an expedition, Novedades.
+  const seeLens = (lens) => {
+    if (lens?.id && !log.lenses.includes(lens.id)) log = C.writeLog(safeStorage(), logKey, { ...log, lenses: [...log.lenses, lens.id] });
+  };
+  app.on("lens", seeLens);
+  seeLens(app.state?.lens); // set by the URL before this extension was installed
 
   const load = () => (loading ||= M.loadDeck(app).then((d) => (deck = d), (err) => {
     console.info(`${FILE}.json not loaded (${err?.message || err})`);
     loading = null; // a later click tries again
     return null;
   }));
+  loadLabels();
 
   // --- one expedition -------------------------------------------------------------------------------------------
+  // The game's diary (A140): `from` is the fixed counter's next number, below n when cards were skipped. The
+  // chronicler's card leaves that counter alone, so it goes as its own (`cronista`), with from = n.
+  function logXp(n, from, cronista = false) {
+    const { kind, card } = M.cardFor(deck, n);
+    app.game?.log?.({ k: "xp", day: dayNumber(), n, from, kind, id: card.id, line: card.line ?? null, fp: M.cardPrint(card),
+                      ...(cronista ? { cronista: true } : {}) });
+  }
+
   async function send() {
     if (sending) return;
     sending = true;
     try {
       if (!deck) panel(`<p class="muted">${esc(t("expedicion.loading"))}</p>`);
       if (!(await load())) return void panel(`<p class="muted">${esc(t("expedicion.loadError"))}</p>`);
-      const from = count() + 1, n = M.nextTurn(deck, from, spoils);
+      log = C.mergeLog(log, C.readLog(safeStorage(), logKey)); // another tab may have dealt some
+      const fog = director();
+      if (fog) return void deal(fog);
+      const from = count() + 1, n = nextFixed(true);
       sent = n;
       M.writeCounter(safeStorage(), key, n);
-      const { kind, card } = M.cardFor(deck, n);
-      // The game's diary: `from` is the number the button showed, below n when cards were skipped.
-      app.game?.log?.({ k: "xp", day: dayNumber(), n, from, kind, id: card.id, line: card.line ?? null, fp: M.cardPrint(card) });
-      labels();
+      logXp(n, from);
       show(n);
     } finally {
       sending = false;
     }
   }
 
+  // The chronicler's card: picked from the fog at the moment of the click; its count and the card go in its log, and
+  // the fixed counter stays where it was. When the fixed order would have dealt the same card, the fog changed nothing
+  // and the card has no line.
+  function deal(fog) {
+    const fixed = M.cardFor(deck, nextFixed(true));
+    const got = C.pick(deck, { fog, owner: raw.owner, provs: provsOf, lenses: log.lenses, dealt: log.dealt, sent: count(),
+                               laps: log.laps, prev: lastProv >= 0 ? lastProv : log.p, k: log.k, spoils });
+    log = C.writeLog(safeStorage(), logKey, C.afterDeal(log, got, raw.owner[got.card.cell] ?? -1, count()));
+    logXp(got.n, got.n, true);
+    show(got.n, { chronicler: true, why: C.cardKey(fixed.kind, fixed.card) === got.key ? null : got.why });
+  }
+
+  /** The chronicler's line under the finding: why it picked the card, with no figure (E400), or "" when that is what
+   *  its last line said and no new lens is to be told. The finding already names the place. */
+  function whyLine(why) {
+    const reason = C.whyKey(why);
+    const lens = why.newLens && !lensTold && (lensTold = true);
+    const said = reason === lastWhy;
+    if (reason) lastWhy = reason;
+    return [reason && !said ? t(reason) : "", lens ? t("expedicion.cronista.lens") : ""].filter(Boolean).join(" ");
+  }
+
   /** Card n on screen: its lens, its flight and its words; from a link (`link`), a card that would give today's game
-   *  away shows only the note. */
-  function show(n, { link = false } = {}) {
+   *  away shows only the note. A card of the chronicler (`chronicler`) has its kicker, and `why` its line. */
+  function show(n, { link = false, chronicler = false, why = null } = {}) {
     const entry = M.cardFor(deck, n);
     shown = n;
+    lastProv = raw.owner[entry.card.cell] ?? -1;
+    labels(); // the next fixed card avoids this one's province
     if (link && spoils(entry)) {
       clearMark();
-      panel(`<p class="xp-find">${esc(t("expedicion.spoiler"))}</p>`, n);
+      panel(`<p class="xp-find">${esc(t("expedicion.spoiler"))}</p>`, n, chronicler);
       return app.hash.update();
     }
     app.emit("expedicion", entry); // before the words: a lens with a panel puts its default view back (ext/despensa)
@@ -125,7 +203,7 @@ export function install(app) {
     const step = lensStep(place.lens && app.lensById.has(place.lens) ? place.lens : null, app.state.lens?.id ?? null, putOn);
     putOn = step.putOn;
     if (step.set !== undefined) app.setLens(step.set, { remember: false });
-    panel(body(words), n);
+    panel(body(words, why), n, chronicler);
     clearMark();
     mark = flyToMark(app, { cells: place.cells, states: place.states }, place.few ? FEW_SCALE : FLY_SCALE, pads());
     pinMark();
@@ -211,11 +289,12 @@ export function install(app) {
   const sourceLine = lensSourceLine(app.data.lenses, app.data.sources);
   const fogOff = () => app.ui.mapToggles?.().some((x) => x.id === "explore" && !x.on);
 
-  function body(w) {
+  function body(w, why = null) {
     const p = (cls, text) => (text ? `<p class="${cls}">${esc(text)}</p>` : "");
     const src = w.source ? sourceLine(w.source) : "";
     const ficha = w.ficha.map((f) => p("xp-fine", f)).join("") + (src ? `<p class="xp-src">${src}</p>` : "");
     return `${p("xp-find", w.finding)}
+      ${why ? p("xp-why", whyLine(why)) : ""}
       ${ficha ? `<details class="xp-ficha"><summary>${esc(t("expedicion.ficha"))}</summary>${ficha}</details>` : ""}
       ${fog() ? p("xp-fog", t("expedicion.fog", { explore: t("explore.title", { name: country().name }) })) : ""}
       ${w.novedad ? `<button type="button" class="btn xp-open" data-open="${esc(w.novedad)}">${esc(t("expedicion.open"))}</button>` : ""}`;
@@ -223,8 +302,10 @@ export function install(app) {
   // The fog line, once a page: on the first card dealt while «España por descubrir» is off.
   const fog = () => fogOff() && !fogTold && (fogTold = true);
 
-  /** Put `html` in the card (made on first use), under the kicker of expedition n when there is one. */
-  function panel(html, n = null) {
+  /** Put `html` in the card (made on first use), under the kicker of expedition n when there is one (the chronicler's
+   *  kicker, which has no number, for its own card: n is the card's place in the fixed order, not the visitor's count). */
+  function panel(html, n = null, chronicler = false) {
+    const kicker = n ? t(chronicler ? "expedicion.kicker.cronista" : "expedicion.kicker", { n }) : "";
     if (!card) {
       card = document.createElement("section");
       card.className = "panel float-card xp-card";
@@ -234,8 +315,8 @@ export function install(app) {
       area ? area.insertBefore(card, area.firstChild) : document.body.appendChild(card);
       document.body.classList.add("xp-open");
     }
-    card.setAttribute("aria-label", n ? t("expedicion.kicker", { n }) : t("expedicion.loading"));
-    card.innerHTML = `<header class="xp-head"><span class="xp-kicker">${n ? esc(t("expedicion.kicker", { n })) : ""}</span>
+    card.setAttribute("aria-label", kicker || t("expedicion.loading"));
+    card.innerHTML = `<header class="xp-head"><span class="xp-kicker">${esc(kicker)}</span>
         <button type="button" class="icon-btn xp-close" data-close aria-label="${esc(t("expedicion.close"))}">✕</button></header>
       <div class="xp-body" aria-live="polite">${html}</div>
       ${n ? `<div class="xp-actions"><button type="button" class="btn xp-next" data-next>${esc(t("expedicion.next"))}</button></div>` : ""}`;
@@ -262,7 +343,8 @@ export function install(app) {
       if (!n) return void close();
       if (n === shown) return;
       if (!deck) panel(`<p class="muted">${esc(t("expedicion.loading"))}</p>`);
-      load().then((d) => (d ? show(n, { link: true }) : panel(`<p class="muted">${esc(t("expedicion.loadError"))}</p>`)));
+      // back, forward or a reload to a card this browser's chronicler dealt: its kicker, without the line (its fog is gone)
+      load().then((d) => (d ? show(n, { link: true, chronicler: C.dealtHere(deck, log, n) }) : panel(`<p class="muted">${esc(t("expedicion.loadError"))}</p>`)));
     },
   });
 }

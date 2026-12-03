@@ -275,6 +275,8 @@ export default {
   "game.diary.req.lost": "The {role}'s request went unmet.",
   "game.diary.xp.label": "Expedition {n}",
   "game.diary.xp.open": "Open the card of expedition {n}",
+  "game.diary.xp.label.cronista": "The chronicler's expedition",
+  "game.diary.xp.open.cronista": "Open the card the chronicler picked",
   "game.diary.xp.gone": "The card of expedition {n} has changed or is no longer in the deck.",
   "game.diary.xp.hidden": "Its finding stays hidden until you finish today's hex.",
   "game.diary.xp.loading": "Reading expedition {n}…",

@@ -8,7 +8,8 @@
 //   {k: "req", day, id, conds: [condition ids], asker (advisor id), won, tries, cell (the winning try, or -1), fips, muni}
 //   {k: "xp",  day (dayNumber() when sent), n, from (the number the button showed: n, or less when cards were skipped),
 //              kind (lens|wonder|novedad), id (the card's), line (novedad line or null), fp (expedicion/model.js cardPrint:
-//              the card's hex, value and first unit, so a rebuilt deck that keeps the id with another finding is told apart)}
+//              the card's hex, value and first unit, so a rebuilt deck that keeps the id with another finding is told apart),
+//              cronista (true, and from = n, for a card the chronicler picked: the fixed counter did not move; else absent)}
 // `fips` and `muni` are the INE codes of the province and the municipality the cell lay in (placeIds), so a rebuilt
 // grid never names the wrong place. An entry is known by "hex:day", "req:day" or "xp:n"; the first one written stays,
 // so writing one again changes nothing. Entries of kinds this version does not know (a later version's) are kept as
@@ -74,8 +75,9 @@ function clean(e, fipsSet) {
   }
   if (k === "xp") {
     const ok = posInt(e.n) && posInt(e.from) && e.from <= e.n && XP_KINDS.includes(e.kind) && shortId(e.id)
-      && (e.line === null || natInt(e.line)) && shortId(e.fp);
-    return ok ? { k, day, n: e.n, from: e.from, kind: e.kind, id: e.id, line: e.line, fp: e.fp } : null;
+      && (e.line === null || natInt(e.line)) && shortId(e.fp) && (e.cronista === undefined || e.cronista === true);
+    return ok ? { k, day, n: e.n, from: e.from, kind: e.kind, id: e.id, line: e.line, fp: e.fp,
+      ...(e.cronista ? { cronista: true } : {}) } : null;
   }
   return null;
 }
@@ -192,7 +194,8 @@ export function days({ entries, view = null, stats = null, requestStats = null, 
 
   const sortItems = (items) => items.sort((a, b) => LINE_ORDER.indexOf(a.k) - LINE_ORDER.indexOf(b.k) || (a.n ?? 0) - (b.n ?? 0));
   const list = [...byDay.entries()].sort((a, b) => b[0] - a[0]).map(([day, items]) => ({ day, items: sortItems(items) }));
-  const xp = of("xp"), firstXp = xp.reduce((a, e) => (!a || e.n < a.n ? e : a), null);
+  // The chronicler's cards leave the fixed counter alone, so only the fixed order's say where the undated ones end.
+  const xp = of("xp"), firstXp = xp.filter((e) => !e.cronista).reduce((a, e) => (!a || e.n < a.n ? e : a), null);
   const dated = { hex: of("hex").length + albumOnly, req: of("req").length, xp: xp.length };
   return {
     days: list,

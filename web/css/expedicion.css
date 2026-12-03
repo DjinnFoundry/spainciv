@@ -8,6 +8,7 @@
 .xp-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .xp-body p { margin: 6px 0 0; overflow-wrap: anywhere; }
 .xp-find { font-size: 14px; }
+.xp-why { font-size: 12px; font-style: italic; color: var(--ink-dim); }
 /* The «Ficha»: the exact figures, Spain's, the notes and the source, closed at first (DECISIONS E369). */
 .xp-ficha { margin-top: 6px; }
 .xp-ficha > summary { cursor: pointer; width: max-content; font-size: 11px; letter-spacing: .04em; color: var(--ink-dim); }
@@ -25,6 +26,13 @@
   #btn-expedicion { display: none; }
   .xp-dock-btn { display: inline-flex; align-items: center; gap: 4px; color: var(--gold-bright); }
   .xp-dock-btn .lbl { display: inline; font-size: 12px; }
+  /* In the phone dock's grid (body.phone-labels, E329) the label keeps to its column like the other buttons': two
+     lines at most, a word too wide ending in «…». */
+  body.phone-labels .xp-dock-btn .lbl {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%;
+    font-size: inherit; text-align: center; -webkit-hyphens: auto; hyphens: auto; text-overflow: ellipsis;
+  }
+  body.phone-labels .xp-dock-btn .lbl:lang(en) { -webkit-hyphens: manual; hyphens: manual; }
   /* While a card is open the lens legend folds away: the card names the lens, and the map keeps its room. */
   body.xp-open #legend { display: none; }
 }

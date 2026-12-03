@@ -173,6 +173,21 @@ class BuiltTextsTest(unittest.TestCase):
                 self.assertEqual(copy.web_problems(text, lang), [], text)
                 self.assertNotRegex(text, r"\{|rci\.")
 
+    @unittest.skipUnless(X.NODE and X.BUILT, "node is not installed or expediciones.json is not built")
+    def test_the_chronicler_says_no_figure(self):
+        for lang in LANGS:
+            lines = X.run(X.DATA + """
+                const { t } = await import('./web/js/i18n.js');
+                const keys = ['new', 'most', 'other'].map((k) => `expedicion.cronista.${k}`);
+                out([...keys.map((k) => `${t(k)} ${t('expedicion.cronista.lens')}`), t('expedicion.cronista.lens'),
+                     t('expedicion.fog', { explore: t('explore.title', { name: world.country.name }) })]);
+            """, lang)
+            self.assertEqual(len(lines), 5)
+            for text in lines:
+                self.assertTrue("{" not in text and "expedicion." not in text, text)
+                self.assertNotRegex(text, r"\d", text)
+                self.assertEqual(copy.web_problems(text, lang), [], text)
+
     @unittest.skipUnless(G.NODE, "node is not installed")
     def test_requests_say_no_figure(self):
         for lang in LANGS:

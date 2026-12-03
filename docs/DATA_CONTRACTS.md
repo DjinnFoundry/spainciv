@@ -3045,15 +3045,31 @@ dot or badge, and without storage there is no dot. The rules without DOM are in 
 flies to its place, pins a small place above the city banners (an overlay at z 110), emits `reveal` with `{cell}` once the camera stops, and skips a card
 for which `app.game.spoils(cells)` is true; hash key `expedicion`, e.g. `#expedicion=12`, opens that card without
 touching the counter `<product>.expedicion` = `{n}` in `localStorage`. The rules without DOM are in
-`ext/expedicion/model.js`). Two hooks serve it: `ext/explore` clears the fog around a `reveal` event's cell, and
-`ext/game` sets `app.game = {spoils(cells), log(entry)}`; `log` is the game's logbook hook (below).
+`ext/expedicion/model.js`. While «España por descubrir» is on, the chronicler deals instead (`ext/expedicion/cronista.js`,
+DECISIONS A142, E397-E400): the button reads «Expedición» with no number, each click picks a card from the fog at that
+moment, the kicker reads «Expedición · la elige el cronista» (no number) and a line `p.xp-why` under the finding says
+why when the fixed order would have dealt another card; the hash carries `n`, the card's first place in the fixed
+order, so its link opens the same card for anyone, without that line (with the chronicler's kicker in the browser
+whose log has the card). The fixed counter is not touched by the chronicler, and with the fog off it skips the cards
+the chronicler dealt in its open laps while it is in the fixed lap of `at`, and a card in the province of the one on
+screen; the chronicler keeps its own log,
+`<product>.cronista` = `{v: 2, laps: {kind: lap}, k, p, dealt: [card keys], at: {card key: n}, lenses: [lens ids]}` (`laps` each kind's
+lap, absent for 0, one up when that kind starts again; `k` its expeditions, which pick the slot of `pattern`; `p` the
+province of its last card, -1 for none; `dealt` the cards of each kind's current lap, a card key being `lens:<id>`,
+`wonder:<id>` or `novedad:<id>:<line>`; `at` the fixed counter when each of them was dealt; `lenses` every lens that has been on the map, from the `lens` event), merged
+with what another tab stored and kept in memory when storage refuses). Three hooks serve it: `ext/explore` clears the fog around a
+`reveal` event's cell and sets `app.explore = {on(), fog()}` (`fog()`: `[{explored, total}]` of land hexes per
+`world.json` province while the toggle is on, `null` while it is off) with an `explore` event `{on}` when the toggle
+changes; and `ext/game` sets `app.game = {spoils(cells), log(entry)}`; `log` is the game's logbook hook (below).
 The game's «Diario» / "Logbook" tab keeps a second `localStorage` object, `<product>.diario` = `{v: 1, entries: [...]}`
 (`ext/game/diary.js`, DECISIONS A140), ids and numbers only: `{k: "hex", day, cell, fips, muni, won, tries, best
 (whole km), points, clues, mode}` when the hex of the day is over, `{k: "req", day, id, conds: [condition ids], asker
 (advisor id), won, tries, cell (the winning try, or -1), fips, muni}` when the request is over, and `{k: "xp", day, n,
 from, kind (lens, wonder or novedad), id (the card's), line (a novedad's line, or null), fp}` for each expedition sent,
 where `fp` is `ext/expedicion/model.js` `cardPrint(card)`, the card's `cell|value|units[0]`: the tab shows a finding
-only while card `n` of the deck has the same kind, id, line and `fp`.
+only while card `n` of the deck has the same kind, id, line and `fp`. A card the chronicler dealt adds `cronista: true`
+and has `from` = `n` (the fixed counter did not move): its button reads «Expedición del cronista», with no number, and
+only the other expeditions say where the undated ones end.
 `fips` and `muni` are the INE codes of the cell's province (null off the album) and municipality (world.json
 `counties[].geoid`), added by `log`; a lost request has both null. `from` is the number the button showed, below `n`
 when cards that would spoil today's hex were skipped. `day` is the game's day number (`web/js/day.js`; `dateOfDay(n)`

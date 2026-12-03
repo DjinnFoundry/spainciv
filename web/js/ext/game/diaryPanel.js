@@ -105,7 +105,7 @@ export function itemText(item, c) {
       const entry = c.xp && findCard(c.xp.deck, item);
       const finding = entry && cardText(c.xp.ctx, entry, c.xp.deck.floor).finding;
       if (!finding) return line(t("game.diary.xp.gone", n));
-      const linked = (text) => ({ ...line(text), xp: item.n });
+      const linked = (text) => ({ ...line(text), xp: item.n, cronista: !!item.cronista });
       if (c.spoils?.(placeCells(cardPlace(c.xp.ctx, entry), c.w.raw.owner))) return linked(t("game.diary.xp.hidden"));
       return linked(finding);
     }
@@ -219,7 +219,9 @@ function diaryHtml(d, c, open) {
       const end = x.at + x.place.name.length;
       body = `${esc(x.text.slice(0, x.at))}<button type="button" class="gm-diary-place" data-mark="${c.marks.length - 1}">${esc(x.place.name)}</button>${esc(x.text.slice(end))}`;
     }
-    const xp = x.xp ? `<button type="button" class="gm-diary-xp" data-xp="${x.xp}" aria-label="${esc(t("game.diary.xp.open", { n: x.xp }))}">${esc(t("game.diary.xp.label", { n: x.xp }))}</button> ` : "";
+    // the chronicler's card has no number of the visitor's (E400), so its button names the chronicler instead
+    const label = (k) => t(x.cronista ? `game.diary.xp.${k}.cronista` : `game.diary.xp.${k}`, { n: x.xp });
+    const xp = x.xp ? `<button type="button" class="gm-diary-xp" data-xp="${x.xp}" aria-label="${esc(label("open"))}">${esc(label("label"))}</button> ` : "";
     return `<li>${xp}${body}</li>`;
   };
   const fold = (id, summary, html) => `<details class="gm-diary-fold" data-fold="${id}"${open.has(id) ? " open" : ""}>

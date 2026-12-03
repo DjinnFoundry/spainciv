@@ -413,6 +413,24 @@ card that would pass within 25 km of today's hex of the daily game, while that g
 request is not protected. The counter is kept in the browser. Expeditions do not score and do not feed the game's
 clues, the requests or the Unciv map (DECISIONS A106, A107, E309-E363).
 
+With «España por descubrir» on, the chronicler («el cronista») picks each expedition instead of the fixed order
+(`web/js/ext/expedicion/cronista.js`, DECISIONS A142, A143, E397-E400). The button then reads «Expedición» with no
+number, because the next card depends on the fog at the moment of the click. The chronicler keeps the fixed deal's mix
+of slots (8 lens, 5 wonder, 1 What's new in every 14 in a row): each kind starts a new lap on its own when its cards
+run out, as the fixed deal's queues do, so What's new comes back every 140 expeditions. Of the cards of the slot's kind
+it has not dealt in that lap, and that the visitor has not seen in the fixed order, it takes one outside the previous
+card's province (kept in the browser, so a reload does not repeat it): first the one whose provinces have the largest
+share of land hexes still under fog, then a lens never put on in this browser, then the card's number in the fixed
+order. With the fog untouched the first card is expedition 1. The kicker says «Expedición · la elige el cronista», with
+no number, because the card's number in the fixed order would read as the visitor's count; that number goes in the
+link, so `#expedicion={n}` shows the same card to anyone; in the browser that dealt it, back, forward and a reload
+keep the chronicler's kicker. When the fixed order would have dealt another card, a line under the finding says why
+(the fog there is untouched, nowhere has more, or some is left), with no figure, and only when the reason differs
+from the last line's; the finding already names the place. The fixed counter is not touched: with the fog off the
+button goes back to «Expedición {n}», skipping the cards the chronicler has already dealt while the fixed order is in
+the lap it was in when they were dealt, and a card in the province of the one on screen. The game's logbook lists the chronicler's
+cards too, each under «Expedición del cronista» with no number.
+
 ## Hunter and prey
 
 The panel «Cazador y presa» / "Hunter and prey" (`web/js/ext/cazador`, data `pipeline/build/spain_cazador.py`) puts two

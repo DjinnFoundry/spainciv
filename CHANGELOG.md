@@ -104,6 +104,14 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   sale sin fecha, nunca con una inventada. «Descargar imagen» guarda la semana sin nombrar el sitio de hoy ni el de
   ayer (A140, A141, E393-E396). Las pestañas del juego caben en una línea en los dos idiomas y la del álbum pasa a
   «Álbum 3/50».
+- **El cronista elige la expedición.** Con «España por descubrir» encendida, el botón dice «Expedición» sin número y
+  cada clic va adonde queda más niebla, fuera de la provincia de la expedición anterior y, en un hueco de lente, a una
+  lente que el cronista aún no tiene apuntada. Sigue la mezcla de lentes, maravillas y novedades del orden fijo en cada
+  14 expediciones: cada tipo vuelve a empezar por su cuenta cuando se le acaban las tarjetas. Cuando el orden fijo
+  habría dado otra tarjeta, una línea bajo el hallazgo dice por qué, sin cifras, y no repite la razón de la anterior.
+  El enlace lleva el número de la tarjeta en el orden fijo y enseña lo mismo a cualquiera; volver atrás o recargar
+  mantiene el título del cronista. Con la niebla apagada el orden fijo sigue donde estaba y salta lo que ya repartió el
+  cronista mientras siga en la misma vuelta (A142, A143, E397-E400).
 - **«Tres ciudades».** Una tercera pestaña del juego: funda tres ciudades sobre el mapa real y hazlas crecer en diez
   turnos, los años del Padrón de 2016 a 2025. Cada turno cada ciudad gana un hexágono (el que elijas, con sus puntos
   escritos en el mapa, o el de más patrimonio) y suma su Comida, Producción, Ciencia y Cultura (censo de 2024 e I+D

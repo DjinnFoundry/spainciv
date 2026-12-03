@@ -17,6 +17,17 @@ export default {
   "expedicion.button": "Expedición {n}",
   "expedicion.button.title": "Enviar la expedición {n}: un hallazgo de los datos en el mapa",
   "expedicion.kicker": "Expedición {n}",
+  // With «España por descubrir» on, the chronicler picks each card from the fog (DECISIONS E397-E400): the button has no
+  // number, since the next card depends on the fog at the click, and neither has the kicker (the card's number in the
+  // fixed order would read as the visitor's count); a line under the finding says why, with no figure, when the fixed
+  // order would have dealt another card and the reason is not the one the last line gave.
+  "expedicion.button.cronista": "Expedición",
+  "expedicion.button.cronista.title": "Enviar una expedición: el cronista elige adónde según lo que te queda por descubrir",
+  "expedicion.kicker.cronista": "Expedición · la elige el cronista",
+  "expedicion.cronista.new": "El cronista te manda aquí: la niebla sigue sin tocar.",
+  "expedicion.cronista.most": "El cronista te manda aquí: ningún sitio tiene más niebla.",
+  "expedicion.cronista.other": "El cronista te manda aquí: aún queda niebla.",
+  "expedicion.cronista.lens": "Esta lente aún no está en el cuaderno del cronista.",
   "expedicion.next": "Otra expedición",
   "expedicion.close": "Cerrar la expedición (Esc)",
   "expedicion.loading": "Preparando la expedición…",
@@ -87,5 +98,5 @@ export default {
   "expedicion.novedad.line": "En el mapa: {line}",
   "expedicion.open": "Abrir en Novedades",
   "expedicion.spoiler": "Esta expedición pasa cerca del hexágono de hoy del juego. Termina la partida para verla.",
-  "expedicion.fog": "Con «{explore}» encendido, cada expedición despeja la niebla donde llega.",
+  "expedicion.fog": "Con «{explore}» encendido, cada expedición despeja la niebla donde llega y el cronista elige la siguiente por lo que te queda por ver.",
 };

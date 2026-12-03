@@ -179,6 +179,20 @@ class DaysTest(unittest.TestCase):
         self.assertEqual(got["ones"], ["Una partida del hexágono con fecha.", "Un encargo con fecha.", "Una expedición con fecha."])
         self.assertEqual(got["zeros"], ["Una partida del hexágono con fecha."])  # no zero counts
 
+    def test_the_chroniclers_cards_are_kept_as_its_own_and_never_date_the_counter(self):
+        # «España por descubrir» on: the chronicler's card is logged with from = n and `cronista` (expedicion/index.js),
+        # and only the fixed order's cards say where the undated expeditions end.
+        got = diary("""
+            const kept = D.normalize({ entries: [xp(2, 9, 9, { cronista: true }), xp(2, 4, 4, { cronista: false }),
+              xp(2, 5, 5, { cronista: 'yes' }), xp(2, 6)] }, fipsSet);
+            const both = D.days({ entries: [xp(3, 2, 2, { cronista: true }), xp(3, 7, 6)], expeditions: 7 });
+            const only = D.days({ entries: [xp(3, 40, 40, { cronista: true })], expeditions: 5 });
+            out({ kept: kept.map((e) => [e.n, e.cronista ?? null]), both: both.undated.upTo, only: only.undated.upTo });
+        """)
+        self.assertEqual(got["kept"], [[6, None], [9, True]])
+        self.assertEqual(got["both"], 5)  # no. 2 was the chronicler's: the counter stood at 5 before no. 7
+        self.assertEqual(got["only"], 5)  # the counter itself, never the chronicler's card number
+
     def test_skipped_expedition_numbers_are_never_undated(self):
         # The button skips a card that would give today's hex away (expedicion/model.js nextTurn): no. 5 is never sent.
         got = diary("""
@@ -367,6 +381,22 @@ class WordsTest(unittest.TestCase):
         self.assertIn(f'data-xp="{n}"', got["again"])
         self.assertIn(html.escape(got["want"], quote=False), got["again"])
 
+
+    @unittest.skipUnless(BUILT, "expediciones.json is not built")
+    def test_the_chroniclers_card_has_no_number_on_its_button(self):
+        got = diary(self.XP + """
+            setCountry({ country: { ...world.country, data: ['expediciones', 'wonders', 'novedades'] } }, null);
+            const app = { w, lensById: lenses, data: {}, game: {}, async loadData(n) { return (this.data[n] = load(n)); } };
+            const el = { innerHTML: '', parentElement: null, querySelector: () => null, querySelectorAll: () => [] };
+            const o = { w, view: null, storageOk: true, entries: [{ ...sent(nLens), from: nLens, cronista: true }], stats: null,
+              requestStats: null, today: 2, placeOf, isLand, onImage() {} };
+            DP.renderDiary(el, app, o);
+            for (let k = 0; k < 20; k++) await new Promise((r) => setTimeout(r, 0));
+            out({ html: el.innerHTML, n: nLens });
+        """)
+        self.assertIn(f'data-xp="{got["n"]}"', got["html"])  # it still opens card n, as the chronicler's link does
+        self.assertIn('aria-label="Abrir la tarjeta que eligió el cronista">Expedición del cronista</button>', got["html"])
+        self.assertNotIn(f'>Expedición {got["n"]}<', got["html"])
 
 @unittest.skipUnless(NODE, "node is not installed")
 class WeekCardTest(unittest.TestCase):

@@ -100,6 +100,28 @@ export function placeCells(place, owner) {
   return out;
 }
 
+const sizes = new WeakMap();
+/** Land hexes per province of `owner`, counted once per array. */
+function provinceSizes(owner) {
+  let out = sizes.get(owner);
+  if (!out) {
+    out = new Map();
+    for (const o of owner) if (o >= 0) out.set(o, (out.get(o) ?? 0) + 1);
+    sizes.set(owner, out);
+  }
+  return out;
+}
+
+/** The provinces a place covers, the one with most of its hexes (as `placeCells` counts them) first: the chronicler
+ *  weighs their fog. A province of the place counts its size, so no card walks `owner`. */
+export function placeProvinces(place, owner) {
+  const hexes = new Map(), size = provinceSizes(owner);
+  const add = (p, n) => p >= 0 && n > 0 && hexes.set(p, (hexes.get(p) ?? 0) + n);
+  for (const c of place.cells) add(owner[c], 1);
+  for (const p of place.states) add(p, size.get(p) ?? 0);
+  return [...hexes.keys()].sort((a, b) => hexes.get(b) - hexes.get(a) || a - b);
+}
+
 const list = (ctx, items) => new Intl.ListFormat(ctx.locale, { type: "conjunction" }).format(items);
 const muniOf = (ctx, cell) => ctx.raw.counties[ctx.raw.county[cell]]?.name ?? "";
 const provOf = (ctx, cell) => ctx.raw.states[ctx.raw.owner[cell]]?.name ?? "";
