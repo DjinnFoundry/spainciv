@@ -2493,7 +2493,8 @@ F233). Two readers through main.js's cached `loadData`, so one request (A264): t
 ```jsonc
 {
   "version": 1, "sources": ["epsap", "ine_ecp_provincias"], "vintage": Text,
-  "edition": "2026-01", "revision": "2026-08",   // the bulletin's month and its PDF's revision
+  "edition": "2026-01",                          // the bulletin's month
+  "updated": {"zip": "2026-07-17", "pdf": "2026-08-26"},  // each file's Last-Modified (the licence's update date)
   "dates": {"general": "2026-01-01", "cataluna_ccaa": "2025-07-01", "universities": "2024-12-31",
             "tgss": "2025-12-15"},              // reference dates of the edition (Anexo I)
   "population": {"date": "2026-01-01", "label": "Definitivo"},  // INE's stage of the divisor
@@ -2506,19 +2507,23 @@ F233). Two readers through main.js's cached `loadData`, so one request (A264): t
                        "total": 8514,            // people working in the province
                        "rate": 93.6,             // total ÷ pop × 1000, one decimal (computed only here)
                        "groups": {"estado": 1519, "comunidad": 5202, "local": 1793, "universidades": 0},
-                       "rates": {"estado": 16.7, "comunidad": 57.2, "local": 19.7},  // the groups with a view
+                       "rates": {"estado": 16.7, "comunidad": 57.2, "local": 19.7, "universidades": 0.0},
+                                                 // each group's rate; local null in Ceuta and Melilla (no local tier)
                        "functions": {"ministerios": int, …},   // the 13 functions, flat
                        "types": {"carrera": int, "laboral": int, "otro": int}},
                 …},                               // the 52 INE province codes
-  "spain": {same shape},                          // the provinces plus the staff abroad; pop is Spain's ECP
+  "spain": {same shape},                          // the provinces plus the staff abroad over Spain's ECP
   "abroad": 9694,                                 // State staff abroad, in Spain and in no province
   "views": ["todas", "estado", "comunidad", "local"],   // no universities view (E564)
-  "domain": {"todas": [49, 110], "estado": [3, 29], "comunidad": [17, 58], "local": [0, 23]},  // [p2, p98] rounded out
-  "universities_by_seat": {"01": 7226, …},        // provinces with a university seat
+  "domain": {"todas": [46, 110], "estado": [3, 29], "comunidad": [17, 58], "local": [7.7, 24]},  // [p2, p98] rounded
+                                                 // out, null rates left out
+  "universities_by_province": {"01": 7226, …},    // university staff where the bulletin puts them, after corrections
+  "corrections": [{"university": "VALÈNCIA (ESTUDI GENERAL)", "from": "03", "to": "46", "people": 8602}],
+                                                 // universities moved off the bulletin's province (epsap.MOVED)
   "share_words": {"estado": Text, …},             // each group's share of Spain as game_copy.share_words says it
   "notes": {"workplace", "universities", "dates", "scope", "local_tgss", "ceuta_melilla", "abroad", "grouping",
             "denominator", "no_judgement": Text},
-  "credit": Text,                                 // the citation the licence asks for, with the edition and revision
+  "credit": Text,                                 // the citation the licence asks for, with the edition and both days
   "links": {"page", "zip", "pdf", "licence", "ecp": url}
 }
 ```
@@ -2526,12 +2531,14 @@ F233). Two readers through main.js's cached `loadData`, so one request (A264): t
 `check()` fails on: not the 52 provinces; groups that do not add up to the total, functions that do not add up to
 their group, or types that do not add up to the total; provinces plus abroad that are not Spain, or provinces' residents
 that are not Spain's; Spain not the bulletin's Table 1.6 (`epsap.PUBLISHED`: the local sector, the State and community
-sectors together with the universities, and the total); a rate off people ÷ residents × 1000 beyond rounding; a
-negative value; a view's domain with low ≥ high; a note missing in either language; the credit line without the
+sectors together with the universities, and the total); a province's total off its row of Table 1.6 beyond the
+corrections, or a correction without its note; a block without the four group rates, or Ceuta or Melilla with a local
+rate; a rate off people ÷ residents × 1000 beyond rounding; a negative value; a view's domain with low ≥ high; a note missing in either language; the credit line without the
 licence's citation; a file over 40 kB.
 
-Interims. `epsap.json` = `{"edition", "revision", "dates", "published": {"estado", "comunidad", "local", "total"},
-"sha256": {file: hex}, "links", "credit", "provinces": {code: {"groups", "functions", "types"}}, "abroad": {same}}`.
+Interims. `epsap.json` = `{"edition", "updated": {"zip", "pdf"}, "dates", "published": {"estado", "comunidad",
+"local", "total"}, "table_1_6": {code | "EXTRANJERO": int}, "corrections": [...], "sha256": {file: hex}, "links",
+"credit", "provinces": {code: {"groups", "functions", "types"}}, "abroad": {same}}`, the provinces after corrections.
 `ine_ecp_provincias.json` = `{"date": "2026-01-01", "label": "Definitivo", "provinces": {code: int}, "spain": int,
 "url"}`.
 

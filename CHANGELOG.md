@@ -8,10 +8,10 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ### Añadido
 - **Empleados públicos.** Una lente de Hacienda pública pinta las personas que trabajan para las administraciones en
   cada provincia por cada mil habitantes: unas 62 en España, de los microdatos del Boletín Estadístico del Personal al
-  Servicio de las Administraciones Públicas de enero de 2026, que suman lo mismo que la tabla por provincias del
-  boletín, y de la población del INE el mismo 1 de enero. Vistas por administración (todas, Estado, comunidad,
-  ayuntamientos y diputaciones); las universidades no tienen vista porque cada una cuenta entera en la provincia de su
-  sede. El panel da tres frases de España, las 52 provincias por nombre con su barra por administración y un pliegue
+  Servicio de las Administraciones Públicas de enero de 2026, que dan fila a fila la tabla por provincias del boletín,
+  y de la población del INE el 1 de enero. Vistas por administración (todas, Estado, comunidad, ayuntamientos y
+  diputaciones); las universidades no tienen vista porque el boletín pone cada una entera en una sola provincia, y la
+  Universitat de València, que pone en Alicante, cuenta aquí en Valencia. El panel da tres frases de España, las 52 provincias por nombre con su barra por administración y un pliegue
   con las cifras por función y tipo de personal, las notas (cada persona cuenta donde trabaja, fechas, exclusiones) y
   la cita que pide la licencia. El consejero de economía tiene una sección con las cifras de España (A264, A265,
   E564-E567, F232, F233).
