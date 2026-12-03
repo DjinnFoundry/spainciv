@@ -109,6 +109,9 @@ lists the public data behind the map.
 - **By car**: the driving time from any hex to every other over OpenStreetMap's roads at OSRM's car speeds, without
   traffic, and a panel that routes from A to B with the time, the km, the main roads and the towns on the way, plus a
   guessing game between two urban areas ([#lens=coche](https://spainciv.djinnfoundry.com/#lens=coche&hasta=46250)).
+- **Train or car?**: for each hex, which gets to Madrid first, the fastest train of the day or the car without
+  traffic; the route panel adds the train under the car and a game that asks which arrives first between two urban
+  areas ([#lens=tren_coche](https://spainciv.djinnfoundry.com/#lens=tren_coche)).
 - **Wonders**: the 16 National Parks.
 - **Play it**: the same Spain as a map for [Unciv](https://github.com/yairm210/Unciv), the open-source Civilization V
   (desktop and Android), with its real coast, relief, rivers and resources (wine where the wine denominations are,
