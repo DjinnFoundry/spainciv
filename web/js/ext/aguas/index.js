@@ -75,8 +75,8 @@ export function install(app) {
 
   function pointTip(p) {
     const [name, where, cls, ...rest] = M.markLines(doc, p).map(esc);
-    const source = p.cls === M.UNCLASSIFIED ? [] : [`<span class="muted">${rest.pop()}</span>`];
-    return [`<b>${name}</b>`, `<span class="muted">${where}</span>`, `<b>${cls}</b>`, ...rest, ...source].join("<br>");
+    const source = rest.pop(); // where the class comes from, or the rule an unclassified point misses
+    return [`<b>${name}</b>`, `<span class="muted">${where}</span>`, `<b>${cls}</b>`, ...rest, `<span class="muted">${source}</span>`].join("<br>");
   }
 
   // --- the panel -------------------------------------------------------------------------------------------------
@@ -90,6 +90,10 @@ export function install(app) {
       token++;
       unpick();
       wanted = null;
+      if (filter !== "todas") { // the next opening starts on every point, whatever link opens it
+        filter = "todas";
+        if (doc) paint();
+      }
     },
   });
 
@@ -99,6 +103,8 @@ export function install(app) {
     const { dock } = panel;
     if (!data?.points?.code?.length) {
       dock.innerHTML = `<p class="muted">${esc(t("aguas.loadError"))}</p>`;
+      lens.null_label = t("aguas.loadError"); // the hex tooltips stop saying «loading»
+      if (app.state.lens === lens) app.refreshLens();
       return;
     }
     if (!doc) {
@@ -119,6 +125,15 @@ export function install(app) {
     mark = picked = null;
     const card = panel.dock?.querySelector("[data-pick]");
     if (card) card.innerHTML = "";
+    markRow();
+  }
+
+  // The row of the picked point in the list of poor points says it is the current one.
+  function markRow() {
+    panel.dock?.querySelector("[data-poor]")?.querySelectorAll("[data-code]").forEach((b) => {
+      if (b.dataset.code === picked?.code) b.setAttribute("aria-current", "true");
+      else b.removeAttribute("aria-current");
+    });
   }
 
   function setFilter(f) {
@@ -139,13 +154,12 @@ export function install(app) {
       return f === "todas" ? null : f;
     },
     set(v) {
-      if (v == null) {
+      const f = v == null ? null : M.parseFilter(v);
+      if (!f) { // no filter, or one this map does not have: every point
         wanted = null;
         if (doc) setFilter("todas");
         return;
       }
-      const f = M.parseFilter(v);
-      if (!f) return;
       const l = app.hash.value("lens");
       if (l != null && l !== LENS_ID) return;
       if (!doc) wanted = f;
@@ -167,6 +181,7 @@ export function install(app) {
       card.innerHTML = pointTip(p);
       card.scrollIntoView?.({ block: "nearest" });
     }
+    markRow();
     app.requestDraw?.();
   }
 
@@ -180,7 +195,7 @@ export function install(app) {
       <details class="ab-fold"><summary>${esc(t("aguas.ficha"))}</summary><div data-ficha></div></details>
       <h3 class="wk-h3">${esc(t("aguas.poor"))}</h3>
       <p class="ab-pick" data-pick aria-live="polite"></p>
-      <ol class="wk-list" data-poor></ol>
+      <ol class="wk-list ab-poor" data-poor></ol>
       <h3 class="wk-h3">${esc(t("aguas.unplaced"))}</h3>
       <ul class="ab-off muted" data-off></ul>
       <details class="ab-fold"><summary>${esc(t("aguas.rules"))}</summary><div data-rules></div></details>
@@ -227,15 +242,15 @@ export function install(app) {
     const dock = panel.dock;
     if (!dock || !doc || !dock.querySelector("[data-poor]")) return;
     dock.querySelectorAll("[data-f]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.f === filter)));
-    panel.updateKey(lens, lens.name);
+    panel.updateKey(lens, t("aguas.key")); // not the lens's name, which the panel's title already says
     dock.querySelector("[data-counts]").innerHTML = M.countSentences(doc, filter).map((s) => `<p>${esc(s)}</p>`).join("");
     const poor = M.shown(all, filter).filter((p) => p.cls === M.POOR).sort((a, b) => a.place.localeCompare(b.place) || a.name.localeCompare(b.name));
-    dock.querySelector("[data-poor]").innerHTML = poor.map((p) => `<li><button type="button" class="wk-row" data-code="${esc(p.code)}" title="${esc(t("aguas.poorShow"))}">
+    dock.querySelector("[data-poor]").innerHTML = poor.map((p) => `<li><button type="button" class="wk-row" data-code="${esc(p.code)}" title="${esc(t("aguas.poorShow"))}"${p === picked ? ' aria-current="true"' : ""}>
         <span class="wk-name">${esc(p.name)}</span><span class="wk-amt muted">${esc(p.place)}</span></button></li>`).join("")
       || `<li class="muted">${esc(t("aguas.poorNone"))}</li>`;
     const off = M.shown(unplaced, filter);
     dock.querySelector("[data-off]").innerHTML = off.map((u) => `<li>${esc(t("aguas.offLine", {
-      name: u.name, place: u.municipality, cls: M.className(u.cls), why: t(`aguas.why.${u.why}`) }))}</li>`).join("")
+      name: u.name, place: u.municipality, cls: M.className(u.cls), why: M.whyText(doc, u.why) }))}</li>`).join("")
       || `<li>${esc(t("aguas.offNone"))}</li>`;
   }
 }

@@ -55,6 +55,12 @@ class RulesTest(unittest.TestCase):
         self.assertEqual(got[0], [4, 4, 4, 0, 0, 2, 3])
         self.assertEqual(got[1], [3, 0, 4])
 
+    def test_why_off_the_map_takes_the_distance_from_the_file(self):
+        got = run("const doc = { rules: { muni_km: 5, station_km: 7.5 } };"
+                  "out(['municipality', 'province', 'coords'].map((w) => M.whyText(doc, w)));")
+        self.assertEqual(got, ["a más de 5 km de su municipio", "ningún hexágono de tierra de su provincia a menos de 7,5 km",
+                               "sin coordenadas válidas en los datos del Ministerio"])
+
     def test_the_change_from_the_season_before(self):
         got = run("out([[0, 1], [3, 1], [1, 1], [1, null], [4, 0], [0, 4]].map(([c, b]) => M.changeText(pt(0, 0, c, 0, b), 2024)));")
         self.assertEqual(got, ["Subió desde buena, su nota de 2024", "Bajó desde buena, su nota de 2024", None, None,
@@ -68,7 +74,8 @@ class PanelTest(unittest.TestCase):
         cls.doc = json.loads(FILE.read_text())
         cls.en = json.loads((ROOT / "sites/es/data/aguas.en.json").read_text())
 
-    def open(self, link: str, then: str = "", lang: str = "es", data=("aire", "chimeneas", "aguas"), phone=False):
+    def open(self, link: str, then: str = "", lang: str = "es", data=("aire", "chimeneas", "aguas"), phone=False,
+             fail=False):
         return run_panel(f"""
             const fileL = (n) => {{
               const base = file(n);
@@ -86,7 +93,7 @@ class PanelTest(unittest.TestCase):
             globalThis.window = {{ innerWidth: 1440, innerHeight: 900 }};
             const keep = (el) => Object.assign(el, {{ querySelector: (sel) => (els.has(sel) || els.set(sel, keep(fakeEl())), els.get(sel)) }});
             app.ui.dock = () => (app.dockEl = keep(fakeEl()));
-            Object.assign(app, {{ requestDraw() {{}}, cam: {{ scale: 1 }}, loadData: async (n) => (loads.push(n), fileL(n)),
+            Object.assign(app, {{ requestDraw() {{}}, cam: {{ scale: 1 }}, loadData: async (n) => (loads.push(n), {json.dumps(fail)} ? Promise.reject(new Error('blocked')) : fileL(n)),
                                  fitBounds: (...a) => fits.push(a), registerOverlay: (o) => overlays.set(o.id, o), hitCity: () => null }});
             for (const ext of ['aire', 'chimeneas', 'aguas']) (await import(`./web/js/ext/${{ext}}/index.js`)).install(app);
             const L = app.lensById.get('aguas_bano');
@@ -203,7 +210,7 @@ class PanelTest(unittest.TestCase):
                 """)["res"]
                 self.assertEqual(got["inland"], [only_inland])  # not «the nearest, 0 km: …», the point the filter hides
                 self.assertEqual(got["emptyInland"], [])  # the nearest is inland: not named under «Mar»
-                self.assertEqual(len(got["emptySea"]), 1)
+                self.assertEqual(len(got["emptySea"]), 2)  # where the nearest point is, then the point
                 self.assertEqual(got["none"], none_sea)
                 self.assertEqual(got["sea"], [only_sea])
 
@@ -217,6 +224,48 @@ class PanelTest(unittest.TestCase):
         """)["res"]
         self.assertIn("<b>Nota de 2025: sin clasificar</b>", got)
         self.assertNotIn("muestras de 2022 a 2025", got)
+        # the rule it misses, cited, with no guess at the cause
+        self.assertTrue(got.endswith('<span class="muted">Sin nota hasta reunir 16 muestras, o 12 con temporadas de ocho '
+                                     'semanas o menos o en zonas de acceso limitado (RD 1341/2007, art. 11.3 y Anexo IV)</span>'), got)
+
+    def test_a_failed_load_says_so_in_the_panel_and_the_tooltip(self):
+        got = self.open("#lens=aguas_bano", fail=True, then="const res = { dock: app.dockEl.innerHTML, none: L.null_label, refreshed: app.refreshed };")
+        self.assertIn("No se han podido cargar las aguas de baño.", got["res"]["dock"])
+        self.assertEqual(got["res"]["none"], "No se han podido cargar las aguas de baño.")  # no longer «Cargando…»
+        self.assertGreater(got["res"]["refreshed"], 0)
+
+    def test_the_off_map_reasons_use_the_files_distances(self):
+        got = self.open("#lens=aguas_bano")
+        km = self.doc["rules"]["station_km"]
+        self.assertIn(f"ningún hexágono de tierra de su provincia a menos de {km:g} km", got["off"])
+
+    def test_closing_the_panel_forgets_the_filter(self):
+        got = self.open("#lens=aguas_bano&agua=mar", then="""
+            app.setMode(null);
+            for (let i = 0; i < 3; i++) await tick();
+            app.keys.get('agua').set('rio');
+            app.setMode('aguas');
+            for (let i = 0; i < 3; i++) await tick();
+            const res = { agua: app.keys.get('agua').get() };
+        """)
+        self.assertIsNone(got["res"]["agua"])  # an unknown filter after Esc opens on every point, not the old «Mar»
+        self.assertEqual({c: v for c, v in enumerate(got["values"]) if v is not None}, self.worst_per_hex())
+
+    def test_the_clicked_poor_row_is_current_and_the_key_does_not_repeat_the_title(self):
+        pts = self.doc["points"]
+        code = next(c for k, c in enumerate(pts["code"]) if pts["class"][k] == 3)
+        got = self.open("#lens=aguas_bano", phone=True, then=f"""
+            const rows = () => els.get('[data-poor]').querySelectorAll('[data-code]')
+              .filter((b) => b.attrs['aria-current'] === 'true').map((b) => b.dataset.code);
+            els.get('[data-poor]').onclick({{ target: {{ closest: () => ({{ dataset: {{ code: {json.dumps(code)} }} }}) }} }});
+            const res = {{ picked: rows(), key: els.get('.pk-cap').textContent }};
+            app.keys.get('agua').set('interior');
+            for (let i = 0; i < 3; i++) await tick();
+            res.after = rows();
+        """)["res"]
+        self.assertEqual(got["picked"], [code])
+        self.assertEqual(got["after"], [])  # another filter: nothing picked
+        self.assertEqual(got["key"], "Peor nota de cada hexágono")
 
     def tips(self, lang):
         pts = self.doc["points"]
@@ -249,8 +298,10 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(got["crowded"][3], f"y {got['n'] - 3} puntos más")
         near = self.doc["near"]["point"][got["empty_cell"]]
         # the lens's null_label already says the hex has none: the line starts at the nearest
-        self.assertTrue(got["empty"][0].startswith(f"El más cercano, a {self.doc['near']['km'][got['empty_cell']]} km: "
-                                                   f"{pts['name'][near]}, "), got["empty"])
+        km, kind = self.doc["near"]["km"][got["empty_cell"]], ("en el mar", "en aguas interiores")[pts["kind"][near]]
+        self.assertEqual(got["empty"][0], f"El punto más cercano, a {km} km, está {kind}:")
+        self.assertTrue(got["empty"][1].startswith(f"{pts['name'][near]}, {self.doc['places'][pts['municipality'][near]]}: "),
+                        got["empty"])
         self.assertIn(f"<b>{pts['name'][k]}</b>", got["mark"])
         self.assertIn("Bajó desde ", got["mark"])
         self.assertIn("Nota de 2025: ", got["mark"])
@@ -271,7 +322,7 @@ class PanelTest(unittest.TestCase):
     def test_tooltips_in_english(self):
         got = self.tips("en")
         self.assertEqual(got["crowded"][3], f"and {got['n'] - 3} more points")
-        self.assertTrue(got["empty"][0].startswith("Nearest, "), got["empty"])
+        self.assertRegex(got["empty"][0], r"^The nearest point, \d+ km away, is (at sea|in inland water):$")
         self.assertIn("Down from ", got["mark"])
         self.assertIn("2025 class: ", got["mark"])
         self.assertIn("Class set by the Ministry of Health from the samples of 2022 to 2025", got["mark"])

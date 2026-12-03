@@ -4,7 +4,7 @@
 // cls2024: 0-4 | null, samples, first, last}.
 import { approx } from "../../approx.js";
 import { t, lang } from "../../i18n.js";
-import { dayMonth, int } from "../../format.js";
+import { dayMonth, int, localeNum } from "../../format.js";
 
 export const CLASSES = ["excelente", "buena", "suficiente", "insuficiente", "sin_clasificar"];
 export const POOR = 3; // «insuficiente»
@@ -92,8 +92,14 @@ export function hexTip(doc, all, cells, i, filter = "todas") {
   if (k == null) return [];
   const p = all[k];
   if (filter !== "todas" && p.kind !== KIND[filter]) return [];
-  return [t("aguas.tip.nearest", { name: p.name, place: p.place, kind: kindText(p.kind), cls: className(p.cls),
-                                   km: int(doc.near.km[i]) })];
+  return [t(p.kind === 0 ? "aguas.tip.nearest.sea" : "aguas.tip.nearest.inland", { km: int(doc.near.km[i]) }),
+    t("aguas.tip.nearestPoint", { name: p.name, place: p.place, cls: className(p.cls) })];
+}
+
+/** Why a point is off the map, with the distance the rule uses from aguas.json (spain_aguas.MUNI_KM, STATION_KM). */
+export function whyText(doc, why) {
+  const km = { municipality: doc.rules.muni_km, province: doc.rules.station_km }[why];
+  return t(`aguas.why.${why}`, km == null ? {} : { km: localeNum(km) });
 }
 
 /** The change from 2024, or null when there is none to tell (the same class, or no 2024 class for the point). */
@@ -110,8 +116,8 @@ const dateOf = (iso) => {
   return dayMonth(m, d);
 };
 
-/** A point's tooltip as plain lines: its name, where it is, its class, the change from 2024, its samples and, for a
- *  classified point, where the class comes from (an unclassified one has no four seasons of samples). */
+/** A point's tooltip as plain lines: its name, where it is, its class, the change from 2024, its samples and, last,
+ *  where the class comes from, or for an unclassified point the rule's minimum of samples (no guess at the cause). */
 export function markLines(doc, p) {
   const lines = [p.name, `${p.place} · ${kindText(p.kind)}`,
     t("aguas.tip.class", { year: doc.season, cls: className(p.cls) })];
@@ -120,7 +126,8 @@ export function markLines(doc, p) {
   lines.push(p.samples
     ? t("aguas.tip.samples", { n: p.samples, count: int(p.samples), year: doc.season, first: dateOf(p.first), last: dateOf(p.last) })
     : t("aguas.tip.noSamples", { year: doc.season }));
-  if (p.cls !== UNCLASSIFIED) lines.push(t("aguas.tip.source", { from: doc.season - 3, to: doc.season }));
+  lines.push(p.cls === UNCLASSIFIED ? t("aguas.tip.unclassified")
+    : t("aguas.tip.source", { from: doc.season - 3, to: doc.season }));
   return lines;
 }
 
