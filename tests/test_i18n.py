@@ -590,7 +590,7 @@ class EnglishDataTest(unittest.TestCase):
                    r"Sistema Estatal de Referencia del Precio del Alquiler de Vivienda|datos\.gob\.es|Sierra de Guadarrama|"
                    r"Banco de Datos de la Naturaleza|Inventario Español del Patrimonio Natural y de la Biodiversidad|"
                    r"Inventario Español de Especies Terrestres|"
-                   r"Anuario de Estadística Forestal|Atlas de los Mamíferos Terrestres de España|Estadística Anual de Caza|"
+                   r"Anuario de Estadística Forestal|Atlas de los Mamíferos Terrestres(?: de España)?|Estadística Anual de Caza|"
                    r"Estadística de los declarantes del IRPF por municipios|Deuda viva de las Entidades Locales|"
                    r"Periodo medio de pago a proveedores de las Entidades Locales|"
                    r"liquidaciones de los presupuestos de las entidades locales|Banco de España|"

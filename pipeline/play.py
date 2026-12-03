@@ -441,7 +441,9 @@ def resource_texts(summary: dict, lang: str) -> dict[str, tuple[str, str, str]]:
     texts = template_json("unciv-resources.json", lang)
     numbers = {"horse_density": f"{summary['horse_density']:g}", "horse_comarcas": summary["horse_comarcas"],
                "cattle_density": f"{summary['cattle_density']:g}", "cattle_comarcas": summary["cattle_comarcas"],
-               "cattle_comarca_tiles": summary["cattle_comarca_tiles"]}
+               "cattle_comarca_tiles": summary["cattle_comarca_tiles"],
+               "deer_density": f"{summary['deer']['times']:g}", "deer_provinces": len(summary["deer"]["provinces"]),
+               "deer_placed": summary["deer"]["placed"]}
     for resource, crop in summary["crop_resources"].items():
         numbers |= {f"{resource.lower()}_density": f"{crop['times']:g}", f"{resource.lower()}_comarcas": crop["comarcas"]}
     return {r: (name, Template(src).substitute(numbers), word) for r, (name, src, word) in texts.items()}

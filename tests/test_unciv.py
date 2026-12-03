@@ -18,6 +18,7 @@ from unittest import mock
 from pipeline import countries, play, site
 from pipeline.core.lang import Text, pick
 from pipeline.build import spain_flags, spain_unciv, unciv, unciv_events
+from pipeline.build import spain_unciv_caza as caza
 from pipeline.build import spain_unciv_fire as fire
 from pipeline.build import spain_unciv_wonders as wonders
 from pipeline.core.paths import ROOT
@@ -414,7 +415,7 @@ class DesignationsTest(unittest.TestCase):
     def test_every_resource_has_a_place_in_the_order_and_texts_in_both_languages(self):
         used = set(spain_unciv.DESIGNATIONS.values()) | set(spain_unciv.FAMILIES.values()) | set(spain_unciv.SUBSTANCES.values()) \
             | set(spain_unciv.MINE_TYPES.values()) | set(spain_unciv.DEPOSITS.values()) | {"Horses"} \
-            | set(spain_unciv.CROP_RESOURCES)
+            | set(spain_unciv.CROP_RESOURCES) | {caza.RESOURCE}
         self.assertEqual(used, set(spain_unciv.ORDER))
         self.assertTrue(used <= set(unciv.RESOURCES))
         texts = json.loads((play.TEMPLATES / "unciv-resources.json").read_text(encoding="utf-8"))
@@ -518,7 +519,8 @@ class CattleTest(unittest.TestCase):
     def test_the_cattle_source_text_has_the_census_numbers(self):
         summary = {"horse_density": 4.0, "horse_comarcas": 20, "cattle_density": 3.0, "cattle_comarcas": 28,
                    "cattle_comarca_tiles": 8, "crop_resources": {"Wheat": {"times": 4.0, "comarcas": 15},
-                                                                 "Cotton": {"times": 4.0, "comarcas": 11}}}
+                                                                 "Cotton": {"times": 4.0, "comarcas": 11}},
+                   "deer": {"times": 2.0, "provinces": ["16", "19", "11"], "placed": 2, "unplaced": 1}}
         self.assertIn("al menos 3 veces la densidad de bovinos de España (Censo Agrario 2020, INE): 28 comarcas pasan "
                       "el corte y 8 tienen pradera libre y llevan casilla; Unciv solo deja el ganado en pradera",
                       play.resource_texts(summary, "es")["Cattle"][1])
@@ -526,6 +528,73 @@ class CattleTest(unittest.TestCase):
                       "cut-off and 8 have free grassland and get a tile", play.resource_texts(summary, "en")["Cattle"][1])
         self.assertIn("4 veces la densidad de équidos de España (Censo Agrario 2020, INE): 20 comarcas",
                       play.resource_texts(summary, "es")["Horses"][1])
+        self.assertIn("al menos 2 veces los ciervos, corzos y gamos por km² de España (Anuario de Estadística Forestal "
+                      "2024, MITECO): 3 provincias", play.resource_texts(summary, "es")["Deer"][1])
+        self.assertIn("and 2 have one", play.resource_texts(summary, "en")["Deer"][1])
+
+
+class DeerTest(unittest.TestCase):
+    """The base ruleset's Deer in the provinces where most cervids are hunted (spain_unciv_caza, DECISIONS E448)."""
+
+    # Cuenca hunts 5 cervids a km² (a blank fallow deer counts as none), Soria 1, Vizcaya has no figure at all.
+    CAZA = {"provinces": {
+        "16": {"hunted": {"ciervo": 300, "corzo": 200, "gamo": None}},
+        "42": {"hunted": {"ciervo": 50, "corzo": 50, "gamo": 0}},
+        "48": {"hunted": {"ciervo": None, "corzo": None, "gamo": None}}}}
+    KM2 = {"16": 100.0, "42": 100.0, "48": 50.0}
+    IN, OUT = (-2.1, 40.1), (-2.5, 41.8)
+
+    class Proj:
+        """Lon/lat of a fine hex centre: west of x = 40 km is in the atlas's square, east of it is not."""
+
+        def inverse(self, x, y):
+            return DeerTest.IN if x < 40 else DeerTest.OUT
+
+    def test_only_provinces_dense_enough_densest_first(self):
+        dense, spain = caza.dense_provinces(self.CAZA, self.KM2)
+        # Spain: 600 cervids over the 200 km² of the provinces with a figure; Cuenca's 5 a km² is under 2 × 3.
+        self.assertEqual((dense, spain), ([], 3.0))
+        self.assertEqual(caza.dense_provinces(self.CAZA, self.KM2, 1.5)[0], ["16"])
+        self.assertEqual(caza.dense_provinces(self.CAZA, self.KM2, 0.3)[0], ["16", "42"])
+
+    def test_the_tile_weights_count_only_hexes_in_the_atlas_squares(self):
+        world = fine_world(cols=8, rows=6)
+        world["states"] = [{"fips": "16"}, {"fips": "42"}]
+        set_land(world, range(8), owner=0)
+        set_land(world, range(8, 16), owner=1)
+        fine = HexGrid(**world["grid"])
+        grid = unciv.Grid.covering(fine, 25.0)
+        ieet = {"squares": {"30TWK00": list(caza.utm_code(*self.IN))},
+                "species": {"corzo": {"cells": ["30TWK00"]}, "ciervo": {"cells": []}}}
+        with mock.patch.object(caza, "CERVID_DENSITY", 0.3):
+            areas, spain = caza.deer_areas(world, grid, fine, self.Proj(), self.CAZA, ieet, self.KM2)
+        west = [c for c in range(8) if fine.center(*fine.col_row(c))[0] < 40]
+        self.assertEqual(list(areas), ["16", "42"])
+        self.assertEqual(sum(areas["16"].values()), len(west))
+        self.assertEqual(spain, 3.0)
+
+    def test_deer_stand_only_on_forest_or_tundra_one_per_province(self):
+        grid = unciv.Grid(25.0, 6, 5, (100.0, 100.0))
+        tiles = [unciv.Tile(base="Plains") for _ in grid.tiles]
+        tiles[4].features = ["Forest"]
+        tiles[9].base = "Tundra"
+        areas = {"16": Counter({3: 9, 4: 2, 9: 1}), "19": Counter({3: 4}), "45": Counter({9: 5})}
+        placed, unplaced = spain_unciv.place_census_areas({caza.RESOURCE: areas}, grid, tiles)
+        self.assertEqual([t for t, x in enumerate(tiles) if x.resource == "Deer"], [4, 9])
+        self.assertEqual((placed, unplaced), (Counter({"Deer": 2}), Counter({"Deer": 1})))
+
+    def test_no_community_takes_the_deer_as_its_unique(self):
+        totals = Counter({"Deer": 5, "Wine": 100})
+        self.assertEqual(spain_unciv.unique_resource(Counter({"Deer": 3, "Wine": 10}), totals, 0.15), "Wine")
+        self.assertIsNone(spain_unciv.unique_resource(Counter({"Deer": 3}), totals, 0.15))
+
+    def test_spains_deer_add_up(self):
+        summary = built()["summary"]
+        deer = summary["deer"]
+        self.assertEqual(deer["times"], caza.CERVID_DENSITY)
+        self.assertEqual(deer["placed"] + deer["unplaced"], len(deer["provinces"]))
+        self.assertEqual(summary["resources"].get("Deer", 0), deer["placed"])
+        self.assertGreater(deer["placed"], 0)
 
 
 class CropResourceTest(unittest.TestCase):
