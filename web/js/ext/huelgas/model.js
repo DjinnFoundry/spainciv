@@ -4,11 +4,28 @@
 // employees and rate of every year; the rates are computed there and only shown here (DECISIONS A155).
 import { t } from "../../i18n.js";
 import { approx } from "../../approx.js";
+import { playOrder as fromNext } from "../avisos/model.js";
 
-// The same rules as the warnings' years (parseYear: a link's year the file has, else null; playOrder: from the year
-// after the one shown to the last) and COVID-19's provinces (cellIndex: hex → index of its province).
-export { parseYear, playOrder } from "../avisos/model.js";
+// The same rules as the warnings' years (parseYear: a link's year the file has, else null) and COVID-19's provinces
+// (cellIndex: hex → index of its province).
+export { parseYear } from "../avisos/model.js";
 export { cellIndex } from "../covid/series.js";
+
+// One petrol blue (OKLCH hue 205), no alarm colour: lightness rises evenly from 0.30 to 0.80 and chroma from 0.02 to
+// 0.11, so a rate under the domain's floor takes a quiet dark grey and the most weight goes to the highest rates; the
+// light end stays darker than the map's labels. No other year-by-year rate lens uses this hue (COVID-19 is purple, the
+// warnings orange). DECISIONS E421. The lens and the Economy advisor's section share it.
+export const RAMP = ["#223133", "#2c494c", "#356267", "#3e7d84", "#4798a1", "#4fb5c0", "#56d2df"];
+export const BAR = RAMP[5];
+/** A hatched fill of `color`: the bars of an incomplete year. */
+export const hatch = (color) => `repeating-linear-gradient(135deg,${color} 0 3px,transparent 3px 6px)`;
+
+/** The years play steps through: from the one after `from` to the last, or the whole series when fewer than two would
+ *  be left (the default year is the last complete one, so play from it shows every year). */
+export function playOrder(years, from) {
+  const rest = fromNext(years, from);
+  return rest.length < 2 ? [...years] : rest;
+}
 
 /** The hash value of a year: null for the file's default. */
 export const hashOf = (doc, year) => (year === doc.default_year ? null : String(year));
@@ -20,6 +37,8 @@ export function step(doc, year, by) {
 }
 
 export const isPartial = (doc, year) => !!doc.partial?.[year];
+/** A complete year whose December release still has provisional data. */
+export const isProvisional = (doc, year) => !!doc.provisional?.[year];
 
 /** A month "YYYY-MM" by name in `locale` ("octubre", "October"). */
 const monthName = (ym, locale) => new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" })
@@ -31,13 +50,17 @@ export function partialMonths(doc, year, locale) {
   return { from: monthName(p.from, locale), to: monthName(p.to, locale) };
 }
 
-/** A year as the picker and the title say it: "2025", or "2026 (enero–octubre, provisional)". */
+/** A year as the picker and the title say it: "2025", "2025 (provisional)" or "2026 (enero–octubre, provisional)". */
 export function yearLabel(doc, year, locale) {
-  return isPartial(doc, year) ? t("huelgas.partialYear", { year, ...partialMonths(doc, year, locale) }) : String(year);
+  if (isPartial(doc, year)) return t("huelgas.partialYear", { year, ...partialMonths(doc, year, locale) });
+  return isProvisional(doc, year) ? t("huelgas.provisionalYear", { year }) : String(year);
 }
 
-/** A year as a bar's label: "2025", or "2026 (parcial)". */
-export const shortLabel = (doc, year) => (isPartial(doc, year) ? t("huelgas.partialShort", { year }) : String(year));
+/** A year as a bar's label: "2025", "2025 (provisional)" or "2026 (parcial)". */
+export function shortLabel(doc, year) {
+  if (isPartial(doc, year)) return t("huelgas.partialShort", { year });
+  return isProvisional(doc, year) ? t("huelgas.provisionalYear", { year }) : String(year);
+}
 
 /** The lens values of a year: each hex takes its province's rate, null outside every province. A fresh array, so a
  *  year switch replaces the lens's `values`. */

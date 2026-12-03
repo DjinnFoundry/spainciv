@@ -226,8 +226,9 @@ export function mount(ctx) {
     t("adv.eco.c2", { gdpVintage: esc(nation.gdp_vintage || "BEA"), vintage: esc(nation.vintage || "ACS") }),
     t("adv.eco.c3"),
   ]));
-  mountHacienda(ctx); // Spain's public finance, once data/hacienda.json loads; nothing where the map has none
-  mountStrikes(ctx); // Spain's days not worked due to strikes, once data/huelgas.json loads; nothing elsewhere
+  // Spain's public finance, once data/hacienda.json loads, then Spain's days not worked due to strikes (huelgas.json),
+  // in that order; nothing where the map has neither
+  Promise.resolve(mountHacienda(ctx)).catch((e) => console.error("hacienda section failed", e)).finally(() => mountStrikes(ctx));
 
   return {
     onMapHover(h) {

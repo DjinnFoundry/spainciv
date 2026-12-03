@@ -17,6 +17,7 @@ export default {
   "huelgas.playTitle": "Steps through the years one by one to the last",
   "huelgas.partialYear": "{year} ({from}–{to}, provisional)",
   "huelgas.partialShort": "{year} (partial)",
+  "huelgas.provisionalYear": "{year} (provisional)",
   "huelgas.prose.full": "In {year}, {fig} working days per thousand employees were lost to strikes in Spain.",
   "huelgas.prose.partial": "In {year}, from {from} to {to}, {fig} working days per thousand employees were lost to strikes in Spain, on provisional data.",
   "huelgas.bars": "Spain, year by year",

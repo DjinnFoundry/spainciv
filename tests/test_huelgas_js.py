@@ -57,8 +57,18 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(got[0], [2019, 2021, None, None, None])
         self.assertEqual(got[1], [None, "2019"])
         self.assertEqual(got[2], [None, 2020, None])
-        self.assertEqual(got[3:5], [[2021], [2019, 2020, 2021]])
-        self.assertEqual(got[5], ["2020", "2021 (enero–abril, provisional)", "2021 (parcial)"])
+        # one year or none after the one shown: the whole series, so play from the default year shows every year
+        self.assertEqual(got[3:5], [[2019, 2020, 2021], [2019, 2020, 2021]])
+        got5 = got[5]
+        got = run("out([M.playOrder([2019, 2020, 2021, 2022], 2019), M.playOrder([2019, 2020, 2021, 2022], 2020)]);")
+        self.assertEqual(got, [[2020, 2021, 2022], [2021, 2022]])
+        self.assertEqual(got5, ["2020", "2021 (enero–abril, provisional)", "2021 (parcial)"])
+
+    def test_a_provisional_complete_year_says_so(self):
+        got = run("""const d = { ...doc, provisional: { 2020: { updated: '2021-02-05' } } };
+          out([M.yearLabel(d, 2020, 'es-ES'), M.shortLabel(d, 2020), M.isProvisional(d, 2020), M.isProvisional(d, 2019),
+               M.yearLabel(d, 2019, 'es-ES')]);""")
+        self.assertEqual(got, ["2020 (provisional)", "2020 (provisional)", True, False, "2019"])
 
     def test_english_labels(self):
         got = run("out([M.yearLabel(doc, 2021, 'en-GB'), M.shortLabel(doc, 2021)]);", lang="en")
@@ -105,9 +115,12 @@ class ModelTest(unittest.TestCase):
                     self.assertIsNone(BANNED.search(text))
 
     def test_the_advisor_section_shows_spain_only(self):
-        got = run("out([A.headline(doc), A.yearRows(doc).map((r) => [r.label, r.value])]);")
+        got = run("out([A.headline(doc), A.yearRows(doc).map((r) => [r.label, r.value, r.color]), M.BAR]);")
         self.assertEqual(got[0], {"year": 2020, "days": 170, "rate": 37.78, "first": 2019, "last": 2020, "partial": 2021})
-        self.assertEqual(got[1], [["2019", 69.11], ["2020", 37.78], ["2021 (parcial)", 21.56]])
+        self.assertEqual([r[:2] for r in got[1]], [["2019", 69.11], ["2020", 37.78], ["2021 (parcial)", 21.56]])
+        # the partial year's bar is hatched, as in the lens; the complete years are plain
+        self.assertEqual([r[2] for r in got[1][:2]], [got[2], got[2]])
+        self.assertTrue(got[1][2][2].startswith("repeating-linear-gradient") and got[2] in got[1][2][2])
 
     def test_the_strings_avoid_the_banned_words(self):
         for part in ("es/huelgas.js", "en/huelgas.js"):
@@ -203,6 +216,31 @@ class PanelTest(unittest.TestCase):
             self.assertIn(words[0], got["res"][0])
             self.assertIn(words[1], got["res"][1])
             self.assertTrue(re.sub(r"\D", "", got["res"][0]).startswith(str(days)))
+
+    def test_the_tooltip_says_a_derived_figure_is_calculated(self):
+        got = self.open("#lens=huelgas&huelgas_anio=2020", """
+            const i = app.w.raw.owner.findIndex((o) => o >= 0 && app.w.raw.states[o].fips === '26');
+            const j = app.w.raw.owner.findIndex((o) => o >= 0 && app.w.raw.states[o].fips === '28');
+            var res = [lens().tip(i)[0], lens().tip(j)[0]];""")
+        self.assertTrue(got["res"][0].endswith("(calculada)"), got["res"])
+        self.assertNotIn("calculada", got["res"][1])
+
+    def test_play_from_the_default_year_goes_through_more_than_one_year(self):
+        doc = json.loads(BUILT.read_text())
+        got = self.open("#lens=huelgas", """
+            const seen = [];
+            globalThis.addEventListener = () => {}; globalThis.removeEventListener = () => {};
+            const realSet = globalThis.setTimeout;
+            globalThis.setTimeout = (f) => realSet(() => { f(); seen.push(els.get('.lens-panel-head h2').textContent); }, 0);
+            els.get('[data-play]').onclick();
+            for (let i = 0; i < 40; i++) await tick();
+            globalThis.setTimeout = realSet;
+            var res = { seen: [...new Set(seen)], playing: els.get('[data-play]').attrs['aria-pressed'] };""")
+        seen = got["res"]["seen"]
+        self.assertGreater(len(seen), 2, got["res"])
+        self.assertIn(str(doc["years"][0]), seen[0])  # from the first year
+        self.assertIn(str(doc["years"][-1]), seen[-1])  # to the last
+        self.assertEqual(got["res"]["playing"], "false")
 
     def test_play_steps_the_years_and_stopping_writes_the_year(self):
         doc = json.loads(BUILT.read_text())

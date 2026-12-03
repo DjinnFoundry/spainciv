@@ -17,6 +17,7 @@ export default {
   "huelgas.playTitle": "Pasa por los años uno a uno hasta el último",
   "huelgas.partialYear": "{year} ({from}–{to}, provisional)",
   "huelgas.partialShort": "{year} (parcial)",
+  "huelgas.provisionalYear": "{year} (provisional)",
   "huelgas.prose.full": "En {year} se dejaron sin trabajar {fig} jornadas por huelga por cada mil asalariados en España.",
   "huelgas.prose.partial": "En {year}, de {from} a {to}, se dejaron sin trabajar {fig} jornadas por huelga por cada mil asalariados en España, con datos provisionales.",
   "huelgas.bars": "España, año a año",

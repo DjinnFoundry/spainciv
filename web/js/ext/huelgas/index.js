@@ -29,14 +29,10 @@ const KEY = "huelgas_anio";
 const AFTER = "affiliates";
 const PLAY_MS = 1400; // one year a step while play runs at ×1
 const FLY_SCALE = 1.2; // css px per km at most when a province flies into view
-// One petrol blue (OKLCH hue 205), no alarm colour: lightness rises evenly from 0.30 to 0.88 and chroma from 0.015 to
-// 0.085, so a rate under the domain's floor takes a quiet dark grey and the most weight goes to the highest rates. No
-// other year-by-year rate lens uses this hue (COVID-19 is purple, the warnings orange). DECISIONS E421.
-const RAMP = ["#253031", "#364b4e", "#47686c", "#59868b", "#6ba6ac", "#7ec6cf", "#91e8f2"];
-const SPAIN_BAR = RAMP[5];
+const { RAMP, BAR: SPAIN_BAR, hatch } = M; // the ramp, in model.js (DECISIONS E421)
 const PROVINCE_BAR = "#e9dcc0";
-const hatch = (c) => `repeating-linear-gradient(135deg,${c} 0 3px,transparent 3px 6px)`;
-const NOTES = ["general", "cotizacion", "excluded", "denominator", "editions", "partial", "derived", "other_series"];
+const NOTES = ["general", "cotizacion", "excluded", "denominator", "editions", "provisional", "partial", "derived",
+  "other_series"];
 const LINKS = ["stats", "method", "differences", "pxweb"];
 
 export function install(app) {
@@ -62,13 +58,15 @@ export function install(app) {
   let doc = null, codes = [], cells = null, byCode = new Map();
   let year = null, wanted = null, sortBy = "value", picked = null;
   let token = 0, el = {}, mark = null;
+  const derivedIn = (code, y) => doc.derived?.some((d) => d.province === code && d.year === y);
 
   // --- the lens ----------------------------------------------------------------------------------------------------
   lens.tip = (i) => {
     const code = provinceOf(i);
     if (!doc || year == null || !code || !doc.provinces[code]) return null;
     const f = M.figure(doc, year, code);
-    return [t("huelgas.tip.days", { n: f.days, count: int(f.days) }),
+    const days = t("huelgas.tip.days", { n: f.days, count: int(f.days) });
+    return [derivedIn(code, year) ? `${days} (${t("huelgas.derivedTag")})` : days,
             t("huelgas.tip.employees", { n: f.employees, count: int(f.employees) })];
   };
 
@@ -153,7 +151,7 @@ export function install(app) {
     },
   });
 
-  // --- play: one year a step from the one after this to the last (from the first at the end) --------------------
+  // --- play: one year a step from the one after this to the last (the whole series when one or none is left) ------
   // Stopping it puts the year shown in the URL.
   const player = makePlayer({
     ms: PLAY_MS,
@@ -245,7 +243,6 @@ export function install(app) {
   }
 
   const rate = (v, d = 1) => fixed(v, d);
-  const derivedIn = (code, y) => doc.derived?.some((d) => d.province === code && d.year === y);
 
   function render() {
     if (!doc || year == null || !el.pick) return;
