@@ -145,9 +145,17 @@ export function install(app) {
   });
 
   async function load(my) {
-    const trains = country().data?.includes(TC.FILE) ? TC.load(app) : null; // in parallel with rutas.json
+    // tren_coche.json loads in parallel with rutas.json and never holds up the car: once in, the panel is built again
+    // with the train row and the third tab.
+    if (!td && country().data?.includes(TC.FILE)) {
+      TC.load(app).then((got) => {
+        if (!got || td) return;
+        td = got;
+        build();
+        render();
+      });
+    }
     const data = net ? net.doc : await app.loadData(FILE).catch(() => null);
-    td = trains && (await trains);
     if (my !== token) return;
     if (!data?.cells?.length) {
       lens.null_label = t("rutas.loadError");
@@ -249,7 +257,7 @@ export function install(app) {
     const r = net.doc.rules;
     dock.innerHTML = `
       ${panelHead(t("rutas.panel"), t("rutas.close"))}
-      <div class="cl-tabs" role="tablist" aria-label="${esc(t("rutas.panel"))}" data-tabs>
+      <div class="cl-tabs${td ? " cl-tabs-3" : ""}" role="tablist" aria-label="${esc(t("rutas.panel"))}" data-tabs>
         <button type="button" class="cl-tab" role="tab" data-tab="route">${esc(t("rutas.tab.route"))}</button>
         <button type="button" class="cl-tab" role="tab" data-tab="game">${esc(t("rutas.tab.game"))}</button>
         ${td ? `<button type="button" class="cl-tab" role="tab" data-tab="duel">${esc(t("rutas.tab.duel"))}</button>` : ""}
@@ -373,25 +381,31 @@ export function install(app) {
       `<p class="muted wk-note">${esc(pace())}</p>${trainHtml(r)}`;
   }
 
-  // The train beside the car (tren_coche.json): its time and station, who arrives first, and the exact figures in a fold.
+  // The train beside the car (tren_coche.json): its time and station, who arrives first, the credit, and in a fold the
+  // exact figures with the formula that adds them up (the journey, the straight line to or from the station at
+  // access_kmh) and the rules.
   function trainHtml(r) {
     if (!td) return "";
     const tr = TC.trainFor(td, from, to);
     if (tr.none) return `<p class="muted">${esc(TC.reasonText(td, tr))}</p>`;
-    const j = tr.journey, ends = { to: [tr.station, j?.madrid], from: [j?.madrid, tr.station], pair: [tr.station, j?.alight] }[tr.kind];
+    const j = tr.journey, way = tr.kind === "from" ? "from" : "to", rules = td.doc.rules;
+    const ends = { to: [tr.station, j.madrid], from: [j.madrid, tr.station], pair: [tr.station, j.alight] }[tr.kind];
     // The fold's lines, as HTML (legsText escapes its names).
-    const exact = j && j.dep ? [
+    const exact = [
       esc(t("rutas.train.legs", { dep: j.dep, from: ends[0], arr: j.arr, to: ends[1] })),
-      `${esc(t(j.changes ? "rutas.train.changes" : "rutas.train.direct", { n: j.changes }))} ${legsText(j.legs.map(([l, a, b]) => [l, TC.stationName(td, a), TC.stationName(td, b)]))}.`,
-      esc(t(`rutas.train.minutes.${tr.kind === "from" ? "from" : "to"}`, { journey: int(j.min), total: int(tr.min) })),
-    ] : [esc(t(`rutas.train.there.${tr.kind}`, { station: tr.station })), esc(t("rutas.train.minutes.access", { total: int(tr.min), kmh: td.doc.params.access_kmh }))];
-    exact.push(esc(t("rutas.train.car", { min: int(Math.round(r.s / 60)) })));
-    return `<div class="rt-train"><p>🚆 ${esc(t(`rutas.train.row.${tr.kind === "from" ? "from" : "to"}`,
+      `${esc(t(j.changes ? "rutas.train.changes" : "rutas.train.direct", { n: j.changes }))} ${legsText(TC.shownLegs(td, j.legs))}.`,
+      esc(t("rutas.train.journey", { min: int(j.min) })),
+      esc(t(`rutas.train.access.${way}`, { min: int(tr.min - j.min), kmh: td.doc.params.access_kmh })),
+      esc(t("rutas.train.total", { min: int(tr.min) })),
+      esc(t("rutas.train.car", { min: int(Math.round(r.s / 60)) })),
+      ...[rules.train, rules.compare, rules.car].map(esc),
+    ];
+    return `<div class="rt-train"><p>🚆 ${esc(t(`rutas.train.row.${way}`,
         { time: formatDuration(M.roundMinutes(tr.min * 60)), station: tr.station }))}</p>
       <p><b>${esc(TC.verdictText(td, TC.verdict(td, tr.min, r.s)))}</b></p>
       <details class="rt-rules"><summary>${esc(t("rutas.train.exact"))}</summary>
-        ${exact.map((x) => `<p class="muted wk-note">${x}</p>`).join("")}
-        <p class="muted wk-note">${esc(td.doc.rules.compare)}</p></details></div>`;
+        ${exact.map((x) => `<p class="muted wk-note">${x}</p>`).join("")}</details>
+      <p class="muted wk-note">${esc(rules.credit)}</p></div>`;
   }
 
   // --- the game ----------------------------------------------------------------------------------------------------
@@ -447,7 +461,7 @@ export function install(app) {
 
   // --- the game «¿Tren o coche?» ----------------------------------------------------------------------------------
   function newDuel() {
-    duel.pair = TC.gamePair(td, net, app.data.cities || []);
+    duel.pair = TC.gamePair(td, net, app.data.cities || [], Math.random, duel.pair?.k);
     duel.result = null;
     showValues();
     app.requestDraw?.();

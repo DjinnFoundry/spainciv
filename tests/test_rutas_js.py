@@ -211,7 +211,8 @@ class PanelTest(unittest.TestCase):
                    painted: l?.values.filter((v) => v != null).length ?? null, heading: l?.heading ?? null,
                    result: els.get('[data-result]')?.innerHTML ?? null, layer: app.layers.has('rutas-linea'),
                    from: els.get('[data-place="from"]')?.textContent ?? null, to: els.get('[data-place="to"]')?.textContent ?? null,
-                   tip: l?.tip?.(madridCell()) ?? null, res: typeof res === 'undefined' ? null : res }});
+                   tip: l?.tip?.(madridCell()) ?? null, res: typeof res === 'undefined' ? null : res,
+                   dock: app.dockEl?.innerHTML ?? null }});
             function madridCell() {{ return file('cities').find((c) => c.id === '28079').cell; }}
         """, PRELUDE + SPAIN)
 
@@ -304,6 +305,19 @@ class PanelTest(unittest.TestCase):
         self.assertIn("<b>Llega antes el tren.</b>", got["result"])
         self.assertIn("Cifras exactas", got["result"])
         self.assertIn("Coche, sin redondear:", got["result"])
+        # the fold adds the time up: the journey, the straight line at access_kmh, the total; the train's credit shows
+        train = json.loads((ROOT / "sites/es/data/tren_coche.json").read_text())
+        self.assertIn(f"en línea recta a {train['params']['access_kmh']} km/h", got["result"])
+        self.assertIn("Viaje en tren:", got["result"])
+        self.assertIn("En total,", got["result"])
+        self.assertIn("Origen de los datos: Renfe Operadora", got["result"])
+        # a hex next to Madrid: its best station is Madrid's, so no train figure and no verdict
+        got = self.open(f"#lens=coche&desde=h{train['near_to'][0]}&hasta=28079", data=("rutas", "transit", "tren_coche"))
+        self.assertIn("ya es de Madrid: no hay viaje en tren que comparar", got["result"])
+        self.assertNotIn("Llega antes", got["result"])
+        # Bilbao → Sevilla changes at Madrid on foot between two stations of one name: the name comes once
+        got = self.open("#lens=coche&desde=48020&hasta=41091", data=("rutas", "transit", "tren_coche"))
+        self.assertNotRegex(got["result"], r"→ ([^;]+); a pie a \1[;.]")
         # Madrid → València: the mirror rule, to the station
         got = self.open("#lens=coche&hasta=46250", data=("rutas", "transit", "tren_coche"))
         self.assertIn(", hasta València-Joaquín Sorolla", got["result"])
@@ -335,6 +349,7 @@ class PanelTest(unittest.TestCase):
         """, data=("rutas", "transit", "tren_coche"))
         r = got["res"]
         self.assertTrue(r["tabs"])
+        self.assertIn("cl-tabs cl-tabs-3", got["dock"])
         self.assertEqual(r["asking"]["painted"], 0)
         self.assertIsNone(r["asking"]["tip"])
         self.assertRegex(r["asking"]["question"], r"^De .+ a .+, ¿qué llega antes, el tren o el coche\?$")

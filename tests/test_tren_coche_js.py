@@ -62,7 +62,8 @@ class ModelTest(unittest.TestCase):
             const noPair = TC.decode(doc); noPair.pairs.delete('2|3');
             out({{ to: f({V}, {M}), from: f({M}, {V}), pair: f({V}, {S}), back: f({S}, {V}), scope: f({V}, {B}),
                    same: f({V}, {V}), noStation: f({F.cell(9, 1)}, {M}), noPair: TC.trainFor(noPair, {V}, {S}),
-                   viaToledo: f({T}, {V}).min }});
+                   viaToledo: f({T}, {V}).min, nearTo: f({T}, {M}), nearFrom: f({M}, {F.cell(2)}), madrid: f({M}, {M}),
+                   toledoFrom: f({M}, {T}).min, noWayToToledo: f({V}, {T}) }});
         """)
         d = self.doc
         self.assertEqual((got["to"]["kind"], got["to"]["min"]), ("to", d["train_to"][V]))
@@ -78,6 +79,13 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(got["noStation"], {"kind": "to", "none": "noStation"})
         self.assertEqual(got["noPair"], {"kind": "pair", "none": "noPair"})
         self.assertEqual(got["viaToledo"], 10)
+        # the best station is Madrid's: the straight line to it is no train, so no figure and no verdict
+        self.assertEqual(got["nearTo"], {"kind": "to", "none": "near"})
+        self.assertEqual(got["nearFrom"], {"kind": "from", "none": "near"})
+        self.assertEqual(got["madrid"], {"kind": "to", "none": "near"})
+        self.assertEqual(got["toledoFrom"], 5)  # from Madrid the AVE stops at Toledo's own station
+        # València → Toledo: Toledo's station is 20 km off but no train from València stops there
+        self.assertEqual(got["noWayToToledo"], {"kind": "pair", "none": "noPair"})
 
     def test_the_car_of_the_route_panel_is_the_files(self):
         got = self.go("""
@@ -91,7 +99,7 @@ class ModelTest(unittest.TestCase):
 
     def test_categories_and_verdicts_match_the_builder(self):
         got = self.go("""
-            out({ cats: doc.train_to.map((t, c) => TC.category(td, t, doc.car[c])),
+            out({ cats: doc.train_to.map((t, c) => TC.category(td, t, doc.car[c], td.near.to.has(c))),
                   v: [[30, 44], [30, 45], [45, 30], [62, 76]].map(([t, c]) => TC.verdict(td, t, c * 60)),
                   ahead: [[100, 125], [100, 120], [150, 105]].map(([t, c]) => TC.ahead(td, t, c * 60)) });
         """)
@@ -100,18 +108,37 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(got["ahead"], ["train", None, "car"])
 
     def test_the_game_draws_from_the_builders_pool(self):
+        # A seeded generator (mulberry32): 900 draws, each avoiding the one before.
         got = self.go("""
-            const seen = new Map();
-            for (let s = 0; s < 40; s++) {
-              const g = TC.gamePair(td, net, cities, () => s / 40);
-              seen.set(`${g.a.id}|${g.b.id}`, { winner: g.winner, km: Math.hypot(g.a.x - g.b.x, g.a.y - g.b.y),
-                                                 train: g.train.min, car: g.carS, chain: g.route.chain.length > 1 });
+            let seed = 7;
+            const rng = () => {
+              seed = (seed + 0x6d2b79f5) | 0;
+              let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+              x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+              return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+            };
+            const seen = new Map(), counts = {};
+            let prev = null, repeats = 0;
+            for (let s = 0; s < 900; s++) {
+              const g = TC.gamePair(td, net, cities, rng, prev?.k);
+              const key = `${g.a.id}|${g.b.id}`;
+              if (prev && prev.k === g.k) repeats++;
+              counts[key] = (counts[key] || 0) + 1;
+              prev = g;
+              seen.set(key, { winner: g.winner, km: Math.hypot(g.a.x - g.b.x, g.a.y - g.b.y),
+                              train: g.train.min, car: g.carS, chain: g.route.chain.length > 1 });
             }
-            out({ seen: [...seen], km: R.GAME_MIN_KM });
+            out({ seen: [...seen], km: R.GAME_MIN_KM, counts, repeats,
+                  fixed: TC.gamePair(td, net, cities, () => 0) !== null });
         """)
         ids = [a["id"] for a in self.doc["areas"]]
         pool = {f"{ids[a]}|{ids[b]}": w for a, b, w in TC.game_pool(self.doc, F.rutas_doc(), F.CITIES)}
         self.assertEqual({k: v["winner"] for k, v in got["seen"]}, pool)
+        self.assertEqual(got["repeats"], 0)
+        # never twice in a row, so with three pairs each is drawn about a third of the time
+        for key, n in got["counts"].items():
+            self.assertGreater(n, 240, (key, got["counts"]))
+        self.assertTrue(got["fixed"])  # a stuck generator still gets a pair
         self.assertEqual(got["km"], self.doc["params"]["game_km"])
         for _, g in got["seen"]:
             self.assertGreater(g["km"], got["km"])
@@ -120,9 +147,10 @@ class ModelTest(unittest.TestCase):
             self.assertTrue(g["chain"])
 
     def test_tooltip(self):
-        got = self.go(f"out([{F.cell(6)}, {F.BORROWER}, {F.cell(9, 1)}, {F.cell(15)}].map((c) => TC.tipLines(td, c, (p) => 'término de ' + p)));")
+        got = self.go(f"out([{F.cell(6)}, {F.BORROWER}, {F.cell(9, 1)}, {F.cell(15)}, {F.cell(2)}].map((c) => TC.tipLines(td, c, (p) => 'término de ' + p)));")
         self.assertEqual(got[0], ["Tren 1 h 30 min · Coche 1 h 15 min", f"El tren sale de {F.NAMES['V']}"])
-        self.assertEqual(got[1][-1], f"El coche sale de Pueblo {F.LENDER} (Madrid), el hexágono más cercano con carretera")
+        self.assertEqual(got[1][-1], f"El coche sale de Pueblo {F.LENDER} (Madrid), en el hexágono más cercano con carretera")
+        self.assertEqual(got[4], ["Coche 15 min", f"{F.NAMES['M']} ya es de Madrid: no hay tren que comparar"])
         self.assertEqual(len(got[2]), 1)  # car only
         self.assertEqual(got[3], [])  # the island
 
@@ -130,12 +158,13 @@ class ModelTest(unittest.TestCase):
         for lang in ("es", "en"):
             got = self.go("""
                 const reasons = [{ none: 'scope' }, { none: 'noPair', kind: 'pair' }, { none: 'noStation', kind: 'to' },
-                                 { none: 'noStation', kind: 'from' }].map((r) => TC.reasonText(td, r));
+                                 { none: 'noStation', kind: 'from' }, { none: 'near', kind: 'to' }].map((r) => TC.reasonText(td, r));
                 const reveals = [true, false].flatMap((right) => ['train', 'car'].map((winner) => TC.revealText({ right, winner })));
                 out([...['train', 'car', 'tie'].map((w) => TC.verdictText(td, w)), ...reasons, ...reveals,
                      TC.questionText('València', 'Sevilla'), TC.tallyText({ n: 1, right: 1 }), TC.tallyText({ n: 12, right: 7 })]);
             """, lang)
-            self.assertEqual(len(got), 14)
+            self.assertEqual(len(got), 15)
+            self.assertIn("3" if lang == "es" else "3", got[3])  # the scope counts the areas without Madrid
             for text in got:
                 for sentence in re.split(r"(?<=\.)\s+", text):
                     self.assertEqual(copy.web_problems(sentence, lang), [], (lang, sentence))
@@ -144,7 +173,7 @@ class ModelTest(unittest.TestCase):
 
 @unittest.skipUnless(NODE and (DATA / "tren_coche.json").exists(), "node is not installed or tren_coche.json not built")
 class LensTest(unittest.TestCase):
-    def open(self, link, then="", data=("rutas", "transit", "tren_coche"), lang="es"):
+    def open(self, link, then="", data=("rutas", "transit", "tren_coche"), lang="es", before=""):
         return run_panel(f"""
             setCountry({{ country: {{ ...world.country, lang: {json.dumps(lang)}, locale: {json.dumps('es-ES' if lang == 'es' else 'en-GB')},
                                      data: {json.dumps(list(data))} }} }}, null);
@@ -154,6 +183,7 @@ class LensTest(unittest.TestCase):
             const real = app.loadData;
             app.loadData = async (n) => (loads.push(n), real(n));
             app.lensById.set('coche', {{ id: 'coche', group: 'life' }});
+            {before}
             (await import('./web/js/ext/trenCoche/index.js')).install(app);
             const l = app.lensById.get('tren_coche');
             const valencia = file('cities').find((c) => c.id === '46250').cell;
@@ -166,7 +196,7 @@ class LensTest(unittest.TestCase):
 
     def test_the_lens_loads_once_and_tells_both_times(self):
         got = self.open("#lens=tren_coche")
-        self.assertEqual((got["has"], got["lens"], got["loads"], got["cats"]), (True, "tren_coche", ["tren_coche"], 6))
+        self.assertEqual((got["has"], got["lens"], got["loads"], got["cats"]), (True, "tren_coche", ["tren_coche"], 7))
         self.assertGreater(got["painted"], 5000)
         self.assertRegex(got["tip"][0], r"^Tren \d h( \d+ min)? · Coche \d h( \d+ min)?$")
         self.assertIn("València", got["tip"][1])
@@ -185,7 +215,7 @@ class LensTest(unittest.TestCase):
         """)
         r = got["res"]
         self.assertEqual(r["ramp"], r["colours"])
-        self.assertEqual(r["domain"], [0, 5])
+        self.assertEqual(r["domain"], [0, 6])
 
     def test_a_click_opens_the_route_panel_to_madrid(self):
         got = self.open("#lens=tren_coche", """
@@ -203,6 +233,34 @@ class LensTest(unittest.TestCase):
         self.assertEqual((r["mouse"], r["viaMouse"]), (True, f"#lens=coche&desde=h{cell}&hasta=28079"))
         self.assertEqual((r["first"], r["afterFirst"], r["second"]), (False, "", True))  # a phone's first tap: the tooltip
         self.assertFalse(r["sea"])
+
+    def test_a_click_on_a_city_reaches_the_lens_before_city_view(self):
+        # City View's handler runs first and, with no mode on, opens any city it is handed; under this lens it stands
+        # aside, so the click ends in the route panel to Madrid. Under another lens the city opens as before.
+        # City View's handler, as ext/index.js orders it: before the lens's. It opens a city by selecting it.
+        before = """
+            const opened = [];
+            app.select = (s) => opened.push(s?.kind ?? s);
+            app.panels = { city: { open: (c) => opened.push(c.id) } };
+            document.getElementById = () => ({}); // its stylesheet is "already in"
+            document.createElement = () => ({ getContext: () => ({}) });
+            app.registerOverlay = () => {};
+            globalThis.MutationObserver = class { observe() {} };
+            globalThis.addEventListener = () => {};
+            app.cam = { scale: 0 };
+            app.registerMode ??= () => {};
+            await (await import('./web/js/ext/cityView/index.js')).install(app);
+        """
+        click = """
+            const sevilla = file('cities').find((c) => c.id === '41091');
+            const ours = app.emit('mapclick', { cell: sevilla.cell, city: sevilla, pointerType: 'mouse' });
+            const res = { ours, hash: location.hash, cell: sevilla.cell, mode: app.mode ?? null, opened };
+        """
+        r = self.open("#lens=tren_coche", click, before=before)["res"]
+        self.assertTrue(r["ours"])
+        self.assertEqual(r["hash"], f"#lens=coche&desde=h{r['cell']}&hasta=28079")
+        self.assertIsNone(r["mode"])
+        self.assertEqual(r["opened"], [])
 
     def test_english(self):
         got = self.open("#lens=tren_coche", lang="en")
