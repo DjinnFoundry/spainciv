@@ -88,8 +88,8 @@ TEMPLATES = {
           "Where the sun shines most is {lugar}: {valor} kWh per square metre a year.", "hex.solar_ghi"),
     ],
     "fausto-elhuyar": [
-        T("Del wolframio, el metal que aislé en Bergara, la cuenta de minas en activo en España da hoy {valor}.",
-          "Of tungsten, the metal I isolated at Bergara, the count of working mines in Spain comes to {valor} today.",
+        T("Aislé el wolframio en Bergara, y aún se saca en España: minas en activo que lo dan, {valor}.",
+          "I isolated tungsten at Bergara, and Spain still mines it: working tungsten mines, {valor}.",
           "nat.mines.tungsten", "national", feminine=True),
         T("Dirigí las minas de Nueva España. Aquí, donde más pesan las minas en el empleo es {lugar}: {valor} de los "
           "ocupados.",
