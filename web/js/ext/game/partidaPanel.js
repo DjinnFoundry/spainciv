@@ -1,8 +1,9 @@
 // The «Tres ciudades» / "Three cities" tab of the game dock: the mode, the turn bar, the preview of a site, the city
-// cards with their yields, wonders and resources, the log, the advisors' lines on a founding, the end with its score,
-// share text and card, and a shared game opened from a link. It also draws the game on the map: one overlay (z 110)
-// whose Path2D outlines are built again only when the game or the previewed hex changes (DECISIONS A130; no static
-// layer, so a drag keeps repainting only its strips, A18, A26). It frames the day's community, a new city and a shared
+// cards with their yields, wonders and resources, the log, the advisors' lines on a founding, the hand-over to an
+// advisor, the end with its score, the advisors' own games, share text and card, and a shared game opened from a
+// link. It also draws the game on the map: one overlay (z 110) whose Path2D outlines are built again only when the
+// game, the previewed hex or the hatched game changes (DECISIONS A130, A213; no static layer, so a drag keeps
+// repainting only its strips, A18, A26). It frames the day's community, a new city and a shared
 // game in the view, and tells the map's tooltip what a click does while the tab takes the clicks.
 // The model is partida.js; ext/game/index.js imports this module the first time the tab opens.
 import { country } from "../../app/country.js";
@@ -18,14 +19,11 @@ import { partidaCard } from "./partidaCard.js";
 import * as stored from "../../gameStore.js";
 
 const Z = 110; // with the hex game's marks: over the city banners
-const { COLORS } = P;
+const { COLORS, ADVISORS } = P;
 const RIVAL = "#d8d2c4";
 const LABEL_PX = 22; // a border hex's points are written on it once it is this many css px across
 const CITY_SCALE = 4; // css px per km a city is framed at, founded or selected: hexes wide enough for those points
 const NAMES = 4; // a resource line names this many, then says how many more
-// The advisors tied to the score, by what each one scores (A134): Territorio for Food, Economía for Production,
-// Conocimiento for Science, Cultura for Culture, Población for residents.
-const ADVISORS = Object.freeze(["land", "economy", "knowledge", "culture", "people"]);
 // The resources a city card lists, with the lens each one opens.
 const RES_LENSES = Object.freeze({ heritage: "heritage", museums: "museums", castles: "castles", fiestas: "fiestas", mw: "renewables_mw",
   crops: "crops", food: "food" });
@@ -59,9 +57,10 @@ export function partidaTab(app, data, { shareUrl }, day) {
   let challenge = null; // a daily game of another day, from a link: not kept, not in the stats
   let shared = null; // a free game from a link, shown as it ended
   let rival = null; // {game, score}: the sharer's daily game, shown beside one's own of the same day once it is over
+  let ghostKey = null; // the advisor whose game is drawn hatched instead of the rival's (A213)
   let framed = null; // the game the view was last framed for
   let selected = -1, preview = -1, pending = -1;
-  let voices = []; // the advisors' lines on the last founding
+  let voices = []; // the advisors' lines on the last foundings
   let el = null, offOverlay = null, offHint = null, mark = null, version = 0, paths = null, pathsAt = -1;
   const lineDocs = new Map(); // advisor key → Promise<consejeros doc | null>
 
@@ -75,6 +74,10 @@ export function partidaTab(app, data, { shareUrl }, day) {
   const playing = () => !shared && !game().over;
   const counts = () => !shared && !challenge && mode === "daily";
   const shownRival = (g) => (P.rivalShown(g, rival) ? rival : null);
+  // The advisors' games beside one's own finished game, never beside a shared one.
+  const advisorGames = (g) => (shared ? [] : P.advisorGames(g));
+  // The game drawn hatched: the advisor's toggled on, else the passed rival's.
+  const ghost = (g) => advisorGames(g).find((a) => a.key === ghostKey)?.game || shownRival(g)?.game || null;
 
   function persist() {
     const g = game();
@@ -121,7 +124,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
     const labels = border.map((cell) => ({ cell, text: P.myriadText(P.hexPoints(data, cell, year), lang) }));
     const next = g.over || shared ? [] : P.growth(g).filter((x) => x.cell >= 0);
     const ring = preview >= 0 && selected < 0 && playing() && !P.foundError(g, preview) ? outline(new Path2D(), P.ring(g, preview)) : null;
-    const rv = shownRival(g) && [...P.territory(rival.game)];
+    const gh = ghost(g), rv = gh && [...P.territory(gh)];
     return { cities, front, labels, next, ring, rival: rv && { fill: hexes(new Path2D(), rv), edge: outline(new Path2D(), rv) } };
   }
   let hatch = null;
@@ -300,7 +303,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
     preview = -1;
     reveal(g.cities.at(-1).cells);
     frame({ cells: new Set(g.cities.at(-1).cells) }, CITY_SCALE);
-    advise(g, g.cities.length - 1);
+    advise(g, [g.cities.length - 1]);
     after();
     el?.querySelector(".pt-city:last-of-type")?.scrollIntoView?.({ block: "start" }); // its heading, under the turn bar
     return true;
@@ -324,6 +327,21 @@ export function partidaTab(app, data, { shareUrl }, day) {
     if (g.over) finish(g);
     after();
     el?.querySelector(g.over ? ".pt-end" : ".pt-turn")?.scrollIntoView?.({ block: "nearest" });
+  }
+
+  // «Que gobierne un consejero»: advisor `key` plays the rest of the game at once (E514).
+  function govern(key) {
+    const g = game();
+    if (!playing() || P.governError(g)) return;
+    const before = g.log.length, had = g.cities.length;
+    P.govern(g, key);
+    const founded = g.cities.slice(had).map((_, i) => had + i);
+    reveal([...founded.flatMap((k) => g.cities[k].cells), ...g.log.slice(before).map((e) => e.cell)]);
+    selected = preview = pending = -1;
+    finish(g);
+    if (founded.length) advise(g, founded);
+    after();
+    el?.querySelector(".pt-end")?.scrollIntoView?.({ block: "nearest" });
   }
 
   function finish(g) {
@@ -366,23 +384,24 @@ export function partidaTab(app, data, { shareUrl }, day) {
     return P.foundError(g, cell) ? "" : t("game.pt.tip.found");
   }
 
-  // The advisors' lines on a founding: for each of the five, its first line about the new city's place, if any.
-  async function advise(g, k) {
-    const c = g.cities[k], cells = new Set(c.cells), state = data.stateOf(c.cell);
+  // The advisors' lines on the foundings of cities `ks` (the player's one, or those a governing advisor made): for each
+  // city and each of the five, its first line about the city's place, if any.
+  async function advise(g, ks) {
+    const founded = ks.map((k) => g.cities[k]);
     voices = [];
     const keys = ADVISORS.filter(hasVoice);
     const docs = await Promise.all(keys.map((key) => {
       if (!lineDocs.has(key)) lineDocs.set(key, app.loadData(fileOf(key)).catch(() => null));
       return lineDocs.get(key);
     }));
-    if (game() !== g || g.cities[k] !== c) return;
+    if (game() !== g || ks.some((k, i) => g.cities[k] !== founded[i])) return;
     const sources = new Map((app.data.sources || []).map((s) => [s.id, s]));
-    voices = keys.flatMap((key, i) => {
-      const doc = docs[i], line = doc?.lines && P.matchLines(doc.lines, cells, state)[0];
+    voices = founded.flatMap((c) => keys.flatMap((key, i) => {
+      const doc = docs[i], line = doc?.lines && P.matchLines(doc.lines, new Set(c.cells), data.stateOf(c.cell))[0];
       if (!line) return [];
       const chars = new Map(doc.characters.map((x) => [x.id, x]));
       return [{ key, city: c.name, ...voiceParts(line, chars.get(line.character), lang, sources.get(line.source)) }];
-    });
+    }));
     render();
   }
 
@@ -480,9 +499,11 @@ export function partidaTab(app, data, { shareUrl }, day) {
 
   function voicesHtml() {
     if (!voices.length) return "";
-    return `<section class="pt-voices" aria-label="${esc(t("game.pt.voices"))}"><h4>${esc(t("game.pt.voices.title", { name: voices[0].city }))}</h4>
-      ${voices.map((v) => `<div class="pt-voice"><p><b>${esc(v.name)}</b> <span class="muted">${esc(t(`adv.${v.key}.name`))}</span></p>
-        <p>${esc(v.text)}</p>${v.fact ? `<details><summary>${esc(t("adv.voice.more"))}</summary><p class="muted">${esc(v.fact)}</p><p class="muted">${esc(v.data)}</p></details>` : ""}</div>`).join("")}</section>`;
+    const voice = (v) => `<div class="pt-voice"><p><b>${esc(v.name)}</b> <span class="muted">${esc(t(`adv.${v.key}.name`))}</span></p>
+        <p>${esc(v.text)}</p>${v.fact ? `<details><summary>${esc(t("adv.voice.more"))}</summary><p class="muted">${esc(v.fact)}</p><p class="muted">${esc(v.data)}</p></details>` : ""}</div>`;
+    const cities = [...new Set(voices.map((v) => v.city))];
+    return `<section class="pt-voices" aria-label="${esc(t("game.pt.voices"))}">
+      ${cities.map((city) => `<h4>${esc(t("game.pt.voices.title", { name: city }))}</h4>${voices.filter((v) => v.city === city).map(voice).join("")}`).join("")}</section>`;
   }
 
   function title(g) {
@@ -498,6 +519,37 @@ export function partidaTab(app, data, { shareUrl }, day) {
       ${s.cities.length > 1 ? row(t("game.pt.total"), s.parts, s.total) : ""}</tbody></table>`;
   }
 
+  // The hand-over fold, closed, once the player has founded a city and while the game is under way.
+  function governHtml(g) {
+    if (!playing() || P.governError(g)) return "";
+    return `<details class="pt-gov"><summary>${esc(t("game.pt.gov.title"))}</summary><p class="muted">${esc(t("game.pt.gov.intro"))}</p>
+      <ul>${ADVISORS.map((key) => `<li><button type="button" class="btn pt-govern" data-advisor="${key}">${esc(t(`adv.${key}.name`))}</button>
+        <span>${esc(P.styleSentence(key))}</span></li>`).join("")}</ul></details>`;
+  }
+
+  // A city list with repeated names collapsed: «Zaragoza ×3».
+  function cityNames(cities) {
+    const n = new Map();
+    for (const c of cities) n.set(c.name, (n.get(c.name) || 0) + 1);
+    return [...n].map(([name, k]) => (k > 1 ? `${name} ×${k}` : name)).join(" · ");
+  }
+
+  // The advisors' own games beside a finished one (E513): a list that fits a phone, then one sentence per advisor.
+  function advisorsHtml(g) {
+    const games = advisorGames(g);
+    if (!games.length) return "";
+    const [summary, ...lines] = P.comparisonSentences(g, lang), on = games.find((a) => a.key === ghostKey);
+    return `<section class="pt-advs"><h4>${esc(t("game.pt.adv.title"))}</h4>
+      ${g.mode === "free" ? `<p class="muted">${esc(t("game.pt.adv.region", { region: regionName(P.advisorRegion(g)) }))}</p>` : ""}
+      <p><b>${esc(summary)}</b></p>
+      <ul>${games.map((a, i) => `<li><p><b>${esc(t(`adv.${a.key}.name`))}</b> · ${int(a.score.total)} ${esc(t("game.pt.points"))}
+          ${a.victory ? `<span class="pt-victory">${esc(t("game.pt.victory"))}</span>` : ""}</p>
+        <p class="muted">${esc(cityNames(a.game.cities))}</p><p>${esc(lines[i])}</p>
+        <button type="button" class="adv-mini pt-ghost" data-advisor="${a.key}" aria-pressed="${a.key === ghostKey}">${esc(t(a.key === ghostKey ? "game.pt.adv.hide" : "game.pt.adv.show"))}</button></li>`).join("")}</ul>
+      ${on ? `<p class="pt-rival">${esc(t("game.pt.adv.ghost", { name: t(`adv.${on.key}.name`) }))}</p>` : ""}
+      <p class="muted">${esc(t("game.pt.adv.rule"))}</p></section>`;
+  }
+
   function endHtml(g) {
     const s = P.score(g), v = P.heritageVictory(data, P.territory(g)), wonders = P.wondersIn(data, P.territory(g));
     const st = { ...P.NO_STATS, ...loadSaved().stats };
@@ -507,9 +559,11 @@ export function partidaTab(app, data, { shareUrl }, day) {
       <p class="pt-total"><b>${int(s.total)}</b> ${esc(t("game.pt.points"))}</p>
       ${v.won ? `<p class="pt-victory">${esc(t("game.pt.victory"))} · ${esc(v.classes.map((c) => t(`game.pt.class.${c}`)).join(" · "))}</p>` : ""}
       <p>${esc(P.verdict(g, !!shared))}</p>
+      ${g.governor ? `<p>${esc(t("game.pt.gov.done", { name: t(`adv.${g.governor}.name`), year: P.yearOf(g.governedAt) }))}</p>` : ""}
       ${scoreHtml(g, s)}
       ${wonders.length ? `<p class="muted">${esc(t(shared ? "game.pt.shared.wondersHeld" : "game.pt.wondersHeld"))}: ${esc(wonders.map((wd) => wd.name).join(" · "))}</p>` : ""}
       ${rv ? `<p class="pt-rival">${esc(t("game.pt.rival", { mine: int(s.total), theirs: int(rv.score.total) }))}</p>` : ""}
+      ${advisorsHtml(g)}
       ${counts() ? `<p class="muted">${esc(t("game.pt.stats", { played: st.played, won: st.won }))}</p>` : ""}
       ${shared ? `<button type="button" class="btn pt-own">${esc(t("game.pt.playOwn"))}</button>` : `
       <pre class="gm-share">${esc(text)}</pre>
@@ -539,6 +593,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
       ${modes}
       ${g.cities.length || g.turn ? "" : `<p class="gm-rules muted">${esc(t(`game.pt.rules.${g.mode}${touchFirst() ? "Touch" : ""}`, { region: regionName(g.region) }))}</p>`}
       ${turn}
+      ${governHtml(g)}
       ${g.over ? endHtml(g) : ""}
       <div class="pt-preview" aria-live="polite">${previewHtml()}</div>
       ${voicesHtml()}
@@ -560,6 +615,8 @@ export function partidaTab(app, data, { shareUrl }, day) {
     el.querySelector(".pt-modes")?.addEventListener("change", (e) => setMode(e.target.value));
     const end = el.querySelector(".pt-end-turn");
     if (end) end.onclick = endTurn;
+    el.querySelectorAll(".pt-govern").forEach((b) => (b.onclick = () => govern(b.dataset.advisor)));
+    el.querySelectorAll(".pt-ghost").forEach((b) => (b.onclick = () => toggleGhost(b.dataset.advisor)));
     el.querySelectorAll(".pt-select").forEach((b) => (b.onclick = () => {
       const k = Number(b.dataset.city);
       select(selected === k ? -1 : k);
@@ -576,6 +633,17 @@ export function partidaTab(app, data, { shareUrl }, day) {
     if (own) own.onclick = () => playFree(P.freeGame(data, games.free));
     const fresh = el.querySelector(".pt-new");
     if (fresh) fresh.onclick = () => playFree(P.newGame(data, "free"));
+  }
+
+  // Draw advisor `key`'s game hatched on the map, or take it off; its territories come into view.
+  function toggleGhost(key) {
+    const g = game();
+    ghostKey = ghostKey === key ? null : key;
+    const gh = ghost(g);
+    if (ghostKey && gh) frame({ cells: new Set([...P.territory(g), ...P.territory(gh)]) });
+    changed();
+    render();
+    el?.querySelector(`.pt-ghost[data-advisor="${key}"]`)?.focus();
   }
 
   async function downloadImage(button, g, s) {
@@ -599,6 +667,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
     mode = m;
     if (m !== "daily" || rival?.game.day !== day) rival = null;
     selected = preview = pending = -1;
+    ghostKey = null;
     voices = [];
     notice = "";
   }
@@ -644,6 +713,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
       }
     }
     selected = preview = pending = -1;
+    ghostKey = null;
     framed = null;
     enter();
   }

@@ -1329,9 +1329,17 @@ body.mu-pills #minimap-wrap, body.mu-pills .minimap-toggle { display: none; }
 .pt-victory { display: inline-block; padding: 2px 8px; border-radius: 10px; background: rgba(90,74,36,.6); border: 1px solid var(--gold-bright); color: var(--gold-bright); }
 .pt-rival { padding: 4px 8px; border-left: 3px dashed #d8d2c4; }
 .pt-legend { font-size: 12px; }
+/* «Que gobierne un consejero» (A213): the hand-over fold under the turn bar and the advisors' games at the end */
+.pt-gov { margin: 6px 0; padding: 2px 8px; border: 1px dashed rgba(201,164,92,.45); border-radius: 6px; }
+.pt-gov summary { cursor: pointer; margin: 4px 0; color: var(--gold-bright); }
+.pt-gov ul, .pt-advs ul { list-style: none; margin: 4px 0; padding: 0; }
+.pt-gov li { display: flex; align-items: baseline; gap: 8px; margin: 4px 0; font-size: 13px; }
+.pt-gov .btn { flex: none; min-width: 7.5em; }
+.pt-advs li { margin: 6px 0; padding: 4px 8px; border-radius: 4px; background: rgba(0,0,0,.18); font-size: 13px; overflow-wrap: anywhere; }
+.pt-advs .pt-victory { margin-left: 4px; padding: 0 6px; font-size: 11px; }
 @media (max-width: 700px) {
   .pt-turn { top: -18px; }
-  .pt-turn .btn, .pt-select, .pt-lens, .pt-modes label { min-height: 40px; }
+  .pt-turn .btn, .pt-select, .pt-lens, .pt-modes label, .pt-gov .btn, .pt-ghost { min-height: 40px; }
 }
 
 /* ---------- «Eclipses de Sol» (ext/eclipses) ---------- */
