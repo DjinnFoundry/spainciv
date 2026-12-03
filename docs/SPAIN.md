@@ -327,8 +327,8 @@ The flag button «Expedición {n}» / "Expedition {n}" (top bar; lens dock on ph
 map puts on a lens or takes off the one the previous expedition put on, flies to a place, rings it, and a floating
 card says what the data have there, with Spain's figure, the fine print and the source with its date. With «España
 por descubrir» on, the fog clears where the expedition lands. The cards come from files the map already publishes
-(`pipeline/build/spain_expediciones.py`): the highest or lowest value of 30 lenses in Spain and in each autonomous
-community with 20 land hexes or more (430 today), every wonder (164) and every What's new item with a place on the map
+(`pipeline/build/spain_expediciones.py`): the highest or lowest value of 27 lenses in Spain and in each autonomous
+community with 20 land hexes or more (405 today), every wonder (164) and every What's new item with a place on the map
 (10). A lens made from units (municipalities, provinces, communities, agricultural comarcas) ranks those units by
 their source's figure and the card names the unit and quotes that figure (`pipeline/build/spain_lens_units.py`): the
 highest income is Pozuelo de Alarcón's, 32,612 €, not a hex that mixes several municipalities. Lenses measured on the
@@ -338,26 +338,28 @@ states, so a village of a few people does not top them (bars per 1,000 residents
 Chequilla, 13 residents, 76.9). Lenses that would point at a group by origin or faith, crime, party politics, the
 worst end of public debt, and lenses an extension rewrites at runtime give no card; a `good` lens gives only its
 highest value and a `bad` one only its lowest. Ties of more than three places give no card. The cards are dealt in a
-fixed order, the same for everyone: 604 distinct findings in a cycle of 752 expeditions (a wonder comes up once or
+fixed order, the same for everyone: 579 distinct findings in a cycle of 708 expeditions (a wonder comes up once or
 twice, a What's new item five or six times), never two running in one province; `#expedicion=12` links card 12. A
 card that would pass within 25 km of today's hex of the daily game, while that game is on, is skipped; the open
 request is not protected. The counter is kept in the browser. Expeditions do not score and do not feed the game's
 clues, the requests or the Unciv map (DECISIONS A106, A107, E309-E363).
+
 ## Hunter and prey
 
 The panel «Cazador y presa» / "Hunter and prey" (`web/js/ext/cazador`, data `pipeline/build/spain_cazador.py`) puts two
-of the map's predators beside their prey. It opens with any of its lenses: the lynx and the wolf (EEA squares,
-2013-2018), three lenses in the Fauna group, «Conejos cazados», «Corzos cazados» and «Jabalíes cazados» (animals hunted
-per 100 km² of the province, Anuario de Estadística Forestal 2024, one value per province), and three lenses of its
-own that are not in the picker, «Conejo / Corzo / Jabalí: dónde vive (atlas 2007)» (the share of each hex in the 10 km
-UTM squares where the 2007 mammal atlas records the species; `#lens=conejo_atlas` opens one). Two pairs: lynx →
-rabbit, with the lynx strategy's 70-97 % of biomass; wolf → roe deer and wild boar, with the wolf strategy's line on
-hunting statistics as indirect indices of prey. Under each pair, the province where most of each prey is hunted, in
-one rounded figure; a fold holds the province table with the exact counts and areas, the releases, the sheet's own
-header and the citations. A province the sheet leaves blank shows no data, never zero. Hunting counts what was shot,
-not how many animals there are, and the panel says so. The three hunting lenses give expedition cards (highest only),
-stay out of «Parecido no es causa», and the red, roe and fallow deer hunted place the Unciv Deer (below). DECISIONS
-A166, A167, E445-E448, F166.
+of the map's predators beside their prey. Six lenses open it: three in the Fauna group, «Conejos cazados», «Corzos
+cazados» and «Jabalíes cazados» (animals hunted per 100 km² of the province, Anuario de Estadística Forestal 2024, one
+value per province), and three of its own that are not in the picker, «Conejo / Corzo / Jabalí: dónde vivía (atlas
+2007)» (the share of each hex in the 10 km UTM squares where the 2007 mammal atlas records the species;
+`#lens=conejo_atlas` opens one). The lynx and the wolf (EEA squares, 2013-2018) have buttons in the panel and keep it
+open, but never open it, so a game request or an advisor that puts the wolf on keeps its own mode; their notes name the
+hunting lens that opens it and its group. Two pairs: lynx → rabbit, with the lynx strategy's 70-97 % of biomass; wolf →
+roe deer and wild boar, with the wolf strategy's line on hunting statistics as indirect indices of prey. Under each
+pair, the province where most of each prey is hunted, in one rounded figure; a fold holds the province table with the
+exact counts and areas, the releases, the sheet's own header and the citations. A province the sheet leaves blank shows
+no data, never zero. Hunting counts what was shot, not how many animals there are, and the panel says so. The hunting
+lenses give no expedition cards (the sheet leaves provinces blank in most communities), stay out of «Parecido no es
+causa», and the red, roe and fallow deer hunted place the Unciv Deer (below). DECISIONS A166, A167, E445-E448, F166.
 
 ## Advisors' voices
 

@@ -294,6 +294,21 @@ class SpainTest(unittest.TestCase):
         self.assertEqual(names(self.lens["density.max.es"]), {"Barcelona"})
         self.assertEqual({c["level"] for c in piles["lens"]}, set(X.LEVELS))
 
+    def test_the_docs_quote_the_files_counts(self):
+        # docs/SPAIN.md «Expeditions» states the deck's size; it goes stale whenever a lens gains or loses cards.
+        text = (ROOT / "docs" / "SPAIN.md").read_text(encoding="utf-8")
+        para = " ".join(text.split("## Expeditions", 1)[1].split("\n## ", 1)[0].split())
+        piles, order = self.doc["piles"], self.doc["order"]
+        said = {
+            "lenses": rf"highest or lowest value of {len({c['lens'] for c in piles['lens']})} lenses",
+            "lens cards": rf"\({len(piles['lens'])} today\)",
+            "wonders": rf"every wonder \({len(piles['wonder'])}\)",
+            "news": rf"with a place on the map \({len(piles['novedad'])}\)",
+            "cycle": rf"{len({tuple(x) for x in order})} distinct findings in a cycle of {len(order)} expeditions",
+        }
+        for what, pattern in said.items():
+            self.assertRegex(para, pattern, what)
+
     @unittest.skipUnless((INTERIM / f"{U.INTERIM}.json").exists(), "no interim data")
     def test_the_file_is_what_the_builder_makes_now(self):
         again, _ = X.expediciones(self.ctx)
