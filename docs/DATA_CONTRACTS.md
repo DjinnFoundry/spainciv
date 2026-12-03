@@ -2312,6 +2312,41 @@ driving time of 0 or a road km shorter than its straight line minus 9 km (a hex'
 of a coastal departure point), a `drive_term` cell has no departure point, an index is out of range, or the file is
 over 90 kB gzipped.
 
+### rci.json (lazy, Spain)
+
+`pipeline/build/spain_rci.py` (DECISIONS A158, E429–E431); read by the lens «Residencial, comercial, industrial»
+(`web/js/ext/rci`) the first time it opens. It comes from the interim of `catastro_municipios` (F162), whose record per
+municipality has, besides the totals, `uses: {residencial, comercial, oficinas, hosteleria, espectaculos, industrial,
+almacen, solar, cultural, deportivo, religioso, sanidad, singular: properties}` and `use_values: {same ids: € | null}`
+(null when the Catastro hides a use with fewer than 3 properties, or when a part of a merged municipality hides it).
+
+```jsonc
+{
+  "version": 1, "vintage": Text, "year": 2026, "source": "catastro_municipios",
+  "classes": [{"id": "r" | "c" | "i", "name": Text, "uses": [interim use ids], "color": "#rrggbb"}],  // spain_rci.CLASSES
+  "national": {"r": 0.872, "c": 0.0683, "i": 0.0598},     // Spain's shares of R+C+I properties, 4 decimals
+  "share": {"r": [...], "c": [...], "i": [...]},          // per grid cell, 3 decimals; all three null or none
+  "top": [0 | 1 | 2 | null, ...],                         // per cell: «Qué destaca», the location quotient's class
+  "domains": {"r": [lo, hi], "c": [...], "i": [...]},     // lenses.percentile_domain of each share
+  "others": {"almacen", "solar", "publicos", "otros", "total"},  // Spain's properties outside the three; otros =
+                                                          // UURBANAS − the thirteen uses; total = UURBANAS
+  "value_share": {"r", "c", "i", "hidden_units"},         // Spain by cadastral value over the values shown
+  "leaders": {"c": [{"code", "name", "share", "residents"} × 3], "i": [...]},  // FLOOR residents or more
+  "small_industry": 0.29, "small_residents": 500, "floor": 1000,  // the description's rural fact; leaders' floor
+  "foral": ["01", "20", "31", "48"],
+  "description": Text, "note": Text, "domain_note": Text, "null_label": Text
+}
+```
+
+A hex adds up each class's properties and the three classes' properties of its municipalities, each × the share of its
+residents the hex holds, and divides (E145's convention). A hex whose municipalities are all foral is null; a mixed hex
+leaves the foral part out. The build fails when the hexes' properties of a class drift more than 0.1 % from Spain's
+total, a hex's shares do not add up to 1 ± 0.002, or a land hex is null without being all foral. The overlay
+`rci.en.json` holds the English texts. `check(web_dir)` fails when an array is not one per grid cell, a hex has some
+shares null and others not, a hex's shares do not add up to 1, `top` is not the location quotient's of `share` and
+`national`, a hex off the land has a value, the file is over 40 kB gzipped or its source is not in sources.json; a
+missing file is a NOTE on Spain and nothing on other maps.
+
 ## unciv.json (Spain)
 
 Not loaded by the map: `pipeline/play.py` makes the Unciv downloads and pages from it (docs/SPAIN.md, "Unciv").
