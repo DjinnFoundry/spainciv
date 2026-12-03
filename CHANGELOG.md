@@ -12,7 +12,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   columna que «España por descubrir», da la hora peninsular y la canaria, dónde se pone o sale el Sol ahora, las
   fiestas declaradas cuya fecha cae hoy (con el texto de fecha de su fuente al lado; un clic vuela a ellas) y cuánto
   falta para el próximo eclipse, con un enlace a su lente o a la sombra mientras pasa. `fiestas.json` gana los días que
-  fija el texto de fecha de cada fiesta, de 2026 a 2028 (521 fiestas). La sombra repinta solo los hexágonos que
+  fija el texto de fecha de cada fiesta, de 2026 a 2028 (519 fiestas). La sombra repinta solo los hexágonos que
   cambian y se para con la pestaña oculta; el lienzo de hexágonos sale de la sombra del eclipse y se comparte
   (A240-A242, E540-E543, F220).
 - **Favor de los consejeros.** Cada encargo cumplido suma favor con el consejero que lo pidió, una vez al día y sin bajar nunca, y cuenta desde el día siguiente. Con uno, el consejero abre el encargo con otra frase y su panel tiene una voz más, con una cifra que sus voces no decían; con tres, da una pista: la comunidad con más hexágonos que cumplen el encargo, sin cifras. El texto para compartir dice «con pista» cuando la hubo. Un pliegue al final de la pestaña «Encargo» dice dónde estás con cada consejero y cuántos encargos del sorteo pide cada uno (A144, A145, E401-E404, F155).

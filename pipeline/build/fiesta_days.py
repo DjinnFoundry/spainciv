@@ -12,8 +12,9 @@ A text gives days only when it pins them without local knowledge:
   5 de octubre": strictly before; "Domingo más próximo al 23 de abril": the nearest, the day itself when it is that
   weekday, never a tie), nested ("Martes siguiente al domingo después del 8 de septiembre");
 * days pinned to Easter, Easter Sunday from the anonymous Gregorian algorithm (Jean Meeus, «Astronomical
-  Algorithms», 2nd ed., ch. 8): EASTER_DAYS, "N días antes/después de …", and «Semana Santa», from Palm Sunday to
-  Easter Sunday as the DLE defines it (https://dle.rae.es/semana);
+  Algorithms», 2nd ed., ch. 8): EASTER_DAYS, "N días antes/después de …" (but «40 días», LOOSE_COUNT, only with
+  the weekday stated), and «Semana Santa», from Palm Sunday to Easter Sunday as the DLE defines it
+  (https://dle.rae.es/semana);
 * the years the text states ("años impares", "los años terminados en 0 ó 5").
 
 Anything else stays month-only (no days): a text that needs local knowledge (Corpus Christi, which most Spanish
@@ -21,10 +22,11 @@ dioceses keep on a Sunday and some on the Thursday, and anything counted from it
 name), a hedge ("mediados", "finales", "aprox", "variable", "o", a fortnight, a season, a fair) and every weekend rule
 ("primer fin de semana de agosto": usage differs when a month starts on a Sunday). The parser reads a whole text or
 nothing: one unknown word and the text gets no days. Only an apposition with no figure, month, weekday or hedge in it
-may follow the date (", festividad de San Jorge").
+may follow the date (", festividad de San Jorge"). A text that contradicts its fiesta's own official page stays
+month-only too (CONTRADICTED).
 
 No build(): a helper of spain_fiesta.fiesta_calendar. tests/test_fiesta_days.py holds the reading of every distinct
-text in the built data (tests/data/fiesta_days.json), reviewed by hand.
+text in the built data (tests/fixtures/fiesta_days.json), reviewed by hand.
 """
 
 from __future__ import annotations
@@ -89,8 +91,20 @@ YEAR_FILTERS = [
      lambda m: (lambda y, ends={m.group(1), m.group(2)}: str(y)[-1] in ends)),
 ]
 # An apposition after the date may name the feast, never qualify the day.
-HEDGES = {"o", "si", "salvo", "excepto", "siempre", "variable", "aprox", "segun", "cuando", "cada", "anos", "mas",
-          "menos", "antes", "despues", "hasta", "desde"}
+HEDGES = {"o", "si", "salvo", "excepto", "siempre", "variable", "aprox", "aproximadamente", "segun", "cuando", "cada",
+          "anos", "mas", "menos", "antes", "despues", "hasta", "desde", "normalmente", "habitualmente", "aunque", "suele",
+          "suelen", "dependiendo", "depende"}
+# «Cuarenta días antes de …» is the old loose way of saying "before Lent", not a count: the Carnival of Épila («40 días
+# antes de Jueves Santo») ran from 12 to 22 February 2026. It gives a day only with the weekday stated ("el sábado, 40
+# días antes de …").
+LOOSE_COUNT = 40
+# Texts that contradict their fiesta's own official tourism page: month-only until the source is fixed (DECISIONS
+# F220). Normalised text → the fiesta and the page.
+CONTRADICTED = {
+    "domingo proximo al 14 septiembre (anos impares)":
+        "Morisma de Aínsa: even years, https://www.turismodearagon.com/ficha/la-morisma-de-ainsa/ and "
+        "https://patrimonioculturaldearagon.es/patrimonio/la-morisma/",
+}
 TOKEN = re.compile(r"\d+|[a-z]+|[,\-:]")
 FILLER = {"de", "del", "el", "los", "las", "la", "dia", "dias", "noche", "desde", "en"}
 RANGE_WORDS = {"al", "a", "-", "hasta"}
@@ -172,8 +186,9 @@ RELATIONS = {"siguiente": "after", "posterior": "after", "despues": "after", "an
 REL = "|".join(sorted(RELATIONS, key=len, reverse=True))
 
 
-def day(s: str, head: int | None) -> Day | None:
-    """A rule for one day per year, or None when `s` is not one."""
+def day(s: str, head: int | None, weekday_stated: bool = False) -> Day | None:
+    """A rule for one day per year, or None when `s` is not one. `weekday_stated`: the text also names the day's
+    weekday, which the caller checks (a LOOSE_COUNT reads as days only then)."""
     s = re.sub(r"^(?:el|la) ", "", s)
     if s in EASTER_DAYS:
         off = EASTER_DAYS[s]
@@ -198,6 +213,8 @@ def day(s: str, head: int | None) -> Day | None:
             return None
         return lambda y: (a := anchor(y)) and _weekday_from(a, wd, how, n)
     if m := re.fullmatch(rf"({NUM}) dias? (antes|despues) (?:de la|del|de) (.+)", s):
+        if _number(m.group(1)) == LOOSE_COUNT and not weekday_stated:
+            return None
         k = _number(m.group(1)) * (1 if m.group(2) == "despues" else -1)
         anchor = day(m.group(3), head)
         return None if anchor is None else (lambda y: (a := anchor(y)) and a + dt.timedelta(days=k))
@@ -306,7 +323,7 @@ def span(s: str, head: int | None) -> Span | None:
         if left and right:
             return lambda y, left=left, right=right: left(y) + right(y)
     if m := re.fullmatch(rf"({WD}), (.+)", s):  # "el jueves, 60 días después de …": the weekday must agree
-        wd, rule = WEEKDAYS[m.group(1)], day(m.group(2), head)
+        wd, rule = WEEKDAYS[m.group(1)], day(m.group(2), head, weekday_stated=True)
         return None if rule is None else (lambda y: [(d, d)] if (d := rule(y)) and d.weekday() == wd else [])
     if rule := day(s, head):
         return lambda y: [(d, d)] if (d := rule(y)) else []
@@ -334,6 +351,8 @@ def reading(text: str) -> tuple[Span | None, Callable[[int], bool]]:
     """One text (no "; ") → (its rule or None, the years it holds in)."""
     s = normalise(text)
     keep = lambda y: True
+    if s in CONTRADICTED:
+        return None, keep
     for pattern, make in YEAR_FILTERS:
         if m := pattern.search(s):
             keep = make(m)

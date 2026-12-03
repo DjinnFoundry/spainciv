@@ -73,7 +73,7 @@ class RulesTest(unittest.TestCase):
                  "Fecha variable. Domingo de Petencostés": 49, "miércoles de ceniza": -46,
                  "Martes de carnaval. Fecha variable.": -47, "Domingo de carnaval": -49, "el Viernes de Dolores": -9,
                  "Domingo de Corpus": 63, "48 días después del domingo de Resurrección": 48,
-                 "40 días antes de Jueves Santo": -43}
+                 "El sábado, 40 días antes de Jueves Santo": -43}
         for text, off in cases.items():
             d = (e + dt.timedelta(days=off)).isoformat()
             self.assertEqual(one(text, [2026]), [[d, d]], text)
@@ -83,7 +83,9 @@ class RulesTest(unittest.TestCase):
         self.assertEqual(one("desde el Domingo de Ramos hasta el de Resurrección", [2027]), [["2027-03-21", "2027-03-28"]])
 
     def test_year_filters(self):
-        self.assertEqual(one("Domingo próximo al 14 Septiembre (años impares)"), [["2027-09-12", "2027-09-12"]])
+        self.assertEqual(one("Domingo próximo al 14 de septiembre (años pares)"),
+                         [["2026-09-13", "2026-09-13"], ["2028-09-17", "2028-09-17"]])
+        self.assertEqual(one("Primer domingo de mayo (años impares)"), [["2027-05-02", "2027-05-02"]])
         self.assertEqual(one("Primer domingo de Agosto, los años terminados en 0 ó 5."), [])
         self.assertEqual(one("Primer domingo de Agosto, los años terminados en 0 ó 5.", [2030]),
                          [["2030-08-04", "2030-08-04"]])
@@ -98,6 +100,22 @@ class RulesTest(unittest.TestCase):
                          [["2026-12-04", "2026-12-04"]])
         self.assertEqual(one("Último Domingo de Agosto (siempre que no coincida con el último día del mes)"), [])
         self.assertEqual(one("Junio: 16 de junio o domingo siguiente si el primeiro no coincide en domingo"), [])
+
+    def test_forty_days_before_is_a_loose_phrase(self):
+        # «40 días antes»: before Lent, not a count (the Carnival of Épila ran 12-22 February 2026); a stated weekday
+        # that agrees reads it as a count, one that disagrees gives nothing.
+        self.assertEqual(one("40 días antes de Jueves Santo"), [])
+        self.assertEqual(one("El domingo, 40 días antes de Jueves Santo", [2026]), [])
+        self.assertEqual(one("41 días antes de Jueves Santo", [2026]), [["2026-02-20", "2026-02-20"]])
+
+    def test_a_text_contradicting_its_official_page_stays_month_only(self):
+        # Morisma de Aínsa: its source says odd years; Turismo de Aragón and Patrimonio Cultural de Aragón, even ones.
+        self.assertEqual(one("Domingo próximo al 14 Septiembre (años impares)"), [])
+        self.assertIn(F.normalise("Domingo próximo al 14 Septiembre (años impares)"), F.CONTRADICTED)
+
+    def test_a_hedge_in_the_apposition_gives_no_days(self):
+        for word in ("aproximadamente", "normalmente", "habitualmente", "aunque", "suele", "dependiendo"):
+            self.assertEqual(one(f"El 4 de diciembre, {word} festividad de Santa Bárbara", [2026]), [], word)
 
     def test_what_needs_local_knowledge_stays_month_only(self):
         for text in ("Corpus Christi", "Domingo siguiente al Corpus", "Martes anterior a la Ascension",
