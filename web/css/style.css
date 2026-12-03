@@ -1331,7 +1331,6 @@ body.mu-pills #minimap-wrap, body.mu-pills .minimap-toggle { display: none; }
 .pt-nota { font-family: var(--serif); font-size: 15px; }
 .pt-nota-fold { margin: 4px 0 8px; padding: 2px 0 6px 6px; border-left: 3px dashed #d8d2c4; overflow-x: auto; }
 .pt-nota-fold p { font-size: 12px; }
-.pt-nota-fold .pt-score th, .pt-nota-fold .pt-score td { padding: 2px 1px; }
 .pt-nota-exact { margin: 6px 0; }
 .pt-nota-exact td { text-align: right; }
 .pt-legend { font-size: 12px; }

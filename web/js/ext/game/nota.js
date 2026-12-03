@@ -38,19 +38,46 @@ export function benchmark(data, game) {
  *  reference. */
 export const rating = (total, bench) => (bench?.total > 0 ? total / bench.total : null);
 
-/** What the end of a game says about its mark, one rounded figure (A129); `shared`: someone else's game, in the third
- *  person. From 1 on it says the game beats the reference. null without a reference or without points. */
-export function notaSentence(game, bench, lang, shared = false) {
-  const total = P.score(game).total, r = rating(total, bench);
+export const UNDER = 0.001; // below this share a rounded percentage would read as zero: «less than 0.1 %» instead
+
+/** How a total compares with the reference: "beat" (more points), "equal" (the same points), "under" (less than
+ *  UNDER of them), "s" (a share), or null without a reference or without points. Both totals are whole points. */
+export function notaKind(total, bench) {
+  const r = rating(total, bench);
   if (r == null || total <= 0) return null;
-  const key = (k) => `game.pt.nota.${shared ? `shared${k[0].toUpperCase()}${k.slice(1)}` : k}`;
-  return r >= 1 ? t(key("beat")) : t(key("s"), { pct: approxPct(r, lang) });
+  if (total > bench.total) return "beat";
+  if (total === bench.total) return "equal";
+  return r < UNDER ? "under" : "s";
+}
+
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+
+/** What the end of a game says about its mark, one rounded figure (A129); `shared`: someone else's game, in the third
+ *  person. null without a reference or without points. */
+export function notaSentence(game, bench, lang, shared = false) {
+  const total = P.score(game).total, kind = notaKind(total, bench);
+  if (!kind) return null;
+  return t(`game.pt.nota.${shared ? `shared${cap(kind)}` : kind}`, { pct: approxPct(rating(total, bench), lang) });
 }
 
 /** The share text's line about the mark, with no place (E246); null without a reference or without points. */
 export function notaShare(game, bench, lang) {
-  const total = P.score(game).total, r = rating(total, bench);
-  if (r == null || total <= 0) return null;
-  const line = r >= 1 ? t("game.pt.share.notaBeat") : t("game.pt.share.nota", { pct: approxPct(r, lang) });
-  return line[0].toUpperCase() + line.slice(1);
+  const total = P.score(game).total, kind = notaKind(total, bench);
+  if (!kind) return null;
+  return cap(t(`game.pt.share.nota${kind === "s" ? "" : cap(kind)}`, { pct: approxPct(rating(total, bench), lang) }));
+}
+
+/** Whether the end of `game` must keep the reference's places to itself: it is today's community (a challenge of
+ *  another day in the same 17-day round, or a game passed for today) and today's daily game is not over, so its cities
+ *  and its map would tell the player where to found today (E246). Only the sentence and the exact figures show. */
+export const hidesPlaces = (game, day, dailyOver) => !dailyOver && referenceKey(game) === P.dailyRegion(day);
+
+/** The game hatched on the map beside `game`: the reference when the player asked for it and its places may show,
+ *  else the game passed for the same day (`rival`, once shown), else none. */
+export function hatched(data, game, { benchOn, places, rival }) {
+  if (benchOn && places) {
+    const ref = benchmark(data, game)?.game;
+    if (ref) return ref;
+  }
+  return rival?.game ?? null;
 }

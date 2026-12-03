@@ -52,6 +52,8 @@ export async function loadPartida(app, w) {
   const data = P.partidaData({ w, part, people: hab.people, lenses: app.lensById, wonders: wonders?.wonders || [], resources: app.data.resources,
     states: app.data.states, nation: nation.yields });
   data.best = ref?.best || null;
+  // A file made on other data or rules gives no references at all, so the rules do not promise a mark that never comes.
+  if (data.best && !N.benchmark(data, { region: null })) data.best = null;
   return data;
 }
 
@@ -132,9 +134,10 @@ export function partidaTab(app, data, { shareUrl }, day) {
     const next = g.over || shared ? [] : P.growth(g).filter((x) => x.cell >= 0);
     const ring = preview >= 0 && selected < 0 && playing() && !P.foundError(g, preview) ? outline(new Path2D(), P.ring(g, preview)) : null;
     // One hatched layer: the reference when asked for, else the game passed for the same day.
-    const other = benchOn ? N.benchmark(data, g)?.game : shownRival(g)?.game;
-    const rv = other && [...P.territory(other)];
-    return { cities, front, labels, next, ring, rival: rv && { fill: hexes(new Path2D(), rv), edge: outline(new Path2D(), rv) } };
+    const other = hatched(g), rv = other && [...P.territory(other)];
+    const founders = other && other === benchGame(g) ? other.cities.map((c) => c.cell) : [];
+    return { cities, front, labels, next, ring, founders,
+      rival: rv && { fill: hexes(new Path2D(), rv), edge: outline(new Path2D(), rv) } };
   }
   let hatch = null;
   function hatchPattern(ctx) {
@@ -170,6 +173,17 @@ export function partidaTab(app, data, { shareUrl }, day) {
         ctx.lineWidth = 2 / s;
         ctx.stroke(paths.rival.edge);
         ctx.setLineDash([]);
+      }
+      // The reference's founding hexes: a ring each, so its three cities can be told apart from the hatch.
+      for (const cell of paths.founders) {
+        ctx.beginPath();
+        ctx.arc(grid.cx(cell), grid.cy(cell), Math.max(grid.R * 0.6, 6 / s), 0, Math.PI * 2);
+        ctx.lineWidth = 4 / s;
+        ctx.strokeStyle = "rgba(20,14,4,.85)";
+        ctx.stroke();
+        ctx.lineWidth = 2 / s;
+        ctx.strokeStyle = RIVAL;
+        ctx.stroke();
       }
       paths.cities.forEach((p, k) => {
         ctx.fillStyle = COLORS[k];
@@ -257,7 +271,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
   }
   // A game's territory and that of the game hatched beside it (the reference or the passed one).
   function withOther(g) {
-    const cells = P.territory(g), other = benchOn ? N.benchmark(data, g)?.game : shownRival(g)?.game;
+    const cells = P.territory(g), other = hatched(g);
     if (other) for (const c of P.territory(other)) cells.add(c);
     return cells;
   }
@@ -540,21 +554,27 @@ export function partidaTab(app, data, { shareUrl }, day) {
 
   // The mark against the best game the search found (A209): one rounded figure, then a fold with that game's table,
   // the exact figures, how it was found and a button that draws it on the map.
+  // Today's community before today's game is over shows no places of the reference (N.hidesPlaces).
   function notaHtml(g, s) {
     const bench = N.benchmark(data, g);
     if (!bench) return "";
-    const sentence = N.notaSentence(g, bench, lang, !!shared), region = g.region && regionName(g.region);
+    const sentence = N.notaSentence(g, bench, lang, !!shared), region = g.region && regionName(g.region), places = showsPlaces(g);
     const row = (label, value) => `<tr><th scope="row">${esc(label)}</th><td>${esc(value)}</td></tr>`;
     return `${sentence ? `<p class="pt-nota">${esc(sentence)}</p>` : ""}
       <details class="pt-nota-fold"${benchOpen ? " open" : ""}><summary>${esc(t("game.pt.nota.fold"))}</summary>
-        ${scoreHtml(bench.game, P.score(bench.game))}
+        ${places ? scoreHtml(bench.game, P.score(bench.game)) : `<p class="muted">${esc(t("game.pt.nota.later"))}</p>`}
         <table class="pt-nota-exact">${row(t("game.pt.nota.yours"), int(s.total))}${row(t("game.pt.nota.best"), int(bench.total))}
-          ${row(t("game.pt.nota.ratio"), pct(N.rating(s.total, bench)))}</table>
+          ${row(t("game.pt.nota.ratio"), exactShare(N.rating(s.total, bench)))}</table>
         <p class="muted">${esc(region ? t("game.pt.nota.how", { region }) : t("game.pt.nota.howFree"))}</p>
         ${region ? `<p class="muted">${esc(t("game.pt.nota.again", { region }))}</p>` : ""}
-        <button type="button" class="btn pt-bench" aria-pressed="${benchOn}">${esc(t(benchOn ? "game.pt.nota.hide" : "game.pt.nota.show"))}</button>
+        ${places ? `<button type="button" class="btn pt-bench" aria-pressed="${benchOn}">${esc(t(benchOn ? "game.pt.nota.hide" : "game.pt.nota.show"))}</button>` : ""}
       </details>`;
   }
+  // One decimal, three below N.UNDER, so a game with a few points does not read «0,0 %».
+  const exactShare = (r) => pct(r, r > 0 && r < N.UNDER ? 3 : 1);
+  const showsPlaces = (g) => !N.hidesPlaces(g, day, games.daily.over);
+  const benchGame = (g) => N.benchmark(data, g)?.game ?? null;
+  const hatched = (g) => N.hatched(data, g, { benchOn, places: showsPlaces(g), rival: shownRival(g) });
 
   // The reference on the map or off it; on, the view frames both games.
   function toggleBench(g) {
@@ -593,6 +613,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
       ${voicesHtml()}
       ${g.cities.length ? `<ol class="pt-cities">${g.cities.map((_, k) => cityHtml(g, k)).join("")}</ol>` : ""}
       ${log}
+      ${hatched(g) && hatched(g) === benchGame(g) ? `<p class="pt-legend pt-bench-legend">${esc(t("game.pt.nota.legend"))}</p>` : ""}
       <p class="pt-legend muted">${esc(t("game.pt.legend"))}</p>
       <details class="pt-rules"><summary>${esc(t("game.pt.rules"))}</summary>
         ${["found", "grow", "score", "victory", ...(data.best ? ["nota"] : [])].map((k) => `<p>${esc(t(`game.pt.rule.${k}`))}</p>`).join("")}
@@ -675,8 +696,10 @@ export function partidaTab(app, data, { shareUrl }, day) {
   /** A code from a link (#juego=partida&partida=<code>). */
   function open(code) {
     const r = P.decode(data, code);
-    if (r.error) {
-      notice = t(`game.pt.code.${r.error}`);
+    // A daily game of a day still to come is refused: its community, and the reference the end shows, are not out yet.
+    const future = r.game?.mode === "daily" && r.game.day > day;
+    if (r.error || future) {
+      notice = future ? t("game.pt.code.future", { n: r.game.day }) : t(`game.pt.code.${r.error}`);
       render();
       return;
     }

@@ -28,6 +28,15 @@ function paintMap(ctx, game, w, k, x0, y0) {
   }
 }
 
+/** Sets on `ctx` the largest font(px) from `max` down by `step` (no smaller than `min`) at which `text` is at most
+ *  `maxW` wide, and returns its size; at `min` the text may still be wider (fit() then cuts it). */
+export function fitSize(ctx, text, maxW, font, { max = 110, step = 6, min = 40 } = {}) {
+  let px = max;
+  ctx.font = font(px);
+  while (ctx.measureText(text).width > maxW && px - step >= min) ctx.font = font((px -= step));
+  return px;
+}
+
 /** The card of a finished game, with its score s (partida.js score), the day's community's name and the line of its
  *  mark (nota.js notaShare; none without a reference). */
 export function partidaCard(game, s, w, region = "", nota = "") {
@@ -61,9 +70,7 @@ export function partidaCard(game, s, w, region = "", nota = "") {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     // The score whole: five digits do not fit the hexagon at 110 px, so the size comes down until they do.
-    let px = 110;
-    do ctx.font = `bold ${px}px ${SERIF}`;
-    while (ctx.measureText(int(s.total)).width > 1.5 * hr && (px -= 6) > 40);
+    fitSize(ctx, int(s.total), 1.5 * hr, (px) => `bold ${px}px ${SERIF}`);
     ctx.fillText(fit(ctx, int(s.total), 1.5 * hr), hx, hy - 10);
     ctx.font = `30px ${SERIF}`;
     ctx.fillText(fit(ctx, t("game.pt.points"), 1.5 * hr), hx, hy + 70);

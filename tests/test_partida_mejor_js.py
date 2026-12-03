@@ -1,12 +1,15 @@
 """The reference games of «Tres ciudades» (web/js/ext/game/mejor.js, partida_mejor.json; DECISIONS A208, E508): the
 saved codes replay to their totals on today's data and rules, the search is deterministic, its disjoint triple adds up
 when played together, and it beats the measures of E373 and E379. Then the mark (nota.js; A209, E509): its sentences,
-its share line, and no reference made on other data. Run with node on sites/es/data; skipped without it."""
+its share line, and no reference made on other data. Last, the panel run in node with a stand-in map and DOM: the mark
+at the end, today's reference kept to itself, a future day refused, the hatched layer and when it resets. Run with node
+on sites/es/data; skipped without it."""
 
 import json
 import unittest
 
-from pipeline.build import game_copy as copy, spain_partida_mejor as SPM
+from pipeline.build import game_copy as copy, node_site, spain_partida_mejor as SPM
+from pipeline.core.paths import ROOT
 from tests import test_partida_js as T
 
 BEST = json.loads((T.ROOT / "sites" / "es" / "data" / SPM.FILE).read_text(encoding="utf-8"))
@@ -54,6 +57,21 @@ class SearchTest(unittest.TestCase):
         self.assertEqual(got, [[BEST["best"]["17"]["code"], BEST["best"]["17"]["total"]],
                                [BEST["best"]["04"]["code"], BEST["best"]["04"]["total"]]])
 
+    def test_a_community_without_sites_is_a_named_error(self):
+        got = run("""
+            try { M.bestGame(d, '99'); out('no error'); } catch (err) { out(err.message); }
+        """)
+        self.assertIn("no reference for region 99", got)
+
+    def test_the_search_s_scripts_are_every_module_it_loads(self):
+        names = {str(p.relative_to(ROOT.resolve())) for p in SPM.SCRIPTS}
+        for f in ("partida.js", "mejor.js", "puzzle.js"):
+            self.assertIn(f"web/js/ext/game/{f}", names)
+        # The neighbours, the prepared world and the lens values change the search too (they are not in partida.json).
+        self.assertTrue({"web/js/hex.js", "web/js/world.js", "web/js/app/lensValues.js"} <= names, names)
+        self.assertFalse([n for n in names if n.startswith("web/js/i18n/")])  # texts never change a score
+        self.assertEqual(node_site.scripts("import('./web/js/nothing-here.js')"), [])
+
     def test_the_disjoint_triple_adds_up_when_played_together(self):
         got = run("""
             const res = [];
@@ -99,9 +117,9 @@ class SearchTest(unittest.TestCase):
 
 @unittest.skipUnless(T.G.NODE, "node is not installed")
 class NotaTest(unittest.TestCase):
-    RATIOS = (0.263, 0.386, 0.999, 1, 1.2)
+    RATIOS = (0.263, 0.386, 0.999, 1, 1.2, 0.00002)
 
-    def test_one_rounded_figure_and_from_one_on_it_beats(self):
+    def test_one_rounded_figure_a_tie_and_a_win(self):
         for lang in ("es", "en"):
             got = run("""
                 const g = scripted(), total = P.score(g).total;
@@ -111,7 +129,7 @@ class NotaTest(unittest.TestCase):
                            theirs: N.notaSentence(g, bench, LANG, true), share: N.notaShare(g, bench, LANG) };
                 }) });
             """ % json.dumps(self.RATIOS), lang)
-            beat = {"es": "supera", "en": "beats"}[lang]
+            beat, equal = {"es": ("supera", "iguala"), "en": ("beats", "matches")}[lang]
             self.assertEqual(len(got["rows"]), len(self.RATIOS))
             for row in got["rows"]:
                 for text in (row["mine"], row["theirs"], row["share"]):
@@ -119,12 +137,21 @@ class NotaTest(unittest.TestCase):
                     for n in (got["total"], row["bench"]):  # the exact totals only in the fold
                         self.assertNotIn(f"{n:,}".replace(",", "." if lang == "es" else ","), text)
                         self.assertNotIn(str(n), text)
-                    self.assertEqual(beat in text.lower(), row["r"] >= 1, (lang, text))
+                    self.assertEqual(beat in text.lower(), got["total"] > row["bench"], (lang, text))
+                    self.assertEqual(equal in text.lower(), got["total"] == row["bench"], (lang, text))
+                    self.assertIn({"es": "encontró", "en": "found"}[lang], text)
                 self.assertTrue(row["mine"].startswith({"es": "Tu partida", "en": "Your game"}[lang]))
                 self.assertTrue(row["theirs"].startswith({"es": "Esta partida", "en": "This game"}[lang]))
             self.assertIn({"es": "casi el 40 %", "en": "almost 40%"}[lang], got["rows"][1]["mine"])
             # Just under the reference: near a hundred, never «supera».
             self.assertIn({"es": "cerca del 100 %", "en": "about 100%"}[lang], got["rows"][2]["mine"])
+            self.assertEqual(got["rows"][3]["r"], 1)  # the reference itself: a tie, not a win
+            self.assertEqual(got["rows"][3]["mine"], {"es": "Tu partida iguala a la mejor que encontró el juego.",
+                                                      "en": "Your game matches the best game the search found."}[lang])
+            # A few points against many: «less than 0.1 %», never a percentage that reads as zero.
+            for text in (got["rows"][5]["mine"], got["rows"][5]["share"]):
+                self.assertIn({"es": "enos del 0,1 %", "en": "nder 0.1%"}[lang], text)
+                self.assertNotIn({"es": "0,0", "en": "0.0"}[lang], text)
 
     def test_the_scripted_game_of_aragon(self):
         got = run("""
@@ -163,10 +190,6 @@ class NotaTest(unittest.TestCase):
         for key in ("other", "rules", "broken", "daily", "missing", "none", "sentence", "share"):
             self.assertIsNone(got[key], key)
         self.assertTrue(got["ok"])
-        # The panel shows no mark, fold or share line without a reference.
-        src = (T.GAME / "partidaPanel.js").read_text()
-        self.assertIn('const bench = N.benchmark(data, g);\n    if (!bench) return "";', src)
-        self.assertIn('line ? [line] : []', src)
 
     def test_the_share_text_carries_the_line_and_no_place(self):
         for lang in ("es", "en"):
@@ -174,11 +197,192 @@ class NotaTest(unittest.TestCase):
                 const g = scripted(), s = P.score(g), line = N.notaShare(g, N.benchmark(d, g), LANG);
                 out({ line, text: P.shareText(g, s, 'https://x/#juego=partida', [line]), plain: P.shareText(g, s, 'https://x/') });
             """, lang)
+            self.assertIn({"es": "que encontró el juego", "en": "the search found"}[lang], got["line"])
             self.assertIn(got["line"], got["text"])
             self.assertEqual(got["text"].split("\n")[-2], got["line"])  # before the link
             self.assertEqual(len(got["plain"].split("\n")), 4)
             self.assertNotRegex(got["text"], r"Zaragoza|Jaca|Alcañiz|Arag")
 
+
+
+# The panel (partidaPanel.js) in node: a stand-in app, DOM and canvas. el.find(".x") is the element the panel last wired
+# for class x, when its HTML has one; draw() paints the overlay and reports what it painted.
+PANEL = """
+const store = new Map();
+Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+  getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) } });
+class Path2D { constructor() { this.moves = 0; } moveTo() { this.moves++; } lineTo() {} closePath() {} }
+globalThis.Path2D = Path2D;
+globalThis.DOMMatrix = class { scale() { return this; } };
+const noop = () => {};
+globalThis.document = { createElement: () => ({ getContext: () => ({ beginPath: noop, moveTo: noop, lineTo: noop, stroke: noop }) }),
+                        querySelector: () => null, getElementById: () => null };
+const { partidaTab, loadPartida } = await import('./web/js/ext/game/partidaPanel.js');
+setCountry({ country: { ...world.country, lang: LANG, locale: LANG === 'es' ? 'es-ES' : 'en-IE' } },
+           { getElementById: () => ({ textContent: JSON.stringify({ data: ['partida_mejor'] }) }) });
+let layer = null;
+const app = { state: { highlight: null }, data: { states: load('states') }, cam: { scale: 1, h: 800 },
+  registerOverlay: (o) => ((layer = o), noop), requestDraw: noop, setHighlight: noop, emit: noop, fitBounds: noop,
+  highlightBounds: () => ({ x0: 0, y0: 0, x1: 1, y1: 1 }), ui: { toast: noop }, setLens: noop, lensById: lenses };
+function element(sel) {
+  const on = {};
+  return { sel, onclick: null, focus: noop, scrollIntoView: noop, addEventListener: (ev, f) => (on[ev] = f), fire: (ev, e) => on[ev](e) };
+}
+const el = { innerHTML: '', wired: new Map(), querySelectorAll: () => [],
+  querySelector(sel) {
+    const cls = sel.match(/^\\.([\\w-]+)/)?.[1];
+    if (!cls || !new RegExp(`class="([^"]* )?${cls}[ "]`).test(this.innerHTML)) return null;
+    if (!this.wired.has(sel)) this.wired.set(sel, element(sel));
+    return this.wired.get(sel);
+  },
+  find(sel) { return this.querySelector(sel); } };
+// The overlay painted once: how many hexes the hatched layer fills and how many rings it draws.
+function draw() {
+  let hatch = -1, rings = 0;
+  const ctx = { save: noop, restore: noop, setLineDash: noop, beginPath: noop, fill(p) { if (p && this.fillStyle?.pattern) hatch = p.moves; },
+    stroke: noop, arc() { rings++; }, fillText: noop, strokeText: noop, createPattern: () => ({ pattern: true, setTransform: noop }) };
+  layer.draw(ctx, { scale: 1 });
+  return { hatch, rings };
+}
+const text = () => el.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' ');
+function finish(tab) { // end every turn of the game on screen
+  for (let k = 0; k < P.TURNS && el.find('.pt-end-turn'); k++) el.find('.pt-end-turn').onclick();
+}
+function tabOn(day) {
+  el.wired.clear();
+  const tab = partidaTab(app, d, { shareUrl: () => 'https://x/' }, day);
+  tab.enter(el);
+  return tab;
+}
+"""
+
+
+@unittest.skipUnless(T.G.NODE, "node is not installed")
+class PanelTest(unittest.TestCase):
+    def panel(self, body, lang="es"):
+        return run(PANEL + body, lang)
+
+    def test_today_s_reference_keeps_its_places_until_today_s_game_is_over(self):
+        # Day 20 falls on Aragón, like day 3 (17 days earlier): a challenge of day 3 ends before today's game is played.
+        got = self.panel("""
+            const day = T_DAY + 17, ref = N.benchmark(d, scripted()), code = P.encode(scripted());
+            const names = ref.game.cities.map((c) => c.name), tab = tabOn(day);
+            tab.open(code);
+            finish();
+            const before = { title: text().slice(0, 80), fold: /pt-nota-fold/.test(el.innerHTML), bench: !!el.find('.pt-bench'),
+                             names: names.filter((n) => text().includes(n)), later: text().includes('cuando acabes la partida de hoy'),
+                             exact: text().includes(ref.total.toLocaleString('es-ES')) || text().includes(String(ref.total)),
+                             draw: draw() };
+            // Today's game played to its end: the same challenge now shows the reference's cities and its map button.
+            el.find('.pt-modes').fire('change', { target: { value: 'daily' } });
+            finish();
+            tab.open(code);
+            finish();
+            const after = { names: names.filter((n) => text().includes(n)), bench: !!el.find('.pt-bench') };
+            el.find('.pt-bench').onclick();
+            const on = { draw: draw(), pressed: /aria-pressed="true"/.test(el.innerHTML), legend: /pt-bench-legend/.test(el.innerHTML),
+                         size: P.territory(ref.game).size, rival: P.territory(scripted()).size };
+            tab.open(code); // an opened code puts the reference away
+            finish();
+            const reopened = { draw: draw(), pressed: /aria-pressed="true"/.test(el.innerHTML) };
+            el.find('.pt-bench').onclick();
+            el.find('.pt-modes').fire('change', { target: { value: 'daily' } }); // so does a change of mode
+            const moded = { draw: draw(), pressed: /aria-pressed="true"/.test(el.innerHTML), legend: /pt-bench-legend/.test(el.innerHTML) };
+            out({ day, names, before, after, on, reopened, moded, region: P.dailyRegion(day) });
+        """.replace("T_DAY", "ARAGON_DAY"))
+        self.assertEqual(got["region"], "02")
+        b = got["before"]
+        self.assertIn("Reto del día 3", b["title"])
+        self.assertTrue(b["fold"] and b["later"] and b["exact"])
+        self.assertFalse(b["bench"])
+        self.assertEqual(b["names"], [])  # none of the reference's cities
+        self.assertEqual(b["draw"]["rings"], 0)
+        self.assertEqual(got["after"], {"names": got["names"], "bench": True})
+        on = got["on"]
+        self.assertEqual((on["draw"]["hatch"], on["draw"]["rings"]), (on["size"], 3))
+        self.assertTrue(on["pressed"] and on["legend"])
+        # Put away: the hatched layer is the game passed for that day again, with no rings.
+        self.assertEqual((got["reopened"]["draw"]["hatch"], got["reopened"]["draw"]["rings"]), (on["rival"], 0))
+        self.assertFalse(got["reopened"]["pressed"])
+        self.assertEqual(got["moded"]["draw"]["rings"], 0)
+        self.assertFalse(got["moded"]["pressed"] or got["moded"]["legend"])
+
+    def test_a_code_of_a_day_still_to_come_is_refused(self):
+        for lang, needle in (("es", "que aún no ha llegado"), ("en", "which has not come yet")):
+            got = self.panel("""
+                const later = P.newGame(d, 'daily', ARAGON_DAY + 17);
+                while (!later.over) P.endTurn(later);
+                const tab = tabOn(ARAGON_DAY);
+                tab.open(P.encode(later));
+                out({ text: text(), challenge: /Reto|Challenge/.test(text()) });
+            """, lang)
+            self.assertIn(needle, got["text"])
+            self.assertIn("20", got["text"])
+            self.assertFalse(got["challenge"])
+
+    def test_the_reference_s_own_code_ties_it(self):
+        for lang, needle in (("es", "Esta partida iguala a la mejor que encontró el juego."),
+                             ("en", "This game matches the best game the search found.")):
+            got = self.panel("const tab = tabOn(5); tab.open(BEST.best.free.code); out(text());", lang)
+            self.assertIn(needle, got)
+            self.assertNotIn({"es": "partida supera", "en": "game beats"}[lang], got)
+
+    def test_a_game_of_a_few_points_never_reads_zero(self):
+        # One city founded in the last turn on the hex of fewest points: a few points against all of Spain's 106,702.
+        got = self.panel("""
+            const g = P.newGame(d, 'free');
+            while (g.turn < P.TURNS - 1) P.endTurn(g);
+            const year = P.playYear(g), cell = d.part.cells.filter((c) => !P.foundError(g, c))
+              .reduce((a, c) => (P.hexPoints(d, c, year) < P.hexPoints(d, a, year) ? c : a));
+            P.found(g, cell);
+            P.endTurn(g);
+            const tab = tabOn(5);
+            tab.open(P.encode(g));
+            out({ total: P.score(g).total, text: text() });
+        """)
+        self.assertLess(got["total"] / BEST["best"]["free"]["total"], 0.001, got["total"])
+        self.assertGreater(got["total"], 0)
+        self.assertIn("Esta partida suma menos del 0,1 % de los puntos", got["text"])
+        self.assertRegex(got["text"], r"Proporción 0,00\d\s?%")
+        self.assertNotRegex(got["text"], r"0,0\s?%")
+
+    def test_no_reference_no_mark_and_no_rule(self):
+        got = self.panel("""
+            d.best = null;
+            const tab = tabOn(5);
+            tab.open(P.encode(scripted()).replace('-d3-', '-l-'));
+            const shown = text();
+            out({ fold: /pt-nota/.test(el.innerHTML), rule: shown.includes('se compara con la mejor'), shown: shown.slice(0, 60) });
+        """)
+        self.assertFalse(got["fold"])
+        self.assertFalse(got["rule"])
+
+    def test_a_file_made_on_other_data_is_dropped_whole(self):
+        got = self.panel("""
+            const lensValuesAll = (ids) => Promise.all(ids.map((id) => lensValues(id)));
+            const appOf = (best) => ({ ...app, lensById: lenses, lensValues: lensValuesAll,
+              data: { ...app.data, nation: load('nation'), resources: load('resources') },
+              loadData: async (n) => (n === 'partida_mejor' ? best : load(n)) });
+            const stale = { ...BEST, best: Object.fromEntries(Object.entries(BEST.best).map(([k, b]) => [k, { ...b, code: b.code.replace(`-${d.id}-`, '-zzzzzz-') }])) };
+            const good = await loadPartida(appOf(BEST), w), bad = await loadPartida(appOf(stale), w);
+            out({ good: !!good.best, bad: bad.best });
+        """)
+        self.assertEqual(got, {"good": True, "bad": None})
+
+
+@unittest.skipUnless(T.G.NODE, "node is not installed")
+class CardTest(unittest.TestCase):
+    def test_the_score_shrinks_until_it_fits_the_hexagon(self):
+        # A stand-in measure: every character 0.6 of the font size wide.
+        got = run("""
+            const { fitSize } = await import('./web/js/ext/game/partidaCard.js');
+            const ctx = { font: '', measureText(s) { return { width: s.length * 0.6 * parseFloat(this.font) }; } };
+            const at = (text, maxW) => [fitSize(ctx, text, maxW, (px) => `${px}px serif`), ctx.font];
+            out([at('2.726', 400), at('106.702', 300), at('106.702', 10)]);
+        """)
+        self.assertEqual(got[0], [110, "110px serif"])  # 5 × 66 = 330: fits at once
+        self.assertEqual(got[1], [68, "68px serif"])  # 7 × 0.6 × 68 = 285.6 ≤ 300, at 74 it is 310.8
+        self.assertEqual(got[2], [44, "44px serif"])  # never below 40: fit() cuts the rest
 
 if __name__ == "__main__":
     unittest.main()
