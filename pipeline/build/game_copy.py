@@ -214,13 +214,15 @@ def one_in_text(p: float, feminine: bool = True) -> Text:
 
 SPEED_NOTE = tr("a velocidad Normal; más en las partidas lentas y menos en las rápidas",
                 "at Standard speed; more in slower games, less in faster ones")
-PAY = tr("Pagas {gold} de oro, una sola vez ({speed}).", "You pay {gold} gold, once ({speed}).")
+PAY = {"Gold": tr("Pagas {n} de oro, una sola vez ({speed}).", "You pay {n} gold, once ({speed})."),
+       "Culture": tr("Pagas {n} de cultura, una sola vez ({speed}).", "You pay {n} culture, once ({speed}).")}
 GAIN = tr("Ganas {gold} de oro, una sola vez ({speed}).", "You get {gold} gold, once ({speed}).")
 
 
-def pay_text(gold: int) -> Text:
-    """The line of a choice that costs `gold` (times the game speed, which a mod's text cannot know)."""
-    return PAY.format(gold=gold, speed=SPEED_NOTE)
+def pay_text(amount: int, stat: str = "Gold") -> Text:
+    """The line of a choice that costs `amount` of `stat` (a key of PAY; times the game speed, which a mod's text
+    cannot know)."""
+    return PAY[stat].format(n=amount, speed=SPEED_NOTE)
 
 
 def gain_text(gold: int) -> Text:

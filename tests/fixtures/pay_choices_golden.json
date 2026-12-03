@@ -1,0 +1,120 @@
+{
+ "first_era": [
+  {
+   "civilopediaText": [
+    {
+     "text": "You pay 800 gold, once (at Standard speed; more in slower games, less in faster ones)."
+    }
+   ],
+   "text": "Plant",
+   "uniques": [
+    "Gain [-800] [Gold] <(modified by game speed)> <hidden from users>",
+    "Only available <when above [800] [Gold]> <starting from the [Industrial era]> <(modified by game speed)> <hidden from users>",
+    "Only available <a> <b> <hidden from users>"
+   ]
+  }
+ ],
+ "full": [
+  {
+   "civilopediaText": [
+    {
+     "text": "You pay 60 gold, once (at Standard speed; more in slower games, less in faster ones)."
+    },
+    {
+     "text": "It works."
+    },
+    {
+     "text": "Twice."
+    }
+   ],
+   "text": "Pay",
+   "uniques": [
+    "Gain [-60] [Gold] <(modified by game speed)> <hidden from users>",
+    "Only available <when above [60] [Gold]> <before the [Medieval era]> <(modified by game speed)> <hidden from users>",
+    "Only available <when number of [Y] is equal to [0]> <hidden from users>",
+    "[+100]% weight to this choice for AI decisions",
+    "Set [X] to [1] <hidden from users>"
+   ]
+  },
+  {
+   "civilopediaText": [
+    {
+     "text": "You pay 150 gold, once (at Standard speed; more in slower games, less in faster ones)."
+    },
+    {
+     "text": "It works."
+    },
+    {
+     "text": "Twice."
+    }
+   ],
+   "text": "Pay",
+   "uniques": [
+    "Gain [-150] [Gold] <(modified by game speed)> <hidden from users>",
+    "Only available <when above [150] [Gold]> <starting from the [Medieval era]> <before the [Industrial era]> <(modified by game speed)> <hidden from users>",
+    "Only available <when number of [Y] is equal to [0]> <hidden from users>",
+    "[+100]% weight to this choice for AI decisions",
+    "Set [X] to [1] <hidden from users>"
+   ]
+  },
+  {
+   "civilopediaText": [
+    {
+     "text": "You pay 400 gold, once (at Standard speed; more in slower games, less in faster ones)."
+    },
+    {
+     "text": "It works."
+    },
+    {
+     "text": "Twice."
+    }
+   ],
+   "text": "Pay",
+   "uniques": [
+    "Gain [-400] [Gold] <(modified by game speed)> <hidden from users>",
+    "Only available <when above [400] [Gold]> <starting from the [Industrial era]> <(modified by game speed)> <hidden from users>",
+    "Only available <when number of [Y] is equal to [0]> <hidden from users>",
+    "[+100]% weight to this choice for AI decisions",
+    "Set [X] to [1] <hidden from users>"
+   ]
+  }
+ ],
+ "plain": [
+  {
+   "civilopediaText": [
+    {
+     "text": "You pay 60 gold, once (at Standard speed; more in slower games, less in faster ones)."
+    }
+   ],
+   "text": "Pay",
+   "uniques": [
+    "Gain [-60] [Gold] <(modified by game speed)> <hidden from users>",
+    "Only available <when above [60] [Gold]> <before the [Medieval era]> <(modified by game speed)> <hidden from users>"
+   ]
+  },
+  {
+   "civilopediaText": [
+    {
+     "text": "You pay 150 gold, once (at Standard speed; more in slower games, less in faster ones)."
+    }
+   ],
+   "text": "Pay",
+   "uniques": [
+    "Gain [-150] [Gold] <(modified by game speed)> <hidden from users>",
+    "Only available <when above [150] [Gold]> <starting from the [Medieval era]> <before the [Industrial era]> <(modified by game speed)> <hidden from users>"
+   ]
+  },
+  {
+   "civilopediaText": [
+    {
+     "text": "You pay 400 gold, once (at Standard speed; more in slower games, less in faster ones)."
+    }
+   ],
+   "text": "Pay",
+   "uniques": [
+    "Gain [-400] [Gold] <(modified by game speed)> <hidden from users>",
+    "Only available <when above [400] [Gold]> <starting from the [Industrial era]> <(modified by game speed)> <hidden from users>"
+   ]
+  }
+ ]
+}

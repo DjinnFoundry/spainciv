@@ -69,17 +69,17 @@ def era_conditions(start: str | None, end: str | None) -> str:
 
 
 def costs_by_era(costs, first_era: str | None = None) -> dict[str, int]:
-    """Era → gold of (from era, before era, gold) spans, each era from `first_era` (the first by default) in exactly
+    """Era → price of (from era, before era, price) spans, each era from `first_era` (the first by default) in exactly
     one span, or it fails."""
     eras = unciv.ERAS[unciv.ERAS.index(first_era):] if first_era else unciv.ERAS
     out = {}
-    for start, end, gold in costs:
+    for start, end, price in costs:
         lo = unciv.ERAS.index(start) if start else 0
         hi = unciv.ERAS.index(end) if end else len(unciv.ERAS)
         for era in unciv.ERAS[lo:hi]:
             if era in out:
                 raise ValueError(f"{era}: two costs")
-            out[era] = gold
+            out[era] = price
     if set(out) != set(eras):
         raise ValueError(f"eras without a cost: {set(eras) - set(out)}; outside {first_era}: {set(out) - set(eras)}")
     return out
@@ -97,11 +97,12 @@ def weight_line(pct: int) -> str:
 
 
 def pay_choices(text: str, costs, extra_uniques=(), ai_weight: int = 0, conditions=(), effects=(),
-                first_era: str | None = None) -> list[dict]:
-    """One choice per era span of `costs` ((from era, before era, gold)): pay the gold, offered only in those eras,
-    with more gold than it costs (both scaled by game speed, so paying never leaves the treasury below zero) and while
-    `conditions` hold (only_available); then `extra_uniques`; `ai_weight` as a weight line (none when 0). A choice
-    offered only from `first_era` on prices every era from it.
+                first_era: str | None = None, stat: str = "Gold") -> list[dict]:
+    """One choice per era span of `costs` ((from era, before era, amount)): pay the amount of `stat` (Gold, or
+    Culture: Unciv's OneTimeGainStat takes any civ-wide stat, and stored culture is the progress to the next policy),
+    offered only in those eras, with more of it than it costs (both scaled by game speed, so paying never leaves the
+    reserve below zero) and while `conditions` hold (only_available); then `extra_uniques`; `ai_weight` as a weight
+    line (none when 0). A choice offered only from `first_era` on prices every era from it.
 
     The engine's own lines for the payment and the availability are hidden: Unciv would print them as "Gain -30 Gold
     (modified by game speed)" and "Only available before Medieval era when above 30 Gold", which players misread
@@ -109,15 +110,15 @@ def pay_choices(text: str, costs, extra_uniques=(), ai_weight: int = 0, conditio
     feature's summary carries, gold_texts) and then `effects`, English lines of the feature's texts."""
     costs_by_era(costs, first_era)  # every era (from first_era) has one price
     out = []
-    for start, end, gold in costs:
-        uniques = [f"Gain [-{gold}] [Gold] {SPEED} {HIDDEN}",
-                   f"Only available <when above [{gold}] [Gold]>{era_conditions(start, end)} {SPEED} {HIDDEN}"]
+    for start, end, amount in costs:
+        uniques = [f"Gain [-{amount}] [{stat}] {SPEED} {HIDDEN}",
+                   f"Only available <when above [{amount}] [{stat}]>{era_conditions(start, end)} {SPEED} {HIDDEN}"]
         if conditions:
             uniques.append(only_available(*conditions))
         if ai_weight:
             uniques.append(weight_line(ai_weight))
         out.append({"text": text, "uniques": [*uniques, *extra_uniques],
-                    "civilopediaText": pedia_lines((game_copy.pay_text(gold)["en"], *effects))})
+                    "civilopediaText": pedia_lines((game_copy.pay_text(amount, stat)["en"], *effects))})
     return out
 
 
