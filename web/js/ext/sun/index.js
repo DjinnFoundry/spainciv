@@ -17,7 +17,9 @@
 //     year, all year or never give six clocks (clock.js); everything above is worked out again on the clock chosen,
 //     which the legend's heading, the tooltip's "UTC+n" and the note name when it is not the official one; a tile
 //     counts the land hexes where the sun rises after 9:00 on some January day, with «Ver enero» and the fold «Los
-//     seis relojes» (every clock's exact figures), worked out once per year after the first paint
+//     seis relojes» (every clock's exact figures), worked out once per year after the first paint; on an imagined
+//     clock the ramp also spans the official clock's times, so the colours move with the clock, and on «Ver enero»
+//     the hexes the tile counts are hatched (static layer "sun-late-mornings"); the share image names the clock
 //   URL hash: #lens=atardecer&dia=2026-06-21&sol=puesta (also the link to «Cenar con luz»); &reloj=londres for an
 //     imagined clock (the official one writes no key)
 // Nothing is worked out until the panel first opens. The sun and the clocks live in solar.js; each hex is its centre's
@@ -39,6 +41,7 @@ const MODE_KEY = "sol";
 const CLOCK_KEY = "reloj";
 const GROUP = "land";
 const SOURCE = "noaa_solar";
+const HATCH_Z = 58; // render/map.js Z: the slot for hatching on hexes, over the lens colours
 const RAMP = ["#22285a", "#553a8a", "#a8467e", "#e5704f", "#ffcf6e"]; // night blue to evening gold, earliest to latest
 const TIP_ORDER = ["sunrise", "noon", "sunset", "day"]; // the tooltip's day, in the order it happens
 const PICKS = ["june", "december", "today", "dinner"];
@@ -97,26 +100,74 @@ export function install(app) {
   const at = (x) => `${placeOf(x.cell)} (${shown(mode, x.value)}${mode === "day" ? "" : ` ${x.abbr}`})`;
   const spread = (low, high) => ({ a: at(high), b: at(low), diff: formatDuration(high.value - low.value) });
 
+  // The official clock's first and last times on the shown day: each zone's extremes less the minutes the chosen
+  // clock moves that zone (whole hours, so the rounded minutes stay exact). Hours of daylight do not move.
+  function officialRange() {
+    let lo = Infinity, hi = -Infinity;
+    for (const [zone, z] of Object.entries(layer.zones)) {
+      const d = mode === "day" ? 0 : (S.clockOf(zone, day, clock).offset - S.clockOf(zone, day).offset) * 60;
+      lo = Math.min(lo, z.low.value - d);
+      hi = Math.max(hi, z.high.value - d);
+    }
+    return [lo, hi];
+  }
+
   function paint() {
     points ??= landPoints();
     layer = S.sunLayer(points, n, day, mode, clock);
-    const { low, high, zones } = layer;
-    // When the extremes are on two clocks (the Canaries an hour behind), the spread includes that hour: give the one
-    // without the Canaries too.
-    const official = S.isOfficial(clock), ce = zones.CE, mixed = mode !== "day" && low.abbr !== high.abbr;
-    const clockName = t(C.clockKey(clock));
-    const note = [official ? "" : t("sun.clock.imagined", { clock: clockName }),
-      `${t(`sun.mode.${mode}`)}, ${longDate(day.y, day.m, day.d)}.`, t("sun.spread", spread(low, high)),
-      mixed ? t(official ? "sun.spread.ce" : "sun.spread.mainland", spread(ce.low, ce.high)) : "",
-      isDinner(day, mode) ? dinnerNote(day.y) : "", t("sun.lens.note")].filter(Boolean).join(" ");
-    const heading = official ? t(`sun.mode.${mode}`) : t("sun.clock.heading", { mode: t(`sun.mode.${mode}`), clock: clockName });
+    const { low, high } = layer;
+    // On an imagined clock the ramp spans the official times too, so a hex an hour earlier is a colour earlier.
+    const [lo, hi] = S.isOfficial(clock) ? [low.value, high.value] : officialRange();
+    const from = Math.min(low.value, lo), to = Math.max(high.value, hi);
     Object.assign(lens, {
-      values: layer.values, tip, heading, format: mode === "day" ? "duration" : "clock",
-      domain: [low.value, Math.max(high.value, low.value + 1)], note,
+      values: layer.values, tip, heading: heading(), format: mode === "day" ? "duration" : "clock",
+      domain: [from, Math.max(to, from + 1)], note: note(),
     });
     if (app.state.lens === lens) app.refreshLens();
     update();
   }
+
+  const clockName = () => t(C.clockKey(clock));
+  const heading = () => (S.isOfficial(clock) ? t(`sun.mode.${mode}`)
+    : t("sun.clock.heading", { mode: t(`sun.mode.${mode}`), clock: clockName() }));
+
+  // When the extremes are on two clocks (the Canaries an hour behind), the spread includes that hour: give the one
+  // without the Canaries too.
+  function note() {
+    const { low, high, zones } = layer, ce = zones.CE;
+    const official = S.isOfficial(clock), mixed = mode !== "day" && low.abbr !== high.abbr;
+    return [official ? "" : t("sun.clock.imagined", { clock: clockName() }),
+      `${t(`sun.mode.${mode}`)}, ${longDate(day.y, day.m, day.d)}.`, t("sun.spread", spread(low, high)),
+      mixed ? t(official ? "sun.spread.ce" : "sun.spread.mainland", spread(ce.low, ce.high)) : "",
+      isDinner(day, mode) ? dinnerNote(day.y) : "", hatched() ? t("sun.clock.hatch") : "", t("sun.lens.note")]
+      .filter(Boolean).join(" ");
+  }
+
+  // The share image says when the clock is not the real one, and what the hatching is.
+  lens.shareNote = () => [S.isOfficial(clock) ? "" : t("sun.clock.share", { heading: heading() }),
+    hatched() ? t("sun.clock.hatch") : ""].filter(Boolean).join(" ") || null;
+
+  // «Ver enero» on: the hexes the tile counts, hatched over their colours, drawn into the cached map.
+  app.registerStaticLayer({
+    id: "sun-late-mornings", z: HATCH_Z,
+    visible: () => app.state.lens === lens && hatched(),
+    sig: () => `${day.y}|${C.clockSlug(clock)}`,
+    draw(ctx, vp, _w, o) {
+      const R = w.grid.R, a = 0.3 * R;
+      ctx.beginPath();
+      for (const c of clockRow(clock).cells) {
+        const x = w.grid.cx(c), y = w.grid.cy(c);
+        if (x + R < vp.x0 || x - R > vp.x1 || y + R < vp.y0 || y - R > vp.y1) continue;
+        for (const d of [-0.25 * R, 0.25 * R]) { // two parallel strokes, offset across their direction
+          ctx.moveTo(x + d - a, y + d + a);
+          ctx.lineTo(x + d + a, y + d - a);
+        }
+      }
+      ctx.lineWidth = Math.max(1.5 * R / o.Rpx, 0.09 * R); // at least 1.5 css px
+      ctx.strokeStyle = "rgba(20,16,10,.7)"; // dark: the counted hexes are the latest, the ramp's palest gold
+      ctx.stroke();
+    },
+  });
 
   const panel = lensPanel(app, lens, {
     mode: MODE, width: 320, open: build,
@@ -158,14 +209,15 @@ export function install(app) {
       fromLink(m && { mode: m });
     },
   });
-  // The official clock writes no key, so a link without it (Back to before a switch) is the official clock; a value
-  // that names no clock is ignored.
+  // The official clock writes no key, so while the sun's dock is open (a link with dia or sol opens it first) a link
+  // without the key, or with a value that names no clock, is the official clock; elsewhere it keeps the clock chosen,
+  // like dia and sol.
   app.hash.register(CLOCK_KEY, {
     get: () => (app.mode === MODE ? C.clockSlug(clock) || null : null),
     set: (v) => {
-      if (v == null) return set({ clock: S.OFFICIAL });
       const c = C.parseClock(v);
-      fromLink(c && { clock: c });
+      if (c) fromLink({ clock: c });
+      else if (app.mode === MODE) set({ clock: S.OFFICIAL });
     },
   });
 
@@ -255,12 +307,16 @@ export function install(app) {
       if (!panel.dock) return;
       const cache = C.clockCache(points, day.y);
       year = { cache, table: C.clockTable(cache) };
-      update();
+      paint(); // the note and the hatching of «Ver enero» wait for the year too
     });
   }
 
   // A clock's row of the fold for the chosen day's year (clock.js clockTable), or null until it is worked out.
   const clockRow = (c) => (year?.cache.year === day.y ? year.table.find((r) => r.clock === c) : null);
+
+  // «Ver enero» is on: sunrises on the day of the year's latest January sunrise, with the year worked out.
+  const onJanuary = (row = clockRow(clock)) => !!row && mode === "sunrise" && day.m === 1 && day.d === row.latest.day;
+  const hatched = () => panel.dock != null && onJanuary() && clockRow(clock).count > 0;
 
   function updateClock(dock) {
     const sw = dock.querySelector(".sn-switch");
@@ -279,17 +335,22 @@ export function install(app) {
     dock.querySelector(".sn-count-vs").textContent = !row || S.isOfficial(clock) ? ""
       : today.count === row.count ? t("sun.clock.count.vs.same")
         : today.count === 0 ? t("sun.clock.count.vs.none") : t("sun.clock.count.vs.n", { n: approx(today.count, lang()) });
-    const jan = dock.querySelector(".sn-january"), onJan = !!row && mode === "sunrise" && day.m === 1 && day.d === row.latest.day;
+    const jan = dock.querySelector(".sn-january"), onJan = onJanuary(row);
     jan.disabled = !row;
     jan.classList.toggle("on", onJan);
     jan.setAttribute("aria-pressed", String(onJan));
-    if (!row) return;
+    const tbody = dock.querySelector(".sn-table tbody");
+    // Until the year is worked out the fold shows a placeholder, never the rows of the year before.
+    if (!row) {
+      tbody.innerHTML = '<tr><td colspan="4">…</td></tr>';
+      return;
+    }
     const short = new Intl.DateTimeFormat(country().locale, { day: "numeric", month: "short", timeZone: "UTC" });
-    const at = (x, jan) => t(jan ? "sun.clock.table.on" : "sun.clock.table.at",
-      { time: hhmm(x.minutes), place: placeOf(x.cell), day: jan && short.format(new Date(Date.UTC(2000, 0, jan))) });
-    dock.querySelector(".sn-table tbody").innerHTML = year.table.map((r) => `<tr${r.clock === clock ? ' class="on" aria-current="true"' : ""}>
+    const at = (x, jan) => `${esc(hhmm(x.minutes))}<span class="sn-place">${esc(jan
+      ? t("sun.clock.table.on", { place: placeOf(x.cell), day: short.format(new Date(Date.UTC(2000, 0, jan))) }) : placeOf(x.cell))}</span>`;
+    tbody.innerHTML = year.table.map((r) => `<tr${r.clock === clock ? ' class="on" aria-current="true"' : ""}>
       <th scope="row">${esc(t(`sun.clock.short.${r.slug || "oficial"}`))}</th><td>${esc(int(r.count))}</td>
-      <td>${esc(at(r.latest, r.latest.day))}</td><td>${esc(at(r.sunset))}</td></tr>`).join("");
+      <td>${at(r.latest, r.latest.day)}</td><td>${at(r.sunset)}</td></tr>`).join("");
   }
 
   // The quick picks, as {day, mode?}: the solstices of the chosen day's year, Spain's today (read when asked, so a tab
@@ -321,7 +382,7 @@ export function install(app) {
   function update() {
     const dock = panel.dock;
     if (!dock || !layer) return;
-    dock.querySelectorAll(".sn-mode").forEach((b) => {
+    dock.querySelectorAll("[data-mode]").forEach((b) => {
       const on = b.dataset.mode === mode;
       b.classList.toggle("on", on);
       b.setAttribute("aria-checked", String(on));

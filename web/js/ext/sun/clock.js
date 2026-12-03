@@ -59,15 +59,15 @@ function latestOf(cache, minutes) {
 // Minutes a clock adds to UTC in each zone on a day.
 const offsets = (day, clock) => ({ CE: clockOf("CE", day, clock).offset * 60, WE: clockOf("WE", day, clock).offset * 60 });
 
-/** On `clock`: how many hexes see the sun rise after `limit` on some January day (`count`), and the latest January
- *  sunrise (`latest`: {cell, minutes, day}). January is winter time on every clock that changes. */
+/** On `clock`: the hexes that see the sun rise after `limit` on some January day (`cells`, the map's cell indices, and
+ *  `count`), and the latest January sunrise (`latest`: {cell, minutes, day}). January is winter time on every clock
+ *  that changes. */
 export function lateMornings(cache, clock, limit = NINE) {
   const off = offsets({ y: cache.year, m: 1, d: 15 }, clock);
   const at = (i) => cache.rise[i].minutes + off[cache.zones[i]];
-  let count = 0;
-  for (let i = 0; i < cache.points.length; i++) if (Math.round(at(i)) > limit) count++;
+  const cells = cache.points.filter((_p, i) => Math.round(at(i)) > limit).map((p) => p.cell);
   const best = latestOf(cache, at);
-  return { count, latest: { cell: best.cell, minutes: Math.round(best.exact), day: cache.rise[best.i].day } };
+  return { count: cells.length, cells, latest: { cell: best.cell, minutes: Math.round(best.exact), day: cache.rise[best.i].day } };
 }
 
 /** The fold «Los seis relojes»: for each clock, in the order of CLOCKS, {slug, clock, count, latest} (lateMornings)

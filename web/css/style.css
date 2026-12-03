@@ -462,9 +462,10 @@ body.sn-open #minimap-wrap, body.sn-open .minimap-toggle { display: none; }
 .sn-table table { width: 100%; margin-top: 4px; border-collapse: collapse; font-size: 11px; }
 .sn-table th, .sn-table td { padding: 3px 3px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); font-weight: normal; }
 .sn-table thead th { color: var(--ink-dim); }
-.sn-table td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sn-table td { font-variant-numeric: tabular-nums; }
 .sn-table td:nth-child(2) { text-align: right; }
-.sn-table td:last-child { white-space: normal; }
+/* The time on its line, its place under it, so a 300 px dock keeps four columns. */
+.sn-table .sn-place { display: block; color: var(--ink-dim); white-space: nowrap; }
 .sn-table tr.on th, .sn-table tr.on td { color: var(--gold-bright); }
 @media (max-width: 700px) { .sn-clock { margin-top: 8px; padding-top: 8px; } }
 
