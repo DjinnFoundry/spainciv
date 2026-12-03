@@ -159,8 +159,7 @@ def owned(tiles_by_class: dict[str, int], w: dict[str, int]) -> int:
 
 def chance(x: int) -> int:
     """The check's chance in whole percent for a civilization whose land adds up to x (UNIT is all of Spain)."""
-    p_season = min(x, UNIT) / UNIT
-    return round(100 * (1 - (1 - p_season) ** CHECK_TURNS))
+    return ev.share_chance(x, UNIT, CHECK_TURNS)
 
 
 def bands(top: int = UNIT) -> list[tuple[int, int, int | None]]:
@@ -178,11 +177,7 @@ def expression(w: dict[str, int]) -> str:
 
 def global_uniques_json(summary: dict) -> dict:
     """jsons/GlobalUniques.json: one hidden line per percent of chance, and the rule in a line of Civilopedia text."""
-    expr = expression(weights(summary))
-    lines = []
-    for p, lo, hi in bands():
-        lines.append(f"Triggers a [{EVENT}] event <upon turn start> <every [{CHECK_TURNS}] turns> {ev.MAJOR} "
-                     f"<with [{p}]% chance> {ev.band_condition(expr, lo, hi)} {ev.HIDDEN}")
+    lines = ev.band_triggers(EVENT, expression(weights(summary)), bands(), CHECK_TURNS)
     return {"name": "Global Uniques", "uniques": lines, "civilopediaText": [{"text": summary["texts"]["pedia"]["en"]}]}
 
 

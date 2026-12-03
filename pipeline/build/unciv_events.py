@@ -1,6 +1,6 @@
 """Building blocks for the Unciv mod's events (jsons/Events.json and jsons/GlobalUniques.json), shared by every feature
 that adds events: the fire season and its aftermath (spain_unciv_fire.py), the fiestas ladder (spain_unciv_fiestas.py),
-the drought (spain_unciv_drought.py).
+the drought (spain_unciv_drought.py), the raids on the coast (spain_unciv_raids.py).
 
 A feature module offers `events(summary)`, `global_uniques(summary)`, `pedia(summary)`, `resources()` and
 `TEXT_KEYS` (the keys of unciv.json's summary whose texts go to the translations); pipeline/play.py's EVENT_FEATURES
@@ -68,10 +68,11 @@ def era_conditions(start: str | None, end: str | None) -> str:
     return (f" <starting from the [{start}]>" if start else "") + (f" <before the [{end}]>" if end else "")
 
 
-def costs_by_era(costs, first_era: str | None = None) -> dict[str, int]:
-    """Era → gold of (from era, before era, gold) spans, each era from `first_era` (the first by default) in exactly
-    one span, or it fails."""
-    eras = unciv.ERAS[unciv.ERAS.index(first_era):] if first_era else unciv.ERAS
+def costs_by_era(costs, first_era: str | None = None, before_era: str | None = None) -> dict[str, int]:
+    """Era → gold of (from era, before era, gold) spans, each era from `first_era` (the first by default) and before
+    `before_era` (to the last by default) in exactly one span, or it fails."""
+    eras = unciv.ERAS[unciv.ERAS.index(first_era) if first_era else 0:
+                      unciv.ERAS.index(before_era) if before_era else len(unciv.ERAS)]
     out = {}
     for start, end, gold in costs:
         lo = unciv.ERAS.index(start) if start else 0
@@ -97,17 +98,17 @@ def weight_line(pct: int) -> str:
 
 
 def pay_choices(text: str, costs, extra_uniques=(), ai_weight: int = 0, conditions=(), effects=(),
-                first_era: str | None = None) -> list[dict]:
+                first_era: str | None = None, before_era: str | None = None) -> list[dict]:
     """One choice per era span of `costs` ((from era, before era, gold)): pay the gold, offered only in those eras,
     with more gold than it costs (both scaled by game speed, so paying never leaves the treasury below zero) and while
     `conditions` hold (only_available); then `extra_uniques`; `ai_weight` as a weight line (none when 0). A choice
-    offered only from `first_era` on prices every era from it.
+    offered only from `first_era` on (and before `before_era`) prices every era of that window.
 
     The engine's own lines for the payment and the availability are hidden: Unciv would print them as "Gain -30 Gold
     (modified by game speed)" and "Only available before Medieval era when above 30 Gold", which players misread
     (DECISIONS E366). The choice says it in its own lines instead: what it costs (game_copy.pay_text, whose Spanish a
     feature's summary carries, gold_texts) and then `effects`, English lines of the feature's texts."""
-    costs_by_era(costs, first_era)  # every era (from first_era) has one price
+    costs_by_era(costs, first_era, before_era)  # every era of the window has one price
     out = []
     for start, end, gold in costs:
         uniques = [f"Gain [-{gold}] [Gold] {SPEED} {HIDDEN}",
@@ -167,3 +168,21 @@ def chance_bands(f, xs) -> list[tuple[int, int, int | None]]:
 def band_condition(countable: str, lo: int, hi: int | None) -> str:
     """The condition of a band of chance_bands on a countable."""
     return f"<when number of [{countable}] is between [{lo}] and [{hi}]>" if hi is not None else more_than(countable, lo - 1)
+
+
+def share_chance(x: int, unit: int, checks: int, per_turn: float = 1.0) -> int:
+    """A check's chance in whole percent for a civilization whose share of a whole is x / unit (capped at the whole),
+    when the whole sees `per_turn` events a turn and the check covers `checks` turns: 1 - (1 - per_turn · share)^checks."""
+    p_turn = per_turn * min(x, unit) / unit
+    return round(100 * (1 - (1 - p_turn) ** checks))
+
+
+def band_triggers(event: str, countable: str, bands, every: int | None = None, civs: str = MAJOR,
+                  extra: str = "") -> list[str]:
+    """The hidden Global lines that start `event` at the start of a turn (every `every` turns, if given) for the
+    civilizations `civs` with each band's chance (chance_bands on `countable`); `extra` adds conditions after the band
+    (with a leading space). Unciv's <with [N]% chance> takes an integer, so a chance that grows with a countable is one
+    line per whole percent."""
+    timing = f" <every [{every}] turns>" if every else ""
+    return [f"Triggers a [{event}] event <upon turn start>{timing} {civs} <with [{p}]% chance> "
+            f"{band_condition(countable, lo, hi)}{extra} {HIDDEN}" for p, lo, hi in bands]
