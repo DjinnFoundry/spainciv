@@ -123,6 +123,12 @@ DECLARED = {
                "mediría en parte cuánto se ha cartografiado cada una.",
                "OpenStreetMap's coverage varies too much between areas: comparing it between provinces would partly "
                "measure how well each one has been mapped."),
+    # «Cazador y presa» (spain_cazador, E445)
+    **dict.fromkeys(("caza_conejo", "caza_corzo", "caza_jabali"), tr(
+        "Cuenta lo que se cazó, no cuántos animales hay, y cada comunidad informa a su manera: un parecido mediría "
+        "tanto cómo se caza y se informa como la especie.",
+        "It counts what was hunted, not how many animals there are, and each community reports in its own way: a "
+        "likeness would measure how hunting is done and reported as much as the species.")),
 }
 
 RULES = {
