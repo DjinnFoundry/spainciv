@@ -780,7 +780,7 @@ export default {
   "adv.land.aquifers.c2": "Some bodies lie one above another at different depths, and the map counts every one that covers at least a quarter of the hex's land. The years in which each status was assessed are in the lens description.",
   "adv.land.silos.title": "Wheat silos",
   "adv.land.silos.kicker": "Red Nacional de Silos y Graneros",
-  "adv.land.silos.note": "The State bought wheat from farmers and stored it in its own network: {n} silos and granaries on the map.",
+  "adv.land.silos.note": "{n} silos and granaries of the State's network on the map, per Wikidata.",
   "adv.land.silos.units": "Silos and granaries",
   "adv.land.silos.unitsSub": "on the map, per Wikidata",
   "adv.land.silos.t": "{t} t",

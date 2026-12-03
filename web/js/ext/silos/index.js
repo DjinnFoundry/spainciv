@@ -45,7 +45,7 @@ export function unitText(doc, k) {
   if (u.demolished[k]) bits.push(t("silos.demolished"));
   const f = M.fegaOf(u.fega[k]);
   if (f?.owned) bits.push(t(f.silos > 1 ? "silos.fega.ownedGroup" : "silos.fega.owned", { t: int(f.tonnes), n: f.silos }));
-  else if (f?.sold) bits.push(t("silos.fega.sold", { years: f.years.join(t("silos.or")) }));
+  else if (f?.sold) bits.push(t(f.group ? "silos.fega.soldGroup" : "silos.fega.sold", { years: f.years.join(t("silos.or")), n: f.group }));
   return `${u.name[k]}: ${bits.join(", ")}`;
 }
 
@@ -58,7 +58,7 @@ export function install(app) {
   const note = crops ? t("silos.note", { crops }) : t("silos.noteAlone");
   const lens = {
     id: LENS_ID, group: anchor?.group ?? "heritage", name: t("silos.lens"), icon: "l-silo", emoji: "🍞", format: "int",
-    unit: t("silos.unit"), unit_one: t("silos.unitOne"), scale: "log", domain: [1, 2], higher_is: "neutral",
+    unit: t("silos.unit.todos"), unit_one: t("silos.unitOne.todos"), scale: "log", domain: [1, 2], higher_is: "neutral",
     source: "wikidata_silos", description: t("silos.desc"), note, ramp: RAMP,
     values: new Array(n).fill(null), null_label: t("silos.loading"),
   };
@@ -80,7 +80,8 @@ export function install(app) {
     cells = [];
     layer.count.forEach((v, c) => v && cells.push([c, v]));
     Object.assign(lens, { values: layer.count, labels: layer.labels, names, domain: [1, doc.domain_max],
-      name: t(`silos.lens.${state.kind}`, { year: state.year }), null_label: t("silos.none", { year: state.year }) });
+      name: t(`silos.lens.${state.kind}`, { year: state.year }), null_label: t(`silos.none.${state.kind}`),
+      unit: t(`silos.unit.${state.kind}`), unit_one: t(`silos.unitOne.${state.kind}`) });
     state.total = layer.total;
     if (ours()) app.refreshLens();
   }
@@ -126,7 +127,9 @@ export function install(app) {
       const out = REASONS.reduce((s, r) => s + (doc.left_out[r] || 0), 0);
       lens.description = `${t("silos.desc")} ${t("silos.descCounts", { shown: int(P.n), out: int(out) })}`;
     }
-    state = { year: wanted.year ?? last(), kind: wanted.kind ?? M.DEFAULT_KIND };
+    // A link's year was only checked to be four digits before the file came: one outside the file's years is dropped,
+    // and the URL rewritten to what is on screen.
+    state = { year: M.parseYear(wanted.year, range()) ?? last(), kind: wanted.kind ?? M.DEFAULT_KIND };
     linked = { year: state.year, kind: state.kind };
     wanted = {};
     paint();
@@ -223,12 +226,13 @@ export function install(app) {
     const left = REASONS.filter((r) => doc.left_out[r]);
     const out = left.reduce((s, r) => s + doc.left_out[r], 0);
     const reasons = left.map((r) => t(`silos.left.${r}`, { n: int(doc.left_out[r]) })).join(", ");
+    const untied = f.owned.rows.filter((r) => !r.qids.length);
     const owned = f.owned.rows.map((r) => `<tr><td>${esc(r.locality)}</td><td>${esc(r.province)}</td><td class="n">${int(r.silos)}</td><td class="n">${int(r.tonnes.reduce((a, b) => a + b, 0))}</td></tr>`).join("");
     const sold = Object.entries(f.sold.by_year).map(([y, c]) => `${y}: ${int(c)}`).join(" · ");
     const link = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>`;
     dock.innerHTML = `
       ${panelHead("", t("silos.close"))}
-      <p class="tl-sum">${esc(t("silos.lead", { n: approx(P.n, L) }))}</p>
+      <p class="tl-sum">${esc(t("silos.lead", { n: approx(f.silos + f.graneros, L), from: f.from, to: f.to }))}</p>
       <p class="tl-year"><b class="tl-y"></b></p>
       <span class="tl-seg" role="group" aria-label="${esc(t("silos.kindGroup"))}">${M.KINDS.map(chip).join("")}</span>
       <div class="tl-strip"><svg preserveAspectRatio="none" role="img"></svg></div>
@@ -248,13 +252,15 @@ export function install(app) {
       <table class="sl-table"><thead><tr><th>${esc(t("silos.col.locality"))}</th><th>${esc(t("silos.col.province"))}</th><th class="n">${esc(t("silos.col.silos"))}</th><th class="n">${esc(t("silos.col.tonnes"))}</th></tr></thead>
         <tbody>${owned}</tbody>
         <tfoot><tr><td colspan="2">${esc(t("silos.col.total"))}</td><td class="n">${int(f.owned.silos)}</td><td class="n">${int(f.owned.tonnes)}</td></tr></tfoot></table>
-      <p class="tl-note muted">${esc(t("silos.sold", { since: Object.keys(f.sold.by_year)[0], n: approx(f.sold.units, L, { feminine: true }) }))} ${esc(sold)}</p>
+      <p class="tl-note muted">${esc(t("silos.sold", { since: Object.keys(f.sold.by_year)[0], n: approx(f.sold.printed, L, { feminine: true }) }))} ${esc(sold)}</p>
       <details class="mu-details sl-fold"><summary>${esc(t("silos.fold"))}</summary>
         <p class="tl-note">${esc(t("silos.exact.fega", { silos: int(f.silos), graneros: int(f.graneros), from: f.from, to: f.to, t: int(f.tonnes), basic: int(f.red_basica), sale: f.sale_from }))}</p>
         <p class="tl-note">${esc(t("silos.exact.wikidata", { items: int(w.items), silos: int(w.silos), castles: int(w.castles), graneros: int(w.graneros), dated: int(w.dated), located: int(w.located), demolished: int(w.demolished), wiki: int(w.wiki) }))}</p>
         <p class="tl-note">${esc(doc.counts)}</p>
-        <p class="tl-note">${esc(doc.owned_gap)} ${esc(t("silos.exact.owned", { units: int(f.owned.units), silos: int(f.owned.silos), t: int(f.owned.tonnes) }))}</p>
-        <p class="tl-note">${esc(t("silos.exact.sold", { rows: int(f.sold.rows), units: int(f.sold.units), printed: int(f.sold.printed) }))} ${esc(doc.privacy)}</p>
+        <p class="tl-note">${esc(doc.owned_gap)} ${esc(t("silos.exact.owned", { units: int(f.owned.units), silos: int(f.owned.silos), t: int(f.owned.tonnes) }))}${untied.length ? ` ${esc(t("silos.exact.untied", {
+          n: untied.length, count: int(untied.length), tied: int(f.owned.silos - untied.reduce((s, r) => s + r.silos, 0)), silos: int(f.owned.silos),
+          places: untied.map((r) => r.locality).join(", ") }))}` : ""}</p>
+        <p class="tl-note">${esc(t("silos.exact.sold", { rows: int(f.sold.rows), printed: int(f.sold.printed) }))} ${esc(doc.privacy)}</p>
         <p class="tl-note">${esc(doc.no_capacity)} ${link(doc.links.barciela, t("silos.barciela"))}</p>
         <p class="tl-note muted">${esc(doc.rules)} ${link(doc.links.typology, t("silos.typology"))}</p>
         ${out ? `<p class="tl-note muted">${esc(t("silos.leftOut", { n: out, count: int(out), reasons }))}</p>` : ""}
@@ -317,10 +323,10 @@ export function install(app) {
     syncPlayControl(panel.dock, player.on, t("silos.play"));
     el.sum.setAttribute("aria-live", player.on ? "off" : "polite");
     el.sum.textContent = state.total ? t(`silos.summary.${state.kind}`, { year: state.year, n: state.total, count: approx(state.total, lang()) })
-      : t("silos.none", { year: state.year });
+      : t("silos.noneUpTo", { none: t(`silos.none.${state.kind}`), year: state.year });
     const shown = M.ofYear(P, state.year, state.kind);
     el.listH.textContent = t("silos.listYear", { year: state.year, n: shown.length, count: int(shown.length) });
     el.list.innerHTML = shown.length ? shown.map(row).join("") : `<li class="muted">${esc(t("silos.empty"))}</li>`;
-    if (ours()) panel.updateKey(lens, t("silos.key"));
+    if (ours()) panel.updateKey(lens, t(`silos.key.${state.kind}`));
   }
 }

@@ -775,7 +775,7 @@ export default {
   "adv.land.aquifers.c2": "Algunas masas están unas encima de otras a distinta profundidad, y el mapa cuenta todas las que ocupan al menos un cuarto de la tierra del hexágono. Los años en que se evaluó cada estado están en la descripción de la lente.",
   "adv.land.silos.title": "Silos del trigo",
   "adv.land.silos.kicker": "Red Nacional de Silos y Graneros",
-  "adv.land.silos.note": "El Estado compraba el trigo a los agricultores y lo guardaba en su propia red: {n} silos y graneros en el mapa.",
+  "adv.land.silos.note": "{n} silos y graneros de la red del Estado en el mapa, según Wikidata.",
   "adv.land.silos.units": "Silos y graneros",
   "adv.land.silos.unitsSub": "en el mapa, según Wikidata",
   "adv.land.silos.t": "{t} t",

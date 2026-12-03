@@ -77,8 +77,9 @@ export function parseYear(v, [from, to]) {
 /** A kind from the URL, or null. */
 export const parseKind = (v) => (KINDS.includes(v) ? v : null);
 
-/** What FEGA says of a unit: null, {owned, tonnes, silos} or {sold, years}. */
+/** What FEGA says of a unit: null, {owned, tonnes, silos} or {sold, years, group}; `group` is the number of units a
+ *  sale's row names when it names several (which one each deed sold is not known), else 0. */
 export function fegaOf(mark) {
   if (!mark) return null;
-  return mark.s === "owned" ? { owned: true, tonnes: mark.t, silos: mark.n } : { sold: true, years: mark.y };
+  return mark.s === "owned" ? { owned: true, tonnes: mark.t, silos: mark.n } : { sold: true, years: mark.y, group: mark.g || 0 };
 }

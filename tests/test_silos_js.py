@@ -146,19 +146,44 @@ class LensTest(unittest.TestCase):
         self.assertEqual(got["opened"]["total"], len(counts(doc(), 1960, lambda k: k != "g")))
         self.assertEqual(got["bad"]["year"], "1960")  # a year outside the range is not taken
 
+    def test_a_cold_link_with_a_year_outside_the_file(self):
+        # Before the file arrives a year is only checked to be four digits; once it is in, one outside its years is
+        # dropped and the URL says what is on screen.
+        last = doc()["years"][1]
+        for year in ("2020", "1000"):
+            with self.subTest(year):
+                got = drive(f"""
+                    await go('#lens=silos&silos_anio={year}');
+                    out({{ ...shown(), name: lensById.get('silos').name, slider: dock.querySelector('.tl-slider').value }});
+                """)
+                self.assertEqual((got["hash"], got["year"], got["slider"], got["name"]),
+                                 ("#lens=silos", str(last), str(last), f"Silos y graneros hasta {last}"))
+
     def test_the_tooltip_text(self):
         got = drive("""
             const { unitText } = await import('./web/js/ext/silos/index.js');
             await go('#lens=silos');
             const d = JSON.parse((await import('node:fs')).readFileSync('sites/es/data/silos.json', 'utf8'));
             const idx = (q) => d.units.qid.indexOf(q);
-            out(['Q99938175', 'Q99302321', 'Q99765475'].map((q) => unitText(d, idx(q))).concat(lensById.get('silos').names[idx('Q99938175')]));
+            out(['Q99938175', 'Q99302321', 'Q99765475', 'Q99437890', 'Q99231653'].map((q) => unitText(d, idx(q)))
+              .concat(lensById.get('silos').names[idx('Q99938175')]));
         """)
-        aliud, badajoz, malaga, name = got
+        aliud, badajoz, malaga, lerma, used, name = got
         self.assertEqual(aliud, "Silo de Aliud: silo tipo T, 1985, del FEGA, a la venta: 30.000 t")
         self.assertEqual(name, aliud)
         self.assertTrue(badajoz.startswith("Silo de Badajoz: silo tipo B, 1965, 1400 m² de planta, del FEGA, a la venta: 10.000 t entre sus 2 silos"), badajoz)
         self.assertIn("derribado", malaga)
+        # Lerma: two units, two deeds that name both; Used: one unit, two deeds.
+        self.assertTrue(lerma.endswith("una de las 2 unidades de la localidad que vendió el FEGA, en 2020 y 2021"), lerma)
+        self.assertTrue(used.endswith("vendido por el FEGA en 2017 y 2022"), used)
+
+    def test_the_key_and_the_tooltip_follow_the_kind(self):
+        got = drive("""
+            await go('#lens=silos&silos_anio=1967&silos_tipo=graneros');
+            const l = lensById.get('silos');
+            out({ unit: l.unit, one: l.unit_one, none: l.null_label, key: dock.querySelector('.pk-key')?.querySelector('.pk-cap')?.textContent ?? null });
+        """)
+        self.assertEqual((got["unit"], got["one"], got["none"], got["key"]), ("graneros", "granero", "Ningún granero", "Graneros por hexágono"))
 
     def test_the_panel_text(self):
         got = drive("""
@@ -171,9 +196,14 @@ class LensTest(unittest.TestCase):
         n = sum(counts(doc(), 1950).values())
         self.assertEqual(got["many"], f"Hasta 1950 se habían puesto en servicio {n} silos y graneros.")  # 17: exact, no word
         html = got["html"]
-        # 81 dated sales of 79 units: «casi ochenta unidades», never more than were sold.
-        self.assertIn("Desde 2015 ha vendido casi ochenta unidades.", html)
-        self.assertIn("81 ventas con fecha de 79 unidades", html)
+        # FEGA's own count under its table, 80: «ochenta», not a count of ours.
+        self.assertIn("Desde 2015 ha vendido ochenta unidades, según la cifra que da bajo su tabla.", html)
+        self.assertIn("81 ventas con fecha; bajo la tabla el FEGA pone 80.", html)
+        self.assertNotIn("dos veces", html)
+        # «levantó»: FEGA's 663 silos and 275 granaries, not the Wikidata items on the map.
+        self.assertIn("Entre 1945 y 1986 el Estado levantó más de 900 silos y graneros", html)
+        self.assertIn("16 de sus 24 silos tienen su unidad en el mapa; 4 filas no se pueden atar", html)
+        self.assertIn("Barbastro, Tamarite, Ejea de los Caballeros, Azuaga.", html)
         self.assertIn("descargado el 3 de diciembre de 2026", html)
         self.assertIn("página actualizada el 18 de febrero de 2026", html)
         self.assertIn("<td>Cáceres (capital)</td><td>Cáceres</td>", html)
