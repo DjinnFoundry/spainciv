@@ -953,7 +953,7 @@ export default {
   "adv.hac.pay.none": "sin dato",
   "adv.hac.pay.c": "El periodo medio de pago es el que comunica cada ayuntamiento, en días contados por lo general desde que aprueba la factura, con un plazo legal de {limit} días. Las ciudades del modelo de cesión dan un mes y los demás ayuntamientos un trimestre, así que la tabla cuenta ayuntamientos y no hace medias: la primera columna es la parte de los ayuntamientos de la provincia que envió su cifra, y las de más de 30 y 60 días, la parte de los que tuvieron pagos o facturas pendientes.",
   "adv.hac.years.title": "Años para pagar la deuda",
-  "adv.hac.years.note": "Deuda viva de los ayuntamientos a 31 de diciembre de {year} entre su ahorro bruto de {year}: lo que les quedó de las operaciones corrientes después de pagar sus gastos e intereses. Es una cuenta, no un plan de pagos: supone que ese ahorro se repite cada año, va entero a la deuda y no se piden más préstamos. Suma los ayuntamientos con liquidación. Pulsa una fila para ir a la provincia.",
+  "adv.hac.years.note": "Deuda viva de los ayuntamientos a 31 de diciembre de {year} entre su ahorro bruto de {year}: lo que les quedó de las operaciones corrientes después de pagar sus gastos e intereses. La cuenta supone que ese ahorro se repite cada año, va entero a la deuda y no se piden más préstamos. Suma los ayuntamientos con liquidación. Pulsa una fila para ir a la provincia.",
   "adv.hac.years.value": "{n} años",
   "adv.hac.years.none": "sin dato",
   "adv.hac.years.spain": "España",
