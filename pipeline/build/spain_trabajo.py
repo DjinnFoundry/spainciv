@@ -44,6 +44,7 @@ from typing import NamedTuple
 from ..core.lang import Num, tr
 from ..core.store import load_interim_payload
 from ..sources.es.sepe_paro import month_name
+from . import lens_files
 from .lenses import _spread, percentile_domain
 from .spain_fiesta import hex_totals
 from .spain_lens_units import units as unit_figures
@@ -489,7 +490,7 @@ def check(web_dir) -> list[tuple[str, str]]:
             last[lens] = y[lens][-1]
     if got != months:
         bad.append("the year files' months are not trabajo.json's")
-    lenses = {l["id"]: l for l in json.loads((web_dir / "lenses.json").read_text())["lenses"]} \
+    lenses = lens_files.lenses_by_id(web_dir) \
         if (web_dir / "lenses.json").exists() else {}
     for lens, row in last.items():
         l = lenses.get(lens)

@@ -240,6 +240,7 @@ Produced by `pipeline/build/lenses.py`.
     "source": "acs_5yr", "description": "...",
     "values": [number|null],       // per cell; null on non-US cells
     "values_by": "state",          // optional: `values` holds one value per world.json state instead (Spain's surnames)
+    "values_from": "lenses/density", // instead of `values`: they are in data/lenses/<id>.json (lens files, below)
     "note": "...",                 // optional: a short caveat the legend always shows (e.g. what a count does not measure)
     "national": 3.66,              // optional: the country's value of the measure, in the lens's units
     "national_basis": "source",    // optional (default "source"): how it was arrived at, "source|residents|hexes|hexes_land"
@@ -248,6 +249,24 @@ Produced by `pipeline/build/lenses.py`.
   }]
 }
 ```
+
+**Lens files** (Spain; DECISIONS A178-A180). lenses.json loads with the map, so a country with `lens_files`
+(`pipeline/countries/base.py` `LensFiles`, opt-in; the United States has none and its lenses.json is written byte for
+byte as before) keeps the values of its big lenses out of it: a lens whose `values` take more than `min_gzip` bytes
+gzipped (Spain: 2 kB) and whose id is not in `eager` (Spain: `density`) is written as
+`data/lenses/<id>.json`, `{"values": [number|null]}`, the same array lenses.json would hold (one value per state
+for a `values_by: "state"` lens), and the lens in lenses.json says `"values_from": "lenses/<id>"` where `values` was.
+A lens file has no language overlay. `pipeline/build/lens_files.py` writes them (and removes one no lens reads any
+more); every builder reads lenses.json through `store.read_web` (`load_web`, `lens_files.load`), which puts the values
+back, so the split changes how the site downloads, not what the builders see. In the browser, `app.lensValues(id |
+lens | [ids])` fetches a file once however many ask (in parallel for a list), sets `lens.values` (spread over the hexes
+for `values_by: "state"`) and resolves with them, or null when the file failed (the next call tries again);
+`app.setLens` keeps the lens on the map until the new lens's values are in, so `app.state.lens` always has them, and
+`app.lensLoading` is the lens on its way (`web/js/app/lensValues.js`). An extension that reads the values of a lens it
+does not show awaits `app.lensValues` first. `lens_files.check` fails a missing file, a file no lens reads, a file
+that is not `{values: [...]}`, a file over `file_gzip` gzipped (Spain: 60 kB) or over Cloudflare's 25 MiB, a lens left
+in lenses.json that the rule sends to a file (a stale build), and lenses.json or its overlays over `budget` gzipped
+(Spain: 450 and 90 kB).
 
 **The country's own figure** (optional, Spain only; DECISIONS E204): `national` is the country's value in the lens's
 units, which the comparative legend marks on the histogram (`web/js/ext/compare`), and `national_basis` says how it was
@@ -283,7 +302,8 @@ taken as they are when the lens first opens, shared by every lens citing it, and
 (Spain's public finance lenses, `hacienda_irpf` and `hacienda_municipios`; the crops, irrigation and livestock
 lenses, `cultivos_comarcas`, `regadio_comarcas`, `ganaderia_comarcas` and `ganado_principal_comarcas`, one line per
 agricultural comarca; the hospital and urgent care lenses, `hospital_destinos` and `urgencias_destinos`; the renewable capacity lens,
-`centrales_renovables`; the centenarians lens, `centenarios_municipios`). A lens that lists the same places per hex as another lens says `"labels_from": "<lens id>"` and
+`centrales_renovables`; the centenarians lens, `centenarios_municipios`; the categorical groundwater lens, `acuiferos`, whose
+file also feeds the Land advisor). A lens that lists the same places per hex as another lens says `"labels_from": "<lens id>"` and
 carries only its own `names`, in that lens's order; the map copies the other lens's `labels` when it loads (Spain's
 `crime_type` from `crime`). A lens with one line per province says `"labels_by": "state"` instead of `labels`: `names`
 follows world.json's `states` and the map gives each land hex its province's line when it loads (Spain's surname
@@ -443,7 +463,7 @@ mean of the hex's municipalities with a figure) with a percentile domain; the `e
 text is bilingual. lenses.json carries only their values: the tooltip lines are in `hacienda_irpf.json` (`irpf`,
 `irpf_share`) and `hacienda_municipios.json` (the three municipal lenses), `{names, labels}` as in a lens
 (`places_from`). `spain_hacienda.check` fails a file without one label per hex, a label that is not an index into
-`names`, a hex with a value and no line, and lenses.json or lenses.en.json over 750 or 90 kB gzipped.
+`names`, and a hex with a value and no line (lenses.json's budget: lens files, above).
 
 | id | format | unit | null | notes |
 |---|---|---|---|---|
@@ -1874,6 +1894,45 @@ when the advisor opens; a map without the file (the US) never asks for it. About
   from before 1960, the counts do not add up (provinces to the coverage, instruments to the municipalities, decades to
   those with a plan, the mismatch's `of` to the coverage), the mismatch is not `newer` ≤ `municipalities` ≤ `of`, the
   update years are out of order or after the plan list, or a lens's `national` differs from the file's class share.
+
+### acuiferos.json (lazy, Spain)
+
+Built by `pipeline/build/spain_acuiferos.py` (`COUNTRIES = ("es",)`) from `miteco_masas_subterraneas` (F150, F151) and
+`_world`. One file for two readers (A136): the `acuiferos` lens's tooltip (`places_from`, which reads `names` and
+`labels` only) and the Land advisor's "Agua subterránea" section (`web/js/ext/advisors/views/landAquifers.js`), both
+through main.js's cached `loadData`, so one request. A map without the file (the US) never asks for it. About 350 kB,
+37 kB gzipped, plus `acuiferos.en.json`. A body carries only what the advisor reads; the chemical confidence and
+deadline, the assessment years and the impacts stay in the interim.
+
+```jsonc
+{
+  "version": 1, "plan": "2022-2027", "updated": "2025-06-15",
+  "names": [Text],                  // one tooltip line per body, in `bodies` order:
+                                    // «Mancha Occidental I (Guadiana): cuantitativo malo, químico malo»
+  "labels": [[int] | null],         // per cell: the bodies that set its category, most km² first (E384); null where
+                                    // no body touches the land hex, and on sea
+  "districts": {"ES040": Text, …},  // river basin districts; Spanish from the table, English from the WISE CSV
+  "bodies": [{"code", "name",       // MITECO's code and name (title-cased; the same in both languages)
+              "district",           // a key of `districts`
+              "quant": "bueno" | "malo", "chem": "bueno" | "malo",
+              "quant_conf",         // confidence of the quantitative assessment: 0 sin información, 1 bajo, 2 medio,
+                                    // 3 alto
+              "quant_target",       // the plan's deadline for good quantitative status: "2016-2021" (reached),
+                                    // "2022-2027", "posterior_2027", "menos_rigurosos" (less stringent objectives,
+                                    // already met)
+              "km2",                // the body's area measured on the (equal-area) map
+              "hexes",              // land hexes where it counts
+              "land_hexes"}]        // land hexes it touches at all
+}
+```
+
+The lens (in lenses.json, group `land`) carries `values` (0 `bueno`, 1 `quimico`, 2 `cuantitativo`, 3 `ambos`: 2 × any
+counted body poor in quantity + any poor in chemistry), the four `categories` with their colours and descriptions,
+`null_label`, `note` and `description`; `places_from: "acuiferos"`. `check` (`spain_acuiferos.check`, A137) fails
+when the lens or its categories are missing, a value is outside 0..3 or off land, `labels` are set where the value is
+null or the other way round, a hex's category is not the one its labelled bodies give, a body's `hexes` differ from
+the labels, the counts of poor bodies differ from the interim's, fewer than 80 % of land hexes have a value, or a body
+touches no land hex and its code is not in `EXPLAINED`.
 
 ### clima_futuro.json and clima_futuro_<ssp>_<period>.json (lazy, Spain)
 

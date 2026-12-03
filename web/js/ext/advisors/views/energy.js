@@ -19,6 +19,7 @@ const GROUPS = [
 const groupLabel = (g) => t(`adv.energy.g.${g.id}`);
 // Spain's energy lenses (pipeline/build/spain_renewables.py); the section that reads them shows only where all three exist.
 export const RENEW_LENSES = ["wind_speed", "solar_ghi", "renewables_mw"];
+export const LENSES = RENEW_LENSES; // their values load before the view mounts (advisors/index.js)
 
 /** Per province (owner index): the hex mean of wind and irradiation and the Σ MW of the installed lens, from the
  *  lenses' hex values (a hex without a plant is null). `mw` is null for the lens's `partial_states`, whose total the

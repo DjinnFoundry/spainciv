@@ -57,6 +57,19 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(got["sol"], [1793, 1700, 1600, 1600])
         self.assertEqual(got["tren"], [1, None, 81, None])
 
+    def test_the_lenses_a_criterion_reads_load_before_the_values(self):
+        # index.js awaits app.lensValues(criterionLenses(doc)) first: a lens whose values are in a lens file (A178)
+        # would otherwise give the criterion nothing but nulls.
+        got = model("""
+            const late = { values_from: 'lenses/solar_ghi' }, before = M.criterionValues(doc, cities, new Map([['solar_ghi', late]]));
+            late.values = lensById.get('solar_ghi').values;
+            out({ lenses: M.criterionLenses(doc), none: M.criterionLenses(null), before: before.get('sol'),
+                  after: M.criterionValues(doc, cities, new Map([['solar_ghi', late]])).get('sol') });""")
+        self.assertEqual(got["lenses"], ["solar_ghi"])
+        self.assertIsNone(got["none"])
+        self.assertEqual(got["before"], [None] * 4)
+        self.assertEqual(got["after"], [1793, 1700, 1600, 1600])
+
     def test_percentiles_best_is_one_worst_zero_ties_share_the_midpoint(self):
         got = model("out([r2(M.percentiles([10, 30, 20, 20], 'more')), r2(M.percentiles([10, 30, 20, 20], 'less')),"
                     " r2(M.percentiles([5, 5, 5], 'more')), M.percentiles([7], 'more')]);")

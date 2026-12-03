@@ -1,4 +1,5 @@
-"""The shapefile polyline reader (pipeline/core/shp.py) on a file built with struct, read from a zip member."""
+"""The shapefile polyline and polygon readers (pipeline/core/shp.py) on files built with struct, read from a zip
+member."""
 
 import io
 import struct
@@ -25,7 +26,7 @@ def record(num: int, shape_type: int, parts: list[list[tuple[float, float]]] | N
         content += b"".join(struct.pack("<2d", *p) for p in pts)
         if z:
             content += struct.pack("<2d", 0, 9) + struct.pack(f"<{len(pts)}d", *range(len(pts)))  # Z
-        if shape_type in (13, 23):
+        if shape_type in (13, 15, 23, 25):
             content += struct.pack("<2d", 0, 0) + struct.pack(f"<{len(pts)}d", *([0.0] * len(pts)))  # M
     return struct.pack(">2i", num, len(content) // 2) + content
 
@@ -73,6 +74,41 @@ class PolylineTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             list(shp.polylines(io.BytesIO(data[:-8])))
 
+
+
+class PolygonTest(unittest.TestCase):
+    OUTER = [(0, 0), (0, 10), (10, 10), (10, 0), (0, 0)]  # clockwise
+    HOLE = [(2, 2), (4, 2), (4, 4), (2, 4), (2, 2)]  # counter-clockwise
+    ISLAND = [(20, 0), (20, 1), (21, 1), (20, 0)]
+
+    def test_rings_holes_parts_and_null_from_a_zip_member(self):
+        data = shapefile(5, [record(1, 5, [self.OUTER, self.HOLE, self.ISLAND]), record(2, 0),
+                             record(3, 5, [self.ISLAND])])
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("Masas.shp", data)
+        with zipfile.ZipFile(buf) as z, z.open("Masas.shp") as f:
+            got = list(shp.polygons(f))
+        as_float = lambda ring: [(float(x), float(y)) for x, y in ring]
+        self.assertEqual(got, [[as_float(self.OUTER), as_float(self.HOLE), as_float(self.ISLAND)], None,
+                               [as_float(self.ISLAND)]])
+
+    def test_z_and_m_polygons_skip_their_extra_values(self):
+        for kind in (15, 25):
+            data = shapefile(kind, [record(1, kind, [self.OUTER], z=kind == 15), record(2, kind, [self.ISLAND])])
+            got = list(shp.polygons(io.BytesIO(data)))
+            self.assertEqual(got[1], [[(float(x), float(y)) for x, y in self.ISLAND]], kind)
+
+    def test_each_reader_refuses_the_other_kind(self):
+        lines = shapefile(3, [record(1, 3, [[(0, 0), (1, 1)]])])
+        rings = shapefile(5, [record(1, 5, [self.OUTER])])
+        with self.assertRaises(ValueError):
+            list(shp.polygons(io.BytesIO(lines)))
+        with self.assertRaises(ValueError):
+            list(shp.polylines(io.BytesIO(rings)))
+        mixed = shapefile(5, [record(1, 5, [self.OUTER]), record(2, 3, [[(0, 0), (1, 1)]])])
+        with self.assertRaises(ValueError):
+            list(shp.polygons(io.BytesIO(mixed)))
 
 if __name__ == "__main__":
     unittest.main()

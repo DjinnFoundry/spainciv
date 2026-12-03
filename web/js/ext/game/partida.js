@@ -36,6 +36,9 @@ const CELL_DIGITS = 3; // a cell in base 36: 46,656 values, more than the grid's
 const LETTER = "abc"; // a border pick of city 1, 2, 3
 // The lenses whose names say why a hex joined a city, in this order (the BIC lens has counts, no names).
 const NAMED = ["castles", "museums", "fiestas"];
+// Every lens the game reads (the patrimonio, the names, a city's resources): loadPartida gets their values first, as
+// some keep them in a file of their own (DECISIONS A178). A test plays through a map that records the lenses asked for.
+export const LENS_IDS = Object.freeze([...new Set([...PATRIMONIO, ...NAMED, "crops", "food", "renewables_mw"])]);
 
 /** The community of puzzle `day`: the same day number, generator and seed as «Adivina el hexágono», over REGIONS. */
 export const dailyRegion = (day) => dailyCell(REGIONS, day, ORDER);

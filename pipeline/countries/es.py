@@ -11,7 +11,7 @@ import math
 from ..core.geo import Inset, InsetProjection, LambertAzimuthal
 from ..core.lang import tr
 from ..sources.es.provinces import COMMUNITIES, COMMUNITY_NAMES
-from .base import Country, Level, Page, country_dirs
+from .base import Country, LensFiles, Level, Page, country_dirs
 
 CENTRE = (40.0, -3.7)  # lat, lon
 CANARIAS = {"lon": (-18.4, -13.2), "lat": (27.5, 29.6)}
@@ -87,6 +87,13 @@ COUNTRY = Country(
         # The fog of war counts what is explored by autonomous community (their provinces are the map's regions).
         explore=tuple((COMMUNITY_NAMES[code], tuple(provs)) for code, (_, provs) in COMMUNITIES.items()),
     ),
+    # Values load when a lens first needs them (DECISIONS A178-A180). Density stays in lenses.json: the city panel,
+    # the game and the encargos read it, and it is the first lens of the dock. The budget of lenses.json, gzipped, the
+    # first download of every visit, grew with every lens's values (487 kB before Hacienda, 750 kB with the energy
+    # lenses, 739 kB with the groundwater lens); without most of them it is about 300 kB. A lens with many tooltip lines
+    # still takes them out to a file of its own (places_from, names_from) rather than raise this.
+    lens_files=LensFiles(eager=("density",), min_gzip=2_000, budget={"lenses.json": 450_000, "lenses.en.json": 90_000},
+                         file_gzip=60_000),
     interim_dir=_interim,
     web_data_dir=_web,
 )

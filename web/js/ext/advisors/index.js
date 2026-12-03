@@ -3,7 +3,8 @@
 //   app mode "advisor", params {id, ...}  (id = an advisor id, or none for the council picker)
 //   URL hash: #advisor=<id> ("council" for the picker)
 //   top-bar button "Advisors"
-// Each advisor is a module in views/ exporting mount(ctx) → {onMapHover?, onMapClick?, onEscape?, destroy?}.
+// Each advisor is a module in views/ exporting mount(ctx) → {onMapHover?, onMapClick?, onEscape?, destroy?}, and
+// LENSES, the lenses.json ids whose values it reads, when it reads any: they load before it mounts.
 // ctx = {app, data, el, link, params, on(name, fn), bubbles(id, opts), tip, setResourceFilter, setShowResources,
 //        switchTo(id, params)} — everything registered through ctx is undone when the view goes away.
 import { buildData } from "./core/data.js";
@@ -175,6 +176,9 @@ export function install(app) {
     let mod;
     try {
       [mod] = await Promise.all([adv.load(), ensureData()]);
+      // The lenses a view reads values of (its LENSES), some kept in files of their own (app.lensValues).
+      const lensIds = (mod.LENSES || []).filter((id) => app.lensById?.has(id));
+      if ((await app.lensValues(lensIds)).some((v) => !v)) throw new Error(t("adv.lensFailed"));
     } catch (err) {
       console.error(err);
       if (my === token) main.querySelector(".adv-body").innerHTML = `<p class="adv-empty pad">${t("adv.loadFailed", { error: esc(err.message || err) })}</p>`;
@@ -215,8 +219,9 @@ export function install(app) {
             app.setLens(a.lensSaved.lens || null);
           });
         }
+        const lens = typeof ref === "string" ? app.lensById?.get(ref) : ref;
+        if (lens) a.lensSaved.ours.add(lens); // before its values are in, which app.setLens waits for
         app.setLens(ref);
-        if (app.state.lens) a.lensSaved.ours.add(app.state.lens);
       },
       switchTo,
       cleanup: (fn) => a.cleanup.push(fn),

@@ -211,6 +211,12 @@ export const SOURCES = [
 ];
 const PICKS = SOURCES.filter((s) => s.notable !== false).map((s) => s.id);
 const COUNTS = ["heritage", "castles", "museums", "bullrings", "beaches", "fiestas"]; // lenses counted in clue 3
+// Every lens the clues read (SOURCES, COUNTS, the facts of the land and the surname): the game loads their values
+// before it starts (app.lensValues), as some keep them in a file of their own (DECISIONS A178). A test reads the clues
+// of many days through a map that records the lenses asked for, so a clue on a new lens cannot miss this list.
+const FACTS = ["languages", "peoples", "crops", "livestock_main", "density", "income", "centenarians", "participacion"];
+export const LENS_IDS = Object.freeze([...new Set([...SOURCES.flatMap((s) => (s.lens ? [s.lens] : [])), ...COUNTS, ...FACTS,
+  "apellido_frecuente"])]);
 const ISLANDS = { PM: "med", GC: "atl", TF: "atl", CE: "africa", ML: "africa" }; // provinces off the mainland
 const SEA_KM = [[0, "coast"], [30, "30"], [100, "100"], [200, "200"], [Infinity, "far"]];
 const CITY_KM = 15; // closer than this a hex is "in" its city

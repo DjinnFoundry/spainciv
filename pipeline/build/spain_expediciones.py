@@ -33,7 +33,7 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from ..core.hexgrid import HexGrid
-from ..core.store import load_interim, load_web, write_web
+from ..core.store import load_interim, load_web, read_web, write_web
 from . import spain_lens_units
 
 FILE = "expediciones"
@@ -519,7 +519,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     path = web_dir / f"{FILE}.json"
     if not path.exists():
         return [("NOTE", f"{FILE}.json: not built (Spain only)")]
-    read = lambda name: json.loads((web_dir / name).read_text(encoding="utf-8"))
+    read = lambda name: read_web(web_dir, name)
     doc = read(f"{FILE}.json")
     ctx = inputs_from(read, interim_units())
     sources = {s["id"]: s.get("vintage") for s in read("sources.json")}

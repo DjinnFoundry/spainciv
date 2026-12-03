@@ -7,11 +7,13 @@ import { section, tiles, segmented, lensButton, sourcesHtml, topBy, frameBtn } f
 import { LAND_KEYS, LAND_LABEL, LAND_COLOR, rowsHighlight } from "../core/data.js";
 import { t } from "../../../i18n.js";
 import { mountZoning } from "./landZoning.js";
+import { mountAquifers } from "./landAquifers.js";
 
 const SHORT = { forest: "adv.landShort.forest", crop: "adv.landShort.crop", pasture: "adv.landShort.pasture", grass: "adv.landShort.grass",
   shrub: "adv.landShort.shrub", wetland: "adv.landShort.wetland", developed: "adv.landShort.developed" };
 
 const LENS_OF = { forest: "forest", crop: "farmland", pasture: "farmland", developed: "developed" };
+export const LENSES = ["crops"]; // the crops section reads its values: they load before the view mounts (advisors/index.js)
 
 /** A crops lens (Spain's `crops`) as the advisor shows it: one part per group with hectares, the largest first, and
  *  the hexes each group leads in (by category index). */
@@ -156,6 +158,7 @@ export function mount(ctx) {
   }
   drawShape();
   mountZoning(ctx); // Spain's town-plan land classes, where clasificacion_suelo.json exists
+  mountAquifers(ctx); // Spain's groundwater bodies, where acuiferos.json exists
 
   // --- who works the land ---------------------------------------------------------------------------------------
   const food = app.data.nation.yields?.find((y) => y.key === "food");

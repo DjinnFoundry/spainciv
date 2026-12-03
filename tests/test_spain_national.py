@@ -7,6 +7,7 @@ from pathlib import Path
 
 from pipeline.build import spain_habitantes
 from pipeline.build.spain_national import hexes_mean, national, residents_mean, unit_residents
+from pipeline.core.store import read_web
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "sites" / "es" / "data"
@@ -80,7 +81,7 @@ class HelpersTest(unittest.TestCase):
 class SpainLensesTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        doc = json.loads((WEB / "lenses.json").read_text(encoding="utf-8"))
+        doc = read_web(WEB, "lenses.json")
         cls.lenses = {l["id"]: l for l in doc["lenses"]}
 
     def test_every_lens_of_the_table_has_its_basis(self):

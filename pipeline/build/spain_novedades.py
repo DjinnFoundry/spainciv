@@ -32,7 +32,7 @@ from pathlib import Path
 
 from ..core.hexgrid import HexGrid
 from ..core.lang import Num, Text, join_texts, num, pct
-from ..core.store import load_interim, load_web, write_web
+from ..core.store import load_interim, load_web, read_web, write_web
 from ..countries import active
 from ..sources.es.provinces import COMMUNITIES, COMMUNITY_NAMES
 from .game_copy import MILLION_WORDS, rounded, share_words
@@ -643,7 +643,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     path = web_dir / f"{FILE}.json"
     if not path.exists():
         return [("NOTE", f"{FILE}.json: not built (Spain only)")]
-    read = lambda name: json.loads((web_dir / name).read_text(encoding="utf-8")) if (web_dir / name).exists() else None
+    read = lambda name: read_web(web_dir, name, optional=True)
     items = read(f"{FILE}.json").get("items", [])
     sources = {s["id"] for s in read("sources.json") or []}
     world = read("world.json") or {}

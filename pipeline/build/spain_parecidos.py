@@ -42,6 +42,7 @@ from statistics import StatisticsError, correlation, linear_regression, median
 from ..core.lang import Num, tr
 from ..core.store import load_interim, load_web, write_web
 from ..sources.es.ine_people import ages_from
+from . import lens_files
 from .spain_daily import religious_share, works_elsewhere
 from .spain_hacienda import per_return, tax_share
 from .spain_longevity import CENTENARIAN_FROM, PER as CENTENARIAN_PER, oldest_old_index
@@ -472,7 +473,7 @@ def document(lens_list: list[dict], fips: list[str], community: list, owner: lis
 
 
 def build() -> None:
-    lens_list = load_web("lenses.json", texts=True)["lenses"]
+    lens_list = lens_files.load(texts=True)["lenses"]
     world = load_web("world.json")
     states = load_web("states.json")
     people = load_web("habitantes.json")["people"]

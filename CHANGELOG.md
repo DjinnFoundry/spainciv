@@ -23,6 +23,14 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   consejeros comentan la fundación si tienen una frase del sitio y la niebla se despeja sobre los territorios. Una
   partida acabada se comparte como enlace con sus jugadas; la del día enseña la del otro rayada al terminar la
   propia (A130-A134, E373-E382, F146, F147).
+- **Agua subterránea.** Una lente de Territorio pinta el estado de las 804 masas de agua subterránea de los planes
+  hidrológicos 2022-2027 (MITECO): buen estado, mal estado químico, mal estado cuantitativo o los dos. Cuentan en un
+  hexágono las masas que ocupan al menos un cuarto de su tierra, también las que están unas encima de otras; el
+  tooltip las nombra con su demarcación y sus dos estados. El consejero de la tierra tiene una sección nueva: 203
+  masas en mal estado cuantitativo y 263 en mal estado químico, de 804; las demarcaciones por masas en mal estado
+  cuantitativo (Segura, 38 de 63); y una tabla de esas 203 con el plazo del plan y la confianza de la evaluación, que
+  marca en el mapa los hexágonos de cada una. El shapefile se descarga a mano porque el enlace pide un reto en el
+  navegador; se comprueba masa a masa con la tabla CSV del Ministerio (A135-A137, E383-E387, F150, F151).
 - **Puestos sobre el mapa en ¿Dónde te mudarías?** Las áreas del 1.º al 10.º puesto llevan su número encima, con `=` en los empates, y un clic en él vuela al área y abre su fila. Las píldoras esquivan las placas de las ciudades; un grupo de empate que llevaría las píldoras de 15 no se numera y el panel lo dice; la imagen para compartir lleva los números y una línea con los criterios elegidos (A116, A117, E339-E341).
 - **Expediciones.** El botón con la bandera y «Expedición {n}» (en el móvil, en el dock de lentes) envía una
   expedición por clic: el mapa pone una lente o quita la que puso la anterior, vuela a un sitio, lo resalta y una
@@ -616,6 +624,10 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - Paro, renta de los hogares, alquiler y alquiler ÷ renta en las áreas urbanas, las provincias y España, con la comparación con España en cada panel. Paro: parados ÷ población activa del Censo anual del INE (2024). Renta: renta neta media por hogar del Atlas de Distribución de Renta de los Hogares (2024), rotulada como media. Alquiler: mediana mensual del SERPAVI del Ministerio de Vivienda (2024). Madrid: 8,0 %, 52.548 €, 844 € al mes; España: 11,5 %, 40.591 €, 620 €. El valor de la vivienda y el oro de las ciudades siguen vacíos por falta de fuente municipal (E9, E49).
 
 ### Cambiado
+- **El mapa carga antes.** Los valores de 57 de las 79 lentes ya no vienen con el mapa: cada lente trae los suyos la
+  primera vez que se abre o que algo los necesita (el juego, los encargos, «Tres ciudades», «¿Dónde te mudarías?», los
+  consejeros). lenses.json pasa de 739 a 271 kB con gzip; el botón de la lente late mientras llegan sus valores, y el
+  mapa sigue con la lente que tenía hasta entonces. EE UU no cambia (A178-A180).
 - **Textos de juego en la web.** Las expediciones, los consejeros, los encargos y Novedades dejan de recitar cifras
   exactas. Cada tarjeta de expedición es una frase con una cifra redonda y dónde es el extremo («En Galende (Zamora)
   hay casi 14 bares por cada mil vecinos, la cifra más alta de España»); la cifra exacta, la de España, las notas y la

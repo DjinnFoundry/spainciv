@@ -15,8 +15,9 @@ import math
 from collections import Counter
 
 from ..core.hexgrid import HexGrid
-from ..core.store import load_interim, load_interim_payload, write_web
+from ..core.store import load_interim, load_interim_payload
 from ..countries import active
+from . import lens_files
 from .cities import nearest_land
 from .disasters import county_declarations
 
@@ -282,7 +283,7 @@ def build() -> None:
     set_domains(lenses)
 
     groups = [g for g in GROUPS if any(l["group"] == g["id"] for l in lenses)]
-    write_web("lenses.json", {"vintage": acs_payload["vintage"], "groups": groups, "lenses": lenses})
+    lens_files.write({"vintage": acs_payload["vintage"], "groups": groups, "lenses": lenses})
 
 
 def _gaz_centre(gaz: dict, geoid: str):
@@ -574,7 +575,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     path = Path(web_dir) / "lenses.json"
     if not path.exists():
         return [("NOTE", "lenses.json missing (pipeline.check reports it)")]
-    doc = json.loads(path.read_text())
+    doc = lens_files.load(web_dir)
     by_id = {l.get("id"): l for l in doc.get("lenses", []) if isinstance(l, dict)}
     out = []
     expect = {"faith": "usrc_2020", "faith_tradition": "usrc_2020", "amenities": "cdc_places",
