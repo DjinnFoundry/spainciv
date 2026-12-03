@@ -41,8 +41,9 @@ const people = load('personajes').people;
 const files = { w, proj, lenses, names, cities, people, wonders: load('wonders').wonders, resources: load('resources'),
                 infrastructure: load('infrastructure') };
 const battles = load('batallas');
+const silos = load('silos');
 await lensValues(P.LENS_IDS); // what loadGameData fetches before the game starts
-const g = P.gameData({ ...files, battles });
+const g = P.gameData({ ...files, battles, silos });
 const pool = g.pool; // land hexes with things of their own, in cell order
 const own = (cell) => [w.raw.counties[w.raw.county[cell]].name, ...w.raw.states[w.raw.owner[cell]].name.split('/')];
 """
@@ -121,6 +122,37 @@ class DailyPickTest(unittest.TestCase):
             bc = r" a\. C\." if lang == "es" else " BC"
             for v in got["values"]:  # the kind and one year, nothing else: no name, war or side
                 self.assertRegex(v, rf"^({kinds}) \(\d+({bc})?\)$")
+
+    def test_silos_change_no_days_puzzle(self):
+        # A silo names a clue but never makes a hex notable (E468), like a battle.
+        got = run("""
+            const bare = P.gameData({ ...files, battles });
+            const days = (x) => Array.from({ length: 60 }, (_, k) => P.dailyCell(x.pool, k + 1));
+            out({ pool: bare.pool.join() === pool.join(), days: days(bare).join() === days(g).join() });
+        """)
+        self.assertTrue(got["pool"] and got["days"])
+
+    def test_the_fourth_clue_names_a_silo_by_its_kind_type_and_year_without_its_name(self):
+        for lang, label, value in (("es", "Aquí guardaba trigo el Estado", r"^(Silo|Granero|Castillo acondicionado)( tipo [A-Z/]+)? \(\d{4}\)$"),
+                                   ("en", "The State stored wheat here", r"^(Silo|Granary|Castle fitted out as a store)(, type [A-Z/]+)? \(\d{4}\)$")):
+            got = run("""
+                const k = silos.units.qid.indexOf('Q19950632');  // Córdoba's silo, 1950, type T: the oldest of its hex
+                const facts = (c) => P.buildClues(g, c)[3].facts;
+                const withSilo = pool.filter((c) => facts(c).some((f) => f.label === LABEL));
+                const first = silos.units.cell.indexOf(silos.units.cell[k]);
+                const cordoba = P.buildClues(g, silos.units.cell[k])[3].facts.find((f) => f.label === LABEL);
+                const siloNames = (c) => silos.units.qid.flatMap((_, j) => (silos.units.cell[j] === c ? [silos.units.name[j]] : []));
+                out({ first: first === k, cordoba: cordoba?.value ?? null, n: withSilo.length, fits: withSilo.every((c) => facts(c).every((f) => f.same(c))),
+                      values: withSilo.map((c) => facts(c).find((f) => f.label === LABEL).value),
+                      named: withSilo.filter((c) => siloNames(c).some((n) => facts(c).some((f) => f.value.includes(n)))).length });
+            """.replace("LABEL", json.dumps(label)), lang)
+            self.assertTrue(got["first"])
+            self.assertEqual(got["cordoba"], "Silo tipo T (1950)" if lang == "es" else "Silo, type T (1950)")
+            self.assertGreater(got["n"], 100)
+            self.assertTrue(got["fits"])
+            self.assertEqual(got["named"], 0)
+            for v in got["values"]:  # the kind, the type and the year: no name
+                self.assertRegex(v, value)
 
     def test_the_battle_clue_names_no_place_on_the_first_365_days(self):
         # Wikidata's battle names carry places in forms a mask misses (Vitoria for Vitoria-Gasteiz, Cherta for Xerta,
@@ -458,7 +490,7 @@ class GuessabilityTest(unittest.TestCase):
     "42.8 years"). The playtest's day 1 under the old clues fitted 1,143 hexes until clue 4 and 11 after the last; with
     the main crop in clue 2 (E153), day 1 fits 46 hexes after clue 2 instead of 109, and the year's median 7 instead
     of 12. The battle in clue 4 (E308, its kind and year on 112 of the first 365 days) leaves the medians as they were: 189, 5, then 1
-    from clue 3 on."""
+    from clue 3 on; so does the State silo in the same clue (E468, on 89 of those days)."""
 
     def test_each_clue_narrows_and_a_named_thing_settles_it_by_clue_3(self):
         got = run("""
