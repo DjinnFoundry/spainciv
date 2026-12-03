@@ -1,20 +1,20 @@
-// The game's entry in localStorage, `${product}.game`: today's games, the stats, the album and the advisors' favor.
-// index.js writes it (merging with what another tab saved) and favor.js reads it, so the advisors' panels can read the
-// favor without loading the game (DECISIONS A144). Without storage every read gives {} and every write is lost.
+// The game's entries in localStorage, `${product}.<name>`: "game" (index.js: today's games, the stats, the album and the
+// advisors' favor; favor.js reads it, so the advisors' panels read the favor without loading the game, DECISIONS A144)
+// and "partida" (partidaPanel.js). Without storage every read gives {} and every write is lost.
 import { country } from "../../app/country.js";
 
-export const storeKey = () => `${country().product}.game`;
-export function loadSaved() {
+export const storeKey = (name = "game") => `${country().product}.${name}`;
+export function loadSaved(name = "game") {
   try {
-    const s = JSON.parse(globalThis.localStorage?.getItem(storeKey()) || "null");
+    const s = JSON.parse(globalThis.localStorage?.getItem(storeKey(name)) || "null");
     return s && typeof s === "object" ? s : {};
   } catch {
     return {}; // storage blocked or unreadable: a fresh game
   }
 }
-export function save(s) {
+export function save(s, name = "game") {
   try {
-    globalThis.localStorage?.setItem(storeKey(), JSON.stringify(s));
+    globalThis.localStorage?.setItem(storeKey(name), JSON.stringify(s));
   } catch {
     /* not remembered */
   }
