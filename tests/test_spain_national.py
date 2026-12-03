@@ -26,6 +26,7 @@ BASIS = {
     "livestock": "source",  # all the census's UGT ÷ the area of the comarcas with figures
     "apellidos_diez": "source", "apellido": "source",  # Spain's ten surnames, and GARCIA's ‰ of Spain (INE's national rows)
     "surgery_wait": "source", "specialist_wait": "source",  # SISLE's SNS row
+    "despensa": "source",  # the household panel's T.ESPAÑA column (MAPA)
     # the SIU's published row for Spain, over the municipalities with a map
     "suelo_urbano": "source", "suelo_urbanizable": "source",
     "wind_speed": "hexes", "solar_ghi": "hexes",

@@ -39,6 +39,7 @@ from collections import Counter
 from pathlib import Path
 from statistics import StatisticsError, correlation, linear_regression, median
 
+from ..check import cell_values
 from ..core.lang import Num, tr
 from ..core.store import load_interim, load_web, write_web
 from ..sources.es.ine_people import ages_from
@@ -92,7 +93,8 @@ LENSES = {
         "broadband", "commuters", "hospital", "urgent_care", "surgery_wait", "specialist_wait", "religious_weddings",
         "life_expectancy", "life_expectancy_65", "crime", "municipal_spending", "municipal_taxes", "municipal_debt",
         "payment_period", "registered_unemployment", "affiliates", "land_value", "ponencia_age", "plan_age",
-        "participacion", "fragmentacion", "apellidos_diez", "irpf", "irpf_share", "wage", "wage_share"), "residents"),
+        "participacion", "fragmentacion", "apellidos_diez", "irpf", "irpf_share", "wage", "wage_share",
+        "despensa"), "residents"),  # despensa: one figure per community, left out by the "community" rule
     **dict.fromkeys(("oldest_old", "centenarians"), "published"),
     **dict.fromkeys((
         "forest", "farmland", "developed", "wind_speed", "solar_ghi", "irrigable", "livestock", "suelo_urbano",
@@ -409,7 +411,7 @@ def document(lens_list: list[dict], fips: list[str], community: list, owner: lis
         basis = LENSES[lens["id"]]
         if basis == "published":
             return [published.get(lens["id"], {}).get(f) for f in fips]
-        return province_figures(lens["values"], owner, people, basis, n_prov)
+        return province_figures(cell_values(lens, owner), owner, people, basis, n_prov)
 
     figs = {lens["id"]: figures(lens) for lens in lens_list if lens["id"] in LENSES and "categories" not in lens}
     left_out, ids = [], []
