@@ -1,6 +1,6 @@
-"""huelgas.json (pipeline/build/spain_huelgas.py) on made-up interims: the rates, the partial year, the residual rule
-for a blank province, the domain from complete years only, the Ministry's ratio, and check() on broken files; and, when
-it has been built, Spain's file."""
+"""huelgas.json (pipeline/build/spain_huelgas.py) on made-up interims: the rates, the partial year, a provisional
+December edition, the residual rule for a blank province and the Ministry's annual figure, the domain from complete
+years only, the Ministry's ratio, and check() on broken files; and, when it has been built, Spain's file."""
 
 import copy
 import json
@@ -25,13 +25,17 @@ def employees(y0=2019, y1=2021, last=12):
     return {"months": ms, "employees": emp}
 
 
-def edition(year, to=12, days=lambda c, y: int(c) * (y - 2000), blank=(), ratio=None):
+def edition(year, to=12, days=lambda c, y: int(c) * (y - 2000), blank=(), ratio=None, annual=None,
+            updated=None, provisional=False):
     provs = {c: days(c, year) for c in CODES}
-    out = {"file": f"hue_SS_{to:02d}_{year % 100}.xls", "to": f"{year}-{to:02d}", "updated": f"{year + 1}-03-01",
+    out = {"file": f"hue_SS_{to:02d}_{year % 100}.xls", "to": f"{year}-{to:02d}",
+           "updated": updated or f"{year + 1}-03-01", "provisional": provisional,
            "total": sum(provs.values()), "provinces": {c: v for c, v in provs.items() if c not in blank},
            "blank": sorted(blank)}
     if ratio is not None:
         out["ratio"] = ratio
+    if annual is not None:
+        out["annual"] = annual
     return out
 
 
@@ -50,6 +54,7 @@ class ComputeTest(unittest.TestCase):
         got = B.compute(strikes(edition(2019), edition(2020), edition(2021)), emp)
         self.assertEqual(got["years"], [2019, 2020, 2021])
         self.assertEqual(got["partial"], {})
+        self.assertEqual(got["provisional"], {})
         self.assertEqual(got["default_year"], 2021)
         want = 28 * 19 / mean(emp, "28", 2019) * 1000
         self.assertEqual(got["provinces"]["28"]["rate"][0], round(want, 2))
@@ -67,7 +72,24 @@ class ComputeTest(unittest.TestCase):
         self.assertEqual(got["provinces"]["04"]["employees"][2], round(mean(emp, "04", 2021, 4)))
         rates = [got["provinces"][c]["rate"][k] for c in CODES for k in (0, 1)]
         self.assertLess(got["domain"][1], 10 * max(rates))  # the partial year's huge values are not in it
-        self.assertEqual(got["domain"][0], B.DOMAIN_LOW)
+        self.assertEqual(got["domain"][0], B.floor1(B.percentile(rates, B.DOMAIN_LOW_PERCENTILE)))
+        self.assertLess(got["domain"][0], got["domain"][1])
+
+    def test_the_floor_has_one_significant_digit(self):
+        self.assertEqual([B.floor1(v) for v in (3.32, 0.47, 18.9, 7.0)], [3, 0.4, 10, 7])
+
+    def test_a_december_edition_before_the_final_data_is_provisional(self):
+        # the Ministry's «Datos provisionales», or an update before March of the next year
+        for kw in ({"provisional": True}, {"updated": "2021-02-05"}):
+            with self.subTest(kw):
+                got = B.compute(strikes(edition(2019), edition(2020, **kw)), employees(y1=2020))
+                self.assertEqual(list(got["provisional"]), ["2020"])
+                self.assertEqual(got["partial"], {})
+                self.assertEqual(got["default_year"], 2020)
+                self.assertIn("2020", B.notes(got)["provisional"]["es"])
+        got = B.compute(strikes(edition(2019), edition(2020, updated="2021-03-03")), employees(y1=2020))
+        self.assertEqual(got["provisional"], {})
+        self.assertNotIn("provisional", B.notes(got))
 
     def test_a_partial_year_that_is_not_the_last_fails(self):
         with self.assertRaisesRegex(ValueError, "only the last"):
@@ -81,6 +103,16 @@ class ComputeTest(unittest.TestCase):
         got = B.compute(strikes(edition(2019), edition(2020, blank=("26",))), employees())
         self.assertEqual(got["derived"], [{"province": "26", "year": 2020, "days": 26 * 20}])
         self.assertEqual(got["provinces"]["26"]["days"][1], 26 * 20)
+
+    def test_the_residual_against_the_ministrys_annual_figure(self):
+        near = edition(2020, blank=("26",), annual={"26": 26 * 20 - 1})  # La Rioja 2020: 86 against 85
+        got = B.compute(strikes(edition(2019), near), employees())
+        self.assertEqual(got["derived"], [{"province": "26", "year": 2020, "days": 520, "annual": 519}])
+        n = B.notes(got)
+        self.assertIn("519", n["derived"]["es"])
+        self.assertIn("519", n["derived"]["en"])
+        with self.assertRaisesRegex(ValueError, "annual table gives 500"):
+            B.compute(strikes(edition(2019), edition(2020, blank=("26",), annual={"26": 500})), employees())
 
     def test_two_blank_provinces_fail(self):
         with self.assertRaisesRegex(ValueError, "2 blank provinces"):
@@ -102,8 +134,9 @@ class ComputeTest(unittest.TestCase):
     def test_notes_name_the_partial_year_and_the_derived_province(self):
         got = B.compute(strikes(edition(2019), edition(2020, blank=("26",)), edition(2021, to=4)), employees(last=4))
         n = B.notes(got)
-        self.assertIn("abril de 2021", n["partial"]["es"])
-        self.assertIn("April 2021", n["partial"]["en"])
+        self.assertTrue(n["partial"]["es"].startswith("2021 llega hasta abril, con datos provisionales"))
+        self.assertTrue(n["partial"]["en"].startswith("2021 runs to April, with provisional data"))
+        self.assertIn("escala de colores", n["partial"]["es"])
         self.assertIn("La Rioja", n["derived"]["es"])
         self.assertIn("520", n["derived"]["en"])
 
@@ -130,6 +163,8 @@ class CheckTest(unittest.TestCase):
             "not the 52": lambda d: d["provinces"].pop("52"),
             "not contiguous": lambda d: d.__setitem__("years", [2019, 2020, 2022]),
             "only the last": lambda d: d.__setitem__("partial", {"2019": {}}),
+            "provisional years": lambda d: d.__setitem__("provisional", {"2030": {}}),
+            "provisional in the interim": lambda d: d.__setitem__("provisional", {"2019": {}}),
         }
         for words, breaks in cases.items():
             with self.subTest(words):
@@ -141,6 +176,16 @@ class CheckTest(unittest.TestCase):
         s = copy.deepcopy(self.strikes)
         s["editions"]["2020"]["blank"] = []
         self.assertTrue(any("not blank in the interim" in m for m in self.fails(self.doc, s)))
+
+    def test_the_annual_figure_of_the_interim(self):
+        s = copy.deepcopy(self.strikes)
+        s["editions"]["2020"]["annual"] = {"26": 519}
+        self.assertTrue(any("annual figure" in m for m in self.fails(self.doc, s)))
+        d = B.compute(s, employees())
+        self.assertEqual(self.fails(d, s), [])
+        d["derived"][0]["annual"] = 400
+        s["editions"]["2020"]["annual"] = {"26": 400}
+        self.assertTrue(any("too far" in m for m in self.fails(d, s)))
 
     def test_the_ratio_of_the_interim(self):
         s = copy.deepcopy(self.strikes)
@@ -161,7 +206,9 @@ class BuiltTest(unittest.TestCase):
         k = d["years"].index(2025)
         self.assertEqual(d["spain"]["days"][k], 762208)
         self.assertAlmostEqual(d["spain"]["rate"][k], 42.0, delta=0.1)
-        self.assertIn({"province": "26", "year": 2020, "days": 86}, d["derived"])
+        self.assertIn({"province": "26", "year": 2020, "days": 86, "annual": 85}, d["derived"])
+        self.assertNotIn("2025", d["provisional"])  # updated on 9 April 2026 with the final data
+        self.assertEqual(d["domain"][0], 3)
 
 
 if __name__ == "__main__":
