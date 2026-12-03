@@ -18,7 +18,7 @@ DESIGNATIONS below):
   fits (a sea resource on the coast tile touching most of it); smaller areas first, so the large ones that overlap them
   take another tile.
 * census areas (comarca_areas, the agricultural comarcas densest per km² of the comarca's real area, the same way as
-  a designation): Wheat and Cotton by hectares of the crop, in their resource's turn after its designations; Horses
+  a designation): Wheat, Cotton and the mod's Olives (spain_unciv_almazara) by hectares of the crop, in their resource's turn after its designations; Horses
   and Cattle by heads, after every other resource so they only take the tiles still free (place_census_areas). Unciv
   lets cattle stand only on Grassland and cotton only on grassland and flood plains, so most of their comarcas (the
   green north, the plains of the Guadalquivir) get no tile.
@@ -52,6 +52,7 @@ from . import spain_flags, unciv
 from . import spain_unciv_fiestas as fiestas
 from . import spain_unciv_fire as fire
 from . import spain_unciv_wonders as wonders
+from . import spain_unciv_almazara as almazara
 from .spain_livestock import comarca_cells, comarca_km2
 from .spain_longevity import OLD_FROM, OLDEST_FROM, census_is_provisional, oldest_old_index
 from . import spain_wellbeing
@@ -62,7 +63,7 @@ REQUIRES = ["world.json", "cities.json", "resources.json", "lenses.json", "_worl
             "igme_minas", "siane", "natural_earth_es", "ine_censo_agrario", "ine_padron", "effis_incendios",
             "ine_censo_edad", "ine_esperanza_vida", "ine_censo_cultivos",
             *spain_wellbeing.SOURCES, "miteco_repoblaciones", "fiestas_interes_turistico", "fiestas_autonomicas",
-            "wikidata_maravillas"]
+            "wikidata_maravillas", "simo_aceite"]
 PRODUCES = ["unciv.json"]
 COUNTRIES = ("es",)
 
@@ -94,10 +95,11 @@ RINGS = {"Uranium": 2, "Aluminum": 2}
 # (DECISIONS E231).
 HORSE_DENSITY = 4.0
 CATTLE_DENSITY = 3.0
-# Wheat and cotton: the agricultural comarcas with at least this many times Spain's hectares of the crop per km² (Censo
-# Agrario 2020, ine_censo_cultivos, its labels as INE writes them), the horses' rule (DECISIONS E154).
+# Wheat, cotton and the mod's olives: the agricultural comarcas with at least this many times Spain's hectares of the
+# crop per km² (Censo Agrario 2020, ine_censo_cultivos, its labels as INE writes them), the horses' rule (E154).
 CROP_RESOURCES = {"Wheat": (["1.1.1.1 Trigo blando y escanda", "1.1.1.2 Trigo duro"], 4.0),
-                  "Cotton": (["1.1.5.1.1 Algodón"], 4.0)}
+                  "Cotton": (["1.1.5.1.1 Algodón"], 4.0),
+                  almazara.OLIVES: (almazara.OLIVE_LABELS, almazara.OLIVE_TIMES)}  # the mod's olives (E428)
 # Municipalities the 2019 list names as they were called then → their name in SIANE 2026; "SIN DEFINIR" (no
 # municipality) leaves a working unplaced.
 RENAMED = {"Castrillo Matajudíos": "Castrillo Mota de Judíos", "Sant Carles de la Ràpita": "La Ràpita"}
@@ -123,7 +125,8 @@ DESIGNATIONS = {
 # of the luxuries: it fits only on grassland and flood plains, and the wine designations would take the one grassland
 # tile of its comarcas (the marshes of the Guadalquivir), while wine finds plains in the same area.
 ORDER = ["Iron", "Horses", "Coal", "Oil", "Aluminum", "Uranium", "Gold Ore", "Silver", "Copper", "Marble", "Salt",
-         "Cotton", "Wine", "Cerdo ibérico", "Citrus", "Spices", "Cattle", "Sheep", "Fish", "Bananas", "Wheat", "Stone"]
+         "Cotton", "Wine", "Cerdo ibérico", "Citrus", "Spices", "Cattle", "Sheep", "Fish", "Bananas", "Wheat", "Olives",
+         "Stone"]
 WONDER = ("Rock of Gibraltar", "Gibraltar")  # Unciv's natural wonder, and the Natural Earth country it stands on
 
 # The autonomous communities as Unciv nations, by INE code (pipeline/sources/es/provinces.py COMMUNITIES): the nation's
@@ -638,6 +641,7 @@ def build() -> None:
                                       load_interim("siane")),
         "buildable_wonders": wonders.buildable(load_interim("wikidata_maravillas"), list(munis.values()),
                                                COMMUNITY_NATIONS),
+        "olive_mill": almazara.summary(load_interim("simo_aceite")),
     }
     write_web("unciv.json", {"summary": summary, "map": doc,
                              "bare": {k: bare[k] for k in ("startingLocations", "description")}})

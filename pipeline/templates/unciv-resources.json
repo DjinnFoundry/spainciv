@@ -1,5 +1,5 @@
 {
-  "_comment": "Each resource of the Unciv map: its name as the game shows it in each language (Unciv's own translations, android/assets/jsons/translations; Cerdo ibérico is this mod's own), where it comes from, and the word for it inside a sentence (\"casillas de vino\", \"horse tiles\"). Used by pipeline/play.py for the jugar page and the mod README.",
+  "_comment": "Each resource of the Unciv map: its name as the game shows it in each language (Unciv's own translations, android/assets/jsons/translations; Cerdo ibérico, Olives and Olive Oil are this mod's own), where it comes from, and the word for it inside a sentence (\"casillas de vino\", \"horse tiles\"). Used by pipeline/play.py for the jugar page and the mod README.",
   "es": {
     "Iron": ["Hierro", "los yacimientos grandes y medianos de hierro del BDMIN del IGME y las explotaciones de óxidos de hierro de 2019", "hierro"],
     "Horses": ["Caballos", "las comarcas agrarias con al menos $horse_density veces la densidad de équidos de España (Censo Agrario 2020, INE): $horse_comarcas comarcas", "caballos"],
@@ -22,7 +22,9 @@
     "Fish": ["Peces", "las IGP y DOP de pescado y marisco (Mejillón de Galicia, Caballa de Andalucía, Mojama de Barbate y otras)", "peces"],
     "Stone": ["Piedra", "las canteras de roca ornamental: granito, caliza, pizarra, arenisca y cuarcita (IGME, 2019)", "piedra"],
     "Bananas": ["Plátanos", "la IGP Plátano de Canarias", "plátanos"],
-    "Wheat": ["Trigo", "las comarcas agrarias con al menos $wheat_density veces la densidad de trigo de España (Censo Agrario 2020, INE): $wheat_comarcas comarcas", "trigo"]
+    "Wheat": ["Trigo", "las comarcas agrarias con al menos $wheat_density veces la densidad de trigo de España (Censo Agrario 2020, INE): $wheat_comarcas comarcas", "trigo"],
+    "Olives": ["Aceitunas", "las comarcas agrarias con al menos $olives_density veces la densidad de olivar de España (Censo Agrario 2020, INE): $olives_comarcas comarcas (recurso propio del mod)", "aceitunas"],
+    "Olive Oil": ["Aceite de oliva", "no está en el mapa: lo da la almazara, un edificio del mod que se construye junto a aceitunas mejoradas (convención del juego)", "aceite de oliva"]
   },
   "en": {
     "Iron": ["Iron", "IGME's BDMIN large and medium iron deposits and the iron-oxide workings of 2019", "iron"],
@@ -46,6 +48,8 @@
     "Fish": ["Fish", "the fish and shellfish PGIs and PDOs (Mejillón de Galicia, Caballa de Andalucía, Mojama de Barbate and others)", "fish"],
     "Stone": ["Stone", "ornamental-rock quarries: granite, limestone, slate, sandstone and quartzite (IGME, 2019)", "stone"],
     "Bananas": ["Bananas", "the PGI Plátano de Canarias", "banana"],
-    "Wheat": ["Wheat", "the agricultural comarcas with at least $wheat_density times Spain's density of wheat fields (Censo Agrario 2020, INE): $wheat_comarcas comarcas", "wheat"]
+    "Wheat": ["Wheat", "the agricultural comarcas with at least $wheat_density times Spain's density of wheat fields (Censo Agrario 2020, INE): $wheat_comarcas comarcas", "wheat"],
+    "Olives": ["Olives", "the agricultural comarcas with at least $olives_density times Spain's density of olive groves (Censo Agrario 2020, INE): $olives_comarcas comarcas (the mod's own resource)", "olive"],
+    "Olive Oil": ["Olive Oil", "not on the map: the olive mill, a building of the mod raised next to improved olives, makes it (a game convention)", "olive oil"]
   }
 }
