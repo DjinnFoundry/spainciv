@@ -39,6 +39,11 @@ def property_lines(en: str, es: str) -> list[str]:
     return [f"{a}{unciv.PROPERTIES_SEP}{b}" for a, b in unciv.translation_pieces(en, es)]
 
 
+def page_text(data: bytes) -> str:
+    """A built page read with its no-break spaces before % as plain spaces (play.NBSP_PCT)."""
+    return data.decode("utf-8").replace(play.NBSP_PCT, " %")
+
+
 def built() -> dict:
     """unciv.json as built, its texts in Spanish and English."""
     return play.load(ES)
@@ -1061,7 +1066,7 @@ class ModAndPageTest(unittest.TestCase):
                  "en": ("Download mod from URL", "Extension mods", "Map file", "Human",
                         "Select players from starting locations", "Play as your community")}
         for lang, other in (("es", "en"), ("en", "es")):
-            html = self.files[play.PAGES[lang]]().decode("utf-8")
+            html = page_text(self.files[play.PAGES[lang]]())
             self.assertIn(f'<html lang="{lang}">', html)
             self.assertNotIn("$", html)
             for needle in (play.MOD_ZIP, play.MAP_FILE, play.SCREENSHOT[0], f"https://{ES.site_url}/{play.MOD_ZIP}",
@@ -1088,7 +1093,7 @@ class ModAndPageTest(unittest.TestCase):
         # the longevity row: the real index and the convention it gives
         for lang, row, convention in (("es", "<tr><td>Longevidad</td>", "Convención: lo que da, un\n      10 %"),
                                       ("en", "<tr><td>Longevity</td>", "Convention:\n      what it gives, 10%")):
-            html = self.files[play.PAGES[lang]]().decode("utf-8")
+            html = page_text(self.files[play.PAGES[lang]]())
             self.assertIn(row, html)
             self.assertIn(convention, html)
             self.assertIn(play.longevity_fields(s["longevity"], lang)["index"], html)
@@ -1100,7 +1105,7 @@ class ModAndPageTest(unittest.TestCase):
         words = {"es": ("Temporada de incendios", "Convención:", "Supuesto:", "Enviar a las brigadas"),
                  "en": ("Fire season", "Convention:", "Assumption:", "Send in the fire crews")}
         for lang in ("es", "en"):
-            html = self.files[play.PAGES[lang]]().decode("utf-8")
+            html = page_text(self.files[play.PAGES[lang]]())
             for needle in (*words[lang], play.FIRE_SHOT[lang][0], f"{f['great_fires']} ", f"{f['threshold_ha']} ha"):
                 self.assertIn(needle, html)
             self.assertGreaterEqual(html.count(words[lang][1]), 5)  # one line per convention
@@ -1522,7 +1527,7 @@ class BuildableWondersTest(unittest.TestCase):
         words = {"es": ("Maravillas", "La Alhambra ya viene en Unciv", "El AVE se queda fuera", "Es la de Unciv"),
                  "en": ("Wonders", "The Alhambra already ships with Unciv", "The AVE is left out", "Unciv's own")}
         for lang in ("es", "en"):
-            html = self.files[play.PAGES[lang]]().decode("utf-8")
+            html = page_text(self.files[play.PAGES[lang]]())
             for needle in (*words[lang], play.era_rule(lang)):
                 self.assertIn(escape(needle), html)
                 self.assertIn(needle, readme)
@@ -1884,7 +1889,7 @@ class GrainSiloTest(unittest.TestCase):
         readme = z.read(f"{self.summary['mod']['name']}/README.md").decode("utf-8")
         for lang, page, words in (("es", "jugar.html", ("Silo del trigo", "Vías Férreas", "Convención", "más de 900")),
                                   ("en", "play.html", ("Grain silo", "Railroads", "Convention", "over 900"))):
-            html = self.files[page]().decode("utf-8")
+            html = page_text(self.files[page]())
             for w in words:
                 self.assertIn(w, html, (lang, w))
                 self.assertIn(w, readme, (lang, w))

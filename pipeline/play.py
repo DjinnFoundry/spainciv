@@ -807,6 +807,9 @@ def readme(country: Country, summary: dict) -> str:
                 **common_fields(country, summary))
 
 
+NBSP_PCT = "\u00a0%"  # the page's Spanish percentages: a no-break space keeps the number and % on one line
+
+
 def page_html(country: Country, summary: dict, lang: str | None = None) -> str:
     """The page in `lang` (the country's first by default), linking to its versions in the other languages."""
     s, lang = summary, lang or country.lang
@@ -846,4 +849,4 @@ def page_html(country: Country, summary: dict, lang: str | None = None) -> str:
               for k in ("fire_rows", "fire_examples", "aftermath_rows", "fiesta_data", "fiesta_rungs", "wonder_rows",
                         "drought_rows", "rogation_rows", "drought_ai_rows")}
     fields |= {k: escape(str(v)) for k, v in fires.items()} | tables | {"fiesta_shot": FIESTA_SHOT[lang][0]}
-    return fill(f"jugar.{lang}.html", **fields)
+    return fill(f"jugar.{lang}.html", **fields).replace(" %", NBSP_PCT)  # a phone would wrap «35,9» / «% de sus años»

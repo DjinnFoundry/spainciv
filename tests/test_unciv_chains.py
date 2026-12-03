@@ -534,6 +534,13 @@ class PageAndReadmeTest(unittest.TestCase):
             self.assertNotIn("When it can pay, the AI pays", page)
         self.assertNotIn("drought_ai", self.readme)
 
+    def test_no_percentage_wraps_on_the_spanish_page(self):
+        """A no-break space joins every Spanish number to its % (on a phone «35,9 %» split across two lines)."""
+        page = self.pages["es"]
+        self.assertNotRegex(page, r"\d[ \n]+%")
+        self.assertIn(f"un 35,9{play.NBSP_PCT} de sus años", " ".join(page.replace(play.NBSP_PCT, "<nbsp>").split())
+                      .replace("<nbsp>", play.NBSP_PCT))
+
 
 class RepoblacionesTest(unittest.TestCase):
     def setUp(self):
