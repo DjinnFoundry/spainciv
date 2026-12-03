@@ -10,8 +10,20 @@ export const TIP_TOWNS = 3; // municipalities of a hex the tooltip names at most
 
 export const EXTREME = [-10, 100]; // a town hall's slice outside these euros of every 100 gets a warning under its list
 
-/** "8,4 €" / "€8.4" / "−1,2 €": euros of every 100, `d` decimals, a negative with the minus sign; "–" without one. */
-export const euros100 = (v, d = 1) => (v == null || !Number.isFinite(v) ? "–" : withCurrency(fixed(v, d)).replace("-", "\u2212"));
+/** Whether a town hall books nothing under programme 338: its festivities, if any, went under another programme. */
+export const noFiestas = (town) => town.gasto.fiestas === 0;
+
+/** "8,4 €" / "€8.4" / "−1,2 €" / "−€1.2": euros of every 100, `d` decimals, a negative with the minus sign before the
+ *  currency (a word joiner keeps "−€" on one line); "–" without one. */
+export function euros100(v, d = 1) {
+  if (v == null || !Number.isFinite(v)) return "–";
+  const body = withCurrency(fixed(Math.abs(v), d));
+  if (!(v < 0) || !(Number(Math.abs(v).toFixed(d)) > 0)) return body;
+  return `\u2212${/^\d/.test(body) ? "" : "\u2060"}${body}`;
+}
+
+/** A slice's note ("con pensiones … (21, 22)") as a sentence of its own: capital first, full stop. */
+export const sentence = (note) => `${note[0].toUpperCase()}${note.slice(1)}.`;
 
 /** A count to two significant figures: 5708 → 5700, 273 → 270, 64 → 64. For figures modelled by spreading, which
  *  an exact count would oversell. */

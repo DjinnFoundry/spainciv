@@ -3,6 +3,7 @@
 export default {
   "cien.title": "Every €100 of the town hall",
   "cien.close": "Close",
+  "cien.about": "Of every €100 each town hall spends or takes in, how much goes to each slice or comes from each source.",
   "cien.loading": "Loading the town halls' accounts…",
   "cien.loadError": "The town halls' accounts could not be loaded.",
   "cien.heading.gasto": "{slice} (€ of every 100 spent)",
@@ -35,5 +36,6 @@ export default {
   "cien.exact.nested": "(without the codes of other slices)",
   "cien.extreme.gasto": "A slice is negative because the year's refunds and cancellations exceeded what was booked, and that throws the others off. Its net obligations for {year} add up to €{total}, against €{other} of income.",
   "cien.extreme.ingreso": "A slice is negative because the year's refunds and cancellations exceeded what was booked, and that throws the others off. Its net rights for {year} add up to €{total}, against €{other} of spending.",
+  "cien.fiestasZero": "It books nothing under programme 338, popular festivities; its festivities may go under another, such as 334, cultural promotion.",
   "cien.source": "{year} liquidation, chapters 1 to 9. Data: Ministerio de Hacienda (CONPREL), updated {date}.",
 };

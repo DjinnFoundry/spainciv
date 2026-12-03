@@ -4,16 +4,20 @@
 //   lens "cada_100" in the lens picker (Hacienda pública / Public finance), after "payment_period": each land hex
 //     coloured by how many euros of every 100 its town halls spend on one slice, or take in from it (the pooled share
 //     of spain_cien.py); the tooltip names up to TIP_TOWNS of its municipalities with their own figure and how many
-//     have a liquidation, and while the panel is open says a click picks one. Spain's figure is the lens's `national`
+//     have a liquidation, and while the panel is open says a click picks one. Until the lens first opens its picker
+//     tile describes it in one line; «Cargando…» only while the files load. Spain's figure is the lens's `national`
 //     and changes with the slice.
 //   mode "cien" (app/lensPanel.js): the left dock, a bottom sheet on phones. The switch «En qué gasta» / «De dónde
 //     saca» and the slices with Spain's figure (a pick repaints the map); the colour key on phones; «Tu ayuntamiento»
 //     (first on phones): a search over the map's municipalities, or a tap on a hex that lists its municipalities, most
 //     residents first (the Padrón spread over the land, rounded), and selects the first; the town hall's two lists of
-//     slices, largest first, with Spain's figure beside each and a warning when a slice is extreme, the exact figures
-//     in a fold, and «Ver en el mapa», which rings and flies to its hexes.
+//     slices, largest first, with Spain's figure beside each, a warning when a slice is extreme and a line when it
+//     books nothing under 338 (fiestas), the exact figures in a fold, and «Ver en el mapa», which rings and flies to
+//     its hexes (a new town hall takes the ring off).
 //   URL hash: #lens=cada_100&cien=gasto.fiestas&ayto=28079 (no `cien` = gasto.fiestas, no `ayto` = none chosen).
-// The two files load the first time the lens opens (again on the next open if they failed). A slice replaces the lens's values and repaints with refreshLens()
+// The two files are asked for together the first time the lens opens; the map paints as soon as hacienda_cien.json is
+// in, and the search and the town hall wait for the municipal file. A failed request is asked again on the next open
+// (app.loadData forgets it, app/data.js loadOnce). A slice replaces the lens's values and repaints with refreshLens()
 // only, so A18 and A26 stay intact. The rules live in model.js.
 import { country } from "../../app/country.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
@@ -38,7 +42,7 @@ export function install(app) {
   const lens = {
     id: LENS_ID, group: after?.group ?? "hacienda", name: t("cien.title"), emoji: "🪙", format: "float", decimals: 1,
     scale: "linear", domain: null, higher_is: "neutral", unit: t("cien.unit.gasto"), source: "conprel_liquidaciones",
-    touch_details: true, national_basis: "source", heading: t("cien.loading"), description: t("cien.loading"),
+    touch_details: true, national_basis: "source", heading: t("cien.title"), description: t("cien.about"),
     null_label: t("cien.loading"), ramp: RAMP, values: new Array(size).fill(null), format_value: (v) => M.euros100(v),
   };
   app.addLens(lens, { after: after?.id });
@@ -59,12 +63,12 @@ export function install(app) {
       values: M.cellValues(doc, slice, size), domain: doc.domain[slice.side][slice.id],
       heading: t(`cien.heading.${slice.side}`, { slice: s.name }), unit: t(`cien.unit.${slice.side}`),
       national: doc.spain[slice.side][slice.id], description: doc.description, null_label: doc.null_label,
-      note: `${t(`cien.note.${slice.side}`, { other: app.lensById.get(BASE[slice.side])?.name ?? t(`cien.base.${slice.side}`) })} ${doc.note}`,
+      note: `${t(`cien.note.${slice.side}`, { other: app.lensById.get(BASE[slice.side])?.name ?? t(`cien.base.${slice.side}`) })} ${doc.note[slice.side]}`,
     });
     if (app.state.lens === lens) app.refreshLens();
   }
   lens.tip = (i) => {
-    if (!doc || !index) return null;
+    if (!doc || !towns) return null;
     const list = M.cellTowns(doc, index, towns, i);
     if (!list.length) return null;
     // The hex's own figure is the tooltip's lens line already.
@@ -77,27 +81,37 @@ export function install(app) {
     return lines;
   };
 
-  // A failed load is forgotten, so the next opening of the lens or the panel tries again.
-  const load = () => (loading ??= Promise.all([app.loadData(FILE), app.loadData(TOWNS_FILE)]).catch(() => [])
-    .then(([d, m]) => {
-      failed = !(d?.cells && m?.rows);
-      if (!failed) {
-        doc = d;
-        towns = M.municipalIndex(m);
-        index = M.cellIndex(d);
-        if (!M.parseSlice(M.sliceKey(slice), doc)) {
-          slice = M.parseSlice(M.DEFAULT); // a link's slice the data does not have: the default, and the link says so
-          side = slice.side;
-          app.hash.update();
-        }
-        paint();
-      } else {
+  function gotSlices(d) {
+    if (doc || !d?.cells) return;
+    doc = d;
+    index = M.cellIndex(d);
+    if (!M.parseSlice(M.sliceKey(slice), doc)) {
+      slice = M.parseSlice(M.DEFAULT); // a link's slice the data does not have: the default, and the link says so
+      side = slice.side;
+      app.hash.update();
+    }
+    paint();
+    render();
+  }
+  // The map paints from the first file (230 kB gzipped); the second (322 kB) is for the search, the taps and the
+  // tooltip's town halls. A failed load is forgotten, so the next opening of the lens or the panel tries again.
+  const load = () => (loading ??= (() => {
+    if (!doc) Object.assign(lens, { description: t("cien.loading"), heading: t("cien.loading") });
+    return Promise.all([
+      app.loadData(FILE).catch(() => null).then(gotSlices),
+      app.loadData(TOWNS_FILE).catch(() => null).then((m) => { if (!towns && m?.rows) towns = M.municipalIndex(m); }),
+    ]).then(() => {
+      failed = !(doc && towns);
+      if (failed) {
         loading = null;
-        Object.assign(lens, { description: t("cien.loadError"), null_label: t("cien.loadError"), heading: t("cien.loadError") });
-        if (app.state.lens === lens) app.refreshLens();
+        if (!doc) {
+          Object.assign(lens, { description: t("cien.loadError"), null_label: t("cien.loadError"), heading: t("cien.loadError") });
+          if (app.state.lens === lens) app.refreshLens();
+        }
       }
       render();
-    }));
+    });
+  })());
   app.on("lens", (l) => { if (l === lens) load(); });
 
   // --- choices -----------------------------------------------------------------------------------------------------
@@ -109,6 +123,7 @@ export function install(app) {
     if (hash) app.hash.update();
   }
   function pickTown(k, { hash = true } = {}) {
+    if (k !== town) unmark(); // the ring marks the town hall the panel shows, or none
     town = k;
     render();
     if (hash) app.hash.update();
@@ -129,7 +144,7 @@ export function install(app) {
 
   // A tap on a hex while the panel is open lists its municipalities and selects the first.
   app.on("mapclick", (ev) => {
-    if (app.mode !== MODE || !doc) return false;
+    if (app.mode !== MODE || !doc || !towns) return false;
     const cell = ev.city ? ev.city.cell : ev.cell;
     hexTowns = cell == null || cell < 0 ? [] : M.cellTowns(doc, index, towns, cell);
     if (!hexTowns.length) return true; // the sea or abroad: the panel keeps the tap
@@ -212,10 +227,12 @@ export function install(app) {
 
   function render() {
     if (!el.slices) return;
-    // Nothing to search until the accounts are in.
-    el.form.hidden = el.results.hidden = el.town.hidden = !doc;
+    const status = `<li class="muted">${esc(t(failed ? "cien.loadError" : "cien.loading"))}</li>`;
+    // Nothing to search until the town halls' accounts are in.
+    el.form.hidden = el.results.hidden = !towns;
+    el.town.hidden = !doc;
     if (!doc) {
-      el.slices.innerHTML = `<li class="muted">${esc(t(failed ? "cien.loadError" : "cien.loading"))}</li>`;
+      el.slices.innerHTML = status;
       return;
     }
     el.sides.innerHTML = M.SIDES.map((s) => `<button type="button" class="wk-btn" data-side="${s}" aria-pressed="${s === side}">${
@@ -226,16 +243,20 @@ export function install(app) {
         <span class="wk-name">${esc(s.name)}</span>
         <span class="wk-val muted">${esc(t("cien.spainValue", { value: M.euros100(doc.spain[side][s.id]) }))}</span></button>${
         // the chosen slice's note (the foral route of «Del Estado», what «Gobierno» holds) where the map is read
-        on && s.note ? `<p class="wk-note muted">${esc(s.note[0].toUpperCase() + s.note.slice(1))}.</p>` : ""}</li>`;
+        on && s.note ? `<p class="wk-note muted">${esc(M.sentence(s.note))}</p>` : ""}</li>`;
     }).join("");
     panel.updateKey(lens, lens.heading);
     el.source.textContent = t("cien.source", { year: doc.year, date: longDate(...doc.updated.split("-").map(Number)) });
+    if (!towns) {
+      el.town.innerHTML = `<ol class="wk-list">${status}</ol>`;
+      return;
+    }
     renderResults();
     renderTown();
   }
 
   function renderResults() {
-    if (!el.results) return;
+    if (!el.results || !towns) return;
     const query = String(el.input.value ?? "").trim();
     const found = M.search(counties, query, M.RESULTS, bySize);
     const list = query ? found.map((k) => ({ county: k })) : hexTowns;
@@ -253,16 +274,18 @@ export function install(app) {
     const other = M.SIDES.find((s) => s !== side);
     const warn = M.extreme(row, side) ? `<p class="wk-note muted">${esc(t(`cien.extreme.${side}`, {
       year: doc.year, total: int(side === "gasto" ? row.spending : row.income), other: int(other === "gasto" ? row.spending : row.income) }))}</p>` : "";
+    // A zero under 338 says how the town hall books, not that it holds no festivities (Madrid is one).
+    const zero = side === "gasto" && M.noFiestas(row) ? `<p class="wk-note muted">${esc(t("cien.fiestasZero"))}</p>` : "";
     return `<h4 class="cn-h4">${esc(t(`cien.list.${side}`))}</h4><ol class="wk-list">${rows.map((r) => `
       <li class="wk-row cn-bar"><span class="wk-name">${esc(r.name)}</span>
         <span class="wk-val"><b>${esc(M.euros100(r.value))}</b> <span class="muted">${esc(t("cien.spainValue", { value: M.euros100(r.spain) }))}</span></span>
-        <span class="wk-bar"><i style="width:${(Math.max(0, r.value ?? 0) / max * 100).toFixed(1)}%;background:var(--gold)"></i></span></li>`).join("")}</ol>${warn}`;
+        <span class="wk-bar"><i style="width:${(Math.max(0, r.value ?? 0) / max * 100).toFixed(1)}%;background:var(--gold)"></i></span></li>`).join("")}</ol>${warn}${zero}`;
   }
 
   function exact(row) {
     const per = (v) => (row.residents ? int(v / row.residents) : "–");
     const lines = M.SIDES.map((s) => `<tr><th colspan="3">${esc(doc.sides[s].name)}</th></tr>` + doc.sides[s].slices.map((x) => `
-      <tr><td>${esc(x.name)}${x.note ? ` <span class="muted">(${esc(x.note)})</span>` : ""}</td>
+      <tr><td>${esc(x.name)}${x.note ? `<br><span class="muted">${esc(M.sentence(x.note))}</span>` : ""}</td>
         <td class="ap-num">${esc(M.euros100(row[s][x.id], 2))}</td><td class="muted">${esc(x.codes.join(", "))}${M.nested(doc, s, x) ? ` ${esc(t("cien.exact.nested"))}` : ""}</td></tr>`).join(""));
     return `<details class="cn-exact"><summary>${esc(t("cien.exact"))}</summary>
       <p>${esc(t("cien.exact.totals", { spending: int(row.spending), income: int(row.income), perSpending: per(row.spending),

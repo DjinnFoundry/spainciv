@@ -927,6 +927,8 @@ export default {
   "adv.hac.view.euros": "En euros",
   "adv.hac.view.shares": "En porcentaje",
   "adv.hac.cien": "Cada 100 €",
+  "adv.hac.cien.gasto": "En qué gastan",
+  "adv.hac.cien.ingreso": "De dónde sacan",
   "adv.hac.cien.note": "En qué gastan y de dónde sacan cada 100 € los ayuntamientos con liquidación de {year}, capítulos 1 a 9, préstamos y su devolución incluidos. Pulsa una provincia de la tabla para ver la suya.",
   "adv.hac.spain": "España",
   "adv.hac.backSpain": "Ver España",

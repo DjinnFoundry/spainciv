@@ -112,11 +112,11 @@ export function mountCien(host, budgets) {
     controls.className = "adv-row";
     segmented(controls, {
       label: t("adv.hac.cien"), value: side,
-      options: CIEN_SIDES.map((s) => ({ value: s, label: budgets.sides?.[s]?.name ?? s })),
+      options: CIEN_SIDES.map((s) => ({ value: s, label: t(`adv.hac.cien.${s}`) })), // plural: Spain's or a province's town halls
       onChange: (s) => { side = s; show(); },
     });
     // wrap: a long slice name keeps «España: x» whole on a line of its own instead of cutting it
-    barList(body, { ariaLabel: budgets.sides?.[side]?.name ?? t("adv.hac.cien"), wrap: true,
+    barList(body, { ariaLabel: t(`adv.hac.cien.${side}`), wrap: true,
                     rows: cienRows(budgets, row ? budgets.provinces[row.key] : budgets.spain, side, row ? budgets.spain : null) });
   }
   show(null);

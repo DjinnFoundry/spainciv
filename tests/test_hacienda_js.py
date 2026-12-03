@@ -142,8 +142,11 @@ class HaciendaSectionTest(unittest.TestCase):
             seg.on.click[0]({ target: { closest: () => ({ dataset: { v: 'ingreso' } }) } });
             const spain = { ...rows(), head: body.innerHTML.includes('España') };
             show({ key: '45', name: 'Toledo' });
-            out({ spain, toledo: { ...rows(), head: body.innerHTML.includes('Toledo') } });
+            out({ spain, toledo: { ...rows(), head: body.innerHTML.includes('Toledo') }, labels: JSON.stringify(seg) });
         """)
+        # the switch speaks of all the town halls of Spain or the province, not of one
+        self.assertIn("En qué gastan", got["labels"])
+        self.assertIn("De dónde sacan", got["labels"])
         self.assertEqual(got["spain"], {"n": 8, "spain": 0, "wrap": True, "head": True})
         self.assertEqual(got["toledo"], {"n": 8, "spain": 8, "wrap": True, "head": True})
 

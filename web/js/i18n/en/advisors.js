@@ -944,6 +944,8 @@ export default {
   "adv.hac.view.euros": "In euros",
   "adv.hac.view.shares": "As shares",
   "adv.hac.cien": "Every €100",
+  "adv.hac.cien.gasto": "What they spend on",
+  "adv.hac.cien.ingreso": "Where it comes from",
   "adv.hac.cien.note": "What the town halls with a {year} liquidation spend each €100 on and where each €100 comes from, chapters 1 to 9, loans and their repayment included. Click a province in the table to see its own.",
   "adv.hac.spain": "Spain",
   "adv.hac.backSpain": "Show Spain",

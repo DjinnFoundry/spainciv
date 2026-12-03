@@ -13,7 +13,8 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   un toque en el mapa: sus dos listas de cada 100 €, las cifras exactas con los códigos de la Orden EHA/3565/2008 y
   «Ver en el mapa». `#lens=cada_100&cien=gasto.fiestas&ayto=28079` enlaza una partida y un ayuntamiento. El consejero
   de Economía cambia las seis áreas de gasto por el mismo «Cada 100 €», de España o de la provincia pulsada, y las dos
-  frases de Isabel la Católica hablan de servicios sociales y de policía, tráfico y bomberos (A160, E433-E436, F163).
+  frases de Isabel la Católica hablan de servicios sociales y de policía, tráfico y bomberos (A160, E433-E436, F163). Un
+  fichero de datos que no se pudo descargar se vuelve a pedir la próxima vez que hace falta, sin recargar la página.
 - **«Tres ciudades».** Una tercera pestaña del juego: funda tres ciudades sobre el mapa real y hazlas crecer en diez
   turnos, los años del Padrón de 2016 a 2025. Cada turno cada ciudad gana un hexágono (el que elijas, con sus puntos
   escritos en el mapa, o el de más patrimonio) y suma su Comida, Producción, Ciencia y Cultura (censo de 2024 e I+D

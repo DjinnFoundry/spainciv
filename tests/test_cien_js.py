@@ -60,8 +60,11 @@ class ModelTest(unittest.TestCase):
 
     def test_numbers_in_each_language(self):
         got = model("""const es = [M.euros100(8.4), M.euros100(12.345, 2), M.euros100(null)];
-          lang('en'); out([es, [M.euros100(8.4), M.euros100(-1.2)]]);""")
-        self.assertEqual(got, [["8,4 €", "12,35 €", "–"], ["€8.4", "€\u22121.2"]])  # the minus sign, not a hyphen
+          const neg = [M.euros100(-638.29), M.euros100(-0.01)];
+          lang('en'); out([es, neg, [M.euros100(8.4), M.euros100(-1.2), M.euros100(-0.01, 2)]]);""")
+        # the minus sign, not a hyphen, before the currency; in English a word joiner keeps «−€» on one line
+        self.assertEqual(got, [["8,4\u00a0€", "12,35\u00a0€", "–"], ["\u2212638,3\u00a0€", "0,0\u00a0€"],
+                               ["€8.4", "\u2212\u2060€1.2", "\u2212\u2060€0.01"]])
 
     def test_a_modelled_count_is_rounded_to_two_figures(self):
         self.assertEqual(model("out([5708, 273, 70135, 64, 99.6].map(M.roughly));"), [5700, 270, 70000, 64, 100])
@@ -156,7 +159,7 @@ class ExtensionTest(unittest.TestCase):
     def test_the_chosen_slice_shows_its_note(self):
         got = extension("#lens=cada_100&cien=ingreso.estado", """got.list = dock.querySelector('[data-slices]').innerHTML;""")
         self.assertEqual(got["list"].count('class="wk-note muted"'), 1)
-        self.assertIn("diputación foral (artículo 46)", got["list"])
+        self.assertIn("diputación foral", got["list"])
 
     def test_the_search_picks_the_largest_match(self):
         got = extension("#lens=cada_100", """
@@ -217,10 +220,12 @@ class ExtensionTest(unittest.TestCase):
         self.assertNotIn("Alguna partida sale en negativo", madrid["text"])
 
     def test_a_failed_load_hides_the_search_and_retries_on_the_next_open(self):
+        # app.loadData as main.js builds it: remembered per name, a failed request forgotten (app/data.js loadOnce).
         got = js_app.run(js_app.app_script("cien", ["hacienda_cien"]) + """
+            const { loadOnce } = await import('./web/js/app/data.js');
             let fail = true;
             const loads = [];
-            app.loadData = async (n) => { loads.push(n); if (fail) throw new Error('offline'); return read(n); };
+            app.loadData = loadOnce(async (n) => { loads.push(n); if (fail) throw new TypeError('Failed to fetch'); return read(n); });
             await go('#lens=cada_100');
             for (let i = 0; i < 4; i++) await tick();
             const l = app.lensById.get('cada_100');
@@ -235,6 +240,67 @@ class ExtensionTest(unittest.TestCase):
         self.assertFalse(got["again"]["hidden"])
         self.assertIsNotNone(got["again"]["national"])
         self.assertEqual(got["again"]["loads"], 4)
+
+    def test_a_missing_file_stays_null_and_a_failed_request_is_asked_again(self):
+        got = model("""const { loadOnce } = await import('./web/js/app/data.js');
+          const calls = [];
+          const load = loadOnce(async (n) => { calls.push(n);
+            if (n === 'gone') throw new Error('data/gone.json: HTTP 404');
+            if (n === 'flaky' && calls.filter((c) => c === n).length === 1) throw new TypeError('Failed to fetch');
+            return { n }; });
+          const first = [await load('gone'), await load('flaky'), await load('ok')];
+          const second = [await load('gone'), await load('flaky'), await load('ok')];
+          out({ first, second, calls });""")
+        self.assertEqual(got["first"], [None, None, {"n": "ok"}])
+        self.assertEqual(got["second"], [None, {"n": "flaky"}, {"n": "ok"}])
+        self.assertEqual(got["calls"], ["gone", "flaky", "ok", "flaky"])  # a 404 and a success are asked once
+
+    def test_the_map_paints_before_the_municipal_file_arrives(self):
+        got = js_app.run(js_app.app_script("cien", ["hacienda_cien"]) + """
+            app.loadData = (n) => (n === 'hacienda_cien_municipios' ? new Promise(() => {}) : Promise.resolve(read(n)));
+            await go('#lens=cada_100');
+            for (let i = 0; i < 4; i++) await tick();
+            const l = app.lensById.get('cada_100');
+            out({ national: l.national ?? null, painted: l.values.some((v) => v != null),
+                  search: dock.querySelector('.ap-search').hidden, town: dock.querySelector('[data-town]').innerHTML,
+                  tip: l.tip(read('cities').find((c) => c.id === '28079').cell) });""")
+        self.assertIsNotNone(got["national"])
+        self.assertTrue(got["painted"])
+        self.assertTrue(got["search"])  # nothing to search until the town halls are in
+        self.assertIn("Cargando", got["town"])
+        self.assertIsNone(got["tip"])
+
+    def test_before_opening_the_tile_describes_the_lens(self):
+        got = js_app.run(js_app.app_script("cien", ["hacienda_cien"]) + """
+            await go('');
+            const l = app.lensById.get('cada_100');
+            out({ description: l.description });""")
+        self.assertTrue(got["description"].startswith("De cada 100 €"))
+
+    def test_a_new_town_hall_takes_the_ring_off(self):
+        got = extension("#lens=cada_100&ayto=28079", """
+            dock.querySelector('[data-town]').onclick({ target: { closest: (s) => (s === '[data-fly]' ? {} : null) } });
+            const ringed = !!app.state.highlight;
+            dock.querySelector('#cn-input').value = 'alcal';
+            dock.querySelector('.ap-search').onsubmit({ preventDefault() {} });
+            await settle();
+            got.ring = [ringed, app.state.highlight ?? null];""")
+        self.assertEqual(got["ring"], [True, None])
+
+    def test_a_zero_under_fiestas_says_how_it_books(self):
+        got = extension("#lens=cada_100&ayto=28079", """got.text = dock.querySelector('[data-town]').innerHTML;""")
+        self.assertIn("No anota nada en el programa 338", got["text"])
+        other = extension("#lens=cada_100&ayto=28005", """got.text = dock.querySelector('[data-town]').innerHTML;""")
+        self.assertNotIn("No anota nada en el programa 338", other["text"])
+
+    def test_the_legend_note_belongs_to_its_side(self):
+        gasto = extension("#lens=cada_100")
+        ingreso = extension("#lens=cada_100&cien=ingreso.ibi")
+        self.assertTrue(gasto["note"].startswith("Lo que gasta cada uno por habitante está en «Gasto del ayuntamiento»."))
+        self.assertIn("programa", gasto["note"])
+        self.assertNotIn("Préstamos", gasto["note"])
+        self.assertIn("Préstamos", ingreso["note"])
+        self.assertNotIn("programa", ingreso["note"])
 
     def test_a_town_hall_without_a_liquidation_says_so(self):
         got = extension("#lens=cada_100&ayto=01001", """got.text = dock.querySelector('[data-town]').innerHTML;""")
