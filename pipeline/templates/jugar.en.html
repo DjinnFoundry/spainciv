@@ -424,11 +424,43 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
       $fire_ai_of.</li>
   </ul>
 
+  <h2>Raiders on the coast</h2>
+  <p>Only $raids_places, the communities with a Mediterranean shore, and from the Medieval era until the Industrial
+  era. Every $raids_check turns, if you have a coastal city, corsairs may land; the more coastal tiles you hold, the
+  likelier it is. If it happens to you:</p>
+  <ul>
+    <li>With at least one $raids_tower for each coastal city, <b>$btn_raids_warned</b>: the warning comes in time and
+      you only lose the harvest, −$raids_food% food in your coastal cities for $raids_food_turns turns.</li>
+    <li>Without them, <b>$btn_raids_pay</b>: you pay $raids_cost gold, scaled by the game speed, and it only shows if
+      you have more gold than that. Or <b>$btn_raids_keep</b>: each coastal city loses $raids_pop population; Unciv
+      never takes a city below 1.</li>
+  </ul>
+  <p>The $raids_tower is a tile improvement: it is built on land next to the coast, needs $raids_tech, gives
+  +$raids_culture culture, and automated workers do not replace it. A pillaged tower gives no warning until you repair
+  it.</p>
+  <p>What is data: Wikidata (CC0, queried on $raids_date) places $raids_towers watchtowers $raids_km km or less from the
+  sea; $raids_placed fall on land hexes of the map and show in the lens «Coastal watchtowers». $raids_bic of them are
+  Bienes de Interés Cultural, and the median distance from a tower to the nearest one is $raids_spacing km.
+  $raids_med of them stand in those five communities. Wikidata also records $raids_sacks corsair raids $raids_sack_km km
+  or less from the coast, from “$raids_first” ($raids_first_year) to “$raids_last” ($raids_last_year). They are a
+  sample that volunteers have entered, not a record: they give the warning its words and never its frequency.</p>
+  <p>What is game convention:</p>
+  <ul>
+    <li>Convention: Unciv cannot tell one sea from another on a tile, so the event goes by community.</li>
+    <li>Convention: the whole Mediterranean shore gets $raids_per_turn landings a turn, shared among its $raids_m
+      coastal tiles. With $raids_example of them, the chance at each check is $raids_example_pct%; with all of them,
+      $raids_all%. Unciv only takes whole percentages: it comes in $raids_bands bands of 1%.</li>
+    <li>Convention: the ransom, the food, the population, the tower's technology and culture. When it can pay, the AI
+      pays $raids_ai times in $raids_ai_of.</li>
+    <li>The map puts no towers on its tiles: they would cover much of the coast of the Balearics and Valencia before the
+      game starts, and each would take the place of a farm.</li>
+  </ul>
+
   <h2>Credits</h2>
   <p>Map: <a href="$url/">$product</a>, with data from IGN, Copernicus (CORINE Land Cover 2018), NOAA (ETOPO1),
   Natural Earth, IGME, INE and the Spanish Ministry of Agriculture; Statutes of Autonomy from the BOE; the fires from
   EFFIS (Copernicus); the planting, the drove roads and the drought scenarios from the Ministry for the Ecological Transition; the fiestas from the Secretaría de
-  Estado de Turismo and the autonomous communities. The mod is published under the CC BY 4.0 licence.
+  Estado de Turismo and the autonomous communities; the coastal watchtowers and the raids from Wikidata (CC0). The mod is published under the CC BY 4.0 licence.
   Unciv is by Yair Morgenstern and its contributors (MPL 2.0).</p>
 </main>
 </body>

@@ -434,11 +434,46 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
       veces.</li>
   </ul>
 
+  <h2>Desembarco en la costa</h2>
+  <p>Solo $raids_places, las comunidades con costa en el Mediterráneo, y desde la Edad Media hasta la Edad
+  Industrial. Cada $raids_check turnos, si tienes alguna ciudad en la costa, pueden desembarcar corsarios; cuantas más
+  casillas de costa tienes, más probable es. Si te toca:</p>
+  <ul>
+    <li>Con al menos una $raids_tower por cada ciudad de la costa, <b>$btn_raids_warned</b>: el aviso llega a tiempo y
+      solo pierdes la cosecha, −$raids_food % de comida en tus ciudades de la costa durante $raids_food_turns
+      turnos.</li>
+    <li>Sin ellas, <b>$btn_raids_pay</b>: pagas $raids_cost de oro, multiplicado según la velocidad de la partida, y
+      solo aparece si tienes más oro que eso. O <b>$btn_raids_keep</b>: cada ciudad de la costa pierde $raids_pop de
+      población; Unciv nunca deja una ciudad por debajo de 1.</li>
+  </ul>
+  <p>La $raids_tower es una mejora de casilla: se construye en tierra junto a la costa, pide $raids_tech, da
+  +$raids_culture de cultura y los trabajadores automáticos no la sustituyen. Una torre saqueada no avisa hasta que la
+  reparas.</p>
+  <p>Lo que es dato: Wikidata (CC0, consulta del $raids_date) sitúa $raids_towers torres de vigilancia a $raids_km km o
+  menos del mar; $raids_placed caen en hexágonos de tierra del mapa y salen en la lente «Torres de la costa». El
+  $raids_bic son Bien de Interés Cultural, y la mediana de la distancia de una torre a la más cercana es de
+  $raids_spacing km. El $raids_med están en esas cinco comunidades. Wikidata recoge también $raids_sacks saqueos de
+  corsarios a $raids_sack_km km o menos de la costa, de “$raids_first” ($raids_first_year) a “$raids_last”
+  ($raids_last_year). Son una muestra que han ido metiendo voluntarios, no un registro: dan las palabras del aviso y
+  nunca su frecuencia.</p>
+  <p>Lo que es del juego:</p>
+  <ul>
+    <li>Convención: Unciv no distingue un mar de otro en una casilla, así que el suceso va por comunidad.</li>
+    <li>Convención: en toda la costa mediterránea hay $raids_per_turn desembarcos por turno, repartidos entre sus
+      $raids_m casillas de costa. Con $raids_example de ellas, la probabilidad de cada comprobación es del
+      $raids_example_pct %; con todas, del $raids_all %. Unciv solo admite porcentajes enteros: va en $raids_bands
+      tramos de un 1&nbsp;%.</li>
+    <li>Convención: el rescate, la comida, la población, la tecnología y la cultura de la torre. Si puede pagar, la IA
+      paga $raids_ai de cada $raids_ai_of veces.</li>
+    <li>El mapa no pone torres en las casillas: cubrirían buena parte de la costa de Baleares y de Valencia antes de
+      empezar, y cada una quitaría una granja.</li>
+  </ul>
+
   <h2>Créditos</h2>
   <p>Mapa: <a href="$url/">$product</a>, con datos del IGN, Copernicus (CORINE Land Cover 2018), NOAA (ETOPO1),
   Natural Earth, el IGME, el INE y el Ministerio de Agricultura; Estatutos de Autonomía en el BOE; los incendios, del
   EFFIS (Copernicus); las repoblaciones, las vías pecuarias y los escenarios de sequía, del Ministerio para la Transición Ecológica; las fiestas, de la Secretaría de
-  Estado de Turismo y de las comunidades autónomas. El mod se publica con licencia CC BY 4.0.
+  Estado de Turismo y de las comunidades autónomas; las torres de la costa y los saqueos, de Wikidata (CC0). El mod se publica con licencia CC BY 4.0.
   Unciv es de Yair Morgenstern y sus colaboradores (MPL 2.0).</p>
 </main>
 </body>

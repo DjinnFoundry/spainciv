@@ -37,7 +37,9 @@ map (starts()): Spain in Madrid and "Any Civ" in the largest urban areas, which 
 The tiles the royal drove roads cross start with a road, with two game rules of their own
 (spain_unciv_canadas, summary.canadas). Seven Spanish monuments are World Wonders a city can build, each built faster by the community it stands in
 (spain_unciv_wonders.buildable, summary.buildable_wonders), and a city with a Granary can build a grain silo, with FEGA's
-figures for the State's network in its Civilopedia (spain_unciv_silos.summary, summary.grain_silo).
+figures for the State's network in its Civilopedia (spain_unciv_silos.summary, summary.grain_silo). Corsairs can land
+on the Mediterranean communities' coast, and a coastal watchtower warns of them (spain_unciv_raids.summary,
+summary.coast_raids, from the watchtowers of the lens «Torres de la costa»).
 """
 
 from __future__ import annotations
@@ -62,6 +64,7 @@ from . import spain_unciv_wonders as wonders
 from . import spain_unciv_caza as caza
 from .spain_cazador import province_km2
 from . import spain_unciv_almazara as almazara
+from . import spain_unciv_raids as raids
 from .spain_livestock import comarca_cells, comarca_km2
 from .spain_longevity import OLD_FROM, OLDEST_FROM, census_is_provisional, oldest_old_index
 from . import spain_wellbeing
@@ -73,7 +76,7 @@ REQUIRES = ["world.json", "cities.json", "resources.json", "lenses.json", "_worl
             "ine_censo_edad", "ine_esperanza_vida", "ine_censo_cultivos",
             *spain_wellbeing.SOURCES, "miteco_repoblaciones", "fiestas_interes_turistico", "fiestas_autonomicas",
             "wikidata_maravillas", "fega_silos", "miteco_vias_pecuarias", "simo_aceite", *caza.SOURCES,
-            "escasez.json"]
+            "escasez.json", "_torres"]
 PRODUCES = ["unciv.json"]
 COUNTRIES = ("es",)
 
@@ -668,6 +671,7 @@ def build() -> None:
                                                COMMUNITY_NATIONS),
         "grain_silo": silos.summary(load_interim("fega_silos")),
         "olive_mill": almazara.summary(load_interim("simo_aceite")),
+        "coast_raids": raids.summary(load_interim("_torres"), grid, tiles, tile_communities(world, grid, fine, tiles)),
     }
     write_web("unciv.json", {"summary": summary, "map": doc,
                              "bare": {k: bare[k] for k in ("startingLocations", "description")}})
