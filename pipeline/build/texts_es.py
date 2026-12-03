@@ -212,8 +212,8 @@ _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("pliegos de condicion
                      ("(rectificado; actualizado ", "(rectified; updated "), ("(rectificado)", "(rectified)"),
                      ("periodo medio de pago de las entidades locales", "average payment period of the local entities"),
                      ("datos del ", "data of "), ("(servicio ", "(service "),
-                     ("descargado el ", "downloaded on "),
-                     ("Informe final de la campaña", "Final report of the campaign"), (", cerrado el ", ", closed on ")]
+                     ("descargado el ", "downloaded on "), (", cerrado el ", ", closed on ")]
+_ES_CAMPAIGN_REPORT = re.compile(r"\bInforme final de la campaña (\d{4}/\d{2})")  # SIMO's olive oil campaign
 
 
 def vintage(text: str | None) -> Text | str | None:
@@ -228,6 +228,7 @@ def vintage(text: str | None) -> Text | str | None:
         es = es.replace(en_word, es_word)
     en = _ES_DATE.sub(lambda m: " ".join(filter(None, [m.group(1), EN_MONTHS[MONTHS.index(m.group(2))], m.group(3)])), text)
     en = _ES_QUARTER.sub(lambda m: f"Q{m.group(1)} {m.group(2)}", en)
+    en = _ES_CAMPAIGN_REPORT.sub(lambda m: f"{m.group(1)} campaign final report", en)
     for es_word, en_word in _VINTAGE_WORDS_ES:
         en = en.replace(es_word, en_word)
     return tr(es, en)
