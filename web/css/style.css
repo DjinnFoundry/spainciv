@@ -1230,3 +1230,19 @@ body.mu-pills #minimap-wrap, body.mu-pills .minimap-toggle { display: none; }
   .pt-turn { top: -18px; }
   .pt-turn .btn, .pt-select, .pt-lens, .pt-modes label { min-height: 40px; }
 }
+
+/* ---------- «Eclipses de Sol» (ext/eclipses) ---------- */
+/* The minimap sits over the Canaries' inset, which the shadow crosses: it gives way while the panel is open. */
+body.ecl-open #minimap-wrap, body.ecl-open .minimap-toggle { display: none; }
+.ecl-picks, .ecl-views { margin: 10px 0 4px; }
+.ecl-when { margin: 4px 0; color: var(--ink-dim); }
+.ecl-headline { margin: 8px 0 4px; font-family: var(--serif); font-size: 16px; color: var(--gold-bright); }
+.ecl-fold summary { cursor: pointer; color: var(--gold); }
+.ecl-fold p { margin: 4px 0; font-size: 12px; }
+.ecl-sub { margin: 14px 0 2px; font: normal 15px var(--serif); color: var(--gold-bright); }
+.ecl-moment, .ecl-now { margin: 2px 0; }
+.ecl-now { color: var(--gold-bright); }
+.ecl-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
+.ecl-key { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0; font-size: 12px; }
+.ecl-key i { display: inline-block; width: 12px; height: 12px; margin-right: 4px; vertical-align: -2px; border: 1px solid rgba(201,164,92,.5); }
+.ecl-safety { margin: 10px 0 0; font-size: 12px; }
