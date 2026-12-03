@@ -7,7 +7,7 @@
 //     stands_out), else «Ninguno destaca»; «Residencial», «Comercial» and «Industrial» paint that
 //     class's share of the hex's properties of the three. The tooltip gives the three shares out of 100.
 //   mode "rci" (opens and closes with the lens): the left dock with the views, the meter (three bars of the hovered or
-//     clicked hex next to Spain's, and sentences with one rounded figure each, A128/A129; a second click on the pinned
+//     clicked hex next to Spain's, named as the hex around a municipality; the fold adds that municipality's own, and sentences with one rounded figure each, A128/A129; a second click on the pinned
 //     hex or a click off the land unpins it) and the fold «Cifras exactas»
 //     (exact shares, the uses in each bar, what is left out, Spain by cadastral value, the municipalities that stand
 //     out). The bars show what the Catastro has registered, not demand.
@@ -18,7 +18,7 @@ import { country } from "../../app/country.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
 import { esc, int, pct } from "../../format.js";
-import { DEFAULT_VIEW, RAMPS, VIEWS, layer, meter, sharesAt, spainShares, tipOf } from "./model.js";
+import { DEFAULT_VIEW, RAMPS, VIEWS, layer, meter, municipalAt, sharesAt, spainShares, tipOf } from "./model.js";
 
 const FILE = "rci";
 const LENS_ID = "rci";
@@ -102,13 +102,13 @@ export function install(app) {
   });
   app.on("mapclick", (ev) => {
     if (app.mode !== MODE || ev.city) return false;
-    if (ev.cell < 0 || w.raw.owner[ev.cell] < 0) {
-      pinned = -1;
-      return false;
-    }
-    if (ev.cell === pinned) {
-      pinned = -1;
-      return true;
+    const off = ev.cell < 0 || w.raw.owner[ev.cell] < 0;
+    if (off || ev.cell === pinned) {
+      // let it go: the meter goes back to the hint until the pointer (or a tap) finds a hex
+      const was = pinned;
+      pinned = shown = -1;
+      if (was >= 0) drawMeter();
+      return !off;
     }
     pinned = shown = ev.cell;
     drawMeter();
@@ -178,7 +178,9 @@ export function install(app) {
     if (!dock || !doc) return;
     const i = shown, m = meter(doc, i);
     const place = i >= 0 && w.raw.owner[i] >= 0 ? placeOf(i) : "";
-    dock.querySelector(".rci-place").textContent = place || t("rci.hint");
+    // the bars are the hex's pooled figure, so the line names the hex and the municipality is only where it lies
+    dock.querySelector(".rci-place").textContent = place ? t("rci.place", { place })
+      : t(app.isMobile?.() ? "rci.hintTouch" : "rci.hint");
     const key = doc.classes.map((c) => `<span class="rci-key"><i style="background:${esc(c.color)}"></i>${esc(c.name)}</span>`).join("");
     const box = dock.querySelector(".rci-bars");
     box.innerHTML = `<div class="rci-pair">${m.here ? bars(m.here, t("rci.here")) : ""}${bars(m.spain, t("rci.spain"))}</div><div class="rci-keys">${key}</div>`;
@@ -193,9 +195,13 @@ export function install(app) {
 
   // --- the fold: exact figures and where they come from ------------------------------------------------------------
   const exact = (shares) => doc.classes.map((c, k) => `${esc(c.name)} ${pct(shares[k], 1)}`).join(" · ");
+  // the hex's pooled shares, then the named municipality's own: the name goes with its own figure
   function exactHere(i) {
     const s = sharesAt(doc, i);
-    return s ? `${esc(placeOf(i))}: ${exact(s)}` : "";
+    if (!s) return "";
+    const own = municipalAt(doc, w.raw.county?.[i]), place = placeOf(i);
+    return `${esc(t("rci.fold.hex"))}: ${exact(s)}` + (own && place
+      ? `<br>${esc(t("rci.fold.muni", { place }))}: ${exact(own)}` : "");
   }
 
   function foldHtml() {

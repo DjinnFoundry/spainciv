@@ -7,11 +7,12 @@ import { approx, approxPct, numberWords } from "../../approx.js";
 
 export const VIEWS = ["top", "r", "c", "i"]; // «Qué destaca» first: the default, with no hash key
 export const DEFAULT_VIEW = "top";
-// Sequential ramps from the map's dark to each class's colour and a light tint of it.
+// Sequential ramps from a deep but saturated shade of each class's colour (the lowest bin must not pass for the
+// terrain) to a light tint of it.
 export const RAMPS = {
-  r: ["#0f2617", "#1f4d2c", "#367a43", "#5fb36a", "#b9e6b4"],
-  c: ["#0e1a33", "#1b3765", "#2c5fa3", "#4c8fdc", "#b8d6f6"],
-  i: ["#2a1c05", "#5c3e0b", "#9a6a16", "#e3a93b", "#f6dfa6"],
+  r: ["#2a8a3c", "#46a058", "#5fb36a", "#94d396", "#d2f0cd"],
+  c: ["#2558a6", "#3a75c4", "#4c8fdc", "#8bbaee", "#d2e5fa"],
+  i: ["#a0620a", "#c8851e", "#e3a93b", "#f0c976", "#fbe9bf"],
 };
 const PER = 100; // the tooltip says the three shares «de cada 100»
 const NEAR_WHOLE = 0.05; // a ratio this close to a whole number is said as that number (approx.js's tolerance)
@@ -20,6 +21,9 @@ export const classIndex = (doc, id) => doc.classes.findIndex((c) => c.id === id)
 export const hasValue = (doc, i) => doc.share.r[i] != null;
 export const sharesAt = (doc, i) => (hasValue(doc, i) ? doc.classes.map((c) => doc.share[c.id][i]) : null);
 export const spainShares = (doc) => doc.classes.map((c) => doc.national[c.id]);
+/** The three shares of map county `k` (a municipality) on its own, or null (foral, or no county). */
+export const municipalAt = (doc, k) => (k == null || k < 0 || doc.municipal.r[k] == null ? null
+  : doc.classes.map((c) => doc.municipal[c.id][k]));
 
 /** Shares as whole numbers out of `total` that add up to it (largest remainder): 0.872 / 0.068 / 0.060 → 87 / 7 / 6. */
 export function wholeParts(shares, total = PER) {
@@ -36,8 +40,9 @@ export function timesWords(x) {
   return t("rci.say.over", { n: numberWords(Math.floor(x), lang()) });
 }
 
-/** «Qué destaca»'s categories: the three classes and, last (index classes.length), doc.plain, «Ninguno destaca». */
-export const topCategories = (doc) => [...doc.classes, doc.plain].map((c) => ({ id: c.id, name: c.name, color: c.color }));
+/** «Qué destaca»'s categories: the three classes, named by the Catastro's use («Mucho uso industrial en el
+ *  Catastro», `stands`), and, last (index classes.length), doc.plain, «Ninguno destaca». */
+export const topCategories = (doc) => [...doc.classes, doc.plain].map((c) => ({ id: c.id, name: c.stands ?? c.name, color: c.color }));
 export const isPlain = (doc, k) => k === doc.classes.length;
 
 /** What a view paints: the lens fields that change with it (format, values, scale, colours, legend heading). The

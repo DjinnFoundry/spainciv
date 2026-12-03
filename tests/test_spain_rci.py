@@ -112,6 +112,33 @@ class TopTest(unittest.TestCase):
         self.assertIn("Ninguno destaca", str(d["plain"]["name"]))
         self.assertIn("cuando llega al doble de la de España", str(d["description"]))  # STANDS_OUT, said in words
 
+    def test_the_view_names_the_registry_s_use_and_the_description_counts_each_category(self):
+        d = doc()
+        self.assertEqual([c["stands"] for c in pick_all(d, "es")["classes"]][1:],
+                         ["Mucho uso comercial en el Catastro", "Mucho uso industrial en el Catastro"])
+        # hexes 0..4: plain, C, foral, I, sea; hex 1 is on the islands
+        d = R.document(CODES, RECS, POPS, WEIGHTS, OWNER, RESIDENTS, NAMES, {c: r for c, r in zip(CODES, RECS) if r},
+                       2026, "Catastro 2026", [False, True, False, False, False])
+        self.assertEqual(d["count"], {"r": 0, "c": 1, "i": 1, "n": 1, "c_islands": 1})
+        self.assertIn("En el mapa, 1 hexágonos tienen mucho uso industrial, 1 no destacan en nada y 1 tienen mucho uso "
+                      "comercial; 1 de estos últimos están en Baleares y Canarias.", str(d["description"]))
+        self.assertEqual(doc()["count"]["c_islands"], 0)  # without the islands list
+
+
+class MunicipalTest(unittest.TestCase):
+    def test_each_county_s_own_shares_and_null_for_the_foral(self):
+        d = doc()
+        self.assertEqual([d["municipal"][k][0] for k in "rci"], [0.8, 0.1, 0.1])  # A on its own
+        self.assertEqual([d["municipal"][k][2] for k in "rci"], [None, None, None])  # C, foral
+        # hex 0 mixes A and half of B: its pooled figure is not A's own
+        self.assertNotEqual([d["share"][k][0] for k in "rci"], [d["municipal"][k][0] for k in "rci"])
+
+    def test_the_note_says_what_it_counts_first(self):
+        note = pick_all(doc(), "es")["note"]
+        self.assertTrue(note.startswith("Cuenta los inmuebles"), note)
+        self.assertNotIn("No es", note)
+        self.assertTrue(pick_all(doc(), "en")["note"].startswith("Counts the properties"))
+
 
 class LeadersTest(unittest.TestCase):
     def test_leaders_need_the_floor_of_residents(self):
@@ -164,13 +191,20 @@ class CheckTest(unittest.TestCase):
         def other_threshold(d):
             d["stands_out"] = 1.5
 
+        def miscount(d):
+            d["count"]["i"] += 1
+
+        def half_muni(d):
+            d["municipal"]["r"][2] = 0.5
+
         def off_land(d):
             for k in "rci":
                 d["share"][k][4] = 0.5 if k != "i" else 0.0
             d["top"][4] = R.top_of([0.5, 0.5, 0.0], [d["national"][k] for k in "rci"])
 
         cases = {"one per grid cell": short, "add up to 1": unsummed, "location quotient": wrong_top,
-                 "off the land": off_land, "stands_out": other_threshold}
+                 "off the land": off_land, "stands_out": other_threshold, "count does not tally": miscount,
+                 "half null": half_muni}
         for what, mutate in cases.items():
             [(status, msg)] = self.run_check(mutate)
             self.assertEqual(status, "FAIL", what)

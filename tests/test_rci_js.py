@@ -23,6 +23,7 @@ def lens(lang: str = "es", data=("rci",), link: str = "#lens=rci", then: str = "
         const {{ makeGrid }} = await import('./web/js/hex.js');
         const {{ overlay }} = await import('./web/js/app/data.js');
         app.w.grid = makeGrid(world.grid);
+        Object.assign(app.w.raw, {{ county: world.county, counties: world.counties }});
         const loads = [], placed = [];
         const add = app.addLens;
         app.addLens = (l, opts) => {{ placed.push(opts?.after ?? null); add(l, opts); }};
@@ -108,11 +109,14 @@ class RciLensTest(unittest.TestCase):
         self.assertEqual(got["open"], "rci")
         self.assertEqual(got["mode"], "rci")
         self.assertEqual(got["format"], "category")
-        self.assertEqual(got["categories"], ["Residencial", "Comercial", "Industrial", "Ninguno destaca"])
+        # the view names the Catastro's use, so a village of sheds does not read as a factory town
+        self.assertEqual(got["categories"], ["Mucho uso residencial en el Catastro", "Mucho uso comercial en el Catastro",
+                                             "Mucho uso industrial en el Catastro", "Ninguno destaca"])
         self.assertTrue(got["hideEmpty"])  # Residential never stands out, so the legend leaves it out
         self.assertEqual(got["description"], self.doc["description"])
         self.assertEqual(got["hash"], "#lens=rci")
-        self.assertEqual(lens("en")["categories"][-1], "Nothing stands out")
+        self.assertEqual(lens("en")["categories"][2:], ["Much industrial use in the Catastro", "Nothing stands out"])
+        self.assertIn("2778 hexágonos tienen mucho uso industrial", got["description"])
 
     def test_nothing_stands_out_below_twice_spain_s_share(self):
         doc, plain = self.doc, len(self.doc["classes"])
@@ -184,6 +188,44 @@ class RciLensTest(unittest.TestCase):
         self.assertIn("Castropodame", got["fold"])
         self.assertIn("San Bartolomé de Tirajana", got["fold"])
         self.assertIn("Almacén-estacionamiento", got["fold"])
+
+    def test_a_hex_s_blend_is_never_given_as_its_municipality_s_figure(self):
+        doc, world = self.doc, json.loads((DATA / "world.json").read_text())
+        codes = [c["geoid"] for c in world["counties"]]
+        k = codes.index("02069")  # La Roda: its hex pools it with its neighbours
+        own = [doc["municipal"][x][k] for x in "rci"]
+        self.assertEqual(own, [0.871, 0.047, 0.081])
+        cell = next(c for c, ck in enumerate(world["county"]) if ck == k and doc["share"]["r"][c] is not None
+                    and abs(doc["share"]["i"][c] - own[2]) > 0.01)
+        got = lens(then=f"app.emit('mapclick', {{ cell: {cell}, city: null }});")
+        self.assertEqual(got["place"], "Este hexágono, en torno a La Roda")
+        hexpct = f"{doc['share']['i'][cell] * 100:.1f}".replace(".", ",")
+        self.assertIn(f"Este hexágono: ", got["here"])
+        self.assertNotIn(f"La Roda: ", got["here"].split("<br>")[0])
+        self.assertIn(hexpct, got["here"].split("<br>")[0])
+        self.assertIn("El municipio de La Roda: Residencial 87,1", got["here"].split("<br>")[1])
+        self.assertIn("Industrial 8,1", got["here"])
+        en = lens("en", then=f"app.emit('mapclick', {{ cell: {cell}, city: null }});")
+        self.assertEqual(en["place"], "This hex, around La Roda")
+        self.assertIn("The municipality of La Roda: ", en["here"])
+
+    def test_the_hint_speaks_of_taps_on_a_phone_and_the_source_names_the_catastro_once(self):
+        desk = lens()
+        self.assertTrue(desk["place"].startswith("Pasa por un hexágono"), desk["place"])
+        land = next(c for c, v in enumerate(self.doc["share"]["r"]) if v is not None)
+        phone = lens(then=f"app.isMobile = () => true; app.emit('mapclick', {{ cell: {land}, city: null }}); "
+                          "app.emit('mapclick', { cell: world.owner.indexOf(-1), city: null });")
+        self.assertEqual(phone["place"], "Toca un hexágono para verlo; tócalo otra vez o toca el mar para soltarlo.")
+        for got in (desk, lens("en")):
+            source = got["fold"].rsplit("<p", 1)[1]
+            self.assertEqual(source.count("Catastro"), 1, source)
+
+    def test_the_share_ramps_start_from_a_saturated_shade(self):
+        got = lens(then="const M = await import('./web/js/ext/rci/model.js'); result.ramps = M.RAMPS;")
+        for k, ramp in got["ramps"].items():
+            r, g, b = (int(ramp[0][j:j + 2], 16) for j in (1, 3, 5))
+            self.assertGreater(max(r, g, b), 0x70, k)  # not the map's near-black
+            self.assertGreater(max(r, g, b) - min(r, g, b), 0x50, k)  # a colour, not a grey or brown of the relief
 
     def test_a_click_pins_the_meter_and_a_second_click_or_the_sea_lets_it_go(self):
         doc = self.doc

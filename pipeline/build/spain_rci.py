@@ -15,7 +15,11 @@ comercial, industrial» and its meter (web/js/ext/rci; DECISIONS A158, E429–E4
   quotient), when it is STANDS_OUT times Spain's or more (a game convention, the same that makes the meter say «N veces
   la parte de España»); below it the hex is `PLAIN`, «Ninguno destaca», index len(CLASSES). Ties go to R, then C,
   then I. R is 87 % of Spain and can never double, so it never stands out; a plain largest share would paint nearly
-  every hex residential.
+  every hex residential. In that view a class is named by `stands`, «Mucho uso industrial en el Catastro»: in small
+  towns the source does not say what the industrial buildings are, so the legend names the registry's use and the
+  description gives the count of each category (`count`), with the commercial hexes that are on the islands.
+* **Municipal** (`municipal`): each map county's own three shares, so the panel can name a municipality next to its
+  own figure and call the pooled one the hex's.
 * **Leaders**: the LEADERS municipalities with the highest C and I shares among those with spain_expediciones.FLOOR
   Padrón residents or more (a stated convention).
 """
@@ -47,11 +51,15 @@ COUNTRIES = ("es",)
 SOURCE = "catastro_municipios"
 
 VERSION = 1
+# `stands` names the class in «Qué destaca»: it says the Catastro's use, so a grey village whose sheds are registered
+# industrial does not read as a factory town (E430).
 CLASSES = [
-    {"id": "r", "name": tr("Residencial", "Residential"), "uses": ["residencial"], "color": "#5fb36a"},
+    {"id": "r", "name": tr("Residencial", "Residential"), "uses": ["residencial"], "color": "#5fb36a",
+     "stands": tr("Mucho uso residencial en el Catastro", "Much residential use in the Catastro")},
     {"id": "c", "name": tr("Comercial", "Commercial"), "uses": ["comercial", "oficinas", "hosteleria", "espectaculos"],
-     "color": "#4c8fdc"},
-    {"id": "i", "name": tr("Industrial", "Industrial"), "uses": ["industrial"], "color": "#e3a93b"},
+     "color": "#4c8fdc", "stands": tr("Mucho uso comercial en el Catastro", "Much commercial use in the Catastro")},
+    {"id": "i", "name": tr("Industrial", "Industrial"), "uses": ["industrial"], "color": "#e3a93b",
+     "stands": tr("Mucho uso industrial en el Catastro", "Much industrial use in the Catastro")},
 ]
 IDS = [c["id"] for c in CLASSES]
 STANDS_OUT = 2  # «Qué destaca»: a class stands out at this many times Spain's share (a game convention, E430); the
@@ -69,7 +77,8 @@ TOTAL_TOLERANCE = 0.001  # the hexes' units of a class against Spain's total
 SUM_TOLERANCE = 0.002  # a hex's three shares against 1
 LEADERS = 3
 SMALL = 500  # residents: the rural fact of the description is about municipalities under this
-GZIP_BUDGET = 40_000
+GZIP_BUDGET = 75_000  # lazy, loaded when the lens opens; half of it is `municipal`
+ISLANDS = ("07", "35", "38")  # Baleares, Las Palmas, Santa Cruz de Tenerife: where the description places the C hexes
 
 
 def class_units(rec: dict | None) -> list[int] | None:
@@ -146,6 +155,20 @@ def small_industry(units: list, residents: list) -> float | None:
     return statistics.median(vals) if vals else None
 
 
+def municipal(units: list) -> dict:
+    """Per class, each map county's (municipality's) own share of the three classes' units, DIGITS decimals; null
+    without a Catastro record (foral). The fold puts it next to the hex's pooled figure, so a name and its own figure
+    go together."""
+    return {c["id"]: [None if not u or not sum(u) else round(u[k] / sum(u), DIGITS) for u in units]
+            for k, c in enumerate(CLASSES)}
+
+
+def tally(top: list, island: list) -> dict:
+    """How many hexes «Qué destaca» paints in each category, and how many of the commercial ones are on the islands."""
+    out = {c["id"]: top.count(k) for k, c in enumerate(CLASSES)} | {PLAIN["id"]: top.count(len(CLASSES))}
+    return out | {"c_islands": sum(1 for k, isl in zip(top, island) if k == 1 and isl)}
+
+
 def spain_others(munis: dict) -> dict:
     """Spain's units outside the three classes, by group, the rest of UURBANAS ("Otros usos") and UURBANAS."""
     out = {g: sum(r["uses"][u] for r in munis.values() for u in us) for g, us in LEFT_OUT.items()}
@@ -172,7 +195,7 @@ def small_pct(small: float) -> int:
     return math.floor(small * 100 + 1e-9)
 
 
-def texts(year: int, nat: list, small: float | None) -> dict:
+def texts(year: int, nat: list, small: float | None, count: dict) -> dict:
     when = tr("a 31 de diciembre de {y}", "as of 31 December {y}").format(y=str(year - 1))
     per100 = [Num(round(v * 100), 0) for v in nat]
     rural = tr(
@@ -181,6 +204,12 @@ def texts(year: int, nat: list, small: float | None) -> dict:
         " In half of the municipalities under {n} residents, the Catastro's industrial use is {m}% or more of the "
         "properties of the three uses; the statistic does not say what those buildings are.",
     ).format(n=SMALL, m=Num(small_pct(small), 0)) if small is not None else ""
+    counts = tr(
+        " En el mapa, {i} hexágonos tienen mucho uso industrial, {n} no destacan en nada y {c} tienen mucho uso "
+        "comercial; {k} de estos últimos están en Baleares y Canarias.",
+        " On the map, {i} hexes have much industrial use, {n} stand out in nothing and {c} have much commercial use; "
+        "{k} of those are in the Balearic and Canary Islands.",
+    ).format(i=Num(count["i"], 0), n=Num(count[PLAIN["id"]], 0), c=Num(count["c"], 0), k=Num(count["c_islands"], 0))
     return {
         "description": tr(
             "Inmuebles urbanos por uso (Dirección General del Catastro, estadística municipal {year}, {when}). "
@@ -192,7 +221,7 @@ def texts(year: int, nat: list, small: float | None) -> dict:
             "residenciales, {c} comerciales y {i} industriales. «Qué destaca» pinta el uso cuya parte más supera a "
             "la de España (su parte ÷ la de España, el cociente de localización) cuando llega al doble de la de "
             "España, una convención del juego; si ninguno llega, «Ninguno destaca». Lo residencial no destaca nunca: "
-            "son {r} de cada 100 en España y no pueden doblarse.{pool}{rural}{foral}",
+            "son {r} de cada 100 en España y no pueden doblarse.{counts}{pool}{rural}{foral}",
             "Urban properties by use (Dirección General del Catastro, municipal statistics {year}, {when}). "
             "Residential is the residential use; Commercial adds up the commercial, office, leisure and hospitality "
             "and show uses; Industrial is the industrial use. Putting them in three is a game convention borrowed "
@@ -202,23 +231,24 @@ def texts(year: int, nat: list, small: float | None) -> dict:
             "{c} commercial and {i} industrial. 'What stands out' paints the use whose share is furthest above "
             "Spain's (its share ÷ Spain's, the location quotient) when it reaches twice Spain's, a game "
             "convention; when none does, 'Nothing stands out'. Residential never stands out: it is {r} of every 100 "
-            "in Spain and cannot double.{pool}{rural}{foral}",
-        ).format(year=str(year), when=when, r=per100[0], c=per100[1], i=per100[2], rural=rural,
+            "in Spain and cannot double.{counts}{pool}{rural}{foral}",
+        ).format(year=str(year), when=when, r=per100[0], c=per100[1], i=per100[2], rural=rural, counts=counts,
                  foral=spain_land.FORAL_NOTE,
                  pool=spain_land.POOLING.format(what=tr("los inmuebles de cada uso y los de los tres",
                                                         "the properties of each use and those of the three"))),
         "note": tr(
-            "No es «Suelo urbano», la clase del planeamiento (SIU), ni «Superficie construida (CORINE)», lo "
-            "construido visto desde el satélite: aquí se cuentan los inmuebles que el Catastro registra en cada uso.",
-            "It is not 'Urban land', the planning class (SIU), nor 'Built-up land (CORINE)', what is built as seen "
-            "from the satellite: this counts the properties the Catastro registers in each use."),
+            "Cuenta los inmuebles que el Catastro registra en cada uso. Para el suelo clasificado como urbano, mira "
+            "«Suelo urbano» (SIU); para lo construido visto desde el satélite, «Superficie construida (CORINE)».",
+            "Counts the properties the Catastro registers in each use. For land zoned as urban, see 'Urban land' "
+            "(SIU); for what is built as seen from the satellite, 'Built-up land (CORINE)'."),
     }
 
 
 def document(codes: list, recs: list, pops: list, weights: list, owner: list, residents: list, names: list,
-             munis: dict, year: int, vintage_) -> dict:
+             munis: dict, year: int, vintage_, island: list | None = None) -> dict:
     """rci.json from the municipalities aligned with the map's counties (`codes`, their Catastro `recs`, their Padrón
-    `pops` and the `weights` hexes spread them with) and the Catastro's own records (`munis`, for Spain's totals)."""
+    `pops` and the `weights` hexes spread them with), the Catastro's own records (`munis`, for Spain's totals) and,
+    per hex, whether it is in ISLANDS (`island`, for the description's count; none when not given)."""
     foral = [c[:2] in FORAL_PROVINCES for c in codes]
     units = [class_units(r) for r in recs]
     share = shares(units, pops, weights)
@@ -230,15 +260,16 @@ def document(codes: list, recs: list, pops: list, weights: list, owner: list, re
     lead = {CLASSES[k]["id"]: leaders([h[0] for h in held], [h[1] for h in held], [h[2] for h in held],
                                       [h[3] for h in held], k) for k in (1, 2)}
     small = small_industry([h[1] for h in held], [h[2] for h in held])
+    count = tally(top, island or [False] * len(top))
     return {
         "version": VERSION, "vintage": vintage_, "year": year, "source": SOURCE,
         "classes": [dict(c) for c in CLASSES], "plain": dict(PLAIN), "stands_out": STANDS_OUT,
         "national": dict(zip(IDS, nat)),
-        "share": dict(zip(IDS, share)), "top": top,
+        "share": dict(zip(IDS, share)), "top": top, "count": count, "municipal": municipal(units),
         "domains": {i: percentile_domain(s, False) for i, s in zip(IDS, share)},
         "others": spain_others(munis), "value_share": value_share(munis), "leaders": lead,
         "small_industry": None if small is None else round(small, DIGITS), "small_residents": SMALL, "floor": FLOOR,
-        "foral": list(FORAL_PROVINCES), **texts(year, nat, small), "domain_note": DOMAIN_NOTE,
+        "foral": list(FORAL_PROVINCES), **texts(year, nat, small, count), "domain_note": DOMAIN_NOTE,
         "null_label": spain_land.FORAL,
     }
 
@@ -256,13 +287,14 @@ def build() -> None:
     munis = cat["municipalities"]
     pm = padron["municipalities"]
     names = [place_name(pm.get(c, {}).get("display") or c, display_name(PROVINCES[c[:2]][1])) for c in codes]
+    island = [o >= 0 and world["states"][o] in ISLANDS for o in world["owner"]]
     doc = document(codes, [munis.get(c) for c in codes], pops, weights, world["owner"], pops, names, munis,
-                   cat["year"], vintage(payload["vintage"]))
+                   cat["year"], vintage(payload["vintage"]), island)
     write_web(FILE, doc)
     nat, lead = doc["national"], doc["leaders"]
     print(f"    Spain R/C/I {nat}; C leaders {[(x['name'], x['share']) for x in lead['c']]}; "
           f"I leaders {[(x['name'], x['share']) for x in lead['i']]}; small towns' median I {doc['small_industry']}; "
-          f"top {[doc['top'].count(k) for k in range(len(CLASSES) + 1)]} (R, C, I, none); "
+          f"top {doc['count']}; "
           f"hidden units {doc['value_share']['hidden_units']}")
 
 
@@ -280,6 +312,13 @@ def problems(doc: dict, owner: list) -> list[str]:
         return ["classes, share or national are not r, c, i"]
     if any(len(share[i]) != n for i in IDS) or len(doc.get("top", [])) != n:
         return [f"arrays are not one per grid cell ({n})"]
+    muni = doc.get("municipal", {})
+    if set(muni) != set(IDS) or len({len(muni[i]) for i in IDS}) != 1:
+        return ["municipal is not r, c, i of one length"]
+    if wrong := [k for k, row in enumerate(zip(*(muni[i] for i in IDS)))
+                 if (None in row and any(v is not None for v in row))
+                 or (None not in row and abs(sum(row) - 1) > SUM_TOLERANCE)]:
+        bad.append(f"{len(wrong)} municipalities whose shares are half null or do not add up to 1: {wrong[:5]}")
     nats = [nat[i] for i in IDS]
     rows = list(zip(*(share[i] for i in IDS)))
     if off := [c for c, row in enumerate(rows) if owner[c] < 0 and any(v is not None for v in row)]:
@@ -292,6 +331,9 @@ def problems(doc: dict, owner: list) -> list[str]:
         bad.append(f"stands_out or plain are not {STANDS_OUT} and {PLAIN['id']!r}")
     if mism := [c for c, row in enumerate(rows) if doc["top"][c] != (None if None in row else top_of(list(row), nats))]:
         bad.append(f"{len(mism)} hexes whose top is not the location quotient's: {mism[:5]}")
+    if {k: v for k, v in doc.get("count", {}).items() if k != "c_islands"} != \
+            {c["id"]: doc["top"].count(k) for k, c in enumerate(CLASSES + [PLAIN])}:
+        bad.append("count does not tally top")
     if abs(sum(nats) - 1) > SUM_TOLERANCE:
         bad.append(f"Spain's shares add up to {sum(nats)}")
     return bad
