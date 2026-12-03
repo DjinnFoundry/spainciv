@@ -159,6 +159,8 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `pmp_entidades_locales` | Ministerio de Hacienda, «Informe Ejecutivo PMP Completo» of the local entities, September 2026 (cesión model) and 3rd quarter 2026 (variables model), XLSX from the PMP_NET consulta (`fichero2`, workbook modified 17 November 2026), sheets `Cesión`, `Variables`, `Desagregado por tipo` and `Resumen_T3` | Public-sector information, reuse citing «Origen de los datos: Ministerio de Hacienda» and the update date (Ley 37/2007) | Paying suppliers lens: each town hall's average period of payment (RD 635/2014), 6,443 of 8,132 that reported; Economy advisor's per-province counts over 30 and 60 days |
 | `bdn_especies` | MITECO, Banco de Datos de la Naturaleza: Habitats Directive art. 17 and Birds Directive art. 12 reports 2013-2018, species on the EEA 10 km grid (ETRS89-LAEA); only the .dbf is read, from the zip | Public-sector information, reuse citing the source (Ley 37/2007) | Wildlife lenses (lynx, brown bear, wolf, Spanish imperial eagle, bearded vulture): share of each hex inside the reported squares |
 | `miteco_censos_fauna` | MITECO: Iberian lynx census 2025 and wolf census 2021-2024, with the wolf's 2019-2024 distribution (PDF; figures transcribed in `censos_fauna.py`, pinned by SHA256) | Public-sector information, reuse citing the source (Ley 37/2007) | The census sentence of the lynx and wolf lenses |
+| `miteco_caza` | MITECO, Estadística Anual de Caza in the Anuario de Estadística Forestal 2024 (`AEF_2024_CAZA.xlsx`: sheets «2. CAPTURAS CAZA» and «3. SUELTAS», species found by header, provinces by an explicit table of the sheet's spellings), the lynx (2024) and wolf (2022) strategies and the statistic's methodology (PDF, quotes pinned by SHA256) | Public-sector information, reuse citing the source (Ley 37/2007) | Hunting lenses (rabbit, roe deer, wild boar per 100 km²), the panel «Cazador y presa», the Unciv Deer |
+| `bdn_ieet` | MITECO, Banco de Datos de la Naturaleza: Inventario Español de Especies Terrestres 2015 (`BD_IEET_2015.mdb`, read with `core.mdb`), the 10 km UTM squares of the Atlas de los Mamíferos Terrestres (2007) for rabbit, roe deer, wild boar and red deer, checked against the ministry's 10 km mesh (.dbf only) | Public-sector information, reuse citing the source (Ley 37/2007) | The panel's presence lenses (where the prey lived in 2007), the Unciv Deer tile |
 | `ine_censo_agrario` | INE Censo Agrario 2020, tables 51175 (holdings, heads and livestock units of eight kinds of stock by agricultural comarca) and 75479 (each municipality's comarca) | CC BY 4.0, citing INE | Livestock lenses (E230): livestock units per km² and the main species of each comarca; horses of the Unciv map (the comarcas with at least 4 times Spain's equines per km²) and cattle (at least 3 times Spain's cattle per km²), both after every other resource (E231); clue 2 of the game (E232) |
 | `sepe_paro` | SEPE open data, registered unemployment by municipality: a CSV a year since 2006; 2013 from the dataset's two half-year workbooks (its CSV stops in April), December 2020 from SEPE's monthly statistics by municipality | SEPE legal notice (RD 1495/2011): reuse citing «Origen de los datos: SEPE» and the update date | Registered unemployment lens, month by month (E141, F85) |
 | `ss_afiliados_municipios` | Seguridad Social, affiliations by municipality on the last day of each month since 2006: a workbook a month, found by reading the four index pages | datos.gob.es general conditions: reuse citing «Origen de los datos: Seguridad Social» | Affiliations lens, month by month (E141, F86) |
@@ -385,6 +387,24 @@ twice, a What's new item five or six times), never two running in one province; 
 card that would pass within 25 km of today's hex of the daily game, while that game is on, is skipped; the open
 request is not protected. The counter is kept in the browser. Expeditions do not score and do not feed the game's
 clues, the requests or the Unciv map (DECISIONS A106, A107, E309-E363).
+
+## Hunter and prey
+
+The panel «Cazador y presa» / "Hunter and prey" (`web/js/ext/cazador`, data `pipeline/build/spain_cazador.py`) puts two
+of the map's predators beside their prey. Six lenses open it: three in the Fauna group, «Conejos cazados», «Corzos
+cazados» and «Jabalíes cazados» (animals hunted per 100 km² of the province, Anuario de Estadística Forestal 2024, one
+value per province), and three of its own that are not in the picker, «Conejo / Corzo / Jabalí: dónde vivía (atlas
+2007)» (the share of each hex in the 10 km UTM squares where the 2007 mammal atlas records the species;
+`#lens=conejo_atlas` opens one). The lynx and the wolf (EEA squares, 2013-2018) have buttons in the panel and keep it
+open, but never open it, so a game request or an advisor that puts the wolf on keeps its own mode; their notes name the
+hunting lens that opens it and its group. Two pairs: lynx → rabbit, with the lynx strategy's 70-97 % of biomass; wolf →
+roe deer and wild boar, with the wolf strategy's line on hunting statistics as indirect indices of prey. Under each
+pair, the province where most of each prey is hunted, in one rounded figure; a fold holds the province table with the
+exact counts and areas, the releases, the sheet's own header and the citations. A province the sheet leaves blank shows
+no data, never zero. Hunting counts what was shot, not how many animals there are, and the panel says so. The hunting
+lenses give no expedition cards (the sheet leaves provinces blank in most communities), stay out of «Parecido no es
+causa», and the red, roe and fallow deer hunted place the Unciv Deer (below). DECISIONS A166, A167, E445-E448, F166.
+
 ## Advisors' voices
 
 Each advisor panel, and the Economy panel's «Hacienda» section, opens with a strip where one of 49 literary or
@@ -513,6 +533,11 @@ wonders and nothing on Petra; the Mosque-Cathedral adds 3 faith and 1 culture an
 Quick speed with Galicia and seven AI communities runs without an error (Euskadi built the Aqueduct of Segovia); and
 the Civilopedia reads in each language. Each wonder's quote shows only in the popup Unciv opens when the wonder is
 built (`docs/images/es-unciv-maravilla.jpg`, `docs/images/en-unciv-maravilla.jpg`).
+
+The provinces where at least twice Spain's red, roe and fallow deer per km² are hunted (Anuario de Estadística
+Forestal 2024) get the base ruleset's Deer, one each, on the free forest or tundra tile with the most land in 2007
+atlas squares of roe or red deer, after the livestock (`pipeline/build/spain_unciv_caza.py`, E448): six provinces, five
+with a tile. The two is a game convention the page states, and the deer never decide a community's unique.
 
 The page, the README, the resource names and the nations' texts in Spanish and English are templates in
 `pipeline/templates/` (A17, A28). The rules and the reasons are DECISIONS.md E51, E60–E62, E87, E88, E95, E110, E154,

@@ -57,6 +57,8 @@ from . import spain_unciv_fiestas as fiestas
 from . import spain_unciv_fire as fire
 from . import spain_unciv_silos as silos
 from . import spain_unciv_wonders as wonders
+from . import spain_unciv_caza as caza
+from .spain_cazador import province_km2
 from .spain_livestock import comarca_cells, comarca_km2
 from .spain_longevity import OLD_FROM, OLDEST_FROM, census_is_provisional, oldest_old_index
 from . import spain_wellbeing
@@ -67,7 +69,7 @@ REQUIRES = ["world.json", "cities.json", "resources.json", "lenses.json", "_worl
             "igme_minas", "siane", "natural_earth_es", "ine_censo_agrario", "ine_padron", "effis_incendios",
             "ine_censo_edad", "ine_esperanza_vida", "ine_censo_cultivos",
             *spain_wellbeing.SOURCES, "miteco_repoblaciones", "fiestas_interes_turistico", "fiestas_autonomicas",
-            "wikidata_maravillas", "fega_silos", "miteco_vias_pecuarias"]
+            "wikidata_maravillas", "fega_silos", "miteco_vias_pecuarias", *caza.SOURCES]
 PRODUCES = ["unciv.json"]
 COUNTRIES = ("es",)
 
@@ -128,7 +130,8 @@ DESIGNATIONS = {
 # of the luxuries: it fits only on grassland and flood plains, and the wine designations would take the one grassland
 # tile of its comarcas (the marshes of the Guadalquivir), while wine finds plains in the same area.
 ORDER = ["Iron", "Horses", "Coal", "Oil", "Aluminum", "Uranium", "Gold Ore", "Silver", "Copper", "Marble", "Salt",
-         "Cotton", "Wine", "Cerdo ibérico", "Citrus", "Spices", "Cattle", "Sheep", "Fish", "Bananas", "Wheat", "Stone"]
+         "Cotton", "Wine", "Cerdo ibérico", "Citrus", "Spices", "Cattle", "Sheep", "Fish", "Bananas", "Wheat", "Stone",
+         caza.RESOURCE]
 WONDER = ("Rock of Gibraltar", "Gibraltar")  # Unciv's natural wonder, and the Natural Earth country it stands on
 
 # The autonomous communities as Unciv nations, by INE code (pipeline/sources/es/provinces.py COMMUNITIES): the nation's
@@ -178,6 +181,9 @@ BIAS_TERRAINS = ("Coast", "Hill", "Mountain", "Forest", "Marsh", "Grassland", "P
 # relative to the community's share of the land, among those it holds at least this many tiles of (or, if it holds
 # none so many, among all it holds).
 UNIQUE_MIN_TILES = 2
+# Resources the unique never goes to: the deer, one tile in each province past a convention's cut-off (E448), would
+# turn that convention into a community's mark (Castilla-La Mancha holds 3 of the 5 and would trade its wine for them).
+NOT_UNIQUE = {caza.RESOURCE}
 # Editorial picks over the rule (E90): what anyone expects of these communities, each on tiles the community holds
 # (the build fails if it holds none). The rule gave Galicia iron, Extremadura stone, Asturias horses and Castilla y
 # León uranium, which stays hidden until Atomic Theory.
@@ -378,8 +384,9 @@ def start_bias(terrains: Counter, n_land: int, spain: Counter, spain_land: int) 
 
 def unique_resource(held: Counter, totals: Counter, land_share: float) -> str | None:
     """The resource with the highest lift (its share of the map's tiles of it over `land_share`) among those held on
-    UNIQUE_MIN_TILES tiles or more, or among all held if none is."""
-    pool = [r for r in held if held[r] >= UNIQUE_MIN_TILES] or list(held)
+    UNIQUE_MIN_TILES tiles or more, or among all held if none is; never one of NOT_UNIQUE."""
+    candidates = [r for r in held if r not in NOT_UNIQUE]
+    pool = [r for r in candidates if held[r] >= UNIQUE_MIN_TILES] or candidates
     return max(pool, key=lambda r: (lift(held[r], totals[r], land_share), held[r], r), default=None)
 
 
@@ -594,6 +601,12 @@ def build() -> None:
     census_placed, census_unplaced = place_census_areas(livestock, grid, tiles)
     placed.update(census_placed)
     unplaced.update(census_unplaced)
+    # Deer in the provinces where most cervids are hunted, after the livestock, on the tiles still free (E448).
+    deer, cervids_spain = caza.deer_areas(world, grid, fine, proj, load_interim("miteco_caza"), load_interim("bdn_ieet"),
+                                          province_km2(load_interim("siane")["provinces"]))
+    deer_placed, deer_unplaced = place_census_areas({caza.RESOURCE: deer}, grid, tiles)
+    placed.update(deer_placed)
+    unplaced.update(deer_unplaced)
     census_areas = {**livestock, **crops}
     drove_roads = canadas.place(grid, tiles, proj, load_interim_payload("miteco_vias_pecuarias")["data"])
 
@@ -625,6 +638,8 @@ def build() -> None:
                            for r, (_, times) in CROP_RESOURCES.items()},
         "cattle_density": CATTLE_DENSITY, "cattle_comarcas": len(census_areas["Cattle"]),
         "cattle_comarca_tiles": census_placed["Cattle"],
+        "deer": {"times": caza.CERVID_DENSITY, "spain_per_km2": round(cervids_spain, 3), "provinces": list(deer),
+                 "placed": deer_placed[caza.RESOURCE], "unplaced": deer_unplaced[caza.RESOURCE]},
         "grid": {"spacing": grid.spacing, "width": grid.width, "height": grid.height, "centre": list(grid.centre)},
         "tiles": len(tiles), "land_tiles": len(land), "national_land_tiles": sum(1 for t in land if t.national),
         "terrain": dict(sorted(Counter(t.base for t in tiles).items())),

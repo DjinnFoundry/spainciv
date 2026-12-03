@@ -13,6 +13,7 @@ import re
 
 from ..core.lang import Text, num, pct, tr  # noqa: F401  (num and pct re-exported for the builders: Spanish by default)
 from ..sources.es.catastro import YEAR as CATASTRO_YEAR
+from ..sources.es.caza import DETAIL_PAGE as CAZA_DETAIL_PAGE, YEAR as CAZA_YEAR
 from ..sources.es.censos_fauna import WOLF_PAGE
 from ..sources.es.especies import ART12_PAGE
 from ..sources.es import imserso_termalismo as IMSERSO
@@ -1080,6 +1081,30 @@ SOURCES = {
         "El mapa cita sus totales y las comunidades que nombran junto a las "
         "cuadrículas de 2013-2018 de las lentes de fauna, que son anteriores.",
         "used_for": ["Lentes de fauna (lince y lobo)"],
+    },
+    "miteco_caza": {
+        "title": f"Estadística Anual de Caza: capturas y sueltas por provincia (Anuario de Estadística Forestal "
+        f"{CAZA_YEAR})",
+        "publisher": "Ministerio para la Transición Ecológica y el Reto Demográfico (MITECO), con las cifras de las "
+        "comunidades autónomas",
+        "license": _REUSE,
+        "description": f"Los animales cazados y soltados en cada provincia, por especie, en el libro de caza del Anuario "
+        f"de Estadística Forestal {CAZA_YEAR} (enlazado desde {CAZA_DETAIL_PAGE}); y las estrategias del lince (2024) y "
+        "del lobo (2022) y la metodología de la estadística, que el mapa cita sobre lo que comen el lince y el lobo, "
+        "sobre las cifras de caza como índices indirectos de las presas y sobre qué es una captura.",
+        "used_for": ["Lentes de caza (conejo, corzo, jabalí)", "Panel «Cazador y presa»", "Recurso Ciervos de Unciv"],
+    },
+    "bdn_ieet": {
+        "title": "Inventario Español de Especies Terrestres: cuadrículas UTM de 10 km del Atlas de los Mamíferos "
+        "Terrestres (2007)",
+        "publisher": "Ministerio para la Transición Ecológica y el Reto Demográfico (MITECO): Banco de Datos de la "
+        "Naturaleza, Inventario Español del Patrimonio Natural y de la Biodiversidad",
+        "license": _REUSE,
+        "description": "La base de datos del Inventario Español de Especies Terrestres (edición de 2015), con las "
+        "cuadrículas UTM de 10 km donde se registró cada especie, y la malla UTM de 10 km de la Península, Baleares, "
+        "Ceuta y Melilla y la de Canarias. El mapa lee el conejo, el corzo, el jabalí y el ciervo, todos registrados por "
+        "el Atlas de los Mamíferos Terrestres de España (2007).",
+        "used_for": ["Panel «Cazador y presa» (dónde viven el conejo, el corzo y el jabalí)", "Recurso Ciervos de Unciv"],
     },
     "aemet_normales_provincias": {
         "title": "Valores normales 1991-2020 por provincia (AEMET, Estadística de Vigilancia del Clima)",

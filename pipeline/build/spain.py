@@ -64,6 +64,7 @@ from . import spain_balnearios
 from . import lens_files
 from . import spain_listas_espera
 from . import spain_lattice, spain_renewables
+from . import spain_cazador
 from . import spain_lens_units
 from .spain_lens_units import units as unit_figures
 from .spain_food import food_lens
@@ -76,12 +77,13 @@ from .yields import YIELDS
 
 REQUIRES = ["_world", "siane", "audes", "ine_padron", "ine_pib", "ine_adrh", "ine_censo_ocupados", "ine_censo_actividad",
             "ine_imasd", "serpavi", "wikidata_es", "calidad_diferenciada", "pleiades_iberia", "lenguas_es",
-            "gastronomia_es"] + spain_beaches.REQUIRES + spain_daily.SOURCES + spain_health.SOURCES + spain_longevity.SOURCES + spain_crime.SOURCES + spain_hacienda.SOURCES + spain_fauna.SOURCES + spain_crops.SOURCES + spain_livestock.SOURCES + spain_renewables.SOURCES + PEOPLE_REQUIRES + FIESTA_REQUIRES + spain_personajes.REQUIRES + spain_trabajo.SOURCES + spain_land.SOURCES + spain_elecciones.SOURCES + spain_wellbeing.SOURCES + spain_apellidos.SOURCES + spain_paraguas.SOURCES + spain_listas_espera.SOURCES + spain_pmp.SOURCES + spain_zoning.SOURCES + spain_acuiferos.SOURCES + spain_balnearios.SOURCES
+            "gastronomia_es"] + spain_beaches.REQUIRES + spain_daily.SOURCES + spain_health.SOURCES + spain_longevity.SOURCES + spain_crime.SOURCES + spain_hacienda.SOURCES + spain_fauna.SOURCES + spain_crops.SOURCES + spain_livestock.SOURCES + spain_renewables.SOURCES + PEOPLE_REQUIRES + FIESTA_REQUIRES + spain_personajes.REQUIRES + spain_trabajo.SOURCES + spain_land.SOURCES + spain_elecciones.SOURCES + spain_wellbeing.SOURCES + spain_apellidos.SOURCES + spain_paraguas.SOURCES + spain_listas_espera.SOURCES + spain_pmp.SOURCES + spain_zoning.SOURCES + spain_acuiferos.SOURCES + spain_balnearios.SOURCES + spain_cazador.SOURCES
 PRODUCES = ["cities.json", "nation.json", "states.json", "lenses.json", f"{spain_personajes.FILE}.json",
             f"{FIESTA_FILE}.json", f"{spain_habitantes.FILE}.json",
             *(f"{f}.json" for f in (*spain_hacienda.FILES, *spain_pmp.FILES, *spain_crops.FILES, *spain_livestock.FILES,
                                        *spain_health.FILES.values(), spain_renewables.PLACES,
-                                       *spain_listas_espera.FILES.values(), spain_longevity.PLACES))
+                                       *spain_listas_espera.FILES.values(), spain_longevity.PLACES,
+                                       spain_cazador.FILE))
             ] + spain_trabajo.PRODUCES + spain_elecciones.PRODUCES + [spain_lens_units.INTERIM]
 COUNTRIES = ("es",)
 
@@ -786,6 +788,9 @@ def build() -> None:
     lenses += pmp_lenses
     points = spain_lattice.land_points(owner, proj, grid, lau["municipalities"])  # shared by fauna and energy
     lenses += spain_fauna.lenses(world, proj, grid, lau["municipalities"], points=points)
+    caza_lenses, caza_files = spain_cazador.lenses(world, proj, grid, lau["municipalities"], points=points)
+    lenses += caza_lenses
+    spain_cazador.point_to_panel(lenses)  # the lynx and wolf notes name the panel (A127)
     energy_lenses, energy_files = spain_renewables.lenses(world, points)
     lenses += energy_lenses
     lenses += spain_wellbeing.lenses(world)
@@ -822,7 +827,7 @@ def build() -> None:
     write_web(f"{FIESTA_FILE}.json", fiesta_doc)
     write_web(f"{spain_habitantes.FILE}.json", spain_habitantes.doc(people, owner, vintage(padron_p["vintage"])))
     for name, doc in {**hacienda_files, **pmp_files, **crop_files, **livestock_files, **health_files, **energy_files,
-                      **wait_files, **longevity_files}.items():
+                      **wait_files, **longevity_files, **caza_files}.items():
         write_web(f"{name}.json", doc)
     for name, doc in work_files.items():
         write_web(name, doc)

@@ -17,6 +17,7 @@ export default {
   "compare.basis.hexes": "media de los hexágonos",
   "compare.basis.hexesLand": "residentes de los hexágonos entre su tierra",
   "compare.basis.hexesCovered": "media de los hexágonos de las provincias que cubre la fuente",
+  "compare.basis.provincesArea": "suma de las provincias con cifra entre su superficie",
   "compare.byPeople": "Por habitante",
   "compare.byPeople.title": "Cada barra cuenta a la gente que vive en sus hexágonos (Padrón del INE)",
   "compare.byPeople.loading": "Cargando los habitantes de cada hexágono…",

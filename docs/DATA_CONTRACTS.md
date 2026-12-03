@@ -243,7 +243,7 @@ Produced by `pipeline/build/lenses.py`.
     "values_from": "lenses/density", // instead of `values`: they are in data/lenses/<id>.json (lens files, below)
     "note": "...",                 // optional: a short caveat the legend always shows (e.g. what a count does not measure)
     "national": 3.66,              // optional: the country's value of the measure, in the lens's units
-    "national_basis": "source",    // optional (default "source"): how it was arrived at, "source|residents|hexes|hexes_land|hexes_covered"
+    "national_basis": "source",    // optional (default "source"): how it was arrived at, "source|residents|hexes|hexes_land|hexes_covered|provinces_area"
     "national_unit": "...",        // optional: the unit of `national` when the lens's unit speaks of one hex
     "reference": {"value": 30, "label": "plazo legal"}   // optional: a fixed value the legend marks, e.g. a legal limit
   }]
@@ -274,11 +274,12 @@ arrived at: `source`, the source's national row or the country's total over its 
 resident of the municipalities with a figure, weighted as the lens weights them; `hexes`, the plain mean of the land
 hexes; `hexes_land`, the people on the hexes over the land of those hexes (density: the grid's land, not the country's
 published area); `hexes_covered`, the plain mean of the land hexes of the provinces the source covers (a lens with
-`outside`, such as `vias_pecuarias`). `national_unit` replaces the lens's `unit` next to that figure where the unit speaks of one hex (the
+`outside`, such as `vias_pecuarias`); `provinces_area`, the sum of the provinces with a figure over their area (the
+hunting lenses, whose sheet leaves some provinces blank). `national_unit` replaces the lens's `unit` next to that figure where the unit speaks of one hex (the
 wildlife lenses: "del territorio" for "del hexágono") or where Spain's figure counts something slightly different
 (`apellidos_diez`: Spain's ten, not each province's). An extension may set `national_decimals` in the browser to write
 that figure with other decimals than the lens's (the surnames panel, for a rare surname's ‰). Count lenses and categorical lenses have none. `check` fails a
-`national` that is not a finite number, a `national_basis` that is not one of the five or sits on a lens without
+`national` that is not a finite number, a `national_basis` that is not one of the six or sits on a lens without
 `national`, and a `national_unit` that is not a string or sits on a lens without `national`.
 
 **A reference value** (optional; DECISIONS A101): `reference` is a fixed value of the measure that is not the country's
@@ -2525,6 +2526,35 @@ above 8 s or its 95th percentile above 15 s, more than 1.5 % of the municipaliti
 disagreement is more than 12 km from the path's limit and not within 2 min of the sunset (E456), or the file is over
 90 kB gzipped.
 
+### cazador_presa.json (lazy, Spain)
+
+`pipeline/build/spain_cazador.py`; read by the panel «Cazador y presa» (`web/js/ext/cazador`) the first time it opens:
+
+```
+{"version": 1,
+ "atlas": {"conejo" | "corzo" | "jabali": {
+    "values": [whole percent 0-100 of the hex inside the 2007 atlas's 10 km UTM squares of the species, per grid
+               cell; null off Spanish land],
+    "description": Text, "note": Text}},
+ "harvest": {"label": "Anuario de Estadística Forestal 2024",
+    "header": "Número de capturas de caza en la campaña 2023-2024 principalmente (…)",   // the sheet's subtitle, verbatim
+    "spain": {"hunted": {"conejo", "corzo", "jabali", "ciervo", "gamo"}, "released": {"conejo", "corzo", "jabali"}},
+    "method": {"quote", "url", "page"},                 // the methodology's definition of a capture
+    "provinces": [per world.json state: {"km2": 7943.7 (SIANE, 0.1 km²), "conejo", "corzo", "jabali", "ciervo",
+                  "gamo": animals hunted or null (a blank cell)}
+                  | null (no row in the sheet: Gipuzkoa, Ceuta, Melilla)]},
+ "pairs": [{"predator": "lynx", "prey": ["conejo"], "line": Text, "quote", "cite": {"url", "page", "title"}},
+           {"predator": "wolf", "prey": ["corzo", "jabali"], "line": Text, "quote", "cite"}]}
+```
+
+The atlas lenses' names come from the panel's i18n keys and their unit and scale from the `lynx` lens. The quotes,
+headers and titles are the Spanish of their files, in both languages. `cazador_presa.en.json` holds the English
+descriptions, notes and lines. The harvest lenses themselves (`caza_conejo`, `caza_corzo`, `caza_jabali`) are in
+`lenses.json` (`values_by: "state"`, animals per 100 km² of the province). `check(web_dir)` fails when one of them is
+missing, out of the Fauna group, not written per province, has a negative value or fewer than 40 provinces with a
+figure; when an atlas array is not one value per cell, a value is outside 0-100 or fewer than 300 hexes are above 0; or
+when the file is over 30 kB gzipped (DECISIONS A166, E445-E447).
+
 ## unciv.json (Spain)
 
 Not loaded by the map: `pipeline/play.py` makes the Unciv downloads and pages from it (docs/SPAIN.md, "Unciv").
@@ -2534,6 +2564,9 @@ Not loaded by the map: `pipeline/play.py` makes the Unciv downloads and pages fr
 `summary.horse_density` and `summary.cattle_density` are the census cut-offs (DECISIONS E61, E231),
 `horse_comarcas` and `cattle_comarcas` the comarcas that pass them (heads per km² of the comarca), `cattle_comarca_tiles`
 the cattle tiles those comarcas got, placed after every other resource on the tiles still free.
+`summary.deer` (`pipeline/build/spain_unciv_caza.py`, DECISIONS E448): `{"times": 2.0, "spain_per_km2": 0.631,
+"provinces": [INE codes, densest first], "placed": 5, "unplaced": 1}`, the provinces whose red, roe and fallow deer
+hunted per km² reach `times` Spain's, and how many got a Deer tile after the livestock.
 
 `summary.fire_season` (`pipeline/build/spain_unciv_fire.py`, DECISIONS E95):
 
@@ -2742,6 +2775,12 @@ opens; an eclipse or view change sets the lens's values and calls `refreshLens()
 overlay `eclipse-shadow` (z −12, `registerOverlay`) while the panel is open; the clocks come from `ext/sun/solar.js`,
 the play control from `ext/playback.js`, the rules without canvas are in `ext/eclipses/model.js` and the pixel
 painting in `ext/eclipses/shadow.js`; DECISIONS A171).
+`cazador` («Cazador y presa», only where the data has `cazador_presa.json`: mode `cazador` (lensPanel) opened by
+the three harvest lenses of `lenses.json` and its own `conejo_atlas`, `corzo_atlas`, `jabali_atlas`, which are not in
+the picker and take no quick slot (a mode's lenses never do), e.g. `#lens=conejo_atlas`; `lynx` and `wolf` have buttons in it and keep it
+open (`keeps`) but never open it, so a game request or an advisor that puts the wolf on keeps its own mode; the file
+and the wolf's lazy values load the first time the panel opens and the atlas lenses repaint once; the rules without DOM,
+the predator-prey overlap among them, are in `ext/cazador/model.js`).
 `app/flyToCells.js` is the helper the fiesta calendar, the timeline and a lens's `fly_to` list use: highlight some hexes and fit them in
 the view.
 that is not a year, opens at `timeline.until`; the year rules are in `ext/timeline/lifespan.js`) and `novedades`
@@ -2898,7 +2937,9 @@ legend never gives it the lenses.json `vintage`.
 A lens that opens a panel in the left dock with it (the calendar, the sun lens, the reservoirs, the climate, the
 timeline) uses `lensPanel(app, lens, {mode, open, close})` from `app/lensPanel.js`: the lens and the mode open and close
 together, and `#lens=<id>` opens both. Several lenses can share one panel (`lensPanel(app, [lenses], {…, pick})`, the
-climate's four, the timeline's two): moving between them keeps it open, and `pick()` names the lens it opens on (the first by default). On a
+climate's four, the timeline's two): moving between them keeps it open, and `pick()` names the lens it opens on (the first by default).
+`keeps` lists lenses of `lenses.json` the panel shows that must not open it (a game request or an advisor puts them on in
+its own mode): picking one keeps an open panel open («Cazador y presa»'s lynx and wolf). On a
 phone the dock is a bottom sheet that covers the legend: `panelKey()` in the panel's HTML and `updatePanelKey(dock, lens,
 label)` give it the lens's ramp and three ticks, shown on phones only (the sun lens and the climate).
 

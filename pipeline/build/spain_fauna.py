@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 
 from ..core.geo import LambertAzimuthalEllipsoid
@@ -87,18 +88,23 @@ def cell_code(x: float, y: float) -> str:
 
 
 def cell_codes(owner: list[int], proj, grid: HexGrid, municipalities: list[dict], laea=None,
-               points: dict[int, list[tuple[float, float, int]]] | None = None) -> tuple[dict[int, Counter], int]:
-    """For each land hex, how many of its lattice points (1 km apart) fall in each (EEA 10 km square, community of the
-    municipality the point is in, None outside every municipality); and the number of points per hex. `points` are
-    spain_lattice.land_points, computed here when not given."""
-    laea = laea or LambertAzimuthalEllipsoid()
+               points: dict[int, list[tuple[float, float, int]]] | None = None,
+               code_of: Callable[[float, float], str | None] | None = None) -> tuple[dict[int, Counter], int]:
+    """For each land hex, how many of its lattice points (1 km apart) fall in each (10 km square, community of the
+    municipality the point is in, None outside every municipality); and the number of points per hex. The square is
+    `code_of(lon, lat)`, by default the EEA square of the point's ETRS89-LAEA coordinates (`laea`, EPSG:3035); another
+    grid (spain_cazador's UTM squares) passes its own. `points` are spain_lattice.land_points, computed here when not
+    given."""
+    if code_of is None:
+        laea = laea or LambertAzimuthalEllipsoid()
+        code_of = lambda lon, lat: cell_code(*laea(lon, lat))  # noqa: E731
     points = land_points(owner, proj, grid, municipalities) if points is None else points
     community = [COMMUNITY_OF.get(m["state_fips"]) for m in municipalities]
     out = {}
     for i, pts in points.items():
         counts: Counter = Counter()
         for lon, lat, k in pts:
-            counts[cell_code(*laea(lon, lat)), community[k] if k >= 0 else None] += 1
+            counts[code_of(lon, lat), community[k] if k >= 0 else None] += 1
         out[i] = counts
     return out, len(hex_lattice(grid.radius, STEP_KM))
 

@@ -17,6 +17,7 @@ export default {
   "compare.basis.hexes": "mean of the hexes",
   "compare.basis.hexesLand": "residents of the hexes over their land",
   "compare.basis.hexesCovered": "mean of the hexes of the provinces the source covers",
+  "compare.basis.provincesArea": "total of the provinces with a figure over their area",
   "compare.byPeople": "By resident",
   "compare.byPeople.title": "Each bar counts the people who live in its hexes (INE Padrón)",
   "compare.byPeople.loading": "Loading the residents of each hex…",

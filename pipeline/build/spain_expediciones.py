@@ -62,7 +62,8 @@ REQUIRES = ["lenses.json", "world.json", "states.json", "wonders.json", "novedad
             *sorted({f for f, _, _ in LAZY_LENS_CARDS.values()})]
 # lens id → (the ends it gives, the level it is ranked at). "both" only where neither end is a judgement. Lenses left
 # out on purpose (tests/test_expediciones.py lists them): crime, origin, faith, parties, the worst end of public debt,
-# lenses an extension rewrites at runtime, and centenarians, a rate drawn towards Spain's with no figure of a unit.
+# lenses an extension rewrites at runtime, centenarians, a rate drawn towards Spain's with no figure of a unit, and the
+# hunting lenses (caza_*), whose sheet leaves provinces blank in most scopes, so no end can be called the highest.
 LENS_CARDS: dict[str, tuple[tuple[str, ...], str]] = {
     "density": (("max",), HEX), "income": (("max",), "municipality"), "poverty": (("min",), "municipality"),
     "age": (("min",), "municipality"), "bachelors": (("max",), "municipality"),

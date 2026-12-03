@@ -195,6 +195,29 @@ class LensPanelTest(unittest.TestCase):
         got = self.go("app.setLens(lens); snap(); app.setLens(other); out(snap());")
         self.assertEqual(got, {"mode": None, "lens": "other", "dock": False, "calls": [["close", "cal"]]})
 
+    def test_a_kept_lens_keeps_the_open_panel_but_never_opens_it(self):
+        got = run("""
+            const app = makeApp('');
+            const lens = { id: 'cal' }, kept = { id: 'kept' }, other = { id: 'other' };
+            const panel = lensPanel(app, lens, { mode: 'cal', keeps: [kept], open() {} });
+            const snap = () => ({ mode: app.mode, lens: app.state.lens?.id ?? null, dock: !!panel.dock });
+            app.registerMode('game', { enter() {}, exit() {} });
+            const s = [];
+            app.setMode('game'); app.setLens(kept); s.push(snap());
+            app.setMode(null); app.setLens(kept); s.push(snap());
+            app.setLens(lens); app.setLens(kept); s.push(snap());
+            app.setMode(null); s.push(snap());
+            app.setLens(lens); app.setLens(other); s.push(snap());
+            out(s);
+        """)
+        self.assertEqual(got, [
+            {"mode": "game", "lens": "kept", "dock": False},
+            {"mode": None, "lens": "kept", "dock": False},
+            {"mode": "cal", "lens": "kept", "dock": True},
+            {"mode": None, "lens": "kept", "dock": False},  # closing leaves a kept lens on: it is not the panel's
+            {"mode": None, "lens": "other", "dock": False},
+        ])
+
     def test_esc_and_the_close_button_close_both(self):
         got = self.go("""
             app.setLens(lens); snap(); app.escape(); const a = snap();

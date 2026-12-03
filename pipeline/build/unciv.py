@@ -105,6 +105,7 @@ RESOURCES = {
     "Stone": ("Bonus", {"Grassland", "Desert", "Tundra"}, 0),
     "Bananas": ("Bonus", {"Jungle"}, 0),
     "Wheat": ("Bonus", {"Plains", "Flood plains", "Desert"}, 0),
+    "Deer": ("Bonus", {"Forest", "Tundra"}, 0),
 }
 # Eras.json, in order.
 ERAS = ("Ancient era", "Classical era", "Medieval era", "Renaissance era", "Industrial era", "Modern era", "Atomic era",
