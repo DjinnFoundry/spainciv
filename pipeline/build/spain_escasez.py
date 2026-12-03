@@ -32,6 +32,7 @@ from ..core.store import load_interim, write_web
 from ..countries import active
 from ..sources.es.miteco_escasez import NONE
 from .lenses import land_km2
+from .texts_es import vintage
 
 SOURCE = "miteco_escasez"
 REQUIRES = ["_world", SOURCE]
@@ -77,14 +78,14 @@ DESCRIPTION = tr(
     "en dos, el hexágono toma la más grave de las dos. Las demarcaciones intracomunitarias, Baleares y Canarias no "
     "están en estos informes. Fuente: MITECO, Observatorio Nacional de la Sequía; polígonos de la Dirección General del "
     "Agua. El MITECO no avala este mapa.",
-    "Scarcity scenario of each scarcity unit (Unidad Territorial de Escasez) of the intercommunity river basin "
+    "Scarcity scenario of each scarcity unit of the intercommunity river basin "
     "districts, month by month since January 2019, from the Ministry for the Ecological Transition's monthly drought "
     "and scarcity reports. The four scenarios (Normal, Pre-alert, Alert, Emergency) are the outlook for serving demand "
     "in the coming months; each district's plan enters and leaves them by its own rules, so the month's index alone "
     "does not tell. A hex takes the unit that covers at least half its land (a convention of this map). The new plans "
     "apply from June 2026; where they split a 2018 unit in two, the hex takes the worse of the two. The intracommunity "
-    "districts, the Balearic and the Canary Islands are not in these reports. Source: MITECO, Observatorio Nacional de "
-    "la Sequía; polygons of the Dirección General del Agua. MITECO does not endorse this map.")
+    "districts, the Balearic and the Canary Islands are not in these reports. Source: MITECO, National Drought "
+    "Observatory; polygons of the Directorate-General for Water. MITECO does not endorse this map.")
 # Null land and who publishes its scarcity scenarios: by province (INE code); agency and url None where nobody does
 # in one place. URLs from MITECO's page of drought plans (planificacion-gestion-sequias.html).
 EXCLUDED = [
@@ -194,7 +195,7 @@ def doc(data: dict, computed: dict) -> dict:
             out["parts"] = [{k: p[k] for k in ("code", "name", "from", "scenario", "index")} for p in u["parts"]]
         units.append(out)
     return {
-        "version": VERSION, "months": data["months"], "plans": data["plans"], "vintage": data.get("vintage"),
+        "version": VERSION, "months": data["months"], "plans": data["plans"], "vintage": vintage(data.get("vintage")),
         "categories": [{"id": i, "name": n, "color": c, "description": d} for i, n, c, d in CATEGORIES],
         "null_label": NULL_LABEL, "note": NOTE, "description": DESCRIPTION, "districts": data["districts"],
         "units": units, "cell_unit": runs(computed["unit_of"]), "land_in_polygons": computed["in_polygons"],

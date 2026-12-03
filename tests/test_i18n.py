@@ -488,6 +488,9 @@ class EnglishDataTest(unittest.TestCase):
         ("embalses.json", ".reservoirs[].name"), ("embalses.json", ".reservoirs[].boletin_name"),
         ("embalses.json", ".basins[].name"),
         ("acuiferos.json", ".bodies[].name"),  # groundwater bodies as MITECO's plans name them ("Sierra de las Nieves")
+        # scarcity units as MITECO's reports name them, and the agencies and demarcations ("Galicia-Costa") by their names
+        ("escasez.json", ".units[].name"), ("escasez.json", ".units[].parts[].name"),
+        ("escasez.json", ".excluded[].name"), ("escasez.json", ".excluded[].agency"),
         ("clima.json", ".stations[].name"),  # AEMET's weather stations as AEMET (or the WMO header) names them
         ("lenses.json", ".lenses[].stations[].name"),  # the same stations on «Paraguas sí o no» (spain_paraguas)
         ("novedades.json", ".items[].lines[].places[]"),  # the basins, airports, ports, places a news line names

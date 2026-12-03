@@ -11,6 +11,8 @@
 // paraguas/: the tooltip of the lens «Paraguas sí o no», for a country whose lenses.json has it.
 // explore/: the fog of war "España por descubrir", for a country whose page settings have `explore`.
 // embalses/: the reservoirs week by week, for a country whose data has embalses.json.
+// escasez/: the official scarcity scenario of each unit month by month, for a country whose data has escasez.json
+//   (after embalses/, whose lens it follows in the picker).
 // aire/: air pollution at the measuring stations (NO2, PM2.5, ozone days), for a country whose data has aire.json.
 // chimeneas/: the releases to air each industrial complex declared to PRTR-España, for a country whose data has chimeneas.json.
 // covid/: COVID-19 cases, admissions and deaths by province week by week, for a country whose data has covid.json.
@@ -40,7 +42,7 @@
 // welcome/: «Por dónde empezar», doors to the game, a lens and the advisors, for a country whose page settings have
 //   `welcome` (last, so it knows which of them the map has).
 const MODULES = ["./cityView/index.js", "./advisors/index.js", "./layers/index.js", "./lang/index.js", "./game/index.js", "./fiestas/index.js",
-  "./sun/index.js", "./clima/index.js", "./paraguas/index.js", "./explore/index.js", "./embalses/index.js", "./covid/index.js", "./aire/index.js", "./chimeneas/index.js", "./transit/index.js", "./traffic/index.js",
+  "./sun/index.js", "./clima/index.js", "./paraguas/index.js", "./explore/index.js", "./embalses/index.js", "./escasez/index.js", "./covid/index.js", "./aire/index.js", "./chimeneas/index.js", "./transit/index.js", "./traffic/index.js",
   "./timeline/index.js", "./batallas/index.js",
   "./migration/index.js", "./proyecciones/index.js", "./novedades/index.js", "./expedicion/index.js", "./compare/index.js", "./trabajo/index.js", "./elecciones/index.js",
   "./avisos/index.js", "./mudarte/index.js", "./apellidos/index.js", "./tuberias/index.js", "./railHistory/index.js", "./incendios/index.js", "./rutas/index.js", "./playa/index.js", "./credits/index.js", "./welcome/index.js"];
