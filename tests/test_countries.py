@@ -13,6 +13,7 @@ from pipeline.core.paths import ROOT
 from pipeline.sources import sources_for
 from pipeline.sources.es.provinces import COMMUNITIES, PROVINCES, community_name, display_name
 from pipeline.sources.etopo import Etopo
+from pipeline.core.store import read_web
 
 
 class RegistryTest(unittest.TestCase):
@@ -1829,7 +1830,7 @@ class SpainLongevityTest(unittest.TestCase):
         self.assertIn("21.87", at65["description"]["en"])
 
     def test_the_longevity_group_follows_daily_life_and_holds_its_lenses(self):
-        doc = json.loads((ROOT / "sites" / "es" / "data" / "lenses.json").read_text(encoding="utf-8"))
+        doc = read_web(ROOT / "sites" / "es" / "data", "lenses.json")
         groups = [g["id"] for g in doc["groups"]]
         self.assertEqual(groups[groups.index("life") + 1], "longevity")
         self.assertEqual([l["id"] for l in doc["lenses"] if l["group"] == "longevity"],

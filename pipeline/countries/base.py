@@ -59,6 +59,19 @@ class Page:
 
 
 @dataclass(frozen=True)
+class LensFiles:
+    """Lenses whose values load the first time the browser needs them (DECISIONS A178-A180): a lens whose `values`
+    take more than `min_gzip` bytes gzipped, and is not in `eager`, goes to data/lenses/<id>.json and lenses.json
+    says `"values_from": "lenses/<id>"` instead (pipeline/build/lens_files.py, web/js/app/lensValues.js). `budget` caps
+    lenses.json and its overlays gzipped, the first download of every visit; `file_gzip` caps each lens file."""
+
+    eager: tuple[str, ...] = ()
+    min_gzip: int = 2_000
+    budget: dict[str, int] = field(default_factory=dict)
+    file_gzip: int = 60_000
+
+
+@dataclass(frozen=True)
 class Country:
     id: str
     name: str  # as shown on the map's banner
@@ -81,6 +94,7 @@ class Country:
     relief_std_m: tuple[float, float] = (85.0, 260.0)  # elevation std. dev. for hills, mountains (see world.py)
     claim_tiny_regions: bool = False  # a region with no hex by majority claims the hex at its centroid (see world.py)
     page: Page | None = None  # None: web/index.html as written (the United States)
+    lens_files: LensFiles | None = None  # None: every lens's values in lenses.json (the United States)
     interim_dir: Path = INTERIM
     web_data_dir: Path = WEB_DATA
     extra: dict = field(default_factory=dict)

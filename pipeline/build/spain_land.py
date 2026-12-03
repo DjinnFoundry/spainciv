@@ -26,6 +26,7 @@ from ..core.store import load_interim, load_interim_payload, write_web
 from ..countries import active
 from ..sources.es.catastro import FORAL_PROVINCES, MERGED
 from ..sources.es.provinces import PROVINCES
+from . import lens_files
 from .lenses import COUNTY_LENSES
 
 SOURCES = ["catastro_municipios"]  # what spain.py needs for the lenses
@@ -278,7 +279,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     if active().id not in COUNTRIES:
         return []
     out = []
-    by_id = {l["id"]: l for l in json.loads((Path(web_dir) / "lenses.json").read_text())["lenses"]}
+    by_id = lens_files.lenses_by_id(Path(web_dir))
     missing = [i for i in ("land_value", "ponencia_age", "rural_value") if i not in by_id]
     if missing:
         return [("FAIL", f"Catastro lenses missing: {missing}")]

@@ -102,7 +102,8 @@ export function lensButton(app, lensId, label) {
   };
   sync();
   b.addEventListener("click", () => {
-    app.setLens(app.state.lens?.id === lensId ? null : lensId);
+    // Again once the lens is on: a lens whose values load from a file of its own comes a moment later (A178).
+    Promise.resolve(app.setLens(app.state.lens?.id === lensId ? null : lensId)).then(sync);
     sync();
   });
   b._sync = sync;

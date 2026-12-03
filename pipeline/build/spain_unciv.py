@@ -48,6 +48,7 @@ from ..core.lang import pick, tr
 from ..countries import active
 from ..sources.es.ine_people import ages_from
 from ..sources.es.provinces import COMMUNITY_OF
+from . import lens_files
 from . import spain_flags, unciv
 from . import spain_unciv_fiestas as fiestas
 from . import spain_unciv_fire as fire
@@ -562,9 +563,9 @@ def build() -> None:
             points[resource].append(proj(*muni["centre"]))
 
     # Area resources.
-    food = next(lens for lens in load_web("lenses.json")["lenses"] if lens["id"] == "food")
+    food = next(lens for lens in lens_files.load()["lenses"] if lens["id"] == "food")
     # The designations' names in every language, for the Unciv page's list of those left out ("(DOP)", "(PDO)").
-    food_names = next(lens for lens in load_web("lenses.json", texts=True)["lenses"] if lens["id"] == "food")["names"]
+    food_names = next(lens for lens in lens_files.load(texts=True)["lenses"] if lens["id"] == "food")["names"]
     families = {n["name"]: n["family"] for n in load_interim("calidad_diferenciada")["names"]}
     by_designation = designation_resources(food["names"], families)
     weights = area_weights(grid, lambda c: fine.center(*fine.col_row(c)), food["labels"], set(by_designation))

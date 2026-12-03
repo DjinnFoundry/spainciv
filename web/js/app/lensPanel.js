@@ -72,7 +72,7 @@ export function lensPanel(app, lensOrLenses, { mode, width = 360, label, open, c
       dock = app.ui.dock("left", { width, label: label ?? lenses[0].name });
       dock.classList.add(CLASS);
       dock.addEventListener("click", onClick);
-      if (!mine(app.state.lens)) app.setLens(pick?.() ?? lenses[0]);
+      if (!mine(app.state.lens) && !mine(app.lensLoading)) app.setLens(pick?.() ?? lenses[0]); // one of ours may be on its way
       open(dock);
     },
     exit() {
@@ -84,6 +84,7 @@ export function lensPanel(app, lensOrLenses, { mode, width = 360, label, open, c
         app.ui.undock("left");
         dock = null;
         if (mine(app.state.lens)) app.setLens(null);
+        else if (mine(app.lensLoading)) app.setLens(app.state.lens); // one of ours on its way: it does not come
       } finally {
         leaving = false;
       }

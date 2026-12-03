@@ -28,7 +28,7 @@ BY_ID = {c["id"]: (m["key"], c) for m in PICKS["ministries"] for c in m["charact
 
 
 def raw(name):
-    return json.loads((DATA / name).read_text(encoding="utf-8"))
+    return read_web(DATA, name)  # lenses.json with the values of its lens files (DECISIONS A178)
 
 
 def template_of(line):
@@ -713,6 +713,7 @@ class BuiltDataTest(unittest.TestCase):
             for p in DATA.glob("*.json"):
                 if p.stem.split(".")[0] in [n.removesuffix(".json") for n in B.INPUTS] or p.name.startswith("consejeros_"):
                     shutil.copy(p, tmp)
+            shutil.copytree(DATA / "lenses", Path(tmp) / "lenses")  # the values lenses.json reads from files (A178)
             path = Path(tmp) / "consejeros_land.json"
             doc = json.loads(path.read_text(encoding="utf-8"))
             doc["lines"][0]["value"] += 1
@@ -724,6 +725,7 @@ class BuiltDataTest(unittest.TestCase):
             for p in DATA.glob("*.json"):
                 if p.stem.split(".")[0] in [n.removesuffix(".json") for n in B.INPUTS] or p.name.startswith("consejeros_"):
                     shutil.copy(p, tmp)
+            shutil.copytree(DATA / "lenses", Path(tmp) / "lenses")  # the values lenses.json reads from files (A178)
             self.assertEqual([lvl for lvl, _ in B.check(tmp)], ["PASS"])
             path = Path(tmp) / "consejeros_culture.en.json"
             doc = json.loads(path.read_text(encoding="utf-8"))

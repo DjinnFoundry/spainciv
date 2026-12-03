@@ -240,6 +240,7 @@ export function initLensDock(opts) {
   const legend = document.getElementById("legend");
   let active = null;
   let band = null;
+  let loadingId = null; // a lens whose values are on their way (loading()): its button says so
   let recent = (loadRecent() || DEFAULT_RECENT).filter((id) => byId.has(id));
   for (const l of lenses) if (recent.length < 3 && !recent.includes(l.id)) recent.push(l.id);
   recent = recent.slice(0, 3);
@@ -254,8 +255,9 @@ export function initLensDock(opts) {
     ? l.ramp.map((c, k, a) => `${esc(c)} ${(k / a.length) * 100}% ${((k + 1) / a.length) * 100}%`).join(",")
     : l.ramp.map(esc).join(","));
   const isActive = (l) => (l.id ?? null) === (active?.id ?? null);
+  const busy = (l) => (l.id != null && l.id === loadingId ? ` busy" aria-busy="true` : "");
   const quickBtn = (l) =>
-    `<button class="lens-btn ${isActive(l) ? "active" : ""}" data-id="${esc(l.id ?? "")}" aria-pressed="${isActive(l)}"
+    `<button class="lens-btn ${isActive(l) ? "active" : ""}${busy(l)}" data-id="${esc(l.id ?? "")}" aria-pressed="${isActive(l)}"
       title="${esc(t(l.id ? "core.lens.lensTitle" : "core.lens.noLensTitle", { name: l.name }))}">${glyph(l, 15)}<span>${esc(l.name)}</span></button>`;
 
   function renderQuick() {
@@ -263,6 +265,7 @@ export function initLensDock(opts) {
     quick.innerHTML = row.map(quickBtn).join("");
     const inRow = !active || recent.includes(active.id);
     moreBtn.classList.toggle("active", !inRow);
+    moreBtn.classList.toggle("busy", loadingId != null && !recent.includes(loadingId));
     moreBtn.innerHTML = `${icon("layers", "▤", { size: 15 })}<span>${inRow ? t("core.lens.lenses") : esc(active.name)}</span><span class="caret" aria-hidden="true">▾</span>`;
     moreBtn.title = t("core.lens.allTitle");
     moreBtn.hidden = !lenses.length;
@@ -282,7 +285,7 @@ export function initLensDock(opts) {
     const groups = [...(lensFile?.groups || [])];
     const known = new Set(groups.map((g) => g.id));
     if (lenses.some((l) => !known.has(l.group))) groups.push({ id: "__other", name: t("core.lens.other") });
-    const tile = (l) => `<button class="lp-tile ${isActive(l) ? "active" : ""}" data-id="${esc(l.id ?? "")}" aria-pressed="${isActive(l)}"
+    const tile = (l) => `<button class="lp-tile ${isActive(l) ? "active" : ""}${busy(l)}" data-id="${esc(l.id ?? "")}" aria-pressed="${isActive(l)}"
         title="${esc(l.description || l.name)}">
         <span class="lp-ic">${glyph(l, 20)}</span><span class="lp-nm">${esc(l.name)}</span>
         ${l.ramp ? `<i class="lp-ramp" style="background:linear-gradient(90deg, ${rampStops(l)})"></i>` : `<i class="lp-ramp terrain"></i>`}
@@ -725,6 +728,14 @@ export function initLensDock(opts) {
       if (!picker.hidden) renderPicker();
       renderLegend();
       showBand();
+    },
+    // A lens whose values are on their way (main.js setLens), or null once they are in or failed: its button pulses.
+    loading(lens) {
+      const id = lens?.id ?? null;
+      if (id === loadingId) return;
+      loadingId = id;
+      renderQuick();
+      if (!picker.hidden) renderPicker();
     },
     // A lens main.js added to lenses.json's list after the dock started (app.addLens).
     add(lens) {

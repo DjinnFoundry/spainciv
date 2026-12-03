@@ -22,7 +22,6 @@ and the FILES; SOURCES go into its REQUIRES.
 
 from __future__ import annotations
 
-import gzip
 import json
 from datetime import date
 from pathlib import Path
@@ -33,6 +32,7 @@ from ..sources.es.aeat_irpf import FORAL
 from ..sources.es.conprel import AREAS, NON_FINANCIAL
 from ..sources.es.ine_daily import province_of
 from ..sources.es.provinces import PROVINCES, display_name
+from . import lens_files
 from .lenses import _spread, places_file
 from .spain_crime import hex_units
 from .spain_daily import SPREAD, by_municipality, listed_or_rest
@@ -47,12 +47,6 @@ FILE = "hacienda"  # web/data/hacienda.json, the advisor's figures by province
 # The tooltip lines of the lenses ({names, labels}, places_from): one file for the IRPF lenses, one for the municipal.
 PLACES = {"irpf": "hacienda_irpf", "municipal": "hacienda_municipios"}
 FILES = [FILE, *PLACES.values()]
-# lenses.json and its English overlay, gzipped, the first download of every visit (check): 487 and 67 kB before this
-# group, 550 and 69 kB with its five lenses of values, and a little room; raised to 750 kB when the energy lenses
-# added 26 kB of values alone (716 kB). The land zoning lenses took it to 774 kB with values alone, and the centenarians'
-# 3,400 lines went out to their own file (730 kB). A lens with many tooltip lines takes them out to a file of its own
-# (places_from, names_from) rather than raise this.
-LENSES_GZIP_BUDGET = {"lenses.json": 750_000, "lenses.en.json": 90_000}
 # places_from files whose lines name only some of the hexes with a value (check): the centenarians lens has a value in
 # every hex (Spain's rate where nobody is 100) and a line only where a municipality has centenarians. Their check is the
 # other way round: no line in a hex without a value.
@@ -518,13 +512,13 @@ def hacienda_doc(padron: dict, geoids: list[str]) -> dict:
 
 def check(web_dir) -> list[tuple[str, str]]:
     """The places_from files (these and every other builder's) against the lenses that name from them (one line per
-    name, a label per hex, indices in range), and lenses.json within LENSES_GZIP_BUDGET. Nothing to check on a map
+    name, a label per hex, indices in range). lenses.json's budget is lens_files.check's. Nothing to check on a map
     without such lenses."""
     web_dir = Path(web_dir)
     path = web_dir / "lenses.json"
     if not path.exists():
         return []
-    lenses = [l for l in json.loads(path.read_text())["lenses"] if l.get("places_from")]
+    lenses = [l for l in lens_files.load(web_dir)["lenses"] if l.get("places_from")]
     if not lenses:
         return []
     out = []
@@ -550,9 +544,4 @@ def check(web_dir) -> list[tuple[str, str]]:
             out.append(("FAIL", f"{name}.json: hexes with a line and no value of {stray}"))
         else:
             out.append(("PASS", f"{name}.json: {len(names)} lines for {users}"))
-    for file, budget in LENSES_GZIP_BUDGET.items():
-        if (web_dir / file).exists():
-            size = len(gzip.compress((web_dir / file).read_bytes(), 9))
-            out.append(("PASS" if size <= budget else "FAIL",
-                        f"{file}: {size / 1e3:.0f} kB gzipped, budget {budget / 1e3:.0f} kB"))
     return out

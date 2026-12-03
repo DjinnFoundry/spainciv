@@ -14,6 +14,7 @@ from pipeline.build import spain_wellbeing as sw
 from pipeline.core.lang import pick
 from pipeline.sources.es import ecv_bienestar as ecv
 from pipeline.sources.es.provinces import COMMUNITIES
+from pipeline.core.store import read_web
 
 CODES = list(COMMUNITIES)
 REGION = {code: nuts for nuts, code in ecv.NUTS2.items()}
@@ -495,7 +496,7 @@ class PublishedClassificationTest(unittest.TestCase):
 
     def test_the_2025_verdicts(self):
         es = countries.COUNTRIES["es"]
-        lenses = {l["id"]: l for l in json.loads((es.web_data_dir / "lenses.json").read_text(encoding="utf-8"))["lenses"]}
+        lenses = {l["id"]: l for l in read_web(es.web_data_dir, "lenses.json")["lenses"]}
         for key, expected in self.EXPECTED.items():
             survey = lenses[key]["survey"]
             self.assertEqual(survey["year"], 2025)

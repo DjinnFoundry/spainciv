@@ -122,6 +122,7 @@ export default {
   "map.searchKey": "Pulsa / o Ctrl K para buscar",
   "map.minimap.hide": "Ocultar el minimapa",
   "map.loadError": "No se han podido cargar los datos del mapa ({error}). Ejecuta \"uv run python -m pipeline all --country es\" y sirve el sitio por HTTP.",
+  "map.lensLoadError": "No se ha podido cargar la lente «{name}». Prueba otra vez dentro de un momento.",
   "map.layers": "Capas del mapa",
   "map.layers.title": "Capas del mapa: carreteras, ferrocarril y más",
   "map.layers.count": "Capas del mapa ({on} de {n} activas)",

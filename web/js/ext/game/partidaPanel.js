@@ -49,10 +49,12 @@ function save(change) {
   }
 }
 
-/** The data, the first time the tab opens: partida.json, habitantes.json, wonders.json; the rest is already loaded. */
+/** The data, the first time the tab opens: partida.json, habitantes.json, wonders.json and the values of the lenses
+ *  the game reads (P.LENS_IDS, some in files of their own); the rest is already loaded. */
 export async function loadPartida(app, w) {
-  const [part, hab, wonders] = await Promise.all(["partida", "habitantes", "wonders"].map((n) => app.loadData(n)));
-  if (!part || !hab) return null;
+  const [part, hab, wonders, values] = await Promise.all([...["partida", "habitantes", "wonders"].map((n) => app.loadData(n)),
+    app.lensValues(P.LENS_IDS.filter((id) => app.lensById.has(id)))]);
+  if (!part || !hab || values.some((v) => !v)) return null;
   const nation = app.data.nation?.nation || app.data.nation;
   return P.partidaData({ w, part, people: hab.people, lenses: app.lensById, wonders: wonders?.wonders || [], resources: app.data.resources,
     states: app.data.states, nation: nation.yields });
