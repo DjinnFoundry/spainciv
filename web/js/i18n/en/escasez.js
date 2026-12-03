@@ -34,7 +34,7 @@ export default {
   "escasez.tip.noMonth": "no scenario in this month's report",
   "escasez.tip.split": "the 2026 plans split it in two and the map lacks the new boundaries; the worse one is painted",
   "escasez.tip.part": "{name}: {scenario} for {months}",
-  "escasez.tip.agency": "No data in the national report: {agency} publishes {area}",
+  "escasez.tip.agency": "No data in the national report. {area} has its own plan, published by {agency}",
   "escasez.tip.islands": "No data in the national report: {area} is not in the Ministry's reports",
   "adv.land.scarcity.title": "Water scarcity",
   "adv.land.scarcity.kicker": "Report for {month}",

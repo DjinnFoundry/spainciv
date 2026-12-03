@@ -136,7 +136,7 @@ class PanelTest(unittest.TestCase):
         self.assertIn("Limia (Miño-Sil)", got["res"][0])
         self.assertIn("Emergencia", got["res"][0])
         self.assertIn("índice de escasez", got["res"][0])
-        self.assertIn("Agència Catalana de l'Aigua", got["res"][1])
+        self.assertIn("que publica Agència Catalana de l'Aigua", got["res"][1])
 
 
 if __name__ == "__main__":

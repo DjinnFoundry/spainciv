@@ -337,14 +337,15 @@ class SpanishDataTest(unittest.TestCase):
              "places_from",  # a lens's data file of tooltip lines (hacienda_municipios)
              "labels_by",  # lenses.json: "state", a lens with one tooltip line per province (the surnames)
              "values_by"}  # lenses.json: "state", a lens with one value per province (the surnames)
-    # (file, key) whose values are codes in that file only: unciv.json's fire-season tile classes, Unciv's filters.
+    # (file, key) whose values are codes in that file only: unciv.json's fire-season tile classes and drought terrains,
+    # Unciv's filters;
     # the future climate's agreement hatch (base64 bitsets, where "of" or "and" turn up);
     # aire.json: a station's area, rural subarea and method, which the browser names (web/js/i18n/*/aire.js);
     # mudarte.json: the cities.json field or lenses.json lens a criterion reads; expediciones.json: a card's lens and the
     # kinds of the deal's pattern; parecidos.json: the lens ids of a trivial group and of an agreement row or the control;
     # consejeros_<key>.json: the panel, measure, operation, level and lens ids of each line, a character's initials and
     # the language code of a quote's original.
-    FILE_CODES = {("unciv.json", "class"), ("aire.json", "area"), ("aire.json", "rural"), ("aire.json", "method"),
+    FILE_CODES = {("unciv.json", "class"), ("unciv.json", "terrain"), ("aire.json", "area"), ("aire.json", "rural"), ("aire.json", "method"),
                   ("mudarte.json", "field"), ("mudarte.json", "lens"), ("expediciones.json", "lens"),
                   ("expediciones.json", "pattern"), ("parecidos.json", "lens_ids"),
                   ("parecidos.json", "lens")} | {(f"{CLIMA_FUTURO}_{c}.json", "hatch") for c in CLIMA_COMBOS} \

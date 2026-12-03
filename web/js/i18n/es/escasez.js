@@ -34,7 +34,7 @@ export default {
   "escasez.tip.noMonth": "sin escenario en el informe de este mes",
   "escasez.tip.split": "los planes de 2026 la parten en dos y el mapa no tiene sus nuevas fronteras; se pinta la más grave",
   "escasez.tip.part": "{name}: {scenario}, desde hace {months}",
-  "escasez.tip.agency": "Sin datos en el informe estatal: {area} los publica {agency}",
+  "escasez.tip.agency": "Sin datos en el informe estatal. {area} tiene su propio plan, que publica {agency}",
   "escasez.tip.islands": "Sin datos en el informe estatal: {area} no está en los informes del Ministerio",
   "adv.land.scarcity.title": "Escasez de agua",
   "adv.land.scarcity.kicker": "Informe de {month}",
