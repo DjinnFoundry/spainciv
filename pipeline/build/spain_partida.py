@@ -1,0 +1,405 @@
+"""partida.json: what «Tres ciudades» / "Three cities" reads for every land hex of Spain, the game tab of the daily game
+(web/js/ext/game/partida.js; DECISIONS A130-A134, E373-E382, F146, F147).
+
+* **Yields** (E374): the definitions of nation.json. Food = CNAE section A, Production = B + C + F, Culture = R, all
+  employed residents counted where they live (INE Annual Population Census, 1 January 2024); Science = (J + M) × the
+  community's R&D personnel per J + M worker (spain.rd_rates, INE R&D statistic 2025), null in Ceuta and Melilla
+  (statistical secrecy). Each municipality's sections go to its hexes in the share each hex holds of it
+  (spain.population_weights: the area-proportional split of every municipal lens), and the integers are rounded by the
+  largest remainder, so that Food, Production and Culture add up exactly to nation.json and Science to the rounded sum
+  of the communities.
+* **«estimado»** (E375): INE gives the sections only for municipalities of 500 residents or more (table 69992 and
+  69962). For each province and section, the remainder (province minus its detailed municipalities) is shared among
+  its other municipalities by each one's employed residents (table 66594, the same census date); those INE leaves blank
+  first get a slice of what is left (the province's remainder of employed minus the known small ones) by their Padrón
+  2024 residents. `modelled` holds the part of each hex's yield that comes from this split.
+* **Residents per year** (E376): the same shares times each municipality's Padrón figure of 1 January of the year,
+  after fill_year (a municipality that absorbed others adds up their figures; one split from a parent takes the
+  parent's figure by area share). 2025 is habitantes.json, not repeated here.
+* **Gold** (E381): the GDP of each province (INE Regional Accounts) ÷ its Padrón residents on 1 January of the same
+  year, euros, every year of the ten that has both (2025 only for the single-province communities, the ones INE's
+  advance estimate covers), with INE's estimate stage of each year. Provincial context, never split per hex.
+* **id** (A131): six base-36 characters of a sha256 over every input the game's model reads, so a game code made on
+  other data is recognised.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from collections import Counter
+from pathlib import Path
+
+from ..core.lang import tr
+from ..core.store import load_interim, load_interim_payload, write_web
+from ..countries import active
+from ..sources.es.provinces import COMMUNITIES, COMMUNITY_OF
+from . import spain_habitantes
+from .spain import population_weights, rd_rates
+from .spain_novedades import STAGES
+from .texts_es import vintage
+
+REQUIRES = ["_world", "siane", "ine_padron", "ine_censo_ocupados", "ine_censo_actividad", "ine_imasd", "ine_pib",
+            "ine_alteraciones", "lenses.json", "habitantes.json", "wonders.json", "nation.json", "world.json"]
+FILE = "partida.json"
+PRODUCES = [FILE]
+COUNTRIES = ("es",)
+
+VERSION = 1
+FIRST_YEAR, LAST_YEAR = 2016, 2025  # the ten turns: the Padrón of 1 January 2016 … 2025
+SOURCES = ["ine_padron", "ine_alteraciones", "ine_censo_ocupados", "ine_censo_actividad", "ine_imasd", "ine_pib"]
+SECTIONS = ("A", "B", "C", "F", "J", "M", "R")
+YIELD_SECTIONS = {"food": ("A",), "production": ("B", "C", "F"), "culture": ("R",)}
+PATRIMONIO = ("heritage", "museums", "castles", "fiestas")  # the lenses whose counts make a hex's patrimonio (E377)
+NO_RD = ("18", "19")  # Ceuta and Melilla: INE keeps their R&D personnel secret
+ABSORBED = ("absorbed", "merged")
+
+NOTES = {
+    "estimado": tr("INE no publica el empleo por sector de los municipios de menos de 500 habitantes. Lo que falta en "
+                   "cada provincia se reparte entre ellos según sus ocupados del mismo censo; esa parte es un "
+                   "«estimado».",
+                   "INE does not publish employment by sector for municipalities of fewer than 500 residents. What is "
+                   "missing in each province is shared among them by their employed residents in the same census; "
+                   "that part is an «estimate»."),
+    "science": tr("Ciencia es el personal en I+D de la comunidad, en equivalencia a jornada completa (EJC), repartido "
+                  "entre sus hexágonos por los ocupados en información y comunicaciones y en actividades profesionales, "
+                  "científicas y técnicas; ningún hexágono tiene una cifra propia. Ceuta y Melilla no tienen dato.",
+                  "Science is the community's R&D personnel in full-time equivalent (FTE), shared among its hexes by the "
+                  "residents employed in information and communication and in professional, scientific and technical "
+                  "activities; no hex has a figure of its own. Ceuta and Melilla have no figure."),
+    "census": tr("Comida, Producción, Ciencia y Cultura no cambian en los diez turnos, porque el INE no da el empleo por "
+                 "sector ni la I+D año a año por municipio; solo los habitantes cambian de año en año.",
+                 "Food, Production, Science and Culture stay the same in all ten turns, because INE does not publish "
+                 "employment by sector or R&D year by year per municipality; only the residents change from year to "
+                 "year."),
+    "gold": tr("El oro es el PIB por habitante de la provincia (Contabilidad Regional del INE ÷ Padrón), contexto "
+               "provincial que no se reparte por hexágonos ni suma puntos.",
+               "Gold is the province's GDP per inhabitant (INE Regional Accounts ÷ Padrón), provincial context that "
+               "is not split among hexes and scores no points."),
+}
+
+
+# --- the modelled remainder ----------------------------------------------------------------------------------------
+
+def remainder_sections(province: dict, detailed: dict[str, dict], small: list[str], employed: dict[str, int | None],
+                       residents: dict[str, int | None]) -> dict[str, dict[str, float]]:
+    """The sections of the municipalities INE does not detail, in one province (E375).
+
+    province: the province's {total, A, B, …}; detailed: {code: sections} of its detailed municipalities; small: its
+    other municipalities; employed: each small one's employed residents (table 66594) or None where INE leaves it
+    blank; residents: Padrón residents of the census year, to share what is left among the blank ones. Returns {code:
+    {section: float}} for the small ones, adding up to the province's remainder of each section."""
+    if not small:
+        return {}
+    rem = {s: province.get(s, 0) - sum(v.get(s, 0) for v in detailed.values()) for s in SECTIONS}
+    rem_total = province["total"] - sum(v["total"] for v in detailed.values())
+    known = sum(e for e in employed.values() if e)
+    left = max(rem_total - known, 0)
+    blank = [g for g in small if not employed.get(g)]
+    blank_res = sum(residents.get(g) or 0 for g in blank)
+    weight = {g: employed[g] if employed.get(g) else (left * (residents.get(g) or 0) / blank_res if blank_res else 0)
+              for g in small}
+    whole = sum(weight.values())
+    return {g: {s: rem[s] * weight[g] / whole if whole else 0.0 for s in SECTIONS} for g in small}
+
+
+def municipal_sections(world: dict, occ: dict, act: dict, padron: dict, census_year: int) -> tuple[dict, set]:
+    """({code: sections} for every municipality of the map, detailed or modelled; the codes that are modelled)."""
+    det = occ["municipalities"]
+    muni = padron["municipalities"]
+    small: dict[str, list[str]] = {}
+    for g in world["counties"]:
+        if g not in det:
+            small.setdefault(g[:2], []).append(g)
+    out = {g: {s: float(v.get(s, 0)) for s in SECTIONS} for g, v in det.items()}
+    modelled: set[str] = set()
+    for prov, codes in sorted(small.items()):
+        detailed = {g: v for g, v in det.items() if g[:2] == prov}
+        employed = {g: (act["municipalities"].get(g) or {}).get("employed") for g in codes}
+        residents = {g: muni.get(g, {}).get("pop", {}).get(str(census_year)) for g in codes}
+        part = remainder_sections(occ["provinces"][prov], detailed, codes, employed, residents)
+        out |= part
+        modelled |= set(part)
+    return out, modelled
+
+
+# --- residents per year --------------------------------------------------------------------------------------------
+
+def fill_year(code: str, year: int, pop: dict[str, dict], events: list[dict], hits: dict[str, int]) -> float | None:
+    """A municipality's Padrón residents on 1 January of `year`, filling a gap (E376): when it has no figure, the sum of
+    the municipalities it absorbed that have one; failing that, when it split from a parent, the parent's figure shared
+    among the parent and its children with no figure that year by area share (`hits`: the map's samples on each, so a
+    child too small to be sampled gets 0). None when nothing gives it."""
+    y = str(year)
+    own = pop.get(code, {}).get(y)
+    if own is not None:
+        return own
+    absorbed = [e["code"] for e in events if e["kind"] in ABSORBED and code in e.get("into", [])]
+    parts = [pop[g][y] for g in absorbed if pop.get(g, {}).get(y) is not None]
+    if parts:
+        return sum(parts)
+    for e in events:
+        if e["kind"] != "split" or e["code"] != code:
+            continue
+        for parent in e.get("from", []):
+            whole = pop.get(parent, {}).get(y)
+            if whole is None:
+                continue
+            group = [parent] + sorted({x["code"] for x in events if x["kind"] == "split" and parent in x.get("from", [])
+                                       and pop.get(x["code"], {}).get(y) is None})
+            area = sum(hits.get(g, 0) for g in group)
+            return whole * hits.get(code, 0) / area if area else None
+    return None
+
+
+def parent_share(code: str, year: int, pop: dict[str, dict], events: list[dict], hits: dict[str, int]) -> float | None:
+    """A parent's own residents in a year when some of its children had no figure yet: the parent's figure times its
+    area share of the group (the counterpart of fill_year's split rule), else its own figure."""
+    y = str(year)
+    own = pop.get(code, {}).get(y)
+    if own is None:
+        return fill_year(code, year, pop, events, hits)
+    kids = sorted({e["code"] for e in events if e["kind"] == "split" and code in e.get("from", [])
+                   and pop.get(e["code"], {}).get(y) is None and e["code"] in hits})
+    if not kids:
+        return own
+    area = sum(hits.get(g, 0) for g in [code, *kids])
+    return own * hits.get(code, 0) / area if area else own
+
+
+def largest_remainder(values: list[float], target: int) -> list[int]:
+    """Whole numbers that add up to `target`, each the floor of its value plus one for the largest remainders (ties to
+    the lower index). The values must add up to within one unit per value of target."""
+    floors = [int(v // 1) for v in values]
+    need = target - sum(floors)
+    order = sorted(range(len(values)), key=lambda k: (-(values[k] - floors[k]), k))
+    if not 0 <= need <= len(values):
+        raise ValueError(f"largest_remainder: cannot reach {target} from {sum(values):.2f}")
+    for k in order[:need]:
+        floors[k] += 1
+    return floors
+
+
+# --- the per-hex figures -------------------------------------------------------------------------------------------
+
+def hex_shares(weights: list, pops: list) -> list[list[tuple[int, float]]]:
+    """Each cell's [(municipality index, share of the municipality)], from spain.population_weights."""
+    return [[(k, ppl / pops[k]) for k, ppl in parts if pops[k]] for parts in weights]
+
+
+def hex_yields(cells: list[int], shares: list, counties: list[str], sections: dict, modelled_codes: set,
+               rates: dict) -> tuple[dict, dict]:
+    """({yield: [float per land cell]}, {yield: [float per land cell]} of the modelled part)."""
+    keys = ("food", "production", "science", "culture")
+    vals = {k: [0.0] * len(cells) for k in keys}
+    est = {k: [0.0] * len(cells) for k in keys}
+    for n, cell in enumerate(cells):
+        for k, share in shares[cell]:
+            g = counties[k]
+            sec = sections.get(g)
+            if not sec:
+                continue
+            got = {y: sum(sec[s] for s in ss) * share for y, ss in YIELD_SECTIONS.items()}
+            rate = rates.get(COMMUNITY_OF[g[:2]])
+            got["science"] = (sec["J"] + sec["M"]) * share * rate if rate else 0.0
+            for y, v in got.items():
+                vals[y][n] += v
+                if g in modelled_codes:
+                    est[y][n] += v
+    return vals, est
+
+
+def hex_pop(cells: list[int], shares: list, counties: list[str], year: int, pop: dict, events: list, hits: dict) -> list[int]:
+    """Residents of each land cell on 1 January of `year`, rounded as spain_habitantes.doc does."""
+    figure = {}
+    for k, g in enumerate(counties):
+        v = parent_share(g, year, pop, events, hits)
+        figure[k] = v or 0
+    return [round(sum(figure[k] * share for k, share in shares[c])) for c in cells]
+
+
+def gdp_per_head(pib: dict, padron: dict, years: list[int]) -> dict[str, dict[str, int]]:
+    """{province: {year: GDP ÷ Padrón residents on 1 January of that year}}, euros, for the years with both."""
+    out = {}
+    for fips, series in sorted(pib["series"].items()):
+        people = padron["provinces"].get(fips, {}).get("pop", {})
+        row = {str(y): round(series[str(y)] / people[str(y)]) for y in years
+               if series.get(str(y)) is not None and people.get(str(y))}
+        if row:
+            out[fips] = row
+    return out
+
+
+def gdp_stages(pib: dict, years: list[int]) -> dict:
+    """{year: INE's estimate stage, as each language says it} for the years whose stage INE gives."""
+    status = pib.get("status") or {}
+    return {str(y): STAGES[status[str(y)]] for y in years if status.get(str(y)) in STAGES}
+
+
+def rd_sum(rd: dict) -> int:
+    """The communities' R&D personnel added up and rounded: what the hexes' Science adds up to (Ceuta and Melilla,
+    secret, are not in it; INE's national total is a little more)."""
+    return round(sum((rd["communities"].get(c) or {}).get("personnel_fte") or 0 for c in COMMUNITIES))
+
+
+def model_id(doc_: dict, people: list, lenses: dict, wonders: list, world: dict, nation_yields: dict) -> str:
+    """Six base-36 characters of a sha256 over every input the game's model reads (A131)."""
+    body = {
+        "file": {k: doc_[k] for k in ("years", "cells", "yields", "modelled", "pop", "spain_pop", "gdp_pc")},
+        "people": people,
+        "lenses": [lenses[k] for k in PATRIMONIO],
+        "wonders": [[w.get("cell"), w.get("cells"), w.get("rule")] for w in wonders],
+        "world": [world["owner"], world["grid"]],
+        "nation": nation_yields,
+    }
+    n = int(hashlib.sha256(json.dumps(body, separators=(",", ":"), sort_keys=True).encode()).hexdigest(), 16)
+    digits = "0123456789abcdefghijklmnopqrstuvwxyz"
+    out = ""
+    for _ in range(6):
+        n, r = divmod(n, 36)
+        out += digits[r]
+    return out
+
+
+def model_inputs(web: Path) -> tuple[list, dict, list, dict, dict]:
+    """(habitantes.people, {lens: values}, wonders, world, nation yields) as the web data has them."""
+    read = lambda n: json.loads((web / n).read_text())
+    lenses = {l["id"]: l["values"] for l in read("lenses.json")["lenses"] if l["id"] in PATRIMONIO}
+    world = read("world.json")
+    return (read(f"{spain_habitantes.FILE}.json")["people"], lenses, read("wonders.json")["wonders"],
+            {"owner": world["owner"], "grid": world["grid"]}, read("nation.json")["nation"]["yields"])
+
+
+def doc(world: dict, weights: list, pops: list, sections: dict, modelled_codes: set, rates: dict, padron: dict,
+        events: list, pib: dict, nation_yields: dict, years: list[int], census_year: int, rd_year: int,
+        vintages: dict, rd_total: int) -> dict:
+    """The file without its id."""
+    owner, counties = world["owner"], world["counties"]
+    cells = [c for c, o in enumerate(owner) if o >= 0]
+    owner_fips = [world["states"][o] if o >= 0 else None for o in owner]
+    shares = hex_shares(weights, pops)
+    vals, est = hex_yields(cells, shares, counties, sections, modelled_codes, rates)
+    no_rd = [n for n, c in enumerate(cells) if COMMUNITY_OF[owner_fips[c]] in NO_RD]
+    yields, modelled = {}, {}
+    for key, v in vals.items():
+        target = round(sum(v)) if key == "science" else nation_yields[key]
+        yields[key] = largest_remainder(v, target)
+        modelled[key] = [min(y, round(m)) for y, m in zip(yields[key], est[key])]
+    if sum(yields["science"]) != rd_total:
+        raise ValueError(f"science adds up to {sum(yields['science'])}, the communities to {rd_total}")
+    for n in no_rd:
+        yields["science"][n] = None
+    hits = Counter(k for s in world["county_samples"] for k in s if k >= 0)
+    hits_by_code = {counties[k]: h for k, h in hits.items()}
+    muni = padron["municipalities"]
+    pop_years = {str(y): hex_pop(cells, shares, counties, y, {g: m.get("pop", {}) for g, m in muni.items()}, events,
+                                 hits_by_code) for y in years[:-1]}
+    return {
+        "version": VERSION, "sources": SOURCES, "vintage": vintages,
+        "years": years, "census_year": census_year, "rd_year": rd_year, "cells": cells,
+        "yields": yields, "modelled": modelled, "pop": pop_years,
+        "spain_pop": {str(y): padron["nation"][str(y)] for y in years},
+        "gdp_pc": gdp_per_head(pib, padron, years),
+        "gdp_stage": gdp_stages(pib, years),
+        "notes": NOTES,
+    }
+
+
+# --- checks --------------------------------------------------------------------------------------------------------
+
+def problems(doc_: dict, owner: list[int], nation_yields: dict, rd_total: int | None, people: list) -> list[str]:
+    """What is wrong with a partida.json against the grid, nation.json's yields, the communities' R&D personnel
+    (rd_total; None leaves Science's total unchecked) and habitantes.json (empty when nothing is)."""
+    out = []
+    cells = doc_.get("cells") or []
+    land = [c for c, o in enumerate(owner) if o >= 0]
+    if cells != land:
+        out.append(f"cells must be the {len(land)} land cells in order")
+    n = len(cells)
+    years = doc_.get("years") or []
+    if years != list(range(FIRST_YEAR, LAST_YEAR + 1)):
+        out.append(f"years must run {FIRST_YEAR}-{LAST_YEAR}")
+    for key in ("food", "production", "science", "culture"):
+        y, m = doc_.get("yields", {}).get(key), doc_.get("modelled", {}).get(key)
+        if not isinstance(y, list) or len(y) != n or not isinstance(m, list) or len(m) != n:
+            out.append(f"{key}: one value per land cell")
+            continue
+        got = sum(v for v in y if v)
+        want = rd_total if key == "science" else nation_yields[key]
+        if want is not None and got != want:
+            out.append(f"{key} adds up to {got:,}, not {want:,}")
+        if any(v is None and key != "science" or v is not None and v < 0 for v in y):
+            out.append(f"{key}: a value that is null or below zero")
+        if bad := [k for k, (a, b) in enumerate(zip(y, m)) if b < 0 or b > (a or 0)]:
+            out.append(f"{key}: modelled above the yield at {len(bad)} cells ({bad[:5]})")
+    spain_pop = doc_.get("spain_pop", {})
+    for y in years:
+        row = doc_.get("pop", {}).get(str(y)) if y < LAST_YEAR else [people[c] for c in cells]
+        if str(y) in doc_.get("pop", {}) and y == LAST_YEAR:
+            out.append(f"{LAST_YEAR} is habitantes.json's and must not be repeated")
+        if not isinstance(row, list) or len(row) != n or any(not isinstance(v, int) or v < 0 for v in row):
+            out.append(f"pop {y}: one whole number ≥ 0 per land cell")
+            continue
+        total_ = sum(row)
+        ref = spain_pop.get(str(y))
+        if not ref or abs(total_ - ref) > spain_habitantes.TOLERANCE * ref:
+            out.append(f"pop {y}: the hexes add up to {total_:,}, the Padrón to {ref}")
+    if not doc_.get("gdp_pc"):
+        out.append("gdp_pc is empty")
+    return out
+
+
+def check(web_dir) -> list[tuple[str, str]]:
+    """partida.json, on a map that has it: lengths, exact yield totals, residents per year within
+    spain_habitantes.TOLERANCE of the Padrón, modelled ≤ yield, and the id recomputed from the inputs."""
+    web = Path(web_dir)
+    path = web / FILE
+    if not path.exists():
+        return []
+    doc_ = json.loads(path.read_text())
+    people, lenses, wonders, world, nation_yields = model_inputs(web)
+    try:
+        rd_total = rd_sum(load_interim("ine_imasd"))
+    except FileNotFoundError:
+        rd_total = None  # a site checked without the interims: the other totals still are
+    bad = problems(doc_, world["owner"], nation_yields, rd_total, people)
+    want = model_id(doc_, people, lenses, wonders, world, nation_yields)
+    if doc_.get("id") != want:
+        bad.append(f"id {doc_.get('id')} is not the one its inputs give ({want})")
+    if bad:
+        return [("FAIL", f"{FILE}: {m}") for m in bad]
+    est = sum(1 for k in range(len(doc_["cells"])) if any(doc_["modelled"][y][k] for y in doc_["modelled"]))
+    return [("PASS", f"{FILE}: {len(doc_['cells'])} land hexes, yields add up to nation.json, {est} with an estimated "
+                     f"share, residents {doc_['years'][0]}-{doc_['years'][-1]} within the Padrón's, id {doc_['id']}")]
+
+
+def build() -> None:
+    world = load_interim("_world")
+    lau = load_interim("siane")
+    padron_p = load_interim_payload("ine_padron")
+    padron = padron_p["data"]
+    occ_p = load_interim_payload("ine_censo_ocupados")
+    occ = occ_p["data"]
+    act = load_interim("ine_censo_actividad")
+    rd_p = load_interim_payload("ine_imasd")
+    rd = rd_p["data"]
+    pib_p = load_interim_payload("ine_pib")
+    events = load_interim("ine_alteraciones")["events"]
+    proj = active().world_projection(world)
+    pops, _, weights, _ = population_weights(world, proj, lau, padron)
+    sections, modelled_codes = municipal_sections(world, occ, act, padron, occ["year"])
+    rates = rd_rates(rd, occ["provinces"])
+    web = active().web_data_dir
+    people, lenses, wonders, world_web, nation_yields = model_inputs(web)
+    years = list(range(FIRST_YEAR, LAST_YEAR + 1))
+    vintages = {"padron": vintage(padron_p["vintage"]), "census": vintage(occ_p["vintage"]),
+                "rd": vintage(rd_p["vintage"]), "gdp": vintage(pib_p["vintage"])}
+    out = doc(world, weights, pops, sections, modelled_codes, rates, padron, events, pib_p["data"], nation_yields,
+              years, occ["year"], rd["year"], vintages, rd_sum(rd))
+    out = {"version": out.pop("version"), "id": model_id(out, people, lenses, wonders, world_web, nation_yields), **out}
+    est = sum(1 for k in range(len(out["cells"])) if any(out["modelled"][y][k] for y in out["modelled"]))
+    print(f"    {len(out['cells'])} land hexes, {est} with an estimated share; id {out['id']}")
+    for y in years[:-1]:
+        got, ref = sum(out["pop"][str(y)]), out["spain_pop"][str(y)]
+        print(f"    {y}: {got:,} residents on the hexes, Padrón {ref:,} ({got / ref - 1:+.4%})")
+    write_web(FILE, out)
