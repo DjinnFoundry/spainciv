@@ -12,7 +12,6 @@
 // The set is kept in localStorage when the browser allows it, merged with what other tabs saved; without storage the
 // fog still works, it just forgets.
 import { country } from "../../app/country.js";
-import { safeStorage } from "../../app/storage.js";
 import { copyText } from "../../app/share.js";
 import { t } from "../../i18n.js";
 import { esc, pct } from "../../format.js";
@@ -28,6 +27,13 @@ const RESET_MS = 4000; // how long the reset button stays armed after its first 
 const Z = -10; // over the map, under the selection, the hover outline, the highlights and every other overlay
 const LENS_ALPHA = 0.55; // the fog over an active lens: thinner, so the lens still reads under it
 
+const storage = () => {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+};
 const media = (q) => globalThis.matchMedia?.(q).matches ?? false;
 
 export function install(app) {
@@ -38,7 +44,7 @@ export function install(app) {
   if (!model.total) return;
   const storeKey = `${country().product}.explore`;
   const foldKey = `${storeKey}.folded`;
-  M.load(model, safeStorage(), storeKey);
+  M.load(model, storage(), storeKey);
   const codes = w.raw.states.map((s) => s.fips);
   const groups = () => M.groupProgress(model, cfg.groups, codes);
   const isLand = (cell) => cell >= 0 && w.raw.owner[cell] >= 0;
@@ -124,8 +130,8 @@ export function install(app) {
   function persist() {
     clearTimeout(saveTimer);
     saveTimer = 0;
-    if (M.pull(model, safeStorage(), storeKey)) repaint();
-    M.save(model, safeStorage(), storeKey);
+    if (M.pull(model, storage(), storeKey)) repaint();
+    M.save(model, storage(), storeKey);
   }
   function repaint() {
     fog?.paint();
@@ -145,14 +151,14 @@ export function install(app) {
   };
   const folded = () => {
     try {
-      const v = safeStorage()?.getItem(foldKey);
+      const v = storage()?.getItem(foldKey);
       if (v != null) return v === "1";
     } catch { /* not remembered */ }
     return media("(max-width: 700px)"); // a phone starts with the panel folded: it would cover the north of the map
   };
   function setFolded(v) {
     try {
-      safeStorage()?.setItem(foldKey, v ? "1" : "0");
+      storage()?.setItem(foldKey, v ? "1" : "0");
     } catch { /* not remembered */ }
     panel.classList.toggle("folded", v);
     const btn = panel.querySelector(".ex-fold");

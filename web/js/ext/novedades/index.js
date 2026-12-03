@@ -11,7 +11,6 @@
 // `<product>.novedades` = {seen: [ids]}; a first visit stores the ids there are and shows no dot or badge, and without
 // storage there is no dot. The rules without DOM live in model.js.
 import { country } from "../../app/country.js";
-import { safeStorage } from "../../app/storage.js";
 import { creditsBelowTopBar, FEW, FEW_SCALE, FLY_SCALE, flyToMark } from "../../app/flyToCells.js";
 import { panelHead } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
@@ -24,6 +23,13 @@ const FILE = "novedades";
 const ICON = `<svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 2H4.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 
 const storeKey = () => `${country().product}.novedades`;
+const storage = () => {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null; // a sandbox that forbids even reading the property
+  }
+};
 
 export function install(app) {
   if (!country().data?.includes(FILE)) return;
@@ -44,7 +50,7 @@ export function install(app) {
 
   function updateDot() {
     if (!btn || !items) return;
-    const seen = M.firstVisit(safeStorage(), storeKey(), items, M.readSeen(safeStorage(), storeKey()));
+    const seen = M.firstVisit(storage(), storeKey(), items, M.readSeen(storage(), storeKey()));
     const on = M.showDot(items, seen);
     btn.querySelector(".nv-dot").hidden = !on;
     const n = M.newIds(items, seen.seen).length;
@@ -90,9 +96,9 @@ export function install(app) {
           dock.querySelector("p.muted").textContent = t("novedades.loadError");
           return;
         }
-        const seen = M.readSeen(safeStorage(), storeKey());
+        const seen = M.readSeen(storage(), storeKey());
         fresh = new Set(M.freshIds(list, seen));
-        M.writeSeen(safeStorage(), storeKey(), M.seenAfterOpening(list));
+        M.writeSeen(storage(), storeKey(), M.seenAfterOpening(list));
         updateDot();
         render();
         const first = M.pick(list, wanted);
