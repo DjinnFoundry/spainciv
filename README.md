@@ -125,6 +125,9 @@ lists the public data behind the map.
 - **Waiting lists**: the mean days already waited on the public health system's surgical list and for a first
   specialist consultation on 31 December 2025, by autonomous community, from the Ministerio de Sanidad's SISLE-SNS
   reports ([#lens=surgery_wait](https://spainciv.djinnfoundry.com/#lens=surgery_wait)).
+- **Nursery school, ages 0–2**: the share of children aged 0 to 2 enrolled in early childhood education in 2025-26
+  (avance), by autonomous community, from the Ministry of Education's net enrolment rates; only centres authorised by
+  the education administration count ([#lens=escuela_infantil](https://spainciv.djinnfoundry.com/#lens=escuela_infantil)).
 - **By car**: the driving time from any hex to every other over OpenStreetMap's roads at OSRM's car speeds, without
   traffic, and a panel that routes from A to B with the time, the km, the main roads and the towns on the way, plus a
   guessing game between two urban areas ([#lens=coche](https://spainciv.djinnfoundry.com/#lens=coche&hasta=46250)).
@@ -141,7 +144,9 @@ lists the public data behind the map.
   in the proportion of what Spain planted against what burnt; and a fiesta climbs from regional to national and
   international tourist interest with the waits of Orden ICT/851/2019. Seven Spanish monuments can be built as
   wonders: name, date and place from Wikidata, cost, technology and effects copied from a Civilization V wonder of the
-  same era ([play.html#wonders](https://spainciv.djinnfoundry.com/play.html#wonders)). How to install it:
+  same era ([play.html#wonders](https://spainciv.djinnfoundry.com/play.html#wonders)). A city with Scientific Theory
+  can build a nursery school, whose Civilopedia quotes the Ministry of Education's enrolment rates of children aged 0
+  to 2; its effect, 10% faster growth, is a game convention. How to install it:
   [spainciv.djinnfoundry.com/play.html](https://spainciv.djinnfoundry.com/play.html).
 - **Guess the hex**: a daily game on the map. Six clues from the map's data describe one 10 km hex; click where you
   think it is, with six tries, distance and direction after each, and a spoiler-free result to share as text or as an
