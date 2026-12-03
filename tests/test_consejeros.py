@@ -15,7 +15,7 @@ from pipeline.build import builders_for
 from pipeline.build import consejeros_es as C
 from pipeline.build import game_copy as WEB
 from pipeline.build import spain_consejeros as B
-from pipeline.build.consejeros_frases import TEMPLATES
+from pipeline.build.consejeros_frases import FAVOR_TEMPLATES, TEMPLATES
 from pipeline.core.lang import split, tr
 from pipeline.core.paths import ROOT
 from pipeline.core.store import read_web
@@ -32,9 +32,21 @@ def raw(name):
 
 
 def template_of(line):
-    """The template a built line was said from (its id is <character>-<n>, n from 1)."""
+    """The template a built line was said from (its id is <character>-<n>, n from 1, or <character>-f1 for a favor
+    line)."""
     cid, n = line["id"].rsplit("-", 1)
+    if n == "f1":
+        return next(t for c, t in FAVOR_TEMPLATES.values() if c == cid)
     return TEMPLATES[cid][int(n) - 1]
+
+
+def every_line(doc):
+    """A ministry's lines and its favor lines (DECISIONS A145)."""
+    return doc["lines"] + doc.get("favor_lines", [])
+
+
+# The ministries whose advisor asks for requests in the daily game (web/js/ext/game/requests.js ADVISORS, E401).
+ASKING = {"energy", "knowledge", "land", "military", "culture", "people", "prosperity", "commerce", "explorer"}
 
 
 # Reading a rounded figure back from a line, independently of game_copy's writers.
@@ -214,7 +226,19 @@ class TemplateRulesTest(unittest.TestCase):
             c = BY_ID[cid][1]
             for t in ts:
                 problems += C.template_problems(cid, t, (c["quote_es"], c["quote_en"]) if c["quote_es"] else None)
+        for key, (cid, t) in FAVOR_TEMPLATES.items():
+            ministry, c = BY_ID[cid]
+            self.assertEqual(ministry, key, cid)
+            problems += C.template_problems(cid, t, (c["quote_es"], c["quote_en"]) if c["quote_es"] else None)
         self.assertEqual(problems, [])
+
+    def test_a_favor_line_says_something_new_in_its_ministry(self):
+        """No (measure, operation, rank) a line of the ministry already says (E403)."""
+        for key, (cid, t) in FAVOR_TEMPLATES.items():
+            said = {(x.measure, x.op, x.rank) for m in PICKS["ministries"] if m["key"] == key
+                    for c in m["characters"] for x in TEMPLATES[c["id"]]}
+            self.assertNotIn((t.measure, t.op, t.rank), said, key)
+        self.assertEqual(set(FAVOR_TEMPLATES), ASKING)
 
     def test_the_rules_catch_what_they_should(self):
         q = ("Desnudo nací, desnudo me hallo: ni pierdo ni gano", "Naked I was born, naked I find myself")
@@ -569,13 +593,13 @@ class BuiltDataTest(unittest.TestCase):
 
     def test_each_figure_is_its_data_files(self):
         for key, doc in self.docs.items():
-            for line in doc["lines"]:
+            for line in every_line(doc):
                 self.assertAlmostEqual(self.value_at(line), line["value"], places=9, msg=line["id"])
 
     def test_extremes_are_extremes(self):
         """A province's or an urban area's max or min, recomputed over the places the measure keeps."""
         for doc in self.docs.values():
-            for line in doc["lines"]:
+            for line in every_line(doc):
                 if line["op"] not in ("max", "min") or line["level"] not in ("province", "urban_area"):
                     continue
                 m = C.MEASURES[line["measure"]]
@@ -592,7 +616,7 @@ class BuiltDataTest(unittest.TestCase):
         year (E370)."""
         for key, doc in self.docs.items():
             counts = {}
-            for line in doc["lines"]:
+            for line in every_line(doc):
                 m = C.MEASURES[line["measure"]]
                 t = template_of(line)
                 counts[line["character"]] = counts.get(line["character"], 0) + 1
@@ -624,7 +648,7 @@ class BuiltDataTest(unittest.TestCase):
         both within game_copy.WEB_TOLERANCE (or half a unit, below ten, where the figure is whole); «unos», «cerca de»
         and «about» within NEAR; a bare figure is the figure."""
         for doc in self.docs.values():
-            for line in doc["lines"]:
+            for line in every_line(doc):
                 m = C.MEASURES[line["measure"]]
                 for lang in LANGS:
                     text = line["text"][lang]
@@ -646,14 +670,14 @@ class BuiltDataTest(unittest.TestCase):
 
     def test_no_two_lines_of_a_ministry_say_the_same_figure(self):
         for key, doc in self.docs.items():
-            said = [(line["measure"], line["value"]) for line in doc["lines"]]
+            said = [(line["measure"], line["value"]) for line in every_line(doc)]
             self.assertEqual(len(said), len(set(said)), key)
 
     def test_a_comparison_lights_up_both_ends(self):
         by_name = {s["name"]: i for i, s in enumerate(self.states)}
         cells = {c["name"]: set(c["footprint"]) for c in self.cities}
         for doc in self.docs.values():
-            for line in doc["lines"]:
+            for line in every_line(doc):
                 for n in line.get("names", []):
                     if line["level"] == "province":
                         self.assertIn(by_name[n], line["place"]["states"], (line["id"], n))
@@ -691,6 +715,18 @@ class BuiltDataTest(unittest.TestCase):
         for key, doc in self.docs.items():
             who = [line["character"] for line in doc["lines"]]
             self.assertTrue(all(a != b for a, b in zip(who, who[1:] + who[:1])), key)
+            # With the favor line at the end of the turns, too (its speaker is neither the first nor the last).
+            who += [line["character"] for line in doc.get("favor_lines", [])]
+            self.assertTrue(all(a != b for a, b in zip(who, who[1:] + who[:1])), key)
+
+    def test_favor_lines_for_the_ministries_that_ask(self):
+        self.assertEqual({k for k, d in self.docs.items() if "favor_lines" in d}, ASKING)
+        for key, doc in self.docs.items():
+            favor = doc.get("favor_lines", [])
+            self.assertEqual([line["id"] for line in favor], [f"{FAVOR_TEMPLATES[key][0]}-f1"] if key in ASKING else [], key)
+            self.assertEqual(B.favor_problems(doc), [], key)
+            for line in favor:
+                self.assertIn(line["source"], doc["sources"], line["id"])
 
     def test_expedition_quips_have_the_deck_shape(self):
         quips = B.expedition_quips(lambda name: read_web(DATA, name, LANGS))
@@ -702,6 +738,7 @@ class BuiltDataTest(unittest.TestCase):
             self.assertGreaterEqual(self.owner[q["cell"]], 0)
             self.assertTrue(q["text"]["es"] and q["text"]["en"])
             self.assertNotIn("hacienda", q["advisor"])
+            self.assertNotRegex(q["id"], r"-f\d+$")  # favor lines are a reward, not a card
         self.assertEqual(len({q["id"] for q in quips}), len(quips))
 
     def test_check_fails_on_a_changed_figure(self):
@@ -714,6 +751,29 @@ class BuiltDataTest(unittest.TestCase):
             doc["lines"][0]["value"] += 1
             path.write_text(json.dumps(doc), encoding="utf-8")
             self.assertIn("FAIL", [lvl for lvl, _ in B.check(tmp)])
+
+    def test_check_fails_on_a_tampered_favor_line(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for p in DATA.glob("*.json"):
+                if p.stem.split(".")[0] in [n.removesuffix(".json") for n in B.INPUTS] or p.name.startswith("consejeros_"):
+                    shutil.copy(p, tmp)
+            path = Path(tmp) / "consejeros_explorer.json"
+            doc = json.loads(path.read_text(encoding="utf-8"))
+            doc["favor_lines"][0]["value"] += 1
+            path.write_text(json.dumps(doc), encoding="utf-8")
+            got = B.check(tmp)
+            self.assertTrue(any(lvl == "FAIL" and "favor_lines" in msg for lvl, msg in got), got)
+
+    def test_favor_problems_catch_a_first_speaker_and_a_repeated_figure(self):
+        doc = {"lines": [{"id": "a-1", "character": "a", "measure": "m", "value": 1},
+                         {"id": "b-1", "character": "b", "measure": "m", "value": 2},
+                         {"id": "c-1", "character": "c", "measure": "m", "value": 3}],
+               "favor_lines": [{"id": "a-f1", "character": "a", "measure": "m", "value": 4},
+                               {"id": "b-f1", "character": "b", "measure": "m", "value": 2},
+                               {"id": "c-f1", "character": "c", "measure": "n", "value": 3}]}
+        self.assertEqual(B.favor_problems(doc), ["a-f1: its speaker is the first or the last of the turns",
+                                                 "b-f1: a line of the ministry already says its figure",
+                                                 "c-f1: its speaker is the first or the last of the turns"])
 
     def test_check_fails_on_a_stale_text_and_on_a_missing_file(self):
         with tempfile.TemporaryDirectory() as tmp:

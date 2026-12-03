@@ -126,11 +126,11 @@ class BuiltTextsTest(unittest.TestCase):
         seen = 0
         for key in KEYS:
             doc = read_web(DATA, f"consejeros_{key}.json", LANGS)
-            for line in doc["lines"]:
+            for line in doc["lines"] + doc.get("favor_lines", []):
                 for lang in LANGS:
                     self.assertEqual(copy.web_problems(line["text"][lang], lang), [], (line["id"], lang, line["text"][lang]))
                     seen += 1
-        self.assertEqual(seen, 2 * 102)
+        self.assertEqual(seen, 2 * (102 + 9))  # the lines and the favor lines of the nine ministries that ask (E403)
 
     def test_novedades_headlines(self):
         items = read_web(DATA, "novedades.json", LANGS)["items"]

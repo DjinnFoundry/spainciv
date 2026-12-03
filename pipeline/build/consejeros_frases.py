@@ -490,3 +490,56 @@ TEMPLATES = {
           "{otro_lugar}, the least.", "city.jobs.information", vs="min"),
     ],
 }
+
+# The favor lines (DECISIONS A145, E403): one per ministry that asks for requests in the daily game, said by a character
+# who is neither the first nor the last in the ministry's turns, so the speaker still changes when the favor line is
+# added at the end of the rotation. Same rules as TEMPLATES, and no measure, operation and rank its ministry already
+# says. The strip shows it once the player has met a request of that advisor (ext/game/favor.js); the character speaks
+# to the player as someone who has earned it.
+FAVOR_TEMPLATES = {
+    "energy": ("jose-de-espronceda", T(
+        "Te lo canto a ti, que me has servido bien: {lugar} es la {puesto} provincia por potencia solar del mapa, con "
+        "{valor} megavatios.",
+        "I sing it to you, since you have served me well: {lugar} is the {puesto} province for solar capacity on the "
+        "map, with {valor} megawatts.", "prov.energy.solar", "rank", 2)),
+    "knowledge": ("pardo-bazan", T(
+        "Te lo digo porque sé que escuchas: {lugar} es la {puesto} provincia por empleo en la enseñanza, con {valor} de "
+        "los ocupados.",
+        "I tell you because I know you listen: {lugar} is the {puesto} province for teaching jobs, with {valor} of "
+        "workers.", "prov.jobs.education", "rank", 2)),
+    "land": ("pepita-jimenez", T(
+        "Entre nosotros: {lugar} es la {puesto} provincia por matorral, que cubre {valor} de su suelo. Ahí no plantaría "
+        "olivos.",
+        "Between ourselves: {lugar} is the {puesto} province for scrub, which covers {valor} of its land. I would not "
+        "plant olives there.", "prov.land.shrub", "rank", 2)),
+    "military": ("maria-pita", T(
+        "A quien me ayuda en la muralla se lo cuento todo: en {lugar}, la {puesto} provincia por zonas militares, hay "
+        "{valor}.",
+        "I tell everything to those who help me on the wall: {lugar}, the {puesto} province for military areas, has "
+        "{valor}.", "prov.mil.installations", "rank", 3, feminine=True)),
+    "culture": ("santa-teresa", T(
+        "Andariega fui, y a ti, que vienes a menudo, te lo confío: el {puesto} Parque Nacional por visitantes es el "
+        "{lugar}, con {valor} en un año.",
+        "I was always on the road, and to you, who come so often, I confide this: the {puesto} National Park by "
+        "visitors is the {lugar}, with {valor} in a year.", "site.park", "rank", 4)),
+    "people": ("mesonero-romanos", T(
+        "A los amigos de la casa les cuento los vecinos: el área urbana de {lugar} es la {puesto} por población, con "
+        "{valor} residentes.",
+        "I count the residents for friends of the house: the {lugar} urban area is the {puesto} largest by population, "
+        "with {valor} residents.", "city.population", "rank", 3)),
+    "prosperity": ("pablos-buscon", T(
+        "Por lo bien que me tratas, te digo dónde comería caliente: en {lugar}, cada hogar tiene {valor} netos al año, "
+        "más que en ninguna otra provincia.",
+        "Since you treat me well, I'll tell you where I would eat hot meals: in {lugar}, each household has {valor} "
+        "net a year, more than in any other province.", "prov.income")),
+    "commerce": ("elcano", T(
+        "Esto solo se lo cuento a quien ha navegado conmigo: la {puesto} Autoridad Portuaria por mercancías es la de "
+        "{lugar}, con {valor} en un año.",
+        "I only tell this to those who have sailed with me: the {puesto} port authority for goods is {lugar}, with "
+        "{valor} in a year.", "site.port", "rank", 4)),
+    "explorer": ("cabeza-de-vaca", T(
+        "A quien camina conmigo se lo digo: {lugar} es la {puesto} provincia por empleo en transporte y almacenamiento, "
+        "con {valor} de los ocupados.",
+        "I tell those who walk with me: {lugar} is the {puesto} province for transport and storage jobs, with {valor} "
+        "of workers.", "prov.jobs.transportation", "rank", 2)),
+}
