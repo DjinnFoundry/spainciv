@@ -77,12 +77,12 @@ class ModelTest(unittest.TestCase):
         # 12 religious weddings in Almería and 60 in Ceuta: under min_year; A Coruña's 115 too
         self.assertEqual(got[1], [None, None, None, None])
 
-    def test_strip_bars_and_their_down_tones(self):
+    def test_strip_bars_and_their_cool_tones(self):
         got = run("out(M.stripBars(doc, 'total'));")
         self.assertEqual(len(got), 12)
         self.assertEqual(got[7]["bar"], 1)  # August is Spain's top month per day
         self.assertEqual(got[7]["tone"], None)
-        self.assertEqual(got[0]["tone"], "down")
+        self.assertEqual(got[0]["tone"], "below")  # the map's cool colour, never the red-brown of a fall
         perDay = [n / d for n, d in zip(DOC["nation"]["total"], DAYS)]
         self.assertAlmostEqual(got[1]["bar"], perDay[1] / perDay[7])
 
@@ -98,6 +98,34 @@ class ModelTest(unittest.TestCase):
         # A Coruña's January is the lowest, then Ceuta's; Almería and its two copies tie at 1 and go by name
         self.assertEqual(got[2], ["15", "51", "04", "98", "99"])
 
+    def test_extremes_list_every_province_tied_with_the_last_one(self):
+        got = run("""const names = new Map([['04', 'Almería'], ['15', 'A Coruña'], ['51', 'Ceuta'], ['99', 'Zeta'], ['98', 'Ávila']]);
+          const tie = { ...doc, provinces: { ...doc.provinces, 99: doc.provinces['04'], 98: doc.provinces['04'] } };
+          const e3 = M.extremes(tie, 'total', 1, names, 'es-ES', 3), e1 = M.extremes(tie, 'total', 1, names, 'es-ES', 1);
+          out([e3.bottom.map((r) => r.code), e1.top.map((r) => r.code), e1.bottom.map((r) => r.code)]);""")
+        self.assertEqual(got[0], ["15", "51", "04", "98", "99"])  # Almería ties with Ávila and Zeta: none is dropped
+        self.assertEqual(got[1], ["04", "98", "99"])
+        self.assertEqual(got[2], ["15"])
+
+    def test_level_reads_the_index_at_one_decimal(self):
+        got = run("out([0.94, 0.95, 0.98, 1, 1.04, 1.05, 1.5, 0].map(M.level));")
+        self.assertEqual(got, [-1, 0, 0, 0, 0, 1, 1, -1])
+
+    def test_a_month_within_rounding_of_a_mean_day_is_as_many(self):
+        # Ceuta alone: twenty weddings every month, so August's 31 days give 0.98, which the panel shows as 1.0
+        got = run("""const d = { ...doc, nation: doc.provinces['51'] };
+          out([M.index(d.nation.total, d.days, 8), M.prose(d, 'total', 8, 'es', 'es-ES')[1], M.stripBars(d, 'total')[7].tone]);""")
+        self.assertAlmostEqual(got[0], (20 / 31) / (240 / 365))
+        self.assertEqual(got[1], "En España, un día de agosto tuvo de media tantas bodas como un día medio del año.")
+        self.assertIsNone(got[2])
+
+    def test_the_lens_note_says_what_grey_means_only_when_a_province_is_grey(self):
+        es = run("out([M.lensNote(doc, 'total'), M.lensNote(doc, 'religious')]);")
+        self.assertEqual(es[0], "Cuenta los días de cada mes, no los sábados: febrero no sale bajo por ser corto.")
+        self.assertTrue(es[1].endswith(" Gris: menos de 120 bodas religiosas al año."), es[1])
+        en = run("out(M.lensNote(doc, 'religious'));", lang="en")
+        self.assertTrue(en.endswith(" Grey: fewer than 120 religious weddings a year."), en)
+
     def test_form_in_the_url_round_trips(self):
         got = run("""out([M.FORMS.map((f) => M.formHash(f)), M.FORMS.map((f) => M.parseForm(M.formHash(f))),
                          M.parseForm('nada'), M.parseForm(null)]);""")
@@ -109,7 +137,7 @@ class ModelTest(unittest.TestCase):
                                  "En España, un día de agosto tuvo de media más bodas que un día medio del año.",
                                  "Agosto supera la media diaria del año en una provincia."])
         self.assertEqual(len(es[1]), 4)
-        self.assertEqual(es[1][2], "Agosto no supera la media diaria del año en ninguna provincia.")
+        self.assertEqual(es[1][2], "En ninguna provincia supera agosto la media diaria del año.")
         self.assertEqual(es[1][3], "En agosto, más del 36 % de las bodas fueron religiosas.")
         for lang, locale in (("es", "es-ES"), ("en", "en-GB")):
             got = run(f"""out(M.FORMS.flatMap((f) => Array.from({{ length: 12 }}, (_, k) => M.prose(doc, f, k + 1, '{lang}', '{locale}')).flat()));""",
@@ -179,7 +207,9 @@ class PanelTest(unittest.TestCase):
                    tipCeuta: lens().tip(cell('51')), refreshed: app.refreshed, heading: lens().heading, flown,
                    prose: dock()?.querySelector('[data-prose]').innerHTML ?? null,
                    links: dock()?.querySelector('[data-links]').innerHTML ?? null,
-                   top: dock()?.querySelector('[data-top]').innerHTML ?? null, extra: globalThis.__extra ?? null }});
+                   top: dock()?.querySelector('[data-top]').innerHTML ?? null, note: lens().note,
+                   bottom: dock()?.querySelector('[data-bottom]').innerHTML ?? null,
+                   extNote: dock()?.querySelector('[data-ext-note]').textContent ?? null, extra: globalThis.__extra ?? null }});
         """)
 
     def test_a_link_opens_the_month_with_galicia_warm_and_madrid_cool(self):
@@ -206,6 +236,23 @@ class PanelTest(unittest.TestCase):
         self.assertTrue(any(line.startswith("Menos de 120 al año") for line in got["tipCeuta"]), got["tipCeuta"])
         self.assertTrue(got["tipCeuta"][0].endswith("de las del año"), got["tipCeuta"])
         self.assertIn("religiosas", got["heading"].lower())
+        self.assertIn("Gris: menos de 120 bodas religiosas al año.", got["note"])
+        self.assertEqual(got["extNote"], "Entre las provincias con al menos 120 bodas religiosas al año; las demás salen en gris "
+                                         "en el mapa.")
+
+    def test_all_weddings_leave_no_grey_and_the_note_does_not_mention_it(self):
+        got = self.open("#lens=bodas_mes&mes=8")
+        self.assertNotIn("Gris", got["note"])
+        self.assertNotIn("gris", got["extNote"])
+
+    def test_a_tie_at_zero_lists_every_province_and_says_no_weddings(self):
+        d = json.loads(BUILT.read_text())
+        zero = [c for c, p in d["provinces"].items() if sum(p["religious"]) >= d["min_year"] and p["religious"][0] == 0]
+        got = self.open("#lens=bodas_mes&mes=1&bodas=religiosas")
+        self.assertGreaterEqual(len(zero), 3)
+        self.assertEqual(got["bottom"].count("<li>"), len(zero))
+        self.assertEqual(got["bottom"].count("ninguna boda religiosa"), len(zero))
+        self.assertNotIn("0,0", got["bottom"])
 
     def test_a_form_switch_and_a_month_only_refresh_the_lens(self):
         got = self.open("#lens=bodas_mes&mes=8", """

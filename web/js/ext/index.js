@@ -7,7 +7,7 @@
 // game/: the daily game "Adivina el hexágono", for a country whose page settings enable it.
 // fiestas/: the fiesta calendar, for a country whose data has fiestas.json.
 // sun/: the sun lens "Sol y reloj", for a country whose page settings enable it.
-// clima/: the climate of the month, for a country whose data has clima.json (its month is shared with fiestas/).
+// clima/: the climate of the month, for a country whose data has clima.json (its month is shared with fiestas/ and bodas/).
 // bodas/: «Bodas del mes», the weddings of each month by province, for a country whose data has bodas.json and whose
 //   lenses have «Bodas religiosas» (the third page of the shared month, after fiestas/ and clima/).
 // paraguas/: the tooltip of the lens «Paraguas sí o no», for a country whose lenses.json has it.

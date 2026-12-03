@@ -711,13 +711,14 @@ names in Emergencia or Alerta in `escasez_memoria_unidades.csv` (a disagreement 
 
 ## Weddings by month
 
-The «Bodas del mes» / "Weddings by month" lens (after «Bodas religiosas», `#lens=bodas_mes&mes=9&bodas=religiosas`)
+The «Bodas del mes» / "Weddings by month" lens (after «Bodas religiosas», `#lens=bodas_mes&mes=8&bodas=religiosas`)
 paints each province with its weddings per day in the chosen month over its mean per day in the year, with each month's
 real length, on one log scale from half to double (a display convention). Its panel «Cuándo se casa España» is the
 third page of the month the fiesta calendar and the climate of the month share: the same month strip, the links between
 the three, tabs for all, civil and religious weddings, one rounded figure per sentence, the three provinces at either
-end and a fold with Spain's exact figures. A province with fewer than 120 weddings of the form shown in the year is
-left blank in that tab (with 2025, 11 provinces in the religious one). Place is where the couple lives; INE does not
+end (more on a tie) and a fold with Spain's exact figures. A province with fewer than 120 weddings of the form shown in the year is
+left blank in that tab (with 2025, 11 provinces in the religious one), and the lens note says so on the legend. The
+index counts days, not Saturdays; a note names the months of the year with five. Place is where the couple lives; INE does not
 separate Catholic from other religious weddings. It does not feed the daily game, the expeditions, the advisors,
 Parecidos or Unciv (DECISIONS A252, A253, E552-E555, F226, F227). A new year comes with
 

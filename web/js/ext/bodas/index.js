@@ -6,9 +6,9 @@
 //     month and form; a province with few weddings of the form shown has no colour (E553). The tooltip adds the
 //     province's weddings that month and, month by month, its share of religious weddings.
 //   mode "bodas" (app/lensPanel.js): the month strip of the month shared with the fiesta calendar and the climate
-//     (ext/month.js; bars: Spain's weddings per day, the months under the year's mean in the "down" tone), the tabs
+//     (ext/month.js; bars: Spain's weddings per day, the months under the year's mean in the map's cool colour), the tabs
 //     All · Civil · Religious, the colour key on phones, the sentences (one rounded figure each, model.prose), the
-//     three provinces at either end (a click flies to one), the links to the other pages of the month and a fold with
+//     three provinces at either end, more on a tie (a click flies to one), the links to the other pages of the month and a fold with
 //     the exact figures, the rules and the source. No sentence ranks provinces by how religious they are (A253).
 //   URL hash: #lens=bodas_mes&mes=9&bodas=religiosas; all weddings, the default, is left out
 // bodas.json loads the first time the panel opens. A new month or form replaces the lens's `values` and repaints with
@@ -70,6 +70,7 @@ export function install(app) {
     const m = ms.month;
     Object.assign(lens, {
       values: M.hexValues(doc, form, m, codes), domain: doc.domain, null_label: t("bodas.few.label"),
+      note: M.lensNote(doc, form),
       heading: t("bodas.heading", { name: lens.name, form: t(`bodas.form.${form}`), month: monthName(m), year: doc.year }),
     });
     if (ours()) app.refreshLens();
@@ -156,7 +157,7 @@ export function install(app) {
     const dock = panel.dock;
     if (!dock) return;
     const tabs = M.FORMS.map((f) => `<button type="button" class="cl-tab" role="tab" data-form="${f}">${esc(t(`bodas.form.${f}`))}</button>`).join("");
-    const notes = ["residence", "denomination", "non_resident", "few"].filter((k) => doc.notes?.[k])
+    const notes = ["residence", "denomination", "non_resident", "few", "saturdays"].filter((k) => doc.notes?.[k])
       .map((k) => `<li>${esc(doc.notes[k])}</li>`).join("");
     dock.innerHTML = `
       ${panelHead(t("bodas.panel"), t("bodas.close"))}
@@ -170,7 +171,7 @@ export function install(app) {
       <ol class="wk-list" data-bottom></ol>
       <p class="muted wk-note" data-ext-note></p>
       <div data-links></div>
-      <details class="mu-details">
+      <details class="mu-details bd-fold">
         <summary>${esc(t("bodas.exact"))}</summary>
         <table class="cl-table" data-table></table>
         <p class="muted wk-note">${esc(t("bodas.formula", { year: doc.year }))}</p>
@@ -228,12 +229,14 @@ export function install(app) {
 
     const ext = M.extremes(doc, form, month, names, locale());
     const row = (r) => `<li><button type="button" class="wk-row" data-code="${esc(r.code)}" title="${esc(t("bodas.province.show"))}">
-      <span class="wk-name">${esc(names.get(r.code) ?? r.code)}</span><span class="wk-val">${esc(ratio(r.value))}</span></button></li>`;
+      <span class="wk-name">${esc(names.get(r.code) ?? r.code)}</span><span class="wk-val">${esc(r.value === 0 ? t(`bodas.zero.${form}`) : ratio(r.value))}</span></button></li>`;
     el.topHead.textContent = t("bodas.top", { month: m });
     el.bottomHead.textContent = t("bodas.bottom", { month: m });
     el.top.innerHTML = ext.top.map(row).join("");
     el.bottom.innerHTML = ext.bottom.map(row).join("");
-    el.extNote.textContent = t("bodas.extremes.note", { min: int(doc.min_year), what: what(form, doc.min_year) });
+    // the grey's meaning here too: on a phone the panel covers the legend that carries the lens note
+    el.extNote.textContent = t(`bodas.extremes.note${M.greyNote(doc, form) ? ".grey" : ""}`,
+      { min: int(doc.min_year), what: what(form, doc.min_year) });
     el.links.innerHTML = monthLinks(ms, MODE);
 
     // Spain month by month: the three forms, the religious share and the index of the form shown

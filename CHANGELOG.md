@@ -11,7 +11,8 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   «Cuándo se casa España», es la tercera página del mes que comparten el calendario de fiestas y el clima, con
   pestañas de todas, civiles y religiosas, una cifra redonda por frase, las tres provincias de cada extremo y las
   cifras exactas plegadas. Una provincia con menos de 120 bodas al año de la forma mostrada queda sin color; con 2025,
-  11 en la pestaña de religiosas. Los meses salen de la misma tabla 77172 del INE que ya se descargaba (A252, A253,
+  11 en la pestaña de religiosas, y la leyenda lo dice. Agosto es el mes con más contraste
+  (`#lens=bodas_mes&mes=8&bodas=religiosas`). Los meses salen de la misma tabla 77172 del INE que ya se descargaba (A252, A253,
   E552-E555, F226, F227).
 - **Favor de los consejeros.** Cada encargo cumplido suma favor con el consejero que lo pidió, una vez al día y sin bajar nunca, y cuenta desde el día siguiente. Con uno, el consejero abre el encargo con otra frase y su panel tiene una voz más, con una cifra que sus voces no decían; con tres, da una pista: la comunidad con más hexágonos que cumplen el encargo, sin cifras. El texto para compartir dice «con pista» cuando la hubo. Un pliegue al final de la pestaña «Encargo» dice dónde estás con cada consejero y cuántos encargos del sorteo pide cada uno (A144, A145, E401-E404, F155).
 - **Balnearios del Imserso.** Una lente de Vida diaria cuenta por hexágono los 76 balnearios con plazas del Programa

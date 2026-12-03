@@ -1,4 +1,4 @@
-// The month that the fiesta calendar and the climate of the month share: one month per app, kept in the URL as `mes`,
+// The month that the fiesta calendar, the climate of the month and «Bodas del mes» share: one month per app, kept in the URL as `mes`,
 // and the strip of twelve month buttons each of them draws in its panel. Not an extension (it is not in ext/index.js):
 // the extensions that show a month import it. Nothing touches the DOM until monthStrip runs, so
 // tests/test_month_js.py runs the rest in node.
@@ -103,7 +103,8 @@ export function monthState(app) {
  *   locale      for the month names
  *   label(m)    each button's accessible name and title (the month's name by default)
  *   bar(m)      the height of the month's bar, 0..1 of the room above the name, or null for none
- *   tone(m)     a class for the month's bar ("down": a fall, drawn in another colour), or null
+ *   tone(m)     a class for the month's bar ("down": a fall, drawn in another colour; "below": under a mean, in the
+ *               cool colour of the weddings lens), or null
  *   onPick(m)   a month was picked
  * A page that re-renders its panel on onPick may replace `host`: the focus then goes to the new strip in host's parent.
  */
