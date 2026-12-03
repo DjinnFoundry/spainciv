@@ -7,12 +7,13 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 
 ### Añadido
 - **¿Tren o coche?** Una lente de Vida diaria, detrás de «En coche», dice en cada hexágono qué llega antes a Madrid:
-  el tren más rápido del día, con el camino hasta la estación, o el coche sin tráfico. Tiene seis categorías, del
-  tren por más de una hora al coche por más de una hora, más «solo coche» donde no hay estación con tren a Madrid a
-  30 km; los cortes de 15 y 60 minutos son convenciones del mapa. El tooltip da los dos tiempos y la estación, y un
-  toque abre «De A a B» hasta Madrid. El panel, que deja de llamarse «De A a B en coche», pone el tren bajo el coche
+  el tren más rápido del día, con el camino hasta la estación, o el coche sin tráfico. Va del tren por
+  más de una hora al coche por más de una hora, con «solo coche» donde no hay estación con tren a Madrid a 30 km y
+  «junto a Madrid» donde la mejor estación ya es de Madrid y no hay tren que comparar; los cortes de 15 y 60 minutos
+  son convenciones del mapa. El tooltip da los dos tiempos y la estación, y un toque, también en una ciudad, abre
+  «De A a B» hasta Madrid. El panel, que deja de llamarse «De A a B en coche», pone el tren bajo el coche
   cuando un extremo es Madrid o los dos son áreas urbanas con estación en su municipio, con las cifras exactas
-  plegadas, y suma una tercera pestaña de juego: dos áreas, ¿qué llega antes? Solo salen parejas en que uno gana por
+  y la fórmula plegadas, y suma una tercera pestaña de juego: dos áreas, ¿qué llega antes? Solo salen parejas en que uno gana por
   un 20 % o más. Los horarios se leen también al revés para el viaje desde Madrid. El marqués de Salamanca cuenta
   dónde gana cada uno (A150, A151, E413-E416, F158).
 - **«Tres ciudades».** Una tercera pestaña del juego: funda tres ciudades sobre el mapa real y hazlas crecer en diez

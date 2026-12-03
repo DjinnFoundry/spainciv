@@ -2333,48 +2333,54 @@ over 90 kB gzipped.
 
 ### tren_coche.json (lazy, Spain)
 
-`pipeline/build/spain_tren_coche.py` (DECISIONS A150, A151, E413-E416, F158) from the `_world`, `siane` and
-`horarios_tren` interims and `transit.json`, `rutas.json` and `cities.json`; read by the lens «¿Tren o coche?»
+`pipeline/build/spain_tren_coche.py` (DECISIONS A150, A151, E413-E416, F158) from the `_world`, `siane`,
+`horarios_tren` and `osrm_contraste` interims and `transit.json`, `rutas.json` and `cities.json`; read by the lens «¿Tren o coche?»
 (`web/js/ext/trenCoche`) the first time it opens, and by the panel «De A a B» (`web/js/ext/rutas`) together with
-`rutas.json`. About 1.4 MB, 150 kB gzipped.
+`rutas.json` (in the background: the car shows first). The advisors read it when built (`spain_consejeros`
+`OPTIONAL`). About 1.4 MB, 150 kB gzipped.
 
 ```jsonc
 {
   "version": 1, "vintage": Text,                        // transit.json's vintage + rutas.json's OSM date
-  "sources": ["horarios_tren", "osm_carreteras", "siane"], "date": "2026-12-09",   // the timetable's day
+  "sources": ["horarios_tren", "osm_carreteras", "osrm_contraste", "siane"], "date": "2026-12-09",   // the timetable's day
   "params": {"access_km": 30, "access_kmh": 40, "change_min": 10, "walk_km": 1.5, "tie_min": 15, "wide_min": 60,
              "game_margin": 0.2, "game_km": 60},
   "madrid": 9492,                                       // the hex of Madrid's urban area (cities.json)
-  "lens": {"format": "category", "categories": [{"id", "name": Text, "color", "description": Text} × 6],
+  "lens": {"format": "category", "categories": [{"id", "name": Text, "color", "description": Text} × 7],
            "values": [category | null per cell], "description": Text, "note": Text, "null_label": Text},
   "train_to": [minutes | null per cell], "to_station": [stations index | null],   // == transit.json lens.values / station
   "train_from": [minutes | null per cell], "from_station": [stations index | null], // Madrid → hex, the mirror rule
+  "near_to": [cell], "near_from": [cell],               // hexes whose best station is Madrid's: no train journey
   "car": [seconds | null per cell],                     // by road from Madrid's departure point to the hex's (own or borrowed)
+  "car_contrast": {"median", "p10", "p90", "n", "max_off", "of"},   // car ÷ OSRM over osrm_contraste's long trips
   "borrowed": {"cells": [cell], "places": [rutas.json place name], "term": [0 | 1]},   // hexes without a road of their own
   "stations": [name],                                   // transit.json's stations, same order
   "madrid_to": [[min, "HH:MM", "HH:MM", changes, Madrid's station, legs] | null per station],
   "madrid_from": [[…] | null per station],              // the same, from Madrid, written forward
   "areas": [{"id": "46250", "cell": 11434, "stations": [stations index]}],   // cities.json order, Madrid among them
-  "pairs": {"a": [areas index], "b": [areas index], "min": [minutes], "dep": ["HH:MM" | null], "arr": [...],
+  "pairs": {"a": [areas index], "b": [areas index], "min": [minutes], "dep": ["HH:MM"], "arr": [...],
             "changes": [n], "board": [stations index], "alight": [station], "legs": [[[label | null, from, to], …]]},
-  "rules": {"compare", "train", "car", "categories", "game", "credit": Text}
+  "rules": {"compare", "train", "car", "game", "credit": Text}
 }
 ```
 
 A station in `madrid_*`, `alight` and `legs` is an index into `stations`, or the stop's own name for a stop that is
 not a shown station. The lens's category compares the train and the car as the map shows them (`rutas/model.js`
 `roundMinutes`): d = car - train in minutes; 2 when |d| < `tie_min`, 1 or 3 when it is up to `wide_min`, 0 or 4 above
-it (the train first for d > 0), 5 for a hex with a road to Madrid but no `train_to`, null without a road. `pairs` are
-the ordered pairs of non-Madrid areas with a journey that day: it leaves from the best station within `access_km` of
-`a`'s hex (E101's rule; `min` includes the way there at `access_kmh`) and reaches any station inside `b`'s SIANE
-municipality; `dep` is null when that station is already in `b`'s municipality. `train_from` reads the timetable
+it (the train first for d > 0), 5 for a hex with a road to Madrid but no `train_to`, 6 for a hex of `near_to` (its
+best station has a stop inside Madrid's municipality, so `train_to` is only the straight line to it; its row of
+`madrid_to` is null), null without a road. `pairs` are the ordered pairs of non-Madrid areas with a journey that day:
+it leaves from the best station within `access_km` of `a`'s hex (E101's rule; `min` includes the way there at
+`access_kmh`) that is nearer `a`'s hex than `b`'s and none of `b`'s, and reaches any station inside `b`'s SIANE
+municipality. `train_from` reads the timetable
 backwards (`csa.reversed_connections`). Every per-cell array has `grid.size` entries; the overlay `tren_coche.en.json`
 holds the English category names and descriptions, lens texts, rules and vintage. `check(web_dir)` fails when
 `train_to`/`to_station` differ from transit.json's lens, Madrid's hex is not 0 s by car, a category disagrees with its
 two times, a land hex with a car time has no category, a station or area index is out of range, the pairs' columns
-differ in length, a Madrid row or pair beats the straight line at 350 km/h (`spain_transit.FASTEST_KMH`), `areas` are
+differ in length, a pair has no journey, a hex's train time is not its station's journey plus at most the way to
+it (or a `near_*` hex has a journey row), a Madrid row or pair beats the straight line at 350 km/h (`spain_transit.FASTEST_KMH`), `areas` are
 not the cities with a station inside their municipality (when the interims are at hand), or the file is over 200 kB
-gzipped or its overlay over 20 kB; NOTEs give the hexes per category, the pairs and the game's pool (pairs more than
+gzipped or its overlay over 20 kB; NOTEs give the hexes per category, the car's contrast with OSRM, the pairs and the game's pool (pairs more than
 `game_km` apart, joined by road, with a winner by `game_margin`) and the largest gap between `train_to` and
 `train_from`.
 
@@ -2579,11 +2585,12 @@ or the departure after «Elegir en el mapa», and a click on a city does the sam
 changes the ends, the lens or the link, and hides the lens's times while a pair waits for its answer; the rules without
 canvas are in `ext/rutas/model.js`).
 With `tren_coche.json` the panel loads it beside `rutas.json`, adds the train under the car (`ext/trenCoche/model.js`
-`trainFor`) and a third tab, «¿Tren o coche?», whose open question hides the lens's times too.
+`trainFor`) with its credit and, in a fold, the formula that adds up the time, and a third tab, «¿Tren o coche?»,
+whose open question hides the lens's times too.
 `trenCoche` («¿Tren o coche?», only where the data has `tren_coche.json` and `rutas.json`: lens `tren_coche` after
 `coche`, no panel of its own, `touch_details`, a `tip(cell)` with both times, the train's station and where the car
-leaves from; a click on a hex with a value opens `#lens=coche&desde=h<cell>&hasta=28079`; the file loads the first
-time the lens opens and the lens repaints once, e.g. `#lens=tren_coche`).
+leaves from; `keeps_city_clicks`, so City View stands aside; a click on a hex with a value, a city's too, opens
+`#lens=coche&desde=h<cell>&hasta=28079`; the file loads the first time the lens opens and the lens repaints once, e.g. `#lens=tren_coche`).
 `playa` («¿A cuánto la playa?», only where the data has `playa.json`: lens `playa_km` after `atardecer`, no
 panel, `touch_details`, a `tip(cell)` with the nearest shore's municipality or country and the drive
 from the hex's departure point to Spain's coast, e.g.
@@ -2737,7 +2744,8 @@ the pointer, instead of `names`/`labels` built for every hex; `scale_text`, the 
 the user's choices; `decimals`, for `format: "float"`, writes every value with that many decimals ("23,0 °C" next to
 "23,1 °C"; without it a value of 10 or more drops them); `click_hint`, the tooltip's last line in place of "Click to open
 <province>" when the lens's panel takes the click, and with `click_city: true` also in place of "Click to open the city"
-on a city (the route panel takes city clicks); `signed: true`, for `format: "int"` or `"float"`, writes a balance
+on a city (the route panel takes city clicks); `keeps_city_clicks: true`, City View leaves a click on a city to the
+lens's own `mapclick` handler even with no mode open («¿Tren o coche?»); `signed: true`, for `format: "int"` or `"float"`, writes a balance
 with its sign ("+5,4", "−5,4" with U+2212) in the tooltip and the legend's ticks; `domain: null` while its values are not in yet (the legend shows its
 name and description only, and the map paints its land as no data). Its `source` is an id of sources.json, and the
 legend never gives it the lenses.json `vintage`.
