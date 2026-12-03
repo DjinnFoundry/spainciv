@@ -9,6 +9,7 @@ import unittest
 from pipeline.build import game_copy as copy
 from pipeline.core.paths import ROOT
 from pipeline.core.store import read_web
+from tests import test_camino_js as CJ
 from tests import test_expedicion_js as X
 from tests import test_game_js as G
 from tests import test_rci_js as RCI
@@ -242,6 +243,32 @@ class BuiltTextsTest(unittest.TestCase):
             self.assertGreater(len(texts), 300)
             for text in texts:
                 self.assertTrue(text and "{" not in text and not re.search(r"\bgame\.\w", text), text)
+
+    @unittest.skipUnless(CJ.NODE, "node is not installed")
+    def test_camino_sentences(self):
+        # Every sentence of the Camino tab, at every stage, on a day before, on and after the goal, with today still to
+        # play or over (the offer to leave a Camino that cannot arrive among them), arrived on time and late; plus the
+        # «Hoy» line of every stamp.
+        for lang in LANGS:
+            texts = CJ.run("""
+                const all = [];
+                for (const today of [5, 209, 210, 240, 241, 300]) {
+                  all.push(...Object.values(C.sentences(doc, C.normalize(null), today)).flat());
+                  let s = C.begin(null, 1, { won: true });
+                  for (let d = 2; d <= 34; d++) {
+                    for (const puzzle of [{}, { over: true }]) all.push(...Object.values(C.sentences(doc, s, today, puzzle)).flat());
+                    all.push(C.stampNews(doc, s, d - 1));
+                    s = C.stamp(s, d);
+                  }
+                }
+                const late = C.normalize({ start: 230, stamps: Array.from({ length: 33 }, (_, k) => 230 + k) });
+                all.push(...Object.values(C.sentences(doc, late, 300)).flat());
+                out([...new Set(all.filter((x) => x != null))]);
+            """, lang)
+            self.assertGreater(len(texts), 100)
+            for text in texts:
+                self.assertTrue("{" not in text and "game.camino" not in text, text)
+                self.assertTrue(text[0].isupper(), (lang, text))  # a sentence, not a fragment
                 self.assertEqual(copy.web_problems(text, lang), [], (lang, text))
 
 

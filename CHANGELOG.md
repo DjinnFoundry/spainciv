@@ -186,6 +186,16 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   cuenca y su zona de avisos son las que contienen su núcleo. El navegador solo guarda fechas y el código del
   municipio. Una pestaña recargada con solo la cámara en el enlace cuenta como visita normal. No sale con un enlace a una vista, ni antes de «Por dónde empezar», ni cuando lo
   que cambió no trae nada que contar; la ayuda la abre siempre (A138, A139, E389-E392, F152).
+- **El Camino de Santiago en el juego.** La pestaña «Camino» del juego (`#juego=camino`) recorre el Camino Francés
+  por las 33 etapas principales de la FEAACS, de Saint-Jean-Pied-de-Port a Santiago de Compostela. «Echar a andar»
+  empieza la peregrinación; desde ese día cada acierto, uno al día como mucho, sella la etapa siguiente en una
+  credencial con el pueblo de llegada, su provincia y la fecha. La pestaña dice la próxima etapa con sus kilómetros,
+  lo que queda hasta Santiago, los días que faltan para el 25 de julio del Año Santo (el de 2027 para quien sale
+  hasta el 23 de junio de 2027) y, cuando la fecha aprieta, cuántos días sobran; un Camino que ya no llega a tiempo
+  se puede dejar para empezar otro. Al abrirla, el mapa encuadra la ruta y la dibuja mientras la
+  pestaña está abierta; «Ver la etapa» lleva el mapa a sus hexágonos. La credencial se copia en texto o se guarda
+  como imagen. Las etapas salen del WMS Camino de Santiago del IGN y sus kilómetros, de la página de cada etapa en la
+  FEAACS (CC BY 4.0, obra derivada de la FEAACS) (A146, A147, E405-E408, F156).
 - **Puestos sobre el mapa en ¿Dónde te mudarías?** Las áreas del 1.º al 10.º puesto llevan su número encima, con `=` en los empates, y un clic en él vuela al área y abre su fila. Las píldoras esquivan las placas de las ciudades; un grupo de empate que llevaría las píldoras de 15 no se numera y el panel lo dice; la imagen para compartir lleva los números y una línea con los criterios elegidos (A116, A117, E339-E341).
 - **Expediciones.** El botón con la bandera y «Expedición {n}» (en el móvil, en el dock de lentes) envía una
   expedición por clic: el mapa pone una lente o quita la que puso la anterior, vuela a un sitio, lo resalta y una

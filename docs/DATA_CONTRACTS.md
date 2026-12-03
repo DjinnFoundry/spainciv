@@ -2999,6 +2999,28 @@ gzipped or its overlay over 20 kB; NOTEs give the hexes per category, the car's 
 `game_km` apart, joined by road, with a winner by `game_margin`) and the largest gap between `train_to` and
 `train_from`.
 
+### camino.json (lazy, Spain)
+
+`pipeline/build/spain_camino.py`; read by the game's Camino tab (`web/js/ext/game/camino.js`, drawn by
+`caminoPanel.js`) the first time the tab opens or a win stamps the credencial: `{"version": 1, "route": {"id": "ES01",
+"name": Text}, "source": "caminos_santiago", "vintage": Text, "attribution": "Obra derivada de Rutas de Caminos de
+Santiago 2020-2026 CC-BY 4.0 FEAACS" (the CNIG's Tipo 3 formula, word for word), "attribution_url":
+"https://www.caminosantiago.org/cpperegrino/comun/inicio.asp", "holy_year_source": the Xunta page of the Holy Year rule,
+"km": 763.55 (the sum of the stages), "stages": [{"n": 1, "id": "ES01a01a", "from": "Saint-Jean-Pied-de-Port", "to":
+"Roncesvalles", "km": 24.39 (the km in the heading of its FEAACS page; the WMS `longitud_etapa` can differ by a few
+hundred metres), "url": its FEAACS page, "cells": [grid cells in order, a chain of neighbours, Spanish land only],
+"end": the grid cell of the stage's end point, "municipality": INE code of the SIANE municipality holding that point,
+"province": its first two digits; only on a stage whose line runs back over itself (33a): "km" is the difference of
+the FEAACS town tables' «Kms. a Santiago» between the previous page's last town and its own page's last town (20.19),
+"listed_km" the km in its page's heading (30.23) and "line_km" the km measured on the line without its retraced
+stretch (19.4)}]}`. Towns are written as the FEAACS writes them, in both languages, except the corrections in
+`caminos_santiago.NAMES` (El Burgo Raneros → El Burgo Ranero, INE 24024; Saint Jean Pied de Port →
+Saint-Jean-Pied-de-Port, INSEE 64485); the overlay `camino.en.json` holds the route's English name and the vintage.
+The route is E405, the hexes E406. `check(web_dir)` fails without 33 stages, on a stage with no hex, a hex off Spain's
+land, cells that are not a chain of neighbours, a stage whose first cell is neither the previous stage's last cell nor
+its neighbour, a stage whose `from` is not the previous stage's `to`, a last stage that does not end in Santiago de
+Compostela (15078), or a `km` that is not the sum of the stages.
+
 ## unciv.json (Spain)
 
 Not loaded by the map: `pipeline/play.py` makes the Unciv downloads and pages from it (docs/SPAIN.md, "Unciv").
@@ -3150,7 +3172,10 @@ expeditions' hooks below), `<product>.game`: `{today: {day, cell, mode, guesses,
 code to the sorted puzzle days won for a hex of that province, `today.mode` is the mode of today's game (`normal`,
 `flat` or `one`, `ext/game/modes.js`, fixed at the first guess or clue bought) and the top-level `mode` the one last chosen, the
 default while `stats.won` still unlocks it; it is cleaned on every read and written over a fresh read (DECISIONS E82,
-E245)) and `fiestas`
+E245)). Where the site has `camino.json`, the same object keeps `camino: {start: day | null, stamps: [day…], end: day
+| null, trips: [{start, end}]}`, the Camino tab's pilgrimage (`ext/game/camino.js`, hash value `#juego=camino`;
+DECISIONS A146, E407): the puzzle days won since `start`, one a stage, at most 33, `end` the 33rd, and `trips` the
+pilgrimages finished before, cleaned and written the same way. The other extensions are `fiestas`
 (the fiesta calendar, only where the data has `fiestas.json`: lens `fiestas_mes`, mode `fiestas`, hash key `mes`, e.g.
 `#lens=fiestas_mes&mes=8`, or `#mes=8` alone; the fiesta rules are in `ext/fiestas/calendar.js`), `sun` (the sun lens "Sol y reloj",
 only where the page settings say `sunset: true`: lens `atardecer`, mode `sun`, hash keys `dia`, `sol` and `reloj`,

@@ -758,7 +758,7 @@ class GameDockTest(unittest.TestCase):
             ui: { addTopButton: () => null, dock: () => dock, undock() {}, toast: (m) => toasts.push(m) },
             on: (e, f) => (on[e] ||= []).push(f), hash: { register: (k, x) => (hashes[k] = x) }, registerMode: (n, m) => (modes[n] = m),
             registerOverlay: (o) => (overlays.set(o.id, o), () => overlays.delete(o.id)), clearSelection() {}, requestDraw() {},
-            setHighlight(m) { app.state.highlight = m; }, flyTo() {},
+            setHighlight(m) { app.state.highlight = m; }, flyTo() {}, highlightBounds: () => null, fitBounds() {},
             registerStaticLayer: (l) => (layers.push(l), () => {}), invalidate() {},
             minimap: { setCover: (c, id, z) => (c ? covers.set(id, Object.assign(c, { z })) : covers.delete(id)) },
             loadData: async (n) => load(n),
@@ -1148,6 +1148,115 @@ class GameDockTest(unittest.TestCase):
         self.assertEqual(got["downloads"], ["spainciv-album-de-provincias.png"])
         self.assertTrue(got["title"])
         self.assertEqual((got["toasts"], got["disabled"]), ([], False))
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class GameDockCaminoTest(unittest.TestCase):
+    """The Camino tab as index.js runs it (DECISIONS A146, E407): a win stamps the credencial only while a pilgrimage is
+    on and once a day, the #juego=camino link, the route's overlay only while the tab is open."""
+
+    SETUP = GameDockTest.SETUP.replace("'resources', 'infrastructure']", "'resources', 'infrastructure', 'camino']")
+    # The Camino panel, with a «Echar a andar» button to press (the stand-in dock gives stubs for everything else).
+    PANEL = """
+        const start = {}, panel = { innerHTML: '', querySelector: () => null,
+          querySelectorAll: (sel) => (sel === '.gm-camino-start' ? [start] : []) };
+        fixed.set('#gm-panel', panel);
+        const loaded = async (h) => { while (!h.overlays.has('game-camino')) await tick(); };
+    """
+
+    def test_a_win_stamps_only_a_pilgrimage_on_the_way_and_once_a_day(self):
+        got = run(self.SETUP + self.PANEL + """
+            const h = harness();
+            await h.open();
+            h.click(cell);
+            const none = saved().camino ?? null;
+            h.hashes.juego.set('camino');
+            await loaded(h);
+            start.onclick();
+            const begun = saved().camino;
+            h.close();
+            // Another day: set off yesterday, today's win stamps today; opening again on a won day stamps nothing more.
+            mem.set(KEY, JSON.stringify({ camino: { start: day - 1, stamps: [day - 1] } }));
+            const k = harness();
+            await k.open();
+            k.click(cell);
+            const won = saved().camino.stamps;
+            k.close();
+            const again = harness();
+            await again.open();
+            const reopened = saved().camino.stamps;
+            again.close();
+            out({ none, begun, won, reopened, day });
+        """)
+        self.assertIsNone(got["none"])  # no pilgrimage: the win stamps nothing
+        self.assertEqual(got["begun"]["start"], got["day"])
+        self.assertEqual(got["begun"]["stamps"], [got["day"]])  # setting off on a won day stamps stage 1 at once
+        self.assertEqual(got["won"], [got["day"] - 1, got["day"]])
+        self.assertEqual(got["reopened"], got["won"])
+
+    def test_another_camino_started_on_the_day_one_ended_takes_no_stamp_on_reopening(self):
+        # One win, one stage: 8 January 2027 (puzzle day 43) wins stage 33; «Empezar otro Camino» the same day, then the
+        # game opened again that day (index.js stamps a day already won on opening) leaves the new credencial empty.
+        clock = """
+            const RealDate = Date, NOW = new RealDate(2027, 0, 8, 12).getTime();
+            globalThis.Date = class extends RealDate {
+              constructor(...a) { super(...(a.length ? a : [NOW])); }
+              static now() { return NOW; } };
+        """
+        got = run(clock + self.SETUP + self.PANEL + """
+            mem.set(KEY, JSON.stringify({ camino: { start: day - 32, stamps: Array.from({ length: 32 }, (_, k) => day - 32 + k) } }));
+            const h = harness();
+            await h.open();
+            h.click(cell);
+            const arrived = saved().camino.stamps.length;
+            h.hashes.juego.set('camino');
+            await loaded(h);
+            start.onclick();
+            const again = saved().camino;
+            h.close();
+            const k = harness();
+            await k.open();
+            const reopened = saved().camino;
+            k.close();
+            out({ day, arrived, again, reopened });
+        """)
+        self.assertEqual(got["day"], 43)
+        self.assertEqual(got["arrived"], 33)
+        self.assertEqual(got["again"]["start"], 44)  # today's win went to stage 33: the new one starts tomorrow
+        self.assertEqual(got["again"]["stamps"], [])
+        self.assertEqual(got["again"]["trips"], [{"start": 11, "end": 43}])
+        self.assertEqual(got["reopened"]["stamps"], [])
+
+    def test_the_link_opens_the_tab_and_the_overlay_lives_while_it_is_open(self):
+        got = run(self.SETUP + self.PANEL + """
+            const h = harness();
+            h.hashes.juego.set('camino');
+            while (!h.dock.innerHTML.includes('gm-head')) await tick();
+            await loaded(h);
+            const tab = h.selected(), hash = h.hashes.juego.get(), clicks = h.click(far);
+            h.key('Home');
+            const left = [h.selected(), h.overlays.has('game-camino'), h.hashes.juego.get()];
+            h.hashes.juego.set('camino');
+            await loaded(h);
+            h.close();
+            out({ tab, hash, clicks, left, closed: h.overlays.has('game-camino'), guesses: saved().today?.guesses?.length ?? 0 });
+        """)
+        self.assertEqual((got["tab"], got["hash"]), ("camino", "camino"))
+        self.assertFalse(got["clicks"])  # the Camino tab leaves map clicks to the map
+        self.assertEqual(got["guesses"], 0)
+        self.assertEqual(got["left"], ["today", False, "1"])
+        self.assertFalse(got["closed"])
+
+    def test_without_camino_data_the_link_opens_today(self):
+        got = run(GameDockTest.SETUP + """
+            const h = harness();
+            h.hashes.juego.set('camino');
+            while (!h.dock.innerHTML.includes('gm-head')) await tick();
+            const tab = h.selected(), tabs = /gm-tab-camino/.test(h.dock.innerHTML), hash = h.hashes.juego.get();
+            h.close();
+            out({ tab, tabs, hash });
+        """)
+        self.assertEqual(got, {"tab": "today", "tabs": False, "hash": "1"})
 
 
 @unittest.skipUnless(NODE, "node is not installed")

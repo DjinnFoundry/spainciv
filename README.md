@@ -159,6 +159,11 @@ lists the public data behind the map.
   that year in ten-thousandths of Spain's. Wonders of three of the four classes win a Heritage victory; the daily
   mode draws one community for everyone, and a finished game shares its moves as a link
   ([#juego=partida](https://spainciv.djinnfoundry.com/#juego=partida)).
+- **Camino de Santiago**: another tab in the same panel walks the Camino Francés, one of its 33 FEAACS stages for each
+  day you find the hex, from Saint-Jean-Pied-de-Port to Santiago, with a pilgrim passport stamped town by town. The goal
+  is Saint James's Day, 25 July, of the 2027 Holy Year (or 2032 for a start after 23 June 2027), and when the deadline
+  gets close the tab says how many days you have to spare
+  ([#juego=camino](https://spainciv.djinnfoundry.com/#juego=camino)).
 - **Logbook**: the game panel's last tab keeps, in your browser only, a dated record of what you played: the hex of
   the day, the advisors' requests, the expeditions you sent, and the provinces, communities, modes and streaks they
   brought; the week saves as an image that never names today's place.
@@ -203,7 +208,8 @@ for the layers still missing.
 
 Every Spanish source, with its licence, is listed in [docs/SPAIN.md](docs/SPAIN.md): INE (CC BY 4.0), the IGN's SIANE
 and Atlas Nacional de España (CC BY 4.0), CORINE Land Cover via the IGN/IDEE (Copernicus), the Ministerio de Vivienda's
-urban-area atlas, the OAPN's National Park boundaries, NOAA ETOPO1 and Natural Earth (public domain). The design
+urban-area atlas, the OAPN's National Park boundaries, NOAA ETOPO1 and Natural Earth (public domain); the Camino's
+stages are a derived work of «Rutas de Caminos de Santiago 2020-2026», CC BY 4.0, FEAACS. The design
 decisions and their reasons are in [DECISIONS.md](DECISIONS.md), the changes in [CHANGELOG.md](CHANGELOG.md), and the
 bugs found in the original in [UPSTREAM.md](UPSTREAM.md).
 
@@ -226,6 +232,10 @@ que se pueden construir como maravillas
 propio mapa, «Adivina el hexágono», con un álbum de provincias que se llena con cada acierto, dos modos más difíciles
 que se desbloquean ganando («Sin relieve» y «Una pista»), el resultado para compartir en texto o en imagen y un
 diario de a bordo que apunta, solo en tu navegador, lo que jugaste cada día:
-[spainciv.djinnfoundry.com/#juego](https://spainciv.djinnfoundry.com/#juego).
+[spainciv.djinnfoundry.com/#juego](https://spainciv.djinnfoundry.com/#juego). En el mismo panel, la pestaña
+«Camino» recorre el Camino Francés: cada acierto anda una de sus 33 etapas, las de la FEAACS, y sella la credencial
+en el pueblo de llegada, con el 25 de julio del Año Santo de 2027 como meta (o el de 2032 si se sale después del 23 de
+junio de 2027)
+([#juego=camino](https://spainciv.djinnfoundry.com/#juego=camino)).
 En el menú Mapa, «Por descubrir» cubre de niebla la España que aún no has explorado. Las lentes Hospital y
 Urgencias dan los minutos en coche desde cada municipio hasta el hospital público y las urgencias más cercanas.

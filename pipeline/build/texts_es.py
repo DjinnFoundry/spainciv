@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 
 from ..core.lang import Text, num, pct, tr  # noqa: F401  (num and pct re-exported for the builders: Spanish by default)
+from ..sources.es.caminos_santiago import ATTRIBUTION as CAMINO_ATTRIBUTION
 from ..sources.es.catastro import YEAR as CATASTRO_YEAR
 from ..sources.es.caza import DETAIL_PAGE as CAZA_DETAIL_PAGE, YEAR as CAZA_YEAR
 from ..sources.es.censos_fauna import WOLF_PAGE
@@ -264,6 +265,18 @@ SOURCES = {
         "como las define el ministerio. Son las ciudades del mapa, como las áreas metropolitanas del mapa de EE. UU.: la "
         "población, el empleo y la huella de una ciudad suman los de sus municipios.",
         "used_for": ["Ciudades (áreas urbanas) y sus municipios", "Panel «¿Dónde te mudarías?»"],
+    },
+    "caminos_santiago": {
+        "title": "Camino de Santiago: el Camino Francés etapa a etapa",
+        "publisher": "FEAACS, servido por el IGN (WMS Camino de Santiago)",
+        "license": CAMINO_ATTRIBUTION,
+        "description": "Las etapas del Camino Francés (capa camino_frances del WMS Camino de Santiago del IGN, leída en "
+        "GeoJSON): el trazado de cada etapa, su salida y su llegada, sus kilómetros y su página de la FEAACS. Se usan "
+        "las 33 etapas principales, de Saint-Jean-Pied-de-Port a Santiago; las variantes y el ramal aragonés se dejan "
+        "fuera. El servicio simplifica las líneas a unos 100 m. Los kilómetros de cada etapa son los de su página de la "
+        "FEAACS (también leída) o, donde la línea de la capa vuelve sobre sí misma, la resta de los «Kms. a Santiago» "
+        "de esas páginas.",
+        "used_for": ["Juego: el Camino de Santiago por etapas"],
     },
     "boletin_hidrologico": {
         "title": "Boletín Hidrológico: reserva de los embalses semana a semana desde 1988 (BD-Embalses), con los puntos "

@@ -11,7 +11,8 @@
 // (#juego=partida, a game code in #partida=…) is partida.js, drawn by partidaPanel.js, loaded the same way, on a map
 // whose page lists its data file. The "Diario" tab is this browser's log of the game (diary.js, drawn by
 // diaryPanel.js, loaded the first time the tab opens): the hex, the request and the expeditions write to it through
-// app.game.log.
+// app.game.log. The "Camino" tab (#juego=camino, where the site has camino.json) walks the Camino Francés a stage per
+// win (camino.js, drawn by caminoPanel.js, loaded the first time it is needed; DECISIONS A146).
 import { country } from "../../app/country.js";
 import { safeStorage } from "../../app/storage.js";
 import { copyText, downloadCanvas } from "../../app/share.js";
@@ -24,6 +25,7 @@ import * as P from "./puzzle.js";
 import * as A from "./album.js";
 import * as M from "./modes.js";
 import * as D from "./diary.js";
+import * as C from "./camino.js";
 import { flatCover, flatLayer } from "./flatMap.js";
 import { albumCard, renderAlbum } from "./albumPanel.js";
 import { resultCard } from "./resultCard.js";
@@ -33,6 +35,7 @@ const MODE = "game";
 const HASH_KEY = "juego";
 const REQUEST_HASH = "encargo"; // #juego=encargo opens the request tab
 const PARTIDA = "partida"; // #juego=partida opens «Tres ciudades»; #partida=<code> carries a shared game
+const CAMINO_HASH = "camino"; // #juego=camino opens the Camino tab
 const MARK_Z = 110; // the numbered hexes go over the city banners (drawn between z 100 and the overlays above it)
 const ANSWER_SCALE = 2.4; // css px per km when the answer flies into view (a hex about 14 px across)
 const FLAT_COVER_Z = -1; // the flat land under «Por descubrir»'s fog on the minimap (z 0), as the fog overlay is on the map
@@ -76,7 +79,12 @@ export function install(app) {
   let partidaCode = null; // a game code from a link, opened once the tab has loaded
   let diaryLoad = null; // a promise of diaryPanel.js, made the first time the tab opens
   const partidaOn = !!country().data?.includes(PARTIDA);
-  const TABS = ["today", "request", ...(partidaOn ? [PARTIDA] : []), ...(albumOn ? ["album"] : []), "diary"];
+  const caminoOn = !!country().data?.includes("camino");
+  let camino = null; // the Camino tab's controller (caminoPanel.js)
+  let caminoDoc = null; // camino.json once loaded
+  let caminoLoad = null; // a promise of {m: caminoPanel.js, doc}, made the first time the tab or a stamp needs it
+  const TABS = ["today", "request", ...(partidaOn ? [PARTIDA] : []), ...(albumOn ? ["album"] : []),
+    ...(caminoOn ? ["camino"] : []), "diary"];
   const ownTab = () => tab === "request" || tab === PARTIDA; // a tab that draws its own marks and takes the clicks
   const now = () => P.standing({ grid: w.grid, proj, cell: game.cell, guesses: game.guesses, clues: game.clues });
   // For the expeditions (ext/expedicion): whether some of `cells` lies within P.HIT_KM of today's hex while today's game
@@ -109,15 +117,18 @@ export function install(app) {
   app.on("mode", ({ name }) => btn?.setAttribute("aria-pressed", String(name === MODE)));
   btn?.setAttribute("aria-pressed", "false");
   app.hash.register(HASH_KEY, {
-    get: () => (app.mode !== MODE ? null : tab === "request" ? REQUEST_HASH : tab === PARTIDA ? PARTIDA : "1"),
-    // Back and Forward set every key again: only a change between the request and the rest moves the tab, so the
-    // album (#juego=1, like "today") stays where it is.
+    get: () => (app.mode !== MODE ? null : tab === "request" ? REQUEST_HASH : tab === PARTIDA ? PARTIDA
+      : tab === "camino" ? CAMINO_HASH : "1"),
+    // Back and Forward set every key again: only a change to or from a tab with its own value (the request, «Tres
+    // ciudades», the Camino) moves the tab, so the album and the diary (#juego=1, like "today") stay where they are.
     set: (v) => {
-      const want = v === REQUEST_HASH ? "request" : v === PARTIDA && partidaOn ? PARTIDA : "today";
+      const want = v === REQUEST_HASH ? "request" : v === PARTIDA && partidaOn ? PARTIDA
+        : v === CAMINO_HASH && caminoOn ? "camino" : "today";
+      const own = (x) => x === "request" || x === PARTIDA || x === "camino";
       if (v != null && app.mode !== MODE) {
         opening = want;
         app.setMode(MODE);
-      } else if (v != null && (want === "request" || want === PARTIDA || ownTab()) && want !== tab) showTab(want);
+      } else if (v != null && want !== tab && (own(want) || own(tab))) showTab(want);
       else if (v == null && app.mode === MODE) app.setMode(null);
     },
   });
@@ -204,6 +215,7 @@ export function install(app) {
       offOverlay = offRequest = null;
       request?.leave();
       partida?.leave();
+      camino?.leave();
       diaryLoad?.then((m) => m.leaveDiary(app));
       if (mark && app.state.highlight === mark) app.setHighlight(null);
       mark = null;
@@ -262,7 +274,7 @@ export function install(app) {
     if (tab === "request") return request ? request.click(ev.cell, ev) : true;
     // A city's banner stands for the city's hex, as its tooltip says (partidaPanel.js clickHint).
     if (tab === PARTIDA) return partida ? partida.click(ev.city?.cell ?? ev.cell, ev) : true;
-    if ((game && now().over) || tab === "album" || tab === "diary") return false;
+    if ((game && now().over) || tab === "album" || tab === "camino" || tab === "diary") return false;
     if (game) guess(ev.cell);
     return true;
   });
@@ -284,6 +296,8 @@ export function install(app) {
   function recordWin() {
     const fips = albumOn && fipsOf(game.cell);
     if (fips) store((x) => ({ album: A.addWin(A.normalize(x.album, fipsSet), fips, game.day) }));
+    // A stamp only while a pilgrimage is on (camino.js), read from what is stored now; caminoLine() then says so.
+    if (caminoOn) store((x) => (C.walking(C.normalize(x.camino)) ? { camino: C.stamp(C.normalize(x.camino), game.day) } : {}));
   }
 
   // The finished game in the diary (once a day: diary.js keys it by day).
@@ -361,7 +375,7 @@ export function install(app) {
     const tabBtn = (id, label) => `<button type="button" role="tab" class="gm-tab" id="gm-tab-${id}" data-tab="${id}"
       aria-controls="gm-panel" aria-selected="${tab === id}" tabindex="${tab === id ? 0 : -1}">${esc(label)}</button>`;
     const label = { today: t("game.tab.today"), request: t("game.tab.request"), [PARTIDA]: t("game.tab.partida"),
-      album: v && t("game.tab.album", { got: v.got, total: v.total }), diary: t("game.tab.diary") };
+      album: v && t("game.tab.album", { got: v.got, total: v.total }), camino: t("game.tab.camino"), diary: t("game.tab.diary") };
     return `
       <header class="gm-head"><h2>${esc(t("game.title"))} <span class="gm-day">${esc(t("game.day", { n: game.day }))}</span></h2>
         <button type="button" class="icon-btn gm-close" data-close aria-label="${esc(t("game.close"))}">✕</button></header>
@@ -376,6 +390,7 @@ export function install(app) {
   function showTab(id) {
     if (tab === "request" && id !== "request") request?.leave();
     if (tab === PARTIDA && id !== PARTIDA) partida?.leave();
+    if (tab === "camino" && id !== "camino") camino?.leave();
     if (tab === "diary" && id !== "diary") diaryLoad?.then((m) => m.leaveDiary(app));
     tab = id;
     // A finished game shows its answer again; opened on another tab (a request link), it never flew to it.
@@ -392,6 +407,7 @@ export function install(app) {
     if (tab === "album" && albumOn) return renderAlbumTab();
     if (tab === "request") return renderRequestTab();
     if (tab === PARTIDA) return renderPartidaTab();
+    if (tab === "camino") return renderCaminoTab();
     if (tab === "diary") return renderDiaryTab();
     const s = now();
     const shown = s.over ? P.CLUES.length : game.clues;
@@ -435,6 +451,8 @@ export function install(app) {
     if (native) native.onclick = () => navigator.share({ text: text(s) }).catch(() => {});
     const open = dock.querySelector(".gm-album");
     if (open) open.onclick = () => showTab("album");
+    const credencial = dock.querySelector(".gm-camino-open");
+    if (credencial) credencial.onclick = () => showTab("camino");
   }
 
   // Before the first guess: once a mode besides Normal is unlocked, the mode chooser folded under a line naming today's
@@ -584,6 +602,55 @@ export function install(app) {
       });
   }
 
+  // The Camino tab: its module and camino.json load the first time the tab opens or a win stamps the credencial.
+  function loadCamino() {
+    caminoLoad ||= Promise.all([import("./caminoPanel.js"), app.loadData("camino")]).then(([m, doc]) => {
+      caminoDoc = doc;
+      return { m, doc };
+    });
+    caminoLoad.catch(() => (caminoLoad = null));
+    return caminoLoad;
+  }
+
+  function renderCaminoTab() {
+    dock.innerHTML = head() + panel(camino ? "" : `<p class="gm-loading muted">${esc(t("game.camino.loading"))}</p>`);
+    wireHead();
+    if (camino) {
+      camino.render(dock.querySelector("#gm-panel"));
+      return;
+    }
+    loadCamino()
+      .then(({ m, doc }) => {
+        if (!game) return;
+        camino ||= m.caminoTab(app, doc, {
+          w, shown: () => app.mode === MODE && tab === "camino", day: () => game?.day ?? P.dayNumber(),
+          state: () => C.normalize((saved = { ...saved, ...loadSaved() }).camino),
+          puzzle: () => ({ won: now().won, over: now().over }),
+          begin: (giveUp) => store((x) => ({ camino: C.begin(C.normalize(x.camino), game.day, { won: now().won, over: now().over }, giveUp) })),
+          storageOk: canStore, shareUrl, downloadCard,
+        });
+        if (tab === "camino" && dock) render();
+        app.requestDraw();
+      })
+      .catch((err) => {
+        console.warn(err);
+        if (tab === "camino" && dock) dock.querySelector("#gm-panel").innerHTML = `<p class="gm-loading muted">${esc(t("game.camino.unavailable"))}</p>`;
+      });
+  }
+
+  // After a win that stamped the credencial: the new stamp, once camino.json is loaded (a reload of a day already won
+  // loads it here).
+  function caminoLine() {
+    const state = caminoOn ? C.normalize(saved.camino) : null;
+    if (!state?.stamps.includes(game.day)) return "";
+    if (!caminoDoc) {
+      loadCamino().then(() => tab === "today" && render()).catch(() => {});
+      return "";
+    }
+    const news = C.stampNews(caminoDoc, state, game.day);
+    return news ? `<p class="gm-album-line">${esc(news)} <button type="button" class="btn gm-camino-open">${esc(t("game.camino.open"))}</button></p>` : "";
+  }
+
   // Draws a card and saves it as a PNG, with `button` disabled meanwhile (drawing and encoding can take a second or
   // two, and a second click would save a second file); says so when the browser cannot.
   async function downloadCard(button, draw, fileName) {
@@ -624,7 +691,7 @@ export function install(app) {
     return `<section class="gm-end">
       <p class="gm-verdict">${esc(s.won ? t("game.won", { km: t("game.km", { n: int(s.best) }) }) : t("game.lost"))}</p>
       <p class="gm-answer">${esc(t("game.answer", { place: placeOf(game.cell) }))}</p>
-      ${s.won ? albumLine() : ""}
+      ${s.won ? albumLine() + caminoLine() : ""}
       ${unlockLine()}
       <p>${esc(t("game.result", { points, tries: s.kms.length, max: P.MAX_GUESSES, clues: s.clues, cluesMax: P.CLUES.length }))}</p>
       <p class="muted">${esc(t("game.stats", { played: st.played, won: st.won, streak: P.currentStreak(st, game.day), best: st.best }))}</p>

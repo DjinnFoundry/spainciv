@@ -383,6 +383,7 @@ class SpanishDataTest(unittest.TestCase):
     # Licence codes and the names of products and bodies, kept as they are written.
     PROPER_NAMES = [
         re.compile(r"\bCC BY(?:-[A-Z]{2})*"),  # Creative Commons licences
+        "Obra derivada de Rutas de Caminos de Santiago 2020-2026 CC-BY 4.0 FEAACS",  # the CNIG's credit, word for word
         "CORINE Land Cover",  # the Copernicus product
         "National Centers for Environmental Information",  # the NOAA office that publishes ETOPO
         "Institute for the Study of the Ancient World",  # Pleiades' publisher (NYU)
@@ -477,6 +478,7 @@ class EnglishDataTest(unittest.TestCase):
         ("world.json", ".counties[].name"), ("world.json", ".states[].name"), ("world.json", ".rivers[].name"),
         ("world.json", ".country.projection.insets[].name"),
         ("cities.json", "[].name"), ("states.json", "[].name"), ("states.json", "[].community.name"),
+        ("camino.json", ".stages[].from"), ("camino.json", ".stages[].to"),  # towns as the FEAACS writes them
         ("infrastructure.json", ".airports[].name"), ("infrastructure.json", ".ports[].name"),
         ("resources.json", ".items[].name"),
         ("wonders.json", ".wonders[].name"), ("wonders.json", ".wonders[].short"), ("wonders.json", ".wonders[].metrics.municipality"),
@@ -640,6 +642,8 @@ class EnglishDataTest(unittest.TestCase):
                    # the two names the Ministry maps that the EU register no longer has (DECISIONS E64)
                    r"Aceite de la Comunitat Valenciana|Carne Morucha de Salamanca)\b",
                    re.I),
+        # the FEAACS dataset the Camino tab derives from, its credit word for word, and the route and service's name
+        re.compile(r"(?:Obra derivada de )?Rutas de Caminos de Santiago 2020-2026(?: CC-BY 4\.0 FEAACS)?|\bCamino de Santiago\b"),
         re.compile(r"\bMAPA\b"),  # the Ministry of Agriculture's acronym (and "mapa", the word, stays a Spanish word)
         re.compile(r"https?://\S+"),  # an address quoted in a text (AdapteCCa's documentation is doc/datos.pdf)
     ]
