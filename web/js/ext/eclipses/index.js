@@ -1,9 +1,10 @@
 // «Eclipses de Sol» / "Solar eclipses", on a map whose data has eclipses.json (Spain; DECISIONS A170, A171, E453-E456).
 //
 //   lens "eclipses" in the lens picker (Territorio / Land), after «¿A cuánto la playa?»: each land hex coloured by the
-//     share of the Sun covered at its visible maximum, the length of totality or of the ring, or the clock time of the
-//     maximum (`view`); the tooltip gives the hex's local circumstances on its own clock, and says when the path's
-//     limit runs between it and a neighbour
+//     share of the Sun covered at its visible maximum, the length of totality or of the ring, or the time of the
+//     maximum on the peninsula's clock for every hex, so the colours follow the shadow and not the time zones (`view`);
+//     the tooltip gives the hex's local circumstances on its own clock, and says when the path's limit runs between it
+//     and a neighbour
 //   mode "eclipses" (opens and closes with the lens): the left dock with the choice of eclipse and its countdown, the
 //     headline and its exact figures, the switch of what the map shows, «La sombra» (a slider over the eclipse in
 //     Spain, ▶ to watch it pass, «Volver al máximo») and the safety line; on phones the dock repeats the colour key
@@ -11,10 +12,12 @@
 //     with the Sun already set at the slider's moment, and the central path's limit along the hex edges (shadow.js)
 //   URL hash: #lens=eclipses&eclipse=2027-08-02&eclipse_ver=duracion&eclipse_hora=10:47:30 (the moment on the
 //     peninsula's clock)
-// eclipses.json (pipeline/build/spain_eclipses.py, docs/DATA_CONTRACTS.md) loads the first time the panel opens. A new
-// eclipse or view sets the lens's values and calls refreshLens() once, as the sun lens (A31, A60); a new moment only
-// repaints the shadow's canvas, at most once a frame and PAINT_GAP_MS apart (A171), so A18 and A26 stay intact.
+// eclipses.json (pipeline/build/spain_eclipses.py, docs/DATA_CONTRACTS.md) loads the first time the panel opens; if it
+// fails, the dock says so and offers to try again. A new eclipse or view sets the lens's values and calls refreshLens()
+// once, as the sun lens (A31, A60); a new moment only repaints the shadow's canvas, at most once a frame and
+// PAINT_GAP_MS apart (A171), so A18 and A26 stay intact.
 import { country } from "../../app/country.js";
+import { loadData } from "../../app/data.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { esc } from "../../format.js";
 import { mapProjection } from "../../geo.js";
@@ -54,7 +57,7 @@ export function install(app) {
   };
   app.addLens(lens, { after: after?.id });
 
-  let doc = null, loading = null;
+  let doc = null, loading = null, tries = 0;
   let cells = [], index = new Map(), lons = [];
   let ecl = null, dec = null, band = null, list = [], step = 0;
   let view = "tapado";
@@ -63,7 +66,8 @@ export function install(app) {
   let shadow = null, offOverlay = null;
   const today = () => spainToday();
 
-  const load = () => (loading ??= app.loadData(FILE).catch(() => null).then((d) => {
+  // app.loadData keeps a failed load as null for the page's life, so «Reintentar» asks data.js for the file itself.
+  const load = () => (loading ??= (tries++ ? loadData(FILE) : app.loadData(FILE)).catch(() => null).then((d) => {
     if (!d?.eclipses) {
       Object.assign(lens, { description: t("ecl.loadError"), null_label: t("ecl.loadError") });
       return false;
@@ -109,6 +113,7 @@ export function install(app) {
     if (v === view || !M.VIEWS.includes(v)) return;
     view = v;
     paintLens();
+    paintShadow(true);
     renderView();
     app.hash.update();
   }
@@ -123,7 +128,8 @@ export function install(app) {
   }
 
   // --- the lens ------------------------------------------------------------------------------------------------------
-  const heading = () => (view === "duracion" ? t(`ecl.view.duracion.${ecl.kind}`) : t(`ecl.view.${view}`));
+  const heading = () => (view === "duracion" ? t(`ecl.view.duracion.${ecl.kind}`)
+    : view === "hora" ? t("ecl.heading.hora") : t(`ecl.view.${view}`));
   const tip = (cell) => {
     const k = index.get(cell);
     if (k == null || !dec) return "";
@@ -132,18 +138,21 @@ export function install(app) {
 
   function paintLens() {
     const values = new Array(lens.values.length).fill(null);
+    const peninsula = M.peninsulaOffset(ecl.date) * 3600;
     let lo = Infinity, hi = -Infinity;
     for (let k = 0; k < cells.length; k++) {
       let v;
       if (view === "tapado") v = M.coveredPct(dec, k) / 100;
       else if (view === "duracion") v = dec.dur[k] > 0 ? dec.dur[k] : null;
-      else v = (dec.vmax[k] + M.hexClock(lons[k], ecl.date).offset * 3600) / 60;
+      else v = (dec.vmax[k] + peninsula) / 60;
       values[cells[k]] = v;
       if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
     }
     const format = { tapado: "pct", duracion: "int", hora: "clock" }[view];
+    // The domain is the eclipse's own range, so nothing lies beyond it (`bounded`: no ≤ / ≥ on the key's ends).
     Object.assign(lens, {
-      values, tip, heading: heading(), format, ramp: RAMPS[view], domain: [lo, Math.max(hi, lo + (view === "tapado" ? 0.01 : 1))],
+      values, tip, heading: heading(), format, ramp: RAMPS[view], bounded: true,
+      domain: [lo, Math.max(hi, lo + (view === "tapado" ? 0.01 : 1))],
       format_value: view === "duracion" ? M.durationText : undefined,
     });
     if (app.state.lens === lens) app.refreshLens();
@@ -156,7 +165,7 @@ export function install(app) {
     const s = list[step];
     const codes = new Uint8Array(cells.length);
     for (let k = 0; k < cells.length; k++) codes[k] = codeOf(M.phaseAt(dec, k, s));
-    shadow.paint(codes, ecl.kind);
+    shadow.paint(codes, ecl.kind, view === "duracion");
     app.requestDraw?.();
   });
   const paintShadow = (final = false) => painter.schedule(final);
@@ -200,7 +209,8 @@ export function install(app) {
       ${panelHead(lens.name, t("ecl.close"))}
       <div class="ecl-body"><p class="muted">${esc(t("ecl.loading"))}</p></div>`;
     load().then((ok) => {
-      if (!ok || panel.dock !== dock) return;
+      if (panel.dock !== dock) return;
+      if (!ok) return failed(dock);
       dock.innerHTML = `
         ${panelHead(lens.name, t("ecl.close"))}
         <div class="chips ecl-picks" role="radiogroup" aria-label="${esc(t("ecl.eclipses"))}"></div>
@@ -247,6 +257,17 @@ export function install(app) {
     });
   }
 
+  // The file did not load: say so, and offer to ask for it again.
+  function failed(dock) {
+    dock.querySelector(".ecl-body").innerHTML = `<p class="muted">${esc(t("ecl.loadError"))}</p>
+      <button type="button" class="wk-btn ecl-retry">${esc(t("ecl.retry"))}</button>`;
+    dock.querySelector(".ecl-retry").onclick = () => {
+      loading = null;
+      Object.assign(lens, { description: t("ecl.loading"), null_label: t("ecl.loading") });
+      build(dock);
+    };
+  }
+
   function render() {
     const dock = panel.dock;
     if (!dock || !doc || !dock.querySelector(".ecl-picks")) return;
@@ -264,9 +285,6 @@ export function install(app) {
     dock.querySelector(".ecl-headline").textContent = ecl.headline;
     dock.querySelector(".ecl-lines").innerHTML = [...ecl.fold, doc.acknowledgement + ".", doc.vintage]
       .map((l) => `<p>${esc(l)}</p>`).join("");
-    const central = dock.querySelector(".ecl-key-central");
-    const ring = ecl.kind === "annular" ? `;box-shadow:inset 0 0 0 2px ${COLORS.ring}` : "";
-    central.innerHTML = `<i style="${swatch(ecl.kind === "annular" ? COLORS.annular : COLORS.total)}${ring}"></i>${esc(t(`ecl.Phase.${ecl.kind}`))}`;
     const slider = dock.querySelector(".ecl-slider");
     slider.max = String(list.length - 1);
     renderView();
@@ -281,6 +299,12 @@ export function install(app) {
       const name = v === "duracion" ? t(`ecl.view.duracion.${ecl.kind}`) : t(`ecl.view.${v}`);
       return `<button type="button" class="chip${v === view ? " on" : ""}" role="radio" aria-checked="${v === view}" data-view="${v}">${esc(name)}</button>`;
     }).join("");
+    // The central phase's swatch, drawn as the shadow draws it in this view.
+    const annular = ecl.kind === "annular", ringOnly = view === "duracion";
+    const fill = ringOnly ? "transparent" : annular ? COLORS.annular : COLORS.total;
+    const ring = annular || ringOnly ? `;box-shadow:inset 0 0 0 2px ${annular ? COLORS.ring : COLORS.total}` : "";
+    dock.querySelector(".ecl-key-central").innerHTML =
+      `<i style="${swatch(fill)}${ring}"></i>${esc(t(`ecl.Phase.${ecl.kind}`))}`;
     panel.updateKey(lens, lens.heading);
   }
 
@@ -293,8 +317,8 @@ export function install(app) {
     dock.querySelector(".ecl-moment").textContent = t("ecl.moment", { time });
     const n = M.phaseCounts(dec, s);
     dock.querySelector(".ecl-now").textContent = n.central
-      ? t("ecl.now.central", { time, phase: t(`ecl.phase.${ecl.kind}`), n: n.central })
-      : n.partial ? t("ecl.now.partial", { time, n: n.partial }) : t("ecl.now.none", { time });
+      ? t("ecl.now.central", { phase: t(`ecl.Phase.${ecl.kind}`), n: n.central })
+      : n.partial ? t("ecl.now.partial", { n: n.partial }) : t("ecl.now.none");
   }
 
   // --- the URL -------------------------------------------------------------------------------------------------------

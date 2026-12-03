@@ -57,15 +57,19 @@ export function phaseCounts(dec, s) {
   return out;
 }
 
-/** The moments of «La sombra» for an eclipse's `spain` block: every STEP_S on whole minutes from the first contact to
- *  the last moment any hex sees it, and every CENTRAL_STEP_S while some hex is central. */
+/** The moments of «La sombra» for an eclipse's `spain` block: every STEP_S on whole minutes from the first one after
+ *  the first contact to the last one before the last contact (so both ends show some hex in eclipse), and every
+ *  CENTRAL_STEP_S around the moments some hex is central. */
 export function steps(spain) {
   const all = new Set();
   const span = (from, to, step) => {
-    for (let s = Math.floor(from / step) * step; s <= Math.ceil(to / step) * step; s += step) all.add(s);
+    for (let s = from; s <= to; s += step) all.add(s);
   };
-  span(spain.first_c1, spain.last_c4, STEP_S);
-  if (spain.central_hexes) span(spain.first_central, spain.last_central, CENTRAL_STEP_S);
+  span(Math.ceil(spain.first_c1 / STEP_S) * STEP_S, Math.floor(spain.last_c4 / STEP_S) * STEP_S, STEP_S);
+  if (spain.central_hexes) {
+    const c = CENTRAL_STEP_S;
+    span(Math.floor(spain.first_central / c) * c, Math.ceil(spain.last_central / c) * c, c);
+  }
   return [...all].sort((x, y) => x - y);
 }
 
@@ -117,10 +121,11 @@ export function parseMoment(v, offset) {
 /** The local clock of a hex at its centre's longitude on the eclipse's date: {offset, abbr} (CEST, WEST, CET, WET). */
 export const hexClock = (lon, iso) => clockOf(zoneOf(lon), parseDay(iso));
 
-/** "4 min 47 s", "48 s". */
+/** "4 min 47 s", "6 min", "48 s". */
 export const durationText = (s) => {
   const v = Math.round(s), m = Math.floor(v / 60);
-  return m ? t("ecl.dur", { m, s: v % 60 }) : t("ecl.durS", { s: v });
+  if (!m) return t("ecl.durS", { s: v });
+  return v % 60 ? t("ecl.dur", { m, s: v % 60 }) : t("ecl.durM", { m });
 };
 
 // --- the tooltip ---------------------------------------------------------------------------------------------------
@@ -130,17 +135,19 @@ export const coveredPct = (dec, i) => (dec.dur[i] > 0 ? Math.round(dec.obs[i] / 
 
 /** The tooltip lines of land hex i for eclipse `e` (its kind and date) whose hex centre lies at longitude `lon`:
  *  the central phase or the covered share at the maximum, the start and the end (or the sunset), the clock; and, by
- *  the path's limit, how close it runs. Times to the minute on the hex's clock. */
+ *  the path's limit, how close it runs. Times on the hex's clock: the central phase to the second (it lasts a few
+ *  minutes at most), the rest to the minute. */
 export function tipLines(e, dec, i, lon, nearLimit = false, limitKm = 10) {
   const c = hexClock(lon, e.date);
   const at = (s) => clock(Math.floor((s + c.offset * 3600) / 60));
+  const atS = (s) => formatMoment(s, c.offset);
   const set = dec.set[i];
   const phase = t(`ecl.Phase.${e.kind}`);
   let head;
   if (dec.dur[i] > 0 && set != null && set < dec.c3[i]) {
-    head = t("ecl.tip.centralSet", { phase, from: at(dec.c2[i]), set: at(set), dur: durationText(dec.dur[i]) });
+    head = t("ecl.tip.centralSet", { phase, from: atS(dec.c2[i]), set: atS(set), dur: durationText(dec.dur[i]) });
   } else if (dec.dur[i] > 0) {
-    head = t("ecl.tip.central", { phase, from: at(dec.c2[i]), to: at(dec.c3[i]), dur: durationText(dec.dur[i]) });
+    head = t("ecl.tip.central", { phase, from: atS(dec.c2[i]), to: atS(dec.c3[i]), dur: durationText(dec.dur[i]) });
   } else if (set != null && set < dec.max[i]) {
     head = t("ecl.tip.setFirst", { time: at(set), pct: coveredPct(dec, i) });
   } else {

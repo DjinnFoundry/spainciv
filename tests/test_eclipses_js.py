@@ -47,11 +47,24 @@ class ModelTest(unittest.TestCase):
 
     def test_steps_ten_seconds_in_the_central_window(self):
         got = run("""out(M.steps({ first_c1: 1000, last_c4: 1300, first_central: 1105, last_central: 1135, central_hexes: 3 }));""")
-        self.assertEqual(got[0], 960)
-        self.assertEqual(got[-1], 1320)
+        self.assertEqual(got[0], 1020)  # the first whole minute after the first contact: some hex already sees it
+        self.assertEqual(got[-1], 1260)  # the last one before the last contact
         self.assertEqual([s for s in got if s % 60], [1100, 1110, 1120, 1130])  # ten seconds from 1100 to 1140
-        self.assertEqual([s for s in got if s < 1100 or s > 1140], list(range(960, 1100, 60)) + list(range(1200, 1321, 60)))
+        self.assertEqual([s for s in got if s < 1100 or s > 1140], list(range(1020, 1100, 60)) + list(range(1200, 1261, 60)))
         self.assertEqual(got, sorted(set(got)))
+
+    def test_both_ends_of_the_shadow_show_the_eclipse(self):
+        got = run("""out(doc.eclipses.map((e) => {
+            const d = M.decode(e), list = M.steps(e.spain);
+            return [M.phaseCounts(d, list[0]), M.phaseCounts(d, list.at(-1))].map((n) => n.partial + n.central + n.set);
+        }));""")
+        for first, last in got:
+            self.assertGreater(first, 0)
+            self.assertGreater(last, 0)
+
+    def test_durations(self):
+        got = run("""out([M.durationText(287), M.durationText(360), M.durationText(31), M.durationText(60)]);""")
+        self.assertEqual(got, ["4 min 47 s", "6 min", "31 s", "1 min"])
 
     def test_countdown_and_the_default_eclipse(self):
         got = run("""
@@ -86,20 +99,27 @@ class ModelTest(unittest.TestCase):
         got = run(f"""out([tip('2027-08-02', {CEUTA}), tip('2027-08-02', {MADRID}), tip('2028-01-26', {SET_FIRST_2028}),
                            tip('2028-01-26', {CUT_2028}), tip('2027-08-02', {MADRID}, true), tip('2026-08-12', {PALMA})]);""")
         ceuta, madrid, set_first, cut, near, palma = got
-        self.assertRegex(ceuta[0], r"^Totalidad de 10:\d\d a 10:\d\d, 4 min 47 s · empieza 09:\d\d, acaba 12:\d\d · CEST$")
+        self.assertRegex(ceuta[0], r"^Totalidad de 10:\d\d:\d\d a 10:\d\d:\d\d, 4 min 47 s · empieza 09:\d\d, acaba 12:\d\d · "
+                                   r"CEST$")
         self.assertRegex(madrid[0], r"^A las 10:51 se tapa el 86 % del Sol · empieza 09:45, acaba 12:02 · CEST$")
         self.assertRegex(set_first[0], r"^Se pone el Sol a las 17:\d\d con el \d\d % tapado · empieza 16:\d\d, se pone "
                                        r"el Sol 17:\d\d · CET$")
-        self.assertRegex(cut[0], r"^Anillo de 17:\d\d a 17:\d\d, cuando se pone el Sol: (\d min )?\d+ s · ")
+        self.assertRegex(cut[0], r"^Anillo de 17:\d\d:\d\d a 17:\d\d:\d\d, cuando se pone el Sol: \d+ (min|s)")
         self.assertEqual(near[1], "El límite de la franja pasa a menos de 10 km")
         self.assertEqual(len(madrid), 1)
-        self.assertRegex(palma[0], r"^Totalidad de 20:31 a 20:32, 1 min 36 s · ")
+        self.assertRegex(palma[0], r"^Totalidad de 20:31:\d\d a 20:32:\d\d, 1 min 36 s · ")
+
+    def test_the_central_phase_to_the_second(self):
+        got = run(f"""const d = M.decode(ecl('2027-08-02')), i = k({CEUTA});
+            out([tip('2027-08-02', {CEUTA})[0], M.formatMoment(d.c2[i], 2), M.formatMoment(d.c3[i], 2)]);""")
+        line, c2, c3 = got
+        self.assertTrue(line.startswith(f"Totalidad de {c2} a {c3}, "), line)
 
     def test_tooltips_in_english(self):
         got = run(f"""out([tip('2027-08-02', {CEUTA}), tip('2027-08-02', {MADRID}, true), tip('2028-01-26', {SET_FIRST_2028})]);""",
                   "en")
         ceuta, madrid, set_first = got
-        self.assertRegex(ceuta[0], r"^Totality from 10:\d\d to 10:\d\d, 4 min 47 s · starts 09:\d\d, ends 12:\d\d · CEST$")
+        self.assertRegex(ceuta[0], r"^Totality from 10:\d\d:\d\d to 10:\d\d:\d\d, 4 min 47 s · starts 09:\d\d, ends 12:\d\d · CEST$")
         self.assertEqual(madrid, ["At 10:51, 86% of the Sun is covered · starts 09:45, ends 12:02 · CEST",
                                   "The path's limit runs less than 10 km away"])
         self.assertRegex(set_first[0], r"^The Sun sets at 17:\d\d with \d\d% covered · starts 16:\d\d, sunset 17:\d\d · CET$")
@@ -135,6 +155,33 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(got["dup"], 0)
         self.assertAlmostEqual(got["perHex"], 1, delta=0.03)
         self.assertEqual(got["pixel"], "80080402")
+
+    def test_ring_only_leaves_the_centre_of_a_central_hex_clear(self):
+        got = run("""
+            const S = await import('./web/js/ext/eclipses/shadow.js');
+            let img = null;
+            globalThis.document = { createElement: () => ({ getContext: () => ({
+              createImageData: (w, h) => ({ width: w, data: new Uint8ClampedArray(w * h * 4) }),
+              putImageData: (i) => (img = i) }) }) };
+            const cells = doc.cells.slice(0, 50), sh = S.createShadow(grid, cells);
+            const codes = new Uint8Array(cells.length).fill(2);
+            const xs = cells.map((c) => grid.cx(c)), ys = cells.map((c) => grid.cy(c));
+            const x0 = Math.min(...xs) - grid.R, y0 = Math.min(...ys) - grid.R;
+            const at = (x, y) => new Uint32Array(img.data.buffer)[Math.floor((y - y0) * 1.5) * img.width + Math.floor((x - x0) * 1.5)];
+            const look = () => {
+              const x = grid.cx(cells[0]), y = grid.cy(cells[0]);
+              return [at(x, y), at(x + 0.49 * grid.R, y)].map((v) => v.toString(16));
+            };
+            sh.paint(codes, 'total');
+            const filled = look();
+            sh.paint(codes, 'total', true);
+            const ringOnly = look();
+            sh.paint(codes, 'annular', true);
+            out({ filled, ringOnly, annular: look(), total: S.pixel(S.COLORS.total).toString(16), ring: S.pixel(S.COLORS.ring).toString(16) });
+        """)
+        self.assertEqual(got["filled"], [got["total"], got["total"]])
+        self.assertEqual(got["ringOnly"], ["0", got["total"]])  # the centre clear, the ring dark
+        self.assertEqual(got["annular"], ["0", got["ring"]])
 
 
 def install(link: str, then: str = "", lang: str = "es"):
@@ -205,8 +252,46 @@ class ExtensionTest(unittest.TestCase):
         """)
         self.assertEqual(got["after"]["spy"]["refresh"], got["before"]["spy"]["refresh"] + 1)
         self.assertEqual(got["after"]["format"], "clock")
-        self.assertEqual(got["after"]["heading"], "Hora del máximo")
+        self.assertEqual(got["after"]["heading"], "Hora del máximo (reloj peninsular)")
         self.assertEqual(got["after"]["spy"]["invalidate"], 0)
+
+    def test_the_time_of_the_maximum_on_the_peninsulas_clock(self):
+        # Every hex on the peninsula's clock, so the Canaries (an hour behind on their own) colour by the shadow alone.
+        got = install("#lens=eclipses&eclipse=2027-08-02&eclipse_ver=hora", f"""
+            const l = app.state.lens, M = await import('./web/js/ext/eclipses/model.js');
+            const doc = read('eclipses'), e = doc.eclipses.find((x) => x.id === '2027-08-02'), d = M.decode(e);
+            const k = doc.cells.indexOf({MADRID});
+            out({{ madrid: l.values[{MADRID}], expect: (d.vmax[k] + 2 * 3600) / 60,
+                   domain: l.domain, bounded: l.bounded }});
+        """)
+        self.assertEqual(got["madrid"], got["expect"])
+        self.assertTrue(got["bounded"])
+        self.assertLess(got["domain"][1] - got["domain"][0], 60)  # the whole of Spain within the hour
+
+    def test_a_failed_load_says_so_and_retries(self):
+        script = js_app.app_script("eclipses", ["eclipses"]) + """
+            const { makeGrid } = await import('./web/js/hex.js');
+            app.w.grid = makeGrid(world.grid);
+            document.body = node();
+            app.loadData = async () => null;
+            let fetched = 0;
+            globalThis.fetch = async (path) => (fetched++, { ok: true, json: async () => read(path.slice(5, -5)) });
+            await go('#lens=eclipses');
+            for (let i = 0; i < 12; i++) await tick();
+            await settle();
+            const error = dock.querySelector('.ecl-body').innerHTML;
+            const lens = app.lensById.get('eclipses');
+            dock.querySelector('.ecl-retry').onclick();
+            for (let i = 0; i < 12; i++) await tick();
+            await settle();
+            out({ error, fetched, picks: dock.querySelector('.ecl-picks').innerHTML.length, description: lens.description });
+        """
+        got = js_app.run(script)
+        self.assertIn("No se han podido cargar los eclipses.", got["error"])
+        self.assertIn("Reintentar", got["error"])
+        self.assertEqual(got["fetched"], 1)
+        self.assertGreater(got["picks"], 0)
+        self.assertNotEqual(got["description"], "No se han podido cargar los eclipses.")
 
     def test_the_lens_alone_opens_on_the_next_eclipse(self):
         got = install("#lens=eclipses", "out(before);")
