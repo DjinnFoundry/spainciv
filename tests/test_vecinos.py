@@ -1,5 +1,5 @@
 """vecinos.json (pipeline/build/spain_vecinos.py; DECISIONS A168, E449-E451): the household sentences, one case per
-rule; a worker's kind of household never reads like an exact one; every occupation with a sentence in both languages
+rule; the first sentence (sex, age band, birth) and the work sentences in the person's gender; a worker's kind of household never reads like an exact one; every occupation with a sentence in both languages
 and a figure figures.js draws; the draw over an urban area's municipalities and its sets of ten; an area with no
 identified municipality; check()'s failures; every sentence within the web's game-text rules; Spain's built file."""
 
@@ -141,31 +141,30 @@ class PhrasesTest(unittest.TestCase):
         self.assertEqual([V.age_figure(b) for b in (0, 2, 3, 6, 7, 12, 13, 17)],
                          ["child", "child", "young", "young", "midlife", "midlife", "elder", "elder"])
 
-    def test_age_sentences_say_a_band(self):
-        self.assertEqual(V.age_text(WOMAN, 7)["es"], "Mujer de entre 35 y 39 años.")
-        self.assertEqual(V.age_text(MAN, 0)["en"], "Boy under five.")
-        self.assertEqual(V.age_text(WOMAN, 2)["es"], "Niña de entre 10 y 15 años.")
-        self.assertEqual(V.age_text(WOMAN, 3)["es"], "Chica de entre 16 y 19 años.")
-        self.assertEqual(V.age_text(MAN, 17)["en"], "Man aged 85 or over.")
+    def test_the_first_sentence_says_sex_age_band_and_birth(self):
+        self.assertEqual(V.who_text(WOMAN, 7, "prov")["es"], "Mujer de entre 35 y 39 años, nacida en esta provincia.")
+        self.assertEqual(V.who_text(MAN, 7, "prov")["es"], "Hombre de entre 35 y 39 años, nacido en esta provincia.")
+        self.assertEqual(V.who_text(MAN, 0, "af")["en"], "Boy under five, born in Africa.")
+        self.assertEqual(V.who_text(WOMAN, 2, "esp")["es"], "Niña de entre 10 y 15 años, nacida en otra comunidad autónoma.")
+        self.assertEqual(V.who_text(WOMAN, 3, "eu")["en"], "Young woman aged between 16 and 19, born elsewhere in Europe.")
+        self.assertEqual(V.who_text(MAN, 17, "ccaa")["en"], "Man aged 85 or over, born in another province of this region.")
 
-    def test_birth_sentences_take_the_persons_pronoun(self):
-        self.assertEqual(V.birth_text("prov", WOMAN)["en"], "Born in the province where she lives.")
-        self.assertEqual(V.birth_text("prov", MAN)["en"], "Born in the province where he lives.")
-        self.assertEqual(V.birth_text("prov", MAN)["es"], "Nació en la misma provincia en la que vive.")
-        for b in V.BIRTH:
-            for sex in (MAN, WOMAN):
-                self.assertNotIn("they", V.birth_text(b, sex)["en"])
-
-    def test_work_sentences(self):
+    def test_work_sentences_take_the_persons_gender(self):
         self.assertEqual(V.work_text("ocu", "21", "others", WOMAN)["es"],
                          "Trabaja en la sanidad, como profesional de la salud. Es asalariada.")
-        self.assertEqual(V.work_text("ocu", "53", "own", MAN)["en"], "Owns a shop. Self-employed.")
+        self.assertEqual(V.work_text("ocu", "21", "others", MAN)["en"],
+                         "Works in health care as a health professional. He is an employee.")
+        self.assertEqual(V.work_text("ocu", "53", "own", MAN)["en"], "Owns a shop. He is self-employed.")
         self.assertEqual(V.work_text("ocu", "92", "other", MAN)["es"], "Trabaja en la limpieza.")
         self.assertEqual(V.work_text("pens", "", "", MAN)["es"], "Cobra una pensión.")
+        self.assertEqual(V.work_text("pens", "", "", WOMAN)["en"], "She draws a pension.")
+        self.assertEqual(V.work_text("est", "", "", MAN)["en"], "He is a student.")
 
     def test_every_sentence_keeps_the_game_text_rules(self):
-        texts = [V.age_text(s, b) for s in (MAN, WOMAN) for b in range(18)]
-        texts += [V.birth_text(b, s) for b in V.BIRTH for s in (MAN, WOMAN)] + V.STUDY + list(V.ACTIVITY.values()) + list(V.OCCUPATION.values())
+        texts = [V.who_text(s, b, w) for s in (MAN, WOMAN) for b in range(18) for w in V.BIRTH]
+        texts += V.STUDY + [V.work_text(a, "", "", s) for a in V.ACTIVITY for s in (MAN, WOMAN)]
+        texts += [V.work_text("ocu", c, situ, s) for c in V.OCCUPATION for situ in ("own", "others", "other")
+                  for s in (MAN, WOMAN)]
         texts += [V.home_text(c, s) for c in ("solo", "pareja:0", "pareja:3+1", "prog:2+5", "hijo:ambos:2+2",
                                               "nofam:4", "fam:2", "otros:3", *V.COARSE_HOME) for s in (MAN, WOMAN)]
         for text in texts:
@@ -242,7 +241,7 @@ class DrawTest(unittest.TestCase):
         worker = next(p for p in vitoria["people"] if p["row"] == "workforce")
         self.assertNotIn(-1, worker["p"])  # a worker's card says every part
         child = next(p for p in vitoria["people"] if p["fig"] == "child")
-        self.assertEqual(child["p"][2:4], [-1, -1])  # a child's card: age, birth and household only
+        self.assertEqual(child["p"][1:3], [-1, -1])  # a child's card: who and household only
 
     def test_an_area_without_identified_municipalities_is_null(self):
         self.assertIsNone(doc()["cities"]["09059"])
@@ -287,7 +286,7 @@ class SpainFileTest(unittest.TestCase):
         work = {i for i, t in enumerate(self.doc["phrases"]["work"]) if t not in idle}
         for cid, _, c in self.areas():
             city = self.cities[cid]
-            share = sum(p["p"][3] in work for p in c["people"]) / len(c["people"])
+            share = sum(p["p"][2] in work for p in c["people"]) / len(c["people"])
             with self.subTest(city=cid):
                 self.assertAlmostEqual(share, city["employed"] / city["population"], delta=WORK_TOLERANCE)
 
@@ -305,11 +304,25 @@ class CheckTest(unittest.TestCase):
     def test_a_good_file_passes(self):
         self.assertEqual(V.problems(self.doc, self.ids, FIGS), [])
 
+    def test_an_area_with_fewer_whole_sets_passes(self):
+        # a new release or a stricter rule can leave an area short: it keeps its whole sets (spread) and check agrees
+        for n in (10, 20):
+            with self.subTest(n=n):
+                self.assertEqual(self.broken(lambda d: d["cities"]["01059"].__setitem__(
+                    "people", d["cities"]["01059"]["people"][:n])), [])
+        self.assertTrue(self.broken(lambda d: d["cities"]["01059"].__setitem__("people", [])))
+        short = {**SRC, "municipalities": {"01059": {**SRC["municipalities"]["01059"],
+                                                     "people": SRC["municipalities"]["01059"]["people"][:25]}}}
+        built = plain(V.build_doc(short, CITIES, "INE 2021"))
+        self.assertEqual(len(built["cities"]["01059"]["people"]), 20)
+        self.assertEqual(V.problems(built, self.ids, FIGS), [])
+
     def test_failures(self):
         cases = {
             "no phrases": lambda d: d.pop("phrases"),
             "no eligible": lambda d: d["cities"]["01059"].pop("eligible"),
             "29 people": lambda d: d["cities"]["01059"]["people"].pop(),
+            "40 people": lambda d: d["cities"]["01059"]["people"].extend(d["cities"]["01059"]["people"][:10]),
             "out of range": lambda d: d["cities"]["01059"]["people"][0]["p"].__setitem__(1, 99),
             "not in figures.js": lambda d: d["cities"]["01059"]["people"][0].__setitem__("fig", "wizard"),
             "not in cities.json": lambda d: d["cities"].__setitem__("99999", None),

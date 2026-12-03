@@ -432,8 +432,8 @@ SOURCES = {
         "que saca de ellos son responsabilidad suya",
         "description": "Todas las personas de la muestra pública del 10 % de los hogares del Censo de 2021 (sin "
         "factores de elevación, solo hogares, sin establecimientos colectivos), anonimizada por el INE. El mapa guarda "
-        "solo rasgos gruesos de personas de municipios de más de 10.000 habitantes cuya combinación se repite al menos "
-        "tres veces en su municipio, y enseña diez por área urbana.",
+        "solo rasgos gruesos de personas de municipios de más de 10.000 habitantes cuya combinación aparece en al menos "
+        "tres hogares de su municipio, y enseña diez por área urbana.",
         "used_for": ["Vista de ciudad: vecinos del censo (diez residentes anónimos del área urbana)"],
     },
     "ine_censo2021_indicadores": {
