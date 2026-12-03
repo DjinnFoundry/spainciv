@@ -757,6 +757,23 @@ const recording = { get: (id) => (asked.add(id), lenses.get(id)), has: (id) => l
         self.assertGreater(len(got["asked"]), 5)
         self.assertEqual(sorted(set(got["asked"]) - set(got["ids"])), [])
 
+    def test_load_requests_fetches_the_values_of_every_lens_it_reads(self):
+        # The map loads only some lens values up front (DECISIONS A178); without asking for the rest the pool shrank
+        # in the browser and everyone drew another request.
+        got = run("""
+            setCountry({ country: { ...world.country, data: ['clima'] } }, null);
+            const { loadRequests } = await import('./web/js/ext/game/requestsPanel.js');
+            const asked = [];
+            const app = (fail) => ({ lensById: lenses, loadData: async () => clima,
+              lensValues: async (ids) => (asked.push(...ids), ids.map((id) => (fail === id ? null : lenses.get(id).values))) });
+            const got = await loadRequests(app(null), w);
+            const failed = await loadRequests(app('bars'), w);
+            out({ n: got.pool.length, want: rg.pool.length, asked: [...new Set(asked)].sort(), ids: [...R.LENS_IDS].sort(), failed });
+        """)
+        self.assertEqual(got["n"], got["want"])
+        self.assertEqual(got["asked"], got["ids"])
+        self.assertIsNone(got["failed"])
+
 
 if __name__ == "__main__":
     unittest.main()

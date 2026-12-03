@@ -193,11 +193,13 @@ export function requestTab(app, g, { isLand, placeOf, saved, store, shareUrl, st
   };
 }
 
-// The data: the lenses are already there; clima.json only where the country has it. A country whose data lists clima
-// but whose file fails to load gets no request (null) until the page is loaded again: drawing from a pool without the
-// climate conditions would give its players another request than everyone else's.
+// The data: the values of the lenses the conditions read (R.LENS_IDS, some in files of their own, DECISIONS A178) and
+// clima.json only where the country has it. A country whose data lists clima, or a lens whose values fail to load,
+// gets no request (null) until the page is loaded again: drawing from a smaller pool would give its players another
+// request than everyone else's.
 export async function loadRequests(app, w) {
   const has = country().data?.includes("clima");
-  const clima = has ? await app.loadData("clima").catch(() => null) : null;
-  return has && !clima ? null : R.requestData({ w, lenses: app.lensById, clima });
+  const [clima, values] = await Promise.all([has ? app.loadData("clima").catch(() => null) : null,
+    app.lensValues(R.LENS_IDS.filter((id) => app.lensById.has(id)))]);
+  return (has && !clima) || values.some((v) => !v) ? null : R.requestData({ w, lenses: app.lensById, clima });
 }
