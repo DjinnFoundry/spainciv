@@ -1,7 +1,9 @@
 """The land advisor's crops section (web/js/ext/advisors/views/land.js, cropShares): the census hectares of each crop
 group and the hexes it leads in, on a small lens and on Spain's; and its land classification section
 (views/landZoning.js): the province rows, the planning instruments and the decade bars, and a map without
-clasificacion_suelo.json (the US) never asks for it. Run with node; skipped without it."""
+clasificacion_suelo.json (the US) never asks for it; and its groundwater section (views/landAquifers.js): districts by
+bodies in poor quantitative status, the table of those bodies, the headline, and no request without acuiferos.json.
+Run with node; skipped without it."""
 
 import json
 import shutil
@@ -132,6 +134,92 @@ class ZoningRowsTest(unittest.TestCase):
         self.assertEqual(got["mismatch"]["of"], got["mapped"])
         self.assertGreater(got["mismatch"]["municipalities"], 0)
 
+
+
+AQUIFERS = {
+    "plan": "2022-2027", "districts": {"ES040": "Guadiana", "ES070": "Segura", "ES110": "Islas Baleares"},
+    "labels": [[0, 1], None, [2], [3], [0], None],
+    "bodies": [
+        {"code": "A", "name": "Mancha Occidental I", "district": "ES040", "quant": "malo", "chem": "malo",
+         "quant_conf": 0, "quant_target": "2022-2027", "km2": 500.0},
+        {"code": "B", "name": "Campo de Montiel", "district": "ES040", "quant": "bueno", "chem": "bueno",
+         "quant_conf": 3, "quant_target": "2016-2021", "km2": 300.0},
+        {"code": "C", "name": "Campo de Cartagena", "district": "ES070", "quant": "malo", "chem": "malo",
+         "quant_conf": 2, "quant_target": "posterior_2027", "km2": 1200.0},
+        {"code": "D", "name": "Formentera", "district": "ES110", "quant": "malo", "chem": "bueno",
+         "quant_conf": 3, "quant_target": "menos_rigurosos", "km2": 80.0},
+    ],
+}
+OWNER = [0, 0, 1, 2, -1, 3]  # cell 4 is sea: its label does not count as land
+
+
+def run_aquifers(body: str, data: list[str] | None = None):
+    script = f"""
+        const {{ setCountry }} = await import('./web/js/app/country.js');
+        setCountry({{ country: {{ data: {json.dumps(data or [])} }} }}, null);
+        const m = await import('./web/js/ext/advisors/views/landAquifers.js');
+        const doc = {json.dumps(AQUIFERS)}, owner = {json.dumps(OWNER)};
+        console.log(JSON.stringify(await (async () => {{ {body} }})()));
+    """
+    res = subprocess.run([NODE, "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True)
+    if res.returncode:
+        raise AssertionError(res.stderr)
+    return json.loads(res.stdout)
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class AquiferRowsTest(unittest.TestCase):
+    def test_districts_by_poor_bodies_with_their_denominators(self):
+        rows = run_aquifers("return m.districtRows(doc).map((r) => [r.key, r.label, r.poor, r.of, r.text]);")
+        # Islas Baleares and Segura tie on one poor body; Segura and Baleares have 1 of 1, Guadiana 1 of 2
+        self.assertEqual(rows, [["ES110", "Islas Baleares", 1, 1, "1 of 1"], ["ES070", "Segura", 1, 1, "1 of 1"],
+                                ["ES040", "Guadiana", 1, 2, "1 of 2"]])
+
+    def test_bodies_in_poor_quantitative_status_by_area_with_deadlines(self):
+        rows = run_aquifers("return m.bodyRows(doc).map((r) => [r.name, r.sub, r.chem, r.target, r.confText, "
+                            "r.cells]);")
+        self.assertEqual(rows, [
+            ["Campo de Cartagena", "Segura", "poor", "after 2027", "medium", [2]],
+            ["Mancha Occidental I", "Guadiana", "poor", "2022-2027", "no information", [0, 4]],
+            ["Formentera", "Islas Baleares", "good", "less stringent", "high", [3]],
+        ])
+
+    def test_headline(self):
+        got = run_aquifers("return m.headline(doc, owner);")
+        # land hexes 0, 2, 3 have a poor-quantitative body; 4 is sea; 5 has none
+        self.assertEqual(got, {"quant": 3, "chem": 2, "of": 4, "quantHexes": 3, "land": 5, "share": 0.6})
+
+    def test_a_map_without_the_file_never_loads_it(self):
+        got = run_aquifers("""const asked = [];
+            await m.mountAquifers({ app: { loadData: (n) => { asked.push(n); return Promise.resolve(null); } }, el: null });
+            return asked;""")
+        self.assertEqual(got, [])
+
+    def test_a_malformed_file_removes_the_section(self):
+        got = run_aquifers("""
+            const removed = [];
+            globalThis.document = { createElement: () => ({ remove: () => removed.push(true) }) };
+            console.warn = () => {};
+            const el = { appendChild: () => {} };
+            await m.mountAquifers({ app: { loadData: () => Promise.resolve({ bodies: [] }) }, data: {}, el, link: {} });
+            await m.mountAquifers({ app: { loadData: () => Promise.reject(new Error('404')) }, data: {}, el, link: {} });
+            return removed.length;""", data=["acuiferos"])
+        self.assertEqual(got, 2)
+
+    def test_spains_file(self):
+        got = run_aquifers("""
+            const { readFileSync } = await import('node:fs');
+            const d = JSON.parse(readFileSync('sites/es/data/acuiferos.json', 'utf8'));
+            const w = JSON.parse(readFileSync('sites/es/data/world.json', 'utf8'));
+            const rows = m.bodyRows(d), h = m.headline(d, w.owner);
+            return { rows: rows.length, h, districts: m.districtRows(d).reduce((a, r) => a + r.of, 0),
+                     poorInDistricts: m.districtRows(d).reduce((a, r) => a + r.poor, 0),
+                     unknown: rows.filter((r) => r.conf === 0).length };
+        """)
+        self.assertEqual(got["rows"], got["h"]["quant"])
+        self.assertEqual(got["poorInDistricts"], got["h"]["quant"])
+        self.assertEqual(got["districts"], got["h"]["of"])
+        self.assertGreater(got["unknown"], 0)
 
 if __name__ == "__main__":
     unittest.main()
