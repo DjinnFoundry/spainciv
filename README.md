@@ -130,6 +130,12 @@ lists the public data behind the map.
   thresholds on the map's lenses, elevation or climate ("more than 1000 m of mean elevation and at least one fiesta
   of national or international tourist interest"); the hex tooltip adds the climate figures no lens shows, five tries
   check each condition against the hex's real value, and at the end every hex that met it is highlighted ([#juego=encargo](https://spainciv.djinnfoundry.com/#juego=encargo)).
+- **Three cities**: a third game in the same panel. Found three cities on the real map over ten turns (the Padrón
+  years 2016 to 2025); each turn every city takes one hex, the one you pick or the one with the most heritage, and
+  scores its Food, Production, Science and Culture (INE census and R&D statistic) and its residents of that year in
+  ten-thousandths of Spain's. Wonders of three of the four classes win a Heritage victory; the daily mode draws one
+  community for everyone, and a finished game shares its moves as a link
+  ([#juego=partida](https://spainciv.djinnfoundry.com/#juego=partida)).
 - **Spain to discover**: a fog of war (Map menu, "To discover") over the land you have not looked at yet. Hovering,
   clicking, searching and the daily game clear it while the switch is on, more land at a time the farther out the map is
   zoomed; a panel counts the share of Spain explored, by region too.

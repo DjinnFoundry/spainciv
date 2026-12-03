@@ -279,6 +279,36 @@ irradiation. A request fits at least 25 land hexes and at most 584 (10 % of the 
 at least three provinces, and leaving out any of its conditions adds more than 10 % to them; today's data give 915
 requests, drawn in a fixed order from the hex game's day 1 (`web/js/ext/game/requests.js`, DECISIONS A83, E247-E249).
 
+## Daily game: «Tres ciudades»
+
+The game panel's third tab, «Tres ciudades» / "Three cities" (`#juego=partida`), is a short strategy game on the
+real map. The player founds three cities over ten turns, the Padrón years 2016 to 2025. A city starts with its hex
+and the land neighbours no other own city holds; at the end of every turn each city takes one hex of its frontier,
+the one the player picked or, by default, the one with the most patrimonio (BIC + museums + castles + fiestas of
+tourist interest, the lenses' counts), then the most residents that year, then the lower cell. Each turn scores, for
+every city, its Food, Production, Science and Culture and its residents of the year, each in ‱ of Spain's total. The
+yields are those of the 2024 census and the 2025 R&D statistic in all ten turns, because INE does not publish them
+year by year per municipality; the residents change every year. A game also wins a Heritage victory when its
+territories hold wonders of at least three of the four classes (World Heritage, National Park, great university,
+cathedral). The score formula and the victory are game conventions, and the tab's «Reglas» fold says so; gold is
+each province's GDP per inhabitant, shown as provincial context and never scored.
+
+In the daily mode every player gets the same community, drawn from the 17 (Ceuta and Melilla have one land hex each)
+with the hex game's day number, generator and seed, and the three cities go inside it; borders may grow past it. The
+free mode founds anywhere. A preview on hover (or a first tap) outlines the future territory and lists its yields,
+residents, patrimonio per hex, wonders and resources; a click (or a second tap) founds. City cards carry one rounded
+figure per sentence and the exact ones, with their sources, under «Cifras exactas y fuentes». The «estimado» badge
+marks a yield that includes the modelled share of municipalities under 500 residents. When a city is founded, each of
+the five advisors tied to the score (Territorio, Economía, Conocimiento, Cultura, Población) says one of its existing
+lines if one is about that place. With «España por descubrir» on, the territories clear the fog.
+
+A finished game shares its moves as a code (`#juego=partida&partida=P1-<id>-<d<day>|l>-<turns>`); the score is always
+worked out again on the data the browser has. Today's daily code shows the sharer's territories, hatched, only after
+one's own game; another day's code is played as a challenge that does not count in the stats; a free game's code is
+shown as it ended. The share text and the daily card show no place. The data are `partida.json`
+(`pipeline/build/spain_partida.py`); the model is `web/js/ext/game/partida.js`, drawn by `partidaPanel.js` and
+`partidaCard.js` (DECISIONS A130-A134, E373-E382, F146, F147).
+
 ## Expeditions
 
 The flag button «Expedición {n}» / "Expedition {n}" (top bar; lens dock on phones) sends one expedition per click: the
