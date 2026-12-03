@@ -1,0 +1,560 @@
+{
+ "head": {
+  "vars": [
+   "s",
+   "sLabel",
+   "t",
+   "date",
+   "start",
+   "coord",
+   "place",
+   "pcoord",
+   "who"
+  ]
+ },
+ "results": {
+  "bindings": [
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q11947736"
+    },
+    "place": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q986733"
+    },
+    "pcoord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(-0.2526691 39.1659862)"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q19841484"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(-0.254811111 39.165561111)"
+    },
+    "who": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q12560"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "saqueo de Cullera (1550)"
+    },
+    "date": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "1550-06-04T00:00:00Z"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q11947736"
+    },
+    "place": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q986733"
+    },
+    "pcoord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(-0.2526691 39.1659862)"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q7539194"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(-0.254811111 39.165561111)"
+    },
+    "who": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q12560"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "saqueo de Cullera (1550)"
+    },
+    "date": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "1550-06-04T00:00:00Z"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q11947736"
+    },
+    "place": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q986733"
+    },
+    "pcoord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(-0.2526691 39.1659862)"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q19841484"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(-0.254811111 39.165561111)"
+    },
+    "who": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q766543"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "saqueo de Cullera (1550)"
+    },
+    "date": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "1550-06-04T00:00:00Z"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q11947736"
+    },
+    "place": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q986733"
+    },
+    "pcoord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(-0.2526691 39.1659862)"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q7539194"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(-0.254811111 39.165561111)"
+    },
+    "who": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q766543"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "saqueo de Cullera (1550)"
+    },
+    "date": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "1550-06-04T00:00:00Z"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q19368329"
+    },
+    "place": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1635372"
+    },
+    "pcoord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(0.195277777 40.220555555)"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q19841484"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(0.195278 40.2206)"
+    },
+    "who": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q204920"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "saqueo de Torreblanca"
+    },
+    "date": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "1397-09-01T00:00:00Z"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q19368329"
+    },
+    "place": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1635372"
+    },
+    "pcoord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(0.195277777 40.220555555)"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q19841484"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(0.195278 40.2206)"
+    },
+    "who": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q752662"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "saqueo de Torreblanca"
+    },
+    "date": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "1397-09-01T00:00:00Z"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q23041470"
+    },
+    "place": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q15468"
+    },
+    "pcoord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(2.233333333 41.433333333)"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q19841484"
+    },
+    "who": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q12560"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "saqueo de Badalona"
+    },
+    "date": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "1564-07-05T00:00:00Z"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q23041470"
+    },
+    "place": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q15468"
+    },
+    "pcoord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(2.233333333 41.433333333)"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q19841484"
+    },
+    "who": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q766543"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "saqueo de Badalona"
+    },
+    "date": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "1564-07-05T00:00:00Z"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q84200083"
+    },
+    "place": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q11263"
+    },
+    "pcoord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(3.277777777 42.288611111)"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q19841484"
+    },
+    "start": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "1543-10-15T00:00:00Z"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(3.27777778 42.28861111)"
+    },
+    "who": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q12560"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "saqueo de Cadaqués y Palamós"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q84200083"
+    },
+    "place": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13491"
+    },
+    "pcoord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(3.128888888 41.845833333)"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q19841484"
+    },
+    "start": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "1543-10-15T00:00:00Z"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(3.27777778 42.28861111)"
+    },
+    "who": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q12560"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "saqueo de Cadaqués y Palamós"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q84200083"
+    },
+    "place": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q11263"
+    },
+    "pcoord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(3.277777777 42.288611111)"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q19841484"
+    },
+    "start": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "1543-10-15T00:00:00Z"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(3.27777778 42.28861111)"
+    },
+    "who": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q766543"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "saqueo de Cadaqués y Palamós"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q84200083"
+    },
+    "place": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13491"
+    },
+    "pcoord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(3.128888888 41.845833333)"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q19841484"
+    },
+    "start": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "1543-10-15T00:00:00Z"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(3.27777778 42.28861111)"
+    },
+    "who": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q766543"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "saqueo de Cadaqués y Palamós"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q108607323"
+    },
+    "place": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q82142"
+    },
+    "pcoord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(-3.25 37.25)"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q7539194"
+    },
+    "who": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q12560"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "incursión sobre la costa granadina (1563)"
+    },
+    "date": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "1563-01-01T00:00:00Z"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q108607323"
+    },
+    "place": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q82142"
+    },
+    "pcoord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(-3.25 37.25)"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q7539194"
+    },
+    "who": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q766543"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "incursión sobre la costa granadina (1563)"
+    },
+    "date": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "1563-01-01T00:00:00Z"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q123984703"
+    },
+    "place": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q16578911"
+    },
+    "pcoord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(-2.2532 36.9616)"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q7539194"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "El negocio de Inox"
+    },
+    "date": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "1569-01-01T00:00:00Z"
+    }
+   }
+  ]
+ }
+}

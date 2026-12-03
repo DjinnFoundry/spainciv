@@ -1,0 +1,241 @@
+{
+ "head": {
+  "vars": [
+   "s",
+   "sLabel",
+   "t",
+   "coord",
+   "bic",
+   "muniLabel",
+   "eswiki"
+  ]
+ },
+ "results": {
+  "bindings": [
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q11704653"
+    },
+    "eswiki": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre del Gerro"
+    },
+    "bic": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q23712"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q947103"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(0.15953889 38.81985278)"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre del Gerro"
+    },
+    "muniLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Denia"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q6150247"
+    },
+    "eswiki": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre Punta del Cavall"
+    },
+    "bic": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q23712"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q947103"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(-0.096361111 38.524944444)"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre Punta del Cavall"
+    },
+    "muniLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Benidorm"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q165767"
+    },
+    "eswiki": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre de vigilancia de Tous"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q947103"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(-0.666317 39.1529)"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre de vigilancia de Tous"
+    },
+    "muniLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Tous"
+    },
+    "bic": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q23712"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q22066406"
+    },
+    "eswiki": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre de Cap Andritxol"
+    },
+    "bic": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q23712"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q947103"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(2.42485 39.52911)"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre de Cap Andritxol"
+    },
+    "muniLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Andrach"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q22066406"
+    },
+    "eswiki": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre de Cap Andritxol"
+    },
+    "bic": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q23712"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q947103"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(2.42485 39.52911)"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre de Cap Andritxol"
+    },
+    "muniLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Calviá"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q97630209"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q947103"
+    },
+    "coord": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/.well-known/genid/3d8e8668aa03ef7bf8ec078fab627c4a"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre del Moro I"
+    },
+    "muniLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Alcaudete"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q6150290"
+    },
+    "eswiki": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre Tolanca"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q947103"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(-4.004565 39.644826)"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Torre Tolanca"
+    },
+    "muniLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "Sonseca"
+    }
+   }
+  ]
+ }
+}

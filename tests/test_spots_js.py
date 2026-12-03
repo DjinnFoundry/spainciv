@@ -95,9 +95,9 @@ class SpotsTest(unittest.TestCase):
             out({ us: us.o, es: es.o });""")
         self.assertEqual(got, {"us": [], "es": [{"id": "spots", "z": 10, "space": "world", "snapshot": True}]})
 
-    def test_only_spains_imserso_spas_have_spots(self):
+    def test_only_spains_imserso_spas_and_coastal_towers_have_spots(self):
         lenses = json.loads((ROOT / "sites" / "es" / "data" / "lenses.json").read_text(encoding="utf-8"))["lenses"]
-        self.assertEqual([l["id"] for l in lenses if l.get("spots")], ["balnearios"])
+        self.assertEqual([l["id"] for l in lenses if l.get("spots")], ["balnearios", "torres"])
         us = json.loads((ROOT / "web" / "data" / "lenses.json").read_text(encoding="utf-8"))["lenses"]
         self.assertFalse([l["id"] for l in us if "spots" in l])
 

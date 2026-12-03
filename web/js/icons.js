@@ -1248,6 +1248,17 @@ const RAW = {
       D('M15.6 6.4h3.6M15.6 10h3.6M15.6 13.6h3.6M16.2 22v-4.6h2.4V22', 1),
     ],
   },
+  'l-torre': {
+    // a round coastal watchtower, wider at the foot, with its door high up the wall and a beacon fire burning on the
+    // parapet («Torres de la costa»)
+    bg: '#33404c',
+    paths: [
+      T('M12 1.4c.4 1.8 2.8 2.8 2.8 4.8a2.8 2.8 0 0 1-5.6 0c0-1.3.8-2.2 1.3-2.8 0 1 .4 1.5 1 1.7-.2-1.5.1-2.8.5-3.7Z'),
+      F(rrect(7.4, 8.4, 9.2, 2.6, 0.6)),
+      F('M8.6 11h6.8l1.2 11H7.4Z'),
+      D('M11 15.8v-1.8a1 1 0 0 1 2 0v1.8M8.4 19h7.2', 1),
+    ],
+  },
   'g-hazards': {
     bg: '#5a4a6a',
     paths: [
