@@ -343,11 +343,11 @@ class SpanishDataTest(unittest.TestCase):
     # mudarte.json: the cities.json field or lenses.json lens a criterion reads; expediciones.json: a card's lens and the
     # kinds of the deal's pattern; parecidos.json: the lens ids of a trivial group and of an agreement row or the control;
     # consejeros_<key>.json: the panel, measure, operation, level and lens ids of each line, a character's initials and
-    # the language code of a quote's original.
+    # the language code of a quote's original; hacienda_cien_municipios.json: its column names, which the browser reads.
     FILE_CODES = {("unciv.json", "class"), ("aire.json", "area"), ("aire.json", "rural"), ("aire.json", "method"),
                   ("mudarte.json", "field"), ("mudarte.json", "lens"), ("expediciones.json", "lens"),
                   ("expediciones.json", "pattern"), ("parecidos.json", "lens_ids"),
-                  ("parecidos.json", "lens")} | {(f"{CLIMA_FUTURO}_{c}.json", "hatch") for c in CLIMA_COMBOS} \
+                  ("parecidos.json", "lens"), ("hacienda_cien_municipios.json", "columns")} | {(f"{CLIMA_FUTURO}_{c}.json", "hatch") for c in CLIMA_COMBOS} \
         | {(f, k) for f in CONSEJEROS for k in ("ministry", "advisor", "section", "character", "measure", "op", "level",
                                                 "lens", "initials", "original_lang", "also_sources")}
     CODE_VALUES = {"workers", "usd", "eur"}  # nation.json yields[].unit

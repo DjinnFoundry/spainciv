@@ -91,18 +91,30 @@ class HaciendaSectionTest(unittest.TestCase):
             out({ es, en,
                   views: Object.fromEntries(Object.entries(v).map(([k, cols]) => [k, cols.map((c) => c.key)])),
                   hidden: Object.values(v).flat().filter((c) => c.hideBelow).map((c) => c.key),
-                  spain: H.areaRows(doc.budgets.spain).map((r) => r.key),
-                  toledo: H.areaRows(doc.budgets.provinces['45']).length,
-                  alava: H.areaRows(doc.budgets.provinces['01']) });
+                  spain: H.cienRows(doc.budgets, doc.budgets.spain, 'gasto'),
+                  income: H.cienRows(doc.budgets, doc.budgets.spain, 'ingreso').map((r) => r.key),
+                  toledo: H.cienRows(doc.budgets, doc.budgets.provinces['45'], 'gasto', doc.budgets.spain),
+                  alava: H.cienRows(doc.budgets, doc.budgets.provinces['01'], 'gasto', doc.budgets.spain),
+                  lenses: H.LENSES });
         """)
         self.assertEqual((got["es"], got["en"]), ("31 de diciembre de 2025", "31 December 2025"))
         # every column shows at the dock's width: the shares have a view of their own instead of hiding below 560 px
         self.assertEqual(got["views"], {"euros": ["name", "per_return", "spending", "taxes", "debt"],
                                         "shares": ["name", "share", "covered"]})
         self.assertEqual(got["hidden"], [])
-        self.assertEqual(sorted(got["spain"]), ["0", "1", "2", "3", "4", "9"])
-        self.assertEqual(got["toledo"], 6)  # each province has its own split, which a row click shows
+        spain = got["spain"]
+        self.assertEqual(len(spain), 13)
+        self.assertEqual(sorted(r["key"] for r in spain)[:3], ["agua_luz", "basura", "cultura"])
+        self.assertEqual([r["value"] for r in spain], sorted((r["value"] for r in spain), reverse=True))  # largest first
+        fiestas = next(r for r in spain if r["key"] == "fiestas")
+        self.assertEqual((fiestas["label"], fiestas["text"]), ("Fiestas populares", "1,8\u00a0€"))
+        self.assertNotIn("sub", fiestas)  # Spain needs no Spain beside it
+        self.assertEqual(len(got["income"]), 8)
+        # each province has its own split, which a row click shows, with Spain's figure beside each slice
+        self.assertEqual(len(got["toledo"]), 13)
+        self.assertTrue(all(r["sub"].startswith("España: ") for r in got["toledo"]))
         self.assertEqual(got["alava"], [])  # no Álava town hall sent its liquidation
+        self.assertEqual(got["lenses"][-1], "cada_100")
 
     def test_the_payment_view_counts_town_halls_and_a_map_without_pmp_has_none(self):
         got = run("""

@@ -1230,3 +1230,16 @@ body.mu-pills #minimap-wrap, body.mu-pills .minimap-toggle { display: none; }
   .pt-turn { top: -18px; }
   .pt-turn .btn, .pt-select, .pt-lens, .pt-modes label { min-height: 40px; }
 }
+
+/* ---------- «Cada 100 € del ayuntamiento» (ext/cien) ---------- */
+.cn-sides { display: flex; gap: 6px; margin: 8px 0 6px; }
+.cn-slice { border-left: 3px solid transparent; }
+.cn-slice[aria-pressed="true"] { border-left-color: var(--gold-bright); background: rgba(90,74,36,.35); }
+.cn-results { margin: 4px 0; }
+.cn-town { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin: 10px 0 4px; }
+.cn-town b { font-family: var(--serif); font-size: 17px; font-weight: normal; color: var(--gold-bright); }
+.cn-h4 { margin: 10px 0 2px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.cn-bar { cursor: default; }
+.cn-exact summary { cursor: pointer; margin: 10px 0 4px; color: var(--gold-bright); }
+.cn-exact th[colspan] { padding-top: 6px; color: var(--gold-bright); }
+@media (max-width: 700px) { .cn-sides .wk-btn, .cn-results .dk-item { min-height: 40px; } }
