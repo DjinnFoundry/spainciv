@@ -353,6 +353,30 @@ SOURCES = {
         "used_for": ["Lente Sol y reloj (salida, puesta, mediodía solar, horas de luz; su atajo Cenar con luz, con el "
                      "crepúsculo civil y la puesta más tardía del año en Fisterra y Maó)"],
     },
+    "nasa_eclipses": {
+        "title": "Web de eclipses de la NASA: elementos besselianos y tablas de la franja de los eclipses de Sol del 12 "
+        "de agosto de 2026, el 2 de agosto de 2027 y el 26 de enero de 2028",
+        "publisher": "Fred Espenak, Centro Goddard de la NASA (eclipse.gsfc.nasa.gov)",
+        "license": "Material de la NASA, sin derechos de autor (https://eclipse.gsfc.nasa.gov/SEpubs/copyright.html). "
+        "Eclipse predictions courtesy of Fred Espenak, NASA/Goddard Space Flight Center, from eclipse.gsfc.nasa.gov.",
+        "description": "Para cada eclipse, los elementos besselianos en polinomios (la sombra de la Luna en el plano "
+        "fundamental durante seis horas, efemérides VSOP87/ELP2000-85, con el ΔT que supuso la NASA) y la tabla de la "
+        "franja central cada dos minutos. El mapa calcula con los elementos los contactos, el máximo, la parte del Sol "
+        "tapada y la duración central en el centro de cada hexágono y a nivel del mar; la tabla de la franja y el "
+        "instante del máximo del eclipse comprueban ese cálculo.",
+        "used_for": ["Lente Eclipses de Sol: los eclipses de 2026, 2027 y 2028 hexágono a hexágono"],
+    },
+    "ign_eclipses": {
+        "title": "Eclipses visibles en España 2026, 2027 y 2028: circunstancias en cada municipio",
+        "publisher": "Instituto Geográfico Nacional, con los cálculos del Observatorio Astronómico Nacional",
+        "license": "Reutilización permitida para cualquier fin, citando la fuente y la fecha "
+        "(https://eclipses.ign.es/aviso-legal.html): © Observatorio Astronómico Nacional. Instituto Geográfico "
+        "Nacional, 2025. Actualizado en noviembre de 2025.",
+        "description": "Para cada municipio y eclipse, la hora oficial de los contactos y del máximo, la magnitud y la "
+        "altura del Sol, calculadas en el ayuntamiento con su altitud. Sirve solo para comprobar el cálculo del mapa "
+        "con los elementos de la NASA; ninguna cifra del mapa sale de aquí.",
+        "used_for": ["Lente Eclipses de Sol: la comprobación de las horas de cada municipio"],
+    },
     "ine_adrh": {
         "title": "Atlas de Distribución de Renta de los Hogares (ADRH): indicadores de renta media y mediana, tabla 30824",
         "license": _INE_LICENCE,
