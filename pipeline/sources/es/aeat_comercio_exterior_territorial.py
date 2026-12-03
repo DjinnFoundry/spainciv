@@ -180,6 +180,6 @@ class AeatComercioExteriorTerritorial(Source):
         manifest = read_manifest(self.id)
         days = [d for y, _, c in MONTHS if (d := last_modified_day(manifest.get(file_name(y, c), {})))]
         window = [month_key(*MONTHS[0][:2]), month_key(*MONTHS[-1][:2])]
-        return {"vintage": f"AEAT, comercio exterior territorial, {window[0]} a {window[1]}",
+        return {"vintage": f"AEAT, comercio exterior territorial {window[0]}/{window[1]}",
                 "_files": [file_name(y, c) for y, _, c in MONTHS], "window": window,
                 "definitive_through": DEFINITIVE_THROUGH, "updated": max(days) if days else None, **out}

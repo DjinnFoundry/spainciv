@@ -270,8 +270,8 @@ class SimoAceite(Source):
         license=LICENSE,
         description="The mills of each province and the olive oil they made in the campaign (October to September), "
                     "the bottlers that send data, and Spain's balance of production, consumption and exports, from the "
-                    "monthly declarations of every installation in the Sistema de Información de los Mercados "
-                    "Oleícolas. Some provinces are reported together («TODAS», «OTRAS»); a province without a row has "
+                    "monthly declarations of every installation to SIMO, the olive oil markets information "
+                    "system. Some provinces are reported together («TODAS», «OTRAS»); a province without a row has "
                     "no registered mill.",
         used_for=["From grove to bottle lens", "Commerce advisor", "Unciv olive mill"],
     )
