@@ -195,6 +195,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `miteco_vias_pecuarias` | MITECO, Banco de Datos de la Naturaleza, Red General de Vías Pecuarias, `RGVP_SHP.zip` (layer of 2024-12-05, Last-Modified 2024-12-09): 51,939 pieces split by municipality, PolyLineZ in ETRS89 / UTM 30N, read from the zip; 117,756 km of geometry, 840 of it the outlines of associated places (type LA), in eleven communities and, within them, almost nothing of Zamora, Barcelona, Girona and Lleida. The fifteen itineraries' lengths of Real Decreto 925/2026, Anexo I (BOE-A-2026-22614), are the table `RD_KM` in `pipeline/build/spain_canadas.py` | Public-sector information, reusable citing the source (Ley 37/2007); «Difusión: Público» in its data dictionary | Drove roads lens, royal drove roads switch, expeditions, Unciv roads (DECISIONS E461-E464, F170) |
 | `nasa_firms_viirs` | NASA FIRMS yearly country files of VIIRS 375 m active fires (`data/country/{sensor}/{year}/{sensor}_{year}_Spain.csv`, no key): Suomi NPP 2016-2025 and NOAA-20 2018-2025, standard processing, type-0 detections only | NASA full and open data sharing, as is; the acknowledgement NASA asks for is in the credit | Wildfires day by day (`incendios_dia.json`): the detections inside the final EFFIS perimeter of each fire of 10,000 ha or more, day by day and pass by pass (DECISIONS E278-E281, A95, F115, F116) |
 | `caminos_santiago` | FEAACS «Rutas de Caminos de Santiago 2020-2026», served by IGN's Camino de Santiago WMS: one GetMap of the layer `camino_frances` as GeoJSON (`application/json;type=geojson`, CRS:84, box lon -9..0, lat 42..43.5, WIDTH=8192, about 100 m a pixel), 86 stage lines, 97 kB; and the FEAACS page of each of the 33 main stages (`url_info`), for its km and its table of towns | CC BY 4.0; credited with the CNIG's Tipo 3 formula «Obra derivada de Rutas de Caminos de Santiago 2020-2026 CC-BY 4.0 FEAACS» | The game's Camino tab: the 33 main stages of the Camino Francés, their names, km and FEAACS pages (DECISIONS E405, F156) |
+| `osm_fuentes` | OpenStreetMap via Overpass: one pinned query for `amenity=drinking_water` and `drinking_water=yes` in the box lat 42.2..43.2, lon -8.6..-1.2 (the Camino Francés, stage 1's French km included), as TSV, 9,718 rows on 3 December 2026; 9,637 kept (not drinkable, private, for customers, disused, toilets, shelters and watering places left out) | ODbL 1.0, «© colaboradores de OpenStreetMap» | The Camino tab's «Andar en agosto»: the fountains within 250 m of each stage (DECISIONS E527, F212) |
 
 The two monthly sources gain a month every month: `fetch sepe_paro --country es --force` (the current year's CSV) and
 `fetch ss_afiliados_municipios --country es --force` (the index pages; each new workbook downloads once), then
@@ -440,6 +441,20 @@ CNIG's zip of the same data sits behind a reCAPTCHA (F156). If the WMS goes away
 (https://centrodedescargas.cnig.es/CentroDescargas/camino-santiago, CAMINODESANTIAGO_CSFFR.ZIP) can be downloaded by
 hand into `~/src/ai/datasets/spainciv/caminos_santiago/`, but `process` only reads the GeoJSON: the zip's shapefile
 needs a reader the source does not have yet, and the FEAACS stage pages are still needed for the km.
+
+## Daily game: walking the Camino in August
+
+On a site with `peregrino.json` the Camino tab ends with «Andar en agosto»: pick a stage (it opens on the credencial's
+next one) and a departure hour from 5:00 to 12:00, and walk it on a normal August day with a 1.5 L bottle, town by town,
+choosing at each town to walk on or stop. Water drains by the hour walked at a rate set by the air temperature at that
+moment (0.25, 0.5 or 0.75 L/h under 20 °C, from 20 °C, from 25 °C; game conventions, the top one in NIOSH's range for
+hot work) and fills to the top at every fountain mapped in OpenStreetMap within 250 m of the line. Running dry ends the
+stage at the town before. The heat is Parton and Logan's daily curve through the hex's ROCIO August mean minimum and
+maximum, with the 15 August sunrise and sunset at the stage's midpoint (DECISIONS E524-E527). The section keeps, per
+stage, the latest departure that arrived and, after the first arrival, says the latest one the data allow. While it is
+open an overlay draws the stage's line, its fountains and the walker (A224). The data are `peregrino.json`
+(`pipeline/build/spain_peregrino.py`): towns from the FEAACS town tables, scaled to the stage's km; fountains from
+`osm_fuentes`; heat by stretch of hex.
 
 ## Daily game: logbook
 
