@@ -4,10 +4,11 @@ E421-E424, F160).
 huelgas.json is a lazy file that only web/js/ext/huelgas (the lens, its dock and the year steps) and the Economy
 advisor's «Huelgas» section read; nothing in lenses.json or world.json changes. Each year takes its December edition
 of the Ministry of Labour's «Afiliados en Huelgas» series (sources/es/mites_huelgas.py); the year under way takes its
-latest edition and is marked `partial`. A complete year whose December edition is still provisional (its note says
-«Datos provisionales», or it was updated before March of the next year: every final one so far was updated on 3 March
-or later) is marked `provisional` until the Ministry rewrites it with the final annual data (E422). A province's rate
-is
+latest edition and is marked `partial`, with Spain's rate in the same months of the year before (`previous`, from
+the Ministry's change on the same period) as its only comparison. A complete year whose December edition is still
+provisional (the index calls it «Avance», or its note says «Datos provisionales»; when the index gives no label, an
+update before FINAL_FROM of the next year) is marked `provisional` until the Ministry replaces it with the final annual
+data (E422). A province's rate is
 
     days not worked in the year ÷ mean of its month-end employees over the months covered × 1,000
 
@@ -49,7 +50,7 @@ PER = 1000
 RATIO_TOLERANCE = 1e-4  # the partial year's rates against the Ministry's published ratio, relative
 DOMAIN_LOW_PERCENTILE = 0.10  # the log scale's floor (a lower rate takes the first colour), one significant digit
 DOMAIN_PERCENTILE = 0.98
-FINAL_FROM = "03-01"  # a December edition updated before this day of the next year is provisional (E422)
+FINAL_FROM = "03-01"  # without a label on the index, a December edition updated before this day is provisional (E422)
 ANNUAL_TOLERANCE = (5, 0.001)  # days, share: a derived figure against the Ministry's annual one (E422)
 SIZE_NOTE_KB = 40  # check() notes the file's size; above this it fails
 
@@ -153,8 +154,11 @@ def near_annual(days: int, annual: int) -> bool:
 
 
 def is_provisional(e: dict, year: int) -> bool:
-    """A complete year's December edition before the final annual data (E422)."""
-    return bool(e.get("provisional")) or e["updated"] < f"{year + 1}-{FINAL_FROM}"
+    """A complete year's December edition before the final annual data: what the source says (the index's «Avance» or
+    the note's «Datos provisionales»), and the date rule only when it could not tell (E422)."""
+    if e.get("provisional") is not None:
+        return e["provisional"]
+    return e["updated"] < f"{year + 1}-{FINAL_FROM}"
 
 
 def floor1(v: float) -> float:
@@ -169,6 +173,18 @@ def mean_employees(emp: dict, months: list[str], wanted: list[str], code: str) -
         raise ValueError(f"{EMPLOYEES}: no employees for {gap[:3]} (fetch it again: the saved query must reach the "
                          "last month of the strikes)")
     return sum(emp[code][idx[m]] for m in wanted) / len(wanted)
+
+
+def same_period(e: dict, year: int, emp: dict, months: list[str]) -> dict:
+    """Spain in the same months of the year before a partial year: the Ministry's days (its table by community: the
+    year's days less their change on the same period) over the mean employees of those months. The table's days so far
+    must agree with the edition's TOTAL as the annual figure does (ANNUAL_TOLERANCE)."""
+    p = e["previous"]
+    if not near_annual(e["total"], p["total"]):
+        raise ValueError(f"{STRIKES} {year}: the table by community gives {p['total']} days so far, TOTAL {e['total']}")
+    before = year - 1
+    mean = mean_employees(emp, months, months_of(before, f"{before}-{e['to'][5:]}"), SPAIN)
+    return {"year": before, "days": p["days"], "employees": round(mean), "rate": round(p["days"] / mean * PER, 2)}
 
 
 def percentile(values: list[float], p: float) -> float:
@@ -218,6 +234,7 @@ def compute(strikes: dict, employees: dict) -> dict:
             mine = raw_rates[(code, y)]
             if abs(mine - ratio) > RATIO_TOLERANCE * max(ratio, 1e-9) and not (ratio == 0 == mine):
                 raise ValueError(f"{FILE} {y} {code}: {mine:.6f} days per 1,000 against the Ministry's {ratio:.6f}")
+    previous = {y: same_period(eds[y], y, emp, months) for y in partial if eds[y].get("previous")}
     full = [y for y in years if y not in partial]
     pooled = [raw_rates[(c, y)] for c in codes for y in full]
     hi = nice(percentile(pooled, DOMAIN_PERCENTILE), True)
@@ -225,7 +242,8 @@ def compute(strikes: dict, employees: dict) -> dict:
     default = full[-1]
     return {
         "years": years,
-        "partial": {str(y): {"from": f"{y}-01", "to": eds[y]["to"], "updated": eds[y]["updated"]} for y in partial},
+        "partial": {str(y): {"from": f"{y}-01", "to": eds[y]["to"], "updated": eds[y]["updated"],
+                             **({"previous": previous[y]} if y in previous else {})} for y in partial},
         "provisional": {str(y): {"updated": eds[y]["updated"]} for y in full if is_provisional(eds[y], y)},
         "default_year": default, "provinces": prov, "spain": spain, "derived": derived,
         "editions": {str(y): {"file": eds[y]["file"], "updated": eds[y]["updated"]} for y in years},
@@ -305,6 +323,13 @@ def check_doc(d: dict, strikes: dict, size: int = 0) -> list[tuple[str, str]]:
     for y, e in strikes["editions"].items():
         if int(y) not in partial and e["to"].endswith("-12") and is_provisional(e, int(y)) != (int(y) in provisional):
             bad.append(f"{y}: provisional in the interim is {is_provisional(e, int(y))}, not in the file")
+    for y, p in d.get("partial", {}).items():
+        prev, src = p.get("previous"), strikes["editions"].get(y, {}).get("previous")
+        if (prev is None) != (src is None):
+            bad.append(f"{y}: the same period of {int(y) - 1} is in only one of the file and the interim")
+        elif prev and (prev["year"] != int(y) - 1 or prev["days"] != src["days"] or prev["employees"] <= 0
+                       or abs(prev["rate"] - prev["days"] / prev["employees"] * PER) > 0.006 + 1e-4 * prev["rate"]):
+            bad.append(f"{y}: the same period {prev} is not the interim's days ÷ employees × 1000")
     provs = d.get("provinces", {})
     if sorted(provs) != sorted(PROVINCES):
         bad.append(f"{len(provs)} provinces, not the 52")

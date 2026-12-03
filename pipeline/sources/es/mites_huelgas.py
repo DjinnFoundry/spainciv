@@ -7,13 +7,18 @@ Huelgas y Cierres Patronales, series «Afiliados en Huelgas»; DECISIONS F160).
   effect. Workers outside the Seguridad Social (MUFACE, MUGEJU, ISFAS, Clases Pasivas) are not counted.
 * **Editions**: the index page lists one workbook a month, `hue{YY}{mes}publicacion/hue_SS_{MM}_{YY}.xls`; each holds
   the year so far and revises the months before. The map takes the December edition of every year from FIRST_YEAR
-  and, for the year under way, its latest edition (provisional and partial). The Ministry rewrites a workbook at the
-  same URL when it revises it: the December one gets the final annual data a few months after the year ends (the
-  methodology: «los datos anuales definitivos se difunden a los 4 meses»), so `fetch --force` downloads every edition
-  again. An edition is provisional when its note says «Datos provisionales» (`provisional`). A file the server does
-  not have comes back as HTTP 200 with an HTML error page, so every download must start with the OLE2 signature. The
-  links name .xls files; a .xlsx edition fails until core/xls can read it. The server's chain ends in FNMT's AC
-  Componentes Informáticos (tls.FNMT_COMPONENTES).
+  and, for the year under way, its latest edition (provisional and partial). The Ministry's informative note says
+  «Estos ficheros de avance mensual no se actualizan en meses sucesivos» and «Los datos anuales definitivos se
+  difunden a los 4 meses de la finalización del año de referencia»: only a December workbook is replaced, at the same
+  URL, by the final annual data. The index page says which: the link of an unfinished edition reads «Año 2026 (Avance
+  Enero-octubre)», a final December one «Año 2025 (Enero-diciembre)» (`label`, kept in the interim). So `fetch
+  --force` downloads again the index, the newest edition and each December edition that the cached or the new index
+  calls «Avance» (or names without a label); the rest never change. An edition is `provisional` when its link says
+  «Avance» or its note says «Datos provisionales»; None when the index gives no label and the note says nothing (the
+  builder then falls back to a date rule, DECISIONS E422). A file the server does not have comes back as HTTP 200 with
+  an HTML error page, so every download must start with the OLE2 signature. The links name .xls files; a .xlsx
+  edition fails until core/xls can read it. The server's chain ends in FNMT's AC Componentes Informáticos
+  (tls.FNMT_COMPONENTES).
 * **Tables**: a December edition has the sheet titled «JORNADAS NO TRABAJADAS SEGÚN PROVINCIA Y COMUNIDAD AUTÓNOMA DE
   COTIZACIÓN» (HUE-SS-4-II in 2019-2025): a column per month, a TOTAL row, the communities, their provinces, Ceuta and
   Melilla. Since 2026 the editions carry a sheet with the year's accumulated days and the Ministry's own «jornadas no
@@ -21,7 +26,11 @@ Huelgas y Cierres Patronales, series «Afiliados en Huelgas»; DECISIONS F160).
   instead, and the ratio is kept to check the map's formula against. An edition with neither (the months before
   October 2026, and maybe the editions after the Ministry merges the ratio into the rest of the publication in 2027)
   is read from «… SEGÚN REPERCUSIÓN TERRITORIAL DE LAS HUELGAS» (HUE-SS-4), the accumulated days of the year by
-  community and province. Sheets are found by their title text and columns by their header text, never by position.
+  community and province. A January edition heads that column «Acumulado Enero» (2026) or has only the month's
+  column, «Enero» (2025). Sheets are found by their title text and columns by their header text, never by position.
+* **Same period of the year before**: for a partial edition, the table by community (HUE-SS-R3) gives Spain's days
+  so far and their «Variaciones absolutas del total sobre igual período año anterior»; their difference is Spain's
+  days in the same months of the year before (`previous`), the only like-for-like comparison for a partial year.
 * **Rows**: names are matched through ALIAS (accents and case folded), which also maps the seven one-province
   communities, written only as community rows («RIOJA (LA)»), to their province. Spellings change between editions
   («Guipúzcoa», «Gipuzkoa») and indentation is not consistent, so it is never used. Each of the 52 provinces must
@@ -37,6 +46,7 @@ from __future__ import annotations
 
 import re
 from datetime import date
+from typing import NamedTuple
 
 from ...core.source import Source, SourceInfo
 from ...core.xls import SIGNATURE, sheets
@@ -68,7 +78,10 @@ UPDATED = re.compile(r"actualizados a d[ií]a (\d{1,2}) de (\w+) de (\d{4})", re
 PROVISIONAL = "datos provisionales"
 TABLE = re.compile(r"hue\s*-\s*ss")  # a table's code at the start of its title, folded
 YEAR_ROW = re.compile(r"(\d{4})\s*\(\*\)")
-ACCUMULATED = re.compile(r"acumulado\s+(\w+)\s*-\s*(\w+)", re.IGNORECASE)
+ACCUMULATED = re.compile(r"acumulado\s+(\w+)(?:\s*-\s*(\w+))?", re.IGNORECASE)  # «Enero-Octubre», «Enero»
+ANCHOR = re.compile(r'[^<>]*>([^<]*)</a>', re.IGNORECASE)  # the rest of a link's tag after its URL: its text
+ADVANCE = "avance"
+CHANGE_HEAD = "variaciones absolutas"
 
 # The names the workbooks write (folded: no accents, lower case, single spaces), to INE codes. Provinces under their
 # INE names and in reading order, the spellings the editions use, and the one-province communities, which the
@@ -108,18 +121,30 @@ def number(text: str | None) -> float | None:
         return None
 
 
-def editions(page: str, today: date) -> dict[int, str]:
-    """{year: workbook URL}: the December edition of every year from FIRST_YEAR to the last one that has it, and the
+class Edition(NamedTuple):
+    url: str
+    label: str | None  # the link's text on the index page («Año 2026 (Avance Enero-octubre)»), None without one
+
+    @property
+    def advance(self) -> bool | None:
+        """Whether the index calls the edition «Avance» (unfinished); None when the link has no text."""
+        return None if self.label is None else ADVANCE in fold(self.label)
+
+
+def editions(page: str, today: date) -> dict[int, Edition]:
+    """{year: Edition}: the December edition of every year from FIRST_YEAR to the last one that has it, and the
     latest edition of the year after it when that year has no December edition yet. A year without its December
     edition before the last one fails, as does a year in the index after `today`'s."""
     if m := XLSX.search(page):
         raise ValueError(f"MITES huelgas: the index links {m[0]}; core/xls reads only .xls workbooks")
-    found: dict[int, dict[int, str]] = {}
+    found: dict[int, dict[int, Edition]] = {}
     for m in LINK.finditer(page):
         y, mon, mm, yy = int(m[1]), SHORT_MONTHS.index(m[2].lower()) + 1, int(m[3]), int(m[4])
         if (y, mon) != (yy, mm):
             raise ValueError(f"MITES huelgas: link {m[0]} names two different months")
-        found.setdefault(2000 + y, {})[mon] = BASE + m[0]
+        text = ANCHOR.match(page, m.end())
+        label = " ".join(text[1].split()) if text and text[1].strip() else None
+        found.setdefault(2000 + y, {}).setdefault(mon, Edition(BASE + m[0], label))
     years = sorted(y for y in found if y >= FIRST_YEAR)
     if not years or years[0] != FIRST_YEAR:
         raise ValueError(f"MITES huelgas: no edition of {FIRST_YEAR} on the index page")
@@ -156,6 +181,7 @@ def provisional(rows: list[list[str | None]]) -> bool:
 
 
 def notes(rows: list[list[str | None]]) -> dict:
+    """The sheet's update date and whether its note says «Datos provisionales» (process() adds the index's «Avance»)."""
     return {"updated": updated(rows), "provisional": provisional(rows)}
 
 
@@ -262,11 +288,12 @@ def parse_months(rows: list[list[str | None]]) -> dict:
 
 
 def accumulated_to(cell: str, year: int) -> int:
-    """The last month of an «Acumulado Enero-Octubre» header (10)."""
+    """The last month of an «Acumulado Enero-Octubre» header (10); «Acumulado Enero», a January edition's, is 1."""
     m = ACCUMULATED.search(cell)
-    if fold(m[1]) != MONTHS[0] or fold(m[2]) not in MONTHS:
+    last = fold(m[2] or m[1])
+    if fold(m[1]) != MONTHS[0] or last not in MONTHS:
         raise ValueError(f"MITES huelgas {year}: «{cell}» is not January to a month")
-    return MONTHS.index(fold(m[2])) + 1
+    return MONTHS.index(last) + 1
 
 
 def parse_accumulated(rows: list[list[str | None]]) -> dict:
@@ -313,16 +340,21 @@ def parse_accumulated(rows: list[list[str | None]]) -> dict:
 def parse_territorial(rows: list[list[str | None]]) -> dict:
     """A sheet of participants and days by community and province, the month's and the year's accumulated, under two
     group headers (HUE-SS-4, «… SEGÚN REPERCUSIÓN TERRITORIAL DE LAS HUELGAS») → parse_months' fields. The days are
-    the «Acumulado Enero-…» column under «JORNADAS NO TRABAJADAS»; the rows run from TOTAL to the notes."""
+    the «Acumulado Enero-…» column under «JORNADAS NO TRABAJADAS» or, in a January edition with only the month's
+    column («Enero», 2025), that one; the rows run from TOTAL to the notes."""
     year = sheet_year(rows)
     group = next(((k, j) for k, r in enumerate(rows) for j, c in enumerate(r) if fold(c) == DAYS_HEAD), None)
     if group is None or group[0] + 1 >= len(rows):
         raise ValueError(f"MITES huelgas {year}: no «JORNADAS NO TRABAJADAS» header")
     head, first = group[0] + 1, group[1]
-    c_days = next((k for k in range(first, len(rows[head])) if ACCUMULATED.search(rows[head][k] or "")), None)
-    if c_days is None:
+    cells = rows[head][first:]
+    c_days = next((first + k for k, c in enumerate(cells) if ACCUMULATED.search(c or "")), None)
+    if c_days is not None:
+        to = accumulated_to(rows[head][c_days], year)
+    elif [fold(c) for c in cells if c] == [MONTHS[0]]:  # a January edition: «Enero» and nothing else
+        c_days, to = first + next(k for k, c in enumerate(cells) if c), 1
+    else:
         raise ValueError(f"MITES huelgas {year}: no «Acumulado» column under «JORNADAS NO TRABAJADAS»")
-    to = accumulated_to(rows[head][c_days], year)
     data = []
     for r in rows[head + 1:]:
         name = (r[0] or "").strip() if r else ""
@@ -352,10 +384,28 @@ def annual_days(rows: list[list[str | None]]) -> dict[str, int]:
     return out
 
 
+def previous_days(rows: list[list[str | None]]) -> dict[str, int]:
+    """Spain's days so far in the table by community (HUE-SS-R3) and in the same months of the year before:
+    {"total", "days"}, the second the «Total» under «Valores Absolutos» less the «Variaciones absolutas del total sobre
+    igual período año anterior», both under «JORNADAS NO TRABAJADAS», in the TOTAL row."""
+    group = next(((k, j) for k, r in enumerate(rows) for j, c in enumerate(r) if fold(c) == DAYS_HEAD), None)
+    if group is None or group[0] + 2 >= len(rows):
+        raise ValueError("MITES huelgas: no «JORNADAS NO TRABAJADAS» header in the table by community")
+    (k, j), heads, subs = group, rows[group[0] + 1], rows[group[0] + 2]
+    c_change = next((c for c in range(j, len(heads)) if fold(heads[c]).startswith(CHANGE_HEAD)), None)
+    c_total = next((c for c in range(j, len(subs)) if fold(subs[c]) == "total"), None)
+    total_row = next((r for r in rows[k + 3:] if r and fold(r[0]) == "total"), None)
+    get = lambda c: number(total_row[c]) if total_row and c is not None and c < len(total_row) else None  # noqa: E731
+    total, change = get(c_total), get(c_change)
+    if total is None or change is None:
+        raise ValueError("MITES huelgas: no TOTAL days or change on the same period in the table by community")
+    return {"total": int(round(total)), "days": int(round(total - change))}
+
+
 def parse_book(book: dict[str, list[list[str | None]]]) -> dict:
     """An edition: the accumulated sheet with the Ministry's ratio when it has one, else the monthly sheet, else the
     accumulated sheet by territorial effect. A blank one-province community takes its `annual` figure from the table
-    by community."""
+    by community; a partial edition takes from it Spain's days in the same months of the year before (`previous`)."""
     if (acc := find_sheet(book, RATIO_TITLE, also="provincia")) is not None:
         e = parse_accumulated(acc)
     elif (monthly := find_sheet(book, MONTHLY_TITLE)) is not None:
@@ -367,6 +417,8 @@ def parse_book(book: dict[str, list[list[str | None]]]) -> dict:
     if e["blank"] and (r3 := find_sheet(book, ANNUAL_TITLE)) is not None:
         annual = annual_days(r3)
         e["annual"] = {c: annual[c] for c in e["blank"] if c in annual}
+    if not e["to"].endswith("-12") and (r3 := find_sheet(book, ANNUAL_TITLE)) is not None:
+        e["previous"] = previous_days(r3)
     return e
 
 
@@ -393,20 +445,22 @@ class MitesHuelgas(Source):
     )
 
     def fetch(self, force=False):
-        page = self.download(INDEX_URL, INDEX_FILE, force=force, cafile=FNMT_COMPONENTES).read_text(encoding="utf-8", errors="replace")
-        # force: the Ministry rewrites an edition at the same URL when it revises it (the December one with the final
-        # annual data), so a forced fetch takes every edition again
-        for year, url in editions(page, date.today()).items():
-            path = self.download(url, file_name(url), force=force, expect_binary=True, cafile=FNMT_COMPONENTES)
+        cached = self.raw_dir / INDEX_FILE
+        before = editions(read(cached), date.today()) if force and cached.exists() else {}
+        page = read(self.download(INDEX_URL, INDEX_FILE, force=force, cafile=FNMT_COMPONENTES))
+        found = editions(page, date.today())
+        for year, ed in found.items():
+            url = ed.url
+            again = force and refetch(year, ed, before.get(year), max(found))
+            path = self.download(url, file_name(url), force=again, expect_binary=True, cafile=FNMT_COMPONENTES)
             if not is_workbook(path):
                 self.discard(file_name(url))
                 raise ValueError(f"MITES huelgas {year}: {url} is not a workbook (an HTML error page?)")
 
     def process(self):
-        page = (self.raw_dir / INDEX_FILE).read_text(encoding="utf-8", errors="replace")
-        found = editions(page, date.today())
+        found = editions(read(self.raw_dir / INDEX_FILE), date.today())
         out, files = {}, [INDEX_FILE]
-        for year, url in found.items():
+        for year, (url, label) in found.items():
             name = file_name(url)
             path = self.raw_dir / name
             if not path.exists() or not is_workbook(path):
@@ -415,9 +469,24 @@ class MitesHuelgas(Source):
             if e["year"] != year:
                 raise ValueError(f"MITES huelgas: {name} is a workbook of {e['year']}, not {year}")
             del e["year"]
-            out[str(year)] = {"file": name, **e}
+            advance = found[year].advance
+            e["provisional"] = True if e["provisional"] or advance else None if advance is None else False
+            out[str(year)] = {"file": name, "label": label, **e}
             files.append(name)
         return {"vintage": vintage(out), "_files": files, "editions": out}
+
+
+def read(path) -> str:
+    return path.read_text(encoding="utf-8", errors="replace")
+
+
+def refetch(year: int, ed: Edition, before: Edition | None, newest: int) -> bool:
+    """Whether `fetch --force` downloads an edition again: the newest one, and a December one that the cached or the
+    new index calls «Avance» or gives no label (the cached file may be the unfinished one the Ministry has since
+    replaced with the final data). The monthly editions never change (the Ministry's note)."""
+    if year == newest:
+        return True
+    return any(e.advance is not False for e in (ed, before) if e is not None)  # every older year is a December one
 
 
 def vintage(eds: dict) -> str:

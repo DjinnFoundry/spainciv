@@ -1,8 +1,8 @@
 """sources/es/mites_huelgas.py: the index page's editions, the sheet layouts (a column per month; the accumulated
 block with the Ministry's ratio, with and without it) on rows made up here in the workbooks' layout, the identities, a
 blank province, the Ministry's provisional note, a workbook written byte by byte, fetch and process; the real sheets of
-May 2026 (accumulated by territorial effect) and of the annual table by community of 2020; and, when it has been
-downloaded, the October 2026 edition."""
+May 2026 and of January 2026 and 2025 (accumulated by territorial effect, the last two with a single month), and of the
+annual table by community of 2020 and January 2026; and, when it has been downloaded, the October 2026 edition."""
 
 import json
 import tempfile
@@ -87,20 +87,53 @@ def accumulated_sheet(year=2026, to="Octubre", **kw):
     return rows + [[], [f"(*) Datos provisionales. Incluye las huelgas generales. Actualizados a día 7 de noviembre de {year}."]]
 
 
+def index_page(labels=None):
+    """An index page in the Ministry's markup: one link per edition, with its text as the page writes it (the final
+    December editions without «Avance»); `labels` {file stem: text} replaces some, None for a link without text."""
+    names = {11: "noviembre", 12: "diciembre", 1: "", 2: "febrero"}
+    links = []
+    for y, ms in ((19, [(11, "nov"), (12, "dic")]), (20, [(12, "dic")]), (21, [(1, "ene"), (2, "feb")])):
+        for n, m in ms:
+            stem = f"hue_SS_{n:02d}_{y}"
+            text = f"Año 20{y} (Enero-diciembre)" if n == 12 else (
+                f"Año 20{y} (Avance Enero{'-' + names[n] if n > 1 else ''})")
+            text = (labels or {}).get(stem, text)
+            links.append(f'<li><a href="{H.BASE}hue{y}{m}publicacion/{stem}.xls" title="Documento en formato Excel">'
+                         f'{text or ""}</a></li>')
+    return "\n".join(links)
+
+
 class EditionsTest(unittest.TestCase):
-    PAGE = " ".join(f'<a href="{H.BASE}hue{y}{m}publicacion/hue_SS_{n:02d}_{y}.xls">' for y, ms in
-                    ((19, [(11, "nov"), (12, "dic")]), (20, [(12, "dic")]), (21, [(1, "ene"), (2, "feb")])) for n, m in ms)
+    PAGE = index_page()
 
     def test_december_of_each_year_and_the_latest_of_the_year_under_way(self):
         got = H.editions(self.PAGE, date(2021, 3, 10))
-        self.assertEqual(got, {2019: H.BASE + "hue19dicpublicacion/hue_SS_12_19.xls",
-                               2020: H.BASE + "hue20dicpublicacion/hue_SS_12_20.xls",
-                               2021: H.BASE + "hue21febpublicacion/hue_SS_02_21.xls"})
+        self.assertEqual({y: e.url for y, e in got.items()},
+                         {2019: H.BASE + "hue19dicpublicacion/hue_SS_12_19.xls",
+                          2020: H.BASE + "hue20dicpublicacion/hue_SS_12_20.xls",
+                          2021: H.BASE + "hue21febpublicacion/hue_SS_02_21.xls"})
+
+    def test_the_link_text_says_whether_an_edition_is_an_advance(self):
+        got = H.editions(index_page({"hue_SS_12_20": "Año 2020 (Avance Enero-diciembre)"}), date(2021, 3, 10))
+        self.assertEqual([got[y].label for y in (2019, 2020, 2021)],
+                         ["Año 2019 (Enero-diciembre)", "Año 2020 (Avance Enero-diciembre)", "Año 2021 (Avance Enero-febrero)"])
+        self.assertEqual([got[y].advance for y in (2019, 2020, 2021)], [False, True, True])
+        got = H.editions(index_page({"hue_SS_12_20": None}), date(2021, 3, 10))
+        self.assertEqual((got[2020].label, got[2020].advance), (None, None))
 
     def test_a_year_without_december_before_the_last_fails(self):
         page = self.PAGE.replace("hue20dicpublicacion/hue_SS_12_20", "hue20novpublicacion/hue_SS_11_20")
         with self.assertRaisesRegex(ValueError, "no December edition of 2020"):
             H.editions(page, date(2021, 3, 10))
+
+    def test_the_real_index_page(self):
+        page = (RAW / "mites_huelgas" / H.INDEX_FILE)
+        if not page.exists():
+            self.skipTest("the index page is not downloaded")
+        got = H.editions(page.read_text(encoding="utf-8", errors="replace"), date(2026, 12, 3))
+        self.assertEqual(got[2025].label, "Año 2025 (Enero-diciembre)")
+        self.assertEqual(got[2026].label, "Año 2026 (Avance Enero-octubre)")
+        self.assertFalse(any(got[y].advance for y in range(2019, 2026)))
 
     def test_an_xlsx_link_fails_and_is_never_cut_to_xls(self):
         page = self.PAGE + f' <a href="{H.BASE}hue21marpublicacion/hue_SS_03_21.xlsx">'
@@ -225,6 +258,52 @@ class TerritorialTest(unittest.TestCase):
             H.parse_territorial(rows)
 
 
+class JanuaryTest(unittest.TestCase):
+    """A January edition: «Acumulado Enero» without a second month (2026), or only the month's column (2025)."""
+
+    def test_the_real_sheet_of_january_2026(self):
+        rows = json.loads((FIXTURES / "hue_ss4_2026_01.json").read_text())["rows"]
+        e = H.parse_book({"HUE-SS-4": rows})
+        self.assertEqual((e["year"], e["to"], e["total"], len(e["provinces"]), e["blank"]), (2026, "2026-01", 17815, 52, []))
+        self.assertTrue(e["provisional"])
+
+    def test_the_real_sheet_of_january_2025(self):
+        rows = json.loads((FIXTURES / "hue_ss4_2025_01.json").read_text())["rows"]
+        e = H.parse_book({"HUE-SS-4": rows})
+        self.assertEqual((e["year"], e["to"], e["total"], len(e["provinces"])), (2025, "2025-01", 31958, 52))
+
+    def test_the_accumulated_header_of_one_month(self):
+        self.assertEqual(H.accumulated_to("Acumulado                   Enero", 2026), 1)
+        self.assertEqual(H.accumulated_to("Acumulado Enero-Octubre", 2026), 10)
+        with self.assertRaisesRegex(ValueError, "not January to a month"):
+            H.accumulated_to("Acumulado Febrero", 2026)
+        e = H.parse_accumulated(accumulated_sheet(to="Enero"))  # HUE-SS-5 would say «Acumulado Enero» too
+        self.assertEqual(e["to"], "2026-01")
+
+    def test_a_month_column_other_than_january_alone_is_not_read_as_the_year(self):
+        rows = [list(r) for r in json.loads((FIXTURES / "hue_ss4_2025_01.json").read_text())["rows"]]
+        k = next(i for i, r in enumerate(rows) if any(H.fold(c) == "enero" for c in r))
+        rows[k] = [c if H.fold(c) != "enero" else "Febrero" for c in rows[k]]
+        with self.assertRaisesRegex(ValueError, "no «Acumulado» column"):
+            H.parse_territorial(rows)
+
+
+class PreviousTest(unittest.TestCase):
+    R3_2026_01 = json.loads((FIXTURES / "hue_r3_2026_01.json").read_text())["rows"]
+
+    def test_the_same_month_of_the_year_before_from_the_change(self):
+        # January 2026: 17,815 days, 24,613 fewer than January 2025 as the December 2025 edition revises it (42,428 in
+        # its January column), not as the January 2025 edition first gave it (31,958)
+        self.assertEqual(H.previous_days(self.R3_2026_01), {"total": 17815, "days": 42428})
+
+    def test_a_partial_edition_carries_it_and_a_december_one_does_not(self):
+        ss4 = json.loads((FIXTURES / "hue_ss4_2026_01.json").read_text())["rows"]
+        self.assertEqual(H.parse_book({"HUE-SS-R3": self.R3_2026_01, "HUE-SS-4": ss4})["previous"],
+                         H.previous_days(self.R3_2026_01))
+        r3 = json.loads((FIXTURES / "hue_r3_2020.json").read_text())["rows"]
+        self.assertNotIn("previous", H.parse_book({"HUE-SS-R3": r3, "HUE-SS-4-II": monthly_sheet(year=2020)}))
+
+
 class AnnualTest(unittest.TestCase):
     def test_the_annual_table_of_2020_gives_la_rioja(self):
         rows = json.loads((FIXTURES / "hue_r3_2020.json").read_text())["rows"]
@@ -273,25 +352,65 @@ class WorkbookTest(unittest.TestCase):
                     src.fetch()
             discard.assert_called_once_with("hue_SS_12_19.xls")
 
-    def test_fetch_force_downloads_every_edition_again(self):
+    def force(self, cached, page):
+        """The downloads of `fetch --force` with `cached` as the index already on disk (None: none) and `page` as
+        the one the Ministry serves now: [(file, force)]."""
         with tempfile.TemporaryDirectory() as tmp:
-            index, book = Path(tmp) / "index.html", Path(tmp) / "x.xls"
-            index.write_text(EditionsTest.PAGE)
+            raw, book = Path(tmp) / "raw", Path(tmp) / "x.xls"
+            raw.mkdir()
+            if cached is not None:
+                (raw / H.INDEX_FILE).write_text(cached)
             book.write_bytes(write_book(monthly_sheet()))
             src = H.MitesHuelgas()
             calls = []
             def download(url, name, **kw):
                 calls.append((name, kw.get("force")))
-                return index if name == H.INDEX_FILE else book
-            with mock.patch.object(src, "download", side_effect=download), \
+                if name != H.INDEX_FILE:
+                    return book
+                (raw / H.INDEX_FILE).write_text(page)
+                return raw / H.INDEX_FILE
+            with mock.patch.object(type(src), "raw_dir", new_callable=mock.PropertyMock, return_value=raw), \
+                    mock.patch.object(src, "download", side_effect=download), \
                     mock.patch.object(H, "date", wraps=date) as d:
                 d.today.return_value = date(2021, 3, 10)
                 src.fetch(force=True)
-                self.assertEqual(calls, [(H.INDEX_FILE, True), ("hue_SS_12_19.xls", True), ("hue_SS_12_20.xls", True),
-                                         ("hue_SS_02_21.xls", True)])
+                forced = list(calls)
                 calls.clear()
                 src.fetch()
                 self.assertTrue(all(force is False for _, force in calls))
+            return forced
+
+    def test_fetch_force_takes_the_newest_and_the_unfinished_december_editions(self):
+        final = EditionsTest.PAGE
+        advance = index_page({"hue_SS_12_20": "Año 2020 (Avance Enero-diciembre)"})
+        # the cached index called 2020 «Avance»: its file may be the unfinished one, now replaced by the final data
+        self.assertEqual(self.force(advance, final), [(H.INDEX_FILE, True), ("hue_SS_12_19.xls", False),
+                                                      ("hue_SS_12_20.xls", True), ("hue_SS_02_21.xls", True)])
+        # still «Avance» on the new index, or a link without text: taken again too
+        self.assertIn(("hue_SS_12_20.xls", True), self.force(final, advance))
+        self.assertIn(("hue_SS_12_20.xls", True), self.force(final, index_page({"hue_SS_12_20": None})))
+        # every December edition final: only the newest; the monthly files never change (the Ministry's note)
+        self.assertEqual(self.force(final, final), [(H.INDEX_FILE, True), ("hue_SS_12_19.xls", False),
+                                                    ("hue_SS_12_20.xls", False), ("hue_SS_02_21.xls", True)])
+        self.assertEqual(self.force(None, final)[2], ("hue_SS_12_20.xls", False))
+
+    def test_process_keeps_the_label_and_marks_an_advance_provisional(self):
+        page = index_page({"hue_SS_12_20": "Año 2020 (Avance Enero-diciembre)", "hue_SS_12_19": None})
+        with tempfile.TemporaryDirectory() as tmp:
+            raw = Path(tmp)
+            (raw / H.INDEX_FILE).write_text(page)
+            for name, rows in (("hue_SS_12_19.xls", monthly_sheet(year=2019)), ("hue_SS_12_20.xls", monthly_sheet(year=2020)),
+                               ("hue_SS_02_21.xls", monthly_sheet(year=2021, months=2))):
+                (raw / name).write_bytes(write_book(rows))
+            src = H.MitesHuelgas()
+            with mock.patch.object(type(src), "raw_dir", new_callable=mock.PropertyMock, return_value=raw), \
+                    mock.patch.object(H, "date", wraps=date) as d:
+                d.today.return_value = date(2021, 3, 10)
+                eds = src.process()["editions"]
+        # none of the made-up notes says «Datos provisionales»: the index decides, and says nothing for 2019
+        self.assertEqual({y: (e["label"], e["provisional"]) for y, e in eds.items()},
+                         {"2019": (None, None), "2020": ("Año 2020 (Avance Enero-diciembre)", True),
+                          "2021": ("Año 2021 (Avance Enero-febrero)", True)})
 
     def test_process_says_fetch_again_for_a_missing_workbook(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -323,6 +442,8 @@ class RealTest(unittest.TestCase):
         e = H.parse_book(xls.sheets(RAW / "mites_huelgas" / "hue_SS_10_26.xls"))
         self.assertEqual((e["to"], e["total"], e["blank"]), ("2026-10", 1445751, []))
         self.assertAlmostEqual(e["ratio"]["ES"], 77.52999282498823)
+        # January to October 2025: the sum of those months in the December 2025 edition
+        self.assertEqual(e["previous"], {"total": 1445751, "days": 597325})
 
 
 if __name__ == "__main__":

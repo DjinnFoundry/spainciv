@@ -26,7 +26,7 @@ def employees(y0=2019, y1=2021, last=12):
 
 
 def edition(year, to=12, days=lambda c, y: int(c) * (y - 2000), blank=(), ratio=None, annual=None,
-            updated=None, provisional=False):
+            updated=None, provisional=None, previous=None):
     provs = {c: days(c, year) for c in CODES}
     out = {"file": f"hue_SS_{to:02d}_{year % 100}.xls", "to": f"{year}-{to:02d}",
            "updated": updated or f"{year + 1}-03-01", "provisional": provisional,
@@ -36,6 +36,8 @@ def edition(year, to=12, days=lambda c, y: int(c) * (y - 2000), blank=(), ratio=
         out["ratio"] = ratio
     if annual is not None:
         out["annual"] = annual
+    if previous is not None:
+        out["previous"] = previous
     return out
 
 
@@ -79,17 +81,35 @@ class ComputeTest(unittest.TestCase):
         self.assertEqual([B.floor1(v) for v in (3.32, 0.47, 18.9, 7.0)], [3, 0.4, 10, 7])
 
     def test_a_december_edition_before_the_final_data_is_provisional(self):
-        # the Ministry's «Datos provisionales», or an update before March of the next year
-        for kw in ({"provisional": True}, {"updated": "2021-02-05"}):
+        # the source says so (the index's «Avance» or the note's «Datos provisionales»); without a word from the source,
+        # an update before March of the next year
+        for kw in ({"provisional": True}, {"provisional": True, "updated": "2021-04-09"}, {"updated": "2021-02-05"}):
             with self.subTest(kw):
                 got = B.compute(strikes(edition(2019), edition(2020, **kw)), employees(y1=2020))
                 self.assertEqual(list(got["provisional"]), ["2020"])
                 self.assertEqual(got["partial"], {})
                 self.assertEqual(got["default_year"], 2020)
                 self.assertIn("2020", B.notes(got)["provisional"]["es"])
-        got = B.compute(strikes(edition(2019), edition(2020, updated="2021-03-03")), employees(y1=2020))
-        self.assertEqual(got["provisional"], {})
-        self.assertNotIn("provisional", B.notes(got))
+        for kw in ({"updated": "2021-03-03"}, {"provisional": False, "updated": "2021-02-05"}):
+            with self.subTest(kw):  # a late update, or an early final release the index already calls final
+                got = B.compute(strikes(edition(2019), edition(2020, **kw)), employees(y1=2020))
+                self.assertEqual(got["provisional"], {})
+                self.assertNotIn("provisional", B.notes(got))
+
+    def test_a_partial_year_carries_the_same_months_of_the_year_before(self):
+        emp = employees(last=4)
+        e = edition(2021, to=4, previous={"total": sum(int(c) * 21 for c in CODES), "days": 1234})
+        got = B.compute(strikes(edition(2019), edition(2020), e), emp)
+        prev = got["partial"]["2021"]["previous"]
+        want = mean(emp, "ES", 2020, 4)
+        self.assertEqual(prev, {"year": 2020, "days": 1234, "employees": round(want), "rate": round(1234 / want * 1000, 2)})
+        self.assertEqual(B.check_doc(got, strikes(edition(2019), edition(2020), e))[-1][0], "PASS")
+        bad = copy.deepcopy(got)
+        bad["partial"]["2021"]["previous"]["rate"] = 1.0
+        self.assertTrue(any("same period" in m for k, m in B.check_doc(bad, strikes(edition(2019), edition(2020), e))))
+        far = edition(2021, to=4, previous={"total": 10, "days": 1234})
+        with self.assertRaisesRegex(ValueError, "table by community gives 10 days"):
+            B.compute(strikes(edition(2019), edition(2020), far), emp)
 
     def test_a_partial_year_that_is_not_the_last_fails(self):
         with self.assertRaisesRegex(ValueError, "only the last"):
@@ -207,7 +227,9 @@ class BuiltTest(unittest.TestCase):
         self.assertEqual(d["spain"]["days"][k], 762208)
         self.assertAlmostEqual(d["spain"]["rate"][k], 42.0, delta=0.1)
         self.assertIn({"province": "26", "year": 2020, "days": 86, "annual": 85}, d["derived"])
-        self.assertNotIn("2025", d["provisional"])  # updated on 9 April 2026 with the final data
+        self.assertNotIn("2025", d["provisional"])  # «Año 2025 (Enero-diciembre)» on the index, 9 April 2026
+        if "2026" in d["partial"] and d["partial"]["2026"]["to"] == "2026-10":
+            self.assertEqual(d["partial"]["2026"]["previous"]["days"], 597325)  # January to October 2025
         self.assertEqual(d["domain"][0], 3)
 
 
