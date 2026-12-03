@@ -393,28 +393,34 @@ class MorningCountTest(unittest.TestCase):
             const { w, points } = spain();
             const cache = C.clockCache(points, 2027);
             const prov = (cell) => w.states[w.owner[cell]].name;
-            const counted = new Set();
+            const counted = {};
             const off = S.clockOf('CE', day('2027-01-15')).offset * 60, offWE = S.clockOf('WE', day('2027-01-15')).offset * 60;
             cache.points.forEach((p, i) => {
-              if (Math.round(cache.rise[i].minutes + (cache.zones[i] === 'WE' ? offWE : off)) > C.NINE) counted.add(prov(p.cell));
+              if (Math.round(cache.rise[i].minutes + (cache.zones[i] === 'WE' ? offWE : off)) > C.NINE) {
+                counted[prov(p.cell)] = (counted[prov(p.cell)] || 0) + 1;
+              }
             });
-            out({ land: points.length, counted: [...counted].sort(),
-                  table: C.clockTable(cache).map((r) => ({ ...r, latest: { ...r.latest, place: w.counties[w.county[r.latest.cell]].name,
-                    time: clock(r.latest.minutes) }, sunset: clock(r.sunset.minutes) })) });
+            const canary = new Set(cache.points.filter((_p, i) => cache.zones[i] === 'WE').map((p) => p.cell));
+            out({ land: points.length, counted,
+                  table: C.clockTable(cache).map((r) => ({ ...r, cells: undefined, canary: r.cells.filter((c) => canary.has(c)).length,
+                    latest: { ...r.latest, place: w.counties[w.county[r.latest.cell]].name, time: clock(r.latest.minutes) },
+                    sunset: clock(r.sunset.minutes) })) });
         """)
         cls.rows = {r["slug"]: r for r in cls.got["table"]}
 
     def test_counts_on_each_clock(self):
-        rows, land = self.rows, self.got["land"]
+        # The figures DECISIONS E411, docs/SPAIN.md and CHANGELOG.md quote, on the 5,843 land hexes of world.json.
+        rows = self.rows
         self.assertEqual(list(rows), list(OFFSETS))
-        self.assertEqual(rows[""]["count"], rows["invierno"]["count"])  # January is winter time
-        self.assertGreater(rows[""]["count"], 0)
-        self.assertEqual((rows["londres"]["count"], rows["londres-invierno"]["count"]), (0, 0))
-        self.assertGreater(rows["verano"]["count"], 0.95 * land)
-        self.assertGreater(rows["londres-verano"]["count"], rows[""]["count"])  # the Canaries an hour later too
+        self.assertEqual(self.got["land"], 5843)
+        self.assertEqual({slug: r["count"] for slug, r in rows.items()},
+                         {"": 249, "londres": 0, "verano": 5777, "invierno": 249, "londres-verano": 266, "londres-invierno": 0})
+        # The Canaries an hour later on both summer-all-year clocks: 17 of their hexes pass 9:00.
+        self.assertEqual({slug: r["canary"] for slug, r in rows.items()},
+                         {"": 0, "londres": 0, "verano": 17, "invierno": 0, "londres-verano": 17, "londres-invierno": 0})
 
     def test_today_the_late_mornings_are_in_the_north_west(self):
-        self.assertLessEqual(set(self.got["counted"]), {"A Coruña", "Lugo", "Pontevedra", "Ourense", "Asturias"})
+        self.assertEqual(self.got["counted"], {"A Coruña": 93, "Lugo": 74, "Pontevedra": 53, "Ourense": 22, "Asturias": 7})
         latest = self.rows[""]["latest"]
         self.assertEqual((latest["place"], latest["time"], latest["day"]), ("Muxía", "09:09", 3))
         self.assertEqual(self.rows["londres"]["latest"]["time"], "08:09")
@@ -426,14 +432,25 @@ class MorningCountTest(unittest.TestCase):
                                    "londres-verano": "21:20", "londres-invierno": "20:20"})
 
     def test_the_first_fifteen_days_hold_the_latest_sunrise(self):
+        # Every land hex in three years, and the map's extreme hexes (west and south, in the Canaries; east; north;
+        # the mainland's west and south) in every year of the clock rule.
         got = run("""
             const { points } = spain();
-            out([1996, 2026, 2099].map((y) => points.filter((p) => {
+            const misses = (y, ps) => ps.filter((p) => {
               const a = S.latestJanuarySunriseUTC(y, p.lat, p.lon), b = S.latestJanuarySunriseUTC(y, p.lat, p.lon, 31);
               return a.minutes !== b.minutes || a.day !== b.day;
-            }).length));
+            }).length;
+            const most = (ps, f) => ps.reduce((a, b) => (f(b) > f(a) ? b : a));
+            const mainland = points.filter((p) => S.zoneOf(p.lon) === 'CE');
+            const ends = [most(points, (p) => -p.lon), most(points, (p) => -p.lat), most(points, (p) => p.lon),
+                          most(points, (p) => p.lat), most(mainland, (p) => -p.lon), most(mainland, (p) => -p.lat)];
+            const years = Array.from({ length: S.LAST_YEAR - S.FIRST_YEAR + 1 }, (_, k) => S.FIRST_YEAR + k);
+            out({ all: [1996, 2026, 2099].map((y) => misses(y, points)), ends: years.reduce((n, y) => n + misses(y, ends), 0),
+                  years: years.length, days: years.flatMap((y) => ends.map((p) => S.latestJanuarySunriseUTC(y, p.lat, p.lon).day)) });
         """)
-        self.assertEqual(got, [0, 0, 0])
+        self.assertEqual(got["all"], [0, 0, 0])
+        self.assertEqual((got["ends"], got["years"]), (0, 104))
+        self.assertLessEqual(max(got["days"]), 12)
 
     def test_dinner_moves_by_the_hour(self):
         got = run("""
@@ -459,14 +476,22 @@ class ClockLensTest(unittest.TestCase):
             app.data.lenses = {{ lenses }};
             document.body = node();
             await go({json.dumps(link)});
-            const lens = app.state.lens, q = (s) => dock.querySelector(s);
+            const lens = app.state.lens, q = (s) => dock.querySelector(s), hatch = app.layers.get('sun-late-mornings');
+            // The hexes the hatch layer draws: two strokes each, over the whole map.
+            const strokes = () => {{
+              let k = 0;
+              hatch.draw({{ beginPath() {{}}, moveTo() {{ k++; }}, lineTo() {{}}, stroke() {{}} }},
+                         {{ x0: -Infinity, y0: -Infinity, x1: Infinity, y1: Infinity }}, null, {{ Rpx: 1 }});
+              return k;
+            }};
             const click = (sel, attr, value) => q(sel).onclick({{ target: {{ closest: (s) => (s === `[data-${{attr}}]` ? {{ dataset: {{ [attr]: value }} }} : null) }} }});
             const seen = () => ({{ hash: location.hash, heading: lens.heading, note: lens.note,
               london: q('.sn-switch').attrs['aria-checked'], count: q('.sn-count-n').textContent, vs: q('.sn-count-vs').textContent,
               rows: (q('.sn-table tbody').innerHTML.match(/<tr/g) || []).length, tbody: q('.sn-table tbody').innerHTML,
               current: (/<tr class="on" aria-current="true">\\s*<th scope="row">([^<]*)/.exec(q('.sn-table tbody').innerHTML) || [])[1] ?? null,
               tip: lens.tip(lens.values.findIndex((v) => v != null)), domain: lens.domain, share: lens.shareNote(),
-              hatch: app.layers.get('sun-late-mornings').visible() ? app.layers.get('sun-late-mornings').sig() : null }});
+              hatch: hatch.visible() ? hatch.sig() : null, hatched: hatch.visible() ? strokes() / 2 : 0,
+              january: {{ on: q('.sn-january').classList.contains('on'), pressed: q('.sn-january').attrs['aria-pressed'] ?? null }} }});
             await settle();
             const res = [seen()];
             for (const step of {json.dumps(list(steps))}) {{
@@ -495,7 +520,7 @@ class ClockLensTest(unittest.TestCase):
         self.assertTrue(got["note"].startswith("Reloj imaginado: hora de Londres. No es la hora oficial. Salida del sol, "
                                                "3 de enero de 2027."), got["note"])
         self.assertTrue(got["tip"].endswith(" · UTC+0"), got["tip"])
-        self.assertEqual((got["count"], got["vs"]), ("0", "Con el reloj de hoy, unos 250."))
+        self.assertEqual((got["count"], got["vs"]), ("0", "Con el reloj oficial, unos 250."))
         self.assertEqual((got["rows"], got["current"]), (6, "Londres"))
         # The fold's exact figures: the official clock's count and its latest January sunrise, with place and day.
         self.assertRegex(got["tbody"], r'<th scope="row">Oficial</th><td>249</td>\s*<td>09:09<span class="sn-place">Muxía, 3 ene</span></td>'
@@ -515,6 +540,19 @@ class ClockLensTest(unittest.TestCase):
         self.assertEqual(summer["heading"], "Salida del sol · hora de Londres con horario de verano todo el año")
         self.assertEqual(back["hash"], london["hash"])
         self.assertEqual(back["heading"], london["heading"])
+
+    def test_back_to_a_link_without_a_clock_is_the_official_clock(self):
+        opened, london, back = self.lens("#lens=atardecer&dia=2027-01-03&sol=salida", ["london", "back"])
+        self.assertEqual(london["london"], "true")
+        self.assertNotIn("reloj", back["hash"])
+        self.assertEqual(back["hash"], opened["hash"])
+        self.assertEqual((back["heading"], back["london"]), ("Salida del sol", "false"))
+        self.assertFalse(back["note"].startswith("Reloj imaginado"), back["note"])
+
+    def test_the_same_hexes_as_the_official_clock(self):
+        # January is winter time: winter all year counts the very hexes of the official clock.
+        got, = self.lens("#lens=atardecer&dia=2027-01-03&sol=salida&reloj=invierno")
+        self.assertEqual((got["count"], got["vs"]), ("249", "Los mismos hexágonos que con el reloj oficial."))
 
     def test_an_unknown_clock_is_the_official_one(self):
         got, = self.lens("#lens=atardecer&dia=2027-01-03&sol=salida&reloj=xyz")
@@ -555,12 +593,26 @@ class ClockLensTest(unittest.TestCase):
     def test_show_january_hatches_the_hexes_it_counts(self):
         opened, jan, london = self.lens("#lens=atardecer&dia=2027-06-21&sol=puesta", ["january", "london"])
         self.assertIsNone(opened["hatch"])
-        self.assertEqual(jan["hatch"], "2027|")
+        self.assertEqual((jan["hatch"], jan["hatched"]), ("2027|", 249))
         self.assertIn("Rayados: los hexágonos de la ficha", jan["note"])
-        self.assertIn("Rayados", jan["share"])
+        # The share image's corner has one line: a short sentence that still says what the hatching is.
+        self.assertEqual(jan["share"], "Rayados: amanece después de las 9:00 algún día de enero.")
+        # «Ver enero» is a plain button, not a toggle: shown as on, never announced as pressed.
+        self.assertEqual((opened["january"], jan["january"]), ({"on": False, "pressed": None}, {"on": True, "pressed": None}))
         self.assertIsNone(london["hatch"])  # none on London time: nothing to hatch
         self.assertIsNotNone(london["share"])
         self.assertNotIn("Rayados", london["share"])
+
+    def test_on_summer_time_all_year_the_others_are_hatched(self):
+        # 5,777 of the 5,843 land hexes are counted: the 66 others are hatched, so the colours still show.
+        _, jan = self.lens("#lens=atardecer&dia=2027-06-21&sol=puesta&reloj=verano", ["january"])
+        self.assertEqual((jan["count"], jan["hatch"], jan["hatched"]), ("5777", "2027|verano", 5843 - 5777))
+        self.assertIn("Rayados: los hexágonos donde ningún día de enero amanece después de las 9:00; los de la ficha van "
+                      "sin rayar.", jan["note"])
+        self.assertTrue(jan["share"].endswith(" Sin rayar: amanece después de las 9:00 algún día de enero."), jan["share"])
+        _, jan = self.lens("#lens=atardecer&dia=2027-06-21&sol=puesta&reloj=verano", ["january"], lang="en")
+        self.assertIn("Hatched: the hexes where the sun rises by 9:00 every day of January", jan["note"])
+        self.assertTrue(jan["share"].endswith(" Not hatched: sunrise after 9:00 on some January day."), jan["share"])
 
     def test_show_january(self):
         _, jan = self.lens("#lens=atardecer&dia=2027-06-21&sol=puesta", ["january"])
@@ -578,7 +630,7 @@ class ClockLensTest(unittest.TestCase):
         got, = self.lens("#lens=atardecer&dia=2027-06-21&sol=puesta&reloj=verano", lang="en")
         self.assertEqual(got["heading"], "Sunset · summer time all year")
         self.assertTrue(got["note"].startswith("Imagined clock: summer time all year. This is not the official time."), got["note"])
-        self.assertEqual(got["vs"], "On today's clock, about 250.")
+        self.assertEqual(got["vs"], "On the official clock, about 250.")
         self.assertEqual(got["current"], "Summer")
 
 

@@ -19,7 +19,8 @@
 //     counts the land hexes where the sun rises after 9:00 on some January day, with «Ver enero» and the fold «Los
 //     seis relojes» (every clock's exact figures), worked out once per year after the first paint; on an imagined
 //     clock the ramp also spans the official clock's times, so the colours move with the clock, and on «Ver enero»
-//     the hexes the tile counts are hatched (static layer "sun-late-mornings"); the share image names the clock
+//     the hexes the tile counts are hatched, or the others when they are more than half the land (static layer
+//     "sun-late-mornings"); the share image names the clock
 //   URL hash: #lens=atardecer&dia=2026-06-21&sol=puesta (also the link to «Cenar con luz»); &reloj=londres for an
 //     imagined clock (the official one writes no key)
 // Nothing is worked out until the panel first opens. The sun and the clocks live in solar.js; each hex is its centre's
@@ -139,23 +140,41 @@ export function install(app) {
     return [official ? "" : t("sun.clock.imagined", { clock: clockName() }),
       `${t(`sun.mode.${mode}`)}, ${longDate(day.y, day.m, day.d)}.`, t("sun.spread", spread(low, high)),
       mixed ? t(official ? "sun.spread.ce" : "sun.spread.mainland", spread(ce.low, ce.high)) : "",
-      isDinner(day, mode) ? dinnerNote(day.y) : "", hatched() ? t("sun.clock.hatch") : "", t("sun.lens.note")]
+      isDinner(day, mode) ? dinnerNote(day.y) : "", hatchNote(""), t("sun.lens.note")]
       .filter(Boolean).join(" ");
   }
 
-  // The share image says when the clock is not the real one, and what the hatching is.
-  lens.shareNote = () => [S.isOfficial(clock) ? "" : t("sun.clock.share", { heading: heading() }),
-    hatched() ? t("sun.clock.hatch") : ""].filter(Boolean).join(" ") || null;
+  // The share image says when the clock is not the real one, and what the hatching is, in a sentence short enough
+  // for its one-line corner.
+  lens.shareNote = () => [S.isOfficial(clock) ? "" : t("sun.clock.share", { heading: heading() }), hatchNote(".share")]
+    .filter(Boolean).join(" ") || null;
 
-  // «Ver enero» on: the hexes the tile counts, hatched over their colours, drawn into the cached map.
+  // «Ver enero» on: the hexes the tile counts, hatched over their colours, drawn into the cached map. When they are
+  // more than half the land (summer time all year: nearly all of it), the others are hatched instead, so the colours
+  // still show, and the note says so.
+  const uncounted = new WeakMap(); // a row of the fold → the land hexes it does not count
+  function hatching() {
+    const row = clockRow(clock);
+    if (!panel.dock || !onJanuary(row) || row.count === 0 || row.count === points.length) return null;
+    if (row.count * 2 <= points.length) return { cells: row.cells, rest: false };
+    if (!uncounted.has(row)) {
+      const counted = new Set(row.cells);
+      uncounted.set(row, points.map((p) => p.cell).filter((c) => !counted.has(c)));
+    }
+    return { cells: uncounted.get(row), rest: true };
+  }
+  const hatchNote = (kind) => {
+    const h = hatching();
+    return h ? t(`sun.clock.hatch${kind}${h.rest ? ".rest" : ""}`) : "";
+  };
   app.registerStaticLayer({
     id: "sun-late-mornings", z: HATCH_Z,
-    visible: () => app.state.lens === lens && hatched(),
+    visible: () => app.state.lens === lens && hatching() != null,
     sig: () => `${day.y}|${C.clockSlug(clock)}`,
     draw(ctx, vp, _w, o) {
-      const R = w.grid.R, a = 0.3 * R;
+      const R = w.grid.R, a = 0.3 * R, { cells, rest } = hatching();
       ctx.beginPath();
-      for (const c of clockRow(clock).cells) {
+      for (const c of cells) {
         const x = w.grid.cx(c), y = w.grid.cy(c);
         if (x + R < vp.x0 || x - R > vp.x1 || y + R < vp.y0 || y - R > vp.y1) continue;
         for (const d of [-0.25 * R, 0.25 * R]) { // two parallel strokes, offset across their direction
@@ -164,7 +183,9 @@ export function install(app) {
         }
       }
       ctx.lineWidth = Math.max(1.5 * R / o.Rpx, 0.09 * R); // at least 1.5 css px
-      ctx.strokeStyle = "rgba(20,16,10,.7)"; // dark: the counted hexes are the latest, the ramp's palest gold
+      // The counted hexes are the latest sunrises, the ramp's palest gold: dark strokes; the others are the earliest,
+      // its night blue: light ones.
+      ctx.strokeStyle = rest ? "rgba(255,244,220,.75)" : "rgba(20,16,10,.7)";
       ctx.stroke();
     },
   });
@@ -292,7 +313,7 @@ export function install(app) {
       <div class="sn-modes sn-seasons" role="radiogroup" aria-label="${esc(t("sun.clock.season"))}">${seasons}</div>
       <div class="sn-count" aria-live="polite"><b class="sn-count-n">…</b><span class="sn-count-label"></span></div>
       <p class="sn-count-vs"></p>
-      <button type="button" class="chip sn-january" aria-pressed="false">${esc(t("sun.clock.january"))}</button>
+      <button type="button" class="chip sn-january">${esc(t("sun.clock.january"))}</button>
       <details class="sn-table"><summary>${esc(t("sun.clock.table"))}</summary>
         <table><thead><tr>${head}</tr></thead><tbody></tbody></table>
         <p class="muted">${esc(t("sun.clock.table.note"))}</p></details>
@@ -314,9 +335,11 @@ export function install(app) {
   // A clock's row of the fold for the chosen day's year (clock.js clockTable), or null until it is worked out.
   const clockRow = (c) => (year?.cache.year === day.y ? year.table.find((r) => r.clock === c) : null);
 
+  // Two rows count the very same hexes (cells come in map order).
+  const sameCells = (a, b) => a.count === b.count && a.cells.every((c, k) => c === b.cells[k]);
+
   // «Ver enero» is on: sunrises on the day of the year's latest January sunrise, with the year worked out.
   const onJanuary = (row = clockRow(clock)) => !!row && mode === "sunrise" && day.m === 1 && day.d === row.latest.day;
-  const hatched = () => panel.dock != null && onJanuary() && clockRow(clock).count > 0;
 
   function updateClock(dock) {
     const sw = dock.querySelector(".sn-switch");
@@ -329,16 +352,15 @@ export function install(app) {
       b.tabIndex = on ? 0 : -1;
     });
     dock.querySelector(".sn-count-label").textContent = t("sun.clock.count", { year: day.y });
-    const row = clockRow(clock), today = clockRow(S.OFFICIAL);
+    const row = clockRow(clock), official = clockRow(S.OFFICIAL);
     if (!row) ensureYear();
     dock.querySelector(".sn-count-n").textContent = row ? int(row.count) : "…";
     dock.querySelector(".sn-count-vs").textContent = !row || S.isOfficial(clock) ? ""
-      : today.count === row.count ? t("sun.clock.count.vs.same")
-        : today.count === 0 ? t("sun.clock.count.vs.none") : t("sun.clock.count.vs.n", { n: approx(today.count, lang()) });
+      : sameCells(row, official) ? t("sun.clock.count.vs.same")
+        : official.count === 0 ? t("sun.clock.count.vs.none") : t("sun.clock.count.vs.n", { n: approx(official.count, lang()) });
     const jan = dock.querySelector(".sn-january"), onJan = onJanuary(row);
     jan.disabled = !row;
     jan.classList.toggle("on", onJan);
-    jan.setAttribute("aria-pressed", String(onJan));
     const tbody = dock.querySelector(".sn-table tbody");
     // Until the year is worked out the fold shows a placeholder, never the rows of the year before.
     if (!row) {

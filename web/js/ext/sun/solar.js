@@ -145,8 +145,9 @@ export function sunTimesUTC(day, lat, lon) {
 }
 
 /** The latest sunrise of January of `year` at a place, in minutes after 0h UTC: {minutes, day} (the day of the month).
- *  It falls between 2 and 12 January everywhere in Spain from 1996 to 2099, so the first `days` (15) are enough;
- *  tests/test_sun_js.py checks them against the whole month. */
+ *  It falls in the first days of January in Spain, so the first `days` (15) are enough: tests/test_sun_js.py checks
+ *  them against the whole month at every land hex in 1996, 2026 and 2099, and at the map's extreme hexes in every year
+ *  from 1996 to 2099. */
 export function latestJanuarySunriseUTC(year, lat, lon, days = 15) {
   let latest = null;
   for (let d = 1; d <= days; d++) {
