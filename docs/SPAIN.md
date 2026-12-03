@@ -382,6 +382,19 @@ Heritage, National Park, great university, cathedral). The score formula and the
 the tab's «Reglas» fold says so; gold is each province's GDP per inhabitant, shown as provincial context and never
 scored.
 
+Each city also scores its **Entorno** (🏞️), a game rule: every hex of its territory adds 10 % of its own Food,
+Production, Science and Culture ‱ for each of three things, 30 % at most. They are a river the map draws passing within
+12 km of the hex's centre (the test behind the hex game's «Junto al {river}»), the sea beside it (the hex game's
+coast rule) and a wonder of `wonders.json` in a hex the player holds, the same one or a neighbour, in any of the three
+cities. The rivers are Natural Earth's 1:10m lines the map draws (`scalerank` ≤ 8), so the Miño, Júcar or Segura give
+no bonus, and the rules say so. Residents never get it, and the census and R&D figures stay as published: the extra is
+its own column of the score. The preview shows the Entorno chip tagged «regla del juego» with its reasons, the border
+labels include it (and what a wonder hex adds to the held hexes beside it), the city card has the chip and the exact
+fold counts the hexes by a river, on the coast and by a wonder. It is computed in the browser from `world.json`'s
+`rivers` and `water`; the coast and river tests live in `web/js/ext/game/shore.js`, shared with the hex game. It does
+not feed the daily clues, the Unciv mod (which has its own river and coast rules) or the advisors (DECISIONS A204,
+A206, E504-E506).
+
 In the daily mode every player gets the same community, drawn from the 17 (Ceuta and Melilla have one land hex each)
 with the hex game's day number, generator and seed, and the three cities go inside it; borders may grow past it. The
 free mode founds anywhere, and a finished free game offers a new one. The view flies to the day's community, to each
@@ -393,14 +406,15 @@ includes the modelled share of municipalities under 500 residents. When a city i
 tied to the score (Territorio, Economía, Conocimiento, Cultura, Población) says one of its existing lines if one is
 about that place. With «España por descubrir» on, the territories clear the fog.
 
-A finished game shares its moves as a code (`#juego=partida&partida=P1-<id>-<d<day>|l>-<turns>`); the score is always
-worked out again on the data the browser has. Today's daily code shows the sharer's territories, hatched, only after
+A finished game shares its moves as a code (`#juego=partida&partida=P2-<id>-<d<day>|l>-<turns>`); the score is always
+worked out again on the data the browser has. A `P1` code, from before the Entorno, has the same moves: it is played
+again under today's rules and the tab says so (A205). Today's daily code shows the sharer's territories, hatched, only after
 one's own game; another day's code is played as a challenge that does not count in the stats; a free game's code is
 shown as it ended. A passed daily game is shown only beside a finished daily game of the same day. The share text
 shows no place; the daily card names the day's community, the same for everyone, but draws no map and names no city.
 Progress saved on other data is replayed on today's with a notice. The data are `partida.json`
 (`pipeline/build/spain_partida.py`); the model is `web/js/ext/game/partida.js`, drawn by `partidaPanel.js` and
-`partidaCard.js` (DECISIONS A130-A134, E373-E382, F146, F147).
+`partidaCard.js` (DECISIONS A130-A134, A204-A206, E373-E382, E504-E506, F146, F147).
 
 ## Daily game: the Camino de Santiago
 

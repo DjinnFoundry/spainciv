@@ -6,6 +6,13 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **Entorno en «Tres ciudades».** Cada hexágono de tus ciudades rinde un 10 % más de Comida, Producción, Ciencia y
+  Cultura por cada cosa que tiene al lado: un río que dibuja el mapa a menos de 12 km, el mar o una maravilla tuya en
+  el mismo hexágono o en uno vecino; como mucho, un 30 %. Es una regla del juego y se suma aparte, en la columna
+  🏞️ Entorno: no cambia el censo ni los habitantes. La vista previa da la ficha con sus razones, las cifras del borde
+  lo incluyen y el Almanaque dice el porcentaje. Los códigos pasan a `P2`; un `P1` se juega otra vez con las reglas de
+  hoy y avisa. El río del entorno y el de «Adivina el hexágono» se miden con el mismo código, y el Záncara recupera su
+  tilde en el mapa (A204-A206, E504-E506, F202).
 - **Favor de los consejeros.** Cada encargo cumplido suma favor con el consejero que lo pidió, una vez al día y sin bajar nunca, y cuenta desde el día siguiente. Con uno, el consejero abre el encargo con otra frase y su panel tiene una voz más, con una cifra que sus voces no decían; con tres, da una pista: la comunidad con más hexágonos que cumplen el encargo, sin cifras. El texto para compartir dice «con pista» cuando la hubo. Un pliegue al final de la pestaña «Encargo» dice dónde estás con cada consejero y cuántos encargos del sorteo pide cada uno (A144, A145, E401-E404, F155).
 - **Balnearios del Imserso.** Una lente de Vida diaria cuenta por hexágono los 76 balnearios con plazas del Programa
   de Termalismo del Imserso para 2027, leídos del anexo III de la convocatoria en el XML del BOE (BOE-A-2026-23163):
