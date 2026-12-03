@@ -205,7 +205,6 @@ _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("pliegos de condicion
                      ("valor tasado", "appraised value"), ("Paro registrado por municipios", "registered unemployment by municipality"),
                      ("Afiliados por municipio", "affiliates by municipality"),
                      ("afiliados a último día del mes", "affiliates on the last day of the month"),
-                     ("Estadística de Huelgas y Cierres Patronales", "Strikes and Lockouts Statistics"),
                      ("tabla 30825 (fuentes de ingreso)", "table 30825 (income sources)"),
                      ("Mercado de trabajo y pensiones en las fuentes tributarias", "Labour market and pensions in the tax sources"),
                      ("estadística municipal", "municipal statistics"),
@@ -1342,8 +1341,7 @@ SOURCES = {
     "mites_huelgas": {
         "title": "Estadística de Huelgas y Cierres Patronales (Afiliados en Huelgas): jornadas no trabajadas por huelga "
         "según provincia de cotización",
-        "publisher": "Ministerio de Trabajo y Economía Social (Subdirección General de Estadística y Análisis "
-        "Sociolaboral)",
+        "publisher": "Ministerio de Trabajo y Economía Social",
         "license": "Aviso legal del Ministerio de Trabajo y Economía Social: se autoriza la reproducción total o parcial "
         "de los contenidos del portal, siempre que se cite expresamente su origen público",
         "description": "Jornadas no trabajadas por huelga de los trabajadores afiliados a la Seguridad Social, por "

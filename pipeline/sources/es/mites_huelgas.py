@@ -43,8 +43,8 @@ BASE = "https://www.mites.gob.es/estadisticas/hue/"
 METHOD_URL = BASE + "Notas_metodologicas_(Afiliados_en_Huelgas).pdf"
 DIFFERENCES_URL = BASE + "Diferencias_metodologicas.pdf"
 NOTE_URL = BASE + "Nota_informativa_AFI_HUE.pdf"
-LICENSE = ("Aviso legal del Ministerio de Trabajo y Economía Social: reproduction of the portal's contents, in whole or "
-           "in part, is authorised provided their public origin is expressly cited")
+LICENSE = ("The Ministry of Labour's legal notice: the portal's contents may be reproduced in whole or in part, provided "
+           "their public origin is expressly cited")
 FIRST_YEAR = 2019
 SHORT_MONTHS = ("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
 LINK = re.compile(r"hue(\d\d)(%s)publicacion/hue_SS_(\d\d)_(\d\d)\.xls" % "|".join(SHORT_MONTHS), re.IGNORECASE)
@@ -293,14 +293,13 @@ class MitesHuelgas(Source):
     info = SourceInfo(
         id="mites_huelgas",
         title="Strike statistics (Afiliados en Huelgas): days not worked due to strikes by province of contribution",
-        publisher="Ministerio de Trabajo y Economía Social (Subdirección General de Estadística y Análisis Sociolaboral)",
+        publisher="Ministerio de Trabajo y Economía Social",
         homepage=INDEX_URL,
         license=LICENSE,
         description="Days not worked due to strikes by the workers affiliated to the Social Security, by province of "
-        "contribution, month by month, general strikes included, from the strike leave the Tesorería General de la "
-        "Seguridad Social records. A strike that covers several provinces counts in each one where it had effect. "
-        "Workers outside the Social Security (civil servants of MUFACE, MUGEJU, ISFAS and Clases Pasivas) are not "
-        "counted. Each year is taken from its December edition, since every edition revises the months before; the "
+        "contribution, month by month, general strikes included, from the strike leave the Social Security treasury "
+        "(TGSS) records. A strike that covers several provinces counts in each one where it had effect. Workers under "
+        "the State's Clases Pasivas scheme are not counted. Each year is taken from its December edition, since every edition revises the months before; the "
         "year under way comes from its latest edition, provisional. Since 2026 the Ministry also publishes the days "
         "not worked per 1,000 affiliates, which the map's own figures are checked against.",
         used_for=["Strikes lens (days not worked per 1,000 employees, year by year)",
@@ -334,13 +333,12 @@ class MitesHuelgas(Source):
 
 
 def vintage(eds: dict) -> str:
-    """«Estadística de Huelgas y Cierres Patronales, diciembre de 2019–diciembre de 2025, octubre de 2026 (actualizado
-    el 7 de noviembre de 2026)», in Spanish (texts_es.vintage gives the English)."""
+    """«diciembre de 2019–diciembre de 2025, octubre de 2026 (actualizado el 7 de noviembre de 2026)», the editions
+    used, in Spanish (texts_es.vintage gives the English)."""
     full = [e["to"] for e in eds.values() if e["to"].endswith("-12")]
     last = eds[max(eds)]
     parts = [f"{month_name(full[0])}–{month_name(full[-1])}" if full else ""]
     if not last["to"].endswith("-12"):
         parts.append(month_name(last["to"]))
     d = date.fromisoformat(last["updated"])
-    return (f"Estadística de Huelgas y Cierres Patronales, {', '.join(p for p in parts if p)} (actualizado el "
-            f"{d.day} de {MONTHS[d.month - 1]} de {d.year})")
+    return f"{', '.join(p for p in parts if p)} (actualizado el {d.day} de {MONTHS[d.month - 1]} de {d.year})"

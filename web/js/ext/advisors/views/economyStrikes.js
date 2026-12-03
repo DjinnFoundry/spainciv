@@ -50,7 +50,7 @@ function render({ app, data }, host, doc) {
   const body = section(host, { title: t("adv.eco.strikes.title"), kicker: t("adv.eco.strikes.kicker"),
     note: t("adv.eco.strikes.note") });
   body.insertAdjacentHTML("beforeend", tiles([
-    { label: t("adv.eco.strikes.days", { year: h.year }), value: int(h.days), color: COLOR },
+    { label: t("adv.eco.strikes.days", { year: h.year }), value: int(h.days), sub: t("adv.eco.strikes.daysSub"), color: COLOR },
     { label: t("adv.eco.strikes.rate", { year: h.year }), value: fixed(h.rate, 1), sub: t("adv.eco.strikes.rateSub"), color: COLOR },
     { label: t("adv.eco.strikes.years"), value: `${h.first}–${h.last}`,
       sub: h.partial ? t("adv.eco.strikes.yearsSub", { year: h.partial }) : "", color: COLOR },
