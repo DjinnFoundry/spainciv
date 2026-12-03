@@ -205,6 +205,7 @@ _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("pliegos de condicion
                      ("valor tasado", "appraised value"), ("Paro registrado por municipios", "registered unemployment by municipality"),
                      ("Afiliados por municipio", "affiliates by municipality"),
                      ("afiliados a último día del mes", "affiliates on the last day of the month"),
+                     ("Estadística de Huelgas y Cierres Patronales", "Strikes and Lockouts Statistics"),
                      ("tabla 30825 (fuentes de ingreso)", "table 30825 (income sources)"),
                      ("Mercado de trabajo y pensiones en las fuentes tributarias", "Labour market and pensions in the tax sources"),
                      ("estadística municipal", "municipal statistics"),

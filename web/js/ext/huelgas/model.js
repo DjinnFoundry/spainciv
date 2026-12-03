@@ -1,0 +1,79 @@
+// The strikes lens's rules, without the DOM (ext/huelgas/index.js draws them; tests/test_huelgas_js.py runs them in
+// node): which year a link names, the year steps and labels, the hex values of a year, the province list's order, the
+// bars and Spain's sentence. huelgas.json (pipeline/build/spain_huelgas.py) holds per province and for Spain the days,
+// employees and rate of every year; the rates are computed there and only shown here (DECISIONS A155).
+import { t } from "../../i18n.js";
+import { approx } from "../../approx.js";
+
+// The same rules as the warnings' years (parseYear: a link's year the file has, else null; playOrder: from the year
+// after the one shown to the last) and COVID-19's provinces (cellIndex: hex → index of its province).
+export { parseYear, playOrder } from "../avisos/model.js";
+export { cellIndex } from "../covid/series.js";
+
+/** The hash value of a year: null for the file's default. */
+export const hashOf = (doc, year) => (year === doc.default_year ? null : String(year));
+
+/** The year before or after `year` (step -1 or 1), or null past either end. */
+export function step(doc, year, by) {
+  const k = doc.years.indexOf(year) + by;
+  return k >= 0 && k < doc.years.length ? doc.years[k] : null;
+}
+
+export const isPartial = (doc, year) => !!doc.partial?.[year];
+
+/** A month "YYYY-MM" by name in `locale` ("octubre", "October"). */
+const monthName = (ym, locale) => new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" })
+  .format(new Date(`${ym}-01T00:00:00Z`));
+
+/** The months a partial year covers, by name: {from, to}. */
+export function partialMonths(doc, year, locale) {
+  const p = doc.partial[year];
+  return { from: monthName(p.from, locale), to: monthName(p.to, locale) };
+}
+
+/** A year as the picker and the title say it: "2025", or "2026 (enero–octubre, provisional)". */
+export function yearLabel(doc, year, locale) {
+  return isPartial(doc, year) ? t("huelgas.partialYear", { year, ...partialMonths(doc, year, locale) }) : String(year);
+}
+
+/** A year as a bar's label: "2025", or "2026 (parcial)". */
+export const shortLabel = (doc, year) => (isPartial(doc, year) ? t("huelgas.partialShort", { year }) : String(year));
+
+/** The lens values of a year: each hex takes its province's rate, null outside every province. A fresh array, so a
+ *  year switch replaces the lens's `values`. */
+export function hexValues(doc, year, cells, codes) {
+  const k = doc.years.indexOf(year);
+  const rates = codes.map((c) => doc.provinces[c].rate[k]);
+  return Array.from(cells, (j) => (j < 0 ? null : rates[j]));
+}
+
+/** {days, employees, rate} of a province (or "ES", Spain) in a year. */
+export function figure(doc, year, code) {
+  const k = doc.years.indexOf(year), r = code === "ES" ? doc.spain : doc.provinces[code];
+  return { days: r.days[k], employees: r.employees[k], rate: r.rate[k] };
+}
+
+/** The province codes in list order: by rate, highest first (ties by name), or by name (`names` code → name). */
+export function order(doc, year, by, names, locale) {
+  const k = doc.years.indexOf(year);
+  const name = (c) => names.get(c) ?? c;
+  const byName = (a, b) => name(a).localeCompare(name(b), locale);
+  return Object.keys(doc.provinces).sort(by === "name" ? byName
+    : (a, b) => doc.provinces[b].rate[k] - doc.provinces[a].rate[k] || byName(a, b));
+}
+
+/** The bars: [{year, partial, spain, province}] with the province's rate when `code` is given (null otherwise), and
+ *  the top of the shared axis. */
+export function bars(doc, code = null) {
+  const rows = doc.years.map((year, k) => ({ year, partial: isPartial(doc, year), spain: doc.spain.rate[k],
+                                             province: code ? doc.provinces[code].rate[k] : null }));
+  return { rows, top: Math.max(...rows.flatMap((r) => [r.spain, r.province ?? 0])) || 1 };
+}
+
+/** Spain's sentence for a year, one rounded figure (approx.js, DECISIONS A128/A129): «En 2025 se dejaron sin trabajar
+ *  más de cuarenta jornadas por huelga por cada mil asalariados en España.» */
+export function prose(doc, year, lang, locale) {
+  const fig = approx(figure(doc, year, "ES").rate, lang, { feminine: true });
+  if (!isPartial(doc, year)) return t("huelgas.prose.full", { year, fig });
+  return t("huelgas.prose.partial", { year, fig, ...partialMonths(doc, year, locale) });
+}
