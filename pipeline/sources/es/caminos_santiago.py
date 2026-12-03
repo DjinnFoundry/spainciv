@@ -13,23 +13,32 @@ What is kept (E405): the main stages (an `id_etapa` ending in "a") of ES01a (Nav
 ES01c (Puente la Reina to Santiago). The b/c/d variants and the Aragonese branch (ES01b) are left out. The processing
 stops when the route breaks: not 33 stages, a stage whose ends are both more than MAX_GAP_KM from the previous stage's
 end, a road whose stage km do not add up to its `longitud_camino`, or a stage name that does not split into a start and
-an end at exactly one hyphen outside parentheses. Each stage is oriented by chaining (33a comes reversed). Names are
-kept as the source writes them (17a ends at «El Burgo Ranero», 18a starts at «El Burgo Raneros»).
+an end at exactly one hyphen outside parentheses. Each stage is oriented by chaining (33a comes reversed). Two names are
+corrected (NAMES): the layer ends stage 17 at «El Burgo Ranero» and starts stage 18 at «El Burgo Raneros», and writes the
+French town without its hyphens.
+
+A stage's km are the ones on its FEAACS page (`url_info`, CC BY 4.0, «Etapa ES01c-33a.- De … a … ( 30,230 Km. )»), the
+page the game's «Ficha» links to; the layer's `longitud_etapa` differs from it by up to a few hundred metres and is kept
+only for the checks (a page more than PAGE_KM_TOLERANCE away stops the processing: the wrong page, or a page that changed).
 
 One more quirk, handled by rule and not by stage id: 33a's line (read on 2026-12-03) runs from Santiago to Pedrouzo and
 then back over itself for about 9.5 km. A stage whose ends are both too far from the previous stage's end, but which
-passes through it and then retraces its own way (every point of the shorter side within RETRACE_KM of the other side's segments),
-is cut there and keeps the longer side (`untangled`), and is flagged `retraced`. Its `longitud_etapa` (30.28 km) is
-kept as the federation gives it; the line measured with the retrace is 28.9 km at this resolution and 19.4 km without
-it, which the build says in the stage's fold (E405).
+passes through it and then retraces its own way (every point of the shorter side within RETRACE_KM of the other side's
+segments), is cut there and keeps the longer side (`untangled`), and is flagged `retraced`. Its page gives 30.23 km, the
+layer 30.28: both fit the doubled line (28.9 km at this resolution), not the walk (19.4 km). For such a stage the km come
+from the federation's town tables, which give each town's «Kms. a Santiago»: the stage's start is the last town of the
+previous stage's page (Pedrouzo, 20.19 km from Santiago), its end the last town of its own page (Santiago, 0). The
+page's figure is kept as `listed_km` and the line's as `line_km`, for the stage's fold (E405).
 """
 
 from __future__ import annotations
 
+import html
 import json
 import math
+import re
 
-from ...core.fetch import read_manifest
+from ...core.fetch import download_many, read_manifest
 from ...core.geo import geojson_lines, haversine_km
 from ...core.source import Source, SourceInfo
 
@@ -44,6 +53,11 @@ KM_TOLERANCE = 0.01
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
           "December")  # the vintage is written in English, as the other sources' (texts_es.vintage translates it)
 RETRACE_KM = 0.2  # a point this near the rest of the line is on the same way
+PAGES = "etapas"  # the stages' FEAACS pages, data/raw/caminos_santiago/etapas/<id>.html
+PAGE_KM_TOLERANCE = 0.5  # a page's km may differ this much from the layer's longitud_etapa
+# The layer's names, corrected where they disagree with each other or with the official name (E405): 18a starts where
+# 17a ends, in El Burgo Ranero (INE municipality 24024); the French commune is Saint-Jean-Pied-de-Port (INSEE 64485).
+NAMES = {"El Burgo Raneros": "El Burgo Ranero", "Saint Jean Pied de Port": "Saint-Jean-Pied-de-Port"}
 
 
 def split_name(name: str) -> tuple[str, str]:
@@ -56,7 +70,50 @@ def split_name(name: str) -> tuple[str, str]:
             cuts.append(k)
     if len(cuts) != 1:
         raise RuntimeError(f"stage name {name!r}: {len(cuts)} top-level hyphens, not one")
-    return name[:cuts[0]].strip(), name[cuts[0] + 1:].strip()
+    start, end = name[:cuts[0]].strip(), name[cuts[0] + 1:].strip()
+    return NAMES.get(start, start), NAMES.get(end, end)
+
+
+def _number(text: str) -> float:
+    """«30,230» or «1.234,5» (the FEAACS's Spanish decimals) → float."""
+    return float(text.replace(".", "").replace(",", "."))
+
+
+HEADING = re.compile(r"Etapa\s+(ES\d\d[a-z])-(\d\d[a-z])\.-[^<]*?\(\s*([\d.,]+)\s*Km\.\s*\)", re.I)
+TOWN = re.compile(r"<h6>\s*\[\s*[\d.,]+\s*\]\s*<a[^>]*>([^<]+)</a>\s*\[\s*([\d.,]+)\s+Kms\. a Santiago\s*\]", re.I)
+
+
+def parse_page(text: str, stage_id: str) -> dict:
+    """A stage's FEAACS page → {km (its heading's), towns: [(name, km to Santiago)…] in order}. Fails when the page is
+    another stage's, or has no heading or no town table."""
+    head = HEADING.search(text)
+    if not head:
+        raise RuntimeError(f"{stage_id}: no stage heading on its FEAACS page")
+    if head[1] + head[2] != stage_id:
+        raise RuntimeError(f"{stage_id}: its FEAACS page is stage {head[1]}{head[2]}")
+    towns = [(html.unescape(m[1]).strip(), _number(m[2])) for m in TOWN.finditer(text)]
+    if not towns:
+        raise RuntimeError(f"{stage_id}: no town table on its FEAACS page")
+    return {"km": _number(head[3]), "towns": towns}
+
+
+def with_page_km(stages: list[dict], pages: list[dict]) -> list[dict]:
+    """The stages with their pages' km (module docstring): the heading's, or for a `retraced` stage the difference of
+    «Kms. a Santiago» between the previous page's last town and its own page's last town (its `listed_km` the
+    heading's)."""
+    out = []
+    for k, (s, page) in enumerate(zip(stages, pages, strict=True)):
+        if abs(page["km"] - s["km"]) > PAGE_KM_TOLERANCE:
+            raise RuntimeError(f"{s['id']}: its page gives {page['km']} km, the layer {s['km']}")
+        s = {**s, "km": page["km"]}
+        if s["retraced"]:
+            if not k:
+                raise RuntimeError(f"{s['id']}: a retraced first stage has no previous page to start from")
+            s["listed_km"] = page["km"]
+            s["km"] = round(pages[k - 1]["towns"][-1][1] - page["towns"][-1][1], 2)
+            s["line_km"] = round(sum(haversine_km(a, b) for a, b in zip(s["line"], s["line"][1:])), 1)
+        out.append(s)
+    return out
 
 
 def _joined(geom: dict) -> list[tuple[float, float]]:
@@ -99,13 +156,18 @@ def untangled(line: list, end: tuple[float, float]) -> list | None:
     return None
 
 
-def main_stages(features: list[dict], stages: int = STAGES) -> list[dict]:
-    """The Camino Francés's main stages in order, oriented and checked (module docstring): [{id, from, to, km, url,
-    retraced, line: [(lon, lat)…]}]."""
+def main_features(features: list[dict]) -> list[dict]:
+    """The layer's features of the Camino Francés's main stages, in order (unchecked)."""
     picked = [f for f in features
               if f["properties"].get("id_agrupa") == ROUTE and f["properties"].get("id_camino") in ROADS
               and str(f["properties"].get("id_etapa", "")).endswith("a")]
-    picked.sort(key=lambda f: (f["properties"]["id_camino"], f["properties"]["id_etapa"]))
+    return sorted(picked, key=lambda f: (f["properties"]["id_camino"], f["properties"]["id_etapa"]))
+
+
+def main_stages(features: list[dict], stages: int = STAGES) -> list[dict]:
+    """The Camino Francés's main stages in order, oriented and checked (module docstring): [{id, from, to, km (the
+    layer's), url, retraced, line: [(lon, lat)…]}]."""
+    picked = main_features(features)
     if len(picked) != stages:
         raise RuntimeError(f"{len(picked)} main stages of the Camino Francés, not {stages}")
     for road in ROADS:
@@ -150,18 +212,30 @@ class CaminosSantiago(Source):
         description="The stages of the Camino Francés (layer camino_frances of IGN's Camino de Santiago WMS, read as "
         "GeoJSON): each stage's line, start and end, length in km and its FEAACS page. The 33 main stages, from the "
         "start in France to Santiago, are kept; variants and the Aragonese branch are left out. Lines are generalised "
-        "by the service to about 100 m; the km are the federation's.",
+        "by the service to about 100 m. Each stage's km are those of its FEAACS page (also read), or, where the layer's "
+        "line runs back over itself, the difference of the pages' «Kms. a Santiago».",
         used_for=["Game: the Camino de Santiago stage by stage"],
     )
 
     def fetch(self, force=False):
         self.download(URL, FILE, force=force)
+        pages = [(f["properties"]["url_info"], self.page(f["properties"]["id_camino"] + f["properties"]["id_etapa"]))
+                 for f in main_features(self.features())]
+        download_many(self.id, pages, force=force, delay=0.5)
+
+    @staticmethod
+    def page(stage_id: str) -> str:
+        return f"{PAGES}/{stage_id}.html"
+
+    def features(self) -> list[dict]:
+        with open(self.raw_dir / FILE, encoding="utf-8") as f:
+            return json.load(f)["features"]
 
     def process(self):
-        with open(self.raw_dir / FILE, encoding="utf-8") as f:
-            features = json.load(f)["features"]
-        stages = main_stages(features)
+        stages = main_stages(self.features())
+        pages = [parse_page((self.raw_dir / self.page(s["id"])).read_text(encoding="utf-8"), s["id"]) for s in stages]
+        stages = with_page_km(stages, pages)
         retrieved = read_manifest(self.id)[FILE]["retrieved"][:10]
         y, m, d = (int(x) for x in retrieved.split("-"))
         return {"vintage": f"Rutas de Caminos de Santiago 2020-2026 (FEAACS), IGN WMS, retrieved {d} {MONTHS[m - 1]} {y}",
-                "retrieved": retrieved, "_files": [FILE], "stages": stages}
+                "retrieved": retrieved, "_files": [FILE, *(self.page(s["id"]) for s in stages)], "stages": stages}

@@ -5,8 +5,9 @@ Each of the 33 FEAACS main stages (sources/es/caminos_santiago.py) is projected 
 every infrastructure.SAMPLE_KM and snapped to a chain of neighbouring hexes (sample_cells, chain_of), the rule of the
 map's roads and rail. Only land hexes are kept: stage 1 starts in France, so it begins at its first Spanish hex (E406).
 A stage's `end` is the hex of its oriented end point, and its `municipality` and `province` are the SIANE municipality
-that holds that point (spain_unciv_wonders.municipality_at). Stage km are the federation's `longitud_etapa`, never the
-hex chain's; `line_km` (measured on the line) is given only for a stage whose line retraced itself (E405).
+that holds that point (spain_unciv_wonders.municipality_at); a point in no municipality (or in two) stops the build, naming the stage. Stage
+km are the federation's (each stage's FEAACS page, or its town tables for a stage whose line retraced itself), never
+the hex chain's; such a stage also carries its page's `listed_km` and the line's `line_km` for its fold (E405).
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from ..core.geo import Shape, haversine_km
+from ..core.geo import Shape
 from ..core.hexgrid import HexGrid
 from ..core.lang import tr
 from ..core.store import load_interim, load_interim_payload, write_web
@@ -49,10 +50,6 @@ def stage_cells(grid: HexGrid, proj, owner: list[int], line: list) -> list[int]:
     return cells
 
 
-def line_km(line: list) -> float:
-    return sum(haversine_km(a, b) for a, b in zip(line, line[1:]))
-
-
 def build_stages(grid: HexGrid, proj, owner: list[int], stages: list[dict], municipalities: list[dict]) -> list[dict]:
     shapes = [(Shape(m["rings"]), m) for m in municipalities]
     out = []
@@ -60,11 +57,13 @@ def build_stages(grid: HexGrid, proj, owner: list[int], stages: list[dict], muni
         cells = stage_cells(grid, proj, owner, s["line"])
         lon, lat = s["line"][-1]
         end = grid.cell_at(*proj(lon, lat))
-        muni = municipality_at(shapes, lon, lat)
+        try:
+            muni = municipality_at(shapes, lon, lat)
+        except RuntimeError as err:
+            raise RuntimeError(f"{s['id']}: its end is not in one SIANE municipality ({err})") from err
         stage = {"n": n, "id": s["id"], "from": s["from"], "to": s["to"], "km": s["km"], "url": s["url"],
                  "cells": cells, "end": end, "municipality": muni["geoid"], "province": muni["geoid"][:2]}
-        if s.get("retraced"):
-            stage["line_km"] = round(line_km(s["line"]), 1)
+        stage.update({k: s[k] for k in ("listed_km", "line_km") if k in s})
         out.append(stage)
     return out
 
@@ -92,8 +91,9 @@ def build() -> None:
 
 
 def check(web_dir) -> list[tuple[str, str]]:
-    """33 stages, each with land hexes in a chain of neighbours that starts on or next to the previous stage's last
-    hex, an `end` on land, the last stage ending in Santiago de Compostela, and `km` the sum of the stages."""
+    """33 stages, each starting where the previous one ends (its name, and its land hexes in a chain of neighbours on
+    or next to the previous stage's last hex), an `end` on land, the last stage ending in Santiago de Compostela, and
+    `km` the sum of the stages."""
     web_dir = Path(web_dir)
     path = web_dir / FILE
     if not path.exists():
@@ -108,7 +108,7 @@ def check(web_dir) -> list[tuple[str, str]]:
     out = []
     if len(stages) != STAGES:
         out.append(("FAIL", f"{FILE}: {len(stages)} stages, not {STAGES}"))
-    prev = None
+    prev = prev_to = None
     for s in stages:
         cells = s["cells"]
         if not cells:
@@ -120,7 +120,9 @@ def check(web_dir) -> list[tuple[str, str]]:
             out.append(("FAIL", f"{FILE}: stage {s['n']}'s hexes are not a chain of neighbours"))
         if prev is not None and cells[0] != prev and cells[0] not in grid.neighbours(prev):
             out.append(("FAIL", f"{FILE}: stage {s['n']} does not start where stage {s['n'] - 1} ends"))
-        prev = cells[-1]
+        if prev_to is not None and s["from"] != prev_to:
+            out.append(("FAIL", f"{FILE}: stage {s['n']} starts at {s['from']!r}, stage {s['n'] - 1} ends at {prev_to!r}"))
+        prev, prev_to = cells[-1], s["to"]
     if stages and stages[-1]["municipality"] != SANTIAGO:
         out.append(("FAIL", f"{FILE}: the last stage ends in {stages[-1]['municipality']}, not Santiago ({SANTIAGO})"))
     if abs(sum(s["km"] for s in stages) - doc.get("km", -1)) > 0.005:

@@ -256,8 +256,10 @@ SOURCES = {
         "license": "CC BY 4.0: Rutas de Caminos de Santiago 2020-2026, FEAACS (obra derivada)",
         "description": "Las etapas del Camino Francés (capa camino_frances del WMS Camino de Santiago del IGN, leída en "
         "GeoJSON): el trazado de cada etapa, su salida y su llegada, sus kilómetros y su página de la FEAACS. Se usan "
-        "las 33 etapas principales, de Saint Jean Pied de Port a Santiago; las variantes y el ramal aragonés se dejan "
-        "fuera. El servicio simplifica las líneas a unos 100 m; los kilómetros son los de la federación.",
+        "las 33 etapas principales, de Saint-Jean-Pied-de-Port a Santiago; las variantes y el ramal aragonés se dejan "
+        "fuera. El servicio simplifica las líneas a unos 100 m. Los kilómetros de cada etapa son los de su página de la "
+        "FEAACS (también leída) o, donde la línea de la capa vuelve sobre sí misma, la resta de los «Kms. a Santiago» "
+        "de esas páginas.",
         "used_for": ["Juego: el Camino de Santiago por etapas"],
     },
     "boletin_hidrologico": {

@@ -62,7 +62,56 @@ class MainStagesTest(unittest.TestCase):
             C.main_stages(features())
 
 
+def page(stage: str, km: str, towns: list[tuple[str, str]]) -> str:
+    """A FEAACS stage page cut to what parse_page reads: «ES01c-33a» heading and the town table."""
+    rows = "".join(f'<h6>[ 1,000 ] <a href="pobficha.asp?x">{name} </a>  [ {left}  Kms. a Santiago ]</h6>\n'
+                   for name, left in towns)
+    return f"<H6>Etapa {stage[:5]}-{stage[5:]}.- De A a B ( {km} Km. )</H6>\n{rows}"
+
+
+class PageTest(unittest.TestCase):
+    def test_reads_the_heading_km_and_the_town_table(self):
+        got = C.parse_page(page("ES01c33a", "30,230", [("Amenal", "16,530"), ("Santiago de Compostela", "0,000")]),
+                           "ES01c33a")
+        self.assertEqual(got, {"km": 30.23, "towns": [("Amenal", 16.53), ("Santiago de Compostela", 0.0)]})
+        self.assertEqual(C.parse_page(page("ES01a01a", "1.024,390", [("X", "784,320")]), "ES01a01a")["km"], 1024.39)
+
+    def test_another_stage_s_page_or_an_empty_one_fails(self):
+        with self.assertRaisesRegex(RuntimeError, "is stage ES01c32a"):
+            C.parse_page(page("ES01c32a", "18,430", [("X", "1,0")]), "ES01c33a")
+        with self.assertRaisesRegex(RuntimeError, "no stage heading"):
+            C.parse_page("<html></html>", "ES01c33a")
+        with self.assertRaisesRegex(RuntimeError, "no town table"):
+            C.parse_page(page("ES01c33a", "30,230", []), "ES01c33a")
+
+    PAGES = [{"km": 8.25, "towns": [("Roncesvalles", 28.5)]}, {"km": 8.15, "towns": [("Pedrouzo (Arca-O Pino)", 20.19)]},
+             {"km": 8.0, "towns": [("Santiago de Compostela", 0.0)]}]
+
+    def test_km_are_the_pages_headings(self):
+        got = C.with_page_km(C.main_stages(features(), stages=3), self.PAGES)
+        self.assertEqual([s["km"] for s in got], [8.25, 8.15, 8.0])
+        self.assertTrue(all("listed_km" not in s for s in got))
+
+    def test_a_retraced_stage_takes_the_difference_of_the_town_tables(self):
+        stages = C.main_stages(features(), stages=3)
+        stages[2]["retraced"] = True
+        last = C.with_page_km(stages, self.PAGES)[2]
+        self.assertEqual(last["km"], 20.19)  # Pedrouzo, the previous page's last town, is 20.19 km from Santiago
+        self.assertEqual(last["listed_km"], 8.0)
+        self.assertEqual(last["line_km"], 8.1)
+
+    def test_a_page_far_from_the_layer_fails(self):
+        pages = [dict(p) for p in self.PAGES]
+        pages[1]["km"] = 9.0
+        with self.assertRaisesRegex(RuntimeError, "ES01c05a: its page gives 9.0 km"):
+            C.with_page_km(C.main_stages(features(), stages=3), pages)
+
+
 class NameTest(unittest.TestCase):
+    def test_two_names_are_corrected(self):
+        self.assertEqual(C.split_name("Saint Jean Pied de Port-Roncesvalles"), ("Saint-Jean-Pied-de-Port", "Roncesvalles"))
+        self.assertEqual(C.split_name("El Burgo Raneros-Mansilla de las Mulas"), ("El Burgo Ranero", "Mansilla de las Mulas"))
+
     def test_splits_at_the_one_hyphen_outside_parentheses(self):
         self.assertEqual(C.split_name("Pedrouzo (Arca-O Pino)-Santiago de Compostela"),
                          ("Pedrouzo (Arca-O Pino)", "Santiago de Compostela"))
