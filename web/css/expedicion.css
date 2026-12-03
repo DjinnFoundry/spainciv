@@ -1,14 +1,7 @@
 /* Expeditions (web/js/ext/expedicion): the button and the floating card. Loaded by the extension itself. */
 
-/* The card floats over the map without docking, so the visible area does not change: top right under the top bar, left
-   of an open city panel; on phones it sits first in #lens-area, over the lens dock. Only its body scrolls: the head and
-   «Otra expedición» stay in view. */
-.xp-card {
-  position: fixed; z-index: 12; top: calc(var(--topbar-h) + 10px); right: calc(12px + var(--dock-right, 0px));
-  width: 320px; max-height: calc(100vh - var(--topbar-h) - 120px); max-height: calc(100dvh - var(--topbar-h) - 120px);
-  display: flex; flex-direction: column; padding: 9px 12px 10px; font-size: 13px; line-height: 1.4;
-}
-body.panel-open .xp-card { right: calc(394px + 12px + var(--dock-right, 0px)); }
+/* The card is a .float-card (web/css/style.css): it floats over the map without docking, so the visible area does not
+   change. Only its body scrolls: the head and «Otra expedición» stay in view. */
 .xp-head { flex: none; display: flex; align-items: center; gap: 8px; }
 .xp-kicker { flex: 1; font-family: var(--serif); font-size: 15px; color: var(--gold-bright); }
 .xp-close { flex: none; }
@@ -32,8 +25,6 @@ body.panel-open .xp-card { right: calc(394px + 12px + var(--dock-right, 0px)); }
   #btn-expedicion { display: none; }
   .xp-dock-btn { display: inline-flex; align-items: center; gap: 4px; color: var(--gold-bright); }
   .xp-dock-btn .lbl { display: inline; font-size: 12px; }
-  .xp-card { position: static; width: auto; margin: 0 8px; max-height: 42vh; max-height: 42dvh; padding: 8px 10px; }
-  body.panel-open .xp-card { right: auto; }
   /* While a card is open the lens legend folds away: the card names the lens, and the map keeps its room. */
   body.xp-open #legend { display: none; }
 }

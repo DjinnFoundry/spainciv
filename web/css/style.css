@@ -280,6 +280,20 @@ kbd {
 .lens-panel-head h2 { flex: 1; margin: 0; font-family: var(--serif); font-size: 19px; color: var(--gold-bright); font-weight: normal; }
 @media (max-width: 700px) { .lens-panel { padding-top: 18px; } }
 
+/* ---------- a card floating over the map without docking, so the visible area does not change: the expedition's
+   (ext/expedicion) and «Desde tu última visita» (ext/vuelta), never both at once. Top right under the top bar, left of
+   an open city panel; on phones first in #lens-area, over the lens dock. --float-w sets its desktop width. ---------- */
+.float-card {
+  position: fixed; z-index: 12; top: calc(var(--topbar-h) + 10px); right: calc(12px + var(--dock-right, 0px));
+  width: var(--float-w, 320px); max-height: calc(100vh - var(--topbar-h) - 120px); max-height: calc(100dvh - var(--topbar-h) - 120px);
+  display: flex; flex-direction: column; padding: 9px 12px 10px; font-size: 13px; line-height: 1.4;
+}
+body.panel-open .float-card { right: calc(394px + 12px + var(--dock-right, 0px)); }
+@media (max-width: 700px) {
+  .float-card { position: static; width: auto; margin: 0 8px; max-height: 42vh; max-height: 42dvh; padding: 8px 10px; }
+  body.panel-open .float-card { right: auto; }
+}
+
 /* ---------- a list of things to fly to in a panel (the fiesta calendar, the timeline; app/flyToCells.js) ---------- */
 .dk-list { list-style: none; margin: 0; padding: 0; }
 .dk-item {

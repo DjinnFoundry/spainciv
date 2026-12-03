@@ -1,12 +1,12 @@
 // Top-bar search over cities and states, and the people of a map that has them (addPeople): prefix matches first,
 // then word-prefix, then substring; ties by population (people, who have none, keep their file's order: most famous
-// first). A person also matches by birthplace.
+// first). A person also matches by birthplace. norm() is shared with the place search of web/js/ext/vuelta.
 import { esc, popShort } from "../format.js";
 import { icon } from "../ui/icon.js";
 import { country } from "./country.js";
 import { t } from "../i18n.js";
 
-const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+export const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const MAX = 8;
 const ICONS = {
   city: () => icon("pop", "🏙️", { size: 16 }),

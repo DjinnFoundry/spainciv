@@ -304,6 +304,16 @@ def land_km2(grid: HexGrid, samples: list[int]) -> float:
     return hex_area * (sum(1 for x in samples if x >= 0) or 1) / len(samples)
 
 
+def centre_cell(grid: HexGrid, owner: list[int], samples: list, x: float, y: float, region: int) -> tuple[int, bool]:
+    """(hex, moved): the hex holding the projected point (x, y), or, when that hex has no land sample, the nearest land
+    hex of region `region` (-1 if none within reach), with moved True. spread_population places a unit smaller than a
+    hex this way, and «Desde tu última visita» places each municipality (spain_vuelta)."""
+    cell = grid.cell_at(x, y)
+    if cell >= 0 and samples[cell]:
+        return cell, False
+    return nearest_land(grid, owner, max(cell, 0), x, y, region), True
+
+
 def spread_population(world: dict, proj, pops: list, centre_of) -> tuple[list, list, list]:
     """Spread each unit's population over its hexes: (people, weights, density) per cell.
 
@@ -330,10 +340,8 @@ def spread_population(world: dict, proj, pops: list, centre_of) -> tuple[list, l
             lost.append(geoids[k])
             continue
         lon, lat, name = g
-        x, y = proj(lon, lat)
-        cell = grid.cell_at(x, y)
-        if cell < 0 or not samples[cell]:
-            cell = nearest_land(grid, owner, max(cell, 0), x, y, state_index.get(geoids[k][:2], -1))
+        cell, off = centre_cell(grid, owner, samples, *proj(lon, lat), state_index.get(geoids[k][:2], -1))
+        if off:
             moved.append(name)
         if cell < 0:
             lost.append(geoids[k])

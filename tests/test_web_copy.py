@@ -1,6 +1,6 @@
 """The game writing of the website (pipeline/build/game_copy.py, web/js/approx.js, DECISIONS A129, E368-E372): the web's
-rounding in Python and in the browser, the checks, and every expedition card, advisor line, request and Novedades
-headline held to them in both languages. The Unciv mod's popups have their own test, tests/test_unciv_copy.py."""
+rounding in Python and in the browser, the checks, and every expedition card, advisor line, request, Novedades
+headline and sentence of «Desde tu última visita» (E392) held to them in both languages. The Unciv mod's popups have their own test, tests/test_unciv_copy.py."""
 
 import json
 import re
@@ -12,6 +12,7 @@ from pipeline.core.store import read_web
 from tests import test_expedicion_js as X
 from tests import test_game_js as G
 from tests import test_rci_js as RCI
+from tests import test_vuelta_js as V
 from tests.test_game_requests_js import REQ
 
 DATA = ROOT / "sites" / "es" / "data"
@@ -114,6 +115,12 @@ class CheckTest(unittest.TestCase):
             self.assertEqual(copy.web_problems(text, lang), [], text)
         self.assertEqual(copy.web_problems("Treinta incendios en diez años.", "es"), ["2 numbers"])
 
+    def test_a_change_in_points_below_ten_keeps_its_decimal(self):
+        self.assertEqual(copy.web_problems("Los embalses han subido 2,9 puntos.", "es"), [])
+        self.assertEqual(copy.web_problems("The reservoirs rose 1.5 points.", "en"), [])
+        self.assertEqual(copy.web_problems("Los embalses han subido 12,5 puntos.", "es"), ["a decimal: 12,5"])
+        self.assertEqual(copy.web_problems("Hay 2,9 embalses.", "es"), ["a decimal: 2,9"])
+
     def test_a_headline_may_carry_its_figure_and_comparison(self):
         self.assertEqual(copy.headline_problems("Aeropuertos de Aena: unos 320 millones de pasajeros, un 3,9 % más que en "
                                                 "2024", "es"), [])
@@ -173,6 +180,15 @@ class BuiltTextsTest(unittest.TestCase):
             for text in texts:
                 self.assertNotRegex(text, r"\d", text)
                 self.assertEqual(copy.web_problems(text, lang), [], text)
+
+    @unittest.skipUnless(V.NODE and V.BUILT, "node is not installed or vuelta.json is not built")
+    def test_since_your_last_visit(self):
+        for lang in LANGS:
+            texts = V.sentences(lang)
+            self.assertGreater(len(texts), 30)
+            for text in texts:
+                self.assertTrue("{" not in text and "vuelta." not in text, text)
+                self.assertEqual(copy.web_problems(text, lang), [], (lang, text))
 
 
 if __name__ == "__main__":

@@ -231,7 +231,7 @@ export function install(app) {
   function panel(html, n = null) {
     if (!card) {
       card = document.createElement("section");
-      card.className = "panel xp-card";
+      card.className = "panel float-card xp-card";
       card.setAttribute("role", "region");
       card.addEventListener("click", onClick);
       const area = phone() && document.getElementById("lens-area");
