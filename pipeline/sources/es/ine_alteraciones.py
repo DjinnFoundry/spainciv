@@ -222,7 +222,7 @@ class IneAlteraciones(Source):
         "record of municipality changes between the censuses since 1842 (one page per municipality code, for the codes "
         "an election has and another lacks) and its yearly lists of municipalities created and gone since 2021, with "
         "their date of effect, and in 2000. Used only to carry an election's votes to today's municipalities.",
-        used_for=["Election lenses: the results of municipalities that have changed since, on today's map"],
+        used_for=["Election lenses: the results of municipalities that have changed since, on today's map", "«Three cities» game"],
     )
 
     def page_path(self, code: str) -> str:
