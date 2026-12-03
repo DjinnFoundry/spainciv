@@ -5,6 +5,7 @@ export default {
   "vuelta.title": "Since your last visit",
   "vuelta.intro": "Against the data you saw on {date}.",
   "vuelta.nothing": "The reservoirs, the warnings and the Padrón are as you saw them on {date}.",
+  "vuelta.first": "Next time you come back, this card will show what changed in the reservoirs, AEMET’s warnings and the Padrón.",
   "vuelta.close": "Close (Esc)",
   "vuelta.continue": "Carry on",
   "vuelta.help": "See “Since your last visit”",
@@ -22,6 +23,8 @@ export default {
   "vuelta.embalses.spain.same": "While you were away, the reservoirs of peninsular Spain stayed where they were.",
   "vuelta.embalses.week": "Week of {date}: {pct} full ({actual} of {capacity} hm³)",
   "vuelta.embalses.noBasin": "{place} is in none of the Boletín Hidrológico's basins, which leave out the islands, Ceuta and Melilla: the line speaks of peninsular Spain.",
+  "vuelta.embalses.noReport": "{basin} has no figure for one of the two weeks: the line speaks of peninsular Spain.",
+  "vuelta.embalses.partial": "Some basin has no figure for one of the two weeks: the total adds up only those with a figure in both.",
   "vuelta.embalses.provisional": "Provisional data: MITECO revises past weeks.",
 
   "vuelta.avisos.year": "In the last year, ",

@@ -4,6 +4,7 @@ export default {
   "vuelta.title": "Desde tu última visita",
   "vuelta.intro": "Comparado con los datos que viste el {date}.",
   "vuelta.nothing": "Los embalses, los avisos y el Padrón siguen como los viste el {date}.",
+  "vuelta.first": "La próxima vez que vuelvas, aquí verás qué ha cambiado en los embalses, en los avisos de AEMET y en el Padrón.",
   "vuelta.close": "Cerrar (Esc)",
   "vuelta.continue": "Seguir",
   "vuelta.help": "Ver «Desde tu última visita»",
@@ -21,6 +22,8 @@ export default {
   "vuelta.embalses.spain.same": "Mientras no mirabas, los embalses de la España peninsular se han quedado como estaban.",
   "vuelta.embalses.week": "Semana del {date}: {pct} llenos ({actual} de {capacity} hm³)",
   "vuelta.embalses.noBasin": "{place} no está en ninguna cuenca del Boletín Hidrológico, que deja fuera las islas, Ceuta y Melilla: la línea habla de la España peninsular.",
+  "vuelta.embalses.noReport": "{basin} no dio cifra en una de las dos semanas: la línea habla de la España peninsular.",
+  "vuelta.embalses.partial": "Alguna cuenca no dio cifra en una de las dos semanas: la suma lleva solo las que la dieron en las dos.",
   "vuelta.embalses.provisional": "Datos provisionales: el MITECO revisa semanas pasadas.",
 
   "vuelta.avisos.year": "En el último año, ",

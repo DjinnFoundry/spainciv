@@ -1,11 +1,6 @@
-/* «Desde tu última visita» (web/js/ext/vuelta): the floating card. Loaded by the extension itself. It sits where the
-   expedition's card does (web/css/expedicion.css), and the two never show at once. */
-.vt-card {
-  position: fixed; z-index: 12; top: calc(var(--topbar-h) + 10px); right: calc(12px + var(--dock-right, 0px));
-  width: 340px; max-height: calc(100vh - var(--topbar-h) - 120px); max-height: calc(100dvh - var(--topbar-h) - 120px);
-  display: flex; flex-direction: column; padding: 9px 12px 10px; font-size: 13px; line-height: 1.4;
-}
-body.panel-open .vt-card { right: calc(394px + 12px + var(--dock-right, 0px)); }
+/* «Desde tu última visita» (web/js/ext/vuelta): the floating card. Loaded by the extension itself. It is a .float-card
+   (web/css/style.css), in the expedition's place, and the two never show at once. */
+.vt-card { --float-w: 340px; }
 .vt-head { flex: none; display: flex; align-items: center; gap: 8px; }
 .vt-kicker { flex: 1; font-family: var(--serif); font-size: 15px; color: var(--gold-bright); }
 .vt-close { flex: none; }
@@ -41,9 +36,7 @@ body.panel-open .vt-card { right: calc(394px + 12px + var(--dock-right, 0px)); }
 .vt-actions { display: flex; gap: 8px; margin-top: 8px; }
 
 @media (max-width: 700px) {
-  .vt-card { position: static; width: auto; margin: 0 8px; max-height: 42vh; max-height: 42dvh; padding: 8px 10px; }
   .vt-home { margin-top: 6px; padding-top: 6px; }
   .vt-actions { margin-top: 6px; }
-  body.panel-open .vt-card { right: auto; }
   body.vt-open #legend { display: none; }
 }

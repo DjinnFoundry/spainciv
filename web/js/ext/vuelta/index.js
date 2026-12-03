@@ -4,12 +4,14 @@
 //   the card: a floating panel (top right on desktop, beside an open city panel; above the lens dock on phones), like
 //     the expedition's, with one sentence per series that moved (one rounded figure, model.js), a closed «Ficha» with
 //     the exact figures, both dates and the source under each, the novedades not opened yet, the visitor's place and
-//     «Seguir»; a click on a sentence flies to its basin, zone or municipality and puts on its lens
-//   it opens by itself after the first frame on a visit with a stored record, no view in the link, «Por dónde
-//     empezar» already closed and some line with news (E389); when the series moved without news, the baseline is
-//     written and nothing opens. The help dialog's action opens it at any time, on the baseline this session started
-//     from; Esc, ✕, «Seguir», sending an expedition and, on a phone, a sentence that opens a lens with its own sheet
-//     close it, and closing writes the new baseline
+//     «Seguir»; a click on a sentence flies to its basin, zone or municipality, and for the reservoirs and the warnings
+//     puts on their lens
+//   it opens by itself after the first frame on a visit with a stored record, no view in the link (the camera alone
+//     is no view: model.js linkHasView), «Por dónde empezar» already closed and some line with news (E389); when the
+//     series moved without news, the baseline is written and nothing opens. The help dialog's action opens it at any
+//     time, on the baseline this session started from; Esc, ✕, «Seguir» and sending an expedition close it, and
+//     closing writes the new baseline. On a phone, a sentence that opens a lens with its own sheet hides the card
+//     while that lens is on: it comes back when the visitor leaves the lens, with nothing written
 //   the place row and «Seguir» sit under the scrolling lines; on a desktop the card keeps clear of the lens legend
 //   mode "vuelta": «Elegir municipio» takes the next map click (a banner means its city's municipality; a hex with
 //     several municipalities lists them) or a name typed in the card
@@ -21,8 +23,8 @@ import { country } from "../../app/country.js";
 import { creditsBelowTopBar, FEW, FEW_SCALE, FLY_SCALE, flyToMark, phoneCover } from "../../app/flyToCells.js";
 import { esc } from "../../format.js";
 import { lang, t } from "../../i18n.js";
-import { lensStep, openHash, readSeen } from "../novedades/model.js";
-import { linkHasState, seen as welcomeSeen } from "../welcome/model.js";
+import { openHash, readSeen } from "../novedades/model.js";
+import { seen as welcomeSeen } from "../welcome/model.js";
 import * as M from "./model.js";
 
 const FILE = "vuelta", PADRON_FILE = "vuelta_padron";
@@ -57,8 +59,10 @@ export function install(app) {
   // The record the card compares with: read the first time the card is worked out, then kept for the session, so the
   // help action shows the same lines after a close has stored the new baseline.
   let visit = null;
-  let card = null, mark = null, putOn = null, miss = false, choices = null, query = "";
+  let card = null, mark = null, miss = false, choices = null, query = "";
   let live = false; // the card is meant to be on screen (a refresh that lands after a close draws nothing)
+  let fresh = false; // the baseline was written by this session, on a first visit: there is nothing to compare yet
+  let sheet = null; // on a phone, the lens whose sheet the card stepped aside for: {lens, fly}
   let shown = { lines: [], unopened: 0 };
 
   const load = () => (loading ||= app.loadData(FILE).then((d) => (doc = d?.vintages ? d : null), (err) => {
@@ -72,11 +76,11 @@ export function install(app) {
 
   // --- when it opens --------------------------------------------------------------------------------------------
   async function start() {
-    if (linkHasState(startHash)) return; // a link with a view neither opens the card nor rewrites the record
+    if (M.linkHasView(startHash)) return; // a link with a view neither opens the card nor rewrites the record
     const { visit: stored } = M.readVisit(storage(), product);
     if (stored && country().welcome && !welcomeSeen(storage(), product)) return; // welcome first; keep the baseline
     if (!(await load())) return;
-    if (!stored) return void write(M.nextVisit(null, doc, M.localDay())); // a first visit: the baseline, no card
+    if (!stored) return void firstVisit(); // the baseline, no card
     visit = stored;
     if (M.shouldOpen({ hash: startHash, storage: storage(), product, doc, welcome: !!country().welcome })) {
       await work();
@@ -86,13 +90,19 @@ export function install(app) {
   }
   app.on("extensions", () => setTimeout(start, 0)); // after the first frame and after «Por dónde empezar»
 
+  function firstVisit() {
+    visit = M.nextVisit(null, doc, M.localDay());
+    fresh = true;
+    write(visit);
+  }
+
   /** Open the card on this session's baseline (the stored one the first time; a first visit's own, written now). */
   async function open() {
     live = true;
     if (!doc) panel(`<p class="muted">${esc(t("vuelta.loading"))}</p>`);
     if (!(await load())) return void (live && panel(`<p class="muted">${esc(t("vuelta.loadError"))}</p>`));
     if (!visit) visit = M.readVisit(storage(), product).visit;
-    if (!visit) write((visit = M.nextVisit(null, doc, M.localDay())));
+    if (!visit) firstVisit();
     await work();
     if (live) show(); // unless it was closed while loading
   }
@@ -123,6 +133,7 @@ export function install(app) {
 
   function close() {
     live = false;
+    sheet = null;
     if (app.mode === MODE) app.setMode(null);
     if (doc && visit) write(M.nextVisit(M.readVisit(storage(), product).visit ?? visit, doc, M.localDay()));
     clearMark();
@@ -130,6 +141,33 @@ export function install(app) {
     card = null;
     document.body.classList.remove("vt-open");
   }
+
+  /** On a phone, step aside for a lens's sheet (`lens`), and fly to `fly` once that lens is on and its sheet laid out. */
+  function stepAside(lens, fly) {
+    sheet = { lens, fly };
+    card.hidden = true;
+    document.body.classList.remove("vt-open"); // the lens legend shows with its lens
+    if (app.state.lens?.id === lens) flyAfterSheet();
+  }
+  function flyAfterSheet() {
+    const f = sheet?.fly;
+    if (!f) return;
+    sheet.fly = null;
+    setTimeout(() => sheet && fly(f), 0); // after the lens's own "lens" listeners have opened its sheet
+  }
+  /** Back from a lens's sheet, as it was. */
+  function comeBack() {
+    sheet = null;
+    if (!card) return;
+    card.hidden = false;
+    document.body.classList.add("vt-open");
+    place();
+  }
+  app.on("lens", (lens) => {
+    if (!sheet) return;
+    if (lens?.id === sheet.lens) flyAfterSheet();
+    else comeBack();
+  });
 
   // --- the card -------------------------------------------------------------------------------------------------
   const sourceTitle = (id) => (app.data.sources || []).find((s) => s.id === id)?.title ?? null;
@@ -174,7 +212,7 @@ export function install(app) {
       ? `<p class="vt-intro">${esc(t("vuelta.intro", { date }))}</p><ul class="vt-lines">${shown.lines.map(lineHtml).join("")}</ul>
          ${shown.unopened ? `<p class="vt-nov">${esc(M.novedadesText(shown.unopened, lang()))}
            <button type="button" class="btn vt-small" data-nov>${esc(t("vuelta.novedades.open"))}</button></p>` : ""}`
-      : `<p class="vt-intro">${esc(t("vuelta.nothing", { date }))}</p>`;
+      : `<p class="vt-intro">${esc(fresh ? t("vuelta.first") : t("vuelta.nothing", { date }))}</p>`;
     // While choosing, the picker takes the scrolling body; otherwise the place row stays in view under the lines.
     if (app.mode === MODE) panel(`<div class="vt-home vt-picking">${pickHtml()}</div>`, "");
     else panel(body, `<div class="vt-home">${homeHtml()}</div>`);
@@ -185,7 +223,7 @@ export function install(app) {
   function panel(html, foot = null) {
     if (!card) {
       card = document.createElement("section");
-      card.className = "panel vt-card";
+      card.className = "panel float-card vt-card";
       card.setAttribute("role", "region");
       card.setAttribute("aria-label", t("vuelta.title"));
       card.addEventListener("click", onClick);
@@ -222,27 +260,26 @@ export function install(app) {
     if (box) box.innerHTML = resultsHtml();
   }
 
-  /** A sentence's click: its lens (a lens with its own panel through the link, as Novedades opens it), then the flight.
-   *  On a phone that lens's sheet would cover the card, so the card closes first; the help action brings it back. */
+  /** A sentence's click: its lens, if it has one (a lens with its own panel, through the link, as Novedades opens it),
+   *  then the flight. On a phone that lens's sheet would cover the card, so the card steps aside until the visitor
+   *  leaves the lens, and the flight waits for the sheet. */
   function go(line) {
-    const { cells = [], states = [], open: params, lens } = line.go;
-    if (params) {
-      putOn = null;
-      if (phone()) close();
-      location.hash = openHash(location.hash, params);
-    } else {
-      const step = lensStep(lens && app.lensById.has(lens) ? lens : null, app.state.lens?.id ?? null, putOn);
-      putOn = step.putOn;
-      if (step.set !== undefined) app.setLens(step.set, { remember: false });
-    }
+    const { cells = [], states = [], open: params } = line.go;
+    const target = cells.length || states.length ? { cells, states } : null;
     clearMark();
-    if (!cells.length && !states.length) return;
+    if (params && phone()) stepAside(params.lens, target);
+    if (params) location.hash = openHash(location.hash, params);
+    if (target && !(params && phone())) fly(target);
+  }
+
+  function fly({ cells, states }) {
+    clearMark();
     const few = !states.length && cells.length <= FEW;
     mark = flyToMark(app, { cells: new Set(cells), states: new Set(states) }, few ? FEW_SCALE : FLY_SCALE, pads());
   }
 
   function pads() {
-    const r = card?.getBoundingClientRect?.();
+    const r = card && !card.hidden ? card.getBoundingClientRect?.() : null;
     if (phone()) {
       const p = phoneCover(app), a = app.visibleArea();
       return r?.height ? { ...p, padBottom: Math.max(p.padBottom, Math.round(a.y1 - r.top) + 12) } : p;
@@ -315,7 +352,7 @@ export function install(app) {
 
   // --- the ways in and out --------------------------------------------------------------------------------------
   app.on("escape", () => {
-    if (!card) return false;
+    if (!card || sheet) return false; // with the card aside, Esc is the lens sheet's
     close();
     return true;
   });
@@ -323,5 +360,5 @@ export function install(app) {
   globalThis.document?.addEventListener?.("click", (e) => {
     if (card && e.target?.closest?.("#btn-expedicion, .xp-dock-btn")) close();
   }, true);
-  app.help?.addAction?.({ label: t("vuelta.help"), onClick: () => (card ? refresh() : open()) });
+  app.help?.addAction?.({ label: t("vuelta.help"), onClick: () => (card ? (comeBack(), refresh()) : open()) });
 }

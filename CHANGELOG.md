@@ -26,9 +26,10 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - **«Desde tu última visita».** Quien vuelve ve una tarjeta con lo que se movió desde los datos que vio la última
   vez: los embalses de su cuenca, los días que AEMET puso su zona en naranja o rojo y, cuando sale un año nuevo, el
   Padrón de su municipio. Una frase con una cifra redondeada por línea, la ficha con las exactas y las fechas, y un
-  clic que vuela al sitio con su lente. El sitio es un municipio, que se elige por su nombre, por el rótulo de su
-  ciudad o tocando un hexágono (si en él caen los núcleos de varios, la tarjeta los lista); el navegador solo guarda
-  fechas y el código del municipio. No sale con un enlace a una vista, ni antes de «Por dónde empezar», ni cuando lo
+  clic que vuela al sitio (con su lente, en embalses y avisos). El sitio es un municipio, que se elige por su nombre,
+  por el rótulo de su ciudad o tocando un hexágono (si en él caen los núcleos de varios, la tarjeta los lista); su
+  cuenca y su zona de avisos son las que contienen su núcleo. El navegador solo guarda fechas y el código del
+  municipio. Una pestaña recargada con solo la cámara en el enlace cuenta como visita normal. No sale con un enlace a una vista, ni antes de «Por dónde empezar», ni cuando lo
   que cambió no trae nada que contar; la ayuda la abre siempre (A138, A139, E389-E392, F152).
 - **Puestos sobre el mapa en ¿Dónde te mudarías?** Las áreas del 1.º al 10.º puesto llevan su número encima, con `=` en los empates, y un clic en él vuela al área y abre su fila. Las píldoras esquivan las placas de las ciudades; un grupo de empate que llevaría las píldoras de 15 no se numera y el panel lo dice; la imagen para compartir lleva los números y una línea con los criterios elegidos (A116, A117, E339-E341).
 - **Expediciones.** El botón con la bandera y «Expedición {n}» (en el móvil, en el dock de lentes) envía una

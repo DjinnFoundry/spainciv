@@ -86,6 +86,9 @@ class RecordTest(unittest.TestCase):
               moved: open(seenWelcome({ 'spainciv.vuelta': record() })),
               link: open(seenWelcome({ 'spainciv.vuelta': record() }), '#lens=density'),
               langOnly: open(seenWelcome({ 'spainciv.vuelta': record() }), '#lang=en'),
+              camera: open(seenWelcome({ 'spainciv.vuelta': record() }), '#at=1,2,0.5'),
+              cameraLang: open(seenWelcome({ 'spainciv.vuelta': record() }), '#lang=en&at=700,400,1.2'),
+              lensAndCamera: open(seenWelcome({ 'spainciv.vuelta': record() }), '#lens=density&at=1,2,0.5'),
               welcomeNotSeen: open(store({ 'spainciv.vuelta': record() })),
               noWelcomeCard: open(store({ 'spainciv.vuelta': record() }), '', false),
               nothing: open(seenWelcome({ 'spainciv.vuelta': record(doc.vintages) })),
@@ -95,7 +98,8 @@ class RecordTest(unittest.TestCase):
             });
         """)
         self.assertEqual({k: v for k, v in got.items() if k not in ("next", "moves")},
-                         {"first": False, "moved": True, "link": False, "langOnly": True, "welcomeNotSeen": False,
+                         {"first": False, "moved": True, "link": False, "langOnly": True, "camera": True, "cameraLang": True,
+                          "lensAndCamera": False, "welcomeNotSeen": False,
                           "noWelcomeCard": True, "nothing": False, "blocked": False})
         self.assertEqual(got["next"], {"v": 1, "at": "2026-12-03", "seen": json.loads((ROOT / "sites/es/data/vuelta.json").read_text())["vintages"],
                                        "home": {"geoid": "x"}})
@@ -108,16 +112,22 @@ class PlaceTest(unittest.TestCase):
         got = model("""
             out({ toledo: H('45168'), gone: M.homeOf(raw, place('99999'), padron), noCode: M.homeOf(raw, { cell: 5 }, padron),
                   noDetail: M.homeOf(raw, place('45168')), coruna: H('15030'), hospitalet: H('08101'),
-                  basin: embalses.basins[M.basinOf(embalses, H('45168').cell)].name, canarias: M.basinOf(embalses, H('35016').cell),
-                  zone: avisos.zones[M.zoneOf(avisos, H('45168').cell)].name,
+                  basin: embalses.basins[H('45168').basin].name, canarias: H('35016').basin,
+                  zone: avisos.zones[H('45168').zone].name,
+                  // border municipalities whose main town is not in the zone or basin of its hex
+                  border: ['01003', '01039', '05093', '02018'].map((g) => [avisos.zones[H(g).zone].name, embalses.basins[H(g).basin].name]),
                   owners: new Set(world.county.filter((k) => k >= 0)).size,
                   everyone: padron.cell.every((c) => c >= 0 && world.owner[c] >= 0) });
         """)
         t = got["toledo"]
         self.assertEqual((t["name"], t["province"], t["geoid"], t["state"]), ("Toledo", "Toledo", "45168", 46))
         self.assertEqual((got["gone"], got["noCode"]), (None, None))
-        self.assertEqual(got["noDetail"]["cell"], -1)  # no vuelta_padron.json: a name, no hex
+        self.assertEqual((got["noDetail"]["cell"], got["noDetail"]["zone"], got["noDetail"]["basin"]), (-1, -1, -1))  # a name only
         self.assertEqual((got["basin"], got["canarias"], got["zone"]), ("Tajo", -1, "Valle del Tajo"))
+        self.assertEqual(got["border"], [["Cuenca del Nervión", "Cuencas Internas del País Vasco"],  # Aramaio
+                                         ["Rioja alavesa", "Ebro"],  # Moreda de Álava
+                                         ["Sistema Central de Ávila", "Tajo"],  # Herradón de Pinares
+                                         ["Hellín y Almansa", "Segura"]])  # Bonete
         self.assertEqual(got["owners"], 3821)  # the municipalities that own a hex: 4311 of the 8132 own none
         self.assertTrue(got["everyone"])
         for k in ("coruna", "hospitalet"):  # their main town is in a hex another municipality owns
@@ -132,6 +142,8 @@ class PlaceTest(unittest.TestCase):
                   hospitalet: M.homesAt(raw, padron, H('08101').cell).map((r) => r.geoid),
                   sea: M.homesAt(raw, padron, world.owner.indexOf(-1)), off: M.homesAt(raw, padron, -1),
                   search: name(M.searchHomes(raw, padron, 'hospitalet')), accents: name(M.searchHomes(raw, padron, 'MOSTOLES')),
+                  coruna: name(M.searchHomes(raw, padron, 'coruna')).slice(0, 2), donostia: name(M.searchHomes(raw, padron, 'san sebastian'))[0],
+                  alicante: name(M.searchHomes(raw, padron, 'alicante'))[0], withArticle: name(M.searchHomes(raw, padron, 'a coruna'))[0],
                   none: M.searchHomes(raw, padron, 'zzzz'), blank: M.searchHomes(raw, padron, '  '),
                   max: M.searchHomes(raw, padron, 'a').length,
                   reach: (() => { const ok = new Set();
@@ -148,6 +160,8 @@ class PlaceTest(unittest.TestCase):
         self.assertEqual((got["sea"], got["off"], got["none"], got["blank"]), ([], [], [], []))
         self.assertEqual(got["search"][0], "L'Hospitalet de Llobregat")
         self.assertEqual(got["accents"], ["Móstoles"])
+        self.assertEqual(got["coruna"], ["A Coruña", "Coruña del Conde"])  # the article does not count, then residents
+        self.assertEqual((got["donostia"], got["alicante"], got["withArticle"]), ("Donostia/San Sebastián", "Alacant/Alicante", "A Coruña"))
         self.assertEqual(got["max"], 8)
         self.assertEqual(got["reach"], 8132)  # every municipality is a tap away
         self.assertEqual(got["labels"], ["Toledo", "Oleiros (A Coruña)", "Ceuta"])
@@ -166,17 +180,23 @@ class ReservoirsTest(unittest.TestCase):
     def test_a_basin_the_peninsula_with_a_note_for_canarias_and_the_signs(self):
         got = model("""
             const one = (over) => M.lines(ctx(over)).lines.find((l) => l.kind === 'embalses');
-            const T = H('45168'), C = H('35016');
+            const T = H('45168'), C = H('35016'), T0 = { ...T, basin: 0 };
             const latest = embalses.dates.at(-1);
             // a made-up series: one basin of 100 hm³, 50 then 50.04 (rounds to zero), 53 (up) and 47 (down)
             const fake = (v) => ({ ...embalses, dates: ['2026-11-17', '2026-11-24'], provisional: false,
               basins: [{ name: 'Tajo', cells: [T.cell], actual: [50, v], capacity: [100, 100] }] });
-            const sign = (v) => one({ home: T, embalses: fake(v), seen: { ...OLD, embalses: '2026-11-17' } }).text;
+            const sign = (v) => one({ home: T0, embalses: fake(v), seen: { ...OLD, embalses: '2026-11-17' } }).text;
+            // a week without the place's basin's figure: Spain, of the basins with a figure in both weeks
+            const nulled = { ...embalses, basins: embalses.basins.map((b, k) => (k === T.basin ? { ...b, actual: [...b.actual.slice(0, -1), null] } : b)) };
+            const noReport = one({ home: T, embalses: nulled });
+            const spainOf = (e) => one({ embalses: e }).ficha[1];
             // the week the fold shows: 17-11 → 24-11-2026 in the Tajo, 55,1 % → 58,0 % (a change of 2,985 before rounding)
             const week = one({ home: T, seen: { ...OLD, embalses: '2026-11-17' } });
             out({ tajo: one({ home: T }), canarias: one({ home: C }), none: one({}), week,
                   same: sign(50.04), up: sign(53), down: sign(47), one: sign(51), half: sign(51.5), big: sign(62.5),
-                  noCell: one({ home: { ...T, cell: -1 } }).ficha,
+                  noCell: one({ home: { ...T, cell: -1, basin: -1 } }).ficha,
+                  noReport, nulledSpain: spainOf(nulled), fullSpain: spainOf(embalses),
+                  palma: M.lines(ctx({ home: H('07040') })).lines.map((l) => [l.kind, l.news]),
                   points: [1, 1.5, 2.5, 9.5, 1.4, 2.9, 3, 10, 12.5].map((x) => M.pointsText(x, 'es').w),
                   en: [1, 1.5, 3].map((x) => M.pointsText(x, 'en').w) });
         """)
@@ -202,6 +222,15 @@ class ReservoirsTest(unittest.TestCase):
         self.assertTrue(w["ficha"][0].startswith("Semana del 17 de noviembre de 2026: 55,1"), w["ficha"][0])
         self.assertTrue(w["ficha"][1].startswith("Semana del 24 de noviembre de 2026: 58,0"), w["ficha"][1])
         self.assertFalse(any("ninguna cuenca" in f for f in got["noCell"]))  # a place without its hex is not said to be outside
+        nr = got["noReport"]  # in a basin with no figure that week: not said to be outside every basin
+        self.assertTrue(nr["text"].startswith("Mientras no mirabas, los embalses de la España peninsular "))
+        self.assertIn("Tajo no dio cifra en una de las dos semanas: la línea habla de la España peninsular.", nr["ficha"])
+        self.assertFalse(any("ninguna cuenca" in f for f in nr["ficha"]))
+        self.assertIn("Alguna cuenca no dio cifra en una de las dos semanas", " ".join(nr["ficha"]))
+        self.assertNotEqual(got["nulledSpain"], got["fullSpain"])  # the latest week sums the same basins as the first
+        # an island: the reservoirs line goes last and is no news
+        self.assertEqual(got["palma"][-1], ["embalses", False])
+        self.assertEqual([k for k, _ in got["palma"][:-1]], ["avisos", "padron"])
         self.assertEqual(got["points"], ["un", "1,5", "2,5", "9,5", "1,4", "2,9", "tres", "diez", "casi 13"])
         self.assertEqual(got["en"], ["one", "1.5", "three"])
 
@@ -241,11 +270,9 @@ class WarningsTest(unittest.TestCase):
         self.assertTrue(got["year"]["text"].startswith("En el último año, AEMET puso tu zona, Valle del Tajo, "))
         self.assertIn("La tarjeta guarda solo el último año.", got["year"]["ficha"][1])
 
-    def test_a_hex_without_a_land_zone_falls_back_to_spain(self):
+    def test_a_place_without_a_land_zone_falls_back_to_spain(self):
         got = model("""
-            const T = H('45168');
-            const noZone = { ...avisos, zones: avisos.zones.map((z) => ({ ...z, cells: z.cells.filter((c) => c !== T.cell) })) };
-            const l = M.lines(ctx({ home: T, avisos: noZone })).lines.find((l) => l.kind === 'avisos');
+            const l = M.lines(ctx({ home: { ...H('45168'), zone: -1 } })).lines.find((l) => l.kind === 'avisos');
             out([l.text, l.ficha, l.go.cells.length]);
         """)
         self.assertTrue(got[0].startswith("AEMET puso alguna zona de España"))
@@ -309,7 +336,8 @@ class PadronTest(unittest.TestCase):
         g = got["gain"]
         self.assertEqual(g["text"], "Ha salido el Padrón de 2025: Toledo ganó casi 700 vecinos en un año.")
         self.assertEqual(g["ficha"][0], "Toledo: 87.216 vecinos el 1 de enero de 2025 y 86.526 el 1 de enero de 2024.")
-        self.assertEqual(g["go"]["lens"], "density")  # the lens of novedades.json's padron item
+        self.assertNotIn("lens", g["go"])  # no lens shows the change: the flight keeps the map's
+        self.assertNotIn("open", g["go"])
         self.assertGreater(len(g["go"]["cells"]), 0)
         self.assertEqual(got["loss"], "Ha salido el Padrón de 2025: Toledo perdió 200 vecinos en un año.")
         self.assertEqual(got["same"], "Ha salido el Padrón de 2025: Toledo tiene los mismos vecinos que un año antes.")
@@ -338,17 +366,19 @@ class PadronTest(unittest.TestCase):
 class NewsTest(unittest.TestCase):
     def test_the_card_has_news_only_with_warning_days_a_reservoir_change_or_a_new_padron(self):
         got = model("""
-            const T = H('45168'), Cu = H('16078');
+            const T = H('45168'), Cu = H('16078'), T0 = { ...T, basin: 0 };
             const fake = (v) => ({ ...embalses, dates: ['2026-11-17', '2026-11-24'], basins: [{ name: 'Tajo', cells: [T.cell], actual: [50, v], capacity: [100, 100] }] });
             const at = (over) => M.hasNews(M.lines(ctx(over)));
             const seen = { ...doc.vintages };
             out({ quietZone: at({ home: Cu, seen: { ...seen, avisos: '2026-11-28' } }),
                   zoneDays: at({ home: T, seen: { ...seen, avisos: '2026-10-01' } }),
-                  flat: at({ home: T, embalses: fake(50.04), seen: { ...seen, embalses: '2026-11-17' } }),
-                  moved: at({ home: T, embalses: fake(53), seen: { ...seen, embalses: '2026-11-17' } }),
+                  flat: at({ home: T0, embalses: fake(50.04), seen: { ...seen, embalses: '2026-11-17' } }),
+                  moved: at({ home: T0, embalses: fake(53), seen: { ...seen, embalses: '2026-11-17' } }),
+                  island: at({ home: H('07040'), seen: { ...seen, embalses: '2025-11-11' } }),
                   padron: at({ seen: { ...seen, padron: 2024 } }), nothing: at({ seen }) });
         """)
-        self.assertEqual(got, {"quietZone": False, "zoneDays": True, "flat": False, "moved": True, "padron": True, "nothing": False})
+        self.assertEqual(got, {"quietZone": False, "zoneDays": True, "flat": False, "moved": True, "island": False, "padron": True,
+                               "nothing": False})
 
 
 @unittest.skipUnless(NODE and BUILT, "node is not installed or vuelta.json is not built")
@@ -388,7 +418,7 @@ def sentences(lang: str) -> list[str]:
         const add = (over) => all.push(...texts(ctx(over)));
         for (const home of [null, T, C, Cu]) for (const avisosSeen of ['2026-10-01', '2026-11-28', '2024-01-01']) add({ home, seen: { ...OLD, avisos: avisosSeen } });
         const fake = (v) => ({ ...embalses, dates: ['2026-11-17', '2026-11-24'], basins: [{ name: 'Tajo', cells: [T.cell], actual: [50, v], capacity: [100, 100] }] });
-        for (const v of [50, 50.4, 51, 51.5, 52.5, 53, 59.5, 62.5, 49.6, 49, 47, 20]) for (const home of [null, T]) add({ home, embalses: fake(v), seen: { ...OLD, embalses: '2026-11-17' } });
+        for (const v of [50, 50.4, 51, 51.5, 52.5, 53, 59.5, 62.5, 49.6, 49, 47, 20]) for (const home of [null, { ...T, basin: 0 }]) add({ home, embalses: fake(v), seen: { ...OLD, embalses: '2026-11-17' } });
         const k = T.county;
         for (const ch of [-12345, -1, 0, 1, 7, 250, 98765]) add({ home: T, padron: { ...padron, change: padron.change.map((v, i) => (i === k ? ch : v)) } });
         add({ home: T, padron: { ...padron, change: padron.change.map((v, i) => (i === k ? null : v)) } });
@@ -422,6 +452,7 @@ function setLens(ref) {
   state.lens = lens;
   log.lens.push(lens?.id ?? null);
   url.schedule();
+  app.emit('lens', lens);
 }
 const url = createHashState({ knows: (id) => lensById.has(id), read: () => ({ lens: state.lens?.id || null }),
   apply(p) { setLens(p.lens ? lensById.get(p.lens) || null : null); } });
@@ -438,7 +469,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 const settle = async () => { for (let k = 0; k < 8; k++) await tick(); url.flush(); };
 const go = async (hash = '') => { location.hash = hash; stack[at] = hash; url.applyCurrent(true);
   (await import('./web/js/ext/vuelta/index.js')).install(app); url.settle(); app.emit('extensions', []); await settle(); };
-const card = () => body.kids.find((k) => !k.removed && k.className === 'panel vt-card') ?? null;
+const card = () => body.kids.find((k) => !k.removed && k.className === 'panel float-card vt-card') ?? null;
 const clickCard = async (attr, value = '') => { const before = location.hash;
   card().on[0]({ target: { closest: () => ({ hasAttribute: (a) => a === attr, getAttribute: (a) => (a === attr ? value : null) }) } });
   if (location.hash !== before) { stack.splice(++at, Infinity, location.hash); listeners.hashchange?.forEach((f) => f()); }
@@ -469,15 +500,21 @@ class ExtensionTest(unittest.TestCase):
         self.assertEqual(got, {"card": False, "actions": 0, "loads": []})
 
     def test_a_first_visit_writes_the_baseline_and_opens_nothing(self):
-        got = run_app("await go(); out({ card: !!card(), stored: stored(), loads: log.loads, actions: log.actions.length });")
+        got = run_app("""await go(); const first = { card: !!card(), stored: stored(), loads: [...log.loads], actions: log.actions.length };
+            log.actions[0].onClick(); await settle(); out({ ...first, help: card().innerHTML });""")
         self.assertFalse(got["card"])
+        self.assertIn("La próxima vez que vuelvas, aquí verás qué ha cambiado", got["help"])  # not «as you saw them today»
+        self.assertNotIn("siguen como los viste", got["help"])
         self.assertEqual(got["stored"]["seen"], json.loads((ROOT / "sites/es/data/vuelta.json").read_text())["vintages"])
         self.assertIsNone(got["stored"]["home"])
         self.assertEqual((got["loads"], got["actions"]), (["vuelta"], 1))
 
     def test_a_link_with_state_neither_opens_nor_writes_and_welcome_comes_first(self):
-        link = run_app("await go('#lens=density'); out({ card: !!card(), stored: stored(), loads: log.loads });", SAVED=saved())
+        link = run_app("await go('#lens=density&at=700,400,1.2'); out({ card: !!card(), stored: stored(), loads: log.loads });", SAVED=saved())
         self.assertEqual((link["card"], link["stored"]["at"], link["loads"]), (False, "2025-11-12", []))
+        # the camera alone, as a reloaded or restored tab carries it after any pan: a plain visit
+        camera = run_app("await go('#at=700,400,1.2'); out({ card: !!card() });", SAVED=saved())
+        self.assertTrue(camera["card"])
         welcome = run_app("await go(); out({ card: !!card(), stored: stored(), loads: log.loads });", SAVED=saved(welcome=False))
         self.assertEqual((welcome["card"], welcome["stored"]["at"], welcome["loads"]), (False, "2025-11-12", []))
 
@@ -537,7 +574,7 @@ class ExtensionTest(unittest.TestCase):
         self.assertEqual(got["line"]["hash"], "#lens=embalses&semana=2026-11-24")
         self.assertEqual(got["line"]["fits"], 1)
         self.assertGreater(got["line"]["mark"], 1000)  # every basin of the peninsula
-        self.assertEqual(got["padron"], {"lens": "density", "mark": 0})  # Spain: the lens, no flight
+        self.assertEqual(got["padron"], {"lens": "embalses", "mark": 0})  # Spain: no flight, and the lens stays
         self.assertEqual(got["mode"], "vuelta")
         self.assertIn("Toca tu municipio en el mapa o búscalo por su nombre.", got["pickHtml"])
         self.assertIn('data-search', got["pickHtml"])
@@ -602,21 +639,34 @@ class ExtensionTest(unittest.TestCase):
         self.assertEqual(got["stored"]["home"], {"geoid": "16078"})
         self.assertIn("ningún día en naranja ni en rojo", got["help"])  # the help action still shows the quiet line
 
-    def test_on_a_phone_a_sentence_with_its_own_lens_sheet_closes_the_card(self):
+    def test_on_a_phone_a_sentence_with_its_own_lens_sheet_steps_aside_until_the_lens_goes(self):
         got = run_app("""
             globalThis.matchMedia = () => ({ matches: true });
             await go();
             await clickCard('data-go', '0');
-            const after = { card: !!card(), hash: location.hash, stored: stored() };
-            log.actions[0].onClick();
+            const aside = { hidden: card()?.hidden, hash: location.hash, stored: stored(), lens: state.lens?.id, fits: log.fits.length,
+                            vtOpen: body.classes.has('vt-open'), esc: app.emit('escape', {}) };
+            setLens(null);  // the visitor closes the reservoirs' sheet
             await settle();
-            out({ ...after, again: card().innerHTML });
+            const back = { hidden: card()?.hidden, vtOpen: body.classes.has('vt-open'), html: card().innerHTML, stored: stored() };
+            await clickCard('data-go', '1');
+            setLens('density');  // leaves the warnings' lens for another one
+            await settle();
+            const other = { hidden: card()?.hidden };
+            await clickCard('data-close');
+            out({ aside, back, other, closed: stored() });
         """, SAVED=saved())
         vintages = json.loads((ROOT / "sites/es/data/vuelta.json").read_text())["vintages"]
-        self.assertFalse(got["card"])
-        self.assertEqual(got["hash"], "#lens=embalses&semana=2026-11-24")
-        self.assertEqual(got["stored"]["seen"], vintages)
-        self.assertIn("los embalses de la España peninsular", got["again"])  # the other lines are a tap away
+        a = got["aside"]
+        self.assertEqual((a["hidden"], a["hash"], a["lens"], a["vtOpen"], a["esc"]),
+                         (True, "#lens=embalses&semana=2026-11-24", "embalses", False, False))
+        self.assertEqual(a["fits"], 1)  # the flight, once the lens and its sheet are on
+        self.assertEqual(a["stored"]["at"], "2025-11-12")  # nothing written while the card is aside
+        b = got["back"]
+        self.assertEqual((b["hidden"], b["vtOpen"], b["stored"]["at"]), (False, True, "2025-11-12"))
+        self.assertIn("AEMET", b["html"])  # the other lines are still there
+        self.assertFalse(got["other"]["hidden"])
+        self.assertEqual(got["closed"]["seen"], vintages)  # «Seguir» writes the baseline
 
     def test_no_card_without_the_data(self):
         got = run(DATA.replace("data: ['vuelta', ", "data: [") + BROWSER + """

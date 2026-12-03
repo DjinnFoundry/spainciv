@@ -349,16 +349,19 @@ It compares the data they last saw (the Boletín Hidrológico's week, the last d
 Padrón year, stored in `localStorage` as `spainciv.vuelta`) with the current build, so a month away with no rebuild
 shows nothing. It opens by itself on a visit with no view in the link, once «Por dónde empezar» has been closed, when a
 line has news: warning days, a reservoir change of at least 0.1 points or a new Padrón. Otherwise the new baseline is
-stored quietly, and the help dialog opens the card at any time. A tab that was left on a view (after following one of
-the card's lines, say) counts as a link with a view when it is reloaded or restored, so it neither opens the card nor
-stores a baseline. Each line is one sentence with one rounded figure for the visitor's place: the fill of its reservoir
-basin (peninsular Spain for the islands, Ceuta and Melilla), the days its land warning zone had an orange or red
+stored quietly, and the help dialog opens the card at any time. The camera the app writes into the URL after any pan
+(`#at=…`) is not a view, so a reloaded, restored or pinned tab still gets the card; a tab left on a lens or a panel
+(after following one of the card's lines, say) counts as a link with a view, so it neither opens the card nor stores a
+baseline. Each line is one sentence with one rounded figure for the visitor's place: the fill of its reservoir
+basin (for the islands, Ceuta and Melilla, peninsular Spain, as the last line and not as news), the days its land warning zone had an orange or red
 warning (the last year when the gap is longer), and its Padrón change from the year before (the province or Spain when
 a year is missing). The place is a municipality, chosen by its name, by its city's banner or by tapping a hex (a hex
-whose area holds the main towns of several municipalities lists them, since 4311 of the 8132 own no hex); its hex for
-the basin and the zone is the one holding its main town. A closed «Ficha» under each line has the exact figures, both
-dates and the source; a click on the line flies there and puts on its lens (on a phone, a lens with its own sheet
-closes the card first). Closing the card stores the new baseline. `pipeline/build/spain_vuelta.py` writes `vuelta.json` and
+whose area holds the main towns of several municipalities lists them, since 4311 of the 8132 own no hex); its basin
+and warning zone are those whose polygons hold its main town (the zone always one of its own province), not those of
+its hex, which on a border can be the neighbours'. A closed «Ficha» under each line has the exact figures, both dates
+and the source; a click on the line flies there, and the reservoirs and warnings lines put on their lens (on a phone
+the card steps aside while that lens's sheet is open and comes back when the visitor leaves the lens). The Padrón line
+only flies: no lens shows a year's change. Closing the card (✕, Esc, «Seguir») stores the new baseline. `pipeline/build/spain_vuelta.py` writes `vuelta.json` and
 `vuelta_padron.json` (docs/DATA_CONTRACTS.md); nothing personal reaches the expeditions, the advisors, the game or the
 Unciv map (DECISIONS A138, A139, E389-E392, F152).
 

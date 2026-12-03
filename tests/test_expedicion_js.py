@@ -241,7 +241,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 const settle = async () => { for (let k = 0; k < 4; k++) await tick(); url.flush(); };
 const go = async (hash = '') => { location.hash = hash; stack[at] = hash; url.applyCurrent(true);
   (await import('./web/js/ext/expedicion/index.js')).install(app); url.settle(); await settle(); };
-const card = () => body.kids.find((k) => !k.removed && k.className === 'panel xp-card') ?? null;
+const card = () => body.kids.find((k) => !k.removed && k.className === 'panel float-card xp-card') ?? null;
 const press = async () => { top.opts.onClick(); await settle(); };
 const clickCard = async (attr, value = '') => { card().on[0]({ target: { closest: () => ({ hasAttribute: (a) => a === attr,
   getAttribute: (a) => (a === attr ? value : null) }) } }); await settle(); };
