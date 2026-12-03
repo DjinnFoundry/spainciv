@@ -11,22 +11,26 @@ Colours: each activity has its own domain, 0 to its highest share in any unit, s
 for every slot, so scrubbing the hours shows the country falling asleep and waking up and a small gap between
 communities does not fill a whole ramp (our convention).
 
-`un_dia.json` holds the shares and their 95 % margins in tenths of a point (0..1000), and for each unit and slot its
-verdict against the rest of Spain ("+", "-", "0"; ine_eet.compare). spain.py calls `lens()`; `check()` tests the lens
-against the `un_dia` block it carries and the file against the interim, its size budget and INE's newer waves.
+`un_dia.json` holds the shares and their 95 % margins in tenths of a point (0..1000), for each unit and slot whether
+INE would vouch for the figure (`sample`: "z" no diary doing it, "l" fewer than 30, "." enough; ine_eet.MIN_OBS) and
+for each community its verdict against the rest of Spain ("+", "-", "0"; ine_eet.compare). spain.py calls `lens()`;
+`check()` tests the lens against the `un_dia` block it carries and the file against the interim, its size budget and
+INE's newer waves.
 """
 
 from __future__ import annotations
 
 import gzip
 import json
+from datetime import date
 from pathlib import Path
 
 from ..check import cell_values
 from ..core.lang import Num, Text, tr
 from ..core.store import interim_dir, load_interim, web_dir as store_web_dir, write_web
 from ..countries import active
-from ..sources.es.ine_eet import ACTIVITIES, DAY_TYPES, ID as SOURCE, NATION, WAVE, WAVES, slot_label
+from ..sources.es.ine_eet import (ACTIVITIES, DAY_TYPES, ID as SOURCE, MIN_OBS, NATION, SAMPLE_OK, SAME, WAVE, WAVES,
+                                  sample_mark, slot_label)
 from ..sources.es.provinces import COMMUNITY_NAMES, COMMUNITY_OF
 from . import lens_files
 from .spain_national import national
@@ -56,7 +60,7 @@ ACTIVITY_TEXT = {
     "trabaja": (tr("Trabaja", "Working"), tr("trabajando", "working")),
     "tele": (tr("Ve la tele", "Watching TV"), tr("viendo la tele", "watching TV")),
 }
-DAY_TEXT = {"todos": tr("todos los días", "every day"), "lunes-jueves": tr("de lunes a jueves", "Monday to Thursday"),
+DAY_TEXT = {"todos": tr("todos los días", "all days"), "lunes-jueves": tr("de lunes a jueves", "Monday to Thursday"),
             "viernes-domingo": tr("de viernes a domingo", "Friday to Sunday")}
 NAME = tr("Un día en España", "A day in Spain")
 
@@ -73,10 +77,15 @@ def domain(data: dict, activity: str) -> list[float]:
     return [0, top / 1000]
 
 
+def clock(slot: int) -> str:
+    """The slot's start as the map writes it: "14:30", midnight "00:00"."""
+    return slot_label(slot).replace("24:00", "00:00")
+
+
 def heading(activity: str, slot: int, day_type: str) -> Text:
     return tr("{doing} a las {time} · {days}", "{doing} at {time} · {days}").format(
-        doing=ACTIVITY_TEXT[activity][1].map(lambda s, _: s[:1].upper() + s[1:]), time=slot_label(slot).replace(
-            "24:00", "00:00"), days=DAY_TEXT[day_type])
+        doing=ACTIVITY_TEXT[activity][1].map(lambda s, _: s[:1].upper() + s[1:]), time=clock(slot),
+        days=DAY_TEXT[day_type])
 
 
 NOTE = tr(
@@ -96,21 +105,25 @@ def description(data: dict) -> Text:
         "España; los de cada comunidad los calculamos con los microdatos y el mismo estimador, que reproduce todas las "
         "celdas de sus tablas 3.1 y 7.1a. Cada hexágono lleva la cifra de su comunidad, y Ceuta y Melilla comparten "
         "una, como en la encuesta. La encuesta se diseñó para dar cifras fiables por comunidad de lo que se hace a lo "
-        "largo del día, no franja a franja: a las 14:30, el margen al 95 % de los que comen va de {lo} a {hi} puntos según "
-        "la comunidad (errores con los hogares como conglomerados, por la raíz del efecto de diseño {deff} que dan los errores del propio INE, tabla 08005). "
-        "Los colores de cada actividad van de 0 a su máximo en cualquier comunidad, hora y tipo de día, una convención "
-        "nuestra. La hora es la del reloj de cada casa: en Canarias, una hora menos.",
+        "largo del día, no franja a franja: a las {time}, el margen al 95 % de los que están {doing} va de {lo} a {hi} "
+        "puntos según la comunidad (errores con los hogares como conglomerados, por la raíz del efecto de diseño "
+        "{deff} que dan los errores del propio INE, tabla 08005), y donde menos de {min_obs} diarios hacen la actividad, el "
+        "INE no da la cifra por fiable. Los colores de cada actividad van de 0 a su máximo en cualquier comunidad, "
+        "hora y tipo de día, una convención nuestra. La hora es la del reloj de cada casa: en Canarias, una hora menos.",
         "Share of people aged 10 and over whose main activity at that time is sleeping, eating, their paid work or "
         "watching television, from the diaries of INE's {wave} Time Use Survey ({n} people, each one day in "
         "ten-minute slots). INE publishes these rhythms for Spain only; those of each community are ours, from the "
         "microdata with the same estimator, which reproduces every cell of its tables 3.1 and 7.1a. Each hex carries "
         "its community's figure, and Ceuta and Melilla share one, as in the survey. The survey was designed to give "
-        "reliable community figures for what is done over the day, not slot by slot: at 14:30, the 95% margin of those "
-        "eating runs from {lo} to {hi} points depending on the community (errors with households as clusters, times the square root of the design effect {deff} "
-        "that INE's own errors give, table 08005). Each activity's colours run from 0 to its highest in any "
-        "community, time and day type, a convention of ours. The time is each home's clock: an hour behind in the "
-        "Canaries.").format(wave=data["wave"], n=Num(data["units"][NATION]["diaries"], 0),
-                            deff=Num(d["deff"], 2), lo=Num(min(margins) / 10, 1), hi=Num(max(margins) / 10, 1))
+        "reliable community figures for what is done over the day, not slot by slot: at {time}, the 95% margin of "
+        "those {doing} runs from {lo} to {hi} points depending on the community (errors with households as "
+        "clusters, times the square root of the design effect {deff} that INE's own errors give, table 08005), and "
+        "where fewer than {min_obs} diaries show the activity, INE does not vouch for the figure. Each activity's colours "
+        "run from 0 to its highest in any community, time and day type, a convention of ours. The time is each "
+        "home's clock: an hour behind in the Canaries.").format(
+        wave=data["wave"], n=Num(data["units"][NATION]["diaries"], 0), time=clock(v["slot"]),
+        doing=ACTIVITY_TEXT[v["activity"]][1], deff=Num(d["deff"], 2), lo=Num(min(margins) / 10, 1),
+        hi=Num(max(margins) / 10, 1), min_obs=MIN_OBS)
 
 
 def figure(data: dict, unit: str, view: dict = DEFAULT) -> float:
@@ -130,7 +143,7 @@ def lens(world: dict, data: dict | None = None) -> dict:
         **national(figure(data, NATION), "source", 3),
         "values": [values[u] if u else None for u in unit_of_cell(world)], "values_by": "state",
         # What check() needs, so it reads the map's own file.
-        "un_dia": {"wave": data["wave"], "latest_published": data["latest_published"],
+        "un_dia": {"wave": data["wave"], "unread_microdata": data["unread_microdata"],
                    "announced": data.get("announced"), **DEFAULT, "units": values},
     }
 
@@ -143,9 +156,9 @@ def doc(data: dict) -> dict:
         x = data["units"][u]
         units[u] = {"name": UNIT_NAMES.get(u, tr("España", "Spain")), "diaries": x["diaries"],
                     "households": x["households"], "share": x["share"], "margin": x["margin"],
-                    **({"verdict": x["verdict"]} if "verdict" in x else {})}
+                    "sample": x["sample"], **({"verdict": x["verdict"]} if "verdict" in x else {})}
     return {
-        "version": VERSION, "wave": data["wave"], "latest_published": data["latest_published"],
+        "version": VERSION, "wave": data["wave"], "unread_microdata": data["unread_microdata"],
         "announced": data.get("announced"), "vintage": tr(f"Encuesta de Empleo del Tiempo {data['wave']} (INE)",
                                                           f"Time Use Survey {data['wave']} (INE)"),
         "sources": [SOURCE], "first": data["first"], "step": data["step"], "slots": data["slots"],
@@ -170,11 +183,13 @@ def newer(wave: str | None, than: str) -> bool:
     return bool(wave) and wave[:4] > than[:4]
 
 
-def check(web_dir) -> list[tuple[str, str]]:
+def check(web_dir, today: date | None = None) -> list[tuple[str, str]]:
     """Spain's map has the lens with its un_dia block, every hex carrying its unit's figure for DEFAULT; un_dia.json has
-    every unit, day type and activity with 144 slots of shares within 0..1000, Ceuta and Melilla mapped to one unit,
-    fits BUDGET gzipped, and for the country's own map matches the interim. A WARN when INE has published a newer wave's
-    microdata, a NOTE when its calendar announces one. Nothing to check on another country's map."""
+    every unit, day type and activity with 144 slots of shares within 0..1000 and their sample marks, no verdict other
+    than "0" on a share of 0 or 100 % or on a mark short of enough diaries, Ceuta and Melilla mapped to one unit, fits
+    BUDGET gzipped, and for the country's own map matches the interim. A WARN when INE's page links microdata no wave
+    reads or the announced release date of a newer wave has passed, a NOTE while it is still to come. Nothing to check
+    on another country's map."""
     if active().id != "es":
         return []
     web = Path(web_dir)
@@ -206,11 +221,21 @@ def check(web_dir) -> list[tuple[str, str]]:
             if x is None:
                 bad.append(f"{FILE}.json: no unit {u}")
                 continue
+            marks = {sample_mark(0), sample_mark(1), SAMPLE_OK}
             for dt in DAY_TYPES:
                 for a in ACTIVITIES:
                     s = x["share"].get(dt, {}).get(a)
                     if not s or len(s) != 144 or not all(0 <= v <= 1000 for v in s):
                         bad.append(f"{FILE}.json: {u} {dt} {a} is not 144 shares within 0..1000")
+                        continue
+                    n = x.get("sample", {}).get(dt, {}).get(a, "")
+                    if len(n) != 144 or not set(n) <= marks:
+                        bad.append(f"{FILE}.json: {u} {dt} {a} has no 144 sample marks")
+                        continue
+                    shaky = [k for k, v in enumerate(x.get("verdict", {}).get(dt, {}).get(a, ""))
+                             if v != SAME and (s[k] in (0, 1000) or n[k] != SAMPLE_OK)]
+                    if shaky:
+                        bad.append(f"{FILE}.json: {u} {dt} {a} has verdicts on too few diaries at slots {shaky[:5]}")
             if u != NATION and len(x.get("verdict", {}).get("todos", {}).get("come", "")) != 144:
                 bad.append(f"{FILE}.json: {u} has no verdicts")
         complete = all(u in d.get("units", {}) for u in [*UNITS, NATION])
@@ -229,13 +254,19 @@ def check(web_dir) -> list[tuple[str, str]]:
         data = load_interim(SOURCE)
         if any(d["units"][u]["share"] != data["units"][u]["share"] for u in d["units"]) or d["lunch"] != data["lunch"]:
             bad.append(f"{FILE}.json differs from the interim")
-    if newer(block.get("latest_published"), block["wave"]):
-        out.append(("WARN", f"day lens: INE has published the microdata of the {block['latest_published']} wave; the "
-                            f"map shows {block['wave']} (ine_eet.WAVES)"))
+    unread = block.get("unread_microdata") or []
+    if unread:
+        out.append(("WARN", f"day lens: INE's page links microdata no wave of ine_eet.WAVES reads ({', '.join(unread)}): "
+                            f"a newer wave? The map shows {block['wave']}"))
     announced = block.get("announced")
-    if announced and newer(announced["wave"], block["wave"]) and not newer(block.get("latest_published"), block["wave"]):
-        out.append(("NOTE", f"day lens: INE's calendar announces the {announced['wave']} wave for {announced['day']} "
-                            f"{announced['month']}; the map shows {block['wave']}"))
+    if announced and newer(announced["wave"], block["wave"]):
+        when = date.fromisoformat(announced["date"])
+        if when <= (today or date.today()):
+            out.append(("WARN", f"day lens: INE announced the {announced['wave']} wave for {announced['date']}, a date "
+                                f"now passed; the map still shows {block['wave']} (ine_eet.WAVES)"))
+        elif not unread:
+            out.append(("NOTE", f"day lens: INE's calendar announces the {announced['wave']} wave for "
+                                f"{announced['date']}; the map shows {block['wave']}"))
     if bad:
         return out + [("FAIL", f"day lens: {m}") for m in bad]
     return out + [("PASS", f"day lens: {block['wave']}, {len(values)} units, {FILE}.json "

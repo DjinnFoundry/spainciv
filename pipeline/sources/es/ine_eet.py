@@ -27,9 +27,16 @@ between MEAL_WINDOW, an average day, by season (SEASONS: quarters 2 and 3 of 201
 quarter 1 of 2010, January to March, 86 of its 90 days on winter time; quarter 4 of 2009 mixes both and is left out
 of the split).
 
+Few diaries: INE's tables mark every figure that rests on fewer than MIN_OBS diaries doing the activity (a minus
+before the figure, or "." for a zero; the notes of tables 3.1 and 7.1a). We count the same diaries for every cell, and
+`process` fails unless our count falls under MIN_OBS on exactly the cells INE marks in both tables. un_dia.json carries
+the mark per cell (`sample`), and no community is called above or below the rest of Spain on such a cell (`compare`).
+
 A new wave (INE lists the 2024-2025 survey for 16 December 2026) gets its own WAVES entry and the same exact
-validation; `fetch` reads INE's operation page and release calendar, and `process` records the newest wave they
-name, so `spain_un_dia.check` can say the map is behind.
+validation; `fetch` reads INE's operation page and release calendar, and `process` records the microdata files the page
+links that no wave of WAVES reads (`unread_microdata`, whatever INE names them) and the newest announced release with its
+date (kept from the previous interim once the calendar no longer lists it), so `spain_un_dia.check` can say the map is
+behind.
 """
 
 from __future__ import annotations
@@ -40,11 +47,14 @@ import re
 import zipfile
 from collections import defaultdict
 from html.parser import HTMLParser
+from typing import NamedTuple
 
+from ...core.lang import clock
 from ...core.source import Source, SourceInfo
+from ...core.store import interim_dir, load_interim
 from .ine import LICENSE
 from .provinces import COMMUNITIES
-from .survey import Moments, Z, cluster, ratio, stratified
+from .survey import Moments, MomentsVector, Z, cluster, ratio, stratified
 from .tls import FNMT_COMPONENTES
 
 ID = "ine_eet"
@@ -64,6 +74,9 @@ GROUPS = [str(g) for g in range(10)]  # INE's one-digit activity groups, the col
 SLOTS = 144
 FIRST = 6 * 60  # minutes after midnight at which slot 1 starts
 STEP = 10
+MIN_OBS = 30  # INE's reliability threshold: diaries doing the activity behind a figure (notes of tables 3.1 and 7.1a)
+# A cell's sample in un_dia.json: no diary doing the activity, fewer than MIN_OBS, enough.
+SAMPLE_NONE, SAMPLE_FEW, SAMPLE_OK = "z", "l", "."
 MEAL_WINDOW = (12 * 60, 17 * 60)  # the midday meal: eating slots that start from 12:00 to before 17:00 (our convention)
 # Day types → stratum → share of the average day. Strata are DDIASEM codes, Monday to Thursday pooled as INE pools them.
 STRATA = {"1": "lunes-jueves", "2": "lunes-jueves", "3": "lunes-jueves", "4": "lunes-jueves",
@@ -125,7 +138,7 @@ def slot_start(k: int) -> int:
 def slot_label(k: int) -> str:
     """"HH:MM" of slot k's start, with midnight as table 3.1 writes it ("24:00")."""
     m = slot_start(k)
-    return "24:00" if m == 0 else f"{m // 60:02d}:{m % 60:02d}"
+    return "24:00" if m == 0 else clock(m)
 
 
 def meal_slots() -> list[int]:
@@ -140,22 +153,49 @@ def wave_name(digits: str) -> str:
     return f"{century + a}-{century + b + (100 if b < a else 0)}"
 
 
-def published_waves(html: str) -> list[str]:
-    """The waves whose microdata INE's operation page links (datos_emptiem0910.zip → "2009-2010"), oldest first."""
-    return sorted({wave_name(d) for d in re.findall(r"datos_emptiem(\d{4})\.zip", html)})
+MICRODATA_DIR = "/ftp/microdatos/emptiem/"
+MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
+          "noviembre", "diciembre"]
+
+
+def unread_microdata(html: str) -> list[str]:
+    """The files INE's operation page links under MICRODATA_DIR that no wave of WAVES reads, whatever their name, less
+    those of a wave older than WAVE (datos_emptiem0203.zip): a new wave shows up even if INE names its files anew."""
+    known = {url.rsplit("/", 1)[1] for w in WAVES.values() for url in (w["microdata"], w["layout"])}
+    out = set()
+    for name in re.findall(re.escape(MICRODATA_DIR) + r"([^\"'\s<>?#]+)", html):
+        digits = re.search(r"emptiem(\d{4})\.zip$", name)
+        if name in known or (digits and wave_name(digits[1])[:4] < WAVE[:4]):
+            continue
+        out.add(name)
+    return sorted(out)
 
 
 def announced_waves(html: str) -> list[dict]:
-    """The releases of the survey on INE's calendar page: [{wave "2024-2025", day, month (Spanish)}] for each row that
-    names the Encuesta de Empleo del Tiempo and a period "2024/2025"."""
+    """The releases of the survey on INE's calendar page: [{wave "2024-2025", date "2026-12-16"}] for each row that
+    names the Encuesta de Empleo del Tiempo and a period "2024/2025", the year from the page's heading "Calendario
+    2026". Raises when the page has no such heading (its format changed)."""
+    year = re.search(r"<h1[^>]*>\s*Calendario\s+(\d{4})\s*</h1>", html)
+    if not year:
+        raise RuntimeError(f"{ID}: INE's release calendar has no heading «Calendario YYYY» (the page format changed?)")
     out = []
     for row in re.findall(r"<tr[^>]*>(.*?)</tr>", html, flags=re.S):
         cells = [re.sub(r"<[^>]+>|\s+", " ", c).strip() for c in re.findall(r"<td[^>]*>(.*?)</td>", row, flags=re.S)]
         if len(cells) >= 4 and "Empleo del Tiempo" in cells[2]:
             m = re.fullmatch(r"(\d{4})/(\d{4})", cells[3])
-            if m and cells[0].isdigit():
-                out.append({"wave": f"{m[1]}-{m[2]}", "day": int(cells[0]), "month": cells[1]})
+            month = cells[1].lower()
+            if m and cells[0].isdigit() and month in MONTHS:
+                out.append({"wave": f"{m[1]}-{m[2]}",
+                            "date": f"{year[1]}-{MONTHS.index(month) + 1:02d}-{int(cells[0]):02d}"})
     return out
+
+
+def newest_announced(announced: list[dict], previous: dict | None) -> dict | None:
+    """The newest announced wave after WAVE: today's calendar's, else the one the previous interim kept (the calendar of
+    a new year no longer lists last year's releases)."""
+    candidates = [*announced, *([previous] if previous and "date" in previous else [])]
+    later = [a for a in candidates if a["wave"][:4] > WAVE[:4]]
+    return max(later, key=lambda a: (a["wave"][:4], a["date"]), default=None)
 
 
 # --- INE's published tables --------------------------------------------------------------------------------------
@@ -222,6 +262,12 @@ class _Table(HTMLParser):
         self._values = None
 
 
+def few_obs(text: str) -> bool:
+    """INE marks the cell as resting on fewer than MIN_OBS diaries: "-0,1" or "." (a zero)."""
+    t = text.strip()
+    return t == "." or t.startswith("-")
+
+
 def cell_value(text: str) -> float | None:
     """A cell of an INE table as a number: "36,9" → 36.9; "." (zero) → 0.0; a flagged "-0,1" (a figure of low
     reliability, INE marks it with a minus) → 0.1; ".." or empty → None."""
@@ -233,9 +279,9 @@ def cell_value(text: str) -> float | None:
     return abs(float(t.replace(".", "").replace(",", ".")))
 
 
-def jaxi_table(html: str) -> dict[tuple, dict[str, float | None]]:
-    """A Datos.htm table as {row path: {column: value}}; columns named by their leading code when they have one
-    ("0 Cuidados personales" → "0")."""
+def jaxi_table(html: str) -> dict[tuple, dict[str, str]]:
+    """A Datos.htm table as {row path: {column: cell text}}; columns named by their leading code when they have one
+    ("0 Cuidados personales" → "0"). `values` reads the numbers, `few_obs` INE's mark."""
     p = _Table()
     p.feed(html)
     p.close()
@@ -246,8 +292,13 @@ def jaxi_table(html: str) -> dict[tuple, dict[str, float | None]]:
     for path, values in p.rows:
         if len(values) != len(cols):
             raise RuntimeError(f"INE table: row {path} has {len(values)} cells for {len(cols)} columns")
-        out[path] = dict(zip(cols, (cell_value(v) for v in values)))
+        out[path] = dict(zip(cols, values))
     return out
+
+
+def values(table: dict[tuple, dict[str, str]]) -> dict[tuple, dict[str, float | None]]:
+    """A jaxi_table's cells as numbers (cell_value)."""
+    return {path: {c: cell_value(v) for c, v in cols.items()} for path, cols in table.items()}
 
 
 def unit_of_name(name: str) -> str:
@@ -317,14 +368,24 @@ def doing(codes: list[str], prefixes: tuple[str, ...]) -> list[int]:
     return [int(c.startswith(prefixes)) for c in codes]
 
 
+class Estimate(NamedTuple):
+    """A share, its standard error, the diaries doing the activity (`hits`) and all the diaries (`n`) behind it."""
+    share: float
+    se: float
+    hits: int
+    n: int
+
+
 class Tally:
-    """Per unit and stratum, the moments (survey.Moments) of K variables at once: each cluster (household × stratum)
-    adds its Σ w·y of every variable and its Σ w. `cell(unit, k, day_type)` is a share and its standard error; the
-    unit NATION is every unit together, and `rest(unit, …)` is NATION less the unit."""
+    """Per unit and stratum, the moments (survey.MomentsVector) of K variables at once, each cluster (household ×
+    stratum) adding its Σ w·y of every variable and its Σ w, and the diaries with y ≠ 0 of each variable.
+    `estimate(unit, k, day_type)` is a share, its standard error and its diaries; the unit NATION is every unit
+    together, and `rest=True` is NATION less the unit."""
 
     def __init__(self, k: int):
         self.k = k
         self._clusters: dict[tuple, list] = {}
+        self._hits: dict[tuple[str, str], list[int]] = {}
 
     def add(self, unit: str, household: str, stratum: str, w: float, ys: list[float]):
         c = self._clusters.get((household, stratum))
@@ -335,43 +396,53 @@ class Tally:
         c[1] += w
         c[2] += 1
         acc = c[3]
+        hits = self._hits.get((unit, stratum))
+        if hits is None:
+            hits = self._hits[(unit, stratum)] = [0] * self.k
         for i, y in enumerate(ys):
             if y:
                 acc[i] += w * y
+                hits[i] += 1
 
     def close(self):
-        """Sum the clusters into per-(unit, stratum) vectors: [m, n, W, WW, Y[k], YY[k], YW[k]]."""
-        self.sums: dict[tuple[str, str], list] = {}
+        """Sum the clusters into each (unit, stratum)'s and (NATION, stratum)'s MomentsVector."""
+        self.sums: dict[tuple[str, str], MomentsVector] = {}
         for (_, stratum), (unit, w, n, ys) in self._clusters.items():
             for u in (unit, NATION):
                 s = self.sums.get((u, stratum))
                 if s is None:
-                    s = self.sums[(u, stratum)] = [0, 0, 0.0, 0.0, [0.0] * self.k, [0.0] * self.k, [0.0] * self.k]
-                s[0] += 1
-                s[1] += n
-                s[2] += w
-                s[3] += w * w
-                Y, YY, YW = s[4], s[5], s[6]
-                for i, y in enumerate(ys):
-                    if y:
-                        Y[i] += y
-                        YY[i] += y * y
-                        YW[i] += y * w
+                    s = self.sums[(u, stratum)] = MomentsVector(self.k)
+                s.add(ys, w, n)
+        for (unit, stratum), hits in list(self._hits.items()):
+            total = self._hits.setdefault((NATION, stratum), [0] * self.k)
+            for i, h in enumerate(hits):
+                total[i] += h
         self._clusters = {}
         return self
 
     def moments(self, unit: str, stratum: str, k: int) -> Moments:
         s = self.sums.get((unit, stratum))
-        if s is None:
-            return Moments()
-        return Moments(s[0], s[1], s[4][k], s[2], s[5][k], s[6][k], s[3])
+        return s[k] if s is not None else Moments()
 
-    def cell(self, unit: str, k: int, day_type: str, rest: bool = False) -> tuple[float, float]:
-        parts = []
+    def hits(self, unit: str, stratum: str, k: int) -> int:
+        h = self._hits.get((unit, stratum))
+        return h[k] if h is not None else 0
+
+    def estimate(self, unit: str, k: int, day_type: str, rest: bool = False) -> Estimate:
+        parts, hits, n = [], 0, 0
         for stratum, a in DAY_TYPES[day_type].items():
-            m = self.moments(NATION, stratum, k) - self.moments(unit, stratum, k) if rest else self.moments(unit, stratum, k)
+            m, h = self.moments(unit, stratum, k), self.hits(unit, stratum, k)
+            if rest:
+                m, h = self.moments(NATION, stratum, k) - m, self.hits(NATION, stratum, k) - h
             parts.append((a, m))
-        return stratified(parts)
+            hits += h
+            n += m.n
+        return Estimate(*stratified(parts), hits, n)
+
+
+def sample_mark(hits: int) -> str:
+    """A cell's mark in un_dia.json's `sample`: SAMPLE_NONE, SAMPLE_FEW under MIN_OBS diaries, else SAMPLE_OK."""
+    return SAMPLE_NONE if hits == 0 else SAMPLE_FEW if hits < MIN_OBS else SAMPLE_OK
 
 
 def meal_centre(clusters: list[tuple[str, float, float, float]], day_type: str = "todos") -> tuple[float, float]:
@@ -398,6 +469,16 @@ def meal_centre(clusters: list[tuple[str, float, float, float]], day_type: str =
 
 
 # --- the source --------------------------------------------------------------------------------------------------
+
+
+def check_marks(name: str, ours: dict[tuple, int], published: dict[tuple, str]) -> int:
+    """The cells checked: our diaries doing the activity fall under MIN_OBS on exactly the cells INE marks; raises when
+    any differs."""
+    bad = [f"{key}: {ours[key]} diaries, INE {text!r}" for key, text in published.items()
+           if (ours[key] < MIN_OBS) != few_obs(text)]
+    if bad:
+        raise RuntimeError(f"{ID}: table {name}: {len(bad)} cells marked unlike INE's ({'; '.join(bad[:5])})")
+    return len(published)
 
 
 def check_published(name: str, ours: dict, published: dict) -> float:
@@ -480,15 +561,18 @@ class IneEet(Source):
         units, rows = self.read()
         if len(rows) != w["diaries"]:
             raise RuntimeError(f"{ID}: {len(rows)} diaries, the wave has {w['diaries']}")
+        previous = load_interim(ID).get("announced") if (interim_dir() / f"{ID}.json").exists() else None
         return summarise(units, rows, w, {t: jaxi_table(self._text(self._table_file(t))) for t in w["tables"]},
-                         published_waves(self._text("operacion.html")), announced_waves(self._text("calendario.html")),
+                         unread_microdata(self._text("operacion.html")),
+                         newest_announced(announced_waves(self._text("calendario.html")), previous),
                          files=[self._name(w["microdata"]), *(self._table_file(t) for t in w["tables"])])
 
 
-def summarise(units: dict[str, str], rows: list, wave: dict, tables: dict, published: list[str],
-              announced: list[dict], files: list[str] | None = None) -> dict:
-    """The interim from the parsed microdata and INE's tables: validation, design effect, the four activities' shares,
-    errors and verdicts by unit, day type and slot, and the meal centres by unit and season."""
+def summarise(units: dict[str, str], rows: list, wave: dict, tables: dict, unread: list[str],
+              announced: dict | None, files: list[str] | None = None) -> dict:
+    """The interim from the parsed microdata and INE's tables (jaxi_table's cell texts): validation, design effect, the
+    four activities' shares, errors, sample marks and verdicts by unit, day type and slot, and the meal centres by unit
+    and season."""
     unit_codes = [*wave["units"], NATION]
     acts = list(ACTIVITIES)
     hourly = list(range(0, SLOTS, 6))  # the slots that start each hour, table 3.1's rows
@@ -529,46 +613,49 @@ def summarise(units: dict[str, str], rows: list, wave: dict, tables: dict, publi
 
     # Exact validation against INE's tables.
     t31 = tables["3.1"]
-    ours31, pub31 = {}, {}
+    ours31, hits31, pub31 = {}, {}, {}
     for dt, dname in DAY_TYPE_NAMES.items():
         for j, k in enumerate(hourly):
             for gi, g in enumerate(GROUPS):
                 key = (dt, slot_label(k), g)
-                ours31[key] = tally.cell(NATION, n_act + gi * len(hourly) + j, dt)[0]
+                e = tally.estimate(NATION, n_act + gi * len(hourly) + j, dt)
+                ours31[key], hits31[key] = e.share, e.hits
                 pub31[key] = t31[(BOTH_SEXES, dname, slot_label(k))][g]
     t71 = tables["7.1a"]
-    ours71, pub71, se71 = {}, {}, {}
+    ours71, hits71, pub71, se71 = {}, {}, {}, {}
     for path, cols in t71.items():
         u = unit_of_name(path[-1])
         for gi, g in enumerate(GROUPS):
-            est, se = tally.cell(u, n_act + n_hour + gi, "todos")
-            ours71[(u, g)], se71[(u, g)], pub71[(u, g)] = est, se, cols[g]
+            e = tally.estimate(u, n_act + n_hour + gi, "todos")
+            ours71[(u, g)], se71[(u, g)], hits71[(u, g)], pub71[(u, g)] = e.share, e.se, e.hits, cols[g]
     if set(u for u, _ in ours71) != set(unit_codes):
         raise RuntimeError(f"{ID}: table 7.1a has units {sorted({u for u, _ in ours71})}")
-    validation = {"3.1": check_published("3.1", ours31, pub31), "7.1a": check_published("7.1a", ours71, pub71)}
-    deff = design_effect(tables["08005"], pub71, se71)
+    num31 = {k: cell_value(v) for k, v in pub31.items()}
+    num71 = {k: cell_value(v) for k, v in pub71.items()}
+    validation = {"3.1": check_published("3.1", ours31, num31), "7.1a": check_published("7.1a", ours71, num71),
+                  "marks": check_marks("3.1", hits31, pub31) + check_marks("7.1a", hits71, pub71)}
+    deff = design_effect(values(tables["08005"]), num71, se71)
     inflate = math.sqrt(deff["deff"])
 
     out_units = {}
     for u in unit_codes:
-        share, margin, verdict = {}, {}, {}
+        share, margin, sample, verdict = {}, {}, {}, {}
         for dt in DAY_TYPES:
-            share[dt], margin[dt], verdict[dt] = {}, {}, {}
+            share[dt], margin[dt], sample[dt], verdict[dt] = {}, {}, {}, {}
             for ai, a in enumerate(acts):
-                s_row, m_row, v_row = [], [], []
+                s_row, m_row, n_row, v_row = [], [], [], []
                 for k in range(SLOTS):
-                    p, se = tally.cell(u, ai * SLOTS + k, dt)
-                    s_row.append(round(p * 1000))
-                    m_row.append(round(Z * se * inflate * 1000))
-                    if u == NATION:
-                        continue
-                    r, se_r = tally.cell(u, ai * SLOTS + k, dt, rest=True)
-                    v_row.append(compare(p, se * inflate, r, se_r * inflate))
-                share[dt][a], margin[dt][a] = s_row, m_row
+                    e = tally.estimate(u, ai * SLOTS + k, dt)
+                    s_row.append(round(e.share * 1000))
+                    m_row.append(round(Z * e.se * inflate * 1000))
+                    n_row.append(sample_mark(e.hits))
+                    if u != NATION:
+                        v_row.append(compare(e, tally.estimate(u, ai * SLOTS + k, dt, rest=True), inflate))
+                share[dt][a], margin[dt][a], sample[dt][a] = s_row, m_row, "".join(n_row)
                 if u != NATION:
                     verdict[dt][a] = "".join(v_row)
         out_units[u] = {"diaries": diaries_by[u], "households": len(households_by[u]), "share": share,
-                        "margin": margin, **({"verdict": verdict} if u != NATION else {})}
+                        "margin": margin, "sample": sample, **({"verdict": verdict} if u != NATION else {})}
 
     out_lunch = {}
     for u in unit_codes:
@@ -579,13 +666,11 @@ def summarise(units: dict[str, str], rows: list, wave: dict, tables: dict, publi
             out_lunch[u][season] = {"centre": round(c, 1), "margin": round(Z * se * inflate, 1),
                                     "diaries": season_diaries[(u, season)]}
 
-    latest = max([WAVE, *published], key=lambda s: s[:4])
-    newest_announced = max(announced, key=lambda a: a["wave"][:4], default=None)
     return {
         "vintage": f"INE Encuesta de Empleo del Tiempo {WAVE}",
         "_files": files or [],
-        "wave": WAVE, "latest_published": latest,
-        "announced": newest_announced,
+        "wave": WAVE, "unread_microdata": unread,
+        "announced": announced,
         "first": slot_label(0), "step": STEP, "slots": SLOTS,
         "activities": [{"id": a, "codes": sorted(seen_codes[a])} for a in acts],
         "day_types": list(DAY_TYPES), "meal_window": [MEAL_WINDOW[0], MEAL_WINDOW[1]],
@@ -598,11 +683,16 @@ def summarise(units: dict[str, str], rows: list, wave: dict, tables: dict, publi
 ABOVE, BELOW, SAME = "+", "-", "0"
 
 
-def compare(p: float, se: float, rest: float, se_rest: float) -> str:
-    """ABOVE or BELOW when a unit's share differs from the rest of Spain's by more than Z × √(se² + se_rest²), the two
-    being independent samples (different households); else SAME. The errors come inflated by the design effect."""
-    gap = p - rest
-    if abs(gap) <= Z * math.hypot(se, se_rest):
+def compare(unit: Estimate, rest: Estimate, inflate: float = 1.0) -> str:
+    """ABOVE or BELOW when a unit's share differs from the rest of Spain's by more than Z × √(se² + se_rest²) × inflate
+    (the square root of the design effect), the two being independent samples (different households); else SAME.
+    Always SAME when either side has fewer than MIN_OBS diaries doing the activity or fewer than MIN_OBS not doing it:
+    INE does not vouch for a figure on fewer than MIN_OBS diaries, and at 0 or 100 % the error comes out 0, which would
+    call any gap clear (we apply INE's threshold to the share not doing it too, by symmetry)."""
+    if min(unit.hits, unit.n - unit.hits, rest.hits, rest.n - rest.hits) < MIN_OBS:
+        return SAME
+    gap = unit.share - rest.share
+    if abs(gap) <= Z * math.hypot(unit.se, rest.se) * inflate:
         return SAME
     return ABOVE if gap > 0 else BELOW
 

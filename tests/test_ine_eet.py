@@ -51,18 +51,32 @@ def direct_share(rows, units, unit, day_type, y) -> float:
     return out
 
 
+def direct_hits(rows, units, unit, day_type, y) -> int:
+    """The diaries of the unit and day type with y."""
+    return sum(1 for r in rows if eet.STRATA[r[3]] in eet.DAY_TYPES[day_type] and unit in (eet.NATION, units[r[0]])
+               and y(r))
+
+
+def ine_text(value: float, hits: int) -> str:
+    """A cell as INE writes it: one decimal with a comma, a minus before it on fewer than 30 diaries, "." for a zero."""
+    if hits == 0:
+        return "."
+    return ("-" if hits < eet.MIN_OBS else "") + f"{value:.1f}".replace(".", ",")
+
+
 def published(rows, units) -> dict:
-    """Tables 3.1, 7.1a and 08005 as INE would publish them for the synthetic diaries (one decimal; a CV of 5 %)."""
+    """Tables 3.1, 7.1a and 08005 as INE would publish them for the synthetic diaries (cell texts with INE's marks; a
+    CV of 5 %)."""
+    def cell(unit, dt, y):
+        return ine_text(round(100 * direct_share(rows, units, unit, dt, y), 1), direct_hits(rows, units, unit, dt, y))
     t31 = {}
     for dt, dname in eet.DAY_TYPE_NAMES.items():
         for k in range(0, eet.SLOTS, 6):
             t31[(eet.BOTH_SEXES, dname, eet.slot_label(k))] = {
-                g: round(100 * direct_share(rows, units, eet.NATION, dt, lambda r, k=k, g=g: r[5][k][0] == g), 1)
-                for g in eet.GROUPS}
-    t71 = {(eet.BOTH_SEXES, NAMES[u]): {g: round(100 * direct_share(rows, units, u, "todos",
-                                                                   lambda r, g=g: any(c[0] == g for c in r[5])), 1)
+                g: cell(eet.NATION, dt, lambda r, k=k, g=g: r[5][k][0] == g) for g in eet.GROUPS}
+    t71 = {(eet.BOTH_SEXES, NAMES[u]): {g: cell(u, "todos", lambda r, g=g: any(c[0] == g for c in r[5]))
                                         for g in eet.GROUPS} for u in NAMES}
-    t08 = {(NAMES[u],): {g: 5.0 for g in eet.GROUPS} for u in NAMES}
+    t08 = {(NAMES[u],): {g: "5,0" for g in eet.GROUPS} for u in NAMES}
     return {"3.1": t31, "7.1a": t71, "08005": t08}
 
 
@@ -143,9 +157,15 @@ class TablesTest(unittest.TestCase):
     def test_cells(self):
         self.assertEqual([eet.cell_value(v) for v in ("36,9", ".", "-0,1", "..", "", "1.234,5")],
                          [36.9, 0.0, 0.1, None, None, 1234.5])
+        self.assertEqual([eet.few_obs(v) for v in ("36,9", ".", "-0,1", "..", "", "1.234,5")],
+                         [False, True, True, False, False, False])
+
+    def test_jaxi_table_keeps_inés_marks(self):
+        t = eet.jaxi_table(self.HTML)
+        self.assertEqual(t[("Ambos sexos", "Todos los días", "07:00")], {"0": "89,0", "1": "-0,1", "2": ".."})
 
     def test_jaxi_table_rows_and_levels(self):
-        t = eet.jaxi_table(self.HTML)
+        t = eet.values(eet.jaxi_table(self.HTML))
         self.assertEqual(t[("Ambos sexos", "Todos los días", "06:00")], {"0": 96.4, "1": 1.9, "2": 0.0})
         self.assertEqual(t[("Ambos sexos", "Todos los días", "07:00")], {"0": 89.0, "1": 0.1, "2": None})
         self.assertEqual(t[("Ambos sexos", "Lunes a jueves", "06:00")]["2"], 1234.5)
@@ -161,6 +181,13 @@ class TablesTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             eet.unit_of_name("Ceuta")
 
+    def test_marks_must_match_inés(self):
+        self.assertEqual(eet.check_marks("x", {"a": 29, "b": 30, "c": 0}, {"a": "-0,1", "b": "0,2", "c": "."}), 3)
+        with self.assertRaisesRegex(RuntimeError, "1 cells marked"):
+            eet.check_marks("x", {"a": 30}, {"a": "-0,1"})
+        with self.assertRaisesRegex(RuntimeError, "1 cells marked"):
+            eet.check_marks("x", {"a": 29}, {"a": "0,1"})
+
     def test_validation_names_the_cells_that_differ(self):
         self.assertEqual(eet.check_published("x", {"a": 0.3687, "b": 0.0004}, {"a": 36.9, "b": 0.0}), 0.0)
         with self.assertRaisesRegex(RuntimeError, "1 cells differ"):
@@ -171,19 +198,36 @@ class WavesTest(unittest.TestCase):
     def test_wave_names(self):
         self.assertEqual([eet.wave_name(d) for d in ("0203", "0910", "2425")], ["2002-2003", "2009-2010", "2024-2025"])
 
-    def test_published_waves_on_the_operation_page(self):
-        html = ('<a href="/ftp/microdatos/emptiem/datos_emptiem0203.zip">2002-2003</a>'
-                '<a href="/ftp/microdatos/emptiem/datos_emptiem0910.zip">2009-2010</a>'
-                '<a href="/ftp/microdatos/emptiem/disreg_emptiem0910.zip">diseño</a>')
-        self.assertEqual(eet.published_waves(html), ["2002-2003", "2009-2010"])
-        self.assertEqual(eet.published_waves(html + 'href="datos_emptiem2425.zip"')[-1], "2024-2025")
+    PAGE = ('<a href="/ftp/microdatos/emptiem/datos_emptiem0203.zip">2002-2003</a>'
+            '<a href="/ftp/microdatos/emptiem/disreg_emptiem0203.zip">diseño</a>'
+            '<a href="/ftp/microdatos/emptiem/datos_emptiem0910.zip">2009-2010</a>'
+            '<a href="/ftp/microdatos/emptiem/disreg_emptiem0910.zip">diseño</a>')
 
-    def test_announced_waves_on_the_calendar(self):
-        html = """<table><tr data-id="a"><td headers="c1">25</td><td headers="c2">Noviembre</td>
-        <td headers="c3">Encuesta de población activa</td><td headers="c4">Año 2025</td></tr>
-        <tr data-id="b"><td headers="c1">16</td><td headers="c2">Diciembre</td>
-        <td headers="c3">Encuesta de Empleo del Tiempo</td><td headers="c4">2024/2025</td></tr></table>"""
-        self.assertEqual(eet.announced_waves(html), [{"wave": "2024-2025", "day": 16, "month": "Diciembre"}])
+    def test_the_operation_page_today_has_nothing_unread(self):
+        self.assertEqual(eet.unread_microdata(self.PAGE), [])
+
+    def test_a_new_wave_shows_up_whatever_its_name(self):
+        self.assertEqual(eet.unread_microdata(self.PAGE + '<a href="/ftp/microdatos/emptiem/datos_emptiem2425.zip">'),
+                         ["datos_emptiem2425.zip"])
+        page = self.PAGE + "<a href='https://www.ine.es/ftp/microdatos/emptiem/EET_2024_2025_microdatos.zip'>"
+        self.assertEqual(eet.unread_microdata(page), ["EET_2024_2025_microdatos.zip"])
+
+    CALENDAR = """<h1 class="subrayado">Calendario 2026</h1><table><tr data-id="a"><td headers="c1">25</td>
+    <td headers="c2">Noviembre</td><td headers="c3">Encuesta de población activa</td><td headers="c4">Año 2025</td></tr>
+    <tr data-id="b"><td headers="c1">16</td><td headers="c2">Diciembre</td>
+    <td headers="c3">Encuesta de Empleo del Tiempo</td><td headers="c4">2024/2025</td></tr></table>"""
+
+    def test_announced_waves_on_the_calendar_with_their_year(self):
+        self.assertEqual(eet.announced_waves(self.CALENDAR), [{"wave": "2024-2025", "date": "2026-12-16"}])
+        with self.assertRaisesRegex(RuntimeError, "Calendario"):
+            eet.announced_waves(self.CALENDAR.replace("Calendario 2026", "Otra cosa"))
+
+    def test_an_announcement_is_kept_once_the_calendar_drops_it(self):
+        kept = {"wave": "2024-2025", "date": "2026-12-16"}
+        self.assertEqual(eet.newest_announced([], kept), kept)
+        self.assertEqual(eet.newest_announced(eet.announced_waves(self.CALENDAR), None), kept)
+        self.assertIsNone(eet.newest_announced([{"wave": "2009-2010", "date": "2009-01-01"}], None))
+        self.assertIsNone(eet.newest_announced([], {"wave": "2024-2025", "day": 16, "month": "Diciembre"}))
 
 
 class EstimatesTest(unittest.TestCase):
@@ -194,12 +238,12 @@ class EstimatesTest(unittest.TestCase):
         self.tables = published(self.rows, self.units)
 
     def run_(self, tables=None):
-        return eet.summarise(self.units, self.rows, TWO_UNITS, tables or self.tables, ["2009-2010"],
-                             [{"wave": "2024-2025", "day": 16, "month": "Diciembre"}])
+        return eet.summarise(self.units, self.rows, TWO_UNITS, tables or self.tables, [],
+                             {"wave": "2024-2025", "date": "2026-12-16"})
 
     def test_shares_are_inés_estimator(self):
         out = self.run_()
-        self.assertEqual(out["validation"], {"3.1": 0.0, "7.1a": 0.0})
+        self.assertEqual(out["validation"], {"3.1": 0.0, "7.1a": 0.0, "marks": 3 * 24 * 10 + 3 * 10})
         for u in ("01", "ES"):
             for dt in eet.DAY_TYPES:
                 want = direct_share(self.rows, self.units, u, dt, lambda r: r[5][51] == "021")
@@ -207,20 +251,46 @@ class EstimatesTest(unittest.TestCase):
         self.assertEqual(out["units"]["ES"]["diaries"], len(self.rows))
         self.assertNotIn("verdict", out["units"]["ES"])
         self.assertEqual({len(v) for v in out["units"]["01"]["verdict"]["todos"].values()}, {eet.SLOTS})
-        self.assertEqual((out["latest_published"], out["announced"]["wave"]), ("2009-2010", "2024-2025"))
+        self.assertEqual((out["unread_microdata"], out["announced"]["wave"]), ([], "2024-2025"))
+
+    def test_sample_marks_count_the_diaries_doing_it(self):
+        out = self.run_()
+        for u in ("01", "ES"):
+            for dt in eet.DAY_TYPES:
+                for k in (0, 51, 100):
+                    hits = direct_hits(self.rows, self.units, u, dt, lambda r, k=k: r[5][k] == "021")
+                    self.assertEqual(out["units"][u]["sample"][dt]["come"][k], eet.sample_mark(hits), (u, dt, k))
+        self.assertEqual([eet.sample_mark(h) for h in (0, 1, 29, 30)], ["z", "l", "l", "."])
+
+    def test_no_verdict_on_too_few_diaries(self):
+        out = self.run_()
+        for dt in eet.DAY_TYPES:
+            for a in eet.ACTIVITIES:
+                for v, n in zip(out["units"]["01"]["verdict"][dt][a], out["units"]["01"]["sample"][dt][a]):
+                    if n != eet.SAMPLE_OK:
+                        self.assertEqual(v, eet.SAME)
+
+    def test_a_mark_unlike_inés_fails(self):
+        tables = published(self.rows, self.units)
+        cols = tables["7.1a"][(eet.BOTH_SEXES, "Aragón")]
+        g = next(g for g, v in cols.items() if v.startswith("-"))
+        cols[g] = cols[g][1:]  # INE's minus taken off a cell of few diaries
+        with self.assertRaisesRegex(RuntimeError, "marked"):
+            self.run_(tables)
 
     def test_a_published_cell_off_by_a_tenth_fails(self):
         tables = published(self.rows, self.units)
         cell = tables["7.1a"][(eet.BOTH_SEXES, "Aragón")]
-        cell["3"] = round(cell["3"] + 0.1, 1)
-        with self.assertRaisesRegex(RuntimeError, "7.1a"):
+        g = next(g for g, v in cell.items() if v != ".")
+        cell[g] = ine_text(round(eet.cell_value(cell[g]) + 0.1, 1), 1 if eet.few_obs(cell[g]) else 99)  # same mark
+        with self.assertRaisesRegex(RuntimeError, "7.1a: 1 cells differ"):
             self.run_(tables)
 
     def test_design_effect_is_inés_errors_over_ours(self):
         out = self.run_()
         d = out["design_effect"]
         self.assertEqual((d["table"], d["deff"] >= 1), ("08005", True))
-        self.assertEqual(d["cells"], sum(1 for cols in self.tables["7.1a"].values() for v in cols.values()
+        self.assertEqual(d["cells"], sum(1 for cols in eet.values(self.tables["7.1a"]).values() for v in cols.values()
                                          if v is not None and v < 100 and v > 0))
 
     def test_rest_of_spain_by_subtraction(self):
@@ -230,8 +300,12 @@ class EstimatesTest(unittest.TestCase):
         t.close()
         rest = [r for r in self.rows if self.units[r[0]] != "01"]
         want = direct_share(rest, {**self.units}, eet.NATION, "todos", lambda r: r[5][0] == "011")
-        self.assertAlmostEqual(t.cell("01", 0, "todos", rest=True)[0], want, places=12)
-        self.assertAlmostEqual(t.cell("02", 0, "todos")[0], want, places=12)
+        self.assertAlmostEqual(t.estimate("01", 0, "todos", rest=True).share, want, places=12)
+        self.assertAlmostEqual(t.estimate("02", 0, "todos").share, want, places=12)
+        hits = direct_hits(rest, self.units, eet.NATION, "todos", lambda r: r[5][0] == "011")
+        self.assertEqual(t.estimate("01", 0, "todos", rest=True)[2:], t.estimate("02", 0, "todos")[2:])
+        self.assertEqual(t.estimate("02", 0, "todos").hits, hits)
+        self.assertEqual(t.estimate("02", 0, "todos").n, len(rest))
 
     def test_meal_centre_is_a_ratio_of_time_to_slots(self):
         # One stratum: c = Σ w·T / Σ w·X. Two households eating at 14:05 and 15:05 (one slot each), weights 1 and 3.
@@ -244,9 +318,24 @@ class EstimatesTest(unittest.TestCase):
         self.assertAlmostEqual(se, math.sqrt(v) / 1.0, places=9)
 
     def test_compare(self):
-        self.assertEqual(eet.compare(0.5, 0.02, 0.4, 0.01), "+")
-        self.assertEqual(eet.compare(0.3, 0.02, 0.4, 0.01), "-")
-        self.assertEqual(eet.compare(0.42, 0.02, 0.4, 0.01), "0")
+        E = eet.Estimate
+        rest = E(0.4, 0.01, 4000, 10000)
+        self.assertEqual(eet.compare(E(0.5, 0.02, 200, 400), rest), "+")
+        self.assertEqual(eet.compare(E(0.3, 0.02, 120, 400), rest), "-")
+        self.assertEqual(eet.compare(E(0.42, 0.02, 168, 400), rest), "0")
+        # The design effect widens the margin: a gap of 0.06 against Z·√(0.02² + 0.01²) ≈ 0.044, times √1.5 ≈ 0.054.
+        self.assertEqual(eet.compare(E(0.46, 0.02, 184, 400), rest, 1.0), "+")
+        self.assertEqual(eet.compare(E(0.46, 0.02, 184, 400), rest, 1.5 ** 0.5 * 1.2), "0")
+
+    def test_compare_needs_enough_diaries_on_both_sides(self):
+        E = eet.Estimate
+        # No diary watching TV at 05:20 in the community: its error is 0, yet nothing is clear.
+        self.assertEqual(eet.compare(E(0.0, 0.0, 0, 400), E(0.004, 0.0005, 70, 18000)), "0")
+        # Everyone asleep in the community: 100 %, error 0, the rest at 97 %.
+        self.assertEqual(eet.compare(E(1.0, 0.0, 400, 400), E(0.97, 0.001, 17460, 18000)), "0")
+        # Few diaries in the rest, many in the community.
+        self.assertEqual(eet.compare(E(0.2, 0.01, 800, 4000), E(0.01, 0.002, 20, 2000)), "0")
+        self.assertEqual(eet.compare(E(0.2, 0.01, 800, 4000), E(0.05, 0.004, 100, 2000)), "+")
 
 
 if __name__ == "__main__":
