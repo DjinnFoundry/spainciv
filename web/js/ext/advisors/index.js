@@ -56,6 +56,18 @@ function injectCss() {
   document.head.appendChild(l);
 }
 
+/** Hand the left dock back when the advisors close: drop the advisors' class always, and their content, closing the
+ *  dock when nothing else is left in it. Another mode may already have put its own content there (a lens panel opened
+ *  from an advisor's lens button): that content stays, but the class must go, or its rules strip the panel's padding. */
+export function releaseDock(app, d) {
+  if (!d) return;
+  d.classList.remove("adv-dock");
+  const root = d.querySelector(".adv-root");
+  if (!root) return;
+  root.remove();
+  if (!d.children.length) app.ui.undock("left");
+}
+
 export function install(app) {
   injectCss();
   let data = null, dataP = null;
@@ -327,12 +339,9 @@ export function install(app) {
         }
         // Leave the left dock's content alone if another mode has already put its own there (a line's lens button
         // opening «Sol y reloj»), but take the advisor's class off it, which would strip that mode's padding.
-        const d = dock, root = d?.querySelector(".adv-root");
+        const d = dock;
         dock = null;
-        d?.classList.remove("adv-dock");
-        if (!d || !root) return;
-        root.remove();
-        if (!d.children.length) app.ui.undock("left");
+        releaseDock(app, d);
       });
     },
     onEscape() {

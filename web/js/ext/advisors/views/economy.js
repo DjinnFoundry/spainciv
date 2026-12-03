@@ -11,6 +11,7 @@ import { hasIcon } from "../../../icons.js";
 import { t } from "../../../i18n.js";
 import { country } from "../../../app/country.js";
 import { mountHacienda } from "./hacienda.js";
+import { mountStrikes } from "./economyStrikes.js";
 
 export const METRO_MIN = 250000;
 const short = (s) => String(s || "").replace(/\s*\(.*\)\s*$/, "");
@@ -225,7 +226,9 @@ export function mount(ctx) {
     t("adv.eco.c2", { gdpVintage: esc(nation.gdp_vintage || "BEA"), vintage: esc(nation.vintage || "ACS") }),
     t("adv.eco.c3"),
   ]));
-  mountHacienda(ctx); // Spain's public finance, once data/hacienda.json loads; nothing where the map has none
+  // Spain's public finance, once data/hacienda.json loads, then Spain's days not worked due to strikes (huelgas.json),
+  // in that order; nothing where the map has neither
+  Promise.resolve(mountHacienda(ctx)).catch((e) => console.error("hacienda section failed", e)).finally(() => mountStrikes(ctx));
 
   return {
     onMapHover(h) {

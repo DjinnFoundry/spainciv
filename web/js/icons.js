@@ -1196,6 +1196,15 @@ const RAW = {
       F('M16 11.4h6.2v10.2H16Z'), D('M17.6 13.2h3', 1.2),
     ],
   },
+  'l-strike': {
+    bg: '#2f5a5e',
+    paths: [
+      // two picket signs on their poles, the second behind
+      T(rrect(13.2, 2.4, 8.8, 6.6, 0.8) + 'M16.8 9h1.6v12.6h-1.6Z'),
+      F(rrect(2, 4.2, 12, 8.4, 1) + 'M7.2 12.6h1.8v9h-1.8Z'),
+      D('M4.6 7.4h6.8M4.6 9.6h4.6', 1.2),
+    ],
+  },
   'l-fragment': {
     bg: '#5a3e6b',
     paths: [

@@ -1,0 +1,348 @@
+{
+"note": "Sheet HUE-SS-4 of hue_SS_01_25.xls (Ministerio de Trabajo y Economía Social, Estadística de Huelgas y Cierres Patronales, edition of January 2025, https://www.mites.gob.es/estadisticas/hue/hue25enepublicacion/hue_SS_01_25.xls), whole, as core/xls.py reads it: participants and days not worked by community and province, with only the month's column («Enero») and no accumulated one.",
+"rows": [
+[
+"HUELGAS Y CIERRES PATRONALES",
+null,
+"HUE"
+],
+[],
+[
+"HUE-SS-4. TRABAJADORES PARTICIPANTES EN HUELGAS Y JORNADAS NO TRABAJADAS, SEGÚN REPERCUSIÓN TERRITORIAL DE LAS HUELGAS"
+],
+[
+"2025(*)"
+],
+[
+"COMUNIDADES AUTÓNOMAS Y PROVINCIAS",
+"PARTICIPANTES",
+"JORNADAS NO TRABAJADAS"
+],
+[
+null,
+"Enero",
+"Enero"
+],
+[],
+[
+"   TOTAL",
+"17588.0",
+"31958.0"
+],
+[],
+[
+"   ANDALUCÍA",
+"383.0",
+"430.0"
+],
+[
+"     Almería",
+"4.0",
+"17.0"
+],
+[
+"     Cádiz",
+"14.0",
+"27.0"
+],
+[
+"     Córdoba",
+"6.0",
+"28.0"
+],
+[
+"     Granada",
+"6.0",
+"6.0"
+],
+[
+"     Huelva",
+"2.0",
+"1.0"
+],
+[
+"     Jaén",
+"0.0",
+"0.0"
+],
+[
+"     Málaga",
+"309.0",
+"290.0"
+],
+[
+"     Sevilla",
+"42.0",
+"61.0"
+],
+[
+"   ARAGÓN",
+"60.0",
+"54.0"
+],
+[
+"     Huesca",
+"1.0",
+"1.0"
+],
+[
+"     Teruel",
+"1.0",
+"1.0"
+],
+[
+"     Zaragoza",
+"58.0",
+"52.0"
+],
+[
+"   ASTURIAS (PRINCIPADO DE)",
+"109.0",
+"108.0"
+],
+[
+"   BALEARS (ILLES)",
+"6.0",
+"6.0"
+],
+[
+"   CANARIAS",
+"1.0",
+"0.0"
+],
+[
+"     Las Palmas",
+"0.0",
+"0.0"
+],
+[
+"     S.C.Tenerife",
+"1.0",
+"0.0"
+],
+[
+"   CANTABRIA ",
+"59.0",
+"433.0"
+],
+[
+"   CASTILLA-LA MANCHA",
+"64.0",
+"141.0"
+],
+[
+"     Albacete",
+"0.0",
+"0.0"
+],
+[
+"     Ciudad Real",
+"3.0",
+"3.0"
+],
+[
+"     Cuenca",
+"0.0",
+"0.0"
+],
+[
+"     Guadalajara",
+"59.0",
+"135.0"
+],
+[
+"     Toledo",
+"2.0",
+"3.0"
+],
+[
+"   CASTILLA Y LEÓN",
+"42.0",
+"180.0"
+],
+[
+"     Ávila",
+"0.0",
+"0.0"
+],
+[
+"     Burgos",
+"0.0",
+"0.0"
+],
+[
+"     León",
+"39.0",
+"166.0"
+],
+[
+"     Palencia",
+"0.0",
+"0.0"
+],
+[
+"     Salamanca",
+"1.0",
+"11.0"
+],
+[
+"     Segovia",
+"0.0",
+"0.0"
+],
+[
+"     Soria",
+"0.0",
+"0.0"
+],
+[
+"     Valladolid",
+"1.0",
+"3.0"
+],
+[
+"     Zamora",
+"1.0",
+"0.0"
+],
+[
+"   CATALUÑA",
+"417.0",
+"644.0"
+],
+[
+"     Barcelona",
+"351.0",
+"552.0"
+],
+[
+"     Girona",
+"1.0",
+"18.0"
+],
+[
+"     Lleida",
+"0.0",
+"0.0"
+],
+[
+"     Tarragona",
+"65.0",
+"74.0"
+],
+[
+"   COMUNITAT VALENCIANA",
+"270.0",
+"853.0"
+],
+[
+"     Alicante",
+"170.0",
+"463.0"
+],
+[
+"     Castellón",
+"71.0",
+"275.0"
+],
+[
+"     Valencia",
+"29.0",
+"115.0"
+],
+[
+"   EXTREMADURA",
+"19.0",
+"37.0"
+],
+[
+"     Badajoz",
+"19.0",
+"37.0"
+],
+[
+"     Cáceres",
+"0.0",
+"0.0"
+],
+[
+"   GALICIA",
+"124.0",
+"153.0"
+],
+[
+"     A Coruña",
+"30.0",
+"59.0"
+],
+[
+"     Lugo",
+"0.0",
+"0.0"
+],
+[
+"     Ourense",
+"0.0",
+"0.0"
+],
+[
+"     Pontevedra",
+"94.0",
+"94.0"
+],
+[
+"   MADRID (COMUNIDAD DE)",
+"2042.0",
+"3892.0"
+],
+[
+"   MURCIA (REGIÓN DE)",
+"190.0",
+"264.0"
+],
+[
+"   NAVARRA (C. FORAL DE)",
+"140.0",
+"79.0"
+],
+[
+"   PAÍS VASCO",
+"13662.0",
+"24684.0"
+],
+[
+"   Araba/Álava",
+"2671.0",
+"4792.0"
+],
+[
+"   Bizkaia",
+"5236.0",
+"9268.0"
+],
+[
+"  Guipúzcoa",
+"5755.0",
+"10624.0"
+],
+[
+"   RIOJA (LA)",
+"0.0",
+"0.0"
+],
+[
+"   Ceuta",
+"0.0",
+"0.0"
+],
+[
+"   Melilla",
+"0.0",
+"0.0"
+],
+[],
+[
+"(*) Datos provisionales. Actualizados a día 7 de Febrero de 2025."
+]
+]
+}
