@@ -1857,8 +1857,9 @@ when the advisor opens; a map without the file (the US) never asks for it. About
 Built by `pipeline/build/spain_acuiferos.py` (`COUNTRIES = ("es",)`) from `miteco_masas_subterraneas` (F150, F151) and
 `_world`. One file for two readers (A136): the `acuiferos` lens's tooltip (`places_from`, which reads `names` and
 `labels` only) and the Land advisor's "Agua subterránea" section (`web/js/ext/advisors/views/landAquifers.js`), both
-through main.js's cached `loadData`, so one request. A map without the file (the US) never asks for it. About 470 kB,
-37 kB gzipped, plus `acuiferos.en.json`.
+through main.js's cached `loadData`, so one request. A map without the file (the US) never asks for it. About 350 kB,
+37 kB gzipped, plus `acuiferos.en.json`. A body carries only what the advisor reads; the chemical confidence and
+deadline, the assessment years and the impacts stay in the interim.
 
 ```jsonc
 {
@@ -1871,11 +1872,11 @@ through main.js's cached `loadData`, so one request. A map without the file (the
   "bodies": [{"code", "name",       // MITECO's code and name (title-cased; the same in both languages)
               "district",           // a key of `districts`
               "quant": "bueno" | "malo", "chem": "bueno" | "malo",
-              "quant_conf", "chem_conf",            // 0 sin información, 1 bajo, 2 medio, 3 alto
-              "quant_year", "chem_year",            // the year or period assessed ("2018", "2015-2019")
-              "quant_target", "chem_target",        // the plan's deadline for good status: "2016-2021" (reached),
-                                                    // "2022-2027", "posterior_2027", "menos_rigurosos"
-              "extraction_impact", "saline_impact", // bool: impacts the plan records
+              "quant_conf",         // confidence of the quantitative assessment: 0 sin información, 1 bajo, 2 medio,
+                                    // 3 alto
+              "quant_target",       // the plan's deadline for good quantitative status: "2016-2021" (reached),
+                                    // "2022-2027", "posterior_2027", "menos_rigurosos" (less stringent objectives,
+                                    // already met)
               "km2",                // the body's area measured on the (equal-area) map
               "hexes",              // land hexes where it counts
               "land_hexes"}]        // land hexes it touches at all
@@ -1888,7 +1889,7 @@ counted body poor in quantity + any poor in chemistry), the four `categories` wi
 when the lens or its categories are missing, a value is outside 0..3 or off land, `labels` are set where the value is
 null or the other way round, a hex's category is not the one its labelled bodies give, a body's `hexes` differ from
 the labels, the counts of poor bodies differ from the interim's, fewer than 80 % of land hexes have a value, or a body
-touches no land hex and is not in `EXPLAINED`.
+touches no land hex and its code is not in `EXPLAINED`.
 
 ### clima_futuro.json and clima_futuro_<ssp>_<period>.json (lazy, Spain)
 
