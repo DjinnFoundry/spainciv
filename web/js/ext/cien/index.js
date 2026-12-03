@@ -46,6 +46,7 @@ export function install(app) {
   let hexTowns = []; // the municipalities of the last hex tapped
   let side = slice.side; // the side the slice list shows
   let mark = null, el = {}, loading = null;
+  const bySize = (k) => towns?.get(k)?.residents ?? 0; // search results: the bigger town halls first
 
   // --- the lens ----------------------------------------------------------------------------------------------------
   const sliceName = (s) => M.sliceOf(doc, s)?.name ?? "";
@@ -180,7 +181,7 @@ export function install(app) {
     };
     el.form.onsubmit = (e) => {
       e.preventDefault();
-      const first = M.search(counties, el.input.value)[0];
+      const first = M.search(counties, el.input.value, 1, bySize)[0];
       if (first != null) { hexTowns = []; pickTown(first); }
     };
     el.input.oninput = () => renderResults();
@@ -221,7 +222,7 @@ export function install(app) {
   function renderResults() {
     if (!el.results) return;
     const query = String(el.input.value ?? "").trim();
-    const found = M.search(counties, query);
+    const found = M.search(counties, query, M.RESULTS, bySize);
     const list = query ? found.map((k) => ({ county: k })) : hexTowns;
     const fromHex = !query && hexTowns.length > 0;
     el.results.innerHTML = (fromHex ? `<li class="muted">${esc(t("cien.hexTowns", { n: hexTowns.length }))}</li>` : "")

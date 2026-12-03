@@ -52,9 +52,11 @@ class ModelTest(unittest.TestCase):
 
     def test_search_with_and_without_accents(self):
         got = model("""const names = (q) => M.search(COUNTIES, q).map((k) => COUNTIES[k].name);
-          out([names('alcala'), names('ALCALÁ'), names('henares'), names('alc'), names('zz'), names(' ')]);""")
+          const big = (k) => (k === 4 ? 117000 : k === 3 ? 196000 : 0);
+          out([names('alcala'), names('ALCALÁ'), names('henares'), names('alc'), names('zz'), names(' '),
+               M.search(COUNTIES, 'alc', 8, (k) => (k === 4 ? 1e6 : 0)).map((k) => COUNTIES[k].name), M.search(COUNTIES, 'a', 1, big)]);""")
         self.assertEqual(got, [["Alcalá de Henares"], ["Alcalá de Henares"], ["Alcalá de Henares"],
-                               ["Alcalá de Henares", "Alcobendas"], [], []])
+                               ["Alcalá de Henares", "Alcobendas"], [], [], ["Alcobendas", "Alcalá de Henares"], [3]])
 
     def test_numbers_in_each_language(self):
         got = model("""const es = [M.euros100(8.4), M.euros100(12.345, 2), M.euros100(null)];

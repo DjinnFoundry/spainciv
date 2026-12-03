@@ -66,18 +66,19 @@ export function townRows(doc, town, side) {
 export const normalize = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
   .replace(/[^a-z0-9ñ]+/g, " ").trim();
 
-/** County indices whose name matches the query, those that start with it first (then alphabetically); at most `n`. */
-export function search(counties, query, n = RESULTS) {
+/** County indices whose name matches the query, at most `n`: those that start with it first, then those with a word
+ *  that does, then the rest; within each, most residents first (`residents(k)`, when given), then alphabetically. */
+export function search(counties, query, n = RESULTS, residents = () => 0) {
   const q = normalize(query);
   if (!q) return [];
   const hits = [];
   counties.forEach((c, k) => {
     const name = normalize(c.name);
     const at = name.startsWith(q) ? 0 : name.split(" ").some((w) => w.startsWith(q)) ? 1 : name.includes(q) ? 2 : -1;
-    if (at >= 0) hits.push([at, name, k]);
+    if (at >= 0) hits.push([at, -(residents(k) ?? 0), name, k]);
   });
-  hits.sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]));
-  return hits.slice(0, n).map((h) => h[2]);
+  hits.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2].localeCompare(b[2]));
+  return hits.slice(0, n).map((h) => h[3]);
 }
 
 /** The «ayto» key of a link: a municipality's INE code → its county index, or null. */
