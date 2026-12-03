@@ -2075,7 +2075,7 @@ after the first frame, only when storage works and the visitor has a record (onc
 31 December when that year is whole) and `nation.json` `year`. An offset counts days back from `end` (0 is `end`);
 offsets are ascending, within `0..days-1`, and `r ⊆ o`. A zone's days are `spain_avisos.group_days` over every
 phenomenon, avisos.json's group `todos`. `vuelta_padron.json` is loaded only when the Padrón year moved and a place is
-set: `{"year": 2025, "previous": 2024, "now": [residents | null per world.counties], "change": [now − previous | null],
+set: `{"year": 2025, "previous": 2024, "now": [residents | null per world.counties], "change": [now minus previous | null],
 "states": [[residents, change] | null per world.states]}` from table 29005 (`states` is the fallback for a municipality
 without both years). Neither file has text: the overlays `vuelta.en.json` and `vuelta_padron.en.json` are `{}`, and a
 rebuild from the cache gives the same bytes. `check(web_dir)` is a NOTE without the files and fails when a vintage

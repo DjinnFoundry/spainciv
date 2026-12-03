@@ -23,6 +23,12 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   cuantitativo (Segura, 38 de 63); y una tabla de esas 203 con el plazo del plan y la confianza de la evaluación, que
   marca en el mapa los hexágonos de cada una. El shapefile se descarga a mano porque el enlace pide un reto en el
   navegador; se comprueba masa a masa con la tabla CSV del Ministerio (A135-A137, E383-E387, F150, F151).
+- **«Desde tu última visita».** Quien vuelve ve una tarjeta con lo que se movió desde los datos que vio la última
+  vez: los embalses de su cuenca, los días que AEMET puso su zona en naranja o rojo y, cuando sale un año nuevo, el
+  Padrón de su municipio. Una frase con una cifra redondeada por línea, la ficha con las exactas y las fechas, y un
+  clic que vuela al sitio con su lente. El sitio se elige tocando el mapa; el navegador solo guarda fechas y ese sitio.
+  No sale con un enlace a una vista ni antes de «Por dónde empezar», y la ayuda la abre siempre (A138, A139,
+  E389-E392, F152).
 - **Puestos sobre el mapa en ¿Dónde te mudarías?** Las áreas del 1.º al 10.º puesto llevan su número encima, con `=` en los empates, y un clic en él vuela al área y abre su fila. Las píldoras esquivan las placas de las ciudades; un grupo de empate que llevaría las píldoras de 15 no se numera y el panel lo dice; la imagen para compartir lleva los números y una línea con los criterios elegidos (A116, A117, E339-E341).
 - **Expediciones.** El botón con la bandera y «Expedición {n}» (en el móvil, en el dock de lentes) envía una
   expedición por clic: el mapa pone una lente o quita la que puso la anterior, vuela a un sitio, lo resalta y una

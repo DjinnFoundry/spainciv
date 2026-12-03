@@ -65,6 +65,10 @@ lists the public data behind the map.
   dwellings, appraised value, Padrón, burnt area, broadband, airports, ports, GDP, surgical waiting list) against the
   release before it, worked out when the map is built. Clicking an item or one of its lines outlines the places it
   names and flies to them, with the item's lens on where there is one.
+- **Since your last visit**: a returning visitor gets a card with what moved since the data they last saw: the
+  reservoirs of their basin, the days AEMET put their warning zone in orange or red, and their municipality's Padrón
+  when a new year is out, one rounded figure each and the exact ones in a fold. The place is a tap on the map; the
+  browser keeps only dates and that place.
 - **Air pollution**: NO₂ and PM2.5 annual means and the days of ozone above 120 µg/m³ in 2025 at MITECO's measuring
   stations, against the WHO guidelines and the EU limits; only hexes with a station are coloured
   ([#lens=aire_no2](https://spainciv.djinnfoundry.com/#lens=aire_no2&tipo=fondo)).
