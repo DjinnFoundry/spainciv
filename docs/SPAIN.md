@@ -473,7 +473,9 @@ with improved Olives in its territory can build an Olive Mill (Calendar), which 
 no terrain, and +1 production on each Olives tile. Where the olives stand is real data; the mill, its technology and
 its effects are game conventions, and its Civilopedia gives the oil Spain's and Jaén's mills made in the 2024/25 SIMO
 campaign, one rounded figure a line. With the olives, Andalucía's unique moves from Fish to Olives: it holds 19 of the
-21 tiles.
+21 tiles. Checked headless against the Unciv 5.0.1 jar (its `GameStarter` on this map with the mod): the combined ruleset
+validates with no warning; a city founded next to an Olives tile cannot build the mill without Calendar and, with
+Calendar, not until the olives have a plantation; then it can, and once built the civilization has 1 Olive Oil.
 
 The page, the README, the resource names and the nations' texts in Spanish and English are templates in
 `pipeline/templates/` (A17, A28). The rules and the reasons are DECISIONS.md E51, E60–E62, E87, E88, E95, E110, E154,
