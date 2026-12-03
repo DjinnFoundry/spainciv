@@ -43,7 +43,8 @@ PARTS = {"peninsula": ("pb", 25830, 30), "canarias": ("c", 32628, 28)}
 CLASSES = ["maxima", "muy_alta", "alta", "moderada", "baja"]  # codes 0 to 4
 MISSING = "."
 STEP = 0.005  # degrees
-VINTAGE = "MITECO Clas_ISA 2024 (2025-03)"  # the classified rasters of the 2024 model, files dated 12 March 2025
+# The classified rasters of the 2024 model, files dated 12 March 2025; texts_es.vintage gives its English.
+VINTAGE = "MITECO, modelo 2024 (ficheros del 12 de marzo de 2025)"
 
 
 def member(tech: str, part: str) -> str:
@@ -116,8 +117,8 @@ class MitecoZonificacion(Source):
         license="Reuse allowed with attribution under the miteco.gob.es legal notice (Ley 37/2007, RD 1495/2011): "
         + LEGAL,
         description="The Ministry's index of environmental sensitivity for a large wind farm and for a large solar "
-        "plant, grouped into five classes by Jenks natural breaks: Máxima (not recommended), Muy alta, Alta, Moderada "
-        "and Baja, at 25 m over Spain's land (the sea is outside the model). The map counts the classes under a "
+        "plant, grouped into five classes by Jenks natural breaks: highest (not recommended), very high, high, moderate "
+        "and low (the Ministry's Máxima, Muy alta, Alta, Moderada and Baja), at 25 m over Spain's land (the sea is outside the model). The map counts the classes under a "
         "lattice of points every 500 m in each hex. In the Ministry's words the model is indicative: it does not "
         "replace the environmental assessment each project must go through, it must be read together with the "
         "planning the autonomous communities approve, and the classified map is meant for analysis at the scale of "
