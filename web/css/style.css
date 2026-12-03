@@ -1186,3 +1186,17 @@ body.mu-pills #minimap-wrap, body.mu-pills .minimap-toggle { display: none; }
 @media (max-width: 700px) {
   .rt-end .wk-btn, .rt-swap, .rt-end select { min-height: 40px; }
 }
+
+/* the game's Camino tab (ext/game/caminoPanel.js) */
+.gm-camino p { margin: 0 0 8px; }
+.gm-camino-next { font-family: var(--serif); font-size: 15px; color: var(--gold-bright); }
+.gm-camino-ficha, .gm-camino-how { margin: 4px 0 10px; font-size: 13px; }
+.gm-camino-ficha summary, .gm-camino-how summary { cursor: pointer; color: var(--ink-dim); }
+.gm-camino-ficha[open] summary, .gm-camino-how[open] summary { margin-bottom: 6px; }
+.gm-camino-ficha a, .gm-camino-how a { color: var(--gold-bright); }
+.gm-camino-grid { list-style: none; margin: 6px 0 10px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+.gm-camino-box { position: relative; min-height: 64px; padding: 16px 6px 6px; border: 1px dashed var(--line); border-radius: 6px; display: flex; flex-direction: column; gap: 1px; font-size: 11px; line-height: 1.25; overflow-wrap: anywhere; }
+.gm-camino-box.stamped { border: 1px solid var(--gold); background: rgba(242,194,48,.12); }
+.gm-camino-box b { font-family: var(--serif); font-size: 13px; font-weight: normal; color: var(--gold-bright); }
+.gm-camino-n { position: absolute; top: 3px; left: 6px; font-size: 10px; color: var(--ink-dim); }
+.gm-camino-note { font-size: 13px; }

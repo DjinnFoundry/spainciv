@@ -1,0 +1,152 @@
+// The Camino de Santiago of «Adivina el hexágono», without the DOM: the pilgrimage as saved, its stamps, how far it has
+// got and what the tab says. caminoPanel.js draws it; tests/test_camino_js.py runs it in node (DECISIONS A146, E407,
+// E408).
+//
+// The route is camino.json (pipeline/build/spain_camino.py): the 33 FEAACS main stages of the Camino Francés. The rules
+// are the game's conventions (E407): from the day the player sets off, each puzzle day won stamps the next stage, at
+// most one stamp a day; a loss does nothing. The goal is the 25 July of the next Holy Year, a year whose 25 July falls
+// on a Sunday (HOLY). Every sentence keeps one rounded figure (approx.js); the exact ones go in the tab's «Ficha»
+// (A128, A129, E408).
+import { EPOCH } from "../../day.js";
+import { approx } from "../../approx.js";
+import { lang, t } from "../../i18n.js";
+
+/** The Holy Year rule: «se celebra el año jubilar cada vez que el 25 de julio … coincide en domingo» (Xunta de
+ *  Galicia, Turismo de Galicia: https://www.caminodesantiago.gal/es/descubre/origenes-y-evolucion/el-ano-santo-compostelano).
+ *  month is 0-based, weekday 0 is Sunday (as Date's). */
+export const HOLY = { month: 6, day: 25, weekday: 0 };
+/** Stamps in a credencial: the route's stages (camino.json has 33; normalize() keeps no more). */
+export const STAGES = 33;
+const TRIPS_KEPT = 100; // finished pilgrimages remembered
+
+const DAY_MS = 864e5;
+
+/** The puzzle day of a calendar date (month 0-based), as day.js dayNumber() counts it. */
+export const dayOf = (y, m, d) => Math.round((Date.UTC(y, m, d) - EPOCH) / DAY_MS) + 1;
+
+/** The calendar date of a puzzle day: {y, m (0-based), d}. */
+export function dateOf(day) {
+  const x = new Date(EPOCH + (day - 1) * DAY_MS);
+  return { y: x.getUTCFullYear(), m: x.getUTCMonth(), d: x.getUTCDate() };
+}
+
+/** Whether `y` is a Holy Year: its 25 July falls on a Sunday (HOLY). */
+export const holyYear = (y) => new Date(Date.UTC(y, HOLY.month, HOLY.day)).getUTCDay() === HOLY.weekday;
+
+/** The puzzle day of the first Holy Year's 25 July on or after puzzle day `startDay`. */
+export function goalDay(startDay) {
+  for (let y = dateOf(startDay).y; ; y++) {
+    const day = dayOf(y, HOLY.month, HOLY.day);
+    if (day >= startDay && holyYear(y)) return day;
+  }
+}
+
+/** The first Holy Year after the goal's. */
+export function nextHolyYear(goal) {
+  let y = dateOf(goal).y + 1;
+  while (!holyYear(y)) y++;
+  return y;
+}
+
+const isDay = (d) => Number.isInteger(d) && d > 0;
+
+/** The pilgrimage as saved, cleaned: {start: day | null, stamps: [day…], end: day | null, trips: [{start, end}]}.
+ *  Stamps are whole days from `start` on, sorted, without repeats, at most STAGES; `end` is the 33rd stamp's day.
+ *  Anything else (null, a string, a tampered entry) is dropped. */
+export function normalize(state) {
+  const s = state && typeof state === "object" && !Array.isArray(state) ? state : {};
+  const start = isDay(s.start) ? s.start : null;
+  const stamps = start == null || !Array.isArray(s.stamps) ? []
+    : [...new Set(s.stamps.filter((d) => isDay(d) && d >= start))].sort((a, b) => a - b).slice(0, STAGES);
+  const trips = (Array.isArray(s.trips) ? s.trips : [])
+    .filter((x) => x && isDay(x.start) && isDay(x.end) && x.end >= x.start)
+    .map((x) => ({ start: x.start, end: x.end })).slice(-TRIPS_KEPT);
+  return { start, stamps, end: stamps.length === STAGES ? stamps[STAGES - 1] : null, trips };
+}
+
+/** A pilgrimage set off and not finished. */
+export const walking = (state) => state.start != null && state.end == null;
+
+/** Set off on puzzle `day`: today's win (`wonToday`) stamps stage 1 at once. A finished pilgrimage goes to `trips`;
+ *  one on the way is kept as it is. */
+export function begin(state, day, wonToday) {
+  const s = normalize(state);
+  if (walking(s)) return s;
+  const trips = s.end != null ? [...s.trips, { start: s.start, end: s.end }].slice(-TRIPS_KEPT) : s.trips;
+  return normalize({ start: day, stamps: wonToday ? [day] : [], trips });
+}
+
+/** The pilgrimage with puzzle `day` won: the next stage stamped, once a day, from the start day on, at most STAGES. */
+export function stamp(state, day) {
+  const s = normalize(state);
+  if (!walking(s) || !isDay(day) || day < s.start || s.stamps.includes(day)) return s;
+  return normalize({ ...s, stamps: [...s.stamps, day] });
+}
+
+const round2 = (x) => Math.round(x * 100) / 100;
+
+/** How far it has got: {stage (stamped so far), next (the stage to walk, or null), kmLeft (the FEAACS km of the
+ *  stages still to walk, never the hex chain's), done}. */
+export function progress(doc, state) {
+  const stage = Math.min(state.stamps.length, doc.stages.length);
+  return {
+    stage,
+    next: doc.stages[stage] ?? null,
+    kmLeft: round2(doc.stages.slice(stage).reduce((n, s) => n + s.km, 0)),
+    done: state.end != null,
+  };
+}
+
+/** Arrived on or before the goal day (by default the goal of the pilgrimage's start). */
+export const onTime = (state, goal = goalDay(state.start)) => state.end != null && state.end <= goal;
+
+const km = (x) => approx(x, lang());
+
+/** The tab's sentences for the pilgrimage on puzzle day `today` (each held to the game's copy rules, E408):
+ *  {intro: [..] (before setting off), next (also before), kmLeft, daysLeft, arrived, verdict, how: [..]}; null where it
+ *  does not apply. */
+export function sentences(doc, state, today) {
+  const p = progress(doc, state);
+  const goal = goalDay(state.start ?? today), year = dateOf(goal).y;
+  const out = {
+    intro: [t("game.camino.intro.rule"),
+      t("game.camino.intro.count", { n: doc.stages.length, from: doc.stages[0].from, to: doc.stages.at(-1).to }),
+      t("game.camino.intro.goal", { year })],
+    how: [t("game.camino.how.rule"), t("game.camino.how.day"), t("game.camino.how.source"), t("game.camino.how.holy")],
+    next: null, kmLeft: null, daysLeft: null, arrived: null, verdict: null,
+  };
+  if (p.next) out.next = t("game.camino.next", { from: p.next.from, to: p.next.to, km: km(p.next.km) });
+  if (state.start == null) return out;
+  if (p.next) {
+    out.kmLeft = t("game.camino.kmLeft", { km: km(p.kmLeft) });
+    const days = goal - today;
+    out.daysLeft = days > 0 ? t("game.camino.daysLeft", { n: days, fig: approx(days, lang()) })
+      : days === 0 ? t("game.camino.today") : t("game.camino.past", { year });
+  } else {
+    out.arrived = t("game.camino.arrived", { to: doc.stages.at(-1).to });
+    out.verdict = onTime(state, goal) ? t("game.camino.onTime", { year })
+      : t("game.camino.late", { year, next: nextHolyYear(goal) });
+  }
+  return out;
+}
+
+/** After a win on puzzle `day` that stamped a stage: «Sello nuevo en la credencial: Hontanas, etapa 13.»; null when
+ *  that day stamped nothing. */
+export function stampNews(doc, state, day) {
+  const k = state.stamps.indexOf(day);
+  return k < 0 ? null : t("game.camino.news", { to: doc.stages[k].to, n: k + 1 });
+}
+
+/** What the credencial shares: the stages walked, a square per stage (🟨 stamped, ⬜ not) in rows of eleven, where it
+ *  goes next or when it arrived, and the game's link. */
+export function shareText(doc, state, url) {
+  const p = progress(doc, state), n = doc.stages.length;
+  const squares = doc.stages.map((_, k) => (k < p.stage ? "🟨" : "⬜"));
+  const rows = [];
+  for (let k = 0; k < n; k += 11) rows.push(squares.slice(k, k + 11).join(""));
+  const last = p.done
+    ? t(onTime(state) ? "game.camino.share.onTime" : "game.camino.share.late", { to: doc.stages.at(-1).to, year: dateOf(goalDay(state.start)).y })
+    : state.start == null ? null : t("game.camino.share.next", { to: p.next.to });
+  return [t("game.camino.share.head", { route: doc.route.name, game: t("game.title"), n: p.stage, total: n }), ...rows, last, url]
+    .filter((x) => x != null).join("\n");
+}

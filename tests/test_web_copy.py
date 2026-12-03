@@ -9,6 +9,7 @@ import unittest
 from pipeline.build import game_copy as copy
 from pipeline.core.paths import ROOT
 from pipeline.core.store import read_web
+from tests import test_camino_js as CJ
 from tests import test_expedicion_js as X
 from tests import test_game_js as G
 from tests.test_game_requests_js import REQ
@@ -163,6 +164,31 @@ class BuiltTextsTest(unittest.TestCase):
             for text in texts:
                 self.assertNotRegex(text, r"\d", text)
                 self.assertEqual(copy.web_problems(text, lang), [], text)
+
+    @unittest.skipUnless(CJ.NODE, "node is not installed")
+    def test_camino_sentences(self):
+        # Every sentence of the Camino tab, at every stage, on a day before, on and after the goal, arrived on time and
+        # late; plus the «Hoy» line of every stamp.
+        for lang in LANGS:
+            texts = CJ.run("""
+                const all = [];
+                for (const today of [5, 240, 241, 300]) {
+                  all.push(...Object.values(C.sentences(doc, C.normalize(null), today)).flat());
+                  let s = C.begin(null, 1, true);
+                  for (let d = 2; d <= 34; d++) {
+                    all.push(...Object.values(C.sentences(doc, s, today)).flat(), C.stampNews(doc, s, d - 1));
+                    s = C.stamp(s, d);
+                  }
+                }
+                const late = C.normalize({ start: 230, stamps: Array.from({ length: 33 }, (_, k) => 230 + k) });
+                all.push(...Object.values(C.sentences(doc, late, 300)).flat());
+                out([...new Set(all.filter((x) => x != null))]);
+            """, lang)
+            self.assertGreater(len(texts), 100)
+            for text in texts:
+                self.assertTrue("{" not in text and "game.camino" not in text, text)
+                self.assertTrue(text[0].isupper(), (lang, text))  # a sentence, not a fragment
+                self.assertEqual(copy.web_problems(text, lang), [], (lang, text))
 
 
 if __name__ == "__main__":
