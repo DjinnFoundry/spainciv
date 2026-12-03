@@ -28,6 +28,7 @@ import json
 from datetime import date
 from pathlib import Path
 
+from ..check import cell_values
 from ..core.lang import Num, Text, join_texts, pct, tr
 from ..core.store import load_interim
 from ..sources.es.aeat_irpf import FORAL
@@ -510,8 +511,8 @@ def hacienda_doc(padron: dict, geoids: list[str]) -> dict:
 
 def check(web_dir) -> list[tuple[str, str]]:
     """The places_from files (these and every other builder's) against the lenses that name from them (one line per
-    name, a label per hex, indices in range). lenses.json's budget is lens_files.check's. Nothing to check on a map
-    without such lenses."""
+    name, a label per hex, indices in range; a lens with `values_by: "state"` read per hex). lenses.json's budget is
+    lens_files.check's. Nothing to check on a map without such lenses."""
     web_dir = Path(web_dir)
     path = web_dir / "lenses.json"
     if not path.exists():
@@ -520,7 +521,8 @@ def check(web_dir) -> list[tuple[str, str]]:
     if not lenses:
         return []
     out = []
-    n = len(json.loads((web_dir / "world.json").read_text())["owner"])
+    owner = json.loads((web_dir / "world.json").read_text())["owner"]
+    n = len(owner)
     for name in sorted({l["places_from"] for l in lenses}):
         users = sorted(l["id"] for l in lenses if l["places_from"] == name)
         f = web_dir / f"{name}.json"
@@ -535,10 +537,10 @@ def check(web_dir) -> list[tuple[str, str]]:
                 cell and all(isinstance(i, int) and 0 <= i < len(names) for i in cell))]:
             out.append(("FAIL", f"{name}.json: {len(bad)} hexes with labels that are not indices into names"))
         elif name not in PARTIAL_PLACES and (empty := [l["id"] for l in lenses if l["places_from"] == name and any(
-                v is not None and labels[k] is None for k, v in enumerate(l["values"]))]):
+                v is not None and labels[k] is None for k, v in enumerate(cell_values(l, owner)))]):
             out.append(("FAIL", f"{name}.json: hexes with a value of {empty} and no line"))
         elif name in PARTIAL_PLACES and (stray := [l["id"] for l in lenses if l["places_from"] == name and any(
-                v is None and labels[k] is not None for k, v in enumerate(l["values"]))]):
+                v is None and labels[k] is not None for k, v in enumerate(cell_values(l, owner)))]):
             out.append(("FAIL", f"{name}.json: hexes with a line and no value of {stray}"))
         else:
             out.append(("PASS", f"{name}.json: {len(names)} lines for {users}"))
