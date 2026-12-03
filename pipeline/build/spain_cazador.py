@@ -86,7 +86,7 @@ def province_km2(provinces: list[dict]) -> dict[str, float]:
 
 
 def density(count: int | None, km2: float) -> float | None:
-    """`count` per PER_KM2 km², two decimals under 10 and whole from 10 (the legend writes "0,02" and "6254"); None
+    """`count` per PER_KM2 km², two decimals under 10 and whole from 10, as the lens writes it (decimals, whole_from); None
     without a count."""
     if count is None:
         return None
@@ -132,7 +132,7 @@ def harvest_lens(sp: str, values: dict[str, float | None], header: str, missing:
         left_out=left_out, header=header)
     return {
         "id": f"caza_{sp}", "group": GROUP, "name": meta["name"], "icon": meta["icon"], "emoji": meta["emoji"],
-        "ramp": meta["ramp"], "unit": UNIT, "format": "float", "max_decimals": 2, "scale": "log",
+        "ramp": meta["ramp"], "unit": UNIT, "format": "float", "decimals": 2, "whole_from": 10, "scale": "log",
         "higher_is": "neutral", "source": "miteco_caza", "also_sources": ["siane"], "note": NOTE,
         "null_label": NULL_LABEL, "description": description, "values_by": "state", "touch_details": True,
         **national(spain, "source", 2 if spain < 10 else 0),

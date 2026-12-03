@@ -1236,6 +1236,7 @@ body.mu-pills #minimap-wrap, body.mu-pills .minimap-toggle { display: none; }
 .cz-btns { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
 .cz-top { margin: 6px 0 0; }
 .cz-quote { margin: 6px 0; padding-left: 8px; border-left: 2px solid var(--line); font-size: 12px; }
+.cz-quote a, .cz-exact a { color: var(--gold-bright); }
 .cz-exact { margin-top: 10px; font-size: 12px; }
 .cz-exact summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; color: var(--gold-bright); }
 .cz-scroll { overflow-x: auto; margin-top: 6px; }
