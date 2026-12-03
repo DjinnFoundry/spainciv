@@ -9,8 +9,12 @@ A232, E532, E533, F216, F217). The source is Wikidata (pipeline/sources/es/torre
   point falls on a sea hex (spain_named.shore_cell); its community is that of the SIANE municipality that holds the
   point (the hex's owner where none does, a tower on a rock off the shore).
 * **Raids** (E533): a sack or slave raid with a corsair participant (CORSAIRS) whose point lies SACK_KM or less from
-  the coast; its point is its own, or else its place's (P276), the one nearest the coast. The raids are a sample that
-  volunteers have entered, never a record: the lens lists them in the tooltip and never counts them.
+  the coast; its point is its own, or else its place's (P276), the one nearest the coast. Its name is its Spanish label
+  and its English one (the Spanish where Wikidata has none), both without the year they may carry. The raids are a
+  sample that volunteers have entered, never a record: the lens lists them in the tooltip and never counts them.
+* **Hexes near the coast** (`near_cells`): the land hexes whose centre lies COAST_KM plus a hex's circumradius or less
+  from the coast, the only ones where a coastal tower can stand; the lens leaves every other hex null (NULL_LABEL), so
+  an inland hex never reads «none» for towers the rule never looked for.
 * **Left out** (`left_out`, counts and QIDs by reason): `no_point` (a tower whose only point is "unknown value"),
   `inland` (a tower farther than COAST_KM), `no_hex` (a coastal tower or raid on land the map draws as sea, with no
   land hex beside it: Formentera, too small for a 10 km hex, and the city of Cádiz on its isthmus), `sack_not_corsair`
@@ -19,9 +23,9 @@ A232, E532, E533, F216, F217). The source is Wikidata (pipeline/sources/es/torre
   de Interés Cultural, the median distance from a coastal tower to its nearest neighbour (haversine) and the towers by
   community.
 
-The lens counts towers per land hex in four categories (0, 1, 2, 3 or more), with spots (A181, A188), and names the
-towers and then the raids of each hex in its tooltip (spain_named.named_counts, with the raids added to `labels` and
-never to `values`).
+The lens counts towers per land hex near the coast in four categories (0, 1, 2, 3 or more), with spots (A181, A188),
+and names the raids and then the towers of each hex in its tooltip (spain_named.named_counts, with the raids put first
+in `labels`, so the tooltip's cut never hides one, and never in `values`).
 """
 
 from __future__ import annotations
@@ -75,9 +79,13 @@ COUNT = (tr("ninguna", "none"), tr("1 torre", "1 tower"), tr("2 torres", "2 towe
 # dim slate so the few hexes with a tower stand out at the national view.
 RAMP = ["#2b333d", "#9a4f22", "#e07a2e", "#ffc46b"]
 # The map's tooltip joins a hex's lines with " · ", so a line uses none of its own.
-TOWER_LINE = tr("{name} ({bic}a {km} km del mar)", "{name} ({bic}{km} km from the sea)")
-BIC_WORD = tr("BIC, ", "BIC, ")
-SACK_LINE = "{name}, {year}"  # «Saqueo de Cullera, 1550»
+TOWER_LINE = tr("{name} ({bic}{where})", "{name} ({bic}{where})")
+DISTANCE = tr("a {km} km del mar", "{km} km from the sea")
+SHORE = tr("en la orilla", "on the shore")  # a coast_km that rounds to 0.0
+BIC_WORD = tr("BIC, ", "BIC heritage, ")
+SACK_LINE = tr("{name}, {year}", "{name}, {year}")  # «Saqueo de Cullera, 1550» / «Sack of Cullera, 1550»
+NULL_LABEL = tr("Lejos de la costa: la lente no cuenta las torres de interior",
+                "Away from the coast: the lens leaves inland towers out")
 NO_HEX = tr(" El mapa no muestra {n}, las de {places}, porque allí no tiene hexágonos de tierra.",
             " The map leaves out {n}, those of {places}, because it has no land hexes there.")
 NOTE = tr("Solo las torres que Wikidata sitúa a 5 km o menos de la costa. Los saqueos se nombran, no se cuentan.",
@@ -85,7 +93,9 @@ NOTE = tr("Solo las torres que Wikidata sitúa a 5 km o menos de la costa. Los s
 DESCRIPTION = tr(
     "Torres de vigilancia de cada hexágono: los elementos de Wikidata de la clase torre de vigilancia (o de una de sus "
     "subclases) cuyo punto está a {km} km o menos de la línea de costa de España, la misma que usa la lente de la "
-    "playa. Son {n} de los {items} que Wikidata sitúa en España; {bic} de ellas son Bien de Interés Cultural. Entre una "
+    "playa. Son {n} de los {items} elementos que Wikidata tiene en España; {bic} de ellas son Bien de Interés Cultural. "
+    "Algunos faros y castillos que conservan una torre antigua cuentan porque Wikidata también los clasifica como torres "
+    "de vigilancia. Entre una "
     "torre y la más cercana suele haber unos {spacing} km (mediana).{no_hex} Una torre con varios puntos cuenta en el más "
     "cercano al mar; si el punto cae en el agua, va al hexágono de tierra de al lado. El tooltip nombra también los "
     "saqueos de corsarios que Wikidata recoge a {sack_km} km o menos de la costa ({sacks}, de {first} a {last}): "
@@ -95,8 +105,9 @@ DESCRIPTION = tr(
     "fortificadas, otra clase; quedan fuera {inland} torres de interior y {blank} sin coordenadas conocidas. Fuente: "
     "Wikidata, consulta del {retrieved}.",
     "Watchtowers in each hex: the Wikidata items of the class watchtower (or one of its subclasses) whose point lies "
-    "{km} km or less from Spain's coastline, the same the beach lens uses. That is {n} of the {items} Wikidata places in "
-    "Spain; {bic} of them are Bienes de Interés Cultural (Spain's highest heritage protection). From one tower to the "
+    "{km} km or less from Spain's coastline, the same the beach lens uses. That is {n} of the {items} items Wikidata has "
+    "in Spain; {bic} of them are Bienes de Interés Cultural (BIC, Spain's highest heritage protection). Some lighthouses "
+    "and castles that keep an old tower count because Wikidata also types them as watchtowers. From one tower to the "
     "nearest there are usually about {spacing} km (median).{no_hex} A tower with several points counts at the one nearest the sea; if the point falls in the water, it goes to the land hex beside it. The tooltip also names the corsair raids "
     "Wikidata records {sack_km} km or less from the coast ({sacks}, from {first} to {last}): sacks or slave raids with "
     "the Ottoman Empire, the Regency of Algiers, the Hafsids or Barbary pirates among the participants. Those raids are "
@@ -112,10 +123,16 @@ def nearest(points: list, hits: list) -> tuple[tuple[float, float], float] | Non
 
 
 def sack_name(name: str) -> str:
-    """«Saqueo de Cullera»: the label with a capital and without the year it may carry at its end («(1550)», «de
-    1531»), which the lens and the Civilopedia write apart."""
-    base = re.sub(r"\s*(?:\(\d{4}\)|de \d{4})$", "", name).strip()
+    """«Saqueo de Cullera»: the label with a capital and without the year it may carry, which the lens and the
+    Civilopedia write apart: at its end in Spanish («(1550)», «de 1531»), at its start or end in English («1587 Portmán
+    raid», «Sack of X (1550)», «… of 1531»)."""
+    base = re.sub(r"^\d{4}\s+|\s*(?:\(\d{4}\)|(?:de|of) \d{4})$", "", name).strip()
     return base[:1].upper() + base[1:]
+
+
+def sack_title(s: dict) -> Text:
+    """A raid of the interim's name in both languages."""
+    return tr(s["name"], s["name_en"])
 
 
 def is_corsair(sack: dict) -> bool:
@@ -129,11 +146,12 @@ def spacing_km(points: list[tuple[float, float]]) -> float | None:
     return statistics.median(min(haversine_km(p, q) for k, q in enumerate(points) if k != j) for j, p in enumerate(points))
 
 
-def compute(data: dict, distance, place, community) -> dict:
+def compute(data: dict, distance, place, community, near_cells=()) -> dict:
     """The `_torres` interim from the wikidata_torres interim. `distance(points)` is coast_distance against the coast
-    (a hit (km, edge) or None per point), `place(lon, lat)` the hex (-1 for none) and `community(lon, lat, cell)` the
-    community's code. A coastal tower without a hex stays in `towers` with cell None, counted in the figures and left
-    out of the lens (`left_out.no_hex`)."""
+    (a hit (km, edge) or None per point), `place(lon, lat)` the hex (-1 for none), `community(lon, lat, cell)` the
+    community's code and `near_cells` the land hexes near the coast. A coastal tower without a hex stays in `towers`
+    with cell None, counted in the figures and left out of the lens (`left_out.no_hex`). Fails with the cause when no
+    corsair raid or fewer than two coastal towers are left: the lens and the Unciv event need both."""
     left = {r: [] for r in REASONS}
     towers = []
     for t in data["towers"]:
@@ -170,12 +188,18 @@ def compute(data: dict, distance, place, community) -> dict:
             continue
         if s["year"] is None or not s["name"]:
             raise ValueError(f"{s['qid']} ({s['name']}): a corsair raid without a year or a label")
-        sacks.append({"qid": s["qid"], "name": sack_name(s["name"]), "year": s["year"], "lon": lon,
+        sacks.append({"qid": s["qid"], "name": sack_name(s["name"]), "name_en": sack_name(s["en"] or s["name"]),
+                      "year": s["year"], "lon": lon,
                       "lat": lat, "coast_km": round(km, 1), "cell": cell,
                       "participants": [p for p in s["participants"] if p in CORSAIRS]})
     sacks.sort(key=lambda s: (s["year"], int(s["qid"][1:])))
     by_community = Counter(t["community"] for t in towers)
     spacing = spacing_km([(t["lon"], t["lat"]) for t in towers])
+    if not sacks:
+        raise ValueError(f"{SOURCE}: no corsair raid within {SACK_KM:g} km of the coast (left out: "
+                         f"{len(left['sack_not_corsair'])} without a corsair participant, {len(left['sack_far'])} too far)")
+    if spacing is None:
+        raise ValueError(f"{SOURCE}: {len(towers)} coastal towers; the spacing between neighbours needs two or more")
     return {
         "towers": towers, "sacks": sacks,
         "rules": {"coast_km": COAST_KM, "sack_km": SACK_KM, "corsairs": sorted(CORSAIRS, key=lambda q: int(q[1:]))},
@@ -183,9 +207,10 @@ def compute(data: dict, distance, place, community) -> dict:
                     "n_with_point": len(data["towers"]) - len(left["no_point"]),
                     "n_items": len(data["towers"]),
                     "bic_share": round(sum(t["bic"] for t in towers) / len(towers), 3) if towers else None,
-                    "median_spacing_km": round(spacing, 1) if spacing is not None else None,
+                    "median_spacing_km": round(spacing, 1),
                     "by_community": dict(sorted(by_community.items()))},
         "left_out": {r: {"n": len(q), "qids": q} for r, q in left.items()},
+        "near_cells": sorted(near_cells),
         "retrieved": data["retrieved"],
     }
 
@@ -204,8 +229,11 @@ def build() -> None:
         province = municipalities[k]["state_fips"] if k >= 0 else world["states"][owner[cell]] if cell >= 0 else None
         return COMMUNITY_OF.get(province)
 
+    land = [c for c, o in enumerate(owner) if o >= 0]
+    centres = coast_distance([proj.inverse(*grid.center(*grid.col_row(c))) for c in land], coast)
+    near = [c for c, hit in zip(land, centres) if hit is not None and hit[0] <= COAST_KM + grid.radius]
     doc = compute(load_interim(SOURCE), lambda pts: coast_distance([tuple(p) for p in pts], coast),
-                  lambda lon, lat: shore_cell(grid, owner, *proj(lon, lat)), community)
+                  lambda lon, lat: shore_cell(grid, owner, *proj(lon, lat)), community, near)
     save_interim(INTERIM, doc)
     f = doc["figures"]
     print(f"    {f['n_coastal']} coastal towers of {f['n_items']} items ({f['bic_share']:.0%} BIC, median spacing "
@@ -230,7 +258,15 @@ def placed(doc: dict) -> list[dict]:
 
 
 def tower_line(t: dict) -> Text:
-    return TOWER_LINE.format(name=t["name"], bic=BIC_WORD if t["bic"] else "", km=Num(t["coast_km"], 1))
+    where = SHORE if t["coast_km"] < 0.1 else DISTANCE.format(km=Num(t["coast_km"], 1))
+    return TOWER_LINE.format(name=t["name"], bic=BIC_WORD if t["bic"] else "", where=where)
+
+
+def hex_values(labels: list, n_towers: int, near: set[int]) -> list[int | None]:
+    """Each hex's value: its towers (the labels below n_towers) capped at TOP, on a hex near the coast or one that
+    names something; null at sea and on the other land hexes."""
+    return [None if ls is None or (c not in near and not ls) else min(sum(k < n_towers for k in ls), TOP)
+            for c, ls in enumerate(labels)]
 
 
 def categories() -> list[dict]:
@@ -238,14 +274,18 @@ def categories() -> list[dict]:
 
 
 def lens(doc: dict, owner: list[int]) -> dict:
-    """The lens «Torres de la costa» from the `_torres` interim: towers per land hex in categories 0 to TOP (TOP or
-    more), the towers named and then the raids (labels only, never in values)."""
+    """The lens «Torres de la costa» from the `_torres` interim: towers per land hex near the coast in categories 0 to
+    TOP (TOP or more), the raids named and then the towers (labels only, never in values)."""
     sacks, f = doc["sacks"], doc["figures"]
     towers = placed(doc)
     named = named_counts([tower_line(t) for t in towers], [[t["cell"]] for t in towers], owner)
-    names, labels = named["names"] + [SACK_LINE.format(**s) for s in sacks], named["labels"]
+    names = named["names"] + [SACK_LINE.format(name=sack_title(s), year=str(s["year"])) for s in sacks]
+    labels = named["labels"]
+    raids: dict[int, list[int]] = {}
     for k, s in enumerate(sacks, start=len(towers)):
-        labels[s["cell"]].append(k)
+        raids.setdefault(s["cell"], []).append(k)
+    for cell, ks in raids.items():
+        labels[cell] = ks + labels[cell]
     left = doc["left_out"]
     description = DESCRIPTION.format(
         km=Num(COAST_KM), n=f["n_coastal"], items=f["n_items"], bic=sum(t["bic"] for t in doc["towers"]),
@@ -259,8 +299,9 @@ def lens(doc: dict, owner: list[int]) -> dict:
         "id": LENS_ID, "group": "heritage", "name": NAME, "heading": HEADING, "icon": "l-torre", "emoji": "🗼",
         "unit": UNIT, "unit_one": UNIT_ONE, "format": "category", "scale": "linear", "domain": [0, len(cats) - 1],
         "ramp": [c["color"] for c in cats], "categories": cats, "spots": True, "higher_is": "neutral",
+        "touch_details": True, "null_label": NULL_LABEL,
         "source": SOURCE, "also_sources": ["siane", "natural_earth_es"], "note": NOTE, "description": description,
-        "values": [None if v is None else min(v, TOP) for v in named["values"]], "names": names, "labels": labels,
+        "values": hex_values(labels, len(towers), set(doc["near_cells"])), "names": names, "labels": labels,
     }
 
 
@@ -304,7 +345,7 @@ def check_lens(lens: dict, doc: dict, province: list[str | None]) -> list[tuple[
     counted = [None if ls is None else sum(k < n for k in ls) for ls in labels]
     if sum(c or 0 for c in counted) != n:
         bad.append(f"the hexes list {sum(c or 0 for c in counted)} towers, not the {n} placed")
-    if off := [c for c, (v, k) in enumerate(zip(values, counted)) if v != (None if k is None else min(k, TOP))]:
+    if off := [c for c, (v, w) in enumerate(zip(values, hex_values(labels, n, set(doc["near_cells"])))) if v != w]:
         bad.append(f"{len(off)} hexes whose value is not their towers capped at {TOP} ({off[:5]})")
     if misplaced := [t["qid"] for k, t in enumerate(towers) if k not in (labels[t["cell"]] or [])]:
         bad.append(f"towers not on their hex: {misplaced[:5]}")

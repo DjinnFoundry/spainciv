@@ -1,6 +1,6 @@
 """The coastal watchtowers: the source (pipeline/sources/es/torres.py) and the builder of the `_torres` interim and the
 lens «Torres de la costa» (pipeline/build/spain_torres.py). Fixtures under tests/fixtures/torres: rows cut from the
-real SPARQL answers of 3 December 2026 (six towers, six raids). Nothing here touches the network."""
+real SPARQL answers of 3 December 2026 (seven towers, seven raids). Nothing here touches the network."""
 
 import json
 import shutil
@@ -12,6 +12,7 @@ from unittest import mock
 from pipeline.build import spain_torres as B
 from pipeline.core.lang import pick
 from pipeline.core.paths import ROOT
+from pipeline.core.store import read_web
 from pipeline.sources.es import torres as S
 
 FIXTURES = ROOT / "tests" / "fixtures" / "torres"
@@ -36,15 +37,44 @@ class SourceTest(unittest.TestCase):
     def test_towers_fold_one_per_item(self):
         out = processed(self)
         towers = {t["qid"]: t for t in out["towers"]}
-        self.assertEqual((len(towers), out["retrieved"], out["vintage"]), (6, "2026-12-03", "Wikidata, 2026-12-03"))
+        self.assertEqual((len(towers), out["retrieved"], out["vintage"]), (7, "2026-12-03", "Wikidata, 2026-12-03"))
         gerro = towers["Q11704653"]
         self.assertEqual((gerro["name"], gerro["points"], gerro["bic"], gerro["municipality"], gerro["wiki"]),
                          ("Torre del Gerro", [(0.15954, 38.81985)], True, "Denia",
                           "Torre del Gerro"))
-        # two rows (two municipalities in P131): one tower, its first municipality, one point
+        # two rows (two municipalities in P131): one tower, one point, the municipality with the lowest QID
         andritxol = towers["Q22066406"]
-        self.assertEqual((andritxol["points"], andritxol["municipality"]), ([(2.42485, 39.52911)], "Andrach"))
+        self.assertEqual((andritxol["points"], andritxol["municipality"]), ([(2.42485, 39.52911)], "Calviá"))
         self.assertFalse(towers["Q6150290"]["bic"])  # Torre Tolanca: no P1435 Q23712
+
+    def test_the_municipality_does_not_depend_on_row_order(self):
+        rows = [b for b in json.loads((FIXTURES / S.TOWERS).read_text())["results"]["bindings"]
+                if b["s"]["value"].endswith("Q22066406")]
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(S.fold_towers(rows)[0], S.fold_towers(rows[::-1])[0])
+        # a municipality of Spain wins over a place with a lower QID that is not one
+        self.assertEqual(S.municipality({"Q5": ("Comarca", False), "Q9": ("Pueblo", True)}), "Pueblo")
+        self.assertEqual(S.municipality({"Q9": ("B", False), "Q5": ("A", False)}), "A")
+        self.assertIsNone(S.municipality({}))
+
+    def test_a_label_with_wiki_markup_falls_back_to_another_language(self):
+        towers = {t["qid"]: t for t in processed(self)["towers"]}
+        self.assertEqual(towers["Q18008382"]["name"], "Torre d'en Pasqualet")  # ca, before eu, with a capital
+        broken = {"Q11952254": "Torre Nova Torre del Llatzaret)''", "Q18008374": "Torre de Calvó Torre de Gimeno)''",
+                  "Q18008382": "Torre del Moro II Torre d'En Pasqualet)''",
+                  "Q18008406": "Torre del Moro III Torre de Urbano)''",
+                  "Q18008413": "Torre de la Abeja Torre de la Vela o Torre Vieja)''",
+                  "Q18008447": "Torre de San Baldiri Iglesia fortificada)''",
+                  "Q43142708": "Torre de la Reina Torre de la Princesa o des Freus''",
+                  "Q43143186": "Torre de Balanzat Torre des Molar)''"}
+        for label in broken.values():  # with no other label: the markup and the unbalanced parenthesis go
+            name = S.tower_name(label, {})
+            self.assertNotIn("''", name)
+            self.assertEqual(name.count("("), name.count(")"), label)
+        self.assertEqual(S.tower_name("Torre Nova Torre del Llatzaret)''", {}), "Torre Nova Torre del Llatzaret")
+        self.assertEqual(S.tower_name("Torre de Enveja (Torre de San Juan)", {"ca": "x"}), "Torre de Enveja (Torre de San Juan)")
+        self.assertEqual(S.tower_name("Torre Nova Torre del Llatzaret)''", {"en": "Torre Nova de Salou", "ca": "Torre Nova"}),
+                         "Torre Nova")
 
     def test_an_unknown_value_point_is_kept_without_a_point_and_counted(self):
         out = processed(self)
@@ -59,6 +89,7 @@ class SourceTest(unittest.TestCase):
         self.assertEqual(sacks["Q84200083"]["points"], [(3.27778, 42.28861)])  # its own point, not its two places'
         self.assertEqual(sacks["Q23041470"]["points"], [(2.23333, 41.43333)])  # Badalona: only its place's (P276)
         self.assertEqual(sacks["Q123984703"]["participants"], [])  # El negocio de Inox
+        self.assertEqual((sacks["Q11947736"]["en"], sacks["Q134301517"]["en"]), ("Sack of Cullera", "1587 Portmán raid"))
 
     def test_year_of(self):
         self.assertEqual(S.year_of("1550-06-04T00:00:00Z"), 1550)
@@ -73,15 +104,18 @@ def tower(qid: str, km: float, **kw) -> dict:
             **kw}
 
 
-def sack(qid: str, km: float, participants, year=1550, name=None) -> dict:
-    return {"qid": qid, "name": name or f"saqueo de {qid} ({year})", "year": year, "points": [(km, 0.0)],
+def sack(qid: str, km: float, participants, year=1550, name=None, en=None) -> dict:
+    return {"qid": qid, "name": name or f"saqueo de {qid} ({year})", "en": en, "year": year, "points": [(km, 0.0)],
             "participants": participants}
 
 
-def compute(towers, sacks, cell=lambda lon, lat: 7) -> dict:
+def compute(towers, sacks, cell=lambda lon, lat: 7, near=range(7)) -> dict:
     data = {"towers": towers, "sacks": sacks, "retrieved": "2026-12-03"}
     distance = lambda pts: [(lon, 0) for lon, _ in pts]
-    return B.compute(data, distance, cell, lambda lon, lat, c: "10")
+    return B.compute(data, distance, cell, lambda lon, lat, c: "10", near)
+
+
+TWO = [tower("Q1", 1.0), tower("Q2", 2.0)]  # the fewest coastal towers a build takes
 
 
 class BuilderTest(unittest.TestCase):
@@ -91,30 +125,42 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(doc["left_out"]["inland"], {"n": 1, "qids": ["Q3"]})
 
     def test_an_item_counts_at_its_point_nearest_the_coast(self):
-        doc = compute([tower("Q1", 8.0, points=[(8.0, 0.0), (0.3, 0.0)])], [sack("Q9", 1, ["Q12560"])])
+        doc = compute([tower("Q1", 8.0, points=[(8.0, 0.0), (0.3, 0.0)]), tower("Q2", 1.0)], [sack("Q9", 1, ["Q12560"])])
         self.assertEqual((doc["towers"][0]["lon"], doc["towers"][0]["coast_km"]), (0.3, 0.3))
 
     def test_no_point_and_no_hex_are_left_out_of_the_lens(self):
-        doc = compute([tower("Q1", 1.0, points=[]), tower("Q2", 1.0)], [sack("Q9", 1, ["Q12560"])],
-                      cell=lambda lon, lat: -1)
+        cells = iter([-1, 7, 7])  # Q2 has no hex; Q3 and the raid have one
+        doc = compute([tower("Q1", 1.0, points=[]), tower("Q2", 1.0), tower("Q3", 1.0)], [sack("Q9", 1, ["Q12560"])],
+                      cell=lambda lon, lat: next(cells))
         self.assertEqual(doc["left_out"]["no_point"]["qids"], ["Q1"])
-        self.assertEqual(doc["left_out"]["no_hex"]["qids"], ["Q2", "Q9"])
+        self.assertEqual(doc["left_out"]["no_hex"]["qids"], ["Q2"])
         self.assertEqual((doc["towers"][0]["cell"], doc["figures"]["n_coastal"], doc["figures"]["n_placed"]),
-                         (None, 1, 0))  # counted in the figures, never on the map
+                         (None, 2, 1))  # counted in the figures, never on the map
+
+    def test_a_raid_without_a_hex_is_left_out(self):
+        cells = iter([7, 7, -1])
+        doc = compute(TWO, [sack("Q9", 1, ["Q12560"]), sack("Q8", 1, ["Q12560"])], cell=lambda lon, lat: next(cells, 7))
+        self.assertEqual((doc["left_out"]["no_hex"]["qids"], [s["qid"] for s in doc["sacks"]]), (["Q9"], ["Q8"]))
+
+    def test_no_corsair_raid_or_a_lone_tower_fails_with_its_cause(self):
+        with self.assertRaisesRegex(ValueError, "no corsair raid"):
+            compute(TWO, [sack("Q9", 1, ["Q217196"])])
+        with self.assertRaisesRegex(ValueError, "two or more"):
+            compute([tower("Q1", 1.0)], [sack("Q9", 1, ["Q12560"])])
 
     def test_the_corsair_filter(self):
         raw = [sack("Q19368329", 3.8, ["Q204920", "Q752662"], 1397, "saqueo de Torreblanca"),
                sack("Q123984703", 0.5, [], 1569, "El negocio de Inox"),
                sack("Q131686449", 0.5, ["Q217196"], 1325, "saqueo de Martos"),
                sack("Q108607323", 55.0, ["Q12560"], 1563, "incursión sobre la costa granadina (1563)")]
-        doc = compute([tower("Q1", 1.0)], raw)
-        self.assertEqual([(s["qid"], s["name"], s["participants"]) for s in doc["sacks"]],
-                         [("Q19368329", "Saqueo de Torreblanca", ["Q752662"])])
+        doc = compute(TWO, raw)
+        self.assertEqual([(s["qid"], s["name"], s["name_en"], s["participants"]) for s in doc["sacks"]],
+                         [("Q19368329", "Saqueo de Torreblanca", "Saqueo de Torreblanca", ["Q752662"])])  # no en label
         self.assertEqual(doc["left_out"]["sack_not_corsair"]["qids"], ["Q123984703", "Q131686449"])
         self.assertEqual(doc["left_out"]["sack_far"]["qids"], ["Q108607323"])
 
     def test_a_raid_ten_km_off_the_coast_is_kept(self):
-        doc = compute([tower("Q1", 1.0)], [sack("Q125343315", 10.0, ["Q3045696"], 1618)])  # Lanzarote's 8 km
+        doc = compute(TWO, [sack("Q125343315", 10.0, ["Q3045696"], 1618)])  # Lanzarote's 8 km
         self.assertEqual(len(doc["sacks"]), 1)
 
     def test_sack_names_lose_the_year_they_carry(self):
@@ -123,6 +169,12 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(B.sack_name("saqueo de Mahón"), "Saqueo de Mahón")
         self.assertEqual(B.sack_name("asalto del monasterio de San Ginés de la Jara (1640)"),
                          "Asalto del monasterio de San Ginés de la Jara")
+        self.assertEqual(B.sack_name("1587 Portmán raid"), "Portmán raid")
+        self.assertEqual(B.sack_name("1640 Monastery of San Ginés de la Jara raid"),
+                         "Monastery of San Ginés de la Jara raid")
+        self.assertEqual(B.sack_name("Sack of Cullera"), "Sack of Cullera")
+        doc = compute(TWO, [sack("Q9", 1, ["Q12560"], 1587, "incursión de Portmán de 1587", "1587 Portmán raid")])
+        self.assertEqual(B.sack_title(doc["sacks"][0]), {"es": "Incursión de Portmán", "en": "Portmán raid"})
 
     def test_figures(self):
         doc = compute([tower("Q1", 1.0), tower("Q2", 2.0, bic=False)], [sack("Q9", 1, ["Q12560"])])
@@ -133,30 +185,48 @@ class BuilderTest(unittest.TestCase):
 
 class LensTest(unittest.TestCase):
     OWNER = [0] * 6 + [-1]  # six land hexes and one sea hex
+    NEAR = (0, 1, 2, 3)  # hexes 4 and 5 lie inland
 
     def lens(self):
         towers = [tower(f"Q{k}", 1.0) for k in range(1, 6)]
         cells = iter([0, 0, 0, 0, 1])  # four towers on hex 0, one on hex 1
-        doc = compute(towers, [sack("Q9", 1, ["Q12560"]), sack("Q8", 1, ["Q12560"], 1600)],
-                      cell=lambda lon, lat: next(cells, 2))
+        doc = compute(towers, [sack("Q9", 1, ["Q12560"]), sack("Q8", 1, ["Q12560"], 1600, en="Sack of Q8 (1600)")],
+                      cell=lambda lon, lat: next(cells, 2), near=self.NEAR)
         return doc, B.lens(doc, self.OWNER)
 
     def test_shape(self):
         doc, lens = self.lens()
-        self.assertEqual((lens["id"], lens["group"], lens["format"], lens["spots"], lens["higher_is"]),
-                         ("torres", "heritage", "category", True, "neutral"))
+        self.assertEqual((lens["id"], lens["group"], lens["format"], lens["spots"], lens["higher_is"],
+                          lens["touch_details"]), ("torres", "heritage", "category", True, "neutral", True))
         self.assertEqual([pick(c["name"], "es") for c in lens["categories"]], ["ninguna", "1 torre", "2 torres", "3 o más"])
         self.assertEqual(lens["ramp"], [c["color"] for c in lens["categories"]])
-        self.assertEqual(lens["values"], [3, 1, 0, 0, 0, 0, None])  # four towers show as «3 or more»; the sea is null
+        # four towers show as «3 or more»; a coastal hex without one is 0; inland and the sea are null
+        self.assertEqual(lens["values"], [3, 1, 0, 0, None, None, None])
+        self.assertTrue(pick(lens["null_label"], "en").startswith("Away from the coast"))
 
     def test_raids_are_named_but_never_counted(self):
         doc, lens = self.lens()
         self.assertEqual(lens["labels"][2], [5, 6])  # the two raids on hex 2, after the five towers
         self.assertEqual(lens["values"][2], 0)
-        self.assertEqual(lens["names"][5:], ["Saqueo de Q9, 1550", "Saqueo de Q8, 1600"])
+        self.assertEqual([pick(n, "es") for n in lens["names"][5:]], ["Saqueo de Q9, 1550", "Saqueo de Q8, 1600"])
+        self.assertEqual([pick(n, "en") for n in lens["names"][5:]], ["Saqueo de Q9, 1550", "Sack of Q8, 1600"])
         self.assertEqual(pick(lens["names"][0], "es"), "Torre Q1 (BIC, a 1,0 km del mar)")
-        self.assertEqual(pick(lens["names"][0], "en"), "Torre Q1 (BIC, 1.0 km from the sea)")
+        self.assertEqual(pick(lens["names"][0], "en"), "Torre Q1 (BIC heritage, 1.0 km from the sea)")
         self.assertNotIn(" · ", pick(lens["names"][0], "es"))  # the tooltip joins names with it
+
+    def test_a_raid_comes_before_the_towers_of_its_hex(self):
+        """The tooltip shows the first names of a hex and cuts the rest: a raid is never among those cut."""
+        towers = [tower(f"Q{k}", 1.0) for k in range(1, 11)]
+        doc = compute(towers, [sack("Q99", 1, ["Q12560"])], cell=lambda lon, lat: 0)  # ten towers and a raid on hex 0
+        lens = B.lens(doc, self.OWNER)
+        self.assertEqual(lens["labels"][0], [10, *range(10)])
+        self.assertEqual(lens["values"][0], B.TOP)
+
+    def test_a_tower_on_the_shore(self):
+        line = lambda km, bic=True: B.tower_line({"name": "T", "bic": bic, "coast_km": km})
+        self.assertEqual((pick(line(0.0), "es"), pick(line(0.0, False), "en")), ("T (BIC, en la orilla)", "T (on the shore)"))
+        self.assertEqual((pick(line(0.1), "es"), pick(line(0.1), "en")),
+                         ("T (BIC, a 0,1 km del mar)", "T (BIC heritage, 0.1 km from the sea)"))
 
     def test_check_lens(self):
         doc, lens = self.lens()
@@ -165,6 +235,8 @@ class LensTest(unittest.TestCase):
             self.assertEqual(B.check_lens(lens, doc, province)[-1][0], "PASS")
             self.assertEqual(B.check_lens(lens, doc, ["46"] * 6 + [None])[-1][0], "FAIL")  # off its province
             lens["values"][2] = 1  # a raid counted
+            self.assertEqual(B.check_lens(lens, doc, province)[-1][0], "FAIL")
+            lens["values"][2], lens["values"][4] = 0, 0  # an inland hex reads «none»
             self.assertEqual(B.check_lens(lens, doc, province)[-1][0], "FAIL")
 
 
@@ -188,9 +260,25 @@ class BuiltLensTest(unittest.TestCase):
         raids = {k for k, n in enumerate(self.lens["names"]) if n.startswith(("Saqueo", "Asalto", "Razia", "Incursión"))}
         self.assertGreaterEqual(len(raids), 15)
         for v, ls in zip(self.lens["values"], self.lens["labels"]):
-            if ls is not None:
+            if ls:
                 self.assertEqual(v, min(len([k for k in ls if k not in raids]), B.TOP))
+                self.assertEqual(ls[:len(raids & set(ls))], [k for k in ls if k in raids])  # raids first
 
+    def test_inland_hexes_are_null_and_the_coast_is_counted(self):
+        land = [v for v, o in zip(self.lens["values"], self.world["owner"]) if o >= 0]
+        counted = [v for v in land if v is not None]
+        self.assertGreater(len(land) - len(counted), len(land) / 2)  # most of Spain lies inland
+        self.assertGreater(counted.count(0), sum(1 for v in counted if v))  # most coastal hexes have no tower
+        madrid = next(c for c, k in enumerate(self.world["county"])
+                      if k is not None and k >= 0 and self.world["counties"][k]["name"] == "Madrid")
+        self.assertIsNone(self.lens["values"][madrid])
+
+    def test_english_names(self):
+        lens = next(l for l in read_web(WEB, "lenses.json", ("es", "en"))["lenses"] if l["id"] == B.LENS_ID)
+        en = [pick(n, "en") for n in lens["names"]]
+        self.assertIn("Sack of Cullera, 1550", en)
+        self.assertFalse([n for n in en if "''" in n])
+        self.assertFalse([n for n in en if "0.0 km" in n])
 
 if __name__ == "__main__":
     unittest.main()

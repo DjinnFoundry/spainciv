@@ -3,6 +3,7 @@
   "vars": [
    "s",
    "sLabel",
+   "en",
    "t",
    "date",
    "start",
@@ -28,43 +29,10 @@
      "type": "literal",
      "value": "Point(-0.2526691 39.1659862)"
     },
-    "t": {
-     "type": "uri",
-     "value": "http://www.wikidata.org/entity/Q19841484"
-    },
-    "coord": {
-     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+    "en": {
+     "xml:lang": "en",
      "type": "literal",
-     "value": "Point(-0.254811111 39.165561111)"
-    },
-    "who": {
-     "type": "uri",
-     "value": "http://www.wikidata.org/entity/Q12560"
-    },
-    "sLabel": {
-     "xml:lang": "es",
-     "type": "literal",
-     "value": "saqueo de Cullera (1550)"
-    },
-    "date": {
-     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
-     "type": "literal",
-     "value": "1550-06-04T00:00:00Z"
-    }
-   },
-   {
-    "s": {
-     "type": "uri",
-     "value": "http://www.wikidata.org/entity/Q11947736"
-    },
-    "place": {
-     "type": "uri",
-     "value": "http://www.wikidata.org/entity/Q986733"
-    },
-    "pcoord": {
-     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
-     "type": "literal",
-     "value": "Point(-0.2526691 39.1659862)"
+     "value": "Sack of Cullera"
     },
     "t": {
      "type": "uri",
@@ -104,9 +72,57 @@
      "type": "literal",
      "value": "Point(-0.2526691 39.1659862)"
     },
+    "en": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Sack of Cullera"
+    },
     "t": {
      "type": "uri",
      "value": "http://www.wikidata.org/entity/Q19841484"
+    },
+    "coord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(-0.254811111 39.165561111)"
+    },
+    "who": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q12560"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "saqueo de Cullera (1550)"
+    },
+    "date": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "1550-06-04T00:00:00Z"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q11947736"
+    },
+    "place": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q986733"
+    },
+    "pcoord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(-0.2526691 39.1659862)"
+    },
+    "en": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Sack of Cullera"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q7539194"
     },
     "coord": {
      "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
@@ -142,9 +158,14 @@
      "type": "literal",
      "value": "Point(-0.2526691 39.1659862)"
     },
+    "en": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Sack of Cullera"
+    },
     "t": {
      "type": "uri",
-     "value": "http://www.wikidata.org/entity/Q7539194"
+     "value": "http://www.wikidata.org/entity/Q19841484"
     },
     "coord": {
      "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
@@ -179,6 +200,11 @@
      "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
      "type": "literal",
      "value": "Point(0.195277777 40.220555555)"
+    },
+    "en": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Sack of Torreblanca"
     },
     "t": {
      "type": "uri",
@@ -218,6 +244,11 @@
      "type": "literal",
      "value": "Point(0.195277777 40.220555555)"
     },
+    "en": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Sack of Torreblanca"
+    },
     "t": {
      "type": "uri",
      "value": "http://www.wikidata.org/entity/Q19841484"
@@ -256,6 +287,11 @@
      "type": "literal",
      "value": "Point(2.233333333 41.433333333)"
     },
+    "en": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Sack of Badalona"
+    },
     "t": {
      "type": "uri",
      "value": "http://www.wikidata.org/entity/Q19841484"
@@ -289,6 +325,11 @@
      "type": "literal",
      "value": "Point(2.233333333 41.433333333)"
     },
+    "en": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Sack of Badalona"
+    },
     "t": {
      "type": "uri",
      "value": "http://www.wikidata.org/entity/Q19841484"
@@ -322,6 +363,11 @@
      "type": "literal",
      "value": "Point(3.277777777 42.288611111)"
     },
+    "en": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Sack of Cadaqués and Palamós"
+    },
     "t": {
      "type": "uri",
      "value": "http://www.wikidata.org/entity/Q19841484"
@@ -359,6 +405,11 @@
      "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
      "type": "literal",
      "value": "Point(3.128888888 41.845833333)"
+    },
+    "en": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Sack of Cadaqués and Palamós"
     },
     "t": {
      "type": "uri",
@@ -398,6 +449,11 @@
      "type": "literal",
      "value": "Point(3.277777777 42.288611111)"
     },
+    "en": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Sack of Cadaqués and Palamós"
+    },
     "t": {
      "type": "uri",
      "value": "http://www.wikidata.org/entity/Q19841484"
@@ -436,6 +492,11 @@
      "type": "literal",
      "value": "Point(3.128888888 41.845833333)"
     },
+    "en": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Sack of Cadaqués and Palamós"
+    },
     "t": {
      "type": "uri",
      "value": "http://www.wikidata.org/entity/Q19841484"
@@ -474,6 +535,11 @@
      "type": "literal",
      "value": "Point(-3.25 37.25)"
     },
+    "en": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Sack of Granada"
+    },
     "t": {
      "type": "uri",
      "value": "http://www.wikidata.org/entity/Q7539194"
@@ -506,6 +572,11 @@
      "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
      "type": "literal",
      "value": "Point(-3.25 37.25)"
+    },
+    "en": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Sack of Granada"
     },
     "t": {
      "type": "uri",
@@ -540,6 +611,11 @@
      "type": "literal",
      "value": "Point(-2.2532 36.9616)"
     },
+    "en": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "1569 Inox incident"
+    },
     "t": {
      "type": "uri",
      "value": "http://www.wikidata.org/entity/Q7539194"
@@ -553,6 +629,234 @@
      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
      "type": "literal",
      "value": "1569-01-01T00:00:00Z"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q134301517"
+    },
+    "place": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q6083217"
+    },
+    "pcoord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(-0.85 37.58333333)"
+    },
+    "en": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "1587 Portmán raid"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q7539194"
+    },
+    "start": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "1587-10-09T00:00:00Z"
+    },
+    "who": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q174306"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "incursión de Portmán de 1587"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q134301517"
+    },
+    "place": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q6083217"
+    },
+    "pcoord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(-0.85260022 37.59133503)"
+    },
+    "en": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "1587 Portmán raid"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q7539194"
+    },
+    "start": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "1587-10-09T00:00:00Z"
+    },
+    "who": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q174306"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "incursión de Portmán de 1587"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q134301517"
+    },
+    "place": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q6083217"
+    },
+    "pcoord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(-0.85 37.58333333)"
+    },
+    "en": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "1587 Portmán raid"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q7539194"
+    },
+    "start": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "1587-10-09T00:00:00Z"
+    },
+    "who": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q766543"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "incursión de Portmán de 1587"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q134301517"
+    },
+    "place": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q6083217"
+    },
+    "pcoord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(-0.85260022 37.59133503)"
+    },
+    "en": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "1587 Portmán raid"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q7539194"
+    },
+    "start": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "1587-10-09T00:00:00Z"
+    },
+    "who": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q766543"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "incursión de Portmán de 1587"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q134301517"
+    },
+    "place": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q6083217"
+    },
+    "pcoord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(-0.85 37.58333333)"
+    },
+    "en": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "1587 Portmán raid"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q7539194"
+    },
+    "start": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "1587-10-09T00:00:00Z"
+    },
+    "who": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q3045696"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "incursión de Portmán de 1587"
+    }
+   },
+   {
+    "s": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q134301517"
+    },
+    "place": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q6083217"
+    },
+    "pcoord": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "Point(-0.85260022 37.59133503)"
+    },
+    "en": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "1587 Portmán raid"
+    },
+    "t": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q7539194"
+    },
+    "start": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "1587-10-09T00:00:00Z"
+    },
+    "who": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q3045696"
+    },
+    "sLabel": {
+     "xml:lang": "es",
+     "type": "literal",
+     "value": "incursión de Portmán de 1587"
     }
    }
   ]
