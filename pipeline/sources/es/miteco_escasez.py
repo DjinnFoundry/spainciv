@@ -33,7 +33,6 @@ import csv
 import io
 import re
 import calendar
-from calendar import monthrange
 from collections import Counter
 from pathlib import Path
 
@@ -273,7 +272,7 @@ def parse(rows: list[dict], crosswalk: dict, features: list[dict], expected: int
 def vintage(month: str) -> str:
     """The last day of the latest month, as an English vintage ('31 October 2026'; texts_es.vintage translates it)."""
     y, m = map(int, month.split("-"))
-    return f"{monthrange(y, m)[1]} {calendar.month_name[m]} {y}"  # the C locale's English names
+    return f"{calendar.monthrange(y, m)[1]} {calendar.month_name[m]} {y}"  # the C locale's English names
 
 
 class MitecoEscasez(Source):

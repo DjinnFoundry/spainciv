@@ -1915,6 +1915,45 @@ null or the other way round, a hex's category is not the one its labelled bodies
 the labels, the counts of poor bodies differ from the interim's, fewer than 80 % of land hexes have a value, or a body
 touches no land hex and its code is not in `EXPLAINED`.
 
+### escasez.json (lazy, Spain)
+
+Built by `pipeline/build/spain_escasez.py` (`COUNTRIES = ("es",)`) from `miteco_escasez` (F159) and `_world`. Read by
+the `escasez` lens (`web/js/ext/escasez`, which adds the lens in the browser after `embalses`), the Land advisor's
+"Escasez de agua" section (`views/landScarcity.js`), the What's new item `escasez` and the Unciv drought
+(`spain_unciv_drought.season`); the browser reads it through the cached `loadData`, so one request. A map without the
+file (the US) never asks for it. About 100 kB, plus `escasez.en.json`.
+
+```jsonc
+{
+  "version": 1,
+  "months": ["2019-01", …, "2026-10"],   // every month, no gap
+  "plans": ["2018", …, "2026"],          // per month: the drought plans in force (2026 from June 2026)
+  "vintage": Text,                       // the last day of the last month
+  "categories": [{"id": "normalidad" | "prealerta" | "alerta" | "emergencia", "name": Text, "color", "description": Text}],
+  "null_label": Text, "note": Text, "description": Text,
+  "districts": {"ES010": "Miño-Sil", …},
+  "units": [{"code": "ES010_06", "name": "Limia", "district": "ES010",
+             "km2", "hexes", "land_hexes",     // km² on the equal-area map; land hexes it paints; land hexes it touches
+             "scenario": "0011122333…",        // one char per month: 0-3, "-" without a value; a split unit's is the
+                                               // most severe of its parts (E418)
+             "index": [433, …, null],          // the status index in thousandths, as printed; null for a text cell
+             "parts"?: [{"code": "ES020_0301", "name": "Tuerto", "from": "2025-11", "scenario", "index"}]}],
+  "cell_unit": [[start, length, unit], …],     // runs of hex indices painted by one unit
+  "land_in_polygons": 5100,                    // land hexes any polygon touches (the coverage check's base)
+  "excluded": [{"id", "name": Text, "agency": Text | null, "url" | null, "provinces": ["08", …]}],
+  "sources": ["miteco_escasez"]
+}
+```
+
+`check` (`spain_escasez.check`) fails on a scenario outside 0-3, a run off land or of an unknown unit, a split unit
+that is not the worst of its parts, a unit's `hexes` that are not its runs, fewer than 80 % of `land_in_polygons` with
+a unit, two units overlapping by more than 1 % of the smaller (on a 1 km lattice of the interim's polygons), a unit on
+no land hex outside `EXPLAINED`, and October 2026 not giving 8 units in Emergencia and 13 in Alerta (the memoria).
+
+Interim `miteco_escasez`: `{"months", "plans", "districts", "units": [{"code", "name", "district", "scenario",
+"index", "parts"?, "layer_km2" and "rings" (lon/lat) | "province"}], "notes"}`; `notes` lists the months two reports
+give differently (the later report wins).
+
 ### clima_futuro.json and clima_futuro_<ssp>_<period>.json (lazy, Spain)
 
 Built by `pipeline/build/spain_clima_futuro.py` (`COUNTRIES = ("es",)`) from `adaptecca_cmip6` (Escenarios-PNACC 2024:
@@ -2372,9 +2411,22 @@ weights give them when the mod is packaged. The numbers above are those of the c
 
 Both are computed from interim on every build; the numbers above are those of the current cache. The chances by city
 count, delays, culture and the gold of each application by rung and era span (`spain_unciv_fiestas.GOLD`, DECISIONS
-E367) are the modules' constants. The mod's `TileResources.json` adds six hidden stockpiles
+E367) are the modules' constants. The mod's `TileResources.json` adds ten hidden stockpiles
 (DECISIONS A89): `Fire aftermath due`, `Replanting due`, `Replanting kind`, `Fiesta rung`, `Fiesta rung since`,
-`Fiesta ruling due`.
+`Fiesta ruling due`, `Drought due`, `Drought over`, `Drought protected`, `Desalination reserve`.
+
+`summary.drought` (`spain_unciv_drought.season`, DECISIONS A153, E419), from `escasez.json`:
+
+```
+{"first_year": "2019-10", "last_year": "2026-09", "years": 7, "units": 128,
+ "spain_rate": 0.358, "one_in": 3,            // Spain's share of years in alert or emergency, per hex with a unit
+ "no_unit_tiles": 111, "lag_months": 11,      // Spanish land tiles without a unit; median Prealerta → Alerta
+ "classes": [{"terrain": "Plains", "tiles": 786, "weight": 383}, …],   // per mille, mean of Spain's tiles
+ "scale": 1000,
+ "texts": {"name", "event", "dam", "dam_effect", "plant", "plant_effect", "wait", "wait_effect", "trust",
+           "trust_effect", "drought_name", "drought_event", "held", "held_effect", "plant_held",
+           "plant_held_effect", "hit", "hit_effect", "pedia", "pay_<gold>"}}
+```
 
 Interim `miteco_repoblaciones` (DECISIONS F109): `{"updated": "2025-07-10", "years": {"2016": {"protective_ha",
 "productive_ha", "farmland_ha", "total_ha", "replacement_ha", "unreported": [INE community codes], "no_total": [INE

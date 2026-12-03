@@ -122,6 +122,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `mivau_precio_suelo` | Ministerio de Vivienda, Estadística de Precios de Suelo in the Transportes statistics bulletin: tables 4 (price per m²) and 1 (sales), by province and quarter (BIFF8) | Public-sector information, reuse citing the source and the date of last update (Ley 37/2007): the vintage gives the later of the two workbooks' Last-Modified («actualizado el 9 de octubre de 2026»), shown in the advisor's sources and the Almanac | Prosperity advisor: price of urban land sold, by province (the median of the last four quarters) |
 | `siu_clases_suelo` | Ministerio de Vivienda y Agenda Urbana, Sistema de Información Urbana: the ArcGIS REST service `SIU/CLASES_DE_SUELO` (21,961 polygons, one per municipality, class and NuclRural; lon/lat simplified to 0.0005°, 44 pages of 500) and the ZIP «Datos alfanuméricos SIU - Excel» of 26 November 2026 (`clases_suelo_mun.xlsx`, `clases_suelo_nac.xlsx`, `plan_mun.xlsx`) | CC BY 4.0, citing «© Dir. Gral.Arquitectura, Vivienda y Suelo - Ministerio de Fomento» (IDEE INSPIRE records `spamfomplaneamientourbanistico2015` and `spamfomwfsvivenda`) | Urban land, land zoned for development and age of the town plan lenses; Land advisor: land classification |
 | `miteco_masas_subterraneas` | MITECO, Dirección General del Agua: shapefile «Estado de las masas de agua subterránea PHC (2022-2027)» (804 bodies, 1:25.000, updated 15 June 2025; downloaded by hand because the link asks for an ALTCHA challenge, adopted with its pinned SHA-256) and the open-data CSV `groundwaterbody-estado-masas.csv` (WISE schema), which must agree body by body | CC BY 4.0 (CKAN records), citing «© Ministerio para la Transición Ecológica y el Reto Demográfico» | Groundwater lens; Land advisor: groundwater |
+| `miteco_escasez` | MITECO, Observatorio Nacional de la Sequía: the Annex 3 tables of the eight November drought and scarcity reports 2019-2026 (scenario by cell colour, read by hand with `tools/escasez_pdf.py`), and the Dirección General del Agua's scarcity-unit polygons (ArcGIS Online `ESCASEZ_UT_corr`, served by EMGRISA) | Public-sector information, citing the source and date (Ley 37/2007); the polygons' item states no licence (F159, pending review) | Water scarcity lens; Land advisor; What's new; Unciv drought |
 | `mivau_valor_tasado` | Ministerio de Vivienda, appraised value of free-market housing per m² (CSV VDP006_01), latest quarter with all 52 provinces | Public-sector information, citing the source | Home value lens, by province |
 | `eptmc` | Ministerio de Transportes y Movilidad Sostenible: Encuesta Permanente de Transporte de Mercancías por Carretera 2025, annual tables (BIFF8 .xls read by `pipeline/core/xls.py`; tables 6.3, 6.7, 6.8, 7.5). The download sends a desktop-browser User-Agent: the ministry's firewall answers 403 to scripted ones | Ministry reuse conditions (Ley 37/2007, transportes.gob.es/aviso-legal): the page cites «Origen de los datos: Ministerio de Transportes y Movilidad Sostenible» with a link and the workbook's update date (its Last-Modified, `updated` in trade.json) | Trade routes and the Commerce advisor (`pipeline/build/spain_trade.py`): tonnes between the autonomous communities by road, Spanish trucks over 3.5 t. Communities, not provinces: the survey is representative only at that level. The 30 largest pairs of the 15 mainland communities, both directions summed, drawn straight between the communities' anchors; average haul = tonne-km ÷ tonnes. Flows with the Balearic and Canary Islands, Ceuta and Melilla are not significant (`..`), kept as null: those communities have totals, no routes and no anchor. The workbook's undefined `.` and `-` are null too, never zero (DECISIONS A30, F36) |
 | `ine_padron` | INE table 29005 (Padrón revision by municipality) | CC BY 4.0, citing INE | Population, growth, density lens |
@@ -395,6 +396,26 @@ from the community, ten or more ties, under 40 provinces, and eight declared one
 «Where to move» leaves them out) and pairs alike by construction (same source, derived, the same thing twice) are
 listed with their reasons. Today: 47 lenses, 1,047 pairs, r_crit 0.278 (0.294 with 45 provinces). It uses no source of
 its own and is not a daily-game clue (province figures). Rebuild with `build spain_parecidos --country es`.
+
+## Water scarcity
+
+The «Escasez de agua» / "Water scarcity" lens (after «Embalses», `#lens=escasez&escasez_mes=2022-08`) paints each hex
+with the official monthly scarcity scenario of its Unidad Territorial de Escasez, January 2019 to the latest month,
+from MITECO's monthly drought and scarcity reports; the panel steps month by month, plays, counts the units per
+scenario against the month before and lists the units in emergency and alert. The intracommunity basins, the Balearic
+and the Canary Islands are not in MITECO's reports and stay null, with the agency that publishes them in the tooltip.
+The 2026 plans split two units without open boundaries: their polygon takes the worse part. The same file feeds the
+Land advisor, a What's new item and the Unciv drought (DECISIONS A152, A153, E417-E420, F159).
+
+To add a month: put the new report's file in `miteco_escasez.REPORTS`, then
+
+    UV_FROZEN=1 uv run python -m pipeline fetch miteco_escasez --country es
+    python3 -I pipeline/sources/es/tools/escasez_pdf.py data/raw/miteco_escasez/*.pdf pipeline/sources/es/data/escasez_ute.csv
+    UV_FROZEN=1 uv run python -m pipeline process miteco_escasez --country es
+    UV_FROZEN=1 uv run python -m pipeline build --country es
+
+The tool needs poppler (`pdftotext`, `pdftocairo`). A new unit of a plan fails the process until it has a row in
+`escasez_ute_crosswalk.csv`; a report's memoria counts go in `escasez_memoria_totales.csv`.
 
 ## Publishing
 

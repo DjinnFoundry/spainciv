@@ -6,6 +6,13 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **Escasez de agua.** Una lente de riesgos pinta el escenario oficial de escasez (normalidad, prealerta, alerta,
+  emergencia) de cada unidad de las demarcaciones intercomunitarias, mes a mes desde enero de 2019, leído del color de
+  las tablas de los informes de sequía y escasez del MITECO y comprobado con los recuentos de cada informe. El panel
+  pasa los meses uno a uno, compara con el mes anterior y lista las unidades en emergencia y alerta; las cuencas
+  internas y las islas quedan sin datos con el organismo que las publica. El consejero de la tierra tiene una sección
+  nueva, las Novedades un tipo nuevo y el mod de Unciv un aviso de sequía que se paga con un embalse o una desaladora
+  (A152, A153, E417-E420, F159).
 - **«Tres ciudades».** Una tercera pestaña del juego: funda tres ciudades sobre el mapa real y hazlas crecer en diez
   turnos, los años del Padrón de 2016 a 2025. Cada turno cada ciudad gana un hexágono (el que elijas, con sus puntos
   escritos en el mapa, o el de más patrimonio) y suma su Comida, Producción, Ciencia y Cultura (censo de 2024 e I+D
