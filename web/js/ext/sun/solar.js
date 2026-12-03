@@ -23,8 +23,8 @@
 
 const RAD = Math.PI / 180;
 const DAY_MIN = 1440;
-const SUN_ZENITH = 90.833; // degrees: the sun's upper edge on the horizon, refraction included
-const CIVIL_ZENITH = 96; // degrees: the sun's centre 6° below the horizon (USNO's civil twilight)
+export const SUN_ZENITH = 90.833; // degrees: the sun's upper edge on the horizon, refraction included
+export const CIVIL_ZENITH = 96; // degrees: the sun's centre 6° below the horizon (USNO's civil twilight)
 
 /** The quantities the lens can show, in the order of its switch. */
 export const MODES = ["sunset", "sunrise", "day", "noon"];
