@@ -4,8 +4,10 @@
 // the timeline's two views): picking any of them opens it, moving between them keeps it open, and any other lens
 // closes it.
 //
-//   const panel = lensPanel(app, lens | [lens, ...], {mode, width, label, open(dock), close(), pick()})
+//   const panel = lensPanel(app, lens | [lens, ...], {mode, width, label, keeps, open(dock), close(), pick()})
 //     label         the dock's accessible name (the first lens's name by default)
+//     keeps         other lenses the panel shows (lenses.json's, that a game request or an advisor may put on): picking
+//                   one keeps the open panel open, but never opens it
 //     open(dock)    fill the dock (it is empty and on screen, one of the lenses already active)
 //     close()       forget what the panel holds; the dock is emptied and hidden after it
 //     pick()        the lens the panel opens on when none of its lenses is active (the first by default)
@@ -55,16 +57,17 @@ function drawKey(dock, lens, label, owner) {
   key.setAttribute("aria-label", `${label}: ${marks.join(", ")}`);
 }
 
-export function lensPanel(app, lensOrLenses, { mode, width = 360, label, open, close, pick }) {
+export function lensPanel(app, lensOrLenses, { mode, width = 360, label, keeps = [], open, close, pick }) {
   const lenses = [].concat(lensOrLenses);
   const mine = (l) => lenses.includes(l);
+  const kept = (l) => mine(l) || keeps.includes(l);
   let dock = null, leaving = false;
   const onClick = (e) => e.target.closest?.("[data-close]") && app.setMode(null);
 
   app.on("lens", (l) => {
     if (mine(l)) {
       if (app.mode !== mode) app.setMode(mode);
-    } else if (app.mode === mode && !leaving) app.setMode(null);
+    } else if (app.mode === mode && !leaving && !kept(l)) app.setMode(null);
   });
 
   app.registerMode(mode, {

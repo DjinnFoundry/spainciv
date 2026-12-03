@@ -1239,13 +1239,17 @@ body.mu-pills #minimap-wrap, body.mu-pills .minimap-toggle { display: none; }
    table of the fold, which scrolls sideways inside the dock rather than widening the page. */
 .cz-btns { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
 .cz-top { margin: 6px 0 0; }
-.cz-quote { margin: 6px 0; padding-left: 8px; border-left: 2px solid var(--line); font-size: 12px; }
-.cz-quote a, .cz-exact a { color: var(--gold-bright); }
+.cz-cite a, .cz-exact a { color: var(--gold-bright); }
 .cz-exact { margin-top: 10px; font-size: 12px; }
 .cz-exact summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; color: var(--gold-bright); }
-.cz-scroll { overflow-x: auto; margin-top: 6px; }
+/* The table is wider than the dock: the province column stays put, and a shadow on the right edge says there is more
+   until the scroll reaches it (the cover scrolls with the table, the shadow stays). */
+.cz-scroll { overflow-x: auto; margin-top: 6px;
+  background: linear-gradient(to left, #101923 40%, rgba(16, 25, 35, 0)) right / 24px 100% no-repeat local,
+              radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0)) right / 12px 100% no-repeat scroll; }
 .cz-table { border-collapse: collapse; font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cz-table th, .cz-table td { padding: 2px 4px; text-align: right; border-bottom: 1px solid var(--line); }
-.cz-table th[scope="row"] { text-align: left; font-weight: normal; }
+.cz-table th:first-child { position: sticky; left: 0; text-align: left; background: #101923; /* --panel without its alpha */ }
+.cz-table th[scope="row"] { font-weight: normal; }
 .cz-table .cz-spain th, .cz-table .cz-spain td { font-weight: bold; }
 @media (max-width: 700px) { .cz-btns .tl-btn { min-height: 40px; } }

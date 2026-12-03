@@ -1,9 +1,12 @@
 """The panel «Cazador y presa» in the browser (web/js/ext/cazador, DECISIONS A166, E445-E447) on Spain's
-cazador_presa.json, driven by the stand-in app of tests/js_app.py: the links that open it, the atlas lenses filled
-once the file loads, the top lines held to the web's game-copy rules (A129) in both languages, and the fold's table.
-Run with node; skipped without it."""
+cazador_presa.json, driven by the stand-in app of tests/js_app.py: the links that open it, the lynx and wolf that
+never do (a game request puts the wolf on in the game's mode), the atlas lenses filled once the file loads, the
+predator-prey overlap counted from the shipped lenses, the panel's lines held to the web's game-copy rules (A129) in
+both languages, the quotes in the fold, and the fold's table. Run with node; skipped without it."""
 
+import html
 import json
+import re
 import unittest
 
 from pipeline.build import game_copy as copy
@@ -12,6 +15,18 @@ from tests import js_app
 
 DATA = ROOT / "sites" / "es" / "data"
 SPECIES = ("conejo", "corzo", "jabali")
+
+
+def lens_values(lens_id: str) -> list:
+    """A lens's values from lenses.json, or from its own file when it is a lazy one (A178)."""
+    lens = next(l for l in json.loads((DATA / "lenses.json").read_text())["lenses"] if l["id"] == lens_id)
+    return lens["values"] if "values" in lens else json.loads((DATA / f"{lens['values_from']}.json").read_text())["values"]
+
+
+def lines(page: str, cls: str = "cz-top") -> list[str]:
+    """The sentences of the panel's paragraphs of class `cls`, unescaped."""
+    paras = [html.unescape(p) for p in re.findall(rf'<p class="{cls}">(.*?)</p>', page, re.S)]
+    return [x for p in paras for x in re.split(r"(?<=\.) ", p.strip()) if x]
 
 
 def panel(link: str = "#lens=conejo_atlas", lang: str = "es", data=("cazador_presa",), then: str = ""):
@@ -35,6 +50,7 @@ def panel(link: str = "#lens=conejo_atlas", lang: str = "es", data=("cazador_pre
                                  unit: atlas.unit, note: atlas.note, description: atlas.description }},
               tops: doc ? M.SPECIES.map((sp) => M.topLine(doc, sp, names, '{lang}')) : null,
               top: doc ? M.top(doc, 'conejo') : null,
+              overlap: doc ? M.overlap(await app.lensValues('wolf'), doc, 'corzo', world.owner) : null,
               fold: doc ? M.foldRows(doc, names, '{locale}') : null,
               blank: M.cell(null), released: doc ? M.releasedLine(doc) : null,
               html: dockHtml(), added: [...app.lensById.keys()].filter((id) => id.endsWith('_atlas')) }});
@@ -65,10 +81,33 @@ class CazadorPanelTest(unittest.TestCase):
         self.assertIn("Cazador y presa", got["html"])
         self.assertIn('data-lens="corzo_atlas"', got["html"])
 
-    def test_the_lynx_and_harvest_lenses_open_it_too(self):
-        for link in ("#lens=lynx", "#lens=wolf", "#lens=caza_jabali"):
+    def test_the_harvest_lenses_open_it_too(self):
+        got = panel("#lens=caza_jabali")
+        self.assertEqual((got["mode"], got["lens"]), ("cazador", "caza_jabali"))
+
+    def test_the_lynx_and_wolf_never_open_it(self):
+        for link in ("#lens=lynx", "#lens=wolf"):
             got = panel(link)
-            self.assertEqual((got["mode"], got["lens"]), ("cazador", link.split("=")[1]), link)
+            self.assertEqual((got["mode"], got["lens"], got["loads"]), (None, link.split("=")[1], []), link)
+
+    def test_with_the_game_open_the_wolf_request_keeps_the_game(self):
+        # The «lobo» request's «ver lente» button calls app.setLens('wolf') in the game's mode (requestsPanel.js).
+        got = panel("", then="""
+            app.registerMode('game', { enter() {}, exit() {} });
+            app.setMode('game');
+            await app.setLens('wolf');
+            for (let i = 0; i < 4; i++) await tick();""")
+        self.assertEqual((got["mode"], got["lens"]), ("game", "wolf"))
+
+    def test_the_lynx_and_wolf_buttons_keep_the_open_panel_open(self):
+        got = panel("#lens=caza_conejo", then="""
+            await app.setLens('wolf');
+            for (let i = 0; i < 4; i++) await tick();""")
+        self.assertEqual((got["mode"], got["lens"]), ("cazador", "wolf"))
+        got = panel("#lens=caza_conejo", then="""
+            await app.setLens('income');
+            for (let i = 0; i < 4; i++) await tick();""")
+        self.assertEqual((got["mode"], got["lens"]), (None, "income"), "any other lens closes it")
 
     def test_nothing_without_the_file(self):
         got = panel("#lens=lynx", data=())
@@ -79,9 +118,39 @@ class CazadorPanelTest(unittest.TestCase):
             self.assertEqual(len(got["tops"]), 3)
             for line in got["tops"]:
                 self.assertEqual(copy.web_problems(line, lang), [], line)
-        self.assertTrue(self.es["tops"][0].startswith("Donde más conejos se cazan: "))
         for line in self.es["tops"]:
             self.assertRegex(line, r"por cada 100 km²\.$")
+
+    def test_top_lines_say_the_blank_provinces_are_out_of_the_running(self):
+        self.assertTrue(self.es["tops"][0].startswith("Donde más conejos se cazan entre las provincias con cifra: "))
+        self.assertTrue(self.en["tops"][1].startswith("Most roe deer hunted among the provinces with a figure: "))
+
+    def test_every_panel_sentence_has_one_rounded_figure(self):
+        for got, lang in ((self.es, "es"), (self.en, "en")):
+            said = lines(got["html"])
+            self.assertEqual(len(said), 3 * 2 + 3, "two sentences per overlap line, one per top line")
+            for line in said:
+                self.assertEqual(copy.web_problems(line, lang), [], line)
+
+    def test_the_overlap_counts_the_predators_hexes_with_the_prey_in_the_atlas(self):
+        wolf, corzo = lens_values("wolf"), self.doc["atlas"]["corzo"]["values"]
+        land = [i for i, o in enumerate(self.world["owner"]) if o >= 0]
+        with_wolf = [i for i in land if (wolf[i] or 0) > 0]
+        self.assertEqual(self.es["overlap"], {
+            "predator": len(with_wolf), "both": sum(1 for i in with_wolf if (corzo[i] or 0) > 0),
+            "land": len(land), "prey": sum(1 for i in land if (corzo[i] or 0) > 0)})
+        self.assertIn("El atlas de 2007 registra corzo en ", self.es["html"])
+        self.assertIn("Lobo y corzo: ", self.es["html"])
+        self.assertIn("Wolf and roe deer: ", self.en["html"])
+
+    def test_the_quotes_are_in_the_fold_marked_as_spanish_on_english_pages(self):
+        for got in (self.es, self.en):
+            main, fold = got["html"].split('<details class="cz-exact">')
+            for pair in self.doc["pairs"]:
+                self.assertNotIn(html.escape(pair["quote"], quote=False)[:40], main)
+                self.assertIn(html.escape(pair["quote"], quote=False)[:40], fold)
+        self.assertIn("Quoted in the original Spanish:", self.en["html"])
+        self.assertIn("Cita literal:", self.es["html"])
 
     def test_the_top_province_has_the_most_per_km2(self):
         rows = self.doc["harvest"]["provinces"]

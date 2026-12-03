@@ -23,7 +23,8 @@ export function top(doc, sp) {
   return best;
 }
 
-/** «Donde más conejos se cazan: Madrid, más de 6000 por cada 100 km².»: one rounded figure (approx.js, A129). */
+/** «Donde más conejos se cazan entre las provincias con cifra: Madrid, más de 6000 por cada 100 km².»: one rounded
+ *  figure (approx.js, A129); the provinces the sheet leaves blank are not in the running, and the line says so. */
 export function topLine(doc, sp, names, lang) {
   const best = top(doc, sp);
   return best ? t(`cazador.top.${sp}`, { place: names[best.k], n: approx(best.value, lang) }) : "";
@@ -36,6 +37,23 @@ export function atlasValues(doc, sp, owner) {
   let sum = 0, n = 0;
   values.forEach((v, i) => { if (v != null && owner[i] >= 0) { sum += v; n++; } });
   return { values, national: n ? Math.round((sum / n) * 1e4) / 1e4 : null };
+}
+
+/** How a predator lens and a prey's atlas meet, in land hexes: `predator` with the predator's value above 0 (EEA
+ *  squares, 2013-2018), `both` of those with the prey's atlas share above 0 (2007 squares, whole percents), and the same
+ *  share over the whole map: `prey` of the `land` hexes. Counts of hexes, never of animals. */
+export function overlap(predatorValues, doc, sp, owner) {
+  const atlas = doc.atlas[sp].values;
+  const out = { predator: 0, both: 0, land: 0, prey: 0 };
+  owner.forEach((o, i) => {
+    if (o < 0) return;
+    const has = atlas[i] > 0, hunts = predatorValues[i] > 0;
+    out.land++;
+    if (has) out.prey++;
+    if (hunts) out.predator++;
+    if (has && hunts) out.both++;
+  });
+  return out;
 }
 
 /** A count of the fold's table: the number, or «sin dato» for a blank. */
