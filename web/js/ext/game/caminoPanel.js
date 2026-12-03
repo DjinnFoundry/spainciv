@@ -21,12 +21,13 @@ const ROUTE_PX = 3; // css px of the dashed line at any zoom
 const NEXT_COLOR = "#f4e7c4";
 const INK = "#7a2331"; // the stamps' ink on the card
 const PAPER = ["#f3e9d2", "#e6d6b2"];
+const ROUTE_PAD = { padRight: 150, padTop: 70 }; // css px around the route on a desktop (frameRoute)
 const isPhone = () => globalThis.matchMedia?.("(max-width: 700px)").matches ?? false;
 
 /**
  * The tab's controller. ctx: {w, shown() (the tab is on screen), state() (the pilgrimage as stored now, normalized),
- * day() (today's puzzle day), begin() (set off, or start another), storageOk(), shareUrl(hashValue), downloadCard(button,
- * draw, fileName)}. Returns {render(el), leave()}: the first render after the tab opens registers the map overlay and
+ * day() (today's puzzle day), puzzle() (today's {won, over}), begin(giveUp) (set off, start another, or with giveUp
+ * drop one that can no longer arrive in time), storageOk(), shareUrl(hashValue), downloadCard(button, draw, fileName)}. Returns {render(el), leave()}: the first render after the tab opens registers the map overlay and
  * frames the route, leave() removes the overlay.
  */
 export function caminoTab(app, doc, ctx) {
@@ -78,10 +79,11 @@ export function caminoTab(app, doc, ctx) {
     mark = flyToCells(app, stage.cells, FLY_SCALE, cover());
   }
 
-  /** The whole route in view, without a ring: the tab has just opened. */
+  /** The whole route in view, without a ring: the tab has just opened. On a desktop the first stages sit at the east
+   *  end, where Pamplona's banner would cover them at the tightest fit: a wider margin there and above. */
   function frameRoute() {
     const b = app.highlightBounds({ cells: new Set(route) });
-    if (b) app.fitBounds(b.x0, b.y0, b.x1, b.y1, cover());
+    if (b) app.fitBounds(b.x0, b.y0, b.x1, b.y1, isPhone() ? cover() : ROUTE_PAD);
   }
 
   // --- the dock -----------------------------------------------------------------------------------------------------
@@ -134,33 +136,41 @@ export function caminoTab(app, doc, ctx) {
       frameRoute();
     }
     state = ctx.state();
-    const p = C.progress(doc, state), say = C.sentences(doc, state, ctx.day());
+    const p = C.progress(doc, state), say = C.sentences(doc, state, ctx.day(), ctx.puzzle());
     const storage = ctx.storageOk() ? "" : para(t("game.camino.noStorage"), "muted gm-camino-note");
-    const startBtn = (key) => `<div class="gm-buttons"><button type="button" class="btn gm-camino-start">${esc(t(key))}</button></div>`;
+    const startBtn = (key, giveUp = false) => (ctx.storageOk()
+      ? `<div class="gm-buttons"><button type="button" class="btn gm-camino-start"${giveUp ? " data-give-up" : ""}>${esc(t(key))}</button></div>` : "");
     let body;
     if (state.start == null) {
       const first = doc.stages[0];
       body = `${say.intro.map((x) => para(x)).join("")}
-        ${ctx.storageOk() ? startBtn("game.camino.start") : storage}
+        ${startBtn("game.camino.start") || storage}
         <p class="gm-camino-next">${esc(say.next)}</p>
         <div class="gm-buttons"><button type="button" class="btn gm-camino-see" data-n="${first.n}">${esc(t("game.camino.see"))}</button></div>
         ${ficha(first)}`;
     } else {
       const head = `<h3 class="gm-sub">${esc(t("game.camino.heading", { route: doc.route.name, n: p.stage, total: doc.stages.length }))}</h3>`;
-      const trips = state.trips.length ? para(t("game.camino.trips", { n: state.trips.length }), "muted") : "";
+      const walked = state.trips.length + (p.done ? 1 : 0); // the one just finished is not in `trips` yet
+      const trips = walked ? para(t("game.camino.trips", { n: walked }), "muted") : "";
       body = head + storage + (p.next
         ? `<p class="gm-camino-next">${esc(say.next)}</p>
            <div class="gm-buttons"><button type="button" class="btn gm-camino-see" data-n="${p.next.n}">${esc(t("game.camino.see"))}</button></div>
-           ${ficha(p.next)}${para(say.kmLeft)}${para(say.daysLeft)}${para(say.slack)}`
-        : `<section class="gm-end">${para(say.arrived, "gm-verdict")}${para(say.verdict)}</section>`)
+           ${ficha(p.next)}${para(say.kmLeft)}${para(say.daysLeft)}${para(say.slack)}
+           ${say.giveUp ? para(say.giveUp) + startBtn("game.camino.giveUpButton", true) : ""}`
+        : `<section class="gm-end">${para(say.arrived, "gm-verdict")}${para(say.verdict)}${startBtn("game.camino.again")}</section>`)
         + credencial(state) + trips + `
         <div class="gm-buttons"><button type="button" class="btn gm-camino-copy">${esc(t("game.camino.copy"))}</button>
           ${typeof navigator.share === "function" ? `<button type="button" class="btn gm-camino-native">${esc(t("game.share"))}</button>` : ""}
-          <button type="button" class="btn gm-camino-image">${esc(t("game.image"))}</button></div>
-        ${p.done && ctx.storageOk() ? startBtn("game.camino.again") : ""}`;
+          <button type="button" class="btn gm-camino-image">${esc(t("game.image"))}</button></div>`;
     }
     el.innerHTML = `<section class="gm-camino">${body}${how(say.how)}</section>`;
-    el.querySelectorAll(".gm-camino-start").forEach((b) => (b.onclick = () => { ctx.begin(); render(); app.requestDraw(); }));
+    el.querySelectorAll(".gm-camino-start").forEach((b) => (b.onclick = () => {
+      const giveUp = b.dataset?.giveUp != null;
+      if (giveUp && globalThis.confirm && !globalThis.confirm(t("game.camino.giveUpConfirm"))) return;
+      ctx.begin(giveUp);
+      render();
+      app.requestDraw();
+    }));
     el.querySelectorAll(".gm-camino-see").forEach((b) => (b.onclick = () => flyTo(doc.stages[b.dataset.n - 1])));
     const copy = el.querySelector(".gm-camino-copy");
     if (copy) copy.onclick = async () => app.ui.toast(t((await copyText(text(state))) ? "game.camino.copied" : "game.copyFailed"));
@@ -211,10 +221,13 @@ export function credencialCard(doc, state, dateText) {
   bg.addColorStop(1, PAPER[1]);
   g.fillStyle = bg;
   g.fillRect(0, 0, CARD_W, CARD_H);
-  // A folded sheet: two faint creases.
+  // 33 stamps in three rows of eleven, the middle row halfway between the heading (down to y 110) and the credit (from
+  // CARD_H - 56).
+  const cols = 11, r = 46, DATE_Y = r - 22, DATE_W = 2 * Math.sqrt((r - 6) ** 2 - (DATE_Y + 5) ** 2) - 4, x0 = 56 + r / 2, dx = (CARD_W - 2 * x0) / (cols - 1), dy = 136, y0 = (110 + CARD_H - 56) / 2 - dy;
+  // A sheet folded in three: two faint creases, between the fourth and fifth columns and their mirror.
   g.strokeStyle = "rgba(120,95,60,.18)";
   g.lineWidth = 2;
-  for (const x of [CARD_W / 3, (2 * CARD_W) / 3]) {
+  for (const x of [x0 + 3.5 * dx, x0 + 6.5 * dx]) {
     g.beginPath();
     g.moveTo(x, 0);
     g.lineTo(x, CARD_H);
@@ -235,8 +248,6 @@ export function credencialCard(doc, state, dateText) {
   g.font = `18px ${SERIF}`;
   g.fillText(fit(g, t("game.title"), 420), CARD_W - 48, 96);
 
-  // 33 stamps in three rows of eleven.
-  const cols = 11, r = 46, DATE_Y = r - 22, DATE_W = 2 * Math.sqrt((r - 6) ** 2 - (DATE_Y + 5) ** 2) - 4, x0 = 56 + r / 2, dx = (CARD_W - 2 * x0) / (cols - 1), y0 = 190, dy = 128;
   g.textAlign = "center";
   doc.stages.forEach((s, k) => {
     const x = x0 + (k % cols) * dx, y = y0 + Math.floor(k / cols) * dy, day = state.stamps[k];

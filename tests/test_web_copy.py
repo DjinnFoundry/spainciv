@@ -167,16 +167,18 @@ class BuiltTextsTest(unittest.TestCase):
 
     @unittest.skipUnless(CJ.NODE, "node is not installed")
     def test_camino_sentences(self):
-        # Every sentence of the Camino tab, at every stage, on a day before, on and after the goal, arrived on time and
-        # late; plus the «Hoy» line of every stamp.
+        # Every sentence of the Camino tab, at every stage, on a day before, on and after the goal, with today still to
+        # play or over (the offer to leave a Camino that cannot arrive among them), arrived on time and late; plus the
+        # «Hoy» line of every stamp.
         for lang in LANGS:
             texts = CJ.run("""
                 const all = [];
                 for (const today of [5, 209, 210, 240, 241, 300]) {
                   all.push(...Object.values(C.sentences(doc, C.normalize(null), today)).flat());
-                  let s = C.begin(null, 1, true);
+                  let s = C.begin(null, 1, { won: true });
                   for (let d = 2; d <= 34; d++) {
-                    all.push(...Object.values(C.sentences(doc, s, today)).flat(), C.stampNews(doc, s, d - 1));
+                    for (const puzzle of [{}, { over: true }]) all.push(...Object.values(C.sentences(doc, s, today, puzzle)).flat());
+                    all.push(C.stampNews(doc, s, d - 1));
                     s = C.stamp(s, d);
                   }
                 }

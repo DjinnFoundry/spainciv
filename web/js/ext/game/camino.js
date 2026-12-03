@@ -43,18 +43,18 @@ export function goalDay(startDay) {
   }
 }
 
-/** The first Holy Year after the goal's. */
-export function nextHolyYear(goal) {
-  let y = dateOf(goal).y + 1;
-  while (!holyYear(y)) y++;
+/** The first Holy Year whose 25 July comes after puzzle `day` (an arrival too late for its goal). */
+export function nextHolyYear(day) {
+  let y = dateOf(day).y;
+  while (!holyYear(y) || dayOf(y, HOLY.month, HOLY.day) <= day) y++;
   return y;
 }
 
 const isDay = (d) => Number.isInteger(d) && d > 0;
 
 /** The pilgrimage as saved, cleaned: {start: day | null, stamps: [day…], end: day | null, trips: [{start, end}]}.
- *  Stamps are whole days from `start` on, sorted, without repeats, at most STAGES; `end` is the 33rd stamp's day.
- *  Anything else (null, a string, a tampered entry) is dropped. */
+ *  `start` is the first puzzle day that can stamp it; stamps are whole days from `start` on, sorted, without repeats, at
+ *  most STAGES; `end` is the 33rd stamp's day. Anything else (null, a string, a tampered entry) is dropped. */
 export function normalize(state) {
   const s = state && typeof state === "object" && !Array.isArray(state) ? state : {};
   const start = isDay(s.start) ? s.start : null;
@@ -69,14 +69,22 @@ export function normalize(state) {
 /** A pilgrimage set off and not finished. */
 export const walking = (state) => state.start != null && state.end == null;
 
-/** Set off on puzzle `day`: today's win (`wonToday`) stamps stage 1 at once, unless it already stamped the last stage of
- *  the pilgrimage just finished (one win, one stage). A finished pilgrimage goes to `trips`; one on the way is kept as
- *  it is. */
-export function begin(state, day, wonToday) {
+/** The first day that can stamp a pilgrimage set off on puzzle `day`, whose puzzle is `puzzle` ({won, over}; over and
+ *  not won is a loss): that day while it is still to play, or won without having stamped a stage of the pilgrimage
+ *  before (one win, one stage); otherwise the next day. */
+export const firstDay = (state, day, { won = false, over = won } = {}) =>
+  !over || (won && !state.stamps.includes(day)) ? day : day + 1;
+
+/** Set off on puzzle `day` (`puzzle` as firstDay()'s): a win that day stamps stage 1 at once; a pilgrimage that starts
+ *  the next day cannot take that day's win on a later reopening. A finished pilgrimage goes to `trips`; one on the way
+ *  is kept as it is, unless `giveUp` (it can no longer arrive in time, as sentences() says): then it is dropped and
+ *  not counted. */
+export function begin(state, day, puzzle = {}, giveUp = false) {
   const s = normalize(state);
-  if (walking(s)) return s;
+  if (walking(s) && !giveUp) return s;
   const trips = s.end != null ? [...s.trips, { start: s.start, end: s.end }].slice(-TRIPS_KEPT) : s.trips;
-  return normalize({ start: day, stamps: wonToday && day !== s.end ? [day] : [], trips });
+  const next = normalize({ start: firstDay(s, day, puzzle), stamps: [], trips });
+  return puzzle.won ? stamp(next, day) : next;
 }
 
 /** The pilgrimage with puzzle `day` won: the next stage stamped, once a day, from the start day on, at most STAGES. */
@@ -105,42 +113,49 @@ export const onTime = (state, goal = goalDay(state.start)) => state.end != null 
 
 const km = (x) => approx(x, lang());
 
-/** Days to spare on puzzle day `today`: the days left to win, up to the goal day (today among them while it has no
- *  stamp), less the stages still to walk. Negative when even a win every day arrives too late. */
-export function slack(doc, state, today) {
+/** Days to spare on puzzle day `today`: the days left to win, up to the goal day, less the stages still to walk.
+ *  Today counts only while it can still stamp (`playable`: its puzzle not yet over; a win today has stamped already or
+ *  cannot stamp, a loss cannot). Negative when even a win every day arrives too late. */
+export function slack(doc, state, today, playable) {
   const p = progress(doc, state);
-  const days = goalDay(state.start) - today + (state.stamps.includes(today) ? 0 : 1);
+  const days = goalDay(state.start) - today + (playable ? 1 : 0);
   return days - (doc.stages.length - p.stage);
 }
 
-/** The tab's sentences for the pilgrimage on puzzle day `today` (each held to the game's copy rules, E408):
- *  {intro: [..] (before setting off), next (also before), kmLeft, daysLeft, slack, arrived, verdict, how: [..]}; null
- *  where it does not apply. */
-export function sentences(doc, state, today) {
-  const p = progress(doc, state);
-  const goal = goalDay(state.start ?? today), year = dateOf(goal).y;
+/** Days to spare under which the tab says how many are left; with more, the deadline does not yet change a thing. */
+export const SLACK_SHOWN = 30;
+
+/** The tab's sentences for the pilgrimage on puzzle day `today`, whose puzzle is `puzzle` ({won, over}, as
+ *  firstDay()'s; each sentence held to the game's copy rules, E408): {intro: [..] (before setting off), next (also
+ *  before), kmLeft, daysLeft, slack (only under SLACK_SHOWN days to spare), giveUp, arrived, verdict, how: [..]}; null
+ *  where it does not apply. `giveUp`, for a pilgrimage that cannot arrive even winning every day left, names the goal of
+ *  one set off today instead. */
+export function sentences(doc, state, today, puzzle = {}) {
+  const p = progress(doc, state), playable = !(puzzle.over ?? puzzle.won);
+  const goal = goalDay(state.start ?? firstDay(state, today, puzzle)), year = dateOf(goal).y;
   const out = {
     intro: [t("game.camino.intro.rule"),
       t("game.camino.intro.count", { n: doc.stages.length, from: doc.stages[0].from, to: doc.stages.at(-1).to }),
       t("game.camino.intro.goal", { year })],
     how: [t("game.camino.how.rule"), t("game.camino.how.day"), t("game.camino.how.source"), t("game.camino.how.holy")],
-    next: null, kmLeft: null, daysLeft: null, slack: null, arrived: null, verdict: null,
+    next: null, kmLeft: null, daysLeft: null, slack: null, giveUp: null, arrived: null, verdict: null,
   };
   if (p.next) out.next = t("game.camino.next", { from: p.next.from, to: p.next.to, km: km(p.next.km) });
   if (state.start == null) return out;
   if (p.next) {
     out.kmLeft = t("game.camino.kmLeft", { km: km(p.kmLeft) });
-    const days = goal - today, spare = slack(doc, state, today);
+    const days = goal - today, spare = slack(doc, state, today, playable);
     out.daysLeft = days > 0 ? t("game.camino.daysLeft", { n: days, fig: approx(days, lang()) })
       : days === 0 ? t("game.camino.today") : t("game.camino.past", { year });
-    if (days >= 0) {
+    if (days >= 0 && spare < SLACK_SHOWN) {
       out.slack = spare < 0 ? t("game.camino.slack.late", { year })
         : spare === 0 ? t("game.camino.slack.none") : t("game.camino.slack", { n: spare, fig: approx(spare, lang()) });
     }
+    if (spare < 0) out.giveUp = t("game.camino.giveUp", { year: dateOf(goalDay(firstDay(state, today, puzzle))).y });
   } else {
     out.arrived = t("game.camino.arrived", { to: doc.stages.at(-1).to });
     out.verdict = onTime(state, goal) ? t("game.camino.onTime", { year })
-      : t("game.camino.late", { year, next: nextHolyYear(goal) });
+      : t("game.camino.late", { year, next: nextHolyYear(state.end) });
   }
   return out;
 }

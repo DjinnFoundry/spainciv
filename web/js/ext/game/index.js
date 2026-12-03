@@ -525,7 +525,8 @@ export function install(app) {
         camino ||= m.caminoTab(app, doc, {
           w, shown: () => app.mode === MODE && tab === "camino", day: () => game?.day ?? P.dayNumber(),
           state: () => C.normalize((saved = { ...saved, ...loadSaved() }).camino),
-          begin: () => store((x) => ({ camino: C.begin(C.normalize(x.camino), game.day, now().won) })),
+          puzzle: () => ({ won: now().won, over: now().over }),
+          begin: (giveUp) => store((x) => ({ camino: C.begin(C.normalize(x.camino), game.day, { won: now().won, over: now().over }, giveUp) })),
           storageOk: canStore, shareUrl, downloadCard,
         });
         if (tab === "camino" && dock) render();

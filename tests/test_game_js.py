@@ -1155,6 +1155,39 @@ class GameDockCaminoTest(unittest.TestCase):
         self.assertEqual(got["won"], [got["day"] - 1, got["day"]])
         self.assertEqual(got["reopened"], got["won"])
 
+    def test_another_camino_started_on_the_day_one_ended_takes_no_stamp_on_reopening(self):
+        # One win, one stage: 8 January 2027 (puzzle day 43) wins stage 33; «Empezar otro Camino» the same day, then the
+        # game opened again that day (index.js stamps a day already won on opening) leaves the new credencial empty.
+        clock = """
+            const RealDate = Date, NOW = new RealDate(2027, 0, 8, 12).getTime();
+            globalThis.Date = class extends RealDate {
+              constructor(...a) { super(...(a.length ? a : [NOW])); }
+              static now() { return NOW; } };
+        """
+        got = run(clock + self.SETUP + self.PANEL + """
+            mem.set(KEY, JSON.stringify({ camino: { start: day - 32, stamps: Array.from({ length: 32 }, (_, k) => day - 32 + k) } }));
+            const h = harness();
+            await h.open();
+            h.click(cell);
+            const arrived = saved().camino.stamps.length;
+            h.hashes.juego.set('camino');
+            await loaded(h);
+            start.onclick();
+            const again = saved().camino;
+            h.close();
+            const k = harness();
+            await k.open();
+            const reopened = saved().camino;
+            k.close();
+            out({ day, arrived, again, reopened });
+        """)
+        self.assertEqual(got["day"], 43)
+        self.assertEqual(got["arrived"], 33)
+        self.assertEqual(got["again"]["start"], 44)  # today's win went to stage 33: the new one starts tomorrow
+        self.assertEqual(got["again"]["stamps"], [])
+        self.assertEqual(got["again"]["trips"], [{"start": 11, "end": 43}])
+        self.assertEqual(got["reopened"]["stamps"], [])
+
     def test_the_link_opens_the_tab_and_the_overlay_lives_while_it_is_open(self):
         got = run(self.SETUP + self.PANEL + """
             const h = harness();

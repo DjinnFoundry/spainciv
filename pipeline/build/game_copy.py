@@ -371,6 +371,12 @@ def web_problems(text: str, lang: str) -> list[str]:
     return out + _shared_problems(text, lang)
 
 
+def fold_problems(text: str, lang: str) -> list[str]:
+    """What breaks the rules of a fold's text (the «Ficha» of a game tab, A129): the exact figures live there, so only
+    the shared rules apply (no "X de los Y", too many regions, AI slop). Empty when it passes."""
+    return _shared_problems(text, lang)
+
+
 def headline_problems(text: str, lang: str) -> list[str]:
     """What breaks the rules of a Novedades headline (DECISIONS E372), looser than a game text's: at most
     HEADLINE_NUMBERS numbers (the figure and its comparison; years and unit phrases apart), decimals allowed, a figure
