@@ -242,7 +242,7 @@ Produced by `pipeline/build/lenses.py`.
     "values_by": "state",          // optional: `values` holds one value per world.json state instead (Spain's surnames)
     "note": "...",                 // optional: a short caveat the legend always shows (e.g. what a count does not measure)
     "national": 3.66,              // optional: the country's value of the measure, in the lens's units
-    "national_basis": "source",    // optional (default "source"): how it was arrived at, "source|residents|hexes|hexes_land"
+    "national_basis": "source",    // optional (default "source"): how it was arrived at, "source|residents|hexes|hexes_land|hexes_covered"
     "national_unit": "...",        // optional: the unit of `national` when the lens's unit speaks of one hex
     "reference": {"value": 30, "label": "plazo legal"}   // optional: a fixed value the legend marks, e.g. a legal limit
   }]
@@ -254,11 +254,12 @@ units, which the comparative legend marks on the histogram (`web/js/ext/compare`
 arrived at: `source`, the source's national row or the country's total over its total; `residents`, the mean per
 resident of the municipalities with a figure, weighted as the lens weights them; `hexes`, the plain mean of the land
 hexes; `hexes_land`, the people on the hexes over the land of those hexes (density: the grid's land, not the country's
-published area). `national_unit` replaces the lens's `unit` next to that figure where the unit speaks of one hex (the
+published area); `hexes_covered`, the plain mean of the land hexes of the provinces the source covers (a lens with
+`outside`, such as `vias_pecuarias`). `national_unit` replaces the lens's `unit` next to that figure where the unit speaks of one hex (the
 wildlife lenses: "del territorio" for "del hexágono") or where Spain's figure counts something slightly different
 (`apellidos_diez`: Spain's ten, not each province's). An extension may set `national_decimals` in the browser to write
 that figure with other decimals than the lens's (the surnames panel, for a rare surname's ‰). Count lenses and categorical lenses have none. `check` fails a
-`national` that is not a finite number, a `national_basis` that is not one of the four or sits on a lens without
+`national` that is not a finite number, a `national_basis` that is not one of the five or sits on a lens without
 `national`, and a `national_unit` that is not a string or sits on a lens without `national`.
 
 **A reference value** (optional; DECISIONS A101): `reference` is a fixed value of the measure that is not the country's
@@ -2073,23 +2074,27 @@ The interims (`pipeline/sources/es/tuberias.py`): `osm_tuberias.json` `{"tags": 
 `pipeline/build/spain_canadas.py`; read by the drove roads lens and the royal drove roads switch (`web/js/ext/canadas`)
 the first time either opens: `{"version": 1, "source": "miteco_vias_pecuarias", "vintage": "2024-12-05", "attribution":
 str, "rd": {"title": Text, "url", "date"}, "rules": {"layer", "gaps", "bands": Text}, "lens": {"id": "vias_pecuarias",
-"source", "higher_is": "neutral", "description", "note": Text, "values": [km|null per hex], "national": km, "domain":
-[lo, hi], "outside": [community codes], "by_type": [[cañada, cordel, vereda, colada and others] × 10 per hex | null],
-"name_idx": [index into names | null per hex]}, "names": [str], "itineraries": [{"id": 1-15, "name": Text|str, "great":
-bool, "rd_km", "layer_km"}], "links": [[a, b, itinerary, name index]], "totals": {"km", "km_dedup", "by_community":
-{code: km}, "by_type": {"CA", "COR", "VE", "CO", "OV", "LA": km}}}`.
+"source", "higher_is": "neutral", "description", "note": Text, "values": [km|null per hex], "national": km, "national_basis":
+"hexes_covered", "domain":
+[lo, hi], "outside": [province codes], "by_type": [[cañada, cordel, vereda, colada and other roads] × 10 per hex |
+null], "name_idx": [index into names | null per hex]}, "names": [str], "itineraries": [{"id": 1-15, "name": Text|str,
+"great": bool, "rd_km", "layer_km"}], "links": [[a, b, itinerary, name index | null]], "totals": {"km", "km_dedup",
+"km_places", "by_community": {code: km}, "by_type": {"CA", "COR", "VE", "CO", "OV", "LA": km}}}`.
 
-`values` are km of vía pecuaria in the hex, one decimal, with roads drawn twice on a municipal boundary counted once
-(E461); a hex of a covered community with no road has 0, a hex of a community in `outside` (the layer holds less than
-100 km of it) and every hex off Spanish land have null. `by_type` adds up to the value ×10. `names` are the local names
-as the layer writes them, in title case where it writes capitals. `itineraries` are the fifteen of Real Decreto
-925/2026, Anexo I, with the decree's approximate km (`rd_km`) and the km the layer tags with that itinerary, deduplicated
-among its own pieces (`layer_km`); 1-11 are the cañadas reales (`great`), 12-15 groups. A link is two neighbouring
-cells `a < b` with no end on foreign land, the itinerary with most length on it and its longest local name (E462). The
-overlay `canadas.en.json` holds the English of the texts and of the groups' names. `check(web_dir)` fails on a null
-that does not match land and coverage, parts that do not add up, a bad link or index, itineraries that are not the
-decree's, `RD_KM` against the decree's total, and over 100 kB gzipped with the overlay (A174); it warns when an
-itinerary is drawn longer than 1.5 times its decree length.
+`values` are km of road in the hex, one decimal: the associated places (type LA) are left out, and a road drawn twice
+side by side counts once (E461). A hex of a covered province with no road has 0; a hex of a province in `outside` (the
+layer holds less than 7 km of road per land hex of it) and every hex off Spanish land have null. `by_type` adds up to
+the value ×10. `names` are the local names as the layer writes them, in title case where it writes capitals; the
+source's QA placeholders («REVISAR - …») are no name. `itineraries` are the fifteen of Real Decreto 925/2026, Anexo I,
+named as the decree names them, with its approximate km (`rd_km`) and the km the layer tags with that itinerary,
+deduplicated among its own pieces (`layer_km`); 1-11 are the cañadas reales (`great`), 12-15 groups. A link is two
+neighbouring cells `a < b` with no end on foreign land, the itinerary with most length on it and its longest local
+name, null when none of its pieces there has one (E462). `totals.km` is the whole layer, `km_dedup` what the lens
+counts and `km_places` the associated places left out. The overlay `canadas.en.json` holds the English of the texts and
+of the groups' names. `check(web_dir)` fails on a null that does not match land and the provinces in `outside`, parts
+that do not add up, a bad link or index, itineraries that are not the decree's, `RD_KM` against the decree's total, and
+over 100 kB gzipped with the overlay (A174); it warns when an itinerary is drawn longer than 1.5 times its decree
+length. `spain_expediciones` gives no card for a scope that holds a province in `outside` (E464).
 
 The interim (`pipeline/sources/es/vias_pecuarias.py`, F170): `miteco_vias_pecuarias.json` `{"layer_date", "updated",
 "attribution", "totals": {"km", "by_community", "by_type", "by_itinerary"}, "roads": [{"id", "name", "type", "itinerary":

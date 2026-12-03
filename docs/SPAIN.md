@@ -179,7 +179,7 @@ The two monthly sources gain a month every month: `fetch sepe_paro --country es 
 | `osm_tuberias` | OpenStreetMap man_made=pipeline ways with a gas or oil substance (gas, natural_gas, oil, fuel, petroleum, crude_oil), one cached Overpass query (`out tags geom`), simplified to about 50 m, with substance, name, operator, usage, diameter, pressure and location | ODbL 1.0 (© OpenStreetMap contributors) | Gas and oil pipelines switch (`tuberias.json`, DECISIONS E303, E304, F124) |
 | `entsog_capacidad` | ENTSOG Transparency Platform, `operationalData` of Enagás GTS (ES-TSO-0006), indicator Firm Technical, for the gas day `DAY` pinned in `pipeline/sources/es/tuberias.py` (2026-12-01); LNG entry points and interconnection points only | ENTSOG TP terms of use: download, storage and use allowed; cite «ENTSOG TP [DD-MM-YYYY] https://transparency.entsog.eu/»; no endorsement implied | Pipelines switch: capacity of the 7 LNG terminals and the 6 international connections (F125) |
 | `wikidata_gnl` | Wikidata, LNG terminals (Q15709854) and regasification plants (Q3398676) in Spain with coordinates, one cached SPARQL query | CC0 1.0 | Pipelines switch: where the terminals stand (F126) |
-| `miteco_vias_pecuarias` | MITECO, Banco de Datos de la Naturaleza, Red General de Vías Pecuarias, `RGVP_SHP.zip` (layer of 2024-12-05, Last-Modified 2024-12-09): 51,939 pieces split by municipality, PolyLineZ in ETRS89 / UTM 30N, read from the zip; 117,756 km of geometry in eleven communities. The fifteen itineraries' lengths of Real Decreto 925/2026, Anexo I (BOE-A-2026-22614), are the table `RD_KM` in `pipeline/build/spain_canadas.py` | Public-sector information, reusable citing the source (Ley 37/2007); «Difusión: Público» in its data dictionary | Drove roads lens, royal drove roads switch, expeditions, Unciv roads (DECISIONS E461-E464, F170) |
+| `miteco_vias_pecuarias` | MITECO, Banco de Datos de la Naturaleza, Red General de Vías Pecuarias, `RGVP_SHP.zip` (layer of 2024-12-05, Last-Modified 2024-12-09): 51,939 pieces split by municipality, PolyLineZ in ETRS89 / UTM 30N, read from the zip; 117,756 km of geometry, 840 of it the outlines of associated places (type LA), in eleven communities and, within them, almost nothing of Zamora, Barcelona, Girona and Lleida. The fifteen itineraries' lengths of Real Decreto 925/2026, Anexo I (BOE-A-2026-22614), are the table `RD_KM` in `pipeline/build/spain_canadas.py` | Public-sector information, reusable citing the source (Ley 37/2007); «Difusión: Público» in its data dictionary | Drove roads lens, royal drove roads switch, expeditions, Unciv roads (DECISIONS E461-E464, F170) |
 | `nasa_firms_viirs` | NASA FIRMS yearly country files of VIIRS 375 m active fires (`data/country/{sensor}/{year}/{sensor}_{year}_Spain.csv`, no key): Suomi NPP 2016-2025 and NOAA-20 2018-2025, standard processing, type-0 detections only | NASA full and open data sharing, as is; the acknowledgement NASA asks for is in the credit | Wildfires day by day (`incendios_dia.json`): the detections inside the final EFFIS perimeter of each fire of 10,000 ha or more, day by day and pass by pass (DECISIONS E278-E281, A95, F115, F116) |
 
 Each source's exact files, URLs and checksums are in `sources.json` (the Almanac).
@@ -234,17 +234,22 @@ panel «De A a B en coche» routes between any two hexes and plays «¿Cuánto s
 ## Drove roads
 
 The lens «Vías pecuarias» / "Drove roads" (Land, after «Ganado principal») gives the km of vía pecuaria in each hex from
-MITECO's Red General de Vías Pecuarias (2024), with roads two municipalities both drew on their boundary counted once
-(4,763 of 117,756 km). The layer covers eleven communities; the hexes of Galicia, Asturias, Cantabria, the Basque
-Country, the Balearic and Canary Islands, Ceuta and Melilla say "no data", never 0. The «Cañadas reales» / "Royal drove
-roads" switch in the Map menu (`#layers=…,canadas`; also drawn while the lens is on) shows the fifteen itineraries of
-the Red Nacional de Vías Pecuarias of Real Decreto 925/2026 on hex links, wide for the cañadas reales and narrow for
-the Pyrenean and Mediterranean groups; the tooltip names the itinerary and the local section and sets the decree's
-length against the layer's. In Castilla y León the layer's codes 10 to 13 are the Cañada Real de la Plata's branches
-of the decree's Anexo I and are read as it. The expeditions get the hex with the most km in Spain and in each covered
-community; the daily game does not use it (untagged gaps). In the Unciv mod, the tiles with 5 km or more of an
-itinerary start with a road, a Pasture with a road gives +1 Food and roads cost no gold before The Wheel (DECISIONS
-A174, A175, E461-E464, F170).
+MITECO's Red General de Vías Pecuarias (2024). A road drawn twice side by side (two municipalities each drawing their
+common boundary) counts once, but pieces that meet end to end or at a junction keep their length (2,466 of 116,916 km
+left out); resting and watering places (type LA, 840 km of outline) are not road and do not count. Coverage is decided
+per province: one with less than 7 km of road per land hex is left out. That leaves out Galicia, Asturias, Cantabria,
+the Basque Country, the Balearic and Canary Islands, Ceuta and Melilla, and the provinces of Zamora, Barcelona, Girona
+and Lleida, of which the layer carries almost nothing; their hexes say "no data", never 0. The «Cañadas reales» /
+"Royal drove roads" switch in the Map menu (`#layers=…,canadas`; choosing the lens turns it on) shows the fifteen
+itineraries of the Red Nacional de Vías Pecuarias of Real Decreto 925/2026 on hex links, wide for the cañadas reales
+and narrow for the Pyrenean and Mediterranean groups; the tooltip names the itinerary and the local section and sets
+the decree's length against the layer's, both rounded alike. At country zoom with the lens on, the bands are thin lines and the pointer gives
+the hex's figure. Spain's figure is the mean of the covered provinces' hexes, and the legend says so (`national_basis`
+`hexes_covered`). In León, Salamanca and Zamora the layer's codes 10 to 13 are the Cañada Real de la Plata's routes of the
+decree's Anexo I and are read as it; the Plata breaks off in Zamora. The expeditions get the hex with the most km in
+each community whose provinces are all covered; the daily game does not use it (untagged gaps). In the Unciv mod, the
+tiles with 5 km or more of an itinerary start with a road, a Pasture with a road gives +1 Food, and roads cost no gold
+before The Wheel and half the usual after it (DECISIONS A174, A175, E461-E464, F170).
 
 ## What's new
 

@@ -150,17 +150,21 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   (medida, calculada, estimada). Las granjas intensivas salen sin nombre. Enlace: `#lens=chimeneas_co2&sector=1`. Nueva
   fuente `miteco_prtr` en el Almanaque. No entra en el juego diario ni en Unciv (E296-E302, A99, F123).
 - Lente **Vías pecuarias** (Territorio, detrás de Ganado principal) e interruptor **Cañadas reales** en el menú Mapa
-  (apagado por defecto; enlace `#layers=…,canadas`). La lente da los km de vía pecuaria de cada hexágono según la Red
-  General de Vías Pecuarias del Ministerio (2024), con el recuadro partido en cañada, cordel, vereda y colada y la vía
-  más larga; los caminos que dos municipios dibujaron en su linde cuentan una vez. Galicia, Asturias, Cantabria, el
-  País Vasco, Baleares, Canarias, Ceuta y Melilla salen «sin datos», nunca 0: la capa no los trae. El interruptor
-  dibuja los quince itinerarios de la Red Nacional del Real Decreto 925/2026 en banda de terracota, ancha para las
-  cañadas reales y estrecha para los grupos del Pirineo y del Mediterráneo; el recuadro da el nombre local y los km
-  del decreto frente a los de la capa, y las cifras exactas van plegadas. Expediciones: el hexágono con más vía
-  pecuaria de España y de cada comunidad cubierta. En el mod de Unciv, las casillas por las que pasan las cañadas
-  empiezan con camino; un pasto con camino da +1 de comida y los caminos no cuestan oro hasta la Rueda (convención,
-  comprobado en Unciv 5.0.1). Nueva fuente `miteco_vias_pecuarias` en el Almanaque. No entra en el juego diario
-  (A174, A175, E461-E464, F170).
+  (apagado por defecto; enlace `#layers=…,canadas`; al elegir la lente se enciende). La lente da los km de vía pecuaria
+  de cada hexágono según la Red General de Vías Pecuarias del Ministerio (2024), con el recuadro partido en cañada,
+  cordel, vereda y colada y otras vías, y la vía más larga; un camino que dos municipios dibujaron cada uno en su linde
+  cuenta una vez, y los descansaderos y abrevaderos no cuentan. La cifra de España es la media de los hexágonos de las
+  provincias cubiertas, y la leyenda lo dice. Galicia, Asturias, Cantabria, el País Vasco, Baleares,
+  Canarias, Ceuta, Melilla y las provincias de Zamora, Barcelona, Girona y Lleida salen «sin datos», nunca 0: la capa
+  no las trae o casi. A escala de país, con la lente puesta, las cañadas son una línea fina y el puntero da la cifra
+  del hexágono. El interruptor dibuja los quince itinerarios de la Red Nacional del Real Decreto 925/2026 en
+  banda de terracota, ancha para las cañadas reales y estrecha para los grupos del Pirineo y del Mediterráneo; el
+  recuadro da el nombre local y los km del decreto frente a los de la capa, y las cifras exactas van plegadas.
+  Expediciones: el hexágono con más vía pecuaria de cada comunidad con todas sus provincias cubiertas. En el mod de
+  Unciv, las casillas por las que pasan los itinerarios empiezan con camino; un pasto con camino da +1 de comida, y los
+  caminos no cuestan oro hasta la Rueda y desde entonces la mitad (convención, probada en partidas automáticas con
+  Unciv 5.0.1). Nueva fuente `miteco_vias_pecuarias` en el Almanaque. No entra en el juego diario (A174, A175,
+  E461-E464, F170).
 - Interruptor **Gasoductos y oleoductos** en el menú Mapa (apagado por defecto; enlace `#layers=…,tuberias`): los
   gasoductos y los oleoductos de OpenStreetMap en los enlaces entre hexágonos desde la vista de España (finos hasta la
   de región), al lado contrario del tren, el gas en violeta y el petróleo en marrón oscuro, a trazos donde van bajo el
