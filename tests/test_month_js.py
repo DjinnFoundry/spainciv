@@ -186,6 +186,16 @@ class MonthStateTest(unittest.TestCase):
         self.assertNotIn('data-month-page="a"', got["html"])
         self.assertEqual((got["b"], got["a"]), (1, 0))
 
+    def test_with_three_pages_each_links_to_the_other_two(self):
+        got = run("""
+            const app = makeApp('');
+            const ms = M.monthState(app);
+            for (const id of ['fiestas', 'clima', 'bodas']) page(ms, id, [`${id}_lens`]);
+            ms.set(9);
+            out(['fiestas', 'clima', 'bodas'].map((id) => [...M.monthLinks(ms, id).matchAll(/data-month-page="(\\w+)"/g)].map((m) => m[1])));
+        """)
+        self.assertEqual(got, [["clima", "bodas"], ["fiestas", "bodas"], ["fiestas", "clima"]])
+
     def test_moving_between_pages_keeps_the_month_and_closing_the_last_one_forgets_it(self):
         got = run("""
             const app = makeApp('');
