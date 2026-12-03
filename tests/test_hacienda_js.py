@@ -1,6 +1,7 @@
 """The Economy advisor's «Hacienda» section (web/js/ext/advisors/views/hacienda.js): nothing at all on a map without
 data/hacienda.json (the US), and on Spain's data one row per province with «régimen foral» in the four the AEAT
-statistic leaves out. The section's layout is checked in the browser; here, what decides it. Run with node; skipped
+statistic leaves out. Its «Años para pagar la deuda» subsection (views/deudaAnos.js) likewise: nothing without
+data/deuda_anos.json, and a row per province that counts town halls and never names one. The section's layout is checked in the browser; here, what decides it. Run with node; skipped
 without it."""
 
 import json
@@ -147,6 +148,55 @@ class HaciendaSectionTest(unittest.TestCase):
             out({ without: await mount(['hacienda']), with: await mount(['hacienda', 'pmp']) });
         """)
         self.assertEqual(got, {"without": ["hacienda"], "with": ["hacienda", "pmp"]})
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class DebtYearsTest(unittest.TestCase):
+    def test_a_map_without_the_file_gets_nothing(self):
+        got = run("""
+            setCountry({ country: { id: 'us', lang: 'en', data: ['hacienda'] } }, null);
+            const { mountDebtYears } = await import('./web/js/ext/advisors/views/deudaAnos.js');
+            const asked = [];
+            const app = { loadData: async (n) => { asked.push(n); return null; }, data: {} };
+            const host = fakeEl();
+            out({ got: await mountDebtYears(host, { app, data: {} }), asked, touched });
+        """)
+        self.assertEqual(got, {"got": None, "asked": [], "touched": []})
+
+    def test_a_file_that_does_not_load_changes_nothing(self):
+        got = run("""
+            setCountry({ country: { id: 'es', lang: 'es', data: ['deuda_anos'] } }, null);
+            const { mountDebtYears } = await import('./web/js/ext/advisors/views/deudaAnos.js');
+            const app = { loadData: async () => { throw new Error('404'); }, data: {} };
+            out({ got: await mountDebtYears(fakeEl(), { app, data: {} }), touched });
+        """)
+        self.assertEqual(got, {"got": None, "touched": []})
+
+    def test_one_row_per_province_and_alava_has_no_figure(self):
+        got = run("""
+            setCountry({ country: { id: 'es', lang: 'es', locale: 'es-ES', currency: 'EUR' } }, null);
+            const Y = await import('./web/js/ext/advisors/views/deudaAnos.js');
+            const doc = file('deuda_anos');
+            const rows = Y.provinceRows(doc, file('states'));
+            const cols = Y.columns('Provincia');
+            const cells = (r) => cols.slice(1).map((c) => c.text(r));
+            const by = (k) => rows.find((r) => r.key === k);
+            out({ n: rows.length, keys: cols.map((c) => c.key), alava: cells(by('01')), madrid: by('28').v,
+                  madridCells: cells(by('28')), tiles: Y.tiles(doc).map((x) => [x.label, x.value, x.sub]),
+                  names: rows.map((r) => r.name).length === new Set(rows.map((r) => r.name)).size });
+        """)
+        self.assertEqual(got["n"], 52)
+        self.assertEqual(got["keys"], ["name", "years", "noDebt", "noSavings"])
+        self.assertEqual(got["alava"], ["sin dato"] * 3)
+        madrid = got["madrid"]
+        self.assertTrue(all(isinstance(madrid[k], (int, float)) for k in madrid), madrid)
+        self.assertRegex(got["madridCells"][0], r"^\d+,\d$")
+        self.assertRegex(got["madridCells"][1], "%$")
+        self.assertEqual([t[0] for t in got["tiles"]], ["España", "Sin deuda", "Con deuda y sin ahorro"])
+        self.assertEqual(got["tiles"][0][1], "1,7 años")
+        self.assertEqual(got["tiles"][1][1], "4357")
+        self.assertIn("6855", got["tiles"][1][2])
+        self.assertEqual(got["tiles"][2][1], "250")
 
 
 if __name__ == "__main__":

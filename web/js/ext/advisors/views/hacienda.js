@@ -7,6 +7,7 @@ import { barList } from "../core/charts.js";
 import { createTable } from "../core/table.js";
 import { section, segmented, tiles, lensButton, sourcesHtml } from "../core/view.js";
 import { hasVoice, mountVoice } from "../core/voice.js";
+import { mountDebtYears } from "./deudaAnos.js";
 import { t } from "../../../i18n.js";
 import { country } from "../../../app/country.js";
 
@@ -153,5 +154,6 @@ export async function mountHacienda(ctx) {
     t("adv.hac.c1"), t("adv.hac.c2"), t("adv.hac.c3"), ...(pmp ? [t("adv.hac.pay.c", { limit: pmp.limit })] : []),
   ]));
   host.querySelector(".adv-sources")?.classList.add("wrap-vintage"); // the PMP's long vintage (advisors.css)
+  mountDebtYears(host, ctx).catch((err) => console.error("debt years section failed", err)); // where deuda_anos.json exists
   return host;
 }
