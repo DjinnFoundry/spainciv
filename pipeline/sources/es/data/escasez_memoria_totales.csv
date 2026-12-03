@@ -1,4 +1,4 @@
-# Units in Emergencia and in Alerta at the end of each report's last month, per intercommunity demarcation, as each report's memoria writes them in prose (DECISIONS F159). A demarcation the memoria leaves out has none in either scenario: each memoria gives its totals, and its parts add up to them. Units of the intracommunity demarcations (Galicia-Costa, Cataluña, País Vasco, Andalucía), which the memorias count too, are left out: their tables are not in the reports. sources/es/miteco_escasez.py fails when the scenarios read from the tables' colours (escasez_ute.csv) give other counts.
+# Units in Emergencia and in Alerta at the end of each report's last month, per intercommunity demarcation, as each report's memoria writes them in prose (DECISIONS F159); and the month before, where the memoria says which units «se mantienen» in a scenario and which «pasan» to it (November 2026: September's units in Emergencia; its units in Alerta are left empty, because the prose does not say from which scenario Cega and Huerva came). A demarcation the memoria leaves out has none in either scenario: each memoria gives its totals, and its parts add up to them. Units of the intracommunity demarcations (Galicia-Costa, Cataluña, País Vasco, Andalucía), which the memorias count too, are left out: their tables are not in the reports. sources/es/miteco_escasez.py fails when the scenarios read from the tables' colours (escasez_ute.csv) give other counts.
 month,district,emergencia,alerta,report,page
 2019-10,ES010,0,1,informe_se_nov_2019_tcm30-506717.pdf,4
 2019-10,ES020,4,1,informe_se_nov_2019_tcm30-506717.pdf,4
@@ -38,6 +38,12 @@ month,district,emergencia,alerta,report,page
 2025-10,ES050,0,9,2511-Informe_SE_nov_2025.pdf,5
 2025-10,ES080,0,2,2511-Informe_SE_nov_2025.pdf,5
 2025-10,ES091,1,2,2511-Informe_SE_nov_2025.pdf,5
+2026-05,ES040,1,0,2606-Informe_SE_jun_2026.pdf,5
+2026-05,ES080,0,1,2606-Informe_SE_jun_2026.pdf,5
+2026-09,ES010,1,,2611-Informe_SE_nov_2026.pdf,5
+2026-09,ES020,2,,2611-Informe_SE_nov_2026.pdf,5
+2026-09,ES040,1,,2611-Informe_SE_nov_2026.pdf,5
+2026-09,ES091,2,,2611-Informe_SE_nov_2026.pdf,5
 2026-10,ES010,1,2,2611-Informe_SE_nov_2026.pdf,6
 2026-10,ES020,3,2,2611-Informe_SE_nov_2026.pdf,6
 2026-10,ES030,0,4,2611-Informe_SE_nov_2026.pdf,6

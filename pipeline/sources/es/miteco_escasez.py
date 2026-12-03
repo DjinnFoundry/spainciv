@@ -7,9 +7,14 @@ Two parts:
   la Sequía): Annex 3 prints, per demarcation, each UTE's status index for the last twelve months, and its scenario
   (Normalidad, Prealerta, Alerta, Emergencia) only as the colour of the cell. The November report covers November to
   October, so the eight November reports of REPORTS give every month from January 2019 (the 2019 report starts with
-  the 2018 plans in force) to October 2026. tools/escasez_pdf.py reads them by hand into data/escasez_ute.csv, whose
-  header keeps each PDF's SHA256; `process` refuses a cached PDF with another one. When two reports give one month,
-  the later report wins and a NOTE lists the differences.
+  the 2018 plans in force) to October 2026. The November 2026 report prints all twelve months on the 2026 plans' units,
+  but those plans compute the scenarios only from June 2026 (NEW_PLANS_FROM); the June 2026 report gives June 2025 to
+  May 2026 on the 2018 units. A month takes only the rows of the plan in force (`plan_of`), and of those the later
+  report's; a NOTE lists where two reports differ. tools/escasez_pdf.py reads the reports by hand into
+  data/escasez_ute.csv, whose header keeps each PDF's SHA256; `process` refuses a cached PDF with another one.
+  The November 2026 table misprints one row: its Órbigo (ES020_0302) carries Torío y Bernesga's values for November
+  2025 to May 2026, and the old Órbigo's sit on the Tuerto row (the June 2026 report, page 32 of October's, agree);
+  those months are the 2018 plans', so the misprint never reaches the map (tests/test_miteco_escasez.py checks it).
 * **The units' polygons**: the Dirección General del Agua's layer «Unidades Territoriales de Escasez» on ArcGIS Online
   (ESCASEZ_UT_corr, served by EMGRISA, medio propio of the AGE): 126 polygons coded as the 2018 plans code their units.
   The query asks for them generalised to MAX_OFFSET degrees (the full-resolution answer did not arrive in two minutes)
@@ -24,7 +29,8 @@ which matches the 2026 units, renumbered in the Tajo, by MITECO's own pairing an
 unit uses, a polygon no row uses, or a row whose printed name is not the CSV's.
 
 Checks against the memorias (data/escasez_memoria_totales.csv): the units in Emergencia and in Alerta per demarcation
-at the end of each report, as its prose says, must equal what the colours give.
+at the end of each report, and for November 2026 the month before, as its prose says, must equal what the colours
+give (an empty Alerta count is one the prose does not state, and is not checked).
 """
 
 from __future__ import annotations
@@ -38,11 +44,12 @@ from pathlib import Path
 
 from ...core.fetch import sha256_of
 from ...core.source import Source, SourceInfo
-from .arcgis import fetch_layer, read_layer
+from .arcgis import count_file, fetch_layer, read_layer
 
 PAGE = "https://www.miteco.gob.es/es/agua/temas/observatorio-nacional-de-la-sequia/informes-mapas-seguimiento.html"
 BASE = "https://www.miteco.gob.es/content/dam/miteco/es/agua/temas/observatorio-nacional-de-la-sequia/"
-# Report month → file: each November report covers the twelve months to the end of October (2019's from January).
+# Report month → file: each November report covers the twelve months to the end of October (2019's from January); the
+# June 2026 report, June 2025 to May 2026 in the 2018 plans, the last months before the 2026 plans (NEW_PLANS_FROM).
 REPORTS = {
     "2019-11": "informe_se_nov_2019_tcm30-506717.pdf",
     "2020-11": "informe_se_nov_2020_tcm30-524387.pdf",
@@ -51,6 +58,7 @@ REPORTS = {
     "2023-11": "2311-Informe_SE_nov_2023.pdf",
     "2024-11": "2411-Informe_SE_nov_2024.pdf",
     "2025-11": "2511-Informe_SE_nov_2025.pdf",
+    "2026-06": "2606-Informe_SE_jun_2026.pdf",
     "2026-11": "2611-Informe_SE_nov_2026.pdf",
 }
 LAYER_ITEM = "https://www.arcgis.com/home/item.html?id=5f38d76e20c643c2844a2c06b838751e"
@@ -170,11 +178,20 @@ def month_range(first: str, last: str) -> list[str]:
     return out
 
 
+def plan_of(month: str) -> str:
+    """The plans in force in a month: the 2018 ones (Orden TEC/1399/2018) before NEW_PLANS_FROM, then the 2026 ones."""
+    return "2026" if month >= NEW_PLANS_FROM else "2018"
+
+
 def latest_wins(rows: list[dict], crosswalk: dict) -> tuple[dict, list[str]]:
     """{(target, month): row}: for each polygon or part (a `part_of` row's own code) and month, the row of the latest
-    report; and the differences between reports for one target and month, for a NOTE."""
+    report among those on the units of the plan in force (plan_of); and the differences between reports for one
+    target and month, for a NOTE. A report that reprints earlier months on the next plan's units is not used for
+    them."""
     out, notes = {}, []
     for r in sorted(rows, key=lambda r: r["report"]):
+        if r["plan"] != plan_of(r["month"]):
+            continue
         x = crosswalk[(r["plan"], r["code"])]
         key = (r["code"] if x["relation"] == "part_of" else x["geometry"], r["month"])
         if (old := out.get(key)) and (old["scenario"], old["index"]) != (r["scenario"], r["index"]):
@@ -197,28 +214,46 @@ def worst(strings: list[str]) -> str:
 
 
 # --- the memorias' counts -------------------------------------------------------------------------------------------
-def check_memorias(text: str, rows: list[dict]) -> list[tuple[str, int, int]]:
-    """Compare the memorias' Emergencia and Alerta counts per demarcation with the scenarios of that month's report
-    (each unit as the table prints it, its plan's codes); fail on any difference. Returns (month, E, A) per month."""
-    want: dict[str, dict[str, tuple[int, int]]] = {}
-    report_of = {}
+def read_memorias(text: str) -> dict[str, tuple[str, dict[str, tuple[int, int | None]]]]:
+    """{month: (report file, {district: (Emergencia, Alerta or None where the prose does not state it)})} of
+    escasez_memoria_totales.csv. A month with one Alerta count missing has none: its prose does not give them all."""
+    out: dict[str, tuple[str, dict]] = {}
     for r in csv.DictReader(line for line in io.StringIO(text) if not line.startswith("#")):
-        want.setdefault(r["month"], {})[r["district"]] = (int(r["emergencia"]), int(r["alerta"]))
-        report_of[r["month"]] = r["report"]
+        out.setdefault(r["month"], (r["report"], {}))[1][r["district"]] = (
+            int(r["emergencia"]), int(r["alerta"]) if r["alerta"] else None)
+    return {m: (f, {d: (e, a if all(v[1] is not None for v in ds.values()) else None) for d, (e, a) in ds.items()})
+            for m, (f, ds) in out.items()}
+
+
+def memoria_totals(text: str | None = None) -> dict[str, tuple[int, int | None]]:
+    """{month: (units in Emergencia, in Alerta or None)} in the whole of the intercommunity demarcations, as the
+    memorias say (read_memorias; the repository's file when `text` is None)."""
+    if text is None:
+        text = (DATA / MEMORIA_FILE).read_text(encoding="utf-8")
+    return {m: (sum(e for e, _ in ds.values()), None if any(a is None for _, a in ds.values())
+                else sum(a for _, a in ds.values())) for m, (_, ds) in read_memorias(text).items()}
+
+
+def check_memorias(text: str, rows: list[dict]) -> list[tuple[str, int, int | None]]:
+    """Compare the memorias' Emergencia and Alerta counts per demarcation with the scenarios of the report that
+    states them (each unit as its table prints it, its plan's codes); a demarcation a month leaves out has none in
+    either. Fail on any difference. Returns (month, E, A or None) per month."""
     report_month = {f: m for m, f in REPORTS.items()}
+    totals = memoria_totals(text)
     out, bad = [], []
-    for month, by_district in sorted(want.items()):
-        report = report_month.get(report_of[month])
+    for month, (file, by_district) in sorted(read_memorias(text).items()):
+        report = report_month.get(file)
         got = Counter((r["code"][:5], r["scenario"]) for r in rows if r["month"] == month and r["report"] == report)
         if not got:
-            bad.append(f"{month}: no rows of {report_of[month]}")
+            bad.append(f"{month}: no rows of {file}")
             continue
+        alerts = totals[month][1] is not None
         for d in DISTRICTS:
+            e, a = by_district.get(d, (0, 0 if alerts else None))
             mine = (got[(d, "E")], got[(d, "A")])
-            if mine != by_district.get(d, (0, 0)):
-                bad.append(f"{month} {d}: the colours give {mine} in Emergencia and Alerta, the memoria "
-                           f"{by_district.get(d, (0, 0))}")
-        out.append((month, sum(v[0] for v in by_district.values()), sum(v[1] for v in by_district.values())))
+            if mine[0] != e or (a is not None and mine[1] != a):
+                bad.append(f"{month} {d}: the colours give {mine} in Emergencia and Alerta, the memoria {(e, a)}")
+        out.append((month, *totals[month]))
     if bad:
         raise EscasezError(f"{MEMORIA_FILE}: {'; '.join(bad)}")
     return out
@@ -240,18 +275,15 @@ def parse(rows: list[dict], crosswalk: dict, features: list[dict], expected: int
     by_target: dict[str, list[dict]] = {}
     for x in crosswalk.values():
         by_target.setdefault(x["geometry"], []).append(x)
-    latest: dict[tuple[str, str], dict] = {}  # (plan, code) → its row of the latest month
-    for r in rows:
-        if (k := (r["plan"], r["code"])) not in latest or r["month"] > latest[k]["month"]:
-            latest[k] = r
     units = []
     for code in sorted(by_target):
         xs = by_target[code]
         parts = sorted((x for x in xs if x["relation"] == "part_of"), key=lambda x: x["code"])
-        name = max((latest[(x["plan"], x["code"])] for x in xs if x["relation"] != "part_of"),
-                   key=lambda r: r["month"])["name"]
+        # Each plan's printed name (check_crosswalk: the crosswalk's is the CSV's); a split polygon has only 2018's.
+        names = {x["plan"]: clean_name(x["name"]) for x in sorted(xs, key=lambda x: x["plan"])
+                 if x["relation"] != "part_of"}
         scenario, index = series(cells, code, months)
-        unit = {"code": code, "name": clean_name(name), "district": code[:5], "scenario": scenario, "index": index}
+        unit = {"code": code, "names": names, "district": code[:5], "scenario": scenario, "index": index}
         if parts:
             part_series = [(x, *series(cells, x["code"], months)) for x in parts]
             unit["parts"] = [{"code": x["code"], "name": clean_name(x["name"]),
@@ -265,7 +297,7 @@ def parse(rows: list[dict], crosswalk: dict, features: list[dict], expected: int
             unit["layer_km2"] = round(f["attributes"]["Sup_km2"], 1)
             unit["rings"] = rings_of(f)
         units.append(unit)
-    return {"months": months, "plans": ["2026" if m >= NEW_PLANS_FROM else "2018" for m in months],
+    return {"months": months, "plans": [plan_of(m) for m in months],
             "districts": dict(sorted(DISTRICTS.items())), "units": units, "notes": notes}
 
 
@@ -287,7 +319,7 @@ class MitecoEscasez(Source):
         description="The scarcity scenario (normal, pre-alert, alert, emergency) and the status index of each "
         "scarcity unit of the intercommunity river basin districts, month by month since January 2019, read from the "
         "colour of the cells of Annex 3 of the Ministry's monthly drought and scarcity reports (one report a year, "
-        "each covering twelve months) and checked against the counts each report's text gives. The units are placed "
+        "each covering twelve months, and the June 2026 report for the last months of the 2018 plans) and checked against the counts each report's text gives. The units are placed "
         "on the Directorate-General for Water's polygons of the 2018 drought plans; the units of the 2026 plans are "
         "matched to them as the report of October 2026 pairs them. The intracommunity districts (the Galician coast, "
         "the internal basins of Catalonia and the Basque Country, the three Andalusian ones), the Balearic and the "
@@ -311,6 +343,6 @@ class MitecoEscasez(Source):
         for note in doc["notes"]:
             print(f"    NOTE {note}")
         print(f"    {len(doc['units'])} units, {doc['months'][0]}…{doc['months'][-1]}; memorias match "
-              + ", ".join(f"{m} {e}E/{a}A" for m, e, a in totals))
+              + ", ".join(f"{m} {e}E/{'?' if a is None else a}A" for m, e, a in totals))
         return {**doc, "vintage": vintage(doc["months"][-1]),
-                "_files": [*REPORTS.values(), LAYER_FILE, LAYER_FILE.replace(".json", "_count.json")]}
+                "_files": [*REPORTS.values(), LAYER_FILE, count_file(LAYER_FILE)]}

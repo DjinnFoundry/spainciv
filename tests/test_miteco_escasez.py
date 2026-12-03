@@ -130,15 +130,19 @@ CROSSWALK = """plan,code,name,geometry,relation,source,page
 2026,ES030_01,Eje del Tajo hasta Azután,ES030_07,same,informe_2026_10,34
 2018,ES150_01,Ceuta,ES150_01,city,informe_2026_11,41
 """
+# April and May 2026 in the 2018 plans, June in the 2026 ones (NEW_PLANS_FROM); the November report reprints May on the
+# 2026 units, and that row is not used.
 ROWS = [
-    ("2025-11", "2018", "ES020_03", "Órbigo", "2025-09", "0,480", "P", ""),
-    ("2025-11", "2018", "ES020_03", "Órbigo", "2025-10", "0,440", "P", ""),
-    ("2026-11", "2026", "ES020_0301", "Tuerto", "2025-11", "0.520", "N", ""),
-    ("2026-11", "2026", "ES020_0302", "Órbigo", "2025-11", "0.220", "A", ""),
-    ("2025-11", "2018", "ES030_07", "Tajo Medio", "2025-09", "0,740", "N", ""),
-    ("2025-11", "2018", "ES030_07", "Tajo Medio", "2025-10", "0,730", "N", ""),
-    ("2026-11", "2026", "ES030_01", "Eje del Tajo hasta Azután", "2025-11", "0.19", "E", ""),
-    ("2026-11", "2018", "ES150_01", "Ceuta", "2025-11", "1.000", "N", ""),
+    ("2026-06", "2018", "ES020_03", "Órbigo", "2026-04", "0,480", "P", ""),
+    ("2026-06", "2018", "ES020_03", "Órbigo", "2026-05", "0,440", "P", ""),
+    ("2026-11", "2026", "ES020_0301", "Tuerto", "2026-05", "0.900", "E", ""),
+    ("2026-11", "2026", "ES020_0301", "Tuerto", "2026-06", "0.520", "N", ""),
+    ("2026-11", "2026", "ES020_0302", "Órbigo", "2026-06", "0.220", "A", ""),
+    ("2026-06", "2018", "ES030_07", "Tajo Medio", "2026-04", "0,740", "N", ""),
+    ("2026-06", "2018", "ES030_07", "Tajo Medio", "2026-05", "0,730", "N", ""),
+    ("2026-11", "2026", "ES030_01", "Eje del Tajo hasta Azután", "2026-05", "0.10", "E", ""),
+    ("2026-11", "2026", "ES030_01", "Eje del Tajo hasta Azután", "2026-06", "0.19", "E", ""),
+    ("2026-06", "2018", "ES150_01", "Ceuta", "2026-05", "1.000", "N", ""),
 ]
 
 
@@ -153,21 +157,24 @@ class SourceTest(unittest.TestCase):
 
     def test_units_and_months_through_the_crosswalk(self):
         doc = self.doc()
-        self.assertEqual(doc["months"], ["2025-09", "2025-10", "2025-11"])
-        self.assertEqual(doc["plans"], ["2018", "2018", "2018"])
+        self.assertEqual(doc["months"], ["2026-04", "2026-05", "2026-06"])
+        self.assertEqual(doc["plans"], ["2018", "2018", "2026"])
         by = {u["code"]: u for u in doc["units"]}
         self.assertEqual(sorted(by), ["ES020_03", "ES030_07", "ES150_01"])
         tajo = by["ES030_07"]
-        self.assertEqual((tajo["name"], tajo["scenario"], tajo["index"]), ("Eje del Tajo hasta Azután", "003", [740, 730, 190]))
+        self.assertEqual(tajo["names"], {"2018": "Tajo Medio", "2026": "Eje del Tajo hasta Azután"})
+        self.assertEqual((tajo["scenario"], tajo["index"]), ("003", [740, 730, 190]))  # May is 2018's, not the reprint
         self.assertEqual(by["ES150_01"]["province"], "51")
+        self.assertEqual(by["ES150_01"]["scenario"], "-0-")
         self.assertNotIn("rings", by["ES150_01"])
 
     def test_a_split_unit_takes_the_most_severe_of_its_parts(self):
         orbigo = {u["code"]: u for u in self.doc()["units"]}["ES020_03"]
-        self.assertEqual(orbigo["name"], "Órbigo")
+        self.assertEqual(orbigo["names"], {"2018": "Órbigo"})
         self.assertEqual(orbigo["scenario"], "112")
+        # the parts start with the 2026 plans: Tuerto's reprinted May is not a month of the map
         self.assertEqual([(p["code"], p["from"], p["scenario"]) for p in orbigo["parts"]],
-                         [("ES020_0301", "2025-11", "--0"), ("ES020_0302", "2025-11", "--2")])
+                         [("ES020_0301", "2026-06", "--0"), ("ES020_0302", "2026-06", "--2")])
 
     def test_the_crosswalk_must_be_complete_both_ways(self):
         with self.assertRaises(M.EscasezError):  # a CSV unit without a row
@@ -182,10 +189,14 @@ class SourceTest(unittest.TestCase):
             M.read_crosswalk(CROSSWALK.replace("ES150_01,city", "ES150_01,same"))
 
     def test_the_latest_report_wins_and_the_difference_is_noted(self):
-        rows = [*ROWS, ("2026-11", "2018", "ES030_07", "Tajo Medio", "2025-10", "0,610", "P", "")]
+        rows = [*ROWS, ("2026-11", "2018", "ES030_07", "Tajo Medio", "2026-05", "0,610", "P", "")]
         doc = self.doc(rows=rows)
         self.assertEqual({u["code"]: u for u in doc["units"]}["ES030_07"]["scenario"], "013")
-        self.assertEqual(doc["notes"], ["ES030_07 2025-10: report 2025-11 N 0,730, report 2026-11 P 0,610"])
+        self.assertEqual(doc["notes"], ["ES030_07 2026-05: report 2026-06 N 0,730, report 2026-11 P 0,610"])
+
+    def test_a_month_takes_the_plan_in_force(self):
+        self.assertEqual([M.plan_of(m) for m in ("2019-01", "2026-05", "2026-06", "2026-10")],
+                         ["2018", "2018", "2026", "2026"])
 
     def test_a_cached_pdf_that_changed_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -204,10 +215,14 @@ class SourceTest(unittest.TestCase):
     def test_the_memorias_counts_must_match_the_colours(self):
         rows = M.read_csv((M.DATA / M.CSV_FILE).read_text(encoding="utf-8"))[1]
         text = (M.DATA / M.MEMORIA_FILE).read_text(encoding="utf-8")
-        self.assertIn(("2026-10", 8, 13), M.check_memorias(text, rows))
-        corrupt = text.replace("2026-10,ES091,3,1,", "2026-10,ES091,2,1,")
-        with self.assertRaises(M.EscasezError):
-            M.check_memorias(corrupt, rows)
+        got = M.check_memorias(text, rows)
+        # October 2026; May 2026, the last month of the 2018 plans; September 2026, whose Alerta the prose leaves open
+        self.assertLessEqual({("2026-10", 8, 13), ("2026-05", 1, 1), ("2026-09", 6, None)}, set(got))
+        self.assertEqual(M.memoria_totals(text)["2026-09"], (6, None))
+        for wrong in ("2026-10,ES091,3,1,", "2026-05,ES040,1,0,", "2026-09,ES020,2,,"):
+            bad = text.replace(wrong, wrong.replace(",3,1,", ",2,1,").replace(",1,0,", ",0,0,").replace(",2,,", ",1,,"))
+            with self.assertRaises(M.EscasezError, msg=wrong):
+                M.check_memorias(bad, rows)
 
     def test_names_as_they_read(self):
         self.assertEqual(M.clean_name("Cuencas del Gállego- Cinca"), "Cuencas del Gállego-Cinca")
@@ -232,6 +247,21 @@ class CommittedDataTest(unittest.TestCase):
         self.assertEqual((months[0], months[-1], len(months)), ("2019-01", "2026-10", 94))
         sources = {x["source"] for x in crosswalk.values()}
         self.assertLessEqual(sources, set(M.CROSSWALK_SOURCES))
+
+    def test_the_orbigo_misprint_stays_off_the_map(self):
+        """The November 2026 table prints Torío y Bernesga's November-May values on the Órbigo row, and the old
+        Órbigo's on the Tuerto row; the June 2026 report gives the old Órbigo those months, and it is what counts."""
+        _, rows = M.read_csv((M.DATA / M.CSV_FILE).read_text(encoding="utf-8"))
+        early = [m for m in M.month_range("2025-11", "2026-05")]
+        value = {(r["report"], r["code"], r["month"]): r["index"] for r in rows}
+        self.assertEqual([value[("2026-11", "ES020_0302", m)] for m in early],
+                         [value[("2026-11", "ES020_0401", m)] for m in early])
+        self.assertEqual([value[("2026-11", "ES020_0301", m)] for m in early],
+                         [value[("2026-06", "ES020_03", m)] for m in early])
+        cells, _ = M.latest_wins(rows, M.read_crosswalk((M.DATA / M.CROSSWALK_FILE).read_text(encoding="utf-8")))
+        self.assertEqual([cells[("ES020_03", m)]["report"] for m in early], ["2026-06"] * len(early))
+        self.assertNotIn(("ES020_0302", "2026-05"), cells)
+        self.assertIn(("ES020_0302", "2026-06"), cells)
 
 
 if __name__ == "__main__":
