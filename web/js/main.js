@@ -19,7 +19,7 @@ import { resourceFilterSig, layerActive, layerError, marginRegions, regionPad, s
 import { installExtensions } from "./ext/index.js";
 import { initShare } from "./app/share.js";
 import { setCountry, applyCountryChrome, country } from "./app/country.js";
-import { loadData, loadNumbers } from "./app/data.js";
+import { loadData, loadNumbers, loadOnce } from "./app/data.js";
 import { createLensSwitch, createLensValues, spreadByState } from "./app/lensValues.js";
 import { flyToCells } from "./app/flyToCells.js";
 import { initHelp } from "./app/help.js";
@@ -1324,17 +1324,19 @@ async function main() {
   // --- extension API ---------------------------------------------------------------------------------------------
   // The `app` object handed to ext/*/install(app) and exposed as window.__app. See the README of this API in
   // app/api.js and the summary below; names here are a stable contract with the extensions in ext/.
-  const dataLoads = new Map(); // name → Promise<data | null>
+  // name → Promise<data | null>, one request per name; a failed request is asked again on the next call (loadOnce).
+  const dataLoads = loadOnce((name) => loadJSON(name).then((d) => dataLoaded(name, d), (err) => {
+    dataLoaded(name, null);
+    throw err;
+  }));
+  function dataLoaded(name, d) {
+    app.data[name] = d ?? null;
+    events.emit("data", { name, data: app.data[name] });
+    return app.data[name];
+  }
   function loadData(name) {
     if (!DATA_NAME.test(String(name))) return Promise.reject(new Error(`loadData: bad name "${name}"`));
-    if (!dataLoads.has(name)) {
-      dataLoads.set(name, loadJSON(name, true).then((d) => {
-        app.data[name] = d ?? null;
-        events.emit("data", { name, data: app.data[name] });
-        return app.data[name];
-      }));
-    }
-    return dataLoads.get(name);
+    return dataLoads(name);
   }
   function registerStaticLayer(l) {
     if (!l || !l.id || typeof l.draw !== "function") throw new Error("registerStaticLayer({id, z, draw(ctx, vp, w, o)})");

@@ -50,7 +50,8 @@ Recuento con la regla de Yohei: 42 presentes y 6 parciales de 199 (29 el 2026-11
 - Hacienda pública (E137, E138): el IRPF queda en blanco en el País Vasco y Navarra (haciendas forales, fuera de la
   estadística de la AEAT) y los municipios de 1.000 habitantes o menos llevan la cifra de su grupo provincial. Faltan
   los ayuntamientos sin liquidación de 2024 en Hacienda (1.277, entre ellos los 51 de Álava y 234 de los 272 de
-  Navarra). La liquidación de 2025 solo es un avance; cuando sea definitiva, subir `conprel.YEAR`.
+  Navarra). La liquidación de 2025 solo es un avance; cuando sea definitiva, subir `conprel.YEAR`: la lente «Cada 100 € del
+  ayuntamiento» y el «Cada 100 €» del consejero la siguen sin más cambios.
 - Hospital y Urgencias (E235, E236, E168): cada municipio cuenta desde su capital, así que los de muchos núcleos (parroquias
   gallegas, Lorca, Cáceres) salen más cerca de lo que están; con las entidades del Nomenclátor (unas 60.000) serían
   unas siete veces más rutas. Los puntos de urgencias abren casi todos solo fuera del horario de los centros de salud.

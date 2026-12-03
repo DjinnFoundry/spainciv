@@ -42,6 +42,8 @@
 //   playa.json (after sun/, whose «Sol y reloj» it follows in the picker).
 // eclipses/: the lens «Eclipses de Sol», the eclipses of 2026, 2027 and 2028 hex by hex and their moving shadow, for a
 //   country whose data has eclipses.json (after playa/, whose lens it follows in the picker).
+// cien/: the lens «Cada 100 € del ayuntamiento», what each €100 of the town halls goes to and comes from, and the
+//   panel «Tu ayuntamiento», for a country whose data has hacienda_cien.json (after playa/, last of the lenses).
 // spots/: a ring on each hex with a value of a sparse lens (`spots: true`, the Imserso spas), for a country whose lenses
 //   have one.
 // cazador/: the panel «Cazador y presa» (lynx and wolf beside the rabbit, roe deer and wild boar hunted and where they
@@ -53,7 +55,7 @@ const MODULES = ["./cityView/index.js", "./advisors/index.js", "./layers/index.j
   "./sun/index.js", "./clima/index.js", "./paraguas/index.js", "./explore/index.js", "./embalses/index.js", "./covid/index.js", "./aire/index.js", "./chimeneas/index.js", "./aguas/index.js", "./transit/index.js", "./traffic/index.js",
   "./timeline/index.js", "./batallas/index.js", "./silos/index.js",
   "./migration/index.js", "./proyecciones/index.js", "./novedades/index.js", "./expedicion/index.js", "./compare/index.js", "./trabajo/index.js", "./elecciones/index.js",
-  "./avisos/index.js", "./mudarte/index.js", "./apellidos/index.js", "./tuberias/index.js", "./canadas/index.js", "./railHistory/index.js", "./incendios/index.js", "./rutas/index.js", "./playa/index.js", "./eclipses/index.js", "./spots/index.js", "./cazador/index.js", "./credits/index.js", "./welcome/index.js"];
+  "./avisos/index.js", "./mudarte/index.js", "./apellidos/index.js", "./tuberias/index.js", "./canadas/index.js", "./railHistory/index.js", "./incendios/index.js", "./rutas/index.js", "./playa/index.js", "./eclipses/index.js", "./cien/index.js", "./spots/index.js", "./cazador/index.js", "./credits/index.js", "./welcome/index.js"];
 
 export async function installExtensions(app, list = MODULES) {
   const loads = list.map((spec) => import(spec).then((m) => ({ m }), (err) => ({ err })));

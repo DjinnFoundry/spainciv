@@ -139,13 +139,14 @@ TEMPLATES = {
     ],
     "isabel-la-catolica": [
         T("Mandé que la hacienda tuviera oficiales de la tierra. En {lugar}, los ayuntamientos dedican {valor} de su "
-          "gasto a protección y promoción social, más que en ninguna otra provincia.",
+          "gasto a servicios sociales y empleo, más que en ninguna otra provincia.",
           "I ordered that the treasury be served by its own people. In {lugar}, town halls give {valor} of their "
-          "spending to social protection and promotion, more than in any other province.", "prov.budget_area.2"),
-        T("A los servicios públicos básicos dedican los ayuntamientos de {lugar} {valor} de su gasto, más que en "
-          "ninguna otra provincia.",
-          "The town halls of {lugar} give {valor} of their spending to basic public services, more than in any other "
-          "province.", "prov.budget_area.1"),
+          "spending to social services and jobs, more than in any other province.", "prov.cien.gasto.social"),
+        T("En las Cortes de Madrigal puse en pie la Santa Hermandad para guardar los caminos. Hoy los ayuntamientos "
+          "de {lugar} dedican {valor} de su gasto a policía, tráfico y bomberos, más que en ninguna otra provincia.",
+          "At the Cortes of Madrigal I raised the Holy Brotherhood to guard the roads. Today the town halls of {lugar} "
+          "give {valor} of their spending to police, traffic and the fire service, more than in any other province.",
+          "prov.cien.gasto.seguridad"),
     ],
     # --- Conocimiento ---------------------------------------------------------------------------------------------
     "alfonso-x": [

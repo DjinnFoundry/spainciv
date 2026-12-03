@@ -6,7 +6,9 @@
   does not cover.
 * **Income tax as a share of gross income** (`irpf_share`): the same cuota ÷ the gross income of the returns.
 * **Town hall spending** (`municipal_spending`): CONPREL's consolidated recognised obligations, chapters 1-7, ÷ the
-  Padrón of 1 January of the budget's year. The areas of spending go to the advisor, for Spain and each province.
+  Padrón of 1 January of the budget's year. How each town hall's spending and income split, per €100, is
+  spain_cien.py's lens «Cada 100 € del ayuntamiento» (an extension, web/js/ext/cien) and the advisor's «Cada 100 €»,
+  for Spain and each province.
 * **Local taxes and fees** (`municipal_taxes`): the recognised rights of income chapters 1-3, same denominator.
 * **Town hall debt** (`municipal_debt`): outstanding debt at 31 December (Excessive Deficit Procedure) ÷ the Padrón
   of 1 January of that year (the latest there is), for every ayuntamiento.
@@ -29,10 +31,10 @@ from pathlib import Path
 from ..core.lang import Num, Text, join_texts, pct, tr
 from ..core.store import load_interim
 from ..sources.es.aeat_irpf import FORAL
-from ..sources.es.conprel import AREAS, NON_FINANCIAL
+from ..sources.es.conprel import NON_FINANCIAL
 from ..sources.es.ine_daily import province_of
 from ..sources.es.provinces import PROVINCES, display_name
-from . import lens_files
+from . import lens_files, spain_cien
 from .lenses import _spread, places_file
 from .spain_crime import hex_units
 from .spain_daily import SPREAD, by_municipality, listed_or_rest
@@ -47,7 +49,7 @@ GROUP = {"id": "hacienda", "name": tr("Hacienda pública", "Public finance")}
 FILE = "hacienda"  # web/data/hacienda.json, the advisor's figures by province
 # The tooltip lines of the lenses ({names, labels}, places_from): one file for the IRPF lenses, one for the municipal.
 PLACES = {"irpf": "hacienda_irpf", "municipal": "hacienda_municipios"}
-FILES = [FILE, *PLACES.values()]
+FILES = [FILE, *PLACES.values(), *spain_cien.FILES]
 # places_from files whose lines name only some of the hexes with a value (check): the centenarians lens has a value in
 # every hex (Spain's rate where nobody is 100) and a line only where a municipality has centenarians. Their check is the
 # other way round: no line in a hex without a value. The Imserso spas lens counts 0 on the land without a spa.
@@ -60,12 +62,6 @@ SMALL_MAX = 1000  # the AEAT lists every municipality over this many inhabitants
 SPENDING = [f"G{c}" for c in NON_FINANCIAL]  # non-financial spending
 TAXES = {"I1": tr("directos", "direct"), "I2": tr("indirectos", "indirect"),
          "I3": tr("tasas y otros", "fees and other")}  # CONPREL's income chapters 1-3, as the tooltip names them
-AREA_NAMES = {
-    "0": tr("deuda pública", "public debt"), "1": tr("servicios públicos básicos", "basic public services"),
-    "2": tr("protección y promoción social", "social protection and promotion"),
-    "3": tr("bienes públicos preferentes", "preferential public goods"),
-    "4": tr("actuaciones económicas", "economic action"), "9": tr("actuaciones de carácter general", "general action"),
-}
 LOW_COVERAGE = 6  # the description names this many provinces with the smallest share of liquidations
 NULL = {
     "irpf": tr("Régimen foral: el IRPF lo gestionan las haciendas forales, fuera de esta estadística de la AEAT",
@@ -107,12 +103,6 @@ def taxes(b: dict) -> float:
 
 def per_capita(amount: float | None, residents: int | None) -> float | None:
     return amount / residents if amount is not None and residents else None
-
-
-def area_shares(areas: dict[str, float]) -> dict[str, float]:
-    """Each area of spending's share of chapters 1-7 (empty when the areas add up to nothing)."""
-    total = sum(areas.values())
-    return {a: v / total for a, v in areas.items()} if total > 0 else {}
 
 
 def pops_of(padron: dict, year: int) -> dict[str, int]:
@@ -378,16 +368,17 @@ def municipal_lenses(conprel: dict, debt: dict, names: dict[str, str], pops_b: d
          "description": tr(
              "Obligaciones reconocidas netas de los capítulos 1 a 7 de gastos (personal, bienes y servicios, "
              "intereses, transferencias, fondo de contingencia e inversiones: el gasto no financiero) de la {source}. "
-             "El reparto por áreas de gasto (deuda pública, servicios públicos básicos, protección y promoción "
-             "social, bienes públicos de carácter preferente, actuaciones de carácter económico y de carácter "
-             "general) está en el consejero de Economía, de España y de cada provincia. {reported} {small} {tooltip} "
-             "{spread}",
+             "En qué se va cada 100 € de ese gasto y de dónde sale cada 100 € del ingreso, de cada ayuntamiento, está "
+             "en la lente «Cada 100 € del ayuntamiento», y de España y de cada provincia, en el consejero de Economía. "
+             "{reported} {small} {tooltip} {spread}",
              "Net recognised obligations of spending chapters 1 to 7 (staff, goods and services, interest, transfers, "
-             "contingency fund and investment: non-financial spending) of the {source}. The split by area of spending "
-             "(public debt, basic public services, social protection and promotion, preferential public goods, "
-             "economic action and general action) is in the Economy advisor, for Spain and each province. "
+             "contingency fund and investment: non-financial spending) of the {source}. Where each €100 of that "
+             "spending goes and where each €100 of income comes from is in the lens “Every €100 of the town hall” for "
+             "each town hall, and in the Economy advisor for Spain and each province. "
              "{reported} {small} {tooltip} {spread}").format(source=source, reported=reported, small=small, tooltip=tooltip,
                                          spread=SPREAD),
+         "note": tr("Cuánto gasta por habitante; en qué lo gasta, de cada 100 €, en «Cada 100 € del ayuntamiento».",
+                    "How much it spends per inhabitant; what on, of every €100, in “Every €100 of the town hall”."),
          "values": spread(spending), "units": own(spending)},
         {**COMMON, **EUROS, "id": "municipal_taxes", "name": tr("Impuestos y tasas locales", "Local taxes and fees"),
          "icon": "l-town-taxes", "emoji": "💶",
@@ -449,8 +440,13 @@ def build(padron: dict, geoids: list[str], weights: list) -> tuple[list[dict], d
     tax, tax_places = irpf_lenses(irpf, names, geoids, weights)
     town, town_places = municipal_lenses(conprel, debt, names, pops_of(padron, conprel["year"]),
                                          pops_of(padron, int(debt["date"][:4])), geoids, weights)
+    cien_cov = coverage_text(coverage(conprel["municipalities"], geoids))
+    null = NULL["budget"].format(year=str(conprel["year"]))
     return [*tax, *town], {FILE: hacienda_doc(padron, geoids), PLACES["irpf"]: tax_places,
-                           PLACES["municipal"]: town_places}
+                           PLACES["municipal"]: town_places,
+                           spain_cien.FILE: spain_cien.cien_doc(conprel, geoids, weights, cien_cov, null),
+                           spain_cien.MUNICIPIOS: spain_cien.municipios_doc(conprel, geoids,
+                                                                            pops_of(padron, conprel["year"]))}
 
 
 # ------------------------------------------------------------------ the advisor's figures
@@ -469,14 +465,14 @@ def _round(x: float | None, digits: int = 0):
 
 def budget_figures(codes: list[str], budgets: dict, pops: dict[str, int]) -> dict:
     """Sums over the municipalities `codes`: spending (chapters 1-7) and taxes (income chapters 1-3) of those that
-    report, their residents and everyone's, how many report of how many, and the areas' shares of the spending."""
+    report, their residents and everyone's, how many report of how many, and where each 100 € goes and comes from
+    (spain_cien.figures, chapters 1-9)."""
     reporting = [c for c in codes if c in budgets]
-    areas = {a: sum(budgets[c]["areas"].get(a, 0) for c in reporting) for a in AREAS}
     return {"spending": round(sum(spending(budgets[c]) for c in reporting)),
             "taxes": round(sum(taxes(budgets[c]) for c in reporting)),
             "residents_reporting": sum(pops.get(c, 0) for c in reporting), "residents": sum(pops.get(c, 0) for c in codes),
             "reporting": len(reporting), "municipalities": len(codes),
-            "areas": {a: round(v, 4) for a, v in area_shares(areas).items()}}
+            "cien": spain_cien.figures(reporting, budgets)}
 
 
 def debt_figures(codes: list[str], owed: dict, pops: dict[str, int]) -> dict:
@@ -498,6 +494,7 @@ def hacienda_doc(padron: dict, geoids: list[str]) -> dict:
                  "spain": irpf_figures(irpf["spain"]),
                  "provinces": {p: irpf_figures(irpf["provinces"].get(p)) for p in provinces}},
         "budgets": {"year": conprel["year"], "updated": conprel["updated"], "source": "conprel_liquidaciones",
+                    "sides": spain_cien.sides_doc(),
                     "spain": budget_figures(geoids, budgets, pops_b),
                     "provinces": {p: budget_figures(by_province.get(p, []), budgets, pops_b) for p in provinces}},
         "debt": {"date": debt["date"], "updated": debt["updated"], "source": "deuda_viva_ayuntamientos",

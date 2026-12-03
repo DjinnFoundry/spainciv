@@ -476,11 +476,12 @@ text is bilingual. lenses.json carries only their values: the tooltip lines are 
 |---|---|---|---|---|
 | `irpf` | `eur` | income tax due per return | foral provinces (`null_label`) | AEAT cuota resultante de la autoliquidación ÷ returns, tax year 2024; `places_from` `hacienda_irpf`: the 2,912 listed municipalities by code, then the province groups of municipalities of up to 1,000 inhabitants ("Zarzalejo: 4218 €/decl., 13,7 % de la renta bruta, 949 decl.") |
 | `irpf_share` | `pct`, `decimals` 1 | income tax due ÷ declared gross income | as `irpf` | values at 3 decimals; `places_from` `hacienda_irpf` |
-| `municipal_spending` | `eur` | non-financial spending per inhabitant | no 2024 liquidation (`null_label`) | CONPREL consolidated chapters 1–7, net recognised obligations ÷ Padrón of 1-1-2024; `places_from` `hacienda_municipios`: every municipality of the map by code ("Zarzalejo, €/hab.: gasto …, impuestos …, deuda … (1946 hab. en 2025)": the debt's residents, Padrón of 1-1-2025, next to it) |
+| `municipal_spending` | `eur` | non-financial spending per inhabitant | no 2024 liquidation (`null_label`) | CONPREL consolidated chapters 1–7, net recognised obligations ÷ Padrón of 1-1-2024; `places_from` `hacienda_municipios`: every municipality of the map by code ("Zarzalejo, €/hab.: gasto …, impuestos …, deuda … (1946 hab. en 2025)": the debt's residents, Padrón of 1-1-2025, next to it); `note` names «Cada 100 € del ayuntamiento» (A127) |
 | `municipal_taxes` | `eur` | taxes, fees and other income per inhabitant | as `municipal_spending` | income chapters 1–3, net recognised rights, negatives as published; `places_from` `hacienda_municipios` |
 | `municipal_debt` | `eur` | outstanding debt per inhabitant | never (zero is no debt) | deuda viva (Excessive Deficit Procedure) at 31-12-2025 ÷ Padrón of 1-1-2025; `places_from` `hacienda_municipios` |
 | `debt_years` | `category`, `domain` [0, 5] | years of ahorro bruto to repay the debt, in six classes: `no_debt`, `under_1`, `1_5`, `5_10`, `10_plus`, `no_savings` (bands half-open, 1/5/10 years our convention) | no town hall of the hex has a CONPREL liquidation of the year (`null_label`) | `higher_is: neutral`; debt at 31-12 of CONPREL's year (`deuda_viva_cierre_conprel`) ÷ income chapters 1-5 less spending chapters 1-4 of the liquidation (`also_sources` `conprel_liquidaciones`); a hex adds the debt and savings of its municipalities with a liquidation, each split by its residents on the hexes, and takes the class of the sums; no `national` (Spain's years are in the description and in `deuda_anos.json`); `values_from` `lenses/debt_years` (A178); `places_from` `hacienda_deuda_anos`: every municipality of the map ("Valmojado: 2,3 años (deuda de 596.909 € ÷ ahorro bruto de 261.284 € en 2024)", "Abrucena: sin deuda a 31 de diciembre de 2024", "Barbate: deuda de … € y ahorro bruto negativo en 2024", "Abla: sin liquidación de 2024"; just under a band's edge, "menos de 1 año", "menos de 5 años", "menos de 10 años", so the figure never reads as the next class; a hex whose municipalities fall in different classes opens its lines with "Clase de la suma de estos municipios", the last entry of `names`); `pipeline/build/spain_deuda_anos.py`, DECISIONS E437–E440 |
 | `payment_period` | `float`, `decimals` 1 | days of average payment period | no town hall of the hex reported a PMP with operations (`null_label`) | `higher_is: bad`; each town hall's PMP (RD 635/2014 art. 5) as reported for September 2026 (the 106 cesión cities) or the 3rd quarter of 2026 (the rest), source `pmp_entidades_locales`; a town hall with no payment and no pending invoice (PMP 0 by the ministry) counts as no figure; `reference` `{value: 30, label: "plazo legal"}`; `scale: log` with the fixed `domain` [1.2, 150], so the 30 days fall on the 5th of 7 ramp colours; `note` the 30 days of Ley 9/2017 art. 198.4, counted as a rule from approval (from the register entry when no approval is needed); no `national`; `places_from` `hacienda_pmp`: every municipality of the map by code ("Abla: 209,9 días", "Jerez de la Frontera: 66,0 días en septiembre", "Marratxí: no remitió su periodo medio de pago", "Campillo de Arenas: sin pagos ni facturas pendientes"); `pipeline/build/spain_pmp.py`, DECISIONS E305–E307 |
+| `cada_100` | `float`, `decimals` 1, `format_value` «8,4 €» | € of every 100 the town halls of the hex spend on a slice, or take in from it | no town hall of the hex has a 2024 liquidation (`null_label`) | added by `web/js/ext/cien` after `payment_period`, values from `hacienda_cien.json` for the chosen slice (`#cien=gasto.fiestas` by default), `domain` and `national` (Spain's figure, `national_basis: source`) per slice; `note` names «Gasto del ayuntamiento» (A127); `touch_details`; DECISIONS A160, E433–E435 |
 
 Icons `l-irpf`, `l-irpf-share`, `l-town-spending`, `l-town-taxes`, `l-town-debt`, `l-town-pay`, `l-debt-years`.
 **Spain's Catastro lenses** (`pipeline/build/spain_land.py`, DECISIONS E145; source `catastro_municipios`, F90). A
@@ -1729,8 +1730,9 @@ Población 2026-2076, published 17 June 2026) and the Padrón year of `ine_padro
 
 Built by `pipeline/build/spain_hacienda.py` (`hacienda_doc`, written by spain.py) and loaded by the Economy advisor's
 «Hacienda» section (`web/js/ext/advisors/views/hacienda.js`) when the advisor opens; a map that does not list the
-file in its page settings (`data`) never asks for it, so the US advisor is unchanged. About 20 kB, no texts (its
-`.en.json` overlay is empty). Amounts in euros, shares 0–1, provinces by INE code (all 52).
+file in its page settings (`data`) never asks for it, so the US advisor is unchanged. About 36 kB; its only texts are
+the slice names of `budgets.sides`, in the `.en.json` overlay. Amounts in euros, shares 0–1 (`cien`: euros of every
+100), provinces by INE code (all 52).
 
 ```jsonc
 {
@@ -1738,8 +1740,9 @@ file in its page settings (`data`) never asks for it, so the US advisor is uncha
            "spain": {"declarations", "tax", "gross_income", "per_return", "share"},  // common regime, non-residents in
            "provinces": {"28": {…the same…}, "01": null, "20": null, "31": null, "48": null}},  // foral: not covered
   "budgets": {"year": 2024, "updated": "2025-12-16", "source": "conprel_liquidaciones",
+              "sides": {"gasto"|"ingreso": {name, base, slices: [{id, name, codes, note?}]}},  // as hacienda_cien.json
               "spain": {"spending", "taxes", "residents_reporting", "residents", "reporting", "municipalities",
-                        "areas": {"0": share, "1", "2", "3", "4", "9"}},  // areas of spending, shares of chapters 1-7
+                        "cien": {"gasto": {id: € of 100, 2 decimals}, "ingreso": {…}}},  // chapters 1-9; {} if none report
               "provinces": {"pp": {…the same…}}},
   "debt": {"date": "2025-12-31", "updated": "2026-06-30", "source": "deuda_viva_ayuntamientos",
            "spain": {"debt", "residents", "per_capita", "unassigned"},  // unassigned: the reconciliation with the BdE
@@ -1747,7 +1750,8 @@ file in its page settings (`data`) never asks for it, so the US advisor is uncha
 }
 ```
 
-The advisor shows Spain's `areas` and, after a click on a province's row, that province's. `hacienda_irpf.json` and
+The advisor's «Cada 100 €» shows Spain's `cien` and, after a click on a province's row, that province's with Spain's
+figure beside each slice, one side at a time. `hacienda_irpf.json` and
 `hacienda_municipios.json` (same builder, lazy, about 66 and 172 kB gzipped plus their English overlays) are the
 `places_from` files of the five lenses: `{"names": [line, …], "labels": [per hex: [indices into names] | null]}`.
 
@@ -1756,6 +1760,47 @@ The advisor shows Spain's `areas` and, after a click on a province's row, that p
   not the ministry's national tables, which raise the reporting entities to the whole population.
 * `municipalities` counts the map's municipalities (SIANE), `reporting` those with a liquidation.
 * `debt.residents` is the Padrón of 1-1-2025 of every municipality.
+
+### hacienda_cien.json and hacienda_cien_municipios.json (lazy, Spain)
+
+Built by `pipeline/build/spain_cien.py` (called from `spain_hacienda.build`, written by spain.py) and loaded by
+`web/js/ext/cien` the first time the lens «Cada 100 € del ayuntamiento» (`cada_100`) opens; a map that does not list
+`hacienda_cien` in its page settings gets neither the lens nor a request. lenses.json carries nothing of it. About 230
+and 322 kB gzipped (`spain_cien.CIEN_GZIP_BUDGET`, checked); the texts are in `hacienda_cien.en.json`.
+
+```jsonc
+// hacienda_cien.json
+{
+  "year": 2024, "updated": "2025-12-16", "source": "conprel_liquidaciones",
+  "sides": {"gasto": {"name": Text, "base": Text,
+                      "slices": [{"id": "fiestas", "name": Text, "codes": ["338"], "note"?: Text}, …]},   // 13
+            "ingreso": {…}},                                                                             // 8
+  "spain": {"gasto": {id: € of every 100, 2 decimals}, "ingreso": {…}},
+  "cells": [cell, …],                         // the land cells with municipalities (5,843)
+  "parts": [[[county, residents], …], …],      // per cell, its municipalities (world.json counties index), most first,
+                                              // those without a liquidation too; residents: its Padrón spread
+                                              // evenly over its land (spain.py's weights), rounded
+  "hex": {"gasto": {id: [tenths of a € of every 100 | null] aligned with cells}, "ingreso": {…}},
+  "domain": {"gasto": {id: [0, whole €]}, "ingreso": {…}},   // 0 to the 98th percentile of the slice's hexes, rounded up
+  "reporting": {"municipalities": 6855, "of": 8132},
+  "description": Text, "note": {"gasto": Text, "ingreso": Text}, "null_label": Text   // the legend's note per side
+}
+// hacienda_cien_municipios.json: one row per town hall with a liquidation
+{"columns": ["county", "gasto.<id>"…, "ingreso.<id>"…, "spending", "income", "residents"],
+ "rows": [[county, hundredths of a € of every 100 | null…, € spent, € taken in, Padrón 1-1-2024 | null], …]}
+```
+
+* A code belongs to the slice of the longest code in `spain_cien.SLICES` that starts it: spending by programme group
+  (Orden EHA/3565/2008), income by article with article 11 split into its concepts (112-114 are the IBI). Both sides
+  are chapters 1 to 9 as liquidated, so loans taken and repaid are in; negative slices are kept as published.
+* A hex's value is Σ f·slice ÷ Σ f·total over its municipalities with a liquidation, f the share of each one's
+  territory in the hex (spain.py's weights, which spread each Padrón evenly over the municipality's land): the euros
+  pooled, not a mean of shares. Null without any.
+* `spain` and hacienda.json's `cien` add euros over the town halls with a liquidation, never shares.
+* Names come from world.json's `counties`, so the rows carry only the county index. A municipality's share is null
+  when its side adds up to zero or less.
+* `spain_cien.check` fails cells off land, a slice without one value per cell, slices other than SLICES, columns
+  other than the builder's, a row count unlike `reporting`, or a file over its gzip budget.
 
 ### parecidos.json (lazy, Spain)
 

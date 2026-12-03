@@ -92,18 +92,64 @@ class HaciendaSectionTest(unittest.TestCase):
             out({ es, en,
                   views: Object.fromEntries(Object.entries(v).map(([k, cols]) => [k, cols.map((c) => c.key)])),
                   hidden: Object.values(v).flat().filter((c) => c.hideBelow).map((c) => c.key),
-                  spain: H.areaRows(doc.budgets.spain).map((r) => r.key),
-                  toledo: H.areaRows(doc.budgets.provinces['45']).length,
-                  alava: H.areaRows(doc.budgets.provinces['01']) });
+                  spain: H.cienRows(doc.budgets, doc.budgets.spain, 'gasto'),
+                  income: H.cienRows(doc.budgets, doc.budgets.spain, 'ingreso').map((r) => r.key),
+                  toledo: H.cienRows(doc.budgets, doc.budgets.provinces['45'], 'gasto', doc.budgets.spain),
+                  alava: H.cienRows(doc.budgets, doc.budgets.provinces['01'], 'gasto', doc.budgets.spain),
+                  lenses: H.LENSES });
         """)
         self.assertEqual((got["es"], got["en"]), ("31 de diciembre de 2025", "31 December 2025"))
         # every column shows at the dock's width: the shares have a view of their own instead of hiding below 560 px
         self.assertEqual(got["views"], {"euros": ["name", "per_return", "spending", "taxes", "debt"],
                                         "shares": ["name", "share", "covered"]})
         self.assertEqual(got["hidden"], [])
-        self.assertEqual(sorted(got["spain"]), ["0", "1", "2", "3", "4", "9"])
-        self.assertEqual(got["toledo"], 6)  # each province has its own split, which a row click shows
+        spain = got["spain"]
+        self.assertEqual(len(spain), 13)
+        self.assertEqual(sorted(r["key"] for r in spain)[:3], ["agua_luz", "basura", "cultura"])
+        self.assertEqual([r["value"] for r in spain], sorted((r["value"] for r in spain), reverse=True))  # largest first
+        fiestas = next(r for r in spain if r["key"] == "fiestas")
+        self.assertEqual((fiestas["label"], fiestas["text"]), ("Fiestas populares", "1,8\u00a0€"))
+        self.assertNotIn("sub", fiestas)  # Spain needs no Spain beside it
+        self.assertEqual(len(got["income"]), 8)
+        # each province has its own split, which a row click shows, with Spain's figure beside each slice
+        self.assertEqual(len(got["toledo"]), 13)
+        self.assertTrue(all(r["sub"].startswith("España: ") for r in got["toledo"]))
         self.assertEqual(got["alava"], [])  # no Álava town hall sent its liquidation
+        self.assertEqual(got["lenses"][-1], "cada_100")
+
+    def test_the_side_switch_and_a_province_click_keep_each_other(self):
+        # «Cada 100 €»: the income side, then a province row: its 8 income slices with Spain's figure beside each.
+        got = run("""
+            setCountry({ country: { id: 'es', lang: 'es', locale: 'es-ES', currency: 'EUR' } }, null);
+            // Just enough of the DOM: HTML kept as text, children, listeners a test can fire.
+            const elem = () => ({ children: [], innerHTML: '', className: '', on: {}, attrs: {},
+              setAttribute(k, v) { this.attrs[k] = v; }, appendChild(c) { this.children.push(c); return c; },
+              replaceChildren() { this.children = []; this.innerHTML = ''; },
+              insertAdjacentHTML(_, h) { this.innerHTML += h; },
+              querySelector(sel) { return sel === '.adv-sec-body' ? (this.body ??= elem()) : null; },
+              querySelectorAll: () => [], addEventListener(type, f) { (this.on[type] ||= []).push(f); } });
+            globalThis.document = { createElement: elem };
+            globalThis.CSS = { escape: (s) => s };
+            const H = await import('./web/js/ext/advisors/views/hacienda.js');
+            const budgets = file('hacienda').budgets;
+            const host = elem();
+            const show = H.mountCien(host, budgets);
+            const body = host.children[0].body;
+            const bars = () => body.children.find((c) => c.className.startsWith('adv-bars'));
+            const rows = () => ({ n: (bars().innerHTML.match(/data-key=/g) || []).length,
+                                  spain: (bars().innerHTML.match(/class="sub">España: /g) || []).length,
+                                  wrap: bars().className.includes('wrap') });
+            const seg = body.children.find((c) => c.className === 'adv-row').children[0];
+            seg.on.click[0]({ target: { closest: () => ({ dataset: { v: 'ingreso' } }) } });
+            const spain = { ...rows(), head: body.innerHTML.includes('España') };
+            show({ key: '45', name: 'Toledo' });
+            out({ spain, toledo: { ...rows(), head: body.innerHTML.includes('Toledo') }, labels: JSON.stringify(seg) });
+        """)
+        # the switch speaks of all the town halls of Spain or the province, not of one
+        self.assertIn("En qué gastan", got["labels"])
+        self.assertIn("De dónde sacan", got["labels"])
+        self.assertEqual(got["spain"], {"n": 8, "spain": 0, "wrap": True, "head": True})
+        self.assertEqual(got["toledo"], {"n": 8, "spain": 8, "wrap": True, "head": True})
 
     def test_the_payment_view_counts_town_halls_and_a_map_without_pmp_has_none(self):
         got = run("""

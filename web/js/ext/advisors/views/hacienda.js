@@ -3,6 +3,7 @@
 // town halls pay their suppliers late. A map without hacienda.json (the US) gets nothing: no section, no DOM change.
 import { esc, fin, ratio } from "../core/util.js";
 import { dollars, int, pct } from "../core/fmt.js";
+import { euros100 } from "../../cien/model.js";
 import { barList } from "../core/charts.js";
 import { createTable } from "../core/table.js";
 import { section, segmented, tiles, lensButton, sourcesHtml } from "../core/view.js";
@@ -13,7 +14,9 @@ import { country } from "../../../app/country.js";
 
 export const FILE = "hacienda";
 export const PMP_FILE = "pmp";
-export const LENSES = ["irpf", "irpf_share", "municipal_spending", "municipal_taxes", "municipal_debt", "payment_period"];
+export const LENSES = ["irpf", "irpf_share", "municipal_spending", "municipal_taxes", "municipal_debt", "payment_period",
+  "cada_100"];
+export const CIEN_SIDES = ["gasto", "ingreso"];
 
 /** Of a pmp.json count (Spain's or a province's): the share of town halls that reported, and of those with payments
  * the shares over 30 and over 60 days. Counts of town halls, whatever period each one reports: never a mean of days. */
@@ -45,9 +48,15 @@ const euros = (v) => (fin(v) ? dollars(v) : "–");
 /** "31 de diciembre de 2025" / "31 December 2025" for an ISO date. */
 export const dayText = (iso) => new Intl.DateTimeFormat(country().locale, { day: "numeric", month: "long", year: "numeric",
   timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
-/** The area shares of a doc's budget figures (Spain's or a province's), largest first. */
-export const areaRows = (figures) => Object.entries(figures?.areas || {}).sort((a, b) => b[1] - a[1])
-  .map(([k, v]) => ({ key: k, label: t(`adv.hac.area.${k}`), value: v, text: pct(v, 1) }));
+/** Euros of every 100 by slice of one side (gasto, ingreso) of a doc's budget figures (Spain's or a province's),
+ * largest first, named from the doc's own slices; a province's rows carry Spain's figure beside them (`spain`). */
+export function cienRows(budgets, figures, side, spain = null) {
+  const names = new Map((budgets.sides?.[side]?.slices || []).map((s) => [s.id, s.name]));
+  return Object.entries(figures?.cien?.[side] || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({
+    key: k, label: names.get(k) ?? k, value: v, text: euros100(v),
+    ...(spain ? { sub: t("cien.spainValue", { value: euros100(spain.cien[side][k]) }) } : {}),
+  }));
+}
 /** An IRPF cell: the figure, or «régimen foral» in the four provinces the AEAT statistic leaves out. */
 export const irpfCell = (r, text) => (r.foral ? `<span class="sub">${esc(t("adv.hac.foral"))}</span>` : esc(text));
 
@@ -87,6 +96,32 @@ export function payTiles(pmp) {
     { label: t("adv.hac.pay.missing"), value: int(s.municipalities - s.reporting),
       sub: t("adv.hac.pay.missing.sub", { of: int(s.municipalities) }) },
   ];
+}
+
+/** «Cada 100 €»: where each 100 € goes and comes from, Spain's or the province of the last row clicked, with a switch
+ * between the two sides that keeps the province. Returns show(row | null) for a province row ({key, name}) or Spain. */
+export function mountCien(host, budgets) {
+  const body = section(host, { title: t("adv.hac.cien"), note: esc(t("adv.hac.cien.note", { year: budgets.year })) });
+  let shown = null, side = CIEN_SIDES[0];
+  function show(row = shown) {
+    shown = row;
+    body.replaceChildren();
+    body.insertAdjacentHTML("beforeend", `<div class="adv-row"><b>${esc(row ? row.name : t("adv.hac.spain"))}</b>${
+      row ? `<button type="button" class="adv-link" data-spain>${esc(t("adv.hac.backSpain"))}</button>` : ""}</div>`);
+    body.querySelector("[data-spain]")?.addEventListener("click", () => show(null));
+    const controls = body.appendChild(document.createElement("div"));
+    controls.className = "adv-row";
+    segmented(controls, {
+      label: t("adv.hac.cien"), value: side,
+      options: CIEN_SIDES.map((s) => ({ value: s, label: t(`adv.hac.cien.${s}`) })), // plural: Spain's or a province's town halls
+      onChange: (s) => { side = s; show(); },
+    });
+    // wrap: a long slice name keeps «España: x» whole on a line of its own instead of cutting it
+    barList(body, { ariaLabel: t(`adv.hac.cien.${side}`), wrap: true,
+                    rows: cienRows(budgets, row ? budgets.provinces[row.key] : budgets.spain, side, row ? budgets.spain : null) });
+  }
+  show(null);
+  return show;
 }
 
 export async function mountHacienda(ctx) {
@@ -136,22 +171,12 @@ export async function mountHacienda(ctx) {
   const table = createTable(body, {
     caption: t("adv.hac.table"), rows, rank: false, maxHeight: 360, sort: { key: "name", dir: "asc" },
     columns: views.euros,
-    onClick: (r) => { app.selectState(r.ref, { fly: true }); showAreas(r); },
+    onClick: (r) => { app.selectState(r.ref, { fly: true }); showCien(r); },
   });
-
-  // What the town halls spend on: Spain's, or the province of the last row clicked.
-  const aBody = section(host, { title: t("adv.hac.areas"), note: esc(t("adv.hac.areas.note", { year: budgets.year })) });
-  function showAreas(row) {
-    aBody.replaceChildren();
-    aBody.insertAdjacentHTML("beforeend", `<div class="adv-row"><b>${esc(row ? row.name : t("adv.hac.spain"))}</b>${
-      row ? `<button type="button" class="adv-link" data-spain>${esc(t("adv.hac.backSpain"))}</button>` : ""}</div>`);
-    aBody.querySelector("[data-spain]")?.addEventListener("click", () => showAreas(null));
-    barList(aBody, { ariaLabel: t("adv.hac.areas"), rows: areaRows(row ? budgets.provinces[row.key] : budgets.spain) });
-  }
-  showAreas(null);
+  const showCien = mountCien(host, budgets);
   host.insertAdjacentHTML("beforeend", sourcesHtml(data, [irpf.source, budgets.source, debt.source,
     ...(pmp ? [pmp.source] : [])], [
-    t("adv.hac.c1"), t("adv.hac.c2"), t("adv.hac.c3"), ...(pmp ? [t("adv.hac.pay.c", { limit: pmp.limit })] : []),
+    t("adv.hac.c1"), t("adv.hac.c2"), t("adv.hac.c3"), t("adv.hac.c4"), ...(pmp ? [t("adv.hac.pay.c", { limit: pmp.limit })] : []),
   ]));
   host.querySelector(".adv-sources")?.classList.add("wrap-vintage"); // the PMP's long vintage (advisors.css)
   mountDebtYears(host, ctx).catch((err) => console.error("debt years section failed", err)); // where deuda_anos.json exists

@@ -604,8 +604,8 @@ METRO_AREAS = tr("áreas urbanas de 250.000 habitantes o más", "urban areas of 
 RENT = tr("alquiler mensual mediano declarado en el IRPF", "median monthly rent declared for income tax")
 RENT_BURDEN = tr("alquiler anual entre la renta media del hogar", "yearly rent over mean household income")
 IRPF_RETURN = tr("cuota líquida media por declaración", "mean tax due per return")
-BUDGET_AREA = tr("del gasto no financiero (capítulos 1 a 7) de los ayuntamientos con liquidación",
-                 "of the non-financial spending (chapters 1 to 7) of the town halls that filed their accounts")
+CIEN = tr("de cada 100 € que gastan (capítulos 1 a 9) los ayuntamientos con liquidación",
+          "of every €100 spent (chapters 1 to 9) by the town halls that filed their accounts")
 CATHEDRALS = tr("catedrales y concatedrales de Wikidata fuera de un sitio del Patrimonio Mundial",
                 "cathedrals and co-cathedrals in Wikidata outside a World Heritage site")
 # infrastructure.json keeps the US file's short tons (spain_infrastructure.py); the panel shows them in tonnes.
@@ -693,9 +693,11 @@ def _measures() -> dict[str, Measure]:
                 lens="municipal_taxes", note=_no_budgets,
                 caveat=tr("impuestos, tasas y precios públicos de los ayuntamientos por habitante de los que informan",
                           "town hall taxes, fees and charges per inhabitant of those that report")),
-        *[Measure(f"prov.budget_area.{a}", "province", "conprel_liquidaciones", "pct1",
-                  _province_rows(lambda I, s, a=a: _budgets(I, s)["areas"].get(a)), note=_no_budgets, caveat=BUDGET_AREA)
-          for a in ("1", "2")],
+        # euros of every 100 in hacienda.json (spain_cien.figures), said as a share
+        *[Measure(f"prov.cien.gasto.{k}", "province", "conprel_liquidaciones", "pct1",
+                  _province_rows(lambda I, s, k=k: _ratio(_budgets(I, s)["cien"]["gasto"].get(k), 100)),
+                  note=_no_budgets, caveat=CIEN)
+          for k in ("social", "seguridad")],
         Measure("prov.budgets_reporting", "province", "conprel_liquidaciones", "pct1",
                 _province_rows(lambda I, s: _ratio(_budgets(I, s)["reporting"], _budgets(I, s)["municipalities"])
                                if _budgets(I, s)["residents_reporting"] else None),

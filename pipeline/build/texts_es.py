@@ -1387,12 +1387,11 @@ SOURCES = {
         "y la fecha de actualización (Ley 37/2007; aviso legal de hacienda.gob.es)",
         "description": "El presupuesto liquidado de 2024 de cada entidad local que envió sus cuentas al ministerio, "
         "consolidado (el ayuntamiento con sus organismos autónomos): obligaciones reconocidas (gasto) y derechos "
-        "reconocidos (ingreso) netos por capítulo económico, y gasto por área (deuda pública, servicios públicos "
-        "básicos, protección y promoción social, bienes públicos de carácter preferente, actuaciones de carácter "
-        "económico y de carácter general). Son sumas de las entidades que informan; las tablas nacionales del "
+        "reconocidos (ingreso) netos por capítulo económico, el gasto por grupo de programas y el ingreso por "
+        "artículo (Orden EHA/3565/2008). Son sumas de las entidades que informan; las tablas nacionales del "
         "ministerio las elevan a toda la población y dan más.",
         "used_for": ["Lente de gasto del ayuntamiento", "Lente de impuestos y tasas locales",
-                     "Consejero de Economía, apartado de Hacienda"],
+                     "Lente y panel «Cada 100 € del ayuntamiento»", "Consejero de Economía, apartado de Hacienda"],
     },
     "deuda_viva_ayuntamientos": {
         "title": "Deuda viva de las Entidades Locales: la de cada ayuntamiento a 31 de diciembre de 2025",
