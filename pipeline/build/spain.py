@@ -789,6 +789,7 @@ def build() -> None:
     lenses += spain_fauna.lenses(world, proj, grid, lau["municipalities"], points=points)
     caza_lenses, caza_files = spain_cazador.lenses(world, proj, grid, lau["municipalities"], points=points)
     lenses += caza_lenses
+    spain_cazador.point_to_panel(lenses)  # the lynx and wolf notes name the panel (A127)
     energy_lenses, energy_files = spain_renewables.lenses(world, points)
     lenses += energy_lenses
     lenses += spain_wellbeing.lenses(world)

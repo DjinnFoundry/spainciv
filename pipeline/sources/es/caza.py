@@ -12,7 +12,9 @@ lynx and wolf strategies the map quotes on what those animals eat.
   fails.
 * **Provinces** are matched by an explicit table of the sheet's spellings (PROVINCE_CODES: Gerona, Lérida, La Coruña,
   Orense, Vizcaya…); an unknown name fails. A blank cell stays None, never 0: the 2024 sheet leaves Vizcaya and both
-  Canary provinces blank, and Asturias and Cantabria blank for rabbits. Guipúzcoa, Ceuta and Melilla have no row.
+  Canary provinces blank; rabbits in Asturias and Cantabria; roe deer in Alicante, Almería, Murcia and Baleares; wild
+  boar in Zaragoza and Baleares; and, in the table only, red deer in Baleares, Pontevedra and Tarragona and fallow deer
+  in twelve more provinces. Guipúzcoa, Ceuta and Melilla have no row.
 * **Checks**: the provinces of each community add up to its total row and all of them to "Total general" (±0.5), per
   species and sheet, a blank counting as 0 on both sides.
 * **The strategies** are PDFs whose lines the map quotes (CITATIONS, with their page): `fetch` caches them and
@@ -76,9 +78,9 @@ CITATIONS = {
         "sha256": "b38041d735346bc8693cf85a1bb526fcb5486e64aec891372d33d0a6c72e2501",
         "title": "Estrategia para la gestión y conservación del lobo (Canis lupus) y su convivencia con las "
                  "actividades del medio rural, 2022",
-        # p. 22: «Abundancia de presas silvestres», jabalí and ciervo; p. 23: corzo, which «aparece en la alimentación
-        # del lobo en determinadas áreas de España».
-        "page": "22-23",
+        # The quote is on p. 22, under «Abundancia de presas silvestres» with jabalí and ciervo; the review goes on to
+        # p. 23 with corzo, which «aparece en la alimentación del lobo en determinadas áreas de España».
+        "page": "22",
         "quote": "La dificultad en disponer de programas de seguimiento generales y precisos de las especies de "
                  "ungulados silvestres o de otras especies de interés hace necesario el empleo de índices indirectos "
                  "aproximados como pueden ser las estadísticas de caza oficiales.",

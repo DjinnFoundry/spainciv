@@ -96,7 +96,8 @@ export function shownShare(x, { floor = false } = {}) {
 
 /** The i18n key that says how Spain's figure was arrived at, or null when it is the source's own (basis "source"). */
 export function basisKey(lens) {
-  const key = { residents: "compare.basis.residents", hexes: "compare.basis.hexes", hexes_land: "compare.basis.hexesLand" };
+  const key = { residents: "compare.basis.residents", hexes: "compare.basis.hexes", hexes_land: "compare.basis.hexesLand",
+                provinces_area: "compare.basis.provincesArea" };
   return key[lens?.national_basis] ?? null;
 }
 

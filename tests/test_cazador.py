@@ -71,12 +71,27 @@ class HarvestTest(Fixture):
         self.assertIn("Bizkaia", lens["description"]["es"])
         self.assertIn("Gipuzkoa", lens["description"]["es"])
         self.assertEqual(self.doc["harvest"]["provinces"][1:], [
-            {"km2": round(area_km2(SIANE[1]["rings"]), 1), **BLANK, "released": dict.fromkeys(C.HUNTED)}, None])
+            {"km2": round(area_km2(SIANE[1]["rings"]), 1), **BLANK}, None])
 
     def test_spain_is_the_provinces_with_a_figure_over_their_area(self):
         km2 = round(area_km2(SIANE[0]["rings"]), 1)
         self.assertEqual(self.by_id["caza_jabali"]["national"], round(50 / km2 * 100, 2))
-        self.assertEqual(self.by_id["caza_jabali"]["national_basis"], "source")
+        self.assertEqual(self.by_id["caza_jabali"]["national_basis"], "provinces_area")
+
+    def test_a_species_blank_everywhere_fails_with_its_name(self):
+        everywhere = {**CAZA, "provinces": {c: {**p, "hunted": {**p["hunted"], "jabali": None}}
+                                           for c, p in CAZA["provinces"].items()}}
+        grid = HexGrid(radius=countries.COUNTRIES["es"].hex_radius_km, cols=5, rows=1)
+        with self.assertRaisesRegex(RuntimeError, r"jabali.*Número de capturas \(cabecera\)"):
+            C.lenses({"owner": OWNER, "states": STATES}, None, grid, [], {}, everywhere, IEET, SIANE)
+
+    def test_each_note_names_the_other_lens_of_its_species(self):
+        note = pick_all(self.by_id["caza_corzo"]["note"], "es")
+        self.assertIn("«Corzo: dónde vivía (atlas 2007)»", note)
+        self.assertIn("«Cazador y presa»", note)
+        self.assertIn("«Roe deer: where it lived (2007 atlas)»", pick_all(self.by_id["caza_corzo"]["note"], "en"))
+        self.assertIn("«Corzos cazados»", pick_all(self.doc["atlas"]["corzo"]["note"], "es"))
+        self.assertIn("«Wild boar hunted»", pick_all(self.doc["atlas"]["jabali"]["note"], "en"))
 
     def test_units_are_the_provinces_with_a_figure(self):
         units = self.by_id["caza_conejo"]["units"]
@@ -109,7 +124,7 @@ class AtlasTest(Fixture):
     def test_whole_percent_of_each_land_hex_in_the_squares(self):
         for sp in C.HUNTED:
             self.assertEqual(self.doc["atlas"][sp]["values"], [100, 100, 0, 0, None], sp)
-            self.assertEqual((self.doc["atlas"][sp]["cells"], self.doc["atlas"][sp]["period"]), (1, "2007"))
+            self.assertEqual(set(self.doc["atlas"][sp]), {"values", "description", "note"}, "only what the panel reads")
         note = pick_all(self.doc["atlas"]["corzo"]["note"], "es")
         self.assertIn("2007", note)
         self.assertIn("EEA, 2013-2018", note)
@@ -117,8 +132,23 @@ class AtlasTest(Fixture):
     def test_the_pairs_quote_their_strategy_with_its_page(self):
         lynx, wolf = self.doc["pairs"]
         self.assertEqual((lynx["predator"], lynx["prey"], lynx["cite"]["page"]), ("lynx", ["conejo"], "3"))
-        self.assertEqual((wolf["prey"], wolf["also"]), (["corzo", "jabali"], ["ciervo"]))
+        self.assertEqual(wolf["prey"], ["corzo", "jabali"])
+        self.assertNotIn("also", wolf)
+        self.assertNotIn("released_header", self.doc["harvest"])
         self.assertIn("70 %", lynx["line"]["es"])
+
+
+class PointerTest(unittest.TestCase):
+    def test_the_lynx_and_wolf_notes_name_the_panel_and_the_lens_that_opens_it(self):
+        from pipeline.core.lang import tr
+        lenses = [{"id": "lynx", "note": tr("Cuadrículas.", "Squares.")}, {"id": "wolf", "note": tr("C.", "S.")},
+                  {"id": "bear", "note": tr("Oso.", "Bear.")}]
+        C.point_to_panel(lenses)
+        self.assertIn("«Cazador y presa»", pick_all(lenses[0]["note"], "es"))
+        self.assertIn("«Conejos cazados»", pick_all(lenses[0]["note"], "es"))
+        self.assertIn("«Hunter and prey»", pick_all(lenses[1]["note"], "en"))
+        self.assertIn("«Corzos cazados»", pick_all(lenses[1]["note"], "es"))
+        self.assertEqual(pick_all(lenses[2]["note"], "es"), "Oso.")
 
 
 class CheckTest(Fixture):

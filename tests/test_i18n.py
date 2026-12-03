@@ -329,7 +329,7 @@ class SpanishDataTest(unittest.TestCase):
              "source", "sources", "file", "files", "sha256", "url", "cbsa", "county", "state", "naics", "via", "basis",
              "component", "tier", "status", "branch_from", "osm", "installation", "hex_state",  # military.json
              "district", "category", "unit_type", "qid", "ramp", "kinds", "industries", "site_url", "product", "lang",
-             "national_basis",  # lenses.json: source | residents | hexes | hexes_land (DECISIONS E204)
+             "national_basis",  # lenses.json: source | residents | hexes | hexes_land | provinces_area (DECISIONS E204)
              "field_sources",  # nation.json: {advisor field: source id} (DECISIONS A125)
              "locale", "currency", "measure",  # trade.json: "tons"
              "map", "natural_wonders",  # unciv.json: the Unciv map and wonder, in the game's own (English) identifiers

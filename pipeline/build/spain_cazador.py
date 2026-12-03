@@ -5,14 +5,16 @@ panel loads when it opens (web/js/ext/cazador, docs/DATA_CONTRACTS.md `cazador_p
 * **Harvest lenses** (`caza_conejo`, `caza_corzo`, `caza_jabali`): the animals of the species hunted in the province
   (miteco_caza, Anuario de Estadística Forestal 2024) per 100 km² of the province, its SIANE polygons measured with
   spain_parecidos.area_km2. One value per province (`values_by: "state"`). A province the sheet leaves blank, or has no
-  row for, is null with `null_label`, never 0 and never filled from another year. Spain's figure (`national`) is the
-  sum of the provinces with a figure over their area, and the description names the provinces left out.
+  row for, is null with `null_label`, never 0 and never filled from another year. Spain's figure (`national`, basis
+  `provinces_area`) is the sum of the provinces with a figure over their area, and the description names the
+  provinces left out. Each note names the species' atlas lens in the panel (A127).
 * **Atlas presence** (`atlas`, in the file, for the panel's own lenses): the share of each land hex inside the 10 km
   UTM squares where the Atlas de los Mamíferos Terrestres (2007; bdn_ieet) records the species, as a whole percent.
   Each 1 km lattice point (spain_lattice) is written in the UTM zone its longitude falls in (`utm_code`), the zone the
   atlas names its squares in; spain_fauna.cell_codes and shares do the counting, as for the EEA squares.
 * **Pairs**: the lynx and the rabbit, the wolf and the roe deer and wild boar (red deer only in the table), each with
-  its line and the strategy's quote and page (miteco_caza.CITATIONS).
+  its line and the strategy's quote and page (miteco_caza.CITATIONS). `point_to_panel` adds a line to the lynx and wolf
+  lenses' notes (spain_fauna) that names the panel and the lens that opens it.
 
 The builder is spain.py, which calls `lenses()` after spain_fauna's; SOURCES go into its REQUIRES. spain_unciv_caza
 reads `province_km2` and `harvest_density` for the Unciv Deer. `check()` is found by pipeline/check.py.
@@ -43,16 +45,20 @@ HUNTED = ("conejo", "corzo", "jabali")  # a lens each, in this order
 TABLE = ("conejo", "corzo", "jabali", "ciervo", "gamo")  # the fold's columns
 MIN_PROVINCES = 40  # check(): provinces with a figure each lens needs (2024: rabbit 44, roe deer 42, wild boar 44)
 MIN_ATLAS_HEXES = 300  # check(): land hexes > 0 each atlas lens needs
-FILE_GZIP_BUDGET = 30_000  # check(): cazador_presa.json gzipped, the panel's first download (17 kB on 3 Dec 2026)
+FILE_GZIP_BUDGET = 30_000  # check(): cazador_presa.json gzipped, the panel's first download (16 kB on 3 Dec 2026)
 
+# The titles of the panel's atlas lenses (web/js/i18n cazador.atlas.*), which the harvest lenses' notes name (A127).
 SPECIES = {
     "conejo": {"name": tr("Conejos cazados", "Rabbits hunted"), "emoji": "🐇", "icon": "l-rabbit",
+               "atlas": tr("Conejo: dónde vivía (atlas 2007)", "Rabbit: where it lived (2007 atlas)"),
                "word": tr("el conejo", "the rabbit"), "plural": tr("conejos", "rabbits"),
                "ramp": ["#191410", "#3d3226", "#64513b", "#8d7152", "#b8936a", "#e5b784"]},
     "corzo": {"name": tr("Corzos cazados", "Roe deer hunted"), "emoji": "🦌", "icon": "l-roe-deer",
+              "atlas": tr("Corzo: dónde vivía (atlas 2007)", "Roe deer: where it lived (2007 atlas)"),
               "word": tr("el corzo", "the roe deer"), "plural": tr("corzos", "roe deer"),
               "ramp": ["#14140c", "#33351f", "#545833", "#777c47", "#9ca25c", "#c2c972"]},
     "jabali": {"name": tr("Jabalíes cazados", "Wild boar hunted"), "emoji": "🐗", "icon": "l-boar",
+               "atlas": tr("Jabalí: dónde vivía (atlas 2007)", "Wild boar: where it lived (2007 atlas)"),
                "word": tr("el jabalí", "the wild boar"), "plural": tr("jabalíes", "wild boar"),
                "ramp": ["#160f10", "#38262a", "#5c3e44", "#82575f", "#a9727b", "#d18e99"]},
 }
@@ -66,9 +72,21 @@ SINCE = {
 UNIT = tr("cazados por cada 100 km²", "hunted per 100 km²")
 NULL_LABEL = tr("Sin cifra en el anuario de 2024", "No figure in the 2024 yearbook")
 NOTE = tr("Animales abatidos en la provincia, según el Anuario de Estadística Forestal 2024: lo que se cazó, no un "
-          "censo de la especie. Una provincia sin cifra sale sin dato, nunca como cero.",
+          "censo de la especie. Una provincia sin cifra sale sin dato, nunca como cero. Dónde vivía la especie lo "
+          "muestra «{atlas}», en el panel «Cazador y presa» que abre esta lente.",
           "Animals shot in the province, from the Anuario de Estadística Forestal 2024: what was hunted, not a census "
-          "of the species. A province with no figure shows no data, never zero.")
+          "of the species. A province with no figure shows no data, never zero. Where the species lived is in "
+          "«{atlas}», in the «Hunter and prey» panel this lens opens.")
+# The line point_to_panel adds to the lynx and wolf lenses' notes: the panel, and the harvest lens that opens it.
+POINTERS = {
+    "lynx": tr(" Su presa, el conejo, sale junto a él en el panel «Cazador y presa», que abre la lente «Conejos cazados».",
+               " Its prey, the rabbit, is beside it in the «Hunter and prey» panel, which the «Rabbits hunted» lens "
+               "opens."),
+    "wolf": tr(" Sus presas, el corzo y el jabalí, salen junto a él en el panel «Cazador y presa», que abre la lente "
+               "«Corzos cazados».",
+               " Its prey, the roe deer and the wild boar, are beside it in the «Hunter and prey» panel, which the «Roe "
+               "deer hunted» lens opens."),
+}
 LINES = {
     "lynx": tr("El conejo es al menos el 70 % de lo que come el lince, en peso.",
                "Rabbit is at least 70% of what the lynx eats, by weight."),
@@ -133,9 +151,9 @@ def harvest_lens(sp: str, values: dict[str, float | None], header: str, missing:
     return {
         "id": f"caza_{sp}", "group": GROUP, "name": meta["name"], "icon": meta["icon"], "emoji": meta["emoji"],
         "ramp": meta["ramp"], "unit": UNIT, "format": "float", "decimals": 2, "whole_from": 10, "scale": "log",
-        "higher_is": "neutral", "source": "miteco_caza", "also_sources": ["siane"], "note": NOTE,
+        "higher_is": "neutral", "source": "miteco_caza", "also_sources": ["siane"], "note": NOTE.format(atlas=meta["atlas"]),
         "null_label": NULL_LABEL, "description": description, "values_by": "state", "touch_details": True,
-        **national(spain, "source", 2 if spain < 10 else 0),
+        **national(spain, "provinces_area", 2 if spain < 10 else 0),
         "units": units("province", values, 2),
     }
 
@@ -145,7 +163,7 @@ def atlas_entry(sp: str, values: list, cells: int, points: int) -> dict:
     (web/js/i18n), and its unit and scale those of the lynx lens."""
     meta = SPECIES[sp]
     return {
-        "values": values, "cells": cells, "period": "2007",
+        "values": values,
         "description": tr(
             "Cada hexágono muestra qué parte de su superficie cae en las {n} cuadrículas UTM de 10 km donde el Atlas "
             "de los Mamíferos Terrestres de España registró {word}, según la base de datos del Inventario Español de "
@@ -160,22 +178,28 @@ def atlas_entry(sp: str, values: list, cells: int, points: int) -> dict:
             " Una cuadrícula vacía no prueba que la especie no esté. El lince y el lobo usan otra red y otro periodo "
             "(EEA, 2013-2018).",
             " An empty square does not prove the species is absent. The lynx and the wolf use another grid and period "
-            "(EEA, 2013-2018)."),
+            "(EEA, 2013-2018).") + tr(" Lo que se cazó en cada provincia lo muestra «{name}».",
+                                      " What was hunted in each province is in «{name}».").format(name=meta["name"]),
     }
 
 
 def province_row(p: dict | None, km2: float) -> dict | None:
-    """A province of the fold's table: its km², the counts of TABLE and the releases (None where blank)."""
+    """A province of the fold's table: its km² and the counts of TABLE (None where blank)."""
     if p is None:
         return None
-    released = p["released"] or {}
-    return {"km2": km2, **{s: p["hunted"][s] for s in TABLE},
-            "released": {s: released.get(s) for s in HUNTED}}
+    return {"km2": km2, **{s: p["hunted"][s] for s in TABLE}}
 
 
-def pair(key: str, cite: dict, prey: list[str], also: list[str] | None = None) -> dict:
-    return {"predator": key, "prey": prey, **({"also": also} if also else {}), "line": LINES[key],
+def pair(key: str, cite: dict, prey: list[str]) -> dict:
+    return {"predator": key, "prey": prey, "line": LINES[key],
             "quote": cite["quote"], "cite": {"url": cite["url"], "page": cite["page"], "title": cite["title"]}}
+
+
+def point_to_panel(lenses: list[dict]) -> None:
+    """Add POINTERS to the notes of the lynx and wolf lenses of `lenses` (spain_fauna's), in place."""
+    for lens in lenses:
+        if lens["id"] in POINTERS:
+            lens["note"] = lens["note"] + POINTERS[lens["id"]]
 
 
 def lenses(world: dict, proj, grid: HexGrid, municipalities: list[dict], points=None,
@@ -193,6 +217,8 @@ def lenses(world: dict, proj, grid: HexGrid, municipalities: list[dict], points=
     for sp in HUNTED:
         by_code = {c: density(hunted[c]["hunted"][sp], km2[c]) if c in hunted else None for c in codes}
         shown = [c for c in codes if by_code[c] is not None]
+        if not shown:
+            raise RuntimeError(f"miteco_caza: no province has a figure for {sp} in the sheet «{caza['header']}»")
         missing = province_names([c for c in codes if by_code[c] is None])
         spain = sum(hunted[c]["hunted"][sp] for c in shown) / sum(km2[c] for c in shown) * PER_KM2
         lens = harvest_lens(sp, {c: by_code[c] for c in shown}, caza["header"], missing, spain, len(shown),
@@ -214,11 +240,11 @@ def lenses(world: dict, proj, grid: HexGrid, municipalities: list[dict], points=
     doc = {
         "version": VERSION, "atlas": atlas,
         "harvest": {
-            "label": caza["label"], "header": caza["header"], "released_header": caza["released_header"],
+            "label": caza["label"], "header": caza["header"],
             "spain": caza["spain"], "method": {k: cites["method"][k] for k in ("quote", "url", "page")},
             "provinces": [province_row(hunted.get(c), km2[c]) for c in codes],
         },
-        "pairs": [pair("lynx", cites["lynx"], ["conejo"]), pair("wolf", cites["wolf"], ["corzo", "jabali"], ["ciervo"])],
+        "pairs": [pair("lynx", cites["lynx"], ["conejo"]), pair("wolf", cites["wolf"], ["corzo", "jabali"])],
     }
     return out, {FILE: doc}
 
@@ -256,7 +282,7 @@ def problems(lenses_by_id: dict, doc: dict | None, n_hexes: int, gz: int) -> lis
 def check(web_dir) -> list[tuple[str, str]]:
     """Spain's map has the three harvest lenses in Fauna, one figure per province, at least MIN_PROVINCES of them; the
     panel's file has the three atlas lenses, one whole percent per hex, within FILE_GZIP_BUDGET. lenses.json's own
-    budget is spain_hacienda's check. Nothing to check on another country's map."""
+    budget is lens_files.check. Nothing to check on another country's map."""
     if active().id != "es":
         return []
     web_dir = Path(web_dir)
