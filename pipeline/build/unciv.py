@@ -252,6 +252,7 @@ class Tile:
     resource: str | None = None
     wonder: str | None = None
     rivers: set[int] = field(default_factory=set)  # clock positions of its edges with a river
+    road: bool = False  # starts with a road (a mod's map only: without_mod drops it)
 
     @property
     def is_land(self) -> bool:
@@ -457,6 +458,9 @@ def position_json(position: tuple[int, int]) -> dict:
     return {"x": position[0], "y": position[1]}
 
 
+ROAD = "Road"  # TileInfo.roadStatus (RoadStatus.Road)
+
+
 def tile_json(position: tuple[int, int], tile: Tile) -> dict:
     out = {"position": position_json(position), "baseTerrain": tile.base}
     if tile.features:
@@ -471,6 +475,8 @@ def tile_json(position: tuple[int, int], tile: Tile) -> dict:
     for clock, flag in RIVER_FLAG.items():
         if clock in tile.rivers:
             out[flag] = True
+    if tile.road:
+        out["roadStatus"] = ROAD
     return out
 
 
@@ -493,9 +499,10 @@ def tile_map(grid: Grid, tiles: list[Tile], name: str, description: str, starts:
 def without_mod(map_json: dict, bare: dict) -> dict:
     """The same map for the base ruleset alone (the bare map file, which works without installing the mod): no mod in
     its parameters, no mod resource on its tiles, and `bare`'s startingLocations and description, since the mod's
-    nations do not exist without it (TileMap.removeMissingTerrainModReferences would drop their locations)."""
-    tiles = [{k: v for k, v in t.items() if k not in ("resource", "resourceAmount")} if t.get("resource") in MOD_RESOURCES
-             else t for t in map_json["tileList"]]
+    nations do not exist without it (TileMap.removeMissingTerrainModReferences would drop their locations). Its tiles
+    carry no road either: the roads are the mod's (spain_unciv_canadas)."""
+    mod_only = lambda t, k: k == "roadStatus" or k in ("resource", "resourceAmount") and t.get("resource") in MOD_RESOURCES
+    tiles = [{k: v for k, v in t.items() if not mod_only(t, k)} for t in map_json["tileList"]]
     return map_json | {"mapParameters": map_json["mapParameters"] | {"mods": []}, "tileList": tiles,
                        "startingLocations": bare["startingLocations"], "description": bare["description"]}
 
@@ -503,7 +510,8 @@ def without_mod(map_json: dict, bare: dict) -> dict:
 def tiles_from_map(map_json: dict) -> list[Tile]:
     """The tiles of a TileMap JSON, in its order (the inverse of tile_json, without the fine hexes)."""
     return [Tile(base=t["baseTerrain"], features=list(t.get("terrainFeatures", [])), resource=t.get("resource"),
-                 wonder=t.get("naturalWonder"), rivers={c for c, flag in RIVER_FLAG.items() if t.get(flag)})
+                 wonder=t.get("naturalWonder"), rivers={c for c, flag in RIVER_FLAG.items() if t.get(flag)},
+                 road=t.get("roadStatus") == ROAD)
             for t in map_json["tileList"]]
 
 

@@ -33,7 +33,8 @@ faster (longevity(), unciv.LONGEVITY_UNIQUE), a game convention. The communities
 10 more often than the rest of Spain's beyond the survey's margin (spain_wellbeing.compare, INE ECV) get one more happiness in
 every city (wellbeing(), unciv.WELLBEING_UNIQUE), also a convention; none is singled out for being below. The map also keeps the starting locations of the bare
 map (starts()): Spain in Madrid and "Any Civ" in the largest urban areas, which is what the base ruleset alone can use.
-Seven Spanish monuments are World Wonders a city can build, each built faster by the community it stands in
+The tiles the royal drove roads cross start with a road, with two game rules of their own
+(spain_unciv_canadas, summary.canadas). Seven Spanish monuments are World Wonders a city can build, each built faster by the community it stands in
 (spain_unciv_wonders.buildable, summary.buildable_wonders).
 """
 
@@ -49,6 +50,7 @@ from ..countries import active
 from ..sources.es.ine_people import ages_from
 from ..sources.es.provinces import COMMUNITY_OF
 from . import spain_flags, unciv
+from . import spain_unciv_canadas as canadas
 from . import spain_unciv_fiestas as fiestas
 from . import spain_unciv_fire as fire
 from . import spain_unciv_wonders as wonders
@@ -62,7 +64,7 @@ REQUIRES = ["world.json", "cities.json", "resources.json", "lenses.json", "_worl
             "igme_minas", "siane", "natural_earth_es", "ine_censo_agrario", "ine_padron", "effis_incendios",
             "ine_censo_edad", "ine_esperanza_vida", "ine_censo_cultivos",
             *spain_wellbeing.SOURCES, "miteco_repoblaciones", "fiestas_interes_turistico", "fiestas_autonomicas",
-            "wikidata_maravillas"]
+            "wikidata_maravillas", "miteco_vias_pecuarias"]
 PRODUCES = ["unciv.json"]
 COUNTRIES = ("es",)
 
@@ -590,6 +592,7 @@ def build() -> None:
     placed.update(census_placed)
     unplaced.update(census_unplaced)
     census_areas = {**livestock, **crops}
+    drove_roads = canadas.place(grid, tiles, proj, load_interim_payload("miteco_vias_pecuarias")["data"])
 
     cities = load_web("cities.json")
     start_list = starts(grid, tiles, cities, world["country"]["capital_city"])
@@ -636,6 +639,7 @@ def build() -> None:
         "fire_aftermath": fire.aftermath(load_interim("effis_incendios"), load_interim("miteco_repoblaciones")),
         "fiesta_chain": fiestas.chain(load_interim("fiestas_interes_turistico"), load_interim("fiestas_autonomicas"),
                                       load_interim("siane")),
+        "canadas": drove_roads,
         "buildable_wonders": wonders.buildable(load_interim("wikidata_maravillas"), list(munis.values()),
                                                COMMUNITY_NATIONS),
     }

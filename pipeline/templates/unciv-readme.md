@@ -12,8 +12,8 @@ de [$product]($url): costa, relieve, ríos, cubierta del suelo y recursos de dat
 - $width × $height casillas de $tile_km km ($land_tiles de tierra, $national_land_tiles de ellas españolas).
 - Reglas: Civ V - Gods & Kings, las de serie, más las $n_nations comunidades autónomas como civilizaciones, Ceuta y
   Melilla como ciudades-estado, un recurso propio, el cerdo ibérico, $wonder_n_es maravillas españolas, el suceso de la
-  temporada de incendios y dos cadenas de sucesos: después del incendio y la escalera de las fiestas. Probado en Unciv
-  $release.
+  temporada de incendios, dos cadenas de sucesos (después del incendio y la escalera de las fiestas) y caminos en las
+  cañadas reales. Probado en Unciv $release.
 - Cada comunidad empieza en su capital, con su bandera, sus municipios más poblados (Padrón $padron_year) como
   nombres de ciudad y una ventaja sobre el recurso que más tiene. Elige la tuya en la bandera de tu jugador.
 - $longevity_name, la comunidad con mayor proporción de vecinos de 85 años o más entre los de 65 o más (Censo anual
@@ -103,6 +103,13 @@ $fiesta_rungs_es
 |---|---|---|
 $fiesta_data_es
 
+### Cañadas reales
+
+Las $canadas_tiles_es casillas con $canadas_min_km_es km o más de los itinerarios de la Red Nacional de Vías Pecuarias
+empiezan con camino. Dato: por dónde van (MITECO, Red General de Vías Pecuarias de 2024, con los itinerarios del Real
+Decreto 925/2026). Convención: un pasto con camino da +1 de comida, y los caminos no cuestan oro hasta que descubres la
+Rueda. El mapa sin el mod no trae estos caminos.
+
 Cómo instalarlo y qué es dato real y qué es convención del juego: $url/$page
 
 ## English
@@ -113,7 +120,8 @@ Spain as a map for [Unciv](https://github.com/yairm210/Unciv), the open-source C
 - $width × $height tiles $tile_km km across ($land_tiles land tiles, $national_land_tiles of them Spanish).
 - Ruleset: Civ V - Gods & Kings, the default, plus Spain's $n_nations autonomous communities as civilizations, Ceuta
   and Melilla as city-states, one resource of its own, the Iberian pig («Cerdo ibérico»), $wonder_n_en Spanish wonders,
-  the fire season event and two chains of events: after the fire, and the fiestas ladder. Tested in Unciv $release.
+  the fire season event, two chains of events (after the fire, and the fiestas ladder) and roads on the royal drove
+  roads. Tested in Unciv $release.
 - Each community starts in its capital, with its flag, its most populous municipalities ($padron_year Padrón) as city
   names and an advantage on the resource it holds most of. Pick yours on your player's flag.
 - $longevity_name, the community with the largest share of residents aged 85 and over among those 65 and over (INE
@@ -201,6 +209,13 @@ $fiesta_rungs_en
 | Data | How many | Source |
 |---|---|---|
 $fiesta_data_en
+
+### Royal drove roads
+
+The $canadas_tiles_en tiles with $canadas_min_km_en km or more of the itineraries of the Red Nacional de Vías Pecuarias
+start with a road. Data: where they run (MITECO, Red General de Vías Pecuarias, 2024, with the itineraries of Royal
+Decree 925/2026). Convention: a Pasture with a road gives +1 Food, and roads cost no gold until you discover The Wheel.
+The map without the mod carries none of these roads.
 
 How to install it, and what is real data and what is game convention: $url/$page_en
 
