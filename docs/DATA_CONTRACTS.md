@@ -2482,6 +2482,45 @@ decides); `provinces` leaves out the blank ones, `annual` the blank one-province
 `ss_afiliados_regimenes.json` = `{"months": ["2019-01", …], "employees": {code | "ES": [int × months]}, "rule": str}`:
 all schemes less RETA (no SETA and SETA) and the sea scheme's self-employed, both sexes, on the last day of each month.
 
+### sismo.json (lazy, Spain)
+
+Built by `pipeline/build/spain_sismo.py` (`COUNTRIES = ("es",)`) from `_world`, `siane` (municipality names),
+`ign_peligrosidad`, `ign_terremotos` and `ine_censo_viviendas` (F236, F237). Read only by `web/js/ext/sismo` the first
+time its panel opens; a map without the file (the US) never asks for it. About 26 kB gzipped, plus `sismo.en.json`.
+
+```jsonc
+{
+  "version": 1, "sources": ["ign_peligrosidad", "ign_terremotos", "ine_censo_viviendas"], "vintage": Text,
+  "pga": [int | null],                    // per hex, thousandths of g (E572); null off land or without the four nodes
+  "pga_domain": [0, 260], "pga_floor_nodes": 280,   // nodes of the grid at exactly 0.04 g
+  "bands": [{"id": "0" | "1900" | …, "from": int | null, "to": int, "name": Text}],   // INE's 11 bands with a year
+  "cuts": [1900, 1921, 1941, 1951, 1961, 1971, 1981, 1991, 2001, 2011], "default_cut": 1981,   // E573
+  "spain": {"principal": [11 ints], "no_consta": int, "total": int},   // main dwellings; total = Σ principal + no_consta
+  "units": [{"code": "30024" | "30r", "name": Text, "province": "30", "principal": [11 ints], "no_consta": int,
+             "total": int, "rest_of"?: ["30016", "30024", …]}],   // the 151 municipalities, then the rests with data
+  "unit_of": [int | null],                // per hex, index in units (its municipality's, else its province's rest)
+  "provinces": {"30": {"pga": [min, median, max]}},   // thousandths of g over the province's land hexes
+  "quakes": [{"id": str, "date": "YYYY-MM-DD", "int": "IX-X", "int_n": 9.5, "mag"?: float, "mag_type"?: str,
+              "place": str, "cell": int, "province": "03"}],   // intensity VII or more on Spanish land, by date (E574)
+  "left_out": {"abroad": n, "sea": n}, "rows": 318, "min_intensity": 7, "first_year": 1370,
+  "rules": Text, "notes": {"no_index", "pga", "floor", "units", "intensity", "before_1370": Text},
+  "links": {"pga", "book", "catalogue", "intensity", "magnitude", "ine_prov", "ine_muni": url}
+}
+```
+
+`check()` fails on: a grid node outside [0, 0.3] g; a node count more than 1 % from 7047; the PGA recomputed at the
+nodes of Lorca, Granada and Madrid not the file's; a land hex without a PGA outside `EXPLAINED` (or fewer than 99 % with
+one); `pga_floor_nodes` not the interim's; not 52 provinces and 151 municipalities; a unit or Spain whose bands do not
+add up to its total less «No consta», or provinces that do not add up to Spain; `default_cut` not the half rule's;
+earthquakes and `left_out` not adding up to `rows`; Arenas del Rey 1884 (event 1979) not in province 18 or Lorca 2011
+(1060340) not in 30; a file over 60 kB gzipped. A negative rest of province fails in `rest_of_provinces`.
+
+Interims. `ign_peligrosidad.json` = `{"nodes": [[lon10, lat10, pga]], "rule": str, "floor_nodes": int}` (lon and lat
+in whole tenths of a degree). `ign_terremotos.json` = `{"retrieved": "YYYY-MM-DD", "query": {field: value}, "rows": n,
+"events": [{"id", "date", "time", "lat", "lon", "depth", "int", "int_n", "mag", "mag_type", "place"}]}`.
+`ine_censo_viviendas.json` = `{"bands": [{"label", "from", "to"}], "spain": counts, "provinces": {code: counts},
+"municipalities": {code5: {"name", …counts}}}` with counts = `{"principal": [11 ints], "no_consta": int, "total": int}`.
+
 ### mudarte.json (lazy, Spain)
 
 `pipeline/build/spain_mudarte.py`; read by «¿Dónde te mudarías?» (`web/js/ext/mudarte`) the first time it opens:

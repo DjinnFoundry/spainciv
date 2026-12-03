@@ -176,6 +176,9 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `aeat_mercado_trabajo` | AEAT, Mercado de trabajo y pensiones en las fuentes tributarias, 2025 edition: wage earners, wages and mean wage by province of residence (HTML table) | AEAT reuse without specific conditions (RD 1495/2011 art. 8.1), citing the Agencia Tributaria | Mean wage lens; no figure for the foral territories (E142, F89) |
 | `mites_huelgas` | Ministerio de Trabajo y Economía Social, Estadística de Huelgas y Cierres Patronales, series «Afiliados en Huelgas»: the December workbook of each year since 2019 and the latest edition of the year under way (`hue_SS_MM_YY.xls`, listed on the index page; a missing file comes back as HTTP 200 with an HTML page, so the OLE2 signature is checked); since 2026 also the Ministry's days per 1,000 affiliates; an edition without that sheet or the monthly one is read from the accumulated sheet by territorial effect (HUE-SS-4) | Aviso legal del Ministerio: reproduction allowed citing its public origin | Strikes lens and the Economy advisor's Strikes section (DECISIONS F160) |
 | `ss_afiliados_regimenes` | Seguridad Social PXWeb, table «03f. Por sexo, provincia y regimen (Ultimo dia)», all periods, provinces, schemes and sexes, through a keyless saved query; employees = all schemes less RETA (with and without SETA) and the sea scheme's self-employed | datos.gob.es general conditions: reuse citing «Origen de los datos: Seguridad Social» | The divisor of the Strikes lens (F160) |
+| `ign_peligrosidad` | IGN, seismic hazard of Spain (2016 map for the National Annex to UNE-EN 1998): `rejillatotal.txt`, the 0.1° grid its online calculator reads (`lon;lat;PGA;K`) | IGN licence (Orden FOM/2807/2015), compatible with CC BY 4.0, crediting «© Instituto Geográfico Nacional» | «Aceleración sísmica» lens and «¿Aguanta tu casa?» (DECISIONS F236, E572) |
+| `ign_terremotos` | IGN, Catálogo de terremotos: intensity VII or more since 1370, by a multipart POST to the catalogue's Liferay form (`fetch.download(form=…)`, A274); cite «Instituto Geográfico Nacional (IGN). Catálogo de terremotos. https://doi.org/10.7419/162.03.2022» | IGN licence, as above | The earthquakes of «¿Aguanta tu casa?» (DECISIONS F236, E574) |
+| `ine_censo_viviendas` | INE, Censo de Población y Viviendas 2021, tables 59521 (provinces) and 59527 (151 municipalities): main dwellings by year of construction of the building | CC BY 4.0 (INE legal notice) | «Viviendas anteriores a…» lens and «¿Aguanta tu casa?» (DECISIONS F237, E573) |
 | `cnh_hospitales` | Ministerio de Sanidad, Catálogo Nacional de Hospitales 2025 (hospitals operating on 31-12-2024), Excel: directory and functional structure (concierto) | Ministerio de Sanidad legal notice: reuse, commercial too, citing the source and the date of its last update. Cite «Ministerio de Sanidad, Catálogo Nacional de Hospitales 2025, actualizado a 31-12-2024». Only the Excel is used: the PDF edition says non-commercial (F96) | Hospital and Urgent care lenses: the public general hospitals |
 | `sanidad_urgencias` | Ministerio de Sanidad, Catálogo de Centros de Atención Urgente Extrahospitalaria 2026, microdata zip (CatDUE); its addresses carry an abbreviation expansion run inside words ("BUENAVENIDAISTA"), undone by `sanidad.repair_address` (F97) | Same legal notice; cite «Ministerio de Sanidad, Catálogo de Centros de Atención Urgente Extrahospitalaria 2026, actualizado 05-02-2026» (the file's Last-Modified, in the vintage) | Urgent care lens: the out-of-hours urgent care points |
 | `sisle_listas_espera` | Ministerio de Sanidad, Sistema de Información sobre Listas de Espera del SNS (SISLE-SNS, RD 605/2003): the «Indicadores Resumen» PDF of each December cut 2019-2025 (the 2025 one rectified on 24-09-2026 for Castilla-La Mancha, with its clarifying note) and the per-community report of 2025 as a cross-check. No machine-readable national edition exists: `tools/sisle_pdf.py`, run by hand with poppler, reads them into `data/sisle_listas_espera.csv` with arithmetic checks, and `process` refuses a PDF whose SHA256 changed (F120-F122) | Same legal notice; cite «Ministerio de Sanidad, SISLE-SNS, situación a 31-12-2025 (rectificado; actualizado 24-09-2026)» (the report's Last-Modified; the vintage is «situación a …» after the publisher, in English «situation on …») | Surgery wait and Specialist wait lenses; What's new: the surgical waiting list |
@@ -520,6 +523,25 @@ exact counts and areas, the releases, the sheet's own header and the citations. 
 no data, never zero. Hunting counts what was shot, not how many animals there are, and the panel says so. The hunting
 lenses give no expedition cards (the sheet leaves provinces blank in most communities), stay out of «Parecido no es
 causa», and the red, roe and fallow deer hunted place the Unciv Deer (below). DECISIONS A166, A167, E445-E448, F166.
+
+## Will your house hold?
+
+The panel «¿Aguanta tu casa?» / "Will your house hold?" (`web/js/ext/sismo`, data `pipeline/build/spain_sismo.py`)
+answers its title with «this map cannot tell you» and puts two measures side by side without merging them. Two lenses
+built in the browser open it: «Aceleración sísmica» (hazards, after the burnt area), the IGN calculator's peak ground
+acceleration for a 475-year return period at each land hex's centre, on a linear scale from 0 to 0.26 g; and
+«Viviendas anteriores a 1981» (daily life, after home ownership), the share of main dwellings built before the chosen
+cut (INE, Census 2021), by the 151 municipalities INE publishes and the rest of each province. A Ground | Houses switch
+moves between them with the panel open; chips change the cut at INE's band edges (1900 to 2011; the default, 1981, is
+the first edge by which half of Spain's main dwellings had been built) and only refresh the lens. A click on a land
+hex shows its card: the ground in one rounded figure, the houses (the half edge at the default cut, the share before
+the cut otherwise) with the unit's bars against Spain's outline, and the earthquakes of intensity VII or more of the
+province (a click flies to the hex). Without a hex, Spain's line and the most intense earthquakes on land. While the
+panel is open a dot marks each hex with an earthquake of intensity VII or more, bigger the stronger. The fold has the
+exact PGA, the province's minimum, median and maximum, the dwellings of each band, those without a year, the rules,
+the credits and the fixed line that adding or crossing the two measures does not give a house's risk. Links:
+`#lens=sismo`, `#lens=viviendas_antes&sismo_corte=1961`. Nothing feeds the daily game, the Unciv mod or the advisors
+(E575). DECISIONS A272-A274, E572-E575, F236-F237.
 
 ## Since your last visit
 
