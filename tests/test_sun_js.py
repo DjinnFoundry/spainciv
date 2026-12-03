@@ -1,6 +1,6 @@
-"""The sun lens (web/js/ext/sun/solar.js): the sun's times against NOAA's calculator, Spain's clocks and summer
-time, and the lens on Spain's hexes (web/js/geo.js gives each hex's longitude and latitude). Run with node; skipped
-without it."""
+"""The sun lens (web/js/ext/sun/solar.js, clock.js): the sun's times against NOAA's calculator, Spain's clocks and
+summer time, the imagined clocks of «¿Y si cambiamos la hora?», and the lens on Spain's hexes (web/js/geo.js gives
+each hex's longitude and latitude). Run with node; skipped without it."""
 
 import json
 import shutil
@@ -15,6 +15,7 @@ NODE = shutil.which("node")
 PRELUDE = """
 import { readFileSync } from 'node:fs';
 const S = await import('./web/js/ext/sun/solar.js');
+const C = await import('./web/js/ext/sun/clock.js');
 const { clock } = await import('./web/js/format.js');
 const { makeGrid } = await import('./web/js/hex.js');
 const { mapProjection } = await import('./web/js/geo.js');
@@ -299,6 +300,338 @@ class DinnerTest(unittest.TestCase):
         self.assertRegex(got["note"], r"Dinner by daylight: in Fisterra there is light until 22:5\d CEST and in Maó \(Menorca\) "
                                       r"until 21:4\d, 1 h \d min earlier \(end of civil twilight, .*\)\. The year's latest "
                                       r"sunset comes after 21 June: 22:2\d on \d+ June in Fisterra and 21:1\d on \d+ June in Maó\.")
+
+
+# Hours added to UTC by each clock (DECISIONS E409), in the peninsula (CE) and the Canaries (WE), in winter and in
+# summer: (CE winter, CE summer, WE winter, WE summer).
+OFFSETS = {"": (1, 2, 0, 1), "londres": (0, 1, 0, 1), "verano": (2, 2, 1, 1), "invierno": (1, 1, 0, 0),
+           "londres-verano": (1, 1, 1, 1), "londres-invierno": (0, 0, 0, 0)}
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class ClockPolicyTest(unittest.TestCase):
+    """The six clocks of «¿Y si cambiamos la hora?» (clock.js) on solar.js clockOf."""
+
+    def test_offsets_and_names_of_the_six_clocks(self):
+        got = run("""
+            out(Object.entries(C.CLOCKS).map(([slug, c]) => [slug, ['CE', 'WE'].flatMap((z) =>
+              ['2027-01-15', '2027-07-15'].map((d) => S.clockOf(z, day(d), c)))]));
+        """)
+        self.assertEqual([slug for slug, _ in got], list(OFFSETS))
+        for slug, clocks in got:
+            with self.subTest(clock=slug):
+                self.assertEqual(tuple(c["offset"] for c in clocks), OFFSETS[slug])
+                abbrs = [c["abbr"] for c in clocks]
+                if slug:  # an imagined clock has no legal name
+                    self.assertEqual(abbrs, [f"UTC+{c['offset']}" for c in clocks])
+                else:
+                    self.assertEqual(abbrs, ["CET", "CEST", "WET", "WEST"])
+
+    def test_the_official_clock_is_the_default(self):
+        got = run("""
+            const a = S.sunDay(day('2026-06-21'), 42.9, -9.26), b = S.sunDay(day('2026-06-21'), 42.9, -9.26, S.OFFICIAL);
+            out([a, b, S.clockOf('CE', day('2026-07-01')), S.clockOf('CE', day('2026-07-01'), C.CLOCKS['']),
+                 S.duskOf(day('2026-06-21'), 42.9, -9.26) === S.duskOf(day('2026-06-21'), 42.9, -9.26, S.OFFICIAL),
+                 S.isOfficial(S.OFFICIAL), S.isOfficial(C.CLOCKS.londres)]);
+        """)
+        self.assertEqual(got[0], got[1])
+        self.assertEqual(got[2], got[3])
+        self.assertEqual(got[4:], [True, True, False])
+
+    def test_clocks_from_the_url(self):
+        got = run("""
+            out([[...Object.keys(C.CLOCKS), 'xyz', 'toString', null, 'LONDRES'].map((v) => C.parseClock(v) && C.clockSlug(C.parseClock(v))),
+                 C.clockAt(true, 'summer') === C.CLOCKS['londres-verano'], C.clockAt(false, 'change') === S.OFFICIAL,
+                 Object.values(C.CLOCKS).map(C.clockKey)]);
+        """)
+        self.assertEqual(got[0], [None, "londres", "verano", "invierno", "londres-verano", "londres-invierno",
+                                  None, None, None, None])
+        self.assertEqual(got[1:3], [True, True])
+        self.assertEqual(got[3], ["sun.clock.name.oficial", "sun.clock.name.londres", "sun.clock.name.verano",
+                                  "sun.clock.name.invierno", "sun.clock.name.londres-verano",
+                                  "sun.clock.name.londres-invierno"])
+
+
+# P. Planesas, «La hora oficial en España y sus cambios», Anuario del Observatorio Astronómico de Madrid 2013 (IGN),
+# table «Hora oficial media hipotética de ortos y ocasos del Sol» (p. 399): the year's mean sunrise and sunset with no
+# summer time, Madrid on zone 0 (London time all year) and zone 1 (winter time all year), Las Palmas de Gran Canaria on
+# zone 0. Source hora_oficial (DECISIONS E411).
+PLANESAS = {
+    ("Madrid", "londres-invierno"): ("06:09", "18:21"),
+    ("Madrid", "invierno"): ("07:09", "19:21"),
+    ("Las Palmas", "invierno"): ("06:57", "19:06"),
+}
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class PlanesasTest(unittest.TestCase):
+    def test_yearly_means_match_the_ign_table(self):
+        cases = [[name, slug, *PLACES[name]] for name, slug in PLANESAS]
+        got = run(f"""
+            out({json.dumps(cases)}.map(([name, slug, lat, lon]) => {{
+              let rise = 0, set = 0, n = 0;
+              for (let t = Date.UTC(2013, 0, 1); t < Date.UTC(2014, 0, 1); t += 864e5) {{
+                const d = new Date(t), s = S.sunDay({{ y: 2013, m: d.getUTCMonth() + 1, d: d.getUTCDate() }}, lat, lon, C.CLOCKS[slug]);
+                rise += s.exact.sunrise; set += s.exact.sunset; n++;
+              }}
+              return [clock(rise / n), clock(set / n)];
+            }}));
+        """)
+        for (name, slug, _, _), mine in zip(cases, got):
+            with self.subTest(place=name, clock=slug):
+                for m, ref in zip(mine, PLANESAS[name, slug]):
+                    self.assertLessEqual(abs(minutes(m) - minutes(ref)), TOLERANCE, (mine, PLANESAS[name, slug]))
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class MorningCountTest(unittest.TestCase):
+    """The tile «Amanece después de las 9 algún día de enero» and the fold «Los seis relojes» (clock.js), January 2027."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.got = run("""
+            const { w, points } = spain();
+            const cache = C.clockCache(points, 2027);
+            const prov = (cell) => w.states[w.owner[cell]].name;
+            const counted = {};
+            const off = S.clockOf('CE', day('2027-01-15')).offset * 60, offWE = S.clockOf('WE', day('2027-01-15')).offset * 60;
+            cache.points.forEach((p, i) => {
+              if (Math.round(cache.rise[i].minutes + (cache.zones[i] === 'WE' ? offWE : off)) > C.NINE) {
+                counted[prov(p.cell)] = (counted[prov(p.cell)] || 0) + 1;
+              }
+            });
+            const canary = new Set(cache.points.filter((_p, i) => cache.zones[i] === 'WE').map((p) => p.cell));
+            out({ land: points.length, counted,
+                  table: C.clockTable(cache).map((r) => ({ ...r, cells: undefined, canary: r.cells.filter((c) => canary.has(c)).length,
+                    latest: { ...r.latest, place: w.counties[w.county[r.latest.cell]].name, time: clock(r.latest.minutes) },
+                    sunset: clock(r.sunset.minutes) })) });
+        """)
+        cls.rows = {r["slug"]: r for r in cls.got["table"]}
+
+    def test_counts_on_each_clock(self):
+        # The figures DECISIONS E411, docs/SPAIN.md and CHANGELOG.md quote, on the 5,843 land hexes of world.json.
+        rows = self.rows
+        self.assertEqual(list(rows), list(OFFSETS))
+        self.assertEqual(self.got["land"], 5843)
+        self.assertEqual({slug: r["count"] for slug, r in rows.items()},
+                         {"": 249, "londres": 0, "verano": 5777, "invierno": 249, "londres-verano": 266, "londres-invierno": 0})
+        # The Canaries an hour later on both summer-all-year clocks: 17 of their hexes pass 9:00.
+        self.assertEqual({slug: r["canary"] for slug, r in rows.items()},
+                         {"": 0, "londres": 0, "verano": 17, "invierno": 0, "londres-verano": 17, "londres-invierno": 0})
+
+    def test_today_the_late_mornings_are_in_the_north_west(self):
+        self.assertEqual(self.got["counted"], {"A Coruña": 93, "Lugo": 74, "Pontevedra": 53, "Ourense": 22, "Asturias": 7})
+        latest = self.rows[""]["latest"]
+        self.assertEqual((latest["place"], latest["time"], latest["day"]), ("Muxía", "09:09", 3))
+        self.assertEqual(self.rows["londres"]["latest"]["time"], "08:09")
+        self.assertEqual(self.rows["verano"]["latest"]["time"], "10:09")
+
+    def test_the_latest_sunset_of_june_moves_with_the_summer_offset(self):
+        sunsets = {slug: r["sunset"] for slug, r in self.rows.items()}
+        self.assertEqual(sunsets, {"": "22:20", "londres": "21:20", "verano": "22:20", "invierno": "21:20",
+                                   "londres-verano": "21:20", "londres-invierno": "20:20"})
+
+    def test_the_first_fifteen_days_hold_the_latest_sunrise(self):
+        # Every land hex in three years, and the map's extreme hexes (west and south, in the Canaries; east; north;
+        # the mainland's west and south) in every year of the clock rule.
+        got = run("""
+            const { points } = spain();
+            const misses = (y, ps) => ps.filter((p) => {
+              const a = S.latestJanuarySunriseUTC(y, p.lat, p.lon), b = S.latestJanuarySunriseUTC(y, p.lat, p.lon, 31);
+              return a.minutes !== b.minutes || a.day !== b.day;
+            }).length;
+            const most = (ps, f) => ps.reduce((a, b) => (f(b) > f(a) ? b : a));
+            const mainland = points.filter((p) => S.zoneOf(p.lon) === 'CE');
+            const ends = [most(points, (p) => -p.lon), most(points, (p) => -p.lat), most(points, (p) => p.lon),
+                          most(points, (p) => p.lat), most(mainland, (p) => -p.lon), most(mainland, (p) => -p.lat)];
+            const years = Array.from({ length: S.LAST_YEAR - S.FIRST_YEAR + 1 }, (_, k) => S.FIRST_YEAR + k);
+            out({ all: [1996, 2026, 2099].map((y) => misses(y, points)), ends: years.reduce((n, y) => n + misses(y, ends), 0),
+                  years: years.length, days: years.flatMap((y) => ends.map((p) => S.latestJanuarySunriseUTC(y, p.lat, p.lon).day)) });
+        """)
+        self.assertEqual(got["all"], [0, 0, 0])
+        self.assertEqual((got["ends"], got["years"]), (0, 104))
+        self.assertLessEqual(max(got["days"]), 12)
+
+    def test_dinner_moves_by_the_hour(self):
+        got = run("""
+            out([[42.9076, -9.2635], [39.8885, 4.2658]].map(([lat, lon]) =>
+              S.duskOf(day('2026-06-21'), lat, lon, C.CLOCKS.londres) - S.duskOf(day('2026-06-21'), lat, lon)));
+        """)
+        self.assertEqual(got, [-60, -60])
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class ClockLensTest(unittest.TestCase):
+    """«¿Y si cambiamos la hora?» in the dock of «Sol y reloj» (index.js on js_app's stand-in app)."""
+
+    def lens(self, link, steps=(), lang="es"):
+        """The lens opened by `link`, then each step ("london", "season:summer", "january", "back", "date:2026-03-10",
+        "paste:#…") in turn: after each, the link, the legend's heading, the note, the switches, the tile, the fold, a
+        hex's tooltip, the ramp's domain, the share image's note and the hatching. A date step also records the dock
+        before the year is worked out ("now")."""
+        script = js_app.app_script("sun", []) + f"""
+            setCountry({{ country: {{ ...world.country, lang: '{lang}', locale: '{"es-ES" if lang == "es" else "en-IE"}', data: [], sunset: true }} }}, null);
+            const {{ makeGrid }} = await import('./web/js/hex.js');
+            app.w = {{ grid: makeGrid(world.grid), raw: {{ owner: world.owner, states: world.states, counties: world.counties, county: world.county }} }};
+            app.data.lenses = {{ lenses }};
+            document.body = node();
+            await go({json.dumps(link)});
+            const lens = app.state.lens, q = (s) => dock.querySelector(s), hatch = app.layers.get('sun-late-mornings');
+            // The hexes the hatch layer draws: two strokes each, over the whole map.
+            const strokes = () => {{
+              let k = 0;
+              hatch.draw({{ beginPath() {{}}, moveTo() {{ k++; }}, lineTo() {{}}, stroke() {{}} }},
+                         {{ x0: -Infinity, y0: -Infinity, x1: Infinity, y1: Infinity }}, null, {{ Rpx: 1 }});
+              return k;
+            }};
+            const click = (sel, attr, value) => q(sel).onclick({{ target: {{ closest: (s) => (s === `[data-${{attr}}]` ? {{ dataset: {{ [attr]: value }} }} : null) }} }});
+            const seen = () => ({{ hash: location.hash, heading: lens.heading, note: lens.note,
+              london: q('.sn-switch').attrs['aria-checked'], count: q('.sn-count-n').textContent, vs: q('.sn-count-vs').textContent,
+              rows: (q('.sn-table tbody').innerHTML.match(/<tr/g) || []).length, tbody: q('.sn-table tbody').innerHTML,
+              current: (/<tr class="on" aria-current="true">\\s*<th scope="row">([^<]*)/.exec(q('.sn-table tbody').innerHTML) || [])[1] ?? null,
+              tip: lens.tip(lens.values.findIndex((v) => v != null)), domain: lens.domain, share: lens.shareNote(),
+              hatch: hatch.visible() ? hatch.sig() : null, hatched: hatch.visible() ? strokes() / 2 : 0,
+              january: {{ on: q('.sn-january').classList.contains('on'), pressed: q('.sn-january').attrs['aria-pressed'] ?? null }} }});
+            await settle();
+            const res = [seen()];
+            for (const step of {json.dumps(list(steps))}) {{
+              const [k, v] = step.split(':');
+              if (k === 'london') q('.sn-switch').onclick();
+              else if (k === 'season') click('.sn-seasons', 'season', v);
+              else if (k === 'january') q('.sn-january').onclick();
+              else if (k === 'back') await back();
+              else if (k === 'paste') await paste(step.slice(6));
+              else if (k === 'date') {{
+                q('.sn-day input').onchange({{ target: {{ value: v }} }});
+                res.push({{ now: seen() }});
+              }}
+              await settle();
+              res.push(seen());
+            }}
+            out(res);
+        """
+        return js_app.run(script)
+
+    def test_a_link_with_an_imagined_clock(self):
+        got, = self.lens("#lens=atardecer&dia=2027-01-03&sol=salida&reloj=londres")
+        self.assertIn("reloj=londres", got["hash"])
+        self.assertEqual(got["london"], "true")
+        self.assertEqual(got["heading"], "Salida del sol · hora de Londres")
+        self.assertTrue(got["note"].startswith("Reloj imaginado: hora de Londres. No es la hora oficial. Salida del sol, "
+                                               "3 de enero de 2027."), got["note"])
+        self.assertTrue(got["tip"].endswith(" · UTC+0"), got["tip"])
+        self.assertEqual((got["count"], got["vs"]), ("0", "Con el reloj oficial, unos 250."))
+        self.assertEqual((got["rows"], got["current"]), (6, "Londres"))
+        # The fold's exact figures: the official clock's count and its latest January sunrise, with place and day.
+        self.assertRegex(got["tbody"], r'<th scope="row">Oficial</th><td>249</td>\s*<td>09:09<span class="sn-place">Muxía, 3 ene</span></td>'
+                                       r'<td>22:20<span class="sn-place">Muxía</span></td>')
+        # Under London time the peninsula and the Canaries share a clock: no second spread without the Canaries.
+        self.assertNotIn("Sin Canarias", got["note"])
+
+    def test_the_switches_write_the_link_and_back_undoes_them(self):
+        opened, london, summer, back = self.lens("#lens=atardecer&dia=2027-01-03&sol=salida", ["london", "season:summer", "back"])
+        self.assertNotIn("reloj", opened["hash"])  # the official clock writes no key
+        self.assertEqual((opened["heading"], opened["london"], opened["vs"], opened["current"]),
+                         ("Salida del sol", "false", "", "Oficial"))
+        self.assertRegex(opened["count"], r"^\d+$")
+        self.assertTrue(opened["tip"].endswith(" · CET"), opened["tip"])
+        self.assertIn("reloj=londres", london["hash"])
+        self.assertIn("reloj=londres-verano", summer["hash"])
+        self.assertEqual(summer["heading"], "Salida del sol · hora de Londres con horario de verano todo el año")
+        self.assertEqual(back["hash"], london["hash"])
+        self.assertEqual(back["heading"], london["heading"])
+
+    def test_back_to_a_link_without_a_clock_is_the_official_clock(self):
+        opened, london, back = self.lens("#lens=atardecer&dia=2027-01-03&sol=salida", ["london", "back"])
+        self.assertEqual(london["london"], "true")
+        self.assertNotIn("reloj", back["hash"])
+        self.assertEqual(back["hash"], opened["hash"])
+        self.assertEqual((back["heading"], back["london"]), ("Salida del sol", "false"))
+        self.assertFalse(back["note"].startswith("Reloj imaginado"), back["note"])
+
+    def test_the_same_hexes_as_the_official_clock(self):
+        # January is winter time: winter all year counts the very hexes of the official clock.
+        got, = self.lens("#lens=atardecer&dia=2027-01-03&sol=salida&reloj=invierno")
+        self.assertEqual((got["count"], got["vs"]), ("249", "Los mismos hexágonos que con el reloj oficial."))
+
+    def test_an_unknown_clock_is_the_official_one(self):
+        got, = self.lens("#lens=atardecer&dia=2027-01-03&sol=salida&reloj=xyz")
+        self.assertNotIn("reloj", got["hash"])
+        self.assertEqual((got["heading"], got["london"]), ("Salida del sol", "false"))
+        # In the same tab after London was chosen, too: the link does not keep the imagined clock.
+        _, london, pasted = self.lens("#lens=atardecer&dia=2027-01-03&sol=salida",
+                                      ["london", "paste:#lens=atardecer&dia=2027-01-03&sol=salida&reloj=xyz"])
+        self.assertEqual(london["london"], "true")
+        self.assertNotIn("reloj", pasted["hash"])
+        self.assertEqual((pasted["heading"], pasted["london"]), ("Salida del sol", "false"))
+        self.assertFalse(pasted["note"].startswith("Reloj imaginado"), pasted["note"])
+
+    def test_a_new_year_never_shows_the_old_years_rows(self):
+        _, now, later = self.lens("#lens=atardecer&dia=2026-03-10&sol=salida", ["date:1996-03-10"])
+        now = now["now"]
+        self.assertEqual((now["count"], now["vs"], now["rows"]), ("…", "", 1))
+        self.assertIn("…", now["tbody"])
+        self.assertNotIn("Muxía", now["tbody"])
+        self.assertEqual((later["count"], later["rows"]), ("252", 6))  # 1996's own figure
+        self.assertRegex(later["tbody"], r"Muxía, 4 ene")
+
+    def test_the_colours_move_with_the_clock(self):
+        # The ramp spans the official times as well, so the same hex takes another colour on another clock.
+        # 21 December: London moves the peninsula an hour earlier; London with summer time all year keeps the
+        # peninsula on UTC+1 and moves the Canaries an hour later.
+        official, london, summer = self.lens("#lens=atardecer&dia=2026-12-21&sol=puesta", ["london", "season:summer"])
+        self.assertEqual(official["domain"][0] - 60, london["domain"][0])
+        self.assertEqual(official["domain"][1], london["domain"][1])
+        self.assertEqual(summer["domain"][0], official["domain"][0])
+        self.assertGreater(summer["domain"][1], official["domain"][1])
+
+    def test_the_share_image_names_an_imagined_clock(self):
+        official, london = self.lens("#lens=atardecer&dia=2026-06-21&sol=puesta", ["london"])
+        self.assertIsNone(official["share"])
+        self.assertEqual(london["share"], "Puesta de sol · hora de Londres: reloj imaginado, no es la hora oficial.")
+
+    def test_show_january_hatches_the_hexes_it_counts(self):
+        opened, jan, london = self.lens("#lens=atardecer&dia=2027-06-21&sol=puesta", ["january", "london"])
+        self.assertIsNone(opened["hatch"])
+        self.assertEqual((jan["hatch"], jan["hatched"]), ("2027|", 249))
+        self.assertIn("Rayados: los hexágonos de la ficha", jan["note"])
+        # The share image's corner has one line: a short sentence that still says what the hatching is.
+        self.assertEqual(jan["share"], "Rayados: amanece después de las 9:00 algún día de enero.")
+        # «Ver enero» is a plain button, not a toggle: shown as on, never announced as pressed.
+        self.assertEqual((opened["january"], jan["january"]), ({"on": False, "pressed": None}, {"on": True, "pressed": None}))
+        self.assertIsNone(london["hatch"])  # none on London time: nothing to hatch
+        self.assertIsNotNone(london["share"])
+        self.assertNotIn("Rayados", london["share"])
+
+    def test_on_summer_time_all_year_the_others_are_hatched(self):
+        # 5,777 of the 5,843 land hexes are counted: the 66 others are hatched, so the colours still show.
+        _, jan = self.lens("#lens=atardecer&dia=2027-06-21&sol=puesta&reloj=verano", ["january"])
+        self.assertEqual((jan["count"], jan["hatch"], jan["hatched"]), ("5777", "2027|verano", 5843 - 5777))
+        self.assertIn("Rayados: los hexágonos donde ningún día de enero amanece después de las 9:00; los de la ficha van "
+                      "sin rayar.", jan["note"])
+        self.assertTrue(jan["share"].endswith(" Sin rayar: amanece después de las 9:00 algún día de enero."), jan["share"])
+        _, jan = self.lens("#lens=atardecer&dia=2027-06-21&sol=puesta&reloj=verano", ["january"], lang="en")
+        self.assertIn("Hatched: the hexes where the sun rises by 9:00 every day of January", jan["note"])
+        self.assertTrue(jan["share"].endswith(" Not hatched: sunrise after 9:00 on some January day."), jan["share"])
+
+    def test_show_january(self):
+        _, jan = self.lens("#lens=atardecer&dia=2027-06-21&sol=puesta", ["january"])
+        self.assertIn("dia=2027-01-03", jan["hash"])
+        self.assertIn("sol=salida", jan["hash"])
+
+    def test_dinner_on_an_imagined_clock(self):
+        got, = self.lens("#lens=atardecer&dia=2026-06-21&sol=puesta&reloj=londres")
+        self.assertRegex(got["note"], r"Cenar con luz: en Fisterra hay luz hasta las 21:5\d UTC\+1 ")
+        # On «verano» the Canaries keep an hour less than the peninsula: the second spread leaves them out.
+        got, = self.lens("#lens=atardecer&dia=2026-06-21&sol=puesta&reloj=verano")
+        self.assertIn("Sin Canarias: Muxía (22:20 UTC+2) y Maó (21:15 UTC+2)", got["note"])
+
+    def test_in_english(self):
+        got, = self.lens("#lens=atardecer&dia=2027-06-21&sol=puesta&reloj=verano", lang="en")
+        self.assertEqual(got["heading"], "Sunset · summer time all year")
+        self.assertTrue(got["note"].startswith("Imagined clock: summer time all year. This is not the official time."), got["note"])
+        self.assertEqual(got["vs"], "On the official clock, about 250.")
+        self.assertEqual(got["current"], "Summer")
 
 
 if __name__ == "__main__":

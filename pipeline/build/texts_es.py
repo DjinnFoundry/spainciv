@@ -384,6 +384,21 @@ SOURCES = {
         "cita la duración del IGN en el sitio de la fase central más larga y el resultado de la comparación.",
         "used_for": ["Lente Eclipses de Sol: la comprobación de las horas de cada municipio"],
     },
+    "hora_oficial": {
+        "title": "Hora oficial en España: Real Decreto 236/2002 (hora de verano), Orden de 7 de marzo de 1940 y P. "
+        "Planesas, «La hora oficial en España y sus cambios» (IGN, 2013)",
+        "publisher": "Boletín Oficial del Estado; Instituto Geográfico Nacional (Observatorio Astronómico Nacional)",
+        "license": "Leyes y reglamentos: sin derechos de autor (art. 13 de la Ley de Propiedad Intelectual); reutilización "
+        "del BOE citando la fuente. El artículo del IGN se cita, no se redistribuye",
+        "description": "El reloj legal que usa la lente Sol y reloj: la hora de Europa central (UTC+1) en la península, "
+        "Baleares, Ceuta y Melilla desde la Orden de 7 de marzo de 1940; la de Europa occidental (UTC+0) en Canarias; la "
+        "hora de verano, del último domingo de marzo al último domingo de octubre (Real Decreto 236/2002). El artículo "
+        "de Planesas para el Observatorio Astronómico Nacional repasa cada cambio desde 1900 y plantea llevar toda España "
+        "a UTC+0 o dejar de cambiar la hora, los relojes que imaginan los interruptores de la lente; sus tablas de salida "
+        "y puesta medias en Madrid y Las Palmas sirven para comprobar las horas de la lente.",
+        "used_for": ["Lente Sol y reloj: el reloj oficial y los imaginados (hora de Londres, hora de verano o de invierno "
+                     "todo el año)", "Consejero explorador: cuánto adelanta la hora oficial al Sol"],
+    },
     "ine_adrh": {
         "title": "Atlas de Distribución de Renta de los Hogares (ADRH): indicadores de renta media y mediana, tabla 30824",
         "license": _INE_LICENCE,

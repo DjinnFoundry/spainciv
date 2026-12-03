@@ -444,9 +444,10 @@ TEMPLATES = {
           "mayor de todas; la más pequeña es la de {otro_lugar}.",
           "I measured a degree of meridian; now I measure something else: the {lugar} urban area has {valor} "
           "residents, the largest of all; the smallest is that of {otro_lugar}.", "city.population", vs="min"),
-        T("Entre provincias, la más poblada es {lugar}, con {valor} personas, y la que menos, {otro_lugar}.",
-          "Among provinces, the most populous is {lugar}, with {valor} people, and the least, {otro_lugar}.",
-          "prov.population", vs="min", feminine=True),
+        T("Sé lo que vale un grado de longitud en el reloj: en {lugar}, en invierno, la hora oficial va {valor} "
+          "minutos por delante del Sol; donde menos, en {otro_lugar}.",
+          "I know what a degree of longitude does to a clock: in {lugar}, in winter, official time runs {valor} "
+          "minutes ahead of the sun; where it runs least ahead, in {otro_lugar}.", "hex.clock_lead", vs="min"),
         T("Desde {desde}, ninguna provincia ha crecido como {lugar}, cuya población {valor}; en el otro extremo está "
           "{otro_lugar}.",
           "Since {desde}, no province has grown like {lugar}, whose population {valor}; at the other end is "

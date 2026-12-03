@@ -100,6 +100,7 @@ class ExtensionLensSourcesTest(unittest.TestCase):
     def test_the_scan_reads_each_way_of_writing_a_source(self):
         found = extension_sources()
         self.assertIn("noaa_solar", found["sun"])  # const SOURCE = "…"
+        self.assertIn("hora_oficial", found["sun"])  # the clock's law, also_sources
         self.assertEqual(found["clima"] & {"aemet_rocio", "omm_normales_es"}, {"aemet_rocio", "omm_normales_es"})  # a map
         self.assertIn("aforos_navarra", found["traffic"])  # also_sources
         self.assertIn("audes", found["mudarte"])

@@ -2,6 +2,7 @@
 import { esc, el, fin } from "./util.js";
 import { icon } from "../../../ui/icon.js";
 import { t } from "../../../i18n.js";
+import { openHash } from "../../novedades/model.js";
 
 /** Append a titled section; returns its body element. opts: {title, note, kicker, collapsed, cls} */
 export function section(parent, { title, note = "", kicker = "", cls = "", open = true } = {}) {
@@ -89,8 +90,9 @@ export function chips(parent, { items, onChange, label = "" }) {
   };
 }
 
-/** "Show on map" lens button (toggles the lens). */
-export function lensButton(app, lensId, label) {
+/** "Show on map" lens button (toggles the lens). `open`, hash keys of a lens with its own panel ({lens, sol, dia}),
+ *  puts it on through the link instead, so the panel shows that view. */
+export function lensButton(app, lensId, label, open = null) {
   const lens = app.lensById?.get(lensId);
   if (!lens) return null;
   const b = el("button", "adv-lensbtn");
@@ -102,8 +104,10 @@ export function lensButton(app, lensId, label) {
   };
   sync();
   b.addEventListener("click", () => {
+    const on = app.state.lens?.id === lensId;
+    if (open && !on) location.hash = openHash(location.hash, open);
     // Again once the lens is on: a lens whose values load from a file of its own comes a moment later (A178).
-    Promise.resolve(app.setLens(app.state.lens?.id === lensId ? null : lensId)).then(sync);
+    else Promise.resolve(app.setLens(on ? null : lensId)).then(sync);
     sync();
   });
   b._sync = sync;

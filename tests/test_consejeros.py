@@ -19,8 +19,10 @@ from pipeline.build.consejeros_frases import FAVOR_TEMPLATES, TEMPLATES
 from pipeline.core.lang import split, tr
 from pipeline.core.paths import ROOT
 from pipeline.core.store import read_web
+from pipeline.sources.es import hora_oficial
 
 DATA = ROOT / "sites" / "es" / "data"
+NODE = shutil.which("node")
 LANGS = ("es", "en")
 RAW = json.loads(C.PICKS.read_text(encoding="utf-8"))
 PICKS = C.load_picks()
@@ -433,7 +435,7 @@ class ResolveTest(unittest.TestCase):
 
     def test_a_small_share_never_reads_zero(self):
         for m in C.MEASURES.values():
-            if m.id.startswith(("prov.land.", "hex.")) and m.id != "hex.solar_ghi":
+            if m.id.startswith(("prov.land.", "hex.")) and m.id not in ("hex.solar_ghi", "hex.clock_lead"):
                 self.assertEqual(m.fmt, "pct1", m.id)
         I = fixture(states=[{**s, "land": {"developed": v}} for s, v in zip(fixture().states, (0.4, 0.004, 0.2, 0.0004, 0.1, 0.5))])
         t = C.T("{lugar}, {valor}; {otro_lugar}", "{lugar}, {valor}; {otro_lugar}", "prov.land.developed", vs="min")
@@ -574,6 +576,9 @@ class BuiltDataTest(unittest.TestCase):
             fam = parts[1]
             return {"jobs": lambda: c["jobs"][parts[2]] / c["employed"], "population": lambda: c["population"],
                     "growth": lambda: c["growth"], "rent": lambda: c["median_rent"]}[fam]()
+        if m == "hex.clock_lead":  # 15° of longitude an hour, at the hex centre the page computes (geo.js)
+            lon, _ = page_centre(place["cell"])
+            return 60 * (0 if lon < -12 else 1) - 4 * lon
         if line["level"] == "hex":
             return self.lenses[parts[1]]["values"][place["cell"]]
         if line["level"] == "site":
@@ -817,6 +822,68 @@ class BuiltDataTest(unittest.TestCase):
             (Path(tmp) / "consejeros_people.json").unlink()
             got = B.check(tmp)
             self.assertTrue(any(lvl == "FAIL" and "consejeros_people.json" in msg and "missing" in msg for lvl, msg in got), got)
+
+
+def page_centre(cell: int) -> tuple[float, float]:
+    """A hex's centre (lon, lat) as the page works it out (web/js/geo.js mapProjection, web/js/hex.js)."""
+    script = f"""
+        import {{ readFileSync }} from 'node:fs';
+        const {{ makeGrid }} = await import('./web/js/hex.js');
+        const {{ mapProjection }} = await import('./web/js/geo.js');
+        const w = JSON.parse(readFileSync('sites/es/data/world.json', 'utf8'));
+        const g = makeGrid(w.grid);
+        console.log(JSON.stringify(mapProjection(w.country.projection).inverse(g.cx({cell}), g.cy({cell}))));
+    """
+    import subprocess
+    res = subprocess.run([NODE, "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True, check=True)
+    return tuple(json.loads(res.stdout))
+
+
+class ClockLeadTest(unittest.TestCase):
+    """Jorge Juan's line on how far official time runs ahead of the sun (measure hex.clock_lead, DECISIONS A149, E412)."""
+
+    def test_the_lead_is_four_minutes_a_degree_from_the_legal_offset(self):
+        self.assertAlmostEqual(hora_oficial.clock_lead(-9.25), 97.0)  # Fisterra, on UTC+1
+        self.assertAlmostEqual(hora_oficial.clock_lead(4.3), 42.8)  # Maó
+        self.assertAlmostEqual(hora_oficial.clock_lead(-15.4), 61.6)  # Las Palmas, on UTC+0
+        self.assertEqual(hora_oficial.zone_of(-12.01), "WE")
+        self.assertEqual(hora_oficial.zone_of(-11.99), "CE")
+
+    def test_the_canaries_threshold_is_the_one_of_solar_js(self):
+        code = (ROOT / "web/js/ext/sun/solar.js").read_text()
+        m = re.search(r"export const zoneOf = \(lon\) => \(lon < (-?\d+(?:\.\d+)?) \? \"WE\" : \"CE\"\);", code)
+        self.assertIsNotNone(m, "solar.js zoneOf changed shape")
+        self.assertEqual(float(m.group(1)), hora_oficial.CANARIAS_WEST_OF)
+
+    def test_jorge_juan_says_it_and_keeps_three_lines(self):
+        jj = TEMPLATES["jorge-juan"]
+        self.assertEqual(len(jj), 3)
+        t = next(t for t in jj if t.measure == "hex.clock_lead")
+        c = BY_ID["jorge-juan"][1]
+        self.assertTrue(c["quote_es"])
+        self.assertEqual(C.template_problems("jorge-juan", t, (c["quote_es"], c["quote_en"])), [])
+        self.assertIn("prov.population", {t.measure for ts in TEMPLATES.values() for t in ts})  # still said elsewhere
+
+    @unittest.skipUnless(NODE, "node is not installed")
+    def test_the_line_is_the_lead_at_the_named_hex(self):
+        doc = read_web(DATA, "consejeros_explorer.json", LANGS)
+        line = next(x for x in doc["lines"] if x["measure"] == "hex.clock_lead")
+        lon, lat = page_centre(line["place"]["cell"])
+        self.assertAlmostEqual(line["value"], 60 - 4 * lon, places=6)
+        self.assertTrue(-9.4 < lon < -9.1 and 42.7 < lat < 43.2, (lon, lat))  # the Costa da Morte, by Fisterra and Muxía
+        self.assertIn("casi cien minutos", line["text"]["es"])
+        self.assertIn("almost a hundred minutes", line["text"]["en"])
+        self.assertIn("un hexágono de la provincia de A Coruña", line["text"]["es"])
+        self.assertIn("Illes Balears", line["text"]["es"])  # the other end, a hex on Menorca, without its figure
+        other_lon, _ = page_centre(line["place"]["cells"][1])
+        self.assertTrue(3.8 < other_lon < 4.4, other_lon)  # Menorca
+        self.assertIn("97,0 min", line["fact"]["es"])
+        self.assertIn("el huso horario legal (BOE)", line["fact"]["es"])
+        self.assertIn("where it runs least ahead, in", line["text"]["en"])
+        self.assertEqual(line["lens"], "atardecer")  # the button of «Sol y reloj», which the browser adds
+        # on the solar noon of 25 December, when the true sun is within a minute of the mean one (E412)
+        self.assertEqual(line["open"], {"lens": "atardecer", "sol": "mediodia", "dia": "2026-12-25"})
+        self.assertIn("hasta unos 16 minutos", line["caveat"]["es"] if isinstance(line["caveat"], dict) else line["caveat"])
 
 
 class UsTest(unittest.TestCase):

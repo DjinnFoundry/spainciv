@@ -80,6 +80,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `noaa_solar` | NOAA Global Monitoring Laboratory, Solar Calculator: "Solar Calculation Details" (after Meeus, *Astronomical Algorithms*), https://gml.noaa.gov/grad/solcalc/calcdetails.html; the page and the calculator's `main.js` are cached, nothing else is processed | Public domain | The Sun and clock lens, worked out in the browser for each hex (DECISIONS E84); its quick pick «Cenar con luz» (sunset on 21 June): for Fisterra and Maó, the year's latest sunset and the end of civil twilight, with the sun's centre 6° below the horizon as the U.S. Naval Observatory defines it ("Rise, Set, and Twilight Definitions", https://aa.usno.navy.mil/faq/RST_defs) (E315, E316) |
 | `nasa_eclipses` | NASA Eclipse Web Site (Fred Espenak, GSFC): Besselian elements and path tables of the solar eclipses of 12 August 2026, 2 August 2027 and 26 January 2028, https://eclipse.gsfc.nasa.gov/SEbeselm/SEbeselm2001/ and /SEpath/SEpath2001/ | NASA material, not under copyright; credit «Eclipse predictions courtesy of Fred Espenak, NASA/Goddard Space Flight Center, from eclipse.gsfc.nasa.gov» | «Eclipses de Sol»: each hex's contacts, maximum, covered share and central duration, worked out by `pipeline/build/besselian.py` (DECISIONS A170, F168) |
 | `ign_eclipses` | IGN/OAN, «Eclipses visibles en España 2026, 2027 y 2028», one table of 8,131 municipalities per eclipse, https://eclipses.ign.es/ | Reuse allowed citing «© Observatorio Astronómico Nacional. Instituto Geográfico Nacional, 2025» and the date (November 2025) | Only the check of the eclipse calculation, municipality by municipality: no hex value or tooltip comes from it; the panel's fold quotes its duration at the longest central phase and the comparison (E456) |
+| `hora_oficial` | Spain's legal clock: Real Decreto 236/2002 on summer time (BOE-A-2002-4221), https://www.boe.es/buscar/doc.php?id=BOE-A-2002-4221; the Orden of 7 March 1940 that moved the peninsula to UTC+1 (BOE no. 68), https://www.boe.es/datos/pdfs/BOE/1940/068/A01675-01676.pdf; P. Planesas, «La hora oficial en España y sus cambios», Anuario del Observatorio Astronómico de Madrid 2013 (IGN), https://astronomia.ign.es/rknowsys-theme/images/webAstro/paginas/documentos/Anuario/lahoraoficialenespana.pdf; cached, nothing else is processed (the IGN server chains to HARICA, `pipeline/sources/es/tls.py`) | Laws and regulations carry no copyright (art. 13 TRLPI) and BOE content is reused with attribution; the IGN article is cited, not redistributed | The official clock of the Sun and clock lens and the clocks «¿Y si cambiamos la hora?» imagines; the Explorer line on how far official time runs ahead of the sun (E409-E412, F157) |
 | `corine` | Copernicus CLC 2018, read from the IGN/IDEE land-cover WMS by legend colour | CC BY 4.0 (IDEE); Copernicus free, full and open data policy | Land cover |
 | `audes` | Ministerio de Vivienda y Agenda Urbana, Atlas Digital de las Áreas Urbanas: large urban areas 2025 and their municipalities | Public-sector information, reuse citing the source (Ley 37/2007) | Cities (urban areas) and their members |
 | `oapn_parques` | OAPN (Red de Parques Nacionales), boundaries via its WFS | Public-sector information, reuse citing the source (Ley 37/2007) | National Park wonders, protected land |
@@ -484,6 +485,30 @@ the card steps aside while that lens's sheet is open and comes back when the vis
 only flies: no lens shows a year's change. Closing the card (✕, Esc, «Seguir») stores the new baseline. `pipeline/build/spain_vuelta.py` writes `vuelta.json` and
 `vuelta_padron.json` (docs/DATA_CONTRACTS.md); nothing personal reaches the expeditions, the advisors, the game or the
 Unciv map (DECISIONS A138, A139, E389-E392, F152).
+
+## What if we changed the clock?
+
+The dock of «Sol y reloj» (`#lens=atardecer`) has a block «¿Y si cambiamos la hora?» under its dates: a switch «Hora de
+Londres», which puts the peninsula, the Balearic Islands, Ceuta and Melilla on UTC+0 (the Canaries already are), and a
+choice of clock changes: twice a year (today's EU rule), summer time all year or winter time all year. The six clocks
+they give (`web/js/ext/sun/clock.js`) recompute the four times, the tooltip, the spread and «Cenar con luz»; the sun is
+the same, only the offset changes. An imagined clock is named in the legend's heading («Puesta de sol · hora de
+Londres»), in the tooltip («UTC+1» instead of CEST) and at the start of the note («Reloj imaginado: … No es la hora
+oficial.»), and the share image writes it in the map's corner («… · hora de Londres: reloj imaginado, no es la hora
+oficial.»), so a screenshot or a share image never passes it off as the real one. On an imagined clock the ramp also
+spans the official clock's times that day, so switching clocks changes the colours. A tile counts the land hexes where
+the sun rises after 9:00 on some January day of the chosen year (249 on the official clock, all in Galicia and
+Asturias; 0 on London time; 5,777 with summer time all year), with one rounded comparison with the official clock;
+«Ver enero» goes to the day of the latest sunrise and hatches the hexes the tile counts, or the others when the tile
+counts more than half the land (with summer time all year, the 66 it leaves out), and the fold «Los seis relojes»
+gives every clock's exact count, latest January sunrise and latest sunset on 21 June. The link carries `reloj=londres`, `verano`, `invierno`, `londres-verano` or
+`londres-invierno`; the official clock writes no key. The law and the IGN article behind the clocks are the source
+`hora_oficial`. The Explorer advisor's Jorge Juan says how far winter time runs ahead of the mean sun in "a hex in the province of
+A Coruña" (almost a hundred minutes; the hex is on the Costa da Morte) and names "a hex in the province of Illes
+Balears" (on Menorca) as the other end, without its figure; the fold gives both in minutes and the line's button
+opens «Sol y reloj» on the solar noon of 25 December, when the true sun is within a minute of the mean one, so the
+Costa da Morte reads 13:37. Expeditions, the daily game and the Unciv map do not use the clocks (DECISIONS A148, A149,
+E409-E412, F157).
 
 ## Advisors' voices
 

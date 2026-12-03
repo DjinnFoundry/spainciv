@@ -24,12 +24,14 @@ import json
 import re
 from pathlib import Path
 
+from ..core.hexgrid import HexGrid
 from ..core.lang import Text, and_list, overlay_name, split, tr
 from ..core.store import load_web, read_web, write_web
+from ..countries.es import COUNTRY as ES
 from .game_copy import de_millions
-from .consejeros_es import (CEUTA_MELILLA, CHARACTERS, MEASURES, MINISTRIES, NO_CEUTA_MELILLA, SHORT, SPAIN, Row,
-                            _years, allowed_ops, compare_words, fmt_value, load_picks, missing_note, ordinal,
-                            ordinal_words, quote_doc, say_value, template_problems)
+from .consejeros_es import (BROWSER_LENSES, CEUTA_MELILLA, CHARACTERS, MEASURES, MINISTRIES, NO_CEUTA_MELILLA, SHORT,
+                            SPAIN, Row, _years, allowed_ops, compare_words, fmt_value, load_picks, missing_note,
+                            ordinal, ordinal_words, quote_doc, say_value, template_problems)
 from .consejeros_frases import FAVOR_TEMPLATES, TEMPLATES
 
 PREFIX = "consejeros"
@@ -69,6 +71,10 @@ class Inputs:
                 best[o] = (people[cell] or 0, cell)
         self.state_cell = {o: c for o, (_, c) in best.items()}
         self.state_idx = {s["fips"]: i for i, s in enumerate(self.states)}
+        # Each land hex's centre as (lon, lat), the inverse of the map's projection (geo.js mapProjection in the page).
+        grid, at = HexGrid(**f["world"]["grid"]), f["world"]["country"]["projection"]
+        proj = ES.map_projection(at["min_x"], at["max_y"], at["margin"])
+        self.centres = {c: proj.inverse(*grid.center(*grid.col_row(c))) for c, o in enumerate(self.owner) if o >= 0}
 
     def vintage(self, source: str):
         return self.sources[source].get("vintage")
@@ -227,8 +233,10 @@ def resolve_line(I: Inputs, cid: str, n: int, t) -> dict:
         notes.append(missing_note(missing))
     if t.op != "national" and _outranks(cities, picked[0].value, end, other if t.vs in ("min", "max") else None):
         notes.append(NO_CEUTA_MELILLA)
-    line |= {"year": year, "caveat": _caveat(m, I, notes), "lens": m.lens if m.lens in I.lens else None,
-             "place": _merge(named)}
+    lens = m.lens if m.lens in I.lens or m.lens in BROWSER_LENSES else None
+    line |= {"year": year, "caveat": _caveat(m, I, notes), "lens": lens, "place": _merge(named)}
+    if lens and m.open:
+        line["open"] = {"lens": lens, **m.open}  # hash keys that open the lens on the view the line speaks of
     if names := [r.name for r in named if isinstance(r.name, str)]:
         line["names"] = names  # the proper names the line says, as their source writes them
     return line

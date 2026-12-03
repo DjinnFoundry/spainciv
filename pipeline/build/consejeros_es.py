@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Callable, NamedTuple
 
 from ..core.lang import Text, and_list, num, pct, tr
+from ..sources.es.hora_oficial import clock_lead
 from .game_copy import rounded, rounded_change, rounded_pct
 
 DATA = Path(__file__).resolve().parents[1] / "sources" / "es" / "data"
@@ -433,6 +434,7 @@ SHORT = {
     "eptmc": tr("la EPTMC", "the EPTMC survey"),
     "oapn_parques": tr("el OAPN", "the OAPN"), "wikidata_es": tr("Wikidata", "Wikidata"),
     "siu_clases_suelo": tr("el Sistema de Información Urbana", "the Sistema de Información Urbana"),
+    "hora_oficial": tr("el huso horario legal (BOE)", "Spain's legal time zone (BOE)"),
 }
 
 # --- measures -------------------------------------------------------------------------------------------------------
@@ -447,7 +449,7 @@ class Row(NamedTuple):
 
 
 LEVELS = ("spain", "province", "urban_area", "site", "hex", "route")
-FORMATS = ("int", "pct0", "pct1", "signed1", "eur", "dec1", "dec2", "mtons", "mt")
+FORMATS = ("int", "pct0", "pct1", "signed1", "eur", "dec1", "dec2", "mtons", "mt", "min1")
 SPAIN = tr("España", "Spain")
 NO_YEAR = lambda I: None  # noqa: E731 - a source whose date is a span or a release, not the data's year: no {año}
 
@@ -471,6 +473,8 @@ class Measure:
     # (es, en) patterns a template must contain when the caveat narrows what is counted, so the sentence never gives a
     # part as the whole (81 cathedrals "in Spain" when only those outside a World Heritage site are counted)
     must_say: tuple[str, str] | None = None
+    # hash keys that open the lens in a view of its own panel (a browser lens's day and mode), with the lens
+    open: dict[str, str] | None = None
 
 
 def _ratio(a, b):
@@ -508,22 +512,25 @@ def _spain(fn) -> Callable:
     return lambda I: [Row("ES", SPAIN, fn(I), None)]
 
 
+def _hex_row(I, cell: int, v: float) -> Row:
+    """A land hex's row: a hex of Ceuta or Melilla is named as a hex of an autonomous city, never of a province (E349)."""
+    s = I.states[I.owner[cell]]
+    name = (tr(f"un hexágono de la ciudad autónoma de {s['name']}", f"a hex in the autonomous city of {s['name']}")
+            if s["fips"] in CEUTA_MELILLA else
+            tr(f"un hexágono de la provincia de {s['name']}", f"a hex in the province of {s['name']}"))
+    return Row(str(cell), name, v, {"cells": [cell], "cell": cell})
+
+
 def _hex_rows(lens: str) -> Callable:
-    """Land hexes with a value of the lens, as the map paints them; a hex of Ceuta or Melilla is named as a hex of an
-    autonomous city, never of a province (E349)."""
-    def rows(I):
-        out = []
-        for cell, v in enumerate(I.lens[lens]["values"]):
-            o = I.owner[cell]
-            if v is None or o < 0:
-                continue
-            s = I.states[o]
-            name = (tr(f"un hexágono de la ciudad autónoma de {s['name']}", f"a hex in the autonomous city of {s['name']}")
-                    if s["fips"] in CEUTA_MELILLA else
-                    tr(f"un hexágono de la provincia de {s['name']}", f"a hex in the province of {s['name']}"))
-            out.append(Row(str(cell), name, v, {"cells": [cell], "cell": cell}))
-        return out
-    return rows
+    """Land hexes with a value of the lens, as the map paints them."""
+    return lambda I: [_hex_row(I, cell, v) for cell, v in enumerate(I.lens[lens]["values"])
+                      if v is not None and I.owner[cell] >= 0]
+
+
+def _clock_rows(I) -> list[Row]:
+    """Land hexes by how many minutes official winter time runs ahead of the mean sun at their centre (hora_oficial
+    clock_lead): geometry and the legal offset, so no solar equations here (DECISIONS A149)."""
+    return [_hex_row(I, cell, clock_lead(lon)) for cell, (lon, _lat) in I.centres.items()]
 
 
 def _site_rows(items: Callable, value: Callable) -> Callable:
@@ -599,7 +606,20 @@ MAP_SITES = tr("centrales del mapa por encima del umbral de su tipo, no la poten
 OSM_MILITARY = tr("zonas militares de OpenStreetMap: Defensa no publica una lista de sus instalaciones",
                   "OpenStreetMap's military areas: the Ministry of Defence publishes no list of its sites")
 ON_MAP = (r"\bmapa\b", r"\bmap('s)?\b")
+# «Sol y reloj», which web/js/ext/sun adds in the browser where the page enables it (countries.es Page.sunset): not in
+# lenses.json, but a line may carry its button (spain_consejeros BROWSER_LENSES).
+SUN_LENS = "atardecer"
+BROWSER_LENSES = frozenset({SUN_LENS})
 HEX_FINE = tr("valor del hexágono como lo pinta el mapa", "the hex's value as the map paints it")
+CLOCK_LEAD = tr("minutos que la hora oficial de invierno va por delante de la hora solar media en el centro del "
+                "hexágono, cuatro por grado de longitud; el Sol verdadero se adelanta o se retrasa hasta unos 16 "
+                "minutos a lo largo del año (la ecuación del tiempo)",
+                "minutes by which official winter time runs ahead of mean solar time at the hex's centre, four per "
+                "degree of longitude; the true sun runs up to about 16 minutes ahead or behind over the year (the "
+                "equation of time)")
+# Jorge Juan's button opens «Sol y reloj» on the solar noon of 25 December, winter time and a day when the true sun is
+# within a minute of the mean one, so the hex of his line shows its lead on the clock: 13:37 on the Costa da Morte.
+CLOCK_LEAD_VIEW = {"sol": "mediodia", "dia": "2026-12-25"}
 METRO_AREAS = tr("áreas urbanas de 250.000 habitantes o más", "urban areas of 250,000 residents or more")
 RENT = tr("alquiler mensual mediano declarado en el IRPF", "median monthly rent declared for income tax")
 RENT_BURDEN = tr("alquiler anual entre la renta media del hogar", "yearly rent over mean household income")
@@ -677,6 +697,8 @@ def _measures() -> dict[str, Measure]:
                 higher_is="good", year=NO_YEAR),  # PVGIS gives the mean of 2005-2023
     ]
     M += [Measure(f"hex.{lens}", "hex", "", "pct1", _hex_rows(lens), lens=lens, caveat=HEX_FINE) for lens in ("forest", "developed")]
+    M += [Measure("hex.clock_lead", "hex", "hora_oficial", "min1", _clock_rows, lens=SUN_LENS, caveat=CLOCK_LEAD,
+                  year=NO_YEAR, open=CLOCK_LEAD_VIEW)]
     M += [Measure(f"nat.lens.{lens}", "spain", "", fmt, _spain(lambda I, l=lens: I.lens[l]["national"]), lens=lens,
                   caveat=_lens_caveat(lens)) for lens, fmt in NATIONAL_LENSES]
     M += [
@@ -806,6 +828,8 @@ def fmt_value(fmt: str, v: float) -> Text:
         if fmt in ("mtons", "mt"):  # thousands of tonnes, tonnes → millions, one decimal, with the unit
             figure = num(v / (1000 if fmt == "mtons" else 1e6), 1, lang)
             return figure + (" millones de toneladas" if lang == "es" else " million tonnes")
+        if fmt == "min1":  # minutes, one decimal, with their unit
+            return f"{num(v, 1, lang)} min"
         raise ValueError(f"unknown format {fmt}")
     return tr(one("es"), one("en"))
 
@@ -844,7 +868,7 @@ def say_value(fmt: str, v: float, feminine: bool = False) -> Text:
             return rounded_change(v, lang)
         if fmt == "eur":
             return f"{rounded(v, lang)} euros"
-        if fmt in ("dec1", "dec2"):
+        if fmt in ("dec1", "dec2", "min1"):  # minutes without their noun, which the line writes
             return rounded(v, lang, feminine)
         if fmt in ("mtons", "mt"):  # thousands of tonnes, tonnes
             tonnes = v * 1000 if fmt == "mtons" else v
