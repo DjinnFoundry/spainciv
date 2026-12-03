@@ -10,8 +10,7 @@ What is data and what is convention (E419):
   takes Spain's mean over the hexes with a unit. Unciv counts tiles only by what is on them, so each base terrain
   takes the mean rate of Spain's land tiles of that terrain (weights per mille; a terrain Spain lacks, Spain's mean), and a civilization's chance a
   turn is the mean over its land tiles: Σ weight × owned tiles of that terrain ÷ owned land tiles, in bands of whole
-  percent (unciv_events.chance_bands). The fold gives the median months from a unit's first Prealerta to its first
-  Alerta after it, as context.
+  percent (unciv_events.chance_bands).
 * Conventions: a turn is one hydrological year; the drought arrives COUNTDOWN turns after the warning; a drought
   nobody prepared for costs PENALTY_PCT % food in all cities for PENALTY_TURNS turns; raising a dam costs the fire
   brigades' COSTS, a desalination plant twice the Industrial era's price, from that era and with a coastal city
@@ -26,7 +25,6 @@ coastal when its centre is next to the coast (City.isCoastal).
 from __future__ import annotations
 
 import json
-import statistics
 from collections import Counter
 from pathlib import Path
 
@@ -72,18 +70,6 @@ def unit_rates(doc: dict) -> list[float | None]:
     return out
 
 
-def lag_months(doc: dict) -> int | None:
-    """The median months from a unit's first Prealerta to its first Alerta or Emergencia after it, over the units that
-    went from one to the other (context for the fold)."""
-    lags = []
-    for u in doc["units"]:
-        s = u["scenario"]
-        first = s.find("1")
-        if first >= 0 and (hit := next((k for k in range(first, len(s)) if s[k] in ALERT), None)) is not None:
-            lags.append(hit - first)
-    return round(statistics.median(lags)) if lags else None
-
-
 def tile_rates(tiles: list[unciv.Tile], unit_of: list, rates: list[float | None]) -> tuple[list[float | None], float]:
     """(each land tile's rate, None for water: the rate of the unit holding most of its fine hexes, else Spain's mean;
     Spain's mean over the fine hexes with a unit and a rate)."""
@@ -120,7 +106,7 @@ def season(doc: dict, tiles: list[unciv.Tile]) -> dict:
         "units": sum(r is not None for r in rates), "spain_rate": round(spain, 3), "one_in": every,
         "no_unit_tiles": sum(1 for k in spanish if not any(unit_of[c] is not None for c in tiles[k].cells
                                                            if c < len(unit_of))),
-        "lag_months": lag_months(doc), "classes": classes, "scale": SCALE,
+        "classes": classes, "scale": SCALE,
         "texts": {key: text.format(**numbers) for key, text in TEXTS.items()} | gold_texts(),
     }
 

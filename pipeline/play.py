@@ -47,6 +47,7 @@ from .core.lang import and_list, num, pct, pick, tr
 from .core.png import encode
 from .core.raster import Canvas, circle
 from .countries import Country
+from .build.texts_es import month_year
 from .sources.es.provinces import COMMUNITY_NAMES
 
 TEMPLATES = ROOT / "pipeline" / "templates"
@@ -558,8 +559,9 @@ def drought_fields(summary: dict, lang: str) -> dict:
     return {
         "drought_turns": drought.COUNTDOWN, "drought_penalty": -drought.PENALTY_PCT,
         "drought_penalty_turns": drought.PENALTY_TURNS, "drought_plant_cost": drought.PLANT_COSTS[0][2],
-        "drought_years": d["years"], "drought_from": d["first_year"], "drought_to": d["last_year"],
-        "drought_spain": pct(d["spain_rate"], 1, lang), "drought_one_in": d["one_in"], "drought_lag": d["lag_months"],
+        "drought_years": d["years"], "drought_from": pick(month_year(*map(int, d["first_year"].split("-"))), lang),
+        "drought_to": pick(month_year(*map(int, d["last_year"].split("-"))), lang),
+        "drought_spain": pct(d["spain_rate"], 1, lang), "drought_one_in": d["one_in"],
         "drought_no_unit": d["no_unit_tiles"], "drought_bands": len(drought.bands()),
         "drought_rows": [[DROUGHT_TERRAINS[lang].get(c["terrain"], c["terrain"]), str(c["tiles"]), str(c["weight"])]
                          for c in d["classes"]],

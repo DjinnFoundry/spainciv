@@ -43,7 +43,6 @@ class RatesTest(unittest.TestCase):
     def test_rates_from_a_tiny_matrix(self):
         self.assertEqual(D.hydro_years(DOC["months"]), [list(range(12)), list(range(12, 24))])
         self.assertEqual(D.unit_rates(DOC), [0.5, 0.0, 1.0, None])
-        self.assertEqual(D.lag_months(DOC), 3)  # unit 0: first Prealerta in month 5, Alerta in month 8
 
     def test_tiles_take_their_largest_unit_or_spains_mean(self):
         unit_of = [0, 0, 1, 1, 2, 3, None, None]
