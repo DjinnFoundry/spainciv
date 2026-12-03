@@ -101,6 +101,16 @@ class DailyTest(unittest.TestCase):
 
 @unittest.skipUnless(G.NODE, "node is not installed")
 class RulesTest(unittest.TestCase):
+    def test_a_city_on_a_map_city_takes_its_name(self):
+        # Granada's hex (cities.json) lies in the comarca Vegas del Genil; the city founded there is Granada.
+        got = run("""
+            const cell = cities.find((c) => c.name === 'Granada').cell;
+            const g = P.newGame(d, 'free');
+            P.found(g, cell);
+            out({ hex: d.nameOf(cell), city: g.cities[0].name });
+        """)
+        self.assertEqual(got, {"hex": "Vegas del Genil", "city": "Granada"})
+
     def test_founding(self):
         got = run("""
             const g = P.newGame(d, 'daily', ARAGON_DAY);

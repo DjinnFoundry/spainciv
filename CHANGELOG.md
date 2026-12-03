@@ -850,6 +850,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   las migraciones dicen «saldo» en castellano, y el «Índice de fiesta» cita sus cuatro fuentes.
 
 ### Corregido
+- **«Tres ciudades» nombra la ciudad como el mapa.** Una ciudad fundada en el hexágono de una de las ciudades del mapa lleva su nombre; antes tomaba el de la comarca, y Granada salía como «Vegas del Genil».
 - En «Fuente y contexto» de las voces de Comercio, las toneladas exactas de los puertos y de las rutas por carretera
   salían sin unidad («36,9»); ahora dicen «36,9 millones de toneladas». Cambia el texto de siete frases que ya
   estaban: las de Ramon Muntaner, el marqués de Salamanca y Rinconete, y la segunda de Elcano (A145).

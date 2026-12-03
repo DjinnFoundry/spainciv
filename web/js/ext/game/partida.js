@@ -65,6 +65,7 @@ export function partidaData({ w, part, people, lenses, wonders = [], resources =
   const itemsAt = new Map();
   for (const it of resources?.items || []) (itemsAt.get(it.cell) || itemsAt.set(it.cell, []).get(it.cell)).push(it);
   const types = new Map((resources?.types || []).map((x) => [x.id, x]));
+  const nameOf = (c) => raw.counties[raw.county[c]]?.name || raw.states[raw.owner[c]]?.name || "";
   return {
     w, grid, part, people, nation, lens, wondersAt, itemsAt, types, id: part.id,
     isLand: (c) => Number.isInteger(c) && c >= 0 && c < grid.size && raw.owner[c] >= 0 && idx[c] >= 0,
@@ -75,7 +76,9 @@ export function partidaData({ w, part, people, lenses, wonders = [], resources =
     spainPop: (year) => part.spain_pop[String(year)],
     patrimonio: (c) => PATRIMONIO.reduce((s, id) => s + value(id, c), 0),
     value,
-    nameOf: (c) => raw.counties[raw.county[c]]?.name || raw.states[raw.owner[c]]?.name || "",
+    nameOf,
+    // A city founded on the hex of one of the map's cities takes its name (Granada's hex is in Vegas del Genil).
+    cityNameOf: (c) => w.cityByCell?.get(c)?.name || nameOf(c),
     stateOf: (c) => raw.owner[c],
     provinceOf: (c) => states[raw.owner[c]],
     regionOf: (c) => states[raw.owner[c]]?.community?.code ?? null,
@@ -144,7 +147,7 @@ export function found(game, cell) {
   const err = foundError(game, cell);
   if (err) return err;
   const cells = ring(game, cell), k = game.cities.length;
-  game.cities.push({ cell, name: game.data.nameOf(cell), founded: game.turn, cells, start: cells.length });
+  game.cities.push({ cell, name: game.data.cityNameOf(cell), founded: game.turn, cells, start: cells.length });
   for (const c of cells) game.held.set(c, k);
   game.picks.forEach((p, j) => {
     if (p != null && game.held.has(p)) dropPick(game, j);
