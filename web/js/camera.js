@@ -88,9 +88,19 @@ export class Camera {
 
   // Animate to centre (x, y) at `scale`. `ms` is the minimum duration: long trips that need to zoom out get
   // more time (up to ~2.4 s) so the motion keeps a steady perceived speed.
+  // With no viewport yet (a hidden tab, or a page still being laid out) there is no path to fly: the view widths are 0
+  // and van Wijk's path is NaN all the way, which made every frame of the flight draw at a NaN scale. It jumps (DECISIONS A187).
   flyTo(x, y, scale = this.scale, ms = 700) {
     this.zoomTarget = null;
     const s1 = this.clampScale(scale);
+    if (!(this.w > 0 && this.h > 0)) {
+      this.flight = null;
+      this.x = x;
+      this.y = y;
+      this.scale = s1;
+      this.clamp();
+      return;
+    }
     const path = zoomPath(this.x, this.y, this.w / this.scale, x, y, this.w / s1);
     const dur = Math.min(Math.max(ms, 2400), Math.max(ms, path.S * 520));
     this.flight = { path, x1: x, y1: y, s1, t: 0, ms: Math.max(1, dur) };
