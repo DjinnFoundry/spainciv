@@ -1,0 +1,376 @@
+"""Bathing waters: the report reader (sources/es/tools/aguas_bano_pdf.py) on made-up `pdftotext -layout` lines, the
+source (sources/es/aguas_bano.py: codes, the 2024 join, the SHA256 guard) and the builder (build/spain_aguas.py:
+placement, the worst class of a hex, the nearest point, names); the same rules on Spain's built aguas.json; and that the
+US map never gets it."""
+
+import contextlib
+import hashlib
+import io
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from pipeline import countries
+from pipeline.build import builders_for
+from pipeline.build import spain_aguas as B
+from pipeline.core.geo import haversine_km
+from pipeline.core.hexgrid import HexGrid
+from pipeline.core.paths import ROOT
+from pipeline.sources.es import aguas_bano as A
+from test_calidad_aire import xlsx
+
+sys.path.insert(0, str(ROOT / "pipeline/sources/es/tools"))
+import aguas_bano_pdf as T  # noqa: E402
+
+SPAIN = ROOT / "sites/es/data"
+CLASS_COLS = ["EXCELENTE", "BUENA", "SUFICIENTE", "INSUFICIENTE", "SIN CLASIFICAR", "TOTAL"]
+
+
+def table(first: str, labels: list[str], rows: list[tuple[str, list[str]]]) -> list[str]:
+    """A table as pdftotext -layout writes it: each value centred under its column's label; "" is a blank cell."""
+    head, starts = f" {first:<28}", []
+    for label in labels:
+        starts.append(len(head))
+        head += label + "     "
+    out = [head, ""]
+    for name, vals in rows:
+        line = f" {name:<28}"
+        for start, label, v in zip(starts, labels, vals):
+            centre = start + len(label) // 2
+            line = line.ljust(centre - len(v) // 2) + v
+        out.append(line)
+    return out
+
+
+POINTS_2025 = """
+                      Mapa 11. Clasificación de las aguas de baño 2025. Andalucía.
+
+                                           Página 70 de 184
+                      Informe Nacional de Calidad de Aguas de Baño
+
+Almería
+
+Marítimas
+
+ MUNICIPIO              PUNTO DE MUESTREO                       PM EUROSTAT          CALIDAD ANUAL
+
+ Adra                   PLAYA CENSO PM2                         ES61100003M04003A2     Excelente
+ Málaga                 PLAYA SACABA PM1                        ES61700067M29067Ñ1     Sin Calificar
+ Roquetas de Mar        PLAYA DE LA URBANIZACION PLAYA SERENA   ES61100079M04079I1
+                                                                                       Excelente
+                        PM1
+ Almería                PLAYA ZAPILLO PM3                       ES61100013M04013J3     Excelente
+ Castellón de la                                                                       Excelente
+ Plana/Castelló de la   PLAYA DEL GURUGU PM1                    ES52200040M12040C1
+ Plana
+ Perelló (El)           PLAYA CALA DE LA BUENA PM1              ES51400104M43104D1     Excelente
+
+Continentales
+
+ MUNICIPIO              PUNTO DE MUESTREO                       PM EUROSTAT          CALIDAD ANUAL
+ Lúcar                  BALSA CELA LÚCAR PM1                    ES61100061C04061A1     Sin clasificar
+ Brazatortas            PANTANO EMBALSE CARBONERAS              ES42200024C13024A1      Buena
+                        BRAZATORTAS PM1
+"""
+
+
+def report(sea_excellent: str = "5") -> str:
+    """A 2025 report: the per-point tables above and Tablas 37-44 that add up to them (Andalucía: 5 excellent and 1
+    unclassified at sea, 1 good and 1 unclassified inland), with `sea_excellent` in Tabla 38's Andalucía row."""
+    lines = POINTS_2025.split("\n")
+    lines += ["Tabla 37. Clasificación de las aguas de baño continentales distribuida por Autonomía.", ""]
+    lines += table("CCAA", CLASS_COLS, [("ANDALUCÍA", ["", "1", "-", "-", "1", "2"]),
+                                        ("TOTAL", ["-", "1", "-", "-", "1", "2"])])
+    lines += ["", "Tabla 38. Clasificación de las aguas de baño marítimas distribuidas por Autonomía.", ""]
+    total = str(int(sea_excellent) + 1)
+    lines += table("CCAA", CLASS_COLS, [("ANDALUCÍA", [sea_excellent, "-", "-", "-", "1", total]),
+                                        ("TOTAL", [sea_excellent, "-", "-", "-", "1", total])])
+    lines += ["", "                                                   Página 180 de 184",
+              "                                   Informe Nacional de Calidad de Aguas de Baño", ""]
+    lines += ["Tabla 39. Resumen de la clasificación anual de las aguas de baño.", ""]
+    s39 = [("EXCELENTE", ["5", "-", "5"]), ("BUENA", ["-", "1", "1"]), ("SUFICIENTE", ["-", "-", "-"]),
+           ("INSUFICIENTE", ["-", "-", "-"])]
+    lines += table("CLASIFICACIÓN 2025", ["MARÍTIMAS", "CONTINENTALES", "TOTAL"], s39)
+    # a page break inside Tabla 39: the running head, then its header again
+    lines += ["", "                       Página 181 de 184", "      Informe Nacional de Calidad de Aguas de Baño", ""]
+    lines += table("CLASIFICACIÓN 2025", ["MARÍTIMAS", "CONTINENTALES", "TOTAL"],
+                   [("SIN CLASIFICAR", ["1", "1", "2"]), ("TOTAL", ["6", "2", "8"])])
+    evo = {"40": ["5", "1", "-", "-", "2"], "42": ["-", "1", "-", "-", "1"], "44": ["5", "-", "-", "-", "1"]}
+    before = {"40": ["5", "-", "1", "1", "-"], "42": ["1", "-", "1", "-", "-"], "44": ["4", "-", "-", "1", "-"]}
+    for n in ("40", "42", "44"):
+        lines += ["", f"Tabla {n}. Evolución numérica de la clasificación de las aguas de baño.", ""]
+        lines += table("CLASIFICACIÓN", ["2024", "2025"], [
+            (c, [b, a]) for c, a, b in zip(["EXCELENTE", "BUENA", "SUFICIENTE", "INSUFICIENTE", "SIN CLASIFICAR"],
+                                           evo[n], before[n])])
+    lines += ["", "6.4. Anexo IV. Bibliografía."]
+    return "\n".join(lines)
+
+
+class ReportTest(unittest.TestCase):
+    def test_rows_single_wrapped_and_coded(self):
+        rows = T.points(report(), coded=True)
+        got = [(r["kind"], r["code"], r["municipality"], r["point"], r["class"]) for r in rows]
+        self.assertEqual(got, [
+            ("M", "ES61100003M04003A2", "Adra", "PLAYA CENSO PM2", "excelente"),
+            ("M", "ES61700067M29067Ñ1", "Málaga", "PLAYA SACABA PM1", "sin_clasificar"),  # a code with Ñ
+            ("M", "ES61100079M04079I1", "Roquetas de Mar", "PLAYA DE LA URBANIZACION PLAYA SERENA PM1", "excelente"),
+            ("M", "ES61100013M04013J3", "Almería", "PLAYA ZAPILLO PM3", "excelente"),
+            ("M", "ES52200040M12040C1", "Castellón de la Plana/Castelló de la Plana", "PLAYA DEL GURUGU PM1",
+             "excelente"),  # the class on the line above, the name over three
+            ("M", "ES51400104M43104D1", "Perelló (El)", "PLAYA CALA DE LA BUENA PM1", "excelente"),  # «BUENA» a name
+            ("C", "ES61100061C04061A1", "Lúcar", "BALSA CELA LÚCAR PM1", "sin_clasificar"),  # «Sin clasificar» too
+            ("C", "ES42200024C13024A1", "Brazatortas", "PANTANO EMBALSE CARBONERAS BRAZATORTAS PM1", "buena"),
+        ])
+        self.assertEqual({r["community"] for r in rows}, {"01"})
+
+    def test_the_tables_and_their_checks(self):
+        text = report()
+        tables, s39, evo = T.by_community(text), T.summary(text), T.evolution(text)
+        self.assertEqual(tables["01", "C"]["excelente"], 0)  # a blank cell is 0
+        self.assertEqual((tables["01", "M"]["excelente"], tables["total", "M"]["total"]), (5, 6))
+        self.assertEqual(s39["total"]["sin_clasificar"], 2)  # read across the page break
+        self.assertEqual((evo[2025]["sea"]["excelente"], evo[2024]["total"]["insuficiente"]), (5, 1))
+        T.check(T.points(text, True), tables, s39, evo, 2025)
+
+    def test_a_community_that_does_not_add_up_fails(self):
+        text = report(sea_excellent="6")
+        with self.assertRaisesRegex(ValueError, "2025 01 M: rows"):
+            T.check(T.points(text, True), T.by_community(text), T.summary(text), T.evolution(text), 2025)
+
+    def test_a_known_gap_must_stay_a_gap(self):
+        text = report()
+        with mock.patch.dict(T.KNOWN_GAPS, {(2025, "01", "M", "excelente"): -1}):
+            with self.assertRaisesRegex(ValueError, "2025 01 M"):
+                T.check(T.points(text, True), T.by_community(text), T.summary(text), T.evolution(text), 2025)
+
+    def test_unknown_words_fail(self):
+        with self.assertRaises(ValueError):
+            T.class_id("Regular")
+        with self.assertRaises(ValueError):
+            T.community_code("Atlántida")
+        self.assertEqual((T.community_code("C. Foral de Navarra"), T.community_code("CASTILLA – LA MANCHA")), ("15", "08"))
+
+
+class SourceTest(unittest.TestCase):
+    def test_the_code(self):
+        self.assertEqual(A.parse_code("ES61100003M04003A2"), ("M", "04003"))  # Adra
+        self.assertEqual(A.parse_code("ES61700067M29067Ñ1"), ("M", "29067"))
+        self.assertEqual(A.parse_code("ES62000016M30016AA"), ("M", "30016"))
+        self.assertEqual(A.parse_code("ES41100097C05097A1"), ("C", "05097"))
+        self.assertIsNone(A.parse_code("ES611000"))
+
+    def test_the_2024_join_by_name(self):
+        samples = {"ES1": {"municipality_name": "Benicasim/Benicàssim", "name": "PLAYA DE VORAMAR  PM1"},
+                   "ES2": {"municipality_name": "Adra", "name": "PLAYA CENSO PM2"},
+                   "ES3": {"municipality_name": "Mojácar", "name": "PLAYA X PM1"},
+                   "ES4": {"municipality_name": "Mojácar", "name": "PLAYA X PM1"}}
+        rows = [{"municipality": "Benicasim/Benicàssim", "point": "PLAYA DE VORAMAR PM1", "class": "buena"},
+                {"municipality": "ADRA", "point": "Playa Censo PM2", "class": "excelente"},
+                {"municipality": "Mojácar", "point": "PLAYA X PM1", "class": "suficiente"},  # two points of that name
+                {"municipality": "Carboneras", "point": "PLAYA Y PM1", "class": "buena"}]  # not in the workbook
+        self.assertEqual(A.join_2024(rows, samples), {"ES1": "buena", "ES2": "excelente"})
+
+    def test_the_samples_sheet(self):
+        head = ["AÑO", "CCAA", "PROVINCIA", "MUNICIPIO", "ZONA DE BAÑO", "PM EUROSTAT", "PUNTO DE MUESTREO",
+                "ETRS-89 LATITUD", "ETRS-89 LONGITUD", "FECHA MUESTREO", "HORA MUESTREO", "Enterococo", "E. coli"]
+        rows = [head, ["2025", "ANDALUCIA", "Almería", "Adra", "PLAYA CENSO", "ES61100003M04003A2", "PLAYA CENSO PM2",
+                       "36.7454", "-3.0213", "45810", "11:00", "10", "15"],
+                ["2025", "ANDALUCIA", "Almería", "Adra", "PLAYA CENSO", "ES61100003M04003A2", "PLAYA CENSO PM2",
+                 "36.7454", "-3.0213", "45790", "11:00", "10", "15"]]
+        got = A.read_samples(rows)["ES61100003M04003A2"]
+        self.assertEqual((got["n_samples"], got["first"], got["last"], got["lat"]), (2, "2025-05-13", "2025-06-02", 36.7454))
+
+    def test_latest_published(self):
+        page = '<a href="./docs/Base_de_datos_AB_2025.xlsx">Descargar datos 2025.</a> Descargar datos 2026'
+        self.assertEqual(A.latest_published(page), 2026)
+        self.assertIsNone(A.latest_published("<p>nada</p>"))
+
+    def process(self, tamper: bool = False) -> dict:
+        with tempfile.TemporaryDirectory() as d:
+            raw = Path(d)
+            for name in A.REPORTS.values():
+                (raw / name).write_bytes(name.encode())
+            head = "".join(f"# file={n} sha256={hashlib.sha256(n.encode()).hexdigest()}\n" for n in A.REPORTS.values())
+            if tamper:
+                (raw / A.REPORTS[2024]).write_bytes(b"revised")
+            sheet = [["AÑO", "PROVINCIA", "MUNICIPIO", "ZONA DE BAÑO", "PM EUROSTAT", "PUNTO MUESTREO",
+                      "ETRS-89 LATITUD", "ETRS-89 LONGITUD", "FECHA MUESTREO"]]
+            (raw / A.SAMPLES[2024]).write_bytes(xlsx({"2024": sheet + [
+                ["2024", "Almería", "Adra", "Z", "ES61100003M04003A2", "PLAYA CENSO PM2", "36.7", "-3.0", "45450"],
+                ["2024", "Almería", "Adra", "Z", "ES61100003M04003B1", "PLAYA NUEVA PM1", "36.71", "-3.01", "45450"]]}))
+            (raw / A.SAMPLES[2025]).write_bytes(xlsx({"BBDD 2025": sheet + [
+                ["2025", "Almería", "Adra", "Z", "ES61100003M04003A2", "PLAYA CENSO PM2", "36.7454", "-3.0213", "45810"]]}))
+            (raw / A.LANDING).write_text("Descargar datos 2025", encoding="utf-8")
+            classes = raw / "aguas_bano.csv"
+            classes.write_text(head + "year,community,kind,code,municipality,point,class\n"
+                               "2025,01,M,ES61100003M04003A2,Adra,PLAYA CENSO PM2,excelente\n"
+                               "2025,01,M,ES61100003M04003B1,Adra,PLAYA NUEVA PM1,insuficiente\n"
+                               "2024,01,M,,Adra,PLAYA CENSO PM2,buena\n", encoding="utf-8")
+            totals = raw / "aguas_bano_totales.csv"
+            totals.write_text(head + "year,scope,community,class,count\n2025,total,,excelente,1\n", encoding="utf-8")
+            with mock.patch.object(A.AguasBano, "raw_dir", new_callable=mock.PropertyMock, return_value=raw), \
+                    mock.patch.object(A, "CSV_PATH", classes), mock.patch.object(A, "TOTALS_PATH", totals), \
+                    mock.patch.object(A, "read_manifest", return_value={
+                        A.REPORTS[2025]: {"last_modified": "Mon, 24 Aug 2026 10:00:00 GMT"}}):
+                return A.AguasBano().process()
+
+    def test_the_interim(self):
+        out = self.process()
+        self.assertEqual(out["vintage"], "temporada 2025 (actualizado 24-08-2026)")
+        a2, b1 = out["points"]["ES61100003M04003A2"], out["points"]["ES61100003M04003B1"]
+        self.assertEqual((a2["kind"], a2["municipality"], a2["lat"], a2["coords_from"], a2["n_samples"]),
+                         ("M", "04003", 36.7454, 2025, 1))
+        self.assertEqual((a2["class_2025"], a2["class_2024"]), ("excelente", "buena"))
+        # no 2025 samples: the 2024 position, no dates, and no 2024 class (the 2024 report has no row of its name)
+        self.assertEqual((b1["lat"], b1["coords_from"], b1["n_samples"], b1["first"], b1["class_2024"]),
+                         (36.71, 2024, 0, None, None))
+        self.assertEqual(out["join_2024"], {"rows": 1, "matched": 1})
+        self.assertEqual(out["totals"], [{"year": 2025, "scope": "total", "community": None, "class": "excelente",
+                                          "count": 1}])
+
+    def test_a_report_whose_sha256_changed_fails(self):
+        with self.assertRaisesRegex(RuntimeError, "re-read it with tools/aguas_bano_pdf.py"):
+            self.process(tamper=True)
+
+
+# --- the builder -------------------------------------------------------------------------------------------------
+
+GRID = HexGrid(radius=5.0, cols=12, rows=10)
+# Two provinces: "04" the left half of the grid, "35" the right half; the top row is sea.
+OWNER = [-1 if GRID.col_row(c)[1] == 0 else (0 if GRID.col_row(c)[0] < 6 else 1) for c in range(GRID.size)]
+STATES = ["04", "35"]
+
+
+class Proj:
+    """lon/lat are map km, shifted: x = lon + 30; a point with lat over 34 is hidden under the inset box."""
+
+    def __call__(self, lon, lat):
+        return lon + 30, lat
+
+    def occluded(self, lon, lat):
+        return lat > 34
+
+
+def square(geoid, name, province, lon0, lon1, lat0=25.0, lat1=35.0):
+    ring = [[lon0, lat0], [lon1, lat0], [lon1, lat1], [lon0, lat1], [lon0, lat0]]
+    return {"geoid": geoid, "name": name, "state_fips": province, "centre": [(lon0 + lon1) / 2, 30.0], "rings": [ring]}
+
+
+MUNIS = [square("04003", "Adra", "04", -11.0, -9.0), square("04904", "Balanegra", "04", -8.0, -7.0),
+         square("35016", "Las Palmas de Gran Canaria", "35", 15.0, 17.0), square("36902", "Cerdedo-Cotobade", "36",
+                                                                                   -5.0, -4.0),
+         square("35099", "Faraway", "35", 84.0, 86.0)]
+
+
+def point(code, lon=-10.0, lat=30.0, name="Adra"):
+    kind, muni = A.parse_code(code)
+    return {"name": "PLAYA X PM1", "municipality_name": name, "municipality": muni, "kind": kind, "lon": lon,
+            "lat": lat}
+
+
+class PlaceTest(unittest.TestCase):
+    def place(self, points):
+        return B.place(points, Proj(), GRID, OWNER, STATES, B.Towns(MUNIS))
+
+    def test_in_its_municipality_out_of_it_or_without_a_usable_position(self):
+        placed, off = self.place({
+            "ES61100003M04003A1": point("ES61100003M04003A1"),  # inside Adra
+            "ES61100003M04003B1": point("ES61100003M04003B1", lon=-8.96),  # some 3.5 km outside: kept
+            "ES61100003M04003C1": point("ES61100003M04003C1", lon=-8.5),  # some 48 km outside: off
+            "ES61100003M04003D1": point("ES61100003M04003D1", lat=435354.0),  # the decimal point lost: never guessed
+            "ES61100003M04003E1": point("ES61100003M04003E1", lon=None, lat=None),
+            "ES61100003M04003F1": point("ES61100003M04003F1", lat=34.5),  # under the Canary inset box
+            "ES61100999M04999A1": point("ES61100999M04999A1", lon=-7.5, name="Balanegra"),  # 04999: by its name
+        })
+        self.assertEqual(sorted(placed), ["ES61100003M04003A1", "ES61100003M04003B1", "ES61100999M04999A1"])
+        self.assertEqual(placed["ES61100003M04003A1"][:3], (20.0, 30.0, GRID.cell_at(20.0, 30.0)))
+        self.assertEqual(placed["ES61100999M04999A1"][3], "04904")
+        self.assertEqual(off, {"ES61100003M04003C1": "municipality", "ES61100003M04003D1": "coords",
+                               "ES61100003M04003E1": "coords", "ES61100003M04003F1": "inset"})
+
+    def test_off_the_land_of_its_province(self):
+        # Las Palmas's outline reaches lon 15 (x 45), on a hex of "04": the nearest hex of "35" is within reach;
+        # a point at x 115, east of the grid, is not
+        placed, off = self.place({"ES70500016M35016A1": point("ES70500016M35016A1", lon=15.2, name="X"),
+                                  "ES70500099M35099B1": point("ES70500099M35099B1", lon=85.0, name="X")})
+        self.assertEqual(STATES[OWNER[placed["ES70500016M35016A1"][2]]], "35")
+        self.assertEqual(off, {"ES70500099M35099B1": "province"})
+
+    def test_a_merged_municipality(self):
+        # the Ministry still codes Cotobade's points 36012, part of Cerdedo-Cotobade (36902) since 2016
+        towns = B.Towns(MUNIS)
+        self.assertEqual(B.municipality_of(point("ES11400012C36012A1", lon=-4.5, name="Cotobade"), towns), "36902")
+
+    def test_the_worst_class_of_a_hex(self):
+        self.assertEqual([B.worst([0, 1]), B.worst([0, 4]), B.worst([4, 4]), B.worst([2, 3, 0]), B.worst([])],
+                         [1, 0, 4, 3, None])
+
+    def test_names(self):
+        self.assertEqual([B.display(n) for n in ("PLAYA SAN MIGUEL DE CABO DE GATA PM1", "PLAYA EL PALMER PM1",
+                                                 "RIO TAMBRE PINO (O) PM1", "PLAYA DE L'ARENAL PM1", "Playa Garrucha PM1",
+                                                 "PLAYA DELS PEIXETS PM1", "PLATJA DE LES DELICIES PM1")],
+                         ["Playa San Miguel de Cabo de Gata PM1", "Playa El Palmer PM1", "Rio Tambre Pino (O) PM1",
+                          "Playa de l'Arenal PM1", "Playa Garrucha PM1", "Playa dels Peixets PM1",
+                          "Platja de les Delicies PM1"])
+
+
+class NearestTest(unittest.TestCase):
+    def test_against_brute_force(self):
+        import random
+        rng = random.Random(7)
+        pts = [(rng.uniform(-9, 3), rng.uniform(36, 43.5)) for _ in range(60)] + [(-15.4, 28.1), (-16.5, 28.3)]
+        centres = [(rng.uniform(-9, 3), rng.uniform(36, 43.5)) for _ in range(40)] + [(-15.6, 28.0)]
+        with countries.using("es"):
+            got = B.nearest(centres, pts)
+        for c, (k, km) in zip(centres, got):
+            side = [p for p in pts if (p[0] < -12) == (c[0] < -12)]
+            best = min(haversine_km(c, p) for p in side)
+            self.assertLessEqual(km - best, 0.5)  # the plane's nearest is the sphere's, or within half a km
+            self.assertAlmostEqual(km, haversine_km(c, pts[k]), places=6)
+        self.assertEqual(got[-1][0], 60)  # a Canary hex finds the Canaries' point, never the peninsula's
+
+    def test_a_side_without_points(self):
+        with countries.using("es"):
+            self.assertEqual(B.nearest([(-15.6, 28.0)], [(-3.7, 40.4)]), [None])
+
+
+@unittest.skipUnless((SPAIN / B.FILE).exists(), "aguas.json not built")
+class SpainFileTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.doc = json.loads((SPAIN / B.FILE).read_text())
+        cls.world = json.loads((SPAIN / "world.json").read_text())
+
+    def test_the_counts_are_the_reports(self):
+        doc = self.doc
+        n = len(doc["points"]["code"]) + len(doc["unplaced"])
+        self.assertEqual(n, 2296)  # Tabla 39
+        poor = sum(c == 3 for c in doc["points"]["class"]) + sum(u["class"] == 3 for u in doc["unplaced"])
+        self.assertEqual(poor, 48)
+        self.assertLessEqual(len(doc["unplaced"]), 0.01 * n)
+        self.assertEqual({u["code"] for u in doc["unplaced"] if u["why"] == "coords"} >= {
+            "ES11100036M15036H2", "ES11200019M27019B2", "ES11200024C27024A2", "ES51400037M43037D1"}, True)
+
+    def test_check_passes(self):
+        with countries.using("es"):
+            levels = [lvl for lvl, _ in B.check(SPAIN)]
+        self.assertNotIn("FAIL", levels)
+
+    def test_near_is_on_land_only(self):
+        owner = self.world["owner"]
+        km = self.doc["near"]["km"]
+        self.assertTrue(all((v is None) == (owner[c] < 0) for c, v in enumerate(km)))
+
+
+class CountriesTest(unittest.TestCase):
+    def test_spain_only(self):
+        self.assertIn("spain_aguas", builders_for("es"))
+        self.assertNotIn("spain_aguas", builders_for("us"))
+        self.assertEqual(B.check(ROOT / "nowhere"), [("NOTE", "aguas.json: missing (the bathing-water lens is off)")])
+
+
+if __name__ == "__main__":
+    unittest.main()
