@@ -712,10 +712,26 @@ class BuiltDataTest(unittest.TestCase):
             self.assertNotIn("hacienda", q["advisor"])
         self.assertEqual(len({q["id"] for q in quips}), len(quips))
 
+    def test_tren_coche_is_optional(self):
+        # Without tren_coche.json the two lines that read it are skipped and every other line resolves as before.
+        def read(name):
+            if name == "tren_coche.json":
+                raise FileNotFoundError(name)
+            return read_web(DATA, name, LANGS)
+
+        docs, skipped = B.resolve(read)
+        self.assertNotIn("tren_coche.json", B.REQUIRES)
+        gone = [s for s in skipped if "nat.tren_gana" in s or "nat.coche_gana" in s]
+        self.assertEqual(len(gone), 2, skipped)
+        self.assertTrue(all("no figure" in s for s in gone))
+        lines = {line["id"] for doc in docs.values() for line in doc["lines"]}
+        full = {line["id"] for doc in self.docs.values() for line in doc["lines"]}
+        self.assertLess(len(lines), len(full))
+
     def test_check_fails_on_a_changed_figure(self):
         with tempfile.TemporaryDirectory() as tmp:
             for p in DATA.glob("*.json"):
-                if p.stem.split(".")[0] in [n.removesuffix(".json") for n in B.INPUTS] or p.name.startswith("consejeros_"):
+                if p.stem.split(".")[0] in [n.removesuffix(".json") for n in B.INPUTS + B.OPTIONAL] or p.name.startswith("consejeros_"):
                     shutil.copy(p, tmp)
             shutil.copytree(DATA / "lenses", Path(tmp) / "lenses")  # the values lenses.json reads from files (A178)
             path = Path(tmp) / "consejeros_land.json"
@@ -727,7 +743,7 @@ class BuiltDataTest(unittest.TestCase):
     def test_check_fails_on_a_stale_text_and_on_a_missing_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             for p in DATA.glob("*.json"):
-                if p.stem.split(".")[0] in [n.removesuffix(".json") for n in B.INPUTS] or p.name.startswith("consejeros_"):
+                if p.stem.split(".")[0] in [n.removesuffix(".json") for n in B.INPUTS + B.OPTIONAL] or p.name.startswith("consejeros_"):
                     shutil.copy(p, tmp)
             shutil.copytree(DATA / "lenses", Path(tmp) / "lenses")  # the values lenses.json reads from files (A178)
             self.assertEqual([lvl for lvl, _ in B.check(tmp)], ["PASS"])

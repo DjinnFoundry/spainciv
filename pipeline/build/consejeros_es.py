@@ -627,18 +627,22 @@ def _pmp_caveat(I) -> Text:
               f"town halls taking more than {I.pmp['limit']} days to pay their suppliers, of those that reported payments")
 
 
-def _tren_coche(I, categories: set[int]) -> int:
-    """The urban areas with a station (Madrid apart) whose hex the lens «¿Tren o coche?» puts in `categories`."""
+def _tren_coche(I, categories: set[int]) -> int | None:
+    """The urban areas with a station (Madrid apart) whose hex the lens «¿Tren o coche?» puts in `categories`; None
+    without tren_coche.json (an optional input: the line is skipped)."""
     d = I.tren_coche
+    if d is None:
+        return None
     return sum(1 for a in d["areas"] if a["cell"] != d["madrid"] and d["lens"]["values"][a["cell"]] in categories)
 
 
 def _tren_coche_caveat(I) -> Text:
-    n = sum(1 for a in I.tren_coche["areas"] if a["cell"] != I.tren_coche["madrid"])
+    d = I.tren_coche
+    n, tie = sum(1 for a in d["areas"] if a["cell"] != d["madrid"]), d["params"]["tie_min"]
     return tr(f"de las {n} áreas urbanas con estación en su municipio, sin contar Madrid; el tren más rápido del día "
-              "frente al coche sin tráfico, con 15 minutos o más de diferencia",
+              f"frente al coche sin tráfico, con {tie} minutos o más de diferencia",
               f"of the {n} urban areas with a station in their municipality, Madrid apart; the fastest train of the day "
-              "against the car without traffic, 15 minutes or more apart")
+              f"against the car without traffic, {tie} minutes or more apart")
 
 
 def _measures() -> dict[str, Measure]:
