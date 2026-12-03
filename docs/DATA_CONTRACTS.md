@@ -2068,6 +2068,33 @@ The interims (`pipeline/sources/es/tuberias.py`): `osm_tuberias.json` `{"tags": 
 "oil", "tags": {substance, name, operator, usage, diameter, pressure, location}, "line": [[lon, lat], …]}]}`;
 `entsog_capacidad.json` `{"day", "operator": "ES-TSO-0006", "rows": [{"point", "label", "direction": "entry" | "exit",
 "gwh_d", "since", "until"}]}` (LNG-* and ITP-* points only); `wikidata_gnl.json` `{"terminals": [{"qid", "lon", "lat"}]}`.
+### canadas.json (lazy, Spain)
+
+`pipeline/build/spain_canadas.py`; read by the drove roads lens and the royal drove roads switch (`web/js/ext/canadas`)
+the first time either opens: `{"version": 1, "source": "miteco_vias_pecuarias", "vintage": "2024-12-05", "attribution":
+str, "rd": {"title": Text, "url", "date"}, "rules": {"layer", "gaps", "bands": Text}, "lens": {"id": "vias_pecuarias",
+"source", "higher_is": "neutral", "description", "note": Text, "values": [km|null per hex], "national": km, "domain":
+[lo, hi], "outside": [community codes], "by_type": [[cañada, cordel, vereda, colada and others] × 10 per hex | null],
+"name_idx": [index into names | null per hex]}, "names": [str], "itineraries": [{"id": 1-15, "name": Text|str, "great":
+bool, "rd_km", "layer_km"}], "links": [[a, b, itinerary, name index]], "totals": {"km", "km_dedup", "by_community":
+{code: km}, "by_type": {"CA", "COR", "VE", "CO", "OV", "LA": km}}}`.
+
+`values` are km of vía pecuaria in the hex, one decimal, with roads drawn twice on a municipal boundary counted once
+(E461); a hex of a covered community with no road has 0, a hex of a community in `outside` (the layer holds less than
+100 km of it) and every hex off Spanish land have null. `by_type` adds up to the value ×10. `names` are the local names
+as the layer writes them, in title case where it writes capitals. `itineraries` are the fifteen of Real Decreto
+925/2026, Anexo I, with the decree's approximate km (`rd_km`) and the km the layer tags with that itinerary, deduplicated
+among its own pieces (`layer_km`); 1-11 are the cañadas reales (`great`), 12-15 groups. A link is two neighbouring
+cells `a < b` with no end on foreign land, the itinerary with most length on it and its longest local name (E462). The
+overlay `canadas.en.json` holds the English of the texts and of the groups' names. `check(web_dir)` fails on a null
+that does not match land and coverage, parts that do not add up, a bad link or index, itineraries that are not the
+decree's, `RD_KM` against the decree's total, and over 100 kB gzipped with the overlay (A174); it warns when an
+itinerary is drawn longer than 1.5 times its decree length.
+
+The interim (`pipeline/sources/es/vias_pecuarias.py`, F170): `miteco_vias_pecuarias.json` `{"layer_date", "updated",
+"attribution", "totals": {"km", "by_community", "by_type", "by_itinerary"}, "roads": [{"id", "name", "type", "itinerary":
+1-15|null, "sub": 10-13|null, "province", "community", "m", "line": [[[lon, lat], …]]}]}`; `m` is the true length of the
+full geometry in metres, `line` the parts simplified to 10 m.
 ### tren_historia.json (lazy, Spain)
 
 `pipeline/build/spain_tren_historia.py`; read by the railway history lenses (`web/js/ext/railHistory`) the first time
