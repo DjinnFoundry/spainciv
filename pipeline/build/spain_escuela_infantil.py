@@ -5,11 +5,16 @@ E568-E570, F234-F235).
 One lens, `escuela_infantil` in the group "knowledge", right after «Estudios superiores». The Ministry publishes nothing
 below the community, so each hex takes its community's 0-2 net rate of the latest school year as a share (hex →
 province → community), written once per province (`values_by: "state"`); Ceuta and Melilla have their own rows.
-Spain's figure is the TOTAL row (`national`, basis "source"). The colours run from 0 to 100 % (`DOMAIN`, our
-convention: half the children is the middle of the scale) and the lens is neutral: a rate says how many children go,
-not whether they should. The tooltip has one line per community, in a file of its own that the map loads when the
-lens first opens (`places_from`, FILE): its 0-2 rate, its rates under one, at one and at two, and its 0-2 rate ten
-school years earlier.
+Spain's figure is the TOTAL row (`national`, basis "source"). The colours run from 20 to 70 % (`DOMAIN`, our
+convention, wide enough for every community's rate today; a value beyond it takes the end colour) and the lens is
+neutral: a rate says how many children go, not whether they should. The value has one decimal, as published. The
+tooltip has one line per community, in a file of its own that the map loads when the lens first opens (`places_from`,
+FILE): its rates under one, at one and at two, and its 0-2 rate ten school years earlier (the 0-2 rate of the latest
+year is the lens value above it, so the line does not repeat it).
+
+The Ministry's older series carry 0.0 for years some communities did not report (Galicia's 0-2 rate is 0.0 until
+2001-02, Navarra's until 1999-00): the interim keeps them as published, and `lens()` refuses a 0.0 in any year the
+tooltip shows (F235).
 
 The builder is spain.py, which calls `lens()`; SOURCES go into its REQUIRES. `check()` tests the lens against the
 `escolarizacion` block it carries and, for the country's own map, against the interim.
@@ -37,7 +42,7 @@ SOURCES = [SOURCE]
 FILE = "escuela_infantil"
 LENS_ID = "escuela_infantil"
 AFTER = "bachelors"  # the lens goes right after «Estudios superiores»
-DOMAIN = [0, 1]  # 0 to 100 %: half the children sits in the middle of the scale (our convention, E568)
+DOMAIN = [0.2, 0.7]  # 20 to 70 %: every community's rate today, with room either side (our convention, E568)
 DIGITS = 3  # a share with three decimals: the published rate, one decimal of a percentage
 YEARS_BACK = 10  # the tooltip's earlier school year
 POPULATION_FROM = "2012-13"  # PX note 3: INE's intercensal population from this school year
@@ -77,22 +82,25 @@ def share(rate: float | None) -> float | None:
 
 
 def line(code: str, data: dict) -> Text:
-    """A community in the tooltip: its 0-2 rate, its three ages and its 0-2 rate YEARS_BACK school years earlier."""
+    """A community in the tooltip: its three ages and its 0-2 rate YEARS_BACK school years earlier (its latest 0-2 rate
+    is the lens value)."""
     year, ages = data["latest"], data["ages"]
     rate = lambda age, y=year: ages[age]["communities"][code].get(y)
     before = years_before(year)
-    return tr("{n}: {r} de 0 a 2 años · antes del año {lt1} · con 1 año {one} · con 2 años {two} · {b}: {rb}",
-              "{n}: {r} aged 0–2 · under one {lt1} · aged one {one} · aged two {two} · {b}: {rb}").format(
-        n=COMMUNITY_NAMES[code], r=rate_text(rate("0_2")), lt1=rate_text(rate("lt1")), one=rate_text(rate("1")),
-        two=rate_text(rate("2")), b=before, rb=rate_text(rate("0_2", before)))
+    return tr("{n} · menos de 1 año {lt1} · con 1 año {one} · con 2 años {two} · 0 a 2 años en {b}: {rb}",
+              "{n} · under one {lt1} · aged one {one} · aged two {two} · aged 0–2 in {b}: {rb}").format(
+        n=COMMUNITY_NAMES[code], lt1=rate_text(rate("lt1")), one=rate_text(rate("1")), two=rate_text(rate("2")),
+        b=before, rb=rate_text(rate("0_2", before)))
 
 
 def note() -> Text:
     return tr(
         "Una cifra por comunidad autónoma: el Ministerio no publica nada más fino. Cuenta solo los centros autorizados "
-        "por la administración educativa; las guarderías sin esa autorización y el cuidado en casa no salen.",
+        "por la administración educativa: un niño en una guardería sin esa autorización o cuidado en casa cuenta como "
+        "no escolarizado.",
         "One figure per autonomous community: the Ministry publishes nothing finer. It counts only centres authorised "
-        "by the education administration; nurseries without that authorisation and care at home are left out.")
+        "by the education administration: a child in an unauthorised nursery or cared for at home counts as not "
+        "enrolled.")
 
 
 def description(data: dict) -> Text:
@@ -102,19 +110,19 @@ def description(data: dict) -> Text:
     spain = rate_text(data["ages"]["0_2"]["nation"][year])
     parts = [tr(
         "Proporción de niños de 0 a 2 años escolarizados en Educación Infantil o Educación Especial, por comunidad "
-        "autónoma, en el {y} (tasa neta de escolaridad de la Estadística de las Enseñanzas no universitarias, "
+        "autónoma, en el curso {y} (tasa neta de escolaridad de la Estadística de las Enseñanzas no universitarias, "
         "Ministerio de Educación, Formación Profesional y Deportes; España, {s}).",
         "Share of children aged 0 to 2 enrolled in early childhood education (Educación Infantil) or special "
-        "education, by autonomous community, in the {y} (net enrolment rate of the Ministry of Education, Vocational "
-        "Training and Sports' statistics of non-university education; Spain: {s}).").format(y=year_text(data), s=spain),
+        "education, by autonomous community, in the {y} school year (net enrolment rate of the Ministry of Education, Vocational "
+        "Training and Sports' statistics of non-university education; Spain: {s}).").format(y=year, s=spain),
         tr("Es el alumnado de esas edades dividido por la población del INE de la misma edad, tal como lo publica el "
            "Ministerio; la cifra se usa sin cambios.",
            "It is the pupils of those ages divided by INE's population of the same age, as the Ministry publishes it; "
            "the figure is used unchanged."),
-        tr("La nota del Ministerio dice que {q}: las guarderías sin esa autorización y los niños cuidados en casa no "
-           "cuentan.",
-           "The Ministry's note says {q}: nurseries without that authorisation and children cared for at home are not "
-           "counted.").format(q=SCOPE),
+        tr("La nota del Ministerio dice que {q}: un niño en una guardería sin esa autorización o cuidado en casa cuenta "
+           "como no escolarizado.",
+           "The Ministry's note says {q}: a child in an unauthorised nursery or cared for at home counts as not "
+           "enrolled.").format(q=SCOPE),
         tr("Desde el curso {p} la población es la serie intercensal del INE a 1 de enero (Estadística Continua de "
            "Población).",
            "From the {p} school year the population is INE's intercensal series on 1 January (Estadística Continua de "
@@ -134,10 +142,12 @@ def description(data: dict) -> Text:
                       "; its series does not compare across that year.")
     parts.append(navarra)
     parts.append(tr(
-        "Los colores van de 0 a 100 %, una convención nuestra: la mitad de los niños queda en el centro de la escala.",
-        "Colours run from 0 to 100%, a convention of ours: half the children sits in the middle of the scale."))
+        "Los colores van del 20 al 70 %, una convención nuestra que abarca la tasa de todas las comunidades; una tasa "
+        "fuera de ese tramo toma el color del extremo.",
+        "Colours run from 20% to 70%, a convention of ours that covers every community's rate; a rate beyond that "
+        "range takes the end colour."))
     parts.append(tr(
-        "La ficha de cada comunidad da también la tasa antes de cumplir el año, con 1 año y con 2 años, y la de 0 a 2 "
+        "La ficha de cada comunidad da también la tasa de menos de 1 año, con 1 año y con 2 años, y la de 0 a 2 "
         "años del curso {b}.",
         "Each community's tooltip also gives the rate under one, at one and at two, and the 0–2 rate of the {b} school "
         "year.").format(b=before))
@@ -150,9 +160,22 @@ def rates(data: dict) -> tuple[float, dict[str, float]]:
     return a["nation"][year], {c: a["communities"][c][year] for c in COMMUNITIES}
 
 
+def shown_zeros(data: dict) -> list[str]:
+    """The places and years whose rate the map or the tooltip shows and the Ministry gives as 0.0: in its older series
+    a 0.0 marks a year a community did not report, not a year no child went (F235)."""
+    year, before = data["latest"], years_before(data["latest"])
+    shown = [(age, year) for age in ("0_2", "lt1", "1", "2")] + [("0_2", before)]
+    return [f"{place} {y} ({age})" for age, y in shown
+            for place, series in [("nation", data["ages"][age]["nation"]), *data["ages"][age]["communities"].items()]
+            if series.get(y) == 0.0]
+
+
 def lens(world: dict, data: dict | None = None) -> tuple[dict, dict]:
-    """The lens and its places_from file. `data` is the interim of SOURCE (loaded when omitted)."""
+    """The lens and its places_from file. `data` is the interim of SOURCE (loaded when omitted). Fails when a rate it
+    shows is a 0.0 (shown_zeros)."""
     data = load_interim(SOURCE) if data is None else data
+    if zeros := shown_zeros(data):
+        raise RuntimeError(f"{SOURCE}: 0.0 rates in the years the lens shows, a year not reported: {zeros}")
     spain, comms = rates(data)
     shares = {c: share(v) for c, v in comms.items()}
     codes = list(COMMUNITIES)
@@ -161,7 +184,7 @@ def lens(world: dict, data: dict | None = None) -> tuple[dict, dict]:
     out = {
         "id": LENS_ID, "group": "knowledge", "name": NAME,
         "heading": tr("{n} · {y}", "{n} · {y}").format(n=NAME, y=year_text(data)),
-        "icon": None, "emoji": "🧸", "format": "pct", "unit": UNIT, "scale": "linear", "higher_is": "neutral",
+        "icon": None, "emoji": "🧸", "format": "pct", "decimals": 1, "unit": UNIT, "scale": "linear", "higher_is": "neutral",
         "ramp": RAMP, "domain": DOMAIN, "source": SOURCE, "touch_details": True, "note": note(),
         "description": description(data), **national(share(spain), "source", DIGITS),
         "values": [shares[c] if c else None for c in of_cell], "values_by": "state",

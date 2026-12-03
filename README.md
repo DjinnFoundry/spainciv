@@ -126,7 +126,7 @@ lists the public data behind the map.
   specialist consultation on 31 December 2025, by autonomous community, from the Ministerio de Sanidad's SISLE-SNS
   reports ([#lens=surgery_wait](https://spainciv.djinnfoundry.com/#lens=surgery_wait)).
 - **Nursery school, ages 0–2**: the share of children aged 0 to 2 enrolled in early childhood education in 2025-26
-  (avance), by autonomous community, from the Ministry of Education's net enrolment rates; only centres authorised by
+  (provisional figures), by autonomous community, from the Ministry of Education's net enrolment rates; only centres authorised by
   the education administration count ([#lens=escuela_infantil](https://spainciv.djinnfoundry.com/#lens=escuela_infantil)).
 - **By car**: the driving time from any hex to every other over OpenStreetMap's roads at OSRM's car speeds, without
   traffic, and a panel that routes from A to B with the time, the km, the main roads and the towns on the way, plus a

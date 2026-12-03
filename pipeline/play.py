@@ -746,7 +746,7 @@ def silo_fields(summary: dict, lang: str) -> dict:
 def nursery_fields(summary: dict, lang: str) -> dict:
     """The nursery school's name, rules and the Ministry's rounded figures for the page and the README in `lang`."""
     s = summary["nursery_school"]
-    year = s["year"] + (f" ({pick(tr('avance', 'provisional'), lang)})" if s["avance"] else "")
+    year = s["year"] + (f", {pick(tr('avance', 'provisional'), lang)}" if s["avance"] else "")  # sits in parentheses
     return {"nursery_name": pick(s["name"], lang), "nursery_tech": pick(nursery.TECH_NAME, lang),
             "nursery_like": pick(nursery.LIKE, lang), "nursery_pct": s["growth_pct"], "nursery_cost": s["cost_standard"],
             "nursery_share": game_copy.share_words(s["nation_0_2"] / 100, lang), "nursery_year": year}

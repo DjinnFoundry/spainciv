@@ -205,11 +205,12 @@ class LensTest(unittest.TestCase):
         l = self.lens
         self.assertEqual((l["id"], l["group"], l["format"], l["higher_is"], l["domain"], l["source"], l["values_by"],
                           l["places_from"], l["emoji"]),
-                         ("escuela_infantil", "knowledge", "pct", "neutral", [0, 1], "educabase_escolarizacion",
+                         ("escuela_infantil", "knowledge", "pct", "neutral", [0.2, 0.7], "educabase_escolarizacion",
                           "state", "escuela_infantil", "🧸"))
         self.assertEqual(l["heading"], {"es": "Escuela infantil, 0-2 años · curso 2025-26 (avance)",
                                         "en": "Nursery school, ages 0–2 · school year 2025-26 (provisional)"})
         self.assertEqual(len(l["ramp"]), 6)
+        self.assertEqual(l["decimals"], 1)  # the published rate, so the tooltip's value is the exact one
 
     def test_each_hex_carries_its_communitys_share(self):
         share = lambda k: round(rate("0_2", k, "2025-26") / 100, 3)
@@ -228,24 +229,28 @@ class LensTest(unittest.TestCase):
     def test_the_tooltip_lines(self):
         names = self.places["names"]
         self.assertEqual(len(names), len(CODES))
-        self.assertEqual(names[11]["es"], "Galicia: 45,8 % de 0 a 2 años · antes del año 15,5 % · con 1 año 51,0 % · "
-                                          "con 2 años 71,0 % · 2015-16: 35,8 %")
-        self.assertEqual(names[11]["en"], "Galicia: 45.8% aged 0–2 · under one 15.5% · aged one 51.0% · aged two "
-                                          "71.0% · 2015-16: 35.8%")
+        self.assertEqual(names[11]["es"], "Galicia · menos de 1 año 15,5 % · con 1 año 51,0 % · con 2 años 71,0 % · "
+                                          "0 a 2 años en 2015-16: 35,8 %")
+        self.assertEqual(names[11]["en"], "Galicia · under one 15.5% · aged one 51.0% · aged two 71.0% · aged 0–2 in "
+                                          "2015-16: 35.8%")
+        self.assertNotIn("45,8", names[11]["es"])  # the latest 0-2 rate is the lens value, not repeated
         self.assertNotIn("avance", names[11]["es"])  # the heading says it, once
 
     def test_the_note_and_description(self):
-        self.assertIn("las guarderías sin esa autorización y el cuidado en casa no salen", self.lens["note"]["es"])
+        for lang, words in (("es", "un niño en una guardería sin esa autorización o cuidado en casa cuenta como no "
+                                   "escolarizado"),
+                            ("en", "a child in an unauthorised nursery or cared for at home counts as not enrolled")):
+            self.assertIn(words, self.lens["note"][lang])
+            self.assertIn(words, self.lens["description"][lang])
         d = self.lens["description"]
         self.assertIn("«se refiere al alumnado escolarizado en centros autorizados por las Administraciones "
                       "Educativas»", d["es"])
-        self.assertIn("los niños cuidados en casa no cuentan", d["es"])
         self.assertIn("serie intercensal del INE", d["es"])
         self.assertIn("son un avance y el Ministerio las revisará", d["es"])
         self.assertIn("Navarra cambió en el curso 2009-10", d["es"])
         self.assertIn("antes de los años que muestra la ficha", d["es"])
-        self.assertIn("Los colores van de 0 a 100 %, una convención nuestra", d["es"])
-        self.assertIn("children cared for at home are not counted", d["en"])
+        self.assertIn("Los colores van del 20 al 70 %, una convención nuestra", d["es"])
+        self.assertIn("en el curso 2025-26 (tasa neta", d["es"])  # no «(avance) (tasa…»: the next sentences say it
         for lang in ("es", "en"):
             self.assertIsNone(re.search(r"[.;:][^\s\d»”)]", d[lang]), d[lang])
             self.assertNotIn("  ", d[lang])
@@ -255,6 +260,17 @@ class LensTest(unittest.TestCase):
     def test_years_before(self):
         self.assertEqual(E.years_before("2025-26"), "2015-16")
         self.assertEqual(E.years_before("2009-10"), "1999-00")
+
+    def test_a_zero_in_a_year_it_shows_fails(self):
+        # the Ministry's older series give 0.0 for years a community did not report (Galicia's 0-2 rate until 2001-02)
+        for age, year in (("0_2", "2015-16"), ("lt1", "2025-26")):
+            data = json.loads(json.dumps(self.data))
+            data["ages"][age]["communities"]["12"][year] = 0.0
+            with self.assertRaisesRegex(RuntimeError, rf"12 {year} \({age}\)"):
+                E.lens(WORLD, data)
+        data = json.loads(json.dumps(self.data))
+        data["ages"]["0_2"]["communities"]["12"]["2014-15"] = 0.0  # a year nothing shows: kept as published
+        E.lens(WORLD, data)
 
 
 class CheckTest(unittest.TestCase):
@@ -308,12 +324,21 @@ class CopyTest(unittest.TestCase):
         cls.summary = N.summary(cls.data)
         cls.lens, _ = E.lens(WORLD, cls.data)
 
-    @staticmethod
-    def without_ages(text: str, lang: str) -> str:
-        """The text without its age phrases ("de 0 a 2 años", "con 2 años"): a definition, not a figure."""
-        for p in game_copy.UNIT_PHRASES[lang]:
-            text = re.sub(p, " ", text, flags=re.IGNORECASE)
+    # The Civilopedia's age phrases: a definition, not a figure. «Con 2 años» stays out of game_copy.UNIT_PHRASES,
+    # which every text of the project goes through.
+    AGES = {"es": (r"\bde 0 a 2 años\b", r"^Con 2 años va\b"), "en": (r"\baged 0 to 2\b", r"^At age 2, ")}
+
+    @classmethod
+    def without_ages(cls, text: str, lang: str) -> str:
+        """The text without its age phrases ("de 0 a 2 años", "Con 2 años va")."""
+        for p in cls.AGES[lang]:
+            text = re.sub(p, " ", text)
         return text
+
+    def test_con_2_anos_still_counts_elsewhere(self):
+        self.assertIn("2 numbers", game_copy.web_problems("Llegó con 2 años de retraso, el 5 % de las obras.", "es"))
+        self.assertIn("2 numbers", game_copy.web_problems("It came at age 2 for 5% of them.", "en"))
+        self.assertEqual(game_copy.web_problems("Va el 50 % de los niños de 0 a 2 años.", "es"), [])
 
     def test_the_summary_figures_are_the_lenses(self):
         s, e = self.summary, self.lens["escolarizacion"]
@@ -326,17 +351,42 @@ class CopyTest(unittest.TestCase):
         p = self.summary["pedia"]
         s = self.summary
         for lang in ("es", "en"):
-            self.assertIn(game_copy.share_words(s["nation_0_2"] / 100, lang), p[0][lang])
-            self.assertIn(game_copy.share_words(s["age_2"] / 100, lang), p[1][lang])
-            self.assertIn(game_copy.share_words(s["age_lt1"] / 100, lang, feminine=False), p[2][lang])
-            self.assertIn(game_copy.rounded_pct(s["top"]["value"] / 100, lang), p[3][lang])
+            self.assertIn(N.close_words(s["nation_0_2"], lang), p[0][lang])
+            self.assertIn(N.close_words(s["age_2"], lang), p[1][lang])
+            self.assertIn(N.close_words(s["age_lt1"], lang, feminine=False), p[2][lang])
+            self.assertIn(N.close_pct(s["top"]["value"], lang), p[3][lang])
         self.assertIn("Melilla", p[3]["es"])
         self.assertIn("convención del juego", p[4]["es"])
-        self.assertIn("Teoría científica, como la Escuela Pública", p[5]["es"])
-        self.assertEqual(p[N.SOURCE_LINE]["es"], "Cifras: Ministerio de Educación, Formación Profesional y Deportes, "
-                                                 "Estadística de las Enseñanzas no universitarias, curso 2025-26 "
-                                                 "(avance).")
-        self.assertTrue(p[N.SOURCE_LINE]["en"].endswith("school year 2025-26 (provisional)."))
+        self.assertEqual(p[5]["es"], "Pide Teoría científica, como la Escuela Pública.")  # no reason: a convention
+        self.assertIn("cuenta como no escolarizado", p[6]["es"])
+        self.assertIn("counts as not enrolled", p[6]["en"])
+        self.assertEqual(p[N.SOURCE_LINE]["es"], "Cifras del Ministerio de Educación, Formación Profesional y Deportes "
+                                                 "para el curso 2025-26, avance, de la Estadística de las Enseñanzas "
+                                                 "no universitarias.")
+        self.assertIn("school year 2025-26, provisional, from the", p[N.SOURCE_LINE]["en"])
+
+    @staticmethod
+    def implied(text: str) -> float:
+        """The percentage a rounded figure says: "más del 76 %" → 76, "tres de cada cuatro" → 75."""
+        if m := re.search(r"(\d+(?:[.,]\d)?) ?%", text):
+            return float(m.group(1).replace(",", "."))
+        words = {"dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7, "ocho": 8, "nueve": 9, "diez": 10}
+        if m := re.search(r"(?:uno|una) de cada (\w+)", text):
+            return 100 / words[m.group(1)]
+        return {"la mitad": 50.0}[re.search(r"la mitad", text).group()]
+
+    def test_every_figure_is_within_max_points_of_its_rate(self):
+        # «Con 2 años va casi el 80 %» for 76.4 overstated it; real figures and a spread of synthetic ones
+        cases = [self.summary, N.summary(json.loads((ROOT / "data" / "interim" / "es" /
+                                                     "educabase_escolarizacion.json").read_text())["data"])] \
+            if (ROOT / "data" / "interim" / "es" / "educabase_escolarizacion.json").exists() else [self.summary]
+        for rate in (76.4, 86.0, 71.3, 64.9, 55.5, 47.2, 30.8, 24.0, 17.4, 11.9):
+            fake = {**self.summary, "nation_0_2": rate, "age_2": rate, "age_lt1": rate, "top": {"code": "12", "value": rate}}
+            cases.append({**fake, "pedia": N.pedia(fake)})
+        for s in cases:
+            for k, rate in ((0, s["nation_0_2"]), (1, s["age_2"]), (2, s["age_lt1"]), (3, s["top"]["value"])):
+                said = self.implied(s["pedia"][k]["es"])
+                self.assertLessEqual(abs(said - rate), N.MAX_POINTS, (s["pedia"][k]["es"], rate))
 
     def test_every_civilopedia_line_passes_the_popup_rules(self):
         for k, line in enumerate(self.summary["pedia"]):

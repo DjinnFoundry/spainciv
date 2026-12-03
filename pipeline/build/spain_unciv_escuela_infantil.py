@@ -6,10 +6,9 @@ of spain_unciv, like spain_unciv_silos; its check() reads the summary back (pipe
 What is data and what is convention:
 * Data (the Ministry of Education's net enrolment rates, sources/es/educabase_escolarizacion.py): the share of
   children aged 0 to 2, at 2 and under one who go to a nursery school in Spain, and the community with the highest
-  0-2 rate, given rounded in the Civilopedia (game_copy, A128/A129), with the latest school year and whether it is an
-  avance. The figures follow the latest year: the lines are written from the data.
-* Conventions: the technology (Scientific Theory, the Public School's, because the statistic counts only the nursery
-  schools the education administration authorises), its cost (none given, so Unciv takes its technology column's
+  0-2 rate, given rounded in the Civilopedia (game_copy, A128/A129) and never more than MAX_POINTS off the published
+  rate, with the latest school year and whether it is an avance. The figures follow the latest year: the lines are written from the data.
+* Conventions: the technology (Scientific Theory, borrowed from the Public School), its cost (none given, so Unciv takes its technology column's
   buildingCost, 300), its maintenance and its effect, ten per cent more growth in the city (UniqueType.GrowthPercentBonus
   in Unciv 5.0.1, "[relativeAmount]% growth [cityFilter]", the same amount as the Fertility Rites pantheon). The
   Civilopedia says the effect is a game convention: the data say nothing about nursery schools and births.
@@ -40,7 +39,8 @@ COST_STANDARD = 300  # the column's buildingCost: the building has no "cost" of 
 GROWTH_PCT = 10  # the Fertility Rites pantheon's amount (Beliefs.json)
 GROWTH = "[+{pct}]% growth [in this city]"  # UniqueType.GrowthPercentBonus
 FIELDS = {"maintenance": 1, "hurryCostModifier": 25, "requiredTech": TECH, "uniques": [GROWTH.format(pct=GROWTH_PCT)]}
-SOURCE_LINE = 6  # the Civilopedia line that cites the source and links the INEE's indicator page
+SOURCE_LINE = 7  # the Civilopedia line that cites the source and links the INEE's indicator page
+MAX_POINTS = 2  # a Civilopedia figure stays this many percentage points from the rate it rounds
 
 
 def summary(data: dict) -> dict:
@@ -60,32 +60,51 @@ def worded(es: str, en: str, figure) -> Text:
     return Text(es=es.format(f=figure("es")), en=en.format(f=figure("en")))
 
 
+def close_pct(rate: float, lang: str) -> str:
+    """A published rate (76.4) as game_copy.rounded_pct says it, but with the round figure at most MAX_POINTS away
+    ("más del 76 %", not "casi el 80 %")."""
+    return game_copy.rounded_pct(rate / 100, lang, tolerance=MAX_POINTS / rate)
+
+
+def close_words(rate: float, lang: str, feminine: bool = True) -> str:
+    """A published rate as people say it (game_copy.share_words: "algo más de la mitad", "más o menos uno de cada
+    seis"), when that stays within MAX_POINTS of it; else close_pct."""
+    p = rate / 100
+    try:
+        near = abs(rate - 50) <= MAX_POINTS or abs(100 / game_copy.one_in_count(p) - rate) <= MAX_POINTS
+    except ValueError:
+        near = False
+    return game_copy.share_words(p, lang, feminine) if near else close_pct(rate, lang)
+
+
 def pedia(s: dict) -> list[Text]:
     """The Civilopedia lines, one rounded figure each (A128): Spain at 0-2, at 2 and under one, the highest community,
-    what is convention and why this technology, what the figure leaves out, and the source."""
-    year = tr("curso {y} (avance)", "school year {y} (provisional)") if s["avance"] else tr("curso {y}", "school year {y}")
+    what is convention, the technology, what the figure counts, and the source. The year sits where no number Unciv
+    rewrites cuts a generic piece off the sentence (unciv.translation_pieces)."""
+    year = (tr("curso {y}, avance,", "school year {y}, provisional,") if s["avance"]
+            else tr("curso {y},", "school year {y},"))
     top = COMMUNITY_NAMES[s["top"]["code"]]
     return [
         worded("En España va a una escuela infantil {f} de los niños de 0 a 2 años.",
                "In Spain {f} of children aged 0 to 2 attend a nursery school.",
-               lambda l: game_copy.share_words(s["nation_0_2"] / 100, l)),
-        worded("Con 2 años va {f}.", "At age 2, {f} attend.", lambda l: game_copy.share_words(s["age_2"] / 100, l)),
+               lambda l: close_words(s["nation_0_2"], l)),
+        worded("Con 2 años va {f}.", "At age 2, {f} attend.", lambda l: close_words(s["age_2"], l)),
         worded("Antes de cumplir el año va {f}.", "Before their first birthday, {f} attend.",
-               lambda l: game_copy.share_words(s["age_lt1"] / 100, l, feminine=False)),
+               lambda l: close_words(s["age_lt1"], l, feminine=False)),
         worded("La comunidad con la tasa más alta es " + top["es"] + ", {f}.",
                "The community with the highest rate is " + top["en"] + ", at {f}.",
-               lambda l: game_copy.rounded_pct(s["top"]["value"] / 100, l)),
+               lambda l: close_pct(s["top"]["value"], l)),
         tr(f"Tecnología, coste y efecto son una convención del juego: la ciudad crece un {GROWTH_PCT} % más deprisa.",
            f"Technology, cost and effect are a game convention: the city grows {GROWTH_PCT}% faster."),
-        tr("Pide {tech}, como la {like}, porque la estadística solo cuenta las escuelas infantiles que autoriza la "
-           "administración educativa; las guarderías sin esa autorización y los niños cuidados en casa no cuentan.",
-           "It needs {tech}, like the {like}, because the statistic counts only the nursery schools the education "
-           "administration authorises; nurseries without that authorisation and children cared for at home are not "
-           "counted.").format(tech=TECH_NAME, like=LIKE),
-        tr("Cifras: Ministerio de Educación, Formación Profesional y Deportes, Estadística de las Enseñanzas no "
-           "universitarias, {y}.",
-           "Figures: Ministry of Education, Vocational Training and Sports, Estadística de las Enseñanzas no "
-           "universitarias, {y}.").format(y=year.format(y=s["year"])),
+        tr("Pide {tech}, como la {like}.", "It needs {tech}, like the {like}.").format(tech=TECH_NAME, like=LIKE),
+        tr("La estadística solo cuenta las escuelas infantiles que autoriza la administración educativa: un niño en "
+           "una guardería sin esa autorización o cuidado en casa cuenta como no escolarizado.",
+           "The statistic counts only the nursery schools the education administration authorises: a child in an "
+           "unauthorised nursery or cared for at home counts as not enrolled."),
+        tr("Cifras del Ministerio de Educación, Formación Profesional y Deportes para el {y} de la Estadística de las "
+           "Enseñanzas no universitarias.",
+           "Figures of the Ministry of Education, Vocational Training and Sports for the {y} from the Estadística de las "
+           "Enseñanzas no universitarias.").format(y=year.format(y=s["year"])),
     ]
 
 

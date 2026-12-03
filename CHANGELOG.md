@@ -7,10 +7,11 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 
 ### Añadido
 - **Escuela infantil, 0-2 años.** Una lente de Conocimiento, tras «Estudios superiores», con la proporción de niños
-  de 0 a 2 años escolarizados en cada comunidad autónoma en el curso 2025-26 (avance): la tasa neta de escolaridad
+  de 0 a 2 años escolarizados en cada comunidad autónoma en el curso 2025-26, avance: la tasa neta de escolaridad
   del Ministerio de Educación, Formación Profesional y Deportes, tal como la publica (España, 50,2 %; de Ceuta,
-  28,4 %, a Galicia, 63,9 %). Solo cuentan los centros autorizados por la administración educativa, y la nota lo
-  dice. La ficha de cada comunidad da la tasa antes del año, con 1 año y con 2 años, y la de 2015-16. Una carta de
+  28,4 %, a Galicia, 63,9 %). Solo cuentan los centros autorizados por la administración educativa (un niño en una
+  guardería sin autorización o cuidado en casa cuenta como no escolarizado), y la nota lo dice. La ficha de cada
+  comunidad da la tasa de menos de 1 año, con 1 año y con 2 años, y la de 0 a 2 años en 2015-16. Una carta de
   expedición para la comunidad más alta y, en Unciv, el edificio «Escuela infantil» (Teoría científica, un 10 % más de
   crecimiento, todo convención) con las cifras redondeadas en la Civilopedia (A268-A270, E568-E571, F234, F235).
 - **Favor de los consejeros.** Cada encargo cumplido suma favor con el consejero que lo pidió, una vez al día y sin bajar nunca, y cuenta desde el día siguiente. Con uno, el consejero abre el encargo con otra frase y su panel tiene una voz más, con una cifra que sus voces no decían; con tres, da una pista: la comunidad con más hexágonos que cumplen el encargo, sin cifras. El texto para compartir dice «con pista» cuando la hubo. Un pliegue al final de la pestaña «Encargo» dice dónde estás con cada consejero y cuántos encargos del sorteo pide cada uno (A144, A145, E401-E404, F155).
