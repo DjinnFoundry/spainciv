@@ -60,6 +60,7 @@ from functools import cached_property
 
 from ..core.hexgrid import HexGrid, components
 from ..core.raster import Canvas
+from .spain_unciv_almazara import MOD_RESOURCES as OLIVE_RESOURCES
 from .world import COAST_DEPTH_M, GROUP_ID, LAKE, LAND, MOUNTAINS, PEAKS
 
 UNCIV_RELEASE = "5.0.1"  # https://github.com/yairm210/Unciv/releases/tag/5.0.1 (2026-11-17)
@@ -117,21 +118,11 @@ MOD_RESOURCES = {
         "improvement": "Pasture", "improvementStats": {"gold": 1}, "uniques": ["Doesn't generate naturally"],
     },
 }
-
-
-def add_mod_resources(extra: dict[str, dict]) -> None:
-    """Merge a country's further mod resources (TileResources.json entries by name) into MOD_RESOURCES and RESOURCES;
-    a resource without terrain (made only by a building) gets an empty set. Spain's olives and oil come in so, from
-    spain_unciv (spain_unciv_almazara, A157), so this module imports no country's mechanics. Merging the same entries
-    again changes nothing; another entry under a name already taken fails."""
-    for name, r in extra.items():
-        if MOD_RESOURCES.get(name, r) != r:
-            raise ValueError(f"mod resource {name!r} defined twice")
-        MOD_RESOURCES[name] = r
-        RESOURCES[name] = (r["resourceType"], set(r.get("terrainsCanBeFoundOn", ())), 0)
-
-
-add_mod_resources(dict(MOD_RESOURCES))
+# Spain's olives and olive oil (spain_unciv_almazara, A157, E428) are mod resources too. A resource without terrain
+# (made only by a building) gets an empty set. They are merged here, at import, so every module that reads
+# MOD_RESOURCES or RESOURCES (spain_unciv, play.py, without_mod) sees the same mod whatever it imported first.
+MOD_RESOURCES |= OLIVE_RESOURCES
+RESOURCES |= {name: (r["resourceType"], set(r.get("terrainsCanBeFoundOn", ())), 0) for name, r in MOD_RESOURCES.items()}
 # TileResources.json "revealedBy": the technology before which a strategic resource does not show on the map, and a
 # tile of it counts for no tile filter (Tile.kt: matchesSingleTerrainFilter needs canSeeResource).
 REVEALED_BY = {"Horses": "Animal Husbandry", "Iron": "Iron Working", "Coal": "Industrialization", "Oil": "Biology",

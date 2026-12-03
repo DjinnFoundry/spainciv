@@ -1,5 +1,5 @@
 """The Unciv mod's olive chain (DECISIONS A157, E428): olives on the map, a mill that turns them into olive oil, and the
-oil as a luxury to trade. A helper without build(): spain_unciv.py merges MOD_RESOURCES into unciv.py's, places
+oil as a luxury to trade. A helper without build(): unciv.py merges MOD_RESOURCES into its own, spain_unciv.py places
 the olives (CROP_RESOURCES, the census rule of wheat and cotton, E154) and writes `summary()` into unciv.json, and
 pipeline/play.py adds the building to jsons/Buildings.json and its texts to the Spanish translation.
 

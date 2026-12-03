@@ -649,6 +649,14 @@ class ModResourceTest(unittest.TestCase):
         self.assertEqual(len(bare["tileList"]), len(doc["tileList"]))
         self.assertEqual(doc["mapParameters"]["mods"], [spain_unciv.MOD_NAME])  # the original is untouched
 
+    def test_without_mod_strips_the_olives_and_the_oil(self):
+        """unciv.py holds the whole mod itself (no other module has to register the olives first)."""
+        m = {"mapParameters": {"mods": ["x"]}, "tileList": [{"resource": almazara.OLIVES, "resourceAmount": 1},
+             {"resource": almazara.OIL}, {"resource": "Wheat"}], "startingLocations": [], "description": ""}
+        self.assertEqual([t.get("resource") for t in unciv.without_mod(m, m)["tileList"]], [None, None, "Wheat"])
+        self.assertEqual(unciv.MOD_RESOURCES.keys() - {"Cerdo ibérico"}, almazara.MOD_RESOURCES.keys())
+        self.assertEqual(unciv.RESOURCES[almazara.OIL], ("Luxury", set(), 0))
+
 
 class OliveMillTest(unittest.TestCase):
     """The mod's olive chain (pipeline/build/spain_unciv_almazara.py, DECISIONS A157, E428)."""

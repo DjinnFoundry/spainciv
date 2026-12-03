@@ -61,7 +61,6 @@ from . import spain_wellbeing
 from .world import LAND
 from .spain_wonders import municipality_finder
 
-unciv.add_mod_resources(almazara.MOD_RESOURCES)  # the mod's olives and olive oil (E428)
 REQUIRES = ["world.json", "cities.json", "resources.json", "lenses.json", "_world", "calidad_diferenciada",
             "igme_minas", "siane", "natural_earth_es", "ine_censo_agrario", "ine_padron", "effis_incendios",
             "ine_censo_edad", "ine_esperanza_vida", "ine_censo_cultivos",
