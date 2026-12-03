@@ -5,10 +5,11 @@ pipeline/build/spain_unciv.py), as pipeline/site.py serves and packages them:
   the hidden stockpiles of its event chains), jsons/Nations.json (the autonomous communities and cities),
   jsons/Events.json and jsons/GlobalUniques.json (the events of EVENT_FEATURES: the fire season and its aftermath,
   pipeline/build/spain_unciv_fire.py, and the fiestas ladder, pipeline/build/spain_unciv_fiestas.py),
-  jsons/Buildings.json (the buildable Spanish wonders, pipeline/build/spain_unciv_wonders.py),
+  jsons/Buildings.json (the buildable Spanish wonders, pipeline/build/spain_unciv_wonders.py, and the grain silo,
+  pipeline/build/spain_unciv_silos.py),
   jsons/translations/Spanish.properties (the Spanish of all of them),
   maps/<map name>, Images/ (the resource's icon, each nation's flag in NationPortraits/, each major nation's
-  city-banner icon in NationIcons/ and each wonder's in BuildingIcons/) and the atlas of those images (game.atlas,
+  city-banner icon in NationIcons/ and each wonder's and the silo's in BuildingIcons/) and the atlas of those images (game.atlas,
   game.png, Atlases.json), preview.png,
   README.md and LICENSE; Unciv's "Download mod from URL" takes it as is, and its contents are what the mod's GitHub
   repository holds;
@@ -37,6 +38,7 @@ from typing import Callable
 from .build import spain_unciv, unciv, game_copy, unciv_events
 from .build import spain_unciv_fiestas as fiestas
 from .build import spain_unciv_fire as fire
+from .build import spain_unciv_silos as silos
 from .build import spain_unciv_wonders as wonders
 from .core.archive import zip_bytes
 from .core.paths import ROOT
@@ -62,7 +64,7 @@ WONDER_SHOT = {lang: (f"unciv/maravilla.{lang}.jpg", ROOT / "docs" / "images" / 
 AUTHOR = "DjinnFoundry"
 ICON = "ResourceIcons/{name}"  # a resource's region in the atlas, and its image in Images/ (.png)
 PORTRAIT, NATION_ICON = "NationPortraits/{name}", "NationIcons/{name}"  # a nation's emblem and its city-banner icon
-BUILDING_ICON = "BuildingIcons/{name}"  # a buildable wonder's icon
+BUILDING_ICON = "BuildingIcons/{name}"  # a buildable wonder's icon, and the silo's
 ATLAS = "game"  # the atlas Atlases.json lists: game.atlas and its page game.png
 ATLAS_COLUMNS = 10  # images per row of the atlas page
 TEXT_LANG = "en"  # the language of the mod's own texts: Unciv's, whose translations are keyed by the English
@@ -128,14 +130,16 @@ def mod_entries(country: Country, doc: dict) -> dict[str, bytes]:
             images[NATION_ICON.format(name=n["name"])] = icon
     for w in summary["buildable_wonders"]:
         if not w["base"]:
-            images[BUILDING_ICON.format(name=pick(w["name"], TEXT_LANG))] = wonder_icon(w["qid"])
+            images[BUILDING_ICON.format(name=pick(w["name"], TEXT_LANG))] = building_icon(*wonders.ICONS[w["qid"]])
+    images[BUILDING_ICON.format(name=pick(summary["grain_silo"]["name"], TEXT_LANG))] = building_icon(*silos.icon_shapes())
     return {
         "jsons/ModOptions.json": json_bytes(options),
         "jsons/TileResources.json": json_bytes(tile_resources_json()),
         "jsons/Nations.json": json_bytes([nation_json(summary, n) for n in summary["nations"]]),
         "jsons/Events.json": json_bytes(events_json(summary)),
         "jsons/GlobalUniques.json": json_bytes(global_uniques_json(summary)),
-        "jsons/Buildings.json": json_bytes(wonders.buildings_json(summary["buildable_wonders"])),
+        "jsons/Buildings.json": json_bytes(wonders.buildings_json(summary["buildable_wonders"])
+                                           + [silos.building_json(summary["grain_silo"])]),
         **{f"jsons/translations/{name}.properties": unciv.properties(translations(summary, lang)).encode("utf-8")
            for lang, name in UNCIV_LANGUAGES.items() if lang in country.langs},
         f"maps/{doc['map']['mapParameters']['name']}": unciv.encode(doc["map"]),
@@ -215,10 +219,9 @@ def pig_icon() -> bytes:
     return silhouette_icon(pig_shapes(), PIG, pig_shapes(grow=3.0), extra=[([circle(86, 44, 1.6, 8)], OUTLINE)])
 
 
-def wonder_icon(qid: str) -> bytes:
-    """The icon of a buildable wonder (spain_unciv_wonders.ICONS): its cream silhouette, open where it has openings.
-    Unciv draws it black on its construction circle, so only the shape shows."""
-    shapes, holes = wonders.ICONS[qid]
+def building_icon(shapes, holes) -> bytes:
+    """The icon of a building of the mod (a wonder's, spain_unciv_wonders.ICONS, or the grain silo's): its cream
+    silhouette, open where it has openings. Unciv draws it black on its construction circle, so only the shape shows."""
     return silhouette_icon(shapes, OUTLINE, shapes, holes=holes)
 
 
@@ -371,6 +374,7 @@ def translations(summary: dict, lang: str) -> dict[str, str]:
     pairs = [(text[TEXT_LANG], text[lang])  # Events.json's, by its English
              for f in EVENT_FEATURES for key in f.TEXT_KEYS for text in summary[key]["texts"].values()]
     pairs += wonders.translations(summary["buildable_wonders"], lang)  # Buildings.json's names and Civilopedia
+    pairs += silos.translations(summary["grain_silo"], lang)
     for source, target in pairs:
         if out.get(source, target) != target:
             raise ValueError(f"two translations of {source!r}")
@@ -612,6 +616,19 @@ def wonder_fields(summary: dict, lang: str) -> dict:
             "wonder_eras": era_rule(lang), "wonder_rows": wonder_rows(summary, lang)}
 
 
+SILO_TECH = tr("Vías Férreas", "Railroads")  # Unciv's Spanish (Spanish.properties)
+SILO_REQUIRES = tr("Granero", "Granary")
+
+
+def silo_fields(summary: dict, lang: str) -> dict:
+    """The grain silo's name, rules and FEGA's rounded figures for the page and the README in `lang`."""
+    s = summary["grain_silo"]
+    return {"silo_name": pick(s["name"], lang), "silo_tech": pick(SILO_TECH, lang), "silo_requires": pick(SILO_REQUIRES, lang),
+            "silo_pct": s["carry_over_pct"], "silo_cost": s["cost_standard"],
+            "silo_units": game_copy.rounded(s["silos"] + s["graneros"], lang),
+            "silo_tonnes": game_copy.rounded(s["tonnes"], lang, True)}  # the templates follow it with «toneladas»
+
+
 def markdown_rows(rows: list[list[str]]) -> str:
     return "\n".join("| " + " | ".join(row) + " |" for row in rows)
 
@@ -638,7 +655,7 @@ def readme(country: Country, summary: dict) -> str:
         return {f"{k}_{lang}": v for k, v in f.items()}
 
     def wonder_texts(lang: str) -> dict:
-        f = wonder_fields(summary, lang)
+        f = wonder_fields(summary, lang) | silo_fields(summary, lang)
         f["wonder_rows"] = markdown_rows(f["wonder_rows"])
         return {f"{k}_{lang}": v for k, v in f.items()}
 
@@ -683,7 +700,7 @@ def page_html(country: Country, summary: dict, lang: str | None = None) -> str:
                                for o in country.langs if o != lang),
     }
     fires = (fire_fields(s, lang) | aftermath_fields(s, lang) | fiesta_fields(s, lang) | wonder_fields(s, lang)
-             | choice_labels(s, lang))
+             | silo_fields(s, lang) | choice_labels(s, lang))
     text_columns = {"fiesta_data": (0, 2), "wonder_rows": tuple(range(6))}  # the counts' sources; all but the cost
     tables = {k: html_rows(fires.pop(k), text_columns.get(k, (0,)))
               for k in ("fire_rows", "fire_examples", "aftermath_rows", "fiesta_data", "fiesta_rungs", "wonder_rows")}

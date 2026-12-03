@@ -34,7 +34,8 @@ faster (longevity(), unciv.LONGEVITY_UNIQUE), a game convention. The communities
 every city (wellbeing(), unciv.WELLBEING_UNIQUE), also a convention; none is singled out for being below. The map also keeps the starting locations of the bare
 map (starts()): Spain in Madrid and "Any Civ" in the largest urban areas, which is what the base ruleset alone can use.
 Seven Spanish monuments are World Wonders a city can build, each built faster by the community it stands in
-(spain_unciv_wonders.buildable, summary.buildable_wonders).
+(spain_unciv_wonders.buildable, summary.buildable_wonders), and a city with a Granary can build a grain silo, with FEGA's
+figures for the State's network in its Civilopedia (spain_unciv_silos.summary, summary.grain_silo).
 """
 
 from __future__ import annotations
@@ -52,6 +53,7 @@ from . import lens_files
 from . import spain_flags, unciv
 from . import spain_unciv_fiestas as fiestas
 from . import spain_unciv_fire as fire
+from . import spain_unciv_silos as silos
 from . import spain_unciv_wonders as wonders
 from .spain_livestock import comarca_cells, comarca_km2
 from .spain_longevity import OLD_FROM, OLDEST_FROM, census_is_provisional, oldest_old_index
@@ -63,7 +65,7 @@ REQUIRES = ["world.json", "cities.json", "resources.json", "lenses.json", "_worl
             "igme_minas", "siane", "natural_earth_es", "ine_censo_agrario", "ine_padron", "effis_incendios",
             "ine_censo_edad", "ine_esperanza_vida", "ine_censo_cultivos",
             *spain_wellbeing.SOURCES, "miteco_repoblaciones", "fiestas_interes_turistico", "fiestas_autonomicas",
-            "wikidata_maravillas"]
+            "wikidata_maravillas", "fega_silos"]
 PRODUCES = ["unciv.json"]
 COUNTRIES = ("es",)
 
@@ -639,6 +641,7 @@ def build() -> None:
                                       load_interim("siane")),
         "buildable_wonders": wonders.buildable(load_interim("wikidata_maravillas"), list(munis.values()),
                                                COMMUNITY_NATIONS),
+        "grain_silo": silos.summary(load_interim("fega_silos")),
     }
     write_web("unciv.json", {"summary": summary, "map": doc,
                              "bare": {k: bare[k] for k in ("startingLocations", "description")}})
