@@ -9,8 +9,8 @@ index, castles and bullrings.
   fiestas_interes_turistico.csv and fiestas_autonomicas.csv), named in the tooltip. A community's fiesta the State has
   since declared counts once, at the State's category; one with no municipality in its source (declared for a whole
   community, or held in a different village each year) is in the calendar but on no hex. `fiestas.json` lists them
-  all with their dates, where the source gives them; the State gives none, so a State's fiesta has those of its
-  community's entry for it, when there is one.
+  all with their dates, where the source gives them, and the days those dates pin (`fiesta_days`, DECISIONS F220);
+  the State gives none, so a State's fiesta has those of its community's entry for it, when there is one.
 * **Bars** (OpenStreetMap amenity=bar and pub) are counted in the municipality whose SIANE outline holds them; one
   outside every outline (the 1:3M coast is simplified) goes to the municipality with the nearest capital.
 * **Party index**: how many times Spain's usual a hex is, as the geometric mean of three factors: its bars and its
@@ -22,6 +22,7 @@ index, castles and bullrings.
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 import math
 from pathlib import Path
@@ -31,7 +32,7 @@ from ..core.hexgrid import HexGrid
 from ..core.lang import tr
 from ..core.store import load_interim, load_interim_payload
 from ..sources.es.fiestas import split_year
-from . import lens_files
+from . import fiesta_days, lens_files
 from .cities import nearest_land
 from .spain_named import named_counts, shore_cell
 from .spain_lens_units import units as unit_figures
@@ -203,16 +204,39 @@ def fiestas_lens(fiestas: list[dict], cells: list[list[int]], owner: list[int]) 
 
 def fiesta_calendar(fiestas: list[dict], cells: list[list[int]], vintage: str) -> dict:
     """fiestas.json: every fiesta with its category, community, place, hexes and the dates its source gives (`when`,
-    verbatim, and the months it names), so a calendar can find the fiestas of a week."""
-    return {"vintage": vintage, "fiestas": [
+    verbatim, and the months it names), so a calendar can find the fiestas of a week; and the days that text pins in
+    `days_years` (the vintage's year and the next fiesta_days.YEARS_AHEAD), as inclusive ISO ranges (`days`, empty
+    when it pins none: fiesta_days, DECISIONS F220)."""
+    years = fiesta_days.window(vintage)
+    return {"vintage": vintage, "days_years": years, "fiestas": [
         {"name": f["name"], "category": f["category"], "declaration": f["declaration"], "community": f["community"],
          "place": f["place"], "municipalities": f["municipalities"], "cells": c, "when": f["when"],
-         "months": f["months"]} for f, c in zip(fiestas, cells)]}
+         "months": f["months"], "days": fiesta_days.days(f["when"], years)} for f, c in zip(fiestas, cells)]}
+
+
+def days_problems(doc: dict) -> list[str]:
+    """What is wrong with the days of fiestas.json: a malformed ISO date, a start after its end, a range that starts
+    outside `days_years`, or days on a fiesta with no date text. Empty when nothing is."""
+    years, out = set(doc.get("days_years") or []), []
+    for f in doc["fiestas"]:
+        for r in f.get("days", []):
+            try:
+                a, b = (dt.date.fromisoformat(x) for x in r)
+            except (TypeError, ValueError):
+                out.append(f"{f['name']}: malformed {r}")
+                continue
+            if a > b:
+                out.append(f"{f['name']}: {r} starts after it ends")
+            elif a.year not in years:
+                out.append(f"{f['name']}: {r} starts outside {sorted(years)}")
+        if f.get("days") and not f["when"]:
+            out.append(f"{f['name']}: days without a date text")
+    return out
 
 
 def check(web_dir) -> list[tuple[str, str]]:
     """fiestas.json against the fiestas lens: one entry per name, in its order, each on the hexes that list it, every
-    month 1–12. Nothing to check on a map without the lens."""
+    month 1–12; and its days (days_problems). Nothing to check on a map without the lens."""
     web_dir = Path(web_dir)
     lens = next((l for l in lens_files.load(web_dir)["lenses"] if l["id"] == "fiestas"), None)
     if lens is None:
@@ -220,7 +244,8 @@ def check(web_dir) -> list[tuple[str, str]]:
     path = web_dir / f"{FIESTA_FILE}.json"
     if not path.exists():
         return [("FAIL", f"{FIESTA_FILE}.json: missing, and the fiestas lens names its fiestas")]
-    items = json.loads(path.read_text())["fiestas"]
+    doc = json.loads(path.read_text())
+    items = doc["fiestas"]
     held: dict[int, set[int]] = {}
     for c, labels in enumerate(lens["labels"]):
         for k in labels or []:
@@ -230,8 +255,13 @@ def check(web_dir) -> list[tuple[str, str]]:
     if len(items) != len(lens["names"]) or bad:
         return [("FAIL", f"{FIESTA_FILE}.json: {len(items)} fiestas for {len(lens['names'])} names in the lens; "
                          f"{len(bad)} off their hexes or months ({', '.join(bad[:5])})")]
+    if wrong := days_problems(doc):
+        return [("FAIL", f"{FIESTA_FILE}.json: {len(wrong)} bad days ({'; '.join(wrong[:5])})")]
     dated = sum(bool(f["when"]) for f in items)
-    return [("PASS", f"{FIESTA_FILE}.json: {len(items)} fiestas matching the fiestas lens, {dated} with dates")]
+    per_year = ", ".join(f"{y}: {sum(any(r[0][:4] == str(y) for r in f.get('days', [])) for f in items)}"
+                         for y in doc.get("days_years", []))
+    return [("PASS", f"{FIESTA_FILE}.json: {len(items)} fiestas matching the fiestas lens, {dated} with dates"
+                     + (f"; with a day in each year {per_year}" if per_year else ""))]
 
 
 def points_lens(items: list[dict], proj, grid: HexGrid, owner: list[int], **meta) -> dict:

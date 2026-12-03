@@ -763,17 +763,20 @@ Padrón, a 2025 row, `modelled` above its yield, an empty `gdp_pc` and an `id` t
 such file and no tab.
 
 **`fiestas.json`** (Spain, `pipeline/build/spain_fiesta.py`; read by the fiesta calendar, `web/js/ext/fiestas`, when it first
-opens): `{"vintage",
+opens, and by «España ahora», `web/js/ext/ahora`): `{"vintage", "days_years": [2026, 2027, 2028],
 "fiestas": [{"name", "category": "internacional|nacional|autonomica", "declaration": "Festa de Interese Turístico de
 Galicia" | null, "community", "place": "O Carballiño" | null, "municipalities": [INE codes], "cells": [hex indices],
-"when": "Agosto: segundo domingo" | null, "months": [1..12]}]}`, every fiesta of the `fiestas` lens in the order of its
+"when": "Agosto: segundo domingo" | null, "months": [1..12], "days": [["2026-11-30", "2026-12-08"], …]}]}`, every fiesta of the `fiestas` lens in the order of its
 `names` (so a `labels` index is a fiesta here); one with no municipality in its source (declared for a whole community, held in a different village each year) has none and no cells. `name`, `place`,
 `declaration`, `community` and `when` are written as the official source writes them, in its language; `when` is the
 source's text (a rule such as "el 12 de septiembre de cada año", or one year's edition such as "13 de febrero de 2026 -
 18 de febrero de 2026"), null where the source gives no date; `months` are the months that text names, empty for a
 movable feast it does not tie to a month (Semana Santa, Carnaval). The State's lists give no dates: an Internacional or
 Nacional fiesta has those of its community's entries for the same fiesta (`state_same`), their distinct texts joined by
-"; " and the union of their months, and none without such an entry.
+"; " and the union of their months, and none without such an entry. `days` are the inclusive ranges that text pins in
+the years of `days_years` (the latest ISO date of `vintage` and the next two), each in the year it starts, merged where
+they touch, in order; empty when the text pins no exact day (a month, a season, a weekend rule, Corpus Christi:
+`pipeline/build/fiesta_days.py`, DECISIONS F220). They restate the source's text, never add to it.
 
 **`embalses.json`** (Spain, `pipeline/build/spain_embalses.py`; read by the reservoirs lens, `web/js/ext/embalses`, when
 it first opens): `{"vintage": "2026-11-24", "provisional": true, "dates": ["1988-01-05", …], "basins": [{"name": "Segura",
