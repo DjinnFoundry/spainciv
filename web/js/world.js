@@ -195,7 +195,8 @@ export function applyLens(w, lens, band = null) {
       }
       const v = lens.values[i];
       const tv = v == null ? null : t(v);
-      let c = tv == null ? NO_DATA : rampColor(stops, tv);
+      // a lens may colour a hex itself (lens.colorAt(i) → [r, g, b], the RCI blend); the ramp is the rule otherwise
+      let c = tv == null ? NO_DATA : lens.colorAt?.(i) ?? rampColor(stops, tv);
       if (band && (tv == null || tv < band[0] || tv > band[1])) {
         // Out of band: mostly grey, pushed toward a cool slate so it recedes like fog rather than turning muddy.
         c = mix(desaturate(c, 0.92), DIM_RGB, 0.66);

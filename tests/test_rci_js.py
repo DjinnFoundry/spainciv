@@ -104,18 +104,80 @@ class RciLensTest(unittest.TestCase):
         got = lens(link="", then="app.setLens(l); await tick(); app.setLens(null); app.setLens(l); await tick();")
         self.assertEqual(got["loads"], ["rci"])
 
-    def test_the_default_view_is_what_stands_out(self):
-        got = lens()
+    def test_the_default_view_is_the_blend(self):
+        got = lens(then="""
+            const M = await import('./web/js/ext/rci/model.js');
+            const doc = await app.loadData('rci');
+            const held = doc.share.r.flatMap((v, i) => (v == null ? [] : [i]));
+            result.sums = held.map((i) => M.mixWeights(doc, i).reduce((a, b) => a + b, 0));
+            result.leanOk = held.every((i) => { const p = M.mixWeights(doc, i); return l.values[i] === p.indexOf(Math.max(...p)); });
+            result.colorOk = held.every((i) => JSON.stringify(l.colorAt(i)) === JSON.stringify(M.mixRGB(doc, M.mixWeights(doc, i))));
+            result.seaColor = l.colorAt(world.owner.indexOf(-1));
+            // a hex split like Spain gets a third of each class
+            const like = { ...doc, share: { r: [doc.national.r], c: [doc.national.c], i: [doc.national.i] } };
+            result.spain = M.mixWeights(like, 0);
+            result.leanCounts = [0, 1, 2].map((k) => l.values.filter((v) => v === k).length);
+            result.tri = dockNode.querySelector('.rci-tri').hidden;
+            result.cells = (dockNode.querySelector('.rci-tri').innerHTML.match(/<polygon /g) || []).length;
+            app.emit('mapclick', { cell: held[0], city: null });
+            const dot = dockNode.querySelector('.rci-tri-here');
+            result.dot = [dot.style.display, dot.attrs.cx, dot.attrs.cy];
+            dockNode.querySelector('.rci-views').onclick({ target: { closest: () => ({ dataset: { view: 'top' } }) } });
+            result.topColorAt = l.colorAt === undefined;
+            result.triTop = dockNode.querySelector('.rci-tri').hidden;
+        """)
         self.assertEqual(got["open"], "rci")
         self.assertEqual(got["mode"], "rci")
+        self.assertEqual(got["format"], "category")
+        self.assertEqual(got["hash"], "#lens=rci&rci=top")  # the blend writes no key; the last click moved to «Qué destaca»
+        for s in got["sums"]:
+            self.assertAlmostEqual(s, 1, places=9)
+        self.assertTrue(got["leanOk"])
+        self.assertTrue(got["colorOk"])
+        self.assertIsNone(got["seaColor"])
+        for x in got["spain"]:
+            self.assertAlmostEqual(x, 1 / 3, places=9)
+        self.assertTrue(all(n > 0 for n in got["leanCounts"]), got["leanCounts"])  # each use leads somewhere
+        self.assertFalse(got["tri"])
+        self.assertEqual(got["cells"], 64)  # TRI_STEPS² small triangles
+        self.assertEqual(got["dot"][0], "")
+        self.assertTrue(all(0 <= float(v) <= 92 for v in got["dot"][1:]), got["dot"])
+        self.assertTrue(got["topColorAt"])  # another view paints by its ramp again
+        self.assertTrue(got["triTop"])
+        names = lens()["categories"]
+        self.assertEqual(names, ["Tira a residencial", "Tira a comercial", "Tira a industrial"])
+        self.assertEqual(lens("en")["categories"], ["Leans residential", "Leans commercial", "Leans industrial"])
+        self.assertTrue(lens()["description"].endswith(self.doc["description"]))
+
+    def test_the_map_paints_the_blend_and_the_ramp_after_it(self):
+        # world.js applyLens takes a lens's own colour (colorAt) before its ramp; with shadeK 0 the hex is that colour
+        got = lens(then="""
+            const { applyLens } = await import('./web/js/world.js');
+            const M = await import('./web/js/ext/rci/model.js');
+            const doc = await app.loadData('rci');
+            const n = app.w.grid.size, cell = doc.share.r.findIndex((v) => v != null);
+            const fake = { grid: app.w.grid, raw: { owner: app.w.raw.owner }, terrainColors: new Array(n).fill([90, 90, 90]),
+                           water: new Array(n).fill(false), shadeK: new Array(n).fill(0) };
+            applyLens(fake, l, null);
+            result.blend = [fake.rgb[cell], M.mixRGB(doc, M.mixWeights(doc, cell))];
+            dockNode.querySelector('.rci-views').onclick({ target: { closest: () => ({ dataset: { view: 'top' } }) } });
+            applyLens(fake, l, null);
+            result.top = [fake.rgb[cell], l.ramp[l.values[cell]]];
+        """)
+        self.assertEqual(*got["blend"])
+        rgb, hexcol = got["top"]
+        self.assertEqual([round(x) for x in rgb], [int(hexcol[k:k + 2], 16) for k in (1, 3, 5)])
+
+    def test_what_stands_out(self):
+        got = lens(link="#lens=rci&rci=top")
         self.assertEqual(got["format"], "category")
         # the view names the Catastro's use, so a village of sheds does not read as a factory town
         self.assertEqual(got["categories"], ["Mucho uso residencial en el Catastro", "Mucho uso comercial en el Catastro",
                                              "Mucho uso industrial en el Catastro", "Ninguno destaca"])
         self.assertTrue(got["hideEmpty"])  # Residential never stands out, so the legend leaves it out
         self.assertEqual(got["description"], self.doc["description"])
-        self.assertEqual(got["hash"], "#lens=rci")
-        self.assertEqual(lens("en")["categories"][2:], ["Much industrial use in the Catastro", "Nothing stands out"])
+        self.assertEqual(got["hash"], "#lens=rci&rci=top")
+        self.assertEqual(lens("en", link="#lens=rci&rci=top")["categories"][2:], ["Much industrial use in the Catastro", "Nothing stands out"])
         self.assertIn("2778 hexágonos tienen mucho uso industrial", got["description"])
 
     def test_nothing_stands_out_below_twice_spain_s_share(self):
@@ -133,7 +195,7 @@ class RciLensTest(unittest.TestCase):
         # most of inland Spain is no longer painted industrial
         self.assertLess(doc["top"].count(2), len(held) / 2)
         cell = next(c for c in held if doc["top"][c] == plain)
-        got = lens(then=f"app.emit('mapclick', {{ cell: {cell}, city: null }});")
+        got = lens(link="#lens=rci&rci=top", then=f"app.emit('mapclick', {{ cell: {cell}, city: null }});")
         self.assertIn("Ningún uso llega a dos veces su parte en España.", got["say"])
         self.assertEqual(got["say"].count("<p>"), 2)  # its largest share, then the threshold
 
@@ -260,9 +322,9 @@ class RciLensTest(unittest.TestCase):
             await key('ArrowLeft'); await key('ArrowLeft'); result.left = location.hash;
             await key('Enter'); result.enter = location.hash;
         """)
-        self.assertIn("rci=r", got["right"])
+        self.assertIn("rci=top", got["right"])
         self.assertEqual(got["focused"], 3)  # the focus follows the view on each arrow, not on Enter
-        self.assertIn("rci=i", got["left"])  # from the default, left wraps to the last view
+        self.assertIn("rci=i", got["left"])  # back to the default, then left wraps to the last view
         self.assertEqual(got["enter"], got["left"])
 
     def test_a_load_error_says_so(self):

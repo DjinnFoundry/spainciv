@@ -319,6 +319,8 @@ lenses and «Del olivo a la botella», `aceite_cadena`). `null_label` (optional)
 still reads "No data" (Spain's crops lens: Ceuta and Melilla, a statistical secret, are not "Casi sin cultivos").
 `hide_empty` (optional, categorical lenses) leaves out of the legend the categories no
 hex has (the timeline's trades of a year).
+A lens an extension builds in the browser may also carry `colorAt(i)` → `[r, g, b]`, the colour of hex `i` before
+the ramp (world.js `applyLens`); none in a data file has it (the RCI lens's «Mezcla», DECISIONS A187).
 
 **Value display** (optional keys, any lens; absent = as before): `decimals` fixes the decimals of a `pct` value
 (otherwise 1 under 10 %, 0 above), a `float` value and a `years` value (otherwise 1), and `decimals: 0` writes a

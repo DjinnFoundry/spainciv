@@ -2,7 +2,9 @@
 // (Spain; DECISIONS A158, E429–E431).
 //
 //   lens "rci" in the lens picker (Prosperidad / Prosperity), after "ponencia_age", so the Catastro's lenses stay
-//     together: four views of the Catastro's urban properties by use. «Qué destaca» (the default) paints the class
+//     together: five views of the Catastro's urban properties by use. «Mezcla» (the default) colours each hex with the
+//     three classes' colours, each weighing its share over Spain's, with a triangle key (DECISIONS A187); its swatches
+//     and filter name the class it leans to most. «Qué destaca» paints the class
 //     whose share most exceeds Spain's (the location quotient) when it is twice Spain's or more (rci.json's
 //     stands_out), else «Ninguno destaca»; «Residencial», «Comercial» and «Industrial» paint that
 //     class's share of the hex's properties of the three. The tooltip gives the three shares out of 100.
@@ -11,14 +13,15 @@
 //     hex or a click off the land unpins it) and the fold «Cifras exactas»
 //     (exact shares, the uses in each bar, what is left out, Spain by cadastral value, the municipalities that stand
 //     out). The bars show what the Catastro has registered, not demand.
-//   URL hash: #lens=rci&rci=r|c|i (the default view has no key)
+//   URL hash: #lens=rci&rci=top|r|c|i (the default view has no key)
 // rci.json (pipeline/build/spain_rci.py, docs/DATA_CONTRACTS.md) loads the first time the lens opens; a new view swaps
 // the lens's values and calls refreshLens(), so A18 / A26 stay intact.
 import { country } from "../../app/country.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
 import { esc, int, pct } from "../../format.js";
-import { DEFAULT_VIEW, RAMPS, VIEWS, layer, meter, municipalAt, sharesAt, spainShares, tipOf } from "./model.js";
+import { DEFAULT_VIEW, RAMPS, VIEWS, layer, meter, mixRGB, mixWeights, municipalAt, sharesAt, spainShares, tipOf } from "./model.js";
+import { css } from "../../color.js";
 
 const FILE = "rci";
 const LENS_ID = "rci";
@@ -29,6 +32,9 @@ const SOURCE = "catastro_municipios";
 const CSS_ID = "rci-css";
 const SMALL_SHARE = 0.001; // a share of all urban properties below this gets three decimals («Otros usos»: 0,001 %)
 const LOW = 15; // a bar under this height (of 100) writes its figure above it
+const TRI_STEPS = 8; // «Mezcla»'s triangle key is cut into TRI_STEPS² small triangles, each the colour of its centre
+// The triangle key's corners in its 100 × 92 viewBox: residential at the top, commercial bottom left, industrial right.
+const CORNERS = [[50, 8], [8, 80], [92, 80]];
 
 function injectCss() {
   if (!globalThis.document?.head || document.getElementById(CSS_ID)) return;
@@ -122,6 +128,7 @@ export function install(app) {
       ${panelHead(lens.name, t("rci.close"))}
       <div class="sn-modes rci-views" role="radiogroup" aria-label="${esc(t("rci.views"))}">${views}</div>
       ${panelKey()}
+      <figure class="rci-tri" hidden></figure>
       <section class="rci-meter" aria-live="polite">
         <p class="rci-place"></p>
         <div class="rci-bars" role="img"></div>
@@ -164,6 +171,9 @@ export function install(app) {
       return;
     }
     panel.updateKey(lens, lens.heading);
+    const tri = dock.querySelector(".rci-tri");
+    tri.hidden = view !== "mix";
+    if (!tri.hidden && !tri.firstChild) tri.innerHTML = triangleHtml();
     dock.querySelector(".rci-fold").innerHTML = foldHtml();
     drawMeter();
   }
@@ -191,6 +201,39 @@ export function install(app) {
       : i >= 0 && w.raw.owner[i] >= 0 ? `<p class="muted">${esc(doc.null_label)}</p>` : "";
     const here = dock.querySelector(".rci-here");
     if (here) here.innerHTML = exactHere(i);
+    const dot = dock.querySelector(".rci-tri-here"), p = view === "mix" ? mixWeights(doc, i) : null;
+    if (dot) {
+      dot.style.display = p ? "" : "none";
+      if (p) at(p).forEach((v, d) => dot.setAttribute(d ? "cy" : "cx", v.toFixed(2)));
+    }
+  }
+
+  // --- «Mezcla»'s key: a triangle with a class at each corner, coloured as the map mixes them, a ring where a hex like
+  // Spain falls (the centre) and a dot on the hovered or pinned hex --------------------------------------------------
+  const at = (p) => [0, 1].map((d) => CORNERS.reduce((a, c, k) => a + c[d] * p[k], 0));
+  function triangleHtml() {
+    const n = TRI_STEPS, cells = [];
+    // barycentric grid: bary(a, b) is a/n of the way to commercial and b/n to industrial
+    const bary = (a, b) => [(n - a - b) / n, a / n, b / n];
+    const tri = (q) => {
+      const p = [0, 1, 2].map((k) => q.reduce((s, v) => s + v[k], 0) / 3);
+      const xy = q.map((v) => at(v).map((x) => x.toFixed(2)).join(",")).join(" ");
+      const c = css(mixRGB(doc, p)); // stroked in its own colour so no seam shows between neighbours
+      cells.push(`<polygon points="${xy}" fill="${c}" stroke="${c}" stroke-width=".4"/>`);
+    };
+    for (let a = 0; a < n; a++) {
+      for (let b = 0; a + b < n; b++) {
+        tri([bary(a, b), bary(a + 1, b), bary(a, b + 1)]);
+        if (a + b + 2 <= n) tri([bary(a + 1, b), bary(a + 1, b + 1), bary(a, b + 1)]);
+      }
+    }
+    const [cx, cy] = at([1 / 3, 1 / 3, 1 / 3]);
+    const label = (k, x, y, anchor) => `<text x="${x}" y="${y}" text-anchor="${anchor}">${esc(doc.classes[k].name)}</text>`;
+    return `<svg viewBox="0 0 100 92" role="img" aria-label="${esc(t("rci.mix.key"))}">${cells.join("")}
+        <circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="2.6" class="rci-tri-spain"/>
+        <circle r="2.2" class="rci-tri-here" style="display:none"/>
+        ${label(0, 50, 5, "middle")}${label(1, 0, 89, "start")}${label(2, 100, 89, "end")}</svg>
+      <figcaption class="muted">${esc(t("rci.mix.key"))}</figcaption>`;
   }
 
   // --- the fold: exact figures and where they come from ------------------------------------------------------------

@@ -1,6 +1,13 @@
 /* The lens «Residencial, comercial, industrial» (web/js/ext/rci): the meter's bars and the fold. Loaded by the
    extension; the view strip reuses the sun lens's .sn-modes / .sn-mode. */
 .rci-views { grid-template-columns: 1fr 1fr; }
+.rci-views .sn-mode:first-child { grid-column: 1 / -1; } /* «Mezcla», the default, on its own row above the other four */
+.rci-tri { margin: 10px auto 0; max-width: 230px; }
+.rci-tri svg { display: block; width: 100%; height: auto; }
+.rci-tri text { font: 600 7px var(--sans); fill: var(--ink-dim); }
+.rci-tri-spain { fill: none; stroke: var(--ink); stroke-width: .8; }
+.rci-tri-here { fill: var(--gold-bright); stroke: #10130f; stroke-width: .6; }
+.rci-tri figcaption { margin-top: 2px; font-size: 12px; text-align: center; }
 .rci-meter { margin: 12px 0 4px; }
 .rci-place { margin: 0 0 8px; color: var(--gold-bright); font-family: var(--serif); font-size: 15px; min-height: 1.4em; }
 .rci-pair { display: flex; gap: 18px; justify-content: center; }

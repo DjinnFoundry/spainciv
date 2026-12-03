@@ -4,9 +4,10 @@
 // exact figures go in the panel's fold.
 import { t, lang } from "../../i18n.js";
 import { approx, approxPct, numberWords } from "../../approx.js";
+import { parseHex } from "../../color.js";
 
-export const VIEWS = ["top", "r", "c", "i"]; // «Qué destaca» first: the default, with no hash key
-export const DEFAULT_VIEW = "top";
+export const VIEWS = ["mix", "top", "r", "c", "i"]; // «Mezcla» first: the default, with no hash key
+export const DEFAULT_VIEW = "mix";
 // Sequential ramps from a deep but saturated shade of each class's colour (the lowest bin must not pass for the
 // terrain) to a light tint of it.
 export const RAMPS = {
@@ -45,16 +46,47 @@ export function timesWords(x) {
 export const topCategories = (doc) => [...doc.classes, doc.plain].map((c) => ({ id: c.id, name: c.stands ?? c.name, color: c.color }));
 export const isPlain = (doc, k) => k === doc.classes.length;
 
+/** The three classes' weights in hex i's colour in «Mezcla»: each share over Spain's (the location quotient), scaled
+ *  to add up to 1, so a hex like Spain gets a third of each; null without a value. */
+export function mixWeights(doc, i) {
+  const s = sharesAt(doc, i);
+  if (!s) return null;
+  const q = s.map((x, k) => x / doc.national[doc.classes[k].id]), sum = q.reduce((a, b) => a + b, 0);
+  return q.map((x) => x / sum);
+}
+
+/** The colour of weights `p`: the classes' colours mixed in those parts, [r, g, b]. */
+export function mixRGB(doc, p) {
+  const rgb = doc.classes.map((c) => parseHex(c.color));
+  return [0, 1, 2].map((ch) => rgb.reduce((a, c, k) => a + c[ch] * p[k], 0));
+}
+
+/** «Mezcla»'s values: per hex the class whose share is the most times Spain's (what its swatch and filter name), or
+ *  null; computed once per doc. */
+function leaning(doc) {
+  return (doc.leaning ??= doc.share.r.map((_, i) => {
+    const p = mixWeights(doc, i);
+    return p && p.indexOf(Math.max(...p));
+  }));
+}
+
 /** What a view paints: the lens fields that change with it (format, values, scale, colours, legend heading). The
  *  default view hides the empty categories: Residential never stands out (it cannot double Spain's share). */
 export function layer(doc, view) {
-  if (view === DEFAULT_VIEW) {
+  if (view === "mix") {
+    const values = leaning(doc), colors = values.map((k, i) => (k == null ? null : mixRGB(doc, mixWeights(doc, i))));
+    const categories = doc.classes.map((c) => ({ id: c.id, name: t(`rci.mix.${c.id}`), color: c.color }));
+    return { format: "category", values, categories, hide_empty: true, ramp: categories.map((c) => c.color),
+             domain: [0, categories.length - 1], colorAt: (i) => colors[i], heading: t("rci.view.mix.heading"),
+             description: `${t("rci.mix.about")} ${doc.description}` };
+  }
+  if (view === "top") {
     const categories = topCategories(doc);
     return { format: "category", values: doc.top, categories, hide_empty: true, ramp: categories.map((c) => c.color),
-             domain: [0, categories.length - 1], heading: t("rci.view.top.heading"), description: doc.description };
+             domain: [0, categories.length - 1], colorAt: undefined, heading: t("rci.view.top.heading"), description: doc.description };
   }
   const c = doc.classes[classIndex(doc, view)];
-  return { format: "pct", categories: undefined, hide_empty: false, values: doc.share[view], ramp: RAMPS[view],
+  return { format: "pct", categories: undefined, hide_empty: false, colorAt: undefined, values: doc.share[view], ramp: RAMPS[view],
            domain: doc.domains[view], heading: t("rci.view.share.heading", { name: c.name }),
            description: doc.description + doc.domain_note };
 }
