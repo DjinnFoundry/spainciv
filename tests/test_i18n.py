@@ -513,6 +513,10 @@ class EnglishDataTest(unittest.TestCase):
         ("tren_historia.json", ".corrections[].name"),  # our label of a corrected section: place names ("Sanabria-A Gudiña")
         # battles and wars as Wikidata labels them, and the municipality a battle is in (SIANE's name)
         ("batallas.json", ".battles[].name"), ("batallas.json", ".conflicts[].name"), ("batallas.json", ".battles[].place"),
+        # «Cazador y presa»: the hunting sheets' headers and the definition of a capture, the strategies' titles and the
+        # lines the panel quotes, verbatim from MITECO's files (spain_cazador, miteco_caza.CITATIONS)
+        *(("cazador_presa.json", k) for k in (".harvest.header", ".harvest.released_header", ".harvest.method.quote",
+                                               ".pairs[].quote", ".pairs[].cite.title")),
         # the advisors' voices: a character's name and a quote's original text as they are written, and the proper
         # names a line says (a port authority, a training range, a university, as their source writes them); a quote's
         # work has its English (a title between “”, an established English title, or our label translated)
@@ -586,6 +590,7 @@ class EnglishDataTest(unittest.TestCase):
                    r"Sistema Estatal de Referencia del Precio del Alquiler de Vivienda|datos\.gob\.es|Sierra de Guadarrama|"
                    r"Banco de Datos de la Naturaleza|Inventario Español del Patrimonio Natural y de la Biodiversidad|"
                    r"Inventario Español de Especies Terrestres|"
+                   r"Anuario de Estadística Forestal|Atlas de los Mamíferos Terrestres de España|Estadística Anual de Caza|"
                    r"Estadística de los declarantes del IRPF por municipios|Deuda viva de las Entidades Locales|"
                    r"Periodo medio de pago a proveedores de las Entidades Locales|"
                    r"liquidaciones de los presupuestos de las entidades locales|Banco de España|"

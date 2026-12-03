@@ -1230,3 +1230,17 @@ body.mu-pills #minimap-wrap, body.mu-pills .minimap-toggle { display: none; }
   .pt-turn { top: -18px; }
   .pt-turn .btn, .pt-select, .pt-lens, .pt-modes label { min-height: 40px; }
 }
+
+/* «Cazador y presa» (web/js/ext/cazador): the pairs' lens buttons wrap, the wolf strategy's quote, and the province
+   table of the fold, which scrolls sideways inside the dock rather than widening the page. */
+.cz-btns { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.cz-top { margin: 6px 0 0; }
+.cz-quote { margin: 6px 0; padding-left: 8px; border-left: 2px solid var(--line); font-size: 12px; }
+.cz-exact { margin-top: 10px; font-size: 12px; }
+.cz-exact summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; color: var(--gold-bright); }
+.cz-scroll { overflow-x: auto; margin-top: 6px; }
+.cz-table { border-collapse: collapse; font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cz-table th, .cz-table td { padding: 2px 4px; text-align: right; border-bottom: 1px solid var(--line); }
+.cz-table th[scope="row"] { text-align: left; font-weight: normal; }
+.cz-table .cz-spain th, .cz-table .cz-spain td { font-weight: bold; }
+@media (max-width: 700px) { .cz-btns .tl-btn { min-height: 40px; } }

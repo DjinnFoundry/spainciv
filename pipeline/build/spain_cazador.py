@@ -30,7 +30,7 @@ from ..core.store import load_interim
 from ..core.utm import lonlat_to_utm
 from ..countries import active
 from ..sources.es.provinces import PROVINCES, display_name
-from .spain_fauna import GROUP, NATIONAL_UNIT, SCALE_TEXT, UNIT as ATLAS_UNIT, cell_codes, shares
+from .spain_fauna import GROUP, cell_codes, shares
 from .spain_lens_units import units
 from .spain_national import national
 from .spain_parecidos import area_km2
@@ -47,15 +47,12 @@ FILE_GZIP_BUDGET = 30_000  # check(): cazador_presa.json gzipped, the panel's fi
 
 SPECIES = {
     "conejo": {"name": tr("Conejos cazados", "Rabbits hunted"), "emoji": "🐇", "icon": "l-rabbit",
-               "atlas": tr("Conejo: dónde vive (atlas 2007)", "Rabbit: where it lives (2007 atlas)"),
                "word": tr("el conejo", "the rabbit"), "plural": tr("conejos", "rabbits"),
                "ramp": ["#191410", "#3d3226", "#64513b", "#8d7152", "#b8936a", "#e5b784"]},
     "corzo": {"name": tr("Corzos cazados", "Roe deer hunted"), "emoji": "🦌", "icon": "l-roe-deer",
-              "atlas": tr("Corzo: dónde vive (atlas 2007)", "Roe deer: where it lives (2007 atlas)"),
               "word": tr("el corzo", "the roe deer"), "plural": tr("corzos", "roe deer"),
               "ramp": ["#14140c", "#33351f", "#545833", "#777c47", "#9ca25c", "#c2c972"]},
     "jabali": {"name": tr("Jabalíes cazados", "Wild boar hunted"), "emoji": "🐗", "icon": "l-boar",
-               "atlas": tr("Jabalí: dónde vive (atlas 2007)", "Wild boar: where it lives (2007 atlas)"),
                "word": tr("el jabalí", "the wild boar"), "plural": tr("jabalíes", "wild boar"),
                "ramp": ["#160f10", "#38262a", "#5c3e44", "#82575f", "#a9727b", "#d18e99"]},
 }
@@ -144,10 +141,11 @@ def harvest_lens(sp: str, values: dict[str, float | None], header: str, missing:
 
 
 def atlas_entry(sp: str, values: list, cells: int, points: int) -> dict:
-    """The panel's presence lens of `sp`: whole percents per hex, its description and note."""
+    """The panel's presence lens of `sp`: whole percents per hex, its description and note. Its name is the panel's
+    (web/js/i18n), and its unit and scale those of the lynx lens."""
     meta = SPECIES[sp]
     return {
-        "name": meta["atlas"], "values": values, "cells": cells, "period": "2007",
+        "values": values, "cells": cells, "period": "2007",
         "description": tr(
             "Cada hexágono muestra qué parte de su superficie cae en las {n} cuadrículas UTM de 10 km donde el Atlas "
             "de los Mamíferos Terrestres de España registró {word}, según la base de datos del Inventario Español de "
@@ -215,7 +213,6 @@ def lenses(world: dict, proj, grid: HexGrid, municipalities: list[dict], points=
     cites = caza["citations"]
     doc = {
         "version": VERSION, "atlas": atlas,
-        "atlas_unit": ATLAS_UNIT, "atlas_national_unit": NATIONAL_UNIT, "atlas_scale_text": SCALE_TEXT,
         "harvest": {
             "label": caza["label"], "header": caza["header"], "released_header": caza["released_header"],
             "spain": caza["spain"], "method": {k: cites["method"][k] for k in ("quote", "url", "page")},

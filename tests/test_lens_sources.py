@@ -74,11 +74,12 @@ ID = re.compile(r'"([a-z0-9_]+)"')
 
 
 def extension_sources():
-    """{extension folder: set of source ids its lenses cite}, for every extension that adds a lens."""
+    """{extension folder: set of source ids its lenses cite}, for every extension that adds a lens, to the picker or
+    to a panel only (cazador's atlas lenses)."""
     out = {}
     for path in sorted((ROOT / "web/js/ext").glob("*/index.js")):
         code = path.read_text()
-        if "addLens" not in code:
+        if "addLens" not in code and "lensPanel(" not in code:
             continue
         ids = set(LITERAL.findall(code))
         for group in ALSO.findall(code) + CONSTANT.findall(code):
@@ -102,6 +103,7 @@ class ExtensionLensSourcesTest(unittest.TestCase):
         self.assertEqual(found["clima"] & {"aemet_rocio", "omm_normales_es"}, {"aemet_rocio", "omm_normales_es"})  # a map
         self.assertIn("aforos_navarra", found["traffic"])  # also_sources
         self.assertIn("audes", found["mudarte"])
+        self.assertEqual(found["cazador"], {"bdn_ieet"})  # a panel's own lenses, not in the picker (A126)
 
 
 if __name__ == "__main__":
