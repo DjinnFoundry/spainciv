@@ -6,7 +6,12 @@ import re
 import unittest
 
 from pipeline.build import consejeros_caracter as K
+from pipeline.build import spain_consejeros as B
 from pipeline.build.consejeros_es import load_picks
+from pipeline.core.paths import ROOT
+from pipeline.core.store import read_web
+
+DATA = ROOT / "sites" / "es" / "data"
 
 PICKS = load_picks()
 IDS = [c["id"] for m in PICKS["ministries"] for c in m["characters"]]
@@ -46,6 +51,23 @@ class CastTest(unittest.TestCase):
         self.assertEqual(d["word"], {"es": "audaz", "en": "bold"})
         self.assertEqual(d["evidence"], {"es": "vive de la guerra y del botín", "en": "lives by war"})
         self.assertEqual(d["rule"], K.TRAITS["audaz"].rule)
+
+
+@unittest.skipUnless((DATA / "consejeros_land.json").exists(), "Spain's data is not built")
+class BuiltTest(unittest.TestCase):
+    def test_every_character_carries_its_trait_in_both_languages(self):
+        seen = set()
+        for key in B.KEYS:
+            # The Spanish file and its English overlay joined back: a text as {es, en}, or one string when both are alike.
+            for c in read_web(DATA, f"consejeros_{key}.json", ("es", "en"))["characters"]:
+                want = K.doc(c["id"])
+                self.assertEqual(c["trait"]["id"], want["id"])
+                for k in ("word", "rule", "evidence"):
+                    for lang in ("es", "en"):
+                        got = c["trait"][k]
+                        self.assertEqual(got if isinstance(got, str) else got[lang], want[k][lang], (key, c["id"], k))
+                seen.add(c["id"])
+        self.assertEqual(seen, set(IDS))
 
 
 if __name__ == "__main__":

@@ -28,6 +28,7 @@ from ..core.hexgrid import HexGrid
 from ..core.lang import Text, and_list, overlay_name, split, tr
 from ..core.store import load_web, read_web, write_web
 from ..countries.es import COUNTRY as ES
+from . import consejeros_caracter as caracter
 from .game_copy import de_millions
 from .consejeros_es import (BROWSER_LENSES, CEUTA_MELILLA, CHARACTERS, MEASURES, MINISTRIES, NO_CEUTA_MELILLA, SHORT,
                             SPAIN, Row, _years, allowed_ops, compare_words, fmt_value, load_picks, missing_note,
@@ -270,7 +271,8 @@ def resolve(read) -> tuple[dict[str, dict], list[str]]:
         for c in ministry["characters"]:
             cid, ch = c["id"], CHARACTERS[c["id"]]
             characters.append({"id": cid, "name": c["name"], "kind": c["kind"], "initials": ch.initials,
-                               "tagline": ch.tagline, "fit": tr(c["fit"], ch.fit_en), "quote": quote_doc(c, ch)})
+                               "tagline": ch.tagline, "fit": tr(c["fit"], ch.fit_en), "quote": quote_doc(c, ch),
+                               "trait": caracter.doc(cid)})
             quotes[cid] = (c["quote_es"], c["quote_en"]) if c["quote_es"] else None
             lines = []
             for n, t in enumerate(TEMPLATES[cid], 1):
@@ -401,6 +403,7 @@ def check(web_dir) -> list[tuple[str, str]]:
         docs, skipped = resolve(lambda name: read_web(web_dir, name, langs))
     except (Skip, ValueError, KeyError, FileNotFoundError) as exc:
         return [("FAIL", f"the lines cannot be resolved: {exc}")]
+    out += [("FAIL", f"character traits: {p}") for p in caracter.problems(load_picks())]
     known = {s["id"] for s in read_web(web_dir, "sources.json")}
     for key in KEYS:
         name = f"{PREFIX}_{key}.json"
