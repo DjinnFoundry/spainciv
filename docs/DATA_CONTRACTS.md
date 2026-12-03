@@ -2076,7 +2076,8 @@ a `values` or `detail` list is not 86 long, a value is not a finite number, an i
 is invalid, a source is not in sources.json, or a criterion lacks a value for some area (`MIN_COVERED`, A159: the train
 for fewer than 70, commerce for fewer than 82); a missing file is a NOTE. The criterion `comercio` (E432) is Σ the
 Catastro's commercial properties ÷ Σ its residential, commercial and industrial ones over the area's members (the
-classes of rci.json), null with `null_text` «Catastro foral, sin dato» for the four areas whose members are all foral.
+classes of rci.json), null with `null_text` «Catastro foral, sin dato» for the four areas whose members are all foral; the build fails when
+a common-regime member has no Catastro record.
 ### tuberias.json (lazy, Spain)
 
 `pipeline/build/spain_tuberias.py`; read by the pipelines switch (`web/js/ext/tuberias`) the first time it turns on:
@@ -2319,8 +2320,10 @@ over 90 kB gzipped.
 `pipeline/build/spain_rci.py` (DECISIONS A158, E429–E431); read by the lens «Residencial, comercial, industrial»
 (`web/js/ext/rci`) the first time it opens. It comes from the interim of `catastro_municipios` (F162), whose record per
 municipality has, besides the totals, `uses: {residencial, comercial, oficinas, hosteleria, espectaculos, industrial,
-almacen, solar, cultural, deportivo, religioso, sanidad, singular: properties}` and `use_values: {same ids: € | null}`
-(null when the Catastro hides a use with fewer than 3 properties, or when a part of a merged municipality hides it).
+almacen, solar, cultural, deportivo, religioso, sanidad, singular: properties}`, `use_values: {same ids: € | null}`
+(null when the Catastro hides a use with fewer than 3 properties; a merged municipality adds up the parts that publish
+it, null when none does) and `hidden_units: {same ids: properties}` (those of a hidden value, counted part by part in a
+merger). `parse()` fails when a municipality is in RUSTICA without an URBANA row.
 
 ```jsonc
 {
@@ -2328,13 +2331,18 @@ almacen, solar, cultural, deportivo, religioso, sanidad, singular: properties}` 
   "classes": [{"id": "r" | "c" | "i", "name": Text, "uses": [interim use ids], "color": "#rrggbb"}],  // spain_rci.CLASSES
   "national": {"r": 0.872, "c": 0.0683, "i": 0.0598},     // Spain's shares of R+C+I properties, 4 decimals
   "share": {"r": [...], "c": [...], "i": [...]},          // per grid cell, 3 decimals; all three null or none
-  "top": [0 | 1 | 2 | null, ...],                         // per cell: «Qué destaca», the location quotient's class
+  "top": [0 | 1 | 2 | 3 | null, ...],                     // per cell: «Qué destaca», the location quotient's class when
+                                                          // it reaches stands_out, else 3 (plain)
+  "plain": {"id": "n", "name": Text, "color": "#rrggbb"}, // «Ninguno destaca», spain_rci.PLAIN
+  "stands_out": 2,                                        // spain_rci.STANDS_OUT, a game convention (E430)
   "domains": {"r": [lo, hi], "c": [...], "i": [...]},     // lenses.percentile_domain of each share
   "others": {"almacen", "solar", "publicos", "otros", "total"},  // Spain's properties outside the three; otros =
                                                           // UURBANAS − the thirteen uses; total = UURBANAS
-  "value_share": {"r", "c", "i", "hidden_units"},         // Spain by cadastral value over the values shown
+  "value_share": {"r", "c", "i", "hidden_units"},         // Spain by cadastral value over the values shown;
+                                                          // hidden_units = Σ the interim's hidden_units of R, C, I
   "leaders": {"c": [{"code", "name", "share", "residents"} × 3], "i": [...]},  // FLOOR residents or more
-  "small_industry": 0.29, "small_residents": 500, "floor": 1000,  // the description's rural fact; leaders' floor
+  "small_industry": 0.29, "small_residents": 500, "floor": 1000,  // the description's rural fact (said floored,
+                                                          // 28 %, so «o más» holds); leaders' floor
   "foral": ["01", "20", "31", "48"],
   "description": Text, "note": Text, "domain_note": Text, "null_label": Text
 }
@@ -2345,8 +2353,8 @@ residents the hex holds, and divides (E145's convention). A hex whose municipali
 leaves the foral part out. The build fails when the hexes' properties of a class drift more than 0.1 % from Spain's
 total, a hex's shares do not add up to 1 ± 0.002, or a land hex is null without being all foral. The overlay
 `rci.en.json` holds the English texts. `check(web_dir)` fails when an array is not one per grid cell, a hex has some
-shares null and others not, a hex's shares do not add up to 1, `top` is not the location quotient's of `share` and
-`national`, a hex off the land has a value, the file is over 40 kB gzipped or its source is not in sources.json; a
+shares null and others not, a hex's shares do not add up to 1, `stands_out` or `plain` are not the module's, `top`
+is not the location quotient's of `share` and `national` (with the threshold), a hex off the land has a value, the file is over 40 kB gzipped or its source is not in sources.json; a
 missing file is a NOTE on Spain and nothing on other maps.
 
 ## unciv.json (Spain)
