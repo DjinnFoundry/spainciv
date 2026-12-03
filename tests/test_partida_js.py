@@ -570,7 +570,7 @@ class CopyTest(unittest.TestCase):
 
     def test_the_panel_writes_its_sentences_through_the_model(self):
         src = (GAME / "partidaPanel.js").read_text()
-        for fn in ("P.citySentences", "P.logLine", "P.verdict", "P.previewSentence", "P.growthSentence"):
+        for fn in ("P.citySentences", "P.logLine", "P.verdict", "P.previewSentence", "P.growthSentence", "P.entornoSentence"):
             self.assertIn(fn, src)
         self.assertNotIn("game.pt.s.", src)  # every sentence key is the model's
 

@@ -495,6 +495,19 @@ export function entornoSentence(game, cells, lang) {
   return x < 2 ? t("game.pt.s.entornoOne") : t("game.pt.s.entorno", { n: approx(x, lang) });
 }
 
+/** Why `cells` (a border hex, or a site's ring) would have an entorno once they join the territory, each reason once:
+ *  «Junto al Ebro» (the hex game's words), «En la costa», a wonder of the player's by name. */
+export function entornoReasons(game, cells) {
+  const held = new Set([...game.held.keys(), ...cells]), out = new Set();
+  for (const c of cells) {
+    for (const x of entornoOf(game.data, held, c)) {
+      out.add(x.kind === "river" ? t("game.river.on", { river: x.name })
+        : x.kind === "coast" ? t("game.pt.entorno.coast") : t("game.pt.entorno.wonder", { name: x.name }));
+    }
+  }
+  return [...out];
+}
+
 /** What the preview of a site says: its residents in the year being played. */
 export function previewSentence(game, cell, lang) {
   const year = playYear(game);
