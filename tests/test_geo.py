@@ -19,6 +19,7 @@ from pipeline.core.geo import (
     polygon_cells,
     row_crossings,
     segment_distance,
+    simplify,
     spread_mean,
 )
 from pipeline.core.hexgrid import HexGrid
@@ -223,6 +224,17 @@ class PlanarTest(unittest.TestCase):
         out = polygon_cells([left, right], 12.0, grid, 0.25)
         self.assertAlmostEqual(out[0], 8.0)
         self.assertAlmostEqual(out[1], 4.0)
+
+    def test_simplify_keeps_the_ends_and_drops_points_within_tolerance(self):
+        ring = [(0.0, 0.0), (1.0, 0.01), (2.0, 0.0), (2.0, 2.0), (1.0, 2.2), (0.0, 2.0), (0.0, 0.0)]
+        self.assertEqual(simplify(ring, 0.05), [(0.0, 0.0), (2.0, 0.0), (2.0, 2.0), (1.0, 2.2), (0.0, 2.0), (0.0, 0.0)])
+        self.assertEqual(simplify(ring, 0.5), [(0.0, 0.0), (2.0, 0.0), (2.0, 2.0), (0.0, 2.0), (0.0, 0.0)])
+        self.assertEqual(simplify(ring, 0.5), simplify(list(ring), 0.5))  # deterministic
+
+    def test_simplify_gives_back_a_ring_that_would_collapse(self):
+        sliver = [(0.0, 0.0), (1.0, 0.001), (2.0, 0.0), (1.0, -0.001), (0.0, 0.0)]
+        self.assertEqual(simplify(sliver, 0.01), sliver)  # three points would be no ring
+        self.assertEqual(simplify(sliver[:4], 0.01), sliver[:4])  # too short to simplify
 
     def test_shape_distance(self):
         s = Shape(self.SQUARE_WITH_HOLE)

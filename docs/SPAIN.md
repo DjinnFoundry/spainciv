@@ -121,6 +121,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `catastro_municipios` | Dirección General del Catastro, "Datos municipios": `URBANA2026.xls` and `RUSTICA2026.xls` (BIFF8), one row per common-regime municipality by INE code, as of 31 December 2025; the foral territories are not included | Reproduction permitted citing the origin expressly (Catastro, aviso legal) | Land value, age of the cadastral valuation and rustic land value lenses; Prosperity advisor |
 | `mivau_precio_suelo` | Ministerio de Vivienda, Estadística de Precios de Suelo in the Transportes statistics bulletin: tables 4 (price per m²) and 1 (sales), by province and quarter (BIFF8) | Public-sector information, reuse citing the source and the date of last update (Ley 37/2007): the vintage gives the later of the two workbooks' Last-Modified («actualizado el 9 de octubre de 2026»), shown in the advisor's sources and the Almanac | Prosperity advisor: price of urban land sold, by province (the median of the last four quarters) |
 | `siu_clases_suelo` | Ministerio de Vivienda y Agenda Urbana, Sistema de Información Urbana: the ArcGIS REST service `SIU/CLASES_DE_SUELO` (21,961 polygons, one per municipality, class and NuclRural; lon/lat simplified to 0.0005°, 44 pages of 500) and the ZIP «Datos alfanuméricos SIU - Excel» of 26 November 2026 (`clases_suelo_mun.xlsx`, `clases_suelo_nac.xlsx`, `plan_mun.xlsx`) | CC BY 4.0, citing «© Dir. Gral.Arquitectura, Vivienda y Suelo - Ministerio de Fomento» (IDEE INSPIRE records `spamfomplaneamientourbanistico2015` and `spamfomwfsvivenda`) | Urban land, land zoned for development and age of the town plan lenses; Land advisor: land classification |
+| `miteco_masas_subterraneas` | MITECO, Dirección General del Agua: shapefile «Estado de las masas de agua subterránea PHC (2022-2027)» (804 bodies, 1:25.000, updated 15 June 2025; downloaded by hand because the link asks for an ALTCHA challenge, adopted with its pinned SHA-256) and the open-data CSV `groundwaterbody-estado-masas.csv` (WISE schema), which must agree body by body | CC BY 4.0 (CKAN records), citing «© Ministerio para la Transición Ecológica y el Reto Demográfico» | Groundwater lens; Land advisor: groundwater |
 | `mivau_valor_tasado` | Ministerio de Vivienda, appraised value of free-market housing per m² (CSV VDP006_01), latest quarter with all 52 provinces | Public-sector information, citing the source | Home value lens, by province |
 | `eptmc` | Ministerio de Transportes y Movilidad Sostenible: Encuesta Permanente de Transporte de Mercancías por Carretera 2025, annual tables (BIFF8 .xls read by `pipeline/core/xls.py`; tables 6.3, 6.7, 6.8, 7.5). The download sends a desktop-browser User-Agent: the ministry's firewall answers 403 to scripted ones | Ministry reuse conditions (Ley 37/2007, transportes.gob.es/aviso-legal): the page cites «Origen de los datos: Ministerio de Transportes y Movilidad Sostenible» with a link and the workbook's update date (its Last-Modified, `updated` in trade.json) | Trade routes and the Commerce advisor (`pipeline/build/spain_trade.py`): tonnes between the autonomous communities by road, Spanish trucks over 3.5 t. Communities, not provinces: the survey is representative only at that level. The 30 largest pairs of the 15 mainland communities, both directions summed, drawn straight between the communities' anchors; average haul = tonne-km ÷ tonnes. Flows with the Balearic and Canary Islands, Ceuta and Melilla are not significant (`..`), kept as null: those communities have totals, no routes and no anchor. The workbook's undefined `.` and `-` are null too, never zero (DECISIONS A30, F36) |
 | `ine_padron` | INE table 29005 (Padrón revision by municipality) | CC BY 4.0, citing INE | Population, growth, density lens |
@@ -288,6 +289,45 @@ steps are game conventions. A closed fold at the end of the tab lists the nine a
 level and how many of the 915 requests each one asks for (Land 252, People 19): the share follows the catalogue.
 Economy and the Treasury never ask. The favor does not touch the draw, the hex game's clues, Unciv or the expeditions
 (DECISIONS A144, E401-E404, F155).
+
+## Daily game: «Tres ciudades»
+
+The game panel's third tab, «Tres ciudades» / "Three cities" (`#juego=partida`), is a short strategy game on the real
+map. The player founds three cities over ten turns, the Padrón years 2016 to 2025. A city scores from the turn it is
+founded and the yields do not change, so founding later always scores less and the rules say so; the decisions are
+where to found and where to grow. A city starts with its hex and the land neighbours no other own city holds; at the
+end of every turn each city takes one hex of its frontier, the one the player picked or, by default, the one with the
+most patrimonio (BIC + museums + castles + fiestas of tourist interest, the lenses' counts), then the most residents
+that year, then the lower cell. With a city selected, every border hex carries on the map the points it would add
+each turn, and the preview names the hex the city takes if the player picks none. Each turn scores, for every city,
+its Food, Production, Science and Culture and its residents of the year, each in ‱ of Spain's total. The yields are
+those of the 2024 census and the 2025 R&D statistic in all ten turns, because INE does not publish them year by year
+per municipality; the residents change every year. Science is the community's R&D personnel (FTE) shared among its
+hexes by their J + M workers, never a figure measured at the place, and the exact-figures fold says so on every city.
+A game also wins a Heritage victory when its territories hold wonders of at least three of the four classes (World
+Heritage, National Park, great university, cathedral). The score formula and the victory are game conventions, and
+the tab's «Reglas» fold says so; gold is each province's GDP per inhabitant, shown as provincial context and never
+scored.
+
+In the daily mode every player gets the same community, drawn from the 17 (Ceuta and Melilla have one land hex each)
+with the hex game's day number, generator and seed, and the three cities go inside it; borders may grow past it. The
+free mode founds anywhere, and a finished free game offers a new one. The view flies to the day's community, to each
+new city and to a shared game's territories; while the tab takes the clicks, the map's tooltip says what a click does
+there. A preview on hover (or a first tap) outlines the future territory and lists its yields, residents, patrimonio
+per hex, wonders and resources; a click (or a second tap) founds. City cards carry one rounded figure per sentence
+and the exact ones, with their sources, under «Cifras exactas y fuentes». The «estimado» badge marks a yield that
+includes the modelled share of municipalities under 500 residents. When a city is founded, each of the five advisors
+tied to the score (Territorio, Economía, Conocimiento, Cultura, Población) says one of its existing lines if one is
+about that place. With «España por descubrir» on, the territories clear the fog.
+
+A finished game shares its moves as a code (`#juego=partida&partida=P1-<id>-<d<day>|l>-<turns>`); the score is always
+worked out again on the data the browser has. Today's daily code shows the sharer's territories, hatched, only after
+one's own game; another day's code is played as a challenge that does not count in the stats; a free game's code is
+shown as it ended. A passed daily game is shown only beside a finished daily game of the same day. The share text
+shows no place; the daily card names the day's community, the same for everyone, but draws no map and names no city.
+Progress saved on other data is replayed on today's with a notice. The data are `partida.json`
+(`pipeline/build/spain_partida.py`); the model is `web/js/ext/game/partida.js`, drawn by `partidaPanel.js` and
+`partidaCard.js` (DECISIONS A130-A134, E373-E382, F146, F147).
 
 ## Expeditions
 

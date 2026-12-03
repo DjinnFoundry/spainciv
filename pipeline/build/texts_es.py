@@ -378,7 +378,7 @@ SOURCES = {
         "suma de sus parados entre la suma de su población activa. No es la tasa de la EPA (una encuesta) ni el paro "
         "registrado del SEPE, que cuenta demandantes de empleo y no tiene denominador. El INE no publica los municipios "
         "de menos de unos 75 habitantes, que no cuentan en su área.",
-        "used_for": ["Tasa de paro de áreas urbanas, provincias y España", "Panel «¿Dónde te mudarías?»"],
+        "used_for": ["Tasa de paro de áreas urbanas, provincias y España", "Panel «¿Dónde te mudarías?»", "Juego «Tres ciudades»"],
     },
     "ine_adrh_indicadores": {
         "title": "Atlas de Distribución de Renta de los Hogares (ADRH): indicadores demográficos (tabla 30832) y umbrales "
@@ -454,7 +454,7 @@ SOURCES = {
         "(tabla 69962) y todos los municipios de 500 habitantes o más (tabla 69992). Las secciones se asignan a los "
         "sectores del mapa; «No consta» solo cuenta en el total.",
         "used_for": ["Rendimientos de comida, producción y cultura", "Reparto de la ciencia (I+D) entre provincias y ciudades",
-                     "Empleo por sector", "Residentes ocupados"],
+                     "Empleo por sector", "Residentes ocupados", "Juego «Tres ciudades»"],
     },
     "ine_imasd": {
         "title": "Estadística sobre actividades de I+D (todos los sectores): gasto en I+D interna y personal en I+D por "
@@ -465,7 +465,7 @@ SOURCES = {
         "administración pública, enseñanza superior e instituciones privadas sin fines de lucro, según el Manual de "
         "Frascati). El año sale de la serie nacional de personal en EJC (tabla 82944). Los datos de Ceuta y Melilla están "
         "protegidos por secreto estadístico y quedan vacíos.",
-        "used_for": ["Rendimiento de ciencia (personal en I+D) de las provincias, las ciudades y España"],
+        "used_for": ["Rendimiento de ciencia (personal en I+D) de las provincias, las ciudades y España", "Juego «Tres ciudades»"],
     },
     "infoelectoral": {
         "title": "Resultados de las elecciones al Congreso por municipio, 1977-2023 (16 elecciones generales)",
@@ -492,7 +492,7 @@ SOURCES = {
         "desde 2021, con su fecha de efectos, y de 2000. Solo sirve para llevar los votos de una elección a los "
         "municipios de hoy.",
         "used_for": ["Lentes de elecciones: los resultados de los municipios que han cambiado desde entonces, en el "
-                     "mapa de hoy"],
+                     "mapa de hoy", "Juego «Tres ciudades»"],
     },
     "ine_padron": {
         "title": "Cifras oficiales de población de los municipios (revisión del Padrón municipal), tabla 29005",
@@ -500,7 +500,7 @@ SOURCES = {
         "description": "Residentes de cada municipio a 1 de enero de cada año desde 1996, de la revisión anual del Padrón "
         "municipal. Las provincias y España son la suma de sus municipios.",
         "used_for": ["Población", "Tamaño de las ciudades", "Crecimiento de la población", "Lente de densidad",
-                     "Novedades", "Panel «¿Dónde te mudarías?»"],
+                     "Novedades", "Panel «¿Dónde te mudarías?»", "Juego «Tres ciudades»"],
     },
     "ine_proyecciones": {
         "title": "Proyecciones de Población 2026-2076: provincias 2026-2041 y España 2026-2076, tablas 36725, 36752, "
@@ -524,7 +524,7 @@ SOURCES = {
         "Cantabria, Murcia, Navarra, La Rioja, Illes Balears, Ceuta y Melilla) solo aparecen como comunidad y se usan "
         "como su provincia. El total de España cuenta además la extrarregio (embajadas, bases en el extranjero), que no "
         "tiene ninguna provincia.",
-        "used_for": ["Oro (PIB) de las provincias y de España", "Novedades"],
+        "used_for": ["Oro (PIB) de las provincias y de España", "Novedades", "Juego «Tres ciudades»"],
     },
     "natural_earth_es": {
         "title": "Natural Earth 1:10m (países, lagos, ríos) alrededor de España",
@@ -825,6 +825,22 @@ SOURCES = {
         "no tienen planeamiento general o el SIU no lo ha digitalizado.",
         "used_for": ["Lentes de suelo urbano, suelo urbanizable y antigüedad del planeamiento",
                      "Consejero de la tierra: clasificación del suelo"],
+    },
+    "miteco_masas_subterraneas": {
+        "title": "Estado de las masas de agua subterránea, planes hidrológicos 2022-2027 (shapefile y tabla WISE)",
+        "publisher": "Ministerio para la Transición Ecológica y el Reto Demográfico (Dirección General del Agua)",
+        "license": "CC BY 4.0, citando «© Ministerio para la Transición Ecológica y el Reto Demográfico»",
+        "description": "Las 804 masas de agua subterránea de los planes hidrológicos del tercer ciclo (2022-2027): "
+        "polígonos a escala 1:25.000 con el estado cuantitativo y químico de cada masa, el año o periodo evaluado, la "
+        "confianza y el plazo del plan para el buen estado, según la capa del Ministerio del 15 de junio de 2025; "
+        "comprobadas masa a masa con la tabla del Ministerio de los mismos estados para el informe WISE de la UE. El "
+        "estado cuantitativo es malo cuando la extracción a largo plazo supera el recurso disponible, daña los ríos y "
+        "humedales ligados a la masa o deja entrar agua salada; el químico, cuando el agua incumple las normas de "
+        "calidad o tiene intrusión salina o de otro tipo (RD 907/2007, art. 3). El shapefile se descarga a mano, "
+        "porque el enlace del Ministerio pide un reto en el navegador. Fuente: © Ministerio para la Transición "
+        "Ecológica y el Reto Demográfico.",
+        "used_for": ["Lente de agua subterránea",
+                     "Consejero de la tierra: masas de agua subterránea en mal estado por demarcación"],
     },
     "mivau_valor_tasado": {
         "title": "Valor tasado de la vivienda libre por m², por provincia (Ministerio de Vivienda, VDP006)",

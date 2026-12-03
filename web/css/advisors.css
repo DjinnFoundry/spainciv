@@ -274,6 +274,12 @@
 .adv-tr .td.hasbar .tbar { position: absolute; right: 0; top: 4px; bottom: 4px; border-radius: 2px; background: rgba(201,164,92,.25); }
 .adv-tr .td.hasbar .tv { position: relative; }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; box-shadow: 0 0 0 1px rgba(0,0,0,.6); }
+/* groundwater table (views/landAquifers.js): a name on two lines, dimmed when it counts on no hex; a dot for the
+   chemical status, filled when poor */
+.adv-tr .td .aq-name { white-space: normal; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.adv-tr .td .aq-name.off { color: var(--ink-dim); font-style: italic; }
+.aq-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--dc); vertical-align: -1px; }
+.aq-dot.ok { background: none; box-shadow: inset 0 0 0 1.5px var(--ink-dim); }
 .adv-minibar { display: flex; height: 10px; border-radius: 2px; overflow: hidden; background: rgba(255,255,255,.05); margin-top: 1px; }
 .adv-minibar i { display: block; height: 100%; }
 

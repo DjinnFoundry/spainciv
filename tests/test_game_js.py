@@ -11,8 +11,8 @@ from pipeline.core.paths import ROOT
 
 NODE = shutil.which("node")
 
-# Spain's data in `lang` (with its overlay), the world prepared as the map prepares it, and the puzzle module.
-PRELUDE = """
+# Spain's data in `lang` (with its overlay) and the world prepared as the map prepares it (load, out)…
+LOAD = """
 import { readFileSync } from 'node:fs';
 import { setCountry } from './web/js/app/country.js';
 import { overlay } from './web/js/app/data.js';
@@ -23,12 +23,16 @@ const world = load('world');
 setCountry({ country: { ...world.country, lang: LANG, locale: LANG === 'es' ? 'es-ES' : 'en-IE' } }, null);
 const { prepareWorld } = await import('./web/js/world.js');
 const { mapProjection } = await import('./web/js/geo.js');
-const { formatLensValue } = await import('./web/js/ui/lenses.js');
-const P = await import('./web/js/ext/game/puzzle.js');
 const cities = load('cities');
 const w = prepareWorld(world, cities, {});
 const lenses = new Map(load('lenses').lenses.map((l) => [l.id, l]));
 const proj = mapProjection(world.country.projection);
+const out = (x) => console.log(JSON.stringify(x));
+"""
+# …and the puzzle module with its data.
+PRELUDE = LOAD + """
+const { formatLensValue } = await import('./web/js/ui/lenses.js');
+const P = await import('./web/js/ext/game/puzzle.js');
 const names = [...w.raw.counties, ...w.raw.states, ...cities].map((x) => x.name);
 const people = load('personajes').people;
 const files = { w, proj, lenses, names, cities, people, wonders: load('wonders').wonders, resources: load('resources'),
@@ -37,12 +41,11 @@ const battles = load('batallas');
 const g = P.gameData({ ...files, battles });
 const pool = g.pool; // land hexes with things of their own, in cell order
 const own = (cell) => [w.raw.counties[w.raw.county[cell]].name, ...w.raw.states[w.raw.owner[cell]].name.split('/')];
-const out = (x) => console.log(JSON.stringify(x));
 """
 
 
-def run(body: str, lang: str = "es"):
-    script = PRELUDE % {"lang": json.dumps(lang)} + body
+def run(body: str, lang: str = "es", prelude: str = PRELUDE):
+    script = prelude % {"lang": json.dumps(lang)} + body
     res = subprocess.run([NODE, "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True)
     if res.returncode:
         raise AssertionError(res.stderr)

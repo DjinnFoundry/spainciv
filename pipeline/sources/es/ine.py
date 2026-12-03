@@ -77,7 +77,7 @@ class InePadron(IneTable):
         description="Residents of every municipality on 1 January of each year since 1996, from the yearly revision of "
         "the municipal registers (Padrón). Provinces and Spain are the sums of their municipalities.",
         used_for=["Population", "City size", "Population growth", "Density lens", "What's new",
-                  "«Where would you move?» panel"],
+                  "«Where would you move?» panel", "«Three cities» game"],
     )
     TABLE = 29005
 
@@ -127,7 +127,7 @@ class InePib(IneTable):
         "their province. Spain's total also counts the extra-regional territory (embassies, bases abroad), which no "
         "province has. The estimate stage of each recent year (Avance, Provisional, Definitivo) comes from INE's JSON "
         "API for the same table.",
-        used_for=["Gold yield (GDP) of provinces and Spain", "What's new"],
+        used_for=["Gold yield (GDP) of provinces and Spain", "What's new", "«Three cities» game"],
     )
     TABLE = 80109
     STATUS_YEARS = 5  # the newest years whose estimate stage is read; older ones are long final
@@ -290,7 +290,7 @@ class IneCensoActividad(CensoSecciones):
         "from administrative registers (Padrón, labour, tax, education). The map's unemployment rate is unemployed ÷ "
         "(employed + unemployed), counted where people live, like the US map's ACS rate. It is neither the EPA (Labour "
         "Force Survey) rate nor SEPE's registered unemployment, which is a count of job seekers with no denominator.",
-        used_for=["Unemployment rate of cities, provinces and Spain", "«Where would you move?» panel"],
+        used_for=["Unemployment rate of cities, provinces and Spain", "«Where would you move?» panel", "«Three cities» game"],
     )
     TABLE = 66594
     CATEGORIES = {"Ocupado/a": "employed", "Parado/a": "unemployed"}
@@ -372,7 +372,7 @@ class IneCensoOcupados(CensoEmpleo):
         "(table 69962) and every municipality of 500 residents or more (table 69992). The sections are mapped to the map's "
         "industries; 'No consta' (not stated) counts in the total only.",
         used_for=["Food, Production and Culture yields", "Split of the Science (R&D) yield among provinces and cities",
-                  "Jobs by industry", "Employed residents"],
+                  "Jobs by industry", "Employed residents", "«Three cities» game"],
     )
     TABLES = {"regions": 69962, "local": 69992}
     CODE = re.compile(r"([A-U]) ")
@@ -422,7 +422,7 @@ class IneImasd(Source):
         "R&D is done, for Spain and its 17 autonomous communities plus Ceuta and Melilla (table 82978; companies, public "
         "administration, higher education and private non-profits together, Frascati manual). The year comes from the "
         "national FTE series (table 82944). Ceuta's and Melilla's figures are confidential and stay null.",
-        used_for=["Science yield (R&D personnel) of provinces, cities and Spain"],
+        used_for=["Science yield (R&D personnel) of provinces, cities and Spain", "«Three cities» game"],
     )
     TABLES = {"communities": 82978, "series": 82944}
     INDICATORS = {"Personal en EJC: Total": "personnel_fte", "Gasto en I+D interna (miles de euros)": "spending_eur"}
