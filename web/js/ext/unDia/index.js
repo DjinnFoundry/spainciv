@@ -1,8 +1,9 @@
 // «Un día en España» / "A day in Spain": what people do at each ten minutes of the day, by autonomous community, on a
 // map whose data has un_dia.json (Spain; DECISIONS E556-E559, A256, A259).
 //
-//   lens "un_dia" (group life) from lenses.json, on the file's default view (eating at 14:30, every day); its tooltip
-//     adds the community's share with its margin and its verdict against the rest of Spain, and the clock it reads
+//   lens "un_dia" (group life) from lenses.json, on the file's default view (eating at 14:30, all days); its tooltip
+//     adds the community's margin and its verdict against the rest of Spain, or, on fewer than 30 diaries doing the
+//     activity, that INE does not vouch for the figure, and the clock it reads
 //   mode "un_dia" (app/lensPanel.js: opens and closes with the lens): the left dock with the view switch «La gente» /
 //     «La comida y el sol»
 //     · La gente: one sentence with one rounded figure (A129), the hour slider in ten-minute steps with a play
@@ -16,11 +17,11 @@
 //     &rutina_estacion=invierno; written only with the panel open, the defaults write no key
 // un_dia.json loads when the lens first opens. A new view replaces the lens's values, heading, format, domain and
 // Spain's figure and repaints with refreshLens() only (A18, A26); closing the panel puts the default view back. The mean
-// noons are worked out once per season in an idle callback, per longitude rounded to 0.01° (2.4 s of time at most).
+// noons are worked out once per season in an idle callback, one constant per clock zone (solar.js meanNoonOf).
 import { country } from "../../app/country.js";
 import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { lang, t } from "../../i18n.js";
-import { esc, fixed, int } from "../../format.js";
+import { clock, esc, fixed, int, longDate } from "../../format.js";
 import { approxPct } from "../../approx.js";
 import { mapProjection } from "../../geo.js";
 import { bindPlayControl, player as makePlayer, playControl, syncPlayControl } from "../playback.js";
@@ -72,24 +73,20 @@ export function install(app) {
       const g = gaps[season]?.[i];
       if (g == null) return null;
       const lunch = doc.lunch[u][season], noon = noons[season].of(i);
-      out.push(t("unDia.sun.tip", { noon: clockText(noon), place: name(u), centre: clockText(lunch.centre),
-        margin: fixed(lunch.margin, 0), gap: minutes(g), when: t(g >= 0 ? "unDia.sun.after" : "unDia.sun.before") }));
+      out.push(t("unDia.sun.tip", { noon: clock(noon), place: name(u), centre: clock(lunch.centre),
+        margin: fixed(lunch.margin, 0), gap: sunGap(g, (m) => t("unDia.minutes", { n: Math.round(m) })) }));
     } else {
-      const c = M.cell(doc, u, view), v = M.verdictOf(doc, u, view);
-      out.push(t("unDia.tip", { place: name(u), time: time(), doing: doing(), share: fixed(100 * c.share, 0),
-        margin: fixed(c.margin, 0), verdict: t(`unDia.verdict.${v === M.ABOVE ? "above" : v === M.BELOW ? "below" : "same"}`),
-        spain: fixed(100 * M.cell(doc, M.NATION, view).share, 0) }));
+      out.push(M.peopleTip(doc, u, view, t));
     }
     if (u === CANARIAS) out.push(t("unDia.tip.canarias"));
     if (u === CEUTA_MELILLA) out.push(t("unDia.tip.ceutaMelilla"));
     return out;
   }
 
-  const clockText = (m) => {
-    const r = Math.round(m);
-    return `${String(Math.floor(r / 60)).padStart(2, "0")}:${String(r % 60).padStart(2, "0")}`;
-  };
-  const minutes = (g) => t("unDia.minutes", { n: Math.abs(Math.round(g)) });
+  // A gap from solar noon in words: "casi 5 minutos después del mediodía solar", or "at the same time" under
+  // M.SAME_TIME; `words` says the minutes (M.minutesWords in the sentences, "52 min" in the tooltip).
+  const sunGap = (g, words) => (Math.abs(g) < M.SAME_TIME ? t("unDia.sun.same")
+    : t(g >= 0 ? "unDia.sun.after" : "unDia.sun.before", { when: words(Math.abs(g)) }));
 
   function peopleLens() {
     const act = doc.activities.find((a) => a.id === view.activity);
@@ -126,12 +123,8 @@ export function install(app) {
       for (let i = 0; i < owner.length; i++) if (owner[i] >= 0) lon[i] = proj.inverse(app.w.grid.cx(i), app.w.grid.cy(i))[0];
       for (const s of M.SEASONS) {
         if (noons[s]) continue;
-        const { first, last } = M.seasonDays(doc, s), days = S.daysFrom(first, last), cache = new Map();
-        const of = (i) => {
-          const k = M.lonKey(lon[i]);
-          if (!cache.has(k)) cache.set(k, S.meanNoon(days, k));
-          return cache.get(k);
-        };
+        const { first, last } = M.seasonDays(doc, s), at = S.meanNoonOf(S.daysFrom(first, last));
+        const of = (i) => at(lon[i]);
         noons[s] = { of };
         gaps[s] = M.lunchGaps(doc, s, units, of);
       }
@@ -347,9 +340,7 @@ export function install(app) {
     el.time.textContent = time();
     if (+el.slider.value !== view.slot) el.slider.value = String(view.slot);
     el.slider.setAttribute("aria-valuetext", time());
-    const spain = M.cell(doc, M.NATION, view).share, fig = M.shareWords(spain, lg, approxPct);
-    el.say.textContent = t(`unDia.say.${view.day === "todos" ? "any" : "days"}`, { time: time(), doing: doing(),
-      fig: fig.text, days: cap(t(`unDia.days.${view.day}`)) });
+    el.say.textContent = M.peopleSentence(doc, view, lg, t, approxPct);
     const { above, below } = M.verdicts(doc, view);
     const list = (codes) => codes.map(name).join(", ");
     el.verdicts.textContent = !above.length && !below.length ? t("unDia.verdicts.none")
@@ -365,11 +356,10 @@ export function install(app) {
     }
     const { near, far } = M.lunchExtremes(gaps[season]), clockFact = M.lunchClock(doc);
     const placeOf = (i) => app.w.raw.counties[app.w.raw.county[i]]?.name || app.w.raw.states[owner[i]]?.name || "";
+    const words = (m) => M.minutesWords(m, lg);
     el.say.textContent = [
-      t(`unDia.sun.near.${season}`, { place: name(unitAt(near.cell)), when: M.minutesWords(near.gap, lg),
-        side: t(near.gap >= 0 ? "unDia.sun.after" : "unDia.sun.before") }),
-      t("unDia.sun.far", { place: placeOf(far.cell), when: M.minutesWords(far.gap, lg),
-        side: t(far.gap >= 0 ? "unDia.sun.after" : "unDia.sun.before") }),
+      t(`unDia.sun.near.${season}`, { place: name(unitAt(near.cell)), gap: sunGap(near.gap, words) }),
+      t("unDia.sun.far", { place: placeOf(far.cell), unit: name(unitAt(far.cell)), gap: sunGap(far.gap, words) }),
       clockFact.same ? t("unDia.sun.clock.same", { time: clockFact.time })
         : t("unDia.sun.clock.moves", { summer: clockFact.summer, winter: clockFact.winter }),
     ].join(" ");
@@ -394,28 +384,30 @@ export function install(app) {
   }
 
   function renderTable() {
-    const codes = [M.NATION, ...Object.keys(doc.units).filter((c) => c !== M.NATION)];
+    const codes = M.tableOrder(doc, lang());
     if (ver === SUN) {
-      const hm = (m) => M.clockTenths(m, lang());
       el.table.innerHTML = `<caption>${esc(t("unDia.table.sun", { season: t(`unDia.season.${season}.long`) }))}</caption>
         <thead><tr><th scope="col"></th><th scope="col">${esc(t("unDia.table.centre"))}</th><th scope="col">${esc(t("unDia.table.diaries"))}</th></tr></thead>
         <tbody>${codes.map((c) => {
           const l = doc.lunch[c][season];
-          return `<tr><th scope="row">${esc(name(c))}</th><td>${esc(hm(l.centre))} ± ${esc(fixed(l.margin, 1))}</td><td>${esc(int(l.diaries))}</td></tr>`;
+          return `<tr><th scope="row">${esc(name(c))}</th><td>${esc(clock(l.centre))} ± ${esc(fixed(l.margin, 0))}</td><td>${esc(int(l.diaries))}</td></tr>`;
         }).join("")}</tbody>`;
     } else {
-      el.table.innerHTML = `<caption>${esc(t("unDia.table.people", { doing: doing(), time: time(), days: t(`unDia.days.${view.day}`) }))}</caption>
+      el.table.innerHTML = `<caption>${esc(t("unDia.table.people", { doing: cap(doing()), time: time(), days: t(`unDia.days.${view.day}`) }))}</caption>
         <thead><tr><th scope="col"></th><th scope="col">%</th><th scope="col">${esc(t("unDia.table.diaries"))}</th><th scope="col">${esc(t("unDia.table.households"))}</th></tr></thead>
         <tbody>${codes.map((c) => {
           const x = M.cell(doc, c, view), u = doc.units[c];
-          return `<tr><th scope="row">${esc(name(c))}</th><td>${esc(fixed(100 * x.share, 1))} ± ${esc(fixed(x.margin, 1))}</td><td>${esc(int(u.diaries))}</td><td>${esc(int(u.households))}</td></tr>`;
-        }).join("")}</tbody>`;
+          const fig = M.reliable(doc, c, view) ? `${fixed(100 * x.share, 1)} ± ${fixed(x.margin, 1)}` : `${fixed(100 * x.share, 1)} *`;
+          return `<tr><th scope="row">${esc(name(c))}</th><td>${esc(fig)}</td><td>${esc(int(u.diaries))}</td><td>${esc(int(u.households))}</td></tr>`;
+        }).join("")}</tbody>
+        ${codes.some((c) => !M.reliable(doc, c, view)) ? `<tfoot><tr><td colspan="4" class="muted">${esc(t("unDia.table.few"))}</td></tr></tfoot>` : ""}`;
     }
     const codesOf = (id) => doc.activities.find((a) => a.id === id).codes.join(", ");
     const next = doc.announced && doc.announced.wave > doc.wave;
-    el.method.innerHTML = ["method", "deff", "chance", "codes", "main", "season", next ? "wave.next" : "wave"].map((k) => `<p>${esc(t(`unDia.fold.${k}`, {
+    const [y, m, d] = next ? doc.announced.date.split("-").map(Number) : [];
+    el.method.innerHTML = ["method", "deff", "few", "chance", "codes", "main", "season", next ? "wave.next" : "wave"].map((k) => `<p>${esc(t(`unDia.fold.${k}`, {
       deff: fixed(doc.design_effect.deff, 2), cells: doc.design_effect.cells, wave: doc.wave,
       duerme: codesOf("duerme"), come: codesOf("come"), trabaja: codesOf("trabaja"), tele: codesOf("tele"),
-      announced: doc.announced ? doc.announced.wave : "" }))}</p>`).join("");
+      announced: next ? doc.announced.wave : "", date: next ? longDate(y, m, d) : "" }))}</p>`).join("");
   }
 }

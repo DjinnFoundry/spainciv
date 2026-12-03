@@ -166,6 +166,19 @@ export function meanNoon(days, lon, clock = OFFICIAL) {
   return sum / days.length;
 }
 
+/** meanNoon for many longitudes over the same days. The noon is 720 − 4·lon minus the equation of time on the UTC
+ *  clock, so over the days meanNoon + 4·lon is one constant per clock zone (the equation of time barely moves in the
+ *  minutes a few degrees shift the noon: thousandths of a minute across the peninsula); each zone's constant is worked
+ *  out once, at the first longitude asked there, and every other longitude costs one subtraction. */
+export function meanNoonOf(days, clock = OFFICIAL) {
+  const base = {};
+  return (lon) => {
+    const zone = zoneOf(lon);
+    base[zone] ??= meanNoon(days, lon, clock) + 4 * lon;
+    return base[zone] - 4 * lon;
+  };
+}
+
 /** The latest sunrise of January of `year` at a place, in minutes after 0h UTC: {minutes, day} (the day of the month).
  *  It falls in the first days of January in Spain, so the first `days` (15) are enough: tests/test_sun_js.py checks
  *  them against the whole month at every land hex in 1996, 2026 and 2099, and at the map's extreme hexes in every year
