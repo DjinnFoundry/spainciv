@@ -67,7 +67,7 @@ export function numberWords(n, lang = "es") {
 
 /** The word that keeps a round figure v true of x: none when exact, "unos"/"unas"/"about" within NEAR, else
  *  "casi"/"almost" (v above x) or "más de"/"over" (v below). */
-function word(v, x, lang, feminine = false) {
+export function word(v, x, lang, feminine = false) {
   if (v === x) return "";
   if (Math.abs(v - x) <= NEAR * x) return (NEAR_WORDS[lang] || NEAR_WORDS.en)[feminine ? 1 : 0];
   return (APPROX[lang] || APPROX.en)[v < x ? 1 : 0];

@@ -3,7 +3,7 @@
 // the note under the map switch. canadas.json is described in docs/DATA_CONTRACTS.md.
 import { t, lang as uiLang } from "../../i18n.js";
 import { esc, fixed } from "../../format.js";
-import { approx } from "../../approx.js";
+import { num, word } from "../../approx.js";
 import { linkIndex } from "../layers/links.js";
 
 export const LENS_ID = "vias_pecuarias";
@@ -11,7 +11,7 @@ export const EMOJI = "🐑";
 // Pale straw to dark earth: no colour of the livestock lenses or of the roads.
 const RAMP = ["#f4ecd4", "#e3cd94", "#c9a05a", "#9a6a30", "#5b3a18"];
 export const GREAT = 0, GROUP = 1; // the piece classes: cañadas reales 1-11, groups of roads 12-15
-export const TYPES = ["ca", "cor", "ve", "otras"]; // lens.by_type's order: cañada, cordel, vereda, colada and others
+export const TYPES = ["ca", "cor", "ve", "otras"]; // lens.by_type's order: cañada, cordel, vereda, colada and other roads
 
 const lang = () => String(uiLang()).slice(0, 2);
 const km1 = (x) => fixed(x, 1);
@@ -25,14 +25,23 @@ export function pieces(doc) {
   return (doc.links || []).map(([a, b, it]) => [a, b, its.get(it)?.great ? GREAT : GROUP]);
 }
 
+/** Whether the lens comes before the bands: at country zoom (Rpx under `minRpx`, where full bands cover a third of
+ *  the hexes on a desktop and half on a phone) while the lens is on. Then the bands are drawn thin and a pointer gets
+ *  the hex's own figure; zoomed in, or under another lens, the bands are full and a pointer picks them. */
+export const lensFirst = (lensOn, Rpx, minRpx) => lensOn && Rpx < minRpx;
+
+/** The i18n key of the hint under the switch: with the lens on, the bands answer only zoomed in (lensFirst). */
+export const hoverKey = (lensOn) => (lensOn ? "canadas.key.hoverLens" : "canadas.key.hover");
+
 /** {cell: [items]} of the links for hit tests, item = {a, b, it, name}. */
 export const byCell = (doc) => linkIndex((doc.links || []).map(([a, b, it, name]) => ({ a, b, it, name })));
 
 /** The hex's lines under the lens value: the km by type (those above zero) and the longest road's local name; none
- *  without a value. */
+ *  without a value; for a 0, that the layer has no piece there (which does not prove there is no road). */
 export function hexTip(doc, i) {
   const lens = doc.lens, parts = lens.by_type?.[i];
   if (lens.values[i] == null || !parts) return [];
+  if (lens.values[i] === 0) return [t("canadas.tip.none")];
   const out = [];
   const shown = TYPES.map((k, n) => [k, parts[n]]).filter(([, v]) => v > 0);
   if (shown.length) out.push(shown.map(([k, v]) => t(`canadas.type.${k}`, { km: km1(v / 10) })).join(" · "));
@@ -52,8 +61,19 @@ export const lensBase = (n, group = "land") => ({
 /** What canadas.json gives the lens: values, domain, Spain's figure, texts and the hex's lines. */
 export function layer(doc) {
   const l = doc.lens;
-  return { values: l.values, domain: l.domain, national: l.national, description: l.description, note: l.note,
-           null_label: t("canadas.noData"), tip: (i) => hexTip(doc, i) };
+  return { values: l.values, domain: l.domain, national: l.national, national_basis: l.national_basis,
+           description: l.description, note: l.note, null_label: t("canadas.noData"), tip: (i) => hexTip(doc, i) };
+}
+
+/** The decree's and the layer's km of an itinerary, each with the word that keeps it true (approx.js), rounded to the
+ *  same step, two significant digits of the larger (A129), and in digits, so the two sentences compare: «casi 1100» and
+ *  «más de 1000». */
+export function kmPair(a, b, lang) {
+  const step = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(a, b, 1))) - 1);
+  return [a, b].map((x) => {
+    const v = Math.round(x / step) * step;
+    return word(v, x, lang) + num(v, null, lang);
+  });
 }
 
 /** The tooltip of an itinerary's link (HTML; data escaped): its name, the section's local name and the decree's length
@@ -64,8 +84,9 @@ export function linkTip(doc, hit) {
   const out = [`<b>${esc(it.name)}</b>`];
   const local = doc.names?.[hit.name];
   if (local && local !== it.name) out.push(t("canadas.tip.local", { name: esc(local) }));
-  out.push(t("canadas.tip.rd", { km: approx(it.rd_km, lang()) }));
-  out.push(t("canadas.tip.layer", { km: approx(it.layer_km, lang()) }));
+  const [rd, drawn] = kmPair(it.rd_km, it.layer_km, lang());
+  out.push(t("canadas.tip.rd", { km: rd }));
+  out.push(t("canadas.tip.layer", { km: drawn }));
   out.push(`<span class="muted">${esc(doc.attribution)} · ${t("canadas.tip.rdDate")}</span>`);
   return out.join("<br>");
 }

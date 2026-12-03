@@ -401,7 +401,8 @@ export function createUi(app, { toast, onLayout }) {
  *   button that opens a small menu, so any number of layers fits on a phone). `icon` is an icons.js id or a short
  *   text / emoji. `set(on)` is yours: flip your layer's state (its visible()/sig() then change and the static map
  *   re-renders; main also calls app.requestDraw()). `default` is the state when the URL says nothing (defaults to
- *   get() at the time of adding).
+ *   get() at the time of adding); it may be a function, for a layer whose default follows the app's state (the drove
+ *   roads are on by default while their lens is).
  *   The URL hash key `layers` lists the toggles that are on (`#layers=roads,rail,military`; `layers=none` = all
  *   off) and is written only while some toggle differs from its default; a toggle added after the page loaded is
  *   set from the current hash right away. Calling it again with the same id replaces the toggle. `note()` → HTML
@@ -420,6 +421,7 @@ export function createMapToggles({ dock, after, area, hash, onChange }) {
   // registered yet (an extension still loading) stay in the hash until their toggle arrives.
   let wanted = null;
 
+  const defOf = (t) => (typeof t.def === "function" ? !!t.def() : t.def);
   const isOn = (t) => {
     try { return !!t.get(); } catch (err) { console.error(`map toggle "${t.id}" get() failed`, err); return false; }
   };
@@ -434,14 +436,14 @@ export function createMapToggles({ dock, after, area, hash, onChange }) {
   function hashGet() {
     const list = [...toggles.values()];
     const waiting = pending();
-    if (!waiting.length && list.every((t) => isOn(t) === t.def)) return wanted && !list.length ? [...wanted].join(",") : null;
+    if (!waiting.length && list.every((t) => isOn(t) === defOf(t))) return wanted && !list.length ? [...wanted].join(",") : null;
     const on = [...list.filter(isOn).map((t) => t.id), ...waiting];
     return on.length ? on.join(",") : "none";
   }
   const parse = (v) => new Set(String(v).split(",").map((s) => s.trim()).filter(Boolean));
   function hashSet(v) {
     wanted = v == null ? null : parse(v);
-    for (const t of toggles.values()) setOn(t, wanted ? wanted.has(t.id) : t.def);
+    for (const t of toggles.values()) setOn(t, wanted ? wanted.has(t.id) : defOf(t));
     render();
     onChange?.();
   }
@@ -542,7 +544,7 @@ export function createMapToggles({ dock, after, area, hash, onChange }) {
   function add({ id, label, icon: ic = "", get, set, title = "", default: def, note = null } = {}) {
     if (!id || typeof get !== "function" || typeof set !== "function") throw new Error("addMapToggle({id, label, icon, get, set})");
     const t = { id: String(id), label: label || String(id), icon: ic, title, note, get, set, def: false };
-    t.def = def === undefined ? isOn(t) : !!def;
+    t.def = def === undefined ? isOn(t) : typeof def === "function" ? def : !!def;
     toggles.set(t.id, t);
     ensureDom();
     if (wanted) {
