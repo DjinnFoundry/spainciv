@@ -186,6 +186,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `wikidata_batallas` | Wikidata SPARQL: items whose P31 is in the battle (Q178561) or siege (Q188055) trees, with coordinates (P625) in a box around Spain (filtered on the server with `geof:longitude/latitude`), or without coordinates and with Spain as their country or their location's country (P17, P276); then, in batches of 200, their dates (P585, P580, P582 with rank, precision and calendar model), their labels, types, every P625, P361 (part of) with its labels, sitelinks and es/en Wikipedia titles, and their locations (P276); and the class trees of river, strait and mountain range, whose points are no battlefield | CC0; Wikipedia only as link titles | Battles and sieges lens and its panel (`batallas.json`), a clue of the daily game (DECISIONS E270-E308, F112, F113) |
 | `wikidata_silos` | Wikidata SPARQL, one query: every item that is part of (P361) the Red Nacional de Silos y Graneros (Q27882848), with P31, P625, P571 (referenced to Barciela 2007), P149 (the SENPA type, «Tipo D»), P2046 (floor area, referenced to SENPA 1978), P5816 and P576 (demolished), P131, its Spanish label and its Spanish Wikipedia title. No item has a capacity | CC0; Wikipedia only as link titles | Wheat silos lens and panel (`silos.json`), the land advisor's section, a clue of the daily game (DECISIONS A176, E465-E468, F171) |
 | `fega_silos` | FEGA (Fondo Español de Garantía Agraria): the page «Silos y parcelas» (663 silos and 275 granaries built from 1945 to 1986, 2,684,947 t, 98 units kept in the Red Básica, «21 unidades» today), read with regular expressions that fail if a sentence changes; the table of the units it owns (February 2026: 18 units, 24 silos, 146,100 t, a capacity per silo) and the table of units sold since 2015, both PDFs transcribed by hand into `pipeline/sources/es/data/fega_silos.csv` (`tools/fega_silos_pdf.py`, poppler's `pdftotext -layout`) without buyers or prices; `process` refuses a PDF whose SHA256 is not the CSV's. The auction results PDF is cached for provenance only | FEGA's legal notice: reuse citing the source and without altering the content | Wheat silos panel, the land advisor's section, the Unciv mod's grain silo (DECISIONS A177, E465-E468, F171) |
+| `boe_titulos` | Boletín Oficial del Estado, open-data API: the daily summary of every day from 1 September 1960 (the first it serves) in XML, kept as a per-year extract of the items about noble titles; the text of Ley 20/2022 (act.php, art. 41.1) | BOE reuse terms: cite «Basado en datos de la Agencia Estatal Boletín Oficial del Estado» with a link to www.boe.es, do not present the work as official, give the date of the last update; personal data under the GDPR (no name past the raw extract) | Titles named after a municipality and Latest succession lenses and their panel (`titulos.json`; DECISIONS A260, A261, E560-E563, F230, F231) |
 | `osrm_contraste` | FOSSGIS OSRM server (routing.openstreetmap.de, car profile) over OpenStreetMap: 57 routes, a fixed sample of the CartoCiudad routes (10 per length band, plus Carmona's), and 40 long trips between the largest towns of the peninsular provinces (10 per straight-line band, F107) plus Madrid–València as an example kept out of the medians, cached as JSON lines; its `fetch` reads the `cartociudad_salud`, `siane` and `ine_padron` interims (A73) | ODbL 1.0 (© OpenStreetMap contributors); routes from OSRM; at most one request a second | Hospital and Urgent care notes: how CartoCiudad's times compare (F69); the route lens's note: how its times compare (E258); «¿Tren o coche?»: how the car of its lens compares on long trips (E413); no time on the map comes from it |
 | `osm_carreteras` | Geofabrik's free shapefiles of OpenStreetMap, roads layer only, for the 17 communities, Ceuta, Melilla and the Canaries (19 dated zips checked against their `.md5`, 3.1 GB downloaded, 1.2 GB kept), plus one Overpass query for the main roads a car may not use | ODbL 1.0 (© OpenStreetMap contributors); extracts by Geofabrik GmbH | Route lens and panel (`rutas.json`): the road graph at OSRM's car speeds (DECISIONS F106, A86, A87); «¿A cuánto la playa?»: the driving time to the coast, over the same graph (E318); «¿Tren o coche?»: the car's time (E413) |
 | `aemet_avisos` | AEMET OpenData, archive of Meteoalerta warnings in CAP 1.2 (`avisos_cap/archivo`), every issuance from 18-06-2018 to 29-11-2026 in 1,544 two-day windows; the 1,544 tars are one row in the Almanac | AEMET Nota legal: reuse citing AEMET as the author, with the date of the last update, without suggesting AEMET endorses the map; the archive's `metadatos.json` is kept | Orange and red warnings lens (`avisos.json`): days with an orange or red warning in force, by zone and year (DECISIONS E240-E244, F100, F101) |
@@ -279,6 +280,29 @@ and two in Wikidata) keeps its tonnes on the town's row, and the panel's fold na
 FEGA's table of sales has 81 dated rows and prints 80 under them without saying what the 80 counts; the panel gives
 both, says «ochenta unidades» with FEGA's 80 and counts the sales by year. A sale's row that names two units (Lerma,
 Osorno la Mayor) marks each as one of the two the town's rows sold.
+
+### Noble titles
+
+`boe_titulos` asks the BOE's API for the summary of each day since 1 September 1960 in XML (the JSON of some days
+answers HTTP 500), eight years at a time over one kept-alive connection each, 0.1 s between requests: 24,200 days,
+about 20 minutes on 3 December 2026; a later fetch asks only for the new days. Each year keeps an extract of up to
+260 kB (8.9 MB in all, against 2-3 GB of whole summaries): the status and diario numbers of every day and the items
+whose title matches a broad filter, verbatim, holders' names included. `process` drops the names (A261), checks that
+every day answered 200 or 404 and that each year's diario numbers have no hole (1962 has the two the source pins: no
+number 150, and the API's «946» for the issue of 20 June, whose PDF prints «Núm. 146»), and reads the orders that
+issue a Carta de Sucesión: 4,836, of which the rules read 4,824 and 12 are transcribed in `OVERRIDES` (typos such as
+«tíutlo», a title with no rank, a second dignity after a comma). They make 4,851 cartas in 2,763 titles. Left out: 28
+corrections, 4,432 notices of an application or calls to the parties, 1,861 rehabilitations, 51 orders that only
+cancel or revoke a carta, 13 cartas of a dignity that is no title (a Grandeza alone, the Almirante de Aragón) and 207
+other items.
+
+`spain_titulos` places 755 titles on 608 hexes, with 1,344 cartas; 3 share their name with two municipalities
+(Cabanes, El Campillo, Moya) and stay off, 1,979 match none, and 26 that Ley 20/2022 abolished are left out and named
+(Somosierra, Iturmendi and Franco would otherwise land on a municipality). The busiest year is 2018, with 133 cartas.
+Two cartas of one title more than 60 days apart are 19.3 years apart at the median (quartiles 8.7 and 32.6, n =
+2,082). The lens opens at [#lens=titulos](https://spainciv.djinnfoundry.com/#lens=titulos); `#lens=titulos_ultima`
+shows the year of the latest carta, and `titulo=<slug>` opens the panel on one title
+([#lens=titulos&titulo=condado-de-cheste](https://spainciv.djinnfoundry.com/#lens=titulos&titulo=condado-de-cheste)).
 
 ## Drove roads
 

@@ -2629,6 +2629,33 @@ The interim `wikidata_batallas.json` (`pipeline/sources/es/batallas.py`): `{"ret
 without points), "in": [qid] (every location, P276, of the item), "dates": {"when" | "start" | "end": [{"year" (astronomical), "month",
 "day", "precision", "calendar": "julian" | "gregorian", "rank"}]}, "parts": [{"qid", "es", "en"}], "sitelinks", "wiki":
 {"es": title | null, "en": title | null}, "deaths": bool (a P1120 statement)}]}`; vintage `Wikidata, YYYY-MM-DD`.
+### titulos.json (lazy, Spain)
+
+`pipeline/build/spain_titulos.py`; read by the noble titles lenses (`web/js/ext/titulos`) the first time one of them or
+their panel opens: `{"version": 1, "sources": ["boe_titulos"], "vintage": Text, "retrieved": "YYYY-MM-DD", "window":
+{"from": "1960-09-01", "to": "YYYY-MM-DD" (the last summary with a BOE)}, "ranks": [{"id": "principe" | "duque" |
+"marques" | "conde" | "vizconde" | "baron" | "senor", "name": Text («Marquesado» / "Marquessate")}], "titles": [{"rank":
+index in ranks, "place": str (as the latest carta writes it, «del X» read «el X»), "name": Text («Marquesado de Ariza» /
+"Marquessate of Ariza"), "slug" (of the Spanish name, the `titulo=` key of the URL), "muni": INE code, "municipality":
+str (its name in reading order), "cell" (the hex of its capital), "cartas": [["YYYY-MM-DD", "BOE-A-…", "sucesion" |
+"cesion" | "distribucion" | "sentencia"]] (date order)}], "per_year": {"1960": n, …} (cartas of every title, placed or
+not), "totals": {"orders", "parsed", "overrides", "cartas", "titles", "placed", "ambiguous", "no_place", "suppressed",
+"corrections", "solicitudes", "rehabilitations", "cancellations"}, "ambiguous": [{"name": Text, "munis": [INE code]}],
+"suppressed": [{"name": Text}], "law": "BOE-A-2022-17099", "interval": {"median", "q1", "q3" (years, one decimal; null
+under four gaps), "n"}, "citation": Text}`. Titles are sorted by number of cartas (most first), then by the latest
+carta (newest first), then by slug. A title is its rank and its folded place (E561); the gaps of `interval` are those
+between two cartas of a title more than 60 days apart. No field holds a person (A261). The overlay `titulos.en.json`
+holds the English names, ranks, vintage and citation. `check(web_dir)` fails when a string of the file or the overlay
+looks like a person (`boe_titulos.NAMES`), the totals are under the first run's floors or do not add up, a title is off
+Spanish land, BOE-A-2026-28 is not read as the Condado de las Lagunas or that title is on the map, or Cheste is not on
+the hex of Cheste.
+
+The interim `boe_titulos.json` (`pipeline/sources/es/boe_titulos.py`): `{"retrieved": "YYYY-MM-DD", "window": {"from",
+"to"}, "cartas": [{"fecha": "YYYY-MM-DD", "id": "BOE-A-…", "rank" (masculine id), "place", "kind", "grandeza": bool}],
+"totals": {"orders", "parsed", "overrides"}, "left_out": {"cancel", "correction", "rehabilitation", "solicitud",
+"dignidad", "other"}, "suppressed": [[rank, place]] (the 31 titles of art. 41.1 of Ley 20/2022)}`; vintage `BOE daily
+summaries, 1960-09-01 to YYYY-MM-DD`. No name: the raw extract (`sumarios/AAAA.json`, the items whose title matches
+`BROAD`, verbatim) is the only place one is kept.
 ### silos.json (lazy, Spain)
 
 `pipeline/build/spain_silos.py`; read by the wheat silos lens (`web/js/ext/silos`) the first time it opens, by the land

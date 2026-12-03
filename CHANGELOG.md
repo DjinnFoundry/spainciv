@@ -6,6 +6,17 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **Títulos con nombre de municipio.** Dos lentes de patrimonio, detrás de Batallas, con las cartas de sucesión de
+  títulos nobiliarios que el BOE ha publicado desde el 1 de septiembre de 1960 (el primer sumario que da su API): 4.851
+  cartas en 2.763 títulos. 755 se llaman como un solo municipio y van al hexágono de su capital; la primera lente
+  cuenta cuántos hay en cada hexágono y la segunda, «Última sucesión», da el año de la carta más reciente. El tooltip
+  da una línea por título, con la dignidad y no el titular («Marquesado de Elche: 5 cartas de sucesión desde 1960. La
+  última, en 2020.»). El panel tiene las cartas por año, la lista con buscador (un clic vuela al hexágono y cada año
+  enlaza con la orden en el BOE) y un pliegue con las cifras exactas, lo que queda fuera (los ambiguos, los títulos que
+  suprimió la Ley 20/2022) y la mediana de 19,3 años entre dos cartas de un título. Un nombre compartido no quiere
+  decir que el título se concediera sobre ese lugar, y el panel lo dice. Ningún nombre de persona sale del extracto
+  crudo. Enlaces: `#lens=titulos`, `#lens=titulos_ultima`, `titulo=<slug>`. Nueva fuente `boe_titulos` en el Almanaque
+  y `fetch.get_many` (A260, A261, E560-E563, F230, F231).
 - **Favor de los consejeros.** Cada encargo cumplido suma favor con el consejero que lo pidió, una vez al día y sin bajar nunca, y cuenta desde el día siguiente. Con uno, el consejero abre el encargo con otra frase y su panel tiene una voz más, con una cifra que sus voces no decían; con tres, da una pista: la comunidad con más hexágonos que cumplen el encargo, sin cifras. El texto para compartir dice «con pista» cuando la hubo. Un pliegue al final de la pestaña «Encargo» dice dónde estás con cada consejero y cuántos encargos del sorteo pide cada uno (A144, A145, E401-E404, F155).
 - **Balnearios del Imserso.** Una lente de Vida diaria cuenta por hexágono los 76 balnearios con plazas del Programa
   de Termalismo del Imserso para 2027, leídos del anexo III de la convocatoria en el XML del BOE (BOE-A-2026-23163):
