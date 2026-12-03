@@ -868,12 +868,13 @@ SOURCES = {
         "license": "Se autoriza la reproducción total o parcial de los contenidos del Portal, siempre que se cite "
         "expresamente su origen (Catastro, aviso legal)",
         "description": "Por municipio de régimen común: año de la última valoración, inmuebles urbanos, valor "
-        "catastral (suelo y construcción), superficie de suelo urbano, y superficie y valor rústicos, a 31 de diciembre "
-        "del año anterior. Los territorios forales (Álava, Gipuzkoa, Bizkaia, Navarra) llevan su propio catastro y no "
+        "catastral (suelo y construcción), superficie de suelo urbano, inmuebles urbanos y su valor en cada uno de los "
+        "trece usos, y superficie y valor rústicos, a 31 de diciembre del año anterior. Los territorios forales (Álava, Gipuzkoa, Bizkaia, Navarra) llevan su propio catastro y no "
         "están. Oza-Cesuras y Cerdedo-Cotobade, fusionados, vienen aún con los códigos de sus municipios de antes y se "
         "suman.",
         "used_for": ["Lentes de valor del suelo, antigüedad del valor catastral y valor de la tierra rústica",
-                     "Consejero de Prosperidad"],
+                     "Consejero de Prosperidad", "Lente Residencial, comercial, industrial",
+                     "«¿Dónde te mudarías?»: criterio de comercio"],
     },
     "mivau_precio_suelo": {
         "title": "Precio del suelo urbano vendido, por provincia y trimestre (Ministerio de Vivienda, Estadística de "

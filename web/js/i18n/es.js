@@ -37,10 +37,11 @@ import railHistory from "./es/railHistory.js";
 import incendios from "./es/incendios.js";
 import rutas from "./es/rutas.js";
 import playa from "./es/playa.js";
+import rci from "./es/rci.js";
 import cien from "./es/cien.js";
 import aguas from "./es/aguas.js";
 import cazador from "./es/cazador.js";
 import welcome from "./es/welcome.js";
 import partida from "./es/partida.js";
 
-export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...eclipses, ...explore, ...clima, ...embalses, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...expedicion, ...compare, ...trabajo, ...elecciones, ...despensa, ...avisos, ...mudarte, ...apellidos, ...chimeneas, ...tuberias, ...canadas, ...play, ...railHistory, ...batallas, ...incendios, ...rutas, ...playa, ...cien, ...cazador, ...welcome, ...paraguas, ...partida, ...silos, ...aguas };
+export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...eclipses, ...explore, ...clima, ...embalses, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...expedicion, ...compare, ...trabajo, ...elecciones, ...despensa, ...avisos, ...mudarte, ...apellidos, ...chimeneas, ...tuberias, ...canadas, ...play, ...railHistory, ...batallas, ...incendios, ...rutas, ...playa, ...rci, ...cien, ...cazador, ...welcome, ...paraguas, ...partida, ...silos, ...aguas };

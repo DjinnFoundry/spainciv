@@ -11,6 +11,7 @@ from pipeline.core.paths import ROOT
 from pipeline.core.store import read_web
 from tests import test_expedicion_js as X
 from tests import test_game_js as G
+from tests import test_rci_js as RCI
 from tests.test_game_requests_js import REQ
 
 DATA = ROOT / "sites" / "es" / "data"
@@ -154,6 +155,15 @@ class BuiltTextsTest(unittest.TestCase):
                     self.assertEqual(copy.headline_problems(text.split(": ", 1)[1], lang), [], (c["id"], lang, text))
                 else:
                     self.assertEqual(copy.web_problems(text, lang), [], (c["id"], lang, text))
+
+    @unittest.skipUnless(RCI.js_app.NODE and RCI.BUILT, "node is not installed or rci.json is not built")
+    def test_rci_meter_sentences(self):
+        for lang in LANGS:
+            lines = RCI.headlines(lang)
+            self.assertGreater(len(lines), 20)
+            for text in lines:
+                self.assertEqual(copy.web_problems(text, lang), [], text)
+                self.assertNotRegex(text, r"\{|rci\.")
 
     @unittest.skipUnless(G.NODE, "node is not installed")
     def test_requests_say_no_figure(self):

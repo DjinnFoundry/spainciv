@@ -90,10 +90,13 @@ lists the public data behind the map.
 - **Weather warnings**: the days each year on which AEMET had an orange or red warning in force for each of its 182
   warning zones, from June 2018, by phenomenon. A count of warnings issued, each zone with its own thresholds, not of
   weather that happened ([#lens=avisos](https://spainciv.djinnfoundry.com/#lens=avisos&fenomeno=lluvias)).
-- **Where would you move?**: weigh 14 criteria (climate, rent, income, unemployment, hospital, train to Madrid, age,
-  education, size, fiestas, beaches) and the 86 large urban areas are ordered by the mean of their percentiles,
+- **Where would you move?**: weigh 15 criteria (climate, rent, income, unemployment, hospital, train to Madrid, age,
+  education, size, fiestas, beaches, commerce) and the 86 large urban areas are ordered by the mean of their percentiles,
   each with its real values; a score is the map's convention, not advice
   ([#lens=mudarte](https://spainciv.djinnfoundry.com/#lens=mudarte&mudarte=invierno2.alquiler-3.tren-1)).
+- **Residential, commercial, industrial**: the Catastro's urban properties by use on each hex, grouped in three as
+  SimCity does (a game convention), with a meter that puts the hex's bars next to Spain's. It counts what is
+  registered, not demand; the foral territories have no figure ([#lens=rci](https://spainciv.djinnfoundry.com/#lens=rci&rci=i)).
 - **Wildlife**: where the Iberian lynx, brown bear, wolf, Spanish imperial eagle and bearded vulture were reported in
   2013-2018 (MITECO's 10 km grids for the EU Habitats and Birds Directive reports), with the latest lynx and wolf
   censuses beside them.

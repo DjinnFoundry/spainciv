@@ -2298,8 +2298,11 @@ weighted by the `developed` lens. `excluded` lists what the panel leaves out and
 aire.json, lenses.json, clima.json and the bars of OpenStreetMap (E250). The overlay `mudarte.en.json` holds the English texts. `check(web_dir)` fails when
 the ids differ from cities.json, a criterion has not exactly one of field/lens/values or names one that does not exist,
 a `values` or `detail` list is not 86 long, a value is not a finite number, an id, group, format, `dir` or `null_rank`
-is invalid, a source is not in sources.json, or a criterion lacks a value for some area (the train, for fewer than 70);
-a missing file is a NOTE.
+is invalid, a source is not in sources.json, or a criterion lacks a value for some area (`MIN_COVERED`, A159: the train
+for fewer than 70, commerce for fewer than 82); a missing file is a NOTE. The criterion `comercio` (E432) is Σ the
+Catastro's commercial properties ÷ Σ its residential, commercial and industrial ones over the area's members (the
+classes of rci.json), null with `null_text` «Catastro foral, sin dato» for the four areas whose members are all foral; the build fails when
+a common-regime member has no Catastro record.
 ### tuberias.json (lazy, Spain)
 
 `pipeline/build/spain_tuberias.py`; read by the pipelines switch (`web/js/ext/tuberias`) the first time it turns on:
@@ -2659,6 +2662,56 @@ descriptions, notes and lines. The harvest lenses themselves (`caza_conejo`, `ca
 missing, out of the Fauna group, not written per province, has a negative value or fewer than 40 provinces with a
 figure; when an atlas array is not one value per cell, a value is outside 0-100 or fewer than 300 hexes are above 0; or
 when the file is over 30 kB gzipped (DECISIONS A166, E445-E447).
+
+### rci.json (lazy, Spain)
+
+`pipeline/build/spain_rci.py` (DECISIONS A158, E429–E431); read by the lens «Residencial, comercial, industrial»
+(`web/js/ext/rci`) the first time it opens. It comes from the interim of `catastro_municipios` (F162), whose record per
+municipality has, besides the totals, `uses: {residencial, comercial, oficinas, hosteleria, espectaculos, industrial,
+almacen, solar, cultural, deportivo, religioso, sanidad, singular: properties}`, `use_values: {same ids: € | null}`
+(null when the Catastro hides a use with fewer than 3 properties; a merged municipality adds up the parts that publish
+it, null when none does) and `hidden_units: {same ids: properties}` (those of a hidden value, counted part by part in a
+merger). `parse()` fails when a municipality is in RUSTICA without an URBANA row.
+
+```jsonc
+{
+  "version": 1, "vintage": Text, "year": 2026, "source": "catastro_municipios",
+  "classes": [{"id": "r" | "c" | "i", "name": Text, "uses": [interim use ids], "color": "#rrggbb",
+               "stands": Text}],                          // spain_rci.CLASSES; stands names it in «Qué destaca»
+  "national": {"r": 0.872, "c": 0.0683, "i": 0.0598},     // Spain's shares of R+C+I properties, 4 decimals
+  "share": {"r": [...], "c": [...], "i": [...]},          // per grid cell, 3 decimals; all three null or none
+  "top": [0 | 1 | 2 | 3 | null, ...],                     // per cell: «Qué destaca», the location quotient's class when
+                                                          // it reaches stands_out, else 3 (plain)
+  "count": {"r", "c", "i", "n", "c_islands"},             // hexes of each top category; C hexes in Baleares and
+                                                          // Canarias (spain_rci.ISLANDS), said in the description
+  "municipal": {"r": [...], "c": [...], "i": [...]},      // per map county (world.json counties), its own shares,
+                                                          // 3 decimals; null when foral. The fold names it apart
+                                                          // from the hex's pooled figure
+  "plain": {"id": "n", "name": Text, "color": "#rrggbb"}, // «Ninguno destaca», spain_rci.PLAIN
+  "stands_out": 2,                                        // spain_rci.STANDS_OUT, a game convention (E430)
+  "domains": {"r": [lo, hi], "c": [...], "i": [...]},     // lenses.percentile_domain of each share
+  "others": {"almacen", "solar", "publicos", "otros", "total"},  // Spain's properties outside the three; otros =
+                                                          // UURBANAS − the thirteen uses; total = UURBANAS
+  "value_share": {"r", "c", "i", "hidden_units"},         // Spain by cadastral value over the values shown;
+                                                          // hidden_units = Σ the interim's hidden_units of R, C, I
+  "leaders": {"c": [{"code", "name", "share", "residents"} × 3], "i": [...]},  // FLOOR residents or more
+  "small_industry": 0.29, "small_residents": 500, "floor": 1000,  // the description's rural fact (said floored,
+                                                          // 28 %, so «o más» holds); leaders' floor
+  "foral": ["01", "20", "31", "48"],
+  "description": Text, "note": Text, "domain_note": Text, "null_label": Text
+}
+```
+
+A hex adds up each class's properties and the three classes' properties of its municipalities, each × the share of its
+residents the hex holds, and divides (E145's convention). A hex whose municipalities are all foral is null; a mixed hex
+leaves the foral part out. The build fails when the hexes' properties of a class drift more than 0.1 % from Spain's
+total, a hex's shares do not add up to 1 ± 0.002, or a land hex is null without being all foral. The overlay
+`rci.en.json` holds the English texts. `check(web_dir)` fails when an array is not one per grid cell, a hex has some
+shares null and others not, a hex's shares do not add up to 1, `stands_out` or `plain` are not the module's, `top`
+is not the location quotient's of `share` and `national` (with the threshold), `count` does not tally `top`, a
+municipality's shares are half null or do not add up to 1, a hex off the land has a value, the file is over 75 kB
+gzipped (it is lazy; `municipal` is half of it) or its source is not in sources.json; a
+missing file is a NOTE on Spain and nothing on other maps.
 
 ## unciv.json (Spain)
 

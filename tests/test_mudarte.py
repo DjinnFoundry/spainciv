@@ -12,6 +12,7 @@ from pipeline.build.spain_fiesta import bar_counts
 from pipeline.build.spain_health import best_minutes
 from pipeline.core.paths import ROOT
 from pipeline.core.store import load_interim
+from pipeline.sources.es.catastro import USES
 from pipeline.sources.es.health_places import Best
 
 DATA = ROOT / "sites/es/data"
@@ -26,6 +27,17 @@ class HelpersTest(unittest.TestCase):
     def test_pooled_share_adds_parts_and_wholes(self):
         self.assertAlmostEqual(B.pooled_share([(10, 100), (90, 100), (None, 50), (5, None)]), 0.5)
         self.assertIsNone(B.pooled_share([]))
+
+    def test_commerce_share_pools_the_members_and_leaves_foral_ones_out(self):
+        def rec(r, c, i):
+            uses = dict.fromkeys(USES, 0) | {"residencial": r, "comercial": c, "industrial": i, "almacen": 50}
+            return {"uses": uses}
+        units = {"28001": rec(80, 10, 10), "28002": rec(150, 40, 10)}
+        # (10 + 40) commercial of (100 + 200): storage stays out; 31001 is foral (no record)
+        self.assertAlmostEqual(B.commerce_share(units, ["28001", "28002", "31001"]), 50 / 300)
+        self.assertIsNone(B.commerce_share(units, ["31001", "48020"]))
+        with self.assertRaisesRegex(RuntimeError, "28003"):  # a common-regime member without a record
+            B.commerce_share(units, ["28001", "28003"])
 
     def test_season_mean_crosses_the_year_end(self):
         clima = {"cells": [7, 9], "grid": {"tmax": [[m + 2, 0] for m in range(12)], "tmin": [[m, 0] for m in range(12)],
@@ -124,8 +136,8 @@ class CheckTest(unittest.TestCase):
         doc.update(over)
         return doc
 
-    def check(self, doc, world=True, tren_min=2):
-        with tempfile.TemporaryDirectory() as d, mock.patch.object(B, "TREN_MIN", tren_min):
+    def check(self, doc, world=True, tren_min=2, comercio_min=2):
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(B.MIN_COVERED, {"tren": tren_min, "comercio": comercio_min}):
             d = Path(d)
             if doc is not None:
                 (d / B.FILE).write_text(json.dumps(doc))
@@ -177,6 +189,13 @@ class CheckTest(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(self.check(doc)[-1][0], "FAIL", self.check(doc))
 
+    def test_commerce_may_miss_the_foral_areas_and_no_more(self):
+        got = self.check(self.with_criterion(id="comercio", format="pct", values=[0.1, None, 0.2]))
+        self.assertEqual(got[-1][0], "PASS", got)
+        self.assertIn("comercio 2", got[-1][1])
+        got = self.check(self.with_criterion(id="comercio", format="pct", values=[0.1, None, None]))
+        self.assertEqual(got[-1][0], "FAIL", got)
+
     def test_the_train_may_miss_areas_down_to_its_minimum(self):
         got = self.check(self.with_criterion(id="tren", values=[1, None, 3], null_rank="high"))
         self.assertEqual(got[-1][0], "PASS", got)
@@ -195,9 +214,9 @@ class SpainFileTest(unittest.TestCase):
         got = B.check(DATA)
         self.assertEqual(got[-1][0], "PASS", got)
 
-    def test_fourteen_criteria_in_five_groups_and_bars_left_out(self):
+    def test_fifteen_criteria_in_five_groups_and_bars_left_out(self):
         self.assertEqual(list(self.by), ["invierno", "verano", "lluvia", "sol", "alquiler", "renta", "paro", "hospital",
-                                         "tren", "edad", "estudios", "tamano", "fiestas", "playas"])
+                                         "tren", "edad", "estudios", "tamano", "fiestas", "playas", "comercio"])
         self.assertTrue(any(x.startswith("Bares: OpenStreetMap") for x in self.doc["excluded"]))
         self.assertEqual([g["id"] for g in self.doc["groups"]], ["clima", "dinero", "servicios", "gente", "ambiente"])
 
@@ -207,6 +226,14 @@ class SpainFileTest(unittest.TestCase):
                                  "Santa Lucía de Tirajana", "Arona", "Eivissa", "La Orotava", "El Ejido", "Melilla",
                                  "Arrecife", "Motril", "Ceuta"})  # Ceuta's Algeciras is across the Strait
         self.assertEqual(self.by["tren"]["null_rank"], "high")
+
+    def test_commerce_nulls_are_the_four_foral_areas(self):
+        names = {c["name"] for c, v in zip(self.cities, self.by["comercio"]["values"]) if v is None}
+        self.assertEqual(names, {"Bilbao", "Donostia/San Sebastián", "Pamplona/Iruña", "Vitoria-Gasteiz"})
+        self.assertEqual(len(names), len(self.cities) - B.MIN_COVERED["comercio"])
+        self.assertEqual(self.by["comercio"]["null_text"], "Catastro foral, sin dato")
+        top = max((v, c["name"]) for c, v in zip(self.cities, self.by["comercio"]["values"]) if v is not None)
+        self.assertEqual(top[1], "Santa Lucía de Tirajana")
 
     def test_the_madrid_area_is_the_destination(self):
         k = [c["name"] for c in self.cities].index("Madrid")

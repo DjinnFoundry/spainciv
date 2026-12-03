@@ -1,5 +1,5 @@
 """mudarte.json: the criteria of the «¿Dónde te mudarías?» panel (web/js/ext/mudarte; DECISIONS A84, E250), one value per
-large urban area (cities.json, same order) for each of 14 criteria the visitor can weigh.
+large urban area (cities.json, same order) for each of 15 criteria the visitor can weigh.
 
 * **A criterion** names where its values are: a field of cities.json (`field`), a lens of lenses.json read at the
   area's own hex (`lens`), or its own list of 86 (`values`) built here from the interims and the other web files.
@@ -9,7 +9,9 @@ large urban area (cities.json, same order) for each of 14 criteria the visitor c
   area's hex (`city.cell`), as the Hours to Madrid by train lens paints it, except a station across the sea (its province is
   neither the area's nor a land neighbour of it: Ceuta's Algeciras) and the Madrid area itself (0); the hospital and
   the mean age as the mean of the member municipalities weighted by their Padrón residents; higher education pooled
-  over the members; the State's tourist-interest fiestas and the Blue Flag beaches counted in the members.
+  over the members, and so is the commerce criterion (DECISIONS E432): Σ commercial properties ÷ Σ residential,
+  commercial and industrial ones of the Catastro (spain_rci.CLASSES), null for the four areas whose members are all
+  foral; the State's tourist-interest fiestas and the Blue Flag beaches counted in the members.
 * **Scoring** happens in the browser (ext/mudarte/model.js): percentiles among the 86 weighted by importance, so a
   change never rebuilds anything.
 * **Left out** (`excluded`): the figures the panel does not offer and why, with the counts that make the case
@@ -29,13 +31,13 @@ from ..core.store import load_interim, load_interim_payload, load_web, write_web
 from ..countries import active
 from ..sources.es import health_places as hp
 from . import lens_files
-from . import spain_beaches, spain_health
+from . import spain_beaches, spain_health, spain_land, spain_rci
 from .spain_fiesta import PER, bar_counts
 from .texts_es import vintage
 
 REQUIRES = ["cities.json", "lenses.json", "nation.json", "world.json", "clima.json", "transit.json", "fiestas.json", "aire.json",
             "ine_padron", "ine_adrh_indicadores", "fiestas_autonomicas", "ine_censo_formacion", "osm_bares", "pvgis_irradiacion", "siane",
-            "_world"] + spain_health.SOURCES + spain_beaches.REQUIRES
+            "_world", "catastro_municipios"] + spain_health.SOURCES + spain_beaches.REQUIRES
 FILE = "mudarte.json"
 PRODUCES = [FILE]
 COUNTRIES = ("es",)
@@ -47,7 +49,9 @@ STATE = ("internacional", "nacional")  # the State's declarations, the same ever
 RANK = {"internacional": 0, "nacional": 1, "autonomica": 2}
 FORMATS = {"eur", "int", "float", "pct", "duration", "years"}
 DIRS = {"more", "less"}
-TREN_MIN = 70  # check(): the train covers at least this many areas (73 of 86 in December 2026)
+# check(): the criteria that may miss areas cover at least this many (DECISIONS A159): the train 73 of 86 in December
+# 2026, commerce all but the four areas whose members are all foral (Bilbao, Donostia, Pamplona, Vitoria).
+MIN_COVERED = {"tren": 70, "comercio": 82}
 ID = re.compile(r"^[a-z]+$")
 
 GROUPS = [
@@ -81,6 +85,16 @@ def pooled_share(rows) -> float | None:
     held = [(p, w) for p, w in rows if p is not None and w]
     total = sum(w for _, w in held)
     return sum(p for p, _ in held) / total if total else None
+
+
+def commerce_share(units: dict, members) -> float | None:
+    """Σ commercial properties ÷ Σ residential, commercial and industrial properties of the members with a Catastro
+    record (a foral member has none); None when no member has one. Fails when a common-regime member has no record,
+    which would change the area's share without a word."""
+    if missing := [m for m in members if m not in units and not spain_land.is_foral(m)]:
+        raise RuntimeError(f"mudarte: comercio: no Catastro record for the common-regime members {missing[:5]}")
+    parts = [spain_rci.class_units(units.get(m)) for m in members]
+    return pooled_share((u[1], sum(u)) for u in parts if u)
 
 
 def season_mean(clima: dict, cell: int, months, how: str) -> float | None:
@@ -311,6 +325,8 @@ def build() -> None:
               for ms in members]
 
     # atmosphere
+    cat_p = load_interim_payload("catastro_municipios")
+    commerce = [rounded(commerce_share(cat_p["data"]["municipalities"], ms), 4) for ms in members]
     counted = [fiestas_count(fiestas["fiestas"], ms) for ms in members]
     no_scheme = listed([t.split(":")[0] for _, t in sorted(load_interim("fiestas_autonomicas")["none"].items())])
     placed = spain_beaches.place(load_interim("bandera_azul")["beaches"], lau["municipalities"],
@@ -450,6 +466,22 @@ def build() -> None:
                      "area's size."),
                   {"values": beaches}, vintage(load_interim_payload("bandera_azul")["vintage"])),
     ]
+    criteria.append(criterion(
+        "comercio", "ambiente", tr("Comercio, oficinas y hostelería", "Shops, offices and hospitality"),
+        tr("Más comercio y oficinas", "More shops and offices"), tr("Menos comercio y oficinas", "Fewer shops and offices"), "more",
+        {"format": "pct", "decimals": 1, "unit": tr("de los inmuebles residenciales, comerciales e industriales",
+                                                     "of the residential, commercial and industrial properties")},
+        "catastro_municipios", tr(
+            "Inmuebles de uso comercial, oficinas, ocio y hostelería y espectáculos ÷ inmuebles de esos usos más los "
+            "residenciales e industriales, sumados en todos sus municipios (Dirección General del Catastro), como en "
+            "la lente «Residencial, comercial, industrial». Cuenta inmuebles, no superficie: un piso y un local "
+            "cuentan uno cada uno.",
+            "Properties in commercial, office, leisure and hospitality and show use ÷ properties of those uses plus "
+            "the residential and industrial ones, added up over all its municipalities (Dirección General del "
+            "Catastro), as in the 'Residential, commercial, industrial' lens. It counts properties, not floor area: a "
+            "flat and a shop count one each."),
+        {"values": commerce}, vintage(cat_p["vintage"]),
+        null_text=spain_land.FORAL))
     doc = {"version": VERSION, "cities": [c["id"] for c in cities],
            "groups": [{"id": g, "name": n} for g, n in GROUPS], "criteria": criteria,
            "excluded": excluded(cities, aire, clima, bars)}
@@ -466,7 +498,7 @@ def _sources(criterion_: dict) -> list[str]:
 
 def check(web_dir) -> list[tuple[str, str]]:
     """Ids as cities.json's, each criterion with exactly one of field/lens/values naming something that exists,
-    lists of 86, finite values, valid directions, every area covered (the train ≥ TREN_MIN)."""
+    lists of 86, finite values, valid directions, every area covered (those of MIN_COVERED, at least that many)."""
     web_dir = Path(web_dir)
     path = web_dir / FILE
     if not path.exists():
@@ -523,7 +555,7 @@ def check(web_dir) -> list[tuple[str, str]]:
             bad.append(f"{cid}: a value that is not a finite number")
             continue
         coverage[cid] = sum(v is not None for v in vals)
-        least = TREN_MIN if cid == "tren" else n
+        least = MIN_COVERED.get(cid, n)
         if coverage[cid] < least:
             bad.append(f"{cid}: {coverage[cid]} of {n} areas have a value (at least {least})")
     sources = {s["id"] for s in json.loads((web_dir / "sources.json").read_text())} \
@@ -534,5 +566,5 @@ def check(web_dir) -> list[tuple[str, str]]:
     if bad:
         return [("FAIL", f"{FILE}: " + "; ".join(bad[:8]))]
     full = sum(v == n for v in coverage.values())
-    return [("PASS", f"{FILE}: {len(coverage)} criteria over {n} areas, {full} with every area"
-                     f"{', tren ' + str(coverage['tren']) if 'tren' in coverage else ''}")]
+    partial = "".join(f", {cid} {coverage[cid]}" for cid in MIN_COVERED if cid in coverage)
+    return [("PASS", f"{FILE}: {len(coverage)} criteria over {n} areas, {full} with every area{partial}")]

@@ -77,6 +77,17 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   (`#advisor=prosperity&despensa=vino`), y las expediciones, dos tarjetas: la comunidad con más
   pescado y la que menos. «Parecidos» lee ahora las lentes escritas por provincia, así que «Diez apellidos» entra en
   la comparación (A164, A165, E441-E444, F165).
+- **Residencial, comercial, industrial.** Una lente de Prosperidad cuenta los inmuebles urbanos del Catastro de cada
+  hexágono en tres clases, como en SimCity: residencial; comercial, que suma comercio, oficinas, ocio y hostelería y
+  espectáculos; e industrial. Juntarlos en tres es una convención del juego y las barras dicen qué hay registrado, no
+  cuánta demanda hay. La vista «Qué destaca» pinta la clase que llega al doble de su parte en España, con el nombre del
+  uso del Catastro («Mucho uso industrial en el Catastro»), o «Ninguno destaca» en gris, y la descripción cuenta los
+  hexágonos de cada color; las otras tres, la parte de cada una. El panel pone las barras del hexágono junto a las de
+  España (87, 7 y 6 de cada 100), frases con una cifra redonda y, plegadas, las cifras exactas del hexágono y las del
+  municipio que le da nombre, lo que queda fuera (almacenes y garajes, suelo vacante, usos
+  públicos), el reparto por valor catastral y los municipios que destacan. ¿Dónde te mudarías? gana el criterio
+  «Comercio, oficinas y hostelería». Álava, Gipuzkoa, Bizkaia y Navarra no tienen dato porque llevan su propio
+  catastro (A158, A159, E429-E432, F162).
 - **«Tres ciudades».** Una tercera pestaña del juego: funda tres ciudades sobre el mapa real y hazlas crecer en diez
   turnos, los años del Padrón de 2016 a 2025. Cada turno cada ciudad gana un hexágono (el que elijas, con sus puntos
   escritos en el mapa, o el de más patrimonio) y suma su Comida, Producción, Ciencia y Cultura (censo de 2024 e I+D
