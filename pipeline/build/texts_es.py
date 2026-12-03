@@ -776,6 +776,21 @@ SOURCES = {
         "de ADEAC).",
         "used_for": ["Lente de Bandera Azul", "Panel «¿Dónde te mudarías?»"],
     },
+    "imserso_termalismo": {
+        "title": "Programa de Termalismo del Imserso 2027: balnearios participantes (BOE-A-2026-23163, anexo III)",
+        "publisher": "Instituto de Mayores y Servicios Sociales (Imserso), en el Boletín Oficial del Estado",
+        "license": "Condiciones de reutilización del BOE (licencia tipo, Resolución de 27 de junio de 2024): "
+        "reutilización citando la fuente; el BOE no avala este mapa",
+        "description": "El anexo III de la convocatoria de 199.000 plazas del Programa de Termalismo del Imserso para "
+        "2027 (Resolución de 30 de octubre de 2026, BOE de 4 de noviembre de 2026): los balnearios con plazas, por "
+        "comunidad, provincia y localidad, los tratamientos de cada uno (dos códigos de la leyenda: reumatológico, "
+        "respiratorio, digestivo, renal y vías urinarias, dermatológico, nervios), el precio por persona del turno de "
+        "diez días (nueve noches, pensión completa) en cada mes de febrero a diciembre, los meses con turnos "
+        "programados y el acercamiento gratuito. El Imserso pone 178,43 o 201,63 euros por plaza según el mes. Solo "
+        "entran balnearios con manantiales de agua mineromedicinal declarados de utilidad pública (Orden "
+        "SSI/1688/2015, art. 1.2), y la convocatoria deja entrar a otros durante 2027.",
+        "used_for": ["Lente de balnearios del Imserso"],
+    },
     "serpavi": {
         "title": "Sistema Estatal de Referencia del Precio del Alquiler de Vivienda (SERPAVI), 2011-2024",
         "publisher": "Ministerio de Vivienda y Agenda Urbana (con la Agencia Tributaria y la Dirección General del Catastro)",
