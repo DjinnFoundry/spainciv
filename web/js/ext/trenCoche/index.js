@@ -23,7 +23,10 @@ export function install(app) {
   if (!data?.includes(M.FILE) || !data.includes("rutas")) return;
   const after = app.lensById.get(AFTER);
   const lens = {
+    // A categorical lens as world.js applyLens paints it: the categories' colours as the ramp over [0, last index]; no
+    // domain until the file is in, so every land hex is "no data" meanwhile.
     id: LENS_ID, group: after?.group ?? "life", name: t("trenCoche.lens"), emoji: "🚆", format: "category",
+    scale: "linear", domain: null, higher_is: "neutral", unit: "", ramp: ["#8a8a8a", "#8a8a8a"],
     categories: [{ id: 0, name: t("trenCoche.loading"), color: "#8a8a8a" }], values: new Array(app.w.grid.size).fill(null),
     source: "horarios_tren", also_sources: ["osm_carreteras"], description: t("trenCoche.loading"), null_label: t("trenCoche.loading"),
     click_hint: t("trenCoche.clickHint"), click_city: true, touch_details: true,
@@ -39,7 +42,8 @@ export function install(app) {
   const load = () => (loading ??= M.load(app).then((got) => {
     td = got;
     const l = got?.doc.lens;
-    Object.assign(lens, l ? { categories: l.categories, values: l.values, description: l.description, note: l.note,
+    Object.assign(lens, l ? { categories: l.categories, ramp: l.categories.map((c) => c.color),
+                              domain: [0, l.categories.length - 1], values: l.values, description: l.description, note: l.note,
                               null_label: l.null_label, tip: (i) => M.tipLines(got, i, term) }
       : { description: t("trenCoche.loadError"), null_label: t("trenCoche.loadError") });
     if (!l) loading = null; // a failed load is tried again the next time the lens opens

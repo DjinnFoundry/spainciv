@@ -171,6 +171,22 @@ class LensTest(unittest.TestCase):
         self.assertRegex(got["tip"][0], r"^Tren \d h( \d+ min)? · Coche \d h( \d+ min)?$")
         self.assertIn("València", got["tip"][1])
 
+    def test_the_map_can_paint_it_before_and_after_the_file(self):
+        # world.js applyLens reads the ramp and the domain: a lens without them breaks the switch to it.
+        got = self.open("#lens=tren_coche", """
+            const { applyLens } = await import('./web/js/world.js');
+            const n = app.w.grid.size;
+            const fake = { grid: app.w.grid, raw: { owner: app.w.raw.owner }, terrainColors: new Array(n).fill([90, 90, 90]),
+                           water: new Array(n).fill(false), shadeK: new Array(n).fill(0) };
+            const before = { ...l, values: new Array(n).fill(null), domain: null, ramp: ['#8a8a8a', '#8a8a8a'] };
+            applyLens(fake, before, null);
+            applyLens(fake, l, null);
+            const res = { ramp: l.ramp, domain: l.domain, colours: l.categories.map((c) => c.color) };
+        """)
+        r = got["res"]
+        self.assertEqual(r["ramp"], r["colours"])
+        self.assertEqual(r["domain"], [0, 5])
+
     def test_a_click_opens_the_route_panel_to_madrid(self):
         got = self.open("#lens=tren_coche", """
             const mouse = app.emit('mapclick', { cell: valencia, city: null, pointerType: 'mouse' });
