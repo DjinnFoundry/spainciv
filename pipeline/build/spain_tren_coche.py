@@ -244,9 +244,9 @@ def texts(day: date, n_areas: int, contrast: dict, transit_vintage: Text, rutas_
             "o el coche sin tráfico.",
             "Which gets to Madrid first from each hex: the fastest train of the day, with the way to the station, or "
             "the car without traffic."),
-        "note": rules["compare"] + " " + rules["categories"] + " " + tr(
-            "Tren: horario del {when}. Coche: sin tráfico, a 0,8 veces el límite de cada tramo.",
-            "Train: timetable of {when}. Car: without traffic, at 0.8 times each stretch's limit.").format(when=when),
+        # Both biases of the comparison (the car's model, the train's missing wait) go on the lens too (E413).
+        "note": rules["compare"] + " " + rules["categories"] + " " + rules["car"] + " " + tr(
+            "Horario de tren del {when}.", "Train timetable of {when}.").format(when=when),
         "null_label": tr("Sin carretera a Madrid", "No road to Madrid"),
     }
     return {"names": names, "descs": descs, "rules": rules, "lens": lens,
