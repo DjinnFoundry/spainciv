@@ -247,6 +247,18 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(len(got["by"]), got["advisors"])  # every advisor asks
         self.assertLess(max(got["by"].values()), 0.3 * got["n"])  # none asks most of them
 
+    def test_the_asker_is_the_advisor_of_the_asked_condition_as_before(self):
+        # The draw as it was written before askedCondition (DECISIONS E516): the same condition and advisor for every
+        # request, so requestText says what it said (test_words_of_a_request_and_its_values has its exact words).
+        got = run("""
+            const { shuffled } = await import('./web/js/ext/game/puzzle.js');
+            const fnv = (s) => [...s].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261);
+            const old = (req) => rg.byId.get(shuffled(req.conds, fnv(req.conds.join('+')))[0]);
+            out(rg.pool.filter((req) => R.askedCondition(rg, req) !== old(req) || R.asker(rg, req) !== old(req).advisor
+              || R.hash(req.id) !== fnv(req.id)).map((req) => req.id));
+        """)
+        self.assertEqual(got, [])
+
     def test_the_tooltip_gives_what_no_lens_shows_and_what_the_lens_rounds(self):
         # Climate always (the climate lenses show one month); the lens on the map only when its tooltip rounds coarser
         # than the try; never elevation (the tooltip has it) or a count (the same in both); never ✓ or ✗.

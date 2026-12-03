@@ -1062,4 +1062,5 @@ export default {
   "adv.voice.dataBare": "Frase de spainciv",
   "adv.voice.literary": "Personaje literario",
   "adv.voice.historical": "Personaje histórico",
+  "adv.voice.trait": "Carácter: {word}. Es lectura nuestra de «{evidence}».",
 };

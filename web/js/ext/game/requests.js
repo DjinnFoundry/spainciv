@@ -279,12 +279,17 @@ export const conditionText = (c) => t(`game.req.c.${c.id}`, { value: thresholdTe
 /** The condition as the advisor asks for it, without a figure ("en alto", "con buena fibra"). */
 export const askText = (c) => t(`game.req.s.${c.id}`);
 
-// A string's FNV-1a hash: the seed that draws a request's advisor.
-const hash = (s) => [...s].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261);
+/** A string's FNV-1a hash: the seed that draws a request's advisor (and, in caracter.js, breaks a tie between its
+ *  characters). */
+export const hash = (s) => [...s].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261);
 
-/** The advisor who asks for a request: the advisor of one of its conditions, drawn with its id as the seed, so the same
- *  every time the request comes up. (With the first condition's advisor, two advisors asked three requests in four.) */
-export const asker = (g, req) => g.byId.get(shuffled(req.conds, hash(req.conds.join("+")))[0]).advisor;
+/** The condition a request's advisor is drawn for: one of its conditions, drawn with its id as the seed, so the same
+ *  every time the request comes up. */
+export const askedCondition = (g, req) => g.byId.get(shuffled(req.conds, hash(req.conds.join("+")))[0]);
+
+/** The advisor who asks for a request: the advisor of its asked condition. (With the first condition's advisor, two
+ *  advisors asked three requests in four.) */
+export const asker = (g, req) => askedCondition(g, req).advisor;
 
 /** The request in one sentence, in the voice of its advisor and without a figure: «El Cartógrafo (Explorador) quiere un
  *  punto nuevo en su mapa: «Busca un hexágono en alto y con renta por encima de la media.»». With the player's favor

@@ -1079,4 +1079,5 @@ export default {
   "adv.voice.dataBare": "A spainciv line",
   "adv.voice.literary": "Literary character",
   "adv.voice.historical": "Historical figure",
+  "adv.voice.trait": "Temperament: {word}. Our reading of “{evidence}”.",
 };
