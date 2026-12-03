@@ -2244,6 +2244,49 @@ November 2025's, same index). `process` also fails when the units a memoria name
 (`escasez_memoria_unidades.csv`) are not the colours' ones, except the known conflicts in `PROSE_CONFLICTS` (November
 2026: the prose keeps Irati, Arga y Ega in Emergencia, the table colours Aragón y Arba; the tables win).
 
+### cortes.json (lazy, Spain)
+
+Built by `pipeline/build/spain_cortes.py` (`COUNTRIES = ("es",)`) from `miteco_calidad_zonal` (F242). Read by the
+`cortes` lens (`web/js/ext/cortes`, which adds the lens in the browser after `renewables_mw`), the Energy advisor's
+"Cortes de luz" section (`views/energyOutages.js`) and the Unciv blackout (`spain_unciv_cortes.season`); the browser
+reads it through the cached `loadData`, so one request. A map without the file (the US) never asks for it. About
+300 kB, plus `cortes.en.json`.
+
+```jsonc
+{
+  "version": 1, "source": "miteco_calidad_zonal", "national_basis": "source",
+  "years": [2003, …, 2021],
+  "mean": {"from": 2017, "to": 2021},          // the pseudo-year "mean": the last MEAN_YEARS (5) years (E584)
+  "zones": [{"id": "U" | "S" | "RC" | "RD" | "T", "name": Text, "limit_h"?: 1.5 | 3.5 | 6 | 9}],
+                                               // RD 1955/2000 art. 99.4 zones; T is the whole province; limit_h, the
+                                               // unplanned TIEPI art. 106.3 allows each distributor (none for T)
+  "causes": [{"id": "programmed" | "own" | "force" | "third" | "transport_generation", "name": Text}],
+  "row": ["tiepi_h", "programmed_h", "own_h", "force_h", "third_h", "transport_generation_h", "niepi", "mva", "supplies"],
+  "scale_max_min": 540,                        // the lens's top, minutes
+  "data": {"27": {"T": {"mean": row, "2003": row, …, "2021": row}, "U": {…}, …}, …},
+                                               // by INE province code, zone and period; a zone the province lacks is
+                                               // absent, a year without rows too (Ceuta 2010); no mean without all
+                                               // its years. Hours as GECOS prints them (2 decimals), the mean to 3;
+                                               // supplies null where GECOS leaves the cell empty
+  "spain": {"T": {"mean": row, …}, …},         // GECOS's national file, never a mean of the provinces
+  "offered": [2003, …, 2021],                  // the years GECOS lists: a newer one is a check NOTE
+  "description": Text, "note": Text, "vintage": "MITECO (GECOS), 2003-2021"
+}
+```
+
+The browser shows `round(h × 60)` minutes; the causes in the tooltip are shares of their sum; unplanned hours are
+`own + force + third + transport_generation`. `check` (`spain_cortes.check`) fails on a land province without its mean
+TOTAL row, a mean that is not the mean of its years, Spain's rows not the national file's, hours outside 0-72 or causes
+that do not add up to TIEPI within 0.035 h, and gives a NOTE when GECOS offers a year past the last one.
+
+Interim `miteco_calidad_zonal`: `{"years", "offered", "provinces": {ine: {year: {zone: {"mva", "supplies" | null,
+"tiepi": {"p_transport", "p_distribution", "i_generation", "i_transport", "i_third", "i_force", "i_own"},
+"tiepi_total", "niepi": {…the same}, "niepi_total"}}}}, "spain": {year: {zone: {…}}}, "vintage"}`, values in hours or
+interruptions as printed. `process` fails on a header that is not the expected one, a province name outside
+`PROVINCES`, a missing province-year other than Ceuta 2010 (`EXPLAINED`), causes that do not add up to the index, a
+TOTAL row that is not the MVA-weighted mean of its zones (0.01) and a Spain TOTAL that is not the MVA-weighted pool of
+the provinces (0.01).
+
 ### clima_futuro.json and clima_futuro_<ssp>_<period>.json (lazy, Spain)
 
 Built by `pipeline/build/spain_clima_futuro.py` (`COUNTRIES = ("es",)`) from `adaptecca_cmip6` (Escenarios-PNACC 2024:
@@ -3086,9 +3129,10 @@ weights give them when the mod is packaged. The numbers above are those of the c
 
 Both are computed from interim on every build; the numbers above are those of the current cache. The chances by city
 count, delays, culture and the gold of each application by rung and era span (`spain_unciv_fiestas.GOLD`, DECISIONS
-E367) are the modules' constants. The mod's `TileResources.json` adds ten hidden stockpiles
+E367) are the modules' constants. The mod's `TileResources.json` adds twelve hidden stockpiles
 (DECISIONS A89): `Fire aftermath due`, `Replanting due`, `Replanting kind`, `Fiesta rung`, `Fiesta rung since`,
-`Fiesta ruling due`, `Drought due`, `Drought over`, `Drought protected`, `Desalination reserve`.
+`Fiesta ruling due`, `Drought due`, `Drought over`, `Drought protected`, `Desalination reserve`, `Blackout due`,
+`Blackout over`.
 
 `summary.drought` (`spain_unciv_drought.season`, DECISIONS A153, E419), from `escasez.json`:
 
@@ -3101,6 +3145,17 @@ E367) are the modules' constants. The mod's `TileResources.json` adds ten hidden
  "texts": {"name", "event", "dam", "dam_effect", "plant", "plant_effect", "wait", "wait_effect", "trust",
            "trust_effect", "drought_name", "drought_event", "held", "held_effect", "plant_held",
            "plant_held_effect", "hit", "hit_effect", "pedia", "pay_<gold>"}}
+```
+
+`summary.cortes` (`spain_unciv_cortes.season`, DECISIONS A285, E586), from `cortes.json` and the nations:
+
+```
+{"spain_h": 1.047,                             // Spain's unplanned TIEPI, mean of cortes.json's mean years
+ "base_pct": 4, "countdown": 5, "penalty_pct": -25, "penalty_turns": 5, "mean": {"from": 2017, "to": 2021},
+ "communities": [{"code": "12", "name": "Galicia", "tiepi_h": 1.708, "ratio": 1.63, "chance": 7}, …],
+                                               // the 17 community nations; chance = round(4 × ratio) within 1-10
+ "texts": {"name", "event", "schedule", "schedule_effect", "wait", "wait_effect", "blackout_name", "blackout_event",
+           "repair", "repair_effect", "pedia", "pay_<gold>"}}
 ```
 
 Interim `miteco_repoblaciones` (DECISIONS F109): `{"updated": "2025-07-10", "years": {"2016": {"protective_ha",

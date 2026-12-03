@@ -6,6 +6,17 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **Cortes de luz.** Una lente de Energía, tras la potencia renovable, pinta los minutos al año que la potencia
+  instalada en media tensión de cada provincia pasó sin luz (TIEPI × 60, del GECOS del MITECO), por defecto la media
+  de 2017 a 2021, con fichas de zona (urbana, semiurbana, rural concentrada, rural dispersa) y años de 2003 a 2021. El
+  tooltip da los minutos de cada zona de la provincia y el reparto por causas; el panel, la cifra de España, cuántas
+  veces más tiempo sin luz pasa la zona rural dispersa que la urbana, las cinco provincias con más y con menos, y con
+  una zona elegida el límite legal de cortes imprevistos, con el aviso de que la cifra junta a todas las
+  distribuidoras y no dice si alguna lo incumplió. La escala acaba en 540 minutos, las 9 horas de la rural dispersa.
+  El consejero de energía tiene una sección con la provincia con más y con menos minutos y la relación rural
+  dispersa-urbana, y el mod de Unciv un aviso nuevo tras la Electricidad, «La red pide revisión»: o se paga o llega
+  un apagón con menos producción, más a menudo en las comunidades con más cortes imprevistos (A284, A285, E584-E586,
+  F242).
 - **Favor de los consejeros.** Cada encargo cumplido suma favor con el consejero que lo pidió, una vez al día y sin bajar nunca, y cuenta desde el día siguiente. Con uno, el consejero abre el encargo con otra frase y su panel tiene una voz más, con una cifra que sus voces no decían; con tres, da una pista: la comunidad con más hexágonos que cumplen el encargo, sin cifras. El texto para compartir dice «con pista» cuando la hubo. Un pliegue al final de la pestaña «Encargo» dice dónde estás con cada consejero y cuántos encargos del sorteo pide cada uno (A144, A145, E401-E404, F155).
 - **Balnearios del Imserso.** Una lente de Vida diaria cuenta por hexágono los 76 balnearios con plazas del Programa
   de Termalismo del Imserso para 2027, leídos del anexo III de la convocatoria en el XML del BOE (BOE-A-2026-23163):
