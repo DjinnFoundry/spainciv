@@ -50,8 +50,9 @@ CLASSES = ("excelente", "buena", "suficiente", "insuficiente", "sin_clasificar")
 SEA, INLAND = "M", "C"
 # A data year the landing page links: «Descargar datos 2026» or the workbook's own name.
 LINKED_YEAR = re.compile(r"(?:Descargar\s+datos\s+|Base_de_datos_AB_)(20\d\d)", re.IGNORECASE)
-# ES + NUTS3 (3) + 5 digits + M|C + INE municipality (5) + a letter and a digit: ES61100003M04003A2 is Adra, 04003.
-CODE = re.compile(r"^ES[0-9A-ZÑ]{3}[0-9A-ZÑ]{5}([MC])(\d{5})[0-9A-ZÑ]{2}$")
+# ES + NUTS3 (3) + 5 digits + M|C + INE municipality (5) + two or three characters: ES61100003M04003A2 is Adra, 04003;
+# ES62000016M30016AA1 is Cartagena, 30016.
+CODE = re.compile(r"^ES[0-9A-ZÑ]{3}[0-9A-ZÑ]{5}([MC])(\d{5})[0-9A-ZÑ]{2,3}$")
 EXCEL_EPOCH = date(1899, 12, 30)
 COLUMNS = {"AÑO": "year", "PROVINCIA": "province", "MUNICIPIO": "municipality", "ZONA DE BAÑO": "zone",
            "PM EUROSTAT": "code", "PUNTO DE MUESTREO": "name", "PUNTO MUESTREO": "name", "ETRS-89 LATITUD": "lat", "ETRS-89 LONGITUD": "lon",
@@ -220,11 +221,13 @@ class AguasBano(Source):
                                          next(v for k, v in book.items() if str(year) in k))
         manifest = read_manifest(self.id)
         landing = (self.raw_dir / LANDING).read_text(encoding="utf-8", errors="replace")
-        files = [*SAMPLES.values(), *REPORTS.values(), LANDING]
+        files = [*SAMPLES.values(), *REPORTS.values()]
         when = updated(manifest.get(REPORTS[SEASON], {}))
         return {
             "vintage": f"temporada {SEASON}" + (f" (actualizado {when})" if when else ""),
-            "_files": files,
+            "_files": [*files, LANDING],
+            # the landing page is fetched every time and only its newest data year is kept: its hash would make the
+            # interim, and every build that reads it, change with any edit to the page
             "files": {n: {"url": URLS[n], "last_modified": manifest.get(n, {}).get("last_modified"),
                           "sha256": sha256(self.raw_dir / n)} for n in files},
             **interim(classes, totals, samples),

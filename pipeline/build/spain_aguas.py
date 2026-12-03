@@ -29,7 +29,7 @@ from pathlib import Path
 
 from ..core.geo import haversine_km
 from ..core.hexgrid import HexGrid
-from ..core.lang import tr
+from ..core.lang import Text, tr
 from ..core.store import interim_dir, load_interim, load_interim_payload, web_dir as store_web_dir, write_web
 from ..countries import active
 from ..sources.es.aguas_bano import CLASSES, ID as SOURCE, SEASON
@@ -66,31 +66,36 @@ THRESHOLDS = {
     "inland": {"excelente": {"ie": 200, "ec": 500, "p": 95}, "buena": {"ie": 400, "ec": 1000, "p": 95},
                "suficiente": {"ie": 330, "ec": 900, "p": 90}},
 }
-BOE_URL = "https://www.boe.es/buscar/act.php?id=BOE-A-2007-18581"
-BLUE_FLAG_URL = ("https://static1.squarespace.com/static/55371ebde4b0e49a1e2ee9f6/t/65cdeaee3c0cee32bf475dd2/"
-                 "1707993840562/Beach+Criteria+and+Explanatory+Notes+2024.pdf")
+# The panel's links under the rule (short labels: a bare URL would make the panel scroll sideways on a phone).
+LINKS = [
+    {"label": tr("Texto del RD 1341/2007 (BOE)", "Text of RD 1341/2007 (BOE)"),
+     "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-18581"},
+    {"label": tr("Criterios de la Bandera Azul de 2024 (PDF)", "Blue Flag criteria of 2024 (PDF)"),
+     "url": "https://static1.squarespace.com/static/55371ebde4b0e49a1e2ee9f6/t/65cdeaee3c0cee32bf475dd2/"
+            "1707993840562/Beach+Criteria+and+Explanatory+Notes+2024.pdf"},
+]
 
 RULE = tr(
     "La nota la pone el Ministerio de Sanidad con el RD 1341/2007 (Directiva 2006/7/CE) y las muestras de las "
     f"temporadas 2022 a {SEASON}. De cada punto toma los logaritmos en base 10 de los enterococos intestinales y de "
     "Escherichia coli, su media μ y su desviación típica σ; con ellas calcula el percentil 95 = antilog(μ + 1,65σ) y el "
     "percentil 90 = antilog(μ + 1,282σ) (Anexo II), y los compara con los límites del Anexo I. Hacen falta al menos 16 "
-    "muestras en las cuatro temporadas. Las muestras de 2022 y 2023 no están publicadas, así que este mapa cita la nota "
-    f"del Ministerio y no la recalcula. Texto de la norma: {BOE_URL}. Criterios de la Bandera Azul de 2024: "
-    f"{BLUE_FLAG_URL}",
+    "muestras en las cuatro temporadas, o 12 cuando la temporada dura ocho semanas o menos o el agua está en una zona de "
+    "acceso limitado (artículo 11.3 y Anexo IV). Las muestras de 2022 y 2023 no están publicadas, así que este mapa cita "
+    "la nota del Ministerio y no la recalcula.",
     "The Ministry of Health sets the class under RD 1341/2007 (Directive 2006/7/EC) from the samples of the 2022 to "
     f"{SEASON} seasons. For each point it takes the base-10 logarithms of the intestinal enterococci and Escherichia coli "
     "counts, their mean μ and standard deviation σ; from them it works out the 95th percentile = antilog(μ + 1.65σ) and "
     "the 90th percentile = antilog(μ + 1.282σ) (Annex II), and compares them with the limits of Annex I. At least 16 "
-    "samples over the four seasons are needed. The 2022 and 2023 samples are not published, so this map cites the "
-    f"Ministry's class and does not recompute it. The regulation's text: {BOE_URL}. The Blue Flag criteria of 2024: "
-    f"{BLUE_FLAG_URL}",
+    "samples over the four seasons are needed, or 12 when the season lasts eight weeks or less or the water is in an "
+    "area of limited access (article 11.3 and Annex IV). The 2022 and 2023 samples are not published, so this map "
+    "cites the Ministry's class and does not recompute it.",
 )
 DESCRIPTION = tr(
     f"La nota oficial de {SEASON} de cada punto donde Sanidad vigila el agua de baño, en el mar y en ríos, embalses y "
     "lagos: excelente, buena, suficiente, insuficiente o sin clasificar. Cada punto está donde lo publica el "
-    "Ministerio. Un hexágono toma la peor nota de sus puntos; uno sin puntos se queda en blanco y su ficha dice el "
-    "punto más cercano.",
+    "Ministerio. Un hexágono toma la peor nota de sus puntos; uno sin puntos se queda en blanco y, al pasar el ratón, "
+    "dice el punto más cercano.",
     f"The official {SEASON} class of every point where the Ministry of Health monitors bathing water, at sea and in "
     "rivers, reservoirs and lakes: excellent, good, sufficient, poor or not classified. Each point sits where the "
     "Ministry publishes it. A hex takes the worst class of its points; one without points stays blank and its tooltip "
@@ -101,12 +106,20 @@ NOTE = tr(
     "clasificar solo cuenta si el hexágono no tiene otro. Los colores también son del mapa. Es la calidad "
     "microbiológica del agua en temporada de baño, no la de la arena ni los servicios de la playa. Los criterios de la "
     "Bandera Azul de 2024 piden, en los países de la Unión Europea, que la playa candidata tenga el agua clasificada "
-    "como «Excelente» (criterio 7).",
+    "como «Excelente» (criterio 10).",
     "A hex taking the worst class of its points is this map's convention, not the Ministry's; an unclassified point "
     "only counts when the hex has no other. The colours are the map's too. This is the microbiological quality of the "
     "water in the bathing season, not that of the sand or the beach's services. The Blue Flag criteria of 2024 say: "
     "«For EU countries implementing the Blue Flag, it is imperative that an applicant beach is classified as having "
-    "'Excellent' water quality» (criterion 7).",
+    "'Excellent' water quality» (criterion 10).",
+)
+# Added to the description for the municipalities none of whose points has a land hex of its province within STATION_KM
+# (Formentera: the grid has no hex on the island, and Ibiza's nearest is 19 to 30 km from its beaches).
+NO_HEX = tr(
+    " Ningún hexágono de tierra de su provincia queda a menos de {km} km de los puntos de {places}: solo salen en la "
+    "lista «Fuera del mapa» del panel.",
+    " No land hex of its province lies within {km} km of the points of {places}: they appear only in the panel's «Off "
+    "the map» list.",
 )
 POSITION = tr(
     f"La posición es la que publica el Ministerio en sus muestras de {SEASON} (o de {SEASON - 1}, si el punto no tiene "
@@ -120,31 +133,55 @@ POSITION = tr(
 
 # --- names ---------------------------------------------------------------------------------------------------------
 
-LINKS = {"de", "del", "dels", "des", "y", "i", "e", "en", "da", "do", "das", "dos", "na", "d"}  # always low after the first word
-ARTICLES = {"el", "la", "los", "las", "els", "les", "es", "sa", "ses", "s", "l", "o", "a", "os", "as"}  # low only after a link
+JOINS = {"de", "del", "dels", "des", "y", "i", "e", "en", "da", "do", "das", "dos", "na", "d"}  # always low after the first word
+# Low only after one of JOINS. The Galician articles (O, A, Os, As) are left out: they are part of the place's name
+# («Isla de A Toxa», «Rio Tambre Pino (O)»).
+ARTICLES = {"el", "la", "los", "las", "els", "les", "es", "sa", "ses", "s", "l"}
+PM_TAG = re.compile(r"\s*\bPM(\d+)\s*$")
 
 
 def display(name: str) -> str:
-    """A point name the report writes in capitals («PLAYA SAN MIGUEL DE CABO DE GATA PM1») with capitals at its words
-    («Playa San Miguel de Cabo de Gata PM1»): prepositions and conjunctions low after the first word, an article low
-    only after one of them («de la», but «Playa El Palmer», «Es Pujols»), the PM tag and roman numerals as written. A
-    name with lower-case letters stays as it is."""
+    """A point name as the visitor reads it: without the PM tag that ends every name («PM1»), the spacing round a
+    bracket mended («D'ALBERCUIX( PORT» → «d'Albercuix (Port»), and, when the report writes it in capitals, with
+    capitals at its words: prepositions and conjunctions low after the first word («de», the Catalan «i» between two
+    words), an article low only after one of them («de la», but «Playa El Palmer», «Es Pujols»), roman numerals as
+    written («Playa del Muntanyar I», «Troya I (Américas I)»). The spelling is the Ministry's («Rio»)."""
+    name = PM_TAG.sub("", name)
+    name = re.sub(r"\s*\(\s*", " (", re.sub(r"\s*\)", ")", name)).strip()
     if name != name.upper():
         return name
+    parts = re.split(r"(\s+|-|/|\(|\)|')", name)
+    words = [k for k, w in enumerate(parts) if w.strip() and w not in "-/()'"]
     out, prev = [], ""
-    for k, word in enumerate(re.split(r"(\s+|-|/|\(|\)|')", name)):
+    for k, word in enumerate(parts):
         low = word.lower()
-        if not word.strip() or word in "-/()'":
+        if k not in words:
             out.append(word)
             continue
-        if re.fullmatch(r"PM\d*|[IVX]+|\d\w*", word):
+        after = next((p for p in parts[k + 1:] if p.strip()), None)
+        if word == "I" and k != words[0] and after is not None and after not in "()":
+            out.append("i")  # «Platjola i el Morer»: a conjunction between two words, not «Troya I (»
+        elif re.fullmatch(r"[IVX]+|\d\w*", word):
             out.append(word)
-        elif k and (low in LINKS or low in ARTICLES and prev in LINKS):
+        elif k != words[0] and (low in JOINS or low in ARTICLES and prev in JOINS):
             out.append(low)
         else:
             out.append(word[:1] + word[1:].lower())
         prev = low
     return "".join(out)
+
+
+def point_names(points: dict[str, dict]) -> dict[str, str | Text]:
+    """{code: the name the map shows}: display(), and «, punto 2» when another point of the same municipality reads the
+    same without its PM tag (Los Urrutias PM1 and PM2)."""
+    shown = {c: display(p["name"]) for c, p in points.items()}
+    same = Counter((p.get("municipality"), shown[c]) for c, p in points.items())
+    out = {}
+    for c, p in points.items():
+        m = PM_TAG.search(p["name"])
+        out[c] = (tr("{name}, punto {n}", "{name}, point {n}").format(name=shown[c], n=int(m.group(1)))
+                  if m and same[p.get("municipality"), shown[c]] > 1 else shown[c])
+    return out
 
 
 # --- placement -----------------------------------------------------------------------------------------------------
@@ -240,8 +277,9 @@ def near_arrays(found, cells: list[int], size: int) -> dict:
 # --- build ---------------------------------------------------------------------------------------------------------
 
 def totals_doc(rows: list[dict]) -> dict:
-    """The report's figures: each season's classes at sea and inland (Tablas 37-39) and the evolution of the total
-    since 2015 (Tabla 40), from the interim's rows of aguas_bano_totales.csv."""
+    """The report's figures: each season's classes at sea and inland (the season's column of Tablas 44 and 42, which
+    the PDF tool checked against Tabla 39 and Tablas 37/38) and the evolution of the total since 2015 (Tabla 40), from
+    the interim's rows of aguas_bano_totales.csv."""
     years = sorted({r["year"] for r in rows if not r["community"]})
     nat = {(r["year"], r["scope"], r["class"]): r["count"] for r in rows if not r["community"]}
     out = {str(y): {s: {c: nat[y, s, c] for c in CLASSES} for s in ("sea", "inland")} for y in (SEASON - 1, SEASON)}
@@ -260,6 +298,7 @@ def build() -> None:
     towns = Towns(siane["municipalities"])
     prov_names = {p["fips"]: p["name"] for p in siane["provinces"]}
     points = src["points"]
+    names = point_names(points)
     placed, off = place(points, proj, grid, owner, provinces, towns)
     cls = {c: k for k, c in enumerate(CLASSES)}
     places: list[str] = []
@@ -276,7 +315,7 @@ def build() -> None:
                             "first", "last")}
     for code in codes:
         p, (x, y, cell, muni) = points[code], placed[code]
-        for k, v in (("code", code), ("name", display(p["name"])), ("municipality", place_index(muni)),
+        for k, v in (("code", code), ("name", names[code]), ("municipality", place_index(muni)),
                      ("kind", KINDS.index(p["kind"])), ("x", round(x, 2)), ("y", round(y, 2)), ("cell", cell),
                      ("class", cls[p["class_2025"]]),
                      ("class_2024", cls[p["class_2024"]] if p["class_2024"] else None),
@@ -287,9 +326,15 @@ def build() -> None:
         p = points[code]
         muni = municipality_of(p, towns)
         where = (place_name(towns.munis.name[muni], prov_names[muni[:2]]) if muni else p["municipality_name"])
-        unplaced.append({"code": code, "name": display(p["name"]), "municipality": where,
+        unplaced.append({"code": code, "name": names[code], "municipality": where,
                          "kind": KINDS.index(p["kind"]), "class": cls[p["class_2025"]], "why": off[code]})
         print(f"    unplaced ({off[code]}): {code} {p['name']} ({p['municipality_name']}) at {p['lat']}, {p['lon']}")
+    placed_munis = {m for *_, m in placed.values()}
+    no_hex = sorted({u["municipality"] for u in unplaced if u["why"] == "province"
+                     and municipality_of(points[u["code"]], towns) not in placed_munis})
+    description = DESCRIPTION
+    if no_hex:
+        description += NO_HEX.format(km=f"{STATION_KM:g}", places=tr(" y ".join(no_hex), " and ".join(no_hex)))
     land = [c for c in range(grid.size) if owner[c] >= 0]
     centres = [proj.inverse(*grid.center(*grid.col_row(c))) for c in land]
     lonlat = [(points[c]["lon"], points[c]["lat"]) for c in codes]
@@ -307,8 +352,8 @@ def build() -> None:
         "points": cols, "places": places, "unplaced": unplaced,
         "near": near, "near_excellent_sea": near_sea,
         "totals": totals_doc(src["totals"]),
-        "rules": {"thresholds": THRESHOLDS, "text": RULE, "position": POSITION},
-        "description": DESCRIPTION, "note": NOTE,
+        "rules": {"thresholds": THRESHOLDS, "text": RULE, "position": POSITION, "links": LINKS},
+        "description": description, "note": NOTE,
     })
 
 
@@ -326,7 +371,9 @@ def brute(doc: dict, grid: HexGrid, proj, cell: int, only=None) -> float | None:
 
 
 def check(web_dir) -> list[tuple[str, str]]:
-    """aguas.json against the report and the map: as many points per class as Tablas 37-39, 2025 and 2024; every placed
+    """aguas.json against the report and the map: as many points per class, placed and unplaced, as the 2025 sea and
+    inland totals (Tablas 42 and 44); Tabla 40's total the sum of those two, 2025 and 2024; (with the interims at hand)
+    the communities of Tablas 37 and 38 adding up to them; every placed
     point on land of its province and within STATION_KM of its hex, and (with the interims at hand) within MUNI_KM of
     its municipality; at most MAX_UNPLACED off the map; the 2024 join over MIN_JOIN; `near` never under the true
     nearest point (BRUTE_HEXES hexes, every point tried); the gzip size within GZIP_BUDGET. WARN when the ministry's
@@ -356,7 +403,7 @@ def check(web_dir) -> list[tuple[str, str]]:
         evo = tot["evolution"]
         col = evo["years"].index(year)
         if any(evo[c][col] != want[c] for c in CLASSES):
-            bad.append(f"{year}: Tabla 39 and Tabla 40 disagree")
+            bad.append(f"{year}: Tabla 40 (total) is not Tabla 42 (inland) plus Tabla 44 (sea)")
     if len(doc["unplaced"]) > MAX_UNPLACED * (n + len(doc["unplaced"])):
         bad.append(f"{len(doc['unplaced'])} points unplaced, over {MAX_UNPLACED:.0%}")
     own = web_dir.resolve() == store_web_dir().resolve()
@@ -386,6 +433,15 @@ def check(web_dir) -> list[tuple[str, str]]:
             bad.append(f"{len(far)} points over {MUNI_KM:g} km from their municipality ({', '.join(far[:6])})")
         if other:
             bad.append(f"{len(other)} points on a hex of another province ({', '.join(other[:6])})")
+        for year in (doc["season"], doc["season"] - 1):
+            for scope in ("sea", "inland"):
+                by_ccaa = Counter()
+                for r in src["totals"]:
+                    if r["community"] and r["year"] == year and r["scope"] == scope:
+                        by_ccaa[r["class"]] += r["count"]
+                if any(by_ccaa[c] != tot[str(year)][scope][c] for c in CLASSES):
+                    bad.append(f"{year} {scope}: the communities of Tablas 37/38 {dict(by_ccaa)}, Tablas 42/44 "
+                               f"{tot[str(year)][scope]}")
         join = src["join_2024"]
         if join["matched"] < MIN_JOIN * join["rows"]:
             bad.append(f"the 2024 join matched {join['matched']} of {join['rows']} rows, under {MIN_JOIN:.0%}")
@@ -409,5 +465,5 @@ def check(web_dir) -> list[tuple[str, str]]:
     if not interims:
         lines.append(("NOTE", f"{FILE}: interims not at hand, municipalities, join and nearest not checked"))
     return lines + [("PASS", f"{FILE}: {n} points on their province's land, {len(doc['unplaced'])} unplaced, classes "
-                             f"as the report's Tablas 37-40, nearest checked on {BRUTE_HEXES} hexes, "
+                             f"as the report's Tablas 37/38, 40, 42 and 44, nearest checked on {BRUTE_HEXES} hexes, "
                              f"{size / 1e3:.0f} kB gzipped")]

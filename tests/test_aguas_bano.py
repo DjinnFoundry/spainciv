@@ -146,6 +146,23 @@ class ReportTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "2025 01 M"):
                 T.check(T.points(text, True), T.by_community(text), T.summary(text), T.evolution(text), 2025)
 
+    def test_a_code_of_three_trailing_characters_is_read_whole(self):
+        # Cartagena's Islas Menores beaches end in three characters: read as two, the «1» ended in the point's name
+        self.assertEqual(T._split_known("PLAYA PARAISO PM1 ES62000016M30016AA1"),
+                         [("PLAYA PARAISO PM1", None), ("ES62000016M30016AA1", "code")])
+        self.assertEqual(T.CODE.search("x ES61100003M04003A2 y").group(0), "ES61100003M04003A2")
+        self.assertIsNone(T.CODE.search("ES62000016M30016AA1B"))  # too long: never matched cut short
+
+    def test_a_code_tail_left_in_a_name_fails(self):
+        text = "\n".join(["Mapa 12. Clasificación de las aguas de baño 2025. Región de Murcia.", "", "Marítimas", "",
+                         " MUNICIPIO    PUNTO DE MUESTREO        PM EUROSTAT          CALIDAD ANUAL",
+                         " Cartagena    PLAYA PARAISO PM1 1      ES62000016M30016AA   Excelente", ""])
+        with self.assertRaisesRegex(ValueError, "a code's tail left in the point name"):
+            T.points(text, coded=True)
+        whole = text.replace("PM1 1      ES62000016M30016AA ", "PM1        ES62000016M30016AA1")
+        self.assertEqual([(r["code"], r["point"]) for r in T.points(whole, coded=True)],
+                         [("ES62000016M30016AA1", "PLAYA PARAISO PM1")])
+
     def test_unknown_words_fail(self):
         with self.assertRaises(ValueError):
             T.class_id("Regular")
@@ -158,7 +175,9 @@ class SourceTest(unittest.TestCase):
     def test_the_code(self):
         self.assertEqual(A.parse_code("ES61100003M04003A2"), ("M", "04003"))  # Adra
         self.assertEqual(A.parse_code("ES61700067M29067Ñ1"), ("M", "29067"))
-        self.assertEqual(A.parse_code("ES62000016M30016AA"), ("M", "30016"))
+        self.assertEqual(A.parse_code("ES62000016M30016AA1"), ("M", "30016"))  # three trailing characters
+        self.assertEqual(A.parse_code("ES62000016M30016AA"), ("M", "30016"))  # two, a well-formed code too
+        self.assertIsNone(A.parse_code("ES62000016M30016AA1B"))
         self.assertEqual(A.parse_code("ES41100097C05097A1"), ("C", "05097"))
         self.assertIsNone(A.parse_code("ES611000"))
 
@@ -309,12 +328,31 @@ class PlaceTest(unittest.TestCase):
                          [1, 0, 4, 3, None])
 
     def test_names(self):
-        self.assertEqual([B.display(n) for n in ("PLAYA SAN MIGUEL DE CABO DE GATA PM1", "PLAYA EL PALMER PM1",
-                                                 "RIO TAMBRE PINO (O) PM1", "PLAYA DE L'ARENAL PM1", "Playa Garrucha PM1",
-                                                 "PLAYA DELS PEIXETS PM1", "PLATJA DE LES DELICIES PM1")],
-                         ["Playa San Miguel de Cabo de Gata PM1", "Playa El Palmer PM1", "Rio Tambre Pino (O) PM1",
-                          "Playa de l'Arenal PM1", "Playa Garrucha PM1", "Playa dels Peixets PM1",
-                          "Platja de les Delicies PM1"])
+        names = {
+            "PLAYA SAN MIGUEL DE CABO DE GATA PM1": "Playa San Miguel de Cabo de Gata",
+            "PLAYA EL PALMER PM1": "Playa El Palmer",
+            "RIO TAMBRE PINO (O) PM1": "Rio Tambre Pino (O)",  # the Ministry's spelling, no accent added
+            "PLAYA DE L'ARENAL PM1": "Playa de l'Arenal",
+            "Playa Garrucha PM1": "Playa Garrucha",  # written in lower case: only the PM tag goes
+            "PLAYA DELS PEIXETS PM1": "Playa dels Peixets",
+            "PLATJA DE LES DELICIES PM1": "Platja de les Delicies",
+            "PLAYA DE LA PLATJOLA I EL MORER PM1": "Playa de la Platjola i el Morer",  # the Catalan conjunction
+            "PLAYA DEL MUNTANYAR I PM1": "Playa del Muntanyar I",  # the last word: a numeral
+            "PLAYA TROYA I (AMÉRICAS I) PM3": "Playa Troya I (Américas I)",  # before or in brackets: a numeral
+            "PLAYA PONTE DA TOXA (ISLA DE A TOXA) PM1": "Playa Ponte da Toxa (Isla de A Toxa)",  # a Galician article
+            "PLAYA D'ALBERCUIX( PORT DE POLLENÇA) PM2": "Playa d'Albercuix (Port de Pollença)",
+            "RIVERA DE ACEBO ACEBO 02 PM1": "Rivera de Acebo Acebo 02",
+        }
+        self.assertEqual({n: B.display(n) for n in names}, names)
+
+    def test_a_point_number_only_where_two_names_meet(self):
+        pts = {"A1": {"name": "PLAYA LOS URRUTIAS PM1", "municipality": "30016"},
+               "A2": {"name": "PLAYA LOS URRUTIAS PM2", "municipality": "30016"},
+               "B1": {"name": "PLAYA LOS URRUTIAS PM1", "municipality": "30035"},  # another municipality
+               "C2": {"name": "PLAYA HONDA PM2", "municipality": "30016"}}  # one of its name: no number
+        got = B.point_names(pts)
+        self.assertEqual((got["A1"]["es"], got["A2"]["en"]), ("Playa Los Urrutias, punto 1", "Playa Los Urrutias, point 2"))
+        self.assertEqual((got["B1"], got["C2"]), ("Playa Los Urrutias", "Playa Honda"))
 
 
 class NearestTest(unittest.TestCase):
@@ -351,8 +389,17 @@ class SpainFileTest(unittest.TestCase):
         poor = sum(c == 3 for c in doc["points"]["class"]) + sum(u["class"] == 3 for u in doc["unplaced"])
         self.assertEqual(poor, 48)
         self.assertLessEqual(len(doc["unplaced"]), 0.01 * n)
-        self.assertEqual({u["code"] for u in doc["unplaced"] if u["why"] == "coords"} >= {
-            "ES11100036M15036H2", "ES11200019M27019B2", "ES11200024C27024A2", "ES51400037M43037D1"}, True)
+        why = {u["code"]: u["why"] for u in doc["unplaced"]}
+        # four latitudes without their decimal point and two points with no position in either workbook
+        self.assertEqual(sorted(c for c, w in why.items() if w == "coords"), [
+            "ES11100036M15036H2", "ES11200019M27019B2", "ES11200024C27024A2", "ES42100057C02057C1",
+            "ES51400037M43037D1", "ES70500016M35016D1"])
+        self.assertEqual({c[:10] for c, w in why.items() if w == "province"}, {"ES53100024"})  # Formentera's seven
+        self.assertEqual(len(why), 13)
+        # Cartagena's three-character codes join their workbook: placed, with a 2024 class
+        k = doc["points"]["code"].index("ES62000016M30016AA1")
+        self.assertEqual((doc["points"]["name"][k], doc["points"]["class_2024"][k] is not None), ("Playa Paraiso", True))
+        self.assertIn("Formentera", doc["description"])
 
     def test_check_passes(self):
         with countries.using("es"):

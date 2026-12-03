@@ -27,7 +27,8 @@ What it reads from each report (`-layout` text):
 
 The checks, any of which stops the script: per community and kind, the rows' class counts equal Tablas 37/38 of their
 report, but for the published mismatches in KNOWN_GAPS (which must stay mismatched); Tabla 39 equals the sum of Tablas 37 and 38 and the season's column of Tablas 40/42/44; the year before's
-Tabla 39 equals its column there too; every season code is a well-formed PM EUROSTAT code, and none repeats.
+Tabla 39 equals its column there too; every season code is a well-formed PM EUROSTAT code, and none repeats; no point
+name ends in a bare token after its PM tag (the tail of a code read short).
 """
 
 from __future__ import annotations
@@ -41,7 +42,11 @@ from collections import Counter
 from pathlib import Path
 
 CLASSES = ("excelente", "buena", "suficiente", "insuficiente", "sin_clasificar")
-CODE = re.compile(r"ES[0-9A-ZÑ]{8}[MC]\d{5}[0-9A-ZÑ]{2}")
+# A PM EUROSTAT code ends in two or three characters (Cartagena's ES62000016M30016AA1); the lookahead keeps a longer
+# code from matching cut short.
+CODE = re.compile(r"ES[0-9A-ZÑ]{8}[MC]\d{5}[0-9A-ZÑ]{2,3}(?![0-9A-ZÑ])")
+# A point name ending in a bare token after its PM tag («PLAYA PARAISO PM1 1»): the tail of a code the reader cut.
+STRAY = re.compile(r"\bPM\d+\s+[0-9A-ZÑ]{1,3}$")
 CODE_KIND = re.compile(r"ES[0-9A-ZÑ]{8}([MC])")
 CLASS_WORD = re.compile(r"\b(Excelente|Buena|Suficiente|Insuficiente|Sin\s+C(?:alificar|lasificar))\b", re.IGNORECASE)
 HEADER = re.compile(r"^\s*MUNICIPIO\s+PUNTO DE MUESTREO")
@@ -172,6 +177,8 @@ def _records(table: list[str], cols: dict[str, int], coded: bool) -> list[dict[s
         c = _cells(own[i], cols)
         if _incomplete(c, coded):
             raise ValueError(f"incomplete row {own[i]!r}")
+        if STRAY.search(c["point"]):
+            raise ValueError(f"a code's tail left in the point name {c['point']!r}")
         out.append(c)
     return out
 
