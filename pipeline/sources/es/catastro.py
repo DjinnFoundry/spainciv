@@ -45,7 +45,8 @@ USES = {"residencial": "RES", "comercial": "COMERCIAL", "oficinas": "OFICINAS", 
 RUSTIC = {"rustic_ha": "SUPERFICIE_HA_RUS", "rustic_value": "VALOR_MILES_RUS"}
 RUSTIC_SCALE = {"rustic_value": 1000}  # thousands of euros → euros
 FIELDS = ("revision", *URBAN, *RUSTIC)
-BY_USE = ("uses", "use_values")  # {use: properties} and {use: € or null}
+# {use: properties}, {use: € or null} and {use: properties whose value the Catastro does not publish}
+BY_USE = ("uses", "use_values", "hidden_units")
 
 
 def file_name(kind: str, year: int = YEAR) -> str:
@@ -71,27 +72,32 @@ def ine_code(row: dict) -> str:
     return code
 
 
-def by_use(row: dict, code: str) -> tuple[dict, dict]:
-    """({use: properties}, {use: cadastral value or None}) of an urban row; fails on a blank count or on more
-    properties by use than UURBANAS."""
-    units, values = {}, {}
+def by_use(row: dict, code: str) -> tuple[dict, dict, dict]:
+    """({use: properties}, {use: cadastral value or None}, {use: properties whose value is not published}) of an urban
+    row; fails on a blank count or on more properties by use than UURBANAS."""
+    units, values, hidden = {}, {}, {}
     for use, col in USES.items():
         n = _num(row.get(f"UU_{col}"))
         if n is None:
             raise RuntimeError(f"URBANA: {code} has no UU_{col}")
         units[use], values[use] = int(n), _num(row.get(f"V_CAT_{col}"))
+        hidden[use] = units[use] if values[use] is None else 0
     total = _num(row.get("UURBANAS")) or 0
     if sum(units.values()) > total:
         raise RuntimeError(f"URBANA: {code} has {sum(units.values())} properties by use, more than UURBANAS {total:.0f}")
-    return units, values
+    return units, values, hidden
 
 
 def _fold(old: list[dict], field: str):
-    """A merged municipality's field: revision null, a sum of the parts (by use, too), null if any part is null."""
+    """A merged municipality's field: revision null; a sum of the parts, null if any part is null; a value by use is
+    the sum of the parts that publish it (null when none does), and the hidden_units of the others say what is
+    missing."""
     if field == "revision":
         return None
+    if field == "use_values":
+        return {u: None if all(o[field][u] is None for o in old) else sum(o[field][u] or 0 for o in old) for u in USES}
     if field in BY_USE:
-        return {u: None if any(o[field][u] is None for o in old) else sum(o[field][u] for o in old) for u in USES}
+        return {u: sum(o[field][u] for o in old) for u in USES}
     return None if any(o[field] is None for o in old) else sum(o[field] for o in old)
 
 
@@ -103,8 +109,8 @@ def _rounded(v):
 
 def parse(urban: list[dict], rustic: list[dict], year: int = YEAR) -> dict:
     """{ine: record} of both files, merged codes folded (additive fields summed, revision null), with checks: every
-    row is of `year`, no foral province appears, every other province has rows in both files and the urban file has
-    the thirteen UU_ columns."""
+    row is of `year`, no foral province appears, every other province has rows in both files, every municipality has
+    an urban row and the urban file has the thirteen UU_ columns."""
     head = set().union(*urban) if urban else set()
     if missing := [f"UU_{c}" for c in USES.values() if f"UU_{c}" not in head]:
         raise RuntimeError(f"URBANA: no column {missing} (the Catastro changed the uses)")
@@ -122,13 +128,15 @@ def parse(urban: list[dict], rustic: list[dict], year: int = YEAR) -> dict:
             if label == "URBANA":
                 rev = _num(row.get("ULT_REVISION"))
                 rec["revision"] = int(rev) if rev else None
-                rec["uses"], rec["use_values"] = by_use(row, code)
+                rec["uses"], rec["use_values"], rec["hidden_units"] = by_use(row, code)
             for field, col in columns.items():
                 v = _num(row.get(col))
                 rec[field] = None if v is None else v * RUSTIC_SCALE.get(field, 1)
         missing = set(PROVINCES) - set(FORAL_PROVINCES) - seen
         if missing:
             raise RuntimeError(f"{label}: no rows for provinces {sorted(missing)}")
+    if rustic_only := sorted(c for c, r in out.items() if r["uses"] is None):
+        raise RuntimeError(f"RUSTICA: {rustic_only[:5]} have no URBANA row (every municipality has urban properties)")
     for new, parts in MERGED.items():
         if not all(p in out for p in parts):
             continue  # the Catastro has caught up with the merger

@@ -93,12 +93,27 @@ class CatastroParseTest(unittest.TestCase):
         self.assertEqual(out["15902"]["uses"]["residencial"], 100)
         self.assertEqual(out["15902"]["use_values"]["oficinas"], 200_000)
 
-    def test_a_merger_value_by_use_is_null_when_a_part_hides_it(self):
+    def test_a_merger_value_by_use_sums_the_parts_that_publish_it(self):
         urban, rustic = every_province([urban_row("15026"), urban_row("15063", V_CAT_OFICINAS=None)],
                                        [rustic_row("15026"), rustic_row("15063")])
         rec = cat.parse(urban, rustic)["15902"]
-        self.assertIsNone(rec["use_values"]["oficinas"])
+        self.assertEqual(rec["use_values"]["oficinas"], 100_000)  # 15026's; 15063 hides its 5
         self.assertEqual(rec["uses"]["oficinas"], 10)
+        self.assertEqual(rec["hidden_units"]["oficinas"], 5)
+        self.assertIsNone(rec["use_values"]["solar"])  # no part publishes it
+        self.assertEqual(rec["hidden_units"]["solar"], 0)  # and no part has any
+
+    def test_the_hidden_units_are_those_of_a_blank_value(self):
+        urban, rustic = every_province()
+        urban[0] = urban_row(urban[0]["COD_INE_MUNI"], V_CAT_INDUSTRIAL=None)
+        rec = cat.parse(urban, rustic)[urban[0]["COD_INE_MUNI"]]
+        self.assertEqual(rec["hidden_units"]["industrial"], 5)
+        self.assertEqual(rec["hidden_units"]["residencial"], 0)
+
+    def test_a_municipality_only_in_the_rustic_file_raises(self):
+        urban, rustic = every_province(extra_rustic=[rustic_row("28002")])
+        with self.assertRaisesRegex(RuntimeError, "no URBANA row"):
+            cat.parse(urban, rustic)
 
     def test_a_foral_row_raises(self):
         urban, rustic = every_province([urban_row("31001")])
