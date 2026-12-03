@@ -53,7 +53,7 @@ export function cienRows(budgets, figures, side, spain = null) {
   const names = new Map((budgets.sides?.[side]?.slices || []).map((s) => [s.id, s.name]));
   return Object.entries(figures?.cien?.[side] || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({
     key: k, label: names.get(k) ?? k, value: v, text: euros100(v),
-    ...(spain ? { sub: t("adv.hac.cien.spainValue", { value: euros100(spain.cien[side][k]) }) } : {}),
+    ...(spain ? { sub: t("cien.spainValue", { value: euros100(spain.cien[side][k]) }) } : {}),
   }));
 }
 /** An IRPF cell: the figure, or «régimen foral» in the four provinces the AEAT statistic leaves out. */
@@ -95,6 +95,32 @@ export function payTiles(pmp) {
     { label: t("adv.hac.pay.missing"), value: int(s.municipalities - s.reporting),
       sub: t("adv.hac.pay.missing.sub", { of: int(s.municipalities) }) },
   ];
+}
+
+/** «Cada 100 €»: where each 100 € goes and comes from, Spain's or the province of the last row clicked, with a switch
+ * between the two sides that keeps the province. Returns show(row | null) for a province row ({key, name}) or Spain. */
+export function mountCien(host, budgets) {
+  const body = section(host, { title: t("adv.hac.cien"), note: esc(t("adv.hac.cien.note", { year: budgets.year })) });
+  let shown = null, side = CIEN_SIDES[0];
+  function show(row = shown) {
+    shown = row;
+    body.replaceChildren();
+    body.insertAdjacentHTML("beforeend", `<div class="adv-row"><b>${esc(row ? row.name : t("adv.hac.spain"))}</b>${
+      row ? `<button type="button" class="adv-link" data-spain>${esc(t("adv.hac.backSpain"))}</button>` : ""}</div>`);
+    body.querySelector("[data-spain]")?.addEventListener("click", () => show(null));
+    const controls = body.appendChild(document.createElement("div"));
+    controls.className = "adv-row";
+    segmented(controls, {
+      label: t("adv.hac.cien"), value: side,
+      options: CIEN_SIDES.map((s) => ({ value: s, label: budgets.sides?.[s]?.name ?? s })),
+      onChange: (s) => { side = s; show(); },
+    });
+    // wrap: a long slice name keeps «España: x» whole on a line of its own instead of cutting it
+    barList(body, { ariaLabel: budgets.sides?.[side]?.name ?? t("adv.hac.cien"), wrap: true,
+                    rows: cienRows(budgets, row ? budgets.provinces[row.key] : budgets.spain, side, row ? budgets.spain : null) });
+  }
+  show(null);
+  return show;
 }
 
 export async function mountHacienda(ctx) {
@@ -146,30 +172,10 @@ export async function mountHacienda(ctx) {
     columns: views.euros,
     onClick: (r) => { app.selectState(r.ref, { fly: true }); showCien(r); },
   });
-
-  // Where each 100 € goes and comes from: Spain's, or the province of the last row clicked.
-  const cBody = section(host, { title: t("adv.hac.cien"), note: esc(t("adv.hac.cien.note", { year: budgets.year })) });
-  let cienRow = null, cienSide = CIEN_SIDES[0];
-  function showCien(row = cienRow) {
-    cienRow = row;
-    cBody.replaceChildren();
-    cBody.insertAdjacentHTML("beforeend", `<div class="adv-row"><b>${esc(row ? row.name : t("adv.hac.spain"))}</b>${
-      row ? `<button type="button" class="adv-link" data-spain>${esc(t("adv.hac.backSpain"))}</button>` : ""}</div>`);
-    cBody.querySelector("[data-spain]")?.addEventListener("click", () => showCien(null));
-    const controls = cBody.appendChild(document.createElement("div"));
-    controls.className = "adv-row";
-    segmented(controls, {
-      label: t("adv.hac.cien"), value: cienSide,
-      options: CIEN_SIDES.map((s) => ({ value: s, label: budgets.sides?.[s]?.name ?? s })),
-      onChange: (s) => { cienSide = s; showCien(); },
-    });
-    barList(cBody, { ariaLabel: budgets.sides?.[cienSide]?.name ?? t("adv.hac.cien"),
-                     rows: cienRows(budgets, row ? budgets.provinces[row.key] : budgets.spain, cienSide, row ? budgets.spain : null) });
-  }
-  showCien(null);
+  const showCien = mountCien(host, budgets);
   host.insertAdjacentHTML("beforeend", sourcesHtml(data, [irpf.source, budgets.source, debt.source,
     ...(pmp ? [pmp.source] : [])], [
-    t("adv.hac.c1"), t("adv.hac.c2"), t("adv.hac.c3"), ...(pmp ? [t("adv.hac.pay.c", { limit: pmp.limit })] : []),
+    t("adv.hac.c1"), t("adv.hac.c2"), t("adv.hac.c3"), t("adv.hac.c4"), ...(pmp ? [t("adv.hac.pay.c", { limit: pmp.limit })] : []),
   ]));
   host.querySelector(".adv-sources")?.classList.add("wrap-vintage"); // the PMP's long vintage (advisors.css)
   return host;

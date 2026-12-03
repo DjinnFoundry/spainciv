@@ -61,7 +61,22 @@ class ModelTest(unittest.TestCase):
     def test_numbers_in_each_language(self):
         got = model("""const es = [M.euros100(8.4), M.euros100(12.345, 2), M.euros100(null)];
           lang('en'); out([es, [M.euros100(8.4), M.euros100(-1.2)]]);""")
-        self.assertEqual(got, [["8,4 €", "12,35 €", "–"], ["€8.4", "€-1.2"]])
+        self.assertEqual(got, [["8,4 €", "12,35 €", "–"], ["€8.4", "€\u22121.2"]])  # the minus sign, not a hyphen
+
+    def test_a_modelled_count_is_rounded_to_two_figures(self):
+        self.assertEqual(model("out([5708, 273, 70135, 64, 99.6].map(M.roughly));"), [5700, 270, 70000, 64, 100])
+
+    def test_an_extreme_side_is_flagged(self):
+        # Valdelacalzada's income: 285,963 € net, «Del Estado» −638.29 of every 100 and the IBI 201.70.
+        got = model("""const t = { gasto: { a: 60, b: 40 }, ingreso: { a: 201.7, b: -638.29, c: 536.59 } };
+          out([M.extreme(t, 'gasto'), M.extreme(t, 'ingreso'), M.extreme({ x: { a: -9.9, b: 100, c: null } }, 'x')]);""")
+        self.assertEqual(got, [False, True, False])
+
+    def test_a_slice_that_leaves_out_longer_codes_says_so(self):
+        got = model("""const doc = { sides: { ingreso: { slices: [{ id: 'ibi', codes: ['112'] }, { id: 'estado', codes: ['10', '42'] },
+            { id: 'impuestos', codes: ['1', '2'] }, { id: 'tasas', codes: ['3'] }] } } };
+          out(doc.sides.ingreso.slices.map((s) => M.nested(doc, 'ingreso', s)));""")
+        self.assertEqual(got, [False, False, True, False])
 
     def test_the_links_keys_round_trip(self):
         got = model("""out([M.sliceKey(M.parseSlice('gasto.fiestas')), M.parseSlice('ingreso.ibi', DOC), M.parseSlice('ingreso.nada', DOC),
@@ -109,15 +124,16 @@ class ExtensionTest(unittest.TestCase):
         self.assertEqual(got["domain"], self.doc["domain"]["gasto"]["fiestas"])
         self.assertTrue(got["heading"].startswith("Fiestas populares"))
         self.assertIn("«Gasto del ayuntamiento»", got["note"])  # A127: the neighbour by its name in lenses.json
-        self.assertTrue(got["tip"][0].startswith("Fiestas populares: "))
-        self.assertIn("Madrid: ", " ".join(got["tip"]))
+        self.assertTrue(got["tip"][0].startswith("Madrid: "))  # the hex's own figure is the lens line, not repeated
+        self.assertNotIn("Fiestas populares", " ".join(got["tip"]))
         self.assertIn("ayto=28079", got["hash"])
 
     def test_another_slice_repaints_and_the_link_follows(self):
         got = extension("#lens=cada_100&cien=ingreso.ibi")
         self.assertEqual(got["national"], self.doc["spain"]["ingreso"]["ibi"])
         self.assertIn("cien=ingreso.ibi", got["hash"])
-        self.assertTrue(got["tip"][0].startswith("IBI: "))
+        self.assertIn("«Impuestos y tasas locales»", got["note"])  # the income side points to the taxes lens
+        self.assertNotIn("Gasto del ayuntamiento", got["note"])
         default = extension("#lens=cada_100")
         self.assertNotIn("cien=", default["hash"])  # gasto.fiestas is the default
         self.assertEqual(default["national"], self.doc["spain"]["gasto"]["fiestas"])
@@ -131,6 +147,94 @@ class ExtensionTest(unittest.TestCase):
         world = json.loads((DATA / "world.json").read_text())
         k = self.doc["parts"][self.doc["cells"].index(cell)][0][0]
         self.assertIn(f"ayto={world['counties'][k]['geoid']}", got["after"])
+
+    def test_a_slice_the_data_lacks_falls_back_to_the_default_in_the_link_too(self):
+        got = extension("#lens=cada_100&cien=gasto.bogus")
+        self.assertEqual(got["national"], self.doc["spain"]["gasto"]["fiestas"])
+        self.assertNotIn("cien=", got["hash"])
+
+    def test_the_chosen_slice_shows_its_note(self):
+        got = extension("#lens=cada_100&cien=ingreso.estado", """got.list = dock.querySelector('[data-slices]').innerHTML;""")
+        self.assertEqual(got["list"].count('class="wk-note muted"'), 1)
+        self.assertIn("diputación foral (artículo 46)", got["list"])
+
+    def test_the_search_picks_the_largest_match(self):
+        got = extension("#lens=cada_100", """
+            dock.querySelector('#cn-input').value = 'alcal';
+            dock.querySelector('.ap-search').onsubmit({ preventDefault() {} });
+            await settle();
+            got.after = location.hash;
+            got.town = dock.querySelector('[data-town]').innerHTML;""")
+        self.assertIn("ayto=28005", got["after"])  # Alcalá de Henares, the largest «alcal…»
+        self.assertIn("Alcalá de Henares", got["town"])
+
+    def test_show_on_the_map_rings_the_town_halls_hexes(self):
+        got = extension("#lens=cada_100&ayto=28079", """
+            const before = app.state.highlight;
+            dock.querySelector('[data-town]').onclick({ target: { closest: (s) => (s === '[data-fly]' ? {} : null) } });
+            got.ringed = before === null && app.state.highlight?.cells?.size > 0;""")
+        self.assertTrue(got["ringed"])
+
+    def test_the_side_switch_changes_the_list_and_not_the_map(self):
+        got = extension("#lens=cada_100", """
+            dock.querySelector('.cn-sides').onclick({ target: { closest: () => ({ dataset: { side: 'ingreso' } }) } });
+            await settle();
+            got.list = dock.querySelector('[data-slices]').innerHTML;
+            got.after = { national: l.national, hash: location.hash };""")
+        self.assertIn('data-slice="ingreso.ibi"', got["list"])
+        self.assertNotIn('data-slice="gasto.fiestas"', got["list"])
+        self.assertEqual(got["after"]["national"], got["national"])
+        self.assertNotIn("cien=", got["after"]["hash"])
+
+    def test_the_panel_says_what_a_click_does_and_cites_the_date(self):
+        got = extension("#lens=cada_100", """
+            got.hint = l.click_hint ?? null;
+            got.source = dock.querySelector('[data-source]').textContent;
+            app.setMode(null);
+            await settle();
+            got.hintClosed = l.click_hint ?? null;""")
+        self.assertEqual(got["hint"], "Haz clic para ver sus ayuntamientos")
+        self.assertIn("actualizado el 16 de diciembre de 2025", got["source"])
+        self.assertIsNone(got["hintClosed"])
+
+    def test_the_residents_of_a_hex_are_an_even_spread_rounded(self):
+        cell, parts = next((c, p) for c, p in zip(self.doc["cells"], self.doc["parts"])
+                           if len(p) >= 2 and p[0][1] > 1000 and p[0][1] % 100)
+        got = extension("#lens=cada_100", f"""
+            app.emit('mapclick', {{ cell: {cell}, city: null }});
+            await settle();
+            got.list = dock.querySelector('[data-results]').innerHTML;""")
+        self.assertIn("si se reparten por superficie", got["list"])
+        exact = f"{parts[0][1]:,}".replace(",", ".")
+        self.assertNotIn(f"≈ {exact} ", got["list"])
+
+    def test_an_extreme_town_hall_gets_a_warning(self):
+        got = extension("#lens=cada_100&ayto=06901", """got.text = dock.querySelector('[data-town]').innerHTML;""")
+        self.assertIn("Alguna partida sale en negativo", got["text"])
+        self.assertIn("285.963", got["text"])
+        self.assertIn("\u2212638,3", got["text"])
+        madrid = extension("#lens=cada_100&ayto=28079", """got.text = dock.querySelector('[data-town]').innerHTML;""")
+        self.assertNotIn("Alguna partida sale en negativo", madrid["text"])
+
+    def test_a_failed_load_hides_the_search_and_retries_on_the_next_open(self):
+        got = js_app.run(js_app.app_script("cien", ["hacienda_cien"]) + """
+            let fail = true;
+            const loads = [];
+            app.loadData = async (n) => { loads.push(n); if (fail) throw new Error('offline'); return read(n); };
+            await go('#lens=cada_100');
+            for (let i = 0; i < 4; i++) await tick();
+            const l = app.lensById.get('cada_100');
+            const got = { hidden: dock.querySelector('.ap-search').hidden, error: dock.querySelector('[data-slices]').innerHTML };
+            fail = false;
+            app.emit('lens', l);
+            for (let i = 0; i < 4; i++) await tick();
+            got.again = { hidden: dock.querySelector('.ap-search').hidden, national: l.national ?? null, loads: loads.length };
+            out(got);""")
+        self.assertTrue(got["hidden"])
+        self.assertIn("No se pudieron cargar", got["error"])
+        self.assertFalse(got["again"]["hidden"])
+        self.assertIsNotNone(got["again"]["national"])
+        self.assertEqual(got["again"]["loads"], 4)
 
     def test_a_town_hall_without_a_liquidation_says_so(self):
         got = extension("#lens=cada_100&ayto=01001", """got.text = dock.querySelector('[data-town]').innerHTML;""")

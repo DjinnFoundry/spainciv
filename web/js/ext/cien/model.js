@@ -8,8 +8,23 @@ export const DEFAULT = "gasto.fiestas";
 export const RESULTS = 8; // search results shown at most
 export const TIP_TOWNS = 3; // municipalities of a hex the tooltip names at most
 
-/** "8,4 €" / "€8.4": euros of every 100, `d` decimals; "–" without a figure. */
-export const euros100 = (v, d = 1) => (v == null || !Number.isFinite(v) ? "–" : withCurrency(fixed(v, d)));
+export const EXTREME = [-10, 100]; // a town hall's slice outside these euros of every 100 gets a warning under its list
+
+/** "8,4 €" / "€8.4" / "−1,2 €": euros of every 100, `d` decimals, a negative with the minus sign; "–" without one. */
+export const euros100 = (v, d = 1) => (v == null || !Number.isFinite(v) ? "–" : withCurrency(fixed(v, d)).replace("-", "\u2212"));
+
+/** A count to two significant figures: 5708 → 5700, 273 → 270, 64 → 64. For figures modelled by spreading, which
+ *  an exact count would oversell. */
+export const roughly = (n) => (n < 100 ? Math.round(n) : Number(n.toPrecision(2)));
+
+/** Whether a town hall's side has a slice outside EXTREME: some slice went negative (refunds or cancellations above
+ *  what was booked), which throws the rest off. */
+export const extreme = (town, side) => Object.values(town[side]).some((v) => v != null && (v < EXTREME[0] || v > EXTREME[1]));
+
+/** Whether a slice's codes start codes of another slice of its side, which it then leaves out (income article 1 without
+ *  the IBI's 112-114 and the State's 10). */
+export const nested = (doc, side, slice) => doc.sides[side].slices.some((o) => o !== slice
+  && o.codes.some((c) => slice.codes.some((mine) => c !== mine && c.startsWith(mine))));
 
 /** "gasto.fiestas" → {side, id} when the doc (or, without one, the shape) has that slice; else null. */
 export function parseSlice(v, doc = null) {

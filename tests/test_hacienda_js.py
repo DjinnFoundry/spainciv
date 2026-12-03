@@ -116,6 +116,37 @@ class HaciendaSectionTest(unittest.TestCase):
         self.assertEqual(got["alava"], [])  # no Álava town hall sent its liquidation
         self.assertEqual(got["lenses"][-1], "cada_100")
 
+    def test_the_side_switch_and_a_province_click_keep_each_other(self):
+        # «Cada 100 €»: the income side, then a province row: its 8 income slices with Spain's figure beside each.
+        got = run("""
+            setCountry({ country: { id: 'es', lang: 'es', locale: 'es-ES', currency: 'EUR' } }, null);
+            // Just enough of the DOM: HTML kept as text, children, listeners a test can fire.
+            const elem = () => ({ children: [], innerHTML: '', className: '', on: {}, attrs: {},
+              setAttribute(k, v) { this.attrs[k] = v; }, appendChild(c) { this.children.push(c); return c; },
+              replaceChildren() { this.children = []; this.innerHTML = ''; },
+              insertAdjacentHTML(_, h) { this.innerHTML += h; },
+              querySelector(sel) { return sel === '.adv-sec-body' ? (this.body ??= elem()) : null; },
+              querySelectorAll: () => [], addEventListener(type, f) { (this.on[type] ||= []).push(f); } });
+            globalThis.document = { createElement: elem };
+            globalThis.CSS = { escape: (s) => s };
+            const H = await import('./web/js/ext/advisors/views/hacienda.js');
+            const budgets = file('hacienda').budgets;
+            const host = elem();
+            const show = H.mountCien(host, budgets);
+            const body = host.children[0].body;
+            const bars = () => body.children.find((c) => c.className.startsWith('adv-bars'));
+            const rows = () => ({ n: (bars().innerHTML.match(/data-key=/g) || []).length,
+                                  spain: (bars().innerHTML.match(/class="sub">España: /g) || []).length,
+                                  wrap: bars().className.includes('wrap') });
+            const seg = body.children.find((c) => c.className === 'adv-row').children[0];
+            seg.on.click[0]({ target: { closest: () => ({ dataset: { v: 'ingreso' } }) } });
+            const spain = { ...rows(), head: body.innerHTML.includes('España') };
+            show({ key: '45', name: 'Toledo' });
+            out({ spain, toledo: { ...rows(), head: body.innerHTML.includes('Toledo') } });
+        """)
+        self.assertEqual(got["spain"], {"n": 8, "spain": 0, "wrap": True, "head": True})
+        self.assertEqual(got["toledo"], {"n": 8, "spain": 8, "wrap": True, "head": True})
+
     def test_the_payment_view_counts_town_halls_and_a_map_without_pmp_has_none(self):
         got = run("""
             setCountry({ country: { id: 'es', lang: 'es', locale: 'es-ES', currency: 'EUR' } }, null);
