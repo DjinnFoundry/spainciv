@@ -237,3 +237,140 @@ class CardTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+APP = """
+import { readFileSync } from 'node:fs';
+const FIXED = Date.parse(__NOW__);
+const RealDate = Date;
+globalThis.Date = class extends RealDate {
+  constructor(...a) { super(...(a.length ? a : [FIXED])); }
+  static now() { return FIXED; }
+};
+const read = (n) => JSON.parse(readFileSync(`sites/es/data/${n}.json`, 'utf8'));
+const world = read('world');
+const { setCountry } = await import('./web/js/app/country.js');
+setCountry({ country: { ...world.country, lang: 'es', locale: 'es-ES', product: 'spainciv', sunset: true } }, null);
+class El {
+  constructor(tag) { this.tag = tag; this.style = {}; this.dataset = {}; this.attrs = {}; this.kids = new Map(); this.on = {};
+    this.textContent = ''; this.innerHTML = ''; this.removed = false; const cls = new Set(); this.cls = cls;
+    this.classList = { toggle: (c, v) => ((v ?? !cls.has(c)) ? cls.add(c) : cls.delete(c)), contains: (c) => cls.has(c), add: (c) => cls.add(c) }; }
+  getContext() { return { createImageData: (w, h) => ({ width: w, data: new Uint8ClampedArray(w * h * 4) }), putImageData() {} }; }
+  setAttribute(k, v) { this.attrs[k] = v; }
+  addEventListener(k, f) { this.on[k] = f; }
+  querySelector(sel) { if (!this.kids.has(sel)) this.kids.set(sel, new El(sel)); return this.kids.get(sel); }
+  appendChild(el) { this.kids.set(el, el); return el; }
+  remove() { this.removed = true; }
+}
+const docOn = {};
+globalThis.document = { hidden: false, createElement: (tag) => new El(tag), body: new El('body'),
+  addEventListener: (k, f) => { (docOn[k] ||= []).push(f); } };
+globalThis.location = { hash: '#layers=ahora&x=1' };
+const timers = [];
+const realSet = setTimeout;
+globalThis.setTimeout = (f, ms) => { if (ms > 1000) { timers.push(ms); return 0; } return realSet(f, ms); };
+const { makeGrid } = await import('./web/js/hex.js');
+const { install } = await import('./web/js/ext/ahora/index.js');
+const overlays = [], loads = [];
+let toggle = null, highlight = null, draws = 0;
+const app = {
+  w: { grid: makeGrid(world.grid), raw: { owner: world.owner, states: world.states, counties: world.counties, county: world.county } },
+  data: { world }, state: { lens: null }, cam: { scale: 1 },
+  registerOverlay(o) { overlays.push(o); return () => overlays.splice(overlays.indexOf(o), 1); },
+  requestDraw() { draws++; },
+  loadData: async (n) => (loads.push(n), read(n)),
+  setHighlight(h) { highlight = h; }, highlightBounds: () => null, fitBounds() {},
+  ui: { addMapToggle: (t) => (toggle = t) },
+};
+install(app);
+const card = () => [...document.body.kids.values()].find((el) => !el.removed) ?? null;
+const text = (sel) => card().querySelector(sel).textContent;
+const html = (sel) => card().querySelector(sel).innerHTML;
+const click = (act, k) => card().on.click({ target: { closest: () => ({ dataset: { act, k } }) } });
+const wait = (ms = 30) => new Promise((r) => realSet(r, ms));
+const out = (x) => { console.log(JSON.stringify(x)); process.exit(0); };
+"""
+
+
+def run_app(body: str, now: str = "2026-12-03T12:00:00Z"):
+    return js_app.run(APP.replace("__NOW__", json.dumps(now)) + body)
+
+
+@unittest.skipUnless(js_app.NODE, "node is not installed")
+@unittest.skipUnless((DATA / "fiestas.json").exists() and (DATA / "eclipses.json").exists(), "Spain's data is not built")
+class ExtensionTest(unittest.TestCase):
+    def test_the_toggle_starts_the_night_and_the_card(self):
+        got = run_app("""
+            const off = [toggle.get(), overlays.length, card()];
+            toggle.set(true);
+            await wait(200);
+            out({ off, toggle: [toggle.id, toggle.default, toggle.icon], overlay: overlays.map((o) => [o.id, o.z, o.snapshot]),
+                  loads, built: app.ahora.built(), clock: text('.ah-clock'), sun: text('.ah-sun'), fiestas: html('.ah-fiestas'),
+                  ecl: html('.ah-ecl'), fold: html('.ah-lines'), timers, draws });
+        """)
+        self.assertEqual(got["off"], [False, 0, None])
+        self.assertEqual(got["toggle"], ["ahora", False, "🌙"])
+        self.assertEqual(got["overlay"], [["ahora-night", -14, False]])
+        self.assertEqual(sorted(got["loads"]), ["eclipses", "fiestas"])
+        self.assertTrue(got["built"])
+        self.assertEqual(got["clock"], "Son las 13:00, hora peninsular; las 12:00 en Canarias.")
+        self.assertRegex(got["sun"], r"^Es de día en toda España\.")
+        self.assertIn("Hoy cae en su fecha:", got["fiestas"])
+        self.assertIn("«Del 30 de noviembre al 8 de diciembre»", got["fiestas"])
+        self.assertIn('data-act="month"', got["fiestas"])
+        self.assertIn("Faltan unos 240 días.", got["ecl"])
+        self.assertIn('data-act="eclipse"', got["ecl"])
+        self.assertIn("NASA", got["fold"])
+        self.assertEqual(got["timers"], [60000 + 50])  # the next whole minute
+        self.assertGreater(got["draws"], 0)
+
+    def test_off_removes_the_overlay_and_the_card(self):
+        got = run_app("""
+            toggle.set(true); await wait(200);
+            const c = card(); toggle.set(false);
+            out({ overlays: overlays.length, removed: c.removed, on: app.ahora.on() });
+        """)
+        self.assertEqual(got, {"overlays": 0, "removed": True, "on": False})
+
+    def test_a_hidden_tab_does_not_tick(self):
+        got = run_app("""
+            toggle.set(true); await wait(200);
+            const before = timers.length;
+            document.hidden = true; docOn.visibilitychange.forEach((f) => f());
+            app.ahora.tick();
+            const hidden = timers.length;
+            document.hidden = false; docOn.visibilitychange.forEach((f) => f());
+            out({ before, hidden, back: timers.length });
+        """)
+        self.assertEqual(got["hidden"], got["before"])
+        self.assertEqual(got["back"], got["before"] + 1)
+
+    def test_links_keep_the_toggle_on(self):
+        got = run_app("""
+            toggle.set(true); await wait(200);
+            click('month'); const month = location.hash;
+            click('eclipse'); const ecl = location.hash;
+            click('fiesta', '1'); 
+            out({ month, ecl, highlight: [...(highlight?.cells ?? [])] });
+        """)
+        self.assertIn("lens=fiestas_mes", got["month"])
+        self.assertIn("mes=12", got["month"])
+        self.assertIn("layers=ahora", got["month"])
+        self.assertIn("eclipse=2027-08-02", got["ecl"])
+        self.assertTrue(got["highlight"])  # Mágicas Navidades' hexes
+
+    def test_the_shadow_link_while_the_eclipse_passes(self):
+        got = run_app("""
+            toggle.set(true); await wait(200);
+            const ecl = html('.ah-ecl'); click('shadow');
+            out({ ecl, hash: decodeURIComponent(location.hash) });
+        """, now="2027-08-02T09:00:00Z")
+        self.assertIn("El eclipse está pasando ahora.", got["ecl"])
+        self.assertIn('data-act="shadow"', got["ecl"])
+        self.assertIn("eclipse_hora=11:00:00", got["hash"])
+        self.assertIn("lens=eclipses", got["hash"])
+
+    def test_no_card_without_the_sun_flag(self):
+        got = js_app.run(APP.replace("__NOW__", '"2026-12-03T12:00:00Z"').replace("sunset: true", "sunset: false")
+                         + "out({ toggle: toggle });")
+        self.assertIsNone(got["toggle"])

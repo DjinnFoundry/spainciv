@@ -60,7 +60,7 @@ export const SHADE = (alpha) => `rgba(8, 14, 46, ${alpha.toFixed(3)})`;
 export const LINE = { sunset: "#ff8a3d", sunrise: "#f6e3a1" };
 
 /** Where each hex is on Earth for a map's projection (world.json country.projection): lonLat(cell) → [lon, lat] of its
- *  centre, and region(cell) → 1 inside an inset's box, 0 elsewhere. Inside the box every hex takes the inset's
+ *  centre, and region(cell, lonLat?) → 1 inside an inset's box, 0 elsewhere. Inside the box every hex takes the inset's
  *  lon/lat, the sea around the islands too, so the night there is the islands' night (geo.js gives the sea of the box
  *  the main map's lon/lat); null without a projection. */
 export function hexGeo(projection, grid) {
@@ -71,8 +71,8 @@ export function hexGeo(projection, grid) {
   const lonLat = (i) => all.inverse(grid.cx(i), grid.cy(i));
   return {
     lonLat,
-    region(i) {
-      const [a, b] = lonLat(i), [c, d] = main.inverse(grid.cx(i), grid.cy(i));
+    region(i, [a, b] = lonLat(i)) {
+      const [c, d] = main.inverse(grid.cx(i), grid.cy(i));
       return a === c && b === d ? 0 : 1;
     },
   };
@@ -80,7 +80,7 @@ export function hexGeo(projection, grid) {
 
 /**
  * createNight({grid, owner, lonLat, region}) → the night on a grid of hexes:
- *   lonLat(cell) → [lon, lat] of the hex's centre; region(cell) → 0 for the main map, k > 0 for the kth inset (a line
+ *   lonLat(cell) → [lon, lat] of the hex's centre; region(cell, its lonLat) → 0 for the main map, k > 0 for the kth inset (a line
  *   never joins two regions: the Canaries are drawn beside the peninsula, not where they are)
  *   codes(now, out?)          → Uint8Array of every hex's code (codeOf)
  *   lines(codes, now)         → [{region, kind: "sunset" | "sunrise", edges ([x0, y0, x1, y1] in world km), day (the
@@ -96,11 +96,11 @@ export function createNight({ grid, owner, lonLat, region }) {
   const lon = new Float64Array(n), sinLat = new Float64Array(n), cosLat = new Float64Array(n), reg = new Uint8Array(n);
   const landPoints = [];
   for (let i = 0; i < n; i++) {
-    const [x, y] = lonLat(i);
+    const ll = lonLat(i), [x, y] = ll;
     lon[i] = x;
     sinLat[i] = Math.sin(y * RAD);
     cosLat[i] = Math.cos(y * RAD);
-    reg[i] = region(i);
+    reg[i] = region(i, ll);
     if (owner[i] >= 0) landPoints.push({ cell: i, lon: x, lat: y });
   }
   const regions = [...new Set(reg)].sort((a, b) => a - b).map((r) => {

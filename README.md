@@ -170,6 +170,11 @@ lists the public data behind the map.
 - **Spain to discover**: a fog of war (Map menu, "To discover") over the land you have not looked at yet. Hovering,
   clicking, searching and the daily game clear it while the switch is on, more land at a time the farther out the map is
   zoomed; a panel counts the share of Spain explored, by region too.
+- **Spain now**: another switch in the Map menu ("Spain now", 🌙) shades the night over the map minute by minute, from
+  twilight to full night, and draws the line where the Sun is setting or rising. A card says what time it is on the
+  mainland and in the Canary Islands, where the Sun sets or rises now, which declared fiestas fall on their date today
+  (a click flies to them) and how long until the next solar eclipse
+  ([#layers=ahora](https://spainciv.djinnfoundry.com/#layers=ahora)).
 
 The map is in Spanish and English: it opens in the browser's language and a switch in the top bar changes it
 (interface in `web/js/i18n/`, data texts in an English overlay next to each data file; see docs/SPAIN.md). The US

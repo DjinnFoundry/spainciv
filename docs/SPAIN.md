@@ -663,6 +663,18 @@ annular one the ring too is watched through a filter. IGN's table of the 8,131
 municipalities checks it: the contacts come 3 to 5 s earlier at the median, from NASA's ΔT and IGN's town-hall heights.
 Rebuild with `process nasa_eclipses`, `process ign_eclipses` and `build spain_eclipses --country es`.
 
+## Spain now
+
+The map toggle «España ahora» (`web/js/ext/ahora`, DECISIONS A240-A242, E540-E543) shades every hex, land and sea, by
+the Sun's altitude at its centre this minute (NOAA's equations, as «Sol y reloj»; the bands are USNO's: −0.833°, −6°,
+−12°, −18°), with the hex edges where the Sun is on the horizon drawn orange at sunset and pale gold at sunrise; the
+Canaries inset gets its own line, an hour behind. It repaints on the minute, only the hexes that changed, and stops in
+a hidden tab. Its card gives both official clocks, where the Sun is setting or rising (or the first sunrise or sunset
+of the day when all Spain is in night or day), the declared fiestas whose source's date text falls on today (that
+text quoted beside each; `fiestas.json` `days`, read by `pipeline/build/fiesta_days.py`, F220), and the next eclipse
+of `eclipses.json` with a link to its lens, or to the moving shadow while it passes. The day changes at midnight on the
+peninsula's clock. Nothing is fetched or built for it beyond `build --country es`.
+
 ## Alike is not cause
 
 A section of the Explorer (`web/js/ext/advisors/views/parecidos.js`, `pipeline/build/spain_parecidos.py`, DECISIONS

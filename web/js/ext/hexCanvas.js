@@ -64,7 +64,7 @@ export function createHexCanvas(grid, cells, { pxPerKm, maxPx = MAX_PX, fills = 
   x0 -= R; y0 -= R; x1 += R; y1 += R;
   const k = Math.min(pxPerKm, maxPx / Math.max(x1 - x0, y1 - y0, 1));
   const width = Math.ceil((x1 - x0) * k), height = Math.ceil((y1 - y0) * k);
-  let cv = null, g = null, img = null, buf = null, rows = null, shown = null;
+  let cv = null, g = null, img = null, buf = null, rows = null, shown = null, view = null, vg = null;
 
   const fill = (i, code) => {
     const { start, len, first } = rows, color = fills[code] ?? 0;
@@ -82,6 +82,14 @@ export function createHexCanvas(grid, cells, { pxPerKm, maxPx = MAX_PX, fills = 
       img = g.createImageData(width, height);
       buf = new Uint32Array(img.data.buffer);
       rows = rasterise(grid, cells, x0, y0, k, width);
+      // What the map draws is a second canvas that the changed rectangle is copied to: a canvas written with
+      // putImageData is kept in memory and would be uploaded to the GPU on every frame of a drag.
+      if (typeof g.drawImage === "function") {
+        view = document.createElement("canvas");
+        view.width = width;
+        view.height = height;
+        vg = view.getContext("2d");
+      }
     }
     const all = full || !shown;
     const b = rows.box;
@@ -94,7 +102,14 @@ export function createHexCanvas(grid, cells, { pxPerKm, maxPx = MAX_PX, fills = 
       bx1 = Math.max(bx1, b[4 * i + 2]); by1 = Math.max(by1, b[4 * i + 3]);
     }
     shown = Uint8Array.from(codes);
-    if (bx1 >= bx0) g.putImageData(img, 0, 0, bx0, by0, bx1 - bx0 + 1, by1 - by0 + 1);
+    if (bx1 >= bx0) {
+      const w = bx1 - bx0 + 1, h = by1 - by0 + 1;
+      g.putImageData(img, 0, 0, bx0, by0, w, h);
+      if (vg) {
+        vg.clearRect(bx0, by0, w, h);
+        vg.drawImage(cv, bx0, by0, w, h, bx0, by0, w, h);
+      }
+    }
     if (measure) performance.measure?.(measure, { start: t0, end: performance.now() });
     return true;
   }
@@ -107,7 +122,7 @@ export function createHexCanvas(grid, cells, { pxPerKm, maxPx = MAX_PX, fills = 
       ctx.save();
       ctx.globalAlpha *= alpha;
       ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(cv, x0, y0, width / k, height / k);
+      ctx.drawImage(view ?? cv, x0, y0, width / k, height / k);
       ctx.restore();
     },
   };

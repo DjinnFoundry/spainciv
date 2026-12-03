@@ -17,7 +17,8 @@ import { country } from "../../app/country.js";
 import { copyText } from "../../app/share.js";
 import { t } from "../../i18n.js";
 import { esc, pct } from "../../format.js";
-import { createFog } from "./fog.js";
+import { mapCards } from "../mapCards.js";
+import { LENS_ALPHA, createFog } from "./fog.js";
 import * as M from "./model.js";
 
 const TOGGLE = "explore";
@@ -27,7 +28,6 @@ const TAP_PX = 40; // …and a click, a tap or a selected city
 const SAVE_MS = 400;
 const RESET_MS = 4000; // how long the reset button stays armed after its first click
 const Z = -10; // over the map, under the selection, the hover outline, the highlights and every other overlay
-const LENS_ALPHA = 0.55; // the fog over an active lens: thinner, so the lens still reads under it
 
 const storage = () => {
   try {
@@ -189,7 +189,7 @@ export function install(app) {
         </div>
       </div>`;
     panel.addEventListener("click", onPanelClick);
-    document.body.appendChild(panel);
+    mapCards().appendChild(panel);
     setFolded(folded());
     renderPanel();
   }
