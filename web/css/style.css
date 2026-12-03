@@ -366,7 +366,7 @@ button.dk-item:hover, .dk-item[aria-current] { background: rgba(90,74,36,.3); }
 .ms-month.on { color: var(--gold-bright); border-color: var(--gold); background: rgba(90,74,36,.35); }
 .ms-month.on i { background: var(--gold-bright); }
 .ms-month.on i.down { background: #e2825c; }
-.ms-links { margin: 14px 0 0; }
+.ms-links { margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 6px 16px; } /* two links or more once a third page shares the month (ext/bodas) */
 .ms-link { padding: 0; background: none; border: none; color: var(--gold-bright); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .ms-link:hover { color: var(--ink); }
 

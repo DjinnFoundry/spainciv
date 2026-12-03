@@ -161,7 +161,7 @@ export function install(app) {
     dock.innerHTML = `
       ${panelHead(t("bodas.panel"), t("bodas.close"))}
       <div class="ms-strip" aria-label="${esc(t("bodas.months"))}"></div>
-      <div class="cl-tabs" role="tablist" aria-label="${esc(t("bodas.forms"))}">${tabs}</div>
+      <div class="cl-tabs cl-tabs-3" role="tablist" aria-label="${esc(t("bodas.forms"))}">${tabs}</div>
       ${panelKey()}
       <div data-prose></div>
       <h3 class="wk-h3" data-top-h></h3>
