@@ -272,6 +272,26 @@
 .cv-cz-k.zero { opacity: .55; }
 .cv-cz-k.lit { color: var(--gold-bright); }
 
+/* ---------- census residents (Spain: vecinos.js) ---------- */
+.vz-figs { max-width: calc(var(--n, 10) * 30px); }
+.vz-set.focus .cv-fig:not(.lit) { opacity: .32; filter: grayscale(.7); }
+.vz-set.focus .cv-fig.lit { transform: translateY(-2px); }
+.vz-count { margin: 4px 0 6px; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-dim); }
+.vz-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.vz-card {
+  display: grid; grid-template-columns: 18px 1fr; gap: 6px; align-items: start; padding: 5px 8px 5px 5px; border-radius: 5px;
+  font-size: 11.5px; line-height: 1.4; color: var(--ink); background: rgba(0,0,0,.22); border: 1px solid rgba(201,164,92,.18);
+  transition: border-color .12s, background .12s, opacity .12s;
+}
+.vz-n { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font: 600 10px var(--sans); color: var(--gold-bright); background: rgba(201,164,92,.16); }
+.vz-card.lit { border-color: rgba(236,208,142,.8); background: rgba(236,208,142,.1); }
+.vz-set.focus .vz-card:not(.lit) { opacity: .5; }
+.vz-more {
+  margin: 8px 0 2px; padding: 4px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; color: var(--gold-bright);
+  background: rgba(201,164,92,.12); border: 1px solid rgba(201,164,92,.5);
+}
+.vz-more:hover, .vz-more:focus-visible { background: rgba(201,164,92,.25); }
+
 /* ---------- districts ---------- */
 .cv-dcs { display: flex; flex-direction: column; gap: 6px; }
 .cv-dc {

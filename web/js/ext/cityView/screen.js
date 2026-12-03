@@ -1,7 +1,8 @@
 // The city screen: a docked dashboard (a bottom sheet on phones) with the header (and its city-type badge),
-// Citizens (figure rows from citizens.json), Districts (districts.json + military.json), Economy, Workforce,
-// Resources and Compare. Plain HTML strings + inline SVG charts; render(el, model, handlers) fills `el`. The
-// citizens and districts files load on demand (h.loadData) and fill their sections when they arrive.
+// Citizens (figure rows from citizens.json; ten census residents from vecinos.json where the site has it), Districts
+// (districts.json + military.json), Economy, Workforce, Resources and Compare. Plain HTML strings + inline SVG charts;
+// render(el, model, handlers) fills `el`. The citizens and districts files load on demand (h.loadData) and fill their
+// sections when they arrive.
 import { country } from "../../app/country.js";
 import { dollars, esc, fixed, int, pct, withCurrency } from "../../format.js";
 import { t } from "../../i18n.js";
@@ -12,6 +13,7 @@ import { isCapital } from "../../world.js";
 import { sparkline, meter, bar } from "./charts.js";
 import { popSeries, rankCount, resourceValue, LAND } from "./model.js";
 import { citizensHtml, mountCitizens } from "./citizens.js";
+import { vecinosHtml, mountVecinos } from "./vecinos.js";
 import { badgeHtml, cityDistricts, districtsHtml } from "./districts.js";
 
 const TABS = [
@@ -25,6 +27,10 @@ const TABS = [
 
 const signed = (g, d = 1) => (g == null ? "–" : `${g >= 0 ? "+" : "−"}${pct(Math.abs(g), d)}`);
 const isUS = () => country().id === "us";
+// Citizens: ten census residents where the site has vecinos.json (Spain), the ACS figure rows elsewhere.
+const people = () => (country().data?.includes("vecinos")
+  ? { file: "vecinos", html: vecinosHtml, mount: mountVecinos }
+  : { file: "citizens", html: citizensHtml, mount: mountCitizens });
 const areaGroup = () => t("cv.areaGroup");
 const rankCache = new WeakMap();
 function countOf(cities, key) {
@@ -124,7 +130,7 @@ function citizens(m) {
   return `
   <section class="cv-sec" id="cv-citizens" data-sec="citizens" aria-labelledby="cv-h-citizens">
     <h3 id="cv-h-citizens">${icon("pop", "👥", { size: 15 })}${t("cv.tab.citizens")}</h3>
-    <div class="cv-citizens" data-citizens>${citizensHtml(m, undefined)}</div>
+    <div class="cv-citizens" data-citizens>${people().html(m, undefined)}</div>
     <h4 class="cv-h4">${t("cv.population")}</h4>
     <div class="cv-card">
       <div class="cv-card-h"><span>${t("cv.popYears", { years: series.length ? `${series[0].year}–${series.at(-1).year}` : "" })}</span>${
@@ -420,11 +426,12 @@ export function render(el, m, h) {
 
   // Citizens and districts arrive with their files (each loaded once, on demand).
   const czHost = el.querySelector("[data-citizens]");
-  Promise.resolve(h.loadData?.("citizens")).then((data) => {
+  const cz = people();
+  Promise.resolve(h.loadData?.(cz.file)).then((data) => {
     if (!czHost.isConnected) return;
-    czHost.innerHTML = citizensHtml(m, data ?? null);
-    mountCitizens(czHost, m, data);
-  }, () => { if (czHost.isConnected) czHost.innerHTML = citizensHtml(m, null); });
+    czHost.innerHTML = cz.html(m, data ?? null);
+    cz.mount(czHost, m, data);
+  }, () => { if (czHost.isConnected) czHost.innerHTML = cz.html(m, null); });
   const dHost = el.querySelector("[data-districts]");
   const typeSlot = el.querySelector("[data-ctype]");
   Promise.all([h.loadData?.("districts"), Promise.resolve(h.loadData?.("military")).catch(() => null)]).then(([dd, mil]) => {

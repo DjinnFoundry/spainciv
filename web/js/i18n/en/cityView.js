@@ -40,6 +40,18 @@ export default {
   // citizens and population
   "cv.cz.loading": "Loading the citizen mix…",
   "cv.cz.none": "The citizen mix is not available.",
+  // census residents (Spain: vecinos.js)
+  "cv.vz.lead": "Ten real residents of {name}, from the anonymous sample of the 2021 Census. Tap a figure to light up its card.",
+  "cv.vz.figures": "Ten residents",
+  "cv.vz.set": "Set {n} of {of}",
+  "cv.vz.more": "Ten more",
+  "cv.vz.fold": "Where they come from",
+  "cv.vz.numbers": "INE's sample holds {sample} people in {where}. {eligible} of them pass the rules below, with at least {k} people alike in their municipality.",
+  "cv.vz.where": "the area's identified municipalities: {munis} of its {total}, because INE only identifies those of over {min} residents",
+  "cv.vz.whereAll": "the area's municipalities (INE identifies all of them)",
+  "cv.vz.how": "Two identical cards are two different people with the same traits. The ten are drawn at random, always with the same seed, so that the mix of children, workers, unemployed people, pensioners and students by age is the municipality's. People in work get only the kind of household and whether they work for themselves or for others, nothing finer.",
+  "cv.vz.source": "Our own work with INE data (2021 Census microdata). Source: INE, www.ine.es. {vintage}. CC BY 4.0 licence.",
+  "cv.vz.none": "INE identifies no municipality of {name} in its sample: it only identifies those of over {min} residents.",
   "cv.national": "National {v}",
   "cv.empShare": "{share} of residents",
   "cv.tiles.density": "county",

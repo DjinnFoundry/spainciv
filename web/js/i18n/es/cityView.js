@@ -39,6 +39,18 @@ export default {
   // citizens and population
   "cv.cz.loading": "Cargando los ciudadanos…",
   "cv.cz.none": "No hay datos de ciudadanos para esta ciudad.",
+  // census residents (Spain: vecinos.js)
+  "cv.vz.lead": "Diez vecinos reales de {name}, sacados de la muestra anónima del Censo de 2021. Toca una figura para resaltar su ficha.",
+  "cv.vz.figures": "Diez vecinos",
+  "cv.vz.set": "Grupo {n} de {of}",
+  "cv.vz.more": "Otros diez",
+  "cv.vz.fold": "De dónde salen",
+  "cv.vz.numbers": "La muestra del INE tiene {sample} personas en {where}. Pasan las reglas de abajo {eligible}, con al menos {k} personas iguales en su municipio.",
+  "cv.vz.where": "los municipios identificados del área: {munis} de sus {total}, porque el INE solo identifica los de más de {min} habitantes",
+  "cv.vz.whereAll": "los municipios del área (el INE los identifica todos)",
+  "cv.vz.how": "Dos fichas iguales son dos personas distintas con los mismos rasgos. Los diez salen al azar, siempre con la misma semilla, y de forma que la mezcla de niños, ocupados, parados, pensionistas y estudiantes por edades sea la del municipio. De quien trabaja se dice el tipo de hogar y si trabaja por su cuenta o para otros, sin más detalle.",
+  "cv.vz.source": "Elaboración propia con datos del INE (microdatos del Censo 2021). Fuente: INE, www.ine.es. {vintage}. Licencia CC BY 4.0.",
+  "cv.vz.none": "El INE no identifica ningún municipio de {name} en su muestra: solo identifica los de más de {min} habitantes.",
   "cv.national": "España {v}",
   "cv.empShare": "{share} de los residentes",
   "cv.tiles.density": "municipal",
