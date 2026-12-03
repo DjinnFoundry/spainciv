@@ -24,6 +24,7 @@ from pipeline.core.paths import ROOT
 from pipeline.build.world import COAST, LAKE, LAND, OCEAN
 from pipeline.core.hexgrid import HexGrid
 from pipeline.sources.es import censo_agrario
+from tests.test_unciv_chains import fire_summary
 
 ES = countries.COUNTRIES["es"]
 
@@ -786,8 +787,8 @@ class ModAndPageTest(unittest.TestCase):
     def test_the_page_explains_the_fire_season(self):
         f = self.doc["summary"]["fire_season"]
         w = fire.weights(f)
-        words = {"es": ("Temporada de incendios", "Convención:", "Supuesto:", "Enviar brigadas"),
-                 "en": ("Fire season", "Convention:", "Assumption:", "Send fire brigades")}
+        words = {"es": ("Temporada de incendios", "Convención:", "Supuesto:", "Enviar a las brigadas"),
+                 "en": ("Fire season", "Convention:", "Assumption:", "Send in the fire crews")}
         for lang in ("es", "en"):
             html = self.files[play.PAGES[lang]]().decode("utf-8")
             for needle in (*words[lang], play.FIRE_SHOT[lang][0], f"{f['great_fires']} ", f"{f['threshold_ha']} ha"):
@@ -843,8 +844,9 @@ class FireSeasonTest(unittest.TestCase):
         """'about N a season' sits next to the count of all great fires, those off Spain's land tiles too."""
         s = self.season([self.fire(1, 600), self.fire(2, 600), self.fire(4, 600)])  # the last at sea
         self.assertEqual((s["great_fires"], s["on_spanish_tiles"], s["fires_per_season"]), (3, 2.0, 1.0))
-        self.assertIn("unos 2 por temporada", s["texts"]["event"]["es"])
-        self.assertIn("about 2 a season", s["texts"]["event"]["en"])
+        # 3 fires in 2 seasons: "almost two" a year, rounded as the popup says it (unciv_copy.approx).
+        self.assertIn("arden de media casi dos grandes incendios al año", s["texts"]["event"]["es"])
+        self.assertIn("Spain has almost two great fires a year on average", s["texts"]["event"]["en"])
         self.assertFalse(s["texts"]["event"]["es"].startswith("Verano"))  # the event fires in any season
 
     def test_a_fire_on_a_hill_counts_for_hill_only(self):
@@ -868,10 +870,7 @@ class FireSeasonTest(unittest.TestCase):
         self.assertEqual(fire.chance(fire.UNIT), 100)
 
     def summary(self):
-        return {"classes": [{"class": "Mountain", "tiles": 60, "weight": 230}, {"class": "Hill", "tiles": 190, "weight": 200},
-                            {"class": "Land", "tiles": 700, "weight": 67}],
-                "texts": {k: t.format(n=311, ha=500, seasons=10, per=30, times=3, k=fire.CHECK_TURNS)
-                          for k, t in fire.TEXTS.items()}}
+        return fire_summary()
 
     def test_global_uniques_evaluate_to_the_weighted_tiles(self):
         doc = fire.global_uniques_json(self.summary())
@@ -907,21 +906,29 @@ class FireSeasonTest(unittest.TestCase):
                         and (not end or era_number < unciv.ERAS.index(end.group(1))))
             self.assertEqual(sum(map(available, pays)), 1, era)
         for choice, (_, _, gold) in zip(pays, fire.COSTS):
-            self.assertIn(f"Gain [-{gold}] [Gold] <(modified by game speed)>", choice["uniques"])
+            # The engine's lines are hidden; the choice's own lines say the cost and the effect (DECISIONS E366).
+            self.assertIn(f"Gain [-{gold}] [Gold] <(modified by game speed)> <hidden from users>", choice["uniques"])
+            self.assertEqual([p["text"] for p in choice["civilopediaText"]],
+                             [f"You pay {gold} gold, once (at Standard speed; more in slower games, less in faster ones).",
+                              "The crews put it out before it does more damage."])
             only = next(u for u in choice["uniques"] if u.startswith("Only available"))
             # The bound is the cost, both scaled by speed: a civilization that pays never goes below zero gold.
             self.assertIn(f"<when above [{gold}] [Gold]>", only)
             self.assertIn("<(modified by game speed)>", only)
         burn = event["choices"][-1]
         self.assertEqual(fire.PENALTY_TURNS, fire.CHECK_TURNS)
-        self.assertEqual(burn["uniques"], [f"[{fire.PENALTY_PCT}]% [Production] [in all cities] <for [{fire.CHECK_TURNS}] turns>",
-                                           unciv_events.due_in(fire.AFTERMATH_DUE, 1)])
+        self.assertEqual(burn["uniques"], [f"[{fire.PENALTY_PCT}]% [Production] [in all cities] <for [{fire.CHECK_TURNS}] turns> "
+                                           "<hidden from users>", unciv_events.due_in(fire.AFTERMATH_DUE, 1)])
+        self.assertEqual(burn["civilopediaText"],
+                         [{"text": f"It costs nothing, but all your cities get {fire.PENALTY_PCT}% production for "
+                                   f"{fire.PENALTY_TURNS} turns."}])
         self.assertEqual(unciv_events.costs_by_era(fire.COSTS)["Ancient era"], fire.COSTS[0][2])
 
     def test_every_game_text_has_its_spanish_and_unciv_reads_it_back(self):
         summary = self.summary()
         (event,) = fire.events_json(summary)
         english = {event["text"], *(c["text"] for c in event["choices"]),
+                   *(p["text"] for c in event["choices"] for p in c.get("civilopediaText", [])),
                    *(t["text"] for t in fire.global_uniques_json(summary)["civilopediaText"])}
         pairs = {t["en"]: t["es"] for t in summary["texts"].values()}
         self.assertLessEqual(english, set(pairs))
@@ -1075,14 +1082,14 @@ class BuildableWondersTest(unittest.TestCase):
         for q, (en, _, model, swap) in wonders.WONDERS.items():
             if q == wonders.ALHAMBRA:
                 continue
-            b = {k: v for k, v in by_name[en].items() if k not in ("name", "civilopediaText")}
+            b = {k: v for k, v in by_name[en].items() if k not in ("name", "civilopediaText", "quote")}
             fields = wonders.MODELS[model]["fields"]
             if swap:
                 self.assertEqual(swap, ("Garden", "Aqueduct"))
                 self.assertEqual(b["uniques"], ["Gain a free [Aqueduct] [in this city]"])
                 b["uniques"] = fields["uniques"]
             self.assertEqual(b, fields, en)
-            self.assertNotIn("quote", b)
+            self.assertEqual(by_name[en]["quote"], pick(wonders.QUOTES[q], "en"))  # ours, never the model's
         self.assertEqual({b["name"] for b in self.buildings if "cost" in b}, {"Tower of Hercules"})
         self.assertEqual(by_name["Tower of Hercules"]["cost"], 185)
 
@@ -1365,8 +1372,9 @@ class NationsTest(unittest.TestCase):
     def test_the_texts_say_where_a_moved_nation_starts_and_when_its_resource_shows(self):
         by_name = {n["name"]: n for n in self.nations}
         clm, rioja, cyl = by_name["Castilla-La Mancha"], by_name["La Rioja"], by_name["Castilla y León"]
-        self.assertIn("Empiezas a 1 casilla de Toledo.", play.nation_texts(self.summary, clm, "es")["intro"])
-        self.assertIn("You start 2 tiles from Logroño.", play.nation_texts(self.summary, rioja, "en")["intro"])
+        # The intro (a popup) says only that it starts by its seat; the page's cell says how far.
+        self.assertIn("Empiezas junto a Toledo.", play.nation_texts(self.summary, clm, "es")["intro"])
+        self.assertIn("You start right by Logroño.", play.nation_texts(self.summary, rioja, "en")["intro"])
         self.assertEqual(play.nation_texts(self.summary, rioja, "es")["starts_in"], "Logroño (a 2 casillas)")
         self.assertEqual(play.nation_texts(self.summary, by_name["Galicia"], "es")["starts_in"], "Santiago de Compostela")
         asturias = by_name["Asturias"]
@@ -1397,7 +1405,7 @@ class NationsTest(unittest.TestCase):
         self.assertEqual(with_trait, ["Castilla y León"])
         self.assertEqual([n["name"] for n in self.nations if "longevity" in n], ["Castilla y León"])
         cyl = next(n for n in self.nations if n["code"] == "07")
-        for lang, needle in (("es", "convención del juego"), ("en", "a game convention")):
+        for lang, needle in (("es", "tus ciudades crecen más rápido"), ("en", "your cities grow faster")):
             t = play.nation_texts(self.summary, cyl, lang)
             self.assertIn(needle, t["intro"])
             self.assertIn(play.longevity_fields(cyl["longevity"], lang)["index"], t["advantage"])

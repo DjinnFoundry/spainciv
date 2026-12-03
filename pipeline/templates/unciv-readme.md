@@ -62,9 +62,9 @@ $fire_rows_es
 
 ### Después del incendio
 
-Al turno siguiente de cada incendio puedes repoblar para madera o para proteger el suelo (oro: $aftermath_cost_1_es,
+Al turno siguiente de cada incendio puedes repoblar para madera o para sujetar el suelo (oro: $aftermath_cost_1_es,
 $aftermath_cost_2_es o $aftermath_cost_3_es según la era, por la velocidad de la partida; una repoblación pendiente a
-la vez) o dejar que se regenere solo. $aftermath_turns_es turnos después, la madera vale $aftermath_return_es veces lo
+la vez) o dejar que el monte se recupere solo. $aftermath_turns_es turnos después, la madera vale $aftermath_return_es veces lo
 que cuesta repoblar, y el bosque protector da +$aftermath_happiness_es de felicidad en cada ciudad durante
 $aftermath_turns_es turnos. Dato: de $aftermath_from_es a $aftermath_to_es el EFFIS cartografió $aftermath_burnt_es ha
 quemadas (incendios de unas 30 ha o más en cualquier suelo, y más pequeños desde 2020) y las comunidades declararon
@@ -73,7 +73,7 @@ anual de proyectos y actuaciones forestales, tablas resumen con fecha de actuali
 $aftermath_per100_es por cada 100 quemadas, una comparación de totales y no lo repoblado en lo quemado; el
 $aftermath_timber_es fue para madera. La forestación de tierras agrícolas ($aftermath_farmland_es ha) no cuenta.
 Convención: cuando puede pagar y no tiene una repoblación pendiente, la IA elige cada opción en esa proporción
-(regenerar $aftermath_ai_natural_es, madera $aftermath_ai_productive_es, suelo $aftermath_ai_protective_es); el precio,
+(recuperarse solo $aftermath_ai_natural_es, madera $aftermath_ai_productive_es, suelo $aftermath_ai_protective_es); el precio,
 los plazos y los premios son del juego.
 
 | Año | Quemado (ha) | Repoblado (ha) | Madera (ha) | Protectora (ha) |
@@ -162,9 +162,9 @@ $fire_rows_en
 
 ### After the fire
 
-The turn after each fire you can replant for timber or to protect the soil (gold: $aftermath_cost_1_en,
+The turn after each fire you can replant for timber or to hold the soil (gold: $aftermath_cost_1_en,
 $aftermath_cost_2_en or $aftermath_cost_3_en by era, times the game speed; one planting pending at a time) or let the
-land regrow on its own. $aftermath_turns_en turns later the timber is worth $aftermath_return_en times what planting
+land recover on its own. $aftermath_turns_en turns later the timber is worth $aftermath_return_en times what planting
 costs, and the protective forest gives +$aftermath_happiness_en happiness in every city for $aftermath_turns_en turns.
 Data: from $aftermath_from_en to $aftermath_to_en EFFIS mapped $aftermath_burnt_en ha burnt (fires of about 30 ha or
 more on any land, and smaller ones from 2020) and the communities reported $aftermath_planted_en ha of protective and
@@ -172,7 +172,7 @@ productive planting (Spanish Ministry for the Ecological Transition, annual stat
 tables updated $aftermath_updated_en), $aftermath_per100_en for every 100 burnt, a comparison of totals and not
 planting on burnt land; $aftermath_timber_en was for timber. The afforestation of farmland ($aftermath_farmland_en ha)
 does not count. Convention: when it can pay and has no planting pending, the AI picks each option in that proportion
-(regrow $aftermath_ai_natural_en, timber $aftermath_ai_productive_en, soil $aftermath_ai_protective_en); the price,
+(recover $aftermath_ai_natural_en, timber $aftermath_ai_productive_en, soil $aftermath_ai_protective_en); the price,
 the delays and the rewards are the game's.
 
 | Year | Burnt (ha) | Planted (ha) | Timber (ha) | Protective (ha) |

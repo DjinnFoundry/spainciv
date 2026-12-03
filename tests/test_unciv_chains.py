@@ -13,7 +13,7 @@ from unittest import mock
 from pipeline import countries, play
 from pipeline.build import spain_unciv_fiestas as fiestas
 from pipeline.build import spain_unciv_fire as fire
-from pipeline.build import unciv, unciv_events as ev
+from pipeline.build import unciv, unciv_copy as copy, unciv_events as ev
 from pipeline.sources.es import fiestas as fiestas_source
 from pipeline.sources.es import repoblaciones as R
 from tests.test_calidad_aire import xlsx
@@ -36,28 +36,31 @@ def book(path: Path, sheets: dict) -> dict:
     return read(path)
 
 
-# The fire season's choices as main built them before the chains (fixture of FireSeasonTest.summary in test_unciv.py):
-# the chains may only add hidden Set lines after them.
+# The fire season's choices as main built them before the chains (fixture of FireSeasonTest.summary in test_unciv.py),
+# with the engine's payment and effect lines hidden (DECISIONS E366): the chains may only add hidden Set lines after
+# them.
 FIRE_GOLDEN = [
-    ["Gain [-60] [Gold] <(modified by game speed)>",
-     "Only available <when above [60] [Gold]> <before the [Medieval era]> <(modified by game speed)>",
+    ["Gain [-60] [Gold] <(modified by game speed)> <hidden from users>",
+     "Only available <when above [60] [Gold]> <before the [Medieval era]> <(modified by game speed)> <hidden from users>",
      "[+100]% weight to this choice for AI decisions"],
-    ["Gain [-150] [Gold] <(modified by game speed)>",
+    ["Gain [-150] [Gold] <(modified by game speed)> <hidden from users>",
      "Only available <when above [150] [Gold]> <starting from the [Medieval era]> <before the [Industrial era]> "
-     "<(modified by game speed)>",
+     "<(modified by game speed)> <hidden from users>",
      "[+100]% weight to this choice for AI decisions"],
-    ["Gain [-400] [Gold] <(modified by game speed)>",
-     "Only available <when above [400] [Gold]> <starting from the [Industrial era]> <(modified by game speed)>",
+    ["Gain [-400] [Gold] <(modified by game speed)> <hidden from users>",
+     "Only available <when above [400] [Gold]> <starting from the [Industrial era]> <(modified by game speed)> "
+     "<hidden from users>",
      "[+100]% weight to this choice for AI decisions"],
-    ["[-25]% [Production] [in all cities] <for [5] turns>"],
+    ["[-25]% [Production] [in all cities] <for [5] turns> <hidden from users>"],
 ]
 
 
 def fire_summary() -> dict:
     return {"classes": [{"class": "Mountain", "tiles": 60, "weight": 230}, {"class": "Hill", "tiles": 190, "weight": 200},
                         {"class": "Land", "tiles": 700, "weight": 67}],
-            "texts": {k: t.format(n=311, ha=500, seasons=10, per=30, times=3, k=fire.CHECK_TURNS)
-                      for k, t in fire.TEXTS.items()}}
+            "texts": {k: t.format(n=311, ha=500, seasons=10, per=copy.approx_text(31.1), times=3, k=fire.CHECK_TURNS,
+                                  penalty=fire.PENALTY_PCT, turns=fire.PENALTY_TURNS)
+                      for k, t in fire.TEXTS.items()} | fire.season_gold_texts()}
 
 
 class EventHelpersTest(unittest.TestCase):
@@ -123,16 +126,18 @@ class AftermathTest(unittest.TestCase):
                          (1000, 60, 0.06, 0.667))
         self.assertEqual([(r["unreported"], r["no_total"]) for r in a["by_year"]], [(["02"], ["05"]), ([], [])])
         self.assertEqual(a["planting_updated"], "2025-07-10")
-        self.assertIn("EFFIS mapped about 1,000 ha burnt a season", a["texts"]["event"]["en"])
-        self.assertIn("about 60 ha of protective or productive planting a year: 6 for every 100 burnt",
-                      a["texts"]["event"]["en"])
-        self.assertIn("el EFFIS cartografió unas 1000 ha quemadas", a["texts"]["event"]["es"])
-        self.assertIn("6 por cada 100", a["texts"]["event"]["es"])
+        # The popup rounds the share to "one in n" (6 %: one in 17); the Civilopedia line keeps the figures.
+        self.assertIn("for every 17 hectares that burn, roughly one is replanted", a["texts"]["event"]["en"])
+        self.assertIn("por cada 17 hectáreas que arden se repuebla más o menos una", a["texts"]["event"]["es"])
+        self.assertIn("EFFIS mapped about 1,000 ha burnt a season", a["texts"]["pedia"]["en"])
+        self.assertIn("about 60 ha of protective or productive planting a year, 67% of it for timber",
+                      a["texts"]["pedia"]["en"])
+        self.assertIn("el EFFIS cartografió unas 1000 ha quemadas", a["texts"]["pedia"]["es"])
 
     def test_numbers_in_the_texts_carry_each_languages_separators(self):
         big = {**self.effis, "fires": [{"year": 2016, "area_ha": 104_896.0}, {"year": 2017, "area_ha": 104_896.0}]}
         mit = {**self.mit, "years": {"2016": planted(None, 4_000, 8_826), "2017": planted(None, 4_000, 8_826)}}
-        event = fire.aftermath(big, mit)["texts"]["event"]
+        event = fire.aftermath(big, mit)["texts"]["pedia"]
         self.assertIn("104,896 ha", event["en"])
         self.assertIn("12,826 ha", event["en"])
         self.assertIn("104.896 ha", event["es"])
@@ -176,15 +181,23 @@ class AftermathTest(unittest.TestCase):
         for c in plantings:  # one planting pending at a time; the forest is due REPLANT_TURNS later
             self.assertIn(ev.only_available(ev.equal(fire.REPLANT_DUE, 0)), c["uniques"])
             self.assertIn(ev.due_in(fire.REPLANT_DUE, fire.REPLANT_TURNS), c["uniques"])
-            self.assertEqual(c["civilopediaText"], [{"text": f"The forest will be ready in {fire.REPLANT_TURNS} turns."}])
+            gold = int(re.match(r"Gain \[-(\d+)\]", c["uniques"][0]).group(1))
+            kind = "productive" if c["text"] == a["texts"]["productive"]["en"] else "protective"
+            self.assertEqual(c["civilopediaText"], [{"text": copy.pay_text(gold)["en"]},
+                                                    {"text": a["texts"][f"{kind}_effect"]["en"]}])
+        self.assertIn(f"In {fire.REPLANT_TURNS} turns the forest will have grown", a["texts"]["productive_effect"]["en"])
         natural = after["choices"][-1]
-        self.assertEqual(natural["text"], "Let it regrow on its own")
+        self.assertEqual(natural["text"], "Let the land recover on its own")
         self.assertFalse([u for u in natural["uniques"] if u.startswith("Only available")])
         self.assertEqual(forest["uniques"], [ev.FIRST_CHOICE])
         cut, enjoy = forest["choices"][0], forest["choices"][-1]
-        self.assertIn(f"Gain [{fire.TIMBER_RETURN * fire.REPLANT_COSTS[0][2]}] [Gold] <(modified by game speed)>", cut["uniques"])
-        self.assertIn(f"[+{fire.PROTECTIVE_HAPPINESS} Happiness] [in all cities] <for [{fire.FOREST_TURNS}] turns>",
-                      enjoy["uniques"])
+        timber = fire.TIMBER_RETURN * fire.REPLANT_COSTS[0][2]
+        self.assertIn(f"Gain [{timber}] [Gold] <(modified by game speed)> <hidden from users>", cut["uniques"])
+        self.assertEqual(cut["civilopediaText"], [{"text": copy.gain_text(timber)["en"]}])
+        self.assertIn(f"[+{fire.PROTECTIVE_HAPPINESS} Happiness] [in all cities] <for [{fire.FOREST_TURNS}] turns> "
+                      "<hidden from users>", enjoy["uniques"])
+        self.assertEqual(enjoy["civilopediaText"],
+                         [{"text": f"+{fire.PROTECTIVE_HAPPINESS} happiness in all your cities for {fire.FOREST_TURNS} turns."}])
         self.assertEqual(fire.REPLANT_COSTS, tuple((s, e, g // 2) for s, e, g in fire.COSTS))
 
 
@@ -211,11 +224,19 @@ class FiestaChainTest(unittest.TestCase):
         self.assertEqual(c["success_pct"], {"national": 25, "international": 25})
         self.assertEqual(c["promotions"], {"n": 2, "min_years": 6, "max_years": 25})
         self.assertEqual(c["without"], ["euskadi", "ceuta"])
-        self.assertIn("País Vasco y Ceuta no han declarado ninguna", c["texts"]["entry"]["es"])
-        self.assertIn("Basque Country and Ceuta have declared none", c["texts"]["entry"]["en"])
-        self.assertIn("took 6 to 25 years", c["texts"]["international"]["en"])
+        # The popups round the shares (3 of 30 municipalities, 1 of 4 regional fiestas, 1 of 4 State ones); the
+        # communities without declarations and the counts go to the Civilopedia line.
+        self.assertIn("tiene una así más o menos uno de cada diez municipios", c["texts"]["entry"]["es"])
+        self.assertIn("In Spain, roughly one in ten municipalities has one", c["texts"]["entry"]["en"])
+        self.assertIn("only roughly one in four holds the national declaration", c["texts"]["national"]["en"])
+        self.assertIn("roughly one in four holds the international one", c["texts"]["international"]["en"])
+        self.assertIn("País Vasco y Ceuta no han declarado ninguna", c["texts"]["pedia"]["es"])
+        self.assertIn("Basque Country and Ceuta have declared none", c["texts"]["pedia"]["en"])
         self.assertEqual([c["texts"][f"culture_{r}"]["en"] for r in (1, 2, 3)],
-                         [f"Your capital will gain {n} culture a turn." for n in (1, 2, 4)])
+                         ["From now on your capital gets +1 culture every turn.",
+                          "Your capital gets +1 more culture every turn: +2 in all.",
+                          "Your capital gets +2 more culture every turn: +4 in all."])
+        self.assertIn("grants it with a 25% chance", c["texts"]["national_effect"]["en"])
 
     def test_a_state_application_costs_its_expected_value(self):
         c = chain_fixture()  # 25 % national and international
@@ -230,7 +251,12 @@ class FiestaChainTest(unittest.TestCase):
                          [1, 1, 1])  # never free
         events = {e["name"]: e for e in fiestas.events_json(c)}
         submit = [u for ch in events[fiestas.NATIONAL]["choices"] for u in ch["uniques"] if u.startswith("Gain [-")]
-        self.assertEqual(submit, [f"Gain [-{g}] [Gold] <(modified by game speed)>" for _, _, g in fiestas.costs(c, 2)])
+        self.assertEqual(submit, [f"Gain [-{g}] [Gold] <(modified by game speed)> <hidden from users>"
+                                  for _, _, g in fiestas.costs(c, 2)])
+        lines = [[p["text"] for p in ch["civilopediaText"]] for ch in events[fiestas.NATIONAL]["choices"]]
+        self.assertEqual(lines[:-1], [[copy.pay_text(g)["en"], c["texts"]["national_effect"]["en"]]
+                                      for _, _, g in fiestas.costs(c, 2)])
+        self.assertEqual(lines[-1], [c["texts"]["wait_effect"]["en"]])
 
     def test_an_unknown_community_without_fiestas_fails(self):
         regional = {"fiestas": [{"community": "x", "municipalities": ["1"], "state_same": None}], "none": {"atlantis": ""}}
@@ -369,9 +395,9 @@ class EventGraphTest(unittest.TestCase):
             for s in (t["en"], t["es"]):
                 self.assertIsNone(re.search(r"[\[\]{}]", s), s)
                 self.assertIsNone(re.search(r"\b(1[89]|20)\d\d\b", s), s)  # Unciv would write a year as 2.016
-        props = unciv.properties(spanish)
+        keys = [line.split(" = ", 1)[0] for line in unciv.properties(spanish).splitlines()]
         for t in texts:
-            self.assertEqual(props.count(f"{t['en']} = "), 1, t["en"])
+            self.assertEqual(keys.count(t["en"]), 1, t["en"])
 
 
 class PageAndReadmeTest(unittest.TestCase):

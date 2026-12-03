@@ -34,7 +34,7 @@ from html import escape
 from string import Template
 from typing import Callable
 
-from .build import spain_unciv, unciv, unciv_events
+from .build import spain_unciv, unciv, unciv_copy, unciv_events
 from .build import spain_unciv_fiestas as fiestas
 from .build import spain_unciv_fire as fire
 from .build import spain_unciv_wonders as wonders
@@ -274,8 +274,8 @@ def nation_templates(lang: str) -> dict:
 def nation_texts(summary: dict, nation: dict, lang: str) -> dict[str, str]:
     """A major nation's leader title, unique's name, start text, advantage and starting city in `lang`
     (unciv-nations.json), with its numbers as the language writes them. A nation that starts off its seat's tile says
-    how far; a strategic resource says the technology that reveals it (unciv.REVEALED_BY), before which its tiles
-    give nothing."""
+    how far (the intro, game writing, only that it starts by it: unciv_copy); a strategic resource says the technology
+    that reveals it (unciv.REVEALED_BY), before which its tiles give nothing."""
     t = nation_templates(lang)
     sub = lambda key, **fields: Template(t[key]).substitute(fields)
     name, _, word = resource_texts(summary, lang)[nation["resource"]]
@@ -288,7 +288,9 @@ def nation_texts(summary: dict, nation: dict, lang: str) -> dict[str, str]:
               "land_tiles": nation["land_tiles"], "resource": name, "resource_word": word,
               "resource_tiles": nation["resource_tiles"], "resource_map_tiles": nation["resource_map_tiles"],
               "hidden": sub("hidden", tech=t["techs"][tech]) if tech else "",
-              "hidden_short": sub("hidden_short", tech=t["techs"][tech]) if tech else ""}
+              "hidden_short": sub("hidden_short", tech=t["techs"][tech]) if tech else "",
+              "people": capitalised(unciv_copy.of_people(nation["population"], lang)),
+              "share": share_words(t, nation["resource_tiles"], nation["resource_map_tiles"])}
     out = {"leader": pick(nation["leader"], lang), "unique_name": sub("unique_name", **fields),
            "intro": sub("intro", **fields), "advantage": sub("advantage", **fields),
            "starts_in": sub("start_cell_near", capital=capital, distance=distance) if off else capital}
@@ -303,6 +305,19 @@ def nation_texts(summary: dict, nation: dict, lang: str) -> dict[str, str]:
         out["intro"] += sub("wellbeing_intro", **wf)
         out["advantage"] += sub("wellbeing_advantage", **wf)
     return out
+
+
+def capitalised(text: str) -> str:
+    """text with its first letter upper-cased, the rest as it is (str.capitalize would lower it)."""
+    return text[:1].upper() + text[1:]
+
+
+def share_words(templates: dict, held: int, of: int) -> str:
+    """How much of the map's tiles of a resource a nation holds, in words (unciv-nations.json "shares", the first
+    threshold the share reaches; "share_one" for a single tile that is not all of them)."""
+    if held == 1 and of > 1:
+        return templates["share_one"]
+    return next(words for floor, words in templates["shares"] if held / of >= floor)
 
 
 def wellbeing_fields(wellbeing: dict, lang: str) -> dict[str, str]:
@@ -555,6 +570,18 @@ def aftermath_fields(summary: dict, lang: str) -> dict:
     }
 
 
+# The events' button labels the page names, from the summary's texts: the page says what the game shows.
+CHOICE_LABELS = {"fire_pay": ("fire_season", "pay"), "fire_burn": ("fire_season", "burn"),
+                 "aftermath_productive": ("fire_aftermath", "productive"),
+                 "aftermath_protective": ("fire_aftermath", "protective"), "aftermath_natural": ("fire_aftermath", "natural"),
+                 "fiesta_apply": ("fiesta_chain", "apply_regional"), "fiesta_keep": ("fiesta_chain", "keep_local")}
+
+
+def choice_labels(summary: dict, lang: str) -> dict[str, str]:
+    """The page's $btn_* fields: each event button's label in `lang` (CHOICE_LABELS)."""
+    return {f"btn_{key}": summary[feature]["texts"][text][lang] for key, (feature, text) in CHOICE_LABELS.items()}
+
+
 UNCIV_OWN = tr("Es la de Unciv", "Unciv's own")  # the model cell of Unciv's own wonder
 
 
@@ -655,7 +682,8 @@ def page_html(country: Country, summary: dict, lang: str | None = None) -> str:
         "other_langs": "".join(f' · <a href="{PAGES[o]}" lang="{o}" hreflang="{o}">{LANG_LINK[o]}</a>'
                                for o in country.langs if o != lang),
     }
-    fires = fire_fields(s, lang) | aftermath_fields(s, lang) | fiesta_fields(s, lang) | wonder_fields(s, lang)
+    fires = (fire_fields(s, lang) | aftermath_fields(s, lang) | fiesta_fields(s, lang) | wonder_fields(s, lang)
+             | choice_labels(s, lang))
     text_columns = {"fiesta_data": (0, 2), "wonder_rows": tuple(range(6))}  # the counts' sources; all but the cost
     tables = {k: html_rows(fires.pop(k), text_columns.get(k, (0,)))
               for k in ("fire_rows", "fire_examples", "aftermath_rows", "fiesta_data", "fiesta_rungs", "wonder_rows")}
