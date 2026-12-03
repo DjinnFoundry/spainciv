@@ -98,6 +98,11 @@ lists the public data behind the map.
   the Ministry of Labour's «Afiliados en Huelgas» series and the Social Security's month-end employees, general strikes
   included; 2026 is partial and provisional. Spain's figure also sits in the economy advisor
   ([#lens=huelgas](https://spainciv.djinnfoundry.com/#lens=huelgas)).
+- **Public employees**: the people working for the State, the regions, the town halls and provincial councils and the
+  public universities in each province per 1,000 residents, from the January 2026 bulletin of public administration
+  staff (EPSAP microdata) and INE's population on the same day; views by administration, the provinces by name only,
+  each person counted where they work. Spain's figure also sits in the economy advisor
+  ([#lens=empleo_publico](https://spainciv.djinnfoundry.com/#lens=empleo_publico)).
 - **Where would you move?**: weigh 15 criteria (climate, rent, income, unemployment, hospital, train to Madrid, age,
   education, size, fiestas, beaches, commerce) and the 86 large urban areas are ordered by the mean of their percentiles,
   each with its real values; a score is the map's convention, not advice

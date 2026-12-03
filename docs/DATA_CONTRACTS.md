@@ -2482,6 +2482,59 @@ decides); `provinces` leaves out the blank ones, `annual` the blank one-province
 `ss_afiliados_regimenes.json` = `{"months": ["2019-01", …], "employees": {code | "ES": [int × months]}, "rule": str}`:
 all schemes less RETA (no SETA and SETA) and the sea scheme's self-employed, both sexes, on the last day of each month.
 
+### empleo_publico.json (lazy, Spain)
+
+Built by `pipeline/build/spain_empleo_publico.py` (`COUNTRIES = ("es",)`) from `epsap` and `ine_ecp_provincias` (F232,
+F233). Two readers through main.js's cached `loadData`, so one request (A264): the public employees lens and its dock
+(`web/js/ext/empleoPublico`) and the Economy advisor's «Empleados públicos» section
+(`web/js/ext/advisors/views/economyStaff.js`). A map without the file (the US) never asks for it. About 30 kB, plus
+`empleo_publico.en.json` with the English texts.
+
+```jsonc
+{
+  "version": 1, "sources": ["epsap", "ine_ecp_provincias"], "vintage": Text,
+  "edition": "2026-01", "revision": "2026-08",   // the bulletin's month and its PDF's revision
+  "dates": {"general": "2026-01-01", "cataluna_ccaa": "2025-07-01", "universities": "2024-12-31",
+            "tgss": "2025-12-15"},              // reference dates of the edition (Anexo I)
+  "population": {"date": "2026-01-01", "label": "Definitivo"},  // INE's stage of the divisor
+  "groups": ["estado", "comunidad", "local", "universidades"],   // our grouping (E566)
+  "functions": {"estado": ["ministerios", "ffaa", "guardia_civil", "policia_nacional", "tribunales"],
+                "comunidad": ["sanidad", "docencia", "general", "justicia", "policia"],
+                "local": ["ayuntamientos", "diputaciones"], "universidades": ["universidades"]},
+  "types": ["carrera", "laboral", "otro"],
+  "provinces": {"42": {"pop": 90923,             // residents on population.date
+                       "total": 8514,            // people working in the province
+                       "rate": 93.6,             // total ÷ pop × 1000, one decimal (computed only here)
+                       "groups": {"estado": 1519, "comunidad": 5202, "local": 1793, "universidades": 0},
+                       "rates": {"estado": 16.7, "comunidad": 57.2, "local": 19.7},  // the groups with a view
+                       "functions": {"ministerios": int, …},   // the 13 functions, flat
+                       "types": {"carrera": int, "laboral": int, "otro": int}},
+                …},                               // the 52 INE province codes
+  "spain": {same shape},                          // the provinces plus the staff abroad; pop is Spain's ECP
+  "abroad": 9694,                                 // State staff abroad, in Spain and in no province
+  "views": ["todas", "estado", "comunidad", "local"],   // no universities view (E564)
+  "domain": {"todas": [49, 110], "estado": [3, 29], "comunidad": [17, 58], "local": [0, 23]},  // [p2, p98] rounded out
+  "universities_by_seat": {"01": 7226, …},        // provinces with a university seat
+  "share_words": {"estado": Text, …},             // each group's share of Spain as game_copy.share_words says it
+  "notes": {"workplace", "universities", "dates", "scope", "local_tgss", "ceuta_melilla", "abroad", "grouping",
+            "denominator", "no_judgement": Text},
+  "credit": Text,                                 // the citation the licence asks for, with the edition and revision
+  "links": {"page", "zip", "pdf", "licence", "ecp": url}
+}
+```
+
+`check()` fails on: not the 52 provinces; groups that do not add up to the total, functions that do not add up to
+their group, or types that do not add up to the total; provinces plus abroad that are not Spain, or provinces' residents
+that are not Spain's; Spain not the bulletin's Table 1.6 (`epsap.PUBLISHED`: the local sector, the State and community
+sectors together with the universities, and the total); a rate off people ÷ residents × 1000 beyond rounding; a
+negative value; a view's domain with low ≥ high; a note missing in either language; the credit line without the
+licence's citation; a file over 40 kB.
+
+Interims. `epsap.json` = `{"edition", "revision", "dates", "published": {"estado", "comunidad", "local", "total"},
+"sha256": {file: hex}, "links", "credit", "provinces": {code: {"groups", "functions", "types"}}, "abroad": {same}}`.
+`ine_ecp_provincias.json` = `{"date": "2026-01-01", "label": "Definitivo", "provinces": {code: int}, "spain": int,
+"url"}`.
+
 ### mudarte.json (lazy, Spain)
 
 `pipeline/build/spain_mudarte.py`; read by «¿Dónde te mudarías?» (`web/js/ext/mudarte`) the first time it opens:
