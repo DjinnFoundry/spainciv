@@ -2312,6 +2312,33 @@ driving time of 0 or a road km shorter than its straight line minus 9 km (a hex'
 of a coastal departure point), a `drive_term` cell has no departure point, an index is out of range, or the file is
 over 90 kB gzipped.
 
+### eclipses.json (lazy, Spain)
+
+`pipeline/build/spain_eclipses.py` (the engine is `pipeline/build/besselian.py`); read by the lens «Eclipses de Sol»
+(`web/js/ext/eclipses`) the first time its panel opens: `{"version": 1, "vintage": Text, "sources": ["nasa_eclipses",
+"ign_eclipses"], "acknowledgement": NASA's credit line, "ign_citation": "© Observatorio Astronómico Nacional. Instituto
+Geográfico Nacional, 2025", "cells": [the land cells, ascending], "eclipses": [{"id": "2027-08-02", "kind": "total" |
+"annular", "date": "2027-08-02", "dt_s": 71.7, "elements": {"t0_tdt", "x", "y", "d", "l1", "l2", "mu", "tan_f1",
+"tan_f2", "valid"} (NASA's polynomials as printed), "c1", "c2", "max", "c3", "c4", "set", "obs", "alt": [one per
+`cells`], "spain": {"first_c1", "last_c4", "first_central", "last_central", "central_hexes", "longest": {"cell", "s",
+"place"}, "least": {"cell", "obs", "place"}, "min_obs", "provinces", "sunset_hexes", "sunset_before_max"}, "headline":
+Text, "fold": [Text], "checked": {"municipalities", "contact_median_s", "contact_p95_s", "duration_p95_s",
+"central_disagree", "disagree_limit_km"}}], "description": Text, "note": Text}`. Times are UTC seconds from 00:00 of the
+eclipse's date: `max` the maximum, `c1`/`c2` stored as max − C1 / max − C2 and `c3`/`c4` as C3 − max / C4 − max, `set`
+the sunset when the Sun sets between C1 and C4 (else null); `c2` and `c3` are null outside the central path; `obs` is
+the share of the Sun covered at the visible maximum (the maximum, or the sunset before it) in ‰, never 1000 for a
+partial eclipse; `alt` the Sun's altitude at the maximum, whole degrees. Each of these columns is then delta-coded
+along `cells`: a value is the difference from the previous non-null one of its column, and a null stays null
+(`decode()` in the builder and in `model.js` undo it). The central seconds with the Sun up are C2 to C3, or to the
+sunset. All of it is at the hex's centre at sea level (DECISIONS A170, E453). The overlay `eclipses.en.json` holds the
+English vintage, headlines, folds, description and note. `check(web_dir)` fails when an eclipse is missing, `cells` are
+not the land hexes, a land hex lacks C1, the maximum or C4, the contacts are out of order or C2 and C3 are not both
+there or both missing, a hex sees the eclipse more than 600 s outside NASA's validity window, an obscuration is outside
+0–1000 ‰, Ceuta's hex in 2027 is outside 280–300 s or not the longest totality, the IGN median contact difference is
+above 8 s or its 95th percentile above 15 s, more than 1.5 % of the municipalities disagree on central or not, one
+disagreement is more than 12 km from the path's limit and not within 2 min of the sunset (E456), or the file is over
+90 kB gzipped.
+
 ## unciv.json (Spain)
 
 Not loaded by the map: `pipeline/play.py` makes the Unciv downloads and pages from it (docs/SPAIN.md, "Unciv").
@@ -2516,6 +2543,14 @@ canvas are in `ext/rutas/model.js`).
 panel, `touch_details`, a `tip(cell)` with the nearest shore's municipality or country and the drive
 from the hex's departure point to Spain's coast, e.g.
 `#lens=playa_km`; the file loads the first time the lens opens and the lens repaints once).
+`eclipses` («Eclipses de Sol», only where the data has `eclipses.json`: lens `eclipses` added after `playa_km`, mode
+`eclipses` with the left dock (`lensPanel`), hash keys `eclipse` (the date), `eclipse_ver` (`tapado`, `duracion`,
+`hora`) and `eclipse_hora` (the moment on the peninsula's clock, `HH:MM:SS`), e.g.
+`#lens=eclipses&eclipse=2027-08-02&eclipse_ver=duracion&eclipse_hora=10:47:30`; the file loads when the panel first
+opens; an eclipse or view change sets the lens's values and calls `refreshLens()` once, a moment only repaints the
+overlay `eclipse-shadow` (z −12, `registerOverlay`) while the panel is open; the clocks come from `ext/sun/solar.js`,
+the play control from `ext/playback.js`, the rules without canvas are in `ext/eclipses/model.js` and the pixel
+painting in `ext/eclipses/shadow.js`; DECISIONS A171).
 `app/flyToCells.js` is the helper the fiesta calendar, the timeline and a lens's `fly_to` list use: highlight some hexes and fit them in
 the view.
 that is not a year, opens at `timeline.until`; the year rules are in `ext/timeline/lifespan.js`) and `novedades`

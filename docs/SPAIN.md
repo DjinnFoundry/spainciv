@@ -78,6 +78,8 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `natural_earth_roads_es` | Natural Earth 1:10m roads and railroads | Public domain | Motorways, main roads and railroads on the map |
 | `etopo_es` | NOAA NCEI ETOPO1 via ERDDAP | Public domain | Relief, sea depth |
 | `noaa_solar` | NOAA Global Monitoring Laboratory, Solar Calculator: "Solar Calculation Details" (after Meeus, *Astronomical Algorithms*), https://gml.noaa.gov/grad/solcalc/calcdetails.html; the page and the calculator's `main.js` are cached, nothing else is processed | Public domain | The Sun and clock lens, worked out in the browser for each hex (DECISIONS E84); its quick pick «Cenar con luz» (sunset on 21 June): for Fisterra and Maó, the year's latest sunset and the end of civil twilight, with the sun's centre 6° below the horizon as the U.S. Naval Observatory defines it ("Rise, Set, and Twilight Definitions", https://aa.usno.navy.mil/faq/RST_defs) (E315, E316) |
+| `nasa_eclipses` | NASA Eclipse Web Site (Fred Espenak, GSFC): Besselian elements and path tables of the solar eclipses of 12 August 2026, 2 August 2027 and 26 January 2028, https://eclipse.gsfc.nasa.gov/SEbeselm/SEbeselm2001/ and /SEpath/SEpath2001/ | NASA material, not under copyright; credit «Eclipse predictions courtesy of Fred Espenak, NASA/Goddard Space Flight Center, from eclipse.gsfc.nasa.gov» | «Eclipses de Sol»: each hex's contacts, maximum, covered share and central duration, worked out by `pipeline/build/besselian.py` (DECISIONS A170, F168) |
+| `ign_eclipses` | IGN/OAN, «Eclipses visibles en España 2026, 2027 y 2028», one table of 8,131 municipalities per eclipse, https://eclipses.ign.es/ | Reuse allowed citing «© Observatorio Astronómico Nacional. Instituto Geográfico Nacional, 2025» and the date (November 2025) | Only the check of the eclipse calculation, municipality by municipality; no figure of the map comes from it (E456) |
 | `corine` | Copernicus CLC 2018, read from the IGN/IDEE land-cover WMS by legend colour | CC BY 4.0 (IDEE); Copernicus free, full and open data policy | Land cover |
 | `audes` | Ministerio de Vivienda y Agenda Urbana, Atlas Digital de las Áreas Urbanas: large urban areas 2025 and their municipalities | Public-sector information, reuse citing the source (Ley 37/2007) | Cities (urban areas) and their members |
 | `oapn_parques` | OAPN (Red de Parques Nacionales), boundaries via its WFS | Public-sector information, reuse citing the source (Ley 37/2007) | National Park wonders, protected land |
@@ -373,6 +375,18 @@ counted in the members. Bars are left out: OpenStreetMap's coverage varies too m
 The areas ranked 1 to 10 carry their place on the map in a pill that flies to the area when clicked; pills keep clear of the
 city banners, a tie group that would take the pills past 15 is left unnumbered and the panel says so, and the share image
 carries the pills and a line naming the criteria (DECISIONS A116, A117, E339-E341).
+
+## Solar eclipses
+
+The lens «Eclipses de Sol» (`web/js/ext/eclipses`, `pipeline/build/spain_eclipses.py`, DECISIONS A170, A171,
+E453-E456) shows the eclipses of 12 August 2026, 2 August 2027 (total) and 26 January 2028 (annular) hex by hex: the
+share of the Sun covered, the length of totality or of the ring, or the clock time of the maximum, and the path's limit
+along the hex edges. Its panel picks the eclipse (the next one by default) with a countdown, gives a headline with one
+rounded figure and the exact ones in a fold, and moves «La sombra» across Spain minute by minute, every ten seconds
+while some hex is in the central phase. The calculation is NASA's Besselian elements at each hex's centre at sea level,
+on each place's official clock; the sunset cuts what can be seen (the east in January 2028). IGN's table of the 8,131
+municipalities checks it: the contacts come 3 to 5 s earlier at the median, from NASA's ΔT and IGN's town-hall heights.
+Rebuild with `process nasa_eclipses`, `process ign_eclipses` and `build spain_eclipses --country es`.
 
 ## Alike is not cause
 
