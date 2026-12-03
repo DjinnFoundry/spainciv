@@ -20,6 +20,7 @@ from ..core.hexgrid import HexGrid
 from ..core.lang import tr
 from ..core.store import load_interim, load_interim_payload, write_web
 from ..countries import active
+from ..sources.es.caminos_santiago import ATTRIBUTION
 from .infrastructure import chain_of, sample_cells
 from .spain_unciv_wonders import municipality_at
 from .texts_es import vintage
@@ -31,7 +32,6 @@ COUNTRIES = ("es",)
 FILE = "camino.json"
 STAGES = 33
 SANTIAGO = "15078"  # INE code of Santiago de Compostela
-ATTRIBUTION = "Obra derivada de Rutas de Caminos de Santiago 2020-2026 CC-BY 4.0 FEAACS"
 ATTRIBUTION_URL = "https://www.caminosantiago.org/cpperegrino/comun/inicio.asp"
 HOLY_YEAR_SOURCE = ("https://www.caminodesantiago.gal/es/descubre/origenes-y-evolucion/el-ano-santo-compostelano")
 

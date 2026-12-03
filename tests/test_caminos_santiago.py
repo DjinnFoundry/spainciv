@@ -31,6 +31,12 @@ class MainStagesTest(unittest.TestCase):
         self.assertEqual(b["line"][-1], [-2.0, 43.0])
         self.assertEqual(c["line"][0], b["line"][-1])
 
+    def test_a_reversed_first_stage_is_turned_before_the_chain(self):
+        fs = features()
+        line = by_id(fs, "ES01a", "01a")["geometry"]["coordinates"]
+        line.reverse()
+        self.assertEqual(C.main_stages(fs, stages=3), C.main_stages(features(), stages=3))
+
     def test_a_multilinestring_becomes_one_line(self):
         c = C.main_stages(features(), stages=3)[-1]
         self.assertEqual(c["line"], [[-2.0, 43.0], [-1.95, 43.0], [-1.9, 43.0]])

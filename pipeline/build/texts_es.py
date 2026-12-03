@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 
 from ..core.lang import Text, num, pct, tr  # noqa: F401  (num and pct re-exported for the builders: Spanish by default)
+from ..sources.es.caminos_santiago import ATTRIBUTION as CAMINO_ATTRIBUTION
 from ..sources.es.catastro import YEAR as CATASTRO_YEAR
 from ..sources.es.censos_fauna import WOLF_PAGE
 from ..sources.es.especies import ART12_PAGE
@@ -253,7 +254,7 @@ SOURCES = {
     "caminos_santiago": {
         "title": "Camino de Santiago: el Camino Francés etapa a etapa",
         "publisher": "FEAACS, servido por el IGN (WMS Camino de Santiago)",
-        "license": "CC BY 4.0: Rutas de Caminos de Santiago 2020-2026, FEAACS (obra derivada)",
+        "license": CAMINO_ATTRIBUTION,
         "description": "Las etapas del Camino Francés (capa camino_frances del WMS Camino de Santiago del IGN, leída en "
         "GeoJSON): el trazado de cada etapa, su salida y su llegada, sus kilómetros y su página de la FEAACS. Se usan "
         "las 33 etapas principales, de Saint-Jean-Pied-de-Port a Santiago; las variantes y el ramal aragonés se dejan "

@@ -13,7 +13,7 @@ What is kept (E405): the main stages (an `id_etapa` ending in "a") of ES01a (Nav
 ES01c (Puente la Reina to Santiago). The b/c/d variants and the Aragonese branch (ES01b) are left out. The processing
 stops when the route breaks: not 33 stages, a stage whose ends are both more than MAX_GAP_KM from the previous stage's
 end, a road whose stage km do not add up to its `longitud_camino`, or a stage name that does not split into a start and
-an end at exactly one hyphen outside parentheses. Each stage is oriented by chaining (33a comes reversed). Two names are
+an end at exactly one hyphen outside parentheses. Each stage is oriented by chaining (33a comes reversed), the first one by its end nearer the second. Two names are
 corrected (NAMES): the layer ends stage 17 at «El Burgo Ranero» and starts stage 18 at «El Burgo Raneros», and writes the
 French town without its hyphens.
 
@@ -48,6 +48,8 @@ FILE = "camino_frances.geojson"
 ROUTE = "ES01"
 ROADS = ("ES01a", "ES01c")  # Navarra, then the rest of the Camino Francés
 STAGES = 33
+# The CNIG's attribution formula for a derived work (Tipo 3), word for word: the sources list, the tab and the card (E408).
+ATTRIBUTION = "Obra derivada de Rutas de Caminos de Santiago 2020-2026 CC-BY 4.0 FEAACS"
 MAX_GAP_KM = 0.5  # one stage's start may lie this far from the previous stage's end
 KM_TOLERANCE = 0.01
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
@@ -179,9 +181,14 @@ def main_stages(features: list[dict], stages: int = STAGES) -> list[dict]:
         if abs(added - total.pop()) > KM_TOLERANCE:
             raise RuntimeError(f"{road}: the stages add up to {added:.2f} km, not its longitud_camino")
     out = []
-    for f in picked:
+    for k, f in enumerate(picked):
         p = f["properties"]
         line, retraced = _joined(f["geometry"]), False
+        if k == 0 and len(picked) > 1:  # the first stage ends at the end nearer to either end of the second
+            second = _joined(picked[1]["geometry"])
+            near = lambda pt: min(haversine_km(pt, second[0]), haversine_km(pt, second[-1]))
+            if near(line[0]) < near(line[-1]):
+                line = line[::-1]
         if out:
             end = out[-1]["line"][-1]
             near, far = haversine_km(end, line[0]), haversine_km(end, line[-1])
@@ -195,10 +202,6 @@ def main_stages(features: list[dict], stages: int = STAGES) -> list[dict]:
         out.append({"id": p["id_camino"] + p["id_etapa"], "from": start, "to": end_name,
                     "km": round(float(p["longitud_etapa"]), 2), "url": p.get("url_info"),
                     "retraced": retraced, "line": [[round(x, 5), round(y, 5)] for x, y in line]})
-    if out:  # the first stage: its end must meet the second's start (a reversed first stage is turned here)
-        first, second = out[0]["line"], out[1]["line"] if len(out) > 1 else None
-        if second and haversine_km(first[0], second[0]) < haversine_km(first[-1], second[0]):
-            out[0]["line"] = first[::-1]
     return out
 
 
@@ -208,7 +211,7 @@ class CaminosSantiago(Source):
         title="Camino de Santiago: the Camino Francés stage by stage",
         publisher="FEAACS, served by IGN (Camino de Santiago WMS)",
         homepage="https://centrodedescargas.cnig.es/CentroDescargas/camino-santiago",
-        license="CC BY 4.0: Rutas de Caminos de Santiago 2020-2026, FEAACS (derived work)",
+        license=ATTRIBUTION,
         description="The stages of the Camino Francés (layer camino_frances of IGN's Camino de Santiago WMS, read as "
         "GeoJSON): each stage's line, start and end, length in km and its FEAACS page. The 33 main stages, from the "
         "start in France to Santiago, are kept; variants and the Aragonese branch are left out. Lines are generalised "
