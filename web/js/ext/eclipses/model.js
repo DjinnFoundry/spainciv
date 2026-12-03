@@ -171,9 +171,9 @@ export const inPath = (dec, i) => dec.c2[i] != null;
 
 /** The hex edges between a land hex inside the central path (central[k], k an index into cells; the geometric path,
  *  inPath, so a sunset inside it draws no limit) and a land hex outside it, as [x0, y0, x1, y1] in world km, and the
- *  land hexes on either side of one (`near`, indices into cells): the limit runs between their centres. */
-export function bandEdges(grid, cells, central) {
-  const index = new Map(cells.map((c, k) => [c, k]));
+ *  land hexes on either side of one (`near`, indices into cells): the limit runs between their centres. `index`
+ *  (cell → its index into cells, as a Map) can be given once for many calls; a neighbour it does not hold is no edge. */
+export function bandEdges(grid, cells, central, index = new Map(cells.map((c, k) => [c, k]))) {
   const edges = [], near = new Set();
   cells.forEach((c, k) => {
     if (!central[k]) return;
