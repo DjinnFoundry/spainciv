@@ -58,7 +58,8 @@ lists the public data behind the map.
   and margin in the tooltip; Ceuta and Melilla stay blank, their samples too small.
 - **A day in Spain**: what people do at each ten minutes of the day by autonomous community (asleep, eating, working,
   watching TV), from INE's Time Use Survey 2009-2010 microdata, with margins and a play through the day; and the
-  midday meal against the sun, which moves an hour with the clock change while the meal stays around 14:40
+  midday meal against the sun: Madrid's mean solar noon goes from about 13:30 in winter to about 14:15 in summer
+  while the meal stays around 14:40
   ([#lens=un_dia&rutina_ver=sol](https://spainciv.djinnfoundry.com/#lens=un_dia&rutina_ver=sol)).
 - **Reservoirs**: the water in each basin week by week since 1988, from the Boletín Hidrológico (MITECO), with a ring
   per reservoir, the series' lowest and highest weeks and a year-by-year play

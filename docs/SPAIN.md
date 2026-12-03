@@ -573,19 +573,24 @@ E409-E412, F157).
 
 The lens «Un día en España» (`#lens=un_dia`, group Vida diaria) shows what people aged 10 and over are doing at each
 ten minutes of the day, by autonomous community, from the diaries of INE's Time Use Survey 2009-2010: asleep, eating,
-in paid work or watching TV, every day, Monday to Thursday or Friday to Sunday. INE publishes these rhythms for Spain
+in paid work or watching TV, on all days, Monday to Thursday or Friday to Sunday. INE publishes these rhythms for Spain
 only; the community ones are ours, worked out from the microdata with INE's estimator, which reproduces every cell of
 its national rhythms (table 3.1) and community participation (table 7.1a) to the decimal. The survey speaks for
 communities, not provinces, so every hex takes its community's figure; Ceuta and Melilla are one unit. Each figure has
 a 95% margin (households as clusters, times √1.49, the design effect INE's own errors give in table 08005) and a
 verdict against the rest of Spain; the panel lists the communities clearly above or below and warns that with 18
-communities and 144 slots one gap in twenty will come out by chance. The hour slider plays the day ten minutes a step.
+communities and 144 slots up to one gap in twenty will come out by chance. Where fewer than 30 diaries show the
+activity, INE does not vouch for the figure (its tables put a minus sign before it, and our count marks exactly the
+same cells): there the figure carries no margin and no verdict. The hour slider plays the day ten minutes a step.
 The view «La comida y el sol» sets each community's midday meal (the mean time of the eating slots from 12:00 to 17:00)
 against the mean solar noon at each hex over the same months, in summer and winter 2010: the meal stays around 14:40
-while the sun moves an hour with the clock change, so on the Costa da Morte people eat with the sun at its highest in
-summer and in Menorca well over an hour after it in winter. The diary times are each home's clock: an hour behind in
+while Madrid's mean solar noon goes from 13:28 in winter to 14:15 in summer (47 minutes: the equation of time takes
+off 13). In summer Galicia eats with the sun at its highest near the meridian of 8° west, between Santiago and Lugo
+(on the Costa da Morte the meal comes about five minutes before solar noon), and in Menorca the winter meal comes over
+an hour and a half after it. The diary times are each home's clock: an hour behind in
 the Canaries. Links: `rutina_hora`, `rutina_hace`, `rutina_dias`, `rutina_ver=sol`, `rutina_estacion=invierno`. INE
-announces the 2024/2025 wave for 16 December 2026; `check` notes it, and the map changes wave when its microdata are out
+announces the 2024/2025 wave for 16 December 2026; `check` notes it until that date and warns once it has passed or
+once INE's page links microdata no wave reads. Whether the map then moves to the new wave is still to be decided
 (DECISIONS A256-A259, E556-E559, F228, F229).
 
 ## Advisors' voices

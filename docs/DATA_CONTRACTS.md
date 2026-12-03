@@ -2150,13 +2150,14 @@ community or a year; it adds a NOTE when MAPA's page links a newer year than the
 ### un_dia.json (lazy, Spain)
 
 Built by `pipeline/build/spain_un_dia.py` (`COUNTRIES = ("es",)`) from `ine_eet` (F228, F229, E556-E559). Read by
-`web/js/ext/unDia` (A256) the first time its panel opens, through main.js's cached `loadData`. About 244 kB, 67 kB
+`web/js/ext/unDia` (A256) the first time its panel opens, through main.js's cached `loadData`. About 281 kB, 69 kB
 gzipped (`check` budget: 120 kB), plus `un_dia.en.json` with the names.
 
 ```jsonc
 {
-  "version": 1, "wave": "2009-2010", "latest_published": "2009-2010",  // the newest wave with microdata on INE's page
-  "announced": {"wave": "2024-2025", "day": 16, "month": "Diciembre"} | null,  // INE's release calendar
+  "version": 1, "wave": "2009-2010",
+  "unread_microdata": [],                               // files under INE's /ftp/microdatos/emptiem/ no wave reads
+  "announced": {"wave": "2024-2025", "date": "2026-12-16"} | null,  // INE's release calendar, kept once it drops off
   "vintage": Text, "sources": ["ine_eet"],
   "first": "06:00", "step": 10, "slots": 144,           // slot k starts at 06:00 + 10k minutes; slot 51 is 14:30
   "activities": [{"id": "duerme", "codes": ["011"], "label": Text, "doing": Text, "domain": [0, 0.997]}, …],
@@ -2167,7 +2168,8 @@ gzipped (`check` budget: 120 kB), plus `un_dia.en.json` with the names.
     "01": {"name": Text, "diaries": 2178, "households": 1054,
            "share":   {"todos": {"duerme": [144 ints], …}, …},   // tenths of a point, 0..1000
            "margin":  {same shape},                                // 95 % × √deff, tenths of a point
-           "verdict": {"todos": {"duerme": "0+-…" (144 chars)}, …}},  // against the rest of Spain
+           "sample":  {"todos": {"duerme": ".l z…" (144 chars)}, …},  // diaries doing it: z none, l 1-29, . 30+
+           "verdict": {"todos": {"duerme": "0+-…" (144 chars)}, …}},  // against the rest of Spain; "0" off "."
     …, "18": {…},                                        // Ceuta and Melilla, one unit as in the survey
     "ES": {…}                                            // Spain, without `verdict`
   },
@@ -2176,18 +2178,21 @@ gzipped (`check` budget: 120 kB), plus `un_dia.en.json` with the names.
                                                          // minutes after midnight, local clock
   "meal_window": [720, 1020], "seasons": {"summer": ["2010-04-01", "2010-09-30"], "winter": ["2010-01-01", "2010-03-31"]},
   "design_effect": {"deff": 1.49, "pooled": 1.486, "table": "08005", "cells": 171},
-  "validation": {"3.1": 0.0, "7.1a": 0.0}               // largest gap with INE's tables, in points
+  "validation": {"3.1": 0.0, "7.1a": 0.0,               // largest gap with INE's tables, in points
+                 "marks": 910}                          // cells whose few-diaries mark matches INE's minus sign
 }
 ```
 
 The lens `un_dia` (in lenses.json, group `life`) shows the default view: `values` written once per province
 (`values_by: "state"`), each its unit's share (0..1); `format: "pct"`, `decimals: 0`, its own `ramp` and the come
 activity's `domain`, `national` Spain's share (basis `source`), `touch_details`, `note`, `description`, and a block
-`un_dia: {wave, latest_published, announced, slot, activity, day_type, units}` that `check` reads. `check`
+`un_dia: {wave, unread_microdata, announced, slot, activity, day_type, units}` that `check` reads. `check`
 (`spain_un_dia.check`) fails when the lens or its block is missing, a hex does not hold its unit's figure, the file lacks
-a unit, day type or activity of 144 shares within 0..1000, Spain's four shares add up to more than 100 % at a slot,
-Ceuta or Melilla is not unit 18, the file is over its budget, or (on the country's own map) differs from the interim;
-it adds a WARN when INE's page links microdata of a newer wave and a NOTE when the calendar announces one.
+a unit, day type or activity of 144 shares within 0..1000 and 144 sample marks, a verdict other than "0" sits on a
+cell marked "z" or "l" or with a share of 0 or 1000, Spain's four shares add up to more than 100 % at a slot, Ceuta or
+Melilla is not unit 18, the file is over its budget, or (on the country's own map) differs from the interim. It adds a
+WARN when INE's page links microdata no wave reads or the announced date of a newer wave has passed, and a NOTE while
+that date is still to come.
 
 ### aceite.json (lazy, Spain)
 
