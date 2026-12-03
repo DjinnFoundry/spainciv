@@ -19,6 +19,7 @@ from pipeline.core.paths import ROOT, WEB
 
 TEMPLATE = (WEB / "index.html").read_text(encoding="utf-8")
 COUNTRY_JS = WEB / "js" / "app" / "country.js"
+HELP_JS = WEB / "js" / "app" / "help.js"
 NODE = shutil.which("node")
 
 
@@ -105,9 +106,10 @@ class RenderTest(unittest.TestCase):
         mitrams = '<a href="https://www.transportes.gob.es/" target="_blank" rel="noopener">Powered by MITRAMS</a>'
         self.assertIn(mitrams, html)
         self.assertIn(mitrams, site.credits_inner(es, "en"))
-        english = {"data_credit": en.data_credit, "notices": list(en.notices), "explore": groups(en), "play": "play.html",
+        english = {"data_credit": en.data_credit, "notices": list(en.notices), "author": en.author, "explore": groups(en), "play": "play.html",
                    "description": en.description, "credits": site.credits_inner(es, "en")}
         self.assertEqual(h.config, {"lang": "es", "site_url": es.site_url, "data_credit": page.data_credit, "notices": list(page.notices),
+                                    "author": page.author,
                                     "explore": groups(page), "play": "jugar.html", "langs": {"es": "es-ES", "en": "en-IE"}, "texts": {"en": english},
                                     "data": sorted(p.stem for p in es.web_data_dir.glob("*.json") if "." not in p.stem),
                                     "game": True, "sunset": True, "compare": True,
@@ -121,6 +123,16 @@ class RenderTest(unittest.TestCase):
         self.assertIn("Boundaries: Atlas Nacional de España (ANE)", english["credits"])
         # The credits come before the lens dock: the CSS lifts the dock with `.map-credits ~ #lens-area`.
         self.assertLess(html.index('id="map-credits"'), html.index('id="lens-area"'))
+
+    def test_spain_says_who_makes_the_map(self):
+        """One sentence in the help dialog's credits, in both languages (DECISIONS A184); not on the map's credit line."""
+        es = countries.COUNTRIES["es"]
+        self.assertEqual(es.page.in_lang("es").author,
+                         "Quien hace este mapa es de la familia que lleva el Balneario de Cofrentes.")
+        self.assertEqual(es.page.in_lang("en").author,
+                         "The author of this map is from the family that runs the Balneario de Cofrentes.")
+        self.assertNotIn("Cofrentes", site.credits_inner(es, "es") + site.credits_inner(es, "en"))
+        self.assertNotIn("author", site.page_config(countries.COUNTRIES["us"]) if countries.COUNTRIES["us"].page else {})
 
     def test_spain_credits_fold_their_sources_and_keep_the_notices(self):
         # On phones (web/js/ext/credits) the data sources and usaciv's credit fold behind a button; the licence notices
@@ -314,8 +326,19 @@ class CountryJsTest(unittest.TestCase):
         self.assertEqual(c["notices"], ["Boundaries: Atlas Nacional de España (ANE), CC BY 4.0, ign.es", "Powered by MITRAMS"])
         self.assertEqual(c["data_credit"], es.page.in_lang("en").data_credit)
 
+    def test_the_help_credits_say_who_makes_the_map(self):
+        es = countries.COUNTRIES["es"]
+        for browser, lang in ((["es-ES"], "es"), (["en-GB"], "en")):
+            c = self.country({"country": {"id": "es"}}, json.dumps(site.page_config(es)), browser=browser)
+            self.assertEqual(c["author"], es.page.in_lang(lang).author)
+        script = (f"import({json.dumps(HELP_JS.as_uri())}).then(({{authorHtml}}) => console.log(JSON.stringify("
+                  "[authorHtml({author: 'Quien <b>hace</b>'}), authorHtml({})])));")
+        out = subprocess.run([NODE, "--input-type=module", "-e", script], capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(out.stdout), ["\n      Quien &lt;b&gt;hace&lt;/b&gt;", ""])
+
     def test_us_without_page_settings(self):
         c = self.country({}, None)
+        self.assertNotIn("author", c)
         self.assertEqual((c["site_url"], c["notices"]), ("karpathy.ai/usaciv", []))
         self.assertTrue(re.match(r"Data: Census ACS", c["data_credit"]))
         self.assertEqual(self.country({}, "not json")["site_url"], "karpathy.ai/usaciv")

@@ -7,6 +7,10 @@ import { t } from "../i18n.js";
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
 const MOD = isMac ? "⌘" : "Ctrl";
 
+/** Who makes the map, the page settings' `author` sentence; "" when the page says nothing (the United States). Never
+ * data (DECISIONS A184). */
+export const authorHtml = (c) => (c.author ? `\n      ${esc(c.author)}` : "");
+
 const rows = () => [
   [t("core.help.move"), [
     [[t("core.help.key.drag"), "←↑→↓", "WASD"], t("core.help.pan")],
@@ -42,7 +46,7 @@ export function initHelp() {
         <div class="help-row"><span class="keys">${keys.map((k) => `<kbd>${k}</kbd>`).join("")}</span><span>${what}</span></div>`).join("")}
       </section>`).join("")}</div>
     <p class="help-foot">${t("core.help.foot", { zip: `<a href="${country().product}-source.zip" download>${country().product}-source.zip</a>` })}${country().product === "usaciv" ? "" : t("core.help.basedOn", {
-      product: esc(country().product), usaciv: '<a href="https://karpathy.ai/usaciv/" target="_blank" rel="noopener">usaciv</a>' })}${country().play ? t("core.help.play", {
+      product: esc(country().product), usaciv: '<a href="https://karpathy.ai/usaciv/" target="_blank" rel="noopener">usaciv</a>' })}${authorHtml(country())}${country().play ? t("core.help.play", {
       link: `<a href="${esc(country().play)}">${t("core.help.playLink")}</a>` }) : ""}</p>`;
 
   const close = () => {

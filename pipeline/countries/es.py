@@ -77,6 +77,10 @@ COUNTRY = Country(
         links=(("Powered by MITRAMS", "https://www.transportes.gob.es/"),
                ("OpenStreetMap", "https://www.openstreetmap.org/copyright")),
         based_on=tr("Basado en {usaciv}, de Andrej Karpathy (MIT)", "Based on {usaciv} by Andrej Karpathy (MIT)"),
+        # The author's family runs the Balneario de Cofrentes: said in the credits and in the full legend of the
+        # longevity zones (spain_longevity.AUTHOR_NOTE), never in the data (DECISIONS A184).
+        author=tr("Quien hace este mapa es de la familia que lleva el Balneario de Cofrentes.",
+                  "The author of this map is from the family that runs the Balneario de Cofrentes."),
         game=True,
         sunset=True,
         compare=True,

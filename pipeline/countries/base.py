@@ -35,6 +35,8 @@ class Page:
     # (text, url): the credit line links the first place each text appears in the credit or the notices, for a licence
     # that asks for a linked credit (MITRAMS: "Powered by MITRAMS" to transportes.gob.es)
     links: tuple[tuple[str, str], ...] = ()
+    # Who makes the map, one sentence in the help dialog's credits (web/js/app/help.js). Never data (DECISIONS A184).
+    author: str | None = None
     game: bool = False  # the daily game "Adivina el hexágono" (web/js/ext/game) in the top bar
     sunset: bool = False  # the sun lens "Sol y reloj" (web/js/ext/sun): the country's clocks are in web/js/ext/sun/solar.js
     # The comparative legend (web/js/ext/compare): the hovered hex, the country's own figure (lens `national`), the

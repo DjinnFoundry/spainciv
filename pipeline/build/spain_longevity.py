@@ -14,6 +14,9 @@
   after the municipality with most of its residents. The three lenses store their values at the precision the map
   shows them (DIGITS), and the cuts are taken from those values, so a tooltip and the zones never disagree.
 
+The longevity zones lens carries one line from the map's author in its full legend (AUTHOR_NOTE): the author's family
+runs the Balneario de Cofrentes. It is a note, not data (DECISIONS A184).
+
 The centenarians' tooltip lines (a municipality each, about 3,400) go in a file of their own, PLACES, that the map loads
 when the lens first opens (`places_from`), to keep lenses.json within its budget (countries/es.py lens_files).
 
@@ -54,6 +57,12 @@ DIGITS = {"oldest_old": 3, "centenarians": 1, "life_expectancy_65": 1}
 ZONE_CATEGORIES = [("none", tr("Ninguna", "None"), "#2b2433"), ("one", tr("Una", "One"), "#5b5a6e"),
                    ("two", tr("Dos", "Two"), "#8fae7a"),
                    ("three", tr("Las tres: zona de longevidad", "All three: a longevity zone"), "#e8d56a")]
+# The author's line in the full legend of the longevity zones (DECISIONS A184): plain text, outside the data, as the
+# user worded it.
+AUTHOR_NOTE = tr("Este mapa lo hace la familia del Balneario de Cofrentes, la clínica de longevidad más grande de "
+                 "Europa.",
+                 "This map is made by the family behind the Balneario de Cofrentes, the largest longevity clinic in "
+                 "Europe.")
 POINT = tr("Toca o pasa el ratón por un hexágono", "Tap or hover over a hex")
 
 
@@ -302,6 +311,7 @@ def zones_lens(measures: dict[str, list], residents: list, density: list, old_sh
                  sparse_z=share_text(sparse(in_zone), 0), sparse_all=share_text(sparse(land), 0),
                  old_top=share_text(old_top, 0), n=n_listed, point=POINT, census=str(census_year),
                  year=str(at65_year)),
+        "author_note": AUTHOR_NOTE,
         "values": counts, "names": [zone_label(z) for z in found], "labels": labels, "touch_details": True,
         "fly_to": most[:ZONES_LISTED],
         "thresholds": dict(zip(ZONE_MEASURES, cuts)),
