@@ -36,6 +36,8 @@ class HelpersTest(unittest.TestCase):
         # (10 + 40) commercial of (100 + 200): storage stays out; 31001 is foral (no record)
         self.assertAlmostEqual(B.commerce_share(units, ["28001", "28002", "31001"]), 50 / 300)
         self.assertIsNone(B.commerce_share(units, ["31001", "48020"]))
+        with self.assertRaisesRegex(RuntimeError, "28003"):  # a common-regime member without a record
+            B.commerce_share(units, ["28001", "28003"])
 
     def test_season_mean_crosses_the_year_end(self):
         clima = {"cells": [7, 9], "grid": {"tmax": [[m + 2, 0] for m in range(12)], "tmin": [[m, 0] for m in range(12)],

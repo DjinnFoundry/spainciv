@@ -88,7 +88,10 @@ def pooled_share(rows) -> float | None:
 
 def commerce_share(units: dict, members) -> float | None:
     """Σ commercial properties ÷ Σ residential, commercial and industrial properties of the members with a Catastro
-    record (a foral member has none); None when no member has one."""
+    record (a foral member has none); None when no member has one. Fails when a common-regime member has no record,
+    which would change the area's share without a word."""
+    if missing := [m for m in members if m not in units and not spain_land.is_foral(m)]:
+        raise RuntimeError(f"mudarte: comercio: no Catastro record for the common-regime members {missing[:5]}")
     parts = [spain_rci.class_units(units.get(m)) for m in members]
     return pooled_share((u[1], sum(u)) for u in parts if u)
 
@@ -464,7 +467,7 @@ def build() -> None:
     ]
     criteria.append(criterion(
         "comercio", "ambiente", tr("Comercio, oficinas y hostelería", "Shops, offices and hospitality"),
-        tr("Más comercio y oficinas", "More shops and offices"), tr("Más residencial", "More residential"), "more",
+        tr("Más comercio y oficinas", "More shops and offices"), tr("Menos comercio y oficinas", "Fewer shops and offices"), "more",
         {"format": "pct", "decimals": 1, "unit": tr("de los inmuebles residenciales, comerciales e industriales",
                                                      "of the residential, commercial and industrial properties")},
         "catastro_municipios", tr(
