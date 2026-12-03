@@ -117,6 +117,23 @@ $fiesta_rungs_es
 |---|---|---|
 $fiesta_data_es
 
+### Sequía
+
+En cualquier turno, una civilización mayor puede recibir el aviso de sequía, que llega $drought_turns_es turnos
+después: recrecer un embalse (el precio de las brigadas), encargar una desaladora (desde la Era Industrial y con una
+ciudad en la costa, $drought_plant_cost_es de oro, cubre esta sequía y la siguiente) o esperar (si llega sin nada
+preparado, −$drought_penalty_es % de comida durante $drought_penalty_turns_es turnos). Dato: los informes de sequía y
+escasez del Ministerio para la Transición Ecológica, $drought_years_es años hidrológicos ($drought_from_es a
+$drought_to_es); de media sobre los hexágonos del mapa, una unidad pasa por alerta o emergencia un $drought_spain_es
+de sus años. Convención: la probabilidad de aviso de cada turno es esa proporción, pero un turno no es un año; con la espera y
+el castigo, una civilización en la media de España recibe una sequía cada $drought_every_lo_es a $drought_every_hi_es
+turnos. Cada terreno lleva la media de las casillas españolas de ese terreno y las casillas sin unidad estatal la de
+España; una sequía a la vez.
+
+| Terreno | Casillas españolas | Años con alerta (por mil) |
+|---|---|---|
+$drought_rows_es
+
 ### Cañadas reales
 
 Empiezan con camino las casillas con $canadas_min_km_es km o más de los quince itinerarios de la Red Nacional de Vías
@@ -238,6 +255,22 @@ $fiesta_rungs_en
 | Data | How many | Source |
 |---|---|---|
 $fiesta_data_en
+
+### Drought
+
+Any turn, a major civilization can get the drought warning, and the drought arrives $drought_turns_en turns later:
+raise a dam (the fire crews' price), commission a desalination plant (from the Industrial era and with a city on the
+coast, $drought_plant_cost_en gold, covers this drought and the next) or wait (if it comes with nothing prepared,
+−$drought_penalty_en% food for $drought_penalty_turns_en turns). Data: the drought and scarcity reports of the Ministry
+for the Ecological Transition, $drought_years_en hydrological years ($drought_from_en to $drought_to_en); averaged over
+the map's hexes, a unit is in alert or emergency in $drought_spain_en of its years. Convention: the chance of a
+warning each turn is that share, but a turn is not a year; with the wait and the penalty, a civilization at Spain's
+mean gets a drought every $drought_every_lo_en to $drought_every_hi_en turns. Each terrain takes the mean of Spain's
+tiles of that terrain and tiles with no national unit Spain's mean; one drought at a time.
+
+| Terrain | Spanish tiles | Years in alert (per mille) |
+|---|---|---|
+$drought_rows_en
 
 ### Royal drove roads
 

@@ -127,6 +127,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `siu_clases_suelo` | Ministerio de Vivienda y Agenda Urbana, Sistema de Información Urbana: the ArcGIS REST service `SIU/CLASES_DE_SUELO` (21,961 polygons, one per municipality, class and NuclRural; lon/lat simplified to 0.0005°, 44 pages of 500) and the ZIP «Datos alfanuméricos SIU - Excel» of 26 November 2026 (`clases_suelo_mun.xlsx`, `clases_suelo_nac.xlsx`, `plan_mun.xlsx`) | CC BY 4.0, citing «© Dir. Gral.Arquitectura, Vivienda y Suelo - Ministerio de Fomento» (IDEE INSPIRE records `spamfomplaneamientourbanistico2015` and `spamfomwfsvivenda`) | Urban land, land zoned for development and age of the town plan lenses; Land advisor: land classification |
 | `miteco_masas_subterraneas` | MITECO, Dirección General del Agua: shapefile «Estado de las masas de agua subterránea PHC (2022-2027)» (804 bodies, 1:25.000, updated 15 June 2025; downloaded by hand because the link asks for an ALTCHA challenge, adopted with its pinned SHA-256) and the open-data CSV `groundwaterbody-estado-masas.csv` (WISE schema), which must agree body by body | CC BY 4.0 (CKAN records), citing «© Ministerio para la Transición Ecológica y el Reto Demográfico» | Groundwater lens; Land advisor: groundwater |
 | `mapa_panel_hogares` | Ministerio de Agricultura, Pesca y Alimentación: Panel de consumo alimentario en hogares, the annual workbooks on the Censo 2021 base for 2022-2025 (sheets `CONSUMOXCÁPITA` and `VOLUMEN`; links found on the series page by name), kilos or litres per person for Spain and the 17 communities, from 12.500 households; no Ceuta or Melilla | Reuse without express authorisation citing the source and keeping the update date (MAPA legal notice, Ley 37/2007) | Pantry lens and panel; Prosperity advisor: household pantry; Expeditions |
+| `miteco_escasez` | MITECO, Observatorio Nacional de la Sequía: the Annex 3 tables of the eight November drought and scarcity reports 2019-2026 and of the June 2026 one (scenario by cell colour, read by hand with `tools/escasez_pdf.py`), and the Dirección General del Agua's scarcity-unit polygons (ArcGIS Online `ESCASEZ_UT_corr`, served by EMGRISA) | Public-sector information, citing the source and date (Ley 37/2007); the polygons' item states no licence and is reused as the AGE's public-sector information, citing MITECO and EMGRISA (F159) | Water scarcity lens; Land advisor; What's new; Unciv drought |
 | `mivau_valor_tasado` | Ministerio de Vivienda, appraised value of free-market housing per m² (CSV VDP006_01), latest quarter with all 52 provinces | Public-sector information, citing the source | Home value lens, by province |
 | `simo_aceite` | MAPA, «Informe final de la situación de mercado del sector del aceite de oliva», campaign 2024/25 (Excel, closed 7 May 2026): SIMO, the census of olive oil installations run by MAPA through AICA. Mills (and those that declared), tonnes of oil made and bottlers by province or SIMO group («TODAS», «OTRAS»), Spain's balance. URL and campaign pinned (`CAMPAIGN`) | The file's notice: reuse in part or whole without express authorisation, citing the source | «Del olivo a la botella» lens, Commerce advisor (olive oil section and two voices), the Unciv olive mill's Civilopedia (DECISIONS A156, E425-E428, F161) |
 | `aeat_comercio_exterior_territorial` | AEAT, foreign trade statistics: the twelve monthly territorial files in euros (cents), chapters 01-24, October 2024 to September 2025 (fixed width, header checked; 2024 final, 2025 provisional). Olive oil (NC 1509) and, apart, pomace oil (NC 1510) shipped abroad, EU included, by province of origin: where the goods were obtained, made or processed or, failing that, where they were sold or shipped from (the AEAT's foreign trade methodology note; for the EU, Intrastat, BOE-A-2022-1361, 4.1.2.3). DataComex is not used: its province data needs a login | AEAT reuse conditions: any purpose, citing the source and its last update, without changing its meaning | «Del olivo a la botella» lens and the Commerce advisor (F161) |
@@ -643,6 +644,30 @@ from the community, ten or more ties, under 40 provinces, and eight declared one
 «Where to move» leaves them out) and pairs alike by construction (same source, derived, the same thing twice) are
 listed with their reasons. Today: 47 lenses, 1,047 pairs, r_crit 0.278 (0.294 with 45 provinces). It uses no source of
 its own and is not a daily-game clue (province figures). Rebuild with `build spain_parecidos --country es`.
+
+## Water scarcity
+
+The «Escasez de agua» / "Water scarcity" lens (after «Embalses», `#lens=escasez&escasez_mes=2022-08`) paints each hex
+with the official monthly scarcity scenario of its Unidad Territorial de Escasez, January 2019 to the latest month,
+from MITECO's monthly drought and scarcity reports; the panel steps month by month, plays, counts the units per
+scenario against the month before and lists the units in emergency and alert. The intracommunity basins, the Balearic
+and the Canary Islands are not in MITECO's reports and stay null, with the agency that publishes them in the tooltip.
+The 2026 plans apply from June 2026; a month takes only the rows its plan prints (the November 2026 report reprints
+November 2025 to May 2026 on the new units, so those months come from the June 2026 report on the old ones). The 2026
+plans split two units without open boundaries: their polygon takes the worse part. The same file feeds the
+Land advisor, a What's new item and the Unciv drought (DECISIONS A152, A153, E417-E420, F159).
+
+To add a month: put the new report's file in `miteco_escasez.REPORTS`, then
+
+    UV_FROZEN=1 uv run python -m pipeline fetch miteco_escasez --country es
+    python3 -I pipeline/sources/es/tools/escasez_pdf.py data/raw/miteco_escasez/*.pdf pipeline/sources/es/data/escasez_ute.csv
+    UV_FROZEN=1 uv run python -m pipeline process miteco_escasez --country es
+    UV_FROZEN=1 uv run python -m pipeline build --country es
+
+The tool needs poppler (`pdftotext`, `pdftocairo`). A new unit of a plan fails the process until it has a row in
+`escasez_ute_crosswalk.csv`; a report's memoria counts go in `escasez_memoria_totales.csv`, and the units its prose
+names in Emergencia or Alerta in `escasez_memoria_unidades.csv` (a disagreement with the tables fails until it is in
+`PROSE_CONFLICTS`).
 
 ## Publishing
 

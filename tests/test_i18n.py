@@ -339,14 +339,16 @@ class SpanishDataTest(unittest.TestCase):
              "labels_by",  # lenses.json: "state", a lens with one tooltip line per province (the surnames)
              "values_by",  # lenses.json: "state", a lens with one value per province (the surnames)
              "values_from"}  # lenses.json: "lenses/<id>", the file of a lens's values (DECISIONS A178)
-    # (file, key) whose values are codes in that file only: unciv.json's fire-season tile classes, Unciv's filters.
+    # (file, key) whose values are codes in that file only: unciv.json's fire-season tile classes and drought terrains,
+    # Unciv's filters;
     # the future climate's agreement hatch (base64 bitsets, where "of" or "and" turn up);
     # aire.json: a station's area, rural subarea and method, which the browser names (web/js/i18n/*/aire.js);
     # mudarte.json: the cities.json field or lenses.json lens a criterion reads; expediciones.json: a card's lens and the
     # kinds of the deal's pattern; parecidos.json: the lens ids of a trivial group and of an agreement row or the control;
     # consejeros_<key>.json: the panel, measure, operation, level and lens ids of each line, a character's initials and
     # the language code of a quote's original; hacienda_cien_municipios.json: its column names, which the browser reads.
-    FILE_CODES = {("unciv.json", "class"), ("aire.json", "area"), ("aire.json", "rural"), ("aire.json", "method"),
+    FILE_CODES = {("unciv.json", "class"), ("unciv.json", "terrain"), ("aire.json", "area"), ("aire.json", "rural"),
+                  ("aire.json", "method"),
                   ("mudarte.json", "field"), ("mudarte.json", "lens"), ("expediciones.json", "lens"),
                   ("expediciones.json", "pattern"), ("parecidos.json", "lens_ids"),
                   ("parecidos.json", "lens"), ("hacienda_cien_municipios.json", "columns")} | {(f"{CLIMA_FUTURO}_{c}.json", "hatch") for c in CLIMA_COMBOS} \
@@ -498,6 +500,9 @@ class EnglishDataTest(unittest.TestCase):
         ("embalses.json", ".reservoirs[].name"), ("embalses.json", ".reservoirs[].boletin_name"),
         ("embalses.json", ".basins[].name"),
         ("acuiferos.json", ".bodies[].name"),  # groundwater bodies as MITECO's plans name them ("Sierra de las Nieves")
+        # scarcity units as MITECO's reports name them, and the agencies and demarcations ("Galicia-Costa") by their names
+        *(("escasez.json", f".units[].names.{plan}") for plan in ("2018", "2026")), ("escasez.json", ".units[].parts[].name"),
+        ("escasez.json", ".excluded[].name"), ("escasez.json", ".excluded[].agency"),
         ("clima.json", ".stations[].name"),  # AEMET's weather stations as AEMET (or the WMO header) names them
         ("lenses.json", ".lenses[].stations[].name"),  # the same stations on «Paraguas sí o no» (spain_paraguas)
         ("novedades.json", ".items[].lines[].places[]"),  # the basins, airports, ports, places a news line names

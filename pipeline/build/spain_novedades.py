@@ -32,28 +32,33 @@ from pathlib import Path
 
 from ..core.hexgrid import HexGrid
 from ..core.lang import Num, Text, join_texts, num, pct
+from ..core.names import name_key
 from ..core.store import load_interim, load_web, read_web, write_web
 from ..countries import active
 from ..sources.es.provinces import COMMUNITIES, COMMUNITY_NAMES
 from .game_copy import MILLION_WORDS, rounded, share_words
 from .spain_aguas import NAMES as AGUAS_NAMES
 from .spain_daily import burnt_cells
+from ..sources.es.miteco_escasez import memoria_totals
+from .spain_escasez import counts, printed
 from .spain_fiesta import municipality_cells
 from .texts_es import EN_MONTHS, MONTHS, date_text, month_year
 
 FILE = "novedades"
 REQUIRES = ["_world", "siane", "ine_padron", "ine_viviendas_turisticas", "mivau_valor_tasado", "effis_incendios",
             "ine_pib", "cobertura_banda_ancha", "puertos_estado", "sisle_listas_espera", "world.json", "states.json",
-            "nation.json", "embalses.json", "infrastructure.json", "lenses.json", "aguas.json"]
+            "nation.json", "embalses.json", "infrastructure.json", "lenses.json", "aguas.json",
+            "escasez.json"]
 PRODUCES = [f"{FILE}.json"]
 COUNTRIES = ("es",)
 
 KINDS = ["embalses", "viviendas_turisticas", "valor_tasado", "padron", "incendios", "banda_ancha", "aeropuertos",
-         "puertos", "pib", "listas_espera", "aguas_bano"]
+         "puertos", "pib", "listas_espera", "aguas_bano", "escasez"]
 SOURCE = {"embalses": "boletin_hidrologico", "viviendas_turisticas": "ine_viviendas_turisticas",
           "valor_tasado": "mivau_valor_tasado", "padron": "ine_padron", "incendios": "effis_incendios",
           "banda_ancha": "cobertura_banda_ancha", "aeropuertos": "aena_airports", "puertos": "puertos_estado",
-          "pib": "ine_pib", "listas_espera": "sisle_listas_espera", "aguas_bano": "sanidad_aguas_bano"}
+          "pib": "ine_pib", "listas_espera": "sisle_listas_espera", "aguas_bano": "sanidad_aguas_bano",
+          "escasez": "miteco_escasez"}
 # Lenses an extension adds in the browser (not in lenses.json), with the data file that makes the extension install.
 EXTENSION_LENSES = {"aguas_bano": "aguas.json"}
 TOP = 3  # names in a "most" line
@@ -621,6 +626,39 @@ def aguas_bano(doc: dict | None) -> dict | None:
 
 # --- the feed ---------------------------------------------------------------------------------------------------
 
+def escasez(doc: dict | None) -> dict | None:
+    """The scarcity units in Emergencia and Alerta in the latest month against the month before, MITECO's own
+    comparison («respecto al mes anterior»), counting the units as the reports' tables print them
+    (spain_escasez.counts); the lines under it give the units in Alerta and name those in Emergencia, lighting their
+    hexes. One figure a sentence (A128): the month before's Alerta count stays in `values`."""
+    if not doc or len(doc.get("months", [])) < 2:
+        return None
+    months, units = doc["months"], doc["units"]
+    now, before = months[-1], months[-2]
+    (e, a), (e0, a0) = counts(doc, now), counts(doc, before)
+    (y, m), (py, pm) = map(int, now.split("-")), map(int, before.split("-"))
+    prev = tr(f"en {MONTHS[pm - 1]}", f"in {EN_MONTHS[pm - 1]}")
+    word = lambda n: tr("unidad", "unit") if n == 1 else tr("unidades", "units")
+    title = tr("Escasez de agua en las cuencas intercomunitarias: {e} {u} en emergencia, {c}",
+               "Water scarcity in the intercommunity basins: {e} {u} in emergency, {c}").format(
+        e=Num(e), u=word(e), c=change(e - e0, 0, tr("{d} más que {vs}", "{d} more than {vs}"),
+                                      tr("{d} menos que {vs}", "{d} fewer than {vs}"),
+                                      tr("las mismas que {vs}", "the same as {vs}") if e != 1 else
+                                      tr("la misma que {vs}", "the same as {vs}"), vs=prev))
+    lines = [line(tr("{a} {u} en alerta en {p}", "{a} {u} on alert in {p}").format(
+        a=Num(a), u=word(a), p=month_year(y, m)))]
+    k = len(months) - 1
+    worst = {i: [name for name, sc in printed(u, k, doc["plans"][k]) if sc == "3"] for i, u in enumerate(units)}
+    if names := sorted((n for ns in worst.values() for n in ns), key=lambda n: (name_key(n), n)):
+        cells = [c for start, length, i in doc["cell_unit"] if worst[i] for c in range(start, start + length)]
+        lines.append(line(tr("En emergencia: {l}", "In emergency: {l}").format(l=", ".join(names)), places=names,
+                          cells=cells))
+    return item("escasez", month_end(y, m), month_end(py, pm),
+                tr("{a} frente a {b}", "{a} against {b}").format(a=capital(month_year(y, m)), b=month_year(py, pm)),
+                title, lines, {"now": e, "before": e0, "alert": a, "alert_before": a0, "unit": "count"}, now,
+                open={"lens": "escasez", "escasez_mes": now})
+
+
 def feed(items: list[dict | None]) -> list[dict]:
     """The items there are, newest data first, then by id."""
     return sorted((i for i in items if i), key=lambda i: (-date.fromisoformat(i["date"]).toordinal(), i["id"]))
@@ -647,6 +685,7 @@ def build() -> None:
         "pib": pib(load_interim("ine_pib"), index, names),
         "listas_espera": listas_espera(load_interim("sisle_listas_espera"), index),
         "aguas_bano": aguas_bano(load_web("aguas.json", optional=True)),
+        "escasez": escasez(load_web("escasez.json", optional=True)),
     }
     skipped = [k for k, v in items.items() if v is None]
     out = feed(list(items.values()))
@@ -715,7 +754,7 @@ def check(web_dir) -> list[tuple[str, str]]:
         return [("FAIL", f"{FILE}.json: " + "; ".join(bad))]
     per = Counter(it.get("kind") for it in items)
     out = [("PASS", f"{FILE}.json: {len(items)} items ({', '.join(f'{k} {per[k]}' for k in KINDS if per[k])}), "
-                    f"newest {dates[0] if dates else '-'}, cross-checked with embalses, nation, "
+                    f"newest {dates[0] if dates else '-'}, cross-checked with embalses, escasez, nation, "
                     "infrastructure and lenses")]
     if missing := [k for k in KINDS if not per[k]]:
         out.append(("NOTE", f"{FILE}.json: no item for {', '.join(missing)} (no previous period in its source)"))
@@ -739,6 +778,16 @@ def cross_checks(by_kind: dict, read) -> list[str]:
         total = sum(a.get("enplanements") or 0 for a in infra.get("airports", []))
         if total != it["values"]["now"]:
             bad.append(f"aeropuertos: {it['values']['now']} passengers, infrastructure.json {total}")
+    if (it := by_kind.get("escasez")) and (doc := read("escasez.json")):
+        got = counts(doc, doc["months"][-1])
+        if (it["date"][:7], it["values"]["now"], it["values"]["alert"]) != (doc["months"][-1], *got):
+            bad.append(f"escasez: {it['values']['now']} and {it['values']['alert']} on {it['date']}, escasez.json {got} "
+                       f"in {doc['months'][-1]}")
+        memoria = memoria_totals()  # the comparison of the title, against what the memorias say of both months
+        for month, key in ((doc["months"][-1], "now"), (doc["months"][-2], "before")):
+            if month in memoria and memoria[month][0] != it["values"][key]:
+                bad.append(f"escasez: {it['values'][key]} units in Emergencia in {month}, the memoria "
+                           f"{memoria[month][0]}")
     if (it := by_kind.get("listas_espera")) and (doc := read("lenses.json")):
         lens = next((l for l in doc.get("lenses", []) if l.get("id") == it.get("lens")), {})
         national, cut = lens.get("national"), (lens.get("sisle") or {}).get("cut")

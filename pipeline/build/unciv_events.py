@@ -1,5 +1,6 @@
 """Building blocks for the Unciv mod's events (jsons/Events.json and jsons/GlobalUniques.json), shared by every feature
-that adds events: the fire season and its aftermath (spain_unciv_fire.py), the fiestas ladder (spain_unciv_fiestas.py).
+that adds events: the fire season and its aftermath (spain_unciv_fire.py), the fiestas ladder (spain_unciv_fiestas.py),
+the drought (spain_unciv_drought.py).
 
 A feature module offers `events(summary)`, `global_uniques(summary)`, `pedia(summary)`, `resources()` and
 `TEXT_KEYS` (the keys of unciv.json's summary whose texts go to the translations); pipeline/play.py's EVENT_FEATURES
@@ -67,8 +68,10 @@ def era_conditions(start: str | None, end: str | None) -> str:
     return (f" <starting from the [{start}]>" if start else "") + (f" <before the [{end}]>" if end else "")
 
 
-def costs_by_era(costs) -> dict[str, int]:
-    """Era → gold of (from era, before era, gold) spans, each era in exactly one span, or it fails."""
+def costs_by_era(costs, first_era: str | None = None) -> dict[str, int]:
+    """Era → gold of (from era, before era, gold) spans, each era from `first_era` (the first by default) in exactly
+    one span, or it fails."""
+    eras = unciv.ERAS[unciv.ERAS.index(first_era):] if first_era else unciv.ERAS
     out = {}
     for start, end, gold in costs:
         lo = unciv.ERAS.index(start) if start else 0
@@ -77,8 +80,8 @@ def costs_by_era(costs) -> dict[str, int]:
             if era in out:
                 raise ValueError(f"{era}: two costs")
             out[era] = gold
-    if len(out) != len(unciv.ERAS):
-        raise ValueError(f"eras without a cost: {set(unciv.ERAS) - set(out)}")
+    if set(out) != set(eras):
+        raise ValueError(f"eras without a cost: {set(eras) - set(out)}; outside {first_era}: {set(out) - set(eras)}")
     return out
 
 
@@ -93,16 +96,18 @@ def weight_line(pct: int) -> str:
     return f"[+{pct}]% weight to this choice for AI decisions"
 
 
-def pay_choices(text: str, costs, extra_uniques=(), ai_weight: int = 0, conditions=(), effects=()) -> list[dict]:
+def pay_choices(text: str, costs, extra_uniques=(), ai_weight: int = 0, conditions=(), effects=(),
+                first_era: str | None = None) -> list[dict]:
     """One choice per era span of `costs` ((from era, before era, gold)): pay the gold, offered only in those eras,
     with more gold than it costs (both scaled by game speed, so paying never leaves the treasury below zero) and while
-    `conditions` hold (only_available); then `extra_uniques`; `ai_weight` as a weight line (none when 0).
+    `conditions` hold (only_available); then `extra_uniques`; `ai_weight` as a weight line (none when 0). A choice
+    offered only from `first_era` on prices every era from it.
 
     The engine's own lines for the payment and the availability are hidden: Unciv would print them as "Gain -30 Gold
     (modified by game speed)" and "Only available before Medieval era when above 30 Gold", which players misread
     (DECISIONS E366). The choice says it in its own lines instead: what it costs (game_copy.pay_text, whose Spanish a
     feature's summary carries, gold_texts) and then `effects`, English lines of the feature's texts."""
-    costs_by_era(costs)  # every era has one price
+    costs_by_era(costs, first_era)  # every era (from first_era) has one price
     out = []
     for start, end, gold in costs:
         uniques = [f"Gain [-{gold}] [Gold] {SPEED} {HIDDEN}",

@@ -391,6 +391,46 @@ class PriceMoversTest(unittest.TestCase):
         self.assertEqual(self.texts({}), ([], [], []))
 
 
+class EscasezTest(unittest.TestCase):
+    """The water scarcity item (DECISIONS E420): the latest month against the month before, as MITECO compares them."""
+
+    @staticmethod
+    def doc(oct_limia="3"):
+        return {"months": ["2026-09", "2026-10"], "plans": ["2026", "2026"], "cell_unit": [[5, 2, 0], [9, 1, 1], [12, 1, 2]],
+                "units": [{"names": {"2026": "Limia"}, "scenario": "3" + oct_limia},
+                          {"names": {"2018": "Órbigo"}, "scenario": "22", "parts": [
+                              {"name": "Tuerto", "scenario": "33"}, {"name": "Órbigo", "scenario": "12"}]},
+                          {"names": {"2026": "Támega-Manzanas"}, "scenario": "00"}]}
+
+    def test_the_headline_passes_the_rules_and_says_the_same(self):
+        from pipeline.build import spain_novedades as nv
+        from pipeline.build.game_copy import headline_problems
+        it = nv.escasez(self.doc())
+        self.assertEqual(it["id"], "escasez-2026-10")
+        self.assertEqual((it["date"], it["previous_date"]), ("2026-10-31", "2026-09-30"))
+        self.assertEqual(it["title"]["es"], "Escasez de agua en las cuencas intercomunitarias: 2 unidades en emergencia, las mismas que en septiembre")
+        self.assertEqual(it["title"]["en"], "Water scarcity in the intercommunity basins: 2 units in emergency, the same as in September")
+        for lang in ("es", "en"):
+            self.assertEqual(headline_problems(it["title"][lang], lang), [])
+        self.assertEqual(it["lines"][0]["text"]["es"], "1 unidad en alerta en octubre de 2026")
+        self.assertEqual(it["lines"][0]["text"]["en"], "1 unit on alert in October 2026")
+        self.assertEqual(it["lines"][1]["places"], ["Limia", "Tuerto"])
+        self.assertEqual(it["lines"][1]["cells"], [5, 6, 9])
+        self.assertEqual(it["open"], {"lens": "escasez", "escasez_mes": "2026-10"})
+
+    def test_the_emergency_list_sorts_as_spanish_does(self):
+        from pipeline.build import spain_novedades as nv
+        d = self.doc()
+        d["units"][2]["scenario"] = "03"
+        self.assertEqual(nv.escasez(d)["lines"][1]["places"], ["Limia", "Támega-Manzanas", "Tuerto"])
+
+    def test_a_fall_and_a_single_unit(self):
+        from pipeline.build import spain_novedades as nv
+        it = nv.escasez(self.doc(oct_limia="2"))
+        self.assertEqual(it["title"]["es"], "Escasez de agua en las cuencas intercomunitarias: 1 unidad en emergencia, 1 menos que en septiembre")
+        self.assertIsNone(nv.escasez({"months": ["2026-10"], "units": [], "cell_unit": []}))
+
+
 class FeedTest(unittest.TestCase):
     def test_newest_data_first_then_by_id_and_none_left_out(self):
         from pipeline.build.spain_novedades import feed

@@ -4,8 +4,8 @@ pipeline/build/spain_unciv.py), as pipeline/site.py serves and packages them:
 * unciv/<Mod>.zip: the mod, one folder with jsons/ModOptions.json, jsons/TileResources.json (its own resources and
   the hidden stockpiles of its event chains), jsons/Nations.json (the autonomous communities and cities),
   jsons/Events.json and jsons/GlobalUniques.json (the events of EVENT_FEATURES: the fire season and its aftermath,
-  pipeline/build/spain_unciv_fire.py, the fiestas ladder, pipeline/build/spain_unciv_fiestas.py, and the rules of the
-  royal drove roads, pipeline/build/spain_unciv_canadas.py),
+  pipeline/build/spain_unciv_fire.py, the fiestas ladder, pipeline/build/spain_unciv_fiestas.py, the drought,
+  pipeline/build/spain_unciv_drought.py, and the rules of the royal drove roads, pipeline/build/spain_unciv_canadas.py),
   jsons/Buildings.json (the buildable Spanish wonders, pipeline/build/spain_unciv_wonders.py, the grain silo,
   pipeline/build/spain_unciv_silos.py, and the olive mill, pipeline/build/spain_unciv_almazara.py),
   jsons/translations/Spanish.properties (the Spanish of all of them),
@@ -38,6 +38,7 @@ from typing import Callable
 
 from .build import spain_unciv, unciv, game_copy, unciv_events
 from .build import spain_unciv_canadas as canadas
+from .build import spain_unciv_drought as drought
 from .build import spain_unciv_fiestas as fiestas
 from .build import spain_unciv_fire as fire
 from .build import spain_unciv_silos as silos
@@ -50,6 +51,7 @@ from .core.lang import and_list, num, pct, pick, tr
 from .core.png import encode
 from .core.raster import Canvas, circle
 from .countries import Country
+from .build.texts_es import month_year
 from .sources.es.provinces import COMMUNITY_NAMES
 
 TEMPLATES = ROOT / "pipeline" / "templates"
@@ -74,7 +76,7 @@ TEXT_LANG = "en"  # the language of the mod's own texts: Unciv's, whose translat
 UNCIV_LANGUAGES = {"es": "Spanish"}  # the other languages of the country → Unciv's name for its translation file
 # The modules that add events to the mod (pipeline/build/unciv_events.py says what each offers); a new feature with
 # events joins this tuple.
-EVENT_FEATURES = (fire, fiestas, canadas)
+EVENT_FEATURES = (fire, fiestas, drought, canadas)
 
 LICENSE = """The map in maps/, the nations in jsons/ and the images in Images/ are published under the Creative Commons
 Attribution 4.0 International licence (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Credit: spainciv
@@ -86,9 +88,11 @@ Commission JRC, Copernicus Emergency Management Service, CC BY 4.0), counted per
 events count the forest planting statistics of the Ministerio para la Transición Ecológica y el Reto Demográfico
 (Estadística anual de proyectos y actuaciones forestales), the lists of Fiestas de Interés Turístico of the Secretaría
 de Estado de Turismo and the regional declarations of the autonomous communities, reused citing their source (Ley
-37/2007). The roads on the royal drove roads follow MITECO, Banco de Datos de la Naturaleza, Red General de Vías
-Pecuarias (2024), with the itineraries of Real Decreto 925/2026 (BOE-A-2026-22614), reused citing their source (Ley
-37/2007).
+37/2007). The drought's rates come from the monthly drought and scarcity reports of the Ministerio para la Transición
+Ecológica y el Reto Demográfico (Observatorio Nacional de la Sequía) and the scarcity units' polygons of the Dirección
+General del Agua, reused citing their source (Ley 37/2007). The roads on the royal drove roads follow MITECO, Banco de
+Datos de la Naturaleza, Red General de Vías Pecuarias (2024), with the itineraries of Real Decreto 925/2026
+(BOE-A-2026-22614), reused citing their source (Ley 37/2007).
 """
 
 
@@ -615,6 +619,30 @@ def fiesta_fields(summary: dict, lang: str) -> dict:
     }
 
 
+DROUGHT_TERRAINS = {  # Unciv's base terrains as each language names them (Unciv's Spanish: Pradera, Llanura…)
+    "es": {"Grassland": "Pradera", "Plains": "Llanura", "Desert": "Desierto", "Tundra": "Tundra", "Snow": "Nieve",
+           "Mountain": "Montaña"},
+    "en": {t: t for t in ("Grassland", "Plains", "Desert", "Tundra", "Snow", "Mountain")},
+}
+
+
+def drought_fields(summary: dict, lang: str) -> dict:
+    """The drought's numbers for the page and the README as `lang` writes them, and its table by terrain as rows of
+    cells (`drought_rows`)."""
+    d = summary["drought"]
+    return {
+        "drought_turns": drought.COUNTDOWN, "drought_penalty": -drought.PENALTY_PCT,
+        "drought_penalty_turns": drought.PENALTY_TURNS, "drought_plant_cost": drought.PLANT_COSTS[0][2],
+        "drought_years": d["years"], "drought_from": pick(month_year(*map(int, d["first_year"].split("-"))), lang),
+        "drought_to": pick(month_year(*map(int, d["last_year"].split("-"))), lang),
+        "drought_spain": pct(d["spain_rate"], 1, lang), "drought_one_in": d["one_in"],
+        "drought_every_lo": d["every_turns"][0], "drought_every_hi": d["every_turns"][1],
+        "drought_no_unit": d["no_unit_tiles"], "drought_bands": len(drought.bands()),
+        "drought_rows": [[DROUGHT_TERRAINS[lang].get(c["terrain"], c["terrain"]), str(c["tiles"]), str(c["weight"])]
+                         for c in d["classes"]],
+    }
+
+
 def aftermath_fields(summary: dict, lang: str) -> dict:
     """The fire aftermath's numbers for the page and the README as `lang` writes them, its table by year as rows of
     cells (`aftermath_rows`), and the communities without a figure (`aftermath_unreported`) or without a total
@@ -649,7 +677,8 @@ def aftermath_fields(summary: dict, lang: str) -> dict:
 CHOICE_LABELS = {"fire_pay": ("fire_season", "pay"), "fire_burn": ("fire_season", "burn"),
                  "aftermath_productive": ("fire_aftermath", "productive"),
                  "aftermath_protective": ("fire_aftermath", "protective"), "aftermath_natural": ("fire_aftermath", "natural"),
-                 "fiesta_apply": ("fiesta_chain", "apply_regional"), "fiesta_keep": ("fiesta_chain", "keep_local")}
+                 "fiesta_apply": ("fiesta_chain", "apply_regional"), "fiesta_keep": ("fiesta_chain", "keep_local"),
+                 "drought_dam": ("drought", "dam"), "drought_plant": ("drought", "plant"), "drought_wait": ("drought", "wait")}
 
 
 def choice_labels(summary: dict, lang: str) -> dict[str, str]:
@@ -727,9 +756,9 @@ def readme(country: Country, summary: dict) -> str:
 
     def fires(lang: str) -> dict:
         f = (fire_fields(summary, lang) | aftermath_fields(summary, lang) | fiesta_fields(summary, lang)
-             | canadas_fields(summary, lang))
+             | drought_fields(summary, lang) | canadas_fields(summary, lang))
         del f["fire_examples"]  # the page's table only
-        for table in ("fire_rows", "aftermath_rows", "fiesta_data", "fiesta_rungs"):
+        for table in ("fire_rows", "aftermath_rows", "fiesta_data", "fiesta_rungs", "drought_rows"):
             f[table] = markdown_rows(f[table])
         return {f"{k}_{lang}": v for k, v in f.items()}
 
@@ -779,9 +808,10 @@ def page_html(country: Country, summary: dict, lang: str | None = None) -> str:
                                for o in country.langs if o != lang),
     }
     fires = (fire_fields(s, lang) | aftermath_fields(s, lang) | fiesta_fields(s, lang) | wonder_fields(s, lang)
-             | silo_fields(s, lang) | canadas_fields(s, lang) | choice_labels(s, lang))
+             | silo_fields(s, lang) | drought_fields(s, lang) | canadas_fields(s, lang) | choice_labels(s, lang))
     text_columns = {"fiesta_data": (0, 2), "wonder_rows": tuple(range(6))}  # the counts' sources; all but the cost
     tables = {k: html_rows(fires.pop(k), text_columns.get(k, (0,)))
-              for k in ("fire_rows", "fire_examples", "aftermath_rows", "fiesta_data", "fiesta_rungs", "wonder_rows")}
+              for k in ("fire_rows", "fire_examples", "aftermath_rows", "fiesta_data", "fiesta_rungs", "wonder_rows",
+                        "drought_rows")}
     fields |= {k: escape(str(v)) for k, v in fires.items()} | tables | {"fiesta_shot": FIESTA_SHOT[lang][0]}
     return fill(f"jugar.{lang}.html", **fields)

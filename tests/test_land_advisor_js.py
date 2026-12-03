@@ -338,5 +338,90 @@ class SilosSectionTest(unittest.TestCase):
         self.assertEqual(got, 2)
 
 
+def run_scarcity(body: str, data: list[str] | None = None, lang: str = "es"):
+    script = f"""
+        const {{ setCountry }} = await import('./web/js/app/country.js');
+        setCountry({{ country: {{ data: {json.dumps(data or [])}, lang: {json.dumps(lang)}, data_lang: 'es',
+                                 locale: {json.dumps('es-ES' if lang == 'es' else 'en-GB')} }} }}, null);
+        const m = await import('./web/js/ext/advisors/views/landScarcity.js');
+        const {{ readFileSync }} = await import('node:fs');
+        const doc = JSON.parse(readFileSync('sites/es/data/escasez.json', 'utf8'));
+        console.log(JSON.stringify(await (async () => {{ {body} }})()));
+    """
+    res = subprocess.run([NODE, "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True)
+    if res.returncode:
+        raise AssertionError(res.stderr)
+    return json.loads(res.stdout)
+
+
+@unittest.skipUnless(NODE and (ROOT / "sites/es/data/escasez.json").exists(), "node is not installed or escasez.json not built")
+class ScarcityTest(unittest.TestCase):
+    """The «Escasez de agua» section (views/landScarcity.js, DECISIONS E420)."""
+
+    def test_the_latest_month_and_its_sentences_pass_the_copy_rules(self):
+        from pipeline.build.game_copy import web_problems
+        for lang in ("es", "en"):
+            got = run_scarcity("""const s = m.summary(doc), M = await import('./web/js/ext/escasez/model.js');
+                const unitOf = M.unitIndex(doc, 30000);
+                const cell = doc.cell_unit.find(([, , u]) => doc.units[u].names['2026'] === 'Limia')[0];
+                return { s: [s.month, s.e, s.a, s.rows.length], lines: [...m.sentences(s),
+                         m.hereSentence(doc, unitOf, cell, s.k)], off: m.hereSentence(doc, unitOf, -1, s.k) };""", lang=lang)
+            self.assertEqual(got["s"], ["2026-10", 8, 13, 21])
+            self.assertEqual(got["off"], "")
+            self.assertIn("Limia", got["lines"][-1])
+            for line in got["lines"]:
+                with self.subTest(lang=lang, line=line):
+                    self.assertEqual(web_problems(line, lang), [])
+
+    def test_a_split_unit_names_its_polygon_and_its_worst_part(self):
+        """Over the 2018 Órbigo polygon in October 2026 the map cannot tell Tuerto from Órbigo: the sentence names the
+        polygon, says the 2026 plans split it and gives the worse part, Tuerto, in Emergencia."""
+        for lang in ("es", "en"):
+            got = run_scarcity("""const s = m.summary(doc), M = await import('./web/js/ext/escasez/model.js');
+                const unitOf = M.unitIndex(doc, 30000);
+                const cell = doc.cell_unit.find(([, , u]) => doc.units[u].code === 'ES020_03')[0];
+                return m.hereSentence(doc, unitOf, cell, s.k);""", lang=lang)
+            want = {"es": "Aquí está Órbigo, que los planes de 2026 parten en dos; la parte más grave, Tuerto, está en "
+                          "Emergencia desde hace",
+                    "en": "This hex is in Órbigo, which the 2026 plans split in two; its worse part, Tuerto, has been in "
+                          "Emergencia for"}[lang]
+            self.assertTrue(got.startswith(want), got)
+
+    def test_units_that_paint_no_hex_are_named(self):
+        """Dañador and Aguascebas, on alert in October 2026, are smaller than half a hex: the section says so."""
+        from pipeline.build.game_copy import web_problems
+        for lang, want in (("es", "Aguascebas y Dañador son más pequeñas que medio hexágono y no se pintan en el mapa."),
+                           ("en", "Aguascebas and Dañador are smaller than half a hex and are not painted on the map.")):
+            got = run_scarcity("const s = m.summary(doc); return m.noHexSentence(doc, s.rows);", lang=lang)
+            self.assertEqual(got, want)
+            self.assertEqual(web_problems(got, lang), [])
+
+    def test_a_run_from_the_series_start_says_at_least(self):
+        got = run_scarcity("""const s = m.summary(doc), M = await import('./web/js/ext/escasez/model.js');
+            const unitOf = M.unitIndex(doc, 30000);
+            const u = doc.units.findIndex((x) => x.code === 'ES030_07');
+            const cell = doc.cell_unit.find(([, , v]) => v === u)[0];
+            return [M.tip(doc, u, s.k).atLeast, m.hereSentence(doc, unitOf, cell, s.k)];""")
+        self.assertTrue(got[0])
+        self.assertIn("al menos", got[1])
+
+    def test_a_map_without_the_file_never_loads_it(self):
+        got = run_scarcity("""const asked = [];
+            await m.mountScarcity({ app: { loadData: (n) => { asked.push(n); return Promise.resolve(null); } }, el: null });
+            return asked;""")
+        self.assertEqual(got, [])
+
+    def test_a_malformed_file_removes_the_section(self):
+        got = run_scarcity("""
+            const removed = [];
+            globalThis.document = { createElement: () => ({ remove: () => removed.push(true) }) };
+            console.warn = () => {};
+            const el = { appendChild: () => {} };
+            await m.mountScarcity({ app: { loadData: () => Promise.resolve({ months: [] }) }, data: {}, el, link: {} });
+            await m.mountScarcity({ app: { loadData: () => Promise.reject(new Error('404')) }, data: {}, el, link: {} });
+            return removed.length;""", data=["escasez"])
+        self.assertEqual(got, 2)
+
+
 if __name__ == "__main__":
     unittest.main()
