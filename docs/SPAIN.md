@@ -284,9 +284,13 @@ Each request met adds favor with the advisor who asked for it, once a day, never
 (`web/js/ext/game/favor.js`, kept in the game's localStorage entry). After one request the advisor opens with another
 sentence and the panel gets one more voice; after three, another sentence and a hint under it: the autonomous
 community with the most hexes that meet the request (every one on a tie, from `states.json`), without a figure. The
-level that counts today is the one from earlier days, so a win today changes tomorrow's request, not today's. The two
-steps are game conventions. A closed fold at the end of the tab lists the nine advisors who ask, with requests met,
-level and how many of the 915 requests each one asks for (Land 252, People 19): the share follows the catalogue.
+level that counts today is the one from earlier days, so a win today changes tomorrow's request and panel, not today's;
+the line after the win says what comes from tomorrow. Without writable storage there is no favor at all, and only
+today's win is credited when the favor first runs: earlier days' requests would be drawn again from today's pool. The two
+steps are game conventions. A closed fold at the end of the tab gives one line per advisor who asks (requests met,
+level, how many of the 915 requests they ask for: Land 252, People 19) and says once what each level gives. The share
+follows the catalogue, so the favor is a long-term layer: meeting every request, Land trusts you after 11 days on
+average and People after 144.
 Economy and the Treasury never ask. The favor does not touch the draw, the hex game's clues, Unciv or the expeditions
 (DECISIONS A144, E401-E404, F155).
 
