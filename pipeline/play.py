@@ -725,10 +725,11 @@ def canadas_fields(summary: dict, lang: str) -> dict:
 
 def cortes_fields(summary: dict, lang: str) -> dict:
     """The blackout's numbers for the page and the README in `lang` (spain_unciv_cortes), and its table by community
-    as rows of cells (`cortes_rows`): TIEPI of unplanned cuts in hours, against Spain's, chance a turn."""
+    as rows of cells (`cortes_rows`), the most hours first: TIEPI of the grid's own faults in hours, against Spain's,
+    chance a turn."""
     c = summary["cortes"]
-    rows = [[x["name"], num(x["tiepi_h"], 2, lang), num(x["ratio"], 2, lang), f"{x['chance']}"]
-            for x in sorted(c["communities"], key=lambda x: (-x["chance"], x["name"]))]
+    rows = [[x["name"], num(x["own_h"], 2, lang), num(x["ratio"], 2, lang), f"{x['chance']}"]
+            for x in sorted(c["communities"], key=lambda x: (-x["own_h"], x["name"]))]
     return {"cortes_turns": cortes.COUNTDOWN, "cortes_penalty": -cortes.PENALTY_PCT,
             "cortes_penalty_turns": cortes.PENALTY_TURNS, "cortes_cost": cortes.COSTS[0][2],
             "cortes_base": cortes.BASE_PCT, "cortes_low": cortes.MIN_PCT, "cortes_high": cortes.MAX_PCT,

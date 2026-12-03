@@ -13,7 +13,8 @@ el Reto Demográfico, Subdirección General de Energía Eléctrica, GECOS; DECIS
   saying it moved to GECOS. GECOS's public pages answer plain GETs: the select «Anyo» of IndicesAgregados lists the
   years (2003-2021 when this was written); ConsultaIndicesAgregados?Tipo=anual&Anyo=Y&Agr=prov gives each year's two
   tables (`tblDatosTIEPI`, `tblDatosNIEPI`) for every province and zone with all distributors pooled; DescargaDatosIndices
-  ?Tipo=tiepi|niepi gives Spain by year and zone. Values are in hours (TIEPI) or interruptions (NIEPI), with a decimal
+  ?Tipo=tiepi|niepi gives Spain by year and zone. The same page with Agr=ca gives each autonomous community (first
+  column «Autonomía», INE's names); build/spain_cortes.py holds its own community pools to those figures. Values are in hours (TIEPI) or interruptions (NIEPI), with a decimal
   comma and a thousands dot; the province names are INE's.
 * **Checks** in process(): each table's header must be the expected one (the parser keys on the table ids and the
   header, never on position alone); the province names must be in PROVINCES; every province every year, except the
@@ -29,13 +30,16 @@ import re
 from html.parser import HTMLParser
 
 from ...core.source import Source, SourceInfo
-from .provinces import PROVINCES
+from .provinces import COMMUNITIES, PROVINCES
 
 BASE = "https://energia.serviciosmin.gob.es/Gecos/DatosPublicos/"
 INDEX_URL = BASE + "IndicesAgregados"
 INDEX_FILE = "indices_agregados.html"
-YEAR_URL = BASE + "ConsultaIndicesAgregados?Tipo=anual&Anyo={year}&Agr=prov"
-YEAR_FILE = "agregados_prov_{year}.html"
+YEAR_URL = BASE + "ConsultaIndicesAgregados?Tipo=anual&Anyo={year}&Agr={agr}"
+YEAR_FILE = "agregados_{agr}_{year}.html"
+# Agr → (the first column's header, name → INE code): provinces and autonomous communities.
+AGRS = {"prov": ("Provincia", {name: code for code, (_, name) in PROVINCES.items()}),
+        "ca": ("Autonomía", {name: code for code, (name, _) in COMMUNITIES.items()})}
 SPAIN_URL = BASE + "DescargaDatosIndices?Tipo={kind}"
 SPAIN_FILE = "espana_{kind}.html"
 KINDS = ("tiepi", "niepi")
@@ -165,21 +169,19 @@ def by_key_zone(rows: list[list[str]], where: str) -> dict[str, dict[str, dict]]
     return out
 
 
-CODE_BY_NAME = {name: code for code, (_, name) in PROVINCES.items()}
-
-
-def parse_year(html: str, year: int) -> dict[str, dict[str, dict]]:
-    """{ine: {zone: entry}} of one year's page."""
-    where = YEAR_FILE.format(year=year)
+def parse_year(html: str, year: int, agr: str = "prov") -> dict[str, dict[str, dict]]:
+    """{ine: {zone: entry}} of one year's page of provinces (agr "prov") or communities ("ca")."""
+    where = YEAR_FILE.format(agr=agr, year=year)
+    first, code_by_name = AGRS[agr]
     page = tables(html)
-    t = by_key_zone(rows_of(page, "tiepi", "Provincia", where), where)
-    n = by_key_zone(rows_of(page, "niepi", "Provincia", where), where)
+    t = by_key_zone(rows_of(page, "tiepi", first, where), where)
+    n = by_key_zone(rows_of(page, "niepi", first, where), where)
     if set(t) != set(n) or any(set(t[p]) != set(n[p]) for p in t):
         raise RuntimeError(f"{where}: the TIEPI and NIEPI tables have different rows")
-    if unknown := sorted(set(t) - set(CODE_BY_NAME)):
-        raise RuntimeError(f"{where}: provinces not in PROVINCES: {unknown}")
-    return {CODE_BY_NAME[p]: {z: merge(t[p][z], n[p][z], f"{where} {p} {z}") for z in ZONES if z in t[p]}
-            for p in sorted(t, key=lambda p: CODE_BY_NAME[p])}
+    if unknown := sorted(set(t) - set(code_by_name)):
+        raise RuntimeError(f"{where}: names INE does not use: {unknown}")
+    return {code_by_name[p]: {z: merge(t[p][z], n[p][z], f"{where} {p} {z}") for z in ZONES if z in t[p]}
+            for p in sorted(t, key=lambda p: code_by_name[p])}
 
 
 def parse_spain(tiepi_html: str, niepi_html: str) -> dict[str, dict[str, dict]]:
@@ -259,25 +261,31 @@ class MitecoCalidadZonal(Source):
     def fetch(self, force=False):
         self.download(INDEX_URL, INDEX_FILE, force=force)
         for y in years_offered((self.raw_dir / INDEX_FILE).read_text(encoding="utf-8")):
-            self.download(YEAR_URL.format(year=y), YEAR_FILE.format(year=y), force=force)
+            for agr in AGRS:
+                self.download(YEAR_URL.format(year=y, agr=agr), YEAR_FILE.format(year=y, agr=agr), force=force)
         for kind in KINDS:
             self.download(SPAIN_URL.format(kind=kind), SPAIN_FILE.format(kind=kind), force=force)
 
     def process(self):
         read = lambda name: (self.raw_dir / name).read_text(encoding="utf-8")  # noqa: E731
         offered = sorted(years_offered(read(INDEX_FILE)))
-        years = [y for y in offered if (self.raw_dir / YEAR_FILE.format(year=y)).exists()]
+        years = [y for y in offered if all((self.raw_dir / YEAR_FILE.format(year=y, agr=a)).exists() for a in AGRS)]
         if missing := sorted(set(offered) - set(years)):
             print(f"    NOTE: GECOS offers {missing}, not fetched yet (run: fetch miteco_calidad_zonal --country es)")
-        provinces: dict[str, dict] = {}
-        for y in years:
-            for code, zones in parse_year(read(YEAR_FILE.format(year=y)), y).items():
-                provinces.setdefault(code, {})[str(y)] = zones
+        by_agr: dict[str, dict[str, dict]] = {agr: {} for agr in AGRS}
+        for agr, out in by_agr.items():
+            for y in years:
+                for code, zones in parse_year(read(YEAR_FILE.format(year=y, agr=agr)), y, agr).items():
+                    out.setdefault(code, {})[str(y)] = zones
+        provinces, communities = by_agr["prov"], by_agr["ca"]
         spain = parse_spain(read(SPAIN_FILE.format(kind="tiepi")), read(SPAIN_FILE.format(kind="niepi")))
         spain = {y: v for y, v in spain.items() if int(y) in years}
+        if missing := sorted(set(COMMUNITIES) - set(communities)):
+            raise RuntimeError(f"miteco_calidad_zonal: no community figures for {missing}")
         if bad := check(provinces, spain, years):
             raise RuntimeError(f"miteco_calidad_zonal: {len(bad)} checks failed: " + "; ".join(bad[:8]))
         return {"vintage": f"{PUBLISHER}, {years[0]}-{years[-1]}", "years": years, "offered": offered,
                 "provinces": dict(sorted(provinces.items())), "spain": spain,
-                "_files": [INDEX_FILE, *(YEAR_FILE.format(year=y) for y in years),
+                "communities": {c: {y: {"T": z["T"]} for y, z in by_year.items()} for c, by_year in sorted(communities.items())},
+                "_files": [INDEX_FILE, *(YEAR_FILE.format(year=y, agr=a) for a in AGRS for y in years),
                            *(SPAIN_FILE.format(kind=k) for k in KINDS)]}

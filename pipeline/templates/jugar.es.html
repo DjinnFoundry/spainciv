@@ -444,11 +444,12 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
       en todas tus ciudades durante $cortes_penalty_turns turnos.</li>
   </ul>
   <p>Lo que es dato: el Ministerio para la Transición Ecológica publica en GECOS el tiempo sin luz de cada provincia
-  (TIEPI: horas al año de la potencia instalada en media tensión, con todas las distribuidoras juntas). El de los cortes
-  imprevistos de cada comunidad es la media de $cortes_from a $cortes_to de sus provincias, cada una según su potencia
-  instalada; el de España, $cortes_spain horas al año.</p>
+  (TIEPI: horas al año de la potencia instalada en media tensión, con todas las distribuidoras juntas) y la causa de cada
+  corte. El juego cuenta solo las averías propias de la red, lo que una revisión puede evitar, y deja fuera la fuerza
+  mayor, los terceros y los fallos de transporte y generación. El dato de cada comunidad es la media de $cortes_from a
+  $cortes_to de sus provincias, cada una según su potencia instalada; el de España, $cortes_spain horas al año.</p>
   <div class="scroll"><table>
-    <caption>Cortes imprevistos de cada comunidad, media de $cortes_from a $cortes_to, y su probabilidad de aviso por turno.</caption>
+    <caption>Averías propias de la red en cada comunidad, media de $cortes_from a $cortes_to, y su probabilidad de aviso por turno.</caption>
     <tr><th>Comunidad</th><th class=n>Horas al año</th><th class=n>Frente a España</th><th class=n>Aviso por turno (%)</th></tr>
     $cortes_rows
   </table></div>

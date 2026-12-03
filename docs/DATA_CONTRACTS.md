@@ -2257,12 +2257,13 @@ reads it through the cached `loadData`, so one request. A map without the file (
   "version": 1, "source": "miteco_calidad_zonal", "national_basis": "source",
   "years": [2003, …, 2021],
   "mean": {"from": 2017, "to": 2021},          // the pseudo-year "mean": the last MEAN_YEARS (5) years (E584)
-  "zones": [{"id": "U" | "S" | "RC" | "RD" | "T", "name": Text, "limit_h"?: 1.5 | 3.5 | 6 | 9}],
+  "zones": [{"id": "U" | "S" | "RC" | "RD" | "T", "name": Text, "limit_h"?: 1.5 | 3.5 | 6 | 9,
+             "scale_max_min": 90 | 210 | 360 | 540 | 270}],
                                                // RD 1955/2000 art. 99.4 zones; T is the whole province; limit_h, the
-                                               // unplanned TIEPI art. 106.3 allows each distributor (none for T)
+                                               // unplanned TIEPI art. 106.3 allows each distributor (none for T);
+                                               // scale_max_min, the lens's top: limit_h × 60, for T a convention (E584)
   "causes": [{"id": "programmed" | "own" | "force" | "third" | "transport_generation", "name": Text}],
   "row": ["tiepi_h", "programmed_h", "own_h", "force_h", "third_h", "transport_generation_h", "niepi", "mva", "supplies"],
-  "scale_max_min": 540,                        // the lens's top, minutes
   "data": {"27": {"T": {"mean": row, "2003": row, …, "2021": row}, "U": {…}, …}, …},
                                                // by INE province code, zone and period; a zone the province lacks is
                                                // absent, a year without rows too (Ceuta 2010); no mean without all
@@ -2276,14 +2277,16 @@ reads it through the cached `loadData`, so one request. A map without the file (
 
 The browser shows `round(h × 60)` minutes; the causes in the tooltip are shares of their sum; unplanned hours are
 `own + force + third + transport_generation`. `check` (`spain_cortes.check`) fails on a land province without its mean
-TOTAL row, a mean that is not the mean of its years, Spain's rows not the national file's, hours outside 0-72 or causes
-that do not add up to TIEPI within 0.035 h, and gives a NOTE when GECOS offers a year past the last one.
+TOTAL row, a mean that is not the mean of its years, Spain's rows not the national file's, hours outside 0-72, causes
+that do not add up to TIEPI within 0.035 h, or a community's yearly MVA pool of its provinces' unplanned or own hours
+more than 0.035 h off GECOS's own community figure, and gives a NOTE when GECOS offers a year past the last one.
 
 Interim `miteco_calidad_zonal`: `{"years", "offered", "provinces": {ine: {year: {zone: {"mva", "supplies" | null,
 "tiepi": {"p_transport", "p_distribution", "i_generation", "i_transport", "i_third", "i_force", "i_own"},
-"tiepi_total", "niepi": {…the same}, "niepi_total"}}}}, "spain": {year: {zone: {…}}}, "vintage"}`, values in hours or
-interruptions as printed. `process` fails on a header that is not the expected one, a province name outside
-`PROVINCES`, a missing province-year other than Ceuta 2010 (`EXPLAINED`), causes that do not add up to the index, a
+"tiepi_total", "niepi": {…the same}, "niepi_total"}}}}, "spain": {year: {zone: {…}}}, "communities": {ine community
+code: {year: {"T": {…}}}}, "vintage"}`, values in hours or interruptions as printed; `communities` is GECOS's own
+aggregate by autonomous community (`Agr=ca`), kept for `spain_cortes.check`. `process` fails on a header that is not the
+expected one, a province or community name INE does not use, a community without figures, a missing province-year other than Ceuta 2010 (`EXPLAINED`), causes that do not add up to the index, a
 TOTAL row that is not the MVA-weighted mean of its zones (0.01) and a Spain TOTAL that is not the MVA-weighted pool of
 the provinces (0.01).
 
@@ -3150,9 +3153,10 @@ E367) are the modules' constants. The mod's `TileResources.json` adds twelve hid
 `summary.cortes` (`spain_unciv_cortes.season`, DECISIONS A285, E586), from `cortes.json` and the nations:
 
 ```
-{"spain_h": 1.047,                             // Spain's unplanned TIEPI, mean of cortes.json's mean years
+{"spain_h": 0.697,                             // Spain's TIEPI of the distributors' own faults, mean of cortes.json's
+                                               // mean years (force majeure, third parties, transmission left out)
  "base_pct": 4, "countdown": 5, "penalty_pct": -25, "penalty_turns": 5, "mean": {"from": 2017, "to": 2021},
- "communities": [{"code": "12", "name": "Galicia", "tiepi_h": 1.708, "ratio": 1.63, "chance": 7}, …],
+ "communities": [{"code": "12", "name": "Galicia", "own_h": 0.812, "ratio": 1.16, "chance": 5}, …],
                                                // the 17 community nations; chance = round(4 × ratio) within 1-10
  "texts": {"name", "event", "schedule", "schedule_effect", "wait", "wait_effect", "blackout_name", "blackout_event",
            "repair", "repair_effect", "pedia", "pay_<gold>"}}

@@ -1,5 +1,5 @@
 """The blackout of the Unciv mod (build/spain_unciv_cortes.py, DECISIONS A285, E586): each community's chance from its
-unplanned TIEPI against Spain's, the trigger lines (a nation's name, every other major civilization through
+TIEPI of the grid's own faults against Spain's (force majeure left out), the trigger lines (a nation's name, every other major civilization through
 MultiFilter, after Electricity, the lock), the costs from the Industrial era, the hidden stockpiles, the texts (one
 figure a sentence, no brackets, no years) and check(); and the built unciv.json."""
 
@@ -18,9 +18,9 @@ from pipeline.core.paths import ROOT
 ES = ROOT / "sites/es/data"
 
 
-def row(unplanned_h, mva):
+def row(own_h, mva, force_h=0.0):
     r = [0.0] * len(ROW)
-    r[0], r[2], r[7] = unplanned_h, unplanned_h, mva
+    r[0], r[2], r[3], r[7] = own_h + force_h, own_h, force_h, mva
     return r
 
 
@@ -47,6 +47,14 @@ class ChanceTest(unittest.TestCase):
         self.assertEqual(got, {"Galicia": 7, "Madrid": 2, "Cataluña (Catalunya)": 4})  # no city-state
         self.assertEqual(s["spain_h"], 1.047)
         self.assertEqual([K.chance(h, 1.0) for h in (0.0, 0.1, 1.0, 2.0, 5.0)], [1, 1, 4, 8, 10])  # clipped to 1-10
+
+    def test_a_volcano_does_not_make_the_grid_need_servicing(self):
+        d = doc()
+        for p in ("15", "27", "32", "36"):  # Galicia: the same own faults, plus 10 h of force majeure
+            d["data"][p]["T"]["2021"] = row(1.708, 100, force_h=10.0)
+        d["spain"]["T"]["mean"] = row(1.047, 1, force_h=3.0)
+        self.assertEqual({c["name"]: c["chance"] for c in K.season(d, NATIONS)["communities"]}["Galicia"], 7)
+        self.assertEqual(K.season(d, NATIONS)["spain_h"], 1.047)
 
 
 class LinesTest(unittest.TestCase):
@@ -100,7 +108,7 @@ class LinesTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(K.check(tmp), [])
             path = Path(tmp) / "unciv.json"
-            comms = [{"name": f"C{k}", "tiepi_h": 1.047, "chance": 4} for k in range(17)]
+            comms = [{"name": f"C{k}", "own_h": 1.047, "chance": 4} for k in range(17)]
             path.write_text(json.dumps({"summary": {"cortes": {"spain_h": 1.047, "communities": comms}}}))
             self.assertEqual(K.check(tmp)[0][0], "PASS")
             comms[0]["chance"] = 9
@@ -116,8 +124,10 @@ class BuiltTest(unittest.TestCase):
         s = json.loads((ES / "unciv.json").read_text())["summary"]["cortes"]
         got = {c["name"]: c["chance"] for c in s["communities"]}
         self.assertEqual(len(got), 17)
-        self.assertEqual((got["Galicia"], got["Madrid"], got["Cantabria"], got["Castilla y León"], got["Canarias"]),
-                         (7, 2, 2, 4, 8))
+        # the distributors' own faults only (E586): Canarias 4, not the 8 that its 2019-2021 one-off events would give
+        self.assertEqual((got["Galicia"], got["Madrid"], got["Cantabria"], got["Castilla y León"], got["Canarias"],
+                          got["Andalucía"]), (5, 2, 2, 5, 4, 6))
+        self.assertEqual(s["texts"]["wait"], "Dejarlo para más adelante")  # unciv.json is the Spanish layer
 
 
 if __name__ == "__main__":

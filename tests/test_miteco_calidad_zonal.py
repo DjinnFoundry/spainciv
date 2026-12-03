@@ -1,5 +1,6 @@
 """sources/es/miteco_calidad_zonal.py: GECOS's tables of the real shape (decimal comma, thousands dot, empty cells,
-the TIEPI and NIEPI tables, Spain's file whose NIEPI table is called tblDatosTIEPI), the years of the select, and the
+the TIEPI and NIEPI tables, Spain's file whose NIEPI table is called tblDatosTIEPI, the communities' page by
+«Autonomía»), the years of the select, and the
 identities process() checks: causes against the index, a province's TOTAL against its zones, Spain against the
 provinces, and the one gap allowed (Ceuta, 2010)."""
 
@@ -33,9 +34,9 @@ TIEPI = [
 NIEPI = [r[:4] + ["0,00", "0,12", "0,12", "0,00", "0,00", "0,59", "0,08", "2,11", "2,78", "2,902"] for r in TIEPI]
 
 
-def page(tiepi=TIEPI, niepi=NIEPI):
-    return ("<html><body><ul><li>TIEPI - 2021</li></ul>" + table("tblDatosTIEPI", "Provincia", "TIEPI", tiepi)
-            + table("tblDatosNIEPI", "Provincia", "NIEPI", niepi) + "</body></html>")
+def page(tiepi=TIEPI, niepi=NIEPI, first="Provincia"):
+    return ("<html><body><ul><li>TIEPI - 2021</li></ul>" + table("tblDatosTIEPI", first, "TIEPI", tiepi)
+            + table("tblDatosNIEPI", first, "NIEPI", niepi) + "</body></html>")
 
 
 class ParseTest(unittest.TestCase):
@@ -61,10 +62,21 @@ class ParseTest(unittest.TestCase):
             G.parse_year(page().replace("<th>Fuerza Mayor</th>", "<th>Causa mayor</th>", 1), 2021)
         with self.assertRaisesRegex(RuntimeError, "no table tblDatosNIEPI"):
             G.parse_year(page().replace("tblDatosNIEPI", "otra"), 2021)
-        with self.assertRaisesRegex(RuntimeError, "not in PROVINCES"):
+        with self.assertRaisesRegex(RuntimeError, "names INE does not use"):
             G.parse_year(page([["Albacet", *r[1:]] for r in TIEPI], [["Albacet", *r[1:]] for r in NIEPI]), 2021)
         with self.assertRaisesRegex(RuntimeError, "unknown zone"):
             G.parse_year(page([[r[0], "X", *r[2:]] for r in TIEPI], NIEPI), 2021)
+
+    def test_a_communities_page(self):
+        name = lambda rows, n: [[n, *r[1:]] for r in rows]  # noqa: E731
+        got = G.parse_year(page(name(TIEPI, "Castilla - La Mancha"), name(NIEPI, "Castilla - La Mancha"), "Autonomía"),
+                           2021, "ca")
+        self.assertEqual(list(got), ["08"])  # INE's code of the community, from its INE name
+        self.assertEqual(got["08"]["T"]["tiepi"]["i_own"], 0.37)
+        with self.assertRaisesRegex(RuntimeError, "no header row"):  # a provinces' page read as communities
+            G.parse_year(page(), 2021, "ca")
+        with self.assertRaisesRegex(RuntimeError, "names INE does not use"):
+            G.parse_year(page(name(TIEPI, "Albacete"), name(NIEPI, "Albacete"), "Autonomía"), 2021, "ca")
 
     def test_spain_reads_its_niepi_file_by_the_header(self):
         rows = [["2021", r[1], *r[2:]] for r in TIEPI]
@@ -139,6 +151,8 @@ class RealDataTest(unittest.TestCase):
         self.assertNotIn("2010", d["provinces"]["51"])
         self.assertEqual(d["provinces"]["02"]["2021"]["RC"]["mva"], 180.42)  # agregados, not desagregados (F242)
         self.assertEqual(G.check(copy.deepcopy(d["provinces"]), d["spain"], d["years"]), [])
+        self.assertEqual(len(d["communities"]), 19)  # 17 communities, Ceuta and Melilla
+        self.assertEqual(set(d["communities"]["05"]), {str(y) for y in d["years"]})
 
 
 if __name__ == "__main__":

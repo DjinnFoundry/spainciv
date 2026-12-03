@@ -9,15 +9,20 @@ the lens «Cortes de luz» (web/js/ext/cortes), the Energy advisor's section and
   MEAN_YEARS years of the series, so one storm or volcano year does not paint the map on its own. A province missing
   one of those years has no mean.
 * **Spain** is GECOS's national file (`national_basis: "source"`), never a mean of the provinces' figures.
-* **Communities** (`community_pools`, for the Unciv chance): Σ MVA × unplanned TIEPI ÷ Σ MVA over the community's
-  provinces (the TIEPI definition pools by installed power), year by year, then the mean of the mean years.
+* **Communities** (`community_pools`, for the Unciv chance): Σ MVA × hours ÷ Σ MVA over the community's provinces
+  (the TIEPI definition pools by installed power), year by year, then the mean of the mean years. The hours are a
+  row's function: the Unciv blackout pools the distributor's own faults (`own`, E586). check() holds every year's pool
+  of the unplanned and of the own hours to GECOS's published community figures (CAUSE_TOL), so a slip in COMMUNITIES
+  or in the pooling shows.
+* **Scale** (E584): each zone's colour scale ends at its legal reference in minutes (urban 90 to rural dispersa 540);
+  all zones together have no legal reference and end at SCALE_ALL_MIN, a convention of this map.
 * **Legal reference** (RD 1955/2000 art. 106.3, as RD 1634/2006 left it): the most unplanned TIEPI a distributor may
   have in a zone of a province in a year, LIMITS. The file pools every distributor of a province, so a pooled figure
   over the limit does not say any one of them broke it; the page says so next to every mention.
 
 check() fails on a land hex whose province has no TOTAL row for the mean, a mean that is not the mean of its years,
 Spain's rows that are not the national file's, hours outside [0, MAX_H] or causes that do not add up to TIEPI (within
-the source's CAUSE_TOL); and gives a NOTE when GECOS offers a year the map does not have.
+the source's CAUSE_TOL), a community pool off GECOS's community figure; and gives a NOTE when GECOS offers a year the map does not have.
 """
 
 from __future__ import annotations
@@ -44,8 +49,9 @@ MEAN_YEARS = 5  # convention (E584): the mean of the series' last five years
 ROW = ("tiepi_h", "programmed_h", "own_h", "force_h", "third_h", "transport_generation_h", "niepi", "mva", "supplies")
 CAUSE_COLS = (1, 2, 3, 4, 5)  # the hours of each cause in ROW, which add up to TIEPI
 UNPLANNED_COLS = (2, 3, 4, 5)  # the unplanned causes (RD 1955/2000 art. 106.3 counts only these)
+OWN_COL = 2  # the distributor's own faults (GECOS «Propias»)
 LIMITS = {"U": 1.5, "S": 3.5, "RC": 6, "RD": 9}  # RD 1955/2000 art. 106.3: unplanned TIEPI, hours a year
-SCALE_MIN = 540  # the lens's colour scale tops at 9 h (rural dispersa's limit), in minutes (E584)
+SCALE_ALL_MIN = 270  # convention (E584): all zones' colour scale tops at 270 minutes; a zone's at its limit × 60
 MAX_H = 72.0  # check: no zone's yearly TIEPI above three days (the highest, 46.3 h)
 DECIMALS = 3
 
@@ -53,8 +59,8 @@ ZONE_NAMES = {
     "T": tr("Todas las zonas", "All zones"),
     "U": tr("Urbana", "Urban"),
     "S": tr("Semiurbana", "Semi-urban"),
-    "RC": tr("Rural concentrada", "Rural, clustered"),
-    "RD": tr("Rural dispersa", "Rural, scattered"),
+    "RC": tr("Rural concentrada", "Rural clustered"),
+    "RD": tr("Rural dispersa", "Rural scattered"),
 }
 CAUSES = [
     ("programmed", tr("obras programadas", "planned work")),
@@ -110,6 +116,15 @@ def unplanned(r: list) -> float:
     return sum(r[k] for k in UNPLANNED_COLS)
 
 
+def own(r: list) -> float:
+    return r[OWN_COL]
+
+
+def scale_of(zone: str) -> int:
+    """The top of a zone's colour scale in minutes: its legal reference, or SCALE_ALL_MIN for all zones."""
+    return round(LIMITS[zone] * 60) if zone in LIMITS else SCALE_ALL_MIN
+
+
 def zones_of(by_year: dict, years: list[int], mean_years: list[int]) -> dict[str, dict[str, list]]:
     """{zone: {period: row}} of one province (or Spain) from its interim {year: {zone: entry}}."""
     out: dict[str, dict[str, list]] = {}
@@ -122,16 +137,19 @@ def zones_of(by_year: dict, years: list[int], mean_years: list[int]) -> dict[str
     return out
 
 
-def community_pools(data: dict, mean_years: list[int]) -> dict[str, float]:
-    """{community code: unplanned TIEPI in hours}: each year Σ MVA × unplanned ÷ Σ MVA over its provinces' TOTAL
-    rows, then the mean over mean_years. A community with a year of the mean without any row has none."""
+def community_year(data: dict, code: str, year: str, hours=unplanned) -> float | None:
+    """A community's `hours` (a row's function) in one year: Σ MVA × hours ÷ Σ MVA over its provinces' TOTAL rows,
+    None without any row."""
+    rows = [data[p]["T"][year] for p in COMMUNITIES[code][1] if year in data.get(p, {}).get("T", {})]
+    return sum(r[7] * hours(r) for r in rows) / sum(r[7] for r in rows) if rows else None
+
+
+def community_pools(data: dict, mean_years: list[int], hours=unplanned) -> dict[str, float]:
+    """{community code: hours}: community_year over mean_years, then their mean. A community with a year of the mean
+    without any row has none."""
     out = {}
-    for code, (_, provinces) in COMMUNITIES.items():
-        per_year = []
-        for y in map(str, mean_years):
-            rows = [data[p]["T"][y] for p in provinces if y in data.get(p, {}).get("T", {})]
-            if rows:
-                per_year.append(sum(r[7] * unplanned(r) for r in rows) / sum(r[7] for r in rows))
+    for code in COMMUNITIES:
+        per_year = [h for y in map(str, mean_years) if (h := community_year(data, code, y, hours)) is not None]
         if len(per_year) == len(mean_years):
             out[code] = sum(per_year) / len(per_year)
     return out
@@ -144,8 +162,9 @@ def doc(interim: dict) -> dict:
     return {
         "version": VERSION, "source": SOURCE, "years": years, "national_basis": "source",
         "mean": {"from": mean_years[0], "to": mean_years[-1]},
-        "zones": [{"id": z, "name": ZONE_NAMES[z], **({"limit_h": LIMITS[z]} if z in LIMITS else {})} for z in ZONES],
-        "causes": [{"id": k, "name": n} for k, n in CAUSES], "row": list(ROW), "scale_max_min": SCALE_MIN,
+        "zones": [{"id": z, "name": ZONE_NAMES[z], **({"limit_h": LIMITS[z]} if z in LIMITS else {}),
+                   "scale_max_min": scale_of(z)} for z in ZONES],
+        "causes": [{"id": k, "name": n} for k, n in CAUSES], "row": list(ROW),
         "data": data, "spain": zones_of(interim["spain"], years, mean_years),
         "offered": interim.get("offered", years),
         "description": DESCRIPTION.format(first=str(years[0]), last=str(years[-1])),
@@ -185,6 +204,7 @@ def check_doc(d: dict, owner: list[int], states: list[str], interim: dict | None
             for z, e in zones.items():
                 if d["spain"].get(z, {}).get(y) != row(e):
                     bad.append(f"Spain {y} {z}: not the national file's row")
+        bad += community_problems(d["data"], interim.get("communities"))
     if newer := [y for y in d.get("offered", []) if y > d["years"][-1]]:
         out.append(("NOTE", f"{FILE}.json: GECOS offers {newer}; fetch and process {SOURCE} again"))
     if bad:
@@ -192,7 +212,28 @@ def check_doc(d: dict, owner: list[int], states: list[str], interim: dict | None
     spain = d["spain"]["T"][MEAN][0] * 60
     return out + [("PASS", f"{FILE}.json: {len(d['data'])} provinces, {len(d['years'])} years "
                            f"({d['years'][0]}-{d['years'][-1]}); every land province has its mean; Spain "
-                           f"{spain:.0f} min a year ({d['mean']['from']}-{d['mean']['to']}), the national file's")]
+                           f"{spain:.0f} min a year ({d['mean']['from']}-{d['mean']['to']}), the national file's"
+                           + ("; the community pools match GECOS's" if interim is not None else ""))]
+
+
+def community_problems(data: dict, published: dict | None) -> list[str]:
+    """Each community's yearly pool of its provinces' unplanned and own hours against GECOS's own community figures
+    (TOTAL row; within CAUSE_TOL, as each published cell is rounded to 0.01 h), and a community with provinces in the
+    file but no figures."""
+    if not published:
+        return ["the interim has no community figures (process miteco_calidad_zonal again)"]
+    bad = []
+    for code in COMMUNITIES:
+        for y, zones in sorted(published.get(code, {}).items()):
+            t = zones["T"]["tiepi"]
+            for what, hours, figure in (("unplanned", unplanned, t["i_generation"] + t["i_transport"] + t["i_third"]
+                                         + t["i_force"] + t["i_own"]), ("own", own, t["i_own"])):
+                got = community_year(data, code, y, hours)
+                if got is None or abs(got - figure) > CAUSE_TOL:
+                    bad.append(f"{COMMUNITIES[code][0]} {y}: pooled {what} {got} h, GECOS {figure:.2f} h")
+        if code not in published and any(p in data for p in COMMUNITIES[code][1]):
+            bad.append(f"{COMMUNITIES[code][0]}: no GECOS community figures")
+    return bad
 
 
 def check(web_dir) -> list[tuple[str, str]]:

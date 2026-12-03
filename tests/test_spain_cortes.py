@@ -1,6 +1,6 @@
 """Power cuts by province (build/spain_cortes.py, DECISIONS A284, E584): a row from GECOS's entry, the five-year mean,
-a zone a province lacks, the community pools by installed power against hand numbers, what check() catches, and the
-built file of Spain."""
+a zone a province lacks, each zone's colour scale, the English zone names, the community pools by installed power
+against hand numbers and against GECOS's community figures, what check() catches, and the built file of Spain."""
 
 import copy
 import json
@@ -33,7 +33,13 @@ def interim():
         if y != 2018:
             prov["51"][str(y)] = {"U": entry(5, 3.0), "T": entry(5, 3.0)}
     spain = {str(y): {"T": entry(15, 1.5)} for y in YEARS}
-    return {"years": YEARS, "offered": YEARS, "provinces": prov, "spain": spain}
+    return {"years": YEARS, "offered": YEARS, "provinces": prov, "spain": spain, "communities": communities(prov)}
+
+
+def communities(prov):
+    """GECOS's community figures of the fixture: Madrid (13) is province 28; Ceuta (18) is 51. Other communities have
+    no provinces here, so no figures."""
+    return {c: {y: {"T": zones["T"]} for y, zones in prov[p].items()} for c, p in (("13", "28"), ("18", "51"))}
 
 
 class RowsTest(unittest.TestCase):
@@ -57,6 +63,19 @@ class RowsTest(unittest.TestCase):
         self.assertEqual([z["id"] for z in d["zones"]], ["U", "S", "RC", "RD", "T"])
         self.assertEqual({z["id"]: z.get("limit_h") for z in d["zones"]}, {"U": 1.5, "S": 3.5, "RC": 6, "RD": 9, "T": None})
 
+    def test_each_zone_scale_ends_at_its_legal_reference(self):
+        d = C.doc(interim())
+        self.assertEqual({z["id"]: z["scale_max_min"] for z in d["zones"]},
+                         {"U": 90, "S": 210, "RC": 360, "RD": 540, "T": C.SCALE_ALL_MIN})
+        self.assertEqual(C.SCALE_ALL_MIN, 270)  # all zones: a convention (E584)
+        self.assertNotIn("scale_max_min", d)
+
+    def test_the_english_zone_names_have_no_comma(self):
+        for z, name in C.ZONE_NAMES.items():
+            with self.subTest(zone=z):
+                self.assertNotIn(",", name["en"])
+        self.assertEqual(C.ZONE_NAMES["RD"]["en"], "Rural scattered")
+
     def test_supplies_mean_is_null_when_a_year_lacks_them(self):
         rows = [C.row(entry(10, 1.0, supplies=s)) for s in (100, 200, None, 100, 100)]
         self.assertIsNone(C.mean_row(rows)[-1])
@@ -73,6 +92,27 @@ class PoolTest(unittest.TestCase):
         # 2017-2020: (300 + 100) / 400 = 1; 2021: (300 + 500) / 400 = 2; mean (4 + 2) / 5 = 1.2
         self.assertAlmostEqual(got, 1.2)
 
+    def test_the_own_faults_leave_force_majeure_out(self):
+        # 38 has a volcano year: 6 h of force majeure in 2021 on top of 1 h of its own faults
+        data = {"35": {"T": {str(y): C.row(entry(300, 1.0)) for y in range(2017, 2022)}},
+                "38": {"T": {str(y): C.row(entry(100, 1.0, force=6.0 if y == 2021 else 0.0)) for y in range(2017, 2022)}}}
+        years = list(range(2017, 2022))
+        self.assertAlmostEqual(C.community_pools(data, years, C.own)["05"], 1.0)
+        self.assertAlmostEqual(C.community_pools(data, years)["05"], 1.3)  # 2021: (300 + 700) / 400 = 2.5; (4 + 2.5) / 5
+
+    def test_the_pools_against_gecos_community_figures(self):
+        it = interim()
+        it["provinces"]["51"]["2018"] = {"U": entry(5, 3.0), "T": entry(5, 3.0)}
+        d = C.doc(it)
+        pub = communities(it["provinces"])
+        self.assertEqual(C.community_problems(d["data"], pub), [])
+        pub["13"]["2021"]["T"]["tiepi"]["i_own"] = 1.9  # Madrid's own faults 2 h in the provinces
+        got = C.community_problems(d["data"], pub)
+        self.assertTrue(any(m.startswith("Madrid, Comunidad de 2021: pooled own 2.0 h, GECOS 1.90 h") for m in got), got)
+        del pub["18"]
+        self.assertIn("Ceuta: no GECOS community figures", C.community_problems(d["data"], pub))
+        self.assertEqual(C.community_problems(d["data"], None)[0][:40], "the interim has no community figures (pr")
+
 
 class CheckTest(unittest.TestCase):
     OWNER = [0, 0, -1, 1]
@@ -85,6 +125,10 @@ class CheckTest(unittest.TestCase):
 
     def check(self, d, owner=None):
         return C.check_doc(d, owner or self.OWNER, self.STATES, self.it)
+
+    def test_a_community_off_gecos_fails(self):
+        self.it["communities"]["13"]["2019"]["T"]["tiepi"]["i_own"] = 5.0
+        self.assertTrue(any("Madrid, Comunidad de 2019: pooled own" in m for _, m in self.check(self.doc)))
 
     def test_pass(self):
         got = self.check(self.doc)

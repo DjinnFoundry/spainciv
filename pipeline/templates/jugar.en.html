@@ -434,11 +434,12 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
       your cities for $cortes_penalty_turns turns.</li>
   </ul>
   <p>What is data: the Ministry for the Ecological Transition publishes in GECOS the time without power of every
-  province (TIEPI: hours a year of the installed medium-voltage power, every distributor pooled). Each community's
-  figure for unplanned cuts is the $cortes_from to $cortes_to mean of its provinces, each counted by its installed power;
-  Spain's is $cortes_spain hours a year.</p>
+  province (TIEPI: hours a year of the installed medium-voltage power, every distributor pooled) and the cause of each
+  cut. The game counts only faults in the grid itself, what servicing can prevent, and leaves out force majeure, third
+  parties and transmission and generation failures. Each community's figure is the $cortes_from to $cortes_to mean of
+  its provinces, each counted by its installed power; Spain's is $cortes_spain hours a year.</p>
   <div class="scroll"><table>
-    <caption>Unplanned cuts of each community, $cortes_from to $cortes_to mean, and its chance of a warning each turn.</caption>
+    <caption>Faults in the grid itself in each community, $cortes_from to $cortes_to mean, and its chance of a warning each turn.</caption>
     <tr><th>Community</th><th class=n>Hours a year</th><th class=n>Against Spain</th><th class=n>Warning a turn (%)</th></tr>
     $cortes_rows
   </table></div>
