@@ -57,8 +57,8 @@ DATE = re.compile(r"(\d\d)/(\d\d)/(\d{4})")
 SOLD_END = re.compile(r"^\s*PARCELA\s*/\s*LOCALIDAD")  # the second table: plots, not silos
 SOLD_COUNT = re.compile(r"^\s+(\d+)\s*$")
 PROVINCE_COLUMN_TOLERANCE = 6  # the province column's start, ± this many characters
-# The table of sold units prints 80 under its 81 dated rows (17 February 2026). Used and Luna each have two rows (a
-# sale at auction and a later sale), so the rows name 79 units; the table does not say what its 80 counts. The script
+# The table of sold units prints 80 under its 81 dated rows (17 February 2026) and does not say what its 80 counts
+# (Used and Luna each have two rows; Luna's are two auctions to different buyers, eight years apart). The script
 # stops if the gap changes, so a new table is looked at.
 PRINTED_GAP = 1
 
@@ -69,8 +69,8 @@ PRINTED_GAP = 1
 # Valchillón, Casetas, Zaragoza-Castellón, Osma-La Rasa…), the rest of its municipality's silos then counted without
 # it (Monzón); (3) every silo of its municipality when FEGA lists as many there in the same table (Roa, Badajoz: two
 # owned; Lerma, Osorno la Mayor: two sold). Otherwise none (Barbastro has three silos in FEGA's table and two in
-# Wikidata; Tauste has two and one sale), and the unit stays at the level of its town. Santa Martas (León) has no
-# item; Zaragoza (barrio de Santa Isabel) is the silo «Zaragoza-Barcelona», on the Barcelona road through that barrio
+# Wikidata; Tauste has two and one sale), and the unit stays at the level of its town. Santa Martas (León) is the
+# «silo de Santas Martas», the municipality's SIANE and Wikidata name and its only silo; Zaragoza (barrio de Santa Isabel) is the silo «Zaragoza-Barcelona», on the Barcelona road through that barrio
 # (41.668 N, 0.834 W in Wikidata). One entry per locality of either table; the script stops on one missing here.
 CROSSWALK = {
     # owned, February 2026
@@ -78,7 +78,7 @@ CROSSWALK = {
     "FERRERUELA DE HUERVA": ("TERUEL", ("Q99948902",)), "BIOTA": ("ZARAGOZA", ("Q99218283",)),
     "DAROCA": ("ZARAGOZA", ("Q99228386",)), "EJEA DE LOS CABALLEROS": ("ZARAGOZA", ()),
     "CASTROJERIZ": ("BURGOS", ("Q99399467",)), "ROA": ("BURGOS", ("Q99438697", "Q99438708")),
-    "SANTA MARTAS": ("LEÓN", ()), "SEPULVEDA": ("SEGOVIA", ("Q99921707",)), "ALIUD": ("SORIA", ("Q99938175",)),
+    "SANTA MARTAS": ("LEÓN", ("Q99662233",)), "SEPULVEDA": ("SEGOVIA", ("Q99921707",)), "ALIUD": ("SORIA", ("Q99938175",)),
     "COSCURITA": ("SORIA", ("Q99940888",)), "OSMA LA RASA": ("SORIA", ("Q99943025",)),
     "VILLALON DE CAMPOS": ("VALLADOLID", ("Q99193596",)), "AZUAGA": ("BADAJOZ", ()),
     "BADAJOZ CAPITAL": ("BADAJOZ", ("Q99302321", "Q99302330")), "CACERES - CAPITAL": ("CÁCERES", ("Q99454460",)),

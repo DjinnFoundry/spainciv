@@ -4,16 +4,18 @@ A177, E465-E468). The sources are Wikidata and FEGA (pipeline/sources/es/silos.p
 
 * **What counts** (E465, E466): every Wikidata item that is part of the network and is a silo, a granary or a castle
   fitted out as a store (kind s, g, z), with a point and a year. Each goes to the hex of its point, as the great
-  people's birthplaces do (spain_personajes.Placer); its province is the hex's. Left out, by reason: no point, no
-  year, another class, a point outside Spain.
+  people's birthplaces do (spain_personajes.Placer); its province is that of the SIANE municipality its point falls
+  in (the hex's owner only where no municipality holds the point: a hex on a border belongs to one province, and its
+  units may stand in the next). Left out, by reason: no point, no year, another class, a point outside Spain.
 * **No capacity per unit**: no open source gives one for each unit (Barciela 2007 lists them all, but its PDF forbids
   «tratamiento informático»). The lens counts units, never tonnes. Capacity appears only as FEGA's national total and,
   for the units FEGA still owns, its own figures (E465).
 * **FEGA's tables** (E467): a unit FEGA owns or sold is marked where the hand-checked crosswalk of data/fega_silos.csv
   names its Wikidata item. An owned unit carries its row's tonnes and number of silos (a row of several silos names
-  them all, and which silo holds which figure is not known); a sold unit, the years of the deeds that name it. Sales
-  are counted by year only: no buyer, no price. FEGA's table has a row per deed, and a unit sold twice (an auction,
-  then a direct award) has two: `sold.rows` counts the deeds, `sold.units` the distinct units (locality and province).
+  them all, and which silo holds which figure is not known); a sold unit, the years of the deeds that name it, and
+  `g`, the number of units the deed's row names, when it names more than one (Lerma: two rows, two units, and which
+  deed sold which is not known). Sales are counted by year only: no buyer, no price. `sold.rows` counts FEGA's dated
+  rows and `sold.printed` is the count FEGA prints under them; how the two differ FEGA does not say.
 * **Names**: FEGA prints its localities in capitals, some without accents («CACERES - CAPITAL»). The panel shows the
   municipality's name from SIANE where the locality is one in its province, «(capital)» where FEGA says so, and
   FEGA's words in title case otherwise; the CSV keeps FEGA's string.
@@ -86,7 +88,8 @@ def units_of(items: list[dict], place) -> tuple[list[dict], dict]:
 
 def fega_marks(fega: dict) -> dict[str, dict]:
     """QID → what FEGA says of it: {"s": "owned", "t": the row's tonnes, "n": its silos} or {"s": "sold", "y": the
-    years of the deeds that name it}."""
+    years of the deeds that name it} plus "g": the most units one of those rows names, when it is more than one (the
+    deed sold one of them or all, and the table does not say which)."""
     marks: dict[str, dict] = {}
     for r in fega["owned"]["rows"]:
         for q in r["qids"]:
@@ -97,7 +100,15 @@ def fega_marks(fega: dict) -> dict[str, dict]:
                 raise ValueError(f"{q} is both owned and sold in data/fega_silos.csv")
             m = marks.setdefault(q, {"s": "sold", "y": []})
             m["y"] = sorted(set(m["y"]) | {r["deed_year"]})
+            if len(r["qids"]) > 1:
+                m["g"] = max(m.get("g", 0), len(r["qids"]))
     return marks
+
+
+def province_of(placer: Placer, municipalities: list[dict], point) -> str | None:
+    """The INE code of the province whose SIANE municipality holds the point, or None."""
+    k = placer.index.locate(*placer.proj(*point))
+    return municipalities[k]["state_fips"] if k >= 0 else None
 
 
 def columns(units: list[dict], marks: dict[str, dict]) -> dict:
@@ -161,14 +172,16 @@ def texts(wd: dict, fega: dict) -> dict:
         "rules": tr(
             "Cuenta los elementos de Wikidata que forman parte (P361) de la Red Nacional de Silos y Graneros: silos, "
             "graneros y castillos acondicionados como almacén, cada uno en el hexágono de sus coordenadas y en el año "
-            "de su inicio (P571, que Wikidata cita de Barciela, 2007). Un castillo tiene dos fechas, la suya y la de "
-            "la red: cuenta la de la red. El tipo es el de la clasificación del SENPA (P149) y la superficie, la "
-            "planta en m² (P2046, del SENPA, 1978): no es capacidad.",
+            "de su puesta en servicio (P571, que Wikidata cita de Barciela, 2007, columna «Puesta en servicio»). Un "
+            "castillo tiene dos fechas, la suya y la de la red: cuenta la de la red. La provincia de cada unidad es la "
+            "del municipio donde están sus coordenadas. El tipo es el de la clasificación del SENPA (P149) y la "
+            "superficie, la planta en m² (P2046, del SENPA, 1978): no es capacidad.",
             "Counts the Wikidata items that are part of (P361) the Red Nacional de Silos y Graneros: silos, granaries "
-            "and castles fitted out as stores, each on the hex of its coordinates and in the year it was started "
-            "(P571, which Wikidata cites from Barciela, 2007). A castle has two dates, its own and the network's: the "
-            "network's counts. The type is SENPA's classification (P149) and the area is the floor area in m² (P2046, "
-            "from SENPA, 1978): it is not capacity."),
+            "and castles fitted out as stores, each on the hex of its coordinates and in the year it was put in "
+            "service (P571, which Wikidata cites from Barciela, 2007, column «Puesta en servicio»). A castle has two "
+            "dates, its own and the network's: the network's counts. The province of each unit is that of the "
+            "municipality its coordinates fall in. The type is SENPA's classification (P149) and the area is the "
+            "floor area in m² (P2046, from SENPA, 1978): it is not capacity."),
         "counts": tr(
             "Las dos cuentas no se cruzan una a una: Wikidata incluye los castillos y {outside} unidades fechadas "
             "fuera de los años del FEGA.",
@@ -204,7 +217,8 @@ def build() -> None:
     marks = fega_marks(fega)
     on_map = {u["qid"] for u in units}
     per_hex = Counter(u["cell"] for u in units)
-    provinces = Counter(world["states"][world["owner"][u["cell"]]] for u in units)
+    provinces = Counter(province_of(placer, municipalities, u["points"][0]) or world["states"][world["owner"][u["cell"]]]
+                        for u in units)
     items = wd["items"]
     counts = {"items": len(items), "silos": sum(i["kind"] in ("s", "z") for i in items),
               "castles": sum(i["kind"] == "z" for i in items), "graneros": sum(i["kind"] == "g" for i in items),
@@ -230,8 +244,7 @@ def build() -> None:
                            "rows": [dict(zip(("locality", "province"), place(r["locality"], r["province"])),
                                          silos=r["silos"], tonnes=r["tonnes"], qids=[q for q in r["qids"] if q in on_map])
                                     for r in owned["rows"]]},
-                 "sold": {"rows": len(sold), "units": len({(r["locality"], r["province"]) for r in sold}),
-                          "printed": fega["sold"]["printed"],
+                 "sold": {"rows": len(sold), "printed": fega["sold"]["printed"],
                           "by_year": dict(sorted(sold_years.items())), "url": fega["sold"]["url"]}},
         "units": columns(units, marks),
         "by_year": by_year(units),
@@ -280,8 +293,8 @@ def check(web_dir) -> list[tuple[str, str]]:
     if sum(sum(r["tonnes"]) for r in owned["rows"]) != owned["tonnes"]:
         bad.append(f"FEGA's owned rows do not add up to {owned['tonnes']} t")
     sold = doc["fega"]["sold"]
-    if not 0 < sold["units"] <= sold["rows"] or sum(sold["by_year"].values()) != sold["rows"]:
-        bad.append(f"FEGA's sales: {sold['units']} units and {sold['rows']} rows do not fit {sold['by_year']}")
+    if not 0 < sold["printed"] <= sold["rows"] or sum(sold["by_year"].values()) != sold["rows"]:
+        bad.append(f"FEGA's sales: {sold['printed']} printed and {sold['rows']} rows do not fit {sold['by_year']}")
     if any(k in json.dumps(doc["fega"]).lower() for k in ('"buyer"', '"comprador"', '"price"', '"importe"')):
         bad.append("a buyer or a price reached the file")
     by = dict(zip(u["qid"], range(n)))

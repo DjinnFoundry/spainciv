@@ -139,16 +139,28 @@ class FegaCsvTest(unittest.TestCase):
         self.assertEqual(rows["ALIUD"]["qids"], ["Q99938175"])
         self.assertEqual(rows["BARBASTRO"]["qids"], [])  # three silos in FEGA's table, two in Wikidata
         self.assertEqual(rows["BARBASTRO"]["tonnes"], [3000, 800, 3250])  # its capacity stays on the town's row
+        self.assertEqual(rows["SANTA MARTAS"]["qids"], ["Q99662233"])  # «Santas Martas» in Wikidata, its only silo
 
     def test_fega_marks(self):
         fega = {"owned": {"rows": [{"qids": ["Q1", "Q2"], "tonnes": [7000, 3000], "silos": 2}, {"qids": [], "tonnes": [5], "silos": 1}]},
-                "sold": {"rows": [{"qids": ["Q3"], "deed_year": 2017}, {"qids": ["Q3"], "deed_year": 2022}]}}
+                "sold": {"rows": [{"qids": ["Q3"], "deed_year": 2017}, {"qids": ["Q3"], "deed_year": 2022},
+                                  {"qids": ["Q4", "Q5"], "deed_year": 2020}, {"qids": ["Q4", "Q5"], "deed_year": 2021}]}}
         marks = B.fega_marks(fega)
+        # Q4 and Q5 are two units of one town and two deeds (Lerma): each is one of the 2, not a unit sold twice.
         self.assertEqual(marks, {"Q1": {"s": "owned", "t": 10000, "n": 2}, "Q2": {"s": "owned", "t": 10000, "n": 2},
-                                 "Q3": {"s": "sold", "y": [2017, 2022]}})
+                                 "Q3": {"s": "sold", "y": [2017, 2022]}, "Q4": {"s": "sold", "y": [2020, 2021], "g": 2},
+                                 "Q5": {"s": "sold", "y": [2020, 2021], "g": 2}})
         fega["sold"]["rows"].append({"qids": ["Q1"], "deed_year": 2020})
         with self.assertRaisesRegex(ValueError, "Q1 is both owned and sold"):
             B.fega_marks(fega)
+
+    def test_province_of_is_the_municipality_of_the_point(self):
+        # A border hex belongs to one province; a unit on it stands in the municipality its point falls in.
+        placer = mock.Mock(proj=lambda lon, lat: (lon, lat))
+        placer.index.locate = lambda x, y: 1 if x > 0 else -1
+        towns = [{"state_fips": "31"}, {"state_fips": "26"}]
+        self.assertEqual(B.province_of(placer, towns, (1.0, 42.0)), "26")
+        self.assertIsNone(B.province_of(placer, towns, (-1.0, 42.0)))  # no municipality: the build takes the hex's
 
     def test_place_names(self):
         name = B.place_names([{"name": "Cáceres", "state_fips": "10"}, {"name": "Ejea de los Caballeros", "state_fips": "50"},
@@ -278,7 +290,7 @@ class WebFileTest(unittest.TestCase):
         for word in ('"buyer"', '"comprador"', '"price"', '"importe"', "SUBASTA", "ADJUDICACI", "ARENTO", "GUISSONA"):
             self.assertNotIn(word, text)  # no field and none of the sold table's buyers, ways of sale or prices
         self.assertNotRegex(text, r"\d\.\d{3},\d\d")
-        self.assertEqual(set(self.DOC["fega"]["sold"]), {"rows", "units", "printed", "by_year", "url"})
+        self.assertEqual(set(self.DOC["fega"]["sold"]), {"rows", "printed", "by_year", "url"})
 
     def test_the_contract(self):
         d = self.DOC
@@ -287,8 +299,8 @@ class WebFileTest(unittest.TestCase):
                          {"silos": 663, "graneros": 275, "tonnes": 2684947, "from": 1945, "to": 1986, "red_basica": 98,
                           "page_units": 21})
         self.assertEqual((d["fega"]["owned"]["units"], d["fega"]["owned"]["silos"], d["fega"]["owned"]["tonnes"]), (18, 24, 146100))
-        # 81 dated sales of 79 units: Used and Luna were sold twice; FEGA prints 80 under its table.
-        self.assertEqual((d["fega"]["sold"]["rows"], d["fega"]["sold"]["units"], d["fega"]["sold"]["printed"]), (81, 79, 80))
+        # 81 dated sales; FEGA prints 80 under its table and does not say what the 80 counts.
+        self.assertEqual((d["fega"]["sold"]["rows"], d["fega"]["sold"]["printed"]), (81, 80))
         self.assertEqual(sum(d["fega"]["sold"]["by_year"].values()), d["fega"]["sold"]["rows"])
         self.assertEqual(d["years"], [min(d["units"]["year"]), max(d["units"]["year"])])  # the slider ends on a year with units
         rows = {r["locality"]: r["province"] for r in d["fega"]["owned"]["rows"]}
@@ -302,7 +314,9 @@ class WebFileTest(unittest.TestCase):
         # A sold unit gets years, an owned one its row's tonnes; nothing else.
         for m in d["units"]["fega"]:
             if m is not None:
-                self.assertIn(set(m), ({"s", "t", "n"}, {"s", "y"}))
+                self.assertIn(set(m), ({"s", "t", "n"}, {"s", "y"}, {"s", "y", "g"}))
+        lerma = [d["units"]["fega"][d["units"]["qid"].index(q)] for q in ("Q99437890", "Q99437946")]
+        self.assertEqual(lerma, [{"s": "sold", "y": [2020, 2021], "g": 2}] * 2)
         self.assertEqual(json.loads((WEB / "silos.en.json").read_text())["kinds"]["1"]["name"], "Granary")
 
 
@@ -338,7 +352,7 @@ class CheckTest(unittest.TestCase):
             "the silo of Córdoba": move_cordoba,
             "a buyer or a price": lambda d: d["fega"]["sold"].__setitem__("buyer", ["x"]),
             "FEGA's owned rows": lambda d: d["fega"]["owned"].__setitem__("tonnes", 1),
-            "FEGA's sales": lambda d: d["fega"]["sold"].__setitem__("units", d["fega"]["sold"]["rows"] + 1),
+            "FEGA's sales": lambda d: d["fega"]["sold"].__setitem__("printed", d["fega"]["sold"]["rows"] + 1),
         }
         for want, edit in cases.items():
             with self.subTest(want):

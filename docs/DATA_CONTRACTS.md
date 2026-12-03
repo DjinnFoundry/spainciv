@@ -2261,11 +2261,11 @@ castles), "castles", "graneros", "dated", "located", "demolished", "wiki", "area
 "graneros", "tonnes", "from", "to", "red_basica", "sale_from", "page_units", "updated": "YYYY-MM-DD", "url", "legal",
 "retrieved", "owned": {"as_of": "YYYY-MM", "units", "silos", "tonnes", "url", "rows": [{"locality" (SIANE's municipality name, or
 FEGA's in title case), "province" (its name), "silos", "tonnes": [t per silo], "qids": [the units on the map it names]}]},
-"sold": {"rows" (dated sales), "units" (distinct units: a unit sold twice has two rows), "printed" (the count under
-FEGA's table), "by_year": {"YYYY": n}, "url"}}, "units": {"qid": [...], "name": [...], "kind": [...], "type": [SENPA code |
+"sold": {"rows" (dated sales), "printed" (the count under FEGA's table, which does not say what it counts),
+"by_year": {"YYYY": n}, "url"}}, "units": {"qid": [...], "name": [...], "kind": [...], "type": [SENPA code |
 null], "year": [...], "cell": [...], "area": [m² | null], "demolished": [bool], "wiki": [eswiki title | null], "fega":
-[null | {"s": "owned", "t": the row's tonnes, "n": its silos} | {"s": "sold", "y": [deed years]}]}, "by_year":
-{"silos" | "graneros": {"YYYY": n}}, "by_province": {INE code: n}, "left_out": {"no_coordinates", "no_year",
+[null | {"s": "owned", "t": the row's tonnes, "n": its silos} | {"s": "sold", "y": [deed years], "g"?: units a sale's row names, when more than one}]}, "by_year":
+{"silos" | "graneros": {"YYYY": n}}, "by_province": {INE code of the SIANE municipality holding the point (the hex owner's where none does): n}, "left_out": {"no_coordinates", "no_year",
 "other_class", "outside"}, "domain_max": most units of a hex, "links": {"typology", "barciela", "wiki": "…/{}"},
 "rules": Text, "counts": Text, "owned_gap": Text, "no_capacity": Text, "privacy": Text}`. The units are columnar and in
 year order (then QID), so the units in service by a year are a prefix of them; a unit's name is Wikidata's Spanish
@@ -2273,7 +2273,7 @@ label in both languages, its first letter capitalised. No buyer, price or tonnes
 overlay `silos.en.json` holds the English kinds and texts. `check(web_dir)` fails when a column has another length, a
 unit is off Spanish land, of no kind or outside `years`, `by_year` or `by_province` do not add up to the units,
 `domain_max` is not the most of any hex, the owned rows do not add up to FEGA's tonnes, the sales by year do not add
-up to `sold.rows` or `sold.units` is not between 1 and them, a buyer or price key appears,
+up to `sold.rows` or `sold.printed` is not between 1 and them, a buyer or price key appears,
 the units and `left_out` do not add up to the interim's items, the silo of Córdoba (Q19950632) is not on a hex of
 Córdoba in 1950 or Aliud's (Q99938175) is not FEGA's 30,000 t; NOTEs give the left-out counts and FEGA's 21 units
 against its table's 18.

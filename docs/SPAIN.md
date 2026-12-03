@@ -242,13 +242,14 @@ stops if the capacities do not add up to the TOTAL row, if a sold row has no dat
 table moves, or if a town is not in its hand-checked crosswalk to Wikidata. A new table from FEGA changes the PDF's
 SHA256, and `process fega_silos` then refuses it until the CSV is made again. On the download of 3 December 2026:
 954 items (679 silos, 4 of them castles fitted out as stores, and 275 granaries), 947 on the map from 1940 to 1989;
-6 without coordinates and 1 without a year are left out. FEGA's crosswalk marks 15 silos on the map as still FEGA's
+6 without coordinates and 1 without a year are left out. FEGA's crosswalk marks 16 silos on the map as still FEGA's
 and 52 as sold; a town whose units cannot be told apart (Barbastro, three silos in FEGA's table
-and two in Wikidata) keeps its tonnes on the town's row. The lens opens on 1989, the last year with a unit
+and two in Wikidata) keeps its tonnes on the town's row, and the panel's fold names the four such rows. The lens opens on 1989, the last year with a unit
 ([#lens=silos](https://spainciv.djinnfoundry.com/#lens=silos)); a link can name another year and kind
 ([#lens=silos&silos_anio=1960&silos_tipo=graneros](https://spainciv.djinnfoundry.com/#lens=silos&silos_anio=1960&silos_tipo=graneros)).
-FEGA's table of sales has 81 dated rows for 79 units (Used and Luna were sold twice) and prints 80 under them; the
-panel says how many units and counts the sales by year.
+FEGA's table of sales has 81 dated rows and prints 80 under them without saying what the 80 counts; the panel gives
+both, says «ochenta unidades» with FEGA's 80 and counts the sales by year. A sale's row that names two units (Lerma,
+Osorno la Mayor) marks each as one of the two the town's rows sold.
 
 ## What's new
 
