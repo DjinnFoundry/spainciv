@@ -6,6 +6,14 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **Agua subterránea.** Una lente de Territorio pinta el estado de las 804 masas de agua subterránea de los planes
+  hidrológicos 2022-2027 (MITECO): buen estado, mal estado químico, mal estado cuantitativo o los dos. Cuentan en un
+  hexágono las masas que ocupan al menos un cuarto de su tierra, también las que están unas encima de otras; el
+  tooltip las nombra con su demarcación y sus dos estados. El consejero de la tierra tiene una sección nueva: 203
+  masas en mal estado cuantitativo y 263 en mal estado químico, de 804; las demarcaciones por masas en mal estado
+  cuantitativo (Segura, 38 de 63); y una tabla de esas 203 con el plazo del plan y la confianza de la evaluación, que
+  marca en el mapa los hexágonos de cada una. El shapefile se descarga a mano porque el enlace pide un reto en el
+  navegador; se comprueba masa a masa con la tabla CSV del Ministerio (A135-A137, E383-E387, F150, F151).
 - **Puestos sobre el mapa en ¿Dónde te mudarías?** Las áreas del 1.º al 10.º puesto llevan su número encima, con `=` en los empates, y un clic en él vuela al área y abre su fila. Las píldoras esquivan las placas de las ciudades; un grupo de empate que llevaría las píldoras de 15 no se numera y el panel lo dice; la imagen para compartir lleva los números y una línea con los criterios elegidos (A116, A117, E339-E341).
 - **Expediciones.** El botón con la bandera y «Expedición {n}» (en el móvil, en el dock de lentes) envía una
   expedición por clic: el mapa pone una lente o quita la que puso la anterior, vuela a un sitio, lo resalta y una
