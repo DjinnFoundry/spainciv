@@ -171,6 +171,21 @@ def profile(connections: Iterable[Connection], targets: set[str], change: int,
     return Profiles(by_stop, walks)
 
 
+def reversed_connections(conns: Iterable[Connection]) -> list[Connection]:
+    """The day's connections with time run backwards: each one from its arrival stop to its departure stop, at the
+    negated times, boarding where the original alights and the other way round. A profile toward a set of stops on
+    these is the shortest journey of the day *from* that set to every stop; reversed_journey turns its journeys back."""
+    return [Connection(-c.arr, -c.dep, c.to, c.frm, c.trip, c.alight, c.board, -c.seq) for c in conns]
+
+
+def reversed_journey(j: Journey, start: str) -> Journey:
+    """A journey of a profile over reversed_connections, as it runs forward: from the target it reached to `start`, the
+    stop it was asked for. Its durations are those of the forward scan; a walk between two trains sits right before the
+    train it leads to (the forward scan puts it right after the one it leaves)."""
+    legs = [Leg(l.trip, l.to, l.frm, -l.arr, -l.dep) for l in reversed(j.legs)]
+    return Journey(-j.arr, -j.dep, start, legs)
+
+
 def km(a: tuple[float, float], b: tuple[float, float]) -> float:
     """Great-circle distance between two (lon, lat) points."""
     lon1, lat1, lon2, lat2 = map(math.radians, (*a, *b))
