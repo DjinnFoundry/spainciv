@@ -18,15 +18,14 @@ capacity are kept as written. The use (hydroelectric or not) is the flag of the 
 
 from __future__ import annotations
 
-import json
 import re
-import urllib.parse
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 from ...core.fetch import read_manifest
 from ...core.mdb import from_zip
 from ...core.source import Source, SourceInfo
+from .arcgis import fetch_layer, read_layer
 
 BOLETIN = "https://www.miteco.gob.es/es/agua/temas/evaluacion-de-los-recursos-hidricos/boletin-hidrologico.html"
 _DAM = "https://www.miteco.gob.es/content/dam/miteco/es/agua/temas/evaluacion-de-los-recursos-hidricos/"
@@ -160,18 +159,6 @@ def layer_week(dates: list[str], day: str, what: str) -> tuple[int | None, str |
                + ("compared on that week" if k is not None else "not compared"))
 
 
-def check_layer(doc: dict, count: dict, what: str) -> list[dict]:
-    """The features of an ArcGIS query answer, after checking it is complete: no error, no `exceededTransferLimit`,
-    and as many features as the layer's returnCountOnly answer says."""
-    if "error" in doc or "error" in count:
-        raise ValueError(f"{what}: the service answered an error ({doc.get('error') or count.get('error')})")
-    feats = doc.get("features") or []
-    if doc.get("exceededTransferLimit") or len(feats) != count.get("count"):
-        raise ValueError(f"{what}: {len(feats)} features for a count of {count.get('count')}"
-                         f"{' (exceededTransferLimit)' if doc.get('exceededTransferLimit') else ''}")
-    return feats
-
-
 def round_ring(ring: list) -> list[list[float]]:
     return [[round(x, 5), round(y, 5)] for x, y in ring]
 
@@ -218,25 +205,13 @@ class BoletinHidrologico(Source):
         used_for=["Reservoirs lens: water stored by basin and reservoir, week by week since 1988", "What's new"],
     )
 
-    def _arcgis(self, layer: str, params: dict, file: str, force: bool) -> None:
-        base = {"where": "1=1", "f": "json"}
-        q = urllib.parse.urlencode({**base, **params})
-        path = self.download(f"{layer}?{q}", file, force=force)
-        count = self.download(f"{layer}?{urllib.parse.urlencode({**base, 'returnCountOnly': 'true'})}",
-                              file.replace(".json", "_count.json"), force=force)
-        try:
-            check_layer(json.loads(path.read_text()), json.loads(count.read_text()), file)
-        except ValueError:
-            self.discard(file)
-            raise
-
     def fetch(self, force=False):
         self.download(ZIP_URL, ZIP_FILE, force=force, expect_binary=True)
         self.download(MODEL_URL, MODEL_FILE, force=force, expect_binary=True)
-        self._arcgis(POINTS_LAYER, {"outFields": POINTS_FIELDS, "outSR": 4326, "resultRecordCount": 2000}, POINTS_FILE,
-                     force)
-        self._arcgis(BASINS_LAYER, {"outFields": BASINS_FIELDS, "outSR": 4326, "geometryPrecision": 5}, BASINS_FILE,
-                     force)
+        fetch_layer(self, POINTS_LAYER, {"outFields": POINTS_FIELDS, "outSR": 4326, "resultRecordCount": 2000},
+                    POINTS_FILE, force)
+        fetch_layer(self, BASINS_LAYER, {"outFields": BASINS_FIELDS, "outSR": 4326, "geometryPrecision": 5},
+                    BASINS_FILE, force)
 
     def mdb(self):
         """The database, extracted from the cached zip the first time (and again whenever the zip changes)."""
@@ -261,16 +236,12 @@ class BoletinHidrologico(Source):
               f"values above it, in {caps['over_reservoirs']} reservoirs ("
               + ", ".join(f"{n} {w}" for n, w in caps["top"]) + ")")
 
-        point_feats = check_layer(json.loads((self.raw_dir / POINTS_FILE).read_text()),
-                                  json.loads((self.raw_dir / POINTS_FILE.replace(".json", "_count.json")).read_text()),
-                                  POINTS_FILE)
+        point_feats = read_layer(self.raw_dir, POINTS_FILE)
         points = [{"basin": a["ambito_nombre"], "name": a["embalse_nombre"], "basin_id": a["ambito_id"],
                    "lon": round(f["geometry"]["x"], 5), "lat": round(f["geometry"]["y"], 5),
                    "capacity": a["agua_total"], "actual": a["agua_actual"], "date": weekday_of(a["Fecha_str"])}
                   for f in point_feats for a in [f["attributes"]]]
-        basin_feats = check_layer(json.loads((self.raw_dir / BASINS_FILE).read_text()),
-                                  json.loads((self.raw_dir / BASINS_FILE.replace(".json", "_count.json")).read_text()),
-                                  BASINS_FILE)
+        basin_feats = read_layer(self.raw_dir, BASINS_FILE)
         order = {}
         for p in points:
             order.setdefault(p["basin"], p["basin_id"])

@@ -17,6 +17,7 @@ from pipeline.build import spain_embalses as B
 from pipeline.core import mdb
 from pipeline.core.geo import Shape, lonlat_scale
 from pipeline.core.hexgrid import HexGrid
+from pipeline.sources.es import arcgis as A
 from pipeline.sources.es import embalses as E
 from pipeline.sources.es import presas_wikidata as W
 
@@ -116,11 +117,11 @@ class CleaningTest(unittest.TestCase):
 
     def test_arcgis_answers_must_be_complete(self):
         feats = [{"attributes": {}}] * 3
-        self.assertEqual(len(E.check_layer({"features": feats}, {"count": 3}, "x")), 3)
+        self.assertEqual(len(A.check_layer({"features": feats}, {"count": 3}, "x")), 3)
         for doc, count in (({"features": feats, "exceededTransferLimit": True}, {"count": 3}),
                            ({"features": feats}, {"count": 4}), ({"error": {"code": 400}}, {"count": 3})):
             with self.assertRaises(ValueError):
-                E.check_layer(doc, count, "x")
+                A.check_layer(doc, count, "x")
 
 
 class PlacingTest(unittest.TestCase):
