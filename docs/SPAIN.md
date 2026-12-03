@@ -380,11 +380,11 @@ carries the pills and a line naming the criteria (DECISIONS A116, A117, E339-E34
 
 The lens «Eclipses de Sol» (`web/js/ext/eclipses`, `pipeline/build/spain_eclipses.py`, DECISIONS A170, A171,
 E453-E456) shows the eclipses of 12 August 2026, 2 August 2027 (total) and 26 January 2028 (annular) hex by hex: the
-share of the Sun covered, the length of totality or of the ring, or the clock time of the maximum, and the path's limit
+share of the Sun covered, the length of totality or of the ring, or the time of the maximum on the peninsula's clock, and the path's limit
 along the hex edges. Its panel picks the eclipse (the next one by default) with a countdown, gives a headline with one
 rounded figure and the exact ones in a fold, and moves «La sombra» across Spain minute by minute, every ten seconds
 while some hex is in the central phase. The calculation is NASA's Besselian elements at each hex's centre at sea level,
-on each place's official clock; the sunset cuts what can be seen (the east in January 2028). IGN's table of the 8,131
+and the tooltip gives each place's official clock; the sunset cuts what can be seen (the east in January 2028). IGN's table of the 8,131
 municipalities checks it: the contacts come 3 to 5 s earlier at the median, from NASA's ΔT and IGN's town-hall heights.
 Rebuild with `process nasa_eclipses`, `process ign_eclipses` and `build spain_eclipses --country es`.
 
