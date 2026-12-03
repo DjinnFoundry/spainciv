@@ -131,8 +131,10 @@ def weddings_lens(data: dict, geoids: list[str], weights: list) -> dict:
         "icon": "l-faith", "emoji": "💒",
         "unit": tr("matrimonios religiosos, proporción del total", "religious marriages, share of all"), "format": "pct",
         "scale": "linear", "higher_is": "neutral", "ramp": FAITH_RAMP, "source": "ine_matrimonios",
-        "note": tr("España no tiene censo de religión: esto mide cómo se casan, no lo que creen sus vecinos.",
-                   "Spain has no census of religion: this measures how people marry, not what they believe."),
+        "note": tr("España no tiene censo de religión: esto mide cómo se casan, no lo que creen sus vecinos. Mes a mes, "
+                   "con las civiles, en «Bodas del mes».",
+                   "Spain has no census of religion: this measures how people marry, not what they believe. Month by "
+                   "month, with civil weddings, in “Weddings by month”."),
         "description": tr(
             "Proporción de los matrimonios de {year} celebrados por una confesión religiosa (el INE no separa la "
             "católica de las demás en estas tablas), por lugar de residencia de la pareja (Estadística de Matrimonios "

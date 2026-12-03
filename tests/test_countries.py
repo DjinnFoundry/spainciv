@@ -1659,6 +1659,8 @@ class SpainDailyLensesTest(unittest.TestCase):
         weddings = {"year": 2025, "nation": {"total": 10, "religious": 2}, "municipalities": {},
                     "rest_of_province": {"28": {"total": 10, "religious": 1}, "08": {"total": 0, "religious": 0}}}
         self.assertEqual(spain_daily.weddings_lens(weddings, geoids, weights)["values"], [0.1, None, None])
+        # the note leads to the month by month (E555)
+        self.assertIn("«Bodas del mes»", spain_daily.weddings_lens(weddings, geoids, weights)["note"]["es"])
         bb = spain_daily.broadband_lens({"year": 2025, "nation": 0.98, "municipalities": {"28079": 1.0, "28065": 0.6}},
                                         geoids, weights)
         self.assertEqual((bb["id"], bb["group"], bb["values"]), ("broadband", "knowledge", [0.9, None, None]))
