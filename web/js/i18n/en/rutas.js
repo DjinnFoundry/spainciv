@@ -1,4 +1,4 @@
-// English strings of the route lens and its panel "From A to B by car" (web/js/ext/rutas; see web/js/i18n.js).
+// English strings of the route lens and its panel "From A to B" (web/js/ext/rutas; see web/js/i18n.js).
 export default {
   "rutas.lens": "By car",
   "rutas.heading": "By car from {place}",
@@ -11,7 +11,7 @@ export default {
   "rutas.ferry": "No road from the departure: it takes a boat",
   "rutas.tip": "≈ {km} km from {place}",
   "rutas.clickHint": "Tap to make this the destination",
-  "rutas.panel": "From A to B by car",
+  "rutas.panel": "From A to B",
   "rutas.close": "Close",
   "rutas.tab.route": "Route",
   "rutas.tab.game": "How long does it take?",
@@ -60,4 +60,21 @@ export default {
   "rutas.game.tally1": "This visit: 1 pair.",
   "rutas.game.tally": "This visit: {n} pairs, {clavado} spot on, {cerca} close, {lejos} far off.",
   "rutas.game.note": "Two of the {n} urban areas whose hex leaves from their own municipality, more than 60 km apart in a straight line and 12 h or less apart by road. The answer is the map's time, without traffic or stops and at {f} of the limit, not a satnav's: so each stretch with a limit takes {x} times as long as driving at its limit. \"Spot on\" means 10 % off or less and \"close\" 25 % or less: these are the game's rules. The tally is not kept.",
+  "rutas.tab.duel": "Train or car?",
+  "rutas.duel.train": "Train",
+  "rutas.duel.car": "Car",
+  "rutas.duel.carTime": "By car: {time}",
+  "rutas.train.row.to": "By train: {time}, from {station}",
+  "rutas.train.row.from": "By train: {time}, to {station}",
+  "rutas.train.exact": "Exact figures",
+  "rutas.train.legs": "Leaves {from} at {dep} and reaches {to} at {arr}.",
+  "rutas.train.direct": "Direct:",
+  "rutas.train.changes": { one: "{n} change:", other: "{n} changes:" },
+  "rutas.train.minutes.to": "Journey: {journey} min; with the way to the station, {total} min.",
+  "rutas.train.minutes.from": "Journey: {journey} min; with the way on from the station, {total} min.",
+  "rutas.train.there.to": "{station} is in Madrid already: only the way to it counts.",
+  "rutas.train.there.from": "{station} is in Madrid already: only the way on from it counts.",
+  "rutas.train.there.pair": "{station} is in the destination municipality already: only the way to it counts.",
+  "rutas.train.minutes.access": "Way in a straight line at {kmh} km/h: {total} min.",
+  "rutas.train.car": "Car, unrounded: {min} min.",
 };

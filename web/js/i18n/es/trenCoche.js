@@ -1,0 +1,27 @@
+// Spanish strings of the lens «¿Tren o coche?» and its game (web/js/ext/trenCoche, the train row and third tab of
+// web/js/ext/rutas; see web/js/i18n.js). Its categories, description, note and rules are data texts of tren_coche.json.
+export default {
+  "trenCoche.lens": "¿Tren o coche?",
+  "trenCoche.loading": "Cargando los horarios y las carreteras…",
+  "trenCoche.loadError": "No se han podido cargar los tiempos en tren y en coche.",
+  "trenCoche.clickHint": "Toca para ver el viaje a Madrid en «De A a B»",
+  "trenCoche.tip.both": "Tren {train} · Coche {car}",
+  "trenCoche.tip.carOnly": "Coche {car}",
+  "trenCoche.tip.station": "El tren sale de {name}",
+  "trenCoche.tip.borrowed": "El coche sale de {place}, el hexágono más cercano con carretera",
+  "trenCoche.tip.borrowed.term": "El coche sale del {place}, el hexágono más cercano con carretera",
+  "trenCoche.verdict.train": "Llega antes el tren.",
+  "trenCoche.verdict.car": "Llega antes el coche.",
+  "trenCoche.verdict.tie": "Casi empate: menos de {tie} minutos de diferencia.",
+  "trenCoche.none.scope": "El tren se compara desde y hasta Madrid en cualquier hexágono, y entre las {n} áreas urbanas con estación en su municipio.",
+  "trenCoche.none.noStation.to": "Ese día no hay tren a Madrid desde ninguna estación a {km} km o menos.",
+  "trenCoche.none.noStation.from": "Ese día ningún tren de Madrid llega a una estación a {km} km o menos.",
+  "trenCoche.none.noPair": "Ese día ningún tren une estas dos áreas urbanas.",
+  "trenCoche.game.question": "De {a} a {b}, ¿qué llega antes, el tren o el coche?",
+  "trenCoche.game.right.train": "Bien: llega antes el tren.",
+  "trenCoche.game.right.car": "Bien: llega antes el coche.",
+  "trenCoche.game.wrong.train": "No: llega antes el tren.",
+  "trenCoche.game.wrong.car": "No: llega antes el coche.",
+  "trenCoche.game.tally.played": { one: "En esta visita, {n} pareja.", other: "En esta visita, {n} parejas." },
+  "trenCoche.game.tally.right": { one: "Has acertado {n}.", other: "Has acertado {n}." },
+};

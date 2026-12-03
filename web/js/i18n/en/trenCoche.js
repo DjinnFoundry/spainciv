@@ -1,0 +1,27 @@
+// English strings of the lens «Train or car?» and its game (web/js/ext/trenCoche, the train row and third tab of
+// web/js/ext/rutas; see web/js/i18n.js). Its categories, description, note and rules are data texts of tren_coche.json.
+export default {
+  "trenCoche.lens": "Train or car?",
+  "trenCoche.loading": "Loading the timetables and the roads…",
+  "trenCoche.loadError": "The train and car times could not be loaded.",
+  "trenCoche.clickHint": "Tap to see the trip to Madrid in «From A to B»",
+  "trenCoche.tip.both": "Train {train} · Car {car}",
+  "trenCoche.tip.carOnly": "Car {car}",
+  "trenCoche.tip.station": "The train leaves from {name}",
+  "trenCoche.tip.borrowed": "The car leaves from {place}, the nearest hex with a road",
+  "trenCoche.tip.borrowed.term": "The car leaves from the {place}, the nearest hex with a road",
+  "trenCoche.verdict.train": "The train gets there first.",
+  "trenCoche.verdict.car": "The car gets there first.",
+  "trenCoche.verdict.tie": "About even: less than {tie} minutes apart.",
+  "trenCoche.none.scope": "The train is compared to and from Madrid on any hex, and between the {n} urban areas with a station in their municipality.",
+  "trenCoche.none.noStation.to": "That day no station within {km} km has a train to Madrid.",
+  "trenCoche.none.noStation.from": "That day no train from Madrid reaches a station within {km} km.",
+  "trenCoche.none.noPair": "That day no train joins these two urban areas.",
+  "trenCoche.game.question": "From {a} to {b}, which gets there first, the train or the car?",
+  "trenCoche.game.right.train": "Right: the train gets there first.",
+  "trenCoche.game.right.car": "Right: the car gets there first.",
+  "trenCoche.game.wrong.train": "No: the train gets there first.",
+  "trenCoche.game.wrong.car": "No: the car gets there first.",
+  "trenCoche.game.tally.played": { one: "This visit, {n} pair.", other: "This visit, {n} pairs." },
+  "trenCoche.game.tally.right": { one: "You got {n} right.", other: "You got {n} right." },
+};

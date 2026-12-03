@@ -1,5 +1,5 @@
-// "En coche desde …" and the panel "De A a B en coche", on a map whose data has rutas.json (Spain; DECISIONS A86, A87,
-// E255-E258).
+// "En coche desde …" and the panel "De A a B", on a map whose data has rutas.json (Spain; DECISIONS A86, A87,
+// E255-E258; the train of A151, E414, E415).
 //
 //   lens "coche" in Daily life, after "rail_madrid" (or "hospital"): the driving time from the departure hex to every
 //     land hex, over OpenStreetMap's roads at OSRM's car speeds, without traffic; Madrid when no link names another
@@ -8,7 +8,9 @@
 //     the time, the km, the two roads with most km, the places on the way, the rules and the speeds. «¿Cuánto se
 //     tarda?»: two urban areas drawn at random, a guess on a slider, the answer and a verdict; a tally for this visit.
 //     The game keeps its own pair: it never changes the Ruta tab's ends, the lens or the link, and while a pair waits
-//     for an answer the lens shows no times (the tooltip would give the answer away)
+//     for an answer the lens shows no times (the tooltip would give the answer away). With tren_coche.json (loaded with
+//     rutas.json): under the car, the train (ext/trenCoche/model.js trainFor) and who arrives first; and a third tab,
+//     «¿Tren o coche?», two urban areas and a guess of which gets there first, kept apart the same way
 //   map layer "rutas-linea": the route through the centres of its hexes, flags at A and B (the game's pair while its
 //     tab is open); it repaints once per route
 //   URL hash: #lens=coche&desde=28079&hasta=46250 (an INE code, or h<cell> for a hex with no capital); the default
@@ -20,6 +22,8 @@ import { lensPanel, panelHead, panelKey } from "../../app/lensPanel.js";
 import { t } from "../../i18n.js";
 import { esc, int, fixed } from "../../format.js";
 import { formatDuration } from "../../ui/lenses.js";
+import { legs as legsText } from "../transit/model.js";
+import * as TC from "../trenCoche/model.js";
 import * as M from "./model.js";
 
 const FILE = "rutas";
@@ -48,6 +52,8 @@ export function install(app) {
   let from = null, to = null, picking = null, tab = "route", shown = null; // shown: the Ruta tab's route
   // The game's pair, its route once answered, the guess, the verdict and the tally of this visit.
   let game = { pair: null, route: null, guess: 120, result: null, tally: { n: 0, clavado: 0, cerca: 0, lejos: 0 } };
+  // tren_coche.json (null without it) and the «¿Tren o coche?» game: its pair (TC.gamePair), the answer, the tally.
+  let td = null, duel = { pair: null, result: null, tally: { n: 0, right: 0 } };
   let wanted = {}, token = 0, el = {};
   const blank = new Array(n).fill(null);
 
@@ -79,7 +85,7 @@ export function install(app) {
   }
 
   // The game's open question hides the lens's times; anything else shows them.
-  const asking = () => tab === "game" && !!game.pair && !game.result;
+  const asking = () => (tab === "game" && !!game.pair && !game.result) || (tab === "duel" && !!duel.pair && !duel.result);
   function showValues() {
     if (!values) return;
     const hide = asking();
@@ -139,7 +145,9 @@ export function install(app) {
   });
 
   async function load(my) {
+    const trains = country().data?.includes(TC.FILE) ? TC.load(app) : null; // in parallel with rutas.json
     const data = net ? net.doc : await app.loadData(FILE).catch(() => null);
+    td = trains && (await trains);
     if (my !== token) return;
     if (!data?.cells?.length) {
       lens.null_label = t("rutas.loadError");
@@ -186,6 +194,7 @@ export function install(app) {
   function selectTab(next) {
     tab = next;
     if (tab === "game" && !game.pair && net) newPair();
+    if (tab === "duel" && !duel.pair && net && td) newDuel();
     showValues();
     app.requestDraw?.();
     if (!el.tabs) return;
@@ -195,7 +204,9 @@ export function install(app) {
     });
     el.route.hidden = tab !== "route";
     el.game.hidden = tab !== "game";
+    if (el.duel) el.duel.hidden = tab !== "duel";
     renderGame();
+    renderDuel();
   }
 
   function cityOptions() {
@@ -241,6 +252,7 @@ export function install(app) {
       <div class="cl-tabs" role="tablist" aria-label="${esc(t("rutas.panel"))}" data-tabs>
         <button type="button" class="cl-tab" role="tab" data-tab="route">${esc(t("rutas.tab.route"))}</button>
         <button type="button" class="cl-tab" role="tab" data-tab="game">${esc(t("rutas.tab.game"))}</button>
+        ${td ? `<button type="button" class="cl-tab" role="tab" data-tab="duel">${esc(t("rutas.tab.duel"))}</button>` : ""}
       </div>
       <section data-route>
         ${endRow("from")}
@@ -269,11 +281,33 @@ export function install(app) {
         <p class="muted" data-tally></p>
         <p class="muted wk-note">${esc(t("rutas.game.note", {
           n: int(gameCities().length), f: fixed(net.doc.maxspeed_factor, 1), x: fixed(1 / net.doc.maxspeed_factor, 2) }))}</p>
-      </section>`;
+      </section>
+      ${td ? `<section data-duel hidden>
+        <p class="rt-question" data-duel-question></p>
+        <div class="wk-jumps">
+          <button type="button" class="wk-btn" data-choose="train">🚆 ${esc(t("rutas.duel.train"))}</button>
+          <button type="button" class="wk-btn" data-choose="car">🚗 ${esc(t("rutas.duel.car"))}</button>
+          <button type="button" class="wk-btn" data-duel-next>${esc(t("rutas.game.next"))}</button>
+        </div>
+        <div class="rt-result" data-duel-verdict aria-live="polite"></div>
+        <p class="muted" data-duel-tally></p>
+        <p class="muted wk-note">${esc(td.doc.rules.game)}</p>
+        <p class="muted wk-note">${esc(td.doc.rules.credit)}</p>
+      </section>` : ""}`;
     const q = (s) => dock.querySelector(s);
     el = { tabs: q("[data-tabs]"), route: q("[data-route]"), game: q("[data-game]"), hint: q("[data-hint]"),
       result: q("[data-result]"), question: q("[data-question]"), guess: q("[data-guess]"), guessOut: q("[data-guess-out]"),
       verdict: q("[data-verdict]"), tally: q("[data-tally]") };
+    if (td) {
+      Object.assign(el, { duel: q("[data-duel]"), duelQuestion: q("[data-duel-question]"),
+        duelVerdict: q("[data-duel-verdict]"), duelTally: q("[data-duel-tally]") });
+      el.duel.onclick = (e) => {
+        const b = e.target.closest("[data-choose], [data-duel-next]");
+        if (!b) return;
+        if (b.dataset.choose) answerDuel(b.dataset.choose);
+        else newDuel();
+      };
+    }
     el.tabs.onclick = (e) => {
       const b = e.target.closest("[data-tab]");
       if (b) selectTab(b.dataset.tab);
@@ -336,7 +370,28 @@ export function install(app) {
     const by = r.refs.length ? `<p>${esc(t("rutas.by", { refs: new Intl.ListFormat(country().locale, { type: "conjunction" }).format(r.refs) }))}</p>` : "";
     const via = r.via.length ? `<p class="muted">${esc(t("rutas.via", { places: r.via.map(placeOf).join(" · ") }))}</p>` : "";
     return `<p class="wk-big"><b>${esc(time(r.s))}</b></p><p>${esc(t("rutas.km", { km: int(r.m / 1000) }))}</p>${by}${via}${notes}` +
-      `<p class="muted wk-note">${esc(pace())}</p>`;
+      `<p class="muted wk-note">${esc(pace())}</p>${trainHtml(r)}`;
+  }
+
+  // The train beside the car (tren_coche.json): its time and station, who arrives first, and the exact figures in a fold.
+  function trainHtml(r) {
+    if (!td) return "";
+    const tr = TC.trainFor(td, from, to);
+    if (tr.none) return `<p class="muted">${esc(TC.reasonText(td, tr))}</p>`;
+    const j = tr.journey, ends = { to: [tr.station, j?.madrid], from: [j?.madrid, tr.station], pair: [tr.station, j?.alight] }[tr.kind];
+    // The fold's lines, as HTML (legsText escapes its names).
+    const exact = j && j.dep ? [
+      esc(t("rutas.train.legs", { dep: j.dep, from: ends[0], arr: j.arr, to: ends[1] })),
+      `${esc(t(j.changes ? "rutas.train.changes" : "rutas.train.direct", { n: j.changes }))} ${legsText(j.legs.map(([l, a, b]) => [l, TC.stationName(td, a), TC.stationName(td, b)]))}.`,
+      esc(t(`rutas.train.minutes.${tr.kind === "from" ? "from" : "to"}`, { journey: int(j.min), total: int(tr.min) })),
+    ] : [esc(t(`rutas.train.there.${tr.kind}`, { station: tr.station })), esc(t("rutas.train.minutes.access", { total: int(tr.min), kmh: td.doc.params.access_kmh }))];
+    exact.push(esc(t("rutas.train.car", { min: int(Math.round(r.s / 60)) })));
+    return `<div class="rt-train"><p>🚆 ${esc(t(`rutas.train.row.${tr.kind === "from" ? "from" : "to"}`,
+        { time: formatDuration(M.roundMinutes(tr.min * 60)), station: tr.station }))}</p>
+      <p><b>${esc(TC.verdictText(td, TC.verdict(td, tr.min, r.s)))}</b></p>
+      <details class="rt-rules"><summary>${esc(t("rutas.train.exact"))}</summary>
+        ${exact.map((x) => `<p class="muted wk-note">${x}</p>`).join("")}
+        <p class="muted wk-note">${esc(td.doc.rules.compare)}</p></details></div>`;
   }
 
   // --- the game ----------------------------------------------------------------------------------------------------
@@ -390,18 +445,49 @@ export function install(app) {
     el.tally.textContent = tl.n ? t(tl.n === 1 ? "rutas.game.tally1" : "rutas.game.tally", { n: int(tl.n), clavado: int(tl.clavado), cerca: int(tl.cerca), lejos: int(tl.lejos) }) : "";
   }
 
+  // --- the game «¿Tren o coche?» ----------------------------------------------------------------------------------
+  function newDuel() {
+    duel.pair = TC.gamePair(td, net, app.data.cities || []);
+    duel.result = null;
+    showValues();
+    app.requestDraw?.();
+    renderDuel();
+  }
+
+  function answerDuel(choice) {
+    if (!duel.pair || duel.result) return;
+    duel.result = TC.rate(choice, duel.pair.winner);
+    duel.tally.n++;
+    if (duel.result.right) duel.tally.right++;
+    showValues();
+    app.requestDraw?.();
+    renderDuel();
+  }
+
+  function renderDuel() {
+    if (!el.duelQuestion) return;
+    const p = duel.pair, g = duel.result;
+    el.duelQuestion.textContent = p ? TC.questionText(p.a.name, p.b.name) : t("rutas.game.none");
+    el.duelVerdict.innerHTML = g ? `<p class="wk-big"><b>${esc(TC.revealText(g))}</b></p>
+      <p>🚆 ${esc(t("rutas.train.row.to", { time: formatDuration(M.roundMinutes(p.train.min * 60)), station: p.train.station }))}</p>
+      <p>🚗 ${esc(t("rutas.duel.carTime", { time: time(p.carS) }))}</p>` : "";
+    el.duelTally.textContent = duel.tally.n ? TC.tallyText(duel.tally) : "";
+  }
+
   // --- the line ----------------------------------------------------------------------------------------------------
   const cx = (c) => w.grid.cx(c), cy = (c) => w.grid.cy(c);
   // What the layer draws: the game's pair (its route once answered) while its tab is open, else the Ruta tab's route.
   const onMap = () => (tab === "game" && game.pair
     ? { a: game.pair[0].cell, b: game.pair[1].cell, r: game.route }
-    : { a: from, b: to, r: shown });
+    : tab === "duel" && duel.pair
+      ? { a: duel.pair.a.cell, b: duel.pair.b.cell, r: duel.result ? duel.pair.route : null }
+      : { a: from, b: to, r: shown });
   app.registerStaticLayer({
     id: "rutas-linea", z: LINE_Z,
     visible: () => ours() && !!net && onMap().a != null,
     sig: () => {
       const m = onMap();
-      return `${m.a}|${m.b}|${!!m.r}`;
+      return `${tab}|${m.a}|${m.b}|${!!m.r}`; // the tab too: the game and the duel may draw the same pair
     },
     draw(ctx, vp) {
       const px = 1 / vp.s, { a, b, r } = onMap();

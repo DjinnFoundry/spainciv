@@ -1,4 +1,4 @@
-// Spanish strings of the route lens and its panel «De A a B en coche» (web/js/ext/rutas; see web/js/i18n.js).
+// Spanish strings of the route lens and its panel «De A a B» (web/js/ext/rutas; see web/js/i18n.js).
 export default {
   "rutas.lens": "En coche",
   "rutas.heading": "En coche desde {place}",
@@ -11,7 +11,7 @@ export default {
   "rutas.ferry": "Sin camino por carretera desde la salida: hace falta barco",
   "rutas.tip": "≈ {km} km desde {place}",
   "rutas.clickHint": "Toca para llevar aquí la llegada",
-  "rutas.panel": "De A a B en coche",
+  "rutas.panel": "De A a B",
   "rutas.close": "Cerrar",
   "rutas.tab.route": "Ruta",
   "rutas.tab.game": "¿Cuánto se tarda?",
@@ -60,4 +60,21 @@ export default {
   "rutas.game.tally1": "En esta visita: 1 pareja.",
   "rutas.game.tally": "En esta visita: {n} parejas, {clavado} clavadas, {cerca} cerca, {lejos} lejos.",
   "rutas.game.note": "Dos de las {n} áreas urbanas cuyo hexágono sale de su propio municipio, a más de 60 km en línea recta y a 12 h o menos por carretera. La respuesta es el tiempo del mapa, sin tráfico ni paradas y a {f} del límite, no el de un navegador: así, cada tramo con límite tarda {x} veces lo que se tarda yendo a su límite. «Clavado» es acertar con un 10 % de error o menos y «Cerca», con un 25 % o menos: son reglas del juego. La cuenta no se guarda.",
+  "rutas.tab.duel": "¿Tren o coche?",
+  "rutas.duel.train": "Tren",
+  "rutas.duel.car": "Coche",
+  "rutas.duel.carTime": "En coche: {time}",
+  "rutas.train.row.to": "En tren: {time}, desde {station}",
+  "rutas.train.row.from": "En tren: {time}, hasta {station}",
+  "rutas.train.exact": "Cifras exactas",
+  "rutas.train.legs": "Sale a las {dep} de {from} y llega a las {arr} a {to}.",
+  "rutas.train.direct": "Directo:",
+  "rutas.train.changes": { one: "{n} transbordo:", other: "{n} transbordos:" },
+  "rutas.train.minutes.to": "Viaje: {journey} min; con el camino hasta la estación, {total} min.",
+  "rutas.train.minutes.from": "Viaje: {journey} min; con el camino desde la estación, {total} min.",
+  "rutas.train.there.to": "{station} ya está en Madrid: solo cuenta el camino hasta ella.",
+  "rutas.train.there.from": "{station} ya está en Madrid: solo cuenta el camino desde ella.",
+  "rutas.train.there.pair": "{station} ya está en el municipio de llegada: solo cuenta el camino hasta ella.",
+  "rutas.train.minutes.access": "Camino en línea recta a {kmh} km/h: {total} min.",
+  "rutas.train.car": "Coche, sin redondear: {min} min.",
 };
