@@ -3,9 +3,10 @@
 // food. Picking a food colours the map with it through ctx.setLens (the viewer's lens comes back when the advisor
 // closes), with a lens object of its own built by the pantry's model (ext/despensa/model.js), outside the picker, so
 // the lens's panel does not open over the advisor; opening the advisor leaves the map as it was. That lens is not in
-// lenses.json, so a link cannot name it: while it is on, the URL hash carries the food instead
-// (#advisor=prosperity&despensa=vino), and a link with that key paints the food again. Nothing shows on a map without
-// despensa.json or the lens.
+// lenses.json: the hash does say lens=despensa_hogares while it is on, but only this section resolves it, through the
+// food the hash also carries (#advisor=prosperity&despensa=vino); without the advisor the page falls back to its
+// default lens. Closing the advisor takes the food out of the URL, so a link copied afterwards, or the advisor opened
+// again, does not bring it back. Nothing shows on a map without despensa.json or the lens.
 import { esc } from "../core/util.js";
 import { barList } from "../core/charts.js";
 import { section, tiles, selectBox, sourcesHtml } from "../core/view.js";
@@ -26,17 +27,23 @@ export async function mountPantry(ctx) {
   const host = document.createElement("div"); // keeps the section's place while the file loads
   el.appendChild(host);
   // Registered before the file loads, so the advisor's cleanup always takes it away; a food linked before the
-  // picker is up waits in `wanted`.
-  let doc = null, cur = null, wanted = null, picker = null;
-  ctx.cleanup(app.hash.register(HASH_KEY, {
-    get: () => (picker && app.state.lens?.id === ADVISOR_LENS ? cur : null),
+  // picker is up waits in `wanted`. Once the advisor closes the key reads empty until the URL is next written (the
+  // write that cleanup asks for), and only then does it go: unregistered at once, the hash would keep the food.
+  let doc = null, cur = null, wanted = null, picker = null, closed = false;
+  const off = app.hash.register(HASH_KEY, {
+    get() {
+      if (closed) { off(); return null; }
+      return picker && app.state.lens?.id === ADVISOR_LENS ? cur : null;
+    },
     set(v) {
-      if (v == null) return;
+      if (closed || v == null) return;
       if (!picker) { wanted = v; return; }
       pick(M.parseFood(v, doc));
     },
-  }));
+  });
+  ctx.cleanup(() => { closed = true; app.hash.update(); });
   doc = await app.loadData("despensa").catch(() => null);
+  if (closed || !el.isConnected) return; // the advisor closed or moved on while the file loaded
   if (!doc?.foods?.length) { host.remove(); return; }
   const owner = app.w.raw.owner, states = app.w.raw.states;
   const provinces = data.levels.states;

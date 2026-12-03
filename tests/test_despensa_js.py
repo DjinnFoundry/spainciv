@@ -1,9 +1,13 @@
 """The pantry's rules in the browser (web/js/ext/despensa/model.js) and its words (text.js), on a small despensa.json
-like the one pipeline/build/spain_despensa.py writes. Run with node; skipped without it."""
+like the one pipeline/build/spain_despensa.py writes; and the prosperity advisor's pantry section
+(ext/advisors/views/prosperityPantry.js) on Spain's data with the real URL hash: what it leaves in the link and on the
+map when the advisor closes. Run with node; skipped without it."""
 
 import unittest
 
 from test_lens_panel_js import NODE, run
+from tests.js_app import app_script
+from tests.js_app import run as run_app
 
 DOC = """
 const D = await import('./web/js/ext/despensa/model.js');
@@ -104,6 +108,73 @@ class ModelTest(unittest.TestCase):
         got = self.text("out([T.tipText(doc, D.foodOf(doc, 'pescado'), '16'), T.tipText(doc, D.foodOf(doc, 'pescado'), '18')]);")
         self.assertEqual(got[0], "País Vasco · 2022–2025: 25,0 · 24,5 · 24,0 · 23,9 · España 17,9")
         self.assertIsNone(got[1])
+
+
+# The advisor's view as advisors/index.js runs it: a ctx whose setLens remembers the viewer's lens and puts it back on
+# close (unless the viewer picked another one), cleanups run last first, and the mode change's URL write. Elements are
+# stand-ins that take any call; `slow` holds despensa.json back until `release()`.
+ADVISOR = app_script("despensa", ["despensa"]) + """
+const fake = () => new Proxy({ isConnected: true }, {
+  get: (o, k) => (k in o ? o[k] : k === 'then' || typeof k === 'symbol' ? undefined : () => fake()),
+  set: (o, k, v) => ((o[k] = v), true),
+});
+document.createElement = () => fake();
+const { mountPantry } = await import('./web/js/ext/advisors/views/prosperityPantry.js');
+const data = { levels: { states: { rows: [] } }, source: () => null };
+let release = () => {};
+const slow = () => new Promise((r) => { release = r; }).then(() => read('despensa'));
+const load = async (hash) => { location.hash = hash; stack[at] = hash; url.applyCurrent(true); url.settle(); await settle(); };
+function open({ wait = false } = {}) {
+  const fns = [], el = fake();
+  let saved = null;
+  const ctx = { app, data, el, link: { hover() {}, base() {}, frame() {} }, cleanup: (fn) => fns.push(fn),
+    setLens(ref) {
+      if (!saved) {
+        saved = { lens: app.state.lens, ours: new Set() };
+        fns.push(() => { const c = app.state.lens; if (c !== saved.lens && (!c || saved.ours.has(c))) setLens(saved.lens); });
+      }
+      saved.ours.add(ref);
+      setLens(ref);
+    } };
+  if (wait) app.loadData = slow;
+  const mounted = mountPantry(ctx);
+  return { mounted, close() { el.isConnected = false; fns.reverse().forEach((f) => f()); url.schedule(); } };
+}
+const now = () => ({ hash: location.hash, lens: app.state.lens?.id ?? null, heading: app.state.lens?.heading ?? null });
+"""
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class AdvisorSectionTest(unittest.TestCase):
+    def test_closing_takes_the_food_out_of_the_link_and_a_new_visit_leaves_the_map_alone(self):
+        got = run_app(ADVISOR + """
+            await load('#lens=income&despensa=vino');
+            const a = open(); await a.mounted; await settle();
+            const during = now();
+            a.close(); await settle();
+            const after = now();
+            const b = open(); await b.mounted; await settle();
+            out({ during, after, again: now() });
+        """)
+        self.assertEqual(got["during"]["lens"], "despensa_hogares")
+        self.assertIn("vino", got["during"]["heading"])
+        self.assertIn("despensa=vino", got["during"]["hash"])
+        self.assertEqual(got["after"]["lens"], "income")
+        self.assertNotIn("despensa=", got["after"]["hash"])
+        self.assertEqual(got["again"]["lens"], "income")
+        self.assertNotIn("despensa=", got["again"]["hash"])
+
+    def test_closing_while_the_file_loads_leaves_the_viewers_lens(self):
+        got = run_app(ADVISOR + """
+            await load('#lens=income&despensa=vino');
+            const a = open({ wait: true });
+            await settle();
+            a.close();
+            release(); await a.mounted; await settle();
+            out(now());
+        """)
+        self.assertEqual(got["lens"], "income")
+        self.assertNotIn("despensa=", got["hash"])
 
 
 if __name__ == "__main__":
