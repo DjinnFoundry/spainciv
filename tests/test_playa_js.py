@@ -112,6 +112,22 @@ class PlayaLensTest(unittest.TestCase):
         tip = got["tips"][0][1]
         self.assertRegex(tip, r"^Nearest sea: the coast of .+ · \d h( \d+ min)? by car \(\d+ km\) from Madrid to the coast of .+$")
 
+    @unittest.skipUnless((DATA / "aguas.json").exists(), "sites/es/data/aguas.json is not built")
+    def test_the_nearest_excellent_sea_water_with_aguas(self):
+        aguas = json.loads((DATA / "aguas.json").read_text())
+        near, pts = aguas["near_excellent_sea"], aguas["points"]
+        got = lens(data=("playa", "aguas"))
+        self.assertEqual(got["loads"], ["playa", "aguas"])
+        for cell, tip in got["tips"]:
+            k = near["point"][cell]
+            place = aguas["places"][pts["municipality"][k]]
+            self.assertTrue(tip.endswith(f" · Agua excelente más cerca: {pts['name'][k]}, {place}, a {near['km'][cell]} km"), tip)
+            self.assertEqual(pts["kind"][k], 0)
+            self.assertEqual(pts["class"][k], 0)
+        en = lens("en", data=("playa", "aguas"))["tips"][0][1]
+        self.assertRegex(en, r" · Nearest excellent water: .+, .+, \d+ km away$")
+        self.assertNotIn("Agua excelente", lens()["tips"][0][1])  # without aguas.json, no line
+
     def test_nothing_without_the_data(self):
         got = lens(data=())
         self.assertFalse(got["installed"])
