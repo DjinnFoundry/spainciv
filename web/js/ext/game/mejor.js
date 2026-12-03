@@ -135,14 +135,16 @@ export function bestGame(data, region = null) {
     const solo = soloGames(data, cells, choose);
     const disjoint = bestDisjoint(solo);
     if (disjoint) consider(play(data, disjoint.cells, choose));
-    // Sequential: city 1 the best on its own, then each next one the best with the ones before.
-    const seq = [solo[0].cell];
-    for (let m = 1; m < P.CITIES; m++) {
+    // Sequential: city 1 the best on its own, then each next one the best with the ones before (none when every
+    // pick is refused).
+    const seq = solo.length ? [solo[0].cell] : [];
+    for (let m = 1; seq.length === m && m < P.CITIES; m++) {
       let pickBest = null;
       for (const x of solo.slice(0, SEQ_POOL)) {
         const r = play(data, [...seq, x.cell], choose);
         if (r && (!pickBest || r.raw > pickBest.r.raw)) pickBest = { cell: x.cell, r };
       }
+      if (!pickBest) break;
       seq.push(pickBest.cell);
       if (m === P.CITIES - 1) consider(pickBest.r);
     }
@@ -151,6 +153,7 @@ export function bestGame(data, region = null) {
       for (let j = i + 1; j < top.length; j++) for (let k = j + 1; k < top.length; k++) consider(play(data, [top[i], top[j], top[k]], choose));
     }
     // Local search from the best so far: each founding hex moved to a neighbour in the community, in four orders.
+    if (!best) continue;
     let cur = play(data, best.game.cities.map((c) => c.cell), choose);
     let founders = best.game.cities.map((c) => c.cell);
     for (let round = 0, improved = true; improved && round < ROUNDS; round++) {
@@ -171,5 +174,6 @@ export function bestGame(data, region = null) {
       }
     }
   }
+  if (!best) throw new Error(`mejor.js: no reference for ${region == null ? "the free game" : `region ${region}`}: no three cities fit`);
   return { code: P.encode(best.game), total: P.score(best.game).total, game: best.game };
 }

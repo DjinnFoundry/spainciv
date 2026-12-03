@@ -1,5 +1,5 @@
 """partida_mejor.json: the best «Tres ciudades» game the search finds in each community and in all of Spain, the
-reference a finished game is compared with at its end (web/js/ext/game/nota.js; DECISIONS A208-A210, E508-E510).
+reference a finished game is compared with at its end (web/js/ext/game/nota.js; DECISIONS A208, A209, E508-E510).
 
 The search is web/js/ext/game/mejor.js, run here in node on the site's own data (pipeline/build/node_site.py): it
 plays games only through partida.js, the rules the tab plays, so no rule of the game is written twice (A208). Each
@@ -32,7 +32,6 @@ VERSION = 1
 FREE = "free"  # the key of the free game's reference: all of Spain
 GAME_JS = ROOT / "web" / "js" / "ext" / "game"
 PARTIDA_JS = GAME_JS / "partida.js"
-SCRIPTS = (PARTIDA_JS, GAME_JS / "mejor.js", GAME_JS / "puzzle.js")  # what the search runs: a change rebuilds the file
 # Ceuta (18) and Melilla (19) have one land hex each, too little for three cities: partida.js leaves them out of its
 # REGIONS, the communities a daily game can fall on.
 TOO_SMALL = ("18", "19")
@@ -53,6 +52,9 @@ for (const reg of [...P.REGIONS, null]) {
 }
 out({ id: d.id, rules: P.VERSION, best });
 """
+
+# Every module the search loads (node_site.scripts): a change to any of them rebuilds the file.
+SCRIPTS = tuple(node_site.scripts(node_site.PARTIDA + SEARCH))
 
 
 def rules_version(src: str | None = None) -> str:

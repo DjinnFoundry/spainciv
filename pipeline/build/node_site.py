@@ -8,6 +8,7 @@ No build(): a helper, like game_copy.py.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -50,13 +51,38 @@ const d = P.partidaData({ w, part, people: hab.people, lenses, wonders: load('wo
 """
 
 
+# A relative import of a module, static or dynamic: `from "./x.js"`, `import('./web/js/y.js')`.
+IMPORT = re.compile(r"""(?:\bfrom|\bimport)\s*\(?\s*["']((?:\./|\.\./)[^"']+\.js)["']""")
+
+
+class NodeError(RuntimeError):
+    """A script run in node failed; the message is node's stderr."""
+
+
+def scripts(source: str) -> list[Path]:
+    """Every file of the site's JavaScript that `source` (a prelude and body run from the repo root) loads: the modules
+    it imports and theirs, through relative static and dynamic imports. A builder lists them as SCRIPTS, so a change to
+    any of them makes its file stale (pipeline/__main__.py is_stale). The language tables (web/js/i18n/) are left out:
+    they hold texts, which no builder writes into a file, and a new string would rebuild every such file."""
+    texts = (ROOT / "web" / "js" / "i18n").resolve()
+    seen: set[Path] = set()
+    todo = [(ROOT / m).resolve() for m in IMPORT.findall(source)]
+    while todo:
+        f = todo.pop()
+        if f in seen or not f.is_file() or f.is_relative_to(texts):
+            continue
+        seen.add(f)
+        todo += [(f.parent / m).resolve() for m in IMPORT.findall(f.read_text(encoding="utf-8"))]
+    return sorted(seen)
+
+
 def run(body: str, lang: str = "es", data_dir: Path | str = ES_DATA, prelude: str = LOAD):
-    """What `prelude` + `body` print with out(), parsed from JSON. Raises AssertionError with node's stderr when the
-    script fails, and RuntimeError when node is not installed."""
+    """What `prelude` + `body` print with out(), parsed from JSON. Raises NodeError with node's stderr when the script
+    fails, and RuntimeError when node is not installed."""
     if not NODE:
         raise RuntimeError("node is not installed")
     script = prelude % {"lang": json.dumps(lang), "data": json.dumps(str(data_dir))} + body
     res = subprocess.run([NODE, "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True)
     if res.returncode:
-        raise AssertionError(res.stderr)
+        raise NodeError(res.stderr)
     return json.loads(res.stdout)

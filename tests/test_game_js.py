@@ -6,7 +6,7 @@ import json
 import re
 import unittest
 
-from pipeline.build.node_site import ES_DATA, LOAD, NODE, run as node_run
+from pipeline.build.node_site import ES_DATA, LOAD, NODE, NodeError, run as node_run
 
 # Spain's data as the map prepares it (node_site.LOAD: load, out) and the puzzle module with its data.
 PRELUDE = LOAD + """
@@ -26,7 +26,11 @@ const own = (cell) => [w.raw.counties[w.raw.county[cell]].name, ...w.raw.states[
 
 
 def run(body: str, lang: str = "es", prelude: str = PRELUDE):
-    return node_run(body, lang, ES_DATA, prelude)
+    """node_run, with a failing script as a test failure (node's stderr), not an error."""
+    try:
+        return node_run(body, lang, ES_DATA, prelude)
+    except NodeError as err:
+        raise AssertionError(str(err)) from None
 
 
 @unittest.skipUnless(NODE, "node is not installed")
