@@ -1560,6 +1560,20 @@ SOURCES = {
         "used_for": ["Lente de huelgas (jornadas no trabajadas por cada mil asalariados, año a año)",
                      "Consejero de economía: la sección de huelgas"],
     },
+    "oepm_invenciones": {
+        "title": "Solicitudes nacionales de patentes y de modelos de utilidad por provincia y mes (OEPM)",
+        "publisher": "Oficina Española de Patentes y Marcas (OEPM)",
+        "license": "Real Decreto 1495/2011 (Ley 37/2007), aviso de reutilización de la OEPM: reutilización libre, "
+        "comercial o no, citando la fuente, sin desnaturalizar el sentido de los datos y dando la fecha de su última "
+        "actualización",
+        "description": "Solicitudes de patentes nacionales y de modelos de utilidad presentadas en la OEPM, PCT en "
+        "fase nacional incluidas, por provincia del domicilio del primer solicitante y mes, de los libros mensuales "
+        "por provincias y comunidades de la OEPM. Cada libro guarda tres años; cada edición se archiva y cada año sale "
+        "de la edición más reciente que lo tiene. El año en curso es provisional. No cuentan las solicitudes "
+        "presentadas directamente en la Oficina Europea de Patentes.",
+        "used_for": ["Lente de invenciones (solicitudes por cada 100.000 habitantes, por provincia y año)",
+                     "Consejero de conocimiento: la sección de patentes", "Unciv: el rasgo inventivo"],
+    },
     "ss_afiliados_regimenes": {
         "title": "Afiliados a la Seguridad Social el último día del mes por provincia y régimen (tabla 03f de PXWeb)",
         "publisher": "Tesorería General de la Seguridad Social (Ministerio de Inclusión, Seguridad Social y Migraciones)",
