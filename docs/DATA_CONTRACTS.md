@@ -3192,7 +3192,7 @@ in `ext/sun/solar.js`, the six clocks and the January count in `ext/sun/clock.js
 descubrir", map toggle `explore`, only where the page settings have `explore`: `{groups: [{name, regions: [fips]}]}`,
 the groups its progress panel counts by; the explored set, its storage and the reveal radius are in
 `ext/explore/model.js`, the clouds in `ext/explore/fog.js`; the minimap shows them through `app.minimap.setCover`),
-`ahora` («España ahora», only where the page settings say `sunset: true`: map toggle `ahora`, e.g. `#layers=ahora`;
+`ahora` («España ahora», only where the page settings say `sunset: true`: map toggle `ahora`, e.g. `#layers=…,ahora`;
 overlay `ahora-night` at z −14, under the eclipse shadow and the explore fog, left out of shared images; a card in the
 top-left column `#map-cards` it shares with the explore panel, `ext/mapCards.js`; the Sun, the night codes, the
 fiestas of today and the card's sentences are in `ext/ahora/model.js`, the canvas of hexes in `ext/hexCanvas.js`, shared

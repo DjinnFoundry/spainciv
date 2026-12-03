@@ -174,7 +174,7 @@ lists the public data behind the map.
   twilight to full night, and draws the line where the Sun is setting or rising. A card says what time it is on the
   mainland and in the Canary Islands, where the Sun sets or rises now, which declared fiestas fall on their date today
   (a click flies to them) and how long until the next solar eclipse
-  ([#layers=ahora](https://spainciv.djinnfoundry.com/#layers=ahora)).
+  ([#layers=roads,rail,hubs,military,wonders,ahora](https://spainciv.djinnfoundry.com/#layers=roads,rail,hubs,military,wonders,ahora)).
 
 The map is in Spanish and English: it opens in the browser's language and a switch in the top bar changes it
 (interface in `web/js/i18n/`, data texts in an English overlay next to each data file; see docs/SPAIN.md). The US

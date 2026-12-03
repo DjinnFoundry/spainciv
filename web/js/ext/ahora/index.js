@@ -8,9 +8,10 @@
 //     along the hex edges, orange where it sets and pale gold where it rises
 //   the card «España ahora» in the top-left column it shares with the explore panel (../mapCards.js), foldable to its
 //     first line and folded by default on phones: the official clocks, where the Sun is setting or rising (or the
-//     first sunrise or sunset when all Spain is in night or day), the declared fiestas whose date falls today (a click
-//     flies to their hexes) with the link to the month's calendar, the next eclipse with a link to its lens («Ver la
-//     sombra ahora» while it is passing), and the fold «Cifras exactas y fuentes»
+//     next first sunrise or sunset when all Spain, or all of it but the Canaries, is in night or day), the declared
+//     fiestas whose date falls today (a click flies to their hexes) with the link to the month's calendar, the next
+//     eclipse with a link to its lens («Ver la sombra ahora» while it is passing), and the fold «Cifras exactas y
+//     fuentes»
 // The night repaints on the minute, only the hexes whose code changed (../hexCanvas.js), and only while the toggle is
 // on and the tab visible; the static map and its cache are never touched (A18, A26). Spain's day changes at midnight on
 // the peninsula's clock, and the card follows. fiestas.json and eclipses.json load the first time the toggle turns on.
@@ -49,21 +50,39 @@ export function install(app) {
   const geo = M.hexGeo(app.data.world.country?.projection, w.grid);
   if (!geo) return;
   const placeOf = (i) => w.raw.counties?.[w.raw.county?.[i]]?.name || w.raw.states[w.raw.owner[i]]?.name || "";
+  const names = new Map((w.raw.counties || []).map((c) => [c.geoid, c.name]));
+  const municipality = (code) => names.get(code);
   const foldKey = `${country().product}.ahora.folded`;
 
-  let on = false, night = null, canvas = null, codes = null, paths = [], timer = 0, card = null, offOverlay = null;
-  let day = null, sun = null, extremes = null, rest = [];
+  let on = false, night = null, canvas = null, codes = null, lines = [], paths = [], timer = 0, card = null, offOverlay = null;
+  let day = null, moment = null, sun = null, extremes = null, rest = [], lens = null, html = {};
   let fiestas = null, eclipses = null, loading = null; // a file: null while loading, false when it failed
   let shown = { fiestas: [], eclipse: null };
 
   // --- the night -----------------------------------------------------------------------------------------------------
+  // In three idle tasks, so none holds the page for long: the hexes' lon/lat («ahora-build»), the canvas and its
+  // rasterising («ahora-raster»), the first paint and the card («ahora-paint»).
   function build() {
+    if (!on || night) return;
     const t0 = performance.now();
     night = M.createNight({ grid: w.grid, owner: w.raw.owner, lonLat: geo.lonLat, region: geo.region });
+    measure("ahora-build", t0);
+    idle(raster);
+  }
+  function raster() {
+    if (!on || canvas) return;
+    const t0 = performance.now();
     const all = Array.from({ length: night.n }, (_, i) => i);
     canvas = createHexCanvas(w.grid, all, { pxPerKm: PX_PER_KM, fills: M.ALPHA.map((a) => (a ? pixel(M.SHADE(a)) : 0)) });
+    canvas.prepare();
+    measure("ahora-raster", t0);
+    idle(firstPaint);
+  }
+  function firstPaint() {
+    if (!on || !canvas || canvas.painted()) return;
+    const t0 = performance.now();
     tick(true);
-    measure("ahora-build", t0);
+    measure("ahora-paint", t0);
   }
 
   function edgesPath(edges) {
@@ -75,25 +94,31 @@ export function install(app) {
     return p;
   }
 
-  // A new minute: the codes, the hexes that changed, the line and the card; a new day in Spain, its sun extremes.
+  // A new minute: the codes, the hexes that changed, the line and the card. A day's sunLayers (the fold's extremes and,
+  // while all Spain or all of one region is in night or day, its next first sunrise or sunset) are worked out once the
+  // browser is idle, never inside the minute: the card says it is working the Sun out until then.
   function tick(first = false) {
     clearTimeout(timer);
     timer = 0;
-    if (!on || !night) return;
+    if (!on || !canvas) return;
     const now = new Date(), t0 = performance.now();
+    moment = now;
     codes = night.codes(now, codes ?? undefined);
     canvas.paint(codes);
-    const lines = night.lines(codes, now);
+    lines = night.lines(codes, now);
     paths = typeof Path2D === "function" ? lines.map((l) => ({ kind: l.kind, path: edgesPath(l.edges) })) : [];
-    sun = night.sun(codes, now, lines);
+    sun = night.sun(codes, now, lines, { lazy: true });
     if (!first) measure("ahora-night", t0);
     const today = spainToday(now);
-    if (isoDay(today) !== day) { // the fold's extremes of a new day, once the browser is idle
+    if (isoDay(today) !== day) {
       day = isoDay(today);
       extremes = null;
+    }
+    if (!extremes || sun.kind === "wait") {
       idle(() => {
         if (!night || day !== isoDay(today)) return;
-        extremes = night.extremes(today);
+        extremes ??= night.extremes(today);
+        if (sun?.kind === "wait") sun = night.sun(codes, moment, lines);
         render(new Date());
       });
     }
@@ -109,7 +134,12 @@ export function install(app) {
 
   function draw(ctx, cam) {
     if (!canvas) return;
-    canvas.draw(ctx, app.state?.lens ? LENS_ALPHA : 1);
+    const l = app.state?.lens?.id ?? null;
+    if (l !== lens) { // the card's eclipse countdown is exact beside the eclipse lens
+      lens = l;
+      queueMicrotask(() => render(new Date()));
+    }
+    canvas.draw(ctx, l ? LENS_ALPHA : 1);
     if (!paths.length) return;
     ctx.save();
     ctx.lineWidth = LINE_PX / (cam?.scale || 1);
@@ -166,13 +196,14 @@ export function install(app) {
     card.setAttribute("aria-label", t("ahora.title"));
     card.innerHTML = `<div class="ah-head"><h2>${esc(t("ahora.title"))}</h2>
         <button type="button" class="ah-fold" data-act="fold"></button></div>
-      <p class="ah-clock" aria-live="polite"></p>
+      <p class="ah-clock"></p>
       <div class="ah-more">
         <p class="ah-sun"></p>
         <div class="ah-fiestas"></div>
         <div class="ah-ecl"></div>
         <details class="ah-exact"><summary>${esc(t("ahora.fold"))}</summary><div class="ah-lines"></div></details>
       </div>`;
+    html = {};
     card.addEventListener("click", onClick);
     mapCards().appendChild(card);
     setFolded(folded(), false);
@@ -185,23 +216,31 @@ export function install(app) {
       : `<li>${body} <span class="muted">${esc(t("ahora.fiestas.nowhere"))}</span></li>`;
   };
 
+  // A block's html, written only when it changes: an open «y dos más» and the focus on a button survive the minute.
+  function put(sel, h) {
+    if (html[sel] === h) return;
+    html[sel] = h;
+    card.querySelector(sel).innerHTML = h;
+  }
+
   function render(now) {
     if (!card) return;
-    const s = M.cardSentences({ sun, extremes, placeOf, fiestas, eclipses, locale: country().locale }, now);
+    const s = M.cardSentences({ sun, extremes, placeOf, municipality, fiestas, eclipses, locale: country().locale,
+      exact: lens === "eclipses" }, now);
     card.querySelector(".ah-clock").textContent = s.clock;
     card.querySelector(".ah-sun").textContent = s.sun;
     const f = s.fiestas, items = f.items || [];
     rest = f.rest || [];
     shown = { fiestas: [...items, ...rest].map((x) => x.fiesta), eclipse: s.eclipse };
-    card.querySelector(".ah-fiestas").innerHTML = `<p>${esc(f.lead)}</p>
+    put(".ah-fiestas", `<p>${esc(f.lead)}</p>
       ${items.length ? `<ul class="ah-list">${items.map(fiestaItem).join("")}</ul>` : ""}
       ${f.more ? `<details class="ah-rest"><summary>${esc(f.more)}</summary><ul class="ah-list">${rest.map((x, k) => fiestaItem(x, items.length + k)).join("")}</ul></details>` : ""}
-      ${f.month ? `<p><button type="button" class="ah-link" data-act="month">${esc(f.month.text)} →</button></p>` : ""}`;
+      ${f.month ? `<p><button type="button" class="ah-link" data-act="month">${esc(f.month.text)} →</button></p>` : ""}`);
     const e = s.eclipse;
     const button = e.kind === "now" ? `<button type="button" class="btn" data-act="shadow">${esc(t("ahora.ecl.shadow"))}</button>`
       : e.id ? `<button type="button" class="ah-link" data-act="eclipse">${esc(t("ahora.ecl.open"))} →</button>` : "";
-    card.querySelector(".ah-ecl").innerHTML = `<p>${esc(e.text)}</p>${button ? `<p>${button}</p>` : ""}`;
-    card.querySelector(".ah-lines").innerHTML = s.fold.map((l) => `<p>${esc(l)}</p>`).join("");
+    put(".ah-ecl", `<p>${esc(e.text)}</p>${button ? `<p>${button}</p>` : ""}`);
+    put(".ah-lines", s.fold.map((l) => `<p>${esc(l)}</p>`).join(""));
   }
 
   // A link to a lens: the hash's own keys kept (the toggle stays on), these set.
@@ -231,8 +270,8 @@ export function install(app) {
     render(new Date());
     offOverlay = app.registerOverlay({ id: "ahora-night", z: Z, snapshot: false, draw });
     load();
-    if (night) tick();
-    else idle(() => on && !night && build());
+    if (canvas?.painted()) tick();
+    else idle(canvas ? firstPaint : night ? raster : build);
   }
   function stop() {
     if (!on) return;
@@ -246,7 +285,7 @@ export function install(app) {
     app.requestDraw?.();
   }
   // For tests and the console: whether the toggle is on and the night built.
-  app.ahora = { on: () => on, built: () => night != null, tick: () => tick() };
+  app.ahora = { on: () => on, built: () => canvas?.painted() ?? false, tick: () => tick() };
 
   // Last: a link with the toggle on starts the night right here, so everything above must exist.
   app.ui.addMapToggle({

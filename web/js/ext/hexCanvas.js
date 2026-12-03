@@ -43,15 +43,16 @@ export function rasterise(grid, cells, x0, y0, k, width) {
 const canvasOk = () => typeof document?.createElement === "function";
 
 /**
- * createHexCanvas(grid, cells, {pxPerKm, maxPx, fills, write, measure}) → {x0, y0, k, width, height, paint(codes, full),
- * painted(), draw(ctx, alpha)}
+ * createHexCanvas(grid, cells, {pxPerKm, maxPx, fills, write, measure}) → {x0, y0, k, width, height, prepare(),
+ * paint(codes, full), painted(), draw(ctx, alpha)}
  *   cells     the hexes it covers (grid indices); `codes` are per hex, indices into it
  *   pxPerKm   pixels per km at most; the canvas's longest side stays within maxPx (4096)
  *   fills     a hex's colour per code, as pixel() Uint32s (0: clear), when no `write` is given
  *   write     write(i, code, rows, buf): paint hex i yourself (rows: rasterise(); buf: the ImageData's Uint32 view)
  *   measure   the name of the performance measure each paint records
- * paint(codes, full) rewrites the hexes whose code changed since the last paint (every hex when `full` or the first
- * time; the rasterising is done then); it returns false where there is no canvas (node). draw(ctx, alpha) draws the
+ * prepare() makes the canvases and rasterises the hexes (the costly part, a task of its own for a caller that wants
+ * one); paint(codes, full) prepares when that is not done, then rewrites the hexes whose code changed since the last
+ * paint (every hex when `full` or the first time); both return false where there is no canvas (node). draw(ctx, alpha) draws the
  * canvas in world km, after the first paint.
  */
 export function createHexCanvas(grid, cells, { pxPerKm, maxPx = MAX_PX, fills = null, write = null, measure = null }) {
@@ -71,9 +72,8 @@ export function createHexCanvas(grid, cells, { pxPerKm, maxPx = MAX_PX, fills = 
     for (let s = first[i]; s < first[i + 1]; s++) buf.fill(color, start[s], start[s] + len[s]);
   };
 
-  function paint(codes, full = false) {
+  function prepare() {
     if (!canvasOk()) return false;
-    const t0 = performance.now();
     if (!cv) {
       cv = document.createElement("canvas");
       cv.width = width;
@@ -91,6 +91,13 @@ export function createHexCanvas(grid, cells, { pxPerKm, maxPx = MAX_PX, fills = 
         vg = view.getContext("2d");
       }
     }
+    return true;
+  }
+
+  function paint(codes, full = false) {
+    if (!canvasOk()) return false;
+    const t0 = performance.now();
+    prepare();
     const all = full || !shown;
     const b = rows.box;
     let bx0 = Infinity, by0 = Infinity, bx1 = -1, by1 = -1;
@@ -115,7 +122,7 @@ export function createHexCanvas(grid, cells, { pxPerKm, maxPx = MAX_PX, fills = 
   }
 
   return {
-    x0, y0, k, width, height, paint,
+    x0, y0, k, width, height, prepare, paint,
     painted: () => shown != null,
     draw(ctx, alpha = 1) {
       if (!shown) return;

@@ -29,11 +29,12 @@ def run(body: str, lang: str = "es"):
         const geo = M.hexGeo(world.country.projection, grid);
         const night = M.createNight({{ grid, owner: world.owner, lonLat: geo.lonLat, region: geo.region }});
         const placeOf = (i) => world.counties[world.county[i]]?.name || world.states[world.owner[i]]?.name || '';
+        const names = new Map(world.counties.map((c) => [c.geoid, c.name])), municipality = (code) => names.get(code);
         const at = (iso) => new Date(iso);
         const doc = (n) => '{lang}' === 'es' ? read(n) : overlay(read(n), read(`${{n}}.en`));
         const card = (now, extra = {{}}) => {{
           const c = night.codes(now);
-          return M.cardSentences({{ sun: night.sun(c, now), extremes: night.extremes(S.spainToday(now)), placeOf,
+          return M.cardSentences({{ sun: night.sun(c, now), extremes: night.extremes(S.spainToday(now)), placeOf, municipality,
             fiestas: doc('fiestas'), eclipses: doc('eclipses'), locale: '{locale}', ...extra }}, now);
         }};
         const out = (x) => console.log(JSON.stringify(x));
@@ -122,6 +123,54 @@ class SunTest(unittest.TestCase):
         self.assertIn("CET", got["fold"][0])
         self.assertIn("WET", got["fold"][1])  # the last sunset is in the Canaries
 
+    def test_a_winter_evening_with_only_the_canaries_in_daylight(self):
+        # The peninsula, Baleares, Ceuta and Melilla have all seen the Sun set; the Canaries have not.
+        got = run("""
+            out(['2026-12-04T17:30:00Z', '2026-12-04T17:50:00Z'].map((iso) => {
+              const now = at(iso), c = night.codes(now), s = night.sun(c, now);
+              let main = 0, inset = 0;
+              for (const p of night.landPoints) if (c[p.cell] === 0) (night.region(p.cell) === 0 ? main++ : inset++);
+              return { kind: s.kind, later: s.at.at > now.getTime(), zone: s.at.zone, main, inset, text: card(now).sun };
+            }));
+        """)
+        for g in got:
+            self.assertEqual((g["main"], g["kind"], g["zone"]), (0, "splitNight", "WE"))
+            self.assertGreater(g["inset"], 0)
+            self.assertTrue(g["later"])  # a sunset still to come
+            self.assertRegex(g["text"], r"^Es de noche en toda España salvo en Canarias\. Allí el sol se pone primero en .+, "
+                                        r"a las 17:55 \(hora de Canarias\)\.$")
+
+    def test_a_summer_morning_with_only_the_canaries_in_the_dark(self):
+        got = run("""
+            const now = at('2026-06-21T05:52:00Z'), c = night.codes(now), s = night.sun(c, now);
+            let main = 0, inset = 0, nMain = 0;
+            for (const p of night.landPoints) {
+              if (night.region(p.cell) === 0) { nMain++; if (c[p.cell] === 0) main++; } else if (c[p.cell] === 0) inset++;
+            }
+            out({ kind: s.kind, later: s.at.at > now.getTime(), all: main === nMain, inset, text: card(now).sun });
+        """)
+        self.assertEqual((got["all"], got["inset"], got["kind"]), (True, 0, "splitDay"))
+        self.assertTrue(got["later"])
+        self.assertRegex(got["text"], r"^Es de día en toda España salvo en Canarias\. Allí amanece primero en .+, "
+                                      r"a las 06:55 \(hora de Canarias\)\.$")
+
+    def test_lazy_waits_for_a_layer_not_worked_out(self):
+        got = run("""
+            const fresh = () => M.createNight({ grid, owner: world.owner, lonLat: geo.lonLat, region: geo.region });
+            const now = at('2026-12-03T21:00:00Z'), c = night.codes(now), ls = night.lines(c, now);
+            const a = fresh(), wait = a.sun(c, now, ls, { lazy: true }).kind;
+            a.sun(c, now, ls);
+            const after = a.sun(c, now, ls, { lazy: true }).kind;
+            const b = fresh(); b.extremes(S.spainToday(now));
+            const noon = at('2026-12-03T12:00:00Z'), cn = b.codes(noon);
+            out({ wait, after, noon: b.sun(cn, noon, b.lines(cn, noon), { lazy: true }).kind,
+                  text: M.cardSentences({ sun: { kind: 'wait' }, placeOf, locale: 'es-ES' }, now).sun });
+        """)
+        self.assertEqual(got["wait"], "wait")
+        self.assertEqual(got["after"], "night")
+        self.assertEqual(got["noon"], "day")  # the fold's extremes already hold today's sunset
+        self.assertEqual(got["text"], "Calculando dónde está el sol…")
+
     def test_the_clock_line_and_summer_time(self):
         got = run("""
             out([card(at('2026-12-03T17:42:00Z')).clock, card(at('2026-07-01T17:42:00Z')).clock,
@@ -172,6 +221,8 @@ class CardTest(unittest.TestCase):
     def test_more_than_three_today_fold_the_rest(self):
         got = run("out(card(at('2026-12-04T12:00:00Z')).fiestas);")
         self.assertEqual(len(got["items"]), 3)
+        # The map's name of a fiesta's one municipality, not the source's «ESQUIVIAS (TOLEDO)».
+        self.assertIn("Jornadas Cervantinas (Esquivias)", [x["label"] for x in got["items"] + got["rest"]])
         self.assertEqual(got["more"], "y dos más")
         self.assertEqual(len(got["rest"]), 2)
 
@@ -185,8 +236,9 @@ class CardTest(unittest.TestCase):
         self.assertEqual(got[0]["month"]["text"], "Este mes, una más sin un día fijo en su fuente")
 
     def test_outside_the_years_of_the_calendar(self):
-        got = run("out(card(at('2029-05-01T12:00:00Z')).fiestas);")
+        got = run("const c = card(at('2029-05-01T12:00:00Z')); out({ ...c.fiestas, fold: c.fold });")
         self.assertEqual(got["lead"], "El calendario de días del mapa llega hasta 2028.")
+        self.assertFalse(any("no tienen un día fijo" in x for x in got["fold"]), got["fold"])
         self.assertEqual(got["items"], [])
         self.assertRegex(got["month"]["text"], r"^Este mes hay .+ fiestas declaradas$")
 
@@ -204,6 +256,23 @@ class CardTest(unittest.TestCase):
         self.assertEqual(after["id"], "2028-01-26")
         self.assertEqual(none, {"kind": "none", "text": "Los datos del mapa no tienen más eclipses."})
 
+    def test_the_eclipse_line_in_english(self):
+        got = run("""out(['2026-12-03T12:00:00Z', '2027-09-01T12:00:00Z', '2028-01-26T08:00:00Z']
+                         .map((iso) => card(at(iso)).eclipse.text));""", "en")
+        self.assertEqual(got[0], "The next solar eclipse in Spain is a total one in 2027, on 2 August. It is about 240 days away.")
+        self.assertTrue(got[1].startswith("The next solar eclipse in Spain is an annular one in 2028, on 26 January. It is "),
+                        got[1])
+        self.assertTrue(got[2].startswith("There is an annular solar eclipse today."), got[2])
+
+    def test_beside_the_eclipse_lens_the_days_are_exact(self):
+        got = run("out([card(at('2026-12-03T12:00:00Z'), { exact: true }).eclipse.text, card(at('2026-12-03T12:00:00Z')).fold]);")
+        self.assertTrue(got[0].endswith("Faltan 242 días."), got[0])
+        self.assertIn("Hasta el próximo eclipse faltan 242 días.", got[1])
+
+    def test_the_fold_says_when_the_fiesta_day_changes(self):
+        got = run("out(card(at('2026-12-03T12:00:00Z')).fold);")
+        self.assertIn("El día de las fiestas cambia a medianoche en hora peninsular, también para las de Canarias.", got)
+
     def test_the_day_changes_at_midnight_in_spain(self):
         got = run("""const a = card(at('2026-12-03T22:59:30Z')), b = card(at('2026-12-03T23:00:30Z'));
             out([a.clock, b.clock, a.fiestas.items.length, b.fiestas.items.length + b.fiestas.rest.length]);""")
@@ -220,6 +289,7 @@ class CardTest(unittest.TestCase):
 
     def test_every_sentence_passes_the_web_rules(self):
         moments = ["2026-12-02T12:00:00Z", "2026-12-03T07:15:00Z", "2026-12-03T17:00:00Z", "2026-12-03T23:30:00Z",
+               "2026-12-04T17:30:00Z", "2026-06-21T05:52:00Z", "2027-09-01T12:00:00Z",
                    "2027-08-02T09:00:00Z", "2027-08-02T05:00:00Z", "2028-02-01T12:00:00Z", "2029-05-01T12:00:00Z"]
         for lang in ("es", "en"):
             got = run(f"""const f = {json.dumps(self.FIESTAS)};
@@ -233,10 +303,6 @@ class CardTest(unittest.TestCase):
                     for s in sentences(text):
                         self.assertEqual(web_problems(s, lang), [], s)
                 self.assertFalse(any(re.search(r"\bahora\.\w", t) for t in texts), texts)  # no missing key
-
-
-if __name__ == "__main__":
-    unittest.main()
 
 
 APP = """
@@ -324,6 +390,30 @@ class ExtensionTest(unittest.TestCase):
         self.assertEqual(got["timers"], [60000 + 50])  # the next whole minute
         self.assertGreater(got["draws"], 0)
 
+    def test_the_minute_keeps_unchanged_blocks(self):
+        # A block whose html is the same is not written again, so an open «y dos más» stays open; the clock is not
+        # announced every minute.
+        got = run_app("""
+            toggle.set(true); await wait(200);
+            card().querySelector('.ah-fiestas').innerHTML = 'kept';
+            app.ahora.tick();
+            out({ fiestas: html('.ah-fiestas'), live: card().innerHTML.includes('aria-live') });
+        """, now="2026-12-04T12:00:00Z")
+        self.assertEqual(got, {"fiestas": "kept", "live": False})
+
+    def test_beside_the_eclipse_lens_the_card_counts_exact_days(self):
+        got = run_app("""
+            toggle.set(true); await wait(200);
+            const before = html('.ah-ecl');
+            app.state.lens = { id: 'eclipses' };
+            const ctx = { save() {}, restore() {}, drawImage() {}, stroke() {}, globalAlpha: 1 };
+            overlays[0].draw(ctx, app.cam);
+            await wait(10);
+            out({ before, after: html('.ah-ecl') });
+        """)
+        self.assertIn("Faltan unos 240 días.", got["before"])
+        self.assertIn("Faltan 242 días.", got["after"])
+
     def test_off_removes_the_overlay_and_the_card(self):
         got = run_app("""
             toggle.set(true); await wait(200);
@@ -374,3 +464,7 @@ class ExtensionTest(unittest.TestCase):
         got = js_app.run(APP.replace("__NOW__", '"2026-12-03T12:00:00Z"').replace("sunset: true", "sunset: false")
                          + "out({ toggle: toggle });")
         self.assertIsNone(got["toggle"])
+
+
+if __name__ == "__main__":
+    unittest.main()

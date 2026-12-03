@@ -14,7 +14,7 @@ import { mapProjection } from "../../geo.js";
 import { lang, t } from "../../i18n.js";
 import * as E from "../eclipses/model.js";
 import { calendarOrder } from "../fiestas/calendar.js";
-import { CIVIL_ZENITH, SUN_ZENITH, clockOf, isoDay, julianDay, parseDay, spainToday, sunAt, sunLayer } from "../sun/solar.js";
+import { CIVIL_ZENITH, SUN_ZENITH, clockOf, isoDay, julianDay, parseDay, spainToday, sunAt, sunLayer, zoneOf } from "../sun/solar.js";
 
 const RAD = Math.PI / 180;
 const DAY_MS = 86400e3;
@@ -60,9 +60,9 @@ export const SHADE = (alpha) => `rgba(8, 14, 46, ${alpha.toFixed(3)})`;
 export const LINE = { sunset: "#ff8a3d", sunrise: "#f6e3a1" };
 
 /** Where each hex is on Earth for a map's projection (world.json country.projection): lonLat(cell) → [lon, lat] of its
- *  centre, and region(cell, lonLat?) → 1 inside an inset's box, 0 elsewhere. Inside the box every hex takes the inset's
- *  lon/lat, the sea around the islands too, so the night there is the islands' night (geo.js gives the sea of the box
- *  the main map's lon/lat); null without a projection. */
+ *  centre, and region(cell, lonLat?) → 1 inside any inset's box (every inset is region 1), 0 elsewhere. Inside the box
+ *  every hex takes the inset's lon/lat, the sea around the islands too, so the night there is the islands' night
+ *  (geo.js gives the sea of the box the main map's lon/lat); null without a projection. */
 export function hexGeo(projection, grid) {
   const all = mapProjection(projection && { ...projection,
     insets: (projection.insets || []).map((s) => ({ ...s, lon: [-180, 180], lat: [-90, 90] })) });
@@ -80,14 +80,18 @@ export function hexGeo(projection, grid) {
 
 /**
  * createNight({grid, owner, lonLat, region}) → the night on a grid of hexes:
- *   lonLat(cell) → [lon, lat] of the hex's centre; region(cell, its lonLat) → 0 for the main map, k > 0 for the kth inset (a line
- *   never joins two regions: the Canaries are drawn beside the peninsula, not where they are)
+ *   lonLat(cell) → [lon, lat] of the hex's centre; region(cell, its lonLat) → 0 for the main map, 1 inside an inset
+ *   (hexGeo; a line never joins two regions: the Canaries are drawn beside the peninsula, not where they are)
  *   codes(now, out?)          → Uint8Array of every hex's code (codeOf)
  *   lines(codes, now)         → [{region, kind: "sunset" | "sunrise", edges ([x0, y0, x1, y1] in world km), day (the
  *                               day-side hexes on it)}], the hex edges between hexes with the Sun up and down
- *   sun(codes, now, lines)    → the card's Sun line: {kind: "sunset" | "sunrise", cell}, or {kind: "night" | "day",
- *                               at: the first sunrise (night) or the first sunset (day) in Spain: {cell, minutes, zone,
- *                               abbr, day}}
+ *   sun(codes, now, lines, {lazy}) → the card's Sun line: {kind: "sunset" | "sunrise", cell} where a line crosses
+ *                               land with the Sun up; {kind: "night" | "day", at} when every land hex has the Sun down
+ *                               or up, `at` the next first sunrise (night) or sunset (day) in Spain; {kind: "splitNight"
+ *                               | "splitDay", at} when the main map is all night (all day) and the insets are not, `at`
+ *                               the insets' next first sunset (sunrise). Each `at` is {cell, minutes, zone, abbr, at
+ *                               (UTC ms), day}, still to come. With `lazy`, {kind: "wait"} while a day's sunLayer it
+ *                               needs is not worked out yet (extremes() and a call without `lazy` work them out)
  *   extremes(day)             → that day's first and last sunrise and sunset in Spain (in UTC): {sunrise: {first,
  *                               last}, sunset: {first, last}}, each {cell, minutes, zone, abbr}
  */
@@ -109,6 +113,7 @@ export function createNight({ grid, owner, lonLat, region }) {
     return { region: r, cells, index: new Map(cells.map((c, k) => [c, k])) };
   });
   const layers = new Map(); // "2026-12-03|sunrise" → sunLayer
+  const layerKey = (day, mode) => `${isoDay(day)}|${mode}`;
 
   function codes(now, out = new Uint8Array(n)) {
     const sun = sunNow(now), sd = Math.sin(sun.decl * RAD), cd = Math.cos(sun.decl * RAD);
@@ -134,7 +139,7 @@ export function createNight({ grid, owner, lonLat, region }) {
 
   // The layer of a day and mode, worked out once.
   const layer = (day, mode) => {
-    const key = `${isoDay(day)}|${mode}`;
+    const key = layerKey(day, mode);
     if (!layers.has(key)) layers.set(key, sunLayer(landPoints, n, day, mode));
     return layers.get(key);
   };
@@ -144,6 +149,18 @@ export function createNight({ grid, owner, lonLat, region }) {
     const key = (x) => utcOf(x, day) * (which === "low" ? 1 : -1);
     const best = Object.values(layer(day, mode).zones).map((z) => z[which]).reduce((a, x) => (key(x) < key(a) ? x : a));
     return { cell: best.cell, minutes: best.value, zone: best.zone, abbr: best.abbr, at: utcOf(best, day), day };
+  };
+  // The first sunrise or sunset of a day in the insets (region 1), compared in UTC.
+  const pickInset = (day, mode) => {
+    const L = layer(day, mode);
+    let best = null;
+    for (const p of landPoints) {
+      if (reg[p.cell] === 0) continue;
+      const s = L.days[p.cell], x = { cell: p.cell, value: s[mode], zone: zoneOf(p.lon), abbr: s.abbr, exact: s.exact[mode] };
+      const at = utcOf(x, day);
+      if (!best || at < best.at) best = { cell: x.cell, minutes: x.value, zone: x.zone, abbr: x.abbr, at, day };
+    }
+    return best;
   };
   const extremes = (day) => ({
     sunrise: { first: pick(day, "sunrise", "low"), last: pick(day, "sunrise", "high") },
@@ -166,21 +183,28 @@ export function createNight({ grid, owner, lonLat, region }) {
     return best;
   }
 
-  function sun(c, now, ls = lines(c, now)) {
-    let up = 0;
-    for (const p of landPoints) if (c[p.cell] === 0) up++;
+  function sun(c, now, ls = lines(c, now), { lazy = false } = {}) {
+    let up = 0, upMain = 0;
+    for (const p of landPoints) {
+      if (c[p.cell] !== 0) continue;
+      up++;
+      if (reg[p.cell] === 0) upMain++;
+    }
     if (up > 0 && up < landPoints.length) {
       const on = ls.map((l) => ({ l, cell: place(l, c) })).filter((x) => x.cell != null);
       const main = on.find((x) => x.l.day.some((i) => owner[i] >= 0)) ?? on[0]; // a line over land first
       if (main) return { kind: main.l.kind, cell: main.cell };
     }
-    const today = spainToday(now);
-    if (up === 0) {
-      let first = pick(today, "sunrise", "low");
-      if (first.at <= now.getTime()) first = pick(nextDay(today), "sunrise", "low");
-      return { kind: "night", at: first };
+    // No line crosses land with the Sun up, so the land of each region is all day or all night: the next first sunrise
+    // or sunset still to come, of all Spain or of the insets, today or tomorrow.
+    const [kind, mode, inset] = up === 0 ? ["night", "sunrise", false] : up === landPoints.length ? ["day", "sunset", false]
+      : upMain === 0 ? ["splitNight", "sunset", true] : ["splitDay", "sunrise", true];
+    for (let day = spainToday(now), k = 0; k < 2; k++, day = nextDay(day)) {
+      if (lazy && !layers.has(layerKey(day, mode))) return { kind: "wait" };
+      const at = inset ? pickInset(day, mode) : pick(day, mode, "low");
+      if (at.at > now.getTime()) return { kind, at };
     }
-    return { kind: "day", at: pick(today, "sunset", "low") };
+    return { kind: "wait" }; // not reached: a sunrise and a sunset every day in Spain
   }
 
   return { n, landPoints, codes, lines, sun, extremes, region: (i) => reg[i] };
@@ -233,8 +257,10 @@ export function monthUndated(fiestas, iso) {
   return fiestas.filter((f) => f.months.includes(m) && !(f.days || []).some(([a, b]) => a <= to && b >= from)).length;
 }
 
-/** "{name} ({place})": the place, or the community for a State fiesta named after its town. */
-export const fiestaLabel = (f) => `${f.name} (${f.place || f.community})`;
+/** "{name} ({place})": the map's name of its municipality when it has one (`municipality(code)`), else the source's
+ *  place text, else the community (a State fiesta named after its town). */
+export const fiestaLabel = (f, municipality = () => null) =>
+  `${f.name} (${(f.municipalities?.length === 1 && municipality(f.municipalities[0])) || f.place || f.community})`;
 
 // --- the eclipse ---------------------------------------------------------------------------------------------------
 
@@ -266,9 +292,10 @@ const timeIn = (x) => `${hhmm(x.minutes)}${x.zone === "WE" ? t("ahora.zone.WE") 
 
 /**
  * Every sentence of the card at `now`, from `state`: {sun (createNight().sun), extremes (createNight().extremes),
- * placeOf(cell), fiestas (fiestas.json, or null while loading, false when it failed), eclipses (eclipses.json, or null /
- * false), locale}. → {clock, sun, fiestas: {lead, items: [{fiesta, label, when}], more, next, month: {text, n}},
- * eclipse: {text, kind, id?, moment?}, fold: [sentences]}.
+ * placeOf(cell), municipality(INE code) → the map's name, fiestas (fiestas.json, or null while loading, false when it
+ * failed), eclipses (eclipses.json, or null / false), locale, exact (the eclipse lens is open beside the card: its days
+ * to go exact, as the lens says them)}. → {clock, sun, fiestas: {lead, items: [{fiesta, label, when}], more, next,
+ * month: {text, n}}, eclipse: {text, kind, id?, moment?}, fold: [sentences]}.
  */
 export function cardSentences(state, now) {
   const { placeOf, locale } = state;
@@ -276,12 +303,12 @@ export function cardSentences(state, now) {
   const out = { clock: t("ahora.clock", { ce: clockAt("CE", now), we: clockAt("WE", now) }) };
 
   const s = state.sun;
-  if (!s) out.sun = t("ahora.sun.wait");
+  if (!s || s.kind === "wait") out.sun = t("ahora.sun.wait");
   else if (s.kind === "sunset" || s.kind === "sunrise") out.sun = t(`ahora.sun.${s.kind}`, { place: placeOf(s.cell) });
   else out.sun = t(`ahora.sun.${s.kind}`, { place: where(s.at, placeOf), time: timeIn(s.at) });
 
-  out.fiestas = fiestaLines(state.fiestas, iso, locale, L);
-  out.eclipse = eclipseSentence(state.eclipses, now, L);
+  out.fiestas = fiestaLines(state.fiestas, iso, locale, L, state.municipality);
+  out.eclipse = eclipseSentence(state.eclipses, now, L, state.exact);
 
   const fold = [];
   if (state.extremes) {
@@ -292,8 +319,10 @@ export function cardSentences(state, now) {
   if (out.eclipse.kind === "future") fold.push(t("ahora.fold.eclipseDays", { n: out.eclipse.days }));
   if (state.fiestas) {
     const fs = state.fiestas.fiestas;
-    fold.push(t("ahora.fold.fiestaRule", { years: state.fiestas.days_years.join(", ") }));
-    fold.push(t("ahora.fold.fiestaCounts", { n: out.fiestas.month?.n ?? 0, none: fs.filter((f) => !f.when).length }));
+    fold.push(t("ahora.fold.fiestaRule", { years: state.fiestas.days_years.join(", ") }), t("ahora.fold.fiestaDay"));
+    if (state.fiestas.days_years.includes(today.y)) { // outside them the month's count is every fiesta of the month
+      fold.push(t("ahora.fold.fiestaCounts", { n: out.fiestas.month?.n ?? 0, none: fs.filter((f) => !f.when).length }));
+    }
     fold.push(t("ahora.fold.fiestaSources", { vintage: state.fiestas.vintage }));
   }
   fold.push(t("ahora.fold.clock"), t("ahora.fold.sun"));
@@ -305,7 +334,7 @@ export function cardSentences(state, now) {
 
 const monthAll = (n, L) => (n ? t("ahora.fiestas.monthAll", { n, count: count(n, L) }) : t("ahora.fiestas.monthNone"));
 
-function fiestaLines(doc, iso, locale, L) {
+function fiestaLines(doc, iso, locale, L, municipality) {
   if (doc === false) return { lead: t("ahora.fiestas.error"), items: [] };
   if (!doc) return { lead: t("ahora.fiestas.wait"), items: [] };
   const year = +iso.slice(0, 4), month = +iso.slice(5, 7), fs = doc.fiestas;
@@ -318,13 +347,14 @@ function fiestaLines(doc, iso, locale, L) {
   const undated = monthUndated(fs, iso);
   const monthLine = { n: undated, text: undated ? t("ahora.fiestas.month", { n: undated, count: count(undated, L) })
     : monthAll(inMonth, L) };
+  const item = (f) => ({ fiesta: f, label: fiestaLabel(f, municipality), when: f.when });
   if (today.length) {
     const shown = today.slice(0, 3);
     return {
       lead: t("ahora.fiestas.today"),
-      items: shown.map((f) => ({ fiesta: f, label: fiestaLabel(f), when: f.when })),
+      items: shown.map(item),
       more: today.length > shown.length ? t("ahora.fiestas.more", { n: today.length - shown.length, count: count(today.length - shown.length, L) }) : "",
-      rest: today.slice(3).map((f) => ({ fiesta: f, label: fiestaLabel(f), when: f.when })),
+      rest: today.slice(3).map(item),
       month: monthLine,
     };
   }
@@ -336,16 +366,17 @@ function fiestaLines(doc, iso, locale, L) {
   return { lead, items: [], month: monthLine };
 }
 
-function eclipseSentence(doc, now, L) {
+function eclipseSentence(doc, now, L, exact = false) {
   if (doc === false) return { kind: "error", text: t("ahora.ecl.error") };
   if (!doc) return { kind: "wait", text: t("ahora.ecl.wait") };
   const line = eclipseLine(doc.eclipses, now);
   if (line.kind === "none") return { kind: "none", text: t("ahora.ecl.none") };
   const e = line.eclipse, d = parseDay(e.date);
-  const what = t("ahora.ecl.which", { kind: t(`ecl.kind.${e.kind}`), day: dayMonth(d.m, d.d), year: d.y });
+  const kinds = { kind: t(`ahora.ecl.kind.${e.kind}`) }; // with its article in English
+  const what = t("ahora.ecl.which", { ...kinds, day: dayMonth(d.m, d.d), year: d.y });
   if (line.kind === "now") return { kind: "now", id: e.id, moment: line.moment, text: t("ahora.ecl.now") };
-  if (line.kind === "today") return { kind: "today", id: e.id, text: `${t("ahora.ecl.today", { kind: t(`ecl.kind.${e.kind}`) })} ${t("ahora.ecl.starts", { time: line.start })}` };
+  if (line.kind === "today") return { kind: "today", id: e.id, text: `${t("ahora.ecl.today", kinds)} ${t("ahora.ecl.starts", { time: line.start })}` };
   const n = line.days;
-  const when = n === 1 ? t("ahora.ecl.tomorrow") : t("ahora.ecl.left", { n, count: days(n, L) });
+  const when = n === 1 ? t("ahora.ecl.tomorrow") : t("ahora.ecl.left", { n, count: exact ? String(n) : days(n, L) });
   return { kind: "future", id: e.id, days: n, text: `${what} ${when}` };
 }

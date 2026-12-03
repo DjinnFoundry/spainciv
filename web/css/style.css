@@ -971,9 +971,11 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 #loading.error { font-size: 15px; letter-spacing: 0; text-transform: none; padding: 40px; text-align: center; }
 
 /* ---------- the column of cards top left over the map (ext/mapCards.js): the explore panel, «España ahora» ---------- */
+/* It ends above the minimap (12px from the bottom, about 185px tall with Spain's 252px width) with a gap of 8px. */
 .map-cards {
   position: fixed; top: calc(var(--topbar-h) + 10px); left: calc(12px + var(--dock-left, 0px)); z-index: 11;
-  width: 260px; max-height: calc(100vh - 220px); max-height: calc(100dvh - 220px); overflow-y: auto;
+  width: 260px; max-height: calc(100vh - var(--topbar-h) - 225px); max-height: calc(100dvh - var(--topbar-h) - 225px);
+  overflow-y: auto;
   display: flex; flex-direction: column; gap: 8px; pointer-events: none;
 }
 .map-cards > * { pointer-events: auto; flex: none; }
