@@ -471,7 +471,7 @@ card says what the data have there, with Spain's figure, the fine print and the 
 por descubrir» on, the fog clears where the expedition lands. The cards come from files the map already publishes
 (`pipeline/build/spain_expediciones.py`): the highest or lowest value of 29 lenses in Spain and in each autonomous
 community with 20 land hexes or more (416 today), every wonder (164) and every What's new item with a place on the map
-(11). A lens made from units (municipalities, provinces, communities, agricultural comarcas) ranks those units by
+(12). A lens made from units (municipalities, provinces, communities, agricultural comarcas) ranks those units by
 their source's figure and the card names the unit and quotes that figure (`pipeline/build/spain_lens_units.py`): the
 highest income is Pozuelo de Alarcón's, 32,612 €, not a hex that mixes several municipalities. Lenses measured on the
 hexes themselves (land cover, wind, sun, density, planning classes) name the hex by the municipality covering most of
@@ -480,8 +480,8 @@ states, so a village of a few people does not top them (bars per 1,000 residents
 Chequilla, 13 residents, 76.9). Lenses that would point at a group by origin or faith, crime, party politics, the
 worst end of public debt, and lenses an extension rewrites at runtime give no card; a `good` lens gives only its
 highest value and a `bad` one only its lowest. Ties of more than three places give no card. The cards are dealt in a
-fixed order, the same for everyone: 591 distinct findings in a cycle of 727 expeditions (a wonder comes up once or
-twice, a What's new item five or six times), never two running in one province; `#expedicion=12` links card 12. A
+fixed order, the same for everyone: 592 distinct findings in a cycle of 727 expeditions (a wonder comes up once or
+twice, a What's new item four or five times), never two running in one province; `#expedicion=12` links card 12. A
 card that would pass within 25 km of today's hex of the daily game, while that game is on, is skipped; the open
 request is not protected. The counter is kept in the browser. Expeditions do not score and do not feed the game's
 clues, the requests or the Unciv map (DECISIONS A106, A107, E309-E363).

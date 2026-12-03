@@ -111,7 +111,7 @@ class PanelTest(unittest.TestCase):
                    sum: els.get('[data-sum]')?.textContent ?? null, shares: els.get('[data-shares]')?.innerHTML ?? null,
                    top: els.get('[data-top]')?.innerHTML ?? null, rules: els.get('[data-rules]')?.textContent ?? null,
                    layer: !!app.layers.get('chimneys'),
-                   chips: [...(app.dockEl?.innerHTML ?? '').matchAll(/class="wk-btn" data-s="[^"]*" aria-pressed="false"\s+title="[^"]*">([^<]*)</g)].map((m) => m[1]),
+                   chips: [...(app.dockEl?.innerHTML ?? '').matchAll(/class="wk-btn" data-s="[^"]*" aria-pressed="false"\\s+title="[^"]*">([^<]*)</g)].map((m) => m[1]),
                    after: order.slice(order.indexOf('aire_o3'), order.indexOf('aire_o3') + 7),
                    res: typeof res === 'undefined' ? null : res }});
         """, PRELUDE + SPAIN)
@@ -218,7 +218,7 @@ class PanelTest(unittest.TestCase):
             pedia.open('Lenses');
             const html = els['pedia-body'].innerHTML;
             out({ nulls: lensFile.lenses.filter((l) => !l.domain).length, entries: (html.match(/class="lens-entry"/g) || []).length, lenses: lensFile.lenses.length,
-                  co2: /CO₂ de chimeneas<\/h4>[\s\S]*?<span class="muted">([^<·]*)/.exec(html)?.[1].trim() ?? null });
+                  co2: /CO₂ de chimeneas<\\/h4>[\\s\\S]*?<span class="muted">([^<·]*)/.exec(html)?.[1].trim() ?? null });
         """, PRELUDE + SPAIN)
         self.assertEqual(got["entries"], got["lenses"])
         self.assertGreater(got["nulls"], 6)  # the six chimney lenses and the migration ones
@@ -244,7 +244,7 @@ class PanelTest(unittest.TestCase):
                           value: formatLensValue(L, L.values[{crowded}]), ticks: [0, 0.5, 1].map((t, k) => formatLensTick(L, t, k * 2)),
                           note: L.note, n: {cells[crowded]},
                           pm10Ticks: [0, 0.5, 1].map((t, k) => formatLensTick(app.lensById.get('chimeneas_pm10'), t, k * 2)),
-                          repaired: /<span class="muted">([^<]*)<\/span>$/.exec(layer.tooltip(fac.find((f) => f.repaired)))?.[1] ?? null }};
+                          repaired: /<span class="muted">([^<]*)<\\/span>$/.exec(layer.tooltip(fac.find((f) => f.repaired)))?.[1] ?? null }};
             app.keys.get('sector').set('7');
             res.noneSector = L.null_label;
         """)["res"]

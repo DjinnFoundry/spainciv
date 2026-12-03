@@ -356,7 +356,7 @@ class FavorWordsTest(unittest.TestCase):
               const got = R.hintCommunities(rg, req, states);
               if (got.map((c) => c.code).sort().join() !== want.join() || got.some((c) => c.n !== top)) bad.push(req.id);
               const text = R.hintText(rg, req, states);
-              if (!got.every((c) => text.includes(t(`expedicion.community.${c.code}`))) || /\d/.test(text)) bad.push(req.id);
+              if (!got.every((c) => text.includes(t(`expedicion.community.${c.code}`))) || /\\d/.test(text)) bad.push(req.id);
               if (got.length > 1) { ties++; if (!text.includes('son las comunidades')) bad.push(req.id); }
             }
             const share = R.askerShare(rg);

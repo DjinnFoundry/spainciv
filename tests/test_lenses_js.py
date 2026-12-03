@@ -188,7 +188,7 @@ class LensesJsTest(unittest.TestCase):
             for (const x of ['fiestas', 'sun', 'clima', 'embalses', 'covid', 'aire', 'transit', 'traffic', 'timeline', 'migration', 'elecciones']) (await import(`./web/js/ext/${x}/index.js`)).install(app);
             await tick();
             out([...app.lensById.values()].map((l) => { const g = glyph(l, 15);
-              return [l.id, /<svg[^>]*>[\s\S]*<path/.test(g) || /class="emoji"[^>]*>(?!•<)[^<]+</.test(g)]; }));
+              return [l.id, /<svg[^>]*>[\\s\\S]*<path/.test(g) || /class="emoji"[^>]*>(?!•<)[^<]+</.test(g)]; }));
         """, PRELUDE + SPAIN)
         ids = [i for i, _ in got]
         for lens in ("density", "lynx", "crops", "irrigable", "fiestas_mes", "atardecer", "clima_temp", "clima_lluvia", "clima_heladas", "clima_noches", "clima_sol",

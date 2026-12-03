@@ -140,9 +140,9 @@ class StripTest(unittest.TestCase):
             const top = Math.max(...vals.map(Math.abs));
             M.monthStrip(host, { month: 7, locale: 'es-ES', bar: (m) => Math.abs(vals[m - 1]) / top,
                                  tone: (m) => (vals[m - 1] < 0 ? 'down' : null), onPick() {} });
-            const heights = [...host.innerHTML.matchAll(/height:(\d+)%/g)].map((x) => +x[1]);
+            const heights = [...host.innerHTML.matchAll(/height:(\\d+)%/g)].map((x) => +x[1]);
             out({ heights, bars: (host.innerHTML.match(/class="ms-bar"/g) || []).length,
-                  down: [...host.innerHTML.matchAll(/data-m="(\d+)"[^>]*><b class="ms-bar"><i class="down"/g)].map((x) => +x[1]) });
+                  down: [...host.innerHTML.matchAll(/data-m="(\\d+)"[^>]*><b class="ms-bar"><i class="down"/g)].map((x) => +x[1]) });
         """)
         self.assertEqual(got["bars"], 12)
         self.assertEqual(got["heights"][6], 100)

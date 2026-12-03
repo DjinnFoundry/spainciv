@@ -457,7 +457,7 @@ class ResourcesTest(unittest.TestCase):
         got = run("""
             const l = d.lens('fiestas'), withFiesta = d.part.cells.filter((c) => l.labels?.[c]?.length);
             const r = P.resourcesIn(d, withFiesta.slice(0, 200));
-            out({ n: r.fiestas.n, names: r.fiestas.names, raw: l.names.filter((x) => /\)$/.test(x)).length });
+            out({ n: r.fiestas.n, names: r.fiestas.names, raw: l.names.filter((x) => /\\)$/.test(x)).length });
         """)
         self.assertGreater(got["raw"], 1000)  # the lens's names carry their declaration in brackets
         self.assertGreater(got["n"], 20)

@@ -174,7 +174,7 @@ const key = () => {
   const k = dock.querySelector('.pk-key'), ticks = k.querySelector('.pk-ticks').innerHTML;
   return { caption: k.querySelector('.pk-cap').textContent, swatches: k.classes.has('pk-swatches'), rampHidden: k.querySelector('.pk-ramp').hidden,
            ramp: k.querySelector('.pk-ramp').style.background ?? null, label: k.attrs['aria-label'] ?? null, ticks,
-           cats: [...ticks.matchAll(/<span class="pk-cat"><i style="background:([^"]*)"><\/i>([^<]*)<\/span>/g)].map(([, c, n]) => [n, c]),
+           cats: [...ticks.matchAll(/<span class="pk-cat"><i style="background:([^"]*)"><\\/i>([^<]*)<\\/span>/g)].map(([, c, n]) => [n, c]),
            afterView: dock.innerHTML.indexOf('class="pk-key"') > dock.innerHTML.indexOf('tl-view') };
 };
 const present = (id) => { const l = lensById.get(id); return [...new Set(l.values.filter((v, c) => v != null && world.owner[c] >= 0))].sort((a, b) => a - b)

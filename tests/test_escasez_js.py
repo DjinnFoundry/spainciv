@@ -149,7 +149,7 @@ class PanelTest(unittest.TestCase):
             const bcn = owner.findIndex((o, i) => o >= 0 && states[o].fips === '08' && outside.has(i));
             // a land hex the polygons touch but cover less than half of: no agency, and it says so
             const edge = owner.findIndex((o, i) => o >= 0 && lens().values[i] == null && !outside.has(i) && lens().tip(i) != null
-                                         && !/\(/.test(lens().tip(i)));
+                                         && !/\\(/.test(lens().tip(i)));
             // Ciudad Real (hex 12622): Vicario, by the plurality rule, not «no data»
             var res = [lens().tip({cell}), lens().tip(bcn), edge >= 0 ? lens().tip(edge) : 'none', lens().tip(12622),
                        lens().tip(owner.findIndex((o) => o < 0))];""")

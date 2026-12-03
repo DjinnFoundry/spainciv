@@ -1031,7 +1031,7 @@ class GameDockTest(unittest.TestCase):
             await h.open();
             const reopened = /<details class="gm-modes-box">/.test(h.dock.innerHTML);
             h.close();
-            out({ folded: /<details class="gm-modes-box"><summary>Modo de juego: Normal<\/summary>/.test(html), kept, reopened,
+            out({ folded: /<details class="gm-modes-box"><summary>Modo de juego: Normal<\\/summary>/.test(html), kept, reopened,
                   normal: /value="normal" checked/.test(html), flat: /value="flat" disabled/.test(html),
                   one: /value="one" disabled/.test(html), left30: html.includes('Se desbloquea con 30 victorias: te faltan 22.'),
                   rule: html.includes('regla del juego'), fixed: html.includes('antes del primer intento o de pedir otra pista'),

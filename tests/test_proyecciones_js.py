@@ -113,7 +113,7 @@ const shown = () => ({ hash: location.hash, entries: stack.length, mode: app.mod
                        year: dock?.querySelector('.pj-y').textContent ?? null });
 const province = (name) => world.states.findIndex((s) => s.name === name);
 const cellOf = (name) => world.owner.indexOf(province(name));
-const listed = (cls) => [...dock.querySelector(cls).innerHTML.matchAll(/data-k="(\d+)"/g)].map((m) => world.states[+m[1]].name);
+const listed = (cls) => [...dock.querySelector(cls).innerHTML.matchAll(/data-k="(\\d+)"/g)].map((m) => world.states[+m[1]].name);
 const values = (id) => lensById.get(id).values;
 """
 
