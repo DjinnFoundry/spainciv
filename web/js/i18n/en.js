@@ -16,6 +16,7 @@ import transit from "./en/transit.js";
 import traffic from "./en/traffic.js";
 import timeline from "./en/timeline.js";
 import batallas from "./en/batallas.js";
+import silos from "./en/silos.js";
 import migration from "./en/migration.js";
 import proyecciones from "./en/proyecciones.js";
 import novedades from "./en/novedades.js";
@@ -38,4 +39,4 @@ import partida from "./en/partida.js";
 
 
 
-export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...expedicion, ...compare, ...trabajo, ...elecciones, ...avisos, ...mudarte, ...apellidos, ...chimeneas, ...tuberias, ...play, ...railHistory, ...batallas, ...incendios, ...rutas, ...playa, ...welcome, ...paraguas, ...partida };
+export default { ...core, ...app, ...cityView, ...advisors, ...game, ...fiestas, ...sun, ...explore, ...clima, ...embalses, ...covid, ...aire, ...transit, ...traffic, ...timeline, ...migration, ...proyecciones, ...novedades, ...expedicion, ...compare, ...trabajo, ...elecciones, ...avisos, ...mudarte, ...apellidos, ...chimeneas, ...tuberias, ...play, ...railHistory, ...batallas, ...silos, ...incendios, ...rutas, ...playa, ...welcome, ...paraguas, ...partida };
