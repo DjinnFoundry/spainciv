@@ -44,7 +44,7 @@ class IneCensoAgrario(Source):
         "beehives and equines on agricultural holdings on 30 September 2020, by the INE's agricultural comarcas, and the "
         "municipalities of each comarca. A holding counts at its largest parcel. INE's table gives equines and "
         "beehives no livestock units, and holdings with only equines are not in the census. INE hides the figures of Ceuta and Melilla.",
-        used_for=["Livestock lenses", "Horses and cattle of the Unciv map"],
+        used_for=["Livestock lenses", "Horses and cattle of the Unciv map", "Three cities game: recetario"],
     )
 
     def fetch(self, force=False):

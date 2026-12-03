@@ -373,7 +373,10 @@ class SpanishDataTest(unittest.TestCase):
     # both languages (DECISIONS E466), their Spanish Wikipedia titles (link targets) and the towns as FEGA prints them
     # in its tables (E467).
     SILOS = {("silos.json", "name"), ("silos.json", "wiki"), ("silos.json", "locality")}
-    SKIP = FILE_CODES | PEOPLE | SIGLAS | SURNAMES | COMPANIES | BATTLES | SILOS  # (file, key) left out of the check
+    # (file, key) whose values are Wikidata's labels of dishes and ingredients, in English when no Spanish label exists
+    # («Pork and beans»); the recetario's own product names are written in spainciv's code (DECISIONS E522).
+    RECETARIO = {("recetario.json", "name")}
+    SKIP = FILE_CODES | PEOPLE | SIGLAS | SURNAMES | COMPANIES | BATTLES | SILOS | RECETARIO  # (file, key) left out of the check
     ENGLISH = set("""the of and with from for by is are was not this that its which who people residents workers jobs
         county counties state states share median average farm wind plant plants power station airport airports
         students visitors island islands short tons pounds lb million billion year years unknown phase landmark
