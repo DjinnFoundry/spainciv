@@ -14,10 +14,10 @@ from pipeline.core.paths import ROOT
 
 NODE = shutil.which("node")
 
-PHRASES = {"age": [f"Edad {i}." for i in range(30)], "birth": ["Nació aquí."], "study": ["Estudió."],
-           "work": ["Trabaja."], "home": ["Vive sola."]}
+PHRASES = {"who": [f"Edad {i}, nacida aquí." for i in range(30)], "study": ["Estudió."], "work": ["Trabaja."],
+           "home": ["Vive sola."]}
 PEOPLE = [{"row": "workforce" if i % 3 else "age", "fig": "healer" if i % 3 else "child", "sex": "wm"[i % 2],
-           "p": [i, 0, 0 if i % 3 else -1, 0 if i % 3 else -1, 0]} for i in range(30)]
+           "p": [i, 0 if i % 3 else -1, 0 if i % 3 else -1, 0]} for i in range(30)]
 DATA = {"version": 1, "year": 2021, "vintage": "INE 2021", "sources": ["ine_censo2021_microdatos"],
         "rule": {"k": 3, "min_municipality": 10000, "age_band": 5, "top_band": 85, "per_city": 30, "shown": 10,
                  "text": "Regla."},
@@ -50,9 +50,10 @@ class VecinosTest(unittest.TestCase):
         """)
         self.assertEqual((got["figs"], got["cards"]), (10, 10))
         html = got["html"]
-        self.assertIn("Edad 0. Nació aquí. Vive sola.", html)  # a child: age, birth and household only
-        self.assertIn("Edad 1. Nació aquí. Estudió. Trabaja. Vive sola.", html)
-        self.assertNotIn("Edad 10.", html)
+        self.assertIn("Edad 0, nacida aquí. Vive sola.", html)  # a child: who and household only
+        self.assertIn("Edad 1, nacida aquí. Estudió. Trabaja. Vive sola.", html)
+        self.assertIn('aria-label="2. Edad 1, nacida aquí."', html)
+        self.assertNotIn("Edad 10,", html)
         self.assertIn('aria-live="polite"', html)
         self.assertIn("Grupo 1 de 3", html)
         self.assertIn("Otros diez", html)
@@ -69,7 +70,7 @@ class VecinosTest(unittest.TestCase):
             for (let k = 0; k < 3; k++) {
               more.on.forEach((f) => f());
               seen.push([box.dataset.vzSet, (box.innerHTML.match(/Grupo \\d de \\d/) || [''])[0],
-                         (box.innerHTML.match(/Edad (\\d+)\\./) || ['', ''])[1]]);
+                         (box.innerHTML.match(/Edad (\\d+),/) || ['', ''])[1]]);
             }
             out(seen);
         """)
@@ -110,6 +111,35 @@ class VecinosTest(unittest.TestCase):
         self.assertEqual(got[3], [["cv-fig7", "vz-card7"], 1, {"block": "nearest"}])
         self.assertEqual(got[4], [[], 1])  # a second tap lets go
 
+    def test_ten_more_after_a_tap_leaves_the_new_set_undimmed(self):
+        got = run("""
+            const cls = (set = new Set()) => ({ set, toggle(c, on) { (on ?? !set.has(c)) ? set.add(c) : set.delete(c); },
+                                                contains: (c) => set.has(c) });
+            const els = () => [...box.innerHTML.matchAll(/class="(cv-fig|vz-card)"[^>]*data-i="(\\d)"/g)];
+            let nodes = [];
+            const box = { dataset: {}, classList: cls(), on: {}, addEventListener(t, f) { this.on[t] = f; },
+              set innerHTML(h) { this.html = h; nodes = []; }, get innerHTML() { return this.html; },
+              querySelectorAll(s) {
+                if (!s.includes('[data-i]')) return [];
+                if (!nodes.length) nodes = els().map(([, c, i]) => ({ cls: c, dataset: { i }, classList: cls(),
+                  closest() { return this; } }));
+                return nodes;
+              },
+              querySelector: () => null };
+            box.innerHTML = v.vecinosHtml({ city: { id: 'A', name: 'Vitoria' } }, data).match(/<div class="vz-set"[^>]*>([\\s\\S]*?)<\\/ol>/)[1];
+            const more = { on: [], addEventListener(t, f) { this.on.push(f); } };
+            const host = { isConnected: true, querySelector: (s) => (s === '[data-vz-set]' ? box : s === '[data-vz-more]' ? more : null) };
+            v.mountVecinos(host, { city: { id: 'A' } }, data);
+            const fig3 = box.querySelectorAll('[data-i]').find((e) => e.cls === 'cv-fig' && e.dataset.i === '3');
+            box.on.click({ target: fig3 });
+            const before = [box.classList.contains('focus'), box.querySelectorAll('[data-i]').filter((e) => e.classList.contains('lit')).length];
+            more.on.forEach((f) => f());
+            out({ before, after: [box.classList.contains('focus'),
+                                  box.querySelectorAll('[data-i]').filter((e) => e.classList.contains('lit')).length] });
+        """)
+        self.assertEqual(got["before"], [True, 2])
+        self.assertEqual(got["after"], [False, 0])
+
     def test_the_figure_hair_follows_the_sex_and_the_us_rows_keep_theirs(self):
         res = subprocess.run([NODE, "--input-type=module", "-e", """
             const { citizenSVG } = await import('./web/js/render/art/people.js');
@@ -132,16 +162,21 @@ class VecinosTest(unittest.TestCase):
         self.assertEqual(got["scholar"]["m"], [False, True])
         child = got["child"]["paths"]
         self.assertEqual((child[0], child[1] - child[0], child[2]), (child[0], 2, child[0]))  # a girl gets two bunches
-        self.assertEqual(len(set(got["elder"]["paths"])), 1)  # grey hair stays
+        # an older woman's grey hair is long, an older man's short and grey; without a sex the figure is as drawn
+        self.assertEqual((got["elder"]["none"], got["elder"]["w"], got["elder"]["m"]),
+                         ([False, False], [True, False], [False, False]))
+        self.assertEqual(len(set(got["elder"]["paths"])), 1)
 
     def test_the_fold_gives_the_exact_figures(self):
         got = run("out(v.vecinosHtml({ city: { id: 'A', name: 'Vitoria' } }, data));")
         fold = re.search(r"<details.*</details>", got, re.S).group()
-        for text in ("25.344", "11.226", "1 de sus 3", "10.000", "al menos 3", "Regla.", "INE 2021", "CC BY 4.0"):
+        for text in ("25.344", "11.226 de ellas", "1 de sus 3", "10.000", "Regla.", "INE 2021", "CC BY 4.0"):
             self.assertIn(text, fold)
-        whole = run("data.cities.A.members = 1; out(v.vecinosHtml({ city: { id: 'A', name: 'Vitoria' } }, data));")
-        self.assertIn("el INE los identifica todos", whole)
-        self.assertNotIn("1 de sus 1", whole)
+        all3 = run("data.cities.A.members = 3; data.cities.A.munis = 3; out(v.vecinosHtml({ city: { id: 'A', name: 'Vitoria' } }, data));")
+        self.assertIn("los municipios del área (el INE los identifica todos)", all3)
+        one = run("data.cities.A.members = 1; out(v.vecinosHtml({ city: { id: 'A', name: 'Vitoria' } }, data));")
+        self.assertIn("personas en el municipio del área.", one)
+        self.assertNotIn("1 de sus 1", one)
         en = run("out(v.vecinosHtml({ city: { id: 'A', name: 'Vitoria' } }, data));", lang="en")
         self.assertIn("Ten more", en)
 

@@ -13,7 +13,6 @@ import { isCapital } from "../../world.js";
 import { sparkline, meter, bar } from "./charts.js";
 import { popSeries, rankCount, resourceValue, LAND } from "./model.js";
 import { citizensHtml, mountCitizens } from "./citizens.js";
-import { vecinosHtml, mountVecinos } from "./vecinos.js";
 import { badgeHtml, cityDistricts, districtsHtml } from "./districts.js";
 
 const TABS = [
@@ -27,10 +26,11 @@ const TABS = [
 
 const signed = (g, d = 1) => (g == null ? "–" : `${g >= 0 ? "+" : "−"}${pct(Math.abs(g), d)}`);
 const isUS = () => country().id === "us";
-// Citizens: ten census residents where the site has vecinos.json (Spain), the ACS figure rows elsewhere.
+// Citizens: ten census residents where the site has vecinos.json (Spain; vecinos.js loads only there), the ACS figure
+// rows elsewhere. Both say the same «Cargando…» until their file arrives.
 const people = () => (country().data?.includes("vecinos")
-  ? { file: "vecinos", html: vecinosHtml, mount: mountVecinos }
-  : { file: "citizens", html: citizensHtml, mount: mountCitizens });
+  ? { file: "vecinos", code: () => import("./vecinos.js").then((v) => ({ html: v.vecinosHtml, mount: v.mountVecinos })) }
+  : { file: "citizens", code: () => ({ html: citizensHtml, mount: mountCitizens }) });
 const areaGroup = () => t("cv.areaGroup");
 const rankCache = new WeakMap();
 function countOf(cities, key) {
@@ -130,7 +130,7 @@ function citizens(m) {
   return `
   <section class="cv-sec" id="cv-citizens" data-sec="citizens" aria-labelledby="cv-h-citizens">
     <h3 id="cv-h-citizens">${icon("pop", "👥", { size: 15 })}${t("cv.tab.citizens")}</h3>
-    <div class="cv-citizens" data-citizens>${people().html(m, undefined)}</div>
+    <div class="cv-citizens" data-citizens>${citizensHtml(m, undefined)}</div>
     <h4 class="cv-h4">${t("cv.population")}</h4>
     <div class="cv-card">
       <div class="cv-card-h"><span>${t("cv.popYears", { years: series.length ? `${series[0].year}–${series.at(-1).year}` : "" })}</span>${
@@ -427,11 +427,11 @@ export function render(el, m, h) {
   // Citizens and districts arrive with their files (each loaded once, on demand).
   const czHost = el.querySelector("[data-citizens]");
   const cz = people();
-  Promise.resolve(h.loadData?.(cz.file)).then((data) => {
+  Promise.all([cz.code(), h.loadData?.(cz.file)]).then(([code, data]) => {
     if (!czHost.isConnected) return;
-    czHost.innerHTML = cz.html(m, data ?? null);
-    cz.mount(czHost, m, data);
-  }, () => { if (czHost.isConnected) czHost.innerHTML = cz.html(m, null); });
+    czHost.innerHTML = code.html(m, data ?? null);
+    code.mount(czHost, m, data);
+  }, () => { if (czHost.isConnected) czHost.innerHTML = citizensHtml(m, null); });
   const dHost = el.querySelector("[data-districts]");
   const typeSlot = el.querySelector("[data-ctype]");
   Promise.all([h.loadData?.("districts"), Promise.resolve(h.loadData?.("military")).catch(() => null)]).then(([dd, mil]) => {

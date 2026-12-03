@@ -13,9 +13,9 @@ import { esc, int } from "../../format.js";
 import { t } from "../../i18n.js";
 import { figureCanvas, loadPainter } from "./figures.js";
 
-const PARTS = ["age", "birth", "study", "work", "home"];
+const PARTS = ["who", "study", "work", "home"];
 
-/** The sentences of a person, in order: age, birth, education, activity, household (-1 = not said). */
+/** The sentences of a person, in order: who (sex, age and birth), education, activity, household (-1 = not said). */
 export function sentences(person, phrases) {
   return PARTS.map((part, j) => (person.p[j] >= 0 ? phrases[part][person.p[j]] : null)).filter(Boolean);
 }
@@ -26,7 +26,7 @@ const setsOf = (entry, data) => Math.floor(entry.people.length / shownOf(data));
 export function setHtml(entry, data, set) {
   const shown = shownOf(data);
   const people = entry.people.slice(set * shown, set * shown + shown);
-  const figs = people.map((p, i) => `<span class="cv-fig" tabindex="0" role="img" data-i="${i}" data-row="${esc(p.row)}" data-k="${esc(p.fig)}" data-sex="${esc(p.sex || "")}" aria-label="${i + 1}. ${esc(data.phrases.age[p.p[0]] || "")}"></span>`).join("");
+  const figs = people.map((p, i) => `<span class="cv-fig" tabindex="0" role="img" data-i="${i}" data-row="${esc(p.row)}" data-k="${esc(p.fig)}" data-sex="${esc(p.sex || "")}" aria-label="${i + 1}. ${esc(data.phrases.who[p.p[0]] || "")}"></span>`).join("");
   const cards = people.map((p, i) => `<li class="vz-card" tabindex="0" data-i="${i}"><b class="vz-n">${i + 1}</b><span>${esc(sentences(p, data.phrases).join(" "))}</span></li>`).join("");
   return `<div class="cv-figs vz-figs" role="group" aria-label="${esc(t("cv.vz.figures"))}" style="--n:${people.length}">${figs}</div>
     <p class="vz-count">${t("cv.vz.set", { n: set + 1, of: setsOf(entry, data) })}</p>
@@ -37,9 +37,9 @@ function foldHtml(entry, data) {
   const r = data.rule || {};
   const where = entry.munis < entry.members
     ? t("cv.vz.where", { munis: int(entry.munis), total: int(entry.members), min: int(r.min_municipality) })
-    : t("cv.vz.whereAll");
+    : t(entry.members === 1 ? "cv.vz.whereOne" : "cv.vz.whereAll");
   return `<details class="cv-more vz-fold"><summary>${t("cv.vz.fold")}</summary>
-    <p class="cv-note">${t("cv.vz.numbers", { sample: int(entry.sample), eligible: int(entry.eligible), k: r.k, where })}</p>
+    <p class="cv-note">${t("cv.vz.numbers", { sample: int(entry.sample), eligible: int(entry.eligible), where })}</p>
     <p class="cv-note">${esc(r.text || "")}</p>
     <p class="cv-note">${t("cv.vz.how")}</p>
     <p class="cv-note">${t("cv.vz.source", { vintage: esc(data.vintage || "") })}</p>
@@ -89,6 +89,7 @@ export function mountVecinos(host, m, data) {
     box.innerHTML = setHtml(entry, data, set);
     box.dataset.vzSet = String(set);
     pinned = null;
+    show(null); // the box survives the swap: drop the dimming of a figure pinned in the set before
     paint(box);
   });
   const hit = (e) => e.target?.closest?.(".cv-fig[data-i], .vz-card[data-i]");

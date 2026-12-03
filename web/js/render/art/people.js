@@ -12,8 +12,8 @@
 //   citizenSVG(kind, opts) → "<svg …>"       the same figure as an inline SVG string (for HTML)
 //   opts: {variant = 0 (hair colour and a slight clothing shade, any integer: never the skin), dim = false (greyed, for
 //          a figure that is "not there"), disk = null | colour (a round backing), title = "" (SVG only: accessible
-//          name), shadow = true, sex = "" | "w" | "m" (long or short hair where a figure has one of the two, and two
-//          bunches on a girl; grey hair and hats stay; the census residents of Spain pass it, the US rows do not)}
+//          name), shadow = true, sex = "" | "w" | "m" (long or short hair where a figure shows hair, grey ones
+//          too, and two bunches on a girl; hats stay; the census residents of Spain pass it, the US rows do not)}
 // Every figure has the same neutral, stylised skin tone (SKIN): the citizen rows describe occupations, ages, journeys,
 // schooling and birthplace, never race, so figures must not suggest one. Do not vary it by position in a row.
 import { bucketPx, deviceScale, getSprite, drawSprite } from "./sprites.js";
@@ -46,15 +46,18 @@ const body = (fill = "cloth") => ({ d: BODY, fill, ink: true });
 const HAIR_SHORT = { d: "M8.5 6.6c0-2.6 1.6-4 3.5-4s3.5 1.4 3.5 4c-.8-1-2-1.6-3.5-1.6S9.3 5.6 8.5 6.6Z", fill: "hair" };
 const HAIR_LONG = { d: "M8.3 7.2c-.2-3 1.4-4.7 3.7-4.7s3.9 1.7 3.7 4.7l.4 3.8-1.6-.4-.2-3.6c-.8-.9-2-1.4-2.3-1.6-.6.8-2.1 1.4-3.3 1.6l-.2 3.6-1.6.4Z", fill: "hair" };
 const HAIR_GREY = { d: "M8.4 7.4c-.3-3 1.6-4.8 3.6-4.8s3.9 1.8 3.6 4.8c-.5-.6-.8-1.6-1-2.2-1.4.6-3.8.6-5.2 0-.2.6-.5 1.6-1 2.2Z", fill: "#e6e2da" };
+const HAIR_GREY_LONG = { d: HAIR_LONG.d, fill: HAIR_GREY.fill }; // an older woman's, for the census residents' `sex`
 
 const BUNCHES = { d: `${circle(8.3, 11.6, 1.3)}${circle(15.7, 11.6, 1.3)}`, fill: "hair", ink: true };
 
-/** A figure's shapes with the hair of `sex` ("w" long, "m" short; anything else leaves the figure as drawn). */
+/** A figure's shapes with the hair of `sex` ("w" long, "m" short, grey ones too; anything else leaves the figure as
+ *  drawn). */
 function shapesFor(kind, def, sex) {
   const shapes = def.shapes();
   if (sex !== "w" && sex !== "m") return shapes;
-  const hair = sex === "w" ? HAIR_LONG : HAIR_SHORT;
-  const out = shapes.map((sh) => (sh === HAIR_LONG || sh === HAIR_SHORT ? hair : sh));
+  const w = sex === "w";
+  const out = shapes.map((sh) => (sh === HAIR_LONG || sh === HAIR_SHORT ? (w ? HAIR_LONG : HAIR_SHORT)
+    : sh === HAIR_GREY && w ? HAIR_GREY_LONG : sh));
   if (kind === "child" && sex === "w") out.splice(1, 0, BUNCHES); // behind the head
   return out;
 }

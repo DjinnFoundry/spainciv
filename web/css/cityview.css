@@ -291,6 +291,12 @@
   background: rgba(201,164,92,.12); border: 1px solid rgba(201,164,92,.5);
 }
 .vz-more:hover, .vz-more:focus-visible { background: rgba(201,164,92,.25); }
+/* Phones: the figures fill the width (a finger-sized target each) and stay pinned under the tabs while the cards
+   scroll, so a tapped figure and the card it brings into view are on screen together. */
+@media (max-width: 700px) {
+  .vz-figs { position: sticky; top: 38px; z-index: 2; max-width: none; gap: 0; padding-top: 4px; background: var(--panel); }
+  .vz-card { scroll-margin-top: 112px; }
+}
 
 /* ---------- districts ---------- */
 .cv-dcs { display: flex; flex-direction: column; gap: 6px; }
