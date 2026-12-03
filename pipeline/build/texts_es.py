@@ -204,6 +204,7 @@ _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("pliegos de condicion
                      ("Cobertura de banda ancha", "Broadband coverage"), ("viviendas turísticas", "tourist dwellings"),
                      ("valor tasado", "appraised value"), ("Paro registrado por municipios", "registered unemployment by municipality"),
                      ("Afiliados por municipio", "affiliates by municipality"),
+                     ("afiliados a último día del mes", "affiliates on the last day of the month"),
                      ("tabla 30825 (fuentes de ingreso)", "table 30825 (income sources)"),
                      ("Mercado de trabajo y pensiones en las fuentes tributarias", "Labour market and pensions in the tax sources"),
                      ("estadística municipal", "municipal statistics"),
@@ -239,6 +240,9 @@ _AEMET = ("Nota legal de AEMET: reutilización permitida citando a AEMET como au
           "Ley 18/2015); AEMET no avala este mapa")
 _SANIDAD = ("Aviso legal del Ministerio de Sanidad: reutilización permitida, también comercial, citando la fuente y "
             "la fecha de su última actualización")
+_SEG_SOCIAL = ("Condiciones generales de datos.gob.es (página de reutilización de la Seguridad Social): reutilización "
+               "comercial y no comercial citando «Origen de los datos: Seguridad Social» y la fecha de la última "
+               "actualización, sin dar a entender que la Seguridad Social avala este mapa")
 _PINNED = "Los ficheros están fijados en la versión v5.1.2 de natural-earth-vector."
 # The Almanac entry of each Spanish source (sources.json): the fields in Spanish, by source id.
 SOURCES = {
@@ -1325,9 +1329,7 @@ SOURCES = {
     "ss_afiliados_municipios": {
         "title": "Afiliaciones a la Seguridad Social por municipio el último día de cada mes, total de los regímenes",
         "publisher": "Tesorería General de la Seguridad Social (Ministerio de Inclusión, Seguridad Social y Migraciones)",
-        "license": "Condiciones generales de datos.gob.es (página de reutilización de la Seguridad Social): "
-        "reutilización comercial y no comercial citando «Origen de los datos: Seguridad Social» y la fecha de la "
-        "última actualización, sin dar a entender que la Seguridad Social avala este mapa",
+        "license": _SEG_SOCIAL,
         "description": "Afiliaciones a la Seguridad Social el último día de cada mes, por municipio, sumados todos los "
         "regímenes, desde enero de 2006. Los asalariados cuentan en el municipio de la cuenta de cotización de su "
         "empresa y los autónomos donde viven, así que los municipios con sedes o polígonos tienen más afiliaciones que "
@@ -1335,6 +1337,36 @@ SOURCES = {
         "se publica como «<5» y un total que incluye alguna como «>=N», lo menos que puede ser, que es lo que toma el "
         "mapa. La cifra de cada provincia es la suma de sus municipios.",
         "used_for": ["Lente de afiliaciones (por cada 100 residentes de 15 a 64 años, mes a mes)"],
+    },
+    "mites_huelgas": {
+        "title": "Estadística de Huelgas y Cierres Patronales (Afiliados en Huelgas): jornadas no trabajadas por huelga "
+        "según provincia de cotización",
+        "publisher": "Ministerio de Trabajo y Economía Social (Subdirección General de Estadística y Análisis "
+        "Sociolaboral)",
+        "license": "Aviso legal del Ministerio de Trabajo y Economía Social: se autoriza la reproducción total o parcial "
+        "de los contenidos del portal, siempre que se cite expresamente su origen público",
+        "description": "Jornadas no trabajadas por huelga de los trabajadores afiliados a la Seguridad Social, por "
+        "provincia de cotización y mes, huelgas generales incluidas, a partir de las bajas por huelga que registra la "
+        "Tesorería General de la Seguridad Social. Una huelga que abarca varias provincias cuenta en cada una donde "
+        "tuvo efecto. No cuentan los trabajadores del Régimen de Clases Pasivas del Estado. Cada año sale de su "
+        "avance de diciembre, porque cada avance revisa los meses anteriores; el año en curso sale de su último "
+        "avance, provisional. Desde 2026 el Ministerio publica también las jornadas no trabajadas por cada 1000 "
+        "afiliados, con las que se comprueban las cifras del mapa.",
+        "used_for": ["Lente de huelgas (jornadas no trabajadas por cada mil asalariados, año a año)",
+                     "Consejero de economía: la sección de huelgas"],
+    },
+    "ss_afiliados_regimenes": {
+        "title": "Afiliados a la Seguridad Social el último día del mes por provincia y régimen (tabla 03f de PXWeb)",
+        "publisher": "Tesorería General de la Seguridad Social (Ministerio de Inclusión, Seguridad Social y Migraciones)",
+        "license": _SEG_SOCIAL,
+        "description": "Trabajadores afiliados a la Seguridad Social el último día de cada mes, por provincia, régimen "
+        "y sexo, del PXWeb abierto de la Seguridad Social (tabla «03f. Por sexo, provincia y regimen (Ultimo dia)»). "
+        "El mapa se queda con los asalariados: todos los regímenes menos los autónomos (RETA, con y sin su sistema "
+        "agrario) y los trabajadores del mar por cuenta propia, el divisor que usa el Ministerio de Trabajo para sus "
+        "jornadas no trabajadas por huelga por cada 1000 afiliados. Cuentan en la provincia de la cuenta de "
+        "cotización.",
+        "used_for": ["Lente de huelgas: los asalariados entre los que se dividen las jornadas no trabajadas de cada "
+                     "provincia"],
     },
     "ine_padron_edad": {
         "title": "Padrón: población por sexo, municipios y edad (grupos quinquenales), tabla 33570",
