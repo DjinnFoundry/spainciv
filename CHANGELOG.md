@@ -6,6 +6,14 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **Cada 100 € del ayuntamiento.** Una lente de Hacienda pública dice cuántos euros de cada 100 gastan los
+  ayuntamientos de cada hexágono en una partida (13: policía, basura, fiestas populares, servicios sociales, deuda…) o
+  cuántos sacan de una fuente (8: IBI, el Estado, la comunidad, préstamos…), de la liquidación de 2024 de CONPREL,
+  capítulos 1 a 9. Un panel elige la partida, con la cifra de España al lado, y busca tu ayuntamiento por nombre o con
+  un toque en el mapa: sus dos listas de cada 100 €, las cifras exactas con los códigos de la Orden EHA/3565/2008 y
+  «Ver en el mapa». `#lens=cada_100&cien=gasto.fiestas&ayto=28079` enlaza una partida y un ayuntamiento. El consejero
+  de Economía cambia las seis áreas de gasto por el mismo «Cada 100 €», de España o de la provincia pulsada, y las dos
+  frases de Isabel la Católica hablan de servicios sociales y de policía, tráfico y bomberos (A160, E433-E436, F163).
 - **«Tres ciudades».** Una tercera pestaña del juego: funda tres ciudades sobre el mapa real y hazlas crecer en diez
   turnos, los años del Padrón de 2016 a 2025. Cada turno cada ciudad gana un hexágono (el que elijas, con sus puntos
   escritos en el mapa, o el de más patrimonio) y suma su Comida, Producción, Ciencia y Cultura (censo de 2024 e I+D
