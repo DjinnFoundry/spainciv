@@ -11,7 +11,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   insuficiente o sin clasificar), que el Ministerio calcula con las muestras de 2022 a 2025. Un hexágono toma la peor
   nota de sus puntos; uno sin puntos nombra el más cercano. El tooltip de cada punto da su municipio, si bajó o subió
   desde 2024 y sus muestras de 2025. El panel filtra mar o interior, cuenta los puntos de cada nota frente a 2024 con
-  las cifras exactas del informe plegadas, lista los insuficientes, nombra los 18 que no se pueden poner en el mapa y
+  las cifras exactas del informe plegadas, lista los insuficientes, nombra los 13 que no se pueden poner en el mapa y
   enseña la regla del RD 1341/2007. «¿A cuánto la playa?» dice además dónde está el agua de mar excelente más cercana,
   y Novedades cuenta los puntos insuficientes frente a la temporada anterior. La nota se lee de las tablas del
   informe nacional, porque las muestras de 2022 y 2023 no están publicadas (A172, A173, E457-E460, F169).

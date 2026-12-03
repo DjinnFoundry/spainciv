@@ -784,7 +784,7 @@ the browser does not print them. The source title and download date on each card
 from `sources.json`. `check(web_dir)` is a NOTE without the file and fails on a `source` missing from `sources.json`, a
 duplicate id, items not newest first, a `date` that is not ISO, a hex off the land of `world.json` or a state index
 outside its states, a `lens` missing from `lenses.json` (or, for a lens an extension adds, `aguas_bano`, without its
-data file), an `open.lens` without its data file, and when the reservoirs'
+data file), an `open.lens` without its data file (`<lens>.json`, or the extension's file for `aguas_bano`), and when the reservoirs'
 hm³ are not the Σ of the basins in the last two weeks of `embalses.json`, the Padrón's Spain is not `nation.json`'s
 population, the airports' total is not the Σ of `infrastructure.json`'s passengers, or the waiting list's Spain and
 cut are not those of its lens (`national`, `sisle.cut`) in `lenses.json`; it NOTEs the kinds with no item.
@@ -866,17 +866,17 @@ sector 7 complex has a name, a pollutant's complexes do not add up to its total 
 than the source's minimum; the share of hexes outside each lens's domain is a note, a warning above 5 %.
 
 **`aguas.json`** (Spain, `pipeline/build/spain_aguas.py`; read by the bathing-water lens, `web/js/ext/aguas`, the first
-time it opens, and by «¿A cuánto la playa?», `web/js/ext/playa`, with `playa.json`; 757 kB, 77 kB gzipped, budget 120
+time it opens, and by «¿A cuánto la playa?», `web/js/ext/playa`, with `playa.json`; 752 kB, 77 kB gzipped, budget 120
 kB in `check`; DECISIONS A172, E457-E460): `{"version": 1, "season": 2025, "vintage": Text, "sources":
 ["sanidad_aguas_bano"], "classes": ["excelente", "buena", "suficiente", "insuficiente", "sin_clasificar"], "points":
-{"code": [PM EUROSTAT], "name": [Text as the report writes it, capitalised], "municipality": [index into places],
+{"code": [PM EUROSTAT], "name": [the report's name without its PM tag, capitalised; Text «, punto N» when two of a municipality would read the same], "municipality": [index into places],
 "kind": [0 sea | 1 inland], "x": [map km], "y": [map km], "cell": [hex], "class": [0-4], "class_2024": [0-4 | null],
 "samples": [2025 samples | 0], "first": ["2025-06-01" | null], "last": ["2025-09-15" | null]}, "places": ["Adra
 (Almería)"], "unplaced": [{"code", "name", "municipality", "kind", "class", "why": "coords" | "inset" | "municipality" |
 "province"}], "near": {"point": [per hex: index into points | null], "km": [int | null]}, "near_excellent_sea":
 {"point", "km"}, "totals": {"2025": {"sea": {class: n}, "inland": {class: n}}, "2024": {…}, "evolution": {"years":
 [2015…2025], "<class>": [n per year]}}, "rules": {"thresholds": {"sea" | "inland": {"excelente" | "buena" |
-"suficiente": {"ie": UFC/100 ml, "ec": UFC/100 ml, "p": 95 | 90}}}, "text": Text, "position": Text}, "description":
+"suficiente": {"ie": UFC/100 ml, "ec": UFC/100 ml, "p": 95 | 90}}}, "text": Text, "position": Text, "links": [{"label": Text, "url"}]}, "description":
 Text, "note": Text}`. The points are columns in code order; `class` is the Ministry's (A172), `class_2024` the 2024
 report's joined by municipality and point name (E460). `x, y` is the published position, kept only within 5 km of the
 municipality of the point's code (E458); `near` is null off the land and on a side of the Canary inset with no point.
@@ -886,10 +886,14 @@ Its interim, `sanidad_aguas_bano.json`, comes from `pipeline/sources/es/data/agu
 SHA256) and the two samples workbooks: `{"vintage", "season", "points": {code: {"name", "municipality_name", "zone",
 "province", "community", "kind": "M" | "C", "municipality": INE code, "lon", "lat", "coords_from": 2025 | 2024 | null,
 "n_samples", "first", "last", "class_2025", "class_2024"}}, "totals": [rows], "join_2024": {"rows", "matched"},
-"latest_published", "files": {name: {"url", "last_modified", "sha256"}}}`. The class names and colours of the lens live in `web/js/ext/aguas/model.js` and `web/js/i18n/*/aguas.js`. The overlay
-`aguas.en.json` holds the English `vintage`, `rules.text`, `rules.position`, `description` and `note`. `check(web_dir)`
-fails when the points and the unplaced ones do not have the classes of Tablas 37-39 for 2025, Tabla 39 and Tabla 40
-disagree for 2025 or 2024, more than 1 % are unplaced, a point is off land or more than 15 km from its hex's centre,
+"latest_published", "files": {name: {"url", "last_modified", "sha256"}}}`; `files` has the workbooks and reports, not
+the landing page, which is fetched every time and keeps only its newest data year (`latest_published`). The class names and colours of the lens live in `web/js/ext/aguas/model.js` and `web/js/i18n/*/aguas.js`. The overlay
+`aguas.en.json` holds the English `vintage`, `rules.text`, `rules.position`, `rules.links[].label`, the names with
+«point N», `description` and `note`. The description names the municipalities none of whose points has a land hex of
+its province within 15 km (Formentera). `check(web_dir)`
+fails when the points and the unplaced ones do not add up, class by class, to the 2025 sea and inland totals (the
+season's column of Tablas 44 and 42), Tabla 40's total is not their sum for 2025 or 2024, (with the interims at hand)
+the communities of Tablas 37 and 38 do not add up to them (Tabla 39 is checked only by the PDF tool), more than 1 % are unplaced, a point is off land or more than 15 km from its hex's centre,
 (with the interims at hand) a point is more than 5 km from its municipality or on a hex of another province, the 2024
 join matches under 97 % of the 2024 report's rows, a `near` or `near_excellent_sea` km is more than 1 km off the
 brute-force nearest on 50 hexes, or the file is over its gzip budget; it WARNs when the Ministry's page lists a newer
