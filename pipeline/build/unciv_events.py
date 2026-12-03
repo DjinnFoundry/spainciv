@@ -11,8 +11,9 @@ Event chains keep their state in hidden stockpiled resources (DECISIONS A89), ch
   stockpile, also from a city's Global unique, since the resource is not city-wide);
 * a stockpile changes only through Set: nothing supplies it, so TurnManager.startTurn never adds to it;
 * `Not shown on world screen` keeps it off the top bar and the resource overview, `Will not be displayed in
-  Civilopedia` out of the Civilopedia, and the Set lines carry `<hidden from users>`, so a choice shows its gold or
-  culture but not the bookkeeping (RenderEvent lists only the uniques that are not hidden);
+  Civilopedia` out of the Civilopedia, and the Set lines carry `<hidden from users>`, so a choice does not print the
+  bookkeeping (RenderEvent lists a choice's civilopediaText and then only the triggerable uniques that are not hidden;
+  the payment and the effects are hidden too and said in the choice's own lines, DECISIONS E366);
 * a follow-up event is due on a turn: its Global line fires at the start of any turn from then on (≥, written
   `is more than [[due] - 1]`, so a skipped turn cannot strand it) while the due stockpile is above 0 (unset
   stockpiles are 0, and the game starts at turn 0), and every choice of the event sets it back to 0.
@@ -20,7 +21,7 @@ Event chains keep their state in hidden stockpiled resources (DECISIONS A89), ch
 
 from __future__ import annotations
 
-from . import unciv
+from . import unciv, unciv_copy
 
 SPEED = "<(modified by game speed)>"
 HIDDEN = "<hidden from users>"
@@ -92,26 +93,40 @@ def weight_line(pct: int) -> str:
     return f"[+{pct}]% weight to this choice for AI decisions"
 
 
-def pay_choices(text: str, costs, extra_uniques=(), ai_weight: int = 0, conditions=(),
-                pedia: str | None = None) -> list[dict]:
+def pay_choices(text: str, costs, extra_uniques=(), ai_weight: int = 0, conditions=(), effects=()) -> list[dict]:
     """One choice per era span of `costs` ((from era, before era, gold)): pay the gold, offered only in those eras,
     with more gold than it costs (both scaled by game speed, so paying never leaves the treasury below zero) and while
-    `conditions` hold (only_available: a hidden line); then `extra_uniques`; `ai_weight` as a weight line (none when 0); `pedia` as its Civilopedia
-    line."""
+    `conditions` hold (only_available); then `extra_uniques`; `ai_weight` as a weight line (none when 0).
+
+    The engine's own lines for the payment and the availability are hidden: Unciv would print them as "Gain -30 Gold
+    (modified by game speed)" and "Only available before Medieval era when above 30 Gold", which players misread
+    (DECISIONS E366). The choice says it in its own lines instead: what it costs (unciv_copy.pay_text, whose Spanish a
+    feature's summary carries, gold_texts) and then `effects`, English lines of the feature's texts."""
     costs_by_era(costs)  # every era has one price
     out = []
     for start, end, gold in costs:
-        uniques = [f"Gain [-{gold}] [Gold] {SPEED}",
-                   f"Only available <when above [{gold}] [Gold]>{era_conditions(start, end)} {SPEED}"]
+        uniques = [f"Gain [-{gold}] [Gold] {SPEED} {HIDDEN}",
+                   f"Only available <when above [{gold}] [Gold]>{era_conditions(start, end)} {SPEED} {HIDDEN}"]
         if conditions:
             uniques.append(only_available(*conditions))
         if ai_weight:
             uniques.append(weight_line(ai_weight))
-        choice = {"text": text, "uniques": [*uniques, *extra_uniques]}
-        if pedia:
-            choice["civilopediaText"] = [{"text": pedia}]
-        out.append(choice)
+        out.append({"text": text, "uniques": [*uniques, *extra_uniques],
+                    "civilopediaText": pedia_lines((unciv_copy.pay_text(gold)["en"], *effects))})
     return out
+
+
+def free_choice(text: str, uniques=(), effects=()) -> dict:
+    """A choice that costs nothing: its uniques (hide any the player should not decode, HIDDEN) and its own lines."""
+    choice = {"text": text, "uniques": list(uniques)}
+    if effects:
+        choice["civilopediaText"] = pedia_lines(effects)
+    return choice
+
+
+def pedia_lines(lines) -> list[dict]:
+    """A choice's own lines as its civilopediaText, which RenderEvent shows above its uniques."""
+    return [{"text": line} for line in lines]
 
 
 def weights_for(probabilities: dict[str, float]) -> dict[str, int]:

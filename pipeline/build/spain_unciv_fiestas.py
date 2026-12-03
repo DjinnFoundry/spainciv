@@ -20,7 +20,7 @@ What is data and what is convention (DECISIONS E262):
   application (costs): REGIONAL_GOLD for the regional one, and for a State one its success chance × the culture it adds
   × the regional price of one culture a turn, so on average one more culture a turn costs the same on every rung; AI
   civilizations apply AI_APPLY_WEIGHT_PCT % more often than they wait, when they can pay; every civilization can
-  climb, also where the real community declares no fiestas (the texts say which).
+  climb, also where the real community declares no fiestas (the Civilopedia line says which).
 
 The state lives in hidden stockpiles (unciv_events): RUNG (0 none, 1 regional, 2 national, 3 international), SINCE
 (the turn the rung was reached) and RULING_DUE (the turn of the ruling). The ruling event offers only its first
@@ -37,6 +37,7 @@ from pathlib import Path
 from ..core.lang import and_list, tr
 from ..sources.es.provinces import COMMUNITY_NAMES
 from . import spain_unciv_fire as fire
+from . import unciv_copy as copy
 from . import unciv_events as ev
 
 ENTRY, NATIONAL, INTERNATIONAL = ("A fiesta of tourist interest", "National tourist interest application",
@@ -80,61 +81,90 @@ def chain(state: dict, regional: dict, siane: dict) -> dict:
     numbers = {k: v for k, v in out.items() if isinstance(v, int)} | {
         k: v for k, v in out["promotions"].items() if k != "n"} | {
         "promotions": out["promotions"]["n"], "wait": WAIT_TURNS, "k": CHECK_TURNS,
-        "without": and_list([COMMUNITY_NAMES[NONE_CODES[c]] for c in out["without"]])}
-    culture = {f"culture_{rung}": TEXTS["culture"].format(n=sum(CULTURE[:rung])) for rung in (1, 2, 3)}
-    return {**out, "texts": {key: text.format(**numbers) for key, text in TEXTS.items() if key != "culture"} | culture}
+        "without": and_list([COMMUNITY_NAMES[NONE_CODES[c]] for c in out["without"]]),
+        "share_regional": copy.one_in_text(with_regional / len(siane["municipalities"]), feminine=False),
+        "share_national": copy.one_in_text(with_state / len(fiestas)),
+        "share_international": copy.one_in_text(international / (national + international)),
+        "national_pct": out["success_pct"]["national"], "international_pct": out["success_pct"]["international"]}
+    culture = {"culture_1": CULTURE_TEXTS["first"].format(n=CULTURE[0])} | {
+        f"culture_{rung}": CULTURE_TEXTS["more"].format(more=CULTURE[rung - 1], total=sum(CULTURE[:rung]))
+        for rung in (2, 3)}
+    gold = copy.gold_texts("pay", (g for rung in (1, 2, 3) for _, _, g in costs(out, rung)), copy.pay_text)
+    return {**out, "texts": {key: text.format(**numbers) for key, text in TEXTS.items()} | culture | gold}
 
 
+# The game's texts (DECISIONS E364-E366): the popups carry one rounded share (unciv_copy.one_in); the counts, the
+# communities and the order's articles go to the Civilopedia line (pedia), the README and the jugar page.
 TEXTS = {
     "entry_name": tr("Una fiesta de interés turístico", ENTRY),
-    "entry": tr("Una de tus ciudades quiere que su fiesta se declare de interés turístico. En España {communities} "
-                "comunidades autónomas han declarado {regional} fiestas de interés turístico, en {municipalities_with_regional} "
-                "de los {municipalities} municipios; {without} no han declarado ninguna.",
-                "One of your cities wants its fiesta declared of tourist interest. In Spain {communities} autonomous "
-                "communities have declared {regional} fiestas of tourist interest, in {municipalities_with_regional} of the "
-                "{municipalities} municipalities; {without} have declared none."),
-    "apply_regional": tr("Pedir la declaración autonómica", "Apply for the regional declaration"),
-    "keep_local": tr("Dejarla como fiesta local", "Keep it a local fiesta"),
+    "entry": tr("El alcalde de una de tus ciudades entra con el programa de fiestas bajo el brazo mientras fuera "
+                "ensaya la banda: quiere que su fiesta se declare de interés turístico. En España tiene una así "
+                "{share_regional} municipios.",
+                "The mayor of one of your cities walks in with the fiesta programme under one arm while the band "
+                "rehearses outside: the town wants its fiesta declared of tourist interest. In Spain, "
+                "{share_regional} municipalities has one."),
+    "apply_regional": tr("Pedir la declaración a la comunidad", "Apply to the regional government"),
+    "keep_local": tr("Que siga siendo la fiesta del pueblo", "Keep it a town fiesta"),
+    "keep_local_effect": tr("No pagas nada. Puede que la ciudad vuelva a pedirlo más adelante.",
+                            "It costs nothing. The town may ask again later."),
     "national_name": tr("Solicitud de interés turístico nacional", NATIONAL),
-    "national": tr("Tu fiesta lleva {wait} turnos o más con la declaración autonómica. La orden de fiestas de interés "
-                   "turístico pide cinco años con ella para solicitar la nacional (artículo 2), 20 impactos en medios de "
-                   "ámbito nacional y dedicar a promoción al menos el 10 % del presupuesto de la fiesta (artículo 4). De "
-                   "las {regional} fiestas autonómicas, {regional_with_state} tienen también declaración del Estado.",
-                   "Your fiesta has held its regional declaration for {wait} turns or more. The order on fiestas of "
-                   "tourist interest asks for five years with it before applying for the national one (article 2), 20 "
-                   "reports in national media and at least 10% of the fiesta's budget spent on promotion (article 4). Of "
-                   "the {regional} regional fiestas, {regional_with_state} also hold a State declaration."),
+    "national": tr("El secretario del ayuntamiento entra con una carpeta que ya no cierra: recortes de la prensa "
+                   "nacional, facturas de los carteles y años de sellos de la comunidad. La declaración nacional solo "
+                   "la tiene {share_national} fiestas autonómicas.",
+                   "The town clerk comes in with a folder that no longer shuts: national press cuttings, invoices for "
+                   "the posters and years of regional stamps. Of the regional fiestas, only {share_national} holds "
+                   "the national declaration."),
     "submit": tr("Presentar la solicitud", "Submit the application"),
-    "wait": tr("Esperar", "Wait"),
+    "national_effect": tr("El oro no se devuelve si te la deniegan. El Ministerio resuelve el turno siguiente y la "
+                          "concede con un {national_pct} % de probabilidad.",
+                          "The gold is not returned if it is refused. The Ministry rules next turn and grants it with "
+                          "a {national_pct}% chance."),
+    "international_effect": tr("El oro no se devuelve si te la deniegan. El Ministerio resuelve el turno siguiente y "
+                               "la concede con un {international_pct} % de probabilidad.",
+                               "The gold is not returned if it is refused. The Ministry rules next turn and grants it "
+                               "with a {international_pct}% chance."),
+    "wait": tr("Todavía no", "Not yet"),
+    "wait_effect": tr("No pagas nada. La ocasión vuelve dentro de {k} turnos.",
+                      "It costs nothing. The chance comes round again in {k} turns."),
     "international_name": tr("Solicitud de interés turístico internacional", INTERNATIONAL),
-    "international": tr("Tu fiesta lleva {wait} turnos o más con la declaración nacional. La orden pide cinco años con "
-                        "ella para solicitar la internacional (artículo 5) y 10 impactos en medios de otros países "
-                        "(artículo 7). De las {state} fiestas con declaración del Estado, {international} son "
-                        "internacionales; las {promotions} cuyas listas dan el año de las dos declaraciones tardaron "
-                        "de {min_years} a {max_years} años en dar el salto.",
-                        "Your fiesta has held its national declaration for {wait} turns or more. The order asks for "
-                        "five years with it before applying for the international one (article 5) and 10 reports in "
-                        "media of other countries (article 7). Of the {state} fiestas with a State declaration, "
-                        "{international} are international; the {promotions} whose lists give the year of both "
-                        "declarations took {min_years} to {max_years} years to move up."),
+    "international": tr("Llegan autobuses de turistas de otros países y el secretario recorta ahora periódicos en "
+                        "idiomas que nadie entiende en el ayuntamiento. La declaración internacional la tiene "
+                        "{share_international} fiestas con declaración del Estado.",
+                        "Coachloads of foreign visitors arrive, and the clerk is now clipping newspapers in languages "
+                        "nobody at the town hall can read. Of the fiestas with a State declaration, "
+                        "{share_international} holds the international one."),
     "ruling_name": tr("Resolución del Ministerio", RULING),
-    "ruling": tr("El Ministerio resuelve tu solicitud en el plazo de tres meses que fija la orden (artículo 12).",
-                 "The Ministry rules on your application within the three months the order sets (article 12)."),
+    "ruling": tr("Llega un sobre del Ministerio con la resolución de tu solicitud.",
+                 "An envelope from the Ministry arrives with the ruling on your application."),
     "granted_national": tr("Declarada Fiesta de Interés Turístico Nacional",
                            "Declared a Fiesta of National Tourist Interest"),
     "granted_international": tr("Declarada Fiesta de Interés Turístico Internacional",
                                 "Declared a Fiesta of International Tourist Interest"),
     "refused": tr("Solicitud denegada", "Application refused"),
-    "again": tr("Puedes volver a pedirla en una comprobación posterior.", "You can apply again at a later check."),
-    "culture": tr("Tu capital ganará {n} de cultura por turno.", "Your capital will gain {n} culture a turn."),
+    "again": tr("El oro no se devuelve. Puedes volver a intentarlo más adelante.",
+                "The gold is not returned. You can try again later."),
     "pedia": tr("Fiestas de interés turístico: cada {k} turnos una de tus ciudades puede pedir la declaración "
                 "autonómica, con más probabilidad cuantas más ciudades tienes. Con {wait} turnos de autonómica puedes "
                 "pedir la nacional, y con {wait} de nacional la internacional; el Ministerio resuelve al turno "
-                "siguiente. Cada declaración da cultura en la capital.",
+                "siguiente. Cada declaración da cultura en la capital. Sale de las listas oficiales: {regional} "
+                "fiestas autonómicas en {municipalities_with_regional} de los {municipalities} municipios, declaradas "
+                "por {communities} comunidades ({without} no han declarado ninguna), de las que {regional_with_state} "
+                "tienen también declaración del Estado; y {national} fiestas nacionales y {international} "
+                "internacionales en las listas de la Secretaría de Estado de Turismo.",
                 "Fiestas of tourist interest: every {k} turns one of your cities can apply for the regional "
                 "declaration, more likely the more cities you have. After {wait} turns as regional you can apply for "
                 "the national one, and after {wait} as national for the international one; the Ministry rules the "
-                "next turn. Each declaration gives culture in the capital."),
+                "next turn. Each declaration gives culture in the capital. It comes from the official lists: "
+                "{regional} regional fiestas in {municipalities_with_regional} of the {municipalities} "
+                "municipalities, declared by {communities} communities ({without} have declared none), "
+                "{regional_with_state} of them also with a State declaration; and {national} national and "
+                "{international} international fiestas on the lists of the Secretaría de Estado de Turismo."),
+}
+CULTURE_TEXTS = {  # the culture a declaration adds in the capital, as its choice says it
+    "first": tr("A partir de ahora tu capital gana +{n} de cultura cada turno.",
+                "From now on your capital gets +{n} culture every turn."),
+    "more": tr("Tu capital gana +{more} de cultura más cada turno: +{total} en total.",
+               "Your capital gets +{more} more culture every turn: +{total} in all."),
 }
 
 
@@ -167,30 +197,30 @@ def costs(summary: dict, rung: int) -> tuple[tuple[str | None, str | None, int],
 def granted(summary: dict, rung: int, key: str) -> dict:
     """The ruling's choice that grants `rung` (2 national, 3 international) with its success chance."""
     t = summary["texts"]
-    return {"text": t[f"granted_{key}"]["en"],
-            "uniques": [ev.only_available(ev.equal(RUNG, rung - 1), f"<with [{summary['success_pct'][key]}]% chance>"),
-                        ev.set_line(RUNG, rung), ev.set_line(SINCE, "[turns]"), ev.set_line(RULING_DUE, 0)],
-            "civilopediaText": [{"text": t[f"culture_{rung}"]["en"]}]}
+    return ev.free_choice(t[f"granted_{key}"]["en"],
+                          (ev.only_available(ev.equal(RUNG, rung - 1), f"<with [{summary['success_pct'][key]}]% chance>"),
+                           ev.set_line(RUNG, rung), ev.set_line(SINCE, "[turns]"), ev.set_line(RULING_DUE, 0)),
+                          effects=(t[f"culture_{rung}"]["en"],))
 
 
 def events_json(summary: dict) -> list[dict]:
     """jsons/Events.json's ladder: the regional declaration, the two applications and the Ministry's ruling."""
     t = {k: v["en"] for k, v in summary["texts"].items()}
-    apply = lambda rung, text, extra, pedia=None: ev.pay_choices(text, costs(summary, rung), extra_uniques=extra,
-                                                                 ai_weight=AI_APPLY_WEIGHT_PCT, pedia=pedia)
+    apply = lambda rung, text, extra, effect: ev.pay_choices(text, costs(summary, rung), extra_uniques=extra,
+                                                             ai_weight=AI_APPLY_WEIGHT_PCT, effects=(effect,))
     submit = (ev.due_in(RULING_DUE, RULING_TURNS),)
-    wait = {"text": t["wait"], "uniques": []}
+    wait = ev.free_choice(t["wait"], effects=(t["wait_effect"],))
     return [
         {"name": ENTRY, "presentation": "Alert", "text": t["entry"],
          "choices": [*apply(1, t["apply_regional"], (ev.set_line(RUNG, 1), ev.set_line(SINCE, "[turns]")), t["culture_1"]),
-                     {"text": t["keep_local"], "uniques": []}]},
-        {"name": NATIONAL, "presentation": "Alert", "text": t["national"], "choices": [*apply(2, t["submit"], submit), wait]},
+                     ev.free_choice(t["keep_local"], effects=(t["keep_local_effect"],))]},
+        {"name": NATIONAL, "presentation": "Alert", "text": t["national"],
+         "choices": [*apply(2, t["submit"], submit, t["national_effect"]), wait]},
         {"name": INTERNATIONAL, "presentation": "Alert", "text": t["international"],
-         "choices": [*apply(3, t["submit"], submit), wait]},
+         "choices": [*apply(3, t["submit"], submit, t["international_effect"]), wait]},
         {"name": RULING, "presentation": "Alert", "text": t["ruling"], "uniques": [ev.FIRST_CHOICE],
          "choices": [granted(summary, 2, "national"), granted(summary, 3, "international"),
-                     {"text": t["refused"], "uniques": [ev.set_line(RULING_DUE, 0)],
-                      "civilopediaText": [{"text": t["again"]}]}]},
+                     ev.free_choice(t["refused"], (ev.set_line(RULING_DUE, 0),), effects=(t["again"],))]},
     ]
 
 

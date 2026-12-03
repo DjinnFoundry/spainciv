@@ -220,10 +220,10 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
   gran incendio en su territorio; las ciudades-estado, no. Cuantas más casillas tiene, más probable es, y las colinas y
   montañas pesan más. Si te toca, eliges:</p>
   <ul>
-    <li><b>Enviar brigadas</b>: pagas oro, $fire_cost_1 antes de la Edad Media, $fire_cost_2 desde la Edad Media hasta
+    <li><b>$btn_fire_pay</b>: pagas oro, $fire_cost_1 antes de la Edad Media, $fire_cost_2 desde la Edad Media hasta
       la Era Industrial y $fire_cost_3 desde la Era Industrial, multiplicado según la velocidad de la partida (×0,67 en
       rápida, ×1,5 en épica, ×3 en maratón). Solo aparece si tienes más oro que eso.</li>
-    <li><b>Dejar que se apague solo</b>: −$fire_penalty % de producción en todas tus ciudades durante
+    <li><b>$btn_fire_burn</b>: −$fire_penalty % de producción en todas tus ciudades durante
       $fire_penalty_turns turnos.</li>
   </ul>
   <p>Las civilizaciones de la máquina eligen al azar: si pueden pagar, mandan las brigadas $fire_ai de cada
@@ -273,13 +273,13 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
   <h3>Después del incendio</h3>
   <p>Elijas lo que elijas ante el incendio, al turno siguiente llega <b>Después del incendio</b>:</p>
   <ul>
-    <li><b>Repoblar para madera</b> o <b>Repoblar para proteger el suelo</b>: pagas oro, $aftermath_cost_1 antes de la
+    <li><b>$btn_aftermath_productive</b> o <b>$btn_aftermath_protective</b>: pagas oro, $aftermath_cost_1 antes de la
       Edad Media, $aftermath_cost_2 hasta la Era Industrial y $aftermath_cost_3 desde ella (la mitad que las brigadas),
       por la velocidad de la partida. Solo puedes tener una repoblación pendiente a la vez.</li>
-    <li><b>Dejar que se regenere solo</b>: gratis, y siempre está.</li>
+    <li><b>$btn_aftermath_natural</b>: gratis, y siempre está.</li>
   </ul>
   <p>$aftermath_turns turnos después llega <b>El monte repoblado</b>. Si repoblaste para madera, la cortas y ganas
-  $aftermath_return veces lo que cuesta repoblar en tu era; si repoblaste para proteger el suelo, el bosque da
+  $aftermath_return veces lo que cuesta repoblar en tu era; si repoblaste para sujetar el suelo, el bosque da
   +$aftermath_happiness de felicidad en cada ciudad durante $aftermath_turns turnos.</p>
   <p>Lo que es dato: de $aftermath_from a $aftermath_to, los años que cubren a la vez el EFFIS y la Estadística anual
   de proyectos y actuaciones forestales del Ministerio para la Transición Ecológica (tablas resumen con fecha de
@@ -303,8 +303,8 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
   <p>Lo que es del juego:</p>
   <ul>
     <li>Convención: la IA elige cada opción en la proporción de los datos cuando puede pagar y no tiene una
-      repoblación pendiente: dejar que se regenere $aftermath_ai_natural, repoblar para madera $aftermath_ai_productive
-      y para proteger el suelo $aftermath_ai_protective.</li>
+      repoblación pendiente: dejar que se recupere $aftermath_ai_natural, repoblar para madera $aftermath_ai_productive
+      y para sujetar el suelo $aftermath_ai_protective.</li>
     <li>Convención: el precio de repoblar, los $aftermath_turns turnos que tarda el monte, la madera que da y la
       felicidad del bosque.</li>
   </ul>
@@ -315,8 +315,7 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
   <ol>
     <li><b>Una fiesta de interés turístico.</b> Cada $fiesta_check turnos, si aún no tienes fiesta declarada, una de
       tus ciudades puede pedir la declaración autonómica, el primer peldaño que la orden exige. Con 1 ciudad pasa un
-      $fiesta_p1 de las veces, con 4 un $fiesta_p4 y con 10 un $fiesta_p10. Eliges <b>Pedir la declaración
-      autonómica</b> (oro) o <b>Dejarla como fiesta local</b>.</li>
+      $fiesta_p1 de las veces, con 4 un $fiesta_p4 y con 10 un $fiesta_p10. Eliges <b>$btn_fiesta_apply</b> (oro) o <b>$btn_fiesta_keep</b>.</li>
     <li><b>Solicitud de interés turístico nacional.</b> Con $fiesta_wait turnos o más de declaración autonómica
       (artículo 2: cinco años), en cada comprobación puedes presentar la solicitud (oro) o esperar. La orden pide
       además 20 impactos en medios de ámbito nacional y dedicar a promoción al menos el 10&nbsp;% del presupuesto de la
@@ -367,7 +366,7 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
       cultura por turno cuesta lo mismo en cada peldaño. Si puede pagar, la IA presenta la solicitud $fiesta_ai de cada
       $fiesta_ai_of veces.</li>
     <li>Simplificación: todas las comunidades pueden subir la escalera, también las que en la realidad no declaran
-      fiestas; el aviso del primer peldaño dice cuáles son.</li>
+      fiestas; su entrada de la Civilopedia dice cuáles son.</li>
   </ul>
 
   <h2>Créditos</h2>

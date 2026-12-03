@@ -599,6 +599,15 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 - Paro, renta de los hogares, alquiler y alquiler ÷ renta en las áreas urbanas, las provincias y España, con la comparación con España en cada panel. Paro: parados ÷ población activa del Censo anual del INE (2024). Renta: renta neta media por hogar del Atlas de Distribución de Renta de los Hogares (2024), rotulada como media. Alquiler: mediana mensual del SERPAVI del Ministerio de Vivienda (2024). Madrid: 8,0 %, 52.548 €, 844 € al mes; España: 11,5 %, 40.591 €, 620 €. El valor de la vivienda y el oro de las ciudades siguen vacíos por falta de fuente municipal (E9, E49).
 
 ### Cambiado
+- **Textos de juego en el mod de Unciv.** Los avisos de los sucesos, la presentación de cada nación y las elecciones
+  se leen como un juego: primero la situación (el alcalde con el programa de fiestas, el secretario con su carpeta de
+  recortes, el humo desde la plaza) y como mucho una cifra redonda («más o menos uno de cada nueve municipios», «casi
+  nueve millones de personas»). Las cifras exactas y sus fuentes pasan a la Civilopedia de cada suceso; el README y la
+  página «Jugar en Unciv» las conservan. Cada elección dice lo que cuesta y lo que da («Pagas 30 de oro, una sola vez»,
+  «A partir de ahora tu capital gana +1 de cultura cada turno») y Unciv deja de escribir «Ganar -30 Oro» y «Solo
+  disponible antes de Edad Media al tener más de 30 Oro». Cada maravilla española lleva una cita propia al
+  construirse. Un test comprueba que ningún aviso lleve más de una cifra, una cifra exacta de cuatro dígitos ni más
+  de dos regiones (A128, E364-E366).
 - Las seis lentes con reproducir (Personajes, Embalses, COVID-19, Trabajo, Elecciones y Avisos) comparten un control
   con velocidad ×1, ×2 y ×4, que divide la espera entre pasos sin cambiar el paso de cada lente. Cambiar de velocidad
   no para la reproducción, y la elegida se recuerda en el navegador. El botón dice «Pausa» en todas, un paso no empieza

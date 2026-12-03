@@ -112,6 +112,25 @@ WONDERS = {
     "Q47476": ("Alhambra", "Alhambra", "Alhambra", None),
 }
 ALHAMBRA = "Q47476"  # Unciv's own wonder: only the home bonus
+# The line Unciv shows in italics when a wonder is built (Building.quote, AlertPopup.addWonderBuilt), our own game
+# writing (DECISIONS E364): what the monument is like, without an attributed quotation and with one rounded number at
+# most. Unciv's own Alhambra keeps its own.
+QUOTES = {
+    "Q245151": tr("Los romanos la levantaron para guiar a los barcos del Atlántico, y todavía alumbra cada noche.",
+                  "The Romans raised it to guide ships on the Atlantic, and it still shines every night."),
+    "Q244947": tr("Bloques de granito sin argamasa, en pie desde hace casi dos mil años.",
+                  "Granite blocks with no mortar, standing for almost two thousand years."),
+    "Q33200": tr("Un bosque de columnas bajo arcos de dovelas rojas y blancas.",
+                 "A forest of columns under arches of red and white voussoirs."),
+    "Q205136": tr("Al final del Camino, el botafumeiro vuela de lado a lado del crucero sobre los peregrinos.",
+                  "At the end of the Way, the botafumeiro swings across the transept above the pilgrims."),
+    "Q28471": tr("Palacio, monasterio, basílica y panteón de reyes en un solo edificio de granito.",
+                 "Palace, monastery, basilica and royal pantheon in a single granite building."),
+    "Q48435": tr("Gaudí pasó en ella sus últimos años, y las obras siguieron sin él.",
+                 "Gaudí spent his last years on it, and the work went on without him."),
+    "Q179199": tr("Placas de titanio que cambian de color con el cielo de Bilbao, junto a la ría.",
+                  "Titanium panels that change colour with the Bilbao sky, beside the estuary."),
+}
 FREE_BUILDINGS = {"Garden": tr("un Jardín", "a Garden"), "Aqueduct": tr("un Acueducto", "an Aqueduct")}  # Unciv's Spanish
 
 HOME_BONUS_PCT = 20  # Egypt's bonus on every wonder in Gods & Kings ("[+20]% Production when constructing [All] …")
@@ -224,7 +243,8 @@ def of_the(phrase: Text) -> Text:
 
 
 def texts(entry: dict, swap: tuple[str, str] | None) -> dict[str, list[Text]]:
-    """The Civilopedia lines of a buildable wonder, in each language (none for Unciv's own): where it stands (with its
+    """The quote (QUOTES) and the Civilopedia lines of a buildable wonder, in each language (none for Unciv's own):
+    where it stands (with its
     nation's name, the civilization the player picks) and its date; that era, technology, cost and effects are a
     convention copied from its model; its home bonus; that it needs religion, when its model does; and its free
     building when it is not its model's."""
@@ -250,7 +270,7 @@ def texts(entry: dict, swap: tuple[str, str] | None) -> dict[str, list[Text]]:
                    "gives": tr("dan", "give") if name in PLURAL_MODELS else tr("da", "gives")}
         lines.append(tr("Da {ours} gratis; su modelo, {the_model}, {gives} {theirs}.",
                         "It gives {ours} for free; its model, {the_model}, {gives} {theirs}."))
-    return {"pedia": [line.format(**fields) for line in lines]}
+    return {"pedia": [line.format(**fields) for line in lines], "quote": QUOTES[entry["qid"]]}
 
 
 def buildings_json(entries: list[dict]) -> list[dict]:
@@ -270,7 +290,7 @@ def buildings_json(entries: list[dict]) -> list[dict]:
         links = [WIKIDATA.format(qid=e["qid"]), f"Wonder/{model}"]
         pedia = [{"text": pick(line, "en"), **({"link": links[k]} if k < len(links) else {})}
                  for k, line in enumerate(e["texts"]["pedia"])]
-        out.append({"name": en, **fields, "civilopediaText": pedia})
+        out.append({"name": en, **fields, "quote": pick(e["texts"]["quote"], "en"), "civilopediaText": pedia})
     return out
 
 
@@ -281,8 +301,9 @@ def home_uniques(entries: list[dict], nation_name: str) -> tuple[str, ...]:
 
 
 def translations(entries: list[dict], lang: str) -> list[tuple[str, str]]:
-    """(English, `lang`) of the wonders' names and Civilopedia lines (Unciv's own wonder keeps Unciv's)."""
-    return [(pick(text, "en"), pick(text, lang)) for e in entries if not e["base"] for text in (e["name"], *e["texts"]["pedia"])]
+    """(English, `lang`) of the wonders' names, quotes and Civilopedia lines (Unciv's own wonder keeps Unciv's)."""
+    return [(pick(text, "en"), pick(text, lang)) for e in entries if not e["base"]
+            for text in (e["name"], e["texts"]["quote"], *e["texts"]["pedia"])]
 
 
 def check(web_dir) -> list[tuple[str, str]]:

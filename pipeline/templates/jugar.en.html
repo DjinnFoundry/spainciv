@@ -217,10 +217,10 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
   fire on its land; city-states never do. The more tiles it owns, the likelier it is, and hills and mountains weigh
   more. When it happens, you choose:</p>
   <ul>
-    <li><b>Send fire brigades</b>: you pay gold, $fire_cost_1 before the Medieval era, $fire_cost_2 from the Medieval
+    <li><b>$btn_fire_pay</b>: you pay gold, $fire_cost_1 before the Medieval era, $fire_cost_2 from the Medieval
       era up to the Industrial era and $fire_cost_3 from the Industrial era on, multiplied by the game speed (×0.67 on Quick, ×1.5
       on Epic, ×3 on Marathon). It only shows when you have more gold than that.</li>
-    <li><b>Let it burn out</b>: −$fire_penalty% Production in all your cities for $fire_penalty_turns turns.</li>
+    <li><b>$btn_fire_burn</b>: −$fire_penalty% Production in all your cities for $fire_penalty_turns turns.</li>
   </ul>
   <p>AI civilizations choose at random: when they can pay, they send the brigades $fire_ai times in $fire_ai_of.</p>
 
@@ -267,13 +267,13 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
   <h3>After the fire</h3>
   <p>Whatever you choose when the fire breaks out, <b>After the fire</b> comes the next turn:</p>
   <ul>
-    <li><b>Replant for timber</b> or <b>Replant to protect the soil</b>: you pay gold, $aftermath_cost_1 before the
+    <li><b>$btn_aftermath_productive</b> or <b>$btn_aftermath_protective</b>: you pay gold, $aftermath_cost_1 before the
       Medieval era, $aftermath_cost_2 up to the Industrial era and $aftermath_cost_3 from it on (half the brigades),
       times the game speed. Only one planting can be pending at a time.</li>
-    <li><b>Let it regrow on its own</b>: free, and always offered.</li>
+    <li><b>$btn_aftermath_natural</b>: free, and always offered.</li>
   </ul>
   <p>$aftermath_turns turns later comes <b>The replanted forest</b>. If you planted for timber, you cut it and gain
-  $aftermath_return times what planting costs in your era; if you planted to protect the soil, the forest gives
+  $aftermath_return times what planting costs in your era; if you planted to hold the soil, the forest gives
   +$aftermath_happiness happiness in every city for $aftermath_turns turns.</p>
   <p>What is data: from $aftermath_from to $aftermath_to, the years both EFFIS and the annual statistics of forestry
   projects of Spain's Ministry for the Ecological Transition cover (summary tables updated $aftermath_updated), EFFIS
@@ -296,7 +296,7 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
   <p>What is the game's:</p>
   <ul>
     <li>Convention: the AI picks each option in the proportion of the data when it can pay and has no planting
-      pending: let it regrow $aftermath_ai_natural, replant for timber $aftermath_ai_productive and to protect the soil
+      pending: let it recover $aftermath_ai_natural, replant for timber $aftermath_ai_productive and to hold the soil
       $aftermath_ai_protective.</li>
     <li>Convention: the price of planting, the $aftermath_turns turns the forest takes, the timber it gives and the
       forest's happiness.</li>
@@ -308,8 +308,7 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
   <ol>
     <li><b>A fiesta of tourist interest.</b> Every $fiesta_check turns, if you have no declared fiesta yet, one of your
       cities can apply for the regional declaration, the first step the order requires. With 1 city it happens
-      $fiesta_p1 of the time, with 4 $fiesta_p4 and with 10 $fiesta_p10. You choose <b>Apply for the regional
-      declaration</b> (gold) or <b>Keep it a local fiesta</b>.</li>
+      $fiesta_p1 of the time, with 4 $fiesta_p4 and with 10 $fiesta_p10. You choose <b>$btn_fiesta_apply</b> (gold) or <b>$btn_fiesta_keep</b>.</li>
     <li><b>National tourist interest application.</b> After $fiesta_wait turns or more as regional (article 2: five
       years), at each check you can submit the application (gold) or wait. The order also asks for 20 reports in
       national media and at least 10% of the fiesta's budget spent on promotion (article 4).</li>
@@ -358,8 +357,8 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
       Ministry, its chance of success times the culture it adds times that price, so on average one more culture a
       turn costs the same on every step. When it can pay, the AI submits the application $fiesta_ai times in
       $fiesta_ai_of.</li>
-    <li>Simplification: every community can climb the ladder, also those that declare no fiestas in reality; the first
-      step's popup says which they are.</li>
+    <li>Simplification: every community can climb the ladder, also those that declare no fiestas in reality; its Civilopedia
+      entry says which they are.</li>
   </ul>
 
   <h2>Credits</h2>

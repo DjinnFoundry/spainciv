@@ -440,8 +440,10 @@ class UncivTraitTest(unittest.TestCase):
             if "wellbeing" in n:
                 self.assertGreater(n["wellbeing"]["share"], n["wellbeing"]["spain"])
                 en, es_ = (play.nation_texts(summary, n, lang) for lang in ("en", "es"))
-                self.assertIn("a game convention", en["intro"])
-                self.assertIn("una convención del juego", es_["intro"])
+                # The intro is game writing (DECISIONS E364): it says the cities are happier; the figures stay on the
+                # page and in the README.
+                self.assertIn("so your cities are happier", en["intro"])
+                self.assertIn("así que tus ciudades son más felices", es_["intro"])
                 self.assertIn(f"{en['unique_name']} = {es_['unique_name']}\n", spanish)
                 self.assertIn(f"{en['intro']} = {es_['intro']}\n", spanish)
         self.assertIn("y de bienestar", spanish)
