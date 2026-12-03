@@ -2,6 +2,7 @@
 from INE's rows, the ‱ over all of Spain, the daily community, growth, the score, the game code, the advisors'
 lines and the copy rules of every sentence. Run with node on sites/es/data; skipped without it."""
 
+import json
 import re
 import unittest
 
@@ -337,6 +338,20 @@ class EntornoTest(unittest.TestCase):
         self.assertGreater(got["n"], 30)
         self.assertGreater(got["wonders"], 0)
         self.assertGreater(got["spill"], 0)  # a wonder hex also lifts the held hexes around it
+
+
+class AlmanaqueTest(unittest.TestCase):
+    def test_the_sources_page_gives_the_entorno_percentage_of_the_game(self):
+        pct = re.search(r"export const ENTORNO_PCT = (\d+);", (GAME / "partida.js").read_text()).group(1)
+        es = json.loads((ROOT / "sites" / "es" / "data" / "sources.json").read_text())
+        en = json.loads((ROOT / "sites" / "es" / "data" / "sources.en.json").read_text())
+        for sid in ("natural_earth_es", "siane"):
+            k = next(i for i, x in enumerate(es) if x["id"] == sid)
+            # The English overlay gives a list as {index: text} (web/js/app/data.js overlay).
+            for lang, used in (("es", es[k]["used_for"]), ("en", list(en[str(k)]["used_for"].values()))):
+                line = [u for u in used if "«Tres ciudades»" in u or "«Three cities»" in u]
+                self.assertEqual(len(line), 1, (sid, lang, used))
+                self.assertIn(f"+{pct} %", line[0], (sid, lang))
 
 
 @unittest.skipUnless(G.NODE, "node is not installed")

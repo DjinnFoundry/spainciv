@@ -31,7 +31,7 @@ class Siane(Source):
         "the union of their municipalities and of the territories several municipalities share (condominios). Cities sit "
         "at their municipal capital.",
         used_for=["Map: land vs. water", "Province borders", "Municipality lookup", "City positions",
-                  "How far to the beach? lens: the coastline"],
+                  "How far to the beach? lens: the coastline", "«Three cities» game: the surroundings (coast), +10 % by a rule of the game"],
     )
 
     def fetch(self, force=False):

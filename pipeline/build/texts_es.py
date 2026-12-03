@@ -611,7 +611,8 @@ SOURCES = {
         "embalses, y ríos. A 1:10m, así que los hexágonos de 10 km reciben también los afluentes del Ebro, el Tajo y el "
         "Guadalquivir. " + _PINNED,
         "used_for": ["Tierra extranjera (Portugal, Francia, Marruecos)", "Lagos y embalses", "Ríos",
-                     "Lente ¿A cuánto la playa?: las fronteras terrestres, aparte de la costa, y la costa de Portugal, Francia y Marruecos"],
+                     "Lente ¿A cuánto la playa?: las fronteras terrestres, aparte de la costa, y la costa de Portugal, Francia y Marruecos",
+                     "Juego «Tres ciudades»: el entorno (ríos), +10 % por regla del juego"],
     },
     "natural_earth_roads_es": {
         "title": "Natural Earth 1:10m: carreteras y ferrocarriles alrededor de España",
@@ -638,7 +639,7 @@ SOURCES = {
         "muestra; las provincias son la unión de sus municipios y de los territorios que comparten varios municipios "
         "(condominios). Las ciudades se sitúan en su capital municipal.",
         "used_for": ["Mapa: tierra y agua", "Límites provinciales", "Municipio de cada hexágono", "Posición de las ciudades",
-                     "Lente ¿A cuánto la playa?: la línea de costa"],
+                     "Lente ¿A cuánto la playa?: la línea de costa", "Juego «Tres ciudades»: el entorno (costa), +10 % por regla del juego"],
     },
     "wikidata_es": {
         "title": "Wikidata: Patrimonio Mundial, catedrales, museos, Bienes de Interés Cultural, castillos y plazas de toros "
