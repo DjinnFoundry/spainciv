@@ -68,6 +68,24 @@ class SpotsTest(unittest.TestCase):
         self.assertEqual(len([c for c in got["close"] if c[0] == "move"]), 2)
         self.assertEqual(got["empty"], [])
 
+    def test_crowded_hexes_get_smaller_circles_and_then_dots(self):
+        # Hex centres 17.32 map units apart along the row (radius 10). At 0.1 css px per unit they are 1.73 px apart:
+        # each circle stops at half the way to its neighbour, so a dot of at least 1.75 px, never a 5 px ring.
+        got = run('''
+            const g4 = makeGrid({ radius: 10, cols: 8, rows: 1 });
+            const r = (cells, scale) => [...S.spotRadii(g4, cells, 5, scale)].map((x) => +x.toFixed(3));
+            const crowded = { spots: true, values: [1, 1, 0, 0, 0, 0, 0, 3], ramp: ['#000000', '#ff0000'], domain: [0, 3] };
+            const rec = recorder(); rec.ctx.fill = function () { rec.calls.push(['fill', this.fillStyle]); };
+            S.drawSpots(rec.ctx, { scale: 0.1 }, { grid: g4, dim: null }, crowded);
+            out({ far: r([0, 7], 0.1), near: r([0, 1, 7], 0.1), mid: r([0, 1], 0.4), alone: r([3], 0.1),
+                  fills: rec.calls.filter((c) => c[0] === 'fill').length,
+                  rings: rec.calls.filter((c) => c[0] === 'stroke' && c[2] > 20).length });''')
+        self.assertEqual(got["far"], [5, 5])          # 12.1 px apart: full circles
+        self.assertEqual(got["near"], [1.75, 1.75, 5])  # 1.73 px apart: dots; the far one keeps its ring
+        self.assertEqual(got["mid"], [3.464, 3.464])  # 6.9 px apart: circles of half that
+        self.assertEqual(got["alone"], [5])
+        self.assertEqual((got["fills"], got["rings"]), (2, 1))  # the two neighbours filled, the lone hex a ring
+
     def test_only_a_map_with_such_a_lens_gets_the_overlay(self):
         got = run("""
             const app = (lenses) => { const o = []; return { lensById: new Map(lenses.map((l) => [l.id, l])),
