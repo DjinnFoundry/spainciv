@@ -17,7 +17,7 @@ DATA = ROOT / "sites" / "es" / "data"
 INTERIM = ROOT / "data" / "interim" / "es"
 INPUTS = ("world.json", "nation.json", "embalses.json", "avisos.json")
 BUILT = (DATA / V.FILE).exists() and (DATA / V.PADRON_FILE).exists()
-HAVE_INTERIMS = all((INTERIM / f"{n}.json").exists() for n in ("aemet_avisos", "ine_padron")) and \
+HAVE_INTERIMS = all((INTERIM / f"{n}.json").exists() for n in ("aemet_avisos", "ine_padron", "_world", "siane")) and \
     all((DATA / n).exists() for n in INPUTS)
 # A red day inside today's window (the DANA's, 774602 on 29-10-2024, fell out of it): rain in zone 701001.
 RED = ("701001", date(2026, 11, 11))
@@ -43,6 +43,14 @@ class WindowTest(unittest.TestCase):
         got = V.avisos_window(src, doc)
         self.assertEqual(got["zones"], [{"o": [0, 2], "r": [0]}, None, {"o": [2, 3], "r": [3]}])
         self.assertEqual(got["spain"], {"o": [0, 2, 3], "r": [0, 3]})
+        self.assertEqual(got["gaps"], [])
+
+    def test_only_the_archive_gaps_that_overlap_the_window_are_kept(self):
+        doc = {"years": [2026], "partial": {"2026": ["2026-01-01", "2026-11-29"]}, "zones": [],
+               "gaps": [{"from": "2024-06-15T09:33:27+00:00", "to": "2024-06-16T19:49:07+00:00", "hours": 34.3},
+                        {"from": "2025-11-28T22:00:00+00:00", "to": "2025-11-29T03:00:00+00:00", "hours": 5},
+                        {"from": "2026-03-02T10:00:00+00:00", "to": "2026-03-02T12:00:00+00:00", "hours": 2}]}
+        self.assertEqual(V.avisos_window({"days": {}}, doc)["gaps"], [["2025-11-28", "2025-11-29"], ["2026-03-02", "2026-03-02"]])
 
 
 class PadronTest(unittest.TestCase):
@@ -93,11 +101,14 @@ class BuildTest(unittest.TestCase):
     def test_shapes(self):
         doc, detail = self.doc, self.detail
         self.assertEqual(sorted(doc), ["avisos", "padron", "version", "vintages"])
+        self.assertEqual(sorted(doc["avisos"]), ["days", "end", "gaps", "spain", "zones"])
         self.assertEqual(len(doc["avisos"]["zones"]), len(self.avisos["zones"]))
         self.assertEqual([z is None for z in doc["avisos"]["zones"]], [z["coastal"] for z in self.avisos["zones"]])
         self.assertEqual(doc["avisos"]["days"], 366)
         n = len(self.world["counties"])
-        self.assertEqual((len(detail["now"]), len(detail["change"]), len(detail["states"])), (n, n, len(self.world["states"])))
+        self.assertEqual((len(detail["now"]), len(detail["change"]), len(detail["states"]), len(detail["cell"])),
+                         (n, n, len(self.world["states"]), n))
+        self.assertTrue(all(self.world["owner"][c] >= 0 for c in detail["cell"]), "every municipality on a land hex")
         self.assertEqual(sum(detail["now"]), doc["padron"]["spain"][0])
         self.assertTrue(all(v is not None for v in detail["change"]), "every municipality has both years today")
 
@@ -116,6 +127,14 @@ class BuildTest(unittest.TestCase):
         nation = json.loads((DATA / "nation.json").read_text())
         self.assertEqual(self.doc["vintages"], {"embalses": embalses["vintage"], "avisos": V.avisos_end(self.avisos),
                                                 "padron": nation["year"]})
+
+    def test_a_municipality_without_a_hex_gets_the_hex_of_its_main_town(self):
+        geoids = [c["geoid"] for c in self.world["counties"]]
+        coruna, toledo = geoids.index("15030"), geoids.index("45168")
+        cell = self.detail["cell"]
+        self.assertNotIn(coruna, self.world["county"])  # A Coruña owns no hex
+        self.assertEqual(self.world["county"][cell[coruna]], geoids.index("15058"))  # its town is in Oleiros's
+        self.assertEqual(self.world["county"][cell[toledo]], toledo)
 
     def test_check_passes_on_the_build(self):
         got = V.check(self.web)
@@ -139,9 +158,16 @@ class BuildTest(unittest.TestCase):
         def short_change(d, p): p["change"].pop()
         def wrong_sum(d, p): p["now"][0] += 1
         def wrong_spain(d, p): d["padron"]["spain"][0] += 1
+        def spain_drift(d, p):
+            sp = d["avisos"]["spain"]
+            sp["o"].remove(next(x for x in sp["o"] if x not in sp["r"]))
+        def made_up_gap(d, p): d["avisos"]["gaps"] = [["2026-11-01", "2026-11-02"]]
+        def short_cells(d, p): p["cell"].pop()
+        def sea_cell(d, p): p["cell"][0] = self.world["owner"].index(-1)
 
         for corrupt in (bump_vintage, old_padron, other_end, drop_zone, coastal_days, out_of_range, unsorted, red_outside,
-                        lost_day, spain_bad, short_now, short_change, wrong_sum, wrong_spain):
+                        lost_day, spain_bad, short_now, short_change, wrong_sum, wrong_spain, spain_drift, made_up_gap,
+                        short_cells, sea_cell):
             with self.subTest(corrupt.__name__), tempfile.TemporaryDirectory() as d:
                 web = Path(d)
                 for n in INPUTS:

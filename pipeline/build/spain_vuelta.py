@@ -8,9 +8,15 @@ files the lenses already have (DECISIONS A138, E389-E392, F152).
   counted by `spain_avisos.group_days` over every phenomenon, the group «todos» of avisos.json, so the two files cannot
   count differently. Coastal zones are null: «todos» counts land zones only (E240). `spain` is the union over the land
   zones.
+  `gaps` are avisos.json's archive gaps that overlap the window: the card says so when one falls after the visitor's
+  baseline, so an outage does not read as days without warnings.
 * **padron**: the year and the one before it, and Spain's residents in both. vuelta_padron.json carries the residents
   of each municipality of world.counties in the latest year and the change from the year before (null where INE has no
   figure for one of them), and the same pair for each province of world.states, the fallback for a new municipality.
+* **cell** (in vuelta_padron.json): each municipality's hex, the one holding its main town (SIANE's capital point),
+  moved onto the nearest land hex of its province when that hex is sea, as the population lens places a municipality
+  smaller than a hex (`lenses.centre_cell`). The card takes the basin and the warning zone from it, and a tap on a hex
+  offers the municipalities whose hex it is besides the one that owns it: 4311 of the 8132 own no hex.
 
 No build date and no text: a rebuild from the cache gives the same bytes, and the overlays vuelta.en.json and
 vuelta_padron.en.json are empty.
@@ -19,14 +25,17 @@ vuelta_padron.en.json are empty.
 from __future__ import annotations
 
 import json
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
+from ..core.hexgrid import HexGrid
 from ..core.store import load_interim, load_web, write_web
+from ..countries import active
+from .lenses import centre_cell
 from .spain_avisos import group_days
 
 COUNTRIES = ("es",)
-REQUIRES = ["aemet_avisos", "ine_padron", "world.json", "nation.json", "embalses.json", "avisos.json"]
+REQUIRES = ["_world", "siane", "aemet_avisos", "ine_padron", "world.json", "nation.json", "embalses.json", "avisos.json"]
 FILE, PADRON_FILE = "vuelta.json", "vuelta_padron.json"
 PRODUCES = [FILE, PADRON_FILE]
 
@@ -59,7 +68,9 @@ def avisos_window(src: dict, doc: dict) -> dict:
         zones.append(window(o, r, end))
         any_o |= o
         any_r |= r
-    return {"end": end.isoformat(), "days": DAYS, "zones": zones, "spain": window(any_o, any_r, end)}
+    first = date.fromordinal(end.toordinal() - DAYS + 1).isoformat()
+    gaps = [[g["from"][:10], g["to"][:10]] for g in doc.get("gaps", []) if g["to"][:10] >= first and g["from"][:10] <= end.isoformat()]
+    return {"end": end.isoformat(), "days": DAYS, "zones": zones, "spain": window(any_o, any_r, end), "gaps": gaps}
 
 
 def padron_files(src: dict, world: dict) -> tuple[dict, dict]:
@@ -79,6 +90,17 @@ def padron_files(src: dict, world: dict) -> tuple[dict, dict]:
     return block, detail
 
 
+def home_cells(world_interim: dict, lau: dict) -> list[int]:
+    """Each municipality's hex (see the module doc), aligned with the interim's counties; -1 for one SIANE does not
+    place."""
+    proj, grid = active().world_projection(world_interim), HexGrid(**world_interim["grid"])
+    owner, samples = world_interim["owner"], world_interim["county_samples"]
+    region = {fips: i for i, fips in enumerate(world_interim["states"])}
+    centre = {m["geoid"]: m["centre"] for m in lau["municipalities"]}
+    return [centre_cell(grid, owner, samples, *proj(*centre[g]), region.get(g[:2], -1))[0] if g in centre else -1
+            for g in world_interim["counties"]]
+
+
 def build() -> None:
     world = load_web("world.json")
     embalses, avisos, nation = load_web("embalses.json"), load_web("avisos.json"), load_web("nation.json")
@@ -86,6 +108,10 @@ def build() -> None:
     if nation["year"] != padron["year"]:
         raise ValueError(f"nation.json is of the Padrón {nation['year']}, ine_padron of {padron['year']}")
     block, detail = padron_files(padron, world)
+    wi = load_interim("_world")
+    if wi["counties"] != [c["geoid"] for c in world["counties"]]:
+        raise ValueError("_world and world.json list different municipalities")
+    detail["cell"] = home_cells(wi, load_interim("siane"))
     warn = avisos_window(load_interim("aemet_avisos"), avisos)
     write_web(FILE, {
         "version": VERSION,
@@ -95,7 +121,7 @@ def build() -> None:
     write_web(PADRON_FILE, detail)
     print(f"    {sum(len(z['o']) for z in warn['zones'] if z)} zone-days in the {DAYS} days to {warn['end']}; "
           f"Padrón {padron['year'] - 1}–{padron['year']} for {sum(v is not None for v in detail['change'])} of "
-          f"{len(detail['change'])} municipalities")
+          f"{len(detail['change'])} municipalities; {sum(c >= 0 for c in detail['cell'])} placed on a hex")
 
 
 # --- check ------------------------------------------------------------------------------------------------------
@@ -118,8 +144,9 @@ def _offsets_ok(w, days: int) -> str | None:
 def check(web_dir) -> list[tuple[str, str]]:
     """vuelta.json against the files it follows: its vintages are those of embalses.json, avisos.json and nation.json;
     one zone per avisos.json zone, null for the coastal ones; offsets in range, ascending, red within orange-or-red;
-    each land zone's days of the current year equal avisos.json's «todos» count when the window holds the whole year
-    so far; vuelta_padron.json one value per municipality, summing to Spain's residents in vuelta.json and nation.json.
+    each land zone's days of the current year, and Spain's, equal avisos.json's «todos» counts when the window holds the
+    whole year so far; the gaps are avisos.json's that overlap the window; vuelta_padron.json one value per
+    municipality, summing to Spain's residents in vuelta.json and nation.json, and a land hex for each municipality.
     NOTE without the files."""
     web_dir = Path(web_dir)
     path, ppath = web_dir / FILE, web_dir / PADRON_FILE
@@ -159,9 +186,25 @@ def check(web_dir) -> list[tuple[str, str]]:
                     bad.append(f"zone {ref['code']}: {got} days in {end.year}, avisos.json {counts[k]}")
     if why := _offsets_ok(warn.get("spain"), days):
         bad.append(f"spain: {why}")
+    else:
+        last = (end - date(end.year, 1, 1)).days
+        ref = avisos["spain"]["todos"].get(str(end.year))
+        got = [sum(1 for x in warn["spain"][lv] if x <= last) for lv in "or"]
+        if last < days and ref is not None and got != ref:
+            bad.append(f"spain: {got} days in {end.year}, avisos.json {ref}")
+    first = (end - timedelta(days=days - 1)).isoformat()
+    want_gaps = [[g["from"][:10], g["to"][:10]] for g in avisos.get("gaps", []) if g["to"][:10] >= first and g["from"][:10] <= warn["end"]]
+    if warn.get("gaps") != want_gaps:
+        bad.append(f"gaps {warn.get('gaps')!r}, avisos.json in the window {want_gaps!r}")
     n = len(world["counties"])
     if len(detail["now"]) != n or len(detail["change"]) != n:
         bad.append(f"vuelta_padron: {len(detail['now'])} / {len(detail['change'])} values for {n} municipalities")
+    cells = detail.get("cell", [])
+    if len(cells) != n:
+        bad.append(f"vuelta_padron: {len(cells)} hexes for {n} municipalities")
+    elif off := [world["counties"][k]["geoid"] for k, c in enumerate(cells)
+                 if not isinstance(c, int) or not 0 <= c < len(world["owner"]) or world["owner"][c] < 0]:
+        bad.append(f"vuelta_padron: {len(off)} municipalities without a land hex ({', '.join(off[:5])})")
     if len(detail.get("states", [])) != len(world["states"]):
         bad.append(f"vuelta_padron: {len(detail.get('states', []))} provinces for {len(world['states'])}")
     total, p = sum(x or 0 for x in detail["now"]), doc["padron"]
@@ -174,4 +217,4 @@ def check(web_dir) -> list[tuple[str, str]]:
     land = sum(z is not None for z in zones)
     return [("PASS", f"{FILE}: vintages {v['embalses']}, {v['avisos']}, {v['padron']} match their files; {land} land "
                      f"zones over {days} days, {end.year} as avisos.json counts it; Padrón of {n} municipalities sums "
-                     f"to nation.json")]
+                     f"to nation.json, each on a land hex")]
