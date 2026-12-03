@@ -139,7 +139,7 @@ $drought_rows_es
 Solo $raids_places_es, desde la Edad Media hasta la Edad Industrial: cada $raids_check_es turnos pueden desembarcar
 corsarios en una civilización con alguna ciudad en la costa, más probable cuanto más costa tiene. Con al menos una
 $raids_tower_es por cada ciudad de la costa ($raids_tech_es, +$raids_culture_es de cultura, solo en tierra junto a la
-costa), el aviso llega a tiempo y la costa pierde la cosecha (−$raids_food_es % de comida durante $raids_food_turns_es
+costa y solo para esas comunidades), el aviso llega a tiempo y la costa pierde la cosecha (−$raids_food_es % de comida durante $raids_food_turns_es
 turnos); sin ellas, pagas $raids_cost_es de oro o cada ciudad de la costa pierde $raids_pop_es de población. Dato
 (Wikidata, CC0, $raids_date_es): $raids_towers_es torres de vigilancia a $raids_km_es km o menos del mar, el
 $raids_bic_es Bien de Interés Cultural, a una mediana de $raids_spacing_es km de la más cercana, el $raids_med_es en
@@ -290,7 +290,8 @@ $drought_rows_en
 
 Only $raids_places_en, from the Medieval era until the Industrial era: every $raids_check_en turns corsairs may land
 in a civilization with a coastal city, the likelier the more coast it holds. With at least one $raids_tower_en for
-each coastal city ($raids_tech_en, +$raids_culture_en culture, only on land next to the coast), the warning comes in
+each coastal city ($raids_tech_en, +$raids_culture_en culture, only on land next to the coast and only for those
+communities), the warning comes in
 time and the coast loses its harvest (−$raids_food_en% food for $raids_food_turns_en turns); without them, you pay
 $raids_cost_en gold or each coastal city loses $raids_pop_en population. Data (Wikidata, CC0, $raids_date_en):
 $raids_towers_en watchtowers $raids_km_en km or less from the sea, $raids_bic_en of them Bienes de Interés Cultural,

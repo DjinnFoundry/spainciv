@@ -17,13 +17,16 @@ What is data and what is convention:
 
 The gate (E534): Unciv cannot tell one sea from another on a tile, so the raid is for the civilizations tagged
 NATION_TAG, the communities with a Mediterranean shore (MEDITERRANEAN); summary() fails unless nearly all coastal
-towers stand in them (MED_SHARE_MIN). The warning: a civilization with at least one unpillaged Coastal watchtower per
-coastal city gets the warned choice only; any other gets the ransom (while it can pay) and refusing it.
+towers stand in them (MED_SHARE_MIN). Only those civilizations can build the Coastal watchtower too: elsewhere it
+would be culture for nothing. The warning: a civilization with at least one unpillaged Coastal watchtower per coastal
+city gets the warned choice only; any other gets the ransom (while it can pay) and refusing it.
 
 Unciv 5.0.1 (core/src/com/unciv): `Owned [Coastal] Tiles` counts owned land tiles next to a Coast tile
 (Tile.isAdjacentToCoast); `Owned [Coastal watchtower] Tiles` the tiles with that improvement unpillaged
 (Tile.matchesSingleFilter); `[Coastal] Cities` the coastal cities (City.matchesFilter); a nation's unique with no
-type is a tag (Nation.matchesFilter → hasTagUnique), and `<hidden from users>` keeps it off the nation's page.
+type is a tag (Nation.matchesFilter → hasTagUnique), and `<hidden from users>` keeps it off the nation's page; an
+improvement's `Only available` with `<for [...] Civilizations>` keeps it from every other civilization
+(TileImprovementFunctions).
 """
 
 from __future__ import annotations
@@ -35,8 +38,10 @@ from pathlib import Path
 from ..core.lang import Text, and_list, pick, tr
 from ..sources.es.provinces import COMMUNITY_NAMES
 from . import game_copy as copy
+from . import spain_unciv_fire as fire
 from . import unciv
 from . import unciv_events as ev
+from .spain_torres import sack_title
 from .texts_es import date_text
 
 EVENT = "Raiders on the coast"  # the event's name in Events.json
@@ -45,11 +50,12 @@ NATION_TAG = "Mediterranean shore"  # the tag unique of the nations the raid can
 CHECK_TURNS = 10  # turns between checks
 RAIDS_PER_TURN = 0.25  # raids a turn over the whole Mediterranean shore, shared by its Coastal tiles (convention)
 MEDIEVAL, INDUSTRIAL = "Medieval era", "Industrial era"  # the window: from the first, before the second
-RANSOM_COSTS = ((MEDIEVAL, INDUSTRIAL, 150),)  # the ransom, as the fire brigades cost in those eras
+# the ransom: the fire brigades' price for the eras of the window
+RANSOM_COSTS = tuple(c for c in fire.COSTS if c[0] == MEDIEVAL and c[1] == INDUSTRIAL)
 FOOD_PCT = -25  # food in the coastal cities when warned in time (the harvest burns)
 FOOD_TURNS = 5
 POP = -1  # population in each coastal city when the ransom is not paid
-AI_PAY_WEIGHT_PCT = 100  # AI civilizations pay twice as often as they refuse, when they can pay
+AI_PAY_WEIGHT_PCT = fire.AI_PAY_WEIGHT_PCT  # AI civilizations lean to pay as they do for the brigades
 TECH = "Engineering"  # the Fort's technology
 CULTURE = 1
 TURNS_TO_BUILD = 5
@@ -57,6 +63,7 @@ MEDITERRANEAN = ("01", "04", "09", "10", "14")  # Andalucía, Illes Balears, Cat
 MED_SHARE_MIN = 0.95  # summary() fails if fewer of the coastal towers stand in MEDITERRANEAN
 COASTAL = "Owned [Coastal] Tiles"
 TOWERS = f"Owned [{IMPROVEMENT}] Tiles"
+ONLY_TAGGED = f"<for [{NATION_TAG}] Civilizations>"
 COASTAL_CITIES = "[Coastal] Cities"
 WARNED = ev.more_than(TOWERS, f"[{COASTAL_CITIES}] - 1")  # at least one tower per coastal city
 UNWARNED = f"<when number of [{TOWERS}] is less than [{COASTAL_CITIES}]>"
@@ -79,7 +86,8 @@ TEXTS = {
                 "Wikidata recoge {sacks} saqueos de corsarios en la costa de España.",
                 "At dawn there are sails nobody expected off the beach, and a galliot has already put men ashore. "
                 "Wikidata records {sacks} corsair raids on Spain's coast."),
-    "warned": tr("La almenara dio la alarma: todos tras los muros", "The beacon gave the alarm: everyone behind the walls"),
+    "warned": tr("La almenara dio la alarma y todos corrieron tras los muros",
+                 "The beacon gave the alarm and everyone ran behind the walls"),
     "warned_effect": tr("Los corsarios queman lo que hay en el campo: tus ciudades de la costa tienen {food} % de comida "
                         "durante {turns} turnos.",
                         "The corsairs burn what is in the fields: your coastal cities get {food}% food for {turns} "
@@ -100,6 +108,8 @@ IMPROVEMENT_NAME = tr("Torre almenara", IMPROVEMENT)
 IMPROVEMENT_TEXTS = {
     "improvement_warn": tr("Si tienes al menos una torre almenara por cada ciudad de la costa, el aviso llega a tiempo.",
                            "With at least one coastal watchtower for each coastal city, the warning comes in time."),
+    "improvement_who": tr("Solo pueden construirla {places}, las comunidades a las que llega el desembarco.",
+                          "Only {places} can build it, the communities the raid can reach."),
     "improvement_convention": tr("Frecuencia, alcance y efectos son una convención del juego.",
                                  "Frequency, reach and effects are a game convention."),
     "improvement_towers": tr("Wikidata sitúa {towers} torres de vigilancia a {km} km o menos del mar.",
@@ -142,22 +152,22 @@ def summary(torres: dict, grid: unciv.Grid, tiles: list[unciv.Tile], of_tile: di
         raise RuntimeError(f"only {share:.1%} of the coastal towers stand in {MEDITERRANEAN}: the gate and the "
                            "Civilopedia's «almost all» need another look")
     m = sum(1 for t in coastal_tiles(grid, tiles) if of_tile.get(t) in MEDITERRANEAN)
-    first, last = sacks[0], sacks[-1]
+    first, last = sack_title(sacks[0]), sack_title(sacks[-1])
+    first_year, last_year = str(sacks[0]["year"]), str(sacks[-1]["year"])  # years, never with a thousands separator
     numbers = {
         "sacks": copy.approx_text(len(sacks)), "food": FOOD_PCT, "turns": FOOD_TURNS, "pop": -POP, "k": CHECK_TURNS,
         "places": and_list([COMMUNITY_NAMES[c] for c in MEDITERRANEAN]),
         "towers": in_both(lambda lang: copy.rounded(f["n_coastal"], lang)),
         "km": torres["rules"]["coast_km"],
         "spacing": in_both(lambda lang: copy.approx(f["median_spacing_km"], lang, near=copy.ROUND_TOLERANCE)),
-        "first": first["name"], "first_year": str(first["year"]), "last": last["name"],
-        "last_year": str(last["year"]),  # a year, never with a thousands separator
+        "first": first, "first_year": first_year, "last": last, "last_year": last_year,
         "bic": in_both(lambda lang: copy.rounded_pct(f["bic_share"], lang)).map(lambda s, _: s[:1].upper() + s[1:]),
         "date": date_text(date.fromisoformat(torres["retrieved"])),
     }
     return {
         "n_towers": f["n_coastal"], "n_placed": f["n_placed"], "coast_km": torres["rules"]["coast_km"],
         "sack_km": torres["rules"]["sack_km"], "bic_share": f["bic_share"], "median_spacing_km": f["median_spacing_km"],
-        "sacks": {"n": len(sacks), "first": [first["name"], first["year"]], "last": [last["name"], last["year"]]},
+        "sacks": {"n": len(sacks), "first": [first, sacks[0]["year"]], "last": [last, sacks[-1]["year"]]},
         "med_share": round(share, 3), "coastal_tiles_med": m, "check_turns": CHECK_TURNS,
         "raids_per_turn": RAIDS_PER_TURN, "ransom_costs": [list(c) for c in RANSOM_COSTS], "food_pct": FOOD_PCT,
         "food_turns": FOOD_TURNS, "pop": POP, "tech": TECH, "culture": CULTURE, "nations": list(MEDITERRANEAN),
@@ -192,7 +202,7 @@ def triggers(s: dict) -> list[str]:
     window, one line per percent of chance on their Coastal tiles."""
     window = ev.era_conditions(MEDIEVAL, INDUSTRIAL) + " " + ev.more_than(COASTAL_CITIES, 0)
     return ev.band_triggers(EVENT, COASTAL, bands(s["coastal_tiles_med"]), CHECK_TURNS,
-                            civs=f"<for [{NATION_TAG}] Civilizations>", extra=window)
+                            civs=ONLY_TAGGED, extra=window)
 
 
 def events_json(s: dict) -> list[dict]:
@@ -210,12 +220,14 @@ def events_json(s: dict) -> list[dict]:
 
 
 def improvement_json(s: dict) -> dict:
-    """The improvement's entry in jsons/TileImprovements.json (TileImprovement.kt fields): on Coastal land, with
-    Engineering, +CULTURE culture, never replaced by automated workers; its Civilopedia lines, two with a link."""
+    """The improvement's entry in jsons/TileImprovements.json (TileImprovement.kt fields): on Coastal land, only for
+    the tagged civilizations (the others never see it offered), with Engineering, +CULTURE culture, never replaced by
+    automated workers; its Civilopedia lines, two with a link."""
     links = {k: LINKS[key] for k, key in enumerate(IMPROVEMENT_TEXTS) if key in LINKS}
     return {"name": IMPROVEMENT, "terrainsCanBeBuiltOn": ["Land"], "turnsToBuild": TURNS_TO_BUILD,
             "techRequired": TECH, "culture": CULTURE,
-            "uniques": ["Can only be built on [Coastal] tiles", "Will not be replaced by automated units"],
+            "uniques": ["Can only be built on [Coastal] tiles", ev.only_available(ONLY_TAGGED),
+                        "Will not be replaced by automated units"],
             "civilopediaText": [{"text": pick(line, "en"), **({"link": links[k]} if k in links else {})}
                                 for k, line in enumerate(s["improvement"]["pedia"])]}
 
@@ -267,8 +279,8 @@ def improvements(summary: dict) -> list[dict]:
 
 
 def check(web_dir) -> list[tuple[str, str]]:
-    """unciv.json's raid: its towers are the lens's coastal towers, nearly all on the Mediterranean shore; M above 0;
-    the improvement's name is no base improvement's. Nothing without an Unciv map."""
+    """unciv.json's raid: its towers nearly all on the Mediterranean shore; M above 0. Nothing without an Unciv
+    map."""
     path = Path(web_dir) / "unciv.json"
     if not path.exists():
         return []
@@ -280,8 +292,6 @@ def check(web_dir) -> list[tuple[str, str]]:
         fails.append(f"{s['med_share']:.1%} of the towers on the Mediterranean shore")
     if s["coastal_tiles_med"] <= 0:
         fails.append("no Coastal tiles on the Mediterranean shore")
-    if IMPROVEMENT in BASE_IMPROVEMENTS:
-        fails.append(f"{IMPROVEMENT} would replace Unciv's own improvement")
     if fails:
         return [("FAIL", f"unciv.json coast raids: {'; '.join(fails)}")]
     m = s["coastal_tiles_med"]

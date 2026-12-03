@@ -22,6 +22,8 @@ Event chains keep their state in hidden stockpiled resources (DECISIONS A89), ch
 
 from __future__ import annotations
 
+from fractions import Fraction
+
 from . import unciv, game_copy
 
 SPEED = "<(modified by game speed)>"
@@ -95,6 +97,12 @@ def only_available(*conditions: str) -> str:
 
 def weight_line(pct: int) -> str:
     return f"[+{pct}]% weight to this choice for AI decisions"
+
+
+def ai_share(pct: int) -> Fraction:
+    """How often an AI civilization picks a choice carrying weight_line(pct) over one without it: Unciv weighs the
+    choice × (1 + pct / 100), so (100 + pct) / (200 + pct)."""
+    return Fraction(100 + pct, 200 + pct)
 
 
 def pay_choices(text: str, costs, extra_uniques=(), ai_weight: int = 0, conditions=(), effects=(),

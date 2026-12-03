@@ -35,7 +35,6 @@ from __future__ import annotations
 import json
 import math
 from datetime import date
-from fractions import Fraction
 from html import escape
 from string import Template
 from typing import Callable
@@ -584,7 +583,7 @@ def fire_fields(summary: dict, lang: str) -> dict:
     spain = {c["class"]: c["tiles"] for c in f["classes"]}
     examples = [[name, *(str(e[k]) for k in ("Land", "Hill", "Mountain")), pct(fire.chance(fire.owned(e, w)) / 100, 0, lang)]
                 for name, e in zip(FIRE_EXAMPLES[lang], (*fire.EXAMPLES, spain), strict=True)]
-    ai = Fraction(100 + fire.AI_PAY_WEIGHT_PCT, 200 + fire.AI_PAY_WEIGHT_PCT)  # Unciv: weight × (1 + pct / 100)
+    ai = unciv_events.ai_share(fire.AI_PAY_WEIGHT_PCT)
     (_, _, cost_1), (_, _, cost_2), (_, _, cost_3) = fire.COSTS
     return {
         "fire_n": f["great_fires"], "fire_ha": f["threshold_ha"], "fire_from": f["years"][0], "fire_to": f["years"][1],
@@ -622,7 +621,7 @@ def fiesta_fields(summary: dict, lang: str) -> dict:
     c = summary["fiesta_chain"]
     chance = {n: pct(fiestas.chance(n, c) / 100, 0, lang) for n in (1, 4, 10)}
     data = [[label, num(c[key], None, lang), source] for label, key, source in FIESTA_DATA[lang]]
-    ai = Fraction(100 + fiestas.AI_APPLY_WEIGHT_PCT, 200 + fiestas.AI_APPLY_WEIGHT_PCT)  # Unciv: weight × (1 + pct / 100)
+    ai = unciv_events.ai_share(fiestas.AI_APPLY_WEIGHT_PCT)
     success = lambda rung: (pct(c["success_pct"][fiestas.STATE_RUNGS[rung]] / 100, 0, lang)
                             if rung in fiestas.STATE_RUNGS else "—")  # the regional declaration always succeeds
     gold = lambda rung: " / ".join(num(g, None, lang) for _, _, g in fiestas.costs(rung))  # by era span
@@ -764,8 +763,12 @@ def silo_fields(summary: dict, lang: str) -> dict:
             "silo_tonnes": game_copy.rounded(s["tonnes"], lang, True)}  # the templates follow it with «toneladas»
 
 
-RAIDS_TECH = tr("Ingeniería", "Engineering")  # Unciv's Spanish (Spanish.properties)
+RAIDS_TECH = tr("Ingeniería", raids.TECH)  # Unciv's Spanish (Spanish.properties)
 RAIDS_EXAMPLE = 10  # the page's example: a civilization with this many Coastal tiles
+
+
+def lower_first(s: str) -> str:
+    return s[:1].lower() + s[1:]
 
 
 def raids_fields(summary: dict, lang: str) -> dict:
@@ -773,10 +776,11 @@ def raids_fields(summary: dict, lang: str) -> dict:
     figures (the Civilopedia rounds them)."""
     r = summary["coast_raids"]
     m, (_, _, cost) = r["coastal_tiles_med"], raids.RANSOM_COSTS[0]
-    ai = Fraction(100 + raids.AI_PAY_WEIGHT_PCT, 200 + raids.AI_PAY_WEIGHT_PCT)  # Unciv: weight × (1 + pct / 100)
+    ai = unciv_events.ai_share(raids.AI_PAY_WEIGHT_PCT)
     (first, first_year), (last, last_year) = r["sacks"]["first"], r["sacks"]["last"]
     return {
-        "raids_name": pick(r["texts"]["name"], lang), "raids_tower": pick(r["improvement"]["name"], lang),
+        "raids_name": pick(r["texts"]["name"], lang),
+        "raids_tower": lower_first(pick(r["improvement"]["name"], lang)),  # inside running text
         "raids_places": pick(and_list([COMMUNITY_NAMES[c] for c in r["nations"]]), lang),
         "raids_check": r["check_turns"], "raids_food": -r["food_pct"], "raids_food_turns": r["food_turns"],
         "raids_pop": -r["pop"], "raids_cost": cost, "raids_tech": pick(RAIDS_TECH, lang), "raids_culture": r["culture"],
@@ -785,8 +789,8 @@ def raids_fields(summary: dict, lang: str) -> dict:
         "raids_placed": r["n_placed"], "raids_km": num(r["coast_km"], None, lang),
         "raids_bic": pct(r["bic_share"], 1, lang), "raids_spacing": num(r["median_spacing_km"], 1, lang),
         "raids_med": pct(r["med_share"], 1, lang), "raids_sacks": r["sacks"]["n"],
-        "raids_sack_km": num(r["sack_km"], None, lang), "raids_first": first, "raids_first_year": first_year,
-        "raids_last": last, "raids_last_year": last_year, "raids_per_turn": num(r["raids_per_turn"], 2, lang),
+        "raids_sack_km": num(r["sack_km"], None, lang), "raids_first": pick(first, lang),
+        "raids_first_year": first_year, "raids_last": pick(last, lang), "raids_last_year": last_year, "raids_per_turn": num(r["raids_per_turn"], 2, lang),
         "raids_m": m, "raids_all": raids.chance(m, m), "raids_example": RAIDS_EXAMPLE,
         "raids_example_pct": raids.chance(RAIDS_EXAMPLE, m), "raids_bands": len(raids.bands(m)),
     }

@@ -3,6 +3,7 @@ rules and as built into unciv.json and the mod's files; and the shared band help
 fiestas ladder and the drought (pipeline/build/unciv_events.py), which must leave their lines as they were."""
 
 import io
+from fractions import Fraction
 import json
 import re
 import unittest
@@ -77,6 +78,13 @@ class SharedHelpersTest(unittest.TestCase):
         old = [f"Triggers a [{drought.WARNING}] event <upon turn start> {ev.MAJOR} <with [{p}]% chance> "
                f"{ev.band_condition(expr, lo, hi)} {drought.lock_conditions()} {ev.HIDDEN}" for p, lo, hi in drought.bands()]
         self.assertEqual(drought.global_uniques(summary)[:len(old)], old)
+
+    def test_the_ransom_and_the_ai_share_are_the_brigades(self):
+        self.assertEqual(R.RANSOM_COSTS, ((R.MEDIEVAL, R.INDUSTRIAL, 150),))
+        self.assertIn(R.RANSOM_COSTS[0], fire.COSTS)
+        self.assertEqual(R.AI_PAY_WEIGHT_PCT, fire.AI_PAY_WEIGHT_PCT)
+        self.assertEqual(ev.ai_share(100), Fraction(2, 3))
+        self.assertEqual(ev.ai_share(0), Fraction(1, 2))
 
     def test_costs_by_era_covers_the_window(self):
         self.assertEqual(ev.costs_by_era(R.RANSOM_COSTS, R.MEDIEVAL, R.INDUSTRIAL),
@@ -159,6 +167,8 @@ class BuiltTest(unittest.TestCase):
         self.assertGreater(s["coastal_tiles_med"], 0)
         self.assertLessEqual(s["n_placed"], s["n_towers"])
         self.assertEqual((s["sacks"]["first"][1], s["sacks"]["last"][1]), (1397, 1640))
+        self.assertEqual(pick(s["sacks"]["first"][0], "en"), "Sack of Torreblanca")
+        self.assertEqual(pick(s["sacks"]["first"][0], "es"), "Saqueo de Torreblanca")
         self.assertEqual(s["nations"], list(R.MEDITERRANEAN))
 
     def test_the_improvement_validates_against_unciv_s_schema(self):
@@ -168,8 +178,23 @@ class BuiltTest(unittest.TestCase):
         (tower,) = improvements
         self.assertEqual((tower["name"], tower["techRequired"], tower["culture"], tower["terrainsCanBeBuiltOn"]),
                          (R.IMPROVEMENT, "Engineering", 1, ["Land"]))
-        self.assertEqual(tower["uniques"], ["Can only be built on [Coastal] tiles", "Will not be replaced by automated units"])
+        self.assertEqual(tower["uniques"], ["Can only be built on [Coastal] tiles",
+                                            f"Only available <for [{R.NATION_TAG}] Civilizations> {ev.HIDDEN}",
+                                            "Will not be replaced by automated units"])
         self.assertEqual([p.get("link") for p in tower["civilopediaText"] if p.get("link")], [R.DLE, R.WIKIDATA])
+
+    def test_only_the_tagged_nations_can_build_it(self):
+        """The improvement's Only available line names the same tag the five Mediterranean nations carry, so Galicia,
+        Asturias or Canarias never see it offered (Unciv: TileImprovementFunctions, OnlyAvailable)."""
+        (tower,) = json.loads(self.read("jsons/TileImprovements.json"))
+        gates = [u for u in tower["uniques"] if u.startswith("Only available")]
+        self.assertEqual(gates, [ev.only_available(f"<for [{R.NATION_TAG}] Civilizations>")])
+        nations = json.loads(self.read("jsons/Nations.json"))
+        tagged = {n["code"] for n in self.summary["nations"]
+                  if any(f"{R.NATION_TAG} {ev.HIDDEN}" in m.get("uniques", []) and m["name"] == n["name"]
+                         for m in nations)}
+        self.assertEqual(tagged, set(R.MEDITERRANEAN))
+        self.assertTrue(any("Only " in p["text"] for p in tower["civilopediaText"]))  # the Civilopedia says so
 
     def test_its_name_is_no_base_improvement_or_building(self):
         self.assertNotIn(R.IMPROVEMENT, R.BASE_IMPROVEMENTS | silos.BASE_BUILDINGS | wonders.BASE_WONDERS)
@@ -201,6 +226,7 @@ class BuiltTest(unittest.TestCase):
         sacks = next(line for line in lines if "1397" in line)
         self.assertEqual([m.group() for m in unciv.rewritten_numbers(sacks)], ["1397", "1640"])
         self.assertTrue(sacks.startswith("{The oldest raid it records is"), sacks)  # words in braces, years outside
+        self.assertIn("Sack of Torreblanca", sacks)
         properties = self.read("jsons/translations/Spanish.properties").decode("utf-8")
         for line in properties.splitlines():
             self.assertIsNone(re.search(r"\b1[3-6]\d\d\b", line.split(" = ", 1)[0]), line)
