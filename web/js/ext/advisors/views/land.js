@@ -8,6 +8,7 @@ import { LAND_KEYS, LAND_LABEL, LAND_COLOR, rowsHighlight } from "../core/data.j
 import { t } from "../../../i18n.js";
 import { mountZoning } from "./landZoning.js";
 import { mountAquifers } from "./landAquifers.js";
+import { mountSilos } from "./landSilos.js";
 
 const SHORT = { forest: "adv.landShort.forest", crop: "adv.landShort.crop", pasture: "adv.landShort.pasture", grass: "adv.landShort.grass",
   shrub: "adv.landShort.shrub", wetland: "adv.landShort.wetland", developed: "adv.landShort.developed" };
@@ -159,6 +160,7 @@ export function mount(ctx) {
   drawShape();
   mountZoning(ctx); // Spain's town-plan land classes, where clasificacion_suelo.json exists
   mountAquifers(ctx); // Spain's groundwater bodies, where acuiferos.json exists
+  mountSilos(ctx); // the State's wheat silos, where silos.json exists
 
   // --- who works the land ---------------------------------------------------------------------------------------
   const food = app.data.nation.yields?.find((y) => y.key === "food");
