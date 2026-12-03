@@ -167,12 +167,56 @@ class Conprel(unittest.TestCase):
         self.assertEqual([C.chapter_key("G", "1     "), C.chapter_key("I", "3"), C.chapter_key("G", "220.00")],
                          ["G1", "I3", None])
 
-    def test_areas_must_add_up_to_chapters_1_to_7(self):
-        ok = {"name": "Zarzalejo", "chapters": {"G1": 600.0, "G6": 400.0, "G9": 50.0}, "areas": {"1": 700.0, "9": 300.4}}
-        C.check_areas({"28183": ok})
-        bad = {**ok, "areas": {"1": 700.0, "9": 302.0}}
-        with self.assertRaisesRegex(RuntimeError, "28183 \\(Zarzalejo\\)"):
-            C.check_areas({"28183": bad})
+    def test_income_keys_are_articles_and_the_concepts_of_article_11(self):
+        self.assertEqual([C.income_key(a) for a in ("42    ", "4t", "113   ", "115", "220   ", "1", "220.00")],
+                         ["42", "4t", "113", "115", None, None, None])
+
+    ZARZALEJO = {"name": "Zarzalejo", "chapters": {"G1": 600.0, "G6": 400.0, "G9": 50.0, "I1": 500.0, "I4": 300.0},
+                 "programmes": {"132": 700.0, "338": 50.0, "920": 300.4},
+                 "income": {"11": 450.0, "113": 400.0, "115": 50.0, "13": 50.0, "42": 290.0, "4t": 10.0}}
+
+    def test_the_detail_must_add_up_to_its_chapters_within_a_euro(self):
+        C.check_detail({"28183": self.ZARZALEJO})  # 1050.4 of programmes against 1050 of chapters 1-9
+
+    def test_programme_groups_must_add_up_to_spending_chapters_1_to_9(self):
+        # chapter 9 counts too: the old check of areas against chapters 1-7 would have taken this as right
+        bad = {**self.ZARZALEJO, "programmes": {"132": 700.0, "920": 300.0}}
+        with self.assertRaisesRegex(RuntimeError, "28183 \\(Zarzalejo\\): programme groups add up to 1000"):
+            C.check_detail({"28183": bad})
+
+    def test_income_articles_must_add_up_to_their_chapter(self):
+        bad = {**self.ZARZALEJO, "income": {**self.ZARZALEJO["income"], "4t": 12.0}}
+        with self.assertRaisesRegex(RuntimeError, "28183 \\(Zarzalejo\\): income articles of chapter 4"):
+            C.check_detail({"28183": bad})
+
+    def test_the_concepts_of_article_11_must_add_up_to_it(self):
+        bad = {**self.ZARZALEJO, "income": {**self.ZARZALEJO["income"], "115": 52.0}}
+        with self.assertRaisesRegex(RuntimeError, "Zarzalejo\\): the concepts of article 11"):
+            C.check_detail({"28183": bad})
+
+    def test_detail_keeps_chapters_groups_articles_and_property_concepts(self):
+        found = {1: {"code": "28183"}}
+        economic = [{"id": 1, "tipreig": "G", "cdcta": "1     ", "importer": Decimal("600")},
+                    {"id": 1, "tipreig": "G", "cdcta": "120.00", "importer": Decimal("600")},  # below chapter: no
+                    {"id": 1, "tipreig": "I", "cdcta": "1     ", "importer": Decimal("450")},
+                    {"id": 1, "tipreig": "I", "cdcta": "11    ", "importer": Decimal("450")},
+                    {"id": 1, "tipreig": "I", "cdcta": "113   ", "importer": Decimal("400")},
+                    {"id": 1, "tipreig": "I", "cdcta": "115   ", "importer": Decimal("50")},
+                    {"id": 1, "tipreig": "I", "cdcta": "391   ", "importer": Decimal("9")},  # a concept of 39: no
+                    {"id": 1, "tipreig": "G", "cdcta": "12    ", "importer": Decimal("600")},  # a spending article: no
+                    {"id": 2, "tipreig": "I", "cdcta": "42    ", "importer": Decimal("1")},  # not an ayuntamiento
+                    {"id": 1, "tipreig": "I", "cdcta": "42    ", "importer": None}]
+        functional = [{"id": 1, "cdcta": "1     ", "cdfgr": "1     ", "importe": Decimal("600")},
+                      {"id": 1, "cdcta": "1     ", "cdfgr": "13    ", "importe": Decimal("600")},
+                      {"id": 1, "cdcta": "1     ", "cdfgr": "132   ", "importe": Decimal("500")},
+                      {"id": 1, "cdcta": "9     ", "cdfgr": "132   ", "importe": Decimal("50")},
+                      {"id": 1, "cdcta": "2     ", "cdfgr": "1320  ", "importe": Decimal("70")},
+                      {"id": 1, "cdcta": "1     ", "cdfgr": "338   ", "importe": Decimal("100")}]
+        chapters, programmes, income = C.detail(functional, economic, found)
+        self.assertEqual(dict(chapters[1]), {"G1": Decimal("600"), "I1": Decimal("450")})
+        self.assertEqual(dict(programmes[1]), {"132": Decimal("550"), "338": Decimal("100")})  # chapters 1 and 9
+        self.assertEqual(dict(income[1]), {"11": Decimal("450"), "113": Decimal("400"), "115": Decimal("50")})
+        self.assertNotIn(2, income)
 
 
 DEBT_ROWS = [
@@ -252,11 +296,8 @@ class Formulas(unittest.TestCase):
         self.assertIsNone(H.per_return({**ZARZALEJO, "tax": None}))
 
     def test_budget_sums(self):
-        b = {"chapters": {"G1": 100.0, "G7": 50.0, "G8": 7.0, "G9": 9.0, "I1": 30.0, "I2": 5.0, "I3": -2.0, "I4": 70.0},
-             "areas": {"1": 120.0, "9": 30.0}}
+        b = {"chapters": {"G1": 100.0, "G7": 50.0, "G8": 7.0, "G9": 9.0, "I1": 30.0, "I2": 5.0, "I3": -2.0, "I4": 70.0}}
         self.assertEqual((H.spending(b), H.taxes(b)), (150.0, 33.0))
-        self.assertEqual(H.area_shares(b["areas"]), {"1": 0.8, "9": 0.2})
-        self.assertEqual(H.area_shares({}), {})
         self.assertEqual(H.per_capita(150.0, 3), 50.0)
         self.assertIsNone(H.per_capita(150.0, 0))
 
@@ -272,7 +313,7 @@ class Lines(unittest.TestCase):
         self.assertEqual(pick(H.small_name("15"), "en"), "A Coruña, municipalities of up to 1,000")
 
     def test_municipal_line_puts_the_debts_residents_next_to_it(self):
-        b = {"chapters": {"G1": 1_000_000.0, "I1": 300_000.0}, "areas": {}}
+        b = {"chapters": {"G1": 1_000_000.0, "I1": 300_000.0}}
         self.assertEqual(pick(H.municipal_line("Zarzalejo", b, 1900, 190_000.0, 1946, 2024, 2025), "es"),
                          "Zarzalejo, €/hab.: gasto 526, impuestos 158, deuda 98 (1946 hab. en 2025)")
         self.assertEqual(pick(H.municipal_line("Amurrio", None, None, 0.0, 10364, 2024, 2025), "en"),
@@ -305,8 +346,8 @@ class Lenses(unittest.TestCase):
 
     def test_municipal_lenses_share_one_line_per_municipality(self):
         conprel = {"year": 2024, "updated": "2025-12-16", "municipalities": {
-            "28183": {"name": "Zarzalejo", "chapters": {"G1": 200_000.0, "I1": 100_000.0}, "areas": {"1": 200_000.0}},
-            "28079": {"name": "Madrid", "chapters": {"G1": 3_000_000.0, "I3": 1_000_000.0}, "areas": {}}}}
+            "28183": {"name": "Zarzalejo", "chapters": {"G1": 200_000.0, "I1": 100_000.0}},
+            "28079": {"name": "Madrid", "chapters": {"G1": 3_000_000.0, "I3": 1_000_000.0}}}}
         debt = {"date": "2025-12-31", "updated": "2026-06-30", "reconciliation": 1000.0,
                 "municipalities": {"28183": 20_000.0, "28001": 0.0, "01001": 500.0, "28079": 1_000_000.0}}
         pops = {"28183": 100, "28001": 300, "01001": 50, "28079": 1000}
@@ -323,7 +364,9 @@ class Lenses(unittest.TestCase):
                              (H.PLACES["municipal"], False, False))
         desc = pick(spending["description"], "es")
         self.assertIn("queda en blanco solo si no tiene ninguno", desc)
-        self.assertIn("de España y de cada provincia", desc)
+        self.assertIn("en la lente «Cada 100 € del ayuntamiento»", desc)
+        self.assertIn("«Cada 100 € del ayuntamiento»", pick(spending["note"], "es"))  # A127, both ways
+        self.assertIn("“Every €100 of the town hall”", pick(spending["note"], "en"))
         self.assertIn("2024", pick(spending["null_label"], "es"))
 
     def check_irpf(self, group: dict, pops: dict, listed=("28183", "28079")):
@@ -417,11 +460,14 @@ class Check(unittest.TestCase):
 
 class AdvisorFigures(unittest.TestCase):
     def test_province_sums_of_reporting_town_halls(self):
-        budgets = {"28183": {"chapters": {"G1": 100.0, "I1": 40.0}, "areas": {"1": 60.0, "9": 40.0}}}
+        budgets = {"28183": {"chapters": {"G1": 100.0, "I1": 40.0}, "programmes": {"132": 60.0, "920": 40.0},
+                             "income": {"11": 40.0, "113": 40.0}}}
         got = H.budget_figures(["28183", "28001"], budgets, {"28183": 10, "28001": 30})
+        cien = got.pop("cien")
         self.assertEqual(got, {"spending": 100, "taxes": 40, "residents_reporting": 10, "residents": 40,
-                               "reporting": 1, "municipalities": 2,
-                               "areas": {"0": 0.0, "1": 0.6, "2": 0.0, "3": 0.0, "4": 0.0, "9": 0.4}})
+                               "reporting": 1, "municipalities": 2})
+        self.assertEqual((cien["gasto"]["seguridad"], cien["gasto"]["gobierno"], cien["ingreso"]["ibi"]), (60.0, 40.0, 100.0))
+        self.assertEqual(H.budget_figures(["28001"], budgets, {})["cien"], {"gasto": {}, "ingreso": {}})
         self.assertEqual(H.debt_figures(["28183", "28001"], {"28183": 400.0, "28001": 0.0}, {"28183": 10, "28001": 30}),
                          {"debt": 400, "residents": 40, "per_capita": 10})
         self.assertIsNone(H.irpf_figures(None))

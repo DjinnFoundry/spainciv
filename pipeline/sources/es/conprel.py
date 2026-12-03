@@ -10,11 +10,18 @@ is `YEAR` (the ministry's list of liquidation years; the next one is only a prov
 * `tb_economica_cons`: the group's consolidated budget (the town hall with its organismos autónomos) by economic
   account (`cdcta`; one digit is a chapter), for spending (G) and income (I): `importer` is the recognised
   obligations (spending) or rights (income), net.
-* `tb_funcional_cons`: consolidated spending by programme (`cdfgr`; one digit is an area of spending) and chapter.
+* `tb_funcional_cons`: consolidated spending by programme (`cdfgr`) and chapter. The programmes come at 1 to 4
+  digits (Orden EHA/3565/2008, BOE-A-2008-19916, amended by Orden HAP/419/2014): an area, a policy, a programme group
+  and a programme. The group (3 digits) is the least every town hall must give (art. 4.2), and each level adds up to the
+  one above.
 * `tb_cuentasEconomica`, `tb_cuentasProgramas`: the names of the accounts and programmes.
 
-Only chapter and area totals are kept. These are sums of the entities that sent their accounts; the ministry's
-national tables are raised to the whole population ("factores de elevación") and are about 4 % higher.
+Kept per municipality: the chapter totals (`chapters`), the spending by programme group, chapters 1 to 9 added up
+(`programmes`), and the income by article (2 digits) with the concepts (3 digits) of article 11, the property taxes
+(`income`). An article is the finest level every income chapter has (36, 38 and others have no concepts), so only
+article 11 goes further down. `check_detail` fails, naming the municipality, where these do not add up to their
+chapters. These are sums of the entities that sent their accounts; the ministry's national tables are raised to the
+whole population ("factores de elevación") and are about 4 % higher.
 """
 
 from __future__ import annotations
@@ -38,8 +45,10 @@ ACCDB = f"Liquidaciones{YEAR}.accdb"  # extracted from the zip; never cited, the
 KINDS = ("AA", "ZZ")  # ayuntamiento, autonomous city
 CHAPTERS = [str(c) for c in range(1, 10)]
 NON_FINANCIAL = [str(c) for c in range(1, 8)]  # spending chapters 1-7; 8 and 9 are financial assets and liabilities
-AREAS = ["0", "1", "2", "3", "4", "9"]  # the areas of spending (Orden EHA/3565/2008)
-TOLERANCE = Decimal(1)  # €: areas and chapters of one budget must agree to this
+GROUP_DIGITS = 3  # a programme group (Orden EHA/3565/2008, art. 4.2)
+ARTICLE_DIGITS = 2  # an article of the economic classification of income
+PROPERTY = "11"  # the income article whose concepts are kept: 112-114 IBI, 115 vehicles, 116 plusvalía, 117
+TOLERANCE = Decimal(1)  # €: the detail and the chapters of one budget must agree to this
 
 
 def chapter_key(kind: str, account: str) -> str | None:
@@ -68,16 +77,60 @@ def groups(inventory: list[dict]) -> dict[int, dict]:
     return out
 
 
-def check_areas(budgets: dict[str, dict]) -> None:
-    """Raise, naming the municipality, where the areas of spending (chapters 1-7) do not add up to chapters 1-7."""
+def income_key(account: str) -> str | None:
+    """'42    ' → '42' (an article), '113   ' → '113' (a concept of article 11); None for anything else."""
+    account = account.strip()
+    return account if len(account) == ARTICLE_DIGITS or (len(account) == 3 and account[:2] == PROPERTY) else None
+
+
+def check_detail(budgets: dict[str, dict]) -> None:
+    """Raise, naming the municipality, where the programme groups do not add up to spending chapters 1-9, the income
+    articles of a chapter to that chapter, or the concepts of article 11 to the article (beyond TOLERANCE)."""
+    def total(values) -> Decimal:
+        return sum((Decimal(str(v)) for v in values), Decimal(0))
+
     for code, b in budgets.items():
-        if not b["areas"]:
+        where = f"{SOURCE_ID} {YEAR}: {code} ({b['name']})"
+        chapters, income = b["chapters"], b["income"]
+        spent = total(chapters.get(f"G{c}", 0) for c in CHAPTERS)
+        if abs(spent - total(b["programmes"].values())) > TOLERANCE:
+            raise RuntimeError(f"{where}: programme groups add up to {total(b['programmes'].values())} €, spending "
+                               f"chapters 1-9 to {spent} €")
+        for c in CHAPTERS:
+            articles = total(v for k, v in income.items() if len(k) == ARTICLE_DIGITS and k[0] == c)
+            if abs(articles - Decimal(str(chapters.get(f"I{c}", 0)))) > TOLERANCE:
+                raise RuntimeError(f"{where}: income articles of chapter {c} add up to {articles} €, the chapter to "
+                                   f"{chapters.get(f'I{c}', 0)} €")
+        concepts = total(v for k, v in income.items() if len(k) == 3)
+        if abs(concepts - Decimal(str(income.get(PROPERTY, 0)))) > TOLERANCE:
+            raise RuntimeError(f"{where}: the concepts of article {PROPERTY} add up to {concepts} €, the article to "
+                               f"{income.get(PROPERTY, 0)} €")
+
+
+def detail(rows_functional, rows_economic, found: dict[int, dict]) -> tuple[dict, dict, dict]:
+    """(chapters, programmes, income) by group id, in Decimal: from tb_economica_cons the chapter totals of spending and
+    income and the income articles (with article 11's concepts); from tb_funcional_cons the programme groups, chapters
+    1-9 added up. Rows of groups outside `found` and empty amounts are skipped."""
+    chapters: dict[int, dict[str, Decimal]] = defaultdict(lambda: defaultdict(Decimal))
+    programmes: dict[int, dict[str, Decimal]] = defaultdict(lambda: defaultdict(Decimal))
+    income: dict[int, dict[str, Decimal]] = defaultdict(lambda: defaultdict(Decimal))
+    for r in rows_economic:
+        i = int(r["id"])
+        if i not in found or r["importer"] is None:
             continue
-        chapters = sum(Decimal(str(b["chapters"].get(f"G{c}", 0))) for c in NON_FINANCIAL)
-        areas = sum(Decimal(str(v)) for v in b["areas"].values())
-        if abs(chapters - areas) > TOLERANCE:
-            raise RuntimeError(f"{SOURCE_ID} {YEAR}: {code} ({b['name']}): areas of spending add up to {areas} €, "
-                               f"chapters 1-7 to {chapters} €")
+        if k := chapter_key(r["tipreig"], r["cdcta"]):
+            chapters[i][k] += r["importer"]
+        elif r["tipreig"] == "I" and (k := income_key(r["cdcta"])):
+            income[i][k] += r["importer"]
+    for r in rows_functional:
+        i, chapter, group = int(r["id"]), r["cdcta"].strip(), r["cdfgr"].strip()
+        if i in found and chapter in CHAPTERS and len(group) == GROUP_DIGITS and r["importe"] is not None:
+            programmes[i][group] += r["importe"]
+    return chapters, programmes, income
+
+
+def _euros(values: dict[str, Decimal], drop_zero: bool = False) -> dict[str, float]:
+    return {k: float(round(v, 2)) for k, v in sorted(values.items()) if not (drop_zero and v == 0)}
 
 
 class ConprelLiquidaciones(Source):
@@ -91,10 +144,11 @@ class ConprelLiquidaciones(Source):
         "date (Ley 37/2007; aviso legal of hacienda.gob.es)",
         description=f"The liquidated budget of {YEAR} of each local government that sent its accounts to the "
         "ministry, consolidated (the town hall with its organismos autónomos): recognised obligations (spending) and "
-        "rights (income), net, by economic chapter, and spending by area (public debt, basic public services, social "
-        "protection, preferential public goods, economic action, general action). Sums of the reporting entities; the "
-        "ministry's national tables raise them to the whole population and are higher.",
-        used_for=["Town hall spending lens", "Local taxes and fees lens", "Economy advisor, public finance section"],
+        "rights (income), net, by economic chapter, spending by programme group and income by article (Orden "
+        "EHA/3565/2008). Sums of the reporting entities; the ministry's national tables raise them to the whole "
+        "population and are higher.",
+        used_for=["Town hall spending lens", "Local taxes and fees lens", "Every €100 of the town hall lens and panel",
+                  "Economy advisor, public finance section"],
     )
 
     def files(self) -> list[str]:
@@ -110,31 +164,19 @@ class ConprelLiquidaciones(Source):
         return date(*info.date_time[:3]).isoformat()
 
     def process(self):
-        sums: dict[int, dict[str, Decimal]] = defaultdict(lambda: defaultdict(Decimal))
-        areas: dict[int, dict[str, Decimal]] = defaultdict(lambda: defaultdict(Decimal))
         with from_zip(self.raw_dir / ZIP_FILE, self.raw_dir / ACCDB, read_manifest(self.id)[ZIP_FILE]["sha256"]) as db:
             found = groups(list(db.rows("tb_inventario", complete=True)))
-            for r in db.rows("tb_economica_cons", ["id", "tipreig", "cdcta", "importer"], complete=True):
-                i = int(r["id"])
-                if i in found and (k := chapter_key(r["tipreig"], r["cdcta"])) and r["importer"] is not None:
-                    sums[i][k] += r["importer"]
-            for r in db.rows("tb_funcional_cons", ["id", "cdcta", "cdfgr", "importe"], complete=True):
-                i, chapter, area = int(r["id"]), r["cdcta"].strip(), r["cdfgr"].strip()
-                if i in found and chapter in NON_FINANCIAL and len(area) == 1 and r["importe"] is not None:
-                    areas[i][area] += r["importe"]
+            sums, programmes, income = detail(
+                db.rows("tb_funcional_cons", ["id", "cdcta", "cdfgr", "importe"], complete=True),
+                db.rows("tb_economica_cons", ["id", "tipreig", "cdcta", "importer"], complete=True), found)
             chapter_names = {f"{r['tipreig']}{r['cdcta'].strip()}": r["nombre"].strip()
                              for r in db.rows("tb_cuentasEconomica", complete=True) if len(r["cdcta"].strip()) == 1}
-            area_names = {r["cdfgr"].strip(): r["nombre"].strip()
-                          for r in db.rows("tb_cuentasProgramas", complete=True) if len(r["cdfgr"].strip()) == 1}
-        if unknown := sorted({a for v in areas.values() for a in v} - set(AREAS)):
-            raise RuntimeError(f"{self.id} {YEAR}: areas of spending {unknown} not in {AREAS}")
         budgets = {
-            g["code"]: {"name": g["name"], "state": g["state"],
-                        "chapters": {k: float(round(v, 2)) for k, v in sorted(sums[i].items())},
-                        "areas": {a: float(round(v, 2)) for a, v in sorted(areas[i].items())}}
+            g["code"]: {"name": g["name"], "state": g["state"], "chapters": _euros(sums[i]),
+                        "programmes": _euros(programmes[i], drop_zero=True), "income": _euros(income[i], drop_zero=True)}
             for i, g in sorted(found.items(), key=lambda kv: kv[1]["code"]) if sums.get(i)
         }
-        check_areas(budgets)
+        check_detail(budgets)
         without = sorted(g["code"] for i, g in found.items() if not sums.get(i))
         by_province = Counter(code[:2] for code in budgets)
         print(f"    CONPREL {YEAR}: {len(budgets)} ayuntamientos and autonomous cities with a liquidation, of "
@@ -147,6 +189,5 @@ class ConprelLiquidaciones(Source):
             "year": YEAR,
             "updated": self.updated(),
             "chapter_names": {k: v for k, v in sorted(chapter_names.items()) if k[1:] in CHAPTERS},
-            "area_names": {a: area_names[a] for a in AREAS},
             "municipalities": budgets,
         }
