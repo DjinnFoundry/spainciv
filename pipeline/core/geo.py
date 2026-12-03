@@ -342,6 +342,40 @@ def polygon_cells(rings: list[list[tuple[float, float]]], area: float, grid, ste
     return {c: area * w / total for c, w in weights.items()} if total else {}
 
 
+def simplify(ring: list[tuple[float, float]], tol: float) -> list[tuple[float, float]]:
+    """A ring (or line) with fewer points, Douglas-Peucker: the first and last points stay, and a point between two kept
+    ones goes when it lies within `tol` (in the ring's units) of the segment that joins them. Iterative, so a ring of
+    millions of points does not hit the recursion limit, and deterministic. A result of fewer than 4 points (no longer
+    a closed ring with an area) gives the ring back unchanged. DECISIONS A135."""
+    n = len(ring)
+    if n < 5:
+        return list(ring)
+    keep = [False] * n
+    keep[0] = keep[-1] = True
+    tol2 = tol * tol
+    stack = [(0, n - 1)]
+    while stack:
+        a, b = stack.pop()
+        (ax, ay), (bx, by) = ring[a], ring[b]
+        dx, dy = bx - ax, by - ay
+        length2 = dx * dx + dy * dy
+        far, at = -1.0, -1
+        for i in range(a + 1, b):
+            px, py = ring[i]
+            if length2 == 0:
+                d = (px - ax) ** 2 + (py - ay) ** 2
+            else:
+                t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / length2))
+                d = (ax + t * dx - px) ** 2 + (ay + t * dy - py) ** 2
+            if d > far:
+                far, at = d, i
+        if far > tol2:
+            keep[at] = True
+            stack += [(a, at), (at, b)]
+    out = [p for p, k in zip(ring, keep) if k]
+    return out if len(out) >= 4 else list(ring)
+
+
 KM_PER_DEG_LAT = 110.57  # a degree of latitude, and of longitude at the equator, in km (flat-earth distances)
 KM_PER_DEG_LON = 111.32
 

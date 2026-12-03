@@ -826,6 +826,22 @@ SOURCES = {
         "used_for": ["Lentes de suelo urbano, suelo urbanizable y antigüedad del planeamiento",
                      "Consejero de la tierra: clasificación del suelo"],
     },
+    "miteco_masas_subterraneas": {
+        "title": "Estado de las masas de agua subterránea, planes hidrológicos 2022-2027 (shapefile y tabla WISE)",
+        "publisher": "Ministerio para la Transición Ecológica y el Reto Demográfico (Dirección General del Agua)",
+        "license": "CC BY 4.0, citando «© Ministerio para la Transición Ecológica y el Reto Demográfico»",
+        "description": "Las 804 masas de agua subterránea de los planes hidrológicos del tercer ciclo (2022-2027): "
+        "polígonos a escala 1:25.000 con el estado cuantitativo y químico de cada masa, el año o periodo evaluado, la "
+        "confianza y el plazo del plan para el buen estado, según la capa del Ministerio del 15 de junio de 2025; "
+        "comprobadas masa a masa con la tabla del Ministerio de los mismos estados para el informe WISE de la UE. El "
+        "estado cuantitativo es malo cuando la extracción a largo plazo supera el recurso disponible, daña los ríos y "
+        "humedales ligados a la masa o deja entrar agua salada; el químico, cuando el agua incumple las normas de "
+        "calidad o tiene intrusión salina o de otro tipo (RD 907/2007, art. 3). El shapefile se descarga a mano, "
+        "porque el enlace del Ministerio pide un reto en el navegador. Fuente: © Ministerio para la Transición "
+        "Ecológica y el Reto Demográfico.",
+        "used_for": ["Lente de agua subterránea",
+                     "Consejero de la tierra: masas de agua subterránea en mal estado por demarcación"],
+    },
     "mivau_valor_tasado": {
         "title": "Valor tasado de la vivienda libre por m², por provincia (Ministerio de Vivienda, VDP006)",
         "publisher": "Ministerio de Vivienda y Agenda Urbana",
