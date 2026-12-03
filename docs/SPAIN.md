@@ -181,6 +181,7 @@ The two monthly sources gain a month every month: `fetch sepe_paro --country es 
 | `wikidata_gnl` | Wikidata, LNG terminals (Q15709854) and regasification plants (Q3398676) in Spain with coordinates, one cached SPARQL query | CC0 1.0 | Pipelines switch: where the terminals stand (F126) |
 | `nasa_firms_viirs` | NASA FIRMS yearly country files of VIIRS 375 m active fires (`data/country/{sensor}/{year}/{sensor}_{year}_Spain.csv`, no key): Suomi NPP 2016-2025 and NOAA-20 2018-2025, standard processing, type-0 detections only | NASA full and open data sharing, as is; the acknowledgement NASA asks for is in the credit | Wildfires day by day (`incendios_dia.json`): the detections inside the final EFFIS perimeter of each fire of 10,000 ha or more, day by day and pass by pass (DECISIONS E278-E281, A95, F115, F116) |
 
+| `caminos_santiago` | FEAACS «Rutas de Caminos de Santiago 2020-2026», served by IGN's Camino de Santiago WMS: one GetMap of the layer `camino_frances` as GeoJSON (`application/json;type=geojson`, CRS:84, box lon -9..0, lat 42..43.5, WIDTH=8192, about 100 m a pixel), 86 stage lines, 97 kB | CC BY 4.0; credited with the CNIG's Tipo 3 formula «Obra derivada de Rutas de Caminos de Santiago 2020-2026 CC-BY 4.0 FEAACS» | The game's Camino tab: the 33 main stages of the Camino Francés, their names, km and FEAACS pages (DECISIONS E405, F156) |
 Each source's exact files, URLs and checksums are in `sources.json` (the Almanac).
 
 `aemet_avisos` needs a key from AEMET OpenData (free at https://opendata.aemet.es/) the first time:
@@ -278,6 +279,31 @@ place as the bad one are left out, and sunshine hours, measured at 76 stations o
 irradiation. A request fits at least 25 land hexes and at most 584 (10 % of the land; today's run from 25 to 577), in
 at least three provinces, and leaving out any of its conditions adds more than 10 % to them; today's data give 915
 requests, drawn in a fixed order from the hex game's day 1 (`web/js/ext/game/requests.js`, DECISIONS A83, E247-E249).
+
+## Daily game: the Camino de Santiago
+
+The game panel's «Camino» tab (`#juego=camino`, only where the site has `camino.json`) walks the Camino Francés one
+stage per win. «Echar a andar» starts the pilgrimage on that day (today's win, if there is one, stamps stage 1 at
+once); from then on each puzzle day won stamps the next stage in the credencial, at most once a day, and a loss does
+nothing. The route is the FEAACS's 33 main stages, Saint Jean Pied de Port to Santiago de Compostela, 773.73 km; the
+variants and the Aragonese branch are left out (DECISIONS E405). Each stage is drawn on the hexes its line crosses,
+Spanish land only, so stage 1 starts at the border (E406). Town names are the source's, in both languages: 17a ends at
+«El Burgo Ranero» and 18a starts at «El Burgo Raneros», and each stamp shows its own stage's destination.
+
+The goal is the 25 July of the next Holy Year, a year whose 25 July falls on a Sunday (the Xunta's rule,
+https://www.caminodesantiago.gal/es/descubre/origenes-y-evolucion/el-ano-santo-compostelano): 25 July 2027, puzzle
+day 241, and after it 2032. Arriving on or before that day is «a tiempo». One win, one stage and the deadline are game
+conventions and the tab says so (E407). The sentences carry one rounded figure each; the stage's exact km, id, FEAACS
+page and hex count are in its «Ficha» fold. Km left are the FEAACS lengths of the stages still to walk, never the hex
+chain (E408). Stage 33a's line runs back over itself for about 9.5 km; the fold gives the line's length without that
+stretch beside the federation's 30.28 km.
+
+While the tab shows, an overlay draws the route: stamped stages filled, the next one outlined, the rest a dashed line
+through the hex centres; «Ver la etapa» flies the map to a stage. Nothing is drawn on the static map (A147). The
+credencial copies as text and saves as a PNG card with the FEAACS credit. The data comes from IGN's WMS because the
+CNIG's zip of the same data sits behind a reCAPTCHA (F156); if the WMS goes away, the zip
+(https://centrodedescargas.cnig.es/CentroDescargas/camino-santiago, CAMINODESANTIAGO_CSFFR.ZIP) is downloaded by hand
+into `~/src/ai/datasets/spainciv/caminos_santiago/`.
 
 ## Expeditions
 

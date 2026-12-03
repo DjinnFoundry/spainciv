@@ -130,6 +130,9 @@ lists the public data behind the map.
   thresholds on the map's lenses, elevation or climate ("more than 1000 m of mean elevation and at least one fiesta
   of national or international tourist interest"); the hex tooltip adds the climate figures no lens shows, five tries
   check each condition against the hex's real value, and at the end every hex that met it is highlighted ([#juego=encargo](https://spainciv.djinnfoundry.com/#juego=encargo)).
+- **Camino de Santiago**: a third tab in the same panel walks the Camino Francés, one of its 33 FEAACS stages for each
+  day you find the hex, from Saint Jean Pied de Port to Santiago, with a pilgrim passport stamped town by town and the
+  Holy Year of 2027 as the deadline ([#juego=camino](https://spainciv.djinnfoundry.com/#juego=camino)).
 - **Spain to discover**: a fog of war (Map menu, "To discover") over the land you have not looked at yet. Hovering,
   clicking, searching and the daily game clear it while the switch is on, more land at a time the farther out the map is
   zoomed; a panel counts the share of Spain explored, by region too.
@@ -171,7 +174,8 @@ for the layers still missing.
 
 Every Spanish source, with its licence, is listed in [docs/SPAIN.md](docs/SPAIN.md): INE (CC BY 4.0), the IGN's SIANE
 and Atlas Nacional de España (CC BY 4.0), CORINE Land Cover via the IGN/IDEE (Copernicus), the Ministerio de Vivienda's
-urban-area atlas, the OAPN's National Park boundaries, NOAA ETOPO1 and Natural Earth (public domain). The design
+urban-area atlas, the OAPN's National Park boundaries, NOAA ETOPO1 and Natural Earth (public domain); the Camino's
+stages are a derived work of «Rutas de Caminos de Santiago 2020-2026», CC BY 4.0, FEAACS. The design
 decisions and their reasons are in [DECISIONS.md](DECISIONS.md), the changes in [CHANGELOG.md](CHANGELOG.md), and the
 bugs found in the original in [UPSTREAM.md](UPSTREAM.md).
 
@@ -186,15 +190,15 @@ Censo del INE, PIB provincial, renta, carreteras, ferrocarril y los 16 Parques N
 [usaciv](https://karpathy.ai/usaciv/) de Andrej Karpathy, con la misma licencia MIT. El mapa está en
 [spainciv.djinnfoundry.com](https://spainciv.djinnfoundry.com/); las fuentes y sus licencias, en
 [docs/SPAIN.md](docs/SPAIN.md), y lo que falta, en [ROADMAP.md](ROADMAP.md). El mapa está en castellano e inglés:
-abre en el idioma del navegador y se cambia con un botón de la barra superior. El
-mismo mapa se juega en Unciv, la versión libre de Civilization V:
-[spainciv.djinnfoundry.com/jugar.html](https://spainciv.djinnfoundry.com/jugar.html). Cada día hay un juego en el
-propio mapa, «Adivina el hexágono», con un álbum de provincias que se llena con cada acierto, dos modos más difíciles
-que se desbloquean ganando («Sin relieve» y «Una pista») y el resultado para compartir en texto o en imagen:
-[spainciv.djinnfoundry.com/jugar.html](https://spainciv.djinnfoundry.com/jugar.html), con siete monumentos de España
-que se pueden construir como maravillas
-([jugar.html#wonders](https://spainciv.djinnfoundry.com/jugar.html#wonders)). Cada día hay un juego en el
-propio mapa, «Adivina el hexágono», con un álbum de provincias que se llena con cada acierto:
-[spainciv.djinnfoundry.com/#juego](https://spainciv.djinnfoundry.com/#juego).
+abre en el idioma del navegador y se cambia con un botón de la barra superior. El mismo mapa se juega en Unciv, la
+versión libre de Civilization V, con siete monumentos de España que se pueden construir como maravillas:
+[spainciv.djinnfoundry.com/jugar.html](https://spainciv.djinnfoundry.com/jugar.html)
+([jugar.html#wonders](https://spainciv.djinnfoundry.com/jugar.html#wonders)). Cada día hay un juego en el propio
+mapa, «Adivina el hexágono», con un álbum de provincias que se llena con cada acierto, dos modos más difíciles que se
+desbloquean ganando («Sin relieve» y «Una pista») y el resultado para compartir en texto o en imagen:
+[spainciv.djinnfoundry.com/#juego](https://spainciv.djinnfoundry.com/#juego). En el mismo panel, la pestaña
+«Camino» recorre el Camino Francés: cada acierto anda una de sus 33 etapas, las de la FEAACS, y sella la credencial
+en el pueblo de llegada, con el Año Santo de 2027 como plazo
+([#juego=camino](https://spainciv.djinnfoundry.com/#juego=camino)).
 En el menú Mapa, «Por descubrir» cubre de niebla la España que aún no has explorado. Las lentes Hospital y
 Urgencias dan los minutos en coche desde cada municipio hasta el hospital público y las urgencias más cercanas.
