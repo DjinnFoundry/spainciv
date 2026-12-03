@@ -238,24 +238,33 @@ class FiestaChainTest(unittest.TestCase):
                           "Your capital gets +2 more culture every turn: +4 in all."])
         self.assertIn("grants it with a 25% chance", c["texts"]["national_effect"]["en"])
 
-    def test_a_state_application_costs_its_expected_value(self):
-        c = chain_fixture()  # 25 % national and international
-        self.assertEqual([g for _, _, g in fiestas.costs(c, 1)], list(fiestas.REGIONAL_GOLD))
-        self.assertEqual([g for _, _, g in fiestas.costs(c, 2)], [round(0.25 * 1 * g) for g in fiestas.REGIONAL_GOLD])
-        self.assertEqual([g for _, _, g in fiestas.costs(c, 3)], [round(0.25 * 2 * g) for g in fiestas.REGIONAL_GOLD])
-        for rung in (1, 2, 3):  # on average, one more culture a turn costs the regional price on every rung
-            chance = c["success_pct"].get(fiestas.STATE_RUNGS.get(rung), 100) / 100
-            for (_, _, gold), base in zip(fiestas.costs(c, rung), fiestas.REGIONAL_GOLD):
-                self.assertAlmostEqual(gold / chance / fiestas.CULTURE[rung - 1], base / fiestas.CULTURE[0], delta=1 / chance)
-        self.assertEqual([g for _, _, g in fiestas.costs({"success_pct": {"national": 0, "international": 0}}, 2)],
-                         [1, 1, 1])  # never free
+    def test_the_price_rises_with_the_rung(self):
+        c = chain_fixture()
+        # E367: 30, 75 and 200 in the first era span, each row growing from span to span as the regional one does.
+        self.assertEqual([[g for _, _, g in fiestas.costs(rung)] for rung in (1, 2, 3)],
+                         [[30, 75, 200], [75, 188, 500], [200, 500, 1333]])
+        regional = fiestas.GOLD[0]
+        for row in fiestas.GOLD:
+            self.assertEqual(list(row), [round(row[0] * g / regional[0]) for g in regional])
+        self.assertEqual([[(s, e) for s, e, _ in fiestas.costs(rung)] for rung in (1, 2, 3)], [list(fiestas.SPANS)] * 3)
+        for rung in (1, 2):  # dearer than the rung below in every era
+            self.assertTrue(all(lo < hi for lo, hi in zip(fiestas.GOLD[rung - 1], fiestas.GOLD[rung])))
         events = {e["name"]: e for e in fiestas.events_json(c)}
-        submit = [u for ch in events[fiestas.NATIONAL]["choices"] for u in ch["uniques"] if u.startswith("Gain [-")]
-        self.assertEqual(submit, [f"Gain [-{g}] [Gold] <(modified by game speed)> <hidden from users>"
-                                  for _, _, g in fiestas.costs(c, 2)])
+        for name, rung in ((fiestas.ENTRY, 1), (fiestas.NATIONAL, 2), (fiestas.INTERNATIONAL, 3)):
+            paid = [u for ch in events[name]["choices"] for u in ch["uniques"] if u.startswith("Gain [-")]
+            self.assertEqual(paid, [f"Gain [-{g}] [Gold] <(modified by game speed)> <hidden from users>"
+                                    for _, _, g in fiestas.costs(rung)])
+        for lang, words in (("es", "30 la autonómica, 75 la nacional y 200 la internacional"),
+                            ("en", "30 for the regional one, 75 for the national one and 200 for the international")):
+            self.assertIn(words, c["texts"]["pedia"][lang])
+        self.assertEqual(c["texts"]["pay_75"]["es"],
+                         "Pagas 75 de oro, una sola vez (a velocidad Normal; más en las partidas lentas y menos en las "
+                         "rápidas).")
+        self.assertEqual({k for k in c["texts"] if k.startswith("pay_")},
+                         {f"pay_{g}" for row in fiestas.GOLD for g in row})
         lines = [[p["text"] for p in ch["civilopediaText"]] for ch in events[fiestas.NATIONAL]["choices"]]
         self.assertEqual(lines[:-1], [[copy.pay_text(g)["en"], c["texts"]["national_effect"]["en"]]
-                                      for _, _, g in fiestas.costs(c, 2)])
+                                      for _, _, g in fiestas.costs(2)])
         self.assertEqual(lines[-1], [c["texts"]["wait_effect"]["en"]])
 
     def test_an_unknown_community_without_fiestas_fails(self):

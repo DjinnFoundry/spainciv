@@ -2302,8 +2302,8 @@ weights give them when the mod is packaged. The numbers above are those of the c
 ```
 
 Both are computed from interim on every build; the numbers above are those of the current cache. The chances by city
-count, delays and culture are the modules' constants; a State application's gold follows from `success_pct`
-(`spain_unciv_fiestas.costs`). The mod's `TileResources.json` adds six hidden stockpiles
+count, delays, culture and the gold of each application by rung and era span (`spain_unciv_fiestas.GOLD`, DECISIONS
+E367) are the modules' constants. The mod's `TileResources.json` adds six hidden stockpiles
 (DECISIONS A89): `Fire aftermath due`, `Replanting due`, `Replanting kind`, `Fiesta rung`, `Fiesta rung since`,
 `Fiesta ruling due`.
 
