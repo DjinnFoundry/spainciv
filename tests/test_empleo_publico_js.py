@@ -30,7 +30,8 @@ def block(pop, estado, comunidad, local, uni):
     r = lambda n: round(n / pop * 1000, 1)  # noqa: E731
     return {"pop": pop, "total": total, "rate": r(total),
             "groups": {"estado": estado, "comunidad": comunidad, "local": local, "universidades": uni},
-            "rates": {"estado": r(estado), "comunidad": r(comunidad), "local": r(local)}, "functions": fn,
+            "rates": {"estado": r(estado), "comunidad": r(comunidad), "local": r(local), "universidades": r(uni)},
+            "functions": fn,
             "types": {"carrera": total, "laboral": 0, "otro": 0}}
 
 
@@ -102,6 +103,11 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(top, max(p["rate"] for p in PROVS.values()))
         self.assertAlmostEqual(sum(s["width"] for s in segs), 100 * 60.0 / top)
 
+    def test_the_bar_takes_the_files_rates(self):
+        got = run("""const b = { ...doc.provinces['28'], rates: { estado: 1.5, comunidad: 2, local: null, universidades: 3 } };
+          out(M.segments(b, 10).map((s) => [s.value, s.width]));""")
+        self.assertEqual(got, [[1.5, 15], [2, 20], [0, 0], [3, 30]])
+
     def test_sentences_follow_the_copy_rules(self):
         for lang, locale in (("es", "es-ES"), ("en", "en-GB")):
             got = run(f"out([...M.prose(doc, '{lang}', '{locale}'), M.provinceProse(doc, '49', 'Zamora', '{lang}')]);",
@@ -115,20 +121,37 @@ class ModelTest(unittest.TestCase):
         es = run("out([...M.prose(doc, 'es', 'es-ES'), M.provinceProse(doc, '49', 'Zamora', 'es')]);")
         self.assertEqual(es, ["En enero de 2026 trabajaban para las administraciones públicas unas ocho mil personas.",
                               "Son más de sesenta por cada mil habitantes.",
-                              "Casi la mitad trabaja para las comunidades autónomas, la mayoría en sanidad y enseñanza.",
+                              "Casi la mitad trabaja para las comunidades autónomas fuera de sus universidades, la "
+                              "mayoría en sanidad y enseñanza.",
                               "En Zamora trabajan para las administraciones setenta personas por cada mil habitantes."])
 
     def test_millions_take_de_and_the_largest_group_leads(self):
         got = run("""const big = { ...doc, spain: { ...doc.spain, total: 3071725, groups: { ...doc.spain.groups, estado: 9e6 } } };
           out([M.prose(big, 'es', 'es-ES')[0], M.prose(big, 'es', 'es-ES')[2], M.prose(big, 'en', 'en-GB')[0]]);""")
         self.assertEqual(got[0], "En enero de 2026 trabajaban para las administraciones públicas más de tres millones de personas.")
-        self.assertEqual(got[1], "Más o menos una de cada tres trabaja para el Estado.")
+        self.assertEqual(got[1], "Más o menos una de cada tres trabaja para el Estado fuera de sus universidades.")
+        en = run("""const big = { ...doc, spain: { ...doc.spain, total: 3071725 } };
+          out(M.prose(big, 'en', 'en-GB')[0]);""", lang="en")
+        self.assertEqual(en, "In January 2026 over three million people worked for the public administrations.")
 
     def test_the_majority_clause_follows_the_data(self):
         got = run("""const f = { ...doc.spain.functions, sanidad: 100, docencia: 100 };
           const d = { ...doc, spain: { ...doc.spain, functions: f } };
           out([M.healthEducationMost(doc), M.healthEducationMost(d), M.prose(d, 'es', 'es-ES')[2]]);""")
-        self.assertEqual(got, [True, False, "Casi la mitad trabaja para las comunidades autónomas."])
+        self.assertEqual(got, [True, False,
+                               "Casi la mitad trabaja para las comunidades autónomas fuera de sus universidades."])
+
+    def test_the_share_sentence_and_labels_say_the_universities_are_apart(self):
+        # the share is our grouping's (E566), not the bulletin's sector total: the words say so (es and en)
+        for lang, words, labels in (("es", "fuera de sus universidades", "sin universidades"),
+                                    ("en", "outside", "without its universities")):
+            got = run("""const big = (g) => ({ ...doc, spain: { ...doc.spain, groups: { ...doc.spain.groups, [g]: 9e6 } } });
+              out([M.prose(big('estado'), LANG, 'es-ES')[2], M.prose(doc, LANG, 'es-ES')[2],
+                   A.groupRows(doc).map((r) => r.label)]);""", lang=lang)
+            self.assertIn(words, got[0])
+            self.assertIn(words, got[1])
+            self.assertTrue(all(labels in label for label in got[2][:2]), got[2])
+            self.assertFalse(any(labels in label for label in got[2][2:]), got[2])
 
     def test_the_advisor_section_shows_spain_only(self):
         got = run("out([A.headline(doc), A.groupRows(doc).map((r) => [r.key, r.text, r.color.startsWith('repeating')])]);")
@@ -136,6 +159,8 @@ class ModelTest(unittest.TestCase):
         self.assertEqual([r[0] for r in got[1]], ["estado", "comunidad", "local", "universidades"])
         self.assertEqual(got[1][1][1], "47,4 %")
         self.assertEqual([r[2] for r in got[1]], [False, False, False, True])
+        en = run("out(A.groupRows(doc).map((r) => r.text));", lang="en")
+        self.assertEqual(en[1], "47.4%")
 
     def test_the_real_file_follows_the_rules(self):
         if not BUILT.exists():
@@ -150,7 +175,10 @@ class ModelTest(unittest.TestCase):
                     self.assertIsNone(BANNED.search(text))
         es = run(f"const d = {real}; out(M.prose(d, 'es', 'es-ES'));")
         self.assertEqual(es[0], "En enero de 2026 trabajaban para las administraciones públicas más de tres millones de personas.")
-        self.assertEqual(es[2], "Cerca del 57 % trabaja para las comunidades autónomas, la mayoría en sanidad y enseñanza.")
+        self.assertEqual(es[2], "Cerca del 57 % trabaja para las comunidades autónomas fuera de sus universidades, la "
+                                "mayoría en sanidad y enseñanza.")
+        d = json.loads(real)
+        self.assertEqual(round(100 * d["spain"]["groups"]["comunidad"] / d["spain"]["total"]), 57)
 
     def test_the_strings_avoid_the_banned_words(self):
         for part in ("es/empleoPublico.js", "en/empleoPublico.js"):
@@ -236,7 +264,8 @@ class PanelTest(unittest.TestCase):
     def test_the_tooltip_adds_people_and_the_split(self):
         doc = json.loads(BUILT.read_text())
         total = doc["provinces"]["42"]["total"]
-        for lang, words in (("es", ("personas trabajan aquí", "Estado")), ("en", ("people work here", "State"))):
+        for lang, words in (("es", ("personas trabajan en Soria para", "Estado")),
+                            ("en", ("people work in Soria for", "State"))):
             got = self.open("#lens=empleo_publico", """
                 const i = app.w.raw.owner.findIndex((o) => o >= 0 && app.w.raw.states[o].fips === '42');
                 var res = lens().tip(i);""", lang=lang)
@@ -244,6 +273,39 @@ class PanelTest(unittest.TestCase):
             self.assertIn(words[0], got["res"][0])
             self.assertTrue(got["res"][1].startswith(words[1]))
             self.assertTrue(re.sub(r"\D", "", got["res"][0]).startswith(str(total)))
+
+    def test_the_list_shows_the_views_rate(self):
+        doc = json.loads(BUILT.read_text())
+        val = lambda html, code: re.search(rf'data-code="{code}".*?<span class="wk-val">([^<]*)<', html, re.S).group(1)  # noqa: E731
+        for view, want in (("todas", f"{doc['provinces']['51']['rate']:.1f}"),
+                           ("estado", f"{doc['provinces']['51']['rates']['estado']:.1f}"), ("local", "—")):
+            with self.subTest(view):
+                got = self.open(f"#lens=empleo_publico&empleo_admin={view}")
+                self.assertEqual(val(got["provinces"], "51"), want.replace(".", ","))
+        got = self.open("#lens=empleo_publico", """
+            app.keys.get('empleo_admin').set('comunidad');
+            var res = els.get('[data-provinces]').innerHTML;""")
+        self.assertEqual(val(got["res"], "15"), f"{doc['provinces']['15']['rates']['comunidad']:.1f}".replace(".", ","))
+
+    def test_ceuta_and_melilla_have_no_figure_in_the_local_view(self):
+        got = self.open("#lens=empleo_publico&empleo_admin=local", """
+            const i = app.w.raw.owner.findIndex((o) => o >= 0 && app.w.raw.states[o].fips === '51');
+            var res = [lens().tip(i), lens().values[i], lens().no_data?.includes(i) ?? false];""")
+        tip, value, blank = got["res"]
+        self.assertEqual((value, blank), (None, True))
+        self.assertEqual(len(tip), 3)
+        self.assertIn("Sin personal local en el boletín", tip[2])
+        got = self.open("#lens=empleo_publico", "var res = lens().no_data;")
+        self.assertIsNone(got["res"])
+
+    def test_the_bar_key_shows_on_every_width(self):
+        # .pk-key hides above 700 px, where the map legend shows the ramp; the groups' key must not be inside one
+        got = self.open("#lens=empleo_publico")
+        key = re.search(r'<div class="([^"]*)" data-bar-key>(.*?)</div></div>', got["dock"], re.S)
+        self.assertIsNotNone(key)
+        self.assertNotIn("pk-key", key.group(1).split())
+        self.assertEqual(len(re.findall(r'class="pk-cat"', key.group(2))), 4)
+        self.assertIn("Universidades", key.group(2))
 
     def test_the_provinces_are_listed_by_name_and_a_click_flies_there(self):
         got = self.open("#lens=empleo_publico", """
