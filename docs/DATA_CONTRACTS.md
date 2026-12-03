@@ -510,6 +510,20 @@ would give [0, 0]), a five-stop `ramp`, one per count, `higher_is: "neutral"`, `
 |---|---|---|---|---|
 | `balnearios` | `int` | spas in the programme | `linear` | each spa at its municipality's capital (SIANE `centre`, `spain_named.shore_cell`); the annex's numbered lodgings of one spa count once (87 rows → 76 spas) |
 
+**Spain's coastal watchtowers lens** (`torres`, group `heritage`; `pipeline/build/spain_torres.py`, DECISIONS A232,
+E532, E533; source `wikidata_torres`, F216, F217, with `siane` and `natural_earth_es`). `format: "category"`, four
+categories (`ninguna`, `1 torre`, `2 torres`, `3 o más`) with their `ramp`, `domain` [0, 3], `spots`,
+`higher_is: "neutral"`, `icon: "l-torre"`, emoji 🗼, `heading`, `unit`/`unit_one`, `note` and `description` (the rules,
+the source, the query's date and the gaps). `values`: the watchtowers 5 km or less from the coast on each land hex,
+capped at 3, null at sea. `names`: one line per tower on the map («Torre del Gerro (BIC, a 0,2 km del mar)»; the
+English overlay has «… km from the sea»), then one per corsair raid («Saqueo de Cullera, 1550», the same in both
+languages); `labels`: per hex the indices of its towers and raids, null at sea. A raid is in `labels` only, never in
+`values`.
+
+| id | format | unit | scale | notes |
+|---|---|---|---|---|
+| `torres` | `category` | watchtowers | `linear` | each tower at its point nearest the sea, on that hex or the land hex beside it (`shore_cell`); a coastal tower without a land hex (Formentera, Cádiz) is counted in the interim's figures and left off the map |
+
 **Spain's land classification lenses** (group `land`; `pipeline/build/spain_zoning.py`, DECISIONS E275–E276; source
 `siu_clases_suelo`, F114). The SIU polygons are shared among the hexes by area (`geo.polygon_cells`, A94, step
 0.25 km); a hex's share is Σ km² of the class ÷ Σ km² classified, and it has one only when the SIU classifies at least
@@ -2655,6 +2669,26 @@ up to `sold.rows` or `sold.printed` is not between 1 and them, a buyer or price 
 the units and `left_out` do not add up to the interim's items, the silo of Córdoba (Q19950632) is not on a hex of
 Córdoba in 1950 or Aliud's (Q99938175) is not FEGA's 30,000 t; NOTEs give the left-out counts and FEGA's 21 units
 against its table's 18.
+
+### The `_torres` interim (Spain)
+
+`pipeline/build/spain_torres.py`, from the interim `wikidata_torres.json` (`pipeline/sources/es/torres.py`:
+`{"retrieved", "towers": [{"qid", "name", "points": [[lon, lat]], "bic": bool, "municipality", "wiki"}], "sacks":
+[{"qid", "name", "year" | null, "points": [[lon, lat]] (its own, else its places'), "participants": [qid]}],
+"blank_points": n}`, vintage `Wikidata, YYYY-MM-DD`). `_torres.json`: `{"towers": [{"qid", "name", "lon", "lat",
+"coast_km" (1 decimal), "cell" | null (no land hex), "community" (INE code), "municipality", "bic", "wiki"}], "sacks":
+[{"qid", "name" (capitalised, without its year), "year", "lon", "lat", "coast_km", "cell", "participants" (the corsair
+ones)}], "rules": {"coast_km": 5.0, "sack_km": 10.0, "corsairs": [qid]}, "figures": {"n_coastal", "n_placed",
+"n_with_point", "n_items", "bic_share", "median_spacing_km", "by_community": {code: n}}, "left_out": {"no_point" |
+"inland" | "no_hex" | "sack_not_corsair" | "sack_far": {"n", "qids"}}, "retrieved"}`. The lens `torres` and
+`unciv.json`'s `summary.coast_raids` read it.
+
+`unciv.json`'s `summary.coast_raids` (`pipeline/build/spain_unciv_raids.py`): `{"n_towers", "n_placed", "coast_km",
+"sack_km", "bic_share", "median_spacing_km", "sacks": {"n", "first": [name, year], "last": [name, year]}, "med_share",
+"coastal_tiles_med" (M, the Coastal tiles of the five Mediterranean communities at the start), "check_turns",
+"raids_per_turn", "ransom_costs": [[from era, before era, gold]], "food_pct", "food_turns", "pop", "tech", "culture",
+"nations": [INE codes], "retrieved", "texts": {"name", "event", "warned", "warned_effect", "pay", "pay_effect", "keep",
+"keep_effect", "pedia", "pay_<gold>": Text}, "improvement": {"name": Text, "pedia": [Text]}}`.
 
 The interims: `wikidata_silos.json` (`pipeline/sources/es/silos.py`) `{"retrieved", "items": [{"qid", "name" (es label)
 | null, "kind": "s" | "g" | "z" | null, "points": [[lon, lat]], "year" (the latest inception) | null, "type" | null,
