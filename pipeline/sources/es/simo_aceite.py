@@ -263,9 +263,7 @@ class SimoAceite(Source):
     info = SourceInfo(
         id="simo_aceite",
         title=f"Olive oil market situation, final report of campaign {CAMPAIGN} (SIMO)",
-        publisher="Ministerio de Agricultura, Pesca y Alimentación (MAPA), Subdirección General de Cultivos Herbáceos, "
-                  "Industriales y Aceite de Oliva; data from SIMO, run through the Agencia de Información y Control "
-                  "Alimentarios (AICA)",
+        publisher="Ministerio de Agricultura, Pesca y Alimentación (MAPA), SIMO",
         homepage=PAGE,
         license=LICENSE,
         description="The mills of each province and the olive oil they made in the campaign (October to September), "

@@ -809,7 +809,7 @@ export default {
   "adv.com.olive.noRatio": "No ratio: it milled under 1,000 t",
   "adv.com.olive.absent": "no mill registered in SIMO",
   "adv.com.olive.foldTitle": "Exact figures and sources",
-  "adv.com.olive.fold.exports": "Olive oil (CN 1509) shipped abroad, {window}: {aeat} t adding up the Agencia Tributaria's monthly files, against {simo} t in SIMO's campaign balance, a {gap} difference. Months up to {definitive} are final; later ones are provisional. Files updated on {updated}.",
+  "adv.com.olive.fold.exports": "Olive oil (CN 1509) shipped abroad, {from} to {to}: {aeat} t adding up the Agencia Tributaria's monthly files, against {simo} t in SIMO's campaign balance, a {gap} difference. Months up to {definitive} are final; later ones are provisional. Files updated on {updated}.",
   "adv.com.olive.fold.unassigned": "{t} t left with no province of origin: they count in Spain's total and in no province.",
   "adv.com.olive.fold.pomace": "Olive pomace oil (CN 1510) is left apart and is not in the figures above: {t} t shipped abroad over the same months.",
   "adv.com.olive.fold.mills": "SIMO: {mills} mills made {milled} t; cooperatives, {coop}. {bottlers} bottlers with a province, plus {large} plants of large bottlers and {operators} operators that SIMO does not split by province. Final report closed on {updated}.",

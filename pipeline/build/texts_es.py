@@ -830,9 +830,7 @@ SOURCES = {
     },
     "simo_aceite": {
         "title": "Situación de mercado del sector del aceite de oliva, informe final de la campaña 2024/25 (SIMO)",
-        "publisher": "Ministerio de Agricultura, Pesca y Alimentación (MAPA), Subdirección General de Cultivos "
-        "Herbáceos, Industriales y Aceite de Oliva; datos del SIMO, gestionado a través de la Agencia de Información y "
-        "Control Alimentarios (AICA)",
+        "publisher": "Ministerio de Agricultura, Pesca y Alimentación (MAPA), SIMO",
         "license": "Aviso del propio fichero: «Esta información puede ser utilizada en parte o en su integridad, sin "
         "necesidad de autorización expresa, siempre que se cite la fuente»",
         "description": "Las almazaras de cada provincia y el aceite que hicieron en la campaña (octubre a septiembre), "
@@ -844,8 +842,7 @@ SOURCES = {
     "aeat_comercio_exterior_territorial": {
         "title": "Estadísticas de comercio exterior, datos mensuales territoriales en euros (céntimos): aceite de oliva "
         "exportado por provincia de origen",
-        "publisher": "Agencia Estatal de Administración Tributaria (AEAT), Departamento de Aduanas e Impuestos "
-        "Especiales",
+        "publisher": "Agencia Estatal de Administración Tributaria (AEAT)",
         "license": "Condiciones de la AEAT («Utilización de la información contenida en la web de la AEAT»): "
         "cualquier fin, citando la fuente y la fecha de su última actualización, sin cambiar su sentido",
         "description": "Las declaraciones de aduanas de las mercancías que salen de España, socios de la UE incluidos, "

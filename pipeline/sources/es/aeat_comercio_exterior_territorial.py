@@ -154,7 +154,7 @@ class AeatComercioExteriorTerritorial(Source):
         id="aeat_comercio_exterior_territorial",
         title="Foreign trade statistics, monthly territorial data in euros (cents): olive oil exports by province of "
               "origin",
-        publisher="Agencia Estatal de Administración Tributaria (AEAT), Departamento de Aduanas e Impuestos Especiales",
+        publisher="Agencia Estatal de Administración Tributaria (AEAT)",
         homepage=INDEX,
         license=LICENSE,
         description="Customs declarations of goods leaving Spain, EU partners included, by province of origin: the "

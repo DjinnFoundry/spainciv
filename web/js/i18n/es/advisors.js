@@ -804,7 +804,7 @@ export default {
   "adv.com.olive.noRatio": "Sin cociente: molió menos de 1.000 t",
   "adv.com.olive.absent": "ninguna almazara registrada en el SIMO",
   "adv.com.olive.foldTitle": "Cifras exactas y fuentes",
-  "adv.com.olive.fold.exports": "Aceite de oliva (NC 1509) al extranjero, de {window}: {aeat} t sumando los ficheros mensuales de la Agencia Tributaria, frente a {simo} t del balance de campaña del SIMO, una diferencia del {gap}. Hasta {definitive} los meses son definitivos; los siguientes, provisionales. Ficheros actualizados el {updated}.",
+  "adv.com.olive.fold.exports": "Aceite de oliva (NC 1509) al extranjero, de {from} a {to}: {aeat} t sumando los ficheros mensuales de la Agencia Tributaria, frente a {simo} t del balance de campaña del SIMO, una diferencia del {gap}. Hasta {definitive} los meses son definitivos; los siguientes, provisionales. Ficheros actualizados el {updated}.",
   "adv.com.olive.fold.unassigned": "{t} t salieron sin provincia de origen: cuentan en el total de España y en ninguna provincia.",
   "adv.com.olive.fold.pomace": "El aceite de orujo (NC 1510) va aparte y no está en las cifras de arriba: {t} t al extranjero en los mismos meses.",
   "adv.com.olive.fold.mills": "SIMO: {mills} almazaras molieron {milled} t; las cooperativas, el {coop}. {bottlers} envasadoras con provincia, más {large} plantas de grandes envasadoras y {operators} operadores que el SIMO no reparte por provincias. Informe final cerrado el {updated}.",

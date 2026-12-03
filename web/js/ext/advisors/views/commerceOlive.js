@@ -7,6 +7,7 @@ import { int, pct, count3 } from "../core/fmt.js";
 import { createTable } from "../core/table.js";
 import { section, tiles, lensButton } from "../core/view.js";
 import { t } from "../../../i18n.js";
+import { longDate } from "../../../format.js";
 import { country } from "../../../app/country.js";
 
 const FILE = "aceite";
@@ -56,6 +57,15 @@ export function crossCheck(doc) {
   const s = doc?.spain || {};
   return { aeat: s.exported_t, simo: s.exported_t_simo, gap: s.exported_t_simo ? s.exported_t / s.exported_t_simo - 1 : null,
            unassigned: s.unassigned_t, pomace: s.pomace_exported_t };
+}
+
+/** "2024-10" → "octubre de 2024" / "October 2024"; "2026-01-27" → the long date. Anything else as it is. */
+export function when(iso) {
+  const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(iso || "");
+  if (!m) return iso || "";
+  if (m[3]) return longDate(+m[1], +m[2], +m[3]);
+  return new Intl.DateTimeFormat(country().locale || "en-US", { month: "long", year: "numeric", timeZone: "UTC" })
+    .format(Date.UTC(+m[1], +m[2] - 1, 1));
 }
 
 const tons = (v) => (fin(v) ? t("adv.tons", { v: v >= 1e4 ? count3(v) : int(v) }) : "–");
@@ -158,12 +168,12 @@ function render({ app, link }, host, doc) {
   const fBody = section(host, { title: t("adv.com.olive.foldTitle"), open: false });
   fBody.innerHTML = [
     t("adv.com.olive.fold.exports", { aeat: int(x.aeat), simo: int(x.simo), gap: pct(Math.abs(x.gap ?? 0), 1),
-      window: `${doc.exports_window?.[0]} – ${doc.exports_window?.[1]}`, definitive: doc.exports_definitive_through,
-      updated: doc.exports_updated }),
+      from: when(doc.exports_window?.[0]), to: when(doc.exports_window?.[1]), definitive: when(doc.exports_definitive_through),
+      updated: when(doc.exports_updated) }),
     t("adv.com.olive.fold.unassigned", { t: int(x.unassigned) }),
     t("adv.com.olive.fold.pomace", { t: int(x.pomace) }),
     t("adv.com.olive.fold.mills", { mills: int(s.mills), milled: int(s.milled_t), coop: pct(s.cooperative_t / s.milled_t, 0),
-      bottlers: int(s.bottlers), large: int(s.bottlers_large), operators: int(s.operators), updated: doc.simo_updated }),
+      bottlers: int(s.bottlers), large: int(s.bottlers_large), operators: int(s.operators), updated: when(doc.simo_updated) }),
     t("adv.com.olive.fold.grove", { ha: int(s.olive_ha), year: s.olive_ha_census_year }),
     t("adv.com.olive.fold.origin"),
   ].map((p) => `<p class="adv-note">${esc(p)}</p>`).join("");

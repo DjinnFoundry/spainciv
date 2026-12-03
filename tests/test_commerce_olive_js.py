@@ -66,6 +66,11 @@ class OliveSectionTest(unittest.TestCase):
         got = run("return m.crossCheck(doc);")
         self.assertEqual(got, {"aeat": 990, "simo": 1000, "gap": 990 / 1000 - 1, "unassigned": 2, "pomace": 30})
 
+    def test_months_and_days_in_words(self):
+        got = run("""setCountry({ country: { data: [], locale: 'es-ES' } }, null);
+            return [m.when('2024-10'), m.when('2026-01-27'), m.when(null), m.when('2024/25')];""")
+        self.assertEqual(got, ["octubre de 2024", "27 de enero de 2026", "", "2024/25"])
+
     def test_the_three_steps_have_validated_colours(self):
         self.assertEqual(run("return m.STEPS.map((s) => s.color);"), ["#2fa496", "#9c63c2", "#dd7b2b"])
 
