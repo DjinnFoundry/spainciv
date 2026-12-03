@@ -37,7 +37,9 @@ map (starts()): Spain in Madrid and "Any Civ" in the largest urban areas, which 
 The tiles the royal drove roads cross start with a road, with two game rules of their own
 (spain_unciv_canadas, summary.canadas). Seven Spanish monuments are World Wonders a city can build, each built faster by the community it stands in
 (spain_unciv_wonders.buildable, summary.buildable_wonders), and a city with a Granary can build a grain silo, with FEGA's
-figures for the State's network in its Civilopedia (spain_unciv_silos.summary, summary.grain_silo).
+figures for the State's network in its Civilopedia (spain_unciv_silos.summary, summary.grain_silo). A city with Scientific
+Theory can build a nursery school, with the Ministry of Education's enrolment rates of children aged 0 to 2 in its
+Civilopedia (spain_unciv_escuela_infantil.summary, summary.nursery_school).
 """
 
 from __future__ import annotations
@@ -57,6 +59,7 @@ from . import spain_unciv_canadas as canadas
 from . import spain_unciv_fiestas as fiestas
 from . import spain_unciv_fire as fire
 from . import spain_unciv_silos as silos
+from . import spain_unciv_escuela_infantil as nursery
 from . import spain_unciv_drought as drought
 from . import spain_unciv_wonders as wonders
 from . import spain_unciv_caza as caza
@@ -73,7 +76,7 @@ REQUIRES = ["world.json", "cities.json", "resources.json", "lenses.json", "_worl
             "ine_censo_edad", "ine_esperanza_vida", "ine_censo_cultivos",
             *spain_wellbeing.SOURCES, "miteco_repoblaciones", "fiestas_interes_turistico", "fiestas_autonomicas",
             "wikidata_maravillas", "fega_silos", "miteco_vias_pecuarias", "simo_aceite", *caza.SOURCES,
-            "escasez.json"]
+            "escasez.json", *nursery.SOURCES]
 PRODUCES = ["unciv.json"]
 COUNTRIES = ("es",)
 
@@ -668,6 +671,7 @@ def build() -> None:
                                                COMMUNITY_NATIONS),
         "grain_silo": silos.summary(load_interim("fega_silos")),
         "olive_mill": almazara.summary(load_interim("simo_aceite")),
+        "nursery_school": nursery.summary(load_interim(nursery.SOURCES[0])),
     }
     write_web("unciv.json", {"summary": summary, "map": doc,
                              "bare": {k: bare[k] for k in ("startingLocations", "description")}})
