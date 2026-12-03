@@ -8,6 +8,11 @@ skipped and reported (`resolve` returns the skipped list, `check` WARNs about it
 keeps as many lines as the one with fewest, so the lines can go round in turns (c1, c2, … c1 again) and the speaker
 changes at every step, also when the turn wraps (A122).
 
+The ministries that ask for requests in the daily game also get one favor line (`favor_lines`, A145, E403), from
+consejeros_frases.FAVOR_TEMPLATES, which the strip adds at the end of its turns for a player who has met one of that
+advisor's requests; it is resolved like any other line, and `check` FAILs when its speaker is the first or the last of
+the turns or when its figure is one a line of the ministry already says.
+
 `expedition_quips()` gives the lines that name a place as the Expediciones deck takes them (E313), for a builder that
 wants them: nothing here depends on that builder (A123). Runs after the catalog (RUN_LAST), since it reads
 sources.json for each line's source and year.
@@ -25,7 +30,7 @@ from .game_copy import de_millions
 from .consejeros_es import (CEUTA_MELILLA, CHARACTERS, MEASURES, MINISTRIES, NO_CEUTA_MELILLA, SHORT, SPAIN, Row,
                             _years, allowed_ops, compare_words, fmt_value, load_picks, missing_note, ordinal,
                             ordinal_words, quote_doc, say_value, template_problems)
-from .consejeros_frases import TEMPLATES
+from .consejeros_frases import FAVOR_TEMPLATES, TEMPLATES
 
 PREFIX = "consejeros"
 KEYS = tuple(MINISTRIES)
@@ -243,14 +248,15 @@ def resolve(read) -> tuple[dict[str, dict], list[str]]:
     for ministry in picks["ministries"]:
         key = ministry["key"]
         advisor, section = MINISTRIES[key]
-        characters, per_char = [], {}
+        characters, per_char, quotes = [], {}, {}
         for c in ministry["characters"]:
             cid, ch = c["id"], CHARACTERS[c["id"]]
             characters.append({"id": cid, "name": c["name"], "kind": c["kind"], "initials": ch.initials,
                                "tagline": ch.tagline, "fit": tr(c["fit"], ch.fit_en), "quote": quote_doc(c, ch)})
+            quotes[cid] = (c["quote_es"], c["quote_en"]) if c["quote_es"] else None
             lines = []
             for n, t in enumerate(TEMPLATES[cid], 1):
-                if problems := template_problems(cid, t, (c["quote_es"], c["quote_en"]) if c["quote_es"] else None):
+                if problems := template_problems(cid, t, quotes[cid]):
                     raise ValueError("; ".join(problems))
                 try:
                     lines.append(resolve_line(I, cid, n, t))
@@ -261,9 +267,21 @@ def resolve(read) -> tuple[dict[str, dict], list[str]]:
         for cid, lines in per_char.items():
             skipped += [f"{key}/{line['id']}: left out so every character has {keep} lines" for line in lines[keep:]]
         lines = interleave(per_char)
-        docs[key] = {"version": 1, "ministry": key, "advisor": advisor, "section": section,
-                     "name": tr(ministry["name_es"], ministry["name_en"]), "characters": characters, "lines": lines,
-                     "sources": sorted({s for line in lines for s in [line["source"], *line.get("also_sources", [])]})}
+        favor = []
+        if key in FAVOR_TEMPLATES:
+            cid, t = FAVOR_TEMPLATES[key]
+            if problems := template_problems(cid, t, quotes[cid]):
+                raise ValueError("; ".join(problems))
+            try:
+                favor.append(resolve_line(I, cid, "f1", t))
+            except Skip as why:
+                skipped.append(f"{key}/{cid}-f1: {why}")
+        doc = {"version": 1, "ministry": key, "advisor": advisor, "section": section,
+               "name": tr(ministry["name_es"], ministry["name_en"]), "characters": characters, "lines": lines}
+        if favor:
+            doc["favor_lines"] = favor
+        doc["sources"] = sorted({s for line in lines + favor for s in [line["source"], *line.get("also_sources", [])]})
+        docs[key] = doc
     return docs, skipped
 
 
@@ -291,6 +309,49 @@ def expedition_quips(read=None) -> list[dict]:
                         "text": Text(**{lang: f"{names[line['character']]}: {s}" for lang, s in line["text"].items()}),
                         "lens": line["lens"], "cells": place["cells"], "states": place["states"], "cell": place["cell"],
                         "value": line["value"], "source": line["source"]})
+    return out
+
+
+# The words say_value puts before a rounded figure, and the side of it they put the exact one on: "más del 10 %" is
+# above, "casi el 10 %" below, "cerca del 10 %" or a bare "10 %" either.
+APPROX = re.compile(r"^(?:(?P<above>más del |más de |over )|(?P<below>casi el |casi |almost )|cerca del |cerca de |unos |unas "
+                    r"|el |about )?(?P<figure>.*)$")
+
+
+def said_figure(measure: str, value: float, lang: str) -> tuple[str, str] | None:
+    """The figure a line of `measure` says for `value` in `lang`, rounded as the line writes it, without its
+    approximation word, and the side of it the exact figure is on (+, - or ?); None for a measure this module does not
+    know."""
+    m = MEASURES.get(measure)
+    if m is None:
+        return None
+    g = APPROX.match(say_value(m.fmt, value)[lang])
+    return g["figure"], "+" if g["above"] else "-" if g["below"] else "?"
+
+
+def reads_the_same(a: tuple[str, str] | None, b: tuple[str, str] | None) -> bool:
+    """Whether two said figures read alike: the same rounded figure, unless one is over it and the other under it
+    ("más de cincuenta mil" and "casi cincuenta mil" can be told apart; "cerca del 10 %" and "casi el 10 %" cannot)."""
+    return bool(a and b) and a[0] == b[0] and {a[1], b[1]} != {"+", "-"}
+
+
+def favor_problems(doc: dict) -> list[str]:
+    """What breaks the favor lines' rules in a consejeros doc: a speaker who is the first or the last of the turns (the
+    speaker would not change when the favor line joins the rotation, or when it wraps), a speaker who already says the
+    same measure (the favor line would read as their own next rank, E403), or a figure a line of the ministry already
+    says, exact or as the lines round it ("casi el 10 %" after "cerca del 10 %" of the same measure, E356)."""
+    out = []
+    lines = doc["lines"]
+    for line in doc.get("favor_lines", []):
+        if lines and line["character"] in (lines[0]["character"], lines[-1]["character"]):
+            out.append(f"{line['id']}: its speaker is the first or the last of the turns")
+        same = [x for x in lines if x["measure"] == line["measure"]]
+        if any(x["character"] == line["character"] for x in same):
+            out.append(f"{line['id']}: its speaker already says this measure")
+        if any(x["value"] == line["value"] or any(reads_the_same(said_figure(x["measure"], x["value"], lang),
+                                                                 said_figure(line["measure"], line["value"], lang))
+                                                  for lang in ("es", "en")) for x in same):
+            out.append(f"{line['id']}: a line of the ministry already says its figure")
     return out
 
 
@@ -343,10 +404,12 @@ def check(web_dir) -> list[tuple[str, str]]:
             counts[line["character"]] += 1
         if few := [c for c, n in counts.items() if n < MIN_LINES]:
             out.append(("FAIL", f"{name}: fewer than {MIN_LINES} lines for {', '.join(few)}"))
+        out += [("FAIL", f"{name}: {p}") for p in favor_problems(doc)]
     for s in skipped:
         out.append(("WARN", f"skipped {s}"))
     n = sum(len(d["lines"]) for d in docs.values())
+    nf = sum(len(d.get("favor_lines", [])) for d in docs.values())
     if not any(level == "FAIL" for level, _ in out):
-        out.append(("PASS", f"{n} lines of {sum(len(d['characters']) for d in docs.values())} characters in "
-                            f"{len(docs)} ministries, each file as its data and lines give it"))
+        out.append(("PASS", f"{n} lines and {nf} favor lines of {sum(len(d['characters']) for d in docs.values())} "
+                            f"characters in {len(docs)} ministries, each file as its data and lines give it"))
     return out

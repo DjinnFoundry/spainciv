@@ -491,3 +491,57 @@ TEMPLATES = {
           "{otro_lugar}, the least.", "city.jobs.information", vs="min"),
     ],
 }
+
+# The favor lines (DECISIONS A145, E403): one per ministry that asks for requests in the daily game, said by a character
+# who is neither the first nor the last in the ministry's turns, so the speaker still changes when the favor line is
+# added at the end of the rotation, and who says no other line of the same measure. Same rules as TEMPLATES, and no
+# measure, operation and rank its ministry already says. A ministry has few measures, so a favor line may be the next
+# rank of one already said; it is never the speaker's own measure. The strip shows it once the player has met a request
+# of that advisor (web/js/favor.js); the character speaks to the player as someone who has earned it.
+FAVOR_TEMPLATES = {
+    "energy": ("narcis-monturiol", T(
+        "A ti, que me ayudaste a botar el Ictíneo, te lo cuento: {lugar} es la {puesto} provincia por potencia solar "
+        "del mapa, con {valor} megavatios.",
+        "To you, who helped me launch the Ictíneo, I'll tell this: {lugar} is the {puesto} province for solar capacity "
+        "on the map, with {valor} megawatts.", "prov.energy.solar", "rank", 2)),
+    "knowledge": ("ramon-y-cajal", T(
+        "Te lo digo porque escuchas como un buen alumno: {lugar} es la {puesto} provincia por empleo en la enseñanza, "
+        "con {valor} de los ocupados.",
+        "I tell you because you listen like a good student: {lugar} is the {puesto} province for teaching jobs, with "
+        "{valor} of workers.", "prov.jobs.education", "rank", 3)),
+    "land": ("pepita-jimenez", T(
+        "Entre nosotros: {lugar} es la {puesto} provincia por matorral, que cubre {valor} de su suelo. Ahí no plantaría "
+        "olivos.",
+        "Between ourselves: {lugar} is the {puesto} province for scrub, which covers {valor} of its land. I would not "
+        "plant olives there.", "prov.land.shrub", "rank", 2)),
+    "military": ("maria-pita", T(
+        "A quien me ayuda en la muralla se lo cuento todo: en {lugar}, la {puesto} provincia por zonas militares, hay "
+        "{valor}.",
+        "I tell everything to those who help me on the wall: {lugar}, the {puesto} province for military areas, has "
+        "{valor}.", "prov.mil.installations", "rank", 3, feminine=True)),
+    "culture": ("don-juan-tenorio", T(
+        "A ti, que me has seguido de fiesta en fiesta, te lo confieso: en {lugar} vive de las artes, el ocio y el "
+        "espectáculo {valor} de los ocupados, menos que en ninguna otra provincia.",
+        "To you, who have followed me from party to party, I confess it: in {lugar} {valor} of workers make a living "
+        "from the arts, leisure and entertainment, the smallest share of any province.", "prov.jobs.arts", "min")),
+    "people": ("mesonero-romanos", T(
+        "A los amigos de la casa les cuento también los que faltan: la provincia con menos gente es {lugar}, con "
+        "{valor} personas.",
+        "I tell friends of the house about those who are missing too: the province with the fewest people is {lugar}, "
+        "with {valor} people.", "prov.population", "min", feminine=True)),
+    "prosperity": ("concepcion-arenal", T(
+        "A quien me acompaña en las visitas se lo digo: en {lugar} un hogar tiene de media {valor} netos al año, más "
+        "que en ninguna otra provincia.",
+        "I tell whoever comes with me on my visits: in {lugar} a household has {valor} net a year on average, more "
+        "than in any other province.", "prov.income")),
+    "commerce": ("marques-de-salamanca", T(
+        "A un socio de confianza se lo cuento: la {puesto} Autoridad Portuaria por mercancías es la de {lugar}, con "
+        "{valor} en un año.",
+        "I tell this to a partner I trust: the {puesto} port authority for goods is {lugar}, with {valor} in a year.",
+        "site.port", "rank", 4)),
+    "explorer": ("rosaura", T(
+        "A quien me sacó del monte se lo digo: {lugar} es la {puesto} provincia por empleo en transporte y "
+        "almacenamiento, con {valor} de los ocupados.",
+        "I tell whoever led me out of the mountains: {lugar} is the {puesto} province for transport and storage jobs, "
+        "with {valor} of workers.", "prov.jobs.transportation", "rank", 2)),
+}

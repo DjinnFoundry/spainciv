@@ -329,6 +329,20 @@ irradiation. A request fits at least 25 land hexes and at most 584 (10 % of the 
 at least three provinces, and leaving out any of its conditions adds more than 10 % to them; today's data give 915
 requests, drawn in a fixed order from the hex game's day 1 (`web/js/ext/game/requests.js`, DECISIONS A83, E247-E249).
 
+Each request met adds favor with the advisor who asked for it, once a day, never going down
+(`web/js/favor.js`, kept in the game's localStorage entry). After one request the advisor opens with another
+sentence and the panel gets one more voice; after three, another sentence and a hint under it: the autonomous
+community with the most hexes that meet the request (every one on a tie, from `states.json`), without a figure. The
+level that counts today is the one from earlier days, so a win today changes tomorrow's request and panel, not today's;
+the line after the win says what comes from tomorrow. Without writable storage there is no favor at all, and only
+today's win is credited when the favor first runs: earlier days' requests would be drawn again from today's pool. The two
+steps are game conventions. A closed fold at the end of the tab gives one line per advisor who asks (requests met,
+level, how many of the 915 requests they ask for: Land 252, People 19) and says once what each level gives. The share
+follows the catalogue, so the favor is a long-term layer: meeting every request, Land trusts you after 11 days on
+average and People after 144.
+Economy and the Treasury never ask. The favor does not touch the draw, the hex game's clues, Unciv or the expeditions
+(DECISIONS A144, E401-E404, F155).
+
 ## Daily game: «Tres ciudades»
 
 The game panel's third tab, «Tres ciudades» / "Three cities" (`#juego=partida`), is a short strategy game on the real
@@ -487,6 +501,13 @@ elections or surnames, and no figure spainciv estimated below the level its sour
 province). The day's first line is fixed per ministry and «Otra voz» goes to the next, always another character
 (`pipeline/build/spain_consejeros.py`, `web/js/ext/advisors/core/voice.js`, DECISIONS A121-A124, E346-E356,
 F141-F142).
+
+The nine ministries whose advisor asks for requests have one favor line more (`favor_lines`), said by a character in
+the middle of the turn who says no other line of the same measure, so the speaker still changes at every step. The
+strip adds it at the end of its round once the player has met one of that advisor's requests, with the tag «La oyes por
+tu favor con el …»; it carries a figure the ministry's voices did not say, with its source and year, and stays out of
+the expeditions. A ministry has few measures, so in six of the nine the favor line is the next rank of a measure
+another character already gives (DECISIONS A145, E403).
 
 ## Residencial, comercial, industrial
 

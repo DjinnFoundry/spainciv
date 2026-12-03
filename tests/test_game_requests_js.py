@@ -4,6 +4,7 @@ checks, the share text, the stats and the tab in the game dock. Run with node on
 
 import unittest
 
+from pipeline.build.game_copy import web_problems
 from tests import test_game_js as G
 
 # Spain's data as the game reads it (test_game_js.PRELUDE) and the requests with and without clima.json.
@@ -311,6 +312,83 @@ class ProgressTest(unittest.TestCase):
 
 
 @unittest.skipUnless(G.NODE, "node is not installed")
+class FavorWordsTest(unittest.TestCase):
+    """What the favor changes in the request's words (DECISIONS E401-E402)."""
+
+    def test_every_advisor_who_asks_has_a_lead_for_every_level(self):
+        for lang in ("es", "en"):
+            got = run("""
+                const { t } = await import('./web/js/i18n.js');
+                const missing = R.ADVISORS.flatMap((a) => ['lead', 'lead1', 'lead2'].map((k) => `game.req.${k}.${a}`)).filter((k) => t(k) === k);
+                out({ missing, advisors: R.ADVISORS,
+                      distinct: R.ADVISORS.every((a) => new Set(['lead', 'lead1', 'lead2'].map((k) => t(`game.req.${k}.${a}`))).size === 3) });
+            """, lang)
+            self.assertEqual(got["missing"], [], lang)
+            self.assertTrue(got["distinct"], lang)
+        self.assertEqual(sorted(got["advisors"]), sorted({"explorer", "land", "prosperity", "knowledge", "energy", "military",
+                                                           "culture", "people", "commerce"}))
+
+    def test_level_zero_is_the_request_as_it_was(self):
+        got = run("""
+            const { t } = await import('./web/js/i18n.js');
+            // The sentence as requests.js wrote it before the favor, rebuilt here from its keys.
+            const before = (req) => {
+              const parts = req.conds.map((id) => t(`game.req.s.${id}`)), adv = R.asker(rg, req);
+              const list = parts.length > 1 ? t('game.req.and', { a: parts.slice(0, -1).join(', '), b: parts.at(-1) }) : parts[0];
+              return t('game.req.asks', { lead: t(`game.req.lead.${adv}`, { role: t(`adv.${adv}.role`), area: t(`adv.${adv}.name`) }), conds: list });
+            };
+            out({ same: rg.pool.every((req) => R.requestText(rg, req) === before(req) && R.requestText(rg, req, 0) === before(req)),
+                  other: rg.pool.every((req) => R.requestText(rg, req, 1) !== before(req) && R.requestText(rg, req, 2) !== R.requestText(rg, req, 1)) });
+        """)
+        self.assertTrue(got["same"])
+        self.assertTrue(got["other"])
+
+    def test_the_hint_names_every_community_with_the_most_answers(self):
+        got = run("""
+            const { t } = await import('./web/js/i18n.js');
+            const states = load('states');
+            const bad = [];
+            let ties = 0;
+            for (const req of rg.pool) {
+              const by = new Map();
+              for (const c of rg.answers(req)) { const k = states[w.raw.owner[c]].community.code; by.set(k, (by.get(k) || 0) + 1); }
+              const top = Math.max(...by.values()), want = [...by].filter(([, n]) => n === top).map(([k]) => k).sort();
+              const got = R.hintCommunities(rg, req, states);
+              if (got.map((c) => c.code).sort().join() !== want.join() || got.some((c) => c.n !== top)) bad.push(req.id);
+              const text = R.hintText(rg, req, states);
+              if (!got.every((c) => text.includes(t(`expedicion.community.${c.code}`))) || /\d/.test(text)) bad.push(req.id);
+              if (got.length > 1) { ties++; if (!text.includes('son las comunidades')) bad.push(req.id); }
+            }
+            const share = R.askerShare(rg);
+            out({ bad, ties, share, sum: Object.values(share).reduce((a, b) => a + b, 0), n: rg.pool.length });
+        """)
+        self.assertEqual(got["bad"], [])
+        self.assertGreater(got["ties"], 0)  # ties happen, and the hint names every community in them
+        self.assertEqual(got["sum"], got["n"])
+        self.assertTrue(all(v > 0 for v in got["share"].values()), got["share"])
+
+    def test_every_hint_reads_as_game_copy(self):
+        # The names inside the sentence carry their article in Spanish («en el País Vasco», never «en País Vasco») and
+        # are English in English; every hint of the pool passes the game-text rules (DECISIONS E368, A128).
+        hints = "out([...new Set(rg.pool.map((req) => R.hintText(rg, req, load('states'))))]);"
+        for lang, bare in (("es", r"\ben (País|Región|Principado|Comunidad|Comunitat|Illes)\b"),
+                           ("en", r"Región|País|Comunidad|Comunitat|Principado|Cataluña|Andalucía|Castilla y")):
+            got = run(hints, lang)
+            self.assertGreater(len(got), 20, lang)
+            for text in got:
+                self.assertEqual(web_problems(text, lang), [], text)
+                self.assertNotRegex(text, bare)
+        self.assertTrue(any("en el País Vasco" in h for h in run(hints)))
+
+    def test_the_share_text_marks_a_hint(self):
+        got = run("""out([R.shareText({ day: 3, marks: [[true, true]], won: true, url: 'u', hint: true }),
+                          R.shareText({ day: 3, marks: [[true, true]], won: true, url: 'u' })]);""")
+        self.assertEqual(got, ["Encargo 3 · 1/5 · con pista\n🟩🟩\nu", "Encargo 3 · 1/5\n🟩🟩\nu"])
+        en = run("""out(R.shareText({ day: 3, marks: [[true, true]], won: true, url: 'u', hint: true }));""", "en")
+        self.assertEqual(en, "Request 3 · 1/5 · with a hint\n🟩🟩\nu")
+
+
+@unittest.skipUnless(G.NODE, "node is not installed")
 class RequestTabTest(unittest.TestCase):
     """The tab as the page runs it, in test_game_js's stand-in app."""
 
@@ -360,6 +438,134 @@ class RequestTabTest(unittest.TestCase):
         self.assertEqual(got["album"], {got["other"]: [2]})
         self.assertTrue(got["won"] and got["answers"] and got["share"])
         self.assertFalse(got["afterEnd"])  # a finished request lets the map open its panels
+
+    def test_a_win_adds_favor_once_and_a_loss_none(self):
+        got = run(self.SETUP + """
+            const adv = R.asker(rg, req);
+            mem.set(KEY, JSON.stringify({ favor: { bogus: [1] } }));
+            const h = harness();
+            await h.open();
+            await openRequest(h);
+            const fold = panel(h).includes('gm-favor') && !/<details class="gm-favor" open/.test(panel(h));
+            h.click(answer);
+            const won = saved().favor, line = panel(h).match(/<p class="gm-favor-line">([^<]*)/)?.[1];
+            const { t } = await import("./web/js/i18n.js");
+            const row = panel(h).split('<li>').find((r) => r.includes(`<b>${esc(t(`adv.${adv}.role`))} (`));
+            // Another tab saves meanwhile; a second rendering, a second opening, adds nothing.
+            mem.set(KEY, JSON.stringify({ ...saved(), favor: { ...saved().favor, commerce: [1] } }));
+            h.key('ArrowLeft');
+            await openRequest(h);
+            h.close();
+            await h.open();
+            await openRequest(h);
+            const again = saved().favor;
+            h.close();
+            // A loss.
+            mem.set(KEY, JSON.stringify({}));
+            const h2 = harness();
+            await h2.open();
+            await openRequest(h2);
+            for (const c of wrong) h2.click(c);
+            const lost = saved().favor ?? null, lostLine = panel(h2).includes('gm-favor-line');
+            h2.close();
+            out({ adv, fold, won, line, row, again, lost, lostLine, today });
+        """)
+        self.assertTrue(got["fold"])
+        self.assertEqual(got["won"], {got["adv"]: [got["today"]]})  # unknown advisors are dropped
+        self.assertTrue(got["line"].startswith("Sube tu favor con el "), got["line"])
+        self.assertIn("Desde mañana: un saludo nuevo y una voz más en su panel.", got["line"])
+        self.assertIn("Con 2 más: una pista en sus encargos.", got["line"])
+        self.assertIn("1 encargo cumplido · te conoce desde mañana · pide ", got["row"])  # today's level is still 0
+        self.assertEqual(got["again"], {got["adv"]: [got["today"]], "commerce": [1]})
+        self.assertIsNone(got["lost"])
+        self.assertFalse(got["lostLine"])
+
+    def test_a_win_saved_before_the_favor_gets_it(self):
+        got = run(self.SETUP + """
+            mem.set(KEY, JSON.stringify({ request: { day: today, id: req.id, tries: [wrong[0], answer] } }));
+            const h = harness();
+            await h.open();
+            await openRequest(h);
+            h.close();
+            out({ favor: saved().favor, adv: R.asker(rg, req), today });
+        """)
+        self.assertEqual(got["favor"], {got["adv"]: [got["today"]]})
+
+    def test_the_hint_comes_with_trust_earned_before_today(self):
+        got = run(self.SETUP + """
+            const adv = R.asker(rg, req);
+            const days = (k) => Array.from({ length: 3 }, (_, i) => today - 3 + i + k).filter((d) => d > 0);
+            const seen = {};
+            for (const [name, favor] of [['none', {}], ['one', { [adv]: [today - 1] }], ['before', { [adv]: days(0) }], ['today', { [adv]: days(1) }]]) {
+              mem.set(KEY, JSON.stringify({ favor }));
+              const h = harness();
+              await h.open();
+              await openRequest(h);
+              const ask = panel(h).match(/<p class="gm-req-ask">([^<]*)/)[1], clue = panel(h).includes('gm-req-clue');
+              h.click(answer);
+              seen[name] = { ask, clue, share: panel(h).match(/<pre class="gm-share">(.*)/)[1] };
+              h.close();
+            }
+            out({ seen, want: [0, 1, 2].map((l) => esc(R.requestText(rg, req, l))), hint: esc(R.hintText(rg, req, states)), today });
+        """)
+        s, want = got["seen"], got["want"]
+        self.assertGreaterEqual(got["today"], 4)
+        self.assertEqual([s["none"]["ask"], s["one"]["ask"], s["before"]["ask"], s["today"]["ask"]], [want[0], want[1], want[2], want[1]])
+        self.assertEqual([s[k]["clue"] for k in ("none", "one", "before", "today")], [False, False, True, False])
+        self.assertTrue(s["before"]["share"].endswith(" · con pista"))
+        self.assertFalse(s["today"]["share"].endswith(" · con pista"))
+        self.assertTrue(got["hint"].startswith("Pista del "))
+
+    def test_without_storage_no_favor_and_no_hint(self):
+        """A storage that reads but does not write, and one fully blocked where the player wins today: the request,
+        the fold and its rows all play without favor (what index.js keeps in memory after a failed save is not read)."""
+        got = run(self.SETUP + """
+            const adv = R.asker(rg, req);
+            const rows = (html) => [...html.matchAll(/<ul class="gm-favor-rows">([\\s\\S]*?)<\\/ul>/g)][0][1].split('<li>').slice(1);
+            const seen = {};
+            mem.set(KEY, JSON.stringify({ favor: { [adv]: [1, 2, 3], explorer: [1, 2, 3] } }));
+            const read = globalThis.localStorage.getItem;
+            Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+              getItem: read, setItem: () => { throw new Error('quota'); }, removeItem: () => {} } });
+            for (const name of ['readOnly', 'blocked']) {
+              if (name === 'blocked') Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+                getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); }, removeItem: () => {} } });
+              const h = harness();
+              await h.open();
+              await openRequest(h);
+              if (name === 'blocked') h.click(answer);
+              const html = panel(h);
+              h.close();
+              seen[name] = { clue: html.includes('gm-req-clue'), ask: html.includes(esc(R.requestText(rg, req, 0))),
+                             note: html.includes('Este navegador no guarda el favor'), line: html.includes('gm-favor-line'),
+                             rows: rows(html).map((r) => r.includes('0 encargos cumplidos') && r.includes('aún no te conoce')),
+                             won: html.includes('Encargo cumplido') };
+            }
+            out(seen);
+        """)
+        for name in ("readOnly", "blocked"):
+            s = got[name]
+            self.assertEqual({k: s[k] for k in ("clue", "ask", "note", "line")},
+                             {"clue": False, "ask": True, "note": True, "line": False}, name)
+            self.assertEqual(s["rows"], [True] * 9, name)
+        self.assertTrue(got["blocked"]["won"])
+
+    def test_the_fold_says_each_gift_once(self):
+        got = run(self.SETUP + """
+            const h = harness();
+            await h.open();
+            await openRequest(h);
+            const html = panel(h);
+            h.close();
+            out({ html, n: rg.pool.length });
+        """)
+        html = got["html"]
+        self.assertEqual(html.count("una voz más"), 1)
+        self.assertEqual(html.count("una pista en sus encargos"), 1)
+        self.assertNotIn("Con uno más", html)
+        self.assertEqual(html.count("· pide "), 9)
+        self.assertEqual(html.count(f"de {got['n']:,} encargos".replace(",", ".")), 9)  # each row says what its count is of
+        self.assertNotIn("desde mañana", html)  # nothing won today
 
     def test_a_link_opens_the_request_tab_and_today_is_still_the_default(self):
         got = run(self.SETUP + """
@@ -550,6 +756,23 @@ const recording = { get: (id) => (asked.add(id), lenses.get(id)), has: (id) => l
         """)
         self.assertGreater(len(got["asked"]), 5)
         self.assertEqual(sorted(set(got["asked"]) - set(got["ids"])), [])
+
+    def test_load_requests_fetches_the_values_of_every_lens_it_reads(self):
+        # The map loads only some lens values up front (DECISIONS A178); without asking for the rest the pool shrank
+        # in the browser and everyone drew another request.
+        got = run("""
+            setCountry({ country: { ...world.country, data: ['clima'] } }, null);
+            const { loadRequests } = await import('./web/js/ext/game/requestsPanel.js');
+            const asked = [];
+            const app = (fail) => ({ lensById: lenses, loadData: async () => clima,
+              lensValues: async (ids) => (asked.push(...ids), ids.map((id) => (fail === id ? null : lenses.get(id).values))) });
+            const got = await loadRequests(app(null), w);
+            const failed = await loadRequests(app('bars'), w);
+            out({ n: got.pool.length, want: rg.pool.length, asked: [...new Set(asked)].sort(), ids: [...R.LENS_IDS].sort(), failed });
+        """)
+        self.assertEqual(got["n"], got["want"])
+        self.assertEqual(got["asked"], got["ids"])
+        self.assertIsNone(got["failed"])
 
 
 if __name__ == "__main__":

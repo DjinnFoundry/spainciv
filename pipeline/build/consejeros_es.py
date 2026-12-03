@@ -803,10 +803,9 @@ def fmt_value(fmt: str, v: float) -> Text:
             return f"€{n}" if lang == "en" else f"{n} €"
         if fmt in ("dec1", "dec2"):
             return num(v, int(fmt[-1]), lang)
-        if fmt == "mtons":  # thousands of tonnes → millions, one decimal
-            return num(v / 1000, 1, lang)
-        if fmt == "mt":  # tonnes → millions, one decimal
-            return num(v / 1e6, 1, lang)
+        if fmt in ("mtons", "mt"):  # thousands of tonnes, tonnes → millions, one decimal, with the unit
+            figure = num(v / (1000 if fmt == "mtons" else 1e6), 1, lang)
+            return figure + (" millones de toneladas" if lang == "es" else " million tonnes")
         raise ValueError(f"unknown format {fmt}")
     return tr(one("es"), one("en"))
 

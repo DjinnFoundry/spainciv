@@ -15,6 +15,7 @@ import { setClickHint } from "../../ui/tooltip.js";
 import { fileOf, hasVoice, parts as voiceParts } from "../advisors/core/voice.js";
 import * as P from "./partida.js";
 import { partidaCard } from "./partidaCard.js";
+import * as stored from "../../gameStore.js";
 
 const Z = 110; // with the hex game's marks: over the city banners
 const { COLORS } = P;
@@ -29,25 +30,10 @@ const ADVISORS = Object.freeze(["land", "economy", "knowledge", "culture", "peop
 const RES_LENSES = Object.freeze({ heritage: "heritage", museums: "museums", castles: "castles", fiestas: "fiestas", mw: "renewables_mw",
   crops: "crops", food: "food" });
 
-const storeKey = () => `${country().product}.partida`;
 // A screen without hover (a phone): the rules say tap and tap again (as the request tab does, E247).
 const touchFirst = () => globalThis.matchMedia?.("(hover: none)").matches ?? false;
-function loadSaved() {
-  try {
-    const s = JSON.parse(globalThis.localStorage?.getItem(storeKey()) || "null");
-    return s && typeof s === "object" ? s : {};
-  } catch {
-    return {}; // storage blocked or unreadable: a fresh game
-  }
-}
-function save(change) {
-  try {
-    const s = { ...loadSaved(), ...change };
-    globalThis.localStorage?.setItem(storeKey(), JSON.stringify(s));
-  } catch {
-    /* not remembered */
-  }
-}
+const loadSaved = () => stored.loadSaved("partida");
+const save = (change) => stored.save({ ...loadSaved(), ...change }, "partida");
 
 /** The data, the first time the tab opens: partida.json, habitantes.json, wonders.json and the values of the lenses
  *  the game reads (P.LENS_IDS, some in files of their own); the rest is already loaded. */

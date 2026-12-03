@@ -27,6 +27,7 @@ import * as D from "./diary.js";
 import { flatCover, flatLayer } from "./flatMap.js";
 import { albumCard, renderAlbum } from "./albumPanel.js";
 import { resultCard } from "./resultCard.js";
+import { canStore, loadSaved, save, storeKey } from "../../gameStore.js";
 
 const MODE = "game";
 const HASH_KEY = "juego";
@@ -38,33 +39,7 @@ const FLAT_COVER_Z = -1; // the flat land under «Por descubrir»'s fog on the m
 const FONT = '-apple-system, "Segoe UI", system-ui, sans-serif';
 const ICON = `<svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2 20.7 7v10L12 22l-8.7-5V7z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.9-1.2 1.8v.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="currentColor"/></svg>`;
 
-const storeKey = () => `${country().product}.game`;
-function loadSaved() {
-  try {
-    const s = JSON.parse(safeStorage()?.getItem(storeKey()) || "null");
-    return s && typeof s === "object" ? s : {};
-  } catch {
-    return {}; // storage blocked or unreadable: a fresh game
-  }
-}
-function save(s) {
-  try {
-    safeStorage()?.setItem(storeKey(), JSON.stringify(s));
-  } catch {
-    /* not remembered */
-  }
-}
-const diaryKey = () => `${country().product}.${D.KEY}`;
-function canStore() {
-  try {
-    const k = `${storeKey()}.probe`, s = safeStorage();
-    s.setItem(k, "1");
-    s.removeItem(k);
-    return true;
-  } catch {
-    return false;
-  }
-}
+const diaryKey = () => storeKey(D.KEY);
 
 export function install(app) {
   if (!country().game) return;
@@ -545,7 +520,8 @@ export function install(app) {
     requestLoad
       .then(({ m, g }) => {
         if (!game) return; // the game was closed meanwhile: the next opening builds it
-        request ||= m.requestTab(app, g, { isLand, placeOf, saved: () => (saved = { ...saved, ...loadSaved() }), store, shareUrl }, game.day);
+        request ||= m.requestTab(app, g, { isLand, placeOf, saved: () => (saved = { ...saved, ...loadSaved() }), store, shareUrl,
+          states: albumOn ? states : null }, game.day);
         if (tab === "request" && dock) render();
         app.requestDraw();
       })
