@@ -23,19 +23,20 @@ export function summary(doc) {
 
 /** The section's sentences: the headline and, with units in Alerta, the second line (the month is the kicker's). */
 export function sentences(s) {
-  const units = (n) => t("adv.land.scarcity.units", { n: int(n) });
   if (!s.e && !s.a) return [t("adv.land.scarcity.none")];
-  return [t("adv.land.scarcity.headline", { e: units(s.e) }), ...(s.a ? [t("adv.land.scarcity.alert", { a: units(s.a) })] : [])];
+  return [t("adv.land.scarcity.headline", { n: int(s.e) }), ...(s.a ? [t("adv.land.scarcity.alert", { n: int(s.a) })] : [])];
 }
 
-/** The sentence on the unit of hex `cell` in month k, or "" off every unit or without a scenario. */
+/** The sentence on the unit of hex `cell` in month k, or "" off every unit or without a scenario. A unit the 2026
+ *  plans split speaks of its most severe part (M.tip sorts them), with that part's own scenario and months. */
 export function hereSentence(doc, unitOf, cell, k) {
   const u = cell >= 0 ? unitOf[cell] : -1;
   if (u < 0) return "";
   const f = M.tip(doc, u, k);
-  if (f.scenario == null) return "";
-  return t("adv.land.scarcity.here", { name: f.name, scenario: doc.categories[f.scenario].name.toLowerCase(),
-    months: t("escasez.months", { n: int(f.months) }) });
+  const r = f.parts[0] ?? f;
+  if (r.scenario == null) return "";
+  return t("adv.land.scarcity.here", { name: r.name, scenario: doc.categories[r.scenario].name,
+    months: t(r.atLeast ? "escasez.monthsAtLeast" : "escasez.months", { n: int(r.months) }) });
 }
 
 export async function mountScarcity(ctx) {
@@ -92,7 +93,8 @@ function render({ app, data, link }, host, doc) {
           tip: (r) => `${r.name}, ${r.district}` },
         { key: "scenario", label: t("adv.land.scarcity.col.scenario"), value: (r) => r.scenario, align: "l", width: "92px",
           html: (r) => `<span class="dot" style="background:${esc(color(r.scenario))}"></span>${esc(doc.categories[r.scenario].name)}` },
-        { key: "months", label: t("adv.land.scarcity.col.months"), value: (r) => r.months, text: (r) => int(r.months), align: "r", width: "56px" },
+        { key: "months", label: t("adv.land.scarcity.col.months"), value: (r) => r.months,
+          text: (r) => (r.atLeast ? `≥${int(r.months)}` : int(r.months)), align: "r", width: "56px" },
       ],
       sort: { key: "scenario", dir: "desc" },
       onHover: (r) => link.hover(r ? mark(r) : null),

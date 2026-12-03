@@ -32,11 +32,13 @@ from pathlib import Path
 
 from ..core.hexgrid import HexGrid
 from ..core.lang import Num, Text, join_texts, num, pct
+from ..core.names import name_key
 from ..core.store import load_interim, load_web, write_web
 from ..countries import active
 from ..sources.es.provinces import COMMUNITIES, COMMUNITY_NAMES
 from .game_copy import MILLION_WORDS, rounded, share_words
 from .spain_daily import burnt_cells
+from ..sources.es.miteco_escasez import memoria_totals
 from .spain_escasez import counts, printed
 from .spain_fiesta import municipality_cells
 from .texts_es import EN_MONTHS, MONTHS, date_text, month_year
@@ -594,12 +596,13 @@ def listas_espera(src: dict, index: dict[str, int]) -> dict | None:
 def escasez(doc: dict | None) -> dict | None:
     """The scarcity units in Emergencia and Alerta in the latest month against the month before, MITECO's own
     comparison («respecto al mes anterior»), counting the units as the reports' tables print them
-    (spain_escasez.counts); the line under it names the units in Emergencia and lights their hexes."""
+    (spain_escasez.counts); the lines under it give the units in Alerta and name those in Emergencia, lighting their
+    hexes. One figure a sentence (A128): the month before's Alerta count stays in `values`."""
     if not doc or len(doc.get("months", [])) < 2:
         return None
     months, units = doc["months"], doc["units"]
     now, before = months[-1], months[-2]
-    (e, a), (e0, a0) = counts(units, months, now), counts(units, months, before)
+    (e, a), (e0, a0) = counts(doc, now), counts(doc, before)
     (y, m), (py, pm) = map(int, now.split("-")), map(int, before.split("-"))
     prev = tr(f"en {MONTHS[pm - 1]}", f"in {EN_MONTHS[pm - 1]}")
     word = lambda n: tr("unidad", "unit") if n == 1 else tr("unidades", "units")
@@ -608,12 +611,11 @@ def escasez(doc: dict | None) -> dict | None:
                                       tr("{d} menos que {vs}", "{d} fewer than {vs}"),
                                       tr("las mismas que {vs}", "the same as {vs}") if e != 1 else
                                       tr("la misma que {vs}", "the same as {vs}"), vs=prev))
-    lines = [line(tr("{e} en emergencia y {a} en alerta en {p}; en {q}, {e0} y {a0}",
-                     "{e} in emergency and {a} in alert in {p}; in {q}, {e0} and {a0}").format(
-        e=Num(e), a=Num(a), e0=Num(e0), a0=Num(a0), p=month_year(y, m), q=month_year(py, pm)))]
+    lines = [line(tr("{a} {u} en alerta en {p}", "{a} {u} in alert in {p}").format(
+        a=Num(a), u=word(a), p=month_year(y, m)))]
     k = len(months) - 1
-    worst = {i: [name for name, sc in printed(u, k) if sc == "3"] for i, u in enumerate(units)}
-    if names := sorted(n for ns in worst.values() for n in ns):
+    worst = {i: [name for name, sc in printed(u, k, doc["plans"][k]) if sc == "3"] for i, u in enumerate(units)}
+    if names := sorted((n for ns in worst.values() for n in ns), key=lambda n: (name_key(n), n)):
         cells = [c for start, length, i in doc["cell_unit"] if worst[i] for c in range(start, start + length)]
         lines.append(line(tr("En emergencia: {l}", "In emergency: {l}").format(l=", ".join(names)), places=names,
                           cells=cells))
@@ -740,10 +742,15 @@ def cross_checks(by_kind: dict, read) -> list[str]:
         if total != it["values"]["now"]:
             bad.append(f"aeropuertos: {it['values']['now']} passengers, infrastructure.json {total}")
     if (it := by_kind.get("escasez")) and (doc := read("escasez.json")):
-        got = counts(doc["units"], doc["months"], doc["months"][-1])
+        got = counts(doc, doc["months"][-1])
         if (it["date"][:7], it["values"]["now"], it["values"]["alert"]) != (doc["months"][-1], *got):
             bad.append(f"escasez: {it['values']['now']} and {it['values']['alert']} on {it['date']}, escasez.json {got} "
                        f"in {doc['months'][-1]}")
+        memoria = memoria_totals()  # the comparison of the title, against what the memorias say of both months
+        for month, key in ((doc["months"][-1], "now"), (doc["months"][-2], "before")):
+            if month in memoria and memoria[month][0] != it["values"][key]:
+                bad.append(f"escasez: {it['values'][key]} units in Emergencia in {month}, the memoria "
+                           f"{memoria[month][0]}")
     if (it := by_kind.get("listas_espera")) and (doc := read("lenses.json")):
         lens = next((l for l in doc.get("lenses", []) if l.get("id") == it.get("lens")), {})
         national, cut = lens.get("national"), (lens.get("sisle") or {}).get("cut")

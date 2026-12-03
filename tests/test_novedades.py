@@ -371,10 +371,11 @@ class EscasezTest(unittest.TestCase):
 
     @staticmethod
     def doc(oct_limia="3"):
-        return {"months": ["2026-09", "2026-10"], "cell_unit": [[5, 2, 0], [9, 1, 1]],
-                "units": [{"name": "Limia", "scenario": "3" + oct_limia},
-                          {"name": "Órbigo", "scenario": "22", "parts": [
-                              {"name": "Tuerto", "scenario": "33"}, {"name": "Órbigo", "scenario": "12"}]}]}
+        return {"months": ["2026-09", "2026-10"], "plans": ["2026", "2026"], "cell_unit": [[5, 2, 0], [9, 1, 1], [12, 1, 2]],
+                "units": [{"names": {"2026": "Limia"}, "scenario": "3" + oct_limia},
+                          {"names": {"2018": "Órbigo"}, "scenario": "22", "parts": [
+                              {"name": "Tuerto", "scenario": "33"}, {"name": "Órbigo", "scenario": "12"}]},
+                          {"names": {"2026": "Támega-Manzanas"}, "scenario": "00"}]}
 
     def test_the_headline_passes_the_rules_and_says_the_same(self):
         from pipeline.build import spain_novedades as nv
@@ -386,10 +387,17 @@ class EscasezTest(unittest.TestCase):
         self.assertEqual(it["title"]["en"], "2 units in emergency for water scarcity, the same as in September")
         for lang in ("es", "en"):
             self.assertEqual(headline_problems(it["title"][lang], lang), [])
-        self.assertEqual(it["lines"][0]["text"]["es"], "2 en emergencia y 1 en alerta en octubre de 2026; en septiembre de 2026, 2 y 0")
+        self.assertEqual(it["lines"][0]["text"]["es"], "1 unidad en alerta en octubre de 2026")
+        self.assertEqual(it["lines"][0]["text"]["en"], "1 unit in alert in October 2026")
         self.assertEqual(it["lines"][1]["places"], ["Limia", "Tuerto"])
         self.assertEqual(it["lines"][1]["cells"], [5, 6, 9])
         self.assertEqual(it["open"], {"lens": "escasez", "escasez_mes": "2026-10"})
+
+    def test_the_emergency_list_sorts_as_spanish_does(self):
+        from pipeline.build import spain_novedades as nv
+        d = self.doc()
+        d["units"][2]["scenario"] = "03"
+        self.assertEqual(nv.escasez(d)["lines"][1]["places"], ["Limia", "Támega-Manzanas", "Tuerto"])
 
     def test_a_fall_and_a_single_unit(self):
         from pipeline.build import spain_novedades as nv
