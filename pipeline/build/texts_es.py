@@ -991,6 +991,18 @@ SOURCES = {
         "used_for": ["Lente de escasez de agua", "Consejero de la tierra: unidades en emergencia y en alerta",
                      "Novedades", "Mod de Unciv: el evento de la sequía"],
     },
+    "inpro_rogativas": {
+        "title": "INPRO, base de datos internacional de rogativas pro pluvia (rogativas por lluvia fechadas, 1333-1949)",
+        "publisher": "Universidad de Zaragoza (F. Domínguez-Castro y otros), en figshare",
+        "license": "CC0 1.0 (datos); artículo CC BY 4.0",
+        "description": "Las fechas de 3536 rogativas pro pluvia (oraciones públicas para pedir lluvia) que los "
+        "historiadores han encontrado en archivos de pueblos y ciudades de España, Portugal, Francia, Italia y América, "
+        "con el lugar, sus coordenadas, el tipo de fuente y su fiabilidad (Domínguez-Castro y otros, Scientific Data 8, "
+        "186, 2021). Los registros dicen cuándo se hizo una rogativa, no si llovió después; cuántas tiene cada lugar "
+        "depende de qué archivos se han estudiado.",
+        "used_for": ["Mod de Unciv: la línea de la Civilopedia de la rogativa en la sequía, la página de jugar y el "
+                     "README"],
+    },
     "miteco_masas_subterraneas": {
         "title": "Estado de las masas de agua subterránea, planes hidrológicos 2022-2027 (shapefile y tabla WISE)",
         "publisher": "Ministerio para la Transición Ecológica y el Reto Demográfico (Dirección General del Agua)",
