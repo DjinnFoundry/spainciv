@@ -29,6 +29,9 @@ layer 30.28: both fit the doubled line (28.9 km at this resolution), not the wal
 from the federation's town tables, which give each town's «Kms. a Santiago»: the stage's start is the last town of the
 previous stage's page (Pedrouzo, 20.19 km from Santiago), its end the last town of its own page (Santiago, 0). The
 page's figure is kept as `listed_km` and the line's as `line_km`, for the stage's fold (E405).
+
+Each stage also keeps its page's town table as `towns`, [name, km to Santiago, km to the next town] per row, for the
+Camino tab's August walk (pipeline/build/spain_peregrino.py, F213); camino.json does not carry it.
 """
 
 from __future__ import annotations
@@ -82,18 +85,20 @@ def _number(text: str) -> float:
 
 
 HEADING = re.compile(r"Etapa\s+(ES\d\d[a-z])-(\d\d[a-z])\.-[^<]*?\(\s*([\d.,]+)\s*Km\.\s*\)", re.I)
-TOWN = re.compile(r"<h6>\s*\[\s*[\d.,]+\s*\]\s*<a[^>]*>([^<]+)</a>\s*\[\s*([\d.,]+)\s+Kms\. a Santiago\s*\]", re.I)
+# A town row: «[ km to the next town ] Name [ km to Santiago ]» (the leading figure is the walk to the next row, or for
+# a page's last row to the next page's first; F213).
+TOWN = re.compile(r"<h6>\s*\[\s*([\d.,]+)\s*\]\s*<a[^>]*>([^<]+)</a>\s*\[\s*([\d.,]+)\s+Kms\. a Santiago\s*\]", re.I)
 
 
 def parse_page(text: str, stage_id: str) -> dict:
-    """A stage's FEAACS page → {km (its heading's), towns: [(name, km to Santiago)…] in order}. Fails when the page is
-    another stage's, or has no heading or no town table."""
+    """A stage's FEAACS page → {km (its heading's), towns: [(name, km to Santiago, km to the next town)…] in order}.
+    Fails when the page is another stage's, or has no heading or no town table."""
     head = HEADING.search(text)
     if not head:
         raise RuntimeError(f"{stage_id}: no stage heading on its FEAACS page")
     if head[1] + head[2] != stage_id:
         raise RuntimeError(f"{stage_id}: its FEAACS page is stage {head[1]}{head[2]}")
-    towns = [(html.unescape(m[1]).strip(), _number(m[2])) for m in TOWN.finditer(text)]
+    towns = [(html.unescape(m[2]).strip(), _number(m[3]), _number(m[1])) for m in TOWN.finditer(text)]
     if not towns:
         raise RuntimeError(f"{stage_id}: no town table on its FEAACS page")
     return {"km": _number(head[3]), "towns": towns}
@@ -237,7 +242,7 @@ class CaminosSantiago(Source):
     def process(self):
         stages = main_stages(self.features())
         pages = [parse_page((self.raw_dir / self.page(s["id"])).read_text(encoding="utf-8"), s["id"]) for s in stages]
-        stages = with_page_km(stages, pages)
+        stages = [{**s, "towns": [list(x) for x in page["towns"]]} for s, page in zip(with_page_km(stages, pages), pages)]
         retrieved = read_manifest(self.id)[FILE]["retrieved"][:10]
         y, m, d = (int(x) for x in retrieved.split("-"))
         return {"vintage": f"Rutas de Caminos de Santiago 2020-2026 (FEAACS), IGN WMS, retrieved {d} {MONTHS[m - 1]} {y}",
