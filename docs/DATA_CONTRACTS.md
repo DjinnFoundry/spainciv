@@ -288,7 +288,7 @@ file also feeds the Land advisor). A lens that lists the same places per hex as 
 carries only its own `names`, in that lens's order; the map copies the other lens's `labels` when it loads (Spain's
 `crime_type` from `crime`). A lens with one line per province says `"labels_by": "state"` instead of `labels`: `names`
 follows world.json's `states` and the map gives each land hex its province's line when it loads (Spain's surname
-lenses). `null_label` (optional) is what the tooltip says for a null value instead of "No data"
+lenses and «Del olivo a la botella», `aceite_cadena`). `null_label` (optional) is what the tooltip says for a null value instead of "No data"
 (Spain's main-category lens: "Nadie", nobody born there); `no_data` (optional, a list of cells) are the hexes whose null
 still reads "No data" (Spain's crops lens: Ceuta and Melilla, a statistical secret, are not "Casi sin cultivos").
 `hide_empty` (optional, categorical lenses) leaves out of the legend the categories no
@@ -1915,6 +1915,46 @@ null or the other way round, a hex's category is not the one its labelled bodies
 the labels, the counts of poor bodies differ from the interim's, fewer than 80 % of land hexes have a value, or a body
 touches no land hex and its code is not in `EXPLAINED`.
 
+### aceite.json (lazy, Spain)
+
+Built by `pipeline/build/spain_aceite.py` (`COUNTRIES = ("es",)`) from `simo_aceite`, `aeat_comercio_exterior_territorial`
+and `ine_censo_cultivos` (A156, E425-E427, F161). Read only by the Commerce advisor's olive oil section
+(`web/js/ext/advisors/views/commerceOlive.js`) and the advisors' voices; the lens `aceite_cadena` carries its own
+values and lines. A map without the file (the US) never asks for it. About 13 kB, 3 kB gzipped, plus `aceite.en.json`
+(the group names).
+
+```jsonc
+{
+  "version": 1, "campaign": "2024/25", "simo_updated": "2026-05-07",   // SIMO's closing date
+  "exports_window": ["2024-10", "2025-09"], "exports_definitive_through": "2024-12",
+  "exports_updated": "2026-01-27",                                     // the newest Last-Modified of the AEAT files
+  "units": [{"name": Text,             // a province ("Jaén") or a SIMO group ("Galicia (todas sus provincias)")
+             "community": "01", "provinces": ["23"], "grouped": false,
+             "mills": 332, "milled_t": 563094.0, "bottlers": 264,
+             "olive_ha": 567640 | null,                  // census 2020, the sum of the unit's comarcas; null if INE hides one
+             "exported_t": 88987.8, "exported_eur": 393201235,   // NC 1509 abroad, the sum of the unit's provinces
+             "ratio": 0.16 | null,                       // exported ÷ milled; null under 1,000 t milled (E425)
+             "category": 0..3 | null}],                  // the lens's category (E425)
+  "provinces": {"23": {"unit": 5 | null,                // index into units; null: no row in SIMO (no registered mill)
+                       "olive_ha": 567640 | null, "exported_t": 88987.8, "exported_eur": 393201235,
+                       "category": 0..3 | null}},        // all 52; a province with no unit takes its own exports' category
+  "spain": {"mills", "milled_t", "bottlers", "bottlers_large", "operators",   // large bottlers and operators: no province
+            "cooperative_t", "industrial_t", "olive_ha", "olive_ha_census_year",
+            "exported_t", "exported_eur",               // the AEAT sum, unassigned lines included
+            "exported_t_simo",                          // SIMO's campaign balance, for the cross-check
+            "unassigned_t", "pomace_exported_t", "exported_by_cn8": {"15092000": t, …}}
+}
+```
+
+The lens (in lenses.json, group `land`, after `acuiferos`): `format: "category"`, four `categories` (0 `muele`, 1
+`parecido`, 2 `vende`, 3 `poco`) with colours and descriptions, `domain [0, 3]`, `values_by: "state"` and
+`labels_by: "state"` (one value and one tooltip line per province in world.json's `states` order), `null_label`,
+`note`, `description`, `source: "simo_aceite"`, `also_sources` the AEAT and the census, `touch_details`. `check`
+(`spain_aceite.check`, A156) fails when a category of the lens or the file is not the one its unit's figures give, a
+grouped province does not carry its group's category, a group's exports are not its provinces' sum, a value is outside
+0..3 or the lens breaks the categorical contract; WARN when the AEAT and SIMO export totals differ by more than 3 %;
+NOTE when the file is missing.
+
 ### clima_futuro.json and clima_futuro_<ssp>_<period>.json (lazy, Spain)
 
 Built by `pipeline/build/spain_clima_futuro.py` (`COUNTRIES = ("es",)`) from `adaptecca_cmip6` (Escenarios-PNACC 2024:
@@ -2396,6 +2436,12 @@ Unciv's own Alhambra last:
   "cost_standard": 300,              // at Standard speed
   "texts": {"pedia": [Text]}}, …]    // the Civilopedia lines, none for the Alhambra
 ```
+
+`summary.crop_resources` gives, for each census crop resource (Wheat, Cotton and the mod's Olives), the cut-off
+`times` and the `comarcas` that pass it (E154, E428). `summary.olive_mill` (`pipeline/build/spain_unciv_almazara.py`,
+E428): `{"campaign": "2024/25", "milled_t": 1421096.8, "top_province": "23", "top_milled_t": 563094.0,
+"olive_times": 4.0, "tech": "Calendar", "texts": {"pedia": [Text]}}`, the mill's Civilopedia lines (English is the
+Buildings.json text and the translation key).
 
 `summary.wellbeing` (DECISIONS E227): `{"year": 2025, "table": 74726, "spain": 0.716, "communities": {code: {"name",
 "share", "margin", "compare"}}, "above": [codes]}` for the 17 major nations (`compare` against the rest of Spain, as

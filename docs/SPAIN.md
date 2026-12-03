@@ -123,6 +123,8 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `siu_clases_suelo` | Ministerio de Vivienda y Agenda Urbana, Sistema de Información Urbana: the ArcGIS REST service `SIU/CLASES_DE_SUELO` (21,961 polygons, one per municipality, class and NuclRural; lon/lat simplified to 0.0005°, 44 pages of 500) and the ZIP «Datos alfanuméricos SIU - Excel» of 26 November 2026 (`clases_suelo_mun.xlsx`, `clases_suelo_nac.xlsx`, `plan_mun.xlsx`) | CC BY 4.0, citing «© Dir. Gral.Arquitectura, Vivienda y Suelo - Ministerio de Fomento» (IDEE INSPIRE records `spamfomplaneamientourbanistico2015` and `spamfomwfsvivenda`) | Urban land, land zoned for development and age of the town plan lenses; Land advisor: land classification |
 | `miteco_masas_subterraneas` | MITECO, Dirección General del Agua: shapefile «Estado de las masas de agua subterránea PHC (2022-2027)» (804 bodies, 1:25.000, updated 15 June 2025; downloaded by hand because the link asks for an ALTCHA challenge, adopted with its pinned SHA-256) and the open-data CSV `groundwaterbody-estado-masas.csv` (WISE schema), which must agree body by body | CC BY 4.0 (CKAN records), citing «© Ministerio para la Transición Ecológica y el Reto Demográfico» | Groundwater lens; Land advisor: groundwater |
 | `mivau_valor_tasado` | Ministerio de Vivienda, appraised value of free-market housing per m² (CSV VDP006_01), latest quarter with all 52 provinces | Public-sector information, citing the source | Home value lens, by province |
+| `simo_aceite` | MAPA, «Informe final de la situación de mercado del sector del aceite de oliva», campaign 2024/25 (Excel, closed 7 May 2026): SIMO, the census of olive oil installations run by MAPA through AICA. Mills, oil made and bottlers by province or SIMO group («TODAS», «OTRAS»), Spain's balance. URL and campaign pinned (`CAMPAIGN`) | The file's notice: reuse in part or whole without express authorisation, citing the source | «Del olivo a la botella» lens, Commerce advisor (olive oil section and two voices), the Unciv olive mill's Civilopedia (DECISIONS A156, E425-E428, F161) |
+| `aeat_comercio_exterior_territorial` | AEAT, foreign trade statistics: the twelve monthly territorial files in euros (cents), chapters 01-24, October 2024 to September 2025 (fixed width, header checked; 2024 final, 2025 provisional). Olive oil (NC 1509) and, apart, pomace oil (NC 1510) shipped abroad, EU included, by province of origin: where the goods were last made or processed (BOE-A-2022-1361, 4.1.2.3). DataComex is not used: its province data needs a login | AEAT reuse conditions: any purpose, citing the source and its last update, without changing its meaning | «Del olivo a la botella» lens and the Commerce advisor (F161) |
 | `eptmc` | Ministerio de Transportes y Movilidad Sostenible: Encuesta Permanente de Transporte de Mercancías por Carretera 2025, annual tables (BIFF8 .xls read by `pipeline/core/xls.py`; tables 6.3, 6.7, 6.8, 7.5). The download sends a desktop-browser User-Agent: the ministry's firewall answers 403 to scripted ones | Ministry reuse conditions (Ley 37/2007, transportes.gob.es/aviso-legal): the page cites «Origen de los datos: Ministerio de Transportes y Movilidad Sostenible» with a link and the workbook's update date (its Last-Modified, `updated` in trade.json) | Trade routes and the Commerce advisor (`pipeline/build/spain_trade.py`): tonnes between the autonomous communities by road, Spanish trucks over 3.5 t. Communities, not provinces: the survey is representative only at that level. The 30 largest pairs of the 15 mainland communities, both directions summed, drawn straight between the communities' anchors; average haul = tonne-km ÷ tonnes. Flows with the Balearic and Canary Islands, Ceuta and Melilla are not significant (`..`), kept as null: those communities have totals, no routes and no anchor. The workbook's undefined `.` and `-` are null too, never zero (DECISIONS A30, F36) |
 | `ine_padron` | INE table 29005 (Padrón revision by municipality) | CC BY 4.0, citing INE | Population, growth, density lens |
 | `ine_pib` | INE table 80109 (Contabilidad Regional, GDP by province) | CC BY 4.0, citing INE | Gold (GDP) by province |
@@ -251,7 +253,7 @@ province lines are what links to the map). `#novedades=padron-2025` links one it
 without a comparable earlier release (the census, CORINE, OSM, Wikidata) are left out (DECISIONS E200, E201, A62).
 Spain's airports now carry the year before's passengers, worked out from Aena's own % change (E202), so the airport
 tooltip and the commerce advisor show the change against 2024.
-| `ine_censo_cultivos` | INE Censo Agrario 2020, tables 51128 (hectares of each crop by agricultural comarca) and 51131 (irrigable area by comarca) | CC BY 4.0, citing INE | Crops and Irrigation lenses, the land advisor's crops, Wheat and Cotton of the Unciv map |
+| `ine_censo_cultivos` | INE Censo Agrario 2020, tables 51128 (hectares of each crop by agricultural comarca) and 51131 (irrigable area by comarca) | CC BY 4.0, citing INE | Crops and Irrigation lenses, the land advisor's crops, Wheat, Cotton and Olives of the Unciv map, the olive groves of «Del olivo a la botella» |
 
 Each source's exact files, URLs and checksums are in `sources.json` (the Almanac).
 
@@ -358,6 +360,13 @@ province). The day's first line is fixed per ministry and «Otra voz» goes to t
 (`pipeline/build/spain_consejeros.py`, `web/js/ext/advisors/core/voice.js`, DECISIONS A121-A124, E346-E356,
 F141-F142).
 
+The Commerce advisor also has a section «Aceite: del olivo a la botella» (`web/js/ext/advisors/views/commerceOlive.js`,
+from `aceite.json`): Spain's olive groves, mills, oil milled and oil shipped abroad; for the ten units with the
+largest share of Spain in any step, three bars with their share of the groves, of the oil milled and of the oil
+exported (Jaén mills 40 % and ships 9 %, Sevilla mills 8 % and ships 32 %, because bulk oil is bottled and refined
+there); a table of every unit; and the exact figures folded, with the AEAT and SIMO export totals side by side. Its
+four characters each say one more line from it, about a province's oil milled or shipped abroad (E427).
+
 ## ¿Dónde te mudarías?
 
 A lens with a panel (`web/js/ext/mudarte`, `pipeline/build/spain_mudarte.py`, DECISIONS A84, E250) that orders the 86
@@ -418,15 +427,17 @@ the rivers on tile edges and the resource placement that keeps every resource on
 the site is served or packaged, `pipeline/play.py` makes from it:
 
 - `unciv/Spainciv-Unciv.zip`: the mod, one folder `Spainciv Unciv/` with `jsons/ModOptions.json`,
-  `jsons/TileResources.json` (its own resource, the Iberian pig), `jsons/Nations.json` (the 17 autonomous communities
+  `jsons/TileResources.json` (its own resources: the Iberian pig, olives and olive oil), `jsons/Nations.json` (the 17 autonomous communities
   as civilizations, Ceuta and Melilla as city-states), `jsons/Events.json` and `jsons/GlobalUniques.json` (the fire
-  season, E95), `jsons/Buildings.json` (the buildable Spanish wonders, E259),
+  season, E95), `jsons/Buildings.json` (the buildable Spanish wonders, E259, and the olive mill, E428),
   `jsons/translations/Spanish.properties` (the Spanish of the nations, the fire season and the wonders, one file
   for every feature, written by `unciv.properties`: A32; English is the mod's own text), `maps/España` (the map, gzip
   + base64 as Unciv saves it, naming the mod in `mapParameters.mods` so choosing it turns the mod on, with each
-  community's starting location at its capital), `Images/ResourceIcons/Cerdo ibérico.png`, `Images/NationPortraits/`
+  community's starting location at its capital), `Images/ResourceIcons/` (the pig, the olives and the oil),
+  `Images/NationPortraits/`
   (each nation's flag on a disc), `Images/NationIcons/` (the city-banner icon of each community; a city-state's
-  banner uses Unciv's own icon of its type) and `Images/BuildingIcons/` (each wonder's silhouette), all in one atlas (`game.atlas`, `game.png`, `Atlases.json`, which
+  banner uses Unciv's own icon of its type) and `Images/BuildingIcons/` (each wonder's silhouette and the mill's
+  millstone), all in one atlas (`game.atlas`, `game.png`, `Atlases.json`, which
   Android needs), `preview.png`, a bilingual `README.md` and `LICENSE` (CC BY 4.0);
 - `unciv/espana`: the bare map for the game without mods, saved as `España` by the page's link: the same map without
   the pig, the communities or the fire season, which only exist with the mod; Spain starts in Madrid and "Any Civ"
@@ -455,6 +466,14 @@ wonders and nothing on Petra; the Mosque-Cathedral adds 3 faith and 1 culture an
 Quick speed with Galicia and seven AI communities runs without an error (Euskadi built the Aqueduct of Segovia); and
 the Civilopedia reads in each language. Each wonder's quote shows only in the popup Unciv opens when the wonder is
 built (`docs/images/es-unciv-maravilla.jpg`, `docs/images/en-unciv-maravilla.jpg`).
+
+The olive chain (`pipeline/build/spain_unciv_almazara.py`, E428): Olives, a bonus resource improved by a plantation,
+stand on the 22 agricultural comarcas with at least four times Spain's density of olive groves (21 tiles). A city
+with improved Olives in its territory can build an Olive Mill (Calendar), which provides one Olive Oil, a luxury with
+no terrain, and +1 production on each Olives tile. Where the olives stand is real data; the mill, its technology and
+its effects are game conventions, and its Civilopedia gives the oil Spain's and Jaén's mills made in the 2024/25 SIMO
+campaign, one rounded figure a line. With the olives, Andalucía's unique moves from Fish to Olives: it holds 19 of the
+21 tiles.
 
 The page, the README, the resource names and the nations' texts in Spanish and English are templates in
 `pipeline/templates/` (A17, A28). The rules and the reasons are DECISIONS.md E51, E60–E62, E87, E88, E95, E110, E154,
