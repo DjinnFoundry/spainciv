@@ -50,7 +50,7 @@ CAUSE_TOL = 0.035  # the causes add up to the index within this (each cell round
 POOL_TOL = 0.01  # a province's TOTAL against the MVA-weighted mean of its zones (hours or interruptions)
 SPAIN_TOL = 0.01  # Spain's TOTAL against the MVA-weighted pool of the provinces
 EXPLAINED = {("51", 2010): "GECOS has no row for Ceuta in 2010"}  # (province, year) without data, and why
-PUBLISHER = "MITECO, Subdirección General de Energía Eléctrica (GECOS)"
+PUBLISHER = "MITECO (GECOS)"  # the vintage: the source cited, in words both languages share
 
 
 class _Tables(HTMLParser):
@@ -248,8 +248,8 @@ class MitecoCalidadZonal(Source):
         homepage="https://energia.serviciosmin.gob.es/Gecos/DatosPublicos/CalidadServicio",
         license="Public-sector information offered for free download under the reuse initiative; reuse permitted "
         "citing the source (Ley 37/2007, RD 1495/2011 art. 7; MITECO legal notice). MITECO does not endorse this map",
-        description="TIEPI (hours) and NIEPI (interruptions) of each province and zone (urbana, semiurbana, rural "
-        "concentrada, rural dispersa) every year since 2003, split by cause (planned: transport, distribution; "
+        description="TIEPI (hours) and NIEPI (interruptions) of each province and zone (urban, semi-urban, rural "
+        "clustered, rural scattered) every year since 2003, split by cause (planned: transport, distribution; "
         "unplanned: generation, transport, third parties, force majeure, the distributor's own), with every "
         "distributor pooled, plus Spain by year and zone. Measured on medium-voltage installed power, cuts over "
         "three minutes (Orden ECO/797/2002).",

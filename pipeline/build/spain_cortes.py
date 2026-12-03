@@ -85,7 +85,7 @@ DESCRIPTION = tr(
     "(over 20,000, and the provincial capitals), semi-urban (2,000 to 20,000), rural clustered (200 to 2,000) and "
     "rural scattered (under 200). By default the map shows the mean of the series' last five years, a convention of "
     "this map so that one storm or volcano year does not paint the map on its own. The public data run from {first} to "
-    "{last}. Source: MITECO, Subdirección General de Energía Eléctrica, GECOS. MITECO does not endorse this map.")
+    "{last}. Source: MITECO, Electricity Sub-Directorate, GECOS. MITECO does not endorse this map.")
 
 
 def row(e: dict) -> list:
