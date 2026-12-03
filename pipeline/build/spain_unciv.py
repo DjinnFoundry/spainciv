@@ -18,7 +18,8 @@ DESIGNATIONS below):
   fits (a sea resource on the coast tile touching most of it); smaller areas first, so the large ones that overlap them
   take another tile.
 * census areas (comarca_areas, the agricultural comarcas densest per km² of the comarca's real area, the same way as
-  a designation): Wheat, Cotton and the mod's Olives (spain_unciv_almazara) by hectares of the crop, in their resource's turn after its designations; Horses
+  a designation): Wheat, Cotton and the mod's Olives (spain_unciv_almazara) by hectares of the crop, in their
+  resource's turn after its designations; Horses
   and Cattle by heads, after every other resource so they only take the tiles still free (place_census_areas). Unciv
   lets cattle stand only on Grassland and cotton only on grassland and flood plains, so most of their comarcas (the
   green north, the plains of the Guadalquivir) get no tile.
@@ -60,6 +61,7 @@ from . import spain_wellbeing
 from .world import LAND
 from .spain_wonders import municipality_finder
 
+unciv.add_mod_resources(almazara.MOD_RESOURCES)  # the mod's olives and olive oil (E428)
 REQUIRES = ["world.json", "cities.json", "resources.json", "lenses.json", "_world", "calidad_diferenciada",
             "igme_minas", "siane", "natural_earth_es", "ine_censo_agrario", "ine_padron", "effis_incendios",
             "ine_censo_edad", "ine_esperanza_vida", "ine_censo_cultivos",

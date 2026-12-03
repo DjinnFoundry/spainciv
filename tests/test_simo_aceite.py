@@ -22,8 +22,9 @@ MONTHS = ["OCTUBRE", "NOVIEMBRE", "DICIEMBRE", "ENERO", "FEBRERO", "MARZO", "ABR
           "AGOSTO", "SEPTIEMBRE"]
 
 
-def mill(community, province, n, tons):
-    return [None, None, community, province, str(n), str(n), "1", "0", str(tons)]
+def mill(community, province, n, tons, reporting=None):
+    reporting = n if reporting is None else reporting
+    return [None, None, community, province, str(n), str(reporting), str(reporting / n if n else 1), "0", str(tons)]
 
 
 def bottler(community, province, n):
@@ -36,12 +37,13 @@ def balance(monthly=10.0):
             + [[None, None, None, "12", "12", "12", str(monthly * 12)]])
 
 
-def book(mill_rows, bottler_rows, total_mills, total_t, large=49, operators=64, cover=COVER):
+def book(mill_rows, bottler_rows, total_mills, total_t, large=49, operators=64, cover=COVER, reporting=None):
+    reporting = total_mills if reporting is None else reporting
     bottlers = sum(int(r[6]) for r in bottler_rows if r[3] and not r[3].startswith("TOTAL"))
     return {
         "INFORME CAMPAÑA 24-25": cover,
         S.BALANCE: balance(),
-        S.MILLS: MILLS_HEAD + mill_rows + [[None, None, "TOTAL NACIONAL", None, str(total_mills), "0", "1", "0",
+        S.MILLS: MILLS_HEAD + mill_rows + [[None, None, "TOTAL NACIONAL", None, str(total_mills), str(reporting), "1", "0",
                                             str(total_t)]],
         S.BY_TYPE: TYPE_HEAD + [[None, None, None, None, "TOTAL NACIONAL", None, "1", "1", "1", "1", "1",
                                  str(total_t), str(total_t * 0.6), "0.6", str(total_t * 0.4), "0.4"]],
@@ -54,7 +56,7 @@ def book(mill_rows, bottler_rows, total_mills, total_t, large=49, operators=64, 
 
 
 # The shape of 2024/25: Castilla y León names Ávila, Salamanca and Soria, «OTRAS» are the other six; Galicia «TODAS».
-MILLS_2425 = [mill("ANDALUCÍA", "JAÉN", 332, 563094), mill(None, "TOTAL: ", 332, 563094),
+MILLS_2425 = [mill("ANDALUCÍA", "JAÉN", 332, 563094, 325), mill(None, "TOTAL: ", 332, 563094, 325),
               mill("CASTILLA Y LEÓN", "ÁVILA", 11, 806.2), mill(None, "SALAMANCA", 5, 206.3),
               mill(None, "SORIA", 1, 0.4), mill(None, "OTRAS", 3, 414.6), mill(None, "TOTAL:", 20, 1427.5),
               mill("GALICIA", "TODAS", 3, 7.4), mill(None, "TOTAL:", 3, 7.4),
@@ -68,7 +70,7 @@ BOTTLERS_2425 = [bottler("ANDALUCÍA", "JAÉN", 264), bottler("CASTILLA Y LEÓN"
 
 class ProvinceTest(unittest.TestCase):
     def test_2024_25_groups(self):
-        out = S.parse(book(MILLS_2425, BOTTLERS_2425, 357, 564530.3))
+        out = S.parse(book(MILLS_2425, BOTTLERS_2425, 357, 564530.3, reporting=350))
         by = {u["label"]: u for u in out["units"]}
         self.assertEqual(by["JAÉN"]["provinces"], ["23"])
         self.assertIsNone(by["JAÉN"]["grouped"])
@@ -107,25 +109,33 @@ class ProvinceTest(unittest.TestCase):
 class TotalsTest(unittest.TestCase):
     def test_units_add_up_to_the_national_row(self):
         with self.assertRaisesRegex(ValueError, "do not add up to TOTAL NACIONAL"):
-            S.parse(book(MILLS_2425, BOTTLERS_2425, 357, 600000))
+            S.parse(book(MILLS_2425, BOTTLERS_2425, 357, 600000, reporting=350))
         with self.assertRaisesRegex(ValueError, "do not add up to TOTAL NACIONAL"):
-            S.parse(book(MILLS_2425, BOTTLERS_2425, 358, 564530.3))
+            S.parse(book(MILLS_2425, BOTTLERS_2425, 358, 564530.3, reporting=350))
 
     def test_spain(self):
-        spain = S.parse(book(MILLS_2425, BOTTLERS_2425, 357, 564530.3))["spain"]
-        self.assertEqual((spain["mills"], spain["milled_t"]), (357, 564530.3))
+        spain = S.parse(book(MILLS_2425, BOTTLERS_2425, 357, 564530.3, reporting=350))["spain"]
+        self.assertEqual((spain["mills"], spain["mills_reporting"], spain["oil_t"]), (357, 350, 564530.3))
         self.assertEqual(spain["exported_t"], 120000.0)  # 12 months of 10 kt
         self.assertAlmostEqual(spain["cooperative_t"] + spain["industrial_t"], 564530.3, places=0)
 
+    def test_mills_that_declared(self):
+        out = S.parse(book(MILLS_2425, BOTTLERS_2425, 357, 564530.3, reporting=350))
+        self.assertEqual({u["label"]: (u["mills"], u["mills_reporting"]) for u in out["units"]}["JAÉN"], (332, 325))
+        with self.assertRaisesRegex(ValueError, "do not add up to TOTAL NACIONAL"):  # «**Nº DATOS» must add up too
+            S.parse(book(MILLS_2425, BOTTLERS_2425, 357, 564530.3, reporting=357))
+        rows = [mill("CASTILLA-LA MANCHA", "TOLEDO", 110, 10.0, reporting=111)]  # as SIMO writes Toledo in 2024/25
+        self.assertEqual(S.parse(book(rows, [], 110, 10.0, reporting=111))["units"][0]["mills_reporting"], 111)
+
     def test_bottlers_with_large_bottlers_and_operators_apart(self):
-        out = S.parse(book(MILLS_2425, BOTTLERS_2425, 357, 564530.3, large=49, operators=64))
+        out = S.parse(book(MILLS_2425, BOTTLERS_2425, 357, 564530.3, large=49, operators=64, reporting=350))
         self.assertEqual(out["spain"]["bottlers"], 290)
         self.assertEqual((out["spain"]["bottlers_large"], out["spain"]["operators"]), (49, 64))
         self.assertEqual(sum(u["bottlers"] for u in out["units"]), 290)
         self.assertEqual({u["label"]: u["bottlers"] for u in out["units"]}["JAÉN"], 264)
 
     def test_a_province_without_mills_is_absent_not_zero(self):
-        out = S.parse(book(MILLS_2425, BOTTLERS_2425, 357, 564530.3))
+        out = S.parse(book(MILLS_2425, BOTTLERS_2425, 357, 564530.3, reporting=350))
         provinces = {p for u in out["units"] for p in u["provinces"]}
         self.assertNotIn("33", provinces)  # Asturias: no row
         self.assertNotIn("51", provinces)
@@ -133,25 +143,25 @@ class TotalsTest(unittest.TestCase):
 
 class VintageTest(unittest.TestCase):
     def test_closing_date_and_campaign(self):
-        out = S.parse(book(MILLS_2425, BOTTLERS_2425, 357, 564530.3))
+        out = S.parse(book(MILLS_2425, BOTTLERS_2425, 357, 564530.3, reporting=350))
         self.assertEqual((out["campaign"], out["data_to"], out["updated"]), ("2024/25", "2025-09-30", "2026-05-07"))
 
     def test_a_monthly_report_without_closing_fails(self):
         cover = [[None, "Datos a 30 de septiembre de 2026"], [None, "CAMPAÑA 2025/26"]]
         with self.assertRaisesRegex(ValueError, "final report"):
-            S.parse(book(MILLS_2425, BOTTLERS_2425, 357, 564530.3, cover=cover))
+            S.parse(book(MILLS_2425, BOTTLERS_2425, 357, 564530.3, cover=cover, reporting=350))
 
     def test_another_campaign_fails(self):
         cover = [[None, "CAMPAÑA 2025/26"], [None, COVER[1][2].replace("2025", "2026")]]
         with self.assertRaisesRegex(ValueError, "CAMPAIGN is 2024/25"):
-            S.parse(book(MILLS_2425, BOTTLERS_2425, 357, 564530.3, cover=cover))
+            S.parse(book(MILLS_2425, BOTTLERS_2425, 357, 564530.3, cover=cover, reporting=350))
 
 
 class WorkbookTest(unittest.TestCase):
     def test_read_through_an_xlsx(self):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / S.FILE
-            path.write_bytes(xlsx(book(MILLS_2425, BOTTLERS_2425, 357, 564530.3)))
+            path.write_bytes(xlsx(book(MILLS_2425, BOTTLERS_2425, 357, 564530.3, reporting=350)))
             out = S.parse(sheets(path))
         self.assertEqual(len(out["units"]), 7)
         self.assertEqual(out["spain"]["mills"], 357)

@@ -27,6 +27,7 @@ from typing import Callable, NamedTuple
 
 from ..core.lang import Text, and_list, num, pct, tr
 from .game_copy import rounded, rounded_change, rounded_pct
+from .texts_es import EN_MONTHS, MONTHS
 
 DATA = Path(__file__).resolve().parents[1] / "sources" / "es" / "data"
 PICKS = DATA / "consejeros_citas.json"
@@ -619,27 +620,43 @@ METRO_MIN = 250000  # urban areas compared by a share: those of 250.000 resident
 APPORTIONED = ("science",)
 
 
-def _olive_rows(key: str) -> Callable:
-    """Rows of the provinces SIMO reports on their own (aceite.json, spain_aceite.py), with their unit's `key`: a
-    province in a SIMO group or with no registered mill has no figure of its own and is left out, not given 0."""
-    def rows(I):
-        doc = I.aceite
-        out = []
-        for i, s in enumerate(I.states):
-            k = doc["provinces"].get(s["fips"], {}).get("unit")
-            if k is None or doc["units"][k]["grouped"]:
-                continue
-            out.append(Row(s["fips"], s["name"], doc["units"][k][key], {"states": [i], "cell": I.state_cell[i]}))
-        return out
-    return rows
+def _olive_oil_rows(I) -> list[Row]:
+    """The oil made by the provinces SIMO reports on their own (aceite.json, spain_aceite.py): a province in a SIMO
+    group or with no registered mill has no figure of its own and is left out, not given 0."""
+    doc, out = I.aceite, []
+    for i, s in enumerate(I.states):
+        k = doc["provinces"].get(s["fips"], {}).get("unit")
+        if k is not None and not doc["units"][k]["grouped"]:
+            out.append(Row(s["fips"], s["name"], doc["units"][k]["oil_t"], {"states": [i], "cell": I.state_cell[i]}))
+    return out
 
 
-OLIVE_MILLED = tr("toneladas de aceite que hicieron las almazaras de la provincia en la campaña 2024/25, de octubre a "
-                  "septiembre", "tonnes of oil made by the province's mills in the 2024/25 campaign, October to September")
-OLIVE_EXPORTED = tr("toneladas de aceite de oliva enviadas al extranjero, UE incluida, de octubre de 2024 a septiembre de "
-                    "2025, desde la provincia donde se envasó o refinó por última vez",
-                    "tonnes of olive oil shipped abroad, EU included, from October 2024 to September 2025, from the "
-                    "province where it was last bottled or refined")
+def _olive_exported_rows(I) -> list[Row]:
+    """The olive oil shipped abroad from every province: the AEAT gives each its own, in a SIMO group or not."""
+    provinces = I.aceite["provinces"]
+    return [Row(s["fips"], s["name"], provinces[s["fips"]]["exported_t"], {"states": [i], "cell": I.state_cell[i]})
+            for i, s in enumerate(I.states) if s["fips"] in provinces]
+
+
+def _month(iso: str, lang: str) -> str:
+    """«2024-10» → «octubre de 2024» / «October 2024»."""
+    year, month = (int(x) for x in iso.split("-"))
+    return f"{MONTHS[month - 1]} de {year}" if lang == "es" else f"{EN_MONTHS[month - 1]} {year}"
+
+
+def _olive_oil_caveat(I) -> Text:
+    return tr("toneladas de aceite que hicieron las almazaras de la provincia en la campaña {c}, de octubre a "
+              "septiembre", "tonnes of oil made by the province's mills in the {c} campaign, October to "
+              "September").format(c=I.aceite["campaign"])
+
+
+def _olive_exported_caveat(I) -> Text:
+    first, last = I.aceite["exports_window"]
+    return tr("toneladas de aceite de oliva enviadas al extranjero, UE incluida, de {a} a {b}, desde su provincia de "
+              "origen, donde se elaboró, envasó o refinó",
+              "tonnes of olive oil shipped abroad, EU included, from {a} to {b}, from its province of origin, where "
+              "it was made, bottled or refined").map(
+        lambda text, lang: text.format(a=_month(first, lang), b=_month(last, lang)))
 
 
 def _pmp(I, s) -> dict:
@@ -779,10 +796,10 @@ def _measures() -> dict[str, Measure]:
                   caveat=tr("de la superficie de los municipios con plan en el servicio",
                             "of the area of the municipalities with a plan in the service"))
           for k in ("urbano", "urbanizable")],
-        Measure("prov.olive_milled", "province", "simo_aceite", "t", _olive_rows("milled_t"), lens="aceite_cadena",
-                caveat=OLIVE_MILLED, year=NO_YEAR),
-        Measure("prov.olive_exported", "province", "aeat_comercio_exterior_territorial", "t",
-                _olive_rows("exported_t"), lens="aceite_cadena", caveat=OLIVE_EXPORTED, year=NO_YEAR),
+        Measure("prov.olive_oil", "province", "simo_aceite", "t", _olive_oil_rows, lens="aceite_cadena",
+                caveat=_olive_oil_caveat, year=NO_YEAR),
+        Measure("prov.olive_exported", "province", "aeat_comercio_exterior_territorial", "t", _olive_exported_rows,
+                lens="aceite_cadena", caveat=_olive_exported_caveat, year=NO_YEAR),
     ]
     return {m.id: m for m in M}
 

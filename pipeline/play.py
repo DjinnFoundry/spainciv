@@ -521,6 +521,7 @@ def common_fields(country: Country, summary: dict, lang: str | None = None) -> d
             "growth": unciv.LONGEVITY_GROWTH, "happiness": unciv.WELLBEING_HAPPINESS,
             "wellbeing_year": s["wellbeing"]["year"], "wellbeing_table": s["wellbeing"]["table"],
             "olive_comarcas": s["crop_resources"][almazara.OLIVES]["comarcas"],
+            "olive_tiles": s["resources"].get(almazara.OLIVES, 0),  # a comarca with no free tile gets none (E428)
             "olive_times": f"{s['olive_mill']['olive_times']:g}", "olive_campaign": s["olive_mill"]["campaign"]}
 
 

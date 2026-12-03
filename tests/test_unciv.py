@@ -676,7 +676,7 @@ class OliveMillTest(unittest.TestCase):
 
     def test_the_civilopedia_rounds_the_simo_figures(self):
         doc = json.loads((ES.web_data_dir / "aceite.json").read_text(encoding="utf-8"))
-        self.assertEqual(self.entry["milled_t"], doc["spain"]["milled_t"])  # the lens's and the advisor's figure
+        self.assertEqual(self.entry["oil_t"], doc["spain"]["oil_t"])  # the lens's and the advisor's figure
         es = [pick(t, "es") for t in self.entry["texts"]["pedia"]]
         self.assertIn("más de 1.400.000 toneladas", es[0])
         self.assertEqual(es[1], "Las de Jaén, unas 560.000.")

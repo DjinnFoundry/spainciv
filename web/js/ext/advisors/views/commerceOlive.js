@@ -1,6 +1,6 @@
 // Commerce advisor, "Aceite: del olivo a la botella" / "Olive oil: grove to bottle" (Spain; aceite.json from
-// pipeline/build/spain_aceite.py, DECISIONS E427): Spain's olive grove, mills, oil milled and oil shipped abroad; the
-// chain chart, where each of the largest units gets three bars, its share of Spain's grove, of its oil milled and of
+// pipeline/build/spain_aceite.py, DECISIONS E427): Spain's olive grove, mills, oil made and oil shipped abroad; the
+// chain chart, where each of the largest units gets three bars, its share of Spain's grove, of its oil made and of
 // its oil exported; and a table of every unit with the lens's category. A map without the file never asks for it.
 import { esc, fin } from "../core/util.js";
 import { int, pct, count3 } from "../core/fmt.js";
@@ -17,37 +17,37 @@ const TOP = 10;
 // The three steps' colours, checked with the dataviz validator on the panel (all pairs, dark mode).
 export const STEPS = [
   { key: "ha", color: "#2fa496" },
-  { key: "milled", color: "#9c63c2" },
+  { key: "made", color: "#9c63c2" },
   { key: "exported", color: "#dd7b2b" },
 ];
 
-/** Each SIMO unit's share of Spain's olive grove, oil milled and oil exported (null where the grove has no figure). */
+/** Each SIMO unit's share of Spain's olive grove, oil made and oil exported (null where the grove has no figure). */
 export function shares(doc) {
   const s = doc?.spain || {};
   const of = (v, total) => (fin(v) && total > 0 ? v / total : null);
   return (doc?.units || []).map((u, i) => ({
     key: `u${i}`, unit: i, label: u.name, provinces: u.provinces, grouped: u.grouped,
-    ha: of(u.olive_ha, s.olive_ha), milled: of(u.milled_t, s.milled_t), exported: of(u.exported_t, s.exported_t),
+    ha: of(u.olive_ha, s.olive_ha), made: of(u.oil_t, s.oil_t), exported: of(u.exported_t, s.exported_t),
   }));
 }
 
 /** The chain chart's rows: the TOP units by the largest of their three shares, largest first; ties by name. */
 export function chainRows(doc, n = TOP) {
-  const big = (r) => Math.max(r.ha ?? 0, r.milled ?? 0, r.exported ?? 0);
+  const big = (r) => Math.max(r.ha ?? 0, r.made ?? 0, r.exported ?? 0);
   return shares(doc).sort((a, b) => big(b) - big(a) || String(a.label).localeCompare(String(b.label))).slice(0, n);
 }
 
-/** The table's rows: every SIMO unit, then each province SIMO does not list (no registered mill: mills and oil milled
+/** The table's rows: every SIMO unit, then each province SIMO does not list (no registered mill: mills and oil made
  *  are null, not 0). */
 export function tableRows(doc) {
   const rows = (doc?.units || []).map((u, i) => ({
     key: `u${i}`, name: u.name, provinces: u.provinces, grouped: u.grouped, ha: u.olive_ha, mills: u.mills,
-    milled: u.milled_t, bottlers: u.bottlers, exported: u.exported_t, ratio: u.ratio, category: u.category,
+    made: u.oil_t, bottlers: u.bottlers, exported: u.exported_t, ratio: u.ratio, category: u.category,
   }));
   for (const [code, p] of Object.entries(doc?.provinces || {})) {
     if (p.unit != null) continue;
     rows.push({ key: `p${code}`, name: doc.names?.[code] ?? code, provinces: [code], grouped: false, ha: p.olive_ha,
-      mills: null, milled: null, bottlers: null, exported: p.exported_t, ratio: null, category: p.category, absent: true });
+      mills: null, made: null, bottlers: null, exported: p.exported_t, ratio: null, category: p.category, absent: true });
   }
   return rows;
 }
@@ -106,7 +106,7 @@ function render({ app, link }, host, doc) {
   body.insertAdjacentHTML("beforeend", tiles([
     { label: t("adv.com.olive.ha"), value: t("adv.com.olive.haValue", { v: int(s.olive_ha) }), sub: t("adv.com.olive.haSub", { year: s.olive_ha_census_year }), color: STEPS[0].color },
     { label: t("adv.com.olive.mills"), value: int(s.mills), sub: t("adv.com.olive.millsSub", { n: int(s.bottlers) }) },
-    { label: t("adv.com.olive.milled"), value: tons(s.milled_t), sub: t("adv.com.olive.milledSub", { campaign: doc.campaign }), color: STEPS[1].color },
+    { label: t("adv.com.olive.made"), value: tons(s.oil_t), sub: t("adv.com.olive.madeSub", { campaign: doc.campaign }), color: STEPS[1].color },
     { label: t("adv.com.olive.exported"), value: tons(s.exported_t), sub: t("adv.com.olive.exportedSub"), color: STEPS[2].color },
   ]));
 
@@ -140,19 +140,20 @@ function render({ app, link }, host, doc) {
   createTable(tableHost, {
     caption: t("adv.com.olive.tableTitle"), rank: true, maxHeight: 340, rowH: 34, search: t("adv.com.olive.search"),
     rows: tableRows({ ...doc, names }),
+    searchText: (r) => [r.name, ...r.provinces.map((p) => names[p])].join(" "), // a province inside a SIMO group too
     columns: [
-      { key: "name", label: t("adv.com.olive.colName"), value: (r) => r.name, align: "l", width: "minmax(0,1fr)",
+      { key: "name", label: t("adv.com.olive.colName"), value: (r) => r.name, align: "l", width: "minmax(96px,1fr)",
         html: (r) => `${dot(r.category)} ${esc(r.name)}`,
         tip: (r) => [r.name, catOf(r.category)?.name, r.absent ? t("adv.com.olive.absent") : null].filter(Boolean).join(", ") },
-      { key: "ha", label: t("adv.com.olive.colHa"), value: (r) => r.ha, text: (r) => (fin(r.ha) ? int(r.ha) : "–"), align: "r", width: "64px", hideBelow: 420 },
-      { key: "mills", label: t("adv.com.olive.colMills"), value: (r) => r.mills, text: (r) => (fin(r.mills) ? int(r.mills) : "–"), align: "r", width: "44px", hideBelow: 380 },
-      { key: "milled", label: t("adv.com.olive.colMilled"), value: (r) => r.milled, text: (r) => (fin(r.milled) ? int(r.milled) : "–"), align: "r", width: "64px" },
-      { key: "bottlers", label: t("adv.com.olive.colBottlers"), value: (r) => r.bottlers, text: (r) => (fin(r.bottlers) ? int(r.bottlers) : "–"), align: "r", width: "44px", hideBelow: 480 },
-      { key: "exported", label: t("adv.com.olive.colExported"), value: (r) => r.exported, text: (r) => int(r.exported), align: "r", width: "64px" },
-      { key: "ratio", label: t("adv.com.olive.colRatio"), value: (r) => r.ratio, text: (r) => (fin(r.ratio) ? r.ratio.toLocaleString(country().locale, { maximumFractionDigits: 2 }) : "–"), align: "r", width: "44px",
+      { key: "ha", label: t("adv.com.olive.colHa"), value: (r) => r.ha, text: (r) => (fin(r.ha) ? int(r.ha) : "–"), align: "r", width: "58px", hideBelow: 420 },
+      { key: "mills", label: t("adv.com.olive.colMills"), value: (r) => r.mills, text: (r) => (fin(r.mills) ? int(r.mills) : "–"), align: "r", width: "36px", hideBelow: 380 },
+      { key: "made", label: t("adv.com.olive.colMade"), value: (r) => r.made, text: (r) => (fin(r.made) ? int(r.made) : "–"), align: "r", width: "58px" },
+      { key: "bottlers", label: t("adv.com.olive.colBottlers"), value: (r) => r.bottlers, text: (r) => (fin(r.bottlers) ? int(r.bottlers) : "–"), align: "r", width: "36px", hideBelow: 420 },
+      { key: "exported", label: t("adv.com.olive.colExported"), value: (r) => r.exported, text: (r) => int(r.exported), align: "r", width: "58px" },
+      { key: "ratio", label: t("adv.com.olive.colRatio"), value: (r) => r.ratio, text: (r) => (fin(r.ratio) ? r.ratio.toLocaleString(country().locale, { maximumFractionDigits: 2 }) : "–"), align: "r", width: "38px",
         tip: (r) => (fin(r.ratio) ? t("adv.com.olive.ratioTip") : t("adv.com.olive.noRatio")) },
     ],
-    sort: { key: "milled", dir: "desc" },
+    sort: { key: "made", dir: "desc" },
     onHover: (r) => link.hover(r ? mark(r) : null),
   });
   const b = lensButton(app, LENS, t("adv.com.olive.lens"));
@@ -172,7 +173,7 @@ function render({ app, link }, host, doc) {
       updated: when(doc.exports_updated) }),
     t("adv.com.olive.fold.unassigned", { t: int(x.unassigned) }),
     t("adv.com.olive.fold.pomace", { t: int(x.pomace) }),
-    t("adv.com.olive.fold.mills", { mills: int(s.mills), milled: int(s.milled_t), coop: pct(s.cooperative_t / s.milled_t, 0),
+    t("adv.com.olive.fold.mills", { mills: int(s.mills), reporting: int(s.mills_reporting), made: int(s.oil_t), coop: pct(s.cooperative_t / s.oil_t, 0),
       bottlers: int(s.bottlers), large: int(s.bottlers_large), operators: int(s.operators), updated: when(doc.simo_updated) }),
     t("adv.com.olive.fold.grove", { ha: int(s.olive_ha), year: s.olive_ha_census_year }),
     t("adv.com.olive.fold.origin"),

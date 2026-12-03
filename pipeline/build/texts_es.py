@@ -213,8 +213,7 @@ _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("pliegos de condicion
                      ("periodo medio de pago de las entidades locales", "average payment period of the local entities"),
                      ("datos del ", "data of "), ("(servicio ", "(service "),
                      ("descargado el ", "downloaded on "),
-                     ("informe final de la campaña", "final report of the campaign"), (", cierre ", ", closed "),
-                     ("comercio exterior territorial", "territorial foreign trade")]
+                     ("Informe final de la campaña", "Final report of the campaign"), (", cerrado el ", ", closed on ")]
 
 
 def vintage(text: str | None) -> Text | str | None:
@@ -829,7 +828,7 @@ SOURCES = {
                      "Consejero de la tierra: clasificación del suelo"],
     },
     "simo_aceite": {
-        "title": "Situación de mercado del sector del aceite de oliva, informe final de la campaña 2024/25 (SIMO)",
+        "title": "Situación de mercado del sector del aceite de oliva, informe final de la campaña 2024/25",
         "publisher": "Ministerio de Agricultura, Pesca y Alimentación (MAPA), SIMO",
         "license": "Aviso del propio fichero: «Esta información puede ser utilizada en parte o en su integridad, sin "
         "necesidad de autorización expresa, siempre que se cite la fuente»",
@@ -847,9 +846,10 @@ SOURCES = {
         "cualquier fin, citando la fuente y la fecha de su última actualización, sin cambiar su sentido",
         "description": "Las declaraciones de aduanas de las mercancías que salen de España, socios de la UE incluidos, "
         "por provincia de origen: las toneladas y los euros de aceite de oliva (NC 1509) y, aparte, de aceite de orujo "
-        "(NC 1510) en los doce meses de una campaña del aceite. La provincia de origen es donde la mercancía se elaboró "
-        "o transformó por última vez (BOE-A-2022-1361, 4.1.2.3), así que el aceite envasado o refinado en otra "
-        "provincia cuenta allí; las ventas dentro de España no están en estas cifras.",
+        "(NC 1510) en los doce meses de una campaña del aceite. La provincia de origen es donde la mercancía se obtuvo, "
+        "elaboró o transformó o, si no consta, donde se comercializó o desde donde salió (nota metodológica de comercio "
+        "exterior de la Agencia Tributaria; para la UE, Intrastat, BOE-A-2022-1361, 4.1.2.3), así que el aceite "
+        "envasado o refinado en otra provincia cuenta allí; las ventas dentro de España no están en estas cifras.",
         "used_for": ["Lente del olivo a la botella", "Consejero de Comercio"],
     },
     "miteco_masas_subterraneas": {

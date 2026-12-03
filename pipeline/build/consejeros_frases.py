@@ -422,10 +422,10 @@ TEMPLATES = {
         T("El {puesto} flujo por carretera es el que une {lugar}, con {valor} en un año. Todo eso cabía en mis trenes.",
           "The {puesto} road flow is the one between {lugar}, with {valor} in a year. All of it would have fitted on "
           "my trains.", "route.trade", "rank", 2),
-        T("Las almazaras de {lugar} molieron {valor} de aceite en una campaña, más que las de ninguna otra provincia. "
+        T("Las almazaras de {lugar} produjeron {valor} de aceite en una campaña, más que las de ninguna otra provincia. "
           "Con un ramal hasta allí, me lo llevaba en tren.",
           "The mills of {lugar} made {valor} of oil in one campaign, more than those of any other province. With a "
-          "branch line out there, I would have taken it by train.", "prov.olive_milled"),
+          "branch line out there, I would have taken it by train.", "prov.olive_oil"),
     ],
     "elcano": [
         T("Di la vuelta al mundo en una nao; los aeropuertos de Aena recibieron {valor} pasajeros en un año.",
@@ -435,10 +435,10 @@ TEMPLATES = {
           "lleva.",
           "The {puesto} port authority for goods is {lugar}, with {valor} in a year. Whether there are cloves in it, "
           "they do not say.", "site.port", "rank", 3),
-        T("En la nao no faltaba aceite. La {puesto} provincia por aceite molido es {lugar}, con {valor} en una "
+        T("En la nao no faltaba aceite. La {puesto} provincia por aceite producido es {lugar}, con {valor} en una "
           "campaña.",
-          "There was no lack of oil on the ship. The {puesto} province for oil milled is {lugar}, with {valor} in one "
-          "campaign.", "prov.olive_milled", "rank", 2),
+          "There was no lack of oil on the ship. The {puesto} province for oil made is {lugar}, with {valor} in one "
+          "campaign.", "prov.olive_oil", "rank", 2),
     ],
     "rinconete": [
         T("Yo cargaba a la espalda; el {puesto} flujo por carretera es el que une {lugar}, con {valor} en un año.",

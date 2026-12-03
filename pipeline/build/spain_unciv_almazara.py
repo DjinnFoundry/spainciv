@@ -1,5 +1,5 @@
 """The Unciv mod's olive chain (DECISIONS A157, E428): olives on the map, a mill that turns them into olive oil, and the
-oil as a luxury to trade. A helper without build(): pipeline/build/unciv.py merges MOD_RESOURCES, spain_unciv.py places
+oil as a luxury to trade. A helper without build(): spain_unciv.py merges MOD_RESOURCES into unciv.py's, places
 the olives (CROP_RESOURCES, the census rule of wheat and cotton, E154) and writes `summary()` into unciv.json, and
 pipeline/play.py adds the building to jsons/Buildings.json and its texts to the Spanish translation.
 
@@ -44,17 +44,17 @@ NAMES = {OLIVES: tr("Aceitunas", "Olives"), OIL: tr("Aceite de oliva", "Olive Oi
 
 def summary(simo: dict) -> dict:
     """unciv.json summary.olive_mill: the campaign, the tonnes the Civilopedia rounds, and its lines in each language."""
-    spain = simo["spain"]["milled_t"]
+    spain = simo["spain"]["oil_t"]
     top = next(u for u in simo["units"] if u["provinces"] == [TOP_PROVINCE])
-    return {"campaign": simo["campaign"], "milled_t": spain, "top_province": TOP_PROVINCE, "top_milled_t": top["milled_t"],
-            "olive_times": OLIVE_TIMES, "tech": TECH, "texts": {"pedia": pedia(simo["campaign"], spain, top["milled_t"])}}
+    return {"campaign": simo["campaign"], "oil_t": spain, "top_province": TOP_PROVINCE, "top_oil_t": top["oil_t"],
+            "olive_times": OLIVE_TIMES, "tech": TECH, "texts": {"pedia": pedia(simo["campaign"], spain, top["oil_t"])}}
 
 
 def pedia(campaign: str, spain_t: float, top_t: float) -> list[Text]:
     """The mill's Civilopedia lines: two figures, one a line, the rule, and the source with the campaign."""
     r = lambda x: tr(rounded(x, "es", feminine=True), rounded(x, "en", feminine=True))
     return [
-        tr("Las almazaras de España molieron {t} toneladas de aceite en una campaña.",
+        tr("Las almazaras de España produjeron {t} toneladas de aceite en una campaña.",
            "Spain's mills made {t} tonnes of olive oil in one campaign.").format(t=r(spain_t)),
         tr("Las de Jaén, {t}.", "Those of Jaén, {t}.").format(t=r(top_t)),
         tr("La construye una ciudad con aceitunas mejoradas en su territorio. Da aceite de oliva para comerciar y más "

@@ -1,7 +1,9 @@
 """The olive oil chain lens and aceite.json (pipeline/build/spain_aceite.py, DECISIONS A156, E425, E426): the category
-edges, grouped and absent provinces, the tooltip lines in both languages, check()'s failures, and nothing for the US."""
+edges, grouped provinces (their own category under the group's oil) and absent ones, the tooltip lines in both
+languages, check()'s failures and notes, and nothing for the US."""
 
 import copy
+import json
 import re
 import tempfile
 import unittest
@@ -13,16 +15,16 @@ from pipeline.build import spain_aceite as A
 from pipeline.countries import using
 
 
-def unit(community, provinces, mills, milled, bottlers=1, grouped=None):
+def unit(community, provinces, mills, oil, bottlers=1, grouped=None, reporting=None):
     return {"community": community, "label": "X", "provinces": provinces, "grouped": grouped, "mills": mills,
-            "milled_t": milled, "bottlers": bottlers}
+            "mills_reporting": mills if reporting is None else reporting, "oil_t": oil, "bottlers": bottlers}
 
 
 SIMO = {"campaign": "2024/25", "updated": "2026-05-07",
-        "units": [unit("01", ["23"], 332, 563094.0, 264), unit("01", ["41"], 92, 111876.4, 78),
+        "units": [unit("01", ["23"], 332, 563094.0, 264, reporting=325), unit("01", ["41"], 92, 111876.4, 78),
                   unit("12", ["15", "27", "32", "36"], 3, 7.4, 2, grouped="todas"),
-                  unit("05", ["35"], 2, 0.0, 3)],
-        "spain": {"mills": 429, "milled_t": 674977.8, "bottlers": 347, "bottlers_large": 49, "operators": 64,
+                  unit("05", ["35"], 2, 0.0, 3), unit("07", ["42"], 1, 0.4, 1)],
+        "spain": {"mills": 430, "mills_reporting": 423, "oil_t": 674977.8, "bottlers": 347, "bottlers_large": 49, "operators": 64,
                   "cooperative_t": 400000.0, "industrial_t": 274977.8, "exported_t": 440000.0}}
 
 
@@ -44,7 +46,7 @@ def doc():
     return A.make_doc(copy.deepcopy(SIMO), copy.deepcopy(AEAT), copy.deepcopy(CENSUS))
 
 
-CODES = ["23", "41", "15", "27", "32", "36", "33", "35", "51", "52"]
+CODES = ["23", "41", "15", "27", "32", "36", "33", "35", "51", "52", "42"]
 WORLD = {"states": CODES, "owner": list(range(len(CODES))) + [-1]}  # one hex per province, then sea
 
 
@@ -58,8 +60,8 @@ class CategoryTest(unittest.TestCase):
         self.assertEqual(A.category(400, 1000), 2)  # 1,000 t shipped leaves «Poco aceite»
         self.assertEqual(A.category(1000, 0), 0)
 
-    def test_nothing_milled(self):
-        self.assertEqual(A.category(0, 1500), 2)  # exports and no oil milled
+    def test_no_oil_made(self):
+        self.assertEqual(A.category(0, 1500), 2)  # exports and no oil made
         self.assertEqual(A.category(None, 500), 3)
         self.assertIsNone(A.category(0, 0))
         self.assertIsNone(A.category(None, None))
@@ -77,52 +79,110 @@ class DocTest(unittest.TestCase):
         self.assertEqual((jaen["olive_ha"], jaen["exported_t"], jaen["ratio"], jaen["category"]),
                          (567640, 88987.8, 0.16, 0))
         self.assertEqual(d["provinces"]["23"], {"unit": 0, "olive_ha": 567640, "exported_t": 88987.8,
-                                                "exported_eur": 400000000, "category": 0})
+                                                "exported_eur": 400000000, "category": 0, "category_by": "unit"})
         self.assertEqual(len(d["provinces"]), 52)
 
-    def test_a_grouped_unit_takes_the_sum_and_paints_every_province(self):
+    def test_a_grouped_province_takes_its_own_category_under_the_groups_oil(self):
         d = doc()
         galicia = d["units"][2]
         self.assertTrue(galicia["grouped"])
         self.assertEqual(galicia["exported_t"], 18171.4)  # 86.2 + 18,085.2: Lugo and Pontevedra shipped nothing
         self.assertEqual(galicia["category"], 2)
-        for code in ("15", "27", "32", "36"):
-            self.assertEqual((d["provinces"][code]["unit"], d["provinces"][code]["category"]), (2, 2))
+        # The group made 7.4 t, a ceiling on each province's oil: Ourense's 18,085 t abroad are «vende» whatever it
+        # made; A Coruña, Lugo and Pontevedra made and shipped under 1,000 t, «poco», not the group's «vende».
+        got = {c: (d["provinces"][c]["unit"], d["provinces"][c]["category"], d["provinces"][c]["category_by"])
+               for c in ("15", "27", "32", "36")}
+        self.assertEqual(got, {"15": (2, 3, "bound"), "27": (2, 3, "bound"), "32": (2, 2, "bound"),
+                               "36": (2, 3, "bound")})
         self.assertEqual(d["provinces"]["32"]["exported_t"], 18085.2)  # its own exports, beside the group's
+
+    def test_the_group_decides_when_its_oil_cannot(self):
+        group = {"grouped": True, "oil_t": 5000.0, "category": 1}
+        self.assertEqual(A.province_category(300.0, group), (1, "group"))  # it may have made 0 or 5,000 t
+        self.assertEqual(A.province_category(9000.0, group), (1, "group"))  # 9,000 ÷ 5,000 < 2
+        self.assertEqual(A.province_category(10000.0, group), (2, "bound"))  # twice the whole group's oil
+        self.assertEqual(A.province_category(10.0, {"grouped": False, "category": 0}), (0, "unit"))
+        self.assertEqual(A.province_category(10.0, None), (3, "exports"))
+
+    def test_bounded_category(self):
+        self.assertEqual(A.bounded_category(999.0, 999.0), 3)
+        self.assertIsNone(A.bounded_category(1000.0, 999.0))
+        self.assertEqual(A.bounded_category(0.0, 1000.0), 2)
+        self.assertIsNone(A.bounded_category(600.0, 1100.0))  # 1,100 ÷ 600 < 2
+        self.assertEqual(A.bounded_category(500.0, 1100.0), 2)
+
+    def test_the_exports_window_is_the_campaign(self):
+        aeat = copy.deepcopy(AEAT) | {"window": ["2025-10", "2026-09"]}
+        with self.assertRaisesRegex(ValueError, "not SIMO's campaign 2024/25"):
+            A.make_doc(copy.deepcopy(SIMO), aeat, copy.deepcopy(CENSUS))
 
     def test_an_absent_province_has_no_unit_and_its_own_category(self):
         d = doc()
         self.assertEqual(d["provinces"]["33"], {"unit": None, "olive_ha": 0, "exported_t": 374.9, "exported_eur": 0,
-                                                "category": 3})
-        self.assertIsNone(d["provinces"]["52"]["category"])  # nothing milled, nothing shipped
+                                                "category": 3, "category_by": "exports"})
+        self.assertIsNone(d["provinces"]["52"]["category"])  # nothing made, nothing shipped
         self.assertIsNone(d["provinces"]["51"]["olive_ha"])  # INE hides Ceuta
 
     def test_spain(self):
         s = doc()["spain"]
-        self.assertEqual((s["olive_ha"], s["exported_t"], s["exported_t_simo"], s["unassigned_t"]),
-                         (819123, 440000.0, 440000.0, 1192.6))
+        self.assertEqual((s["olive_ha"], s["exported_t"], s["exported_t_simo"], s["unassigned_t"], s["mills_reporting"]),
+                         (819123, 440000.0, 440000.0, 1192.6, 423))
 
 
 class TooltipTest(unittest.TestCase):
     def test_lines(self):
         d = doc()
         self.assertEqual(A.tooltip("23", d)["es"],
-                         "Jaén: 567.640 ha de olivar (censo 2020); 332 almazaras molieron 563.094 t en la campaña "
-                         "2024/25; 264 envasadoras; salieron al extranjero 88.988 t, 0,16 por cada tonelada molida")
+                         "Jaén: 567.640 ha de olivar (censo 2020); 332 almazaras (325 con datos) produjeron 563.094 t "
+                         "de aceite en la campaña 2024/25; 264 envasadoras; salieron al extranjero 88.988 t, 0,16 por "
+                         "cada tonelada producida")
         self.assertEqual(A.tooltip("23", d)["en"],
-                         "Jaén: 567,640 ha of olive grove (2020 census); 332 mills made 563,094 t in the 2024/25 "
-                         "campaign; 264 bottlers; 88,988 t went abroad, 0.16 for each tonne milled")
+                         "Jaén: 567,640 ha of olive grove (2020 census); 332 mills (325 with data) made 563,094 t of "
+                         "oil in the 2024/25 campaign; 264 bottlers; 88,988 t went abroad, 0.16 for each tonne made")
+        self.assertIn("; 92 almazaras produjeron", A.tooltip("41", d)["es"])  # all declared: no «con datos»
         ourense = A.tooltip("32", d)
         self.assertIn("Galicia (todas sus provincias)", ourense["es"])
         self.assertIn("18.085 t desde Ourense y 18.171 t desde todo el grupo", ourense["es"])
-        self.assertNotIn("por cada tonelada", ourense["es"])  # 7.4 t milled: no ratio
+        self.assertIn("el color sale de lo que salió desde Ourense", ourense["es"])
+        self.assertNotIn("por cada tonelada", ourense["es"])  # 7.4 t made: no ratio
         self.assertIn("ninguna almazara registrada", A.tooltip("33", d)["es"])
         self.assertIn("sin dato publicado", A.tooltip("51", d)["es"])
 
+    def test_one_mill_and_one_bottler_are_singular(self):
+        soria = A.tooltip("42", doc())
+        self.assertIn("; 1 almazara produjo 0,4 t de aceite", soria["es"])
+        self.assertIn("; 1 envasadora;", soria["es"])
+        self.assertIn("; 1 mill made 0.4 t of oil", soria["en"])
+        self.assertIn("; 1 bottler;", soria["en"])
+        self.assertNotIn("1 almazaras", soria["es"])
+        self.assertNotIn("1 envasadoras", soria["es"])
+
+    def test_the_figure_is_oil_never_milled(self):
+        # SIMO's PRODUCCIÓN is tonnes of oil; the olives milled are another figure (sheet 11), about five times larger.
+        d = doc()
+        milled = re.compile(r"\b(mol(ieron|ió|ido|ida|idas|idos)|muele|muelen|milled)\b", re.I)
+        texts = [A.tooltip(c, d) for c in CODES] + [A.description(d), A.NAME, A.UNIT, A.NOTE]
+        texts += [t for _, name, _, desc in A.CATEGORIES for t in (name, desc)]
+        for text in texts:
+            for lang in ("es", "en"):
+                self.assertIsNone(milled.search(text[lang]), text[lang])
+
+    def test_description_reads_the_groups_and_the_campaign(self):
+        desc = A.description(doc())
+        self.assertIn("campaña 2024/25", desc["es"])
+        self.assertIn("El SIMO da juntas las provincias de Galicia;", desc["es"])
+
+    def test_half_up_as_the_browser(self):
+        self.assertEqual(A.half_up(1037360.5), 1037361.0)
+        self.assertEqual(A.half_up(0.25, 1), 0.3)
+        d = doc()
+        d["spain"]["exported_t"] = 1037360.5
+        self.assertIn("(1.037.361 t)", A.description(d)["es"])
+
     def test_no_spanish_in_the_english(self):
         d = doc()
-        spanish = re.compile(r"\b(de|del|almazaras?|molieron|envasadoras|salieron|campaña|olivar|ninguna|desde|todas|"
-                             r"por cada)\b")
+        spanish = re.compile(r"\b(de|del|almazaras?|produjeron|envasadoras?|salieron|campaña|olivar|ninguna|desde|"
+                             r"todas|por cada)\b")
         for code in CODES:
             self.assertIsNone(spanish.search(A.tooltip(code, d)["en"]), code)
         self.assertIsNone(spanish.search(A.description(d)["en"].replace("Ministerio de Agricultura", "")))
@@ -140,7 +200,7 @@ class LensTest(unittest.TestCase):
 
     def test_lens(self):
         lens = self.lens()
-        self.assertEqual(lens["values"], [0, 2, 2, 2, 2, 2, 3, 3, None, None, None])
+        self.assertEqual(lens["values"], [0, 2, 3, 3, 2, 3, 3, 3, None, None, 3, None])
         self.assertEqual((lens["values_by"], lens["labels_by"], lens["group"]), ("state", "state", "land"))
         self.assertEqual(len(lens["names"]), len(CODES))
         self.assertEqual(lens["ramp"], [c["color"] for c in lens["categories"]])
@@ -163,7 +223,10 @@ class LensTest(unittest.TestCase):
         lens["values"][0] = 1
         self.assertIn("FAIL", [lvl for lvl, _ in self.check(lens)])
         d = doc()
-        d["provinces"]["27"]["category"] = 3
+        d["provinces"]["27"]["category"] = 2  # Lugo painted with its group's «vende»
+        self.assertIn("FAIL", [lvl for lvl, _ in self.check(self.compact(self.lens()), d)])
+        d = doc()
+        d["provinces"]["27"]["category_by"] = "group"
         self.assertIn("FAIL", [lvl for lvl, _ in self.check(self.compact(self.lens()), d)])
         d = doc()
         d["units"][2]["exported_t"] = 1.0  # a group whose figure is not its provinces'
@@ -190,6 +253,28 @@ class LensTest(unittest.TestCase):
         owner = [k for k in WORLD["owner"] if k != 6]  # Asturias has no hex
         lens["values"][6] = None
         self.assertEqual([lvl for lvl, _ in A.check_doc(lens, doc(), CODES, owner)], ["PASS"])
+
+    def test_check_notes_when_the_next_year_should_be_final(self):
+        d = doc()
+        d["exports_updated"] = "2027-02-01"  # files fetched after 2025 should have turned final
+        notes = [m for lvl, m in self.check(self.compact(self.lens()), d) if lvl == "NOTE"]
+        self.assertEqual(len(notes), 1)
+        self.assertIn("DEFINITIVE_THROUGH", notes[0])
+        d["exports_updated"] = "2027-01-31"
+        self.assertNotIn("NOTE", [lvl for lvl, _ in self.check(self.compact(self.lens()), d)])
+
+    def test_check_reads_values_from_a_lens_file(self):
+        with using("es"), tempfile.TemporaryDirectory() as d:
+            web = Path(d)
+            lens = self.compact(self.lens())
+            values = lens.pop("values")
+            lens["values_from"] = f"lenses/{A.LENS_ID}"
+            (web / "lenses").mkdir()
+            (web / "lenses" / f"{A.LENS_ID}.json").write_text(json.dumps({"values": values}))
+            (web / "lenses.json").write_text(json.dumps({"lenses": [lens]}))
+            (web / "world.json").write_text(json.dumps(WORLD))
+            (web / "aceite.json").write_text(json.dumps(doc(), default=dict))
+            self.assertEqual([lvl for lvl, _ in A.check(web)], ["PASS"])
 
     def test_check_notes_a_missing_file(self):
         with using("es"), tempfile.TemporaryDirectory() as d:

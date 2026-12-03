@@ -1,5 +1,5 @@
 """The Commerce advisor's olive oil section (web/js/ext/advisors/views/commerceOlive.js, DECISIONS E427): each unit's
-shares of Spain's grove, oil milled and oil exported, the chain chart's order, the table rows with the provinces SIMO
+shares of Spain's grove, oil made and oil exported, the chain chart's order, the table rows with the provinces SIMO
 does not list, the fold's cross-check, a map without aceite.json (the US) never asking for it, and Spain's file.
 Run with node; skipped without it."""
 
@@ -15,17 +15,17 @@ NODE = shutil.which("node")
 DOC = {
     "campaign": "2024/25",
     "units": [
-        {"name": "Jaén", "provinces": ["23"], "grouped": False, "mills": 332, "milled_t": 500.0, "bottlers": 264,
+        {"name": "Jaén", "provinces": ["23"], "grouped": False, "mills": 332, "oil_t": 500.0, "bottlers": 264,
          "olive_ha": 250, "exported_t": 100.0, "ratio": 0.2, "category": 0},
-        {"name": "Sevilla", "provinces": ["41"], "grouped": False, "mills": 92, "milled_t": 100.0, "bottlers": 78,
+        {"name": "Sevilla", "provinces": ["41"], "grouped": False, "mills": 92, "oil_t": 100.0, "bottlers": 78,
          "olive_ha": 100, "exported_t": 300.0, "ratio": 3.0, "category": 2},
-        {"name": "Galicia", "provinces": ["15", "27", "32", "36"], "grouped": True, "mills": 3, "milled_t": 0.0,
+        {"name": "Galicia", "provinces": ["15", "27", "32", "36"], "grouped": True, "mills": 3, "oil_t": 0.0,
          "bottlers": 2, "olive_ha": 0, "exported_t": 50.0, "ratio": None, "category": 3},
     ],
     "provinces": {"23": {"unit": 0, "olive_ha": 250, "exported_t": 100.0, "category": 0},
                   "33": {"unit": None, "olive_ha": 0, "exported_t": 5.0, "category": 3},
                   "52": {"unit": None, "olive_ha": None, "exported_t": 0.0, "category": None}},
-    "spain": {"olive_ha": 1000, "milled_t": 1000.0, "exported_t": 990.0, "exported_t_simo": 1000.0,
+    "spain": {"olive_ha": 1000, "oil_t": 1000.0, "exported_t": 990.0, "exported_t_simo": 1000.0,
               "unassigned_t": 2.0, "pomace_exported_t": 30.0},
 }
 
@@ -47,7 +47,7 @@ def run(body: str, data: list[str] | None = None):
 @unittest.skipUnless(NODE, "node is not installed")
 class OliveSectionTest(unittest.TestCase):
     def test_shares_of_spain(self):
-        got = run("return m.shares(doc).map((r) => [r.label, r.ha, r.milled, r.exported]);")
+        got = run("return m.shares(doc).map((r) => [r.label, r.ha, r.made, r.exported]);")
         self.assertEqual(got, [["Jaén", 0.25, 0.5, 100 / 990], ["Sevilla", 0.1, 0.1, 300 / 990],
                                ["Galicia", 0, 0, 50 / 990]])
 
@@ -56,7 +56,7 @@ class OliveSectionTest(unittest.TestCase):
         self.assertEqual(run("return m.chainRows(doc, 1).map((r) => r.label);"), ["Jaén"])
 
     def test_table_rows_add_the_provinces_without_a_mill(self):
-        got = run("return m.tableRows({ ...doc, names: { '33': 'Asturias' } }).map((r) => [r.name, r.mills, r.milled, "
+        got = run("return m.tableRows({ ...doc, names: { '33': 'Asturias' } }).map((r) => [r.name, r.mills, r.made, "
                   "r.exported, r.category, !!r.absent]);")
         self.assertEqual(got, [["Jaén", 332, 500, 100, 0, False], ["Sevilla", 92, 100, 300, 2, False],
                                ["Galicia", 3, 0, 50, 3, False], ["Asturias", None, None, 5, 3, True],
@@ -101,7 +101,7 @@ class OliveSectionTest(unittest.TestCase):
         """)
         self.assertEqual(got["first"], "Jaén")
         self.assertEqual(got["n"], 10)
-        self.assertGreater(got["sevilla"]["exported"], got["sevilla"]["milled"])  # Seville ships more than it mills
+        self.assertGreater(got["sevilla"]["exported"], got["sevilla"]["made"])  # Seville ships more than it mills
         self.assertEqual(got["provinces"], 52)  # every province once, in a unit or on its own
         self.assertLess(abs(got["x"]["gap"]), 0.03)
 

@@ -10,12 +10,15 @@ province [5:7], province of origin [8:10] (INE code; blank for a small part), co
 
 Kept: exports (E), olive oil (NC 1509: 15092000 extra virgin, 15093000 virgin, 15094000 other virgin, 15099000 other)
 and, apart, olive pomace oil (NC 1510), by province of origin, EU partners included. The province of origin of an
-export is where the goods were last made or processed (BOE-A-2022-1361, 4.1.2.3): oil bottled or refined in another
-province counts there. Lines with no province go to `unassigned_t`.
+export is where the goods were obtained, made or processed or, failing that, where they were sold or shipped from: the
+AEAT's foreign trade methodology note (METHODOLOGY, EU and non-EU trade alike), and for shipments to the EU the
+Intrastat resolution, BOE-A-2022-1361, 4.1.2.3. Oil bottled or refined in another province counts there. Lines with no
+province go to `unassigned_t`.
 
 The window is the campaign of simo_aceite (October to September): MONTHS lists its twelve files, which a new campaign
 updates. The AEAT revises each year's months as final a year later; DEFINITIVE_THROUGH is the last month its pages
-called «Datos definitivos» when MONTHS was checked.
+called «Datos definitivos» when MONTHS was checked, and spain_aceite.check notes when the files are newer than the
+day the next year should have turned final (`definitive_due`).
 """
 
 from __future__ import annotations
@@ -31,6 +34,7 @@ from .provinces import PROVINCES
 INDEX = "https://sede.agenciatributaria.gob.es/Sede/estadisticas/estadisticas-comercio-exterior.html"
 BASE = "https://sede.agenciatributaria.gob.es/static_files/Sede/Tema/Aduanas/Comercio_exterior/territoriales_mens"
 FORMAT_NOTE = f"{BASE}/fich_datos_mens_territoriales.pdf"
+METHODOLOGY = "https://sede.agenciatributaria.gob.es/static_files/Sede/Tema/Aduanas/Comercio_exterior/Metodologia.pdf"
 CHAPTERS = "24"  # the zip of chapters 01-24 (food and agriculture); the others are 38, 43, … 99
 # The campaign's twelve months: (year, the month's folder, its code in the file name), checked against the AEAT's
 # month pages on 2026-12-03.
@@ -40,6 +44,7 @@ MONTHS = [(2024, "octubre", "oc"), (2024, "noviembre", "nv"), (2024, "diciembre"
 MONTH_NUMBER = {"enero": 1, "febrero": 2, "marzo": 3, "abril": 4, "mayo": 5, "junio": 6, "julio": 7, "agosto": 8,
                 "septiembre": 9, "octubre": 10, "noviembre": 11, "diciembre": 12}
 DEFINITIVE_THROUGH = "2024-12"  # 2024 «Datos definitivos» (files of 23-1-2026); 2025 provisional
+FINAL_BY = "01-31"  # a year's months turn final by this day of the second January after it (2024's on 23-1-2026)
 # The header without spaces and dots: the files write "PESO (KG.)" or "PESO (KG)", "V.ESTADISTI" or "V ESTADISTI".
 HEADER = "AAFADPRPAPOSICIONTPESO(KG)UNIDADESVESTADISTIDF"
 HEADER_AT = {"PR": 8, "PA": 11, "POSICION": 14}  # where the header puts the columns this reader slices
@@ -112,6 +117,12 @@ def read_zip(data: bytes) -> list[str]:
         return z.read(names[0]).decode("latin-1").splitlines()
 
 
+def definitive_due(definitive_through: str) -> str:
+    """The ISO day by which the AEAT should have turned the year after `definitive_through` («2024-12») final:
+    FINAL_BY of the second January after that year («2027-01-31»)."""
+    return f"{int(definitive_through[:4]) + 3}-{FINAL_BY}"
+
+
 def check_months(months: list[tuple[int, str, str]]) -> None:
     """The months run October to September without a gap."""
     keys = [(y, MONTH_NUMBER[f]) for y, f, _ in months]
@@ -159,9 +170,10 @@ class AeatComercioExteriorTerritorial(Source):
         license=LICENSE,
         description="Customs declarations of goods leaving Spain, EU partners included, by province of origin: the "
                     "tonnes and euros of olive oil (NC 1509) and, apart, olive pomace oil (NC 1510) over the twelve "
-                    "months of an olive oil campaign. The province of origin is where the goods were last made or "
-                    "processed (BOE-A-2022-1361, 4.1.2.3), so oil bottled or refined in another province counts there; "
-                    "sales inside Spain are not in these figures.",
+                    "months of an olive oil campaign. The province of origin is where the goods were obtained, made "
+                    "or processed or, failing that, where they were sold or shipped from (the AEAT's foreign trade "
+                    "methodology note; for the EU, Intrastat, BOE-A-2022-1361, 4.1.2.3), so oil bottled or refined in "
+                    "another province counts there; sales inside Spain are not in these figures.",
         used_for=["From grove to bottle lens", "Commerce advisor"],
     )
 
@@ -180,6 +192,7 @@ class AeatComercioExteriorTerritorial(Source):
         manifest = read_manifest(self.id)
         days = [d for y, _, c in MONTHS if (d := last_modified_day(manifest.get(file_name(y, c), {})))]
         window = [month_key(*MONTHS[0][:2]), month_key(*MONTHS[-1][:2])]
-        return {"vintage": f"AEAT, comercio exterior territorial {window[0]}/{window[1]}",
+        spoken = [f"{folder} de {year}" for year, folder, _ in (MONTHS[0], MONTHS[-1])]
+        return {"vintage": f"{spoken[0]} – {spoken[1]}",  # texts_es.vintage writes «October 2024 – September 2025»
                 "_files": [file_name(y, c) for y, _, c in MONTHS], "window": window,
                 "definitive_through": DEFINITIVE_THROUGH, "updated": max(days) if days else None, **out}

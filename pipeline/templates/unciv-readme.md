@@ -23,10 +23,10 @@ de [$product]($url): costa, relieve, ríos, cubierta del suelo y recursos de dat
   España, con una diferencia mayor que el margen de la encuesta (Encuesta de Condiciones de Vida del INE,
   $wellbeing_year; España, $wellbeing_spain_es), tienen +$happiness de felicidad en cada ciudad, otra convención del
   juego: $wellbeing_es.
-- Las aceitunas salen en las $olive_comarcas comarcas agrarias con al menos $olive_times veces la densidad de olivar
-  de España (Censo Agrario 2020, INE). Una ciudad con aceitunas mejoradas en su territorio puede construir una almazara
+- Las aceitunas salen en $olive_tiles casillas de las $olive_comarcas comarcas agrarias con al menos $olive_times veces
+  la densidad de olivar de España (Censo Agrario 2020, INE). Una ciudad con aceitunas mejoradas en su territorio puede construir una almazara
   (Calendario): da una unidad de aceite de oliva, un lujo que no está en el mapa, y una de producción más en cada
-  casilla de aceitunas. Las reglas de la almazara son convención del juego; su Civilopedia da lo que molieron las
+  casilla de aceitunas. Las reglas de la almazara son convención del juego; su Civilopedia da el aceite que produjeron las
   almazaras de España en la campaña $olive_campaign (SIMO, Ministerio de Agricultura).
 - Al elegir el mapa «$map_name» en una partida nueva, Unciv activa este mod por sí solo.
 
@@ -128,8 +128,8 @@ Spain as a map for [Unciv](https://github.com/yairm210/Unciv), the open-source C
 - The communities whose residents aged 16 and over rate their life 7 to 10 more often than those of the rest of
   Spain, by a gap larger than the survey's margin (INE Living Conditions Survey, $wellbeing_year; Spain:
   $wellbeing_spain_en), get +$happiness happiness in every city, another game convention: $wellbeing_en.
-- Olives stand on the $olive_comarcas agricultural comarcas with at least $olive_times times Spain's density of olive
-  groves (Censo Agrario 2020, INE). A city with improved olives in its territory can build an olive mill (Calendar):
+- Olives stand on $olive_tiles tiles of the $olive_comarcas agricultural comarcas with at least $olive_times times
+  Spain's density of olive groves (Censo Agrario 2020, INE). A city with improved olives in its territory can build an olive mill (Calendar):
   it gives one olive oil, a luxury that is not on the map, and one more production on each olive tile. The mill's rules
   are a game convention; its Civilopedia gives what Spain's mills made in the $olive_campaign campaign (SIMO, Ministry
   of Agriculture).

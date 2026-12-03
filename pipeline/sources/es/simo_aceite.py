@@ -7,7 +7,8 @@ declares to it each month. The final report of a campaign (October to September)
 sheet says when («Datos a 30 de septiembre de 2025 con fecha de cierre a 7 de mayo de 2026»). Sheets read:
 
 * `06_ALMAZARAS.BALANCE DE CAMPAÑA`: by community and province, the mills («*Nº TOTAL», those that existed in the
-  campaign) and the oil they made («PRODUCCIÓN»), in tonnes;
+  campaign; «**Nº DATOS», those that declared, as SIMO writes it: Toledo has 111 that declared of 110 in 2024/25) and the oil they made («PRODUCCIÓN», tonnes of oil, not of olives:
+  the olives milled are another sheet, 11, not read), which comes from the mills that declared;
 * `15_ENV,REF Y OPE. NºEMP.ENV.DAT`: the bottlers that send data, by province, with and without a mill of their own;
   the large bottlers («GRANDES ENVASADORAS», their plants and refineries) and the operators have no province and are
   kept apart;
@@ -41,6 +42,7 @@ LICENSE = ("MAPA's notice in the file: «Esta información puede ser utilizada e
 
 COVER = "INFORME CAMPAÑA"  # the first sheet's name starts so
 MILLS = "06_ALMAZARAS.BALANCE DE CAMPAÑA"
+MILL_COLUMNS = ("*Nº TOTAL", "**Nº DATOS", "PRODUCCIÓN")
 BY_TYPE = "08_ALMAZ POR TIPO.PRODUCCIÓN"
 BOTTLERS = "15_ENV,REF Y OPE. NºEMP.ENV.DAT"
 BALANCE = "01_BALANCE EXISTENCIAS FÍSICAS"
@@ -194,6 +196,12 @@ def campaign_exports(rows: list[list]) -> float:
     raise ValueError("SIMO balance: no EXPORTACIONES column")
 
 
+def spoken_date(iso: str) -> str:
+    """'2026-05-07' → '7 de mayo de 2026' (texts_es.vintage gives the English)."""
+    year, month, day = (int(x) for x in iso.split("-"))
+    return f"{day} de {next(m for m, n in MONTH_NUMBER.items() if n == month)} de {year}"
+
+
 def parse(book: dict[str, list[list]]) -> dict:
     cover = next((rows for name, rows in book.items() if name.startswith(COVER)), None)
     if cover is None:
@@ -202,17 +210,20 @@ def parse(book: dict[str, list[list]]) -> dict:
     if out["campaign"] != CAMPAIGN:
         raise ValueError(f"SIMO: the file is campaign {out['campaign']}, CAMPAIGN is {CAMPAIGN}")
 
-    mills, national = province_rows(book[MILLS], ("*Nº TOTAL", "PRODUCCIÓN"))
+    mills, national = province_rows(book[MILLS], MILL_COLUMNS)
     units = [{"community": u["community"], "label": u["label"], "provinces": u["provinces"], "grouped": u["grouped"],
-              "mills": int(number(u["values"]["*Nº TOTAL"])), "milled_t": round(number(u["values"]["PRODUCCIÓN"]), 1),
-              "bottlers": 0} for u in mills]
+              "mills": int(number(u["values"]["*Nº TOTAL"])),
+              "mills_reporting": int(number(u["values"]["**Nº DATOS"])),
+              "oil_t": round(number(u["values"]["PRODUCCIÓN"]), 1), "bottlers": 0} for u in mills]
     total = national.get("TOTAL NACIONAL")
     if total is None:
         raise ValueError(f"SIMO {MILLS}: no TOTAL NACIONAL row")
-    _, cols = header(book[MILLS], ("*Nº TOTAL", "PRODUCCIÓN"))
-    spain = {"mills": int(number(total[cols["*Nº TOTAL"]])), "milled_t": round(number(total[cols["PRODUCCIÓN"]]), 1)}
+    _, cols = header(book[MILLS], MILL_COLUMNS)
+    spain = {"mills": int(number(total[cols["*Nº TOTAL"]])), "mills_reporting": int(number(total[cols["**Nº DATOS"]])),
+             "oil_t": round(number(total[cols["PRODUCCIÓN"]]), 1)}
     if sum(u["mills"] for u in units) != spain["mills"] or \
-            abs(sum(u["milled_t"] for u in units) - spain["milled_t"]) > TOLERANCE_T:
+            sum(u["mills_reporting"] for u in units) != spain["mills_reporting"] or \
+            abs(sum(u["oil_t"] for u in units) - spain["oil_t"]) > TOLERANCE_T:
         raise ValueError(f"SIMO {MILLS}: the provinces do not add up to TOTAL NACIONAL")
 
     # Bottlers: each row (or group of this sheet) goes to the mills' unit that holds all its provinces.
@@ -224,7 +235,7 @@ def parse(book: dict[str, list[list]]) -> dict:
         if len(ks) != 1 or None in ks:
             if n and None in ks and len(ks) == 1:  # bottlers where no mill is registered: a unit of its own
                 units.append({"community": b["community"], "label": b["label"], "provinces": b["provinces"],
-                              "grouped": b["grouped"], "mills": 0, "milled_t": 0.0, "bottlers": 0})
+                              "grouped": b["grouped"], "mills": 0, "mills_reporting": 0, "oil_t": 0.0, "bottlers": 0})
                 for p in b["provinces"]:
                     unit_of[p] = len(units) - 1
                 ks = {len(units) - 1}
@@ -262,7 +273,7 @@ def by_type(rows: list[list]) -> dict:
 class SimoAceite(Source):
     info = SourceInfo(
         id="simo_aceite",
-        title=f"Olive oil market situation, final report of campaign {CAMPAIGN} (SIMO)",
+        title=f"Olive oil market situation, final report of the {CAMPAIGN} campaign",
         publisher="Ministerio de Agricultura, Pesca y Alimentación (MAPA), SIMO",
         homepage=PAGE,
         license=LICENSE,
@@ -280,5 +291,5 @@ class SimoAceite(Source):
     def process(self):
         book = sheets(self.raw_dir / FILE)
         out = parse(book)
-        return {"vintage": f"SIMO (MAPA), informe final de la campaña {out['campaign']}, cierre {out['updated']}",
+        return {"vintage": f"Informe final de la campaña {out['campaign']}, cerrado el {spoken_date(out['updated'])}",
                 "_files": [FILE], **out}
