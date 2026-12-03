@@ -2068,28 +2068,35 @@ map without the file (the US) never asks for it. About 13 kB, plus `huelgas.en.j
   "version": 1, "sources": ["mites_huelgas", "ss_afiliados_regimenes"], "vintage": Text,
   "years": [2019, …, 2026],               // contiguous; each year from its December edition, the last maybe partial
   "partial": {"2026": {"from": "2026-01", "to": "2026-10", "updated": "2026-11-07"}},  // only the last year can be
+  "provisional": {"2025": {"updated": "2026-02-05"}},  // complete years whose December edition is not final yet (E422)
   "default_year": 2025,                   // the last complete year
   "provinces": {"01": {"days": [int],     // days not worked due to strikes, one per year
                        "employees": [int], // mean month-end employees over the months covered, rounded for display
                        "rate": [float]},   // days ÷ unrounded mean employees × 1000, 2 decimals (computed only here)
                 …},                       // the 52 INE province codes
   "spain": {"days", "employees", "rate"}, // the same for Spain; days = Σ provinces
-  "derived": [{"province": "26", "year": 2020, "days": 86}],  // a blank province row: TOTAL less the others (E422)
+  "derived": [{"province": "26", "year": 2020, "days": 86, "annual": 85}],  // a blank province row: TOTAL less the
+                                          // others; `annual`, the Ministry's annual table, when it has the figure (E422)
   "editions": {"2019": {"file": "hue_SS_12_19.xls", "updated": "2020-03-06"}, …},
-  "domain": [1, 350], "scale": "log",     // [1, nice(p98)] of the provinces' rates over the complete years
-  "notes": {"cotizacion", "excluded", "general", "denominator", "editions", "partial", "derived", "other_series": Text},
+  "domain": [3, 350], "scale": "log",     // [p10 to one digit, nice(p98)] of the provinces' rates, complete years
+  "notes": {"cotizacion", "excluded", "general", "denominator", "editions", "provisional"?, "partial", "derived",
+            "other_series": Text},
   "links": {"stats", "method", "differences", "pxweb": url}
 }
 ```
 
 `check()` fails on: not the 52 provinces; an array whose length is not that of `years`; a negative value; employees
 ≤ 0; a rate that is not days ÷ employees × 1000 beyond rounding; provinces that do not add up to Spain's days;
-non-contiguous years; a partial year that is not the last; a rate more than 1e-4 (relative) from the Ministry's ratio
-where the interim has one; a `derived` entry not blank in the interim, or a blank one not derived; a file over 40 kB.
+non-contiguous years; a partial year that is not the last; a provisional year that is not a complete year of the
+file, or that the interim does not make provisional (or the other way round); a rate more than 1e-4 (relative) from the Ministry's ratio
+where the interim has one; a `derived` entry not blank in the interim, or a blank one not derived; an `annual` figure that is not the interim's or
+is too far from the derived one; a file over 40 kB.
 
-Interims. `mites_huelgas.json` = `{"editions": {"YYYY": {"file", "to": "YYYY-MM", "updated": "YYYY-MM-DD", "total":
-int, "provinces": {code: int}, "blank": [code], "ratio"?: {code | "ES": float}}}}`; `provinces` leaves out the blank
-ones, `ratio` is the Ministry's «jornadas no trabajadas por cada 1000 afiliados» where the edition publishes it.
+Interims. `mites_huelgas.json` = `{"editions": {"YYYY": {"file", "to": "YYYY-MM", "updated": "YYYY-MM-DD", "provisional":
+bool, "total": int, "provinces": {code: int}, "blank": [code], "annual"?: {code: int}, "ratio"?: {code | "ES":
+float}}}}`; `provinces` leaves out the blank ones, `provisional` is the note's «Datos provisionales», `annual` the
+blank one-province community's figure in HUE-SS-R3, `ratio` the Ministry's «jornadas no trabajadas por cada 1000
+afiliados» where the edition publishes it.
 `ss_afiliados_regimenes.json` = `{"months": ["2019-01", …], "employees": {code | "ES": [int × months]}, "rule": str}`:
 all schemes less RETA (no SETA and SETA) and the sea scheme's self-employed, both sexes, on the last day of each month.
 

@@ -162,8 +162,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `ine_padron_edad` | INE table 33570 (Padrón by sex, municipality and five-year age group, 1 January 2003–2022), read in a stream (about 700 MB) | CC BY 4.0, citing INE | Residents aged 15–64, the denominator of the two monthly lenses until 2020 (E141, F87); from 2021, `ine_censo_edad` |
 | `ine_adrh_fuentes` | INE ADRH table 30825 (gross income by source, 2015–2024), municipal rows | CC BY 4.0, citing INE | Wage share lens (E142, F88), with the gross income per person of `ine_adrh` |
 | `aeat_mercado_trabajo` | AEAT, Mercado de trabajo y pensiones en las fuentes tributarias, 2025 edition: wage earners, wages and mean wage by province of residence (HTML table) | AEAT reuse without specific conditions (RD 1495/2011 art. 8.1), citing the Agencia Tributaria | Mean wage lens; no figure for the foral territories (E142, F89) |
-
-| `mites_huelgas` | Ministerio de Trabajo y Economía Social, Estadística de Huelgas y Cierres Patronales, series «Afiliados en Huelgas»: the December workbook of each year since 2019 and the latest edition of the year under way (`hue_SS_MM_YY.xls`, listed on the index page; a missing file comes back as HTTP 200 with an HTML page, so the OLE2 signature is checked); since 2026 also the Ministry's days per 1,000 affiliates | Aviso legal del Ministerio: reproduction allowed citing its public origin | Strikes lens and the Economy advisor's Strikes section (DECISIONS F160) |
+| `mites_huelgas` | Ministerio de Trabajo y Economía Social, Estadística de Huelgas y Cierres Patronales, series «Afiliados en Huelgas»: the December workbook of each year since 2019 and the latest edition of the year under way (`hue_SS_MM_YY.xls`, listed on the index page; a missing file comes back as HTTP 200 with an HTML page, so the OLE2 signature is checked); since 2026 also the Ministry's days per 1,000 affiliates; an edition without that sheet or the monthly one is read from the accumulated sheet by territorial effect (HUE-SS-4) | Aviso legal del Ministerio: reproduction allowed citing its public origin | Strikes lens and the Economy advisor's Strikes section (DECISIONS F160) |
 | `ss_afiliados_regimenes` | Seguridad Social PXWeb, table «03f. Por sexo, provincia y regimen (Ultimo dia)», all periods, provinces, schemes and sexes, through a keyless saved query; employees = all schemes less RETA (with and without SETA) and the sea scheme's self-employed | datos.gob.es general conditions: reuse citing «Origen de los datos: Seguridad Social» | The divisor of the Strikes lens (F160) |
 
 The two monthly sources gain a month every month: `fetch sepe_paro --country es --force` (the current year's CSV) and
@@ -171,8 +170,9 @@ The two monthly sources gain a month every month: `fetch sepe_paro --country es 
 `process` both and `build --country es`. Old municipality codes in either source go through
 `pipeline/sources/es/data/municipios_cambios.csv` (E144): a new code with figures stops the build until it has a row.
 
-The strikes gain an edition every month: `fetch mites_huelgas --country es --force` (the index page; each new
-workbook downloads once) and `fetch ss_afiliados_regimenes --country es --force`, then `process` both and `build
+The strikes gain an edition every month: `fetch mites_huelgas --country es --force` (the index page and every
+edition again, because the Ministry rewrites a workbook at the same URL when it revises it, and the December one gets
+the final annual data a few months after the year ends) and `fetch ss_afiliados_regimenes --country es --force`, then `process` both and `build
 --country es`. If the PXWeb saved query stops answering or growing, open the folder in `ss_afiliados_regimenes.FOLDER`,
 pick table 03f, select all of every variable and save the query as a semicolon CSV; its new URL goes in `URL`.
 | `cnh_hospitales` | Ministerio de Sanidad, Catálogo Nacional de Hospitales 2025 (hospitals operating on 31-12-2024), Excel: directory and functional structure (concierto) | Ministerio de Sanidad legal notice: reuse, commercial too, citing the source and the date of its last update. Cite «Ministerio de Sanidad, Catálogo Nacional de Hospitales 2025, actualizado a 31-12-2024». Only the Excel is used: the PDF edition says non-commercial (F96) | Hospital and Urgent care lenses: the public general hospitals |
