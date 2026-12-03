@@ -1,0 +1,14 @@
+/* The names panel «Modas de nombres» (web/js/ext/nombres): the tabs, the lists, the game's names and its periods.
+   Loaded by the extension; the rest reuses the panels' .wk-* and .ap-* classes. */
+.nb-tabs { margin: 2px 0 8px; }
+.nb-names, .nb-years { margin: 4px 0 8px; padding-left: 22px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.nb-years { columns: 2; column-gap: 16px; }
+.nb-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; padding: 0; list-style: none; }
+.nb-chips li { padding: 4px 10px; border: 1px solid var(--gold); border-radius: 14px; font-weight: 600; color: var(--gold-bright); }
+.nb-feedback { min-height: 1.4em; margin: 4px 0; font-weight: 600; }
+.nb-periods { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin: 6px 0 10px; }
+.nb-periods .wk-btn { min-height: 34px; }
+.nb-exact { margin-top: 6px; }
+.nb-exact tr[aria-current="true"] th { color: var(--gold-bright); }
+.nb-follow { margin-top: 14px; }
+@media (max-width: 700px) { .nb-periods .wk-btn, .nb-tabs .wk-btn { min-height: 40px; } }
