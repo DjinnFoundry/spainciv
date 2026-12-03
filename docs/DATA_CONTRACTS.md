@@ -2073,8 +2073,10 @@ weighted by the `developed` lens. `excluded` lists what the panel leaves out and
 aire.json, lenses.json, clima.json and the bars of OpenStreetMap (E250). The overlay `mudarte.en.json` holds the English texts. `check(web_dir)` fails when
 the ids differ from cities.json, a criterion has not exactly one of field/lens/values or names one that does not exist,
 a `values` or `detail` list is not 86 long, a value is not a finite number, an id, group, format, `dir` or `null_rank`
-is invalid, a source is not in sources.json, or a criterion lacks a value for some area (the train, for fewer than 70);
-a missing file is a NOTE.
+is invalid, a source is not in sources.json, or a criterion lacks a value for some area (`MIN_COVERED`, A159: the train
+for fewer than 70, commerce for fewer than 82); a missing file is a NOTE. The criterion `comercio` (E432) is Σ the
+Catastro's commercial properties ÷ Σ its residential, commercial and industrial ones over the area's members (the
+classes of rci.json), null with `null_text` «Catastro foral, sin dato» for the four areas whose members are all foral.
 ### tuberias.json (lazy, Spain)
 
 `pipeline/build/spain_tuberias.py`; read by the pipelines switch (`web/js/ext/tuberias`) the first time it turns on:

@@ -118,7 +118,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `mapa_trafico` | Ministerio de Transportes y Movilidad Sostenible, Mapa de Tráfico 2024 (Plan Nacional de Aforos): the zip of the viewer's «Descargar capas» button (`api/stations/DownloadZipFile`, shapefile of the 7,259 stretches of the Red de Carreteras del Estado with IMD total, light and heavy and their station code, ETRS89 / UTM 30N) It answers only a browser User-Agent with the viewer's Referer, and serve the year in the `Report-Year` header, pinned to 2024 | Reuse allowed, commercial or not (transportes.gob.es/ministerio/aviso-legal): cite «Origen de los datos: Ministerio de Transportes y Movilidad Sostenible» and the date of last update (the layer's date in the zip, 9 December 2025) | Road traffic and Heavy vehicles lenses and their network; commerce advisor's heavy vehicles block (`traffic.json`, DECISIONS E166, E167, F65) |
 | `aforos_navarra` | Gobierno de Navarra, IDENA WFS layer `INFRAE_Lin_AforoTrafico_DT` (traffic counts by stretch of Navarre's roads, GeoJSON in lon/lat): only the rows of 2024 (the layer also has 2025) and only autopistas, autovías, vías desdobladas, carreteras de altas prestaciones and roads of general interest; the AP-68, on the State's map, is taken from there. The layer does not define a heavy vehicle: Navarre's are as it counts them | CC BY 4.0, «Información geográfica propiedad del Gobierno de Navarra» | Road traffic lenses: Navarre (E167, F66) |
 | `wikidata_militar` | Wikidata SPARQL: barracks, military academies, air, naval and military bases, arsenals, training grounds and military hospitals in Spain with coordinates, operator (P137) and branch (P241), without the dissolved (P576) or historic military sites | CC0 | Links the OSM installations to their Wikidata item (within 1.5 km or inside the boundary) and gives the branch OSM lacks |
-| `catastro_municipios` | Dirección General del Catastro, "Datos municipios": `URBANA2026.xls` and `RUSTICA2026.xls` (BIFF8), one row per common-regime municipality by INE code, as of 31 December 2025; the foral territories are not included | Reproduction permitted citing the origin expressly (Catastro, aviso legal) | Land value, age of the cadastral valuation and rustic land value lenses; Prosperity advisor |
+| `catastro_municipios` | Dirección General del Catastro, "Datos municipios": `URBANA2026.xls` and `RUSTICA2026.xls` (BIFF8), one row per common-regime municipality by INE code, as of 31 December 2025; the foral territories are not included | Reproduction permitted citing the origin expressly (Catastro, aviso legal) | Land value, age of the cadastral valuation and rustic land value lenses; Prosperity advisor; the thirteen uses of urban properties for the «Residencial, comercial, industrial» lens and the commerce criterion of «¿Dónde te mudarías?» (F162) |
 | `mivau_precio_suelo` | Ministerio de Vivienda, Estadística de Precios de Suelo in the Transportes statistics bulletin: tables 4 (price per m²) and 1 (sales), by province and quarter (BIFF8) | Public-sector information, reuse citing the source and the date of last update (Ley 37/2007): the vintage gives the later of the two workbooks' Last-Modified («actualizado el 9 de octubre de 2026»), shown in the advisor's sources and the Almanac | Prosperity advisor: price of urban land sold, by province (the median of the last four quarters) |
 | `siu_clases_suelo` | Ministerio de Vivienda y Agenda Urbana, Sistema de Información Urbana: the ArcGIS REST service `SIU/CLASES_DE_SUELO` (21,961 polygons, one per municipality, class and NuclRural; lon/lat simplified to 0.0005°, 44 pages of 500) and the ZIP «Datos alfanuméricos SIU - Excel» of 26 November 2026 (`clases_suelo_mun.xlsx`, `clases_suelo_nac.xlsx`, `plan_mun.xlsx`) | CC BY 4.0, citing «© Dir. Gral.Arquitectura, Vivienda y Suelo - Ministerio de Fomento» (IDEE INSPIRE records `spamfomplaneamientourbanistico2015` and `spamfomwfsvivenda`) | Urban land, land zoned for development and age of the town plan lenses; Land advisor: land classification |
 | `miteco_masas_subterraneas` | MITECO, Dirección General del Agua: shapefile «Estado de las masas de agua subterránea PHC (2022-2027)» (804 bodies, 1:25.000, updated 15 June 2025; downloaded by hand because the link asks for an ALTCHA challenge, adopted with its pinned SHA-256) and the open-data CSV `groundwaterbody-estado-masas.csv` (WISE schema), which must agree body by body | CC BY 4.0 (CKAN records), citing «© Ministerio para la Transición Ecológica y el Reto Demográfico» | Groundwater lens; Land advisor: groundwater |
@@ -358,10 +358,24 @@ province). The day's first line is fixed per ministry and «Otra voz» goes to t
 (`pipeline/build/spain_consejeros.py`, `web/js/ext/advisors/core/voice.js`, DECISIONS A121-A124, E346-E356,
 F141-F142).
 
+## Residencial, comercial, industrial
+
+A lens of Prosperity with a panel (`web/js/ext/rci`, `pipeline/build/spain_rci.py`, DECISIONS A158, E429-E432, F162)
+that counts the Catastro's urban properties by use on each hex: residential, commercial (commercial, offices, leisure
+and hospitality, shows) and industrial. Grouping the Catastro's uses in three is a game convention borrowed from
+SimCity, and the bars show what is registered, not demand. Four views: «Qué destaca» (the class whose share most
+exceeds Spain's, the location quotient) and each class's share. The panel puts the hex's three bars next to Spain's
+(87, 7 and 6 of every 100), one sentence with one rounded figure, and a fold with the exact shares, the uses in each
+bar, what is left out (storage and parking, vacant land, public uses, other uses), Spain by cadastral value and the
+municipalities of 1,000 residents or more that stand out. It differs from «Suelo urbano» (the planning class, SIU) and
+«Superficie construida (CORINE)» (what the satellite sees built). The foral territories have no figure. It also feeds
+the commerce criterion of «¿Dónde te mudarías?»; not the expeditions, the daily game, Unciv or an advisor (E432).
+Rebuild with `process catastro_municipios --country es` and `build spain_rci --country es`.
+
 ## ¿Dónde te mudarías?
 
 A lens with a panel (`web/js/ext/mudarte`, `pipeline/build/spain_mudarte.py`, DECISIONS A84, E250) that orders the 86
-AUDES large urban areas by what the visitor weighs: 14 criteria in five groups, each with a direction and an importance
+AUDES large urban areas by what the visitor weighs: 15 criteria in five groups, each with a direction and an importance
 from 0 to 3. Each area's score is the mean of its percentiles among the 86, weighted by importance; nothing chosen is
 stored or counted. It uses no source of its own: the climate and sun are means over the area's footprint weighted by
 each hex's urbanised land (CORINE), so the Canaries' coast counts and not the mountain above it; the train is the
@@ -369,7 +383,9 @@ Hours to Madrid by train lens at the area's hex (train plus a straight-line way 
 never from a station across the sea, and 0 for the Madrid area; rent, income, unemployment and size are the area's
 card figures; the hospital and mean age are means of the member municipalities weighted by their Padrón residents;
 higher education is pooled over the members; the State's tourist-interest fiestas and the Blue Flag beaches are
-counted in the members. Bars are left out: OpenStreetMap's coverage varies too much between areas. Rebuild with `build spain_mudarte --country es`.
+counted in the members; commerce is the Catastro's commercial properties over its residential, commercial and
+industrial ones, pooled over the members, with no figure for the four areas whose members are all foral (E432). Bars
+are left out: OpenStreetMap's coverage varies too much between areas. Rebuild with `build spain_mudarte --country es`.
 The areas ranked 1 to 10 carry their place on the map in a pill that flies to the area when clicked; pills keep clear of the
 city banners, a tie group that would take the pills past 15 is left unnumbered and the panel says so, and the share image
 carries the pills and a line naming the criteria (DECISIONS A116, A117, E339-E341).
