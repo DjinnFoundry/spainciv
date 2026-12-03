@@ -1298,6 +1298,14 @@ SOURCES = {
         "aparte.",
         "used_for": ["Lente de deuda del ayuntamiento", "Consejero de Economía, apartado de Hacienda"],
     },
+    "deuda_viva_cierre_conprel": {
+        "title": "Deuda viva de las Entidades Locales: la de cada ayuntamiento a 31 de diciembre de 2024",
+        "license": "Información del sector público, reutilizable citando «Origen de los datos: Ministerio de Hacienda» "
+        "y la fecha de actualización (Ley 37/2007; aviso legal de hacienda.gob.es)",
+        "description": "El mismo fichero de deuda viva al cierre del año de la liquidación de presupuestos que usa el "
+        "mapa (CONPREL), para que la deuda y el ahorro de cada ayuntamiento sean del mismo año.",
+        "used_for": ["Lente de años para pagar la deuda", "Consejero de Economía, años para pagar la deuda"],
+    },
     "pmp_entidades_locales": {
         "title": f"Periodo medio de pago a proveedores de las Entidades Locales, {PMP_ORDINAL[PMP_QUARTER].lower()} "
         f"trimestre de {PMP_YEAR}",

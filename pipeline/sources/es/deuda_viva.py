@@ -14,15 +14,36 @@ from decimal import Decimal
 from ...core.fetch import http_date, read_manifest
 from ...core.source import Source, SourceInfo
 from ...core.xlsx import sheets
+from . import conprel
 
-DATE = "2025-12-31"
 PAGE = "https://www.hacienda.gob.es/es-ES/CDI/Paginas/SistemasFinanciacionDeuda/InformacionEELLs/DeudaViva.aspx"
-XLSX_URL = ("https://www.hacienda.gob.es/cdi/sist%20financiacion%20y%20deuda/informacioneells/2025/"
-            "deuda-viva-ayuntamientos-202512.xlsx")
-XLSX = "deuda-viva-ayuntamientos-202512.xlsx"
+FOLDER = "https://www.hacienda.gob.es/cdi/sist%20financiacion%20y%20deuda/informacioneells"
 SHEET = "Datos"
 RECONCILIATION = "Diferencias de conciliacion con el Banco de España"
 TOLERANCE = Decimal("0.5")  # thousand €: the rows plus the reconciliation must give the published total to this
+
+
+def url(date: str) -> tuple[str, str]:
+    """(URL, file name) of the workbook of the debt at `date` (YYYY-12-31): every year's file sits in a folder of its
+    year and is named after the year and month."""
+    name = f"deuda-viva-ayuntamientos-{date[:4]}{date[5:7]}.xlsx"
+    return f"{FOLDER}/{date[:4]}/{name}", name
+
+
+def source_info(source_id: str, date: str, used_for: list[str]) -> SourceInfo:
+    return SourceInfo(
+        id=source_id,
+        title="Deuda viva de las Entidades Locales: outstanding debt of every town hall at 31 December " + date[:4],
+        publisher="Ministerio de Hacienda, Secretaría General de Financiación Autonómica y Local",
+        homepage=PAGE,
+        license="Public-sector information, reuse citing «Origen de los datos: Ministerio de Hacienda» and the update "
+        "date (Ley 37/2007; aviso legal of hacienda.gob.es)",
+        description="Outstanding debt of every ayuntamiento (País Vasco and Navarra included) at the end of the "
+        "year, in the sense of the Excessive Deficit Procedure, from the Banco de España's credit register (CIRBE) "
+        "crossed with the Inventario de Entes del Sector Público Local; dependent bodies classified as non-financial "
+        "corporations are left out. A reconciliation difference with the Banco de España is given apart.",
+        used_for=used_for,
+    )
 
 
 def read(rows: list[list[str | None]], year: str) -> dict:
@@ -55,36 +76,35 @@ def read(rows: list[list[str | None]], year: str) -> dict:
 
 
 class DeudaVivaAyuntamientos(Source):
-    info = SourceInfo(
-        id="deuda_viva_ayuntamientos",
-        title="Deuda viva de las Entidades Locales: outstanding debt of every town hall at 31 December " + DATE[:4],
-        publisher="Ministerio de Hacienda, Secretaría General de Financiación Autonómica y Local",
-        homepage=PAGE,
-        license="Public-sector information, reuse citing «Origen de los datos: Ministerio de Hacienda» and the update "
-        "date (Ley 37/2007; aviso legal of hacienda.gob.es)",
-        description="Outstanding debt of every ayuntamiento (País Vasco and Navarra included) at the end of the "
-        "year, in the sense of the Excessive Deficit Procedure, from the Banco de España's credit register (CIRBE) "
-        "crossed with the Inventario de Entes del Sector Público Local; dependent bodies classified as non-financial "
-        "corporations are left out. A reconciliation difference with the Banco de España is given apart.",
-        used_for=["Town hall debt lens", "Economy advisor, public finance section"],
-    )
+    """The latest year-end debt: the town hall debt lens and the advisor's debt figures."""
+    DATE = "2025-12-31"
+    info = source_info("deuda_viva_ayuntamientos", DATE, ["Town hall debt lens", "Economy advisor, public finance section"])
 
     def files(self) -> list[str]:
-        return [XLSX]
+        return [url(self.DATE)[1]]
 
     def fetch(self, force=False):
-        self.download(XLSX_URL, XLSX, force=force, expect_binary=True)
+        self.download(*url(self.DATE), force=force, expect_binary=True)
 
     def process(self):
-        data = read(sheets(self.raw_dir / XLSX, {SHEET})[SHEET], DATE[:4])
-        modified = read_manifest(self.id).get(XLSX, {}).get("last_modified")
-        print(f"    deuda viva {DATE}: {len(data['municipalities'])} municipalities, "
+        xlsx = url(self.DATE)[1]
+        data = read(sheets(self.raw_dir / xlsx, {SHEET})[SHEET], self.DATE[:4])
+        modified = read_manifest(self.id).get(xlsx, {}).get("last_modified")
+        print(f"    deuda viva {self.DATE}: {len(data['municipalities'])} municipalities, "
               f"{sum(1 for v in data['municipalities'].values() if v == 0)} with no debt; total "
               f"{data['total'] / 1e9:.3f} bn € ({data['reconciliation'] / 1e6:.1f} M€ not assigned)")
         return {
-            "vintage": "Hacienda, outstanding debt, 31 December " + DATE[:4],  # short: the advisor prints it unbroken
+            "vintage": "Hacienda, outstanding debt, 31 December " + self.DATE[:4],  # short: the advisor prints it unbroken
             "_files": self.files(),
-            "date": DATE,
+            "date": self.DATE,
             "updated": http_date(modified) if modified else None,
             **data,
         }
+
+
+class DeudaVivaCierreConprel(DeudaVivaAyuntamientos):
+    """The debt at the close of CONPREL's year, so a town hall's debt and its savings are of the same year (the years
+    to repay the debt lens, DECISIONS A162); it moves with conprel.YEAR."""
+    DATE = f"{conprel.YEAR}-12-31"
+    info = source_info("deuda_viva_cierre_conprel", DATE, ["Years to repay the debt lens",
+                                                     "Economy advisor, years to repay the debt"])
