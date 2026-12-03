@@ -116,6 +116,26 @@ class ModelTest(unittest.TestCase):
         self.assertGreater(got["near"], got["nearCentral"])  # hexes on both sides of the limit
         self.assertLess(got["nearCentral"], got["central"])
 
+    def test_the_shadow_rasterises_each_hex_once(self):
+        got = run("""
+            const S = await import('./web/js/ext/eclipses/shadow.js');
+            const px = 1.5, width = Math.ceil((grid.W * grid.cols + 40) * px);
+            const r = S.rasterise(grid, doc.cells, -20, -20, px, width);
+            const seen = new Set();
+            let dup = 0, n = 0;
+            for (let s = 0; s < r.start.length; s++) for (let j = 0; j < r.len[s]; j++) {
+              const p = r.start[s] + j;
+              if (seen.has(p)) dup++;
+              seen.add(p);
+              n++;
+            }
+            const area = 1.5 * Math.sqrt(3) * grid.R ** 2 * px * px; // a hex's area in px
+            out({ dup, perHex: n / doc.cells.length / area, pixel: S.pixel('rgba(2, 4, 8, 0.5)').toString(16) });
+        """)
+        self.assertEqual(got["dup"], 0)
+        self.assertAlmostEqual(got["perHex"], 1, delta=0.03)
+        self.assertEqual(got["pixel"], "80080402")
+
 
 def install(link: str, then: str = "", lang: str = "es"):
     """Install the extension, open `link`, run `then`, and report the lens, the URL and the spies."""
