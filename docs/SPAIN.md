@@ -210,8 +210,10 @@ stops answering or growing, open the folder in `ss_afiliados_regimenes.FOLDER`, 
 variable and save the query as a semicolon CSV; its new URL goes in `URL`.
 
 The OEPM workbooks change every month: `fetch oepm_invenciones --country es --force` takes both pages and both
-workbooks again, and archives a workbook whose bytes are new (A281). Then `process oepm_invenciones --country es` and
-`build --country es`. A page without exactly one `Prov_CCAA_*.xlsx` link, or a sheet that does not add up, stops the
+workbooks again, and archives a workbook whose bytes are new (A281). The archive is the only copy of the years that
+leave the OEPM's three-year window, so mirror the folder right after the fetch, `archive/` and `manifest.json`
+included: `rsync -a data/raw/oepm_invenciones/ klaus-mini:/Volumes/AI/datasets/spainciv/oepm_invenciones/`. Then
+`process oepm_invenciones --country es` and `build --country es`. A page without exactly one `Prov_CCAA_*.xlsx` link, or a sheet that does not add up, stops the
 fetch or the process with the reason.
 
 Each source's exact files, URLs and checksums are in `sources.json` (the Almanac).

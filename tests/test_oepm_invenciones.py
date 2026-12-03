@@ -72,6 +72,29 @@ class SheetTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "community row «TOTAL»|community block's TOTAL"):
             O.parse_sheet(rows, "2026")
 
+    def test_two_wrong_total_cells_fail(self):
+        # ERRATUM covers one cell: a second TOTAL cell that disagrees with its provinces (and nothing else) fails
+        rows = copy.deepcopy(MU["2026"])
+        k = row_of(rows, "TOTAL")
+        rows[k][2] = str(int(rows[k][2]) + 1)  # January, besides August's printed 186
+        rows[k][3] = str(int(rows[k][3]) - 1)  # February, so the row still adds up to its Totales
+        with self.assertRaisesRegex(ValueError, "TOTAL differs from its provinces in 3 months"):
+            O.parse_sheet(rows, "2026")
+
+    def test_a_blank_year_sheet_is_skipped_and_named(self):
+        # a «2027» sheet added before January's data: no month filled, Totales 0 or blank
+        blank = copy.deepcopy(MU["2026"])
+        for r in blank:
+            for j in range(2, min(len(r), 15)):
+                if (r[j] or "").strip().isdigit():
+                    r[j] = "0" if j == 14 else None  # the months blank, the Totales column 0
+        skipped = []
+        kind, years = O.parse_book({"2026": MU["2026"], "2027": blank}, "x.xlsx", skipped)
+        self.assertEqual((kind, sorted(years), skipped), ("modelos_utilidad", ["2026"], ["2027 (x.xlsx)"]))
+        self.assertEqual(sorted(O.parse_book({"2026": MU["2026"], "2027": blank}, "x.xlsx")[1]), ["2026"])
+        with self.assertRaisesRegex(ValueError, "kinds"):  # a book of blank sheets only has no year
+            O.parse_book({"2027": blank}, "x.xlsx")
+
     def test_a_province_that_does_not_add_up_fails(self):
         with self.assertRaisesRegex(ValueError, "Madrid's months add up"):
             O.parse_sheet(bump(PAT["2025"], "Madrid"), "2025")

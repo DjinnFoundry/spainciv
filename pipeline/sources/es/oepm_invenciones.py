@@ -10,7 +10,8 @@
   the 52 provinces, «No Residentes; No Consta» and TOTAL, and a header «CCAA» over the communities and the same last
   two rows (its months may be written short: «Ene»). Sheets are found by name, blocks and columns by their header
   text, never by position. The months covered are those whose province cells are all filled (January to October in
-  the 2026 sheet of November 2026); a month must be filled in every province row or in none.
+  the 2026 sheet of November 2026); a month must be filled in every province row or in none. A year sheet with no
+  month filled yet (the next year's, added before January's data) is skipped and listed in the interim's `skipped`.
 * **Counting rule** (the OEPM's annual report, annex E.1.1): an application counts in the province of its first
   applicant's domicile. The OEPM route includes PCT applications in their national phase.
 * **Identities**: each row's months add up to its Totales; the provinces and «No Residentes; No Consta» add up to
@@ -260,11 +261,23 @@ def parse_sheet(rows: list[list[str | None]], what: str) -> dict:
             "total": pad(fixed), **({"errata": errata} if errata else {})}
 
 
-def parse_book(book: dict[str, list[list[str | None]]], name: str) -> tuple[str, dict[str, dict]]:
-    """(kind, {year: parse_sheet}) of a workbook; every year sheet must be of the same kind."""
+def is_blank(rows: list[list[str | None]], what: str) -> bool:
+    """A year sheet the OEPM has added before any month is filled: every month cell of the province block blank and
+    every Totales blank or 0."""
+    return all(all(v is None for v in months) and not totals for _, months, totals in block(rows, PROVINCE_HEAD, what))
+
+
+def parse_book(book: dict[str, list[list[str | None]]], name: str,
+               skipped: list[str] | None = None) -> tuple[str, dict[str, dict]]:
+    """(kind, {year: parse_sheet}) of a workbook; every year sheet must be of the same kind. A blank year sheet
+    (is_blank) is left out and, when `skipped` is given, named in it."""
     years, kinds = {}, set()
     for sheet, rows in book.items():
         if not YEAR_SHEET.fullmatch(sheet.strip()):
+            continue
+        if is_blank(rows, f"{sheet} ({name})"):
+            if skipped is not None:
+                skipped.append(f"{sheet.strip()} ({name})")
             continue
         e = parse_sheet(rows, f"{sheet} ({name})")
         kinds.add(e.pop("kind"))
@@ -318,7 +331,7 @@ class OepmInvenciones(Source):
         "year comes from the newest edition that has it. The year under way is provisional. Applications filed "
         "directly at the European Patent Office are not counted.",
         used_for=["Inventions lens (applications per 100,000 residents, by province and year)",
-                  "Knowledge advisor: the Patents section", "Unciv: the inventive trait"],
+                  "Knowledge advisor: the patent and utility model applications section", "Unciv: the inventive trait"],
     )
 
     def fetch(self, force=False):
@@ -357,14 +370,14 @@ class OepmInvenciones(Source):
         names = sorted(p.name for p in folder.glob("*.xlsx")) if folder.exists() else []
         if not names:
             raise ValueError(f"OEPM: no archived edition in {folder} (fetch oepm_invenciones first)")
-        editions = {}
+        editions, skipped = {}, []
         for name in names:
             path = folder / name
             if not is_workbook(path):
                 raise ValueError(f"OEPM: {path} is not a workbook")
-            editions[name] = parse_book(sheets(path), name)
+            editions[name] = parse_book(sheets(path), name, skipped)
         kinds = merge(editions)
         used = sorted({e["edition"] for k in kinds.values() for e in k["years"].values()}, key=edition_key)
         updated = max(edition_key(n)[0] for n in used)
         return {"vintage": vintage(kinds, updated), "updated": updated,
-                "_files": [f"{ARCHIVE}/{n}" for n in used], "kinds": kinds}
+                "_files": [f"{ARCHIVE}/{n}" for n in used], "kinds": kinds, "skipped": skipped}
