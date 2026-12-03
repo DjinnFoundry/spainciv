@@ -10,7 +10,9 @@ Downloads are retried (RETRIES attempts, exponential backoff) on network errors,
 timeouts, HTTP 5xx and HTTP 429 (waiting at least the server's Retry-After, up to MAX_WAIT); a failed attempt never leaves a partial file behind.
 download_prefix() is the same for big sorted text files of which only one block
 of lines is needed; download_many() fetches many files of one server over a single
-kept-alive connection (for a server slow to connect to); discard() forgets a cached
+kept-alive connection (for a server slow to connect to), and get_many() yields many
+answers of one server over one connection without caching them (for a source that keeps
+only an extract); discard() forgets a cached
 file that turned out to be bad; adopt() records a file put there by hand (checked
 against a pinned SHA-256), for a publisher whose server only answers a real browser.
 
@@ -352,6 +354,72 @@ class _KeptAlive:
             self.conn = None
 
 
+def _one_server(urls) -> tuple[str, str]:
+    """The (scheme, host) every URL of a batch shares; ValueError when they are not all on one server."""
+    hosts = {(u.scheme, u.netloc) for u in map(urllib.parse.urlsplit, urls)}
+    if len(hosts) != 1:
+        raise ValueError(f"one server per batch, got {sorted(hosts)}")
+    return next(iter(hosts))
+
+
+def _get_retried(conn: _KeptAlive, url: str, headers: dict, ok: tuple[int, ...],
+                 label: str) -> tuple[int, bytes, http.client.HTTPMessage]:
+    """GET `url` on `conn` until it answers a status in `ok`. HTTP 5xx, 429 and dropped connections are retried
+    (RETRIES attempts, the connection reopened); any other status, or the last failure, raises (urllib.error.HTTPError
+    for a status)."""
+    u = urllib.parse.urlsplit(url)
+    path = u.path + (f"?{u.query}" if u.query else "")
+    for n in range(1, RETRIES + 1):
+        wait = BACKOFF * 2 ** (n - 1)
+        try:
+            status, body, resp_headers = conn.get(path, headers)
+        except (OSError, http.client.HTTPException) as exc:  # dropped, reset, timed out, TLS
+            if n == RETRIES:
+                raise
+            problem = exc
+        else:
+            if status in ok:
+                return status, body, resp_headers
+            error = urllib.error.HTTPError(url, status, f"HTTP {status}", resp_headers, None)
+            if not _retryable(error) or n == RETRIES:
+                raise error
+            problem, wait = f"HTTP {status}", max(wait, retry_after(error))
+        print(f"      {label}: attempt {n} failed ({problem}); retrying in {wait:g}s")
+        time.sleep(wait)
+    raise AssertionError("unreachable")
+
+
+def get_many(urls, *, ok: tuple[int, ...] = (200, 404), headers: dict | None = None, delay: float = 0.0,
+             timeout: int = 120):
+    """GET many URLs of one server over a single kept-alive connection, yielding (url, status, body) in order, with
+    nothing cached: for a source that keeps only an extract of each answer (boe_titulos). A status in `ok` is yielded
+    as it came; HTTP 5xx, 429 and dropped connections are retried as in download_many(). A URL that still fails, or
+    answers another status, is yielded with that status (0 for a connection that never answered) and an empty body,
+    so the caller can record it and go on. Requests are `delay` seconds apart. Raises OfflineError under --offline."""
+    urls = list(urls)
+    if not urls:
+        return
+    if OFFLINE:
+        raise OfflineError(f"--offline: cannot fetch {len(urls)} URLs (first {urls[0]})")
+    scheme, host = _one_server(urls)
+    conn = _KeptAlive(scheme, host, timeout)
+    req_headers = {"User-Agent": USER_AGENT, "Connection": "keep-alive", **(headers or {})}
+    try:
+        for url in urls:
+            try:
+                status, body, _ = _get_retried(conn, url, req_headers, ok, url)
+            except urllib.error.HTTPError as exc:
+                status, body = exc.code, b""
+                exc.close()
+            except (OSError, http.client.HTTPException):
+                status, body = 0, b""
+            yield url, status, body
+            if delay:
+                time.sleep(delay)
+    finally:
+        conn.close()
+
+
 def download_many(
     source_id: str,
     items: list[tuple[str, str]],
@@ -373,10 +441,7 @@ def download_many(
     """
     if not items:
         return []
-    hosts = {(u.scheme, u.netloc) for u in (urllib.parse.urlsplit(url) for url, _ in items)}
-    if len(hosts) != 1:
-        raise ValueError(f"download_many: one server per batch, got {sorted(hosts)}")
-    (scheme, host), = hosts
+    scheme, host = _one_server(url for url, _ in items)
     paths = [RAW / source_id / rel for _, rel in items]
     todo = [(url, rel, dest) for (url, rel), dest in zip(items, paths) if force or not dest.exists()]
     if todo and OFFLINE:
@@ -388,25 +453,7 @@ def download_many(
     req_headers = {"User-Agent": USER_AGENT, "Connection": "keep-alive", **(headers or {})}
     try:
         for k, (url, rel, dest) in enumerate(todo):
-            u = urllib.parse.urlsplit(url)
-            path = u.path + (f"?{u.query}" if u.query else "")
-            for n in range(1, RETRIES + 1):
-                wait = BACKOFF * 2 ** (n - 1)
-                try:
-                    status, body, resp_headers = conn.get(path, req_headers)
-                except (OSError, http.client.HTTPException) as exc:  # dropped, reset, timed out, TLS
-                    if n == RETRIES:
-                        raise
-                    problem = exc
-                else:
-                    if status == 200:
-                        break
-                    error = urllib.error.HTTPError(url, status, f"HTTP {status}", resp_headers, None)
-                    if not _retryable(error) or n == RETRIES:
-                        raise error
-                    problem, wait = f"HTTP {status}", max(wait, retry_after(error))
-                print(f"      {rel}: attempt {n} failed ({problem}); retrying in {wait:g}s")
-                time.sleep(wait)
+            _, body, resp_headers = _get_retried(conn, url, req_headers, (200,), rel)
             dest.parent.mkdir(parents=True, exist_ok=True)
             tmp = dest.with_name(dest.name + ".part")
             tmp.write_bytes(body)
