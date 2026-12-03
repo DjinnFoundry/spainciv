@@ -1,4 +1,4 @@
-"""The advisors' favor (web/js/ext/game/favor.js, DECISIONS A144, E401): the saved state cleaned, a win added once, the
+"""The advisors' favor (web/js/favor.js, DECISIONS A144, E401): the saved state cleaned, a win added once, the
 level from the days before a given day, the steps, and nothing when storage is blocked. Run with node; skipped
 without it."""
 
@@ -14,7 +14,7 @@ NODE = shutil.which("node")
 PRELUDE = """
 import { setCountry } from './web/js/app/country.js';
 setCountry({ country: { id: 'es', lang: 'es', locale: 'es-ES', product: 'spainciv' } }, null);
-const F = await import('./web/js/ext/game/favor.js');
+const F = await import('./web/js/favor.js');
 const out = (x) => console.log(JSON.stringify(x));
 """
 
@@ -83,13 +83,15 @@ class FavorTest(unittest.TestCase):
         self.assertEqual(got, {"read": {"land": [2, 4]}, "readOnly": {}, "broken": {}, "blocked": {}})
 
     def test_favor_loads_no_game_module(self):
-        """The advisors' panels import favor.js: it must not pull the puzzle, the requests or the dock in (A122)."""
-        src = (ROOT / "web" / "js" / "ext" / "game" / "favor.js").read_text(encoding="utf-8")
+        """The advisors' panels import favor.js: it lives outside ext/game, like day.js, and pulls in only gameStore.js,
+        never the puzzle, the requests or the dock (A144)."""
+        src = (ROOT / "web" / "js" / "favor.js").read_text(encoding="utf-8")
         imports = [line for line in src.splitlines() if line.startswith("import ")]
-        self.assertEqual(imports, ['import { canStore, loadSaved } from "./store.js";'])
-        store = (ROOT / "web" / "js" / "ext" / "game" / "store.js").read_text(encoding="utf-8")
+        self.assertEqual(imports, ['import { canStore, loadSaved } from "./gameStore.js";'])
+        store = (ROOT / "web" / "js" / "gameStore.js").read_text(encoding="utf-8")
         self.assertEqual([line for line in store.splitlines() if line.startswith("import ")],
-                         ['import { country } from "../../app/country.js";'])
+                         ['import { country } from "./app/country.js";'])
+        self.assertFalse((ROOT / "web" / "js" / "ext" / "game" / "favor.js").exists())
 
 
 if __name__ == "__main__":

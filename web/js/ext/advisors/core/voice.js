@@ -11,16 +11,16 @@
 // button, why the character speaks here and the real quote fold under «Fuente y contexto», closed at first so the
 // panel's own figures stay in view, and a viewer who opens it keeps it open in this browser.
 //
-// A player who has met one of the advisor's requests in the daily game (ext/game/favor.js, DECISIONS A144, E403) also
-// hears the ministry's favor lines (`favor_lines`), added at the end of the turns and tagged as such. favor.js reads the
-// game's localStorage entry and imports nothing else of the game, so the advisor never loads the game.
+// A player who has met one of the advisor's requests in the daily game (web/js/favor.js, DECISIONS A144, E403) also
+// hears the ministry's favor lines (`favor_lines`), added at the end of the turns and tagged as such. favor.js lives outside
+// the game's folder, like day.js, and reads the game's localStorage entry through gameStore.js.
 import { esc } from "./util.js";
 import { lensButton } from "./view.js";
 import { t } from "../../../i18n.js";
 import { country } from "../../../app/country.js";
 import { hash01 } from "../../../hex.js";
 import { dayNumber } from "../../../day.js";
-import { levelOf, readFavor } from "../../game/favor.js";
+import { levelOf, readFavor } from "../../../favor.js";
 
 export const fileOf = (key) => `consejeros_${key}`;
 /** Whether this map has the ministry's voices (the page lists its data files: pipeline/site.py). */

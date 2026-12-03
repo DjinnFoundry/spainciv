@@ -169,11 +169,13 @@ class VoiceMountTest(unittest.TestCase):
         self.assertEqual(got, {"got": None, "removed": False})
 
     def test_no_game_module_is_loaded(self):
-        """voice.js takes the day from web/js/day.js and the favor from game/favor.js, which imports only the game's
-        store (tests/test_game_favor_js.py): an advisor load (also on the US map) never fetches the game itself."""
+        """voice.js takes the day from web/js/day.js and the favor from web/js/favor.js, which imports only
+        web/js/gameStore.js (tests/test_game_favor_js.py): the advisors' extension imports nothing from the game's
+        folder (DECISIONS A144)."""
         src = (ROOT / "web" / "js" / "ext" / "advisors" / "core" / "voice.js").read_text(encoding="utf-8")
-        self.assertEqual([line for line in src.splitlines() if line.startswith("import ") and "game/" in line],
-                         ['import { levelOf, readFavor } from "../../game/favor.js";'])
+        imports = [line for line in src.splitlines() if line.startswith("import ")]
+        self.assertEqual([line for line in imports if "game" in line], [])
+        self.assertIn('import { levelOf, readFavor } from "../../../favor.js";', imports)
         got = run("""
             const D = await import('./web/js/day.js');
             const P = await import('./web/js/ext/game/puzzle.js');

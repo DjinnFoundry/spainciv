@@ -15,7 +15,7 @@ import { setClickHint } from "../../ui/tooltip.js";
 import { fileOf, hasVoice, parts as voiceParts } from "../advisors/core/voice.js";
 import * as P from "./partida.js";
 import { partidaCard } from "./partidaCard.js";
-import * as stored from "./store.js";
+import * as stored from "../../gameStore.js";
 
 const Z = 110; // with the hex game's marks: over the city banners
 const { COLORS } = P;

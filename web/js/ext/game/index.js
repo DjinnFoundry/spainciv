@@ -23,7 +23,7 @@ import * as M from "./modes.js";
 import { flatCover, flatLayer } from "./flatMap.js";
 import { albumCard, renderAlbum } from "./albumPanel.js";
 import { resultCard } from "./resultCard.js";
-import { canStore, loadSaved, save } from "./store.js";
+import { canStore, loadSaved, save } from "../../gameStore.js";
 
 const MODE = "game";
 const HASH_KEY = "juego";

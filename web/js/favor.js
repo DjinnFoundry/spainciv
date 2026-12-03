@@ -1,8 +1,9 @@
 // The advisors' favor (DECISIONS A144, E401), without the DOM: each request won adds the puzzle day to the advisor who
 // asked for it, and the days won before a given day set the level. Kept in the game's localStorage entry as
-// `favor: {advisor: [day, …]}`. requestsPanel.js writes it; the advisors' voice strip (ext/advisors/core/voice.js)
-// reads it. This module imports only store.js, so an advisor panel never loads the game (A122).
-import { canStore, loadSaved } from "./store.js";
+// `favor: {advisor: [day, …]}`. ext/game/requestsPanel.js writes it; the advisors' voice strip
+// (ext/advisors/core/voice.js) reads it. It lives outside ext/game, like day.js, and imports only gameStore.js, so the
+// advisors' extension does not depend on the game's folder (A144).
+import { canStore, loadSaved } from "./gameStore.js";
 
 /** Requests won to reach level 1 («te conoce») and level 2 («confía en ti»): game conventions, not data. */
 export const FAVOR_STEPS = [1, 3];
