@@ -12,7 +12,8 @@ INE has already protected the file: municipalities of 10,000 residents or fewer 
 991-993), occupation and activity are given at two digits, armed forces are folded into other groups. This source keeps
 even less (A169):
 
-* **Kept, as coarse codes**: sex; the five-year age band (85 and over together); where the person was born, as this
+* **Kept, as coarse codes**: sex; the five-year age band (85 and over together; 15-year-olds go with 10-14, so no band
+  straddles CHILD_AGE and a card with no education or activity never narrows its band); where the person was born, as this
   province, another province of the community, another community, a former Spanish territory or, for people born
   abroad, the continent; education in five groups (primary or less, lower secondary, upper secondary or intermediate
   vocational training, higher vocational training, university); activity in five (employed, unemployed, pension,
@@ -23,18 +24,20 @@ even less (A169):
 * **Never kept**: the dwelling and person ids (NVIV, NORDEN, used only to order and to keep one person per household),
   month and year of birth, exact age, country, any municipality, years of arrival, place of work or study, the
   dwelling, marital status, housemates' ages.
-* **Left out**: people in municipalities of 10,000 residents or fewer (991-993); people whose shown fields INE imputed
-  (the *_MI flags of education, activity, occupation and situation); employed people of unknown occupation (XX); anyone
+* **Left out**: people in municipalities of 10,000 residents or fewer (991-993); people with a shown field INE imputed
+  (the *_MI flags of education, activity, occupation and situation, and of the partner, parent and other-relative
+  links the household sentence comes from); employed people of unknown occupation (XX); anyone
   whose shown combination of fields occurs fewer than K times among the people of their own municipality who pass the
   rules above (stricter than counting over everybody, and over the municipality rather than the urban area).
 
-For each identified municipality the interim keeps how many people of the sample live there (`sample`), how many pass
-the rules (`eligible`) and up to PER_MUNICIPALITY of them, from different households, drawn with the municipality's
+For each identified municipality the interim keeps how many people of the sample live there (`sample`), how many of
+them fall in each group of the draw (`strata`, counts only, for the builder's own stratified draw over an urban area),
+how many pass the rules (`eligible`) and up to PER_MUNICIPALITY of them, from different households, drawn with the municipality's
 code as seed so a rebuild of the same file is identical (E449). Even with the coarser fields of workers, the rule
 keeps a larger share of children and pensioners than of workers (in the 2021 file 39.5 % of the identified
-municipalities' sample works, 21.3 % of the eligible people, and 7.7 % of an unweighted draw): the draw weights each
-eligible person by how many people of their group (children, or activity × age) the rule removed, so the kept mix of
-groups is the municipality's where it has enough eligible people of each group (32 % of the kept people work).
+municipalities' sample works, 21.3 % of the eligible people, and 7.7 % of an unweighted draw), so the draw is
+stratified: each group (sex × children, or sex × activity × age) gets its share of the PER_MUNICIPALITY places by the
+sample, not by the eligible people, handed out in Sainte-Laguë order so every prefix of the kept list keeps the mix too.
 """
 
 from __future__ import annotations
@@ -60,7 +63,7 @@ YEAR = 2021
 K = 3  # a shown combination must occur at least this many times among its municipality's eligible people (A169)
 PER_MUNICIPALITY = 30  # people kept per municipality, from different households (E449)
 CHILD_AGE = 16  # under this age the census asks no education or activity: a child's card shows age, birth and home
-AGE_BAND, TOP_BAND = 5, 85
+AGE_BAND, TOP_BAND = 5, 85  # five-year bands, 85 and over together; band_years() moves the edge to CHILD_AGE
 SMALL_MUNICIPALITIES = {"991", "992", "993"}  # INE's size classes for municipalities of 10,000 residents or fewer
 MIN_MUNICIPALITY = 10_000
 
@@ -76,6 +79,8 @@ EMPLOYED = "ocu"
 SITUATIONS = {"1": "own", "2": "own", "3": "others", "4": "others", "5": "other"}  # T_SITU: for themselves or others
 NO_OCCUPATION = "XX"
 IMPUTED = "1"  # T_IMPUT
+# The partner, parent and other-relative links the household code is worked out from (E450): imputed, it is not shown.
+HOUSEHOLD_IMPUTED = ("CON_MI", "MAD_MI", "PAD_MI", "OPA_MI")
 PERSON_TYPES = ("C", "P", "M", "H", "N")  # T_TIPPE
 NUCLEUS = {"1": "couple", "2": "couple_children", "3": "parent2", "4": "parent1"}  # T_TNUC
 FIVE_OR_MORE, NOT_APPLICABLE = "5", "9"  # T_TAMHN
@@ -91,7 +96,7 @@ CODELISTS = {"T_RESNA": BIRTH, "T_CNEDA": STUDY, "T_RELAC": ACTIVITY, "T_SITU": 
 # Columns read; nothing else of the record is touched.
 COLUMNS = ("CPRO", "CMUN", "NVIV", "NORDEN", "VAREDAD", "SEXO", "PNACIM", "CPRO_NAC", "RESI_NACIM", "ESREAL_CNEDA",
            "RELA", "OCU63", "SITU", "TIPOPER", "SEXO_MAD", "SEXO_PAD", "TAM_HOG", "TIPO_HOG", "TIPO_NUC", "TAM_NUC",
-           "NHIJOS_NUC", "ESREAL_CNEDA_MI", "RELA_MI", "OCU_MI", "SITU_MI")
+           "NHIJOS_NUC", "ESREAL_CNEDA_MI", "RELA_MI", "OCU_MI", "SITU_MI", *HOUSEHOLD_IMPUTED)
 FIELDS = ("sex", "band", "birth", "study", "act", "cno", "situ", "home")  # a kept person, in this order
 _UPDATED = re.compile(r"actualiz\w*[^0-9]{0,80}?(\d{1,2})/(\d{1,2})/(\d{4})", re.IGNORECASE)
 
@@ -119,9 +124,23 @@ def check_codes(layout: dict) -> dict[str, str]:
     return {c: label for c, label in lists["T_CNO"].items() if c != NO_OCCUPATION}
 
 
+def band_years(band: int) -> tuple[int, int | None]:
+    """The first and last age of a band (None: no upper end). Bands are five years, 85 and over together, except
+    that the edge of the band holding CHILD_AGE moves to CHILD_AGE: 10-15 and 16-19. A card without education or
+    activity (under CHILD_AGE) then never says more than its band."""
+    lo, hi = band * AGE_BAND, band * AGE_BAND + AGE_BAND - 1
+    if lo < CHILD_AGE <= hi:
+        lo = CHILD_AGE
+    if hi < CHILD_AGE <= hi + AGE_BAND and CHILD_AGE != hi + 1:
+        hi = CHILD_AGE - 1
+    return lo, None if band * AGE_BAND >= TOP_BAND else hi
+
+
 def age_band(age: int) -> int:
-    """The index of the five-year band (0 = 0-4 … 17 = 85 and over); VAREDAD 100 means 100 or more."""
-    return min(age, TOP_BAND) // AGE_BAND
+    """The index of the band of an age (0 = 0-4, 2 = 10-15, 3 = 16-19 … 17 = 85 and over, band_years()); VAREDAD 100
+    means 100 or more."""
+    band = min(age, TOP_BAND) // AGE_BAND
+    return band - 1 if age < band_years(band)[0] else band
 
 
 def count(value: str) -> int | None:
@@ -184,7 +203,7 @@ def coarse_home(code: str) -> str:
 
 def person(r: dict) -> tuple | None:
     """The coarse record of a person (FIELDS), or None when the person is left out (A169): a small municipality is
-    handled by the caller; here an imputed shown field, an unknown value or an employed person of unknown occupation."""
+    handled by the caller; here an imputed shown field (household links included), an unknown value or an employed person of unknown occupation."""
     if r["SEXO"] not in (MEN, WOMEN) or not r["VAREDAD"].isdigit():
         return None
     age = int(r["VAREDAD"])
@@ -194,7 +213,7 @@ def person(r: dict) -> tuple | None:
     elif birth == "abroad":
         birth = CONTINENTS.get(r["PNACIM"][:1])
     home = household(r)
-    if birth is None or home is None:
+    if birth is None or home is None or any(r[f] == IMPUTED for f in HOUSEHOLD_IMPUTED):
         return None
     study, act, cno, situ = -1, "", "", ""
     if age >= CHILD_AGE:
@@ -212,20 +231,20 @@ def person(r: dict) -> tuple | None:
     return (r["SEXO"], age_band(age), birth, study, act, cno, situ, home)
 
 
-def stratum(band: int, act: str) -> str:
-    """The group a person's selection weight is worked out in (E449): children, or activity × age (16-34, 35-64,
-    65 and over)."""
+def stratum(sex: str, band: int, act: str) -> str:
+    """The group a person's place in the draw is worked out in (E449): sex × children, or sex × activity × age (16-34,
+    35-64, 65 and over)."""
     if not act:
-        return "kid"
+        return f"kid:{sex}"
     years = band * AGE_BAND
-    return f"{act}:{0 if years < 35 else 1 if years < 65 else 2}"
+    return f"{act}:{0 if years < 35 else 1 if years < 65 else 2}:{sex}"
 
 
 def row_stratum(r: dict) -> str:
     """stratum() of any person of the sample, imputed or not (INE's imputed activity counts here: it only sizes the
     group); "?" for an adult of unknown activity."""
     age = int(r["VAREDAD"]) if r["VAREDAD"].isdigit() else 0
-    return stratum(age_band(age), "" if age < CHILD_AGE else ACTIVITY.get(r["RELA"], "?"))
+    return stratum(r["SEXO"], age_band(age), "" if age < CHILD_AGE else ACTIVITY.get(r["RELA"], "?"))
 
 
 def select(code: str, people: list[tuple[str, str, tuple]], strata: Counter) -> tuple[int, list[tuple]]:
@@ -233,23 +252,32 @@ def select(code: str, people: list[tuple[str, str, tuple]], strata: Counter) -> 
     stratum in its whole sample (`strata`).
 
     Eligible are the records shown at least K times. The privacy rule keeps far fewer workers than children (an
-    adult's card has more fields to repeat), so the kept people are drawn without replacement with a weight of
-    stratum's sample ÷ stratum's eligible people: then the mix of children, workers, pensioners and so on by age is
-    the sample's (A-Res weighted draw, keys u^(1/w) of random.Random(code) in (NVIV, NORDEN) order). The first
-    PER_MUNICIPALITY of different households are kept."""
+    adult's card has more fields to repeat), so the draw is stratified by the sample: place after place goes to the
+    group with the highest sample ÷ (2 × places so far + 1) (Sainte-Laguë), which takes its next eligible person in an
+    order shuffled with random.Random(code) over (NVIV, NORDEN). Then the kept mix of sex, children, workers,
+    pensioners and so on by age is the sample's, and so is that of every prefix of the list, which the builder draws
+    from (spain_vecinos.draw). One person per household; a group whose eligible people run out leaves the draw."""
     seen = Counter(rec for _, _, rec in people)
     eligible = sorted((viv, orden, rec) for viv, orden, rec in people if seen[rec] >= K)
-    passed = Counter(stratum(rec[1], rec[4]) for _, _, rec in eligible)
     rng = random.Random(code)
-    keyed = sorted(((rng.random() ** (passed[s] / strata[s]), viv, rec) for viv, _, rec in eligible
-                    for s in (stratum(rec[1], rec[4]),)), key=lambda x: -x[0])
-    kept, homes = [], set()
-    for _, viv, rec in keyed:
-        if viv not in homes:
+    queues: dict[str, list] = {}
+    for viv, _, rec in eligible:
+        queues.setdefault(stratum(rec[0], rec[1], rec[4]), []).append((rng.random(), viv, rec))
+    for q in queues.values():
+        q.sort(reverse=True)  # popped from the end: lowest key first
+    kept, homes, places = [], set(), Counter()
+    while len(kept) < PER_MUNICIPALITY and queues:
+        group = max(sorted(queues), key=lambda s: strata[s] / (2 * places[s] + 1))
+        q = queues[group]
+        while q and q[-1][1] in homes:
+            q.pop()
+        if q:
+            _, viv, rec = q.pop()
             homes.add(viv)
             kept.append(rec)
-            if len(kept) == PER_MUNICIPALITY:
-                break
+            places[group] += 1
+        if not q:
+            del queues[group]
     return len(eligible), kept
 
 
@@ -274,7 +302,8 @@ def process_rows(records) -> dict:
     def flush():
         for code in sorted(sample):
             eligible, kept = select(code, people.get(code, []), strata[code])
-            municipalities[code] = {"sample": sample[code], "eligible": eligible, "people": [list(p) for p in kept]}
+            municipalities[code] = {"sample": sample[code], "strata": dict(sorted(strata[code].items())),
+                                    "eligible": eligible, "people": [list(p) for p in kept]}
 
     for r in records:
         prov = r["CPRO"]

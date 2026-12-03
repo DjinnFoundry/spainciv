@@ -1,6 +1,6 @@
 """The Census 2021 person microdata source (pipeline/sources/es/ine_censo_microdatos.py; DECISIONS F167, A169, E449,
-E450): a tiny zip built here, with two identified municipalities, one under 10,000 residents (991), imputed rows, a
-combination seen only twice and households of several people."""
+E450): a tiny zip built here, with two identified municipalities, one under 10,000 residents (991), imputed rows
+(shown fields and household links), a combination seen only twice and households of several people."""
 
 import io
 import json
@@ -42,7 +42,8 @@ def row(cpro, cmun, viv, orden, age=40, sex="6", **kw) -> dict:
     r.update(CPRO=cpro, CMUN=cmun, NVIV=viv, NORDEN=orden, VAREDAD=str(age), SEXO=sex, PNACIM="108", CPRO_NAC=cpro,
              RESI_NACIM="2", ESREAL_CNEDA="09", RELA="1", OCU63="21", SITU="3", TIPOPER="N", SEXO_MAD="N",
              SEXO_PAD="N", TAM_HOG="1", TIPO_HOG="01", TIPO_NUC="9", TAM_NUC="9", NHIJOS_NUC="9",
-             ESREAL_CNEDA_MI="0", RELA_MI="0", OCU_MI="0", SITU_MI="0", MNAC="03", ANAC=str(2021 - age), PNACIO="108",
+             ESREAL_CNEDA_MI="0", RELA_MI="0", OCU_MI="0", SITU_MI="0", CON_MI="0", MAD_MI="0", PAD_MI="0", OPA_MI="0",
+             MNAC="03", ANAC=str(2021 - age), PNACIO="108",
              ECIVIL="1", VARANOM="2010")
     r.update({k: str(v) for k, v in kw.items()})
     return r
@@ -55,6 +56,8 @@ def fixture_rows() -> list[dict]:
     out += [row("01", "059", f"{20 + k:07d}", "01", ESREAL_CNEDA="04") for k in range(2)]
     out += [row("01", "059", "0000030", "01", OCU_MI="1"), row("01", "059", "0000031", "01", ESREAL_CNEDA_MI="1")]
     out += [row("01", "059", "0000032", "01", OCU63="XX")]
+    # 01059: four more alike women, each with one imputed household link (left out: the link feeds the household).
+    out += [row("01", "059", f"{33 + k:07d}", "01", **{flag: "1"}) for k, flag in enumerate(m.HOUSEHOLD_IMPUTED)]
     # 01059: three couples with two children (a household of four): parents and children share homes.
     for k in range(3):
         viv = f"{40 + k:07d}"
@@ -105,11 +108,14 @@ class ProcessTest(unittest.TestCase):
 
     def test_imputed_unknown_and_rare_people_are_left_out(self):
         muni = self.munis["01059"]
-        self.assertEqual(muni["sample"], 12 + 2 + 3 + 12)
-        # 12 alike + 3 fathers + 3 mothers + 3 daughters + 3 sons; the rare two, imputed (2) and XX (1) are out
+        self.assertEqual(muni["sample"], 12 + 2 + 3 + 4 + 12)
+        # 12 alike + 3 fathers + 3 mothers + 3 daughters + 3 sons; the rare two, imputed (2 + 4) and XX (1) are out
         self.assertEqual(muni["eligible"], 12 + 12)
         self.assertNotIn(1, [p[3] for p in muni["people"]])  # the two of lower secondary education (group 1)
-        self.assertEqual(self.munis["02003"], {"sample": 1, "eligible": 0, "people": []})
+        self.assertEqual(self.munis["02003"], {"sample": 1, "strata": {"ocu:1:6": 1}, "eligible": 0, "people": []})
+        # every person of the sample counts in a group, imputed or not
+        self.assertEqual(sum(muni["strata"].values()), muni["sample"])
+        self.assertEqual(muni["strata"]["kid:6"], 3)
 
     def test_every_kept_combination_is_shared_by_k_people_of_its_municipality(self):
         rows = [r for r in fixture_rows() if r["CMUN"] not in m.SMALL_MUNICIPALITIES]
@@ -146,8 +152,26 @@ class ProcessTest(unittest.TestCase):
             self.assertNotIn(key, json.dumps(self.out))
         self.assertEqual(self.out["fields"], ["sex", "band", "birth", "study", "act", "cno", "situ", "home"])
 
+    def test_imputed_household_links_leave_the_person_out(self):
+        for flag in m.HOUSEHOLD_IMPUTED:
+            with self.subTest(flag=flag):
+                self.assertIsNone(m.person(row("01", "059", "1", "01", **{flag: "1"})))
+                self.assertIsNone(m.person(row("01", "059", "1", "01", age=8, **{flag: "1"})))
+        self.assertIsNotNone(m.person(row("01", "059", "1", "01")))
+
     def test_ages_go_in_five_year_bands_and_a_hundred_or_more_in_85_and_over(self):
         self.assertEqual([m.age_band(a) for a in (0, 4, 5, 39, 84, 85, 99, 100)], [0, 0, 1, 7, 16, 17, 17, 17])
+        # 15-year-olds go with 10-14: the census asks education and activity from CHILD_AGE on
+        self.assertEqual([m.age_band(a) for a in (10, 14, 15, 16, 19, 20)], [2, 2, 2, 3, 3, 4])
+        self.assertEqual([m.band_years(b) for b in (0, 2, 3, 4, 16, 17)],
+                         [(0, 4), (10, 15), (16, 19), (20, 24), (80, 84), (85, None)])
+
+    def test_no_band_straddles_the_age_the_census_asks_about_school_and_work(self):
+        for band in range(m.TOP_BAND // m.AGE_BAND + 1):
+            lo, hi = m.band_years(band)
+            with self.subTest(band=band):
+                self.assertTrue(hi is None or hi < m.CHILD_AGE or lo >= m.CHILD_AGE, (lo, hi))
+                self.assertEqual({m.age_band(a) for a in range(lo, (hi or lo + 20) + 1)}, {band})
         old = self.munis["01036"]["people"]
         self.assertEqual({(p[1], p[2], p[4]) for p in old}, {(17, "af", "pens")})
 
@@ -176,18 +200,30 @@ class ProcessTest(unittest.TestCase):
                          ["solo", "pareja", "pareja_hijos", "prog", "hijo", "comparte", "comparte", "comparte"])
 
     def test_the_draw_keeps_the_mix_of_groups_the_rule_thins_out(self):
-        # 400 workers of whom 40 pass the rule, 400 pensioners who all pass: half the kept should work
+        # 400 workers of whom 40 pass the rule, 400 pensioners who all pass: half the kept work, in every prefix
         worker = ("6", 8, "prov", 4, "ocu", "21", "others", "solo")
         retired = ("6", 14, "prov", 1, "pens", "", "", "solo")
         people = ([(f"{k:07d}", "01", worker) for k in range(40)]
                   + [(f"{1000 + k:07d}", "01", retired) for k in range(400)])
-        strata = {"ocu:1": 400, "pens:2": 400}
+        strata = {"ocu:1:6": 400, "pens:2:6": 400}
         eligible, kept = m.select("99999", people, m.Counter(strata))
         self.assertEqual(eligible, 440)
         self.assertEqual(len(kept), m.PER_MUNICIPALITY)
-        self.assertTrue(10 <= kept.count(worker) <= 20, kept.count(worker))
+        for n in (2, 10, 20, 30):
+            self.assertEqual(kept[:n].count(worker), n // 2)
         self.assertEqual(m.select("99999", people, m.Counter(strata)), (eligible, kept))
-        self.assertLess(m.select("99999", people, m.Counter({"ocu:1": 40, "pens:2": 400}))[1].count(worker), 10)
+        # Sainte-Laguë over 40 and 400: three places of thirty
+        self.assertEqual(m.select("99999", people, m.Counter({"ocu:1:6": 40, "pens:2:6": 400}))[1].count(worker), 3)
+
+    def test_the_draw_keeps_the_mix_of_sexes_and_runs_out_gracefully(self):
+        woman = ("6", 8, "prov", 4, "pens", "", "", "solo")
+        man = ("1", 8, "prov", 4, "pens", "", "", "solo")
+        people = [(f"{k:07d}", "01", woman) for k in range(100)] + [(f"{500 + k:07d}", "01", man) for k in range(4)]
+        _, kept = m.select("1", people, m.Counter({"pens:1:6": 50, "pens:1:1": 50}))
+        self.assertEqual(kept[:8].count(man), 4)  # the men alternate with the women until they run out
+        self.assertEqual(len(kept), m.PER_MUNICIPALITY)
+        self.assertEqual(m.stratum("6", 3, ""), "kid:6")
+        self.assertEqual(m.stratum("1", 13, "pens"), "pens:2:1")
 
     def test_vintage_from_the_readme(self):
         self.assertEqual(self.out["updated"], "2026-06-18")
