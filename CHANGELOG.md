@@ -10,15 +10,18 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   5 km o menos del mar: 261 en el mapa de 267 (las de Formentera y la de Cádiz no tienen hexágono de tierra). La
   leyenda va de ninguna a tres o más, con anillos para verlas desde toda España. El tooltip nombra cada torre, si es
   Bien de Interés Cultural y a cuántos km del mar está, y también los 19 saqueos de corsarios que recoge Wikidata en
-  esa costa, de Torreblanca (1397) a San Ginés de la Jara (1640), que se nombran y no se cuentan. La descripción dice
-  lo que falta: Wikidata clasifica algunas torres valencianas como torres fortificadas, otra clase (A232, E532, E533,
-  F216, F217).
+  esa costa, de Torreblanca (1397) a San Ginés de la Jara (1640), que se nombran primero y no se cuentan; en inglés,
+  con su nombre inglés de Wikidata. En el móvil, un toque abre el tooltip. Los hexágonos de interior quedan sin valor,
+  porque la lente no busca torres allí. La descripción dice lo que falta: Wikidata clasifica algunas torres valencianas
+  como torres fortificadas, otra clase, y cuenta como torres algunos faros y castillos (A232, E532, E533, F216-F218).
 - **Unciv: desembarco en la costa y torre almenara.** Entre la Edad Media y la Industrial, cada 10 turnos pueden
   desembarcar corsarios en Andalucía, Illes Balears, Cataluña, la Comunitat Valenciana y Murcia, más a menudo cuanta
   más costa tienen. Con una torre almenara por ciudad de la costa, la alarma llega a tiempo y solo se pierde la
   cosecha; sin ellas, se paga el rescate o cada ciudad de la costa pierde un habitante. La torre almenara es una
-  mejora nueva de casilla de costa (Ingeniería, +1 de cultura). Las torres y los saqueos son de Wikidata; frecuencia
-  y efectos son convención, y la Civilopedia y las páginas de jugar lo dicen (A233-A235, E534, E535).
+  mejora nueva de casilla de costa (Ingeniería, +1 de cultura) que solo pueden construir esas cinco comunidades. Las
+  torres y los saqueos son de Wikidata; frecuencia y efectos son convención, y la Civilopedia y las páginas de jugar lo
+  dicen. Pasa el validador de Unciv, pero nadie lo ha jugado todavía: ni el aviso ni la torre se han probado en una
+  partida (A233-A235, E534, E535).
 - **Favor de los consejeros.** Cada encargo cumplido suma favor con el consejero que lo pidió, una vez al día y sin bajar nunca, y cuenta desde el día siguiente. Con uno, el consejero abre el encargo con otra frase y su panel tiene una voz más, con una cifra que sus voces no decían; con tres, da una pista: la comunidad con más hexágonos que cumplen el encargo, sin cifras. El texto para compartir dice «con pista» cuando la hubo. Un pliegue al final de la pestaña «Encargo» dice dónde estás con cada consejero y cuántos encargos del sorteo pide cada uno (A144, A145, E401-E404, F155).
 - **Balnearios del Imserso.** Una lente de Vida diaria cuenta por hexágono los 76 balnearios con plazas del Programa
   de Termalismo del Imserso para 2027, leídos del anexo III de la convocatoria en el XML del BOE (BOE-A-2026-23163):

@@ -513,12 +513,13 @@ would give [0, 0]), a five-stop `ramp`, one per count, `higher_is: "neutral"`, `
 **Spain's coastal watchtowers lens** (`torres`, group `heritage`; `pipeline/build/spain_torres.py`, DECISIONS A232,
 E532, E533; source `wikidata_torres`, F216, F217, with `siane` and `natural_earth_es`). `format: "category"`, four
 categories (`ninguna`, `1 torre`, `2 torres`, `3 o más`) with their `ramp`, `domain` [0, 3], `spots`,
-`higher_is: "neutral"`, `icon: "l-torre"`, emoji 🗼, `heading`, `unit`/`unit_one`, `note` and `description` (the rules,
-the source, the query's date and the gaps). `values`: the watchtowers 5 km or less from the coast on each land hex,
-capped at 3, null at sea. `names`: one line per tower on the map («Torre del Gerro (BIC, a 0,2 km del mar)»; the
-English overlay has «… km from the sea»), then one per corsair raid («Saqueo de Cullera, 1550», the same in both
-languages); `labels`: per hex the indices of its towers and raids, null at sea. A raid is in `labels` only, never in
-`values`.
+`higher_is: "neutral"`, `touch_details`, `icon: "l-torre"`, emoji 🗼, `heading`, `unit`/`unit_one`, `null_label`,
+`note` and `description` (the rules, the source, the query's date and the gaps). `values`: the watchtowers 5 km or less
+from the coast on each land hex near the coast (the interim's `near_cells`), capped at 3; null at sea and inland, where
+`null_label` says the lens leaves inland towers out. `names`: one line per tower on the map («Torre del Gerro (BIC, a
+0,3 km del mar)», «… (BIC, en la orilla)» under 0,05 km; the English overlay has «(BIC heritage, 0.3 km from the
+sea)»), then one per corsair raid («Saqueo de Cullera, 1550» / «Sack of Cullera, 1550»); `labels`: per hex the indices
+of its raids and then its towers, null at sea. A raid is in `labels` only, never in `values`.
 
 | id | format | unit | scale | notes |
 |---|---|---|---|---|
@@ -2673,18 +2674,23 @@ against its table's 18.
 ### The `_torres` interim (Spain)
 
 `pipeline/build/spain_torres.py`, from the interim `wikidata_torres.json` (`pipeline/sources/es/torres.py`:
-`{"retrieved", "towers": [{"qid", "name", "points": [[lon, lat]], "bic": bool, "municipality", "wiki"}], "sacks":
-[{"qid", "name", "year" | null, "points": [[lon, lat]] (its own, else its places'), "participants": [qid]}],
-"blank_points": n}`, vintage `Wikidata, YYYY-MM-DD`). `_torres.json`: `{"towers": [{"qid", "name", "lon", "lat",
+`{"retrieved", "towers": [{"qid", "name" (a label with wiki markup gives way to another language's, F218), "points":
+[[lon, lat]], "bic": bool, "municipality" (a municipality of Spain first, then the lowest QID), "wiki"}], "sacks":
+[{"qid", "name", "en" | null (English label), "year" | null, "points": [[lon, lat]] (its own, else its places'),
+"participants": [qid]}], "blank_points": n}`, vintage `Wikidata, YYYY-MM-DD`). `_torres.json`: `{"towers": [{"qid", "name", "lon", "lat",
 "coast_km" (1 decimal), "cell" | null (no land hex), "community" (INE code), "municipality", "bic", "wiki"}], "sacks":
-[{"qid", "name" (capitalised, without its year), "year", "lon", "lat", "coast_km", "cell", "participants" (the corsair
+[{"qid", "name", "name_en" (both capitalised, without their year; the English is the Spanish where Wikidata has
+none), "year", "lon", "lat", "coast_km", "cell", "participants" (the corsair
 ones)}], "rules": {"coast_km": 5.0, "sack_km": 10.0, "corsairs": [qid]}, "figures": {"n_coastal", "n_placed",
 "n_with_point", "n_items", "bic_share", "median_spacing_km", "by_community": {code: n}}, "left_out": {"no_point" |
-"inland" | "no_hex" | "sack_not_corsair" | "sack_far": {"n", "qids"}}, "retrieved"}`. The lens `torres` and
+"inland" | "no_hex" | "sack_not_corsair" | "sack_far": {"n", "qids"}}, "near_cells": [cell] (land hexes whose centre
+lies 5 km plus a hex's circumradius or less from the coast), "retrieved"}`. The build fails, naming the cause, when no
+corsair raid or fewer than two coastal towers are left. The lens `torres` and
 `unciv.json`'s `summary.coast_raids` read it.
 
 `unciv.json`'s `summary.coast_raids` (`pipeline/build/spain_unciv_raids.py`): `{"n_towers", "n_placed", "coast_km",
-"sack_km", "bic_share", "median_spacing_km", "sacks": {"n", "first": [name, year], "last": [name, year]}, "med_share",
+"sack_km", "bic_share", "median_spacing_km", "sacks": {"n", "first": [name (Text), year], "last": [name (Text), year]},
+"med_share",
 "coastal_tiles_med" (M, the Coastal tiles of the five Mediterranean communities at the start), "check_turns",
 "raids_per_turn", "ransom_costs": [[from era, before era, gold]], "food_pct", "food_turns", "pop", "tech", "culture",
 "nations": [INE codes], "retrieved", "texts": {"name", "event", "warned", "warned_effect", "pay", "pay_effect", "keep",
