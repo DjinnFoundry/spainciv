@@ -8,6 +8,7 @@ import { section, tiles, segmented, mapPicker, frameBtn, sourcesHtml, topBy } fr
 import { rowsHighlight } from "../core/data.js";
 import { scienceLens } from "../core/lenses.js";
 import { t } from "../../../i18n.js";
+import { mountPatents } from "./knowledgePatents.js";
 
 const METRO_MIN = 250000;
 
@@ -73,6 +74,7 @@ export function mount(ctx) {
     });
   }
   drawSci();
+  mountPatents(ctx).catch((e) => console.error("patents section failed", e)); // Spain only: the map has patentes.json
 
   if (!counties) {
     el.insertAdjacentHTML("beforeend", `<p class="adv-empty pad">${t("adv.noCounties")}</p>`);

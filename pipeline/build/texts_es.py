@@ -222,7 +222,8 @@ _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("pliegos de condicion
                      ("datos del ", "data of "), ("(servicio ", "(service "),
                      ("descargado el ", "downloaded on "), ("temporada ", "season "), (", cerrado el ", ", closed on "),
                      ("Panel de consumo alimentario en hogares", "household food consumption panel"),
-                     ("(base Censo 2021)", "(Censo 2021 base)")]
+                     ("(base Censo 2021)", "(Censo 2021 base)"),
+                     ("solicitudes por provincias y CCAA", "applications by province and region")]
 _ES_CAMPAIGN_REPORT = re.compile(r"\bInforme final de la campaña (\d{4}/\d{2})")  # SIMO's olive oil campaign
 
 

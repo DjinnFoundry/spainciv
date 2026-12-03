@@ -2505,7 +2505,8 @@ the file (the US) never asks for it. About 17 kB, plus `patentes.en.json` with t
   "spain": {…, "non_resident": {"patentes": [int], "modelos_utilidad": [int]}},  // the same for Spain: the 52
                                           // provinces' applications over the nation's residents; the OEPM's «No
                                           // Residentes; No Consta» apart
-  "communities": {"01": {…}, …, "19": {…}},  // the same per community (provinces.COMMUNITIES), sums of provinces
+  "communities": {"01": {"name": Text, …}, …, "19": {…}},  // the same per community (provinces.COMMUNITIES), sums
+                                          // of provinces, with the community's name as the interface writes it
   "partial": {"2026": {"to": 10, "provisional": true, "patentes": int, "modelos_utilidad": int,  // Spain, January
               "previous": {"year": 2025, "patentes": int, "modelos_utilidad": int} | null}},  // to `to`; the same
                                           // months of the year before; never a rate (E580)

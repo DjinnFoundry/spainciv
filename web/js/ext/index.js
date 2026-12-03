@@ -33,6 +33,7 @@
 // migration/: the migration lenses (within Spain, from abroad, between provinces), for a country whose data has migration.json.
 // trabajo/: registered unemployment and affiliations month by month, for a country whose data has trabajo.json.
 // huelgas/: days not worked due to strikes per 1,000 employees by province and year, for a country whose data has huelgas.json.
+// patentes/: patent and utility model applications per 100,000 residents by province and year, for a country whose data has patentes.json.
 // elecciones/: the general elections one at a time, for a country whose data has elecciones.json.
 // despensa/: the pantry lens's food picker, tooltip and ranking, for a country whose data has despensa.json.
 // avisos/: AEMET's orange and red warnings by zone and year, for a country whose data has avisos.json.
@@ -63,7 +64,7 @@
 const MODULES = ["./cityView/index.js", "./advisors/index.js", "./layers/index.js", "./lang/index.js", "./game/index.js", "./fiestas/index.js",
   "./sun/index.js", "./clima/index.js", "./paraguas/index.js", "./explore/index.js", "./embalses/index.js", "./escasez/index.js", "./covid/index.js", "./aire/index.js", "./chimeneas/index.js", "./aguas/index.js", "./transit/index.js", "./traffic/index.js",
   "./timeline/index.js", "./batallas/index.js", "./silos/index.js",
-  "./migration/index.js", "./proyecciones/index.js", "./novedades/index.js", "./rci/index.js", "./expedicion/index.js", "./compare/index.js", "./trabajo/index.js", "./huelgas/index.js", "./elecciones/index.js", "./despensa/index.js",
+  "./migration/index.js", "./proyecciones/index.js", "./novedades/index.js", "./rci/index.js", "./expedicion/index.js", "./compare/index.js", "./trabajo/index.js", "./huelgas/index.js", "./patentes/index.js", "./elecciones/index.js", "./despensa/index.js",
   "./avisos/index.js", "./mudarte/index.js", "./apellidos/index.js", "./tuberias/index.js", "./canadas/index.js", "./railHistory/index.js", "./incendios/index.js", "./rutas/index.js", "./trenCoche/index.js", "./playa/index.js", "./eclipses/index.js", "./cien/index.js", "./spots/index.js", "./cazador/index.js", "./credits/index.js", "./vuelta/index.js", "./welcome/index.js"];
 
 export async function installExtensions(app, list = MODULES) {

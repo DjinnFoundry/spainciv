@@ -36,7 +36,7 @@ from ..core.stats import percentile
 from ..core.store import load_interim, load_interim_payload, write_web
 from ..countries import active
 from ..sources.es.oepm_invenciones import KINDS, PAGES, REPORT_URL, REUSE_URL
-from ..sources.es.provinces import COMMUNITIES, PROVINCES
+from ..sources.es.provinces import COMMUNITIES, COMMUNITY_NAMES, PROVINCES
 from .lenses import nice
 from .texts_es import EN_MONTHS, MONTHS, date_text, vintage
 
@@ -70,10 +70,10 @@ NOTES = {
         "These are the applications filed at the OEPM, international (PCT) ones in their national phase included. "
         "Applications filed directly at the European Patent Office are not counted."),
     "kinds": tr(
-        "Una patente dura 20 años y pasa un examen de fondo; un modelo de utilidad protege mejoras más sencillas, dura "
+        "Una patente dura 20 años y pasa un examen de fondo; un modelo de utilidad protege invenciones más sencillas, dura "
         "10 años y no tiene ese examen. La OEPM llama a las dos «invenciones».",
         "A patent lasts 20 years and goes through a substantive examination; a utility model protects simpler "
-        "improvements, lasts 10 years and has no such examination. The OEPM calls both «invenciones», inventions."),
+        "inventions, lasts 10 years and has no such examination. The OEPM calls both «invenciones», inventions."),
     "small": tr(
         "Muchas provincias piden de una a cinco al año, así que su puesto en la lista cambia mucho por azar de un "
         "año a otro. Por eso ninguna frase nombra a las de arriba ni a las de abajo.",
@@ -182,7 +182,7 @@ def compute(oepm: dict, padron: dict) -> dict:
 
     provinces = {c: row([c]) for c in codes}
     spain = row(None) | {"non_resident": {k: [sum(entry(k, y)["non_resident"][:12]) for y in years] for k in KINDS}}
-    communities = {c: row(provs) for c, (_, provs) in COMMUNITIES.items()}
+    communities = {c: {"name": COMMUNITY_NAMES[c], **row(provs)} for c, (_, provs) in COMMUNITIES.items()}
     domain = {m: [0, nice(percentile([v for p in provinces.values() for v in p["rate"][m]], DOMAIN_PERCENTILE), True)]
               for m in MEASURES}
     out_partial = {}
