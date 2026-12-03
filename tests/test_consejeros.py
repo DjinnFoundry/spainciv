@@ -770,7 +770,7 @@ class BuiltDataTest(unittest.TestCase):
             got = B.check(tmp)
             self.assertTrue(any(lvl == "FAIL" and "favor_lines" in msg for lvl, msg in got), got)
 
-    def test_favor_problems_catch_a_first_speaker_and_a_repeated_figure(self):
+    def test_favor_problems_catch_a_first_speaker_their_own_measure_and_a_repeated_figure(self):
         doc = {"lines": [{"id": "a-1", "character": "a", "measure": "m", "value": 1},
                          {"id": "b-1", "character": "b", "measure": "m", "value": 2},
                          {"id": "c-1", "character": "c", "measure": "m", "value": 3}],
@@ -778,6 +778,8 @@ class BuiltDataTest(unittest.TestCase):
                                {"id": "b-f1", "character": "b", "measure": "m", "value": 2},
                                {"id": "c-f1", "character": "c", "measure": "n", "value": 3}]}
         self.assertEqual(B.favor_problems(doc), ["a-f1: its speaker is the first or the last of the turns",
+                                                 "a-f1: its speaker already says this measure",
+                                                 "b-f1: its speaker already says this measure",
                                                  "b-f1: a line of the ministry already says its figure",
                                                  "c-f1: its speaker is the first or the last of the turns"])
 
@@ -786,18 +788,18 @@ class BuiltDataTest(unittest.TestCase):
         line = {"character": "b", "measure": "prov.jobs.education"}
         doc = {"lines": [{**line, "id": "a-1", "character": "a", "value": 0.1003}, {**line, "id": "b-1", "value": 0.0700},
                          {**line, "id": "c-1", "character": "c", "value": 0.0600}],
-               "favor_lines": [{**line, "id": "b-f1", "value": 0.0952}]}
-        self.assertEqual(B.favor_problems(doc), ["b-f1: a line of the ministry already says its figure"])
+               "favor_lines": [{**line, "id": "d-f1", "character": "d", "value": 0.0952}]}
+        self.assertEqual(B.favor_problems(doc), ["d-f1: a line of the ministry already says its figure"])
         doc["favor_lines"][0]["value"] = 0.0890  # «casi el 9 %»
         self.assertEqual(B.favor_problems(doc), [])
         # «más de cincuenta mil euros» against «casi cincuenta mil euros»: one is over, the other under.
         income = {"character": "b", "measure": "prov.income"}
         doc = {"lines": [{**income, "id": "a-1", "character": "a", "value": 1}, {**income, "id": "b-1", "value": 49082},
                          {**income, "id": "c-1", "character": "c", "value": 2}],
-               "favor_lines": [{**income, "id": "b-f1", "value": 51968}]}
+               "favor_lines": [{**income, "id": "d-f1", "character": "d", "value": 51968}]}
         self.assertEqual(B.favor_problems(doc), [])
         doc["lines"][1]["value"] = 50300  # «unos cincuenta mil euros»: could be either side
-        self.assertEqual(B.favor_problems(doc), ["b-f1: a line of the ministry already says its figure"])
+        self.assertEqual(B.favor_problems(doc), ["d-f1: a line of the ministry already says its figure"])
 
     def test_check_fails_on_a_stale_text_and_on_a_missing_file(self):
         with tempfile.TemporaryDirectory() as tmp:

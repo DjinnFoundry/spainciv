@@ -337,15 +337,17 @@ def reads_the_same(a: tuple[str, str] | None, b: tuple[str, str] | None) -> bool
 
 def favor_problems(doc: dict) -> list[str]:
     """What breaks the favor lines' rules in a consejeros doc: a speaker who is the first or the last of the turns (the
-    speaker would not change when the favor line joins the rotation, or when it wraps), or a figure a line of the
-    ministry already says, exact or as the lines round it ("casi el 10 %" after "cerca del 10 %" of the same measure,
-    E356)."""
+    speaker would not change when the favor line joins the rotation, or when it wraps), a speaker who already says the
+    same measure (the favor line would read as their own next rank, E403), or a figure a line of the ministry already
+    says, exact or as the lines round it ("casi el 10 %" after "cerca del 10 %" of the same measure, E356)."""
     out = []
     lines = doc["lines"]
     for line in doc.get("favor_lines", []):
         if lines and line["character"] in (lines[0]["character"], lines[-1]["character"]):
             out.append(f"{line['id']}: its speaker is the first or the last of the turns")
         same = [x for x in lines if x["measure"] == line["measure"]]
+        if any(x["character"] == line["character"] for x in same):
+            out.append(f"{line['id']}: its speaker already says this measure")
         if any(x["value"] == line["value"] or any(reads_the_same(said_figure(x["measure"], x["value"], lang),
                                                                  said_figure(line["measure"], line["value"], lang))
                                                   for lang in ("es", "en")) for x in same):

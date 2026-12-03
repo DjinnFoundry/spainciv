@@ -281,7 +281,7 @@ at least three provinces, and leaving out any of its conditions adds more than 1
 requests, drawn in a fixed order from the hex game's day 1 (`web/js/ext/game/requests.js`, DECISIONS A83, E247-E249).
 
 Each request met adds favor with the advisor who asked for it, once a day, never going down
-(`web/js/ext/game/favor.js`, kept in the game's localStorage entry). After one request the advisor opens with another
+(`web/js/favor.js`, kept in the game's localStorage entry). After one request the advisor opens with another
 sentence and the panel gets one more voice; after three, another sentence and a hint under it: the autonomous
 community with the most hexes that meet the request (every one on a tie, from `states.json`), without a figure. The
 level that counts today is the one from earlier days, so a win today changes tomorrow's request and panel, not today's;
@@ -373,9 +373,11 @@ province). The day's first line is fixed per ministry and «Otra voz» goes to t
 F141-F142).
 
 The nine ministries whose advisor asks for requests have one favor line more (`favor_lines`), said by a character in
-the middle of the turn so the speaker still changes at every step. The strip adds it at the end of its round once the
-player has met one of that advisor's requests, with the tag «La oyes por tu favor con el …»; it carries a new figure
-for its ministry, with its source and year, and stays out of the expeditions (DECISIONS A145, E403).
+the middle of the turn who says no other line of the same measure, so the speaker still changes at every step. The
+strip adds it at the end of its round once the player has met one of that advisor's requests, with the tag «La oyes por
+tu favor con el …»; it carries a figure the ministry's voices did not say, with its source and year, and stays out of
+the expeditions. A ministry has few measures, so in six of the nine the favor line is the next rank of a measure
+another character already gives (DECISIONS A145, E403).
 
 ## ¿Dónde te mudarías?
 
