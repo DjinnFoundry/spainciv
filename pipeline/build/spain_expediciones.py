@@ -68,6 +68,8 @@ LENS_CARDS: dict[str, tuple[tuple[str, ...], str]] = {
     "municipal_taxes": (("max",), "municipality"), "wind_speed": (("max",), HEX), "solar_ghi": (("max",), HEX),
     "irrigable": (("max",), "comarca"), "livestock": (("max",), "comarca"), "wage_share": (("max",), "municipality"),
     "suelo_urbano": (("max",), HEX), "suelo_urbanizable": (("max",), HEX),
+    # «Cazador y presa»: where most was hunted per 100 km², never where least (a blank is no data, not few)
+    "caza_conejo": (("max",), "province"), "caza_corzo": (("max",), "province"), "caza_jabali": (("max",), "province"),
 }
 YEAR = re.compile(r"\b\d{4}\b")
 
