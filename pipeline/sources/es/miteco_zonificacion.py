@@ -109,8 +109,8 @@ def read(paths: dict[str, dict[str, Path]], step: float = STEP, boxes: dict = WI
 class MitecoZonificacion(Source):
     info = SourceInfo(
         id="miteco_zonificacion_renovables",
-        title="Zonificación ambiental para la implantación de energías renovables: eólica y fotovoltaica, modelo 2024 "
-        "(classified maps)",
+        title="Environmental zoning for siting renewable energy: wind and solar photovoltaic, model 2024 (classified "
+        "maps; «Zonificación ambiental para la implantación de energías renovables»)",
         publisher="Ministerio para la Transición Ecológica y el Reto Demográfico, DG de Calidad y Evaluación Ambiental",
         homepage=PAGE,
         license="Reuse allowed with attribution under the miteco.gob.es legal notice (Ley 37/2007, RD 1495/2011): "

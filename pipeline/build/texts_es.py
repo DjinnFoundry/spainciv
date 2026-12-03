@@ -756,7 +756,7 @@ SOURCES = {
         "(OpenStreetMap lo da como Gorona del Viento) y el de Montaña de Arinaga se lleva a Agüimes. Un complejo solar "
         "que sale dos veces (Cifuentes-Trillo, 626 MW) cuenta una. Las demás centrales de Canarias salen de los objetos "
         "power=plant de OpenStreetMap que declaran su potencia.",
-        "used_for": ["Centrales del mapa (recursos)", "Lente de potencia renovable"],
+        "used_for": ["Centrales del mapa (recursos)", "Lente de potencia renovable", "Panel «Pon tu parque»"],
     },
     "global_wind_atlas": {
         "title": "Global Wind Atlas 4.0: velocidad media del viento a 100 m, España (y el fichero de Marruecos para Ceuta "
@@ -773,7 +773,8 @@ SOURCES = {
         "con datos de Vortex y financiación del Energy Sector Management Assistance Program (ESMAP); referencia: Davis "
         "y otros, The Global Wind Atlas, Bulletin of the American Meteorological Society 104 (8), E1507-E1525, 2023, "
         "doi:10.1175/BAMS-D-21-0075.1.",
-        "used_for": ["Lente de viento", "Consejero de energía: viento, sol y potencia por provincia"],
+        "used_for": ["Lente de viento", "Consejero de energía: viento, sol y potencia por provincia",
+                     "Panel «Pon tu parque»"],
     },
     "pvgis_irradiacion": {
         "title": "PVGIS 5.3: irradiación solar anual media sobre un plano horizontal, 2005-2023 (PVGIS-SARAH3)",
@@ -783,7 +784,23 @@ SOURCES = {
         "satélite SARAH-3 de 2005-2023, en una rejilla de 0,05° (unos 5 km), solo en tierra. Es irradiancia de "
         "satélite, no horas de sol de estación. El mapa la promedia en la tierra de cada hexágono.",
         "used_for": ["Lente de irradiación solar", "Consejero de energía: viento, sol y potencia por provincia",
-                     "Panel «¿Dónde te mudarías?»"],
+                     "Panel «¿Dónde te mudarías?»", "Panel «Pon tu parque»"],
+    },
+    "miteco_zonificacion_renovables": {
+        "title": "Zonificación ambiental para la implantación de energías renovables: eólica y fotovoltaica, modelo "
+        "2024 (mapas clasificados)",
+        "publisher": "Ministerio para la Transición Ecológica y el Reto Demográfico, DG de Calidad y Evaluación Ambiental",
+        "license": "Reutilización libre citando la fuente, según el aviso legal de miteco.gob.es (Ley 37/2007, RD "
+        "1495/2011): https://www.miteco.gob.es/es/atencion-al-ciudadano/aviso-legal.html",
+        "description": "El índice de sensibilidad ambiental del Ministerio para un parque eólico grande y para una "
+        "planta solar grande, agrupado en cinco clases por cortes naturales de Jenks: Máxima (no recomendado), Muy "
+        "alta, Alta, Moderada y Baja, cada 25 m de la tierra de España (el mar queda fuera del modelo). El mapa cuenta "
+        "las clases en un punto cada 500 m de cada hexágono. Según el Ministerio, el modelo es orientativo: no "
+        "sustituye a la evaluación ambiental de cada proyecto, se lee junto a la planificación que aprueban las "
+        "comunidades autónomas y el mapa clasificado sirve para analizar el territorio a escala estatal o regional "
+        "(resumen ejecutivo, https://www.miteco.gob.es/content/dam/miteco/es/calidad-y-evaluacion-ambiental/temas/"
+        "evaluacion-ambiental/documento0resumenejecutivo_tcm30-518037.pdf).",
+        "used_for": ["Lente y panel «Pon tu parque»"],
     },
     "igme_minas": {
         "title": "Minas activas en 2019 (Estadística Minera de España, IGME), situadas con los yacimientos del BDMIN",
