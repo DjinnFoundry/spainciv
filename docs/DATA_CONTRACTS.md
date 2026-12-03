@@ -3001,6 +3001,54 @@ gzipped or its overlay over 20 kB; NOTEs give the hexes per category, the car's 
 `game_km` apart, joined by road, with a winner by `game_margin`) and the largest gap between `train_to` and
 `train_from`.
 
+### primer_ultimo.json and ida_vuelta.json (lazy, Spain)
+
+`pipeline/build/spain_primer_ultimo.py` (DECISIONS A244, A245, E544-E546, F222) from the `_world`, `siane` and
+`horarios_tren` interims and `transit.json` and `tren_coche.json`. `primer_ultimo.json` (about 17 kB, 6 kB gzipped) is
+read by `web/js/ext/transit` with `transit.json`, for the first and last train in a station's tooltip;
+`ida_vuelta.json` (about 154 kB, 43 kB gzipped) by the panel «De A a B» (`web/js/ext/rutas`, through
+`ext/trenCoche/idaVuelta.js`) with `tren_coche.json`, in the background.
+
+The `horarios_tren` interim carries, besides the day's `trips` and `stops`, `night`: {stop: seconds}, the latest
+boardable departure of each stop of the day on the next day's trips before 03:00 (`trenes.NIGHT_END`), and
+`night_date`: that next day, or null (and `night` empty) when a core feed's file ends on the day.
+
+```jsonc
+// primer_ultimo.json
+{
+  "version": 1, "vintage": Text, "sources": ["horarios_tren"], "date": "2026-12-09",   // transit.json's vintage
+  "night_date": "2026-12-10" | null,
+  "params": {"day_start_min": 180},                     // the traveller's day starts at 03:00
+  "stations": [[first_min, last_min] | null per transit.json station],   // minutes of the service day; last may be >= 1440
+  "rules": {"span": Text}
+}
+// ida_vuelta.json
+{
+  "version": 1, "vintage": Text, "sources": ["horarios_tren", "siane"], "date": "2026-12-09",
+  "params": {"day_start_min": 180, "min_stay_min": 120},
+  "madrid": {"to_first": [[dep, arr] | null per station], "to_last": [...],   // station → any stop of Madrid
+             "from_first": [...], "from_last": [...]},                       // Madrid → the station, written forward
+  "areas": [area id],                                   // tren_coche.json's areas, same order, Madrid among them
+  "first": [[dep, arr] | null × n²], "last": [[dep, arr] | null × n²],   // row-major a*n+b, from a's municipal stops to b's
+  "rules": {"day": Text, "stay": Text}
+}
+```
+
+Times are minutes of the service day, floored as the timetable's clock writes them. A `*_first` / `first` journey is
+the one that leaves at `day_start_min` or later and arrives first; a `*_last` / `last` one leaves last (from
+`day_start_min` too). A station with a stop inside Madrid's municipality has null `madrid` rows, and Madrid's row and
+column of `first`/`last` are null (it has the per-station arrays). The browser works out the stay: the last
+departure back minus the first arrival out (`to_first` with `from_last` for a hex → Madrid, `from_first` with `to_last`
+for Madrid → a hex, `first[a*n+b]` with `last[b*n+a]` between two areas). Overlays `primer_ultimo.en.json` and
+`ida_vuelta.en.json` hold the English rules and vintage. `check(web_dir)` fails when the spans are not one per station
+of transit.json, a station with trains has no span or one outside the traveller's day, a train leaves within 60
+minutes of 03:00 (with the interims at hand), the `madrid` arrays are not one per station, `areas` differ from
+tren_coche.json's, `first`/`last` are not n² long, a journey leaves before 03:00 or arrives before it leaves, a Madrid
+journey is shorter than that station's `madrid_to`/`madrid_from` minutes (or has a journey where those have none),
+a journey beats the straight line at 350 km/h, or a file is over 20 kB (`primer_ultimo.json`) or 100 kB
+(`ida_vuelta.json`) gzipped; NOTEs give the night gap, the stations with the last train after midnight, the earliest
+first and latest last, and the day trips with Madrid and between areas. A missing file is a NOTE.
+
 ### camino.json (lazy, Spain)
 
 `pipeline/build/spain_camino.py`; read by the game's Camino tab (`web/js/ext/game/camino.js`, drawn by
@@ -3215,7 +3263,8 @@ hash keys `horizonte` and `escenario` and static layer `clima-hatch` (z 87), e.g
 `#lens=clima_temp&mes=7&horizonte=2041-2070&escenario=ssp245`, with the projection's rules in `ext/clima/future.js`) and `transit` (hours to Madrid by train, only where the data has
 `transit.json`: lens `rail_madrid` with `hides_layers: ["rail"]`, static layers `transit-lines` (z 56) and
 `transit-stations` (z 69, above the landmark layers so its dots win the hit), both with a `click` that shows the
-tooltip on a touch or pen tap, e.g. `#lens=rail_madrid`; the rules without canvas are in `ext/transit/model.js`), `timeline` (great people
+tooltip on a touch or pen tap, e.g. `#lens=rail_madrid`; with `primer_ultimo.json`, loaded with `transit.json`, a
+station's tooltip gives its first and last train; the rules without canvas are in `ext/transit/model.js`), `timeline` (great people
 tooltip on a touch or pen tap, e.g. `#lens=rail_madrid`; the rules without canvas are in `ext/transit/model.js`),
 `traffic` (road traffic, only where the data has `traffic.json`: lenses `road_traffic` and `road_trucks` with
 `hides_layers: ["roads"]` and a `tip(cell)` that lists the hex's stretches, static layer `traffic-lines` (z 55, the slot
@@ -3259,6 +3308,9 @@ canvas are in `ext/rutas/model.js`).
 With `tren_coche.json` the panel loads it beside `rutas.json`, adds the train under the car (`ext/trenCoche/model.js`
 `trainFor`) with its credit and, in a fold, the formula that adds up the time, and a third tab, «¿Tren o coche?»,
 whose open question hides the lens's times too.
+With `ida_vuelta.json` too (loaded beside `tren_coche.json` through `trenCoche/model.js` `loadOnce`), the train row
+says after its verdict whether a day trip there and back works (`ext/trenCoche/idaVuelta.js` `dayTrip`), with the
+exact times in the same fold.
 `trenCoche` («¿Tren o coche?», only where the data has `tren_coche.json` and `rutas.json`: lens `tren_coche` after
 `coche`, no panel of its own, `touch_details`, a `tip(cell)` with both times, the train's station and where the car
 leaves from; `keeps_city_clicks`, so City View stands aside; a click on a hex with a value, a city's too, opens

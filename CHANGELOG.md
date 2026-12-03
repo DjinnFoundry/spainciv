@@ -6,6 +6,14 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **Primer y último tren.** En «Horas a Madrid en tren», el tooltip de cada estación dice a qué hora sale su primer
+  tren y a qué hora el último, en el día del viajero, de las 03:00 a las 03:00 siguientes: Sevilla-Santa Justa, de
+  05:00 a 23:27; Barcelona-Sants, de 04:19 a 00:06 de la madrugada; Soria tiene tres trenes, de 07:26 a 18:30. El
+  último cuenta los trenes que el horario del día siguiente escribe pasada la medianoche. En «De A a B», bajo la fila
+  del tren, el panel dice si da para ir y volver en el día con el primer tren de ida y el último de vuelta, y cuánto
+  tiempo quedaría allí; las horas exactas van en «Cifras exactas». Con Madrid, desde la estación de la fila; entre dos
+  áreas urbanas, entre estaciones de los dos municipios. Dos horas allí es el umbral, una convención del mapa
+  (A244, A245, E544-E546, F222).
 - **Favor de los consejeros.** Cada encargo cumplido suma favor con el consejero que lo pidió, una vez al día y sin bajar nunca, y cuenta desde el día siguiente. Con uno, el consejero abre el encargo con otra frase y su panel tiene una voz más, con una cifra que sus voces no decían; con tres, da una pista: la comunidad con más hexágonos que cumplen el encargo, sin cifras. El texto para compartir dice «con pista» cuando la hubo. Un pliegue al final de la pestaña «Encargo» dice dónde estás con cada consejero y cuántos encargos del sorteo pide cada uno (A144, A145, E401-E404, F155).
 - **Balnearios del Imserso.** Una lente de Vida diaria cuenta por hexágono los 76 balnearios con plazas del Programa
   de Termalismo del Imserso para 2027, leídos del anexo III de la convocatoria en el XML del BOE (BOE-A-2026-23163):
