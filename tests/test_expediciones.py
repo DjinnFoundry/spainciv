@@ -19,7 +19,7 @@ INTERIM = ROOT / "data" / "interim" / "es"
 # worst-reading end of public debt, lenses an extension rewrites at runtime (elections, the month of the labour
 # lenses), the surnames, the fauna (every hex ties) and centenarians (a rate drawn towards Spain's: no unit figure).
 NEVER = ("crime", "crime_type", "foreign_born", "religious_weddings", "participacion", "fragmentacion", "elecciones",
-         "affiliates", "registered_unemployment", "municipal_debt", "oldest_old", "centenarians", "lynx", "bear",
+         "affiliates", "registered_unemployment", "municipal_debt", "debt_years", "oldest_old", "centenarians", "lynx", "bear",
          "wolf", "imperial_eagle", "bearded_vulture")
 
 

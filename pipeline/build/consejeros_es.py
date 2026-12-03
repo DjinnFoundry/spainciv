@@ -762,8 +762,8 @@ MEASURES = _measures()
 
 # Measures a voice never uses (E350): stigma, identity, politics, and figures the page rewrites at runtime.
 DENY = ("crime", "foreign_born", "religious_weddings", "elecciones", "participacion", "fragmentacion", "apellido",
-        "affiliates", "registered_unemployment", "municipal_debt", "poverty")
-DENY_EXCEPT_NATIONAL = ("municipal_debt",)
+        "affiliates", "registered_unemployment", "municipal_debt", "poverty", "debt_years")
+DENY_EXCEPT_NATIONAL = ("municipal_debt", "debt_years")
 
 
 def denied(measure_id: str, op: str) -> bool:

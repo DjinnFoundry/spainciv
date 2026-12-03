@@ -970,6 +970,16 @@ const RAW = {
       T(rrect(18, 4.2, 2.6, 15.6, 0.8)),
     ],
   },
+  'l-debt-years': {
+    bg: '#8a6a2e',
+    paths: [
+      // a stack of coins beside an hourglass cut out of a card: what is owed, measured in years of savings
+      F(rrect(2.4, 3, 11.6, 18, 1.4) + poly([[5, 5.6], [11.4, 5.6], [8.2, 12], [11.4, 18.4], [5, 18.4], [8.2, 12]])),
+      T(rrect(15.4, 16.6, 6.4, 3.4, 1.2)),
+      T(rrect(15.4, 12.2, 6.4, 3.4, 1.2)),
+      T(rrect(15.4, 7.8, 6.4, 3.4, 1.2)),
+    ],
+  },
   'l-town-pay': {
     bg: '#6b5a2f',
     paths: [

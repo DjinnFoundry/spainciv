@@ -51,6 +51,7 @@ from .lenses import compact_by_state
 from . import spain_crime, spain_daily, spain_habitantes, spain_health, spain_longevity
 from .spain_national import hexes_mean, national, residents_mean
 from . import spain_hacienda, spain_pmp
+from . import spain_deuda_anos
 from . import spain_wellbeing
 from .spain_people import REQUIRES as PEOPLE_REQUIRES, people_lenses
 from .spain_fiesta import FIESTA_FILE, FIESTA_REQUIRES, fiesta_lenses
@@ -82,6 +83,8 @@ PRODUCES = ["cities.json", "nation.json", "states.json", "lenses.json", f"{spain
                                        *spain_health.FILES.values(), spain_renewables.PLACES,
                                        *spain_listas_espera.FILES.values(), spain_longevity.PLACES))
             ] + spain_trabajo.PRODUCES + spain_elecciones.PRODUCES + [spain_lens_units.INTERIM]
+REQUIRES += spain_deuda_anos.SOURCES
+PRODUCES += [f"{f}.json" for f in spain_deuda_anos.FILES]
 COUNTRIES = ("es",)
 
 SERIES_FROM = 2020  # pop_series spans the same years as the US map's (the full Padrón series is in the interim)
@@ -781,6 +784,9 @@ def build() -> None:
                                  weights)
     hacienda_lenses, hacienda_files = spain_hacienda.build(padron, world["counties"], weights)
     lenses += hacienda_lenses
+    debt_years, debt_years_files = spain_deuda_anos.build(padron, world["counties"], weights)  # after municipal_debt
+    lenses += debt_years
+    hacienda_files |= debt_years_files
     pmp_lenses, pmp_files = spain_pmp.build(padron, world["counties"], weights)
     lenses += pmp_lenses
     points = spain_lattice.land_points(owner, proj, grid, lau["municipalities"])  # shared by fauna and energy

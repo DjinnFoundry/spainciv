@@ -6,8 +6,179 @@ from __future__ import annotations
 
 import unittest
 
+from pipeline.build import spain_deuda_anos as Y
+from pipeline.build import spain_hacienda as H
+from pipeline.core.lang import pick
 from pipeline.sources.es import conprel as C
 from pipeline.sources.es import deuda_viva as D
+
+# Hex 0: Zarzalejo only; hex 1: Zarzalejo and La Acebeda, 1:3 by population (Zarzalejo's residents split 100 and 100
+# between hexes 0 and 1, so half of its debt and savings goes to each); hex 2: Álava, no liquidation; hex 3: Madrid;
+# hex 4: no municipality.
+GEOIDS = ["28183", "28001", "01001", "28079"]
+WEIGHTS = [[(0, 100.0)], [(0, 100.0), (1, 300.0)], [(2, 50.0)], [(3, 1000.0)], []]
+NAMES = {"28183": "Zarzalejo", "28001": "Acebeda, La", "01001": "Alegría-Dulantzi", "28079": "Madrid"}
+DEBT = {"28183": 1000.0, "28001": 0.0, "01001": 50.0, "28079": 3000.0}
+SAVING = {"28183": 500.0, "28001": 1000.0, "28079": -10.0}  # no liquidation for 01001
+
+
+def budget(saving: float) -> dict:
+    """A liquidation whose ahorro bruto is `saving`: income chapter 1 minus spending chapter 1, plus capital and
+    financial chapters that must not count."""
+    return {"name": "x", "chapters": {"I1": saving + 100.0, "G1": 100.0, "I7": 999.0, "G6": 777.0, "G9": 555.0},
+            "areas": {}}
+
+
+def conprel() -> dict:
+    return {"year": 2024, "updated": "2025-12-16", "municipalities": {c: budget(s) for c, s in SAVING.items()}}
+
+
+def debt_doc() -> dict:
+    return {"date": "2024-12-31", "updated": "2025-08-07", "municipalities": DEBT, "reconciliation": 7.0,
+            "total": sum(DEBT.values()) + 7.0}
+
+
+class GrossSaving(unittest.TestCase):
+    def test_current_income_less_current_spending(self):
+        chapters = {f"I{c}": 10.0 * c for c in range(1, 10)} | {f"G{c}": float(c) for c in range(1, 10)}
+        # I1..I5 = 10+20+30+40+50 = 150; G1..G4 = 1+2+3+4 = 10; I6-I9 and G5-G9 ignored
+        self.assertEqual(Y.gross_saving(chapters), 140.0)
+
+    def test_missing_chapters_count_as_zero(self):
+        self.assertEqual(Y.gross_saving({"I3": 5.0, "G2": 7.0}), -2.0)
+        self.assertEqual(Y.gross_saving({}), 0.0)
+
+
+class Classes(unittest.TestCase):
+    def test_edges(self):
+        self.assertEqual(Y.category(0, 100), "no_debt")
+        self.assertEqual(Y.category(0, -5), "no_debt")
+        self.assertEqual(Y.category(10, 0), "no_savings")
+        self.assertEqual(Y.category(10, -1), "no_savings")
+        self.assertEqual(Y.category(999, 1000), "under_1")
+        self.assertEqual(Y.category(1000, 1000), "1_5")
+        self.assertEqual(Y.category(5000, 1000), "5_10")
+        self.assertEqual(Y.category(10000, 1000), "10_plus")
+
+    def test_six_classes_in_order_with_their_colours(self):
+        self.assertEqual([c for c, _, _ in Y.CATEGORIES],
+                         ["no_debt", "under_1", "1_5", "5_10", "10_plus", "no_savings"])
+        self.assertEqual(Y.BANDS, (1, 5, 10))
+        self.assertEqual(len(Y.RAMP), len(Y.CATEGORIES))
+
+
+class HexRule(unittest.TestCase):
+    def setUp(self):
+        self.values = Y.hex_categories(GEOIDS, WEIGHTS, DEBT, SAVING)
+        self.index = {c: k for k, (c, _, _) in enumerate(Y.CATEGORIES)}
+
+    def test_a_split_municipality_is_apportioned_by_its_residents(self):
+        # hex 0: half of Zarzalejo, 500 ÷ 250 = 2 years
+        self.assertEqual(self.values[0], self.index["1_5"])
+
+    def test_a_mixed_hex_takes_the_class_of_its_sums(self):
+        # hex 1: half of Zarzalejo (500, 250) and all of La Acebeda (0, 1000): 500 ÷ 1250 = 0.4 years, the class of
+        # neither member (2 years and no debt)
+        self.assertEqual(self.values[1], self.index["under_1"])
+
+    def test_no_liquidation_or_no_municipality_is_null(self):
+        self.assertIsNone(self.values[2])
+        self.assertIsNone(self.values[4])
+
+    def test_debt_without_savings(self):
+        self.assertEqual(self.values[3], self.index["no_savings"])
+
+
+class Lines(unittest.TestCase):
+    def both(self, text) -> tuple[str, str]:
+        return pick(text, "es"), pick(text, "en")
+
+    def test_years_with_the_sum_in_each_language(self):
+        self.assertEqual(self.both(Y.line("Abla", 484877.4, 150120.2, 2024)), (
+            "Abla: 3,2 años (deuda de 484.877 € ÷ ahorro bruto de 150.120 € en 2024)",
+            "Abla: 3.2 years (debt of €484,877 ÷ gross savings of €150,120 in 2024)"))
+
+    def test_whole_years_from_ten_and_a_tiny_ratio(self):
+        self.assertEqual(self.both(Y.line("X", 1_234_000, 100_000, 2024))[0],
+                         "X: 12 años (deuda de 1.234.000 € ÷ ahorro bruto de 100.000 € en 2024)")
+        self.assertEqual(self.both(Y.line("X", 10, 100_000, 2024)), (
+            "X: menos de 0,1 años (deuda de 10 € ÷ ahorro bruto de 100.000 € en 2024)",
+            "X: under 0.1 years (debt of €10 ÷ gross savings of €100,000 in 2024)"))
+
+    def test_no_debt(self):
+        self.assertEqual(self.both(Y.line("Abrucena", 0, 5000, 2024)), (
+            "Abrucena: sin deuda a 31 de diciembre de 2024", "Abrucena: no debt at 31 December 2024"))
+
+    def test_debt_and_no_savings(self):
+        self.assertEqual(self.both(Y.line("Barbate", 87_012_345, -1000, 2024)), (
+            "Barbate: deuda de 87.012.345 € y ahorro bruto negativo en 2024",
+            "Barbate: debt of €87,012,345 and negative gross savings in 2024"))
+        self.assertEqual(self.both(Y.line("X", 5, 0, 2024)), (
+            "X: deuda de 5 € y ahorro bruto de cero en 2024", "X: debt of €5 and zero gross savings in 2024"))
+
+    def test_no_liquidation(self):
+        self.assertEqual(self.both(Y.line("X", 50, None, 2024)), ("X: sin liquidación de 2024", "X: no 2024 liquidation"))
+
+
+class AdvisorDoc(unittest.TestCase):
+    def setUp(self):
+        self.doc = Y.doc(conprel(), debt_doc(), GEOIDS)
+
+    def test_spain_sums_the_town_halls_with_a_liquidation(self):
+        s = self.doc["spain"]
+        self.assertEqual((s["debt"], s["saving"]), (4000, 1490))
+        self.assertEqual(s["years"], round(4000 / 1490, 2))
+        self.assertEqual((s["reporting"], s["municipalities"], s["no_debt"], s["no_savings"]), (3, 4, 1, 1))
+        self.assertEqual(sum(s["classes"].values()), s["reporting"])
+        self.assertEqual(s["classes"], {"no_debt": 1, "under_1": 0, "1_5": 1, "5_10": 0, "10_plus": 0, "no_savings": 1})
+
+    def test_a_province_without_liquidations_has_no_years(self):
+        alava = self.doc["provinces"]["01"]
+        self.assertEqual((alava["reporting"], alava["municipalities"], alava["years"]), (0, 1, None))
+        self.assertEqual(sum(alava["classes"].values()), 0)
+        self.assertEqual(self.doc["provinces"]["28"]["reporting"], 3)
+        self.assertIn("52", self.doc["provinces"])  # every province, as hacienda.json
+
+    def test_header(self):
+        self.assertEqual((self.doc["year"], self.doc["debt_date"], self.doc["bands"]), (2024, "2024-12-31", [1, 5, 10]))
+        self.assertEqual((self.doc["debt_updated"], self.doc["conprel_updated"]), ("2025-08-07", "2025-12-16"))
+        self.assertEqual(self.doc["sources"], ["deuda_viva_cierre_conprel", "conprel_liquidaciones"])
+
+    def test_debt_and_savings_of_different_years_fail(self):
+        with self.assertRaisesRegex(RuntimeError, "2023"):
+            Y.doc(conprel(), {**debt_doc(), "date": "2023-12-31"}, GEOIDS)
+
+
+class LensContract(unittest.TestCase):
+    def setUp(self):
+        self.lens, self.places = Y.lens(conprel(), debt_doc(), NAMES, GEOIDS, WEIGHTS)
+
+    def test_shape(self):
+        lens = self.lens
+        self.assertEqual((lens["id"], lens["group"], lens["format"], lens["domain"]), ("debt_years", "hacienda", "category", [0, 5]))
+        self.assertEqual(len(lens["ramp"]), len(lens["categories"]))
+        self.assertEqual([c["color"] for c in lens["categories"]], lens["ramp"])
+        self.assertEqual(lens["places_from"], Y.PLACES)
+        self.assertEqual((lens["source"], lens["also_sources"]), ("deuda_viva_cierre_conprel", ["conprel_liquidaciones"]))
+        self.assertEqual(lens["higher_is"], "neutral")
+        self.assertNotIn("national", lens)
+        self.assertEqual(lens["null_label"], H.NULL["budget"].format(year="2024"))
+        self.assertEqual(len(lens["values"]), len(WEIGHTS))
+
+    def test_one_line_per_municipality_and_every_hex_with_a_value_has_lines(self):
+        names, labels = self.places["names"], self.places["labels"]
+        self.assertEqual(len(names), len(GEOIDS))
+        self.assertEqual(len(labels), len(WEIGHTS))
+        for v, ls in zip(self.lens["values"], labels):
+            if v is not None:
+                self.assertTrue(ls)
+        # hex 1 lists both municipalities, the most populous first
+        self.assertEqual([pick(names[i], "es").split(":")[0] for i in labels[1]], ["Acebeda, La", "Zarzalejo"])
+
+    def test_spain_figure_in_the_description(self):
+        self.assertIn("2,7 años", pick(self.lens["description"], "es"))
+        self.assertIn("2.7 years", pick(self.lens["description"], "en"))
+
 
 class Source(unittest.TestCase):
     def test_the_closing_debt_moves_with_conprel(self):
