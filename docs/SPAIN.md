@@ -319,6 +319,20 @@ Progress saved on other data is replayed on today's with a notice. The data are 
 (`pipeline/build/spain_partida.py`); the model is `web/js/ext/game/partida.js`, drawn by `partidaPanel.js` and
 `partidaCard.js` (DECISIONS A130-A134, E373-E382, F146, F147).
 
+
+## Daily game: logbook
+
+The game panel's last tab, «Diario» / "Logbook", is a dated record of what this browser played: the hex of the day
+(the place and the try, or the place that got away), the request (the advisor and what was asked, or that it went
+unmet) and each expedition sent (its number, which opens the card, and the card's own finding). Days come newest
+first; the exact figures (tries, best distance, points, clues, mode, request tries) are in a closed fold under each
+day, and a place in a line flies the map there. Milestones are worked out from the album: a province entering it, a
+community completed, a mode opened, and runs of 3, 7 and 30 days in a row on target (those thresholds are a game
+convention). Album wins from before the logbook show as a hex of their province, with no tries or distance; games,
+requests and expeditions that were never dated are counted on undated lines and never given a date. «Descargar
+imagen» saves the last seven days as a 1200 × 630 card; today's row names no place. The logbook lives only in this
+browser (`<product>.diario`, docs/DATA_CONTRACTS.md); nothing is sent anywhere, and it does not feed the clues, the
+Unciv mod, the advisors or the expeditions (DECISIONS A140, A141, E393-E396).
 ## Expeditions
 
 The flag button «Expedición {n}» / "Expedition {n}" (top bar; lens dock on phones) sends one expedition per click: the
