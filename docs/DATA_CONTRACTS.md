@@ -869,14 +869,14 @@ than the source's minimum; the share of hexes outside each lens's domain is a no
 time it opens, and by «¿A cuánto la playa?», `web/js/ext/playa`, with `playa.json`; 752 kB, 77 kB gzipped, budget 120
 kB in `check`; DECISIONS A172, E457-E460): `{"version": 1, "season": 2025, "vintage": Text, "sources":
 ["sanidad_aguas_bano"], "classes": ["excelente", "buena", "suficiente", "insuficiente", "sin_clasificar"], "points":
-{"code": [PM EUROSTAT], "name": [the report's name without its PM tag, capitalised; Text «, punto N» when two of a municipality would read the same], "municipality": [index into places],
+{"code": [PM EUROSTAT], "name": [the report's name without its PM tag and without the municipality it ends with, a trailing «(El)» put first, capitalised (E457); Text «, punto N» when two of a municipality would read the same], "municipality": [index into places],
 "kind": [0 sea | 1 inland], "x": [map km], "y": [map km], "cell": [hex], "class": [0-4], "class_2024": [0-4 | null],
 "samples": [2025 samples | 0], "first": ["2025-06-01" | null], "last": ["2025-09-15" | null]}, "places": ["Adra
 (Almería)"], "unplaced": [{"code", "name", "municipality", "kind", "class", "why": "coords" | "inset" | "municipality" |
 "province"}], "near": {"point": [per hex: index into points | null], "km": [int | null]}, "near_excellent_sea":
 {"point", "km"}, "totals": {"2025": {"sea": {class: n}, "inland": {class: n}}, "2024": {…}, "evolution": {"years":
 [2015…2025], "<class>": [n per year]}}, "rules": {"thresholds": {"sea" | "inland": {"excelente" | "buena" |
-"suficiente": {"ie": UFC/100 ml, "ec": UFC/100 ml, "p": 95 | 90}}}, "text": Text, "position": Text, "links": [{"label": Text, "url"}]}, "description":
+"suficiente": {"ie": UFC/100 ml, "ec": UFC/100 ml, "p": 95 | 90}}}, "text": Text, "position": Text, "links": [{"label": Text, "url"}], "muni_km": 5.0, "station_km": 15.0}, "description":
 Text, "note": Text}`. The points are columns in code order; `class` is the Ministry's (A172), `class_2024` the 2024
 report's joined by municipality and point name (E460). `x, y` is the published position, kept only within 5 km of the
 municipality of the point's code (E458); `near` is null off the land and on a side of the Canary inset with no point.
@@ -890,7 +890,8 @@ SHA256) and the two samples workbooks: `{"vintage", "season", "points": {code: {
 the landing page, which is fetched every time and keeps only its newest data year (`latest_published`). The class names and colours of the lens live in `web/js/ext/aguas/model.js` and `web/js/i18n/*/aguas.js`. The overlay
 `aguas.en.json` holds the English `vintage`, `rules.text`, `rules.position`, `rules.links[].label`, the names with
 «point N», `description` and `note`. The description names the municipalities none of whose points has a land hex of
-its province within 15 km (Formentera). `check(web_dir)`
+its province within `station_km` (Formentera); `muni_km` and `station_km` are the builder's `MUNI_KM` and `STATION_KM`,
+which the panel's reasons for a point off the map quote. `check(web_dir)`
 fails when the points and the unplaced ones do not add up, class by class, to the 2025 sea and inland totals (the
 season's column of Tablas 44 and 42), Tabla 40's total is not their sum for 2025 or 2024, (with the interims at hand)
 the communities of Tablas 37 and 38 do not add up to them (Tabla 39 is checked only by the PDF tool), more than 1 % are unplaced, a point is off land or more than 15 km from its hex's centre,

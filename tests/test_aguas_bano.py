@@ -331,7 +331,8 @@ class PlaceTest(unittest.TestCase):
         names = {
             "PLAYA SAN MIGUEL DE CABO DE GATA PM1": "Playa San Miguel de Cabo de Gata",
             "PLAYA EL PALMER PM1": "Playa El Palmer",
-            "RIO TAMBRE PINO (O) PM1": "Rio Tambre Pino (O)",  # the Ministry's spelling, no accent added
+            "RIO TAMBRE PINO PM1": "Rio Tambre Pino",  # the Ministry's spelling, no accent added
+            "PLAYA CANTERAS (LAS) PM1": "Playa Las Canteras",  # the article first
             "PLAYA DE L'ARENAL PM1": "Playa de l'Arenal",
             "Playa Garrucha PM1": "Playa Garrucha",  # written in lower case: only the PM tag goes
             "PLAYA DELS PEIXETS PM1": "Playa dels Peixets",
@@ -344,6 +345,29 @@ class PlaceTest(unittest.TestCase):
             "RIVERA DE ACEBO ACEBO 02 PM1": "Rivera de Acebo Acebo 02",
         }
         self.assertEqual({n: B.display(n) for n in names}, names)
+
+    def test_names_without_their_municipality_and_with_the_article_first(self):
+        # (name, the Ministry's municipality, inland): the name the map shows beside «Municipio (Provincia)»
+        names = {
+            ("EMBALSE SAN JUAN SAN MARTÍN DE VALDEIGLESIAS PM1", "San Martín de Valdeiglesias", True): "Embalse San Juan",
+            ("RIO JERTE NAVACONCEJO 03 PM1", "Navaconcejo", True): "Rio Jerte 03",  # its number stays
+            ("RIO ANNA ANNA PM1", "Anna", True): "Rio Anna",
+            ("RIO BULLAQUE ROBLEDO (EL) 02 PM1", "Robledo (El)", True): "Rio Bullaque 02",
+            ("EMBALSE BUENDIA BUENDÍA 02 PM1", "Buendía", True): "Embalse Buendia 02",  # accents aside
+            ("EMBALSE DE BORNOS PM1", "Bornos", True): "Embalse de Bornos",  # not down to a preposition
+            ("RIO BORNOS PM1", "Bornos", True): "Rio Bornos",  # not down to one word
+            ("PLAYA LOURIDO - MUXIA PM1", "Muxía", False): "Playa Lourido",  # a beach: after a dash only
+            ("PLAYA CALA SANTANYÍ PM1", "Santanyí", False): "Playa Cala Santanyí",  # the cove's name
+            ("PLAYA CONFITAL (EL) PM1", "Palmas de Gran Canaria (Las)", False): "Playa El Confital",
+            ("PLAYA POZO (EL)-EL VIEJO (GRANDES PLAYAS I) PM2", "Oliva (La)", False):
+                "Playa El Pozo-El Viejo (Grandes Playas I)",
+            ("PLAYA PERCHEL(EL) PM1", "Mogán", False): "Playa El Perchel",
+            ("PLAYA PUERTO DE TAZACORTE (EL) PM3", "Tazacorte", False): "Playa El Puerto de Tazacorte",
+            ("RIO TAMBRE PINO (O) PM1", "Pino (O)", False): "Rio Tambre O Pino",  # the municipality's article
+            ("EMBALSE PRADA VEIGA (A) PM1", "Veiga (A)", True): "Embalse Prada",
+            ("RIO CABE INCIO (O) PM2", None, True): "Rio Cabe Incio (O)",  # inland, municipality unknown: as written
+        }
+        self.assertEqual({k: B.display(*k) for k in names}, names)
 
     def test_a_point_number_only_where_two_names_meet(self):
         pts = {"A1": {"name": "PLAYA LOS URRUTIAS PM1", "municipality": "30016"},
@@ -405,6 +429,77 @@ class SpainFileTest(unittest.TestCase):
         with countries.using("es"):
             levels = [lvl for lvl, _ in B.check(SPAIN)]
         self.assertNotIn("FAIL", levels)
+
+    def tampered(self, change, **patches) -> str:
+        """check() on a copy of aguas.json that `change(doc, world)` edits, the interims at hand as on the real file;
+        the one FAIL line, or "" when it passes."""
+        import copy
+        doc = copy.deepcopy(self.doc)
+        change(doc, self.world)
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / B.FILE).write_text(json.dumps(doc))
+            (Path(tmp) / "world.json").write_text(json.dumps(self.world))
+            with countries.using("es"), mock.patch.object(B, "store_web_dir", return_value=Path(tmp)), \
+                    mock.patch.multiple(B, **patches) if patches else contextlib.nullcontext():
+                lines = B.check(tmp)
+        return next((m for lvl, m in lines if lvl == "FAIL"), "")
+
+    def test_check_fails_on_each_broken_rule(self):
+        pts = self.doc["points"]
+        owner, fips = self.world["owner"], [x["fips"] for x in self.world["states"]]
+        sea = next(c for c, o in enumerate(owner) if o < 0)
+        other = next(c for c, o in enumerate(owner) if o >= 0 and fips[o] != fips[owner[pts["cell"][0]]])
+
+        def drop(doc, _):
+            for col in doc["points"].values():
+                del col[0]
+
+        def table_40(doc, _):
+            evo = doc["totals"]["evolution"]
+            evo["excelente"][evo["years"].index(doc["season"])] += 1
+
+        def unplace(doc, _):  # 30 more off the map, as many points of each class as before
+            for k in range(30):
+                u = dict(doc["unplaced"][0], code=f"X{k}")
+                doc["unplaced"].append(u)
+                for col in doc["points"].values():
+                    del col[next(j for j, c in enumerate(doc["points"]["class"]) if c == u["class"])]
+
+        def cell(c):
+            def change(doc, _):
+                doc["points"]["cell"][0] = c
+            return change
+
+        def near(doc, _):
+            doc["near"]["km"] = [None if v is None else v + 5 for v in doc["near"]["km"]]
+
+        cases = {
+            "drop a point": (drop, {}, "classes"),
+            "Tabla 40": (table_40, {}, "Tabla 40 (total) is not Tabla 42 (inland) plus Tabla 44 (sea)"),
+            "unplaced": (unplace, {}, "points unplaced, over 1%"),
+            "sea cell": (cell(sea), {}, "points off land or over 15 km from their hex"),
+            "gzip": (lambda d, w: None, {"GZIP_BUDGET": 1000}, "kB gzipped, over 1 kB"),
+        }
+        with countries.using("es"):  # the rules that need the interims: only where they are at hand
+            interims = all((B.interim_dir() / f"{x}.json").exists() for x in ("_world", "siane", B.SOURCE))
+        if interims:
+            join = B.load_interim
+
+            def poor_join(name):
+                got = join(name)
+                if name == B.SOURCE:
+                    got = dict(got, join_2024=dict(got["join_2024"], matched=got["join_2024"]["rows"] // 2))
+                return got
+
+            cases |= {
+                "another province": (cell(other), {}, "points on a hex of another province"),
+                "near": (near, {}, "near of hex"),
+                "join": (lambda d, w: None, {"load_interim": poor_join}, "the 2024 join matched"),
+            }
+        self.assertEqual(self.tampered(lambda d, w: None), "")  # the copy itself passes
+        for name, (change, patches, want) in cases.items():
+            with self.subTest(name):
+                self.assertIn(want, self.tampered(change, **patches))
 
     def test_near_is_on_land_only(self):
         owner = self.world["owner"]

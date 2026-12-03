@@ -24,6 +24,7 @@ import gzip
 import json
 import math
 import re
+import unicodedata
 from collections import Counter
 from pathlib import Path
 
@@ -70,7 +71,7 @@ THRESHOLDS = {
 LINKS = [
     {"label": tr("Texto del RD 1341/2007 (BOE)", "Text of RD 1341/2007 (BOE)"),
      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-18581"},
-    {"label": tr("Criterios de la Bandera Azul de 2024 (PDF)", "Blue Flag criteria of 2024 (PDF)"),
+    {"label": tr("Criterios de la Bandera Azul de 2024 (PDF)", "2024 Blue Flag criteria (PDF)"),
      "url": "https://static1.squarespace.com/static/55371ebde4b0e49a1e2ee9f6/t/65cdeaee3c0cee32bf475dd2/"
             "1707993840562/Beach+Criteria+and+Explanatory+Notes+2024.pdf"},
 ]
@@ -106,20 +107,24 @@ NOTE = tr(
     "clasificar solo cuenta si el hexágono no tiene otro. Los colores también son del mapa. Es la calidad "
     "microbiológica del agua en temporada de baño, no la de la arena ni los servicios de la playa. Los criterios de la "
     "Bandera Azul de 2024 piden, en los países de la Unión Europea, que la playa candidata tenga el agua clasificada "
-    "como «Excelente» (criterio 10).",
+    "como «Excelente» (criterio 10). El reparto entre mar y aguas interiores es el del Ministerio, que cuenta como "
+    "marítimas las aguas costeras y las de transición (informe de 2025, página 28), las de cerca de las desembocaduras, "
+    "en parte saladas (Directiva 2000/60/CE, artículo 2.6). Por eso el filtro Mar enseña algunos puntos de ríos.",
     "A hex taking the worst class of its points is this map's convention, not the Ministry's; an unclassified point "
     "only counts when the hex has no other. The colours are the map's too. This is the microbiological quality of the "
-    "water in the bathing season, not that of the sand or the beach's services. The Blue Flag criteria of 2024 say: "
-    "«For EU countries implementing the Blue Flag, it is imperative that an applicant beach is classified as having "
-    "'Excellent' water quality» (criterion 10).",
+    "water in the bathing season, not that of the sand or the beach's services. The 2024 Blue Flag criteria say: "
+    "“For EU countries implementing the Blue Flag, it is imperative that an applicant beach is classified as having "
+    "‘Excellent’ water quality” (criterion 10). The split between sea and inland water is the Ministry's: it counts "
+    "coastal and transitional waters as sea (2025 report, page 28), and transitional waters are those near river "
+    "mouths, partly saline (Directive 2000/60/EC, article 2(6)). That is why the Sea filter shows some river points.",
 )
 # Added to the description for the municipalities none of whose points has a land hex of its province within STATION_KM
 # (Formentera: the grid has no hex on the island, and Ibiza's nearest is 19 to 30 km from its beaches).
 NO_HEX = tr(
-    " Ningún hexágono de tierra de su provincia queda a menos de {km} km de los puntos de {places}: solo salen en la "
-    "lista «Fuera del mapa» del panel.",
-    " No land hex of its province lies within {km} km of the points of {places}: they appear only in the panel's «Off "
-    "the map» list.",
+    " Los puntos de {places} no están en el mapa: el hexágono de tierra de su provincia más cercano queda a más de "
+    "{km} km, así que el panel los pone en la lista «Fuera del mapa».",
+    " The bathing points in {places} are not on the map: the nearest land hex of their province is more than {km} km "
+    "away, so the panel lists them under “Off the map”.",
 )
 POSITION = tr(
     f"La posición es la que publica el Ministerio en sus muestras de {SEASON} (o de {SEASON - 1}, si el punto no tiene "
@@ -135,19 +140,76 @@ POSITION = tr(
 
 JOINS = {"de", "del", "dels", "des", "y", "i", "e", "en", "da", "do", "das", "dos", "na", "d"}  # always low after the first word
 # Low only after one of JOINS. The Galician articles (O, A, Os, As) are left out: they are part of the place's name
-# («Isla de A Toxa», «Rio Tambre Pino (O)»).
+# («Isla de A Toxa», «Rio Tambre O Pino»).
 ARTICLES = {"el", "la", "los", "las", "els", "les", "es", "sa", "ses", "s", "l"}
 PM_TAG = re.compile(r"\s*\bPM(\d+)\s*$")
+# The article the Ministry writes after a word, as the INE writes a municipality: «PLAYA CANTERAS (LAS)», «PINO (O)».
+TAIL_ARTICLE = re.compile(r"^(?P<head>.*?) \((?P<art>el|la|los|las|o|a|os|as)\)(?P<tail>.*)$", re.I)
+NUMERAL = re.compile(r"\d+")
 
 
-def display(name: str) -> str:
+def fold(word: str) -> str:
+    """A word to compare: upper case, without accents («García» and «GARCIA» meet)."""
+    return "".join(ch for ch in unicodedata.normalize("NFD", word) if not unicodedata.combining(ch)).upper()
+
+
+def without_municipality(name: str, municipality: str | None, inland: bool = False) -> str:
+    """The name without the municipality the Ministry ends it with, since the map always shows the municipality beside
+    it: an inland name's («EMBALSE SAN JUAN SAN MARTÍN DE VALDEIGLESIAS», «RIO JERTE NAVACONCEJO 03»), a beach's only
+    after a dash («PLAYA LOURIDO - MUXIA»; «PLAYA CALA SANTANYÍ» is the cove's name). Kept whole when less than two
+    words would be left, or the last of them a preposition or an article («EMBALSE DE BORNOS»)."""
+    if not municipality:
+        return name
+    words, tail = name.split(" "), fold(municipality).split()
+    num = 1 if NUMERAL.fullmatch(words[-1]) else 0
+    end = len(words) - num
+    head = words[:max(0, end - len(tail))]
+    if [fold(w) for w in words[len(head):end]] != tail:
+        return name
+    dash = bool(head) and head[-1] == "-"
+    if not (inland or dash):
+        return name
+    if dash:
+        head.pop()
+    if len(head) < 2 or head[-1].lower() in JOINS | ARTICLES:
+        return name
+    return " ".join(head + words[end:])
+
+
+def article_first(name: str, municipality: str | None, inland: bool = False) -> str:
+    """A trailing article moved to the front of the words it belongs to: the municipality's, when the name ends with
+    it and the municipality has that article («RIO TAMBRE PINO (O)» in «Pino (O)» → «RIO TAMBRE O PINO»), otherwise,
+    at sea, the words after the first, the kind of water («PLAYA CANTERAS (LAS)» → «PLAYA LAS CANTERAS», «PLAYA POZO
+    (EL)-EL VIEJO» → «PLAYA EL POZO-EL VIEJO»). An inland name whose article is not its municipality's stays as
+    written: the words it belongs to are not known."""
+    m = TAIL_ARTICLE.match(name)
+    if not m:
+        return name
+    head, art, tail = m["head"].split(" "), m["art"], m["tail"]
+    own = re.fullmatch(r"(?P<stem>.+) \((?P<art>[^)]+)\)", municipality or "")
+    stem = own["stem"] if own and fold(own["art"]) == fold(art) else ""
+    n = len(stem.split())
+    if stem and n <= len(head) and [fold(w) for w in head[-n:]] == fold(stem).split():
+        at = len(head) - n
+    elif len(head) >= 2 and not inland:
+        at = 1
+    else:
+        return name
+    return " ".join(head[:at] + [art] + head[at:]) + tail
+
+
+def display(name: str, municipality: str | None = None, inland: bool = False) -> str:
     """A point name as the visitor reads it: without the PM tag that ends every name («PM1»), the spacing round a
-    bracket mended («D'ALBERCUIX( PORT» → «d'Albercuix (Port»), and, when the report writes it in capitals, with
-    capitals at its words: prepositions and conjunctions low after the first word («de», the Catalan «i» between two
-    words), an article low only after one of them («de la», but «Playa El Palmer», «Es Pujols»), roman numerals as
-    written («Playa del Muntanyar I», «Troya I (Américas I)»). The spelling is the Ministry's («Rio»)."""
+    bracket mended («D'ALBERCUIX( PORT» → «d'Albercuix (Port»), without the municipality it ends with
+    (without_municipality), a trailing article put first (article_first), and, when the report writes it in capitals,
+    with capitals at its words: prepositions and conjunctions low after the first word («de», the Catalan «i» between
+    two words), an article low only after one of them («de la», but «Playa El Palmer», «Es Pujols»), roman numerals as
+    written («Playa del Muntanyar I», «Troya I (Américas I)»). The spelling is the Ministry's («Rio»). `municipality`
+    is the Ministry's name for the point's municipality, the INE's way («Robledo (El)»), and `inland` says the point
+    is not at sea."""
     name = PM_TAG.sub("", name)
-    name = re.sub(r"\s*\(\s*", " (", re.sub(r"\s*\)", ")", name)).strip()
+    name = " ".join(re.sub(r"\s*\(\s*", " (", re.sub(r"\s*\)", ")", name)).split())
+    name = article_first(without_municipality(name, municipality, inland), municipality, inland)
     if name != name.upper():
         return name
     parts = re.split(r"(\s+|-|/|\(|\)|')", name)
@@ -174,7 +236,7 @@ def display(name: str) -> str:
 def point_names(points: dict[str, dict]) -> dict[str, str | Text]:
     """{code: the name the map shows}: display(), and «, punto 2» when another point of the same municipality reads the
     same without its PM tag (Los Urrutias PM1 and PM2)."""
-    shown = {c: display(p["name"]) for c, p in points.items()}
+    shown = {c: display(p["name"], p.get("municipality_name"), p.get("kind") == "C") for c, p in points.items()}
     same = Counter((p.get("municipality"), shown[c]) for c, p in points.items())
     out = {}
     for c, p in points.items():
@@ -352,7 +414,8 @@ def build() -> None:
         "points": cols, "places": places, "unplaced": unplaced,
         "near": near, "near_excellent_sea": near_sea,
         "totals": totals_doc(src["totals"]),
-        "rules": {"thresholds": THRESHOLDS, "text": RULE, "position": POSITION, "links": LINKS},
+        "rules": {"thresholds": THRESHOLDS, "text": RULE, "position": POSITION, "links": LINKS,
+                  "muni_km": MUNI_KM, "station_km": STATION_KM},
         "description": description, "note": NOTE,
     })
 
