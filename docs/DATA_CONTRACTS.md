@@ -3106,7 +3106,7 @@ interim `inpro_rogativas`:
  "rogation": {"records": 2824, "places": 79,   // INPRO's records in Spain (spain_unciv_drought.rogations)
               "first_year": 1333, "last_year": 1949,
               "excluded": {"Carcassonne": 2},  // EXCLUDE: points that fall in Spain by an error of the source
-              "outside": 710,                  // records abroad (Portugal, France, Italy, the Americas)
+              "outside": 710,                  // records abroad (Europe, the Americas, the Philippines)
               "top": [{"place": "Murcia", "province": "Murcia", "records": 451}, …],   // the ten with most
               "rain_pct": 33, "costs": [[null, "Medieval era", 10], …]}}   // conventions (E528)
 ```

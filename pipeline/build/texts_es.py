@@ -993,11 +993,12 @@ SOURCES = {
     },
     "inpro_rogativas": {
         "title": "INPRO, base de datos internacional de rogativas pro pluvia (rogativas por lluvia fechadas, 1333-1949)",
-        "publisher": "Universidad de Zaragoza (F. Domínguez-Castro y otros), en figshare",
+        "publisher": "F. Domínguez-Castro y otros (Universidad de Zaragoza, CSIC y otros centros), en figshare",
         "license": "CC0 1.0 (datos); artículo CC BY 4.0",
-        "description": "Las fechas de 3536 rogativas pro pluvia (oraciones públicas para pedir lluvia) que los "
-        "historiadores han encontrado en archivos de pueblos y ciudades de España, Portugal, Francia, Italia y América, "
-        "con el lugar, sus coordenadas, el tipo de fuente y su fiabilidad (Domínguez-Castro y otros, Scientific Data 8, "
+        "description": "3536 registros de rogativas pro pluvia (oraciones públicas para pedir lluvia) que los "
+        "historiadores han encontrado en archivos de pueblos y ciudades de 11 países de Europa, América y Filipinas: "
+        "el año (y la estación, el mes o el día cuando se saben), el lugar, sus coordenadas, el tipo de fuente y su "
+        "fiabilidad (Domínguez-Castro y otros, Scientific Data 8, "
         "186, 2021). Los registros dicen cuándo se hizo una rogativa, no si llovió después; cuántas tiene cada lugar "
         "depende de qué archivos se han estudiado.",
         "used_for": ["Mod de Unciv: la línea de la Civilopedia de la rogativa en la sequía, la página de jugar y el "

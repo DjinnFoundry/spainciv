@@ -259,11 +259,14 @@ class RogationEventsTest(unittest.TestCase):
         self.assertEqual(self.texts["rogation_rain"]["es"], "Llueve a tiempo tras más o menos una de cada tres rogativas.")
         self.assertEqual(self.texts["rogation_rain"]["en"], "Rain comes in time after roughly one in three processions.")
         pedia = self.texts["pedia_rogation"]
-        self.assertIn("INPRO", pedia["es"])
+        self.assertIn("INPRO (Domínguez-Castro y otros, de la Universidad de Zaragoza, el CSIC y otros centros)", pedia["es"])
+        self.assertIn("INPRO database (Domínguez-Castro and others, of the University of Zaragoza, the CSIC and other centres)",
+                      pedia["en"])
+        self.assertIn("reúne 7 registros de rogativas", pedia["es"])  # records, not dates: many have no day or month
         self.assertIn("convención", pedia["es"])
         self.assertIn("rule of the game", pedia["en"])
         # centuries, not years (Unciv's Spanish would write 1333 as 1.333)
-        self.assertIn("Las más antiguas son del siglo XIV. Las más recientes, del siglo XX.", pedia["es"])
+        self.assertIn("Los más antiguos son del siglo XIV. Los más recientes, del siglo XX.", pedia["es"])
         self.assertIn("The oldest are from the 14th century. The latest are from the 20th century.", pedia["en"])
         self.assertEqual((D.unciv_count(2824)["es"], D.unciv_count(2824)["en"], D.unciv_count(79)["es"]),
                          ("2.824", "2,824", "79"))

@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from pipeline.build.texts_es import SOURCES
 from pipeline.sources.es import inpro_rogativas as I
 
 HEADER = "Year;Season;Month ;Day;Cause;Location;Latatitude ;Longitude;Type of source;Reliability;Source"
@@ -66,6 +67,19 @@ class ProcessTest(unittest.TestCase):
     def test_a_wrong_sha256_fails(self):
         with self.assertRaisesRegex(I.InproError, "SHA256"):
             self.process(data(), "0" * 64)
+
+
+class InfoTest(unittest.TestCase):
+    def test_the_credit_and_the_coverage(self):
+        """INPRO is by Domínguez-Castro and 16 others from many centres, not one university's; its homepage moved to
+        the CSIC; its 153 places are in 11 countries, the Philippines among them (Manila)."""
+        info = I.InproRogativas.info
+        self.assertEqual(info.homepage, "https://inpro.csic.es/")
+        self.assertIn("Domínguez-Castro and others (Universidad de Zaragoza, CSIC and other centres)", info.publisher)
+        self.assertIn("11 countries of Europe, the Americas and the Philippines", info.description)
+        es = SOURCES["inpro_rogativas"]
+        self.assertIn("Domínguez-Castro y otros (Universidad de Zaragoza, CSIC y otros centros)", es["publisher"])
+        self.assertIn("11 países de Europa, América y Filipinas", es["description"])
 
 
 if __name__ == "__main__":

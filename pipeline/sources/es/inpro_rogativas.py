@@ -1,5 +1,5 @@
 """INPRO, the INternational Pro pluvia ROgation database: the dated pro pluvia rogations (public prayers for rain)
-that historians have found in the archives of Spain, Portugal, France, Italy and the Americas, 1333-1949 (DECISIONS
+that historians have found in archives of 11 countries in Europe, the Americas and the Philippines, 1333-1949 (DECISIONS
 F214, E528). The Unciv drought's rogation choice cites it (pipeline/build/spain_unciv_drought.py).
 
 * Paper: Domínguez-Castro F. et al., «Dating historical droughts from religious ceremonies, the international pro
@@ -74,11 +74,12 @@ class InproRogativas(Source):
     info = SourceInfo(
         id="inpro_rogativas",
         title="INPRO, the International Pro pluvia Rogation database (dated rogations for rain, 1333-1949)",
-        publisher="Universidad de Zaragoza (F. Domínguez-Castro and others), on figshare",
-        homepage="http://inpro.unizar.es/",
+        publisher="F. Domínguez-Castro and others (Universidad de Zaragoza, CSIC and other centres), on figshare",
+        homepage="https://inpro.csic.es/",
         license="CC0 1.0 (dataset); paper CC BY 4.0",
-        description="The dates of 3,536 pro pluvia rogations (public prayers for rain) that historians found in the "
-        "archives of towns in Spain, Portugal, France, Italy and the Americas, with the place, its coordinates, the "
+        description="3,536 records of pro pluvia rogations (public prayers for rain) that historians found in the "
+        "archives of towns in 11 countries of Europe, the Americas and the Philippines: the year (and the season, month "
+        "or day when known), the place, its coordinates, the "
         "type of source and its reliability (Domínguez-Castro et al., Scientific Data 8, 186, 2021). The records say "
         "when a rogation was held, not whether it rained after it; how many a place has depends on which archives have "
         "been studied.",

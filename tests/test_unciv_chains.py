@@ -491,18 +491,23 @@ class PageAndReadmeTest(unittest.TestCase):
         words = {"es": ("Sacar el santo en rogativa", "33 %", "pagas cultura, 10 antes de la Edad Media",
                         f"{r['places']} lugares, de {r['first_year']} a {r['last_year']}", "2824 registros",
                         "no si llovió después", f"<td>{top['place']}</td><td>{top['province']}</td>",
-                        "10.1038/s41597-021-00952-5", "<details>"),
+                        "10.1038/s41597-021-00952-5", "<details>", "el CSIC y otros centros",
+                        "las rogativas, de INPRO (Domínguez-Castro y otros, 2021, CC0)"),
                  "en": ("Carry the saint out to pray for rain", "33%", "you pay culture, 10 before the Medieval era",
                         f"{r['places']} places, from {r['first_year']} to {r['last_year']}", "2,824 records",
                         "not whether it rained after them", f"<td>{top['place']}</td><td>{top['province']}</td>",
-                        "10.1038/s41597-021-00952-5", "<details>")}
+                        "10.1038/s41597-021-00952-5", "<details>", "the CSIC and other centres",
+                        "the rogations from INPRO (Domínguez-Castro and others, 2021, CC0)")}
         for lang, page in self.pages.items():
             page = " ".join(page.split())
             for needle in words[lang]:
                 self.assertIn(needle, page, (lang, needle))
         readme = " ".join(self.readme.split())
-        for needle in ("sacar el santo en rogativa", "carrying the saint out to pray for rain", "2824 fechas",
-                       "2,824 dates", f"| {top['place']} | {top['province']} | {top['records']} |",
+        for needle in ("sacar el santo en rogativa", "carrying the saint out to pray for rain", "2824 registros",
+                       "2,824 records", "| Lugar | Provincia | Registros |", "| Place | Province | Records |",
+                       f"| {top['place']} | {top['province']} | {top['records']} |",
+                       "Domínguez-Castro y otros, de la Universidad de Zaragoza, el CSIC y otros centros",
+                       "Domínguez-Castro and others, of the University of Zaragoza, the CSIC and other centres",
                        "INPRO dice cuándo se hicieron las rogativas", "INPRO records when the rogations were held"):
             self.assertIn(needle, readme)
 
