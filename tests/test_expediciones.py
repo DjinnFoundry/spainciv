@@ -22,7 +22,8 @@ INTERIM = ROOT / "data" / "interim" / "es"
 # judgement of the place, DECISIONS E423).
 NEVER = ("crime", "crime_type", "foreign_born", "religious_weddings", "participacion", "fragmentacion", "elecciones",
          "affiliates", "registered_unemployment", "municipal_debt", "debt_years", "oldest_old", "centenarians", "lynx", "bear",
-         "wolf", "imperial_eagle", "bearded_vulture", "caza_conejo", "caza_corzo", "caza_jabali", "huelgas")
+         "wolf", "imperial_eagle", "bearded_vulture", "caza_conejo", "caza_corzo", "caza_jabali", "huelgas",
+         "empleo_publico")
 
 
 def geoid(k: int, owner: list[int]) -> str:
