@@ -1,6 +1,8 @@
-"""sources/es/mites_huelgas.py: the index page's editions, the two sheet layouts (a column per month; the accumulated
-block with the Ministry's ratio) on rows made up here in the workbooks' layout, the identities, a blank province, and
-a workbook written byte by byte; and, when it has been downloaded, the October 2026 edition."""
+"""sources/es/mites_huelgas.py: the index page's editions, the sheet layouts (a column per month; the accumulated
+block with the Ministry's ratio, with and without it) on rows made up here in the workbooks' layout, the identities, a
+blank province, the Ministry's provisional note, a workbook written byte by byte, fetch and process; the real sheets of
+May 2026 (accumulated by territorial effect) and of the annual table by community of 2020; and, when it has been
+downloaded, the October 2026 edition."""
 
 import json
 import tempfile
@@ -100,6 +102,12 @@ class EditionsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no December edition of 2020"):
             H.editions(page, date(2021, 3, 10))
 
+    def test_an_xlsx_link_fails_and_is_never_cut_to_xls(self):
+        page = self.PAGE + f' <a href="{H.BASE}hue21marpublicacion/hue_SS_03_21.xlsx">'
+        self.assertEqual([m[0] for m in H.LINK.finditer(page)][-1], "hue21febpublicacion/hue_SS_02_21.xls")
+        with self.assertRaisesRegex(ValueError, r"hue_SS_03_21\.xlsx; core/xls reads only \.xls"):
+            H.editions(page, date(2021, 4, 10))
+
     def test_a_link_naming_two_months_fails(self):
         with self.assertRaisesRegex(ValueError, "two different months"):
             H.editions(self.PAGE + f' {H.BASE}hue21marpublicacion/hue_SS_04_21.xls', date(2021, 5, 1))
@@ -111,6 +119,7 @@ class MonthlyTest(unittest.TestCase):
         self.assertEqual(e["year"], 2025)
         self.assertEqual(e["to"], "2025-12")
         self.assertEqual(e["updated"], "2026-03-05")  # «5 de Marzo»: the month's capital letter
+        self.assertFalse(e["provisional"])  # the note does not say «Datos provisionales»
         self.assertEqual(e["provinces"], {c: days_of(c) for c in PROVINCES})
         self.assertEqual(e["total"], sum(days_of(c) for c in PROVINCES))
         self.assertEqual(e["blank"], [])
@@ -133,6 +142,11 @@ class MonthlyTest(unittest.TestCase):
         e = H.parse_months(monthly_sheet(blank=("20",)))
         self.assertEqual(e["blank"], ["20"])
         self.assertEqual(e["total"] - sum(e["provinces"].values()), days_of("20"))
+
+    def test_two_blank_rows_fail_as_such(self):
+        # one top-level (La Rioja) and one in a multi-province community (Gipuzkoa)
+        with self.assertRaisesRegex(ValueError, r"2 province rows without figures \['20', '26'\]"):
+            H.parse_months(monthly_sheet(blank=("26", "20")))
 
     def test_a_missing_or_repeated_province_fails(self):
         with self.assertRaisesRegex(ValueError, r"provinces missing \['04'\]"):
@@ -160,11 +174,18 @@ class MonthlyTest(unittest.TestCase):
 class AccumulatedTest(unittest.TestCase):
     def test_reads_days_and_ratio_by_header_text(self):
         e = H.parse_accumulated(accumulated_sheet())
-        self.assertEqual((e["year"], e["to"], e["updated"]), (2026, "2026-10", "2026-11-07"))
+        self.assertEqual((e["year"], e["to"], e["updated"], e["provisional"]), (2026, "2026-10", "2026-11-07", True))
         self.assertEqual(e["provinces"], {c: days_of(c) for c in PROVINCES})
         self.assertEqual(e["ratio"]["04"], days_of("04") / 100)
         self.assertEqual(e["ratio"]["ES"], e["total"] / 100)
         self.assertEqual(len(e["ratio"]), 53)
+
+    def test_the_ratio_column_is_optional(self):
+        rows = [[c if c is None or "1000" not in c else "OTRA COSA" for c in r] if k == 6 else r
+                for k, r in enumerate(accumulated_sheet())]
+        e = H.parse_accumulated(rows)
+        self.assertNotIn("ratio", e)
+        self.assertEqual(e["provinces"], {c: days_of(c) for c in PROVINCES})
 
     def test_parse_book_prefers_the_sheet_with_the_ratio(self):
         book = {"HUE-SS-4-II": monthly_sheet(year=2026, months=10), "HUE-SS-5": accumulated_sheet()}
@@ -182,19 +203,59 @@ class AccumulatedTest(unittest.TestCase):
             H.parse_accumulated(rows)
 
 
+class TerritorialTest(unittest.TestCase):
+    ROWS = json.loads((FIXTURES / "hue_ss4_2026_05.json").read_text())["rows"]
+
+    def test_the_real_sheet_of_may_2026(self):
+        # an edition with no HUE-SS-5 and no HUE-SS-4-II: only the accumulated days by territorial effect
+        e = H.parse_book({"Indice": [["Trabajadores participantes en huelgas y jornadas no trabajadas, según "
+                                      "repercusión territorial de las huelgas"]], "HUE-SS-4": self.ROWS})
+        self.assertEqual((e["year"], e["to"], e["updated"], e["provisional"]), (2026, "2026-05", "2026-06-05", True))
+        self.assertEqual((e["total"], len(e["provinces"]), e["blank"]), (649576, 52, []))
+        self.assertEqual((e["provinces"]["20"], e["provinces"]["26"], e["provinces"]["51"]), (49178, 2703, 148))
+        self.assertNotIn("ratio", e)
+
+    def test_the_days_column_is_the_accumulated_one_under_the_days_header(self):
+        rows = [list(r) for r in self.ROWS]
+        k = next(i for i, r in enumerate(rows) if r and (r[0] or "").strip() == "TOTAL")
+        rows[k][2] = "1.0"  # the participants' accumulated column: not read
+        self.assertEqual(H.parse_territorial(rows)["total"], 649576)
+        rows[k][4] = "1.0"
+        with self.assertRaisesRegex(ValueError, "TOTAL is 1"):
+            H.parse_territorial(rows)
+
+
+class AnnualTest(unittest.TestCase):
+    def test_the_annual_table_of_2020_gives_la_rioja(self):
+        rows = json.loads((FIXTURES / "hue_r3_2020.json").read_text())["rows"]
+        got = H.annual_days(rows)
+        self.assertEqual(got["26"], 85)
+        self.assertEqual(got["28"], 25945)
+        self.assertEqual(sorted(got), sorted(["33", "07", "39", "28", "30", "31", "26"]))  # Ceuta and Melilla share a row
+
+    def test_parse_book_adds_it_for_a_blank_one_province_community(self):
+        r3 = json.loads((FIXTURES / "hue_r3_2020.json").read_text())["rows"]
+        e = H.parse_book({"HUE-SS-R3": r3, "HUE-SS-4-II": monthly_sheet(year=2020, blank=("26",))})
+        self.assertEqual(e["annual"], {"26": 85})
+        self.assertNotIn("annual", H.parse_book({"HUE-SS-R3": r3, "HUE-SS-4-II": monthly_sheet(year=2020)}))
+
+
+def write_book(rows) -> bytes:
+    """A one-sheet .xls workbook (HUE-SS-4-II) with `rows` as text cells."""
+    cells = b""
+    for r, row in enumerate(rows):
+        for c, v in enumerate(row):
+            if v is not None:
+                cells += rec(xls.LABEL, cell_head(r, c) + xl_string(v, wide=True))
+    return compound(workbook([("HUE-SS-4-II", False, cells)]))
+
+
 class WorkbookTest(unittest.TestCase):
-    def write(self, rows) -> bytes:
-        cells = b""
-        for r, row in enumerate(rows):
-            for c, v in enumerate(row):
-                if v is not None:
-                    cells += rec(xls.LABEL, cell_head(r, c) + xl_string(v, wide=True))
-        return compound(workbook([("HUE-SS-4-II", False, cells)]))
 
     def test_a_workbook_written_here_and_an_html_page(self):
         with tempfile.TemporaryDirectory() as tmp:
             good, bad = Path(tmp) / "a.xls", Path(tmp) / "b.xls"
-            good.write_bytes(self.write(monthly_sheet()))
+            good.write_bytes(write_book(monthly_sheet()))
             bad.write_bytes(b"<!DOCTYPE html><html>error</html>")
             self.assertTrue(H.is_workbook(good))
             self.assertFalse(H.is_workbook(bad))
@@ -211,6 +272,49 @@ class WorkbookTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, r"hue19dicpublicacion/hue_SS_12_19\.xls is not a workbook"):
                     src.fetch()
             discard.assert_called_once_with("hue_SS_12_19.xls")
+
+    def test_fetch_force_downloads_every_edition_again(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            index, book = Path(tmp) / "index.html", Path(tmp) / "x.xls"
+            index.write_text(EditionsTest.PAGE)
+            book.write_bytes(write_book(monthly_sheet()))
+            src = H.MitesHuelgas()
+            calls = []
+            def download(url, name, **kw):
+                calls.append((name, kw.get("force")))
+                return index if name == H.INDEX_FILE else book
+            with mock.patch.object(src, "download", side_effect=download), \
+                    mock.patch.object(H, "date", wraps=date) as d:
+                d.today.return_value = date(2021, 3, 10)
+                src.fetch(force=True)
+                self.assertEqual(calls, [(H.INDEX_FILE, True), ("hue_SS_12_19.xls", True), ("hue_SS_12_20.xls", True),
+                                         ("hue_SS_02_21.xls", True)])
+                calls.clear()
+                src.fetch()
+                self.assertTrue(all(force is False for _, force in calls))
+
+    def test_process_says_fetch_again_for_a_missing_workbook(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / H.INDEX_FILE).write_text(EditionsTest.PAGE)
+            src = H.MitesHuelgas()
+            with mock.patch.object(type(src), "raw_dir", new_callable=mock.PropertyMock, return_value=Path(tmp)), \
+                    mock.patch.object(H, "date", wraps=date) as d:
+                d.today.return_value = date(2021, 3, 10)
+                with self.assertRaisesRegex(ValueError, r"missing or not a workbook \(fetch it again from .*hue_SS_12_19\.xls\)"):
+                    src.process()
+
+
+class VintageTest(unittest.TestCase):
+    def test_names_the_editions(self):
+        eds = {str(y): {"to": f"{y}-12", "updated": f"{y + 1}-03-07"} for y in range(2019, 2026)}
+        eds["2026"] = {"to": "2026-10", "updated": "2026-11-07"}
+        self.assertEqual(H.vintage(eds), "avances de diciembre de los años 2019 a 2025 y el avance de octubre de 2026; "
+                                         "actualizado el 7 de noviembre de 2026")
+        from pipeline.build.texts_es import vintage
+        self.assertEqual(vintage(H.vintage(eds))["en"], "December releases of 2019 to 2025 and the release of "
+                                                        "October 2026; updated 7 November 2026")
+        del eds["2026"]
+        self.assertEqual(vintage(H.vintage({"2019": eds["2019"]}))["en"], "December release of 2019; updated 7 March 2020")
 
 
 @unittest.skipUnless((RAW / "mites_huelgas" / "hue_SS_10_26.xls").exists(), "the October 2026 edition is not downloaded")

@@ -200,11 +200,13 @@ _VINTAGE_WORDS = [("(population ", "(población "), ("1 arc-minute", "1 minuto d
 # The few vintages a Spanish source writes in Spanish, and their English.
 _ES_DATE = re.compile(r"\b(?:(\d{1,2}) de )?(" + "|".join(MONTHS) + r") de (\d{4})\b")
 _ES_QUARTER = re.compile(r"\b(\d)\.º trimestre de (\d{4})\b")
+_ES_YEARS = re.compile(r"\b(\d{4}) a (\d{4})\b")  # «de 2019 a 2025»
 _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("pliegos de condiciones", "product specifications"),
                      ("Cobertura de banda ancha", "Broadband coverage"), ("viviendas turísticas", "tourist dwellings"),
                      ("valor tasado", "appraised value"), ("Paro registrado por municipios", "registered unemployment by municipality"),
                      ("Afiliados por municipio", "affiliates by municipality"),
-                     ("afiliados a último día del mes", "affiliates on the last day of the month"),
+                     ("avances de diciembre de los años ", "December releases of "),
+                     ("avance de diciembre del año ", "December release of "), (" y el avance de ", " and the release of "),
                      ("tabla 30825 (fuentes de ingreso)", "table 30825 (income sources)"),
                      ("Mercado de trabajo y pensiones en las fuentes tributarias", "Labour market and pensions in the tax sources"),
                      ("estadística municipal", "municipal statistics"),
@@ -228,6 +230,7 @@ def vintage(text: str | None) -> Text | str | None:
         es = es.replace(en_word, es_word)
     en = _ES_DATE.sub(lambda m: " ".join(filter(None, [m.group(1), EN_MONTHS[MONTHS.index(m.group(2))], m.group(3)])), text)
     en = _ES_QUARTER.sub(lambda m: f"Q{m.group(1)} {m.group(2)}", en)
+    en = _ES_YEARS.sub(r"\1 to \2", en)
     for es_word, en_word in _VINTAGE_WORDS_ES:
         en = en.replace(es_word, en_word)
     return tr(es, en)

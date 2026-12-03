@@ -127,5 +127,5 @@ class SsAfiliadosRegimenes(Source):
     def process(self):
         out = parse((self.raw_dir / FILE).read_bytes().decode("cp1252"))
         last = out["months"][-1]
-        return {"vintage": f"Seguridad Social, afiliados a último día del mes, {month_name(FIRST_MONTH)}–{month_name(last)}",
+        return {"vintage": f"{month_name(FIRST_MONTH)}–{month_name(last)}",
                 "_files": [FILE], **out, "rule": RULE}
