@@ -88,13 +88,21 @@ def hex_categories(geoids: list[str], weights: list, debt: dict[str, float], sav
     return out
 
 
+def decimals(years: float) -> int:
+    """Decimals a figure of years is shown with: one under the last band (10), whole years from there (the advisor's
+    table, deudaAnos.js, follows the same rule)."""
+    return 1 if years < BANDS[-1] else 0
+
+
 def _euros(x: float) -> Text:
     return tr("{x} €", "€{x}").format(x=Num(x, 0))
 
 
 def line(name: str, debt: float | None, saving: float | None, year: int) -> Text:
-    """«Abla: 3,2 años (deuda de 484.877 € ÷ ahorro bruto de 150.120 € en 2024)»: one decimal under 10 years, whole
-    years from there; a town hall with no debt, without savings or without a liquidation says so."""
+    """«Valmojado: 2,3 años (deuda de 596.909 € ÷ ahorro bruto de 261.284 € en 2024)»: one decimal under 10 years,
+    whole years from there; a town hall with no debt, without savings or without a liquidation («Abla: sin liquidación
+    de 2024») says so. A ratio just under a band's edge that would round up to it says «menos de N años», so the figure
+    never reads as the next class (0,991 is «menos de 1 año», not «1,0 años»)."""
     y = str(year)
     if saving is None:
         return tr("{name}: sin liquidación de {y}", "{name}: no {y} liquidation").format(name=name, y=y)
@@ -107,16 +115,19 @@ def line(name: str, debt: float | None, saving: float | None, year: int) -> Text
     years = debt / saving
     if round(years, 1) == 0:
         shown = tr("menos de 0,1 años", "under 0.1 years")
+    elif edge := next((e for e in BANDS if years < e <= round(years, decimals(years))), None):
+        shown = tr("menos de {n} años", "under {n} years").format(n=edge) if edge > 1 else tr("menos de 1 año", "under 1 year")
     else:
-        shown = tr("{n} años", "{n} years").format(n=Num(years, 1 if years < BANDS[-1] else 0))
+        shown = tr("{n} años", "{n} years").format(n=Num(years, decimals(years)))
     return tr("{name}: {years} (deuda de {d} ÷ ahorro bruto de {s} en {y})",
               "{name}: {years} (debt of {d} ÷ gross savings of {s} in {y})").format(
         name=name, years=shown, d=_euros(debt), s=_euros(saving), y=y)
 
 
 def figures(codes: list[str], debt: dict[str, float], saving: dict[str, float]) -> dict:
-    """Sums over the municipalities `codes` that have a liquidation: debt, savings, years (None without savings), how
-    many report of how many, and how many fall in each class."""
+    """Sums over the municipalities `codes` that have a liquidation: debt, savings, years, how many report of how many,
+    and how many fall in each class. `years` is None both when none reports and when the summed savings are ≤ 0;
+    `no_savings_sum` tells the second apart."""
     reporting = [c for c in codes if c in saving]
     owed, saved = sum(debt[c] for c in reporting), sum(saving[c] for c in reporting)
     classes = dict.fromkeys(INDEX, 0)
@@ -124,6 +135,7 @@ def figures(codes: list[str], debt: dict[str, float], saving: dict[str, float]) 
         classes[category(debt[c], saving[c])] += 1
     return {"debt": round(owed), "saving": round(saved),
             "years": round(owed / saved, 2) if reporting and saved > 0 else None,
+            "no_savings_sum": bool(reporting) and saved <= 0,
             "reporting": len(reporting), "municipalities": len(codes),
             "no_debt": classes["no_debt"], "no_savings": classes["no_savings"], "classes": classes}
 
@@ -181,8 +193,9 @@ def lens(conprel: dict, debt: dict, names: dict[str, str], geoids: list[str], we
         "ayuntamientos con liquidación, que deben el {covered} de la deuda: {spain} años. CONPREL consolida el "
         "ayuntamiento con sus organismos autónomos y la deuda cuenta además otros entes dependientes; no entran los "
         "ingresos de capital (capítulos 6 y 7), y un año sin ahorro puede ser puntual. Un hexágono suma la deuda y el "
-        "ahorro de sus municipios con liquidación, repartidos por población, y queda en blanco si ninguno la tiene; "
-        "el tooltip da la cifra de cada municipio.",
+        "ahorro de sus municipios con liquidación, repartidos por población, y queda en gris si ninguno la tiene. Como "
+        "la clase es la de la suma, un hexágono mixto puede esconder un ayuntamiento sin ahorro; el tooltip da la "
+        "cifra de cada municipio.",
         "Each town hall's outstanding debt at {date} (Excessive Deficit Procedure; Ministerio de Hacienda, file of "
         "{debt_updated}) divided by its {y} gross savings (ahorro bruto): what it took in from current operations "
         "(chapters 1 to 5) less what it spent on them, interest included (chapters 1 to 4), as Hacienda defines "
@@ -196,7 +209,8 @@ def lens(conprel: dict, debt: dict, names: dict[str, str], geoids: list[str], we
         "{spain} years. CONPREL consolidates the town hall with its organismos autónomos and the debt also counts "
         "other dependent bodies; capital income (chapters 6 and 7) is left out, and a year without savings can be a "
         "one-off. A hex adds the debt and savings of its municipalities with a liquidation, split by population, and "
-        "is blank if none has one; the tooltip gives each municipality's figure.").format(
+        "is left grey if none has one. As the class is that of the sums, a mixed hex can hide a town hall without "
+        "savings; the tooltip gives each municipality's figure.").format(
         date=date_text(date.fromisoformat(debt["date"])), debt_updated=date_text(date.fromisoformat(debt["updated"])),
         conprel_updated=date_text(date.fromisoformat(conprel["updated"])), y=y, n=spain["reporting"],
         covered=share_text(covered, 1), spain=Num(spain["years"], 1))

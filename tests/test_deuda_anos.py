@@ -94,9 +94,22 @@ class Lines(unittest.TestCase):
         return pick(text, "es"), pick(text, "en")
 
     def test_years_with_the_sum_in_each_language(self):
-        self.assertEqual(self.both(Y.line("Abla", 484877.4, 150120.2, 2024)), (
-            "Abla: 3,2 años (deuda de 484.877 € ÷ ahorro bruto de 150.120 € en 2024)",
-            "Abla: 3.2 years (debt of €484,877 ÷ gross savings of €150,120 in 2024)"))
+        self.assertEqual(self.both(Y.line("Villaejemplo", 484877.4, 150120.2, 2024)), (
+            "Villaejemplo: 3,2 años (deuda de 484.877 € ÷ ahorro bruto de 150.120 € en 2024)",
+            "Villaejemplo: 3.2 years (debt of €484,877 ÷ gross savings of €150,120 in 2024)"))
+
+    def test_a_ratio_just_under_a_band_edge_never_reads_as_the_next_class(self):
+        # 249,595 ÷ 251,762 = 0.991: «Menos de 1 año» on the map, so not «1,0 años»
+        self.assertEqual(self.both(Y.line("X", 249_595, 251_762, 2024)), (
+            "X: menos de 1 año (deuda de 249.595 € ÷ ahorro bruto de 251.762 € en 2024)",
+            "X: under 1 year (debt of €249,595 ÷ gross savings of €251,762 in 2024)"))
+        self.assertEqual(Y.category(249_595, 251_762), "under_1")
+        self.assertEqual(pick(Y.line("X", 4_970, 1_000, 2024), "es").split(" (")[0], "X: menos de 5 años")
+        self.assertEqual(pick(Y.line("X", 9_960, 1_000, 2024), "es").split(" (")[0], "X: menos de 10 años")
+        # off the edge, or at it, the plain figure
+        self.assertEqual(pick(Y.line("X", 9_940, 1_000, 2024), "es").split(" (")[0], "X: 9,9 años")
+        self.assertEqual(pick(Y.line("X", 1_000, 1_000, 2024), "es").split(" (")[0], "X: 1,0 años")
+        self.assertEqual(pick(Y.line("X", 10_400, 1_000, 2024), "es").split(" (")[0], "X: 10 años")
 
     def test_whole_years_from_ten_and_a_tiny_ratio(self):
         self.assertEqual(self.both(Y.line("X", 1_234_000, 100_000, 2024))[0],
@@ -148,6 +161,23 @@ class AdvisorDoc(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "2023"):
             Y.doc(conprel(), {**debt_doc(), "date": "2023-12-31"}, GEOIDS)
 
+    def test_liquidation_without_debt_row_fails(self):
+        owed = {c: v for c, v in DEBT.items() if c != "28183"}
+        with self.assertRaisesRegex(RuntimeError, "28183"):
+            Y.doc(conprel(), {**debt_doc(), "municipalities": owed}, GEOIDS)
+
+    def test_a_code_off_the_map_fails(self):
+        with self.assertRaisesRegex(RuntimeError, "99999"):
+            Y.doc(conprel(), {**debt_doc(), "municipalities": {**DEBT, "99999": 1.0}}, GEOIDS)
+
+    def test_reported_savings_that_add_up_negative_are_not_missing_data(self):
+        # Madrid alone: 3,000 of debt and -10 of savings
+        f = Y.figures(["28079"], DEBT, SAVING)
+        self.assertEqual((f["years"], f["no_savings_sum"], f["reporting"]), (None, True, 1))
+        alava = self.doc["provinces"]["01"]
+        self.assertEqual((alava["years"], alava["no_savings_sum"]), (None, False))
+        self.assertFalse(self.doc["spain"]["no_savings_sum"])
+
 
 class LensContract(unittest.TestCase):
     def setUp(self):
@@ -197,6 +227,10 @@ class Source(unittest.TestCase):
                                            "informacioneells/2025/deuda-viva-ayuntamientos-202512.xlsx")
         self.assertEqual(s.info.title, "Deuda viva de las Entidades Locales: outstanding debt of every town hall at 31 "
                                        "December 2025")
+
+    def test_the_spanish_title_moves_with_conprel(self):
+        from pipeline.build.texts_es import SOURCES
+        self.assertIn(f"31 de diciembre de {C.YEAR}", SOURCES["deuda_viva_cierre_conprel"]["title"])
 
 
 if __name__ == "__main__":

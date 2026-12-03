@@ -14,6 +14,7 @@ import re
 from ..core.lang import Text, num, pct, tr  # noqa: F401  (num and pct re-exported for the builders: Spanish by default)
 from ..sources.es.catastro import YEAR as CATASTRO_YEAR
 from ..sources.es.censos_fauna import WOLF_PAGE
+from ..sources.es.conprel import YEAR as CONPREL_YEAR
 from ..sources.es.especies import ART12_PAGE
 from ..sources.es.sisle import EARLIER as SISLE_EARLIER
 from ..sources.es.pmp_eell import ORDINAL as PMP_ORDINAL, QUARTER as PMP_QUARTER, YEAR as PMP_YEAR
@@ -1299,7 +1300,7 @@ SOURCES = {
         "used_for": ["Lente de deuda del ayuntamiento", "Consejero de Economía, apartado de Hacienda"],
     },
     "deuda_viva_cierre_conprel": {
-        "title": "Deuda viva de las Entidades Locales: la de cada ayuntamiento a 31 de diciembre de 2024",
+        "title": f"Deuda viva de las Entidades Locales: la de cada ayuntamiento a 31 de diciembre de {CONPREL_YEAR}",
         "license": "Información del sector público, reutilizable citando «Origen de los datos: Ministerio de Hacienda» "
         "y la fecha de actualización (Ley 37/2007; aviso legal de hacienda.gob.es)",
         "description": "El mismo fichero de deuda viva al cierre del año de la liquidación de presupuestos que usa el "
