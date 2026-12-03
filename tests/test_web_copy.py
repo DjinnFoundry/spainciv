@@ -12,6 +12,7 @@ from pipeline.core.store import read_web
 from tests import test_expedicion_js as X
 from tests import test_game_js as G
 from tests.test_game_requests_js import REQ
+from tests.test_game_diary_js import SETUP as DIARY
 
 DATA = ROOT / "sites" / "es" / "data"
 LANGS = ("es", "en")
@@ -163,6 +164,30 @@ class BuiltTextsTest(unittest.TestCase):
             for text in texts:
                 self.assertNotRegex(text, r"\d", text)
                 self.assertEqual(copy.web_problems(text, lang), [], text)
+
+    @unittest.skipUnless(G.NODE, "node is not installed")
+    def test_diary_lines(self):
+        """Every sentence the game's diary writes (DECISIONS E393): the hex of the day won at each try and lost, every
+        request met and unmet, every milestone and the undated lines. The expedition lines are the cards' findings,
+        checked above."""
+        for lang in LANGS:
+            texts = G.run(REQ + DIARY + """
+                const v = view({}, null), c = ctxFor(v), cell = pool[0];
+                const items = [
+                  ...[1, 2, 3, 4, 5, 6].map((tries) => hex(1, cell, { tries })), hex(1, cell, { won: false, tries: 6, best: 412 }),
+                  ...rg.pool.flatMap((req) => [true, false].map((won) => ({ k: 'req', day: 1, id: req.id, conds: req.conds,
+                    asker: R.asker(rg, req), won, tries: won ? 1 : 5, cell: won ? rg.answers(req)[0] : -1 }))),
+                  ...A.provincesOf(v).flatMap((p) => [{ k: 'album', fips: p.fips }, { k: 'new', fips: p.fips }]),
+                  ...v.communities.map((cm) => ({ k: 'community', code: cm.code })),
+                  ...M.MODES.filter((m) => m.wins).map((m) => ({ k: 'mode', id: m.id })),
+                  ...D.STREAKS.map((n) => ({ k: 'streak', n })),
+                ];
+                out([...items.map((x) => DP.itemText(x, c).text), ...DP.undatedLines({ games: 1, requests: 2, expeditions: 40 })]);
+            """, lang)
+            self.assertGreater(len(texts), 300)
+            for text in texts:
+                self.assertTrue(text and "{" not in text and "game." not in text, text)
+                self.assertEqual(copy.web_problems(text, lang), [], (lang, text))
 
 
 if __name__ == "__main__":

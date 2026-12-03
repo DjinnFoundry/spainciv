@@ -251,6 +251,24 @@ kbd {
 .gm-req-mark { flex: none; width: 1em; font-weight: bold; }
 .gm-req-ok .gm-req-mark { color: #6fc27a; }
 .gm-req-no .gm-req-mark { color: #e0705f; }
+/* the logbook (ext/game/diaryPanel.js) */
+.gm-tab { white-space: nowrap; padding-inline: 4px; } /* four tabs on one line, down to a phone */
+.gm-diary-title { margin: 0; font-family: var(--serif); font-size: 16px; font-weight: normal; color: var(--gold-bright); }
+.gm-diary-count { margin: 2px 0 6px; }
+.gm-diary-days { list-style: none; margin: 8px 0 0; padding: 0; }
+.gm-diary-day { border-top: 1px solid rgba(201,164,92,.25); padding: 8px 0 6px; }
+.gm-diary-day h4 { margin: 0 0 4px; font-family: var(--serif); font-size: 14px; font-weight: normal; color: var(--gold-bright); }
+.gm-diary-day h4::first-letter { text-transform: uppercase; }
+.gm-diary-lines { list-style: none; margin: 0; padding: 0; }
+.gm-diary-lines li { padding: 2px 0; overflow-wrap: anywhere; }
+.gm-diary-place { padding: 0; border: none; background: none; color: var(--gold-bright); font: inherit; text-decoration: underline dotted; text-underline-offset: 2px; cursor: pointer; }
+.gm-diary-xp { margin-right: 4px; padding: 0 6px; border: 1px solid var(--gold); border-radius: 9px; background: none; color: var(--gold-bright); font: 12px var(--sans); cursor: pointer; }
+.gm-diary-fold { margin: 4px 0 6px; font-size: 12px; color: var(--ink-dim); }
+.gm-diary-fold summary { cursor: pointer; }
+.gm-diary-fold p { margin: 3px 0 0; }
+.gm-diary-undated { border-top: 1px solid rgba(201,164,92,.25); padding-top: 8px; }
+.gm-diary-undated h4 { margin: 0 0 4px; font-family: var(--serif); font-size: 14px; font-weight: normal; color: var(--ink-dim); }
+.gm-diary-undated p { margin: 0 0 4px; }
 /* the province album (ext/game/albumPanel.js) */
 .al-title { margin: 0; font-family: var(--serif); font-size: 16px; font-weight: normal; color: var(--gold-bright); }
 .al-counts { margin: 2px 0 8px; color: var(--ink-dim); }
