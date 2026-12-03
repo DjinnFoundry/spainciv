@@ -20,6 +20,13 @@ What is data and what is convention (E419):
   (Unciv's `[Coastal] Cities` countable), and it covers this drought and the next one; one drought at a time (no
   warning while one is due or its penalty runs); the AI pays when it can (AI_PAY_WEIGHT_PCT).
 
+The rogation (DECISIONS A228, A229, E528, E529): one more way out of the warning, offered without a desalination plant
+in reserve. It costs culture (ROGATION_COSTS, on the fire brigades' era spans) and the drought, when it comes, finds rain
+with RAIN_PCT % chance (no penalty, as when the dam holds) or none (the penalty and lock-out of waiting). Both are the
+game's conventions. The data is INPRO's dated rogations for rain (pipeline/sources/es/inpro_rogativas.py): `rogations`
+counts the records in Spain, which the Civilopedia line, the page and the README cite. INPRO dates the rogations; it
+does not say whether it rained after them.
+
 Unciv 5.0.1: the warning fires from Global uniques with <upon turn start> and <with [N]% chance>; an expression's "/"
 gives 0 when it divides by zero (Operator.kt) and the result is rounded to an integer (Expressions.kt); a city is
 coastal when its centre is next to the coast (City.isCoastal).
@@ -28,20 +35,25 @@ coastal when its centre is next to the coast (City.isCoastal).
 from __future__ import annotations
 
 import json
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
-from ..core.lang import tr
+from ..core.geo import Shape, ShapeIndex
+from ..core.lang import Text, tr
+from ..sources.es.provinces import PROVINCES, display_name
 from . import unciv
 from . import game_copy as copy
 from . import unciv_events as ev
 from .spain_escasez import unruns
+from .spain_transit import spain_holder
 from .spain_unciv_fire import AI_PAY_WEIGHT_PCT, COSTS
+from .spain_unciv_wonders import century, ordinal, roman
 
 WARNING, DROUGHT = "Drought warning", "Drought"  # the events' names in Events.json
 # The chain's state, hidden stockpiles (unciv_events): the turn the drought is due, the turn its penalty ends, whether
 # this drought is covered and whether a desalination plant still covers the next one.
 DUE, OVER, PROTECTED, RESERVE = "Drought due", "Drought over", "Drought protected", "Desalination reserve"
+ROGATION = "Drought rogation"  # 1 while a rogation was held for the drought that is due
 COUNTDOWN = 5  # convention: turns from the warning to the drought
 PENALTY_PCT = -25  # convention: food in all cities during a drought nobody prepared for
 PENALTY_TURNS = 5  # convention
@@ -50,6 +62,20 @@ PLANT_COSTS = ((PLANT_ERA, None, 2 * COSTS[-1][2]),)  # convention: twice the da
 SCALE = 1000  # the weights are per mille of a year
 ALERT = ("2", "3")  # Alerta, Emergencia
 NONE = "-"
+# The rogation's conventions (E528). Rain comes in time after one rogation in three: the game's rule, since INPRO records
+# when rogations were held and not whether it rained. The culture price follows the fire brigades' era spans and stays
+# small next to a policy: Unciv prices the n-th policy at 25 + (3n)^2.01 culture before the city and difficulty
+# modifiers (PolicyManager.getPolicyCultureCost), about 25 to 110 for the first ones, 170 to 760 mid game and 950 to
+# 3,700 late, so a rogation costs from a third of an early policy down to a fifth or less of a late one.
+RAIN = 1 / 3
+RAIN_PCT = round(100 * RAIN)
+ROGATION_COSTS = ((None, "Medieval era", 10), ("Medieval era", "Industrial era", 60), ("Industrial era", None, 200))
+# INPRO rows left out though their point falls in Spain: {INPRO's place name: why}. check() warns when one no longer does.
+EXCLUDE = {"Carcassonne": "INPRO gives 43.21, -2.35: the longitude's sign is flipped (Carcassonne lies at 2.35 E), and "
+                          "the point falls in Azkoitia, Gipuzkoa"}
+TOP = 10  # the places with most records on the page and in the README
+# INPRO's names that are not the place's own: {INPRO's spelling: the municipality's name, SIANE's}.
+NAMES = {"Seville": "Sevilla"}
 
 
 def hydro_years(months: list[str]) -> list[list[int]]:
@@ -89,8 +115,44 @@ def tile_rates(tiles: list[unciv.Tile], unit_of: list, rates: list[float | None]
     return out, spain
 
 
-def season(doc: dict, tiles: list[unciv.Tile]) -> dict:
-    """unciv.json's summary.drought from escasez.json and the map's tiles."""
+def place_key(name: str) -> str:
+    """INPRO's place names, grouped: spaces trimmed and collapsed, case folded («La solana», «La Solana»)."""
+    return " ".join(name.split()).casefold()
+
+
+def rogations(inpro: dict, municipalities: list[dict], proj) -> dict:
+    """INPRO's records in Spain: a point inside a SIANE municipality or at most spain_transit.ABROAD_KM off one
+    (spain_holder), less EXCLUDE. Places are INPRO's names (place_key; NAMES for an exonym), shown with their most
+    common spelling, in the province of the municipality that holds most of their points; `top` the TOP with most
+    records."""
+    spain = ShapeIndex([Shape([[proj(lon, lat) for lon, lat in r] for r in m["rings"]]) for m in municipalities])
+    excluded, outside = Counter(), 0
+    places: dict[str, dict[str, Counter]] = defaultdict(lambda: {"names": Counter(), "provinces": Counter()})
+    years = []
+    for r in inpro["records"]:
+        k = spain_holder(spain, *proj(r["lon"], r["lat"]))
+        name = " ".join(r["place"].split())
+        name = NAMES.get(name, name)
+        if k < 0:
+            outside += 1
+        elif name in EXCLUDE:
+            excluded[name] += 1
+        else:
+            p = places[place_key(name)]
+            p["names"][name] += 1
+            p["provinces"][municipalities[k]["state_fips"]] += 1
+            years.append(r["year"])
+    most = lambda c: min(c, key=lambda v: (-c[v], v))
+    rows = sorted(({"place": most(p["names"]), "province": display_name(PROVINCES[most(p["provinces"])][1]),
+                    "records": sum(p["names"].values())} for p in places.values()),
+                  key=lambda row: (-row["records"], row["place"]))
+    return {"records": len(years), "places": len(places), "first_year": min(years, default=None),
+            "last_year": max(years, default=None), "excluded": dict(sorted(excluded.items())), "outside": outside,
+            "top": rows[:TOP]}
+
+
+def season(doc: dict, tiles: list[unciv.Tile], rogation: dict) -> dict:
+    """unciv.json's summary.drought from escasez.json, the map's tiles and the rogations in Spain (rogations)."""
     unit_of = unruns(doc["cell_unit"], max(c for t in tiles for c in t.cells) + 1)
     rates = unit_rates(doc)
     per_tile, spain = tile_rates(tiles, unit_of, rates)
@@ -102,8 +164,12 @@ def season(doc: dict, tiles: list[unciv.Tile]) -> dict:
                for b, v in sorted(by_base.items())]
     years = hydro_years(doc["months"])
     every = copy.one_in_count(spain)
+    top = rogation["top"][0] if rogation["top"] else {"place": "", "records": 0}
     numbers = {"every": copy.number_text(every), "turns": COUNTDOWN, "penalty": PENALTY_PCT,
-               "penalty_turns": PENALTY_TURNS}
+               "penalty_turns": PENALTY_TURNS, "rain": RAIN_PCT, "rain_one_in": copy.one_in_text(RAIN),
+               "records": unciv_count(rogation["records"]), "places": rogation["places"],
+               "first": century_text(rogation["first_year"]), "last": century_text(rogation["last_year"]),
+               "top_place": top["place"], "top_n": top["records"]}
     return {
         "first_year": doc["months"][years[0][0]], "last_year": doc["months"][years[-1][-1]], "years": len(years),
         "units": sum(r is not None for r in rates), "spain_rate": round(spain, 3), "one_in": every,
@@ -111,8 +177,22 @@ def season(doc: dict, tiles: list[unciv.Tile]) -> dict:
         "no_unit_tiles": sum(1 for k in spanish if not any(unit_of[c] is not None for c in tiles[k].cells
                                                            if c < len(unit_of))),
         "classes": classes, "scale": SCALE,
+        "rogation": rogation | {"rain_pct": RAIN_PCT, "costs": [list(c) for c in ROGATION_COSTS]},
         "texts": {key: text.format(**numbers) for key, text in TEXTS.items()} | gold_texts(),
     }
+
+
+def unciv_count(n: int) -> Text:
+    """A count as Unciv shows it in each language: with a thousands separator from four digits on, also in Spanish
+    (Unciv's Spanish rewrites 2824 as 2.824)."""
+    return tr(f"{n:,}".replace(",", "."), f"{n:,}")
+
+
+def century_text(year: int | None) -> Text:
+    """The century of a year, «siglo XIV» / "14th century": a mod's text cannot carry a year (Unciv's Spanish would
+    write 1949 as 1.949)."""
+    c = century(year) if year else 0
+    return tr(f"siglo {roman(c)}", f"{ordinal(c)} century")
 
 
 def every_turns(rate: float) -> list[int]:
@@ -122,7 +202,9 @@ def every_turns(rate: float) -> list[int]:
 
 
 def gold_texts() -> dict:
-    return copy.gold_texts("pay", [g for *_, g in COSTS] + [g for *_, g in PLANT_COSTS], copy.pay_text)
+    """The choices' price lines: gold for the dam and the plant, culture for the rogation."""
+    return (copy.gold_texts("pay", [g for *_, g in COSTS] + [g for *_, g in PLANT_COSTS], copy.pay_text)
+            | copy.gold_texts("culture", [c for *_, c in ROGATION_COSTS], lambda n: copy.pay_text(n, "Culture")))
 
 
 # The game's texts (DECISIONS E364-E366, A128): English is Events.json's text and the key of its Spanish line. One
@@ -157,6 +239,17 @@ TEXTS = {
     "plant_held": tr("La desaladora aguanta", "The desalination plant holds"),
     "plant_held_effect": tr("Tus ciudades comen como siempre. Era la última sequía que cubría la desaladora.",
                             "Your cities eat as usual. It was the last drought the plant covered."),
+    "rogation": tr("Sacar el santo en rogativa", "Carry the saint out to pray for rain"),
+    "rogation_spend": tr("Sale de la cultura que guardas para la próxima política.",
+                         "It comes out of the culture you are saving for your next policy."),
+    "rogation_rain": tr("Llueve a tiempo tras {rain_one_in} rogativas.",
+                        "Rain comes in time after {rain_one_in} processions."),
+    "rain": tr("Llovió a tiempo", "The rain came in time"),
+    "rain_effect": tr("La procesión salió y la lluvia llegó antes que la sequía. Tus ciudades comen como siempre.",
+                      "The procession went out and the rain arrived before the drought. Your cities eat as usual."),
+    "dry": tr("No llovió", "No rain came"),
+    "dry_effect": tr("La procesión salió, pero el cielo siguió despejado.",
+                     "The procession went out, but the sky stayed clear."),
     "hit": tr("Racionar el agua", "Ration the water"),
     "hit_effect": tr("Todas tus ciudades tienen {penalty} % de comida. Dura {penalty_turns} turnos.",
                      "All your cities get {penalty}% food. It lasts {penalty_turns} turns."),
@@ -174,6 +267,26 @@ TEXTS = {
                 "mean. A turn is not a year: with the wait and the penalty, droughts come less often than the data's "
                 "years in alert, and how many a game has is a convention of the game. While a drought is announced or "
                 "under way, no other one is announced."),
+    # One figure a sentence here too, and centuries for the years (century_text).
+    "pedia_rogation": tr("Rogativa: cuando no llovía, una ciudad podía sacar en procesión a su patrón, a su Virgen o una "
+                         "reliquia para pedir lluvia (rogativa pro pluvia). La base de datos INPRO, de la Universidad "
+                         "de Zaragoza, reúne {records} fechas de rogativas por lluvia en España. Son de {places} "
+                         "lugares. Las más antiguas son del {first}. Las más recientes, del {last}. El lugar con más es "
+                         "{top_place}, con {top_n}; cuántas hay en cada sitio depende de los archivos que se han "
+                         "estudiado. Los climatólogos usan esas fechas para saber cuándo hubo sequía antes de que "
+                         "existieran los pluviómetros. En el juego, la rogativa cuesta cultura y llueve a tiempo un "
+                         "{rain} % de las veces. Esa probabilidad es una convención del juego: los registros dicen "
+                         "cuándo se hicieron las rogativas, no si llovió después. Si no llueve, la sequía llega igual "
+                         "que si hubieras esperado.",
+                         "Rogation: when the rain failed, a town could carry its patron saint, its Virgin or a relic in "
+                         "procession to pray for rain (a pro pluvia rogation). The INPRO database, from the University "
+                         "of Zaragoza, gathers {records} dates of rogations for rain in Spain. They come from {places} "
+                         "places. The oldest are from the {first}. The latest are from the {last}. The place with most is "
+                         "{top_place}, with {top_n}; how many a place has depends on which archives have been studied. "
+                         "Climatologists use these dates to tell when there was drought before rain gauges existed. In "
+                         "the game, the rogation costs culture and rain comes in time {rain}% of the time. That chance "
+                         "is a rule of the game: the records say when the rogations were held, not whether it rained "
+                         "after them. If no rain comes, the drought arrives just as if you had waited."),
 }
 
 
@@ -209,9 +322,9 @@ def global_uniques(summary: dict) -> list[str]:
 
 
 def events(summary: dict) -> list[dict]:
-    """The warning (raise a dam, commission a plant, wait; or rely on a plant already paid for) and the drought (the
-    first available of: the plant holds and still covers the next one, the stored water holds, the plant holds for
-    the last time, ration the water)."""
+    """The warning (raise a dam, commission a plant, hold a rogation, wait; or rely on a plant already paid for) and the
+    drought (the first available of: the plant holds and still covers the next one, the stored water holds, the plant
+    holds for the last time, the rogation's rain came in time with RAIN_PCT % chance, it did not, ration the water)."""
     t = {k: v["en"] for k, v in summary["drought"]["texts"].items()}
     due = ev.due_in(DUE, COUNTDOWN)
     no_reserve, reserve = ev.equal(RESERVE, 0), ev.equal(RESERVE, 1)
@@ -221,20 +334,35 @@ def events(summary: dict) -> list[dict]:
                            conditions=(no_reserve, ev.more_than("[Coastal] Cities", 0)),
                            extra_uniques=(due, ev.set_line(PROTECTED, 1), ev.set_line(RESERVE, 1)),
                            effects=(t["plant_effect"],))
+    rogation = ev.pay_choices(t["rogation"], ROGATION_COSTS, stat="Culture", conditions=(no_reserve,),
+                              extra_uniques=(due, ev.set_line(ROGATION, 1)),
+                              effects=(t["rogation_spend"], t["rogation_rain"]))
     wait = ev.free_choice(t["wait"], (ev.only_available(no_reserve), due), effects=(t["wait_effect"],))
     trust = ev.free_choice(t["trust"], (ev.only_available(reserve), due), effects=(t["trust_effect"],))
-    clear = ev.set_line(DUE, 0)
+    clear = (ev.set_line(DUE, 0), ev.set_line(ROGATION, 0))  # every drought choice ends the chain's state
+    held_rogation = ev.equal(ROGATION, 1)
     plant_first = ev.free_choice(t["plant_first"], (ev.only_available(ev.equal(PROTECTED, 1), reserve),
-                                                    ev.set_line(PROTECTED, 0), clear), effects=(t["plant_first_effect"],))
-    held = ev.free_choice(t["held"], (ev.only_available(ev.equal(PROTECTED, 1)), ev.set_line(PROTECTED, 0), clear),
+                                                    ev.set_line(PROTECTED, 0), *clear), effects=(t["plant_first_effect"],))
+    held = ev.free_choice(t["held"], (ev.only_available(ev.equal(PROTECTED, 1)), ev.set_line(PROTECTED, 0), *clear),
                           effects=(t["held_effect"],))
-    plant_held = ev.free_choice(t["plant_held"], (ev.only_available(reserve), ev.set_line(RESERVE, 0), clear),
+    plant_held = ev.free_choice(t["plant_held"], (ev.only_available(reserve), ev.set_line(RESERVE, 0), *clear),
                                 effects=(t["plant_held_effect"],))
-    hit = ev.free_choice(t["hit"], (f"[{PENALTY_PCT}]% [Food] [in all cities] <for [{PENALTY_TURNS}] turns> {ev.HIDDEN}",
-                                    ev.set_line(OVER, f"[turns] + {PENALTY_TURNS}"), clear), effects=(t["hit_effect"],))
-    return [{"name": WARNING, "presentation": "Alert", "text": t["event"], "choices": [*dam, *plant, wait, trust]},
+    rain = ev.free_choice(t["rain"], (ev.only_available(held_rogation, f"<with [{RAIN_PCT}]% chance>"), *clear),
+                          effects=(t["rain_effect"],))
+    dry = ev.free_choice(t["dry"], (ev.only_available(held_rogation), *penalty(), *clear),
+                         effects=(t["dry_effect"], t["hit_effect"]))
+    hit = ev.free_choice(t["hit"], (*penalty(), *clear), effects=(t["hit_effect"],))
+    return [{"name": WARNING, "presentation": "Alert", "text": t["event"],
+             "choices": [*dam, *plant, *rogation, wait, trust]},
             {"name": DROUGHT, "presentation": "Alert", "text": t["drought_event"], "uniques": [ev.FIRST_CHOICE],
-             "choices": [plant_first, held, plant_held, hit]}]
+             "choices": [plant_first, held, plant_held, rain, dry, hit]}]
+
+
+def penalty() -> tuple[str, str]:
+    """A drought nobody prepared for, or whose rogation brought no rain: less food for a while, and no warning until it
+    ends (lock_conditions)."""
+    return (f"[{PENALTY_PCT}]% [Food] [in all cities] <for [{PENALTY_TURNS}] turns> {ev.HIDDEN}",
+            ev.set_line(OVER, f"[turns] + {PENALTY_TURNS}"))
 
 
 # --- the feature, as pipeline/play.py's EVENT_FEATURES reads it (unciv_events) ------------------------------------------
@@ -243,16 +371,18 @@ TEXT_KEYS = ("drought",)
 
 
 def pedia(summary: dict) -> list[str]:
-    return [summary["drought"]["texts"]["pedia"]["en"]]
+    texts = summary["drought"]["texts"]
+    return [texts["pedia"]["en"], texts["pedia_rogation"]["en"]]
 
 
 def resources() -> list[dict]:
-    return [ev.hidden_stockpile(r) for r in (DUE, OVER, PROTECTED, RESERVE)]
+    return [ev.hidden_stockpile(r) for r in (DUE, OVER, PROTECTED, RESERVE, ROGATION)]
 
 
 def check(web_dir) -> list[tuple[str, str]]:
     """unciv.json's drought: weights within 0 and SCALE, Spain's rate under a half (the popup's «one year in n»), the
-    bands cover every per mille. Nothing without an Unciv map."""
+    bands cover every per mille; the rogation has records in Spain, and every EXCLUDE entry still falls in Spain (else
+    it can go). Nothing without an Unciv map."""
     path = Path(web_dir) / "unciv.json"
     if not path.exists():
         return []
@@ -262,6 +392,14 @@ def check(web_dir) -> list[tuple[str, str]]:
     w = weights(d)
     if bad := {b: v for b, v in w.items() if not 0 <= v <= SCALE}:
         return [("FAIL", f"unciv.json drought: weights outside 0-{SCALE}: {bad}")]
-    return [("PASS", f"unciv.json drought: {d['units']} units over {d['years']} hydrological years, Spain "
-                     f"{d['spain_rate']:.1%} a year (one in {d['one_in']}); weights {w}; {len(bands())} chance bands; "
-                     f"{d['no_unit_tiles']} Spanish land tiles without a unit take Spain's mean")]
+    out = [("PASS", f"unciv.json drought: {d['units']} units over {d['years']} hydrological years, Spain "
+                    f"{d['spain_rate']:.1%} a year (one in {d['one_in']}); weights {w}; {len(bands())} chance bands; "
+                    f"{d['no_unit_tiles']} Spanish land tiles without a unit take Spain's mean")]
+    r = d.get("rogation")
+    if not r or not r["records"]:
+        return out + [("FAIL", "unciv.json drought: no INPRO rogation in Spain")]
+    out.append(("PASS", f"unciv.json drought rogation: {r['records']} INPRO records in Spain at {r['places']} places, "
+                        f"{r['first_year']}-{r['last_year']}; {r['outside']} outside Spain, excluded {r['excluded']}; "
+                        f"rain {r['rain_pct']} %"))
+    return out + [("WARN", f"unciv.json drought rogation: EXCLUDE {name!r} no longer falls in Spain; the entry can go")
+                  for name in EXCLUDE if not r["excluded"].get(name)]

@@ -73,7 +73,7 @@ REQUIRES = ["world.json", "cities.json", "resources.json", "lenses.json", "_worl
             "ine_censo_edad", "ine_esperanza_vida", "ine_censo_cultivos",
             *spain_wellbeing.SOURCES, "miteco_repoblaciones", "fiestas_interes_turistico", "fiestas_autonomicas",
             "wikidata_maravillas", "fega_silos", "miteco_vias_pecuarias", "simo_aceite", *caza.SOURCES,
-            "escasez.json"]
+            "escasez.json", "inpro_rogativas"]
 PRODUCES = ["unciv.json"]
 COUNTRIES = ("es",)
 
@@ -660,7 +660,8 @@ def build() -> None:
         "wellbeing": happiest,
         "fire_season": fire.season(load_interim("effis_incendios"), tiles, fine, proj),
         "fire_aftermath": fire.aftermath(load_interim("effis_incendios"), load_interim("miteco_repoblaciones")),
-        "drought": drought.season(load_web("escasez.json"), tiles),
+        "drought": drought.season(load_web("escasez.json"), tiles,
+                                  drought.rogations(load_interim("inpro_rogativas"), list(munis.values()), proj)),
         "fiesta_chain": fiestas.chain(load_interim("fiestas_interes_turistico"), load_interim("fiestas_autonomicas"),
                                       load_interim("siane")),
         "canadas": drove_roads,

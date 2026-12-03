@@ -6,6 +6,14 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
 ## Sin publicar
 
 ### Añadido
+- **Rogativa en la sequía de Unciv.** El aviso «Se acerca la sequía» tiene una salida más, «Sacar el santo en
+  rogativa», cuando no queda una desaladora en reserva: cuesta cultura (10, 60 o 200 según la era, por la velocidad de
+  la partida), que sale de la guardada para la próxima política. Cuando llega la sequía, «Llovió a tiempo» una de cada
+  tres veces y las ciudades comen como siempre; si no, «No llovió» y el castigo es el de esperar. La Civilopedia, la
+  página `jugar.html` y el README citan INPRO, la base de datos de rogativas por lluvia de la Universidad de Zaragoza
+  (CC0): 2824 registros en 79 lugares de España, de 1333 a 1949, con un pliegue de los diez lugares con más. La
+  probabilidad de lluvia y el precio son del juego: INPRO dice cuándo se hicieron las rogativas, no si llovió después
+  (A228, A229, E528, E529, F214).
 - **Favor de los consejeros.** Cada encargo cumplido suma favor con el consejero que lo pidió, una vez al día y sin bajar nunca, y cuenta desde el día siguiente. Con uno, el consejero abre el encargo con otra frase y su panel tiene una voz más, con una cifra que sus voces no decían; con tres, da una pista: la comunidad con más hexágonos que cumplen el encargo, sin cifras. El texto para compartir dice «con pista» cuando la hubo. Un pliegue al final de la pestaña «Encargo» dice dónde estás con cada consejero y cuántos encargos del sorteo pide cada uno (A144, A145, E401-E404, F155).
 - **Balnearios del Imserso.** Una lente de Vida diaria cuenta por hexágono los 76 balnearios con plazas del Programa
   de Termalismo del Imserso para 2027, leídos del anexo III de la convocatoria en el XML del BOE (BOE-A-2026-23163):

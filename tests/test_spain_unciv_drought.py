@@ -1,13 +1,17 @@
 """The drought of the Unciv mod (pipeline/build/spain_unciv_drought.py, DECISIONS A153, E419): the rates from a tiny
-scenario matrix, the bands, the prices, the stockpiles, the lock-out, the copy rules and what the uniques evaluate to."""
+scenario matrix, the bands, the prices, the stockpiles, the lock-out, the copy rules and what the uniques evaluate to;
+the rogation (A228, A229, E528): INPRO's records in Spain, its culture price, and the rain or the dry drought after it."""
 
+import json
 import re
 import unittest
+from pathlib import Path
 
 from pipeline.build import game_copy as copy
 from pipeline.build import spain_unciv_drought as D
 from pipeline.build import unciv
 from pipeline.build import unciv_events as ev
+from pipeline.build import spain_unciv_fire as fire
 
 
 def months(first="2019-10", n=24):
@@ -33,10 +37,32 @@ def tile(cells, base="Plains", national=True):
     return unciv.Tile(cells=cells, land=cells, national=cells if national else [], base=base)
 
 
+# Two municipalities 10 km square, 10 km apart, on an identity projection (km): Murcia's province and Toledo's.
+MUNIS = [{"rings": [[(0, 0), (10, 0), (10, 10), (0, 10)]], "state_fips": "30"},
+         {"rings": [[(20, 0), (30, 0), (30, 10), (20, 10)]], "state_fips": "45"}]
+
+
+def record(place, x, y, year):
+    return {"year": year, "month": None, "day": None, "cause": "Drought", "place": place, "lon": x, "lat": y,
+            "reliability": 2, "source_type": "Secondary"}
+
+
+INPRO = {"records": [record("Murcia", 5, 5, 1600), record("Murcia ", 6, 5, 1333), record("Murcia", 4, 5, 1700),
+                     record("Gran Canaria", 10.4, 5, 1800),  # 0.4 km off the coast: kept, in the nearest municipality
+                     record("Abroad", -2, 5, 1650),  # 2 km out: abroad
+                     record("Carcassonne", 25, 5, 1700),  # falls in Spain, excluded
+                     record("La solana", 25, 6, 1949), record("La Solana", 24, 6, 1750),
+                     record("Seville", 21, 1, 1760)]}
+
+
+def rogation():
+    return D.rogations(INPRO, MUNIS, lambda lon, lat: (lon, lat))
+
+
 def summary():
     tiles = [tile([0, 1, 2]), tile([2, 3], "Grassland"), tile([4]), tile([6, 7]), tile([5], "Mountain"),
              unciv.Tile(cells=[8], base="Ocean")]
-    return {"drought": D.season(DOC, tiles)}
+    return {"drought": D.season(DOC, tiles, rogation())}
 
 
 class RatesTest(unittest.TestCase):
@@ -112,6 +138,7 @@ class EventsTest(unittest.TestCase):
         for c in self.drought["choices"]:
             self.assertIn(ev.set_line(D.DUE, 0), c["uniques"])
         hit = self.drought["choices"][-1]
+        self.assertEqual(hit["text"], D.TEXTS["hit"]["en"])
         self.assertIn(ev.set_line(D.OVER, f"[turns] + {D.PENALTY_TURNS}"), hit["uniques"])
         self.assertIn(f"[{D.PENALTY_PCT}]% [Food] [in all cities] <for [{D.PENALTY_TURNS}] turns> {ev.HIDDEN}", hit["uniques"])
         self.assertFalse(any(u.startswith("Only available") for u in hit["uniques"]))  # always a way out
@@ -121,7 +148,7 @@ class EventsTest(unittest.TestCase):
         (plant,) = [c for c in self.warning["choices"] if c["text"] == D.TEXTS["plant"]["en"]]
         self.assertIn(ev.set_line(D.PROTECTED, 1), plant["uniques"])
         self.assertIn(ev.set_line(D.RESERVE, 1), plant["uniques"])
-        plant_first, held, plant_held, _ = self.drought["choices"]
+        plant_first, held, plant_held, *_ = self.drought["choices"]
         # the first drought after the plant: the plant's own text, and the reserve stays for the next one
         self.assertEqual(plant_first["text"], D.TEXTS["plant_first"]["en"])
         self.assertIn(ev.only_available(ev.equal(D.PROTECTED, 1), ev.equal(D.RESERVE, 1)), plant_first["uniques"])
@@ -150,6 +177,110 @@ class EventsTest(unittest.TestCase):
             for lang in ("es", "en"):
                 for sentence in re.split(r"(?<=\.)\s", t[lang]):
                     self.assertLessEqual(len(copy._number_runs(sentence, lang)), 1, (key, lang, sentence))
+
+
+class RogationsTest(unittest.TestCase):
+    def test_the_records_in_spain(self):
+        r = rogation()
+        self.assertEqual((r["records"], r["outside"], r["excluded"]), (7, 1, {"Carcassonne": 1}))
+        self.assertEqual((r["first_year"], r["last_year"]), (1333, 1949))
+        self.assertEqual(r["places"], 4)  # «Murcia » and «Murcia», «La solana» and «La Solana» are one place each
+        self.assertEqual(r["top"], [{"place": "Murcia", "province": "Murcia", "records": 3},
+                                    {"place": "La Solana", "province": "Toledo", "records": 2},
+                                    {"place": "Gran Canaria", "province": "Murcia", "records": 1},
+                                    {"place": "Sevilla", "province": "Toledo", "records": 1}])
+
+    def test_the_spellings_tie_break_alphabetically(self):
+        self.assertEqual(D.place_key("  La   solana "), D.place_key("La Solana"))
+
+    def test_no_record_no_years(self):
+        r = D.rogations({"records": []}, MUNIS, lambda lon, lat: (lon, lat))
+        self.assertEqual((r["records"], r["first_year"], r["top"]), (0, None, []))
+
+
+class RogationEventsTest(unittest.TestCase):
+    def setUp(self):
+        self.summary = summary()
+        self.warning, self.drought = D.events(self.summary)
+        self.texts = self.summary["drought"]["texts"]
+
+    def rogations(self):
+        return [c for c in self.warning["choices"] if c["text"] == D.TEXTS["rogation"]["en"]]
+
+    def test_one_culture_price_per_era_span_of_the_fire_brigades(self):
+        self.assertEqual([(a, b) for a, b, _ in D.ROGATION_COSTS], [(a, b) for a, b, _ in fire.COSTS])
+        self.assertEqual(set(ev.costs_by_era(D.ROGATION_COSTS)), set(unciv.ERAS))
+        choices = self.rogations()
+        self.assertEqual(len(choices), len(D.ROGATION_COSTS))
+        for c, (start, end, n) in zip(choices, D.ROGATION_COSTS):
+            self.assertEqual(c["uniques"][0], f"Gain [-{n}] [Culture] {ev.SPEED} {ev.HIDDEN}")
+            self.assertEqual(c["uniques"][1], f"Only available <when above [{n}] [Culture]>"
+                                              f"{ev.era_conditions(start, end)} {ev.SPEED} {ev.HIDDEN}")
+            self.assertIn(ev.only_available(ev.equal(D.RESERVE, 0)), c["uniques"])  # the plant's case is «trust»
+            self.assertIn(ev.due_in(D.DUE, D.COUNTDOWN), c["uniques"])
+            self.assertIn(ev.set_line(D.ROGATION, 1), c["uniques"])
+            self.assertFalse(any("weight" in u for u in c["uniques"]))  # the AI weighs it as waiting
+            self.assertEqual([p["text"] for p in c["civilopediaText"]],
+                             [copy.pay_text(n, "Culture")["en"], self.texts["rogation_spend"]["en"],
+                              self.texts["rogation_rain"]["en"]])
+        names = [c["text"] for c in self.warning["choices"]]
+        self.assertLess(names.index(D.TEXTS["plant"]["en"]), names.index(D.TEXTS["rogation"]["en"]))
+        self.assertLess(names.index(D.TEXTS["rogation"]["en"]), names.index(D.TEXTS["wait"]["en"]))
+
+    def test_the_drought_after_a_rogation(self):
+        order = [c["text"] for c in self.drought["choices"]]
+        self.assertEqual(order, [D.TEXTS[k]["en"] for k in ("plant_first", "held", "plant_held", "rain", "dry", "hit")])
+        plant_first, held, plant_held, rain, dry, hit = self.drought["choices"]
+        self.assertIn(ev.only_available(ev.equal(D.ROGATION, 1), f"<with [{D.RAIN_PCT}]% chance>"), rain["uniques"])
+        self.assertFalse(any(u.startswith(f"Set [{D.OVER}]") or "[Food]" in u for u in rain["uniques"]))
+        self.assertIn(ev.only_available(ev.equal(D.ROGATION, 1)), dry["uniques"])
+        self.assertEqual([u for u in dry["uniques"] if not u.startswith(("Only available", f"Set [{D.DUE}]",
+                                                                          f"Set [{D.ROGATION}]"))],
+                         [u for u in hit["uniques"] if not u.startswith((f"Set [{D.DUE}]", f"Set [{D.ROGATION}]"))])
+        self.assertEqual([p["text"] for p in dry["civilopediaText"]],
+                         [self.texts["dry_effect"]["en"], self.texts["hit_effect"]["en"]])
+        self.assertEqual((D.RAIN_PCT, copy.one_in_count(D.RAIN)), (33, 3))
+
+    def test_every_drought_choice_ends_the_chain(self):
+        for c in self.drought["choices"]:
+            self.assertIn(ev.set_line(D.DUE, 0), c["uniques"])
+            self.assertIn(ev.set_line(D.ROGATION, 0), c["uniques"])
+        self.assertIn(D.ROGATION, [r["name"] for r in D.resources()])
+
+    def test_the_rogation_does_not_change_how_often_droughts_come(self):
+        self.assertEqual(self.summary["drought"]["every_turns"], [8, 13])
+
+    def test_the_summary_and_the_texts(self):
+        r = self.summary["drought"]["rogation"]
+        self.assertEqual((r["records"], r["rain_pct"], r["costs"]), (7, 33, [list(c) for c in D.ROGATION_COSTS]))
+        for key in ("rogation", "rogation_spend", "rogation_rain", "rain", "rain_effect", "dry", "dry_effect"):
+            for lang in ("es", "en"):
+                self.assertEqual(copy.popup_problems(self.texts[key][lang], lang), [], (key, lang))
+        self.assertEqual(self.texts["rogation_rain"]["es"], "Llueve a tiempo tras más o menos una de cada tres rogativas.")
+        self.assertEqual(self.texts["rogation_rain"]["en"], "Rain comes in time after roughly one in three processions.")
+        pedia = self.texts["pedia_rogation"]
+        self.assertIn("INPRO", pedia["es"])
+        self.assertIn("convención", pedia["es"])
+        self.assertIn("rule of the game", pedia["en"])
+        # centuries, not years (Unciv's Spanish would write 1333 as 1.333)
+        self.assertIn("Las más antiguas son del siglo XIV. Las más recientes, del siglo XX.", pedia["es"])
+        self.assertIn("The oldest are from the 14th century. The latest are from the 20th century.", pedia["en"])
+        self.assertEqual((D.unciv_count(2824)["es"], D.unciv_count(2824)["en"], D.unciv_count(79)["es"]),
+                         ("2.824", "2,824", "79"))
+        self.assertIn("Murcia, with 3", pedia["en"])
+        self.assertEqual(D.pedia(self.summary), [self.texts["pedia"]["en"], pedia["en"]])
+        self.assertEqual(self.texts["culture_10"]["es"], copy.pay_text(10, "Culture")["es"])
+
+    def test_the_built_summary_matches_the_sample(self):
+        """unciv.json as built from INPRO v1: the counts the design measured."""
+        path = Path(__file__).resolve().parent.parent / "sites/es/data/unciv.json"
+        r = json.loads(path.read_text())["summary"]["drought"]["rogation"]
+        self.assertEqual((r["records"], r["places"], r["first_year"], r["last_year"], r["excluded"]),
+                         (2824, 79, 1333, 1949, {"Carcassonne": 2}))
+        self.assertEqual(r["top"][:3], [{"place": "Murcia", "province": "Murcia", "records": 451},
+                                        {"place": "Toledo", "province": "Toledo", "records": 314},
+                                        {"place": "Barcelona", "province": "Barcelona", "records": 281}])
+        self.assertIn({"place": "Sevilla", "province": "Sevilla", "records": 129}, r["top"])  # INPRO's «Seville»
 
 
 if __name__ == "__main__":

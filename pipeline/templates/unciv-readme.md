@@ -134,6 +134,20 @@ España; una sequía a la vez.
 |---|---|---|
 $drought_rows_es
 
+Sin desaladora en reserva hay una cuarta salida, sacar el santo en rogativa: cuesta cultura
+($drought_rogation_cost_1_es, $drought_rogation_cost_2_es o $drought_rogation_cost_3_es según la era, por la velocidad
+de la partida), que sale de la guardada para la próxima política. Cuando llega la sequía, llueve a tiempo un
+$drought_rain_es % de las veces y no hay castigo; si no llueve, es como haber esperado. Dato: la base de datos INPRO
+(Universidad de Zaragoza; Domínguez-Castro y otros, Scientific Data, 2021, doi 10.1038/s41597-021-00952-5; datos CC0)
+reúne $rogation_records_es fechas de rogativas por lluvia en $rogation_places_es lugares de España, de
+$rogation_from_es a $rogation_to_es; cuántas tiene cada lugar depende de qué archivos se han estudiado. Convención: el
+precio y la probabilidad de lluvia son del juego, porque INPRO dice cuándo se hicieron las rogativas, no si llovió
+después.
+
+| Lugar | Provincia | Rogativas |
+|---|---|---|
+$rogation_rows_es
+
 ### Cañadas reales
 
 Empiezan con camino las casillas con $canadas_min_km_es km o más de los quince itinerarios de la Red Nacional de Vías
@@ -271,6 +285,20 @@ tiles of that terrain and tiles with no national unit Spain's mean; one drought 
 | Terrain | Spanish tiles | Years in alert (per mille) |
 |---|---|---|
 $drought_rows_en
+
+With no desalination plant in reserve there is a fourth way out, carrying the saint out to pray for rain: it costs
+culture ($drought_rogation_cost_1_en, $drought_rogation_cost_2_en or $drought_rogation_cost_3_en by era, times the game
+speed), taken from what you are saving for your next policy. When the drought comes, rain arrives in time
+$drought_rain_en% of the time and there is no penalty; if no rain comes, it is as if you had waited. Data: the INPRO
+database (University of Zaragoza; Domínguez-Castro and others, Scientific Data, 2021, doi 10.1038/s41597-021-00952-5;
+data CC0) gathers $rogation_records_en dates of rogations for rain at $rogation_places_en places in Spain, from
+$rogation_from_en to $rogation_to_en; how many a place has depends on which archives have been studied. Convention:
+the price and the chance of rain are the game's, since INPRO records when the rogations were held, not whether it
+rained after them.
+
+| Place | Province | Rogations |
+|---|---|---|
+$rogation_rows_en
 
 ### Royal drove roads
 

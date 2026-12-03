@@ -3086,11 +3086,12 @@ weights give them when the mod is packaged. The numbers above are those of the c
 
 Both are computed from interim on every build; the numbers above are those of the current cache. The chances by city
 count, delays, culture and the gold of each application by rung and era span (`spain_unciv_fiestas.GOLD`, DECISIONS
-E367) are the modules' constants. The mod's `TileResources.json` adds ten hidden stockpiles
+E367) are the modules' constants. The mod's `TileResources.json` adds eleven hidden stockpiles
 (DECISIONS A89): `Fire aftermath due`, `Replanting due`, `Replanting kind`, `Fiesta rung`, `Fiesta rung since`,
-`Fiesta ruling due`, `Drought due`, `Drought over`, `Drought protected`, `Desalination reserve`.
+`Fiesta ruling due`, `Drought due`, `Drought over`, `Drought protected`, `Desalination reserve`, `Drought rogation`.
 
-`summary.drought` (`spain_unciv_drought.season`, DECISIONS A153, E419), from `escasez.json`:
+`summary.drought` (`spain_unciv_drought.season`, DECISIONS A153, E419, A228, E528), from `escasez.json` and the
+interim `inpro_rogativas`:
 
 ```
 {"first_year": "2019-10", "last_year": "2026-09", "years": 7, "units": 128,
@@ -3100,8 +3101,19 @@ E367) are the modules' constants. The mod's `TileResources.json` adds ten hidden
  "scale": 1000,
  "texts": {"name", "event", "dam", "dam_effect", "plant", "plant_effect", "wait", "wait_effect", "trust",
            "trust_effect", "drought_name", "drought_event", "held", "held_effect", "plant_held",
-           "plant_held_effect", "hit", "hit_effect", "pedia", "pay_<gold>"}}
+           "plant_held_effect", "hit", "hit_effect", "pedia", "rogation", "rogation_spend", "rogation_rain", "rain",
+           "rain_effect", "dry", "dry_effect", "pedia_rogation", "pay_<gold>", "culture_<culture>"},
+ "rogation": {"records": 2824, "places": 79,   // INPRO's records in Spain (spain_unciv_drought.rogations)
+              "first_year": 1333, "last_year": 1949,
+              "excluded": {"Carcassonne": 2},  // EXCLUDE: points that fall in Spain by an error of the source
+              "outside": 710,                  // records abroad (Portugal, France, Italy, the Americas)
+              "top": [{"place": "Murcia", "province": "Murcia", "records": 451}, …],   // the ten with most
+              "rain_pct": 33, "costs": [[null, "Medieval era", 10], …]}}   // conventions (E528)
 ```
+
+Interim `inpro_rogativas` (DECISIONS F214): `{"records": [{"year", "month"|null, "day"|null, "cause", "place", "lon",
+"lat", "reliability", "source_type"}], "skipped", "file", "sha256", "doi", "paper_doi", "vintage"}`, one record per row
+of INPRO's CSV, every country; `skipped` counts rows without a year or coordinates (none in version 1).
 
 Interim `miteco_repoblaciones` (DECISIONS F109): `{"updated": "2025-07-10", "years": {"2016": {"protective_ha",
 "productive_ha", "farmland_ha", "total_ha", "replacement_ha", "unreported": [INE community codes], "no_total": [INE
