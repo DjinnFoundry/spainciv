@@ -136,6 +136,15 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   y la fórmula plegadas, y suma una tercera pestaña de juego: dos áreas, ¿qué llega antes? Solo salen parejas en que uno gana por
   un 20 % o más. Los horarios se leen también al revés para el viaje desde Madrid. El marqués de Salamanca cuenta
   dónde gana cada uno (A150, A151, E413-E416, F158).
+- **Del olivo a la botella.** Una lente de Territorio compara, provincia por provincia, el aceite de oliva que
+  producen sus almazaras con el que sale al extranjero desde ella en la campaña 2024/25: Jaén produce 563.000 t y saca
+  89.000; Sevilla produce 112.000 y saca 332.000, porque allí se envasa y refina aceite hecho en otras provincias. El
+  tooltip da también las hectáreas de olivar del censo de 2020. El consejero de Comercio tiene una sección nueva con
+  la cadena en tres pasos (olivar, almazara, extranjero) de las diez provincias o grupos que más pesan, una tabla de todas y
+  las cifras exactas plegadas, y sus cuatro personajes dicen una frase más del aceite. En Unciv, las aceitunas salen
+  donde más olivar hay y una ciudad junto a ellas puede construir una almazara, que da aceite de oliva para comerciar.
+  Fuentes nuevas: el SIMO del Ministerio de Agricultura y los ficheros de comercio exterior por provincia de la
+  Agencia Tributaria (A156, A157, E425-E428, F161).
 - **«Tres ciudades».** Una tercera pestaña del juego: funda tres ciudades sobre el mapa real y hazlas crecer en diez
   turnos, los años del Padrón de 2016 a 2025. Cada turno cada ciudad gana un hexágono (el que elijas, con sus puntos
   escritos en el mapa, o el de más patrimonio) y suma su Comida, Producción, Ciencia y Cultura (censo de 2024 e I+D

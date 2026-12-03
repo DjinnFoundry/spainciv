@@ -38,7 +38,7 @@ PREFIX = "consejeros"
 KEYS = tuple(MINISTRIES)
 INPUTS = ["states.json", "cities.json", "nation.json", "lenses.json", "world.json", "habitantes.json", "hacienda.json",
           "pmp.json", "military.json", "infrastructure.json", "trade.json", "traffic.json", "wonders.json",
-          "resources.json", "clasificacion_suelo.json", "sources.json"]
+          "resources.json", "clasificacion_suelo.json", "aceite.json", "sources.json"]
 # Read when built, never waited for: without one, the lines that need it are skipped (a missing figure, Skip), and a
 # rebuild of it does not make the advisors stale. tren_coche.json pulls in the whole road and timetable chain.
 OPTIONAL = ["tren_coche.json"]
@@ -71,6 +71,7 @@ class Inputs:
         self.infra, self.trade, self.traffic = f["infrastructure"], f["trade"], f["traffic"]
         self.wonders, self.resources, self.clasif = f["wonders"], f["resources"], f["clasificacion_suelo"]
         self.tren_coche = f["tren_coche"]
+        self.aceite = f["aceite"]
         self.sources = {s["id"]: s for s in f["sources"]}
         people = f["habitantes"]["people"]
         # A province's place on the map: its land hex with the most residents (the lowest index on a tie).

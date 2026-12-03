@@ -110,6 +110,7 @@ export default {
   "adv.know.colourMap": "Colour the map by R&D personnel",
   "adv.know.note": "{desc} Urban areas of {min} residents or more for the share ranking.",
   "adv.know.degrees.sub": "adults aged 25 or over with a university degree",
+  "adv.lens.showing": "Lens on: {name}", // lens names such as "From grove to bottle" do not fit "Showing … lens"
   "adv.lens.science": "R&D personnel",
   "adv.lens.science.desc": "{label}: R&D personnel in full-time equivalents as a share of employed residents, by urban area. Grey hexes lie outside them.",
 

@@ -219,9 +219,10 @@ _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("pliegos de condicion
                      ("(rectificado; actualizado ", "(rectified; updated "), ("(rectificado)", "(rectified)"),
                      ("periodo medio de pago de las entidades locales", "average payment period of the local entities"),
                      ("datos del ", "data of "), ("(servicio ", "(service "),
-                     ("descargado el ", "downloaded on "), ("temporada ", "season "),
+                     ("descargado el ", "downloaded on "), ("temporada ", "season "), (", cerrado el ", ", closed on "),
                      ("Panel de consumo alimentario en hogares", "household food consumption panel"),
                      ("(base Censo 2021)", "(Censo 2021 base)")]
+_ES_CAMPAIGN_REPORT = re.compile(r"\bInforme final de la campaña (\d{4}/\d{2})")  # SIMO's olive oil campaign
 
 
 def vintage(text: str | None) -> Text | str | None:
@@ -237,6 +238,7 @@ def vintage(text: str | None) -> Text | str | None:
     en = _ES_DATE.sub(lambda m: " ".join(filter(None, [m.group(1), EN_MONTHS[MONTHS.index(m.group(2))], m.group(3)])), text)
     en = _ES_QUARTER.sub(lambda m: f"Q{m.group(1)} {m.group(2)}", en)
     en = _ES_YEARS.sub(r"\1 to \2", en)
+    en = _ES_CAMPAIGN_REPORT.sub(lambda m: f"{m.group(1)} campaign final report", en)
     for es_word, en_word in _VINTAGE_WORDS_ES:
         en = en.replace(es_word, en_word)
     return tr(es, en)
@@ -930,6 +932,31 @@ SOURCES = {
         "no tienen planeamiento general o el SIU no lo ha digitalizado.",
         "used_for": ["Lentes de suelo urbano, suelo urbanizable y antigüedad del planeamiento",
                      "Consejero de la tierra: clasificación del suelo"],
+    },
+    "simo_aceite": {
+        "title": "Situación de mercado del sector del aceite de oliva, informe final de la campaña 2024/25",
+        "publisher": "Ministerio de Agricultura, Pesca y Alimentación (MAPA), SIMO",
+        "license": "Aviso del propio fichero: «Esta información puede ser utilizada en parte o en su integridad, sin "
+        "necesidad de autorización expresa, siempre que se cite la fuente»",
+        "description": "Las almazaras de cada provincia y el aceite que hicieron en la campaña (octubre a septiembre), "
+        "las envasadoras que envían datos y el balance de España de producción, consumo y exportación, de las "
+        "declaraciones mensuales de cada instalación al Sistema de Información de los Mercados Oleícolas. Algunas "
+        "provincias van juntas («TODAS», «OTRAS»); una provincia sin fila no tiene almazara registrada.",
+        "used_for": ["Lente del olivo a la botella", "Consejero de Comercio", "Almazara de Unciv"],
+    },
+    "aeat_comercio_exterior_territorial": {
+        "title": "Estadísticas de comercio exterior, datos mensuales territoriales en euros (céntimos): aceite de oliva "
+        "exportado por provincia de origen",
+        "publisher": "Agencia Estatal de Administración Tributaria (AEAT)",
+        "license": "Condiciones de la AEAT («Utilización de la información contenida en la web de la AEAT»): "
+        "cualquier fin, citando la fuente y la fecha de su última actualización, sin cambiar su sentido",
+        "description": "Las declaraciones de aduanas de las mercancías que salen de España, socios de la UE incluidos, "
+        "por provincia de origen: las toneladas y los euros de aceite de oliva (NC 1509) y, aparte, de aceite de orujo "
+        "(NC 1510) en los doce meses de una campaña del aceite. La provincia de origen es donde la mercancía se obtuvo, "
+        "elaboró o transformó o, si no consta, donde se comercializó o desde donde salió (nota metodológica de comercio "
+        "exterior de la Agencia Tributaria; para la UE, Intrastat, BOE-A-2022-1361, 4.1.2.3), así que el aceite "
+        "envasado o refinado en otra provincia cuenta allí; las ventas dentro de España no están en estas cifras.",
+        "used_for": ["Lente del olivo a la botella", "Consejero de Comercio"],
     },
     "miteco_masas_subterraneas": {
         "title": "Estado de las masas de agua subterránea, planes hidrológicos 2022-2027 (shapefile y tabla WISE)",

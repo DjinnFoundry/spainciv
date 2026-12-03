@@ -11,9 +11,10 @@ de [$product]($url): costa, relieve, ríos, cubierta del suelo y recursos de dat
 
 - $width × $height casillas de $tile_km km ($land_tiles de tierra, $national_land_tiles de ellas españolas).
 - Reglas: Civ V - Gods & Kings, las de serie, más las $n_nations comunidades autónomas como civilizaciones, Ceuta y
-  Melilla como ciudades-estado, un recurso propio, el cerdo ibérico, $wonder_n_es maravillas españolas, el suceso de la
-  temporada de incendios, dos cadenas de sucesos (después del incendio y la escalera de las fiestas) y caminos en las
-  cañadas reales. Probado en Unciv $release.
+  Melilla como ciudades-estado, tres recursos propios (el cerdo ibérico, las aceitunas y el aceite de oliva), una
+  almazara que convierte aceitunas en aceite, $wonder_n_es maravillas españolas, el suceso de la temporada de
+  incendios, dos cadenas de sucesos (después del incendio y la escalera de las fiestas) y caminos en las cañadas reales.
+  Probado en Unciv $release.
 - Cada comunidad empieza en su capital, con su bandera, sus municipios más poblados (Padrón $padron_year) como
   nombres de ciudad y una ventaja sobre el recurso que más tiene. Elige la tuya en la bandera de tu jugador.
 - $longevity_name, la comunidad con mayor proporción de vecinos de 85 años o más entre los de 65 o más (Censo anual
@@ -22,6 +23,11 @@ de [$product]($url): costa, relieve, ríos, cubierta del suelo y recursos de dat
   España, con una diferencia mayor que el margen de la encuesta (Encuesta de Condiciones de Vida del INE,
   $wellbeing_year; España, $wellbeing_spain_es), tienen +$happiness de felicidad en cada ciudad, otra convención del
   juego: $wellbeing_es.
+- Las aceitunas salen en $olive_tiles casillas de las $olive_comarcas comarcas agrarias con al menos $olive_times veces
+  la densidad de olivar de España (Censo Agrario 2020, INE). Una ciudad con aceitunas mejoradas en su territorio puede construir una almazara
+  (Calendario): da una unidad de aceite de oliva, un lujo que no está en el mapa, y una de producción más en cada
+  casilla de aceitunas. Las reglas de la almazara son convención del juego; su Civilopedia da el aceite que produjeron las
+  almazaras de España en la campaña $olive_campaign (SIMO, Ministerio de Agricultura).
 - Al elegir el mapa «$map_name» en una partida nueva, Unciv activa este mod por sí solo.
 
 | Civilización | Empieza en | Ventaja | Tendencia de inicio |
@@ -129,9 +135,9 @@ Spain as a map for [Unciv](https://github.com/yairm210/Unciv), the open-source C
 
 - $width × $height tiles $tile_km km across ($land_tiles land tiles, $national_land_tiles of them Spanish).
 - Ruleset: Civ V - Gods & Kings, the default, plus Spain's $n_nations autonomous communities as civilizations, Ceuta
-  and Melilla as city-states, one resource of its own, the Iberian pig («Cerdo ibérico»), $wonder_n_en Spanish wonders,
-  the fire season event, two chains of events (after the fire, and the fiestas ladder) and roads on the royal drove
-  roads. Tested in Unciv $release.
+  and Melilla as city-states, three resources of its own (the Iberian pig, «Cerdo ibérico», olives and olive oil),
+  an olive mill that turns olives into oil, $wonder_n_en Spanish wonders, the fire season event, two chains of events
+  (after the fire, and the fiestas ladder) and roads on the royal drove roads. Tested in Unciv $release.
 - Each community starts in its capital, with its flag, its most populous municipalities ($padron_year Padrón) as city
   names and an advantage on the resource it holds most of. Pick yours on your player's flag.
 - $longevity_name, the community with the largest share of residents aged 85 and over among those 65 and over (INE
@@ -139,6 +145,11 @@ Spain as a map for [Unciv](https://github.com/yairm210/Unciv), the open-source C
 - The communities whose residents aged 16 and over rate their life 7 to 10 more often than those of the rest of
   Spain, by a gap larger than the survey's margin (INE Living Conditions Survey, $wellbeing_year; Spain:
   $wellbeing_spain_en), get +$happiness happiness in every city, another game convention: $wellbeing_en.
+- Olives stand on $olive_tiles tiles of the $olive_comarcas agricultural comarcas with at least $olive_times times
+  Spain's density of olive groves (Censo Agrario 2020, INE). A city with improved olives in its territory can build an olive mill (Calendar):
+  it gives one olive oil, a luxury that is not on the map, and one more production on each olive tile. The mill's rules
+  are a game convention; its Civilopedia gives what Spain's mills made in the $olive_campaign campaign (SIMO, Ministry
+  of Agriculture).
 - When you pick the map «$map_name» for a new game, Unciv turns this mod on by itself.
 
 | Civilization | Starts in | Advantage | Start bias |

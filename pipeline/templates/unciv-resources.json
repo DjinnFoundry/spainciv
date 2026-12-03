@@ -1,5 +1,5 @@
 {
-  "_comment": "Each resource of the Unciv map: its name as the game shows it in each language (Unciv's own translations, android/assets/jsons/translations; Cerdo ibérico is this mod's own), where it comes from, and the word for it inside a sentence (\"casillas de vino\", \"horse tiles\"). Used by pipeline/play.py for the jugar page and the mod README.",
+  "_comment": "Each resource of the Unciv map: its name as the game shows it in each language (Unciv's own translations, android/assets/jsons/translations; Cerdo ibérico, Olives and Olive Oil are this mod's own), where it comes from, and the word for it inside a sentence (\"casillas de vino\", \"horse tiles\"). Used by pipeline/play.py for the jugar page and the mod README.",
   "es": {
     "Iron": ["Hierro", "los yacimientos grandes y medianos de hierro del BDMIN del IGME y las explotaciones de óxidos de hierro de 2019", "hierro"],
     "Horses": ["Caballos", "las comarcas agrarias con al menos $horse_density veces la densidad de équidos de España (Censo Agrario 2020, INE): $horse_comarcas comarcas", "caballos"],
@@ -23,7 +23,9 @@
     "Stone": ["Piedra", "las canteras de roca ornamental: granito, caliza, pizarra, arenisca y cuarcita (IGME, 2019)", "piedra"],
     "Bananas": ["Plátanos", "la IGP Plátano de Canarias", "plátanos"],
     "Wheat": ["Trigo", "las comarcas agrarias con al menos $wheat_density veces la densidad de trigo de España (Censo Agrario 2020, INE): $wheat_comarcas comarcas", "trigo"],
-    "Deer": ["Ciervos", "las provincias donde se cazan al menos $deer_density veces los ciervos, corzos y gamos por km² de España (Anuario de Estadística Forestal 2024, MITECO): $deer_provinces provincias. Cada una lleva la casilla libre de bosque o tundra con más tierra en cuadrículas donde el atlas de mamíferos de 2007 registra corzo o ciervo, y $deer_placed la tienen. La caza cuenta lo abatido, no cuántos animales viven allí, y el $deer_density es una convención del mapa", "ciervos"]
+    "Deer": ["Ciervos", "las provincias donde se cazan al menos $deer_density veces los ciervos, corzos y gamos por km² de España (Anuario de Estadística Forestal 2024, MITECO): $deer_provinces provincias. Cada una lleva la casilla libre de bosque o tundra con más tierra en cuadrículas donde el atlas de mamíferos de 2007 registra corzo o ciervo, y $deer_placed la tienen. La caza cuenta lo abatido, no cuántos animales viven allí, y el $deer_density es una convención del mapa", "ciervos"],
+    "Olives": ["Aceitunas", "las comarcas agrarias con al menos $olives_density veces la densidad de olivar de España (Censo Agrario 2020, INE): $olives_comarcas comarcas (recurso propio del mod)", "aceitunas"],
+    "Olive Oil": ["Aceite de oliva", "no está en el mapa: lo da la almazara, un edificio del mod que se construye junto a aceitunas mejoradas (convención del juego)", "aceite de oliva"]
   },
   "en": {
     "Iron": ["Iron", "IGME's BDMIN large and medium iron deposits and the iron-oxide workings of 2019", "iron"],
@@ -48,6 +50,8 @@
     "Stone": ["Stone", "ornamental-rock quarries: granite, limestone, slate, sandstone and quartzite (IGME, 2019)", "stone"],
     "Bananas": ["Bananas", "the PGI Plátano de Canarias", "banana"],
     "Wheat": ["Wheat", "the agricultural comarcas with at least $wheat_density times Spain's density of wheat fields (Censo Agrario 2020, INE): $wheat_comarcas comarcas", "wheat"],
-    "Deer": ["Deer", "the provinces where at least $deer_density times Spain's red, roe and fallow deer per km² are hunted (Anuario de Estadística Forestal 2024, MITECO): $deer_provinces provinces. Each gets the free forest or tundra tile with the most land in squares where the 2007 mammal atlas records roe or red deer, and $deer_placed have one. Hunting counts what was shot, not how many animals live there, and the $deer_density is the map's convention", "deer"]
+    "Deer": ["Deer", "the provinces where at least $deer_density times Spain's red, roe and fallow deer per km² are hunted (Anuario de Estadística Forestal 2024, MITECO): $deer_provinces provinces. Each gets the free forest or tundra tile with the most land in squares where the 2007 mammal atlas records roe or red deer, and $deer_placed have one. Hunting counts what was shot, not how many animals live there, and the $deer_density is the map's convention", "deer"],
+    "Olives": ["Olives", "the agricultural comarcas with at least $olives_density times Spain's density of olive groves (Censo Agrario 2020, INE): $olives_comarcas comarcas (the mod's own resource)", "olive"],
+    "Olive Oil": ["Olive Oil", "not on the map: the olive mill, a building of the mod raised next to improved olives, makes it (a game convention)", "olive oil"]
   }
 }

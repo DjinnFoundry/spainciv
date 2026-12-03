@@ -6,11 +6,11 @@ pipeline/build/spain_unciv.py), as pipeline/site.py serves and packages them:
   jsons/Events.json and jsons/GlobalUniques.json (the events of EVENT_FEATURES: the fire season and its aftermath,
   pipeline/build/spain_unciv_fire.py, the fiestas ladder, pipeline/build/spain_unciv_fiestas.py, and the rules of the
   royal drove roads, pipeline/build/spain_unciv_canadas.py),
-  jsons/Buildings.json (the buildable Spanish wonders, pipeline/build/spain_unciv_wonders.py, and the grain silo,
-  pipeline/build/spain_unciv_silos.py),
+  jsons/Buildings.json (the buildable Spanish wonders, pipeline/build/spain_unciv_wonders.py, the grain silo,
+  pipeline/build/spain_unciv_silos.py, and the olive mill, pipeline/build/spain_unciv_almazara.py),
   jsons/translations/Spanish.properties (the Spanish of all of them),
-  maps/<map name>, Images/ (the resource's icon, each nation's flag in NationPortraits/, each major nation's
-  city-banner icon in NationIcons/ and each wonder's and the silo's in BuildingIcons/) and the atlas of those images (game.atlas,
+  maps/<map name>, Images/ (each mod resource's icon, each nation's flag in NationPortraits/, each major nation's
+  city-banner icon in NationIcons/ and each new building's in BuildingIcons/) and the atlas of those images (game.atlas,
   game.png, Atlases.json), preview.png,
   README.md and LICENSE; Unciv's "Download mod from URL" takes it as is, and its contents are what the mod's GitHub
   repository holds;
@@ -42,6 +42,7 @@ from .build import spain_unciv_fiestas as fiestas
 from .build import spain_unciv_fire as fire
 from .build import spain_unciv_silos as silos
 from .build import spain_unciv_wonders as wonders
+from .build import spain_unciv_almazara as almazara
 from .core.archive import zip_bytes
 from .core.paths import ROOT
 from .core.store import read_web
@@ -126,7 +127,7 @@ def mod_entries(country: Country, doc: dict) -> dict[str, bytes]:
     """The mod's files, by path inside its folder (what the GitHub repository holds)."""
     summary = doc["summary"]
     options = unciv.mod_options(AUTHOR, f"https://github.com/{summary['mod']['repo']}")
-    images = {ICON.format(name=name): pig_icon() for name in unciv.MOD_RESOURCES}  # region → RGBA pixels
+    images = {ICON.format(name=name): RESOURCE_ICONS[name]() for name in unciv.MOD_RESOURCES}  # region → RGBA pixels
     for n in summary["nations"]:
         portrait, icon = flag_images(n)
         images[PORTRAIT.format(name=n["name"])] = portrait
@@ -136,14 +137,14 @@ def mod_entries(country: Country, doc: dict) -> dict[str, bytes]:
         if not w["base"]:
             images[BUILDING_ICON.format(name=pick(w["name"], TEXT_LANG))] = building_icon(*wonders.ICONS[w["qid"]])
     images[BUILDING_ICON.format(name=pick(summary["grain_silo"]["name"], TEXT_LANG))] = building_icon(*silos.icon_shapes())
+    images[BUILDING_ICON.format(name=almazara.MILL)] = mill_icon()
     return {
         "jsons/ModOptions.json": json_bytes(options),
         "jsons/TileResources.json": json_bytes(tile_resources_json()),
         "jsons/Nations.json": json_bytes([nation_json(summary, n) for n in summary["nations"]]),
         "jsons/Events.json": json_bytes(events_json(summary)),
         "jsons/GlobalUniques.json": json_bytes(global_uniques_json(summary)),
-        "jsons/Buildings.json": json_bytes(wonders.buildings_json(summary["buildable_wonders"])
-                                           + [silos.building_json(summary["grain_silo"])]),
+        "jsons/Buildings.json": json_bytes(buildings_json(summary)),
         **{f"jsons/translations/{name}.properties": unciv.properties(translations(summary, lang)).encode("utf-8")
            for lang, name in UNCIV_LANGUAGES.items() if lang in country.langs},
         f"maps/{doc['map']['mapParameters']['name']}": unciv.encode(doc["map"]),
@@ -153,6 +154,12 @@ def mod_entries(country: Country, doc: dict) -> dict[str, bytes]:
         "README.md": readme(country, summary).encode("utf-8"),
         "LICENSE": LICENSE.encode("utf-8"),
     }
+
+
+def buildings_json(summary: dict) -> list[dict]:
+    """jsons/Buildings.json: the buildable Spanish wonders, the grain silo (A177) and the olive mill (A157)."""
+    return (wonders.buildings_json(summary["buildable_wonders"]) + [silos.building_json(summary["grain_silo"])]
+            + [almazara.building_json(summary["olive_mill"])])
 
 
 def tile_resources_json() -> list[dict]:
@@ -221,6 +228,60 @@ def silhouette_icon(shapes, fill, outline, extra=(), holes=()) -> bytes:
 def pig_icon() -> bytes:
     """The icon of the Iberian pig: the coat over a cream outline, with a cream eye."""
     return silhouette_icon(pig_shapes(), PIG, pig_shapes(grow=3.0), extra=[([circle(86, 44, 1.6, 8)], OUTLINE)])
+
+
+OLIVE = (66, 78, 28)  # a ripening olive's dark green
+LEAF = (122, 140, 58)
+OIL = (201, 162, 39)  # the gold of the oil
+
+
+def oval(cx: float, cy: float, rx: float, ry: float, tilt: float = 0.0, grow: float = 0.0, n: int = 28):
+    """An ellipse around (cx, cy) turned by `tilt` radians; `grow` widens it (for the outline)."""
+    c, s = math.cos(tilt), math.sin(tilt)
+    pts = [((rx + grow) * math.cos(2 * math.pi * k / n), (ry + grow) * math.sin(2 * math.pi * k / n)) for k in range(n)]
+    return [(cx + x * c - y * s, cy + x * s + y * c) for x, y in pts]
+
+
+def olives_shapes(grow: float = 0.0) -> tuple[list, list]:
+    """Two olives on a twig with a leaf, in a 100 px square: (the olives, the leaf and twig)."""
+    fruit = [oval(38, 60, 17, 23, -0.4, grow), oval(66, 64, 17, 23, 0.35, grow)]
+    leaf = [oval(64, 24, 24, 8, -0.5, grow), [(50 - grow, 30), (54 + grow, 30), (44 + grow, 40), (40 - grow, 40)]]
+    return fruit, leaf
+
+
+def olives_icon() -> bytes:
+    """The mod's olives: two dark olives under a leaf, over the cream outline."""
+    fruit, leaf = olives_shapes()
+    outline = sum(olives_shapes(grow=3.0), [])
+    return silhouette_icon(fruit, OLIVE, outline, extra=[(leaf, LEAF), ([circle(33, 50, 3, 8)], OUTLINE)])
+
+
+def bottle_shapes(grow: float = 0.0) -> list[list[tuple[float, float]]]:
+    """An oil bottle in a 100 px square: body, shoulders, neck and cap."""
+    def box(x0, y0, x1, y1):
+        return [(x0 - grow, y0 - grow), (x1 + grow, y0 - grow), (x1 + grow, y1 + grow), (x0 - grow, y1 + grow)]
+    return [box(34, 44, 66, 90), [(34 - grow, 46), (44 - grow, 30), (56 + grow, 30), (66 + grow, 46)],
+            box(44, 16, 56, 32), box(42, 10, 58, 17)]
+
+
+def oil_icon() -> bytes:
+    """The mod's olive oil: a gold bottle with a cream label, over the cream outline."""
+    return silhouette_icon(bottle_shapes(), OIL, bottle_shapes(grow=3.0),
+                           extra=[([[(39, 58), (61, 58), (61, 74), (39, 74)]], OUTLINE)])
+
+
+def mill_icon() -> bytes:
+    """The olive mill's building icon: a millstone seen from above, cream, with its eye and four grooves open (Unciv
+    draws a building's icon dark on its construction circle, as the wonders')."""
+    stone = [circle(50, 50, 40, 48)]
+    holes = [circle(50, 50, 8, 16)] + [oval(50 + 24 * math.cos(a), 50 + 24 * math.sin(a), 11, 2.2, a)
+                                       for a in (0.3, 0.3 + math.pi / 2, 0.3 + math.pi, 0.3 + 3 * math.pi / 2)]
+    return silhouette_icon(stone, OUTLINE, stone, holes=holes)
+
+
+# The mod's resources → their icon (each new mod resource needs one: mod_entries fails without it).
+RESOURCE_ICONS = {"Cerdo ibérico": lambda: pig_icon(), almazara.OLIVES: lambda: olives_icon(),
+                  almazara.OIL: lambda: oil_icon()}
 
 
 def building_icon(shapes, holes) -> bytes:
@@ -379,6 +440,7 @@ def translations(summary: dict, lang: str) -> dict[str, str]:
              for f in EVENT_FEATURES for key in f.TEXT_KEYS for text in summary[key]["texts"].values()]
     pairs += wonders.translations(summary["buildable_wonders"], lang)  # Buildings.json's names and Civilopedia
     pairs += silos.translations(summary["grain_silo"], lang)
+    pairs += almazara.translations(summary["olive_mill"], lang)  # the olives, the oil and the mill
     for source, target in pairs:
         if out.get(source, target) != target:
             raise ValueError(f"two translations of {source!r}")
@@ -466,7 +528,10 @@ def common_fields(country: Country, summary: dict, lang: str | None = None) -> d
             "n_starts": len(s["starts"]) - 1, "map_name": s["map_name"], "padron_year": s["padron_year"],
             "n_nations": n_nations(s), "moved": moved_starts(s), "longevity_name": s["longevity"]["name"],
             "growth": unciv.LONGEVITY_GROWTH, "happiness": unciv.WELLBEING_HAPPINESS,
-            "wellbeing_year": s["wellbeing"]["year"], "wellbeing_table": s["wellbeing"]["table"]}
+            "wellbeing_year": s["wellbeing"]["year"], "wellbeing_table": s["wellbeing"]["table"],
+            "olive_comarcas": s["crop_resources"][almazara.OLIVES]["comarcas"],
+            "olive_tiles": s["resources"].get(almazara.OLIVES, 0),  # a comarca with no free tile gets none (E428)
+            "olive_times": f"{s['olive_mill']['olive_times']:g}", "olive_campaign": s["olive_mill"]["campaign"]}
 
 
 FIRE_CLASSES = {  # the fire season's tile classes in each language (Unciv's Spanish: Montaña, Colina)

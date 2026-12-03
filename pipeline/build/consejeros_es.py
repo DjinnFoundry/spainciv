@@ -28,6 +28,7 @@ from typing import Callable, NamedTuple
 from ..core.lang import Text, and_list, num, pct, tr
 from ..sources.es.hora_oficial import clock_lead
 from .game_copy import rounded, rounded_change, rounded_pct
+from .texts_es import EN_MONTHS, MONTHS
 
 DATA = Path(__file__).resolve().parents[1] / "sources" / "es" / "data"
 PICKS = DATA / "consejeros_citas.json"
@@ -436,6 +437,8 @@ SHORT = {
     "siu_clases_suelo": tr("el Sistema de Información Urbana", "the Sistema de Información Urbana"),
     "hora_oficial": tr("el huso horario legal (BOE)", "Spain's legal time zone (BOE)"),
     "horarios_tren": tr("los horarios de Renfe, Ouigo e Iryo", "the timetables of Renfe, Ouigo and Iryo"),
+    "simo_aceite": tr("el SIMO del Ministerio de Agricultura", "the Ministry of Agriculture's SIMO"),
+    "aeat_comercio_exterior_territorial": tr("las aduanas de la Agencia Tributaria", "the Tax Agency's customs data"),
 }
 
 # --- measures -------------------------------------------------------------------------------------------------------
@@ -450,7 +453,7 @@ class Row(NamedTuple):
 
 
 LEVELS = ("spain", "province", "urban_area", "site", "hex", "route")
-FORMATS = ("int", "pct0", "pct1", "signed1", "eur", "dec1", "dec2", "mtons", "mt", "min1")
+FORMATS = ("int", "pct0", "pct1", "signed1", "eur", "dec1", "dec2", "mtons", "mt", "min1", "t")
 SPAIN = tr("España", "Spain")
 NO_YEAR = lambda I: None  # noqa: E731 - a source whose date is a span or a release, not the data's year: no {año}
 
@@ -638,6 +641,45 @@ METRO_MIN = 250000  # urban areas compared by a share: those of 250.000 resident
 APPORTIONED = ("science",)
 
 
+def _olive_oil_rows(I) -> list[Row]:
+    """The oil made by the provinces SIMO reports on their own (aceite.json, spain_aceite.py): a province in a SIMO
+    group or with no registered mill has no figure of its own and is left out, not given 0."""
+    doc, out = I.aceite, []
+    for i, s in enumerate(I.states):
+        k = doc["provinces"].get(s["fips"], {}).get("unit")
+        if k is not None and not doc["units"][k]["grouped"]:
+            out.append(Row(s["fips"], s["name"], doc["units"][k]["oil_t"], {"states": [i], "cell": I.state_cell[i]}))
+    return out
+
+
+def _olive_exported_rows(I) -> list[Row]:
+    """The olive oil shipped abroad from every province: the AEAT gives each its own, in a SIMO group or not."""
+    provinces = I.aceite["provinces"]
+    return [Row(s["fips"], s["name"], provinces[s["fips"]]["exported_t"], {"states": [i], "cell": I.state_cell[i]})
+            for i, s in enumerate(I.states) if s["fips"] in provinces]
+
+
+def _month(iso: str, lang: str) -> str:
+    """«2024-10» → «octubre de 2024» / «October 2024»."""
+    year, month = (int(x) for x in iso.split("-"))
+    return f"{MONTHS[month - 1]} de {year}" if lang == "es" else f"{EN_MONTHS[month - 1]} {year}"
+
+
+def _olive_oil_caveat(I) -> Text:
+    return tr("toneladas de aceite que hicieron las almazaras de la provincia en la campaña {c}, de octubre a "
+              "septiembre", "tonnes of oil made by the province's mills in the {c} campaign, October to "
+              "September").format(c=I.aceite["campaign"])
+
+
+def _olive_exported_caveat(I) -> Text:
+    first, last = I.aceite["exports_window"]
+    return tr("toneladas de aceite de oliva enviadas al extranjero, UE incluida, de {a} a {b}, desde su provincia de "
+              "origen, donde se elaboró, envasó o refinó",
+              "tonnes of olive oil shipped abroad, EU included, from {a} to {b}, from its province of origin, where "
+              "it was made, bottled or refined").map(
+        lambda text, lang: text.format(a=_month(first, lang), b=_month(last, lang)))
+
+
 def _pmp(I, s) -> dict:
     return I.pmp["provinces"].get(s["fips"]) or {}
 
@@ -802,6 +844,10 @@ def _measures() -> dict[str, Measure]:
                   caveat=tr("de la superficie de los municipios con plan en el servicio",
                             "of the area of the municipalities with a plan in the service"))
           for k in ("urbano", "urbanizable")],
+        Measure("prov.olive_oil", "province", "simo_aceite", "t", _olive_oil_rows, lens="aceite_cadena",
+                caveat=_olive_oil_caveat, year=NO_YEAR),
+        Measure("prov.olive_exported", "province", "aeat_comercio_exterior_territorial", "t", _olive_exported_rows,
+                lens="aceite_cadena", caveat=_olive_exported_caveat, year=NO_YEAR),
     ]
     return {m.id: m for m in M}
 
@@ -854,6 +900,8 @@ def fmt_value(fmt: str, v: float) -> Text:
             return figure + (" millones de toneladas" if lang == "es" else " million tonnes")
         if fmt == "min1":  # minutes, one decimal, with their unit
             return f"{num(v, 1, lang)} min"
+        if fmt == "t":  # tonnes, whole (a province's olive oil: 0,2 millions would hide it), with the unit
+            return num(round(v), None, lang) + (" toneladas" if lang == "es" else " tonnes")
         raise ValueError(f"unknown format {fmt}")
     return tr(one("es"), one("en"))
 
@@ -894,7 +942,7 @@ def say_value(fmt: str, v: float, feminine: bool = False) -> Text:
             return f"{rounded(v, lang)} euros"
         if fmt in ("dec1", "dec2", "min1"):  # minutes without their noun, which the line writes
             return rounded(v, lang, feminine)
-        if fmt in ("mtons", "mt"):  # thousands of tonnes, tonnes
+        if fmt in ("mtons", "mt", "t"):  # thousands of tonnes, tonnes
             tonnes = v * 1000 if fmt == "mtons" else v
             figure = rounded(tonnes, lang, feminine=True)
             joint = " de " if lang == "es" and figure.endswith(("millón", "millones", "y medio")) else " "

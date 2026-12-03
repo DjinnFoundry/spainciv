@@ -560,6 +560,13 @@ class BuiltDataTest(unittest.TestCase):
             return h["irpf"]["provinces"][s["fips"]]["per_return" if fam == "irpf" else "share"]
         if fam in ("spending", "taxes"):
             return b[fam] / b["residents_reporting"]
+        if fam == "olive_exported":  # every province's own, in a SIMO group or not
+            return raw("aceite.json")["provinces"][s["fips"]]["exported_t"]
+        if fam == "olive_oil":  # only a province SIMO gives on its own row
+            olive = raw("aceite.json")
+            unit = olive["units"][olive["provinces"][s["fips"]]["unit"]]
+            self.assertFalse(unit["grouped"], s["fips"])
+            return unit["oil_t"]
         if fam.startswith("suelo_"):
             return raw("clasificacion_suelo.json")["provinces"][s["fips"]]["shares"][fam.removeprefix("suelo_")]
         raise AssertionError(parts)
@@ -631,7 +638,8 @@ class BuiltDataTest(unittest.TestCase):
                 m = C.MEASURES[line["measure"]]
                 fake = SimpleNamespace(states=self.states, cities=self.cities, state_cell={i: 0 for i in range(52)},
                                        hacienda=raw("hacienda.json"), military=raw("military.json"), pmp=raw("pmp.json"),
-                                       clasif=raw("clasificacion_suelo.json"), wonders=raw("wonders.json"))
+                                       clasif=raw("clasificacion_suelo.json"), wonders=raw("wonders.json"),
+                                       aceite=raw("aceite.json"))
                 vals = [r.value for r in m.rows(fake) if r.value is not None
                         and not (m.level == "province" and r.key in C.CEUTA_MELILLA)]
                 want = max(vals) if line["op"] == "max" else min(vals)

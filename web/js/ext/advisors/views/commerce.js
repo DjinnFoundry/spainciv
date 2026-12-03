@@ -14,6 +14,7 @@ import { frameBox, focusPoint } from "../core/frame.js";
 import { routeSize } from "../../../render/art/improvements.js";
 import { t } from "../../../i18n.js";
 import { mountTraffic } from "./commerceTraffic.js";
+import { mountOlive } from "./commerceOlive.js";
 
 // Route colours by FAF mode (original palette: ochre road, iron rail, blue water, lilac air, sea-green mixed,
 // dark copper pipeline drawn dashed).
@@ -443,8 +444,9 @@ export async function mount(ctx) {
   }
 
   const trafficSources = await mountTraffic(ctx); // Spain: lorries on the state network, beside the freight tonnes
+  const oliveSources = await mountOlive(ctx); // Spain: olive oil from grove to mill to abroad, where aceite.json exists
 
-  el.insertAdjacentHTML("beforeend", sourcesHtml(data, [...(trade?.sources || []), ...(infra?.sources || []), ...trafficSources], [
+  el.insertAdjacentHTML("beforeend", sourcesHtml(data, [...(trade?.sources || []), ...(infra?.sources || []), ...trafficSources, ...oliveSources], [
     // Each caveat only where its data is on this map (the US map has them all).
     ...(trade?.sources?.includes("faf5") ? [t("adv.com.c.faf1"), t("adv.com.c.faf2"), t("adv.com.c.faf3")] : []),
     ...(trade?.sources?.includes("eptmc") ? [t("adv.com.c.eptmc1"), t("adv.com.c.eptmc2"), t("adv.com.c.eptmc3"),
