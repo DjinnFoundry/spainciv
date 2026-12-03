@@ -2482,6 +2482,54 @@ decides); `provinces` leaves out the blank ones, `annual` the blank one-province
 `ss_afiliados_regimenes.json` = `{"months": ["2019-01", …], "employees": {code | "ES": [int × months]}, "rule": str}`:
 all schemes less RETA (no SETA and SETA) and the sea scheme's self-employed, both sexes, on the last day of each month.
 
+### patentes.json (lazy, Spain)
+
+Built by `pipeline/build/spain_patentes.py` (`COUNTRIES = ("es",)`) from `oepm_invenciones` and `ine_padron` (F240,
+A280). Two readers through main.js's cached `loadData`, so one request: the «Invenciones» lens and its dock
+(`web/js/ext/patentes`) and the Knowledge advisor's «Patentes» section
+(`web/js/ext/advisors/views/knowledgePatents.js`); `pipeline/build/spain_unciv.py` reads its `trait`. A map without
+the file (the US) never asks for it. About 17 kB, plus `patentes.en.json` with the English texts.
+
+```jsonc
+{
+  "version": 1, "sources": ["oepm_invenciones", "ine_padron"], "vintage": Text,
+  "updated": "2026-11-10",                // the newest OEPM edition's Last-Modified (the licence asks for it)
+  "years": [2024, 2025],                  // complete years with the Padrón of their 1 January; the map's years
+  "default_year": 2025,                   // the last of them
+  "measures": ["invenciones", "patentes", "modelos_utilidad"],  // both kinds, then each one
+  "domain": {"invenciones": [0, 12], …},  // linear, [0, nice(p98)] of the provinces' rates, complete years pooled
+  "provinces": {"01": {"patentes": [int], "modelos_utilidad": [int],  // applications from residents, one per year
+                       "residents": [int],  // Padrón on 1 January of the year
+                       "rate": {"invenciones" | "patentes" | "modelos_utilidad": [float]}},  // per 100,000, 2 decimals
+                …},                       // the 52 INE province codes
+  "spain": {…, "non_resident": {"patentes": [int], "modelos_utilidad": [int]}},  // the same for Spain: the 52
+                                          // provinces' applications over the nation's residents; the OEPM's «No
+                                          // Residentes; No Consta» apart
+  "communities": {"01": {…}, …, "19": {…}},  // the same per community (provinces.COMMUNITIES), sums of provinces
+  "partial": {"2026": {"to": 10, "provisional": true, "patentes": int, "modelos_utilidad": int,  // Spain, January
+              "previous": {"year": 2025, "patentes": int, "modelos_utilidad": int} | null}},  // to `to`; the same
+                                          // months of the year before; never a rate (E580)
+  "trait": {"years": [2024, 2025], "spain_rate": 7.79, "confidence": 0.95,
+            "communities": {"01": {"count", "residents", "rate", "lower", "above": bool}, …},  // the 17 communities
+            "above": ["10", "13", "14", "15"]},  // the Unciv inventive trait (E581)
+  "notes": {"domicile", "route", "kinds", "small", "divisor", "partial"?, "trait": Text},
+  "links": {"patentes", "modelos_utilidad", "report", "reuse": url}
+}
+```
+
+`check()` fails on: a year that is not a complete year of the interim; not the 52 provinces; an array whose length is
+not that of `years`; a negative count or residents ≤ 0; a rate that is not count ÷ residents × 100,000 beyond
+rounding; a province that is not the interim's; provinces that do not add up to Spain, or Spain and the non-residents
+that do not add up to the OEPM's TOTAL; a community that is not the sum of its provinces; a partial year or its same
+months of the year before that are not the interim's; a domain that does not start at 0; a trait that the rule does
+not give again from the file's counts; a file over 30 kB. It warns when a complete year of the interim is left out
+(no Padrón of its 1 January yet).
+
+Interim. `oepm_invenciones.json` = `{"updated": "YYYY-MM-DD", "kinds": {"patentes" | "modelos_utilidad": {"years":
+{"YYYY": {"edition": file name in archive/, "provisional": bool, "months": 1-12, "provinces": {code: [int | null] ×
+12}, "non_resident": [int | null] × 12, "total": [int | null] × 12, "errata"?: [{"month", "published", "used"}]}}}}}`;
+the months after `months` are null; `total` is the OEPM's TOTAL with the one cell `errata` replaces (F240).
+
 ### mudarte.json (lazy, Spain)
 
 `pipeline/build/spain_mudarte.py`; read by «¿Dónde te mudarías?» (`web/js/ext/mudarte`) the first time it opens:

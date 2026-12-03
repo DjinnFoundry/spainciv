@@ -49,7 +49,7 @@ PAGES = {  # kind → (its page, the cached page's file name)
     "patentes": (STATS + "graficos-de-evolucion-de-patentes/", "patentes.html"),
     "modelos_utilidad": (STATS + "graficos-de-evolucion-de-modelos-de-utilidad/", "modelos_utilidad.html"),
 }
-REPORT_URL = SITE + "/es/sobre-OEPM/estadisticas/la-oepm-en-cifras/"
+REPORT_URL = SITE + "/es/sobre-OEPM/estadisticas/estadisticas-de-propiedad-industrial/la-oepm-en-cifras/"
 REUSE_URL = "https://www.oepm.es/es/proteccion-de-datos/"
 LINK = re.compile(r'href="([^"]*/Prov_CCAA_[A-Za-z]+\.xlsx)"')
 ZIP = b"PK\x03\x04"
