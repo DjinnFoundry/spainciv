@@ -521,9 +521,13 @@ class BuiltDataTest(unittest.TestCase):
             return h["irpf"]["provinces"][s["fips"]]["per_return" if fam == "irpf" else "share"]
         if fam in ("spending", "taxes"):
             return b[fam] / b["residents_reporting"]
-        if fam in ("olive_oil", "olive_exported"):
+        if fam == "olive_exported":  # every province's own, in a SIMO group or not
+            return raw("aceite.json")["provinces"][s["fips"]]["exported_t"]
+        if fam == "olive_oil":  # only a province SIMO gives on its own row
             olive = raw("aceite.json")
-            return olive["units"][olive["provinces"][s["fips"]]["unit"]][fam.removeprefix("olive_") + "_t"]
+            unit = olive["units"][olive["provinces"][s["fips"]]["unit"]]
+            self.assertFalse(unit["grouped"], s["fips"])
+            return unit["oil_t"]
         if fam.startswith("suelo_"):
             return raw("clasificacion_suelo.json")["provinces"][s["fips"]]["shares"][fam.removeprefix("suelo_")]
         raise AssertionError(parts)

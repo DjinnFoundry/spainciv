@@ -67,7 +67,8 @@ class CategoryTest(unittest.TestCase):
         self.assertIsNone(A.category(None, None))
 
     def test_no_ratio_under_the_floor(self):
-        self.assertEqual(A.ratio(563094.0, 88987.8), 0.16)
+        self.assertEqual(A.ratio(563094.0, 88987.8), 0.158)  # four decimals in the file; the texts print two
+        self.assertEqual(A.ratio(1822.0, 4.2), 0.0023)  # Huesca: kept, not 0
         self.assertIsNone(A.ratio(7.4, 18218.0))
         self.assertIsNone(A.ratio(0.0, 146.3))
 
@@ -77,7 +78,7 @@ class DocTest(unittest.TestCase):
         d = doc()
         jaen = d["units"][0]
         self.assertEqual((jaen["olive_ha"], jaen["exported_t"], jaen["ratio"], jaen["category"]),
-                         (567640, 88987.8, 0.16, 0))
+                         (567640, 88987.8, 0.158, 0))
         self.assertEqual(d["provinces"]["23"], {"unit": 0, "olive_ha": 567640, "exported_t": 88987.8,
                                                 "exported_eur": 400000000, "category": 0, "category_by": "unit"})
         self.assertEqual(len(d["provinces"]), 52)
@@ -134,16 +135,21 @@ class TooltipTest(unittest.TestCase):
         d = doc()
         self.assertEqual(A.tooltip("23", d)["es"],
                          "Jaén: 567.640 ha de olivar (censo 2020); 332 almazaras (325 con datos) produjeron 563.094 t "
-                         "de aceite en la campaña 2024/25; 264 envasadoras; salieron al extranjero 88.988 t, 0,16 por "
+                         "de aceite en la campaña 2024/25; 264 envasadoras con datos; salieron al extranjero 88.988 t, 0,16 por "
                          "cada tonelada producida")
         self.assertEqual(A.tooltip("23", d)["en"],
                          "Jaén: 567,640 ha of olive grove (2020 census); 332 mills (325 with data) made 563,094 t of "
-                         "oil in the 2024/25 campaign; 264 bottlers; 88,988 t went abroad, 0.16 for each tonne made")
+                         "oil in the 2024/25 campaign; 264 bottlers reporting; 88,988 t went abroad, 0.16 for each tonne made")
         self.assertIn("; 92 almazaras produjeron", A.tooltip("41", d)["es"])  # all declared: no «con datos»
         ourense = A.tooltip("32", d)
         self.assertIn("Galicia (todas sus provincias)", ourense["es"])
         self.assertIn("18.085 t desde Ourense y 18.171 t desde todo el grupo", ourense["es"])
-        self.assertIn("el color sale de lo que salió desde Ourense", ourense["es"])
+        self.assertTrue(ourense["es"].endswith("; Ourense sacó fuera al menos el doble de lo que pudo producir, porque "
+                                               "todo el grupo hizo 7,4 t"), ourense["es"])
+        self.assertTrue(ourense["en"].endswith("; Ourense shipped abroad at least twice what it could have made, since "
+                                               "the whole group made 7.4 t"), ourense["en"])
+        self.assertTrue(A.tooltip("27", d)["es"].endswith("; poco aceite: todo el grupo hizo menos de 1.000 t y desde "
+                                                          "Lugo salieron menos de 1.000"))
         self.assertNotIn("por cada tonelada", ourense["es"])  # 7.4 t made: no ratio
         self.assertIn("ninguna almazara registrada", A.tooltip("33", d)["es"])
         self.assertIn("sin dato publicado", A.tooltip("51", d)["es"])
@@ -151,9 +157,9 @@ class TooltipTest(unittest.TestCase):
     def test_one_mill_and_one_bottler_are_singular(self):
         soria = A.tooltip("42", doc())
         self.assertIn("; 1 almazara produjo 0,4 t de aceite", soria["es"])
-        self.assertIn("; 1 envasadora;", soria["es"])
+        self.assertIn("; 1 envasadora con datos;", soria["es"])
         self.assertIn("; 1 mill made 0.4 t of oil", soria["en"])
-        self.assertIn("; 1 bottler;", soria["en"])
+        self.assertIn("; 1 bottler reporting;", soria["en"])
         self.assertNotIn("1 almazaras", soria["es"])
         self.assertNotIn("1 envasadoras", soria["es"])
 
@@ -170,7 +176,29 @@ class TooltipTest(unittest.TestCase):
     def test_description_reads_the_groups_and_the_campaign(self):
         desc = A.description(doc())
         self.assertIn("campaña 2024/25", desc["es"])
-        self.assertIn("El SIMO da juntas las provincias de Galicia;", desc["es"])
+        self.assertIn("El SIMO da juntas las provincias de Galicia.", desc["es"])
+
+    def test_communities_read_with_their_article_in_a_sentence(self):
+        d = doc()
+        d["units"].append({**d["units"][2], "community": "16", "provinces": ["01", "20", "48"]})
+        self.assertIn("provinces of Galicia and the Basque Country together", A.description(d)["en"])
+        self.assertIn("provincias de Galicia y el País Vasco.", A.description(d)["es"])
+
+    def test_near_zero_figures_are_not_zero(self):
+        self.assertEqual(A.tons(0.003), {"es": "menos de 0,1", "en": "under 0.1"})
+        line = A.RATIO.format(ratio=A.small(0.0023, 2))
+        self.assertEqual(line, {"es": ", menos de 0,01 por cada tonelada producida",
+                                "en": ", under 0.01 for each tonne made"})
+        self.assertEqual(A.OUT.format(exported=A.tons(0.003))["es"], "; salieron al extranjero menos de 0,1 t")
+        self.assertEqual(A.OUT.format(exported=A.tons(0.0))["es"], "; salieron al extranjero 0 t")  # a true zero
+        self.assertEqual(A.OUT.format(exported=A.tons(0.25))["es"], "; salieron al extranjero 0,3 t")
+
+    def test_no_simo_export_total(self):
+        d = doc()
+        d["spain"]["exported_t_simo"] = 0.0
+        desc = A.description(d)
+        self.assertNotIn("balance del SIMO", desc["es"])
+        self.assertNotIn("SIMO's balance", desc["en"])
 
     def test_half_up_as_the_browser(self):
         self.assertEqual(A.half_up(1037360.5), 1037361.0)
@@ -205,6 +233,13 @@ class LensTest(unittest.TestCase):
         self.assertEqual(len(lens["names"]), len(CODES))
         self.assertEqual(lens["ramp"], [c["color"] for c in lens["categories"]])
         self.assertEqual(lens["also_sources"], [A.AEAT, A.CENSUS])
+        # Each ratio class names its cut-offs, so a label never contradicts the province's own figure (Navarra, 1.45)
+        self.assertEqual([c["name"]["es"] for c in lens["categories"]],
+                         ["Sale fuera menos de la mitad de lo que produce", "Sale fuera entre la mitad y el doble",
+                          "Sale fuera el doble o más de lo que produce", "Poco aceite"])
+        self.assertEqual([c["name"]["en"] for c in lens["categories"]],
+                         ["Ships abroad under half of what it makes", "Ships abroad between half and twice",
+                          "Ships abroad twice or more what it makes", "Little oil"])
 
     def check(self, lens, d=None):
         return A.check_doc(lens, d or doc(), CODES, WORLD["owner"])
@@ -242,6 +277,14 @@ class LensTest(unittest.TestCase):
         lens = self.compact(self.lens())
         lens["domain"] = [0, 4]
         self.assertIn("FAIL", [lvl for lvl, _ in self.check(lens)])
+
+    def test_check_reports_without_a_simo_export_total(self):
+        d = doc()
+        d["spain"]["exported_t_simo"] = 0.0
+        out = self.check(self.compact(self.lens()), d)
+        self.assertEqual([lvl for lvl, _ in out], ["WARN", "PASS"], out)
+        self.assertIn("SIMO gives no exports", out[0][1])
+        self.assertTrue(out[1][1].endswith("exports AEAT/SIMO n/a"), out[1][1])
 
     def test_check_warns_when_the_export_totals_drift(self):
         d = doc()

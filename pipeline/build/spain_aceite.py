@@ -53,13 +53,15 @@ EXPORT_GAP = 0.03  # check(): the AEAT and SIMO export totals may differ by this
 # palette of E383; «Poco aceite» is a muted olive grey, so the eye goes to the three that compare (E425, validated with
 # the dataviz validator on the dark map against the sea and the grey of land without a value).
 CATEGORIES = [
-    ("produce", tr("Produce más aceite del que vende fuera", "Makes more oil than it ships abroad"), "#2fa496",
+    ("produce", tr("Sale fuera menos de la mitad de lo que produce", "Ships abroad under half of what it makes"),
+     "#2fa496",
      tr("Sale al extranjero menos de media tonelada de aceite por cada tonelada que producen sus almazaras.",
         "Less than half a tonne of oil goes abroad for each tonne its mills make.")),
-    ("parecido", tr("Parecido", "About as much"), "#9c63c2",
+    ("parecido", tr("Sale fuera entre la mitad y el doble", "Ships abroad between half and twice"), "#9c63c2",
      tr("Sale al extranjero entre media y dos toneladas por cada tonelada de aceite producida.",
         "Between half a tonne and two tonnes go abroad for each tonne of oil made.")),
-    ("vende", tr("Vende fuera más aceite del que produce", "Ships abroad more oil than it makes"), "#dd7b2b",
+    ("vende", tr("Sale fuera el doble o más de lo que produce", "Ships abroad twice or more what it makes"),
+     "#dd7b2b",
      tr("Sale al extranjero el doble o más del aceite que producen sus almazaras: aceite hecho en otra provincia que "
         "aquí se envasa o se refina.",
         "Twice or more the oil its mills make goes abroad: oil made in another province that is bottled or refined "
@@ -71,17 +73,20 @@ CATEGORIES = [
 NAME = tr("Del olivo a la botella", "From grove to bottle")
 UNIT = tr("aceite que sale al extranjero frente al que se produce", "oil shipped abroad against oil made")
 NULL_LABEL = tr("Ni almazaras ni exportaciones de aceite", "Neither mills nor olive oil exports")
-NOTE = tr(
+# The legend shows the note open on a phone, under the categories: one sentence. The rule behind it is in ORIGIN,
+# inside the folded description.
+NOTE = tr("El aceite envasado o refinado sale en la aduana desde la provincia de la envasadora, no desde la del olivar.",
+          "Bottled or refined oil leaves customs from the bottler's province, not from the grove's.")
+ORIGIN = tr(
     "La provincia de una exportación es donde el aceite se obtuvo, elaboró o transformó o, si no consta, donde se "
     "comercializó o desde donde salió (nota metodológica de comercio exterior de la Agencia Tributaria; para la UE, "
-    "Intrastat, BOE-A-2022-1361, 4.1.2.3): el aceite envasado o refinado cuenta en la provincia de la envasadora. El "
-    "aceite a granel viaja entre provincias antes de envasarse. Las ventas dentro de España no están en estas cifras, "
-    "así que poca exportación no quiere decir que el aceite se quede en la provincia.",
+    "Intrastat, BOE-A-2022-1361, 4.1.2.3). El aceite a granel viaja entre provincias antes de envasarse. Las ventas "
+    "dentro de España no están en estas cifras, así que poca exportación no quiere decir que el aceite se quede en la "
+    "provincia. ",
     "The province of an export is where the oil was obtained, made or processed or, failing that, where it was sold or "
     "shipped from (the Agencia Tributaria's foreign trade methodology note; for the EU, Intrastat, BOE-A-2022-1361, "
-    "4.1.2.3): bottled or refined oil counts in the bottler's province. Bulk oil moves between provinces before "
-    "bottling. Sales inside Spain are not in these figures, so a low ratio does not mean the oil stays in the "
-    "province.")
+    "4.1.2.3). Bulk oil moves between provinces before bottling. Sales inside Spain are not in these figures, so a low "
+    "ratio does not mean the oil stays in the province. ")
 CREDIT = tr("Fuentes: SIMO (Ministerio de Agricultura, Pesca y Alimentación), Agencia Tributaria e INE.",
             "Sources: SIMO (Ministry of Agriculture, Fisheries and Food), Agencia Tributaria and INE.")
 # The map's tooltip joins a hex's lines with " · ", so a line uses none of its own.
@@ -100,12 +105,22 @@ OUT_GROUP = tr("; salieron al extranjero {exported} t desde {name} y {group_expo
                "; {exported} t went abroad from {name} and {group_exported} t from the whole group")
 RATIO = tr(", {ratio} por cada tonelada producida", ", {ratio} for each tonne made")
 RATIO_GROUP = tr(", el grupo {ratio} por cada tonelada producida", ", the group {ratio} for each tonne made")
-OWN_COLOUR = tr("; el color sale de lo que salió desde {name}, con el aceite de todo el grupo como máximo del suyo",
-                "; the colour comes from what left {name}, with the whole group's oil as a ceiling on its own")
+# A province coloured by its own exports under its group's oil (E426): what that comparison says, in plain words.
+OWN_MORE = tr("; {name} sacó fuera al menos el doble de lo que pudo producir, porque todo el grupo hizo {oil} t",
+              "; {name} shipped abroad at least twice what it could have made, since the whole group made {oil} t")
+OWN_LITTLE = tr("; poco aceite: todo el grupo hizo menos de 1.000 t y desde {name} salieron menos de 1.000",
+                "; little oil: the whole group made under 1,000 t and under 1,000 t left {name}")
 MILLS_N = (tr("{n} almazara", "{n} mill"), tr("{n} almazaras", "{n} mills"))
 MADE_N = (tr("produjo", "made"), tr("produjeron", "made"))  # the verb agrees with the mills
 REPORTING_N = tr(" ({n} con datos)", " ({n} with data)")
-BOTTLERS_N = (tr("{n} envasadora", "{n} bottler"), tr("{n} envasadoras", "{n} bottlers"))
+# SIMO's bottlers sheet counts the firms that report to it («Nº DE EMPRESAS QUE ENVÍAN DATOS»), not every bottler.
+BOTTLERS_N = (tr("{n} envasadora con datos", "{n} bottler reporting"), tr("{n} envasadoras con datos", "{n} bottlers reporting"))
+UNDER = tr("menos de {x}", "under {x}")  # a positive figure that would print as 0
+# How a community reads inside a sentence, where it differs from COMMUNITY_NAMES («the Basque Country»).
+IN_SENTENCE = {"04": tr("las Illes Balears", "the Balearic Islands"), "05": tr("Canarias", "the Canary Islands"),
+               "10": tr("la Comunitat Valenciana", "the Valencian Community"),
+               "13": tr("la Comunidad de Madrid", "the Community of Madrid"),
+               "14": tr("la Región de Murcia", "the Region of Murcia"), "16": tr("el País Vasco", "the Basque Country")}
 
 
 def counted(n: int, forms: tuple[Text, Text]) -> Text:
@@ -154,15 +169,21 @@ def province_category(exported_t: float, unit: dict | None) -> tuple[int | None,
 
 
 def ratio(oil_t: float, exported_t: float) -> float | None:
-    """Tonnes shipped abroad per tonne of oil made, two decimals; None under LITTLE_T made, where a few tonnes more or
-    less swing it by hundreds (Galicia made 7 t)."""
-    return round(exported_t / oil_t, 2) if oil_t >= LITTLE_T else None
+    """Tonnes shipped abroad per tonne of oil made, four decimals (the texts print two, «menos de 0,01» under that);
+    None under LITTLE_T made, where a few tonnes more or less swing it by hundreds (Galicia made 7 t)."""
+    return round(exported_t / oil_t, 4) if oil_t >= LITTLE_T else None
 
 
-def tons(x: float) -> Num:
-    """Tonnes as a tooltip writes them: whole, with one decimal under 10 (Ceuta's 0.2 t is not 0), rounded half up."""
-    decimals = 1 if 0 < x < 10 else 0
-    return Num(half_up(x, decimals), decimals)
+def small(x: float, decimals: int) -> Num | Text:
+    """`x` with `decimals`, rounded half up; «menos de 0,1» for a positive figure that would print as 0 (Lugo's
+    0.003 t abroad, Huesca's 0.003 t per tonne)."""
+    shown = half_up(x, decimals)
+    return UNDER.format(x=Num(10 ** -decimals, decimals)) if x > 0 and shown == 0 else Num(shown, decimals)
+
+
+def tons(x: float) -> Num | Text:
+    """Tonnes as a tooltip writes them: whole, with one decimal under 10 (Ceuta's 0.2 t is not 0)."""
+    return small(x, 1 if 0 < x < 10 else 0)
 
 
 def province_name(code: str) -> str:
@@ -208,7 +229,7 @@ def make_doc(simo: dict, aeat: dict, census: dict) -> dict:
     for u in simo["units"]:
         provs = u["provinces"]
         has = [ha.get(p) for p in provs]
-        exported = round(sum(exports.get(p, {}).get("olive_t", 0.0) for p in provs), 1)
+        exported = round(sum(exports.get(p, {}).get("olive_t", 0.0) for p in provs), 3)
         units.append({
             "name": unit_name(u), "community": u["community"], "provinces": provs, "grouped": bool(u["grouped"]),
             "mills": u["mills"], "mills_reporting": u["mills_reporting"], "oil_t": u["oil_t"],
@@ -221,7 +242,7 @@ def make_doc(simo: dict, aeat: dict, census: dict) -> dict:
     provinces = {}
     for code in PROVINCES:
         e = exports.get(code, {})
-        exported = round(e.get("olive_t", 0.0), 1)
+        exported = round(e.get("olive_t", 0.0), 3)  # kilograms: Lugo's 3 kg are not 0
         k = unit_of.get(code)
         cat, basis = province_category(exported, units[k] if k is not None else None)
         provinces[code] = {"unit": k, "olive_ha": None if ha.get(code) is None else round(ha[code]),
@@ -259,8 +280,11 @@ def tooltip(code: str, doc: dict) -> Text:
     line = (grove + MILL_GROUP.format(group=u["name"], **fields) + OUT_GROUP.format(
         exported=tons(p["exported_t"]), name=name, group_exported=tons(u["exported_t"])) if u["grouped"]
         else grove + MILL.format(**fields) + OUT.format(exported=tons(u["exported_t"])))
-    line += ratio_line.format(ratio=Num(u["ratio"], 2)) if u["ratio"] is not None else ""
-    return line + (OWN_COLOUR.format(name=name) if p["category_by"] == "bound" else "")
+    line += ratio_line.format(ratio=small(u["ratio"], 2)) if u["ratio"] is not None else ""
+    if p["category_by"] != "bound":
+        return line
+    own = OWN_MORE if p["category"] == 2 else OWN_LITTLE
+    return line + own.format(name=name, oil=tons(u["oil_t"]))
 
 
 def grouped_communities(doc: dict) -> Text:
@@ -268,40 +292,52 @@ def grouped_communities(doc: dict) -> Text:
     items = []
     for u in doc["units"]:
         if u["grouped"]:
-            c = COMMUNITY_NAMES[u["community"]]
+            c = IN_SENTENCE.get(u["community"], COMMUNITY_NAMES[u["community"]])
             whole = set(u["provinces"]) == set(COMMUNITIES[u["community"]][1])
             items.append(c if whole else tr("{c} (en parte)", "{c} (in part)").format(c=c))
     return and_list(items)
 
 
+def export_gap(spain: dict) -> float | None:
+    """AEAT's export total against SIMO's, as a share off; None when SIMO gives no total."""
+    return spain["exported_t"] / spain["exported_t_simo"] - 1 if spain["exported_t_simo"] else None
+
+
+GAP = tr("La suma de la Agencia Tributaria ({aeat} t) queda a {gap} del balance del SIMO ({simo} t). ",
+         "The Agencia Tributaria's sum ({aeat} t) is {gap} off SIMO's balance ({simo} t). ")
+
+
 def description(doc: dict) -> Text:
     s = doc["spain"]
-    gap = s["exported_t"] / s["exported_t_simo"] - 1
-    return tr(
+    gap = export_gap(s)
+    text = tr(
         "Tres pasos de la cadena del aceite de oliva en cada provincia, cada uno de su fuente y su año. El olivar, en "
         "hectáreas del Censo Agrario {year} del INE (dónde están los olivos, en la categoría «Olivar» de la lente "
         "«Cultivos»). Las almazaras y las toneladas de aceite que produjeron en la campaña {campaign} (octubre a "
         "septiembre), del SIMO, el sistema de información de los mercados oleícolas del Ministerio de Agricultura. Y "
         "el aceite de oliva (NC 1509) que salió al extranjero, Unión Europea incluida, en los mismos meses, de los "
-        "ficheros de comercio exterior de la Agencia Tributaria por provincia de origen; el orujo (NC 1510) va aparte. "
-        "El color compara las toneladas que salen al extranjero con las que se producen: menos de la mitad, «{c0}»; "
-        "el doble o más, «{c2}»; en medio, «{c1}». Por debajo de 1.000 toneladas producidas y 1.000 exportadas, "
-        "«{c3}». Los cortes son convenciones de este mapa. El SIMO da juntas las provincias de {groups}; cada una "
-        "toma el color de sus propias exportaciones cuando el aceite de todo el grupo basta para decidirlo, y si no, "
-        "el del grupo. La suma de la Agencia Tributaria ({aeat} t) queda a {gap} del balance del SIMO ({simo} t). ",
+        "ficheros de comercio exterior de la Agencia Tributaria por provincia de origen; el orujo (NC 1510) se cuenta "
+        "aparte. El color compara las toneladas que salen al extranjero con las que se producen, con cortes en la "
+        "mitad y en el doble. Por debajo de 1.000 toneladas producidas y 1.000 exportadas, «{c3}». Los cortes son "
+        "convenciones de este mapa. El SIMO da juntas las provincias de {groups}. Una provincia de un grupo no tiene "
+        "cifra propia de aceite, pero no pudo hacer más que todo el grupo: si con ese máximo su propia exportación ya "
+        "decide el color, lleva ese; si no, el del grupo. ",
         "Three steps of the olive oil chain in each province, each from its own source and year. The grove, in "
         "hectares from INE's {year} Agricultural Census (where the trees are: the “Olive groves” category of the "
         "“Crops” lens). The mills and the tonnes of oil they made in the {campaign} campaign (October to September), "
         "from SIMO, the Ministry of Agriculture's olive oil market information system. And the olive oil (CN 1509) "
         "shipped abroad, EU included, over the same months, from the Agencia Tributaria's foreign trade files by "
-        "province of origin; pomace oil (CN 1510) is left apart. The colour compares the tonnes shipped abroad with "
-        "the tonnes made: under half, “{c0}”; twice or more, “{c2}”; in between, “{c1}”. Under 1,000 tonnes made and "
-        "1,000 shipped, “{c3}”. The cut-offs are conventions of this map. SIMO reports the provinces of {groups} "
-        "together; each takes the colour of its own exports when the whole group's oil is enough to decide it, and "
-        "the group's otherwise. The Agencia Tributaria's sum ({aeat} t) is {gap} off SIMO's balance ({simo} t). ",
-    ).format(year=str(CENSUS_YEAR), campaign=doc["campaign"], aeat=Num(half_up(s["exported_t"]), 0),
-             simo=Num(half_up(s["exported_t_simo"]), 0), gap=share_text(abs(gap), 1), groups=grouped_communities(doc),
-             **{f"c{k}": c[1] for k, c in enumerate(CATEGORIES)}) + CREDIT
+        "province of origin; pomace oil (CN 1510) is counted separately. The colour compares the tonnes shipped abroad "
+        "with the tonnes made, with cut-offs at half and at twice. Under 1,000 tonnes made and 1,000 shipped, "
+        "“{c3}”. The cut-offs are conventions of this map. SIMO reports the provinces of {groups} together. A "
+        "province in a group has no oil figure of its own, but it cannot have made more than the whole group: if its "
+        "own exports decide the colour with that maximum, it takes that one; if not, the group's. ",
+    ).format(year=str(CENSUS_YEAR), campaign=doc["campaign"], groups=grouped_communities(doc),
+             c3=CATEGORIES[3][1]) + ORIGIN
+    if gap is not None:
+        text += GAP.format(aeat=Num(half_up(s["exported_t"]), 0), simo=Num(half_up(s["exported_t_simo"]), 0),
+                           gap=share_text(abs(gap), 1))
+    return text + CREDIT
 
 
 def province_codes(world: dict) -> list[str]:
@@ -385,7 +421,7 @@ def check_doc(lens: dict, doc: dict, codes: list[str], owner: list[int]) -> list
             bad.append(f"unit {k} ({u['provinces']}): category {u['category']}, its figures give "
                        f"{category(u['oil_t'], u['exported_t'])}")
         if u["grouped"]:
-            summed = round(sum(provinces[p]["exported_t"] for p in u["provinces"]), 1)
+            summed = round(sum(provinces[p]["exported_t"] for p in u["provinces"]), 3)
             if abs(summed - u["exported_t"]) > 0.2:
                 bad.append(f"group {u['provinces']}: exported {u['exported_t']} t, its provinces {summed} t")
     for k, (code, v) in enumerate(zip(codes, values)):
@@ -397,7 +433,7 @@ def check_doc(lens: dict, doc: dict, codes: list[str], owner: list[int]) -> list
         if p["unit"] is not None and code not in units[p["unit"]]["provinces"]:
             bad.append(f"{code}: not in its unit {p['unit']}")
     s = doc["spain"]
-    gap = s["exported_t"] / s["exported_t_simo"] - 1 if s["exported_t_simo"] else None
+    gap = export_gap(s)
     if gap is None or abs(gap) > EXPORT_GAP:
         out.append(("WARN", f"{LENS_ID}: AEAT exports {s['exported_t']:,.0f} t against SIMO's {s['exported_t_simo']:,.0f} "
                             f"t ({gap:+.1%})" if gap is not None else f"{LENS_ID}: SIMO gives no exports"))
@@ -411,4 +447,5 @@ def check_doc(lens: dict, doc: dict, codes: list[str], owner: list[int]) -> list
     shown = Counter(values)
     return out + [("PASS", f"{LENS_ID}: {len(codes)} provinces, "
                            + ", ".join(f"{ids[k]} {shown[k]}" for k in range(len(ids)))
-                           + f", none {shown[None]}; {len(units)} SIMO units; exports AEAT/SIMO {gap:+.1%}")]
+                           + f", none {shown[None]}; {len(units)} SIMO units; exports AEAT/SIMO "
+                           + (f"{gap:+.1%}" if gap is not None else "n/a"))]
