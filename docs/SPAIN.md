@@ -367,7 +367,7 @@ sample of households of the 2021 census (`pipeline/sources/es/ine_censo_microdat
 says sex and five-year age band (10-15 and 16-19 around the age the census starts asking about school and work), where the person was born (province, community or continent), education, activity
 and, for workers, the occupation and whether they work for themselves or for others, and the household from the
 person's own record. No names, municipality, exact age or country. Only people of municipalities over 10,000 residents
-whose shown combination repeats at least three times in their municipality are kept, without imputed shown fields or
+whose shown combination occurs in at least three households of their municipality are kept, without imputed shown fields or
 imputed household links. Thirty per area, drawn with fixed seeds and stratified by sex, activity and age so they come
 close to the area's mix, dealt into three sets of ten («Otros diez») with as few repeated cards as the thirty allow; the fold «De dónde salen» gives the area's exact
 figures, the rule, the source and the licence. It feeds no lens, game, advisor or Unciv. Rebuild with `process

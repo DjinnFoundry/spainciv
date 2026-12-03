@@ -2316,7 +2316,7 @@ over 90 kB gzipped.
 
 Built by `pipeline/build/spain_vecinos.py` (`COUNTRIES = ("es",)`) from `ine_censo2021_microdatos` (F167) and
 `cities.json`; read by the City View's Citizens section (`web/js/ext/cityView/vecinos.js`, A168) when the site lists it
-in `country().data`. A map without the file (the US) keeps `citizens.json`. About 169 kB, 17 kB gzipped, plus
+in `country().data`. A map without the file (the US) keeps `citizens.json`. About 173 kB, 17 kB gzipped, plus
 `vecinos.en.json` (the English vintage, rule text and sentences).
 
 ```jsonc
@@ -2324,24 +2324,25 @@ in `country().data`. A map without the file (the US) keeps `citizens.json`. Abou
   "version": 1, "year": 2021, "vintage": Text, "sources": ["ine_censo2021_microdatos"],
   "rule": {"k": 3, "min_municipality": 10000, "age_band": 5, "top_band": 85, "per_city": 30, "shown": 10,
            "text": Text},                 // the privacy statement of the fold (A169)
-  "phrases": {"age": [Text], "birth": [Text], "study": [Text], "work": [Text], "home": [Text]},
+  "phrases": {"who": [Text], "study": [Text], "work": [Text], "home": [Text]},  // who: sex, age band and birth
                                           // whole sentences, each once; the browser joins a person's in this order
   "cities": {
     "<city id>": null                     // no member municipality identified by INE (over 10,000 residents)
       | {"sample": int,                   // people of INE's sample in the identified members
          "eligible": int,                 // of them, those who pass A169
          "munis": int, "members": int,    // identified members, all members (cities.json counties)
-         "people": [                      // 30, three sets of ten (E449): each set a third of each sex and group
+         "people": [                      // 30, three sets of ten (E449): each set a third of each sex and group;
+                                          // 10 or 20 when the members hold fewer than 30
            {"row": "workforce" | "age",   // figures.js row: workers whose occupation has a figure, else by age band
             "fig": "healer",              // a key of figures.js CATEGORY_COLOR[row] (an art convention)
             "sex": "w" | "m",             // long or short hair on the figure (people.js `sex`)
-            "p": [age, birth, study, work, home]}]}  // indices into phrases; study and work are -1 for a child
+            "p": [who, study, work, home]}]}  // indices into phrases; study and work are -1 for a child
   }
 }
 ```
 
-Every city of `cities.json` has a key. `check(web_dir)` fails on a missing key, a city with other than 30 people, a
-phrase index out of range (or -1 for age, birth or home), a figure `figures.js` cannot draw, a city not in
+Every city of `cities.json` has a key. `check(web_dir)` fails on a missing key, a city with no people or a number that is
+not 10, 20 or 30, a phrase index out of range (or -1 for who or home), a figure `figures.js` cannot draw, a city not in
 `cities.json` or a rule other than k ≥ 3 and three sets of ten; with the interims at hand it warns when a province's
 sample is outside 9-11 % of its 2021 Padrón.
 
