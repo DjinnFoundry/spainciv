@@ -2,7 +2,7 @@
 farm and for a solar plant, for the lens and panel «Pon tu parque» (web/js/ext/parque; DECISIONS A237, E536-E538,
 F218, F219).
 
-* **Points**: spain_lattice.land_points every STEP_KM (346 per hex), each with its real lon/lat (the Canary inset
+* **Points**: spain_lattice.land_points every STEP_KM (348 per hex), each with its real lon/lat (the Canary inset
   undone) and kept only inside a SIANE municipality, as the energy lenses do (E233): the sea and Gibraltar, which the
   zoning gives a class, drop out.
 * **Classes**: the class of the interim's 0.005° cell under each point (spain_renewables.sampler), counted per hex

@@ -2,7 +2,7 @@
 (spain_fauna.py: the EEA 10 km squares; spain_renewables.py: the wind and irradiation rasters). spain_parque.py asks
 for a finer lattice (`step_km`).
 
-`world.hex_lattice(radius, 1.0)` gives 84 points per 10 km hex (0.5 km, 346). Each point carries its real lon/lat
+`world.hex_lattice(radius, 1.0)` gives 84 points per 10 km hex (0.5 km, 348). Each point carries its real lon/lat
 (`proj.inverse`, which undoes the Canary inset's shift) and the index of the SIANE municipality it falls in, -1 for
 none (sea, or abroad).
 """
