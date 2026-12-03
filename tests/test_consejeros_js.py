@@ -344,7 +344,12 @@ class VoiceLabelTest(unittest.TestCase):
             out(V.parts(d.lines.find((l) => l.character === c.id), c, 'es'));
         """)
         self.assertTrue(got["fit"].startswith("Artillera"))
-        self.assertIsNone(got["quote"], "Agustina speaks without a quote until hers is checked")
+        # her memorial's phrase, with its document and where it was read; nothing about how sure the quote is (A186)
+        q = got["quote"]
+        self.assertIn("mugeres", q["text"])
+        self.assertTrue(q["locator"].startswith("Sevilla, 12 de agosto de 1809"))
+        self.assertTrue(q["citedIn"].startswith("transcrito en ArteHistoria"))
+        self.assertNotRegex(json.dumps(q, ensure_ascii=False), r"(?i)confian|cotej")
 
 
 

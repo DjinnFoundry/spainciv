@@ -60,11 +60,11 @@ def load_picks() -> dict:
 
 def ejercito_quote(e: dict | None) -> dict | None:
     """An entry of consejeros_citas_ejercito.json as the roster's quote fields, only when it has a verbatim text, its
-    English, a document, a link (each link was opened when the entry was added) and a confidence that starts with
-    "High": an entry its own research left at a lower confidence waits until someone checks it (DECISIONS A124)."""
+    English, a document, a link (each link was opened when the entry was added) and either a confidence that starts with
+    "High" or David's `accepted_by`: an entry its own research left lower waits until he takes it (DECISIONS A124, A186)."""
     if not e or not e.get("found") or not all(e.get(k) for k in ("quote_es", "quote_en", "quote_source", "quote_url")):
         return None
-    if not str(e.get("confidence", "")).startswith("High"):
+    if not (str(e.get("confidence", "")).startswith("High") or e.get("accepted_by")):
         return None
     return {"quote_es": e["quote_es"], "quote_en": e["quote_en"], "quote_en_note": "traducción propia",
             "quote_source": e["quote_source"], "quote_url": e["quote_url"]}
@@ -250,11 +250,14 @@ CHARACTERS: dict[str, Character] = {
                     "p. 162, nota 14",
                     "transcribed by Fernando López Rodríguez, “Anales del Instituto de Estudios Madrileños” LXIII "
                     "(2023), p. 162, note 14")),
-    # No quote: the memorial's phrase waits until it is checked against a scholarly transcription (ejercito_quote).
     "agustina-de-aragon": Character(
         "AA", tr("Barcelona, 1786 - Ceuta, 1857; Sitios de Zaragoza (1808-1809)",
                  "Barcelona, 1786 - Ceuta, 1857; sieges of Zaragoza (1808-1809)"),
-        "An artillerywoman in the defence of Zaragoza against Napoleon's army."),
+        "An artillerywoman in the defence of Zaragoza against Napoleon's army.",
+        tr("Memorial de Agustina Zaragoza a la Junta Suprema Central", "Petition of Agustina Zaragoza to the Supreme Central Junta"),
+        tr("Sevilla, 12 de agosto de 1809; escrito en tercera persona", "Seville, 12 August 1809; written in the third person"),
+        cited_in=tr("transcrito en ArteHistoria, Mujeres heroicas, nota 76",
+                    "transcribed in ArteHistoria, “Mujeres heroicas”, note 76")),
     "gran-capitan": Character(
         "GC", tr("Montilla, 1453 - Loja, 1515; guerras de Italia", "Montilla, 1453 - Loja, 1515; Italian Wars"),
         "He reorganised the Castilian infantry and won Cerignola and the Garigliano in the Italian Wars.",

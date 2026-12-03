@@ -178,16 +178,21 @@ class QuoteTest(unittest.TestCase):
 
     def test_ejercito_quotes_merge_only_when_complete_and_verified(self):
         extra = {e["id"]: e for e in json.loads(C.EJERCITO.read_text(encoding="utf-8"))}
-        for cid in ("maria-pita", "gran-capitan"):
-            self.assertTrue(extra[cid]["confidence"].startswith("High"), cid)
+        for cid in ("maria-pita", "gran-capitan", "agustina-de-aragon"):
             self.assertEqual(BY_ID[cid][1]["quote_es"], extra[cid]["quote_es"])
             self.assertEqual(BY_ID[cid][1]["quote_url"], extra[cid]["quote_url"])
             self.assertIsNotNone(C.CHARACTERS[cid].cited_in, cid)
-        # Agustina's memorial phrase: its own research rated it Medium and asked for a check against a scholarly
-        # transcription before publishing, so she speaks her lines without a quote.
-        self.assertTrue(extra["agustina-de-aragon"]["confidence"].startswith("Medium"))
-        self.assertEqual(BY_ID["agustina-de-aragon"][1]["quote_es"], "")
-        self.assertIsNone(C.quote_doc(BY_ID["agustina-de-aragon"][1], C.CHARACTERS["agustina-de-aragon"]))
+        self.assertTrue(extra["maria-pita"]["confidence"].startswith("High"))
+        self.assertTrue(extra["gran-capitan"]["confidence"].startswith("High"))
+        # Agustina's memorial phrase: its research rated it Medium; David took it (A186), and the page says nothing of it.
+        agus = extra["agustina-de-aragon"]
+        self.assertTrue(agus["confidence"].startswith("Medium"))
+        self.assertTrue(agus["accepted_by"].startswith("David"))
+        self.assertIsNotNone(C.ejercito_quote(agus))
+        self.assertIsNone(C.ejercito_quote({**agus, "accepted_by": ""}))
+        doc = C.quote_doc(BY_ID["agustina-de-aragon"][1], C.CHARACTERS["agustina-de-aragon"])
+        self.assertIn("mugeres", doc["text"]["es"])
+        self.assertNotRegex(json.dumps(doc, ensure_ascii=False, default=str), r"(?i)confian|confidence|cotej|medium")
         self.assertIsNone(C.ejercito_quote(None))
         self.assertIsNone(C.ejercito_quote({**extra["maria-pita"], "quote_url": ""}))
         self.assertIsNone(C.ejercito_quote({**extra["maria-pita"], "found": False}))
