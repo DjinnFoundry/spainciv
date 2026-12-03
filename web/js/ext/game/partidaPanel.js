@@ -15,7 +15,6 @@ import { setClickHint } from "../../ui/tooltip.js";
 import { fileOf, hasVoice, parts as voiceParts } from "../advisors/core/voice.js";
 import * as P from "./partida.js";
 import { partidaCard } from "./partidaCard.js";
-import { ON_KM } from "./shore.js";
 import * as stored from "../../gameStore.js";
 
 const Z = 110; // with the hex game's marks: over the city banners
@@ -24,8 +23,6 @@ const RIVAL = "#d8d2c4";
 const LABEL_PX = 22; // a border hex's points are written on it once it is this many css px across
 const CITY_SCALE = 4; // css px per km a city is framed at, founded or selected: hexes wide enough for those points
 const NAMES = 4; // a resource line names this many, then says how many more
-// The entorno's figures in the rules, from the rule's own constants (E504).
-const rulePct = Object.freeze({ pct: P.ENTORNO_PCT, most: P.ENTORNO.length * P.ENTORNO_PCT, km: ON_KM });
 // The advisors tied to the score, by what each one scores (A134): Territorio for Food, Economía for Production,
 // Conocimiento for Science, Cultura for Culture, Población for residents.
 const ADVISORS = Object.freeze(["land", "economy", "knowledge", "culture", "people"]);
@@ -394,16 +391,16 @@ export function partidaTab(app, data, { shareUrl }, day) {
   const chip = (key, x, tag = null, sign = "") => `<span class="pt-chip pt-${key}" title="${esc(t(`game.pt.part.${key}`))}">${P.EMOJI[key]} ${esc(t(`game.pt.part.${key}`))}
     <b>${sign}${esc(P.myriadText(x, lang))} ‱</b>${tag ? ` <span class="${TAGS[tag][0]}">${esc(t(TAGS[tag][1]))}</span>` : ""}</span>`;
 
-  // What a set of hexes holds this year: the yields and residents in ‱, the entorno with the territory `held` (a
-  // preview: with its reasons and sentence), the wonders, the resources.
-  function bodyHtml(cells, year, { perHex = false, held = null } = {}) {
+  // What a set of hexes holds this year: the yields and residents in ‱, the `entorno` they add (a preview: what joining
+  // gains, with its reasons and sentence; a city: its own, with its reasons on one line), the wonders, the resources.
+  function bodyHtml(cells, year, { perHex = false, entorno = 0 } = {}) {
     const y = P.territoryYields(data, cells, year), g = game();
-    const entorno = held ? P.entornoPoints(data, held, cells) : 0;
     const chips = P.YIELDS.map((k) => chip(k, P.perMyriad(y[k], data.nation[k]), y.modelled[k] > 0 ? "est" : null)).join("")
       + chip("people", P.perMyriad(y.people, data.spainPop(year)))
       + (entorno ? chip("entorno", entorno, "rule", "+") : "");
-    const why = perHex && entorno ? `<ul class="pt-why">${P.entornoReasons(g, cells).map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
-      <p>${esc(P.entornoSentence(g, cells, lang))}</p>` : "";
+    const reasons = entorno ? P.entornoReasons(g, cells) : [];
+    const why = !entorno ? "" : perHex ? `<ul class="pt-why">${reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
+      <p>${esc(P.entornoSentence(g, cells, lang))}</p>` : `<p class="pt-why-line muted">${esc(reasons.join(" · "))}</p>`;
     const set = new Set(cells), wonders = P.wondersIn(data, set), res = P.resourcesIn(data, cells);
     const byClass = P.CLASSES.map((cls) => [cls, wonders.filter((wd) => wd.rule === cls)]).filter(([, l]) => l.length);
     const pat = perHex ? `<p class="pt-pat muted">${esc(t("game.pt.patrimonio"))}: ${cells.map((c) => `<span title="${esc(data.nameOf(c))}">${data.patrimonio(c)}</span>`).join(" · ")}</p>` : "";
@@ -438,7 +435,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
     const city = g.cities[selected].name, name = data.nameOf(cell);
     const head = cell === next?.cell && !next.picked ? t("game.pt.growDefault", { city, name }) : t("game.pt.growPreview", { city, name });
     return `<h4>${esc(head)}</h4><p>${esc(P.growthSentence(g, cell, lang))}</p>
-      ${bodyHtml([cell], P.playYear(g), { perHex: true, held: new Set([...g.held.keys(), cell]) })}`;
+      ${bodyHtml([cell], P.playYear(g), { perHex: true, entorno: P.entornoGain(g, [cell]) })}`;
   }
 
   function previewHtml() {
@@ -451,7 +448,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
     const cells = P.ring(g, preview), year = P.yearOf(g.turn);
     return `<h4>${esc(t("game.pt.preview", { name: data.nameOf(preview) }))}</h4>
       <p>${esc(P.previewSentence(g, preview, lang))}</p>
-      ${bodyHtml(cells, year, { perHex: true, held: new Set([...g.held.keys(), ...cells]) })}
+      ${bodyHtml(cells, year, { perHex: true, entorno: P.entornoGain(g, cells) })}
       <p class="pt-hint muted">${esc(t(pending === preview ? "game.pt.tapAgain" : "game.pt.clickToFound"))}</p>`;
   }
 
@@ -468,8 +465,8 @@ export function partidaTab(app, data, { shareUrl }, day) {
     return `<details class="pt-exact"><summary>${esc(t("game.pt.exact"))}</summary>
       <table>${P.YIELDS.map((k) => row(t(`game.pt.part.${k}`), int(y[k]), note(k))).join("")}
       ${row(t("game.pt.part.people"), int(y.people), String(year))}
-      ${row(t("game.pt.part.entorno"), `${num(P.entornoPoints(data, g.held, c.cells), 2, lang)} ‱`, t("game.pt.exact.entorno", P.entornoCounts(data, g.held, c.cells)))}
-      ${gold.value != null ? row(t("game.pt.exact.gold", { province: prov.name }), `${int(gold.value)} €`, stage ? t("game.pt.exact.stage", { year: gold.year, stage }) : String(gold.year)) : ""}</table>
+      ${row(t("game.pt.part.entorno"), `${num(P.entornoPoints(data, g.held, c.cells), 2, lang)}\u00a0‱`, t("game.pt.exact.entorno", P.entornoCounts(data, g.held, c.cells)))}
+      ${gold.value != null ? row(t("game.pt.exact.gold", { province: prov.name }), `${int(gold.value)}\u00a0€`, stage ? t("game.pt.exact.stage", { year: gold.year, stage }) : String(gold.year)) : ""}</table>
       <p class="muted">${esc([v.census, v.rd, v.padron, v.gdp].filter(Boolean).join(" · "))}</p>
       ${y.modelled.food + y.modelled.production + y.modelled.culture + y.modelled.science ? `<p class="muted">${esc(data.part.notes.estimado)}</p>` : ""}
       ${y.science || y.noScience ? `<p class="muted">${esc(data.part.notes.science)}</p>` : ""}</details>`;
@@ -482,7 +479,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
     const canPick = playing() && P.frontier(g, k).length;
     return `<li class="pt-city" style="--pt:${COLORS[k]}">
       <h4><span class="pt-dot" aria-hidden="true"></span>${esc(c.name)} <span class="muted">${esc(t("game.pt.founded", { year: P.yearOf(c.founded) }))}</span></h4>
-      ${bodyHtml(c.cells, year, { held: g.held })}
+      ${bodyHtml(c.cells, year, { entorno: P.entornoPoints(data, g.held, c.cells) })}
       ${sentences.map((s) => `<p>${esc(s)}</p>`).join("")}
       ${gold ? `<p class="pt-gold">${esc(gold)}</p>` : ""}
       ${canPick ? `<button type="button" class="btn pt-select" data-city="${k}" aria-pressed="${selected === k}">${esc(t(selected === k ? "game.pt.selectDone" : "game.pt.select"))}</button>` : ""}
@@ -557,7 +554,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
       ${log}
       <p class="pt-legend muted">${esc(t("game.pt.legend"))}</p>
       <details class="pt-rules"><summary>${esc(t("game.pt.rules"))}</summary>
-        ${["found", "grow", "score", "entorno", "victory"].map((k) => `<p>${esc(t(`game.pt.rule.${k}`, rulePct))}</p>`).join("")}
+        ${["found", "grow", "score", "entorno", "victory"].map((k) => `<p>${esc(t(`game.pt.rule.${k}`, P.entornoRuleVars(data, lang)))}</p>`).join("")}
         <p class="muted">${esc(data.part.notes.census)}</p><p class="muted">${esc(data.part.notes.gold)}</p></details></div>`;
     wire(g);
   }

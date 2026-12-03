@@ -12,7 +12,7 @@ import { t } from "../../i18n.js";
 import { int, fixed, pct } from "../../format.js";
 import { exactLensValue, formatLensValue } from "../../ui/lenses.js";
 import { historical } from "../timeline/lifespan.js";
-import { ON_KM, riverReach, touchesSea } from "./shore.js";
+import { ON_KM, RIVER_KM, riverReach, touchesSea } from "./shore.js";
 
 // The puzzle number of a date is its day number (day.js): 1 on 27 November 2026.
 export { EPOCH, dayNumber } from "../../day.js";
@@ -24,7 +24,7 @@ export const FAME = 3000; // a native is notable among the FAME most famous (per
 export const DISTINCT = 10; // a named thing is distinctive when its name, as shown, is on DISTINCT land hexes or fewer
 export const MIN_KINDS = 2; // a hex enters the pool with distinctive things of this many kinds
 export const MIN_FIRST = 20; // the first clue (area and sea) fits at least this many land hexes: it never gives the answer
-export const RIVER_KM = 400; // the rivers a clue names: at least this long across Spain's land on the map
+export { RIVER_KM }; // the rivers a clue names (shore.js)
 export const STANDOUT = 1.5; // clue 2 says "many centenarians" from this many times Spain's rate (the lens's `national`)
 export const TURNOUT_GAP = 0.1; // clue 2 gives the hex's turnout at the latest general election this far from Spain's
 const SEED = 431; // day 1, the launch day, is Guadix (Granada); re-picked when the pool changed with the readable clues

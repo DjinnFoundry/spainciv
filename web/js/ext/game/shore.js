@@ -1,7 +1,9 @@
 // The sea and the rivers next to a hex, as both games read them: «Adivina el hexágono» (puzzle.js: its sea and river
 // clues) and «Tres ciudades» (partida.js: the entorno, E504). One rule each, so the two games never disagree on what
-// «Junto al Ebro» or «en la costa» means (DECISIONS A204).
+// «Junto al Ebro» or «en la costa» means (DECISIONS A204): the puzzle names only the great rivers (RIVER_KM), and the
+// entorno names a great river whenever one is within ON_KM, so where the puzzle says «Junto al Tajo» so does the entorno.
 
+export const RIVER_KM = 400; // the great rivers: at least this long across Spain's land on the map
 export const ON_KM = 12; // a hex is «junto al» a river whose drawn line passes this close to its centre
 export const NEAR_KM = 30; // and «a menos de 30 km» of one this close
 

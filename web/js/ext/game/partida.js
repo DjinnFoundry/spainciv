@@ -16,7 +16,7 @@
 import { t } from "../../i18n.js";
 import { approx, num } from "../../approx.js";
 import { dailyCell, shuffled } from "./puzzle.js";
-import { ON_KM, riverReach, touchesSea } from "./shore.js";
+import { ON_KM, RIVER_KM, riverReach, touchesSea } from "./shore.js";
 
 export const VERSION = "P2"; // the code's format and rules (A131, A205)
 export const LEGACY = Object.freeze(["P1"]); // earlier rules with the same moves: played again under today's
@@ -75,13 +75,19 @@ export function partidaData({ w, part, people, lenses, wonders = [], resources =
   const types = new Map((resources?.types || []).map((x) => [x.id, x]));
   const nameOf = (c) => raw.counties[raw.county[c]]?.name || raw.states[raw.owner[c]]?.name || "";
   const isLand = (c) => Number.isInteger(c) && c >= 0 && c < grid.size && raw.owner[c] >= 0 && idx[c] >= 0;
-  const reach = riverReach(raw, grid, isLand); // every river the map draws
+  const great = riverReach(raw, grid, isLand, { minKm: RIVER_KM }), every = riverReach(raw, grid, isLand);
+  const on = (r) => (r && r.km <= ON_KM ? r.name : null);
+  // The great river the puzzle names when one is within ON_KM, else the nearest of every river the map draws.
+  const riverAt = (c) => on(great(c)) ?? on(every(c));
+  let rivers = null;
   return {
     w, grid, part, people, nation, lens, wondersAt, itemsAt, types, id: part.id,
     wonderRank: (wd) => rank.get(wd),
     isLand,
     /** The river of the map whose line passes within ON_KM of the hex's centre, by name, or null. */
-    riverAt: (c) => { const r = reach(c); return r && r.km <= ON_KM ? r.name : null; },
+    riverAt,
+    /** Every river some land hex is by (riverAt), in alphabetical order. */
+    riverNames: () => (rivers ||= [...new Set(part.cells.map(riverAt).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"))),
     /** Whether the hex has the sea beside it. */
     coastAt: (c) => touchesSea(grid, w.water, c),
     index: (c) => idx[c],
@@ -303,19 +309,37 @@ export const turnPoints = (parts) => PARTS.reduce((s, p) => s + parts[p], 0);
 /** What one hex's data add to a city's score each turn in `year`, its entorno apart (unrounded). */
 export const hexPoints = (data, cell, year) => turnPoints(turnParts(data, [cell], year));
 
-/** What `cell` would add to the score each turn of the year being played if it joined the territory: its points, its
- *  entorno, and the entorno a wonder of it brings to the held hexes beside it (what a border pick is worth). */
-export function hexGain(game, cell) {
-  const { data, held } = game, more = new Set(held.keys()).add(cell);
-  let gain = hexPoints(data, cell, playYear(game)) + entornoPoints(data, more, [cell]);
-  if (data.wondersAt.has(cell)) {
+/** What a wonder among `cells` brings to the held hexes beside them once `cells` join the territory: {more (the
+ *  territory with `cells`), gained: Map wonder name → the held hexes that take its entorno and had no wonder's}. */
+function spill(game, cells) {
+  const { data, held } = game, more = new Set([...held.keys(), ...cells]), gained = new Map();
+  if (!cells.some((c) => data.wondersAt.has(c))) return { more, gained };
+  const beside = new Set();
+  for (const c of cells) {
     for (let d = 0; d < 6; d++) {
-      const j = data.grid.neighbour(cell, d);
-      if (j >= 0 && held.has(j)) gain += entornoPoints(data, more, [j]) - entornoPoints(data, held, [j]);
+      const j = data.grid.neighbour(c, d);
+      if (j >= 0 && held.has(j)) beside.add(j);
     }
   }
-  return gain;
+  const wonderOf = (h, j) => entornoOf(data, h, j).find((x) => x.kind === "wonder");
+  for (const j of beside) {
+    const now = wonderOf(more, j);
+    if (now && !wonderOf(held, j)) (gained.get(now.name) || gained.set(now.name, []).get(now.name)).push(j);
+  }
+  return { more, gained };
 }
+
+/** What the entorno gains each turn when `cells` (a border hex, or a site's ring) join the territory: their own
+ *  entorno and the entorno a wonder among them brings to the held hexes beside them (unrounded ‱). */
+export function entornoGain(game, cells) {
+  const { more, gained } = spill(game, cells);
+  const beside = [...gained.values()].flat();
+  return entornoPoints(game.data, more, cells) + (ENTORNO_PCT / 100) * beside.reduce((s, j) => s + hexYieldPoints(game.data, j), 0);
+}
+
+/** What `cell` would add to the score each turn of the year being played if it joined the territory: its points and
+ *  the entorno it gains (entornoGain), what a border pick is worth. */
+export const hexGain = (game, cell) => hexPoints(game.data, cell, playYear(game)) + entornoGain(game, [cell]);
 
 /** The score: {total (rounded once), cities: [{name, parts: {part: sum over the turns}, total}], parts: {part: sum}}. */
 export function score(game) {
@@ -486,25 +510,27 @@ export function growthSentence(game, cell, lang) {
   return x < 2 ? t("game.pt.s.growOne") : t("game.pt.s.grow", { n: approx(x, lang) });
 }
 
-/** What the entorno of `cells` (a border hex, or a site's ring) would add each turn once they join the territory, one
- *  rounded figure; null when they have none. */
+/** What the entorno of `cells` (a border hex, or a site's ring) would add each turn once they join the territory
+ *  (entornoGain), one rounded figure; null when it adds nothing. */
 export function entornoSentence(game, cells, lang) {
-  const held = new Set([...game.held.keys(), ...cells]), x = entornoPoints(game.data, held, cells);
+  const x = entornoGain(game, cells);
   if (!x) return null;
   if (x < 1) return t("game.pt.s.entornoLess");
   return x < 2 ? t("game.pt.s.entornoOne") : t("game.pt.s.entorno", { n: approx(x, lang) });
 }
 
-/** Why `cells` (a border hex, or a site's ring) would have an entorno once they join the territory, each reason once:
- *  «Junto al Ebro» (the hex game's words), «En la costa», a wonder of the player's by name. */
+/** Why `cells` (a border hex, a site's ring, or a city's hexes) have an entorno with them in the territory, each reason
+ *  once: «Junto al Ebro» (the hex game's words), «En la costa», a wonder of the player's by name, and a wonder among
+ *  them that brings its entorno to held hexes beside them, with how many. */
 export function entornoReasons(game, cells) {
-  const held = new Set([...game.held.keys(), ...cells]), out = new Set();
+  const { more, gained } = spill(game, cells), out = new Set();
   for (const c of cells) {
-    for (const x of entornoOf(game.data, held, c)) {
+    for (const x of entornoOf(game.data, more, c)) {
       out.add(x.kind === "river" ? t("game.river.on", { river: x.name })
         : x.kind === "coast" ? t("game.pt.entorno.coast") : t("game.pt.entorno.wonder", { name: x.name }));
     }
   }
+  for (const [name, js] of gained) out.add(t("game.pt.entorno.spill", { name, n: js.length }));
   return [...out];
 }
 
@@ -525,6 +551,13 @@ export function prose(game, lang, shared = false) {
   if (game.over) out.push(verdict(game, shared));
   return out;
 }
+
+/** The figures the entorno's rule paragraph (game.pt.rule.entorno) fills in, from the rule's own constants and the
+ *  rivers of the map (E504, E506). */
+export const entornoRuleVars = (data, lang) => ({
+  pct: ENTORNO_PCT, most: ENTORNO.length * ENTORNO_PCT, km: ON_KM,
+  rivers: new Intl.ListFormat(lang, { type: "conjunction" }).format(data.riverNames()),
+});
 
 /** A ‱ figure as a chip writes it: one decimal below ten, whole above. */
 export const myriadText = (x, lang) => num(x < 10 ? Math.round(x * 10) / 10 : Math.round(x), x < 10 ? 1 : null, lang);
