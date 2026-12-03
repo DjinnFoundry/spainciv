@@ -173,6 +173,50 @@ class PanelTest(unittest.TestCase):
         self.assertIn("<td>100</td><td>250</td>", got["rules"])  # sea, excellent
         self.assertIn("<td>330</td><td>900</td>", got["rules"])  # inland, sufficient
         self.assertIn("Formentera", got["off"])  # off the map, named, never drawn
+        # the rule's sources as short links, never a bare URL that would widen the panel on a phone
+        self.assertIn('<a href="https://www.boe.es/buscar/act.php?id=BOE-A-2007-18581" target="_blank" rel="noopener">'
+                      "Texto del RD 1341/2007 (BOE)</a>", got["rules"])
+        self.assertIn("Criterios de la Bandera Azul de 2024 (PDF)</a>", got["rules"])
+        self.assertNotIn("https://", re.sub(r'href="[^"]*"', "", got["rules"]))
+        self.assertIn("o 12 cuando la temporada dura ocho semanas o menos", got["rules"])
+
+    def test_under_a_filter_a_hex_tells_what_it_hides(self):
+        pts, near = self.doc["points"], self.doc["near"]
+        kinds = {}
+        for k, c in enumerate(pts["cell"]):
+            kinds.setdefault(c, set()).add(pts["kind"][k])
+        inland_only = next(c for c, ks in kinds.items() if ks == {1})
+        sea_only = next(c for c, ks in kinds.items() if ks == {0})
+        # an empty hex whose nearest point is inland, and one whose nearest is at sea
+        empty_inland = next(c for c, k in enumerate(near["point"]) if k is not None and c not in kinds and pts["kind"][k] == 1)
+        empty_sea = next(c for c, k in enumerate(near["point"]) if k is not None and c not in kinds and pts["kind"][k] == 0)
+        for lang, only_inland, only_sea, none_sea in (
+                ("es", "Aquí solo hay puntos de aguas interiores", "Aquí solo hay puntos de mar", "Ningún punto de mar en este hexágono"),
+                ("en", "Only inland water points here", "Only sea points here", "No sea point in this hex")):
+            with self.subTest(lang=lang):
+                got = self.open("#lens=aguas_bano&agua=mar", lang=lang, then=f"""
+                    const res = {{ inland: L.tip({inland_only}), emptyInland: L.tip({empty_inland}), emptySea: L.tip({empty_sea}),
+                                  none: L.null_label }};
+                    app.keys.get('agua').set('interior');
+                    for (let i = 0; i < 3; i++) await tick();
+                    res.sea = L.tip({sea_only});
+                """)["res"]
+                self.assertEqual(got["inland"], [only_inland])  # not «the nearest, 0 km: …», the point the filter hides
+                self.assertEqual(got["emptyInland"], [])  # the nearest is inland: not named under «Mar»
+                self.assertEqual(len(got["emptySea"]), 1)
+                self.assertEqual(got["none"], none_sea)
+                self.assertEqual(got["sea"], [only_sea])
+
+    def test_an_unclassified_point_has_no_four_season_source_line(self):
+        pts = self.doc["points"]
+        k = pts["class"].index(4)
+        got = self.open("#lens=aguas_bano", then=f"""
+            const layer = app.layers.get('bathing_points');
+            const AM = await import('./web/js/ext/aguas/model.js');
+            const res = layer.tooltip(AM.points(fileL('aguas'))[{k}]);
+        """)["res"]
+        self.assertIn("<b>Nota de 2025: sin clasificar</b>", got)
+        self.assertNotIn("muestras de 2022 a 2025", got)
 
     def tips(self, lang):
         pts = self.doc["points"]
@@ -188,9 +232,13 @@ class PanelTest(unittest.TestCase):
             const res = {{ crowded: L.tip({crowded}), empty: L.tip({empty}), mark: layer.tooltip(p), n: {cells[crowded]},
                           touch: layer.click(p, {{ pointerType: 'touch', x: 1, y: 2 }}), shown: tipEl.innerHTML,
                           hit: layer.hit(p.x, p.y, 20)?.code ?? null, z: layer.z }};
+            const scrolled = [];
+            app.dockEl.querySelector('[data-pick]').scrollIntoView = (o) => scrolled.push(o);
             els.get('[data-poor]').onclick({{ target: {{ closest: () => ({{ dataset: {{ code: p.code }} }}) }} }});
             res.card = els.get('[data-pick]').innerHTML;
             res.fits = fits.length;
+            res.scrolled = scrolled;
+            res.dock = app.dockEl.innerHTML;
         """)["res"] | {"empty_cell": empty, "changed": changed}
 
     def test_tooltips_in_spanish(self):
@@ -200,7 +248,8 @@ class PanelTest(unittest.TestCase):
         self.assertRegex(got["crowded"][0], r"^.+: (excelente|buena|suficiente|insuficiente|sin clasificar)$")
         self.assertEqual(got["crowded"][3], f"y {got['n'] - 3} puntos más")
         near = self.doc["near"]["point"][got["empty_cell"]]
-        self.assertTrue(got["empty"][0].startswith(f"Ningún punto de baño aquí. El más cercano, a {self.doc['near']['km'][got['empty_cell']]} km: "
+        # the lens's null_label already says the hex has none: the line starts at the nearest
+        self.assertTrue(got["empty"][0].startswith(f"El más cercano, a {self.doc['near']['km'][got['empty_cell']]} km: "
                                                    f"{pts['name'][near]}, "), got["empty"])
         self.assertIn(f"<b>{pts['name'][k]}</b>", got["mark"])
         self.assertIn("Bajó desde ", got["mark"])
@@ -212,13 +261,17 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(got["shown"], got["mark"])
         self.assertEqual(got["card"], got["mark"])
         self.assertEqual(got["fits"], 1)
+        # the card sits above the list of poor points, under the counts, and is scrolled into view
+        self.assertLess(got["dock"].index("data-pick"), got["dock"].index("data-poor"))
+        self.assertGreater(got["dock"].index("data-pick"), got["dock"].index("data-counts"))
+        self.assertEqual(got["scrolled"], [{"block": "nearest"}])
         self.assertEqual(got["hit"], pts["code"][k])
         self.assertGreater(got["z"], 68)
 
     def test_tooltips_in_english(self):
         got = self.tips("en")
         self.assertEqual(got["crowded"][3], f"and {got['n'] - 3} more points")
-        self.assertTrue(got["empty"][0].startswith("No bathing point here. The nearest, "), got["empty"])
+        self.assertTrue(got["empty"][0].startswith("Nearest, "), got["empty"])
         self.assertIn("Down from ", got["mark"])
         self.assertIn("2025 class: ", got["mark"])
         self.assertIn("Class set by the Ministry of Health from the samples of 2022 to 2025", got["mark"])

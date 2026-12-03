@@ -9,7 +9,8 @@
 //     shows too; over the city banners from the region view in, as the air stations
 //   mode "aguas" (app/lensPanel.js): the Todas / Mar / Interior chips, the colour key on phones, one rounded sentence per
 //     class against the season before and the report's exact figures in a fold, the poor points (a click flies to one
-//     and shows its tooltip under the list), the points left off the map and the rule in a fold
+//     and shows its tooltip above the list, scrolled into view), the points left off the map and the rule in a fold,
+//     with its links
 //   URL hash: #lens=aguas_bano&agua=mar (agua: todas, mar, interior; todas is left out)
 // aguas.json loads the first time the lens opens; the values and the marks change only with the filter. The rules live
 // in model.js.
@@ -56,7 +57,7 @@ export function install(app) {
     const mine = M.shown(all, filter), cells = M.byCell(mine);
     visible = M.drawOrder(mine);
     Object.assign(lens, { values: M.hexValues(mine, n), description: doc.description, note: doc.note,
-                          null_label: t("aguas.none"), tip: (i) => M.hexTip(doc, all, cells, i) });
+                          null_label: t(filter === "todas" ? "aguas.none" : `aguas.none.${filter}`), tip: (i) => M.hexTip(doc, all, cells, i, filter) });
     if (app.state.lens === lens) app.refreshLens();
     app.requestDraw?.();
   }
@@ -74,9 +75,8 @@ export function install(app) {
 
   function pointTip(p) {
     const [name, where, cls, ...rest] = M.markLines(doc, p).map(esc);
-    const last = rest.pop();
-    return [`<b>${name}</b>`, `<span class="muted">${where}</span>`, `<b>${cls}</b>`, ...rest,
-      `<span class="muted">${last}</span>`].join("<br>");
+    const source = p.cls === M.UNCLASSIFIED ? [] : [`<span class="muted">${rest.pop()}</span>`];
+    return [`<b>${name}</b>`, `<span class="muted">${where}</span>`, `<b>${cls}</b>`, ...rest, ...source].join("<br>");
   }
 
   // --- the panel -------------------------------------------------------------------------------------------------
@@ -154,7 +154,7 @@ export function install(app) {
     },
   });
 
-  // A poor point of the list: ringed, flown to, and its tooltip under the list.
+  // A poor point of the list: ringed, flown to, and its tooltip above the list, scrolled into view.
   function show(p) {
     unpick();
     picked = p;
@@ -163,7 +163,10 @@ export function install(app) {
     const R = w.grid.R * 3;
     app.fitBounds(p.x - R, p.y - R, p.x + R, p.y + R);
     const card = panel.dock?.querySelector("[data-pick]");
-    if (card) card.innerHTML = pointTip(p);
+    if (card) {
+      card.innerHTML = pointTip(p);
+      card.scrollIntoView?.({ block: "nearest" });
+    }
     app.requestDraw?.();
   }
 
@@ -176,8 +179,8 @@ export function install(app) {
       <div class="ab-counts" data-counts></div>
       <details class="ab-fold"><summary>${esc(t("aguas.ficha"))}</summary><div data-ficha></div></details>
       <h3 class="wk-h3">${esc(t("aguas.poor"))}</h3>
-      <ol class="wk-list" data-poor></ol>
       <p class="ab-pick" data-pick aria-live="polite"></p>
+      <ol class="wk-list" data-poor></ol>
       <h3 class="wk-h3">${esc(t("aguas.unplaced"))}</h3>
       <ul class="ab-off muted" data-off></ul>
       <details class="ab-fold"><summary>${esc(t("aguas.rules"))}</summary><div data-rules></div></details>
@@ -216,7 +219,8 @@ export function install(app) {
       <thead><tr><th></th><th>${esc(t("aguas.rule.ie"))}</th><th>${esc(t("aguas.rule.ec"))}</th><th>${esc(t("aguas.rule.pct"))}</th></tr></thead>
       <tbody>${row(scope)}</tbody></table>`;
     return `${table("sea")}${table("inland")}<p class="muted">${esc(t("aguas.rule.units"))}</p>
-      <p>${esc(doc.rules.text)}</p><p>${esc(doc.rules.position)}</p>`;
+      <p>${esc(doc.rules.text)}</p><p>${esc(doc.rules.position)}</p>
+      <ul class="ab-links">${(doc.rules.links ?? []).map((l) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a></li>`).join("")}</ul>`;
   }
 
   function update() {

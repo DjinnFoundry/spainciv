@@ -71,8 +71,10 @@ export const drawOrder = (list) => [...list].sort((a, b) => DRAW_RANK[a.cls] - D
 const kindText = (kind) => t(kind === 0 ? "aguas.kind.sea" : "aguas.kind.inland");
 
 /** A hex's tooltip lines: up to HEX_LISTED of its points and «y N más»; a hex without points names the nearest point
- *  of any kind (aguas.json's `near`, great-circle km from the hex centre). `all` is points(doc). */
-export function hexTip(doc, all, cells, i) {
+ *  of any kind (aguas.json's `near`, great-circle km from the hex centre). Under a filter (`cells` holds only its
+ *  points), a hex with only the hidden kind says so, and a nearest point of the hidden kind is left out. `all` is
+ *  points(doc). */
+export function hexTip(doc, all, cells, i, filter = "todas") {
   const here = cells.get(i);
   if (here) {
     const lines = here.slice(0, HEX_LISTED).map((p) => t("aguas.tip.hexPoint", { name: p.name, cls: className(p.cls) }));
@@ -82,9 +84,14 @@ export function hexTip(doc, all, cells, i) {
     }
     return lines;
   }
+  if (filter !== "todas") {
+    const hidden = all.find((p) => p.cell === i);
+    if (hidden) return [t(hidden.kind === 0 ? "aguas.tip.onlySea" : "aguas.tip.onlyInland")];
+  }
   const k = doc.near.point[i];
   if (k == null) return [];
   const p = all[k];
+  if (filter !== "todas" && p.kind !== KIND[filter]) return [];
   return [t("aguas.tip.nearest", { name: p.name, place: p.place, kind: kindText(p.kind), cls: className(p.cls),
                                    km: int(doc.near.km[i]) })];
 }
@@ -103,8 +110,8 @@ const dateOf = (iso) => {
   return dayMonth(m, d);
 };
 
-/** A point's tooltip as plain lines: its name, where it is, its class, the change from 2024, its samples and where
- *  the class comes from. */
+/** A point's tooltip as plain lines: its name, where it is, its class, the change from 2024, its samples and, for a
+ *  classified point, where the class comes from (an unclassified one has no four seasons of samples). */
 export function markLines(doc, p) {
   const lines = [p.name, `${p.place} · ${kindText(p.kind)}`,
     t("aguas.tip.class", { year: doc.season, cls: className(p.cls) })];
@@ -113,7 +120,7 @@ export function markLines(doc, p) {
   lines.push(p.samples
     ? t("aguas.tip.samples", { n: p.samples, count: int(p.samples), year: doc.season, first: dateOf(p.first), last: dateOf(p.last) })
     : t("aguas.tip.noSamples", { year: doc.season }));
-  lines.push(t("aguas.tip.source", { from: doc.season - 3, to: doc.season }));
+  if (p.cls !== UNCLASSIFIED) lines.push(t("aguas.tip.source", { from: doc.season - 3, to: doc.season }));
   return lines;
 }
 

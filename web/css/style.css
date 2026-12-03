@@ -1237,3 +1237,7 @@ body.mu-pills #minimap-wrap, body.mu-pills .minimap-toggle { display: none; }
 .ab-fold summary { cursor: pointer; margin: 4px 0; color: var(--gold-bright); }
 .ab-fold .cl-table { margin: 4px 0; }
 .ab-off { padding-left: 16px; font-size: 12px; }
+.ab-fold p { overflow-wrap: anywhere; }
+.ab-fold .cl-table th[scope="row"] { text-transform: none; } /* «Sin clasificar», as the legend writes it */
+.ab-links { padding-left: 16px; margin: 4px 0; }
+.ab-links a { color: var(--gold-bright); }
