@@ -2,9 +2,9 @@
 // asked for it, and the days won before a given day set the level. Kept in the game's localStorage entry as
 // `favor: {advisor: [day, …]}`. requestsPanel.js writes it; the advisors' voice strip (ext/advisors/core/voice.js)
 // reads it. This module imports only store.js, so an advisor panel never loads the game (A122).
-import { loadSaved } from "./store.js";
+import { canStore, loadSaved } from "./store.js";
 
-/** Requests won to reach level 1 («te conoce») and level 2 («de confianza»): game conventions, not data. */
+/** Requests won to reach level 1 («te conoce») and level 2 («confía en ti»): game conventions, not data. */
 export const FAVOR_STEPS = [1, 3];
 
 /** The favor as saved, cleaned: {advisor: [puzzle day, …]} with the `known` advisors only (any iterable of keys) and
@@ -41,5 +41,6 @@ export function nextStep(n) {
   return k < 0 ? null : { need: FAVOR_STEPS[k] - n, level: k + 1 };
 }
 
-/** The saved favor of the `known` advisors; {} when storage is blocked or holds nothing valid. */
-export const readFavor = (known) => normalize(loadSaved().favor, known); // loadSaved gives {} without storage
+/** The saved favor of the `known` advisors; {} when storage cannot be written (the game then plays without favor, and
+ *  a panel must not show one the game says it does not keep) or holds nothing valid. */
+export const readFavor = (known) => (canStore() ? normalize(loadSaved().favor, known) : {});

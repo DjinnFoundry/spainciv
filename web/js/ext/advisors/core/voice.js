@@ -37,13 +37,14 @@ export const startIndex = (day, key, n) => (n > 0 ? Math.floor(hash01(day, salt(
 /** The line after i (the lines are in turns, so the character changes). */
 export const next = (i, n) => (n > 0 ? (i + 1) % n : 0);
 
-/** The lines the strip goes round: the ministry's, and its favor lines after them once the player's favor with the
- *  panel's advisor is at level 1 or more. Only the file whose advisor is the panel (`key`) reads the favor: Hacienda's
- *  file, in the Economy panel, gets none. */
-export function rotation(doc, key) {
+/** The lines the strip goes round on day `day`: the ministry's, and its favor lines after them once the player's favor
+ *  with the panel's advisor is at level 1 or more. The level counts the requests met before `day`, as the request tab
+ *  does, so a request met today brings the voice tomorrow (E403). Only the file whose advisor is the panel (`key`)
+ *  reads the favor: Hacienda's file, in the Economy panel, gets none. */
+export function rotation(doc, key, day = dayNumber()) {
   const favor = doc.favor_lines || [];
   if (!favor.length || doc.advisor !== key) return doc.lines;
-  return levelOf(readFavor([key]), key) >= 1 ? [...doc.lines, ...favor] : doc.lines;
+  return levelOf(readFavor([key]), key, day) >= 1 ? [...doc.lines, ...favor] : doc.lines;
 }
 
 const OPEN_KEY = "spainciv.advisors.voiceOpen";

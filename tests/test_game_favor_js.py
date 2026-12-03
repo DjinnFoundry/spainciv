@@ -67,20 +67,26 @@ class FavorTest(unittest.TestCase):
     def test_read_favor_from_the_game_entry_and_nothing_without_storage(self):
         got = run("""
             const mem = new Map([['spainciv.game', JSON.stringify({ favor: { land: [4, 2], economy: [1] }, stats: {} })]]);
-            globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+            globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v),
+                                        removeItem: (k) => mem.delete(k) };
             const read = F.readFavor(['land', 'explorer']);
+            // Readable but not writable: the game plays without favor, so the panels show none either.
+            globalThis.localStorage = { ...globalThis.localStorage, setItem: () => { throw new Error('quota'); } };
+            const readOnly = F.readFavor(['land']);
+            globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v),
+                                        removeItem: (k) => mem.delete(k) };
             mem.set('spainciv.game', '{not json');
             const broken = F.readFavor(['land']);
             globalThis.localStorage = { getItem: () => { throw new Error('blocked'); } };
-            out({ read, broken, blocked: F.readFavor(['land']) });
+            out({ read, readOnly, broken, blocked: F.readFavor(['land']) });
         """)
-        self.assertEqual(got, {"read": {"land": [2, 4]}, "broken": {}, "blocked": {}})
+        self.assertEqual(got, {"read": {"land": [2, 4]}, "readOnly": {}, "broken": {}, "blocked": {}})
 
     def test_favor_loads_no_game_module(self):
         """The advisors' panels import favor.js: it must not pull the puzzle, the requests or the dock in (A122)."""
         src = (ROOT / "web" / "js" / "ext" / "game" / "favor.js").read_text(encoding="utf-8")
         imports = [line for line in src.splitlines() if line.startswith("import ")]
-        self.assertEqual(imports, ['import { loadSaved } from "./store.js";'])
+        self.assertEqual(imports, ['import { canStore, loadSaved } from "./store.js";'])
         store = (ROOT / "web" / "js" / "ext" / "game" / "store.js").read_text(encoding="utf-8")
         self.assertEqual([line for line in store.splitlines() if line.startswith("import ")],
                          ['import { country } from "../../app/country.js";'])

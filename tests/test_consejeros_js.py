@@ -188,7 +188,8 @@ HOST = """
 globalThis.matchMedia = () => ({ matches: false });
 globalThis.document = { createElement: () => ({ addEventListener() {} }) };
 const mem = new Map();
-globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)) };
+globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)),
+                            removeItem: (k) => mem.delete(k) };
 const listeners = {};
 const el = (sel) => ({ addEventListener: (type, f) => { listeners[sel] = f; }, appendChild() {}, remove() {}, focus() {},
                        children: [], open: false });
@@ -220,20 +221,26 @@ class VoiceFavorTest(unittest.TestCase):
             got = run(f"""
                 const V = await import('./web/js/ext/advisors/core/voice.js');
                 const mem = new Map();
-                globalThis.localStorage = {{ getItem: (k) => mem.get(k) ?? null }};
+                const store = {{ getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: (k) => mem.delete(k) }};
+                globalThis.localStorage = store;
                 setCountry({{ country: {{ id: 'es', lang: 'es', locale: 'es-ES', product: 'spainciv' }} }}, null);
                 const doc = file('consejeros_{key}');
                 const ids = (l) => l.map((x) => x.id);
                 const none = ids(V.rotation(doc, '{key}'));
                 mem.set('spainciv.game', JSON.stringify({{ favor: {{ '{key}': [3] }} }}));
                 const one = V.rotation(doc, '{key}');
+                const wonToday = ids(V.rotation(doc, '{key}', 3)); // met on day 3: the voice comes on day 4
                 const other = ids(V.rotation(doc, 'hacienda'));
+                globalThis.localStorage = {{ ...store, setItem: () => {{ throw new Error('quota'); }} }};
+                const readOnly = ids(V.rotation(doc, '{key}'));
                 globalThis.localStorage = {{ getItem: () => {{ throw new Error('blocked'); }} }};
                 out({{ none, one: ids(one), who: one.map((x) => x.character), other, blocked: ids(V.rotation(doc, '{key}')),
-                       lines: ids(doc.lines), favor: ids(doc.favor_lines || []), advisor: doc.advisor }});
+                       wonToday, readOnly, lines: ids(doc.lines), favor: ids(doc.favor_lines || []), advisor: doc.advisor }});
             """)
             self.assertEqual(got["none"], got["lines"], key)
             self.assertEqual(got["blocked"], got["lines"], key)
+            self.assertEqual(got["readOnly"], got["lines"], key)  # the game says it keeps no favor: the panel agrees
+            self.assertEqual(got["wonToday"], got["lines"], key)
             self.assertEqual(got["other"], got["lines"], key)  # a file read by another panel gets no favor
             if key == "hacienda":
                 self.assertEqual(got["advisor"], "economy")
