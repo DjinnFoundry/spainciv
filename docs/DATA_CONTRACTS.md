@@ -1793,6 +1793,8 @@ the US never asks for it. About 9 kB each, 4 kB of overlay.
                                                      // is a span or a release date (PVGIS 2005-2023): the fact has none
     "caveat": null | "cuota líquida media por declaración; sin las cuatro provincias forales…",
     "lens": null | "irpf",                           // a lenses.json id the line's figure can be seen on
+    "open"?: {"lens": "atardecer", "sol": "mediodia", "dia": "2026-12-25"},  // hash keys of a lens with its own panel:
+                                                     // its button opens that view through the link (E412)
     "place": null | {"states": [28], "cells": [], "cell": 9144},  // states.json indices, hexes, the place's hex
     "names": ["…"]                                   // proper names the text says as their source writes them, when any
   }],
@@ -1802,7 +1804,7 @@ the US never asks for it. About 9 kB each, 4 kB of overlay.
 
 * `place.cell` is always a land hex: a province's most populated hex (`habitantes.json`), an urban area's or a site's
   own hex.
-* A `hex` line reads a lens's values, except `hex.clock_lead` (source `hora_oficial`, no lens): the minutes official
+* A `hex` line reads a lens's values, except `hex.clock_lead` (source `hora_oficial`, the browser's «Sol y reloj»): the minutes official
   winter time runs ahead of the mean sun at the hex's centre, `60 × offset - 4 × longitude`, with the centre from
   world.json's grid and projection and the offset 0 west of 12° W (the Canaries), as `ext/sun/solar.js` `zoneOf`.
 * `place` covers every place the line names: both ends of a comparison, both places of a tie.

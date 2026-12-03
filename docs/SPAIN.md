@@ -354,15 +354,17 @@ Londres»), in the tooltip («UTC+1» instead of CEST) and at the start of the n
 oficial.»), and the share image writes it in the map's corner («… · hora de Londres: reloj imaginado, no es la hora
 oficial.»), so a screenshot or a share image never passes it off as the real one. On an imagined clock the ramp also
 spans the official clock's times that day, so switching clocks changes the colours. A tile counts the land hexes where
-the sun rises after 9:00 on some January day of the chosen year (249 today, all in Galicia and Asturias; 0 on London
-time; 5,777 with summer time all year), with one rounded comparison with today's clock; «Ver enero» goes to the day
-of the latest sunrise and hatches the hexes the tile counts, and the fold «Los seis relojes» gives every clock's exact count, latest January sunrise and
-latest sunset on 21 June. The link carries `reloj=londres`, `verano`, `invierno`, `londres-verano` or
+the sun rises after 9:00 on some January day of the chosen year (249 on the official clock, all in Galicia and
+Asturias; 0 on London time; 5,777 with summer time all year), with one rounded comparison with the official clock;
+«Ver enero» goes to the day of the latest sunrise and hatches the hexes the tile counts, or the others when the tile
+counts more than half the land (with summer time all year, the 66 it leaves out), and the fold «Los seis relojes»
+gives every clock's exact count, latest January sunrise and latest sunset on 21 June. The link carries `reloj=londres`, `verano`, `invierno`, `londres-verano` or
 `londres-invierno`; the official clock writes no key. The law and the IGN article behind the clocks are the source
 `hora_oficial`. The Explorer advisor's Jorge Juan says how far winter time runs ahead of the mean sun in "a hex in the province of
 A Coruña" (almost a hundred minutes; the hex is on the Costa da Morte) and names "a hex in the province of Illes
-Balears" (on Menorca) as the other end, without its figure; the fold gives both in minutes and the line carries the
-button of «Sol y reloj». Expeditions, the daily game and the Unciv map do not use the clocks (DECISIONS A148, A149,
+Balears" (on Menorca) as the other end, without its figure; the fold gives both in minutes and the line's button
+opens «Sol y reloj» on the solar noon of 25 December, when the true sun is within a minute of the mean one, so the
+Costa da Morte reads 13:37. Expeditions, the daily game and the Unciv map do not use the clocks (DECISIONS A148, A149,
 E409-E412, F157).
 
 ## Advisors' voices
