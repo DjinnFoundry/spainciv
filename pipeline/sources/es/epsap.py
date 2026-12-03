@@ -221,7 +221,7 @@ class Epsap(Source):
         parsed = parse(book[SHEET])
         verify(parsed)
         return {
-            "vintage": f"«{BULLETIN}», enero de 2026 (revisión de agosto de 2026)",
+            "vintage": "EPSAP, enero de 2026; revisión de agosto de 2026",  # first clause short: share images keep it whole
             "_files": [ZIP_FILE, PDF_FILE],
             "edition": EDITION, "revision": REVISION, "dates": DATES, "published": PUBLISHED,
             "sha256": {ZIP_FILE: sha256(zip_path), PDF_FILE: sha256(pdf_path)},

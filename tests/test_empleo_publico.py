@@ -25,7 +25,7 @@ CODES = sorted(PROVINCES)
 def payloads():
     parsed = E.parse(FIXTURE)
     E.verify(parsed, PUBLISHED)
-    staff = {"vintage": f"«{E.BULLETIN}», enero de 2026 (revisión de agosto de 2026)",
+    staff = {"vintage": "EPSAP, enero de 2026; revisión de agosto de 2026",
              "data": {"edition": E.EDITION, "revision": E.REVISION, "dates": E.DATES, "published": PUBLISHED,
                       "links": {"page": E.PAGE_URL, "zip": E.ZIP_URL, "pdf": E.PDF_URL, "licence": E.LICENCE_URL},
                       "credit": E.CREDIT, **parsed}}
