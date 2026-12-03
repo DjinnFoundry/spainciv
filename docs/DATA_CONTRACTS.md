@@ -2082,11 +2082,16 @@ Built by `pipeline/build/spain_huelgas.py` (`COUNTRIES = ("es",)`) from `mites_h
 (`web/js/ext/huelgas`) and the Economy advisor's «Huelgas» section (`web/js/ext/advisors/views/economyStrikes.js`). A
 map without the file (the US) never asks for it. About 13 kB, plus `huelgas.en.json` with the English texts.
 
+The values below illustrate the shape; they are not the built file's (its `provisional` is empty while every
+December edition is final).
+
 ```jsonc
 {
   "version": 1, "sources": ["mites_huelgas", "ss_afiliados_regimenes"], "vintage": Text,
   "years": [2019, …, 2026],               // contiguous; each year from its December edition, the last maybe partial
-  "partial": {"2026": {"from": "2026-01", "to": "2026-10", "updated": "2026-11-07"}},  // only the last year can be
+  "partial": {"2026": {"from": "2026-01", "to": "2026-10", "updated": "2026-11-07",  // only the last year can be;
+              "previous"?: {"year": 2025, "days": 597325, "employees": int, "rate": float}}},  // Spain in the same
+                                          // months of the year before, from HUE-SS-R3's change (E422); its own axis
   "provisional": {"2025": {"updated": "2026-02-05"}},  // complete years whose December edition is not final yet (E422)
   "default_year": 2025,                   // the last complete year
   "provinces": {"01": {"days": [int],     // days not worked due to strikes, one per year
@@ -2098,8 +2103,8 @@ map without the file (the US) never asks for it. About 13 kB, plus `huelgas.en.j
                                           // others; `annual`, the Ministry's annual table, when it has the figure (E422)
   "editions": {"2019": {"file": "hue_SS_12_19.xls", "updated": "2020-03-06"}, …},
   "domain": [3, 350], "scale": "log",     // [p10 to one digit, nice(p98)] of the provinces' rates, complete years
-  "notes": {"cotizacion", "excluded", "general", "denominator", "editions", "provisional"?, "partial", "derived",
-            "other_series": Text},
+  "notes": {"cotizacion", "excluded", "general", "denominator", "editions", "provisional"?, "partial"?, "derived"?,
+            "other_series": Text},        // provisional, partial and derived only when the file has one
   "links": {"stats", "method", "differences", "pxweb": url}
 }
 ```
@@ -2107,15 +2112,19 @@ map without the file (the US) never asks for it. About 13 kB, plus `huelgas.en.j
 `check()` fails on: not the 52 provinces; an array whose length is not that of `years`; a negative value; employees
 ≤ 0; a rate that is not days ÷ employees × 1000 beyond rounding; provinces that do not add up to Spain's days;
 non-contiguous years; a partial year that is not the last; a provisional year that is not a complete year of the
-file, or that the interim does not make provisional (or the other way round); a rate more than 1e-4 (relative) from the Ministry's ratio
-where the interim has one; a `derived` entry not blank in the interim, or a blank one not derived; an `annual` figure that is not the interim's or
-is too far from the derived one; a file over 40 kB.
+file, or that the interim does not make provisional (or the other way round); a rate more than 1e-4 (relative) from
+the Ministry's ratio where the interim has one; a `derived` entry not blank in the interim, or a blank one not derived;
+an `annual` figure that is not the interim's or is too far from the derived one; a `previous` that is in only one of
+the file and the interim, or whose days or rate are not the interim's days ÷ employees × 1000; a file over 40 kB.
 
-Interims. `mites_huelgas.json` = `{"editions": {"YYYY": {"file", "to": "YYYY-MM", "updated": "YYYY-MM-DD", "provisional":
-bool, "total": int, "provinces": {code: int}, "blank": [code], "annual"?: {code: int}, "ratio"?: {code | "ES":
-float}}}}`; `provinces` leaves out the blank ones, `provisional` is the note's «Datos provisionales», `annual` the
-blank one-province community's figure in HUE-SS-R3, `ratio` the Ministry's «jornadas no trabajadas por cada 1000
-afiliados» where the edition publishes it.
+Interims. `mites_huelgas.json` = `{"editions": {"YYYY": {"file", "label": str | null, "to": "YYYY-MM", "updated":
+"YYYY-MM-DD", "provisional": bool | null, "total": int, "provinces": {code: int}, "blank": [code], "annual"?: {code:
+int}, "ratio"?: {code | "ES": float}, "previous"?: {"total": int, "days": int}}}}`; `label` is the link's text on the
+index page («Año 2026 (Avance Enero-octubre)»), `provisional` true when it says «Avance» or the sheet's note says
+«Datos provisionales», false when the label says neither, null without a label (the builder's date rule then
+decides); `provinces` leaves out the blank ones, `annual` the blank one-province community's figure in HUE-SS-R3,
+`ratio` the Ministry's «jornadas no trabajadas por cada 1000 afiliados» where the edition publishes it, `previous`
+(partial editions) HUE-SS-R3's days so far and those less their change on the same period of the year before.
 `ss_afiliados_regimenes.json` = `{"months": ["2019-01", …], "employees": {code | "ES": [int × months]}, "rule": str}`:
 all schemes less RETA (no SETA and SETA) and the sea scheme's self-employed, both sexes, on the last day of each month.
 
