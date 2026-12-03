@@ -1,5 +1,5 @@
-"""The pantry's rules in the browser (web/js/ext/despensa/model.js), on a small despensa.json like the one
-pipeline/build/spain_despensa.py writes. Run with node; skipped without it."""
+"""The pantry's rules in the browser (web/js/ext/despensa/model.js) and its words (text.js), on a small despensa.json
+like the one pipeline/build/spain_despensa.py writes. Run with node; skipped without it."""
 
 import unittest
 
@@ -84,6 +84,26 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(got[2], "1,5")
         self.assertTrue(got[0].startswith("unos "), got[0])
         self.assertIn("24", got[3])
+
+
+    def text(self, body: str, lang: str = "es"):
+        return model(f"""
+            const {{ setCountry }} = await import('./web/js/app/country.js');
+            setCountry({{ country: {{ id: 'es', lang: '{lang}', locale: '{lang}' === 'es' ? 'es-ES' : 'en-IE' }} }}, null);
+            const T = await import('./web/js/ext/despensa/text.js');
+            {body}""")
+
+    def test_a_community_takes_its_article_inside_a_sentence(self):
+        body = "out(['16', '13', '12'].map((c) => T.placeName(doc, c)));"
+        self.assertEqual(self.text(body), ["el País Vasco", "la Comunidad de Madrid", "Galicia"])
+        self.assertEqual(self.text(body.replace("doc,", "{ names: { '16': 'Basque Country', '13': 'Community of "
+                                                 "Madrid', '12': 'Galicia' } },"), "en"),
+                         ["the Basque Country", "the Community of Madrid", "Galicia"])
+
+    def test_the_tooltip_line_leaves_the_latest_figure_to_the_lens(self):
+        got = self.text("out([T.tipText(doc, D.foodOf(doc, 'pescado'), '16'), T.tipText(doc, D.foodOf(doc, 'pescado'), '18')]);")
+        self.assertEqual(got[0], "País Vasco · 2022–2025: 25,0 · 24,5 · 24,0 · 23,9 · España 17,9")
+        self.assertIsNone(got[1])
 
 
 if __name__ == "__main__":

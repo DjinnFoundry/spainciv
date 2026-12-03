@@ -13,7 +13,8 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   agua envasada), dice en una frase qué comunidad compra más, ordena las 17 y pliega la serie 2022-2025 con las cifras
   exactas; `#lens=despensa&alimento=sidra` enlaza un alimento. El tooltip de cada hexágono da los cuatro años, porque
   en las comunidades pequeñas la cifra salta de un año a otro y el MAPA no publica su error. El consejero de
-  prosperidad tiene una sección «Despensa de los hogares» y las expediciones, dos tarjetas: la comunidad con más
+  prosperidad tiene una sección «Despensa de los hogares», cuyo enlace guarda el alimento elegido
+  (`#advisor=prosperity&despensa=vino`), y las expediciones, dos tarjetas: la comunidad con más
   pescado y la que menos. «Parecidos» lee ahora las lentes escritas por provincia, así que «Diez apellidos» entra en
   la comparación (A164, A165, E441-E444, F165).
 - **«Tres ciudades».** Una tercera pestaña del juego: funda tres ciudades sobre el mapa real y hazlas crecer en diez

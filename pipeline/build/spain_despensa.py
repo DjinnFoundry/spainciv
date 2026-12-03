@@ -7,8 +7,8 @@ panel covers no Ceuta or Melilla, whose hexes are null with a label that says so
 DEFAULT, the food the picker, the daily game and the expeditions read; the extension web/js/ext/despensa swaps the
 food in the browser from `despensa.json` (FILE), which holds the 13 foods of FOODS with their 2022-2025 series.
 
-Each food's colours run from its lowest to its highest community over every year of the series (our convention), so
-the map of one year compares with the others. Spain's figure is the panel's own national column (`national`, basis
+Each food's colours run from its lowest to its highest community in the latest year, the only year the map paints
+(our convention); the tooltip gives the earlier years in figures. Spain's figure is the panel's own national column (`national`, basis
 "source").
 
 This module is a builder (writes FILE) and spain.py calls `lens()`; `check()` tests the lens against the `despensa`
@@ -79,10 +79,11 @@ NULL_LABEL = tr("Sin dato: el panel del MAPA no cubre Ceuta ni Melilla",
                 "No data: MAPA's panel does not cover Ceuta or Melilla")
 
 
-def domain(rows: dict, f: dict) -> list[int]:
-    """[floor of the lowest, ceil of the highest] community figure of the food over every year (E441)."""
-    allv = [v for series in rows[f["row"]]["communities"].values() for v in series.values()]
-    return [math.floor(min(allv)), math.ceil(max(allv))]
+def domain(rows: dict, f: dict, year: int) -> list[int]:
+    """[floor of the lowest, ceil of the highest] community figure of the food in `year`, the one the map paints
+    (E441)."""
+    vals = [series[str(year)] for series in rows[f["row"]]["communities"].values()]
+    return [math.floor(min(vals)), math.ceil(max(vals))]
 
 
 def decimals(rows: dict, f: dict) -> int:
@@ -117,7 +118,7 @@ def description(data: dict) -> Text:
         "12.500 hogares de toda España que registran todo lo que llevan a casa; el MAPA no publica el error de cada "
         "comunidad, y en las pequeñas la cifra se mueve de un año a otro: la ficha de cada hexágono da la serie "
         "{first}-{last}. No cubre Ceuta ni Melilla. La serie empieza en {first} porque los años anteriores usan otra "
-        "base de población. Los colores de cada alimento van de la comunidad más baja a la más alta de {first}-{last}, "
+        "base de población. Los colores de cada alimento van de la comunidad más baja a la más alta de {last}, "
         "una convención nuestra. «Platos regionales» dice qué se cocina en cada provincia y «Denominaciones de "
         "origen» qué se produce con sello; esta lente mide cuánto se compra para casa.",
         "Kilos or litres per inhabitant a year of each food and drink households buy or take home, by autonomous "
@@ -128,7 +129,7 @@ def description(data: dict) -> Text:
         "community, and in the small ones the figure moves from year to year: each hex's tooltip gives the "
         "{first}-{last} series. It does not cover Ceuta or Melilla. The series starts in {first} because earlier "
         "years use another population base. Each food's colours run from the lowest to the highest community of "
-        "{first}-{last}, a convention of ours. «Regional dishes» says what is cooked in each province and "
+        "{last}, a convention of ours. «Regional dishes» says what is cooked in each province and "
         "«Designations of origin» what is produced under a label; this lens measures how much is bought for the "
         "home.").format(first=str(first), last=str(last))
 
@@ -149,7 +150,7 @@ def lens(world: dict, data: dict | None = None) -> dict:
     return {
         "id": LENS_ID, "group": "food", "name": NAME, "heading": heading(f, year), "icon": None,
         "emoji": "🧺", "format": "float", "decimals": DIGITS, "unit": f["unit_text"], "scale": "linear",
-        "higher_is": "neutral", "ramp": RAMP, "domain": domain(data["rows"], f), "source": SOURCE,
+        "higher_is": "neutral", "ramp": RAMP, "domain": domain(data["rows"], f, year), "source": SOURCE,
         "null_label": NULL_LABEL, "note": note(data), "description": description(data),
         **national(spain[-1], "source", DIGITS),
         "values": [latest.get(c) if c else None for c in cell_communities(world)], "values_by": "state",
@@ -169,7 +170,7 @@ def doc(data: dict) -> dict:
                       "label": f["name"].map(lambda s, _: s[:1].upper() + s[1:]), "unit": f["unit"],
                       "unit_text": f["unit_text"], "decimals": decimals(data["rows"], f),
                       "heading": heading(f, data["years"][-1]),
-                      "domain": domain(data["rows"], f), "spain": spain, "values": series})
+                      "domain": domain(data["rows"], f, data["years"][-1]), "spain": spain, "values": series})
     return {
         "source": SOURCE, "years": data["years"], "year": data["years"][-1], "updated": data["updated"],
         "method": METHOD, "default": DEFAULT, "communities": PANEL_COMMUNITIES,

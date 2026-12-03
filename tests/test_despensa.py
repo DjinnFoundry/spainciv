@@ -3,6 +3,7 @@ F165, E441-E444): the workbook reader on small synthetic sheets, the link discov
 despensa.json on a fake world, and check()."""
 
 import json
+import math
 import tempfile
 import unittest
 from pathlib import Path
@@ -184,12 +185,11 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(self.lens["units"]["level"], "community")
         self.assertEqual(sorted(self.lens["units"]["values"]), sorted(COMMS))
 
-    def test_each_foods_domain_covers_every_year(self):
+    def test_each_foods_domain_spans_the_latest_year_only(self):
         doc = dp.doc(self.data)
         for f in doc["foods"]:
-            allv = [v for s in f["values"].values() for v in s]
-            self.assertLessEqual(f["domain"][0], min(allv), f["id"])
-            self.assertGreaterEqual(f["domain"][1], max(allv), f["id"])
+            latest = [s[-1] for s in f["values"].values()]
+            self.assertEqual(f["domain"], [math.floor(min(latest)), math.ceil(max(latest))], f["id"])
         self.assertEqual(self.lens["domain"], doc["foods"][0]["domain"])
 
     def test_the_file_lists_13_foods_by_17_communities_by_4_years(self):

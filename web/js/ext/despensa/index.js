@@ -2,7 +2,7 @@
 // has despensa.json (Spain; DECISIONS E441-E444, A164).
 //
 //   lens "despensa" (group food) from lenses.json, on the file's default food; its tooltip adds the community's
-//     figure, its series and Spain's
+//     series and Spain's
 //   mode "despensa" (app/lensPanel.js: opens and closes with the lens): the left dock with a chip per food, Spain's
 //     figure, one sentence with one rounded figure (A129), the communities ranked (hover lights their provinces, a
 //     click flies there), the exact series in a fold, the source line with MAPA's update date, and on phones the
@@ -20,7 +20,7 @@ import { esc, fixed, longDate } from "../../format.js";
 import { approx, num } from "../../approx.js";
 import { css, parseHex, rampColor } from "../../color.js";
 import * as M from "./model.js";
-import { amount, tipText } from "./text.js";
+import { amount, placeName, tipText } from "./text.js";
 
 const MODE = "despensa";
 const FILE = "despensa";
@@ -169,7 +169,7 @@ export function install(app) {
     for (const b of el.chips.querySelectorAll("[data-food]")) b.setAttribute("aria-pressed", String(b.dataset.food === cur));
     for (const b of el.chips.querySelectorAll("[data-food]")) b.classList.toggle("on", b.dataset.food === cur);
     el.spain.textContent = amount(f, f.spain[f.spain.length - 1]);
-    el.say.textContent = t(`despensa.say.${f.unit}`, { place: t(`expedicion.community.${top.code}`), food: f.name,
+    el.say.textContent = t(`despensa.say.${f.unit}`, { place: placeName(doc, top.code), food: f.name,
       fig: M.sayFigure(top.value, lg, approx, num), year: doc.year });
     const stops = lens.ramp.map(parseHex), [lo, hi] = f.domain;
     el.rank.innerHTML = rows.map((r) => {

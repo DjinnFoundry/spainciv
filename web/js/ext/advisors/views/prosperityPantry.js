@@ -2,8 +2,10 @@
 // E444, A165): Spain's fish, fresh fruit and olive oil per person, a food picker and the communities ranked for that
 // food. Picking a food colours the map with it through ctx.setLens (the viewer's lens comes back when the advisor
 // closes), with a lens object of its own built by the pantry's model (ext/despensa/model.js), outside the picker, so
-// the lens's panel does not open over the advisor; opening the advisor leaves the map as it was. Nothing shows on a
-// map without despensa.json or the lens.
+// the lens's panel does not open over the advisor; opening the advisor leaves the map as it was. That lens is not in
+// lenses.json, so a link cannot name it: while it is on, the URL hash carries the food instead
+// (#advisor=prosperity&despensa=vino), and a link with that key paints the food again. Nothing shows on a map without
+// despensa.json or the lens.
 import { esc } from "../core/util.js";
 import { barList } from "../core/charts.js";
 import { section, tiles, selectBox, sourcesHtml } from "../core/view.js";
@@ -15,6 +17,7 @@ import { amount, tipText } from "../../despensa/text.js";
 
 const TILES = ["pescado", "fruta", "aceite"];
 const ADVISOR_LENS = "despensa_hogares"; // the id of the advisor's lens objects: not one of lenses.json
+const HASH_KEY = "despensa"; // the food the advisor's lens shows, in the URL hash
 
 export async function mountPantry(ctx) {
   const { app, data, el, link } = ctx;
@@ -22,7 +25,18 @@ export async function mountPantry(ctx) {
   if (!country().data?.includes("despensa") || !lens) return;
   const host = document.createElement("div"); // keeps the section's place while the file loads
   el.appendChild(host);
-  const doc = await app.loadData("despensa").catch(() => null);
+  // Registered before the file loads, so the advisor's cleanup always takes it away; a food linked before the
+  // picker is up waits in `wanted`.
+  let doc = null, cur = null, wanted = null, picker = null;
+  ctx.cleanup(app.hash.register(HASH_KEY, {
+    get: () => (picker && app.state.lens?.id === ADVISOR_LENS ? cur : null),
+    set(v) {
+      if (v == null) return;
+      if (!picker) { wanted = v; return; }
+      pick(M.parseFood(v, doc));
+    },
+  }));
+  doc = await app.loadData("despensa").catch(() => null);
   if (!doc?.foods?.length) { host.remove(); return; }
   const owner = app.w.raw.owner, states = app.w.raw.states;
   const provinces = data.levels.states;
@@ -43,11 +57,17 @@ export async function mountPantry(ctx) {
     return lenses.get(f.id);
   };
 
-  let cur = doc.default;
+  cur = doc.default;
   const ctl = document.createElement("div");
   ctl.className = "adv-row";
   body.appendChild(ctl);
-  selectBox(ctl, { label: t("adv.pros.pantry.food"), value: cur, onChange: (v) => { cur = v; draw(true); },
+  function pick(id) {
+    cur = id;
+    picker.set(id);
+    draw(true);
+    app.hash.update();
+  }
+  picker = selectBox(ctl, { label: t("adv.pros.pantry.food"), value: cur, onChange: pick,
     options: doc.foods.map((f) => ({ value: f.id, label: `${f.emoji} ${f.label}` })) });
   const bars = document.createElement("div");
   body.appendChild(bars);
@@ -65,8 +85,9 @@ export async function mountPantry(ctx) {
       onClick: (r) => { ctx.setLens(lensOf(f)); link.base(mark(r.key)); link.frame(); },
     });
   }
-  draw();
+  if (wanted != null) pick(M.parseFood(wanted, doc));
+  else draw();
   body.insertAdjacentHTML("beforeend", sourcesHtml(data, [doc.source], [
-    t("adv.pros.pantry.c1"), t("adv.pros.pantry.c2", { first: doc.years[0], last: doc.year }),
+    t("adv.pros.pantry.c1"), t("adv.pros.pantry.c2", { last: doc.year }),
   ]));
 }
