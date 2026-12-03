@@ -2148,6 +2148,18 @@ class SpainFaunaTest(unittest.TestCase):
         self.assertIsNone(values[3])  # at sea
         self.assertEqual(self.shares(set())[0], [0, 0, 0, None])
 
+    def test_another_grid_passes_its_own_square_function(self):
+        # spain_cazador's UTM squares: any (lon, lat) → code function replaces the EEA lookup, None off its grid.
+        from pipeline.build import spain_fauna as sf
+
+        code_of = lambda lon, lat: "west" if lon < self.split_x else None  # noqa: E731
+        codes, points = sf.cell_codes(self.OWNER, self.Identity(), self.grid, self.munis, code_of=code_of)
+        values = sf.shares(codes, points, {"west"}, len(self.OWNER))
+        self.assertEqual(values[0], 1.0)
+        self.assertAlmostEqual(values[1], 0.5, delta=1 / 84)
+        self.assertEqual(values[2], 0)
+        self.assertIsNone(values[3])
+
     def test_a_square_reaches_the_community_its_points_are_in(self):
         # Every land hex belongs to Sevilla by majority, but from the middle of hex 1 eastward the ground is Ávila
         # (Castilla y León): the square E3N2 there reaches Castilla y León, not Andalucía.
