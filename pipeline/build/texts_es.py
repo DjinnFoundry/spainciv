@@ -826,6 +826,25 @@ SOURCES = {
         "used_for": ["Lentes de suelo urbano, suelo urbanizable y antigüedad del planeamiento",
                      "Consejero de la tierra: clasificación del suelo"],
     },
+    "miteco_escasez": {
+        "title": "Escenarios mensuales de escasez de las Unidades Territoriales de Escasez y sus polígonos",
+        "publisher": "Ministerio para la Transición Ecológica y el Reto Demográfico (Observatorio Nacional de la "
+        "Sequía; Dirección General del Agua)",
+        "license": "Informes: información del sector público, reutilizable citando la fuente y conservando la fecha de "
+        "actualización (Ley 37/2007, RD 1495/2011 art. 7; aviso legal del MITECO). Polígonos: capa de la Dirección "
+        "General del Agua que sirve EMGRISA en ArcGIS Online, sin licencia escrita, reutilizada como información de la "
+        "AGE con las mismas condiciones (DECISIONS F159). El MITECO no avala este mapa",
+        "description": "El escenario de escasez (Normalidad, Prealerta, Alerta, Emergencia) y el índice de estado de "
+        "cada Unidad Territorial de Escasez de las demarcaciones intercomunitarias, mes a mes desde enero de 2019, "
+        "leídos del color de las celdas del Anexo 3 de los informes mensuales de seguimiento de la sequía y la escasez "
+        "(un informe al año, cada uno con doce meses) y comprobados con los recuentos que da el texto de cada informe. "
+        "Las unidades van sobre los polígonos de los planes de sequía de 2018 de la Dirección General del Agua; las de "
+        "los planes de 2026 se emparejan con ellos como las empareja el informe de octubre de 2026. Las demarcaciones "
+        "intracomunitarias (Galicia-Costa, las cuencas internas de Cataluña y del País Vasco, las tres andaluzas), "
+        "Baleares y Canarias tienen sus propios planes y no están en estos informes.",
+        "used_for": ["Lente de escasez de agua", "Consejero de la tierra: unidades en emergencia y en alerta",
+                     "Novedades", "Mod de Unciv: el evento de la sequía"],
+    },
     "miteco_masas_subterraneas": {
         "title": "Estado de las masas de agua subterránea, planes hidrológicos 2022-2027 (shapefile y tabla WISE)",
         "publisher": "Ministerio para la Transición Ecológica y el Reto Demográfico (Dirección General del Agua)",

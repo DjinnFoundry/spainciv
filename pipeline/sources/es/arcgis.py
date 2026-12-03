@@ -1,4 +1,4 @@
-"""ArcGIS Online feature-service queries for the Spanish sources that read one (embalses.py, escasez.py): the answer
+"""ArcGIS Online feature-service queries for the Spanish sources that read one (embalses.py, miteco_escasez.py): the answer
 is cached next to its returnCountOnly answer and must be complete, or the cached file is discarded and the fetch
 fails."""
 

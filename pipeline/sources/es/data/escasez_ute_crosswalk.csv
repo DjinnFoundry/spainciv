@@ -1,0 +1,261 @@
+# Each unit and plan of escasez_ute.csv → its polygon in the Dirección General del Agua's layer (geometry), and why (DECISIONS E418).
+# relation: same (the polygon is the unit), part_of (a 2026 unit split from the 2018 polygon), city (the city's own territory, no polygon).
+# source: capa (the polygon has the unit's code), informe_2026_10 (the report of October 2026 prints the unit of the 2018 plan and the unit of the 2026 plan on one row, page), informe_2026_11 (the report of November 2026 gives the demarcation a single unit, page); URLs in sources/es/miteco_escasez.py CROSSWALK_SOURCES.
+plan,code,name,geometry,relation,source,page
+2018,ES010_01,Miño Alto,ES010_01,same,capa,
+2018,ES010_02,Miño Bajo,ES010_02,same,capa,
+2018,ES010_03,Sil Superior,ES010_03,same,capa,
+2018,ES010_04,Sil Inferior,ES010_04,same,capa,
+2018,ES010_05,Cabe,ES010_05,same,capa,
+2018,ES010_06,Limia,ES010_06,same,capa,
+2018,ES017_01,Nervión,ES017_01,same,capa,
+2018,ES017_02,Oria,ES017_02,same,capa,
+2018,ES017_03,Urumea,ES017_03,same,capa,
+2018,ES017_04,Bidasoa,ES017_04,same,capa,
+2018,ES018_01,Occid. Asturiano,ES018_01,same,capa,
+2018,ES018_02,Nalón,ES018_02,same,capa,
+2018,ES018_03,Sella-Llanes,ES018_03,same,capa,
+2018,ES018_04,Cantabria,ES018_04,same,capa,
+2018,ES020_01,Támega-Manzanas,ES020_01,same,capa,
+2018,ES020_02,Tera,ES020_02,same,capa,
+2018,ES020_03,Órbigo,ES020_03,same,capa,
+2018,ES020_0401,Torío y Bernesga,ES020_0401,same,capa,
+2018,ES020_0402,Esla,ES020_0402,same,capa,
+2018,ES020_05,Carrión,ES020_05,same,capa,
+2018,ES020_06,Pisuerga,ES020_06,same,capa,
+2018,ES020_07,Arlanza,ES020_07,same,capa,
+2018,ES020_08,Alto Duero,ES020_08,same,capa,
+2018,ES020_09,Riaza-Duratón,ES020_09,same,capa,
+2018,ES020_1001,Cega,ES020_1001,same,capa,
+2018,ES020_1002,Eresma,ES020_1002,same,capa,
+2018,ES020_1003,Adaja,ES020_1003,same,capa,
+2018,ES020_11,Bajo Duero,ES020_11,same,capa,
+2018,ES020_1201,Alto Tormes,ES020_1201,same,capa,
+2018,ES020_1202,Medio y Bajo Tormes,ES020_1202,same,capa,
+2018,ES020_13,Águeda,ES020_13,same,capa,
+2018,ES030_01,Trasvase ATS,ES030_01,same,capa,
+2018,ES030_02,Tajuña,ES030_02,same,capa,
+2018,ES030_03,Riegos del Henares,ES030_03,same,capa,
+2018,ES030_04,Abastecim. Sorbe,ES030_04,same,capa,
+2018,ES030_05,Abastecim. Madrid,ES030_05,same,capa,
+2018,ES030_06,Alberche,ES030_06,same,capa,
+2018,ES030_07,Tajo Medio,ES030_07,same,capa,
+2018,ES030_08,Abastecim. Toledo,ES030_08,same,capa,
+2018,ES030_09,Riegos del Tiétar,ES030_09,same,capa,
+2018,ES030_10,Riegos del Alagón,ES030_10,same,capa,
+2018,ES030_11,Abastecim. Béjar,ES030_11,same,capa,
+2018,ES030_12,Riegos del Ambroz,ES030_12,same,capa,
+2018,ES030_13,Abastecim. Plasencia,ES030_13,same,capa,
+2018,ES030_14,Riegos del Árrago,ES030_14,same,capa,
+2018,ES030_15,Bajo Tajo,ES030_15,same,capa,
+2018,ES030_16,Abastecim. Cáceres,ES030_16,same,capa,
+2018,ES030_17,Abastecim. Trujillo,ES030_17,same,capa,
+2018,ES040_01,Mancha Occidental,ES040_01,same,capa,
+2018,ES040_02,Peñarroya,ES040_02,same,capa,
+2018,ES040_03,Gigüela-Záncara,ES040_03,same,capa,
+2018,ES040_04,Jabalón-Azuer,ES040_04,same,capa,
+2018,ES040_05,Gasset-Torre Abraham,ES040_05,same,capa,
+2018,ES040_06,Vicario,ES040_06,same,capa,
+2018,ES040_07,Guadiana-Los Montes,ES040_07,same,capa,
+2018,ES040_08,Tirteafuera,ES040_08,same,capa,
+2018,ES040_09,Sistema General,ES040_09,same,capa,
+2018,ES040_10,La Colada,ES040_10,same,capa,
+2018,ES040_11,Alto Zujar,ES040_11,same,capa,
+2018,ES040_12,Molinos-Zafra-Llerena,ES040_12,same,capa,
+2018,ES040_13,Alange-Barros,ES040_13,same,capa,
+2018,ES040_14,Aljucén-Lácara-Alcazaba,ES040_14,same,capa,
+2018,ES040_15,Nogales-Jaime Ozores,ES040_15,same,capa,
+2018,ES040_16,Villar del Rey,ES040_16,same,capa,
+2018,ES040_17,Piedra Aguda,ES040_17,same,capa,
+2018,ES040_18,Táliga-Alcarrache,ES040_18,same,capa,
+2018,ES040_19,Tentudía,ES040_19,same,capa,
+2018,ES040_20,Valuengo-Brovales,ES040_20,same,capa,
+2018,ES040_21,Chanza-Andévalo,ES040_21,same,capa,
+2018,ES050_0101,Guadiamar,ES050_0101,same,capa,
+2018,ES050_0102,Madre de las Marismas,ES050_0102,same,capa,
+2018,ES050_0201,Rivera de Huelva,ES050_0201,same,capa,
+2018,ES050_0202,Rivera de Huesna,ES050_0202,same,capa,
+2018,ES050_03,Abastecimiento de Córdoba,ES050_0301,same,informe_2026_10,38
+2018,ES050_04,Abastecimiento de Jaén,ES050_0401,same,informe_2026_10,38
+2018,ES050_05,Hoya de Guadix,ES050_0501,same,informe_2026_10,38
+2018,ES050_0601,Bermejales,ES050_0601,same,capa,
+2018,ES050_0602,Vega Alta y Media de Granada,ES050_0602,same,capa,
+2018,ES050_0603,Vega Baja de Granada,ES050_0603,same,capa,
+2018,ES050_0701,Regulación General,ES050_0701,same,capa,
+2018,ES050_0702,Dañador,ES050_0702,same,capa,
+2018,ES050_0703,Aguascebas,ES050_0703,same,capa,
+2018,ES050_0704,Fresneda,ES050_0704,same,capa,
+2018,ES050_0705,Martín Gonzalo,ES050_0705,same,capa,
+2018,ES050_0706,Montoro-Puertollano,ES050_0706,same,capa,
+2018,ES050_0707,Sierra Boyera,ES050_0707,same,capa,
+2018,ES050_0708,Viar,ES050_0708,same,capa,
+2018,ES050_0709,Rumblar,ES050_0709,same,capa,
+2018,ES050_0710,Guadalentín,ES050_0710,same,capa,
+2018,ES050_0711,Guardal,ES050_0711,same,capa,
+2018,ES050_0712,Guadalmellato,ES050_0712,same,capa,
+2018,ES050_08,Bembézar-Retortillo,ES050_0801,same,informe_2026_10,38
+2018,ES070_01,Sistema Principal (y Global),ES070_01,same,capa,
+2018,ES070_02,Cabecera,ES070_02,same,capa,
+2018,ES070_03,Ríos Margen Izquierda,ES070_03,same,capa,
+2018,ES070_04,Ríos Margen Derecha,ES070_04,same,capa,
+2018,ES080_01,Cenia-Maestrazgo,ES080_01,same,capa,
+2018,ES080_02,Mijares-Plana Castellón,ES080_02,same,capa,
+2018,ES080_03,Palancia-Los Valles,ES080_03,same,capa,
+2018,ES080_04,Turia,ES080_04,same,capa,
+2018,ES080_05,Júcar,ES080_05,same,capa,
+2018,ES080_06,Serpis,ES080_06,same,capa,
+2018,ES080_07,Marina Alta,ES080_07,same,capa,
+2018,ES080_08,Marina Baja,ES080_08,same,capa,
+2018,ES080_09,Vinalopó-Alacantí,ES080_09,same,capa,
+2018,ES091_01,Cabecera y Eje del Ebro,ES091_01,same,capa,
+2018,ES091_02,Cuencas del Tirón y Najerilla,ES091_02,same,capa,
+2018,ES091_03,Cuenca del Iregua,ES091_03,same,capa,
+2018,ES091_04,Cuencas afluentes al Ebro desde el Leza hasta el Huecha,ES091_04,same,capa,
+2018,ES091_05,Cuenca del Jalón,ES091_05,same,capa,
+2018,ES091_06,Cuenca del Huerva,ES091_06,same,capa,
+2018,ES091_07,Cuenca del Aguas Vivas,ES091_07,same,capa,
+2018,ES091_08,Cuenca del Martín,ES091_08,same,capa,
+2018,ES091_09A,Guadalope Alto y Medio,ES091_09A,same,capa,
+2018,ES091_09B,Guadalope Bajo,ES091_09B,same,capa,
+2018,ES091_10,Cuenca del Matarraña,ES091_10,same,capa,
+2018,ES091_11,Bajo Ebro [cuencas afluentes desde desemboc. de Segre y Matarraña],ES091_11,same,capa,
+2018,ES091_12A,Segre,ES091_12A,same,capa,
+2018,ES091_12B,Noguera Pallaresa,ES091_12B,same,capa,
+2018,ES091_13A,Noguera Ribagorzana,ES091_13A,same,capa,
+2018,ES091_13B,Ésera,ES091_13B,same,capa,
+2018,ES091_14,Cuencas del Gállego-Cinca,ES091_14,same,capa,
+2018,ES091_15,Cuencas del Aragón y Arba,ES091_15,same,capa,
+2018,ES091_16,"Cuencas del Irati, Arga y Ega",ES091_16,same,capa,
+2018,ES091_17,"Cuencas del Bayas, Zadorra e Inglares",ES091_17,same,capa,
+2018,ES091_18,Cuenca del Garona,ES091_18,same,capa,
+2018,ES150_01,Ceuta,ES150_01,city,informe_2026_11,41
+2018,ES160_01,Melilla,ES160_01,city,informe_2026_11,43
+2026,ES010_01,Miño Alto,ES010_01,same,informe_2026_10,26
+2026,ES010_02,Miño Bajo,ES010_02,same,informe_2026_10,26
+2026,ES010_03,Sil Superior,ES010_03,same,informe_2026_10,26
+2026,ES010_04,Sil Inferior,ES010_04,same,informe_2026_10,26
+2026,ES010_05,Cabe,ES010_05,same,informe_2026_10,26
+2026,ES010_06,Limia,ES010_06,same,informe_2026_10,26
+2026,ES017_01,Nervión,ES017_01,same,informe_2026_10,27
+2026,ES017_02,Oria,ES017_02,same,informe_2026_10,27
+2026,ES017_03,Urumea,ES017_03,same,informe_2026_10,27
+2026,ES017_04,Bidasoa,ES017_04,same,informe_2026_10,27
+2026,ES018_01,Sistemas zona occidental,ES018_01,same,informe_2026_10,30
+2026,ES018_02,Nalón,ES018_02,same,informe_2026_10,30
+2026,ES018_03,Sella-Llanes,ES018_03,same,informe_2026_10,30
+2026,ES018_04,Sistemas zona oriental,ES018_04,same,informe_2026_10,30
+2026,ES020_01,Támega-Manzanas,ES020_01,same,informe_2026_10,32
+2026,ES020_02,Tera,ES020_02,same,informe_2026_10,32
+2026,ES020_0301,Tuerto,ES020_03,part_of,informe_2026_10,32
+2026,ES020_0302,Órbigo,ES020_03,part_of,informe_2026_10,32
+2026,ES020_0401,Torío y Bernesga,ES020_0401,same,informe_2026_10,32
+2026,ES020_0402,Esla,ES020_0402,same,informe_2026_10,32
+2026,ES020_05,Carrión,ES020_05,same,informe_2026_10,32
+2026,ES020_06,Pisuerga,ES020_06,same,informe_2026_10,32
+2026,ES020_07,Arlanza,ES020_07,same,informe_2026_10,32
+2026,ES020_08,Alto Duero,ES020_08,same,informe_2026_10,32
+2026,ES020_09,Riaza-Duratón,ES020_09,same,informe_2026_10,32
+2026,ES020_1001,Cega,ES020_1001,same,informe_2026_10,32
+2026,ES020_1002,Eresma,ES020_1002,same,informe_2026_10,32
+2026,ES020_1003,Adaja,ES020_1003,same,informe_2026_10,32
+2026,ES020_11,Bajo Duero,ES020_11,same,informe_2026_10,32
+2026,ES020_1201,Alto Tormes,ES020_1201,same,informe_2026_10,32
+2026,ES020_1202,Medio y Bajo Tormes,ES020_1202,same,informe_2026_10,32
+2026,ES020_13,Águeda,ES020_13,same,informe_2026_10,32
+2026,ES030_01,Eje del Tajo hasta Azután,ES030_07,same,informe_2026_10,34
+2026,ES030_02,Tajuña,ES030_02,same,informe_2026_10,34
+2026,ES030_03,Riegos del Henares,ES030_03,same,informe_2026_10,34
+2026,ES030_04,Abastecimiento de la Mancomunidad de Aguas del Sorbe,ES030_04,same,informe_2026_10,34
+2026,ES030_05,Abastecimiento de Madrid,ES030_05,same,informe_2026_10,34
+2026,ES030_06,Alberche,ES030_06,same,informe_2026_10,34
+2026,ES030_07,Abastecimiento del sistema Toledo,ES030_08,same,informe_2026_10,34
+2026,ES030_08,Riegos del Tiétar,ES030_09,same,informe_2026_10,34
+2026,ES030_09,Riegos del Alagón,ES030_10,same,informe_2026_10,34
+2026,ES030_10,Abastecimiento del sistema Béjar,ES030_11,same,informe_2026_10,34
+2026,ES030_11,Riegos del Ambroz,ES030_12,same,informe_2026_10,34
+2026,ES030_12,Abastecimiento de Plasencia,ES030_13,same,informe_2026_10,34
+2026,ES030_13,Riegos del Árrago,ES030_14,same,informe_2026_10,34
+2026,ES030_14,Bajo Tajo,ES030_15,same,informe_2026_10,34
+2026,ES030_15,Abastecimiento del sistema Cáceres,ES030_16,same,informe_2026_10,34
+2026,ES030_16,Abastecimiento del sistema Santa Lucía,ES030_17,same,informe_2026_10,34
+2026,ES040_01,Mancha Occidental,ES040_01,same,informe_2026_10,36
+2026,ES040_02,Peñarroya,ES040_02,same,informe_2026_10,36
+2026,ES040_03,Gigüela-Záncara,ES040_03,same,informe_2026_10,36
+2026,ES040_04,Jabalón-Azuer,ES040_04,same,informe_2026_10,36
+2026,ES040_05,Gasset-Torre de Abraham,ES040_05,same,informe_2026_10,36
+2026,ES040_06,Vicario,ES040_06,same,informe_2026_10,36
+2026,ES040_07,Guadiana-Los Montes,ES040_07,same,informe_2026_10,36
+2026,ES040_08,Tirteafuera,ES040_08,same,informe_2026_10,36
+2026,ES040_09,Sistema General,ES040_09,same,informe_2026_10,36
+2026,ES040_10,La Colada,ES040_10,same,informe_2026_10,36
+2026,ES040_11,Alto Zújar,ES040_11,same,informe_2026_10,36
+2026,ES040_12,Molinos-Zafra- Llerena,ES040_12,same,informe_2026_10,36
+2026,ES040_13,Alange-Barros,ES040_13,same,informe_2026_10,36
+2026,ES040_14,Aljucén-Lácara- Alcazaba,ES040_14,same,informe_2026_10,36
+2026,ES040_15,Nogales-Jaime Ozores,ES040_15,same,informe_2026_10,36
+2026,ES040_16,Villar del Rey,ES040_16,same,informe_2026_10,36
+2026,ES040_17,Piedra Aguda,ES040_17,same,informe_2026_10,36
+2026,ES040_18,Táliga-Alcarrache,ES040_18,same,informe_2026_10,36
+2026,ES040_19,Tentudía,ES040_19,same,informe_2026_10,36
+2026,ES040_20,Valuengo-Brovales,ES040_20,same,informe_2026_10,36
+2026,ES040_21,Chanza-Andévalo,ES040_21,same,informe_2026_10,36
+2026,ES050_0101,Guadiamar,ES050_0101,same,informe_2026_10,38
+2026,ES050_0102,Madre de las Marismas,ES050_0102,same,informe_2026_10,38
+2026,ES050_0201,Rivera de Huelva,ES050_0201,same,informe_2026_10,38
+2026,ES050_0202,Rivera de Huesna,ES050_0202,same,informe_2026_10,38
+2026,ES050_0301,Abastecimiento de Córdoba,ES050_0301,same,informe_2026_10,38
+2026,ES050_0401,Abastecimiento de Jaén,ES050_0401,same,informe_2026_10,38
+2026,ES050_0501,Hoya de Guadix,ES050_0501,same,informe_2026_10,38
+2026,ES050_0601,Bermejales,ES050_0601,same,informe_2026_10,38
+2026,ES050_0602,Vega Alta y Media de Granada,ES050_0602,same,informe_2026_10,38
+2026,ES050_0603,Vega Baja de Granada,ES050_0603,same,informe_2026_10,38
+2026,ES050_0701,Regulación General,ES050_0701,same,informe_2026_10,38
+2026,ES050_0702,Dañador,ES050_0702,same,informe_2026_10,38
+2026,ES050_0703,Aguascebas,ES050_0703,same,informe_2026_10,38
+2026,ES050_0704,Freneda,ES050_0704,same,informe_2026_10,38
+2026,ES050_0705,Martín Gonzalo,ES050_0705,same,informe_2026_10,38
+2026,ES050_0706,Montoro-Puertollano,ES050_0706,same,informe_2026_10,38
+2026,ES050_0707,Sierra Boyera,ES050_0707,same,informe_2026_10,38
+2026,ES050_0708,Viar,ES050_0708,same,informe_2026_10,38
+2026,ES050_0709,Rumblar,ES050_0709,same,informe_2026_10,38
+2026,ES050_0710,Guadalentín,ES050_0710,same,informe_2026_10,38
+2026,ES050_0711,Guardal,ES050_0711,same,informe_2026_10,38
+2026,ES050_0712,Guadalmellato,ES050_0712,same,informe_2026_10,38
+2026,ES050_0801,Bembézar-Retortillo,ES050_0801,same,informe_2026_10,38
+2026,ES070_01,Sistema Principal,ES070_01,same,informe_2026_10,44
+2026,ES070_02,Cabecera,ES070_02,same,informe_2026_10,44
+2026,ES070_03,Ríos Margen Izquierda,ES070_03,same,informe_2026_10,44
+2026,ES070_04,Ríos Margen Derecha,ES070_04,same,informe_2026_10,44
+2026,ES080_01,Cenia-Maestrazgo,ES080_01,same,informe_2026_10,46
+2026,ES080_02,Mijares-Plana de Castellón,ES080_02,same,informe_2026_10,46
+2026,ES080_03,Palancia-Los Valles,ES080_03,same,informe_2026_10,46
+2026,ES080_04,Turia,ES080_04,same,informe_2026_10,46
+2026,ES080_05,Júcar,ES080_05,same,informe_2026_10,46
+2026,ES080_06,Serpis,ES080_06,same,informe_2026_10,46
+2026,ES080_07,Marina Alta,ES080_07,same,informe_2026_10,46
+2026,ES080_08,Marina Baja,ES080_08,same,informe_2026_10,46
+2026,ES080_09,Vinalopó-Alacantí,ES080_09,same,informe_2026_10,46
+2026,ES091_01,Cabecera y eje del Ebro,ES091_01,same,informe_2026_10,48
+2026,ES091_02,Cuencas del Tirón y Najerilla,ES091_02,same,informe_2026_10,48
+2026,ES091_03,Cuenca del Iregua,ES091_03,same,informe_2026_10,48
+2026,ES091_04,Cuencas afluentes al Ebro desde el Leza hasta el Huecha,ES091_04,same,informe_2026_10,48
+2026,ES091_05,Cuenca del Jalón,ES091_05,same,informe_2026_10,48
+2026,ES091_06,Cuenca del Huerva,ES091_06,same,informe_2026_10,48
+2026,ES091_07,Cuenca del Aguas Vivas,ES091_07,same,informe_2026_10,48
+2026,ES091_08,Cuenca del Martín,ES091_08,same,informe_2026_10,48
+2026,ES091_09A,Guadalope alto y medio,ES091_09A,same,informe_2026_10,48
+2026,ES091_09B,Guadalope bajo,ES091_09B,same,informe_2026_10,48
+2026,ES091_10,Cuenca del Matarraña,ES091_10,same,informe_2026_10,48
+2026,ES091_11A,Bajo Ebro,ES091_11,part_of,informe_2026_10,48
+2026,ES091_11B,Cuenca del Ciurana,ES091_11,part_of,informe_2026_10,48
+2026,ES091_12A,Segre,ES091_12A,same,informe_2026_10,48
+2026,ES091_12B,Noguera Pallaresa,ES091_12B,same,informe_2026_10,48
+2026,ES091_13A,Noguera Ribagorzana,ES091_13A,same,informe_2026_10,48
+2026,ES091_13B,Ésera,ES091_13B,same,informe_2026_10,48
+2026,ES091_14,Cuencas del Gállego- Cinca,ES091_14,same,informe_2026_10,48
+2026,ES091_15,Cuencas del Aragón y Arba,ES091_15,same,informe_2026_10,48
+2026,ES091_16,Cuencas del Irati. Arga y Ega,ES091_16,same,informe_2026_10,48
+2026,ES091_17,Cuencas del Bayas. Zadorra e Inglares,ES091_17,same,informe_2026_10,48
+2026,ES091_18,Cuenca del Garona,ES091_18,same,informe_2026_10,48
+2026,ES150_01,Abastecimiento a Ceuta,ES150_01,city,informe_2026_11,41
+2026,ES160_01,Abastecimiento de Melilla,ES160_01,city,informe_2026_11,43
