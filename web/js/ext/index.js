@@ -18,6 +18,7 @@
 // traffic/: the road traffic and heavy vehicle lenses and their roads, for a country whose data has traffic.json.
 // timeline/: who of the great people was alive in a year, for a country whose data has personajes.json.
 // batallas/: the battles and sieges by decade or century, for a country whose data has batallas.json.
+// silos/: the State's wheat silos and granaries year by year, for a country whose data has silos.json (after batallas/).
 // proyecciones/: INE's population projections by province and year, for a country whose data has proyecciones.json.
 // novedades/: what changed in the data, for a country whose data has novedades.json.
 // expedicion/: one finding from the data per click, for a country whose data has expediciones.json.
@@ -45,7 +46,7 @@
 //   `welcome` (last, so it knows which of them the map has).
 const MODULES = ["./cityView/index.js", "./advisors/index.js", "./layers/index.js", "./lang/index.js", "./game/index.js", "./fiestas/index.js",
   "./sun/index.js", "./clima/index.js", "./paraguas/index.js", "./explore/index.js", "./embalses/index.js", "./covid/index.js", "./aire/index.js", "./chimeneas/index.js", "./transit/index.js", "./traffic/index.js",
-  "./timeline/index.js", "./batallas/index.js",
+  "./timeline/index.js", "./batallas/index.js", "./silos/index.js",
   "./migration/index.js", "./proyecciones/index.js", "./novedades/index.js", "./expedicion/index.js", "./compare/index.js", "./trabajo/index.js", "./elecciones/index.js",
   "./avisos/index.js", "./mudarte/index.js", "./apellidos/index.js", "./tuberias/index.js", "./railHistory/index.js", "./incendios/index.js", "./rutas/index.js", "./playa/index.js", "./spots/index.js", "./credits/index.js", "./welcome/index.js", "./eclipses/index.js"];
 

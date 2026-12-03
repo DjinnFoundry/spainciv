@@ -208,6 +208,7 @@ export const SOURCES = [
   { id: "beaches", lens: "beaches" },
   { id: "dishes", lens: "dishes", notable: false },
   { id: "battles", notable: false }, // a battle names a clue (the fourth) but never makes a hex notable (E308)
+  { id: "silos", notable: false }, // so does a silo or granary of the State's network (E468)
 ];
 const PICKS = SOURCES.filter((s) => s.notable !== false).map((s) => s.id);
 const COUNTS = ["heritage", "castles", "museums", "bullrings", "beaches", "fiestas"]; // lenses counted in clue 3
@@ -225,11 +226,11 @@ const CITY_KM = 15; // closer than this a hex is "in" its city
  * Everything the pool and the clues read, worked out once. ctx: {w (world.js prepareWorld), proj (geo.js
  * mapProjection), lenses: Map<id, lens>, names (every municipality, province and city name, to hide), cities,
  * people (personajes.json people, in fame order), wonders (wonders.json wonders), resources (resources.json),
- * infrastructure (infrastructure.json), battles (batallas.json)}; the files may be missing (null), their things then
- * are too.
+ * infrastructure (infrastructure.json), battles (batallas.json), silos (silos.json)}; the files may be missing (null),
+ * their things then are too.
  */
 export function gameData({ w, proj, lenses, names = [], cities = [], people = null, wonders = null, resources = null, infrastructure = null,
-                           battles = null }) {
+                           battles = null, silos = null }) {
   const { raw, grid, water } = w;
   const isLand = (c) => c >= 0 && raw.owner[c] >= 0 && raw.county[c] >= 0;
   const land = [];
@@ -268,10 +269,19 @@ export function gameData({ w, proj, lenses, names = [], cities = [], people = nu
     put("battles", b.cell, `${battles.kinds[b.kind].name} (${bc ? t("game.v.bc", { n }) : n})`);
   });
 
+  // A silo or granary of the State's network by its kind, SENPA type and year, the oldest first in each hex: «Silo tipo D
+  // (1957)». Never its name, which is the town's («silo de Aliud»), as with the battles (E468).
+  const su = silos?.units;
+  (su?.qid || []).forEach((_, k) => {
+    const kind = silos.kinds.find((x) => x.id === su.kind[k])?.name;
+    if (kind) put("silos", su.cell[k], t(su.type[k] ? "game.v.silo" : "game.v.siloNoType", { kind, type: su.type[k], year: su.year[k] }));
+  });
+
   const count = (src, key) => index.get(src).get(key)?.size || 0;
   const has = (src, cell, key) => !!index.get(src).get(key)?.has(cell);
   const top = (c) => (byCell.get(c) || []).find((x) => x.src === "people") || null; // people went in by fame
   const battle = (c) => (byCell.get(c) || []).find((x) => x.src === "battles") || null; // the best known went in first
+  const silo = (c) => (byCell.get(c) || []).find((x) => x.src === "silos") || null; // the oldest went in first
   const distinctive = (x) => (x.src === "people" ? x.rank < FAME : count(x.src, x.key) <= DISTINCT);
   /** The hex's named things a clue can show, best first: the distinctive ones, whole names before ones with a place
    *  hidden, by source, rarest first; one of each source before any second. Its most famous native is kept back for
@@ -357,7 +367,7 @@ export function gameData({ w, proj, lenses, names = [], cities = [], people = nu
   const firstFits = (c) => areas.get(area(c)) || 0; // the land hexes that share the first clue's area and sea
   const pool = land.filter((c) => firstFits(c) >= MIN_FIRST && kinds(c).size >= MIN_KINDS && picks(c).some(distinctive));
 
-  return { w, proj, lenses, land, pool, mask, count, has, top, battle, picks, kinds, zone, sea, firstFits, river, near };
+  return { w, proj, lenses, land, pool, mask, count, has, top, battle, silo, picks, kinds, zone, sea, firstFits, river, near };
 }
 
 // --- clues --------------------------------------------------------------------------------------------------------
@@ -487,8 +497,10 @@ export const CLUES = [
       !counted.length && fact(t("game.f.heritage"), t("game.v.nothing"), (c) => COUNTS.every((id) => !(g.lenses.get(id)?.values[c] > 0))),
     ];
   }],
-  // A second named thing, a battle fought there (E308) and how far the hex is from a city of the map, without naming it.
-  ["near", (g, cell, own, picks) => [thingFact(g, picks[1], own), thingFact(g, g.battle(cell), own), cityFact(g, cell, false)]],
+  // A second named thing, a battle fought there (E308), a State silo (E468) and how far the hex is from a city of the
+  // map, without naming it.
+  ["near", (g, cell, own, picks) => [thingFact(g, picks[1], own), thingFact(g, g.battle(cell), own), thingFact(g, g.silo(cell), own),
+    cityFact(g, cell, false)]],
   // The city named, a third thing, a dish of the province and its most characteristic surname.
   ["city", (g, cell, own, picks) => [cityFact(g, cell, true), thingFact(g, picks[2], own), thingFact(g, listed(g, "dishes", cell, new Set()), own),
     surnameFact(g, cell, own)]],

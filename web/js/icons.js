@@ -1218,6 +1218,17 @@ const RAW = {
       TS('M19.2 13.2c-1.2-1.2 1.2-2.4 0-3.6s1.2-2.4 0-3.6', 1.6),
     ],
   },
+  'l-silo': {
+    bg: '#7a5a22',
+    paths: [
+      // a grain silo of the State's network: two round storage cells beside a taller elevator tower with a pitched
+      // roof, a door and its windows
+      T('M2.2 9.8a2.4 1.6 0 0 1 4.8 0V22H2.2Z'),
+      F('M7.4 8.6a2.6 1.7 0 0 1 5.2 0V22H7.4Z'),
+      F('M13.6 3.6L17.4 1.4l3.8 2.2V22h-7.6Z'),
+      D('M15.6 6.4h3.6M15.6 10h3.6M15.6 13.6h3.6M16.2 22v-4.6h2.4V22', 1),
+    ],
+  },
   'g-hazards': {
     bg: '#5a4a6a',
     paths: [

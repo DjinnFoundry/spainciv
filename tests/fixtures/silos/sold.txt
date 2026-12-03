@@ -1,0 +1,24 @@
+INMUEBLES VENDIDOS POR EL FONDO ESPAÑOL DE GARANTÍA AGRARIA
+
+                                                                                                                               FECHA
+           UNIDAD DE                                                                                                                         FECHA
+                                   PROVINCIA                 COMPRADOR                    FORMA VENTA         IMPORTE        RESOLJCIÓN
+   ALMACENAMIENTO / LOCALIDAD                                                                                                              ESCRITURA
+                                                                                                                            ADJUDICACIÓN
+LA PUEBLA DE HIJAR              TERUEL     COMPRADOR                                                                         23/07/2015    29/07/2015
+VILLAFRANCA DE LOS BARROS       BADAJOZ    COMPRADOR                                                                         06/06/2016    20/07/2016
+SELGUA                          HUESCA     COMPRADOR                                                                         14/02/2017    21/03/2017
+DON BENITO AVDA BADAJOZ         BADAJOZ    COMPRADOR                                                                         25/06/2021    15/09/2021
+NAVALCARNERO                    MADRID     COMPRADOR CON UN NOMBRE LARGO QUE LLENA LA COLUMNA
+                                                                                                                             26/06/2023    09/08/2023
+
+                             4
+                                                                                                                            FECHA
+                                                                                                                                             FECHA
+       PARCELA / LOCALIDAD         PROVINCIA                 COMPRADOR                    FORMA VENTA         IMPORTE     RESOLJCIÓN
+                                                                                                                                           ESCRITURA
+                                                                                                                         ADJUDICACIÓN
+RUAL 4.2 /GRANADA                 GRANADA COMPRADOR                                                                       10/01/2018       08/03/2018
+RUAL 8.1 /GRANADA                 GRANADA COMPRADOR                                                                       01/02/2018       08/03/2018
+RUAL 9.2 /GRANADA                 GRANADA COMPRADOR                                                                       02/06/2020       15/10/2020
+

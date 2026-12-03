@@ -2,10 +2,12 @@
 group and the hexes it leads in, on a small lens and on Spain's; and its land classification section
 (views/landZoning.js): the province rows, the planning instruments and the decade bars, and a map without
 clasificacion_suelo.json (the US) never asks for it; and its groundwater section (views/landAquifers.js): districts by
-bodies in poor quantitative status, the table of those bodies, the headline, and no request without acuiferos.json.
-Run with node; skipped without it."""
+bodies in poor quantitative status, the table of those bodies, the headline, and no request without acuiferos.json;
+and its wheat silos section (views/landSilos.js): units by decade, the provinces with most, the headline, and no
+request without silos.json. Run with node; skipped without it."""
 
 import json
+from collections import Counter
 import re
 import shutil
 import subprocess
@@ -279,6 +281,62 @@ class AquiferRowsTest(unittest.TestCase):
         # no body is named by a code (the four of Fuerteventura take the CSV's names)
         self.assertFalse([n for n in got["names"] if re.fullmatch(r"(?i)es\d{2}[a-z]{2}\d{3}", n)])
         self.assertIn("Masa de la Cuenca de Gran Tarajal", got["names"])
+
+
+def run_silos(body: str, data: list[str] | None = None):
+    script = f"""
+        import {{ readFileSync }} from 'node:fs';
+        const {{ setCountry }} = await import('./web/js/app/country.js');
+        setCountry({{ country: {{ lang: 'es', data: {json.dumps(data or [])} }} }}, null);
+        const m = await import('./web/js/ext/advisors/views/landSilos.js');
+        const doc = JSON.parse(readFileSync('sites/es/data/silos.json', 'utf8'));
+        const states = JSON.parse(readFileSync('sites/es/data/world.json', 'utf8')).states;
+        console.log(JSON.stringify(await (async () => {{ {body} }})()));
+    """
+    res = subprocess.run([NODE, "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True)
+    if res.returncode:
+        raise AssertionError(res.stderr)
+    return json.loads(res.stdout)
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class SilosSectionTest(unittest.TestCase):
+    DOC = json.loads((ROOT / "sites" / "es" / "data" / "silos.json").read_text())
+
+    def test_decades_add_up_to_the_units(self):
+        got = run_silos("return m.decadeRows(doc).map((r) => [r.key, r.label, r.value]);")
+        years = self.DOC["units"]["year"]
+        self.assertEqual([(int(k), v) for k, _, v in got], sorted(Counter(y // 10 * 10 for y in years).items()))
+        self.assertEqual(got[1][1], "Años 1950")
+
+    def test_the_provinces_with_most(self):
+        got = run_silos("return m.provinceRows(doc, states, 3).map((r) => [r.key, r.label, r.value, states[r.ref].fips]);")
+        top = sorted(self.DOC["by_province"].items(), key=lambda kv: (-kv[1], kv[0]))[:3]
+        self.assertEqual([(k, v) for k, _, v, _ in got], top)
+        self.assertTrue(all(k == fips for k, _, _, fips in got))
+        self.assertEqual(got[0][1], "Toledo")
+
+    def test_headline(self):
+        got = run_silos("return m.headline(doc);")
+        self.assertEqual(got, {"units": len(self.DOC["units"]["qid"]), "tonnes": 2684947, "owned": 146100})
+
+    def test_a_map_without_the_file_never_loads_it(self):
+        got = run_silos("""const asked = [];
+            await m.mountSilos({ app: { loadData: (n) => { asked.push(n); return Promise.resolve(null); } }, el: null });
+            return asked;""")
+        self.assertEqual(got, [])
+
+    def test_a_malformed_file_removes_the_section(self):
+        got = run_silos("""
+            const removed = [];
+            globalThis.document = { createElement: () => ({ remove: () => removed.push(true) }) };
+            console.warn = () => {};
+            const el = { appendChild: () => {} };
+            await m.mountSilos({ app: { loadData: () => Promise.resolve({ units: {} }) }, data: {}, el, link: {} });
+            await m.mountSilos({ app: { loadData: () => Promise.reject(new Error('404')) }, data: {}, el, link: {} });
+            return removed.length;""", data=["silos"])
+        self.assertEqual(got, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

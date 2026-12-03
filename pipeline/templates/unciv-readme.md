@@ -46,6 +46,14 @@ ciudades no es el edificio de una ciudad.
 |---|---|---|---|---|---|---|
 $wonder_rows_es
 
+### Silo del trigo
+
+Una ciudad con $silo_requires_es puede construir un $silo_name_es, que pide $silo_tech_es. Dato (FEGA): el Estado levantó
+$silo_units_es silos y graneros para guardar el trigo, con sitio para $silo_tonnes_es toneladas. Convención: el
+efecto (la ciudad guarda el $silo_pct_es % de la comida al crecer), la tecnología (desde 1953 los trenes de vagones
+tolva unían unos silos con otros) y el coste ($silo_cost_es a velocidad estándar). El mapa no pone silos en las
+casillas: caerían en cientos de ellas y cada uno impediría una granja.
+
 ### Temporada de incendios
 
 Cada $fire_check_es turnos, cada civilización mayor puede sufrir un gran incendio en su territorio. Puede enviar
@@ -144,6 +152,14 @@ building.
 | Wonder | Where | Date in Wikidata | Builds it $wonder_pct_en% faster | Model in Civ V | Era | Cost |
 |---|---|---|---|---|---|---|
 $wonder_rows_en
+
+### Grain silo
+
+A city with a $silo_requires_en can build a $silo_name_en, which needs $silo_tech_en. Data (FEGA): the State built
+$silo_units_en silos and granaries to store its wheat, with room for $silo_tonnes_en tonnes. Convention: the effect
+(the city keeps $silo_pct_en% of its food when it grows), the technology (from 1953 hopper wagon trains linked one
+silo to another) and the cost ($silo_cost_en at Standard speed). The map puts no silos on its tiles: they would fall
+on hundreds of them and each would bar a farm.
 
 ### Fire season
 

@@ -624,6 +624,29 @@ SOURCES = {
         "mismo hecho puede tener dos elementos.",
         "used_for": ["Lente y línea temporal de batallas y asedios", "Pista del juego diario"],
     },
+    "wikidata_silos": {
+        "title": "Wikidata: las unidades de la Red Nacional de Silos y Graneros (lugar, año, tipo, superficie)",
+        "publisher": "Wikidata (Fundación Wikimedia y editores voluntarios)",
+        "license": "CC0 1.0 (cesión al dominio público)",
+        "description": "Los elementos que forman parte (P361) de la Red Nacional de Silos y Graneros (Q27882848): silos, "
+        "graneros y castillos acondicionados como almacén, con sus coordenadas (P625), su año de inicio (P571, con "
+        "referencia a Barciela, 2007), su tipo del SENPA (P149) y su superficie de planta (P2046, las dos con "
+        "referencia al SENPA, 1978), si se derribaron (P5816, P576), su municipio y su artículo en la Wikipedia en "
+        "español, del servicio SPARQL de Wikidata. Ningún elemento tiene capacidad. Lo editan voluntarios: su cuenta "
+        "no es la del FEGA.",
+        "used_for": ["Lente Silos del trigo", "Consejero de la Tierra", "Pista del juego diario", "Edificio del mod de Unciv"],
+    },
+    "fega_silos": {
+        "title": "FEGA: los silos del Estado, los que aún tiene y los que ha vendido",
+        "publisher": "Fondo Español de Garantía Agraria (FEGA), Ministerio de Agricultura, Pesca y Alimentación",
+        "license": "Reutilización citando la fuente y sin alterar el contenido (https://www.fega.gob.es/es/aviso-legal)",
+        "description": "La página «Silos y parcelas» del FEGA (cuántos silos y graneros construyeron sus predecesores "
+        "de 1945 a 1986 y su capacidad total, las unidades que quedaron en la Red Básica, cuántas tiene hoy) y dos de "
+        "sus tablas en PDF: las unidades que conserva, con la capacidad en toneladas de cada silo, y las que ha vendido "
+        "desde 2015, de las que solo se guarda el sitio y el año de la escritura (entre los compradores hay "
+        "particulares).",
+        "used_for": ["Lente Silos del trigo", "Consejero de la Tierra", "Edificio del mod de Unciv"],
+    },
     "wikidata_maravillas": {
         "title": "Wikidata: nombres, fecha de inicio y coordenadas de los monumentos de España que se construyen como "
         "maravillas en Unciv",

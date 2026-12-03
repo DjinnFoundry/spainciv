@@ -367,7 +367,11 @@ class SpanishDataTest(unittest.TestCase):
                 ("lenses.json", "distinctive")}
     # (file, key) whose values are industrial complexes as PRTR-España registers them ("TARRAGONA POWER", "THE PINK PIG").
     COMPANIES = {("chimeneas.json", "name")}
-    SKIP = FILE_CODES | PEOPLE | SIGLAS | SURNAMES | COMPANIES | BATTLES  # (file, key) left out of the check
+    # (file, key) whose values are the State's silos as Wikidata labels them in Spanish («silo de Aliud»), the same in
+    # both languages (DECISIONS E466), their Spanish Wikipedia titles (link targets) and the towns as FEGA prints them
+    # in its tables (E467).
+    SILOS = {("silos.json", "name"), ("silos.json", "wiki"), ("silos.json", "locality")}
+    SKIP = FILE_CODES | PEOPLE | SIGLAS | SURNAMES | COMPANIES | BATTLES | SILOS  # (file, key) left out of the check
     ENGLISH = set("""the of and with from for by is are was not this that its which who people residents workers jobs
         county counties state states share median average farm wind plant plants power station airport airports
         students visitors island islands short tons pounds lb million billion year years unknown phase landmark
@@ -603,6 +607,7 @@ class EnglishDataTest(unittest.TestCase):
                    r"Estadística de Precios de Suelo|"
                    r"Sistema de Información Urbana|Normas Subsidiarias|Delimitación de Suelo Urbano|Plan General|"
                    r"Red de Carreteras del Estado|Gobierno de Navarra|Plan Nacional de Aforos|"
+                   r"Red Nacional de Silos y Graneros|"
                    r"(?:Criterios técnicos del )?Mapa de Tráfico|"
                    r"Catálogo Nacional de Hospitales|Catálogo de Centros de Atención Urgente Extrahospitalaria|"
                    # the two names the Ministry maps that the EU register no longer has (DECISIONS E64)
