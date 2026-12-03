@@ -231,8 +231,8 @@ def gain_text(gold: int) -> Text:
 
 
 def gold_texts(prefix: str, golds, line) -> dict[str, Text]:
-    """{prefix_<gold>: line(gold)} for each amount: the texts a feature adds to its summary so that its choices' gold
-    lines get their translation."""
+    """{prefix_<amount>: line(amount)} for each amount: the texts a feature adds to its summary so that its choices'
+    price lines get their translation. Named for gold, its first use; any stat's amounts work (the drought's culture)."""
     return {f"{prefix}_{g}": line(g) for g in sorted(set(golds))}
 
 

@@ -194,7 +194,7 @@ def season(doc: dict, tiles: list[unciv.Tile], rogation: dict) -> dict:
                                                            if c < len(unit_of))),
         "classes": classes, "scale": SCALE,
         "rogation": rogation | {"rain_pct": RAIN_PCT, "costs": [list(c) for c in ROGATION_COSTS]},
-        "texts": {key: text.format(**numbers) for key, text in TEXTS.items()} | gold_texts(),
+        "texts": {key: text.format(**numbers) for key, text in TEXTS.items()} | price_texts(),
     }
 
 
@@ -210,7 +210,7 @@ def every_turns(rate: float) -> list[int]:
     return [round(1 / rate + COUNTDOWN), round(1 / rate + COUNTDOWN + PENALTY_TURNS)]
 
 
-def gold_texts() -> dict:
+def price_texts() -> dict:
     """The choices' price lines: gold for the dam and the plant, culture for the rogation."""
     return (copy.gold_texts("pay", [g for *_, g in COSTS] + [g for *_, g in PLANT_COSTS], copy.pay_text)
             | copy.gold_texts("culture", [c for *_, c in ROGATION_COSTS], lambda n: copy.pay_text(n, "Culture")))
