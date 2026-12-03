@@ -52,17 +52,33 @@ function split(trains, locale = country().locale) {
   return parts.length ? t("transit.station.split", { kinds: new Intl.ListFormat(locale, { type: "conjunction" }).format(parts) }) : "";
 }
 
-/** A time of the service day in minutes as the clock shows it: "23:27", and "00:27 de la madrugada" / "00:27, after
- *  midnight" from 1440 on (the last train of a day can leave after midnight; DECISIONS E544). */
-export const nightClock = (min) => (min >= 1440 ? t("transit.station.night", { time: clock(min) }) : clock(min));
+/** A time of the service day in minutes with its preposition: "a las 23:27", "a la 01:03 de la madrugada", "a
+ *  medianoche" / "at 23:27", "at 01:03, after midnight", "at midnight". The last train of a day can leave after
+ *  midnight (minutes from 1440 on; DECISIONS E544). */
+export function atTime(min) {
+  if (min === 1440) return t("transit.at.midnight");
+  const time = min > 1440 ? t("transit.station.night", { time: clock(min) }) : clock(min);
+  return t(Math.floor(min / 60) % 24 === 1 ? "transit.at.one" : "transit.at", { time });
+}
 
 /** The first and last train of a station (primer_ultimo.json's [first, last] minutes), in one line: "Su único tren
- *  sale a las 07:26." when it has one train and one time. */
+ *  sale a las 07:26." with one train, "Todos sus trenes salen a las 20:03." with more at one time. */
 export function spanText(span, trains) {
   const [first, last] = span;
-  if (first === last && trains === 1) return t("transit.station.only", { time: nightClock(first) });
-  return `${t("transit.station.first", { time: nightClock(first) })} ${t("transit.station.last", { time: nightClock(last) })}`;
+  if (first === last) return t(trains === 1 ? "transit.station.only" : "transit.station.same", { at: atTime(first) });
+  return `${t("transit.station.first", { at: atTime(first) })} ${t("transit.station.last", { at: atTime(last) })}`;
 }
+
+/** primer_ultimo.json's spans onto transit.json's stations (`st.span`, read when a tooltip opens); false when the file
+ *  is missing or is not one span per station. */
+export function attachSpans(d, pu) {
+  if (!pu?.stations || pu.stations.length !== d.stations.length) return false;
+  d.stations.forEach((st, k) => { st.span = pu.stations[k]; });
+  return true;
+}
+
+/** The lens note with primer_ultimo.json's rule for the first and last train after it. */
+export const spanNote = (note, pu) => [note, pu.rules?.span].filter(Boolean).join(" ");
 
 /** The tooltip of a station (HTML; data escaped). With `st.span` (primer_ultimo.json), its first and last train. */
 export function stationTip(st, date) {

@@ -394,14 +394,17 @@ export function install(app) {
 
   // The train beside the car (tren_coche.json): its time and station, who arrives first, the credit, and in a fold the
   // exact figures with the formula that adds them up (the journey, the straight line to or from the station at
-  // access_kmh) and the rules. With ida_vuelta.json, the day trip after the verdict and its exact times in the fold.
+  // access_kmh) and the rules. With ida_vuelta.json, the day trip under its own label after the verdict, and its exact
+  // times in the fold after the row's.
   function trainHtml(r) {
     if (!td) return "";
     const tr = TC.trainFor(td, from, to);
     if (tr.none) return `<p class="muted">${esc(TC.reasonText(td, tr))}</p>`;
     const j = tr.journey, way = tr.kind === "from" ? "from" : "to", rules = td.doc.rules;
     const ends = { to: [tr.station, j.madrid], from: [j.madrid, tr.station], pair: [tr.station, j.alight] }[tr.kind];
-    // The fold's lines, as HTML (legsText escapes its names).
+    // The fold's lines, as HTML (legsText escapes its names): the train row's times, the day trip's (ida_vuelta.json),
+    // then the rules.
+    const iv = IV.dayTrip(td, dv, from, to);
     const exact = [
       esc(t("rutas.train.legs", { dep: j.dep, from: ends[0], arr: j.arr, to: ends[1] })),
       `${esc(t(j.changes ? "rutas.train.changes" : "rutas.train.direct", { n: j.changes }))} ${legsText(TC.shownLegs(td, j.legs))}.`,
@@ -409,11 +412,11 @@ export function install(app) {
       esc(t(`rutas.train.access.${way}`, { min: int(tr.min - j.min), kmh: td.doc.params.access_kmh })),
       esc(t("rutas.train.total", { min: int(tr.min) })),
       esc(t("rutas.train.car", { min: int(Math.round(r.s / 60)) })),
-      ...[rules.train, rules.compare, rules.car].map(esc),
+      ...[...(iv ? IV.exactLines(iv) : []), rules.train, rules.compare, rules.car, ...(iv ? IV.ruleLines(dv) : [])].map(esc),
     ];
-    const iv = IV.dayTrip(td, dv, from, to), stay = iv && IV.stayText(iv);
-    if (iv) exact.push(...IV.exactLines(dv, iv).map(esc));
-    const trip = iv ? `<p><b>${esc(IV.verdictText(iv))}</b></p>${stay ? `<p>${esc(stay)}</p>` : ""}` : "";
+    const stay = iv && IV.stayText(dv, iv);
+    const trip = iv ? `<div class="rt-daytrip"><p class="rt-daytrip-head">${esc(t("idaVuelta.lead"))}</p>
+      <p><b>${esc(IV.verdictText(iv))}</b></p>${stay ? `<p>${esc(stay)}</p>` : ""}</div>` : "";
     return `<div class="rt-train"><p>🚆 ${esc(t(`rutas.train.row.${way}`,
         { time: formatDuration(M.roundMinutes(tr.min * 60)), station: tr.station }))}</p>
       <p><b>${esc(TC.verdictText(td, TC.verdict(td, tr.min, r.s)))}</b></p>${trip}

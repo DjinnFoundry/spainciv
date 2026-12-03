@@ -130,16 +130,23 @@ class ModelTest(unittest.TestCase):
             out([M.stationTip({{ ...{json.dumps(SEVILLA)}, span: [300, 1407] }}, 'x'),
                  M.stationTip({{ name: 'Barcelona-Sants', trains: [100, 0, 766], best: null, span: [259, 1446] }}, 'x'),
                  M.stationTip({{ name: 'Soria', trains: [0, 1, 0], best: null, span: [446, 446] }}, 'x'),
-                 M.stationTip({{ name: 'Dos', trains: [0, 2, 0], best: null, span: [446, 446] }}, 'x'),
-                 M.stationTip({json.dumps(SEVILLA)}, 'x')]);
+                 M.stationTip({{ name: 'Osebe', trains: [0, 2, 0], best: null, span: [1203, 1203] }}, 'x'),
+                 M.stationTip({json.dumps(SEVILLA)}, 'x'),
+                 M.spanText([180, 1440], 9), M.spanText([300, 1503], 9), M.spanText([61, 1559], 9)]);
         """, lang)
         es, en = tips("es"), tips("en")
         self.assertIn("(83 de alta velocidad y larga distancia y 142 de Cercanías).<br>El primero sale a las 05:00. "
                       "El último, a las 23:27.<br>A Madrid en 2 h 36 min", es[0])
         self.assertIn("<br>El primero sale a las 04:19. El último, a las 00:06 de la madrugada.<br>", es[1])
         self.assertIn("<br>Su único tren sale a las 07:26.<br>", es[2])
-        self.assertIn("<br>El primero sale a las 07:26. El último, a las 07:26.<br>", es[3])  # two trains, one time
+        self.assertIn("<br>Todos sus trenes salen a las 20:03.<br>", es[3])  # two trains, one time
         self.assertNotIn("primero", es[4])  # no line without primer_ultimo.json
+        self.assertEqual(es[5:], ["El primero sale a las 03:00. El último, a medianoche.",
+                                  "El primero sale a las 05:00. El último, a la 01:03 de la madrugada.",
+                                  "El primero sale a la 01:01. El último, a la 01:59 de la madrugada."])
+        self.assertEqual(en[5:7], ["The first leaves at 03:00. The last at midnight.",
+                                   "The first leaves at 05:00. The last at 01:03, after midnight."])
+        self.assertIn("<br>All its trains leave at 20:03.<br>", en[3])
         self.assertIn("<br>The first leaves at 05:00. The last at 23:27.<br>", en[0])
         self.assertIn("The last at 00:06, after midnight.", en[1])
         self.assertIn("<br>Its only train leaves at 07:26.<br>", en[2])
@@ -206,34 +213,45 @@ class LayersTest(unittest.TestCase):
                                "layers": ["function", "function"]})
 
 
-    def loaded_tip(self, data):
-        """The tooltip of a station once the lens has loaded its files: transit.json, and primer_ultimo.json when the
-        country lists it; the files the lens asked for."""
+    def loaded_tip(self, data, hang=False):
+        """The tooltip of a station and the lens once the lens has loaded its files: transit.json, and
+        primer_ultimo.json when the country lists it (never answering, with `hang`); the files the lens asked for."""
         return run(f"""
             setCountry({{ country: {{ id: 'es', lang: 'es', locale: 'es-ES', data: {json.dumps(data)} }} }}, null);
             const I = await import('./web/js/ext/transit/index.js');
             const layers = [], handlers = [], asked = [];
             const st = {{ name: 'Soria', x: 0, y: 0, cell: 0, stops: ['1'], trains: [0, 1, 0], best: null }};
             const files = {{ transit: {{ date: '2026-12-09', stations: [st], links: [], ghost: [],
-                                       lens: {{ values: [1, null, null, null], station: [0, null, null, null] }} }},
-                             primer_ultimo: {{ stations: [[446, 446]] }} }};
+                                       lens: {{ values: [1, null, null, null], station: [0, null, null, null],
+                                                note: 'Horario del día.' }} }},
+                             primer_ultimo: {{ stations: [[446, 446]], rules: {{ span: 'El día del viajero empieza a las 03:00.' }} }} }};
             const app = {{ lensById: new Map([['commuters', {{ id: 'commuters', group: 'g' }}]]), w: {{ grid: {{ size: 4, R: 5 }} }},
                           addLens(l) {{ this.added = l; }}, on: (_, f) => handlers.push(f), hash: {{ value: () => null }},
                           state: {{ lens: null }}, registerStaticLayer: (l) => layers.push(l), refreshLens() {{}}, invalidate() {{}},
-                          loadData: async (n) => (asked.push(n), files[n]) }};
+                          loadData: (n) => (asked.push(n), {json.dumps(hang)} && n === 'primer_ultimo' ? new Promise(() => {{}}) : Promise.resolve(files[n])) }};
             I.install(app);
             handlers.forEach((f) => f(app.added));
             for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
-            out({{ asked, tip: layers.find((l) => l.id === 'transit-stations').tooltip(st) }});
+            out({{ asked, tip: layers.find((l) => l.id === 'transit-stations').tooltip(st), note: app.added.note,
+                   values: app.added.values?.length ?? null }});
         """)
 
     def test_the_lens_loads_the_first_and_last_train_with_its_file(self):
         got = self.loaded_tip(["transit", "primer_ultimo"])
         self.assertEqual(sorted(got["asked"]), ["primer_ultimo", "transit"])
         self.assertTrue(got["tip"].endswith("<br>Su único tren sale a las 07:26.<br>Ese día ningún tren lleva de aquí a Madrid."), got["tip"])
+        # the rule that makes 03:00 the start of the day is said where the lens explains itself
+        self.assertEqual(got["note"], "Horario del día. El día del viajero empieza a las 03:00.")
         got = self.loaded_tip(["transit"])
         self.assertEqual(got["asked"], ["transit"])
         self.assertNotIn("único", got["tip"])
+        self.assertEqual(got["note"], "Horario del día.")
+
+    def test_the_lens_does_not_wait_for_the_first_and_last_train(self):
+        got = self.loaded_tip(["transit", "primer_ultimo"], hang=True)
+        self.assertEqual(got["values"], 4)  # painted
+        self.assertNotIn("único", got["tip"])
+        self.assertEqual(got["note"], "Horario del día.")
 
 
 if __name__ == "__main__":

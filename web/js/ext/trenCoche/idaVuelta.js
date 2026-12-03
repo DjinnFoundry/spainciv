@@ -4,7 +4,7 @@
 // (E414); the stay and the verdict are worked out here (DECISIONS E545, E546). Times are minutes of the service day.
 import { t } from "../../i18n.js";
 import { formatDuration } from "../../ui/lenses.js";
-import { nightClock } from "../transit/model.js";
+import { atTime } from "../transit/model.js";
 import { trainFor } from "./model.js";
 
 export const FILE = "ida_vuelta";
@@ -19,8 +19,10 @@ export function decode(doc) {
  * The day trip from hex A to hex B and back, where trainFor (tren_coche.json, `td`) gives a train figure:
  *   to Madrid, from the station of the train row (to_station[A]); from Madrid, to it (from_station[B]); between two
  *   urban areas, between the stations of the two municipalities.
- * → {kind, verdict: "yes" | "short" | "negative" | "noBack" | "noOut", out: [dep, arr] | null, back: [dep, arr] | null,
- *    stayMin: back's departure − out's arrival | null}, or null without the file or a train figure.
+ * → {kind, verdict: "yes" | "short" | "tight" | "negative" | "noBack" | "noOut", out: [dep, arr] | null,
+ *    back: [dep, arr] | null, stayMin: back's departure − out's arrival | null}, or null without the file or a train
+ *    figure. "tight": the way back leaves less than the lens's minutes to change trains (params.change_min) after the
+ *    way out arrives, maybe on the same train as it goes on; "short": under params.min_stay_min.
  */
 export function dayTrip(td, dv, cellA, cellB) {
   if (!td || !dv) return null;
@@ -42,24 +44,25 @@ export function dayTrip(td, dv, cellA, cellB) {
   out ??= null;
   back ??= null;
   const stayMin = out && back ? back[0] - out[1] : null;
-  const verdict = !out ? "noOut" : !back ? "noBack" : stayMin < 0 ? "negative"
-    : stayMin < dv.doc.params.min_stay_min ? "short" : "yes";
+  const p = dv.doc.params;
+  const verdict = !out ? "noOut" : !back ? "noBack" : stayMin < 0 ? "negative" : stayMin < p.change_min ? "tight"
+    : stayMin < p.min_stay_min ? "short" : "yes";
   return { kind: tr.kind, verdict, out, back, stayMin };
 }
 
 /** The verdict in one sentence, with no figure (A128, A129). */
 export function verdictText(r) {
   if (r.verdict === "noOut") return t(r.kind === "pair" ? "idaVuelta.verdict.noOut.pair" : "idaVuelta.verdict.noOut");
-  return t(`idaVuelta.verdict.${r.verdict === "short" || r.verdict === "negative" ? "no" : r.verdict}`);
+  return t(`idaVuelta.verdict.${["short", "tight", "negative"].includes(r.verdict) ? "no" : r.verdict}`);
 }
 
-/** A stay as the sentence says it, one rounded figure: to 5 minutes under an hour, to the half hour from an hour up,
- *  with "casi" / "almost" or "más de" / "over" when the rounding moved it, as approx.js words a figure ("casi 2 h",
- *  "más de 12 h", "casi 3 h y media"). */
+/** A stay as the sentence says it, one rounded figure: exact under 5 minutes, to 5 minutes under an hour, to the half
+ *  hour from an hour up, with "casi" / "almost" or "más de" / "over" when the rounding moved it, as approx.js words a
+ *  figure ("casi 2 h", "más de 12 h", "casi 3 h y media"). */
 export function roughStay(min) {
   let r, time;
   if (min < 60) {
-    r = Math.max(5, Math.round(min / 5) * 5);
+    r = min < 5 ? min : Math.round(min / 5) * 5;
     time = formatDuration(r);
   } else {
     const halves = Math.round(min / 30), h = Math.floor(halves / 2);
@@ -70,20 +73,24 @@ export function roughStay(min) {
 }
 
 /** The sentence with the time there, or "" for a verdict that has none (no train out or back). */
-export function stayText(r) {
+export function stayText(dv, r) {
   if (r.verdict === "negative") return t("idaVuelta.stay.negative");
-  if (r.verdict === "short" && r.stayMin === 0) return t("idaVuelta.stay.zero");
+  if (r.verdict === "tight") return t("idaVuelta.stay.tight", { change: dv.doc.params.change_min });
   if (r.verdict === "short" || r.verdict === "yes") return t(`idaVuelta.stay.${r.verdict}`, { time: roughStay(r.stayMin) });
   return "";
 }
 
-/** The exact figures for the «Cifras exactas» fold (plain text): the journey out, the one back, the time there, and
- *  the rules of the file. */
-export function exactLines(dv, r) {
-  const at = ([dep, arr]) => ({ dep: nightClock(dep), arr: nightClock(arr) });
+/** The exact times for the «Cifras exactas» fold (plain text), said as the day trip's so they read apart from the train
+ *  row's: the journey out, the one back, and the time there when there is one (not with a way back that leaves before
+ *  the way out arrives or too soon after to change trains). */
+export function exactLines(r) {
+  const at = ([dep, arr]) => ({ dep: atTime(dep), arr: atTime(arr) });
   const lines = [];
   if (r.out) lines.push(t("idaVuelta.exact.out", at(r.out)));
   if (r.back) lines.push(t("idaVuelta.exact.back", at(r.back)));
-  if (r.stayMin != null && r.stayMin >= 0) lines.push(t("idaVuelta.exact.stay", { time: formatDuration(r.stayMin) }));
-  return [...lines, dv.doc.rules.day, dv.doc.rules.stay];
+  if (r.verdict === "short" || r.verdict === "yes") lines.push(t("idaVuelta.exact.stay", { time: formatDuration(r.stayMin) }));
+  return lines;
 }
+
+/** The file's rules for the fold, after the train row's. */
+export const ruleLines = (dv) => [dv.doc.rules.day, dv.doc.rules.stay];

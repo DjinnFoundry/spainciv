@@ -7,8 +7,9 @@
 //   URL hash: #lens=rail_madrid
 //   a tap (touch or pen) on a station or a stretch of track shows its tooltip, which a mouse gets on hover; the
 //     stations sit above the landmark, fort, hub and plate layers so that their dots win the hit
-// transit.json loads the first time the lens opens, with primer_ultimo.json when the country has it (the first and last
-// train in a station's tooltip; without it the tooltip has no such line); the rules that need no canvas are in model.js.
+// transit.json loads the first time the lens opens, and beside it primer_ultimo.json when the country has it: the lens
+// paints without waiting for it; once both are in, a station's tooltip gives its first and last train and the lens note
+// ends with the rule that defines them (without the file, neither changes). The rules that need no canvas are in model.js.
 import { country } from "../../app/country.js";
 import { t } from "../../i18n.js";
 import { buildPieces, visibleTiles, strokeAll } from "../../render/art/improvements.js";
@@ -51,14 +52,14 @@ export function install(app) {
   }
 
   function load() {
-    loading ??= Promise.all([app.loadData("transit").catch(() => null),
-      country().data?.includes("primer_ultimo") ? app.loadData("primer_ultimo").catch(() => null) : null]).then(([d, pu]) => {
+    if (loading) return loading;
+    const spans = country().data?.includes("primer_ultimo") ? app.loadData("primer_ultimo").catch(() => null) : null;
+    loading = app.loadData("transit").catch(() => null).then((d) => {
       if (!d?.lens?.values) {
         lens.description = t("transit.loadError");
         if (app.state.lens === lens) app.refreshLens();
         return;
       }
-      if (pu?.stations?.length === d.stations.length) d.stations.forEach((st, k) => { st.span = pu.stations[k]; });
       date = M.dayLabel(d.date);
       const { values, names, labels } = M.lensLayer(d);
       const l = d.lens;
@@ -67,6 +68,11 @@ export function install(app) {
       net = prepare(d);
       if (app.state.lens === lens) app.refreshLens();
       app.invalidate();
+      spans?.then((pu) => {
+        if (!M.attachSpans(d, pu)) return;
+        lens.note = M.spanNote(lens.note, pu);
+        if (app.state.lens === lens) app.refreshLens();
+      });
     });
     return loading;
   }

@@ -338,20 +338,33 @@ class PanelTest(unittest.TestCase):
         got = self.open("#lens=coche&desde=41091&hasta=14021", data=data)
         self.assertEqual(sorted(got["loads"]), ["ida_vuelta", "rutas", "tren_coche"])
         result = got["result"]
+        # its own block, under its label, after the train's verdict
+        self.assertIn('<p><b>Llega antes el tren.</b></p><div class="rt-daytrip"><p class="rt-daytrip-head">Ida y vuelta</p>',
+                      result)
         self.assertIn("<p><b>Da para ir y volver en el día.</b></p><p>Con el primer tren de ida y el último de vuelta, "
                       "pasarías allí", result)
         self.assertLess(result.index("ir y volver"), result.index("Cifras exactas"))
         self.assertEqual(result.count("<details"), 1)  # the exact times go in the train row's fold
-        self.assertIn("Ida, el que llega antes: sale a las 06:05 y llega a las 06:45.", result)
-        self.assertIn("Vuelta, el último: sale a las 23:03 y llega a las 23:57.", result)
+        out = "Para ir y volver en el día, la ida que llega antes sale a las 06:05 y llega a las 06:45."
+        self.assertIn(out, result)
+        self.assertIn("La última vuelta sale a las 23:03 y llega a las 23:57.", result)
         self.assertIn("Tiempo allí: 16 h 18 min.", result)
-        self.assertIn("entre estaciones de los dos municipios", result)
+        # right after the train row's times, before every rule
+        self.assertLess(result.index("Coche, sin redondear"), result.index(out))
+        self.assertLess(result.index(out), result.index("Hacia Madrid, el tren es el de la lente"))
+        self.assertLess(result.index("Hacia Madrid, el tren es el de la lente"), result.index("entre estaciones de los dos municipios"))
         # Madrid → Almería: the last train back leaves before the first one out arrives
         got = self.open("#lens=coche&hasta=04013", data=data)
         self.assertIn("<b>No da para ir y volver en el día.</b></p><p>El último tren de vuelta sale antes de que llegue "
                       "el primero de ida.", got["result"])
+        # Madrid → Vado-Cervera: the way back leaves as the way out arrives, on the same Regional 71891 going on
+        got = self.open("#lens=coche&desde=28079&hasta=h3395", data=data)
+        self.assertIn("<b>No da para ir y volver en el día.</b></p><p>El último tren de vuelta sale menos de 10 minutos "
+                      "después de que llegue el primero de ida: no da tiempo a cambiar de tren.", got["result"])
+        self.assertNotIn("Tiempo allí", got["result"])
         # English
         got = self.open("#lens=coche&desde=41091&hasta=14021", data=data, lang="en")
+        self.assertIn('<p class="rt-daytrip-head">There and back</p>', got["result"])
         self.assertIn("A day trip there and back works.", got["result"])
         # without the file the train row is as it was
         got = self.open("#lens=coche&desde=41091&hasta=14021", data=data[:3])
