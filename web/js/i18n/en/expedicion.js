@@ -49,6 +49,7 @@ export default {
   "expedicion.say.wage_share.max": "In {place}, wages make up {fig} of residents' income, the highest share {of}.",
   "expedicion.say.suelo_urbano.max": "In {place}, the plans class {fig} of the land as urban, the largest share {of}.",
   "expedicion.say.suelo_urbanizable.max": "In {place}, the plans class {fig} of the land as open to development, the largest share {of}.",
+  "expedicion.say.vias_pecuarias.max": "In {place}, the drove roads add up to {fig} kilometres, more than in any other hex {of}.",
   "expedicion.place.hex": "the hex of {muni} ({prov})",
   "expedicion.place.hexes": "the hexes of {munis}",
   "expedicion.place.provinces": { one: "the province of {provs}", other: "the provinces of {provs}" },

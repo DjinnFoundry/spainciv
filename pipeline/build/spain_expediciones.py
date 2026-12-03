@@ -37,7 +37,6 @@ from ..core.store import load_interim, load_web, write_web
 from . import spain_lens_units
 
 FILE = "expediciones"
-REQUIRES = ["lenses.json", "world.json", "states.json", "wonders.json", "novedades.json", spain_lens_units.INTERIM]
 PRODUCES = [f"{FILE}.json"]
 COUNTRIES = ("es",)
 
@@ -53,6 +52,13 @@ PATTERN = ["lens", "wonder", "lens", "lens", "wonder", "lens", "novedad", "lens"
            "lens", "wonder"]
 HEX = "hex"
 LEVELS = (HEX, *spain_lens_units.LEVELS)
+# lens id → (its lazy file, the ends it gives, its level): a lens an extension adds from its own file, whose `lens`
+# block holds what lenses.json would (id, values, national, higher_is, source). Its cards follow LENS_CARDS' rules.
+LAZY_LENS_CARDS: dict[str, tuple[str, tuple[str, ...], str]] = {
+    "vias_pecuarias": ("canadas.json", ("max",), HEX),
+}
+REQUIRES = ["lenses.json", "world.json", "states.json", "wonders.json", "novedades.json", spain_lens_units.INTERIM,
+            *sorted({f for f, _, _ in LAZY_LENS_CARDS.values()})]
 # lens id → (the ends it gives, the level it is ranked at). "both" only where neither end is a judgement. Lenses left
 # out on purpose (tests/test_expediciones.py lists them): crime, origin, faith, parties, the worst end of public debt,
 # lenses an extension rewrites at runtime, and centenarians, a rate drawn towards Spain's with no figure of a unit.
@@ -68,6 +74,7 @@ LENS_CARDS: dict[str, tuple[tuple[str, ...], str]] = {
     "municipal_taxes": (("max",), "municipality"), "wind_speed": (("max",), HEX), "solar_ghi": (("max",), HEX),
     "irrigable": (("max",), "comarca"), "livestock": (("max",), "comarca"), "wage_share": (("max",), "municipality"),
     "suelo_urbano": (("max",), HEX), "suelo_urbanizable": (("max",), HEX),
+    **{lens_id: (ends, level) for lens_id, (_, ends, level) in LAZY_LENS_CARDS.items()},
 }
 YEAR = re.compile(r"\b\d{4}\b")
 
@@ -108,8 +115,13 @@ class Inputs:
         return [k for k in range(len(self.states)) if self.community(k) == community and k in self.land_of]
 
 
+def lazy_lenses(read: Callable[[str], object]) -> list[dict]:
+    """The `lens` blocks of LAZY_LENS_CARDS' files."""
+    return [read(file)["lens"] for file in sorted({f for f, _, _ in LAZY_LENS_CARDS.values()})]
+
+
 def inputs_from(read: Callable[[str], object], units: dict | None) -> Inputs:
-    return Inputs(lenses=read("lenses.json")["lenses"], world=read("world.json"), states=read("states.json"),
+    return Inputs(lenses=read("lenses.json")["lenses"] + lazy_lenses(read), world=read("world.json"), states=read("states.json"),
                   wonders=read("wonders.json"), novedades=read("novedades.json")["items"], units=units)
 
 

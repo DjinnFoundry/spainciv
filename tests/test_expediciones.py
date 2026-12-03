@@ -232,7 +232,8 @@ class DealTest(unittest.TestCase):
 
 class RulesTest(unittest.TestCase):
     def test_allowlist_follows_the_direction_rule_and_leaves_out_the_excluded_lenses(self):
-        lenses = {l["id"]: l for l in json.loads((DATA / "lenses.json").read_text(encoding="utf-8"))["lenses"]}
+        lenses = {l["id"]: l for l in json.loads((DATA / "lenses.json").read_text(encoding="utf-8"))["lenses"]
+                  + X.lazy_lenses(read_web)}
         self.assertFalse(set(NEVER) & set(X.LENS_CARDS))
         self.assertFalse([l for l in X.LENS_CARDS if l.startswith("apellido")])
         for lens_id, (ends, level) in X.LENS_CARDS.items():
@@ -242,6 +243,13 @@ class RulesTest(unittest.TestCase):
             want = {"good": {"max"}, "bad": {"min"}}.get(lenses[lens_id].get("higher_is"))
             if want:
                 self.assertEqual(set(ends), want, lens_id)
+
+    def test_lazy_lenses_come_from_their_files_and_take_the_allowlist_rules(self):
+        for lens_id, (file, ends, level) in X.LAZY_LENS_CARDS.items():
+            self.assertEqual(X.LENS_CARDS[lens_id], (ends, level))
+            self.assertIn(file, X.REQUIRES)
+            self.assertEqual(read_web(file)["lens"]["id"], lens_id)
+            self.assertTrue(read_web(file)["lens"].get("source"), lens_id)
 
     def test_spain_only(self):
         self.assertNotIn("spain_expediciones", builders_for("us"))
