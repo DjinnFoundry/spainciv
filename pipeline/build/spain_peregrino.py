@@ -4,12 +4,14 @@ F212, F213).
 
 * **Stages**: the 33 FEAACS main stages of the Camino tab (sources/es/caminos_santiago.py, the ids and km of
   camino.json), on their oriented and untangled lines.
-* **Towns** (E526): each stage page's town table, «[ km to the next town ] Name [ km to Santiago ]». A town's km is the
-  chain of those leading figures, starting with the previous page's last row (the walk from the stage's start to its
-  first town); stage 1's first row is its start. The chain is scaled to the stage's FEAACS km (`chain_km`, `scale`):
-  the tables disagree with the headings on a few stages, and a scale outside SCALE_RANGE stops the build. The last row
-  is the stage's end and takes camino.json's name; the others keep the federation's spelling (E405), with runs of spaces
-  made one.
+* **Towns** (E526): each stage page's town table, «[ km to the next town ] Name [ km to Santiago ]», read two ways: the
+  chain of leading figures, starting with the previous page's last row (the walk from the stage's start to its first
+  town), and the differences of the Santiago column from the previous page's last row. Stage 1's first row is its own
+  start. The chain whose end is nearer the stage's FEAACS km wins (the leading one on a tie; `towns_from`); when even
+  that one is more than CHAIN_TOLERANCE off, it is scaled to the stage's km (`chain_km`, `scale`, `scaled`), and a
+  scale outside SCALE_RANGE stops the build. The last row is the stage's end and takes camino.json's name. The others
+  keep the federation's spelling (E405) with runs of spaces made one, two misspellings corrected (SPELLING), and the
+  accents of an INE municipality within NEAR_MUNICIPALITY_KM whose name is the same without them (`spelling`).
 * **Fountains** (E527): every osm_fuentes point within BUFFER_KM of the stage's line, at the fraction of the line where
   it projects, times the stage's km (the line is generalised to about 100 m, F156, so its own length is not the walk's).
   `x`, `y` are the point in world units, for the tab's map overlay.
@@ -26,10 +28,12 @@ from __future__ import annotations
 
 import json
 import math
+import unicodedata
 from pathlib import Path
 
 from ..core.geo import haversine_km
 from ..core.hexgrid import HexGrid
+from ..core.lang import tr
 from ..core.store import load_interim, load_interim_payload, write_web
 from ..countries import active
 from ..sources.es.caminos_santiago import ATTRIBUTION
@@ -46,10 +50,16 @@ VERSION = 1
 AUGUST = 7  # 0-based month
 BUFFER_KM = 0.25  # a fountain this near the stage's line is on the way (E527)
 SAMPLE_KM = 0.5  # the heat runs' sampling step along a stage
-SCALE_RANGE = (0.85, 1.15)  # a town chain scaled beyond this is a wrong table, not a rounding (E526)
-SCALE_NOTE = 0.02  # check() names the stages whose chain is scaled more than this
+CHAIN_TOLERANCE = 0.05  # a town chain ending this near the stage's km is used as it is (E526)
+SCALE_RANGE = (0.95, 1.05)  # a town chain scaled beyond this is a wrong table, not a rounding (E526)
+SCALE_NOTE = 0.02  # a stage whose chain is scaled more than this is `scaled`: check() names it, the fold says it
 DRY_LISTED = 3  # check() names this many of the longest stretches without a mapped fountain
-OSM_CREDIT = "© colaboradores de OpenStreetMap (ODbL)"
+NEAR_MUNICIPALITY_KM = 10.0  # a municipality whose centre is this near a town's point may lend it its accents
+# Plain misspellings in the FEAACS tables (E526): the INE municipality Villamayor de Monjardín (31255) and the abbey of
+# Santa María de Benevívere, as Carrión de los Condes's council writes it.
+SPELLING = {"Villamayor de Mojardin": "Villamayor de Monjardín",
+            "Abadía de Santa María de Benevivede": "Abadía de Santa María de Benevívere"}
+OSM_CREDIT = tr("© colaboradores de OpenStreetMap (ODbL)", "© OpenStreetMap contributors (ODbL)")
 OSM_URL = "https://www.openstreetmap.org/copyright"
 AEMET_CREDIT = "AEMET"
 SOURCES = ["osm_fuentes", "caminos_santiago", "aemet_rocio", "aemet_normales_provincias"]
@@ -116,26 +126,47 @@ def point_at(line: list, fraction: float) -> list[float]:
 
 # --- towns ----------------------------------------------------------------------------------------------------------
 
+def _bare(name: str) -> str:
+    """A name without its accents and diaereses, lower case; the ñ stays (Liñares is not Linares)."""
+    return "".join(c for c in unicodedata.normalize("NFD", name) if not unicodedata.combining(c) or c == "\u0303").lower()
+
+
+def spelling(name: str, at: list, municipalities: list) -> str:
+    """A town's name as shown (module docstring): spaces made one, SPELLING, then the name of a municipality whose
+    centre is within NEAR_MUNICIPALITY_KM of `at` (lon, lat) and that differs from it only in accents."""
+    name = " ".join(name.split())
+    name = SPELLING.get(name, name)
+    bare = _bare(name)
+    for m in municipalities:
+        if m["name"] != name and _bare(m["name"]) == bare and haversine_km(at, m["centre"]) <= NEAR_MUNICIPALITY_KM:
+            return unicodedata.normalize("NFC", m["name"])
+    return name
+
+
 def town_positions(stage: dict, prev_towns: list | None) -> dict:
-    """A stage's towns on its FEAACS km (module docstring): {towns: [{name, km}], chain_km, scale}. `stage` has id, to,
-    km and towns ([name, km to Santiago, km to the next town] rows); `prev_towns` is the previous stage's rows, or None
-    for the first stage, whose first row is its own start (left out: the walk starts there)."""
+    """A stage's towns on its FEAACS km (module docstring): {towns: [{name, km}], towns_from, chain_km, scale, scaled}.
+    `stage` has id, to, km and towns ([name, km to Santiago, km to the next town] rows); `prev_towns` is the previous
+    stage's rows, or None for the first stage, whose first row is its own start (left out: the walk starts there)."""
     rows = stage["towns"]
-    at, positions = (prev_towns[-1][2] if prev_towns else 0.0), []
-    for k, row in enumerate(rows):
-        positions.append(at)
-        if k < len(rows) - 1:
-            at += row[2]
+    at, leading = (prev_towns[-1][2] if prev_towns else 0.0), []
+    for row in rows:
+        leading.append(at)
+        at += row[2]
+    base = prev_towns[-1][1] if prev_towns else rows[0][1]
+    santiago = [base - row[1] for row in rows]
+    off = lambda chain: round(abs(chain[-1] - stage["km"]), 2)
+    towns_from, positions = ("santiago", santiago) if off(santiago) < off(leading) else ("next", leading)
     chain = positions[-1]
-    if chain <= 0:
-        raise RuntimeError(f"{stage['id']}: its town table adds up to {chain} km")
-    scale = stage["km"] / chain
+    if chain <= 0 or any(b <= a for a, b in zip(positions, positions[1:])):
+        raise RuntimeError(f"{stage['id']}: its town table does not run forward ({towns_from} chain {positions})")
+    scale = 1.0 if off(positions) <= CHAIN_TOLERANCE else stage["km"] / chain
     if not SCALE_RANGE[0] <= scale <= SCALE_RANGE[1]:
         raise RuntimeError(f"{stage['id']}: its town table gives {chain:.2f} km for a {stage['km']} km stage "
                            f"(scale {scale:.3f}, outside {SCALE_RANGE[0]}..{SCALE_RANGE[1]})")
-    towns = [{"name": " ".join(row[0].split()), "km": round(p * scale, 2)} for row, p in zip(rows[:-1], positions) if p > 0]
+    towns = [{"name": row[0], "km": round(p * scale, 2)} for row, p in zip(rows[:-1], positions) if p > 0]
     towns.append({"name": stage["to"], "km": stage["km"]})
-    return {"towns": towns, "chain_km": round(chain, 2), "scale": round(scale, 4)}
+    return {"towns": towns, "towns_from": towns_from, "chain_km": round(chain, 2), "scale": round(scale, 4),
+            "scaled": abs(scale - 1) > SCALE_NOTE}
 
 
 # --- heat -----------------------------------------------------------------------------------------------------------
@@ -186,7 +217,7 @@ def august_temps(world: dict, proj, grid: HexGrid) -> callable:
 
 # --- build ----------------------------------------------------------------------------------------------------------
 
-def build_stages(stages: list[dict], points: list, proj, cell_of, temps) -> list[dict]:
+def build_stages(stages: list[dict], points: list, proj, cell_of, temps, municipalities: list = ()) -> list[dict]:
     out, prev = [], None
     for n, s in enumerate(stages, 1):
         line = s["line"]
@@ -195,8 +226,11 @@ def build_stages(stages: list[dict], points: list, proj, cell_of, temps) -> list
         at = point_at(line, 0.5)
         steps = max(1, math.ceil(s["km"] / SAMPLE_KM))
         track = [[round(v, 1) for v in proj(*point_at(line, min(1.0, k * SAMPLE_KM / s["km"])))] for k in range(steps + 1)]
+        towns = town_positions(s, prev)
+        for x in towns["towns"][:-1]:
+            x["name"] = spelling(x["name"], point_at(line, x["km"] / s["km"]), municipalities)
         out.append({"n": n, "id": s["id"], "from": s["from"], "to": s["to"], "km": s["km"],
-                    "at": [round(at[0], 4), round(at[1], 4)], **town_positions(s, prev), "fountains": fountains,
+                    "at": [round(at[0], 4), round(at[1], 4)], **towns, "fountains": fountains,
                     "heat": heat_runs(line, s["km"], cell_of, temps), "track": track})
         prev = s["towns"]
     return out
@@ -217,13 +251,14 @@ def build() -> None:
         c = grid.cell_at(*proj(lon, lat))
         return c if c >= 0 and owner[c] >= 0 else -1
 
-    out = build_stages(stages, osm["data"]["points"], proj, cell_of, august_temps(world, proj, grid))
+    municipalities = load_interim("siane")["municipalities"]
+    out = build_stages(stages, osm["data"]["points"], proj, cell_of, august_temps(world, proj, grid), municipalities)
     write_web(FILE, {
         "version": VERSION, "sources": SOURCES,
         "osm_vintage": vintage(osm["vintage"]), "rocio_vintage": vintage(rocio["vintage"]),
-        "attribution": {"osm": OSM_CREDIT, "osm_url": OSM_URL, "feaacs": ATTRIBUTION,
+        "attribution": {"openstreetmap": OSM_CREDIT, "osm_url": OSM_URL, "feaacs": ATTRIBUTION,
                         "feaacs_url": spain_camino.ATTRIBUTION_URL, "aemet": AEMET_CREDIT},
-        "buffer_km": BUFFER_KM, "stages": out,
+        "buffer_km": BUFFER_KM, "track_km": SAMPLE_KM, "stages": out,
     })
     print(f"    {len(out)} stages, {sum(len(s['fountains']) for s in out)} stage fountains, "
           f"{sum(len(s['towns']) for s in out)} towns, {sum(len(s['heat']) for s in out)} heat stretches")
@@ -296,7 +331,7 @@ def check(web_dir) -> list[tuple[str, str]]:
         out += [("FAIL", f"{FILE}: stage {s['n']}: {e}") for e in stage_errors(s, width, height)]
     if any(r[0] == "FAIL" for r in out):
         return out
-    scaled = [f"{s['n']} ({s['scale']:.3f})" for s in stages if abs(s["scale"] - 1) > SCALE_NOTE]
+    scaled = [f"{s['n']} ({s['scale']:.3f})" for s in stages if s["scaled"]]
     if scaled:
         out.append(("NOTE", f"{FILE}: town tables scaled to the stage km by more than {SCALE_NOTE:.0%}: "
                             f"stages {', '.join(scaled)}"))
