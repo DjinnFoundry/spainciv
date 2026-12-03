@@ -140,7 +140,8 @@ export function install(app) {
     return [official ? "" : t("sun.clock.imagined", { clock: clockName() }),
       `${t(`sun.mode.${mode}`)}, ${longDate(day.y, day.m, day.d)}.`, t("sun.spread", spread(low, high)),
       mixed ? t(official ? "sun.spread.ce" : "sun.spread.mainland", spread(ce.low, ce.high)) : "",
-      isDinner(day, mode) ? dinnerNote(day.y) : "", hatchNote(""), t("sun.lens.note")]
+      isDinner(day, mode) ? dinnerNote(day.y) : "", hatchNote(""), t("sun.lens.note"),
+      mode === "noon" && country().data?.includes("un_dia") ? t("sun.noon.unDia") : ""]
       .filter(Boolean).join(" ");
   }
 
