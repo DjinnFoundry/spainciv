@@ -14,12 +14,21 @@ const FILE = "aceite";
 const LENS = "aceite_cadena";
 export const SOURCES = ["simo_aceite", "aeat_comercio_exterior_territorial", "ine_censo_cultivos"];
 const TOP = 10;
-// The three steps' colours, checked with the dataviz validator on the panel (all pairs, dark mode).
+// The three steps: one blue from light to dark, in the order of the chain (always top, middle, bottom of a row). No
+// colour of the lens's ramp, whose dots sit in the table below with another meaning (E427).
 export const STEPS = [
-  { key: "ha", color: "#2fa496" },
-  { key: "made", color: "#9c63c2" },
-  { key: "exported", color: "#dd7b2b" },
+  { key: "ha", color: "#c4dcf6" },
+  { key: "made", color: "#6aa6e6" },
+  { key: "exported", color: "#3068c0" },
 ];
+
+/** A share as the chart prints it: «<1 %» for a positive share that would round to 0. */
+export const share = (v) => (fin(v) && v > 0 && v < 0.005 ? `<${pct(0.01, 0)}` : pct(v, 0));
+/** Whole tonnes for a table cell: «<1» for a positive figure that would round to 0. */
+export const wholeTons = (v) => (!fin(v) ? "–" : v > 0 && v < 0.5 ? "<1" : int(v));
+/** Tonnes abroad per tonne made, two decimals: «<0,01» for a positive ratio that would round to 0. */
+export const perTonne = (v) => (!fin(v) ? "–" : v > 0 && v < 0.005 ? `<${(0.01).toLocaleString(country().locale, { minimumFractionDigits: 2 })}`
+  : v.toLocaleString(country().locale, { maximumFractionDigits: 2 }));
 
 /** Each SIMO unit's share of Spain's olive grove, oil made and oil exported (null where the grove has no figure). */
 export function shares(doc) {
@@ -122,9 +131,9 @@ function render({ app, link }, host, doc) {
   chart.setAttribute("role", "list");
   chart.setAttribute("aria-label", t("adv.com.olive.chainTitle"));
   chart.innerHTML = rows.map((r) => `<button type="button" role="listitem" class="adv-chain-row" data-key="${esc(r.key)}"
-      aria-label="${esc(`${r.label}: ${STEPS.map((st) => `${stepLabel(st.key)} ${pct(r[st.key], 0)}`).join(", ")}`)}">
+      aria-label="${esc(`${r.label}: ${STEPS.map((st) => `${stepLabel(st.key)} ${share(r[st.key])}`).join(", ")}`)}">
       <span class="lb">${esc(r.label)}</span>
-      ${STEPS.map((st) => `<span class="bar"><span class="tr"><i style="width:${((r[st.key] ?? 0) / max * 100).toFixed(2)}%;background:${esc(st.color)}"></i></span><span class="vl">${pct(r[st.key], 0)}</span></span>`).join("")}
+      ${STEPS.map((st) => `<span class="bar"><span class="tr"><i style="width:${((r[st.key] ?? 0) / max * 100).toFixed(2)}%;background:${esc(st.color)}"></i></span><span class="vl">${share(r[st.key])}</span></span>`).join("")}
     </button>`).join("");
   cBody.appendChild(chart);
   const byKey = new Map(rows.map((r) => [r.key, r]));
@@ -147,10 +156,10 @@ function render({ app, link }, host, doc) {
         tip: (r) => [r.name, catOf(r.category)?.name, r.absent ? t("adv.com.olive.absent") : null].filter(Boolean).join(", ") },
       { key: "ha", label: t("adv.com.olive.colHa"), value: (r) => r.ha, text: (r) => (fin(r.ha) ? int(r.ha) : "–"), align: "r", width: "58px", hideBelow: 420 },
       { key: "mills", label: t("adv.com.olive.colMills"), value: (r) => r.mills, text: (r) => (fin(r.mills) ? int(r.mills) : "–"), align: "r", width: "36px", hideBelow: 380 },
-      { key: "made", label: t("adv.com.olive.colMade"), value: (r) => r.made, text: (r) => (fin(r.made) ? int(r.made) : "–"), align: "r", width: "58px" },
-      { key: "bottlers", label: t("adv.com.olive.colBottlers"), value: (r) => r.bottlers, text: (r) => (fin(r.bottlers) ? int(r.bottlers) : "–"), align: "r", width: "36px", hideBelow: 420 },
-      { key: "exported", label: t("adv.com.olive.colExported"), value: (r) => r.exported, text: (r) => int(r.exported), align: "r", width: "58px" },
-      { key: "ratio", label: t("adv.com.olive.colRatio"), value: (r) => r.ratio, text: (r) => (fin(r.ratio) ? r.ratio.toLocaleString(country().locale, { maximumFractionDigits: 2 }) : "–"), align: "r", width: "38px",
+      { key: "made", label: t("adv.com.olive.colMade"), value: (r) => r.made, text: (r) => wholeTons(r.made), align: "r", width: "58px" },
+      { key: "bottlers", label: t("adv.com.olive.colBottlers"), value: (r) => r.bottlers, text: (r) => (fin(r.bottlers) ? int(r.bottlers) : "–"), align: "r", width: "36px", hideBelow: 480 },
+      { key: "exported", label: t("adv.com.olive.colExported"), value: (r) => r.exported, text: (r) => wholeTons(r.exported), align: "r", width: "58px" },
+      { key: "ratio", label: t("adv.com.olive.colRatio"), value: (r) => r.ratio, text: (r) => perTonne(r.ratio), align: "r", width: "38px",
         tip: (r) => (fin(r.ratio) ? t("adv.com.olive.ratioTip") : t("adv.com.olive.noRatio")) },
     ],
     sort: { key: "made", dir: "desc" },

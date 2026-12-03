@@ -71,8 +71,19 @@ class OliveSectionTest(unittest.TestCase):
             return [m.when('2024-10'), m.when('2026-01-27'), m.when(null), m.when('2024/25')];""")
         self.assertEqual(got, ["octubre de 2024", "27 de enero de 2026", "", "2024/25"])
 
-    def test_the_three_steps_have_validated_colours(self):
-        self.assertEqual(run("return m.STEPS.map((s) => s.color);"), ["#2fa496", "#9c63c2", "#dd7b2b"])
+    def test_the_three_steps_are_one_blue_outside_the_lens_ramp(self):
+        from pipeline.build import spain_aceite
+        steps = run("return m.STEPS.map((s) => s.color);")
+        self.assertEqual(steps, ["#c4dcf6", "#6aa6e6", "#3068c0"])  # light to dark along the chain
+        self.assertFalse(set(steps) & {c[2] for c in spain_aceite.CATEGORIES})  # the table's dots mean the lens
+
+    def test_near_zero_figures_are_not_zero(self):
+        got = run("""setCountry({ country: { data: [], locale: 'es-ES' } }, null);
+            return [m.share(0.003), m.share(0), m.share(null), m.wholeTons(0.003), m.wholeTons(0), m.wholeTons(null),
+                    m.wholeTons(1234.6), m.perTonne(0.0023), m.perTonne(1.4512), m.perTonne(null)];""")
+        self.assertEqual(got[3:], ["<1", "0", "–", "1235", "<0,01", "1,45", "–"])
+        self.assertTrue(got[0].startswith("<1") and got[0] != got[1], got)
+        self.assertEqual(got[2], run("return m.share(null);"))
 
     def test_a_map_without_the_file_never_loads_it(self):
         got = run("""const asked = [];
