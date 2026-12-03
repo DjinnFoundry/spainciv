@@ -222,7 +222,8 @@ _VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("pliegos de condicion
                      ("datos del ", "data of "), ("(servicio ", "(service "),
                      ("descargado el ", "downloaded on "), ("temporada ", "season "), (", cerrado el ", ", closed on "),
                      ("Panel de consumo alimentario en hogares", "household food consumption panel"),
-                     ("(base Censo 2021)", "(Censo 2021 base)")]
+                     ("(base Censo 2021)", "(Censo 2021 base)"), ("curso ", "school year "),
+                     ("(avance)", "(provisional)")]
 _ES_CAMPAIGN_REPORT = re.compile(r"\bInforme final de la campaña (\d{4}/\d{2})")  # SIMO's olive oil campaign
 
 
@@ -1625,6 +1626,21 @@ SOURCES = {
         "como lo escribe cada comunidad. La mayoría abre solo por la tarde, de noche y en fin de semana. Sin "
         "coordenadas.",
         "used_for": ["Lente de urgencias: los puntos de atención urgente"],
+    },
+    "educabase_escolarizacion": {
+        "title": "Tasa neta de escolaridad de menos de un año, de un año, a los 2 años y de 0 a 2 años, por sexo, "
+        "comunidad autónoma y curso (Estadística de las Enseñanzas no universitarias)",
+        "publisher": "Ministerio de Educación, Formación Profesional y Deportes, Subdirección General de Estadística y "
+        "Estudios (EducaJaxiPx; indicador E2.1 del Sistema estatal de indicadores de la educación del INEE)",
+        "license": _REUSE + "; aviso legal del Ministerio: reproducción citando al Ministerio como fuente y "
+        "manteniendo la integridad de las cifras",
+        "description": "Alumnado de cada edad escolarizado en Educación Infantil o Educación Especial en centros "
+        "autorizados por las Administraciones Educativas, dividido por la población del INE de esa edad, tal como lo "
+        "publica el Ministerio, para España, las 17 comunidades, Ceuta y Melilla, cada curso desde 1991-92; el último "
+        "es un avance y se revisará. Las guarderías sin esa autorización y los niños cuidados en casa no cuentan. "
+        "Desde 2012-13 la población es la serie intercensal del INE; Navarra cambió en 2009-10 cómo cuenta los centros "
+        "de 0 a 3 años que no dependen de la administración educativa.",
+        "used_for": ["Lente de escuela infantil (0 a 2 años)", "Expediciones", "Unciv: la escuela infantil"],
     },
     "sisle_listas_espera": {
         "title": "Sistema de Información sobre Listas de Espera del SNS (SISLE-SNS): Indicadores Resumen, cortes de "
