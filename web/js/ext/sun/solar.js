@@ -14,6 +14,10 @@
 // 01:00 UTC, so the date alone says which offset they read. The rule holds from 1996 (that year and the next the EU's
 // directive said the fourth Sunday of October, which both years was the last); from 1981 to 1995 summer time ended
 // in September, so days before 1996 are refused rather than shown an hour off.
+// Other clocks (DECISIONS E409): every function that gives a clock time takes an optional `clock`, {london, season};
+// OFFICIAL, the default, is the clock above. `london` puts the peninsula, the Balearic Islands, Ceuta and Melilla on
+// the Canaries' Western European Time; `season` is "change" (summer time on the EU's dates), "summer" or "winter" all
+// year. An imagined clock has no legal name, so its abbreviation is "UTC+n".
 // Civil dusk: the end of civil twilight, when the sun's centre is geometrically 6° below the horizon (U.S. Naval
 // Observatory, "Rise, Set, and Twilight Definitions", https://aa.usno.navy.mil/faq/RST_defs).
 
@@ -69,13 +73,22 @@ export function summerTime({ y, m, d }) {
 
 // --- time zones ----------------------------------------------------------------------------------------------------
 
-/** The official zone of a point in Spain: the Canary Islands (west of 12° W) keep Western European Time. */
+/** The official zone of a point in Spain: the Canary Islands (west of 12° W) keep Western European Time. The same
+ *  threshold as pipeline/sources/es/hora_oficial.py CANARIAS_WEST_OF; tests/test_consejeros.py keeps the two equal. */
 export const zoneOf = (lon) => (lon < -12 ? "WE" : "CE");
 
-/** {offset (hours east of UTC), abbr} of a zone on a day: CET / CEST, WET / WEST. */
-export function clockOf(zone, day) {
-  const summer = summerTime(day);
-  return { offset: (zone === "WE" ? 0 : 1) + (summer ? 1 : 0), abbr: `${zone}${summer ? "S" : ""}T` };
+/** The ways a clock can treat summer time: the EU's two changes a year, or one offset all year. */
+export const SEASONS = ["change", "summer", "winter"];
+/** Spain's clock today. */
+export const OFFICIAL = Object.freeze({ london: false, season: "change" });
+export const isOfficial = (clock) => !clock.london && clock.season === "change";
+
+/** {offset (hours east of UTC), abbr} of a zone on a day: CET / CEST, WET / WEST on the official clock, "UTC+n" on an
+ *  imagined one. */
+export function clockOf(zone, day, clock = OFFICIAL) {
+  const summer = clock.season === "summer" || (clock.season === "change" && summerTime(day));
+  const offset = (zone === "WE" || clock.london ? 0 : 1) + (summer ? 1 : 0);
+  return { offset, abbr: isOfficial(clock) ? `${zone}${summer ? "S" : ""}T` : `UTC+${offset}` };
 }
 
 // --- the sun (NOAA) ------------------------------------------------------------------------------------------------
@@ -131,11 +144,23 @@ export function sunTimesUTC(day, lat, lon) {
   return { sunrise: crossing(jd, lat, lon, true), noon: crossing(jd, lat, lon, null), sunset: crossing(jd, lat, lon, false) };
 }
 
+/** The latest sunrise of January of `year` at a place, in minutes after 0h UTC: {minutes, day} (the day of the month).
+ *  It falls between 2 and 12 January everywhere in Spain from 1996 to 2099, so the first `days` (15) are enough;
+ *  tests/test_sun_js.py checks them against the whole month. */
+export function latestJanuarySunriseUTC(year, lat, lon, days = 15) {
+  let latest = null;
+  for (let d = 1; d <= days; d++) {
+    const minutes = crossing(julianDay({ y: year, m: 1, d }), lat, lon, true);
+    if (!latest || minutes > latest.minutes) latest = { minutes, day: d };
+  }
+  return latest;
+}
+
 /** The day at a place on Spain's clocks: {sunrise, noon, sunset} as whole minutes after local midnight, `day` = the
  *  minutes between the sunrise and the sunset shown (so the three always agree), the zone's abbreviation, and
  *  `exact`, the same four unrounded. */
-export function sunDay(day, lat, lon) {
-  const { offset, abbr } = clockOf(zoneOf(lon), day);
+export function sunDay(day, lat, lon, clock = OFFICIAL) {
+  const { offset, abbr } = clockOf(zoneOf(lon), day, clock);
   const utc = sunTimesUTC(day, lat, lon);
   const exact = { sunrise: utc.sunrise + offset * 60, noon: utc.noon + offset * 60, sunset: utc.sunset + offset * 60 };
   exact.day = exact.sunset - exact.sunrise;
@@ -144,17 +169,17 @@ export function sunDay(day, lat, lon) {
 }
 
 /** The end of civil twilight at a place on Spain's clocks, in whole minutes after local midnight. */
-export const duskOf = (day, lat, lon) =>
-  Math.round(crossing(julianDay(day), lat, lon, false, CIVIL_ZENITH) + clockOf(zoneOf(lon), day).offset * 60);
+export const duskOf = (day, lat, lon, clock = OFFICIAL) =>
+  Math.round(crossing(julianDay(day), lat, lon, false, CIVIL_ZENITH) + clockOf(zoneOf(lon), day, clock).offset * 60);
 
 /** The latest sunset of `year` at a place on Spain's clocks: {day, minutes, abbr}. Every day of the year is worked out
  *  and compared on the unrounded time, so a tie on the minute goes to the real latest. It does not fall on the
  *  solstice: the equation of time moves it to late June (1 July in El Hierro). */
-export function latestSunset(year, lat, lon) {
+export function latestSunset(year, lat, lon, clock = OFFICIAL) {
   let latest = null;
   for (let m = 1; m <= 12; m++) {
     for (let d = 1, last = daysIn(year, m); d <= last; d++) {
-      const day = { y: year, m, d }, s = sunDay(day, lat, lon);
+      const day = { y: year, m, d }, s = sunDay(day, lat, lon, clock);
       if (!latest || s.exact.sunset > latest.exact) latest = { day, minutes: s.sunset, abbr: s.abbr, exact: s.exact.sunset };
     }
   }
@@ -164,16 +189,16 @@ export function latestSunset(year, lat, lon) {
 
 // --- the lens ------------------------------------------------------------------------------------------------------
 
-/** For each hex in `points` ([{cell, lat, lon}]) on a grid of `n` hexes: its day (sunDay) on `day`, `values` = the
- *  `mode`'s minutes (null off the points), the hexes with the lowest and highest value (`low`, `high`: {cell, value,
- *  zone, abbr}) and the same within each zone (`zones.CE`, `zones.WE`: {low, high}). A tie on the minute goes to the exact
+/** For each hex in `points` ([{cell, lat, lon}]) on a grid of `n` hexes: its day (sunDay) on `day` and `clock`,
+ *  `values` = the `mode`'s minutes (null off the points), the hexes with the lowest and highest value (`low`, `high`:
+ *  {cell, value, zone, abbr}) and the same within each zone (`zones.CE`, `zones.WE`: {low, high}). A tie on the minute goes to the exact
  *  time, so the extremes are the real first and last hexes. */
-export function sunLayer(points, n, day, mode) {
+export function sunLayer(points, n, day, mode, clock = OFFICIAL) {
   const days = new Array(n).fill(null);
   const values = new Array(n).fill(null);
   const zones = {};
   for (const p of points) {
-    const s = sunDay(day, p.lat, p.lon);
+    const s = sunDay(day, p.lat, p.lon, clock);
     days[p.cell] = s;
     values[p.cell] = s[mode];
     const x = s.exact[mode], zone = zoneOf(p.lon), z = (zones[zone] ??= { low: null, high: null });
