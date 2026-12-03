@@ -2,11 +2,11 @@
 //
 //   lens "vias_pecuarias" in the lens picker (Territorio / Land), after "livestock_main": the km of vía pecuaria in
 //     each hex; the hexes of the communities MITECO's layer does not cover have no value and say so, never 0. Turning
-//     the lens on turns the switch on too.
+//     the lens on shows the itineraries too, whatever the switch says.
 //   a switch «Cañadas reales» in the "Mapa" menu, off by default and kept in the hash (#layers=…,canadas); while it is
 //     on, a note under it says how the layer is made and, folded, the decree's and the layer's km of each itinerary
 //   static layer "canadas" (z 53, under the pipes at 54 and the roads at 55): the fifteen itineraries of the Red
-//     Nacional on hex links, an ochre band with a dashed edge, wide for the cañadas reales 1-11 and narrow for the
+//     Nacional on hex links, an terracotta band with a cream dashed edge, wide for the cañadas reales 1-11 and narrow for the
 //     groups 12-15, at every zoom; a link's tooltip (or a tap on a touch screen) names it
 // canadas.json loads the first time the lens or the switch opens; the lens repaints once with refreshLens() and the
 // layer draws into the cached static map with buildPieces, so A18 / A26 stay intact. model.js holds the rules.
@@ -24,7 +24,8 @@ const AFTER = "livestock_main";
 const EMOJI = "🐑";
 // Pale straw to dark earth: no colour of the livestock lenses or of the roads.
 const RAMP = ["#f4ecd4", "#e3cd94", "#c9a05a", "#9a6a30", "#5b3a18"];
-const STYLE = { core: "rgba(214,170,88,.92)", edge: "rgba(74,46,16,.9)" };
+// Terracotta with a cream dashed edge: it stands out on the ochre and brown of the livestock lenses it is meant for.
+const STYLE = { core: "rgba(170,58,34,.95)", edge: "rgba(248,238,214,.95)" };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /** A band's width in css px: wide for a cañada real, narrow for a group; thin in the country view. */
@@ -41,9 +42,9 @@ function drawBands(ctx, tiles, vp, o) {
   for (const cls of [M.GROUP, M.GREAT]) {
     const w = bandWidth(cls, Rpx);
     ctx.lineCap = "butt";
-    ctx.setLineDash([w * 0.9 / s, w * 0.6 / s]); // the dashed edge: a darker band a little wider than the core
+    ctx.setLineDash([w * 0.9 / s, w * 0.6 / s]); // the dashed edge: a pale band a little wider than the core
     ctx.strokeStyle = STYLE.edge;
-    ctx.lineWidth = (w + 2) / s;
+    ctx.lineWidth = (w + 3) / s;
     strokeAll(ctx, shown, cls);
     ctx.setLineDash([]);
     ctx.lineCap = "round";
@@ -93,15 +94,12 @@ export function install(app) {
       + (doc ? `<details><summary>${t("canadas.key.how")}</summary>${M.howHtml(doc)}</details>` : `<p>${t("canadas.loading")}</p>`),
   });
 
-  app.on("lens", (l) => {
-    if (l !== lens) return;
-    load();
-    if (!on) app.ui.setMapToggle?.(TOGGLE, true);
-  });
+  app.on("lens", (l) => { if (l === lens) load(); });
+  const lensOn = () => app.state.lens === lens;
 
   const tip = (it) => M.linkTip(doc, it);
   app.registerStaticLayer({
-    id: "canadas", z: 53, visible: () => on && !!net, sig: () => `v${version}`,
+    id: "canadas", z: 53, visible: () => (on || lensOn()) && !!net, sig: () => `v${version}`,
     draw(ctx, vp, w, o) {
       drawBands(ctx, net.tiles, vp, o);
     },
