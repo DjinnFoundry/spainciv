@@ -241,6 +241,8 @@ class TemplateRulesTest(unittest.TestCase):
             self.assertTrue(any(want in p for p in got), f"{want}: {got}")
         self.assertTrue(C.denied("prov.municipal_debt", "max"))
         self.assertFalse(C.denied("nat.lens.municipal_debt", "national"), "municipal debt as Spain's figure is allowed")
+        self.assertTrue(C.denied("prov.debt_years", "max"))
+        self.assertFalse(C.denied("nat.debt_years", "national"), "years to repay the debt as Spain's figure is allowed")
         self.assertTrue(C.denied("nat.lens.crime", "national"))
         self.assertFalse(C.denied("prov.rent", "max"))
 

@@ -551,6 +551,7 @@ class EnglishDataTest(unittest.TestCase):
         ("hacienda_irpf.json", ".names[]"): [re.compile(r"^.+?(?=: )")],
         ("hacienda_municipios.json", ".names[]"): [re.compile(r"^.+?(?=, € per inh\.)")],
         ("hacienda_pmp.json", ".names[]"): [re.compile(r"^.+?(?=: (?:\d|sent no|no payments))")],
+        ("hacienda_deuda_anos.json", ".names[]"): [re.compile(r"^.+?(?=: (?:\d|under 0\.1|no |debt of))")],
         # the centenarians lens's lines open with the municipality's name as the Padrón writes it ("Rello: 1")
         ("centenarios_municipios.json", ".names[]"): [re.compile(r"^.+?(?=: \d)")],
         # the crops, irrigation and livestock lenses' lines open with the agricultural comarca's name as INE writes it

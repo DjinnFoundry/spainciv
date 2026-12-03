@@ -15,6 +15,7 @@ from ..core.lang import Text, num, pct, tr  # noqa: F401  (num and pct re-export
 from ..sources.es.catastro import YEAR as CATASTRO_YEAR
 from ..sources.es.caza import DETAIL_PAGE as CAZA_DETAIL_PAGE, YEAR as CAZA_YEAR
 from ..sources.es.censos_fauna import WOLF_PAGE
+from ..sources.es.conprel import YEAR as CONPREL_YEAR
 from ..sources.es.especies import ART12_PAGE
 from ..sources.es import imserso_termalismo as IMSERSO
 from ..sources.es.sisle import EARLIER as SISLE_EARLIER
@@ -1403,6 +1404,14 @@ SOURCES = {
         "clasificados como sociedades no financieras. Una diferencia de conciliación con el Banco de España se da "
         "aparte.",
         "used_for": ["Lente de deuda del ayuntamiento", "Consejero de Economía, apartado de Hacienda"],
+    },
+    "deuda_viva_cierre_conprel": {
+        "title": f"Deuda viva de las Entidades Locales: la de cada ayuntamiento a 31 de diciembre de {CONPREL_YEAR}",
+        "license": "Información del sector público, reutilizable citando «Origen de los datos: Ministerio de Hacienda» "
+        "y la fecha de actualización (Ley 37/2007; aviso legal de hacienda.gob.es)",
+        "description": "El mismo fichero de deuda viva al cierre del año de la liquidación de presupuestos que usa el "
+        "mapa (CONPREL), para que la deuda y el ahorro de cada ayuntamiento sean del mismo año.",
+        "used_for": ["Lente de años para pagar la deuda", "Consejero de Economía, años para pagar la deuda"],
     },
     "pmp_entidades_locales": {
         "title": f"Periodo medio de pago a proveedores de las Entidades Locales, {PMP_ORDINAL[PMP_QUARTER].lower()} "

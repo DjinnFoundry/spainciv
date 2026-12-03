@@ -40,7 +40,7 @@ BANNED = {
     "life_expectancy_65", "longevity_zones", "crops", "irrigable", "livestock_main", "poverty", "registered_unemployment",
     "foreign_born", "municipal_debt", "municipal_spending", "municipal_taxes", "age", "oldest_old", "centenarians",
     "wildfires", "bullrings", "elecciones", "participacion", "fragmentacion", "languages", "peoples", "affiliates",
-    "wage_share",
+    "wage_share", "debt_years",
 }
 BANNED_PREFIXES = ("irpf", "crime", "livestock", "catastro")
 

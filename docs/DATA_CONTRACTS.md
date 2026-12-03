@@ -479,9 +479,10 @@ text is bilingual. lenses.json carries only their values: the tooltip lines are 
 | `municipal_spending` | `eur` | non-financial spending per inhabitant | no 2024 liquidation (`null_label`) | CONPREL consolidated chapters 1–7, net recognised obligations ÷ Padrón of 1-1-2024; `places_from` `hacienda_municipios`: every municipality of the map by code ("Zarzalejo, €/hab.: gasto …, impuestos …, deuda … (1946 hab. en 2025)": the debt's residents, Padrón of 1-1-2025, next to it) |
 | `municipal_taxes` | `eur` | taxes, fees and other income per inhabitant | as `municipal_spending` | income chapters 1–3, net recognised rights, negatives as published; `places_from` `hacienda_municipios` |
 | `municipal_debt` | `eur` | outstanding debt per inhabitant | never (zero is no debt) | deuda viva (Excessive Deficit Procedure) at 31-12-2025 ÷ Padrón of 1-1-2025; `places_from` `hacienda_municipios` |
+| `debt_years` | `category`, `domain` [0, 5] | years of ahorro bruto to repay the debt, in six classes: `no_debt`, `under_1`, `1_5`, `5_10`, `10_plus`, `no_savings` (bands half-open, 1/5/10 years our convention) | no town hall of the hex has a CONPREL liquidation of the year (`null_label`) | `higher_is: neutral`; debt at 31-12 of CONPREL's year (`deuda_viva_cierre_conprel`) ÷ income chapters 1-5 less spending chapters 1-4 of the liquidation (`also_sources` `conprel_liquidaciones`); a hex adds the debt and savings of its municipalities with a liquidation, each split by its residents on the hexes, and takes the class of the sums; no `national` (Spain's years are in the description and in `deuda_anos.json`); `values_from` `lenses/debt_years` (A178); `places_from` `hacienda_deuda_anos`: every municipality of the map ("Valmojado: 2,3 años (deuda de 596.909 € ÷ ahorro bruto de 261.284 € en 2024)", "Abrucena: sin deuda a 31 de diciembre de 2024", "Barbate: deuda de … € y ahorro bruto negativo en 2024", "Abla: sin liquidación de 2024"; just under a band's edge, "menos de 1 año", "menos de 5 años", "menos de 10 años", so the figure never reads as the next class; a hex whose municipalities fall in different classes opens its lines with "Clase de la suma de estos municipios", the last entry of `names`); `pipeline/build/spain_deuda_anos.py`, DECISIONS E437–E440 |
 | `payment_period` | `float`, `decimals` 1 | days of average payment period | no town hall of the hex reported a PMP with operations (`null_label`) | `higher_is: bad`; each town hall's PMP (RD 635/2014 art. 5) as reported for September 2026 (the 106 cesión cities) or the 3rd quarter of 2026 (the rest), source `pmp_entidades_locales`; a town hall with no payment and no pending invoice (PMP 0 by the ministry) counts as no figure; `reference` `{value: 30, label: "plazo legal"}`; `scale: log` with the fixed `domain` [1.2, 150], so the 30 days fall on the 5th of 7 ramp colours; `note` the 30 days of Ley 9/2017 art. 198.4, counted as a rule from approval (from the register entry when no approval is needed); no `national`; `places_from` `hacienda_pmp`: every municipality of the map by code ("Abla: 209,9 días", "Jerez de la Frontera: 66,0 días en septiembre", "Marratxí: no remitió su periodo medio de pago", "Campillo de Arenas: sin pagos ni facturas pendientes"); `pipeline/build/spain_pmp.py`, DECISIONS E305–E307 |
 
-Icons `l-irpf`, `l-irpf-share`, `l-town-spending`, `l-town-taxes`, `l-town-debt`, `l-town-pay`.
+Icons `l-irpf`, `l-irpf-share`, `l-town-spending`, `l-town-taxes`, `l-town-debt`, `l-town-pay`, `l-debt-years`.
 **Spain's Catastro lenses** (`pipeline/build/spain_land.py`, DECISIONS E145; source `catastro_municipios`, F90). A
 ratio is pooled per hex before dividing: each municipality adds its numerator and its denominator × p ÷ its population
 (the share of its residents the hex holds). The age is not averaged: the hex takes the municipality with most residents
@@ -1824,6 +1825,32 @@ the quarter for the rest); no mean of days. Provinces by INE code (all 52).
   a value exactly when one of its `hacienda_pmp` lines gives a figure.
 
 `hacienda_pmp.json` (same builder, lazy) is the lens's `places_from` file, `{names, labels}` with one line per
+municipality of the map, checked with the other `places_from` files by `spain_hacienda.check`.
+
+### deuda_anos.json (lazy, Spain)
+
+Built by `pipeline/build/spain_deuda_anos.py` (written by spain.py) from `deuda_viva_cierre_conprel` (F164) and
+`conprel_liquidaciones`, and loaded by the Economy advisor's «Años para pagar la deuda» (views/deudaAnos.js) after
+hacienda.json, only where the page settings list it (`data`). Sums of the town halls with a liquidation, never the
+ministry's raised totals; no town hall is named. No text, so its `.en` overlay is empty. Provinces by INE code (all 52).
+
+```jsonc
+{
+  "year": 2024, "debt_date": "2024-12-31", "debt_updated": "2025-08-07", "conprel_updated": "2025-12-16",
+  "bands": [1, 5, 10], "sources": ["deuda_viva_cierre_conprel", "conprel_liquidaciones"],
+  "spain": {"debt": 17098861018, "saving": 9812076921, "years": 1.74, "reporting": 6855, "municipalities": 8132,
+            "no_savings_sum": false, "no_debt": 4357, "no_savings": 250,
+            "classes": {"no_debt": 4357, "under_1": 1154, "1_5": 843, "5_10": 151, "10_plus": 100, "no_savings": 250}},
+  "provinces": {"pp": {…the same; "years": null where no town hall reported (Álava)…}}
+}
+```
+
+* `debt` and `saving` (€) add the town halls with a liquidation; `years` is their ratio, null when none reported or
+  when their savings add up to zero or less; `no_savings_sum` is true only in the second case (the advisor says «sin
+  ahorro» there and «sin dato» in the first). The advisor shows `reporting` ÷ `municipalities` beside the years («Informan»).
+* `classes` counts those town halls by their own class and adds up to `reporting`.
+
+`hacienda_deuda_anos.json` (same builder, lazy) is the lens's `places_from` file, `{names, labels}` with one line per
 municipality of the map, checked with the other `places_from` files by `spain_hacienda.check`.
 
 ### consejeros_<key>.json (lazy, Spain)

@@ -51,6 +51,12 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   tienen botón en el panel y una nota que lo nombra, pero no lo abren, para no sacar del juego ni del consejero a quien
   las pone desde allí. En Unciv, ciervos en cinco de las seis provincias que cazan al menos el doble de cérvidos por
   km² que España (Cáceres no tiene casilla libre), una convención que la página dice (A166, A167, E445-E448, F166).
+- **Años para pagar la deuda.** Una lente de Hacienda pública divide la deuda de cada ayuntamiento a 31 de
+  diciembre de 2024 entre su ahorro bruto de 2024 (lo que le queda de las operaciones corrientes tras gastos e
+  intereses) y la pinta en seis clases: sin deuda, menos de 1 año, de 1 a 5, de 5 a 10, 10 o más y sin ahorro. El
+  tooltip da la cuenta de cada municipio y avisa cuando el hexágono mezcla clases. El consejero de Economía suma España (1,7 años con los 6.855 ayuntamientos
+  con liquidación) y cada provincia, con la parte de sus ayuntamientos que la tienen (en Navarra, el 14 %). La cuenta supone que ese ahorro se repite y va entero a la deuda. No sale en
+  encargos, expediciones ni voces (A162, A163, E437-E440, F164).
 - **«Tres ciudades».** Una tercera pestaña del juego: funda tres ciudades sobre el mapa real y hazlas crecer en diez
   turnos, los años del Padrón de 2016 a 2025. Cada turno cada ciudad gana un hexágono (el que elijas, con sus puntos
   escritos en el mapa, o el de más patrimonio) y suma su Comida, Producción, Ciencia y Cultura (censo de 2024 e I+D
