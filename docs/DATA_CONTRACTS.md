@@ -3027,20 +3027,22 @@ Compostela (15078), or a `km` that is not the sum of the stages.
 
 `pipeline/build/spain_peregrino.py`; read by the Camino tab's «Andar en agosto» (`web/js/ext/game/agosto.js`, drawn by
 `agostoPanel.js`) the first time the tab renders: `{"version": 1, "sources": ["osm_fuentes", "caminos_santiago",
-"aemet_rocio", "aemet_normales_provincias"], "osm_vintage": "OpenStreetMap, 2026-12-03", "rocio_vintage": "1991-2020",
-"attribution": {"osm": "© colaboradores de OpenStreetMap (ODbL)", "osm_url": "https://www.openstreetmap.org/copyright",
-"feaacs": the CNIG's Tipo 3 formula (as camino.json's), "feaacs_url", "aemet": "AEMET"}, "buffer_km": 0.25, "stages":
-[{"n", "id", "from", "to", "km" (camino.json's), "at": [lon, lat] (the line's midpoint, for the 15 August sun),
-"towns": [{"name", "km"}…] (increasing, the last {"name": to, "km": km}), "chain_km" (the FEAACS table's chain),
-"scale" (km / chain_km), "fountains": [{"km", "x", "y"}…] (sorted by km; x, y in world units, 0.1), "heat": [{"km"
-(where the stretch starts; the first 0), "cell", "tmin", "tmax" (August means, °C), "from": "grid" | "province"}…],
-"track": [[x, y]…] (the line in world units every 0.5 km of the stage's km, the last point its end)}]}`. Town names are
-the FEAACS's (E405, E526); the overlay `peregrino.en.json` holds whatever text differs (none today). `check(web_dir)`
-fails without 33 stages, with ids that differ from camino.json's, on a town or fountain outside [0, km], towns not
-increasing or not ending at the stage's end, heat stretches that do not start at 0 and increase below km, a stretch with
-tmin ≥ tmax, a track not one point every 0.5 km, or a point outside the world box; it notes the stages whose town chain
-was scaled more than 2 % and the three longest stretches without a mapped fountain. Missing on Spain is a NOTE (the
-August walk is off). A derived database of OpenStreetMap data, offered under the ODbL (E527).
+"aemet_rocio", "aemet_normales_provincias"], "osm_vintage": Text ("OpenStreetMap, descargado el 3 de diciembre de
+2026"), "rocio_vintage": "1991-2020", "attribution": {"openstreetmap": Text ("© colaboradores de OpenStreetMap (ODbL)"),
+"osm_url": "https://www.openstreetmap.org/copyright", "feaacs": the CNIG's Tipo 3 formula (as camino.json's),
+"feaacs_url", "aemet": "AEMET"}, "buffer_km": 0.25, "track_km": 0.5, "stages": [{"n", "id", "from", "to", "km"
+(camino.json's), "at": [lon, lat] (the line's midpoint, for the 15 August sun), "towns": [{"name", "km"}…] (increasing,
+the last {"name": to, "km": km}), "towns_from": "next" | "santiago" (which column of the FEAACS table placed them),
+"chain_km" (that column's chain), "scale" (km / chain_km, or 1 within 0.05 km), "scaled" (scale more than 2 % from 1),
+"fountains": [{"km", "x", "y"}…] (sorted by km; x, y in world units, 0.1), "heat": [{"km" (where the stretch starts; the
+first 0), "cell", "tmin", "tmax" (August means, °C), "from": "grid" | "province"}…], "track": [[x, y]…] (the line in
+world units every `track_km` of the stage's km, the last point its end, so the last step is shorter)}]}`. Town names are
+the FEAACS's with two typos corrected and a nearby municipality's accents (E405, E526); the overlay `peregrino.en.json`
+holds the English vintage and credit. `check(web_dir)` fails without 33 stages, with ids that differ from camino.json's,
+on a town or fountain outside [0, km], towns not increasing or not ending at the stage's end, heat stretches that do not
+start at 0 and increase below km, a stretch with tmin ≥ tmax, a track not one point every 0.5 km, or a point outside the
+world box; it notes the `scaled` stages and the three longest stretches without a mapped fountain. Missing on Spain is a
+NOTE (the August walk is off). A derived database of OpenStreetMap data, offered under the ODbL (E527).
 
 ## unciv.json (Spain)
 
