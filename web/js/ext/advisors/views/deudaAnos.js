@@ -23,7 +23,7 @@ export function yearsFigure(v, bands = [1, 5, 10], unit = false) {
   return unit ? t("adv.hac.years.value", { n: fixed(v, d) }) : fixed(v, d);
 }
 
-/** The years of a figures() block: the figure, «sin ahorro» where its town halls reported but their savings add up
+/** The years of a figures() block: the figure, «ahorro ≤ 0» where its town halls reported but their savings add up
  *  to zero or less, «sin dato» where none reported. */
 function yearsText(f, bands) {
   if (fin(f.years)) return yearsFigure(f.years, bands);

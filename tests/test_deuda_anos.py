@@ -197,13 +197,21 @@ class LensContract(unittest.TestCase):
 
     def test_one_line_per_municipality_and_every_hex_with_a_value_has_lines(self):
         names, labels = self.places["names"], self.places["labels"]
-        self.assertEqual(len(names), len(GEOIDS))
+        self.assertEqual(len(names), len(GEOIDS) + 1)  # and the mixed-hex hint, last
+        self.assertEqual(names[-1], Y.MIXED)
         self.assertEqual(len(labels), len(WEIGHTS))
         for v, ls in zip(self.lens["values"], labels):
             if v is not None:
                 self.assertTrue(ls)
-        # hex 1 lists both municipalities, the most populous first
-        self.assertEqual([pick(names[i], "es").split(":")[0] for i in labels[1]], ["Acebeda, La", "Zarzalejo"])
+        # hex 1 mixes 1-5 years (Zarzalejo) and no debt (La Acebeda): the hint, then both, the most populous first
+        self.assertEqual([pick(names[i], "es").split(":")[0] for i in labels[1]],
+                         ["Clase de la suma de estos municipios", "Acebeda, La", "Zarzalejo"])
+        # hex 0 has Zarzalejo alone and hex 3 Madrid alone: no hint
+        self.assertNotIn(len(names) - 1, labels[0])
+        self.assertNotIn(len(names) - 1, labels[3])
+
+    def test_mixed_hexes(self):
+        self.assertEqual(Y.mixed_hexes(GEOIDS, WEIGHTS, DEBT, SAVING), [False, True, False, False, False])
 
     def test_spain_figure_in_the_description(self):
         self.assertIn("2,7 años", pick(self.lens["description"], "es"))

@@ -974,7 +974,7 @@ export default {
   "adv.hac.years.value": "{n} years",
   "adv.hac.years.none": "no figure",
   "adv.hac.years.under": "< {n}",
-  "adv.hac.years.noSavingsSum": "no savings",
+  "adv.hac.years.noSavingsSum": "savings ≤ 0",
   "adv.hac.years.spain": "Spain",
   "adv.hac.years.spain.sub": "debt over {year} gross savings",
   "adv.hac.years.noDebt": "No debt",
@@ -986,7 +986,7 @@ export default {
   "adv.hac.years.col.covered": "Filed",
   "adv.hac.years.col.noDebt": "No debt",
   "adv.hac.years.col.noSavings": "No savings",
-  "adv.hac.years.c1": "The years are the province's debt over its savings, adding up only its town halls with a liquidation; “Filed” is the share of its town halls that filed one, and where few do the figure says little about the province. “< 1” is a figure below 1 that would round to 1.0 (likewise for 5 and 10). “No savings” in the years column means those town halls' savings add up to zero or less. “No debt” is the share of those town halls that owe nothing and “No savings” how many owe and saved nothing. A year without savings can be a one-off, and capital income (chapters 6 and 7) is not counted. The lens's 1, 5 and 10 year cut-offs are this map's convention: neither the law nor Hacienda sets a deadline.",
+  "adv.hac.years.c1": "The years are the province's debt over its savings, adding up only its town halls with a liquidation; “Filed” is the share of its town halls that filed one, and where few do the figure says little about the province. “< 1” is a figure below 1 that would round to 1.0 (likewise for 5 and 10). “Savings ≤ 0” in the years column means those town halls' savings add up to zero or less. “No debt” is the share of those town halls that owe nothing and “No savings” how many owe and saved nothing. A year without savings can be a one-off, and capital income (chapters 6 and 7) is not counted. The lens's 1, 5 and 10 year cut-offs are this map's convention: neither the law nor Hacienda sets a deadline.",
   "adv.hac.years.c2": "CONPREL consolidates each town hall with its organismos autónomos; the outstanding debt also counts other dependent bodies classed as public administration. Provinces with no liquidations at the ministry have no figure.",
   // the advisors' voices (core/voice.js): only on a map with data/consejeros_<key>.json
   "adv.voice.label": "The ministry's voices",

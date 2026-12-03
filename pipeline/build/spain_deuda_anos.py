@@ -10,7 +10,8 @@ shows six classes, not a number: no debt, four bands of years (BANDS, our conven
 A hex adds the debt and the savings of its municipalities with a liquidation, each split among the hexes by its
 residents on them (the parts in `weights`, as spain_national.unit_residents counts them), and takes the class of the
 sums; it is null when none of them has a liquidation. One tooltip line per municipality goes in a file of its own that
-the map loads when the lens opens (`places_from`, PLACES), as the other municipal lenses of the group. deuda_anos.json
+the map loads when the lens opens (`places_from`, PLACES), as the other municipal lenses of the group; a hex whose
+municipalities fall in different classes opens its lines with MIXED. deuda_anos.json
 sums the same figures for Spain and each province: sums of the town halls with a liquidation, never the ministry's
 raised totals. Nothing here names a town hall outside its own tooltip line (E440). spain.py calls `build()`, writes the
 lens and FILES, and puts SOURCES in its REQUIRES.
@@ -46,6 +47,7 @@ CATEGORIES = [
     ("10_plus", tr("10 años o más", "10 years or more"), "#5a3f17"),
     ("no_savings", tr("Sin ahorro en {year}", "No savings in {year}"), "#7a4b8c"),
 ]
+MIXED = tr("Clase de la suma de estos municipios", "Class of these municipalities added up")
 RAMP = [color for _, _, color in CATEGORIES]
 INDEX = {c: k for k, (c, _, _) in enumerate(CATEGORIES)}
 
@@ -86,6 +88,13 @@ def hex_categories(geoids: list[str], weights: list, debt: dict[str, float], sav
                 held = True
         out.append(INDEX[category(owed, saved)] if held else None)
     return out
+
+
+def mixed_hexes(geoids: list[str], weights: list, debt: dict[str, float], saving: dict[str, float]) -> list[bool]:
+    """Per hex, whether its municipalities with a liquidation fall in different classes, so the hex's class (that of
+    the sums) can differ from the line of the municipality its header names."""
+    return [len({category(debt[geoids[k]], saving[geoids[k]]) for k, p in parts if p > 0 and geoids[k] in saving}) > 1
+            for parts in weights]
 
 
 def decimals(years: float) -> int:
@@ -177,6 +186,10 @@ def lens(conprel: dict, debt: dict, names: dict[str, str], geoids: list[str], we
     year = conprel["year"]
     hexes = hex_units(_units({g: None for g in geoids}), geoids, weights)
     lines = [line(names[k], owed.get(k), saving.get(k), year) for k in hexes["keys"]]
+    # A mixed hex opens its lines with MIXED, so a header naming a town hall of another class does not read as its own.
+    lines.append(MIXED)
+    labels = [[len(lines) - 1, *ls] if mixed else ls
+              for ls, mixed in zip(hexes["labels"], mixed_hexes(geoids, weights, owed, saving))]
     spain = figures(geoids, owed, saving)
     covered = sum(owed[c] for c in geoids if c in saving) / sum(owed.get(c, 0) for c in geoids)
     y = str(year)
@@ -223,7 +236,7 @@ def lens(conprel: dict, debt: dict, names: dict[str, str], geoids: list[str], we
         "null_label": NULL["budget"].format(year=y), "places_from": PLACES, "description": description,
         "values": hex_categories(geoids, weights, owed, saving),
     }
-    return out, places_file(lines, hexes["labels"])
+    return out, places_file(lines, labels)
 
 
 def build(padron: dict, geoids: list[str], weights: list) -> tuple[list[dict], dict[str, dict]]:

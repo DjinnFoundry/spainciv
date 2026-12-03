@@ -957,7 +957,7 @@ export default {
   "adv.hac.years.value": "{n} años",
   "adv.hac.years.none": "sin dato",
   "adv.hac.years.under": "< {n}",
-  "adv.hac.years.noSavingsSum": "sin ahorro",
+  "adv.hac.years.noSavingsSum": "ahorro ≤ 0",
   "adv.hac.years.spain": "España",
   "adv.hac.years.spain.sub": "deuda entre ahorro bruto de {year}",
   "adv.hac.years.noDebt": "Sin deuda",
@@ -969,7 +969,7 @@ export default {
   "adv.hac.years.col.covered": "Informan",
   "adv.hac.years.col.noDebt": "Sin deuda",
   "adv.hac.years.col.noSavings": "Sin ahorro",
-  "adv.hac.years.c1": "Los años son la deuda de la provincia entre su ahorro, sumando solo sus ayuntamientos con liquidación; «Informan» es la parte de sus ayuntamientos que la tienen, y con pocos la cifra dice poco de la provincia. «< 1» es una cifra por debajo de 1 que al redondear llegaría a 1,0 (igual con 5 y 10). «Sin ahorro» en la columna de años quiere decir que el ahorro de esos ayuntamientos suma cero o menos. «Sin deuda» es la parte de esos ayuntamientos que no debe nada y «Sin ahorro», cuántos deben y no ahorraron. Un año sin ahorro puede ser puntual, y no se cuentan los ingresos de capital (capítulos 6 y 7). Los cortes de 1, 5 y 10 años de la lente son una convención de este mapa: ni la ley ni Hacienda fijan un plazo.",
+  "adv.hac.years.c1": "Los años son la deuda de la provincia entre su ahorro, sumando solo sus ayuntamientos con liquidación; «Informan» es la parte de sus ayuntamientos que la tienen, y con pocos la cifra dice poco de la provincia. «< 1» es una cifra por debajo de 1 que al redondear llegaría a 1,0 (igual con 5 y 10). «Ahorro ≤ 0» en la columna de años quiere decir que el ahorro de esos ayuntamientos suma cero o menos. «Sin deuda» es la parte de esos ayuntamientos que no debe nada y «Sin ahorro», cuántos deben y no ahorraron. Un año sin ahorro puede ser puntual, y no se cuentan los ingresos de capital (capítulos 6 y 7). Los cortes de 1, 5 y 10 años de la lente son una convención de este mapa: ni la ley ni Hacienda fijan un plazo.",
   "adv.hac.years.c2": "CONPREL consolida cada ayuntamiento con sus organismos autónomos; la deuda viva cuenta además otros entes dependientes que son Administración pública. Las provincias sin liquidaciones en el ministerio quedan sin dato.",
   // the advisors' voices (core/voice.js): only on a map with data/consejeros_<key>.json
   "adv.voice.label": "Voces de la consejería",

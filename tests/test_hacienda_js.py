@@ -217,7 +217,7 @@ class DebtYearsTest(unittest.TestCase):
         """)
         self.assertEqual(got["figs"], ["< 1", "1,0", "< 5", "< 10", "9,9", "11", "1550"])
         self.assertEqual(got["unit"], "1,7 años")
-        self.assertEqual((got["noSavings"], got["none"]), ("sin ahorro", "sin dato"))
+        self.assertEqual((got["noSavings"], got["none"]), ("ahorro ≤ 0", "sin dato"))
 
 
 if __name__ == "__main__":
