@@ -523,10 +523,15 @@ export function partidaTab(app, data, { shareUrl }, day) {
   }
 
   // --- the panel ----------------------------------------------------------------------------------------------------
-  // A part's chip; `tag`: «estimado» (an estimated share of the yield) or «regla del juego» (the entorno, E504).
-  const TAGS = { est: ["pt-est", "game.pt.estimado"], rule: ["pt-est pt-rule", "game.pt.entorno.tag"] };
-  const chip = (key, x, tag = null, sign = "") => `<span class="pt-chip pt-${key}" title="${esc(t(`game.pt.part.${key}`))}">${P.EMOJI[key]} ${esc(t(`game.pt.part.${key}`))}
-    <b>${sign}${esc(P.myriadText(x, lang))} ‱</b>${tag ? ` <span class="${TAGS[tag][0]}">${esc(t(TAGS[tag][1]))}</span>` : ""}</span>`;
+  // A part's chip; `tags`, one or a list: «estimado» (an estimated share of the yield) and «regla del juego» (the
+  // entorno, E504, and the oficios, E659, which can be estimated as well).
+  const TAGS = { est: ["pt-est", "game.pt.estimado"], rule: ["pt-est pt-rule", "game.pt.rule.tag"] };
+  const tagHtml = (tag) => ` <span class="${TAGS[tag][0]}">${esc(t(TAGS[tag][1]))}</span>`;
+  const chip = (key, x, tags = [], sign = "") => `<span class="pt-chip pt-${key}" title="${esc(t(`game.pt.part.${key}`))}">${P.EMOJI[key]} ${esc(t(`game.pt.part.${key}`))}
+    <b>${sign}${esc(P.myriadText(x, lang))} ‱</b>${[tags].flat().filter(Boolean).map(tagHtml).join("")}</span>`;
+  // The sign of a gain that can go either way (the oficios): myriadText writes a loss's minus, and a gain that rounds to
+  // nothing gets no plus.
+  const plus = (x) => (x > 0 && /[1-9]/.test(P.myriadText(x, lang)) ? "+" : "");
 
   // What a set of hexes holds this year: the yields and residents in ‱, the `entorno` they add (a preview: what joining
   // gains, with its reasons and sentence; a city: its own, with its reasons on one line), the `oficios` ({x: the part,
@@ -537,7 +542,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
     const chips = P.YIELDS.map((k) => chip(k, P.perMyriad(y[k], data.nation[k]), y.modelled[k] > 0 ? "est" : null)).join("")
       + chip("people", P.perMyriad(y.people, data.spainPop(year)))
       + (entorno ? chip("entorno", entorno, "rule", "+") : "")
-      + (oficios?.x ? chip("oficios", Math.abs(oficios.x), "rule", oficios.x > 0 ? "+" : "−") : "");
+      + (oficios?.x ? chip("oficios", oficios.x, O.cityMix(data, oficios.of || cells).modelled ? ["rule", "est"] : "rule", plus(oficios.x)) : "");
     const reasons = entorno ? P.entornoReasons(g, cells) : [];
     const why = !entorno ? "" : perHex ? `<ul class="pt-why">${reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
       <p>${esc(P.entornoSentence(g, cells, lang))}</p>` : `<p class="pt-why-line muted">${esc(reasons.join(" · "))}</p>`;
@@ -546,24 +551,32 @@ export function partidaTab(app, data, { shareUrl }, day) {
     const pat = perHex ? `<p class="pt-pat muted">${esc(t("game.pt.patrimonio"))}: ${cells.map((c) => `<span title="${esc(data.nameOf(c))}">${data.patrimonio(c)}</span>`).join(" · ")}</p>` : "";
     return `<div class="pt-chips">${chips}</div>
       ${why}
-      ${oficiosHtml(cells, oficios?.lines || [])}
+      ${oficiosHtml(cells, oficios?.lines || [], oficios?.figures)}
       ${pat}
       ${byClass.length ? `<ul class="pt-wonders">${byClass.map(([cls, l]) => `<li><b>${esc(t(`game.pt.class.${cls}`))}</b> ${esc(l.map((wd) => wd.name).join(" · "))}</li>`).join("")}</ul>` : ""}
       ${resHtml(res)}`;
   }
 
-  // The bar of what the workers of `cells` do (five groups, their share of those who state an occupation), its
-  // sentence and `lines` (the trades above Spain, or what a border hex would change). Nothing on a file without trades.
-  function oficiosHtml(cells, lines) {
+  // The bar of what the workers of `cells` do (five groups, their share of those who state an occupation), «estimado»
+  // when part of it comes from the rest of the province (E660), its sentence and `lines` (the trades above Spain, or
+  // what a border hex would change) with `figures` under them, muted. The legend gives the three trades that score
+  // with Spain's share beside them, with one decimal or as many as tell the two apart, so the bonus can be read off it. Nothing on a file without trades.
+  function oficiosHtml(cells, lines, figures = []) {
     if (!data.part.oficios) return "";
     const mix = O.cityMix(data, cells);
     if (!mix.stated) return "";
-    const share = (k) => O.shareOf(mix, k), label = (k) => `${t(`game.pt.oficio.${k}`)} ${pct(share(k), 0)}`;
-    const mixLine = O.mixSentence(data, cells, lang);
-    return `<div class="pt-of"><div class="pt-of-bar" role="img" aria-label="${esc(`${t("game.pt.oficios.bar")}: ${O.GROUPS.map(label).join(" · ")}`)}">
+    const es = O.spainShares(data), share = (k) => O.shareOf(mix, k), name = (k) => t(`game.pt.oficio.${k}`);
+    const label = (k) => {
+      if (!(k in O.TRADES)) return `${name(k)} ${pct(share(k), 0)}`;
+      const d = O.digitsApart(share(k), O.shareOf(es, k));
+      return t("game.pt.oficios.legend", { name: name(k), share: pct(share(k), d), spain: pct(O.shareOf(es, k), d) });
+    };
+    const est = mix.modelled ? t("game.pt.estimado") : "";
+    return `<div class="pt-of"><div class="pt-of-bar" role="img" aria-label="${esc([`${t("game.pt.oficios.bar")}: ${O.GROUPS.map(label).join(" · ")}`, est].filter(Boolean).join(" · "))}">
         ${O.GROUPS.map((k) => `<span class="pt-of-${k}" style="width:${(100 * share(k)).toFixed(2)}%" title="${esc(label(k))}"></span>`).join("")}</div>
-      <ul class="pt-of-legend" aria-hidden="true">${O.GROUPS.map((k) => `<li><i class="pt-of-${k}"></i>${esc(label(k))}</li>`).join("")}</ul>
-      ${[mixLine, ...lines].filter(Boolean).map((x) => `<p>${esc(x)}</p>`).join("")}</div>`;
+      <ul class="pt-of-legend" aria-hidden="true">${O.GROUPS.map((k) => `<li><i class="pt-of-${k}"></i>${esc(label(k))}</li>`).join("")}${est ? `<li>${tagHtml("est")}</li>` : ""}</ul>
+      ${[O.mixSentence(data, cells, lang), ...lines].filter(Boolean).map((x) => `<p>${esc(x)}</p>`).join("")}
+      ${figures.map((x) => `<p class="muted">${esc(x)}</p>`).join("")}</div>`;
   }
 
   function resHtml(res) {
@@ -590,7 +603,8 @@ export function partidaTab(app, data, { shareUrl }, day) {
     if (cell < 0) return "";
     const city = g.cities[selected].name, name = data.nameOf(cell);
     const head = cell === next?.cell && !next.picked ? t("game.pt.growDefault", { city, name }) : t("game.pt.growPreview", { city, name });
-    const oficios = { x: P.oficiosGain(g, selected, [cell]), lines: O.flipSentences(data, g.cities[selected].cells, cell) };
+    const own = g.cities[selected].cells;
+    const oficios = { x: P.oficiosGain(g, selected, [cell]), of: [...own, cell], lines: O.flipSentences(data, own, cell), figures: O.flipShares(data, own, cell, lang) };
     return `<h4>${esc(head)}</h4><p>${esc(P.growthSentence(g, cell, lang, selected))}</p>
       ${rc ? rc.preview(g, [cell]) : ""}
       ${bodyHtml([cell], P.playYear(g), { perHex: true, entorno: P.entornoGain(g, [cell]), oficios })}
@@ -639,7 +653,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
   // The oficios rows of the exact figures: each group with its share and Spain's (one decimal), then the part.
   function oficiosRows(cells, row) {
     if (!data.part.oficios) return "";
-    const mix = O.cityMix(data, cells), es = O.spainShares(data), one = (x) => num(Math.round(1000 * x) / 10, 1, lang);
+    const mix = O.cityMix(data, cells), es = O.spainShares(data), one = (x) => O.pctOne(x, lang);
     const above = O.oficiosBonuses(data, cells).map((k) => t(`game.pt.oficios.who.${k}`));
     return O.GROUPS.map((k) => row(t(`game.pt.oficio.${k}`), int(mix[k]), t("game.pt.exact.oficios", { share: one(O.shareOf(mix, k)), spain: one(O.shareOf(es, k)) }))).join("")
       + row(t("game.pt.part.oficios"), `${num(O.oficiosPoints(data, cells), 2, lang)}\u00a0‱`,

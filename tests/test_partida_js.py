@@ -410,7 +410,7 @@ class ScoreTest(unittest.TestCase):
         self.assertAlmostEqual(sum(got["parts"].values()), sum(got["cities"]), places=6)
         self.assertEqual(set(got["parts"]), {"food", "production", "science", "culture", "people", "entorno", "oficios"})
         self.assertGreater(got["parts"]["entorno"], 0)  # Zaragoza is on the Ebro
-        self.assertGreater(got["parts"]["oficios"], 0)  # and has more professionals and technicians than Spain
+        self.assertGreater(got["parts"]["oficios"], 0)  # and a larger share of professionals and technicians than Spain
 
     def test_heritage_victory_edges(self):
         got = run("""
@@ -671,8 +671,53 @@ class OficiosTest(unittest.TestCase):
         """)
         self.assertLess(got["lose"]["gain"], 0)
         self.assertGreater(got["gain"]["gain"], 0)
-        self.assertTrue(got["lose"]["s"][0].startswith("Con este hexágono tu ciudad dejaría de tener más "), got["lose"])
-        self.assertTrue(got["gain"]["s"][0].startswith("Con este hexágono tu ciudad pasaría a tener más "), got["gain"])
+        self.assertTrue(got["lose"]["s"][0].startswith("Con este hexágono, la proporción de "), got["lose"])
+        self.assertIn(" de tu ciudad bajaría de la de España", got["lose"]["s"][0])
+        self.assertIn(" de tu ciudad pasaría de la de España", got["gain"]["s"][0])
+
+    def test_a_border_hex_that_drops_a_trade_takes_points_off(self):
+        # Pradell de la Teixeta (Tarragona) founded alone is above Spain in professionals and technicians; Margalef, on
+        # its border, takes it below and loses more than the hex brings: the label and the sentence say it subtracts,
+        # with the minus sign the Oficios chip writes. The flip line gives the city's share with the hex and Spain's.
+        for lang in ("es", "en"):
+            got = run("""
+                const site = d.part.cells.find((c) => d.nameOf(c) === 'Pradell de la Teixeta');
+                const g = P.newGame(d, 'free');
+                P.found(g, site);
+                const own = g.cities[0].cells, m = P.frontier(g, 0).find((x) => d.nameOf(x) === 'Margalef');
+                out({ gain: P.hexGain(g, m, 0), label: P.myriadText(P.hexGain(g, m, 0), LANG), sentence: P.growthSentence(g, m, LANG, 0),
+                      was: O.oficiosBonuses(d, own), now: O.oficiosBonuses(d, [...own, m]), shares: O.flipShares(d, own, m, LANG),
+                      apart: [O.digitsApart(0.3086, 0.3088), O.digitsApart(0.173, 0.171), O.digitsApart(0.2, 0.2)],
+                      tiny: P.myriadText(-0.04, LANG), big: P.myriadText(-12.4, LANG), plain: P.myriadText(3.25, LANG) });
+            """, lang)
+            self.assertLess(got["gain"], 0)
+            self.assertIn("tec", got["was"])
+            self.assertNotIn("tec", got["now"])
+            self.assertEqual(got["label"], {"es": "\u22120,3", "en": "\u22120.3"}[lang])
+            self.assertEqual(got["sentence"], {"es": "Restaría menos de un punto por turno.",
+                                               "en": "It would take less than one point off every turn."}[lang])
+            self.assertEqual(len(got["shares"]), 1)
+            # The city falls to 30.85 % against Spain's 30.86 %: one decimal would show both as 30.9, so two.
+            self.assertEqual(got["shares"][0], {"es": "Profesionales y técnicos: 30,85 % con este hexágono; en España, 30,86 %.",
+                                                "en": "Professionals and technicians: 30.85% with this hex; in Spain, 30.86%."}[lang])
+            self.assertEqual(got["apart"], [2, 1, 3])
+            self.assertEqual((got["tiny"], got["big"], got["plain"]), {"es": ("0,0", "\u221212", "3,3"), "en": ("0.0", "\u221212", "3.3")}[lang])
+
+    def test_an_estimated_mix_says_so(self):
+        # Buendía (16041, Cuenca) has fewer than 500 residents: INE gives no trades for it, and its mix is Cuenca's
+        # remainder (E660), all of it estimated. Its sentence says so; Zaragoza's, all of it from INE, does not.
+        for lang in ("es", "en"):
+            got = run("""
+                out({ mix: O.cityMix(d, [9500]), name: d.nameOf(9500), most: O.mostlyModelled(O.cityMix(d, [9500])),
+                      sentence: O.mixSentence(d, [9500], LANG), est: t('game.pt.oficios.mixEst'),
+                      zaragoza: O.mixSentence(d, [inAragon('Zaragoza')], LANG) });
+            """, lang)
+            self.assertEqual(got["name"], "Buendía")
+            self.assertEqual(got["mix"]["modelled"], got["mix"]["stated"])
+            self.assertTrue(got["most"])
+            self.assertTrue(got["sentence"].endswith(" " + got["est"]), got["sentence"])
+            self.assertNotIn(got["est"], got["zaragoza"])
+            self.assertEqual(copy.web_problems(got["sentence"], lang), [], got["sentence"])
 
     def test_the_log_and_the_copy(self):
         for lang in ("es", "en"):
@@ -1102,7 +1147,7 @@ class CopyTest(unittest.TestCase):
                 const g = scripted(), c = g.cities[2];
                 out({ rule: t('game.pt.rule.entorno', P.entornoRuleVars(d, LANG)),
                       exact: t('game.pt.exact.entorno', P.entornoCounts(d, g.held, c.cells)),
-                      tag: t('game.pt.entorno.tag'), legend: t('game.pt.legend'),
+                      tag: t('game.pt.rule.tag'), legend: t('game.pt.legend'),
                       spill: [1, 3].map((n) => t('game.pt.entorno.spill', { name: 'X', n })),
                       codes: ['data', 'rules', 'format', 'version', 'illegal'].map((k) => [k, t(`game.pt.code.${k}`)]) });
             """, lang)

@@ -341,7 +341,7 @@ class PanelTest(unittest.TestCase):
                 P.found(g, site);
                 tab.hover(flip);
                 out({ preview, card, border: el.find('.pt-preview').innerHTML, flips: O.flipSentences(d, g.cities[0].cells, flip),
-                      gain: P.myriadText(Math.abs(P.oficiosGain(g, 0, [flip])), LANG), mix,
+                      gain: P.myriadText(Math.abs(P.oficiosGain(g, 0, [flip])), LANG), mix, shares: O.flipShares(d, g.cities[0].cells, flip, LANG),
                       bonus: O.bonusLines(d, g.cities[0].cells), rule: t('game.pt.rule.oficios', O.oficiosRuleVars(d, LANG)) });
             """, lang)
             unescape = lambda h: h.replace("&amp;", "&").replace("&quot;", '"').replace("&#39;", "'").replace("&lt;", "<").replace("&gt;", ">")
@@ -356,6 +356,33 @@ class PanelTest(unittest.TestCase):
             self.assertTrue(got["flips"])
             self.assertIn(got["flips"][0], border)
             self.assertIn(got["gain"] + " ‱", border)
+            self.assertIn(got["shares"][0], border)  # the city's share with the hex against Spain's
+            self.assertIn({"es": "(España 30,9\u00a0%)", "en": "(Spain 30.9%)"}[lang], card)  # the legend, a trade that scores
+
+    def test_estimated_trades_carry_the_tag(self):
+        # Buendía (cell 9500, Cuenca, under 500 residents): every trade of its founding preview is Cuenca's remainder
+        # (E660), so the Oficios chip and the bar say «estimado» as the yield chips do. Madrid's ring, all of it from INE, does not. (Its
+        # ring is not mostly estimated, so the sentence of OficiosTest.test_an_estimated_mix_says_so is not there.)
+        for lang in ("es", "en"):
+            got = self.panel("""
+                const html = (site) => {
+                  const day = Array.from({ length: 40 }, (_, k) => k + 1).find((k) => P.dailyRegion(k) === d.regionOf(site));
+                  const tab = tabOn(day);
+                  el.find('.pt-explore').onclick();
+                  tab.click(site);
+                  el.find('.pt-end-turn').onclick();
+                  tab.hover(site);
+                  return el.find('.pt-preview').innerHTML;
+                };
+                out({ buendia: html(9500), madrid: html(d.part.cells.find((c) => d.nameOf(c) === 'Madrid')), est: t('game.pt.estimado') });
+            """, lang)
+            b, z = got["buendia"], got["madrid"]
+            self.assertIn("pt-chip pt-oficios", b)
+            oficios_chip = b[b.index("pt-chip pt-oficios"):b.index("pt-of-bar")]
+            self.assertIn(got["est"], oficios_chip)
+            self.assertIn(f'<li> <span class="pt-est">{got["est"]}</span></li>', b)  # under the bar
+            madrid_chip = z[z.index("pt-chip pt-oficios"):z.index("pt-of-bar")]
+            self.assertNotIn(got["est"], madrid_chip)
 
     def test_a_code_of_a_day_still_to_come_is_refused(self):
         for lang, needle in (("es", "que aún no ha llegado"), ("en", "which has not come yet")):

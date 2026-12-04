@@ -431,7 +431,8 @@ def spain_trades(nation: dict) -> dict:
 
 def check(web_dir) -> list[tuple[str, str]]:
     """partida.json, on a map that has it: lengths, exact yield totals, residents per year within
-    spain_habitantes.TOLERANCE of the Padrón, modelled ≤ yield, and the id recomputed from the inputs."""
+    spain_habitantes.TOLERANCE of the Padrón, modelled ≤ yield, the trades (one whole number per land cell in each, each
+    adding up to Spain's census, modelled ≤ the stated total) and the id recomputed from the inputs."""
     web = Path(web_dir)
     path = web / FILE
     if not path.exists():

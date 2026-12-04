@@ -191,8 +191,8 @@ lists the public data behind the map.
   (the Padrón years 2016 to 2025); each turn every city takes one hex, the one you pick or the one with the most
   heritage, and scores its Food, Production, Science and Culture (INE census and R&D statistic) and its residents of
   that year in ten-thousandths of Spain's, plus two game rules scored apart: its surroundings (rivers, sea, wonders) and
-  its trades (10 % more of a yield where the city has more professionals, craft workers or farm workers than Spain,
-  from the census by occupation). Wonders of three of the four classes win a Heritage victory; the daily
+  its trades (10 % more of a yield where the city has a larger share of professionals, craft workers or farm workers
+  than Spain, from the census by occupation). Wonders of three of the four classes win a Heritage victory; the daily
   mode draws one community for everyone, a finished game says what share it makes of the best game the search found
   there, and it shares its moves as a link ([#juego=partida](https://spainciv.djinnfoundry.com/#juego=partida)).
 - **Camino de Santiago**: another tab in the same panel walks the Camino Francés, one of its 33 FEAACS stages for each

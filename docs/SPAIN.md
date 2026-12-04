@@ -501,10 +501,15 @@ services and sales (5) and managers, office and elementary jobs (1 + 4 + 9). Eac
 which the city's share of workers with a stated occupation is strictly above Spain's (30.9 %, 17.1 % and 2.1 %), it adds
 10 % of its ‱ of Science, Production or Food. The other two groups are shown and score nothing; «No consta» is in no
 share, and farm labourers (subgroup 95) are in group 9. The rule needs a whole city, so `turnParts` adds it only with
-the territory, and `hexGain(game, cell, k)` adds the change in city k's part: a border hex can take a city below Spain
-in a trade, and its label and preview say so. The founding preview and the city card draw a five-part bar with one
-rounded sentence and the chip; the log says when a city gains or loses a trade; the exact fold gives each group with
-one decimal against Spain. The model is `web/js/ext/game/oficios.js` (no DOM, no layer). It does not feed the daily
+the territory, and `hexGain(game, cell, k)` adds the change in city k's part: a border hex can take a city's share
+below Spain's, and its label and preview say so, with the city's new share against Spain's; when the loss is larger
+than what the hex brings, the label carries a minus sign and the sentence says the hex would take points off. A city's
+tally (mix and yields) is kept while its hexes stay the same, so a border hex costs only its own hexes. The founding
+preview and the city card draw a five-part bar with one rounded sentence and the chip; the legend gives the three
+trades that score with Spain's share beside them, with one decimal or as many as keep the two apart. When part of the mix is estimated (municipalities
+under 500 residents), the chip and the bar carry «estimado», and the sentence says it comes from the rest of the
+province when that part is more than half. The log says when a city gains or loses a trade; the exact fold gives each
+group with one decimal against Spain. The model is `web/js/ext/game/oficios.js` (no DOM, no layer). It does not feed the daily
 clues, the Unciv mod or the advisors' choices (DECISIONS A349-A351, E659-E661, F283).
 
 In the daily mode every player gets the same community, drawn from the 17 (Ceuta and Melilla have one land hex each)

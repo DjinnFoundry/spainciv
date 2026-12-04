@@ -20,7 +20,7 @@ export default {
   "game.pt.tapAgain": "Toca otra vez para fundar aquí.",
   "game.pt.patrimonio": "Patrimonio de cada hexágono",
   "game.pt.estimado": "estimado",
-  "game.pt.entorno.tag": "regla del juego",
+  "game.pt.rule.tag": "regla del juego",
   "game.pt.entorno.coast": "En la costa",
   "game.pt.entorno.wonder": "Con una maravilla tuya en el hexágono o al lado: {name}",
   "game.pt.entorno.spill": { one: "Lleva el entorno de {name} a un hexágono tuyo", other: "Lleva el entorno de {name} a {n} hexágonos tuyos" },

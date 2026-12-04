@@ -537,11 +537,23 @@ export function entornoGain(game, cells) {
   return entornoPoints(game.data, more, cells) + (ENTORNO_PCT / 100) * beside.reduce((s, j) => s + hexYieldPoints(game.data, j), 0);
 }
 
-/** How city k's oficios part changes each turn when `cells` join it (unrounded ‱, below zero when it drops a trade);
- *  0 without a city. */
+// A city's oficios tally (oficios.js), kept while its hexes stay the same: a city only grows (endTurn pushes onto its
+// cells), so the array and its length say which city it is. The choosers (mejor.js) ask for it many times a turn, and
+// a border hex then costs its own hexes only.
+const tallies = new WeakMap(); // cells → {n, tally}
+function cityTally(data, own) {
+  let kept = tallies.get(own);
+  if (kept?.n !== own.length) tallies.set(own, (kept = { n: own.length, tally: O.oficiosTally(data, own) }));
+  return kept.tally;
+}
+
+/** How city k's oficios part changes each turn when `cells` (not its own) join it (unrounded ‱, below zero when it
+ *  drops a trade); 0 without a city. */
 export function oficiosGain(game, k, cells) {
   const own = game.cities[k]?.cells;
-  return own ? O.oficiosPoints(game.data, [...own, ...cells]) - O.oficiosPoints(game.data, own) : 0;
+  if (!own) return 0;
+  const base = cityTally(game.data, own);
+  return O.tallyPoints(game.data, O.addTally(base, O.oficiosTally(game.data, cells))) - O.tallyPoints(game.data, base);
 }
 
 /** What `cell` would add to the score each turn of the year being played if it joined city k: its points, the entorno
@@ -805,11 +817,11 @@ export function verdict(game, shared = false) {
 }
 
 /** What a border pick of city k says: what hex `cell` would add each turn, its entorno and the change in the city's
- *  oficios included, one rounded figure. */
+ *  oficios included, one rounded figure; what it would take off when it drops a trade worth more than it brings. */
 export function growthSentence(game, cell, lang, k = null) {
-  const x = hexGain(game, cell, k);
-  if (x < 1) return t("game.pt.s.growLess");
-  return x < 2 ? t("game.pt.s.growOne") : t("game.pt.s.grow", { n: approx(x, lang) });
+  const x = hexGain(game, cell, k), key = x < 0 ? "game.pt.s.shrink" : "game.pt.s.grow", v = Math.abs(x);
+  if (v < 1) return t(`${key}Less`);
+  return v < 2 ? t(`${key}One`) : t(key, { n: approx(v, lang) });
 }
 
 /** What the entorno of `cells` (a border hex, or a site's ring) would add each turn once they join the territory
@@ -889,8 +901,12 @@ export const entornoRuleVars = (data, lang) => ({
   rivers: new Intl.ListFormat(lang, { type: "conjunction" }).format(data.riverNames()),
 });
 
-/** A ‱ figure as a chip writes it: one decimal below ten, whole above. */
-export const myriadText = (x, lang) => num(x < 10 ? Math.round(x * 10) / 10 : Math.round(x), x < 10 ? 1 : null, lang);
+/** A ‱ figure as a chip writes it: one decimal below ten, whole above; a loss (a border hex that drops a trade,
+ *  oficiosGain) with the minus sign, as the chip writes it. */
+export function myriadText(x, lang) {
+  const a = Math.abs(x), r = a < 10 ? Math.round(a * 10) / 10 : Math.round(a);
+  return (x < 0 && r ? "\u2212" : "") + num(r, a < 10 ? 1 : null, lang);
+}
 
 /** What a finished game shares: the title (with its explorations), the score, the victory, a line of parts, who
  *  governed, how many advisors it beat, the `extra` lines (the mark, nota.js), the link. No place (E246). */

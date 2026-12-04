@@ -38,39 +38,72 @@ export function spainShares(data) {
 /** A group's share of the stated total of a mix (0 when nobody states an occupation). */
 export const shareOf = (mix, g) => (mix.stated ? mix[g] / mix.stated : 0);
 
-/** The trades in which `cells` are above Spain, in TRADES order. Strictly above, compared on whole people. */
-export function oficiosBonuses(data, cells) {
-  if (!data.part.oficios) return [];
-  const mix = cityMix(data, cells), es = spainShares(data);
-  return mix.stated ? SCORING.filter((g) => mix[g] * es.stated > es[g] * mix.stated) : [];
+/** Whether more than half of a mix's stated workers are estimated from the rest of the province (E660). */
+export const mostlyModelled = (mix) => 2 * mix.modelled > mix.stated;
+
+/** A share as a percentage with one decimal ("30,9"), or `d`, without the sign. */
+export const pctOne = (share, lang, d = 1) => num(Math.round(10 ** (d + 2) * share) / 10 ** d, d, lang);
+
+/** The decimals (1 to 3) a percentage needs for a city's share and Spain's to read apart, so that a share just below
+ *  Spain's never shows as the same figure ("30,85 %" against "30,86 %"). */
+export function digitsApart(a, b) {
+  for (let d = 1; d < 3; d++) if (Math.round(10 ** (d + 2) * a) !== Math.round(10 ** (d + 2) * b)) return d;
+  return 3;
 }
+
+/** The trades in which a mix is above Spain, in TRADES order. Strictly above, compared on whole people. */
+function bonusesOf(data, mix) {
+  if (!data.part.oficios || !mix.stated) return [];
+  const es = spainShares(data);
+  return SCORING.filter((g) => mix[g] * es.stated > es[g] * mix.stated);
+}
+
+/** The trades in which `cells` are above Spain, in TRADES order. */
+export const oficiosBonuses = (data, cells) => bonusesOf(data, cityMix(data, cells));
 
 const yieldPoints = (data, cells, key) => {
   const total = data.nation[key];
   return total ? (1e4 * cells.reduce((s, c) => s + (data.yieldOf(key, c) || 0), 0)) / total : 0;
 };
 
-/** The `oficios` part of a city of `cells` each turn, in ‱ (unrounded): OFICIOS_PCT % of its ‱ of each yield whose
- *  trade it is above Spain in. Ceuta and Melilla have no Science, so their Science bonus is 0. */
-export const oficiosPoints = (data, cells) =>
-  oficiosBonuses(data, cells).reduce((s, g) => s + (OFICIOS_PCT / 100) * yieldPoints(data, cells, TRADES[g]), 0);
+/** What the rule reads of `cells`: their mix and their ‱ of the three yields the trades feed. Both add up over hexes,
+ *  so a city's and a hex's can be put together (addTally) without going over the city again. */
+export const oficiosTally = (data, cells) =>
+  ({ mix: cityMix(data, cells), points: Object.fromEntries(SCORING.map((g) => [TRADES[g], yieldPoints(data, cells, TRADES[g])])) });
+
+/** Two tallies of hexes that do not overlap, as one. */
+export const addTally = (a, b) => ({
+  mix: Object.fromEntries(Object.keys(a.mix).map((k) => [k, a.mix[k] + b.mix[k]])),
+  points: Object.fromEntries(Object.keys(a.points).map((k) => [k, a.points[k] + b.points[k]])),
+});
+
+/** The `oficios` part of a tally each turn, in ‱ (unrounded): OFICIOS_PCT % of its ‱ of each yield whose trade it is
+ *  above Spain in. Ceuta and Melilla have no Science, so their Science bonus is 0. */
+export const tallyPoints = (data, tally) =>
+  bonusesOf(data, tally.mix).reduce((s, g) => s + (OFICIOS_PCT / 100) * tally.points[TRADES[g]], 0);
+
+/** The `oficios` part of a city of `cells` each turn, in ‱ (unrounded). */
+export const oficiosPoints = (data, cells) => tallyPoints(data, oficiosTally(data, cells));
 
 /** The figures the rule paragraph (game.pt.rule.oficios) fills in: the percentage and Spain's three shares, one
  *  decimal. */
 export function oficiosRuleVars(data, lang) {
-  const es = spainShares(data), one = (g) => num(Math.round(1000 * shareOf(es, g)) / 10, 1, lang);
+  const es = spainShares(data), one = (g) => pctOne(shareOf(es, g), lang);
   return { pct: OFICIOS_PCT, tec: one("tec"), art: one("art"), campo: one("campo") };
 }
 
 // --- sentences (A128, A129: one rounded figure each; the 10 % is the rule's constant) ---------------------------------
 
 /** What the bar says under it: the most common of the named trades (services and sales included, the mixed rest
- *  left out), with one rounded share. null when nobody states an occupation. */
+ *  left out), with one rounded share, and that it is an estimate when most of it comes from the rest of the province.
+ *  null when nobody states an occupation. */
 export function mixSentence(data, cells, lang) {
   const mix = cityMix(data, cells);
   if (!mix.stated) return null;
   const top = ["tec", "art", "campo", "serv"].reduce((a, g) => (mix[g] > mix[a] ? g : a));
-  return mix[top] ? t(`game.pt.oficios.mix.${top}`, { x: approxPct(shareOf(mix, top), lang) }) : null;
+  if (!mix[top]) return null;
+  const line = t(`game.pt.oficios.mix.${top}`, { x: approxPct(shareOf(mix, top), lang) });
+  return mostlyModelled(mix) ? `${line} ${t("game.pt.oficios.mixEst")}` : line;
 }
 
 const vars = (g) => ({ who: t(`game.pt.oficios.who.${g}`), yield: t(`game.pt.part.${TRADES[g]}`), pct: OFICIOS_PCT });
@@ -78,12 +111,26 @@ const vars = (g) => ({ who: t(`game.pt.oficios.who.${g}`), yield: t(`game.pt.par
 /** The line under a chip for each trade `cells` are above Spain in. */
 export const bonusLines = (data, cells) => oficiosBonuses(data, cells).map((g) => t("game.pt.oficios.bonus", vars(g)));
 
+/** The trades taking `cell` would change for a city of `cells`: [{g, on}], those lost first. */
+function flips(data, cells, cell) {
+  const was = oficiosBonuses(data, cells), now = oficiosBonuses(data, [...cells, cell]);
+  return [...was.filter((g) => !now.includes(g)).map((g) => ({ g, on: false })),
+    ...now.filter((g) => !was.includes(g)).map((g) => ({ g, on: true }))];
+}
+
 /** What taking `cell` would do to the trades of a city of `cells`: one sentence per trade gained or lost, no figure
  *  but the rule's. */
-export function flipSentences(data, cells, cell) {
-  const was = oficiosBonuses(data, cells), now = oficiosBonuses(data, [...cells, cell]);
-  return [...was.filter((g) => !now.includes(g)).map((g) => t("game.pt.oficios.flipLose", vars(g))),
-    ...now.filter((g) => !was.includes(g)).map((g) => t("game.pt.oficios.flipGain", vars(g)))];
+export const flipSentences = (data, cells, cell) =>
+  flips(data, cells, cell).map(({ g, on }) => t(on ? "game.pt.oficios.flipGain" : "game.pt.oficios.flipLose", vars(g)));
+
+/** The figures behind those sentences: for each trade that flips, the city's share with `cell` and Spain's, with the
+ *  decimals that tell them apart (digitsApart). */
+export function flipShares(data, cells, cell, lang) {
+  const mix = cityMix(data, [...cells, cell]), es = spainShares(data);
+  return flips(data, cells, cell).map(({ g }) => {
+    const a = shareOf(mix, g), b = shareOf(es, g), d = digitsApart(a, b);
+    return t("game.pt.oficios.flipShare", { name: t(`game.pt.oficio.${g}`), share: pctOne(a, lang, d), spain: pctOne(b, lang, d) });
+  });
 }
 
 /** The log line of a trade city `name` gained (on) or lost. */

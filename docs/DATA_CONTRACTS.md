@@ -851,7 +851,7 @@ such file and no tab.
 **`partida_mejor.json`** + an empty `partida_mejor.en.json` (Spain, `pipeline/build/spain_partida_mejor.py`, which runs
 `web/js/ext/game/mejor.js` in node; loaded with partida.json by «Tres ciudades»; DECISIONS A208, A209, E508-E510): about
 3 kB. `{"version": 1, "id": "<partida.json's id>", "rules": "<partida.js VERSION, P3>", "best": {"01"…"17", "free":
-{"code": "P1-<id>-l-…", "total": int}}}`. One key per community of `partida.js` REGIONS (the 17 autonomous communities;
+{"code": "P3-<id>-l-…", "total": int}}}`. One key per community of `partida.js` REGIONS (the 17 autonomous communities;
 Ceuta and Melilla have one land hex each) and `free` for all of Spain. Each `code` is a free game code (A131) whose
 first turn opens with three foundations on land of that community (any land for `free`) and whose other moves are
 border picks; `total` is `score().total` of that code played again on this data: the best game the search found, not
