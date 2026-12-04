@@ -43,6 +43,7 @@ const storeName = (data) => `partida${data.scenario || ""}`;
 
 const BEST = "partida_mejor"; // the references of the mark (nota.js), on a site that has them
 
+export { codeDataId } from "./partida.js"; // index.js picks a link's controller by it
 export const SCENARIO_FILE = "partida_1900"; // the scenario «Tres ciudades en 1900», on a site that has it
 
 /** The scenario's data, the first time «Jugar en 1900» is pressed: partida_1900.json alone (no lens, wonder or yield
@@ -660,7 +661,8 @@ export function partidaTab(app, data, { shareUrl, scenario: toScenario = null },
       <table>${row(t("game.pt.exact.census", { year }), int(people))}${row(t("game.pt.exact.spain", { year }), int(data.spainPop(year)))}
       ${row(t("game.pt.part.people"), `${num(P.perMyriad(people, data.spainPop(year)), 2, lang)}\u00a0‱`)}</table>
       <p class="muted">${esc([v.censos, v.padron].filter(Boolean).join(" · "))}</p>
-      <p class="muted">${esc(data.part.notes.derecho)}</p><p class="muted">${esc(data.part.notes.units)}</p></details>`;
+      <p class="muted">${esc(data.part.notes.derecho)}</p><p class="muted">${esc(data.part.notes.units)}</p>
+      <p class="muted">${esc(data.part.notes.spain)}</p></details>`;
   }
 
   // The goal of a finished scenario game (A353): the exact shares and residents behind its one rounded sentence.
@@ -672,7 +674,7 @@ export function partidaTab(app, data, { shareUrl, scenario: toScenario = null },
       <table>${row(t("game.pt.goal.share", { year: o.first }), share(o.then))}${row(t("game.pt.goal.share", { year: o.last }), share(o.now))}
       ${row(t("game.pt.exact.census", { year: o.first }), int(o.people.then))}${row(t("game.pt.exact.census", { year: o.last }), int(o.people.now))}
       ${row(t("game.pt.exact.spain", { year: o.first }), int(data.spainPop(o.first)))}${row(t("game.pt.exact.spain", { year: o.last }), int(data.spainPop(o.last)))}</table>
-      <p class="muted">${esc(t("game.pt.goal.rule"))}</p></details>`;
+      <p class="muted">${esc(t("game.pt.goal.rule"))}</p><p class="muted">${esc(data.part.notes.spain)}</p></details>`;
   }
 
   function cityHtml(g, k) {
@@ -708,7 +710,7 @@ export function partidaTab(app, data, { shareUrl, scenario: toScenario = null },
   }
 
   function scoreHtml(g, s) {
-    const parts = P.partsOf(g.data);
+    const all = P.partsOf(g.data), parts = all.length > 1 ? all : []; // one part that scores is the total itself
     const head = `<tr><th scope="col">${esc(t("game.pt.city"))}</th>${parts.map((p) => `<th scope="col" title="${esc(t(`game.pt.part.${p}`))}">${P.EMOJI[p]}</th>`).join("")}<th scope="col">${esc(t("game.pt.total"))}</th></tr>`;
     const row = (name, pp, total) => `<tr><th scope="row">${esc(name)}</th>${parts.map((p) => `<td>${int(Math.round(pp[p]))}</td>`).join("")}<td><b>${int(Math.round(total))}</b></td></tr>`;
     return `<table class="pt-score"><thead>${head}</thead><tbody>${s.cities.map((c) => row(c.name, c.parts, c.total)).join("")}
@@ -827,7 +829,7 @@ export function partidaTab(app, data, { shareUrl, scenario: toScenario = null },
 
   const notaLine = (g) => N.notaShare(g, N.benchmark(data, g), lang);
   // The mark's line and the recetario's go before the link.
-  const shareText = (g, s) => P.shareText(g, s, shareUrl("partida", { ...(sc ? { escenario: sc } : {}), partida: P.encode(g) }),
+  const shareText = (g, s) => P.shareText(g, s, shareUrl("partida", { [`partida${sc || ""}`]: P.encode(g) }),
     [notaLine(g), rc?.shareLine(g)].filter(Boolean));
 
   // The passed game beside one's own: who governed it, if an advisor did, and that it is off the map while an
@@ -886,7 +888,8 @@ export function partidaTab(app, data, { shareUrl, scenario: toScenario = null },
     return `<p>${esc(t("game.pt.rule1900.found"))}</p><p>${esc(t("game.pt.rule.explore"))}</p>
       <p>${esc(t("game.pt.rule1900.turns", { first: years[0], last: years.at(-1), n: years.length }))}</p>
       <p>${esc(t("game.pt.rule1900.grow"))}</p><p>${esc(t("game.pt.rule1900.score"))}</p><p>${esc(t("game.pt.rule1900.goal", { first: years[0], last: years.at(-1) }))}</p>
-      <p class="muted">${esc(data.part.notes.off)}</p><p class="muted">${esc(data.part.notes.derecho)}</p><p class="muted">${esc(data.part.notes.units)}</p>`;
+      <p class="muted">${esc(data.part.notes.off)}</p><p class="muted">${esc(data.part.notes.derecho)}</p><p class="muted">${esc(data.part.notes.units)}</p>
+      <p class="muted">${esc(data.part.notes.spain)}</p>`;
   }
 
   function wireLensButtons(root) {
@@ -947,7 +950,7 @@ export function partidaTab(app, data, { shareUrl, scenario: toScenario = null },
     await new Promise((r) => setTimeout(r, 30));
     let ok = false;
     try {
-      ok = await downloadCanvas(partidaCard(g, s, data.w, regionName(g.region), notaLine(g) || ""), t("game.pt.imageName", { product: country().product }));
+      ok = await downloadCanvas(partidaCard(g, s, data.w, regionName(g.region), notaLine(g) || ""), t(sc ? "game.pt.imageName1900" : "game.pt.imageName", { product: country().product }));
     } catch (err) {
       console.warn(err);
     }
@@ -1008,7 +1011,7 @@ export function partidaTab(app, data, { shareUrl, scenario: toScenario = null },
       } else {
         mode = "daily";
         challenge = null;
-        if (!games.daily.over) notice ||= t("game.pt.code.today");
+        if (!games.daily.over) notice ||= t(sc ? "game.pt.code.today1900" : "game.pt.code.today");
       }
     }
     selected = preview = pending = -1;
@@ -1033,6 +1036,7 @@ export function partidaTab(app, data, { shareUrl, scenario: toScenario = null },
 
   return {
     render, click, hover, open, enter,
+    id: data.id, // the data its codes are made on
     /** The tab is left or the game closed: the overlay and the highlight go. */
     leave() {
       el = null;

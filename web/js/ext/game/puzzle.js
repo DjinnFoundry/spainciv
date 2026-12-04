@@ -399,7 +399,7 @@ function centuryFact(lens, cell) {
   const v = lens?.values?.[cell];
   if (v == null || (v < CENTURY_GAP && v > 1 / CENTURY_GAP)) return null;
   const l = lang().slice(0, 2);
-  return fact(t("game.f.century"), v >= CENTURY_GAP ? t("game.v.centuryMore", { x: approx(v, l) }) : t("game.v.centuryLess", { x: approxPct(v, l) }),
+  return fact(t("game.f.century"), v >= CENTURY_GAP ? t("game.v.centuryMore", { x: approx(v, l, { feminine: true }) }) : t("game.v.centuryLess", { x: approxPct(v, l) }),
     (c) => Math.abs((lens.values[c] ?? NaN) - v) <= 0.1 * v, true);
 }
 

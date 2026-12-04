@@ -407,10 +407,10 @@ class CluesTest(unittest.TestCase):
                       share: cells.filter(gap).length / cells.length });
             """, lang)
             self.assertTrue(got["more"]["num"] and got["fewer"]["num"], lang)  # numbers: they do not narrow the map
-            self.assertEqual(got["more"]["value"], "Hoy vive aquí casi tres veces la gente de 1900" if lang == "es"
-                             else "Today almost three times as many people live here as in 1900")
-            self.assertRegex(got["fewer"]["value"], r"^Hoy vive aquí (casi el|más del|el|cerca del) [34]\d % de la gente de 1900$"
-                             if lang == "es" else r"^Today (almost |over |about )?[34]\d% of the people of 1900 live here$")
+            self.assertEqual(got["more"]["value"], "Hoy viven aquí casi tres personas por cada una de 1900" if lang == "es"
+                             else "Today almost three people live here for each one in 1900")
+            self.assertRegex(got["fewer"]["value"], r"^Hoy tiene (casi el|más del|el|cerca del) [34]\d % de la población de 1900$"
+                             if lang == "es" else r"^Today it has (almost |over |about )?[34]\d% of its 1900 population$")
             self.assertTrue(got["everyGap"], lang)
             self.assertAlmostEqual(got["share"], 0.596, delta=0.01)  # E664: 59.6 % of the land hexes have the clue
 

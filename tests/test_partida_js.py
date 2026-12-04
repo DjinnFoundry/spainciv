@@ -1401,7 +1401,7 @@ class ScenarioTest(unittest.TestCase):
                 const then = P.perMyriad(P.territoryYields(d9, cells, 1900).people, d9.spainPop(1900));
                 const now = P.perMyriad(P.territoryYields(d9, cells, 1991).people, d9.spainPop(1991));
                 out({ o, then, now, verdict: P.verdict(g, false, LANG), shared: P.verdict(g, true, LANG),
-                      share: P.shareText(g, P.score(g), 'https://x/#juego=partida&escenario=1900&partida=' + P.encode(g)) });
+                      share: P.shareText(g, P.score(g), 'https://x/#juego=partida&partida1900=' + P.encode(g)) });
             """, lang)
             o = got["o"]
             self.assertAlmostEqual(o["then"], got["then"])
@@ -1469,9 +1469,126 @@ class ScenarioTest(unittest.TestCase):
                 self.assertEqual(copy.web_problems(text, lang), [], (lang, text))
 
     def test_the_button_comes_only_with_its_data_file(self):
-        src = (GAME / "index.js").read_text()
-        self.assertIn('const scenarioOn = partidaOn && !!country().data?.includes("partida_1900");', src)
         self.assertFalse((ROOT / "web" / "data" / "partida_1900.json").exists())  # the US has no such file
+        got = G.run(ScenarioDockTest.DOCK.replace("'partida_1900', ", "") + """
+            h.hashes.juego.set('partida');
+            for (let k = 0; k < 200 && !gmPanel().includes('pt-'); k++) await tick();
+            out({ button: gmPanel().includes('pt-switch'), key: 'partida1900' in h.hashes });
+        """)
+        self.assertEqual(got, {"button": False, "key": False})
+
+
+@unittest.skipUnless(G.NODE and (ROOT / "sites" / "es" / "data" / "partida_1900.json").exists(), "no node or no 1900 data")
+class ScenarioDockTest(unittest.TestCase):
+    """The scenario as the page wires it (ext/game/index.js): links of either key (#partida, #partida1900), the switch, the
+    two saves and the stats, on the dock harness of test_game_js with its stand-in hash and localStorage."""
+
+    DOCK = G.GameDockTest.SETUP + """
+        setCountry({ country: { ...world.country, lang: LANG, locale: 'es-ES', game: true, site_url: 'x',
+          data: ['personajes', 'wonders', 'resources', 'infrastructure', 'partida_1900', 'partida', 'habitantes'] } }, null);
+        const { t } = await import('./web/js/i18n.js');
+        const { esc } = await import('./web/js/format.js');
+        const PT = await import('./web/js/ext/game/partida.js');
+        const h = harness();
+        Object.assign(h.app.data, { nation: load('nation'), resources: load('resources'), sources: load('sources') });
+        h.app.emit = () => {};
+        const panelEl = () => h.dock.querySelector('#gm-panel');
+        const gmPanel = () => String(panelEl().innerHTML);
+        const settle = async (test) => { for (let k = 0; k < 400 && !test(gmPanel()); k++) await tick(); return gmPanel(); };
+        const scenarioTitle = (html) => /<h3 class="gm-sub">[^<]*· 1900<\/h3>/.test(html);
+        const stored = (name) => mem.get('spainciv.' + name) ?? null;
+        // Codes: a free game of each data, made through the model on the files the tab loads.
+        const d9 = PT.partidaData({ w, part: load('partida_1900'), people: null, lenses: new Map(), wonders: [], resources: null,
+                                    states, nation: null });
+        const free9 = PT.newGame(d9, 'free');
+        PT.found(free9, d9.part.cells.find((c) => d9.nameOf(c) === 'Madrid'));
+        while (!free9.over) PT.endTurn(free9);
+        const code9 = PT.encode(free9);
+    """
+
+    def test_a_scenario_link_opens_on_the_scenario(self):
+        got = G.run(self.DOCK + """
+            // #juego=partida&partida1900=<code>, as the page reads it.
+            h.hashes.partida1900.set(code9);
+            h.hashes.juego.set('partida');
+            const html = await settle((x) => scenarioTitle(x) && x.includes('pt-end'));
+            out({ scenario: scenarioTitle(html), shared: html.includes(esc(t('game.pt.titleShared'))),
+                  notices: ['scenarioData', 'data'].filter((k) => html.includes(esc(t('game.pt.code.' + k)))) });
+        """)
+        self.assertEqual(got, {"scenario": True, "shared": True, "notices": []})
+
+    def test_a_scenario_code_without_its_key_and_a_later_todays_link(self):
+        got = G.run(self.DOCK + """
+            h.hashes.partida.set(code9); // #juego=partida&partida=<a 1900 code>, under today's key
+            h.hashes.juego.set('partida');
+            const lost = await settle((x) => scenarioTitle(x) && x.includes('pt-end'));
+            // Then a today's link arrives while the tab is open: the hash sets every key, #partida1900 to null.
+            const dd = await (await import('./web/js/ext/game/partidaPanel.js')).loadPartida(h.app, w);
+            const today = PT.newGame(dd, 'free');
+            PT.found(today, dd.part.cells.find((c) => dd.nameOf(c) === 'Madrid'));
+            while (!today.over) PT.endTurn(today);
+            h.hashes.partida1900.set(null);
+            h.hashes.partida.set(PT.encode(today));
+            const back = await settle((x) => !scenarioTitle(x) && x.includes('pt-end'));
+            out({ lost: scenarioTitle(lost), rescored: lost.includes(esc(t('game.pt.code.data'))),
+                  back: !scenarioTitle(back), backNotice: back.includes(esc(t('game.pt.code.data'))) });
+        """)
+        self.assertEqual(got, {"lost": True, "rescored": False, "back": True, "backNotice": False})
+
+    def test_switching_keeps_the_saves_apart_and_the_stats_out(self):
+        got = G.run(self.DOCK + """
+            h.hashes.juego.set('partida');
+            await settle((x) => x.includes('pt-switch'));
+            const before = stored('partida');
+            panelEl().querySelector('.pt-switch').onclick(); // «Jugar en 1900»
+            const shown = await settle(scenarioTitle);
+            // A daily game of 1900: one city founded in the day's community, then every turn to the end.
+            for (const c of d9.part.cells) { if (h.click(c) && JSON.parse(stored('partida1900') || '{}').daily?.code?.includes('f')) break; }
+            for (let k = 0; k < 10; k++) panelEl().querySelector('.pt-end-turn').onclick?.();
+            const finished = await settle((x) => x.includes('pt-end'));
+            const saved1900 = JSON.parse(stored('partida1900'));
+            panelEl().querySelector('.pt-switch').onclick(); // «Volver a la partida de hoy»
+            const today = await settle((x) => !scenarioTitle(x) && x.includes('pt-'));
+            out({ shown: scenarioTitle(shown), finished: finished.includes('pt-end'), daily: !!saved1900.daily?.code,
+                  stats1900: saved1900.stats ?? null, untouched: stored('partida') === before, today: !scenarioTitle(today),
+ });
+        """)
+        self.assertTrue(got["shown"])
+        self.assertTrue(got["finished"])
+        self.assertTrue(got["daily"])
+        self.assertIsNone(got["stats1900"])  # a scenario game counts in no stats
+        self.assertTrue(got["untouched"])  # today's save is not touched by the scenario
+        self.assertTrue(got["today"])
+
+    def test_a_link_arriving_while_the_game_loads_logs_nothing(self):
+        got = G.run(self.DOCK + """
+            const errors = [];
+            const error = console.error;
+            console.error = (...a) => { const m = a.map(String).join(' '); if (!m.includes('ExperimentalWarning')) errors.push(m); };
+            h.hashes.juego.set('partida');
+            await settle((x) => x.includes('pt-'));
+            h.close();
+            // A pasted link reopens the game: its juego key opens the dock, whose game is still loading when the code
+            // arrives (the dock is there, the game not yet).
+            h.hashes.juego.set('partida');
+            try { h.hashes.partida1900.set(code9); } catch (e) { errors.push(String(e)); }
+            const html = await settle((x) => scenarioTitle(x) && x.includes('pt-end'));
+            console.error = error;
+            out({ errors, opened: scenarioTitle(html) });
+        """)
+        self.assertEqual(got, {"errors": [], "opened": True})
+
+    def test_a_shared_scenario_game_of_today_says_1900(self):
+        got = G.run(self.DOCK + """
+            const sg = PT.newGame(d9, 'daily', P.dayNumber());
+            for (const c of d9.part.cells) if (!PT.foundError(sg, c)) { PT.found(sg, c); break; }
+            while (!sg.over) PT.endTurn(sg);
+            h.hashes.partida1900.set(PT.encode(sg));
+            h.hashes.juego.set('partida');
+            const html = await settle((x) => x.includes('pt-notice'));
+            out({ y1900: html.includes(esc(t('game.pt.code.today1900'))), today: html.includes(esc(t('game.pt.code.today'))) });
+        """)
+        self.assertEqual(got, {"y1900": True, "today": False})
 
 
 @unittest.skipUnless(G.NODE, "node is not installed")

@@ -621,6 +621,9 @@ export const freeGame = (data, current) => (current?.mode === "free" && !current
 export const rivalShown = (game, rival) => !!rival && rival.game !== game && game.over && game.mode === "daily"
   && rival.game.mode === "daily" && rival.game.day === game.day;
 
+/** The id of the data a game code was made on (its second field), or null for what is not a code. */
+export const codeDataId = (code) => CODE.exec(String(code || "").trim())?.[2] ?? null;
+
 /**
  * A game from its code, every move played again through the rules: {game, warning} or {error}. `ended` is how many
  * turns were over (a shared code: all of them). error: "format" (not a code), "version" (a rules version neither
@@ -785,13 +788,16 @@ export function citySentences(game, k, lang) {
   const year = playYear(game);
   const now = territoryYields(data, c.cells, year).people;
   const founded = yearOf(c.founded, data);
-  const was = territoryYields(data, c.cells.slice(0, c.start), founded).people; // the city as founded
+  // Today's game: the city as founded. A scenario's: the same hexes in the census it was founded in, so the change is
+  // people, not the land taken since (its suffix "1900").
+  const sc = data.scenario || "";
+  const was = territoryYields(data, sc ? c.cells : c.cells.slice(0, c.start), founded).people;
   // «casi cuatro millones de habitantes»: a Madrid of today's game, or most cities of 1991.
   const out = [now ? deMillions(t("game.pt.s.people", { name: c.name, n: approx(now, lang), year })) : t("game.pt.s.empty", { name: c.name })];
   const change = now - was;
   if (year > founded) {
-    out.push(change === 0 ? t("game.pt.s.same", { year: founded })
-      : t(change > 0 ? "game.pt.s.more" : "game.pt.s.fewer", { n: approx(Math.abs(change), lang), year: founded }));
+    out.push(change === 0 ? t(`game.pt.s.same${sc}`, { year: founded })
+      : t(`game.pt.s.${change > 0 ? "more" : "fewer"}${sc}`, { n: approx(Math.abs(change), lang), year: founded }));
   }
   const prov = data.provinceOf(c.cell), g = goldYear(data, prov?.fips, year);
   if (g.value != null) {

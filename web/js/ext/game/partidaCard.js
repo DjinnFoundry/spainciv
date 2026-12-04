@@ -3,7 +3,7 @@
 // game the search found (A209) and the site. A free game also draws Spain's land with its territories. A daily card
 // names the day's community, the same for every player that day, but draws no map and names no city, so it cannot show
 // anyone yet to play where the points are (DECISIONS E246, A133). A scenario's card (A353) names it in the title, says
-// whether its goal was met in place of the victory and shows only the parts it scores.
+// whether its goal was met in place of the victory and leaves out the breakdown of its one scoring part.
 import { country } from "../../app/country.js";
 import { SANS, SERIF, fit } from "../../app/share.js";
 import { int } from "../../format.js";
@@ -102,9 +102,12 @@ export function partidaCard(game, s, w, region = "", nota = "") {
   ctx.font = `17px ${SANS}`;
   ctx.fillStyle = "#d8cba8";
   ctx.fillText(fit(ctx, v.classes.map((c) => t(`game.pt.class.${c}`)).join(" · "), width), x, y0 + 38); // the classes reached
-  ctx.font = `22px ${SANS}`;
-  ctx.fillStyle = "#f3e6c4";
-  ctx.fillText(fit(ctx, partsOf(game.data).map((p) => `${EMOJI[p]} ${int(Math.round(s.parts[p]))}`).join("  "), width), x, y0 + 96);
+  const parts = partsOf(game.data);
+  if (parts.length > 1) { // a scenario's one part is the score itself
+    ctx.font = `22px ${SANS}`;
+    ctx.fillStyle = "#f3e6c4";
+    ctx.fillText(fit(ctx, parts.map((p) => `${EMOJI[p]} ${int(Math.round(s.parts[p]))}`).join("  "), width), x, y0 + 96);
+  }
   ctx.font = `italic 16px ${SANS}`;
   ctx.fillStyle = "#b9ab88";
   ctx.fillText(fit(ctx, t(sc ? "game.pt.cardRule1900" : "game.pt.cardRule"), width), x, y0 + 132);
