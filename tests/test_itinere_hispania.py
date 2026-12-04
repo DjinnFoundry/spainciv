@@ -35,6 +35,16 @@ class ReadTest(unittest.TestCase):
             ("Bracara Augusta – Asturica", "secondary", "certain", None),
             ("Iluro – Arunda", "secondary", "hypothetical", None)])
 
+    def test_names_without_an_underscore(self):
+        self.assertEqual(ih.road_name("Obila-Quijorna"), "Obila – Quijorna")
+        self.assertEqual(ih.road_name("El Escorial-Río Guadarrama"), "El Escorial – Río Guadarrama")
+        self.assertEqual(ih.road_name("Asturica Augusta, Ponferrada"), "Asturica Augusta – Ponferrada")
+        self.assertEqual(ih.road_name("Baelo"), "Baelo")  # one place stays one
+        self.assertEqual(ih.road_name("Muxía A  Boudaneira"), "Muxía A Boudaneira")  # a double space is not a separator
+        self.assertEqual(ih.road_name("Lancia_"), "Lancia")
+        self.assertEqual(ih.road_name("Salmantica_a_Capara"), "Salmantica – Capara")  # «a», Spanish for "to"
+        self.assertEqual(ih.road_name("Vélez-Rubio_Los Mochuelos"), "Vélez-Rubio – Los Mochuelos")  # a hyphenated place
+
     def test_length_comes_from_the_geometry_not_shape_leng(self):
         [road] = ih.read_roads(*files([["A_B", "Main Road", "Certain", "", 0.0]]))
         self.assertAlmostEqual(road["km"], 111.3, delta=0.1)

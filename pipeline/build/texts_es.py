@@ -1610,8 +1610,8 @@ SOURCES = {
         "doi:10.5281/zenodo.14254118, CC BY 4.0). Las calzadas se pasan a los enlaces entre hexágonos y a las casillas "
         "del mapa de Unciv",
         "description": "Las calzadas romanas de la Península digitalizadas para Itiner-e, el atlas de las vías del "
-        "Imperio romano: 720 tramos, cada uno con sus dos lugares extremos (el nombre antiguo cuando se conoce), si es "
-        "calzada principal o secundaria y cuánta certeza hay sobre su trazado (seguro, aproximado o supuesto), y "
+        "Imperio romano: 720 tramos, cada uno con un nombre (casi siempre sus dos lugares extremos, el antiguo cuando se "
+        "conoce), si es calzada principal o secundaria y cuánta certeza hay sobre su trazado (seguro, aproximado o supuesto), y "
         "algunos con una referencia breve. No trae calzadas de Baleares. Publicado el 1 de diciembre de 2024.",
         "used_for": ["Capa de calzadas romanas del mapa", "Mod de Unciv: caminos en las calzadas principales"],
     },
