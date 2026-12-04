@@ -49,18 +49,15 @@ export function valuesAt(P, y, owner) {
   return values;
 }
 
-/** The fixed domain of the year lens: the smallest positive hectares of any hex in any year to the largest today, so
- * the colours mean the same in every year. */
-export function domain(P) {
-  let lo = Infinity, hi = 0;
-  for (let i = 0; i < P.cells.length; i++) {
-    hi = Math.max(hi, haNow(P, i));
-    for (let k = 0; k < P.n; k++) {
-      const v = toHa(P, P.cum[i * P.n + k]);
-      if (v > 0) { lo = Math.min(lo, v); break; } // the cumulative only grows: its first positive value is its least
-    }
-  }
-  return hi > 0 ? [lo, hi] : null;
+/** The fixed domain of the year lens, the same in every year so the colours compare: from the 2nd percentile of the
+ * hexes' hectares today (the map's p2 convention, as the density lens; a hex below it, and every hex in an early year
+ * with less, takes the first colour) to the largest today. */
+export function domain(P, low = 0.02) {
+  const now = [];
+  for (let i = 0; i < P.cells.length; i++) if (haNow(P, i) > 0) now.push(haNow(P, i));
+  if (!now.length) return null;
+  now.sort((a, b) => a - b);
+  return [now[Math.floor(low * now.length)], now[now.length - 1]];
 }
 
 /** The first year by whose end half of a row's footprint today stood, or null for a hex with fewer than `min` dated
@@ -108,8 +105,8 @@ export function nationalAt(P, y) {
 /** A year as the panel names it: the first one is «1900 o antes». */
 export const yearLabel = (P, y) => (y <= P.from ? t("edificado.year.first", { year: P.from }) : String(y));
 
-/** Hectares as the panel writes them: one decimal under 10. */
-export const haText = (ha) => t("edificado.ha", { ha: ha < 10 ? fixed(ha, 1) : int(ha) });
+/** Hectares as the panel writes them: two decimals under 1, one under 10. */
+export const haText = (ha) => t("edificado.ha", { ha: ha < 1 ? fixed(ha, 2) : ha < 10 ? fixed(ha, 1) : int(ha) });
 
 /** The game-voice line of a year: one rounded share (approx.js, A129). */
 export function summary(P, y, lang) {

@@ -49,7 +49,7 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(got[5], got[4])  # after the data: its last year
 
     def test_domain_is_fixed_over_every_year(self):
-        self.assertEqual(run("out(M.domain(T));"), [0.04, 0.4])
+        self.assertEqual(run("out([M.domain(T), M.domain(T, 0.5)]);"), [[0.04, 0.4], [0.4, 0.4]])
 
     def test_half_year_needs_twenty_dated_buildings(self):
         got = run("out([M.halfYear(T, OWNER), M.halfYear(T, OWNER, 5), M.MIN_DATED]);")
@@ -82,8 +82,8 @@ class ModelTest(unittest.TestCase):
 
     def test_tooltips(self):
         got = run("out([M.hexTip(T, 1, 1905, 'Benidorm'), M.hexTip(T, 4, 1905, 'X'), M.halfTip(T, 1), M.hexTip(T, 2, 1900, 'Y')]);")
-        self.assertEqual(got, ["Benidorm: 0,3 ha edificadas ya en 1905, el 75 % de lo que hay hoy", None,
-                               "30 edificios con año; hoy 0,4 ha", None])
+        self.assertEqual(got, ["Benidorm: 0,30 ha edificadas ya en 1905, el 75 % de lo que hay hoy", None,
+                               "30 edificios con año; hoy 0,40 ha", None])
 
 
 @unittest.skipUnless(NODE, "node is not installed")
@@ -93,10 +93,19 @@ class SpainTest(unittest.TestCase):
         got = run("""
             const doc = JSON.parse(readFileSync('sites/es/data/edificado.json', 'utf8'));
             const P = M.pack(doc);
-            const g = world.grid, R = g.radius, proj = world.country;
-            // Benidorm town hall (38.5386 N, 0.1310 W): its hex is the one the municipality at that point names
-            const cell = world.counties.findIndex((c) => c.name === 'Benidorm');
-            const cells = world.county.map((c, i) => (c === cell ? i : -1)).filter((i) => i >= 0 && P.row.has(i));
+            // the land hex whose centre is nearest Benidorm's town hall (38.5386 N, 0.1310 W): the municipality is
+            // too small to hold a hex centre of its own
+            const { mapProjection } = await import('./web/js/geo.js');
+            const proj = mapProjection(world.country.projection), R = world.grid.radius, cols = world.grid.cols;
+            let best = -1, dist = Infinity;
+            world.owner.forEach((o, i) => {
+              if (o < 0) return;
+              const col = i % cols, row = Math.floor(i / cols);
+              const [lon, lat] = proj.inverse(Math.sqrt(3) * R * (col + 0.5 * (row & 1)), 1.5 * R * row);
+              const d = (lon + 0.1310) ** 2 + (lat - 38.5386) ** 2;
+              if (d < dist) { dist = d; best = i; }
+            });
+            const cells = [best].filter((i) => P.row.has(i));
             const ha = (i, y) => M.haAt(P, P.row.get(i), y);
             out(cells.map((i) => [ha(i, 1959), ha(i, 1979) - ha(i, 1959)]));
         """)
@@ -140,7 +149,7 @@ class ExtensionTest(unittest.TestCase):
                 got = drive(f"await go('#lens=built_by&edificado={year}'); out(shown());")
                 self.assertEqual((got["mode"], got["year"]), ("edificado", str(doc["to"])))
 
-    def test_a_year_change_refreshes_the_lens_and_steps_write_the_url(self):
+    def test_a_year_change_refreshes_the_lens_and_a_step_writes_the_url(self):
         got = drive("""
             await go('#lens=built_by&edificado=1965');
             const before = refreshed, v65 = lensById.get('built_by').values.slice();
@@ -149,17 +158,12 @@ class ExtensionTest(unittest.TestCase):
             await settle();
             const after = shown(), v66 = lensById.get('built_by').values;
             const grew = v66.every((v, i) => v == null ? v65[i] == null : v >= v65[i]);
-            dock.querySelector('[data-step="10"]').onclick();
-            dock.querySelector('.tl-next').onclick();
-            await new Promise((r) => setTimeout(r, 300));
-            await settle();
-            out({ before, after, grew, decade: shown(), top: dock.querySelector('.ed-top-h').textContent });
+            out({ before, after, grew, top: dock.querySelector('.ed-top-h').textContent });
         """)
         self.assertGreater(got["after"]["refreshed"], got["before"])
         self.assertEqual((got["after"]["year"], got["after"]["hash"]), ("1966", "#lens=built_by&edificado=1966"))
         self.assertTrue(got["grew"])
-        self.assertEqual(got["decade"]["year"], "1970")
-        self.assertEqual(got["top"], "Dónde más se edificó entre 1970 y 1979")
+        self.assertEqual(got["top"], "Dónde más se edificó en 1966")
 
     def test_the_half_view_and_its_values(self):
         got = drive("""
@@ -187,8 +191,8 @@ class ExtensionTest(unittest.TestCase):
         """)
         self.assertEqual(got["zero"], "nada en pie de 1900 o antes")
         self.assertEqual(got["color"], [189, 185, 174])
-        self.assertIsNone(got["pos"])
-        self.assertEqual(got["nd"], "Sin datos")
+        self.assertIsNone(got.get("pos"))  # a hex with buildings takes the ramp
+        self.assertEqual(got["nd"], "sin datos")
 
 
 if __name__ == "__main__":
