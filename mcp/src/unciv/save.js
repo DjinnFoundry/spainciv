@@ -3,11 +3,15 @@
 // default are left out, so a reader fills them in (DEFAULTS below, from the Kotlin classes).
 import { gunzipSync, gzipSync } from "node:zlib";
 
+/** The most a save may unzip to: a late game of the spainciv map is a few MB; a «zip bomb» put on the local server by
+ *  someone on the network stops here instead of taking the memory. */
+export const MAX_UNZIPPED = 256 * 1024 * 1024;
+
 /** The GameInfo (or GameInfoPreview) in `text`: gzip + base64, or plain JSON, as Unciv's reader accepts both. */
-export function decodeSave(text) {
+export function decodeSave(text, { max = MAX_UNZIPPED } = {}) {
   const s = String(text).trim().replace(/[\r\n]/g, "");
   if (s.startsWith("{")) return JSON.parse(s);
-  return JSON.parse(gunzipSync(Buffer.from(s, "base64")).toString("utf8"));
+  return JSON.parse(gunzipSync(Buffer.from(s, "base64"), { maxOutputLength: max }).toString("utf8"));
 }
 
 /** `game` as Unciv's multiplayer server stores it: gzip + base64 of its JSON. */

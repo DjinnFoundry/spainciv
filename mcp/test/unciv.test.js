@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import { mkdtemp, writeFile, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { decodeSave, encodeSave, hexDistance, NEIGHBOURS } from "../src/unciv/save.js";
+import { gzipSync } from "node:zlib";
+import { decodeSave, encodeSave, hexDistance, MAX_UNZIPPED, NEIGHBOURS } from "../src/unciv/save.js";
 import { summarize, overview } from "../src/unciv/summary.js";
 import { uncivFileServer } from "../src/unciv/fileserver.js";
 import { uncivContext } from "../src/unciv/context.js";
-import { createEngine } from "../src/unciv/engine.js";
+import { createEngine, unsafeEntry } from "../src/unciv/engine.js";
 
 const AGENT = "42a48f24-9eb3-472c-97b1-2fdeaa0093a4", GAME = "0babc050-daa9-453a-8f3e-182e4a51f5e9";
 // A game as Unciv writes it: fields at their defaults left out (playerType AI, population 1, zero coordinates).
@@ -36,6 +37,20 @@ test("saves decode zipped or plain and encode as the server stores them", () => 
   assert.deepEqual(decodeSave(zipped), g);
   assert.deepEqual(decodeSave(`${zipped.slice(0, 20)}\r\n${zipped.slice(20)}`), g);
   assert.deepEqual(decodeSave(JSON.stringify(g)), g);
+});
+
+test("a save that unzips past the bound is refused, not read into memory", () => {
+  assert.ok(MAX_UNZIPPED >= 64 * 1024 * 1024);
+  const bomb = gzipSync(Buffer.alloc(1_000_000, 32)).toString("base64"); // 1 MB of spaces in 1 KB
+  assert.throws(() => decodeSave(bomb, { max: 100_000 }), /larger than/);
+});
+
+test("an archive entry that would land outside the mod's folder is found", () => {
+  assert.equal(unsafeEntry(["Spainciv Unciv/", "Spainciv Unciv/maps/España"]), null);
+  assert.equal(unsafeEntry(["ok/", "ok/../../.ssh/authorized_keys"]), "ok/../../.ssh/authorized_keys");
+  assert.equal(unsafeEntry(["/etc/passwd"]), "/etc/passwd");
+  assert.equal(unsafeEntry(["C:/x"]), "C:/x");
+  assert.equal(unsafeEntry(["a\\..\\b"]), "a\\..\\b");
 });
 
 test("Unciv's hex distance and neighbours", () => {
@@ -78,6 +93,27 @@ test("the file server speaks Unciv's protocol", async () => {
   }
 });
 
+test("on 127.0.0.1 the server answers only this machine's names, and keeps a bounded number of files", async () => {
+  const { request } = await import("node:http");
+  const dir = await mkdtemp(join(tmpdir(), "unciv-srv-"));
+  const s = uncivFileServer(dir, { maxFiles: 2 });
+  const url = await s.listen(0);
+  const port = Number(new URL(url).port);
+  // A page at http://evil.example:<port>/ whose name resolves to 127.0.0.1 sends its own Host.
+  const asHost = (host) => new Promise((ok, fail) => request({ host: "127.0.0.1", port, path: "/isalive", headers: { host } }, (res) => { res.resume(); ok(res.statusCode); }).on("error", fail).end());
+  try {
+    assert.equal(await asHost(`evil.example:${port}`), 403);
+    assert.equal(await asHost(`localhost:${port}`), 200);
+    const put = (id) => fetch(`${url}/files/${id}`, { method: "PUT", body: "x" });
+    assert.equal((await put(GAME)).status, 200);
+    assert.equal((await put(`${GAME}_Preview`)).status, 200);
+    assert.equal((await put(AGENT)).status, 507);
+    assert.equal((await put(GAME)).status, 200); // replacing a game is always allowed
+  } finally {
+    await s.close();
+  }
+});
+
 // The tools' side with the engine replaced by a stand-in that records the bridge's commands.
 async function withFakeEngine(current) {
   const home = await mkdtemp(join(tmpdir(), "unciv-home-"));
@@ -87,6 +123,7 @@ async function withFakeEngine(current) {
     bridge: async (args) => { calls.push(args); return { ok: true, gameId: GAME, turn: 4, currentPlayer: "Navarra" }; } };
   await writeFile(join(home, GAME), encodeSave(game(current)));
   await writeFile(join(home, `${GAME}_Preview`), encodeSave({ ...game(current), tileMap: undefined }));
+  calls.home = home;
   return { ctx: uncivContext({}, { engine }), calls };
 }
 
@@ -100,6 +137,11 @@ test("state asks the engine only on the agent's turn; play refuses out of turn",
   assert.deepEqual(calls.at(-1)[0], "play");
   const games = await ctx.games();
   assert.equal(games.games[0].agents_turn, true);
+  // A preview that does not read (put there by anyone on the server's network) is listed, not fatal.
+  await writeFile(join(calls.home, `${AGENT}_Preview`), "H4sIAAAA-not-a-save");
+  const listed = (await ctx.games()).games;
+  assert.equal(listed.length, 2);
+  assert.ok(listed.find((g) => g.gameId === AGENT).unreadable);
 
   ({ ctx, calls } = await withFakeEngine("Navarra"));
   assert.equal((await ctx.state({ game_id: GAME })).waiting_for, "Navarra");

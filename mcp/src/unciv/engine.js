@@ -34,6 +34,13 @@ const BRIDGE = fileURLToPath(new URL("./UncivBridge.java", import.meta.url));
 export const uncivHome = (env = process.env) => env.SPAINCIV_UNCIV_HOME
   || join(env.XDG_DATA_HOME || join(homedir(), ".local", "share"), "spainciv-mcp", "unciv");
 
+/** The first entry of an archive's listing that would land outside the folder it is unzipped into («zip slip»): an
+ *  absolute path, a drive letter or a «..» step. null when every entry stays inside. */
+export const unsafeEntry = (names) => names.find((e) => /^[\\/]/.test(e) || /^[A-Za-z]:/.test(e) || e.split(/[\\/]/).includes("..")) ?? null;
+
+/** The most a download may weigh (Unciv.jar 5.0.4 is 58 MB; the mod's archive less). */
+export const MAX_DOWNLOAD = 256 * 1024 * 1024;
+
 const exists = (p) => access(p).then(() => true, () => false);
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
 
@@ -46,7 +53,9 @@ export function createEngine({ home = uncivHome(), env = process.env, fetchImpl 
   async function download(url, to, sha = null) {
     const res = await fetchImpl(url, { headers: { "user-agent": "spainciv-mcp" } });
     if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+    if (Number(res.headers.get("content-length")) > MAX_DOWNLOAD) throw new Error(`${url}: over ${MAX_DOWNLOAD} bytes`);
     const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length > MAX_DOWNLOAD) throw new Error(`${url}: over ${MAX_DOWNLOAD} bytes`);
     if (sha && sha256(buf) !== sha) throw new Error(`${url}: SHA-256 ${sha256(buf)} is not the pinned ${sha}`);
     await mkdir(dirname(to), { recursive: true });
     await writeFile(`${to}.part`, buf);
@@ -96,6 +105,10 @@ export function createEngine({ home = uncivHome(), env = process.env, fetchImpl 
           zip = join(dir, "mod.zip");
           await download(MOD.zip, zip);
         }
+        // The mod is the repository's default branch, not a pinned file: its archive is checked before it is unzipped.
+        const listing = await run(bin("jar"), ["tf", zip], { maxBuffer: 1 << 26 });
+        const bad = unsafeEntry(String(listing.stdout).split(/\r?\n/).filter(Boolean));
+        if (bad) throw new Error(`${zip}: the entry «${bad}» would land outside the mod's folder; not installed`);
         await unzip(zip, tmp);
         // A local build holds «Spainciv Unciv/»; GitHub's archive «Spainciv-Unciv-main/».
         const [top] = (await readdir(tmp)).filter((n) => !n.startsWith("."));

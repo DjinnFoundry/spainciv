@@ -6,17 +6,25 @@
 //   GET /files/<id>            the stored text, or 404
 //   PUT /files/<id>            stores the body (a UUID, optionally with _Preview; 32 MiB at most)
 //   GET /auth                  200: with authentication off every user id is accepted
+// Bound to 127.0.0.1 (the default) it answers only requests addressed to this machine by name or number, so a web
+// page whose domain resolves to 127.0.0.1 (DNS rebinding) cannot reach it as its own origin. On 0.0.0.0 it is as open
+// as Unciv's own server without passwords: anyone on the network can read and replace games. It keeps MAX_FILES
+// files at most, so a client cannot fill the disk.
 import { createServer } from "node:http";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { access, mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 export const MAX_BYTES = 32 * 1024 * 1024;
+export const MAX_FILES = 512; // 256 games with their previews
+const LOCAL_NAMES = new Set(["127.0.0.1", "localhost", "[::1]"]);
 const NAME = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(_Preview)?$/i;
 
-export function uncivFileServer(dir) {
+export function uncivFileServer(dir, { maxFiles = MAX_FILES } = {}) {
+  let loopback = true;
   const server = createServer(async (req, res) => {
     const send = (code, body = "", type = "text/plain") => { res.writeHead(code, { "content-type": type }); res.end(body); };
     try {
+      if (loopback && !LOCAL_NAMES.has(String(req.headers.host || "").replace(/:\d+$/, ""))) return send(403, "Forbidden host");
       const path = new URL(req.url, "http://x").pathname;
       if (req.method === "GET" && path === "/isalive") return send(200, JSON.stringify({ authVersion: 0, chatVersion: 0 }), "application/json");
       if (path === "/auth") return send(200);
@@ -30,6 +38,8 @@ export function uncivFileServer(dir) {
         return text == null ? send(404, "File does not exist") : send(200, text);
       }
       if (req.method === "PUT") {
+        const isNew = !(await access(file).then(() => true, () => false));
+        if (isNew && (await readdir(dir)).length >= maxFiles) return send(507, "This server keeps no more games");
         const chunks = [];
         let size = 0;
         for await (const c of req) {
@@ -43,8 +53,8 @@ export function uncivFileServer(dir) {
         return send(200);
       }
       return send(405, "Method not allowed");
-    } catch (err) {
-      return send(500, String(err?.message || err));
+    } catch {
+      return send(500, "Server error");
     }
   });
   return {
@@ -52,6 +62,7 @@ export function uncivFileServer(dir) {
     /** Listen on host:port; resolves with the URL Unciv's settings take. */
     async listen(port = 9255, host = "127.0.0.1") {
       await mkdir(dir, { recursive: true });
+      loopback = host === "127.0.0.1" || host === "localhost" || host === "::1";
       await new Promise((ok, fail) => { server.once("error", fail); server.listen(port, host, () => { server.off("error", fail); ok(); }); });
       return `http://${host === "0.0.0.0" ? "<this machine's address>" : host}:${server.address().port}`;
     },

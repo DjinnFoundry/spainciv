@@ -75,7 +75,12 @@ export function uncivContext(env = process.env, { engine = createEngine({ home: 
       const id = await engine.agentId();
       const out = [];
       for (const n of names) {
-        const p = decodeSave(await readFile(join(engine.serverDir, n), "utf8"));
+        // A file anyone on the server's network may have put there: one that does not read is listed as such.
+        let p;
+        try { p = decodeSave(await readFile(join(engine.serverDir, n), "utf8")); } catch (err) {
+          out.push({ gameId: n.replace(/_Preview$/, ""), unreadable: String(err?.message || err).slice(0, 200) });
+          continue;
+        }
         const o = overview(p);
         const mine = o.players.find((x) => x.playerId === id);
         out.push({ ...o, agent_civ: mine?.civID ?? null, agents_turn: !!mine && o.currentPlayer === mine.civID });
