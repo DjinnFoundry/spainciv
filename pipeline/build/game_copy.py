@@ -319,7 +319,8 @@ YEAR_WORDS = {"es": ("en", "año", "desde", "hasta", "de", "del", "entre", "y", 
               "en": ("in", "year", "since", "until", "of", "between", "and", "to", "from", "before", "after", "january",
                      "february", "march", "april", "may", "june", "july", "august", "september", "october", "november",
                      "december")}
-YEAR = re.compile(r"\b(1[5-9]\d\d|20\d\d)(?:-(?:1[5-9]\d\d|20\d\d))?\b")
+# Years from 1500 to 2199: «Una vida» draws deaths into the 2100s (DECISIONS A357).
+YEAR = re.compile(r"\b(1[5-9]\d\d|2[01]\d\d)(?:-(?:1[5-9]\d\d|2[01]\d\d))?\b")
 CRITERIA = re.compile(r"\((?:i{1,3}|iv|vi{0,3}|ix|x)\)")
 SPAIN_LINE = {"es": re.compile(r"\bEspaña: [\d−+-]"), "en": re.compile(r"\bSpain: [\d−+-]")}
 # A share's change in points between one and ten keeps its first decimal («2,9 puntos»; DECISIONS E392): a whole point
