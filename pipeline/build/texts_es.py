@@ -209,7 +209,7 @@ _VINTAGE_WORDS = [("(population ", "(población "), ("1 arc-minute", "1 minuto d
 _ES_DATE = re.compile(r"\b(?:(\d{1,2}) de )?(" + "|".join(MONTHS) + r") de (\d{4})\b")
 _ES_QUARTER = re.compile(r"\b(\d)\.º trimestre de (\d{4})\b")
 _ES_YEARS = re.compile(r"\b(\d{4}) a (\d{4})\b")  # «de 2019 a 2025»
-_VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("Peligrosidad sísmica de España", "Seismic hazard of Spain"),
+_VINTAGE_WORDS_ES = [("(zonas de 2017)", "(2017 areas)"), ("y Tablas de mortalidad", "and Mortality Tables"), ("Peligrosidad sísmica de España", "Seismic hazard of Spain"),
                      ("Catálogo de terremotos", "Earthquake catalogue"), ("pliegos de condiciones", "product specifications"),
                      ("Cobertura de banda ancha", "Broadband coverage"), ("viviendas turísticas", "tourist dwellings"),
                      ("valor tasado", "appraised value"), ("Paro registrado por municipios", "registered unemployment by municipality"),
@@ -1269,6 +1269,20 @@ SOURCES = {
         "y de los principales municipios de residencia (unos 150, tabla 37645), del Movimiento Natural de la Población. "
         "El resto de cada provincia es la provincia menos esos municipios.",
         "used_for": ["Lente de bodas religiosas", "Bodas del mes"],
+    },
+    "ine_vida": {
+        "title": "Tasas de primo-nupcialidad, fecundidad y mortalidad por provincia, sexo y edad (Indicadores "
+        "Demográficos Básicos, tablas 1469, 1463, 1464, 1466, 1478, 1581, 1481 y 1522; tablas de mortalidad "
+        "provinciales 27152 y 27155)",
+        "license": _INE_LICENCE,
+        "description": "De cada provincia, año desde 1975 y edad: tasas de primo-nupcialidad por sexo (1469), tasas de "
+        "fecundidad por orden de nacimiento (1466, el cuarto junto con los siguientes) y las tablas de mortalidad "
+        "abreviadas por sexo (27152 de 1975 a 1990, 27155 desde 1991), con los indicadores que el INE calcula con "
+        "ellas: edad media al primer matrimonio (1464), indicador coyuntural de primo-nupcialidad (1463), hijos por "
+        "mujer (1478) y edad media a la maternidad (1581) por orden, nacimientos de madre no casada (1481), proporción "
+        "de masculinidad al nacer (1522) y esperanza de vida al nacer. Se comprueba que las tasas por edad suman los "
+        "indicadores del propio INE.",
+        "used_for": ["Juego: «Una vida»"],
     },
     "ine_migraciones": {
         "title": "Estadística de Migraciones y Cambios de Residencia (EMCR): migraciones entre provincias (tabla 69742) y "

@@ -13,7 +13,9 @@
 // controller of the same module on partida_1900.json, loaded when the player first asks for it. The "Diario" tab is this browser's log of the game (diary.js, drawn by
 // diaryPanel.js, loaded the first time the tab opens): the hex, the request and the expeditions write to it through
 // app.game.log. The "Camino" tab (#juego=camino, where the site has camino.json) walks the Camino Francés a stage per
-// win (camino.js, drawn by caminoPanel.js, loaded the first time it is needed; DECISIONS A146).
+// win (camino.js, drawn by caminoPanel.js, loaded the first time it is needed; DECISIONS A146). The «Una vida» tab
+// (#juego=vida, a life's code in #vida=…, where the site has vida.json) tells a life drawn from INE's rates (vida.js,
+// drawn by vidaPanel.js, loaded the first time it opens; DECISIONS A355).
 import { country } from "../../app/country.js";
 import { safeStorage } from "../../app/storage.js";
 import { copyText, downloadCanvas } from "../../app/share.js";
@@ -41,6 +43,7 @@ const PARTIDA = "partida"; // #juego=partida opens «Tres ciudades»; #partida=<
 const SCENARIO = "partida1900"; // #partida1900=<code>: a shared game of «Tres ciudades en 1900» (its own key: clima has
 // #escenario, and a key is one extension's)
 const CAMINO_HASH = "camino"; // #juego=camino opens the Camino tab
+const VIDA = "vida"; // #juego=vida opens «Una vida»; #vida=<code> carries a shared life
 const MARK_Z = 110; // the numbered hexes go over the city banners (drawn between z 100 and the overlays above it)
 const ANSWER_SCALE = 2.4; // css px per km when the answer flies into view (a hex about 14 px across)
 const FLAT_COVER_Z = -1; // the flat land under «Por descubrir»'s fog on the minimap (z 0), as the fog overlay is on the map
@@ -94,9 +97,14 @@ export function install(app) {
   let camino = null; // the Camino tab's controller (caminoPanel.js)
   let caminoDoc = null; // camino.json once loaded
   let caminoLoad = null; // a promise of {m: caminoPanel.js, doc}, made the first time the tab or a stamp needs it
+  const vidaOn = !!country().data?.includes(VIDA);
+  let vida = null; // the «Una vida» tab's controller (vidaPanel.js)
+  let vidaLoad = null; // a promise of {m: vidaPanel.js, doc: vida.json}, made the first time the tab opens
+  let vidaCode = null; // the last life's code a link brought
+  let vidaPending = false; // vidaCode waits for the tab to show (and its module to load) to open
   const TABS = ["today", "request", ...(partidaOn ? [PARTIDA] : []), ...(albumOn ? ["album"] : []),
-    ...(caminoOn ? ["camino"] : []), "diary"];
-  const ownTab = () => tab === "request" || tab === PARTIDA; // a tab that draws its own marks and takes the clicks
+    ...(caminoOn ? ["camino"] : []), ...(vidaOn ? [VIDA] : []), "diary"];
+  const ownTab = () => tab === "request" || tab === PARTIDA || tab === VIDA; // a tab that draws its own marks and takes the clicks
   const now = () => P.standing({ grid: w.grid, proj, cell: game.cell, guesses: game.guesses, clues: game.clues, max: L.guessesOf(game.level) });
   // For the expeditions (ext/expedicion): whether some of `cells` lies within P.HIT_KM of today's hex while today's game
   // is on and not over, so a card would give the answer away. A game is on from its first guess, clue or mode (what is
@@ -147,13 +155,13 @@ export function install(app) {
   btn?.setAttribute("aria-pressed", "false");
   app.hash.register(HASH_KEY, {
     get: () => (app.mode !== MODE ? null : tab === "request" ? REQUEST_HASH : tab === PARTIDA ? PARTIDA
-      : tab === "camino" ? CAMINO_HASH : "1"),
+      : tab === "camino" ? CAMINO_HASH : tab === VIDA ? VIDA : "1"),
     // Back and Forward set every key again: only a change to or from a tab with its own value (the request, «Tres
     // ciudades», the Camino) moves the tab, so the album and the diary (#juego=1, like "today") stay where they are.
     set: (v) => {
       const want = v === REQUEST_HASH ? "request" : v === PARTIDA && partidaOn ? PARTIDA
-        : v === CAMINO_HASH && caminoOn ? "camino" : "today";
-      const own = (x) => x === "request" || x === PARTIDA || x === "camino";
+        : v === CAMINO_HASH && caminoOn ? "camino" : v === VIDA && vidaOn ? VIDA : "today";
+      const own = (x) => x === "request" || x === PARTIDA || x === "camino" || x === VIDA;
       if (v != null && app.mode !== MODE) {
         opening = want;
         app.setMode(MODE);
@@ -175,6 +183,22 @@ export function install(app) {
   });
   if (partidaOn) linkKey(PARTIDA, false);
   if (scenarioOn) linkKey(SCENARIO, true);
+
+  // A shared life: read once from the link, never written back. It opens when «Una vida» shows: a code that comes while
+  // another tab is open waits, so it neither flies the map nor marks a province under that tab.
+  if (vidaOn) app.hash.register(VIDA, {
+    get: () => null,
+    set: (v) => {
+      if (!v || v === vidaCode) return;
+      vidaCode = v;
+      vidaPending = true;
+      if (vida && tab === VIDA && app.mode === MODE && dock) openVida();
+    },
+  });
+  function openVida() {
+    vidaPending = false;
+    vida.open(vidaCode);
+  }
 
   // --- the map: guesses are hexes coloured like their share squares -------------------------------------------
   // Numbered hexes in their colour (colorOf(k)): the guesses of today's hex, or the tries of the request.
@@ -250,6 +274,7 @@ export function install(app) {
       request?.leave();
       partida?.leave();
       camino?.leave();
+      vida?.leave();
       diaryLoad?.then((m) => m.leaveDiary(app));
       if (mark && app.state.highlight === mark) app.setHighlight(null);
       mark = null;
@@ -311,6 +336,7 @@ export function install(app) {
     if (tab === "request") return request ? request.click(ev.cell, ev) : true;
     // A city's banner stands for the city's hex, as its tooltip says (partidaPanel.js clickHint).
     if (tab === PARTIDA) return partida ? partida.click(ev.city?.cell ?? ev.cell, ev) : true;
+    if (tab === VIDA) return vida ? vida.click(ev.cell) : true;
     if ((game && now().over) || tab === "album" || tab === "camino" || tab === "diary") return false;
     if (game) guess(ev.cell);
     return true;
@@ -413,7 +439,7 @@ export function install(app) {
     const tabBtn = (id, label) => `<button type="button" role="tab" class="gm-tab" id="gm-tab-${id}" data-tab="${id}"
       aria-controls="gm-panel" aria-selected="${tab === id}" tabindex="${tab === id ? 0 : -1}">${esc(label)}</button>`;
     const label = { today: t("game.tab.today"), request: t("game.tab.request"), [PARTIDA]: t("game.tab.partida"),
-      album: t("game.tab.album"), camino: t("game.tab.camino"), diary: t("game.tab.diary") };
+      album: t("game.tab.album"), camino: t("game.tab.camino"), [VIDA]: t("game.tab.vida"), diary: t("game.tab.diary") };
     return `
       <header class="gm-head"><h2>${esc(t("game.title"))} <span class="gm-day">${esc(t("game.day", { n: game.day }))}</span></h2>
         <button type="button" class="icon-btn gm-close" data-close aria-label="${esc(t("game.close"))}">✕</button></header>
@@ -429,6 +455,7 @@ export function install(app) {
     if (tab === "request" && id !== "request") request?.leave();
     if (tab === PARTIDA && id !== PARTIDA) partida?.leave();
     if (tab === "camino" && id !== "camino") camino?.leave();
+    if (tab === VIDA && id !== VIDA) vida?.leave();
     if (tab === "diary" && id !== "diary") diaryLoad?.then((m) => m.leaveDiary(app));
     tab = id;
     // A finished game shows its answer again; opened on another tab (a request link), it never flew to it.
@@ -446,6 +473,7 @@ export function install(app) {
     if (tab === "request") return renderRequestTab();
     if (tab === PARTIDA) return renderPartidaTab();
     if (tab === "camino") return renderCaminoTab();
+    if (tab === VIDA) return renderVidaTab();
     if (tab === "diary") return renderDiaryTab();
     const s = now(), max = L.guessesOf(game.level);
     const shown = s.over ? P.CLUES.length : game.clues;
@@ -739,6 +767,29 @@ export function install(app) {
       .catch((err) => {
         console.warn(err);
         if (tab === "camino" && dock) dock.querySelector("#gm-panel").innerHTML = `<p class="gm-loading muted">${esc(t("game.camino.unavailable"))}</p>`;
+      });
+  }
+
+  // The «Una vida» tab: its module and vida.json load the first time it opens; a life's code from a link opens then.
+  function renderVidaTab() {
+    dock.innerHTML = head() + panel(vida ? "" : `<p class="gm-loading muted">${esc(t("game.vida.loading"))}</p>`);
+    wireHead();
+    if (vida) {
+      vida.render(dock.querySelector("#gm-panel"));
+      if (vidaPending) openVida();
+      return;
+    }
+    vidaLoad ||= Promise.all([import("./vidaPanel.js"), app.loadData(VIDA)]).then(([m, doc]) => ({ m, doc }));
+    vidaLoad
+      .then(({ m, doc }) => {
+        if (!game || !doc) throw new Error("vida data unavailable");
+        vida ||= m.vidaTab(app, doc, { w, shareUrl });
+        if (tab === VIDA && dock) render();
+      })
+      .catch((err) => {
+        console.warn(err);
+        vidaLoad = null;
+        if (tab === VIDA && dock) dock.querySelector("#gm-panel").innerHTML = `<p class="gm-loading muted">${esc(t("game.vida.unavailable"))}</p>`;
       });
   }
 
