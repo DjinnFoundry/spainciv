@@ -51,6 +51,14 @@ class StoreTest(unittest.TestCase):
             store.write_web("x.json", {"a": float("nan")})
         self.assertFalse((self.root / "web" / "x.json").exists())
 
+    def test_write_web_folder_writes_numbers_and_drops_stale_files(self):
+        folder = self.root / "web" / "nums"
+        store.write_web_folder("nums", {"a": [1, 2], "b": {"x": None}})
+        store.write_web_folder("nums", {"a": [3]})
+        self.assertEqual(sorted(p.name for p in folder.iterdir()), ["a.json"])
+        self.assertEqual((folder / "a.json").read_text(), "[3]")
+        self.assertFalse((self.root / "web" / "nums.en.json").exists())  # no language overlay
+
     def test_interrupted_write_keeps_old_file(self):
         target = self.root / "keep.json"
         store.atomic_write_text(target, '{"old": true}')

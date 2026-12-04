@@ -99,6 +99,18 @@ def write_web(name: str, data: Any) -> None:
     print(f"    → {web_dir().parent.name}/{web_dir().name}/{name} ({len(text) / 1e3:.0f} kB{extra})")
 
 
+def write_web_folder(folder: str, docs: dict[str, Any]) -> None:
+    """Write web data/<folder>/<name>.json for each name of `docs`: numbers only, with no language overlay (the browser
+    fetches them as they are, app.loadNumbers). A file of a name no longer in `docs` is removed."""
+    path = web_dir() / folder
+    path.mkdir(parents=True, exist_ok=True)
+    for stale in path.glob("*.json"):
+        if stale.stem not in docs:
+            stale.unlink()
+    for name, doc in docs.items():
+        atomic_write_text(path / f"{name}.json", _dump(doc))
+
+
 def load_web(name: str, optional: bool = False, texts: bool = False) -> Any:
     """Read a web data file another builder wrote (None if `optional` and it does not exist): its texts in the country's
     first language, or with `texts` as lang.Text in every language (for a builder that writes the file again)."""

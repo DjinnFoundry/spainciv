@@ -49,7 +49,7 @@ from pathlib import Path
 from ..core.geo import polygon_cells
 from ..core.hexgrid import HexGrid
 from ..core.lang import Num, tr
-from ..core.store import atomic_write_text, web_dir
+from ..core.store import write_web_folder
 from . import lens_files
 from .lenses import percentile_domain
 from .spain_national import national as national_figure
@@ -979,13 +979,7 @@ def make(infoelectoral: dict, events: list[dict], world: dict, weights: list, na
 def write_shares(shares: dict) -> None:
     """data/elecciones_cuotas/<id>.json, numbers only (fetched as they are, app.loadNumbers); a file of an election no
     longer built is removed."""
-    folder = web_dir() / SHARES
-    folder.mkdir(parents=True, exist_ok=True)
-    for stale in folder.glob("*.json"):
-        if stale.stem not in shares:
-            stale.unlink()
-    for eid, doc in shares.items():
-        atomic_write_text(folder / f"{eid}.json", json.dumps(doc, separators=(",", ":")))
+    write_web_folder(SHARES, shares)
 
 
 def missing_codes(elections: list[dict]) -> list[int]:
