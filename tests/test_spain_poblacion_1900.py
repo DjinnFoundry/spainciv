@@ -2,9 +2,11 @@
 the units of each census on synthetic changes, the spreading over the hexes, the lens's ratio, domain and tooltip
 lines, and the checks."""
 
+import json
 import unittest
 
 from pipeline.build import spain_poblacion_1900 as S
+from pipeline.core.paths import ROOT
 
 
 def muni(name, derecho, hecho=None):
@@ -69,6 +71,19 @@ class UnitsTest(unittest.TestCase):
         self.assertEqual(made["joined"], 1)
         self.assertEqual(made["no_unit"], [])
 
+    def test_a_split_gone_into_another_joins_its_parent(self):
+        # 01020 split from 01012 in 1920-1930 and went into 01021 in 1960-1970; 01012 went under a reservoir.
+        munis = {"01012": muni("Madre", {1900: 300, 1930: 200}), "01020": muni("Hija", {1930: 100}),
+                 "01021": muni("Heredero", {1900: 50, 1930: 60, 1991: 170})}
+        events = [ev("01020", "split", "from", ["01012"], [1920, 1930]), ev("01020", "absorbed", "into", ["01021"], [1960, 1970]),
+                  ev("01012", "gone", "into", [], [1960, 1970])]
+        then = S.census_units(munis, ["01021"], events, [], 1900)
+        self.assertEqual([(u["codes"], u["pop"]) for u in then["units"]], [(["01012", "01021"], 350)])
+        self.assertEqual((then["left_out"], then["split_joined"]), ([], 1))
+        later = S.census_units(munis, ["01021"], events, [], 1930)  # the split is before this census
+        self.assertEqual([(u["codes"], u["pop"]) for u in later["units"]], [(["01020", "01021"], 160)])
+        self.assertEqual(later["left_out"], [{"code": "01012", "name": "Madre", "pop": 200}])
+
     def test_1991(self):
         made = self.made(1991)
         units = self.by_current(made)
@@ -111,9 +126,18 @@ class TextTest(unittest.TestCase):
 
     def test_one_municipality(self):
         u = {"codes": ["28038"], "current": ["28038"], "pop": 1122}
-        line = S.unit_line(u, self.MUNIS, {"28038": "Cercedilla"}, {"28038": 7315}, 2025)
-        self.assertEqual(line["es"], "Cercedilla: 1122 habitantes en 1900, 7315 en 2025 (6,5 veces)")
-        self.assertEqual(line["en"], "Cercedilla: 1,122 residents in 1900, 7,315 in 2025 (6.5 times)")
+        # Cercedilla: 1122 residents de derecho in 1900 (INE's page), 7772 in the Padrón of 2025.
+        line = S.unit_line(u, self.MUNIS, {"28038": "Cercedilla"}, {"28038": 7772}, 2025)
+        self.assertEqual(line["es"], "Cercedilla: 1122 habitantes en 1900, 7772 en 2025 (6,9 veces)")
+        self.assertEqual(line["en"], "Cercedilla: 1,122 residents in 1900, 7,772 in 2025 (6.9 times)")
+
+    def test_a_municipality_made_after_1900_is_not_said_to_be_there(self):
+        # Morelábor (18909) was made in the 1970s from Moreda (18137) and Laborcillas (18113).
+        munis = {"18137": muni("Moreda", {1900: 1000}), "18113": muni("Laborcillas", {1900: 376})}
+        u = {"codes": ["18113", "18137"], "current": ["18909"], "pop": 1376}
+        line = S.unit_line(u, munis, {"18909": "Morelábor"}, {"18909": 588}, 2025)
+        self.assertTrue(line["es"].startswith("Morelábor (en 1900, Moreda, Laborcillas): 1376 habitantes en 1900"), line)
+        self.assertTrue(line["en"].startswith("Morelábor (in 1900, Moreda, Laborcillas): 1,376 residents"), line)
 
     def test_absorbed_ones_are_named(self):
         u = {"codes": ["28079", "28501"], "current": ["28079"], "pop": 540865}
@@ -150,6 +174,33 @@ class CheckTest(unittest.TestCase):
         doc["pop"]["1950"] = [5, 5]
         doc["left_out"]["1900"] = [{"code": "01501", "name": "x", "pop": 3}]
         self.assertEqual(len(S.problems(doc, owner)), 1)  # 10 placed + 3 left out > Spain's 12
+
+    def test_spain_is_the_published_total_but_for_the_documented_differences(self):
+        pages = {str(x): S.PUBLISHED_SPAIN[x] + sum(d for _, d in S.PAGE_DIFFERENCES.get(x, {}).values()) for x in S.YEARS}
+        for y in S.YEARS:
+            doc = {"spain_pop": dict(pages)}
+            self.assertEqual(S.spain_problems(doc), [], y)
+            doc["spain_pop"][str(y)] += 1  # a difference nobody wrote down
+            self.assertEqual(len(S.spain_problems(doc)), 1, y)
+        # 1991: Madrid's page is 101,704 short of the published province, Ceuta's and Melilla's above theirs.
+        self.assertEqual(S.PUBLISHED_SPAIN[1991] + sum(d for _, d in S.PAGE_DIFFERENCES[1991].values()), 38_783_227)
+
+    def test_the_note_on_spain_names_every_difference(self):
+        note = S.spain_note()
+        self.assertIn("1991, 89.041 menos (Madrid, 101.704 menos; Ceuta, 5593 más; Melilla, 7070 más)", note["es"])
+        self.assertIn("1920, 60 menos (Cantabria)", note["es"])
+        self.assertIn("1991, 89,041 fewer (Madrid, 101,704 fewer; Ceuta, 5,593 more; Melilla, 7,070 more)", note["en"])
+
+    def test_the_built_totals(self):
+        path = ROOT / "sites" / "es" / "data" / "partida_1900.json"
+        if not path.exists():
+            self.skipTest("no 1900 data")
+        doc = json.loads(path.read_text())
+        for y in S.YEARS:  # the sum of INE's province pages: the published total but for PAGE_DIFFERENCES
+            self.assertEqual(doc["spain_pop"][str(y)] - S.PUBLISHED_SPAIN[y],
+                             sum(d for _, d in S.PAGE_DIFFERENCES.get(y, {}).values()), y)
+        self.assertEqual(doc["left_out"]["1900"], [])  # Argusino's 906 count with Villar del Buey
+        self.assertEqual(doc["hecho_used"], {"1910": ["42028"]})  # Ausejo de la Sierra, blank de derecho in 1910
 
 
 if __name__ == "__main__":

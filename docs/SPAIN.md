@@ -583,8 +583,9 @@ an anachronism). The goal, a game convention, is «Crecer más que España»: at
 final territory in 1991 against the share the same hexes held in 1900, said in one rounded sentence with the exact
 shares in the fold. The scenario plays in the day's community or free, keeps its games apart (`partida1900` in the
 browser), counts in no stats and has no reference game, advisors' games, hand-over or advisors' lines. Its code is
-`#juego=partida&escenario=1900&partida=P2-<id>-<d<day>|l>-<turns>`, with partida_1900.json's id; one made on other data
-is refused, and a `g` move is illegal (DECISIONS A352, A353, E663).
+`#juego=partida&partida1900=P2-<id>-<d<day>|l>-<turns>`, with partida_1900.json's id (its own key: clima's future
+mode already reads `#escenario`); one made on other data is refused, a scenario code pasted under `#partida` opens on
+the scenario by its id, and a `g` move is illegal (DECISIONS A352, A353, E663).
 
 **Recetario.** Each land hex gives the products its agricultural comarca stands out in, among 23: those the comarca
 has, per hectare of farmland, at least three times as much of as Spain in the Censo Agrario 2020 (a crop from 100 ha, a
@@ -610,9 +611,12 @@ density) gives how many people live on each hex today for each one who lived the
 centred on 1. INE's intercensal pages (`ine_poblacion_censos`) give each municipality's figures as it was at each
 census; `pipeline/build/spain_poblacion_1900.py` takes the codes with a 1900 figure to today's municipalities with the
 elections' chains (`spain_elecciones.units`, E121), joins the two municipalities of a land transfer for the censuses
-before it, and spreads each unit over its hexes with today's Padrón weights. One tooltip line per unit gives its 1900
+before it, joins a municipality with the one its later split-off went into (Argusino and Villar del Buey, through
+Cibanal), and spreads each unit over its hexes with today's Padrón weights. One tooltip line per unit gives its 1900
 and 2025 figures and names the municipalities it joins. Spain's figure is the Padrón ÷ Spain's 1900 total (2.61).
-The same units for every census from 1900 to 1991 make `partida_1900.json`, the scenario's data. `check` requires
+The same units for every census from 1900 to 1991 make `partida_1900.json`, the scenario's data. Spain's total of
+each census is the sum of INE's province pages; in 1920, 1940, 1950, 1960 and 1991 it differs from the published
+census total, and the scenario's notes list by how much and in which provinces. `check` requires
 every province's municipal figures to add up exactly to INE's province total, census by census (DECISIONS A352,
 E662-E664, F284).
 

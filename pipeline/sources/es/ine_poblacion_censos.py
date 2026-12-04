@@ -102,10 +102,13 @@ def padron_codes() -> list[str]:
 CLAUSES = alt.CLAUSES + [
     # A part of the land, or one of its places, moving between two municipalities, from either side: «incorpora parte
     # de», «en 1965 incorpora una parte no anegada de», «recibe a una parte de», «recibe a Puente Carrera de»,
-    # «transfiere la entidad Santa Cruz a», «incorpora Boix que era una entidad de». A whole municipality incorporated («incorpora a 28501») is a mirror.
+    # «transfiere la entidad Santa Cruz a», «incorpora Boix que era una entidad de». A whole municipality incorporated
+    # («incorpora a 28501») is a mirror. The other municipalities are the codes from the first one after «a», «de» or
+    # «municipio»: «transfiere 285004 (Daganzo de Abajo) a 28053» names a place by a six-digit code first.
     (re.compile(r"^(?:(?:crece|disminuye) el término del municipio|se acrecienta este municipio) porque "
                 r"(?:en (?:el año )?\d{4} )?"
-                r"(?:recibe|transfiere|incorpora (?:a )?(?:una )?parte|incorpora .*\bentidad\b)\b.*?(\d{5}.*)$"),
+                r"(?:recibe|transfiere|incorpora (?:a )?(?:una )?parte|incorpora .*\bentidad\b)\b.*?"
+                r"(?:\b(?:a|de)|municipio) (\d{5}(?!\d).*)$"),
      "transfer", "with"),
     (re.compile(rf"^{alt.GONE} se integra por partes en el municipio (.+)$"), "absorbed", "into"),
     (re.compile(r"^desaparecido bajo el embalse()"), "gone", "into"),  # «1970 desaparecido bajo el embalse de …»
@@ -243,6 +246,9 @@ def processed(extract: dict, retrieved: str) -> dict:
                     transfers.append({"code": code, "other": other, "between_censuses": e["between_censuses"]})
             else:
                 events.append(e)
+    # Both sides of a transfer are municipalities with figures: a code read wrong would join two unrelated units.
+    if lost := sorted({c for t_ in transfers for c in (t_["code"], t_["other"]) if c not in municipalities}):
+        raise ValueError(f"ine_poblacion_censos: transfers name {lost}, which have no page with figures")
     provs = {}
     for p, rec in sorted(provinces.items()):
         if rec["status"] == 200:

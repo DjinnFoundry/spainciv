@@ -846,13 +846,14 @@ ciudades» when «Jugar en 1900» is first pressed; DECISIONS A352, A353, E662-E
 `{"version": 1, "id": "<6 base-36 chars>", "scenario": "1900", "sources": ["ine_poblacion_censos", "ine_alteraciones",
 "ine_padron"], "vintage": {"censos", "padron"}, "years": [1900, 1910, …, 1981, 1991], "census_dates": {"<year>":
 "<ISO date>"}, "cells": [land cells, ascending], "pop": {"<year>": [int per cell of cells]}, "spain_pop": {"<year>":
-int}, "placed": {"<year>": int}, "left_out": {"<year>": [{code, name, pop}]}, "hecho_used": [codes], "notes":
-{"derecho", "units", "off": Text}}`. `pop` is each census's units (E662) spread over their hexes with the Padrón
+int}, "placed": {"<year>": int}, "left_out": {"<year>": [{code, name, pop}]}, "hecho_used": {"<year>": [codes]}, "notes":
+{"derecho", "units", "off", "spain": Text}}`. `pop` is each census's units (E662) spread over their hexes with the Padrón
 weights and rounded by the largest remainder to `placed`, the residents of the units with hexes; `spain_pop` is the sum
-of INE's province totals (Ceuta's and Melilla's own figures); `left_out` lists the codes with no municipality of today
+of INE's province pages (Ceuta's and Melilla's own figures), which is the published census total but for the
+differences in `PAGE_DIFFERENCES` (E664), listed in `notes.spain`; `left_out` lists the codes with no municipality of today
 or no hex. `id` hashes `years`, `cells`, `pop`, `spain_pop` and the grid with its owners (A131). `check` fails cells
 that are not the land cells, other years or scenario, a row that does not add up to `placed`, placed and left out
-above Spain's total, an `id` that is not its inputs', a file over 600 kB, the lens `poblacion_1900` anywhere but right
+above Spain's total, an `id` that is not its inputs', a file over 600 kB, a `spain_pop` that differs from the published total other than by `PAGE_DIFFERENCES`, the lens `poblacion_1900` anywhere but right
 after `density`, its `national` other than the Padrón ÷ Spain's 1900 total and, with the interims, a province whose
 municipal figures do not add up exactly to INE's total. The US has no such file.
 

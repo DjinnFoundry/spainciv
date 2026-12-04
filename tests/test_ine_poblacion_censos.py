@@ -5,6 +5,7 @@ intercensal pages: the header and value rows as INE prints them, the figures and
 import gzip
 import unittest
 
+from pipeline.build import spain_poblacion_1900 as S
 from pipeline.sources.es import ine_poblacion_censos as C
 
 CENSUSES = (1842, 1857, 1860, 1877, 1887, 1897, 1900, 1910, 1920, 1930, 1940, 1950, 1960, 1970, 1981, 1991, 2001,
@@ -177,15 +178,61 @@ class ProcessTest(unittest.TestCase):
         gamboa = page("01008", "Arrazua-Ubarrundia", {1900: 1000}, province="1&nbsp;Araba/Álava", sentences=[
             "Entre el Censo de 1960 y el anterior, crece el término del municipio porque incorpora parte de 01512 "
             "(Gamboa)"])
-        out = self.processed({"01008": gamboa})
+        out = self.processed({"01008": gamboa, "01512": page("01512", "Gamboa", {1900: 900}, province="1&nbsp;Araba/Álava")})
         self.assertEqual(out["transfers"], [{"code": "01008", "other": "01512", "between_censuses": [1950, 1960]}])
 
     def test_a_transfer_dated_inside_the_census_sentence(self):
         montilla = page("14042", "Montilla", {1900: 13000}, province="14&nbsp;Córdoba", sentences=[
             "Entre el censo de 2001 y el anterior (en 1996), disminuye el término del municipio porque transfiere la "
             "entidad Santa Cruz a 14021 (Córdoba)."])
-        out = self.processed({"14042": montilla})
+        out = self.processed({"14042": montilla, "14021": page("14021", "Córdoba", {1900: 58000}, province="14&nbsp;Córdoba")})
         self.assertEqual(out["transfers"], [{"code": "14042", "other": "14021", "between_censuses": [1991, 2001]}])
+
+    def test_a_place_named_by_its_own_code_is_not_a_municipality(self):
+        # The real pages of Ajalvir and Daganzo de Arriba: «285004» is the place that moved, not La Alameda (28500).
+        ajalvir = page("28002", "Ajalvir", {1900: 761, 1960: 933}, sentences=[
+            "Entre el Censo de 1960 y el anterior, disminuye el término del municipio porque transfiere 285004 (Daganzo "
+            "de Abajo) a 28053 (Daganzo de Arriba)"])
+        daganzo = page("28053", "Daganzo de Arriba", {1900: 662, 1960: 723}, sentences=[
+            "Entre el Censo de 1960 y el anterior, crece el término del municipio porque recibe 285004 (Daganzo de "
+            "Abajo) de 28002 (Ajalvir)"])
+        out = self.processed({"28002": ajalvir, "28053": daganzo})
+        self.assertEqual(out["transfers"], [{"code": "28002", "other": "28053", "between_censuses": [1950, 1960]}])
+        with self.assertRaisesRegex(ValueError, r"transfers name \['28053'\]"):  # a side without a page fails
+            self.processed({"28002": ajalvir})
+
+    def test_a_village_split_off_after_1900_and_gone_into_another(self):
+        # The real pages: Cibanal was part of Argusino in 1900, split off in the 1920s and went into Villar del Buey in
+        # the 1960s; Argusino went under the reservoir of La Almendra. Argusino's 906 of 1900 count with Villar del
+        # Buey, the only municipality of today on any of that land; from 1930 on, Argusino's own figure is left out.
+        argusino = page("49500", "Argusino", {1900: 906, 1910: 1008, 1920: 1005, 1930: 501, 1940: 476, 1950: 480,
+                                              1960: 424}, province="49&nbsp;Zamora", sentences=[
+            "Entre el Censo de 1857 y el anterior, crece el término del municipio porque incorpora a 49506 (Cibanal)",
+            "Entre el Censo de 1930 y el anterior, disminuye el término del municipio porque independiza a 49506 "
+            "(Cibanal)", "1970 desaparecido bajo el embalse de La Almendra"])
+        cibanal = page("49506", "Cibanal", {1842: 90, 1930: 407, 1940: 418, 1950: 390, 1960: 340},
+                       province="49&nbsp;Zamora", sentences=[
+            "Entre el Censo de 1857 y el anterior, este municipio desaparece porque se integra en el municipio 49500 "
+            "(Argusino)",
+            "Entre el Censo de 1930 y el anterior, aparece este municipio porque se segrega del municipio 49500 "
+            "(Argusino)",
+            "Entre el Censo de 1970 y el anterior, este municipio desaparece porque se integra en el municipio 49264 "
+            "(Villar del Buey)"])
+        villar = page("49264", "Villar del Buey", {1900: 948, 1910: 855, 1920: 839, 1930: 830, 1940: 751, 1950: 771,
+                                                   1960: 854, 1970: 970, 1981: 680, 1991: 990},
+                      province="49&nbsp;Zamora", sentences=[
+            "Entre el Censo de 1857 y el anterior, crece el término del municipio porque incorpora a 495092 (Pasariegos)",
+            "Entre el Censo de 1970 y el anterior, crece el término del municipio porque incorpora a 49506 (Cibanal)"])
+        out = self.processed({"49500": argusino, "49506": cibanal, "49264": villar})
+        made = {y: S.census_units(out["municipalities"], ["49264"], out["events"], out["transfers"], y)
+                for y in (1900, 1930, 1991)}
+        self.assertEqual([(u["codes"], u["current"], u["pop"]) for u in made[1900]["units"]],
+                         [(["49264", "49500"], ["49264"], 948 + 906)])
+        self.assertEqual(made[1900]["left_out"], [])
+        self.assertEqual(made[1900]["split_joined"], 1)
+        self.assertEqual([(u["codes"], u["pop"]) for u in made[1930]["units"]], [(["49264", "49506"], 830 + 407)])
+        self.assertEqual(made[1930]["left_out"], [{"code": "49500", "name": "Argusino", "pop": 501}])
+        self.assertEqual([(u["codes"], u["pop"]) for u in made[1991]["units"]], [(["49264"], 990)])
 
     def test_an_unknown_sentence_fails(self):
         odd = page("28079", "Madrid", {1900: 1}, sentences=["Entre el Censo de 1950 y el anterior, el municipio se muda"])

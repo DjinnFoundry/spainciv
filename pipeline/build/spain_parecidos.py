@@ -138,6 +138,13 @@ DECLARED = {
         "tanto cómo se caza y se informa como la especie.",
         "It counts what was hunted, not how many animals there are, and each community reports in its own way: a "
         "likeness would measure how hunting is done and reported as much as the species.")),
+    # «Habitantes: 1900 y hoy» (spain_poblacion_1900, E663)
+    "poblacion_1900": tr("Es la gente de hoy dividida entre la de 1900, y la densidad, frente a la que se mide cada "
+                         "parecido, es esa misma gente de hoy dividida entre la superficie: la comparación saldría en "
+                         "parte de la misma cifra.",
+                         "It is today's residents divided by those of 1900, and density, which every likeness is "
+                         "measured against, is the same residents of today divided by the area: the comparison would "
+                         "partly come from the same figure."),
     # «Repoblado por cada 100 ha quemadas» (spain_repoblacion, E576)
     "repoblacion": tr("Muchas provincias no tienen cifra en el anuario varios años, y donde casi no arde la tala para "
                       "madera dispara la cifra: un parecido mediría tanto eso como lo que se repuebla tras el fuego.",
