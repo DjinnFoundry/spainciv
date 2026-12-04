@@ -7,7 +7,8 @@ pipeline/build/spain_unciv.py), as pipeline/site.py serves and packages them:
   pipeline/build/spain_unciv_fire.py, the fiestas ladder, pipeline/build/spain_unciv_fiestas.py, the drought,
   pipeline/build/spain_unciv_drought.py, the rules of the royal drove roads, pipeline/build/spain_unciv_canadas.py,
   the blackout, pipeline/build/spain_unciv_cortes.py, the strike, pipeline/build/spain_unciv_huelgas.py, the
-  earthquake, pipeline/build/spain_unciv_sismo.py, and the storm on the coast, pipeline/build/spain_unciv_temporal.py),
+  earthquake, pipeline/build/spain_unciv_sismo.py, the storm on the coast, pipeline/build/spain_unciv_temporal.py,
+  and the main Roman roads, pipeline/build/spain_unciv_calzadas.py),
   jsons/Buildings.json (the buildable Spanish wonders, pipeline/build/spain_unciv_wonders.py, the grain silo,
   pipeline/build/spain_unciv_silos.py, the olive mill, pipeline/build/spain_unciv_almazara.py, and the nursery school,
   pipeline/build/spain_unciv_escuela_infantil.py, and the buildings of MOD_FEATURES),
@@ -47,6 +48,7 @@ from typing import Callable
 
 from .build import spain_unciv, unciv, game_copy, unciv_events
 from .build import spain_unciv_canadas as canadas
+from .build import spain_unciv_calzadas as calzadas
 from .build import spain_unciv_drought as drought
 from .build import spain_unciv_cortes as cortes
 from .build import spain_unciv_fiestas as fiestas
@@ -100,6 +102,7 @@ UNCIV_LANGUAGES = {"es": "Spanish"}  # the other languages of the country → Un
 # The modules that add events to the mod (pipeline/build/unciv_events.py says what each offers); a new feature with
 # events joins this tuple.
 EVENT_FEATURES = (fire, fiestas, drought, cortes, canadas, raids, huelgas, sismo, temporal)
+EVENT_FEATURES += (calzadas,)  # the main Roman roads' gold per connection
 # The modules that add buildings, improvements, resources or json files of their own to the mod: each offers any of
 # buildings(summary), improvements(summary), translations(summary, lang), icons(summary) (kind, English name, shapes)
 # and json_files(summary) ((path in the mod, value) pairs), read through features(); a new one joins this tuple.
@@ -124,7 +127,9 @@ Ecológica y el Reto Demográfico (Observatorio Nacional de la Sequía) and the 
 General del Agua, reused citing their source (Ley 37/2007); the rogation's records come from INPRO, the International
 Pro pluvia Rogation database (Domínguez-Castro et al., Scientific Data 8, 186, 2021; dataset CC0). The roads on the
 royal drove roads follow MITECO, Banco de Datos de la Naturaleza, Red General de Vías Pecuarias (2024), with the
-itineraries of Real Decreto 925/2026 (BOE-A-2026-22614), reused citing their source (Ley 37/2007). The coastal
+itineraries of Real Decreto 925/2026 (BOE-A-2026-22614), reused citing their source (Ley 37/2007). The roads on the
+main Roman roads follow Pau de Soto, “Roman roads from Hispania”, Itiner-e, Zenodo 2024, doi:10.5281/zenodo.14254118
+(CC BY 4.0), moved onto the map's tiles. The coastal
 watchtowers, the corsair raids and the great people's names come from Wikidata (CC0). The blackout's chances come from the continuity of
 supply indices (TIEPI) of the Ministerio para la Transición Ecológica y el Reto Demográfico (GECOS), reused citing
 their source (Ley 37/2007). The strike's chances come from the strike statistics of the Ministerio de Trabajo y Economía
@@ -917,6 +922,13 @@ def canadas_fields(summary: dict, lang: str) -> dict:
             "canadas_pct": num(c["land_pct"], None, lang)}
 
 
+def calzadas_fields(summary: dict, lang: str) -> dict:
+    """The main Roman roads' numbers for the page and the README in `lang` (spain_unciv_calzadas)."""
+    c = summary["calzadas"]
+    return {"calzadas_tiles": num(c["tiles"], None, lang), "calzadas_new": num(c["new_tiles"], None, lang),
+            "calzadas_min_km": num(c["min_km"], None, lang), "calzadas_roads_pct": num(c["roads_pct"], None, lang)}
+
+
 def cortes_fields(summary: dict, lang: str) -> dict:
     """The blackout's numbers for the page and the README in `lang` (spain_unciv_cortes), and its table by community
     as rows of cells (`cortes_rows`), the most hours first: TIEPI of the grid's own faults in hours, against Spain's,
@@ -1080,6 +1092,7 @@ def readme(country: Country, summary: dict) -> str:
     def fires(lang: str) -> dict:
         f = (fire_fields(summary, lang) | aftermath_fields(summary, lang) | fiesta_fields(summary, lang)
              | drought_fields(summary, lang) | canadas_fields(summary, lang) | cortes_fields(summary, lang)
+             | calzadas_fields(summary, lang)
              | raids_fields(summary, lang) | choice_labels(summary, lang))
         del f["fire_examples"], f["drought_ai_rows"]  # the page's tables only
         for table in ("fire_rows", "aftermath_rows", "fiesta_data", "fiesta_rungs", "drought_rows", "rogation_rows",
@@ -1147,6 +1160,7 @@ def page_html(country: Country, summary: dict, lang: str | None = None) -> str:
     }
     fires = (fire_fields(s, lang) | aftermath_fields(s, lang) | fiesta_fields(s, lang) | wonder_fields(s, lang)
              | silo_fields(s, lang) | nursery_fields(s, lang) | replant_fields(s, lang) | drought_fields(s, lang)
+             | calzadas_fields(s, lang)
              | canadas_fields(s, lang) | cortes_fields(s, lang) | raids_fields(s, lang) | choice_labels(s, lang)
              | laws_fields(s, lang))
     laws_table = law_rows_html(fires.pop("law_rows"))

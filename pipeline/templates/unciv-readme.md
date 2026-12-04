@@ -309,6 +309,14 @@ casillas. Cubren el $canadas_pct_es % de la tierra española, y casi todas forma
 camino da +1 de comida. Los caminos no cuestan oro hasta que descubres la Rueda; desde entonces cuestan la mitad de lo
 normal, y un obrero puede quitar los que no quieras pagar. El mapa sin el mod no trae estos caminos.
 
+### Calzadas romanas
+
+También empiezan con camino las casillas con $calzadas_min_km_es km o más de una calzada principal de Hispania. Son
+$calzadas_tiles_es casillas, $calzadas_new_es de ellas sin cañada; con las cañadas, el $calzadas_roads_pct_es % de la
+tierra española tiene camino. Dato: por dónde van (Pau de Soto, «Roman roads from Hispania», atlas Itiner-e, Zenodo
+2024, doi:10.5281/zenodo.14254118, CC BY 4.0, con las líneas pasadas a las casillas). Convención: desde la Edad Clásica
+cada ciudad unida a la capital cobra 1 de oro más por la conexión, sea por calzada, cañada o puerto.
+
 Cómo instalarlo y qué es dato real y qué es convención del juego: $url/$page
 
 ## English
@@ -608,6 +616,14 @@ tiles. They cover $canadas_pct_en% of Spain's land, and nearly all of them make 
 (MITECO, Red General de Vías Pecuarias, 2024, with the itineraries of Royal Decree 925/2026). Convention: a Pasture with
 a road gives +1 Food. Roads cost no gold until you discover The Wheel; from then on they cost half the usual, and a
 Worker can remove the ones you do not want to pay for. The map without the mod carries none of these roads.
+
+### Roman roads
+
+The tiles with $calzadas_min_km_en km or more of a main road of Hispania start with a road too. They are
+$calzadas_tiles_en tiles, $calzadas_new_en of them off the drove roads; with the drove roads, $calzadas_roads_pct_en% of
+Spain's land has a road. Data: where they run (Pau de Soto, "Roman roads from Hispania", Itiner-e atlas, Zenodo 2024,
+doi:10.5281/zenodo.14254118, CC BY 4.0, the lines moved onto the tiles). Convention: from the Classical era each city
+connected to the capital earns 1 more Gold for the connection, by Roman road, drove road or harbour.
 
 How to install it, and what is real data and what is game convention: $url/$page_en
 

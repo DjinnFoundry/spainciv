@@ -41,7 +41,8 @@ communities whose patent and utility model applications per resident are above S
 convention too. The map also keeps the starting locations of the bare
 map (starts()): Spain in Madrid and "Any Civ" in the largest urban areas, which is what the base ruleset alone can use.
 The tiles the royal drove roads cross start with a road, with two game rules of their own
-(spain_unciv_canadas, summary.canadas). Seven Spanish monuments are World Wonders a city can build, each built faster by the community it stands in
+(spain_unciv_canadas, summary.canadas), and so do those with a main Roman road, with one rule of their own
+(spain_unciv_calzadas, summary.calzadas). Seven Spanish monuments are World Wonders a city can build, each built faster by the community it stands in
 (spain_unciv_wonders.buildable, summary.buildable_wonders), and a city with a Granary can build a grain silo, with FEGA's
 figures for the State's network in its Civilopedia (spain_unciv_silos.summary, summary.grain_silo). Corsairs can land
 on the Mediterranean communities' coast, and a coastal watchtower warns of them (spain_unciv_raids.summary,
@@ -69,6 +70,7 @@ from ..sources.es.provinces import COMMUNITY_OF
 from . import lens_files
 from . import spain_flags, unciv
 from . import spain_unciv_canadas as canadas
+from . import spain_unciv_calzadas as calzadas
 from . import spain_unciv_fiestas as fiestas
 from . import spain_unciv_fire as fire
 from . import spain_unciv_silos as silos
@@ -100,7 +102,7 @@ REQUIRES = ["world.json", "cities.json", "resources.json", "lenses.json", "_worl
             "igme_minas", "siane", "natural_earth_es", "ine_censo_agrario", "ine_padron", "effis_incendios",
             "ine_censo_edad", "ine_esperanza_vida", "ine_censo_cultivos",
             *spain_wellbeing.SOURCES, "miteco_repoblaciones", "fiestas_interes_turistico", "fiestas_autonomicas",
-            "wikidata_maravillas", "fega_silos", "miteco_vias_pecuarias", "simo_aceite", *caza.SOURCES,
+            "wikidata_maravillas", "fega_silos", "miteco_vias_pecuarias", "itinere_hispania", "simo_aceite", *caza.SOURCES,
             "escasez.json", "inpro_rogativas", "_torres", spain_nombres.BABIES, *nursery.SOURCES, "patentes.json",
             "cortes.json", "huelgas.json", "sismo.json", "avisos.json", "parque.json", "balnearios.json",
             "wikidata_personajes", "personajes.json", "boe_leyes"]
@@ -669,6 +671,7 @@ def build() -> None:
         placed[k.resource] += renewables[k.key]["tiles"]
     census_areas = {**livestock, **crops}
     drove_roads = canadas.place(grid, tiles, proj, load_interim_payload("miteco_vias_pecuarias")["data"])
+    roman_roads = calzadas.place(grid, tiles, world, proj, load_interim("itinere_hispania"))
 
     cities = load_web("cities.json")
     start_list = starts(grid, tiles, cities, world["country"]["capital_city"])
@@ -733,6 +736,7 @@ def build() -> None:
         "fiesta_chain": fiestas.chain(load_interim("fiestas_interes_turistico"), load_interim("fiestas_autonomicas"),
                                       load_interim("siane")),
         "canadas": drove_roads,
+        "calzadas": roman_roads,
         "buildable_wonders": wonders.buildable(load_interim("wikidata_maravillas"), list(munis.values()),
                                                COMMUNITY_NATIONS),
         "grain_silo": silos.summary(load_interim("fega_silos")),

@@ -3053,6 +3053,39 @@ The interim (`pipeline/sources/es/vias_pecuarias.py`, F170): `miteco_vias_pecuar
 full geometry in metres, `line` the parts simplified to 10 m.
 ### tren_historia.json (lazy, Spain)
 
+### calzadas.json (lazy, Spain)
+
+`pipeline/build/spain_calzadas.py`; read by the Roman roads switch (`web/js/ext/calzadas`) the first time it turns on:
+
+```
+{"version": 1, "source": "itinere_hispania", "vintage": "2024-12-01", "doi": "10.5281/zenodo.14254118",
+ "licence": "CC BY 4.0", "attribution": str, "osm_vintage": str,          // osm_carreteras's vintage
+ "rules": {"note", "certainty", "follow", "caveat": Text},                // English in calzadas.en.json
+ "segments": [{"name": str, "type": "main"|"secondary", "cert": "certain"|"conjectured"|"hypothetical",
+               "bib": str|null, "km": its km on Spanish land (1 dec), "follow": {"ref": "A-2", "km"}|null}],
+ "links": [[a, b, segment index]],
+ "totals": {"km", "km_main", "km_secondary", "km_certain", "km_conjectured", "km_hypothetical", "km_removed",
+            "km_outside", "segments", "segments_followed", "segments_hidden", "km_hidden", "km_followed",
+            "km_followed_main",
+            "follow": {"km": 1, "cos": 0.9, "run_km": 5}}}
+```
+
+`segments` are the atlas's records that have a link, in the file's order; `name` is the record's name as Itiner-e
+writes it, most often its two end places («Caesaraugusta – Segontia»; 13 of them name one place), `bib` its reference (null
+when empty or just "Adapted from"). A segment's `km` counts its steps of 250 m whose midpoint is on a Spanish land hex,
+scaled to the length on the ellipsoid; the totals count roads drawn twice once (main roads first; `km_removed`), and
+`km_outside` is what falls in Portugal, France or the sea. `segments_hidden` / `km_hidden` are the records with counted
+km whose every link went to another segment. `follow` is the motorway with the most km along the segment (every run of
+one ref FOLLOW_RUN_KM or longer) under the rule of E672 (`totals.follow` holds its three
+thresholds). A link is two neighbouring cells `a < b` with no end on foreign land and the segment of the highest class
+on it, then the most length, then the first in the file (E671). `check(web_dir)` fails on an empty network, a bad link
+or segment index, a type or certainty outside its set and over 60 kB gzipped with the overlay (A361); it warns when an
+autovía runs along more than 30 % of the km or less than 90 % of them are conjectured (the note says nearly all).
+
+The interim (`pipeline/sources/es/itinere_hispania.py`, F287): `itinere_hispania.json` `{"doi", "attribution", "roads":
+[{"name", "type", "cert", "bib", "km", "line": [[[lon, lat], …]]}]}`, vintage `2024-12-01`; `km` is measured on the
+ellipsoid from the geometry (`Shape_Leng` is 0 on three records), `line` the parts at 5 decimals.
+
 `pipeline/build/spain_tren_historia.py`; read by the railway history lenses (`web/js/ext/railHistory`) the first time
 their panel opens: `{"version": 1, "vintage": Text, "sources": ["ferrocarril_historico"], "span": {"from": 1848, "to":
 2023}, "rule": "end_of_year", "classes": ["hsr", "iberian", "narrow"], "lines": [Text | string | null], "sections":
@@ -3764,6 +3797,10 @@ the cattle tiles those comarcas got, placed after every other resource on the ti
 `summary.deer` (`pipeline/build/spain_unciv_caza.py`, DECISIONS E448): `{"times": 2.0, "spain_per_km2": 0.631,
 "provinces": [INE codes, densest first], "placed": 5, "unplaced": 1}`, the provinces whose red, roe and fallow deer
 hunted per km² reach `times` Spain's, and how many got a Deer tile after the livestock.
+`summary.calzadas` (`pipeline/build/spain_unciv_calzadas.py`, DECISIONS E673): `{"tiles", "new_tiles", "shared",
+"min_km": 5, "land_pct", "roads_pct", "km", "stretches", "longest_stretch", "texts": {"pedia"}}`, the tiles with
+`min_km` or more of main Roman road that took a road, those that had none from the drove roads (`new_tiles`) and those
+that did (`shared`), their share of Spain's land tiles (`land_pct`) and the share with any road (`roads_pct`).
 
 `summary.fire_season` (`pipeline/build/spain_unciv_fire.py`, DECISIONS E95):
 

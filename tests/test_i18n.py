@@ -408,6 +408,7 @@ class SpanishDataTest(unittest.TestCase):
         "North Kinesis Enerji",  # the Turkish company a wind farm in powerplantmatching is named after
         "Powered by MITRAMS",  # the credit the NAP's licence asks for, word for word
         "Railways of Spain GIS",  # the title of the Universitat de Lleida's dataset, and of its article
+        "Roman roads from Hispania",  # the title of Pau de Soto's dataset of the Itiner-e atlas
         "The Spanish railway network",
         # NASA's acknowledgement for FIRMS, word for word (it names the system and the programme), and those names
         FIRMS_ACKNOWLEDGEMENT, "Fire Information for Resource Management System",
@@ -572,6 +573,9 @@ class EnglishDataTest(unittest.TestCase):
         # drove roads as the communities named them in MITECO's layer, the cañadas reales by their names in its data
         # dictionary, and the layer's credit line as MITECO writes it
         ("canadas.json", ".names[]"), ("canadas.json", ".itineraries[].name"), ("canadas.json", ".attribution"),
+        # Roman roads by their end places as the Itiner-e atlas writes them (Latin where known), its references and its
+        # credit line
+        ("calzadas.json", ".segments[].name"), ("calzadas.json", ".segments[].bib"), ("calzadas.json", ".attribution"),
         # railway lines, sections and stations as the Universitat de Lleida's GIS writes them ("Jativa-Grao de Valencia")
         ("tren_historia.json", ".lines[]"), ("tren_historia.json", ".sections[][]"), ("tren_historia.json", ".stations[][]"),
         ("tren_historia.json", ".corrections[].name"),  # our label of a corrected section: place names ("Sanabria-A Gudiña")
@@ -598,6 +602,9 @@ class EnglishDataTest(unittest.TestCase):
         # a noble title's dignity in English names its place as the BOE writes it ("Marquessate of Las Torres")
         **{("titulos.json", f".{k}[].name"): [re.compile(r"(?<= of ).+$")] for k in ("titles", "ambiguous", "suppressed")},
         ("unciv.json", ".summary.nations[].leader"): [re.compile(r"Junta de Comunidades")],  # Castilla-La Mancha's institution
+        # the Itiner-e atlas's author, in the mod's Civilopedia and in the credit line of the Almanac
+        **{k: [re.compile(r"Pau de Soto")] for k in (("unciv.json", ".summary.calzadas.texts.pedia"),
+                                                    ("sources.json", "[].license"))},
         # the public finance lenses' tooltip lines open with the municipality's name as the Padrón writes it
         ("hacienda_irpf.json", ".names[]"): [re.compile(r"^.+?(?=: )")],
         ("hacienda_municipios.json", ".names[]"): [re.compile(r"^.+?(?=, € per inh\.)")],

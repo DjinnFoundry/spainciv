@@ -216,6 +216,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `entsog_capacidad` | ENTSOG Transparency Platform, `operationalData` of Enagás GTS (ES-TSO-0006), indicator Firm Technical, for the gas day `DAY` pinned in `pipeline/sources/es/tuberias.py` (2026-12-01); LNG entry points and interconnection points only | ENTSOG TP terms of use: download, storage and use allowed; cite «ENTSOG TP [DD-MM-YYYY] https://transparency.entsog.eu/»; no endorsement implied | Pipelines switch: capacity of the 7 LNG terminals and the 6 international connections (F125) |
 | `wikidata_gnl` | Wikidata, LNG terminals (Q15709854) and regasification plants (Q3398676) in Spain with coordinates, one cached SPARQL query | CC0 1.0 | Pipelines switch: where the terminals stand (F126) |
 | `miteco_vias_pecuarias` | MITECO, Banco de Datos de la Naturaleza, Red General de Vías Pecuarias, `RGVP_SHP.zip` (layer of 2024-12-05, Last-Modified 2024-12-09): 51,939 pieces split by municipality, PolyLineZ in ETRS89 / UTM 30N, read from the zip; 117,756 km of geometry, 840 of it the outlines of associated places (type LA), in eleven communities and, within them, almost nothing of Zamora, Barcelona, Girona and Lleida. The fifteen itineraries' lengths of Real Decreto 925/2026, Anexo I (BOE-A-2026-22614), are the table `RD_KM` in `pipeline/build/spain_canadas.py` | Public-sector information, reusable citing the source (Ley 37/2007); «Difusión: Público» in its data dictionary | Drove roads lens, royal drove roads switch, expeditions, Unciv roads (DECISIONS E461-E464, F170) |
+| `itinere_hispania` | Zenodo 14254118, Pau de Soto (UAB), «Roman roads from Hispania», the Hispania part of the Itiner-e atlas, published 2024-12-01: six of the record's eight files (not the .sbn/.sbx spatial index), a WGS84 shapefile, each checked against the md5 Zenodo's API lists; 720 polylines (124 main, 596 secondary; 715 conjectured, 3 certain, 2 hypothetical), 41,393 km on the ellipsoid. No dates (all 0, a value the dataset does not define; Itiner-e writes 9999 for uncertain) and no Balearic roads | CC BY 4.0 (stated on the record) | Roman roads switch, Unciv roads on the main Roman roads (DECISIONS A361, E671-E673, F287) |
 | `nasa_firms_viirs` | NASA FIRMS yearly country files of VIIRS 375 m active fires (`data/country/{sensor}/{year}/{sensor}_{year}_Spain.csv`, no key): Suomi NPP 2016-2025 and NOAA-20 2018-2025, standard processing, type-0 detections only | NASA full and open data sharing, as is; the acknowledgement NASA asks for is in the credit | Wildfires day by day (`incendios_dia.json`): the detections inside the final EFFIS perimeter of each fire of 10,000 ha or more, day by day and pass by pass (DECISIONS E278-E281, A95, F115, F116) |
 | `caminos_santiago` | FEAACS «Rutas de Caminos de Santiago 2020-2026», served by IGN's Camino de Santiago WMS: one GetMap of the layer `camino_frances` as GeoJSON (`application/json;type=geojson`, CRS:84, box lon -9..0, lat 42..43.5, WIDTH=8192, about 100 m a pixel), 86 stage lines, 97 kB; and the FEAACS page of each of the 33 main stages (`url_info`), for its km and its table of towns | CC BY 4.0; credited with the CNIG's Tipo 3 formula «Obra derivada de Rutas de Caminos de Santiago 2020-2026 CC-BY 4.0 FEAACS» | The game's Camino tab: the 33 main stages of the Camino Francés, their names, km and FEAACS pages (DECISIONS E405, F156) |
 | `osm_fuentes` | OpenStreetMap via Overpass: one pinned query for `amenity=drinking_water` and `drinking_water=yes` in the box lat 42.2..43.2, lon -8.6..-1.2 (the Camino Francés, stage 1's French km included), as TSV, 9,718 rows on 3 December 2026; 9,545 kept: water points only (drinking fountains, and fountains, water points, taps, wells and springs marked drinkable), without camp sites, rest areas, toilets, shelters, troughs, or points not drinkable, private, for customers, by permit or disused | ODbL 1.0, «© colaboradores de OpenStreetMap» | The Camino tab's «Andar en agosto»: the fountains within 250 m of each stage (DECISIONS E527, F212) |
@@ -401,6 +402,23 @@ decree's Anexo I and are read as it; the Plata breaks off in Zamora. The expedit
 each community whose provinces are all covered; the daily game does not use it (untagged gaps). In the Unciv mod, the
 tiles with 5 km or more of an itinerary start with a road, a Pasture with a road gives +1 Food, and roads cost no gold
 before The Wheel and half the usual after it (DECISIONS A174, A175, E461-E464, F170).
+
+## Roman roads
+
+The «Calzadas romanas» / "Roman roads" switch in the Map menu (off by default, `#layers=…,calzadas`) draws the roads of
+Hispania of the Itiner-e atlas (Pau de Soto, Zenodo 14254118, CC BY 4.0) on hex links under any lens, a basalt-grey
+band with a thin pale edge, wide for a main road and narrow for a secondary one; the two hypothetical segments are
+dashed. Nearly every road is "conjectured" in Itiner-e (known to exist, its line placed approximately), and the
+tooltip says so; certain lines were digitised to within 50 m in mountains and 200 m on plains. The tooltip names the
+road as the atlas writes it (most often its two end places), its km in Spain, the motorway that runs along it and the atlas's
+reference. A motorway (autovía) runs along a road where an OpenStreetMap motorway with a number passes within 1 km of it, level
+with it and heading the same way, for 5 km in a row or more under one number: 2,692 of the 34,688 km on Spanish land, 15% of the
+main roads. The thresholds are conventions, and the note says that the match partly reflects how the atlas was drawn, since
+conjectured roads were placed with modern and historical maps. Roads drawn twice count once (75 km). The file has no
+Balearic roads. In the Unciv mod, the tiles with 5 km or more of a main road start with a road (335 tiles, 179 of them
+not on a drove road), and from the Classical era each city connected to the capital earns +1 Gold, a convention that
+applies to every connection. The daily game, the expeditions and the advisors do not use it (DECISIONS A361,
+E671-E673, F287).
 
 ## What's new
 
@@ -1225,6 +1243,8 @@ the site is served or packaged, `pipeline/play.py` makes from it:
   season, E95, and the raids on the coast, E534), `jsons/Buildings.json` (the buildable Spanish wonders, E259, and the
   olive mill, E428), `jsons/TileImprovements.json` (the coastal watchtower, E535), `jsons/Policies.json` (the policy
   branch «Gaceta de Madrid», A358),
+  season, E95, the raids on the coast, E534, and the Roman roads' gold per connection, E673), `jsons/Buildings.json` (the buildable Spanish wonders, E259, and the
+  olive mill, E428), `jsons/TileImprovements.json` (the coastal watchtower, E535),
   `jsons/translations/Spanish.properties` (the Spanish of the nations, the fire season and the wonders, one file
   for every feature, written by `unciv.properties`: A32; English is the mod's own text), `maps/España` (the map, gzip
   + base64 as Unciv saves it, naming the mod in `mapParameters.mods` so choosing it turns the mod on, with each
