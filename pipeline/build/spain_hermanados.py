@@ -2,14 +2,20 @@
 (web/js/ext/hermanados; DECISIONS A370, A371, E680-E682, F290).
 
 * **What counts** (E680): one twinning per pair of a municipality and a partner, whichever of the two items records it
-  (sources/es/wikidata_hermanamientos.py). A partner with an INE code is a Spanish municipality, and so is a partner
-  in Spain without one, in the municipality whose SIANE outline holds its point (a parish); a pair of two Spanish
-  municipalities is one twinning, listed under both. A municipality twinned with itself (a village of it) is left out.
+  (sources/es/wikidata_hermanamientos.py, which also merges a pact recorded on a city and on its municipality). A
+  partner with an INE code is a Spanish municipality, and so is a partner in Spain with no code at all that Wikidata
+  calls a settlement or a population entity, in the municipality whose SIANE outline holds its point (a parish); any
+  other partner in Spain (a province, an island) is left out and counted, and check() names the count. A pair of two
+  Spanish municipalities is one twinning, listed under both. A municipality twinned with itself (a village of it) is
+  left out.
 * **Where it goes**: each municipality to the hex of its capital (SIANE `centre`, spain_fiesta.municipality_cells); a
   hex's value in the browser is the sum over the municipalities whose capital it holds.
 * **Partners abroad**: their country is the group of current countries Wikidata gives them (E681), joined when there
   are several («Marruecos / Sahara Occidental»), so a disputed place is counted under all of them together and under
-  none alone. A partner's point is projected without the Canary inset; it is `in_frame` when it falls on the map and
+  none alone; each group keeps its QIDs, so the panel can show together every group that shares a country. Two
+  partners of one town left with the same name carry their first-level division («Kansas City (Misuri)»), and a
+  partner whose English name is that of a Spanish municipality and the start of its Spanish one keeps the Spanish one
+  in English («Cartagena de Indias»). A partner's point is projected without the Canary inset; it is `in_frame` when it falls on the map and
   not under the Canary box. A Canarian town keeps `true_xy`, its point without the inset, from which the browser takes
   the direction of each ray that leaves the map (A371).
 """
@@ -52,8 +58,23 @@ def rounded(xy) -> list[float]:
     return [round(xy[0], 1), round(xy[1], 1)]
 
 
+def place_name(p: dict, spanish: set[str]) -> Text:
+    """A partner abroad's name: with its first-level division when it has a namesake among the town's partners; in
+    English its longer Spanish name when the English one is a Spanish municipality's and the Spanish one starts with it
+    (Cartagena de Indias, not Cartagena; Porto stays Porto)."""
+    es, en = p["es"], p["en"]
+    if en in spanish and es != en and es.startswith(en + " "):
+        en = es
+    if r := p.get("region"):
+        es, en = f"{es} ({r['es']})", f"{en} ({r['en']})"
+    return tr(es, en)
+
+
 def group_name(qids: list[str], names: dict[str, dict]) -> Text:
-    """The name of a group of countries: «Marruecos / Sahara Occidental»; a country without a label keeps its QID."""
+    """The name of a group of countries: «Marruecos / Sahara Occidental»; a country without a label keeps its QID, and a
+    place with no current country goes under «País sin registrar»."""
+    if not qids:
+        return tr("País sin registrar", "Country not recorded")
     es = " / ".join(sorted(((names.get(q) or {}).get("es") or q for q in qids), key=str.casefold))
     en = " / ".join(sorted(((names.get(q) or {}).get("en") or q for q in qids), key=str.casefold))
     return tr(es, en)
@@ -63,9 +84,10 @@ def resolve(src: dict, index: dict[str, int], county_names: list[str], spanish_a
     """Each link's two ends: {(k, partner): (place key, start, local_name)} and counts of what was left out.
 
     A place key is ("es", county, locality name or None) or ("abroad", QID). `spanish_at(lon, lat)` → the county
-    index of the municipality holding a point in Spain without an INE code."""
+    index of the municipality holding a point in Spain without an INE code. The locality name is the partner's
+    village; `local_name` is the village of municipality k that signed the pact."""
     places = src["places"]
-    skipped = {"unknown_code": 0, "unnamed": 0, "itself": 0, "spain_unplaced": 0}
+    skipped = {"unknown_code": 0, "unnamed": 0, "itself": 0, "spain_unplaced": 0, "spain_other": 0}
     out: dict = {}
 
     def local(name: str | None, k: int) -> str | None:
@@ -82,6 +104,9 @@ def resolve(src: dict, index: dict[str, int], county_names: list[str], spanish_a
             kp = index[ine[:5]]
             key = ("es", kp, local(p.get("es"), kp) if len(ine) == 11 else None)
         elif SPAIN in p.get("countries", []):
+            if ine or not p.get("settled"):
+                skipped["spain_other"] += 1
+                continue
             if not p.get("coord") or (kp := spanish_at(*p["coord"])) is None:
                 skipped["spain_unplaced"] += 1
                 continue
@@ -149,13 +174,13 @@ def doc(src: dict, wi: dict, lau: dict, size: tuple[float, float], spanish_at=No
                 tally[group_of[key[1]]] = tally.get(group_of[key[1]], 0) + 1
     order = sorted(tally, key=lambda g: (-tally[g], str(group_name(list(g), names)["es"]).casefold()))
     group_index = {g: i for i, g in enumerate(order)}
-    countries = [{"name": group_name(list(g), names) if g else tr("País sin registrar", "Country not recorded"),
-                  "twinnings": tally[g]} for g in order]
+    countries = [{"name": group_name(list(g), names), "qids": list(g), "twinnings": tally[g]} for g in order]
 
     # Places: the Spanish ones by county and name, then those abroad by QID.
     keys = sorted({key for row in by_town.values() for key, _, _ in row.values()},
                   key=lambda key: (0, key[1], key[2] or "") if key[0] == "es" else (1, int(key[1][1:])))
     width, height = size
+    spanish_names = set(county_names)
     place_list = []
     for key in keys:
         if key[0] == "es":
@@ -166,7 +191,7 @@ def doc(src: dict, wi: dict, lau: dict, size: tuple[float, float], spanish_at=No
         p = places_src[key[1]]
         xy = plain(proj, *p["coord"]) if p.get("coord") else None
         inside = bool(xy) and 0 <= xy[0] <= width and 0 <= xy[1] <= height and not proj.occluded(*p["coord"])
-        place_list.append({"name": tr(p["es"], p["en"]), "county": -1, "country": group_index[group_of[key[1]]],
+        place_list.append({"name": place_name(p, spanish_names), "county": -1, "country": group_index[group_of[key[1]]],
                            "xy": rounded(xy) if xy else None, "in_frame": inside})
     place_index = {key: i for i, key in enumerate(keys)}
 
@@ -186,6 +211,7 @@ def doc(src: dict, wi: dict, lau: dict, size: tuple[float, float], spanish_at=No
         "source": SOURCE, "countries": countries, "places": place_list,
         "towns": {"columns": ["county", "cell", "xy", "true_xy", "links"], "rows": rows},
         "spain": {"towns": len(rows), "twinnings": foreign + len(spanish_pairs), "between_spanish": len(spanish_pairs)},
+        "left_out": skipped,
     }
     return out, {**src.get("counts", {}), **skipped}
 
@@ -289,10 +315,13 @@ def check_doc(d: dict, world: dict, size: int = 0) -> list[tuple[str, str]]:
         bad.append(f"{size / 1e3:.0f} kB, over the budget of {SIZE_LIMIT_KB} kB")
     if county_of and rows and all(county_of[r[1]] < 0 for r in rows):
         bad.append("no town hex has a county")
+    unplaced = {k: n for k, n in d.get("left_out", {}).items() if k.startswith("spain_") and n}
+    notes = [("NOTE", f"{FILE}.json: partners in Spain left out, neither a municipality nor a settlement inside one: "
+                      f"{unplaced} (DECISIONS E680)")] if unplaced else []
     if bad:
-        return [("FAIL", f"{FILE}.json: " + "; ".join(bad[:6]) + (f" (+{len(bad) - 6} more)" if len(bad) > 6 else ""))]
+        return [("FAIL", f"{FILE}.json: " + "; ".join(bad[:6]) + (f" (+{len(bad) - 6} more)" if len(bad) > 6 else ""))] + notes
     off = sum(1 for p in places if p["county"] < 0 and not p["in_frame"])
-    return [("NOTE", f"{FILE}.json: {size / 1e3:.0f} kB; {off} of {sum(p['county'] < 0 for p in places)} places "
+    return notes + [("NOTE", f"{FILE}.json: {size / 1e3:.0f} kB; {off} of {sum(p['county'] < 0 for p in places)} places "
                      f"abroad lie off the map"),
             ("PASS", f"{FILE}.json: {s['towns']} municipalities, {s['twinnings']} twinnings ({len(pairs)} between two "
                      f"Spanish municipalities, listed both ways); {countries[0]['name']} first")]

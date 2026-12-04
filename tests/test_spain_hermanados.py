@@ -1,6 +1,8 @@
 """hermanados.json (pipeline/build/spain_hermanados.py, DECISIONS E680, E681, A371): a small source interim on the
 real `_world` and `siane` interims (a Spanish pair, partners in and out of the map, one under the Canary box, a
-Spanish parish without an INE code, a disputed place), and check() on the built file and on broken copies of it."""
+Spanish parish without an INE code, a province and an island in Spain, a disputed place, a place with no country, an
+unnamed one, two namesakes and a namesake of a Spanish municipality), and check() on the built file and on broken
+copies of it."""
 
 import copy
 import json
@@ -22,8 +24,8 @@ def link(ine, partner, start=None, local_name=None):
     return {"ine": ine, "partner": partner, "start": start, "local": None, "local_name": local_name, "from": ["out"]}
 
 
-def place(es, coord, countries_=(), ine=None, en=None):
-    return {"es": es, "en": en or es, "coord": coord, "ine": ine, "countries": list(countries_)}
+def place(es, coord, countries_=(), ine=None, en=None, **more):
+    return {"es": es, "en": en or es, "coord": coord, "ine": ine, "countries": list(countries_), **more}
 
 
 @unittest.skipUnless(HAVE_INTERIMS, "the _world and siane interims and world.json are not built")
@@ -45,6 +47,10 @@ class DocTest(unittest.TestCase):
                     link("35016", "Q9006"), link("35016", "Q9007"), link("35016", "Q9008"),
                     link("32007", "Q9009"),  # Baños de Molgas, twinned with a parish of its own: left out
                     link("20030", "Q9009", local_name="Elgeta"),
+                    link("28079", "Q9010"), link("28079", "Q9011"), link("28079", "Q9012"),  # a province, an island,
+                    link("28079", "Q9013"),  # two settlements in Spain with no point: all four left out
+                    link("08019", "Q9014"), link("08019", "Q9015"),  # no country; no name
+                    link("41091", "Q9016", 1969), link("41091", "Q9017"), link("11012", "Q9018"),  # namesakes; Cartagena
                 ],
                 "places": {
                     "Q9001": place("Barcelona", (2.17, 41.38), ["Q29"], ine="08019"),
@@ -55,17 +61,28 @@ class DocTest(unittest.TestCase):
                     "Q9006": place("Caracas", (-66.9, 10.5), ["Q717"]),
                     "Q9007": place("Rabat", (-6.84, 34.02), ["Q1028"]),
                     "Q9008": place("El Aaiún", (-13.2, 27.15), ["Q1028", "Q6250"], en="Laayoune"),
-                    "Q9009": place("Vilariño", (-7.63751, 42.19941), ["Q29"]),
+                    "Q9009": place("Vilariño", (-7.63751, 42.19941), ["Q29"], settled=True),
+                    "Q9010": place("Provincia de Toledo", (-4.0, 39.8), ["Q29"], ine="45"),
+                    "Q9011": place("Isla de Ons", (-8.93, 42.38), ["Q29"], settled=False),
+                    "Q9012": place("Aldea", None, ["Q29"], settled=True),
+                    "Q9013": place("Caserío", None, ["Q29"], settled=True),
+                    "Q9014": place("Nueva Tabarca", (2.0, 38.0), []),
+                    "Q9015": place(None, (2.0, 37.0), ["Q142"]),
+                    "Q9016": place("Kansas City", (-94.58, 39.05), ["Q30"], region={"es": "Misuri", "en": "Missouri"}),
+                    "Q9017": place("Kansas City", (-94.68, 39.11), ["Q30"], region={"es": "Kansas", "en": "Kansas"}),
+                    "Q9018": place("Cartagena de Indias", (-75.5, 10.4), ["Q739"], en="Cartagena"),
                 },
                 "countries": {"Q45": {"es": "Portugal", "en": "Portugal"}, "Q142": {"es": "Francia", "en": "France"},
                               "Q717": {"es": "Venezuela", "en": "Venezuela"}, "Q1028": {"es": "Marruecos", "en": "Morocco"},
-                              "Q6250": {"es": "Sahara Occidental", "en": "Western Sahara"}},
+                              "Q6250": {"es": "Sahara Occidental", "en": "Western Sahara"},
+                              "Q30": {"es": "Estados Unidos", "en": "United States"}, "Q739": {"es": "Colombia", "en": "Colombia"}},
                 "counts": {},
             }
             cls.doc, cls.skipped = H.doc(src, wi, load_interim("siane"), (world["width"], world["height"]))
         cls.counties = world["counties"]
         cls.rows = {cls.counties[r[0]]["geoid"]: r for r in cls.doc["towns"]["rows"]}
         cls.names = [p["name"]["es"] if isinstance(p["name"], Text) else p["name"] for p in cls.doc["places"]]
+        cls.en = [p["name"]["en"] if isinstance(p["name"], Text) else p["name"] for p in cls.doc["places"]]
 
     def partners(self, geoid):
         out = []
@@ -85,17 +102,45 @@ class DocTest(unittest.TestCase):
         self.assertEqual(self.counties[vil["county"]]["geoid"], "32007")
         self.assertEqual(self.skipped["itself"], 1)  # Baños de Molgas with its own parish
 
+    def test_other_partners_in_spain_are_left_out_and_counted(self):
+        # The province (a code of 2 digits) and the island (not a settlement) are never placed by their point
+        self.assertEqual((self.skipped["spain_other"], self.skipped["spain_unplaced"]), (2, 2))
+        self.assertEqual(self.doc["left_out"]["spain_other"], 2)
+        madrid = [n for n, _, _ in self.partners("28079")]
+        for name in ("Provincia de Toledo", "Isla de Ons", "Aldea", "Caserío"):
+            self.assertNotIn(name, madrid)
+        world = json.loads((DATA / "world.json").read_text())
+        notes = [m for level, m in H.check_doc(self.doc, world) if level == "NOTE"]
+        self.assertTrue(any("partners in Spain left out" in m and "'spain_other': 2" in m for m in notes), notes)
+
+    def test_no_country_and_no_name(self):
+        got = {c["name"]["es"]: c for c in self.doc["countries"] if isinstance(c["name"], Text)}
+        none = got["País sin registrar"]
+        self.assertEqual((none["name"]["en"], none["qids"], none["twinnings"]), ("Country not recorded", [], 1))
+        self.assertIn("Nueva Tabarca", [n for n, _, _ in self.partners("08019")])
+        self.assertEqual(self.skipped["unnamed"], 1)
+
+    def test_namesakes_carry_their_region_and_cartagena_keeps_its_name_in_english(self):
+        sevilla = sorted(n for n, _, _ in self.partners("41091"))
+        self.assertEqual(sevilla, ["Kansas City (Kansas)", "Kansas City (Misuri)"])
+        i = self.names.index("Kansas City (Misuri)")
+        self.assertEqual(self.en[i], "Kansas City (Missouri)")
+        i = self.names.index("Cartagena de Indias")
+        self.assertEqual(self.en[i], "Cartagena de Indias")
+
     def test_countries_ranked_with_the_disputed_place_under_both_together(self):
         got = [(c["name"]["es"] if isinstance(c["name"], Text) else c["name"], c["twinnings"]) for c in self.doc["countries"]]
-        self.assertEqual(got[0], ("Francia", 2))
+        self.assertEqual(got[:2], [("Estados Unidos", 2), ("Francia", 2)])  # a tie goes by name
         self.assertIn(("Marruecos / Sahara Occidental", 1), got)
         self.assertIn(("Marruecos", 1), got)
+        joined = next(c for c in self.doc["countries"] if len(c["qids"]) > 1)
+        self.assertEqual(joined["qids"], ["Q1028", "Q6250"])
         self.assertEqual(self.doc["spain"]["twinnings"], sum(c["twinnings"] for c in self.doc["countries"]) + 2)
 
     def test_in_frame(self):
         frame = {n: p["in_frame"] for n, p in zip(self.names, self.doc["places"]) if p["county"] < 0}
-        self.assertEqual(frame, {"Lisboa": True, "Burdeos": False, "Mar": False, "Caracas": False, "Rabat": True,
-                                 "El Aaiún": False})
+        self.assertEqual({n: frame[n] for n in ("Lisboa", "Burdeos", "Mar", "Caracas", "Rabat", "El Aaiún")},
+                         {"Lisboa": True, "Burdeos": False, "Mar": False, "Caracas": False, "Rabat": True, "El Aaiún": False})
 
     def test_true_xy_only_for_the_canaries(self):
         palmas, madrid = self.rows["35016"], self.rows["28079"]
@@ -107,7 +152,7 @@ class DocTest(unittest.TestCase):
         world = json.loads((DATA / "world.json").read_text())
         got = H.check_doc(self.doc, world)
         self.assertEqual(got[0][0], "FAIL")
-        self.assertIn("Madrid has 4 twinnings", got[0][1])
+        self.assertIn("Madrid has 4 twinnings", got[0][1])  # the four abroad; the Spanish ones left out
         self.assertNotIn("listed back", got[0][1])
         self.assertNotIn("off the map", got[0][1])
 
