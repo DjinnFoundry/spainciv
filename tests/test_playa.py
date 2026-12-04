@@ -9,6 +9,8 @@ from pathlib import Path
 
 from pipeline import countries
 from pipeline.build import spain_playa as P
+from pipeline.build.world import COAST, LAKE, LAND, OCEAN, WATER
+from pipeline.core.hexgrid import HexGrid
 from pipeline.core.geo import R_EARTH_KM, flat_km, haversine_km
 
 STEP = 0.05  # degrees between the vertices of the made-up outlines (about 4 to 5.5 km at 40° N)
@@ -186,12 +188,14 @@ class DriveTest(unittest.TestCase):
 
 
 class CheckTest(unittest.TestCase):
-    """check() on a web folder with a 4 × 3 grid: row 0 sea, rows 1–2 land of a peninsula province (hexes 4–11)."""
+    """check() on a web folder with a 4 × 3 grid: row 0 sea, rows 1–2 land of a peninsula province (hexes 4–11).
+    `lake` turns those land hexes into a lake (owner WATER, water LAKE) with no values."""
 
-    def folder(self, d, **changes):
-        n, land = 12, list(range(4, 12))
-        owner = [-1] * 4 + [0] * 8
-        world = {"grid": {"radius": 5.773502691896258, "cols": 4, "rows": 3}, "owner": owner,
+    def folder(self, d, lake=(), **changes):
+        n, land = 12, [c for c in range(4, 12) if c not in lake]
+        owner = [WATER if c < 4 or c in lake else 0 for c in range(n)]
+        water = [COAST] * 4 + [LAKE if c in lake else LAND for c in range(4, n)]
+        world = {"grid": {"radius": 5.773502691896258, "cols": 4, "rows": 3}, "owner": owner, "water": water,
                  "states": [{"fips": "28", "name": "Madrid"}], "country": {"id": "es"}}
         km = [None] * 4 + [3, 5, 8, 2, 20, 25, 30, 22]
         doc = {"km": km, "coast": [None] * 4 + [0] * 8,
@@ -223,6 +227,26 @@ class CheckTest(unittest.TestCase):
                      "410 km from the sea", "more than 9 km from the sea with a driving time of 0",
                      "drive_to indices out of range"):
             self.assertIn(part, text)
+
+    def test_land_beside_a_lake_is_not_shore(self):
+        # Hex 11 a reservoir: hex 10 beside it is 30 km from the sea, and that is no shore 30 km from the sea.
+        def lens(*land):  # values for hexes 4-10, none for the sea and the lake
+            return [None] * 4 + list(land) + [None]
+
+        with tempfile.TemporaryDirectory() as d:
+            got = self.folder(d, lake=(11,), km=lens(3, 5, 8, 2, 20, 25, 30), coast=lens(*[0] * 7),
+                              drive_min=lens(0, 0, 0, 0, 15, 20, 25), drive_km=lens(0, 0, 0, 0, 18, 24, 29),
+                              drive_to=lens(*[0] * 7), drive_from=lens(*[0] * 7))
+        self.assertEqual(got[0][0], "PASS", got)
+
+    def test_sea_cells_and_points(self):
+        grid = HexGrid(radius=5.773502691896258, cols=4, rows=3)
+        owner, water = [WATER, WATER, -2, 0], [OCEAN, LAKE, LAND, LAND]
+        self.assertEqual([P.sea_cell(owner, water, c) for c in range(4)], [True, False, False, False])
+        owner, water = [WATER] * 4 + [0] * 8, [OCEAN, COAST, LAKE, LAKE] + [LAND] * 8
+        on = [P.sea_hex(grid, owner, water, grid.center(*grid.col_row(c))) for c in range(4)]
+        self.assertEqual(on, [True, True, False, False])
+        self.assertTrue(P.sea_hex(grid, owner, water, (-1e6, -1e6)))  # off the grid counts as sea
 
     def test_the_road_shorter_than_the_straight_line(self):
         with tempfile.TemporaryDirectory() as d:
