@@ -13,7 +13,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   esa costa, de Torreblanca (1397) a San Ginés de la Jara (1640), que se nombran primero y no se cuentan; en inglés,
   con su nombre inglés de Wikidata. En el móvil, un toque abre el tooltip. Los hexágonos de interior quedan sin valor,
   porque la lente no busca torres allí. La descripción dice lo que falta: Wikidata clasifica algunas torres valencianas
-  como torres fortificadas, otra clase, y cuenta como torres algunos faros y castillos (A232, E532, E533, F216-F218).
+  como torres fortificadas, otra clase, y cuenta como torres algunos faros y castillos (A232, E532, E533, F216, F217, F246).
 - **Unciv: desembarco en la costa y torre almenara.** Entre la Edad Media y la Industrial, cada 10 turnos pueden
   desembarcar corsarios en Andalucía, Illes Balears, Cataluña, la Comunitat Valenciana y Murcia, más a menudo cuanta
   más costa tienen. Con una torre almenara por ciudad de la costa, la alarma llega a tiempo y solo se pierde la

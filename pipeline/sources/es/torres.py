@@ -29,7 +29,7 @@ BIC = "Q23712"  # Bien de Interés Cultural (P1435)
 MUNICIPALITY = "Q2074737"  # municipality of Spain (P31, or a subclass: municipality of Catalonia)
 SACK, SLAVE_RAID = "Q19841484", "Q7539194"
 TOWERS, SACKS = "towers.json", "sacks.json"
-MARKUP = "''"  # wiki italics left in a label («Torre Nova Torre del Llatzaret)''»): the label is broken (F218)
+MARKUP = "''"  # wiki italics left in a label («Torre Nova Torre del Llatzaret)''»): the label is broken (F246)
 OTHER_LANGUAGES = LANGUAGES.split(",")[1:]  # the fallback for a broken Spanish label, in LANGUAGES' order
 TOWERS_QUERY = """SELECT ?s ?sLabel ?t ?coord ?bic ?muni ?muniLabel ?muniEs ?eswiki ?alt WHERE {
   ?s wdt:P31 ?t. ?t wdt:P279* wd:%s.

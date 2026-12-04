@@ -2674,7 +2674,7 @@ against its table's 18.
 ### The `_torres` interim (Spain)
 
 `pipeline/build/spain_torres.py`, from the interim `wikidata_torres.json` (`pipeline/sources/es/torres.py`:
-`{"retrieved", "towers": [{"qid", "name" (a label with wiki markup gives way to another language's, F218), "points":
+`{"retrieved", "towers": [{"qid", "name" (a label with wiki markup gives way to another language's, F246), "points":
 [[lon, lat]], "bic": bool, "municipality" (a municipality of Spain first, then the lowest QID), "wiki"}], "sacks":
 [{"qid", "name", "en" | null (English label), "year" | null, "points": [[lon, lat]] (its own, else its places'),
 "participants": [qid]}], "blank_points": n}`, vintage `Wikidata, YYYY-MM-DD`). `_torres.json`: `{"towers": [{"qid", "name", "lon", "lat",
