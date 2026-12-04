@@ -77,10 +77,12 @@ export function coverage(c) {
     leftOut: c.left_out };
 }
 
-// --- the vote-share lens (DECISIONS E590-E592) -----------------------------------------------------------------------
-// An election's `options` are its lists with enough of the vote, its blocs and the rest: [{key, kind: "list" | "bloc"
-// | "other", list?, bloc?, share}], the most voted list first; data/elecciones_cuotas/<id>.json has one land-cells
-// array per option, each hex's share of the valid vote in ‰.
+// --- the vote-share lens (DECISIONS E590-E592, E611) ------------------------------------------------------------------
+// An election's `options` are its lists with enough of the vote, its blocs in each view and the rest: [{key, kind:
+// "list" | "bloc" | "other", list?, bloc?, view?, share}], the most voted list first; data/elecciones_cuotas/<id>.json
+// has one land-cells array per option, each hex's share of the valid vote in ‰. The blocs come in two views (A300):
+// "territorial", keys "bloc:<id>", with the nationalists apart, and "familia", keys "familia:<id>", with them by their
+// European family; elecciones.json's voto.blocs lists every bloc of both, [{id, key, view, name}].
 
 /** The lens id of the vote-share lens. */
 export const VOTE = "voto";
@@ -92,9 +94,28 @@ export function optionIndex(options, key) {
   return k < 0 ? 0 : k;
 }
 
-/** A key a link may carry: a party clave, "bloc:<id>" or "otros"; anything else is null. */
+/** A key a link may carry: a party clave, "bloc:<id>", "familia:<id>" or "otros"; anything else is null. */
 export function parseOption(value) {
-  return typeof value === "string" && /^[\p{L}\p{N} .+¡!'-]{1,40}$|^bloc:[a-z]+$/u.test(value) ? value : null;
+  return typeof value === "string" && /^[\p{L}\p{N} .+¡!'-]{1,40}$|^(bloc|familia):[a-z]+$/u.test(value) ? value : null;
+}
+
+/** The view of the blocs an option key belongs to: "familia" for "familia:<id>", "territorial" for "bloc:<id>", null
+ *  for a list or the rest (they are in both). */
+export function viewOf(key) {
+  return /^familia:/.test(key ?? "") ? "familia" : /^bloc:/.test(key ?? "") ? "territorial" : null;
+}
+
+// The blocs that have no namesake in the other view stand for each other: the nationalists apart and those of them
+// without a European family.
+const PAIRED = { territorial: "sin", sin: "territorial" };
+
+/** The key that stands for `key` in `view` (voto.blocs): the bloc of the same id, else its PAIRED one, else the view's
+ *  first bloc. A list, the rest, or a bloc of `view` already stay as they are. */
+export function counterpart(blocs, key, view) {
+  const b = blocs.find((x) => x.key === key);
+  if (!b || b.view === view) return key;
+  const mine = blocs.filter((x) => x.view === view);
+  return (mine.find((x) => x.id === b.id) ?? mine.find((x) => x.id === PAIRED[b.id]) ?? mine[0])?.key ?? key;
 }
 
 /** The share of option `k` per cell, 0–1 (null off the land or without a result): a fresh array. */
@@ -107,7 +128,7 @@ export function shareValues(file, k, index) {
 /** How the panel, the heading and the tooltip name an option. */
 export function optionLabel(option, lists, parties, voto) {
   if (!option) return "?";
-  if (option.kind === "bloc") return voto.blocs.find((b) => b.id === option.bloc)?.name ?? option.bloc;
+  if (option.kind === "bloc") return voto.blocs.find((b) => b.key === option.key)?.name ?? option.bloc;
   if (option.kind === "other") return voto.others;
   return listLabel(lists, option.list, parties);
 }

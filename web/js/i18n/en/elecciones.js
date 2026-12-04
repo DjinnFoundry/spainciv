@@ -35,6 +35,7 @@ export default {
   "elecciones.voto.tip": "{name} {pct} (Spain: {spain})",
   "elecciones.voto.loadError": "That vote map could not be loaded: the map keeps the one it had.",
   "elecciones.voto.rule": "The blocs are this map's classification, with one rule for every party.",
+  "elecciones.voto.ruleFamilia": "In this view, nationalist and regionalist parties go with their European family.",
   "elecciones.voto.ruleLink": "The rule and each party's bloc",
   "elecciones.base.sections": "By census section: {sections} sections in {municipalities} municipalities share their polling stations' votes among the hexes they cover.",
   "elecciones.base.municipalities": "By municipality: each one shares its votes among its hexes as it shares its population.",

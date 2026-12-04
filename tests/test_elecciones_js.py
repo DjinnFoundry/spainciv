@@ -59,7 +59,7 @@ class ModelTest(unittest.TestCase):
             const opts = [{ key: 'PP', kind: 'list', list: 0, share: 0.33 }, { key: 'PSOE', kind: 'list', list: 1, share: 0.32 },
                           { key: 'bloc:izquierda', kind: 'bloc', bloc: 'izquierda', share: 0.44 }, { key: 'otros', kind: 'other', share: 0.02 }];
             const lists = [{ siglas: 'PP', party: 0 }, { siglas: 'PSOE', party: 1 }], parties = [{ name: 'PP' }, { name: 'PSOE' }];
-            const voto = { blocs: [{ id: 'izquierda', name: 'Izquierda' }], others: 'Otras candidaturas' };
+            const voto = { blocs: [{ id: 'izquierda', key: 'bloc:izquierda', view: 'territorial', name: 'Izquierda' }], others: 'Otras candidaturas' };
             const index = E.landIndex([0, -1, 2]);
             out({ idx: [null, 'PSOE', 'bloc:izquierda', 'CiU'].map((k) => E.optionIndex(opts, k)),
                   parse: ['PSOE', 'bloc:izquierda', 'otros', '¡TERUEL EXI', 'EH Bildu', 'U.P.N.', 'NA+', '<b>', 'bloc:Izq', 'x'.repeat(41)].map(E.parseOption),
@@ -72,15 +72,37 @@ class ModelTest(unittest.TestCase):
         self.assertIsNone(got["none"])
         self.assertEqual(got["labels"], ["PP", "PSOE", "Izquierda", "Otras candidaturas"])
 
+    def test_the_two_views_of_the_blocs(self):
+        got = model("""
+            const blocs = ['izquierda', 'derecha', 'centro', 'territorial'].map((id) => ({ id, key: `bloc:${id}`, view: 'territorial', name: id }))
+              .concat(['izquierda', 'derecha', 'centro', 'sin'].map((id) => ({ id, key: `familia:${id}`, view: 'familia', name: `${id} (UE)` })));
+            const voto = { blocs, others: 'Otras' };
+            out({ parse: ['familia:centro', 'familia:Centro', 'familias:centro'].map(E.parseOption),
+                  views: ['bloc:centro', 'familia:sin', 'PSOE', 'otros', null].map(E.viewOf),
+                  label: E.optionLabel({ key: 'familia:centro', kind: 'bloc', bloc: 'centro', view: 'familia' }, [], [], voto),
+                  to: [['bloc:izquierda', 'familia'], ['familia:izquierda', 'territorial'], ['bloc:territorial', 'familia'],
+                       ['familia:sin', 'territorial'], ['bloc:centro', 'territorial'], ['PSOE', 'familia'], [null, 'familia'],
+                       ['otros', 'territorial']].map(([k, v]) => E.counterpart(blocs, k, v)),
+                  first: E.counterpart(blocs.filter((b) => b.id !== 'sin'), 'bloc:territorial', 'familia') });""")
+        self.assertEqual(got["parse"], ["familia:centro", None, None])
+        self.assertEqual(got["views"], ["territorial", "familia", None, None, None])
+        self.assertEqual(got["label"], "centro (UE)")
+        self.assertEqual(got["to"], ["familia:izquierda", "bloc:izquierda", "familia:sin", "bloc:territorial",
+                                     "bloc:centro", "PSOE", None, "otros"])
+        self.assertEqual(got["first"], "familia:izquierda")  # no namesake and no pair: the view's first bloc
+
 
 @unittest.skipUnless(NODE, "node is not installed")
 class PanelTest(unittest.TestCase):
     """The extension on Spain's data, opened from links; the dock keeps the elements it is asked for. `votesAfter`
     holds elecciones_votos.json back until the test releases it (`release()`); `votesFail` makes it fail."""
 
-    def open(self, link: str, then: str = "", data=("elecciones", "elecciones_votos"), pre: str = ""):
+    def open(self, link: str, then: str = "", data=("elecciones", "elecciones_votos"), pre: str = "", lang: str = "es"):
         return run(f"""
-            setCountry({{ country: {{ ...world.country, lang: 'es', locale: 'es-ES', data: {json.dumps(list(data))} }} }}, null);
+            setCountry({{ country: {{ ...world.country, lang: {json.dumps(lang)}, locale: {json.dumps('es-ES' if lang == 'es' else 'en-GB')}, data: {json.dumps(list(data))} }} }}, null);
+            // The English page lays the .en.json texts over the Spanish file, as the app does.
+            const lay = (a, b) => {{ for (const k in b) a[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] ? lay(a[k], b[k]) : b[k]; return a; }};
+            const fileL = (n) => {json.dumps(lang)} === 'es' ? file(n) : lay(file(n), JSON.parse(readFileSync(`sites/es/data/${{n}}.en.json`, 'utf8')));
             const app = spainApp({json.dumps(link)});
             const els = new Map(), loads = [];
             const keep = (el) => Object.assign(el, {{ querySelector: (sel) => (els.has(sel) || els.set(sel, keep(fakeEl())), els.get(sel)) }});
@@ -92,7 +114,7 @@ class PanelTest(unittest.TestCase):
                 if (votesAfter) await new Promise((r) => (release = r));
                 if (votesFail) throw new Error('HTTP 503');
               }}
-              return file(n);
+              return fileL(n);
             }};
             const lens = (id) => app.lensById.get(id);
             const base = lens('elecciones').values, votes = file('elecciones_votos'), doc = file('elecciones');
@@ -112,7 +134,7 @@ class PanelTest(unittest.TestCase):
                        national: g('[data-national]').textContent ?? null, status: g('[data-status]').textContent ?? null,
                        pick: g('[data-pick]').value ?? null, pickOff: !!g('[data-pick]').disabled,
                        nextOff: !!g('[data-step="1"]').disabled, prevOff: !!g('[data-step="-1"]').disabled,
-                       playOff: !!g('[data-play]').disabled }};
+                       playOff: !!g('[data-play]').disabled, dock: app.dockEl?.innerHTML ?? null }};
             }};
             {pre}
             (await import('./web/js/ext/elecciones/index.js')).install(app);
@@ -308,6 +330,8 @@ class PanelTest(unittest.TestCase):
           return Array.from(index, (j) => (j < 0 || file2(id).shares[k][j] == null ? null : file2(id).shares[k][j] / 1000)); };
         globalThis.extra = { heading: v.heading, option: v.option, ramp: v.ramp, domain: v.domain, national: v.national,
           pickHidden: !!g('[data-option-wrap]').hidden, ruleHidden: !!g('[data-rule]').hidden,
+          viewHidden: !!g('[data-view-wrap]').hidden, view: g('[data-view]').value ?? null,
+          rule: g('[data-rule-text]').textContent ?? null, note: v.note,
           options: g('[data-option]').innerHTML ?? '', base: g('[data-base]').textContent ?? null,
           tip: v.tip(v.values.findIndex((x) => x != null)), styles: doc.voto.styles, numbers: [...numbers],
           matches: (id, key) => JSON.stringify(v.values) === JSON.stringify(expect(id, key)) };
@@ -368,7 +392,67 @@ class PanelTest(unittest.TestCase):
         got = self.open("#lens=participacion", then=self.VOTE, pre=self.PRE)
         self.assertTrue(got["extra"]["pickHidden"])
         self.assertTrue(got["extra"]["ruleHidden"])
+        self.assertTrue(got["extra"]["viewHidden"])
         self.assertEqual(got["extra"]["numbers"], [])
+
+    def test_the_view_of_the_blocs_opens_on_the_nationalists_apart(self):
+        got = self.open("#lens=voto", then=self.VOTE, pre=self.PRE)
+        x = got["extra"]
+        self.assertFalse(x["viewHidden"])
+        self.assertEqual(x["view"], "territorial")
+        self.assertIn('<option value="bloc:territorial">Nacionalistas y regionalistas · ', x["options"])
+        self.assertNotIn("familia:", x["options"])
+        self.assertEqual(x["rule"], "Los bloques son una clasificación de este mapa, con una regla para todos los "
+                                    "partidos.")
+        html = got["dock"]
+        self.assertIn('<option value="territorial">Nacionalistas aparte</option>'
+                      '<option value="familia">Por familia europea</option>', html)
+
+    SWITCH = """
+        const sel = els.get('[data-view]'), writes = [];
+        app.hash.update = () => writes.push(app.keys.get('partido').get());
+        sel.value = 'familia'; sel.onchange();
+        for (let i = 0; i < 6; i++) await tick();"""
+
+    def test_switching_the_view_swaps_a_bloc_for_its_counterpart(self):
+        for link, to in (("#lens=voto&partido=bloc:izquierda", "familia:izquierda"),
+                         ("#lens=voto&partido=bloc:territorial", "familia:sin")):
+            with self.subTest(link=link):
+                got = self.open(link, then=self.SWITCH + self.VOTE + "globalThis.extra.writes = writes;", pre=self.PRE)
+                x = got["extra"]
+                self.assertEqual((x["option"], x["view"], x["writes"]), (to, "familia", [to]))
+                self.assertEqual(x["ramp"], x["styles"][to]["ramp"])
+                self.assertIn('<optgroup label="Bloques"><option value="familia:izquierda">Izquierda (por familia '
+                              'europea) · ', x["options"])
+                self.assertNotIn("bloc:", x["options"])
+                self.assertEqual(x["rule"], "En esta vista, los nacionalistas y regionalistas van con su familia "
+                                            "europea.")
+                self.assertIn("En esta vista, cada partido nacionalista o regionalista va con su familia europea",
+                              x["note"])
+
+    def test_switching_the_view_with_a_list_keeps_the_map(self):
+        got = self.open("#lens=voto", then=self.SWITCH + self.VOTE + "globalThis.extra.writes = writes;", pre=self.PRE)
+        x = got["extra"]
+        self.assertTrue(x["mPp"])
+        self.assertEqual((x["option"], x["view"], x["writes"], x["numbers"]), ("PP", "familia", [], []))
+        self.assertIn("familia:izquierda", x["options"])
+
+    def test_a_link_with_a_familia_bloc_opens_its_view(self):
+        got = self.open("#lens=voto&eleccion=1996-03&partido=familia:centro", then=self.VOTE, pre=self.PRE)
+        x = got["extra"]
+        self.assertEqual((x["option"], x["view"], got["key"]), ("familia:centro", "familia", "1996-03"))
+        self.assertEqual(x["heading"], "Centro (por familia europea), parte del voto · generales de marzo de 1996")
+        self.assertEqual(x["numbers"], ["elecciones_cuotas/1996-03"])
+        self.assertEqual(x["domain"], x["styles"]["familia:centro"]["domain"])
+        self.assertEqual(got["label"], "Centro (por familia europea) en España, residentes en España")
+        self.assertRegex(x["tip"], "^Centro \\(por familia europea\\) \\d+,\\d\u00a0% \\(España: ")
+
+    def test_the_view_in_english(self):
+        got = self.open("#lens=voto&partido=familia:sin", then=self.VOTE, pre=self.PRE, lang="en")
+        x = got["extra"]
+        self.assertEqual(x["rule"], "In this view, nationalist and regionalist parties go with their European family.")
+        self.assertIn('<option value="familia">By European family</option>', got["dock"])
+        self.assertIn("Nationalists and regionalists without a European family", x["heading"])
 
 
 # The stand-in app of tests/js_app.py (real hash state and history) with this extension and Spain's election files.
