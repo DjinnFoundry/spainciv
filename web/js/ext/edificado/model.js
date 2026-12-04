@@ -1,5 +1,5 @@
 // The rules of «Cómo creció tu pueblo» that need no canvas (ext/edificado/index.js draws; tests/test_edificado_js.py
-// runs this in node). edificado.json is described in docs/DATA_CONTRACTS.md (DECISIONS A377, E686-E688).
+// runs this in node). edificado.json is described in docs/DATA_CONTRACTS.md (DECISIONS A377, E686-E691).
 //
 // Every year rule lives here and nowhere else: what stood by the end of a year (the cumulative footprint of the
 // buildings standing today dated in it or before; the first year holds everything older), the year half of today's
@@ -8,10 +8,19 @@ import { approxPct } from "../../approx.js";
 import { t } from "../../i18n.js";
 import { fixed, int } from "../../format.js";
 
-export { next, parseYear, prev, yearOf } from "../railHistory/model.js";
+import { yearOf } from "../railHistory/model.js";
+
+export { next, prev, yearOf } from "../railHistory/model.js";
 
 export const MIN_DATED = 20; // fewer dated buildings in a hex and the half year is not said (a convention, E687)
 const HA = 1e4; // m² in a hectare
+
+/** A year from the URL within the data's span: an earlier one is the first year («1900 o antes» holds it), a later
+ * one the last; null when it is no four-digit year. */
+export function clampYear(v, P) {
+  const y = yearOf(v);
+  return y == null ? null : Math.min(P.to, Math.max(P.from, y));
+}
 
 /** The file in typed arrays: P.cum[r * P.n + k] the cumulative footprint of row r by the end of from + k (units of
  * unit_m2), P.cells[r] its hex, P.dated[r] its dated buildings; P.noData the hexes under the coverage rule; P.row the
@@ -99,6 +108,22 @@ export function nationalAt(P, y) {
   const sum = (xs, j) => xs.slice(0, j + 1).reduce((s, v) => s + v, 0);
   const res = sum(nat.res, i), other = sum(nat.other, i), total = sum(nat.res, P.n - 1) + sum(nat.other, P.n - 1);
   return { res, other, ha: res + other, n: sum(nat.n, i), share: total > 0 ? (res + other) / total : 0 };
+}
+
+const COMPASS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
+/** The names of a list's hexes, [{name, x, y}] in map km (y down): a name that appears more than once carries the
+ * compass point of each hex seen from the mean of that name's hexes («Madrid (norte)»; game.dir.* are the words). */
+export function namesApart(items) {
+  const groups = new Map();
+  for (const it of items) groups.set(it.name, [...(groups.get(it.name) || []), it]);
+  return items.map((it) => {
+    const g = groups.get(it.name);
+    if (g.length < 2) return it.name;
+    const east = it.x - g.reduce((s, o) => s + o.x, 0) / g.length, north = g.reduce((s, o) => s + o.y, 0) / g.length - it.y;
+    if (!east && !north) return it.name;
+    const dir = COMPASS[((Math.round(Math.atan2(east, north) / (Math.PI / 4)) % 8) + 8) % 8];
+    return t("edificado.top.where", { name: it.name, dir: t(`game.dir.${dir}`) });
+  });
 }
 
 // --- words ------------------------------------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 """«Cómo creció tu pueblo» in the browser: the year rules (web/js/ext/edificado/model.js) on a made-up file and on
 Spain's edificado.json, and the extension (index.js) driven with the URL, the modes and the events of app/api.js
-(tests/js_app.py). Run with node; skipped without it (DECISIONS A377, E686-E688)."""
+(tests/js_app.py). Run with node; skipped without it (DECISIONS A377, E686-E691)."""
 
 import json
 import subprocess
@@ -80,6 +80,15 @@ class ModelTest(unittest.TestCase):
                                         "En 1910 está en pie todo lo que hoy hay edificado."])
         self.assertEqual(got["label"], ["1900 o antes", "1905"])
 
+    def test_a_year_out_of_the_span_is_brought_into_it(self):
+        got = run("out(['1850', '1905', '2999', 'x', null].map((v) => M.clampYear(v, T)));")
+        self.assertEqual(got, [1900, 1905, 1910, None, None])
+
+    def test_a_name_twice_in_a_list_carries_its_compass_point(self):
+        got = run("""out(M.namesApart([{ name: 'Madrid', x: 0, y: 0 }, { name: 'Getafe', x: 5, y: 5 },
+                                        { name: 'Madrid', x: 0, y: 10 }, { name: 'Madrid', x: 0, y: 5 }]));""")
+        self.assertEqual(got, ["Madrid (norte)", "Getafe", "Madrid (sur)", "Madrid"])  # map y runs down
+
     def test_tooltips(self):
         got = run("out([M.hexTip(T, 1, 1905, 'Benidorm'), M.hexTip(T, 4, 1905, 'X'), M.halfTip(T, 1), M.hexTip(T, 2, 1900, 'Y')]);")
         self.assertEqual(got, ["Benidorm: 0,30 ha edificadas ya en 1905, el 75 % de lo que hay hoy", None,
@@ -116,6 +125,9 @@ class SpainTest(unittest.TestCase):
 
 
 APP = app_script("edificado", ["edificado"]) + """
+const { makeGrid } = await import('./web/js/hex.js');
+Object.assign(app.w, { grid: makeGrid(world.grid) });
+Object.assign(app.w.raw, { county: world.county, counties: world.counties });
 const shown = () => ({ hash: location.hash, mode: app.mode, year: dock?.querySelector('.tl-y').textContent ?? null,
                        lens: state.lens?.name ?? null, refreshed });
 """
@@ -142,12 +154,61 @@ class ExtensionTest(unittest.TestCase):
         self.assertEqual(got["scale"], "log")
         self.assertTrue(0 < got["domain"][0] < got["domain"][1])
 
-    def test_a_year_outside_the_data_is_the_last_year(self):
+    def test_a_year_outside_the_data_is_brought_into_it_and_the_url_rewritten(self):
         doc = json.loads(DOC.read_text(encoding="utf-8"))
-        for year in ("1700", "2999"):
+        for year, shows, kept in (("1700", "1900 o antes", doc["from"]), ("2999", str(doc["to"]), doc["to"])):
             with self.subTest(year):
-                got = drive(f"await go('#lens=built_by&edificado={year}'); out(shown());")
-                self.assertEqual((got["mode"], got["year"]), ("edificado", str(doc["to"])))
+                got = drive(f"await go('#lens=built_by&edificado={year}'); await settle(); out(shown());")
+                self.assertEqual((got["mode"], got["year"]), ("edificado", shows))
+                self.assertEqual(got["hash"], f"#lens=built_by&edificado={kept}")
+
+    def test_the_phone_key_follows_a_slider_let_go(self):
+        got = drive("""
+            await go('#lens=built_by&edificado=2010');
+            const cap = () => dock.querySelector('.pk-key').querySelector('.pk-cap').textContent;
+            const before = cap(), slider = dock.querySelector('.tl-slider');
+            for (const v of [1990, 1960, 1940]) { slider.value = String(v); slider.oninput(); }
+            await new Promise((r) => setTimeout(r, 300));
+            slider.onchange();
+            await new Promise((r) => setTimeout(r, 300));
+            await settle();
+            out({ before, after: cap(), ...shown() });
+        """)
+        self.assertEqual(got["before"], "Hectáreas en pie de 2010 o antes")
+        self.assertEqual((got["after"], got["year"], got["hash"]), ("Hectáreas en pie de 1940 o antes", "1940",
+                                                                    "#lens=built_by&edificado=1940"))
+
+    def test_the_half_view_hides_what_follows_the_year(self):
+        got = drive("""
+            await go('#lens=built_half');
+            const half = { tools: dock.querySelector('.ed-year-tools').hidden, figures: dock.querySelector('.ed-year-figures').hidden,
+                           title: dock.querySelector('.lens-panel-head h2').textContent };
+            await setLens('built_by');
+            await settle();
+            out({ half, by: [dock.querySelector('.ed-year-tools').hidden, dock.querySelector('.ed-year-figures').hidden] });
+        """)
+        self.assertEqual(got["half"], {"tools": True, "figures": True,
+                                       "title": "Año en que se llegó a la mitad de lo edificado hoy"})
+        self.assertEqual(got["by"], [False, False])
+
+    def test_the_lists_name_the_town_under_most_footprint_and_tell_twins_apart(self):
+        got = drive("""
+            await go('#lens=built_by&edificado=1965');
+            const top = dock.querySelector('.ed-top').innerHTML;
+            await paste('#lens=built_by&edificado=1900');
+            await settle();
+            out({ top, first: dock.querySelector('.ed-top').innerHTML, head: dock.querySelector('.ed-top-h').textContent,
+                  src: lensById.get('built_by').also_sources });
+        """)
+        names = __import__("re").findall(r'<b class="dk-name">([^<]+)</b>', got["top"])
+        self.assertEqual(len(names), 8)
+        self.assertEqual(len(set(names)), 8, names)  # twins carry their compass point
+        self.assertTrue(any(n.startswith("Madrid (") for n in names), names)
+        self.assertNotIn("Arcos de la Frontera", names)  # its reservoir is not a building (E689)
+        self.assertEqual(got["head"], "Dónde más queda de 1900 o antes")
+        self.assertIn("quedan ", got["first"])
+        self.assertNotIn(" más<", got["first"])
+        self.assertEqual(got["src"], ["navarra_edificios", "bizkaia_edificios", "araba_edificios"])
 
     def test_a_year_change_refreshes_the_lens_and_a_step_writes_the_url(self):
         got = drive("""
@@ -185,13 +246,14 @@ class ExtensionTest(unittest.TestCase):
             const l = lensById.get('built_half');
             const vals = l.values.filter((v) => v != null);
             out({ mode: app.mode, n: vals.length, min: Math.min(...vals), max: Math.max(...vals), domain: l.domain,
-                  first: l.format_value(1900), nul: l.null_label });
+                  first: l.format_value(1900), mid: l.format_value(1962.5), nul: l.null_label });
         """)
         self.assertEqual(got["mode"], "edificado")
         self.assertGreater(got["n"], 1000)
         self.assertGreaterEqual(got["min"], got["domain"][0])
         self.assertLessEqual(got["max"], got["domain"][1])
         self.assertEqual(got["first"], "1900 o antes")
+        self.assertEqual(got["mid"], "1963")  # a legend tick between two years
         self.assertEqual(got["nul"], "Menos de 20 edificios con año")
 
     def test_nothing_built_is_light_grey_and_no_data_reads_no_data(self):
