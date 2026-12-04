@@ -1106,12 +1106,14 @@ p > .ah-link { color: var(--gold-bright); }
   .legend.touch-details.expanded .desc { display: block; max-height: 40vh; overflow-y: auto; -webkit-line-clamp: unset; }
   .lg-cmp-toggle { min-height: 32px; padding: 2px 10px; }
   /* Finger targets of 40 px: the round buttons (✕ of every panel, the legend's) and the top bar's buttons reach out
-     with an invisible ::after, so they keep their size; the game's tabs, in a row that scrolls (and so clips), grow. */
+     with an invisible ::after, so they keep their size; the game's tabs, in a row that scrolls (and so clips), and the
+     panels' buttons grow. */
   :where(.icon-btn, #topbar .btn) { position: relative; }
   .icon-btn::after, #topbar .btn::after {
     content: ""; position: absolute; inset: min(0px, calc((100% - 40px) / 2)) min(0px, calc((100% - 40px) / 2));
   }
   .gm-tab { min-height: 40px; }
+  .btn:not(#topbar .btn) { min-height: 40px; }
   /* ...and its details toggle is the way to expand it. */
   .legend.touch-details .lg-more { display: inline-grid; place-items: center; }
   .lens-picker { width: auto; margin: 0 8px; max-height: 60vh; }

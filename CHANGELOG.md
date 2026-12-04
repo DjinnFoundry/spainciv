@@ -1055,7 +1055,8 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   con el azul del navegador; ahora llevan el dorado de los demás controles.
 - **Botones pequeños en el móvil.** El ✕ de los paneles (26 px), los botones de la leyenda (20 px) y los de la
   barra de arriba (32 × 28 px) se acertaban mal con el dedo; ahora cada uno recoge el toque en 40 px sin cambiar de
-  tamaño, y las pestañas del juego miden 40 px de alto.
+  tamaño, y las pestañas del juego y los botones de los paneles («Otra pista», «Abrir en Embalses», «Otra
+  expedición»…) miden 40 px de alto.
 - **La vista de ciudad en el móvil tapaba los créditos.** Su leyenda («Sevilla · 17 hexágonos») se ponía encima de
   la franja de fuentes que el móvil enseña bajo la barra de arriba, abierta o plegada, y tapaba el crédito de
   OpenStreetMap y el botón de la franja; el encuadre dejaba el letrero de la ciudad debajo de ella. Ahora la leyenda y

@@ -104,7 +104,8 @@ class PhoneLabelsTest(unittest.TestCase):
 
 class PhoneTapTargetsTest(unittest.TestCase):
     """On a phone the ✕ of every panel, the legend's buttons and the top bar's (26, 20 and 28 px drawn) take a 40 px
-    finger target from an invisible ::after, and the game's tabs (a scrolling row, which clips) are 40 px tall."""
+    finger target from an invisible ::after, and the game's tabs (a scrolling row, which clips) and the panels' buttons
+    are 40 px tall."""
 
     BODY = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
     PHONE = dict((sel.strip(), decl) for sel, decl in re.findall(r"([^{}]+)\{([^{}]*)\}",
@@ -117,8 +118,10 @@ class PhoneTapTargetsTest(unittest.TestCase):
         # :where() keeps the specificity at 0, so a button its own rule places (position: absolute) stays where it is.
         self.assertIn("position: relative", self.PHONE[":where(.icon-btn, #topbar .btn)"])
 
-    def test_the_game_tabs_are_40_px_tall(self):
+    def test_the_game_tabs_and_the_panels_buttons_are_40_px_tall(self):
         self.assertIn("min-height: 40px", self.PHONE[".gm-tab"])
+        # Every .btn but the top bar's, which keep their drawing inside the 40 px bar and reach out with ::after.
+        self.assertIn("min-height: 40px", self.PHONE[".btn:not(#topbar .btn)"])
 
 
 class FormControlsTest(unittest.TestCase):
