@@ -12,7 +12,7 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   del año elegido, por municipio grande o resto de provincia (Censo 2021 del INE), con chips de 1900 a 2011. El panel
   responde que el mapa no puede saber si una casa aguanta y pone el suelo y las casas de cada sitio uno al lado del
   otro, sin mezclarlos en una nota. Lleva los terremotos de intensidad VII o más del catálogo del IGN desde 1370, como
-  puntos sobre el mapa y en listas, y las cifras exactas plegadas (A272-A274, E572-E575, F236-F237).
+  aros sobre el mapa (que se pueden quitar) y en listas, y las cifras exactas plegadas (A272-A274, E572-E575, F236-F237).
 - **Favor de los consejeros.** Cada encargo cumplido suma favor con el consejero que lo pidió, una vez al día y sin bajar nunca, y cuenta desde el día siguiente. Con uno, el consejero abre el encargo con otra frase y su panel tiene una voz más, con una cifra que sus voces no decían; con tres, da una pista: la comunidad con más hexágonos que cumplen el encargo, sin cifras. El texto para compartir dice «con pista» cuando la hubo. Un pliegue al final de la pestaña «Encargo» dice dónde estás con cada consejero y cuántos encargos del sorteo pide cada uno (A144, A145, E401-E404, F155).
 - **Balnearios del Imserso.** Una lente de Vida diaria cuenta por hexágono los 76 balnearios con plazas del Programa
   de Termalismo del Imserso para 2027, leídos del anexo III de la convocatoria en el XML del BOE (BOE-A-2026-23163):

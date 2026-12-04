@@ -529,15 +529,19 @@ causa», and the red, roe and fallow deer hunted place the Unciv Deer (below). D
 The panel «¿Aguanta tu casa?» / "Will your house hold?" (`web/js/ext/sismo`, data `pipeline/build/spain_sismo.py`)
 answers its title with «this map cannot tell you» and puts two measures side by side without merging them. Two lenses
 built in the browser open it: «Aceleración sísmica» (hazards, after the burnt area), the IGN calculator's peak ground
-acceleration for a 475-year return period at each land hex's centre, on a linear scale from 0 to 0.26 g; and
+acceleration for a 475-year return period at each land hex's centre, on a square-root scale from 0 to 0.26 g; and
 «Viviendas anteriores a 1981» (daily life, after home ownership), the share of main dwellings built before the chosen
-cut (INE, Census 2021), by the 151 municipalities INE publishes and the rest of each province. A Ground | Houses switch
-moves between them with the panel open; chips change the cut at INE's band edges (1900 to 2011; the default, 1981, is
-the first edge by which half of Spain's main dwellings had been built) and only refresh the lens. A click on a land
-hex shows its card: the ground in one rounded figure, the houses (the half edge at the default cut, the share before
-the cut otherwise) with the unit's bars against Spain's outline, and the earthquakes of intensity VII or more of the
-province (a click flies to the hex). Without a hex, Spain's line and the most intense earthquakes on land. While the
-panel is open a dot marks each hex with an earthquake of intensity VII or more, bigger the stronger. The fold has the
+cut (INE, Census 2021), by the 151 municipalities INE publishes and the rest of each province, with colours fitted to
+the hexes at each cut. A listed municipality that is at the centre of no hex claims one near it; seven find none and
+stay in their province's rest, which says so (E573). A Ground | Houses switch moves between them with the panel open;
+chips, shown on the houses lens, change the cut at INE's band edges (1900 to 2011; the default, 1981, is the first edge
+by which half of Spain's main dwellings had been built) and only refresh the lens. A click on a land hex rings it and
+shows its card: the ground in one rounded figure, the houses (the band of the middle dwelling by age at the default
+cut, the share before the cut otherwise) with the unit's bars against Spain's outline, and the earthquakes of intensity
+VII or more of the province, each led by the map's municipality, with its magnitude type and the catalogue's own place
+(a click flies to the hex). Without a hex, Spain's line and the most intense earthquakes on land. While the panel is
+open a ring marks each hex with an earthquake of intensity VII or more, bigger the stronger, with a key line and a
+switch to hide them. The fold has the
 exact PGA, the province's minimum, median and maximum, the dwellings of each band, those without a year, the rules,
 the credits and the fixed line that adding or crossing the two measures does not give a house's risk. Links:
 `#lens=sismo`, `#lens=viviendas_antes&sismo_corte=1961`. Nothing feeds the daily game, the Unciv mod or the advisors

@@ -236,7 +236,7 @@ Produced by `pipeline/build/lenses.py`.
   "lenses": [{
     "id": "density", "group": "people", "name": "Population", "icon": "l-people", "emoji": "👥",
     "unit": "people / km²", "format": "int|usd|pct|float|minutes|years|duration",   // pct: 0..1; duration: minutes, shown "2 h 36 min"
-    "scale": "log|linear", "domain": [1, 2000],   // 2nd-98th percentile of the hex values, computed at build time "ramp": ["#..", "..."], "higher_is": "good|bad|neutral",
+    "scale": "log|linear", "domain": [1, 2000],   // 2nd-98th percentile of the hex values, computed at build time; a lens built in the browser may also use "sqrt" (ext/sismo) "ramp": ["#..", "..."], "higher_is": "good|bad|neutral",
     "source": "acs_5yr", "description": "...",
     "values": [number|null],       // per cell; null on non-US cells
     "values_by": "state",          // optional: `values` holds one value per world.json state instead (Spain's surnames)
@@ -2497,11 +2497,16 @@ time its panel opens; a map without the file (the US) never asks for it. About 2
   "cuts": [1900, 1921, 1941, 1951, 1961, 1971, 1981, 1991, 2001, 2011], "default_cut": 1981,   // E573
   "spain": {"principal": [11 ints], "no_consta": int, "total": int},   // main dwellings; total = Σ principal + no_consta
   "units": [{"code": "30024" | "30r", "name": Text, "province": "30", "principal": [11 ints], "no_consta": int,
-             "total": int, "rest_of"?: ["30016", "30024", …]}],   // the 151 municipalities, then the rests with data
-  "unit_of": [int | null],                // per hex, index in units (its municipality's, else its province's rest)
+             "total": int, "rest_of"?: ["30016", "30024", …], "with"?: [str]}],   // listed municipalities with a hex,
+                                          // then the rests with data; `with` names the listed ones a rest keeps
+  "unit_of": [int | null],                // per hex, index in units: the municipality that claimed it, its own
+                                          // municipality's, else its province's rest (E573)
+  "folded": ["08101", …],                 // listed municipalities with no hex, left in their province's rest (FOLDED)
   "provinces": {"30": {"pga": [min, median, max]}},   // thousandths of g over the province's land hexes
-  "quakes": [{"id": str, "date": "YYYY-MM-DD", "int": "IX-X", "int_n": 9.5, "mag"?: float, "mag_type"?: str,
-              "place": str, "cell": int, "province": "03"}],   // intensity VII or more on Spanish land, by date (E574)
+  "quakes": [{"id": str, "date": "YYYY-MM-DD", "int": "IX-X", "int_n": 9.5, "mag"?: float, "mag_type"?: "Mw" | "mbLg" | …,
+              "mag_est"?: true, "place": str, "cell": int, "province": "03"}],
+                                          // intensity VII or more on Spanish land, by date (E574); mag_type is the
+                                          // IGN code's label (ign_terremotos.MAG_TYPES), mag_est an estimate of Mw
   "left_out": {"abroad": n, "sea": n}, "rows": 318, "min_intensity": 7, "first_year": 1370,
   "rules": Text, "notes": {"no_index", "pga", "floor", "units", "intensity", "before_1370": Text},
   "links": {"pga", "book", "catalogue", "intensity", "magnitude", "ine_prov", "ine_muni": url}
@@ -2511,13 +2516,15 @@ time its panel opens; a map without the file (the US) never asks for it. About 2
 `check()` fails on: a grid node outside [0, 0.3] g; a node count more than 1 % from 7047; the PGA recomputed at the
 nodes of Lorca, Granada and Madrid not the file's; a land hex without a PGA outside `EXPLAINED` (or fewer than 99 % with
 one); `pga_floor_nodes` not the interim's; not 52 provinces and 151 municipalities; a unit or Spain whose bands do not
-add up to its total less «No consta», or provinces that do not add up to Spain; `default_cut` not the half rule's;
+add up to its total less «No consta», or provinces that do not add up to Spain; a listed municipality with no hex
+that is not in `FOLDED`, or one in `FOLDED` that has a hex again; `default_cut` not the half rule's;
 earthquakes and `left_out` not adding up to `rows`; Arenas del Rey 1884 (event 1979) not in province 18 or Lorca 2011
 (1060340) not in 30; a file over 60 kB gzipped. A negative rest of province fails in `rest_of_provinces`.
 
 Interims. `ign_peligrosidad.json` = `{"nodes": [[lon10, lat10, pga]], "rule": str, "floor_nodes": int}` (lon and lat
 in whole tenths of a degree). `ign_terremotos.json` = `{"retrieved": "YYYY-MM-DD", "query": {field: value}, "rows": n,
-"events": [{"id", "date", "time", "lat", "lon", "depth", "int", "int_n", "mag", "mag_type", "place"}]}`.
+"events": [{"id", "date", "time", "lat", "lon", "depth", "int", "int_n", "mag", "mag_type", "place"}]}`, `mag_type` the
+IGN's code as written (a code `MAG_TYPES` lacks fails).
 `ine_censo_viviendas.json` = `{"bands": [{"label", "from", "to"}], "spain": counts, "provinces": {code: counts},
 "municipalities": {code5: {"name", …counts}}}` with counts = `{"principal": [11 ints], "no_consta": int, "total": int}`.
 
