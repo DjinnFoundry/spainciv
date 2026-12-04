@@ -40,7 +40,7 @@ class AssembleTest(unittest.TestCase):
         feats = [feat(k, road=k >= 3, km=k) for k in range(10)]
         api = FakeApi(feats)
         head, posts = ih.assemble(api, limit=4, sub=2)
-        self.assertEqual(head, {"numberMatched": 10, "timeStamp": "2026-12-04T16:00:00Z", "roads": 7, "missing_rail": 0})
+        self.assertEqual(head, {"numberMatched": 10, "timeStamp": "2026-12-04T16:00:00Z", "roads": 7, "missing": 0})
         self.assertEqual(posts[0], ["VIAL_LI1", 3, -3.12346, 40.5])
         self.assertEqual(len(api.asked), 3)
         self.assertTrue(all("f=json" in u for u in api.asked))
@@ -48,7 +48,7 @@ class AssembleTest(unittest.TestCase):
     def test_a_short_page_of_railway_posts_is_asked_again_and_accepted(self):
         feats = [feat(k, road=k >= 6, km=k) for k in range(12)]
         head, posts = ih.assemble(FakeApi(feats, lost={1, 5}), limit=4, sub=2)
-        self.assertEqual((head["missing_rail"], head["roads"]), (2, 6))
+        self.assertEqual((head["missing"], head["roads"]), (2, 6))
 
     def test_a_missing_road_post_fails(self):
         feats = [feat(k, road=k >= 2, km=k) for k in range(8)]
@@ -75,27 +75,35 @@ class NameRuleTest(unittest.TestCase):
         self.assertIsNone(ih.accepted({"type": "callejero", "address": "Calle Mayor", "portalNumber": 13}, 13))
         self.assertIsNone(ih.accepted(None, 13))
 
+    def test_a_km_0_answer_names_nothing(self):
+        """CartoCiudad answers portalNumber 0 for a plain street («LES CANALS» at the LL-11's km 6)."""
+        self.assertIsNone(ih.accepted({"type": "portal", "address": "REAL", "portalNumber": 0}, 0))
+
     def test_candidates_middle_then_first_and_last(self):
         posts = [["V", km, 0.0, 0.0] for km in (4, 0, 2, 1, 3)]
-        self.assertEqual([p[1] for p in ih.candidates(posts)], [2, 0, 4])
+        self.assertEqual([p[1] for p in ih.candidates(posts)], [2, 0, 4, 1])
         self.assertEqual([p[1] for p in ih.candidates([["V", 7, 0.0, 0.0]])], [7])
+        self.assertEqual([p[1] for p in ih.candidates([["V", k, 0.0, 0.0] for k in (0, 1)])], [1, 0])
 
 
 class ResumeTest(unittest.TestCase):
     def test_names_resume_and_fall_back(self):
         posts = [["VIAL_A", km, -3.0 + km / 100, 40.0] for km in range(3)] + [["VIAL_B", 5, -4.0, 41.0],
-                                                                               ["VIAL_C", 1, -5.0, 42.0]]
-        answers = {  # by lon: VIAL_A's middle post answers another km, its first post its own
+                                                                               ["VIAL_C", 1, -5.0, 42.0],
+                                                                               ["VIAL_D", 0, -6.0, 43.0]]
+        answers = {  # by lon: VIAL_A's middle post answers another km, its first post km 0, its last post its own km
             -2.99: {"type": "portal", "address": "N-1", "portalNumber": 9},
             -3.0: {"type": "portal", "address": "N-1", "portalNumber": 0},
+            -2.98: {"type": "portal", "address": "N-1", "portalNumber": 2},
             -5.0: {"type": "portal", "address": "X", "portalNumber": 3},
+            -6.0: {"type": "portal", "address": "REAL", "portalNumber": 0},  # a street at a road's only post, km 0
         }
         with tempfile.TemporaryDirectory() as tmp, \
                 mock.patch.object(core_source, "RAW", Path(tmp)), mock.patch.object(core_fetch, "RAW", Path(tmp)):
             src = ih.IgnHitos()
             raw = Path(tmp) / src.id
             raw.mkdir()
-            head = {"numberMatched": 5, "timeStamp": "2026-12-04T16:00:00Z", "roads": 5, "missing_rail": 0}
+            head = {"numberMatched": 6, "timeStamp": "2026-12-04T16:00:00Z", "roads": 6, "missing": 0}
             (raw / ih.POSTS_FILE).write_text("".join(json.dumps(r) + "\n" for r in [head, *posts]))
             (raw / ih.NAMES_FILE).write_text(json.dumps({"v": "VIAL_B", "name": "M-30", "tried": [[5, "M-30", 5]]})
                                              + "\n" + '{"v": "VIAL_')  # a line cut by an interruption
@@ -108,11 +116,12 @@ class ResumeTest(unittest.TestCase):
 
             with mock.patch.object(src, "_get", side_effect=get):
                 src.fetch()
-            self.assertEqual(sorted(asked), [-5.0, -3.0, -2.99])  # VIAL_B not asked again
+            self.assertEqual(sorted(asked), [-6.0, -5.0, -3.0, -2.99, -2.98])  # VIAL_B not asked again
             out = src.process()
             text = (raw / ih.NAMES_FILE).read_text()
-        self.assertEqual(text.count("\n"), 4)  # the cut line kept on its own, no blank line
-        self.assertEqual((out["named_roads"], out["unnamed_roads"], out["unasked_roads"]), (2, 1, 0))
+        self.assertEqual(text.count("\n"), 5)  # the cut line kept on its own, no blank line
+        self.assertEqual((out["named_roads"], out["unnamed_roads"], out["unasked_roads"]), (2, 2, 0))
+        self.assertIn('[[0,"REAL",0]]', text)  # the km-0 answer kept in `tried`, the road left unnamed
         self.assertIn(["N-1", 0, -3.0, 40.0], out["posts"])
         self.assertIn(["M-30", 5, -4.0, 41.0], out["posts"])
         self.assertFalse(any(p[0] == "X" for p in out["posts"]))

@@ -5,12 +5,13 @@ F297, A392).
   collection, paged by `offset` following each page's `next` link until it has none. Only road posts are kept (`id`
   VIAL_PK…; the rest are railway posts), trimmed to one JSON line each, `[localid_vial, numero, lon, lat]` (a whole km,
   lon/lat to 5 decimals), in posts.jsonl. Its first line holds what the API matched (`numberMatched`), its timestamp
-  and the railway posts the API never returned; a short page is asked again in smaller pages, and the fetch fails if a road
+  and how many posts the API never returned (`missing`, all on pages that held only railway posts); a short page is asked again in smaller pages, and the fetch fails if a road
   post could be missing (assemble).
 * **Names**: the posts carry the road's id, not its name. CartoCiudad's reverse geocoder (`type=portal`) at a post of
   the road answers `{type: "portal", address: <road>, portalNumber: <km>}`; a name is taken only when `portalNumber`
-  is the post's own `numero` (the geocoder answered for that post, not for a road nearby). The middle post of the road
-  is asked first, then the first and the last. One line per road in names.jsonl, `{"v": road, "name": name | null,
+  is the post's own `numero` (the geocoder answered for that post, not for a road nearby) and that km is not 0, since
+  the geocoder also answers portalNumber 0 for a plain street («LES CANALS» at the LL-11's km 6). The middle post of
+  the road is asked first, then the first, the last and the second. One line per road in names.jsonl, `{"v": road, "name": name | null,
   "tried": [[numero, address, portalNumber], …]}`; a road whose requests failed has no line and is asked again on the
   next fetch, so an interrupted fetch resumes. The requests run like cartociudad.py's (JsonlRequests: WORKERS threads,
   RETRIES with BACKOFF).
@@ -74,11 +75,12 @@ def trim_post(feature: dict) -> list | None:
 def assemble(get, limit: int = LIMIT, sub: int = SUB_LIMIT) -> tuple[dict, list[list]]:
     """(header, road posts) of every page, `get(url)` answering each: the first page, then each page's `next` link.
 
-    The API returns some pages short (on 4 Dec 2026, 3,990 posts missing from the first four pages of 10,000, the
-    railway posts, which come first; asked again the same posts are missing). A short page is asked again in pages of
-    `sub`; a short one of those is accepted only when it holds no road post, since then what is missing can only be
-    railway posts. Otherwise, or when the pages do not reach `numberMatched`, it fails, so a road post is never lost
-    silently. The header keeps the total the API matched and the railway posts it never returned."""
+    The API returns some pages short (on 4 Dec 2026, 3,987 posts missing from the first four pages of 10,000, where
+    the railway posts come first; asked again the same posts are missing). A short page is asked again in pages of
+    `sub`; a short one of those is accepted only when the posts it does return hold no road post, as the API orders
+    posts by type: what is missing is then taken to be railway posts, though nobody has seen them. Otherwise, or when
+    the pages do not reach `numberMatched`, it fails, so a road post is never lost silently. The header keeps the total
+    the API matched and the posts it never returned (`missing`)."""
     posts, missing, url = [], 0, page_url(0, limit)
     first = get(url)
     matched, stamp, page = first["numberMatched"], first.get("timeStamp"), first
@@ -106,22 +108,24 @@ def assemble(get, limit: int = LIMIT, sub: int = SUB_LIMIT) -> tuple[dict, list[
         page = get(url)
     if reached != matched:
         raise RuntimeError(f"ign_hitos: the pages stop at {reached} posts, the API matched {matched}")
-    return {"numberMatched": matched, "timeStamp": stamp, "roads": len(posts), "missing_rail": missing}, posts
+    return {"numberMatched": matched, "timeStamp": stamp, "roads": len(posts), "missing": missing}, posts
 
 
 def candidates(posts: list[list]) -> list[list]:
-    """The posts of one road to ask for its name, in order: the middle one by km, then the first and the last."""
+    """The posts of one road to ask for its name, in order: the middle one by km, then the first, the last and the
+    second (the first is often km 0, which cannot name a road on its own: `accepted`)."""
     ordered = sorted(posts, key=lambda p: p[1])
     out = []
-    for p in (ordered[len(ordered) // 2], ordered[0], ordered[-1]):
+    for p in (ordered[len(ordered) // 2], ordered[0], ordered[-1], ordered[min(1, len(ordered) - 1)]):
         if p not in out:
             out.append(p)
     return out
 
 
 def accepted(answer: dict | None, numero: int) -> str | None:
-    """The road's name from a reverse answer at a post of km `numero`, when the answer is that post (A392)."""
-    if not answer or answer.get("type") != "portal" or not answer.get("address"):
+    """The road's name from a reverse answer at a post of km `numero`, when the answer is that post (A392). Never at
+    km 0: the geocoder answers portalNumber 0 for a plain street too, so a 0 does not show it found the post."""
+    if not numero or not answer or answer.get("type") != "portal" or not answer.get("address"):
         return None
     return answer["address"].strip() if answer.get("portalNumber") == numero else None
 
@@ -147,8 +151,8 @@ class IgnHitos(JsonlRequests, Source):
         license=f"{CREDIT} (posts); {CARTOCIUDAD_CREDIT} (names)",
         description="Every road kilometre post of the IGN's transport network (INSPIRE MarkerPost, OGC API Features): "
         "its road, its whole km and where it stands. Each road's name comes from CartoCiudad's reverse geocoder at one "
-        "of its posts, kept only when the answer gives that post's own km.",
-        used_for=["«Choques con animales» lens: each crash placed at its road and km"],
+        "of its posts, kept only when the answer gives that post's own km and that km is not 0.",
+        used_for=["«Accidentes con animales» lens: each accident placed at its road and km"],
     )
 
     def _get_json(self, url: str) -> dict:
