@@ -35,6 +35,7 @@ caption { caption-side: top; text-align: left; font-size: 13px; color: var(--ink
 details { margin: 12px 0; }
 summary { cursor: pointer; color: var(--gold); }
 @media (max-width: 480px) { th, td { padding: 6px 4px; } }
+@media (max-width: 380px) { table.narrow th, table.narrow td { padding: 6px 2px; font-size: 13px; } }
   </style>
 </head>
 <body>
@@ -47,6 +48,8 @@ summary { cursor: pointer; color: var(--gold); }
   y la tierra vecina de Portugal, Francia y el norte de África. Cada comunidad autónoma es una civilización que
   empieza en su capital (o a su lado, si otra está demasiado cerca), con su bandera y sus municipios, y Ceuta y
   Melilla son ciudades-estado.</p>
+
+  <!-- contents -->
 
   <div class="panel box downloads">
     <a href="$zip_href" download>Mod para Unciv ($zip_name)</a>
@@ -579,11 +582,165 @@ summary { cursor: pointer; color: var(--gold); }
       está avisado o en curso no llega otro aviso. Si puede pagar, la IA paga $fire_ai de cada $fire_ai_of veces.</li>
   </ul>
 
+  <h2>Huelga</h2>
+  <p>Solo las civilizaciones mayores, desde la Era Industrial. En cualquier turno los sindicatos pueden convocar una
+  <b>huelga</b>:</p>
+  <ul>
+    <li><b>$btn_strike_negotiate</b>: pagas $strike_cost de oro a velocidad normal, lo mismo que las brigadas del incendio en la Era
+      Industrial. No hay huelga.</li>
+    <li><b>$btn_strike_hold</b>: gratis. Todas tus ciudades tienen −$strike_penalty % de producción durante
+      $strike_turns turnos.</li>
+  </ul>
+  <p>Lo que es dato: el Ministerio de Trabajo y Economía Social publica cada mes los trabajadores que hicieron huelga en
+  cada provincia, y la Seguridad Social, los asalariados. El juego suma las jornadas de huelga y los asalariados de las
+  provincias de cada comunidad de $strike_from a $strike_to, los años completos; en España salen $strike_spain jornadas
+  al año por cada mil asalariados. Cada trabajador cuenta en la provincia de la cuenta de cotización de su empresa, y las
+  huelgas generales cuentan.</p>
+  <div class="scroll"><table class="narrow">
+    <caption>Jornadas de huelga al año por cada mil asalariados (media de $strike_from a $strike_to) y la probabilidad de huelga por turno.</caption>
+    <tr><th>Comunidad</th><th class=n>Jornadas al año por mil asalariados</th><th class=n>Frente a España</th><th class=n>Huelga por turno (%)</th></tr>
+    $strike_rows
+  </table></div>
+  <p>Lo que es del juego:</p>
+  <ul>
+    <li>Convención: la probabilidad es $strike_base % por las jornadas de la comunidad frente a las de España,
+      redondeada y entre $strike_low % y $strike_high %; las demás civilizaciones llevan $strike_base %. Con el
+      $strike_high % salen unas $strike_high huelgas cada 100 turnos: cuántas hay en una partida es del juego, no del
+      dato.</li>
+    <li>Convención: el precio y el castigo. Mientras dura una huelga no se convoca otra. Si puede pagar, la IA negocia
+      $fire_ai de cada $fire_ai_of veces.</li>
+  </ul>
+
+  <h2>Terremoto</h2>
+  <p>Cada $quake_every turnos, en cualquier era, puede temblar la tierra:</p>
+  <ul>
+    <li><b>$btn_quake_fast</b>: pagas el precio de las brigadas del incendio en tu era ($quake_cost_1, $quake_cost_2 o
+      $quake_cost_3 de oro a velocidad normal). Las ciudades sin construcción sismorresistente tienen −$quake_fast % de producción durante
+      $quake_fast_turns turnos.</li>
+    <li><b>$btn_quake_slow</b>: gratis. Las ciudades sin construcción sismorresistente tienen −$quake_slow % de
+      producción durante $quake_slow_turns turnos.</li>
+  </ul>
+  <p>La <b>$quake_building</b> es un edificio del mod. Pide $quake_tech, cuesta $quake_cost de producción a velocidad
+  normal y $quake_maintenance de oro por turno, y solo sirve para que la ciudad no pierda producción con un
+  terremoto.</p>
+  <p>Lo que es dato: el mapa de peligrosidad sísmica del IGN (2016) da la aceleración máxima del suelo para un periodo de
+  retorno de 475 años. El juego hace la media de los hexágonos de tierra de cada comunidad; la de España es el
+  $quake_spain % de la gravedad. Mide la sacudida que puede llegar, no cuántos terremotos hay: el catálogo de terremotos
+  de intensidad VII o más tiene muy pocos en tierra para distinguir una comunidad de otra.</p>
+  <div class="scroll"><table class="narrow">
+    <caption>Aceleración máxima del suelo media de cada comunidad, en % de la gravedad, y la probabilidad de terremoto en cada comprobación.</caption>
+    <tr><th>Comunidad</th><th class=n>Aceleración (% de g)</th><th class=n>Frente a España</th><th class=n>Terremoto por comprobación (%)</th></tr>
+    $quake_rows
+  </table></div>
+  <p>Lo que es del juego:</p>
+  <ul>
+    <li>Convención: la probabilidad de cada comprobación es $quake_base % por la aceleración de la comunidad frente a la
+      de España, redondeada y hasta $quake_high %; las demás civilizaciones llevan $quake_base %. Con el $quake_top % de
+      $quake_top_name salen unos $quake_per100 terremotos cada 100 turnos.</li>
+    <li>Convención: el precio, el castigo y el edificio. Mientras dura un castigo no llega otro terremoto. Si puede
+      pagar, la IA reconstruye deprisa $fire_ai de cada $fire_ai_of veces.</li>
+  </ul>
+
+  <h2>Temporal en la costa</h2>
+  <p>Solo las civilizaciones mayores con alguna ciudad en la costa. En cualquier turno puede llegar un temporal, con un
+  solo botón:</p>
+  <ul>
+    <li><b>$btn_storm_moor</b>: las ciudades de la costa sin $storm_harbor tienen −$storm_penalty % de oro durante
+      $storm_turns turnos. El $storm_harbor es el edificio de Unciv.</li>
+  </ul>
+  <p>Lo que es dato: AEMET guarda en AEMET OpenData todos los avisos de Meteoalerta. El juego cuenta los días al año con
+  aviso naranja o rojo por fenómenos costeros en cada una de las $storm_zones zonas de costa, de media de $storm_from a
+  $storm_to, y hace la media de las zonas de cada comunidad; la zona media de España tiene $storm_spain días. Son avisos
+  emitidos, no temporales observados, y cada zona tiene sus propios umbrales. Una zona va con la comunidad que tiene más
+  de su tierra.</p>
+  <div class="scroll"><table class="narrow">
+    <caption>Días al año con aviso costero naranja o rojo, media de $storm_from a $storm_to, y la probabilidad de temporal por turno.</caption>
+    <tr><th>Comunidad</th><th class=n>Días al año</th><th class=n>Frente a España</th><th class=n>Temporal por turno (%)</th></tr>
+    $storm_rows
+  </table></div>
+  <p>Lo que es del juego:</p>
+  <ul>
+    <li>Convención: la probabilidad es $storm_base % por los días de la comunidad frente a los de la zona media,
+      redondeada y entre $storm_low % y $storm_high %: una comunidad con costa tiene temporales aunque tenga pocos avisos,
+      una sin costa no los tiene y las demás civilizaciones llevan $storm_base %.</li>
+    <li>Convención: el castigo. Mientras dura uno no llega otro temporal.</li>
+  </ul>
+
+  <h2>Viento y sol</h2>
+  <p>Dos recursos del mod que se ven al descubrir su tecnología: el <b>$wind_resource</b> ($wind_tech) y el
+  <b>$sun_resource</b> ($sun_tech, una tecnología de la Era Atómica: en muchas partidas no se llega a ver). Un obrero los mejora con un <b>$wind_farm</b> o un <b>$sun_farm</b>, que tarda
+  $renew_turns turnos y da +$renew_production de producción.</p>
+  <p>Lo que es dato: cada casilla toma la media de sus hexágonos de tierra en las lentes del viento a 100 m (Global Wind
+  Atlas 4.0) y de la irradiación solar (PVGIS 5.3). La media de España es $wind_spain m/s y $sun_spain kWh/m² al año. La
+  zonificación ambiental para renovables del Ministerio para la Transición Ecológica pone el $wind_zoning_pct % de España
+  en sensibilidad máxima para la eólica y el $sun_zoning_pct % para la solar; el Ministerio la da como orientativa.</p>
+  <p>Lo que es del juego:</p>
+  <ul>
+    <li>Convención: hay $wind_resource en las casillas que llegan a $wind_times veces la media ($wind_cutoff m/s). Son
+      $wind_above, y $wind_dropped de ellas tienen el $renew_zoned % o más de su tierra en sensibilidad máxima y se
+      quedan sin él. Lo tienen $wind_tiles: solo va en llanura, pradera, colinas, desierto o tundra, y en casillas sin
+      otro recurso.</li>
+    <li>Convención: hay $sun_resource en las casillas que llegan a $sun_times veces la media ($sun_cutoff kWh/m²). Son
+      $sun_above, y $sun_dropped de ellas se quedan sin él por la misma regla. Lo tienen $sun_tiles.</li>
+    <li>Convención: la tecnología, los turnos y la producción.</li>
+  </ul>
+
+  <h2>Balnearios</h2>
+  <p>Un lujo del mod, las <b>$spa_resource</b>, donde están los $spa_n balnearios del programa de termalismo del Imserso
+  (anexo III de la convocatoria, $spa_boe), en el centro de su municipio. La lista solo trae los balnearios del
+  programa, no todos los de España. Como cualquier recurso de un punto, los que caen junto a otro cuentan como uno
+  ($spa_joined) y $spa_unplaced no encuentran casilla libre: quedan $spa_placed casillas.</p>
+  <ul>
+    <li>Convención: un obrero construye un <b>$spa_improvement</b> con $spa_tech, por las termas romanas. Da
+      +$spa_culture de cultura, y el lujo cuenta para la felicidad como cualquier otro.</li>
+  </ul>
+
+  <h2>Grandes personajes</h2>
+  <p>Cuando una comunidad consigue un gran científico, ingeniero, artista, comerciante o profeta, la unidad lleva el
+  nombre de alguien nacido en lo que hoy es esa comunidad, si la comunidad tiene lista propia en ese grupo
+  ($gp_min nombres o más), o de alguien nacido en cualquier parte de España si no la tiene. En la Civilopedia, en «Nombres de unidades», cada lista trae
+  sus nombres con un enlace a Wikipedia.</p>
+  <ul>
+    <li>Científicos: ciencia, medicina y filosofía. Ingenieros: inventores, ingenieros y arquitectos. Artistas:
+      pintores, escultores, escritores y músicos, como en la lista de artistas de Unciv. Comerciantes: empresarios y
+      comerciantes. Profetas: santos y beatos.</li>
+    <li>Un premio Nobel va por su premio: el de Literatura con los artistas (Echegaray, Cela), los de Física, Química y
+      Medicina con los científicos (Ramón y Cajal, Severo Ochoa).</li>
+  </ul>
+  <p>Lo que es dato: los nombres, si Wikidata da una fecha de muerte, las categorías de cada persona y su lugar de
+  nacimiento, los mismos de la lente «Grandes personajes» (Wikidata, consultado el $gp_date), y la comunidad autónoma
+  en la que Wikidata pone ese lugar. Entran $gp_names nombres. Un nombre va con una comunidad solo si Wikidata pone en
+  ella todos los lugares de nacimiento de la persona; si no, va solo en la lista de España: $gp_several personas
+  nacidas, según Wikidata, en dos comunidades, y $gp_none con un lugar que Wikidata no pone en ninguna (una ciudad
+  romana, al-Ándalus, un segundo lugar en el extranjero).</p>
+  <div class="scroll"><table class="narrow">
+    <caption>Nombres por comunidad de nacimiento y grupo (técnica: inventores, ingenieros y arquitectos; santos: santos y beatos). Con asterisco, la comunidad tiene lista propia.</caption>
+    <tr><th>Comunidad</th><th class=n>Ciencia</th><th class=n>Técnica</th><th class=n>Arte</th><th class=n>Empresa</th><th class=n>Santos</th></tr>
+    $gp_rows
+  </table></div>
+  <p>Lo que es del juego:</p>
+  <ul>
+    <li>Convención: solo personas fallecidas ($gp_alive vivas se quedan fuera) y nadie que Wikidata tenga por monarca,
+      militar, rebelde o conquistador ($gp_excluded), porque ningún líder del mod es una persona. Los políticos no se
+      quitan: Wikidata no tiene una categoría que los separe, y un político que también fue escritor o científico entra
+      en ese grupo.</li>
+    <li>Convención: los profetas son solo santos y beatos, y se quedan fuera $gp_not_canonized religiosos sin
+      canonizar. Cine, canción, deporte y navegación no tienen gran personaje en Unciv: con ellos se quedan fuera
+      $gp_other personas. Dos personas con el mismo nombre dan un nombre, el de la más conocida ($gp_same).</li>
+    <li>Convención: una comunidad con $gp_min nombres o más en un grupo tiene lista propia; hay $gp_own. Las demás,
+      Ceuta y Melilla y el resto de civilizaciones toman la de España, que lleva todos los nombres del grupo. Un nombre
+      ya usado en la partida no vuelve a salir, y si una lista propia se acaba, el personaje sale sin nombre.</li>
+    <li>El mod cambia las listas de Unciv de esos cinco grupos por las de España, también para las civilizaciones que
+      no son españolas. Generales, almirantes y kanes conservan los nombres de Unciv: entre los militares de Wikidata
+      están los de la dictadura y los golpes de Estado, y los navegantes de Wikidata juntan exploradores, corsarios y
+      piratas, que no son almirantes.</li>
+  </ul>
+
   <h2>Créditos</h2>
   <p>Mapa: <a href="$url/">$product</a>, con datos del IGN, Copernicus (CORINE Land Cover 2018), NOAA (ETOPO1),
   Natural Earth, el IGME, el INE y el Ministerio de Agricultura; Estatutos de Autonomía en el BOE; los incendios, del
   EFFIS (Copernicus); las repoblaciones, las vías pecuarias, los escenarios de sequía y los cortes de luz, del Ministerio para la Transición Ecológica; las fiestas, de la Secretaría de
-  Estado de Turismo y de las comunidades autónomas; las rogativas, de INPRO (Domínguez-Castro y otros, 2021, CC0); las torres de la costa y los saqueos, de Wikidata (CC0). El mod se publica con licencia CC BY 4.0.
+  Estado de Turismo y de las comunidades autónomas; las rogativas, de INPRO (Domínguez-Castro y otros, 2021, CC0); las torres de la costa, los saqueos y los grandes personajes, de Wikidata (CC0); las huelgas, del Ministerio de Trabajo y Economía Social y la Seguridad Social; la peligrosidad sísmica, del IGN; los avisos costeros, de AEMET; el viento, del Global Wind Atlas (CC BY 4.0); la irradiación, de PVGIS (Comisión Europea, CC BY 4.0); la zonificación para renovables, del Ministerio para la Transición Ecológica; los balnearios, del Imserso (BOE). El mod se publica con licencia CC BY 4.0.
   Unciv es de Yair Morgenstern y sus colaboradores (MPL 2.0).</p>
 </main>
 </body>

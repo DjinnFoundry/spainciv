@@ -5,13 +5,15 @@ pipeline/build/spain_unciv.py), as pipeline/site.py serves and packages them:
   the hidden stockpiles of its event chains), jsons/Nations.json (the autonomous communities and cities),
   jsons/Events.json and jsons/GlobalUniques.json (the events of EVENT_FEATURES: the fire season and its aftermath,
   pipeline/build/spain_unciv_fire.py, the fiestas ladder, pipeline/build/spain_unciv_fiestas.py, the drought,
-  pipeline/build/spain_unciv_drought.py, the rules of the royal drove roads, pipeline/build/spain_unciv_canadas.py, and
-  the blackout, pipeline/build/spain_unciv_cortes.py),
+  pipeline/build/spain_unciv_drought.py, the rules of the royal drove roads, pipeline/build/spain_unciv_canadas.py,
+  the blackout, pipeline/build/spain_unciv_cortes.py, the strike, pipeline/build/spain_unciv_huelgas.py, the
+  earthquake, pipeline/build/spain_unciv_sismo.py, and the storm on the coast, pipeline/build/spain_unciv_temporal.py),
   jsons/Buildings.json (the buildable Spanish wonders, pipeline/build/spain_unciv_wonders.py, the grain silo,
   pipeline/build/spain_unciv_silos.py, the olive mill, pipeline/build/spain_unciv_almazara.py, and the nursery school,
-  pipeline/build/spain_unciv_escuela_infantil.py),
+  pipeline/build/spain_unciv_escuela_infantil.py, and the buildings of MOD_FEATURES),
   jsons/TileImprovements.json (the coastal watchtower of the raids on the coast, pipeline/build/spain_unciv_raids.py,
-  which also adds an event and tags the Mediterranean nations),
+  which also adds an event and tags the Mediterranean nations, and the improvements of MOD_FEATURES),
+  jsons/UnitNameGroups.json (the great people's names by community, pipeline/build/spain_unciv_personajes.py),
   jsons/translations/Spanish.properties (the Spanish of all of them),
   maps/<map name>, Images/ (each mod resource's icon, each nation's flag in NationPortraits/, each major nation's
   city-banner icon in NationIcons/, each new building's in BuildingIcons/ and each new improvement's in
@@ -36,8 +38,9 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from datetime import date
-from html import escape
+from html import escape, unescape
 from string import Template
 from typing import Callable
 
@@ -53,6 +56,12 @@ from .build import spain_unciv_almazara as almazara
 from .build import spain_unciv_raids as raids
 from .build import spain_unciv_escuela_infantil as nursery
 from .build import spain_unciv_repoblar as repoblar
+from .build import spain_unciv_huelgas as huelgas
+from .build import spain_unciv_sismo as sismo
+from .build import spain_unciv_temporal as temporal
+from .build import spain_unciv_renovables as renovables
+from .build import spain_unciv_balnearios as balnearios
+from .build import spain_unciv_personajes as personajes
 from .core.archive import zip_bytes
 from .core.paths import ROOT
 from .core.store import read_web
@@ -61,7 +70,7 @@ from .core.png import encode
 from .core.raster import Canvas, circle
 from .countries import Country
 from .build.texts_es import date_text, month_year
-from .sources.es.provinces import COMMUNITY_NAMES
+from .sources.es.provinces import COMMUNITY_NAMES, fold_name
 
 TEMPLATES = ROOT / "pipeline" / "templates"
 PAGES = {"es": "jugar.html", "en": "play.html"}  # the page in each language
@@ -86,7 +95,15 @@ TEXT_LANG = "en"  # the language of the mod's own texts: Unciv's, whose translat
 UNCIV_LANGUAGES = {"es": "Spanish"}  # the other languages of the country → Unciv's name for its translation file
 # The modules that add events to the mod (pipeline/build/unciv_events.py says what each offers); a new feature with
 # events joins this tuple.
-EVENT_FEATURES = (fire, fiestas, drought, cortes, canadas, raids)
+EVENT_FEATURES = (fire, fiestas, drought, cortes, canadas, raids, huelgas, sismo, temporal)
+# The modules that add buildings, improvements, resources or json files of their own to the mod: each offers any of
+# buildings(summary), improvements(summary), translations(summary, lang), icons(summary) (kind, English name, shapes)
+# and json_files(summary) ((path in the mod, value) pairs), read through features(); a new one joins this tuple.
+MOD_FEATURES = (sismo, renovables, balnearios, personajes)
+# The modules whose numbers the page and the README show: page_fields(summary, lang), its tables under keys ending in
+# TABLE (rows of cells, the first column text).
+PAGE_FEATURES = (huelgas, sismo, temporal, renovables, balnearios, personajes)
+TABLE = "_rows"
 
 LICENSE = """The map in maps/, the nations in jsons/ and the images in Images/ are published under the Creative Commons
 Attribution 4.0 International licence (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Credit: spainciv
@@ -104,9 +121,17 @@ General del Agua, reused citing their source (Ley 37/2007); the rogation's recor
 Pro pluvia Rogation database (Domínguez-Castro et al., Scientific Data 8, 186, 2021; dataset CC0). The roads on the
 royal drove roads follow MITECO, Banco de Datos de la Naturaleza, Red General de Vías Pecuarias (2024), with the
 itineraries of Real Decreto 925/2026 (BOE-A-2026-22614), reused citing their source (Ley 37/2007). The coastal
-watchtowers and the corsair raids come from Wikidata (CC0). The blackout's chances come from the continuity of
+watchtowers, the corsair raids and the great people's names come from Wikidata (CC0). The blackout's chances come from the continuity of
 supply indices (TIEPI) of the Ministerio para la Transición Ecológica y el Reto Demográfico (GECOS), reused citing
-their source (Ley 37/2007).
+their source (Ley 37/2007). The strike's chances come from the strike statistics of the Ministerio de Trabajo y Economía
+Social and the Social Security's registered employees, reused citing their source; the earthquake's, from the seismic
+hazard map of the Instituto Geográfico Nacional (IGN licence, Orden FOM/2807/2015, compatible with CC BY 4.0, citing
+the IGN); the storm's, from AEMET's Meteoalerta warnings archive
+(AEMET OpenData, reused citing AEMET as the source). The wind and the sun come from the Global Wind Atlas 4.0 (DTU and
+World Bank, CC BY 4.0) and PVGIS 5.3 (European Commission JRC, CC BY 4.0), with the environmental zoning for renewable
+energy of the Ministerio para la Transición Ecológica y el Reto Demográfico, reused citing their source (Ley 37/2007);
+the spa waters, from annex III of the Imserso Thermal Programme's call in the BOE (BOE-A-2026-23163), reused under the
+BOE's conditions.
 """
 
 
@@ -145,7 +170,10 @@ def mod_entries(country: Country, doc: dict) -> dict[str, bytes]:
     """The mod's files, by path inside its folder (what the GitHub repository holds)."""
     summary = doc["summary"]
     options = unciv.mod_options(AUTHOR, f"https://github.com/{summary['mod']['repo']}")
-    images = {ICON.format(name=name): RESOURCE_ICONS[name]() for name in unciv.MOD_RESOURCES}  # region → RGBA pixels
+    feature_icons = features("icons", summary)
+    resource_icons = RESOURCE_ICONS | {name: (lambda spec=spec: resource_icon(*spec))
+                                       for kind, name, spec in feature_icons if kind == "resource"}
+    images = {ICON.format(name=name): resource_icons[name]() for name in unciv.MOD_RESOURCES}  # region → RGBA pixels
     for n in summary["nations"]:
         portrait, icon = flag_images(n)
         images[PORTRAIT.format(name=n["name"])] = portrait
@@ -160,6 +188,11 @@ def mod_entries(country: Country, doc: dict) -> dict[str, bytes]:
     images[BUILDING_ICON.format(name=almazara.MILL)] = mill_icon()
     images[IMPROVEMENT_ICON.format(name=raids.IMPROVEMENT)] = improvement_icon(*raids.icon_shapes())
     images[IMPROVEMENT_ICON.format(name=pick(summary["replant"]["name"], TEXT_LANG))] = sapling_icon()
+    for kind, name, (shapes, holes) in feature_icons:
+        if kind == "building":
+            images[BUILDING_ICON.format(name=name)] = building_icon(shapes, holes)
+        elif kind == "improvement":
+            images[IMPROVEMENT_ICON.format(name=name)] = improvement_icon(shapes, holes)
     return {
         "jsons/ModOptions.json": json_bytes(options),
         "jsons/TileResources.json": json_bytes(tile_resources_json()),
@@ -168,6 +201,7 @@ def mod_entries(country: Country, doc: dict) -> dict[str, bytes]:
         "jsons/GlobalUniques.json": json_bytes(global_uniques_json(summary)),
         "jsons/Buildings.json": json_bytes(buildings_json(summary)),
         "jsons/TileImprovements.json": json_bytes(tile_improvements_json(summary)),
+        **{path: json_bytes(value) for path, value in features("json_files", summary)},
         **{f"jsons/translations/{name}.properties": unciv.properties(translations(summary, lang)).encode("utf-8")
            for lang, name in UNCIV_LANGUAGES.items() if lang in country.langs},
         f"maps/{doc['map']['mapParameters']['name']}": unciv.encode(doc["map"]),
@@ -179,16 +213,24 @@ def mod_entries(country: Country, doc: dict) -> dict[str, bytes]:
     }
 
 
+def features(hook: str, summary: dict, *args) -> list:
+    """Everything the MOD_FEATURES modules that offer `hook` return from it, in order."""
+    return [x for f in MOD_FEATURES if hasattr(f, hook) for x in getattr(f, hook)(summary, *args)]
+
+
 def buildings_json(summary: dict) -> list[dict]:
     """jsons/Buildings.json: the buildable Spanish wonders, the grain silo (A177), the olive mill (A157) and the
-    nursery school (A268)."""
+    nursery school (A268), and those of MOD_FEATURES."""
     return (wonders.buildings_json(summary["buildable_wonders"]) + [silos.building_json(summary["grain_silo"])]
-            + [almazara.building_json(summary["olive_mill"])] + [nursery.building_json(summary["nursery_school"])])
+            + [almazara.building_json(summary["olive_mill"])] + [nursery.building_json(summary["nursery_school"])]
+            + features("buildings", summary))
 
 
 def tile_improvements_json(summary: dict) -> list[dict]:
-    """jsons/TileImprovements.json: the coastal watchtower (A233) and the replanting of a felled forest (E577)."""
-    return raids.improvements(summary) + [repoblar.improvement_json(summary["replant"])]
+    """jsons/TileImprovements.json: the coastal watchtower (A233), the replanting of a felled forest (E577) and the
+    improvements of MOD_FEATURES."""
+    return (raids.improvements(summary) + [repoblar.improvement_json(summary["replant"])]
+            + features("improvements", summary))
 
 
 def tile_resources_json() -> list[dict]:
@@ -333,6 +375,11 @@ def sapling_icon() -> bytes:
 # The mod's resources → their icon (each new mod resource needs one: mod_entries fails without it).
 RESOURCE_ICONS = {"Cerdo ibérico": lambda: pig_icon(), almazara.OLIVES: lambda: olives_icon(),
                   almazara.OIL: lambda: oil_icon()}
+
+
+def resource_icon(shapes, fill) -> bytes:
+    """The icon of a mod resource of MOD_FEATURES: its shapes in `fill` over the cream outline."""
+    return silhouette_icon(shapes, fill, [grown(p, 3.0) for p in shapes])
 
 
 def building_icon(shapes, holes) -> bytes:
@@ -533,6 +580,7 @@ def translations(summary: dict, lang: str) -> dict[str, str]:
     pairs += raids.translations(summary["coast_raids"], lang)  # the coastal watchtower
     pairs += nursery.translations(summary["nursery_school"], lang)
     pairs += repoblar.translations(summary["replant"], lang)
+    pairs += features("translations", summary, lang)
     for source, target in pairs:
         if out.get(source, target) != target:
             raise ValueError(f"two translations of {source!r}")
@@ -602,6 +650,13 @@ def resource_texts(summary: dict, lang: str) -> dict[str, tuple[str, str, str]]:
     filled in."""
     texts = template_json("unciv-resources.json", lang)
     numbers = {"horse_density": f"{summary['horse_density']:g}", "horse_comarcas": summary["horse_comarcas"],
+               "spa_n": summary["spas"]["spas"], "spa_joined": summary["spas"]["joined"],
+               "spa_unplaced": summary["spas"]["unplaced"],
+               **{f"{k.key}_{f}": num(summary["renewables"][k.key][f], k.decimals, lang) for k in renovables.KINDS
+                  for f in ("cutoff", "spain_mean")},
+               **{f"{k.key}_times": num(k.times, 2, lang) for k in renovables.KINDS},
+               **{f"{k.key}_{f}": summary["renewables"][k.key][f] for k in renovables.KINDS
+                  for f in ("above", "dropped_by_zoning")},
                "cattle_density": f"{summary['cattle_density']:g}", "cattle_comarcas": summary["cattle_comarcas"],
                "cattle_comarca_tiles": summary["cattle_comarca_tiles"],
                "deer_density": f"{summary['deer']['times']:g}", "deer_provinces": len(summary["deer"]["provinces"]),
@@ -933,6 +988,11 @@ def replant_fields(summary: dict, lang: str) -> dict:
             "replant_marras": num(r["replacement_ha"], None, lang)}
 
 
+def feature_fields(summary: dict, lang: str, rows: Callable[[list[list[str]]], str]) -> dict:
+    """The page fields of PAGE_FEATURES in `lang`, each table written by `rows`."""
+    return {k: rows(v) if k.endswith(TABLE) else v for f in PAGE_FEATURES for k, v in f.page_fields(summary, lang).items()}
+
+
 def markdown_rows(rows: list[list[str]]) -> str:
     return "\n".join("| " + " | ".join(row) + " |" for row in rows)
 
@@ -959,6 +1019,7 @@ def readme(country: Country, summary: dict) -> str:
         for table in ("fire_rows", "aftermath_rows", "fiesta_data", "fiesta_rungs", "drought_rows", "rogation_rows",
                       "cortes_rows"):
             f[table] = markdown_rows(f[table])
+        f |= feature_fields(summary, lang, markdown_rows)
         return {f"{k}_{lang}": v for k, v in f.items()}
 
     def wonder_texts(lang: str) -> dict:
@@ -1026,4 +1087,28 @@ def page_html(country: Country, summary: dict, lang: str | None = None) -> str:
               for k in ("fire_rows", "fire_examples", "aftermath_rows", "fiesta_data", "fiesta_rungs", "wonder_rows",
                         "drought_rows", "rogation_rows", "drought_ai_rows", "cortes_rows")}
     fields |= {k: escape(str(v)) for k, v in fires.items()} | tables | {"fiesta_shot": FIESTA_SHOT[lang][0]}
-    return fill(f"jugar.{lang}.html", **fields).replace(" %", NBSP_PCT)  # a phone would wrap «35,9» / «% de sus años»
+    fields |= {k: v if k.endswith(TABLE) else escape(str(v)) for k, v in feature_fields(s, lang, html_rows).items()}
+    return with_contents(fill(f"jugar.{lang}.html", **fields).replace(" %", NBSP_PCT), lang)  # a phone would wrap «35,9»
+
+
+CONTENTS = {"es": "En esta página", "en": "On this page"}
+CONTENTS_MARK = "<!-- contents -->"
+HEADING = re.compile(r"<h2>([^<]+)</h2>")
+
+
+def anchor(heading: str) -> str:
+    """A section's anchor: its heading in lower-case ASCII, words joined by hyphens («Sequía» → sequia)."""
+    return re.sub(r"[^a-z0-9]+", "-", fold_name(unescape(heading))).strip("-")
+
+
+def with_contents(html: str, lang: str) -> str:
+    """The page with an anchor before each section heading and, at CONTENTS_MARK under the intro, a line of links to
+    them, so a section added to the template joins the list by itself."""
+    heads = HEADING.findall(html)
+    ids = [anchor(h) for h in heads]
+    if len(set(ids)) != len(ids):
+        raise ValueError(f"two sections of jugar.{lang}.html with the same anchor")
+    links = " · ".join(f'<a href="#{i}">{h}</a>' for h, i in zip(heads, ids))
+    html = HEADING.sub(lambda m: f'<a id="{anchor(m.group(1))}" class="anchor"></a>{m.group(0)}', html)
+    return html.replace(CONTENTS_MARK, f'<nav class="toc" aria-label="{CONTENTS[lang]}"><p><b>{CONTENTS[lang]}:</b> '
+                                       f"{links}</p></nav>", 1)

@@ -66,6 +66,23 @@ def due_trigger(event: str, resource: str, extra: str = "") -> str:
             f"{more_than('turns', f'[{resource}] - 1')}{extra} {HIDDEN}")
 
 
+def civ_filter(name: str) -> str:
+    """The condition that holds for one nation (Nation.matchesSingleFilter: its name)."""
+    return f"<for [{name}] Civilizations>"
+
+
+def others_filter(names: list[str]) -> str:
+    """Every major civilization but the named nations (logic/MultiFilter.kt: `{Major} {non-[A]} …`)."""
+    return civ_filter(" ".join(["{Major}", *(f"{{non-[{n}]}}" for n in names)]))
+
+
+def chance_trigger(event: str, civs: str, pct: int, extra: str = "", every: int | None = None) -> str:
+    """The hidden Global line that starts `event` at the start of a turn (every `every` turns, if given) for the
+    civilizations `civs` with `pct` % chance; `extra` adds conditions (with a leading space)."""
+    timing = f" <every [{every}] turns>" if every else ""
+    return f"Triggers a [{event}] event <upon turn start>{timing} {civs} <with [{pct}]% chance>{extra} {HIDDEN}"
+
+
 def era_conditions(start: str | None, end: str | None) -> str:
     return (f" <starting from the [{start}]>" if start else "") + (f" <before the [{end}]>" if end else "")
 

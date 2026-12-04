@@ -687,10 +687,11 @@ SOURCES = {
         "description": "Las personas cuyo lugar de nacimiento sitúa Wikidata en España (o, en lugares históricos, en un "
         "reino o un estado de la península: Calagurris en la Antigua Roma, una villa de la Corona de Castilla), con "
         "sus ocupaciones, cargos (monarcas, papas, cardenales), premios Nobel, estado de canonización, número de "
-        "enlaces a proyectos de Wikimedia, fechas de nacimiento y muerte y coordenadas del lugar de nacimiento, del "
-        "servicio SPARQL de Wikidata. Lo editan voluntarios: quién tiene ficha y qué oficios lista sigue la "
-        "cobertura de Wikipedia, no un registro.",
-        "used_for": ["Lentes de grandes personajes", "Búsqueda de personajes"],
+        "enlaces a proyectos de Wikimedia, fechas de nacimiento y muerte, coordenadas del lugar de nacimiento y la "
+        "comunidad autónoma en la que está, del servicio SPARQL de Wikidata. Lo editan voluntarios: quién tiene ficha "
+        "y qué oficios lista sigue la cobertura de Wikipedia, no un registro.",
+        "used_for": ["Lentes de grandes personajes", "Búsqueda de personajes",
+                     "Nombres de los grandes personajes en el mod de Unciv"],
     },
     "boe_titulos": {
         "title": "Boletín Oficial del Estado: sumarios diarios (API de datos abiertos), las órdenes que mandan expedir "

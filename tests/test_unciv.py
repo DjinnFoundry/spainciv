@@ -26,6 +26,9 @@ from pipeline.build import spain_unciv_wonders as wonders
 from pipeline.build import spain_unciv_almazara as almazara
 from pipeline.build import spain_unciv_escuela_infantil as nursery
 from pipeline.build import spain_unciv_repoblar as repoblar
+from pipeline.build import spain_unciv_renovables as renovables
+from pipeline.build import spain_unciv_balnearios as balnearios
+from pipeline.build import spain_unciv_sismo as sismo
 from pipeline.build.game_copy import popup_problems
 from pipeline.core.paths import ROOT
 from pipeline.build.world import COAST, LAKE, LAND, OCEAN
@@ -501,7 +504,8 @@ class DesignationsTest(unittest.TestCase):
     def test_every_resource_has_a_place_in_the_order_and_texts_in_both_languages(self):
         used = set(spain_unciv.DESIGNATIONS.values()) | set(spain_unciv.FAMILIES.values()) | set(spain_unciv.SUBSTANCES.values()) \
             | set(spain_unciv.MINE_TYPES.values()) | set(spain_unciv.DEPOSITS.values()) | {"Horses"} \
-            | set(spain_unciv.CROP_RESOURCES) | {caza.RESOURCE}
+            | set(spain_unciv.CROP_RESOURCES) | {caza.RESOURCE} | set(renovables.MOD_RESOURCES) \
+            | set(balnearios.MOD_RESOURCES)
         self.assertEqual(used, set(spain_unciv.ORDER))
         self.assertTrue(used <= set(unciv.RESOURCES))
         texts = json.loads((play.TEMPLATES / "unciv-resources.json").read_text(encoding="utf-8"))
@@ -607,7 +611,10 @@ class CattleTest(unittest.TestCase):
                    "cattle_comarca_tiles": 8, "crop_resources": {"Wheat": {"times": 4.0, "comarcas": 15},
                                                                  "Cotton": {"times": 4.0, "comarcas": 11},
                                                                  "Olives": {"times": 4.0, "comarcas": 22}},
-                   "deer": {"times": 2.0, "provinces": ["16", "19", "11"], "placed": 2, "unplaced": 1}}
+                   "deer": {"times": 2.0, "provinces": ["16", "19", "11"], "placed": 2, "unplaced": 1},
+                   "spas": {"spas": 76, "joined": 25, "unplaced": 11},
+                   "renewables": {k: {"cutoff": c, "spain_mean": m, "above": 60, "dropped_by_zoning": 39}
+                                  for k, c, m in (("wind", 6.87, 5.5), ("sun", 1870.3, 1700.2))}}
         self.assertIn("al menos 3 veces la densidad de bovinos de España (Censo Agrario 2020, INE): 28 comarcas pasan "
                       "el corte y 8 tienen pradera libre y llevan casilla; Unciv solo deja el ganado en pradera",
                       play.resource_texts(summary, "es")["Cattle"][1])
@@ -618,6 +625,13 @@ class CattleTest(unittest.TestCase):
         self.assertIn("al menos 2 veces los ciervos, corzos y gamos por km² de España (Anuario de Estadística Forestal "
                       "2024, MITECO): 3 provincias", play.resource_texts(summary, "es")["Deer"][1])
         self.assertIn("and 2 have one", play.resource_texts(summary, "en")["Deer"][1])
+        self.assertIn("de 6,9 m/s o más, 1,25 veces la media de España, 5,5 m/s (Global Wind Atlas 4.0, CC BY 4.0): 60 "
+                      "casillas, de las que 39 quedan fuera", play.resource_texts(summary, "es")["Wind Resource"][1])
+        self.assertIn("of 1,870 kWh/m² a year or more, 1.10 times Spain's mean of 1,700",
+                      play.resource_texts(summary, "en")["Solar Resource"][1])
+        self.assertIn("los 76 balnearios del programa de termalismo del Imserso (BOE), en el centro de su municipio; no "
+                      "son todos los balnearios de España. Los que caen junto a otro cuentan como uno (25) y 11 no",
+                      play.resource_texts(summary, "es")["Spa Waters"][1])
 
 
 class DeerTest(unittest.TestCase):
@@ -763,7 +777,7 @@ class CropResourceTest(unittest.TestCase):
 
 class ModResourceTest(unittest.TestCase):
     def test_tile_resources_json(self):
-        pig, olives, oil = unciv.tile_resources_json()
+        pig, olives, oil, wind, sun, spa = unciv.tile_resources_json()
         self.assertEqual(pig["name"], "Cerdo ibérico")
         self.assertEqual((olives["name"], olives["resourceType"], olives["improvement"]), ("Olives", "Bonus", "Plantation"))
         self.assertEqual(olives["terrainsCanBeFoundOn"], ["Plains", "Grassland", "Hill"])
@@ -772,6 +786,14 @@ class ModResourceTest(unittest.TestCase):
         self.assertTrue(all("Doesn't generate naturally" in r["uniques"] for r in (olives, oil)))
         self.assertEqual((pig["resourceType"], pig["improvement"]), ("Luxury", "Pasture"))
         self.assertIn("Doesn't generate naturally", pig["uniques"])
+        for r, tech, farm in ((wind, "Electricity", "Wind Farm"), (sun, "Ecology", "Solar Farm")):
+            self.assertEqual((r["resourceType"], r["revealedBy"], r["improvement"], r["improvementStats"]),
+                             ("Bonus", tech, farm, {"production": 2}))
+        self.assertEqual((spa["name"], spa["resourceType"], spa["improvement"], spa["improvementStats"]),
+                         ("Spa Waters", "Luxury", "Thermal Spa", {"culture": 1}))
+        self.assertNotIn("Mountain", spa["terrainsCanBeFoundOn"])
+        self.assertNotIn("Snow", spa["terrainsCanBeFoundOn"])
+        self.assertTrue(all("Doesn't generate naturally" in r["uniques"] for r in (wind, sun, spa)))
 
     def test_atlas_in_unciv_layout(self):
         text = unciv.atlas("game.png", (128, 128), {"ResourceIcons/Cerdo ibérico": (0, 0)})
@@ -802,12 +824,13 @@ class ModResourceTest(unittest.TestCase):
         self.assertEqual(len(bare["tileList"]), len(doc["tileList"]))
         self.assertEqual(doc["mapParameters"]["mods"], [spain_unciv.MOD_NAME])  # the original is untouched
 
-    def test_without_mod_strips_the_olives_and_the_oil(self):
+    def test_without_mod_strips_the_olives_the_oil_the_wind_the_sun_and_the_spas(self):
         """unciv.py holds the whole mod itself (no other module has to register the olives first)."""
-        m = {"mapParameters": {"mods": ["x"]}, "tileList": [{"resource": almazara.OLIVES, "resourceAmount": 1},
-             {"resource": almazara.OIL}, {"resource": "Wheat"}], "startingLocations": [], "description": ""}
-        self.assertEqual([t.get("resource") for t in unciv.without_mod(m, m)["tileList"]], [None, None, "Wheat"])
-        self.assertEqual(unciv.MOD_RESOURCES.keys() - {"Cerdo ibérico"}, almazara.MOD_RESOURCES.keys())
+        mod = [almazara.OLIVES, almazara.OIL, renovables.WIND, renovables.SUN, balnearios.SPA_WATERS]
+        m = {"mapParameters": {"mods": ["x"]}, "tileList": [*({"resource": r, "resourceAmount": 1} for r in mod),
+             {"resource": "Wheat"}], "startingLocations": [], "description": ""}
+        self.assertEqual([t.get("resource") for t in unciv.without_mod(m, m)["tileList"]], [None] * len(mod) + ["Wheat"])
+        self.assertEqual(unciv.MOD_RESOURCES.keys() - {"Cerdo ibérico"}, set(mod))
         self.assertEqual(unciv.RESOURCES[almazara.OIL], ("Luxury", set(), 0))
 
 
@@ -871,7 +894,9 @@ class OliveMillTest(unittest.TestCase):
             self.assertEqual(len(icon), 4 * unciv.ICON_PX ** 2)
             self.assertEqual(icon[3], 0)  # transparent corner
             self.assertGreater(sum(a == 255 for a in icon[3::4]), 1500)
-        self.assertEqual(set(play.RESOURCE_ICONS), set(unciv.MOD_RESOURCES))
+        features = {name for kind, name, _ in play.features("icons", built()["summary"]) if kind == "resource"}
+        self.assertEqual(set(play.RESOURCE_ICONS) | features, set(unciv.MOD_RESOURCES))  # every mod resource has an icon
+        self.assertFalse(set(play.RESOURCE_ICONS) & features)
 
 
 def unciv_shows(text: str, table: dict[str, str], sep: str) -> str:
@@ -921,7 +946,8 @@ class KeptNumbersTest(unittest.TestCase):
         spanish = play.translations(summary, "es")
         table = dict(line.split(unciv.PROPERTIES_SEP, 1) for line in unciv.properties(spanish).splitlines())
         jsons = [play.tile_resources_json(), play.events_json(summary), play.global_uniques_json(summary),
-                 play.buildings_json(summary), [play.nation_json(summary, n) for n in summary["nations"]]]
+                 play.buildings_json(summary), play.tile_improvements_json(summary), dict(play.features("json_files", summary)),
+                 [play.nation_json(summary, n) for n in summary["nations"]]]
         texts = []
 
         def walk(value):
@@ -971,11 +997,17 @@ class ModAndPageTest(unittest.TestCase):
         nations = [n["name"] for n in self.doc["summary"]["nations"]]
         self.assertEqual(inner, {"jsons/ModOptions.json", "jsons/TileResources.json", "jsons/Nations.json",
                                  "jsons/Events.json", "jsons/GlobalUniques.json", "jsons/Buildings.json",
-                                 "jsons/TileImprovements.json", "Images/ImprovementIcons/Coastal watchtower.png",
+                                 "jsons/TileImprovements.json", "jsons/UnitNameGroups.json",
+                                 "Images/ImprovementIcons/Coastal watchtower.png",
                                  "Images/ImprovementIcons/Replant forest.png",
                                  "jsons/translations/Spanish.properties", f"maps/{map_name}",
                                  "Images/ResourceIcons/Cerdo ibérico.png", "Images/ResourceIcons/Olives.png",
                                  "Images/ResourceIcons/Olive Oil.png", "Images/BuildingIcons/Olive Mill.png",
+                                 *(f"Images/ResourceIcons/{r}.png" for r in (*renovables.MOD_RESOURCES,
+                                                                           *balnearios.MOD_RESOURCES)),
+                                 "Images/ImprovementIcons/Wind Farm.png", "Images/ImprovementIcons/Solar Farm.png",
+                                 "Images/ImprovementIcons/Thermal Spa.png",
+                                 "Images/BuildingIcons/Seismic-resistant Construction.png",
                                  "game.png", "game.atlas", "Atlases.json",
                                  "preview.png", "README.md", "LICENSE",
                                  *(f"Images/NationPortraits/{n}.png" for n in nations),
@@ -995,12 +1027,15 @@ class ModAndPageTest(unittest.TestCase):
         self.assertEqual(json.loads(read("jsons/Buildings.json")), unciv.kept_numbers_json(play.buildings_json(self.doc["summary"])))
         self.assertEqual(json.loads(read("jsons/TileImprovements.json")),
                          unciv.kept_numbers_json(play.tile_improvements_json(self.doc["summary"])))
-        self.assertEqual(json.loads(read("jsons/Buildings.json"))[:-3], unciv.kept_numbers_json(
-                         wonders.buildings_json(self.doc["summary"]["buildable_wonders"])))  # the wonders, the silo, the mill, the school
-        self.assertEqual(json.loads(read("jsons/Buildings.json"))[-3],
+        # the wonders, the silo, the mill, the school, then MOD_FEATURES' (the seismic-resistant construction)
+        self.assertEqual(json.loads(read("jsons/Buildings.json"))[:-4], unciv.kept_numbers_json(
+                         wonders.buildings_json(self.doc["summary"]["buildable_wonders"])))
+        self.assertEqual(json.loads(read("jsons/Buildings.json"))[-4],
                          unciv.kept_numbers_json(silos.building_json(self.doc["summary"]["grain_silo"])))
-        self.assertEqual(json.loads(read("jsons/Buildings.json"))[-1],
+        self.assertEqual(json.loads(read("jsons/Buildings.json"))[-2],
                          unciv.kept_numbers_json(nursery.building_json(self.doc["summary"]["nursery_school"])))
+        self.assertEqual(json.loads(read("jsons/Buildings.json"))[-1],
+                         unciv.kept_numbers_json(sismo.buildings(self.doc["summary"])[0]))
         self.assertEqual(read("jsons/translations/Spanish.properties").decode("utf-8"),
                          unciv.properties(play.translations(self.doc["summary"], "es")))
         self.assertEqual(read("Atlases.json").strip(), b"[game]")

@@ -204,6 +204,81 @@ $cortes_low_es % y $cortes_high_es %; las demás civilizaciones, $cortes_base_es
 |---|---|---|---|
 $cortes_rows_es
 
+### Huelga
+
+Desde la Era Industrial, los sindicatos pueden convocar una huelga: negociar ($strike_cost_es de oro a velocidad normal, el precio
+de las brigadas en la Era Industrial) o no ceder (−$strike_penalty_es % de producción durante $strike_turns_es turnos). Dato:
+las jornadas de huelga al año por cada mil asalariados del Ministerio de Trabajo y Economía Social, sumadas por
+comunidad de $strike_from_es a $strike_to_es; España, $strike_spain_es. Cada trabajador cuenta en la provincia de la cuenta de
+cotización de su empresa, y las huelgas generales cuentan. Convención: la probabilidad es $strike_base_es % por la cifra
+de la comunidad frente a la de España, entre $strike_low_es % y $strike_high_es %; las demás civilizaciones,
+$strike_base_es %; una huelga a la vez.
+
+| Comunidad | Jornadas al año por mil asalariados | Frente a España | Huelga por turno (%) |
+|---|---|---|---|
+$strike_rows_es
+
+### Terremoto
+
+Cada $quake_every_es turnos puede temblar la tierra: reconstruir deprisa (el precio de las brigadas en tu era, a velocidad normal, y
+−$quake_fast_es % de producción durante $quake_fast_turns_es turnos) o con lo que hay (−$quake_slow_es % durante
+$quake_slow_turns_es turnos). El castigo no llega a las ciudades con $quake_building_es, un edificio del mod que pide
+$quake_tech_es. Dato: la aceleración máxima del suelo del mapa de peligrosidad sísmica del IGN (2016, periodo de retorno
+de 475 años), media de los hexágonos de cada comunidad; España, el $quake_spain_es % de la gravedad. Es la sacudida que
+puede llegar, no cuántos terremotos hay. Convención: la probabilidad de cada comprobación es $quake_base_es % por la
+cifra de la comunidad frente a la de España, hasta $quake_high_es %; las demás civilizaciones, $quake_base_es %; un
+castigo a la vez.
+
+| Comunidad | Aceleración (% de g) | Frente a España | Terremoto por comprobación (%) |
+|---|---|---|---|
+$quake_rows_es
+
+### Temporal en la costa
+
+Una civilización con ciudades en la costa puede sufrir un temporal: sus ciudades de la costa sin $storm_harbor_es
+tienen −$storm_penalty_es % de oro durante $storm_turns_es turnos. Dato: los días al año con aviso naranja o rojo por
+fenómenos costeros de AEMET (Meteoalerta) en las $storm_zones_es zonas de costa, media de $storm_from_es a $storm_to_es,
+y la media de las zonas de cada comunidad; la zona media de España, $storm_spain_es días. Son avisos emitidos, no
+temporales observados, y cada zona tiene sus umbrales. Convención: la probabilidad es $storm_base_es % por la cifra de la
+comunidad frente a la de España, entre $storm_low_es % y $storm_high_es %; sin costa, ninguna; las demás civilizaciones, $storm_base_es %.
+
+| Comunidad | Días al año | Frente a España | Temporal por turno (%) |
+|---|---|---|---|
+$storm_rows_es
+
+### Viento y sol
+
+El $wind_resource_es ($wind_tech_es) está en las casillas cuyo viento medio a 100 m llega a $wind_times_es veces el de
+España ($wind_cutoff_es m/s, Global Wind Atlas 4.0), y el $sun_resource_es ($sun_tech_es, de la Era Atómica), en las que llegan a
+$sun_times_es veces su irradiación solar ($sun_cutoff_es kWh/m² al año, PVGIS 5.3). Se quedan sin él las casillas con
+el $renew_zoned_es % o más de su tierra en la sensibilidad ambiental máxima de la zonificación del Ministerio para la
+Transición Ecológica, que es orientativa: $wind_dropped_es de $wind_above_es para el viento y $sun_dropped_es de
+$sun_above_es para el sol. Lo tienen $wind_tiles_es y $sun_tiles_es casillas. Un $wind_farm_es o un $sun_farm_es da
++$renew_production_es de producción. El corte, la regla, las tecnologías y la producción son convención.
+
+### Balnearios
+
+Las $spa_resource_es, un lujo del mod, están donde los $spa_n_es balnearios del programa de termalismo del Imserso
+($spa_boe_es), que no son todos los de España; quedan $spa_placed_es casillas. Un $spa_improvement_es ($spa_tech_es)
+da +$spa_culture_es de cultura. La tecnología y la cultura son convención.
+
+### Grandes personajes
+
+Un gran científico, ingeniero, artista, comerciante o profeta lleva el nombre de alguien nacido en lo que hoy es su
+comunidad si la comunidad tiene lista propia en ese grupo, y si no, de alguien nacido en España, de los $gp_names_es nombres que entran de la lente «Grandes personajes» (Wikidata, $gp_date_es). Científicos:
+ciencia, medicina y filosofía; ingenieros: inventores, ingenieros y arquitectos; artistas: pintores, escultores,
+escritores y músicos; comerciantes: empresarios y comerciantes; profetas: santos y beatos. Un premio Nobel va por su
+premio: Literatura con los artistas; Física, Química y Medicina con los científicos. Un nombre va con una comunidad solo
+si Wikidata pone en ella todos los lugares de nacimiento de la persona; si no, solo en la lista de España. Convención: solo personas fallecidas, nadie que Wikidata tenga por monarca, militar, rebelde o
+conquistador, y una comunidad tiene lista propia con $gp_min_es nombres o más en un grupo; las demás, Ceuta, Melilla y
+el resto de civilizaciones toman la de España. El mod cambia las listas de Unciv de esos cinco grupos, también para
+las civilizaciones que no son españolas; generales, almirantes y kanes conservan los nombres de Unciv. Con asterisco,
+lista propia:
+
+| Comunidad | Científicos | Ingenieros | Artistas | Comerciantes | Santos y beatos |
+|---|---|---|---|---|---|
+$gp_rows_es
+
 ### Cañadas reales
 
 Empiezan con camino las casillas con $canadas_min_km_es km o más de los quince itinerarios de la Red Nacional de Vías
@@ -409,6 +484,79 @@ $cortes_high_en%; every other civilization, $cortes_base_en%; one blackout at a 
 | Community | Hours a year | Against Spain | Warning a turn (%) |
 |---|---|---|---|
 $cortes_rows_en
+
+### Strike
+
+From the Industrial era on, the unions can call a strike: negotiate ($strike_cost_en gold at Standard speed, the fire
+crews' price in the Industrial era) or hold firm (−$strike_penalty_en% production for $strike_turns_en turns). Data: the strike days
+a year per thousand employees of the Ministry of Labour and Social Economy, added up by community from $strike_from_en to
+$strike_to_en; Spain, $strike_spain_en. Each worker counts in the province of the employer's contribution account, and
+general strikes count. Convention: the chance is $strike_base_en% times the community's figure against Spain's, between
+$strike_low_en% and $strike_high_en%; every other civilization, $strike_base_en%; one strike at a time.
+
+| Community | Days a year per thousand employees | Against Spain | Strike a turn (%) |
+|---|---|---|---|
+$strike_rows_en
+
+### Earthquake
+
+Every $quake_every_en turns the earth can shake: rebuild quickly (the fire crews' price of your era at Standard speed and
+−$quake_fast_en% production for $quake_fast_turns_en turns) or with what you have (−$quake_slow_en% for
+$quake_slow_turns_en turns). The penalty skips the cities with $quake_building_en, a building of the mod that needs
+$quake_tech_en. Data: the peak ground acceleration of the IGN's seismic hazard map (2016, 475-year return period), mean
+of each community's hexes; Spain, $quake_spain_en% of gravity. It is the shaking that can come, not how many earthquakes
+there are. Convention: the chance at each check is $quake_base_en% times the community's figure against Spain's, up to
+$quake_high_en%; every other civilization, $quake_base_en%; one penalty at a time.
+
+| Community | Acceleration (% of g) | Against Spain | Earthquake a check (%) |
+|---|---|---|---|
+$quake_rows_en
+
+### Storm on the coast
+
+A civilization with coastal cities can get a storm: its coastal cities without a $storm_harbor_en get
+−$storm_penalty_en% gold for $storm_turns_en turns. Data: the days a year with an orange or red AEMET warning for coastal
+phenomena (Meteoalerta) in the $storm_zones_en coastal zones, $storm_from_en to $storm_to_en mean, and the mean of each
+community's zones; Spain's mean zone, $storm_spain_en days. These are warnings issued, not storms observed, and every
+zone has its own thresholds. Convention: the chance is $storm_base_en% times the community's figure against Spain's,
+between $storm_low_en% and $storm_high_en%; none without a coast; every other civilization, $storm_base_en%.
+
+| Community | Days a year | Against Spain | Storm a turn (%) |
+|---|---|---|---|
+$storm_rows_en
+
+### Wind and sun
+
+The $wind_resource_en ($wind_tech_en) is on the tiles whose mean wind at 100 m reaches $wind_times_en times Spain's
+($wind_cutoff_en m/s, Global Wind Atlas 4.0), and the $sun_resource_en ($sun_tech_en, of the Atomic era) on those that reach $sun_times_en
+times its solar irradiation ($sun_cutoff_en kWh/m² a year, PVGIS 5.3). Tiles with $renew_zoned_en% or more of their land
+in the highest environmental sensitivity of the Ministry for the Ecological Transition's zoning, which is guidance only,
+go without: $wind_dropped_en of $wind_above_en for the wind and $sun_dropped_en of $sun_above_en for the sun.
+$wind_tiles_en and $sun_tiles_en tiles have them. A $wind_farm_en or a $sun_farm_en gives +$renew_production_en
+production. The cut-off, the rule, the technologies and the production are convention.
+
+### Spas
+
+$spa_resource_en, a luxury of the mod, are where the $spa_n_en spas of the Imserso Thermal Programme are ($spa_boe_en),
+which are not every spa in Spain; $spa_placed_en tiles have it. A $spa_improvement_en ($spa_tech_en) gives
++$spa_culture_en culture. The technology and the culture are convention.
+
+### Great people
+
+A Great Scientist, Engineer, Artist, Merchant or Prophet takes the name of someone born in what is now its community
+when the community has a list of its own in that group, and of someone born in Spain otherwise, out of the $gp_names_en names that get in from the lens "Great people" (Wikidata, $gp_date_en). Scientists: science,
+medicine and philosophy; engineers: inventors, engineers and architects; artists: painters, sculptors, writers and
+musicians; merchants: business people and merchants; prophets: saints and blessed. A Nobel laureate goes by the
+prize: Literature with the artists; Physics, Chemistry and Medicine with the scientists. A name goes with a community
+only when Wikidata puts every birthplace of the person in it; otherwise only in Spain's list. Convention: only people who have died, nobody Wikidata has as a monarch, soldier, rebel or
+conquistador, and a community has a list of its own with $gp_min_en or more names in a group; the other communities,
+Ceuta, Melilla and every other civilization take Spain's. The mod replaces Unciv's lists of those five groups, for
+civilizations that are not Spanish too; generals, admirals and khans keep Unciv's names. With an asterisk, a list of
+its own:
+
+| Community | Scientists | Engineers | Artists | Merchants | Saints and blessed |
+|---|---|---|---|---|---|
+$gp_rows_en
 
 ### Royal drove roads
 
