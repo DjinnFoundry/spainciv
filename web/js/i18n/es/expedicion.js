@@ -46,6 +46,7 @@ export default {
   "expedicion.say.homeownership.min": "En {place} vive en casa propia {fig} de los hogares, la proporción más baja {of}.",
   "expedicion.say.home.max": "En {place}, una vivienda libre se tasa de media en {fig} euros el metro cuadrado, el valor más alto {of}.",
   "expedicion.say.tourist_homes.max": "En {place} hay {fig} viviendas turísticas por cada mil vecinos, la cifra más alta {of}.",
+  "expedicion.say.turistas.max": "A {place} llegaron {fig} viajes turísticos por vecino en un año, la cifra más alta {of}.",
   "expedicion.say.bars.max": "En {place} hay {fig} bares por cada mil vecinos, la cifra más alta {of}.",
   "expedicion.say.forest.max": "En {place} el bosque cubre {fig} del suelo, la mayor proporción {of}.",
   "expedicion.say.farmland.max": "En {place} es tierra agraria {fig} del suelo, la mayor proporción {of}.",
