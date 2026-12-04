@@ -3384,6 +3384,39 @@ planted; null without a planting figure in any year or with nothing burnt in its
 interims and fails when it is missing, not right after `wildfires`, its province values, note or `national` differ, or
 fewer than 45 provinces have a value.
 
+
+### choques_animales.json (lazy, Spain)
+
+`pipeline/build/spain_choques.py`; read by the lens «Choques con animales» (`web/js/ext/choques`) the first time it
+opens (DECISIONS A391-A393):
+
+```
+{"version": 1, "year": 2025,
+ "updated": {"dgt_animales": "2026-10-21", "ign_hitos": "2026-12-04"},   // the DGT page's update, the posts' fetch
+ "species": [{"id": "jabali" | "corzo" | "ciervo" | "perro" | "otros_silv" | "otros_dom" | "sin_id",
+              "codes": [TIPO_ANIMAL_1F codes], "kind": "wild" | "domestic" | "unknown"}],   // the panel's order
+ "roads": ["A-1", …],                       // the DGT's road names as it writes them, sorted
+ "crashes": {                               // columns, one entry per DGT row, sorted by province, road, km
+   "prov": [world.json state index], "cell": [grid cell | -1 not placed], "sp": [species index],
+   "month": [1-12], "hour": [0-23, the hour in the report], "road": [roads index | -1 none], "km": [whole km]},
+ "unplaced": {"noroad", "noname", "nopost", "ambiguous", "gap", "offland": crashes},
+ "provinces": [per world.json state: {"unplaced": {reason: crashes, only those above 0}}
+               | null (Cataluña and País Vasco: the DGT publishes neither)],
+ "victims": {"crashes", "dead30", "hospital", "light", "by_sp": {species id: the same four}},
+ "agreement": {"with_muni", "inside", "within2", "within5", "beyond5"},   // placed crashes with a municipality vs its
+                                                                          // SIANE outline (0, ≤ 2, ≤ 5, > 5 km)
+ "posts": {"named_roads", "unnamed_roads", "unasked_roads", "outside_spain"},
+ "out_cells": [land cells of Cataluña and the País Vasco],
+ "lens": {"description", "note", "out_label", "credit", "scope": Text, "ramp": ["#…", …]}}
+```
+
+The browser counts every filter from the columns (`ext/choques/model.js`): the lens's values (0 on every land hex of a
+published province, null on `out_cells`), its log domain [1, the 98th percentile of the hexes above 0], the strips, the
+roads and the tooltip. `choques_animales.en.json` holds the English texts. `check(web_dir)` fails when the crashes are
+not the source's rows, the species do not add up, less than 95 % are placed, the municipal agreement (inside or within
+2 km) is under 98 %, the unplaced reasons do not add up, a cell is out of range, outside the crash's province and its
+neighbours or in Cataluña or the País Vasco, the English overlay is missing, or the file is over 200 kB gzipped; it notes
+the unplaced crashes by reason and province, the unnamed roads and the size.
 ### rci.json (lazy, Spain)
 
 `pipeline/build/spain_rci.py` (DECISIONS A158, E429–E431); read by the lens «Residencial, comercial, industrial»
@@ -3976,7 +4009,14 @@ the three harvest lenses of `lenses.json` and its own `conejo_atlas`, `corzo_atl
 the picker and take no quick slot (a mode's lenses never do), e.g. `#lens=conejo_atlas`; `lynx` and `wolf` have buttons in it and keep it
 open (`keeps`) but never open it, so a game request or an advisor that puts the wolf on keeps its own mode; the file
 and the wolf's lazy values load the first time the panel opens and the atlas lenses repaint once; the rules without DOM,
-the predator-prey overlap among them, are in `ext/cazador/model.js`).
+the predator-prey overlap among them, are in `ext/cazador/model.js`; a line and a button point to
+`choques_animales` when the map has it, and leave the panel).
+`choques` («Choques con animales», only where the data has `choques_animales.json`: adds the lens `choques_animales` after
+`caza_jabali` (`addLens`) and the mode `choques` (lensPanel) it opens; the file loads the first time; a filter (animal,
+month, hour) replaces the lens's `values` and `domain` and calls `refreshLens()` once, with no overlay; a click on a land
+hex picks its province for the strips (a `mapclick` handler and the tooltip's click line, `setClickHint`);
+`#lens=choques_animales&choque_animal=jabali&choque_mes=11&choque_hora=20`; the rules without DOM are in
+`ext/choques/model.js`; DECISIONS A391-A393).
 `vuelta` («Desde tu última visita», only where the data has `vuelta.json` and `localStorage` works: a floating card,
 `.float-card.vt-card`, top right on desktop and first in `#lens-area` on phones, with one sentence per series that moved since the
 record `<product>.vuelta` (reservoirs, AEMET warnings, Padrón), each with a closed «Ficha»; a sentence flies to its
