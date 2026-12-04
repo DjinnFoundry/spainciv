@@ -46,10 +46,10 @@ def square_at(cell: int, side: float, dx: float = 0, dy: float = 0) -> dict:
 DEFAULT = {"5559": 900, "6064": 30, "6569": 0, "70": 0}
 
 
-def unit(people=DEFAULT, source="road", **loud):
+def unit(people=DEFAULT, source="road", at=None, **loud):
     p = dict(people) if people is not None else None
     return {"people": p, "people_55": None if p is None else sum(p.values()), "source": source, "municipalities": 2,
-            "loud": loud}
+            "loud": loud, **({"at": list(at)} if at else {})}
 
 
 MADRID, SORIA, QUIET = 9492, 8000, 7000  # three land hexes (the second and third stand for any two others)
@@ -70,6 +70,13 @@ def interim():
              "units": {"C_CYL_42_SO-20_002": unit(people=None, road=square_at(SORIA, 14000))}},
             {"key": "ae_x", "kind": "airport", "author": "DGAC", "label": "", "mapped": square_at(QUIET, 2000),
              "units": {"LEMD": unit({"5559": 0, "6064": 0, "6569": 0, "70": 0}, road={})}},
+            {"key": "fc_narrow", "kind": "rail", "author": "FGV", "label": "", "mapped": {},  # too narrow for 50 m
+             "units": {"F_CVA_03_Lucentum - Campello": unit({"5559": 142, "6064": 0, "6569": 0, "70": 0},
+                                                            at=centre_m(SORIA))}},
+            {"key": "ca_nav", "kind": "road", "author": "Navarra", "label": "", "mapped": {},
+             "units": {"C_NAV_AP-15_001": unit({"5559": 100, "6064": 0, "6569": 0, "70": 0})}},  # no contour at all
+            {"key": "ca_gal", "kind": "road", "author": "Xunta", "label": "", "mapped": square_at(SORIA, 100),
+             "units": {"C_GAL_15_AC_164": unit(None, road=square_at(SORIA, 100))}},
         ],
         "api": {"agglomeration": {"units": [{"code": "Ag_MAD_08", "name": "Madrid"}, {"code": "Ag_AND_09", "name": "Málaga"}],
                                   "institutions": []},
@@ -95,9 +102,10 @@ def world():
             "county_samples": samples}
 
 
-PADRON = {"year": 2025, "municipalities": {"28079": {"display": "Madrid", "pop": {"2025": 3_400_000}},
-                                           "29067": {"display": "Málaga", "pop": {"2025": 590_000}},
-                                           "42173": {"display": "Soria", "pop": {"2025": 40_000}}}}
+PADRON = {"year": 2025, "municipalities": {
+    "28079": {"display": "Madrid", "pop": {"2021": 3_300_000, "2025": 3_400_000}},
+    "29067": {"display": "Málaga", "pop": {"2021": 577_000, "2025": 590_000}},
+    "42173": {"display": "Soria", "pop": {"2021": 39_000, "2025": 101_000}}}}  # Soria stands for one grown since
 AIRPORTS = {"airports": [{"id": "LEMD", "name": "Adolfo Suárez Madrid-Barajas"}]}
 
 
@@ -139,37 +147,60 @@ class DocTest(unittest.TestCase):
 
     def test_units(self):
         units = self.doc["units"]
-        self.assertEqual([u["kind"] for u in units], ["agglomeration", "road", "road", "rail", "airport"])
+        self.assertEqual([u["kind"] for u in units], ["agglomeration", "road", "road", "road", "road", "rail", "rail",
+                                                      "airport"])
         by_key = {u["key"]: u for u in units}
         self.assertEqual(by_key["ag_madrid:Ag_MAD_08"]["name"], "Madrid")
         a2 = by_key["ca_dgc_madrid:C_AGE_28_A-2_001"]
-        self.assertEqual((a2["name"], a2["road"], a2["province"]), ("A-2", "A-2", "28"))
+        self.assertEqual((a2["name"], a2["road"], a2["province"], a2["stretch"]), ("A-2", "A-2", "28", "1"))
         self.assertEqual(by_key["fc_x:F_AGE_ADIF_Madrid Atocha - Aranjuez"]["name"], "Madrid Atocha - Aranjuez")
         self.assertEqual(by_key["ae_x:LEMD"]["name"], "Adolfo Suárez Madrid-Barajas")
         self.assertIsNone(by_key["ca_full:C_CYL_42_SO-20_002"]["people_55"])
         self.assertEqual(by_key["ag_madrid:Ag_MAD_08"]["cells"], [MADRID])
+        self.assertNotIn("near", by_key["ag_madrid:Ag_MAD_08"])
         lines = [units[i]["key"] for i in self.doc["cells"][str(MADRID)]["units"]]
         self.assertEqual(lines[:2], ["ag_madrid:Ag_MAD_08", "ca_dgc_madrid:C_AGE_28_A-2_001"])  # 1 km² each, then 0.25
         self.assertEqual(lines[2], "fc_x:F_AGE_ADIF_Madrid Atocha - Aranjuez")
 
+    def test_a_unit_too_narrow_gets_its_nearest_hex(self):
+        by_key = {u["key"]: u for u in self.doc["units"]}
+        narrow = by_key["fc_narrow:F_CVA_03_Lucentum - Campello"]
+        self.assertEqual((narrow["cells"], narrow.get("near")), ([SORIA], True))
+        nothing = by_key["ca_nav:C_NAV_AP-15_001"]  # no contour under any name: no hex, and the panel says so
+        self.assertEqual((nothing["cells"], nothing.get("near")), ([], None))
+        self.assertEqual((nothing["name"], nothing["province"], nothing["stretch"]), ("AP-15", "31", "1"))
+
     def test_names(self):
-        self.assertEqual(B.road_name("C_AGE_42_A-2_003"), ("A-2", "42"))
-        self.assertEqual(B.road_name("C_MAD_28_M-117"), ("M-117", "28"))
-        self.assertEqual(B.road_name("odd"), ("odd", None))
-        self.assertEqual(B.clean("Lí­nea_ML2_001"), "Línea ML2")
+        self.assertEqual(B.road_name("C_AGE_42_A-2_003"), ("A-2", "42", "3"))
+        self.assertEqual(B.road_name("C_MAD_28_M-117"), ("M-117", "28", None))
+        self.assertEqual(B.road_name("C_NAV_AP-15_001"), ("AP-15", "31", "1"))  # Navarra: one province, none written
+        self.assertEqual(B.road_name("C_NAV_NA-150_002"), ("NA-150", "31", "2"))
+        self.assertEqual(B.road_name("C_CAT_BP-5002_001"), ("BP-5002", None, "1"))  # four provinces: none guessed
+        self.assertEqual(B.road_name("C_GAL_15_AC_164"), ("AC-164", "15", None))  # the road, not stretch 164 of «AC»
+        self.assertEqual(B.road_name("C_AGE_29_A-7_004A"), ("A-7", "29", "4A"))
+        self.assertEqual(B.road_name("odd"), ("odd", None, None))
+        self.assertEqual(B.clean("Lí\u00adnea_ML2_001"), "Línea ML2")
+        self.assertEqual(B.clean("C_CAT_08_L1"), "L1")
+        self.assertEqual(B.clean("F_IBA_SFM_Palma-Inca"), "SFM Palma-Inca")
+        self.assertEqual(B.clean("RL_ES_30_Línea_10"), "Línea 10")
+        by_key = {u["key"]: u for u in self.doc["units"]}
+        self.assertEqual(by_key["ca_gal:C_GAL_15_AC_164"]["name"], "AC-164")
 
     def test_missing(self):
         m = self.doc["missing"]
         self.assertEqual(m["agglomerations"], ["Málaga"])
-        self.assertEqual(m["authorities"], [{"kind": "rail", "name": "AOPJA"}, {"kind": "road", "name": "Junta de Andalucía"}])
-        # Madrid's agglomeration map covers 9 km² of it; Málaga has only the airport's map; Soria is small
-        self.assertEqual([b["ine"] for b in m["big_municipalities"]], ["29067"])
+        self.assertEqual(m["authorities"], [{"kind": "rail", "name": "Agencia de Obra Pública de la Junta de Andalucía"},
+                                            {"kind": "road", "name": "Junta de Andalucía"}])
+        # Madrid's agglomeration map covers 9 km² of it; Málaga has only the airport's map; Soria passed 100,000 later
+        self.assertEqual(m["padron_year"], 2021)  # the year the round's maps show, not the latest Padrón
+        self.assertEqual([(b["ine"], b["population"]) for b in m["big_municipalities"]], [("29067", 577_000)])
+        self.assertEqual(m["grown"], [{"ine": "42173", "name": "Soria", "population": 101_000, "padron_year": 2025}])
 
     def test_overlap(self):
         a = {0: [(0, 10), (20, 30)], 1: [(5, 6)]}
         self.assertEqual(B.overlap(a, {0: [(5, 25)], 2: [(0, 9)]}), 10)
         self.assertEqual(B.overlap(a, {}), 0)
-        self.assertEqual(self.doc["coverage"], {"agglomerations": 1, "airports": 1, "authorities": 3})
+        self.assertEqual(self.doc["coverage"], {"agglomerations": 1, "airports": 1, "authorities": 6})
         self.assertEqual(self.doc["skipped"], [{"file": "old.xls", "reason": "third_phase_xls"}])
 
     def test_check(self):
@@ -186,12 +217,45 @@ class DocTest(unittest.TestCase):
         it["files"][0]["units"]["Ag_MAD_08"]["loud"]["road"] = square_at(MADRID, 10_210)  # 104.24 km²
         it["files"].append({"key": "ag_zaragoza", "kind": "agglomeration", "units": {"AG_ES_24_50297": unit(
             {"5559": 117_767, "6064": 18_935, "6569": 699, "70": 48}, source="all")}})
+        it["files"].append({"key": "ag_getafe", "kind": "agglomeration", "units": {"Ag_MAD_39": unit(
+            {"5559": 6_500, "6064": 2_100, "6569": 200, "70": 100}, source="all")}})
         it["pin_diff"] = {"new": ["2027-new.zip"], "gone": []}
         owner = world()["owner"]
         got = B.check_doc(self.doc, owner, it)
         self.assertEqual([s for s, _ in got], ["NOTE", "PASS"])
         it["files"][0]["units"]["Ag_MAD_08"]["people_55"] = 337_000
         self.assertIn("madrid_people", "".join(m for s, m in B.check_doc(self.doc, owner, it) if s == "FAIL"))
+        it["files"][-1]["units"]["Ag_MAD_39"]["people_55"] = 89  # Getafe read without PEOPLE_IN_HUNDREDS
+        self.assertIn("getafe_people", "".join(m for s, m in B.check_doc(self.doc, owner, it) if s == "FAIL"))
+
+    def test_check_a_unit_split_in_two(self):
+        it = interim()
+        self.assertEqual(B.split_problems(it), [])  # Navarra's figure without contours sits next to no loose contour
+        nav = it["files"][-2]["units"]
+        nav["C_NAV_31_NA-9"] = unit(None, road=square_at(SORIA, 100))
+        got = B.split_problems(it)
+        self.assertEqual(len(got), 1)
+        self.assertIn("C_NAV_31_NA-9", got[0])
+        self.assertIn("C_NAV_AP-15_001", got[0])
+        nav["C_NAV_AP-15_001"]["at"] = [0, 0]  # it has contours, only none at 55 dB
+        self.assertEqual(B.split_problems(it), [])
+        self.assertEqual(sorted(k for k, _ in B.UNLINKED), ["ca_generalitat_de_catalunya", "ca_generalitat_de_valencia"])
+
+    def test_check_people_in_hundreds(self):
+        it = interim()
+        madrid = it["files"][0]["units"]["Ag_MAD_08"]
+        madrid["reported"] = 1_100_000  # every band from 50 dB: a third of the town
+        self.assertEqual(B.reported_problems(it, PADRON, municipalities()), [])
+        self.assertEqual(B.reference_population(B.rows_of(it["files"][0]["mapped"]), PADRON, municipalities()),
+                         (3_300_000, ["28079"]))
+        madrid["reported"] = 33_000  # in hundreds: a hundredth of the Padrón
+        got = B.reported_problems(it, PADRON, municipalities())
+        self.assertEqual(len(got), 1)
+        self.assertIn("in hundreds?", got[0])
+        madrid["reported"] = 5_000_000  # more people than live there
+        self.assertEqual(len(B.reported_problems(it, PADRON, municipalities())), 1)
+        fail = [m for s, m in B.check_doc(self.doc, world()["owner"], it, PADRON, municipalities()) if s == "FAIL"]
+        self.assertTrue(any("ag_madrid" in m for m in fail))
 
 
 class BuiltTest(unittest.TestCase):

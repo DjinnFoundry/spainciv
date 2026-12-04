@@ -15,15 +15,20 @@ where Spain has no map, for the lens «Ruido de noche» (web/js/ext/ruido; DECIS
   mapped hex without a sample at 55 dB or more is 0.
 * **Units** (E708): each unit keeps its official people per band at 55 dB or more and their sum, and the hexes its
   loud samples fall in. Units are never added up: one figure per unit, in the tooltip and the panel. A unit the maps
-  show but the exposure table does not count has `people_55` null.
+  show but the exposure table does not count has `people_55` null. A unit with a figure and no land hex (contours
+  narrower than the lattice, or over the sea) gets the land hex nearest its contours' centre, marked `near`, for the
+  panel to fly to.
 * **Sin mapa**: the agglomerations SICA's API lists for the round with no map used here; the road and rail
-  institutions the API lists with no file used; the municipalities of 100,000 Padrón residents or more of which
-  agglomeration maps reach less than 2 km² (their SIANE boundary on the same lattice; COVERED_KM2, a convention, as a
-  neighbour's map may cross the boundary a little).
+  institutions the API lists with no file used (acronyms in full, AUTHORITY_NAMES); the municipalities of 100,000
+  residents or more in the Padrón of the year the maps show (ROUND_PADRON_YEAR) of which agglomeration maps reach less
+  than 2 km² (their SIANE boundary on the same lattice; COVERED_KM2, a convention, as a neighbour's map may cross the
+  boundary a little), and apart those that passed 100,000 later.
 
 check() holds Madrid's agglomeration at 337,200 people at 55 dB or more (road map), Zaragoza's at 137,449 (all
-sources) and Madrid's road area at 55 dB or more to 104.3 km² ± 0.5; shares in [0, 100]; every hex with a share mapped
-and on land; every unit line pointing to a unit; and gives a NOTE when SICA's page has files the pinned list does not.
+sources), Getafe's at 8,900 and Madrid's road area at 55 dB or more to 104.3 km² ± 0.5; shares in [0, 100]; every hex
+with a share mapped and on land; every unit line pointing to a unit; every agglomeration's people in all bands within
+REPORTED_RATIO of its Padrón (a file in hundreds fails); no file with a unit split between contours and figures
+(split_problems); and gives a NOTE when SICA's page has files the pinned list does not.
 """
 
 from __future__ import annotations
@@ -39,7 +44,8 @@ from ..core.lang import tr
 from ..core.store import load_interim, write_web
 from ..countries import active
 from ..sources.es.provinces import PROVINCES
-from ..sources.es.sica_ruido import BANDS, CATEGORIES, PHASE, STEP_M, THRESHOLD_DB, YEAR, spans
+from ..sources.es.sica_ruido import (BANDS, CATEGORIES, DUE_YEAR, PAGE_URL, PHASE, REFERENCE_YEAR, STEP_M,
+                                     THRESHOLD_DB, add, merge, spans)
 
 SOURCE = "sica_ruido"
 REQUIRES = ["_world", SOURCE, "ine_padron", "aena_airports", "siane"]
@@ -50,14 +56,30 @@ VERSION = 1
 SAMPLE_KM2 = (STEP_M / 1000) ** 2
 BLOCK = 10  # samples a side of a lookup block (500 m)
 BIG = 100_000  # Padrón residents: the END's agglomeration size (Ley 37/2003, art. 3)
+# The Padrón a big municipality is judged by: the year the round's maps show (REFERENCE_YEAR, 2021; Directive
+# 2002/49/EC art. 7). Rivas-Vaciamadrid, Lugo, Santiago de Compostela and Roquetas de Mar passed 100,000 later, so they
+# are listed apart («grown»).
+ROUND_PADRON_YEAR = REFERENCE_YEAR
+# An agglomeration's reported people, every Lnight band of its figure's map added, against the Padrón of
+# ROUND_PADRON_YEAR of the municipalities its map covers (reference_population): between these, or check() fails. A
+# file that gives every band from below 40 dB counts everybody (Fuenlabrada 1.01); one that starts at 50 dB counts a
+# part (Madrid 0.33); a file in hundreds gives about 0.01 (Getafe before PEOPLE_IN_HUNDREDS). A convention, F299.
+REPORTED_RATIO = (0.1, 1.5)
+# Units with figures and no contour of any band, in a file that also has contours without figures, looked at one by one
+# (F299): {(pinned key, umeCod): why they stay apart}. No contour id of their file shares their road number.
+UNLINKED = {
+    ("ca_generalitat_de_catalunya", "C_CAT_08_B-250"): "the contours name B-124, B-210 and B-245, never B-250",
+    ("ca_generalitat_de_valencia", "C_VAL_12_CV-10"): "the contours name CV-149, CV-17 and CV-86, never CV-10",
+}
 # A big municipality has a map when agglomeration maps reach 2 km² of it (a convention, E708): a neighbour's map
 # crosses a boundary by up to about 1 km² (Rivas-Vaciamadrid, 1.1), a city's own map covers 3.9 km² or more (Barakaldo).
 COVERED_KM2 = 2.0
 DECIMALS = 3
-HOME = "https://sicaweb.miteco.gob.es/"
+HOME = PAGE_URL  # the 4th round's download page
 ANCHORS = {  # (unit key, what, value, tolerance): measured when this was written (docs/SPAIN.md, Night noise)
     "madrid_people": ("ag_madrid:Ag_MAD_08", "people_55", 337_200, 0),
     "zaragoza_people": ("ag_zaragoza:AG_ES_24_50297", "people_55", 137_449, 0),
+    "getafe_people": ("ag_getafe:Ag_MAD_39", "people_55", 8_900, 0),  # in hundreds in its file (PEOPLE_IN_HUNDREDS)
     "madrid_road_km2": ("ag_madrid:Ag_MAD_08", "road_km2", 104.3, 0.5),
 }
 KIND_ORDER = ("agglomeration", "road", "rail", "airport")
@@ -83,28 +105,31 @@ RULES = {
         "Roads, rail, aircraft and industry of each map count separately; the all-sources map, which only some cities "
         "make, is left out of the area. The colour steps of the legend are a convention of this map."),
     "units": tr(
-        "Las personas son las cifras oficiales de cada mapa: las que viven en casas cuya fachada más expuesta pasa de "
-        "55 dB de noche. No hay cifra por hexágono, y las de mapas distintos no se suman: una casa junto a dos carreteras "
-        "cuenta una vez en cada una.",
-        "The people are each map's official figures: those living in homes whose most exposed facade gets over 55 dB at "
-        "night. There is no figure per hex, and figures of different maps are not added up: a home next to two roads "
-        "counts once on each."),
+        "Las personas son las cifras oficiales de cada mapa: las que viven en casas cuya fachada más expuesta llega a "
+        "55 dB o más de noche. No hay cifra por hexágono, y las de mapas distintos no se suman: una casa junto a dos "
+        "carreteras cuenta una vez en cada una. Getafe y Torrejón de Ardoz dan sus cifras en centenas, como pide el "
+        "anexo VI de la directiva europea; aquí van multiplicadas por cien.",
+        "The people are each map's official figures: those living in homes whose most exposed facade reaches 55 dB or "
+        "more at night. There is no figure per hex, and figures of different maps are not added up: a home next to two "
+        "roads counts once on each. Getafe and Torrejón de Ardoz give their figures in hundreds, as annex VI of the "
+        "European directive asks; here they are multiplied by a hundred."),
     "missing": tr(
-        "Un hexágono sin color no está en silencio: allí no hay mapa. La ley pide mapas de las aglomeraciones de más de "
+        "Un hexágono sin color no tiene mapa de ruido. La ley pide mapas de las aglomeraciones de más de "
         "100.000 habitantes, de las carreteras con más de tres millones de vehículos al año, de las vías con más de "
         "30.000 trenes y de los aeropuertos con más de 50.000 movimientos, y no todas las administraciones los han "
         "entregado.",
-        "A hex without colour is not quiet: there is no map there. The law asks for maps of agglomerations over 100,000 "
+        "A hex without colour has no noise map. The law asks for maps of agglomerations over 100,000 "
         "residents, roads with over three million vehicles a year, railways with over 30,000 trains and airports with "
         "over 50,000 movements, and not every authority has delivered them."),
 }
 DESCRIPTION = tr(
-    "La parte de cada hexágono donde los mapas estratégicos de ruido de la {phase}.ª fase (situación de {year}) dan "
+    "La parte de cada hexágono donde los mapas estratégicos de ruido de la {phase}.ª fase (los que la directiva "
+    "europea pedía para {year}, con la situación del año anterior) dan "
     "55 dB o más de noche (Lnight, de 23 a 7 h), sumando carreteras, tren, aviones e industria. Fuente: MITECO, SICA, "
     "mapas estratégicos de ruido, {phase}.ª fase, hechos por cada ayuntamiento, comunidad, diputación, el Ministerio de "
     "Transportes, Adif y los operadores. El MITECO no avala este mapa.",
-    "The part of each hex where the {phase}th-round strategic noise maps (the situation in {year}) give 55 dB or more at "
-    "night (Lnight, 11 pm to 7 am), with roads, rail, aircraft and industry together. Source: MITECO, SICA, strategic "
+    "The part of each hex where the {phase}th-round strategic noise maps (those the European directive asked for by "
+    "{year}, showing the year before) give 55 dB or more at night (Lnight, 11 pm to 7 am), with roads, rail, aircraft and industry together. Source: MITECO, SICA, strategic "
     "noise maps, round {phase}, made by each town council, region, provincial council, the Ministry of Transport, Adif "
     "and the operators. MITECO does not endorse this map.")
 
@@ -118,19 +143,8 @@ def union(parts) -> dict[int, list[tuple[int, int]]]:
     """The samples of all `parts` ({row: spans} each), each once: every row's spans sorted and joined."""
     rows: dict[int, list[tuple[int, int]]] = {}
     for p in parts:
-        for k, row in p.items():
-            rows.setdefault(k, []).extend(row)
-    out = {}
-    for k, row in rows.items():
-        row.sort()
-        joined = [list(row[0])]
-        for a, b in row[1:]:
-            if a <= joined[-1][1]:
-                joined[-1][1] = max(joined[-1][1], b)
-            else:
-                joined.append([a, b])
-        out[k] = [tuple(s) for s in joined]
-    return out
+        add(rows, p)
+    return merge(rows)
 
 
 def size(rows) -> int:
@@ -185,39 +199,79 @@ class Lattice:
         return out
 
 
+class Nearest:
+    """The land hex nearest a point in EPSG:3035 metres: its own when on land, else the land hex whose centre is
+    closest on the map."""
+
+    def __init__(self, grid, project, land: list[bool]):
+        self.grid, self.project, self.land = grid, project, land
+        self.laea = LambertAzimuthalEllipsoid()
+        self.centres = [(i, grid.center(*grid.col_row(i))) for i, on in enumerate(land) if on]
+
+    def __call__(self, x: float, y: float) -> int:
+        px, py = self.project(*self.laea.inverse(x, y))
+        c = self.grid.cell_at(px, py)
+        if c >= 0 and self.land[c]:
+            return c
+        return min(self.centres, key=lambda ic: (ic[1][0] - px) ** 2 + (ic[1][1] - py) ** 2)[0]
+
+
 # --- units ------------------------------------------------------------------------------------------------------------
-ROAD_CODE = re.compile(r"^C_[A-Z]{3}_(\d\d)_(.+?)(?:_(\d{3}[A-Z]?))?$")
+# A road stretch's umeCod: C_<community>_<province>_<road>_<stretch>. Some authors leave the province out (Navarra's
+# figures, 'C_NAV_AP-15_001'); a community of one province then gives its own.
+ROAD_CODE = re.compile(r"^C_([A-Z]{3})_(?:(\d\d)_)?(.+)$")
+ONE_PROVINCE = {"AST": "33", "CAB": "39", "IBA": "07", "MAD": "28", "MUR": "30", "NAV": "31", "RIO": "26"}
+STRETCH = re.compile(r"^(.+?)_0*(\d{1,3}[A-Z]?)$")
+# How a unit's name or umeCod starts when it is the code, not a name: 'RL_ES_30_', 'F_IBA_', 'C_CAT_08_'.
+CODE_PREFIX = re.compile(r"^(?:RL_ES_\d\d_|[CF]_[A-Z]{3}_(?:\d\d_)?)")
+# The institutions SICA's API names by an acronym, in full (their own pages: BOJA 2023/95/85; Comunidad de Madrid,
+# Dirección General de Infraestructuras de Transporte Colectivo, Metro Ligero Oeste ML2 and ML3).
+AUTHORITY_NAMES = {"AOPJA": "Agencia de Obra Pública de la Junta de Andalucía",
+                   "DGITC_MLO": "Metro Ligero Oeste, Comunidad de Madrid"}
 
 
-def road_name(code: str) -> tuple[str, str | None]:
-    """(road, province code) of a road stretch's code: 'C_AGE_42_A-2_003' → ('A-2', '42'); (code, None) when it does
-    not follow SICA's pattern."""
+def road_name(code: str) -> tuple[str, str | None, str | None]:
+    """(road, province code, stretch) of a road stretch's code: 'C_AGE_42_A-2_003' → ('A-2', '42', '3'),
+    'C_NAV_AP-15_001' → ('AP-15', '31', '1'), 'C_GAL_15_AC_164' → ('AC-164', '15', None); (code, None, None) when it
+    does not follow SICA's pattern."""
     m = ROAD_CODE.match(code)
-    if not m or m.group(1) not in PROVINCES:
-        return code, None
-    return m.group(2).replace("_", " "), m.group(1)
+    if not m:
+        return code, None, None
+    community, prov, rest = m.groups()
+    prov = prov or ONE_PROVINCE.get(community)
+    prov = prov if prov in PROVINCES else None
+    if re.fullmatch(r"[A-Z]+_\d+", rest):  # 'AC_164': the road, with nothing after it
+        return rest.replace("_", "-"), prov, None
+    stretch = None
+    if sm := STRETCH.match(rest):
+        rest, stretch = sm.groups()
+    return rest.replace("_", " "), prov, stretch
 
 
 def clean(name: str) -> str:
-    """An API line name as the map writes it: underscores as spaces, no stretch number, no soft hyphens."""
-    name = re.sub(r"_\d{3}$", "", name.replace("­", ""))
+    """An API line name, or a code, as the map writes it: no code prefix, underscores as spaces, no stretch number, no
+    soft hyphens."""
+    name = CODE_PREFIX.sub("", name.replace("\u00ad", ""))
+    name = re.sub(r"_\d{3}$", "", name)
     return " ".join(name.replace("_", " ").split())
 
 
-def unit_name(f: dict, uid: str, api_names: dict, airports: dict) -> dict:
-    """The fields that name a unit: `name` plus `road` and `province` (a road stretch, the province's INE code) or `icao`
-    (an airport)."""
+def unit_name(f: dict, uid: str, api_names: dict, airports: dict, aliases=()) -> dict:
+    """The fields that name a unit: `name` plus `road`, `province` (the province's INE code) and `stretch` (a road
+    stretch), or `icao` (an airport). A line's name is the API's, by its own id or one its contours use (`aliases`)."""
     kind = f["kind"]
     if not uid:  # contours that name no unit: the file's own
         return {"name": f["name"]}
     if kind == "agglomeration":
         return {"name": f["label"]}
     if kind == "road":
-        road, prov = road_name(uid)
-        return {"name": road, "road": road, **({"province": prov} if prov else {})}  # the map's own province names
+        road, prov, stretch = road_name(uid)
+        return {"name": road, "road": road, **({"province": prov} if prov else {}),  # the map's own province names
+                **({"stretch": stretch} if stretch else {})}
+    api = next((api_names[i] for i in (uid, *aliases) if i in api_names), uid)
     if kind == "airport":
-        return {"name": airports.get(uid) or clean(api_names.get(uid, uid)), "icao": uid}
-    return {"name": clean(api_names.get(uid, uid))}
+        return {"name": airports.get(uid) or clean(api), "icao": uid}
+    return {"name": clean(api)}
 
 
 def doc(interim: dict, world: dict, padron: dict, airports: dict, municipalities: list[dict]) -> dict:
@@ -241,11 +295,12 @@ def doc(interim: dict, world: dict, padron: dict, airports: dict, municipalities
                 loud_by_cat[c].append(s)
             mine = lattice.count(union(loud.values()))
             units.append({
-                "key": f"{f['key']}:{uid}", "kind": f["kind"], **unit_name(f, uid, api_names, air_names),
+                "key": f"{f['key']}:{uid}", "kind": f["kind"],
+                **unit_name(f, uid, api_names, air_names, u.get("aliases", ())),
                 "author": f["author"], "source": u["source"],
                 "people": u["people"], "people_55": u["people_55"], "municipalities": u["municipalities"],
                 "_cells": {c: n for c, n in mine.items() if land[c]},
-                "_road_km2": round(size(loud.get("road", {})) * SAMPLE_KM2, 1),
+                "_at": u.get("at"),
             })
     units.sort(key=lambda u: (KIND_ORDER.index(u["kind"]), u["name"].lower(), u["key"]))
 
@@ -262,22 +317,25 @@ def doc(interim: dict, world: dict, padron: dict, airports: dict, municipalities
         cells[str(c)] = {"share": share(n), "by": {k: share(v[c]) for k, v in by_cat.items() if v.get(c)},
                          "units": [i for _, i in here]}
     out_units = []
+    nearest = Nearest(grid, proj, land)
     for u in units:
-        cell_list = sorted(u.pop("_cells"))
-        u.pop("_road_km2")
-        out_units.append({**u, "cells": cell_list})
+        cell_list, at = sorted(u.pop("_cells")), u.pop("_at")
+        near = not cell_list and u["people_55"] is not None and at is not None
+        if near:  # contours too narrow for the lattice, or only over the sea: the land hex nearest their centre
+            cell_list = [nearest(*at)]
+        out_units.append({**u, "cells": cell_list, **({"near": True} if near else {})})
 
     missing = missing_lists(interim, padron, municipalities, union(agg_parts))
     road_rail = sorted({f["author"] for f in interim["files"] if f["kind"] in ("road", "rail")})
     return {
-        "version": VERSION, "source": SOURCE, "phase": PHASE, "year": YEAR, "retrieved": interim["retrieved"],
+        "version": VERSION, "source": SOURCE, "phase": PHASE, "due_year": DUE_YEAR, "retrieved": interim["retrieved"],
         "indicator": "Lnight", "threshold_db": THRESHOLD_DB, "step_m": STEP_M, "categories": list(CATEGORIES),
         "bands": list(BANDS), "mapped": sorted(mapped_cells), "cells": cells, "units": out_units,
         "coverage": {"agglomerations": sum(u["kind"] == "agglomeration" for u in out_units),
                      "airports": sum(u["kind"] == "airport" for u in out_units), "authorities": len(road_rail)},
         "missing": missing,
         "skipped": [{"file": r["file"], "reason": r["reason"]} for r in interim["pinned"] if r["use"] == "skip"],
-        "rules": RULES, "description": DESCRIPTION.format(phase=str(PHASE), year=str(YEAR)), "home": HOME,
+        "rules": RULES, "description": DESCRIPTION.format(phase=str(PHASE), year=str(DUE_YEAR)), "home": HOME,
         "vintage": f"MITECO, SICA, {PHASE}.ª fase",
     }
 
@@ -316,21 +374,25 @@ def missing_lists(interim: dict, padron: dict, municipalities: list[dict], agg) 
     authorities = []
     for kind in ("road", "rail", "airport"):
         have = {r["institution"] for r in used if r["kind"] == kind and r["institution"]}
-        authorities += [{"kind": kind, "name": i["name"]} for i in interim["api"][kind]["institutions"]
-                        if i["name"] not in have]
-    year = str(padron["year"])
+        authorities += [{"kind": kind, "name": AUTHORITY_NAMES.get(i["name"], i["name"])}
+                        for i in interim["api"][kind]["institutions"] if i["name"] not in have]
+    year, latest = str(ROUND_PADRON_YEAR), str(padron["year"])
     shapes = {m["geoid"]: m["rings"] for m in municipalities}
-    big = []
+    big, grown = [], []
     for code, m in sorted(padron["municipalities"].items()):
-        if (m["pop"].get(year) or 0) < BIG:
+        then, now = m["pop"].get(year) or 0, m["pop"].get(latest) or 0
+        if max(then, now) < BIG:
             continue
         if code not in shapes:
             raise RuntimeError(f"municipality {code} ({m['display']}) has no SIANE boundary")
-        mine = municipality_spans(shapes[code])
-        if overlap(mine, agg) * SAMPLE_KM2 < COVERED_KM2:
-            big.append({"ine": code, "name": m["display"], "population": m["pop"][year]})
+        if overlap(municipality_spans(shapes[code]), agg) * SAMPLE_KM2 >= COVERED_KM2:
+            continue
+        if then >= BIG:
+            big.append({"ine": code, "name": m["display"], "population": then})
+        else:
+            grown.append({"ine": code, "name": m["display"], "population": now, "padron_year": int(latest)})
     return {"agglomerations": aggs, "authorities": sorted(authorities, key=lambda a: (a["kind"], a["name"])),
-            "big_municipalities": big, "padron_year": int(year)}
+            "big_municipalities": big, "padron_year": int(year), "grown": grown}
 
 
 def build() -> None:
@@ -355,7 +417,66 @@ def anchor_values(interim: dict) -> dict[str, float]:
     return out
 
 
-def check_doc(d: dict, owner: list[int], interim: dict | None = None) -> list[tuple[str, str]]:
+def reference_population(mapped: dict, padron: dict, municipalities: list[dict]) -> tuple[int, list[str]]:
+    """The Padrón of ROUND_PADRON_YEAR of the municipalities an agglomeration's map covers, and their INE codes: those
+    with half their area or more inside `mapped` ({row: spans}), or, when none is, the one it covers most (a map of only
+    the loud bands covers less than half of its town)."""
+    laea = LambertAzimuthalEllipsoid()
+    rows = [int(k) for k in mapped]
+    cols = [j for row in mapped.values() for s in row for j in s]
+    k0, k1, j0, j1 = min(rows), max(rows), min(cols), max(cols)
+    covered = []
+    for m in municipalities:
+        pts = [laea(lon, lat) for r in m["rings"] for lon, lat in r]
+        if (max(x for x, _ in pts) / STEP_M < j0 or min(x for x, _ in pts) / STEP_M > j1
+                or max(y for _, y in pts) / STEP_M < k0 or min(y for _, y in pts) / STEP_M > k1):
+            continue
+        mine = municipality_spans(m["rings"])
+        area = size(mine)
+        if area:
+            covered.append((overlap(mine, mapped) / area, m["geoid"]))
+    chosen = ([g for share, g in covered if share >= 0.5] or [max(covered)[1]]) if covered else []
+    pop = sum(padron["municipalities"].get(g, {}).get("pop", {}).get(str(ROUND_PADRON_YEAR)) or 0 for g in chosen)
+    return pop, sorted(chosen)
+
+
+def reported_problems(interim: dict, padron: dict, municipalities: list[dict]) -> list[str]:
+    """Agglomerations whose reported people (every band of the figure's map) are not REPORTED_RATIO of the Padrón of
+    the municipalities their map covers: a file in hundreds or thousands that PEOPLE_IN_HUNDREDS does not know."""
+    lo, hi = REPORTED_RATIO
+    bad = []
+    for f in interim["files"]:
+        if f["kind"] != "agglomeration":
+            continue
+        for uid, u in f["units"].items():
+            pop, codes = reference_population(merge(rows_of(f["mapped"])), padron, municipalities)
+            ratio = u["reported"] / pop if pop else math.inf
+            if not lo <= ratio <= hi:
+                bad.append(f"{f['key']}: {u['reported']:,} people reported in every band against {pop:,} residents "
+                           f"of {codes} in {ROUND_PADRON_YEAR} ({ratio:.3f}, expected {lo}-{hi}): in hundreds? "
+                           f"(sica_ruido.PEOPLE_IN_HUNDREDS)")
+    return bad
+
+
+def split_problems(interim: dict) -> list[str]:
+    """Files with units that have loud contours and no figure next to units that have people at 55 dB or more and no
+    contour at all: one unit named two ways, which sica_ruido.unit_key and UNIT_ALIASES should join, unless UNLINKED
+    says why not."""
+    bad = []
+    for f in interim["files"]:
+        if f["kind"] == "agglomeration":
+            continue
+        no_figure = sorted(u for u, v in f["units"].items() if v["people_55"] is None and v["loud"])
+        no_contour = sorted(u for u, v in f["units"].items() if v["people_55"] and not v["loud"] and not v.get("at")
+                            and (f["key"], u) not in UNLINKED)
+        if no_figure and no_contour:
+            bad.append(f"{f['key']}: contours without figures {no_figure} next to figures without contours "
+                       f"{no_contour}")
+    return bad
+
+
+def check_doc(d: dict, owner: list[int], interim: dict | None = None, padron: dict | None = None,
+              municipalities: list[dict] | None = None) -> list[tuple[str, str]]:
     bad, out = [], []
     mapped = set(d["mapped"])
     n_units = len(d["units"])
@@ -378,6 +499,9 @@ def check_doc(d: dict, owner: list[int], interim: dict | None = None) -> list[tu
         for name, (key, _, want, tol) in ANCHORS.items():
             if name not in got or abs(got[name] - want) > tol:
                 bad.append(f"anchor {name} ({key}): {got.get(name)}, expected {want} ± {tol}")
+        bad += split_problems(interim)
+        if padron is not None:
+            bad += reported_problems(interim, padron, municipalities)
         for what, files in interim.get("pin_diff", {}).items():
             for f in files:
                 out.append(("NOTE", f"{FILE}.json: SICA's page {'offers' if what == 'new' else 'no longer offers'} "
@@ -386,8 +510,10 @@ def check_doc(d: dict, owner: list[int], interim: dict | None = None) -> list[tu
         return out + [("FAIL", f"{FILE}.json: {m}") for m in bad[:10]]
     return out + [("PASS", f"{FILE}.json: {len(mapped)} hexes mapped, {len(d['cells'])} with 55 dB or more at night, "
                            f"{n_units} units; shares in (0, 100], every hex with a share mapped and on land"
-                           + ("; Madrid 337,200 and Zaragoza 137,449 people, Madrid's road area 104.3 km²"
-                              if interim is not None else ""))]
+                           + ("; Madrid 337,200, Zaragoza 137,449 and Getafe 8,900 people, Madrid's road area "
+                              "104.3 km²; no unit split in two" if interim is not None else "")
+                           + (f"; every agglomeration's reported people {REPORTED_RATIO[0]}-{REPORTED_RATIO[1]} of its "
+                              f"Padrón" if padron is not None else ""))]
 
 
 def check(web_dir) -> list[tuple[str, str]]:
@@ -396,4 +522,5 @@ def check(web_dir) -> list[tuple[str, str]]:
     path = Path(web_dir) / f"{FILE}.json"
     if not path.exists():
         return [("FAIL", f"{FILE}.json not built (run: build spain_ruido)")]
-    return check_doc(json.loads(path.read_text()), load_interim("_world")["owner"], load_interim(SOURCE))
+    return check_doc(json.loads(path.read_text()), load_interim("_world")["owner"], load_interim(SOURCE),
+                     load_interim("ine_padron"), load_interim("siane")["municipalities"])
