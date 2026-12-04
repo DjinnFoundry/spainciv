@@ -185,7 +185,7 @@ export function install(app) {
     },
     set(v) {
       const l = app.hash.value("lens");
-      if (l != null && l !== LENS_ID) return;
+      if (l !== LENS_ID && (l != null || v == null)) return; // another lens, or another extension's link
       const value = v == null ? null : parse(v);
       if (v != null && value == null) return app.hash.update(); // not a year or a step: the link shows what is on screen
       if (!doc) {

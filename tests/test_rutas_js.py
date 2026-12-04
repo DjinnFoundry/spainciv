@@ -226,6 +226,14 @@ class PanelTest(unittest.TestCase):
         self.assertTrue(got["layer"])
         self.assertEqual(got["tip"], "≈ 0 km desde Madrid")
 
+    def test_another_link_leaves_the_panel_closed(self):
+        # Every link sets every key, to null when absent: once the network is in, a link of another extension (no
+        # lens, no desde or hasta) must not open the panel again.
+        got = self.open("", "app.setLens(app.lensById.get('coche')); for (let i = 0; i < 20; i++) await tick(); const opened = app.mode;"
+                            " app.setMode(null); app.setLens(null); for (let i = 0; i < 5; i++) await tick();"
+                            " app.keys.get('desde').set(null); app.keys.get('hasta').set(null); const res = [opened, app.mode];")
+        self.assertEqual(got["res"], ["ruta", None])
+
     def test_a_link_with_both_ends_and_a_tap(self):
         got = self.open("#lens=coche&desde=46250&hasta=28079")
         self.assertEqual(got["keys"], {"desde": "46250", "hasta": "28079"})

@@ -194,7 +194,7 @@ export function install(app) {
     },
     set(v) {
       const l = app.hash.value("lens");
-      if (l != null && l !== LENS_ID) return;
+      if (l !== LENS_ID && (l != null || v == null)) return; // another lens, or another extension's link
       if (!net || from == null) {
         if (v == null) delete wanted[key];
         else wanted[key] = v;
