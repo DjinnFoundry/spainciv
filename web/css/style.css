@@ -1269,6 +1269,11 @@ p > .ah-link { color: var(--gold-bright); }
 .gm-unlock { color: var(--gold-bright); }
 .gm-bands { margin: -2px 0 8px; font-size: 12px; }
 .gm-mode-note { margin: 4px 0 6px; font-size: 12px; }
+/* The level (ext/game/levels.js): its badge beside the mode's, and the fold on how levels work under its line */
+.gm-mode-badge.gm-level { margin-right: 6px; }
+.gm-level-box { margin: 0 0 8px; }
+.gm-level-box summary { cursor: pointer; font-size: 12px; }
+.gm-level-box p { margin: 4px 0; font-size: 12px; }
 .gm-buttons .btn[aria-busy="true"] { cursor: progress; }
 
 /* ¿Dónde te mudarías? (web/js/ext/mudarte): criteria with direction and importance (the climate's .cl-opt buttons),

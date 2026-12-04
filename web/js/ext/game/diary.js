@@ -4,7 +4,8 @@
 //
 // Stored under `<product>.diario` as {v: 1, entries: [...]}, ids and numbers only (never text, so a change of language
 // re-renders everything):
-//   {k: "hex", day, cell, fips, muni, won, tries, best (whole km), points, clues, mode}   the hex of the day, once over
+//   {k: "hex", day, cell, fips, muni, won, tries, best (whole km), points, clues, mode, level (levels.js; absent in an entry
+//              written before the levels, which is level 1)}   the hex of the day, once over
 //   {k: "req", day, id, conds: [condition ids], asker (advisor id), won, tries, cell (the winning try, or -1), fips, muni}
 //   {k: "xp",  day (dayNumber() when sent), n, from (the number the button showed: n, or less when cards were skipped),
 //              kind (lens|wonder|novedad), id (the card's), line (novedad line or null), fp (expedicion/model.js cardPrint:
@@ -19,8 +20,9 @@
 // the streaks are worked out from it on every read (days()), and an album win with no logged entry becomes a line that
 // names its province only. Games and requests with no date are counted, never given a guessed one; expeditions with no
 // date are given as the number they reached, because the counter skips cards and is no count (E394).
-import { CLUES, MAX_GUESSES } from "./puzzle.js";
+import { CLUES } from "./puzzle.js";
 import { MODES } from "./modes.js";
+import { guessesOf, validLevel } from "./levels.js";
 import { CONDITIONS, MAX_TRIES } from "./requests.js";
 import { provincesOf } from "./album.js";
 
@@ -58,11 +60,12 @@ function clean(e, fipsSet) {
   const { k, day } = e;
   const place = (cell) => natInt(cell) && (e.fips === null || fipsSet.has(e.fips)) && codeOrNull(e.muni);
   if (k === "hex") {
-    const ok = place(e.cell) && typeof e.won === "boolean"
-      && within(e.tries, 1, MAX_GUESSES) && (e.won || e.tries === MAX_GUESSES) && natInt(e.best) && within(e.points, 0, 100)
+    const level = e.level === undefined ? 1 : validLevel(e.level), max = guessesOf(level);
+    const ok = level !== null && place(e.cell) && typeof e.won === "boolean"
+      && within(e.tries, 1, max) && (e.won || e.tries === max) && natInt(e.best) && within(e.points, 0, 100)
       && within(e.clues, 1, CLUES.length) && MODE_IDS.has(e.mode);
     return ok ? { k, day, cell: e.cell, fips: e.fips, muni: e.muni, won: e.won, tries: e.tries, best: e.best,
-      points: e.points, clues: e.clues, mode: e.mode } : null;
+      points: e.points, clues: e.clues, mode: e.mode, ...(e.level === undefined ? {} : { level }) } : null;
   }
   if (k === "req") {
     const conds = Array.isArray(e.conds) ? e.conds : [];

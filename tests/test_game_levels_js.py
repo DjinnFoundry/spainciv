@@ -5,9 +5,16 @@ data; skipped without it."""
 
 import unittest
 
-from tests.test_game_js import NODE, run
+from pipeline.build import game_copy as copy
+from tests.test_game_js import NODE, GameDockTest, ResultCardTest, run
+from tests.test_game_diary_js import SETUP as DIARY
 
 LEVELS = "const L = await import('./web/js/ext/game/levels.js');\n"
+# A streak of `n` straight wins up to yesterday, as puzzle.js recordResult leaves it.
+STREAK = "const streakOf = (n, last = day - 1) => ({ played: n, won: n, streak: n, best: n, lastDay: last, lastWin: last });\n"
+# The sentences of the panel, held to the web's game-text rules, and those of the fold, where the exact rules live (A129).
+LINES = ("game.level.1.about", "game.level.2.about", "game.level.up", "game.level.tomorrow.up", "game.level.tomorrow.down")
+FOLD = ("game.level.fold", "game.level.down", "game.level.rule")
 
 
 @unittest.skipUnless(NODE, "node is not installed")
@@ -102,6 +109,211 @@ class LevelShareTest(unittest.TestCase):
         self.assertIn("X/5", en[2])
         for text in en:
             self.assertNotIn("Nivel", text)
+
+    def test_the_card_draws_the_levels_tries_and_names_it(self):
+        got = run(ResultCardTest.SETUP + """
+            const a = draw({ day: 12, kms: [412, 180, 64, 8], won: true, clues: 4, level: 2 });
+            const b = draw({ day: 3, kms: [700, 650, 640, 630, 620], won: false, clues: 5, mode: 'one', level: 2 });
+            const c = draw({ day: 12, kms: [412, 180, 64, 8], won: true, clues: 4 });
+            out({ a: a.texts, b: b.texts, c: c.texts });
+        """)
+        self.assertIn("N.º 12 · Nivel 2", got["a"])
+        self.assertIn("70 puntos · 4 de 5 intentos · Pistas: 4/6", got["a"])
+        self.assertIn("N.º 3 · Una pista · Nivel 2", got["b"])
+        self.assertIn("0 puntos · 5 de 5 intentos · Pistas: 5/6", got["b"])
+        self.assertIn("N.º 12", got["c"])  # level 1 adds nothing
+        self.assertIn("70 puntos · 4 de 6 intentos · Pistas: 4/6", got["c"])
+
+    def test_the_card_draws_a_hexagon_per_try_of_the_level(self):
+        # card.js hexagon() closes one path per hexagon: count the paths between the title rule and the result line.
+        got = run(ResultCardTest.SETUP.replace("if (k === 'fillText')", "if (k === 'closePath') return () => paths.push(texts.length);\n"
+                                               "          if (k === 'fillText')").replace("const texts = [], rects = [];",
+                                                                                         "const texts = [], rects = [], paths = [];") + """
+            const tries = (r) => { paths.length = 0; const d = draw(r); const at = d.texts.findIndex((x) => /intentos/.test(x));
+              return paths.filter((n) => n === at).length; };
+            out([tries({ day: 1, kms: [9], won: true, clues: 1, level: 2 }), tries({ day: 1, kms: [9], won: true, clues: 1 })]);
+        """)
+        self.assertEqual(got, [5, 6])
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class LevelDockTest(unittest.TestCase):
+    SETUP = GameDockTest.SETUP + STREAK + "const relief = (html) => /<dt>Relieve<\\/dt>/.test(clueHtml(html, 1) || '');\n"
+
+    def test_three_straight_wins_open_level_2_with_five_tries_and_no_relief_line(self):
+        got = run(self.SETUP + """
+            mem.set(KEY, JSON.stringify({ stats: streakOf(3) }));
+            const h = harness();
+            await h.open();
+            const first = h.dock.innerHTML;
+            misses.slice(0, 4).forEach((c) => h.click(c));
+            const mid = h.dock.innerHTML;
+            h.click(misses[4]);
+            const end = h.dock.innerHTML, s = saved();
+            h.close();
+            out({ label: /class="gm-mode-note gm-level"><b>Nivel 2<\\/b> · Un intento menos/.test(first),
+                  fold: first.includes('Cómo funciona el nivel'), rules: first.includes('tienes 5 intentos'),
+                  reliefFirst: relief(first), reliefMid: relief(mid), reliefEnd: relief(end), midOpen: unlockedClues(mid),
+                  badge: mid.includes('gm-mode-badge gm-level">Nivel 2<'), count: mid.includes('4/5'),
+                  over: end.includes('gm-end'), share: /n\\.º \\d+ · Nivel 2 · X\\/5/.test(end),
+                  tomorrow: end.includes('Mañana vuelves al nivel 1.'), today: s.today, stats: s.stats });
+        """)
+        self.assertTrue(got["label"] and got["fold"] and got["rules"])
+        self.assertFalse(got["reliefFirst"] or got["reliefMid"])  # clue 2 is open by the second miss, without the line
+        self.assertEqual(got["midOpen"], 5)
+        self.assertTrue(got["reliefEnd"])  # the end shows every clue in full
+        self.assertTrue(got["badge"] and got["count"])
+        self.assertTrue(got["over"] and got["share"] and got["tomorrow"])
+        self.assertEqual((got["today"]["level"], len(got["today"]["guesses"])), (2, 5))
+        self.assertEqual((got["stats"]["streak"], got["stats"]["played"]), (0, 4))
+
+    def test_a_third_straight_win_says_tomorrow_is_level_2(self):
+        got = run(self.SETUP + """
+            mem.set(KEY, JSON.stringify({ stats: streakOf(2) }));
+            const h = harness();
+            await h.open();
+            const first = h.dock.innerHTML;
+            h.click(cell);
+            const end = h.dock.innerHTML;
+            h.close();
+            out({ line: /<b>Nivel 1<\\/b> · Si aciertas hoy, mañana juegas con un intento menos\\./.test(first),
+                  tomorrow: end.includes('Mañana juegas en el nivel 2.'), level: saved().today.level,
+                  share: /n\\.º \\d+ · 1\\/6/.test(end) });
+        """)
+        self.assertTrue(got["line"] and got["tomorrow"] and got["share"])
+        self.assertEqual(got["level"], 1)
+
+    def test_level_1_without_a_streak_shows_nothing_new(self):
+        got = run(self.SETUP + """
+            mem.set(KEY, JSON.stringify({ stats: streakOf(3, day - 2) })); // the streak lapsed yesterday
+            const h = harness();
+            await h.open();
+            const first = h.dock.innerHTML;
+            h.click(far);
+            const after = h.dock.innerHTML;
+            h.close();
+            out({ level: saved().today.level, any: [first, after].some((x) => x.includes('gm-level')), relief: relief(after),
+                  rules: first.includes('tienes 6 intentos'), count: after.includes('1/6') });
+        """)
+        self.assertEqual(got["level"], 1)
+        self.assertFalse(got["any"])
+        self.assertTrue(got["relief"] and got["rules"] and got["count"])
+
+    def test_a_reload_keeps_the_level_and_an_old_save_is_level_1(self):
+        got = run(self.SETUP + """
+            mem.set(KEY, JSON.stringify({ stats: streakOf(3) }));
+            const h = harness();
+            await h.open();
+            h.click(far);
+            h.close();
+            // Another tab finished yesterday's streak differently meanwhile: today's game keeps the level it began with.
+            mem.set(KEY, JSON.stringify({ ...saved(), stats: streakOf(0) }));
+            const again = harness();
+            await again.open();
+            const kept = [saved().today.level, again.dock.innerHTML.includes('1/5')];
+            again.close();
+            mem.set(KEY, JSON.stringify({ today: { day, cell, guesses: [far], clues: 2 }, stats: streakOf(5) }));
+            const old = harness();
+            await old.open();
+            const legacy = [old.dock.innerHTML.includes('1/6'), old.dock.innerHTML.includes('gm-level')];
+            old.close();
+            out({ kept, legacy });
+        """)
+        self.assertEqual(got["kept"], [2, True])
+        self.assertEqual(got["legacy"], [True, False])
+
+    def test_without_storage_level_1_and_no_label(self):
+        got = run(self.SETUP + """
+            const boom = () => { throw new Error('blocked'); };
+            Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: boom, setItem: boom, removeItem: boom } });
+            const h = harness();
+            await h.open();
+            const html = h.dock.innerHTML;
+            h.click(far);
+            const after = h.dock.innerHTML;
+            h.close();
+            out({ label: html.includes('gm-level'), relief: relief(after), count: after.includes('1/6') });
+        """)
+        self.assertEqual((got["label"], got["relief"], got["count"]), (False, True, True))
+
+    def test_one_clue_on_level_2_has_five_tries_and_clue_1_only(self):
+        got = run(self.SETUP + """
+            mem.set(KEY, JSON.stringify({ stats: { ...streakOf(3), played: 30, won: 30 }, mode: 'one' }));
+            const h = harness();
+            await h.open();
+            misses.slice(0, 4).forEach((c) => h.click(c));
+            const mid = h.dock.innerHTML;
+            h.click(misses[4]);
+            const end = h.dock.innerHTML;
+            h.close();
+            out({ open: unlockedClues(mid), count: mid.includes('4/5'), badges: (mid.match(/gm-mode-badge/g) || []).length,
+                  share: /n\\.º \\d+ · Una pista · Nivel 2 · X\\/5/.test(end), endOpen: unlockedClues(end) });
+        """)
+        self.assertEqual((got["open"], got["count"], got["badges"]), (1, True, 2))
+        self.assertTrue(got["share"])
+        self.assertEqual(got["endOpen"], 6)
+
+    def test_the_diary_logs_the_level_and_its_exact_line_says_it(self):
+        got = run(self.SETUP + """
+            const D = await import('./web/js/ext/game/diary.js');
+            const DP = await import('./web/js/ext/game/diaryPanel.js');
+            mem.set(KEY, JSON.stringify({ stats: streakOf(3) }));
+            const h = harness();
+            await h.open();
+            misses.slice(0, 5).forEach((c) => h.click(c));
+            h.close();
+            const entries = JSON.parse(mem.get('spainciv.diario')).entries;
+            out({ entry: entries.find((e) => e.k === 'hex'), exact: DP.exactLines(entries) });
+        """)
+        self.assertEqual((got["entry"]["level"], got["entry"]["tries"], got["entry"]["won"]), (2, 5, False))
+        self.assertTrue(got["exact"][0].startswith("Hexágono: 5 de 5 intentos"))
+        self.assertTrue(got["exact"][0].endswith(" · nivel 2"))
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class LevelDiaryTest(unittest.TestCase):
+    def test_a_level_2_loss_with_five_tries_is_kept_and_a_level_1_one_is_not(self):
+        got = run(DIARY + """
+            const lost = (extra) => hex(4, pool[4], { won: false, tries: 5, points: 0, ...extra });
+            const keep = (e) => D.normalize({ entries: [e] }, fipsSet);
+            out({ two: keep(lost({ level: 2 })), one: keep(lost({ level: 1 })), plain: keep(lost({})),
+                  six: keep(hex(4, pool[4], { won: false, tries: 6, points: 0 })), bad: [0, 3, '2', null].map((level) => keep(lost({ level })).length),
+                  wonTwo: keep(hex(4, pool[4], { level: 2, tries: 6 })).length,
+                  exact: [DP.exactLines(keep(lost({ level: 2 }))), DP.exactLines(keep(hex(4)))] });
+        """)
+        self.assertEqual(len(got["two"]), 1)
+        self.assertEqual(got["two"][0]["level"], 2)
+        self.assertEqual(got["one"], [])
+        self.assertEqual(got["plain"], [])  # an entry without a level is level 1: a loss takes six tries
+        self.assertEqual(len(got["six"]), 1)
+        self.assertNotIn("level", got["six"][0])  # an old entry is kept as it was
+        self.assertEqual(got["bad"], [0, 0, 0, 0])
+        self.assertEqual(got["wonTwo"], 0)  # six tries on a five-try level
+        self.assertTrue(got["exact"][0][0].endswith("· nivel 2"))
+        self.assertNotIn("nivel", got["exact"][1][0])
+
+    def test_the_exact_line_in_english(self):
+        got = run(DIARY + """out(DP.exactLines(D.normalize({ entries: [hex(4, pool[4], { level: 2, tries: 2 })] }, fipsSet)));""", "en")
+        self.assertTrue(got[0].startswith("Hex: 2 of 5 tries"))
+        self.assertTrue(got[0].endswith(" · level 2"))
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class LevelCopyTest(unittest.TestCase):
+    def test_level_sentences_keep_the_webs_rules_in_both_languages(self):
+        for lang in ("es", "en"):
+            got = run(f"const lines = {list(LINES)!r}, fold = {list(FOLD)!r};\n" + """
+                const { t } = await import('./web/js/i18n.js');
+                out({ lines: [...lines.map((k) => t(k, { n: 2 })), t('game.level.up', { n: 1 })], fold: fold.map((k) => t(k)) });
+            """, lang)
+            for line in got["lines"]:
+                self.assertEqual(copy.web_problems(line, lang), [], line)
+            for line in got["fold"]:
+                self.assertEqual(copy.fold_problems(line, lang), [], line)
+            if lang == "en":
+                for line in got["lines"] + got["fold"]:
+                    for word in ("nivel", "intentos", "pista", "relieve", "aciertos"):
+                        self.assertNotIn(word, line.lower())
 
 
 if __name__ == "__main__":

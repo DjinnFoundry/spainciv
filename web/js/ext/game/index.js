@@ -24,6 +24,7 @@ import { showCellTooltip } from "../../ui/tooltip.js";
 import * as P from "./puzzle.js";
 import * as A from "./album.js";
 import * as M from "./modes.js";
+import * as L from "./levels.js";
 import * as D from "./diary.js";
 import * as C from "./camino.js";
 import { flatCover, flatLayer } from "./flatMap.js";
@@ -65,7 +66,7 @@ export function install(app) {
   const fipsOf = (cell) => states[w.raw.owner[cell]]?.fips;
 
   let saved = loadSaved();
-  let game = null; // {day, cell, mode (modes.js), guesses: [cell], clues: n, list: buildClues()}
+  let game = null; // {day, cell, mode (modes.js), level (levels.js), guesses: [cell], clues: n, list: buildClues()}
   let gameData = null; // a promise of P.gameData(), made the first time the game opens
   let data = null; // what it resolved to
   let tab = "today"; // the dock's tab (TABS); every opening starts on "today", or on "request" from its link
@@ -86,7 +87,7 @@ export function install(app) {
   const TABS = ["today", "request", ...(partidaOn ? [PARTIDA] : []), ...(albumOn ? ["album"] : []),
     ...(caminoOn ? ["camino"] : []), "diary"];
   const ownTab = () => tab === "request" || tab === PARTIDA; // a tab that draws its own marks and takes the clicks
-  const now = () => P.standing({ grid: w.grid, proj, cell: game.cell, guesses: game.guesses, clues: game.clues });
+  const now = () => P.standing({ grid: w.grid, proj, cell: game.cell, guesses: game.guesses, clues: game.clues, max: L.guessesOf(game.level) });
   // For the expeditions (ext/expedicion): whether some of `cells` lies within P.HIT_KM of today's hex while today's game
   // is on and not over, so a card would give the answer away. A game is on from its first guess, clue or mode (what is
   // stored) or while its panel holds it.
@@ -95,7 +96,8 @@ export function install(app) {
       const day = P.dayNumber(), today = game?.day === day ? game : loadSaved().today;
       if (today?.day !== day || !isLand(today.cell)) return false;
       const guesses = (today.guesses || []).filter(isLand);
-      if (P.standing({ grid: w.grid, proj, cell: today.cell, guesses, clues: today.clues | 0 }).over) return false;
+      const max = L.guessesOf(L.validLevel(today.level) ?? 1);
+      if (P.standing({ grid: w.grid, proj, cell: today.cell, guesses, clues: today.clues | 0, max }).over) return false;
       return [...cells].some((c) => isLand(c) && P.cellKm(w.grid, proj, c, today.cell) <= P.HIT_KM);
     },
     // The diary's one hook (diary.js, DECISIONS A140): an entry, written over what is stored now, a hex or request
@@ -252,11 +254,14 @@ export function install(app) {
     const day = P.dayNumber();
     const cell = P.dailyCell(data.pool, day);
     const today = P.savedGame(saved, day, cell);
+    // Today's level, fixed when today's game is created (a game saved before the levels is on level 1); without storage,
+    // level 1 (no streak is kept).
+    const level = canStore() ? (L.validLevel(today?.level) ?? (today ? 1 : L.levelFor(saved.stats, day))) : 1;
     game = {
-      day, cell,
+      day, cell, level,
       // Today's mode once chosen, else the last one chosen; without storage, Normal (no wins are kept to unlock one).
       mode: canStore() ? M.validMode(today?.mode ?? saved.mode, saved.stats) : "normal",
-      guesses: (today?.guesses || []).filter(isLand).slice(0, P.MAX_GUESSES),
+      guesses: (today?.guesses || []).filter(isLand).slice(0, L.guessesOf(level)),
       clues: Math.max(1, Math.min(P.CLUES.length, today?.clues | 0)),
       list: P.buildClues(data, cell),
     };
@@ -287,7 +292,7 @@ export function install(app) {
   }
 
   function persist() {
-    store(() => ({ today: { day: game.day, cell: game.cell, mode: game.mode, guesses: game.guesses, clues: game.clues } }));
+    store(() => ({ today: { day: game.day, cell: game.cell, mode: game.mode, level: game.level, guesses: game.guesses, clues: game.clues } }));
   }
 
   const album = () => A.normalize(saved.album, fipsSet);
@@ -303,7 +308,7 @@ export function install(app) {
   // The finished game in the diary (once a day: diary.js keys it by day).
   function logHex() {
     const s = now();
-    app.game.log({ k: "hex", day: game.day, cell: game.cell, won: s.won, tries: s.kms.length, best: Math.round(s.best), points: P.score(s.best, s.clues), clues: s.clues, mode: game.mode });
+    app.game.log({ k: "hex", day: game.day, cell: game.cell, won: s.won, tries: s.kms.length, best: Math.round(s.best), points: P.score(s.best, s.clues), clues: s.clues, mode: game.mode, level: game.level });
   }
 
   function guess(cell) {
@@ -409,10 +414,12 @@ export function install(app) {
     if (tab === PARTIDA) return renderPartidaTab();
     if (tab === "camino") return renderCaminoTab();
     if (tab === "diary") return renderDiaryTab();
-    const s = now();
+    const s = now(), max = L.guessesOf(game.level);
     const shown = s.over ? P.CLUES.length : game.clues;
-    // «Una pista» lists clue 1 alone while the game is on: the others never open in it.
-    const list = s.over || game.mode !== "one" ? game.list : game.list.slice(0, 1);
+    // «Una pista» lists clue 1 alone while the game is on: the others never open in it. A level hides its facts until
+    // the end.
+    const all = L.visibleClues(game.list, game.level, s.over);
+    const list = s.over || game.mode !== "one" ? all : all.slice(0, 1);
     const clues = list.map((c, k) => {
       const n = `<span class="gm-n">${esc(t("game.clue", { n: k + 1 }))}</span>`;
       return k < shown ? `
@@ -427,10 +434,10 @@ export function install(app) {
         place: placeOf(g), km: t("game.km", { n: int(km) }), arrow: P.arrow(w.grid, g, game.cell) }))}${trend}</li>`;
     }).join("");
     dock.innerHTML = head() + panel(`
-      ${modes(s)}
-      ${game.guesses.length ? "" : `<p class="gm-rules muted">${esc(t(game.mode === "one" ? "game.rules.one" : "game.rules", { max: P.MAX_GUESSES }))}</p>`}
+      ${levelLine(s)}${modes(s)}
+      ${game.guesses.length ? "" : `<p class="gm-rules muted">${esc(t(game.mode === "one" ? "game.rules.one" : "game.rules", { max }))}</p>`}
       ${s.over ? end(s) : ""}
-      ${guesses ? `<h3 class="gm-sub">${esc(t("game.guesses"))} <span class="muted">${game.guesses.length}/${P.MAX_GUESSES}</span></h3><ol class="gm-guesses">${guesses}</ol>` : ""}
+      ${guesses ? `<h3 class="gm-sub">${esc(t("game.guesses"))} <span class="muted">${game.guesses.length}/${max}</span></h3><ol class="gm-guesses">${guesses}</ol>` : ""}
       ${s.over ? "" : `<div class="gm-actions">
         ${game.mode === "one" ? "" : `<button type="button" class="btn gm-more"${M.canBuyClue(game.mode, game.clues) ? "" : " disabled"}>${esc(t("game.moreClue", { cost: P.CLUE_COST }))}</button>`}
         <p class="gm-prompt">${esc(t("game.prompt"))}</p></div>`}
@@ -445,7 +452,7 @@ export function install(app) {
     const copy = dock.querySelector(".gm-copy");
     if (copy) copy.onclick = async () => app.ui.toast(t((await copyText(text(s))) ? "game.copied" : "game.copyFailed"));
     const image = dock.querySelector(".gm-image");
-    if (image) image.onclick = () => downloadCard(image, () => resultCard({ day: game.day, kms: s.kms, won: s.won, clues: s.clues, mode: game.mode }),
+    if (image) image.onclick = () => downloadCard(image, () => resultCard({ day: game.day, kms: s.kms, won: s.won, clues: s.clues, mode: game.mode, level: game.level }),
       t("game.imageName", { product: country().product, n: game.day }));
     const native = dock.querySelector(".gm-native");
     if (native) native.onclick = () => navigator.share({ text: text(s) }).catch(() => {});
@@ -453,6 +460,24 @@ export function install(app) {
     if (open) open.onclick = () => showTab("album");
     const credencial = dock.querySelector(".gm-camino-open");
     if (credencial) credencial.onclick = () => showTab("camino");
+  }
+
+  // The level (levels.js), only where storage keeps the streak. Before the first guess, a line saying what level 2 asks,
+  // with a fold on how levels work; on level 1, the wins still needed, only while a streak is on (so clue 1 stays in
+  // view on a phone). After the first guess, level 2 as a badge beside the mode's.
+  function levelLine(s) {
+    if (!canStore()) return "";
+    const name = `<b>${esc(t("game.level.name", { n: game.level }))}</b>`;
+    if (!M.canChoose(game, s.over)) {
+      return game.level > 1 ? `<p class="gm-mode-badge gm-level">${esc(t("game.level.name", { n: game.level }))}</p>` : "";
+    }
+    const n = L.winsToNext(saved.stats, game.day), streak = P.currentStreak(saved.stats, game.day);
+    if (game.level === 1 && !streak) return "";
+    const about = game.level > 1 ? t(`game.level.${game.level}.about`) : t("game.level.up", { n });
+    const levels = L.LEVELS.map((l) => `<p class="muted"><b>${esc(t("game.level.name", { n: l.id }))}</b> · ${esc(t(`game.level.${l.id}.about`))}</p>`);
+    return `<p class="gm-mode-note gm-level">${name} · ${esc(about)}</p>
+      <details class="gm-level-box"><summary class="muted">${esc(t("game.level.fold"))}</summary>
+      ${levels.join("")}${[t("game.level.down"), t("game.level.rule")].map((x) => `<p class="muted">${esc(x)}</p>`).join("")}</details>`;
   }
 
   // Before the first guess: once a mode besides Normal is unlocked, the mode chooser folded under a line naming today's
@@ -677,7 +702,15 @@ export function install(app) {
     return `<p class="gm-album-line">${esc(line)} <button type="button" class="btn gm-album">${esc(t("game.album.open"))}</button></p>`;
   }
 
-  const text = (s) => P.shareText({ day: game.day, kms: s.kms, won: s.won, clues: s.clues, mode: game.mode, url: shareUrl() });
+  const text = (s) => P.shareText({ day: game.day, kms: s.kms, won: s.won, clues: s.clues, mode: game.mode, level: game.level,
+    max: L.guessesOf(game.level), url: shareUrl() });
+
+  // At the end, tomorrow's level when it is not today's (only where storage keeps the streak).
+  function tomorrowLine() {
+    const next = canStore() ? L.nextLevel(saved.stats, game.day) : game.level;
+    if (next === game.level) return "";
+    return `<p class="gm-level">${esc(t(next > game.level ? "game.level.tomorrow.up" : "game.level.tomorrow.down", { n: next }))}</p>`;
+  }
 
   // On the win that reaches a mode's wins.
   function unlockLine() {
@@ -693,8 +726,9 @@ export function install(app) {
       <p class="gm-answer">${esc(t("game.answer", { place: placeOf(game.cell) }))}</p>
       ${s.won ? albumLine() + caminoLine() : ""}
       ${unlockLine()}
-      <p>${esc(t("game.result", { points, tries: s.kms.length, max: P.MAX_GUESSES, clues: s.clues, cluesMax: P.CLUES.length }))}</p>
+      <p>${esc(t("game.result", { points, tries: s.kms.length, max: L.guessesOf(game.level), clues: s.clues, cluesMax: P.CLUES.length }))}</p>
       <p class="muted">${esc(t("game.stats", { played: st.played, won: st.won, streak: P.currentStreak(st, game.day), best: st.best }))}</p>
+      ${tomorrowLine()}
       <pre class="gm-share">${esc(text(s))}</pre>
       <p class="gm-bands muted">${esc(P.bandsLegend())}</p>
       <div class="gm-buttons"><button type="button" class="btn gm-copy">${esc(t("game.copy"))}</button>
