@@ -100,6 +100,9 @@ class Country:
     # True: sources.json leaves out each source's raw files, which go to data/sources/files.json for the Almanac to load
     # when it opens (pipeline/build/catalog.py, DECISIONS A306); False: inline, as the United States has them
     source_files: bool = False
+    # The gzipped bytes the data files of the first paint (site.FIRST_DATA) may sum (pipeline/build/first_load.py,
+    # DECISIONS A309); None: not checked (the United States)
+    first_load_gzip: int | None = None
     interim_dir: Path = INTERIM
     web_data_dir: Path = WEB_DATA
     extra: dict = field(default_factory=dict)
