@@ -29,6 +29,7 @@ export function vidaTab(app, doc, ctx) {
   const key = () => `${country().product}.${STORE}`;
   let choice = { ...DEFAULT, ...remembered() };
   let el = null, mark = null, life = null, file = null, shown = 0, note = "", token = 0;
+  let drawing = false; // a life's files are loading: the buttons wait
   let names = null; // nombres_decadas.json once asked for, or null
   const namesOn = !!country().data?.includes("nombres_decadas");
 
@@ -72,6 +73,7 @@ export function vidaTab(app, doc, ctx) {
 
   function pick(change, fly = false) {
     token++; // a life still loading was for the old choice
+    drawing = false;
     choice = { ...choice, ...change };
     remember();
     life = null;
@@ -89,15 +91,21 @@ export function vidaTab(app, doc, ctx) {
     return f;
   }
 
+  /** Draws a life once its province's file has loaded. The life and the file it was drawn from are set together, and
+   *  only by the latest call: an older load that ends later changes nothing. */
   async function tell(opts, count = 1) {
     const my = ++token;
-    file = await load(opts.prov);
+    drawing = true;
+    render();
+    const f = await load(opts.prov).catch(() => null);
     if (my !== token) return;
-    if (!file) {
+    drawing = false;
+    if (!f) {
       app.ui.toast(t("game.vida.unavailable"));
-      return;
+      return render();
     }
-    life = V.drawLife(doc, file, opts, names);
+    file = f;
+    life = V.drawLife(doc, f, opts, names);
     shown = count;
     render();
   }
@@ -138,18 +146,24 @@ export function vidaTab(app, doc, ctx) {
       ${s.fold.length ? `<details class="gm-vida-fold"><summary>${esc(t("game.vida.fold"))}</summary>${s.fold.map((x) => para(x)).join("")}${links ? `<p>${links}</p>` : ""}</details>` : ""}</li>`;
   }
 
-  /** A thin bar from birth to death with a tick for the marriage and each child. */
+  /** A thin bar from birth to death with a tick for the marriage and each child, a key for the ticks it has and the
+   *  events with their years in its label. */
   function bar() {
     const end = Math.max(1, life.death.age), x = (a) => BAR.pad + (a / end) * (BAR.w - 2 * BAR.pad), mid = BAR.h / 2;
-    const ticks = V.marks(life).map((m) => {
-      if (m.kind === "birth" || m.kind === "death") return `<circle cx="${x(m.age)}" cy="${mid}" r="4" class="gm-vida-dot"/>`;
-      const tall = m.kind === "marriage" ? 9 : 6;
-      return `<line x1="${x(m.age)}" x2="${x(m.age)}" y1="${mid - tall}" y2="${mid + tall}" class="gm-vida-tick gm-vida-tick-${m.kind}"/>`;
-    }).join("");
-    const label = t("game.vida.bar", { from: life.year, to: life.death.year });
+    const tall = { marriage: 9, child: 6 };
+    const tick = (kind, at, y0 = mid) => `<line x1="${at}" x2="${at}" y1="${y0 - tall[kind]}" y2="${y0 + tall[kind]}" class="gm-vida-tick gm-vida-tick-${kind}"/>`;
+    const ticks = V.marks(life).map((m) => (m.kind === "birth" || m.kind === "death"
+      ? `<circle cx="${x(m.age)}" cy="${mid}" r="4" class="gm-vida-dot"/>` : tick(m.kind, x(m.age)))).join("");
+    const kids = life.children.map((c) => c.year);
+    const events = [life.marriage?.year != null ? t("game.vida.bar.mar", { year: life.marriage.year }) : "",
+      kids.length ? t("game.vida.bar.kids", { n: kids.length, years: kids.join(", ") }) : ""].filter(Boolean);
+    const label = [t("game.vida.bar", { from: life.year, to: life.death.year }), ...events].join("; ");
+    const key = (kind, text) => `<span><svg viewBox="0 0 6 20" aria-hidden="true">${tick(kind, 3, 10)}</svg>${esc(text)}</span>`;
+    const keys = [life.marriage?.year != null ? key("marriage", t("game.vida.key.mar")) : "",
+      kids.length ? key("child", t("game.vida.key.child")) : ""].join("");
     return `<figure class="gm-vida-bar"><svg viewBox="0 0 ${BAR.w} ${BAR.h}" role="img" aria-label="${esc(label)}">
       <line x1="${x(0)}" x2="${x(end)}" y1="${mid}" y2="${mid}" class="gm-vida-line"/>${ticks}</svg>
-      <figcaption class="muted"><span>${life.year}</span><span>${life.death.year}</span></figcaption></figure>`;
+      <figcaption class="muted"><span>${life.year}</span>${keys ? `<span class="gm-vida-key">${keys}</span>` : ""}<span>${life.death.year}</span></figcaption></figure>`;
   }
 
   function render(into = el) {
@@ -157,7 +171,8 @@ export function vidaTab(app, doc, ctx) {
     if (!el) return;
     if (!mark) highlight();
     let body = para(t("game.vida.intro"), "muted") + form() + para(note, "gm-vida-note");
-    if (!life) body += `<div class="gm-buttons"><button type="button" class="btn gm-vida-tell">${esc(t("game.vida.tell"))}</button></div>`;
+    const wait = drawing ? " disabled" : "";
+    if (!life) body += `<div class="gm-buttons"><button type="button" class="btn gm-vida-tell"${wait}>${esc(t("game.vida.tell"))}</button></div>`;
     else {
       const all = V.steps(doc, file, life, { provName: provName(life.prov) });
       const n = Math.min(shown, all.length), done = n >= all.length;
@@ -169,9 +184,10 @@ export function vidaTab(app, doc, ctx) {
       body += `<div class="gm-buttons">
         ${done ? "" : `<button type="button" class="btn gm-vida-next">${esc(t("game.vida.next"))}</button>
           <button type="button" class="btn gm-vida-all">${esc(t("game.vida.all"))}</button>`}
-        <button type="button" class="btn gm-vida-again">${esc(t("game.vida.again"))}</button>
+        <button type="button" class="btn gm-vida-again"${wait}>${esc(t("game.vida.again"))}</button>
         ${done ? `<button type="button" class="btn gm-vida-share">${esc(t("game.vida.share"))}</button>` : ""}</div>`;
     }
+    if (drawing) body += para(t("game.vida.loading"), "muted gm-vida-drawing");
     el.innerHTML = `<section class="gm-vida">${body}</section>`;
     wire();
   }
@@ -209,6 +225,7 @@ export function vidaTab(app, doc, ctx) {
 
   function leave() {
     token++;
+    drawing = false;
     if (mark && app.state.highlight === mark) app.setHighlight(null);
     mark = null;
     el = null;

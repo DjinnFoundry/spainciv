@@ -1266,6 +1266,162 @@ class GameDockCaminoTest(unittest.TestCase):
         self.assertEqual(got, {"tab": "today", "tabs": False, "hash": "1"})
 
 
+@unittest.skipUnless(NODE and (ES_DATA / "vida.json").exists(), "node is not installed or vida.json is not built")
+class GameDockVidaTest(unittest.TestCase):
+    """«Una vida» as index.js and vidaPanel.js run it (DECISIONS A355, A356): a shared link opens the same life, a bad
+    or older code says so, the choice is remembered, a slow load for an old choice changes nothing, the buttons wait
+    while a life loads, and a code that comes while another tab is open waits for «Una vida»."""
+
+    SETUP = GameDockTest.SETUP.replace("'resources', 'infrastructure']",
+                                       "'resources', 'infrastructure', 'vida', 'nombres_decadas']")
+    # The panel: its HTML, and for each class in it one stand-in element that keeps the handlers set on it. Province
+    # files resolve at once, or when release(code) says so for a code held with hold(code).
+    PANEL = """
+        const { esc } = await import('./web/js/format.js');
+        const { country } = await import('./web/js/app/country.js');
+        const V = await import('./web/js/ext/game/vida.js');
+        const vdoc = load('vida'), vnames = load('nombres_decadas');
+        const parts = new Map(), panel = { innerHTML: '', querySelectorAll: () => [],
+          querySelector(sel) {
+            const cls = sel.split(':')[0].slice(1);
+            if (!new RegExp(`class="[^"]*\\\\b${cls}\\\\b`).test(this.innerHTML)) return null;
+            if (!parts.has(sel)) parts.set(sel, {});
+            return parts.get(sel);
+          } };
+        fixed.set('#gm-panel', panel);
+        const held = new Set(), waiting = new Map();
+        const hold = (code) => held.add(code);
+        const release = (code) => { held.delete(code); waiting.get(code)?.(); };
+        const numbers = (path) => new Promise((resolve) => {
+          const code = path.split('/').pop(), go = () => resolve(load(path));
+          if (held.has(code)) waiting.set(code, go); else go();
+        });
+        const vida = () => { const h = harness(); h.app.loadNumbers = numbers; return h; };
+        const until = async (text) => { for (let i = 0; i < 500 && !panel.innerHTML.includes(text); i++) await tick(); };
+        const settle = async () => { for (let i = 0; i < 20; i++) await tick(); };
+        // Every line and fold text of a life, as the panel writes them.
+        const texts = (prov, opts) => {
+          const f = load(`vida/${prov}`), life = V.drawLife(vdoc, f, { prov, ...opts }, vnames);
+          return V.steps(vdoc, f, life, { provName: states.find((s) => s.fips === prov).name }).flatMap((s) => [...s.lines, ...s.fold].map(esc));
+        };
+        const index = (fips) => w.raw.states.findIndex((s) => s.fips === fips);
+    """
+
+    def test_a_link_opens_the_same_life_and_bad_or_older_codes_say_so(self):
+        got = run(self.SETUP + self.PANEL + """
+            let seed = 1;
+            for (; seed < 500; seed++) {  // a life with a wedding and a child, so the bar has both ticks
+              const l = V.drawLife(vdoc, load('vida/49'), { prov: '49', year: 1985, sex: 'f', seed }, vnames);
+              if (l.marriage?.year && l.children.length) break;
+            }
+            const h = vida();
+            h.hashes.juego.set('vida');
+            h.hashes.vida.set(V.makeCode({ prov: '49', year: 1985, sex: 'f', last: vdoc.last, seed }));
+            await until('gm-vida-share');
+            const opened = panel.innerHTML, expect = texts('49', { year: 1985, sex: 'f', seed });
+            const highlight = [...(h.app.state.highlight?.states ?? [])];
+            h.hashes.vida.set('99-1985-f-2025-1');
+            await settle();
+            const bad = panel.innerHTML;
+            h.hashes.vida.set(V.makeCode({ prov: '28', year: 1990, sex: 'm', last: vdoc.last - 1, seed: 5 }));
+            await until('Naces niño en Madrid en 1990');
+            await until('gm-vida-share');
+            const older = panel.innerHTML, expectOlder = texts('28', { year: 1990, sex: 'm', seed: 5 });
+            out({ tab: h.selected(), missing: expect.filter((m) => !opened.includes(m)), highlight, zamora: index('49'),
+                  bad, older, missingOlder: expectOlder.filter((m) => !older.includes(m)) });
+        """)
+        self.assertEqual(got["tab"], "vida")
+        self.assertEqual(got["missing"], [])
+        self.assertEqual(got["highlight"], [got["zamora"]])
+        self.assertIn("El enlace no trae una vida válida.", got["bad"])
+        self.assertIn("El INE ha publicado cifras nuevas", got["older"])
+        self.assertEqual(got["missingOlder"], [])
+
+    def test_the_bar_names_its_ticks(self):
+        got = run(self.SETUP + self.PANEL + """
+            let seed = 1;
+            for (; seed < 500; seed++) {
+              const l = V.drawLife(vdoc, load('vida/49'), { prov: '49', year: 1985, sex: 'f', seed }, vnames);
+              if (l.marriage?.year && l.children.length) break;
+            }
+            const life = V.drawLife(vdoc, load('vida/49'), { prov: '49', year: 1985, sex: 'f', seed }, vnames);
+            const h = vida();
+            h.hashes.juego.set('vida');
+            h.hashes.vida.set(V.makeCode({ prov: '49', year: 1985, sex: 'f', last: vdoc.last, seed }));
+            await until('gm-vida-share');
+            out({ html: panel.innerHTML, mar: life.marriage.year, kids: life.children.map((c) => c.year) });
+        """)
+        label = re.search(r'role="img" aria-label="([^"]*)"', got["html"]).group(1)
+        self.assertIn(f"boda en {got['mar']}", label)
+        self.assertIn(", ".join(map(str, got["kids"])), label)
+        self.assertIn("gm-vida-key", got["html"])
+        self.assertRegex(got["html"], r"</svg>boda</span>.*</svg>hijo</span>")
+
+    def test_the_choice_is_remembered(self):
+        got = run(self.SETUP + self.PANEL + """
+            mem.set(`${country().product}.vida`, JSON.stringify({ prov: '49', year: 1990, sex: 'm' }));
+            const h = vida();
+            h.hashes.juego.set('vida');
+            await until('gm-vida-tell');
+            const first = panel.innerHTML;
+            panel.querySelector('.gm-vida-year').onchange({ target: { value: '2001' } });
+            out({ first, saved: JSON.parse(mem.get(`${country().product}.vida`)) });
+        """)
+        self.assertIn('<option value="49" selected>', got["first"])
+        self.assertIn('<option value="1990" selected>', got["first"])
+        self.assertIn('value="m" checked', got["first"])
+        self.assertEqual(got["saved"], {"prov": "49", "year": 2001, "sex": "m"})
+
+    def test_a_slow_load_for_an_old_choice_changes_nothing_and_the_buttons_wait(self):
+        """Madrid's file is held; Zamora is chosen and drawn while it loads; Madrid's file then arrives. The life and its
+        figures stay Zamora's (the bug was Madrid's numbers under Zamora's name)."""
+        got = run(self.SETUP + self.PANEL + """
+            Math.random = () => 0.25;
+            const seed = V.newSeed();
+            const h = vida();
+            h.hashes.juego.set('vida');
+            await until('gm-vida-tell');
+            panel.querySelector('.gm-vida-prov').onchange({ target: { value: '28' } });
+            hold('28');
+            panel.querySelector('.gm-vida-tell').onclick();
+            const loading = panel.innerHTML;
+            panel.querySelector('.gm-vida-prov').onchange({ target: { value: '49' } });
+            panel.querySelector('.gm-vida-tell').onclick();
+            await settle();
+            release('28');
+            await settle();
+            panel.querySelector('.gm-vida-all').onclick();
+            const html = panel.innerHTML;
+            const choice = JSON.parse(mem.get(`${country().product}.vida`));
+            out({ loading, missing: texts('49', { year: choice.year, sex: choice.sex, seed }).filter((m) => !html.includes(m)),
+                  html });
+        """)
+        self.assertRegex(got["loading"], r'class="btn gm-vida-tell" disabled')
+        self.assertIn("Cargando las tasas del INE", got["loading"])
+        self.assertEqual(got["missing"], [])
+        self.assertNotIn("disabled", got["html"])
+
+    def test_a_code_while_another_tab_is_open_waits_for_the_tab(self):
+        got = run(self.SETUP + self.PANEL + """
+            const h = vida();
+            h.hashes.juego.set('vida');
+            await until('gm-vida-tell');
+            h.key('Home');
+            const before = h.app.state.highlight;
+            h.hashes.vida.set(V.makeCode({ prov: '49', year: 1985, sex: 'f', last: vdoc.last, seed: 9 }));
+            await settle();
+            const away = { tab: h.selected(), same: h.app.state.highlight === before };
+            h.hashes.juego.set('vida');
+            await until('gm-vida-share');
+            out({ away, tab: h.selected(), missing: texts('49', { year: 1985, sex: 'f', seed: 9 }).filter((m) => !panel.innerHTML.includes(m)),
+                  highlight: [...(h.app.state.highlight?.states ?? [])], zamora: index('49') });
+        """)
+        self.assertEqual(got["away"], {"tab": "today", "same": True})
+        self.assertEqual(got["tab"], "vida")
+        self.assertEqual(got["missing"], [])
+        self.assertEqual(got["highlight"], [got["zamora"]])
+
+
 @unittest.skipUnless(NODE, "node is not installed")
 class ResultCardTest(unittest.TestCase):
     """The day's result as an image (web/js/ext/game/resultCard.js) and the album card, both on card.js, drawn on a

@@ -242,9 +242,9 @@ kbd {
 .gm-tabs.gm-more-end { mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
 .gm-tabs.gm-more-start { mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent); }
 .gm-tabs.gm-more-start.gm-more-end { mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
-.gm-tab { flex: 1 0 auto; padding: 5px 3px; border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; background: none; color: var(--ink-dim); font: 12px var(--sans); white-space: nowrap; cursor: pointer; }
+.gm-tab { flex: 1 0 auto; padding: 5px 2px; border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; background: none; color: var(--ink-dim); font: 12px var(--sans); white-space: nowrap; cursor: pointer; }
 .gm-tab:focus-visible { outline-offset: -2px; }
-@media (max-width: 340px) { .gm-tab { padding: 5px 2px; font-size: 11px; } }
+@media (max-width: 340px) { .gm-tabs { gap: 0; } .gm-tab { padding: 5px 1px; font-size: 11px; } }
 .gm-tab[aria-selected="true"] { color: var(--gold-bright); border-color: var(--line); background: var(--panel-2); }
 .gm-album-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 /* the advisors' request (ext/game/requestsPanel.js) */
@@ -1532,6 +1532,9 @@ body.ecl-open #minimap-wrap, body.ecl-open .minimap-toggle { display: none; }
 .gm-vida-bar { margin: 6px 0 8px; }
 .gm-vida-bar svg { display: block; width: 100%; height: auto; }
 .gm-vida-bar figcaption { display: flex; justify-content: space-between; font-size: 12px; }
+.gm-vida-key { display: flex; gap: 10px; }
+.gm-vida-key span { display: inline-flex; align-items: center; gap: 3px; }
+.gm-vida-key svg { width: 5px; height: 16px; }
 .gm-vida-line { stroke: var(--ink-dim); stroke-width: 2; }
 .gm-vida-dot { fill: var(--gold-bright); }
 .gm-vida-tick { stroke: var(--gold-bright); stroke-width: 2; }

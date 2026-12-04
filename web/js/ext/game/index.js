@@ -89,7 +89,8 @@ export function install(app) {
   const vidaOn = !!country().data?.includes(VIDA);
   let vida = null; // the «Una vida» tab's controller (vidaPanel.js)
   let vidaLoad = null; // a promise of {m: vidaPanel.js, doc: vida.json}, made the first time the tab opens
-  let vidaCode = null; // a life's code from a link, opened once the tab has loaded
+  let vidaCode = null; // the last life's code a link brought
+  let vidaPending = false; // vidaCode waits for the tab to show (and its module to load) to open
   const TABS = ["today", "request", ...(partidaOn ? [PARTIDA] : []), ...(albumOn ? ["album"] : []),
     ...(caminoOn ? ["camino"] : []), ...(vidaOn ? [VIDA] : []), "diary"];
   const ownTab = () => tab === "request" || tab === PARTIDA || tab === VIDA; // a tab that draws its own marks and takes the clicks
@@ -149,15 +150,21 @@ export function install(app) {
     },
   });
 
-  // A shared life: read once from the link, never written back.
+  // A shared life: read once from the link, never written back. It opens when «Una vida» shows: a code that comes while
+  // another tab is open waits, so it neither flies the map nor marks a province under that tab.
   if (vidaOn) app.hash.register(VIDA, {
     get: () => null,
     set: (v) => {
       if (!v || v === vidaCode) return;
       vidaCode = v;
-      if (vida) vida.open(v);
+      vidaPending = true;
+      if (vida && tab === VIDA && app.mode === MODE && dock) openVida();
     },
   });
+  function openVida() {
+    vidaPending = false;
+    vida.open(vidaCode);
+  }
 
   // --- the map: guesses are hexes coloured like their share squares -------------------------------------------
   // Numbered hexes in their colour (colorOf(k)): the guesses of today's hex, or the tries of the request.
@@ -663,13 +670,16 @@ export function install(app) {
   function renderVidaTab() {
     dock.innerHTML = head() + panel(vida ? "" : `<p class="gm-loading muted">${esc(t("game.vida.loading"))}</p>`);
     wireHead();
-    if (vida) return vida.render(dock.querySelector("#gm-panel"));
+    if (vida) {
+      vida.render(dock.querySelector("#gm-panel"));
+      if (vidaPending) openVida();
+      return;
+    }
     vidaLoad ||= Promise.all([import("./vidaPanel.js"), app.loadData(VIDA)]).then(([m, doc]) => ({ m, doc }));
     vidaLoad
       .then(({ m, doc }) => {
         if (!game || !doc) throw new Error("vida data unavailable");
         vida ||= m.vidaTab(app, doc, { w, shareUrl });
-        if (vidaCode) vida.open(vidaCode);
         if (tab === VIDA && dock) render();
       })
       .catch((err) => {
