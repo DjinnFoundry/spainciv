@@ -430,6 +430,10 @@ class CalzadasTest(unittest.TestCase):
         self.assertIn(calzadas, play.EVENT_FEATURES)
         self.assertEqual(calzadas.TEXT_KEYS, ("calzadas",))
 
+    def test_the_licence_credits_the_atlas(self):
+        for name in ("Pau de Soto", "Itiner-e", "zenodo.14254118", "CC BY 4.0"):
+            self.assertIn(name, " ".join(play.LICENSE.split()))
+
     def fixture(self):
         """A 4×3 Unciv grid over a fine grid of Spanish land; tile 0 is a Mountain, tile 2 already has a drove road."""
         grid = unciv.Grid(25.0, 4, 3, (50.0, 40.0))

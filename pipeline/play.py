@@ -105,7 +105,9 @@ Ecológica y el Reto Demográfico (Observatorio Nacional de la Sequía) and the 
 General del Agua, reused citing their source (Ley 37/2007); the rogation's records come from INPRO, the International
 Pro pluvia Rogation database (Domínguez-Castro et al., Scientific Data 8, 186, 2021; dataset CC0). The roads on the
 royal drove roads follow MITECO, Banco de Datos de la Naturaleza, Red General de Vías Pecuarias (2024), with the
-itineraries of Real Decreto 925/2026 (BOE-A-2026-22614), reused citing their source (Ley 37/2007). The coastal
+itineraries of Real Decreto 925/2026 (BOE-A-2026-22614), reused citing their source (Ley 37/2007). The roads on the
+main Roman roads follow Pau de Soto, “Roman roads from Hispania”, Itiner-e, Zenodo 2024, doi:10.5281/zenodo.14254118
+(CC BY 4.0), moved onto the map's tiles. The coastal
 watchtowers and the corsair raids come from Wikidata (CC0). The blackout's chances come from the continuity of
 supply indices (TIEPI) of the Ministerio para la Transición Ecológica y el Reto Demográfico (GECOS), reused citing
 their source (Ley 37/2007).
