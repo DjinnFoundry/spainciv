@@ -763,22 +763,23 @@ Padrón, a 2025 row, `modelled` above its yield, an empty `gdp_pc` and an `id` t
 such file and no tab.
 
 **`recetario.json`** + `recetario.en.json` (Spain, `pipeline/build/spain_recetario.py`; loaded by «Tres ciudades» the
-first time the tab opens, only when the page lists it; DECISIONS A220-A223, E520-E523): about 150 kB, 30 kB gzipped.
-`{"version": 1, "sources": ["wikidata_recetas", "gastronomia_es", "calidad_diferenciada", "ine_censo_cultivos",
-"ine_censo_agrario"], "vintage": {"wikidata", "census": Text}, "thresholds": {"ha": 100, "holdings": 10}, "products":
-[{"id", "name": Text, "emoji", "kind": "crop"|"livestock"|"coast", "census": [census lines or species] | null, "lens":
-"crops"|"livestock_main"|null}], "cells": [land cells, ascending, as partida.json], "masks": [int per cell of cells],
-"recipes": [{"qid", "name", "kind": "dish"|"sweet"|"cheese"|"sausage"|"bread"|"drink"|"other"|"registered",
-"products": [product ids], "ingredients": [{"qid", "name", "products": [ids]}], "zone": int|null, "provinces":
-[INE province codes]}], "outside": [{"qid", "name", "reason": "pantry_only"|"no_label"}], "notes": {"rules", "pantry",
-"coast", "wikidata": Text}}`. Bit k of a mask is `products[k]` (23 bits): the products of the hex's agricultural
-comarca (a crop line with at least 100 ha, a species with at least 10 holdings), those of the protected areas over it
-(the food lens) and the sea for a land hex next to ocean or coast water. A recipe's `products` are what it needs; an
-ingredient with no products is pantry. A recipe that is a protected name has `zone`, an index into the food lens's
-`names`, and is made by a hex with that label instead. Names are Wikidata's labels, each language falling back to the
-other. `check` fails cells that are not world.json's land cells, a mask list of another length, a bit beyond the
-products, a sea bit that disagrees with world.json, a recipe with neither products nor zone, an unknown product and a
-zone in no cell of the food lens; a missing file is a NOTE. The US has no such file.
+first time the tab opens, only when the page lists it; DECISIONS A220-A224, E520-E523): about 130 kB, 30 kB gzipped.
+`{"version": 2, "sources": ["wikidata_recetas", "gastronomia_es", "calidad_diferenciada", "ine_censo_cultivos",
+"ine_censo_agrario"], "vintage": {"wikidata", "census": Text}, "thresholds": {"density": 3, "ha": 100, "holdings": 10},
+"products": [{"id", "name": Text, "emoji", "kind": "crop"|"livestock"|"coast", "census": [census lines or species] |
+null}], "cells": [land cells, ascending, as partida.json], "masks": [int per cell of cells], "recipes": [{"qid",
+"name", "kind": "dish"|"sweet"|"cheese"|"sausage"|"bread"|"drink"|"other"|"registered", "products": [product ids],
+"ingredients": [{"qid", "name", "products": [ids]}], "zone": int|null, "provinces": [INE province codes]}],
+"outside": [{"qid", "name", "reason": "unassigned"|"no_label"}], "notes": {"rules", "pantry", "coast", "wikidata":
+Text}}`. Bit k of a mask is `products[k]` (23 bits): the products the hex's agricultural comarca stands out in (per
+hectare of SAU, at least `density` times Spain's amount, the sum of the comarcas; a crop from `ha` hectares, a species
+from `holdings` holdings; the closest one when none reaches it) and the sea for a land hex next to ocean or coast
+water, and nothing else. A recipe's `products` are what it needs; an ingredient with no products is pantry. A recipe
+that is a protected name has `zone`, an index into the food lens's `names`, and is made by a hex with that label
+instead. Names are Wikidata's labels, each language falling back to the other. `check` fails cells that are not
+world.json's land cells, a mask list of another length, a bit beyond the products, a sea bit on any hex but the
+coast's or missing from one of them, a recipe with neither products nor zone, an unknown product and a zone in no cell
+of the food lens; a missing file is a NOTE. The US has no such file.
 
 **`fiestas.json`** (Spain, `pipeline/build/spain_fiesta.py`; read by the fiesta calendar, `web/js/ext/fiestas`, when it first
 opens): `{"vintage",
