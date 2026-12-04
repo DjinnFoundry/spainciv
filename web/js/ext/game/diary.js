@@ -22,6 +22,8 @@
 // the streaks are worked out from it on every read (days()), and an album win with no logged entry becomes a line that
 // names its province only. Games and requests with no date are counted, never given a guessed one; expeditions with no
 // date are given as the number they reached, because the counter skips cards and is no count (E394).
+import { country } from "../../app/country.js";
+import { dateOfDay } from "../../day.js";
 import { CLUES, MAX_GUESSES } from "./puzzle.js";
 import { MODES } from "./modes.js";
 import { CONDITIONS, MAX_TRIES } from "./requests.js";
@@ -54,6 +56,12 @@ const codeOrNull = (x) => x === null || shortId(x);
 export function placeIds(raw, cell, fipsSet) {
   const fips = raw.states[raw.owner[cell]]?.fips, muni = raw.counties[raw.county[cell]]?.geoid;
   return { fips: fipsSet.has(fips) ? fips : null, muni: muni ?? null };
+}
+
+/** A day's date as a heading writes it (diaryPanel.js, and the advisors' memories in memoria.js): «jueves, 3 de diciembre», with the year when it is not `today`'s. */
+export function dateText(day, today = day, opts = { weekday: "long", day: "numeric", month: "long" }) {
+  const d = dateOfDay(day), year = d.getFullYear() !== dateOfDay(today).getFullYear();
+  return new Intl.DateTimeFormat(country().locale, { ...opts, ...(year ? { year: "numeric" } : {}) }).format(d);
 }
 
 /** A province of world.json by its INE code: {name, states: [index]} or null. */

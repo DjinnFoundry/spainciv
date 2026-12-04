@@ -25,6 +25,7 @@ import * as P from "./puzzle.js";
 import * as A from "./album.js";
 import * as M from "./modes.js";
 import * as D from "./diary.js";
+import * as V from "./visits.js";
 import * as C from "./camino.js";
 import { flatCover, flatLayer } from "./flatMap.js";
 import { albumCard, renderAlbum } from "./albumPanel.js";
@@ -110,13 +111,16 @@ export function install(app) {
       return ok;
     },
     // The advisors remember (memoria.js, DECISIONS A344, A345): what advisor `key` recalls from the diary for its voice
-    // file `doc`, in words, or null; and the day its panel is opened. The module loads the first time a panel asks.
+    // file `doc`, in words, or null; and the day its panel is opened (visits.js). memoria.js loads the first time a panel
+    // has something to remember: with an empty diary and no earlier visit there is nothing, and it does not load.
     memory(key, doc) {
-      return memoria().then((M) => M.recall(app, key, doc, { c: { w, isLand, placeOf }, today: P.dayNumber(),
-        entries: D.read(safeStorage(), diaryKey(), fipsSet), visits: loadSaved(M.KEY) }));
+      const today = P.dayNumber(), entries = D.read(safeStorage(), diaryKey(), fipsSet), visits = loadSaved(V.KEY);
+      if (!entries.length && V.lastSeen(visits, key, today) == null) return Promise.resolve(null);
+      return memoria().then((M) => M.recall(app, key, doc, { c: { w, isLand, placeOf }, today, entries, visits }));
     },
     visited(key) {
-      return memoria().then((M) => save(M.visit(loadSaved(M.KEY), key, P.dayNumber()), M.KEY));
+      save(V.visit(loadSaved(V.KEY), key, P.dayNumber()), V.KEY);
+      return Promise.resolve();
     },
   };
   let memoriaLoad = null;

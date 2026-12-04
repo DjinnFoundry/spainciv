@@ -8,12 +8,11 @@
 import { country } from "../../app/country.js";
 import { safeStorage } from "../../app/storage.js";
 import { FLY_SCALE, flyToMark } from "../../app/flyToCells.js";
-import { dateOfDay } from "../../day.js";
 import { esc, int } from "../../format.js";
 import { t } from "../../i18n.js";
 import { cardFor, cardPrint, cardText, contextOf, loadDeck, placeCells, placeOf as cardPlace, readCounter } from "../expedicion/model.js";
 import { openHash } from "../novedades/model.js";
-import { days, hexPlace, province, weekRows } from "./diary.js";
+import { dateText, days, hexPlace, province, weekRows } from "./diary.js";
 import { diaryCard } from "./diaryCard.js";
 import { CLUES, MAX_GUESSES } from "./puzzle.js";
 import { CONDITIONS, MAX_TRIES, askList } from "./requests.js";
@@ -26,12 +25,6 @@ const PLACE = "\u0001"; // stands for {place} while a line is formatted, so the 
 export const XP_FAILED = Object.freeze({ failed: true });
 
 // --- words (no DOM; tests/test_game_diary_js.py and tests/test_web_copy.py read them) -----------------------------
-
-/** A day's date as a heading writes it: «jueves, 3 de diciembre», with the year when it is not `today`'s. */
-export function dateText(day, today = day, opts = { weekday: "long", day: "numeric", month: "long" }) {
-  const d = dateOfDay(day), year = d.getFullYear() !== dateOfDay(today).getFullYear();
-  return new Intl.DateTimeFormat(country().locale, { ...opts, ...(year ? { year: "numeric" } : {}) }).format(d);
-}
 
 /** Expedition `item`'s card: card n of the deck (what #expedicion=n opens), only while it is still the card that was
  *  dealt, by kind, id, novedad line and print (expedicion/model.js cardPrint). Null when a rebuilt deck moved it, dropped

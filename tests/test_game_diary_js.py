@@ -166,7 +166,7 @@ class StoreTest(unittest.TestCase):
         got = diary("""
             const iso = (d) => [d.getFullYear(), d.getMonth() + 1, d.getDate()];
             out({ one: iso(dateOfDay(1)), seven: iso(dateOfDay(7)), back: [1, 7, 31, 365, 800].every((n) => dayNumber(dateOfDay(n)) === n),
-                  head: DP.dateText(7), year: DP.dateText(7, 400) });
+                  head: D.dateText(7), year: D.dateText(7, 400) });
         """)
         self.assertEqual(got["one"], [2026, 11, 27])
         self.assertEqual(got["seven"], [2026, 12, 3])

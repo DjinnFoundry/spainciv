@@ -25,7 +25,7 @@ import { approx, approxPct, num, numberWords } from "../../approx.js";
 import { terrainOf as worldTerrain } from "../../world.js";
 import { dailyCell, shuffled } from "./puzzle.js";
 import { ON_KM, RIVER_KM, riverReach, touchesSea } from "./shore.js";
-import { ADVISORS, CITIES } from "./partidaBase.js";
+import { ADVISORS, CITIES, matchLines } from "./partidaBase.js";
 
 export const VERSION = "P2"; // the code's format and rules (A131, A200, A205)
 // Earlier rules with the same moves, played again under today's; P1 has no explorer, so it refuses an `x` move.
@@ -634,15 +634,7 @@ export function decode(data, code, { ended = TURNS } = {}) {
 
 // --- the advisors (A134) ----------------------------------------------------------------------------------------------
 
-/** The lines of an advisor that speak of a new city: a hex, site or area line whose `place.cell` or `place.cells` lie
- *  in its territory, then a province line of its founding hex's province (`state`, world.json's index). Spain-level
- *  lines never. */
-export function matchLines(lines, cells, state) {
-  const inside = (l) => (l.place?.cell != null && cells.has(l.place.cell)) || (l.place?.cells || []).some((c) => cells.has(c));
-  const local = lines.filter((l) => l.level !== "spain" && l.level !== "province" && inside(l));
-  const province = lines.filter((l) => l.level === "province" && ((l.place?.states || []).includes(state) || inside(l)));
-  return [...local, ...province];
-}
+export { matchLines }; // partidaBase.js
 
 /** The advisors' lines on `cities` (in founding order; each one's territory as founded): for each city and each advisor
  *  of `docs` ([{key, doc}], a doc null when it did not load), its first line about the city's place that it has not

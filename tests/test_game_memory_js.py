@@ -2,15 +2,19 @@
 advisor remembers, the absence, a rebuilt grid, the line the strip opens on, the words and their fold, and the two
 hooks of app.game as the page runs them. Run with node on Spain's data; skipped without it."""
 
+import re
 import unittest
+from pathlib import Path
 
+from pipeline.core.paths import ROOT
 from tests.test_game_diary_js import SETUP as DIARY
 from tests import test_game_js as G
 from tests.test_game_js import NODE, run
 
 SETUP = DIARY + """
 const MM = await import('./web/js/ext/game/memoria.js');
-const { matchLines } = await import('./web/js/ext/game/partida.js');
+const { matchLines } = await import('./web/js/ext/game/partidaBase.js');
+const VS = await import('./web/js/ext/game/visits.js');
 const c = { w, isLand, placeOf };
 const doc = (key) => load(`consejeros_${key}`);
 const app = { lensById: lenses, lensValues, data: { lenses: load('lenses'), sources: load('sources') } };
@@ -147,6 +151,56 @@ class WordsTest(unittest.TestCase):
         self.assertEqual(got["commerce"]["text"], f"Ayer acertaste el hexágono en {p} al tercer intento.")  # no figure
         self.assertTrue(got["other"]["text"].startswith(f"Ayer cumpliste el encargo del Agrimensor mayor en {p}. Allí el sol deja "))
 
+    def test_counts_say_one_none_and_many_in_words(self):
+        # A count is said in words in the strip and in digits in the fold, each with its plural; a zero is what Wikidata
+        # places there, not a fact about the hex.
+        for lang in ("es", "en"):
+            got = memory("""
+                const vals = await lensValues('castles');
+                const at = (v) => pool.find((x) => vals[x] === v);
+                const say = async (cell) => cell == null ? null : MM.recall(app, 'military', doc('military'), { c, entries: [hex(19, cell)], visits: {}, today: 20 });
+                out({ one: await say(at(1)), none: await say(at(0)), four: await say(at(4)), p1: placeOf(at(1)), p4: placeOf(at(4)) });
+            """, lang)
+            es = lang == "es"
+            self.assertTrue(got["one"]["text"].endswith("En ese hexágono hay un castillo." if es else "That hex has one castle."))
+            self.assertEqual(got["one"]["exact"][0], f"Hexágono de {got['p1']}: 1 castillo" if es else f"Hex of {got['p1']}: 1 castle")
+            self.assertTrue(got["none"]["text"].endswith("Wikidata no sitúa ningún castillo en ese hexágono." if es
+                                                         else "Wikidata places no castle in that hex."))
+            self.assertTrue(got["four"]["text"].endswith("En ese hexágono hay cuatro castillos." if es else "That hex has four castles."))
+            self.assertEqual(got["four"]["exact"][0], f"Hexágono de {got['p4']}: 4 castillos" if es else f"Hex of {got['p4']}: 4 castles")
+            # The source says Wikidata once.
+            self.assertEqual(got["one"]["source"].count("Wikidata"), 1, got["one"]["source"])
+
+    def test_every_sentence_starts_with_a_capital_or_a_digit(self):
+        for lang in ("es", "en"):
+            got = memory("""
+                const keys = Object.keys(MM.MEASURES), bad = [];
+                let said = 0;
+                for (const key of keys) {
+                  for (const cell of pool.slice(0, 40)) {
+                    for (const e of [hex(19, cell), req(19, 'land', true, cell), pt(18, [cell])]) {
+                      const m = await MM.recall(app, key, doc(key), { c, entries: [e], visits: {}, today: 20 });
+                      if (!m) continue;
+                      said += m.sentences.length;
+                      for (const s of m.sentences) if (!/^[\\p{Lu}\\d]/u.test(s)) bad.push(`${key}: ${s}`);
+                    }
+                  }
+                  const away = await MM.recall(app, key, doc(key), { c, entries: [], visits: { v: 1, seen: { [key]: 2 } }, today: 20 });
+                  for (const s of away.sentences) if (!/^[\\p{Lu}\\d]/u.test(s)) bad.push(`${key}: ${s}`);
+                }
+                out({ bad, said });
+            """, lang)
+            self.assertEqual(got["bad"], [], lang)
+            self.assertGreater(got["said"], 1000, lang)
+
+    def test_a_lens_file_that_fails_keeps_the_event(self):
+        got = memory("""
+            const failing = { ...app, lensValues: () => Promise.reject(new Error('offline')) };
+            out(await MM.recall(failing, 'people', doc('people'), { c, entries: [hex(19, te)], visits: {}, today: 20 }));
+        """)
+        self.assertEqual(got["text"], f"Ayer acertaste el hexágono en {got['place']['name']} al tercer intento.")
+        self.assertEqual((got["exact"], got["source"]), ([], None))
+
     def test_the_explorer_says_river_sea_or_height(self):
         got = memory("""
             const { riverReach, touchesSea, RIVER_KM, ON_KM } = await import('./web/js/ext/game/shore.js');
@@ -179,14 +233,14 @@ class WordsTest(unittest.TestCase):
 class VisitsTest(unittest.TestCase):
     def test_visit_keeps_the_last_day_and_the_one_before(self):
         got = memory("""
-            let v = MM.visit(null, 'land', 3);
-            const first = MM.lastSeen(v, 'land', 3);
-            v = MM.visit(v, 'land', 3);
+            let v = VS.visit(null, 'land', 3);
+            const first = VS.lastSeen(v, 'land', 3);
+            v = VS.visit(v, 'land', 3);
             const same = JSON.stringify(v);
-            v = MM.visit(v, 'land', 12);
-            const later = { seen: MM.lastSeen(v, 'land', 12), tomorrow: MM.lastSeen(v, 'land', 13) };
-            v = MM.visit(MM.visit(v, 'land', 14), 'people', 14);
-            out({ first, same, later, v, junk: [MM.lastSeen({ v: 1, seen: { land: 'x' } }, 'land', 5), MM.visit({ v: 2, seen: { x: 1 } }, 'land', 5)] });
+            v = VS.visit(v, 'land', 12);
+            const later = { seen: VS.lastSeen(v, 'land', 12), tomorrow: VS.lastSeen(v, 'land', 13) };
+            v = VS.visit(VS.visit(v, 'land', 14), 'people', 14);
+            out({ first, same, later, v, junk: [VS.lastSeen({ v: 1, seen: { land: 'x' } }, 'land', 5), VS.visit({ v: 2, seen: { x: 1 } }, 'land', 5)] });
         """)
         self.assertIsNone(got["first"])
         self.assertEqual(got["same"], '{"v":1,"seen":{"land":3},"before":{}}')
@@ -231,6 +285,31 @@ class HookTest(unittest.TestCase):
             out({ m: await h.app.game.memory('land', land), v: (await h.app.game.visited('land')) ?? null });
         """)
         self.assertEqual(got, {"m": None, "v": None})
+
+
+def static_imports(path: Path, seen=None) -> set:
+    """The modules `path` loads before it runs: its static imports and theirs (not `import()`)."""
+    seen = set() if seen is None else seen
+    for spec in re.findall(r'^(?:import|export)\s[^;]*?\sfrom\s+"(\.[^"]+)"', path.read_text(), re.M):
+        dep = (path.parent / spec).resolve()
+        if dep not in seen:
+            seen.add(dep)
+            static_imports(dep, seen)
+    return seen
+
+
+class ImportsTest(unittest.TestCase):
+    def test_memoria_loads_neither_the_three_cities_tab_nor_the_diary_panel(self):
+        # The first advisor panel loads memoria.js: what comes with a tab or a panel must not come with it.
+        game = (ROOT / "web/js/ext/game").resolve()
+        closure = static_imports(game / "memoria.js")
+        self.assertIn(game / "partidaBase.js", closure)  # the parser sees the imports
+        for heavy in ("partida.js", "diaryPanel.js", "diaryCard.js", "partidaPanel.js"):
+            self.assertNotIn(game / heavy, closure)
+        # Noting a visit, or finding nothing to remember, does not need memoria.js: the game loads visits.js itself.
+        index = static_imports(game / "index.js")
+        self.assertIn(game / "visits.js", index)
+        self.assertNotIn(game / "memoria.js", index)
 
 
 if __name__ == "__main__":

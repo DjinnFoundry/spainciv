@@ -11,8 +11,8 @@
 // (diary.js hexPlace), and the figure the advisor adds about it (MEASURES, E654) only then: a rebuilt grid gives the
 // province alone and no figure. Nothing here is random, so a panel says the same all day until something new is logged.
 //
-// The visits are kept under `<product>.consejeros` = {v: 1, seen: {key: day}, before: {key: day}} (A345): the last day
-// each panel was opened and the one before it, so a second opening on the same day remembers the same absence.
+// The visits (the last days each panel was opened, A345) are in visits.js, which loads with the game; this module imports
+// nothing that comes with a tab or a panel (partida.js, diaryPanel.js), so its first load stays small.
 import { country } from "../../app/country.js";
 import { t } from "../../i18n.js";
 import { approx, num, numberWords } from "../../approx.js";
@@ -20,20 +20,20 @@ import { int } from "../../format.js";
 import { dayNumber } from "../../day.js";
 import { lensSourceParts, sourceText } from "../../ui/lenses.js";
 import { cardFigure, cardValue } from "../expedicion/model.js";
-import { hexPlace } from "./diary.js";
-import { dateText } from "./diaryPanel.js";
-import { matchLines } from "./partida.js";
+import { dateText, hexPlace } from "./diary.js";
+import { matchLines } from "./partidaBase.js";
 import { CONDITIONS, askList } from "./requests.js";
 import { ON_KM, RIVER_KM, riverReach, touchesSea } from "./shore.js";
+import { lastSeen } from "./visits.js";
 
 /** How many days back an advisor remembers, today included (a convention of the game, E653). */
 export const MEMORY_DAYS = 7;
 /** How many days without opening a panel make its advisor say so (a convention of the game, E653). */
 export const AWAY_DAYS = 7;
-/** The localStorage key's suffix: `<product>.consejeros`. */
-export const KEY = "consejeros";
 /** What each ministry says about a remembered hex (E654): a lens of lenses.json, "shore" for the explorer (the river or
- *  the sea of shore.js, else the elevation of world.json), or null (commerce: no lens measures routes or ports by hex). */
+ *  the sea of shore.js, else the elevation of world.json), or null. Commerce says no figure by choice: its one measure
+ *  by hex is the traffic extension's heavy vehicles (`road_trucks`, E166), filled only from traffic.json (878 KB)
+ *  when that lens opens, and empty in the País Vasco, Baleares and Canarias (E167). */
 export const MEASURES = Object.freeze({
   land: "irrigable", people: "density", prosperity: "income", knowledge: "bachelors", culture: "heritage",
   military: "castles", energy: "solar_ghi", economy: "affiliates", explorer: "shore", commerce: null,
@@ -121,7 +121,7 @@ export function whenText(day, today, lang) {
 
 // The memory's event, without a figure (E655).
 function eventText(key, m, today, lang) {
-  // A long absence is said rounded, as any figure (A129): «Hace casi 370 días».
+  // A long absence is said rounded, as any figure (A129): 368 days, «Hace unos 370 días».
   if (m.kind === "away") return t(`game.memory.away.${key}`, { n: approx(m.n, lang) });
   const e = m.item, when = whenText(m.day, today, lang), place = m.place?.name;
   if (m.kind === "gov") return t(`game.memory.gov.${key}`, { when });
@@ -155,9 +155,11 @@ function lensWords(lens, values, cell, place, lang) {
   if (!lens || !Number.isFinite(v) || v < 0) return null;
   const count = COUNTS.includes(lens.id);
   if (!count && v === 0) return null; // a share or a rate of nothing is not said in a rounded figure
-  const text = count ? t(`game.memory.measure.${lens.id}${v === 0 ? ".zero" : ""}`, { n: v })
+  // A count is said in words in the strip («cuatro castillos») and in digits in the fold, each with its own plural.
+  const text = count ? t(`game.memory.measure.${lens.id}${v === 0 ? ".zero" : ""}`, { n: v, w: numberWords(v, lang) })
     : t(`game.memory.measure.${lens.id}`, { fig: cardFigure(lens, v, lang) });
-  const exact = [t("game.memory.exact", { place: place.name, value: cardValue(lens, v) })];
+  const exact = [count ? t(`game.memory.exact.${lens.id}`, { place: place.name, n: v, v: int(v) })
+    : t("game.memory.exact", { place: place.name, value: cardValue(lens, v) })];
   if (Number.isFinite(lens.national)) exact.push(t("expedicion.national", { value: cardValue(lens, lens.national, false) }));
   if (lens.heading) exact.push(lens.heading); // a lens of a month (the affiliations) says which one is on the map
   if (lens.note) exact.push(lens.note);
@@ -184,25 +186,11 @@ export function words(m, key, { lens = null, values = null, c, lang, today, sour
   };
 }
 
-// --- the visits (A345) ----------------------------------------------------------------------------------------------
-
-const dayOf = (x) => (Number.isInteger(x) && x > 0 ? x : null);
-
-/** The last day before `today` that panel `key` was opened, from the stored visits, or null. */
-export function lastSeen(doc, key, today) {
-  const seen = dayOf(doc?.seen?.[key]), before = dayOf(doc?.before?.[key]);
-  return seen != null && seen < today ? seen : before != null && before < today ? before : null;
-}
-
-/** The visits once panel `key` is opened on `today`: the last day and the one before it, nothing older. */
-export function visit(doc, key, today) {
-  const seen = { ...(doc?.v === 1 && doc.seen) }, before = { ...(doc?.v === 1 && doc.before) };
-  const last = dayOf(seen[key]);
-  if (last !== today) {
-    if (last != null && last < today) before[key] = last;
-    seen[key] = today;
-  }
-  return { v: 1, seen, before };
+// A source whose vintage opens on its own name says the name once: «Wikidata (Fundación Wikimedia y editores voluntarios)
+// · 2026-11-26», not «… · Wikidata, 2026-11-26».
+function once(p) {
+  const head = p.name.split(/[\s(]/)[0], lead = `${head}, `;
+  return head && p.vintage.startsWith(lead) ? { ...p, vintage: p.vintage.slice(lead.length) } : p;
 }
 
 /**
@@ -215,12 +203,13 @@ export async function recall(app, key, doc, { c, entries, visits, today = dayNum
   const m = pick(key, { entries, today, lastSeen: lastSeen(visits, key, today), lines: doc.lines || [], c });
   if (!m) return null;
   const id = MEASURES[key], lens = m.cell != null && id && id !== "shore" ? app.lensById?.get(id) ?? null : null;
-  const values = lens ? await app.lensValues(lens) : null;
+  // A lens file that fails to load leaves the event, without a figure.
+  const values = lens ? await app.lensValues(lens).catch(() => null) : null;
   const sources = app.data?.sources || [], parts = lensSourceParts(app.data?.lenses, sources);
   const sourceOf = (x) => {
-    if (typeof x !== "string") return sourceText(parts(x));
+    if (typeof x !== "string") return sourceText(parts(x).map(once));
     const s = sources.find((y) => y.id === x);
-    return sourceText([{ name: s?.title || x, vintage: s?.vintage || "" }]);
+    return sourceText([once({ name: s?.title || x, vintage: s?.vintage || "" })]);
   };
   return words(m, key, { lens, values, c, lang: country().lang, today, sourceOf });
 }

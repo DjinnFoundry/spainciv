@@ -20,6 +20,7 @@
 // strip then opens on a line about the remembered place when the ministry has one, and says the memory above that
 // first line only, tagged, with its exact figure, its date and a map button in the fold; «Otra voz» leaves it behind.
 // Each opening of the panel is noted (app.game.visited) so an advisor can say how long the player stayed away.
+// The strip does not wait long for the memory (MEMORY_WAIT): one that comes later joins the first line when it arrives.
 import { esc } from "./util.js";
 import { lensButton } from "./view.js";
 import { t } from "../../../i18n.js";
@@ -29,6 +30,8 @@ import { dayNumber } from "../../../day.js";
 import { levelOf, readFavor } from "../../../favor.js";
 
 export const fileOf = (key) => `consejeros_${key}`;
+/** How long the strip waits for the advisor's memory before it draws without it (ms; a convention of the page). */
+export const MEMORY_WAIT = 150;
 /** Whether this map has the ministry's voices (the page lists its data files: pipeline/site.py). */
 export const hasVoice = (key) => !!country().data?.includes(fileOf(key));
 
@@ -143,13 +146,20 @@ export async function mountVoice(host, ctx, key) {
   const n = lines.length;
   const own = doc.advisor === key; // only the panel's own file remembers (Hacienda's, in Economía, never)
   const game = app.game;
-  let mem = own && game?.memory ? await game.memory(key, doc).catch(() => null) : null;
-  if (!host.isConnected) return null;
+  const recalled = own && game?.memory ? game.memory(key, doc).catch(() => null) : null;
   if (own) game?.visited?.(key)?.catch?.(() => {});
+  // The memory gets MEMORY_WAIT ms to arrive before the strip draws; one that comes later is added while the strip still
+  // shows its first line, so a slow lens file never holds the strip back.
+  let mem = recalled ? await Promise.race([recalled, new Promise((ok) => setTimeout(ok, MEMORY_WAIT, null))]) : null;
+  if (!host.isConnected) return null;
   const hover = matchMedia("(hover: hover)").matches;
   let open = startsOpen();
-  const about = mem?.lineId ? lines.findIndex((l) => l.id === mem.lineId) : -1;
-  let i = about >= 0 ? about : startIndex(dayNumber(), key, n);
+  let moved = false; // «Otra voz» was pressed: a late memory no longer belongs
+  const opening = (m) => {
+    const about = m?.lineId ? lines.findIndex((l) => l.id === m.lineId) : -1;
+    return about >= 0 ? about : startIndex(dayNumber(), key, n);
+  };
+  let i = opening(mem);
   host.classList.add("adv-voice");
   host.setAttribute("role", "region");
   host.setAttribute("aria-label", t("adv.voice.label"));
@@ -202,11 +212,20 @@ export async function mountVoice(host, ctx, key) {
     if (!acts.children.length) acts.remove();
     host.querySelector(".adv-voice-next").addEventListener("click", () => {
       mem = null; // the memory goes with the first line
+      moved = true;
       i = next(i, n);
       render();
       host.querySelector(".adv-voice-next")?.focus();
     });
   };
   render();
+  if (recalled && !mem) {
+    recalled.then((m) => {
+      if (!m || moved || !host.isConnected) return;
+      mem = m;
+      i = opening(m);
+      render();
+    });
+  }
   return { get index() { return i; } };
 }
