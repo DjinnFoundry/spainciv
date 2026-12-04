@@ -3,15 +3,18 @@
     uv run python tests/make_filegdb_fixture.py [path/to/potencial_radon.zip]
 
 From the CSN's radon potential map (default: data/raw/csn_radon/potencial_radon.zip, sources/es/csn_radon.py), the
-table `unidades_litoestratigraficas_categorias` (a0000000a): its header and field section kept byte for byte, then a
-deleted row and one row re-encoded with the class «< 100» and a single ring, La Graciosa as the Canaries' inset draws
-it (simplified to SIMPLIFY metres, so the file stays small), with its own area as Shape_Area. Written to
-tests/fixtures/csn_radon_head.gdbtable.bz2 and tests/fixtures/csn_radon_head.gdbtablx. Only rerun this on purpose.
+table `unidades_litoestratigraficas_categorias` (a0000000a): only its header and field section are kept byte for byte
+(the field names, types and the coordinate system, none of the map's content). Then a deleted row and one row written
+here with the class «< 100» and a made-up ring: a regular octagon of 28 km² centred on La Graciosa, placed where the
+Canaries' inset would draw it (UTM 28 plus csn_radon.INSET_SHIFT), with its own area as Shape_Area. No CSN geometry is
+copied into the repository (DECISIONS A385, F295). Written to tests/fixtures/csn_radon_head.gdbtable.bz2 and
+tests/fixtures/csn_radon_head.gdbtablx. Only rerun this on purpose.
 """
 
 from __future__ import annotations
 
 import bz2
+import math
 import struct
 import sys
 from pathlib import Path
@@ -19,30 +22,28 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from pipeline.core.geo import ring_area, simplify  # noqa: E402
+from pipeline.core.geo import ring_area  # noqa: E402
 from pipeline.core.paths import RAW  # noqa: E402
+from pipeline.core.utm import lonlat_to_utm  # noqa: E402
 from pipeline.sources.es import csn_radon as C  # noqa: E402
 from test_filegdb import TABLE, TABLX, enc_varuint, polygon_blob, row_bytes, table_bytes  # noqa: E402
 
-SIMPLIFY = 25.0  # metres
-GRACIOSA = (-13.6, 29.18, -13.4, 29.30)  # lon, lat box of the island, after un-shifting the inset
+CENTRE = (-13.505, 29.24)  # lon, lat: La Graciosa
+AREA_KM2 = 28.0
 
 
-def graciosa(table) -> list[tuple[float, float]]:
-    for row in table.rows():
-        if row["cat_radon"] != "< 100":
-            continue
-        for ring in table.rings(row["Shape"]):
-            if len(ring) > 1000 and C.in_inset(ring):
-                lon0, lat0, lon1, lat1 = GRACIOSA
-                if all(lon0 <= lon <= lon1 and lat0 <= lat <= lat1 for lon, lat in C.unproject(ring, True)):
-                    return ring
-    raise SystemExit("no ring of La Graciosa in the table")
+def octagon() -> list[tuple[float, float]]:
+    """A clockwise regular octagon of AREA_KM2 around CENTRE, in the inset's coordinates."""
+    e, n = lonlat_to_utm(*CENTRE, 28)
+    dx, dy = C.INSET_SHIFT
+    r = math.sqrt(AREA_KM2 * 1e6 / (2 * math.sqrt(2)))
+    ring = [(e + dx + r * math.cos(-k * math.pi / 4), n + dy + r * math.sin(-k * math.pi / 4)) for k in range(8)]
+    return ring + ring[:1]
 
 
 def main(path: Path) -> None:
     table = C.read_zip(path.read_bytes())
-    ring = simplify(graciosa(table), SIMPLIFY)
+    ring = octagon()
     g = table.geometry
     blob = polygon_blob([ring], g.x_origin, g.y_origin, g.xy_scale)
     area = abs(ring_area(ring))

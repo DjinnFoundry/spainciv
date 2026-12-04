@@ -24,9 +24,22 @@ Rings are simplified to SIMPLIFY metres in UTM (core.geo.simplify), then turned 
 TLS: csn.es chains to HARICA TLS RSA Root CA 2021, which Python's bundle lacks (tls.HARICA_ROOT). The zip is pinned
 by its SHA-256, so a new edition of the map stops `process` until it is reviewed.
 
-Licence: the CSN's legal notice (LEGAL_URL) allows reproducing the data it publishes «siempre que los contenidos
-permanezcan íntegros y sea citada la fuente» (Ley 37/2007, RD 1495/2011), and the map page asks for the citation
-CITATION. The dataset has no record on datos.gob.es.
+Licence (an open question, DECISIONS F295): the map has no open licence and no record on datos.gob.es. The CSN's legal
+notice (LEGAL_URL) forbids any use of its site's contents without its express authorisation, and its one exception is
+narrower than this map: «los contenidos que sean considerados como datos abiertos en la Sede Electrónica y publicados
+según lo previsto en el RD 1495/2011, de 24 de octubre, de desarrollo de la Ley 37/2007, sobre reutilización de la
+información del sector público estatal podrán ser objeto de reproducción siempre que los contenidos permanezcan
+íntegros y sea citada la fuente de los mismos». The lens reduces the polygons to a class per hex, so it does not
+reproduce them intact either. Our reading, which the CSN has not confirmed: the map is public-sector information the
+CSN publishes for download, and its reuse follows the general conditions of Ley 37/2007, art. 8: the meaning is not
+distorted (the classes and their bounds are the CSN's), the source is cited (CITATION, as the map page asks) and the
+date of the last update is given (VINTAGE: the file's version 1.1, Last-Modified 2023-01-20). Art. 8 also lists
+«que el contenido de la información [...] no sea alterado», which a class per hex could be read to break.
+Before the map is published, either the CSN confirms this reading in writing (its «Buzón de consultas») or the
+project's owner takes the decision.
+
+The warning that the map does not replace measuring a home, and the advice to measure with an ISO 17025 accredited
+laboratory, are from the CSN's frequently asked questions on radon in homes (spain_radon.FAQ), not from the map page.
 """
 
 from __future__ import annotations
@@ -48,7 +61,7 @@ LEGAL_URL = "https://www.csn.es/documents/10182/1983267/aviso+legal"
 ZIP = "potencial_radon.zip"
 ZIP_SHA256 = "e0336b5ea2465c3da0757cfd5ba46248a4828fe8dbe89ee3c67680d6c8166cf8"
 CITATION = "Mapa del Potencial de Radón de España CSN, 2017"
-VINTAGE = "CSN, 2017"
+VINTAGE = "CSN, 2017 · v1.1 (2023-01-20)"  # the map's year; the file's version and Last-Modified (Ley 37/2007, art. 8 d)
 TABLE = "unidades_litoestratigraficas_categorias"
 WKT_START = 'PROJCS["ETRS_1989_UTM_Zone_30N"'
 MAX_MEMBERS = 60
@@ -172,12 +185,17 @@ class CsnRadon(Source):
         title="«Mapa del potencial de radón de España» (radon potential map, FileGDB)",
         publisher="Consejo de Seguridad Nuclear",
         homepage=PAGE,
-        license=f"CSN legal notice ({LEGAL_URL}): published data may be reproduced intact citing the source (Ley "
-        f"37/2007, RD 1495/2011); citation required by the CSN: «{CITATION}»",
+        license=f"No open licence. The CSN's legal notice ({LEGAL_URL}) forbids use without express authorisation, "
+        "except that «los contenidos que sean considerados como datos abiertos en la Sede Electrónica y publicados "
+        "según lo previsto en el RD 1495/2011 [...] podrán ser objeto de reproducción siempre que los contenidos "
+        "permanezcan íntegros y sea citada la fuente de los mismos»; this map has no open-data record. Used under the "
+        "general conditions of Ley 37/2007, art. 8 (meaning not distorted, source cited, date of last update given: "
+        f"file version 1.1, 2023-01-20), our reading, not yet confirmed by the CSN; citation the CSN asks for: "
+        f"«{CITATION}»",
         description="The five classes of radon potential of the CSN's 2017 map: under 100, 101-200, 201-300, 301-400 "
         "and over 400 Bq/m³, the level of radon that one building in ten exceeds on the ground or first floor. The CSN "
         "made it from measurements in homes, the MARNA map of natural gamma radiation and the lithostratigraphic map. "
-        "An estimate by zones: the CSN says it can never replace measuring a home. Credit, as the CSN asks: «" +
+        "An estimate by zones: in its FAQ the CSN says it can never replace measuring a home. Credit, as the CSN asks: «" +
         CITATION + "».",
         used_for=["«Radón en casa» lens"],
     )

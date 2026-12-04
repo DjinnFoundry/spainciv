@@ -82,7 +82,7 @@ class InsetTest(unittest.TestCase):
 
 
 class InterimTest(unittest.TestCase):
-    """parse() on the CSN's header with one row per class: La Graciosa from the fixture for «< 100», squares on the
+    """parse() on the CSN's header with one row per class: the fixture's octagon on La Graciosa for «< 100», squares on the
     peninsula for the rest."""
 
     @classmethod

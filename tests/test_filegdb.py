@@ -122,7 +122,7 @@ class VarintTest(unittest.TestCase):
 
 
 class FixtureTest(unittest.TestCase):
-    """The CSN table's own header and descriptors, with one deleted row and La Graciosa re-encoded."""
+    """The CSN table's own header and descriptors, with one deleted row and a made-up octagon on La Graciosa."""
 
     @classmethod
     def setUpClass(cls):
