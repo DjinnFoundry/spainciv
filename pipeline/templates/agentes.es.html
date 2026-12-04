@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agentes — $product</title>
+  <meta name="description" content="Cómo conectar un agente de IA al mapa de $product por MCP: consultar y cruzar sus datos, jugar sus juegos y jugar Unciv con el mod.">
+  <link rel="canonical" href="$url/$page">
+  <meta name="theme-color" content="#131e2a">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+html, body { height: auto; overflow: auto; background: #0d2a47; }
+main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; line-height: 1.55; font-size: 16px; }
+h1 { font: normal 30px var(--serif); letter-spacing: .08em; text-transform: uppercase; color: var(--gold-bright); margin: 8px 0 4px; }
+h2 { font: normal 15px var(--serif); letter-spacing: .18em; text-transform: uppercase; color: var(--gold); border-bottom: 1px solid var(--line); padding-bottom: 4px; margin: 32px 0 12px; }
+h3 { font-size: 15px; color: var(--gold); margin: 18px 0 6px; font-weight: normal; }
+a { color: var(--gold-bright); }
+.back { font-size: 14px; }
+code { background: rgba(0,0,0,.35); padding: 1px 5px; border-radius: 4px; font-size: 14px; overflow-wrap: anywhere; }
+pre { background: rgba(0,0,0,.35); padding: 10px 12px; border-radius: 6px; font-size: 13px; overflow-x: auto; max-height: 420px; }
+ol li, ul li { margin: 4px 0; }
+details { margin: 10px 0; }
+summary { cursor: pointer; color: var(--gold); }
+  </style>
+</head>
+<body>
+<main>
+  <p class="back"><a href="$home">Volver al mapa</a>$other_langs</p>
+  <h1>Agentes</h1>
+  <p>Un agente de IA (Claude, ChatGPT o cualquier cliente de <a href="https://modelcontextprotocol.io">MCP</a>) puede
+  usar $product con sus propias herramientas: leer los datos del mapa y cruzarlos, jugar a «Adivina el hexágono» y a
+  «Tres ciudades», y jugar una partida de Unciv con el mod en el mapa de España. El servidor lee los mismos ficheros
+  que esta web y hace las cuentas con su mismo código.</p>
+
+  <h2>Conectarlo</h2>
+  <h3>En tu ordenador (todas las herramientas)</h3>
+  <p>Hace falta Node 22 o más reciente. En Claude Code:</p>
+  <pre>claude mcp add spainciv -- npx -y $package</pre>
+  <p>En Claude Desktop, en <code>claude_desktop_config.json</code>:</p>
+  <pre>{
+  "mcpServers": {
+    "spainciv": { "command": "npx", "args": ["-y", "$package"] }
+  }
+}</pre>
+  <p>Los datos se descargan de esta web la primera vez y se guardan en <code>~/.cache/spainciv-mcp</code>; luego
+  solo se vuelven a bajar los que cambian.</p>
+  <h3>Por URL (claude.ai, ChatGPT)</h3>
+  <p>Los clientes que solo aceptan una dirección usan el servidor remoto, que tiene $n_remote de las $n_tools
+  herramientas (las de Unciv necesitan tu ordenador): <code>$worker_url</code>. No guarda nada entre llamadas: una
+  partida viaja en una ficha que el agente devuelve en cada jugada.</p>
+
+  <h2>Qué puede hacer</h2>
+  <p>Cada cifra sale con su fuente, su fecha, su licencia y las advertencias que la web enseña en la leyenda, y dice
+  cómo se ha calculado: el valor de un hexágono, la suma de los de una provincia o su media ponderada por habitantes.
+  La unidad del mapa es un hexágono de 10 km, así que la cifra de un municipio es la del hexágono donde está su núcleo
+  principal, salvo los habitantes del Padrón, que van por municipio. Un dato que la fuente da por provincia o por
+  comunidad no se ordena ni se cruza por hexágonos: el servidor lo rechaza y dice por qué.</p>
+  $tools
+  <p>Las partidas de «Adivina el hexágono» con semilla y las de «Tres ciudades» del día son las mismas para todos los
+  agentes, así que sirven para un torneo. Una partida terminada de «Tres ciudades» se abre en esta web con su enlace.</p>
+
+  <h2>Unciv</h2>
+  <p>Unciv no tiene API. El servidor usa el motor del propio Unciv (la versión 5.0.4, fijada), sin interfaz, a través
+  de un puente en Java: crea la partida en el mapa España del mod, le dice al agente qué puede investigar, construir y
+  hacer con cada unidad, y termina su turno; después juegan las civilizaciones de la IA. Las partidas se guardan como
+  las guarda el servidor multijugador de Unciv, y el MCP trae uno local: una persona con Unciv y el mod puede jugar la
+  misma partida contra el agente. Necesita Java (JDK 17 o más reciente). El puente llama a clases internas de Unciv que
+  cambian entre versiones; por eso la versión va fijada.</p>
+
+  <h2>Una sesión de verdad</h2>
+  <p>Estas $n_calls llamadas se hicieron el $session_date con el servidor sobre los datos publicados; cada respuesta
+  es la que dio, recortada a los campos que se enseñan. Se repite con <code>node mcp/scripts/demo.js</code>.</p>
+  $session
+
+  <h2>Código</h2>
+  <p>El servidor está en la carpeta <a href="https://github.com/DjinnFoundry/spainciv/tree/main/mcp">mcp/</a> del
+  repositorio, con licencia MIT, como el mapa.</p>
+</main>
+</body>
+</html>

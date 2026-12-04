@@ -14,7 +14,7 @@ from pathlib import Path
 from unittest import mock
 
 import pipeline.__main__ as cli
-from pipeline import countries, package, play, site
+from pipeline import agents, countries, package, play, site
 from pipeline.core.paths import ROOT, WEB
 
 TEMPLATE = (WEB / "index.html").read_text(encoding="utf-8")
@@ -184,7 +184,8 @@ class GeneratedFilesTest(unittest.TestCase):
     def test_spain_draws_its_card_and_ships_its_unciv_map(self):
         es = countries.COUNTRIES["es"]
         files = site.generated_files(es)
-        self.assertEqual(set(files), {"index.html", "og-image.png", "_headers"} | set(play.files(es)))
+        self.assertEqual(set(files), {"index.html", "og-image.png", "_headers"} | set(play.files(es)) | set(agents.files(es)))
+        self.assertEqual(set(agents.files(es)), set(agents.PAGES.values()))
         self.assertIn("/js/*\n  Cache-Control: public, max-age=0, must-revalidate", files["_headers"]().decode())
         self.assertTrue(set(play.PAGES.values()) <= set(files))
         self.assertEqual(files["index.html"](), site.index_bytes(es))
@@ -289,7 +290,7 @@ class PackageTest(unittest.TestCase):
         # US data never leaks into Spain's site: its military.json is Spain's own
         self.assertEqual((out / "data" / "military.json").read_bytes(), (es.web_data_dir / "military.json").read_bytes())
         self.assertNotEqual((out / "data" / "military.json").read_bytes(), (WEB / "data" / "military.json").read_bytes())
-        for path in play.files(es):
+        for path in [*play.files(es), *agents.files(es)]:
             self.assertTrue((out / path).is_file(), path)
         for name in ("LICENSE", "NOTICE"):
             self.assertTrue((out / name).is_file())

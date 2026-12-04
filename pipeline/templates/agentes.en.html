@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agents — $product</title>
+  <meta name="description" content="How to connect an AI agent to the $product map over MCP: query and cross its data, play its games and play Unciv with the mod.">
+  <link rel="canonical" href="$url/$page">
+  <meta name="theme-color" content="#131e2a">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+html, body { height: auto; overflow: auto; background: #0d2a47; }
+main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; line-height: 1.55; font-size: 16px; }
+h1 { font: normal 30px var(--serif); letter-spacing: .08em; text-transform: uppercase; color: var(--gold-bright); margin: 8px 0 4px; }
+h2 { font: normal 15px var(--serif); letter-spacing: .18em; text-transform: uppercase; color: var(--gold); border-bottom: 1px solid var(--line); padding-bottom: 4px; margin: 32px 0 12px; }
+h3 { font-size: 15px; color: var(--gold); margin: 18px 0 6px; font-weight: normal; }
+a { color: var(--gold-bright); }
+.back { font-size: 14px; }
+code { background: rgba(0,0,0,.35); padding: 1px 5px; border-radius: 4px; font-size: 14px; overflow-wrap: anywhere; }
+pre { background: rgba(0,0,0,.35); padding: 10px 12px; border-radius: 6px; font-size: 13px; overflow-x: auto; max-height: 420px; }
+ol li, ul li { margin: 4px 0; }
+details { margin: 10px 0; }
+summary { cursor: pointer; color: var(--gold); }
+  </style>
+</head>
+<body>
+<main>
+  <p class="back"><a href="$home">Back to the map</a>$other_langs</p>
+  <h1>Agents</h1>
+  <p>An AI agent (Claude, ChatGPT or any <a href="https://modelcontextprotocol.io">MCP</a> client) can use $product
+  with tools of its own: read the map's data and cross it, play «Adivina el hexágono» (Guess the hex) and «Tres
+  ciudades» (Three cities), and play a game of Unciv with the mod on the map of Spain. The server reads the same files
+  as this website and does the sums with the same code.</p>
+
+  <h2>Connect it</h2>
+  <h3>On your computer (every tool)</h3>
+  <p>It needs Node 22 or newer. In Claude Code:</p>
+  <pre>claude mcp add spainciv -- npx -y $package</pre>
+  <p>In Claude Desktop, in <code>claude_desktop_config.json</code>:</p>
+  <pre>{
+  "mcpServers": {
+    "spainciv": { "command": "npx", "args": ["-y", "$package"] }
+  }
+}</pre>
+  <p>The data download from this website the first time and stay in <code>~/.cache/spainciv-mcp</code>; after that
+  only the files that changed download again.</p>
+  <h3>By URL (claude.ai, ChatGPT)</h3>
+  <p>Clients that only take an address use the remote server, which has $n_remote of the $n_tools tools (Unciv's need
+  your computer): <code>$worker_url</code>. It keeps nothing between calls: a game travels in a token the agent hands
+  back with each move.</p>
+
+  <h2>What it can do</h2>
+  <p>Every figure comes with its source, date, licence and the caveats the website shows in the legend, and says how it
+  was worked out: a hex's value, the sum of a province's hexes or their mean weighted by residents. The map's unit is a
+  10 km hex, so a municipality's figure is that of the hex holding its main town, except the Padrón's residents, which
+  go by municipality. A figure the source gives by province or by community is not ranked or crossed by hex: the server
+  refuses and says why.</p>
+  $tools
+  <p>Seeded games of «Adivina el hexágono» and the daily games of «Tres ciudades» are the same for every agent, so they
+  work for a tournament. A finished game of «Tres ciudades» opens on this website from its link.</p>
+
+  <h2>Unciv</h2>
+  <p>Unciv has no API. The server runs Unciv's own engine (version 5.0.4, pinned) without its interface, through a
+  bridge in Java: it creates the game on the mod's España map, tells the agent what it can research, build and do with
+  each unit, and ends its turn; then the AI civilizations play. Games are stored the way Unciv's multiplayer server
+  stores them, and the MCP brings a local one: a person with Unciv and the mod can play the same game against the
+  agent. It needs Java (JDK 17 or newer). The bridge calls internal classes of Unciv that change between versions, so
+  the version is pinned.</p>
+
+  <h2>A real session</h2>
+  <p>These $n_calls calls were made on $session_date with the server on the published data; each answer is the one it
+  gave, cut to the fields shown. Run it again with <code>node mcp/scripts/demo.js</code>.</p>
+  $session
+
+  <h2>Code</h2>
+  <p>The server is in the <a href="https://github.com/DjinnFoundry/spainciv/tree/main/mcp">mcp/</a> folder of the
+  repository, under the MIT licence, like the map.</p>
+</main>
+</body>
+</html>
