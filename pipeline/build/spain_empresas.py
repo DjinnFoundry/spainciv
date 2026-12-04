@@ -48,7 +48,7 @@ VERSION = 1
 # median one-year change, in absolute value, is 10.3 % between 4 and 20 enterprises, 4.1 % between 50 and 100 and
 # 2.9 % between 100 and 200, against a median two-year change of about +2 %.
 MIN_FIRMS = 100
-DIGITS = 4  # a rate (a fraction) keeps four decimals: 0.01 %
+DIGITS = 3  # a rate (a fraction) keeps the lens's 0.1 %, so a hex of one unit reads as its line (one rounding, not two)
 # ColorBrewer BrBG, 7 steps, as the migration lenses (E211): brown lost, teal gained, white is no change.
 RAMP = ["#8c510a", "#d8b365", "#f6e8c3", "#f5f5f5", "#c7eae5", "#5ab4ac", "#01665e"]
 # Gzipped sizes check() allows, about 20 % above what the build of 4 December 2026 wrote (E698).

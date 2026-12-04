@@ -136,6 +136,12 @@ class Hexes(unittest.TestCase):
         self.assertEqual(self.values[4], round((10 * 0.1 + 90 * rest48) / 100, E.DIGITS))
         self.assertEqual(self.values[5], round(3236 / 3369 - 1, E.DIGITS))
 
+    def test_a_hex_of_one_unit_reads_as_its_line(self):
+        # One rounding to the lens's 0.1 %, not two: Ceuta's −3.948 % is −3,9 % on the hex and in the line.
+        self.assertEqual(self.values[5], -0.039)
+        ceuta = next(u for u in units() if u["members"] == ["51001"])
+        self.assertIn("(−3,9 %)", E.line(ceuta, 2023, 2025)["es"])
+
 
 class Lines(unittest.TestCase):
     def setUp(self):
