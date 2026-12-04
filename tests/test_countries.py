@@ -2734,6 +2734,9 @@ class SpainGreatPeopleRulesTest(unittest.TestCase):
         self.assertEqual((c["kinds"], c["kept"]), (["artists", "writers"], ["artists"]))
         # A conquistador counts whatever his fame.
         self.assertEqual(classify({"P106": {"Q126236"}}, 0, self.trees())["kept"], ["conquistadors"])
+        # The Nobel Prizes a laureate won stay with the person (the economics prize is a rule of its own).
+        nobel = classify({"P166": {"Q7191", "Q47170"}, "P106": {"Q36180"}}, 20, self.trees())
+        self.assertEqual((nobel["prizes"], c["prizes"]), (["Q7191", "Q47170"], []))
         # A Guanche king is named by his own title: mencey in Tenerife, guanarteme in Gran Canaria.
         from pipeline.sources.es.personajes import GUANARTEME, MENCEY
         for title in (MENCEY, GUANARTEME):
@@ -2892,6 +2895,37 @@ class SpainGreatPeopleRulesTest(unittest.TestCase):
         self.assertEqual({p["qid"]: (p["died"], p["dead"]) for p in out["people"]},
                          {"Q2058569": (None, True), "Q7": (None, False)})
         self.assertTrue(any(f.startswith("deaths/") for f in out["_files"]))
+
+    def test_each_birthplace_gets_the_one_community_its_p131_chain_reaches(self):
+        from unittest import mock
+
+        from pipeline.sources.es.personajes import COMMUNITY_QIDS, WikidataPersonajes, only
+
+        self.assertEqual(sorted(COMMUNITY_QIDS.values()), [f"{k:02d}" for k in range(1, 20)])  # INE's 19
+        src = WikidataPersonajes()
+        c = {"kept": ["artists"], "decisive": [], "counts": {"artists": 1}, "kinds": ["artists"],
+             "roles": {"artists": "Q1028181"}, "sitelinks": 9}
+        uri = "http://www.wikidata.org/entity/"
+        place = lambda b: {"p": {"value": uri + "Q7"}, "pLabel": {"value": "X"}, "b": {"value": uri + b},  # noqa: E731
+                           "bLabel": {"value": b}, "coord": {"value": "Point(-1.1 42.4)"}}
+        chain = lambda b, c: {"b": {"value": uri + b}, "c": {"value": uri + c}}  # noqa: E731
+
+        def rows(rel):
+            if rel.startswith("details/"):
+                return [place("Q984872"), place("Q123559"), place("Q9")]
+            if rel.startswith("communities/"):  # Petilla: Navarre; Q9: two chains; al-Andalus: none
+                return [chain("Q984872", "Q4018"), chain("Q9", "Q4040"), chain("Q9", "Q5705")]
+            return [{"n": {"value": "0"}}] if rel == "conquistadors_unborn.json" else []
+
+        manifest = {"occupations/spain_15.json": {"retrieved": "2026-11-27T09:12:00+00:00"}}
+        with mock.patch.object(src, "_candidates", return_value={"Q7": c}), \
+                mock.patch.object(src, "_rows", side_effect=rows), \
+                mock.patch("pipeline.sources.es.personajes.read_manifest", return_value=manifest):
+            out = src.process()
+        self.assertEqual({b["qid"]: b["community"] for b in out["people"][0]["birthplaces"]},
+                         {"Q9": None, "Q123559": None, "Q984872": "15"})
+        self.assertTrue(any(f.startswith("communities/") for f in out["_files"]))
+        self.assertEqual((only(set()), only({"15"}), only({"02", "09"})), (None, "15", None))
 
     def test_noun_is_the_descriptions_word_a_nobels_trade_or_the_roles_noun_in_the_persons_gender(self):
         from pipeline.build.spain_personajes import noun, note

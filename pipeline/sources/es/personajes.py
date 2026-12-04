@@ -15,7 +15,8 @@ Conquistadors count whatever their fame.
 The answers are cached like any download, in three steps that keep every query small enough for the endpoint's
 60-second limit: the people born in Spain (split by sitelink count) with their occupations and their positions,
 awards and canonization status; the class trees; and the labels, descriptions, dates and birthplaces of the people
-the rules keep, in batches, with a second small query per batch for who has any date-of-death statement at all.
+the rules keep, in batches, with a second small query per batch for who has any date-of-death statement at all, and
+a third, per batch of birthplaces, for the autonomous community each one is in (its P131 chain).
 
 The payload carries the download date (`retrieved`, that of the first answer, which also names the vintage): the
 builder takes its year as today for the people without a death date (pipeline/build/spain_personajes.py lifespan).
@@ -48,6 +49,13 @@ FEMALE = {"Q6581072", "Q1052281"}  # female, trans woman (P21): the category nou
 # A birthplace of these types is a country or a region, not a place: its coordinates are a centroid.
 AREAS = {"Q6256", "Q3624078", "Q3024240", "Q10742", "Q162620", "Q1620908", "Q82794"}
 BATCH = 250  # items per VALUES query
+# Spain's autonomous communities and cities as Wikidata has them → their INE code (provinces.COMMUNITIES). Checked with
+# the Wikidata query service: the Balearic community is Q107356467 (Q5765 is the archipelago), Navarre's item is a
+# chartered community and Melilla's an autonomous city.
+COMMUNITY_QIDS = {"Q5783": "01", "Q4040": "02", "Q3934": "03", "Q107356467": "04", "Q5813": "05", "Q3946": "06",
+                  "Q5739": "07", "Q5748": "08", "Q5705": "09", "Q5720": "10", "Q5777": "11", "Q3908": "12",
+                  "Q5756": "13", "Q5772": "14", "Q4018": "15", "Q3995": "16", "Q5727": "17", "Q5823": "18",
+                  "Q5831": "19"}
 
 
 def qid_number(q: str) -> int:
@@ -177,6 +185,11 @@ DETAILS = """SELECT ?p ?pLabel ?pDescription ?g ?born ?bp ?br ?died ?dp ?dr
                         OPTIONAL { ?up wdt:P31 ?ut. } } }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "%s". }
 }"""
+# The communities a batch of birthplaces is in, by their chain of "located in the administrative territorial entity"
+# (P131*, truthy statements): Petilla de Aragón is in Navarre, whatever hex its town falls on. A historical region
+# (al-Andalus, Gallaecia) or a place abroad is in none.
+COMMUNITY = """SELECT DISTINCT ?b ?c WHERE { VALUES ?b { %s } ?b wdt:P131* ?c. hint:Prior hint:gearing "forward".
+  VALUES ?c { %s } }"""
 # Who of a batch has a date-of-death statement (P570) of any kind: a date, "unknown value" or a deprecated one, which
 # DETAILS leaves out because it reads only usable dates. Such a person died, even with no date the map can use.
 DEATHS = "SELECT DISTINCT ?p WHERE { VALUES ?p { %s } ?p p:P570 ?s. }"
@@ -203,8 +216,9 @@ def hits(kind: Kind, values: dict[str, set[str]], trees: dict[str, set[str]]) ->
 def classify(values: dict[str, set[str]], sitelinks: int, trees: dict[str, set[str]]) -> dict | None:
     """What the rules say of a person: every category it meets (`kinds`, in priority order); those whose fame
     threshold its sitelinks meet (`kept`), each with its role (the class of the first rule met in it, which names it:
-    Picasso is a painter before a sculptor) and how many of the person's values it counts; and which of them it meets
-    through a decisive rule. None when no category keeps the person."""
+    Picasso is a painter before a sculptor) and how many of the person's values it counts; which of them it meets
+    through a decisive rule; and the Nobel Prizes the person won (`prizes`: Literature, Physics…). None when no
+    category keeps the person."""
     met = {k.id: h for k in KINDS if (h := hits(k, values, trees))}
     kept = [k for k in met if sitelinks >= BY_ID[k].min_sitelinks]
     if not kept:
@@ -212,7 +226,8 @@ def classify(values: dict[str, set[str]], sitelinks: int, trees: dict[str, set[s
     return {"sitelinks": sitelinks, "kinds": list(met), "kept": kept,
             "roles": {k: next(iter(met[k])).cls for k in kept},
             "counts": {k: len(set().union(*met[k].values())) for k in kept},
-            "decisive": [k for k in kept if any(r.decisive for r in met[k])]}
+            "decisive": [k for k in kept if any(r.decisive for r in met[k])],
+            "prizes": sorted(set().union(*met["nobel"].values()), key=qid_number) if "nobel" in met else []}
 
 
 # Words of a Wikidata description (in Spanish; Galician and Catalan share most of them) that name a category's trade.
@@ -274,7 +289,8 @@ def primary(c: dict, description: str | None) -> dict:
     (a Nobel, a crown, a conquest, a sainthood, the papacy); otherwise the first trade the description names
     (Dalí: "artista, pintor, escultor… y escritor"; Julio Iglesias: "cantante"); otherwise the one that counts most of
     the person's values (a tie goes to the first in priority order). With it, its role, the description's word for
-    it (`word`, or None), and the first trade the description names at all (`trade`: a Nobel's trade)."""
+    it (`word`, or None), the first trade the description names at all (`trade`: a Nobel's trade), and the Nobel
+    Prizes (`prizes`)."""
     found = described(description, c["kept"])
     if c["decisive"]:
         k = c["decisive"][0]
@@ -284,7 +300,7 @@ def primary(c: dict, description: str | None) -> dict:
         k = max(c["kept"], key=lambda k: (c["counts"][k], -KIND_IDS.index(k)))
     return {"kinds": c["kinds"], "primary": k, "role": c["roles"][k],
             "word": next((w for x, w in found if x == k), None), "trade": found[0][1] if found else None,
-            "sitelinks": c["sitelinks"]}
+            "sitelinks": c["sitelinks"], "prizes": c.get("prizes", [])}
 
 
 DATE = re.compile(r"^([+-]?)(\d+)-")
@@ -332,10 +348,10 @@ class WikidataPersonajes(WikidataQueries, Source):
         license="CC0 1.0 (public domain dedication)",
         description="People whose place of birth Wikidata puts in Spain (or, for historical places, in a polity of "
         "the peninsula), with their occupations, positions held (monarchs, popes, cardinals), Nobel Prizes, "
-        "canonization status, sitelink count, dates of birth and death and birthplace coordinates, from Wikidata's "
-        "SPARQL service. Volunteer-edited: who has an item, and which occupations it lists, follows Wikipedia's "
+        "canonization status, sitelink count, dates of birth and death, birthplace coordinates and the autonomous "
+        "community each birthplace is in, from Wikidata's SPARQL service. Volunteer-edited: who has an item, and which occupations it lists, follows Wikipedia's "
         "coverage, not a register.",
-        used_for=["Great people lenses", "People search"],
+        used_for=["Great people lenses", "People search", "Great people's names in the Unciv mod"],
     )
 
     def fetch(self, force=False):
@@ -350,6 +366,10 @@ class WikidataPersonajes(WikidataQueries, Source):
             self._query(rel, DETAILS % (_items(chunk), LANGUAGES), force)
         for rel, chunk in batches(candidates, "deaths").items():
             self._query(rel, DEATHS % _items(chunk), force)
+        places = {qid(b["b"]["value"]) for rel in batches(candidates, "details") for b in self._rows(rel)
+                  if "b" in b and _is_item(b["b"]["value"])}
+        for rel, chunk in batches(list(places), "communities").items():
+            self._query(rel, COMMUNITY % (_items(chunk), _items(COMMUNITY_QIDS)), force)
 
     def _trees(self) -> dict[str, set[str]]:
         """Class → it and all its subclasses, for the classes that count with their trees."""
@@ -391,6 +411,11 @@ class WikidataPersonajes(WikidataQueries, Source):
                 if "b" in b and _is_item(b["b"]["value"]):
                     d["places"].add(qid(b["b"]["value"]))
                     _add_place(places, b)
+        community_files = list(batches(list(places), "communities"))
+        communities: dict[str, set[str]] = {}
+        for rel in community_files:
+            for b in self._rows(rel):
+                communities.setdefault(qid(b["b"]["value"]), set()).add(COMMUNITY_QIDS[qid(b["c"]["value"])])
         unborn = int(self._rows("conquistadors_unborn.json")[0]["n"]["value"])
         out = []
         for p, c in people.items():
@@ -399,11 +424,12 @@ class WikidataPersonajes(WikidataQueries, Source):
                 "qid": p, "name": d["name"], "description": d["description"], "female": d["female"],
                 "born": best_date(d["born"]), "died": best_date(d["died"]), "dead": p in dead,
                 **primary(c, d["description"]),
-                "birthplaces": [birthplace(places[b]) for b in sorted(d["places"], key=qid_number)],
+                "birthplaces": [birthplace(places[b]) | {"community": only(communities.get(b, set()))}
+                                for b in sorted(d["places"], key=qid_number)],
             })
         out.sort(key=lambda r: (-r["sitelinks"], qid_number(r["qid"])))
         files = [f"{k}/{n}.json" for n in SHARDS for k in ("occupations", "honours")] + ["conquistadors_unborn.json"]
-        files += [tree_file(cls) for cls in DEEP] + detail_files + death_files
+        files += [tree_file(cls) for cls in DEEP] + detail_files + death_files + community_files
         retrieved = read_manifest(self.id)["occupations/spain_15.json"]["retrieved"][:10]
         return {
             "vintage": f"Wikidata, {retrieved}",
@@ -446,6 +472,12 @@ def birthplace(r: dict) -> dict:
     else:
         coord, via, types = None, None, r["types"]
     return {"qid": r["qid"], "name": r["name"], "coord": coord, "via": via, "area": bool(types & AREAS)}
+
+
+def only(codes: set[str]) -> str | None:
+    """The INE code of the one community a birthplace is in, or None when it is in none or (its P131 chain forks) in
+    more than one."""
+    return next(iter(codes)) if len(codes) == 1 else None
 
 
 def _is_item(uri: str) -> bool:
