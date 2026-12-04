@@ -3595,6 +3595,33 @@ land, cells that are not a chain of neighbours, a stage whose first cell is neit
 its neighbour, a stage whose `from` is not the previous stage's `to`, a last stage that does not end in Santiago de
 Compostela (15078), or a `km` that is not the sum of the stages.
 
+### vida.json (lazy, Spain)
+
+`pipeline/build/spain_vida.py` from `ine_vida`; read by the game's «Una vida» tab (`web/js/ext/game/vida.js`, drawn by
+`vidaPanel.js`) the first time the tab opens: `{"version": 1, "source": "ine_vida", "vintage": Text, "first": 1975,
+"last": 2025 (the latest year every table shares), "first_year": {"mar": 1976, "fer": 1975, "mort": 1975, "ind": 1975}
+(the year of each series' first row), "ages": {"mar": [14, 60], "fer": [15, 49]} (the first and last age of a rate row;
+14 is INE's «Menos de 15», 60 «60 y más», 15 «15 y menos», 49 «49 y más»), "starts": [0, 1, 5, 10, …, 95] (the first
+age of each abridged mortality group), "max_age": 120, "scale": {"rate": 100, "q": 1000000}, "tables": {key: {"id":
+INE table, "url": its INE page, "title": Text}} (keys `marriage_rates`, `marriage_index`, `marriage_age`,
+`fertility_rates`, `fertility_index`, `maternity_age`, `unmarried`, `sex_ratio`, `mortality_1975`, `mortality_1991`),
+"provinces": ["01", …, "52"], "filled": {province: [years whose birth-order rates were filled from Spain's shares]},
+"folder": "vida"}`. Province names come from `world.json`. The overlay `vida.en.json` holds the vintage and the tables'
+titles in English.
+
+`data/vida/<province>.json`, numbers only (no overlay), one per province of `provinces`: `{"mar": {"f"|"m": [[47 ints:
+first-marriage rates per 1,000 of ages 14 to 60, × rate] per year from first_year.mar]}, "fer": {"1"|"2"|"3"|"4": [[35
+ints: fertility rates per 1,000 women of ages 15 to 49, × rate] per year from first_year.fer]}, "mort": {"f"|"m": [[the
+death risk ₙqₓ of each closed group from age 0, × q; then the open group's death rate, × q] per year from
+first_year.mort]}, "ind": {"e0": {"f"|"m": [...]}, "mar_age": {"f"|"m": [...]}, "mar_index": {"f"|"m": [...]}, "icf":
+{"1"…"4"|"all": [...]}, "mat_age": {"1"…"4"|"all": [...]}, "unmarried": [...], "sex_ratio": [...]}}`, each indicator ×
+rate per year from first_year.ind, null where INE has none (the order figures of the filled years). The open group
+starts at `starts[len(row) - 1]`: 95 for most provinces from 1991, 90 for Ceuta and Melilla, 85 or 80 before. Order
+4 is INE's «Cuarto y más». `check(web_dir)` fails on a missing or extra province file, a series without one row per
+year to `last`, a mortality row with more groups than `starts`, marriage or order rates whose sum ÷ 1000 is off INE's
+index by more than 0.007 (filled years apart), a file over 40 kB gzipped or a folder over 5 MB; it notes the filled
+province-years (E665, E666).
+
 ### peregrino.json (lazy, Spain)
 
 `pipeline/build/spain_peregrino.py`; read by the Camino tab's «Andar en agosto» (`web/js/ext/game/agosto.js`, drawn by

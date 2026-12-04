@@ -51,8 +51,8 @@ export function indicator(doc, file, key, part, year) {
 }
 
 /** The annual death risk at `age` from one year's mortality row ([ₙqₓ of each closed group, then the open group's
- *  rate], per million): a closed group of width n spreads its risk as 1 − (1 − ₙqₓ)^(1/n), the same in every year of
- *  it; the open group's rate m gives 1 − e^(−m) (E665). */
+ *  rate], per million): a closed group of width n spreads its risk as 1 - (1 - ₙqₓ)^(1/n), the same in every year of
+ *  it; the open group's rate m gives 1 - e^(-m) (E665). */
 export function annualQ(doc, row, age) {
   const n = row.length - 1, open = doc.starts[n];
   if (age >= open) return 1 - Math.exp(-row[n] / doc.scale.q);

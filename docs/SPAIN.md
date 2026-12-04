@@ -153,6 +153,7 @@ phone the legend shows Spain's line and the button only: the hover line and the 
 | `cobertura_banda_ancha` | Ministerio para la Transformación Digital: broadband coverage 2021-2025 by municipality (XLSX) | Public-sector information, reuse citing the source (Ley 37/2007) | Broadband lens: households covered at 100 Mbps or more under peak demand, June 2025 (coverage, not subscriptions) |
 | `ine_censo_lugar_trabajo` | INE tables 69968 and 69987 (Annual Population Census, employed by place of work: Spain, provinces, 151 main cities) | CC BY 4.0, citing INE | Commuting lens: employed who work in another municipality ÷ employed with a known workplace; other municipalities take the rest of their province |
 | `ine_esperanza_vida` | INE tables 1485 and 30687 (life expectancy at birth: provinces, 155 municipalities), 1414 (at birth, Spain), 1486 and 30688 (at 65, both sexes, men and women: the same), 1415 (at 65, Spain) and 1449 (at 65, autonomous communities) | CC BY 4.0, citing INE | Life expectancy lenses at birth and at 65 (2024, the latest year every table shares, communities included); municipalities without their own figure take their province's; the communities (their latest year, 2025) only on the Unciv page |
+| `ine_vida` | INE tables 1469 (first-marriage rates by province, sex and single age), 1463 and 1464 (period first-marriage index and mean age at first marriage), 1466 (fertility rates by province, birth order and single age), 1478 and 1581 (period fertility index and mean age at maternity by order), 1481 (births to unmarried mothers), 1522 (sex ratio at birth) and the abridged provincial mortality tables 27152 (1975-1990) and 27155 (from 1991) | CC BY 4.0, citing INE | The game's «Una vida» tab (1975-2025): a life is drawn from the age rates and each step shows INE's indicator for its year (F285) |
 | `ine_eet` | INE Encuesta de Empleo del Tiempo 2009-2010: microdata `datos_emptiem0910.zip` (DHOGAR, DIARIO2) and record layout `disreg_emptiem0910.zip`; tables 3.1, 7.1a and 08005 from `Datos.htm`; INE's operation page and release calendar for new waves | CC BY 4.0, citing INE | «Un día en España» and «La comida y el sol»: the share sleeping, eating, working or watching TV at each ten-minute slot by community and day type, with INE's estimator (every cell of tables 3.1 and 7.1a must match), 95% margins with households as clusters times √1.49 from table 08005, verdicts against the rest of Spain, and the midday meal's centre by community and season; the Explorer line on the meal and the clock (F228, F229, E556-E559) |
 | `ine_ecv_bienestar` | INE tables 74726 (life satisfaction 7 to 10) and 74606 (trust in others 7 to 10) by autonomous community, the ECV 2025 microdata (`datos_2025.zip`: household file with the NUTS 2 region, personal file with the weight and both answers), and for the design effect Eurostat's Annex 3 of the Spanish EU-SILC quality report (INE's standard errors with the full design, 2024) with the ECV 2024 microdata | CC BY 4.0, citing INE (and Eurostat for the annex) | Life satisfaction and trust in others lenses (2025): each hex its community's verdict against the rest of Spain (above, no clear difference, below), with the share in the tooltip; the microdata give the sample and a 95% margin (households as clusters, times √1.44, the design effect); Ceuta and Melilla stay blank (margins of 12.7 and 9.8 points); must match the tables to 0.1 points; the Unciv wellbeing trait (E226, E227, F92) |
 | `ine_apellidos` | INE «Apellidos y nombres más frecuentes» (Censo anual de población, 1 January 2025): `apellidos_mas_frecuentes.xls` (Spain's 100 most frequent first surnames, the 50 of each province of residence with count and ‰ of residents) and `apellidos_frecuencia.xls` (every surname borne as first surname by 20 people or more, with first, second and both counts) | CC BY 4.0, citing «Elaboración propia con datos extraídos del sitio web del INE: www.ine.es» and the date | Surname lenses: the most common by province, the share with one of the province's ten most frequent, and the ‰ of any surname among a province's 50, with a panel that searches yours and links to INE's own table of it and a table of the provinces where «Lo llevan» gives the share of residents carrying the province's most frequent surname (E321); the province's most characteristic surname in clue 5 of the daily game (A98, E287-E289, F119) |
@@ -643,6 +644,38 @@ the latest departure that arrived and, after the first arrival, says the latest 
 the game offers does. While it is open an overlay draws the stage's line, its fountains and the walker (A224). The data
 are `peregrino.json` (`pipeline/build/spain_peregrino.py`): towns from the FEAACS town tables, on whichever of their two
 columns adds up to the stage's km (E526); fountains from `osm_fuentes`; heat by stretch of hex.
+
+## Daily game: «Una vida»
+
+The game panel's «Una vida» / "A life" tab (`#juego=vida`, only where the site has `vida.json`) tells a life drawn
+from INE's rates. The player picks a province (in the list or with a click on the map, which highlights it), a birth
+year from 1975 to 2025 and a sex, or leaves the sex to the draw, which uses the province's sex ratio at birth that year
+(table 1522). «Contar una vida» shows the first step, «Siguiente» the next, «Toda la vida» the rest, «Otra vida» draws
+again and «Compartir» copies a short text with a link (`#juego=vida&vida=49-1985-f-2025-<seed>`) that opens the same
+life.
+
+The steps are birth, name, first marriage, each child and death. Each person reads, at each age, the rates of the year
+they reach it, for their province and sex (the cohort diagonal); after 2025, the last year INE has, the 2025 rates stand
+in, and the first step that uses them says so (DECISIONS E665). The marriage and death ages come from INE's
+first-marriage rates by age (1469) and the provincial mortality tables (27152, 27155) by inverse-CDF draws; children
+come from the fertility rates by birth order (1466), with one shared draw so they arrive in order, the fourth order
+counting the fourth and later births, and never after death (E666). A man takes the rates of the women born in his
+province the same year, because INE publishes no fathers' rates by province; the step says so. A life that ends
+before 15 has no marriage or children step. The name is one of the ten most frequent among people of that sex born in the province in that
+decade who live in Spain (`nombres_decadas.json`), weighted by how many carry it (E667).
+
+Each main sentence carries at most one rounded figure: life expectancy at birth that year, the share with that name,
+the mean age at first marriage or at maternity that year (1464, 1581), the share of the cohort who would never marry or
+have no children, the cohort's mean lifetime. The fold under each step has the exact figures, the probabilities with and
+without mortality, the tables and their links (A357). The life ends with a thin bar from birth to death with a tick for
+the marriage and each child, and a line saying what is left out: studies, work and moves, divorce and widowhood (E667).
+The tab feeds no clue of the hex game, no advisor and no Unciv page.
+
+The checks: `ine_vida`'s `process` requires every province, sex, year and age and that the age rates add up to INE's
+own indexes (1463, 1478) within 0.006; `fetch` refuses a CSV that does not end with a line break (a 27155 download came
+back cut short once, F285). `tests/test_vida_js.py` holds 20,000 draws to the cohort's own figures, a cohort born in
+2025 to INE's 2025 indexes and life expectancy for every province, and every sentence of 500 lives to the game's copy
+rules.
 
 ## Daily game: logbook
 

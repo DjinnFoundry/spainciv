@@ -198,6 +198,10 @@ lists the public data behind the map.
   is Saint James's Day, 25 July, of the 2027 Holy Year (or 2032 for a start after 23 June 2027), and when the deadline
   gets close the tab says how many days you have to spare
   ([#juego=camino](https://spainciv.djinnfoundry.com/#juego=camino)).
+- **A life**: pick a province, a birth year from 1975 and a sex, and the game draws a life from INE's age-specific
+  rates: a name, a first marriage or none, children one by one and the age at death, each step next to INE's average
+  for that year and with the exact figures and tables in a fold. After 2025 the 2025 rates stand in, and the tab says
+  so. A link opens the same life again ([#juego=vida](https://spainciv.djinnfoundry.com/#juego=vida)).
 - **Logbook**: the game panel's last tab keeps, in your browser only, a dated record of what you played: the hex of
   the day, the advisors' requests, the expeditions you sent, and the provinces, communities, modes and streaks they
   brought; the week saves as an image that never names today's place.
@@ -278,6 +282,8 @@ diario de a bordo que apunta, solo en tu navegador, lo que jugaste cada día:
 «Camino» recorre el Camino Francés: cada acierto anda una de sus 33 etapas, las de la FEAACS, y sella la credencial
 en el pueblo de llegada, con el 25 de julio del Año Santo de 2027 como meta (o el de 2032 si se sale después del 23 de
 junio de 2027)
-([#juego=camino](https://spainciv.djinnfoundry.com/#juego=camino)).
+([#juego=camino](https://spainciv.djinnfoundry.com/#juego=camino)). «Una vida» sortea una vida en la provincia y el
+año de nacimiento que elijas, con las tasas por edad del INE: nombre, boda, hijos y muerte, cada paso con la media del
+INE de ese año al lado ([#juego=vida](https://spainciv.djinnfoundry.com/#juego=vida)).
 En el menú Mapa, «Por descubrir» cubre de niebla la España que aún no has explorado. Las lentes Hospital y
 Urgencias dan los minutos en coche desde cada municipio hasta el hospital público y las urgencias más cercanas.
