@@ -1,6 +1,6 @@
 """The builder of «Cómo creció tu pueblo» (pipeline/build/spain_edificado.py) on made-up interims: lattice cells to
-hexes, the coverage rule, the cumulative rounding, Spain's series, the heaping figure, the census comparison and the
-check (DECISIONS A377, E686-E687, docs/DATA_CONTRACTS.md)."""
+hexes, Gipuzkoa's hexes, the coverage rule, the last whole year, the town of each hex, the cumulative rounding, Spain's
+series, the heaping figure, the census comparison and the check (DECISIONS A377, E686-E690, docs/DATA_CONTRACTS.md)."""
 
 import json
 import tempfile
@@ -28,9 +28,24 @@ def key(col, row=1, dx=0.0):
     return lattice_key((x + dx) / 1000, y / 1000)
 
 
+LEFT = {"no_year": 0, "bad_year": 0, "ruin": 0, "no_geometry": 0, "not_a_building": 0}
+
+
 def src(cells, updated="2026-08-21", left=None, dwellings=None):
-    return {"cells": cells, "updated": updated, "left_out": left or {"no_year": 0, "bad_year": 0, "ruin": 0, "no_geometry": 0},
-            "dwellings": dwellings or {}}
+    return {"cells": cells, "updated": updated, "left_out": {**LEFT, **(left or {})}, "dwellings": dwellings or {}}
+
+
+def rect(x0, x1):
+    """A municipality from map km x0 to x1 (every row), as lon/lat rings under `proj`."""
+    return [[(x0 / 1000, -0.1), (x1 / 1000, -0.1), (x1 / 1000, 0.1), (x0 / 1000, 0.1)]]
+
+
+# Madrid west of 23 km (column 2's centre in row 1 is at 21.7), Getafe to 35 (column 3: 30.3), Gipuzkoa's Irun over
+# columns 6 and 7 (52 to 70); the world's county list has them in another order.
+MUNIS = [{"geoid": "28065", "rings": rect(23, 35)}, {"geoid": "28079", "rings": rect(0, 23)},
+         {"geoid": "20045", "rings": rect(52, 70)}]
+COUNTIES = ["20045", "28065", "28079"]
+GIPUZKOA = (6, 7)
 
 
 CENSO = {"spain": {"principal": [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10]},
@@ -70,8 +85,10 @@ class RowTest(unittest.TestCase):
 class BuildTest(unittest.TestCase):
     def build(self, sources: dict[str, dict]):
         written = {}
-        world = {"grid": GRID.to_dict(), "owner": owner(), "projection": {}}
-        interims = {"_world": world, "ine_censo_viviendas": CENSO,
+        samples = [[COUNTIES.index("20045")] if GRID.col_row(i)[0] in GIPUZKOA else [] for i in range(GRID.size)]
+        world = {"grid": GRID.to_dict(), "owner": owner(), "projection": {}, "counties": COUNTIES,
+                 "county_samples": samples}
+        interims = {"_world": world, "ine_censo_viviendas": CENSO, "siane": {"municipalities": MUNIS},
                     **{s: sources.get(s, src({})) for s in ed.SOURCES}}
         country = mock.Mock()
         country.world_projection.return_value = proj
@@ -85,34 +102,46 @@ class BuildTest(unittest.TestCase):
         x, y = GRID.center(SEA, 1)
         far = lattice_key((x + 400) / 1000, y / 1000)  # 400 km off: off the map
         doc = self.build({
-            "catastro_inspire": src({key(3): [1960, 300, 100, 2], key(SEA): [1980, 500, 0, 1], far: [1990, 9, 0, 4]},
-                                    left={"no_year": 1, "bad_year": 2, "ruin": 3, "no_geometry": 0},
+            "catastro_inspire": src({key(3): [0, 40, 0, 1, 1960, 300, 100, 2], key(SEA): [1980, 500, 0, 1],
+                                     key(6): [1980, 500, 0, 1], far: [1990, 9, 0, 4]},
+                                    left={"no_year": 1, "bad_year": 2, "ruin": 3, "not_a_building": 5},
                                     dwellings={"28": [30, 50]}),
-            "gipuzkoa_edificios": src({key(3, dx=1.0): [0, 40, 0, 1], key(5): [0, 900, 0, 2, 1970, 100, 0, 1]},
-                                      updated="2026-11-07", dwellings={"20": [5, 10]}),
+            "navarra_edificios": src({key(5): [0, 900, 0, 2, 1970, 100, 0, 1]},
+                                     updated="2026-11-07", dwellings={"31": [5, 10]}),
         })
         rows = {r[0]: r for r in doc["cells"]}
         self.assertEqual(sorted(rows), [land, coast])
         self.assertEqual(sum(rows[land][2:]), 4)  # 400 m² dated of 440: over 90 %, kept
         self.assertEqual(sum(rows[coast][2:]), 5)  # the sea building moved to the coast hex
-        self.assertEqual(doc["no_data"], [GRID.index(5, 1)])  # 900 of 1,000 m² undated
-        self.assertEqual(doc["left_out"], {"no_year": 1, "bad_year": 2, "ruin": 3, "no_geometry": 0, "off_map": 4})
-        self.assertEqual((doc["from"], doc["to"], doc["unit_m2"]), (FROM, 2026, 100))
+        # 900 of 1,000 m² undated; the hexes with a Gipuzkoa sample, with buildings or not
+        self.assertEqual(doc["no_data"], sorted([GRID.index(5, 1)] + [GRID.index(c, r) for c in GIPUZKOA for r in range(3)]))
+        self.assertEqual(doc["left_out"], {"no_year": 1, "bad_year": 2, "ruin": 3, "no_geometry": 0, "not_a_building": 5,
+                                           "after_end": 0, "off_map": 4})
+        self.assertEqual((doc["from"], doc["to"], doc["unit_m2"]), (FROM, 2025, 100))
         self.assertEqual(doc["sources"][0], {"id": "catastro_inspire", "updated": "2026-08-21"})
         self.assertEqual(doc["census"]["spain"], [round(35 / 60, 4), round(7 / 11, 4)])
         self.assertEqual(doc["census"]["provinces"], {"28": [0.6, round(7 / 11, 4)]})
+        self.assertEqual(doc["town"], {str(land): COUNTIES.index("28065")})  # the coast hex has no municipality
         base, overlays = split(doc, ("es", "en"))
         self.assertIn("21 de agosto de 2026", base["vintage"])
         self.assertIn("7 November 2026", overlays["en"]["vintage"])
 
-    def test_a_year_after_the_oldest_extraction_is_left_out(self):
-        doc = self.build({"catastro_inspire": src({key(3): [1960, 300, 0, 1]}, updated="2025-08-21"),
-                          "navarra_edificios": src({key(4): [2026, 300, 0, 2]}, updated="2026-09-30")})
+    def test_a_hex_is_named_after_the_municipality_with_most_footprint_not_its_centre(self):
+        # hex 2's centre is in Madrid; a lattice cell 3 km east of it, still in the hex, is in Getafe and bigger
+        doc = self.build({"catastro_inspire": src({key(2): [1960, 100, 0, 1], key(2, dx=3): [1960, 300, 0, 3]})})
+        self.assertEqual(doc["town"], {str(GRID.index(2, 1)): COUNTIES.index("28065")})
+
+    def test_the_series_ends_at_the_last_whole_year(self):
+        self.assertEqual(ed.last_year("2026-08-21"), 2025)
+        self.assertEqual(ed.last_year("2025-12-31"), 2025)
+        doc = self.build({"catastro_inspire": src({key(3): [1960, 300, 0, 1, 2026, 100, 0, 2]}, updated="2026-08-21"),
+                          "navarra_edificios": src({key(4): [2026, 300, 0, 2]}, updated="2026-10-30")})
         self.assertEqual(doc["to"], 2025)
-        self.assertEqual(doc["left_out"]["bad_year"], 2)
+        self.assertEqual(doc["left_out"]["after_end"], 4)
+        self.assertEqual(doc["left_out"]["bad_year"], 0)
 
     def test_check_passes_the_built_file_and_catches_breaks(self):
-        doc = self.build({"catastro_inspire": src({key(3): [1960, 300, 100, 2]}, dwellings={"28": [6, 10]})})
+        doc = self.build({"catastro_inspire": src({key(3): [1960, 300, 100, 2]}, dwellings={"28": [7, 11]})})
         with tempfile.TemporaryDirectory() as d:
             folder = Path(d)
             (folder / "world.json").write_text(json.dumps({"owner": owner()}))
@@ -124,7 +153,8 @@ class BuildTest(unittest.TestCase):
 
             self.assertEqual(check(base), ["PASS"])
             self.assertEqual(check({**base, "cells": base["cells"] + [[GRID.index(SEA, 1), 1, 5]]}), ["FAIL"])
-            self.assertEqual(check({**base, "census": {"spain": [0.1, 0.6], "provinces": {}}}), ["FAIL"])
+            self.assertEqual(check({**base, "census": {"spain": [0.6, 0.64], "provinces": {}}}), ["FAIL"])  # 4 points
+            self.assertEqual(check({**base, "town": {str(GRID.index(0, 0)): 1}}), ["FAIL"])
             self.assertEqual(check({k: v for k, v in base.items() if k != "heaping"}), ["FAIL"])
             with mock.patch.object(ed, "MAX_BYTES", 10):
                 self.assertEqual(check(base), ["FAIL"])
