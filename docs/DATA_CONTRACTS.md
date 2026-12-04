@@ -779,7 +779,8 @@ euros, for every year of the ten INE publishes for it: 2016-2024 everywhere, and
 communities and cities its advance estimate covers. `gdp_stage` is INE's estimate stage of each year it gives one
 for (avance, provisional, definitivo). `id` hashes everything the game's model reads (this file's arrays,
 `habitantes.people`, the heritage, museums, castles and fiestas lens values, the wonders' cells and rules, the grid
-and its owners, nation.json's yields), so a game code made on other data is recognised. `check` fails arrays of the
+and its owners, `world.json`'s `water` and `rivers` for the Entorno, nation.json's yields), so a game code made on
+other data is recognised (A131, A204). `check` fails arrays of the
 wrong length, totals that do not add up exactly, a year's residents more than `spain_habitantes.TOLERANCE` off the
 Padrón, a 2025 row, `modelled` above its yield, an empty `gdp_pc` and an `id` that is not its inputs'. The US has no
 such file and no tab.

@@ -20,7 +20,8 @@
   year, euros, every year of the ten that has both (2025 only for the single-province communities, the ones INE's
   advance estimate covers), with INE's estimate stage of each year. Provincial context, never split per hex.
 * **id** (A131): six base-36 characters of a sha256 over every input the game's model reads, so a game code made on
-  other data is recognised.
+  other data is recognised: this file, habitantes.json, the patrimonio lenses, wonders.json, nation.json's yields and
+  world.json's grid, owner, water and rivers (the last two for the entorno, E504, worked out in the browser; A204).
 """
 
 from __future__ import annotations
@@ -249,7 +250,7 @@ def model_id(doc_: dict, people: list, lenses: dict, wonders: list, world: dict,
         "people": people,
         "lenses": [lenses[k] for k in PATRIMONIO],
         "wonders": [[w.get("cell"), w.get("cells"), w.get("rule")] for w in wonders],
-        "world": [world["owner"], world["grid"]],
+        "world": [world["owner"], world["grid"], world["water"], world["rivers"]],
         "nation": nation_yields,
     }
     n = int(hashlib.sha256(json.dumps(body, separators=(",", ":"), sort_keys=True).encode()).hexdigest(), 16)
@@ -262,12 +263,13 @@ def model_id(doc_: dict, people: list, lenses: dict, wonders: list, world: dict,
 
 
 def model_inputs(web: Path) -> tuple[list, dict, list, dict, dict]:
-    """(habitantes.people, {lens: values}, wonders, world, nation yields) as the web data has them."""
+    """(habitantes.people, {lens: values}, wonders, world (grid, owner, water, rivers), nation yields) as the web data
+    has them."""
     read = lambda n: read_web(web, n)
     lenses = {l["id"]: l["values"] for l in read("lenses.json")["lenses"] if l["id"] in PATRIMONIO}
     world = read("world.json")
     return (read(f"{spain_habitantes.FILE}.json")["people"], lenses, read("wonders.json")["wonders"],
-            {"owner": world["owner"], "grid": world["grid"]}, read("nation.json")["nation"]["yields"])
+            {k: world[k] for k in ("owner", "grid", "water", "rivers")}, read("nation.json")["nation"]["yields"])
 
 
 def doc(world: dict, weights: list, pops: list, sections: dict, modelled_codes: set, rates: dict, padron: dict,

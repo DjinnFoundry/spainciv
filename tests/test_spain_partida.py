@@ -163,6 +163,18 @@ class BuiltTest(unittest.TestCase):
         other = {**self.doc, "cells": self.doc["cells"][:-1]}
         self.assertNotEqual(self.doc["id"], SP.model_id(other, *inputs))
 
+    def test_the_id_covers_the_rivers_and_the_sea_of_the_entorno(self):
+        # The entorno (E504) reads world.json's rivers and water, so they are inputs of the id too (A131, A204).
+        people, lenses, wonders, world, nation = SP.model_inputs(WEB)
+        self.assertEqual(world["rivers"], self.world["rivers"])
+        self.assertEqual(world["water"], self.world["water"])
+        rivers = [dict(r) for r in world["rivers"]]
+        rivers[0]["pts"] = [rivers[0]["pts"][0] + 1, *rivers[0]["pts"][1:]]
+        water = [*world["water"]]
+        water[0] = 0 if water[0] else 1
+        for changed in ({**world, "rivers": rivers}, {**world, "water": water}):
+            self.assertNotEqual(self.doc["id"], SP.model_id(self.doc, people, lenses, wonders, changed, nation))
+
     def test_the_check_passes(self):
         self.assertEqual([lvl for lvl, _ in SP.check(WEB)], ["PASS"])
 

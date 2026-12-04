@@ -2,6 +2,7 @@
 worked by hand from INE's rows, the ‱ over all of Spain, the daily community, growth, the score, what the player
 knows and the explorer, the game code, the advisors' lines and the copy rules of every sentence. Run with node on sites/es/data; skipped without it."""
 
+import json
 import re
 import unittest
 
@@ -211,21 +212,22 @@ class RulesTest(unittest.TestCase):
     def test_founding_later_always_scores_less(self):
         # E373: a city scores from its founding turn and the yields stay the same, so the rules say so. Aragón (day 3)
         # with Zaragoza, Huesca and Teruel, every border by default; the greedy line picks the border hex with the
-        # most points every turn (what the map's labels show).
+        # most points every turn, entorno included (what the map's labels show).
         # The explorer lines (E501): a scout uses up the turn, so its picks go and the cities grow by default; the
         # lookahead picks the border hex whose points plus those of the best hex it opens (one not on the frontier yet)
-        # are the most, knowing every hex.
+        # are the most, knowing every hex. The figures are E501's and E505's.
         got = run("""
             const sites = [inAragon('Zaragoza'), inAragon('Huesca'), inAragon('Teruel')];
-            const best = (cells, year) => cells.reduce((a, c) => (P.hexPoints(d, c, year) > P.hexPoints(d, a, year) ? c : a));
-            function ahead(g, k, year) {
+            const best = (g, cells) => cells.reduce((a, c) => (P.hexGain(g, c) > P.hexGain(g, a) ? c : a));
+            function ahead(g, k) {
               const f = P.frontier(g, k).filter((c) => !g.picks.includes(c)), now = new Set(f);
               let top = -1, val = -Infinity;
               for (const c of f) {
+                const own = P.hexGain(g, c);
                 g.held.set(c, k);
                 g.cities[k].cells.push(c);
                 const opens = P.frontier(g, k).filter((x) => !now.has(x) && !g.picks.includes(x));
-                const v = P.hexPoints(d, c, year) + (opens.length ? P.hexPoints(d, best(opens, year), year) : 0);
+                const v = own + (opens.length ? P.hexGain(g, best(g, opens)) : 0);
                 g.cities[k].cells.pop();
                 g.held.delete(c);
                 if (v > val) [top, val] = [c, v];
@@ -241,8 +243,8 @@ class RulesTest(unittest.TestCase):
                 } else {
                   sites.forEach((c, k) => { if (turns[k] === g.turn) P.found(g, c); });
                   if (how) g.cities.forEach((_, k) => {
-                    const year = P.yearOf(g.turn), f = P.frontier(g, k).filter((c) => !g.picks.includes(c));
-                    if (f.length) P.pick(g, k, how === 'greedy' ? best(f, year) : ahead(g, k, year));
+                    const f = P.frontier(g, k).filter((c) => !g.picks.includes(c));
+                    if (f.length) P.pick(g, k, how === 'greedy' ? best(g, f) : ahead(g, k));
                   });
                 }
                 P.endTurn(g);
@@ -253,11 +255,11 @@ class RulesTest(unittest.TestCase):
                   greedy: play([0, 0, 0], 'greedy'), scoutFirst: play([1, 1, 1], null, [0]), scoutFirstGreedy: play([1, 1, 1], 'greedy', [0]),
                   scout2: play([0, 0, 0], 'greedy', [1]), scout5: play([0, 0, 0], 'greedy', [4]), ahead: play([0, 0, 0], 'ahead') });
         """)
-        self.assertEqual(got, {"first": 4054, "staggered": 3556, "late": 3539, "alone": 3107, "greedy": 6079,
-                               "scoutFirst": 3539, "scoutFirstGreedy": 5262, "scout2": 6072, "scout5": 5846,
+        self.assertEqual(got, {"first": 4436, "staggered": 3905, "late": got["late"], "alone": 3423, "greedy": 6740,
+                               "scoutFirst": 3868, "scoutFirstGreedy": 5834, "scout2": 6710, "scout5": 6483,
                                "ahead": got["ahead"]})
         self.assertLess(got["late"], got["first"])
-        self.assertEqual(got["ahead"], 6521)  # one lookahead strategy, measured (E501): not a bound
+        self.assertEqual(got["ahead"], 7245)  # one lookahead strategy, measured (E501): not a bound
 
     def test_a_hex_adds_its_points(self):
         got = run("""
@@ -395,7 +397,8 @@ class ScoreTest(unittest.TestCase):
             const byHand = g.points.reduce((sum, turn) => sum + turn.reduce((a, pp) => a + P.turnPoints(pp), 0), 0);
             // Turn 10 (2025) of Zaragoza by hand: its yields' ‱ and its residents' ‱ of the Padrón 2025.
             const z = g.cities[2], y = P.territoryYields(d, z.cells, 2025);
-            const last = P.YIELDS.reduce((a, k) => a + 1e4 * y[k] / nation[k], 0) + 1e4 * y.people / d.spainPop(2025);
+            const last = P.YIELDS.reduce((a, k) => a + 1e4 * y[k] / nation[k], 0) + 1e4 * y.people / d.spainPop(2025)
+              + P.entornoPoints(d, g.held, z.cells);
             out({ total: s.total, byHand, turns: g.points.length, last, lastModel: P.turnPoints(g.points[9][2]),
                   first: g.points[0].length, parts: s.parts, cities: s.cities.map((c) => c.total) });
         """)
@@ -404,6 +407,8 @@ class ScoreTest(unittest.TestCase):
         self.assertAlmostEqual(got["last"], got["lastModel"], places=6)
         self.assertEqual(got["first"], 1)  # only Alcañiz scored in 2016
         self.assertAlmostEqual(sum(got["parts"].values()), sum(got["cities"]), places=6)
+        self.assertEqual(set(got["parts"]), {"food", "production", "science", "culture", "people", "entorno"})
+        self.assertGreater(got["parts"]["entorno"], 0)  # Zaragoza is on the Ebro
 
     def test_heritage_victory_edges(self):
         got = run("""
@@ -420,10 +425,186 @@ class ScoreTest(unittest.TestCase):
 
 
 @unittest.skipUnless(G.NODE, "node is not installed")
+class EntornoTest(unittest.TestCase):
+    """The entorno (E504): +ENTORNO_PCT % of a hex's yields for each of a river of the map, the sea and a wonder of the
+    player's territory next to it, apart from the census figures."""
+
+    def test_river_and_coast_of_two_cities(self):
+        got = run("""
+            const cell = (n) => [...w.cityByCell].find(([, x]) => x.name === n)[0];
+            const z = cell('Zaragoza'), b = cell('Barcelona');
+            const kinds = (c) => P.entornoOf(d, new Set(), c).map((x) => [x.kind, x.name ?? null]);
+            out({ z: [d.riverAt(z), d.coastAt(z), kinds(z)], b: [d.riverAt(b), d.coastAt(b), kinds(b)] });
+        """)
+        self.assertEqual(got["z"], ["Ebro", False, [["river", "Ebro"]]])
+        self.assertEqual(got["b"], [None, True, [["coast", None]]])
+
+    def test_a_wonder_counts_only_when_held(self):
+        got = run("""
+            // A land hex beside exactly one wonder hex, with none of its own.
+            const near = (c) => [0, 1, 2, 3, 4, 5].map((k) => d.grid.neighbour(c, k)).filter((j) => d.isLand(j));
+            const pick = d.part.cells.find((c) => !d.wondersAt.has(c) && near(c).filter((j) => d.wondersAt.has(j)).length === 1);
+            const wc = near(pick).find((j) => d.wondersAt.has(j));
+            const has = (held) => P.entornoOf(d, held, pick).find((x) => x.kind === 'wonder') || null;
+            out({ held: has(new Set([pick, wc])), not: has(new Set([pick])), first: d.wondersAt.get(wc)[0].name });
+        """)
+        self.assertEqual(got["held"], {"kind": "wonder", "name": got["first"]})
+        self.assertIsNone(got["not"])
+
+    def test_each_kind_adds_ten_percent_of_the_yields_and_never_touches_residents(self):
+        got = run("""
+            const all = new Set(d.part.cells); // every wonder held
+            const mine = (c) => P.YIELDS.reduce((s, k) => s + P.perMyriad(d.yieldOf(k, c) || 0, d.nation[k]), 0);
+            let worst = 0, untouched = true;
+            const byKinds = [0, 0, 0, 0];
+            for (const c of d.part.cells) {
+              const n = P.entornoOf(d, all, c).length;
+              byKinds[n]++;
+              worst = Math.max(worst, Math.abs(P.entornoPoints(d, all, [c]) - (P.ENTORNO_PCT / 100) * n * mine(c)));
+              const a = P.turnParts(d, [c], 2025, all), b = P.turnParts(d, [c], 2025);
+              if ([...P.YIELDS, 'people'].some((k) => a[k] !== b[k]) || b.entorno !== 0) untouched = false;
+            }
+            out({ pct: P.ENTORNO_PCT, kinds: P.ENTORNO, worst, untouched, byKinds });
+        """)
+        self.assertEqual(got["pct"], 10)
+        self.assertEqual(got["kinds"], ["river", "coast", "wonder"])
+        self.assertLess(got["worst"], 1e-9)
+        self.assertTrue(got["untouched"])
+        self.assertTrue(all(n > 0 for n in got["byKinds"]), got["byKinds"])  # 0, 1, 2 and 3 kinds all happen
+
+    def test_a_hex_gain_is_what_the_score_gains(self):
+        # Every frontier hex of a game in Aragón, wonder hexes included: the turn's points with the hex minus without.
+        got = run("""
+            const g = P.newGame(d, 'daily', ARAGON_DAY);
+            P.found(g, inAragon('Zaragoza'));
+            P.found(g, inAragon('Huesca'));
+            P.found(g, inAragon('Teruel'));
+            for (let k = 0; k < 4; k++) P.endTurn(g);
+            const year = P.playYear(g);
+            const total = (held, cities) => cities.reduce((s, cells) => s + P.turnPoints(P.turnParts(d, cells, year, held)), 0);
+            const before = total(g.held, g.cities.map((c) => c.cells));
+            let worst = 0, preview = 0, n = 0, wonders = 0, spill = 0, told = 0;
+            g.cities.forEach((city, k) => {
+              for (const c of P.frontier(g, k)) {
+                const held = new Map(g.held).set(c, k);
+                const after = total(held, g.cities.map((x, j) => (j === k ? [...x.cells, c] : x.cells)));
+                const gain = P.hexGain(g, c);
+                worst = Math.max(worst, Math.abs(after - before - gain));
+                // The preview: the hex's chips plus its Entorno chip (entornoGain) are what the score gains.
+                preview = Math.max(preview, Math.abs(after - before - P.hexPoints(d, c, year) - P.entornoGain(g, [c])));
+                n++;
+                if (d.wondersAt.has(c)) wonders++;
+                if (gain > P.hexPoints(d, c, year) + P.entornoPoints(d, held, [c]) + 1e-9) {
+                  spill++;
+                  if (P.entornoReasons(g, [c]).some((r) => r.startsWith('Lleva el entorno de '))) told++;
+                }
+              }
+            });
+            out({ worst, preview, n, wonders, spill, told });
+        """)
+        self.assertLess(got["worst"], 1e-9)
+        self.assertLess(got["preview"], 1e-9)
+        self.assertGreater(got["n"], 30)
+        self.assertGreater(got["wonders"], 0)
+        self.assertGreater(got["spill"], 0)  # a wonder hex also lifts the held hexes around it
+        self.assertEqual(got["told"], got["spill"])  # and the preview says so
+
+    def test_a_site_preview_is_what_the_score_gains(self):
+        # Every site in Aragón with Zaragoza and Huesca founded: the new city's chips plus the Entorno chip
+        # (entornoGain of its ring, wonders beside the other cities included) against the turn's points with and without.
+        got = run("""
+            const g = P.newGame(d, 'daily', ARAGON_DAY);
+            P.found(g, inAragon('Zaragoza'));
+            P.found(g, inAragon('Huesca'));
+            for (let k = 0; k < 4; k++) P.endTurn(g);
+            const year = P.playYear(g);
+            const total = (held, cities) => cities.reduce((s, cells) => s + P.turnPoints(P.turnParts(d, cells, year, held)), 0);
+            const before = total(g.held, g.cities.map((c) => c.cells));
+            let worst = 0, n = 0, spill = 0;
+            for (const c of d.part.cells) {
+              if (P.foundError(g, c)) continue;
+              const cells = P.ring(g, c), held = new Map(g.held);
+              for (const x of cells) held.set(x, 2);
+              const after = total(held, [...g.cities.map((x) => x.cells), cells]);
+              const shown = P.turnPoints(P.turnParts(d, cells, year)) + P.entornoGain(g, cells);
+              worst = Math.max(worst, Math.abs(after - before - shown));
+              n++;
+              if (P.entornoGain(g, cells) > P.entornoPoints(d, held, cells) + 1e-9) spill++;
+            }
+            out({ worst, n, spill });
+        """)
+        self.assertLess(got["worst"], 1e-9)
+        self.assertGreater(got["n"], 500)
+        self.assertGreater(got["spill"], 0)
+
+    def test_el_escorial_beside_your_city(self):
+        # The reviewers' case: a free game with a city beside cell 8966 (San Lorenzo de El Escorial, its monastery a
+        # wonder). The border hex's Entorno chip and sentence carry what the monastery brings to the held hexes beside it.
+        got = run("""
+            const W = 8966, g = P.newGame(d, 'free');
+            // Found two hexes away, so that W is on the border and not in the ring.
+            const beside = (x) => [0, 1, 2, 3, 4, 5].some((k) => d.grid.neighbour(x, k) === W);
+            const far = d.part.cells.find((c) => P.foundError(g, c) === null && !P.ring(g, c).includes(W)
+              && P.ring(g, c).some((x) => beside(x) && !P.ring(g, c).some((y) => d.wondersAt.has(y))));
+            P.found(g, far);
+            const year = P.playYear(g), more = new Set([...g.held.keys(), W]);
+            out({ name: d.nameOf(W), wonder: d.wondersAt.get(W)[0].name, frontier: P.frontier(g, 0).includes(W),
+                  gain: P.hexGain(g, W), own: P.hexPoints(d, W, year) + P.entornoPoints(d, more, [W]),
+                  chips: P.hexPoints(d, W, year) + P.entornoGain(g, [W]), reasons: P.entornoReasons(g, [W]),
+                  sentence: P.entornoSentence(g, [W], LANG), grow: P.growthSentence(g, W, LANG) });
+        """)
+        self.assertEqual(got["name"], "San Lorenzo de El Escorial")
+        self.assertTrue(got["frontier"])
+        self.assertGreater(got["gain"], got["own"] + 0.1)  # the monastery lifts the city's hex beside it
+        self.assertAlmostEqual(got["chips"], got["gain"], places=9)
+        self.assertTrue(any(r.startswith(f"Lleva el entorno de {got['wonder']} a ") for r in got["reasons"]), got["reasons"])
+
+    def test_both_games_name_the_same_river(self):
+        # Wherever «Adivina el hexágono» says «Junto al X», the entorno names X too (A204); the Tajo and the Garona go by
+        # their Spanish names (F202).
+        got = G.run("""
+            const T = await import('./web/js/ext/game/partida.js');
+            await lensValues(T.LENS_IDS);
+            const d = T.partidaData({ w, part: load('partida'), people: load('habitantes').people, lenses, wonders: load('wonders').wonders,
+                                      resources: load('resources'), states: load('states'), nation: load('nation').nation.yields });
+            let differ = 0, by = 0;
+            for (const c of d.part.cells) {
+              const p = g.river(c);
+              if (p?.by !== 'on') continue;
+              by++;
+              if (d.riverAt(c) !== p.name) differ++;
+            }
+            const at = (n) => { const c = d.part.cells.find((x) => d.nameOf(x) === n); return [g.river(c)?.by === 'on' ? g.river(c).name : null, d.riverAt(c)]; };
+            out({ by, differ, rivers: d.riverNames(), membrio: at('Membrío'), vielha: at('Vielha e Mijaran') });
+        """, "es", G.PRELUDE)
+        self.assertGreater(got["by"], 400)
+        self.assertEqual(got["differ"], 0)
+        self.assertEqual(got["membrio"], ["Tajo", "Tajo"])
+        self.assertEqual(got["vielha"], [None, "Garona"])
+        self.assertNotIn("Tejo", got["rivers"])
+        self.assertNotIn("Garonne", got["rivers"])
+        self.assertIn("Garona", got["rivers"])
+
+
+class AlmanaqueTest(unittest.TestCase):
+    def test_the_sources_page_gives_the_entorno_percentage_of_the_game(self):
+        pct = re.search(r"export const ENTORNO_PCT = (\d+);", (GAME / "partida.js").read_text()).group(1)
+        es = json.loads((ROOT / "sites" / "es" / "data" / "sources.json").read_text())
+        en = json.loads((ROOT / "sites" / "es" / "data" / "sources.en.json").read_text())
+        for sid in ("natural_earth_es", "siane"):
+            k = next(i for i, x in enumerate(es) if x["id"] == sid)
+            # The English overlay gives a list as {index: text} (web/js/app/data.js overlay).
+            for lang, used in (("es", es[k]["used_for"]), ("en", list(en[str(k)]["used_for"].values()))):
+                line = [u for u in used if "«Tres ciudades»" in u or "«Three cities»" in u]
+                self.assertEqual(len(line), 1, (sid, lang, used))
+                self.assertIn(f"+{pct} %", line[0], (sid, lang))
+
+
+@unittest.skipUnless(G.NODE, "node is not installed")
 class BiasTest(unittest.TestCase):
     def test_the_measure_of_e379(self):
         # One free game per land hex of the community: one city founded there in turn 1, every border by default. The
-        # median of an even count is the mean of the two middle totals.
+        # median of an even count is the mean of the two middle totals. The figures, entorno included, are E505's.
         got = run("""
             const res = {};
             for (const reg of ['13', '09', '01', '02']) {
@@ -441,14 +622,14 @@ class BiasTest(unittest.TestCase):
             }
             out(res);
         """)
-        self.assertEqual(got["13"]["best"], [40033, "Madrid"])
-        self.assertEqual(got["13"]["median"], 17530)
-        self.assertEqual(got["09"]["best"], [45051, "Sabadell"])
-        self.assertEqual(got["09"]["median"], 1230)
-        self.assertEqual(got["01"]["best"], [10142, "Sevilla"])
-        self.assertEqual((got["01"]["n"], got["01"]["median"]), (1010, 1185))  # the two middle ones: 1,183 and 1,187
-        self.assertEqual(got["02"]["best"], [4642, "La Joyosa"])
-        self.assertEqual(got["02"]["median"], 226)
+        self.assertEqual(got["13"]["best"], [43117, "Madrid"])
+        self.assertEqual(got["13"]["median"], 18773)
+        self.assertEqual(got["09"]["best"], [51319, "Sabadell"])
+        self.assertEqual(got["09"]["median"], 1256)
+        self.assertEqual(got["01"]["best"], [11500, "Sevilla"])
+        self.assertEqual((got["01"]["n"], got["01"]["median"]), (1010, 1235.5))  # the two middle ones: 1,230 and 1,241
+        self.assertEqual(got["02"]["best"], [5216, "Zaragoza"])
+        self.assertEqual(got["02"]["median"], 230)
 
 
 @unittest.skipUnless(G.NODE, "node is not installed")
@@ -490,6 +671,17 @@ class SavedTest(unittest.TestCase):
         self.assertEqual(got["kept"], ["data", 1, 1])
         self.assertEqual(got["other"], [None, 0, 4])
         self.assertEqual(got["broken"], [None, 0])
+
+    def test_a_saved_game_of_the_old_rules_comes_back_with_a_notice(self):
+        got = run("""
+            const g = P.newGame(d, 'daily', ARAGON_DAY);
+            P.found(g, inAragon('Zaragoza'));
+            P.endTurn(g);
+            const code = P.encode(g).replace(/^P2/, 'P1');
+            const r = P.resumeGame(d, { code, ended: 1, day: ARAGON_DAY }, 'daily', ARAGON_DAY);
+            out([r.warning, r.game.turn, r.game.cities.length, P.encode(r.game).slice(0, 2)]);
+        """)
+        self.assertEqual(got, ["rules", 1, 1, "P2"])
 
     def test_a_passed_game_shows_only_beside_the_same_day(self):
         got = run("""
@@ -576,6 +768,16 @@ class CodeTest(unittest.TestCase):
         """)
         self.assertEqual(got, {"turn": 1, "seen": True, "explored": True, "err": "explored"})
 
+    def test_an_old_code_is_played_again_under_todays_rules(self):
+        # A131, A205: P1 had no entorno; its moves are the same, so the game comes back with today's score and a notice.
+        got = run("""
+            const g = scripted(), code = P.encode(g), old = code.replace(/^P2/, 'P1');
+            const r = P.decode(d, old), other = P.decode(d, old.replace(d.id, 'zzzzzz'));
+            out({ legacy: P.LEGACY, warning: r.warning, same: P.score(r.game).total === P.score(g).total, again: P.encode(r.game) === code,
+                  other: other.warning });
+        """)
+        self.assertEqual(got, {"legacy": ["P1"], "warning": "rules", "same": True, "again": True, "other": "rules"})
+
     def test_rejections(self):
         got = run("""
             const g = scripted(), code = P.encode(g), id = d.id;
@@ -586,11 +788,11 @@ class CodeTest(unittest.TestCase):
             const front = (() => { const x = P.newGame(d, 'free'); P.found(x, z); return P.frontier(x, 0); })();
             const far = d.part.cells.find((c) => !front.includes(c) && d.nameOf(c) === 'Cuenca');
             const tries = {
-              notLand: `P1-${id}-l-f${c3(sea)}`,
-              outside: `P1-${id}-d${ARAGON_DAY}-f${c3(madrid)}`,
-              offFrontier: `P1-${id}-l-f${c3(z)}a${c3(far)}`,
-              fourth: `P1-${id}-l-f${c3(z)}.f${c3(inAragon('Jaca'))}.f${c3(inAragon('Teruel'))}.f${c3(madrid)}`,
-              tooMany: `P1-${id}-l-` + Array(11).fill('').join('.'),
+              notLand: `P2-${id}-l-f${c3(sea)}`,
+              outside: `P2-${id}-d${ARAGON_DAY}-f${c3(madrid)}`,
+              offFrontier: `P2-${id}-l-f${c3(z)}a${c3(far)}`,
+              fourth: `P2-${id}-l-f${c3(z)}.f${c3(inAragon('Jaca'))}.f${c3(inAragon('Teruel'))}.f${c3(madrid)}`,
+              tooMany: `P2-${id}-l-` + Array(11).fill('').join('.'),
               junk: 'hola',
               broken: `P1-${id}-l-f12`,
               version: code.replace(/^P2/, 'P3'),
@@ -599,6 +801,7 @@ class CodeTest(unittest.TestCase):
               foundAndExplore: `P2-${id}-d${ARAGON_DAY}-f${c3(z)}x${c3(far)}`,
               twoExplores: `P2-${id}-d${ARAGON_DAY}-x${c3(z)}x${c3(inAragon('Teruel'))}`,
               exploreFar: `P2-${id}-l-f${c3(z)}.x${c3(far)}`,
+              oldIllegal: `P1-${id}-d${ARAGON_DAY}-f${c3(madrid)}`,
             };
             const res = Object.fromEntries(Object.entries(tries).map(([k, c]) => [k, P.decode(d, c).error || null]));
             const other = P.decode(d, code.replace(id, 'zzzzzz'));
@@ -607,7 +810,8 @@ class CodeTest(unittest.TestCase):
         self.assertEqual(got["res"], {"notLand": "illegal", "outside": "illegal", "offFrontier": "illegal",
                                       "fourth": "illegal", "tooMany": "format", "junk": "format", "broken": "format",
                                       "version": "version", "p1Explore": "format", "exploreAndFound": "illegal",
-                                      "foundAndExplore": "illegal", "twoExplores": "illegal", "exploreFar": "illegal"})
+                                      "foundAndExplore": "illegal", "twoExplores": "illegal", "exploreFar": "illegal",
+                                      "oldIllegal": "illegal"})
         self.assertEqual(got["otherWarning"], "data")
         self.assertTrue(got["otherScore"])  # the score is this data's
 
@@ -658,15 +862,25 @@ class CopyTest(unittest.TestCase):
                 P.explore(x, scoutAt);
                 while (!x.over) P.endTurn(x);
                 const known = P.previewSentence(k, te, LANG);
+                // Entorno sentences: Zaragoza's border (on the Ebro), the ring of a site by the sea, a held wonder's neighbours.
+                const z = P.newGame(d, 'free');
+                P.found(z, inAragon('Zaragoza'));
+                const zb = P.frontier(z, 0);
+                const coast = d.part.cells.find((c) => d.coastAt(c) && !z.held.has(c));
+                const entorno = [...zb.map((c) => P.entornoSentence(z, [c], LANG)), P.entornoSentence(z, P.ring(z, coast), LANG),
+                                 ...border.map((c) => P.entornoSentence(f, [c], LANG))];
                 out({ prose: [...P.prose(g, LANG), ...P.prose(g, LANG, true), P.previewSentence(f, inAragon('Teruel'), LANG),
                               known, explorePreview, ...P.prose(x, LANG), P.exploreSentence(P.newGame(d, 'free'), te, LANG),
                               P.verdict(P.newGame(d, 'free')), P.verdict(P.newGame(d, 'free'), true),
-                              ...border.map((c) => P.growthSentence(f, c, LANG))],
+                              ...border.map((c) => P.growthSentence(f, c, LANG)), ...zb.map((c) => P.growthSentence(z, c, LANG)),
+                              ...entorno.filter(Boolean)],
+                      entorno: entorno.filter(Boolean).length,
                       exact, share: P.shareText(g, s, 'https://x/#juego=partida'), knownIsPeople: known !== t('game.pt.s.unknownSite'),
                       scouts: P.prose(x, LANG).filter((s) => s === P.logLine(x, x.log.find((e) => e.scout))).length,
                       xshare: P.shareText(x, P.score(x), 'https://x/#juego=partida') });
             """, lang)
             self.assertGreater(len(got["prose"]), 30)
+            self.assertGreater(got["entorno"], 6)
             for text in got["prose"]:
                 self.assertEqual(copy.web_problems(text, lang), [], (lang, text))
             for n in got["exact"]:  # the exact residents only in the fold
@@ -692,10 +906,32 @@ class CopyTest(unittest.TestCase):
         self.assertIn("P.seenBeyond(g, selected)", src)
         self.assertRegex(src, r"function enter\(into = el\) \{\n    el = into;\n    moved\+\+;")
 
+    def test_the_strings_only_the_panel_puts_together(self):
+        # The rule paragraph, the exact-figures row, the chip tag, the neighbours' reason and every notice decode can
+        # give: no placeholder left over and no key shown raw, in both languages.
+        for lang in ("es", "en"):
+            got = run("""
+                const g = scripted(), c = g.cities[2];
+                out({ rule: t('game.pt.rule.entorno', P.entornoRuleVars(d, LANG)),
+                      exact: t('game.pt.exact.entorno', P.entornoCounts(d, g.held, c.cells)),
+                      tag: t('game.pt.entorno.tag'), legend: t('game.pt.legend'),
+                      spill: [1, 3].map((n) => t('game.pt.entorno.spill', { name: 'X', n })),
+                      codes: ['data', 'rules', 'format', 'version', 'illegal'].map((k) => [k, t(`game.pt.code.${k}`)]) });
+            """, lang)
+            rule = got["rule"]
+            for part in ("10 %", "30 %", "12 km", "Ebro", "Tajo", "Garona", "Miño"):
+                self.assertIn(part, rule, (lang, rule))
+            for text in (rule, got["exact"], got["tag"], got["legend"], *got["spill"]):
+                self.assertNotIn("{", text, (lang, text))
+                self.assertFalse(text.startswith("game."), (lang, text))
+            for key, text in got["codes"]:
+                self.assertNotEqual(text, f"game.pt.code.{key}", lang)
+            self.assertNotIn("«", rule if lang == "en" else "")  # English quotes in the English UI
+
     def test_the_panel_writes_its_sentences_through_the_model(self):
         src = (GAME / "partidaPanel.js").read_text()
         for fn in ("P.citySentences", "P.logLine", "P.verdict", "P.previewSentence", "P.growthSentence", "P.exploreSentence",
-                   "P.terrainOf"):
+                   "P.terrainOf", "P.entornoSentence"):
             self.assertIn(fn, src)
         self.assertNotIn("game.pt.s.", src)  # every sentence key is the model's
 

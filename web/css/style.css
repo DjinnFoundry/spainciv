@@ -1315,7 +1315,12 @@ body.mu-pills #minimap-wrap, body.mu-pills .minimap-toggle { display: none; }
   font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pt-chip b { color: var(--gold-bright); font-weight: 600; }
 .pt-est { padding: 0 4px; border-radius: 6px; background: rgba(201,164,92,.25); color: var(--ink); font-size: 10px; letter-spacing: .02em; }
-.pt-pat, .pt-hint { font-size: 12px; }
+/* The entorno (E504): a game rule, not data, so its chip has a tag of its own and a green edge. */
+.pt-rule { background: rgba(110,170,120,.28); }
+.pt-chip.pt-entorno { border-color: rgba(120,190,130,.55); }
+.pt-why { margin: 2px 0; padding-left: 16px; font-size: 13px; }
+.pt-pat, .pt-hint, .pt-why-line { font-size: 12px; }
+.pt-why-line { margin: 2px 0; }
 .pt-cities { list-style: none; margin: 6px 0; padding: 0; }
 .pt-city, .pt-end { scroll-margin-top: 64px; }
 .pt-new { margin-top: 6px; }

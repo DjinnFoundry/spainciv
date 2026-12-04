@@ -15,13 +15,25 @@ class NaturalEarthEs(NaturalEarth):
         "reservoirs, and rivers. At 1:10m, so the 10 km hexes get the Ebro's, Tajo's and Guadalquivir's tributaries too. "
         f"Files are pinned to the natural-earth-vector release {TAG}.",
         used_for=["Foreign land (Portugal, France, Morocco)", "Lakes and reservoirs", "Rivers",
-                  "How far to the beach? lens: land borders apart from the coast, and the coasts of Portugal, France and Morocco"],
+                  "How far to the beach? lens: land borders apart from the coast, and the coasts of Portugal, France and Morocco",
+                  "«Three cities» game: the surroundings (rivers), +10 %, a game rule"],
     )
 
     FILES = ["ne_10m_admin_0_countries", "ne_10m_lakes", "ne_10m_rivers_lake_centerlines"]
     BBOX = (-19.5, 26.5, 5.5, 45.0)  # the peninsula, the Balearics, Ceuta, Melilla and the Canary Islands
     HOME = "ESP"
     SCALE = "1:10m"
+    # River names put right by their Wikidata labels (checked 2026-12-03). Natural Earth's `name` drops the letters
+    # outside ASCII: Q16699, «Záncara» in Spanish and English. It also gives the Tajo's Portuguese stretch its
+    # Portuguese name and the Garona its French one: Q14294 is «Tajo» in Spanish, the name the source gives the rest of
+    # the river, and Q5077 is «Garona» in Spanish and in Occitan, the language of the Val d'Aran where it is drawn.
+    NAMES = {"Zncara": "Záncara", "Tejo": "Tajo", "Garonne": "Garona"}
+
+    def process(self):
+        out = super().process()
+        for r in out["rivers"]:
+            r["name"] = self.NAMES.get(r["name"], r["name"])
+        return out
 
 
 class NaturalEarthRoadsEs(NaturalEarthRoads):
