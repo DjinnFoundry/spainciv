@@ -146,6 +146,32 @@ class LambertAzimuthalEllipsoid:
         y = b / self.d * (cb0 * math.sin(beta) - sb0 * math.cos(beta) * math.cos(dl))
         return self.fe + x, self.fn + y
 
+    def inverse(self, x: float, y: float) -> tuple[float, float]:
+        """Metres → (lon, lat): Snyder 1987's ellipsoidal inverse (ch. 24: ρ, the angle C_e, the authalic latitude β
+        and λ), then the latitude from β by the series of eq. 3-18. Under a millimetre back and forth across Spain
+        (tests/test_geo.py). Used to put samples of maps published in EPSG:3035 on the map (DECISIONS A398)."""
+        x, y = x - self.fe, y - self.fn
+        rho = math.hypot(x / self.d, self.d * y)
+        if rho == 0:
+            return math.degrees(self.lon0), self._lat(self.b0)
+        ce = 2 * math.asin(min(1.0, rho / (2 * self.rq)))
+        sb0, cb0, sc, cc = math.sin(self.b0), math.cos(self.b0), math.sin(ce), math.cos(ce)
+        beta = math.asin(max(-1.0, min(1.0, cc * sb0 + self.d * y * sc * cb0 / rho)))
+        lon = self.lon0 + math.atan2(x * sc, self.d * rho * cb0 * cc - self.d * self.d * y * sb0 * sc)
+        return math.degrees(lon), self._lat(beta)
+
+    def _lat(self, beta: float) -> float:
+        """Degrees of latitude of the authalic latitude `beta`: the series of Snyder 1987, eq. 3-18, then one step of
+        his iteration 3-16 on q, which takes the series' millimetre down to well under a micrometre."""
+        e, e2 = self.e, self.e2
+        e4, e6 = e2 * e2, e2 * e2 * e2
+        phi = (beta + (e2 / 3 + 31 * e4 / 180 + 517 * e6 / 5040) * math.sin(2 * beta)
+               + (23 * e4 / 360 + 251 * e6 / 3780) * math.sin(4 * beta) + 761 * e6 / 45360 * math.sin(6 * beta))
+        q, s = self.qp * math.sin(beta), math.sin(phi)
+        w = 1 - e2 * s * s
+        phi += w * w / (2 * math.cos(phi)) * (q / (1 - e2) - s / w + math.log((1 - e * s) / (1 + e * s)) / (2 * e))
+        return math.degrees(phi)
+
 
 @dataclass(frozen=True)
 class Inset:
