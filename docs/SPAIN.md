@@ -1096,7 +1096,7 @@ the site is served or packaged, `pipeline/play.py` makes from it:
   (each nation's flag on a disc), `Images/NationIcons/` (the city-banner icon of each community; a city-state's
   banner uses Unciv's own icon of its type) and `Images/BuildingIcons/` (each wonder's silhouette and the mill's
   millstone), `Images/ImprovementIcons/` (the watchtower's black silhouette, like Unciv's own), `Images/PolicyIcons/`
-  (each law's white silhouette, tinted by the policy picker), all in one atlas (`game.atlas`, `game.png`, `Atlases.json`, which
+  (each law's white silhouette, tinted by the policy picker) and `Images/PolicyBranchIcons/` (the branch's, a gazette's front page), all in one atlas (`game.atlas`, `game.png`, `Atlases.json`, which
   Android needs), `preview.png`, a bilingual `README.md` and `LICENSE` (CC BY 4.0);
 - `unciv/espana`: the bare map for the game without mods, saved as `España` by the page's link: the same map without
   the pig, the communities or the fire season, which only exist with the mod; Spain starts in Madrid and "Any Civ"
@@ -1164,17 +1164,19 @@ conventions, and so is the loop it allows: felling the replanted forest gives pr
 
 Laws of the Gaceta («Leyes de la Gaceta», `pipeline/build/spain_unciv_leyes.py`, source `boe_leyes`, A358-A360,
 E668-E670): an eleventh policy branch, «Gaceta de Madrid», beside the ten of Gods & Kings, which stay as they are. It
-opens in the Industrial era with +2 culture in the capital, and completing it gives +10% culture in every city. Its
-nine members are laws published in the Gaceta de Madrid from 1833 to 1916 (the provincial division, Mendizábal's
+opens in the Industrial era with +2 culture in each civilization's capital, and completing it gives +10% culture in every city. Its
+nine members are laws published in the Gaceta de Madrid from 1833 to 1916, a selection on themes the game already has (the provincial division, Mendizábal's
 sale decree, weights and measures, railways, public instruction, forests, water, the Civil Code and national parks),
 none requiring another. The BOE gives each one's official title, number and publication date, and its consolidated
 legislation says whether a law is in force (today the Civil Code only; a law outside that collection is called
 neither in force nor repealed). The era follows the year as for the wonders (from 1870, Modern: water, the Civil Code
 and national parks wait with `Only available <starting from the [Modern era]>`), and each effect, the opener, the
 finisher and the AI priorities (Tradition's) are conventions the Civilopedia, the page and the README state. Each
-law's Civilopedia links to its published text and ends with the BOE's citation; the Civil Code's adds that its
-consolidated text is for information only and when it was last updated. The branch counts towards the cultural
-victory's five completed branches.
+law's Civilopedia says why its effect using only what its official title says, links to its published text and ends with the BOE's citation; the Civil Code's adds that its
+consolidated text is for information only and when it was last updated. The one-time 300 gold of Mendizábal's decree
+is Standard speed's, modified by game speed like every one-time gain of Gods & Kings. Two effects repeat a base one and
+multiply with it (the provincial division with Tradition's opener, the railways with Trade Unions); the page says so.
+The branch counts towards the cultural victory's five completed branches.
 
 The page, the README, the resource names and the nations' texts in Spanish and English are templates in
 `pipeline/templates/` (A17, A28). The rules and the reasons are DECISIONS.md E51, E60–E62, E87, E88, E95, E110, E154,
