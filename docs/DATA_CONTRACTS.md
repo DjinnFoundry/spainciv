@@ -837,6 +837,18 @@ for `check`, which fails a missing lens, block or side file, a side file without
 community's share, a `national` that is not the TOTAL row (and, for the country's own web data, a block that differs
 from the interim).
 
+**Spain's empty homes lenses** (group `life`, right after `homeownership`; `pipeline/build/spain_casas.py`, DECISIONS
+E692-E694, A382): `casas_vacias` (INE's empty dwellings ÷ all) and `casas_semanas` (very low plus sporadic use ÷ all),
+from `ine_viviendas_consumo`. `format` `pct`, `decimals` 1, `higher_is` `neutral`, own `ramp`, percentile `domain`,
+`heading` «… · censo 2021 (luz de 2020)», `touch_details`, `note`, `description`, `national` INE's Spain row (four decimals, basis
+`source`), `units` at the `municipality` level (the listed municipalities only). `values` per hex: the
+population-weighted mean of its municipalities' shares (listed, the province's pooled rest, or the municipality a
+post-census one split from). Both have `places_from: "casas"`: `casas.json` = `{"names": [Text], "labels": [[k] | null
+per hex]}`, one line per listed municipality or pooled rest («Abla: 21 % vacías, 23 % de poco uso»), the hex's units
+from the most populous. INE's «Mediana consumo anual» stays in the interim and is not shown: the table does not say
+which dwellings it covers. `check` fails a missing lens or file, a value outside [0, 1],
+a `national` that is not the interim's, a label count that is not the hex count and a label outside the names.
+
 Its interim, `educabase_escolarizacion.json` (vintage «curso 2025-26 (avance)»): `{"latest": "2025-26", "avance": bool,
 "years": ["1991-92", …], "ages": {"0_2" | "lt1" | "1" | "2": {"nation": {year: % | null}, "communities": {code: {year:
 % | null}}}}, "notes": {"1" | "2" | "3" | "*": the PX notes word for word}, "tables": {age: {"table": "escolar_05",
@@ -2954,6 +2966,11 @@ in whole tenths of a degree). `ign_terremotos.json` = `{"retrieved": "YYYY-MM-DD
 IGN's code as written (a code `MAG_TYPES` lacks fails).
 `ine_censo_viviendas.json` = `{"bands": [{"label", "from", "to"}], "spain": counts, "provinces": {code: counts},
 "municipalities": {code5: {"name", …counts}}}` with counts = `{"principal": [11 ints], "no_consta": int, "total": int}`.
+`ine_viviendas_consumo.json` (F294) = `{"updated": "YYYY-MM-DD", "reference": "2021-01-01", "consumption_year": 2020,
+"kwh_bands": [{"label", "from", "to"}] (11, the last `to` null), "spain": C, "communities": {cc: C}, "provinces": {pp:
+C}, "municipalities": {code5: {"name", …C}}, "rest_of_province": {pp: C}}` with C = `{"total", "vacias", "bajo",
+"esporadico_251_500", "esporadico_501_750", "kwh": [11 ints], "mediana_kwh"}`. Every C adds up to its total, every
+province is its municipalities plus its rest, and the provinces and the communities each add up to Spain.
 ### patentes.json (lazy, Spain)
 
 Built by `pipeline/build/spain_patentes.py` (`COUNTRIES = ("es",)`) from `oepm_invenciones` and `ine_padron` (F240,

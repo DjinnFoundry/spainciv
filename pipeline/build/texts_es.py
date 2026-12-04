@@ -22,6 +22,7 @@ from ..sources.es.especies import ART12_PAGE
 from ..sources.es import imserso_termalismo as IMSERSO
 from ..sources.es.sisle import EARLIER as SISLE_EARLIER
 from ..sources.es.mapa_panel_hogares import METHOD as PANEL_METHOD
+from ..sources.es.ine_viviendas_consumo import OBSERVATORIO as VIVIENDA_VACIA
 from ..sources.es.pmp_eell import ORDINAL as PMP_ORDINAL, QUARTER as PMP_QUARTER, YEAR as PMP_YEAR
 
 # Spain's site is in Spanish and English (core/lang.py): every text here is a Text, the English written for Spain.
@@ -1895,6 +1896,20 @@ SOURCES = {
         "municipios de más de 50.000 habitantes (151, tabla 59527). El resto de cada provincia es la provincia menos "
         "esos municipios. Las viviendas sin año («No consta») no entran en los porcentajes.",
         "used_for": ["Lente «Viviendas anteriores a…»", "Panel «¿Aguanta tu casa?»"],
+    },
+    "ine_viviendas_consumo": {
+        "title": "Censo de Población y Viviendas 2021: viviendas según su intensidad de uso a partir del consumo "
+        "eléctrico (tabla 59531)",
+        "publisher": "Instituto Nacional de Estadística (INE)",
+        "license": _INE_LICENCE,
+        "description": "Cada vivienda contada a 1 de enero de 2021, clasificada por la electricidad que gastó en 2020 "
+        "(declaraciones del modelo 159): vacía (sin contrato de luz, o con menos consumo del que tendría una vivienda "
+        "media de su municipio ocupada 15 días), de muy bajo consumo (hasta 250 kWh), de uso esporádico (de 251 a 750 "
+        "kWh, en dos mitades) y once tramos por encima de 750 kWh, con la mediana del consumo anual. Para España, las "
+        "comunidades, las provincias, los municipios de más de 1.000 habitantes y, por provincia, los más pequeños "
+        f"juntos. La lente cita también a {VIVIENDA_VACIA['publisher']}, «{VIVIENDA_VACIA['title']}» (2023), "
+        f"{VIVIENDA_VACIA['url']}.",
+        "used_for": ["Lente «Casas vacías»", "Lente «Casas de poco uso»", "Expediciones"],
     },
     "oepm_invenciones": {
         "title": "Solicitudes nacionales de patentes y de modelos de utilidad por provincia y mes (OEPM)",

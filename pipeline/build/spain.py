@@ -72,6 +72,7 @@ from . import spain_un_dia
 from . import spain_escuela_infantil
 from . import spain_poblacion_1900
 from . import spain_atencion_primaria
+from . import spain_casas
 from . import spain_lattice, spain_renewables
 from . import spain_cazador
 from . import spain_repoblacion
@@ -110,6 +111,8 @@ REQUIRES += spain_atencion_primaria.SOURCES
 PRODUCES += [f"{f}.json" for f in spain_atencion_primaria.FILES]
 REQUIRES += spain_turistas.SOURCES
 PRODUCES += [f"{spain_turistas.FILE}.json"]
+REQUIRES += spain_casas.SOURCES
+PRODUCES += [f"{spain_casas.FILE}.json"]
 COUNTRIES = ("es",)
 
 SERIES_FROM = 2020  # pop_series spans the same years as the US map's (the full Padrón series is in the interim)
@@ -853,6 +856,10 @@ def build() -> None:
     lenses.insert(next(k for k, l in enumerate(lenses) if l["id"] == spain_escuela_infantil.AFTER) + 1, nursery)
     turistas_lenses, turistas_files = spain_turistas.lenses(world, weights, pops, year)
     spain_turistas.insert(lenses, turistas_lenses)  # right after «Viviendas turísticas»
+    casas, casas_places = spain_casas.lenses(  # empty homes, right after «Vivienda en propiedad»
+        world["counties"], weights, {code: m["display"] for code, m in padron["municipalities"].items()})
+    at = next(k for k, l in enumerate(lenses) if l["id"] == spain_casas.AFTER) + 1
+    lenses[at:at] = casas
     after_fires = next(k for k, lens in enumerate(lenses) if lens["id"] == spain_repoblacion.AFTER) + 1
     lenses[after_fires:after_fires] = spain_repoblacion.lenses(world)
     save_interim(spain_lens_units.INTERIM, spain_lens_units.take(lenses, world, weights, pops, year))
@@ -874,7 +881,7 @@ def build() -> None:
     for name, doc in {**hacienda_files, **pmp_files, **crop_files, **livestock_files, **health_files, **energy_files,
                       **wait_files, **longevity_files, **caza_files,
                       spain_escuela_infantil.FILE: nursery_places, spain_poblacion_1900.PLACES: century_places,
-                      **torres_files, **crime_files, **ap_files, **turistas_files}.items():
+                      **torres_files, **crime_files, **ap_files, **turistas_files, spain_casas.FILE: casas_places}.items():
         write_web(f"{name}.json", doc)
     for name, doc in work_files.items():
         write_web(name, doc)

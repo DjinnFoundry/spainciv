@@ -24,7 +24,11 @@ INTERIM = ROOT / "data" / "interim" / "es"
 NEVER = ("crime", "crime_type", "foreign_born", "religious_weddings", "participacion", "fragmentacion", "elecciones",
          "affiliates", "registered_unemployment", "municipal_debt", "debt_years", "oldest_old", "centenarians", "lynx", "bear",
          "wolf", "imperial_eagle", "bearded_vulture", "caza_conejo", "caza_corzo", "caza_jabali", "huelgas",
-         "empleo_publico", "patentes")
+         "empleo_publico", "patentes",
+         # INE counts a dwelling on a communal contract as empty and the Observatorio Vasco de la Vivienda (2023) calls
+         # the Lugo and Ourense rates anomalous: the maximum may be an artefact of the source, and a card would state it
+         # as a fact (E694)
+         "casas_vacias")
 
 
 def geoid(k: int, owner: list[int]) -> str:

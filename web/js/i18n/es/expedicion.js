@@ -69,6 +69,7 @@ export default {
   "expedicion.say.vias_pecuarias.max": "En {place} pasan {fig} kilómetros de vías pecuarias, más que en ningún otro hexágono {of}.",
   "expedicion.say.despensa.max": "En {place} los hogares llevan a casa {fig} kilos de pescado y marisco por persona al año, la cifra más alta {of}.",
   "expedicion.say.despensa.min": "En {place} los hogares llevan a casa {fig} kilos de pescado y marisco por persona al año, la cifra más baja {of}.",
+  "expedicion.say.casas_semanas.max": "En {place}, {fig} de las casas gastó tan poca luz como una casa usada menos de un trimestre al año, la proporción más alta {of}.",
   "expedicion.say.escuela_infantil.max": "En {place} va a una escuela infantil {fig} de los niños de 0 a 2 años, la proporción más alta {of}.",
   // Where the finding is: a municipality as «Galende (Zamora)», the other levels with their noun.
   "expedicion.place.hex": "el hexágono de {muni} ({prov})",

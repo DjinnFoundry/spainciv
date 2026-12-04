@@ -12,7 +12,8 @@ and licence of the lens itself:
 * `per_100k`: Σ the hexes' counts ÷ their residents × 100,000 (the Wikidata point counts).
 * `published`: the source's own province figure (PUBLISHED), for a lens whose hexes are drawn towards Spain's rate
   (oldest old, centenarians: spain_longevity), where a mean of the hexes would pull sparse provinces to the national
-  figure.
+  figure, and for a share of dwellings (casas_semanas: spain_casas), which a mean by residents understates where
+  homes outnumber the people who live in them all year.
 
 A province has a figure only when its hexes with a value hold COVERAGE of its residents (of its land hexes, on the
 `hexes` basis), so a few border hexes never stand for a province. Every other lens of PUBLISHED measures the method
@@ -44,6 +45,7 @@ from ..core.lang import Num, tr
 from ..core.store import load_interim, load_web, write_web
 from ..sources.es.ine_people import ages_from
 from . import lens_files
+from .spain_casas import semanas
 from .spain_daily import religious_share, works_elsewhere
 from .spain_hacienda import per_return, tax_share
 from .spain_longevity import CENTENARIAN_FROM, PER as CENTENARIAN_PER, oldest_old_index
@@ -68,6 +70,7 @@ PUBLISHED = {
     "oldest_old": ("ine_censo_edad", oldest_old_index),
     "centenarians": ("ine_censo_edad",
                      lambda row: ages_from(row, CENTENARIAN_FROM) / row["total"] * CENTENARIAN_PER if row.get("total") else None),
+    "casas_semanas": ("ine_viviendas_consumo", semanas),  # a share of dwellings: a mean by residents misstates it
 }
 REQUIRES = ["lenses.json", "states.json", "world.json", "habitantes.json", "siane", "ine_padron",
             *dict.fromkeys(src for src, _ in PUBLISHED.values())]
@@ -95,7 +98,7 @@ LENSES = {
         "payment_period", "registered_unemployment", "affiliates", "land_value", "ponencia_age", "plan_age",
         "participacion", "fragmentacion", "apellidos_diez", "irpf", "irpf_share", "wage", "wage_share",
         "despensa", "un_dia", "escuela_infantil"), "residents"),  # one figure per community, left out by the "community" rule
-    **dict.fromkeys(("oldest_old", "centenarians"), "published"),
+    **dict.fromkeys(("oldest_old", "centenarians", "casas_semanas"), "published"),
     **dict.fromkeys((
         "forest", "farmland", "developed", "wind_speed", "solar_ghi", "irrigable", "livestock", "suelo_urbano",
         "suelo_urbanizable", "rural_value", "wildfires", "lynx", "bear", "wolf", "imperial_eagle", "bearded_vulture"),
@@ -145,6 +148,13 @@ DECLARED = {
                          "It is today's residents divided by those of 1900, and density, which every likeness is "
                          "measured against, is the same residents of today divided by the area: the comparison would "
                          "partly come from the same figure."),
+    # «Casas vacías» (spain_casas, E694)
+    "casas_vacias": tr("El INE cuenta como vacía la vivienda sin contrato de luz propio, también la que tiene un "
+                       "contrato comunitario, y el Observatorio Vasco de la Vivienda llama anómalas las tasas de las "
+                       "provincias de Lugo y Ourense: un parecido mediría tanto eso como las casas vacías.",
+                       "INE counts as empty a dwelling without an electricity contract of its own, also one on a "
+                       "communal contract, and the Observatorio Vasco de la Vivienda calls the rates of the provinces "
+                       "of Lugo and Ourense anomalous: a likeness would measure that as much as empty homes."),
     # «Repoblado por cada 100 ha quemadas» (spain_repoblacion, E576)
     "repoblacion": tr("Muchas provincias no tienen cifra en el anuario varios años, y donde casi no arde la tala para "
                       "madera dispara la cifra: un parecido mediría tanto eso como lo que se repuebla tras el fuego.",
