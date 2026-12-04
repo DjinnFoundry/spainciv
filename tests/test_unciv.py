@@ -1666,7 +1666,8 @@ class NationsTest(unittest.TestCase):
                 continue
             self.assertIn(n["resource"], unciv.RESOURCES)
             extra = (["[+10]% growth [in all cities]"] if "longevity" in n else []) + (
-                ["[+1 Happiness] [in all cities]"] if "wellbeing" in n else []) + list(
+                ["[+1 Happiness] [in all cities]"] if "wellbeing" in n else []) + (
+                ["[+10]% [Science] [in all cities]"] if "invention" in n else []) + list(
                 wonders.home_uniques(self.summary["buildable_wonders"], n["name"])) + (
                 ["Mediterranean shore <hidden from users>"] if n["code"] in ("01", "04", "09", "10", "14") else [])
             self.assertEqual(j["uniques"], [unciv.NATION_UNIQUE.format(resource=n["resource"]), *extra])
@@ -1736,6 +1737,55 @@ class NationsTest(unittest.TestCase):
             self.assertIn(needle, t["intro"])
             self.assertIn(play.longevity_fields(cyl["longevity"], lang)["index"], t["advantage"])
         self.assertIn("Tierra de ovejas y de longevidad", self.spanish)
+
+    def test_the_inventive_trait_goes_to_the_communities_patentes_json_names(self):
+        # spain_patentes.trait is the only place the rule runs (E581); the mod takes its `above`
+        patentes = json.loads((ES.web_data_dir / "patentes.json").read_text(encoding="utf-8"))["trait"]
+        inventive = self.summary["invention"]
+        self.assertEqual(inventive["above"], [c for c in patentes["above"] if c in spain_unciv.COMMUNITY_NATIONS])
+        self.assertEqual(inventive["spain_rate"], patentes["spain_rate"])
+        self.assertEqual(set(inventive["communities"]), set(spain_unciv.COMMUNITY_NATIONS))  # no Ceuta or Melilla
+        unique = unciv.INVENTION_UNIQUE.format(n=unciv.INVENTION_SCIENCE)
+        self.assertEqual(unique, "[+10]% [Science] [in all cities]")
+        names = {inventive["communities"][c]["name"] for c in inventive["above"]}
+        self.assertTrue(names)
+        self.assertEqual({j["name"] for j in self.nations_json if unique in j.get("uniques", [])}, names)
+        self.assertEqual({n["name"] for n in self.nations if "invention" in n}, names)
+        for n in self.nations:
+            if "invention" not in n:
+                continue
+            self.assertGreater(n["invention"]["lower"], n["invention"]["spain"])
+            en, es = (play.nation_texts(self.summary, n, lang) for lang in ("en", "es"))
+            self.assertIn("your cities get more science", en["intro"])
+            self.assertIn("tus ciudades sacan más ciencia", es["intro"])
+            self.assertIn(play.invention_fields(n["invention"], "es")["rate"], es["advantage"])
+            self.assertIn(f"{en['unique_name']} = {es['unique_name']}\n", self.spanish)
+            self.assertIn(f"{en['intro']} = {es['intro']}\n", self.spanish)
+            self.assertEqual(popup_problems(es["intro"], "es"), [])
+        if {"15"} <= set(inventive["above"]):  # Navarra also has the wellbeing trait: the name lists both
+            navarra = next(n for n in self.nations if n["code"] == "15")
+            if "wellbeing" in navarra:
+                self.assertTrue(play.nation_texts(self.summary, navarra, "es")["unique_name"].endswith(
+                    ", de bienestar y de inventiva"))
+                self.assertTrue(play.nation_texts(self.summary, navarra, "en")["unique_name"].endswith(
+                    ", Wellbeing and Invention"))
+        for lang, row in (("es", "<tr><td>Inventiva</td>"), ("en", "<tr><td>Invention</td>")):
+            html = play.files(ES)[play.PAGES[lang]]().decode("utf-8")
+            self.assertIn(row, html)
+            self.assertIn(escape(play.invention_list(self.summary, lang)), html)
+        z = zipfile.ZipFile(io.BytesIO(play.files(ES)[play.MOD_ZIP]()))
+        readme = z.read(f"{self.summary['mod']['name']}/README.md").decode("utf-8")
+        for lang in ("es", "en"):
+            self.assertIn(play.invention_list(self.summary, lang), readme)
+
+    def test_one_trait_keeps_the_name_it_had(self):
+        # the list of trait words gives the names the mod had before the third trait
+        # a synthetic one-trait nation: Castilla y León with longevity alone, whatever traits the built mod gives it
+        cyl = next(n for n in self.nations if n["code"] == "07")
+        self.assertIn("longevity", cyl)
+        one = {k: v for k, v in cyl.items() if k not in play.TRAIT_FIELDS or k == "longevity"}
+        for lang, words in (("es", "Tierra de ovejas y de longevidad"), ("en", "Land of Sheep and Long Life")):
+            self.assertEqual(play.nation_texts(self.summary, one, lang)["unique_name"], words)
 
     def test_editorial_picks_are_held_and_said(self):
         by_code = {n["code"]: n for n in self.nations}

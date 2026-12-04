@@ -178,6 +178,15 @@ decisiones están en `DECISIONS.md`; lo pendiente, en `ROADMAP.md`.
   ya había bosque y que cada año se reponen las plantas que no arraigaron en más de 1300 ha de monte protector o
   productor; la página y el README dan las cifras exactas. Talar ese bosque da producción como cualquier otro, y el
   ciclo se puede repetir (E577).
+- **Invenciones.** Una lente de Conocimiento, tras la banda ancha, pinta las solicitudes de patentes nacionales y de
+  modelos de utilidad por cada 100.000 habitantes de cada provincia en 2024 y 2025, de los libros mensuales por
+  provincias de la OEPM (cada solicitud cuenta en el domicilio de su primer solicitante) y del Padrón: las dos juntas,
+  solo patentes o solo modelos de utilidad. 2026 va solo para España y en solicitudes, frente a los mismos meses de
+  2025. El pliegue da las cifras exactas, las de no residentes y las reglas, y ninguna frase nombra a las provincias de
+  los extremos, porque una de cada cuatro pide cinco solicitudes de patente al año o menos. El consejero de conocimiento da la cifra de cada comunidad
+  en los dos años juntos, y en Unciv las comunidades que superan a España más de lo que daría el azar (hoy Comunitat
+  Valenciana, Comunidad de Madrid, Navarra y Región de Murcia) tienen un 10 % más de ciencia en cada ciudad. Cada
+  edición del libro se archiva, porque solo guarda tres años (A280, A281, E580-E583, F240, F241).
 - **Favor de los consejeros.** Cada encargo cumplido suma favor con el consejero que lo pidió, una vez al día y sin bajar nunca, y cuenta desde el día siguiente. Con uno, el consejero abre el encargo con otra frase y su panel tiene una voz más, con una cifra que sus voces no decían; con tres, da una pista: la comunidad con más hexágonos que cumplen el encargo, sin cifras. El texto para compartir dice «con pista» cuando la hubo. Un pliegue al final de la pestaña «Encargo» dice dónde estás con cada consejero y cuántos encargos del sorteo pide cada uno (A144, A145, E401-E404, F155).
 - **Balnearios del Imserso.** Una lente de Vida diaria cuenta por hexágono los 76 balnearios con plazas del Programa
   de Termalismo del Imserso para 2027, leídos del anexo III de la convocatoria en el XML del BOE (BOE-A-2026-23163):

@@ -561,6 +561,12 @@ LONGEVITY_UNIQUE = "[+{n}]% growth [in all cities]"
 # adds it to the city's happiness, which the civilization's happiness sums).
 WELLBEING_HAPPINESS = 1
 WELLBEING_UNIQUE = "[+{n} Happiness] [in all cities]"
+# The inventive trait (DECISIONS E581): more science in every city, a game convention below Rationalism's "[+15]%
+# [Science] <while the empire is happy>" (UniqueType.StatPercentBonusCities, "[relativeAmount]% [stat] [cityFilter]",
+# UniqueType.kt line 62 at 5.0.1; the base ruleset's buildings give it as "[+10]% [Food] [in all cities]" and "[+25]%
+# [Culture] [in all cities]").
+INVENTION_SCIENCE = 10
+INVENTION_UNIQUE = "[+{n}]% [Science] [in all cities]"
 
 
 def nation_json(name: str, outer, inner, cities: list[str], leader: str = "", start_bias: str | None = None,

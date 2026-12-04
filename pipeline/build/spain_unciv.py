@@ -32,7 +32,10 @@ in its land on this map; its unique, a bonus on the resource it holds most of re
 icon, its flag's (spain_flags). The community with the highest oldest-old index (85+ ÷ 65+, INE census) also grows
 faster (longevity(), unciv.LONGEVITY_UNIQUE), a game convention. The communities whose residents rate their life 7 to
 10 more often than the rest of Spain's beyond the survey's margin (spain_wellbeing.compare, INE ECV) get one more happiness in
-every city (wellbeing(), unciv.WELLBEING_UNIQUE), also a convention; none is singled out for being below. The map also keeps the starting locations of the bare
+every city (wellbeing(), unciv.WELLBEING_UNIQUE), also a convention; none is singled out for being below. The
+communities whose patent and utility model applications per resident are above Spain's beyond chance (patentes.json
+`trait`, spain_patentes.trait, OEPM) get 10 % more science in every city (invention(), unciv.INVENTION_UNIQUE), a
+convention too. The map also keeps the starting locations of the bare
 map (starts()): Spain in Madrid and "Any Civ" in the largest urban areas, which is what the base ruleset alone can use.
 The tiles the royal drove roads cross start with a road, with two game rules of their own
 (spain_unciv_canadas, summary.canadas). Seven Spanish monuments are World Wonders a city can build, each built faster by the community it stands in
@@ -82,7 +85,7 @@ REQUIRES = ["world.json", "cities.json", "resources.json", "lenses.json", "_worl
             "ine_censo_edad", "ine_esperanza_vida", "ine_censo_cultivos",
             *spain_wellbeing.SOURCES, "miteco_repoblaciones", "fiestas_interes_turistico", "fiestas_autonomicas",
             "wikidata_maravillas", "fega_silos", "miteco_vias_pecuarias", "simo_aceite", *caza.SOURCES,
-            "escasez.json", "inpro_rogativas", "_torres", spain_nombres.BABIES, *nursery.SOURCES]
+            "escasez.json", "inpro_rogativas", "_torres", spain_nombres.BABIES, *nursery.SOURCES, "patentes.json"]
 PRODUCES = ["unciv.json"]
 COUNTRIES = ("es",)
 
@@ -506,6 +509,16 @@ def wellbeing(data: dict) -> dict:
             "above": [c for c, v in comms.items() if v["compare"] == spain_wellbeing.ABOVE]}
 
 
+def invention(patentes: dict) -> dict:
+    """The inventive trait (E581) as patentes.json computes it (spain_patentes.trait, the only place it is worked out):
+    its years, Spain's rate and each major nation's rate and lower bound, with `above`, the nations that get it."""
+    t = patentes["trait"]
+    comms = {c: {"name": COMMUNITY_NATIONS[c][0], **{k: v[k] for k in ("rate", "lower")}}
+             for c, v in t["communities"].items() if c in COMMUNITY_NATIONS}
+    return {"years": t["years"], "spain_rate": t["spain_rate"], "communities": comms,
+            "above": [c for c in t["above"] if c in COMMUNITY_NATIONS]}
+
+
 def nations(world: dict, grid: unciv.Grid, fine: HexGrid, tiles, padron: dict, names: dict[str, str],
             seat_xy: dict[str, tuple[float, float]]) -> list[dict]:
     """The communities and the autonomous cities as nations of the mod, with what the mod and its page say of each
@@ -649,6 +662,12 @@ def build() -> None:
             c = happiest["communities"][n["code"]]
             n["wellbeing"] = {"share": c["share"], "margin": c["margin"], "spain": happiest["spain"],
                               "year": happiest["year"]}
+    inventive = invention(load_web("patentes.json"))
+    for n in nation_list:
+        if n["code"] in inventive["above"]:
+            c = inventive["communities"][n["code"]]
+            n["invention"] = {k: c[k] for k in ("rate", "lower")} | {"spain": inventive["spain_rate"],
+                                                                     "years": inventive["years"]}
     nation_starts = [(n.pop("start"), n["name"], "Normal" if n["city_state"] else "Human") for n in nation_list]
     doc = unciv.tile_map(grid, tiles, MAP_NAME, DESCRIPTION.format(km=TILE_KM, starts=STARTS_TEXT), nation_starts, MOD_NAME)
     bare = unciv.tile_map(grid, tiles, MAP_NAME, DESCRIPTION.format(km=TILE_KM, starts=BARE_STARTS_TEXT),
@@ -677,6 +696,7 @@ def build() -> None:
         "nations": nation_list, "padron_year": padron_year(padron), "longevity": longest,
         "spy_names_year": babies["years"][-1],
         "wellbeing": happiest,
+        "invention": inventive,
         "fire_season": fire.season(load_interim("effis_incendios"), tiles, fine, proj),
         "fire_aftermath": fire.aftermath(load_interim("effis_incendios"), load_interim("miteco_repoblaciones")),
         "drought": drought.season(load_web("escasez.json"), tiles,

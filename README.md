@@ -112,6 +112,11 @@ lists the public data behind the map.
   staff (EPSAP microdata) and INE's population on 1 January; views by administration, the provinces by name only,
   each person counted where they work (each university whole in the province the bulletin gives it). Spain's figure also sits in the economy advisor
   ([#lens=empleo_publico](https://spainciv.djinnfoundry.com/#lens=empleo_publico)).
+- **Inventions**: national patent and utility model applications per 100,000 residents in each province, 2024 and
+  2025, from the OEPM's monthly workbooks by province (each counts where its first applicant lives) and the Padrón;
+  both kinds together, patents only or utility models only. The year under way is for Spain only, against the same
+  months of the year before. The knowledge advisor gives each community's figure
+  ([#lens=patentes](https://spainciv.djinnfoundry.com/#lens=patentes)).
 - **Where would you move?**: weigh 15 criteria (climate, rent, income, unemployment, hospital, train to Madrid, age,
   education, size, fiestas, beaches, commerce) and the 86 large urban areas are ordered by the mean of their percentiles,
   each with its real values; a score is the map's convention, not advice
@@ -162,6 +167,9 @@ lists the public data behind the map.
   same era ([play.html#wonders](https://spainciv.djinnfoundry.com/play.html#wonders)). A city with Scientific Theory
   can build a nursery school, whose Civilopedia quotes the Ministry of Education's enrolment rates of children aged 0
   to 2; its effect, 10% faster growth, is a game convention. How to install it:
+  same era ([play.html#wonders](https://spainciv.djinnfoundry.com/play.html#wonders)). The communities whose patent
+  and utility model applications per resident are above Spain's by more than chance would give get 10% more science
+  in every city, a game convention on a real figure. How to install it:
   [spainciv.djinnfoundry.com/play.html](https://spainciv.djinnfoundry.com/play.html).
 - **Guess the hex**: a daily game on the map. Six clues from the map's data describe one 10 km hex; click where you
   think it is, with six tries, distance and direction after each, and a spoiler-free result to share as text or as an

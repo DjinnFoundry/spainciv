@@ -1212,6 +1212,16 @@ const RAW = {
       D('M4.6 7.4h6.8M4.6 9.6h4.6', 1.2),
     ],
   },
+  'l-invention': {
+    bg: '#6b5524',
+    paths: [
+      // a light bulb: the glass, its neck and the screw cap below
+      F(circle(12, 9, 6.6)),
+      F('M8.8 13.6h6.4v3.4H8.8Z'),
+      T('M9.2 17.8h5.6v1.8a1.4 1.4 0 0 1-1.4 1.4h-2.8a1.4 1.4 0 0 1-1.4-1.4Z'),
+      D('M9.8 9.8l1.4-2.4 1.6 3.2 1.4-2.4', 1.2),
+    ],
+  },
   'l-fragment': {
     bg: '#5a3e6b',
     paths: [

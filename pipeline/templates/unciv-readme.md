@@ -25,6 +25,10 @@ de [$product]($url): costa, relieve, ríos, cubierta del suelo y recursos de dat
   España, con una diferencia mayor que el margen de la encuesta (Encuesta de Condiciones de Vida del INE,
   $wellbeing_year; España, $wellbeing_spain_es), tienen +$happiness de felicidad en cada ciudad, otra convención del
   juego: $wellbeing_es.
+- Las comunidades cuyos residentes solicitan más patentes y modelos de utilidad por habitante que la media de España
+  (OEPM, $invention_years_es; España, $invention_spain_es por cada 100.000 habitantes), con una diferencia mayor que
+  la que daría el azar (intervalo de Poisson exacto al 95 %), tienen un $science % más de ciencia en cada ciudad,
+  otra convención del juego: $invention_es.
 - Las aceitunas salen en $olive_tiles casillas de las $olive_comarcas comarcas agrarias con al menos $olive_times veces
   la densidad de olivar de España (Censo Agrario 2020, INE). Una ciudad con aceitunas mejoradas en su territorio puede construir una almazara
   (Calendario): da una unidad de aceite de oliva, un lujo que no está en el mapa, y una de producción más en cada
@@ -216,6 +220,9 @@ Spain as a map for [Unciv](https://github.com/yairm210/Unciv), the open-source C
 - The communities whose residents aged 16 and over rate their life 7 to 10 more often than those of the rest of
   Spain, by a gap larger than the survey's margin (INE Living Conditions Survey, $wellbeing_year; Spain:
   $wellbeing_spain_en), get +$happiness happiness in every city, another game convention: $wellbeing_en.
+- The communities whose residents apply for more patents and utility models per head than Spain as a whole (OEPM,
+  $invention_years_en; Spain: $invention_spain_en per 100,000 residents), by a gap larger than chance would give
+  (exact 95% Poisson interval), get $science% more science in every city, another game convention: $invention_en.
 - Olives stand on $olive_tiles tiles of the $olive_comarcas agricultural comarcas with at least $olive_times times
   Spain's density of olive groves (Censo Agrario 2020, INE). A city with improved olives in its territory can build an olive mill (Calendar):
   it gives one olive oil, a luxury that is not on the map, and one more production on each olive tile. The mill's rules
