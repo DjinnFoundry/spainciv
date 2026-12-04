@@ -14,6 +14,7 @@ from tests import test_expedicion_js as X
 from tests import test_peregrino_js as PJ
 from tests import test_game_js as G
 from tests import test_rci_js as RCI
+from tests import test_ruido_js as RU
 from tests import test_vuelta_js as V
 from tests.test_game_requests_js import REQ
 from tests.test_game_diary_js import SETUP as DIARY
@@ -318,6 +319,14 @@ class BuiltTextsTest(unittest.TestCase):
             for text in lines:
                 self.assertTrue("{" not in text and "game.agosto" not in text, text)
                 self.assertEqual(copy.fold_problems(text, lang), [], (lang, text))
+
+    @unittest.skipUnless(RU.NODE, "node is not installed")
+    def test_ruido_unit_lines(self):
+        # The night noise tooltip's unit sentences (ruido/model.js unitLine), one official figure each (E708).
+        for lang in LANGS:
+            for text in RU.unit_lines(lang):
+                self.assertTrue("{" not in text and "ruido." not in text, text)
+                self.assertEqual(copy.web_problems(text, lang), [], (lang, text))
 
 
 if __name__ == "__main__":

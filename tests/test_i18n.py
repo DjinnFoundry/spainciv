@@ -346,13 +346,14 @@ class SpanishDataTest(unittest.TestCase):
     # mudarte.json: the cities.json field or lenses.json lens a criterion reads; expediciones.json: a card's lens and the
     # kinds of the deal's pattern; parecidos.json: the lens ids of a trivial group and of an agreement row or the control;
     # consejeros_<key>.json: the panel, measure, operation, level and lens ids of each line, a character's initials and
-    # the language code of a quote's original; hacienda_cien_municipios.json: its column names, which the browser reads.
+    # the language code of a quote's original; hacienda_cien_municipios.json: its column names, which the browser reads;
+    # ruido.json: why a file of SICA's page is left out.
     FILE_CODES = {("unciv.json", "class"), ("unciv.json", "terrain"), ("aire.json", "area"), ("aire.json", "rural"),
                   ("aire.json", "method"),
                   ("mudarte.json", "field"), ("mudarte.json", "lens"), ("expediciones.json", "lens"),
                   ("expediciones.json", "pattern"), ("parecidos.json", "lens_ids"),
                   ("parecidos.json", "lens"), ("hacienda_cien_municipios.json", "columns"),
-                  ("partida_mejor.json", "code"), ("empleo_publico.json", "groups"), ("empleo_publico.json", "views"),
+                  ("partida_mejor.json", "code"), ("ruido.json", "reason"), ("empleo_publico.json", "groups"), ("empleo_publico.json", "views"),
                   ("empleo_publico.json", "functions")} | {(f"{CLIMA_FUTURO}_{c}.json", "hatch") for c in CLIMA_COMBOS} \
         | {(f, k) for f in CONSEJEROS for k in ("ministry", "advisor", "section", "character", "measure", "op", "level",
                                                 "lens", "initials", "original_lang", "also_sources")}
@@ -560,6 +561,11 @@ class EnglishDataTest(unittest.TestCase):
         # their municipalities (SIANE's name, or the report's when the point is off the map)
         ("aguas.json", ".points.name[]"), ("aguas.json", ".places[]"), ("aguas.json", ".unplaced[].name"),
         ("aguas.json", ".unplaced[].municipality"),
+        # the night noise maps' units and authors as SICA and each authority name them ("Ajuntament de Barcelona",
+        # "Línea 1: San Ignazio-Plentzia"), the agglomerations and authorities without a map, and the municipalities
+        *(("ruido.json", f".units[].{k}") for k in ("name", "author", "road")),
+        ("ruido.json", ".missing.agglomerations[]"), ("ruido.json", ".missing.authorities[].name"),
+        ("ruido.json", ".missing.big_municipalities[].name"),
         # pipelines and their operators as OpenStreetMap's mappers name them ("Gasoducto Villar de Arnedo-Haro")
         ("tuberias.json", ".lines[].name"), ("tuberias.json", ".lines[].operator"),
         # drove roads as the communities named them in MITECO's layer, the cañadas reales by their names in its data
