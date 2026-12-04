@@ -43,6 +43,27 @@ class WalkerTest(unittest.TestCase):
     def test_no_duplicates(self):
         self.assertEqual(run("out(M.links(doc, labels, 5));"), [[10, 0, 0, 0], [0, 10, 0, 0], [0, 10, 20, 20]])
 
+    def test_a_capital_outside_the_hex_starts_at_its_centre(self):
+        # municipality 2's capital (0, 10) is outside the hex, whose centre is (5, 5); 1's (10, 0) is inside
+        got = run("out(M.links(doc, labels, 1, (x, y) => (x === 10 && y === 0 ? [x, y] : [5, 5])));")
+        self.assertEqual(got, [[10, 0, 0, 0], [5, 5, 0, 0], [5, 5, 20, 20]])
+        # two capitals outside the hex going to one centre: one line
+        got = run("out(M.links(doc, labels, 1, () => [5, 5]));")
+        self.assertEqual(got, [[5, 5, 0, 0], [5, 5, 20, 20]])
+
+    def test_the_tooltip_moves_off_the_lines(self):
+        view, tip = "{ w: 1000, h: 800 }", "{ w: 200, h: 100 }"
+        # nothing to hide: where ui/tooltip.js puts it, right-below the pointer
+        self.assertEqual(run(f"out(M.placeTip({tip}, 500, 400, [], {view}));"), [516, 416])
+        # a line heading south-east would be under it: it goes left-below
+        self.assertEqual(run(f"out(M.placeTip({tip}, 500, 400, [[500, 400, 650, 480]], {view}));"), [284, 416])
+        # lines heading south-east and south-west: above
+        self.assertEqual(run(f"out(M.placeTip({tip}, 500, 400, [[500, 400, 650, 480], [500, 400, 350, 480]], "
+                             f"{view}));"), [516, 284])
+        # kept on screen as ui/tooltip.js keeps it
+        self.assertEqual(run(f"out(M.placeTip({tip}, 10, 10, [], {view}));"), [26, 26])
+        self.assertEqual(run(f"out(M.placeTip({tip}, 990, 790, [], {view}));"), [792, 692])
+
     def test_the_cap(self):
         got = run("""
             const n = 30, big = { xy: Array.from({ length: n + 1 }, (_, k) => [k, k]),
@@ -58,6 +79,9 @@ class OverlayTest(unittest.TestCase):
         self.assertIn("registerOverlay", code)
         self.assertNotIn("registerStaticLayer", code)
         self.assertNotIn("invalidate", code)
+        # the tooltip is moved from here, never by editing the shared ui/tooltip.js
+        self.assertNotIn("medico", (ROOT / "web/js/ui/tooltip.js").read_text())
+        self.assertIn("cam === a.cam", code)  # a snapshot's camera never moves the tooltip
         self.assertIn('country().data?.includes(FILE)', code)
         self.assertIn('"./medico/index.js"', (ROOT / "web/js/ext/index.js").read_text())
 
