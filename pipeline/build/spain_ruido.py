@@ -66,7 +66,7 @@ RULES = {
     "threshold": tr(
         "55 dB de noche es el objetivo de calidad acústica que fija España para las zonas residenciales que ya existen "
         "(Real Decreto 1367/2007, anexo II, tabla A: Ln 55 dB(A)). La OMS recomienda menos: 45 dB de noche para el "
-        "tráfico, 44 para el tren y 40 para los aviones (Environmental Noise Guidelines for the European Region, 2018). "
+        "tráfico, 44 para el tren y 40 para los aviones (sus guías de ruido ambiental para la región europea, 2018). "
         "Los mapas oficiales empiezan en 50 dB, así que no permiten pintar los valores de la OMS.",
         "55 dB at night is the acoustic quality target Spain sets for existing residential areas (Real Decreto "
         "1367/2007, annex II, table A: Ln 55 dB(A)). The WHO recommends less: 45 dB at night for road traffic, 44 for "
