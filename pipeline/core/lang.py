@@ -16,7 +16,6 @@ files byte for byte as before.
 
 from __future__ import annotations
 
-import calendar
 import re
 from datetime import date
 from typing import Any
@@ -192,6 +191,11 @@ def overlay_name(name: str, lang: str) -> str:
     return re.sub(r"\.json$", f".{lang}.json", name)
 
 
+# English month names, fixed: calendar.month_name and strftime("%B") follow the process's locale.
+EN_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+             "November", "December"]
+
+
 def long_day(d: date) -> str:
-    """'18 June 2018' (texts_es.vintage gives it in Spanish)."""
-    return f"{d.day} {calendar.month_name[d.month]} {d.year}"
+    """'18 June 2018' (texts_es.vintage gives it in Spanish), whatever the locale."""
+    return f"{d.day} {EN_MONTHS[d.month - 1]} {d.year}"

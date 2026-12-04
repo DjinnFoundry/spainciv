@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 
-from ..core.lang import Text, num, pct, tr  # noqa: F401  (num and pct re-exported for the builders: Spanish by default)
+from ..core.lang import EN_MONTHS, Text, num, pct, tr  # noqa: F401  (re-exported; num and pct: Spanish by default)
 from ..sources.es.caminos_santiago import ATTRIBUTION as CAMINO_ATTRIBUTION
 from ..sources.es.catastro import YEAR as CATASTRO_YEAR
 from ..sources.es.caza import DETAIL_PAGE as CAZA_DETAIL_PAGE, YEAR as CAZA_YEAR
@@ -178,8 +178,6 @@ BADGE_TEXT = {"es": {"capital": "Capital", "seat": "Sede de gobierno",
 
 MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre",
           "diciembre"]
-EN_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
-              "November", "December"]
 
 
 def date_text(d) -> Text:
