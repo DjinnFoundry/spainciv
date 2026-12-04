@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+  <status>
+    <code>200</code>
+    <text>ok</text>
+  </status>
+  <data>
+    <bloque id="a26" tipo="precepto" titulo="Artículo 26">
+      <version id_norma="BOE-A-1985-5392" fecha_publicacion="19850403" fecha_vigencia="19850423">
+        <p class="articulo">Artículo 26.</p>
+        <p class="parrafo">1. Los Municipios por sí o asociados deberán prestar, en todo caso, los servicios siguientes:</p>
+        <p class="parrafo_2">a) En todos los Municipios:</p>
+        <p class="parrafo_2">Alumbrado público, cementerio, recogida de residuos, limpieza viaria, abastecimiento domiciliario de agua potable, alcantarillado, acceso a los núcleos de población, pavimentación de las vías públicas y control de alimentos y bebidas.</p>
+        <p class="parrafo_2">b) En los Municipios con población superior a 5.000 habitantes, además:</p>
+        <p class="parrafo_2">Parque público, biblioteca pública, mercado y tratamiento de residuos.</p>
+        <p class="parrafo_2">c) En los Municipios con población superior a 20.000 habitantes, además:</p>
+        <p class="parrafo_2">Protección civil, prestación de servicios sociales, prevención y extinción de incendios, instalaciones deportivas de uso público y matadero.</p>
+        <p class="parrafo_2">d) En los Municipios con población superior a 50.000 habitantes, además:</p>
+        <p class="parrafo_2">Transporte colectivo urbano de viajeros y protección del medio ambiente.</p>
+        <p class="parrafo_2">2. Los Municipios podrán solicitar de la Comunidad Autónoma respectiva la dispensa de la obligación de prestar los servicios mínimos que les correspondan según lo dispuesto en el número anterior cuando, por sus características peculiares, resulte de imposible o muy difícil cumplimiento el establecimiento y prestación de dichos servicios por el propio Ayuntamiento.</p>
+        <p class="parrafo">3. La asistencia de las Diputaciones a los Municipios, prevista en el artículo 36, se dirigirá preferentemente al establecimiento y adecuada prestación de los servicios públicos mínimos, así como la garantía del desempeño en las Corporaciones municipales de las funciones públicas a que se refiere el número 3 del artículo 92 de esta Ley.</p>
+      </version>
+      <version id_norma="BOE-A-1993-10455" fecha_publicacion="19930422" fecha_vigencia="19930423">
+        <p class="articulo">Artículo 26.</p>
+        <p class="parrafo">1. Los Municipios por sí o asociados deberán prestar, en todo caso, los servicios siguientes:</p>
+        <p class="parrafo_2">a) En todos los Municipios:</p>
+        <p class="parrafo_2">Alumbrado público, cementerio, recogida de residuos, limpieza viaria, abastecimiento domiciliario de agua potable, alcantarillado, acceso a los núcleos de población, pavimentación de las vías públicas y control de alimentos y bebidas.</p>
+        <p class="parrafo_2">b) En los Municipios con población superior a 5.000 habitantes, además:</p>
+        <p class="parrafo_2">Parque público, biblioteca pública, mercado y tratamiento de residuos.</p>
+        <p class="parrafo_2">c) En los Municipios con población superior a 20.000 habitantes, además:</p>
+        <p class="parrafo_2">Protección civil, prestación de servicios sociales, prevención y extinción de incendios, instalaciones deportivas de uso público y matadero.</p>
+        <p class="parrafo_2">d) En los Municipios con población superior a 50.000 habitantes, además:</p>
+        <p class="parrafo_2">Transporte colectivo urbano de viajeros y protección del medio ambiente.</p>
+        <p class="parrafo_2">2. Los Municipios podrán solicitar de la Comunidad Autónoma respectiva la dispensa de la obligación de prestar los servicios mínimos que les correspondan según lo dispuesto en el número anterior cuando, por sus características peculiares, resulte de imposible o muy difícil cumplimiento el establecimiento y prestación de dichos servicios por el propio Ayuntamiento.</p>
+        <p class="parrafo">3. La asistencia de las Diputaciones a los Municipios, prevista en el artículo 36, se dirigirá preferentemente al establecimiento y adecuada prestación de los servicios públicos mínimos, así como la garantía del desempeño en las Corporaciones municipales de las funciones públicas a que se refiere el número 3 del artículo 92 de esta Ley.</p>
+        <p class="parrafo">4. Sin perjuicio de lo establecido en el artículo 40, las Comunidades Autónomas podrán cooperar con las Diputaciones Provinciales, bajo las formas y en los términos previstos en esta Ley, en la garantía del desempeño de las funciones públicas a que se refiere el apartado anterior. Asimismo, en las condiciones indicadas, las Diputaciones Provinciales podrán cooperar con los entes comarcales en el marco de la legislación autonómica correspondiente.</p>
+        <blockquote>
+          <p class="nota_pie">Se añade el apartado 4 por el art. 1 de la Ley 10/1993, de 21 de abril. <a class="refPost">Ref. BOE-A-1993-10455</a></p>
+        </blockquote>
+      </version>
+      <version id_norma="BOE-A-1996-13002" fecha_publicacion="19960608" fecha_vigencia="19960609">
+        <p class="articulo">Artículo 26.</p>
+        <p class="parrafo">1. Los Municipios por sí o asociados deberán prestar, en todo caso, los servicios siguientes:</p>
+        <p class="parrafo_2">a) En todos los Municipios:</p>
+        <p class="parrafo">Alumbrado público, cementerio, recogida de residuos, limpieza viaria, abastecimiento domiciliario de agua potable, alcantarillado, acceso a los núcleos de población, pavimentación de las vías públicas y control de alimentos y bebidas.</p>
+        <p class="parrafo">b) En los Municipios con población superior a 5.000 habitantes, además:</p>
+        <p class="parrafo">Parque público, biblioteca pública, mercado y tratamiento de residuos.</p>
+        <p class="parrafo">c) En los municipios con población superior a 20.000 habitantes, además:</p>
+        <p class="parrafo">Protección civil, prestación de servicios sociales, prevención y extinción de incendios e instalaciones deportivas de uso público.</p>
+        <p class="parrafo">d) En los Municipios con población superior a 50.000 habitantes, además:</p>
+        <p class="parrafo">Transporte colectivo urbano de viajeros y protección del medio ambiente.</p>
+        <p class="parrafo_2">2. Los Municipios podrán solicitar de la Comunidad Autónoma respectiva la dispensa de la obligación de prestar los servicios mínimos que les correspondan según lo dispuesto en el número anterior cuando, por sus características peculiares, resulte de imposible o muy difícil cumplimiento el establecimiento y prestación de dichos servicios por el propio Ayuntamiento.</p>
+        <p class="parrafo">3. La asistencia de las Diputaciones a los Municipios, prevista en el artículo 36, se dirigirá preferentemente al establecimiento y adecuada prestación de los servicios públicos mínimos, así como la garantía del desempeño en las Corporaciones municipales de las funciones públicas a que se refiere el número 3 del artículo 92 de esta Ley.</p>
+        <p class="parrafo">4. Sin perjuicio de lo establecido en el artículo 40, las Comunidades Autónomas podrán cooperar con las Diputaciones Provinciales, bajo las formas y en los términos previstos en esta Ley, en la garantía del desempeño de las funciones públicas a que se refiere el apartado anterior. Asimismo, en las condiciones indicadas, las Diputaciones Provinciales podrán cooperar con los entes comarcales en el marco de la legislación autonómica correspondiente.</p>
+        <blockquote>
+          <p class="nota_pie">Se modifica el apartado 1.c) por el art. 24 del Real Decreto-Ley 7/1996, de 7 de junio. <a class="refPost">Ref. BOE-A-1996-13002</a></p>
+          <p class="nota_pie">Se añade el apartado 4 por el art. 1 de la Ley 10/1993, de 21 de abril. <a class="refPost">Ref. BOE-A-1993-10455</a></p>
+        </blockquote>
+      </version>
+      <version id_norma="BOE-A-2013-13756" fecha_publicacion="20131230" fecha_vigencia="20131231">
+        <p class="articulo">Artículo 26.</p>
+        <p class="parrafo">1. Los Municipios deberán prestar, en todo caso, los servicios siguientes:</p>
+        <p class="parrafo_2">a) En todos los Municipios: alumbrado público, cementerio, recogida de residuos, limpieza viaria, abastecimiento domiciliario de agua potable, alcantarillado, acceso a los núcleos de población y pavimentación de las vías públicas.</p>
+        <p class="parrafo">b) En los Municipios con población superior a 5.000 habitantes, además: parque público, biblioteca pública y tratamiento de residuos.</p>
+        <p class="parrafo">c) En los Municipios con población superior a 20.000 habitantes, además: protección civil, evaluación e información de situaciones de necesidad social y la atención inmediata a personas en situación o riesgo de exclusión social, prevención y extinción de incendios e instalaciones deportivas de uso público.</p>
+        <p class="parrafo">d) En los Municipios con población superior a 50.000 habitantes, además: transporte colectivo urbano de viajeros y medio ambiente urbano.</p>
+        <p class="parrafo_2">2. En los municipios con población inferior a 20.000 habitantes será la Diputación provincial o entidad equivalente la que coordinará la prestación de los siguientes servicios:</p>
+        <p class="parrafo_2">a) Recogida y tratamiento de residuos.</p>
+        <p class="parrafo">b) Abastecimiento de agua potable a domicilio y evacuación y tratamiento de aguas residuales.</p>
+        <p class="parrafo">c) Limpieza viaria.</p>
+        <p class="parrafo">d) Acceso a los núcleos de población.</p>
+        <p class="parrafo">e) Pavimentación de vías urbanas.</p>
+        <p class="parrafo">f) Alumbrado público.</p>
+        <p class="parrafo_2">Para coordinar la citada prestación de servicios la Diputación propondrá, con la conformidad de los municipios afectados, al Ministerio de Hacienda y Administraciones Públicas la forma de prestación, consistente en la prestación directa por la Diputación o la implantación de fórmulas de gestión compartida a través de consorcios, mancomunidades u otras fórmulas. Para reducir los costes efectivos de los servicios el mencionado Ministerio decidirá sobre la propuesta formulada que deberá contar con el informe preceptivo de la Comunidad Autónoma si es la Administración que ejerce la tutela financiera.</p>
+        <p class="parrafo">Cuando el municipio justifique ante la Diputación que puede prestar estos servicios con un coste efectivo menor que el derivado de la forma de gestión propuesta por la Diputación provincial o entidad equivalente, el municipio podrá asumir la prestación y coordinación de estos servicios si la Diputación lo considera acreditado.</p>
+        <p class="parrafo">Cuando la Diputación o entidad equivalente asuma la prestación de estos servicios repercutirá a los municipios el coste efectivo del servicio en función de su uso. Si estos servicios estuvieran financiados por tasas y asume su prestación la Diputación o entidad equivalente, será a ésta a quien vaya destinada la tasa para la financiación de los servicios.</p>
+        <p class="parrafo">3. La asistencia de las Diputaciones o entidades equivalentes a los Municipios, prevista en el artículo 36, se dirigirá preferentemente al establecimiento y adecuada prestación de los servicios mínimos.</p>
+        <blockquote>
+          <p class="nota_pie">Se modifica por el art. 1.9 de la Ley 27/2013, de 27 de diciembre. <a class="refPost">Ref. BOE-A-2013-13756</a>.</p>
+          <p class="nota_pie">Se modifica el apartado 1.c) por el art. 24 del Real Decreto-Ley 7/1996, de 7 de junio. <a class="refPost">Ref. BOE-A-1996-13002</a></p>
+          <p class="nota_pie">Se añade el apartado 4 por el art. 1 de la Ley 10/1993, de 21 de abril. <a class="refPost">Ref. BOE-A-1993-10455</a></p>
+        </blockquote>
+      </version>
+      <version id_norma="BOE-A-2016-6839" fecha_publicacion="20160715" fecha_vigencia="20160715">
+        <p class="articulo">Artículo 26.</p>
+        <p class="parrafo">1. Los Municipios deberán prestar, en todo caso, los servicios siguientes:</p>
+        <p class="parrafo_2">a) En todos los Municipios: alumbrado público, cementerio, recogida de residuos, limpieza viaria, abastecimiento domiciliario de agua potable, alcantarillado, acceso a los núcleos de población y pavimentación de las vías públicas.</p>
+        <p class="parrafo">b) En los Municipios con población superior a 5.000 habitantes, además: parque público, biblioteca pública y tratamiento de residuos.</p>
+        <p class="parrafo">c) En los Municipios con población superior a 20.000 habitantes, además: protección civil, evaluación e información de situaciones de necesidad social y la atención inmediata a personas en situación o riesgo de exclusión social, prevención y extinción de incendios e instalaciones deportivas de uso público.</p>
+        <p class="parrafo">d) En los Municipios con población superior a 50.000 habitantes, además: transporte colectivo urbano de viajeros y medio ambiente urbano.</p>
+        <p class="parrafo_2">2. En los municipios con población inferior a 20.000 habitantes será la Diputación provincial o entidad equivalente la que coordinará la prestación de los siguientes servicios:</p>
+        <p class="parrafo_2">a) Recogida y tratamiento de residuos.</p>
+        <p class="parrafo">b) Abastecimiento de agua potable a domicilio y evacuación y tratamiento de aguas residuales.</p>
+        <p class="parrafo">c) Limpieza viaria.</p>
+        <p class="parrafo">d) Acceso a los núcleos de población.</p>
+        <p class="parrafo">e) Pavimentación de vías urbanas.</p>
+        <p class="parrafo">f) Alumbrado público.</p>
+        <p class="parrafo_2">Para coordinar la citada prestación de servicios la Diputación propondrá, con la conformidad de los municipios afectados, <strong>al Ministerio de Hacienda y Administraciones Públicas </strong>la forma de prestación, consistente en la prestación directa por la Diputación o la implantación de fórmulas de gestión compartida a través de consorcios, mancomunidades u otras fórmulas. <strong>Para reducir los costes efectivos de los servicios el mencionado Ministerio decidirá sobre la propuesta formulada que deberá contar con el informe preceptivo de la Comunidad Autónoma si es la Administración que ejerce la tutela financiera.</strong></p>
+        <blockquote class="noDesde99999999">
+          <p class="parrafo">Téngase en cuenta que se declaran inconstitucionales y nulos los incisos destacados, en la redacción dada por el art. 1.9 de la Ley 27/2013, de 27 de diciembre. <a class="refPost">Ref. BOE-A-2013-13756#aprimero</a>., por Sentencia del TC 111/2016, de 9 de junio. <a class="refPost">Ref. BOE-A-2016-6839</a>.</p>
+        </blockquote>
+        <p class="parrafo">Cuando el municipio justifique ante la Diputación que puede prestar estos servicios con un coste efectivo menor que el derivado de la forma de gestión propuesta por la Diputación provincial o entidad equivalente, el municipio podrá asumir la prestación y coordinación de estos servicios si la Diputación lo considera acreditado.</p>
+        <p class="parrafo">Cuando la Diputación o entidad equivalente asuma la prestación de estos servicios repercutirá a los municipios el coste efectivo del servicio en función de su uso. Si estos servicios estuvieran financiados por tasas y asume su prestación la Diputación o entidad equivalente, será a ésta a quien vaya destinada la tasa para la financiación de los servicios.</p>
+        <p class="parrafo">3. La asistencia de las Diputaciones o entidades equivalentes a los Municipios, prevista en el artículo 36, se dirigirá preferentemente al establecimiento y adecuada prestación de los servicios mínimos.</p>
+        <blockquote>
+          <p class="nota_pie">Se declaran inconstitucionales y nulos los incisos destacados del apartado 2, en la redacción dada por el art. 1.9 de la Ley 27/2013, de 27 de diciembre. <a class="refPost">Ref. BOE-A-2013-13756#aprimero</a>., por Sentencia del TC 111/2016, de 9 de junio. <a class="refPost">Ref. BOE-A-2016-6839</a>.</p>
+          <p class="nota_pie">Se modifica por el art. 1.9 de la Ley 27/2013, de 27 de diciembre. <a class="refPost">Ref. BOE-A-2013-13756</a>.</p>
+          <p class="nota_pie">Se modifica el apartado 1.c) por el art. 24 del Real Decreto-Ley 7/1996, de 7 de junio. <a class="refPost">Ref. BOE-A-1996-13002</a></p>
+          <p class="nota_pie">Se añade el apartado 4 por el art. 1 de la Ley 10/1993, de 21 de abril. <a class="refPost">Ref. BOE-A-1993-10455</a></p>
+        </blockquote>
+      </version>
+    </bloque>
+  </data>
+</response>

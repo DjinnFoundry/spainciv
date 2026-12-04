@@ -949,6 +949,17 @@ SOURCES = {
         "voluntarios: muchos platos no registran ningún ingrediente y otros solo una parte.",
         "used_for": ["Juego «Tres ciudades»: recetario"],
     },
+    "boe_lrbrl": {
+        "title": "Ley 7/1985, Reguladora de las Bases del Régimen Local, art. 26.1: servicios mínimos de los "
+        "municipios según su población (texto consolidado del BOE, API de datos abiertos)",
+        "license": "Leyes: sin derechos de autor (art. 13 de la Ley de Propiedad Intelectual); reutilización del BOE "
+        "citando la fuente",
+        "description": "Los servicios que todo municipio debe prestar (art. 26.1 a) y los que añade por encima de 5.000, "
+        "20.000 y 50.000 habitantes (b a d), en la redacción vigente, leídos del texto consolidado del BOE. El juego "
+        "«Tres ciudades» toma los tres cortes como rangos de una ciudad y los servicios de cada párrafo como lo que "
+        "abre cada rango.",
+        "used_for": ["Juego «Tres ciudades»: rangos"],
+    },
     "bandera_azul": {
         "title": "Playas con Bandera Azul 2026-2027 (ADEAC)",
         "publisher": "ADEAC (Asociación de Educación Ambiental y del Consumidor), programa Bandera Azul",
