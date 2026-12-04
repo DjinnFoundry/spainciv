@@ -315,7 +315,8 @@ agricultural comarca; the hospital and urgent care lenses, `hospital_destinos` a
 file also feeds the Land advisor; the Imserso spas lens, `balnearios`; the two crime lenses, `crimen_lugares` and
 `crimen_tipo_lugares`, DECISIONS E614). A lens that lists the same places per hex as another lens says
 `"labels_from": "<lens id>"` and carries only its own `names`, in that lens's order; the map copies the other lens's
-`labels` when it loads (no lens of Spain's map since E614, when `crime_type` moved to its own `places_from` file). A lens with one line per province says `"labels_by": "state"` instead of `labels`: `names`
+`labels` when it loads (`main.js`, checked by `check`). No lens of either map uses it since E614 moved `crime_type`
+to its own `places_from` file; it stays for the lenses other branches may add. A lens with one line per province says `"labels_by": "state"` instead of `labels`: `names`
 follows world.json's `states` and the map gives each land hex its province's line when it loads (Spain's surname
 lenses and «Del olivo a la botella», `aceite_cadena`). `null_label` (optional) is what the tooltip says for a null value instead of "No data"
 (Spain's main-category lens: "Nadie", nobody born there); `no_data` (optional, a list of cells) are the hexes whose null
@@ -328,8 +329,7 @@ the ramp (world.js `applyLens`); none in a data file has it (the RCI lens's «Me
 **Value display** (optional keys, any lens; absent = as before): `decimals` fixes the decimals of a `pct` value
 (otherwise 1 under 10 %, 0 above), a `float` value and a `years` value (otherwise 1), and `decimals: 0` writes a
 `usd` or `eur` value in whole units, never abbreviated ("1049 €", not "1 mil €"); a `years` lens whose `unit` is
-focused. A lens that lists the same places per hex as another lens says `"labels_from": "<lens id>"` and carries
-only its own `names`, in that lens's order; the map copies the other lens's `labels` when it loads. `sited` (optional, a list of indices into `names`): the names that a resource site of the
+focused. `sited` (optional, a list of indices into `names`): the names that a resource site of the
 same hex already shows on its own line; the tooltip leaves them out of the lens's list while it shows the resources
 (Spain's `renewables_mw`, so a 957 MW dam is not named twice). `null_label` (optional) is what the tooltip says for a null value instead of "No data" (Spain's main-category
 lens: "Nadie", nobody born there). `hide_empty` (optional, categorical lenses) leaves out of the legend the categories no
@@ -1196,9 +1196,9 @@ The Almanac's bibliography (`pipeline/build/catalog.py`, run last): one entry pe
 writes each entry with `"retrieved"` in place of `files`: the newest `retrieved` of its files (null without files). The
 lists go to **`sources/files.json`**, `{"<source id>": [files as above]}` in the order of sources.json, one key per
 entry and no other; it is in a folder of `data/`, so it has no language overlay. The map loads sources.json before its
-first paint and `sources/files.json` the first time the Almanac opens (`web/js/ui/pedia.js`, `loadSourceFiles`); the
-«Fuentes» page reads `s.files ?? files[s.id]`, and «Novedades» dates a source by `s.retrieved` or, inline, its newest
-file. `check` takes both shapes: the keys of each entry, every file entry with `file`, `url`, `retrieved`, `sha256` and
+first paint and `sources/files.json` the first time the Almanac's «Fuentes» page opens, or again on its next opening
+after a failed load (`web/js/ui/pedia.js`, `loadSourceFiles`); the «Fuentes» page reads `s.files ?? files[s.id]`,
+and «Novedades» dates a source by `s.retrieved` or, inline, its newest file. `check` takes both shapes: the keys of each entry, every file entry with `file`, `url`, `retrieved`, `sha256` and
 `bytes`, and for the second shape every id in `sources/files.json`, no other id, and `retrieved` equal to the newest.
 
 ## resources.json

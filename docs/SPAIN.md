@@ -1074,8 +1074,8 @@ so it follows the data; it is not kept in the repo.
 
 The head also preloads the data files the first map paint waits for (`site.FIRST_DATA`, with `crossorigin` so the
 preload serves the page's `fetch()`); `sources.json` leaves each source's file list to `data/sources/files.json`, which
-the Almanac loads when it opens; and `check` holds those files to 626 kB gzipped (`pipeline/build/first_load.py`,
-DECISIONS A305, A306, A309). `web/dev/perf/` (not published) measures the first load (`load.mjs`) and «España ahora»
+the Almanac loads when its «Fuentes» page opens; and `check` holds those files to 626 kB gzipped, and their English
+overlays to 128 kB (`pipeline/build/first_load.py`, DECISIONS A305, A306, A309). `web/dev/perf/` (not published) measures the first load (`load.mjs`) and «España ahora»
 (`ahora.mjs`) in background tabs of a browser listening on DevTools port 9222, and `brproxy.mjs` serves `pipeline
 serve` with brotli to compare two local builds.
 
