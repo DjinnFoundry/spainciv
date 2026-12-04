@@ -12,6 +12,7 @@
 //     quotes, the exact figures, the province table and the sources. On phones the dock is the bottom sheet, with the
 //     lens's colour key (panelKey).
 //   URL hash: #lens=conejo_atlas (or any of the six) opens the panel on that lens.
+//   A line and a button point to the animal crashes lens (ext/choques) when the map has it; the button leaves the panel.
 // cazador_presa.json (and the wolf's values, a lazy lens) loads the first time the panel opens; the atlas lenses then
 // repaint once with refreshLens(), so
 // A18 / A26 stay intact. Predator and prey stay separate lenses on their own grids and periods, never merged.
@@ -24,6 +25,7 @@ import * as M from "./model.js";
 
 const FILE = "cazador_presa";
 const MODE = "cazador";
+const CRASHES = "choques_animales"; // the animal crashes lens (ext/choques), which the panel points to
 const SOURCE = "bdn_ieet"; // the atlas lenses' source (the harvest lenses cite miteco_caza in lenses.json)
 const PREDATORS = ["lynx", "wolf"];
 const EMOJI = { conejo: "🐇", corzo: "🦌", jabali: "🐗" };
@@ -90,6 +92,7 @@ export function install(app) {
   const prey = (sp) => `${btn(atlas[sp], t(`cazador.atlas.${sp}`))}${btn(hunt[sp], t(`cazador.hunt.${sp}`))}`;
 
   function render(dock) {
+    const crashes = app.lensById.get(CRASHES); // ext/choques's lens, added after this extension installs
     const pairs = Object.fromEntries(doc.pairs.map((p) => [p.predator, p]));
     const l = lang();
     const lines = (sps) => sps.map((sp) => `<p class="cz-top">${esc(M.topLine(doc, sp, names, l))}</p>`).join("");
@@ -124,6 +127,7 @@ export function install(app) {
       ${near("wolf")}
       ${lines(pairs.wolf.prey)}
       <p class="tl-note muted">${esc(t("cazador.caveat"))}</p>
+      ${crashes ? `<p class="tl-note">${esc(t("cazador.crashes"))}</p><div class="cz-btns">${btn(crashes, crashes.name)}</div>` : ""}
       <details class="cz-exact"><summary>${esc(t("cazador.exact"))}</summary>
         ${quote(pairs.lynx)}
         ${quote(pairs.wolf)}
@@ -138,7 +142,7 @@ export function install(app) {
         <p class="tl-note muted">${esc(t("cazador.source", { label: doc.harvest.label }))}</p>
       </details>`;
     dock.querySelectorAll("[data-lens]").forEach((b) => (b.onclick = () => {
-      const target = shown.find((x) => x.id === b.dataset.lens);
+      const target = shown.find((x) => x.id === b.dataset.lens) ?? crashes;
       app.setLens(target);
     }));
     update();

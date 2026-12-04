@@ -6,6 +6,7 @@ export default {
   "cazador.loading": "Cargando las presas…",
   "cazador.loadError": "No se pudieron cargar las presas.",
   "cazador.intro": "El lince y el lobo del mapa junto a sus presas: dónde vivían según el atlas de 2007 y cuántas se cazaron según el anuario de 2024, que recoge sobre todo la temporada 2023-2024. Son mapas distintos, cada uno con su red y su periodo; el panel cuenta en cuántos hexágonos coinciden, y ninguno dice cuántos animales hay.",
+  "cazador.crashes": "En la carretera: los choques de vehículos con jabalíes, corzos y otros animales de 2025, kilómetro a kilómetro.",
   "cazador.pair.lynx": "Lince → conejo",
   "cazador.pair.wolf": "Lobo → corzo y jabalí",
   "cazador.btn.lynx": "Lince (2013-2018)",
