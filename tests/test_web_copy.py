@@ -218,7 +218,7 @@ class BuiltTextsTest(unittest.TestCase):
     @unittest.skipUnless(G.NODE, "node is not installed")
     def test_diary_lines(self):
         """Every sentence the game's diary writes (DECISIONS E393): the hex of the day won at each try and lost, every
-        request met and unmet, every milestone, the totals, the undated lines and the fold of more expeditions. The expedition lines are the cards' findings,
+        request met and unmet, every «Tres ciudades» game (A343), every milestone, the totals, the undated lines and the fold of more expeditions. The expedition lines are the cards' findings,
         checked above."""
         for lang in LANGS:
             texts = G.run(REQ + DIARY + """
@@ -235,9 +235,11 @@ class BuiltTextsTest(unittest.TestCase):
                   ...v.communities.map((cm) => ({ k: 'community', code: cm.code })),
                   ...M.MODES.filter((m) => m.wins).map((m) => ({ k: 'mode', id: m.id })),
                   ...D.STREAKS.map((n) => ({ k: 'streak', n })),
+                  ...[1, 2, 3].flatMap((n) => [null, 'land', 'economy', 'knowledge', 'culture', 'people'].map((gov) =>
+                    pt(1, pool.slice(0, n), { gov }))),
                 ];
                 const undated = (u) => [...u.lines, u.note];
-                const counts = [1, 2].flatMap((n) => [...DP.totalLines({ hex: n, req: n, xp: n }),
+                const counts = [1, 2].flatMap((n) => [...DP.totalLines({ hex: n, req: n, pt: n, xp: n }),
                   ...undated(DP.undatedLines({ games: n, requests: n, upTo: 40 * n })), t('game.diary.xp.more', { n })]);
                 // The expedition lines that are not a card's finding, the tab's own states and the week card's words.
                 const place = { place: placeOf(cell) };
@@ -245,11 +247,66 @@ class BuiltTextsTest(unittest.TestCase):
                   ...['gone', 'loading', 'loadError'].map((k) => t(`game.diary.xp.${k}`, { n: 12 })), t('game.diary.xp.hidden'),
                   t('game.diary.loading'), t('game.diary.unavailable'), t('game.diary.card.yesterday'),
                   t('game.diary.card.hexWon', place), t('game.diary.card.hexLost', place)];
-                out([...items.map((x) => DP.itemText(x, c).text), ...counts, ...tabWords]);
+                out([...items.map((x) => DP.itemText(x, c).text), ...DP.exactLines(items), ...counts, ...tabWords]);
             """, lang)
             self.assertGreater(len(texts), 300)
             for text in texts:
                 self.assertTrue(text and "{" not in text and not re.search(r"\bgame\.\w", text), text)
+
+    @unittest.skipUnless(G.NODE, "node is not installed")
+    def test_advisor_memories(self):
+        """Every sentence an advisor says of the logbook (DECISIONS E655): each kind for each ministry, and the figure of
+        each of the ten measures on 200 land hexes. One figure at most per sentence, and the rounded figure is the
+        Python rounding of the exact value the fold gives."""
+        for lang in LANGS:
+            got = G.run(REQ + DIARY + """
+                const MM = await import('./web/js/ext/game/memoria.js');
+                const c = { w, isLand, placeOf }, today = 30, events = [], figures = [];
+                const keys = Object.keys(MM.MEASURES), asks = new Set(R.CONDITIONS.map((x) => x.advisor));
+                const { ADVISORS } = await import('./web/js/ext/game/partidaBase.js');
+                const cells = g.land.filter((x, k) => k % Math.floor(g.land.length / 200) === 0).slice(0, 200);
+                const say = (key, m) => MM.words(m, key, { c, lang: LANG, today });
+                const at = (e) => ({ kind: e.k, day: e.day, item: e, cell: e.cell, place: { name: placeOf(e.cell), cells: [e.cell] }, lineId: null });
+                for (const key of keys) {
+                  const r = (won, asker = key) => ({ k: 'req', day: 29, conds: ['alto', 'seco'], asker, won, tries: won ? 2 : 5, cell: won ? cells[0] : -1 });
+                  const ms = [
+                    ...[1, 2, 3, 4, 5, 6].map((tries) => at(hex(29 - tries, cells[0], { tries }))),
+                    at(hex(29, cells[0], { won: false, tries: 6 })), at({ ...pt(29), cell: cells[0] }), at(r(true, 'land')),
+                    ...(asks.has(key) ? [at(r(true)), { kind: 'req', day: 29, item: r(false), cell: null, place: null, lineId: null }] : []),
+                    ...(ADVISORS.includes(key) ? [{ kind: 'gov', day: 28, item: pt(28), cell: null, place: null, lineId: null }] : []),
+                    ...[7, 9, 30, 365].map((n) => ({ kind: 'away', day: today - n, item: null, cell: null, place: null, lineId: null, n })),
+                  ];
+                  events.push(...ms.flatMap((m) => say(key, { ...m, cell: null }).sentences));
+                  const id = MM.MEASURES[key], lens = id && id !== 'shore' ? lenses.get(id) : null, values = lens ? await lensValues(lens) : null;
+                  for (const cell of cells) {
+                    const wd = MM.words(at(hex(29, cell)), key, { lens, values, c, lang: LANG, today });
+                    if (wd.sentences.length > 1) figures.push({ key, lens: id, v: lens ? values[cell] : w.raw.elev[cell], format: lens?.format ?? null,
+                      unit: lens?.unit ?? null, feminine: ['density', 'affiliates'].includes(id), text: wd.sentences[1], exact: wd.exact[0] ?? null });
+                  }
+                }
+                out({ events, figures });
+            """, lang)
+            self.assertGreater(len(got["events"]), 150)
+            for text in got["events"]:
+                self.assertTrue(text and "{" not in text and not re.search(r"\b(game|adv)\.\w", text), text)
+                self.assertEqual(copy.web_problems(text, lang), [], text)
+            self.assertEqual({f["key"] for f in got["figures"]}, {k for k in KEYS if k not in ("commerce", "hacienda")})
+            for f in got["figures"]:
+                text = f["text"]
+                self.assertTrue("{" not in text and not re.search(r"\b(game|adv)\.\w", text), text)
+                self.assertEqual(copy.web_problems(text, lang), [], text)
+                if f["lens"] in ("heritage", "castles"):
+                    # A count is said exactly: in words in the strip, in digits in the fold.
+                    self.assertTrue(f["v"] in (0, 1) or copy.number_words(f["v"], lang) in text, text)
+                    self.assertEqual(re.sub(r"\D", "", f["exact"].rsplit(": ", 1)[1]), str(f["v"]), f["exact"])
+                elif f["lens"] == "shore":
+                    if "altitud" in text or "above sea level" in text:
+                        self.assertIn(copy.rounded(f["v"], lang), text)
+                        self.assertEqual(re.sub(r"\D", "", f["exact"].rsplit(": ", 1)[1]), str(f["v"]), f["exact"])
+                elif f["format"] == "pct":
+                    self.assertIn(copy.rounded_pct(f["v"], lang), text)
+                else:
+                    self.assertIn(copy.rounded(f["v"], lang, feminine=f["feminine"]), text)
 
     @unittest.skipUnless(CJ.NODE, "node is not installed")
     def test_camino_sentences(self):

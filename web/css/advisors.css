@@ -459,7 +459,12 @@ body.adv-tip-on #tooltip { display: none !important; }
 .adv-voice-line { margin: 8px 0 4px; color: var(--ink); font-size: 13px; }
 .adv-voice-src { margin: 0; color: var(--ink-dim); font-size: 11px; }
 .adv-voice-favor { margin: 0 0 4px; color: var(--gold); font-size: 11px; font-style: italic; }
-.adv-voice-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.adv-voice-acts, .adv-voice-memory-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+/* What the advisor remembers of the player's logbook (DECISIONS E655): above the first line, tagged, in its own paragraph. */
+.adv-voice-memory { margin: 8px 0 0; padding-left: 9px; border-left: 2px solid color-mix(in srgb, var(--adv) 60%, transparent); }
+.adv-voice-memory-tag { margin: 0; color: var(--ink-dim); font-size: 10.5px; font-style: italic; letter-spacing: .02em; }
+.adv-voice-memory-text { margin: 2px 0 0; color: var(--ink); font-size: 13px; }
+.adv-voice-memory-more { margin-bottom: 7px; padding-bottom: 7px; border-bottom: 1px dashed rgba(201,164,92,.3); }
 .adv-voice-more { margin-top: 2px; }
 .adv-voice-more > summary { cursor: pointer; color: var(--ink-dim); font-size: 11px; letter-spacing: .04em; width: max-content; }
 .adv-voice-more[open] > summary { margin-bottom: 4px; }
@@ -478,5 +483,5 @@ body.adv-tip-on #tooltip { display: none !important; }
 .adv-voice-cite a { color: var(--gold); }
 @media (max-width: 700px) {
   .adv-voice { padding: 8px 12px 10px; }
-  .adv-voice-line { font-size: 12.5px; }
+  .adv-voice-line, .adv-voice-memory-text { font-size: 12.5px; }
 }

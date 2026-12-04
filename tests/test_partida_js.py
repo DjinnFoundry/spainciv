@@ -1305,8 +1305,11 @@ class DelegationTest(unittest.TestCase):
         self.assertEqual(got["s"], {"played": 3, "won": 1, "governed": 2, "lastDay": 5})  # a governed game never wins
 
     def test_advisors_are_defined_once(self):
+        """In partidaBase.js, which partida.js re-exports and the diary reads without loading partida.js (A343)."""
         found = [f.name for f in GAME.glob("*.js") if re.search(r"\bADVISORS\s*=\s*Object\.freeze", f.read_text())]
-        self.assertEqual(found, ["partida.js"])
+        self.assertEqual(found, ["partidaBase.js"])
+        got = run("const B = await import('./web/js/ext/game/partidaBase.js'); out([P.ADVISORS === B.ADVISORS, P.CITIES === B.CITIES]);")
+        self.assertEqual(got, [True, True])
 
 
 class RenderingTest(unittest.TestCase):

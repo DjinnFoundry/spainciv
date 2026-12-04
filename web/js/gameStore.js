@@ -1,5 +1,6 @@
 // The game's entries in localStorage, `${product}.<name>`: "game" (ext/game/index.js: today's games, the stats, the
-// album and the advisors' favor) and "partida" (ext/game/partidaPanel.js). Without storage every read gives {} and every
+// album and the advisors' favor), "partida" (ext/game/partidaPanel.js) and "consejeros" (ext/game/visits.js: the days
+// each advisor's panel was opened, DECISIONS A345). Without storage every read gives {} and every
 // write is lost. It lives outside ext/game, like day.js, because favor.js reads it for the advisors' panels, and an
 // extension that needs the favor does not load another extension to get it (DECISIONS A144).
 import { country } from "./app/country.js";

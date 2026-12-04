@@ -163,8 +163,9 @@ export function cardPlace(ctx, card) {
   return list(ctx, names);
 }
 
-// Lenses whose sentence counts a feminine noun («unas 21.000 personas», «unas siete viviendas turísticas»).
-const FEMININE = new Set(["density", "tourist_homes", "livestock"]);
+// Lenses whose sentence counts a feminine noun («unas 21.000 personas», «unas siete viviendas turísticas», «unas 70
+// afiliaciones»).
+const FEMININE = new Set(["density", "tourist_homes", "livestock", "affiliates"]);
 
 /** A lens value as the finding says it: one rounded figure with the word that keeps it true («casi el 100 %», «unos
  *  85», «más de 21.000»). A share is a percentage; a lens whose unit starts with «%» is one already in points. */

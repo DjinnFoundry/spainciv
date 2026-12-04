@@ -64,10 +64,11 @@ export async function loadPartida(app, w) {
 }
 
 /**
- * The tab's controller for day `day`. opts: {shareUrl(hashValue, extra)}. Returns {render(el), click(cell, ev) →
+ * The tab's controller for day `day`. opts: {shareUrl(hashValue, extra), log(entry) (app.game.log: a finished daily
+ * game goes into the diary, DECISIONS A343)}. Returns {render(el), click(cell, ev) →
  * handled?, hover(cell), open(code) (a code from a link), enter(el), leave()}.
  */
-export function partidaTab(app, data, { shareUrl }, day) {
+export function partidaTab(app, data, { shareUrl, log = () => false }, day) {
   const lang = country().lang;
   const saved = loadSaved();
   let mode = saved.mode === "free" ? "free" : "daily";
@@ -451,7 +452,9 @@ export function partidaTab(app, data, { shareUrl }, day) {
   function finish(g) {
     if (!counts()) return;
     const s = loadSaved();
-    save({ stats: P.recordResult(s.stats, day, P.heritageVictory(data, P.territory(g)).won, !!g.governor) });
+    const won = P.heritageVictory(data, P.territory(g)).won;
+    save({ stats: P.recordResult(s.stats, day, won, !!g.governor) });
+    if (g.cities.length) log({ k: "pt", day, cells: g.cities.map((c) => c.cell), gov: g.governor ?? null, won });
   }
 
   function after(store = true) {

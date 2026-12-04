@@ -26,6 +26,7 @@ import * as A from "./album.js";
 import * as M from "./modes.js";
 import * as L from "./levels.js";
 import * as D from "./diary.js";
+import * as V from "./visits.js";
 import * as C from "./camino.js";
 import { flatCover, flatLayer } from "./flatMap.js";
 import { albumCard, renderAlbum } from "./albumPanel.js";
@@ -102,14 +103,31 @@ export function install(app) {
       return [...cells].some((c) => isLand(c) && P.cellKm(w.grid, proj, c, today.cell) <= P.HIT_KM);
     },
     // The diary's one hook (diary.js, DECISIONS A140): an entry, written over what is stored now, a hex or request
-    // with the codes of the place its cell lies in; the open tab repaints its panel.
+    // with the codes of the place its cell lies in, a «Tres ciudades» game with those of each founding (A343); the
+    // open tab repaints its panel.
     log(entry) {
-      const e = entry.k === "xp" ? entry : { ...entry, ...D.placeIds(w.raw, entry.cell, fipsSet) };
+      const ids = (cell) => D.placeIds(w.raw, cell, fipsSet);
+      const e = entry.k === "xp" ? entry : entry.cells ? { ...entry, fips: entry.cells.map((c) => ids(c).fips),
+        munis: entry.cells.map((c) => ids(c).muni) } : { ...entry, ...ids(entry.cell) };
       const ok = D.record(safeStorage(), diaryKey(), e, fipsSet);
       if (ok && dock && game && tab === "diary") paintDiary();
       return ok;
     },
+    // The advisors remember (memoria.js, DECISIONS A344, A345): what advisor `key` recalls from the diary for its voice
+    // file `doc`, in words, or null; and the day its panel is opened (visits.js). memoria.js loads the first time a panel
+    // has something to remember: with an empty diary and no earlier visit there is nothing, and it does not load.
+    memory(key, doc) {
+      const today = P.dayNumber(), entries = D.read(safeStorage(), diaryKey(), fipsSet), visits = loadSaved(V.KEY);
+      if (!entries.length && V.lastSeen(visits, key, today) == null) return Promise.resolve(null);
+      return memoria().then((M) => M.recall(app, key, doc, { c: { w, isLand, placeOf }, today, entries, visits }));
+    },
+    visited(key) {
+      save(V.visit(loadSaved(V.KEY), key, P.dayNumber()), V.KEY);
+      return Promise.resolve();
+    },
   };
+  let memoriaLoad = null;
+  const memoria = () => (memoriaLoad ||= import("./memoria.js").catch((err) => { memoriaLoad = null; throw err; }));
 
   // --- top-bar button and URL ---------------------------------------------------------------------------------
   const btn = app.ui.addTopButton({
@@ -591,7 +609,7 @@ export function install(app) {
     partidaLoad
       .then(({ m, d }) => {
         if (!game || !d) throw new Error("partida data unavailable");
-        partida ||= m.partidaTab(app, d, { shareUrl }, game.day);
+        partida ||= m.partidaTab(app, d, { shareUrl, log: app.game.log }, game.day);
         if (partidaCode) partida.open(partidaCode);
         if (tab === PARTIDA && dock) render();
       })

@@ -649,11 +649,12 @@ columns adds up to the stage's km (E526); fountains from `osm_fuentes`; heat by 
 
 The game panel's last tab, «Diario» / "Logbook", is a dated record of what this browser played: the hex of the day
 (the place and the try, or the place that got away), the request (the advisor and what was asked, or that it went
-unmet) and each expedition sent («Expedición 12», which opens the card, and the card's own finding, quoted as it is;
+unmet), the daily «Tres ciudades» game (where the first city went, and who governed the rest if the player handed it
+over; a challenge from a link and the free game are not logged) and each expedition sent («Expedición 12», which opens the card, and the card's own finding, quoted as it is;
 past three in a day the rest fold away). An expedition line shows a finding only while card 12 of the deck is still the
 card that was dealt (same id and the same hex, value and first unit); after a rebuild that moved or changed it, the line
 says the card has changed and offers no button, so the sentence and the card it opens never differ. Days come newest first; the exact figures (tries, best distance, points,
-clues, mode, request tries) are in a closed fold under each day, and a place in a line flies the map there. A place
+clues, mode, request tries; for «Tres ciudades» the cities, who governed and the Heritage victory) are in a closed fold under each day, and a place in a line flies the map there. A place
 is named only while the hex still lies in the municipality the logbook kept (INE code); after a grid rebuild the
 line names the province, or no place. Milestones are worked out from the album: a province entering it, a
 community completed, a mode opened, and runs of 3, 7 and 30 days in a row on target (those thresholds are a game
@@ -665,7 +666,22 @@ cards. «Descargar imagen» saves the last seven days as a 1200 × 630 card; tod
 since a player a few hours behind (Canarias, America) may still be on yesterday's hex. Opening a card from the logbook
 closes the game panel, as any expedition card does; the next opening of the game comes back to the logbook. The logbook lives only in this
 browser (`<product>.diario`, docs/DATA_CONTRACTS.md); nothing is sent anywhere, and it does not feed the clues, the
-Unciv mod, the advisors or the expeditions (DECISIONS A140, A141, E393-E396).
+Unciv mod or the expeditions (DECISIONS A140, A141, A343, E393-E396). The advisors read it, below.
+
+**Advisors remember.** When an advisor's panel opens, its voice strip may start with one memory from the logbook,
+above the first line and tagged «Se acuerda de tu diario de a bordo» / "Remembers your logbook". Only the last seven
+days count. The ministry's own events come first (a request it asked for, met or not; a «Tres ciudades» game handed
+to it), then the newest event with a place (the hex of the day, a request met, a city founded; on the same day the
+request, then the game, then the hex), and with nothing logged, how many days it has been since the panel was last
+opened, if seven or more (that record, `<product>.consejeros`, keeps only the last day and the one before). The
+character then adds one rounded figure about the place from its ministry's lens: the comarca's irrigable share for
+Land, density for People, income for Prosperity, higher education for Knowledge, BIC for Culture, castles for the
+Military, solar irradiation for Energy, Social Security affiliations for the Economy, and for the Explorer the great
+river beside the hex, the sea or its height. Commerce says no figure by choice: its one measure by hex, the heavy vehicles of the traffic lens, needs the large traffic.json and is missing in the País Vasco, Baleares and Canarias.
+When the ministry has a voice line about that place, the strip opens on it. «Fuente y contexto» holds the exact
+figure, Spain's, the source, the logbook's date and a button that shows the place on the map. A place is named only
+while the hex still lies in the municipality the logbook kept, and the figure only then. «Otra voz» leaves the memory
+behind; Hacienda's strip never remembers (DECISIONS A344, A345, E653-E655).
 
 ## Expeditions
 

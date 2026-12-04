@@ -11,8 +11,11 @@
 //              kind (lens|wonder|novedad), id (the card's), line (novedad line or null), fp (expedicion/model.js cardPrint:
 //              the card's hex, value and first unit, so a rebuilt deck that keeps the id with another finding is told apart),
 //              cronista (true, and from = n, for a card the chronicler picked: the fixed counter did not move; else absent)}
+//   {k: "pt",  day, cells: [founding cell of each city, in founding order], fips: [one per cell], munis: [one per cell],
+//              gov (the advisor the game was handed to, partidaBase.js ADVISORS, or null), won (the Heritage victory)}
+//              a daily «Tres ciudades» game, once over (DECISIONS A343)
 // `fips` and `muni` are the INE codes of the province and the municipality the cell lay in (placeIds), so a rebuilt
-// grid never names the wrong place. An entry is known by "hex:day", "req:day" or "xp:n"; the first one written stays,
+// grid never names the wrong place. An entry is known by "hex:day", "req:day", "pt:day" or "xp:n"; the first one written stays,
 // so writing one again changes nothing. Entries of kinds this version does not know (a later version's) are kept as
 // they are when it writes and ignored when it reads; a document of a later version (v > 1) is never written over.
 //
@@ -20,11 +23,14 @@
 // the streaks are worked out from it on every read (days()), and an album win with no logged entry becomes a line that
 // names its province only. Games and requests with no date are counted, never given a guessed one; expeditions with no
 // date are given as the number they reached, because the counter skips cards and is no count (E394).
+import { country } from "../../app/country.js";
+import { dateOfDay } from "../../day.js";
 import { CLUES } from "./puzzle.js";
 import { MODES } from "./modes.js";
 import { guessesOf, validLevel } from "./levels.js";
 import { CONDITIONS, MAX_TRIES } from "./requests.js";
 import { provincesOf } from "./album.js";
+import { ADVISORS as GOVERNORS, CITIES } from "./partidaBase.js";
 
 /** The localStorage key's suffix: `<product>.diario`. */
 export const KEY = "diario";
@@ -35,7 +41,7 @@ export const MAX_PER_KIND = 1000;
 /** The streaks of won days that get a line (a convention of the game, DECISIONS E395). */
 export const STREAKS = Object.freeze([3, 7, 30]);
 /** The kinds this module knows, in their order within a day. */
-export const KINDS = Object.freeze(["hex", "req", "xp"]);
+export const KINDS = Object.freeze(["hex", "req", "pt", "xp"]);
 export const XP_KINDS = Object.freeze(["lens", "wonder", "novedad"]);
 
 const COND_IDS = new Set(CONDITIONS.map((c) => c.id));
@@ -52,6 +58,27 @@ const codeOrNull = (x) => x === null || shortId(x);
 export function placeIds(raw, cell, fipsSet) {
   const fips = raw.states[raw.owner[cell]]?.fips, muni = raw.counties[raw.county[cell]]?.geoid;
   return { fips: fipsSet.has(fips) ? fips : null, muni: muni ?? null };
+}
+
+/** A day's date as a heading writes it (diaryPanel.js, and the advisors' memories in memoria.js): «jueves, 3 de diciembre», with the year when it is not `today`'s. */
+export function dateText(day, today = day, opts = { weekday: "long", day: "numeric", month: "long" }) {
+  const d = dateOfDay(day), year = d.getFullYear() !== dateOfDay(today).getFullYear();
+  return new Intl.DateTimeFormat(country().locale, { ...opts, ...(year ? { year: "numeric" } : {}) }).format(d);
+}
+
+/** A province of world.json by its INE code: {name, states: [index]} or null. */
+export function province(raw, fips) {
+  const idx = raw.states.findIndex((s) => s.fips === fips);
+  return idx < 0 ? null : { name: raw.states[idx].name, states: [idx] };
+}
+
+/** A logged cell as a place: «Pájara (Las Palmas)» while the cell still lies in municipality `muni`, else province
+ *  `fips` alone (a rebuilt grid moved the cell), else null. Never a place the entry did not keep. c: {w, isLand(cell),
+ *  placeOf(cell)}. */
+export function hexPlace(c, cell, fips, muni) {
+  const at = c.isLand(cell) ? c.w.raw.counties[c.w.raw.county[cell]]?.geoid : undefined;
+  if (muni != null && at === muni) return { name: c.placeOf(cell), cells: [cell] };
+  return fips == null ? null : province(c.w.raw, fips);
 }
 
 // One stored entry, cleaned: a known kind with every field in range, or null.
@@ -75,6 +102,14 @@ function clean(e, fipsSet) {
       && (e.won ? place(e.cell) : e.tries === MAX_TRIES && e.cell === -1 && e.fips === null && e.muni === null);
     return ok ? { k, day, id: e.id, conds: [...conds], asker: e.asker, won: e.won, tries: e.tries, cell: e.cell,
       fips: e.fips, muni: e.muni } : null;
+  }
+  if (k === "pt") {
+    const n = Array.isArray(e.cells) ? e.cells.length : 0;
+    const codes = (list, ok) => Array.isArray(list) && list.length === n && list.every((x) => x === null || ok(x));
+    const ok = n >= 1 && n <= CITIES && e.cells.every(natInt) && new Set(e.cells).size === n
+      && codes(e.fips, (x) => fipsSet.has(x)) && codes(e.munis, shortId)
+      && (e.gov === null || GOVERNORS.includes(e.gov)) && typeof e.won === "boolean";
+    return ok ? { k, day, cells: [...e.cells], fips: [...e.fips], munis: [...e.munis], gov: e.gov, won: e.won } : null;
   }
   if (k === "xp") {
     const ok = posInt(e.n) && posInt(e.from) && e.from <= e.n && XP_KINDS.includes(e.kind) && shortId(e.id)
@@ -151,14 +186,15 @@ export function record(storage, key, entry, fipsSet) {
   }
 }
 
-// The order of a day's lines (E393): the hex (or the album's win), the album's milestones, the request, the expeditions.
-const LINE_ORDER = ["hex", "album", "new", "community", "mode", "streak", "req", "xp"];
+// The order of a day's lines (E393): the hex (or the album's win), the album's milestones, the request, «Tres ciudades»,
+// the expeditions.
+const LINE_ORDER = ["hex", "album", "new", "community", "mode", "streak", "req", "pt", "xp"];
 
 /**
  * The diary as it is read: logged entries and what the album gives, grouped by day, newest first.
  * {entries: read()'s, view: album.js albumView (or null without an album), stats (the game's), requestStats, expeditions
  * (the expedition counter)}. Returns {days: [{day, items}], undated: {games, requests, upTo}, first (the oldest day, or
- * null), dated: {hex (logged or from the album), req, xp}}. `undated.upTo` is a number, never a count: the expeditions up
+ * null), dated: {hex (logged or from the album), req, pt, xp}}. `undated.upTo` is a number, never a count: the expeditions up
  * to it have no date (the counter before the first logged one, which the button may have moved past skipped cards, or
  * the counter itself when none is logged). Items are the entries themselves and {k: "album", fips} (a win the album
  * holds and the diary does not), {k: "new", fips}, {k: "community", code}, {k: "mode", id}, {k: "streak", n}.
@@ -199,7 +235,7 @@ export function days({ entries, view = null, stats = null, requestStats = null, 
   const list = [...byDay.entries()].sort((a, b) => b[0] - a[0]).map(([day, items]) => ({ day, items: sortItems(items) }));
   // The chronicler's cards leave the fixed counter alone, so only the fixed order's say where the undated ones end.
   const xp = of("xp"), firstXp = xp.filter((e) => !e.cronista).reduce((a, e) => (!a || e.n < a.n ? e : a), null);
-  const dated = { hex: of("hex").length + albumOnly, req: of("req").length, xp: xp.length };
+  const dated = { hex: of("hex").length + albumOnly, req: of("req").length, pt: of("pt").length, xp: xp.length };
   return {
     days: list,
     first: list.length ? list[list.length - 1].day : null,

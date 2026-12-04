@@ -8,12 +8,11 @@
 import { country } from "../../app/country.js";
 import { safeStorage } from "../../app/storage.js";
 import { FLY_SCALE, flyToMark } from "../../app/flyToCells.js";
-import { dateOfDay } from "../../day.js";
 import { esc, int } from "../../format.js";
 import { t } from "../../i18n.js";
 import { cardFor, cardPrint, cardText, contextOf, loadDeck, placeCells, placeOf as cardPlace, readCounter } from "../expedicion/model.js";
 import { openHash } from "../novedades/model.js";
-import { days, weekRows } from "./diary.js";
+import { dateText, days, hexPlace, province, weekRows } from "./diary.js";
 import { diaryCard } from "./diaryCard.js";
 import { CLUES } from "./puzzle.js";
 import { guessesOf } from "./levels.js";
@@ -27,26 +26,6 @@ const PLACE = "\u0001"; // stands for {place} while a line is formatted, so the 
 export const XP_FAILED = Object.freeze({ failed: true });
 
 // --- words (no DOM; tests/test_game_diary_js.py and tests/test_web_copy.py read them) -----------------------------
-
-/** A day's date as a heading writes it: «jueves, 3 de diciembre», with the year when it is not `today`'s. */
-export function dateText(day, today = day, opts = { weekday: "long", day: "numeric", month: "long" }) {
-  const d = dateOfDay(day), year = d.getFullYear() !== dateOfDay(today).getFullYear();
-  return new Intl.DateTimeFormat(country().locale, { ...opts, ...(year ? { year: "numeric" } : {}) }).format(d);
-}
-
-/** A province of world.json by its INE code: {name, states: [index]} or null. */
-function province(c, fips) {
-  const idx = c.w.raw.states.findIndex((s) => s.fips === fips);
-  return idx < 0 ? null : { name: c.w.raw.states[idx].name, states: [idx] };
-}
-
-/** A logged hex as a place: «Pájara (Las Palmas)» while the cell still lies in municipality `muni`, else province
- *  `fips` alone (a rebuilt grid moved the cell), else null. Never a place the entry did not keep. */
-function hexPlace(c, cell, fips, muni) {
-  const at = c.isLand(cell) ? c.w.raw.counties[c.w.raw.county[cell]]?.geoid : undefined;
-  if (muni != null && at === muni) return { name: c.placeOf(cell), cells: [cell] };
-  return fips == null ? null : province(c, fips);
-}
 
 /** Expedition `item`'s card: card n of the deck (what #expedicion=n opens), only while it is still the card that was
  *  dealt, by kind, id, novedad line and print (expedicion/model.js cardPrint). Null when a rebuilt deck moved it, dropped
@@ -81,7 +60,7 @@ export function itemText(item, c) {
     }
     case "album":
     case "new": {
-      const place = province(c, item.fips);
+      const place = province(c.w.raw, item.fips);
       return place && placed(item.k === "album" ? "game.diary.hex.album" : "game.diary.album.new", {}, place);
     }
     case "community": {
@@ -97,6 +76,13 @@ export function itemText(item, c) {
       if (!item.won) return line(t("game.diary.req.lost", { role }));
       const conds = askList(item.conds.map((id) => COND.get(id))), place = hexPlace(c, item.cell, item.fips, item.muni);
       return place ? placed("game.diary.req.won", { role, conds }, place) : line(t("game.diary.req.wonPlain", { role, conds }));
+    }
+    case "pt": {
+      // The first city names the game; a game handed to an advisor says who played the rest (DECISIONS A343).
+      const place = hexPlace(c, item.cells[0], item.fips[0], item.munis[0]);
+      if (!place) return line(t("game.diary.pt.plain"));
+      if (item.gov) return placed("game.diary.pt.gov", { role: t(`adv.${item.gov}.role`) }, place);
+      return placed(`game.diary.pt.${item.cells.length}`, {}, place);
     }
     case "xp": {
       // The button that opens card n shows only once the deck says card n is still the one that was dealt.
@@ -115,7 +101,8 @@ export function itemText(item, c) {
   }
 }
 
-/** A day's exact figures, for its closed fold: the hex game's and the request's, as their panels gave them. */
+/** A day's exact figures, for its closed fold: the hex game's, the request's and «Tres ciudades»'s, as their panels
+ *  gave them. */
 export function exactLines(items) {
   return items.flatMap((x) => {
     if (x.k === "hex") {
@@ -123,6 +110,10 @@ export function exactLines(items) {
       const line = t("game.diary.exact.hex", { tries: x.tries, max: guessesOf(level), km: t("game.km", { n: int(x.best) }),
         points: t("game.points", { n: x.points }), clues: x.clues, cluesMax: CLUES.length, mode: t(`game.mode.${x.mode}`) });
       return [level > 1 ? `${line} · ${t("game.diary.exact.level", { n: level })}` : line];
+    }
+    if (x.k === "pt") {
+      return [t("game.diary.exact.pt", { n: x.cells.length, gov: x.gov ? t(`adv.${x.gov}.role`) : "—",
+        won: t(x.won ? "game.diary.yes" : "game.diary.no") })];
     }
     return x.k === "req" ? [t("game.diary.exact.req", { tries: x.tries, max: MAX_TRIES })] : [];
   });
@@ -141,15 +132,15 @@ export function undatedLines(u) {
 
 /** What the diary holds, one line per kind that has any (album days count as hex games: they are dated). */
 export function totalLines(dated) {
-  return ["hex", "req", "xp"].filter((k) => dated[k] > 0).map((k) => t(`game.diary.totals.${k}`, { n: dated[k] }));
+  return ["hex", "req", "pt", "xp"].filter((k) => dated[k] > 0).map((k) => t(`game.diary.totals.${k}`, { n: dated[k] }));
 }
 
 /** The week card's rows with their words: weekRows() plus {date, text}; today's and yesterday's texts never name a
  *  place, an older hex's says whether it was found there. */
 export function cardRows(list, today, c) {
   return weekRows(list, today).map((r) => {
-    const fresh = r.fresh && province(c, r.fips);
-    const place = fresh ? null : r.cell != null ? hexPlace(c, r.cell, r.fips, r.muni) : r.fips ? province(c, r.fips) : null;
+    const fresh = r.fresh && province(c.w.raw, r.fips);
+    const place = fresh ? null : r.cell != null ? hexPlace(c, r.cell, r.fips, r.muni) : r.fips ? province(c.w.raw, r.fips) : null;
     const text = r.today ? t("game.diary.card.today") : r.yesterday ? t("game.diary.card.yesterday")
       : fresh ? t("game.diary.card.new", { place: fresh.name })
       : place && r.hex ? t(r.hex.won ? "game.diary.card.hexWon" : "game.diary.card.hexLost", { place: place.name }) : "";
