@@ -246,6 +246,22 @@ comunidad frente a la de España, hasta $storm_high_es %; sin costa, ninguna; la
 |---|---|---|---|
 $storm_rows_es
 
+### Viento y sol
+
+El $wind_resource_es ($wind_tech_es) está en las casillas cuyo viento medio a 100 m llega a $wind_times_es veces el de
+España ($wind_cutoff_es m/s, Global Wind Atlas 4.0), y el $sun_resource_es ($sun_tech_es), en las que llegan a
+$sun_times_es veces su irradiación solar ($sun_cutoff_es kWh/m² al año, PVGIS 5.3). Se quedan sin él las casillas con
+el $renew_zoned_es % o más de su tierra en la sensibilidad ambiental máxima de la zonificación del Ministerio para la
+Transición Ecológica, que es orientativa: $wind_dropped_es de $wind_above_es para el viento y $sun_dropped_es de
+$sun_above_es para el sol. Lo tienen $wind_tiles_es y $sun_tiles_es casillas. Un $wind_farm_es o un $sun_farm_es da
++$renew_production_es de producción. El corte, la regla, las tecnologías y la producción son convención.
+
+### Balnearios
+
+Las $spa_resource_es, un lujo del mod, están donde los $spa_n_es balnearios del programa de termalismo del Imserso
+($spa_boe_es), que no son todos los de España; quedan $spa_placed_es casillas. Un $spa_improvement_es ($spa_tech_es)
+da +$spa_culture_es de cultura. La tecnología y la cultura son convención.
+
 ### Cañadas reales
 
 Empiezan con camino las casillas con $canadas_min_km_es km o más de los quince itinerarios de la Red Nacional de Vías
@@ -491,6 +507,22 @@ to $storm_high_en%; none without a coast; every other civilization, $storm_base_
 | Community | Days a year | Against Spain | Storm a turn (%) |
 |---|---|---|---|
 $storm_rows_en
+
+### Wind and sun
+
+The $wind_resource_en ($wind_tech_en) is on the tiles whose mean wind at 100 m reaches $wind_times_en times Spain's
+($wind_cutoff_en m/s, Global Wind Atlas 4.0), and the $sun_resource_en ($sun_tech_en) on those that reach $sun_times_en
+times its solar irradiation ($sun_cutoff_en kWh/m² a year, PVGIS 5.3). Tiles with $renew_zoned_en% or more of their land
+in the highest environmental sensitivity of the Ministry for the Ecological Transition's zoning, which is guidance only,
+go without: $wind_dropped_en of $wind_above_en for the wind and $sun_dropped_en of $sun_above_en for the sun.
+$wind_tiles_en and $sun_tiles_en tiles have them. A $wind_farm_en or a $sun_farm_en gives +$renew_production_en
+production. The cut-off, the rule, the technologies and the production are convention.
+
+### Spas
+
+$spa_resource_en, a luxury of the mod, are where the $spa_n_en spas of the Imserso Thermal Programme are ($spa_boe_en),
+which are not every spa in Spain; $spa_placed_en tiles have it. A $spa_improvement_en ($spa_tech_en) gives
++$spa_culture_en culture. The technology and the culture are convention.
 
 ### Royal drove roads
 

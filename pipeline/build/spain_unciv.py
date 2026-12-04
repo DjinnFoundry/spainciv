@@ -22,7 +22,10 @@ DESIGNATIONS below):
   resource's turn after its designations; Horses
   and Cattle by heads, after every other resource so they only take the tiles still free (place_census_areas). Unciv
   lets cattle stand only on Grassland and cotton only on grassland and flood plains, so most of their comarcas (the
-  green north, the plains of the Guadalquivir) get no tile.
+  green north, the plains of the Guadalquivir) get no tile. Sheep keep only their designations: the comarcas with 3
+  times Spain's sheep per km² have no Hill tile, the only terrain Unciv lets sheep stand on.
+* last, on the tiles still free: the mod's spa waters where the Imserso's spas are (spain_unciv_balnearios), then its
+  wind and sun on the tiles that reach their cut-off against Spain's mean (spain_unciv_renovables).
 No cheese or other ham: Unciv has no such resource. The map names the mod (MOD_NAME) because of the pig.
 
 Nations (COMMUNITY_NATIONS, CITY_STATES, nations()): the mod adds the 17 autonomous communities as civilizations and
@@ -79,6 +82,8 @@ from . import spain_unciv_repoblar as repoblar
 from . import spain_unciv_huelgas as huelgas
 from . import spain_unciv_sismo as sismo
 from . import spain_unciv_temporal as temporal
+from . import spain_unciv_renovables as renovables
+from . import spain_unciv_balnearios as balnearios
 from .spain_repoblacion import overlap
 from .spain_livestock import comarca_cells, comarca_km2
 from .spain_longevity import OLD_FROM, OLDEST_FROM, census_is_provisional, oldest_old_index
@@ -93,7 +98,7 @@ REQUIRES = ["world.json", "cities.json", "resources.json", "lenses.json", "_worl
             *spain_wellbeing.SOURCES, "miteco_repoblaciones", "fiestas_interes_turistico", "fiestas_autonomicas",
             "wikidata_maravillas", "fega_silos", "miteco_vias_pecuarias", "simo_aceite", *caza.SOURCES,
             "escasez.json", "inpro_rogativas", "_torres", spain_nombres.BABIES, *nursery.SOURCES, "patentes.json",
-            "cortes.json", "huelgas.json", "sismo.json", "avisos.json"]
+            "cortes.json", "huelgas.json", "sismo.json", "avisos.json", "parque.json", "balnearios.json"]
 PRODUCES = ["unciv.json"]
 COUNTRIES = ("es",)
 
@@ -156,7 +161,7 @@ DESIGNATIONS = {
 # tile of its comarcas (the marshes of the Guadalquivir), while wine finds plains in the same area.
 ORDER = ["Iron", "Horses", "Coal", "Oil", "Aluminum", "Uranium", "Gold Ore", "Silver", "Copper", "Marble", "Salt",
          "Cotton", "Wine", "Cerdo ibérico", "Citrus", "Spices", "Cattle", "Sheep", "Fish", "Bananas", "Wheat", "Olives",
-         "Stone", caza.RESOURCE]
+         "Stone", caza.RESOURCE, balnearios.SPA_WATERS, renovables.WIND, renovables.SUN]
 WONDER = ("Rock of Gibraltar", "Gibraltar")  # Unciv's natural wonder, and the Natural Earth country it stands on
 
 # The autonomous communities as Unciv nations, by INE code (pipeline/sources/es/provinces.py COMMUNITIES): the nation's
@@ -208,7 +213,9 @@ BIAS_TERRAINS = ("Coast", "Hill", "Mountain", "Forest", "Marsh", "Grassland", "P
 UNIQUE_MIN_TILES = 2
 # Resources the unique never goes to: the deer, one tile in each province past a convention's cut-off (E448), would
 # turn that convention into a community's mark (Castilla-La Mancha holds 3 of the 5 and would trade its wine for them).
-NOT_UNIQUE = {caza.RESOURCE}
+# The wind, the sun and the spa waters (A314, A315) are placed last on whatever is left, and would be a convention's
+# mark too.
+NOT_UNIQUE = {caza.RESOURCE, renovables.WIND, renovables.SUN, balnearios.SPA_WATERS}
 # Editorial picks over the rule (E90): what anyone expects of these communities, each on tiles the community holds
 # (the build fails if it holds none). The rule gave Galicia iron, Extremadura stone, Asturias horses and Castilla y
 # León uranium, which stays hidden until Atomic Theory.
@@ -647,6 +654,14 @@ def build() -> None:
     deer_placed, deer_unplaced = place_census_areas({caza.RESOURCE: deer}, grid, tiles)
     placed.update(deer_placed)
     unplaced.update(deer_unplaced)
+    # The spa waters, then the wind and the sun, on the tiles still free (A314, A315).
+    spa_doc = load_web("balnearios.json")
+    spa_placed, spa_unplaced = place_points(balnearios.SPA_WATERS, balnearios.points(spa_doc, fine), grid, tiles)
+    placed[balnearios.SPA_WATERS] += spa_placed
+    unplaced[balnearios.SPA_WATERS] += spa_unplaced
+    renewables = renovables.place(lens_files.load(), load_web("parque.json"), fine, grid, tiles)
+    for k in renovables.KINDS:
+        placed[k.resource] += renewables[k.key]["tiles"]
     census_areas = {**livestock, **crops}
     drove_roads = canadas.place(grid, tiles, proj, load_interim_payload("miteco_vias_pecuarias")["data"])
 
@@ -723,6 +738,8 @@ def build() -> None:
         "strikes": huelgas.summary(load_web("huelgas.json"), nation_list),
         "earthquakes": sismo.summary(load_web("sismo.json"), nation_list),
         "coastal_storms": temporal.summary(load_web("avisos.json"), world, nation_list),
+        "renewables": renovables.summary(renewables),
+        "spas": balnearios.summary(spa_doc, spa_placed, spa_unplaced),
     }
     write_web("unciv.json", {"summary": summary, "map": doc,
                              "bare": {k: bare[k] for k in ("startingLocations", "description")}})

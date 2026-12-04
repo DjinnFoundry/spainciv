@@ -68,6 +68,8 @@ from functools import cached_property
 from ..core.hexgrid import HexGrid, components
 from ..core.raster import Canvas
 from .spain_unciv_almazara import MOD_RESOURCES as OLIVE_RESOURCES
+from .spain_unciv_balnearios import MOD_RESOURCES as SPA_RESOURCES
+from .spain_unciv_renovables import MOD_RESOURCES as RENEWABLE_RESOURCES
 from .world import COAST_DEPTH_M, GROUP_ID, LAKE, LAND, MOUNTAINS, PEAKS
 
 UNCIV_RELEASE = "5.0.1"  # https://github.com/yairm210/Unciv/releases/tag/5.0.1 (2026-11-17)
@@ -126,10 +128,11 @@ MOD_RESOURCES = {
         "improvement": "Pasture", "improvementStats": {"gold": 1}, "uniques": ["Doesn't generate naturally"],
     },
 }
-# Spain's olives and olive oil (spain_unciv_almazara, A157, E428) are mod resources too. A resource without terrain
-# (made only by a building) gets an empty set. They are merged here, at import, so every module that reads
-# MOD_RESOURCES or RESOURCES (spain_unciv, play.py, without_mod) sees the same mod whatever it imported first.
-MOD_RESOURCES |= OLIVE_RESOURCES
+# Spain's olives and olive oil (spain_unciv_almazara, A157, E428), the wind and the sun (spain_unciv_renovables, A314)
+# and the spa waters (spain_unciv_balnearios, A315) are mod resources too. A resource without terrain (made only by a
+# building) gets an empty set. They are merged here, at import, so every module that reads MOD_RESOURCES or RESOURCES
+# (spain_unciv, play.py, without_mod) sees the same mod whatever it imported first.
+MOD_RESOURCES |= OLIVE_RESOURCES | RENEWABLE_RESOURCES | SPA_RESOURCES
 RESOURCES |= {name: (r["resourceType"], set(r.get("terrainsCanBeFoundOn", ())), 0) for name, r in MOD_RESOURCES.items()}
 # TileResources.json "revealedBy": the technology before which a strategic resource does not show on the map, and a
 # tile of it counts for no tile filter (Tile.kt: matchesSingleTerrainFilter needs canSeeResource).

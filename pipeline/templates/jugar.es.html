@@ -663,11 +663,40 @@ summary { cursor: pointer; color: var(--gold); }
     <li>Convención: el castigo. Mientras dura uno no llega otro temporal.</li>
   </ul>
 
+  <h2>Viento y sol</h2>
+  <p>Dos recursos del mod que se ven al descubrir su tecnología: el <b>$wind_resource</b> ($wind_tech) y el
+  <b>$sun_resource</b> ($sun_tech). Un obrero los mejora con un <b>$wind_farm</b> o un <b>$sun_farm</b>, que tarda
+  $renew_turns turnos y da +$renew_production de producción.</p>
+  <p>Lo que es dato: cada casilla toma la media de sus hexágonos de tierra en las lentes del viento a 100 m (Global Wind
+  Atlas 4.0) y de la irradiación solar (PVGIS 5.3). La media de España es $wind_spain m/s y $sun_spain kWh/m² al año. La
+  zonificación ambiental para renovables del Ministerio para la Transición Ecológica pone el $wind_zoning_pct % de España
+  en sensibilidad máxima para la eólica y el $sun_zoning_pct % para la solar; el Ministerio la da como orientativa.</p>
+  <p>Lo que es del juego:</p>
+  <ul>
+    <li>Convención: hay $wind_resource en las casillas que llegan a $wind_times veces la media ($wind_cutoff m/s). Son
+      $wind_above, y $wind_dropped de ellas tienen el $renew_zoned % o más de su tierra en sensibilidad máxima y se
+      quedan sin él. Lo tienen $wind_tiles: solo va en llanura, pradera, colinas, desierto o tundra, y en casillas sin
+      otro recurso.</li>
+    <li>Convención: hay $sun_resource en las casillas que llegan a $sun_times veces la media ($sun_cutoff kWh/m²). Son
+      $sun_above, y $sun_dropped de ellas se quedan sin él por la misma regla. Lo tienen $sun_tiles.</li>
+    <li>Convención: la tecnología, los turnos y la producción.</li>
+  </ul>
+
+  <h2>Balnearios</h2>
+  <p>Un lujo del mod, las <b>$spa_resource</b>, donde están los $spa_n balnearios del programa de termalismo del Imserso
+  (anexo III de la convocatoria, $spa_boe), en el centro de su municipio. La lista solo trae los balnearios del
+  programa, no todos los de España. Como cualquier recurso de un punto, los que caen junto a otro cuentan como uno
+  ($spa_joined) y $spa_unplaced no encuentran casilla libre: quedan $spa_placed casillas.</p>
+  <ul>
+    <li>Convención: un obrero construye un <b>$spa_improvement</b> con $spa_tech, por las termas romanas. Da
+      +$spa_culture de cultura, y el lujo cuenta para la felicidad como cualquier otro.</li>
+  </ul>
+
   <h2>Créditos</h2>
   <p>Mapa: <a href="$url/">$product</a>, con datos del IGN, Copernicus (CORINE Land Cover 2018), NOAA (ETOPO1),
   Natural Earth, el IGME, el INE y el Ministerio de Agricultura; Estatutos de Autonomía en el BOE; los incendios, del
   EFFIS (Copernicus); las repoblaciones, las vías pecuarias, los escenarios de sequía y los cortes de luz, del Ministerio para la Transición Ecológica; las fiestas, de la Secretaría de
-  Estado de Turismo y de las comunidades autónomas; las rogativas, de INPRO (Domínguez-Castro y otros, 2021, CC0); las torres de la costa y los saqueos, de Wikidata (CC0); las huelgas, del Ministerio de Trabajo y Economía Social y la Seguridad Social; la peligrosidad sísmica, del IGN; los avisos costeros, de AEMET. El mod se publica con licencia CC BY 4.0.
+  Estado de Turismo y de las comunidades autónomas; las rogativas, de INPRO (Domínguez-Castro y otros, 2021, CC0); las torres de la costa y los saqueos, de Wikidata (CC0); las huelgas, del Ministerio de Trabajo y Economía Social y la Seguridad Social; la peligrosidad sísmica, del IGN; los avisos costeros, de AEMET; el viento, del Global Wind Atlas (CC BY 4.0); la irradiación, de PVGIS (Comisión Europea, CC BY 4.0); la zonificación para renovables, del Ministerio para la Transición Ecológica; los balnearios, del Imserso (BOE). El mod se publica con licencia CC BY 4.0.
   Unciv es de Yair Morgenstern y sus colaboradores (MPL 2.0).</p>
 </main>
 </body>

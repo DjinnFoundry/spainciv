@@ -57,6 +57,8 @@ from .build import spain_unciv_repoblar as repoblar
 from .build import spain_unciv_huelgas as huelgas
 from .build import spain_unciv_sismo as sismo
 from .build import spain_unciv_temporal as temporal
+from .build import spain_unciv_renovables as renovables
+from .build import spain_unciv_balnearios as balnearios
 from .core.archive import zip_bytes
 from .core.paths import ROOT
 from .core.store import read_web
@@ -94,10 +96,10 @@ EVENT_FEATURES = (fire, fiestas, drought, cortes, canadas, raids, huelgas, sismo
 # The modules that add buildings, improvements or resources with icons and texts of their own: each offers
 # buildings(summary), improvements(summary), translations(summary, lang) and icons(summary) (kind, English name,
 # shapes); a new one joins this tuple.
-MOD_FEATURES = (sismo,)
+MOD_FEATURES = (sismo, renovables, balnearios)
 # The modules whose numbers the page and the README show: page_fields(summary, lang), its tables under keys ending in
 # TABLE (rows of cells, the first column text).
-PAGE_FEATURES = (huelgas, sismo, temporal)
+PAGE_FEATURES = (huelgas, sismo, temporal, renovables, balnearios)
 TABLE = "_rows"
 
 LICENSE = """The map in maps/, the nations in jsons/ and the images in Images/ are published under the Creative Commons
@@ -121,7 +123,11 @@ supply indices (TIEPI) of the Ministerio para la Transición Ecológica y el Ret
 their source (Ley 37/2007). The strike's chances come from the strike statistics of the Ministerio de Trabajo y Economía
 Social and the Social Security's registered employees, reused citing their source; the earthquake's, from the seismic
 hazard map of the Instituto Geográfico Nacional (CC BY 4.0); the storm's, from AEMET's Meteoalerta warnings archive
-(AEMET OpenData, reused citing AEMET as the source).
+(AEMET OpenData, reused citing AEMET as the source). The wind and the sun come from the Global Wind Atlas 4.0 (DTU and
+World Bank, CC BY 4.0) and PVGIS 5.3 (European Commission JRC, CC BY 4.0), with the environmental zoning for renewable
+energy of the Ministerio para la Transición Ecológica y el Reto Demográfico, reused citing their source (Ley 37/2007);
+the spa waters, from annex III of the Imserso Thermal Programme's call in the BOE (BOE-A-2026-23163), reused under the
+BOE's conditions.
 """
 
 
@@ -634,6 +640,13 @@ def resource_texts(summary: dict, lang: str) -> dict[str, tuple[str, str, str]]:
     filled in."""
     texts = template_json("unciv-resources.json", lang)
     numbers = {"horse_density": f"{summary['horse_density']:g}", "horse_comarcas": summary["horse_comarcas"],
+               "spa_n": summary["spas"]["spas"], "spa_joined": summary["spas"]["joined"],
+               "spa_unplaced": summary["spas"]["unplaced"],
+               **{f"{k.key}_{f}": num(summary["renewables"][k.key][f], k.decimals, lang) for k in renovables.KINDS
+                  for f in ("cutoff", "spain_mean")},
+               **{f"{k.key}_times": num(k.times, 2, lang) for k in renovables.KINDS},
+               **{f"{k.key}_{f}": summary["renewables"][k.key][f] for k in renovables.KINDS
+                  for f in ("above", "dropped_by_zoning")},
                "cattle_density": f"{summary['cattle_density']:g}", "cattle_comarcas": summary["cattle_comarcas"],
                "cattle_comarca_tiles": summary["cattle_comarca_tiles"],
                "deer_density": f"{summary['deer']['times']:g}", "deer_provinces": len(summary["deer"]["provinces"]),

@@ -641,11 +641,40 @@ summary { cursor: pointer; color: var(--gold); }
     <li>Convention: the penalty. While one runs no other storm comes.</li>
   </ul>
 
+  <h2>Wind and sun</h2>
+  <p>Two resources of the mod that show once you discover their technology: the <b>$wind_resource</b> ($wind_tech) and
+  the <b>$sun_resource</b> ($sun_tech). A Worker improves them with a <b>$wind_farm</b> or a <b>$sun_farm</b>, which
+  takes $renew_turns turns and gives +$renew_production production.</p>
+  <p>What is data: each tile takes the mean of its land hexes in the lenses of the wind at 100 m (Global Wind Atlas 4.0)
+  and of solar irradiation (PVGIS 5.3). Spain's mean is $wind_spain m/s and $sun_spain kWh/m² a year. The Ministry for
+  the Ecological Transition's environmental zoning for renewables puts $wind_zoning_pct% of Spain in the highest
+  sensitivity for wind and $sun_zoning_pct% for solar; the Ministry gives it as guidance only.</p>
+  <p>What is the game's:</p>
+  <ul>
+    <li>Convention: the $wind_resource is on the tiles that reach $wind_times times the mean ($wind_cutoff m/s). There
+      are $wind_above, and $wind_dropped of them have $renew_zoned% or more of their land in the highest sensitivity and
+      go without it. $wind_tiles have it: it only stands on plains, grassland, hills, desert or tundra, on tiles with no
+      other resource.</li>
+    <li>Convention: the $sun_resource is on the tiles that reach $sun_times times the mean ($sun_cutoff kWh/m²). There
+      are $sun_above, and $sun_dropped of them go without it by the same rule. $sun_tiles have it.</li>
+    <li>Convention: the technology, the turns and the production.</li>
+  </ul>
+
+  <h2>Spas</h2>
+  <p>A luxury of the mod, <b>$spa_resource</b>, where the $spa_n spas of the Imserso Thermal Programme are (annex III of
+  the call, $spa_boe), at their municipality's centre. The list only has the programme's spas, not every spa in Spain.
+  Like any point resource, those next to another count as one ($spa_joined) and $spa_unplaced find no free tile:
+  $spa_placed tiles have it.</p>
+  <ul>
+    <li>Convention: a Worker builds a <b>$spa_improvement</b> with $spa_tech, for the Roman baths. It gives
+      +$spa_culture culture, and the luxury counts for happiness like any other.</li>
+  </ul>
+
   <h2>Credits</h2>
   <p>Map: <a href="$url/">$product</a>, with data from IGN, Copernicus (CORINE Land Cover 2018), NOAA (ETOPO1),
   Natural Earth, IGME, INE and the Spanish Ministry of Agriculture; Statutes of Autonomy from the BOE; the fires from
   EFFIS (Copernicus); the planting, the drove roads, the drought scenarios and the power cuts from the Ministry for the Ecological Transition; the fiestas from the Secretaría de
-  Estado de Turismo and the autonomous communities; the rogations from INPRO (Domínguez-Castro and others, 2021, CC0); the coastal watchtowers and the raids from Wikidata (CC0); the strikes from the Ministry of Labour and Social Economy and the Social Security; the seismic hazard from IGN; the coastal warnings from AEMET. The mod is published under the CC BY 4.0 licence.
+  Estado de Turismo and the autonomous communities; the rogations from INPRO (Domínguez-Castro and others, 2021, CC0); the coastal watchtowers and the raids from Wikidata (CC0); the strikes from the Ministry of Labour and Social Economy and the Social Security; the seismic hazard from IGN; the coastal warnings from AEMET; the wind from the Global Wind Atlas (CC BY 4.0); the irradiation from PVGIS (European Commission, CC BY 4.0); the renewables zoning from the Ministry for the Ecological Transition; the spas from Imserso (BOE). The mod is published under the CC BY 4.0 licence.
   Unciv is by Yair Morgenstern and its contributors (MPL 2.0).</p>
 </main>
 </body>
