@@ -317,6 +317,9 @@ file also feeds the Land advisor; the Imserso spas lens, `balnearios`; the two c
 `"labels_from": "<lens id>"` and carries only its own `names`, in that lens's order; the map copies the other lens's
 `labels` when it loads (`main.js`, checked by `check`). No lens of either map uses it since E614 moved `crime_type`
 to its own `places_from` file; it stays for the lenses other branches may add. A lens with one line per province says `"labels_by": "state"` instead of `labels`: `names`
+file also feeds the Land advisor; the Imserso spas lens, `balnearios`; the categorical radon lens, `radon`). A lens that lists the same places per hex as another lens says `"labels_from": "<lens id>"` and
+carries only its own `names`, in that lens's order; the map copies the other lens's `labels` when it loads (Spain's
+`crime_type` from `crime`). A lens with one line per province says `"labels_by": "state"` instead of `labels`: `names`
 follows world.json's `states` and the map gives each land hex its province's line when it loads (Spain's surname
 lenses and «Del olivo a la botella», `aceite_cadena`). `null_label` (optional) is what the tooltip says for a null value instead of "No data"
 (Spain's main-category lens: "Nadie", nobody born there); `no_data` (optional, a list of cells) are the hexes whose null
@@ -2317,6 +2320,40 @@ when the lens or its categories are missing, a value is outside 0..3 or off land
 null or the other way round, a hex's category is not the one its labelled bodies give, a body's `hexes` differ from
 the labels, the counts of poor bodies differ from the interim's, fewer than 80 % of land hexes have a value, or a body
 touches no land hex and its code is not in `EXPLAINED`.
+
+### radon.json (lazy, Spain)
+
+Written by `spain_radon.lenses()` (`pipeline/build/spain_radon.py`, called by spain.py with its population weights;
+`COUNTRIES = ("es",)`) from `csn_radon`, `cte_radon` (F295) and `ine_padron`. Read only by the `radon` lens's tooltip
+(`places_from`). A map without the file (the US) never asks for it. About 380 kB, 57 kB gzipped, plus `radon.en.json`.
+
+```jsonc
+{
+  "version": 1,
+  "names": [Text],           // first the share lines that occur, by class and share: «Más de 400 Bq/m³ en el 60 % del
+                             // área cartografiada», «… en menos del 10 % …», «… en casi toda …», «… en toda el área
+                             // cartografiada»; then the zone lines that occur, by zone and codes: «Zona II del CTE,
+                             // actuación prioritaria: Ourense, Amoeiro, Coles», «Zona I del CTE: …» (SIANE's names)
+  "labels": [[int] | null]   // per cell, at most 7: the classes on at least 5 % of the hex's mapped area, largest
+                             // first, in tens of percent by largest remainder (never over 100 % together); then a
+                             // zone II line and a zone I line with every listed municipality that has residents on
+                             // the hex, by residents (A386). null where the value is null, and on sea
+}
+```
+
+The lens (in lenses.json, group `hazards`) carries `values` (0 under 100, 1 101-200, 2 201-300, 3 301-400, 4 over 400
+Bq/m³: the class that covers most of the area the CSN maps in the hex, in km² on the map, the higher on a tie), five `categories`
+(`hasta_100`, `101_200`, `201_300`, `301_400`, `mas_400`) with their colours (E695) and descriptions, `null_label`
+(«Fuera del mapa del CSN»), `note`, `description`, `higher_is: "bad"`, `source: "csn_radon"`, `also_sources:
+["cte_radon", "ine_padron"]`, `touch_details` and `places_from: "radon"`. `check` (`spain_radon.check`) fails when the
+lens or its categories are missing, a value is outside 0..4 or off land, `labels` are set where the value is null or
+the other way round, a value differs from a recomputation from the interims, a hex has over 7 lines or a line no hex
+shows, a hex's share lines are not those of its recomputed shares, a zone line names another name or zone than
+`siane` and `cte_radon`, a listed municipality with residents is on no hex, fewer than 99 % of land hexes have a
+class, a class's km² over the hexes differ from the CSN's areas by over 1 % or its share of the hexes' land by over 2
+points, a source of the lens has no vintage in sources.json, or the description does not give the interim's count of
+zone II municipalities. It recomputes from the interim `_radon` that the build writes (each class's km² per hex, the
+zone and codes of each zone line), so it does not spread the polygons again.
 
 ### balnearios.json (lazy, Spain)
 

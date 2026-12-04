@@ -79,7 +79,8 @@ class InePadron(IneTable):
         description="Residents of every municipality on 1 January of each year since 1996, from the yearly revision of "
         "the municipal registers (Padrón). Provinces and Spain are the sums of their municipalities.",
         used_for=["Population", "City size", "Population growth", "Density lens", "What's new",
-                  "«Where would you move?» panel", "«Three cities» game"],
+                  "«Where would you move?» panel", "«Three cities» game",
+                  "«Radón en casa» lens: residents of the CTE's zone II"],
     )
     TABLE = 29005
 
