@@ -1800,6 +1800,15 @@ SOURCES = {
         "su estado. Solo se publican sumas por hexágono.",
         "used_for": ["Lentes «Edificado en…» y «Año en que se llegó a la mitad de lo edificado hoy»"],
     },
+    "gipuzkoa_edificios": {
+        "title": "Edificios de Gipuzkoa (INSPIRE, b5m)",
+        "publisher": "Diputación Foral de Gipuzkoa",
+        "license": "CC BY-SA 4.0 (lo dice el <rights> del feed); "
+        "edificado.json, que suma sus edificios por hexágono, se publica con esa misma licencia",
+        "description": "Cada edificio de Gipuzkoa con la planta que pisa, su año de construcción (solo en la mitad de "
+        "ellos), sus usos, sus viviendas y su estado. Solo se publican sumas por hexágono.",
+        "used_for": ["Lentes «Edificado en…» y «Año en que se llegó a la mitad de lo edificado hoy»"],
+    },
     "wikidata_playas": {
         "title": "Wikidata: playas de España con coordenadas, nombres y municipio",
         "publisher": "Wikidata (Fundación Wikimedia y editores voluntarios)",

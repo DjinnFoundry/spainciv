@@ -72,7 +72,10 @@ class RowTest(unittest.TestCase):
                  3: {1910: [200000, 0, 2], 1915: [0, 300000, 1], 2026: [1000000, 0, 1]}}
         p = ed.pack(hexes, 2026)
         self.assertEqual([r[0] for r in p["cells"]], [1, 3])
-        self.assertEqual(p["no_data"], [2])
+        self.assertEqual((p["no_data"], p["partial"]), ([2], {}))
+        # In a partial hex (Gipuzkoa's, E711) the rule does not apply: hex 2 keeps its dated part and says its share.
+        q = ed.pack(hexes, 2026, partial={2})
+        self.assertEqual(([r[0] for r in q["cells"]], q["no_data"], q["partial"]), ([1, 2, 3], [], {"2": 0.8}))
         nat = p["national"]
         self.assertEqual(len(nat["res"]), 2026 - FROM + 1)
         self.assertEqual(nat["res"][1960 - FROM], 10.0)
@@ -108,20 +111,28 @@ class BuildTest(unittest.TestCase):
                                     dwellings={"28": [30, 50]}),
             "navarra_edificios": src({key(5): [0, 900, 0, 2, 1970, 100, 0, 1]},
                                      updated="2026-11-07", dwellings={"31": [5, 10]}),
+            # Gipuzkoa: 300 of 1,000 m² dated, kept with its dated part and its share (E711)
+            "gipuzkoa_edificios": src({key(7): [0, 700, 0, 3, 1975, 300, 0, 1]}, updated="2026-11-07"),
         })
         rows = {r[0]: r for r in doc["cells"]}
-        self.assertEqual(sorted(rows), [land, coast])
+        gip6, gip7 = GRID.index(6, 1), GRID.index(7, 1)
+        self.assertEqual(sorted(rows), sorted([land, coast, gip6, gip7]))
+        self.assertEqual(doc["partial"], {str(gip7): 0.3})  # gip6 is fully dated: kept like any other hex
+        self.assertEqual(sum(rows[gip7][2:]), 3)
+        self.assertEqual(doc["license"], "CC BY-SA 4.0")
         self.assertEqual(sum(rows[land][2:]), 4)  # 400 m² dated of 440: over 90 %, kept
         self.assertEqual(sum(rows[coast][2:]), 5)  # the sea building moved to the coast hex
-        # 900 of 1,000 m² undated; the hexes with a Gipuzkoa sample, with buildings or not
-        self.assertEqual(doc["no_data"], sorted([GRID.index(5, 1)] + [GRID.index(c, r) for c in GIPUZKOA for r in range(3)]))
+        # 900 of 1,000 m² undated, outside Gipuzkoa
+        self.assertEqual(doc["no_data"], [GRID.index(5, 1)])
         self.assertEqual(doc["left_out"], {"no_year": 1, "bad_year": 2, "ruin": 3, "no_geometry": 0, "not_a_building": 5,
                                            "after_end": 0, "off_map": 4})
         self.assertEqual((doc["from"], doc["to"], doc["unit_m2"]), (FROM, 2025, 100))
         self.assertEqual(doc["sources"][0], {"id": "catastro_inspire", "updated": "2026-08-21"})
         self.assertEqual(doc["census"]["spain"], [round(35 / 60, 4), round(7 / 11, 4)])
         self.assertEqual(doc["census"]["provinces"], {"28": [0.6, round(7 / 11, 4)]})
-        self.assertEqual(doc["town"], {str(land): COUNTIES.index("28065")})  # the coast hex has no municipality
+        # the coast hex has no municipality; Gipuzkoa's two are Irun's
+        self.assertEqual(doc["town"], {str(land): COUNTIES.index("28065"), str(gip6): COUNTIES.index("20045"),
+                                       str(gip7): COUNTIES.index("20045")})
         base, overlays = split(doc, ("es", "en"))
         self.assertIn("21 de agosto de 2026", base["vintage"])
         self.assertIn("7 November 2026", overlays["en"]["vintage"])

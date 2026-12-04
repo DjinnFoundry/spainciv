@@ -1908,6 +1908,7 @@ Migraciones y Cambios de Residencia, tables 69742, 69767 and 69764), `ine_padron
 ```jsonc
 {
   "version": 2, "year": 2024,               // the latest year in all three tables; 2 dropped the lenses' ramp
+  "license": "CC BY-SA 4.0",                      // Gipuzkoa's buildings are in it (E711)
   "vintage": Text, "sources": ["ine_migraciones", "ine_padron", "siane"],
   "min_residents": 5000,                     // a municipality with this many on 1 January `year` is its own unit
   "provinces": [{"fips": "28", "in": 100342, "out": 113335,   // world.states order; moves from and to other provinces
@@ -3301,10 +3302,11 @@ never installs the extension. The overlay `edificado.en.json` holds the English 
 {
   "version": 1, "from": 1900, "to": 2025, "unit_m2": 100, "coverage": 0.9,   // to: the last whole year of every source
   "cells": [[cell, n_dated, c0, d1, …, dN], …],   // c0: footprint dated `from` or earlier; dk = round(cum[from+k]) - round(cum[from+k-1]), in units of 100 m²; trailing zeros dropped
-  "no_data": [cell, …],                           // land hexes with a county sample in Gipuzkoa, or with less than `coverage` of their footprint dated
+  "no_data": [cell, …],                           // land hexes with less than `coverage` of their footprint dated, outside Gipuzkoa
+  "partial": {"cell": 0.62, …},                   // hexes with a county sample in Gipuzkoa kept under `coverage`: their dated share (E711)
   "town": {"cell": county, …},                    // each row's municipality with most dated footprint: an index into world.json's counties
   "national": {"res": [ha × (to-from+1)], "other": […], "n": [buildings × …]},   // added each year over `cells`; index 0 = `from` or earlier
-  "share_dated": 0.9998,                          // dated footprint over all footprint, every hex outside Gipuzkoa's
+  "share_dated": 0.9998,                          // dated footprint over all footprint, every hex
   "heaping": {"round": x, "even": 0.0847},        // share of the footprint dated 1901–1959 on 1910/20/30/40/50, and 5/59
   "left_out": {"no_year", "bad_year", "ruin", "no_geometry", "not_a_building", "after_end", "off_map"},   // buildings
   "census": {"spain": [ours, censo], "provinces": {"28": [ours, censo], …}}, // dwellings before 1981: buildings vs Censo 2021

@@ -30,8 +30,8 @@ Recuento con la regla de Yohei: 42 presentes y 6 parciales de 199 (29 el 2026-11
 - Cómo creció tu pueblo (E686, E687, E710, E711): David decide (a) qué año lleva un edificio del Catastro con partes de
   varios años: `beginning`, la más antigua, lo hecho, o `end`; planta anterior a 1981, Cartagena 46,8 % frente a 32,9 %,
   Benidorm 45,5 % frente a 37,3 %, Rivas-Vaciamadrid 5,7 % frente a 1,4 %; (b) los dos umbrales de lo que no es un
-  edificio, el doble de la superficie construida y 10 ha (con 10 ha se van también las fábricas de Ford, SEAT y Opel);
-  (c) si Gipuzkoa entra con su mitad fechada, lo que obligaría a publicar `edificado.json` en CC BY-SA 4.0. Si un día se
+  edificio, el doble de la superficie construida y 10 ha (con 10 ha se van también las fábricas de Ford, SEAT y Opel)
+  (Gipuzkoa ya entra con su mitad fechada y `edificado.json` va en CC BY-SA 4.0, E711). Si un día se
   quiere otra medida, la superficie construida solo existe en el Catastro, no en los forales.
 - Red de tren histórica (E267): acaba al final de 2023; faltan la variante de Pajares (29-11-2023) y la línea nueva
   Plasencia-Badajoz (julio de 2022), y no hay Canarias, Ceuta ni Melilla, que la base de la Universitat de Lleida no

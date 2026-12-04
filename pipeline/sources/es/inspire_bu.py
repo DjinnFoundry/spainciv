@@ -1,10 +1,10 @@
-"""INSPIRE Buildings (theme BU) in GML: the one parser of the four building sources of «Cómo creció tu pueblo»
-(DECISIONS A376, E710, F292).
+"""INSPIRE Buildings (theme BU) in GML: the one parser of the five building sources of «Cómo creció tu pueblo»
+(DECISIONS A376, E710, E711, F292).
 
-The Dirección General del Catastro (common regime) and three foral cadastres (Navarra, Bizkaia, Álava) publish their
-buildings as INSPIRE GML, each in its own dialect: bu-ext2d 2.0 (Catastro), bu-core2d and bu-base 4.0 (the foral
-ones), in projected UTM (easting northing) or EPSG:4258 (latitude longitude). Gipuzkoa's cadastre is not read (its
-feed is CC BY-SA, DECISIONS E711). This module reads one zip member as a stream of bytes (nothing is unzipped to disk), cuts it at each
+The Dirección General del Catastro (common regime) and the four foral cadastres (Navarra, Bizkaia, Álava, Gipuzkoa)
+publish their buildings as INSPIRE GML, each in its own dialect: bu-ext2d 2.0 (Catastro), bu-core2d, bu-base and
+bu-ext2d 4.0 (the foral ones), in projected UTM (easting northing), EPSG:3042 (northing easting) or EPSG:4258
+(latitude longitude). This module reads one zip member as a stream of bytes (nothing is unzipped to disk), cuts it at each
 `</…:Building>` and takes from every building:
 
 * its **footprint**: m² of ground under it, the shoelace area of each patch's exterior rings minus its interior ones,
@@ -72,7 +72,8 @@ class Dialect:
 
 
 # EPSG code → (UTM zone or 0 for degrees, pairs written y first)
-CRS = {25829: (29, False), 25830: (30, False), 25831: (31, False), 32628: (28, False), 4258: (0, True)}
+CRS = {25829: (29, False), 25830: (30, False), 25831: (31, False), 32628: (28, False), 3042: (30, True),
+       4258: (0, True)}
 
 
 def dialect(date: str, epsg: int) -> Dialect:

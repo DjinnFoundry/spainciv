@@ -6,11 +6,12 @@ construction. Here each lattice cell goes to the hex its centre falls in; a cent
 land hex (`cities.nearest_land`, the stations' rule of spain_tren_historia), and one more than OFF_KM from that hex's
 centre is left out (`left_out.off_map`, in buildings).
 
-* Gipuzkoa is not read: its cadastre's feed licenses its buildings CC BY-SA, which would bind this file (E711). A land
-  hex with any of its seven county samples (world.py) in a LEFT_OUT_PROVINCES municipality is `no_data`, whatever
-  else it holds.
-* A land hex with buildings whose footprint is less than COVERAGE dated is `no_data` (a convention); the others keep
-  their dated footprint only.
+* Gipuzkoa dates only half of its buildings, and its feed licenses them CC BY-SA 4.0, so this file is published under
+  that licence (David's call, E711). A land hex with any of its seven county samples (world.py) in a PARTIAL_PROVINCES
+  municipality keeps its dated footprint whatever share of it is dated, and `partial` gives that share, which the
+  browser says.
+* Any other land hex with buildings whose footprint is less than COVERAGE dated is `no_data` (a convention); the others
+  keep their dated footprint only.
 * The series ends at `to`, the last whole year every source covers (the year before the earliest extraction, or its
   year when extracted on 31 December); buildings dated after it are `left_out.after_end`.
 * `town` names each kept hex after the municipality (SIANE, world.json's county index) under most of its dated
@@ -50,7 +51,7 @@ from ..sources.es.ine_censo_viviendas import BANDS
 from .cities import nearest_land
 from .texts_es import date_text, tr
 
-SOURCES = ["catastro_inspire", "navarra_edificios", "bizkaia_edificios", "araba_edificios"]
+SOURCES = ["catastro_inspire", "navarra_edificios", "bizkaia_edificios", "araba_edificios", "gipuzkoa_edificios"]
 REQUIRES = ["_world", *SOURCES, "siane", "ine_censo_viviendas", "world.json"]
 PRODUCES = ["edificado.json"]
 COUNTRIES = ("es",)
@@ -61,7 +62,7 @@ UNIT_M2 = 100  # the rows' unit
 ROUND_YEARS = (1910, 1920, 1930, 1940, 1950)
 HEAP_SPAN = (1901, 1959)
 CENSUS_POINTS = 3  # check: Spain's two shares before 1981 may differ by this many points at most (measured: 0.6)
-LEFT_OUT_PROVINCES = ("20",)  # Gipuzkoa (E711)
+PARTIAL_PROVINCES = ("20",)  # Gipuzkoa: its dated half, without the coverage rule (E711)
 MAX_BYTES = 3_000_000  # check: the file stays small enough to load on a phone
 
 
@@ -124,9 +125,10 @@ def row_of(cell: int, years: dict[int, list], to: int) -> list[int]:
     return [cell, sum(r[2] for y, r in years.items() if y > 0), *out]
 
 
-def pack(hexes: dict[int, dict[int, list]], to: int) -> dict:
-    """The kept rows, the no_data hexes, Spain's series, the dated share and the heaping of the hexes' sums."""
-    rows, no_data = [], []
+def pack(hexes: dict[int, dict[int, list]], to: int, partial: set[int] = frozenset()) -> dict:
+    """The kept rows, the no_data hexes, the `partial` hexes kept under the coverage rule with their dated share, Spain's
+    series, the dated share and the heaping of the hexes' sums."""
+    rows, no_data, shares = [], [], {}
     n = to - FROM + 1
     res, other, count = [0.0] * n, [0.0] * n, [0] * n
     dated_all = undated_all = heap = heap_round = 0.0
@@ -139,8 +141,10 @@ def pack(hexes: dict[int, dict[int, list]], to: int) -> dict:
         if dated + undated <= 0:
             continue
         if dated < COVERAGE * (dated + undated):
-            no_data.append(cell)
-            continue
+            if cell not in partial or dated <= 0:
+                no_data.append(cell)
+                continue
+            shares[str(cell)] = round(dated / (dated + undated), 2)
         kept = {y: r for y, r in years.items() if y > 0}
         rows.append(row_of(cell, kept, to))
         for y, r in kept.items():
@@ -152,7 +156,7 @@ def pack(hexes: dict[int, dict[int, list]], to: int) -> dict:
                 heap_round += (r[0] + r[1]) if y in ROUND_YEARS else 0
     ha = lambda xs: [round(x / 1e4, 1) for x in xs]
     span = HEAP_SPAN[1] - HEAP_SPAN[0] + 1
-    return {"cells": rows, "no_data": no_data, "national": {"res": ha(res), "other": ha(other), "n": count},
+    return {"cells": rows, "no_data": no_data, "partial": shares, "national": {"res": ha(res), "other": ha(other), "n": count},
             "share_dated": round(dated_all / (dated_all + undated_all), 4) if dated_all + undated_all else None,
             "heaping": {"round": round(heap_round / heap, 4) if heap else None,
                         "even": round(len(ROUND_YEARS) / span, 4)}}
@@ -177,11 +181,11 @@ def last_year(day: str) -> int:
     return d.year if (d.month, d.day) == (12, 31) else d.year - 1
 
 
-def left_out_hexes(world: dict) -> set[int]:
-    """The land hexes with a county sample in a LEFT_OUT_PROVINCES municipality."""
+def partial_hexes(world: dict) -> set[int]:
+    """The land hexes with a county sample in a PARTIAL_PROVINCES municipality."""
     codes, owner = world["counties"], world["owner"]
     return {i for i, samples in enumerate(world["county_samples"])
-            if owner[i] >= 0 and any(k >= 0 and codes[k][:2] in LEFT_OUT_PROVINCES for k in samples)}
+            if owner[i] >= 0 and any(k >= 0 and codes[k][:2] in PARTIAL_PROVINCES for k in samples)}
 
 
 def towns(srcs: dict[str, dict], place_key, locate, kept: set[int], to: int) -> dict[int, int]:
@@ -219,12 +223,9 @@ def build() -> None:
             mine[0] += a
             mine[1] += b
     hexes = merge_hexes(parts)
-    gone = left_out_hexes(world)
-    hexes = {h: years for h, years in hexes.items() if h not in gone}
     after = sum(r[2] for years in hexes.values() for y, r in years.items() if y > to)
     hexes = {h: {y: r for y, r in years.items() if y <= to} for h, years in hexes.items()}
-    packed = pack(hexes, to)
-    packed["no_data"] = sorted(set(packed["no_data"]) | gone)
+    packed = pack(hexes, to, partial_hexes(world))
     munis = load_interim("siane")["municipalities"]
     county = {code: k for k, code in enumerate(world["counties"])}
     index = ShapeIndex([Shape([[proj(lon, lat) for lon, lat in r] for r in m["rings"]]) for m in munis], cell_km=20)
@@ -239,16 +240,18 @@ def build() -> None:
         | {"after_end": after, "off_map": off},
         "census": census(dwellings, load_interim("ine_censo_viviendas")),
         "sources": [{"id": s, "updated": d["updated"]} for s, d in srcs.items()],
-        "vintage": tr("Edificios de la Dirección General del Catastro y de los catastros de Navarra, Bizkaia y Álava, "
-                      "publicados entre el {first} y el {last}",
-                      "Buildings of the Dirección General del Catastro and of the cadastres of Navarra, Bizkaia and "
-                      "Álava, published between {first} and {last}").format(
+        "license": "CC BY-SA 4.0",  # Gipuzkoa's buildings are in it (E711)
+        "vintage": tr("Edificios de la Dirección General del Catastro y de los catastros de Navarra, Bizkaia, Álava y "
+                      "Gipuzkoa, publicados entre el {first} y el {last}",
+                      "Buildings of the Dirección General del Catastro and of the cadastres of Navarra, Bizkaia, Álava "
+                      "and Gipuzkoa, published between {first} and {last}").format(
             first=date_text(date.fromisoformat(min(days))), last=date_text(date.fromisoformat(max(days)))),
     }
     write_web("edificado.json", doc)
     c, heap = doc["census"], doc["heaping"]
     share = lambda x: "–" if x is None else f"{x:.1%}"
-    print(f"    {len(doc['cells'])} hexes with buildings, {len(doc['no_data'])} without data ({len(gone)} for Gipuzkoa); "
+    print(f"    {len(doc['cells'])} hexes with buildings, {len(doc['no_data'])} without data, {len(doc['partial'])} with "
+          f"Gipuzkoa's dated part only; "
           f"{share(doc['share_dated'])} of the footprint dated; heaping {share(heap['round'])} on round years "
           f"(even {share(heap['even'])}); left out {doc['left_out']}")
     print(f"    dwellings before {CENSUS_SPLIT}: buildings {share(c['spain'][0])}, Censo 2021 {share(c['spain'][1])}; by "
@@ -273,6 +276,8 @@ def check(web_dir: Path) -> list[tuple[str, str]]:
         out.append(("FAIL", f"edificado.json: {len(bad)} rows with a bad cell, count or delta, e.g. {bad[0][:6]}"))
     if len(set(cells)) != len(cells) or set(cells) & set(doc["no_data"]) or not all(map(land, doc["no_data"])):
         out.append(("FAIL", "edificado.json: a hex repeated, both kept and no_data, or no_data off land"))
+    if not {int(c) for c in doc.get("partial", {})} <= set(cells) or not all(0 < v < COVERAGE for v in doc.get("partial", {}).values()):
+        out.append(("FAIL", "edificado.json: a partial hex without a row, or with a share outside (0, COVERAGE)"))
     if not {int(c) for c in doc["town"]} <= set(cells):
         out.append(("FAIL", "edificado.json: a town named for a hex without a row"))
     if any(len(doc["national"][k]) != n for k in ("res", "other", "n")):

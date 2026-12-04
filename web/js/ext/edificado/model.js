@@ -23,8 +23,8 @@ export function clampYear(v, P) {
 }
 
 /** The file in typed arrays: P.cum[r * P.n + k] the cumulative footprint of row r by the end of from + k (units of
- * unit_m2), P.cells[r] its hex, P.dated[r] its dated buildings; P.noData the hexes under the coverage rule; P.row the
- * row of a hex. Rows end where the file trimmed their trailing zeros: the rest repeats the last cumulative. */
+ * unit_m2), P.cells[r] its hex, P.dated[r] its dated buildings; P.noData the hexes under the coverage rule; P.partial
+ * hex → the dated share of a Gipuzkoa hex kept with its dated part only (E711); P.row the row of a hex. Rows end where the file trimmed their trailing zeros: the rest repeats the last cumulative. */
 export function pack(doc) {
   const n = doc.to - doc.from + 1, rows = doc.cells, cum = new Float64Array(rows.length * n);
   const cells = new Int32Array(rows.length), dated = new Int32Array(rows.length), row = new Map();
@@ -38,7 +38,8 @@ export function pack(doc) {
       cum[i * n + k] = s;
     }
   });
-  return { doc, from: doc.from, to: doc.to, n, unit: doc.unit_m2, cum, cells, dated, row, noData: new Set(doc.no_data) };
+  const partial = new Map(Object.entries(doc.partial ?? {}).map(([c, s]) => [+c, s]));
+  return { doc, from: doc.from, to: doc.to, n, unit: doc.unit_m2, cum, cells, dated, row, noData: new Set(doc.no_data), partial };
 }
 
 /** A row's cumulative by the end of year y, in the file's units (0 before the first year, the last after it). */
@@ -147,12 +148,15 @@ export function hexTip(P, cell, y, name) {
   if (i == null) return null;
   const ha = haAt(P, i, y), now = haNow(P, i);
   if (!(ha > 0)) return null;
-  return t("edificado.tip", { name, ha: haText(ha), year: yearLabel(P, y), pct: int((100 * ha) / now) });
+  return t("edificado.tip", { name, ha: haText(ha), year: yearLabel(P, y), pct: int((100 * ha) / now) }) + partialNote(P, cell);
 }
+
+/** A Gipuzkoa hex's note after its tooltip line: only the dated part of its footprint counts (E711). */
+const partialNote = (P, cell) => (P.partial.has(cell) ? ` · ${t("edificado.partial", { pct: int(100 * P.partial.get(cell)) })}` : "");
 
 /** The half lens's tooltip line: how many buildings carry a year and how much stands today. */
 export function halfTip(P, cell) {
   const i = P.row.get(cell);
   if (i == null) return null;
-  return t("edificado.half.tip", { n: P.dated[i], count: int(P.dated[i]), ha: haText(haNow(P, i)) });
+  return t("edificado.half.tip", { n: P.dated[i], count: int(P.dated[i]), ha: haText(haNow(P, i)) }) + partialNote(P, cell);
 }

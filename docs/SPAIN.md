@@ -997,7 +997,7 @@ year, on a log scale whose domain (the 2nd percentile of today's hexes to the la
 with nothing that old is a light grey, apart from the darker «sin datos». And «Año en que se llegó a la mitad de lo
 edificado hoy» / "Year half of today's built ground stood", the first year by whose end half of the hex's dated
 footprint stood, from early (dark) to late (light), only with at least 20 dated buildings (a convention). Either opens
-the dock: the year, Spain's hectares built each year without Gipuzkoa (housing under the rest; the first bar,
+the dock: the year, Spain's hectares built each year (housing under the rest; the first bar,
 everything from 1900 or earlier, is cut off), a slider from 1900 to the last whole year of every source (2025), steps
 by year or decade, play, the view switch, one line with a rounded share («En 1965 ya estaba en pie casi el 23 % de lo
 que hoy hay edificado»), a fold with the exact hectares, share and dated buildings, the eight hexes that added the most
@@ -1007,8 +1007,8 @@ a list carries its compass point («Madrid (norte)»). The notes: each hex cover
 counts; a building with parts from several years counts from its oldest; the share of the footprint dated 1901-1959
 on a round year, against the 5/59 an even spread would give; age counts from construction, reconstruction or full
 refurbishment (Real Decreto 1020/1993, rule 13); the last years come out short; it counts the ground, not floors;
-Gipuzkoa shows no data; a hex with less than 90 % of its footprint dated has no data (a convention); what is not a
-building; the census check; what was left out; the extraction dates and the last year; the four owners. Link:
+Gipuzkoa's hexes count only their dated half and say how much that is; any other hex with less than 90 % of its footprint dated has no data (a convention); what is not a
+building; the census check; what was left out; the extraction dates and the last year; the five owners. Link:
 `#lens=built_by&edificado=1965` (none is the last year; a year outside the span is brought into it and the link
 rewritten).
 
@@ -1016,8 +1016,9 @@ The rules: footprint in m² from each building's polygon (the only measure all f
 source publishes (the oldest unit standing for the Catastro and Navarra); years before 1900 count as 1900; ruins are
 left out, and so is what is not a building (E710): the Catastro's dams, wind farms and solar plants (BICE groups 2P, 1P
 and 1S), a polygon over twice its gross floor area (0 included), and any building over 10 ha (both limits a
-convention). Gipuzkoa is not read: its feed is CC BY-SA, and any hex with one of its seven county samples there has no
-data (E711). The sources sum buildings on a 0.002° lattice and the build takes each lattice cell to the hex its centre
+convention). Gipuzkoa dates only half of its buildings and licenses them CC BY-SA 4.0: a hex with one of its seven
+county samples there keeps its dated footprint whatever share that is (`partial`, which the tooltips say), and
+`edificado.json` is published under CC BY-SA 4.0 (E711, David's call). The sources sum buildings on a 0.002° lattice and the build takes each lattice cell to the hex its centre
 is in, or at sea to the nearest land hex within 15 km. Only hex sums are published: the raw zips and the interims stay
 on this machine, as the Catastro's licence asks. The check compares the share of dwellings in dated buildings from
 before 1981 with the Censo 2021's share of main dwellings in buildings from before 1981, Spain and each province, and

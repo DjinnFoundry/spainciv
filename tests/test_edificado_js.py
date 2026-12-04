@@ -94,6 +94,14 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(got, ["Benidorm: 0,30 ha edificadas ya en 1905, el 75 % de lo que hay hoy", None,
                                "30 edificios con año; hoy 0,40 ha", None])
 
+    def test_a_gipuzkoa_hex_says_how_much_of_it_counts(self):
+        # E711: a partial hex keeps its dated part, and both tooltips say what share of its built ground that is
+        got = run("const G = M.pack({ ...toy, partial: { 1: 0.62 } }); out([M.hexTip(G, 1, 1905, 'Irun'), M.halfTip(G, 1), M.hexTip(T, 1, 1905, 'Irun')]);")
+        self.assertEqual(got[0], "Irun: 0,30 ha edificadas ya en 1905, el 75 % de lo que hay hoy · solo cuenta el 62 % de "
+                                 "su suelo edificado, el que tiene año")
+        self.assertTrue(got[1].endswith(" · solo cuenta el 62 % de su suelo edificado, el que tiene año"))
+        self.assertNotIn("solo cuenta", got[2])
+
 
 @unittest.skipUnless(NODE, "node is not installed")
 @unittest.skipUnless(DOC.exists(), "sites/es/data/edificado.json not built")
@@ -208,7 +216,7 @@ class ExtensionTest(unittest.TestCase):
         self.assertEqual(got["head"], "Dónde más queda de 1900 o antes")
         self.assertIn("quedan ", got["first"])
         self.assertNotIn(" más<", got["first"])
-        self.assertEqual(got["src"], ["navarra_edificios", "bizkaia_edificios", "araba_edificios"])
+        self.assertEqual(got["src"], ["navarra_edificios", "bizkaia_edificios", "araba_edificios", "gipuzkoa_edificios"])
 
     def test_a_year_change_refreshes_the_lens_and_a_step_writes_the_url(self):
         got = drive("""
