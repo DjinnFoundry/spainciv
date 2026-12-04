@@ -32,36 +32,36 @@ SUMMARY = """<?xml version="1.0" encoding="utf-8"?>
   </diario>
 </sumario></data></response>""".encode()
 
-# Every era's wording, with invented holders: (title, [(rank, place, grandeza)], kind).
+# Every era's wording, with invented holders: (title, [(rank, place)], kind); «con Grandeza de España» is no part of a place.
 ORDERS = [
     ("Orden de 29 de diciembre de 1961 por la que se manda expedir Carta de Sucesión en el título de Conde de Foxá a "
-     "favor de doña Marta Sanz.", [("conde", "Foxá", False)], "sucesion"),
+     "favor de doña Marta Sanz.", [("conde", "Foxá")], "sucesion"),
     ("Orden de 1 de marzo de 1962 por la que se manda expedir carta de sucesión en el titulo de vizconde de Meira a "
-     "favor de don Luis Gil.", [("vizconde", "Meira", False)], "sucesion"),
+     "favor de don Luis Gil.", [("vizconde", "Meira")], "sucesion"),
     ("Orden de 29 de diciembre de 1961 por la que se manda expedir Carta de sucesión en el título de Conde del Real, con "
-     "Grandeza de España, a favor de doña Eva Mar.", [("conde", "el Real", True)], "sucesion"),
+     "Grandeza de España, a favor de doña Eva Mar.", [("conde", "el Real")], "sucesion"),
     ("Orden por la que se manda expedir Real Carta de Sucesión en el título de Marquesa de la Bañeza a favor de doña "
-     "Rosa Pi.", [("marques", "la Bañeza", False)], "sucesion"),
+     "Rosa Pi.", [("marques", "la Bañeza")], "sucesion"),
     ("Orden de 12 de junio de 1963 por la que se manda expedir Carta de Sucesión, sin perjuicio de tercero de mejor "
      "derecho, y por cesión, en el título de Conde de San Clemente a favor de doña Clara Vidal.",
-     [("conde", "San Clemente", False)], "cesion"),
+     [("conde", "San Clemente")], "cesion"),
     ("Orden JUS/1/2018, por la que se manda expedir, sin perjuicio de tercero de mejor derecho, Real Carta de Sucesión, "
-     "por cesión, en el título de Barón de Bétera, a favor de don Juan Soler.", [("baron", "Bétera", False)], "cesion"),
+     "por cesión, en el título de Barón de Bétera, a favor de don Juan Soler.", [("baron", "Bétera")], "cesion"),
     ("Orden de 13 de marzo de 1963 por la que se manda expedir Carta de Sucesión por distribución y posterior "
-     "fallecimiento, en el título de Marqués de Gerona a favor de don Pere Puig.", [("marques", "Gerona", False)],
+     "fallecimiento, en el título de Marqués de Gerona a favor de don Pere Puig.", [("marques", "Gerona")],
      "distribucion"),
     ("Orden de 29 de diciembre de 1961 por la que se manda expedir Carta de Sucesión en los títulos de Duque de "
      "Villahermosa, con Grandeza de España; Marqués de Cortes, Conde de Guara y Vizcondesa de Muruel a favor de doña "
-     "Inés Lago.", [("duque", "Villahermosa", True), ("marques", "Cortes", False), ("conde", "Guara", False),
-                    ("vizconde", "Muruel", False)], "sucesion"),
+     "Inés Lago.", [("duque", "Villahermosa"), ("marques", "Cortes"), ("conde", "Guara"),
+                    ("vizconde", "Muruel")], "sucesion"),
     ("Orden PJC/2/2025, por la que se manda expedir Real Carta de Sucesión como Duquesa de Elche, con Grandeza de "
-     "España, en trámite de ejecución de sentencia, a favor de doña Laura Ros.", [("duque", "Elche", True)], "sentencia"),
+     "España, en trámite de ejecución de sentencia, a favor de doña Laura Ros.", [("duque", "Elche")], "sentencia"),
     ("Orden por la que se manda expedir Carta de Sucesión del título de Marqués de San Juan de Buenavista a favor de don "
-     "Tomás Oro.", [("marques", "San Juan de Buenavista", False)], "sucesion"),
+     "Tomás Oro.", [("marques", "San Juan de Buenavista")], "sucesion"),
     ("Orden por la que se manda expedir Carta de Sucesión en el título de Señorio de Sonseca a favor de don Abel Río.",
-     [("senor", "Sonseca", False)], "sucesion"),
+     [("senor", "Sonseca")], "sucesion"),
     ("Orden por la que se manda expedir Real Carta de Sucesión en el título de Princesa de Asturias a favor de doña "
-     "Lucía Mena.", [("principe", "Asturias", False)], "sucesion"),
+     "Lucía Mena.", [("principe", "Asturias")], "sucesion"),
 ]
 # A decree that cancels a carta and issues it anew: one carta, of the title named first.
 REISSUE = ("Decreto 2256/1965, por el que se revoca el de 13 de mayo de 1963 por el que se convalidó la sucesión en el "
@@ -168,7 +168,7 @@ class OrdersTest(unittest.TestCase):
 
     def test_a_cancel_and_reissue_is_one_carta_of_the_title_named_first(self):
         self.assertEqual(B.classify(item(REISSUE)), "issue")
-        self.assertEqual(B.titles_in(REISSUE), [("marques", "Fuentes", False)])
+        self.assertEqual(B.titles_in(REISSUE), [("marques", "Fuentes")])
         self.assertEqual(B.kind_of(REISSUE), "sentencia")
         out = B.orders([item(REISSUE)])
         self.assertEqual(len(out["cartas"]), 1)
@@ -194,7 +194,7 @@ class OrdersTest(unittest.TestCase):
             self.assertNotIn(word, text)
         self.assertEqual(out["totals"], {"orders": len(ORDERS) + 1, "parsed": len(ORDERS) + 1, "overrides": 0})
         self.assertEqual(out["cartas"][0], {"fecha": "1962-01-10", "id": "BOE-A-1962-0", "rank": "conde",
-                                            "place": "Foxá", "kind": "sucesion", "grandeza": False})
+                                            "place": "Foxá", "kind": "sucesion"})
 
     def test_an_unread_order_fails_unless_overridden(self):
         typo = "Orden por la que se manda expedir Carta de Sucesión en el título de Hervias a favor de don Iker Paz."
@@ -212,10 +212,27 @@ class OrdersTest(unittest.TestCase):
                  "don Iker Paz Roca.")
         fabor = "Orden por la que se manda expedir Carta de Sucesión en el título de Marqués de Cauche a fabor de doña Ana Paz."
         self.assertIsNone(B.titles_in(glued))
-        self.assertEqual(B.titles_in(fabor), [("marques", "Cauche", False)])
+        self.assertEqual(B.titles_in(fabor), [("marques", "Cauche")])
         for place in ("Valencia de Don Juan", "la Fuente de Doña María", "Doña Marina"):
             titulo = f"Orden por la que se manda expedir Carta de Sucesión en el título de Conde de {place} a favor de don Iker Paz."
-            self.assertEqual(B.titles_in(titulo), [("conde", place, False)])
+            self.assertEqual(B.titles_in(titulo), [("conde", place)])
+
+    def test_a_cancelling_order_keeps_its_title_and_no_name(self):
+        cancels = [t for what, t in LEFT if what == "cancel"] + [
+            "Orden de 12 de diciembre de 1985 por la que se deja sin efecto la de 14 de febrero de 1923 por la que se mandó "
+            "expedir Real Carta de Sucesión en el Marquesado de Mochales.",
+            "Real Decreto 1172/1983, por el que se revoca el de 21 de diciembre de 1951 y se cancela la Carta de "
+            "Rehabilitación en la dignidad nobiliaria de Grande de España."]
+        self.assertEqual([B.title_named(t) for t in cancels],
+                         [("marques", "Campofranco"), ("conde", "el Cuadro de Alba de Tormes"), ("marques", "Mochales"),
+                          None])
+        out = B.orders([item(t, f"BOE-A-1986-{k}", "19860120") for k, t in enumerate(cancels)])
+        self.assertEqual(out["cartas"], [])
+        self.assertEqual(out["left_out"]["cancel"], 4)
+        self.assertEqual(out["cancellations"][1], {"fecha": "1986-01-20", "id": "BOE-A-1986-1", "rank": "conde",
+                                                   "place": "el Cuadro de Alba de Tormes"})
+        self.assertEqual(len(out["cancellations"]), 3)
+        self.assertNotIn("Lis", json.dumps(out, ensure_ascii=False))
 
     def test_an_order_in_two_diarios_counts_once(self):
         titulo = ORDERS[0][0]
@@ -263,6 +280,7 @@ class ProcessTest(unittest.TestCase):
         self.assertEqual([(c["rank"], c["place"]) for c in out["cartas"]], [("conde", "Foxá")])
         self.assertNotIn("Sanz", json.dumps(out, ensure_ascii=False))
         self.assertEqual(len(out["suppressed"]), 31)
+        self.assertEqual(out["vintage"], "BOE daily summaries, 1 September 1960 – 15 December 1960")
 
 
 if __name__ == "__main__":

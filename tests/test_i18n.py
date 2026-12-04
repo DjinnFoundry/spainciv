@@ -438,6 +438,16 @@ class SpanishDataTest(unittest.TestCase):
         found = [f for p in data_files() for f in self.leftovers(p.name)]
         self.assertEqual(found, [], "\n".join(found[:40]))
 
+    def test_the_boe_titulos_vintage_is_spanish(self):
+        # the noble titles source writes its vintage in English; the Almanac in Spanish must not show it
+        rows = json.loads((self.DATA / "sources.json").read_text(encoding="utf-8"))
+        row = next((r for r in rows if r.get("id") == "boe_titulos"), None)
+        if row is None:
+            self.skipTest("sources.json has no boe_titulos")
+        self.assertIn("1 de septiembre de 1960", row["vintage"])
+        self.assertTrue(row["vintage"].startswith("Sumarios diarios del BOE, "), row["vintage"])
+        self.assertFalse(re.search(r"\b(daily|summaries|to|September|December)\b", row["vintage"]), row["vintage"])
+
     def test_the_heuristic_catches_the_old_leftovers(self):
         for text in ("AENA 2025 (final) boardings", "Las Majas Wind Farm (+1)", "SIIU, students 2024-2025",
                      "OAPN, Red de Parques Nacionales; visitors 2025", "Naval Museum of Cartagena"):

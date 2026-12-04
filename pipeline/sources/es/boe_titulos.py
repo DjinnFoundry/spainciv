@@ -15,7 +15,9 @@ fetch, and stops `process`.
 
 `process` turns the extracts into the issuing orders, with no person in them (A261): each holder's name is in the
 order's title, «a favor de don/doña …», and is dropped here; the interim keeps the date, the BOE identifier, the rank
-(masculine), the place of the title, the kind of succession and whether it carries a Grandeza de España.
+(masculine), the place of the title and the kind of succession; and, of the orders that only cancel a carta or a
+rehabilitation, the date and the title they name (the builder leaves the gap that ends in the re-issue out of its
+interval).
 
 1. Completeness: every day 200 or 404, and in each year the diario numbers contiguous (GAPS pins any known hole).
 2. The issuing orders, «… por la que se manda expedir … Carta de Sucesión …», in each era's wording: «Carta de
@@ -23,7 +25,7 @@ order's title, «a favor de don/doña …», and is dropped here; the interim ke
    «Real Carta de Sucesión como Marquesa de X» (now), with «, con Grandeza de España», «por cesión», «por
    distribución» or «en trámite de ejecución de sentencia» where they apply, and several titles in one order.
 3. Left out: corrections of errors, the notices that someone has asked for a succession (Section V-B), the
-   rehabilitations, and an order that only cancels an earlier carta.
+   rehabilitations (orders and notices), and an order that only cancels an earlier carta (its title kept apart).
 4. An issuing order the parser cannot read must be in OVERRIDES, transcribed from its BOE title without the name, or
    process fails.
 5. The 33 titles Ley 20/2022 de Memoria Democrática abolished (art. 41.1, SUPRIMIDOS_LEY_20_2022) must all be in the
@@ -47,6 +49,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 
 from ...core import fetch as core_fetch
+from ...core.lang import long_day
 from ...core.source import Source, SourceInfo
 from ...core.store import atomic_write_text
 
@@ -173,8 +176,12 @@ def fetch_year(raw_dir, year: int, today: date, record) -> int:
 
 # Known holes in a year's diario numbers, {year: {number: why}}, and numbers the API gives that are not the issue's,
 # {year: {number: why}}, left out of the check. Found by the fetch of 3 December 2026; every other year runs without one.
+# 1962 is a numbering slip, not a lost issue: the PDFs print «Núm. 146» on 19 and on 20 June, then 147, 148 and 149 on
+# 21, 22 and 23 June, and 151 on 25 June (24 June was a Sunday without a BOE, 404 in the API and at
+# www.boe.es/boe/dias/1962/06/24/). The API keeps the printed 147-149 and calls the second 146 «946».
 GAPS: dict[int, dict[int, str]] = {
-    1962: {150: "no diario 150 in the API; 24 June 1962 answers 404 in the API and at www.boe.es/boe/dias/1962/06/24/"},
+    1962: {150: "never printed: the issues of 20-23 June 1962 print one number less than their place (146-149), "
+                "25 June prints 151"},
 }
 ODD: dict[int, dict[int, str]] = {
     1962: {946: "the API numbers the issue of 20 June 1962 «946» (BOE-S-1962-946); its PDF prints «Núm. 146»"},
@@ -249,6 +256,9 @@ SUBJECT = re.compile(r"\b(?:(?:en|de)\s+(?:(?:el|los)\s+)?|del\s+)%s\s+de\s+|\bc
                      % TITULO, re.I)
 SAME = re.compile(r"^[^.]{0,80}?\ben\s+(?:el\s+(?:mismo|referido|citado)|dicho)\s+%s\b" % TITULO, re.I)
 FIRST_TITLE = re.compile(r"\b%s\s+de\s+" % TITULO, re.I)
+# Where an order that cancels names its title: «en el título (nobiliario) de», «del título de», «en el Marquesado de».
+NAMED = re.compile(r"\b%s(?:\s+nobiliario)?\s+de\s+|\ben\s+el\s+(?=(?:Ducado|Marquesado|Condado|Vizcondado|Baron[ií]a"
+                   r"|Se[ñn]or[ií]o|Principado)\b)" % TITULO, re.I)
 # A carta of a dignity that is no title of a rank: a Grandeza de España alone, the Almirante de Aragón, the Mariscal
 # de Alcalá del Valle.
 DIGNITY = re.compile(r"\bdignidad\s+(?:nobiliaria\s+)?de\s+(?:Grande\s+de\s+Espa|Almirante|Adelantado|Mariscal)"
@@ -269,6 +279,8 @@ SPLIT = re.compile(r"\s*(?:[,;]\s*(?:y\s+)?|\s+y\s+)(?=(?:%s)\s+d)" % "|".join(R
 # starts with a capital or an article.
 PLACE = re.compile(r"^(?:%s)\s*,?\s*(de\s+|del\s+|d['’]|de(?=[A-ZÁÉÍÓÚÑ])|(?=[A-ZÁÉÍÓÚÑ]|(?:la|las|los|el)\s))(.+)$"
                    % "|".join(RANKS.values()), re.I | re.S)
+# The same after the whole rank word («Marquesado», not «Marquesa» and «do»), case-sensitive.
+AFTER_RANK = re.compile(r"^\s*,?\s*(de\s+|del\s+|d['’]|de(?=[A-ZÁÉÍÓÚÑ])|(?=[A-ZÁÉÍÓÚÑ]|(?:la|las|los|el)\s))(.+)$", re.S)
 PLACE_CASED = re.compile(r"^\s*,?\s*(?:de|del|d['’]|de(?=[A-ZÁÉÍÓÚÑ])|(?=[A-ZÁÉÍÓÚÑ])|(?:la|las|los|el)\s)")
 # What a person left in a place looks like: «favor» (or «fabor»), or «don»/«doña» with two words or more after it (a
 # given name and a surname). One word is a place's own: Valencia de Don Juan, Conde de Doña Marina.
@@ -323,9 +335,9 @@ def issuing(text: str) -> re.Match | None:
     return ISSUE.search(text) or (None if CANCEL.search(text) else ISSUING.search(text))
 
 
-def titles_in(text: str) -> list[tuple[str, str, bool]] | None:
-    """The (rank, place, grandeza) of every title an issuing order names, from its title text; None when the wording
-    is not one the rules read."""
+def titles_in(text: str) -> list[tuple[str, str]] | None:
+    """The (rank, place) of every title an issuing order names, from its title text («, con Grandeza de España» out);
+    None when the wording is not one the rules read."""
     issue = issuing(text)
     m = CARTA.search(text, issue.end()) if issue else None
     if not m:
@@ -343,7 +355,6 @@ def titles_in(text: str) -> list[tuple[str, str, bool]] | None:
     rest = TAIL.sub("", ASIDE.sub("", HOLDER.sub("", rest))).strip(" .,;«»\"“”")
     out = []
     for part in SPLIT.split(rest):
-        grandeza = bool(GRANDEZA.search(part))
         part = GRANDEZA.sub("", part).strip(" .,;«»\"“”")
         pm = PLACE.match(part)
         rank_word = RANK_RE.match(part)
@@ -353,8 +364,23 @@ def titles_in(text: str) -> list[tuple[str, str, bool]] | None:
         place = place_of(pm.group(1), pm.group(2))
         if NAMES.search(place) or "," in place:  # the holder not cut off («Monte Olivara favor de…»), a stray comma
             return None
-        out.append((rank_of(rank_word.group(0)), place, grandeza))
+        out.append((rank_of(rank_word.group(0)), place))
     return out or None
+
+
+def title_named(text: str) -> tuple[str, str] | None:
+    """The (rank, place) of the first title an order names («en el título de Marqués de X», «en el Marquesado de X»),
+    up to the holder, a comma or a semicolon; None when there is none (a Grandeza alone)."""
+    m = NAMED.search(text)
+    if not m:
+        return None
+    part = re.split(r"[,;]", FIRST_END.split(HOLDER.sub("", text[m.end():]), 1)[0], maxsplit=1)[0].strip(" .«»\"“”")
+    rank_word = RANK_RE.match(part)
+    pm = rank_word and AFTER_RANK.match(part[rank_word.end():])
+    if not pm:
+        return None
+    place = place_of(pm.group(1), pm.group(2))
+    return None if NAMES.search(place) else (rank_of(rank_word.group(0)), place)
 
 
 def kind_of(text: str) -> str:
@@ -382,9 +408,10 @@ def classify(item: dict) -> str:
 
 
 def orders(items) -> dict:
-    """The cartas of every issuing order, with no person: {cartas: [{fecha, id, rank, place, kind, grandeza}], totals,
-    left_out}. Fails on an issuing order neither the rules nor OVERRIDES read, and on any name left in a place."""
-    cartas, left = [], {k: 0 for k in ("cancel", "correction", "rehabilitation", "solicitud", "dignidad", "other")}
+    """The cartas of every issuing order, with no person: {cartas: [{fecha, id, rank, place, kind}], cancellations:
+    [{fecha, id, rank, place}] (the orders that only cancel, whose title is read), totals, left_out}. Fails on an issuing
+    order neither the rules nor OVERRIDES read, and on any name left in a place."""
+    cartas, cancellations, left = [], [], {k: 0 for k in ("cancel", "correction", "rehabilitation", "solicitud", "dignidad", "other")}
     totals = {"orders": 0, "parsed": 0, "overrides": 0}
     unread, seen = [], set()
     for item in items:
@@ -393,8 +420,12 @@ def orders(items) -> dict:
             continue
         seen.add(ident)
         what = classify(item)
+        f = item["fecha"]
+        day = f"{f[:4]}-{f[4:6]}-{f[6:]}"
         if what != "issue":
             left[what] += 1
+            if what == "cancel" and (title := title_named(item["titulo"])):
+                cancellations.append({"fecha": day, "id": ident, "rank": title[0], "place": title[1]})
             continue
         totals["orders"] += 1
         found = titles_in(item["titulo"])
@@ -402,21 +433,18 @@ def orders(items) -> dict:
             totals["parsed"] += 1
         elif ident in OVERRIDES:
             totals["overrides"] += 1
-            found = [(r, p, bool(GRANDEZA.search(item["titulo"]))) for r, p in OVERRIDES[ident]]
+            found = OVERRIDES[ident]
         else:
             unread.append(ident)
             continue
-        f = item["fecha"]
         kind = kind_of(item["titulo"])
-        for rank, place, grandeza in found:
-            cartas.append({"fecha": f"{f[:4]}-{f[4:6]}-{f[6:]}", "id": ident, "rank": rank, "place": place, "kind": kind,
-                           "grandeza": grandeza})
+        cartas += [{"fecha": day, "id": ident, "rank": rank, "place": place, "kind": kind} for rank, place in found]
     if unread:
         raise RuntimeError(f"boe_titulos: {len(unread)} issuing orders the rules cannot read and OVERRIDES lacks: "
                            f"{', '.join(unread[:20])}")
     if named := [c["id"] for c in cartas if NAMES.search(c["place"])]:
         raise RuntimeError(f"boe_titulos: a name is left in the place of {', '.join(named[:10])}")
-    return {"cartas": cartas, "totals": totals, "left_out": left}
+    return {"cartas": cartas, "cancellations": cancellations, "totals": totals, "left_out": left}
 
 
 # --- Ley 20/2022 -----------------------------------------------------------------------------------------------------
@@ -554,7 +582,7 @@ class BoeTitulos(Source):
         print(f"    {out['totals']['orders']} issuing orders, {len(out['cartas'])} cartas, "
               f"{out['totals']['overrides']} from OVERRIDES; left out {out['left_out']}")
         return {
-            "vintage": f"BOE daily summaries, {FIRST_DAY.isoformat()} to {to}", "_files": [LAW_FILE, *(year_file(y) for y in extracts)],
+            "vintage": f"BOE daily summaries, {long_day(FIRST_DAY)} – {long_day(date.fromisoformat(to))}", "_files": [LAW_FILE, *(year_file(y) for y in extracts)],
             "retrieved": retrieved, "window": {"from": FIRST_DAY.isoformat(), "to": to},
             **out, "suppressed": laws,
         }
