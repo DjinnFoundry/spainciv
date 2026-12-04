@@ -1,5 +1,5 @@
 """Art. 26.1 of Ley 7/1985 from the BOE's open-data API (pipeline/sources/es/boe_lrbrl.py; DECISIONS F282): the
-wording in force is read, not the 1985 one, the cuts come out as whole numbers, and a doctored article stops the
+wording in force is read, not the 1985 one, with the law its 26.1 comes from, the cuts come out as whole numbers, and a doctored article stops the
 parse. The fixture is the API's answer of 4 December 2026 (a legal text: no copyright, art. 13 TRLPI)."""
 
 import unittest
@@ -16,6 +16,36 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(got["version"], {"id_norma": "BOE-A-2016-6839", "in_force": "2016-07-15"})
         self.assertIn(b"matadero", FIXTURE)  # the 1985 wording is in the answer…
         self.assertFalse(any("matadero" in p["text"] for p in got["paragraphs"]))  # …and is not read
+
+    def test_the_paragraphs_come_from_ley_27_2013(self):
+        # BOE-A-2016-6839 is STC 111/2016, which only touched 26.2: 26.1 keeps the words of Ley 27/2013.
+        got = B.parse(FIXTURE)
+        self.assertEqual(got["wording"], {"id_norma": "BOE-A-2013-13756", "in_force": "2013-12-31"})
+        self.assertEqual(B.vintage(got), "Ley 7/1985, art. 26.1, wording of Ley 27/2013; in force since 31 December 2013")
+        self.assertEqual(got["wording"]["law"], "Ley 27/2013")
+
+    def test_a_new_wording_of_26_1_moves_the_wording_and_stops_the_vintage(self):
+        last = FIXTURE.rfind(b"<version")
+        changed = FIXTURE[:last] + FIXTURE[last:].replace("y medio ambiente urbano".encode(), "y movilidad urbana".encode(), 1)
+        got = B.parse(changed)
+        self.assertEqual(got["wording"], {"id_norma": "BOE-A-2016-6839", "in_force": "2016-07-15"})
+        with self.assertRaisesRegex(ValueError, "WORDINGS does not name: BOE-A-2016-6839"):
+            B.vintage(got)
+
+    def test_the_vintage_ignores_the_locale(self):
+        import locale
+        for name in ("es_ES.UTF-8", "es_ES"):
+            try:
+                old = locale.setlocale(locale.LC_TIME, name)
+                break
+            except locale.Error:
+                old = None
+        if old is None:
+            self.skipTest("no Spanish locale on this machine")
+        try:
+            self.assertIn("31 December 2013", B.vintage(B.parse(FIXTURE)))
+        finally:
+            locale.setlocale(locale.LC_TIME, "C")
 
     def test_the_cuts(self):
         got = B.parse(FIXTURE)["paragraphs"]

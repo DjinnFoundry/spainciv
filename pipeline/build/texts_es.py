@@ -199,6 +199,7 @@ _VINTAGE_WORDS = [("(population ", "(población "), ("1 arc-minute", "1 minuto d
                   ("income tax by municipality", "IRPF por municipios"), ("outstanding debt", "deuda viva"),
                   ("Air quality evaluation of Spain ", "Evaluación de la calidad del aire en España "),
                   (", version ", ", versión "), (", consolidated ", ", consolidados a "), (", retrieved ", ", descargado el "),
+                  (", wording of Ley ", ", redacción de la Ley "), ("; in force since ", "; vigente desde el "),
                   (", names of the newborns ", ", nombres de los nacidos "),
                   ("BOE daily summaries, ", "Sumarios diarios del BOE, ")]
 
@@ -955,7 +956,7 @@ SOURCES = {
         "description": "Los servicios que todo municipio debe prestar (art. 26.1 a) y los que añade por encima de 5000, "
         "20.000 y 50.000 habitantes (b a d), en la redacción vigente, leídos del texto consolidado del BOE. El juego "
         "«Tres ciudades» toma los tres cortes como rangos de una ciudad y los servicios de cada párrafo como lo que "
-        "abre cada rango.",
+        "suma cada rango.",
         "used_for": ["Juego «Tres ciudades»: rangos"],
     },
     "bandera_azul": {
