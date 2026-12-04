@@ -146,6 +146,8 @@ export default {
   "core.help.basedOn": "\n      {product} está basado en {usaciv}, de Andrej Karpathy (licencia MIT, véase LICENSE).",
   "core.help.play": "\n      Este mapa se puede jugar en Unciv, la versión libre de Civilization V: {link}.",
   "core.help.playLink": "Jugar en Unciv",
+  "core.help.agents": "\n      Un agente de IA puede consultar sus datos y jugar sus juegos por MCP: {link}.",
+  "core.help.agentsLink": "Agentes",
 
   // Almanac (ui/pedia.js)
   "core.pedia.about": "Sobre este mapa",

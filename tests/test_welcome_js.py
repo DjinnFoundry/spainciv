@@ -352,5 +352,20 @@ class HelpActionTest(unittest.TestCase):
                                "focusAtRun": True, "label": "Otra vez", "inFoot": "help-actions", "type": "button"})
 
 
+@unittest.skipUnless(NODE, "node is not installed")
+class HelpFootTest(unittest.TestCase):
+    def test_the_foot_links_the_unciv_and_agents_pages_of_a_country_that_has_them(self):
+        got = run("""
+            setCountry({ country: { id: 'es', product: 'spainciv', lang: 'es', play: 'jugar.html', agents: 'agentes.html' } }, null);
+        """ + HELP + """
+            const withPages = hcard.innerHTML;
+            setCountry({ country: { id: 'es', product: 'spainciv', lang: 'es' } }, null);
+            initHelp();
+            out({ unciv: withPages.includes('<a href="jugar.html">Jugar en Unciv</a>'),
+                  agents: withPages.includes('por MCP: <a href="agentes.html">Agentes</a>.'), without: hcard.innerHTML.includes('MCP') });
+        """)
+        self.assertEqual(got, {"unciv": True, "agents": True, "without": False})
+
+
 if __name__ == "__main__":
     unittest.main()

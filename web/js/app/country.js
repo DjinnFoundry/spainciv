@@ -1,13 +1,13 @@
 // The country the loaded data describes: world.json `country` (pipeline/countries), with the original usaciv values
 // for data that predates the block, and the page's own settings on top (<script id="country-page">, written by
-// pipeline/site.py when the site is served or packaged: lang, site_url, data_credit, notices, and `play`, the Unciv page
-// of a country with an Unciv map). The page's settings apply from the start, so the interface language is known before
+// pipeline/site.py when the site is served or packaged: lang, site_url, data_credit, notices, `play`, the Unciv page
+// of a country with an Unciv map, and `agents`, the page on its MCP server). The page's settings apply from the start, so the interface language is known before
 // the data loads; main.js calls setCountry(world) once; everything else reads country().
 //
 // A country published in several languages (page settings `langs`: {lang: number locale}, the first being the
 // language of its data files, `data_lang`) shows the one in the URL (#lang=en), else the one the visitor picked last
 // (localStorage), else the first of the browser's languages it has, else its first. `lang` and `locale` are then the
-// chosen one's, and `texts[lang]` (credits, notices, the Unciv page) lies over the page settings.
+// chosen one's, and `texts[lang]` (credits, notices, the Unciv and agents pages) lies over the page settings.
 
 const US = {
   id: "us", name: "United States", product: "usaciv", site_url: "karpathy.ai/usaciv", lang: "en", locale: "en-US",

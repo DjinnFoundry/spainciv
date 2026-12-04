@@ -146,6 +146,8 @@ export default {
   "core.help.basedOn": "\n      {product} is based on {usaciv} by Andrej Karpathy (MIT licence, see LICENSE).",
   "core.help.play": "\n      This map can be played in Unciv, the open-source Civilization V: {link}.",
   "core.help.playLink": "Play in Unciv",
+  "core.help.agents": "\n      An AI agent can query its data and play its games over MCP: {link}.",
+  "core.help.agentsLink": "Agents",
   // Almanac (ui/pedia.js)
   "core.pedia.about": "About this map",
   "core.pedia.about.body": `<p>This is the real United States, drawn like a strategy game. Nothing is invented: every tile, city and

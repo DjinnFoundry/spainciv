@@ -91,9 +91,11 @@ def credits_html(country: Country) -> str:
 
 def page_config(country: Country) -> dict:
     """What the browser takes from the page rather than from world.json (see web/js/app/country.js); `play` is the
-    "Jugar en Unciv" page of a country with an Unciv map (pipeline/play.py), which the help dialog links to. A country
+    "Jugar en Unciv" page of a country with an Unciv map (pipeline/play.py) and `agents` the «Agentes» page of a
+    country with the MCP server (pipeline/agents.py), which the help dialog links to. A country
     in several languages adds `langs` and, for each language but the first, `texts`: what changes with the language."""
     has_play = play.load(country) is not None
+    has_agents = agents.has_page(country)
 
     def texts(lang: str) -> dict:
         page = country.page.in_lang(lang)
@@ -102,7 +104,11 @@ def page_config(country: Country) -> dict:
             out["author"] = page.author
         if page.explore is not None:
             out["explore"] = {"groups": [{"name": name, "regions": list(regions)} for name, regions in page.explore]}
-        return out | {"play": play.PAGES[lang]} if has_play else out
+        if has_play:
+            out["play"] = play.PAGES[lang]
+        if has_agents:
+            out["agents"] = agents.PAGES[lang]
+        return out
 
     # The data files the site has, so the browser does not ask for the US-only ones (and log a 404 for each).
     data = sorted(p.stem for p in country.web_data_dir.glob("*.json") if "." not in p.stem)
