@@ -29,8 +29,9 @@ def lines(page: str, cls: str = "cz-top") -> list[str]:
     return [x for p in paras for x in re.split(r"(?<=\.) ", p.strip()) if x]
 
 
-def panel(link: str = "#lens=conejo_atlas", lang: str = "es", data=("cazador_presa",), then: str = ""):
-    """Install the extension on a map whose data lists `data`, open `link`, run `then`, and report the panel."""
+def panel(link: str = "#lens=conejo_atlas", lang: str = "es", data=("cazador_presa",), then: str = "", before: str = ""):
+    """Install the extension on a map whose data lists `data`, run `before`, open `link`, run `then`, and report the
+    panel."""
     locale = "es-ES" if lang == "es" else "en-IE"
     script = js_app.app_script("cazador", list(data)) + f"""
         setCountry({{ country: {{ ...world.country, lang: '{lang}', locale: '{locale}', data: {json.dumps(list(data))} }} }}, null);
@@ -38,6 +39,7 @@ def panel(link: str = "#lens=conejo_atlas", lang: str = "es", data=("cazador_pre
         const M = await import('./web/js/ext/cazador/model.js');
         const loads = [];
         app.loadData = async (n) => {{ loads.push(n); const doc = read(n); return '{lang}' === 'es' ? doc : overlay(doc, read(`${{n}}.en`)); }};
+        {before}
         await go({json.dumps(link)});
         for (let i = 0; i < 4; i++) await tick();
         {then}
@@ -108,6 +110,17 @@ class CazadorPanelTest(unittest.TestCase):
             await app.setLens('income');
             for (let i = 0; i < 4; i++) await tick();""")
         self.assertEqual((got["mode"], got["lens"]), (None, "income"), "any other lens closes it")
+
+    def test_a_button_to_the_animal_crashes_lens_leaves_the_panel(self):
+        crashes = "app.lensById.set('choques_animales', { id: 'choques_animales', name: 'Choques con animales' });"
+        got = panel("#lens=caza_jabali", before=crashes)
+        self.assertIn('data-lens="choques_animales"', got["html"])
+        self.assertIn("En la carretera: los choques de vehículos con jabalíes", html.unescape(got["html"]))
+        got = panel("#lens=caza_jabali", before=crashes, then="""
+            await app.setLens('choques_animales');
+            for (let i = 0; i < 4; i++) await tick();""")
+        self.assertEqual((got["mode"], got["lens"]), (None, "choques_animales"))
+        self.assertNotIn("choques_animales", panel("#lens=caza_jabali")["html"])  # without the lens, no button
 
     def test_nothing_without_the_file(self):
         got = panel("#lens=lynx", data=())
