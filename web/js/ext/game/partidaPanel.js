@@ -38,17 +38,18 @@ const save = (change) => stored.save({ ...loadSaved(), ...change }, "partida");
 /** The data, the first time the tab opens: partida.json, habitantes.json, wonders.json and the values of the lenses
  *  the game reads (P.LENS_IDS, some in files of their own); the rest is already loaded. */
 export async function loadPartida(app, w) {
+  // The recetario (recetarioPanel.js), on a map whose data has recetario.json, loaded beside the rest: if either
+  // fails, the tab goes on without it.
+  const recetario = Promise.all(country().data?.includes("recetario")
+    ? [app.loadData("recetario").catch(() => null), import("./recetarioPanel.js").catch(() => null)] : [null, null]);
   const [part, hab, wonders, values] = await Promise.all([...["partida", "habitantes", "wonders"].map((n) => app.loadData(n)),
     app.lensValues(P.LENS_IDS.filter((id) => app.lensById.has(id)))]);
   if (!part || !hab || values.some((v) => !v)) return null;
   const nation = app.data.nation?.nation || app.data.nation;
   const data = P.partidaData({ w, part, people: hab.people, lenses: app.lensById, wonders: wonders?.wonders || [], resources: app.data.resources,
     states: app.data.states, nation: nation.yields });
-  // The recetario (recetarioPanel.js), on a map whose data has recetario.json: without it the tab goes on as it was.
-  if (country().data?.includes("recetario")) {
-    const [doc, m] = await Promise.all([app.loadData("recetario"), import("./recetarioPanel.js")]);
-    if (doc) data.recetario = m.recetarioSection(app, data, doc);
-  }
+  const [doc, m] = await recetario;
+  if (doc && m) data.recetario = m.recetarioSection(app, data, doc);
   return data;
 }
 
@@ -533,7 +534,8 @@ export function partidaTab(app, data, { shareUrl }, day) {
   // The recetario's line goes before the link.
   const shareText = (g, s) => {
     const lines = P.shareText(g, s, shareUrl("partida", { partida: P.encode(g) })).split("\n");
-    if (rc) lines.splice(-1, 0, rc.shareLine(g));
+    const line = rc?.shareLine(g);
+    if (line) lines.splice(-1, 0, line);
     return lines.join("\n");
   };
 
@@ -547,7 +549,7 @@ export function partidaTab(app, data, { shareUrl }, day) {
         ${g.cities.length < P.CITIES ? `<span class="muted">${esc(t(g.turn === P.TURNS - 1 ? "game.pt.leftLast" : "game.pt.left", { n: P.CITIES - g.cities.length }))}</span>` : ""}</p>
       <button type="button" class="btn pt-end-turn">${esc(t(g.turn === P.TURNS - 1 ? "game.pt.lastTurn" : "game.pt.endTurn"))}</button></div>`;
     // The hexes taken and, after those of the same turn, the recipes made.
-    const lines = [...g.log.map((e) => ({ turn: e.turn, text: P.logLine(g, e) })), ...(rc ? rc.log(g) : [])].sort((a, b) => a.turn - b.turn);
+    const taken = g.log.map((e) => ({ turn: e.turn, text: P.logLine(g, e) })), lines = rc ? rc.log(g, taken) : taken;
     const log = lines.length ? `<details class="pt-log"${g.over ? "" : " open"}><summary>${esc(t("game.pt.log"))}</summary><ol>${lines.reverse().slice(0, g.over ? undefined : 9)
       .map((e) => `<li><span class="muted">${P.yearOf(e.turn)}</span> ${esc(e.text)}</li>`).join("")}</ol></details>` : "";
     el.innerHTML = `<div class="pt">

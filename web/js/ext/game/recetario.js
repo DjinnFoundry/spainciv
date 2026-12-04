@@ -1,6 +1,6 @@
 // The recetario of «Tres ciudades», without the DOM: which recipes a game's territory makes, when each one was
-// first made, what a hex would bring, the recipes one product short, the player's collection and every sentence the
-// recetario shows. recetarioPanel.js draws it; tests/test_recetario_js.py runs it in node on Spain's data
+// first made, what a hex would add, the recipes one product short and where that product is nearest, the player's
+// collection and every sentence the recetario shows. recetarioPanel.js draws it; tests/test_recetario_js.py runs it in node on Spain's data
 // (DECISIONS A220-A223, E520-E523).
 //
 // recetario.json gives each land hex its products as one int (bit k: products[k]) and each recipe the products it
@@ -12,7 +12,7 @@ import { TURNS } from "./partida.js";
 
 export const STORE = "recetario"; // gameStore's entry: {qid: {d: puzzle day or 0, m: "d" | "l"}}
 export const MISSES = 3; // near misses the section lists
-export const NAMED = 4; // recipes a preview names; more say «y otras»
+export const NAMED = 4; // recipes a preview or a log line names; more say «y otras»
 // The groups of the collection, in this order: a recipe's `kind` (spain_recetario.KIND_ORDER, "other",
 // "registered").
 export const KINDS = Object.freeze(["dish", "sweet", "cheese", "sausage", "bread", "drink", "other", "registered"]);
@@ -84,23 +84,54 @@ export function discoveries(rd, game) {
   return out;
 }
 
-/** The recipes one product short of the territory now, the biggest first: [{recipe, product}], `n` at most. */
+/** The recipes one product short of the territory now, the biggest first, each with the hex nearest the territory
+ *  that has the product (`nearest`): [{recipe, product, near}], `n` at most. */
 export function nearMisses(rd, game, n = MISSES) {
   const s = available(rd, game);
   return rd.recipes
     .filter((r) => r.zone == null && bitCount(r.need & ~s.mask) === 1)
     .sort((a, b) => bitCount(b.need) - bitCount(a.need) || a.index - b.index)
     .slice(0, n)
-    .map((recipe) => ({ recipe, product: rd.productsOf(recipe.need & ~s.mask)[0] }));
+    .map((recipe) => {
+      const product = rd.productsOf(recipe.need & ~s.mask)[0];
+      return { recipe, product, near: nearest(rd, game, product) };
+    });
 }
 
-/** What `cells` (a site's ring or a border hex) would add to the territory now: {products, recipes}. */
+/** The land hex nearest the territory (fewest steps from it) whose products include `product`, or -1: where a near
+ *  miss's product is. Ties go to the lower cell. */
+export function nearest(rd, game, product) {
+  const bit = 1 << rd.bit.get(product.id), { grid, isLand } = rd.data;
+  const seen = new Set(territoryCells(game));
+  let level = [...seen].sort((a, b) => a - b);
+  while (level.length) {
+    const hit = level.filter((c) => rd.maskOf(c) & bit);
+    if (hit.length) return Math.min(...hit);
+    const next = new Set();
+    for (const c of level) {
+      for (let d = 0; d < 6; d++) {
+        const j = grid.neighbour(c, d);
+        if (isLand(j) && !seen.has(j)) next.add(j);
+      }
+    }
+    for (const j of next) seen.add(j);
+    level = [...next].sort((a, b) => a - b);
+  }
+  return -1;
+}
+
+const territoryCells = (game) => events(game).flatMap((e) => e.cells);
+
+/** What `cells` (a site's ring or a border hex) would add to the territory now: {products, recipes}, the recipes of
+ *  the cells' provinces (gastronomia_es) and protected areas first. */
 export function hexBrings(rd, game, cells) {
   const now = available(rd, game);
   const after = supply(rd, cells, { mask: now.mask, zones: new Set(now.zones) });
+  const here = new Set(cells.map((c) => rd.data.provinceOf(c)?.fips));
+  const away = (r) => (r.zone != null || r.provinces.some((f) => here.has(f)) ? 0 : 1);
   return {
     products: rd.productsOf(after.mask & ~now.mask),
-    recipes: rd.recipes.filter((r) => !makes(r, now) && makes(r, after)),
+    recipes: rd.recipes.filter((r) => !makes(r, now) && makes(r, after)).sort((a, b) => away(a) - away(b) || a.index - b.index),
   };
 }
 
@@ -141,20 +172,28 @@ export function collectionView(rd, saved) {
 /** A product as a chip writes it. */
 export const productText = (p) => `${p.emoji} ${p.name}`;
 
-/** The log line of a recipe made. */
-export const logLine = (r) => t("game.rc.log", { name: r.name });
+// NAMED recipes' names, and the key of the sentence with or without «y otras».
+const named = (recipes, key) => t(recipes.length > NAMED ? `${key}More` : key, { list: recipes.slice(0, NAMED).map((r) => r.name).join(" · ") });
 
-/** A near miss's line. */
-export const missLine = (m) => t("game.rc.miss", { name: m.recipe.name, what: m.product.name });
+/** The log's lines of the recipes made: one for each turn that made any, naming NAMED of them: [{turn, text}]. The
+ *  hexes taken keep their place in the log; the section lists every recipe. */
+export function logLines(found) {
+  const byTurn = new Map();
+  for (const { recipe, turn } of found) byTurn.set(turn, [...(byTurn.get(turn) || []), recipe]);
+  return [...byTurn].map(([turn, rs]) => ({ turn, text: rs.length === 1 ? t("game.rc.log", { name: rs[0].name }) : named(rs, "game.rc.logMany") }));
+}
 
-/** A preview's lines: what the hex brings and the recipes it would make (none when it brings nothing). */
+/** A near miss's line, naming the hex nearest the territory that has the product, when there is one. */
+export function missLine(rd, m) {
+  const args = { name: m.recipe.name, what: m.product.name };
+  return m.near < 0 ? t("game.rc.miss", args) : t("game.rc.missNear", { ...args, place: rd.data.nameOf(m.near) });
+}
+
+/** A preview's lines: what the hex adds and the recipes it would make (none when it adds nothing). */
 export function bringsLines(b) {
   const out = [];
   if (b.products.length) out.push(t("game.rc.brings", { list: b.products.map((p) => p.name).join(" · ") }));
-  if (b.recipes.length) {
-    const list = b.recipes.slice(0, NAMED).map((r) => r.name).join(" · ");
-    out.push(t(b.recipes.length > NAMED ? "game.rc.makesMore" : "game.rc.makes", { list }));
-  }
+  if (b.recipes.length) out.push(named(b.recipes, "game.rc.makes"));
   return out;
 }
 
@@ -165,11 +204,11 @@ export const rules = (rd) => ["rules", "coast", "pantry", "wikidata"]
 /** Every sentence of running prose the recetario shows for a game (A132's copy rules): its log lines, its near
  *  misses and the rules. */
 export function prose(rd, game) {
-  return [...discoveries(rd, game).map((d) => logLine(d.recipe)), ...nearMisses(rd, game).map(missLine), ...rules(rd)];
+  return [...logLines(discoveries(rd, game)).map((l) => l.text), ...nearMisses(rd, game).map((m) => missLine(rd, m)), ...rules(rd)];
 }
 
-/** The share text's line: the recipes a game made, no place in it (E246). */
+/** The share text's line: the recipes a game made, no place in it (E246); null when it made none. */
 export function shareLine(rd, game) {
   const n = discoveries(rd, game).length;
-  return `${EMOJI} ${t(n === 1 ? "game.rc.share1" : "game.rc.share", { n })}`;
+  return n ? `${EMOJI} ${t(n === 1 ? "game.rc.share1" : "game.rc.share", { n })}` : null;
 }

@@ -1,7 +1,8 @@
 """The recetario of «Tres ciudades» (web/js/ext/game/recetario.js; DECISIONS A220-A223, E520-E523), run with node on
 Spain's data: the recipes a game makes against a brute force over the masks, the turn each one is first made, a
-protected name made by its area, the near misses, the collection kept in localStorage, the copy rules and the share
-line. Skipped without node."""
+protected name made by its area, the near misses and where their product is nearest, the collection kept in
+localStorage, the copy rules and the share line; and the panel's hooks (recetarioPanel.js) on a stand-in app and
+localStorage: the log, the share text, the record and the collection toggle. Skipped without node."""
 
 import re
 import unittest
@@ -75,15 +76,30 @@ class DiscoveryTest(unittest.TestCase):
         got = run("""
             const g = scripted();
             const have = R.available(rd, g).mask;
-            const misses = R.nearMisses(rd, g).map((m) => ({ qid: m.recipe.qid, product: m.product.id,
-              missing: rd.productsOf(m.recipe.need & ~have).map((p) => p.id), zone: m.recipe.zone }));
+            // Steps from the territory to every land hex, the slow way.
+            const dist = new Map([...P.territory(g)].map((c) => [c, 0]));
+            for (let queue = [...dist.keys()]; queue.length;) {
+              const c = queue.shift();
+              for (let k = 0; k < 6; k++) {
+                const j = d.grid.neighbour(c, k);
+                if (d.isLand(j) && !dist.has(j)) { dist.set(j, dist.get(c) + 1); queue.push(j); }
+              }
+            }
+            const misses = R.nearMisses(rd, g).map((m) => {
+              const bit = 1 << rd.bit.get(m.product.id);
+              const best = Math.min(...[...dist].filter(([c]) => rd.maskOf(c) & bit).map(([, n]) => n));
+              return { qid: m.recipe.qid, product: m.product.id, missing: rd.productsOf(m.recipe.need & ~have).map((p) => p.id),
+                       zone: m.recipe.zone, nearHas: !!(rd.maskOf(m.near) & bit), nearSteps: dist.get(m.near), best };
+            });
             const f = P.newGame(d, 'free');
             P.found(f, inAragon('Jaca'));
             const border = P.frontier(f, 0);
             const brings = border.map((c) => {
               const b = R.hexBrings(rd, f, [c]);
+              const fips = d.provinceOf(c)?.fips;
+              const local = b.recipes.map((r) => r.zone != null || r.provinces.includes(fips));
               const now = brute([...P.territory(f)]), after = brute([...P.territory(f), c]);
-              return { products: b.products.map((p) => p.id).sort(), recipes: b.recipes.map((r) => r.qid).sort(),
+              return { local, products: b.products.map((p) => p.id).sort(), recipes: b.recipes.map((r) => r.qid).sort(),
                        want: after.filter((q) => !now.includes(q)).sort(),
                        wantProducts: rd.productsOf(rd.maskOf(c) & ~R.available(rd, f).mask).map((p) => p.id).sort() };
             });
@@ -94,20 +110,32 @@ class DiscoveryTest(unittest.TestCase):
         for m in got["misses"]:
             self.assertEqual(m["missing"], [m["product"]])
             self.assertIsNone(m["zone"])
+            self.assertTrue(m["nearHas"])
+            self.assertEqual(m["nearSteps"], m["best"])  # no hex with the product is closer
+            self.assertGreater(m["best"], 0)  # the territory lacks it
         for b in got["brings"]:
+            self.assertEqual(b["local"], sorted(b["local"], reverse=True))  # the province's and the area's first
             self.assertEqual(b["recipes"], b["want"])
             self.assertEqual(b["products"], b["wantProducts"])
 
-    def test_every_community_could_make_fifty(self):
-        # A territory of a whole community makes this many recipes at most; the fewest, Cantabria's, measured 62.
+    def test_every_community_has_recipes_and_none_has_them_all(self):
+        # A territory of a whole community: the fewest, Madrid's, measured 8 on 4 December 2026, the most, Cataluña's,
+        # 110 of 189 (E520).
         got = run("""
             const by = {};
             for (const c of d.part.cells) (by[d.regionOf(c)] ||= []).push(c);
-            out(Object.fromEntries(P.REGIONS.map((r) => [r, brute(by[r]).length])));
+            out({ total: rd.recipes.length, by: Object.fromEntries(P.REGIONS.map((r) => [r, brute(by[r]).length])) });
         """)
-        self.assertEqual(len(got), 17)
-        for region, n in got.items():
-            self.assertGreaterEqual(n, 50, region)
+        self.assertEqual(len(got["by"]), 17)
+        for region, n in got["by"].items():
+            self.assertGreaterEqual(n, 5, region)
+            self.assertLess(n, got["total"] * 0.8, region)
+
+    def test_the_scripted_game_finds_few(self):
+        # Three cities and their thirty hexes: discovery stays scarce (E520), so the book is not done in one game. The
+        # scripted game in Aragón measured 49 of 189 on 4 December 2026.
+        got = run("out({ n: R.discoveries(rd, scripted()).length, total: rd.recipes.length });")
+        self.assertLess(got["n"], 60)
 
 
 @unittest.skipUnless(G.NODE, "node is not installed")
@@ -144,8 +172,8 @@ class CollectionTest(unittest.TestCase):
 
     def test_the_recetario_comes_only_with_its_data_file(self):
         src = (GAME / "partidaPanel.js").read_text()
-        self.assertIn('if (country().data?.includes("recetario"))', src)
-        self.assertIn('import("./recetarioPanel.js")', src)
+        self.assertIn('country().data?.includes("recetario")', src)
+        self.assertIn('import("./recetarioPanel.js").catch(() => null)', src)  # a failed load leaves the tab as it was
         self.assertFalse((ROOT / "web" / "data" / "recetario.json").exists())  # the US has no such file
 
 
@@ -165,6 +193,80 @@ class CopyTest(unittest.TestCase):
                 self.assertEqual(copy.web_problems(text, lang), [], (lang, text))
             self.assertEqual(got["share"], f"🥘 {got['n']} {'recetas' if lang == 'es' else 'recipes'}")
             self.assertNotRegex(got["share"], r"Zaragoza|Jaca|Alcañiz|Arag")
+
+    def test_a_game_with_no_recipe_shares_no_line(self):
+        self.assertIsNone(run("out(R.shareLine(rd, P.newGame(d, 'free')));"))
+
+
+PANEL = PRELUDE + """
+const mem = new Map();
+Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+  getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) } });
+const { recetarioSection } = await import('./web/js/ext/game/recetarioPanel.js');
+const app = { data: { states: load('states') } };
+const rc = recetarioSection(app, d, load('recetario'));
+const taken = (g) => g.log.map((e) => ({ turn: e.turn, text: `hex ${e.cell}` }));
+"""
+
+
+@unittest.skipUnless(G.NODE, "node is not installed")
+class PanelTest(unittest.TestCase):
+    def run_panel(self, body, lang="es"):
+        return G.run(body, lang, PANEL)
+
+    def test_one_log_line_per_turn_and_the_hexes_stay_in_view(self):
+        got = self.run_panel("""
+            const g = scripted(), lines = rc.log(g, taken(g));
+            const recipeLines = lines.filter((l) => !l.text.startsWith('hex '));
+            out({ lines, perTurn: recipeLines.map((l) => l.turn), found: R.discoveries(rd, g).length,
+                  shown: lines.slice().reverse().slice(0, 9).map((l) => l.text), last: taken(g).filter((l) => l.turn === 9).map((l) => l.text) });
+        """)
+        self.assertEqual(got["perTurn"], sorted(set(got["perTurn"])))  # at most one line a turn
+        self.assertLess(len(got["perTurn"]), got["found"])
+        self.assertEqual([l["turn"] for l in got["lines"]], sorted(l["turn"] for l in got["lines"]))
+        for text in got["last"]:
+            self.assertIn(text, got["shown"])  # the panel shows the last nine: the last turn's hexes are among them
+        many = [l["text"] for l in got["lines"] if l["text"].startswith("Recetas nuevas")]
+        self.assertTrue(all(t.endswith(".") for t in many))
+
+    def test_html_before_and_after_the_first_city(self):
+        got = self.run_panel("""
+            const f = P.newGame(d, 'free');
+            const before = rc.html(f);
+            P.found(f, inAragon('Jaca'));
+            out({ before, after: rc.html(f), preview: rc.preview(f, P.frontier(f, 0).slice(0, 1)) });
+        """)
+        self.assertIn("Cada ciudad da los productos", got["before"])
+        self.assertIn("rc-toggle", got["before"])
+        self.assertIn("Lo que da tu tierra", got["after"])
+        self.assertNotIn("data-lens", got["after"])
+
+    def test_record_share_and_the_collection(self):
+        got = self.run_panel("""
+            const g = scripted(), f = P.newGame(d, 'free');
+            rc.record(f);  // nothing found: nothing written
+            const empty = mem.size;
+            rc.record(g);
+            const saved = JSON.parse(mem.get('spainciv.recetario'));
+            const btn = { onclick: null }, root = { querySelectorAll: () => [btn], querySelector: () => null };
+            let renders = 0;
+            rc.wire(root, () => renders++);
+            const closed = rc.html(g);
+            btn.onclick();
+            out({ empty, n: Object.keys(saved).length, found: R.discoveries(rd, g).length, day: Object.values(saved)[0],
+                  share: rc.shareLine(g), none: rc.shareLine(f), renders, closed: closed.includes('rc-book'), open: rc.html(g).includes('rc-book') });
+        """)
+        self.assertEqual(got["empty"], 0)
+        self.assertEqual(got["n"], got["found"])
+        self.assertEqual(got["day"], {"d": 3, "m": "d"})
+        self.assertEqual(got["share"], f"🥘 {got['found']} recetas")
+        self.assertIsNone(got["none"])
+        self.assertEqual((got["renders"], got["closed"], got["open"]), (1, False, True))
+
+    def test_the_share_line_goes_before_the_link(self):
+        # partidaPanel.js's shareText splices the line in before the last one, the link, and only when there is one.
+        src = (GAME / "partidaPanel.js").read_text()
+        self.assertIn("const line = rc?.shareLine(g);\n    if (line) lines.splice(-1, 0, line);", src)
 
 
 class RenderingTest(unittest.TestCase):
