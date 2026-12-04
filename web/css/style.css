@@ -353,7 +353,7 @@ button.dk-item:hover, .dk-item[aria-current] { background: rgba(90,74,36,.3); }
 .bt-row { cursor: pointer; }
 .bt-row:hover { background: rgba(90,74,36,.3); }
 .bt-row a.dk-name, .bt-who a, .tl-battles a { color: var(--gold-bright); }
-.sl-fold a { color: var(--gold-bright); } /* the wheat silos panel's sources (ext/silos) */
+.sl-fold a, .bd-fold a { color: var(--gold-bright); } /* the sources of the wheat silos panel (ext/silos) and the weddings panel (ext/bodas) */
 .sl-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
 .sl-table th, .sl-table td { padding: 2px 4px; text-align: left; border-bottom: 1px solid rgba(255,255,255,.08); }
 .sl-table .n { text-align: right; font-variant-numeric: tabular-nums; }
@@ -370,12 +370,14 @@ button.dk-item:hover, .dk-item[aria-current] { background: rgba(90,74,36,.3); }
 .ms-bar { flex: 1 1 0; min-height: 0; width: 60%; display: flex; flex-direction: column; justify-content: flex-end; }
 .ms-month i { display: block; width: 100%; min-height: 2px; background: rgba(201,164,92,.45); border-radius: 2px 2px 0 0; }
 .ms-month i.down { background: rgba(196,98,64,.6); }
+.ms-month i.below { background: rgba(63,108,148,.75); } /* under a mean day, in the cool colour of the weddings lens (ext/bodas) */
 .ms-month span { text-transform: capitalize; }
 .ms-month:hover { color: var(--ink); border-color: var(--line); }
 .ms-month.on { color: var(--gold-bright); border-color: var(--gold); background: rgba(90,74,36,.35); }
 .ms-month.on i { background: var(--gold-bright); }
 .ms-month.on i.down { background: #e2825c; }
-.ms-links { margin: 14px 0 0; }
+.ms-month.on i.below { background: #6f9cc4; }
+.ms-links { margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 6px 16px; } /* two links or more once a third page shares the month (ext/bodas) */
 .ms-link { padding: 0; background: none; border: none; color: var(--gold-bright); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .ms-link:hover { color: var(--ink); }
 

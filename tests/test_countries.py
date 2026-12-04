@@ -1464,21 +1464,91 @@ class SpainDailyLensesTest(unittest.TestCase):
         self.assertEqual(out["municipalities"], {"28079": {"same": 600, "province": 100}})
         self.assertEqual(out["rest_of_province"]["28"], {"same": 400, "province": 400})
 
+    # Table 77172 month by month: Spain's and the non-residents' 2025 as INE gives them, every province 1,000 weddings
+    # (200 religious) in 2025, December the biggest month.
+    WEDDING_MONTHS = {
+        "Total Nacional": ([7485, 9420, 13889, 11789, 19082, 20875, 17831, 10342, 22806, 21453, 14188, 10663],
+                           [235, 620, 1421, 1397, 3309, 3924, 2752, 2414, 5191, 4442, 2026, 1292]),
+        "No residente": ([18, 17, 22, 37, 96, 101, 103, 72, 130, 86, 19, 20], [2, 7, 10, 19, 62, 69, 60, 39, 90, 55, 12, 7]),
+        **{f"{code} P": ([80] * 11 + [120], [16] * 11 + [24]) for code in PROVINCES},
+    }
+
+    @classmethod
+    def wedding_rows(cls, edit=lambda geo, form, months: months, year=2025, months_too=True) -> str:
+        """Table 77172 from WEDDING_MONTHS for `year`: each geography's year and, with `months_too`, its months, total,
+        civil and religious; `edit` may change a geography's months of a form before the year is summed from them."""
+        from pipeline.sources.es.ine_daily import IneMatrimonios
+
+        rows = ["﻿Nacional y provincias;Mes de celebración;Forma de celebración;Periodo;Total"]
+        for geo, (total, religious) in cls.WEDDING_MONTHS.items():
+            forms = {"Total": total, "Matrimonios civiles": [t - r for t, r in zip(total, religious)],
+                     "Matrimonios religiosos": religious}
+            for form, months in forms.items():
+                whole = sum(months)
+                months = edit(geo, form, list(months))
+                rows.append(f"{geo};Total;{form};{year};{whole:,}".replace(",", "."))
+                if months_too:
+                    rows += [f"{geo};{name};{form};{year};{n}" for name, n in zip(IneMatrimonios.MONTHS, months)]
+        return "\n".join(rows) + "\n"
+
+    WEDDING_MUNICIPALITIES = ("﻿Provincias;Municipios;Mes de celebración;Forma de celebración;Periodo;Total\n"
+                              "28 Madrid;;Total;Total;2025;1.000\n28 Madrid;28079 Madrid;Total;Total;2025;600\n"
+                              "28 Madrid;28079 Madrid;Total;Matrimonios religiosos;2025;150\n"
+                              "28 Madrid;28079 Madrid;Enero;Total;2025;40\n")
+
     def test_weddings_by_province_nation_and_main_municipalities(self):
         from pipeline.sources.es.ine_daily import IneMatrimonios
 
-        prov = "﻿Nacional y provincias;Mes de celebración;Forma de celebración;Periodo;Total\n" + "".join(
-            f"{code} P;Total;{form};2025;{n}\n" for code in PROVINCES
-            for form, n in (("Total", "1.000"), ("Matrimonios religiosos", "200")))
-        prov += ("Total Nacional;Total;Total;2025;179.823\nTotal Nacional;Total;Matrimonios religiosos;2025;29.023\n"
-                 "No residente;Total;Total;2025;5\n28 P;Enero;Total;2025;80\n")
-        muni = ("﻿Provincias;Municipios;Mes de celebración;Forma de celebración;Periodo;Total\n"
-                "28 Madrid;;Total;Total;2025;1.000\n28 Madrid;28079 Madrid;Total;Total;2025;600\n"
-                "28 Madrid;28079 Madrid;Total;Matrimonios religiosos;2025;150\n")
-        out = self.process(IneMatrimonios(), {"77172.csv": prov, "37645.csv": muni})
-        self.assertEqual(out["nation"], {"total": 179823, "religious": 29023})
-        self.assertEqual(out["provinces"]["28"], {"total": 1000, "religious": 200})
-        self.assertEqual(out["rest_of_province"]["28"], {"total": 400, "religious": 50})
+        out = self.process(IneMatrimonios(), {"77172.csv": self.wedding_rows(), "37645.csv": self.WEDDING_MUNICIPALITIES})
+        self.assertEqual(out["nation"], {"total": 179823, "civil": 150800, "religious": 29023})
+        self.assertEqual(out["provinces"]["28"], {"total": 1000, "civil": 800, "religious": 200})
+        self.assertEqual(out["rest_of_province"]["28"], {"total": 400, "civil": 800, "religious": 50})
+        self.assertNotIn("non_resident", out["provinces"])
+
+    def test_weddings_keep_the_months_of_spain_every_province_and_the_non_residents(self):
+        from pipeline.sources.es.ine_daily import IneMatrimonios
+
+        months = self.process(IneMatrimonios(), {"77172.csv": self.wedding_rows(),
+                                                 "37645.csv": self.WEDDING_MUNICIPALITIES})["months"]
+        self.assertEqual(set(months), {"year", "nation", "provinces", "non_resident"})
+        self.assertEqual(months["year"], 2025)
+        self.assertEqual(months["nation"]["religious"][8], 5191)
+        self.assertEqual(months["nation"]["civil"][0], 7485 - 235)
+        self.assertEqual(sorted(months["provinces"]), sorted(PROVINCES))
+        self.assertEqual(months["provinces"]["28"], {"total": [80] * 11 + [120], "civil": [64] * 11 + [96],
+                                                     "religious": [16] * 11 + [24]})
+        self.assertEqual(sum(months["non_resident"]["total"]), 721)
+        self.assertEqual(sum(months["non_resident"]["religious"]), 432)
+
+    def test_months_that_do_not_add_up_fall_back_to_an_earlier_year_and_never_stop_the_annual_figures(self):
+        from pipeline.sources.es.ine_daily import IneMatrimonios
+
+        def off_year(geo, form, months):  # Madrid's January one wedding short of its year, in every form
+            return [months[0] - 1, *months[1:]] if geo == "28 P" else months
+
+        def off_forms(geo, form, months):  # Madrid's civil and religious no longer the total in January and February
+            if geo == "28 P" and form == "Matrimonios civiles":
+                return [months[0] + 1, months[1] - 1, *months[2:]]
+            return months
+
+        def body(csv):  # a table's rows without its header, to add another year
+            return "\n".join(csv.splitlines()[1:]) + "\n"
+
+        missing = "\n".join(l for l in self.wedding_rows().splitlines() if not l.startswith("No residente;Mayo")) + "\n"
+        broken = {"add up": self.wedding_rows(off_year), "civil plus religious": self.wedding_rows(off_forms),
+                  "non_resident": missing, "Total rows only": self.wedding_rows(months_too=False)}
+        for message, latest in broken.items():
+            files = {"77172.csv": self.wedding_rows(year=2024) + body(latest), "37645.csv": self.WEDDING_MUNICIPALITIES}
+            with self.subTest(message=message), mock.patch("builtins.print") as said:
+                out = self.process(IneMatrimonios(), files)
+                self.assertEqual((out["year"], out["months"]["year"]), (2025, 2024))
+                self.assertEqual(out["provinces"]["28"], {"total": 1000, "civil": 800, "religious": 200})
+                if message != "Total rows only":
+                    self.assertIn(message, " ".join(str(a) for c in said.call_args_list for a in c.args))
+            with self.subTest(message=f"{message}, alone"), mock.patch("builtins.print"):
+                out = self.process(IneMatrimonios(), {"77172.csv": latest, "37645.csv": self.WEDDING_MUNICIPALITIES})
+                self.assertIsNone(out["months"])
+                self.assertEqual(out["nation"]["total"], 179823)
 
     def test_life_expectancy_takes_the_latest_year_of_both_tables(self):
         from pipeline.sources.es.ine_daily import IneEsperanzaVida
@@ -1631,6 +1701,8 @@ class SpainDailyLensesTest(unittest.TestCase):
         weddings = {"year": 2025, "nation": {"total": 10, "religious": 2}, "municipalities": {},
                     "rest_of_province": {"28": {"total": 10, "religious": 1}, "08": {"total": 0, "religious": 0}}}
         self.assertEqual(spain_daily.weddings_lens(weddings, geoids, weights)["values"], [0.1, None, None])
+        # the note leads to the month by month (E555)
+        self.assertIn("«Bodas del mes»", spain_daily.weddings_lens(weddings, geoids, weights)["note"]["es"])
         bb = spain_daily.broadband_lens({"year": 2025, "nation": 0.98, "municipalities": {"28079": 1.0, "28065": 0.6}},
                                         geoids, weights)
         self.assertEqual((bb["id"], bb["group"], bb["values"]), ("broadband", "knowledge", [0.9, None, None]))

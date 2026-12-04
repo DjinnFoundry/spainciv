@@ -1176,14 +1176,14 @@ SOURCES = {
                      "Unciv: el rasgo de longevidad"],
     },
     "ine_matrimonios": {
-        "title": "Matrimonios por provincia y principales municipios de residencia y forma de celebración (MNP, tablas "
-        "77172 y 37645)",
+        "title": "Matrimonios por provincia y principales municipios de residencia, mes y forma de celebración (MNP, "
+        "tablas 77172 y 37645)",
         "license": _INE_LICENCE,
         "description": "Matrimonios de cada año según dónde vive la pareja, civiles o religiosos (las tablas del INE no "
-        "separan los católicos de los de otras confesiones), de España y cada provincia (tabla 77172) y de los "
-        "principales municipios de residencia (unos 150, tabla 37645), del Movimiento Natural de la Población. El resto "
-        "de cada provincia es la provincia menos esos municipios.",
-        "used_for": ["Lente de bodas religiosas"],
+        "separan los católicos de los de otras confesiones), de España y cada provincia (tabla 77172, también mes a mes) "
+        "y de los principales municipios de residencia (unos 150, tabla 37645), del Movimiento Natural de la Población. "
+        "El resto de cada provincia es la provincia menos esos municipios.",
+        "used_for": ["Lente de bodas religiosas", "Bodas del mes"],
     },
     "ine_migraciones": {
         "title": "Estadística de Migraciones y Cambios de Residencia (EMCR): migraciones entre provincias (tabla 69742) y "
